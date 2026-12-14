@@ -140,6 +140,19 @@ export const comparePrintOrder = (left: SplitMaterialLot, right: SplitMaterialLo
   left.goodsIssue.goodsIssueLineId - right.goodsIssue.goodsIssueLineId ||
   Number(isRemainingParent(left)) - Number(isRemainingParent(right));
 
+export const sortForPrint = (lots: readonly SplitMaterialLot[]): SplitMaterialLot[] => {
+  const ordered = [...lots].sort(comparePrintOrder);
+  const itemRank = new Map<number, number>();
+  for (const lot of ordered) {
+    if (!itemRank.has(lot.item.itemId)) itemRank.set(lot.item.itemId, itemRank.size);
+  }
+  return ordered.sort(
+    (left, right) =>
+      (itemRank.get(left.item.itemId) ?? 0) - (itemRank.get(right.item.itemId) ?? 0) ||
+      comparePrintOrder(left, right),
+  );
+};
+
 export const nextIssueSeq = (lot: SplitMaterialLot): number =>
   (lot.labelIssue?.lastIssueSeq ?? 0) + 1;
 

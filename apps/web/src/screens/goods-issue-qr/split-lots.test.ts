@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { FAILED_ISSUE, PRINTED_ISSUE, splitLot } from './split-fixtures';
 import {
   comparePrintOrder,
+  sortForPrint,
   isServerReasoned,
   isUnprinted,
   issuedRangeOf,
@@ -121,6 +122,38 @@ describe('분할 LOT 판정 (008 P-01-02)', () => {
       ]);
       expect(toLabelLot(remain).lotQty).toBe(700);
     });
+  });
+});
+
+describe('발행 순서', () => {
+  const lot = (lotId: number, itemId: number, splitAt: string) =>
+    splitLot({
+      lotId,
+      item: { itemId, itemCode: `SYN-ITEM-${String(itemId)}`, itemName: `품목 ${String(itemId)}` },
+      splitAt,
+    });
+
+  it('품목이 섞여 있으면 처음 나온 품목 차례로 같은 품목끼리 붙여 찍는다', () => {
+    const lots = [
+      lot(6, 37, '2026-11-17T01:06:00Z'),
+      lot(1, 37, '2026-11-17T01:01:00Z'),
+      lot(5, 22, '2026-11-17T01:05:00Z'),
+      lot(3, 38, '2026-11-17T01:03:00Z'),
+      lot(2, 37, '2026-11-17T01:02:00Z'),
+      lot(4, 38, '2026-11-17T01:04:00Z'),
+    ];
+
+    expect(sortForPrint(lots).map((each) => each.lotId)).toEqual([1, 2, 6, 3, 4, 5]);
+  });
+
+  it('한 품목만 있으면 지금 차례와 같다', () => {
+    const lots = [
+      lot(3, 37, '2026-11-17T01:03:00Z'),
+      lot(1, 37, '2026-11-17T01:01:00Z'),
+      lot(2, 37, '2026-11-17T01:02:00Z'),
+    ];
+
+    expect(sortForPrint(lots)).toEqual([...lots].sort(comparePrintOrder));
   });
 });
 
