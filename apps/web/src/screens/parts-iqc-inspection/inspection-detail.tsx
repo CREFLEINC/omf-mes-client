@@ -924,8 +924,11 @@ const InspectionForm = (props: FormProps) => {
     return rejectedRows > acceptanceOf(item, versionAcceptance);
   });
   const fileUnlock = props.drawer?.fileOnMatched === true;
+  // 이미 종합 판정을 저장한 결과는 첨부가 없어도 판정을 바꿀 수 있다(#493 · 사용자 지시 2026-12-14).
+  const judgedBefore = (draft?.overallJudgmentCode ?? '') !== '';
+  const verdictOpen = fileUnlock || judgedBefore;
   const itemsPending = props.drawer != null && !noPlan && suggested === null;
-  const overall = itemsPending && !fileUnlock ? null : (chosen ?? suggested);
+  const overall = itemsPending && !verdictOpen ? null : (chosen ?? suggested);
   const rejected = overall === 'REJECTED';
   const defectChoices = useDefectChoices(version?.inspectionPlanVersionId ?? null, rejected);
   const defectsIncomplete = rejected && hasIncompleteDefectRow(defectRows);
@@ -1481,7 +1484,7 @@ const InspectionForm = (props: FormProps) => {
               <VerdictButtons
                 label={t.verdict.overall}
                 value={overall}
-                disabled={(suggested === null && !noPlan && !fileUnlock) || submit.isSaving}
+                disabled={(suggested === null && !noPlan && !verdictOpen) || submit.isSaving}
                 onChange={setChosen}
               />
               {suggested === null ? null : (
@@ -1494,7 +1497,7 @@ const InspectionForm = (props: FormProps) => {
                 </span>
               )}
             </div>
-            {itemsPending ? (
+            {itemsPending && (fileUnlock || !judgedBefore) ? (
               <p
                 className="iqc-inspection-action-note attach-confirm-note"
                 data-tone={fileUnlock ? 'info' : 'warning'}

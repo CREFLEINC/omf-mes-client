@@ -153,7 +153,7 @@ const spec = (id: number, name: string) => ({
 });
 
 /** LOT 0001 과 검사 의뢰에만 파일이 있다. LOT 0002 에는 없다. */
-const mount = () => {
+const mount = (results: unknown[] = []) => {
   const posts: string[] = [];
   detailOf.value = request;
   detailOf.specs = [spec(1, '합성 외관'), spec(2, '합성 포장')];
@@ -181,7 +181,7 @@ const mount = () => {
               confirmedAt: null,
               previewJudgmentCode: null,
               lots: [lot(1), lot(2)],
-              results: [],
+              results,
               nextResultSeqNo: 1,
             }),
         },
@@ -212,6 +212,19 @@ const mount = () => {
           },
         },
         {
+          match: (r) =>
+            r.method === 'GET' && new URL(r.url).pathname === '/quality/inspection-results/701',
+          respond: () =>
+            jsonResponse({
+              inspectionResultId: 701,
+              inspectedQty: 200,
+              inspectedAt: '2099-11-11T01:00:00Z',
+              overallJudgmentCode: 'HELD',
+              remarks: '',
+              defects: [],
+            }),
+        },
+        {
           match: () => true,
           respond: () => jsonResponse({ items: [], page: 1, size: 20, totalCount: 0 }),
         },
@@ -237,6 +250,52 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     expect(await drawer.findByText(t.drawer.fileRequired)).toBeInTheDocument();
     expect(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED })).toBeDisabled();
     expect(drawer.getByRole('button', { name: t.drawer.save })).toBeDisabled();
+  });
+
+  it('이미 종합 판정을 저장한 결과는 파일이 없어도 수정할 때 판정을 바꿀 수 있다', async () => {
+    mount([
+      {
+        inspectionResultId: 701,
+        inspectionResultNo: 'TST-IR-1',
+        seqNo: 1,
+        overallJudgmentCode: 'HELD',
+        inspectedQty: 200,
+        rejectedQty: 0,
+        defectNames: [],
+        matchedLotIds: [2],
+        inspectorName: '합성 검사자',
+        inspectedAt: '2099-11-11T01:00:00Z',
+        statusCode: 'DRAFT',
+        confirmCycle: null,
+        acceptedQty: 0,
+        heldQty: 200,
+        matchedLotNos: [lot(2).lotNo],
+        reinspectionReasonCode: null,
+        reinspectionReasonName: null,
+        versionNo: 2,
+      },
+    ]);
+    await userEvent.click(
+      await screen.findByRole('tab', { name: new RegExp(`^${t.results.title}`, 'u') }),
+    );
+    await userEvent.click(
+      await screen.findByRole('button', { name: `${t.results.seq(1)} ${t.results.edit}` }),
+    );
+    const drawer = within(await screen.findByRole('dialog'));
+    const verdict = verdictOf(drawer);
+
+    await waitFor(() =>
+      expect(verdict.getByRole('button', { name: p.judgment.HELD })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      ),
+    );
+    expect(drawer.queryByText(t.drawer.fileRequired)).toBeNull();
+    await userEvent.click(verdict.getByRole('button', { name: p.judgment.REJECTED }));
+    expect(verdict.getByRole('button', { name: p.judgment.REJECTED })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
   });
 
   it('파일 없는 LOT 0002 만 매칭하면 그대로 막힌다', async () => {

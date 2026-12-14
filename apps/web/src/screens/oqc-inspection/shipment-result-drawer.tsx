@@ -327,8 +327,11 @@ const ShipmentResultForm = ({
   const fileUnlock =
     (!attachmentList.isPending && hasFileOnLots(attachmentList.rows, lots, matched)) ||
     (staged.files.length > 0 && matched.length > 0);
+  // 이미 종합 판정을 저장한 결과는 첨부가 없어도 판정을 바꿀 수 있다(#493 · 사용자 지시 2026-12-14).
+  const judgedBefore = (editing?.overallJudgmentCode ?? '') !== '';
+  const verdictOpen = fileUnlock || judgedBefore;
   const itemsPending = !noPlan && suggested === null;
-  const overall = itemsPending && !fileUnlock ? null : (chosen ?? suggested);
+  const overall = itemsPending && !verdictOpen ? null : (chosen ?? suggested);
   const rejected = overall === 'REJECTED';
   const defectChoices = useDefectChoices(version?.inspectionPlanVersionId ?? null, rejected);
 
@@ -381,7 +384,7 @@ const ShipmentResultForm = ({
     inspectedQty <= 0 ||
     form.inspectedAt === '' ||
     overall === null ||
-    (itemsPending && !fileUnlock) ||
+    (itemsPending && !verdictOpen) ||
     manualUnjudged.length > 0 ||
     (rejected && hasIncompleteDefectRow(defectRows)) ||
     (needsReason && reason === null);
@@ -614,7 +617,7 @@ const ShipmentResultForm = ({
               <VerdictButtons
                 label={t.verdict.overall}
                 value={overall}
-                disabled={save.isSaving || (itemsPending && !fileUnlock)}
+                disabled={save.isSaving || (itemsPending && !verdictOpen)}
                 onChange={setChosen}
               />
               {suggested === null ? null : (
@@ -627,7 +630,7 @@ const ShipmentResultForm = ({
                 </span>
               )}
             </div>
-            {itemsPending ? (
+            {itemsPending && (fileUnlock || !judgedBefore) ? (
               <p
                 className="iqc-inspection-action-note attach-confirm-note"
                 data-tone={fileUnlock ? 'info' : 'warning'}
