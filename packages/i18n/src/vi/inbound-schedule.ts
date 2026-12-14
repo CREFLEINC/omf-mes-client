@@ -60,6 +60,7 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     uom: 'Đơn vị',
     orderDate: 'Ngày đặt hàng',
     storageLocation: 'Kho',
+    customsClearance: 'Số thông quan',
     progress: 'Tiến độ',
   },
   detail: {

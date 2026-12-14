@@ -1655,3 +1655,94 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(requestsTo(requests, LIST_PATH)[0]?.url.searchParams.has('lotId')).toBe(false);
   });
 });
+
+describe('InboundScheduleScreen — 외자 발주 통관번호', () => {
+  const tc = messages.erpPurchaseOrder.customs;
+  const CUSTOMS_PATH = '/integration/erp-sync/purchase-orders/7101/customs-clearances:fetch';
+  const FOREIGN_ROWS = [orderSummary({ erpOrderTypeCode: 'PO' })];
+
+  const foreignLines = (customsNo: string | null) => [
+    scheduleLine({ erpCustomsClearanceNo: customsNo, erpCustomsClearanceSeq: 2 }),
+    scheduleLine({ purchaseOrderLineId: 7302, lineNo: 2, itemCode: 'SAMPLE-ITEM-02' }),
+  ];
+
+  const customsHeader = (): HTMLElement | null =>
+    within(linesPane()).queryByRole('columnheader', { name: t.table.customsClearance });
+
+  it('외자 발주는 라인 표에 통관번호 칸과 받아오기 버튼을 보인다', async () => {
+    renderScreen(
+      [listRoute(FOREIGN_ROWS), linesRoute(foreignLines('SAMPLE-CC-01')), ...lookupRoutes()],
+      '?po=7101',
+    );
+
+    await within(linesPane()).findByText('SAMPLE-CC-01 / 2');
+
+    expect(customsHeader()).not.toBeNull();
+    expect(within(linesPane()).getByRole('button', { name: tc.fetch })).toBeInTheDocument();
+  });
+
+  it('내자 발주는 통관번호 칸과 버튼을 두지 않는다', async () => {
+    renderScreen([listRoute(), ...lookupRoutes()], '?po=7101');
+
+    await within(linesPane()).findByText('SAMPLE-ITEM-01');
+
+    expect(customsHeader()).toBeNull();
+    expect(within(linesPane()).queryByRole('button', { name: tc.fetch })).toBeNull();
+  });
+
+  it('입고 관리 · 연계 동기화 권한이 모두 없으면 버튼을 숨긴다', async () => {
+    renderScreen(
+      [listRoute(FOREIGN_ROWS), linesRoute(foreignLines(null)), ...lookupRoutes()],
+      '?po=7101',
+      { ...SYNTHETIC_SESSION, permissions: ['W-01-01'] },
+    );
+
+    await within(linesPane()).findByText('SAMPLE-ITEM-02');
+
+    expect(customsHeader()).not.toBeNull();
+    expect(within(linesPane()).queryByRole('button', { name: tc.fetch })).toBeNull();
+  });
+
+  it('받아오면 라인 목록을 다시 읽어 통관번호를 바로 보인다', async () => {
+    let fetched = false;
+    const { requests, user } = renderScreen(
+      [
+        listRoute(FOREIGN_ROWS),
+        {
+          match: (request) => isGet(request, LINES_PATH),
+          respond: () =>
+            jsonResponse(listBody(foreignLines(fetched ? 'SAMPLE-CC-09' : null))),
+        },
+        {
+          match: (request) =>
+            request.method === 'POST' && new URL(request.url).pathname === CUSTOMS_PATH,
+          respond: () => {
+            fetched = true;
+            return jsonResponse({
+              purchaseOrderId: 7101,
+              lines: [
+                {
+                  purchaseOrderLineId: 7301,
+                  lineNo: 1,
+                  result: 'SAVED',
+                  customsClearanceNo: 'SAMPLE-CC-09',
+                  customsClearanceSeq: 2,
+                  candidates: [],
+                },
+              ],
+            });
+          },
+        },
+        ...lookupRoutes(),
+      ],
+      '?po=7101',
+      { ...SYNTHETIC_SESSION, permissions: ['W-01-09'] },
+    );
+
+    await within(linesPane()).findByText('SAMPLE-ITEM-02');
+    await user.click(within(linesPane()).getByRole('button', { name: tc.fetch }));
+
+    expect(await within(linesPane()).findByText('SAMPLE-CC-09 / 2')).toBeInTheDocument();
+    expect(requestsTo(requests, LINES_PATH).length).toBeGreaterThan(1);
+  });
+});
