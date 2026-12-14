@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
+import { plantToday } from '../../patterns/plant-time';
 
 export type GoodsIssue = components['schemas']['GoodsIssue'];
 export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
@@ -93,7 +94,7 @@ export const toReceiptDraft = (
     ...(workOrderId === null ? {} : { workOrderId }),
     ...(destinationLocationId === null ? {} : { destinationLocationId }),
     receivedAt: now.toISOString(),
-    businessDate: now.toISOString().slice(0, 10),
+    businessDate: plantToday(now),
     occurredAt: now.toISOString(),
     lines: filled(lines).map((line): ShopfloorReceiptLineCreate => ({
       goodsIssueLineId: line.goodsIssueLineId,

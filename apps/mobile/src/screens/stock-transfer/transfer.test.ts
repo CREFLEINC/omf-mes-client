@@ -426,11 +426,12 @@ describe('보낼 것', () => {
     expect(draft.path).toBe('/logistics/stock-transfers');
   });
 
-  it('업무일자를 함께 싣는다', () => {
-    const draft = toShipDraft(NORMAL, from, to, 3005, [line({ qty: '80' })], now, '100028');
+  it('업무일자는 공장 날짜로 싣는다', () => {
+    const night = new Date('2026-12-12T18:30:00Z');
+    const draft = toShipDraft(NORMAL, from, to, 3005, [line({ qty: '80' })], night, '100028');
     const body = draft.body as { businessDate: string };
 
-    expect(body.businessDate).toBe(now.toISOString().slice(0, 10));
+    expect(body.businessDate).toBe('2026-12-13');
   });
 
   it('도착은 그 이동을 가리켜 보낸다', () => {
