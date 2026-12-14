@@ -136,6 +136,73 @@ describe('IQC 입하 LOT 파일 첨부', () => {
     expect(posted).toEqual(['LOT:3']);
   });
 
+  it('#493 LOT 에 붙은 파일도 [LOT 수정]으로 연결 LOT 을 바꾼다 — 그 파일의 LOT 첨부 행과 고친 LOT 을 보낸다', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    const fetch = createStubFetch([
+      {
+        match: (request) => request.method === 'GET' && path(request) === '/app/attachments',
+        respond: (request) => {
+          const params = new URL(request.url).searchParams;
+          const targetId = Number(params.get('targetId'));
+          if (params.get('targetTypeCode') === 'INSPECTION_REQUEST')
+            return jsonResponse({ items: [] });
+          return jsonResponse({
+            items: targetId === 3 ? [] : [attachment(10 + targetId, targetId, 'report.pdf')],
+          });
+        },
+      },
+      {
+        match: (request) =>
+          request.method === 'POST' && path(request) === '/app/attachments:relink-lots',
+        respond: async (request) => {
+          sent.push(await request.clone().json());
+          return jsonResponse({ items: [] });
+        },
+      },
+    ]);
+    renderWithProviders(
+      <InboundAttachmentTable inspectionRequestId={501} lots={LOTS} uomCode="EA" canLink />,
+      { fetch, session: null },
+    );
+
+    await user.click(await screen.findByRole('button', { name: t.relinkLabel('report.pdf') }));
+    const dialog = within(await screen.findByRole('dialog', { name: t.linkTitle }));
+    expect(dialog.getByRole('checkbox', { name: LOTS[0]?.lotNo })).toBeChecked();
+    expect(dialog.getByRole('checkbox', { name: LOTS[1]?.lotNo })).toBeChecked();
+    expect(dialog.getByRole('checkbox', { name: LOTS[2]?.lotNo })).not.toBeChecked();
+
+    await user.click(dialog.getByRole('checkbox', { name: LOTS[0]?.lotNo }));
+    await user.click(dialog.getByRole('checkbox', { name: LOTS[2]?.lotNo }));
+    await user.click(dialog.getByRole('button', { name: t.save }));
+
+    await waitFor(() =>
+      expect(sent).toEqual([{ inspectionRequestId: 501, attachmentIds: [11, 12], lotIds: [2, 3] }]),
+    );
+  });
+
+  it('#493 판정 확정 뒤(canLink 거짓)에는 [LOT 수정]이 없다', async () => {
+    const fetch = createStubFetch([
+      {
+        match: (request) => request.method === 'GET' && path(request) === '/app/attachments',
+        respond: (request) => {
+          const params = new URL(request.url).searchParams;
+          const targetId = Number(params.get('targetId'));
+          if (params.get('targetTypeCode') === 'INSPECTION_REQUEST')
+            return jsonResponse({ items: [] });
+          return jsonResponse({ items: [attachment(10 + targetId, targetId, 'report.pdf')] });
+        },
+      },
+    ]);
+    renderWithProviders(
+      <InboundAttachmentTable inspectionRequestId={501} lots={LOTS} uomCode="EA" canLink={false} />,
+      { fetch, session: null },
+    );
+
+    expect(await screen.findByText('report.pdf')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.relinkLabel('report.pdf') })).toBeNull();
+  });
+
   it('LOT 을 스캔해 왔으면 그 LOT 만 골라 둔다(omf-all-around#356)', async () => {
     renderWithProviders(
       <InboundAttachDialog

@@ -44,6 +44,8 @@ interface FileRow {
   key: string;
   first: Attachment;
   lotNos: string[];
+  /** 이 파일이 LOT 마다 가진 첨부 행 — [LOT 수정]이 보낸다. */
+  lotAttachmentIds: number[];
 }
 
 interface StagedRow {
@@ -54,6 +56,11 @@ interface StagedRow {
 }
 
 type TableRow = FileRow | StagedRow;
+
+interface Relink {
+  ids: number[];
+  lotIds: number[];
+}
 
 const fileKeyOf = (row: Attachment): string =>
   [
@@ -100,9 +107,16 @@ export const useLotAttachments = (
       const key = target.lotNo === null ? `request|${String(item.attachmentId)}` : fileKeyOf(item);
       const row = rows.get(key);
       if (row === undefined)
-        rows.set(key, { key, first: item, lotNos: target.lotNo === null ? [] : [target.lotNo] });
-      else if (target.lotNo !== null && !row.lotNos.includes(target.lotNo))
-        row.lotNos.push(target.lotNo);
+        rows.set(key, {
+          key,
+          first: item,
+          lotNos: target.lotNo === null ? [] : [target.lotNo],
+          lotAttachmentIds: target.lotNo === null ? [] : [item.attachmentId],
+        });
+      else if (target.lotNo !== null) {
+        if (!row.lotNos.includes(target.lotNo)) row.lotNos.push(target.lotNo);
+        row.lotAttachmentIds.push(item.attachmentId);
+      }
     }
   });
 
@@ -136,7 +150,9 @@ export const InboundAttachmentTable = ({
   const { client } = useApiClient();
   const list = useLotAttachments(inspectionRequestId, lots);
   const [notice, setNotice] = useState<string | null>(null);
-  const [linking, setLinking] = useState<Attachment | null>(null);
+  const [linking, setLinking] = useState<{ attachment: Attachment; relink: Relink | null } | null>(
+    null,
+  );
 
   const download = async (row: Attachment): Promise<void> => {
     setNotice(null);
@@ -217,7 +233,7 @@ export const InboundAttachmentTable = ({
               variant="outlined"
               size="sm"
               aria-label={t.linkLabel(row.first.fileName)}
-              onClick={() => setLinking(row.first)}
+              onClick={() => setLinking({ attachment: row.first, relink: null })}
             >
               {t.link}
             </Button>
@@ -225,11 +241,33 @@ export const InboundAttachmentTable = ({
             requestLabel
           )
         ) : (
-          <CutHint className="cut-hint-text iqc-inbound-attach-lots" text={row.lotNos.join(' ')}>
-            {row.lotNos.map((lotNo) => (
-              <LotNo key={lotNo} lotNo={lotNo} />
-            ))}
-          </CutHint>
+          <span className="inspection-documents-file-cell">
+            <CutHint className="cut-hint-text iqc-inbound-attach-lots" text={row.lotNos.join(' ')}>
+              {row.lotNos.map((lotNo) => (
+                <LotNo key={lotNo} lotNo={lotNo} />
+              ))}
+            </CutHint>
+            {canLink && 'first' in row ? (
+              <Button
+                variant="outlined"
+                size="sm"
+                aria-label={t.relinkLabel(row.first.fileName)}
+                onClick={() =>
+                  setLinking({
+                    attachment: row.first,
+                    relink: {
+                      ids: row.lotAttachmentIds,
+                      lotIds: lots
+                        .filter((lot) => row.lotNos.includes(lot.lotNo))
+                        .map((lot) => lot.lotId),
+                    },
+                  })
+                }
+              >
+                {t.relink}
+              </Button>
+            ) : null}
+          </span>
         ),
     },
     {
@@ -279,7 +317,8 @@ export const InboundAttachmentTable = ({
       {notice === null ? null : <p className="field-note">{notice}</p>}
       {linking === null ? null : (
         <LinkLotsDialog
-          attachment={linking}
+          attachment={linking.attachment}
+          relink={linking.relink}
           inspectionRequestId={inspectionRequestId}
           lots={lots}
           uomCode={uomCode}
@@ -296,10 +335,12 @@ const LinkLotsDialog = ({
   inspectionRequestId,
   lots,
   uomCode,
+  relink = null,
   onLinked,
   onClose,
 }: {
   attachment: Attachment;
+  relink?: Relink | null;
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
   uomCode: string;
@@ -309,7 +350,9 @@ const LinkLotsDialog = ({
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [lotIds, setLotIds] = useState<number[]>(lots.map((lot) => lot.lotId));
+  const [lotIds, setLotIds] = useState<number[]>(
+    () => relink?.lotIds ?? lots.map((lot) => lot.lotId),
+  );
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -320,13 +363,19 @@ const LinkLotsDialog = ({
     if (lotIds.length === 0) return;
     setSaving(true);
     setFailed(false);
-    const result = await client.POST('/app/attachments/{attachmentId}:link-lots', {
-      params: {
-        path: { attachmentId: attachment.attachmentId },
-        header: { 'Idempotency-Key': idempotencyKey.current },
-      },
-      body: { lotIds },
-    });
+    const result =
+      relink === null
+        ? await client.POST('/app/attachments/{attachmentId}:link-lots', {
+            params: {
+              path: { attachmentId: attachment.attachmentId },
+              header: { 'Idempotency-Key': idempotencyKey.current },
+            },
+            body: { lotIds },
+          })
+        : await client.POST('/app/attachments:relink-lots', {
+            params: { header: { 'Idempotency-Key': idempotencyKey.current } },
+            body: { inspectionRequestId, attachmentIds: relink.ids, lotIds },
+          });
     await Promise.all([
       queryClient.invalidateQueries({
         queryKey: attachmentKeys.list('INSPECTION_REQUEST', inspectionRequestId),

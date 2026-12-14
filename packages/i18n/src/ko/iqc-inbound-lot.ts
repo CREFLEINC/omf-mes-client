@@ -248,6 +248,8 @@ export const iqcInboundLot = {
     link: 'LOT 연결',
     linkLabel: (name: string) => `${name} 자재 관리 LOT 연결`,
     linkTitle: '자재 관리 LOT 연결',
+    relink: 'LOT 수정',
+    relinkLabel: (name: string) => `${name} 연결 LOT 수정`,
     lotRequired: '자재 관리 LOT를 1개 이상 고르세요',
     linked: (count: number) => `자재 관리 LOT ${count}개에 연결했습니다.`,
     linkFailed: 'LOT에 연결하지 못했습니다. 다시 시도하세요.',

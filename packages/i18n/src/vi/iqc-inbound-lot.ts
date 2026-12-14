@@ -251,6 +251,8 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     link: 'Liên kết LOT',
     linkLabel: (name: string) => `Liên kết ${name} với LOT quản lý vật tư`,
     linkTitle: 'Liên kết LOT quản lý vật tư',
+    relink: 'Sửa LOT',
+    relinkLabel: (name: string) => `Sửa LOT liên kết của ${name}`,
     lotRequired: 'Hãy chọn ít nhất 1 LOT quản lý vật tư',
     linked: (count: number) => `Đã liên kết với ${count} LOT quản lý vật tư.`,
     linkFailed: 'Không liên kết được LOT. Hãy thử lại.',
