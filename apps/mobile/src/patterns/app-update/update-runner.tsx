@@ -106,6 +106,8 @@ export const useUpdateRunner = (
   const countNow = useRef(pendingCountNow);
   countNow.current = pendingCountNow;
   const present = useRef(true);
+  const currentRelease = useRef(release);
+  currentRelease.current = release;
 
   useLayoutEffect(() => {
     present.current = true;
@@ -227,12 +229,42 @@ export const useUpdateRunner = (
     })();
   }, [fetchPackage, installPackage, mayInstall]);
 
+  const resumeAfterPermission = useCallback(
+    async (stillWaiting: () => boolean) => {
+      const allowed = await updater.canInstall().catch(() => false);
+      if (!allowed || !stillWaiting()) return;
+
+      const kept = downloaded.current;
+      if (kept === null || kept.sha256 !== currentRelease.current.sha256) {
+        setPhase(IDLE);
+        return;
+      }
+
+      await installPackage(kept.path);
+    },
+    [installPackage, updater],
+  );
+
   const waitingForPermission = phase.step === 'needs-permission';
 
-  useEffect(
-    () => (waitingForPermission ? onAppResumed(start) : undefined),
-    [waitingForPermission, start],
-  );
+  useEffect(() => {
+    if (!waitingForPermission) return undefined;
+
+    let waiting = true;
+    const stop = onAppResumed(() => {
+      if (!waiting || running.current) return;
+      running.current = true;
+
+      void resumeAfterPermission(() => waiting).finally(() => {
+        running.current = false;
+      });
+    });
+
+    return () => {
+      waiting = false;
+      stop();
+    };
+  }, [waitingForPermission, resumeAfterPermission]);
 
   const openSettings = useCallback(() => {
     void updater.openInstallPermissionSettings().catch(() => undefined);

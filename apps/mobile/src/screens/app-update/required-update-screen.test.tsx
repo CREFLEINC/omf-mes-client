@@ -1,7 +1,10 @@
 import { messages } from '@omf-mes/i18n';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { MobileRelease } from '@omf-mes/api-client';
 
 import type { InstallStatus } from '../../patterns/app-update/native';
 import type { Outbox } from '../../patterns/outbox';
@@ -75,6 +78,32 @@ afterEach(() => {
 });
 
 const release = sampleRelease({ versionCode: 3, minRequiredVersionCode: 3 });
+
+const renderSwitchable = (updater = fakeUpdater()) => {
+  const control = { switchTo: (_next: MobileRelease) => undefined as void };
+
+  const Switchable = () => {
+    const [current, setCurrent] = useState(release);
+    control.switchTo = setCurrent;
+
+    return <RequiredUpdateScreen release={current} />;
+  };
+
+  renderWithProviders(
+    <MemoryRouter>
+      <Switchable />
+    </MemoryRouter>,
+    { fetch: createStubFetch([]), updater },
+  );
+
+  return { updater, switchTo: (next: MobileRelease) => act(() => control.switchTo(next)) };
+};
+
+const newerRelease = sampleRelease({
+  versionCode: 4,
+  minRequiredVersionCode: 4,
+  sha256: 'c'.repeat(64),
+});
 
 const comeBack = async () => {
   await act(async () => {
@@ -246,6 +275,59 @@ describe('필수 갱신 화면', () => {
     expect(updater.install).not.toHaveBeenCalled();
     expect(screen.getByText(t.sendFirst(1))).toBeInTheDocument();
     expect(screen.queryByText(t.installing)).not.toBeInTheDocument();
+  });
+
+  it('허용하지 않고 돌아오면 새로 받지 않는다', async () => {
+    const canInstall = vi.fn(() => Promise.resolve(false));
+    const { updater, switchTo } = renderSwitchable(fakeUpdater({ canInstall }));
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    await screen.findByText(t.allowInstall);
+
+    switchTo(newerRelease);
+    await comeBack();
+
+    expect(updater.download).toHaveBeenCalledTimes(1);
+    expect(updater.install).not.toHaveBeenCalled();
+    expect(screen.getByText(t.allowInstall)).toBeInTheDocument();
+  });
+
+  it('기다리는 동안 릴리스가 바뀌면 자동으로 받지 않는다', async () => {
+    const canInstall = vi.fn(() => Promise.resolve(false));
+    const { updater, switchTo } = renderSwitchable(fakeUpdater({ canInstall }));
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    await screen.findByText(t.allowInstall);
+
+    switchTo(newerRelease);
+    canInstall.mockResolvedValue(true);
+    await comeBack();
+
+    expect(updater.download).toHaveBeenCalledTimes(1);
+    expect(updater.install).not.toHaveBeenCalled();
+    expect(screen.queryByText(t.allowInstall)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.update })).toBeEnabled();
+  });
+
+  it('구독을 지운 뒤 온 복귀 콜백은 설치하지 않는다', async () => {
+    const keep = vi.spyOn(document, 'removeEventListener').mockImplementation(() => undefined);
+    const canInstall = vi.fn(() => Promise.resolve(false));
+    const updater = renderScreen(fakeUpdater({ canInstall }));
+
+    try {
+      fireEvent.click(screen.getByRole('button', { name: t.update }));
+      await screen.findByText(t.allowInstall);
+
+      canInstall.mockResolvedValue(true);
+      await comeBack();
+      await waitFor(() => expect(updater.install).toHaveBeenCalledTimes(1));
+
+      await comeBack();
+
+      expect(updater.install).toHaveBeenCalledTimes(1);
+    } finally {
+      keep.mockRestore();
+    }
   });
 
   it('설치 허용을 기다리는 중이 아니면 돌아와도 아무것도 하지 않는다', async () => {
