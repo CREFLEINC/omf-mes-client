@@ -12,6 +12,7 @@ import { plantToday } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 
 type Client = ApiClient['client'];
+type AttachmentUpload = NonNullable<Parameters<Client['POST']>[1]>['body'];
 
 export const MANUAL_TARGET = 'MANUAL';
 export const PQC_TYPE = 'PQC';
@@ -251,4 +252,27 @@ export const useRefreshInspectionLists = (): (() => Promise<unknown>) => {
   const queryClient = useQueryClient();
   return () =>
     Promise.all(LIST_ROOTS.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+};
+
+export const uploadRequestFiles = async (
+  client: Client,
+  inspectionRequestId: number,
+  files: readonly File[],
+): Promise<boolean> => {
+  for (const file of files) {
+    const form = new FormData();
+    form.append('targetTypeCode', 'INSPECTION_REQUEST');
+    form.append('targetId', String(inspectionRequestId));
+    form.append('file', file);
+    try {
+      const result = await client.POST('/app/attachments', {
+        params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
+        body: form as unknown as AttachmentUpload,
+      });
+      if (result.error !== undefined) return false;
+    } catch {
+      return false;
+    }
+  }
+  return true;
 };

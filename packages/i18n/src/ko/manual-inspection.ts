@@ -32,6 +32,7 @@ export const manualInspection = {
     noPlan: '기준 없음 · 종합 판정만 입력',
     planNeedsTarget: '품목을 고르면 검사 기준을 찾습니다.',
     planNeedsProcess: '품목과 공정을 고르면 검사 기준을 찾습니다.',
+    fileRemove: '파일 빼기',
     remarks: '비고',
     remarksPlaceholder: '검사 내용이나 특이 사항',
     itemRequired: '품목을 고르세요.',

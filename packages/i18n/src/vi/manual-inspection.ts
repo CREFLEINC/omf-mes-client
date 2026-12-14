@@ -32,6 +32,7 @@ export const manualInspection = {
     noPlan: 'Không có tiêu chuẩn · chỉ nhập đánh giá tổng',
     planNeedsTarget: 'Chọn mã hàng để tìm tiêu chuẩn kiểm tra.',
     planNeedsProcess: 'Chọn mã hàng và công đoạn để tìm tiêu chuẩn kiểm tra.',
+    fileRemove: 'Bỏ tệp',
     remarks: 'Ghi chú',
     remarksPlaceholder: 'Nội dung kiểm tra hoặc điểm đặc biệt',
     itemRequired: 'Hãy chọn mã hàng.',
