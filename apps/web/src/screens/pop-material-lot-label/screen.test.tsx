@@ -19,6 +19,16 @@ import {
   type HarnessOptions,
 } from './screen-harness';
 
+function narrowMediaBlockWith(css: string, selector: string): string {
+  const at = css.indexOf(selector);
+  const start = css.lastIndexOf('@media (max-width: 1100px) {', at);
+  const end = css.indexOf('\n}\n', start);
+  expect(at).toBeGreaterThan(start);
+  expect(start).toBeGreaterThanOrEqual(0);
+  expect(end).toBeGreaterThan(at);
+  return css.slice(start, end);
+}
+
 const t = messages.popMaterialLotLabel;
 const tp = t.precreate;
 const tc = tp.threeCols;
@@ -437,8 +447,10 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
 
   it('FR-010 세 칸 1100px 이하 규칙 — LOT 번호 칸은 접고, 포장은 두 줄, 머리 줄은 겹치지 않게 접는다', () => {
     const css = readFileSync(resolve(__dirname, 'uniform.css'), 'utf8');
-    const start = css.indexOf('1100px 이하 상세 칸(세 칸');
-    const narrow = css.slice(start, css.indexOf('1100px 이하 스캔 직후', start));
+    const narrow = narrowMediaBlockWith(
+      css,
+      '.mll-right .mll-table.mll-table .pu-table th.mll-lotcol {',
+    );
 
     expect(narrow).toMatch(/td\.mll-lotcol \{[^}]*white-space: normal/u);
     expect(narrow).toMatch(/th\.mll-lotcol \{[^}]*word-break: keep-all/u);
@@ -772,7 +784,7 @@ describe('FR-021 번호 스캔 찾기', () => {
     const css = readFileSync(resolve(__dirname, 'uniform.css'), 'utf8');
     expect(css).toMatch(/\.mll-cols3 > \.mll-findbar \{[^}]*grid-column: 1 \/ span 2/u);
     expect(css).toMatch(/\.mll-cols3 > \.mll-right \{[^}]*grid-row: 1 \/ span 2/u);
-    const narrow = css.slice(css.indexOf('1100px 이하 스캔 직후'));
+    const narrow = narrowMediaBlockWith(css, '.mll-right .mll-reasons .pu-tiles {');
     expect(narrow).toMatch(/\.mll-reasons \.pu-tiles \{[^}]*grid-auto-flow: column/u);
     expect(narrow).toMatch(/\.mll-reasons \.pu-field \{[^}]*grid-template-columns: auto/u);
   });
