@@ -7,6 +7,7 @@ import { InspectionGuideNotice } from '../../patterns/inspection-guide';
 import { SaveErrorBanner } from '../../patterns/master';
 import { toApiError } from '../../patterns/request';
 import { CODE_GROUPS, toCodeOptions } from '../pqc-inspection/code-options';
+import { useLotAttachments } from '../parts-iqc-inspection/inbound-attachments';
 import { toConfirmBlockedReason } from '../pqc-inspection/confirm-gate';
 import { EMPTY_COVERAGE_DRAFT } from '../pqc-inspection/coverage';
 import { settleDisposition, type DispositionState } from '../pqc-inspection/disposition';
@@ -60,11 +61,12 @@ import { SplitResultForm } from './split-result-form';
 import { PqcSkippedOverview } from './skipped-overview';
 import { PanelTargetHeader } from './target-header';
 import { WebActions } from './web-actions';
-import { PqcWebResultDrawer } from './web-result-drawer';
+import { PqcWebResultDrawer, type SaveIntent } from './web-result-drawer';
 import { PqcWebResults } from './web-results';
 import { WebSummary } from './web-summary';
 
 const t = messages.pqcInspection;
+const NO_LOTS: [] = [];
 
 const REQUEST_COMPLETED = 'COMPLETED';
 const EMPTY_FIELD_ERRORS: Record<string, string> = {};
@@ -107,6 +109,7 @@ export const PqcPanel = ({
   const latestRoundQuery = useLatestRound(inspectionRequestId);
   const latestRound = latestRoundQuery.data ?? null;
   const allRounds = useRounds(inspectionRequestId);
+  const requestFiles = useLotAttachments(inspectionRequestId, NO_LOTS);
   const savedRound =
     latestRound !== null &&
     (latestRound.statusCode === RESULT_STATUS.draft ||
@@ -141,6 +144,10 @@ export const PqcPanel = ({
     round: number;
   } | null>(null);
   const [drawerDirty, setDrawerDirty] = useState(false);
+  const saveIntent = useRef<SaveIntent>('submit');
+  const [draftSavedSeq, setDraftSavedSeq] = useState(0);
+  const [confirmPending, setConfirmPending] = useState(false);
+  const [askConfirm, setAskConfirm] = useState(0);
   const webDrawerRef = useRef(webDrawer);
   useEffect(() => {
     webDrawerRef.current = webDrawer;
@@ -177,9 +184,23 @@ export const PqcPanel = ({
   useEffect(() => {
     if (variant !== 'web' || !isSaved) return;
     const opened = webDrawerRef.current;
+    if (opened !== null && saveIntent.current === 'draft') {
+      // 임시 저장은 창을 닫지 않는다 — IQC 와 같다(#493).
+      setDraftSavedSeq((n) => n + 1);
+      toast.show({ variant: 'success', description: messages.iqcInspection.result.draftSaved });
+      return;
+    }
     setWebDrawer(null);
     setDrawerDirty(false);
     if (opened === null) return;
+    if (saveIntent.current === 'confirm') {
+      // 저장한 결과를 다시 읽은 뒤 바로 판정 확정한다 — IQC 와 같다(#493).
+      void Promise.all([
+        queryClient.refetchQueries({ queryKey: pqcPanelKeys.rounds(inspectionRequestId) }),
+        queryClient.refetchQueries({ queryKey: pqcPanelKeys.allMeasurements }),
+      ]).then(() => setConfirmPending(true));
+      return;
+    }
     toast.show({
       variant: 'success',
       description:
@@ -189,6 +210,18 @@ export const PqcPanel = ({
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 저장이 막 끝났을 때 한 번만 알린다.
   }, [isSaved, variant]);
+
+  const confirmReady =
+    confirmPending &&
+    savedRound !== null &&
+    savedMeasurements.isSuccess &&
+    !savedMeasurements.isFetching &&
+    !requestFiles.isPending;
+  useEffect(() => {
+    if (!confirmReady) return;
+    setConfirmPending(false);
+    setAskConfirm((n) => n + 1);
+  }, [confirmReady]);
 
   useEffect(() => {
     if (rejection === null) return;
@@ -416,6 +449,7 @@ export const PqcPanel = ({
             totals: toTotals(savedQty, draftRound?.inspectedQty ?? 0),
             judgment: savedJudgment,
             isAllJudged: isAllJudged(rows, savedDrafts),
+            hasFile: !requestFiles.isPending && requestFiles.rows.length > 0,
           });
     const confirmWeb = (): void => {
       if (draftRound === null || lockedReason !== null || webConfirmBlocked !== null) return;
@@ -444,15 +478,17 @@ export const PqcPanel = ({
     const rounds = allRounds.data ?? [];
     const nextRound = rounds.reduce((max, round) => Math.max(max, round.inspectionRound), 0) + 1;
     const itemsPending = planVersionId !== null && itemSpecs.isPending;
+    // 작성 중인 결과가 있으면 [검사 결과 추가]가 그 결과를 이어 쓴다 — IQC 와 같다(#493).
+    const draftToResume =
+      draftRound === null
+        ? null
+        : (rounds.find((round) => round.inspectionResultId === draftRound.inspectionResultId) ??
+          null);
+    // 이어 쓸 결과를 회차 목록에서 아직 못 찾았으면 빈 새 창을 열지 않고 기다린다(#493 리뷰).
+    const resumePending = draftRound !== null && draftToResume === null;
     const addBlockedReason =
       lockedReason ??
-      (draftRound !== null
-        ? messages.pqcInspectionRegister.web.results.draftExists
-        : itemsPending
-          ? t.panel.roundLoading
-          : awaiting !== null
-            ? t.panel.roundLoading
-            : null);
+      (itemsPending || awaiting !== null || resumePending ? t.panel.roundLoading : null);
     const openDrawer = (editing: InspectionResultResponse | null): void => {
       clearRejection();
       setDrawerDirty(false);
@@ -485,9 +521,7 @@ export const PqcPanel = ({
           uomCode={uomCodeOf(target.uomId)}
           confirmed={isConfirmed}
           addBlockedReason={addBlockedReason}
-          editDisabled={lockedReason !== null || itemsPending || awaiting !== null}
-          onAdd={() => openDrawer(null)}
-          onEdit={(round) => openDrawer(round)}
+          onAdd={() => openDrawer(draftToResume)}
         />
 
         {confirmRejected !== null && (
@@ -519,6 +553,7 @@ export const PqcPanel = ({
           showLockedNote={!roundLoadFailed}
           confirmBlockedReason={webConfirmBlocked}
           isSending={awaiting !== null}
+          askSignal={askConfirm}
           onConfirm={confirmWeb}
         />
 
@@ -542,8 +577,11 @@ export const PqcPanel = ({
             saveError={
               rejectedStatusCode === RESULT_STATUS.draft ? (rejection?.error ?? null) : null
             }
-            onSubmit={(body) => {
+            canConfirm={lockedReason === null}
+            draftSavedSeq={draftSavedSeq}
+            onSubmit={(body, intent) => {
               if (awaiting !== null) return;
+              saveIntent.current = intent;
               setIsSaved(false);
               submitter.enqueue('', body);
               waitFor(RESULT_STATUS.draft);

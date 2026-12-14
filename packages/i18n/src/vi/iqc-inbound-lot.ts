@@ -172,6 +172,10 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     reasonLine: (lotTail: string, seqNo: number, before: string, after: string) =>
       `LOT ${lotTail}: kết quả ${seqNo} ${before} → kết quả này ${after}`,
     reasonRequired: 'Hãy chọn lý do kiểm tra lại',
+    fileUnlocked:
+      'LOT đã ghép có tệp đính kèm nên có thể phán định dù chưa nhập hết hạng mục kiểm tra. Chỉ lưu các hạng mục đã nhập.',
+    fileRequired:
+      'Phải nhập đủ hạng mục kiểm tra, hoặc đính kèm tệp vào LOT quản lý vật tư thì mới xác nhận được.',
     reasonLoadFailed: 'Không tải được danh sách lý do kiểm tra lại.',
     ruleErrors: {
       MATCHED_LOT_REQUIRED: 'Hãy chọn ít nhất 1 LOT quản lý vật tư',
@@ -222,11 +226,9 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
   },
   attachments: {
     open: 'Đính kèm tệp',
-    title: 'Đính kèm tệp',
-    fileHeading: 'Tệp đính kèm',
     pick: 'Chọn tệp',
     removeFile: (name: string) => `Bỏ ${name}`,
-    fileRequired: 'Hãy chọn tệp đính kèm',
+    staged: 'Đính kèm khi lưu',
     lotHeading: 'LOT quản lý vật tư liên kết',
     cancel: 'Hủy',
     save: 'Lưu',
@@ -243,11 +245,14 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     loadFailed: 'Không tải được tệp đính kèm.',
     download: (name: string) => `Tải ${name}`,
     downloadFailed: 'Không tải được tệp. Hãy thử lại.',
-    link: 'Liên kết LOT',
+    link: 'Liên kết',
     linkLabel: (name: string) => `Liên kết ${name} với LOT quản lý vật tư`,
     linkTitle: 'Liên kết LOT quản lý vật tư',
-    lotRequired: 'Hãy chọn ít nhất 1 LOT quản lý vật tư',
+    relink: 'Sửa',
+    relinkLabel: (name: string) => `Sửa LOT liên kết của ${name}`,
     linked: (count: number) => `Đã liên kết với ${count} LOT quản lý vật tư.`,
+    unlinked: 'Đã hủy liên kết. Tệp vẫn được đính kèm cho cả yêu cầu kiểm tra.',
+    unlinkNote: 'Nếu không chọn LOT, tệp vẫn được đính kèm cho toàn bộ đối tượng kiểm tra.',
     linkFailed: 'Không liên kết được LOT. Hãy thử lại.',
   },
   split: {

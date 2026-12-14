@@ -174,6 +174,10 @@ export const iqcInboundLot = {
     reasonLine: (lotTail: string, seqNo: number, before: string, after: string) =>
       `LOT ${lotTail}: ${seqNo}회차 ${before} → 이 회차 ${after}`,
     reasonRequired: '재검 사유를 고르세요',
+    fileUnlocked:
+      '매칭한 LOT에 첨부 파일이 있어 검사 항목을 다 입력하지 않아도 판정할 수 있습니다. 입력한 항목만 저장됩니다.',
+    fileRequired:
+      '검사 항목을 모두 입력하거나, 자재 관리 LOT에 파일을 첨부해야 확정할 수 있습니다.',
     reasonLoadFailed: '재검 사유 목록을 불러오지 못했습니다.',
     ruleErrors: {
       MATCHED_LOT_REQUIRED: '자재 관리 LOT를 1개 이상 고르세요',
@@ -219,11 +223,9 @@ export const iqcInboundLot = {
   },
   attachments: {
     open: '파일 첨부',
-    title: '파일 첨부',
-    fileHeading: '첨부할 파일',
     pick: '파일 선택',
     removeFile: (name: string) => `${name} 제거`,
-    fileRequired: '첨부할 파일을 고르세요',
+    staged: '저장 시 첨부',
     lotHeading: '연결할 자재 관리 LOT',
     cancel: '취소',
     save: '저장',
@@ -240,11 +242,14 @@ export const iqcInboundLot = {
     loadFailed: '첨부 파일을 불러오지 못했습니다.',
     download: (name: string) => `${name} 내려받기`,
     downloadFailed: '파일을 내려받지 못했습니다. 다시 시도하세요.',
-    link: 'LOT 연결',
+    link: '연결',
     linkLabel: (name: string) => `${name} 자재 관리 LOT 연결`,
     linkTitle: '자재 관리 LOT 연결',
-    lotRequired: '자재 관리 LOT를 1개 이상 고르세요',
+    relink: '수정',
+    relinkLabel: (name: string) => `${name} 연결 LOT 수정`,
     linked: (count: number) => `자재 관리 LOT ${count}개에 연결했습니다.`,
+    unlinked: '연결을 해제했습니다. 파일은 검사 건 전체 첨부로 남습니다.',
+    unlinkNote: 'LOT 미설정 시, 파일은 검사 대상 건 전체 첨부로 남습니다.',
     linkFailed: 'LOT에 연결하지 못했습니다. 다시 시도하세요.',
   },
   split: {

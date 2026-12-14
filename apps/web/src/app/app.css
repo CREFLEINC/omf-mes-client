@@ -45826,6 +45826,60 @@ button.erp-refresh-button:not(:disabled) {
   }
 }
 
+/* #493 첨부 확정 안내 — 글자 길이만큼만 */
+.iqc-inspection-action-note.attach-confirm-note {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* #493 첨부 파일 표의 [LOT 번호 연결]·[LOT 번호 수정] — 표 줄 높이에 맞춘 작은 단추 */
+.iqc-inbound-attachments .iqc-inbound-attach-lot-button {
+  min-height: 26px;
+  height: 26px;
+  padding-inline: var(--space-2);
+  font-size: 0.75rem;
+}
+
+/* #493 결과 창 안에서 연 LOT 연결 창 — 결과 창 본문 여백(위 규칙)이 안쪽 창에 번져 파일 이름 위가 비지 않게 */
+.iqc-result-dialog [class*='_body_'] > .iqc-inbound-attach-dialog {
+  margin: 0 var(--space-5) var(--space-5);
+}
+
+/* #493 첨부 파일 표 — 연결 LOT 번호는 LOT 마다 한 줄 */
+.iqc-inbound-attach-lot-list {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 4M 변경 비고 입력 창 — 비고 칸이 창 너비를 채운다(#493) */
+.iqc-inspection-four-m-dialog .field-cell {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 0;
+}
+
+/* PQC 결과 창 — IQC 한 줄 배치 카드 안에서는 검사 항목 상자 테두리를 걷고 수량 줄을 한 칸으로(#493). */
+.iqc-result-card > .pqc-web-step-items {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+.iqc-result-card > .pqc-web-inspected-row {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* OQC 결과 창 — 시리얼별 검사 결과도 카드 안에서는 바깥 테두리를 걷는다(#493). */
+.iqc-result-card > .oqc-inspection-serial-box {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}
+
 .inbound-lines-actions {
   display: flex;
   flex-wrap: wrap;

@@ -1,6 +1,7 @@
 import {
   AlertBanner,
   Button,
+  Chip,
   Dialog,
   EmptyState,
   Icon,
@@ -43,6 +44,27 @@ interface FileRow {
   key: string;
   first: Attachment;
   lotNos: string[];
+  /** 이 파일이 LOT 마다 가진 첨부 행 — [LOT 수정]이 보낸다. */
+  lotAttachmentIds: number[];
+}
+
+interface StagedRow {
+  key: string;
+  file: File;
+  index: number;
+  lotNos: string[];
+}
+
+type TableRow = FileRow | StagedRow;
+
+interface LinkTarget {
+  attachmentId: number | null;
+  fileName: string;
+}
+
+interface Relink {
+  ids: number[];
+  lotIds: number[];
 }
 
 const fileKeyOf = (row: Attachment): string =>
@@ -52,6 +74,15 @@ const fileKeyOf = (row: Attachment): string =>
     String(row.uploadedBy ?? ''),
     row.uploadedAt.slice(0, 16),
   ].join('|');
+
+export const hasFileOnLots = (
+  rows: readonly { lotNos: readonly string[] }[],
+  lots: readonly InspectionLotForward[],
+  lotIds: readonly number[],
+): boolean => {
+  const lotNos = lots.filter((lot) => lotIds.includes(lot.lotId)).map((lot) => lot.lotNo);
+  return rows.some((row) => row.lotNos.some((lotNo) => lotNos.includes(lotNo)));
+};
 
 export const useLotAttachments = (
   inspectionRequestId: number,
@@ -81,9 +112,16 @@ export const useLotAttachments = (
       const key = target.lotNo === null ? `request|${String(item.attachmentId)}` : fileKeyOf(item);
       const row = rows.get(key);
       if (row === undefined)
-        rows.set(key, { key, first: item, lotNos: target.lotNo === null ? [] : [target.lotNo] });
-      else if (target.lotNo !== null && !row.lotNos.includes(target.lotNo))
-        row.lotNos.push(target.lotNo);
+        rows.set(key, {
+          key,
+          first: item,
+          lotNos: target.lotNo === null ? [] : [target.lotNo],
+          lotAttachmentIds: target.lotNo === null ? [] : [item.attachmentId],
+        });
+      else if (target.lotNo !== null) {
+        if (!row.lotNos.includes(target.lotNo)) row.lotNos.push(target.lotNo);
+        row.lotAttachmentIds.push(item.attachmentId);
+      }
     }
   });
 
@@ -100,17 +138,35 @@ export const InboundAttachmentTable = ({
   uomCode,
   canLink,
   action,
+  requestLabel = '-',
+  staged,
+  followMatch = false,
 }: {
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
   uomCode: string;
   canLink: boolean;
   action?: ReactNode;
+  requestLabel?: string;
+  staged?: {
+    files: readonly File[];
+    lotIds: readonly number[];
+    onRemove: (index: number) => void;
+    /** 결과 창 — 고른 파일마다의 연결 LOT 과 고치기(#493). */
+    fileLots?: readonly (readonly number[])[];
+    onFileLots?: (index: number, lotIds: number[]) => void;
+  };
+  /** 결과 창 — 파일이 한 건뿐이면 연결 LOT 칸에 매칭한 LOT(`staged.lotIds`)을 보인다(저장할 때 그대로 연결 · #493). */
+  followMatch?: boolean;
 }) => {
   const { client } = useApiClient();
   const list = useLotAttachments(inspectionRequestId, lots);
   const [notice, setNotice] = useState<string | null>(null);
-  const [linking, setLinking] = useState<Attachment | null>(null);
+  const [linking, setLinking] = useState<{
+    file: LinkTarget;
+    relink: Relink | null;
+    local?: (lotIds: number[]) => void;
+  } | null>(null);
 
   const download = async (row: Attachment): Promise<void> => {
     setNotice(null);
@@ -132,50 +188,134 @@ export const InboundAttachmentTable = ({
     }
   };
 
-  const baseColumns: Column<FileRow>[] = [
+  const stagedLotNos = lots
+    .filter((lot) => staged?.lotIds.includes(lot.lotId) === true)
+    .map((lot) => lot.lotNo);
+  const perFile = followMatch && staged?.onFileLots !== undefined;
+  const lotNosOf = (lotIds: readonly number[]) =>
+    lots.filter((lot) => lotIds.includes(lot.lotId)).map((lot) => lot.lotNo);
+  const stagedRows: StagedRow[] = (staged?.files ?? []).map((file, index) => ({
+    key: `staged|${String(index)}`,
+    file,
+    index,
+    lotNos: perFile ? lotNosOf(staged?.fileLots?.[index] ?? []) : stagedLotNos,
+  }));
+  const pickLocal = (row: StagedRow) => {
+    const current = staged?.fileLots?.[row.index] ?? [];
+    setLinking({
+      file: { attachmentId: null, fileName: row.file.name },
+      relink: current.length === 0 ? null : { ids: [], lotIds: [...current] },
+      local: (lotIds) => staged?.onFileLots?.(row.index, lotIds),
+    });
+  };
+  const rows: TableRow[] = [...stagedRows, ...list.rows];
+
+  const baseColumns: Column<TableRow>[] = [
     {
       key: 'fileName',
       header: t.columns.fileName,
       width: '280px',
-      render: (row) => (
-        <span className="inspection-documents-file-cell">
-          <CutHint className="iqc-inbound-attach-name" text={row.first.fileName}>
-            {row.first.fileName}
-          </CutHint>
-          <IconButton
-            icon="download"
-            size="sm"
-            aria-label={t.download(row.first.fileName)}
-            title={t.download(row.first.fileName)}
-            onClick={() => void download(row.first)}
-          />
-        </span>
-      ),
+      render: (row) =>
+        'file' in row ? (
+          <span className="inspection-documents-file-cell">
+            <CutHint className="iqc-inbound-attach-name" text={row.file.name}>
+              {row.file.name}
+            </CutHint>
+            <Chip size="sm" status="info">
+              {t.staged}
+            </Chip>
+            <IconButton
+              icon="close"
+              size="sm"
+              aria-label={t.removeFile(row.file.name)}
+              title={t.removeFile(row.file.name)}
+              onClick={() => staged?.onRemove(row.index)}
+            />
+          </span>
+        ) : (
+          <span className="inspection-documents-file-cell">
+            <CutHint className="iqc-inbound-attach-name" text={row.first.fileName}>
+              {row.first.fileName}
+            </CutHint>
+            <IconButton
+              icon="download"
+              size="sm"
+              aria-label={t.download(row.first.fileName)}
+              title={t.download(row.first.fileName)}
+              onClick={() => void download(row.first)}
+            />
+          </span>
+        ),
     },
     {
       key: 'lots',
       header: t.columns.lots,
       width: '220px',
+      align: 'center',
       render: (row) =>
         row.lotNos.length === 0 ? (
-          canLink ? (
+          canLink && !('file' in row) ? (
             <Button
-              variant="outlined"
               size="sm"
+              className="iqc-inbound-attach-lot-button"
               aria-label={t.linkLabel(row.first.fileName)}
-              onClick={() => setLinking(row.first)}
+              onClick={() => setLinking({ file: row.first, relink: null })}
+            >
+              {t.link}
+            </Button>
+          ) : canLink && perFile && 'file' in row ? (
+            <Button
+              size="sm"
+              className="iqc-inbound-attach-lot-button"
+              aria-label={t.linkLabel(row.file.name)}
+              onClick={() => pickLocal(row)}
             >
               {t.link}
             </Button>
           ) : (
-            '-'
+            requestLabel
           )
         ) : (
-          <CutHint className="cut-hint-text iqc-inbound-attach-lots" text={row.lotNos.join(' ')}>
-            {row.lotNos.map((lotNo) => (
-              <LotNo key={lotNo} lotNo={lotNo} />
-            ))}
-          </CutHint>
+          <span className="inspection-documents-file-cell">
+            <span className="iqc-inbound-attach-lot-list">
+              {row.lotNos.map((lotNo) => (
+                <CutHint key={lotNo} className="cut-hint-text" text={lotNo}>
+                  <LotNo lotNo={lotNo} />
+                </CutHint>
+              ))}
+            </span>
+            {canLink && 'first' in row ? (
+              <Button
+                variant="outlined"
+                size="sm"
+                className="iqc-inbound-attach-lot-button"
+                aria-label={t.relinkLabel(row.first.fileName)}
+                onClick={() =>
+                  setLinking({
+                    file: row.first,
+                    relink: {
+                      ids: row.lotAttachmentIds,
+                      lotIds: lots
+                        .filter((lot) => row.lotNos.includes(lot.lotNo))
+                        .map((lot) => lot.lotId),
+                    },
+                  })
+                }
+              >
+                {t.relink}
+              </Button>
+            ) : canLink && perFile && 'file' in row ? (
+              <Button
+                variant="outlined"
+                size="sm"
+                className="iqc-inbound-attach-lot-button"
+                aria-label={t.relinkLabel(row.file.name)}
+                onClick={() => pickLocal(row)}
+              >
+                {t.relink}
+              </Button>
+            ) : null}
+          </span>
         ),
     },
     {
@@ -183,7 +323,7 @@ export const InboundAttachmentTable = ({
       header: t.columns.size,
       width: '96px',
       align: 'end',
-      render: (row) => sizeText(row.first.byteSize),
+      render: (row) => sizeText('file' in row ? row.file.size : row.first.byteSize),
     },
   ];
 
@@ -191,7 +331,7 @@ export const InboundAttachmentTable = ({
     <div className="iqc-inbound-attachments">
       <div className="parts-iqc-block-head">
         <h4 className="parts-iqc-sub-title">
-          {t.tableTitle} <span className="parts-iqc-muted">{t.count(list.rows.length)}</span>
+          {t.tableTitle} <span className="parts-iqc-muted">{t.count(rows.length)}</span>
         </h4>
         <span className="parts-iqc-footer-gap" />
         {action}
@@ -203,7 +343,7 @@ export const InboundAttachmentTable = ({
           label={t.tableTitle}
           storageKey="omf-mes:iqc-inbound-attachments:columns"
           columns={baseColumns}
-          rows={list.rows}
+          rows={rows}
           getRowId={(row) => row.key}
           empty={
             list.isPending ? (
@@ -225,7 +365,10 @@ export const InboundAttachmentTable = ({
       {notice === null ? null : <p className="field-note">{notice}</p>}
       {linking === null ? null : (
         <LinkLotsDialog
-          attachment={linking}
+          file={linking.file}
+          relink={linking.relink}
+          quiet={followMatch}
+          {...(linking.local === undefined ? {} : { local: linking.local })}
           inspectionRequestId={inspectionRequestId}
           lots={lots}
           uomCode={uomCode}
@@ -237,13 +380,24 @@ export const InboundAttachmentTable = ({
 };
 
 const LinkLotsDialog = ({
-  attachment,
+  file,
   inspectionRequestId,
   lots,
   uomCode,
+  relink = null,
+  local,
+  quiet = false,
+  initialLotIds = [],
   onClose,
 }: {
-  attachment: Attachment;
+  file: LinkTarget;
+  relink?: Relink | null;
+  /** 처음 골라 둘 LOT — 스캔해 온 LOT(#493). */
+  initialLotIds?: readonly number[];
+  /** 아직 올리지 않은 파일 — 서버에 보내지 않고 고른 LOT 만 돌려준다(#493). */
+  local?: (lotIds: number[]) => void;
+  /** 검사 결과 창 안 — 연결 완료 알림(우측 하단)을 띄우지 않는다(#493). */
+  quiet?: boolean;
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
   uomCode: string;
@@ -252,24 +406,33 @@ const LinkLotsDialog = ({
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [lotIds, setLotIds] = useState<number[]>(lots.map((lot) => lot.lotId));
-  const [tried, setTried] = useState(false);
+  const [lotIds, setLotIds] = useState<number[]>(() => [...(relink?.lotIds ?? initialLotIds)]);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const idempotencyKey = useRef(createIdempotencyKey());
 
   const save = async (): Promise<void> => {
-    setTried(true);
-    if (lotIds.length === 0) return;
+    if (lotIds.length === 0 && relink === null) return;
+    if (local !== undefined) {
+      local(lotIds);
+      onClose();
+      return;
+    }
     setSaving(true);
     setFailed(false);
-    const result = await client.POST('/app/attachments/{attachmentId}:link-lots', {
-      params: {
-        path: { attachmentId: attachment.attachmentId },
-        header: { 'Idempotency-Key': idempotencyKey.current },
-      },
-      body: { lotIds },
-    });
+    const result =
+      relink === null
+        ? await client.POST('/app/attachments/{attachmentId}:link-lots', {
+            params: {
+              path: { attachmentId: file.attachmentId ?? 0 },
+              header: { 'Idempotency-Key': idempotencyKey.current },
+            },
+            body: { lotIds },
+          })
+        : await client.POST('/app/attachments:relink-lots', {
+            params: { header: { 'Idempotency-Key': idempotencyKey.current } },
+            body: { inspectionRequestId, attachmentIds: relink.ids, lotIds },
+          });
     await Promise.all([
       queryClient.invalidateQueries({
         queryKey: attachmentKeys.list('INSPECTION_REQUEST', inspectionRequestId),
@@ -284,7 +447,11 @@ const LinkLotsDialog = ({
       setFailed(true);
       return;
     }
-    toast.show({ variant: 'success', description: t.linked(lotIds.length) });
+    if (!quiet)
+      toast.show({
+        variant: 'success',
+        description: lotIds.length === 0 ? t.unlinked : t.linked(lotIds.length),
+      });
     onClose();
   };
 
@@ -304,25 +471,35 @@ const LinkLotsDialog = ({
           <Button variant="outlined" disabled={saving} onClick={onClose}>
             {t.cancel}
           </Button>
-          <Button loading={saving} onClick={() => void save()}>
+          <Button
+            loading={saving}
+            disabled={relink === null && lotIds.length === 0}
+            onClick={() => void save()}
+          >
             {t.save}
           </Button>
         </>
       }
     >
       <div className="iqc-inbound-attach-dialog">
-        <p className="iqc-inbound-link-file">{attachment.fileName}</p>
+        <p className="iqc-inbound-link-file">{file.fileName}</p>
         <LotMatchField
           lots={lots}
           uomCode={uomCode}
           value={lotIds}
           heading={t.lotHeading}
+          required={relink === null}
           disabled={saving}
           onChange={setLotIds}
         />
-        {tried && lotIds.length === 0 ? (
-          <p className="field-error" role="alert">
-            {t.lotRequired}
+        {relink !== null && lotIds.length === 0 ? (
+          <p
+            className="iqc-inspection-action-note attach-confirm-note"
+            data-tone="info"
+            role="status"
+          >
+            <Icon name="info" size={16} aria-hidden />
+            {t.unlinkNote}
           </p>
         ) : null}
         {failed ? <AlertBanner variant="error">{t.linkFailed}</AlertBanner> : null}
@@ -331,69 +508,183 @@ const LinkLotsDialog = ({
   );
 };
 
-export const DirectAttachButton = ({
+/** 결과 창에서 고른 파일 — 결과를 저장할 때(임시 저장 · 제출 · 판정 확정) 올린다(#493). */
+export const useStagedAttachments = (
+  inspectionRequestId: number,
+  lots: readonly InspectionLotForward[],
+  /** IQC 결과 창 — 고른 파일마다 연결 LOT 을 따로 고른다(고를 때 묻는다 · #493). 아니면 모두 매칭한 LOT 에 올린다. */
+  perFile = false,
+) => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [files, setFiles] = useState<File[]>([]);
+  const [fileLots, setFileLotsState] = useState<number[][]>([]);
+  const [uploading, setUploading] = useState(false);
+  const uploadingRef = useRef(false);
+  /** 일부 대상에만 올라간 파일 — 다시 저장할 때 남은 대상에만 올린다(같은 파일이 겹쳐 붙지 않게 · #493 리뷰). */
+  const remainingTargets = useRef(new Map<File, UploadTarget[]>());
+  const existing = useLotAttachments(inspectionRequestId, lots);
+
+  const add = (picked: readonly File[], lotIds: readonly number[] = []): void => {
+    if (uploadingRef.current) return;
+    setFiles((current) => [...current, ...picked]);
+    setFileLotsState((current) => [...current, ...picked.map(() => [...lotIds])]);
+  };
+  const remove = (index: number): void => {
+    if (uploadingRef.current) return;
+    setFiles((current) => current.filter((_, at) => at !== index));
+    setFileLotsState((current) => current.filter((_, at) => at !== index));
+  };
+  const setFileLots = (index: number, lotIds: readonly number[]): void => {
+    if (uploadingRef.current) return;
+    setFileLotsState((current) => current.map((each, at) => (at === index ? [...lotIds] : each)));
+  };
+
+  /** 매칭한 LOT 마다, 매칭이 없으면 검사 의뢰에 올린다. 못 올린 파일은 남기고 false. */
+  const upload = async (lotIds: readonly number[]): Promise<boolean> => {
+    if (files.length === 0) return true;
+    uploadingRef.current = true;
+    setUploading(true);
+    const left: File[] = [];
+    const leftLots: number[][] = [];
+    try {
+      for (const [index, file] of files.entries()) {
+        if (left.length > 0) {
+          left.push(file);
+          leftLots.push(fileLots[index] ?? []);
+          continue;
+        }
+        const targets =
+          remainingTargets.current.get(file) ??
+          uploadTargetsOf(lots, inspectionRequestId, perFile ? (fileLots[index] ?? []) : lotIds);
+        const notDone = await postToTargets(client, file, targets);
+        if (notDone.length === 0) {
+          remainingTargets.current.delete(file);
+        } else {
+          remainingTargets.current.set(file, notDone);
+          left.push(file);
+          leftLots.push(fileLots[index] ?? []);
+        }
+      }
+    } finally {
+      await invalidateAttachmentLists(queryClient, inspectionRequestId, lots);
+      setFiles(left);
+      setFileLotsState(leftLots);
+      uploadingRef.current = false;
+      setUploading(false);
+    }
+    if (left.length > 0) toast.show({ variant: 'error', description: t.failed });
+    return left.length === 0;
+  };
+
+  /** 저장하면 매칭한 LOT 에 파일이 붙어 있는가 — 종합 판정 잠금 해제(#493). 올라간 파일의 연결 LOT 은 매칭을 따라가지 않는다. */
+  const fileAfterSync = (to: readonly number[]): boolean => {
+    if (to.length === 0 || existing.isPending) return false;
+    if (!perFile) return files.length > 0 || hasFileOnLots(existing.rows, lots, to);
+    return (
+      hasFileOnLots(existing.rows, lots, to) ||
+      fileLots.some((each) => each.some((id) => to.includes(id)))
+    );
+  };
+
+  /** 첨부 파일(올라간 것 + 고른 것)이 연결된 LOT — 매칭이 비면 결과를 이 LOT 에 적용한다(#493). */
+  const linkedLotIds = lots
+    .filter(
+      (lot) =>
+        existing.rows.some((row) => row.lotNos.includes(lot.lotNo)) ||
+        fileLots.some((each) => each.includes(lot.lotId)),
+    )
+    .map((lot) => lot.lotId);
+
+  return {
+    files,
+    fileLots,
+    linkedLotIds,
+    add,
+    remove,
+    setFileLots,
+    upload,
+    fileAfterSync,
+    uploading,
+  };
+};
+
+export type StagedAttachments = ReturnType<typeof useStagedAttachments>;
+
+/** 결과 창 [파일 첨부] — 파일을 고르면 바로 연결할 LOT 을 묻는다. LOT 없이도 첨부된다(검사 건 전체 · #493). */
+export const AttachWithLotsButton = ({
   inspectionRequestId,
   lots,
-  lotIds,
+  uomCode,
+  disabled = false,
+  onAdd,
+}: {
+  inspectionRequestId: number;
+  lots: readonly InspectionLotForward[];
+  uomCode: string;
+  disabled?: boolean;
+  onAdd: (files: File[], lotIds: number[]) => void;
+}) => {
+  const [pending, setPending] = useState<File[] | null>(null);
+  return (
+    <>
+      <DirectAttachButton onPick={setPending} disabled={disabled} />
+      {pending === null ? null : (
+        <LinkLotsDialog
+          file={{ attachmentId: null, fileName: pending.map((file) => file.name).join(', ') }}
+          relink={{ ids: [], lotIds: [] }}
+          local={(lotIds) => onAdd(pending, lotIds)}
+          inspectionRequestId={inspectionRequestId}
+          lots={lots}
+          uomCode={uomCode}
+          onClose={() => setPending(null)}
+        />
+      )}
+    </>
+  );
+};
+
+/**
+ * 첨부 파일 탭 [파일 첨부] — 파일을 먼저 고르고, 연결할 LOT 을 물은 뒤 바로 올린다(#493).
+ * LOT 을 안 고르면 검사 건 전체에 붙는다. 판정 확정 뒤에는 LOT 을 하나 이상 골라야 한다.
+ */
+export const UploadWithLotsButton = ({
+  inspectionRequestId,
+  lots,
+  uomCode,
+  initialLotIds = [],
+  lotRequired = false,
   disabled = false,
 }: {
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
-  lotIds: readonly number[];
+  uomCode: string;
+  initialLotIds?: readonly number[];
+  lotRequired?: boolean;
   disabled?: boolean;
 }) => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [saving, setSaving] = useState(false);
+  const [pending, setPending] = useState<File[] | null>(null);
+  const [uploading, setUploading] = useState(false);
 
-  const upload = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
-    const picked = Array.from(event.target.files ?? []);
-    event.target.value = '';
-    if (picked.length === 0) return;
-    const rejected = picked.filter((file) => precheck(file) !== null);
-    const files = picked.filter((file) => precheck(file) === null);
-    if (rejected.length > 0) {
-      toast.show({
-        variant: 'error',
-        description: rejected.map((file) => `${file.name}: ${precheck(file) ?? ''}`).join('\n'),
-      });
-    }
-    if (files.length === 0) return;
-    const matched = lots.map((lot) => lot.lotId).filter((id) => lotIds.includes(id));
-    const targets: { type: 'LOT' | 'INSPECTION_REQUEST'; id: number }[] =
-      matched.length === 0
-        ? [{ type: 'INSPECTION_REQUEST', id: inspectionRequestId }]
-        : matched.map((lotId) => ({ type: 'LOT', id: lotId }));
-    setSaving(true);
+  const upload = async (files: readonly File[], lotIds: readonly number[]): Promise<void> => {
+    const targets = uploadTargetsOf(lots, inspectionRequestId, lotIds);
+    setUploading(true);
     let ok = true;
-    for (const file of files) {
-      for (const target of targets) {
-        const form = new FormData();
-        form.append('targetTypeCode', target.type);
-        form.append('targetId', String(target.id));
-        form.append('file', file);
-        const result = await client.POST('/app/attachments', {
-          params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
-          body: form as unknown as AttachmentUpload,
-        });
-        if (result.error !== undefined) {
+    try {
+      for (const file of files) {
+        if ((await postToTargets(client, file, targets)).length > 0) {
           ok = false;
           break;
         }
       }
-      if (!ok) break;
+    } finally {
+      await invalidateAttachmentLists(queryClient, inspectionRequestId, lots);
+      setUploading(false);
     }
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: attachmentKeys.list('INSPECTION_REQUEST', inspectionRequestId),
-      }),
-      ...lots.map((lot) =>
-        queryClient.invalidateQueries({ queryKey: attachmentKeys.list('LOT', lot.lotId) }),
-      ),
-    ]);
-    setSaving(false);
     toast.show(
       ok
         ? { variant: 'success', description: t.saved(files.length) }
@@ -403,12 +694,57 @@ export const DirectAttachButton = ({
 
   return (
     <>
+      <DirectAttachButton primary onPick={setPending} disabled={disabled || uploading} />
+      {pending === null ? null : (
+        <LinkLotsDialog
+          file={{ attachmentId: null, fileName: pending.map((file) => file.name).join(', ') }}
+          relink={lotRequired ? null : { ids: [], lotIds: [...initialLotIds] }}
+          initialLotIds={initialLotIds}
+          local={(lotIds) => void upload(pending, lotIds)}
+          inspectionRequestId={inspectionRequestId}
+          lots={lots}
+          uomCode={uomCode}
+          onClose={() => setPending(null)}
+        />
+      )}
+    </>
+  );
+};
+
+export const DirectAttachButton = ({
+  onPick,
+  disabled = false,
+  primary = false,
+}: {
+  onPick: (files: File[]) => void;
+  disabled?: boolean;
+  /** 첨부 파일 탭의 큰 빨간 단추 모양(#493). */
+  primary?: boolean;
+}) => {
+  const toast = useToast();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const pick = (event: ChangeEvent<HTMLInputElement>): void => {
+    const picked = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    const rejected = picked.filter((file) => precheck(file) !== null);
+    if (rejected.length > 0) {
+      toast.show({
+        variant: 'error',
+        description: rejected.map((file) => `${file.name}: ${precheck(file) ?? ''}`).join('\n'),
+      });
+    }
+    const files = picked.filter((file) => precheck(file) === null);
+    if (files.length > 0) onPick(files);
+  };
+
+  return (
+    <>
       <Button
-        variant="outlined"
-        size="sm"
+        variant={primary ? 'filled' : 'outlined'}
+        size={primary ? 'md' : 'sm'}
         disabled={disabled}
-        loading={saving}
-        leadingIcon={<Icon name="attach_file" size={16} aria-hidden />}
+        leadingIcon={<Icon name="attach_file" size={primary ? 18 : 16} aria-hidden />}
         onClick={() => inputRef.current?.click()}
       >
         {t.open}
@@ -421,206 +757,61 @@ export const DirectAttachButton = ({
         hidden
         aria-label={t.pick}
         data-testid="direct-attach-input"
-        onChange={(event) => void upload(event)}
+        onChange={pick}
       />
     </>
   );
 };
 
-export const InboundAttachDialog = ({
-  inspectionRequestId,
-  lots,
-  uomCode,
-  scannedLotId = null,
-  preselectedLotIds,
-  onClose,
-}: {
-  inspectionRequestId: number;
-  lots: readonly InspectionLotForward[];
-  uomCode: string;
-  scannedLotId?: number | null;
-  preselectedLotIds?: readonly number[];
-  onClose: () => void;
-}) => {
-  const { client } = useApiClient();
-  const queryClient = useQueryClient();
-  const toast = useToast();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [files, setFiles] = useState<File[]>([]);
-  const [lotIds, setLotIds] = useState<number[]>(() => {
-    const wanted = preselectedLotIds ?? (scannedLotId === null ? [] : [scannedLotId]);
-    return lots.map((lot) => lot.lotId).filter((id) => wanted.includes(id));
-  });
-  const [tried, setTried] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const sent = useRef(new Set<string>());
+type UploadTarget = { type: 'LOT' | 'INSPECTION_REQUEST'; id: number };
 
-  const fileId = (file: File): string =>
-    `${file.name}-${String(file.size)}-${String(file.lastModified)}`;
-
-  const pick = (event: ChangeEvent<HTMLInputElement>): void => {
-    const picked = Array.from(event.target.files ?? []);
-    event.target.value = '';
-    setFiles((prev) => [
-      ...prev,
-      ...picked.filter((file) => !prev.some((each) => fileId(each) === fileId(file))),
-    ]);
-  };
-
-  const fileError = tried && files.length === 0 ? t.fileRequired : null;
-  const hasPrecheckError = files.some((file) => precheck(file) !== null);
-
-  const save = async (): Promise<void> => {
-    setTried(true);
-    if (files.length === 0 || hasPrecheckError) return;
-    const targets: { type: 'LOT' | 'INSPECTION_REQUEST'; id: number }[] =
-      lotIds.length === 0
-        ? [{ type: 'INSPECTION_REQUEST', id: inspectionRequestId }]
-        : lotIds.map((lotId) => ({ type: 'LOT', id: lotId }));
-    setSaving(true);
-    setFailed(false);
-    let ok = true;
-    for (const file of files) {
-      for (const target of targets) {
-        const key = `${fileId(file)}@${target.type}:${String(target.id)}`;
-        if (sent.current.has(key)) continue;
-        const form = new FormData();
-        form.append('targetTypeCode', target.type);
-        form.append('targetId', String(target.id));
-        form.append('file', file);
-        const result = await client.POST('/app/attachments', {
-          params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
-          body: form as unknown as AttachmentUpload,
-        });
-        if (result.error !== undefined) {
-          ok = false;
-          break;
-        }
-        sent.current.add(key);
-      }
-      if (!ok) break;
-    }
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: attachmentKeys.list('INSPECTION_REQUEST', inspectionRequestId),
-      }),
-      ...lots.map((lot) =>
-        queryClient.invalidateQueries({ queryKey: attachmentKeys.list('LOT', lot.lotId) }),
-      ),
-    ]);
-    setSaving(false);
-    if (!ok) {
-      setFailed(true);
-      return;
-    }
-    toast.show({ variant: 'success', description: t.saved(files.length) });
-    onClose();
-  };
-
-  return (
-    <Dialog
-      className="dialog-icon-upload"
-      open
-      size="md"
-      showCloseButton={false}
-      closeOnBackdropClick={false}
-      title={t.title}
-      onClose={() => {
-        if (!saving) onClose();
-      }}
-      footer={
-        <>
-          <Button variant="outlined" disabled={saving} onClick={onClose}>
-            {t.cancel}
-          </Button>
-          <Button loading={saving} disabled={hasPrecheckError} onClick={() => void save()}>
-            {t.save}
-          </Button>
-        </>
-      }
-    >
-      <div className="iqc-inbound-attach-dialog">
-        <section className="parts-iqc-card" aria-labelledby="iqc-inbound-attach-files">
-          <div className="parts-iqc-block-head">
-            <span className="info-label">
-              <h3 id="iqc-inbound-attach-files" className="parts-iqc-sub-title">
-                {t.fileHeading}{' '}
-                <span className="required-mark" aria-hidden="true">
-                  *
-                </span>
-              </h3>
-              <InfoTip text={td.help} />
-            </span>
-            <span className="parts-iqc-footer-gap" />
-            <Button
-              variant="outlined"
-              size="sm"
-              disabled={saving}
-              leadingIcon={<Icon name="attach_file" size={16} aria-hidden />}
-              onClick={() => inputRef.current?.click()}
-            >
-              {t.pick}
-            </Button>
-          </div>
-          {files.length === 0 ? null : (
-            <div
-              className="inspection-documents-selected-list"
-              role="group"
-              aria-label={t.fileHeading}
-            >
-              {files.map((file) => {
-                const error = precheck(file);
-                return (
-                  <div className="inspection-documents-selected" key={fileId(file)}>
-                    <span className="inspection-documents-selected-name" title={file.name}>
-                      {file.name}
-                    </span>
-                    <span className="inspection-documents-selected-size">
-                      {sizeText(file.size)}
-                    </span>
-                    <IconButton
-                      icon="delete"
-                      size="md"
-                      aria-label={t.removeFile(file.name)}
-                      title={t.removeFile(file.name)}
-                      disabled={saving}
-                      onClick={() =>
-                        setFiles((prev) => prev.filter((each) => fileId(each) !== fileId(file)))
-                      }
-                    />
-                    {error === null ? null : <span className="field-error">{error}</span>}
-                  </div>
-                );
-              })}
-            </div>
-          )}
-          {fileError === null ? null : (
-            <p className="field-error" role="alert">
-              {fileError}
-            </p>
-          )}
-          <input
-            ref={inputRef}
-            type="file"
-            accept={ACCEPT}
-            multiple
-            hidden
-            aria-label={t.pick}
-            onChange={pick}
-          />
-        </section>
-        <LotMatchField
-          lots={lots}
-          uomCode={uomCode}
-          value={lotIds}
-          heading={t.lotHeading}
-          required={false}
-          disabled={saving}
-          onChange={setLotIds}
-        />
-        {failed ? <AlertBanner variant="error">{t.failed}</AlertBanner> : null}
-      </div>
-    </Dialog>
-  );
+/** 고른 LOT 마다, 고른 LOT 이 없으면 검사 의뢰(검사 건 전체)에 올린다. */
+const uploadTargetsOf = (
+  lots: readonly InspectionLotForward[],
+  inspectionRequestId: number,
+  chosen: readonly number[],
+): UploadTarget[] => {
+  const matched = lots.map((lot) => lot.lotId).filter((id) => chosen.includes(id));
+  return matched.length === 0
+    ? [{ type: 'INSPECTION_REQUEST', id: inspectionRequestId }]
+    : matched.map((lotId) => ({ type: 'LOT', id: lotId }));
 };
+
+/** 파일 하나를 대상마다 올린다 — 실패하면 거기서 멈추고 아직 못 올린 대상을 준다. */
+const postToTargets = async (
+  client: ReturnType<typeof useApiClient>['client'],
+  file: File,
+  targets: readonly UploadTarget[],
+): Promise<UploadTarget[]> => {
+  for (const [at, target] of targets.entries()) {
+    const form = new FormData();
+    form.append('targetTypeCode', target.type);
+    form.append('targetId', String(target.id));
+    form.append('file', file);
+    try {
+      const result = await client.POST('/app/attachments', {
+        params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
+        body: form as unknown as AttachmentUpload,
+      });
+      if (result.error !== undefined) return targets.slice(at);
+    } catch {
+      // 연결이 끊겨 던져도 못 올린 대상으로 돌려준다 — 올리는 중 표시가 풀리게.
+      return targets.slice(at);
+    }
+  }
+  return [];
+};
+
+const invalidateAttachmentLists = (
+  queryClient: ReturnType<typeof useQueryClient>,
+  inspectionRequestId: number,
+  lots: readonly InspectionLotForward[],
+): Promise<unknown> =>
+  Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: attachmentKeys.list('INSPECTION_REQUEST', inspectionRequestId),
+    }),
+    ...lots.map((lot) =>
+      queryClient.invalidateQueries({ queryKey: attachmentKeys.list('LOT', lot.lotId) }),
+    ),
+  ]);

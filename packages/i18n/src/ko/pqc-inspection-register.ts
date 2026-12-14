@@ -57,6 +57,10 @@ export const pqcInspectionRegister = {
     noStandardNote:
       '이 의뢰에는 검사기준이 등록되어 있지 않습니다. 필요 시 검사 내용을 입력하세요.',
     remarksPlaceholder: '검사 내용을 입력하세요.',
+    fileUnlocked:
+      '첨부 파일이 있어 검사 항목을 다 판정하지 않아도 확정할 수 있습니다. 입력한 항목만 저장됩니다.',
+    fileRequired: '검사 항목을 모두 입력하거나, 파일을 첨부해야 확정할 수 있습니다.',
+    requestFile: '검사 건 전체',
     summary: {
       heading: '검사 기본 정보',
       inspectionRequestNo: '의뢰번호',
@@ -133,13 +137,9 @@ export const pqcInspectionRegister = {
         held: '보류',
         inspectedAt: '검사일시',
         inspector: '검사자',
-        actions: '상태',
       },
       round: (round: number): string => `${String(round)}회차`,
-      edit: '수정',
-      confirmedRow: '확정',
       empty: '등록된 검사 결과가 없습니다.',
-      draftExists: '작성 중인 검사 결과가 있습니다. 수정으로 고치세요.',
       needResult: '검사 결과를 먼저 추가하세요.',
     },
     drawer: {

@@ -5,7 +5,6 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { InspectionQtyLine, type InspectionQtyStatus } from '../../patterns/inspection-qty-line';
 import { VerdictButtons } from '../parts-iqc-inspection/verdict-buttons';
 import { isKnownCode, type CodeOption } from '../pqc-inspection/code-options';
-import type { DispositionState } from '../pqc-inspection/disposition';
 import {
   isAllJudged,
   judgedCount,
@@ -21,7 +20,6 @@ import {
   type QuantityDraft,
 } from '../pqc-inspection/quantity-draft';
 
-import { PqcJudgmentFields } from './result-form';
 import { WebItemTable } from './web-item-table';
 
 const t = messages.pqcInspectionRegister.web;
@@ -77,12 +75,9 @@ export interface PqcWebStepsProps {
   judgmentOptions: CodeOption[];
   judgment: string;
   onJudgmentChange: (code: string) => void;
-  disposition: DispositionState;
-  onDispositionChange: (choice: DispositionState) => void;
   isLocked: boolean;
   judgmentBelow?: ReactNode;
   infoTop?: ReactNode;
-  inspectedAtField?: ReactNode;
 }
 
 export const PqcWebSteps = ({
@@ -105,12 +100,9 @@ export const PqcWebSteps = ({
   judgmentOptions,
   judgment,
   onJudgmentChange,
-  disposition,
-  onDispositionChange,
   isLocked,
   judgmentBelow,
   infoTop,
-  inspectedAtField,
 }: PqcWebStepsProps) => {
   const withUnit = (value: string): string => (uomCode === null ? value : `${value} ${uomCode}`);
   const errors = validateQuantities(draft);
@@ -123,7 +115,6 @@ export const PqcWebSteps = ({
   const autoFilled = useRef<string | null>(null);
   const setJudgment = (code: string): void => {
     onJudgmentChange(code);
-    if (code !== REJECTED) onDispositionChange(null);
   };
   const expectedOf = (next: QuantityDraft): string | null => {
     const judgments = rows.map((row) => drafts[row.key]?.judgment ?? '');
@@ -174,10 +165,9 @@ export const PqcWebSteps = ({
 
   return (
     <>
-      <section className="parts-iqc-lot-box pqc-web-info-box" aria-label={t.drawer.infoBox}>
+      <section className="iqc-result-card" aria-label={t.drawer.infoBox}>
         {infoTop}
-        <div className="parts-iqc-lot-inspected pqc-web-inspected-row">
-          {inspectedAtField}
+        <div className="pqc-web-inspected-row">
           <div className="iqc-inspection-qty-body">
             <InspectionQtyLine
               uomCode={uomCode}
@@ -217,20 +207,22 @@ export const PqcWebSteps = ({
         {errorBanner}
       </section>
       {inspectionPlanVersionId !== null && (
-        <WebItemTable
-          inStep
-          rows={rows}
-          drafts={drafts}
-          onValueChange={onValueChange}
-          onJudgmentChange={onItemJudgmentChange}
-          judgmentOptions={itemJudgmentOptions}
-          uomCodeOf={uomCodeOf}
-          isLoading={itemsLoading}
-          isLocked={isLocked}
-          footer={null}
-        />
+        <section className="iqc-result-card" aria-label={t.items.heading}>
+          <WebItemTable
+            inStep
+            rows={rows}
+            drafts={drafts}
+            onValueChange={onValueChange}
+            onJudgmentChange={onItemJudgmentChange}
+            judgmentOptions={itemJudgmentOptions}
+            uomCodeOf={uomCodeOf}
+            isLoading={itemsLoading}
+            isLocked={isLocked}
+            footer={null}
+          />
+        </section>
       )}
-      <section className="iqc-result-sec parts-iqc-card" aria-label={t.judgmentBox}>
+      <section className="iqc-result-card" aria-label={t.judgmentBox}>
         <div className="iqc-result-verdict" data-judgment={judgment || undefined}>
           <h3 className="parts-iqc-sub-title">
             {t.judgmentBox}
@@ -247,9 +239,10 @@ export const PqcWebSteps = ({
               value={judgment === '' ? null : judgment}
               disabled={isLocked}
               onChange={(code) => {
+                // 자동으로 채운 판정은 첫 클릭에 내 선택으로 굳히고, 다시 누르면 해제한다(#493).
+                const kept = code === null && autoFilled.current !== null ? judgment : '';
                 autoFilled.current = null;
-                onJudgmentChange(code);
-                if (code !== REJECTED) onDispositionChange(null);
+                onJudgmentChange(code ?? kept);
               }}
             />
           )}
@@ -268,19 +261,6 @@ export const PqcWebSteps = ({
         {judgmentOptions.length > 0 && !isKnownCode(judgmentOptions, judgment) && (
           <p className="field-note">{tResult.judgmentUnknown(judgment)}</p>
         )}
-        <PqcJudgmentFields
-          part="disposition"
-          judgmentOptions={judgmentOptions}
-          judgment={judgment}
-          onJudgmentChange={(code) => {
-            autoFilled.current = null;
-            onJudgmentChange(code);
-          }}
-          disposition={disposition}
-          onDispositionChange={onDispositionChange}
-          rejected={draft.rejected}
-          isLocked={isLocked}
-        />
         {judgmentBelow}
       </section>
     </>

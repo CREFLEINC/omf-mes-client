@@ -56,10 +56,12 @@ interface RenderOptions {
   holdSave?: boolean;
   queueItems?: object[];
   noProduction?: boolean;
+  requestFiles?: string[];
 }
 
 const renderScreen = (options: RenderOptions = {}) => {
   const saves: Request[] = [];
+  const order: string[] = [];
   const queueQueries: URLSearchParams[] = [];
   let releaseSave: () => void = () => undefined;
 
@@ -172,7 +174,27 @@ const renderScreen = (options: RenderOptions = {}) => {
     if (path === '/quality/inspection-results/9101/measurements') {
       return jsonResponse({ items: [], page: { page: 1, size: 500, total: 0 } });
     }
+    if (path === '/app/attachments' && request.method === 'POST') {
+      order.push('attachment');
+      return jsonResponse({ attachmentId: 1 }, { status: 201 });
+    }
+    if (path === '/app/attachments' && request.method === 'GET') {
+      const items =
+        url.searchParams.get('targetTypeCode') === 'INSPECTION_REQUEST'
+          ? (options.requestFiles ?? []).map((fileName, index) => ({
+              attachmentId: 9500 + index,
+              targetId: 7101,
+              fileName,
+              contentType: 'application/pdf',
+              byteSize: 2048,
+              uploadedAt: '2026-10-16T01:00:00Z',
+              uploadedBy: 9,
+            }))
+          : [];
+      return jsonResponse({ items });
+    }
     if (path === '/quality/inspection-results' && request.method === 'POST') {
+      order.push('result');
       saves.push(request.clone());
       if (options.holdSave === true) {
         await new Promise<void>((resolve) => {
@@ -204,7 +226,7 @@ const renderScreen = (options: RenderOptions = {}) => {
     },
   );
 
-  return { saves, queueQueries, releaseSave: () => releaseSave() };
+  return { saves, order, queueQueries, releaseSave: () => releaseSave() };
 };
 
 const web = t.web;
@@ -537,45 +559,69 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     expect(drawer.getByRole('textbox', { name: web.quantity.accepted })).toHaveValue('5');
   });
 
-  it('작성중 회차가 있으면 결과 표에 그 회차가 서고, 추가는 잠기고 [수정]이 저장된 값으로 창을 연다(#356)', async () => {
+  it('작성중 회차가 있으면 결과 표에 그 회차가 서고, [검사 결과 추가]가 저장된 값으로 이어 쓴다 — 상태 열은 없다(#356 · #493)', async () => {
     const user = userEvent.setup();
     renderScreen({ rounds: [ROUND] });
     const pane = await openRequest(user);
 
     const results = await pane.findByRole('region', { name: web.results.heading(1) });
     expect(within(results).getByText(web.results.round(1))).toBeInTheDocument();
-    await waitFor(() => expect(pane.getByRole('button', { name: web.results.add })).toBeDisabled());
-
-    const edit = within(results).getByRole('button', {
-      name: `${web.results.round(1)} ${web.results.edit}`,
-    });
-    await waitFor(() => expect(edit).toBeEnabled());
-    await user.click(edit);
-    const drawer = within(await screen.findByRole('dialog', { name: td.editTitle(1) }));
-    expect(drawer.getByRole('textbox', { name: web.quantity.accepted })).toHaveValue('3');
-    expect(drawer.getByRole('textbox', { name: web.quantity.held })).toHaveValue('2');
+    expect(within(results).queryByRole('columnheader', { name: '상태' })).toBeNull();
+    const add = pane.getByRole('button', { name: web.results.add });
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(add);
+    const resumed = within(await screen.findByRole('dialog', { name: td.editTitle(1) }));
+    expect(resumed.getByRole('textbox', { name: web.quantity.accepted })).toHaveValue('3');
+    expect(resumed.getByRole('textbox', { name: web.quantity.held })).toHaveValue('2');
   });
 
-  it('불합격 처분은 판정이 「불합격」일 때만 보이고, 다른 판정으로 바꾸면 고른 처분을 거둔다(#135)', async () => {
+  it('불합격이어도 저장되지 않는 「불합격 처분」(재작업 가능 · 폐기)과 그 안내 문구는 없다(#493)', async () => {
     const user = userEvent.setup();
     renderScreen();
     const pane = await openRequest(user);
     const drawer = await openAddDrawer(user, pane);
-    const disposition = (): HTMLElement | null =>
-      drawer.queryByRole('radio', { name: pqc.disposition.scrap });
 
     await user.type(drawer.getByRole('textbox', { name: web.quantity.rejected }), '2');
     expect(judgmentButton(drawer, '불합격')).toHaveAttribute('aria-pressed', 'true');
-    expect(disposition()).not.toBeChecked();
+    expect(drawer.queryByRole('radio', { name: pqc.disposition.scrap })).toBeNull();
+    expect(drawer.queryByRole('radio', { name: pqc.disposition.rework })).toBeNull();
+  });
 
-    await user.click(await drawer.findByRole('radio', { name: pqc.disposition.scrap }));
-    expect(disposition()).toBeChecked();
+  it('#493 결과 창에 검사 건 첨부 파일 표와 [파일 첨부]가 있고, 올린 파일은 「검사 건 전체」로 보인다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ requestFiles: ['공정검사성적서.pdf'] });
+    const pane = await openRequest(user);
+    const drawer = await openAddDrawer(user, pane);
 
-    await user.click(judgmentButton(drawer, '합격'));
-    expect(disposition()).toBeNull();
+    const table = await drawer.findByRole('table', {
+      name: messages.iqcInboundLot.attachments.tableTitle,
+    });
+    const row = (await within(table).findByText('공정검사성적서.pdf')).closest('tr') as HTMLElement;
+    expect(row).toHaveTextContent(web.requestFile);
+    expect(
+      drawer.getByRole('button', { name: messages.iqcInboundLot.attachments.open }),
+    ).toBeEnabled();
+  });
 
-    await user.click(judgmentButton(drawer, '불합격'));
-    expect(await drawer.findByRole('radio', { name: pqc.disposition.scrap })).not.toBeChecked();
+  it('#493 고른 파일은 「저장 시 첨부」로만 보이고, [제출] 때 검사 건에 올린 뒤 결과를 저장한다', async () => {
+    const user = userEvent.setup();
+    const { order } = renderScreen();
+    const pane = await openRequest(user);
+    const drawer = await openAddDrawer(user, pane);
+
+    await user.upload(
+      drawer.getByTestId('direct-attach-input'),
+      new File(['x'], 'picked.pdf', { type: 'application/pdf' }),
+    );
+    const row = drawer.getByText('picked.pdf').closest('tr') as HTMLElement;
+    expect(row).toHaveTextContent(messages.iqcInboundLot.attachments.staged);
+    expect(row).toHaveTextContent(web.requestFile);
+    expect(order).toEqual([]);
+
+    await fillRequired(user, drawer);
+    await user.click(drawer.getByRole('button', { name: td.save }));
+
+    await waitFor(() => expect(order).toEqual(['attachment', 'result']));
   });
 
   it('[제출]은 필수 칸이 차야 눌리고, 작성중(DRAFT)으로 바로 저장한다 — 사번 헤더를 싣지 않는다(#356)', async () => {
@@ -628,14 +674,12 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     expect(await screen.findByText(td.added)).toBeInTheDocument();
   });
 
-  it('[수정] 뒤 제출은 같은 작성중 저장을 보내고 「N회차 검사 결과를 고쳤습니다.」를 알린다(#356)', async () => {
+  it('[검사 결과 추가]로 이어 쓴 뒤 제출은 같은 작성중 저장을 보내고 「N회차 검사 결과를 고쳤습니다.」를 알린다(#356)', async () => {
     const user = userEvent.setup();
     const { saves } = renderScreen({ rounds: [READY_ROUND] });
     const pane = await openRequest(user);
 
-    const edit = await pane.findByRole('button', {
-      name: `${web.results.round(1)} ${web.results.edit}`,
-    });
+    const edit = pane.getByRole('button', { name: web.results.add });
     await waitFor(() => expect(edit).toBeEnabled());
     await user.click(edit);
     const drawer = within(await screen.findByRole('dialog', { name: td.editTitle(1) }));
@@ -679,6 +723,28 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
       overallJudgmentCode: 'ACCEPTED',
     });
     await waitFor(() => expect(queueQueries.length).toBeGreaterThan(before));
+  });
+
+  it('결과 창 [판정 확정]은 작성중으로 저장한 뒤 확인 창 없이 바로 확정한다 — IQC 와 같다(#493)', async () => {
+    const user = userEvent.setup();
+    const { saves } = renderScreen({ rounds: [READY_ROUND] });
+    const pane = await openRequest(user);
+
+    const add = pane.getByRole('button', { name: web.results.add });
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(add);
+    const drawer = within(await screen.findByRole('dialog', { name: td.editTitle(1) }));
+    const confirm = drawer.getByRole('button', { name: messages.iqcInboundLot.confirm.open });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
+
+    await waitFor(() => expect(saves).toHaveLength(2));
+    const bodies = (await Promise.all(saves.map((each) => each.json()))) as Record<
+      string,
+      unknown
+    >[];
+    expect(bodies.map((body) => body.statusCode)).toEqual(['DRAFT', 'CONFIRMED']);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('작성중 결과가 없으면 [판정 확정]을 잠그고 결과를 먼저 추가하라고 말한다(#356)', async () => {

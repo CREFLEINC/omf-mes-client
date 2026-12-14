@@ -365,16 +365,22 @@ export const InspectionDetail = ({
 export interface InspectionFormDrawer {
   seqNo: number;
   matchedLotIds: number[];
+  /** [제출]·[판정 확정]이 보낼 LOT — 매칭이 비면 첨부 파일이 연결된 LOT(#493). */
+  appliedLotIds?: number[];
   matchField: (onMatchChange: (lotIds: number[]) => void) => ReactNode;
   setMatchedLotIds: (lotIds: number[]) => void;
   onJudgmentChange: (judgmentCode: string | null) => void;
-  validate: () => boolean;
+  /** `draft` 면 매칭 없음은 막지 않는다(임시 저장 · #493). */
+  validate: (draft?: boolean) => boolean;
   ready: boolean;
   reinspectionReasonCode: string | null;
   onCancel: () => void;
   onSaved: () => void;
   onDraftSaved: (inspectionResultId: number) => void;
   attachments?: ReactNode;
+  fileOnMatched?: boolean;
+  uploadStaged?: () => Promise<boolean>;
+  uploading?: boolean;
   onSavedAndConfirm?: () => void;
 }
 
@@ -501,7 +507,11 @@ const InspectionForm = (props: FormProps) => {
   const latestDefectRows = useRef(defectRows);
   latestDefectRows.current = defectRows;
   const defectsChanged = !sameDefectRows(defectRows, defectBaseline);
-  const dirty = !sameForm(form, baseline) || fourMChanged || defectsChanged;
+  // 결과 창의 검사 수준 지정은 [임시 저장]·[제출]·[판정 확정]으로 저장할 때만 남는다 — [취소]면 버린다(#493).
+  const [levelDraft, setLevelDraft] = useState(props.oa?.pendingLevel ?? null);
+  // 고르고 아직 저장하지 않은 검사 수준도 「저장하지 않고 나가기」를 묻는다(#493).
+  const levelChanged = levelDraft !== (props.oa?.pendingLevel ?? null);
+  const dirty = !sameForm(form, baseline) || fourMChanged || defectsChanged || levelChanged;
   const changeText = (item: ItemSpec, text: string) =>
     change({ ...form, texts: { ...form.texts, [item.inspectionItemSpecId]: text } });
   const defectsOf = (f: PartsIqcForm, item: ItemSpec): number | null => {
@@ -540,6 +550,8 @@ const InspectionForm = (props: FormProps) => {
     toast.show({ variant: 'success', description: tResult.draftSaved });
   };
   const submit = useSubmitInspection((result) => {
+    if (levelDraft !== null && levelDraft !== props.oa?.pendingLevel)
+      props.oa?.onPickLevel(levelDraft);
     if (draftInDrawer.current) {
       draftInDrawer.current = false;
       setBaseline(latestForm.current);
@@ -574,7 +586,11 @@ const InspectionForm = (props: FormProps) => {
       : (dimensionResults[index]?.outCount ?? 0);
     return rejectedRows > acceptanceOf(item, versionAcceptance);
   });
-  const overall = chosen ?? suggested;
+  const fileUnlock = props.drawer.fileOnMatched === true;
+  // 이미 종합 판정을 저장한 결과는 첨부가 없어도 판정을 바꿀 수 있다(#493 · 사용자 지시 2026-12-14).
+  const itemsPending = !noPlan && suggested === null;
+  // 종합 판정은 검사 항목을 다 채우지 않아도 고른다 — [제출]·[판정 확정]만 파일 조건으로 막는다(#493 · 2026-12-14).
+  const overall = chosen === '' ? null : (chosen ?? suggested);
   const rejected = overall === 'REJECTED';
   const defectChoices = useDefectChoices(version?.inspectionPlanVersionId ?? null, rejected);
   const defectsIncomplete = rejected && hasIncompleteDefectRow(defectRows);
@@ -627,16 +643,15 @@ const InspectionForm = (props: FormProps) => {
     if (fourMBlocked) return tResult.fourMChange.blocked;
     if (manualUnjudged.length > 0) return messages.iqcInspection.measurements.blockedIncomplete;
     if (defectsMissing) return t.visual.defectsRequired;
-    if (!props.drawer.ready)
-      return props.drawer.matchedLotIds.length === 0
-        ? messages.iqcInboundLot.drawer.matchRequired
-        : messages.iqcInboundLot.drawer.reasonRequired;
+    // 매칭 없는 임시 저장은 받는다(#493) — 매칭이 있는데 재검 사유가 빠진 것만 막는다.
+    if (!props.drawer.ready && props.drawer.matchedLotIds.length > 0)
+      return messages.iqcInboundLot.drawer.reasonRequired;
     return null;
   };
   const draftAllowed = (): boolean => {
     const blockedBy = draftBlockOf();
     if (blockedBy === null) return true;
-    props.drawer.validate();
+    props.drawer.validate(true);
     toast.show({ variant: 'warning', description: blockedBy });
     return false;
   };
@@ -652,7 +667,15 @@ const InspectionForm = (props: FormProps) => {
     defectsMissing ||
     defectsIncomplete ||
     (needsReason && reason.trim() === '') ||
-    !props.drawer.ready;
+    !props.drawer.ready ||
+    props.drawer.uploading === true ||
+    (itemsPending && !fileUnlock);
+  /** 결과 창에서 고른 파일을 먼저 올리고, 다 올라가야 결과를 저장한다(#493). [제출]은 올리지 않는다 — 임시 저장·판정 확정만. */
+  const writeAfterUpload = async (variables: SubmitVariables, upload = true): Promise<void> => {
+    const uploadStaged = props.drawer.uploadStaged;
+    if (upload && uploadStaged !== undefined && !(await uploadStaged())) return;
+    submit.write(variables);
+  };
   const onSaveResult = (thenConfirm = false) => {
     if (drawerBlocked || inspectedQty === null || overall === null) return;
     if (!props.drawer.validate()) return;
@@ -661,28 +684,37 @@ const InspectionForm = (props: FormProps) => {
     setSavingDraft(false);
     setSavingToConfirm(thenConfirm);
     const reasonCode = props.drawer.reinspectionReasonCode;
-    submit.write({
+    const variables: SubmitVariables = {
       ...variablesOf(overall, inspectedQty),
       draftOnly: true,
-      matchedLotIds: props.drawer.matchedLotIds,
+      matchedLotIds: props.drawer.appliedLotIds ?? props.drawer.matchedLotIds,
       ...(reasonCode === null ? {} : { reinspectionReasonCode: reasonCode }),
-    });
+    };
+    void writeAfterUpload(variables, thenConfirm);
   };
   const onSaveDraftInDrawer = () => {
-    if (submit.isSaving || !draftAllowed() || inspectedQty === null) return;
-    if (!props.drawer.validate()) return;
+    if (
+      submit.isSaving ||
+      props.drawer.uploading === true ||
+      !draftAllowed() ||
+      inspectedQty === null
+    )
+      return;
+    if (!props.drawer.validate(true)) return;
     draftInDrawer.current = true;
     confirmAfterSave.current = false;
     setSavingDraft(true);
     setSavingToConfirm(false);
     const reasonCode = props.drawer.reinspectionReasonCode;
-    submit.write({
+    const variables: SubmitVariables = {
       ...variablesOf(overall ?? '', inspectedQty),
       draftOnly: true,
       matchedLotIds: props.drawer.matchedLotIds,
       ...(reasonCode === null ? {} : { reinspectionReasonCode: reasonCode }),
-    });
+    };
+    void writeAfterUpload(variables);
   };
+  const busy = submit.isSaving || props.drawer.uploading === true;
   const ruleErrors = splitRuleErrors(submit.error);
   const onDrawerJudgment = props.drawer.onJudgmentChange;
   useEffect(() => onDrawerJudgment(overall), [overall, onDrawerJudgment]);
@@ -824,8 +856,8 @@ const InspectionForm = (props: FormProps) => {
           <ItemLevelStep
             itemId={props.oa.itemId}
             item={props.oa.levelItem}
-            pending={props.oa.pendingLevel}
-            onPick={props.oa.onPickLevel}
+            pending={levelDraft}
+            onPick={setLevelDraft}
           />
         </div>
       )}
@@ -1018,8 +1050,8 @@ const InspectionForm = (props: FormProps) => {
             <VerdictButtons
               label={t.verdict.overall}
               value={overall}
-              disabled={(suggested === null && !noPlan) || submit.isSaving}
-              onChange={setChosen}
+              disabled={submit.isSaving}
+              onChange={(code) => setChosen(code ?? (chosen === null ? overall : ''))}
             />
             {suggested === null ? null : (
               <span className="iqc-result-auto">
@@ -1031,6 +1063,18 @@ const InspectionForm = (props: FormProps) => {
               </span>
             )}
           </div>
+          {itemsPending ? (
+            <p
+              className="iqc-inspection-action-note attach-confirm-note"
+              data-tone={fileUnlock ? 'info' : 'warning'}
+              role="status"
+            >
+              <Icon name={fileUnlock ? 'info' : 'warning'} size={16} aria-hidden />
+              {fileUnlock
+                ? messages.iqcInboundLot.drawer.fileUnlocked
+                : messages.iqcInboundLot.drawer.fileRequired}
+            </p>
+          ) : null}
           {reasonField}
           {defectBlock}
         </section>
@@ -1076,8 +1120,8 @@ const InspectionForm = (props: FormProps) => {
         <Button
           variant="outlined"
           className="iqc-result-draft"
-          loading={submit.isSaving && savingDraft}
-          disabled={submit.isSaving}
+          loading={busy && savingDraft}
+          disabled={busy}
           onClick={onSaveDraftInDrawer}
         >
           {tResult.save}
@@ -1085,7 +1129,7 @@ const InspectionForm = (props: FormProps) => {
         <Button
           variant={props.drawer.onSavedAndConfirm === undefined ? 'filled' : 'outlined'}
           className="parts-iqc-submit"
-          loading={submit.isSaving && !savingToConfirm && !savingDraft}
+          loading={busy && !savingToConfirm && !savingDraft}
           disabled={drawerBlocked}
           onClick={() => onSaveResult(false)}
         >
@@ -1095,7 +1139,7 @@ const InspectionForm = (props: FormProps) => {
           <Button
             variant="filled"
             className="iqc-result-confirm"
-            loading={submit.isSaving && savingToConfirm}
+            loading={busy && savingToConfirm}
             disabled={drawerBlocked}
             onClick={() => onSaveResult(true)}
           >

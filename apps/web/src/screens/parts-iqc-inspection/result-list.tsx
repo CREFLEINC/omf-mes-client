@@ -62,6 +62,8 @@ export interface ResultListProps {
   showInspectedAt?: boolean;
   canDelete?: boolean;
   showLockedState?: boolean;
+  /** 「작업」(연필) 열 — OQC 는 [검사 결과 추가]로 고치므로 숨긴다(#493). */
+  showActions?: boolean;
   inactiveLotIds?: readonly number[];
   columnsStorageKey?: string;
 }
@@ -81,6 +83,7 @@ export const ResultList = ({
   showInspectedAt = false,
   canDelete = true,
   showLockedState = true,
+  showActions = true,
   inactiveLotIds = [],
   columnsStorageKey = 'omf-mes:iqc-inbound-results:columns',
 }: ResultListProps) => {
@@ -224,7 +227,7 @@ export const ResultList = ({
     ...(showQuantities ? [] : ['inspectedQty', 'defects']),
     ...(showConfirmedAt ? [] : ['confirmedAt']),
     ...(showInspectedAt ? [] : ['inspectedAt']),
-    ...(locked && !showLockedState ? ['actions'] : []),
+    ...((locked && !showLockedState) || !showActions ? ['actions'] : []),
   ]);
   const shown = baseColumns.filter((column) => !hidden.has(String(column.key)));
 

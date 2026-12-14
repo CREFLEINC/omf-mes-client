@@ -33728,6 +33728,81 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/app/attachments:relink-lots': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * LOT 에 붙은 첨부의 연결 LOT 바꾸기
+     * @description IQC 결과 창·첨부 파일 표의 [LOT 수정]. 한 파일이 자재 관리 LOT 마다 가진 첨부 행(attachmentIds)을 고른 LOT(lotIds) 로 맞춘다. 판정 확정 전에만. 근거: omf-all-around#493(사용자 지시 2026-12-14)
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['AttachmentLotRelink'];
+        };
+      };
+      responses: {
+        /** @description 바뀜 — 고른 LOT 순서의 LOT 첨부(남은 행 + 새로 만든 행). */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: components['schemas']['Attachment'][];
+            };
+          };
+        };
+        /** @description 검증 실패 — 한 파일의 LOT 첨부가 아님 · 이 검사 의뢰 밖의 LOT · 판정 확정됨 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — IQC 판정 화면(W-01-01). 입하 LOT 검사 의뢰만 받는다. 근거: omf-all-around#493 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/app/notices/{noticeId}:dismiss': {
     parameters: {
       query?: never;
@@ -67469,6 +67544,18 @@ export interface components {
     /** @description 검사 의뢰 첨부를 연결할 자재 관리 LOT(omf-all-around#296). */
     AttachmentLotLink: {
       /** @description 연결할 자재 관리 LOT — 그 검사 의뢰의 입하 LOT 에서 나온 것만. */
+      lotIds: number[];
+    };
+    /** @description LOT 에 붙은 한 파일의 연결 LOT 바꾸기(omf-all-around#493). */
+    AttachmentLotRelink: {
+      /**
+       * Format: int64
+       * @description 그 파일이 붙은 입하 LOT 의 IQC 검사 의뢰 — 판정 확정 전이어야 한다.
+       */
+      inspectionRequestId: number;
+      /** @description 그 파일이 자재 관리 LOT 마다 가진 LOT 첨부 행. */
+      attachmentIds: number[];
+      /** @description 연결할 자재 관리 LOT — 그 검사 의뢰의 입하 LOT 에서 나온 것만. 비우면 연결 해제 — 파일은 검사 의뢰 첨부로 돌아간다. */
       lotIds: number[];
     };
     /** @description 작업 전 점검 통제를 우회하고 시작할 때 함께 보낸다. 서버가 세션과 work_session_event(통제 우회)를 한 트랜잭션으로 만든다. 별도 액션을 두지 않는 이유는 「우회만 하고 세션을 안 여는」 상태를 없애기 위함이다. 근거: QA #9 · P-02-02 §4 · 공유계약 F-6 */

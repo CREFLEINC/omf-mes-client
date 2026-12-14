@@ -28,14 +28,14 @@ import {
   type InboundInspection,
 } from './inbound-queries';
 import {
-  DirectAttachButton,
-  InboundAttachDialog,
+  AttachWithLotsButton,
+  UploadWithLotsButton,
   InboundAttachmentTable,
   useLotAttachments,
 } from './inbound-attachments';
 import { InboundHistory } from './inbound-history';
 import { LotNo } from './lot-match-field';
-import { ResultDrawer, type ResultDrawerProps } from './result-drawer';
+import { readDraftResultId, ResultDrawer, type ResultDrawerProps } from './result-drawer';
 import { lotJudgmentsOf } from './lot-judgment';
 import { ResultList, judgmentStatus, judgmentText } from './result-list';
 import { SplitLotsDialog } from './split-lots-dialog';
@@ -142,7 +142,6 @@ export const InboundDetail = ({
   const [writeError, setWriteError] = useState<'conflict' | 'locked' | 'failed' | null>(null);
   const [picked, setPicked] = useState<{ requestId: number; tab: InboundTab } | null>(null);
   const [splitOpen, setSplitOpen] = useState(false);
-  const [attachOpen, setAttachOpen] = useState<{ lotIds?: readonly number[] } | null>(null);
   const canConfirm = useCanConfirm();
   const [confirmAsk, setConfirmAsk] = useState(0);
   const splitLockId = useId();
@@ -167,6 +166,26 @@ export const InboundDetail = ({
   const inspection = query.data;
   const confirmed = isConfirmed(inspection);
   const openAdd = (): void => {
+    // [임시 저장]으로 남긴 결과를 이어 쓴다 — 이 화면이 기억한 것이 먼저, 없으면 판정 안 고른 최근 결과(#493 · 사용자 결정 2026-12-14).
+    const draftId = readDraftResultId(inspectionRequestId);
+    const results = inspection.results ?? [];
+    const latestSeq = results.reduce((max, result) => Math.max(max, result.seqNo), 0);
+    // 기억한 결과 뒤로 다른 결과가 생겼으면(다른 PC·사용자) 그 기억은 낡았다 — 이어 쓰지 않는다(#493 리뷰).
+    const remembered = results.find(
+      (result) => result.inspectionResultId === draftId && result.seqNo === latestSeq,
+    );
+    const resume =
+      remembered ??
+      results
+        .filter((result) => (result.overallJudgmentCode ?? '') === '')
+        .reduce<InspectionResultSummaryForward | null>(
+          (last, result) => (last === null || result.seqNo > last.seqNo ? result : last),
+          null,
+        );
+    if (resume !== null) {
+      setDrawer({ editing: resume });
+      return;
+    }
     const lotIds = (inspection.lots ?? []).map((lot) => lot.lotId);
     setDrawer(
       lotIds.length === 1 ? { editing: null, preselectedLotIds: lotIds } : { editing: null },
@@ -218,6 +237,8 @@ export const InboundDetail = ({
   const finalResults = results.filter(
     (result) =>
       result.matchedLotIds.length === 0 ||
+      // 판정을 아직 안 고른 결과(임시 저장)는 LOT 판정에서 빠지지만 목록에는 남긴다(#493).
+      (result.overallJudgmentCode ?? '') === '' ||
       lotJudgments.some((each) => each.resultId === result.inspectionResultId),
   );
 
@@ -557,18 +578,16 @@ export const InboundDetail = ({
                       uomCode={uomCode}
                       canLink={!confirmed}
                       action={
-                        confirmed ? null : (
-                          <Button
-                            size="md"
-                            disabled={
-                              lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 상세 정보 탭 「자재 관리 LOT (0건)」이 사유다
-                            }
-                            leadingIcon={<Icon name="attach_file" size={18} aria-hidden />}
-                            onClick={() => setAttachOpen({})}
-                          >
-                            {ta.open}
-                          </Button>
-                        )
+                        <UploadWithLotsButton
+                          inspectionRequestId={inspectionRequestId}
+                          lots={lots}
+                          uomCode={uomCode}
+                          initialLotIds={scanOpen?.lotId == null ? [] : [scanOpen.lotId]}
+                          lotRequired={confirmed}
+                          disabled={
+                            lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 상세 정보 탭 「자재 관리 LOT (0건)」이 사유다
+                          }
+                        />
                       }
                     />
                   </section>
@@ -616,17 +635,26 @@ export const InboundDetail = ({
             ? {}
             : { preselectedLotIds: drawer.preselectedLotIds })}
           renderForm={renderForm}
-          attachments={(matchedLotIds) => (
+          attachments={(matchedLotIds, staged) => (
             <InboundAttachmentTable
               inspectionRequestId={inspectionRequestId}
               lots={lots}
               uomCode={uomCode}
               canLink={!confirmed}
+              staged={{
+                files: staged.files,
+                lotIds: matchedLotIds,
+                onRemove: staged.remove,
+                fileLots: staged.fileLots,
+                onFileLots: staged.setFileLots,
+              }}
+              followMatch
               action={
-                <DirectAttachButton
+                <AttachWithLotsButton
                   inspectionRequestId={inspectionRequestId}
                   lots={lots}
-                  lotIds={matchedLotIds}
+                  uomCode={uomCode}
+                  onAdd={staged.add}
                   disabled={
                     lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 위 「자재 관리 LOT 매칭」이 비어 있어 사유가 보인다
                   }
@@ -737,17 +765,6 @@ export const InboundDetail = ({
         >
           <p className="dialog-text">{tr.deleteBody}</p>
         </Dialog>
-      )}
-
-      {attachOpen !== null && (
-        <InboundAttachDialog
-          inspectionRequestId={inspectionRequestId}
-          lots={lots}
-          uomCode={uomCode}
-          scannedLotId={scanOpen?.lotId ?? null}
-          {...(attachOpen.lotIds === undefined ? {} : { preselectedLotIds: attachOpen.lotIds })}
-          onClose={() => setAttachOpen(null)}
-        />
       )}
 
       {splitOpen && (

@@ -27,6 +27,8 @@ import {
   useDefectChoices,
   type DefectRowDraft,
 } from '../../patterns/defect-reason-rows';
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+import { DialogWidthGrip } from '../../patterns/dialog-width-grip';
 import { FitLine } from '../../patterns/fit-line';
 import { runRequest } from '../../patterns/request';
 import { InfoTip } from '../../patterns/info-tip';
@@ -36,7 +38,6 @@ import { formatQty } from '../../patterns/package-qty';
 import { plantNowLocal, PLANT_UTC_OFFSET, toPlantDateTimeParts } from '../../patterns/plant-time';
 import { useSession } from '../../patterns/session';
 import { TimeField } from '../../patterns/time-field';
-import { FieldLabel } from '../iqc-inspection/field-label';
 import { useInspectionItemSpecs, useMeasurements } from '../iqc-inspection/queries';
 import { useUomLookup } from '../iqc-inspection/uom-lookup';
 import {
@@ -49,6 +50,13 @@ import {
   type FormSnapshot,
   type PartsIqcForm,
 } from '../parts-iqc-inspection/form-state';
+import {
+  DirectAttachButton,
+  hasFileOnLots,
+  InboundAttachmentTable,
+  useLotAttachments,
+  useStagedAttachments,
+} from '../parts-iqc-inspection/inbound-attachments';
 import { PlanNote, TIME_LABELS } from '../parts-iqc-inspection/inspection-detail';
 import {
   kindOf,
@@ -159,6 +167,7 @@ export const ShipmentResultDrawer = (props: ShipmentResultDrawerProps) => {
         aria-label={title}
         onClose={requestClose}
       >
+        <DialogWidthGrip label={t.dialog.widthGrip} storageKey="omf-mes:oqc-result-dialog:width" />
         {loading ? (
           <p className="field-note">{d.loading}</p>
         ) : failed ? (
@@ -268,6 +277,7 @@ const ShipmentResultForm = ({
   const inspectedQtyId = useId();
   const targetId = useId();
   const verdictId = useId();
+  const infoId = useId();
 
   const qtyOf = (lotIds: readonly number[]): number =>
     lots.filter((lot) => lotIds.includes(lot.lotId)).reduce((sum, lot) => sum + lot.lotQty, 0);
@@ -315,7 +325,16 @@ const ShipmentResultForm = ({
   const input = judgmentInputOf(form, inspectedQty);
   const suggested = noPlan ? null : suggestedJudgmentOf(input);
   const rejectedQty = rejectedQtyOf(input);
-  const overall = chosen ?? suggested;
+  const attachmentList = useLotAttachments(inspectionRequestId, lots);
+  const staged = useStagedAttachments(inspectionRequestId, lots);
+  const fileUnlock =
+    (!attachmentList.isPending && hasFileOnLots(attachmentList.rows, lots, matched)) ||
+    (staged.files.length > 0 && matched.length > 0);
+  // 이미 종합 판정을 저장한 결과는 첨부가 없어도 판정을 바꿀 수 있다(#493 · 사용자 지시 2026-12-14).
+  const judgedBefore = (editing?.overallJudgmentCode ?? '') !== '';
+  const verdictOpen = fileUnlock || judgedBefore;
+  const itemsPending = !noPlan && suggested === null;
+  const overall = (itemsPending && !verdictOpen) || chosen === '' ? null : (chosen ?? suggested);
   const rejected = overall === 'REJECTED';
   const defectChoices = useDefectChoices(version?.inspectionPlanVersionId ?? null, rejected);
 
@@ -354,7 +373,8 @@ const ShipmentResultForm = ({
     reason !== initialReason ||
     chosen !== initialChosen ||
     !sameDefectRows(defectRows, initialDefects) ||
-    serialRows.length > 0;
+    serialRows.length > 0 ||
+    staged.files.length > 0;
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
   const measurementsOf = (measuredAt: string): MeasurementInput[] =>
@@ -362,16 +382,17 @@ const ShipmentResultForm = ({
 
   const blocked =
     save.isSaving ||
+    staged.uploading ||
     matched.length === 0 ||
     inspectedQty <= 0 ||
     form.inspectedAt === '' ||
     overall === null ||
-    (suggested === null && !noPlan) ||
+    (itemsPending && !verdictOpen) ||
     manualUnjudged.length > 0 ||
     (rejected && hasIncompleteDefectRow(defectRows)) ||
     (needsReason && reason === null);
 
-  const submit = () => {
+  const submit = async (): Promise<void> => {
     if (blocked || overall === null) return;
     const inspectedAt = toOffset(form.inspectedAt);
     const variables: SaveShipmentResultVariables = {
@@ -392,6 +413,7 @@ const ShipmentResultForm = ({
           ? null
           : { inspectionResultId: editing.inspectionResultId, versionNo: editing.versionNo },
     };
+    if (!(await staged.upload(matched))) return;
     save.write(variables);
   };
 
@@ -406,8 +428,101 @@ const ShipmentResultForm = ({
       ? null
       : save.error;
 
+  const targetCells: DetailHeadCell[] = [
+    { key: 'itemCode', label: s.facts.itemCode, value: itemParts?.code ?? '-', code: true },
+    {
+      key: 'itemName',
+      label: s.facts.itemName,
+      size: 'wide',
+      value: <FitLine text={itemParts?.name ?? '-'} />,
+    },
+    {
+      key: 'plan',
+      label: t.target.plan,
+      valueClassName: 'detail-head-action',
+      value: (
+        <>
+          {planLabel}
+          {!noPlan && (
+            <Button
+              variant="outlined"
+              size="sm"
+              className="iqc-result-plan-link"
+              onClick={() => setPlanOpen(true)}
+            >
+              {t.plan.open}
+            </Button>
+          )}
+        </>
+      ),
+    },
+    ...(dimensions.length > 0
+      ? [
+          {
+            key: 'condition',
+            label: t.target.condition,
+            value:
+              version?.aqlValue == null
+                ? t.target.conditionNone
+                : t.target.conditionAql(version.aqlValue),
+          },
+          {
+            key: 'sample',
+            label: t.target.sample,
+            value: t.target.sampleValue(maxN, versionAcceptance ?? 0),
+          },
+        ]
+      : []),
+    { key: 'inspector', label: t.target.inspector, value: inspector?.workerName ?? '-' },
+  ];
+  const infoCells: DetailHeadCell[] = [
+    {
+      key: 'inspectedAt',
+      label: t.lot.inspectedAt,
+      size: 'wide',
+      valueClassName: 'iqc-result-kv-input',
+      value: (
+        <>
+          <DatePicker
+            id={inspectedAtId}
+            aria-label={t.lot.inspectedAt}
+            value={inspectedDate === '' ? null : inspectedDate}
+            onChange={(next) => changeInspectedAt(next, inspectedTime)}
+          />
+          <TimeField
+            labels={TIME_LABELS}
+            hour={inspectedTime.slice(0, 2)}
+            minute={inspectedTime.slice(3, 5)}
+            disabled={false}
+            invalid={false}
+            onChange={(hour, minute) => changeInspectedAt(inspectedDate, `${hour}:${minute}`)}
+          />
+        </>
+      ),
+    },
+    {
+      key: 'inspectedQty',
+      label: (
+        <span className="info-label">
+          {t.lot.inspectedQty}
+          <InfoTip text={d.inspectedQtyHint} />
+        </span>
+      ),
+      valueClassName: 'iqc-result-kv-input',
+      value: (
+        <TextField
+          id={inspectedQtyId}
+          aria-label={t.lot.inspectedQty}
+          readOnly
+          value={formatQty(inspectedQty)}
+          trailingIcon={<span>{uomCode}</span>}
+        />
+      ),
+    },
+  ];
+
   return (
-    <div className="parts-iqc-form iqc-result-form">
+    <div className="parts-iqc-form iqc-result-form is-single">
       {planOpen && version !== null && (
         <PlanDialog
           planCode={planLabel}
@@ -421,51 +536,26 @@ const ShipmentResultForm = ({
         />
       )}
 
-      <div className="iqc-result-panes">
-        <div className="iqc-result-ref">
-          <section className="iqc-result-sec" aria-labelledby={targetId}>
-            <div className="iqc-result-sec-head">
-              <h3 id={targetId} className="parts-iqc-sub-title">
-                {t.target.heading}
-              </h3>
-              <Chip size="sm" status="info">
-                {s.results.seq(seqNo)}
-              </Chip>
-            </div>
-            <dl className="iqc-result-kv">
-              <dt>{s.facts.itemCode}</dt>
-              <dd className="iqc-result-key">{itemParts?.code ?? '-'}</dd>
-              <dt>{s.facts.itemName}</dt>
-              <dd className="iqc-result-key">
-                <FitLine text={itemParts?.name ?? '-'} />
-              </dd>
-              <dt>{t.target.plan}</dt>
-              <dd className="parts-iqc-plan-cell">
-                {planLabel}
-                {!noPlan && (
-                  <Button variant="outlined" size="sm" onClick={() => setPlanOpen(true)}>
-                    {t.plan.open}
-                  </Button>
-                )}
-              </dd>
-              {dimensions.length > 0 && (
-                <>
-                  <dt>{t.target.condition}</dt>
-                  <dd>
-                    {version?.aqlValue == null
-                      ? t.target.conditionNone
-                      : t.target.conditionAql(version.aqlValue)}
-                  </dd>
-                  <dt>{t.target.sample}</dt>
-                  <dd>{t.target.sampleValue(maxN, versionAcceptance ?? 0)}</dd>
-                </>
-              )}
-              <dt>{t.target.inspector}</dt>
-              <dd>{inspector?.workerName ?? '-'}</dd>
-            </dl>
-          </section>
+      <div className="iqc-result-input iqc-result-single">
+        <section className="iqc-result-card" aria-labelledby={targetId}>
+          <div className="iqc-result-sec-head">
+            <h3 id={targetId} className="parts-iqc-sub-title">
+              {t.target.heading}
+            </h3>
+            <Chip size="sm" status="info">
+              {s.results.seq(seqNo)}
+            </Chip>
+          </div>
+          <DetailHead label={t.target.heading} className="iqc-result-target" cells={targetCells} />
+        </section>
 
+        <section className="iqc-result-card" aria-labelledby={infoId}>
+          <h3 id={infoId} className="parts-iqc-sub-title">
+            {d.infoHeading}
+          </h3>
+          <DetailHead label={d.infoHeading} className="iqc-result-target" cells={infoCells} />
           <LotMatchField
+            layout="table"
             lots={lots}
             uomCode={uomCode}
             value={matched}
@@ -495,50 +585,9 @@ const ShipmentResultForm = ({
               {reasonError}
             </p>
           ) : null}
+        </section>
 
-          <DrawingImages drawings={drawings} />
-          <InspectionGuideNotice inspectionRequestId={inspectionRequestId} />
-        </div>
-
-        <div className="iqc-result-input">
-          <div className="parts-iqc-lot-inspected">
-            <div className="field-cell date-time-field">
-              <label className="field-label" htmlFor={inspectedAtId}>
-                {t.lot.inspectedAt}
-                <span className="required-mark" aria-hidden="true">
-                  {' *'}
-                </span>
-              </label>
-              <div className="date-time-field-controls">
-                <DatePicker
-                  id={inspectedAtId}
-                  value={inspectedDate === '' ? null : inspectedDate}
-                  onChange={(next) => changeInspectedAt(next, inspectedTime)}
-                />
-                <TimeField
-                  labels={TIME_LABELS}
-                  hour={inspectedTime.slice(0, 2)}
-                  minute={inspectedTime.slice(3, 5)}
-                  disabled={false}
-                  invalid={false}
-                  onChange={(hour, minute) => changeInspectedAt(inspectedDate, `${hour}:${minute}`)}
-                />
-              </div>
-            </div>
-            <div className="field-cell parts-iqc-inspected-qty">
-              <span className="info-label">
-                <FieldLabel htmlFor={inspectedQtyId} label={t.lot.inspectedQty} required />
-                <InfoTip text={d.inspectedQtyHint} />
-              </span>
-              <TextField
-                id={inspectedQtyId}
-                readOnly
-                value={formatQty(inspectedQty)}
-                trailingIcon={<span>{uomCode}</span>}
-              />
-            </div>
-          </div>
-
+        <section className="iqc-result-card" aria-label={t.dimension.heading}>
           {!noPlan && (
             <MeasurementTable
               headNote={specs.length > 0 ? <InfoTip text={d.planVersionNote} /> : null}
@@ -564,52 +613,62 @@ const ShipmentResultForm = ({
               }
             />
           )}
-
           {noPlan && (
             <div className="parts-iqc-no-plan">
               <PlanNote text={d.noPlan} />
             </div>
           )}
+          <DrawingImages drawings={drawings} />
+          <InspectionGuideNotice inspectionRequestId={inspectionRequestId} />
+        </section>
 
-          <section className="iqc-result-sec" aria-labelledby={verdictId}>
-            <div className="iqc-result-verdict">
-              <h3 id={verdictId} className="parts-iqc-sub-title">
-                {t.verdict.overall}
-                <span className="required-mark" aria-hidden="true">
-                  {' *'}
-                </span>
-              </h3>
-              <VerdictButtons
-                label={t.verdict.overall}
-                value={overall}
-                disabled={save.isSaving || (suggested === null && !noPlan)}
-                onChange={setChosen}
-              />
-              {suggested === null ? null : (
-                <span className="iqc-result-auto">
-                  <span className="parts-iqc-auto-label">{t.verdict.suggested}</span>
-                  <Chip size="sm" status={suggested === 'REJECTED' ? 'error' : 'success'}>
-                    {t.judgment[suggested] ?? suggested}
-                  </Chip>
-                  <span className="parts-iqc-muted">{t.verdict.rejectedQty(rejectedQty)}</span>
-                </span>
-              )}
-            </div>
-          </section>
-
+        <section className="iqc-result-card" aria-labelledby={verdictId}>
+          <div className="iqc-result-verdict">
+            <h3 id={verdictId} className="parts-iqc-sub-title">
+              {t.verdict.overall}
+              <span className="required-mark" aria-hidden="true">
+                {' *'}
+              </span>
+            </h3>
+            <VerdictButtons
+              label={t.verdict.overall}
+              value={overall}
+              disabled={save.isSaving || (itemsPending && !verdictOpen)}
+              onChange={(code) => setChosen(code ?? (chosen === null ? overall : ''))}
+            />
+            {suggested === null ? null : (
+              <span className="iqc-result-auto">
+                <span className="parts-iqc-auto-label">{t.verdict.suggested}</span>
+                <Chip size="sm" status={suggested === 'REJECTED' ? 'error' : 'success'}>
+                  {t.judgment[suggested] ?? suggested}
+                </Chip>
+                <span className="parts-iqc-muted">{t.verdict.rejectedQty(rejectedQty)}</span>
+              </span>
+            )}
+          </div>
+          {itemsPending && (fileUnlock || !judgedBefore) ? (
+            <p
+              className="iqc-inspection-action-note attach-confirm-note"
+              data-tone={fileUnlock ? 'info' : 'warning'}
+              role="status"
+            >
+              <Icon name={fileUnlock ? 'info' : 'warning'} size={16} aria-hidden />
+              {fileUnlock ? d.fileUnlocked : d.fileRequired}
+            </p>
+          ) : null}
           {rejected && (
-            <section className="iqc-result-sec">
-              <DefectReasonRows
-                choices={defectChoices}
-                rows={defectRows}
-                onChange={setDefectRows}
-                disabled={save.isSaving}
-                uomCode={uomCode}
-              />
-            </section>
+            <DefectReasonRows
+              choices={defectChoices}
+              rows={defectRows}
+              onChange={setDefectRows}
+              disabled={save.isSaving}
+              uomCode={uomCode}
+            />
           )}
+        </section>
 
-          {editing === null ? (
+        {editing === null ? (
+          <div className="iqc-result-card">
             <SerialJudgments
               inspectionRequestId={inspectionRequestId}
               itemId={itemId}
@@ -617,14 +676,30 @@ const ShipmentResultForm = ({
               onChange={setSerialRows}
               disabled={save.isSaving}
             />
-          ) : null}
+          </div>
+        ) : null}
 
-          {bannerError === null ? null : ruleCode === 'CONFIRMED_BY_SHIPMENT_COMPLETION' ? (
-            <AlertBanner variant="error">{d.confirmedByShipment}</AlertBanner>
-          ) : (
-            <SaveErrorBanner error={bannerError} />
-          )}
+        <div className="iqc-result-card">
+          <InboundAttachmentTable
+            inspectionRequestId={inspectionRequestId}
+            lots={lots}
+            uomCode={uomCode}
+            canLink={false}
+            staged={{ files: staged.files, lotIds: matched, onRemove: staged.remove }}
+            action={
+              <DirectAttachButton
+                onPick={staged.add}
+                disabled={matched.length === 0 || save.isSaving || staged.uploading}
+              />
+            }
+          />
         </div>
+
+        {bannerError === null ? null : ruleCode === 'CONFIRMED_BY_SHIPMENT_COMPLETION' ? (
+          <AlertBanner variant="error">{d.confirmedByShipment}</AlertBanner>
+        ) : (
+          <SaveErrorBanner error={bannerError} />
+        )}
       </div>
 
       <div className="parts-iqc-footer parts-iqc-drawer-footer">
@@ -653,9 +728,9 @@ const ShipmentResultForm = ({
         <Button
           variant="filled"
           className="parts-iqc-submit"
-          loading={save.isSaving}
+          loading={save.isSaving || staged.uploading}
           disabled={blocked}
-          onClick={submit}
+          onClick={() => void submit()}
         >
           {d.save}
         </Button>

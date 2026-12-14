@@ -56,6 +56,10 @@ export const pqcInspectionRegister = {
     noProductionResult: 'Không thể đánh giá vì chưa có kết quả sản xuất.',
     noStandardNote: 'Yêu cầu này chưa có tiêu chuẩn kiểm tra. Nhập nội dung kiểm tra nếu cần.',
     remarksPlaceholder: 'Nhập nội dung kiểm tra.',
+    fileUnlocked:
+      'Đã có tệp đính kèm nên có thể xác nhận dù chưa đánh giá hết hạng mục kiểm tra. Chỉ lưu các hạng mục đã nhập.',
+    fileRequired: 'Hãy nhập đủ các hạng mục kiểm tra hoặc đính kèm tệp để xác nhận.',
+    requestFile: 'Toàn bộ yêu cầu kiểm tra',
     summary: {
       heading: 'Thông tin kiểm tra',
       inspectionRequestNo: 'Số yêu cầu',
@@ -132,13 +136,9 @@ export const pqcInspectionRegister = {
         held: 'Tạm giữ',
         inspectedAt: 'Thời gian kiểm tra',
         inspector: 'Người kiểm tra',
-        actions: 'Trạng thái',
       },
       round: (round: number): string => `Lần ${String(round)}`,
-      edit: 'Sửa',
-      confirmedRow: 'Đã xác nhận',
       empty: 'Chưa có kết quả kiểm tra.',
-      draftExists: 'Đã có kết quả đang soạn. Hãy dùng Sửa để chỉnh.',
       needResult: 'Hãy thêm kết quả kiểm tra trước.',
     },
     drawer: {

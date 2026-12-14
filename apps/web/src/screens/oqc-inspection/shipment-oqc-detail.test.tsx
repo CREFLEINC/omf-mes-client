@@ -61,11 +61,13 @@ interface Options {
   withItems?: boolean;
   savedMeasurements?: Record<number, unknown[]>;
   save?: (request: Request) => Response | undefined;
+  lotFiles?: readonly number[];
 }
 
 const renderShipmentOqc = (options: Options = {}) => {
   const request = options.request ?? shipmentOqcRequest();
   const writes: Request[] = [];
+  const uploads: string[] = [];
 
   const stubFetch: StubFetch = async (req) => {
     const url = new URL(req.url);
@@ -139,6 +141,29 @@ const renderShipmentOqc = (options: Options = {}) => {
         ),
       );
     }
+    if (path === '/app/attachments' && req.method === 'POST') {
+      const text = await req.clone().text();
+      uploads.push(/name="targetId"\r\n\r\n(\d+)/u.exec(text)?.[1] ?? '');
+      return jsonResponse({ attachmentId: 1 }, { status: 201 });
+    }
+    if (path === '/app/attachments' && req.method === 'GET') {
+      const lotId = Number(url.searchParams.get('targetId'));
+      const items =
+        url.searchParams.get('targetTypeCode') === 'LOT' && options.lotFiles?.includes(lotId)
+          ? [
+              {
+                attachmentId: lotId,
+                targetId: lotId,
+                fileName: `lot-${String(lotId)}.pdf`,
+                contentType: 'application/pdf',
+                byteSize: 2048,
+                uploadedAt: '2099-11-11T01:00:00Z',
+                uploadedBy: 9,
+              },
+            ]
+          : [];
+      return jsonResponse({ items });
+    }
     if (path === '/app/approval-requests') return jsonResponse({ items: [], page: pageOf(0) });
     if (req.method === 'GET') return jsonResponse({ message: '없음' }, { status: 404 });
 
@@ -152,7 +177,7 @@ const renderShipmentOqc = (options: Options = {}) => {
     { route: `/?ir=${String(request.inspectionRequestId)}`, fetch: stubFetch },
   );
 
-  return { writes };
+  return { writes, uploads };
 };
 
 const lotsTable = async (count = 4) =>
@@ -179,6 +204,16 @@ const pickOverall = async (
   code: 'ACCEPTED' | 'REJECTED' | 'HELD',
 ) => {
   await user.click(overallButton(drawer, code));
+};
+
+/** 피킹 LOT 매칭을 모두 푼다 — 표 머리 체크칸은 일부만 고른 때 「전부 선택」이라 한 번 더 누른다. */
+const clearMatch = async (
+  user: ReturnType<typeof userEvent.setup>,
+  drawer: ReturnType<typeof within>,
+): Promise<void> => {
+  const partial = drawer.queryByRole('checkbox', { name: s.drawer.selectAll });
+  if (partial !== null) await user.click(partial);
+  await user.click(drawer.getByRole('checkbox', { name: s.drawer.selectNone }));
 };
 
 describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
@@ -219,9 +254,11 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     expect(
       results.queryByRole('button', { name: `${s.results.seq(1)} ${s.results.remove}` }),
     ).toBeNull();
+    // 「작업」(연필) 열은 없다 — [검사 결과 추가]가 마지막 결과를 이어 고친다(#493).
     expect(
-      results.getByRole('button', { name: `${s.results.seq(1)} ${s.results.edit}` }),
-    ).toBeInTheDocument();
+      results.queryByRole('button', { name: `${s.results.seq(1)} ${s.results.edit}` }),
+    ).toBeNull();
+    expect(results.queryByRole('columnheader', { name: s.results.columns.actions })).toBeNull();
     expect(screen.getByRole('button', { name: s.note })).toBeInTheDocument();
     expect(screen.queryByText(s.note)).toBeNull();
   });
@@ -285,11 +322,57 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
       within(drawer.getByRole('group', { name: '외관' })).getByRole('button', { name: iq.ok }),
     );
     expect(drawer.getByRole('button', { name: s.drawer.save })).toBeEnabled();
-    await user.click(drawer.getByRole('button', { name: s.drawer.selectNone }));
+    await clearMatch(user, drawer);
     expect(drawer.getByRole('button', { name: s.drawer.save })).toBeDisabled();
     await user.click(drawer.getByRole('button', { name: s.drawer.save }));
 
     expect(writes).toHaveLength(0);
+  });
+
+  it('#493 항목을 비워도 파일이 있는 피킹 LOT 을 매칭하면 판정 · 저장이 열리고, 파일 없는 LOT 만이면 막힌다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderShipmentOqc({ withItems: true, lotFiles: [7002] });
+
+    const drawer = await openAddDrawer(user);
+    await clearMatch(user, drawer);
+    expect(drawer.getByText(s.drawer.fileRequired)).toBeInTheDocument();
+    await user.click(drawer.getByRole('checkbox', { name: 'P2611-0004' }));
+    expect(overallButton(drawer, 'ACCEPTED')).toBeDisabled();
+    expect(drawer.getByText(s.drawer.fileRequired)).toBeInTheDocument();
+
+    await user.click(drawer.getByRole('checkbox', { name: 'P2611-0002' }));
+    expect(await drawer.findByText(s.drawer.fileUnlocked)).toBeInTheDocument();
+    await pickOverall(user, drawer, 'ACCEPTED');
+    await user.click(drawer.getByRole('button', { name: s.drawer.save }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    const body = (await writes[0]?.json()) as {
+      matchedLotIds?: number[];
+      measurements?: unknown[];
+    };
+    expect(body.matchedLotIds).toEqual(expect.arrayContaining([7002, 7004]));
+    expect(body.measurements ?? []).toEqual([]);
+  });
+
+  it('#493 고른 파일은 바로 올리지 않고 [제출] 때 매칭한 피킹 LOT 에 올린 뒤 결과를 저장한다', async () => {
+    const user = userEvent.setup();
+    const { writes, uploads } = renderShipmentOqc({ withItems: true });
+
+    const drawer = await openAddDrawer(user);
+    await clearMatch(user, drawer);
+    await user.click(drawer.getByRole('checkbox', { name: 'P2611-0004' }));
+    await user.upload(
+      drawer.getByTestId('direct-attach-input'),
+      new File(['x'], 'picked.pdf', { type: 'application/pdf' }),
+    );
+    expect(await drawer.findByText(s.drawer.fileUnlocked)).toBeInTheDocument();
+    expect(uploads).toEqual([]);
+
+    await pickOverall(user, drawer, 'ACCEPTED');
+    await user.click(drawer.getByRole('button', { name: s.drawer.save }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(uploads).toEqual(['7004']);
   });
 
   it('[되돌리기]는 LOT 매칭 바꿈부터 한 칸씩 되돌리고 적은 값은 남긴다 — [다시 실행]이 다시 건다(omf-all-around#356)', async () => {
@@ -303,7 +386,7 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     expect(lot).toBeChecked();
 
     await user.type(text, 'A');
-    await user.click(drawer.getByRole('button', { name: s.drawer.selectNone }));
+    await user.click(lot);
     expect(lot).not.toBeChecked();
 
     await user.click(undo);
@@ -420,10 +503,11 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     ]);
   });
 
-  it('FR-009·T052 작성중 결과를 고치면 저장된 측정치가 칸에 되살아나고 PUT 에 그대로 실린다', async () => {
+  it('FR-009·T052 판정 안 고른 마지막 결과를 [검사 결과 추가]로 고치면 저장된 측정치가 칸에 되살아나고 PUT 에 그대로 실린다', async () => {
     const user = userEvent.setup();
     const { writes } = renderShipmentOqc({
       withItems: true,
+      request: shipmentOqcRequest({ results: [shipmentResult(1, '', [7001, 7002])] }),
       savedMeasurements: {
         9201: [
           {
@@ -439,9 +523,7 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
       },
     });
 
-    await user.click(
-      await screen.findByRole('button', { name: `${s.results.seq(1)} ${s.results.edit}` }),
-    );
+    await user.click(await screen.findByRole('button', { name: s.results.add }));
     const drawer = within(await screen.findByRole('dialog', { name: s.drawer.editTitle(1) }));
     expect(await drawer.findByDisplayValue('찍힘')).toBeInTheDocument();
     await pickOverall(user, drawer, 'REJECTED');
@@ -499,13 +581,13 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     expect(writes).toHaveLength(0);
   });
 
-  it('작성중 결과를 고치면 PUT 으로 매칭 · 판정 · 검사일시만 보낸다', async () => {
+  it('판정을 고르지 않은 마지막 결과는 [검사 결과 추가]가 이어 고쳐 PUT 으로 매칭 · 판정 · 검사일시만 보낸다(#493)', async () => {
     const user = userEvent.setup();
-    const { writes } = renderShipmentOqc();
+    const { writes } = renderShipmentOqc({
+      request: shipmentOqcRequest({ results: [shipmentResult(1, '', [7001, 7002])] }),
+    });
 
-    await user.click(
-      await screen.findByRole('button', { name: `${s.results.seq(1)} ${s.results.edit}` }),
-    );
+    await user.click(await screen.findByRole('button', { name: s.results.add }));
     const drawer = within(await screen.findByRole('dialog', { name: s.drawer.editTitle(1) }));
     expect(await drawer.findByRole('checkbox', { name: 'P2611-0001' })).toBeChecked();
     await user.click(drawer.getByRole('checkbox', { name: 'P2611-0002' }));

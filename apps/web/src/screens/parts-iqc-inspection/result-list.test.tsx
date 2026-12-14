@@ -201,6 +201,54 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     expect(within(drawer).getByRole('checkbox', { name: lot(1).lotNo })).toBeChecked();
   });
 
+  it('[검사 결과 추가] — 판정 안 고른 임시 저장 결과가 있으면 가장 최근 것을 이어 쓴다(#493)', async () => {
+    const user = userEvent.setup();
+    mount(
+      inspection({
+        results: [result(1, null, [1]), result(2, 'ACCEPTED', [2]), result(3, null, [1])],
+      }),
+    );
+
+    await user.click(await screen.findByRole('button', { name: t.results.add }));
+    const drawer = await screen.findByRole('dialog', { name: t.drawer.editTitle(3) });
+    expect(within(drawer).getByRole('checkbox', { name: lot(1).lotNo })).toBeChecked();
+  });
+
+  it('[검사 결과 추가] — 판정까지 골라 [임시 저장]한 결과도 이어 쓴다(이 화면이 기억한 임시 저장 · #493)', async () => {
+    const key = 'omf-mes:iqc-inspection:draft-result:501';
+    window.localStorage.setItem(key, '702');
+    try {
+      const user = userEvent.setup();
+      mount(
+        inspection({
+          results: [result(1, null, [1]), result(2, 'HELD', [2])],
+        }),
+      );
+
+      await user.click(await screen.findByRole('button', { name: t.results.add }));
+      expect(
+        await screen.findByRole('dialog', { name: t.drawer.editTitle(2) }),
+      ).toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem(key);
+    }
+  });
+
+  it('[검사 결과 추가] — 기억한 임시 저장 뒤로 다른 결과가 생겼으면(다른 PC·사용자) 그 기억으로 이어 쓰지 않는다(#493 리뷰)', async () => {
+    const key = 'omf-mes:iqc-inspection:draft-result:501';
+    window.localStorage.setItem(key, '702');
+    try {
+      const user = userEvent.setup();
+      mount(inspection({ results: [result(2, 'HELD', [2]), result(3, 'ACCEPTED', [1])] }));
+
+      await user.click(await screen.findByRole('button', { name: t.results.add }));
+      await screen.findByRole('dialog');
+      expect(screen.queryByRole('dialog', { name: t.drawer.editTitle(2) })).toBeNull();
+    } finally {
+      window.localStorage.removeItem(key);
+    }
+  });
+
   it('[검사 결과 추가] — 자재 관리 LOT 이 여럿이면 고르지 않고 연다', async () => {
     const user = userEvent.setup();
     mount(inspection());
@@ -491,5 +539,36 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     expect(screen.queryByText('입력 값 자리 1')).toBeNull();
     expect(drawn).not.toContain(1);
     expect(screen.queryByText(/→/u)).toBeNull();
+  });
+
+  it('판정을 안 고른 임시 저장 결과도 LOT 을 매칭했으면 검사 결과 탭에 남고, LOT 의 적용 검사는 판정 있는 회차다(#493)', async () => {
+    const user = userEvent.setup();
+    // 서버는 판정 없는 2회차를 LOT 판정에서 뺀다 — LOT 0001 의 적용 검사는 1회차.
+    mount(
+      inspection({
+        results: [result(1, 'ACCEPTED', [1]), result(2, null, [1])],
+        lotJudgments: [
+          {
+            lotId: 1,
+            lotNo: lot(1).lotNo,
+            judgmentCode: 'ACCEPTED',
+            resultId: 701,
+            resultSeqNo: 1,
+            superseded: [],
+            reinspectionReasonCode: null,
+            reinspectionReasonName: null,
+          },
+        ],
+      }),
+    );
+
+    await openResultsTab(user);
+    const table = await screen.findByRole('table', { name: t.results.heading(2) });
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining(t.results.seq(1)),
+      expect.stringContaining(t.results.seq(2)),
+    ]);
   });
 });

@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -287,6 +287,49 @@ describe('#290 새 흐름 [결과 추가] 창의 4M 변경 정보', () => {
     }
   });
 
+  it('OA — 결과 창에서 고른 검사 수준은 [취소]하면 버리고, [임시 저장]하면 남는다(#493)', async () => {
+    const key = 'omf-mes:iqc-inspection:pending-level:501';
+    const levelOf = (drawer: HTMLElement) =>
+      drawer.querySelector('.iqc-inspection-level-step')?.textContent ?? '';
+    const pick = async (drawer: HTMLElement) => {
+      await userEvent.click(
+        await within(drawer).findByRole('button', {
+          name: messages.iqcInspection.detail.level.set,
+        }),
+      );
+      const dialogs = await screen.findAllByRole('dialog');
+      const levelDialog = dialogs[dialogs.length - 1] as HTMLElement;
+      await userEvent.click(within(levelDialog).getByRole('button', { name: /저장/u }));
+    };
+    const before = session.permissions;
+    // 검사 수준 [지정]은 검사 기준 화면(W-06-02) 권한이 있어야 보인다.
+    session.permissions = [...(before ?? []), 'W-06-02'];
+    try {
+      mount(true, null);
+      let drawer = await openAdd();
+      await pick(drawer);
+      expect(levelOf(drawer)).not.toContain(messages.iqcInspection.detail.level.unset);
+      expect(window.localStorage.getItem(key)).toBeNull();
+
+      await userEvent.click(within(drawer).getByRole('button', { name: t.drawer.cancel }));
+      // 저장하지 않은 검사 수준도 「나가시겠습니까」를 묻는다.
+      const leave = screen.getAllByRole('dialog').at(-1) as HTMLElement;
+      expect(leave).not.toBe(drawer);
+      await userEvent.click(within(leave).getAllByRole('button').at(-1) as HTMLElement);
+      drawer = await openAdd();
+      expect(levelOf(drawer)).toContain(messages.iqcInspection.detail.level.unset);
+
+      await pick(drawer);
+      await userEvent.click(
+        within(drawer).getByRole('button', { name: messages.iqcInspection.result.save }),
+      );
+      await vi.waitFor(() => expect(window.localStorage.getItem(key)).not.toBeNull());
+    } finally {
+      session.permissions = before;
+      window.localStorage.removeItem(key);
+    }
+  });
+
   it('부품 화면 — 4M 칸이 없고 4M 을 읽지도 않는다', async () => {
     const { lotQueries } = mount(false, { remarks: '합성 — 읽으면 안 됨' });
 
@@ -486,7 +529,7 @@ describe('재스캔 — 이미 검사 결과가 있는 LOT', () => {
 describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
   const p = messages.partsIqcInspection;
 
-  it('창 안에 첨부 파일 표와 [파일 첨부]가 있고, 고른 파일은 창 없이 매칭해 둔 LOT 에 바로 붙는다', async () => {
+  it('창 안에 첨부 파일 표와 [파일 첨부]가 있고, 고르면 바로 연결할 LOT 을 물어 담아 두었다가 저장할 때 그 LOT 에 붙는다(#493)', async () => {
     const user = userEvent.setup();
     const { posts } = mount(false, null);
     const drawer = within(await openAdd());
@@ -494,14 +537,17 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     expect((await drawer.findAllByText(t.attachments.tableTitle)).length).toBeGreaterThan(0);
     expect(drawer.queryByText(t.results.columns.confirmedAt)).toBeNull();
 
-    await user.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
     expect(drawer.getByRole('button', { name: t.attachments.open })).toBeEnabled();
     await user.upload(
       drawer.getByTestId('direct-attach-input'),
       new File(['x'], 'report.pdf', { type: 'application/pdf' }),
     );
 
-    expect(screen.queryByRole('dialog', { name: t.attachments.title })).toBeNull();
+    const ask = within(await screen.findByRole('dialog', { name: t.attachments.linkTitle }));
+    await user.click(ask.getByRole('checkbox', { name: lot(2).lotNo }));
+    await user.click(ask.getByRole('button', { name: t.attachments.save }));
+    expect(posts.filter((post) => post.path === '/app/attachments')).toHaveLength(0);
+    await user.click(drawer.getByRole('button', { name: messages.iqcInspection.result.save }));
     await vi.waitFor(() =>
       expect(posts.filter((post) => post.path === '/app/attachments')).toHaveLength(1),
     );
@@ -575,7 +621,7 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     await vi.waitFor(() => expect(onResultClosed).toHaveBeenCalledTimes(1));
   });
 
-  it('[임시 저장]으로 보낼 수 없는 값이면 저장하지 않고 까닭을 알린다 — LOT 매칭이 없으면 칸에도 오류', async () => {
+  it('[임시 저장]으로 보낼 수 없는 값이면 저장하지 않고 까닭을 알린다 — LOT 매칭이 없어도 임시 저장은 된다(#493)', async () => {
     const user = userEvent.setup();
     const { posts } = mount(false, null, false, { lotId: 1 });
 
@@ -593,7 +639,9 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     await user.type(qty, '4');
     await user.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
     await user.click(draftButton);
-    expect(drawer.getByRole('alert')).toHaveTextContent(t.drawer.matchRequired);
-    expect(posts.some((post) => post.path === '/quality/inspection-results')).toBe(false);
+    expect(drawer.queryByText(t.drawer.matchRequired)).toBeNull();
+    await waitFor(() =>
+      expect(posts.some((post) => post.path === '/quality/inspection-results')).toBe(true),
+    );
   });
 });

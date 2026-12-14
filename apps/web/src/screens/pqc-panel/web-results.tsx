@@ -1,11 +1,10 @@
-import { Button, Chip, EmptyState, Icon, IconButton, type Column } from '@crefle/web-ui';
+import { Button, Chip, EmptyState, Icon, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { judgmentStatus, judgmentText } from '../parts-iqc-inspection/result-list';
-import { RESULT_STATUS } from '../pqc-inspection/queries';
 import type { InspectionResultResponse } from './queries';
 
 const t = messages.pqcInspectionRegister.web.results;
@@ -15,9 +14,7 @@ export interface PqcWebResultsProps {
   uomCode: string | null;
   confirmed: boolean;
   addBlockedReason: string | null;
-  editDisabled: boolean;
   onAdd: () => void;
-  onEdit: (round: InspectionResultResponse) => void;
 }
 
 export const PqcWebResults = ({
@@ -25,9 +22,7 @@ export const PqcWebResults = ({
   uomCode,
   confirmed,
   addBlockedReason,
-  editDisabled,
   onAdd,
-  onEdit,
 }: PqcWebResultsProps) => {
   const qty = (value: number): string =>
     uomCode === null ? formatQty(value) : `${formatQty(value)} ${uomCode}`;
@@ -90,27 +85,6 @@ export const PqcWebResults = ({
       header: t.columns.inspector,
       width: '110px',
       render: (row) => row.inspectorName ?? '-',
-    },
-    {
-      key: 'actions',
-      align: 'center',
-      header: t.columns.actions,
-      width: '90px',
-      render: (row) =>
-        row.statusCode === RESULT_STATUS.draft && !confirmed ? (
-          <span className="iqc-inbound-actions">
-            <IconButton
-              icon="edit"
-              size="sm"
-              disabled={editDisabled}
-              title={t.edit}
-              aria-label={`${t.round(row.inspectionRound)} ${t.edit}`}
-              onClick={() => onEdit(row)}
-            />
-          </span>
-        ) : (
-          <Chip size="sm">{t.confirmedRow}</Chip>
-        ),
     },
   ];
 
