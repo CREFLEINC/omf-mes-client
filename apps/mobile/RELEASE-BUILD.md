@@ -414,11 +414,18 @@ Play 프로텍트가 「앱 검사 권장」 창을 띄워 작업자가 「세�
 
 앱은 홈 앱(HOME)으로 고를 수 있다. MDM 에서 OMF-MES 를 기본 홈 앱(런처)으로 지정한다.
 
+**기본 홈 지정만으로는 부족하다.** 원래 런처(`com.android.launcher3`)의 예전 화면이 뒤에 살아 있으면, 갱신으로
+OMF-MES 화면이 사라질 때 안드로이드가 그 런처를 앞으로 꺼낸다(iData T5 에서 확인). 그래서 iData MDM Pro 의 앱
+끄기 · 숨기기 정책으로 원래 런처도 끈다. 끈 뒤에는 갱신할 때마다 OMF-MES 가 다시 열렸다.
+
 - 자기 갱신이 끝나면 안드로이드가 앱을 내리고 홈으로 돌아간다. 홈이 OMF-MES 이므로 새 버전이 저절로 다시 열린다.
   안드로이드는 갱신이 끝난 앱이 스스로 다시 열리는 것을 막기 때문에, 이 방법 말고는 자동으로 다시 열 수 없다.
 - 단말 홈 버튼을 누르면 OMF-MES 가 나온다. 앱 첫 화면에서 뒤로 → 「종료」를 눌러도 홈인 OMF-MES 가 바로 다시
   열린다(사번 확인 화면부터).
-- 다른 앱(설정 등)은 MDM 이나 알림창으로 연다.
+- 대가: 원래 런처를 끄면 다른 앱을 여는 화면이 없다. 최근 앱 버튼도 동작하지 않는다(OMF-MES 그대로). 설정 같은
+  다른 앱은 MDM 으로 연다.
+- ⚠ OMF-MES 설치가 실패하거나 지워지면 단말에 홈 앱이 하나도 없게 된다. 원래 런처를 다시 켜는 방법(MDM 정책
+  해제, 또는 아래 USB 명령)을 MDM 관리자가 늘 가지고 있게 한다.
 
 ### MDM 없이 단말 한 대씩 (USB)
 
@@ -427,6 +434,13 @@ Play 프로텍트가 「앱 검사 권장」 창을 띄워 작업자가 「세�
 ```bash
 adb shell settings put global package_verifier_user_consent -1
 adb shell cmd package set-home-activity com.crefle.omfmes.mobile/.MainActivity
+adb shell pm disable-user --user 0 com.android.launcher3
+```
+
+원래 런처를 다시 켤 때는 다음 명령을 쓴다.
+
+```bash
+adb shell pm enable com.android.launcher3
 ```
 
 확인은 다음 명령으로 한다. `com.crefle.omfmes.mobile/.MainActivity` 가 나와야 한다.
