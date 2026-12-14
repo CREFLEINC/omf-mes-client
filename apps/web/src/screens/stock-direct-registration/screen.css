@@ -79,7 +79,9 @@
 }
 
 .sdr-batch-head > .pane-title {
-  align-self: center;
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height-sm);
   margin: 0;
 }
 
