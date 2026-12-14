@@ -46,8 +46,6 @@ interface FileRow {
   lotNos: string[];
   /** 이 파일이 LOT 마다 가진 첨부 행 — [LOT 수정]이 보낸다. */
   lotAttachmentIds: number[];
-  /** 결과 창 미리 보기 — 연결 LOT 칸이 매칭을 보인다(저장 전 · #493). */
-  previewed?: boolean;
 }
 
 interface StagedRow {
@@ -213,12 +211,7 @@ export const InboundAttachmentTable = ({
       local: (lotIds) => staged?.onFileLots?.(row.index, lotIds),
     });
   };
-  const lone = list.rows[0];
-  const preview =
-    followMatch && stagedRows.length === 0 && list.rows.length === 1 && lone !== undefined;
-  const rows: TableRow[] = preview
-    ? [{ ...lone, lotNos: stagedLotNos, previewed: true }]
-    : [...stagedRows, ...list.rows];
+  const rows: TableRow[] = [...stagedRows, ...list.rows];
 
   const baseColumns: Column<TableRow>[] = [
     {
@@ -294,7 +287,7 @@ export const InboundAttachmentTable = ({
                 </CutHint>
               ))}
             </span>
-            {canLink && 'first' in row && row.previewed !== true ? (
+            {canLink && 'first' in row ? (
               <Button
                 variant="outlined"
                 size="sm"
@@ -377,6 +370,7 @@ export const InboundAttachmentTable = ({
         <LinkLotsDialog
           file={linking.file}
           relink={linking.relink}
+          quiet={followMatch}
           {...(linking.local === undefined ? {} : { local: linking.local })}
           inspectionRequestId={inspectionRequestId}
           lots={lots}
@@ -396,6 +390,7 @@ const LinkLotsDialog = ({
   uomCode,
   relink = null,
   local,
+  quiet = false,
   onLinked,
   onClose,
 }: {
@@ -403,6 +398,8 @@ const LinkLotsDialog = ({
   relink?: Relink | null;
   /** 아직 올리지 않은 파일 — 서버에 보내지 않고 고른 LOT 만 돌려준다(#493). */
   local?: (lotIds: number[]) => void;
+  /** 검사 결과 창 안 — 연결 완료 알림(우측 하단)을 띄우지 않는다(#493). */
+  quiet?: boolean;
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
   uomCode: string;
@@ -454,10 +451,11 @@ const LinkLotsDialog = ({
       setFailed(true);
       return;
     }
-    toast.show({
-      variant: 'success',
-      description: lotIds.length === 0 ? t.unlinked : t.linked(lotIds.length),
-    });
+    if (!quiet)
+      toast.show({
+        variant: 'success',
+        description: lotIds.length === 0 ? t.unlinked : t.linked(lotIds.length),
+      });
     onLinked?.(lotIds);
     onClose();
   };
@@ -593,59 +591,11 @@ export const useStagedAttachments = (
     return left.length === 0;
   };
 
-  /**
-   * 결과 창의 자재 관리 LOT 매칭 = 첨부 파일의 연결 LOT(#493 · 사용자 지시 2026-12-14). 창에 파일이 «한 건»뿐이면 저장할 때
-   * 그 파일을 매칭한 LOT 전부로 맞춘다. 두 건 이상이면 손대지 않는다 — 사용자가 파일마다 [LOT 번호 연결]로 고른다.
-   */
-  const single = files.length === 0 && existing.rows.length === 1 ? existing.rows[0] : undefined;
-  const syncLinks = async (to: readonly number[]): Promise<boolean> => {
-    const calls: Promise<{ error?: unknown }>[] = [];
-    if (single !== undefined) {
-      const now = lots.filter((lot) => single.lotNos.includes(lot.lotNo)).map((lot) => lot.lotId);
-      const next = lots.map((lot) => lot.lotId).filter((id) => to.includes(id));
-      const same = next.length === now.length && next.every((id) => now.includes(id));
-      if (!same && now.length === 0)
-        calls.push(
-          client.POST('/app/attachments/{attachmentId}:link-lots', {
-            params: {
-              path: { attachmentId: single.first.attachmentId },
-              header: { 'Idempotency-Key': createIdempotencyKey() },
-            },
-            body: { lotIds: next },
-          }),
-        );
-      else if (!same)
-        calls.push(
-          client.POST('/app/attachments:relink-lots', {
-            params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
-            body: { inspectionRequestId, attachmentIds: single.lotAttachmentIds, lotIds: next },
-          }),
-        );
-    }
-    if (calls.length === 0) return true;
-    setUploading(true);
-    const results = await Promise.all(calls);
-    await Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: attachmentKeys.list('INSPECTION_REQUEST', inspectionRequestId),
-      }),
-      ...lots.map((lot) =>
-        queryClient.invalidateQueries({ queryKey: attachmentKeys.list('LOT', lot.lotId) }),
-      ),
-    ]);
-    setUploading(false);
-    const failed = results.some((result) => result.error !== undefined);
-    if (failed) toast.show({ variant: 'error', description: t.linkFailed });
-    return !failed;
-  };
-
-  /** 저장하면(`syncLinks` 뒤) 매칭한 LOT 에 파일이 붙어 있는가 — 종합 판정 잠금 해제(#493). */
+  /** 저장하면 매칭한 LOT 에 파일이 붙어 있는가 — 종합 판정 잠금 해제(#493). 올라간 파일의 연결 LOT 은 매칭을 따라가지 않는다. */
   const fileAfterSync = (to: readonly number[]): boolean => {
     if (to.length === 0 || existing.isPending) return false;
-    if (!perFile)
-      return files.length > 0 || single !== undefined || hasFileOnLots(existing.rows, lots, to);
+    if (!perFile) return files.length > 0 || hasFileOnLots(existing.rows, lots, to);
     return (
-      single !== undefined ||
       hasFileOnLots(existing.rows, lots, to) ||
       fileLots.some((each) => each.some((id) => to.includes(id)))
     );
@@ -658,7 +608,6 @@ export const useStagedAttachments = (
     remove,
     setFileLots,
     upload,
-    syncLinks,
     fileAfterSync,
     uploading,
   };

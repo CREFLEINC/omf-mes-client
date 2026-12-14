@@ -323,25 +323,36 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     expect(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED })).toBeDisabled();
   });
 
-  it('파일이 한 건이면 매칭 = LOT 번호 연결 — 체크하면 [LOT 번호 연결]이 사라지고 그 LOT 이 보이며, [임시 저장]할 때 연결한다', async () => {
-    const { posts, linkBodies } = mount([], 'request');
+  it('올라간 파일의 연결 LOT 은 자재 관리 LOT 매칭과 상관없다 — [LOT 번호 수정]이 늘 보이고, [임시 저장]해도 연결을 바꾸지 않는다', async () => {
+    const { posts } = mount([], 'lot');
     const drawer = await openAdd();
 
     expect(
-      await drawer.findByRole('button', { name: t.attachments.linkLabel('request-only.pdf') }),
+      await drawer.findByRole('button', { name: t.attachments.relinkLabel('lot-1.pdf') }),
     ).toBeInTheDocument();
     await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
-    await userEvent.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
 
     expect(
-      drawer.queryByRole('button', { name: t.attachments.linkLabel('request-only.pdf') }),
+      drawer.getByRole('button', { name: t.attachments.relinkLabel('lot-1.pdf') }),
+    ).toBeInTheDocument();
+    expect(
+      drawer.queryByText(lot(2).lotNo, { selector: '.iqc-inbound-attach-lot-list *' }),
     ).toBeNull();
-    expect(await drawer.findByText(t.drawer.fileUnlocked)).toBeInTheDocument();
     await userEvent.click(drawer.getByRole('button', { name: messages.iqcInspection.result.save }));
-    await waitFor(() =>
-      expect(posts).toEqual(['/app/attachments/20:link-lots', '/quality/inspection-results']),
-    );
-    await waitFor(() => expect(linkBodies).toEqual([{ lotIds: [1, 2] }]));
+    await waitFor(() => expect(posts).toEqual(['/quality/inspection-results']));
+  });
+
+  it('검사 건 전체 파일 한 건도 매칭을 따라 연결되지 않는다 — [LOT 번호 연결]이 그대로 남는다', async () => {
+    const { posts } = mount([], 'request');
+    const drawer = await openAdd();
+
+    await drawer.findByRole('button', { name: t.attachments.linkLabel('request-only.pdf') });
+    await userEvent.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
+    expect(
+      drawer.getByRole('button', { name: t.attachments.linkLabel('request-only.pdf') }),
+    ).toBeInTheDocument();
+    await userEvent.click(drawer.getByRole('button', { name: messages.iqcInspection.result.save }));
+    await waitFor(() => expect(posts).toEqual(['/quality/inspection-results']));
   });
 
   it('파일이 있는 LOT 0001 을 매칭하면 판정을 고를 수 있고 [저장]이 열린다 — 매칭을 풀면 다시 막힌다', async () => {
@@ -443,6 +454,8 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     await waitFor(() => expect(drawer.getByRole('checkbox', { name: lot(2).lotNo })).toBeChecked());
     expect(drawer.getByRole('checkbox', { name: lot(1).lotNo })).not.toBeChecked();
     expect(drawer.queryByText(t.drawer.matchRequired)).toBeNull();
+    // 결과 창 안에서는 「연결했습니다」 알림을 띄우지 않는다.
+    expect(screen.queryByText(t.attachments.linked(1))).toBeNull();
 
     await userEvent.click(drawer.getByRole('button', { name: messages.iqcInspection.result.save }));
     await waitFor(() => expect(posts).toContain('/quality/inspection-results'));

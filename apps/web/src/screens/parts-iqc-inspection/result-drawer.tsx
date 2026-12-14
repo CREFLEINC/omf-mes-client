@@ -199,9 +199,7 @@ export const ResultDrawer = ({
                   ? {}
                   : { attachments: attachments(matched, staged, linkToMatch) }),
                 fileOnMatched: staged.fileAfterSync(matched),
-                uploadStaged: async () =>
-                  (await staged.syncLinks(latest.current.matched)) &&
-                  (await staged.upload(latest.current.matched)),
+                uploadStaged: () => staged.upload(latest.current.matched),
                 uploading: staged.uploading,
                 ...(onSavedAndConfirm === undefined ? {} : { onSavedAndConfirm }),
               },
