@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 import { FAILED_ISSUE, PRINTED_ISSUE, splitLot } from './split-fixtures';
 import {
   comparePrintOrder,
-  sortForPrint,
   isServerReasoned,
   isUnprinted,
   issuedRangeOf,
@@ -14,6 +13,7 @@ import {
   familyKey,
   packageGroupNotes,
   siblingIds,
+  sortForPrint,
   toLabelLot,
 } from './split-lots';
 
