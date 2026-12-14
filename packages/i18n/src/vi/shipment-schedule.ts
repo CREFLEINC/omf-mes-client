@@ -227,9 +227,9 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
       next: 'LOT lấy tiếp theo',
     },
     noReplacements: 'Chưa thay LOT nào.',
-    unpicks: 'LOT đã bỏ khỏi lấy hàng',
+    unpicks: 'LOT đã hủy lấy hàng',
     unpickColumns: {
-      at: 'Thời điểm bỏ',
+      at: 'Thời điểm hủy',
       worker: 'Người thao tác',
       line: 'Dòng',
       lot: 'LOT, số lượng',
@@ -242,7 +242,7 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
       CUSTOMER_LOT_MISMATCH: 'Không phải LOT khách chỉ định',
       OTHER: 'Khác',
     },
-    noUnpicks: 'Chưa bỏ LOT nào khỏi lấy hàng.',
+    noUnpicks: 'Chưa hủy lấy hàng LOT nào.',
   },
   board: {
     filters: 'Điều kiện tra cứu',
