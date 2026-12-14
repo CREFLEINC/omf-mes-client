@@ -61,6 +61,7 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     orderDate: 'Ngày đặt hàng',
     storageLocation: 'Kho',
     customsClearance: 'Số thông quan',
+    orderType: 'Loại đơn mua',
     progress: 'Tiến độ',
   },
   detail: {

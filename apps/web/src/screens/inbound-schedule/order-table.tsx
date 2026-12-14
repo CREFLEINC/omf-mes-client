@@ -44,6 +44,7 @@ export interface OrderTableProps {
   onFirstPage: () => void;
   sort: OrderSort | null;
   onSortChange: (next: OrderSort | null) => void;
+  orderTypeNameOf: (code: string | null | undefined) => string;
 }
 
 const ProgressCell = ({ row }: { row: PurchaseOrderSummary }) => {
@@ -78,6 +79,7 @@ export const OrderTable = ({
   onFirstPage,
   sort,
   onSortChange,
+  orderTypeNameOf,
 }: OrderTableProps) => {
   const columns: Column<PurchaseOrderSummary>[] = [
     {
@@ -111,6 +113,13 @@ export const OrderTable = ({
       header: t.table.purchaseOrderNo,
       width: '104px',
       render: (row) => row.purchaseOrderNo,
+    },
+    {
+      key: 'erpOrderTypeCode',
+      header: t.table.orderType,
+      align: 'center',
+      width: '88px',
+      render: (row) => <FitLine text={orderTypeNameOf(row.erpOrderTypeCode)} />,
     },
     {
       key: 'inboundStage',
