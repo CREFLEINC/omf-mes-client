@@ -1,4 +1,4 @@
-import { masterName } from '../../patterns/master-name';
+import { codeValueName } from '../../patterns/master-name';
 import type { WorkOrderCloseCodeValue, WorkOrderCloseProductionOrder } from './queries';
 
 export const WORK_ORDER_CLOSE_CODE_GROUPS = {
@@ -11,12 +11,15 @@ export interface WorkOrderCloseOption {
   label: string;
 }
 
-export const toWorkOrderCloseCodeLabel = (value: {
-  code: string;
-  codeName: string;
-  nameKo?: string | null;
-  nameVi?: string | null;
-}): string => masterName(value, value.codeName.trim() || value.code);
+export const toWorkOrderCloseCodeLabel = (
+  value: {
+    code: string;
+    codeName: string;
+    nameKo?: string | null;
+    nameVi?: string | null;
+  },
+  groupCode = '',
+): string => codeValueName(groupCode, { ...value, codeName: value.codeName.trim() || value.code });
 
 export const toWorkOrderCloseCodeOptions = (
   values: readonly WorkOrderCloseCodeValue[],
@@ -25,7 +28,10 @@ export const toWorkOrderCloseCodeOptions = (
     .filter((value) => value.isActive)
     .slice()
     .sort((left, right) => left.displayOrder - right.displayOrder)
-    .map((value) => ({ value: value.code, label: toWorkOrderCloseCodeLabel(value) }));
+    .map((value) => ({
+      value: value.code,
+      label: toWorkOrderCloseCodeLabel(value, WORK_ORDER_CLOSE_CODE_GROUPS.status),
+    }));
 
 export const toWorkOrderCloseProductionOrderOptions = (
   orders: readonly WorkOrderCloseProductionOrder[],

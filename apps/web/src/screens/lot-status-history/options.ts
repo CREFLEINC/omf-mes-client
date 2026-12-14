@@ -2,7 +2,7 @@ import type { ApiClient } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { masterName } from '../../patterns/master-name';
+import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 
 export const LOT_TYPE_GROUP_CODE = 'LOT_TYPE';
@@ -56,7 +56,7 @@ const fetchLotCodeOptions = async (
   return {
     items: data.items.map((item) => ({
       code: item.code,
-      label: masterName(item, item.codeName),
+      label: codeValueName(codeGroupCode, item),
       displayOrder: item.displayOrder,
       isActive: item.isActive,
     })),

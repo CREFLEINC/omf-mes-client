@@ -3,7 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useCallback, useMemo } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { masterName } from '../../patterns/master-name';
+import { codeValueName } from '../../patterns/master-name';
 import { useMasterWrite, type MasterWriteResult, type WriteHeaders } from '../../patterns/master';
 import { runRequest, toApiError, type ApiCallResult } from '../../patterns/request';
 import type { Submission } from './approval-progress';
@@ -47,7 +47,7 @@ const useCodeValues = (group: string | null): UseQueryResult<CodeValueRow[]> => 
 
       return data.items.map((value) => ({
         code: value.code,
-        name: masterName(value, value.codeName),
+        name: codeValueName(group ?? '', value),
         isActive: value.isActive,
       }));
     },

@@ -3,7 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages, type AllPagesResult } from '../../patterns/fetch-all-pages';
-import { masterName } from '../../patterns/master-name';
+import { codeValueName } from '../../patterns/master-name';
 import { requireIfMatch, useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import type { StockBalance } from './location-stock';
@@ -200,7 +200,7 @@ export const useQualityStatusNames = (): ((code: string) => string) => {
       ),
   });
   const names = new Map(
-    (query.data?.items ?? []).map((value) => [value.code, masterName(value, value.codeName)]),
+    (query.data?.items ?? []).map((value) => [value.code, codeValueName('LOT_STATUS', value)]),
   );
 
   return (code) => names.get(code) ?? code;

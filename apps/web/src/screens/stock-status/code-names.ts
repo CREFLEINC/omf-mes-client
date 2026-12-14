@@ -1,7 +1,7 @@
 import { useQueries } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { masterName } from '../../patterns/master-name';
+import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 
 const GROUPS = {
@@ -41,7 +41,7 @@ export const useStockCodeNames = (): StockCodeNames => {
     const names = new Map(
       (results[index]?.data?.items ?? []).map((value) => [
         value.code,
-        masterName(value, value.codeName),
+        codeValueName(GROUPS[kind], value),
       ]),
     );
     return [kind, (code: string) => names.get(code) ?? code] as const;
