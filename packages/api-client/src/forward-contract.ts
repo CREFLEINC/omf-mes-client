@@ -710,6 +710,9 @@ export type InspectionRequestForward = components['schemas']['InspectionRequest'
   processName?: string | null;
   productionLineId?: number | null;
   productionLineName?: string | null;
+  lotNo?: string | null;
+  supplierId?: number | null;
+  supplierName?: string | null;
 };
 
 export interface ManualInspectionUpdate {

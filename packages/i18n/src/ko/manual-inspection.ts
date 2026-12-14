@@ -24,8 +24,6 @@ export const manualInspection = {
     productionLine: '생산라인',
     supplier: '공급사',
     shipmentRequest: '출하작업지시',
-    shipmentRequestPlaceholder: '출하작업지시 번호',
-    shipmentRequestNotFound: '이 번호의 출하작업지시가 없습니다.',
     findFailed: '찾지 못했습니다. 잠시 뒤 다시 시도하세요.',
     none: '선택 안 함',
     targetQty: '검사 수량',

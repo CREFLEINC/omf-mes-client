@@ -24,8 +24,6 @@ export const manualInspection = {
     productionLine: 'Dây chuyền',
     supplier: 'Nhà cung cấp',
     shipmentRequest: 'Lệnh xuất hàng',
-    shipmentRequestPlaceholder: 'Số lệnh xuất hàng',
-    shipmentRequestNotFound: 'Không có lệnh xuất hàng với số này.',
     findFailed: 'Không tìm được. Vui lòng thử lại sau.',
     none: 'Không chọn',
     targetQty: 'Số lượng kiểm tra',
