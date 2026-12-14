@@ -820,7 +820,11 @@ const InspectionForm = (props: FormProps) => {
   const latestDefectRows = useRef(defectRows);
   latestDefectRows.current = defectRows;
   const defectsChanged = !sameDefectRows(defectRows, defectBaseline);
-  const dirty = !sameForm(form, baseline) || fourMChanged || defectsChanged;
+  // 결과 창의 검사 수준 지정은 [임시 저장]·[제출]·[판정 확정]으로 저장할 때만 남는다 — [취소]면 버린다(#493).
+  const [levelDraft, setLevelDraft] = useState(props.oa?.pendingLevel ?? null);
+  // 고르고 아직 저장하지 않은 검사 수준도 「저장하지 않고 나가기」를 묻는다(#493).
+  const levelChanged = props.drawer != null && levelDraft !== (props.oa?.pendingLevel ?? null);
+  const dirty = !sameForm(form, baseline) || fourMChanged || defectsChanged || levelChanged;
   const changeText = (item: ItemSpec, text: string) =>
     change({ ...form, texts: { ...form.texts, [item.inspectionItemSpecId]: text } });
   const defectsOf = (f: PartsIqcForm, item: ItemSpec): number | null => {
@@ -859,8 +863,6 @@ const InspectionForm = (props: FormProps) => {
   const notifyDraftSaved = (): void => {
     toast.show({ variant: 'success', description: tResult.draftSaved });
   };
-  // 결과 창의 검사 수준 지정은 [임시 저장]·[제출]·[판정 확정]으로 저장할 때만 남는다 — [취소]면 버린다(#493).
-  const [levelDraft, setLevelDraft] = useState(props.oa?.pendingLevel ?? null);
   const submit = useSubmitInspection((result) => {
     if (props.drawer != null) {
       if (levelDraft !== null && levelDraft !== props.oa?.pendingLevel)

@@ -305,9 +305,10 @@ describe('#290 새 흐름 [결과 추가] 창의 4M 변경 정보', () => {
       expect(window.localStorage.getItem(key)).toBeNull();
 
       await userEvent.click(within(drawer).getByRole('button', { name: t.drawer.cancel }));
-      const leave = screen.queryAllByRole('dialog').at(-1);
-      if (leave !== undefined && leave !== drawer)
-        await userEvent.click(within(leave).getAllByRole('button').at(-1) as HTMLElement);
+      // 저장하지 않은 검사 수준도 「나가시겠습니까」를 묻는다.
+      const leave = screen.getAllByRole('dialog').at(-1) as HTMLElement;
+      expect(leave).not.toBe(drawer);
+      await userEvent.click(within(leave).getAllByRole('button').at(-1) as HTMLElement);
       drawer = await openAdd();
       expect(levelOf(drawer)).toContain(messages.iqcInspection.detail.level.unset);
 
