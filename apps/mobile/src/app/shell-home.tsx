@@ -3,7 +3,6 @@ import { messages } from '@omf-mes/i18n';
 import { Link, Navigate, useParams } from 'react-router';
 
 import { UpdateBanner } from '../patterns/app-update/update-banner';
-import { useHomeShortcutOnce } from '../patterns/use-home-shortcut';
 import { useOutbox } from '../patterns/outbox';
 import { useScreenTitle } from '../patterns/screen-title';
 import { useResumableTasks } from '../patterns/task-draft';
@@ -58,7 +57,6 @@ const CountBasis = ({ warehouse }: { warehouse: TerminalWarehouse | null | undef
 };
 
 export const ShellHome = () => {
-  useHomeShortcutOnce();
   const resumable = useResumableTasks();
   const { pending, rejected } = useOutbox();
   const counts = useWorkCounts();
