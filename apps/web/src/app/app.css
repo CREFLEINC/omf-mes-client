@@ -13022,6 +13022,10 @@ dialog.layout-editor-dialog {
   flex: 0 0 auto;
 }
 
+.material-issue-status-filter-row > .date-range-fields {
+  align-self: flex-start;
+}
+
 .material-issue-status-filter-more {
   flex: 0 0 auto;
   margin: 0;
@@ -13043,7 +13047,6 @@ dialog.layout-editor-dialog {
 
 .material-issue-release {
   display: grid;
-  gap: var(--space-1);
   flex: 0 0 auto;
   padding-inline-start: var(--space-3);
   border-inline-start: 1px solid var(--outline-variant);
@@ -13053,7 +13056,7 @@ dialog.layout-editor-dialog {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 2.5rem;
+  min-height: var(--control-height-md);
   white-space: nowrap;
 }
 
