@@ -360,12 +360,16 @@ $APKSIGNER verify -v --min-sdk-version 33 $APK   # 실제 사용 형식 → v3 �
 2. 서명 APK 를 빌드한다: `apps/mobile/scripts/release-build.sh`
 3. 릴리스 정보를 만든다. `ANDROID_HOME` 이 필요하며 필수 갱신이면 `--required` 를 붙인다.
 
+   선택 갱신이면 아래 명령만 실행한다.
+
    ```bash
-   # 선택 갱신
    node apps/mobile/scripts/release-manifest.mjs \
      apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+   ```
 
-   # 필수 갱신
+   필수 갱신이면 아래 명령만 실행한다(위 명령과 함께 실행하지 않는다).
+
+   ```bash
    node apps/mobile/scripts/release-manifest.mjs \
      apps/mobile/android/app/build/outputs/apk/release/app-release.apk --required
    ```
