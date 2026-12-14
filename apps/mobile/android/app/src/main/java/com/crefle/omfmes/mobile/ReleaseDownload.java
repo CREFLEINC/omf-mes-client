@@ -35,25 +35,26 @@ final class ReleaseDownload {
         if (dir != null && !dir.isDirectory() && !dir.mkdirs()) {
             throw new Failure(NETWORK, "cannot create " + dir, null);
         }
-        boolean ok = false;
+        File part = new File(target.getPath() + ".part");
         try {
-            String actual = copy(in, target, sizeBytes, progress);
+            String actual = copy(in, part, sizeBytes, progress);
             if (!actual.equals(sha256.toLowerCase(Locale.ROOT))) {
                 throw new Failure(HASH_MISMATCH, "sha256 " + actual, null);
             }
-            ok = true;
+            if (!part.renameTo(target)) {
+                throw new Failure(NETWORK, "cannot move to " + target, null);
+            }
             return target;
         } finally {
-            if (!ok) {
-                target.delete();
-            }
+            part.delete();
         }
     }
 
     private static String copy(InputStream in, File target, long sizeBytes, Progress progress) throws Failure {
         MessageDigest digest = sha256Digest();
         long received = 0;
-        int lastPercent = -1;
+        long step = Math.max(1, sizeBytes / 100);
+        long lastEmitted = 0;
         byte[] buffer = new byte[64 * 1024];
         try (InputStream src = in; OutputStream out = new FileOutputStream(target, false)) {
             int n;
@@ -64,9 +65,8 @@ final class ReleaseDownload {
                 }
                 out.write(buffer, 0, n);
                 digest.update(buffer, 0, n);
-                int percent = sizeBytes > 0 ? (int) (received * 100 / sizeBytes) : 100;
-                if (percent > lastPercent) {
-                    lastPercent = percent;
+                if (received - lastEmitted >= step || received == sizeBytes) {
+                    lastEmitted = received;
                     progress.onProgress(received, sizeBytes);
                 }
             }

@@ -8,6 +8,8 @@ import android.content.pm.PackageInstaller;
 public class AppUpdateInstallReceiver extends BroadcastReceiver {
 
     interface Listener {
+        void onConfirmationRequired(Intent confirm);
+
         void onInstallStatus(String status, String message);
     }
 
@@ -35,7 +37,12 @@ public class AppUpdateInstallReceiver extends BroadcastReceiver {
                     return;
                 }
                 confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                context.startActivity(confirm);
+                Listener current = listener;
+                if (current != null) {
+                    current.onConfirmationRequired(confirm);
+                } else {
+                    context.startActivity(confirm);
+                }
                 notify("pending-user-action", null);
                 return;
             case PackageInstaller.STATUS_SUCCESS:

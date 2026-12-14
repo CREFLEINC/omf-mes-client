@@ -7,6 +7,8 @@ import android.content.pm.PackageInstaller;
 import android.net.Uri;
 import android.provider.Settings;
 
+import androidx.lifecycle.Lifecycle;
+
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -20,23 +22,46 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 
 @CapacitorPlugin(name = "AppUpdate")
 public class AppUpdatePlugin extends Plugin {
 
     private static final String UPDATES_DIR = "updates";
-    private static final String APK_NAME = "update.apk";
+    private static final String APK_SUFFIX = ".apk";
+    private static final Pattern SHA256_HEX = Pattern.compile("[0-9a-fA-F]{64}");
     private static final int CONNECT_TIMEOUT_MS = 15_000;
     private static final int READ_TIMEOUT_MS = 30_000;
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
-    private final AppUpdateInstallReceiver.Listener installListener = this::onInstallStatus;
+    private final AppUpdateInstallReceiver.Listener installListener = new AppUpdateInstallReceiver.Listener() {
+        @Override
+        public void onConfirmationRequired(Intent confirm) {
+            showOrKeepConfirmation(confirm);
+        }
+
+        @Override
+        public void onInstallStatus(String status, String message) {
+            AppUpdatePlugin.this.onInstallStatus(status, message);
+        }
+    };
+    private Intent pendingConfirm;
 
     @Override
     public void load() {
         AppUpdateInstallReceiver.setListener(installListener);
+    }
+
+    @Override
+    protected void handleOnResume() {
+        Intent confirm = pendingConfirm;
+        if (confirm != null) {
+            pendingConfirm = null;
+            getContext().startActivity(confirm);
+        }
     }
 
     @Override
@@ -51,8 +76,8 @@ public class AppUpdatePlugin extends Plugin {
         String token = call.getString("token");
         String sha256 = call.getString("sha256");
         Object rawSize = call.getData().opt("sizeBytes");
-        if (url == null || sha256 == null || !(rawSize instanceof Number)) {
-            call.reject("url, sha256 and sizeBytes are required");
+        if (url == null || sha256 == null || !SHA256_HEX.matcher(sha256).matches() || !(rawSize instanceof Number)) {
+            call.reject("url, sha256 (64 hex) and sizeBytes are required");
             return;
         }
         long sizeBytes = ((Number) rawSize).longValue();
@@ -61,8 +86,7 @@ public class AppUpdatePlugin extends Plugin {
 
     private void runDownload(PluginCall call, String url, String token, String sha256, long sizeBytes) {
         File dir = updatesDir();
-        clear(dir);
-        File target = new File(dir, APK_NAME);
+        File target = new File(dir, sha256.toLowerCase(Locale.ROOT) + APK_SUFFIX);
         HttpURLConnection connection = null;
         try {
             connection = (HttpURLConnection) new URL(url).openConnection();
@@ -77,13 +101,13 @@ public class AppUpdatePlugin extends Plugin {
                 return;
             }
             File saved = ReleaseDownload.save(connection.getInputStream(), target, sha256, sizeBytes, this::onProgress);
+            deleteOthers(dir, saved);
             JSObject out = new JSObject();
             out.put("path", saved.getAbsolutePath());
             call.resolve(out);
         } catch (ReleaseDownload.Failure e) {
             call.reject(e.getMessage() != null ? e.getMessage() : e.code, e.code, e);
         } catch (IOException | RuntimeException e) {
-            target.delete();
             call.reject(e.getMessage() != null ? e.getMessage() : ReleaseDownload.NETWORK, ReleaseDownload.NETWORK, e);
         } finally {
             if (connection != null) {
@@ -119,7 +143,7 @@ public class AppUpdatePlugin extends Plugin {
     public void install(PluginCall call) {
         String path = call.getString("path");
         File apk = path != null ? new File(path) : null;
-        if (apk == null || !apk.isFile() || !isInsideUpdatesDir(apk)) {
+        if (apk == null || !apk.isFile() || !apk.getName().endsWith(APK_SUFFIX) || !isInsideUpdatesDir(apk)) {
             call.reject("path must be a downloaded update");
             return;
         }
@@ -137,7 +161,7 @@ public class AppUpdatePlugin extends Plugin {
         try {
             sessionId = installer.createSession(params);
             try (PackageInstaller.Session session = installer.openSession(sessionId)) {
-                try (InputStream in = new FileInputStream(apk); OutputStream out = session.openWrite(APK_NAME, 0, apk.length())) {
+                try (InputStream in = new FileInputStream(apk); OutputStream out = session.openWrite(apk.getName(), 0, apk.length())) {
                     byte[] buffer = new byte[64 * 1024];
                     int n;
                     while ((n = in.read(buffer)) != -1) {
@@ -156,14 +180,26 @@ public class AppUpdatePlugin extends Plugin {
             }
             call.resolve();
         } catch (IOException | RuntimeException e) {
-            if (sessionId != -1) {
-                installer.abandonSession(sessionId);
-            }
+            abandonQuietly(installer, sessionId);
             call.reject(e.getMessage() != null ? e.getMessage() : "install failed", e);
         }
     }
 
+    private void showOrKeepConfirmation(Intent confirm) {
+        boolean foreground = getActivity() != null
+            && getActivity().getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED);
+        if (foreground) {
+            pendingConfirm = null;
+            getContext().startActivity(confirm);
+        } else {
+            pendingConfirm = confirm;
+        }
+    }
+
     private void onInstallStatus(String status, String message) {
+        if (!"pending-user-action".equals(status)) {
+            pendingConfirm = null;
+        }
         JSObject event = new JSObject();
         event.put("status", status);
         if (message != null) {
@@ -184,13 +220,25 @@ public class AppUpdatePlugin extends Plugin {
         }
     }
 
-    private static void clear(File dir) {
+    private static void abandonQuietly(PackageInstaller installer, int sessionId) {
+        if (sessionId == -1) {
+            return;
+        }
+        try {
+            installer.abandonSession(sessionId);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private static void deleteOthers(File dir, File keep) {
         File[] files = dir.listFiles();
         if (files == null) {
             return;
         }
         for (File file : files) {
-            file.delete();
+            if (!file.equals(keep)) {
+                file.delete();
+            }
         }
     }
 }

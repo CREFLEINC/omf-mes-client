@@ -8,6 +8,7 @@ import static org.junit.Assert.fail;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.security.MessageDigest;
 import java.util.ArrayList;
@@ -63,6 +64,7 @@ public class ReleaseDownloadTest {
             assertEquals("HASH_MISMATCH", e.code);
         }
         assertFalse(target.exists());
+        assertEquals(0, target.getParentFile().listFiles().length);
     }
 
     @Test
@@ -77,6 +79,7 @@ public class ReleaseDownloadTest {
             assertEquals("SIZE_MISMATCH", e.code);
         }
         assertFalse(target.exists());
+        assertEquals(0, target.getParentFile().listFiles().length);
     }
 
     @Test
@@ -93,5 +96,28 @@ public class ReleaseDownloadTest {
         long[] last = events.get(events.size() - 1);
         assertEquals(data.length, last[0]);
         assertEquals(data.length, last[1]);
+    }
+
+    @Test
+    public void 진행률은_전체의_1퍼센트보다_촘촘하게_보내지_않는다() throws Exception {
+        byte[] data = payload(1_000_000);
+        File target = new File(tmp.getRoot(), "updates/update.apk");
+        List<long[]> events = new ArrayList<>();
+        InputStream small = new ByteArrayInputStream(data) {
+            @Override
+            public synchronized int read(byte[] b, int off, int len) {
+                return super.read(b, off, Math.min(len, 3_000));
+            }
+        };
+
+        ReleaseDownload.save(small, target, sha256(data), data.length, (r, t) -> events.add(new long[] { r, t }));
+
+        long previous = 0;
+        for (int i = 0; i < events.size() - 1; i++) {
+            long received = events.get(i)[0];
+            assertTrue("간격 " + (received - previous) + " at " + received, received - previous >= 10_000);
+            previous = received;
+        }
+        assertEquals(data.length, events.get(events.size() - 1)[0]);
     }
 }
