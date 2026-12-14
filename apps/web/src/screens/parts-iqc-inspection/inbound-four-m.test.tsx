@@ -296,7 +296,7 @@ describe('#290 새 흐름 [결과 추가] 창의 4M 변경 정보', () => {
     };
     const before = session.permissions;
     // 검사 수준 [지정]은 검사 기준 화면(W-06-02) 권한이 있어야 보인다.
-    session.permissions = [...before, 'W-06-02'];
+    session.permissions = [...(before ?? []), 'W-06-02'];
     try {
       mount(true, null);
       let drawer = await openAdd();
