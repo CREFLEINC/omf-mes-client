@@ -69,6 +69,7 @@ export const BatchEntry = ({
 }: BatchEntryProps) => {
   const gridId = useId();
   const reasonId = useId();
+  const statusId = useId();
   const fileRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
   const [draft, setDraft] = useState<BatchDraft>(() => loadDraft(scope, plantId));
@@ -423,7 +424,7 @@ export const BatchEntry = ({
           >
             {b.validate}
           </Button>
-          <Button size="sm" disabled={!canSubmit} onClick={submit}>
+          <Button size="sm" disabled={!canSubmit} aria-describedby={statusId} onClick={submit}>
             {t.actions.submit}
           </Button>
         </div>
@@ -440,7 +441,7 @@ export const BatchEntry = ({
         onPasteGrid={onPasteGrid}
         onRemove={onRemove}
       />
-      <div className="sdr-batch-status">
+      <div className="sdr-batch-status" id={statusId}>
         <span>{b.summary.rows(filled.length)}</span>
         <span>{b.summary.ok(counts.ok)}</span>
         <span className={counts.errors > 0 ? 'sdr-batch-result-error' : undefined}>
