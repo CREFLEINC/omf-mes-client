@@ -266,6 +266,11 @@
   white-space: nowrap;
 }
 
+dialog.sdr-batch-dialog {
+  width: min(68rem, calc(100vw - var(--space-8)));
+  max-width: min(68rem, calc(100vw - var(--space-8)));
+}
+
 .sdr-batch-dialog-lines {
   margin: var(--space-3) 0 var(--space-1);
   font: var(--type-title-sm);

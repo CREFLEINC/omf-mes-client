@@ -87,9 +87,9 @@ export const BatchDialog = ({
 
   return (
     <Dialog
-      className={canDecide ? 'dialog-icon-check' : 'dialog-icon-info'}
+      className={`sdr-batch-dialog ${canDecide ? 'dialog-icon-check' : 'dialog-icon-info'}`}
       open
-      size="xl"
+      size="lg"
       title={canDecide ? d.decideTitle : d.title}
       closeOnBackdropClick={false}
       showCloseButton={false}
