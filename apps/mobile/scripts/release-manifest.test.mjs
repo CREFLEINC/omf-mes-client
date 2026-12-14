@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseBadging } from './release-manifest.mjs';
+import { parseArgs, parseBadging } from './release-manifest.mjs';
 
 describe('parseBadging', () => {
   it('package 줄에서 versionCode 와 versionName 을 읽는다', () => {
@@ -16,5 +16,18 @@ describe('parseBadging', () => {
     expect(() =>
       parseBadging("package: name='com.crefle.omfmes.mobile' versionName='1.2'"),
     ).toThrow();
+  });
+});
+
+describe('parseArgs', () => {
+  it('APK 경로와 --required 만 받는다', () => {
+    expect(parseArgs(['a.apk'])).toEqual({ apk: 'a.apk', required: false });
+    expect(parseArgs(['a.apk', '--required'])).toEqual({ apk: 'a.apk', required: true });
+  });
+
+  it('모르는 옵션은 거부한다', () => {
+    expect(() => parseArgs(['a.apk', '--requried'])).toThrow(/사용법/);
+    expect(() => parseArgs(['a.apk', 'b.apk'])).toThrow(/사용법/);
+    expect(() => parseArgs([])).toThrow(/사용법/);
   });
 });

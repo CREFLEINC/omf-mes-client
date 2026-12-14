@@ -27,10 +27,17 @@ function readBadging(apk) {
   return execFileSync(aapt2, ['dump', 'badging', apk], { encoding: 'utf8' });
 }
 
+export function parseArgs(argv) {
+  const usage = '사용법: release-manifest.mjs <apk> [--required]';
+  const rest = argv.filter((arg) => arg !== '--required');
+  if (rest.length !== 1 || rest[0].startsWith('-') || argv.length - rest.length > 1) {
+    throw new Error(usage);
+  }
+  return { apk: rest[0], required: argv.length !== rest.length };
+}
+
 async function main(argv) {
-  const required = argv.includes('--required');
-  const [apk] = argv.filter((arg) => !arg.startsWith('--'));
-  if (!apk) throw new Error('사용법: release-manifest.mjs <apk> [--required]');
+  const { apk, required } = parseArgs(argv);
 
   const path = resolve(apk);
   const { versionCode, versionName } = parseBadging(readBadging(path));

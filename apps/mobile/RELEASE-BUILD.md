@@ -361,8 +361,13 @@ $APKSIGNER verify -v --min-sdk-version 33 $APK   # 실제 사용 형식 → v3 �
 3. 릴리스 정보를 만든다. `ANDROID_HOME` 이 필요하며 필수 갱신이면 `--required` 를 붙인다.
 
    ```bash
+   # 선택 갱신
    node apps/mobile/scripts/release-manifest.mjs \
-     apps/mobile/android/app/build/outputs/apk/release/app-release.apk [--required]
+     apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+
+   # 필수 갱신
+   node apps/mobile/scripts/release-manifest.mjs \
+     apps/mobile/android/app/build/outputs/apk/release/app-release.apk --required
    ```
 
    APK 와 같은 폴더에 `release.json` 이 생긴다. 칸은 `versionCode` · `versionName` · `sha256` ·
