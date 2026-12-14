@@ -351,6 +351,35 @@ $APKSIGNER verify -v --min-sdk-version 33 $APK   # 실제 사용 형식 → v3 �
 `versionCode` 가 같으면 갱신이 아닌 재설치가 된다. 재설치는 앱 저장소를 초기화하므로 미전송
 데이터가 남아 있으면 함께 사라진다.
 
+### 무선 갱신 올리기
+
+최초 설치 이후에는 서버에 새 APK 를 올려 단말이 스스로 받게 한다. USB 설치는 **최초 설치와
+비상용**으로만 남긴다.
+
+1. `android/app/build.gradle` 의 `versionCode` 를 올린다. 서버에 올라간 값보다 커야 한다.
+2. 서명 APK 를 빌드한다: `apps/mobile/scripts/release-build.sh`
+3. 릴리스 정보를 만든다. `ANDROID_HOME` 이 필요하며 필수 갱신이면 `--required` 를 붙인다.
+
+   ```bash
+   node apps/mobile/scripts/release-manifest.mjs \
+     apps/mobile/android/app/build/outputs/apk/release/app-release.apk [--required]
+   ```
+
+   APK 와 같은 폴더에 `release.json` 이 생긴다. 칸은 `versionCode` · `versionName` · `sha256` ·
+   `sizeBytes` · `required` 다섯 개이며, 나머지 칸(`minRequiredVersionCode` · `publishedAt` ·
+   `fileName`)은 서버 스크립트가 채운다.
+
+4. 서버 저장소에서 `deploy/mobile-release.sh` 로 올린다. 인자와 시험 방법은 서버 저장소
+   `deploy/RELEASE.md` 의 「모바일 앱 올리기」를 따른다. 여기에 옮겨 적지 않는다.
+
+⛔ **시험용 APK 는 하노이 운영 서버에 올리지 않는다.** 시험은 서버 문서의 로컬 절차(`--local`)로 한다.
+
+⛔ 서명 키 · 키스토어 비밀번호 · 사내 서버 주소 · 단말 토큰은 `release.json` 에도, 문서에도, 로그에도
+남기지 않는다.
+
+단말에서 첫 무선 갱신을 받을 때 안드로이드가 「이 앱 설치 허용」을 한 번 묻는다. 허용하지 않으면
+내려받은 APK 가 설치되지 않는다. 갱신 전 미전송 0건 확인은 그대로 필요하다.
+
 ## 참고
 
 | 항목      | 현재 상태                                                                                                                   |
