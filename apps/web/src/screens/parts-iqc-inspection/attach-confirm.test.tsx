@@ -164,12 +164,7 @@ const mount = (results: unknown[] = [], files: 'two' | 'request' | 'lot' | 'none
   detailOf.specs = [spec(1, '합성 외관'), spec(2, '합성 포장')];
   renderWithProviders(
     <SessionProvider>
-      <InspectionDetail
-        oa={false}
-        inspectionRequestId={501}
-        onSubmitted={() => undefined}
-        onDirtyChange={() => undefined}
-      />
+      <InspectionDetail oa={false} inspectionRequestId={501} />
     </SessionProvider>,
     {
       session,

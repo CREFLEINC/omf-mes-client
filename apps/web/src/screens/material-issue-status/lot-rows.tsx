@@ -41,11 +41,6 @@ export const LotRows = ({
         <td colSpan={2}>
           <span className="material-issue-status-lot-name">
             <span className="material-issue-status-code">{lot.lotNo}</span>
-            {lot.recommended ? null : (
-              <Chip size="sm" status="warning">
-                {t.outside}
-              </Chip>
-            )}
           </span>
         </td>
         <td>
@@ -63,7 +58,7 @@ export const LotRows = ({
             );
           if (column === columns - 1) {
             return (
-              <td key={column} data-align="center">
+              <td key={column}>
                 {lot.issued ? (
                   <Chip size="sm" status="success">
                     {t.issuedChip}
@@ -72,8 +67,6 @@ export const LotRows = ({
                   <Chip size="sm" status="info">
                     {t.pickedChip}
                   </Chip>
-                ) : lot.recommended ? (
-                  <Chip size="sm">{t.recommended}</Chip>
                 ) : null}
               </td>
             );
@@ -105,6 +98,11 @@ export const CompletionBand = ({ completion }: { completion: MaterialIssueComple
     </AlertBanner>
   );
 };
+
+export const NoLotsNotice = ({ lines }: { lines: MaterialIssueRequestLineView[] }) =>
+  lines.some((line) => (line.lots ?? []).length > 0) ? null : (
+    <AlertBanner variant="info">{t.noLots}</AlertBanner>
+  );
 
 export const ExcessNotice = ({
   lines,

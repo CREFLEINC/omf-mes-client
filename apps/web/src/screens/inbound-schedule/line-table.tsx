@@ -10,9 +10,10 @@ import {
 } from 'react';
 
 import { ListTable } from '../../patterns/list-table';
+import { formatCustomsClearance } from '../erp-purchase-order/customs-clearance';
 import type { ExcessEntry } from './excess-entry';
 import { lineExcessesOf } from './excess-match';
-import type { UnallocatedLine } from './excess-types';
+import type { ExcessRow } from './excess-types';
 import {
   LotDetailCell,
   LotNoCell,
@@ -43,15 +44,17 @@ export interface LineTableProps {
   isLoading: boolean;
   storageLocationNameOf: (code: string | null) => string;
   matchedItemId: number | null;
-  lineExcesses?: ReadonlyMap<number, readonly UnallocatedLine[]>;
+  lineExcesses?: ReadonlyMap<number, readonly ExcessRow[]>;
   onOpenExcess?: (entry: Partial<ExcessEntry>) => void;
   lots?: ReadonlyMap<number, InboundLotProgress[]>;
   progressFailed?: boolean;
   notice?: ReactNode;
   canOpenWorkRecord?: boolean;
+  showCustomsClearance?: boolean;
+  linesAction?: ReactNode;
 }
 
-const NO_LINE_EXCESSES: ReadonlyMap<number, readonly UnallocatedLine[]> = new Map();
+const NO_LINE_EXCESSES: ReadonlyMap<number, readonly ExcessRow[]> = new Map();
 
 const useMergedLotCells = (
   boxRef: RefObject<HTMLDivElement | null>,
@@ -110,6 +113,8 @@ const lineSortAccessors = (
   receivedQty: (line) => line.receivedQty,
   remainingQty: (line) => line.remainingQty,
   uomCode: (line) => line.uomCode,
+  erpCustomsClearanceNo: (line) =>
+    formatCustomsClearance(line.erpCustomsClearanceNo, line.erpCustomsClearanceSeq),
   erpStorageLocationCode: (line) =>
     line.erpStorageLocationCode === null
       ? null
@@ -130,7 +135,7 @@ const ExcessCell = ({
   onOpen,
 }: {
   row: InboundScheduleLine;
-  excesses: readonly UnallocatedLine[];
+  excesses: readonly ExcessRow[];
   onOpen: (entry: Partial<ExcessEntry>) => void;
 }) => {
   const first = excesses[0];
@@ -147,7 +152,8 @@ const ExcessCell = ({
       aria-label={te.lineLinkableLabel(row.lineNo, qty)}
       onClick={() => {
         onOpen({
-          inboundReceiptLineId: excesses.length === 1 ? first.inboundReceiptLineId : null,
+          inboundReceiptLineId: excesses.length === 1 && first.source === 'line' ? first.id : null,
+          inboundLotId: excesses.length === 1 && first.source === 'lot' ? first.id : null,
           purchaseOrderLineId: row.purchaseOrderLineId,
         });
       }}
@@ -197,6 +203,8 @@ export const LineTable = ({
   progressFailed = false,
   notice,
   canOpenWorkRecord = false,
+  showCustomsClearance = false,
+  linesAction = null,
 }: LineTableProps) => {
   const isTree = lots !== undefined;
 
@@ -269,7 +277,6 @@ export const LineTable = ({
       key: 'receiptStatusCode',
       sortable: true,
       header: t.table.receiptStatus,
-      align: 'center',
       width: '88px',
       render: (row) =>
         row.kind === 'lot' ? (
@@ -363,6 +370,29 @@ export const LineTable = ({
       width: '64px',
       render: (row) => (row.kind === 'line' ? orEmpty(row.line.uomCode) : row.lot.uomCode),
     },
+    ...(showCustomsClearance
+      ? [
+          {
+            key: 'erpCustomsClearanceNo',
+            sortable: true,
+            header: t.table.customsClearance,
+            width: '152px',
+            render: (row: LineTableRow) =>
+              row.kind === 'line' ? (
+                <OneLine
+                  text={orEmpty(
+                    formatCustomsClearance(
+                      row.line.erpCustomsClearanceNo,
+                      row.line.erpCustomsClearanceSeq,
+                    ),
+                  )}
+                />
+              ) : (
+                ''
+              ),
+          } satisfies Column<LineTableRow>,
+        ]
+      : []),
     {
       key: 'erpStorageLocationCode',
       sortable: true,
@@ -429,6 +459,7 @@ export const LineTable = ({
       ) : (
         <>
           {notice}
+          {linesAction !== null && <div className="inbound-lines-actions">{linesAction}</div>}
           {progressFailed && (
             <p className="field-note" role="status">
               {t.lot.loadFailed}

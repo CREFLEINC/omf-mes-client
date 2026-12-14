@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { masterName } from '../../patterns/master-name';
+import { codeValueName, masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import { plantIdQuery } from '../../patterns/master-data-plant';
 import { DEFAULT_PAGE_SIZE, type PlanListQuery, toListQuery } from './filters';
@@ -383,7 +383,10 @@ export const useCodeValueOptions = (codeGroupCode: string): LookupResult => {
             .sort((left, right) => left.displayOrder - right.displayOrder)
             .map((value) => ({
               value: value.code,
-              label: masterName(value, value.codeName.trim() || value.code),
+              label: codeValueName(codeGroupCode, {
+                ...value,
+                codeName: value.codeName.trim() || value.code,
+              }),
               isActive: value.isActive,
             })),
     truncated: data !== undefined && isTruncated(data.page, data.items.length),

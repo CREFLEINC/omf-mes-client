@@ -3,7 +3,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
-import { masterName } from '../../patterns/master-name';
+import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 import { NONCONFORMANCE_STATUS_CODE_GROUP, SEVERITY_CODE_GROUP } from './disposition-codes';
 import type { PageMeta } from './types';
@@ -29,12 +29,15 @@ const toLookup = (
 const nameOr = (value: string): string =>
   value.trim() === '' ? messages.common.reference.unknown : value;
 
-const codeLabelOf = (value: {
-  code: string;
-  codeName: string;
-  nameKo?: string | null;
-  nameVi?: string | null;
-}): string => masterName(value, value.codeName.trim() || value.code);
+const codeLabelOf = (
+  group: string,
+  value: {
+    code: string;
+    codeName: string;
+    nameKo?: string | null;
+    nameVi?: string | null;
+  },
+): string => codeValueName(group, { ...value, codeName: value.codeName.trim() || value.code });
 
 const useCodeValueLookup = (group: string): DispositionLookup => {
   const { client } = useApiClient();
@@ -52,7 +55,7 @@ const useCodeValueLookup = (group: string): DispositionLookup => {
           .sort((left, right) => left.displayOrder - right.displayOrder)
           .map((value) => ({
             value: value.code,
-            label: codeLabelOf(value),
+            label: codeLabelOf(group, value),
             isActive: value.isActive,
           })),
         page: data.page,

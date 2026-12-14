@@ -52,7 +52,6 @@ const columns: Column<CalibrationView>[] = [
     key: 'resultCode',
     header: t.table.result,
     width: '88px',
-    align: 'center',
     render: (row) =>
       statusWord(RESULT_WORDS, row.resultCode, codeLabel(row.resultCode, PLACEHOLDER_RESULT_CODES)),
   },

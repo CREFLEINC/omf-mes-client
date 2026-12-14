@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import type { components } from '@omf-mes/api-client';
 
-import { masterName } from '../../patterns/master-name';
+import { codeValueName } from '../../patterns/master-name';
 import type { ReturnCodeKey, SelectOption } from './types';
 
 export type SupplierReturnCodeKey = ReturnCodeKey | 'receiptType' | 'status';
@@ -58,16 +58,16 @@ export const withRuntimeSupplierReturnCodes = (values: RuntimeCodeValues): CodeV
 
 export type CodeNames = Record<SupplierReturnCodeKey, ReadonlyMap<string, string>>;
 
-const namesOf = (values: readonly CodeValue[] | undefined): Map<string, string> =>
-  new Map((values ?? []).map((value) => [value.code, masterName(value, value.codeName)]));
+const namesOf = (group: string, values: readonly CodeValue[] | undefined): Map<string, string> =>
+  new Map((values ?? []).map((value) => [value.code, codeValueName(group, value)]));
 
 export const toSupplierReturnCodeNames = (values: RuntimeCodeValues): CodeNames => ({
-  issueType: namesOf(values.issueType),
+  issueType: namesOf(SUPPLIER_RETURN_CODE_GROUPS.issueType, values.issueType),
   sourceDocumentType: new Map(Object.entries(messages.supplierReturn.codeNames.sourceDocumentType)),
   destinationType: new Map(Object.entries(messages.supplierReturn.codeNames.destinationType)),
-  reason: namesOf(values.reason),
-  receiptType: namesOf(values.receiptType),
-  status: namesOf(values.status),
+  reason: namesOf(SUPPLIER_RETURN_CODE_GROUPS.reason, values.reason),
+  receiptType: namesOf(SUPPLIER_RETURN_CODE_GROUPS.receiptType, values.receiptType),
+  status: namesOf(SUPPLIER_RETURN_CODE_GROUPS.status, values.status),
 });
 
 const NO_NAMES: CodeNames = {

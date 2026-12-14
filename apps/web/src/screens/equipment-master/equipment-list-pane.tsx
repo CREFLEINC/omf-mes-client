@@ -183,7 +183,6 @@ export const useEquipmentListPane = ({
     {
       key: 'statusCode',
       header: t.fields.status,
-      align: 'center',
       width: '80px',
       render: (row) =>
         statusWord(
@@ -195,7 +194,6 @@ export const useEquipmentListPane = ({
     {
       key: 'isActive',
       header: t.fields.isActive,
-      align: 'center',
       width: '72px',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },

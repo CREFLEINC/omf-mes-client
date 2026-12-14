@@ -28,15 +28,4 @@ describe('useScanOpen', () => {
     rerender({ id: null });
     expect(result.current.scanOpen).toBeNull();
   });
-
-  it('떠날지 묻는 창에서 「계속 작성」이면 스캔한 다른 의뢰 열기만 거둔다', () => {
-    const { result } = renderHook(({ id }) => useScanOpen(id), { initialProps: { id: 3 } });
-    act(() => result.current.setScanOpen(scan));
-    act(() => result.current.stay());
-    expect(result.current.scanOpen).toBeNull();
-
-    act(() => result.current.setScanOpen({ ...scan, requestId: 3 }));
-    act(() => result.current.stay());
-    expect(result.current.scanOpen).toEqual({ ...scan, requestId: 3 });
-  });
 });

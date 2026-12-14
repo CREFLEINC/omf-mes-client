@@ -227,6 +227,17 @@ export const erpWorkOrderFlow = {
     notFoundDescription: '작업함에서 다시 고르세요.',
     loadFailed: 'ERP W/O를 불러오지 못했습니다',
     retry: '다시 시도',
+    allocation: {
+      clear: '중복 없음',
+      checkPlanTime: '계획 시간 확인 필요',
+      overlap: (count: number): string => `배정 시간 중복 ${String(count)}건`,
+      unregistered: (count: number): string => `배정 시간 미등록 ${String(count)}건`,
+    },
+    stockStatus: {
+      ENOUGH: '충분',
+      SHORT: '부족',
+      NOT_COMPARABLE: '재고 정보 확인 불가',
+    },
     summary: {
       item: '품목',
       orderQty: 'ERP W/O 수량',
@@ -338,6 +349,8 @@ export const erpWorkOrderFlow = {
         remainingQty: '남은 수량',
         excessQty: '초과 수량',
         unconfirmed: '편성 중',
+        readinessDone: '완료',
+        readinessRequired: '필요',
         confirmedState: '편성 완료',
         unassigned: '생산 라인 미지정',
         selectPrompt: '편성 표에서 계획을 선택하세요',

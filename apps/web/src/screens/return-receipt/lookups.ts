@@ -4,7 +4,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
-import { masterName } from '../../patterns/master-name';
+import { codeValueName, masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import {
   CUSTOMER_ROLE,
@@ -139,7 +139,7 @@ export const useShipmentStatusLookup = (): ReceiptLookup => {
       return {
         entries: data.items.map((item) => ({
           value: item.code,
-          label: nameOr(masterName(item, item.codeName)),
+          label: nameOr(codeValueName(SHIPMENT_STATUS_CODE_GROUP, item)),
           isActive: item.isActive,
         })),
         page: data.page,

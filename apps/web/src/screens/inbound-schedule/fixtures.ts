@@ -1,4 +1,11 @@
-import type { ExcessCandidate, UnallocatedLine } from './excess-types';
+import {
+  rowOfLine,
+  type ExcessCandidate,
+  type ExcessLot,
+  type ExcessLotCandidate,
+  type ExcessRow,
+  type UnallocatedLine,
+} from './excess-types';
 import type {
   InboundLotProgress,
   InboundScheduleLine,
@@ -225,6 +232,9 @@ export const excessFixture = (overrides: Partial<UnallocatedLine> = {}): Unalloc
   ...overrides,
 });
 
+export const excessRowFixture = (overrides: Partial<UnallocatedLine> = {}): ExcessRow =>
+  rowOfLine(excessFixture(overrides));
+
 export const candidateFixture = (overrides: Partial<ExcessCandidate> = {}): ExcessCandidate => ({
   purchaseOrderLineId: 7301,
   purchaseOrderId: 7101,
@@ -387,3 +397,73 @@ export const stageCountsFixture: InboundStageCounts = {
   RECEIPT: 5,
   PUTAWAY: 3,
 };
+
+export const excessLotFixture = (overrides: Partial<ExcessLot> = {}): ExcessLot => ({
+  inboundLotId: 9801,
+  inboundLotNo: 'IL-20261214-0001',
+  plantId: 8201,
+  supplierId: 8101,
+  supplierCode: 'SAMPLE-SUP-01',
+  supplierName: '합성 공급사 가',
+  itemId: 8301,
+  itemCode: 'SAMPLE-ITEM-01',
+  itemName: '합성 품목 가',
+  uomCode: 'SAMPLE-EA',
+  statusCode: 'RECEIVED',
+  receivingDate: '2026-12-14',
+  inboundReceiptNo: null,
+  lotCount: 2,
+  receivedQty: 1200,
+  goodsReceivedQty: 0,
+  unallocatedQty: 200,
+  iqc: null,
+  inspectionRequired: false,
+  iqcDefaultSkipApplies: true,
+  firstRegisteredAt: '2026-12-14T01:00:00Z',
+  receivedClosedAt: '2026-12-14T02:00:00Z',
+  closedAutomatically: false,
+  finalizedAt: null,
+  finalizedByName: null,
+  reopenable: false,
+  reopenReasonCode: null,
+  reopenBlockerCode: null,
+  openInboundLotNo: null,
+  reopened: false,
+  finalizable: false,
+  finalizeBlockers: [],
+  customsMissing: [],
+  lotProgress: { received: 2, inIqc: 0, inDisposition: 0, disposed: 0, returned: 0 },
+  erpSendModeCode: 'ON_FINALIZE',
+  versionNo: 5,
+  openPoQty: 0,
+  poAllocations: [
+    {
+      purchaseOrderLineId: 7301,
+      purchaseOrderNo: 'SAMPLE-PO-0001',
+      lineNo: 1,
+      orderDate: '2026-12-01',
+      erpPurchaseOrderNo: null,
+      qty: 1000,
+      excessQty: 0,
+    },
+  ],
+  ...overrides,
+});
+
+export const lotCandidateFixture = (
+  overrides: Partial<ExcessLotCandidate> = {},
+): ExcessLotCandidate => ({
+  purchaseOrderLineId: 7302,
+  purchaseOrderId: 7102,
+  purchaseOrderNo: 'SAMPLE-PO-0002',
+  lineNo: 1,
+  orderDate: '2026-12-14',
+  erpPurchaseOrderNo: null,
+  orderedQty: 200,
+  receivedQty: 0,
+  toleranceQty: 0,
+  thisLotQty: 0,
+  maxQty: 200,
+  openedAfterReceiptClose: true,
+  ...overrides,
+});

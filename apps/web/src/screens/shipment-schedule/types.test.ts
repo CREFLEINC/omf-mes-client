@@ -168,6 +168,15 @@ describe('#342 막는 이유 갈래', () => {
     });
   });
 
+  it('품질 보류 LOT 은 이슈로 센다', () => {
+    expect(tallyBlockers(codes('LOT_ON_HOLD', 'PICKING_SHORT'))).toEqual({
+      issueCount: 1,
+      inProgressCount: 1,
+      pickingShort: true,
+      completed: false,
+    });
+  });
+
   it('#342 상세 띠는 이슈를 먼저 두고 「이미 출하 완료」는 뺀다', () => {
     expect(
       remainingBlockers(

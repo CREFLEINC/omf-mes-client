@@ -6,7 +6,6 @@ import {
   completeStateOf,
   completionFailureOf,
   droppedLotsOf,
-  fifoWarningOf,
   groupOrdersByWarehouse,
   isBlockedOffline,
   itemRowsOf,
@@ -16,7 +15,7 @@ import {
   pickRejectionText,
   previewGroupsOf,
   qtyText,
-  recommendedLotsOf,
+  nextLocationOf,
   WholeLotRequestError,
   wholeLotFailureOf,
   type PickingLine,
@@ -93,6 +92,7 @@ const item = (overrides: Partial<WholeLotItem> = {}): WholeLotItem => ({
   excessQty: 50,
   fullyPicked: false,
   noLotLeft: false,
+  locations: [],
   ...overrides,
 });
 
@@ -120,6 +120,7 @@ const order = (overrides: Partial<PickingOrder> = {}): PickingOrder => ({
   issueWorkDate: '2026-12-02',
   itemCount: 2,
   pickedLotCount: 0,
+  stockAvailable: true,
   ...overrides,
 });
 
@@ -155,7 +156,7 @@ describe('M-01-16 자재 요약', () => {
     ]);
   });
 
-  it('US2-2 피킹한 LOT 은 LOT 마다 한 덩이(여러 위치면 위치를 잇고 수량을 더한다), 추천 외 표시', () => {
+  it('US2-2 피킹한 LOT 은 LOT 마다 한 덩이(여러 위치면 위치를 잇고 수량을 더한다)', () => {
     const C1 = line({
       pickingLineId: 9,
       lotId: 103,
@@ -175,44 +176,37 @@ describe('M-01-16 자재 요약', () => {
         lotNo: 'ML-A',
         locations: 'L1-03',
         qty: 100,
-        outside: false,
       }),
       expect.objectContaining({
         lotId: 103,
         lotNo: 'ML-C',
         locations: 'L1-05 · L2-02',
         qty: 80,
-        outside: true,
       }),
     ]);
   });
 
-  it('추천 LOT 은 피킹하지 않은 추천 줄만 품목 순 · 순위 순, 다 피킹한 자재의 추천 LOT 은 숨긴다', () => {
-    const lots = recommendedLotsOf(
-      [S2, B, { ...A, pickedQty: 100 }, S1],
-      [item({ fullyPicked: false }), PAD],
-    );
-    expect(lots.map((lot) => [lot.lotNo, lot.rank])).toEqual([
-      ['ML-B', 2],
-      ['SP-1', 1],
-      ['SP-2', 2],
+  it('위치 안내는 서버 locations 그대로, 다 피킹한 자재는 안내하지 않는다 · 다음 위치는 첫 위치', () => {
+    const LOC = [
+      { locationId: 7, locationCode: 'L1-03', qty: 100 },
+      { locationId: 8, locationCode: 'L2-01', qty: 60 },
+    ];
+    expect(itemRowsOf([item({ locations: LOC }), PAD]).map((row) => row.locations)).toEqual([
+      LOC,
+      [],
     ]);
-
-    expect(
-      recommendedLotsOf([B, S1], [item({ fullyPicked: true }), PAD]).map((lot) => lot.lotNo),
-    ).toEqual(['SP-1']);
+    expect(itemRowsOf([item({ fullyPicked: true, locations: LOC })])[0]?.locations).toEqual([]);
+    expect(nextLocationOf([item({ locations: LOC }), PAD], 10)?.locationCode).toBe('L1-03');
+    expect(nextLocationOf([item({ locations: LOC }), PAD], 20)).toBeUndefined();
   });
 
-  it('#469 피킹할 LOT 없음은 서버 값 그대로 · 지금 피킹할 수 없는 추천 LOT(pickable 거짓)은 추천 목록에서 숨긴다', () => {
+  it('#469 피킹할 LOT 없음은 서버 값 그대로', () => {
     expect(
       itemRowsOf([item({ fullyPicked: true, noLotLeft: true })]).map((row) => [
         row.fullyPicked,
         row.noLotLeft,
       ]),
     ).toEqual([[true, true]]);
-    expect(
-      recommendedLotsOf([{ ...B, pickable: false }, S1], [item(), PAD]).map((lot) => lot.lotNo),
-    ).toEqual(['SP-1']);
   });
 
   it('수량은 천 단위 쉼표와 단위', () => {
@@ -295,28 +289,6 @@ describe('M-01-16 스캔 거절 문구', () => {
     ).toBe(t.reject.noRemainingNeed);
     expect(reject('INVALID', undefined, 400)).toBe('서버 INVALID');
     expect(pickRejectionText(wholeLotFailureOf(conflict(400, {})))).toBe(t.reject.lotNotFound);
-  });
-});
-
-describe('M-01-16 선출 순서 경고', () => {
-  it('FR-010 피킹한 추천 LOT 보다 순위가 앞선 추천 LOT 이 남아 있으면 그 LOT 을 알린다(막지 않음)', () => {
-    expect(fifoWarningOf([S1, { ...S2, pickedQty: 40 }], 'SP-2')).toBe('SP-1');
-    expect(fifoWarningOf([{ ...S1, pickedQty: 40 }, S2], 'SP-1')).toBeNull();
-    expect(
-      fifoWarningOf(
-        [
-          A,
-          line({
-            lotId: 103,
-            lotNo: 'ML-C',
-            recommended: false,
-            pickedQty: 80,
-            pickSequenceRank: null,
-          }),
-        ],
-        'ML-C',
-      ),
-    ).toBeNull();
   });
 });
 
@@ -509,6 +481,18 @@ describe('M-01-16 목록 범위', () => {
       ['1라인 생산창고', [45, 46]],
       ['2라인 생산창고', [51]],
     ]);
+  });
+
+  it('재고 없는 지시서는 창고 안에서 맨 아래로 내린다', () => {
+    const groups = groupOrdersByWarehouse(
+      [
+        order({ stockAvailable: false }),
+        order({ pickingOrderId: 46 }),
+        order({ pickingOrderId: 47 }),
+      ],
+      () => undefined,
+    );
+    expect(groups[0]?.orders.map((each) => each.pickingOrderId)).toEqual([46, 47, 45]);
   });
 });
 

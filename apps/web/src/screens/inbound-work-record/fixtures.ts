@@ -44,9 +44,11 @@ export const lotRow = (inboundLotId: number, over: Partial<WorkRecordLot> = {}):
   finalizable: false,
   erpSendModeCode: 'ON_FINALIZE',
   versionNo: 4,
+  openPoQty: 0,
   poAllocations: [],
   finalizedByName: null,
   finalizeBlockers: [],
+  customsMissing: [],
   lotProgress: { received: 3, inIqc: 0, inDisposition: 0, disposed: 0, returned: 0 },
   ...over,
 });
@@ -231,6 +233,7 @@ export interface StubOptions {
   candidates?: () => Candidate[];
   put?: (body: unknown) => Response;
   finalize?: (body: unknown) => Response;
+  selectCustoms?: (body: unknown) => Response;
 }
 
 export const workRecordStub = (options: StubOptions = {}) => {
@@ -283,6 +286,13 @@ export const workRecordStub = (options: StubOptions = {}) => {
       respond: async (r) => {
         const body = await record(r);
         return options.put?.(body) ?? jsonResponse(details[9001]);
+      },
+    },
+    {
+      match: (r) => r.method === 'PUT' && /\/customs-clearance$/.test(pathOf(r)),
+      respond: async (r) => {
+        const body = await record(r);
+        return options.selectCustoms?.(body) ?? jsonResponse(body);
       },
     },
     {

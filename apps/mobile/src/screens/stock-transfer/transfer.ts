@@ -7,6 +7,7 @@ import {
   summaryOfNames,
   type OutboxDraft,
 } from '../../patterns/outbox';
+import { plantToday } from '../../patterns/plant-time';
 
 export type StockTransfer = components['schemas']['StockTransfer'];
 export type StockTransferCreate = components['schemas']['StockTransferCreate'];
@@ -219,7 +220,7 @@ export const toShipDraft = (
     fromWarehouseId: from.warehouseId,
     toWarehouseId: to.warehouseId,
     requestedAt: now.toISOString(),
-    businessDate: now.toISOString().slice(0, 10),
+    businessDate: plantToday(now),
     occurredAt: now.toISOString(),
     lines: filled(lines).map((line): StockTransferLineUpsert => ({
       itemId: line.itemId,
@@ -257,7 +258,7 @@ export const toMoveDraft = (
 ): OutboxDraft => {
   const body: LocationMoveCreate = {
     warehouseId,
-    businessDate: now.toISOString().slice(0, 10),
+    businessDate: plantToday(now),
     occurredAt: now.toISOString(),
     lines: filled(lines).map((line): LocationMoveLine => ({
       lotId: line.lotId,
@@ -292,7 +293,7 @@ export const toArriveDraft = (
   workerNo: string,
 ): OutboxDraft => {
   const body: StockTransferArrive = {
-    businessDate: now.toISOString().slice(0, 10),
+    businessDate: plantToday(now),
     occurredAt: now.toISOString(),
     lines: lines.map((line) => ({
       stockTransferLineId: line.stockTransferLineId,

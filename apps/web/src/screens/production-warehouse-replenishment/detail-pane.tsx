@@ -434,7 +434,7 @@ const DetailBody = ({
                                     ? t.common.none
                                     : t.arrival.elapsed(arrival.elapsedDays)}
                                 </td>
-                                <td data-align="center">
+                                <td>
                                   <Chip size="sm" status={issue.received ? 'success' : 'info'}>
                                     {issue.received
                                       ? td.goodsIssues.receivedYes

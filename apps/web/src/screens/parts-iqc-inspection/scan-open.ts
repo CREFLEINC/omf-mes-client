@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export type ScanOpen = { requestId: number; lotId: number | null; key: number };
 
@@ -10,12 +10,5 @@ export const useScanOpen = (selectedId: number | null) => {
     previousId.current = selectedId;
     if (moved && scanOpen !== null && scanOpen.requestId !== selectedId) setScanOpen(null);
   }, [scanOpen, selectedId]);
-  const stay = useCallback(
-    () =>
-      setScanOpen((current) =>
-        current !== null && current.requestId !== selectedId ? null : current,
-      ),
-    [selectedId],
-  );
-  return { scanOpen, setScanOpen, stay };
+  return { scanOpen, setScanOpen };
 };

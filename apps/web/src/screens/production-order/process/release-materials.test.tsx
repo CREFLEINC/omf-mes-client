@@ -254,7 +254,7 @@ describe('자재 환산 확인', () => {
         return jsonResponse({ items: [row] });
       },
     });
-    expect(await screen.findByText('Short')).toBeVisible();
+    expect(await screen.findByText('부족')).toBeVisible();
     expect(screen.getByRole('cell', { name: '0.2 KG' })).toBeVisible();
     expect(requests).toEqual([{ plantId: 7, lines: [{ bomComponentId: 1, quantity: 10 }] }]);
   });

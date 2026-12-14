@@ -37,6 +37,33 @@ export const useFetchCustomsClearances = (): UseMutationResult<
   });
 };
 
+export interface CustomsCandidate {
+  customsClearanceNo: string;
+  customsClearanceSeq: number;
+}
+
+export type CustomsClearanceSelected = components['schemas']['CustomsClearanceSelected'];
+
+export const useSelectCustomsClearance = (): UseMutationResult<
+  CustomsClearanceSelected,
+  Error,
+  { purchaseOrderLineId: number; candidate: CustomsCandidate }
+> => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ purchaseOrderLineId, candidate }) =>
+      runRequest(() =>
+        client.PUT(
+          '/integration/erp-sync/purchase-order-lines/{purchaseOrderLineId}/customs-clearance',
+          { params: { path: { purchaseOrderLineId } }, body: candidate },
+        ),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: purchaseOrderKeys.all }),
+  });
+};
+
 export const formatCustomsClearance = (
   no: string | null | undefined,
   seq: number | null | undefined,

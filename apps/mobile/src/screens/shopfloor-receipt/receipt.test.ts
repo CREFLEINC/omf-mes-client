@@ -226,11 +226,12 @@ describe('보낼 것', () => {
     expect(body.lines[0]?.varianceReasonCode).toBeNull();
   });
 
-  it('업무일자를 함께 싣는다', () => {
-    const draft = toReceiptDraft(issue(), 700, 42, [line({ receivedQty: '500' })], now, '900028');
+  it('업무일자는 공장 날짜로 싣는다', () => {
+    const night = new Date('2026-12-12T18:30:00Z');
+    const draft = toReceiptDraft(issue(), 700, 42, [line({ receivedQty: '500' })], night, '900028');
     const body = draft.body as { businessDate: string };
 
-    expect(body.businessDate).toBe(now.toISOString().slice(0, 10));
+    expect(body.businessDate).toBe('2026-12-13');
   });
 });
 

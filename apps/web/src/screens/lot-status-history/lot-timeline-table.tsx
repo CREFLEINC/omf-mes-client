@@ -12,7 +12,6 @@ import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { LOT_PAGE_SIZES, type LotPageSize } from './filters';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import { SERVER_STATUS_WORDS, type StatusWord, statusWord } from '../../patterns/status-words';
 
 const t = messages.lotStatusHistory;
 
@@ -32,22 +31,13 @@ const heldOf = (entry: LotTimelineEntry): LotHoldEventView | undefined =>
       ? entry.event
       : undefined;
 
-const HOLD_EVENT_WORDS: Record<LotHoldEventView['eventTypeCode'], StatusWord> = {
-  HELD: 'Hold',
-  RELEASED: 'Released',
-};
-
 const eventLabel = (entry: LotTimelineEntry): string => {
   if (entry.kind === 'status') return t.history.events.statusChanged;
-  return HOLD_EVENT_WORDS[entry.event.eventTypeCode];
+  return entry.event.eventTypeCode === 'HELD' ? t.history.events.held : t.history.events.released;
 };
 
 const statusLabel = (options: readonly FilterOption[], code: string): string =>
-  statusWord(
-    SERVER_STATUS_WORDS.LOT_STATUS,
-    code,
-    options.find((option) => option.value === code)?.label ?? t.values.unlisted(code),
-  );
+  options.find((option) => option.value === code)?.label ?? t.values.unlisted(code);
 
 const reasonText = (
   entry: LotTimelineEntry,
@@ -111,10 +101,10 @@ export const LotTimelineTable = ({
     return holdActor ?? t.timeline.actorAuto;
   };
   const holdText = (hold: LotHoldEventView): string => {
-    if (hold.eventTypeCode === 'RELEASED') return HOLD_EVENT_WORDS.RELEASED;
+    if (hold.eventTypeCode === 'RELEASED') return t.timeline.change.released;
     return hold.holdQty === null
-      ? HOLD_EVENT_WORDS.HELD
-      : `${HOLD_EVENT_WORDS.HELD} ${withUom(formatQty(hold.holdQty), uomCodeOf(hold.uomId))}`;
+      ? t.timeline.change.heldFull
+      : t.timeline.change.held(withUom(formatQty(hold.holdQty), uomCodeOf(hold.uomId)));
   };
   const changeText = (entry: LotTimelineEntry): ReactNode => {
     const status =

@@ -205,7 +205,7 @@ export const WorkOrderTimeline = ({
                         ? shiftLabel(row.shiftIdText)
                         : list.blank}
                     </td>
-                    <td data-align="center">
+                    <td>
                       <StatusChip label={statusLabel(row.statusCode)} statusCode={row.statusCode} />
                     </td>
                     <td className="work-order-progress-tl-num" data-align="end">

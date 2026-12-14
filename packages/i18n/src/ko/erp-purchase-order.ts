@@ -74,9 +74,14 @@ export const erpPurchaseOrder = {
         ...(notFound > 0 ? [`${String(notFound)}줄 통관 전`] : []),
         ...(multiple > 0 ? [`${String(multiple)}줄 확인 필요`] : []),
       ].join(' · '),
-    multipleTitle: '통관번호가 여럿이라 저장하지 않은 라인이 있습니다 — 확인 필요',
-    multipleLine: (lineNo: number, candidates: string): string =>
-      `라인 ${String(lineNo)}: ${candidates}`,
+    multipleTitle: '통관번호가 여럿인 라인이 있습니다',
+    multipleGuide: '실제로 통관된 번호를 눌러 하나를 고르세요.',
+    multipleLineLabel: (lineNo: number): string => `라인 ${String(lineNo)}`,
+    selectCandidate: (line: string, candidate: string): string =>
+      `${line} 통관번호 ${candidate} 고르기`,
+    selected: (line: string, candidate: string): string =>
+      `${line} 통관번호를 ${candidate}(으)로 정했습니다.`,
+    selectFailedTitle: '통관번호를 정하지 못했습니다',
   },
   values: {
     searchPlaceholder: '발주 번호를 입력하세요',

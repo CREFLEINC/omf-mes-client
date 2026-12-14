@@ -4,7 +4,6 @@ import type { ReactNode } from 'react';
 
 import { FitLine } from '../../patterns/fit-line';
 import { ListTable } from '../../patterns/list-table';
-import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import { readCancelAvailability } from './cancel-availability';
 import type { CodeNameOf } from './queries';
 import type { DocumentProgressView } from './types';
@@ -44,14 +43,8 @@ export const buildProgressColumns = ({
   {
     key: 'statusCode',
     header: t.table.status,
-    align: 'center',
-    width: '84px',
-    render: (row) =>
-      statusWord(
-        SERVER_STATUS_WORDS.LOGISTICS_DOCUMENT_STATUS,
-        row.statusCode,
-        statusName(row.statusCode),
-      ),
+    width: '112px',
+    render: (row) => statusName(row.statusCode),
   },
   {
     key: 'plannedQty',

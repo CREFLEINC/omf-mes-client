@@ -19,7 +19,6 @@ import { CutHint } from '../../patterns/cut-hint';
 import { InfoTip } from '../../patterns/info-tip';
 import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
-import type { StatusWord } from '../../patterns/status-words';
 import { reasonError, REASON_MAX, type DecisionCode, type DecisionDraft } from './decision';
 import {
   changedFieldsSummary,
@@ -111,13 +110,12 @@ export const NotificationList = ({
     {
       key: 'acknowledged',
       header: t.list.fields.acknowledged,
-      align: 'center',
       width: '96px',
       render: (row) =>
         row.acknowledgedAt === null ? (
-          <Chip status="warning">{'Unread' satisfies StatusWord}</Chip>
+          <Chip status="warning">{t.list.unacknowledgedChip}</Chip>
         ) : (
-          <Chip>{'Read' satisfies StatusWord}</Chip>
+          <Chip>{t.list.acknowledgedChip}</Chip>
         ),
     },
   ];
@@ -267,7 +265,6 @@ export const WorkOrderPane = ({
     {
       key: 'status',
       header: t.workOrders.fields.status,
-      align: 'center',
       render: (row) => (
         <Chip size="sm" status={STATUS_TONE[row.statusCode] ?? 'idle'}>
           {statusNameOf(row.statusCode)}
@@ -284,7 +281,6 @@ export const WorkOrderPane = ({
     {
       key: 'mismatch',
       header: t.workOrders.fields.mismatch,
-      align: 'center',
       render: (row) =>
         row.poMismatch ? <Chip status="error">{t.workOrders.mismatchChip}</Chip> : '—',
     },

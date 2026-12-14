@@ -11,11 +11,11 @@ import type { ReactNode } from 'react';
 
 import { FitLine } from '../../patterns/fit-line';
 import { ListTable } from '../../patterns/list-table';
-import type { StatusWord } from '../../patterns/status-words';
+import { StageGroupChip } from './lot-row';
 import { isOrderOverdue } from './overdue';
 import { formatDate } from './period';
 import { orEmpty, OrderStateCell, receiptLinesOf } from './receipt-status';
-import { STAGE_GROUP_WORDS, stageGroupTone, stageLead } from './stage';
+import { stageLead } from './stage';
 import type { OrderSort, OrderSortKey, PurchaseOrderSummary } from './types';
 
 const t = messages.inboundSchedule;
@@ -27,6 +27,15 @@ const SORT_KEY_OF_COLUMN: Readonly<Record<string, OrderSortKey>> = {
   inboundStage: 'inboundStage',
   supplierName: 'supplierName',
   orderDate: 'orderDate',
+};
+
+const HANGUL = /[가-힣]/;
+
+export const shortOrderTypeName = (name: string): string => {
+  const latinAt = name.search(/[A-Za-z]/);
+  if (latinAt <= 0) return name;
+  const head = name.slice(0, latinAt).replace(/[\s(]+$/, '');
+  return HANGUL.test(head) ? head : name;
 };
 
 const columnOfSortKey = (key: OrderSortKey): string =>
@@ -44,6 +53,7 @@ export interface OrderTableProps {
   onFirstPage: () => void;
   sort: OrderSort | null;
   onSortChange: (next: OrderSort | null) => void;
+  orderTypeNameOf: (code: string | null | undefined) => string;
 }
 
 const ProgressCell = ({ row }: { row: PurchaseOrderSummary }) => {
@@ -52,18 +62,14 @@ const ProgressCell = ({ row }: { row: PurchaseOrderSummary }) => {
   if (lead === null) {
     return row.receiptStatusCode === 'NOT_STARTED' ? (
       <Chip variant="status" status="idle" size="sm">
-        {'Open' satisfies StatusWord}
+        {t.stage.beforeReceipt}
       </Chip>
     ) : (
       t.values.empty
     );
   }
 
-  return (
-    <Chip variant="status" status={stageGroupTone(lead.group)} size="sm">
-      {STAGE_GROUP_WORDS[lead.group]}
-    </Chip>
-  );
+  return <StageGroupChip group={lead.group} />;
 };
 
 export const OrderTable = ({
@@ -78,13 +84,13 @@ export const OrderTable = ({
   onFirstPage,
   sort,
   onSortChange,
+  orderTypeNameOf,
 }: OrderTableProps) => {
   const columns: Column<PurchaseOrderSummary>[] = [
     {
       key: 'receiptStatusCode',
       sortable: true,
       header: t.table.receiptStatus,
-      align: 'center',
       width: '72px',
       render: (row) => (
         <OrderStateCell code={row.receiptStatusCode} overdue={isOrderOverdue(row, today)} />
@@ -113,11 +119,17 @@ export const OrderTable = ({
       render: (row) => row.purchaseOrderNo,
     },
     {
+      key: 'erpOrderTypeCode',
+      header: t.table.orderType,
+      align: 'center',
+      width: '88px',
+      render: (row) => <FitLine text={shortOrderTypeName(orderTypeNameOf(row.erpOrderTypeCode))} />,
+    },
+    {
       key: 'inboundStage',
       sortable: true,
       header: t.table.progress,
-      align: 'center',
-      width: '96px',
+      width: '160px',
       render: (row) => <ProgressCell row={row} />,
     },
     {

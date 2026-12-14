@@ -68,6 +68,7 @@ export const inboundClose: Translated<typeof ko.inboundClose> = {
     withoutIqc: 'mặt hàng không cần kiểm tra nên IQC được ghi «Bỏ qua kiểm tra»',
     withoutIqcRecord: 'mặt hàng không cần kiểm tra nên không tạo bản ghi IQC',
     rest: ', và không nhận thêm hay gỡ được nữa.',
+    over: (qty: string) => `Nhiều hơn P/O ${qty}, phần vượt sẽ ở trạng thái không có P/O.`,
     cancel: 'Hủy',
     proceed: 'Chốt',
   },

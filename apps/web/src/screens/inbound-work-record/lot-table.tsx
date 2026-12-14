@@ -5,12 +5,18 @@ import type { ReactNode } from 'react';
 import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
 import { OneLine } from '../../patterns/po-board';
-import type { StatusWord } from '../../patterns/status-words';
 import type { WorkRecordLot } from './forward-contract';
-import { formatAt, formatQty, reasonWord, shortDate, type View } from './types';
+import { formatAt, formatQty, reasonOf, shortDate, type View } from './types';
 
 const t = messages.inboundWorkRecord;
 const tl = t.list;
+
+const CustomsChip = ({ lot }: { lot: WorkRecordLot }) =>
+  lot.customsMissing.length > 0 ? (
+    <Chip size="sm" status="warning">
+      {tl.customsChip}
+    </Chip>
+  ) : null;
 
 const lastCell = (view: View, lot: WorkRecordLot): ReactNode => {
   if (view === 'final')
@@ -21,20 +27,24 @@ const lastCell = (view: View, lot: WorkRecordLot): ReactNode => {
     );
   if (view === 'prog')
     return (
-      <Chip size="sm" status="warning">
-        {reasonWord(lot)}
-      </Chip>
+      <span className="iwr-chips">
+        <Chip size="sm" status="warning">
+          {reasonOf(lot)}
+        </Chip>
+        <CustomsChip lot={lot} />
+      </span>
     );
   return (
     <span className="iwr-chips">
       <Chip size="sm" status="success">
-        {'Wait' satisfies StatusWord}
+        {tl.readyChip}
       </Chip>
       {lot.closedAutomatically && (
         <Chip size="sm" status="idle">
-          {'Closed' satisfies StatusWord}
+          {tl.autoClosed}
         </Chip>
       )}
+      <CustomsChip lot={lot} />
     </span>
   );
 };

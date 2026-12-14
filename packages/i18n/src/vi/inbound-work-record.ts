@@ -2,7 +2,7 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
-  title: 'Nhật ký công việc nhập hàng / nhập kho',
+  title: 'Chốt nhập kho',
   noPlant: 'Không có nhà máy đang dùng.',
   splitter: 'Kéo để chỉnh độ rộng danh sách·chi tiết',
   listCollapse: 'Thu gọn danh sách LOT nhập hàng',
@@ -41,6 +41,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     open: (inboundLotNo: string) => `Mở ${inboundLotNo}`,
     separator: ' · ',
     readyChip: 'Chờ duyệt chốt',
+    customsChip: 'Kiểm tra số thông quan',
     autoClosed: 'Tự động chốt',
     receiving: 'Đang nhập hàng — chưa chốt',
     blockedUnknown: 'Xem lý do trong chi tiết',
@@ -121,6 +122,11 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
       waitingReceipt: 'Chờ nhập kho',
     },
     finalize: 'Chốt cuối cùng',
+    customsTitle: 'Cần kiểm tra số thông quan',
+    customsGuide:
+      'Khi bấm chốt cuối cùng, hệ thống sẽ kiểm tra lại số thông quan trên ERP. Nếu vẫn chưa có thì không chốt được.',
+    customsLine: (purchaseOrderNo: string, lineNo: number, itemCode: string, itemName: string) =>
+      `${purchaseOrderNo} dòng ${String(lineNo)} (${itemCode} ${itemName})`,
   },
   editor: {
     qtyLabel: (line: string) => `${line} ghép lần này`,
@@ -159,6 +165,10 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     done: (inboundLotNo: string) => `${inboundLotNo} đã chốt cuối cùng`,
     blocked: (reason: string) => `Không thể chốt cuối cùng — ${reason}`,
     failed: 'Không chốt cuối cùng được.',
+    customsTitle: 'Không chốt cuối cùng được vì thiếu số thông quan',
+    customsLine: (purchaseOrderNo: string, lineNo: number) =>
+      `${purchaseOrderNo} dòng ${String(lineNo)}`,
+    customsReady: 'Đã chọn đủ số thông quan. Hãy bấm [Chốt cuối cùng] lại.',
   },
   errors: {
     conflict: 'Người khác đã thay đổi trước',

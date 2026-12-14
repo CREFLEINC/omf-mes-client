@@ -1,3 +1,4 @@
+import { codeValueNames } from './code-value-names';
 import { common } from './common';
 import { popChrome } from './pop-chrome';
 import { popUniform } from './pop-uniform';
@@ -169,8 +170,10 @@ import { productDisposalRequest } from './product-disposal-request';
 import { productionPlan } from './production-plan';
 import { screenPatterns } from './screen-patterns';
 import { erpWorkOrderFlow } from './erp-work-order-flow';
+import { appUpdate } from './app-update';
 
 export const ko = {
+  codeValueNames,
   popChrome,
   popUniform,
   common,
@@ -342,6 +345,7 @@ export const ko = {
   erpWorkOrderFlow,
   lotStatusHistory,
   inspectionResultInsights,
+  appUpdate,
 } as const;
 
 export type Messages = typeof ko;

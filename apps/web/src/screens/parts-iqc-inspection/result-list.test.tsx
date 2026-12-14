@@ -371,7 +371,7 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     await openResultsTab(user);
     const table = await screen.findByRole('table', { name: t.results.heading(1) });
     expect(within(table).queryByRole('button')).toBeNull();
-    expect(within(table).queryByText('Final')).toBeNull();
+    expect(within(table).queryByText(t.results.lockedRow)).toBeNull();
     expect(screen.queryByRole('button', { name: t.results.add })).toBeNull();
   });
 

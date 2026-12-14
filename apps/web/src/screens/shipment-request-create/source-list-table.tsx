@@ -12,7 +12,7 @@ const t = messages.shipmentRequestCreate;
 
 const WIDTH = {
   salesOrderNo: '152px',
-  status: '96px',
+  status: '128px',
   orderDate: '112px',
 } as const;
 
@@ -64,7 +64,6 @@ export const SourceListTable = ({
     {
       key: 'statusCode',
       header: t.table.status,
-      align: 'center',
       width: WIDTH.status,
       render: (row) => (
         <ShipStatusChip shipStatusCode={row.shipStatusCode} statusCode={row.statusCode} />

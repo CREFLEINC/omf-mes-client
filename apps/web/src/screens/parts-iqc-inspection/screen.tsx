@@ -1,12 +1,4 @@
-import {
-  Breadcrumb,
-  Button,
-  Checkbox,
-  EmptyState,
-  Icon,
-  PageHeader,
-  useToast,
-} from '@crefle/web-ui';
+import { Breadcrumb, Button, Checkbox, EmptyState, Icon, PageHeader } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -45,7 +37,6 @@ import { QueueTable } from '../iqc-inspection/queue-table';
 import { useQueueNames } from '../iqc-inspection/reference-lookup';
 import { withDraft, withJudgmentFilter } from '../oqc-inspection/filters';
 import { JudgmentFilter } from '../oqc-inspection/judgment-filter';
-import { DiscardDialog, LeaveGuard } from '../routing/leave-guard';
 import { InspectionDetail } from './inspection-detail';
 import { usePartsQueue } from './queries';
 import { useScanOpen } from './scan-open';
@@ -63,7 +54,6 @@ export interface PartsIqcInspectionScreenProps {
 
 export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenProps) => {
   const hub = usePageHub();
-  const toast = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const filters = readFilters(searchParams);
@@ -131,21 +121,13 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
     setSearchParams(next);
   };
 
-  const [dirty, setDirty] = useState(false);
   const [scanFocus, setScanFocus] = useState(0);
   const focusScan = useCallback(() => setScanFocus((n) => n + 1), []);
-  const [leaveTo, setLeaveTo] = useState<{ to: number | null } | null>(null);
-  const onDirtyChange = useCallback((next: boolean) => setDirty(next), []);
-  const moveTo = (to: number | null): void => {
-    if (to === selectedId) return;
-    if (selectedId !== null && dirty) setLeaveTo({ to });
-    else openRequest(to);
-  };
   const select = (inspectionRequestId: number): void => {
-    moveTo(inspectionRequestId === selectedId ? null : inspectionRequestId);
+    openRequest(inspectionRequestId === selectedId ? null : inspectionRequestId);
   };
 
-  const { scanOpen, setScanOpen, stay } = useScanOpen(selectedId);
+  const { scanOpen, setScanOpen } = useScanOpen(selectedId);
   const openByScan = (inspectionRequestId: number, scannedLotId: number | null): void => {
     if (inspectionRequestId !== selectedId) select(inspectionRequestId);
     setScanOpen({ requestId: inspectionRequestId, lotId: scannedLotId, key: Date.now() });
@@ -328,38 +310,16 @@ export const PartsIqcInspectionScreen = ({ plants }: PartsIqcInspectionScreenPro
           ) : (
             <InspectionDetail
               inspectionRequestId={selectedId}
-              onDirtyChange={onDirtyChange}
               scanOpen={
                 scanOpen !== null && scanOpen.requestId === selectedId
                   ? { lotId: scanOpen.lotId, key: scanOpen.key }
                   : null
               }
               onResultClosed={focusScan}
-              onSubmitted={() => {
-                setDirty(false);
-                openRequest(null);
-                setScanFocus((n) => n + 1);
-                toast.show({ variant: 'success', description: t.footer.submitted });
-              }}
             />
           )}
         </section>
       </div>
-
-      <LeaveGuard when={dirty} />
-      {leaveTo !== null && (
-        <DiscardDialog
-          onStay={() => {
-            setLeaveTo(null);
-            stay();
-          }}
-          onLeave={() => {
-            setDirty(false);
-            openRequest(leaveTo.to);
-            setLeaveTo(null);
-          }}
-        />
-      )}
     </>
   );
 };

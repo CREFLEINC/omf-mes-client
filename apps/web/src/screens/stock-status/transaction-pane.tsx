@@ -110,7 +110,6 @@ export const buildTransactionColumns = ({
     key: 'statusCode',
     header: t.history.table.status,
     width: WIDTH.status,
-    align: 'center',
     render: (row) => codeChip(row.statusCode, t.history.codeNames.status),
   },
   {

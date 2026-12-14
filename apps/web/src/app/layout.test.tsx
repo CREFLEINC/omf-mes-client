@@ -252,7 +252,7 @@ describe('AppLayout', () => {
     );
   });
 
-  it('입고 관리 탭 막대가 입고 관리 → 초과분 발주 연결 → 자재 관리 LOT 발행 → 입하/입고 작업 기록 차례고, 옛 자재 입고 처리 · 초과 입하 분리 탭이 없다', () => {
+  it('입고 관리 탭 막대가 입고 관리 → 입고 마감 → 초과분 발주 연결 → 자재 관리 LOT 발행 차례고, 옛 자재 입고 처리 · 초과 입하 분리 탭이 없다', () => {
     renderLayout('본문 내용', { route: '/logistics/inbound-excess' });
 
     const sidebar = navSidebar();
@@ -266,7 +266,7 @@ describe('AppLayout', () => {
       within(tabs)
         .getAllByRole('link')
         .map((link) => link.textContent),
-    ).toEqual(['입고 관리', '초과분 발주 연결', '자재 관리 LOT 발행', '입하/입고 작업 기록']);
+    ).toEqual(['입고 관리', '입고 마감', '초과분 발주 연결', '자재 관리 LOT 발행']);
     expect(within(tabs).getByRole('link', { name: '초과분 발주 연결' })).toHaveAttribute(
       'aria-current',
       'page',

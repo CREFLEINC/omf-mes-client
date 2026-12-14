@@ -957,7 +957,7 @@ describe('Lot Status 화면 shell', () => {
     ).toEqual(['처리 일시', '처리 유형', '변경 내용', '처리자', '처리 사유']);
     const rows = within(timeline).getAllByRole('row');
     expect(rows[1]).toHaveTextContent('2026-08-21 09:00상태 변경합성 대기 → 합성 불량');
-    expect(rows[2]).toHaveTextContent('2026-08-21 08:00Released');
+    expect(rows[2]).toHaveTextContent('2026-08-21 08:00보류 해제');
     const occurredAt = within(timeline).getByRole('columnheader', { name: /처리 일시/ });
     expect(occurredAt).toHaveAttribute('aria-sort', 'descending');
     const user = userEvent.setup();
@@ -988,9 +988,8 @@ describe('Lot Status 화면 shell', () => {
 
     expect(within(holds).getAllByRole('columnheader')).toHaveLength(5);
     expect(within(holds).getByText('상태')).toBeVisible();
-    expect(within(holds).getByText('Hold')).toBeVisible();
-    expect(within(holds).getByText('Released')).toBeVisible();
-    expect(within(holds).getAllByText('해제')).toHaveLength(2);
+    expect(within(holds).getByText('보류 중')).toBeVisible();
+    expect(within(holds).getAllByText('해제')).toHaveLength(3);
     expect(within(holds).getByText('전량')).toBeVisible();
     expect(within(holds).getByText('0')).toBeVisible();
     expect(within(holds).getAllByText(/· 합성 등록자$/)).toHaveLength(2);
@@ -1343,9 +1342,9 @@ describe('Lot Status 화면 — 탭 통합(2026-12-08)', () => {
 
     const rows = within(timeline).getAllByRole('row');
     expect(rows).toHaveLength(3);
-    expect(rows[1]).toHaveTextContent('상태 변경합성 대기 → 합성 정상 (미사용), Released');
-    expect(within(timeline).queryByText('Released', { exact: true })).toBeNull();
-    expect(rows[2]).toHaveTextContent('Hold합성 대기, Hold자동');
+    expect(rows[1]).toHaveTextContent('상태 변경합성 대기 → 합성 정상 (미사용), 보류 해제');
+    expect(within(timeline).queryByText('보류 해제', { exact: true })).toBeNull();
+    expect(rows[2]).toHaveTextContent('보류 등록합성 대기, 전량 보류자동');
     expect(within(timeline).queryByText('이름 미확인')).toBeNull();
     expect(within(rows[1]!).queryByText('—')).toBeNull();
     expect(within(rows[2]!).queryByText('—')).toBeNull();

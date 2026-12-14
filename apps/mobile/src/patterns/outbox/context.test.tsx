@@ -13,8 +13,23 @@ const refuse = vi.hoisted(() => ({ key: null as string | null, removeKey: null a
 
 const writes = vi.hoisted(() => ({ gate: null as Promise<void> | null }));
 
+const reads = vi.hoisted(() => ({
+  rejectedGate: null as Promise<void> | null,
+  queueFails: false,
+}));
+
 vi.mock('../local-store', () => ({
-  readLocal: (key: string) => Promise.resolve(store.get(key) ?? null),
+  readLocal: async (key: string) => {
+    if (key === 'outbox' && reads.queueFails) {
+      throw new Error('보관소를 읽지 못했습니다');
+    }
+
+    if (key === 'outbox-rejected' && reads.rejectedGate !== null) {
+      await reads.rejectedGate;
+    }
+
+    return store.get(key) ?? null;
+  },
   writeLocal: async (key: string, value: string) => {
     if (key === refuse.key) {
       throw new Error('보관소가 거절했습니다');
@@ -58,9 +73,130 @@ beforeEach(() => {
   refuse.key = null;
   refuse.removeKey = null;
   writes.gate = null;
+  reads.rejectedGate = null;
+  reads.queueFails = false;
 });
 
 describe('outbox', () => {
+  it('처음 큐를 읽지 못하면 pendingCountNow 는 null 로 남고 화면은 빈 목록이다', async () => {
+    reads.queueFails = true;
+    const { result } = mount();
+
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(result.current.pending).toBe(0);
+    expect(result.current.pendingCountNow()).toBeNull();
+  });
+
+  it('첫 읽기가 실패해도 다음 읽기가 성공하면 업데이트할 수 있다', async () => {
+    reads.queueFails = true;
+    const { result } = mount();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(result.current.pendingCountNow()).toBeNull();
+
+    reads.queueFails = false;
+    await act(async () => {
+      await result.current.flush();
+    });
+
+    expect(result.current.pendingCountNow()).toBe(0);
+  });
+
+  it('첫 읽기가 실패한 뒤 담기가 성공하면 그 건수를 센다', async () => {
+    reads.queueFails = true;
+    const { result } = mount();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+
+    reads.queueFails = false;
+    await act(async () => {
+      await result.current.enqueue(draft('k-1'));
+    });
+
+    expect(result.current.pendingCountNow()).toBe(1);
+  });
+
+  it('저장하는 동안에도 pendingCountNow 가 저장 중인 건을 센다', async () => {
+    const { result } = mount();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(result.current.pendingCountNow()).toBe(0);
+
+    let open: () => void = () => undefined;
+    writes.gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    let saving: Promise<void> = Promise.resolve();
+    act(() => {
+      saving = result.current.enqueue(draft('k-1'));
+    });
+
+    expect(result.current.pendingCountNow()).toBe(1);
+
+    await act(async () => {
+      open();
+      await saving;
+    });
+
+    expect(result.current.pendingCountNow()).toBe(1);
+  });
+
+  it('초기 로딩 중에 담은 건을 잃지 않는다', async () => {
+    let release: () => void = () => undefined;
+    reads.rejectedGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const seen: { pending: number; countNow: number | null }[] = [];
+    const { result } = renderHook(
+      () => {
+        const outbox = useOutbox();
+        if (outbox.loaded) {
+          seen.push({ pending: outbox.pending, countNow: outbox.pendingCountNow() });
+        }
+        return outbox;
+      },
+      {
+        wrapper: ({ children }) => <OutboxProvider send={unreachable}>{children}</OutboxProvider>,
+      },
+    );
+
+    await act(async () => {
+      await result.current.enqueue(draft('k-1'));
+    });
+    expect(result.current.loaded).toBe(false);
+
+    await act(async () => {
+      release();
+      await Promise.resolve();
+    });
+
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(seen[0]).toEqual({ pending: 1, countNow: 1 });
+    expect(seen.every((each) => each.pending === 1 && each.countNow === 1)).toBe(true);
+  });
+
+  it('pendingCountNow 는 읽기 전엔 null, 담은 직후엔 새 건수를 동기로 낸다', async () => {
+    const { result } = mount();
+    const before = result.current.pendingCountNow();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(before).toBeNull();
+    expect(result.current.pendingCountNow()).toBe(0);
+
+    const countNow = result.current.pendingCountNow;
+    await act(async () => {
+      await result.current.enqueue(draft('k-1'));
+    });
+
+    expect(countNow()).toBe(1);
+  });
+
   it('담긴 건수를 상시 낸다', async () => {
     const { result } = mount();
 

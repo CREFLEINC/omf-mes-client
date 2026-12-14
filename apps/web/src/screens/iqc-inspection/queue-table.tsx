@@ -5,9 +5,8 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
-import { OQC_STATUS_WORDS, toStatusBadge } from '../oqc-inspection/status-badge';
+import { toStatusBadge } from '../oqc-inspection/status-badge';
 import { formatPlantShortDateTime } from '../../patterns/plant-time';
-import { SERVER_STATUS_WORDS, type StatusWord, statusWord } from '../../patterns/status-words';
 import { type InspectionQueueInbound, type InspectionQueueRow } from './types';
 import { useUomLookup, withUom } from './uom-lookup';
 import type { ItemNameLookup, NameLookup } from './reference-lookup';
@@ -45,12 +44,6 @@ const INBOUND_STATUS_TONE: Record<InboundStatus, 'idle' | 'info' | 'success'> = 
   CONFIRMED: 'success',
 };
 
-export const INBOUND_STATUS_WORDS: Record<InboundStatus, StatusWord> = {
-  REQUESTED: 'Wait',
-  IN_PROGRESS: 'Active',
-  CONFIRMED: 'Done',
-};
-
 const InboundLotCountCell = ({
   row,
   lotCount,
@@ -81,7 +74,7 @@ const InboundJudgmentCell = ({
     const code = inbound.overallJudgmentCode;
     return (
       <Chip variant="status" size="sm" status={JUDGMENT_TONE[code] ?? 'idle'}>
-        {statusWord(SERVER_STATUS_WORDS.INSPECTION_RESULT, code, judgmentLabel(code))}
+        {judgmentLabel(code)}
       </Chip>
     );
   }
@@ -120,15 +113,14 @@ const columnsOf = (
 ): Column<InspectionQueueRow>[] => [
   {
     key: 'statusCode',
-    align: 'center',
     header: t.columns.statusCode,
-    width: '84px',
+    width: '96px',
     render: (row) => {
       const inboundStatus = row.inbound === null ? null : inboundStatusOf(row, row.inbound);
       if (inboundStatus !== null) {
         return (
           <Chip variant="status" size="sm" status={INBOUND_STATUS_TONE[inboundStatus]}>
-            {INBOUND_STATUS_WORDS[inboundStatus]}
+            {ti.status[inboundStatus]}
           </Chip>
         );
       }
@@ -136,7 +128,7 @@ const columnsOf = (
 
       return (
         <Chip variant="status" size="sm" status={badge.tone}>
-          {statusWord(OQC_STATUS_WORDS, row.statusCode, badge.label)}
+          {badge.label}
         </Chip>
       );
     },
@@ -252,7 +244,6 @@ const columnsOf = (
     ? [
         {
           key: 'overallJudgment',
-          align: 'center',
           header: ti.columns.overallJudgment,
           width: '96px',
           render: (row) =>

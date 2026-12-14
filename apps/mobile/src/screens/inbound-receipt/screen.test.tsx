@@ -50,6 +50,8 @@ interface ServerOptions {
   iqcDefaultSkipApplies?: boolean;
   packageUomName?: string;
   receivedElsewhere?: Record<string, { inboundLotNo: string; statusCode: string }>;
+  openPoQty?: number;
+  fullyReceived?: Record<string, string>;
 }
 
 const createServer = (options: ServerOptions = {}) => {
@@ -129,6 +131,28 @@ const createServer = (options: ServerOptions = {}) => {
             { status: 409 },
           );
         }
+        const fullOrder = options.fullyReceived?.[lotNo];
+        if (fullOrder !== undefined) {
+          return jsonResponse(
+            {
+              errors: [
+                { scope: 'field', field: 'lots.0', code: 'STATE_LOCKED', message: '다 입하됨' },
+              ],
+              rejectedLots: [
+                {
+                  index: 0,
+                  lotId: 8802,
+                  lotNo,
+                  reasonCode: 'PURCHASE_ORDER_FULLY_RECEIVED',
+                  inboundLotNo: null,
+                  inboundLotStatusCode: null,
+                  purchaseOrderNo: fullOrder,
+                },
+              ],
+            },
+            { status: 409 },
+          );
+        }
         if (options.notMaterial?.includes(lotNo) === true) {
           return rejectReceive(lotNo, 'NOT_MATERIAL_LOT', '자재 관리 LOT 이 아닙니다.');
         }
@@ -188,9 +212,11 @@ const createServer = (options: ServerOptions = {}) => {
             finalizable: false,
             erpSendModeCode: 'ON_FINALIZE',
             versionNo: 1,
+            openPoQty: options.openPoQty ?? 100000,
             poAllocations: [],
             finalizedByName: null,
             finalizeBlockers: [],
+            customsMissing: [],
             lotProgress: { received: 0, inIqc: 0, inDisposition: 0, disposed: 0, returned: 0 },
             lots: [],
             events: [],
@@ -236,6 +262,7 @@ const createServer = (options: ServerOptions = {}) => {
                 inboundReceiptNo: open.inboundReceiptNo ?? '',
                 receivedQty: open.receivedQty,
                 lotCount: open.lotCount,
+                openPoQty: open.openPoQty,
                 lots: [
                   {
                     lotId: material.lotId,
@@ -704,6 +731,48 @@ describe('US2-1 스캔마다 바로 등록', () => {
       within(tally()).getByRole('columnheader', { name: t.tally.columns.closedAt }),
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^전체 마감/u })).toBeNull();
+  });
+});
+
+describe('omf-all-around#494 발주 초과 · 다 받은 발주 라벨', () => {
+  it('다 입하된 발주의 라벨은 거부하고 그 발주번호를 알린다', async () => {
+    mount(createServer({ fullyReceived: { [A(9)]: 'SYN-PO-0147' } }));
+
+    await scan(A(9));
+
+    const last = within(await screen.findByRole('region', { name: t.last.rejected }));
+    expect(last.getByText(t.reject.poFullyReceived)).toBeInTheDocument();
+    expect(last.getByText(t.reject.poFullyReceivedIn('SYN-PO-0147'))).toBeInTheDocument();
+    expect(signals()).toEqual(['reject']);
+  });
+
+  it('입하 합계가 열린 발주 남은 양을 넘으면 방금 찍은 칸 · 입하 중 줄에 초과를 보이고 경고음을 낸다(등록은 그대로)', async () => {
+    mount(createServer({ openPoQty: 1500 }));
+
+    await scanDone(A(1));
+    expect(within(lastScan()).queryByText(t.last.over('500 EA'))).toBeNull();
+    expect(signals()).toEqual(['confirm']);
+
+    await scanDone(A(2));
+    expect(await within(lastScan()).findByText(t.last.over('500 EA'))).toBeInTheDocument();
+    expect(signals()).toEqual(['confirm', 'warn']);
+    await waitFor(() => expect(rowOf('SYN-CAP')).toHaveTextContent(t.tally.over('500')));
+  });
+
+  it('품목 마감 확인 창에 발주 남은 양 · 초과 · P/O 없음 안내를 싣는다', async () => {
+    const user = userEvent.setup();
+    mount(createServer({ openPoQty: 1500 }));
+
+    await scanDone(A(1));
+    await scanDone(A(2));
+    await waitFor(() => expect(rowOf('SYN-CAP')).toHaveTextContent(t.tally.over('500')));
+    await openItem(user, 'SYN-CAP');
+    await user.click(await screen.findByRole('button', { name: t.close.one(2) }));
+    const dialog = await screen.findByRole('dialog', { name: t.closeDialog.titleOne(ITEM) });
+
+    expect(dialog).toHaveTextContent(t.closeDialog.openPo('1,500 EA'));
+    expect(dialog).toHaveTextContent(t.closeDialog.over('500 EA'));
+    expect(dialog).toHaveTextContent(t.closeDialog.overNote);
   });
 });
 

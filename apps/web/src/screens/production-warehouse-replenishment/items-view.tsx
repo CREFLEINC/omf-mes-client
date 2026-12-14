@@ -253,7 +253,7 @@ export const ManagedItemsSection = ({
                   <td data-align="center">
                     {row.inProgressQty > 0 ? formatQty(row.inProgressQty) : t.common.none}
                   </td>
-                  <td data-align="center">
+                  <td>
                     <StatusChip row={row} />
                   </td>
                   <td data-align="center" className="replenishment-action-cell">

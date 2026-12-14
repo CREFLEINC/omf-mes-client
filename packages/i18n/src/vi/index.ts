@@ -3,8 +3,10 @@ import { ko, type Messages } from '../ko';
 import type { Translated } from './translated';
 
 import { alarmRecipientSettings } from './alarm-recipient-settings';
+import { appUpdate } from './app-update';
 import { approvalInbox } from './approval-inbox';
 import { approvalRoute } from './approval-route';
+import { codeValueNames } from './code-value-names';
 import { collectionChannel } from './collection-channel';
 import { common } from './common';
 import { commonCode } from './common-code';
@@ -176,6 +178,7 @@ import { erpWorkOrderFlow } from './erp-work-order-flow';
 
 export const vi: Translated<Messages> = {
   ...ko,
+  codeValueNames,
   alarmRecipientSettings,
   handoverAlertSettings,
   plantWorkingDays,
@@ -347,4 +350,5 @@ export const vi: Translated<Messages> = {
   workStart,
   zaloConnection,
   dispatchHistory,
+  appUpdate,
 };

@@ -39,6 +39,19 @@ describe('P-04-07 막는 이유 묶기', () => {
     ]);
   });
 
+  it('품질 보류 LOT 은 OQC 보류와 따로 한 카드로, 보류 다음에 선다', () => {
+    expect(
+      groupBlockers([
+        { code: 'LOT_ON_HOLD', lotNo: 'P-7' },
+        { code: 'HELD', lotNo: 'P-7' },
+        { code: 'LOT_ON_HOLD', lotNo: 'P-8' },
+      ]),
+    ).toEqual([
+      { code: 'HELD', lineNos: [], lotNos: ['P-7'] },
+      { code: 'LOT_ON_HOLD', lineNos: [], lotNos: ['P-7', 'P-8'] },
+    ]);
+  });
+
   it('US1-6·Q11 — 이미 완료는 막는 이유 카드가 아니다', () => {
     expect(groupBlockers([{ code: 'ALREADY_COMPLETED' }])).toEqual([]);
   });

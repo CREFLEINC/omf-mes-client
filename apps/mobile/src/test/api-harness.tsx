@@ -11,6 +11,7 @@ import type { ReactNode } from 'react';
 
 import { appQueryDefaults } from '../app/providers';
 import { ApiClientProvider } from '../patterns/api-context';
+import { AppUpdaterProvider, type AppUpdater } from '../patterns/app-update/native';
 import { OutboxProvider } from '../patterns/outbox';
 import { createOutboxTransport } from '../app/outbox-transport';
 import { TaskDraftProvider } from '../patterns/task-draft';
@@ -48,6 +49,7 @@ export const createStubFetch =
 export interface ProviderOptions {
   fetch: StubFetch;
   queryClient?: QueryClient;
+  updater?: AppUpdater;
 }
 
 export const createTestQueryClient = (): QueryClient =>
@@ -57,22 +59,24 @@ export type ProvidedRenderHookResult<TResult> = RenderHookResult<TResult, unknow
   apiClient: ApiClient;
 };
 
-const createProviders = (fetch: StubFetch, shared?: QueryClient) => {
+const createProviders = (fetch: StubFetch, shared?: QueryClient, updater?: AppUpdater) => {
   const queryClient = shared ?? createTestQueryClient();
   const apiClient = createApiClient({ baseUrl: TEST_BASE_URL, fetch });
 
   const Providers = ({ children }: { children: ReactNode }): ReactNode => (
     <QueryClientProvider client={queryClient}>
       <ApiClientProvider client={apiClient}>
-        <DeviceRegistrationProvider>
-          <OutboxProvider send={createOutboxTransport(apiClient)}>
-            <WorkerSessionProvider>
-              <TaskDraftProvider>
-                <ToastProvider>{children}</ToastProvider>
-              </TaskDraftProvider>
-            </WorkerSessionProvider>
-          </OutboxProvider>
-        </DeviceRegistrationProvider>
+        <AppUpdaterProvider updater={updater}>
+          <DeviceRegistrationProvider>
+            <OutboxProvider send={createOutboxTransport(apiClient)}>
+              <WorkerSessionProvider>
+                <TaskDraftProvider>
+                  <ToastProvider>{children}</ToastProvider>
+                </TaskDraftProvider>
+              </WorkerSessionProvider>
+            </OutboxProvider>
+          </DeviceRegistrationProvider>
+        </AppUpdaterProvider>
       </ApiClientProvider>
     </QueryClientProvider>
   );
@@ -84,7 +88,11 @@ export const renderHookWithProviders = <TResult,>(
   hook: () => TResult,
   options: ProviderOptions,
 ): ProvidedRenderHookResult<TResult> => {
-  const { apiClient, Providers } = createProviders(options.fetch, options.queryClient);
+  const { apiClient, Providers } = createProviders(
+    options.fetch,
+    options.queryClient,
+    options.updater,
+  );
   const result = renderHook(hook, { wrapper: Providers });
 
   return { ...result, apiClient };
@@ -96,7 +104,11 @@ export const renderWithProviders = (
   ui: ReactNode,
   options: ProviderOptions,
 ): ProvidedRenderResult => {
-  const { apiClient, Providers } = createProviders(options.fetch, options.queryClient);
+  const { apiClient, Providers } = createProviders(
+    options.fetch,
+    options.queryClient,
+    options.updater,
+  );
   const result = render(<Providers>{ui}</Providers>);
 
   return { ...result, apiClient };

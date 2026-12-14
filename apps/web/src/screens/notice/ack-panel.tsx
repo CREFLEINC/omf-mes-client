@@ -67,7 +67,6 @@ export const AckPanel = ({
     {
       key: 'state',
       header: t.ack.state,
-      align: 'center',
       width: '104px',
       render: (row) => (
         <Chip size="sm" status={STATE_TONE[row.state]}>

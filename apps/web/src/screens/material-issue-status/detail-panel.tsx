@@ -48,7 +48,14 @@ import {
   STATUS_TONE,
   statusLabel,
 } from './status';
-import { CompletionBand, ExcessNotice, isIssued, issueQtyOf, LotRows } from './lot-rows';
+import {
+  CompletionBand,
+  ExcessNotice,
+  isIssued,
+  issueQtyOf,
+  LotRows,
+  NoLotsNotice,
+} from './lot-rows';
 import type {
   MaterialIssueRequestDetailView,
   MaterialIssueRequestLineView,
@@ -616,6 +623,7 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                         {qtyError}
                       </p>
                     )}
+                    {wholeLot ? <NoLotsNotice lines={lines} /> : null}
                     {wholeLot ? <ExcessNotice lines={lines} issued={issued} /> : null}
                   </div>
                 ) : null,

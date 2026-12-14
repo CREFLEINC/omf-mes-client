@@ -11,21 +11,18 @@ import { hasChangedFilters } from '../../patterns/filter-more';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSelect } from '../../patterns/item-select';
 import { ListEmpty } from '../../patterns/list-empty';
-import { ListTable, useInListTable } from '../../patterns/list-table';
+import { ListTable } from '../../patterns/list-table';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { PageNav } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
-import { type StatusWord, statusWord } from '../../patterns/status-words';
 import type { ReplenishmentOriginCode, ReplenishmentSettings } from './api-types';
 import { EMPTY_REQUEST_FILTERS, type RequestFilters } from './filters';
 import { replenishmentKeys, useRequestList } from './queries';
 import {
   FILTER_STATUSES,
-  ORIGIN_WORDS,
   plantMinute,
   productionWarehouseText,
   STATUS_TONE,
-  STATUS_WORDS,
   statusLabel,
   warehouseText,
   type ReplenishmentRequestView,
@@ -39,26 +36,22 @@ const ORIGINS: readonly ReplenishmentOriginCode[] = ['DIRECT', 'AUTO'];
 export const OriginChip = ({ origin }: { origin: string | null }) =>
   origin === null ? null : (
     <Chip size="sm" status="idle">
-      {statusWord(ORIGIN_WORDS, origin, (t.origin as Record<string, string>)[origin] ?? origin)}
+      {(t.origin as Record<string, string>)[origin] ?? origin}
     </Chip>
   );
 
-export const StatusChips = ({ request }: { request: ReplenishmentRequestView }) => {
-  const inTable = useInListTable();
-
-  return (
-    <span className="replenishment-chips">
-      <Chip size="sm" status={STATUS_TONE[request.status]}>
-        {inTable ? STATUS_WORDS[request.status] : statusLabel(request)}
+export const StatusChips = ({ request }: { request: ReplenishmentRequestView }) => (
+  <span className="replenishment-chips">
+    <Chip size="sm" status={STATUS_TONE[request.status]}>
+      {statusLabel(request)}
+    </Chip>
+    {request.releaseFailed && (
+      <Chip size="sm" status="error">
+        {t.releaseFailed}
       </Chip>
-      {request.releaseFailed && (
-        <Chip size="sm" status="error">
-          {inTable ? ('Failed' satisfies StatusWord) : t.releaseFailed}
-        </Chip>
-      )}
-    </span>
-  );
-};
+    )}
+  </span>
+);
 
 export const receiptText = (request: ReplenishmentRequestView): string =>
   request.receipt === null || request.receipt.issuedCount === 0
@@ -253,7 +246,6 @@ export const RequestList = ({
       key: 'status',
       header: tp.columns.status,
       width: '120px',
-      align: 'center',
       render: (row) => <StatusChips request={row} />,
     },
     {

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { masterName } from '../../patterns/master-name';
+import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 
 export const PRODUCTION_ORDER_CODE_GROUPS = {
@@ -33,7 +33,7 @@ const useCodeNameOf = (groupCode: string): CodeNameOf => {
         }),
       );
 
-      return new Map(data.items.map((value) => [value.code, masterName(value, value.codeName)]));
+      return new Map(data.items.map((value) => [value.code, codeValueName(groupCode, value)]));
     },
   });
   const names = query.data ?? EMPTY_NAMES;

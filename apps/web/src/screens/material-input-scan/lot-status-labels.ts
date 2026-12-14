@@ -2,7 +2,7 @@ import type { ApiClient } from '@omf-mes/api-client';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { masterName } from '../../patterns/master-name';
+import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 
 type Client = ApiClient['client'];
@@ -26,7 +26,7 @@ const fetchCodeLabels = async (client: Client, group: string): Promise<Map<strin
   return new Map(
     data.items
       .filter((item) => item.codeName.trim() !== '')
-      .map((item) => [item.code, masterName(item, item.codeName)]),
+      .map((item) => [item.code, codeValueName(group, item)]),
   );
 };
 

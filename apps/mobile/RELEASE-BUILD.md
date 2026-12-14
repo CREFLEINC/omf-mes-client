@@ -351,6 +351,100 @@ $APKSIGNER verify -v --min-sdk-version 33 $APK   # 실제 사용 형식 → v3 �
 `versionCode` 가 같으면 갱신이 아닌 재설치가 된다. 재설치는 앱 저장소를 초기화하므로 미전송
 데이터가 남아 있으면 함께 사라진다.
 
+### 새 단말 처음 설치 — 홈 화면 아이콘
+
+새 단말에 처음 설치할 때는 설치 이유를 「사용자」(USER)로 준다. 그러면 Launcher3 의 「홈 화면에 앱 아이콘 추가」
+설정(기본 켜짐)에 따라 OMF-MES 아이콘이 홈 화면에 저절로 놓인다. iData T5 (Android 15)에서 확인했다.
+
+- USB 로 설치할 때:
+
+  ```bash
+  adb install --install-reason 4 <apk>
+  ```
+
+  `--install-reason` 없이 설치하면 아이콘은 앱 서랍에만 있다.
+
+- MDM 으로 설치할 때: MDM 이 어떤 설치 이유를 쓰는지는 MDM 마다 다르다. 처음 한 번은 반드시 시험 패키지로 확인한다.
+  MDM 으로 설치한 뒤 홈 화면에 아이콘이 생기는지 본다.
+- 이미 설치했는데 홈 화면에 아이콘이 없는 단말: 관리자가 앱 서랍에서 OMF-MES 아이콘을 길게 눌러 홈 화면으로
+  한 번 끌어다 놓는다. 앱은 홈 화면에 아이콘을 놓아 달라고 묻지 않는다.
+- 무선 갱신은 아이콘을 새로 놓지 않는다. 갱신은 새 설치가 아니기 때문이다.
+
+### 무선 갱신 올리기
+
+최초 설치 이후에는 서버에 새 APK 를 올려 단말이 스스로 받게 한다. USB 설치는 **최초 설치와
+비상용**으로만 남긴다.
+
+1. `android/app/build.gradle` 의 `versionCode` 를 올린다. 서버에 올라간 값보다 커야 한다.
+2. 서명 APK 를 빌드한다: `apps/mobile/scripts/release-build.sh`
+3. 릴리스 정보를 만든다. `ANDROID_HOME` 이 필요하며 필수 갱신이면 `--required` 를 붙인다.
+
+   선택 갱신이면 아래 명령만 실행한다.
+
+   ```bash
+   node apps/mobile/scripts/release-manifest.mjs \
+     apps/mobile/android/app/build/outputs/apk/release/app-release.apk
+   ```
+
+   필수 갱신이면 아래 명령만 실행한다(위 명령과 함께 실행하지 않는다).
+
+   ```bash
+   node apps/mobile/scripts/release-manifest.mjs \
+     apps/mobile/android/app/build/outputs/apk/release/app-release.apk --required
+   ```
+
+   APK 와 같은 폴더에 `release.json` 이 생긴다. 칸은 `versionCode` · `versionName` · `sha256` ·
+   `sizeBytes` · `required` 다섯 개이며, 나머지 칸(`minRequiredVersionCode` · `publishedAt` ·
+   `fileName`)은 서버 스크립트가 채운다.
+
+4. 서버 저장소에서 `deploy/mobile-release.sh` 로 올린다. 인자와 시험 방법은 서버 저장소
+   `deploy/RELEASE.md` 의 「모바일 앱 올리기」를 따른다. 여기에 옮겨 적지 않는다.
+
+⛔ **시험용 APK 는 하노이 운영 서버에 올리지 않는다.** 시험은 서버 문서의 로컬 절차(`--local`)로 한다.
+
+⛔ 서명 키 · 키스토어 비밀번호 · 사내 서버 주소 · 단말 토큰은 `release.json` 에도, 문서에도, 로그에도
+남기지 않는다.
+
+무선 갱신 설치가 끝나면 앱이 닫힌다. 작업자가 앱 아이콘을 눌러 다시 연다. 안드로이드가 백그라운드에서 앱이
+스스로 다시 열리는 것을 막기 때문이다.
+
+단말에서 첫 무선 갱신을 받을 때 안드로이드가 「이 앱 설치 허용」을 한 번 묻는다. 허용하지 않으면
+내려받은 APK 가 설치되지 않는다. 갱신 전 미전송 0건 확인은 그대로 필요하다.
+
+## 현장 단말 설정 (iData MDM Pro)
+
+무선 갱신 때 작업자가 Play 프로텍트 창을 거치지 않도록 단말을 MDM 으로 설정한다. iData T5 (Android 15)에서
+확인했다.
+
+### Google Play 프로텍트 확인 창 끄기
+
+전역 설정(Global) `package_verifier_user_consent` 를 `-1` 로 둔다. 이 값이 없으면 갱신할 때마다
+Play 프로텍트가 「앱 검사 권장」 창을 띄워 작업자가 「세부정보 더보기 → 검사 없이 설치」를 눌러야 한다.
+`-1` 로 둔 뒤 갱신 네 번 모두 창 없이 설치됐다.
+
+- 대가: 그 단말에서 Play 스토어 밖으로 설치하는 **모든 앱**에 대해 Google 의 악성 앱 검사가 꺼진다.
+  OMF-MES 만 꺼지는 것이 아니다.
+- 그래서 iData MDM Pro 에서 함께 막는다.
+  - 회사가 승인한 앱만 설치되게 한다(앱 허용 목록). 다른 앱이 알 수 없는 출처 설치를 하지 못하게 막는다.
+  - OMF-MES(`com.crefle.omfmes.mobile`)는 「알 수 없는 앱 설치」(REQUEST_INSTALL_PACKAGES) 허용을 그대로 둔다.
+    막으면 무선 갱신이 설치되지 않는다.
+- 정책을 적용한 뒤 반드시 확인한다. 시험 릴리스를 운영이 아닌 서버에 올리고, 정책이 걸린 단말 한 대에서 무선
+  갱신이 한 번 끝까지 설치되는지 본다. 설치되지 않으면 정책을 고친 뒤 다시 확인한다.
+- ⛔ 창이 뜨더라도 「앱 검사」는 누르지 않는다. 우리 APK 가 Google 로 올라간다. 「세부정보 더보기 → 검사 없이 설치」를
+  누른다.
+
+### MDM 없이 단말 한 대씩 (USB)
+
+개발 PC 에 USB 로 연결하고 adb 로 설정한다.
+
+```bash
+adb shell settings put global package_verifier_user_consent -1
+```
+
+이 방법은 Play 프로텍트 검사만 끈다. 위의 설치 제한(회사 앱만)은 MDM 정책으로 따로 걸어야 한다. 걸기 전까지는 그
+단말에 다른 앱을 설치하지 않는다. 무선 갱신 확인 단계도 똑같이 한다. 설정이 끝나면 단말을 돌려주기 전에 USB
+디버깅을 끈다(설정 → 개발자 옵션 → USB 디버깅).
+
 ## 참고
 
 | 항목      | 현재 상태                                                                                                                   |

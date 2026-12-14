@@ -1,4 +1,5 @@
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router';
 
@@ -13,15 +14,13 @@ import { useSession } from '../../patterns/session';
 import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
 import { toWebAccess } from '../../patterns/web-access';
 import { ErpRefreshButton } from '../erp-inbound/erp-refresh-button';
+import { CustomsClearanceAction } from '../erp-purchase-order/customs-clearance-action';
+import { useCodeLookup } from '../erp-purchase-order/lookups';
+import { isForeignOrder } from '../erp-purchase-order/types';
 import { excessTabHref, readLegacyExcessEntry, type ExcessEntry } from './excess-entry';
 import { excessesByLine } from './excess-match';
-import {
-  EXCESS_PAGE_SIZE,
-  excessKeys,
-  isExcessUnavailable,
-  useUnallocatedLines,
-} from './excess-queries';
-import type { UnallocatedLine } from './excess-types';
+import { excessKeys, useExcessRows } from './excess-queries';
+import type { ExcessRow } from './excess-types';
 import { ScheduleFilterBar } from './filter-bar';
 import {
   clearFilter,
@@ -73,11 +72,13 @@ import type {
 } from './types';
 
 const t = messages.inboundSchedule;
+const INBOUND_SCHEDULE_PATH = '/logistics/inbound-schedule';
+const ERP_SYNC_PATH = '/master-data/integration-sync';
 
 const EMPTY_ROWS: PurchaseOrderSummary[] = [];
 const EMPTY_LINES: InboundScheduleLine[] = [];
 const NO_ITEM_IDS: readonly number[] = [];
-const NO_EXCESSES: UnallocatedLine[] = [];
+const NO_EXCESSES: ExcessRow[] = [];
 const PO_CLEARED = 'none';
 
 export { LIST_PAGE_SIZE };
@@ -92,6 +93,7 @@ export const InboundScheduleScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const { splitRef, aboveRef } = useFitToViewport();
   const { session } = useSession();
+  const queryClient = useQueryClient();
   const split = usePaneSplit('omf-mes:inbound-schedule:split');
   const layout = useSplitOrientation('omf-mes:inbound-schedule:split-orientation');
   const isStacked = layout.orientation === 'column';
@@ -143,6 +145,22 @@ export const InboundScheduleScreen = () => {
     rows.find((row) => row.purchaseOrderId === poParam) ??
     (rows.length === 1 && searchParams.get('po') !== PO_CLEARED ? (rows[0] ?? null) : null);
   const lines = usePurchaseOrderLines(selectedOrder?.purchaseOrderId ?? null);
+  const access = toWebAccess(session?.permissions);
+  const isForeign = selectedOrder !== null && isForeignOrder(selectedOrder);
+  const customsAction =
+    selectedOrder !== null &&
+    isForeign &&
+    (access.allows(INBOUND_SCHEDULE_PATH) || access.allows(ERP_SYNC_PATH)) ? (
+      <CustomsClearanceAction
+        key={selectedOrder.purchaseOrderId}
+        purchaseOrderId={selectedOrder.purchaseOrderId}
+        onFetched={() => {
+          void queryClient.invalidateQueries({
+            queryKey: scheduleKeys.lines(selectedOrder.purchaseOrderId),
+          });
+        }}
+      />
+    ) : null;
 
   const openedOrderId = selectedOrder?.purchaseOrderId ?? null;
   const { detailCollapsed, toggleDetailCollapsed } = split;
@@ -160,6 +178,7 @@ export const InboundScheduleScreen = () => {
 
   const plants = usePlantOptions();
   const storageLocationNameOf = useStorageLocationNames();
+  const orderTypes = useCodeLookup('ORDER_TYPE');
 
   const appliedItemId = filters.item === '' ? null : Number(filters.item);
   const itemNames = useItemNames(appliedItemId === null ? NO_ITEM_IDS : [appliedItemId]);
@@ -172,17 +191,11 @@ export const InboundScheduleScreen = () => {
     setSearchParams(toSearchParams(nextPeriod, nextFilters, nextPage, fallbackPeriod, pageSize));
   };
 
-  const unlinkedExcesses = useUnallocatedLines({ size: EXCESS_PAGE_SIZE });
-  const excessAvailable =
-    unlinkedExcesses.isSuccess && !isExcessUnavailable(unlinkedExcesses.error);
+  const unlinkedExcesses = useExcessRows();
   const lineRows = lines.data?.items ?? EMPTY_LINES;
   const lineExcesses = useMemo(
-    () =>
-      excessesByLine(
-        lineRows,
-        excessAvailable ? (unlinkedExcesses.data?.items ?? NO_EXCESSES) : NO_EXCESSES,
-      ),
-    [lineRows, excessAvailable, unlinkedExcesses.data],
+    () => excessesByLine(lineRows, unlinkedExcesses.rows ?? NO_EXCESSES),
+    [lineRows, unlinkedExcesses.rows],
   );
 
   const navigate = useNavigate();
@@ -289,6 +302,7 @@ export const InboundScheduleScreen = () => {
                   applyQuery(period, filters);
                 }}
                 sort={filters.sort}
+                orderTypeNameOf={orderTypes.nameOf}
                 onSortChange={(next) => {
                   const nextParams = toSearchParams(
                     period,
@@ -354,7 +368,9 @@ export const InboundScheduleScreen = () => {
               onOpenExcess={openExcess}
               {...(progressUnavailable || lotsByLine === undefined ? {} : { lots: lotsByLine })}
               progressFailed={progress.isError && !progressUnavailable}
-              canOpenWorkRecord={toWebAccess(session?.permissions).allows(WORK_RECORD_PATH)}
+              canOpenWorkRecord={access.allows(WORK_RECORD_PATH)}
+              showCustomsClearance={isForeign}
+              linesAction={customsAction}
             />
           )}
         </section>

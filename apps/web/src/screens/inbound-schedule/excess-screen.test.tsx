@@ -3,6 +3,8 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
+import { SessionProvider } from '../../patterns/session';
+import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import {
   createStubFetch,
   jsonResponse,
@@ -11,8 +13,22 @@ import {
 } from '../../test/api-harness';
 import { headerText } from '../../test/header-text';
 import { filterExcesses, InboundExcessScreen } from './excess-screen';
-import type { UnallocatedLine } from './excess-types';
-import { candidateFixture, excessFixture } from './fixtures';
+import {
+  isLinkableLot,
+  linkQtyOf,
+  candidateOfLot,
+  rowOfLot,
+  type ExcessRow,
+  type UnallocatedLine,
+} from './excess-types';
+import {
+  candidateFixture,
+  excessFixture,
+  excessLotFixture,
+  excessRowFixture,
+  lotCandidateFixture,
+  plantFixtures,
+} from './fixtures';
 
 const te = messages.inboundSchedule.excess;
 
@@ -72,11 +88,59 @@ const allocationWriteRoute = (
   },
 });
 
+const LOTS_PATH = '/logistics/inbound-lots';
+const LOT_CANDIDATES_PATH = /^\/logistics\/inbound-lots\/\d+\/allocation-candidates$/;
+const LOT_ALLOCATIONS_PATH = /^\/logistics\/inbound-lots\/(\d+)\/po-allocations$/;
+
+const lotsRoute = (lots: unknown[], queries: URLSearchParams[] = []): StubRoute => ({
+  match: (request) => request.method === 'GET' && new URL(request.url).pathname === LOTS_PATH,
+  respond: (request) => {
+    const query = new URL(request.url).searchParams;
+    queries.push(query);
+    const plantId = Number(query.get('plantId'));
+
+    return jsonResponse(
+      listBody(lots.filter((lot) => (lot as { plantId: number }).plantId === plantId)),
+    );
+  },
+});
+
+const lotCandidatesRoute = (items: unknown[]): StubRoute => ({
+  match: (request) =>
+    request.method === 'GET' && LOT_CANDIDATES_PATH.test(new URL(request.url).pathname),
+  respond: () => jsonResponse({ items }),
+});
+
+const lotAllocationWriteRoute = (bodies: unknown[], paths: string[]): StubRoute => ({
+  match: (request) =>
+    request.method === 'PUT' && LOT_ALLOCATIONS_PATH.test(new URL(request.url).pathname),
+  respond: async (request) => {
+    paths.push(new URL(request.url).pathname);
+    bodies.push(JSON.parse(await request.clone().text()));
+
+    return jsonResponse({ ...excessLotFixture(), unallocatedQty: 0, events: [], lots: [] });
+  },
+});
+
+const sharedRoutes: StubRoute[] = [
+  {
+    match: (request) => request.method === 'GET' && new URL(request.url).pathname === '/mdm/plants',
+    respond: () => jsonResponse(listBody(plantFixtures)),
+  },
+  lotsRoute([]),
+];
+
 const renderTab = (routes: StubRoute[], search = '') => {
-  renderWithProviders(<InboundExcessScreen />, {
-    fetch: createStubFetch(routes),
-    route: `${ROUTE}${search}`,
-  });
+  renderWithProviders(
+    <SessionProvider>
+      <InboundExcessScreen />
+    </SessionProvider>,
+    {
+      fetch: createStubFetch([...routes, ...sharedRoutes]),
+      route: `${ROUTE}${search}`,
+      session: SYNTHETIC_SESSION,
+    },
+  );
 
   return userEvent.setup();
 };
@@ -158,14 +222,21 @@ describe('InboundExcessScreen — 초과분 발주 연결 탭', () => {
   });
 
   it('연결하면 받은 수량이 보이는 ERP 발주 목록 · 상세를 낡음 처리하고 선택지는 둔다(omf-all-around#388)', async () => {
-    const { queryClient } = renderWithProviders(<InboundExcessScreen />, {
-      fetch: createStubFetch([
-        excessListRoute([excessFixture()]),
-        candidatesRoute([candidateFixture()]),
-        allocationWriteRoute([], []),
-      ]),
-      route: `${ROUTE}?receiptLine=9411&line=7301&po=7101`,
-    });
+    const { queryClient } = renderWithProviders(
+      <SessionProvider>
+        <InboundExcessScreen />
+      </SessionProvider>,
+      {
+        fetch: createStubFetch([
+          excessListRoute([excessFixture()]),
+          candidatesRoute([candidateFixture()]),
+          allocationWriteRoute([], []),
+          ...sharedRoutes,
+        ]),
+        route: `${ROUTE}?receiptLine=9411&line=7301&po=7101`,
+        session: SYNTHETIC_SESSION,
+      },
+    );
     const user = userEvent.setup();
     const poList = ['erp-purchase-order', 'list', {}];
     const poDetail = ['erp-purchase-order', 'detail', 7101];
@@ -353,13 +424,124 @@ describe('FR-035 InboundExcessScreen — 초과분 탭은 이전 데이터만, �
   });
 });
 
+describe('InboundExcessScreen — 입하 LOT(새 흐름)의 P/O 없음', () => {
+  it('입하 마감한 입하 LOT 의 P/O 없음을 옛 입하 줄과 함께 보이고, 공장마다 입하 완료 · 새 흐름만 부른다', async () => {
+    const queries: URLSearchParams[] = [];
+    renderTab([lotsRoute([excessLotFixture()], queries), excessListRoute([excessFixture()])]);
+
+    const pane = listPane();
+    expect(await within(pane).findByText('200 SAMPLE-EA')).toBeInTheDocument();
+    expect(within(pane).getByText(QTY)).toBeInTheDocument();
+    expect(queries.map((query) => query.get('plantId')).sort()).toEqual(['8201', '8202']);
+    expect(queries[0]?.get('statusCode')).toBe('RECEIVED');
+    expect(queries[0]?.get('erpSendModeCode')).toBe('ON_FINALIZE');
+  });
+
+  it('입하 LOT 을 고르면 그 후보를 보이고, 연결하면 지금 배정에 새 라인을 더해 통째로 저장한다', async () => {
+    const bodies: unknown[] = [];
+    const paths: string[] = [];
+    const user = renderTab(
+      [
+        lotsRoute([excessLotFixture()]),
+        excessListRoute([]),
+        lotCandidatesRoute([lotCandidateFixture()]),
+        lotAllocationWriteRoute(bodies, paths),
+      ],
+      '?lot=9801',
+    );
+    const order = te.orderLine('SAMPLE-PO-0002', 1);
+
+    expect(
+      await within(detailPane()).findByText(te.confirmLink('200 SAMPLE-EA', order)),
+    ).toBeInTheDocument();
+    expect(within(detailPane()).getByText('IL-20261214-0001')).toBeInTheDocument();
+    expect(within(detailPane()).getByText(te.candidates.exact)).toBeInTheDocument();
+
+    await user.click(within(detailPane()).getByRole('button', { name: te.actions.link }));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: te.linkDialog.title })).getByRole('button', {
+        name: te.linkDialog.confirm,
+      }),
+    );
+
+    expect(
+      await within(detailPane()).findByText(te.done.linked('200 SAMPLE-EA', order)),
+    ).toBeInTheDocument();
+    expect(paths).toEqual(['/logistics/inbound-lots/9801/po-allocations']);
+    expect(bodies).toEqual([
+      {
+        versionNo: 5,
+        allocations: [
+          { purchaseOrderLineId: 7301, qty: 1000 },
+          { purchaseOrderLineId: 7302, qty: 200 },
+        ],
+      },
+    ]);
+  });
+
+  it('후보 라인의 남은 한도가 P/O 없음보다 작으면 한도만큼만 연결한다', async () => {
+    const bodies: unknown[] = [];
+    const user = renderTab(
+      [
+        lotsRoute([excessLotFixture({ unallocatedQty: 100 })]),
+        excessListRoute([]),
+        lotCandidatesRoute([lotCandidateFixture({ orderedQty: 60, maxQty: 60 })]),
+        lotAllocationWriteRoute(bodies, []),
+      ],
+      '?lot=9801',
+    );
+    const order = te.orderLine('SAMPLE-PO-0002', 1);
+
+    await within(detailPane()).findByText(te.confirmLink('60 SAMPLE-EA', order));
+    await user.click(within(detailPane()).getByRole('button', { name: te.actions.link }));
+    await user.click(
+      within(await screen.findByRole('dialog', { name: te.linkDialog.title })).getByRole('button', {
+        name: te.linkDialog.confirm,
+      }),
+    );
+
+    await within(detailPane()).findByText(te.done.linked('60 SAMPLE-EA', order));
+    expect(bodies).toEqual([
+      {
+        versionNo: 5,
+        allocations: [
+          { purchaseOrderLineId: 7301, qty: 1000 },
+          { purchaseOrderLineId: 7302, qty: 60 },
+        ],
+      },
+    ]);
+  });
+});
+
+describe('입하 LOT 초과분 규칙', () => {
+  it('입하 완료 · 새 흐름 · P/O 없음이 남은 입하 LOT 만 연결 대상이다', () => {
+    expect(isLinkableLot(excessLotFixture())).toBe(true);
+    expect(isLinkableLot(excessLotFixture({ statusCode: 'RECEIVING' }))).toBe(false);
+    expect(isLinkableLot(excessLotFixture({ statusCode: 'FINALIZED' }))).toBe(false);
+    expect(isLinkableLot(excessLotFixture({ erpSendModeCode: 'PER_RECEIPT' }))).toBe(false);
+    expect(isLinkableLot(excessLotFixture({ unallocatedQty: 0 }))).toBe(false);
+  });
+
+  it('후보 한도는 이 입하 LOT 몫을 뺀 남은 자리이고, 연결 수량은 P/O 없음과 한도 중 작은 값이다', () => {
+    const row = rowOfLot(excessLotFixture({ unallocatedQty: 100 }));
+    const candidate = candidateOfLot(
+      lotCandidateFixture({ orderedQty: 100, receivedQty: 30, thisLotQty: 30, maxQty: 105 }),
+      100,
+    );
+
+    expect(candidate.roomQty).toBe(75);
+    expect(candidate.exactMatch).toBe(true);
+    expect(linkQtyOf(row, candidate)).toBe(75);
+  });
+});
+
 describe('filterExcesses — 조회 조건(공급사 · 품목코드)', () => {
   const rows = [
-    excessFixture({ inboundReceiptLineId: 1, supplierId: 10, itemCode: 'AB-100' }),
-    excessFixture({ inboundReceiptLineId: 2, supplierId: 20, itemCode: 'AB-200' }),
-    excessFixture({ inboundReceiptLineId: 3, supplierId: 10, itemCode: 'cd-300' }),
+    excessRowFixture({ inboundReceiptLineId: 1, supplierId: 10, itemCode: 'AB-100' }),
+    excessRowFixture({ inboundReceiptLineId: 2, supplierId: 20, itemCode: 'AB-200' }),
+    excessRowFixture({ inboundReceiptLineId: 3, supplierId: 10, itemCode: 'cd-300' }),
   ];
-  const ids = (filtered: UnallocatedLine[]) => filtered.map((row) => row.inboundReceiptLineId);
+  const ids = (filtered: ExcessRow[]) => filtered.map((row) => row.id);
 
   it('빈 조건이면 모두, 공급사는 번호가 같은 줄만', () => {
     expect(ids(filterExcesses(rows, { supplier: '', itemCode: '' }))).toEqual([1, 2, 3]);

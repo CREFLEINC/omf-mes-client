@@ -134,8 +134,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
       issued: 'Xuất',
       excess: 'Vượt',
       lotRowLabel: (lotNo: string): string => `LOT ${lotNo}`,
-      outside: 'Ngoài LOT đề xuất',
-      recommended: 'Đề xuất',
+      noLots: 'Chưa lấy LOT nào. LOT lấy trên PDA sẽ hiện dưới từng vật tư.',
       issuedChip: 'Đã xuất',
       pickedChip: 'Đã lấy',
       locked:

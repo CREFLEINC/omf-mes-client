@@ -1,6 +1,8 @@
 import type {
   InboundLot,
   InboundLotAllocationCandidate,
+  InboundLotCustomsMissing,
+  InboundLotCustomsMissingLine,
   InboundLotDetail,
   InboundLotFinalizeBlocker,
   InboundLotMaterialLot,
@@ -15,3 +17,5 @@ export type Allocation = InboundLotPoAllocation;
 export type MaterialLot = InboundLotMaterialLot;
 export type FinalizeBlocker = InboundLotFinalizeBlocker;
 export type ErrorDetails = InboundLotWorkRecordErrorDetails;
+export type CustomsMissing = InboundLotCustomsMissing;
+export type CustomsMissingLine = InboundLotCustomsMissingLine;

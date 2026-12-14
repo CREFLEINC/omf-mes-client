@@ -1,0 +1,9 @@
+.update-banner p {
+  margin: 0;
+}
+
+.update-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

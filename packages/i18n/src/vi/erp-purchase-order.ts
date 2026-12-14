@@ -77,9 +77,14 @@ export const erpPurchaseOrder: Translated<typeof ko.erpPurchaseOrder> = {
         ...(notFound > 0 ? [`${String(notFound)} dòng chưa thông quan`] : []),
         ...(multiple > 0 ? [`${String(multiple)} dòng cần kiểm tra`] : []),
       ].join(' · '),
-    multipleTitle: 'Có dòng không lưu vì có nhiều số thông quan — cần kiểm tra',
-    multipleLine: (lineNo: number, candidates: string): string =>
-      `Dòng ${String(lineNo)}: ${candidates}`,
+    multipleTitle: 'Có dòng có nhiều số thông quan',
+    multipleGuide: 'Hãy bấm chọn một số đã thực sự thông quan.',
+    multipleLineLabel: (lineNo: number): string => `Dòng ${String(lineNo)}`,
+    selectCandidate: (line: string, candidate: string): string =>
+      `Chọn số thông quan ${candidate} cho ${line}`,
+    selected: (line: string, candidate: string): string =>
+      `Đã chọn số thông quan ${candidate} cho ${line}.`,
+    selectFailedTitle: 'Không chọn được số thông quan',
   },
   values: {
     searchPlaceholder: 'Nhập số đơn mua',

@@ -4,7 +4,7 @@ import {
   EquipmentStatus,
 } from './equipment-occupancy';
 import { useEquipmentOccupancy } from './equipment-occupancy-query';
-import { allocationStatus } from './equipment-occupancy-model';
+import { allocationClearLabel, allocationStatus } from './equipment-occupancy-model';
 import { plantToday } from '../../../patterns/plant-time';
 import { useProductionPlanDetail } from '../../production-plan/queries';
 import { useRoutingOperations } from '../../routing/queries';
@@ -799,7 +799,7 @@ const EditorSession = ({
         draft.plannedStartAtLocal,
         draft.plannedEndAtLocal,
       );
-      if (status !== '중복 없음') {
+      if (status !== allocationClearLabel()) {
         setOccupancyError(status);
         return;
       }
@@ -861,7 +861,7 @@ const EditorSession = ({
               occupancy.data ?? [],
               draft.plannedStartAtLocal,
               draft.plannedEndAtLocal,
-            ) !== '중복 없음'))
+            ) !== allocationClearLabel()))
       }
       aria-describedby={!dirty ? `${headingId}-save-note` : undefined}
       onClick={() => void save()}
@@ -985,7 +985,7 @@ const EditorSession = ({
             />
             {errorLine('plannedEndAtLocal')}
           </td>
-          <td className="nowrap-cell" data-align="center">
+          <td className="nowrap-cell">
             {row.status ?? (
               <Chip variant="status" size="sm" status={checkTone}>
                 {checkLabel}

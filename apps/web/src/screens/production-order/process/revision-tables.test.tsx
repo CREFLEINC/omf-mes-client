@@ -147,13 +147,13 @@ describe('대량 BOM Routing 표', () => {
     expect(within(table).getByRole('columnheader', { name: '가용 수량' })).toBeVisible();
     expect(within(table).getByRole('columnheader', { name: '재고 상태' })).toBeVisible();
     const first = (await within(table).findByRole('cell', { name: 'MAT-1' })).closest('tr')!;
-    expect(await within(first).findByText('Enough')).toBeVisible();
+    expect(await within(first).findByText('충분')).toBeVisible();
     expect(within(first).getByRole('cell', { name: '10 EA' })).toBeVisible();
     expect(within(first).getByRole('cell', { name: '25 EA' })).toBeVisible();
     const second = within(table).getByRole('cell', { name: 'MAT-2' }).closest('tr')!;
-    expect(within(second).getByText('N/A')).toBeVisible();
+    expect(within(second).getByText('재고 정보 확인 불가')).toBeVisible();
     const third = within(table).getByRole('cell', { name: 'MAT-3' }).closest('tr')!;
-    expect(within(third).getByText('Short')).toBeVisible();
+    expect(within(third).getByText('부족')).toBeVisible();
     expect(within(third).getByRole('cell', { name: '0.03 KG' })).toBeVisible();
     expect(screen.queryByText(/필요 수량은 10 EA 기준이고/)).toBeNull();
   });

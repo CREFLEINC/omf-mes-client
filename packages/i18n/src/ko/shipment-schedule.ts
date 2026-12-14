@@ -149,6 +149,8 @@ export const shipmentSchedule = {
         `불합격: LOT ${lotNo}. PDA 에서 [교체]로 빼고 다른 LOT 을 피킹하세요.`,
       HELD: (lotNo: string): string =>
         `보류: LOT ${lotNo}. OQC 재검 결과로 판정을 바꾸거나, 불합격이면 교체하세요.`,
+      LOT_ON_HOLD: (lotNo: string): string =>
+        `품질 보류: LOT ${lotNo}. 품질팀이 보류를 해제하거나, PDA 에서 [피킹 취소] 하세요.`,
       SALES_ORDER_LINE_CANCELLED: (lineNo: string): string =>
         `수주 라인 취소: 라인 ${lineNo} 의 수주 라인이 ERP 에서 취소됐습니다. 담당자에게 문의하세요.`,
       ALREADY_COMPLETED: '이미 출하 완료한 요청서입니다.',
@@ -218,9 +220,9 @@ export const shipmentSchedule = {
       next: '다음 피킹 LOT',
     },
     noReplacements: '교체한 LOT 이 없습니다.',
-    unpicks: '피킹에서 뺀 LOT',
+    unpicks: '피킹 취소한 LOT',
     unpickColumns: {
-      at: '뺀 시각',
+      at: '취소 시각',
       worker: '작업자',
       line: '라인',
       lot: 'LOT, 수량',
@@ -233,7 +235,7 @@ export const shipmentSchedule = {
       CUSTOMER_LOT_MISMATCH: '고객 지정 LOT 아님',
       OTHER: '기타',
     },
-    noUnpicks: '피킹에서 뺀 LOT 이 없습니다.',
+    noUnpicks: '피킹 취소한 LOT 이 없습니다.',
   },
   bu012: {
     businessUnit: '사업부',
@@ -328,6 +330,7 @@ export const shipmentSchedule = {
         NOT_INSPECTED: (count: number): string => `미검사 LOT ${String(count)}`,
         REJECTED: (count: number): string => `불합격 LOT ${String(count)}`,
         HELD: (count: number): string => `보류 LOT ${String(count)}`,
+        LOT_ON_HOLD: (count: number): string => `품질 보류 LOT ${String(count)}`,
       },
       salesOrderCancelled: '수주 라인 취소',
       goLines: (nos: string): string => `라인 ${nos} 출하 품목 보기`,

@@ -15,9 +15,8 @@ import { useState } from 'react';
 import { CutHint } from '../../../patterns/cut-hint';
 import { formatPlantDateTime } from '../../../patterns/plant-time';
 import { ListEmpty } from '../../../patterns/list-empty';
-import { ListTable, useInListTable } from '../../../patterns/list-table';
+import { ListTable } from '../../../patterns/list-table';
 import { PageNav } from '../../../patterns/page-nav';
-import { SERVER_STATUS_WORDS, statusWord } from '../../../patterns/status-words';
 import { pageSizesWith } from '../../../patterns/page-nav/page-size-param';
 import {
   REFERENCE_PAGE_SIZE,
@@ -30,8 +29,8 @@ import { useItemCodeNames } from '../item-lookups';
 import { useUomReferenceLookup } from '../reference-lookups';
 import {
   allocationOverlap,
+  allocationClearLabel,
   allocationStatus,
-  allocationStatusWord,
   validAllocationWindow,
   type EquipmentAllocation,
 } from './equipment-occupancy-model';
@@ -146,17 +145,8 @@ export const EquipmentOccupancy = ({
     {
       key: 'status',
       header: '상태',
-      align: 'center',
       width: '95px',
-      render: (row) => (
-        <Chip size="sm">
-          {statusWord(
-            SERVER_STATUS_WORDS.WORK_ORDER_STATUS,
-            row.statusCode,
-            codeNames.workOrderStatus(row.statusCode),
-          )}
-        </Chip>
-      ),
+      render: (row) => <Chip size="sm">{codeNames.workOrderStatus(row.statusCode)}</Chip>,
     },
     {
       key: 'overlap',
@@ -191,7 +181,7 @@ export const EquipmentOccupancy = ({
               ? 'error'
               : query.isFetching
                 ? 'idle'
-                : allocationStatus(rows, start, end) === '중복 없음'
+                : allocationStatus(rows, start, end) === allocationClearLabel()
                   ? 'success'
                   : 'warning'
           }
@@ -251,7 +241,6 @@ export const EquipmentStatus = ({
   end: string;
 }) => {
   const query = useEquipmentOccupancy(id, selfId);
-  const statusText = useInListTable() ? allocationStatusWord : allocationStatus;
   return (
     <Chip
       size="sm"
@@ -261,7 +250,7 @@ export const EquipmentStatus = ({
           ? 'error'
           : query.isFetching
             ? 'idle'
-            : query.data && allocationStatus(query.data, start, end) === '중복 없음'
+            : query.data && allocationStatus(query.data, start, end) === allocationClearLabel()
               ? 'success'
               : 'warning'
       }
@@ -270,7 +259,7 @@ export const EquipmentStatus = ({
         ? '조회 실패'
         : query.isFetching || !query.data
           ? '조회 중'
-          : statusText(query.data, start, end)}
+          : allocationStatus(query.data, start, end)}
     </Chip>
   );
 };
@@ -309,7 +298,7 @@ export const EquipmentAssignmentPicker = ({
     result.data.items.some((row) => row.id === selected.id) &&
     occupancy.isSuccess &&
     !occupancy.isFetching &&
-    allocationStatus(occupancy.data, start, end) === '중복 없음';
+    allocationStatus(occupancy.data, start, end) === allocationClearLabel();
   const columns: Column<ReferenceRow>[] = [
     { key: 'code', header: '설비 코드', width: '140px', render: (row) => row.code },
     {
@@ -325,7 +314,6 @@ export const EquipmentAssignmentPicker = ({
     {
       key: 'status',
       header: '배정 상태',
-      align: 'center',
       width: '230px',
       render: (row) => <EquipmentStatus id={row.id} selfId={selfId} start={start} end={end} />,
     },
@@ -356,7 +344,7 @@ export const EquipmentAssignmentPicker = ({
                 setError('설비 배정 내역을 다시 확인하세요.');
                 return;
               }
-              if (allocationStatus(latest.data, start, end) !== '중복 없음') {
+              if (allocationStatus(latest.data, start, end) !== allocationClearLabel()) {
                 setError('배정 내역이 변경되었습니다. 중복 시간을 확인하세요.');
                 return;
               }

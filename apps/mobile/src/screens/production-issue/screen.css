@@ -206,14 +206,11 @@
   color: var(--on-surface-variant);
 }
 
-.pissue-table__rank {
-  display: inline-grid;
-  place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 4px;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-sm, 6px);
+.pissue-table tr.pissue-table__guide {
+  cursor: default;
+}
+
+.pissue-table tr[data-state='noStock'] .pissue-table__go > span {
   color: var(--on-surface-muted);
   font: var(--type-label-sm);
 }

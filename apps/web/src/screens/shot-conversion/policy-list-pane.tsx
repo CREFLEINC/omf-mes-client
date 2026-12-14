@@ -78,7 +78,6 @@ export const PolicyListPane = ({
     {
       key: 'status',
       header: t.board.columns.status,
-      align: 'center',
       width: '84px',
       render: (row) => <PolicyStatusChip status={policyStatus(row, today)} />,
     },

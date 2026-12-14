@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 import { HUB_ACTIONS_ID } from '../../patterns/hub-actions';
 import { plantToday } from '../../patterns/plant-time';
 import { SessionProvider, type Session } from '../../patterns/session';
-import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import { pickDateRange } from '../../test/date-picker';
 import { headerText } from '../../test/header-text';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
@@ -21,6 +20,7 @@ import {
 import type { UnallocatedLine } from './excess-types';
 import {
   excessFixture,
+  excessLotFixture,
   itemDetailFixtures,
   labelPendingProgress,
   lotProgress,
@@ -34,11 +34,8 @@ import {
   stageCountsFixture,
   storageLocationFixtures,
 } from './fixtures';
-import { PUTAWAY_MODE_WORDS } from './lot-row';
 import { addDays } from './period';
-import { RECEIPT_STATUS_WORDS } from './receipt-status';
 import { InboundScheduleScreen } from './screen';
-import { STAGE_GROUP_WORDS, STAGE_WORDS } from './stage';
 
 const t = messages.inboundSchedule;
 
@@ -185,9 +182,19 @@ const failingStageCountsRoute = (status: number): StubRoute => ({
   respond: () => jsonResponse({ message: '' }, { status }),
 });
 
+const excessLotsRoute = (lots: { plantId: number }[] = []): StubRoute => ({
+  match: (request) => isGet(request, '/logistics/inbound-lots'),
+  respond: (request) => {
+    const plantId = Number(new URL(request.url).searchParams.get('plantId'));
+
+    return jsonResponse(listBody(lots.filter((lot) => lot.plantId === plantId)));
+  },
+});
+
 const lookupRoutes = (): StubRoute[] => [
   linesRoute(),
   excessListRoute(),
+  excessLotsRoute(),
   failingProgressRoute(404),
   failingStageCountsRoute(404),
   lookupRoute(PARTNERS_PATH, partnerFixtures),
@@ -512,8 +519,8 @@ describe('InboundScheduleScreen — 표의 칸', () => {
 
     await screen.findByText('SAMPLE-PO-0001');
 
-    expect(cellsOf(rowOf('SAMPLE-PO-0001'))[0]).toBe('Late');
-    expect(cellsOf(rowOf('SAMPLE-PO-0002'))[0]).toBe('OK');
+    expect(cellsOf(rowOf('SAMPLE-PO-0001'))[0]).toBe(t.values.overdue);
+    expect(cellsOf(rowOf('SAMPLE-PO-0002'))[0]).toBe(t.values.onTrack);
     expect(cellsOf(rowOf('SAMPLE-PO-0003'))[0]).toBe(t.values.empty);
     expect(cellsOf(rowOf('SAMPLE-PO-0004'))[0]).toBe(t.values.empty);
   });
@@ -523,7 +530,7 @@ describe('InboundScheduleScreen — 표의 칸', () => {
 
     await screen.findByText('SAMPLE-PO-0001');
 
-    expect(within(listTable()).getAllByText('Late')).toHaveLength(1);
+    expect(within(listTable()).getAllByText(t.values.overdue)).toHaveLength(1);
   });
 
   it('납기가 없으면 그렇다고 쓴다', async () => {
@@ -672,7 +679,29 @@ describe('InboundScheduleScreen — 두 표', () => {
     expect(within(linesPane()).getByText(t.empty.noOrderTitle)).toBeInTheDocument();
   });
 
-  it('왼쪽 표는 상태·납기·발주번호·진행·공급사명·미입고 품목이다', async () => {
+  it('발주 유형은 코드 이름으로 보인다', async () => {
+    renderScreen([
+      listRoute(ROWS.map((row, index) => (index === 0 ? { ...row, erpOrderTypeCode: 'PO' } : row))),
+      {
+        match: (request) =>
+          isGet(request, CODE_VALUES_PATH) &&
+          new URL(request.url).searchParams.get('codeGroupCode') === 'ORDER_TYPE',
+        respond: () =>
+          jsonResponse(
+            listBody([
+              { codeValueId: 9101, code: 'PO', codeName: '합성 외자 유형(SAMPLE IMPORT)' },
+            ]),
+          ),
+      },
+      ...lookupRoutes(),
+    ]);
+
+    await screen.findByText('SAMPLE-PO-0001');
+
+    expect(await within(listTable()).findByText('합성 외자 유형')).toBeInTheDocument();
+  });
+
+  it('왼쪽 표는 상태·납기·공급사명·발주번호·발주 유형·진행·입하·발주일이다', async () => {
     renderScreen([listRoute(), ...lookupRoutes()]);
 
     await screen.findByText('SAMPLE-PO-0001');
@@ -682,12 +711,13 @@ describe('InboundScheduleScreen — 두 표', () => {
       t.table.expectedReceiptDate,
       t.table.supplierName,
       t.table.purchaseOrderNo,
+      t.table.orderType,
       t.table.progress,
       t.table.receiptLines,
       t.table.orderDate,
     ]);
     expect(cellsOf(rowOf('SAMPLE-PO-0002'))[2]).toBe('합성 공급사 다');
-    expect(cellsOf(rowOf('SAMPLE-PO-0002'))[5]).toBe('2 / 3');
+    expect(cellsOf(rowOf('SAMPLE-PO-0002'))[6]).toBe('2 / 3');
     expect(cellsOf(rowOf('SAMPLE-PO-0002'))[1]).toMatch(/^\d{4}\.\d{2}\.\d{2}$/);
   });
 
@@ -724,7 +754,7 @@ describe('InboundScheduleScreen — 두 표', () => {
       t.table.storageLocation,
     ]);
     expect(cellsOf(within(lineTable).getAllByRole('row')[1] as HTMLElement)).toEqual([
-      RECEIPT_STATUS_WORDS.PARTIAL,
+      t.receiptStatus.PARTIAL,
       '2',
       'SAMPLE-ITEM-01',
       '합성 품목 가',
@@ -1047,6 +1077,21 @@ describe('InboundScheduleScreen — 초과분 발주 연결(둘째 탭으로 건
     expect(currentLocation()).toBe('/logistics/inbound-excess?receiptLine=9411&line=7301&po=7101');
   });
 
+  it('입하 마감 뒤 P/O 없음이 남은 입하 LOT 도 라인에 「연결」을 띄우고, 누르면 그 입하 LOT 을 싣고 건너간다', async () => {
+    const { user } = renderScreen(
+      [excessLotsRoute([excessLotFixture()]), listRoute(), ...lookupRoutes()],
+      '?po=7101',
+    );
+
+    await user.click(
+      await within(linesPane()).findByRole('button', {
+        name: te.lineLinkableLabel(1, '200 SAMPLE-EA'),
+      }),
+    );
+
+    expect(currentLocation()).toBe('/logistics/inbound-excess?lot=9801&line=7301&po=7101');
+  });
+
   it('옛 창 주소(excess=1)는 탭 주소로 옮긴다', async () => {
     renderScreen(
       [listRoute(), ...lookupRoutes()],
@@ -1247,7 +1292,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
 
     expect(within(pane).queryByRole('checkbox')).toBeNull();
     expect(within(pane).queryAllByRole('button', { name: /입고 처리/ })).toHaveLength(0);
-    expect(lotRow('SAMPLE|LOT|0032')).toHaveTextContent(STAGE_WORDS.PUTAWAY_PENDING);
+    expect(lotRow('SAMPLE|LOT|0032')).toHaveTextContent(t.stage.code.PUTAWAY_PENDING);
     expect(lotRow('SAMPLE|LOT|0032')).toHaveTextContent(t.lot.putawayOnPda);
     expect(within(lotRow('SAMPLE|LOT|0003')).queryByRole('button')).toBeNull();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -1261,15 +1306,15 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
 
     await screen.findByLabelText('SAMPLE|LOT|0031');
 
-    expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent(STAGE_WORDS.COMPLETED);
+    expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent(t.stage.code.COMPLETED);
     expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent('SAMPLE-B-02 · 합성 위치 나');
-    expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent(PUTAWAY_MODE_WORDS.DESIGNATED);
+    expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent(t.lot.mode.DESIGNATED);
     expect(lotRow('SAMPLE|LOT|0031')).not.toHaveTextContent('SAMPLE-GR-0031');
-    expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent(STAGE_WORDS.PUTAWAY_TEMPORARY);
+    expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent(t.stage.code.PUTAWAY_TEMPORARY);
     expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent('SAMPLE-SYS-WHOLE');
-    expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent(PUTAWAY_MODE_WORDS.TEMPORARY);
+    expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent(t.lot.mode.TEMPORARY);
     expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent('SAMPLE-A-01 · 합성 위치 가');
-    expect(lotRow('SAMPLE|LOT|0004')).not.toHaveTextContent(PUTAWAY_MODE_WORDS.DESIGNATED);
+    expect(lotRow('SAMPLE|LOT|0004')).not.toHaveTextContent(t.lot.mode.DESIGNATED);
   });
 
   it('US1-5 품목 줄에는 품목명만(입하 LOT 몫 글 없음), 불합격 LOT 에는 「불량」 칩', async () => {
@@ -1284,10 +1329,8 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
 
     expect(line).not.toHaveTextContent('SAMPLE-IL-0001');
     expect(line).not.toHaveTextContent('일부 입고');
-    expect(lotRow('SAMPLE|LOT|0034')).toHaveTextContent(SERVER_STATUS_WORDS.LOT_STATUS.DEFECTIVE);
-    expect(lotRow('SAMPLE|LOT|0031')).not.toHaveTextContent(
-      SERVER_STATUS_WORDS.LOT_STATUS.DEFECTIVE,
-    );
+    expect(lotRow('SAMPLE|LOT|0034')).toHaveTextContent(t.lot.defective);
+    expect(lotRow('SAMPLE|LOT|0031')).not.toHaveTextContent(t.lot.defective);
   });
 
   it('진행 조회가 다른 이유로 실패하면 라인은 그대로 두고 한 줄로 알린다', async () => {
@@ -1316,15 +1359,15 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(indexOf('SAMPLE|LOT|0002')).toBeLessThan(indexOf('SAMPLE|LOT|0003'));
     expect(indexOf('SAMPLE|LOT|0003')).toBeLessThan(indexOf('SAMPLE|LOT|0005'));
 
-    expect(lotRow('SAMPLE|LOT|0002')).toHaveTextContent(STAGE_WORDS.INSPECTION_REQUIRED);
-    expect(lotRow('SAMPLE|LOT|0001')).toHaveTextContent(STAGE_WORDS.INSPECTION_REQUESTED);
+    expect(lotRow('SAMPLE|LOT|0002')).toHaveTextContent(t.stage.code.INSPECTION_REQUIRED);
+    expect(lotRow('SAMPLE|LOT|0001')).toHaveTextContent(t.stage.code.INSPECTION_REQUESTED);
     expect(lotRow('SAMPLE|LOT|0001')).toHaveTextContent(t.lot.receivedOn('2026.10.20'));
     expect(lotRow('SAMPLE|LOT|0001')).not.toHaveTextContent('SAMPLE-IQ-0001');
-    expect(lotRow('SAMPLE|LOT|0003')).toHaveTextContent(STAGE_WORDS.RECEIPT_READY);
+    expect(lotRow('SAMPLE|LOT|0003')).toHaveTextContent(t.stage.code.RECEIPT_READY);
     expect(lotRow('SAMPLE|LOT|0003')).not.toHaveTextContent('검사 합격');
-    expect(lotRow('SAMPLE|LOT|0005')).toHaveTextContent(STAGE_WORDS.INSPECTION_HELD);
+    expect(lotRow('SAMPLE|LOT|0005')).toHaveTextContent(t.stage.code.INSPECTION_HELD);
     expect(lotRow('SAMPLE|LOT|0005')).toHaveTextContent('합성 보류 사유');
-    expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent(STAGE_WORDS.COMPLETED);
+    expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent(t.stage.code.COMPLETED);
     expect(lotRow('SAMPLE|LOT|0004')).not.toHaveTextContent('SAMPLE-GR-0001');
     expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent('SAMPLE-A-01 · 합성 위치 가');
     expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent(t.lot.receivedOn('2026.10.19'));
@@ -1352,7 +1395,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     const row = missing.closest('tr');
     if (row === null) throw new Error('라벨 미부착 줄이 없습니다');
 
-    expect(row).toHaveTextContent(STAGE_WORDS.LABEL_PENDING);
+    expect(row).toHaveTextContent(t.stage.code.LABEL_PENDING);
     expect(row).toHaveTextContent(t.lot.evidence.receiptNo('SAMPLE-IR-0006'));
     expect(row).toHaveTextContent(t.lot.receivedOn('2026.10.22'));
     expect(row).toHaveTextContent(t.lot.issueLabelOnPop);
@@ -1548,11 +1591,14 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(
       within(listTable()).getByRole('columnheader', { name: t.table.progress }),
     ).toBeInTheDocument();
-    expect(cellsOf(rowOf('SAMPLE-PO-0001'))).toContain(STAGE_GROUP_WORDS.INSPECTION);
+    expect(rowOf('SAMPLE-PO-0001')).toHaveTextContent(t.stage.group.INSPECTION);
+    expect(rowOf('SAMPLE-PO-0001')).not.toHaveTextContent(
+      t.stage.groupCount(t.stage.group.INSPECTION, 2),
+    );
     expect(rowOf('SAMPLE-PO-0001')).not.toHaveTextContent('외 1');
-    expect(rowOf('SAMPLE-PO-0001')).not.toHaveTextContent(STAGE_GROUP_WORDS.RECEIPT);
-    expect(cellsOf(rowOf('SAMPLE-PO-0005'))).toContain('Open');
-    expect(cellsOf(rowOf('SAMPLE-PO-0002'))).not.toContain('Open');
+    expect(rowOf('SAMPLE-PO-0001')).not.toHaveTextContent(t.stage.group.RECEIPT);
+    expect(rowOf('SAMPLE-PO-0005')).toHaveTextContent(t.stage.beforeReceipt);
+    expect(rowOf('SAMPLE-PO-0002')).not.toHaveTextContent(t.stage.beforeReceipt);
   });
 
   it('발주 표의 머리칸을 누르면 정렬이 주소와 목록 요청에 실리고(건수 요청에는 안 실린다) 첫 쪽부터 다시 받는다', async () => {
@@ -1653,5 +1699,95 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
       expect(requestsTo(requests, LIST_PATH)).toHaveLength(1);
     });
     expect(requestsTo(requests, LIST_PATH)[0]?.url.searchParams.has('lotId')).toBe(false);
+  });
+});
+
+describe('InboundScheduleScreen — 외자 발주 통관번호', () => {
+  const tc = messages.erpPurchaseOrder.customs;
+  const CUSTOMS_PATH = '/integration/erp-sync/purchase-orders/7101/customs-clearances:fetch';
+  const FOREIGN_ROWS = [orderSummary({ erpOrderTypeCode: 'PO' })];
+
+  const foreignLines = (customsNo: string | null) => [
+    scheduleLine({ erpCustomsClearanceNo: customsNo, erpCustomsClearanceSeq: 2 }),
+    scheduleLine({ purchaseOrderLineId: 7302, lineNo: 2, itemCode: 'SAMPLE-ITEM-02' }),
+  ];
+
+  const customsHeader = (): HTMLElement | null =>
+    within(linesPane()).queryByRole('columnheader', { name: t.table.customsClearance });
+
+  it('외자 발주는 라인 표에 통관번호 칸과 받아오기 버튼을 보인다', async () => {
+    renderScreen(
+      [listRoute(FOREIGN_ROWS), linesRoute(foreignLines('SAMPLE-CC-01')), ...lookupRoutes()],
+      '?po=7101',
+    );
+
+    await within(linesPane()).findByText('SAMPLE-CC-01 / 2');
+
+    expect(customsHeader()).not.toBeNull();
+    expect(within(linesPane()).getByRole('button', { name: tc.fetch })).toBeInTheDocument();
+  });
+
+  it('내자 발주는 통관번호 칸과 버튼을 두지 않는다', async () => {
+    renderScreen([listRoute(), ...lookupRoutes()], '?po=7101');
+
+    await within(linesPane()).findByText('SAMPLE-ITEM-01');
+
+    expect(customsHeader()).toBeNull();
+    expect(within(linesPane()).queryByRole('button', { name: tc.fetch })).toBeNull();
+  });
+
+  it('입고 관리 · 연계 동기화 권한이 모두 없으면 버튼을 숨긴다', async () => {
+    renderScreen(
+      [listRoute(FOREIGN_ROWS), linesRoute(foreignLines(null)), ...lookupRoutes()],
+      '?po=7101',
+      { ...SYNTHETIC_SESSION, permissions: ['W-01-01'] },
+    );
+
+    await within(linesPane()).findByText('SAMPLE-ITEM-02');
+
+    expect(customsHeader()).not.toBeNull();
+    expect(within(linesPane()).queryByRole('button', { name: tc.fetch })).toBeNull();
+  });
+
+  it('받아오면 라인 목록을 다시 읽어 통관번호를 바로 보인다', async () => {
+    let fetched = false;
+    const { requests, user } = renderScreen(
+      [
+        listRoute(FOREIGN_ROWS),
+        {
+          match: (request) => isGet(request, LINES_PATH),
+          respond: () => jsonResponse(listBody(foreignLines(fetched ? 'SAMPLE-CC-09' : null))),
+        },
+        {
+          match: (request) =>
+            request.method === 'POST' && new URL(request.url).pathname === CUSTOMS_PATH,
+          respond: () => {
+            fetched = true;
+            return jsonResponse({
+              purchaseOrderId: 7101,
+              lines: [
+                {
+                  purchaseOrderLineId: 7301,
+                  lineNo: 1,
+                  result: 'SAVED',
+                  customsClearanceNo: 'SAMPLE-CC-09',
+                  customsClearanceSeq: 2,
+                  candidates: [],
+                },
+              ],
+            });
+          },
+        },
+        ...lookupRoutes(),
+      ],
+      '?po=7101',
+      { ...SYNTHETIC_SESSION, permissions: ['W-01-09'] },
+    );
+
+    await within(linesPane()).findByText('SAMPLE-ITEM-02');
+    await user.click(within(linesPane()).getByRole('button', { name: tc.fetch }));
+
+    expect(await within(linesPane()).findByText('SAMPLE-CC-09 / 2')).toBeInTheDocument();
+    expect(requestsTo(requests, LINES_PATH).length).toBeGreaterThan(1);
   });
 });

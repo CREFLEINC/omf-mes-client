@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { masterName } from '../../patterns/master-name';
+import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 
 export const WORK_ORDER_STATUS_GROUP_CODE = 'WORK_ORDER_STATUS';
@@ -38,7 +38,7 @@ export const useWorkOrderStatusOptions = (): StatusOptions => {
         .sort((left, right) => left.displayOrder - right.displayOrder)
         .map((value) => ({
           value: value.code,
-          label: masterName(value, value.codeName),
+          label: codeValueName(WORK_ORDER_STATUS_GROUP_CODE, value),
         }));
     },
   });

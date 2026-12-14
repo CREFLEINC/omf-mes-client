@@ -72,7 +72,6 @@ const HISTORY_COLUMNS = (names: Map<string, string>): Column<PrecheckTarget>[] =
     key: 'result',
     header: t.history.columnResult,
     width: '25%',
-    align: 'center',
     render: (row) =>
       row.latest === null ? (
         <Chip variant="status" size="sm" status="error">

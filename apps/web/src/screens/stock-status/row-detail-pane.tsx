@@ -95,7 +95,6 @@ export const RowDetailPane = ({
       key: 'quality',
       header: t.table.qualityStatus,
       width: '120px',
-      align: 'center',
       render: (lot) =>
         lot.qualityStatusCode === null ? (
           t.values.empty

@@ -53,6 +53,7 @@ export const shellHome = {
       restore: (address: string) => `처음 주소로 되돌리기 (${address})`,
     },
   },
+  version: (name: string) => `버전 ${name}`,
   resume: {
     label: '이어서 하기',
     open: (title: string) => `${title} 이어서 하기`,

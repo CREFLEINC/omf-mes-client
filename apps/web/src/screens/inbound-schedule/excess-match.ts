@@ -1,26 +1,29 @@
-import type { UnallocatedLine } from './excess-types';
+import type { ExcessRow } from './excess-types';
 import { exactQty } from './qty';
 import type { InboundScheduleLine } from './types';
 
 export const roomOf = (line: InboundScheduleLine): number =>
   exactQty((to) => to(line.orderedQty) + to(line.toleranceOverQty) - to(line.receivedQty));
 
-export const canTakeExcess = (line: InboundScheduleLine, excess: UnallocatedLine): boolean =>
+const sameUom = (line: InboundScheduleLine, excess: ExcessRow): boolean =>
+  excess.uomId === null ? excess.uomCode === line.uomCode : excess.uomId === line.uomId;
+
+export const canTakeExcess = (line: InboundScheduleLine, excess: ExcessRow): boolean =>
   line.cancelledAt === null &&
   line.receiptStatusCode !== 'CANCELLED' &&
   excess.plantId === line.plantId &&
   excess.supplierId === line.supplierId &&
   excess.itemId === line.itemId &&
-  excess.uomId === line.uomId &&
-  roomOf(line) >= excess.unallocatedQty;
+  sameUom(line, excess) &&
+  (excess.source === 'lot' ? roomOf(line) > 0 : roomOf(line) >= excess.unallocatedQty);
 
-const NONE: readonly UnallocatedLine[] = [];
+const NONE: readonly ExcessRow[] = [];
 
 export const excessesByLine = (
   lines: readonly InboundScheduleLine[],
-  excesses: readonly UnallocatedLine[],
-): Map<number, readonly UnallocatedLine[]> => {
-  const result = new Map<number, readonly UnallocatedLine[]>();
+  excesses: readonly ExcessRow[],
+): Map<number, readonly ExcessRow[]> => {
+  const result = new Map<number, readonly ExcessRow[]>();
 
   for (const line of lines) {
     const linkable = excesses.filter((excess) => canTakeExcess(line, excess));
@@ -31,6 +34,6 @@ export const excessesByLine = (
 };
 
 export const lineExcessesOf = (
-  map: ReadonlyMap<number, readonly UnallocatedLine[]>,
+  map: ReadonlyMap<number, readonly ExcessRow[]>,
   purchaseOrderLineId: number,
-): readonly UnallocatedLine[] => map.get(purchaseOrderLineId) ?? NONE;
+): readonly ExcessRow[] => map.get(purchaseOrderLineId) ?? NONE;

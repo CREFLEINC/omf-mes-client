@@ -159,14 +159,12 @@ export const useGaugeListPane = ({
       key: 'calibration',
       header: t.fields.calibration,
       width: '130px',
-      align: 'center',
       render: (row) => <CalibrationBadge judgment={judgeCalibration(row, today)} />,
     },
     {
       key: 'statusCode',
       header: t.fields.status,
       width: '90px',
-      align: 'center',
       render: (row) => <StateChip gauge={row} />,
     },
   ];

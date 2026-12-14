@@ -10,7 +10,6 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { MaterialIssueStatusScreen } from './screen';
-import { RELEASE_FAILED_WORD, SHORTAGE_WORD, STATUS_WORDS } from './status';
 import type { MaterialIssueRequestDetailView, MaterialIssueRequestView } from './api-types';
 import { SessionProvider } from '../../patterns/session';
 
@@ -99,18 +98,12 @@ const WHOLE_LOT: Record<number, MaterialIssueRequestDetailView> = {
       wholeLotLine(21, 1, {
         plannedIssueQty: 200,
         excessQty: 50,
-        lots: [
-          { lotNo: 'SYN-ML-A', locationCode: 'L1-03', qty: 100, recommended: true, issued: false },
-          { lotNo: 'SYN-ML-B', locationCode: 'L2-01', qty: 100, recommended: true, issued: false },
-        ],
+        lots: [],
       }),
       wholeLotLine(21, 2, {
         plannedIssueQty: 80,
         excessQty: 20,
-        lots: [
-          { lotNo: 'SYN-SP-1', locationCode: 'L1-07', qty: 40, recommended: true, issued: false },
-          { lotNo: 'SYN-SP-2', locationCode: 'L1-07', qty: 40, recommended: true, issued: false },
-        ],
+        lots: [],
       }),
     ],
   },
@@ -458,10 +451,10 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
 
     const row = await rowOf('SYN-MIR-01');
     expect(row.queryByText('SYN-WO-1')).toBeNull();
-    expect(row.getAllByRole('cell')[0]).toHaveTextContent(STATUS_WORDS.WAITING);
+    expect(row.getAllByRole('cell')[0]).toHaveTextContent('대기');
     expect(row.getByText('11-20(금)')).toBeInTheDocument();
     expect(row.getByText('합성 생산창고 A')).toBeInTheDocument();
-    expect(row.getByText(STATUS_WORDS.WAITING)).toBeInTheDocument();
+    expect(row.getByText('대기')).toBeInTheDocument();
     expect(row.queryByText('11-23(월)')).toBeNull();
     expect(row.queryByText('합성 조립 현장')).toBeNull();
     await user.click(row.getByRole('button', { name: 'SYN-MIR-01' }));
@@ -471,9 +464,9 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     expect(detail.getByText(t.columns.productionDate)).toBeInTheDocument();
     expect(detail.getByText(t.columns.issueCompletedDate)).toBeInTheDocument();
     expect(detail.getByText(t.detail.planLabel)).toBeInTheDocument();
-    expect((await rowOf('SYN-MIR-02')).getByText(STATUS_WORDS.IN_PROGRESS)).toBeInTheDocument();
-    expect((await rowOf('SYN-MIR-04')).getByText('Done, Canceled')).toBeInTheDocument();
-    expect((await rowOf('SYN-MIR-05')).getByText(RELEASE_FAILED_WORD)).toBeInTheDocument();
+    expect((await rowOf('SYN-MIR-02')).getByText('진행')).toBeInTheDocument();
+    expect((await rowOf('SYN-MIR-04')).getByText('완료, W/O 취소')).toBeInTheDocument();
+    expect((await rowOf('SYN-MIR-05')).getByText(t.releaseFailed)).toBeInTheDocument();
   });
 
   it('FR-023 목록 칸은 「출고 예정일」(옛 출고 작업일) · 「출고 완료일」 — 완료일이 없으면 빈칸', async () => {
@@ -675,7 +668,7 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
   it('US6-2 부족이 있는 요청에 「부족 N」을 보이고, 조건이 계약 조건으로 나간다', async () => {
     const { user, lists } = setup();
 
-    expect((await rowOf('SYN-MIR-03')).getByText(`${SHORTAGE_WORD} 20`)).toBeInTheDocument();
+    expect((await rowOf('SYN-MIR-03')).getByText(t.shortageChip('20'))).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     await user.click(screen.getByRole('checkbox', { name: t.filters.hasShortage }));
@@ -872,7 +865,7 @@ describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
   const lotRow = (detail: ReturnType<typeof within>, lotNo: string) =>
     within(detail.getByRole('row', { name: t.detail.wholeLot.lotRowLabel(lotNo) }));
 
-  it('US4-1 품목 줄에 요청 · 출고 예정 · 초과와 「LOT 통째」, 초과 안내 한 줄', async () => {
+  it('US4-1 품목 줄에 요청 · 출고 예정 · 초과와 「LOT 통째」, 초과 안내 한 줄 · 집기 전에는 LOT 줄 없이 빈 안내', async () => {
     setup({ route: '/production/material-issue-requests?id=21' });
     const detail = await panel();
 
@@ -889,22 +882,24 @@ describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
     expect(cover.getByText('200')).toBeInTheDocument();
     expect(cover.getByText('50')).toBeInTheDocument();
     expect(detail.getByText(t.detail.wholeLot.excessPlanned('70 EA'))).toBeInTheDocument();
-    expect(lotRow(detail, 'SYN-ML-B').getByText(t.detail.wholeLot.recommended)).toBeInTheDocument();
-    expect(lotRow(detail, 'SYN-ML-B').getByText('L2-01')).toBeInTheDocument();
+    expect(detail.getByText(t.detail.wholeLot.noLots)).toBeInTheDocument();
+    expect(
+      detail.queryByRole('row', { name: t.detail.wholeLot.lotRowLabel('SYN-ML-A') }),
+    ).not.toBeInTheDocument();
   });
 
   it('LOT 줄 위치는 「위치」 칸에 — 별칭이 있으면 별칭, 없으면 코드', async () => {
-    setup({ route: '/production/material-issue-requests?id=21' });
+    setup({ route: '/production/material-issue-requests?id=24' });
     const detail = await panel();
 
     const table = within(await detail.findByRole('table', { name: t.detail.lines.label }));
     expect(table.getByRole('columnheader', { name: t.detail.lines.location })).toBeInTheDocument();
     expect(await lotRow(detail, 'SYN-ML-A').findByText('자재 선반 A')).toBeInTheDocument();
     expect(lotRow(detail, 'SYN-ML-A').queryByText('L1-03')).not.toBeInTheDocument();
-    expect(lotRow(detail, 'SYN-ML-B').getByText('L2-01')).toBeInTheDocument();
+    expect(lotRow(detail, 'SYN-ML-C').getByText('L1-05')).toBeInTheDocument();
   });
 
-  it('US4-2 추천 외 LOT 으로 나간 품목은 그 LOT 에 「추천 LOT 외」, 열 제목은 「출고」', async () => {
+  it('US4-2 나간 LOT 은 「출고됨」, 열 제목은 「출고」 · 집은 LOT 이 있으면 빈 안내 없음', async () => {
     setup({ route: '/production/material-issue-requests?id=23' });
     const detail = await panel();
 
@@ -913,11 +908,8 @@ describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
     expect(
       table.queryByRole('columnheader', { name: t.detail.wholeLot.planned }),
     ).not.toBeInTheDocument();
-    expect(lotRow(detail, 'SYN-ML-C').getByText(t.detail.wholeLot.outside)).toBeInTheDocument();
     expect(lotRow(detail, 'SYN-ML-C').getByText(t.detail.wholeLot.issuedChip)).toBeInTheDocument();
-    expect(
-      lotRow(detail, 'SYN-ML-A').queryByText(t.detail.wholeLot.outside),
-    ).not.toBeInTheDocument();
+    expect(detail.queryByText(t.detail.wholeLot.noLots)).not.toBeInTheDocument();
     expect(detail.getByText(t.detail.wholeLot.completionTitle.PICKED)).toBeInTheDocument();
     expect(detail.getByText(t.detail.wholeLot.excessIssued('30 EA'))).toBeInTheDocument();
   });
@@ -938,17 +930,13 @@ describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
     expect(lotRow(detail, 'SYN-ML-A').getByText(t.detail.wholeLot.issuedChip)).toBeInTheDocument();
   });
 
-  it('T-6 집었지만 출고 전인 LOT 은 「집음」(추천 외면 「추천 LOT 외」와 함께) — 「추천」이 아니다', async () => {
+  it('T-6 집었지만 출고 전인 LOT 은 「집음」', async () => {
     setup({ route: '/production/material-issue-requests?id=24' });
     const detail = await panel();
 
     await detail.findByRole('table', { name: t.detail.lines.label });
     expect(lotRow(detail, 'SYN-ML-A').getByText(t.detail.wholeLot.pickedChip)).toBeInTheDocument();
-    expect(
-      lotRow(detail, 'SYN-ML-A').queryByText(t.detail.wholeLot.recommended),
-    ).not.toBeInTheDocument();
     expect(lotRow(detail, 'SYN-ML-C').getByText(t.detail.wholeLot.pickedChip)).toBeInTheDocument();
-    expect(lotRow(detail, 'SYN-ML-C').getByText(t.detail.wholeLot.outside)).toBeInTheDocument();
   });
 
   it('T-7 피킹이 시작된 통째 요청 — 수량을 고칠 수 없다는 안내, 수량 칸은 읽기 전용 · 저장 없음', async () => {

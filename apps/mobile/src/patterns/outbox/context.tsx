@@ -33,6 +33,7 @@ import { flushQueue, type FlushResult, type OutboxTransport } from './send';
 export interface Outbox {
   loaded: boolean;
   pending: number;
+  pendingCountNow: () => number | null;
   pendingBytes: number;
   rejected: RejectedRecord[];
   countPending: (label: string) => number;
@@ -61,6 +62,9 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
   const [entries, setEntries] = useState<OutboxEntry[]>([]);
   const [rejected, setRejected] = useState<RejectedRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const queuedNow = useRef<number | null>(null);
+  const loadedNow = useRef(false);
+  const savingNow = useRef(0);
   const [responses, setResponses] = useState<ReadonlyMap<string, unknown>>(new Map());
   const discarded = useRef(0);
 
@@ -79,40 +83,61 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
   useEffect(() => {
     let cancelled = false;
 
-    void Promise.all([readQueue().catch(() => []), readRejected().catch(() => [])]).then(
-      ([stored, returned]) => {
-        if (!cancelled) {
-          setEntries(stored);
-          rejectedRef.current = returned;
-          setRejected(returned);
-          setLoaded(true);
-        }
-      },
-    );
+    const queued = inTurn(async () => {
+      const stored = await readQueue().catch(() => null);
+
+      if (!cancelled && stored !== null) {
+        queuedNow.current = stored.length;
+        setEntries(stored);
+      }
+    });
+
+    void Promise.all([queued, readRejected().catch(() => [])]).then(([, returned]) => {
+      if (!cancelled) {
+        rejectedRef.current = returned;
+        setRejected(returned);
+        loadedNow.current = true;
+        setLoaded(true);
+      }
+    });
 
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [inTurn]);
 
   const enqueue = useCallback(
     async (draft: OutboxDraft) => {
-      await inTurn(async () => {
-        const stored = await readQueue();
-        const next = appendEntry(stored, draft);
+      savingNow.current += 1;
 
-        await writeQueue(next);
-        setEntries(next);
-      });
+      try {
+        await inTurn(async () => {
+          const stored = await readQueue();
+          const next = appendEntry(stored, draft);
+
+          await writeQueue(next);
+          queuedNow.current = next.length;
+          setEntries(next);
+        });
+      } finally {
+        savingNow.current -= 1;
+      }
     },
     [inTurn],
   );
 
   const runFlush = useCallback(async (): Promise<FlushResult | null> => {
     let generation = 0;
-    const stored = await inTurn(() => {
+    const stored = await inTurn(async () => {
       generation = discarded.current;
-      return readQueue();
+      const read = await readQueue();
+
+      if (queuedNow.current === null) {
+        queuedNow.current = read.length;
+        setEntries(read);
+      }
+
+      return read;
     });
 
     if (stored.length === 0) {
@@ -159,6 +184,7 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
       const remaining = next.filter((entry) => !orphaned.has(entry.id));
 
       await writeQueue(remaining);
+      queuedNow.current = remaining.length;
       setEntries(remaining);
     });
 
@@ -186,6 +212,7 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
       await removeLocal(OUTBOX_REJECTED_BROKEN_KEY).catch(() => undefined);
       discarded.current += 1;
       rejectedRef.current = [];
+      queuedNow.current = 0;
       setEntries([]);
       setRejected([]);
     });
@@ -273,9 +300,18 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
     [responses],
   );
 
+  const pendingCountNow = useCallback(
+    () =>
+      loadedNow.current && queuedNow.current !== null
+        ? queuedNow.current + savingNow.current
+        : null,
+    [],
+  );
+
   const value = useMemo(
     () => ({
       loaded,
+      pendingCountNow,
       responseOf,
       pending: loaded ? entries.length : 0,
       pendingBytes,
@@ -290,6 +326,7 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
       discardAll,
     }),
     [
+      pendingCountNow,
       responseOf,
       countPending,
       pendingOf,

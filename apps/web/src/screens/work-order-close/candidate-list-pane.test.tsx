@@ -31,12 +31,10 @@ const row = (overrides: Partial<WorkOrderCloseCandidateRow> = {}): WorkOrderClos
   workOrderNo: 'SYN-WO-ALPHA',
   plannedStartLabel: '2026-12-01 08:00',
   itemLabel: 'SYN-ITEM-ALPHA',
-  statusCode: 'IN_PROGRESS',
   statusLabel: '진행',
   quantityLabel: '12.5 SYN-EA',
   goodQtyLabel: '4 SYN-EA',
   achievementLabel: '32%',
-  completionJudgmentCode: 'UNDER',
   judgmentLabel: '미달',
   ...overrides,
 });

@@ -108,7 +108,6 @@ export const RevisionPane = ({
     {
       key: 'statusCode',
       header: t.fields.status,
-      align: 'center',
       width: '96px',
       render: (row) => {
         const status = resolveRoutingStatus(row.statusCode);

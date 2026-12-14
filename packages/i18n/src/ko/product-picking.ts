@@ -241,6 +241,7 @@ export const productPicking = {
     NOT_INSPECTED: (lotNo: string) => `미검사 LOT ${lotNo}`,
     REJECTED: (lotNo: string) => `불합격 LOT ${lotNo}`,
     HELD: (lotNo: string) => `보류 LOT ${lotNo}`,
+    LOT_ON_HOLD: (lotNo: string) => `품질 보류 LOT ${lotNo}`,
     SALES_ORDER_LINE_CANCELLED: (lineNo: number) =>
       `라인 ${String(lineNo)} 수주 라인이 취소되었습니다. 담당자에게 문의해 주세요`,
     ALREADY_COMPLETED: '이미 출하 완료된 요청서입니다',

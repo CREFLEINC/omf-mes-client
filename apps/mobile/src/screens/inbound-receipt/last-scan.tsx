@@ -4,7 +4,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { Button } from '../../patterns/button';
 import { parseMaterialLotNo } from '../../patterns/material-lot-no';
-import { qtyNumber } from './lot-format';
+import { qtyNumber, qtyText } from './lot-format';
 import type { ScanLine } from './receipt';
 import '../../patterns/scan-result.css';
 import { FitName } from '../../patterns/fit-name';
@@ -36,10 +36,18 @@ export const LastScan = ({ line, detail, canUndo, onUndo, onDismiss }: LastScanP
     const uom = detail?.uomCode ?? '';
 
     return (
-      <section className="last-scan" data-kind="ok" aria-label={t.last.ok}>
+      <section
+        className="last-scan"
+        data-kind="ok"
+        data-over={line.overQty > 0}
+        aria-label={t.last.ok}
+      >
         <p className="last-scan__bar">
           <Icon name="check_circle" size={20} />
           <span>{t.last.ok}</span>
+          {line.overQty > 0 ? (
+            <span className="last-scan__tag">{t.last.over(qtyText(line.overQty, uom))}</span>
+          ) : null}
           <Button
             className="last-scan__undo"
             variant="outlined"

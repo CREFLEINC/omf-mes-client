@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 import { renderWithProviders } from '../../test/api-harness';
 import { FINAL, IQC_PENDING, PLANT, READY, RECEIVING, ROUTE, workRecordStub } from './fixtures';
+import type { WorkRecordLot } from './forward-contract';
 import { SessionProvider } from '../../patterns/session';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { InboundWorkRecordScreen } from './screen';
@@ -38,7 +39,7 @@ const drawer = async (inboundLotNo: string) => {
   return pane;
 };
 
-describe('W-01-16 입하/입고 작업 기록 — 쪽 나눔(성능 점검 중-3)', () => {
+describe('W-01-16 입고 마감 — 쪽 나눔(성능 점검 중-3)', () => {
   const many = Array.from({ length: 25 }, (_, index) => ({
     ...READY,
     inboundLotId: 9500 + index,
@@ -76,7 +77,7 @@ describe('W-01-16 입하/입고 작업 기록 — 쪽 나눔(성능 점검 중-3
   });
 });
 
-describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
+describe('W-01-16 입고 마감 — 목록', () => {
   it('US8-1 보기 선택칸에 마감 승인 대기가 서고, 마감 승인 대기 행에 자동 마감 · 입하/입고 수량이 나타나고 P/O 매칭 열은 없다', async () => {
     setup();
 
@@ -85,8 +86,8 @@ describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
 
     expect(screen.queryByRole('columnheader', { name: 'P/O 매칭' })).toBeNull();
     expect(within(row).queryByText('0031/10: 300')).toBeNull();
-    expect(within(row).getByText('Wait')).toBeVisible();
-    expect(within(row).getByText('Closed')).toBeVisible();
+    expect(within(row).getByText(t.list.readyChip)).toBeVisible();
+    expect(within(row).getByText(t.list.autoClosed)).toBeVisible();
     expect(within(row).getAllByText('2,050')).toHaveLength(2);
     expect(screen.getByRole('columnheader', { name: t.list.columns.status })).toBeVisible();
   });
@@ -122,7 +123,7 @@ describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
     await user.click(screen.getByRole('option', { name: t.views.prog }));
 
     const row = await rowOf(IQC_PENDING.inboundLotNo);
-    expect(within(row).getByText('Active 2')).toBeVisible();
+    expect(within(row).getByText(t.blockers.IQC_IN_PROGRESS(2))).toBeVisible();
     const receiving = await rowOf(RECEIVING.inboundLotNo);
     expect(within(receiving).getByText(t.list.receiving)).toBeVisible();
     expect(screen.getByRole('columnheader', { name: t.list.columns.reason })).toBeVisible();
@@ -145,7 +146,7 @@ describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
   });
 });
 
-describe('W-01-16 입하/입고 작업 기록 — 상세', () => {
+describe('W-01-16 입고 마감 — 상세', () => {
   it('US8-1 상세에 마감 점검 줄 · P/O 라인 발주량 · 이전 받은 양 · 이번 매칭, P/O 없음, 자재 관리 LOT 가 서고 허용치 · 남은 한도 · 합계는 [매칭 수정] 중에만', async () => {
     const { user } = setup();
 
@@ -245,7 +246,53 @@ describe('W-01-16 입하/입고 작업 기록 — 상세', () => {
   });
 });
 
-describe('W-01-16 입하/입고 작업 기록 — 조회 조건', () => {
+describe('W-01-16 입고 마감 — 외자 통관번호 확인', () => {
+  const CUSTOMS_READY: WorkRecordLot = {
+    ...READY,
+    customsMissing: [
+      {
+        purchaseOrderLineId: 505,
+        erpPurchaseOrderNo: 'PO-SYN-0031',
+        lineNo: 5,
+        itemCode: 'SYN-ITEM-05',
+        itemName: '합성 품목 마',
+      },
+    ],
+  };
+
+  it('통관번호가 빈 외자 줄이 있으면 목록에 「통관번호 확인」, 상세에 줄과 안내를 보이고 [최종 마감]은 막지 않는다', async () => {
+    const stub = workRecordStub({ rows: [CUSTOMS_READY] });
+    renderWithProviders(
+      <SessionProvider>
+        <InboundWorkRecordScreen />
+      </SessionProvider>,
+      {
+        session: SYNTHETIC_SESSION,
+        fetch: stub.fetch,
+        route: `${ROUTE}&open=${String(CUSTOMS_READY.inboundLotId)}`,
+      },
+    );
+
+    const row = await rowOf(CUSTOMS_READY.inboundLotNo);
+    expect(within(row).getByText(t.list.customsChip)).toBeVisible();
+    const pane = await drawer(CUSTOMS_READY.inboundLotNo);
+    expect(within(pane).getByText(t.detail.customsTitle)).toBeVisible();
+    expect(
+      within(pane).getByText(t.detail.customsLine('PO-SYN-0031', 5, 'SYN-ITEM-05', '합성 품목 마')),
+    ).toBeVisible();
+    expect(within(pane).getByRole('button', { name: t.detail.finalize })).toBeEnabled();
+  });
+
+  it('빈 줄이 없으면 알림이 없다', async () => {
+    setup(`${ROUTE}&open=${String(READY.inboundLotId)}`);
+
+    const pane = await drawer(READY.inboundLotNo);
+    expect(within(pane).queryByText(t.detail.customsTitle)).toBeNull();
+    expect(screen.queryByText(t.list.customsChip)).toBeNull();
+  });
+});
+
+describe('W-01-16 입고 마감 — 조회 조건', () => {
   const PLANT_2 = { ...PLANT, plantId: 8402, plantCode: 'G2', plantName: '합성 2공장' };
   const setupPlants = (route = ROUTE) => {
     const stub = workRecordStub({ plants: [PLANT, PLANT_2] });

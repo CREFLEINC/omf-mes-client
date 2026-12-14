@@ -211,7 +211,6 @@ export const LocationList = ({
     {
       key: 'placed',
       header: t.locations.placed,
-      align: 'center',
       width: widths.placed,
       render: (row) =>
         !isPlaceable(row.location) ? null : isPlaced(row.location.locationId) ? (

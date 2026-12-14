@@ -11,7 +11,6 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { ListTable } from '../list-table';
-import { SERVER_STATUS_WORDS, statusWord } from '../status-words';
 import { PaneListHead, type PaneCollapse } from '../po-board';
 import { ApiRequestError } from '../request';
 import { LIST_PAGE_SIZE } from './queries';
@@ -126,16 +125,11 @@ export const TraceLotList = ({
     },
     {
       key: 'status',
-      align: 'center',
       header: t.list.columns.status,
       width: '96px',
       render: (entry) => (
         <Chip variant="status" size="sm" status={lotStatusTone(entry.row.lot.statusCode)}>
-          {statusWord(
-            SERVER_STATUS_WORDS.LOT_STATUS,
-            entry.row.lot.statusCode,
-            statusName(entry.row.lot.statusCode),
-          )}
+          {statusName(entry.row.lot.statusCode)}
         </Chip>
       ),
     },

@@ -122,6 +122,7 @@ export type ScanLine =
       lotId: number | null;
       qty: number | null;
       autoClosed: boolean;
+      overQty: number;
     }
   | { kind: 'duplicate'; id: string; lotNo: string; inboundLotId: number }
   | { kind: 'offline'; id: string; lotNo: string }
@@ -151,6 +152,7 @@ const REJECTION_CODES: readonly InboundLotReceiveRejectionCode[] = [
   'ALREADY_RECEIVED',
   'VOIDED',
   'NOT_MATERIAL_LOT',
+  'PURCHASE_ORDER_FULLY_RECEIVED',
 ];
 
 export const rejectionCodeOf = (error: ApiError): InboundLotReceiveRejectionCode | null => {
@@ -158,6 +160,9 @@ export const rejectionCodeOf = (error: ApiError): InboundLotReceiveRejectionCode
 
   return REJECTION_CODES.find((each) => each === code) ?? null;
 };
+
+export const fullyReceivedOrderOf = (error: ApiError): string | null =>
+  (error.kind === 'stateLocked' ? error.rejectedLots?.[0]?.purchaseOrderNo : null) ?? null;
 
 export const registeredInOf = (
   details: readonly (InboundLotDetail | undefined)[],

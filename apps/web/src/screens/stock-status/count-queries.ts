@@ -4,7 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { masterName } from '../../patterns/master-name';
+import { codeValueName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import { useStockScopeItemTypes } from '../../patterns/stock-scope';
 import { fetchVarianceLines, stockAdjustKeys } from '../stock-adjust/queries';
@@ -244,7 +244,9 @@ export const useCountStatusNames = (): ReadonlyMap<string, string> => {
         }),
       );
 
-      return new Map(data.items.map((item) => [item.code, masterName(item, item.codeName)]));
+      return new Map(
+        data.items.map((item) => [item.code, codeValueName(COUNT_STATUS_GROUP, item)]),
+      );
     },
   });
 

@@ -4,9 +4,8 @@ import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { ListEmpty } from '../../patterns/list-empty';
-import { ListTable, useInListTable } from '../../patterns/list-table';
+import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
-import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import { SHIPMENT_STATUS_CANCELLED } from './codes';
 import type { ListPageSize } from './filters';
 import { PageNav } from './page-nav';
@@ -34,20 +33,15 @@ export const statusText = (lookup: LookupSource, code: string): string => {
   return label === messages.common.reference.unknown || label === '' ? code : label;
 };
 
-export const StatusChip = ({ lookup, code }: { lookup: LookupSource; code: string }) => {
-  const inTable = useInListTable();
-  const label = statusText(lookup, code);
-
-  return (
-    <Chip
-      variant="status"
-      status={code === SHIPMENT_STATUS_CANCELLED ? 'error' : undefined}
-      size="sm"
-    >
-      {inTable ? statusWord(SERVER_STATUS_WORDS.SHIPMENT_STATUS, code, label) : label}
-    </Chip>
-  );
-};
+export const StatusChip = ({ lookup, code }: { lookup: LookupSource; code: string }) => (
+  <Chip
+    variant="status"
+    status={code === SHIPMENT_STATUS_CANCELLED ? 'error' : undefined}
+    size="sm"
+  >
+    {statusText(lookup, code)}
+  </Chip>
+);
 
 const dash = t.values.notAvailable;
 
@@ -113,9 +107,8 @@ export const ShipmentList = ({
     },
     {
       key: 'status',
-      align: 'center',
       header: t.fields.status,
-      width: '88px',
+      width: '128px',
       render: (row) => <StatusChip lookup={statusLookup} code={row.statusCode} />,
     },
   ];

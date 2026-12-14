@@ -243,7 +243,6 @@ export const ErpEmployeeScreen = () => {
     {
       key: 'statusCode',
       header: t.table.statusCode,
-      align: 'center',
       width: '96px',
       render: (row) =>
         statusWord(SERVER_STATUS_WORDS.APP_USER_STATUS, row.statusCode, row.statusCode),
@@ -251,7 +250,6 @@ export const ErpEmployeeScreen = () => {
     {
       key: 'isActive',
       header: t.table.isActive,
-      align: 'center',
       width: '96px',
       render: (row) => <ActiveChip isActive={row.isActive} />,
     },

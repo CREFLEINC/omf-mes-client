@@ -255,7 +255,7 @@ export const DetailPane = ({
                 {tab === 'RECEIVED' ? (
                   <>
                     <td>{lot.supplierLotNo ?? '—'}</td>
-                    <td data-align="center">{statusChip(lot)}</td>
+                    <td>{statusChip(lot)}</td>
                     <td data-align="center">{formatAt(lot.receivedAt) ?? '—'}</td>
                     <td data-align="center">{labelCell(lot)}</td>
                   </>
@@ -270,7 +270,7 @@ export const DetailPane = ({
                 )}
                 {tab === 'VOIDED' && (
                   <>
-                    <td data-align="center">{statusChip(lot)}</td>
+                    <td>{statusChip(lot)}</td>
                     <td data-align="center">{formatAt(lot.voidedAt) ?? '—'}</td>
                     <td data-align="center">{labelCell(lot)}</td>
                   </>

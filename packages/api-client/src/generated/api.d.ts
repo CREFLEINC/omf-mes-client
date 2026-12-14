@@ -8707,6 +8707,89 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/integration/erp-sync/purchase-order-lines/{purchaseOrderLineId}/customs-clearance': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        purchaseOrderLineId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    /** 외자 발주 라인의 통관번호 고르기 */
+    put: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          purchaseOrderLineId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['CustomsClearanceSelect'];
+        };
+      };
+      responses: {
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CustomsClearanceSelected'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/integration/erp-sync/purchase-orders/{purchaseOrderId}/customs-clearances:fetch': {
     parameters: {
       query?: never;
@@ -33703,7 +33786,7 @@ export interface paths {
             'application/json': components['schemas']['ErrorResponse'];
           };
         };
-        /** @description 권한 없음 — IQC(W-01-01)·OQC(W-04-03) 판정 화면. 근거: omf-all-around#493 */
+        /** @description 권한 없음 — IQC 판정 화면(W-01-01). 입하 LOT 검사 의뢰만 받는다. 근거: omf-all-around#493 */
         403: {
           headers: {
             [name: string]: unknown;
@@ -54478,6 +54561,34 @@ export interface components {
       } | null;
     };
     /** @description 통관번호 받아오기 결과 — 취소 안 된 라인마다 한 줄, 라인번호 순. 장부 P-143 */
+    CustomsClearanceSelect: {
+      customsClearanceNo: string;
+      customsClearanceSeq: number;
+    };
+    CustomsClearanceSelected: {
+      /** Format: int64 */
+      purchaseOrderLineId: number;
+      customsClearanceNo: string;
+      customsClearanceSeq: number;
+      /** Format: date-time */
+      customsClearanceFetchedAt: string;
+    };
+    InboundLotCustomsMissingLine: {
+      /** Format: int64 */
+      purchaseOrderLineId: number;
+      erpPurchaseOrderNo: string;
+      lineNo: number;
+      itemCode: string;
+      itemName: string;
+    };
+    InboundLotCustomsMissing: components['schemas']['InboundLotCustomsMissingLine'] & {
+      /** @enum {string} */
+      result: 'NOT_FOUND' | 'MULTIPLE' | 'ERP_ERROR';
+      candidates: {
+        customsClearanceNo: string;
+        customsClearanceSeq: number;
+      }[];
+    };
     CustomsClearanceFetchResult: {
       /**
        * Format: int64
@@ -58464,16 +58575,16 @@ export interface components {
        */
       uomId: number;
       /**
-       * @description 품질 상태. 정상 · 불량 · 검사 대기 · 폐기 네 가지다. ⚠ 값 집합은 확정이나 코드 문자열이 아직 정해지지 않아 enum 을 못 박지 않는다 — 서버가 내려주는 선택지를 그대로 쓴다. ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=LOT_STATUS 로 받는다(NORMAL·DEFECTIVE·INSPECTION_PENDING·SCRAPPED). 근거: 공유계약 G-32
+       * @description 품질 상태. 정상 · 불량 · 검사 대기 · 폐기 네 가지다. ⭐ 제품 입고(receiptTypeCode PRODUCT)는 안 보내도 된다 — 서버가 그 LOT 의 지금 판정으로 정하고 보낸 값은 쓰지 않는다(정상·검사 대기 → 그대로 · 가용, 불량 → 불량 · 보류이고 불량창고만, 폐기 LOT 은 400 STATE_LOCKED). 그 밖의 입고는 필수다(빠지면 400 REQUIRED). ⚠ 값 집합은 확정이나 코드 문자열이 아직 정해지지 않아 enum 을 못 박지 않는다 — 서버가 내려주는 선택지를 그대로 쓴다. ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=LOT_STATUS 로 받는다(NORMAL·DEFECTIVE·INSPECTION_PENDING·SCRAPPED). 근거: 공유계약 G-32
        * @example NORMAL
        */
-      qualityStatusCode: string;
+      qualityStatusCode?: string;
       /**
        * @description 재고 상태. 가용(AVAILABLE) · 운송중(IN_TRANSIT) · 보류(ON_HOLD) · 차단(BLOCKED) 네 가지다.
        * @example AVAILABLE
        * @enum {string}
        */
-      inventoryStatusCode: 'AVAILABLE' | 'IN_TRANSIT' | 'ON_HOLD' | 'BLOCKED';
+      inventoryStatusCode?: 'AVAILABLE' | 'IN_TRANSIT' | 'ON_HOLD' | 'BLOCKED';
       /**
        * Format: int64
        * @description 이 값은 입고 전기 시점의 장부 위치다 — 적치 판정에는 쓰이지 않는다. 실물이 적치 위치로 가서 이 값과 달라지면 M-01-07·M-01-10 으로 조정한다(W-01-10 §5-2).
@@ -61138,7 +61249,7 @@ export interface components {
       /** @description 단위 코드. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       uomCode?: string;
       /**
-       * @description 통째 줄만 — 출고 예정(출고 뒤에는 출고 = issuedQty). 피킹이 0건이면 추천 LOT 합, 아니면 집은 합. 그 밖 줄은 null. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+       * @description 통째 줄만 — 출고 예정(출고 뒤에는 출고 = issuedQty). 피킹이 0건이면 창고에서 나갈 양 = max(requestedQty − 받은 넘김·이관 예정 몫, 0), 아니면 집은 합. 그 밖 줄은 null. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
        * @example 200
        */
       plannedIssueQty?: number | null;
@@ -61147,7 +61258,7 @@ export interface components {
        * @example 50
        */
       excessQty?: number | null;
-      /** @description 통째 요청 상세만 — 줄 아래 LOT(나갔으면 출고 수량, 집었으면 집은 수량, 피킹 0건이면 추천 LOT 계획 수량). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+      /** @description 통째 요청 상세만 — 줄 아래 LOT(나갔으면 출고 수량, 집었으면 집은 수량). 집기 전에는 빈 목록. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
       lots?: {
         lotNo: string;
         locationCode: string;
@@ -61412,6 +61523,11 @@ export interface components {
        * @example 0
        */
       pickedLotCount: number;
+      /**
+       * @description 집을 재고 있음 — 열린 통째 지시서만 거짓일 수 있다: 집은 줄이 없고, 이 지시서가 맡은 남은 양이 있는 품목 가운데 이 생산 창고에 집을 수 있는 LOT 이 하나도 없다. 그 밖 지시서는 참.
+       * @example true
+       */
+      stockAvailable: boolean;
     };
     PickingOrderDetailResponse: {
       pickingOrder: components['schemas']['PickingOrder'];
@@ -63571,11 +63687,14 @@ export interface components {
       finalizable: boolean;
       /** @description 최종 마감을 막는 것(R-24) — RECEIVED·ON_FINALIZE 이고 마감 승인 대기가 아닐 때만 찬다. 입하 중·최종 마감·폐기·이전 데이터·마감 승인 대기면 빈 배열(C6 — 「진행 중」 목록의 이유 칸) */
       finalizeBlockers: components['schemas']['InboundLotFinalizeBlocker'][];
+      customsMissing: components['schemas']['InboundLotCustomsMissingLine'][];
       lotProgress: components['schemas']['InboundLotLotProgress'];
       /** @enum {string} */
       erpSendModeCode: 'PER_RECEIPT' | 'ON_FINALIZE';
       /** @description 해제·마감의 versionNo 로 보낸다. 받기마다 오른다 */
       versionNo: number;
+      /** @description 같은 공장·공급사·품목·단위의 열린 P/O 라인 남은 한도 합 Σ max(0, 발주 + 초과 허용 − 받은 양). 입하 중(RECEIVING)에만 receivedQty 와 견준다 */
+      openPoQty: number;
     };
     /** @description 입하 LOT 상세의 자재 관리 LOT 한 개(피처 005 §2 lots[]) */
     InboundLotMaterialLot: {
@@ -63679,6 +63798,8 @@ export interface components {
         receivedQty: number;
         /** @description 이 받기 뒤 그 입하 LOT 의 자재 관리 LOT 수(C2 정함 — 「IL-… 에 추가 (n개째)」) */
         lotCount: number;
+        /** @description 같은 공장·공급사·품목·단위의 열린 P/O 라인 남은 한도 합 Σ max(0, 발주 + 초과 허용 − 받은 양). 입하 중(RECEIVING)에만 receivedQty 와 견준다 */
+        openPoQty: number;
         /** @description 이 받기가 등록한 자재 관리 LOT */
         lots: {
           /** Format: int64 */
@@ -63705,11 +63826,17 @@ export interface components {
          * @description ALREADY_RECEIVED = 이미 입하된 LOT(다른·같은 입하 LOT 에 등록됨, 또는 이전 데이터) · VOIDED = 폐기된 대기 LOT · NOT_MATERIAL_LOT = 자재 관리 LOT 이 아님(생산 LOT 등)
          * @enum {string}
          */
-        reasonCode: 'ALREADY_RECEIVED' | 'VOIDED' | 'NOT_MATERIAL_LOT';
+        reasonCode:
+          | 'ALREADY_RECEIVED'
+          | 'VOIDED'
+          | 'NOT_MATERIAL_LOT'
+          | 'PURCHASE_ORDER_FULLY_RECEIVED';
         /** @description 그 LOT 이 이미 속한 입하 LOT 번호 — 없으면(폐기·이전 데이터·자재 관리 LOT 아님) null. 화면이 「{입하 LOT}(입하 중|입하 완료)에 이미 등록된 LOT」을 그 카드 없이 그린다 */
         inboundLotNo: string | null;
         /** @description 그 입하 LOT 의 상태(INBOUND_LOT_STATUS — RECEIVING·RECEIVED·FINALIZED·VOIDED). 입하 LOT 이 없으면 null */
         inboundLotStatusCode: string | null;
+        /** @description PURCHASE_ORDER_FULLY_RECEIVED 일 때 그 LOT 의 P/O 번호 — 다른 까닭이면 null */
+        purchaseOrderNo: string | null;
       }[];
     };
     InboundLotUnregister: {
@@ -64868,7 +64995,7 @@ export interface components {
        */
       remainingQty: number;
       /**
-       * @description 출고 예정 — 지시서에 피킹이 0건이면 추천 줄 계획 합, 아니면 집은 합
+       * @description 출고 예정 — 지시서에 피킹이 0건이면 «지금 완료하면 나갈 양»(완료 미리보기 items[].issueQty 와 같다), 아니면 집은 합
        * @example 200
        */
       plannedIssueQty: number;
@@ -64887,6 +65014,15 @@ export interface components {
        * @example false
        */
       noLotLeft: boolean;
+      /** @description 위치 안내 — 열린 지시서에서 이 품목의 남은 양만큼 지금 나갈 LOT 의 위치(완료 미리보기와 같은 배정 · 오래된 순 · 같은 위치는 합침). LOT 번호는 싣지 않는다 — 안내일 뿐 막지 않는다. 남은 양이 없거나 닫힌 지시서면 빈 배열 */
+      locations: components['schemas']['PickingItemLocation'][];
+    };
+    PickingItemLocation: {
+      /** Format: int64 */
+      locationId: number;
+      locationCode: string;
+      /** @description 그 위치에서 나갈 양(LOT 통째 합) */
+      qty: number;
     };
     /** @description 피킹 지시 쓰기의 409 — 저장 충돌(ConflictResponse)에 업무 사유 code 를 더한다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
     PickingConflictResponse: {
@@ -76706,6 +76842,8 @@ export interface components {
         /** @example 1 */
         HELD?: number;
         /** @example 1 */
+        LOT_ON_HOLD?: number;
+        /** @example 1 */
         SALES_ORDER_LINE_CANCELLED?: number;
         /** @example 1 */
         ALREADY_COMPLETED?: number;
@@ -77534,7 +77672,7 @@ export interface components {
       /** @example BOX-0001 */
       managementCode: string | null;
     };
-    /** @description 출하 완료를 막는 이유(FR-016). SALES_ORDER_LINE_CANCELLED 는 「담당자에게 문의」 안내만 — 푸는 경로가 없다(FR-028b). */
+    /** @description 출하 완료를 막는 이유(FR-016). SALES_ORDER_LINE_CANCELLED 는 「담당자에게 문의」 안내만 — 푸는 경로가 없다(FR-028b). LOT_ON_HOLD 는 피킹한 LOT 에 열린 보류가 있거나 품질 상태가 정상(NORMAL)이 아니다(피킹 뒤 걸린 의심 보류·클레임 등) — OQC 보류 판정(HELD)과 따로 낸다. 품질팀이 보류를 해제하거나 PDA [빼기]로 그 LOT 을 빼면 풀린다. */
     ShipmentCompletionBlocker: {
       /**
        * @example NOT_INSPECTED
@@ -77545,6 +77683,7 @@ export interface components {
         | 'NOT_INSPECTED'
         | 'REJECTED'
         | 'HELD'
+        | 'LOT_ON_HOLD'
         | 'SALES_ORDER_LINE_CANCELLED'
         | 'ALREADY_COMPLETED';
       /**
@@ -77553,7 +77692,7 @@ export interface components {
        */
       lineNo?: number;
       /**
-       * @description NOT_INSPECTED·REJECTED·HELD 의 LOT
+       * @description NOT_INSPECTED·REJECTED·HELD·LOT_ON_HOLD 의 LOT
        * @example LOT-0001
        */
       lotNo?: string;

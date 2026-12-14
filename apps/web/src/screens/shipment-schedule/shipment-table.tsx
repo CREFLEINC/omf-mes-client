@@ -6,10 +6,9 @@ import { CutHint } from '../../patterns/cut-hint';
 import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
-import { statusWord, type StatusWord } from '../../patterns/status-words';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { CONTRACT_SORT_KEYS, toSortState, type SortKey } from './sort';
-import { ERP_SEND_WORDS, PROGRESS_WORDS, progressLabel } from './status-options';
+import { progressLabel } from './status-options';
 import { localToday, readinessOf, type ShipmentRequestView } from './types';
 
 const t = messages.shipmentSchedule;
@@ -59,25 +58,25 @@ const renderReadiness = (row: ShipmentRequestView, today: string): ReactNode => 
     case 'blocked':
       return (
         <Chip variant="status" status="error" size="sm">
-          {`${'Blocked' satisfies StatusWord} ${String(mark.count)}`}
+          {t.values.blocked(mark.count)}
         </Chip>
       );
     case 'delayed':
       return (
         <Chip variant="status" status="warning" size="sm">
-          {'Late' satisfies StatusWord}
+          {t.values.delayed}
         </Chip>
       );
     case 'notInspected':
       return (
         <Chip variant="status" size="sm">
-          {`${'No QC' satisfies StatusWord} ${String(mark.count)}`}
+          {t.values.judgmentNotInspected(mark.count)}
         </Chip>
       );
     case 'ready':
       return (
         <Chip variant="status" status="success" size="sm">
-          {'Wait' satisfies StatusWord}
+          {t.values.completionReady}
         </Chip>
       );
   }
@@ -85,7 +84,7 @@ const renderReadiness = (row: ShipmentRequestView, today: string): ReactNode => 
 
 const renderErp = (status: ShipmentRequestView['erpSendStatus']): ReactNode => {
   if (status === null || status === undefined) return t.values.empty;
-  const label = ERP_SEND_WORDS[status];
+  const label = t.bu012.erpStatus[status];
   if (status === 'SEND_ERROR') {
     return (
       <Chip variant="status" status="error" size="sm">
@@ -151,16 +150,11 @@ export const ShipmentTable = ({
     },
     {
       key: 'progress',
-      align: 'center',
       header: t.table.progress,
-      width: '88px',
+      width: '128px',
       render: (row) => (
         <Chip variant="status" status={progressTone(row.shipmentProgressCode)} size="sm">
-          {statusWord(
-            PROGRESS_WORDS,
-            row.shipmentProgressCode,
-            progressLabel(row.shipmentProgressCode),
-          )}
+          {progressLabel(row.shipmentProgressCode)}
         </Chip>
       ),
     },
@@ -173,14 +167,12 @@ export const ShipmentTable = ({
     },
     {
       key: 'readiness',
-      align: 'center',
       header: t.board.readiness,
       width: '88px',
       render: (row) => renderReadiness(row, today),
     },
     {
       key: 'erpSendStatus',
-      align: 'center',
       header: t.bu012.erpSend,
       width: '96px',
       render: (row) => renderErp(row.erpSendStatus),

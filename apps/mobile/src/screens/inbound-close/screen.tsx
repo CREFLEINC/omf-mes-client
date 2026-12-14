@@ -13,6 +13,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { useBackStep } from '../../patterns/back-step';
 import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
+import { receivingOverQty } from '../../patterns/po-over';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { useOnlineStatus } from '../../patterns/online-status';
@@ -346,6 +347,11 @@ export const InboundCloseScreen = () => {
                       : t.closeDialog.withoutIqcRecord
                 }${t.closeDialog.rest}`}
               </p>
+              {receivingOverQty(target) > 0 ? (
+                <p className="inbound-close__text inbound-close__over">
+                  {t.closeDialog.over(formatQty(receivingOverQty(target), target.uomCode))}
+                </p>
+              ) : null}
             </ConfirmDialog>
             {dialog?.kind === 'unregister' ? (
               <ConfirmDialog
