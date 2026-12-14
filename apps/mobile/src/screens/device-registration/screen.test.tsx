@@ -652,6 +652,64 @@ describe('기기 등록 화면', () => {
     );
   });
 
+  it('촬영을 시작하고 한동안 읽은 것이 없으면 검은 화면일 때 할 일을 말한다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const camera = stubCamera();
+      renderWithProviders(<DeviceRegistrationScreen camera={camera} />, {
+        fetch: createStubFetch([]),
+      });
+
+      await waitFor(() => expect(camera.opened()).toBe(1));
+      expect(
+        screen.queryByText('카메라 화면이 검게 보이면 다시 시도해 주세요'),
+      ).not.toBeInTheDocument();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(9_000);
+      });
+      expect(
+        screen.queryByText('카메라 화면이 검게 보이면 다시 시도해 주세요'),
+      ).not.toBeInTheDocument();
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1_500);
+      });
+      expect(screen.getByText('카메라 화면이 검게 보이면 다시 시도해 주세요')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+      await waitFor(() => expect(camera.opened()).toBe(2));
+      await waitFor(() => expect(camera.closed()).toBe(1));
+      expect(
+        screen.queryByText('카메라 화면이 검게 보이면 다시 시도해 주세요'),
+      ).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('직접 입력으로 바꾸면 검은 화면 안내를 띄우지 않는다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const camera = stubCamera();
+      renderWithProviders(<DeviceRegistrationScreen camera={camera} />, {
+        fetch: createStubFetch([]),
+      });
+
+      await waitFor(() => expect(camera.opened()).toBe(1));
+      fireEvent.click(screen.getByRole('button', { name: '등록 코드 직접 입력' }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(15_000);
+      });
+
+      expect(
+        screen.queryByText('카메라 화면이 검게 보이면 다시 시도해 주세요'),
+      ).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('카메라가 열리다 실패하면 잠시 못 쓴다고 말하고 다시 시도하게 한다', async () => {
     let opens = 0;
     const camera: QrCamera = {

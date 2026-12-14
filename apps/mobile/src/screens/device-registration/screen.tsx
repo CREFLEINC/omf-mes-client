@@ -13,6 +13,8 @@ import { useRegistrationFlow } from './registration';
 import './screen.css';
 
 const t = messages.deviceRegistration;
+
+const CAMERA_STALL_MS = 10_000;
 const server = messages.shellHome.settings.server;
 
 const DeviceInfo = () => {
@@ -62,6 +64,7 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
     cameraEnabled,
   } = useRegistrationFlow({ camera });
   const [code, setCode] = useState('');
+  const [stalled, setStalled] = useState(false);
 
   const scanning = phase === 'scanning';
   const settled = phase === 'receiving' || phase === 'registered';
@@ -76,6 +79,21 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
 
     return () => {
       root.classList.remove('camera-open');
+    };
+  }, [scanning]);
+
+  useEffect(() => {
+    if (!scanning) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      setStalled(true);
+    }, CAMERA_STALL_MS);
+
+    return () => {
+      clearTimeout(timer);
+      setStalled(false);
     };
   }, [scanning]);
 
@@ -111,6 +129,18 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
 
       {phase === 'unsupported' ? (
         <AlertBanner variant="error" title={t.camera.unsupported} />
+      ) : null}
+
+      {scanning && stalled ? (
+        <AlertBanner
+          variant="info"
+          title={t.camera.stalled}
+          action={
+            <Button variant="outlined" onClick={retry}>
+              {t.retry}
+            </Button>
+          }
+        />
       ) : null}
 
       {phase === 'camera-failed' ? (

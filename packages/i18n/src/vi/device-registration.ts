@@ -17,6 +17,7 @@ export const deviceRegistration: Translated<typeof ko.deviceRegistration> = {
     preparing: 'Đang chuẩn bị camera',
     unsupported: 'Máy này không dùng được nhận dạng camera',
     failed: 'Tạm thời không dùng được camera',
+    stalled: 'Nếu màn hình camera bị đen, hãy thử lại',
     denied: 'Không có quyền camera nên không đọc được mã QR đăng ký',
   },
   localNetwork: {
