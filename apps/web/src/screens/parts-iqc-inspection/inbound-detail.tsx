@@ -560,18 +560,16 @@ export const InboundDetail = ({
                       uomCode={uomCode}
                       canLink={!confirmed}
                       action={
-                        confirmed ? null : (
-                          <Button
-                            size="md"
-                            disabled={
-                              lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 상세 정보 탭 「자재 관리 LOT (0건)」이 사유다
-                            }
-                            leadingIcon={<Icon name="attach_file" size={18} aria-hidden />}
-                            onClick={() => setAttachOpen({})}
-                          >
-                            {ta.open}
-                          </Button>
-                        )
+                        <Button
+                          size="md"
+                          disabled={
+                            lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 상세 정보 탭 「자재 관리 LOT (0건)」이 사유다
+                          }
+                          leadingIcon={<Icon name="attach_file" size={18} aria-hidden />}
+                          onClick={() => setAttachOpen({})}
+                        >
+                          {ta.open}
+                        </Button>
                       }
                     />
                   </section>
@@ -751,6 +749,7 @@ export const InboundDetail = ({
           uomCode={uomCode}
           scannedLotId={scanOpen?.lotId ?? null}
           {...(attachOpen.lotIds === undefined ? {} : { preselectedLotIds: attachOpen.lotIds })}
+          lotRequired={confirmed}
           onClose={() => setAttachOpen(null)}
         />
       )}

@@ -502,6 +502,7 @@ export const InboundAttachDialog = ({
   uomCode,
   scannedLotId = null,
   preselectedLotIds,
+  lotRequired = false,
   onClose,
 }: {
   inspectionRequestId: number;
@@ -509,6 +510,8 @@ export const InboundAttachDialog = ({
   uomCode: string;
   scannedLotId?: number | null;
   preselectedLotIds?: readonly number[];
+  /** 판정 확정 뒤에는 검사 의뢰에 붙일 수 없어 LOT 을 하나 이상 골라야 한다(#493). */
+  lotRequired?: boolean;
   onClose: () => void;
 }) => {
   const { client } = useApiClient();
@@ -542,7 +545,7 @@ export const InboundAttachDialog = ({
 
   const save = async (): Promise<void> => {
     setTried(true);
-    if (files.length === 0 || hasPrecheckError) return;
+    if (files.length === 0 || hasPrecheckError || (lotRequired && lotIds.length === 0)) return;
     const targets: { type: 'LOT' | 'INSPECTION_REQUEST'; id: number }[] =
       lotIds.length === 0
         ? [{ type: 'INSPECTION_REQUEST', id: inspectionRequestId }]
@@ -684,7 +687,8 @@ export const InboundAttachDialog = ({
           uomCode={uomCode}
           value={lotIds}
           heading={t.lotHeading}
-          required={false}
+          required={lotRequired}
+          error={lotRequired && tried && lotIds.length === 0 ? t.lotRequired : null}
           disabled={saving}
           onChange={setLotIds}
         />
