@@ -30521,12 +30521,23 @@ dialog.layout-editor-dialog .layout-editor-body {
 .detail-head .detail-head-action {
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
-  padding-block: 4px;
 }
 
 .detail-head .detail-head-action > button {
   flex: none;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
   margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.detail-head .detail-head-action > button:focus-visible {
+  outline: 2px solid var(--semantic-info);
+  outline-offset: 2px;
 }
 
 .detail-section {
@@ -31090,21 +31101,6 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) {
 
 .iqc-result-form.is-single .parts-iqc-cell {
   height: 28px;
-}
-
-.iqc-result-single .detail-head-action .iqc-result-plan-link {
-  min-width: 0;
-  height: auto;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.iqc-result-single .detail-head-action .iqc-result-plan-link:focus-visible {
-  outline: 2px solid var(--semantic-info);
-  outline-offset: 2px;
 }
 
 .iqc-result-form.is-single

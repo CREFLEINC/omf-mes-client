@@ -1315,12 +1315,7 @@ const InspectionForm = (props: FormProps) => {
           <>
             {props.planLabel}
             {!noPlan && (
-              <Button
-                variant="outlined"
-                size="sm"
-                className="iqc-result-plan-link"
-                onClick={() => setPlanOpen(true)}
-              >
+              <Button variant="outlined" size="sm" onClick={() => setPlanOpen(true)}>
                 {t.plan.open}
               </Button>
             )}
