@@ -20,40 +20,72 @@ public class HomeShortcutPlugin extends Plugin {
 
     static final String SHORTCUT_ID = "open-app";
 
+    interface Pinning {
+        boolean supported();
+
+        List<String> pinnedIds();
+
+        boolean requestPin();
+    }
+
     static boolean shouldRequest(boolean supported, List<String> pinnedIds) {
         return supported && !pinnedIds.contains(SHORTCUT_ID);
+    }
+
+    static boolean requestIfNeeded(Pinning pinning) {
+        try {
+            return shouldRequest(pinning.supported(), pinning.pinnedIds()) && pinning.requestPin();
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     @PluginMethod
     public void requestHomeShortcut(PluginCall call) {
         Context context = getContext();
         ShortcutManager shortcuts = context.getSystemService(ShortcutManager.class);
-        boolean requested = false;
-        if (shortcuts != null && shouldRequest(shortcuts.isRequestPinShortcutSupported(), pinnedIds(shortcuts))) {
-            requested = shortcuts.requestPinShortcut(openAppShortcut(context), null);
-        }
+        boolean requested = shortcuts != null && requestIfNeeded(new LauncherPinning(context, shortcuts));
         JSObject result = new JSObject();
         result.put("requested", requested);
         call.resolve(result);
     }
 
-    private static List<String> pinnedIds(ShortcutManager shortcuts) {
-        List<String> ids = new ArrayList<>();
-        for (ShortcutInfo info : shortcuts.getPinnedShortcuts()) {
-            ids.add(info.getId());
-        }
-        return ids;
-    }
+    private static final class LauncherPinning implements Pinning {
 
-    private static ShortcutInfo openAppShortcut(Context context) {
-        Intent open = new Intent(Intent.ACTION_MAIN)
-            .addCategory(Intent.CATEGORY_LAUNCHER)
-            .setClass(context, MainActivity.class);
-        CharSequence label = context.getApplicationInfo().loadLabel(context.getPackageManager());
-        return new ShortcutInfo.Builder(context, SHORTCUT_ID)
-            .setShortLabel(label)
-            .setIcon(Icon.createWithResource(context, R.mipmap.ic_launcher))
-            .setIntent(open)
-            .build();
+        private final Context context;
+        private final ShortcutManager shortcuts;
+
+        LauncherPinning(Context context, ShortcutManager shortcuts) {
+            this.context = context;
+            this.shortcuts = shortcuts;
+        }
+
+        @Override
+        public boolean supported() {
+            return shortcuts.isRequestPinShortcutSupported();
+        }
+
+        @Override
+        public List<String> pinnedIds() {
+            List<String> ids = new ArrayList<>();
+            for (ShortcutInfo info : shortcuts.getPinnedShortcuts()) {
+                ids.add(info.getId());
+            }
+            return ids;
+        }
+
+        @Override
+        public boolean requestPin() {
+            Intent open = new Intent(Intent.ACTION_MAIN)
+                .addCategory(Intent.CATEGORY_LAUNCHER)
+                .setClass(context, MainActivity.class);
+            CharSequence label = context.getApplicationInfo().loadLabel(context.getPackageManager());
+            ShortcutInfo shortcut = new ShortcutInfo.Builder(context, SHORTCUT_ID)
+                .setShortLabel(label)
+                .setIcon(Icon.createWithResource(context, R.mipmap.ic_launcher))
+                .setIntent(open)
+                .build();
+            return shortcuts.requestPinShortcut(shortcut, null);
+        }
     }
 }

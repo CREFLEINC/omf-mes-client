@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const homeShortcut = vi.hoisted(() => ({ asked: vi.fn() }));
 
-vi.mock('../patterns/home-shortcut', () => ({
+vi.mock('../patterns/use-home-shortcut', () => ({
   useHomeShortcutOnce: () => {
     homeShortcut.asked();
   },

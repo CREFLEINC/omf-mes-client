@@ -1,4 +1,3 @@
-import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const host = vi.hoisted(() => ({
@@ -82,14 +81,19 @@ describe('홈 화면 바로가기 요청', () => {
     expect(host.store.size).toBe(0);
   });
 
-  it('홈 화면에 들어오면 한 번 요청한다', async () => {
-    const { useHomeShortcutOnce } = await load();
+  it('앱이 화면에 보이지 않으면 묻지 않고 다음에 묻는다', async () => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    try {
+      await (await load()).askHomeShortcutOnce();
+    } finally {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    }
 
-    const view = renderHook(() => {
-      useHomeShortcutOnce();
-    });
-    view.rerender();
+    expect(host.request).not.toHaveBeenCalled();
+    expect(host.store.size).toBe(0);
 
-    await vi.waitFor(() => expect(host.request).toHaveBeenCalledTimes(1));
+    await (await load()).askHomeShortcutOnce();
+
+    expect(host.request).toHaveBeenCalledTimes(1);
   });
 });

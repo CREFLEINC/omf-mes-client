@@ -20,6 +20,7 @@ import {
   renderWithProviders,
 } from '../test/api-harness';
 import { fakeUpdater, sampleRelease } from '../test/app-updater-fake';
+import { useHomeShortcutOnce } from '../patterns/use-home-shortcut';
 import { WorkerSignInScreen } from '../screens/device-registration/sign-in';
 import { ShellGate } from './shell-gate';
 
@@ -52,9 +53,16 @@ vi.mock('../patterns/device-token', () => ({
   currentDeviceToken: () => keystore.token,
 }));
 
+const homeShortcut = vi.hoisted(() => ({ ask: vi.fn(() => Promise.resolve()) }));
+
+vi.mock('../patterns/home-shortcut', () => ({
+  askHomeShortcutOnce: homeShortcut.ask,
+}));
+
 afterEach(() => {
   keystore.token = null;
   store.clear();
+  homeShortcut.ask.mockClear();
 });
 
 const at = (path: string, children: ReactNode) => (
@@ -379,6 +387,70 @@ describe('필수 갱신 관문', () => {
     expect(screen.getByRole('button', { name: update.retryInstall })).toBeEnabled();
     expect(screen.getByText(update.requiredTitle)).toBeInTheDocument();
     expect(screen.queryByText('작업 화면')).not.toBeInTheDocument();
+  });
+
+  const HomeProbe = () => {
+    useHomeShortcutOnce();
+
+    return <p>업무 첫 화면</p>;
+  };
+
+  const homeAt = (path: string, respond: () => Response | Promise<Response>) => {
+    renderWithProviders(at(path, <HomeProbe />), {
+      fetch: createStubFetch([
+        { match: (request) => new URL(request.url).pathname === releasePath, respond },
+      ]),
+      updater: fakeUpdater(),
+    });
+  };
+
+  it('갱신 확인이 끝나기 전에는 홈 화면 추가를 묻지 않는다', async () => {
+    keystore.token = 'tok-1';
+    let answer: (response: Response) => void = () => undefined;
+    homeAt(
+      '/screens',
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    );
+
+    expect(await screen.findByText('업무 첫 화면')).toBeInTheDocument();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(homeShortcut.ask).not.toHaveBeenCalled();
+
+    await act(async () => {
+      answer(
+        jsonResponse(
+          { errors: [{ scope: 'screen', code: 'MOBILE_RELEASE_NOT_FOUND', message: '없음' }] },
+          { status: 404 },
+        ),
+      );
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(homeShortcut.ask).toHaveBeenCalledTimes(1);
+  });
+
+  it('필수 갱신이면 묻지 않는다', async () => {
+    keystore.token = 'tok-1';
+    homeAt('/outbox', required);
+
+    expect(await screen.findByText('업무 첫 화면')).toBeInTheDocument();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(homeShortcut.ask).not.toHaveBeenCalled();
+  });
+
+  it('갱신 확인에 실패해도 업무 첫 화면에서 묻는다', async () => {
+    keystore.token = 'tok-1';
+    homeAt('/screens', () => jsonResponse({}, { status: 500 }));
+
+    await waitFor(() => expect(homeShortcut.ask).toHaveBeenCalledTimes(1));
   });
 
   it('서버 500 이면 업무를 막지 않는다', async () => {

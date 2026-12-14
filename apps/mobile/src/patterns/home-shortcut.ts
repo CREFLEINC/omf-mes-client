@@ -1,5 +1,4 @@
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { useEffect } from 'react';
 
 import { readLocal, writeLocal } from './local-store';
 
@@ -21,15 +20,11 @@ const askOnce = async (): Promise<void> => {
 };
 
 export const askHomeShortcutOnce = (): Promise<void> => {
-  if (!Capacitor.isNativePlatform()) return Promise.resolve();
+  if (!Capacitor.isNativePlatform() || document.visibilityState !== 'visible') {
+    return Promise.resolve();
+  }
 
   asking ??= askOnce().catch(() => undefined);
 
   return asking;
-};
-
-export const useHomeShortcutOnce = (): void => {
-  useEffect(() => {
-    void askHomeShortcutOnce();
-  }, []);
 };

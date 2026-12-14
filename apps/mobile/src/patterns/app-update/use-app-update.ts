@@ -29,6 +29,7 @@ const NO_DECISION: UpdateDecision = { kind: 'none' };
 
 export interface AppUpdate {
   decision: UpdateDecision;
+  settled: boolean;
   snooze(): Promise<void>;
 }
 
@@ -148,7 +149,12 @@ export const useAppUpdate = (): AppUpdate => {
           today,
         });
 
-  return { decision, snooze };
+  const settled =
+    version.data !== undefined &&
+    snoozedOn.data !== undefined &&
+    (!enabled || release.data !== undefined);
+
+  return { decision, settled, snooze };
 };
 
 export const AppUpdateContext = createContext<AppUpdate | null>(null);
