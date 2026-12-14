@@ -9,7 +9,7 @@ import {
   roundsResponse,
   waitingRequest,
 } from './fixtures';
-import { useInspectionRequestDetail, useInspectionRounds } from './queries';
+import { useInspectionRequestDetail } from './queries';
 import { latestRound, previousRounds, toInspectionResultRound } from './types';
 
 const detailRoute = () => ({
@@ -43,44 +43,6 @@ describe('useInspectionRequestDetail', () => {
 
   it('고르기 전에는 부르지 않는다 — 부를 대상이 없다', () => {
     const { result } = renderHookWithProviders(() => useInspectionRequestDetail(null), {
-      fetch: createStubFetch([]),
-    });
-
-    expect(result.current.fetchStatus).toBe('idle');
-  });
-});
-
-describe('useInspectionRounds', () => {
-  it('그 의뢰의 회차를 돌려준다', async () => {
-    const { result } = renderHookWithProviders(() => useInspectionRounds(1001), {
-      fetch: createStubFetch([roundsRoute()]),
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    expect(result.current.data?.[0]).toMatchObject({ inspectionRound: 1, statusCode: 'DRAFT' });
-  });
-
-  it('기간을 보내지 않는다 — 한 의뢰의 회차를 읽는 경로에 기간을 실으면 없는 기간을 지어낸다', async () => {
-    let sent: URL | undefined;
-
-    const { result } = renderHookWithProviders(() => useInspectionRounds(1001), {
-      fetch: createStubFetch([
-        roundsRoute([draftRound], (url) => {
-          sent = url;
-        }),
-      ]),
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    expect(sent?.searchParams.get('inspectionRequestId')).toBe('1001');
-    expect(sent?.searchParams.has('inspectedFrom')).toBe(false);
-    expect(sent?.searchParams.has('inspectedTo')).toBe(false);
-  });
-
-  it('고르기 전에는 부르지 않는다', () => {
-    const { result } = renderHookWithProviders(() => useInspectionRounds(null), {
       fetch: createStubFetch([]),
     });
 

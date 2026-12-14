@@ -39,10 +39,8 @@ vi.mock('../iqc-inspection/queries', async (importOriginal) => {
             refetch: () => Promise.resolve({ data: undefined }),
           };
     },
-    useInspectionRounds: () => done([]),
     useInspectionItemSpecs: () => done([]),
     useDefectCodes: () => done([]),
-    useRejectedLotFollowUp: () => done(undefined),
     useMeasurements: () => done([]),
   };
 });
@@ -119,11 +117,7 @@ const request = (targetTypeCode: string) => ({
 const mount = () =>
   renderWithProviders(
     <SessionProvider>
-      <InspectionDetail
-        inspectionRequestId={501}
-        onSubmitted={() => undefined}
-        onDirtyChange={() => undefined}
-      />
+      <InspectionDetail inspectionRequestId={501} />
     </SessionProvider>,
     {
       session,
@@ -162,14 +156,27 @@ const mount = () =>
     },
   );
 
-describe('W-01-01 상세의 갈림길 — 이전 데이터 IQC 와 새 흐름', () => {
-  it('R18-1 이전 데이터 IQC(대상 LOT)는 지금 상세 그대로 — 결과 단위 확정 [제출]이 있고 판정 확정은 없다', async () => {
+describe('W-01-01 상세의 갈림길 — 이전 방식 IQC 와 새 흐름', () => {
+  it('이전 방식 IQC(대상 LOT)는 다룰 수 없다는 안내만 — 입력 양식 · [제출] · [판정 확정]이 없다', async () => {
     detailOf.value = request('LOT');
     mount();
 
-    expect(await screen.findByRole('button', { name: tp.footer.submit })).toBeInTheDocument();
+    expect(await screen.findByText(tp.dialog.legacyUnsupported)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: tp.footer.submit })).toBeNull();
     expect(screen.queryByRole('button', { name: t.confirm.open })).toBeNull();
     expect(screen.queryByRole('button', { name: t.results.add })).toBeNull();
+    expect(screen.queryByRole('tab')).toBeNull();
+  });
+
+  it('이전 방식이라도 생략 건은 생략 안내로 보인다', async () => {
+    detailOf.value = { ...request('LOT'), statusCode: 'SKIPPED', skipBasisCode: 'DEFAULT' };
+    mount();
+
+    const band = await screen.findByRole('group', { name: tp.skipped.band });
+    expect(band).toHaveTextContent(tp.skipped.notice);
+    expect(screen.getByText('TST-LOT-0001')).toBeInTheDocument();
+    expect(screen.queryByText(tp.dialog.legacyUnsupported)).toBeNull();
+    expect(screen.queryByRole('tab')).toBeNull();
   });
 
   it('G2 H1 새 흐름 의뢰를 불러오는 중 → 도착해도 화면이 깨지지 않는다(훅 개수가 같다)', async () => {
