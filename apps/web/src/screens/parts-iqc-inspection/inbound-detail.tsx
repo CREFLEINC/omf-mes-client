@@ -167,6 +167,17 @@ export const InboundDetail = ({
   const inspection = query.data;
   const confirmed = isConfirmed(inspection);
   const openAdd = (): void => {
+    // 판정을 아직 안 고른 결과(임시 저장)가 있으면 가장 최근 것을 이어 쓴다(#493 · 사용자 결정 2026-12-14).
+    const resume = (inspection.results ?? [])
+      .filter((result) => (result.overallJudgmentCode ?? '') === '')
+      .reduce<InspectionResultSummaryForward | null>(
+        (last, result) => (last === null || result.seqNo > last.seqNo ? result : last),
+        null,
+      );
+    if (resume !== null) {
+      setDrawer({ editing: resume });
+      return;
+    }
     const lotIds = (inspection.lots ?? []).map((lot) => lot.lotId);
     setDrawer(
       lotIds.length === 1 ? { editing: null, preselectedLotIds: lotIds } : { editing: null },

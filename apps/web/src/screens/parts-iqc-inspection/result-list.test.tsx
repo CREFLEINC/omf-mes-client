@@ -201,6 +201,19 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     expect(within(drawer).getByRole('checkbox', { name: lot(1).lotNo })).toBeChecked();
   });
 
+  it('[검사 결과 추가] — 판정 안 고른 임시 저장 결과가 있으면 가장 최근 것을 이어 쓴다(#493)', async () => {
+    const user = userEvent.setup();
+    mount(
+      inspection({
+        results: [result(1, null, [1]), result(2, 'ACCEPTED', [2]), result(3, null, [1])],
+      }),
+    );
+
+    await user.click(await screen.findByRole('button', { name: t.results.add }));
+    const drawer = await screen.findByRole('dialog', { name: t.drawer.editTitle(3) });
+    expect(within(drawer).getByRole('checkbox', { name: lot(1).lotNo })).toBeChecked();
+  });
+
   it('[검사 결과 추가] — 자재 관리 LOT 이 여럿이면 고르지 않고 연다', async () => {
     const user = userEvent.setup();
     mount(inspection());
