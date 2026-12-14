@@ -159,6 +159,7 @@ const mount = (results: unknown[] = [], files: 'two' | 'request' | 'lot' | 'none
   const lotFile = files === 'two' || files === 'lot';
   const posts: string[] = [];
   const linkBodies: unknown[] = [];
+  const resultBodies: { matchedLotIds?: number[] }[] = [];
   detailOf.value = request;
   detailOf.specs = [spec(1, '합성 외관'), spec(2, '합성 포장')];
   renderWithProviders(
@@ -211,6 +212,8 @@ const mount = (results: unknown[] = [], files: 'two' | 'request' | 'lot' | 'none
             const target = /name="targetId"\r\n\r\n(\d+)/.exec(text)?.[1];
             posts.push(target === undefined ? path : `${path}#${target}`);
             if (path.endsWith(':link-lots')) linkBodies.push(JSON.parse(text) as unknown);
+            if (path === '/quality/inspection-results')
+              resultBodies.push(JSON.parse(text) as { matchedLotIds?: number[] });
             return jsonResponse(
               path === '/app/attachments'
                 ? attachment(30, Number(target), 'picked.pdf')
@@ -239,7 +242,7 @@ const mount = (results: unknown[] = [], files: 'two' | 'request' | 'lot' | 'none
       ]),
     },
   );
-  return { posts, linkBodies };
+  return { posts, linkBodies, resultBodies };
 };
 
 const openAdd = async () => {
@@ -258,8 +261,8 @@ const verdictOf = (drawer: ReturnType<typeof within>) =>
   within(drawer.getByRole('group', { name: p.verdict.overall }));
 
 describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의 첨부 파일 + 종합 판정이면 저장 · 확정', () => {
-  it('검사 항목을 다 채우지 않아도 종합 판정은 고를 수 있지만, 매칭한 LOT 에 파일이 없으면 [제출]은 막히고 경고 안내가 보인다', async () => {
-    mount();
+  it('검사 항목을 다 채우지 않아도 종합 판정은 고를 수 있지만, LOT 에 연결된 파일이 없으면 [제출]은 막히고 경고 안내가 보인다', async () => {
+    mount([], 'request');
     const drawer = await openAdd();
 
     expect(await drawer.findByText(t.drawer.fileRequired)).toBeInTheDocument();
@@ -360,7 +363,7 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     await waitFor(() => expect(posts).toEqual(['/quality/inspection-results']));
   });
 
-  it('파일이 있는 LOT 0001 을 매칭하면 판정을 고를 수 있고 [저장]이 열린다 — 매칭을 풀면 다시 막힌다', async () => {
+  it('파일이 있는 LOT 0001 을 매칭하면 [제출]이 열리고, 파일 없는 0002 만 매칭하면 막힌다', async () => {
     mount();
     const drawer = await openAdd();
 
@@ -370,8 +373,22 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     expect(drawer.getByRole('button', { name: t.drawer.save })).toBeEnabled();
 
     await userEvent.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
+    await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
     expect(drawer.getByText(t.drawer.fileRequired)).toBeInTheDocument();
     expect(drawer.getByRole('button', { name: t.drawer.save })).toBeDisabled();
+  });
+
+  it('매칭을 비워 두면 첨부 파일이 연결된 LOT 에 결과를 적용한다 — [제출]이 열리고 그 LOT 으로 보낸다', async () => {
+    const { resultBodies } = mount();
+    const drawer = await openAdd();
+
+    expect(await drawer.findByText(t.drawer.fileUnlocked)).toBeInTheDocument();
+    await userEvent.click(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED }));
+    await userEvent.click(drawer.getByRole('button', { name: t.drawer.save }));
+
+    await waitFor(() => expect(resultBodies).toHaveLength(1));
+    expect(resultBodies[0]?.matchedLotIds).toEqual([1]);
+    expect(drawer.getByRole('checkbox', { name: lot(1).lotNo })).not.toBeChecked();
   });
 
   it('파일을 고르면 바로 연결할 LOT 을 묻고, 바로 올리지 않다가 [임시 저장]할 때 고른 LOT 에 올린 뒤 결과를 저장한다', async () => {

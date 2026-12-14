@@ -674,6 +674,8 @@ export const InspectionDetail = ({
 export interface InspectionFormDrawer {
   seqNo: number;
   matchedLotIds: number[];
+  /** [제출]·[판정 확정]이 보낼 LOT — 매칭이 비면 첨부 파일이 연결된 LOT(#493). */
+  appliedLotIds?: number[];
   matchField: (onMatchChange: (lotIds: number[]) => void) => ReactNode;
   setMatchedLotIds: (lotIds: number[]) => void;
   onJudgmentChange: (judgmentCode: string | null) => void;
@@ -1048,7 +1050,7 @@ const InspectionForm = (props: FormProps) => {
     const variables: SubmitVariables = {
       ...variablesOf(overall, inspectedQty),
       draftOnly: true,
-      matchedLotIds: props.drawer.matchedLotIds,
+      matchedLotIds: props.drawer.appliedLotIds ?? props.drawer.matchedLotIds,
       ...(reasonCode === null ? {} : { reinspectionReasonCode: reasonCode }),
     };
     void writeAfterUpload(variables, thenConfirm);

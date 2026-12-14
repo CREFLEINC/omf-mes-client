@@ -593,9 +593,19 @@ export const useStagedAttachments = (
     );
   };
 
+  /** 첨부 파일(올라간 것 + 고른 것)이 연결된 LOT — 매칭이 비면 결과를 이 LOT 에 적용한다(#493). */
+  const linkedLotIds = lots
+    .filter(
+      (lot) =>
+        existing.rows.some((row) => row.lotNos.includes(lot.lotNo)) ||
+        fileLots.some((each) => each.includes(lot.lotId)),
+    )
+    .map((lot) => lot.lotId);
+
   return {
     files,
     fileLots,
+    linkedLotIds,
     add,
     remove,
     setFileLots,

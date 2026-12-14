@@ -84,6 +84,8 @@ export const ResultDrawer = ({
 
   const lots = inspection.lots ?? [];
   const staged = useStagedAttachments(inspection.inspectionRequestId, lots, true);
+  // 매칭을 비워 두고 [제출]·[판정 확정]하면 첨부 파일이 연결된 LOT 에 결과를 적용한다(#493 · 사용자 결정 2026-12-14).
+  const applied = matched.length > 0 ? matched : staged.linkedLotIds;
   const dirty = formDirty || matchDirty || reason !== base.reason || staged.files.length > 0;
 
   const requestClose = () => {
@@ -98,16 +100,16 @@ export const ResultDrawer = ({
     results: inspection.results ?? [],
     editingResultId: savedResultId,
     seqNo: pinnedSeqNo,
-    matchedLotIds: matched,
+    matchedLotIds: applied,
     judgmentCode: judgment,
   });
   const needsReason = overridden.length > 0;
-  const matchError = checked === 'all' && matched.length === 0 ? t.matchRequired : null;
+  const matchError = checked === 'all' && applied.length === 0 ? t.matchRequired : null;
   const reasonError = checked && needsReason && reason === null ? t.reasonRequired : null;
   const validate = (draft = false): boolean => {
     setChecked((was) => (was === 'all' || !draft ? 'all' : 'draft'));
     if (draft && matched.length === 0) return true;
-    return matched.length > 0 && (!needsReason || reason !== null);
+    return applied.length > 0 && (!needsReason || reason !== null);
   };
 
   const draft: InspectionFormDraft | null =
@@ -177,7 +179,8 @@ export const ResultDrawer = ({
                 setMatchedLotIds: setMatched,
                 onJudgmentChange: setJudgment,
                 validate,
-                ready: matched.length > 0 && (!needsReason || reason !== null),
+                ready: applied.length > 0 && (!needsReason || reason !== null),
+                appliedLotIds: applied,
                 reinspectionReasonCode: reason,
                 onCancel: requestClose,
                 onSaved,
@@ -186,7 +189,7 @@ export const ResultDrawer = ({
                   setBase({ match: [...latest.current.matched], reason: latest.current.reason });
                 },
                 ...(attachments === undefined ? {} : { attachments: attachments(matched, staged) }),
-                fileOnMatched: staged.fileAfterSync(matched),
+                fileOnMatched: staged.fileAfterSync(applied),
                 uploadStaged: () => staged.upload(latest.current.matched),
                 uploading: staged.uploading,
                 ...(onSavedAndConfirm === undefined ? {} : { onSavedAndConfirm }),
