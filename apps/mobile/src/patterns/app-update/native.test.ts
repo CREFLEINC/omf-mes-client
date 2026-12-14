@@ -252,4 +252,17 @@ describe('createAppUpdater', () => {
     await first;
     expect(host.install).toHaveBeenCalledTimes(1);
   });
+
+  it('설치 중에 다른 경로로 부르면 NOT_DOWNLOADED', async () => {
+    host.install.mockReturnValue(new Promise<void>(() => undefined));
+    host.download.mockResolvedValue({ path: '/new.apk' });
+    const updater = createAppUpdater();
+    await updater.download(release, 'u', 't', vi.fn());
+    void updater.install('/new.apk', vi.fn());
+
+    const error = await updater.install('/old.apk', vi.fn()).catch((caught: unknown) => caught);
+
+    expect((error as Error & { code: string }).code).toBe('NOT_DOWNLOADED');
+    expect(host.install).toHaveBeenCalledTimes(1);
+  });
 });

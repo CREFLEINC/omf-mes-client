@@ -144,13 +144,14 @@ export const createAppUpdater = (): AppUpdater => {
     canInstall: async () => (await AppUpdate.canInstall()).allowed,
     openInstallPermissionSettings: () => AppUpdate.openInstallPermissionSettings(),
     install: (path, onStatus) => {
-      if (installInFlight) return installInFlight;
       if (path !== lastDownloadedPath) {
         const error = new Error('path was not downloaded in this run') as Error & { code: string };
         error.code = 'NOT_DOWNLOADED';
 
         return Promise.reject(error);
       }
+
+      if (installInFlight) return installInFlight;
 
       const running = runInstall(path, onStatus).finally(() => {
         installInFlight = null;
