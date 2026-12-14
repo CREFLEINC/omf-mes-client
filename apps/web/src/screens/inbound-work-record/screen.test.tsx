@@ -39,7 +39,7 @@ const drawer = async (inboundLotNo: string) => {
   return pane;
 };
 
-describe('W-01-16 입하/입고 작업 기록 — 쪽 나눔(성능 점검 중-3)', () => {
+describe('W-01-16 입고 마감 — 쪽 나눔(성능 점검 중-3)', () => {
   const many = Array.from({ length: 25 }, (_, index) => ({
     ...READY,
     inboundLotId: 9500 + index,
@@ -77,7 +77,7 @@ describe('W-01-16 입하/입고 작업 기록 — 쪽 나눔(성능 점검 중-3
   });
 });
 
-describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
+describe('W-01-16 입고 마감 — 목록', () => {
   it('US8-1 보기 선택칸에 마감 승인 대기가 서고, 마감 승인 대기 행에 자동 마감 · 입하/입고 수량이 나타나고 P/O 매칭 열은 없다', async () => {
     setup();
 
@@ -146,7 +146,7 @@ describe('W-01-16 입하/입고 작업 기록 — 목록', () => {
   });
 });
 
-describe('W-01-16 입하/입고 작업 기록 — 상세', () => {
+describe('W-01-16 입고 마감 — 상세', () => {
   it('US8-1 상세에 마감 점검 줄 · P/O 라인 발주량 · 이전 받은 양 · 이번 매칭, P/O 없음, 자재 관리 LOT 가 서고 허용치 · 남은 한도 · 합계는 [매칭 수정] 중에만', async () => {
     const { user } = setup();
 
@@ -246,7 +246,7 @@ describe('W-01-16 입하/입고 작업 기록 — 상세', () => {
   });
 });
 
-describe('W-01-16 입하/입고 작업 기록 — 외자 통관번호 확인', () => {
+describe('W-01-16 입고 마감 — 외자 통관번호 확인', () => {
   const CUSTOMS_READY: WorkRecordLot = {
     ...READY,
     customsMissing: [
@@ -292,7 +292,7 @@ describe('W-01-16 입하/입고 작업 기록 — 외자 통관번호 확인', (
   });
 });
 
-describe('W-01-16 입하/입고 작업 기록 — 조회 조건', () => {
+describe('W-01-16 입고 마감 — 조회 조건', () => {
   const PLANT_2 = { ...PLANT, plantId: 8402, plantCode: 'G2', plantName: '합성 2공장' };
   const setupPlants = (route = ROUTE) => {
     const stub = workRecordStub({ plants: [PLANT, PLANT_2] });

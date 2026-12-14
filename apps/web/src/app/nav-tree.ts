@@ -55,6 +55,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
             alsoFor: ['/logistics/over-receipt-split'],
           },
           {
+            to: '/logistics/inbound-work-record',
+            label: '입고 마감',
+            labelVi: 'Chốt nhập kho',
+          },
+          {
             to: '/logistics/inbound-excess',
             label: '초과분 발주 연결',
             labelVi: 'Liên kết phần vượt với P/O',
@@ -63,11 +68,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
             to: '/logistics/material-lot-issue',
             label: '자재 관리 LOT 발행',
             labelVi: 'Phát hành LOT quản lý vật tư',
-          },
-          {
-            to: '/logistics/inbound-work-record',
-            label: '입하/입고 작업 기록',
-            labelVi: 'Nhật ký công việc nhập hàng / nhập kho',
           },
         ],
       },
