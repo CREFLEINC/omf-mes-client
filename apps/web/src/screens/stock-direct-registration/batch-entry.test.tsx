@@ -61,6 +61,20 @@ describe('재고 직접 등록 표 입력', () => {
     expect(cell(1, b.columns.itemCode)).toHaveValue('RM-SYN-01');
   });
 
+  it('공장마다 임시 보관이 따로라 다른 공장에 입력한 줄은 보이지 않는다', async () => {
+    globalThis.localStorage.setItem(
+      'omf-mes:stock-direct-registration:batch:v1:material:1',
+      JSON.stringify({
+        rows: [{ itemCode: 'OTHER-PLANT' }],
+        reasonCode: 'OPENING_STOCK',
+        remarks: '',
+      }),
+    );
+    const user = renderScreen();
+    await openEntry(user);
+    expect(cell(1, b.columns.itemCode)).toHaveValue('');
+  });
+
   it('엑셀에서 복사한 줄을 붙여 넣고 검사하면 줄마다 결과가 나오고, 오류를 고쳐야 상신된다', async () => {
     const user = renderScreen();
     const entry = await openEntry(user);
@@ -120,20 +134,24 @@ describe('재고 직접 등록 표 입력', () => {
     expect(cell(1, b.columns.itemCode)).toHaveValue('');
   });
 
-  it('칸 형식이 틀린 줄은 서버에 보내지 않고 화면에서 바로 알린다', async () => {
+  it('형식이 틀린 칸은 빼고 서버에 보내며, 같은 칸 오류는 화면 문구 하나만 보인다', async () => {
     const user = renderScreen();
     const entry = await openEntry(user);
 
     await user.click(cell(1, b.columns.itemCode));
-    await user.paste('RM-SYN-01\tWH-RM\t\t0\n');
+    await user.paste('RM-SYN-01\tWH-RM\t\t열\n');
     await user.click(within(entry).getByRole('button', { name: b.validate }));
 
     const errors = await screen.findByRole('region', { name: b.errorsTitle(2) });
     expect(within(errors).getByText(b.issues.REQUIRED)).toBeInTheDocument();
     expect(within(errors).getByText(b.issues.NUMBER)).toBeInTheDocument();
-    expect(
-      await bodiesSent('POST', '/inventory/stock-direct-registration-batches:validate'),
-    ).toEqual([]);
+    expect(within(errors).queryByText('위치를 넣으세요.')).toBeNull();
+    expect(screen.getByText('합성 원자재')).toBeInTheDocument();
+    const [checked] = (await bodiesSent(
+      'POST',
+      '/inventory/stock-direct-registration-batches:validate',
+    )) as { lines: Record<string, unknown>[] }[];
+    expect(checked?.lines).toEqual([{ itemCode: 'RM-SYN-01', warehouseCode: 'WH-RM' }]);
   });
 });
 

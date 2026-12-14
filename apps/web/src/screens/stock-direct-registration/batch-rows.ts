@@ -142,10 +142,10 @@ export const checkRow = (row: BatchValues): FieldIssue[] => {
 };
 
 export interface BatchLine {
-  itemCode: string;
-  warehouseCode: string;
-  locationCode: string;
-  quantity: number;
+  itemCode?: string;
+  warehouseCode?: string;
+  locationCode?: string;
+  quantity?: number;
   manufacturedOn?: string;
   packageUomCode?: string;
   packageCount?: number;
@@ -153,22 +153,29 @@ export interface BatchLine {
 }
 
 export const toBatchLine = (row: BatchValues): BatchLine => {
-  const optional = (field: BatchField): string | undefined => {
-    const text = row[field].trim();
-    return text === '' ? undefined : text;
+  const text = (field: BatchField): string | undefined => {
+    const value = row[field].trim();
+    return value === '' ? undefined : value;
   };
-  const manufacturedOn = optional('manufacturedOn');
-  const packageUomCode = optional('packageUomCode');
-  const packageCount = optional('packageCount');
-  const remarks = optional('remarks');
-  return {
-    itemCode: row.itemCode.trim(),
-    warehouseCode: row.warehouseCode.trim(),
-    locationCode: row.locationCode.trim(),
-    quantity: parseQtyInput(row.quantity) ?? 0,
-    ...(manufacturedOn === undefined ? {} : { manufacturedOn }),
-    ...(packageUomCode === undefined ? {} : { packageUomCode }),
-    ...(packageCount === undefined ? {} : { packageCount: parseQtyInput(packageCount) ?? 0 }),
-    ...(remarks === undefined ? {} : { remarks }),
+  const quantity = parseQtyInput(row.quantity);
+  const manufacturedOn = text('manufacturedOn');
+  const packageCount = parseQtyInput(row.packageCount);
+  const remarks = text('remarks');
+  const line: BatchLine = {
+    itemCode: text('itemCode'),
+    warehouseCode: text('warehouseCode'),
+    locationCode: text('locationCode'),
+    quantity: quantity ?? undefined,
+    manufacturedOn:
+      manufacturedOn !== undefined && isDate(manufacturedOn) ? manufacturedOn : undefined,
+    packageUomCode: text('packageUomCode'),
+    packageCount:
+      packageCount !== null && Number.isInteger(packageCount) && packageCount >= 1
+        ? packageCount
+        : undefined,
+    remarks: remarks !== undefined && remarks.length <= REMARKS_MAX ? remarks : undefined,
   };
+  return Object.fromEntries(
+    Object.entries(line).filter(([, value]) => value !== undefined),
+  ) as BatchLine;
 };

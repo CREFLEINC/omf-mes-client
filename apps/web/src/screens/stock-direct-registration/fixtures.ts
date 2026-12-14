@@ -440,7 +440,9 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
       request.method === 'POST' &&
       path === '/inventory/stock-direct-registration-batches:validate'
     ) {
-      const body = (await request.json()) as { lines: { itemCode: string }[] };
+      const body = (await request.json()) as {
+        lines: { itemCode: string; locationCode?: string }[];
+      };
       return jsonResponse({
         lines: body.lines.map((line, index) => {
           const item = items.find((candidate) => candidate.itemCode === line.itemCode);
@@ -452,8 +454,8 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
             warehouseName: '합성 자재창고',
             locationId: 602,
             lotTypeCode: item === undefined ? null : 'MATERIAL',
-            errors:
-              item === undefined
+            errors: [
+              ...(item === undefined
                 ? [
                     {
                       field: 'itemCode',
@@ -461,7 +463,11 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
                       message: `품목 코드 ${line.itemCode}를 찾지 못했습니다`,
                     },
                   ]
-                : [],
+                : []),
+              ...(line.locationCode === undefined
+                ? [{ field: 'locationCode', code: 'REQUIRED', message: '위치를 넣으세요.' }]
+                : []),
+            ],
           };
         }),
       });

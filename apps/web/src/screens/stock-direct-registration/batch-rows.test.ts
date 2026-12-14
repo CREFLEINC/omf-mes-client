@@ -109,6 +109,23 @@ describe('줄 검사', () => {
     ]);
   });
 
+  it('보낼 줄은 형식이 틀린 값을 뺀다', () => {
+    expect(
+      toBatchLine({
+        ...valid,
+        quantity: '열',
+        manufacturedOn: '2026-02-30',
+        packageCount: '1.5',
+        remarks: 'x'.repeat(501),
+      }),
+    ).toEqual({
+      itemCode: 'RM-1001',
+      warehouseCode: 'WH11',
+      locationCode: 'WH11-A-01-01',
+      packageUomCode: 'BAG',
+    });
+  });
+
   it('보낼 줄은 숫자를 풀고 빈 칸은 뺀다', () => {
     expect(toBatchLine({ ...valid, manufacturedOn: '', remarks: ' 메모 ' })).toEqual({
       itemCode: 'RM-1001',

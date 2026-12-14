@@ -399,6 +399,7 @@ export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) 
         <div className="list-detail-workspace">
           <div ref={splitRef} className="po-board-split list-detail-split erp-data-list-only-split">
             <BatchEntry
+              key={`${scope}:${String(plantId)}`}
               scope={scope}
               scopeItemTypes={scopeItemTypes}
               plantId={plantId}

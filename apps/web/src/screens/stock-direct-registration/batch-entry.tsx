@@ -219,33 +219,29 @@ export const BatchEntry = ({
     setCheckError(null);
     create.reset();
     const rows = filled;
+    const body = bodyOf(rows);
+    if (body === null) return;
+    let checked: Awaited<ReturnType<typeof validate.mutateAsync>>;
+    try {
+      checked = await validate.mutateAsync(body);
+    } catch (error) {
+      setCheckError(toApiError(error));
+      return;
+    }
     const next = new Map<string, RowResult>();
-    const sendable: BatchRow[] = [];
-    for (const row of rows) {
-      const issues = localIssues(row);
-      if (issues.length > 0) next.set(row.key, { issues, itemName: null, uomCode: null });
-      else sendable.push(row);
-    }
-    const body = bodyOf(sendable);
-    if (body !== null && sendable.length > 0) {
-      try {
-        const checked = await validate.mutateAsync(body);
-        sendable.forEach((row, index) => {
-          const line = checked.lines.find((candidate) => candidate.index === index);
-          next.set(row.key, {
-            issues: (line?.errors ?? []).map((error) => ({
-              field: fieldOf(error.field ?? ''),
-              message: error.message,
-            })),
-            itemName: line?.itemName ?? null,
-            uomCode: line?.uomCode ?? null,
-          });
-        });
-      } catch (error) {
-        setCheckError(toApiError(error));
-        return;
-      }
-    }
+    rows.forEach((row, index) => {
+      const local = localIssues(row);
+      const localFields = new Set(local.map((issue) => issue.field));
+      const line = checked.lines.find((candidate) => candidate.index === index);
+      const server = (line?.errors ?? [])
+        .map((error) => ({ field: fieldOf(error.field ?? ''), message: error.message }))
+        .filter((issue) => !localFields.has(issue.field));
+      next.set(row.key, {
+        issues: [...local, ...server],
+        itemName: line?.itemName ?? null,
+        uomCode: line?.uomCode ?? null,
+      });
+    });
     setResults(next);
     toast.show({ variant: 'success', description: b.toast.checked });
   };
