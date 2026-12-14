@@ -331,7 +331,7 @@ const ShipmentResultForm = ({
   const judgedBefore = (editing?.overallJudgmentCode ?? '') !== '';
   const verdictOpen = fileUnlock || judgedBefore;
   const itemsPending = !noPlan && suggested === null;
-  const overall = itemsPending && !verdictOpen ? null : (chosen ?? suggested);
+  const overall = (itemsPending && !verdictOpen) || chosen === '' ? null : (chosen ?? suggested);
   const rejected = overall === 'REJECTED';
   const defectChoices = useDefectChoices(version?.inspectionPlanVersionId ?? null, rejected);
 
@@ -618,7 +618,7 @@ const ShipmentResultForm = ({
                 label={t.verdict.overall}
                 value={overall}
                 disabled={save.isSaving || (itemsPending && !verdictOpen)}
-                onChange={setChosen}
+                onChange={(code) => setChosen(code ?? (chosen === null ? overall : ''))}
               />
               {suggested === null ? null : (
                 <span className="iqc-result-auto">

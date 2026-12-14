@@ -16,7 +16,8 @@ export interface VerdictButtonsProps {
   value: string | null;
   options?: readonly VerdictOption[];
   disabled?: boolean;
-  onChange: (judgmentCode: string) => void;
+  /** 고른 단추를 다시 누르면 `null` — 판정 해제(#493). */
+  onChange: (judgmentCode: string | null) => void;
 }
 
 export const VerdictButtons = ({
@@ -34,9 +35,7 @@ export const VerdictButtons = ({
         data-judgment={option.value}
         aria-pressed={value === option.value}
         disabled={disabled}
-        onClick={() => {
-          if (value !== option.value) onChange(option.value);
-        }}
+        onClick={() => onChange(value === option.value ? null : option.value)}
       >
         {option.label}
       </button>

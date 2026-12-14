@@ -388,6 +388,21 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     await waitFor(() => expect(posts).toEqual(['/quality/inspection-results']));
   });
 
+  it('종합 판정 단추를 한 번 더 누르면 해제된다', async () => {
+    mount([], 'lot');
+    const drawer = await openAdd();
+
+    await userEvent.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
+    const accept = verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED });
+    await userEvent.click(accept);
+    expect(accept).toHaveAttribute('aria-pressed', 'true');
+    expect(drawer.getByRole('button', { name: t.drawer.save })).toBeEnabled();
+
+    await userEvent.click(accept);
+    expect(accept).toHaveAttribute('aria-pressed', 'false');
+    expect(drawer.getByRole('button', { name: t.drawer.save })).toBeDisabled();
+  });
+
   it('고른 파일은 [제거]로 뺄 수 있고, 빼면 다시 막힌다', async () => {
     const { posts } = mount([], 'none');
     const drawer = await openAdd();

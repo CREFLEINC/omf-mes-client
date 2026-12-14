@@ -929,7 +929,7 @@ const InspectionForm = (props: FormProps) => {
   const judgedBefore = (draft?.overallJudgmentCode ?? '') !== '';
   const verdictOpen = fileUnlock || judgedBefore;
   const itemsPending = props.drawer != null && !noPlan && suggested === null;
-  const overall = itemsPending && !verdictOpen ? null : (chosen ?? suggested);
+  const overall = (itemsPending && !verdictOpen) || chosen === '' ? null : (chosen ?? suggested);
   const rejected = overall === 'REJECTED';
   const defectChoices = useDefectChoices(version?.inspectionPlanVersionId ?? null, rejected);
   const defectsIncomplete = rejected && hasIncompleteDefectRow(defectRows);
@@ -1485,7 +1485,7 @@ const InspectionForm = (props: FormProps) => {
                 label={t.verdict.overall}
                 value={overall}
                 disabled={(suggested === null && !noPlan && !verdictOpen) || submit.isSaving}
-                onChange={setChosen}
+                onChange={(code) => setChosen(code ?? (chosen === null ? overall : ''))}
               />
               {suggested === null ? null : (
                 <span className="iqc-result-auto">

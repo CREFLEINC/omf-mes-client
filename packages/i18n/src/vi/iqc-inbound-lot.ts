@@ -175,7 +175,7 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     fileUnlocked:
       'LOT đã ghép có tệp đính kèm nên có thể phán định dù chưa nhập hết hạng mục kiểm tra. Chỉ lưu các hạng mục đã nhập.',
     fileRequired:
-      'Hãy nhập đủ hạng mục kiểm tra, hoặc ghép LOT quản lý vật tư và đính kèm tệp vào LOT đó. Tệp đính kèm khi chưa ghép LOT không dùng để xác nhận được.',
+      'Phải nhập đủ hạng mục kiểm tra, hoặc đính kèm tệp vào LOT quản lý vật tư thì mới xác nhận được.',
     reasonLoadFailed: 'Không tải được danh sách lý do kiểm tra lại.',
     ruleErrors: {
       MATCHED_LOT_REQUIRED: 'Hãy chọn ít nhất 1 LOT quản lý vật tư',

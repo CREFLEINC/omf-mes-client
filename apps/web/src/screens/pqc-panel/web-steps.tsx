@@ -250,8 +250,10 @@ export const PqcWebSteps = ({
               value={judgment === '' ? null : judgment}
               disabled={isLocked}
               onChange={(code) => {
+                // 자동으로 채운 판정은 첫 클릭에 내 선택으로 굳히고, 다시 누르면 해제한다(#493).
+                const kept = code === null && autoFilled.current !== null ? judgment : '';
                 autoFilled.current = null;
-                onJudgmentChange(code);
+                onJudgmentChange(code ?? kept);
                 if (code !== REJECTED) onDispositionChange(null);
               }}
             />
