@@ -113,6 +113,18 @@ export const DeviceRegistrationScreen = ({ camera }: { camera?: QrCamera }) => {
         <AlertBanner variant="error" title={t.camera.unsupported} />
       ) : null}
 
+      {phase === 'camera-failed' ? (
+        <AlertBanner
+          variant="warning"
+          title={t.camera.failed}
+          action={
+            <Button variant="outlined" onClick={retry}>
+              {t.retry}
+            </Button>
+          }
+        />
+      ) : null}
+
       {phase === 'rejected' ? <AlertBanner variant="error" title={t.rejected.title} /> : null}
 
       {phase === 'wrong-type' ? <AlertBanner variant="error" title={t.wrongType.title} /> : null}

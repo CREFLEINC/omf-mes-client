@@ -627,10 +627,54 @@ describe('기기 등록 화면', () => {
     await waitFor(() => expect(camera.opened()).toBe(1));
     camera.fail('카메라를 쓸 수 없습니다');
 
-    expect(await screen.findByText('이 기기에서 카메라 인식을 쓸 수 없습니다')).toBeInTheDocument();
+    expect(await screen.findByText('카메라를 잠시 쓸 수 없습니다')).toBeInTheDocument();
+    expect(screen.queryByText('이 기기에서 카메라 인식을 쓸 수 없습니다')).not.toBeInTheDocument();
     expect(camera.closed()).toBe(1);
     fireEvent.click(screen.getByRole('button', { name: '등록 코드 직접 입력' }));
     expect(screen.getByLabelText('등록 코드')).toBeInTheDocument();
+  });
+
+  it('스캐너가 도중에 실패해도 다시 시도하면 카메라를 다시 연다', async () => {
+    const camera = stubCamera();
+    renderWithProviders(<DeviceRegistrationScreen camera={camera} />, {
+      fetch: createStubFetch([]),
+    });
+
+    await waitFor(() => expect(camera.opened()).toBe(1));
+    camera.fail('카메라를 쓸 수 없습니다');
+    await screen.findByText('카메라를 잠시 쓸 수 없습니다');
+
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    await waitFor(() => expect(camera.opened()).toBe(2));
+    await waitFor(() =>
+      expect(screen.queryByText('카메라를 잠시 쓸 수 없습니다')).not.toBeInTheDocument(),
+    );
+  });
+
+  it('카메라가 열리다 실패하면 잠시 못 쓴다고 말하고 다시 시도하게 한다', async () => {
+    let opens = 0;
+    const camera: QrCamera = {
+      isSupported: () => Promise.resolve(true),
+      requestPermission: () => Promise.resolve('granted' as const),
+      open: () => {
+        opens += 1;
+        return opens === 1
+          ? Promise.reject(new Error('camera busy'))
+          : Promise.resolve(() => Promise.resolve());
+      },
+    };
+    renderWithProviders(<DeviceRegistrationScreen camera={camera} />, {
+      fetch: createStubFetch([]),
+    });
+
+    expect(await screen.findByText('카메라를 잠시 쓸 수 없습니다')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    await waitFor(() => expect(opens).toBe(2));
+    await waitFor(() =>
+      expect(screen.queryByText('카메라를 잠시 쓸 수 없습니다')).not.toBeInTheDocument(),
+    );
   });
 
   it('카메라 인식을 쓸 수 없으면 그렇게 말한다', async () => {

@@ -15,6 +15,7 @@ export type RegistrationPhase =
   | 'offline'
   | 'preparing'
   | 'unsupported'
+  | 'camera-failed'
   | 'denied'
   | 'scanning'
   | 'receiving'
@@ -83,6 +84,7 @@ export const useRegistrationFlow = ({ camera }: RegistrationFlowOptions = {}): R
     setPhase((current) =>
       current === 'denied' ||
       current === 'unsupported' ||
+      current === 'camera-failed' ||
       current === 'rejected' ||
       current === 'wrong-type'
         ? current
@@ -202,7 +204,7 @@ export const useRegistrationFlow = ({ camera }: RegistrationFlowOptions = {}): R
           () => {
             if (cancelled || busyRef.current) return;
             stopCamera();
-            setPhase('unsupported');
+            setPhase('camera-failed');
           },
         );
         if (cancelled || busyRef.current) {
@@ -213,7 +215,7 @@ export const useRegistrationFlow = ({ camera }: RegistrationFlowOptions = {}): R
         closeRef.current = close;
         setPhase('scanning');
       } catch {
-        if (!cancelled && !busyRef.current) setPhase('unsupported');
+        if (!cancelled && !busyRef.current) setPhase('camera-failed');
       }
     })();
 

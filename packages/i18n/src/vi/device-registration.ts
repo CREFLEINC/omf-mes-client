@@ -16,6 +16,7 @@ export const deviceRegistration: Translated<typeof ko.deviceRegistration> = {
     start: 'Quay lại quét QR',
     preparing: 'Đang chuẩn bị camera',
     unsupported: 'Máy này không dùng được nhận dạng camera',
+    failed: 'Tạm thời không dùng được camera',
     denied: 'Không có quyền camera nên không đọc được mã QR đăng ký',
   },
   localNetwork: {
