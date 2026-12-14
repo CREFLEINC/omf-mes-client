@@ -54,6 +54,7 @@ export const partsIqcInspection = {
   },
 
   dialog: {
+    legacyUnsupported: '이전 방식으로 만든 검사 의뢰라 이 화면에서 처리할 수 없습니다.',
     reinspectNote: '제출하면 새 검사 회차가 추가되며, 기존 결과는 유지됩니다.',
     title: 'IQC 수입검사',
     widthGrip: '끌어서 창 폭 조절',

@@ -44,26 +44,33 @@ vi.mock('../iqc-inspection/queries', async (importOriginal) => {
             refetch: () => Promise.resolve({ data: undefined }),
           };
     },
-    useInspectionRounds: () => done([]),
     useInspectionItemSpecs: () => done(detailOf.specs),
     useDefectCodes: () => done([]),
-    useRejectedLotFollowUp: () => done(undefined),
     useMeasurements: () => done([]),
   };
 });
 
 vi.mock('./queries', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./queries')>()),
-  usePlanVersion: () =>
-    done({
-      inspectionPlanVersionId: 3,
-      inspectionPlanId: 4,
-      samplingMethodCode: 'FIXED',
-      samplingQty: 5,
-      samplingRatio: null,
-      acceptanceNumber: 0,
-      aqlValue: null,
-    }),
+  usePlanVersion: (inspectionPlanVersionId: number | null) =>
+    inspectionPlanVersionId === null
+      ? {
+          data: undefined,
+          isPending: true,
+          isError: false,
+          isSuccess: false,
+          error: null,
+          refetch: () => Promise.resolve({ data: undefined }),
+        }
+      : done({
+          inspectionPlanVersionId: 3,
+          inspectionPlanId: 4,
+          samplingMethodCode: 'FIXED',
+          samplingQty: 5,
+          samplingRatio: null,
+          acceptanceNumber: 0,
+          aqlValue: null,
+        }),
   useInspectionPlan: () =>
     done({ inspectionPlanCode: 'TST-PLAN', inspectionPlanName: '합성 기준' }),
   useDrawings: () => done([]),
@@ -152,17 +159,16 @@ const mount = (
   stored: { remarks: string } | null,
   withResult = false,
   scan: { lotId: number | null; onResultClosed?: () => void } | null = null,
+  override: Partial<Record<keyof typeof request, unknown>> = {},
 ) => {
   const lotQueries: URL[] = [];
   const posts: { path: string; body: unknown }[] = [];
-  detailOf.value = request;
+  detailOf.value = { ...request, ...override };
   renderWithProviders(
     <SessionProvider>
       <InspectionDetail
         oa={oa}
         inspectionRequestId={501}
-        onSubmitted={() => undefined}
-        onDirtyChange={() => undefined}
         {...(scan === null
           ? {}
           : {
@@ -179,6 +185,7 @@ const mount = (
           respond: () =>
             jsonResponse({
               ...request,
+              ...override,
               targetId: 77,
               inboundLotId: 77,
               inboundLotNo: 'IL-20991111-0003',
@@ -384,6 +391,45 @@ describe('결과 입력 창 한 장 배치', () => {
       'aria-pressed',
       'false',
     );
+  });
+
+  it('#467 시료 수는 검사 기준의 시료 수(n=5)다 — 치수 항목의 측정 횟수(1)가 아니다', async () => {
+    detailOf.specs = [
+      {
+        inspectionItemSpecId: 11,
+        inspectionPlanVersionId: 3,
+        sequenceNo: 1,
+        inspectionItemName: '합성 치수',
+        inspectionItemCode: 'TST-DIM',
+        dataTypeCode: 'NUMERIC',
+        measurementCount: 1,
+        requiredFlag: true,
+        automaticJudgment: true,
+        targetValue: 10,
+        lowerLimit: 9,
+        upperLimit: 11,
+        uomId: null,
+      },
+    ];
+    try {
+      mount(false, null);
+      const drawer = within(await openAdd());
+
+      expect(await drawer.findByText(p.target.sampleValue(5, 0))).toBeInTheDocument();
+      expect(drawer.queryByText(p.target.sampleValue(1, 0))).toBeNull();
+    } finally {
+      detailOf.specs = [];
+    }
+  });
+
+  it('#351 검사 기준이 없으면 항목 없이 종합 판정을 직접 고른다 — 기준 조회 단추 없이 안내만', async () => {
+    mount(false, null, false, null, { inspectionPlanVersionId: null });
+    const drawer = within(await openAdd());
+
+    expect(await drawer.findByText(p.dialog.noPlan)).toBeInTheDocument();
+    expect(drawer.queryByRole('button', { name: p.plan.open })).toBeNull();
+    const verdict = within(drawer.getByRole('group', { name: p.verdict.overall }));
+    for (const button of verdict.getAllByRole('button')) expect(button).toBeEnabled();
   });
 });
 

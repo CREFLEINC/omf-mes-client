@@ -54,6 +54,8 @@ export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
   },
 
   dialog: {
+    legacyUnsupported:
+      'Yêu cầu kiểm tra này được tạo theo cách cũ nên không thể xử lý trên màn hình này.',
     reinspectNote: 'Khi gửi, một lượt kiểm tra mới sẽ được thêm và kết quả cũ được giữ nguyên.',
     title: 'Kiểm tra đầu vào IQC',
     widthGrip: 'Kéo để chỉnh độ rộng cửa sổ',

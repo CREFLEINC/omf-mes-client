@@ -30,8 +30,6 @@ type InspectionMeasurementInput = components['schemas']['InspectionMeasurementIn
 
 type Client = ApiClient['client'];
 
-const ROUNDS_PAGE_SIZE = 100;
-
 const MEASUREMENTS_PAGE_SIZE = 500;
 
 const CODE_VALUES_PAGE_SIZE = 200;
@@ -83,16 +81,6 @@ const fetchDetail = (
     }),
   ).then(toInspectionRequestDetail);
 
-const fetchRounds = (
-  client: Client,
-  inspectionRequestId: number,
-): Promise<InspectionResultRound[]> =>
-  runRequest(() =>
-    client.GET('/quality/inspection-results', {
-      params: { query: { inspectionRequestId, page: 1, size: ROUNDS_PAGE_SIZE } },
-    }),
-  ).then((response) => response.items.map(toInspectionResultRound));
-
 export const useInspectionRequestDetail = (
   inspectionRequestId: number | null,
 ): UseQueryResult<InspectionRequestDetail> => {
@@ -103,18 +91,6 @@ export const useInspectionRequestDetail = (
     queryFn: () => fetchDetail(client, inspectionRequestId as number),
     enabled: inspectionRequestId !== null,
     staleTime: 0,
-  });
-};
-
-export const useInspectionRounds = (
-  inspectionRequestId: number | null,
-): UseQueryResult<InspectionResultRound[]> => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: iqcInspectionKeys.rounds(inspectionRequestId ?? 0),
-    queryFn: () => fetchRounds(client, inspectionRequestId as number),
-    enabled: inspectionRequestId !== null,
   });
 };
 
@@ -409,55 +385,3 @@ export const useDraftRejectionRecords = (inspectionResultId: number | null) => {
       ).then((response) => response.items),
   });
 };
-
-export interface RejectedLotFollowUp {
-  isDefective: boolean;
-  nonconformanceId: number | null;
-  isInspectionPending: boolean;
-}
-
-export const useRejectedLotFollowUp = (lotId: number | null, enabled: boolean) => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: [...ALL_KEY, 'follow-up', lotId ?? 0] as const,
-    enabled: enabled && lotId !== null,
-    staleTime: 0,
-    queryFn: async (): Promise<RejectedLotFollowUp> => {
-      const id = lotId as number;
-      const lot = await runRequest(() =>
-        client.GET('/trace/lots/{lotId}', { params: { path: { lotId: id } } }),
-      );
-      if (lot.lot.statusCode !== DEFECTIVE_LOT_STATUS)
-        return {
-          isDefective: false,
-          nonconformanceId: null,
-          isInspectionPending: lot.lot.statusCode === INSPECTION_PENDING_LOT_STATUS,
-        };
-      const open = await runRequest(() =>
-        client.GET('/quality/nonconformances', {
-          params: {
-            query: {
-              lotId: id,
-              statusCode: PENDING_DECISION,
-              openedFrom: OPENED_FROM_ANY,
-              openedTo: new Date(Date.now() + 86_400_000).toISOString(),
-              page: 1,
-              size: 1,
-            },
-          },
-        }),
-      );
-      return {
-        isDefective: true,
-        nonconformanceId: open.items[0]?.nonconformanceId ?? null,
-        isInspectionPending: false,
-      };
-    },
-  });
-};
-
-const DEFECTIVE_LOT_STATUS = 'DEFECTIVE';
-const INSPECTION_PENDING_LOT_STATUS = 'INSPECTION_PENDING';
-const PENDING_DECISION = 'PENDING_DECISION';
-const OPENED_FROM_ANY = '2000-01-01T00:00:00.000Z';
