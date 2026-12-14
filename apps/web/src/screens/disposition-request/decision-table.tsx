@@ -25,7 +25,7 @@ export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: Reque
       key: 'type',
       align: 'center',
       header: t.fields.dispositionType,
-      width: '72px',
+      width: '64px',
       render: (row) => dispositionTypeLabel(row.dispositionTypeCode),
     },
     {
@@ -60,7 +60,7 @@ export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: Reque
     {
       key: 'followUp',
       header: t.fields.followUp,
-      width: '72px',
+      width: '64px',
       render: (row) => (
         <Chip variant="status" status={followUpTone(row.followUpStatusCode)} size="sm">
           {followUpLabel(row.followUpStatusCode)}

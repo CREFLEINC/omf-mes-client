@@ -135,7 +135,7 @@ export const WorkOrderCloseCandidateListPane = ({
     {
       key: 'statusLabel',
       header: t.fields.status,
-      width: rows.some((row) => row.finalizeChip !== undefined) ? '160px' : '84px',
+      width: rows.some((row) => row.finalizeChip !== undefined) ? '160px' : '72px',
       render: (row) =>
         row.finalizeChip === undefined ? (
           row.statusLabel
