@@ -327,7 +327,7 @@ export const BatchEntry = ({
   };
 
   return (
-    <section className="pane sdr-batch-pane" aria-label={b.title}>
+    <section className="pane list-detail-list sdr-batch-pane" aria-label={b.title}>
       <div className="sdr-batch-head">
         <Button
           variant="text"

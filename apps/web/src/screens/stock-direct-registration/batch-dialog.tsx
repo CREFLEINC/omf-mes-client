@@ -89,7 +89,7 @@ export const BatchDialog = ({
     <Dialog
       className={canDecide ? 'dialog-icon-check' : 'dialog-icon-info'}
       open
-      size="lg"
+      size="xl"
       title={canDecide ? d.decideTitle : d.title}
       closeOnBackdropClick={false}
       showCloseButton={false}

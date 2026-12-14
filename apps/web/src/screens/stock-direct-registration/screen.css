@@ -65,7 +65,13 @@
   min-height: 0;
 }
 
+.list-detail-split > .list-detail-list.sdr-batch-pane {
+  gap: var(--space-2);
+  overflow: hidden;
+}
+
 .sdr-batch-head {
+  --control-height-md: var(--control-height-sm);
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -149,9 +155,8 @@
   white-space: nowrap;
 }
 
-.sdr-batch-grid td.sdr-batch-index,
-.sdr-batch-grid td.sdr-batch-num {
-  text-align: end;
+.sdr-batch-grid td.sdr-batch-cell {
+  background: var(--surface);
 }
 
 .sdr-batch-input {
@@ -181,10 +186,6 @@
 
 .sdr-batch-cell-error .sdr-batch-input:focus {
   box-shadow: inset 0 0 0 2px var(--semantic-error);
-}
-
-.sdr-batch-grid td.sdr-batch-remove {
-  text-align: center;
 }
 
 .sdr-batch-result-ok {

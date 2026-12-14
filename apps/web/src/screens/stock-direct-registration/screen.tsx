@@ -151,7 +151,8 @@ export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) 
   const itemFilterId = useId();
   const placeFilterId = useId();
   const hubActionsTarget = useHubActionsTarget();
-  const { splitRef, aboveRef } = useFitToViewport();
+  const [entering, setEntering] = useState(false);
+  const { splitRef, aboveRef } = useFitToViewport(entering ? 'entry' : 'history');
 
   const masterPlant = useMasterDataPlant();
   const plantId = positiveInteger(masterPlant.plantId);
@@ -183,7 +184,6 @@ export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) 
   const [dialog, setDialog] = useState<DialogMode | null>(null);
   const [viewing, setViewing] = useState<Registration | null>(null);
   const [linking, setLinking] = useState<{ row: Registration; kind: LinkKind } | null>(null);
-  const [entering, setEntering] = useState(false);
   const [batchViewing, setBatchViewing] = useState<number | null>(null);
   const reasonNameOf = (code: string): string => lookups.data?.reasonNames.get(code) ?? code;
   const batchIdOf = (row: Registration): number | null =>
@@ -396,17 +396,19 @@ export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) 
       />
       {entering ? (
         <div className="list-detail-workspace">
-          <BatchEntry
-            scope={scope}
-            scopeItemTypes={scopeItemTypes}
-            plantId={plantId}
-            lookups={lookups.data}
-            onBack={() => setEntering(false)}
-            onSubmitted={() => {
-              toast.show({ variant: 'success', description: t.toast.created });
-              setEntering(false);
-            }}
-          />
+          <div ref={splitRef} className="po-board-split list-detail-split erp-data-list-only-split">
+            <BatchEntry
+              scope={scope}
+              scopeItemTypes={scopeItemTypes}
+              plantId={plantId}
+              lookups={lookups.data}
+              onBack={() => setEntering(false)}
+              onSubmitted={() => {
+                toast.show({ variant: 'success', description: t.toast.created });
+                setEntering(false);
+              }}
+            />
+          </div>
         </div>
       ) : (
         <div className="list-detail-workspace">

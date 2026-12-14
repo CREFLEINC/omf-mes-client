@@ -4,6 +4,7 @@ import { memo, useCallback, useRef, type ClipboardEvent, type KeyboardEvent } fr
 
 import { formatQty, parseQtyInput } from '../../patterns/package-qty';
 import { BATCH_FIELDS, isBlankRow, type BatchField, type BatchRow } from './batch-rows';
+import { divides } from './form';
 
 const t = messages.stockDirectRegistration.batch;
 
@@ -53,9 +54,16 @@ export const fieldLabel = (field: BatchField | null): string =>
 const qtyPerPackageText = (row: BatchRow): string => {
   const quantity = parseQtyInput(row.quantity);
   const count = parseQtyInput(row.packageCount);
-  if (quantity === null || count === null || count <= 0) return '';
-  const per = quantity / count;
-  return Number.isFinite(per) ? formatQty(per) : '';
+  if (
+    quantity === null ||
+    count === null ||
+    quantity <= 0 ||
+    !Number.isInteger(count) ||
+    count < 1
+  ) {
+    return '';
+  }
+  return divides(quantity, count) ? formatQty(quantity / count) : '';
 };
 
 export const cellId = (gridId: string, row: number, field: BatchField): string =>
@@ -132,7 +140,9 @@ const GridRow = memo(function GridRow({
   );
   return (
     <tr className={blank ? 'sdr-batch-row-blank' : undefined}>
-      <td className="sdr-batch-ro sdr-batch-index">{index + 1}</td>
+      <td className="sdr-batch-ro" data-align="end">
+        {index + 1}
+      </td>
       <td className="sdr-batch-ro">{resultCell(row, result)}</td>
       {input('itemCode')}
       <td className="sdr-batch-ro">{blank ? '' : (itemName ?? '—')}</td>
@@ -143,9 +153,11 @@ const GridRow = memo(function GridRow({
       {input('manufacturedOn')}
       {input('packageUomCode')}
       {input('packageCount')}
-      <td className="sdr-batch-ro sdr-batch-num">{qtyPerPackageText(row)}</td>
+      <td className="sdr-batch-ro" data-align="end">
+        {qtyPerPackageText(row)}
+      </td>
       {input('remarks')}
-      <td className="sdr-batch-remove">
+      <td data-align="center">
         {!blank && (
           <IconButton
             icon="close"
