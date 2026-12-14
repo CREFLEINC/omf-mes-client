@@ -12,7 +12,13 @@ import {
 
 const t = messages.erpPurchaseOrder;
 
-export const CustomsClearanceAction = ({ purchaseOrderId }: { purchaseOrderId: number }) => {
+export const CustomsClearanceAction = ({
+  purchaseOrderId,
+  onFetched,
+}: {
+  purchaseOrderId: number;
+  onFetched?: () => void;
+}) => {
   const toast = useToast();
   const fetch = useFetchCustomsClearances();
   const multiple = (fetch.data?.lines ?? []).filter(
@@ -31,6 +37,7 @@ export const CustomsClearanceAction = ({ purchaseOrderId }: { purchaseOrderId: n
           fetch.mutate(purchaseOrderId, {
             onSuccess: (result) => {
               toast.show({ variant: 'success', description: summarizeCustomsResult(result) });
+              onFetched?.();
             },
           });
         }}

@@ -58,6 +58,7 @@ export const inboundSchedule = {
     uom: '단위',
     orderDate: '발주일',
     storageLocation: '창고',
+    customsClearance: '통관번호',
     progress: '진행',
   },
   detail: {
