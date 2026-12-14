@@ -575,26 +575,16 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     expect(resumed.getByRole('textbox', { name: web.quantity.held })).toHaveValue('2');
   });
 
-  it('불합격 처분은 판정이 「불합격」일 때만 보이고, 다른 판정으로 바꾸면 고른 처분을 거둔다(#135)', async () => {
+  it('불합격이어도 저장되지 않는 「불합격 처분」(재작업 가능 · 폐기)과 그 안내 문구는 없다(#493)', async () => {
     const user = userEvent.setup();
     renderScreen();
     const pane = await openRequest(user);
     const drawer = await openAddDrawer(user, pane);
-    const disposition = (): HTMLElement | null =>
-      drawer.queryByRole('radio', { name: pqc.disposition.scrap });
 
     await user.type(drawer.getByRole('textbox', { name: web.quantity.rejected }), '2');
     expect(judgmentButton(drawer, '불합격')).toHaveAttribute('aria-pressed', 'true');
-    expect(disposition()).not.toBeChecked();
-
-    await user.click(await drawer.findByRole('radio', { name: pqc.disposition.scrap }));
-    expect(disposition()).toBeChecked();
-
-    await user.click(judgmentButton(drawer, '합격'));
-    expect(disposition()).toBeNull();
-
-    await user.click(judgmentButton(drawer, '불합격'));
-    expect(await drawer.findByRole('radio', { name: pqc.disposition.scrap })).not.toBeChecked();
+    expect(drawer.queryByRole('radio', { name: pqc.disposition.scrap })).toBeNull();
+    expect(drawer.queryByRole('radio', { name: pqc.disposition.rework })).toBeNull();
   });
 
   it('#493 결과 창에 검사 건 첨부 파일 표와 [파일 첨부]가 있고, 올린 파일은 「검사 건 전체」로 보인다', async () => {

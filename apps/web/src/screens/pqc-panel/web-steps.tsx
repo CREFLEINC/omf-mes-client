@@ -21,7 +21,6 @@ import {
   type QuantityDraft,
 } from '../pqc-inspection/quantity-draft';
 
-import { PqcJudgmentFields } from './result-form';
 import { WebItemTable } from './web-item-table';
 
 const t = messages.pqcInspectionRegister.web;
@@ -269,19 +268,6 @@ export const PqcWebSteps = ({
         {judgmentOptions.length > 0 && !isKnownCode(judgmentOptions, judgment) && (
           <p className="field-note">{tResult.judgmentUnknown(judgment)}</p>
         )}
-        <PqcJudgmentFields
-          part="disposition"
-          judgmentOptions={judgmentOptions}
-          judgment={judgment}
-          onJudgmentChange={(code) => {
-            autoFilled.current = null;
-            onJudgmentChange(code);
-          }}
-          disposition={disposition}
-          onDispositionChange={onDispositionChange}
-          rejected={draft.rejected}
-          isLocked={isLocked}
-        />
         {judgmentBelow}
       </section>
     </>
