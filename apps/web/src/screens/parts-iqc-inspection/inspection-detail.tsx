@@ -1031,10 +1031,10 @@ const InspectionForm = (props: FormProps) => {
     (needsReason && reason.trim() === '') ||
     props.drawer?.ready === false ||
     props.drawer?.uploading === true;
-  /** 결과 창에서 고른 파일을 먼저 올리고, 다 올라가야 결과를 저장한다(#493). */
-  const writeAfterUpload = async (variables: SubmitVariables): Promise<void> => {
-    const upload = props.drawer?.uploadStaged;
-    if (upload !== undefined && !(await upload())) return;
+  /** 결과 창에서 고른 파일을 먼저 올리고, 다 올라가야 결과를 저장한다(#493). [제출]은 올리지 않는다 — 임시 저장·판정 확정만. */
+  const writeAfterUpload = async (variables: SubmitVariables, upload = true): Promise<void> => {
+    const uploadStaged = props.drawer?.uploadStaged;
+    if (upload && uploadStaged !== undefined && !(await uploadStaged())) return;
     submit.write(variables);
   };
   const onSaveResult = (thenConfirm = false) => {
@@ -1051,7 +1051,7 @@ const InspectionForm = (props: FormProps) => {
       matchedLotIds: props.drawer.matchedLotIds,
       ...(reasonCode === null ? {} : { reinspectionReasonCode: reasonCode }),
     };
-    void writeAfterUpload(variables);
+    void writeAfterUpload(variables, thenConfirm);
   };
   const onSaveDraftInDrawer = () => {
     if (

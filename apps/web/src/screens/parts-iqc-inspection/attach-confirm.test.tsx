@@ -359,6 +359,21 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     );
   });
 
+  it('[제출]은 고른 파일을 올리지 않는다 — 결과만 저장한다(제출 ≠ 판정 확정)', async () => {
+    const { posts } = mount([], false);
+    const drawer = await openAdd();
+
+    await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
+    await userEvent.upload(
+      drawer.getByTestId('direct-attach-input'),
+      new File(['x'], 'picked.pdf', { type: 'application/pdf' }),
+    );
+    await userEvent.click(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED }));
+    await userEvent.click(drawer.getByRole('button', { name: t.drawer.save }));
+
+    await waitFor(() => expect(posts).toEqual(['/quality/inspection-results']));
+  });
+
   it('고른 파일은 [제거]로 뺄 수 있고, 빼면 다시 막힌다', async () => {
     const { posts } = mount([], false);
     const drawer = await openAdd();
