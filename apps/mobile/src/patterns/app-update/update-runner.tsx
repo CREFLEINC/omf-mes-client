@@ -106,8 +106,12 @@ export const useUpdateRunner = (
   const countNow = useRef(pendingCountNow);
   countNow.current = pendingCountNow;
   const present = useRef(true);
-  const currentRelease = useRef(release);
-  currentRelease.current = release;
+  const shownSha = useRef(release.sha256);
+  const latestSha = useRef(release.sha256);
+  if (shownSha.current !== release.sha256) {
+    shownSha.current = release.sha256;
+    latestSha.current = release.sha256;
+  }
 
   useLayoutEffect(() => {
     present.current = true;
@@ -123,8 +127,10 @@ export const useUpdateRunner = (
 
     refreshed.current = null;
     const latest = await pending.catch(() => null);
+    const target = latest?.status === 'found' ? latest.release : release;
+    latestSha.current = target.sha256;
 
-    return latest?.status === 'found' ? latest.release : release;
+    return target;
   }, [release]);
 
   const fetchPackage = useCallback(async (): Promise<string | null> => {
@@ -174,9 +180,17 @@ export const useUpdateRunner = (
     return counted !== null && !updateBlockedByOutbox(counted);
   }, [stopWhenLeft]);
 
+  const isLatestFile = useCallback((path: string) => {
+    const kept = downloaded.current;
+
+    return kept !== null && kept.path === path && kept.sha256 === latestSha.current;
+  }, []);
+
   const installPackage = useCallback(
     async (path: string) => {
-      if (!mayInstall()) {
+      const mayInstallFile = () => mayInstall() && isLatestFile(path);
+
+      if (!mayInstallFile()) {
         setPhase(IDLE);
         return;
       }
@@ -188,7 +202,7 @@ export const useUpdateRunner = (
         return;
       }
 
-      if (!mayInstall()) {
+      if (!mayInstallFile()) {
         setPhase(IDLE);
         return;
       }
@@ -201,7 +215,7 @@ export const useUpdateRunner = (
           (status) => {
             if (status === 'failure') setPhase({ step: 'install-failed' });
           },
-          mayInstall,
+          mayInstallFile,
         );
       } catch (cause) {
         if ((cause as { code?: unknown } | null)?.code === INSTALL_CANCELLED) {
@@ -212,7 +226,7 @@ export const useUpdateRunner = (
         setPhase({ step: 'install-failed' });
       }
     },
-    [mayInstall, updater],
+    [isLatestFile, mayInstall, updater],
   );
 
   const start = useCallback(() => {
@@ -235,14 +249,14 @@ export const useUpdateRunner = (
       if (!allowed || !stillWaiting()) return;
 
       const kept = downloaded.current;
-      if (kept === null || kept.sha256 !== currentRelease.current.sha256) {
+      if (kept === null || !isLatestFile(kept.path)) {
         setPhase(IDLE);
         return;
       }
 
       await installPackage(kept.path);
     },
-    [installPackage, updater],
+    [installPackage, isLatestFile, updater],
   );
 
   const waitingForPermission = phase.step === 'needs-permission';

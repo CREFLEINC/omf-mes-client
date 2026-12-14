@@ -330,6 +330,43 @@ describe('필수 갱신 화면', () => {
     }
   });
 
+  it('설치 직전에 릴리스가 바뀌면 옛 파일을 설치하지 않는다', async () => {
+    let answer: (allowed: boolean) => void = () => undefined;
+    const canInstall = vi.fn(() => Promise.resolve(false));
+    const native = vi.fn();
+    const { switchTo } = renderSwitchable(
+      fakeUpdater({
+        canInstall,
+        install: vi.fn((_path: string, _onStatus: unknown, proceed?: () => boolean) => {
+          if (proceed !== undefined && !proceed()) return Promise.reject(installCancelled());
+          native();
+          return Promise.resolve();
+        }),
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    await screen.findByText(t.allowInstall);
+
+    canInstall.mockResolvedValueOnce(true).mockImplementationOnce(
+      () =>
+        new Promise<boolean>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    await comeBack();
+    await waitFor(() => expect(canInstall).toHaveBeenCalledTimes(3));
+
+    switchTo(newerRelease);
+    await act(async () => {
+      answer(true);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+
+    expect(native).not.toHaveBeenCalled();
+    expect(screen.queryByText(t.installing)).not.toBeInTheDocument();
+  });
+
   it('설치 허용을 기다리는 중이 아니면 돌아와도 아무것도 하지 않는다', async () => {
     const updater = renderScreen();
 
