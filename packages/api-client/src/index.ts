@@ -31,6 +31,7 @@ export type {
   InspectionResultUpdateForward,
   DefectRecordListQueryForward,
   SessionWorker,
+  MobileRelease,
   DashboardDefectPhenomenon,
   DashboardEquipment,
   DashboardEquipmentItem,

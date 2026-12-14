@@ -695,6 +695,16 @@ export type InspectionGuideForward = components['schemas']['InspectionGuide'];
 type PlansPath = paths['/quality/inspection-plans'];
 type PlanItemsPath = paths['/quality/inspection-plan-versions/{inspectionPlanVersionId}/items'];
 
+export interface MobileRelease {
+  versionCode: number;
+  versionName: string;
+  sha256: string;
+  sizeBytes: number;
+  required: boolean;
+  minRequiredVersionCode: number;
+  publishedAt: string;
+}
+
 export interface ForwardPaths {
   '/quality/inspection-plans': Omit<PlansPath, 'post'> & {
     post: Omit<PlansPath['post'], 'requestBody'> & {
@@ -1143,6 +1153,46 @@ export interface ForwardPaths {
       never,
       { 204: { headers: { [name: string]: unknown }; content?: never } }
     >;
+  };
+  '/app/mobile-releases/latest': {
+    parameters: { query?: never; header?: never; path?: never; cookie?: never };
+    get: {
+      parameters: { query?: never; header?: never; path?: never; cookie?: never };
+      requestBody?: never;
+      responses: {
+        200: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': MobileRelease };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/app/mobile-releases/latest/apk': {
+    parameters: { query?: never; header?: never; path?: never; cookie?: never };
+    get: {
+      parameters: { query?: never; header?: never; path?: never; cookie?: never };
+      requestBody?: never;
+      responses: {
+        200: {
+          headers: { [name: string]: unknown };
+          content: { 'application/vnd.android.package-archive': string };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
 }
 
