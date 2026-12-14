@@ -1229,42 +1229,43 @@ export interface ForwardPaths {
 }
 
 export interface StockDirectRegistrationBatchLine {
-  itemCode: string;
-  warehouseCode: string;
-  locationCode: string;
-  quantity: number;
-  manufacturedOn?: string;
-  packageUomCode?: string;
-  packageCount?: number;
-  remarks?: string;
+  itemCode?: string | null;
+  warehouseCode?: string | null;
+  locationCode?: string | null;
+  quantity?: number | null;
+  manufacturedOn?: string | null;
+  packageUomCode?: string | null;
+  packageCount?: number | null;
+  remarks?: string | null;
 }
 
 export interface StockDirectRegistrationBatchCreate {
   plantId: number;
   itemTypeCodes: string[];
-  reasonCode?: string;
-  remarks?: string;
+  reasonCode?: string | null;
+  remarks?: string | null;
   lines: StockDirectRegistrationBatchLine[];
 }
 
-export interface StockDirectRegistrationBatchLineError {
-  field: string;
-  code: string;
-  message: string;
-}
+export type StockDirectRegistrationBatchLineError = components['schemas']['ErrorItem'];
 
 export interface StockDirectRegistrationBatchLineResult {
   index: number;
-  itemId: number | null;
-  itemName: string | null;
-  uomCode: string | null;
-  warehouseName: string | null;
-  locationId: number | null;
-  lotTypeCode: string | null;
+  itemId?: number | null;
+  itemName?: string | null;
+  itemTypeCode?: string | null;
+  uomCode?: string | null;
+  lotTypeCode?: 'MATERIAL' | 'PRODUCTION' | null;
+  warehouseId?: number | null;
+  warehouseName?: string | null;
+  locationId?: number | null;
+  qtyPerPackage?: number | null;
   errors: StockDirectRegistrationBatchLineError[];
 }
 
 export interface StockDirectRegistrationBatchValidation {
+  lineCount: number;
+  errorLineCount: number;
   lines: StockDirectRegistrationBatchLineResult[];
 }
 

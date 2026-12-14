@@ -204,6 +204,20 @@ describe('StockDirectRegistrationScreen', () => {
   });
 
   it.each([
+    ['material', 'RAW_MATERIAL,SUBSIDIARY_MATERIAL,SEMI_FINISHED'],
+    ['product', 'FINISHED,MERCHANDISE'],
+  ] as const)('%s 탭 — 처리 이력은 그 메뉴 품목 유형만 조회한다', async (scope, types) => {
+    renderScreen({}, scope);
+    await rowOf('SDR-SYN-0001');
+    const listRequest = requestsSent().find(
+      (request) => new URL(request.url).pathname === '/inventory/stock-direct-registrations',
+    );
+    expect(new URL(listRequest?.url ?? 'http://api.test').searchParams.get('itemTypeCode')).toBe(
+      types,
+    );
+  });
+
+  it.each([
     ['material', /RM-SYN-01/, /FG-SYN-01/],
     ['product', /FG-SYN-01/, /RM-SYN-01/],
   ] as const)('%s 탭 — 등록 창 품목은 그 메뉴 재고 범위만 찾는다', async (scope, shown, hidden) => {

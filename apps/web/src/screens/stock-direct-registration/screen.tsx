@@ -163,6 +163,7 @@ export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) 
   const query = useMemo<ListQuery>(
     () => ({
       ...(plantId === null ? {} : { plantId }),
+      itemTypeCode: [...scopeItemTypes],
       ...(lotTypeCode === null ? {} : { lotTypeCode }),
       ...(statusCode === null ? {} : { statusCode }),
       ...(applied.no === '' ? {} : { registrationNo: applied.no }),
@@ -174,7 +175,7 @@ export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) 
       size,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- appliedKey 가 applied 의 값 전부다
-    [appliedKey, ascending, lotTypeCode, page, plantId, size, statusCode],
+    [appliedKey, ascending, lotTypeCode, page, plantId, scopeItemTypes, size, statusCode],
   );
   const list = useRegistrations(query, !masterPlant.isChecking);
   const lookups = useLookups(plantId);

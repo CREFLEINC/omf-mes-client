@@ -234,7 +234,7 @@ export const BatchEntry = ({
           const line = checked.lines.find((candidate) => candidate.index === index);
           next.set(row.key, {
             issues: (line?.errors ?? []).map((error) => ({
-              field: fieldOf(error.field),
+              field: fieldOf(error.field ?? ''),
               message: error.message,
             })),
             itemName: line?.itemName ?? null,
