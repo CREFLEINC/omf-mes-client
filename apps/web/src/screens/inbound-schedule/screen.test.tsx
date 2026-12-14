@@ -685,6 +685,8 @@ describe('InboundScheduleScreen — 두 표', () => {
       ...lookupRoutes(),
     ]);
 
+    await screen.findByText('SAMPLE-PO-0001');
+
     expect(await within(listTable()).findByText('합성 외자 유형')).toBeInTheDocument();
   });
 
