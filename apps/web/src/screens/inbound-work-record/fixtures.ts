@@ -47,6 +47,7 @@ export const lotRow = (inboundLotId: number, over: Partial<WorkRecordLot> = {}):
   poAllocations: [],
   finalizedByName: null,
   finalizeBlockers: [],
+  customsMissing: [],
   lotProgress: { received: 3, inIqc: 0, inDisposition: 0, disposed: 0, returned: 0 },
   ...over,
 });
