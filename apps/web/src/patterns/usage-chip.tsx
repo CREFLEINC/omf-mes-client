@@ -6,9 +6,16 @@ import { useInListTable } from './list-table/in-list-table';
 
 const t = messages.common.usage;
 
-export const UsageChip = ({ isActive }: { isActive: boolean }) => {
+export const UsageChip = ({
+  isActive,
+  localized = false,
+}: {
+  isActive: boolean;
+  localized?: boolean;
+}) => {
   const inTable = useInListTable();
-  const label = inTable ? (isActive ? 'On' : 'Off') : isActive ? t.active : t.inactive;
+  const label =
+    inTable && !localized ? (isActive ? 'On' : 'Off') : isActive ? t.active : t.inactive;
 
   return (
     <Chip variant="status" size="sm" status={isActive ? 'success' : 'idle'}>
