@@ -30473,6 +30473,51 @@ dialog.layout-editor-dialog .layout-editor-body {
   padding-block: 2px;
 }
 
+:where(
+    .app-shell:is(
+      [data-nav-group='구매 / 자재 관리'],
+      [data-nav-group='품질 관리'],
+      [data-nav-group='생산 관리'],
+      [data-nav-group='영업 / 출하 관리']
+    )
+  )
+  .bom-parent-grid:where(:not(dialog *))
+  :is(dt, dd) {
+  min-height: 23px;
+  padding-block: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+:where(
+    .app-shell:is(
+      [data-nav-group='구매 / 자재 관리'],
+      [data-nav-group='품질 관리'],
+      [data-nav-group='생산 관리'],
+      [data-nav-group='영업 / 출하 관리']
+    )
+  )
+  .stock-status-info-table:where(:not(dialog *))
+  :is(th, td) {
+  height: 24px;
+  padding-block: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+:where(
+    .app-shell:is(
+      [data-nav-group='구매 / 자재 관리'],
+      [data-nav-group='품질 관리'],
+      [data-nav-group='생산 관리'],
+      [data-nav-group='영업 / 출하 관리']
+    )
+  )
+  :is(.bom-parent-grid dd, .stock-status-info-table td):where(:not(dialog *))
+  [class*='_chip_'] {
+  padding-block: 2px;
+}
+
 .detail-head .detail-head-action {
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
