@@ -63618,6 +63618,8 @@ export interface components {
       erpSendModeCode: 'PER_RECEIPT' | 'ON_FINALIZE';
       /** @description 해제·마감의 versionNo 로 보낸다. 받기마다 오른다 */
       versionNo: number;
+      /** @description 같은 공장·공급사·품목·단위의 열린 P/O 라인 남은 한도 합 Σ max(0, 발주 + 초과 허용 − 받은 양). 입하 중(RECEIVING)에만 receivedQty 와 견준다 */
+      openPoQty: number;
     };
     /** @description 입하 LOT 상세의 자재 관리 LOT 한 개(피처 005 §2 lots[]) */
     InboundLotMaterialLot: {
@@ -63721,6 +63723,8 @@ export interface components {
         receivedQty: number;
         /** @description 이 받기 뒤 그 입하 LOT 의 자재 관리 LOT 수(C2 정함 — 「IL-… 에 추가 (n개째)」) */
         lotCount: number;
+        /** @description 같은 공장·공급사·품목·단위의 열린 P/O 라인 남은 한도 합 Σ max(0, 발주 + 초과 허용 − 받은 양). 입하 중(RECEIVING)에만 receivedQty 와 견준다 */
+        openPoQty: number;
         /** @description 이 받기가 등록한 자재 관리 LOT */
         lots: {
           /** Format: int64 */
@@ -63747,11 +63751,17 @@ export interface components {
          * @description ALREADY_RECEIVED = 이미 입하된 LOT(다른·같은 입하 LOT 에 등록됨, 또는 이전 데이터) · VOIDED = 폐기된 대기 LOT · NOT_MATERIAL_LOT = 자재 관리 LOT 이 아님(생산 LOT 등)
          * @enum {string}
          */
-        reasonCode: 'ALREADY_RECEIVED' | 'VOIDED' | 'NOT_MATERIAL_LOT';
+        reasonCode:
+          | 'ALREADY_RECEIVED'
+          | 'VOIDED'
+          | 'NOT_MATERIAL_LOT'
+          | 'PURCHASE_ORDER_FULLY_RECEIVED';
         /** @description 그 LOT 이 이미 속한 입하 LOT 번호 — 없으면(폐기·이전 데이터·자재 관리 LOT 아님) null. 화면이 「{입하 LOT}(입하 중|입하 완료)에 이미 등록된 LOT」을 그 카드 없이 그린다 */
         inboundLotNo: string | null;
         /** @description 그 입하 LOT 의 상태(INBOUND_LOT_STATUS — RECEIVING·RECEIVED·FINALIZED·VOIDED). 입하 LOT 이 없으면 null */
         inboundLotStatusCode: string | null;
+        /** @description PURCHASE_ORDER_FULLY_RECEIVED 일 때 그 LOT 의 P/O 번호 — 다른 까닭이면 null */
+        purchaseOrderNo: string | null;
       }[];
     };
     InboundLotUnregister: {

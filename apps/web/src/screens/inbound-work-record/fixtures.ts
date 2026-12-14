@@ -44,6 +44,7 @@ export const lotRow = (inboundLotId: number, over: Partial<WorkRecordLot> = {}):
   finalizable: false,
   erpSendModeCode: 'ON_FINALIZE',
   versionNo: 4,
+  openPoQty: 0,
   poAllocations: [],
   finalizedByName: null,
   finalizeBlockers: [],

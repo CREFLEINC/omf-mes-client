@@ -435,6 +435,7 @@ export const excessLotFixture = (overrides: Partial<ExcessLot> = {}): ExcessLot 
   lotProgress: { received: 2, inIqc: 0, inDisposition: 0, disposed: 0, returned: 0 },
   erpSendModeCode: 'ON_FINALIZE',
   versionNo: 5,
+  openPoQty: 0,
   poAllocations: [
     {
       purchaseOrderLineId: 7301,

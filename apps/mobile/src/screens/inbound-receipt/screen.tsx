@@ -16,6 +16,7 @@ import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { playErrorTone } from '../../patterns/error-tone';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { useOutbox } from '../../patterns/outbox';
+import { poOverQty, receivingOverQty } from '../../patterns/po-over';
 import { ApiRequestError, toApiError } from '../../patterns/request';
 import { signal } from '../../patterns/scan-feedback';
 import { useScanQueue } from '../../patterns/scan-queue';
@@ -43,6 +44,7 @@ import {
   pendingCountFor,
   queuedLotNoOf,
   registeredInOf,
+  fullyReceivedOrderOf,
   rejectionCodeOf,
   serverMessageOf,
   tallyLotIdOf,
@@ -105,7 +107,10 @@ export const InboundReceiptScreen = () => {
   const groups = tallyOf(cards, detailOf);
   const tabs = tallyTabsOf(groups);
   const receivingRows = tabs.open.flatMap((group) => group.rows);
+  const overItems = receivingRows.filter((row) => receivingOverQty(row.detail) > 0).length;
   const viewed = viewId === null ? undefined : detailOf(viewId);
+  const closingOver =
+    closing === null || closing.kind === 'all' ? 0 : receivingOverQty(closing.detail);
 
   useBackStep(viewId !== null, () => {
     setViewId(null);
@@ -159,8 +164,9 @@ export const InboundReceiptScreen = () => {
     const newItem = lastOkId.current !== null && lastOkId.current !== first.inboundLotId;
     const lot = first.lots.find((each) => each.lotNo === lotNo) ?? null;
     lastOkId.current = first.inboundLotId;
+    const overQty = poOverQty(first.receivedQty, first.openPoQty);
 
-    signal(newItem ? 'warn' : 'confirm');
+    signal(newItem || overQty > 0 ? 'warn' : 'confirm');
     setViewId(null);
     setTab('open');
     pushLine({
@@ -171,6 +177,7 @@ export const InboundReceiptScreen = () => {
       lotId: lot?.lotId ?? null,
       qty: lot?.lotQty ?? null,
       autoClosed: result.inboundLots.some((each) => each.autoClosedInboundLotNo !== null),
+      overQty,
     });
   };
 
@@ -205,6 +212,15 @@ export const InboundReceiptScreen = () => {
     }
     if (code === 'NOT_MATERIAL_LOT') {
       return { ...base, reason: t.reject.notMaterialLot, body: null };
+    }
+    if (code === 'PURCHASE_ORDER_FULLY_RECEIVED') {
+      const purchaseOrderNo = fullyReceivedOrderOf(error);
+
+      return {
+        ...base,
+        reason: t.reject.poFullyReceived,
+        body: purchaseOrderNo === null ? null : t.reject.poFullyReceivedIn(purchaseOrderNo),
+      };
     }
 
     return { ...base, reason: t.reject.refused, body: serverMessageOf(error) ?? t.reject.failed };
@@ -581,7 +597,11 @@ export const InboundReceiptScreen = () => {
           else void close(closing.detail);
         }}
       >
-        {closing === null || closing.kind === 'all' ? null : (
+        {closing === null ? null : closing.kind === 'all' ? (
+          overItems === 0 ? null : (
+            <p>{t.closeDialog.overAll(overItems)}</p>
+          )
+        ) : (
           <>
             <p>{closing.detail.supplierName}</p>
             <p>
@@ -590,6 +610,17 @@ export const InboundReceiptScreen = () => {
                 qtyText(closing.detail.receivedQty, closing.detail.uomCode),
               )}
             </p>
+            {closingOver === 0 ? null : (
+              <>
+                <p>
+                  {t.closeDialog.openPo(qtyText(closing.detail.openPoQty, closing.detail.uomCode))}
+                </p>
+                <p className="receive-close__over">
+                  {t.closeDialog.over(qtyText(closingOver, closing.detail.uomCode))}
+                </p>
+                <p>{t.closeDialog.overNote}</p>
+              </>
+            )}
           </>
         )}
       </ConfirmDialog>

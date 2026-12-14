@@ -65,6 +65,7 @@ export const inboundClose = {
     withoutIqc: '검사 불필요 품목이라 IQC는 「검사 생략」으로 남고',
     withoutIqcRecord: '검사 불필요 품목이라 IQC 기록이 생기지 않고',
     rest: ', 더 받거나 해제할 수 없습니다.',
+    over: (qty: string) => `발주보다 ${qty} 많아 초과분은 P/O 없음으로 남습니다.`,
     cancel: '취소',
     proceed: '마감',
   },
