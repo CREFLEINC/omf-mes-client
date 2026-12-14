@@ -58500,16 +58500,16 @@ export interface components {
        */
       uomId: number;
       /**
-       * @description 품질 상태. 정상 · 불량 · 검사 대기 · 폐기 네 가지다. ⚠ 값 집합은 확정이나 코드 문자열이 아직 정해지지 않아 enum 을 못 박지 않는다 — 서버가 내려주는 선택지를 그대로 쓴다. ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=LOT_STATUS 로 받는다(NORMAL·DEFECTIVE·INSPECTION_PENDING·SCRAPPED). 근거: 공유계약 G-32
+       * @description 품질 상태. 정상 · 불량 · 검사 대기 · 폐기 네 가지다. ⭐ 제품 입고(receiptTypeCode PRODUCT)는 안 보내도 된다 — 서버가 그 LOT 의 지금 판정으로 정하고 보낸 값은 쓰지 않는다(정상·검사 대기 → 그대로 · 가용, 불량 → 불량 · 보류이고 불량창고만, 폐기 LOT 은 400 STATE_LOCKED). 그 밖의 입고는 필수다(빠지면 400 REQUIRED). ⚠ 값 집합은 확정이나 코드 문자열이 아직 정해지지 않아 enum 을 못 박지 않는다 — 서버가 내려주는 선택지를 그대로 쓴다. ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=LOT_STATUS 로 받는다(NORMAL·DEFECTIVE·INSPECTION_PENDING·SCRAPPED). 근거: 공유계약 G-32
        * @example NORMAL
        */
-      qualityStatusCode: string;
+      qualityStatusCode?: string;
       /**
        * @description 재고 상태. 가용(AVAILABLE) · 운송중(IN_TRANSIT) · 보류(ON_HOLD) · 차단(BLOCKED) 네 가지다.
        * @example AVAILABLE
        * @enum {string}
        */
-      inventoryStatusCode: 'AVAILABLE' | 'IN_TRANSIT' | 'ON_HOLD' | 'BLOCKED';
+      inventoryStatusCode?: 'AVAILABLE' | 'IN_TRANSIT' | 'ON_HOLD' | 'BLOCKED';
       /**
        * Format: int64
        * @description 이 값은 입고 전기 시점의 장부 위치다 — 적치 판정에는 쓰이지 않는다. 실물이 적치 위치로 가서 이 값과 달라지면 M-01-07·M-01-10 으로 조정한다(W-01-10 §5-2).
