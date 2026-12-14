@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(LocalNetworkPlugin.class);
         registerPlugin(AppUpdatePlugin.class);
+        registerPlugin(HomeShortcutPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

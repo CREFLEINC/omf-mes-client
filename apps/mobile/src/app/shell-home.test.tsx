@@ -4,7 +4,15 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const homeShortcut = vi.hoisted(() => ({ asked: vi.fn() }));
+
+vi.mock('../patterns/home-shortcut', () => ({
+  useHomeShortcutOnce: () => {
+    homeShortcut.asked();
+  },
+}));
 
 import { ApiClientProvider } from '../patterns/api-context';
 import { ApiRequestError } from '../patterns/request';
@@ -202,6 +210,18 @@ describe('작업 목록', () => {
       expect(dangling).toEqual([]);
       unmount();
     }
+  });
+
+  it('첫 화면에 들어오면 홈 화면 바로가기를 한 번 묻는다', () => {
+    homeShortcut.asked.mockClear();
+
+    render(
+      <Shell>
+        <HomeRoutes />
+      </Shell>,
+    );
+
+    expect(homeShortcut.asked).toHaveBeenCalled();
   });
 
   it('첫 화면에는 세 업무만 선다', () => {

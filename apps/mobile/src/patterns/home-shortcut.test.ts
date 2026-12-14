@@ -1,0 +1,95 @@
+import { renderHook } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const host = vi.hoisted(() => ({
+  native: true,
+  store: new Map<string, string>(),
+  request: vi.fn<() => Promise<{ requested: boolean }>>(),
+}));
+
+vi.mock('@capacitor/core', () => ({
+  Capacitor: { isNativePlatform: () => host.native },
+  registerPlugin: () => ({ requestHomeShortcut: () => host.request() }),
+}));
+
+vi.mock('./local-store', () => ({
+  readLocal: (key: string) => Promise.resolve(host.store.get(key) ?? null),
+  writeLocal: (key: string, value: string) => {
+    host.store.set(key, value);
+    return Promise.resolve();
+  },
+  removeLocal: (key: string) => {
+    host.store.delete(key);
+    return Promise.resolve();
+  },
+}));
+
+const load = async () => {
+  vi.resetModules();
+  return import('./home-shortcut');
+};
+
+beforeEach(() => {
+  host.native = true;
+  host.store.clear();
+  host.request.mockReset();
+  host.request.mockResolvedValue({ requested: true });
+});
+
+describe('홈 화면 바로가기 요청', () => {
+  it('처음 한 번만 홈 화면 추가를 요청한다', async () => {
+    const { askHomeShortcutOnce } = await load();
+
+    await Promise.all([askHomeShortcutOnce(), askHomeShortcutOnce()]);
+    await askHomeShortcutOnce();
+
+    expect(host.request).toHaveBeenCalledTimes(1);
+  });
+
+  it('이미 요청했으면 다시 묻지 않는다', async () => {
+    await (await load()).askHomeShortcutOnce();
+    host.request.mockClear();
+
+    await (await load()).askHomeShortcutOnce();
+
+    expect(host.request).not.toHaveBeenCalled();
+  });
+
+  it('작업자가 취소해도 다음에 다시 묻지 않는다', async () => {
+    host.request.mockResolvedValue({ requested: false });
+    await (await load()).askHomeShortcutOnce();
+
+    await (await load()).askHomeShortcutOnce();
+
+    expect(host.request).toHaveBeenCalledTimes(1);
+  });
+
+  it('요청이 실패해도 앱을 멈추지 않고 다시 묻지 않는다', async () => {
+    host.request.mockRejectedValue(new Error('not implemented'));
+    await expect((await load()).askHomeShortcutOnce()).resolves.toBeUndefined();
+
+    await (await load()).askHomeShortcutOnce();
+
+    expect(host.request).toHaveBeenCalledTimes(1);
+  });
+
+  it('웹 · POP 에서는 묻지 않는다', async () => {
+    host.native = false;
+
+    await (await load()).askHomeShortcutOnce();
+
+    expect(host.request).not.toHaveBeenCalled();
+    expect(host.store.size).toBe(0);
+  });
+
+  it('홈 화면에 들어오면 한 번 요청한다', async () => {
+    const { useHomeShortcutOnce } = await load();
+
+    const view = renderHook(() => {
+      useHomeShortcutOnce();
+    });
+    view.rerender();
+
+    await vi.waitFor(() => expect(host.request).toHaveBeenCalledTimes(1));
+  });
+});
