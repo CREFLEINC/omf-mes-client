@@ -310,7 +310,7 @@ describe('IntegrationSyncScreen — 목록 표시', () => {
       await screen.findByRole('button', { name: 'IF-SAMPLE-A SAMPLE-KEY-0003 상세 열기' }),
     );
 
-    const cell = (await screen.findByText('다음 재시도 일시')).closest('.parts-iqc-fact');
+    const cell = (await screen.findByText('다음 재시도 일시', { selector: 'dt' })).parentElement;
     expect(cell?.textContent).toBe('다음 재시도 일시2099-12-31 21:30');
   });
 });
@@ -637,9 +637,7 @@ describe('IntegrationSyncScreen — 상세', () => {
     const { requests, user } = renderScreen([listRoute(), detailRoute()], PERIOD);
     await openFirstDetail(user);
 
-    expect(
-      await detailPane().findByRole('heading', { name: 'SAMPLE-KEY-0001' }),
-    ).toBeInTheDocument();
+    expect(await detailPane().findByText('SAMPLE-KEY-0001')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: 'IF-SAMPLE-A SAMPLE-KEY-0001 상세 열기' }),
@@ -651,18 +649,14 @@ describe('IntegrationSyncScreen — 상세', () => {
   it('주소에 상세가 있으면 새로고침해도 같은 상세가 열린다', async () => {
     const { requests } = renderScreen([listRoute(), detailRoute()], `${PERIOD}&sel=9001`);
 
-    expect(
-      await detailPane().findByRole('heading', { name: 'SAMPLE-KEY-0001' }),
-    ).toBeInTheDocument();
+    expect(await detailPane().findByText('SAMPLE-KEY-0001')).toBeInTheDocument();
     expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(1);
   });
 
   it('기간 없이 상세만 실려 오면 기본 기간을 채우면서 상세는 그대로 연다', async () => {
     const { requests } = renderScreen([listRoute(), detailRoute()], '?sel=9001');
 
-    expect(
-      await detailPane().findByRole('heading', { name: 'SAMPLE-KEY-0001' }),
-    ).toBeInTheDocument();
+    expect(await detailPane().findByText('SAMPLE-KEY-0001')).toBeInTheDocument();
     await waitFor(() => {
       expect(currentLocation()).toMatch(/from=.*to=/);
     });
@@ -673,7 +667,7 @@ describe('IntegrationSyncScreen — 상세', () => {
   it('전문이 실려 와도 화면 어디에도 나오지 않는다', async () => {
     const { user } = renderScreen([listRoute(), detailRoute()], PERIOD);
     await openFirstDetail(user);
-    await detailPane().findByRole('heading', { name: 'SAMPLE-KEY-0001' });
+    await detailPane().findByText('SAMPLE-KEY-0001');
 
     expect(screen.queryByText(PAYLOAD_MARKER)).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain(PAYLOAD_MARKER);
@@ -711,7 +705,7 @@ describe('IntegrationSyncScreen — 상세', () => {
 
   it('조건을 바꾸면 열려 있던 상세도 닫힌다 — 그 건이 새 결과에 없을 수 있다', async () => {
     const { user } = renderScreen([listRoute(), detailRoute()], `${PERIOD}&sel=9001`);
-    await detailPane().findByRole('heading', { name: 'SAMPLE-KEY-0001' });
+    await detailPane().findByText('SAMPLE-KEY-0001');
 
     await user.click(screen.getByRole('button', { name: '조회' }));
 
@@ -1181,15 +1175,13 @@ describe('IntegrationSyncScreen — 선택의 수명', () => {
 
     await user.click(screen.getByRole('button', { name: 'IF-SAMPLE-B SAMPLE-KEY-0002 상세 열기' }));
 
-    expect(
-      await detailPane().findByRole('heading', { name: 'SAMPLE-KEY-0002' }),
-    ).toBeInTheDocument();
+    expect(await detailPane().findByText('SAMPLE-KEY-0002')).toBeInTheDocument();
     expect(detailPane().queryByText('목록을 불러오지 못했습니다')).not.toBeInTheDocument();
     expect(screen.getByText('선택 2건')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'IF-SAMPLE-B SAMPLE-KEY-0002 상세 열기' }));
     expect(await screen.findByText('선택 1건')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'SAMPLE-KEY-0002' })).not.toBeInTheDocument();
+    expect(detailPane().queryByText('SAMPLE-KEY-0002')).not.toBeInTheDocument();
   });
 
   it('다시 조회하면 선택이 비워진다 — 행이 달라질 수 있다', async () => {

@@ -19,11 +19,8 @@ const renderPane = (props: Partial<Parameters<typeof MessageDetailPane>[0]> = {}
   );
 };
 
-const fieldValue = (label: string): string => {
-  const cell = screen.getByText(label).closest('.parts-iqc-fact');
-
-  return (cell?.textContent ?? '').replace(label, '');
-};
+const fieldValue = (label: string): string =>
+  screen.getByText(label, { selector: 'dt' }).parentElement?.querySelector('dd')?.textContent ?? '';
 
 describe('MessageDetailPane — 항목', () => {
   it('목록에 없던 항목이 전부 나온다', () => {
@@ -40,7 +37,7 @@ describe('MessageDetailPane — 항목', () => {
       }),
     });
 
-    expect(screen.getByRole('heading', { name: 'SAMPLE-KEY-0001' })).toBeInTheDocument();
+    expect(fieldValue('문서 번호')).toBe('SAMPLE-KEY-0001');
     expect(fieldValue('연동 항목')).toBe('IF-SAMPLE-A');
     expect(fieldValue('송수신 구분')).toBe('수신');
     expect(screen.getByText('2026-08-04 09:20부터 처리 중')).toBeInTheDocument();
@@ -75,7 +72,7 @@ describe('MessageDetailPane — 항목', () => {
 
     const error = screen.getByText('ERP 응답 없음').closest('.integration-sync-detail-error');
     expect(error).not.toBeNull();
-    expect(error?.previousElementSibling).toHaveClass('parts-iqc-facts');
+    expect(error?.previousElementSibling).toHaveClass('detail-head');
   });
 
   it('상자 맨 위에 「연동 이력 상세」 제목이 선다(#358)', () => {
@@ -84,16 +81,17 @@ describe('MessageDetailPane — 항목', () => {
     expect(screen.getByRole('heading', { level: 2, name: '연동 이력 상세' })).toBeInTheDocument();
   });
 
-  it('정보 상자 하나에 문서 번호 → 연동 항목 · 송수신 구분 · 재시도 횟수 → 발생 · 전송 · 완료 일시 순으로 선다(#358)', () => {
+  it('정보 상자 하나에 문서 번호 · 상태 → 연동 항목 · 송수신 구분 · 재시도 횟수 → 발생 · 전송 · 완료 일시 순으로 선다(#358)', () => {
     renderPane();
 
-    const boxes = document.querySelectorAll('.parts-iqc-facts');
+    const boxes = document.querySelectorAll('.detail-head');
     expect(boxes).toHaveLength(1);
     const labels = [...(boxes[0] as HTMLElement).querySelectorAll('dt')].map(
       (dt) => dt.textContent,
     );
     expect(labels).toEqual([
       '문서 번호',
+      '상태',
       '연동 항목',
       '송수신 구분',
       '재시도 횟수',
