@@ -1,13 +1,14 @@
 import { AlertBanner } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, type QueryClient } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useApiClient } from '../patterns/api-context';
 import type { InstallStatus } from '../patterns/app-update/native';
+import { mobileReleaseKey } from '../patterns/app-update/use-app-update';
 import { FailureBanner } from '../patterns/failure-banner';
 import { deviceTokenKey, useLoadFailure } from '../patterns/load-failure';
 import { LocalNetworkProvider, type LocalNetworkAccess } from '../patterns/local-network';
@@ -395,13 +396,34 @@ describe('필수 갱신 관문', () => {
     return <p>업무 첫 화면</p>;
   };
 
-  const homeAt = (path: string, respond: () => Response | Promise<Response>) => {
-    renderWithProviders(at(path, <HomeProbe />), {
+  const homeAt = (
+    path: string,
+    respond: () => Response | Promise<Response>,
+    queryClient?: QueryClient,
+    page: ReactNode = <HomeProbe />,
+  ) => {
+    renderWithProviders(at(path, page), {
       fetch: createStubFetch([
         { match: (request) => new URL(request.url).pathname === releasePath, respond },
       ]),
       updater: fakeUpdater(),
+      queryClient,
     });
+  };
+
+  const notFound = () =>
+    jsonResponse(
+      { errors: [{ scope: 'screen', code: 'MOBILE_RELEASE_NOT_FOUND', message: '없음' }] },
+      { status: 404 },
+    );
+
+  const settle = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+  const setVisibility = (value: DocumentVisibilityState) => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value });
   };
 
   it('갱신 확인이 끝나기 전에는 홈 화면 추가를 묻지 않는다', async () => {
@@ -422,16 +444,151 @@ describe('필수 갱신 관문', () => {
     expect(homeShortcut.ask).not.toHaveBeenCalled();
 
     await act(async () => {
-      answer(
-        jsonResponse(
-          { errors: [{ scope: 'screen', code: 'MOBILE_RELEASE_NOT_FOUND', message: '없음' }] },
-          { status: 404 },
-        ),
-      );
+      answer(notFound());
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
 
     expect(homeShortcut.ask).toHaveBeenCalledTimes(1);
+  });
+
+  it('이전 결과가 있어도 새 갱신 확인이 끝날 때까지 묻지 않는다', async () => {
+    keystore.token = 'tok-1';
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(mobileReleaseKey, { status: 'none' });
+    let answer: (response: Response) => void = () => undefined;
+    homeAt(
+      '/screens',
+      () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+      queryClient,
+    );
+
+    await settle();
+    expect(homeShortcut.ask).not.toHaveBeenCalled();
+
+    await act(async () => {
+      answer(required());
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(await screen.findByText(update.requiredTitle)).toBeInTheDocument();
+    expect(homeShortcut.ask).not.toHaveBeenCalled();
+  });
+
+  it('다른 화면에서 받은 결과가 있어도 첫 화면의 새 확인이 끝날 때까지 묻지 않는다', async () => {
+    keystore.token = 'tok-1';
+    const answers: ((response: Response) => void)[] = [];
+    const GoHome = () => {
+      const navigate = useNavigate();
+
+      return (
+        <button type="button" onClick={() => void navigate('/screens')}>
+          첫 화면으로
+        </button>
+      );
+    };
+    homeAt(
+      '/putaway',
+      () =>
+        new Promise<Response>((resolve) => {
+          answers.push(resolve);
+        }),
+      undefined,
+      <Routes>
+        <Route path="/screens" element={<HomeProbe />} />
+        <Route path="*" element={<GoHome />} />
+      </Routes>,
+    );
+
+    await waitFor(() => expect(answers).toHaveLength(1));
+    await act(async () => {
+      answers[0]?.(notFound());
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: '첫 화면으로' }));
+    expect(await screen.findByText('업무 첫 화면')).toBeInTheDocument();
+    await settle();
+    expect(homeShortcut.ask).not.toHaveBeenCalled();
+
+    await waitFor(() => expect(answers).toHaveLength(2));
+    await act(async () => {
+      answers[1]?.(required());
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+
+    expect(await screen.findByText(update.requiredTitle)).toBeInTheDocument();
+    expect(homeShortcut.ask).not.toHaveBeenCalled();
+  });
+
+  it('확인이 끝날 때 앱이 가려져 있었으면, 다시 보일 때 한 번 묻는다', async () => {
+    keystore.token = 'tok-1';
+    setVisibility('hidden');
+    try {
+      homeAt('/screens', notFound);
+
+      expect(await screen.findByText('업무 첫 화면')).toBeInTheDocument();
+      await settle();
+      expect(homeShortcut.ask).not.toHaveBeenCalled();
+
+      setVisibility('visible');
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+
+      await waitFor(() => expect(homeShortcut.ask).toHaveBeenCalledTimes(1));
+      await settle();
+      expect(homeShortcut.ask).toHaveBeenCalledTimes(1);
+    } finally {
+      setVisibility('visible');
+    }
+  });
+
+  it('다시 보일 때 새 갱신 확인이 진행 중이면 끝날 때까지 묻지 않는다', async () => {
+    keystore.token = 'tok-1';
+    const queryClient = createTestQueryClient();
+    const answers: ((response: Response) => void)[] = [];
+    setVisibility('hidden');
+    try {
+      homeAt(
+        '/screens',
+        () =>
+          new Promise<Response>((resolve) => {
+            answers.push(resolve);
+          }),
+        queryClient,
+      );
+
+      await waitFor(() => expect(answers).toHaveLength(1));
+      await act(async () => {
+        answers[0]?.(notFound());
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      await act(async () => {
+        void queryClient.invalidateQueries({ queryKey: mobileReleaseKey });
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(answers).toHaveLength(2);
+
+      setVisibility('visible');
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await settle();
+      expect(homeShortcut.ask).not.toHaveBeenCalled();
+
+      await act(async () => {
+        answers[1]?.(required());
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+
+      expect(await screen.findByText(update.requiredTitle)).toBeInTheDocument();
+      expect(homeShortcut.ask).not.toHaveBeenCalled();
+    } finally {
+      setVisibility('visible');
+    }
   });
 
   it('필수 갱신이면 묻지 않는다', async () => {

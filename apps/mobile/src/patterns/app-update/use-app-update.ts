@@ -126,6 +126,12 @@ export const useAppUpdate = (): AppUpdate => {
 
   const { refetch } = release;
   const atHome = pathname === HOME_PATH;
+  const releaseUpdates = queryClient.getQueryState(mobileReleaseKey)?.dataUpdateCount ?? 0;
+  const [homeEntry, setHomeEntry] = useState(() => ({ atHome, count: releaseUpdates }));
+
+  if (homeEntry.atHome !== atHome) {
+    setHomeEntry({ atHome, count: releaseUpdates });
+  }
 
   useEffect(() => {
     if (enabled && atHome) {
@@ -149,10 +155,12 @@ export const useAppUpdate = (): AppUpdate => {
           today,
         });
 
+  const checkedSinceHome = !atHome || releaseUpdates > homeEntry.count;
   const settled =
     version.data !== undefined &&
     snoozedOn.data !== undefined &&
-    (!enabled || release.data !== undefined);
+    (!enabled ||
+      (release.data !== undefined && release.fetchStatus === 'idle' && checkedSinceHome));
 
   return { decision, settled, snooze };
 };
