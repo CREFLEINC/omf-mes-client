@@ -212,7 +212,12 @@ const checkItems = (detail: ShipmentRequestDetail): CheckItem[] => {
         lines: entry.lines,
         tab: 'lines',
       });
-    } else if (code === 'NOT_INSPECTED' || code === 'REJECTED' || code === 'HELD') {
+    } else if (
+      code === 'NOT_INSPECTED' ||
+      code === 'REJECTED' ||
+      code === 'HELD' ||
+      code === 'LOT_ON_HOLD'
+    ) {
       items.push({ key: code, text: tk.lots[code](entry.count), lines: entry.lines, tab: 'lots' });
     } else if (code === 'SALES_ORDER_LINE_CANCELLED') {
       items.push({ key: code, text: tk.salesOrderCancelled, lines: entry.lines, tab: 'lines' });

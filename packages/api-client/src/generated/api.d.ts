@@ -76731,6 +76731,8 @@ export interface components {
         /** @example 1 */
         HELD?: number;
         /** @example 1 */
+        LOT_ON_HOLD?: number;
+        /** @example 1 */
         SALES_ORDER_LINE_CANCELLED?: number;
         /** @example 1 */
         ALREADY_COMPLETED?: number;
@@ -77559,7 +77561,7 @@ export interface components {
       /** @example BOX-0001 */
       managementCode: string | null;
     };
-    /** @description 출하 완료를 막는 이유(FR-016). SALES_ORDER_LINE_CANCELLED 는 「담당자에게 문의」 안내만 — 푸는 경로가 없다(FR-028b). */
+    /** @description 출하 완료를 막는 이유(FR-016). SALES_ORDER_LINE_CANCELLED 는 「담당자에게 문의」 안내만 — 푸는 경로가 없다(FR-028b). LOT_ON_HOLD 는 피킹한 LOT 에 열린 보류가 있거나 품질 상태가 정상(NORMAL)이 아니다(피킹 뒤 걸린 의심 보류·클레임 등) — OQC 보류 판정(HELD)과 따로 낸다. 품질팀이 보류를 해제하거나 PDA [빼기]로 그 LOT 을 빼면 풀린다. */
     ShipmentCompletionBlocker: {
       /**
        * @example NOT_INSPECTED
@@ -77570,6 +77572,7 @@ export interface components {
         | 'NOT_INSPECTED'
         | 'REJECTED'
         | 'HELD'
+        | 'LOT_ON_HOLD'
         | 'SALES_ORDER_LINE_CANCELLED'
         | 'ALREADY_COMPLETED';
       /**
@@ -77578,7 +77581,7 @@ export interface components {
        */
       lineNo?: number;
       /**
-       * @description NOT_INSPECTED·REJECTED·HELD 의 LOT
+       * @description NOT_INSPECTED·REJECTED·HELD·LOT_ON_HOLD 의 LOT
        * @example LOT-0001
        */
       lotNo?: string;

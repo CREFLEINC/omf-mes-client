@@ -245,6 +245,7 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     NOT_INSPECTED: (lotNo: string) => `LOT chưa kiểm tra ${lotNo}`,
     REJECTED: (lotNo: string) => `LOT không đạt ${lotNo}`,
     HELD: (lotNo: string) => `LOT tạm giữ ${lotNo}`,
+    LOT_ON_HOLD: (lotNo: string) => `LOT giữ chất lượng ${lotNo}`,
     SALES_ORDER_LINE_CANCELLED: (lineNo: number) =>
       `Dòng đơn hàng của dòng ${String(lineNo)} đã bị hủy. Hãy liên hệ người phụ trách`,
     ALREADY_COMPLETED: 'Phiếu này đã hoàn tất xuất hàng',

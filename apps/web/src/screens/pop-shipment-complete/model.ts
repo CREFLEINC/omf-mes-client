@@ -15,6 +15,7 @@ export const BLOCKER_ORDER: readonly BlockerCode[] = [
   'NOT_INSPECTED',
   'REJECTED',
   'HELD',
+  'LOT_ON_HOLD',
   'SALES_ORDER_LINE_CANCELLED',
 ];
 

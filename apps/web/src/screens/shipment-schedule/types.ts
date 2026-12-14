@@ -11,6 +11,7 @@ export type BlockerKind = 'issue' | 'inProgress' | 'status';
 const BLOCKER_KIND: Record<BlockerCode, BlockerKind> = {
   REJECTED: 'issue',
   HELD: 'issue',
+  LOT_ON_HOLD: 'issue',
   SALES_ORDER_LINE_CANCELLED: 'issue',
   PICKING_SHORT: 'inProgress',
   NOT_INSPECTED: 'inProgress',
