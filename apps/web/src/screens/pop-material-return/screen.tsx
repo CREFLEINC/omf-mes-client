@@ -78,13 +78,36 @@ export const doneTextOf = (
   count: number,
 ): string => {
   const t = words().pop;
-  const whole = new Set(
-    resultLines.filter((line) => (line.putawayTaskId ?? null) === null).map((line) => line.lotId),
+  /* 한 LOT 이 W/O 몫마다 반납 줄 여럿으로 나뉘면 적치 지시는 첫 줄에만 걸린다(서버 #489) — 지시가 한 줄도 없는 LOT 만 창고 전체다. */
+  const staged = new Set(
+    resultLines.filter((line) => (line.putawayTaskId ?? null) !== null).map((line) => line.lotId),
   );
-  const staged = receivedWarehousesOf(sent.filter((line) => !whole.has(line.lotId)));
+  const whole = new Set(
+    resultLines.filter((line) => !staged.has(line.lotId)).map((line) => line.lotId),
+  );
+  const stagedIn = receivedWarehousesOf(sent.filter((line) => !whole.has(line.lotId)));
   const wholeIn = receivedWarehousesOf(sent.filter((line) => whole.has(line.lotId)));
-  if (wholeIn === '') return staged === '' ? t.done(count) : t.doneIn(count, staged);
-  return staged === '' ? t.doneWhole(count, wholeIn) : t.doneMixed(count, wholeIn, staged);
+  if (wholeIn === '') return stagedIn === '' ? t.done(count) : t.doneIn(count, stagedIn);
+  return stagedIn === '' ? t.doneWhole(count, wholeIn) : t.doneMixed(count, wholeIn, stagedIn);
+};
+
+/**
+ * 반납 응답 줄을 LOT 하나씩으로 모은다 — 일부 넘긴 LOT 은 반납 한 줄이 가진 W/O 마다 응답 줄 여럿이 된다(서버 #489).
+ * 건수·라벨 미발행 안내는 LOT 단위다(수량은 그 LOT 줄들의 합).
+ */
+export const returnedLotsOf = (
+  resultLines: readonly { lotId: number; returnQty: number; labelUnprinted?: boolean | null }[],
+): { lotId: number; qty: number; labelUnprinted: boolean }[] => {
+  const byLot = new Map<number, { lotId: number; qty: number; labelUnprinted: boolean }>();
+  for (const line of resultLines) {
+    const seen = byLot.get(line.lotId);
+    byLot.set(line.lotId, {
+      lotId: line.lotId,
+      qty: (seen?.qty ?? 0) + line.returnQty,
+      labelUnprinted: (seen?.labelUnprinted ?? false) || line.labelUnprinted === true,
+    });
+  }
+  return [...byLot.values()];
 };
 
 const rejectedLineOf = (error: ApiError): number | null =>
@@ -227,11 +250,12 @@ const ReturnWork = () => {
             return;
           }
           const resultLines = outcome.result.lines ?? [];
-          const count = resultLines.length || sent.length;
+          const returned = returnedLotsOf(resultLines);
+          const count = returned.length || sent.length;
           setNotice({ tone: 'ok', text: doneTextOf(sent, resultLines, count) });
-          const unprinted = resultLines
-            .filter((line) => line.labelUnprinted === true)
-            .map((line) => ({ lotId: line.lotId, qty: line.returnQty }));
+          const unprinted = returned
+            .filter((lot) => lot.labelUnprinted)
+            .map((lot) => ({ lotId: lot.lotId, qty: lot.qty }));
           if (unprinted.length > 0) setLabelLots(unprinted);
         },
         onError: (cause) => {

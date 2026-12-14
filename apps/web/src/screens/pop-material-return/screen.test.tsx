@@ -4,15 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { jsonResponse } from '../../test/api-harness';
-import { doneTextOf } from './screen';
-import {
-  WORKER,
-  lookupOf,
-  pressKeys,
-  receivedOf,
-  renderReturn,
-  scanLot,
-} from './test-kit';
+import { doneTextOf, returnedLotsOf } from './screen';
+import { WORKER, lookupOf, pressKeys, receivedOf, renderReturn, scanLot } from './test-kit';
 
 const t = messages.materialReturn;
 const LOT_A = 'SYN-M00000220261120000031';
@@ -165,6 +158,23 @@ describe('P-01-03 반납 입고', () => {
       ),
     ).toBe(t.pop.doneIn(2, 'G 생산창고, K 생산창고'));
     expect(doneTextOf(sent, [], 2)).toBe(t.pop.doneIn(2, 'G 생산창고, K 생산창고'));
+  });
+
+  it('#489 일부 넘긴 LOT 이 W/O 마다 응답 줄 둘로 나뉘어도 한 건 · 적치 대기 안내이고, 라벨 안내는 LOT 하나에 합친 수량이다', () => {
+    const sent = [
+      { lotId: 1, issueWarehouse: { warehouseId: 1, warehouseName: 'G 생산창고' } } as Parameters<
+        typeof doneTextOf
+      >[0][number],
+    ];
+    const split = [
+      { lotId: 1, returnQty: 9, labelUnprinted: true, putawayTaskId: 901 },
+      { lotId: 1, returnQty: 3, labelUnprinted: true, putawayTaskId: null },
+    ];
+
+    expect(returnedLotsOf(split)).toEqual([{ lotId: 1, qty: 12, labelUnprinted: true }]);
+    expect(doneTextOf(sent, split, returnedLotsOf(split).length)).toBe(
+      t.pop.doneIn(1, 'G 생산창고'),
+    );
   });
 
   it('US1-5 같은 LOT 을 다시 스캔하면 새 줄을 만들지 않고 그 줄을 고른다', async () => {

@@ -61,7 +61,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
       'Không còn số lượng để trả. LOT này đã trả hết hoặc đã dùng hết theo sản lượng.',
     overReturnable: (qty: string) => `Vượt quá số lượng có thể trả (có thể trả ${qty})`,
     WORK_ORDER_MISMATCH:
-      'W/O đã chọn không phải W/O xuất gần nhất của LOT này. Hãy tìm và chọn lại.',
+      'W/O đã chọn không phải W/O đang giữ LOT này. Hãy tìm và chọn lại.',
     lotMissing: 'LOT không tồn tại. Hãy kiểm tra nhãn.',
     NOT_PRODUCTION_WAREHOUSE: 'Chỉ nhận vị trí thuộc kho sản xuất.',
     STAGING: 'Không thể để ở khu chờ cất. Hãy quét vị trí khác.',
