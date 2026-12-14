@@ -13,8 +13,16 @@ const refuse = vi.hoisted(() => ({ key: null as string | null, removeKey: null a
 
 const writes = vi.hoisted(() => ({ gate: null as Promise<void> | null }));
 
+const reads = vi.hoisted(() => ({ rejectedGate: null as Promise<void> | null }));
+
 vi.mock('../local-store', () => ({
-  readLocal: (key: string) => Promise.resolve(store.get(key) ?? null),
+  readLocal: async (key: string) => {
+    if (key === 'outbox-rejected' && reads.rejectedGate !== null) {
+      await reads.rejectedGate;
+    }
+
+    return store.get(key) ?? null;
+  },
   writeLocal: async (key: string, value: string) => {
     if (key === refuse.key) {
       throw new Error('보관소가 거절했습니다');
@@ -58,9 +66,44 @@ beforeEach(() => {
   refuse.key = null;
   refuse.removeKey = null;
   writes.gate = null;
+  reads.rejectedGate = null;
 });
 
 describe('outbox', () => {
+  it('초기 로딩 중에 담은 건을 잃지 않는다', async () => {
+    let release: () => void = () => undefined;
+    reads.rejectedGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const seen: { pending: number; countNow: number | null }[] = [];
+    const { result } = renderHook(
+      () => {
+        const outbox = useOutbox();
+        if (outbox.loaded) {
+          seen.push({ pending: outbox.pending, countNow: outbox.pendingCountNow() });
+        }
+        return outbox;
+      },
+      {
+        wrapper: ({ children }) => <OutboxProvider send={unreachable}>{children}</OutboxProvider>,
+      },
+    );
+
+    await act(async () => {
+      await result.current.enqueue(draft('k-1'));
+    });
+    expect(result.current.loaded).toBe(false);
+
+    await act(async () => {
+      release();
+      await Promise.resolve();
+    });
+
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(seen[0]).toEqual({ pending: 1, countNow: 1 });
+    expect(seen.every((each) => each.pending === 1 && each.countNow === 1)).toBe(true);
+  });
+
   it('pendingCountNow 는 읽기 전엔 null, 담은 직후엔 새 건수를 동기로 낸다', async () => {
     const { result } = mount();
     const before = result.current.pendingCountNow();
