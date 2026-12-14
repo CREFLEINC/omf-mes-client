@@ -162,6 +162,10 @@ export const inboundWorkRecord = {
     done: (inboundLotNo: string) => `${inboundLotNo} 최종 마감`,
     blocked: (reason: string) => `최종 마감할 수 없습니다 — ${reason}`,
     failed: '최종 마감하지 못했습니다.',
+    customsTitle: '통관번호가 없어 최종 마감하지 못했습니다',
+    customsLine: (purchaseOrderNo: string, lineNo: number) =>
+      `${purchaseOrderNo} ${String(lineNo)}번 줄`,
+    customsReady: '통관번호를 모두 골랐습니다. [최종 마감]을 다시 누르세요.',
   },
   errors: {
     conflict: '다른 사람이 먼저 바꿨습니다',

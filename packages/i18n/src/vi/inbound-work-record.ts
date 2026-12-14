@@ -159,6 +159,10 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     done: (inboundLotNo: string) => `${inboundLotNo} đã chốt cuối cùng`,
     blocked: (reason: string) => `Không thể chốt cuối cùng — ${reason}`,
     failed: 'Không chốt cuối cùng được.',
+    customsTitle: 'Không chốt cuối cùng được vì thiếu số thông quan',
+    customsLine: (purchaseOrderNo: string, lineNo: number) =>
+      `${purchaseOrderNo} dòng ${String(lineNo)}`,
+    customsReady: 'Đã chọn đủ số thông quan. Hãy bấm [Chốt cuối cùng] lại.',
   },
   errors: {
     conflict: 'Người khác đã thay đổi trước',
