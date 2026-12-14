@@ -137,13 +137,10 @@ export const pqcInspectionRegister = {
         held: '보류',
         inspectedAt: '검사일시',
         inspector: '검사자',
-        actions: '상태',
       },
       round: (round: number): string => `${String(round)}회차`,
-      edit: '수정',
       confirmedRow: '확정',
       empty: '등록된 검사 결과가 없습니다.',
-      draftExists: '작성 중인 검사 결과가 있습니다. 수정으로 고치세요.',
       needResult: '검사 결과를 먼저 추가하세요.',
     },
     drawer: {

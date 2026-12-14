@@ -136,13 +136,10 @@ export const pqcInspectionRegister = {
         held: 'Tạm giữ',
         inspectedAt: 'Thời gian kiểm tra',
         inspector: 'Người kiểm tra',
-        actions: 'Trạng thái',
       },
       round: (round: number): string => `Lần ${String(round)}`,
-      edit: 'Sửa',
       confirmedRow: 'Đã xác nhận',
       empty: 'Chưa có kết quả kiểm tra.',
-      draftExists: 'Đã có kết quả đang soạn. Hãy dùng Sửa để chỉnh.',
       needResult: 'Hãy thêm kết quả kiểm tra trước.',
     },
     drawer: {

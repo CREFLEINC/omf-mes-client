@@ -559,23 +559,20 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     expect(drawer.getByRole('textbox', { name: web.quantity.accepted })).toHaveValue('5');
   });
 
-  it('작성중 회차가 있으면 결과 표에 그 회차가 서고, 추가는 잠기고 [수정]이 저장된 값으로 창을 연다(#356)', async () => {
+  it('작성중 회차가 있으면 결과 표에 그 회차가 서고, [검사 결과 추가]가 저장된 값으로 이어 쓴다 — 상태 열은 없다(#356 · #493)', async () => {
     const user = userEvent.setup();
     renderScreen({ rounds: [ROUND] });
     const pane = await openRequest(user);
 
     const results = await pane.findByRole('region', { name: web.results.heading(1) });
     expect(within(results).getByText(web.results.round(1))).toBeInTheDocument();
-    await waitFor(() => expect(pane.getByRole('button', { name: web.results.add })).toBeDisabled());
-
-    const edit = within(results).getByRole('button', {
-      name: `${web.results.round(1)} ${web.results.edit}`,
-    });
-    await waitFor(() => expect(edit).toBeEnabled());
-    await user.click(edit);
-    const drawer = within(await screen.findByRole('dialog', { name: td.editTitle(1) }));
-    expect(drawer.getByRole('textbox', { name: web.quantity.accepted })).toHaveValue('3');
-    expect(drawer.getByRole('textbox', { name: web.quantity.held })).toHaveValue('2');
+    expect(within(results).queryByRole('columnheader', { name: '상태' })).toBeNull();
+    const add = pane.getByRole('button', { name: web.results.add });
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(add);
+    const resumed = within(await screen.findByRole('dialog', { name: td.editTitle(1) }));
+    expect(resumed.getByRole('textbox', { name: web.quantity.accepted })).toHaveValue('3');
+    expect(resumed.getByRole('textbox', { name: web.quantity.held })).toHaveValue('2');
   });
 
   it('불합격 처분은 판정이 「불합격」일 때만 보이고, 다른 판정으로 바꾸면 고른 처분을 거둔다(#135)', async () => {
@@ -687,14 +684,12 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     expect(await screen.findByText(td.added)).toBeInTheDocument();
   });
 
-  it('[수정] 뒤 제출은 같은 작성중 저장을 보내고 「N회차 검사 결과를 고쳤습니다.」를 알린다(#356)', async () => {
+  it('[검사 결과 추가]로 이어 쓴 뒤 제출은 같은 작성중 저장을 보내고 「N회차 검사 결과를 고쳤습니다.」를 알린다(#356)', async () => {
     const user = userEvent.setup();
     const { saves } = renderScreen({ rounds: [READY_ROUND] });
     const pane = await openRequest(user);
 
-    const edit = await pane.findByRole('button', {
-      name: `${web.results.round(1)} ${web.results.edit}`,
-    });
+    const edit = pane.getByRole('button', { name: web.results.add });
     await waitFor(() => expect(edit).toBeEnabled());
     await user.click(edit);
     const drawer = within(await screen.findByRole('dialog', { name: td.editTitle(1) }));
