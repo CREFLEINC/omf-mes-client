@@ -39,16 +39,17 @@ public class AppUpdatePlugin extends Plugin {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final AppUpdateInstallReceiver.Listener installListener = new AppUpdateInstallReceiver.Listener() {
         @Override
-        public void onConfirmationRequired(Intent confirm) {
-            showOrKeepConfirmation(confirm);
+        public void onConfirmationRequired(int sessionId, Intent confirm) {
+            showOrKeepConfirmation(sessionId, confirm);
         }
 
         @Override
-        public void onInstallStatus(String status, String message) {
-            AppUpdatePlugin.this.onInstallStatus(status, message);
+        public void onInstallStatus(int sessionId, String status, String message) {
+            AppUpdatePlugin.this.onInstallStatus(sessionId, status, message);
         }
     };
     private Intent pendingConfirm;
+    private int pendingConfirmSessionId = -1;
 
     @Override
     public void load() {
@@ -59,7 +60,7 @@ public class AppUpdatePlugin extends Plugin {
     protected void handleOnResume() {
         Intent confirm = pendingConfirm;
         if (confirm != null) {
-            pendingConfirm = null;
+            clearPendingConfirm();
             getContext().startActivity(confirm);
         }
     }
@@ -185,20 +186,28 @@ public class AppUpdatePlugin extends Plugin {
         }
     }
 
-    private void showOrKeepConfirmation(Intent confirm) {
+    private void showOrKeepConfirmation(int sessionId, Intent confirm) {
         boolean foreground = getActivity() != null
             && getActivity().getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED);
         if (foreground) {
-            pendingConfirm = null;
+            if (pendingConfirmSessionId == sessionId) {
+                clearPendingConfirm();
+            }
             getContext().startActivity(confirm);
         } else {
             pendingConfirm = confirm;
+            pendingConfirmSessionId = sessionId;
         }
     }
 
-    private void onInstallStatus(String status, String message) {
-        if (!"pending-user-action".equals(status)) {
-            pendingConfirm = null;
+    private void clearPendingConfirm() {
+        pendingConfirm = null;
+        pendingConfirmSessionId = -1;
+    }
+
+    private void onInstallStatus(int sessionId, String status, String message) {
+        if (!"pending-user-action".equals(status) && sessionId == pendingConfirmSessionId) {
+            clearPendingConfirm();
         }
         JSObject event = new JSObject();
         event.put("status", status);

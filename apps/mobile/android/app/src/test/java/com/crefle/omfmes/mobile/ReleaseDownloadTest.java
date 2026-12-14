@@ -120,4 +120,28 @@ public class ReleaseDownloadTest {
         }
         assertEquals(data.length, events.get(events.size() - 1)[0]);
     }
+
+    @Test
+    public void 전체가_100으로_나누어떨어지지_않아도_간격은_1퍼센트_올림_이상이다() throws Exception {
+        byte[] data = payload(1_000_001);
+        long minGap = (data.length + 99) / 100;
+        File target = new File(tmp.getRoot(), "updates/update.apk");
+        List<long[]> events = new ArrayList<>();
+        InputStream small = new ByteArrayInputStream(data) {
+            @Override
+            public synchronized int read(byte[] b, int off, int len) {
+                return super.read(b, off, Math.min(len, 1_000));
+            }
+        };
+
+        ReleaseDownload.save(small, target, sha256(data), data.length, (r, t) -> events.add(new long[] { r, t }));
+
+        long previous = 0;
+        for (int i = 0; i < events.size() - 1; i++) {
+            long received = events.get(i)[0];
+            assertTrue("간격 " + (received - previous) + " at " + received, received - previous >= minGap);
+            previous = received;
+        }
+        assertEquals(data.length, events.get(events.size() - 1)[0]);
+    }
 }

@@ -53,7 +53,7 @@ final class ReleaseDownload {
     private static String copy(InputStream in, File target, long sizeBytes, Progress progress) throws Failure {
         MessageDigest digest = sha256Digest();
         long received = 0;
-        long step = Math.max(1, sizeBytes / 100);
+        long step = Math.max(1, (sizeBytes + 99) / 100);
         long lastEmitted = 0;
         byte[] buffer = new byte[64 * 1024];
         try (InputStream src = in; OutputStream out = new FileOutputStream(target, false)) {
