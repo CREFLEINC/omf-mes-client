@@ -37,6 +37,26 @@ export interface ResultDrawerProps {
   onSavedAndConfirm?: () => void;
 }
 
+const draftResultKey = (inspectionRequestId: number): string =>
+  `omf-mes:iqc-inspection:draft-result:${String(inspectionRequestId)}`;
+
+/** [임시 저장]으로 마지막에 남긴 결과 — 서버는 임시 저장과 제출을 가르지 않아 이 화면이 기억한다(#493). */
+export const readDraftResultId = (inspectionRequestId: number): number | null => {
+  try {
+    const raw = window.localStorage.getItem(draftResultKey(inspectionRequestId));
+    return raw === null ? null : Number(raw);
+  } catch {
+    return null;
+  }
+};
+
+const storeDraftResultId = (inspectionRequestId: number, resultId: number | null): void => {
+  try {
+    if (resultId === null) window.localStorage.removeItem(draftResultKey(inspectionRequestId));
+    else window.localStorage.setItem(draftResultKey(inspectionRequestId), String(resultId));
+  } catch {}
+};
+
 export const ResultDrawer = ({
   inspection,
   uomCode,
@@ -83,6 +103,14 @@ export const ResultDrawer = ({
     matched.length !== base.match.length || matched.some((id) => !base.match.includes(id));
 
   const lots = inspection.lots ?? [];
+  /** [제출]·[판정 확정]으로 저장했으면 이 결과는 더는 임시 저장이 아니다. */
+  const forgetDraft = (): void => {
+    if (
+      savedResultId !== null &&
+      readDraftResultId(inspection.inspectionRequestId) === savedResultId
+    )
+      storeDraftResultId(inspection.inspectionRequestId, null);
+  };
   const staged = useStagedAttachments(inspection.inspectionRequestId, lots, true);
   // 매칭을 비워 두고 [제출]·[판정 확정]하면 첨부 파일이 연결된 LOT 에 결과를 적용한다(#493 · 사용자 결정 2026-12-14).
   const applied = matched.length > 0 ? matched : staged.linkedLotIds;
@@ -183,8 +211,12 @@ export const ResultDrawer = ({
                 appliedLotIds: applied,
                 reinspectionReasonCode: reason,
                 onCancel: requestClose,
-                onSaved,
+                onSaved: () => {
+                  forgetDraft();
+                  onSaved();
+                },
                 onDraftSaved: (inspectionResultId) => {
+                  storeDraftResultId(inspection.inspectionRequestId, inspectionResultId);
                   setSavedResultId(inspectionResultId);
                   setBase({ match: [...latest.current.matched], reason: latest.current.reason });
                 },
@@ -192,7 +224,14 @@ export const ResultDrawer = ({
                 fileOnMatched: staged.fileAfterSync(applied),
                 uploadStaged: () => staged.upload(latest.current.matched),
                 uploading: staged.uploading,
-                ...(onSavedAndConfirm === undefined ? {} : { onSavedAndConfirm }),
+                ...(onSavedAndConfirm === undefined
+                  ? {}
+                  : {
+                      onSavedAndConfirm: () => {
+                        forgetDraft();
+                        onSavedAndConfirm();
+                      },
+                    }),
               },
             })}
           </>

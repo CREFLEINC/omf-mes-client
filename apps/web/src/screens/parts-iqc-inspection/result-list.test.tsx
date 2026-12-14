@@ -214,6 +214,26 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     expect(within(drawer).getByRole('checkbox', { name: lot(1).lotNo })).toBeChecked();
   });
 
+  it('[검사 결과 추가] — 판정까지 골라 [임시 저장]한 결과도 이어 쓴다(이 화면이 기억한 임시 저장 · #493)', async () => {
+    const key = 'omf-mes:iqc-inspection:draft-result:501';
+    window.localStorage.setItem(key, '702');
+    try {
+      const user = userEvent.setup();
+      mount(
+        inspection({
+          results: [result(1, null, [1]), result(2, 'HELD', [2]), result(3, 'ACCEPTED', [1])],
+        }),
+      );
+
+      await user.click(await screen.findByRole('button', { name: t.results.add }));
+      expect(
+        await screen.findByRole('dialog', { name: t.drawer.editTitle(2) }),
+      ).toBeInTheDocument();
+    } finally {
+      window.localStorage.removeItem(key);
+    }
+  });
+
   it('[검사 결과 추가] — 자재 관리 LOT 이 여럿이면 고르지 않고 연다', async () => {
     const user = userEvent.setup();
     mount(inspection());

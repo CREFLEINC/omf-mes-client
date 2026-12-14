@@ -35,7 +35,7 @@ import {
 } from './inbound-attachments';
 import { InboundHistory } from './inbound-history';
 import { LotNo } from './lot-match-field';
-import { ResultDrawer, type ResultDrawerProps } from './result-drawer';
+import { readDraftResultId, ResultDrawer, type ResultDrawerProps } from './result-drawer';
 import { lotJudgmentsOf } from './lot-judgment';
 import { ResultList, judgmentStatus, judgmentText } from './result-list';
 import { SplitLotsDialog } from './split-lots-dialog';
@@ -167,13 +167,16 @@ export const InboundDetail = ({
   const inspection = query.data;
   const confirmed = isConfirmed(inspection);
   const openAdd = (): void => {
-    // 판정을 아직 안 고른 결과(임시 저장)가 있으면 가장 최근 것을 이어 쓴다(#493 · 사용자 결정 2026-12-14).
-    const resume = (inspection.results ?? [])
-      .filter((result) => (result.overallJudgmentCode ?? '') === '')
-      .reduce<InspectionResultSummaryForward | null>(
-        (last, result) => (last === null || result.seqNo > last.seqNo ? result : last),
-        null,
-      );
+    // [임시 저장]으로 남긴 결과를 이어 쓴다 — 이 화면이 기억한 것이 먼저, 없으면 판정 안 고른 최근 결과(#493 · 사용자 결정 2026-12-14).
+    const draftId = readDraftResultId(inspectionRequestId);
+    const resume =
+      (inspection.results ?? []).find((result) => result.inspectionResultId === draftId) ??
+      (inspection.results ?? [])
+        .filter((result) => (result.overallJudgmentCode ?? '') === '')
+        .reduce<InspectionResultSummaryForward | null>(
+          (last, result) => (last === null || result.seqNo > last.seqNo ? result : last),
+          null,
+        );
     if (resume !== null) {
       setDrawer({ editing: resume });
       return;
