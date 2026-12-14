@@ -54,6 +54,10 @@ export const popShipmentComplete = {
       title: 'Có LOT đang tạm giữ',
       hint: 'Hãy hoàn tất đánh giá tại màn hình kiểm tra xuất hàng OQC.',
     },
+    LOT_ON_HOLD: {
+      title: 'Có LOT bị giữ chất lượng',
+      hint: 'Chờ bộ phận chất lượng gỡ giữ, hoặc bấm [Bỏ ra] trên PDA.',
+    },
     SALES_ORDER_LINE_CANCELLED: {
       title: 'Có dòng đơn bán hàng đã bị hủy trên ERP',
       hint: 'Hãy liên hệ người phụ trách.',
@@ -157,6 +161,7 @@ export const popShipmentComplete = {
       NOT_INSPECTED: (count: number): string => `LOT chưa kiểm tra ${String(count)}`,
       REJECTED: (count: number): string => `LOT không đạt ${String(count)}`,
       HELD: (count: number): string => `LOT tạm giữ ${String(count)}`,
+      LOT_ON_HOLD: (count: number): string => `LOT giữ chất lượng ${String(count)}`,
       SALES_ORDER_LINE_CANCELLED: (count: number): string =>
         `Dòng đơn bán hàng bị hủy ${String(count)}`,
     },

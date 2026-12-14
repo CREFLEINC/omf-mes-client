@@ -156,6 +156,8 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
         `Không đạt: LOT ${lotNo}. Hãy dùng [Thay thế] trên PDA để loại LOT này và lấy LOT khác.`,
       HELD: (lotNo: string): string =>
         `Tạm giữ: LOT ${lotNo}. Hãy đổi đánh giá bằng kết quả kiểm tra lại OQC, nếu không đạt thì thay thế.`,
+      LOT_ON_HOLD: (lotNo: string): string =>
+        `Giữ chất lượng: LOT ${lotNo}. Chờ bộ phận chất lượng gỡ giữ, hoặc bấm [Bỏ ra] trên PDA.`,
       SALES_ORDER_LINE_CANCELLED: (lineNo: string): string =>
         `Dòng đơn bán hàng đã hủy: dòng đơn bán hàng của dòng ${lineNo} đã bị hủy trên ERP. Hãy liên hệ người phụ trách.`,
       ALREADY_COMPLETED: 'Lệnh xuất hàng này đã hoàn tất xuất hàng.',
@@ -285,6 +287,7 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
         NOT_INSPECTED: (count: number): string => `${String(count)} LOT chưa kiểm tra`,
         REJECTED: (count: number): string => `${String(count)} LOT không đạt`,
         HELD: (count: number): string => `${String(count)} LOT tạm giữ`,
+        LOT_ON_HOLD: (count: number): string => `${String(count)} LOT giữ chất lượng`,
       },
       salesOrderCancelled: 'Dòng đơn bán hàng đã hủy',
       goLines: (nos: string): string => `Xem mặt hàng dòng ${nos}`,

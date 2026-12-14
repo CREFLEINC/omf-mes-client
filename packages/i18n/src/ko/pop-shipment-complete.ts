@@ -53,6 +53,10 @@ export const popShipmentComplete = {
       title: '보류 LOT 이 있습니다',
       hint: 'OQC 출하검사에서 판정을 마치세요.',
     },
+    LOT_ON_HOLD: {
+      title: '품질 보류 LOT 이 있습니다',
+      hint: '품질팀이 보류를 해제하거나, PDA 에서 [피킹 취소] 하세요.',
+    },
     SALES_ORDER_LINE_CANCELLED: {
       title: 'ERP 에서 취소된 수주 라인이 있습니다',
       hint: '담당자에게 문의하세요.',
@@ -155,6 +159,7 @@ export const popShipmentComplete = {
       NOT_INSPECTED: (count: number): string => `미검사 LOT ${String(count)}`,
       REJECTED: (count: number): string => `불합격 LOT ${String(count)}`,
       HELD: (count: number): string => `보류 LOT ${String(count)}`,
+      LOT_ON_HOLD: (count: number): string => `품질 보류 LOT ${String(count)}`,
       SALES_ORDER_LINE_CANCELLED: (count: number): string => `수주 라인 취소 ${String(count)}`,
     },
     loading: '요청서 목록을 불러오는 중입니다.',
