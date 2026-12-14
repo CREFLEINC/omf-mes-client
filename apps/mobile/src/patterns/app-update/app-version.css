@@ -1,0 +1,7 @@
+.app-version {
+  margin: auto 0 0;
+  font: var(--type-label-sm);
+  letter-spacing: var(--type-label-sm-tracking);
+  color: var(--on-surface-muted);
+  text-align: center;
+}

@@ -31,6 +31,7 @@ export const installCancelled = (): Error & { code: string } => {
 export const fakeUpdater = (over: Partial<AppUpdater> = {}) => {
   const updater = {
     currentVersionCode: vi.fn<AppUpdater['currentVersionCode']>(() => Promise.resolve(1)),
+    currentVersionName: vi.fn<AppUpdater['currentVersionName']>(() => Promise.resolve(null)),
     download: vi.fn<AppUpdater['download']>((_release, _url, _token, onProgress) => {
       onProgress(1);
 

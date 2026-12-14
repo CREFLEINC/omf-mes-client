@@ -10,6 +10,7 @@ export type InstallStatus = 'pending-user-action' | 'success' | 'failure';
 
 export interface AppUpdater {
   currentVersionCode(): Promise<number | null>;
+  currentVersionName(): Promise<string | null>;
   download(
     release: MobileRelease,
     url: string,
@@ -161,6 +162,13 @@ export const createAppUpdater = (): AppUpdater => {
 
       return Number.isInteger(code) ? code : null;
     },
+    currentVersionName: async () => {
+      if (!Capacitor.isNativePlatform()) return null;
+
+      const { version } = await App.getInfo();
+
+      return version === '' ? null : version;
+    },
     download: (release, url, token, onProgress) => {
       if (inFlight) {
         if (inFlight.sha256 === release.sha256) return inFlight.running;
@@ -229,6 +237,8 @@ export const AppUpdaterProvider = ({ updater, children }: AppUpdaterProviderProp
 
   return <AppUpdaterContext value={updater ?? sharedUpdater}>{children}</AppUpdaterContext>;
 };
+
+export const useProvidedAppUpdater = (): AppUpdater | null => use(AppUpdaterContext);
 
 export const useAppUpdater = (): AppUpdater => {
   const updater = use(AppUpdaterContext);

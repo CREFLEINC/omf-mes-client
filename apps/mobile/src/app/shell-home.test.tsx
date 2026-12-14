@@ -7,8 +7,10 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { ApiClientProvider } from '../patterns/api-context';
+import { AppUpdaterProvider } from '../patterns/app-update/native';
 import { ApiRequestError } from '../patterns/request';
 import { createTestQueryClient } from '../test/api-harness';
+import { fakeUpdater } from '../test/app-updater-fake';
 import { OutboxProvider, useOutbox, type OutboxTransport } from '../patterns/outbox';
 import { TaskDraftProvider, useTaskDraft } from '../patterns/task-draft';
 import { WorkerSessionProvider } from '../patterns/worker-session';
@@ -202,6 +204,39 @@ describe('작업 목록', () => {
       expect(dangling).toEqual([]);
       unmount();
     }
+  });
+
+  it('홈 화면 아래에 앱 버전을 보인다', async () => {
+    render(
+      <AppUpdaterProvider
+        updater={fakeUpdater({ currentVersionName: () => Promise.resolve('1.0.3') })}
+      >
+        <Shell>
+          <HomeRoutes />
+        </Shell>
+      </AppUpdaterProvider>,
+    );
+
+    const version = await screen.findByText('버전 1.0.3');
+    expect(screen.getByRole('navigation', { name: '화면 목록' }).lastElementChild).toBe(version);
+  });
+
+  it('버전을 읽지 못하면 아무것도 보이지 않는다', async () => {
+    render(
+      <AppUpdaterProvider
+        updater={fakeUpdater({
+          currentVersionName: () => Promise.reject(new Error('no plugin')),
+        })}
+      >
+        <Shell>
+          <HomeRoutes />
+        </Shell>
+      </AppUpdaterProvider>,
+    );
+
+    expect(await screen.findByRole('navigation', { name: '화면 목록' })).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByText(/^버전/)).not.toBeInTheDocument();
   });
 
   it('첫 화면에는 세 업무만 선다', () => {

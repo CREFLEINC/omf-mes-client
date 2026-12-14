@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const host = vi.hoisted(() => ({
   native: false,
   build: '7',
+  version: '1.0.3',
   handlers: new Map<string, Set<(event: unknown) => void>>(),
   download: vi.fn(),
   install: vi.fn(),
@@ -37,7 +38,7 @@ vi.mock('@capacitor/core', () => ({
 
 vi.mock('@capacitor/app', () => ({
   App: {
-    getInfo: () => Promise.resolve({ build: host.build }),
+    getInfo: () => Promise.resolve({ build: host.build, version: host.version }),
     addListener: (event: string, handler: () => void) => {
       const key = `app:${event}`;
       const set = host.handlers.get(key) ?? new Set();
@@ -72,6 +73,7 @@ describe('createAppUpdater', () => {
   beforeEach(() => {
     host.native = false;
     host.build = '7';
+    host.version = '1.0.3';
     host.handlers.clear();
     host.download.mockReset();
     host.install.mockReset();
@@ -83,6 +85,21 @@ describe('createAppUpdater', () => {
 
   it('웹이면 currentVersionCode null', async () => {
     expect(await createAppUpdater().currentVersionCode()).toBeNull();
+  });
+
+  it('웹이면 버전 이름도 null', async () => {
+    expect(await createAppUpdater().currentVersionName()).toBeNull();
+  });
+
+  it('네이티브면 버전 이름을 그대로 준다', async () => {
+    host.native = true;
+    expect(await createAppUpdater().currentVersionName()).toBe('1.0.3');
+  });
+
+  it('네이티브라도 버전 이름이 비어 있으면 null', async () => {
+    host.native = true;
+    host.version = '';
+    expect(await createAppUpdater().currentVersionName()).toBeNull();
   });
 
   it('네이티브면 build "7" → 7', async () => {

@@ -2,6 +2,7 @@ import { Badge, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { Link, Navigate, useParams } from 'react-router';
 
+import { AppVersion } from '../patterns/app-update/app-version';
 import { UpdateBanner } from '../patterns/app-update/update-banner';
 import { useOutbox } from '../patterns/outbox';
 import { useScreenTitle } from '../patterns/screen-title';
@@ -161,6 +162,7 @@ export const ShellHome = () => {
           })}
         </ul>
       </section>
+      <AppVersion />
     </nav>
   );
 };
