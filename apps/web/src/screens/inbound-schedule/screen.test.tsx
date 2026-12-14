@@ -674,7 +674,7 @@ describe('InboundScheduleScreen — 두 표', () => {
 
   it('발주 유형은 코드 이름으로 보인다', async () => {
     renderScreen([
-      listRoute([orderSummary({ erpOrderTypeCode: 'PO' })]),
+      listRoute(ROWS.map((row, index) => (index === 0 ? { ...row, erpOrderTypeCode: 'PO' } : row))),
       {
         match: (request) =>
           isGet(request, CODE_VALUES_PATH) &&
