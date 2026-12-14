@@ -5,6 +5,7 @@ import type { ApiClient } from '@omf-mes/api-client';
 import { useMemo, type ReactNode } from 'react';
 
 import { ApiClientProvider } from '../patterns/api-context';
+import { AppUpdaterProvider } from '../patterns/app-update/native';
 import { useProbeWhileSilent } from '../patterns/online-status';
 import { DeviceRegistrationProvider } from '../patterns/device-registration';
 import { LocalNetworkProvider } from '../patterns/local-network';
@@ -51,24 +52,26 @@ export const AppProviders = ({ apiClient, children }: AppProvidersProps) => {
       <RegainWatch />
       <ServerProbe baseUrl={apiClient.baseUrl} />
       <ApiClientProvider client={apiClient}>
-        <DeviceRegistrationProvider>
-          <LocalNetworkProvider>
-            <OutboxProvider send={sendOutboxEntry}>
-              <WorkerSessionProvider>
-                <TaskDraftProvider>
-                  <ThemeProvider defaultTheme="system">
-                    <ToastProvider
-                      label={messages.common.shell.notifications}
-                      position="top-center"
-                    >
-                      {children}
-                    </ToastProvider>
-                  </ThemeProvider>
-                </TaskDraftProvider>
-              </WorkerSessionProvider>
-            </OutboxProvider>
-          </LocalNetworkProvider>
-        </DeviceRegistrationProvider>
+        <AppUpdaterProvider>
+          <DeviceRegistrationProvider>
+            <LocalNetworkProvider>
+              <OutboxProvider send={sendOutboxEntry}>
+                <WorkerSessionProvider>
+                  <TaskDraftProvider>
+                    <ThemeProvider defaultTheme="system">
+                      <ToastProvider
+                        label={messages.common.shell.notifications}
+                        position="top-center"
+                      >
+                        {children}
+                      </ToastProvider>
+                    </ThemeProvider>
+                  </TaskDraftProvider>
+                </WorkerSessionProvider>
+              </OutboxProvider>
+            </LocalNetworkProvider>
+          </DeviceRegistrationProvider>
+        </AppUpdaterProvider>
       </ApiClientProvider>
     </QueryClientProvider>
   );
