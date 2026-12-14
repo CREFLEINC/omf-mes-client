@@ -365,11 +365,9 @@ describe('IQC 입하 LOT 파일 첨부', () => {
 
     await user.click(await screen.findByRole('button', { name: t.linkLabel('summary.xlsx') }));
     const dialog = await screen.findByRole('dialog', { name: t.linkTitle });
-    await user.click(
-      within(dialog).getByRole('button', { name: messages.iqcInboundLot.drawer.selectNone }),
-    );
-    await user.click(within(dialog).getByRole('button', { name: t.save }));
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(t.lotRequired);
+    // #493 처음엔 아무 LOT 도 안 골라 두고, 1개 이상 골라야 [저장]이 켜진다.
+    for (const box of within(dialog).getAllByRole('checkbox')) expect(box).not.toBeChecked();
+    expect(within(dialog).getByRole('button', { name: t.save })).toBeDisabled();
     expect(linked).toBeNull();
 
     await user.click(within(dialog).getByRole('checkbox', { name: /0002/ }));

@@ -352,16 +352,12 @@ const LinkLotsDialog = ({
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const [lotIds, setLotIds] = useState<number[]>(
-    () => relink?.lotIds ?? lots.map((lot) => lot.lotId),
-  );
-  const [tried, setTried] = useState(false);
+  const [lotIds, setLotIds] = useState<number[]>(() => relink?.lotIds ?? []);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const idempotencyKey = useRef(createIdempotencyKey());
 
   const save = async (): Promise<void> => {
-    setTried(true);
     if (lotIds.length === 0 && relink === null) return;
     setSaving(true);
     setFailed(false);
@@ -416,7 +412,11 @@ const LinkLotsDialog = ({
           <Button variant="outlined" disabled={saving} onClick={onClose}>
             {t.cancel}
           </Button>
-          <Button loading={saving} onClick={() => void save()}>
+          <Button
+            loading={saving}
+            disabled={relink === null && lotIds.length === 0}
+            onClick={() => void save()}
+          >
             {t.save}
           </Button>
         </>
@@ -441,11 +441,6 @@ const LinkLotsDialog = ({
           >
             <Icon name="info" size={16} aria-hidden />
             {t.unlinkNote}
-          </p>
-        ) : null}
-        {tried && lotIds.length === 0 && relink === null ? (
-          <p className="field-error" role="alert">
-            {t.lotRequired}
           </p>
         ) : null}
         {failed ? <AlertBanner variant="error">{t.linkFailed}</AlertBanner> : null}

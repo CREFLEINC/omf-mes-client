@@ -46362,3 +46362,8 @@ button.erp-refresh-button:not(:disabled) {
   padding-inline: var(--space-2);
   font-size: 0.75rem;
 }
+
+/* #493 결과 창 안에서 연 LOT 연결 창 — 결과 창 본문 여백(위 규칙)이 안쪽 창에 번져 파일 이름 위가 비지 않게 */
+.iqc-result-dialog [class*='_body_'] > .iqc-inbound-attach-dialog {
+  margin: 0 var(--space-5) var(--space-5);
+}

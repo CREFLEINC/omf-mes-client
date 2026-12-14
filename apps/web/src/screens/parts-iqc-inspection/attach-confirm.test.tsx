@@ -311,7 +311,7 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
       await drawer.findByRole('button', { name: t.attachments.linkLabel('request-only.pdf') }),
     );
     const dialog = within(await screen.findByRole('dialog', { name: t.attachments.linkTitle }));
-    await userEvent.click(dialog.getByRole('checkbox', { name: lot(1).lotNo }));
+    await userEvent.click(dialog.getByRole('checkbox', { name: lot(2).lotNo }));
     await userEvent.click(dialog.getByRole('button', { name: t.attachments.save }));
 
     await waitFor(() => expect(drawer.getByRole('checkbox', { name: lot(2).lotNo })).toBeChecked());
