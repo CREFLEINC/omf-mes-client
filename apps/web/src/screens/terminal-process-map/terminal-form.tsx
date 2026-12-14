@@ -89,7 +89,7 @@ export const TerminalForm = ({
     focusNext.current = null;
     target.current.focus();
   });
-  const fetchEquipments = useEquipmentPages();
+  const fetchEquipments = useEquipmentPages(hasPlant ? Number(draft.plant) : undefined);
   const fetchWarehouses = async (q: string, page: number) => {
     const plantId = Number(draft.plant);
     const data = await runRequest(() =>
@@ -205,7 +205,13 @@ export const TerminalForm = ({
         onChange(
           value === draft.plant
             ? { plant: value }
-            : { plant: value, warehouse: '', warehouseLabel: '' },
+            : {
+                plant: value,
+                warehouse: '',
+                warehouseLabel: '',
+                equipment: '',
+                equipmentLabel: '',
+              },
         );
       }}
     />
@@ -242,13 +248,15 @@ export const TerminalForm = ({
       disabledLabel={
         !isPop
           ? t.terminal.equipmentPopOnly
-          : equipmentLockedByWarehouse(draft)
-            ? t.terminal.equipmentWarehouseSet
-            : undefined
+          : !hasPlant
+            ? t.terminal.warehouseNeedsPlant
+            : equipmentLockedByWarehouse(draft)
+              ? t.terminal.equipmentWarehouseSet
+              : undefined
       }
       value={draft.equipment}
       valueLabel={draft.equipmentLabel}
-      queryKey={['terminal-process-map', 'equipment-select']}
+      queryKey={['terminal-process-map', 'equipment-select', draft.plant]}
       fetchPage={fetchEquipments}
       error={fieldErrors.equipmentId}
       onChange={(equipment, equipmentLabel) => {

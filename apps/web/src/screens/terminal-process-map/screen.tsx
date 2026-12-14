@@ -23,7 +23,7 @@ import {
 } from '../../patterns/fit-placeholder-width';
 import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
-import { useMasterDataPlant } from '../../patterns/master-data-plant';
+import { plantIdQuery, useMasterDataPlant } from '../../patterns/master-data-plant';
 import { PageNav } from '../../patterns/page-nav';
 import {
   ListAddButton,
@@ -170,10 +170,12 @@ export const TerminalProcessMapScreen = () => {
   const locateTerminal = useLocateTerminal();
   const listPaneRef = useRef<HTMLElement>(null);
   const [revealId, setRevealId] = useState<number | null>(null);
-  const fetchEquipments = useEquipmentPages();
+  const plant = useMasterDataPlant();
+  const equipmentPlantId =
+    plant.plantIds === null ? undefined : plantIdQuery(plant.plantId).plantId;
+  const fetchEquipments = useEquipmentPages(equipmentPlantId);
   const equipmentFilterLabel = useEquipmentLabel(filters.equipment);
   const fetchWarehouses = useWarehousePages();
-  const plant = useMasterDataPlant();
   const warehouseFilterLabel = useWarehouseLabel(filters.warehouse);
   const detail = useTerminalDetail(selectedId);
   const processRows = useTerminalProcesses(selectedId);
@@ -638,7 +640,7 @@ export const TerminalProcessMapScreen = () => {
                 emptyLabel={t.filters.all}
                 value={filters.equipment}
                 valueLabel={equipmentFilterLabel}
-                queryKey={['terminal-process-map', 'equipment-filter']}
+                queryKey={['terminal-process-map', 'equipment-filter', equipmentPlantId]}
                 fetchPage={fetchEquipments}
                 onChange={(equipment) => {
                   apply({ equipment }, true);
