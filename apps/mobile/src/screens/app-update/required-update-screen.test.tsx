@@ -19,6 +19,7 @@ const t = messages.appUpdate;
 const outbox = vi.hoisted(() => ({
   loaded: true,
   pending: 0,
+  countNow: null as number | null,
   rejected: [] as unknown[],
   flush: (() => Promise.resolve(null)) as () => Promise<unknown>,
   version: 0,
@@ -50,6 +51,7 @@ vi.mock('../../patterns/outbox', async (importOriginal) => {
         pending: outbox.pending,
         rejected: outbox.rejected,
         flush: outbox.flush,
+        pendingCountNow: () => outbox.countNow ?? (outbox.loaded ? outbox.pending : null),
       } as unknown as Outbox;
     },
   };
@@ -65,6 +67,7 @@ vi.mock('../../patterns/device-token', () => ({
 afterEach(() => {
   outbox.loaded = true;
   outbox.pending = 0;
+  outbox.countNow = null;
   outbox.rejected = [];
   outbox.flush = () => Promise.resolve(null);
 });
@@ -305,6 +308,34 @@ describe('필수 갱신 화면', () => {
 
     expect(native).not.toHaveBeenCalled();
     expect(screen.getByText(t.sendFirst(1))).toBeInTheDocument();
+    expect(screen.queryByText(t.installFailed)).not.toBeInTheDocument();
+  });
+
+  it('저장 직후 렌더 전에도 설치 직전 확인이 새 미전송을 본다', async () => {
+    let register: () => void = () => undefined;
+    const native = vi.fn();
+    renderScreen(
+      fakeUpdater({
+        install: vi.fn(async (_path: string, _onStatus: unknown, proceed?: () => boolean) => {
+          await new Promise<void>((resolve) => {
+            register = resolve;
+          });
+          if (proceed !== undefined && !proceed()) throw installCancelled();
+          native();
+        }),
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    await screen.findByText(t.installing);
+
+    outbox.countNow = 1;
+    await act(async () => {
+      register();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+
+    expect(native).not.toHaveBeenCalled();
     expect(screen.queryByText(t.installFailed)).not.toBeInTheDocument();
   });
 });

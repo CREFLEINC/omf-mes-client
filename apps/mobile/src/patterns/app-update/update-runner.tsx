@@ -1,6 +1,6 @@
 import type { MobileRelease } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { useApiClient } from '../api-context';
 import { readDeviceToken } from '../device-token';
@@ -87,16 +87,16 @@ export const useUpdateRunner = (
 ): UpdateRunner => {
   const updater = useAppUpdater();
   const { baseUrl } = useApiClient();
-  const { loaded, pending } = useOutbox();
+  const { loaded, pending, pendingCountNow } = useOutbox();
   const blocked = !loaded || updateBlockedByOutbox(pending);
   const [phase, setPhase] = useState<UpdatePhase>(IDLE);
   const downloaded = useRef<{ versionCode: number; path: string } | null>(null);
   const running = useRef(false);
-  const blockedNow = useRef(blocked);
-  blockedNow.current = blocked;
+  const countNow = useRef(pendingCountNow);
+  countNow.current = pendingCountNow;
   const present = useRef(true);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     present.current = true;
 
     return () => {
@@ -138,10 +138,13 @@ export const useUpdateRunner = (
     }
   }, [baseUrl, release, updater]);
 
-  const mayInstall = useCallback(
-    () => !(stopWhenLeft && !present.current) && !blockedNow.current,
-    [stopWhenLeft],
-  );
+  const mayInstall = useCallback(() => {
+    if (stopWhenLeft && !present.current) return false;
+
+    const counted = countNow.current();
+
+    return counted !== null && !updateBlockedByOutbox(counted);
+  }, [stopWhenLeft]);
 
   const installPackage = useCallback(
     async (path: string) => {
@@ -185,7 +188,7 @@ export const useUpdateRunner = (
   );
 
   const start = useCallback(() => {
-    if (running.current || blockedNow.current) return;
+    if (running.current || !mayInstall()) return;
     running.current = true;
 
     void (async () => {
@@ -196,7 +199,7 @@ export const useUpdateRunner = (
         running.current = false;
       }
     })();
-  }, [fetchPackage, installPackage]);
+  }, [fetchPackage, installPackage, mayInstall]);
 
   const openSettings = useCallback(() => {
     void updater.openInstallPermissionSettings().catch(() => undefined);

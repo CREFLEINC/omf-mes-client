@@ -33,6 +33,7 @@ import { flushQueue, type FlushResult, type OutboxTransport } from './send';
 export interface Outbox {
   loaded: boolean;
   pending: number;
+  pendingCountNow: () => number | null;
   pendingBytes: number;
   rejected: RejectedRecord[];
   countPending: (label: string) => number;
@@ -61,6 +62,7 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
   const [entries, setEntries] = useState<OutboxEntry[]>([]);
   const [rejected, setRejected] = useState<RejectedRecord[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const pendingNow = useRef<number | null>(null);
   const [responses, setResponses] = useState<ReadonlyMap<string, unknown>>(new Map());
   const discarded = useRef(0);
 
@@ -82,6 +84,7 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
     void Promise.all([readQueue().catch(() => []), readRejected().catch(() => [])]).then(
       ([stored, returned]) => {
         if (!cancelled) {
+          pendingNow.current = stored.length;
           setEntries(stored);
           rejectedRef.current = returned;
           setRejected(returned);
@@ -102,6 +105,7 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
         const next = appendEntry(stored, draft);
 
         await writeQueue(next);
+        if (pendingNow.current !== null) pendingNow.current = next.length;
         setEntries(next);
       });
     },
@@ -159,6 +163,7 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
       const remaining = next.filter((entry) => !orphaned.has(entry.id));
 
       await writeQueue(remaining);
+      if (pendingNow.current !== null) pendingNow.current = remaining.length;
       setEntries(remaining);
     });
 
@@ -186,6 +191,7 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
       await removeLocal(OUTBOX_REJECTED_BROKEN_KEY).catch(() => undefined);
       discarded.current += 1;
       rejectedRef.current = [];
+      if (pendingNow.current !== null) pendingNow.current = 0;
       setEntries([]);
       setRejected([]);
     });
@@ -273,9 +279,12 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
     [responses],
   );
 
+  const pendingCountNow = useCallback(() => pendingNow.current, []);
+
   const value = useMemo(
     () => ({
       loaded,
+      pendingCountNow,
       responseOf,
       pending: loaded ? entries.length : 0,
       pendingBytes,
@@ -290,6 +299,7 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
       discardAll,
     }),
     [
+      pendingCountNow,
       responseOf,
       countPending,
       pendingOf,

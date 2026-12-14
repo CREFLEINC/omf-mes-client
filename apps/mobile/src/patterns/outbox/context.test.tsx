@@ -61,6 +61,21 @@ beforeEach(() => {
 });
 
 describe('outbox', () => {
+  it('pendingCountNow 는 읽기 전엔 null, 담은 직후엔 새 건수를 동기로 낸다', async () => {
+    const { result } = mount();
+    const before = result.current.pendingCountNow();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(before).toBeNull();
+    expect(result.current.pendingCountNow()).toBe(0);
+
+    const countNow = result.current.pendingCountNow;
+    await act(async () => {
+      await result.current.enqueue(draft('k-1'));
+    });
+
+    expect(countNow()).toBe(1);
+  });
+
   it('담긴 건수를 상시 낸다', async () => {
     const { result } = mount();
 
