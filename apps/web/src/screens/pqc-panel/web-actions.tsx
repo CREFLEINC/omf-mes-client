@@ -27,7 +27,7 @@ export interface WebActionsProps {
   showLockedNote: boolean;
   confirmBlockedReason: string | null;
   isSending: boolean;
-  /** 결과 창 [판정 확정] — 값이 바뀌면 확인 창을 띄운다(#493). */
+  /** 결과 창 [판정 확정] — 값이 바뀌면 바로 확정한다(#493). */
   askSignal?: number;
   onConfirm: () => void;
 }
@@ -44,8 +44,9 @@ export const WebActions = ({
 }: WebActionsProps) => {
   const [asking, setAsking] = useState(false);
   const canAsk = lockedReason === null && confirmBlockedReason === null && !isSending;
+  // 결과 창 [판정 확정]은 확인 창 없이 바로 확정한다 — IQC 와 같다(#493).
   useEffect(() => {
-    if (askSignal > 0 && canAsk) setAsking(true);
+    if (askSignal > 0 && canAsk) onConfirm();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 신호가 올 때만 연다.
   }, [askSignal]);
 

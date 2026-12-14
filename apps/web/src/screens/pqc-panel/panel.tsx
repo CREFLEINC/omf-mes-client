@@ -194,7 +194,7 @@ export const PqcPanel = ({
     setDrawerDirty(false);
     if (opened === null) return;
     if (saveIntent.current === 'confirm') {
-      // 저장한 결과를 다시 읽은 뒤 판정 확정 확인 창을 띄운다(#493).
+      // 저장한 결과를 다시 읽은 뒤 바로 판정 확정한다 — IQC 와 같다(#493).
       void Promise.all([
         queryClient.refetchQueries({ queryKey: pqcPanelKeys.rounds(inspectionRequestId) }),
         queryClient.refetchQueries({ queryKey: pqcPanelKeys.allMeasurements }),

@@ -725,6 +725,28 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     await waitFor(() => expect(queueQueries.length).toBeGreaterThan(before));
   });
 
+  it('결과 창 [판정 확정]은 작성중으로 저장한 뒤 확인 창 없이 바로 확정한다 — IQC 와 같다(#493)', async () => {
+    const user = userEvent.setup();
+    const { saves } = renderScreen({ rounds: [READY_ROUND] });
+    const pane = await openRequest(user);
+
+    const add = pane.getByRole('button', { name: web.results.add });
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(add);
+    const drawer = within(await screen.findByRole('dialog', { name: td.editTitle(1) }));
+    const confirm = drawer.getByRole('button', { name: messages.iqcInboundLot.confirm.open });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
+
+    await waitFor(() => expect(saves).toHaveLength(2));
+    const bodies = (await Promise.all(saves.map((each) => each.json()))) as Record<
+      string,
+      unknown
+    >[];
+    expect(bodies.map((body) => body.statusCode)).toEqual(['DRAFT', 'CONFIRMED']);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('작성중 결과가 없으면 [판정 확정]을 잠그고 결과를 먼저 추가하라고 말한다(#356)', async () => {
     const user = userEvent.setup();
     renderScreen();
