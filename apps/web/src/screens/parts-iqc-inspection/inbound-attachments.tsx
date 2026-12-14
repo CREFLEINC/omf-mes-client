@@ -226,12 +226,13 @@ export const InboundAttachmentTable = ({
       key: 'lots',
       header: t.columns.lots,
       width: '220px',
+      align: 'center',
       render: (row) =>
         row.lotNos.length === 0 ? (
           canLink && !('file' in row) ? (
             <Button
-              variant="outlined"
               size="sm"
+              className="iqc-inbound-attach-lot-button"
               aria-label={t.linkLabel(row.first.fileName)}
               onClick={() => setLinking({ attachment: row.first, relink: null })}
             >
@@ -251,6 +252,7 @@ export const InboundAttachmentTable = ({
               <Button
                 variant="outlined"
                 size="sm"
+                className="iqc-inbound-attach-lot-button"
                 aria-label={t.relinkLabel(row.first.fileName)}
                 onClick={() =>
                   setLinking({

@@ -46354,3 +46354,11 @@ button.erp-refresh-button:not(:disabled) {
   max-width: 100%;
   box-sizing: border-box;
 }
+
+/* #493 첨부 파일 표의 [LOT 번호 연결]·[LOT 번호 수정] — 표 줄 높이에 맞춘 작은 단추 */
+.iqc-inbound-attachments .iqc-inbound-attach-lot-button {
+  min-height: 26px;
+  height: 26px;
+  padding-inline: var(--space-2);
+  font-size: 0.75rem;
+}
