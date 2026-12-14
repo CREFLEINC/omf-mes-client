@@ -345,7 +345,9 @@ export const WorkOrderCloseCandidateScreen = () => {
   const [forceEndTarget, setForceEndTarget] = useState<WorkOrderCloseOpenSessionView | null>(null);
   const statusLabel = (code: string): string => {
     const value = status.data?.items.find((item) => item.code === code);
-    return value === undefined ? code : toWorkOrderCloseCodeLabel(value);
+    return value === undefined
+      ? code
+      : toWorkOrderCloseCodeLabel(value, WORK_ORDER_CLOSE_CODE_GROUPS.status);
   };
   const listSplit = usePaneSplit('omf-mes:work-order-close:list');
   const { splitRef, aboveRef } = useFitToViewport();

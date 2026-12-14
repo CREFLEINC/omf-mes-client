@@ -97,7 +97,6 @@ export const RouteListPane = ({
     },
     {
       key: 'status',
-      align: 'center',
       header: t.fields.status,
       width: ROUTE_COLUMN_WIDTH.status,
       render: (row) => <ActiveChip isActive={row.isActive} />,

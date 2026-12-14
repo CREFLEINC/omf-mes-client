@@ -35,7 +35,6 @@ import { Select } from '../../patterns/select';
 import { lookupDisplayLabelWithInactive } from '../../patterns/lookup-display';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
-import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import {
   DEFAULT_LOT_PAGE_SIZE,
   LOT_PAGE_SIZES,
@@ -356,15 +355,10 @@ export const SuspiciousMaterialCandidatePane = ({
     {
       key: 'status',
       header: t.fields.status,
-      align: 'center',
       width: '88px',
       render: (row) => (
         <Chip variant="status" status={lotStatusTone(row.lotStatusCode)} size="sm">
-          {statusWord(
-            SERVER_STATUS_WORDS.LOT_STATUS,
-            row.lotStatusCode,
-            statusLabel(row.lotStatusCode),
-          )}
+          {statusLabel(row.lotStatusCode)}
         </Chip>
       ),
     },

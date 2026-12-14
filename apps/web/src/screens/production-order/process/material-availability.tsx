@@ -1,9 +1,9 @@
 import { AlertBanner, Button, Chip, type ChipStatus } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 import { useQueries } from '@tanstack/react-query';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
-import type { StatusWord } from '../../../patterns/status-words';
 
 export type AvailabilityLine =
   components['schemas']['PlanningMaterialAvailabilityResult']['items'][number];
@@ -75,10 +75,10 @@ export const useMaterialAvailability = (requests: readonly AvailabilityRequest[]
 };
 export type MaterialAvailability = ReturnType<typeof useMaterialAvailability>;
 
-const STATUS: Record<AvailabilityLine['statusCode'], { word: StatusWord; chip: ChipStatus }> = {
-  ENOUGH: { word: 'Enough', chip: 'success' },
-  SHORT: { word: 'Short', chip: 'warning' },
-  NOT_COMPARABLE: { word: 'N/A', chip: 'idle' },
+const STATUS_TONE: Record<AvailabilityLine['statusCode'], ChipStatus> = {
+  ENOUGH: 'success',
+  SHORT: 'warning',
+  NOT_COMPARABLE: 'idle',
 };
 const quantityText = (value: number) =>
   value.toLocaleString(undefined, { maximumFractionDigits: 6 });
@@ -124,10 +124,9 @@ export const AvailabilityStatusCell = ({
   if (request === null) return <>—</>;
   const line = availability.lineOf(request);
   if (!line) return <>{availability.failedOf(request) ? '조회 실패' : '—'}</>;
-  const status = STATUS[line.statusCode];
   return (
-    <Chip variant="status" status={status.chip} size="sm">
-      {status.word}
+    <Chip variant="status" status={STATUS_TONE[line.statusCode]} size="sm">
+      {messages.erpWorkOrderFlow.process.stockStatus[line.statusCode]}
     </Chip>
   );
 };

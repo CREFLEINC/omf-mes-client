@@ -184,7 +184,6 @@ export const ToolPmResultScreen = () => {
       key: 'closed',
       header: t.table.closed,
       width: '88px',
-      align: 'center',
       render: (row) =>
         row.closed ? <Chip size="sm">{'Closed' satisfies StatusWord}</Chip> : t.table.notAvailable,
     },

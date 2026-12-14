@@ -17,7 +17,6 @@ import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { Select } from '../../patterns/select';
-import { SERVER_STATUS_WORDS, type StatusWord, statusWord } from '../../patterns/status-words';
 import { lotStatusTone } from '../lot-status-history/options';
 import { useLotDetail } from '../lot-status-history/queries';
 import { useUomCodeOf, withUom } from '../lot-status-history/uoms';
@@ -69,11 +68,10 @@ const columnsOf = (statusLabel: (code: string) => string): Column<AffectedRow>[]
   {
     key: 'statusCode',
     header: messages.suspiciousMaterialHold.defect.columns.statusCode,
-    align: 'center',
     width: '120px',
     render: (row) => (
       <Chip variant="status" status={lotStatusTone(row.statusCode)} size="sm">
-        {statusWord(SERVER_STATUS_WORDS.LOT_STATUS, row.statusCode, statusLabel(row.statusCode))}
+        {statusLabel(row.statusCode)}
       </Chip>
     ),
   },
@@ -354,14 +352,13 @@ export const MaterialDefectPane = ({
     columns.push({
       key: 'state',
       header: tHere.rowColumns.state,
-      align: 'center',
       width: '96px',
       render: ({ lot }) => {
         const count = recorded.get(lot.lotId) ?? 0;
-        if (saving.has(lot.lotId)) return 'Active' satisfies StatusWord;
+        if (saving.has(lot.lotId)) return tHere.saving;
         return count > 0 ? (
           <Chip variant="status" status="success" size="sm">
-            {`${'Done' satisfies StatusWord} · ${String(count)}`}
+            {tHere.recordedCount(count)}
           </Chip>
         ) : (
           '—'

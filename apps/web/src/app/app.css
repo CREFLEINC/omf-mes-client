@@ -31388,7 +31388,6 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) {
 .iqc-inbound-judgment-cell {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: var(--space-1);
   min-width: 0;
 }

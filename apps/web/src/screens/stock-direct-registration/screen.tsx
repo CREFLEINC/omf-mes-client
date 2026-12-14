@@ -43,7 +43,6 @@ import {
   linkKindOf,
   rowStatusOf,
   STATUS_TONE,
-  STATUS_WORDS,
   type LinkKind,
   type Registration,
   type RowStatus,
@@ -258,14 +257,13 @@ export const StockDirectRegistrationScreen = () => {
       key: 'status',
       header: t.columns.status,
       width: '110px',
-      align: 'center',
       render: (row) => {
         const status = rowStatusOf(row);
         return status === null ? (
           '—'
         ) : (
           <Chip variant="status" size="sm" status={STATUS_TONE[status]}>
-            {STATUS_WORDS[status]}
+            {t.status[status]}
           </Chip>
         );
       },

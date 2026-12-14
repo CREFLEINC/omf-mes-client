@@ -3,7 +3,6 @@ import { messages } from '@omf-mes/i18n';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
-import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import { describeLedgerRef, readLedgerRef } from './ledger-ref';
 import type { CodeNameOf } from './queries';
 import type { DocumentProgressStepView } from './types';
@@ -25,14 +24,8 @@ export const buildStepColumns = (stepName: CodeNameOf): Column<DocumentProgressS
   {
     key: 'stepCode',
     header: t.steps.stepCode,
-    align: 'center',
     width: '136px',
-    render: (step) =>
-      statusWord(
-        SERVER_STATUS_WORDS.LOGISTICS_DOCUMENT_STATUS,
-        step.stepCode,
-        stepName(step.stepCode),
-      ),
+    render: (step) => stepName(step.stepCode),
   },
   {
     key: 'occurredAt',

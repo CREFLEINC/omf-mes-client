@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 
 import { useApiClient } from '../api-context';
 import { fetchAllPages } from '../fetch-all-pages';
-import { masterName } from '../master-name';
+import { codeValueName } from '../master-name';
 import { plantsInScope } from '../oa-access';
 import { runRequest } from '../request';
 import { useSession } from '../session';
@@ -182,7 +182,7 @@ export const useCodeNames = (group: string): ((code: string) => string) => {
           params: { query: { codeGroupCode: group, includeInactive: true, size: 100 } },
         }),
       );
-      return new Map(data.items.map((value) => [value.code, masterName(value, value.codeName)]));
+      return new Map(data.items.map((value) => [value.code, codeValueName(group, value)]));
     },
   });
   return useMemo(() => {

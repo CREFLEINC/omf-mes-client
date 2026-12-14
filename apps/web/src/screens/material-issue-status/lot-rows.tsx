@@ -58,7 +58,7 @@ export const LotRows = ({
             );
           if (column === columns - 1) {
             return (
-              <td key={column} data-align="center">
+              <td key={column}>
                 {lot.issued ? (
                   <Chip size="sm" status="success">
                     {t.issuedChip}

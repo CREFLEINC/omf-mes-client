@@ -117,7 +117,6 @@ export const ItemResourceMapPane = ({
     {
       key: 'isActive',
       header: t.fields.isActive,
-      align: 'center',
       width: '88px',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },

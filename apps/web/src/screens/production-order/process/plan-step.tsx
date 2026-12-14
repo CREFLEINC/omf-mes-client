@@ -29,7 +29,6 @@ import { ListTable, type ListTablePick } from '../../../patterns/list-table';
 import { plantToday } from '../../../patterns/plant-time';
 import { josa } from '../../../patterns/josa';
 import { PagedSelect, Select } from '../../../patterns/select';
-import { SERVER_STATUS_WORDS, type StatusWord, statusWord } from '../../../patterns/status-words';
 import type {
   ProductionPlanDraftErrors,
   ProductionPlanDraftField,
@@ -615,17 +614,10 @@ export const PlanStep = ({
     {
       key: 'status',
       header: t.columns.status,
-      align: 'center',
       width: '96px',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.confirmed ? 'success' : 'idle'}>
-          {row.confirmed
-            ? statusWord(
-                SERVER_STATUS_WORDS.PRODUCTION_PLAN_STATUS,
-                row.statusCode,
-                stateNameOf(row.statusCode),
-              )
-            : ('Planning' satisfies StatusWord)}
+          {row.confirmed ? stateNameOf(row.statusCode) : unconfirmedLabel}
         </Chip>
       ),
     },

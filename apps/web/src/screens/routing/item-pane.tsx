@@ -199,7 +199,6 @@ export const ItemPane = ({
     {
       key: 'progressStatus',
       header: t.fields.progressStatus,
-      align: 'center',
       width: '88px',
       render: (row) => {
         const summary = revisionSummaryOf(row.itemId);

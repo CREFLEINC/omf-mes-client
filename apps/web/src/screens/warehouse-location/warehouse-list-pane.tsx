@@ -75,7 +75,6 @@ export const WarehouseListPane = ({
     {
       key: 'isActive',
       header: t.fields.isActive,
-      align: 'center',
       width: '90px',
       render: (row) =>
         row.isExternal ? (

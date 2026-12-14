@@ -5,8 +5,6 @@ import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabelWithInactive } from '../../patterns/lookup-display';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import { statusWord } from '../../patterns/status-words';
-import { DISPOSITION_TYPE_WORDS } from '../disposition-request/codes';
 import { LotTimeline } from '../lot-status-history/lot-timeline';
 import { useLotStatusOptions } from '../lot-status-history/options';
 import {
@@ -125,13 +123,7 @@ const DecisionTable = ({
       align: 'center',
       width: '88px',
       render: (row) =>
-        oneLine(
-          statusWord(
-            DISPOSITION_TYPE_WORDS,
-            row.dispositionTypeCode,
-            DISPOSITION_TYPES[row.dispositionTypeCode] ?? row.dispositionTypeCode,
-          ),
-        ),
+        oneLine(DISPOSITION_TYPES[row.dispositionTypeCode] ?? row.dispositionTypeCode),
     },
     {
       key: 'qty',

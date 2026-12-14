@@ -104,7 +104,7 @@ export const LotReviewTable = ({
               <b>{formatQtyNumber(lot.remainingQty)}</b>
             </td>
             {scanProcess && (
-              <td data-align="center">
+              <td>
                 <Chip
                   variant="status"
                   size="sm"

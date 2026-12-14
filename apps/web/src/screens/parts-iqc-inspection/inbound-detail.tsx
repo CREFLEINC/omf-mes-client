@@ -243,7 +243,6 @@ export const InboundDetail = ({
     },
     {
       key: 'status',
-      align: 'center',
       header: t.columns.status,
       render: (row) => (
         <span className="iqc-inbound-chips">
@@ -255,7 +254,6 @@ export const InboundDetail = ({
     },
     {
       key: 'judgment',
-      align: 'center',
       header: t.columns.judgment,
       render: (row) => {
         const judgment = lotJudgmentOf(row.lotId);

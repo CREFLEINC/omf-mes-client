@@ -114,14 +114,12 @@ export const ErpProductionOrderListPane = ({
     {
       key: 'progressStatusCode',
       header: t.fields.progress,
-      align: 'center',
       width: '88px',
       render: (row) => <ProgressChip code={row.progressStatusCode} />,
     },
     {
       key: 'statusCode',
       header: t.fields.status,
-      align: 'center',
       width: '84px',
       render: (row) => (
         <StatusChip

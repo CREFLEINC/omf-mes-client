@@ -2,7 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { masterName } from '../../patterns/master-name';
+import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 
 type Client = ReturnType<typeof useApiClient>['client'];
@@ -73,7 +73,7 @@ export const useQualityNames = (): ((code: string) => string) => {
         }),
       );
 
-      return new Map(data.items.map((value) => [value.code, masterName(value, value.codeName)]));
+      return new Map(data.items.map((value) => [value.code, codeValueName('LOT_STATUS', value)]));
     },
   });
 

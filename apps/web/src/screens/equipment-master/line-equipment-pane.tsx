@@ -63,7 +63,6 @@ export const LineEquipmentPane = ({
     {
       key: 'statusCode',
       header: t.fields.status,
-      align: 'center',
       width: '96px',
       render: (row) =>
         statusWord(
@@ -75,7 +74,6 @@ export const LineEquipmentPane = ({
     {
       key: 'isActive',
       header: t.fields.isActive,
-      align: 'center',
       width: '88px',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },

@@ -4,7 +4,6 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { CountChip as SharedCountChip } from '../../patterns/count-chip';
-import type { StatusWord } from '../../patterns/status-words';
 import type { ProcessState, WorklistReasonItem } from './worklist-model';
 
 const t = messages.erpWorkOrderFlow;
@@ -17,19 +16,11 @@ export const STATE_TONE: Record<ProcessState, ChipStatus> = {
   CANCELLED: 'error',
 };
 
-export const STATE_WORDS: Record<ProcessState, StatusWord> = {
-  BEFORE_PLAN: 'Open',
-  ACTION_REQUIRED: 'Action',
-  RELEASE_PENDING: 'Wait',
-  RELEASED: 'Released',
-  CANCELLED: 'Canceled',
-};
-
 const isKnownState = (state: string): state is ProcessState => Object.hasOwn(STATE_TONE, state);
 
 export const ProcessStateChip = ({ state }: { state: string }) => (
   <Chip variant="status" size="sm" status={isKnownState(state) ? STATE_TONE[state] : 'idle'}>
-    {isKnownState(state) ? STATE_WORDS[state] : state}
+    {isKnownState(state) ? t.status[state] : state}
   </Chip>
 );
 

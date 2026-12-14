@@ -321,7 +321,6 @@ export const ProcessMasterPane = () => {
     {
       key: 'isActive',
       header: t.fields.isActive,
-      align: 'center',
       width: '96px',
       render: (process) => (
         <Chip variant="status" size="sm" status={process.isActive ? 'success' : 'idle'}>

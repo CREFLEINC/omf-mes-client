@@ -74,7 +74,6 @@ export const SerialJudgments = ({
     {
       key: 'previous',
       header: j.columns.previous,
-      align: 'center',
       render: (row) =>
         row.previous === undefined ? (
           ''

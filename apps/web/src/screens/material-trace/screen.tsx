@@ -152,7 +152,6 @@ const columns = (
     {
       key: 'fate',
       header: c.fate,
-      align: 'center',
       width: `${String(fateColumnWidth([...new Set(rows.map((row) => t.end.fates[row.fate]))]))}px`,
       render: (row) => (
         <span title={t.end.fates[row.fate]}>
@@ -224,7 +223,6 @@ const columns = (
     {
       key: 'status',
       header: c.status,
-      align: 'center',
       width: '80px',
       render: (row) => (
         <Chip variant="status" size="sm" status={lotStatusTone(row.lot.statusCode)}>

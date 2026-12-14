@@ -134,7 +134,6 @@ export const ErpInboundScreen = () => {
     {
       key: 'state',
       header: t.table.state,
-      align: 'center',
       width: '96px',
       render: (item) => <StateChip item={item} />,
     },

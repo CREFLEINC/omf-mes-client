@@ -1,7 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
-import type { StatusWord, StatusWords } from '../../patterns/status-words';
 import type {
   MaterialIssueDisplayStatus,
   MaterialIssueRequestHistoryItem,
@@ -39,34 +38,6 @@ export const statusLabel = (
       ? undefined
       : t.closeReasons[request.closeReasonCode];
   return reason === undefined ? label : t.statusWithReason(label, reason);
-};
-
-export const STATUS_WORDS: Record<MaterialIssueDisplayStatus, StatusWord> = {
-  WAITING: 'Wait',
-  RELEASED: 'Released',
-  IN_PROGRESS: 'Active',
-  DONE: 'Done',
-  CANCELLED: 'Canceled',
-};
-
-export const CLOSE_REASON_WORDS: StatusWords = {
-  WO_CANCELLED: 'Canceled',
-  WO_CLOSED: 'Closed',
-};
-
-export const RELEASE_FAILED_WORD: StatusWord = 'Failed';
-
-export const SHORTAGE_WORD: StatusWord = 'Short';
-
-export const statusWordOf = (
-  request: Pick<MaterialIssueRequestView, 'displayStatus' | 'closeReasonCode'>,
-): string => {
-  const word = STATUS_WORDS[request.displayStatus];
-  const reason =
-    request.closeReasonCode === null || request.closeReasonCode === undefined
-      ? undefined
-      : CLOSE_REASON_WORDS[request.closeReasonCode];
-  return reason === undefined ? word : t.statusWithReason(word, reason);
 };
 
 export const isReleaseFailed = (request: MaterialIssueRequestView): boolean =>

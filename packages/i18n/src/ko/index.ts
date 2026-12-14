@@ -1,3 +1,4 @@
+import { codeValueNames } from './code-value-names';
 import { common } from './common';
 import { popChrome } from './pop-chrome';
 import { popUniform } from './pop-uniform';
@@ -171,6 +172,7 @@ import { screenPatterns } from './screen-patterns';
 import { erpWorkOrderFlow } from './erp-work-order-flow';
 
 export const ko = {
+  codeValueNames,
   popChrome,
   popUniform,
   common,

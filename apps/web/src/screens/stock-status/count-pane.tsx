@@ -12,9 +12,7 @@ import { useState, type ReactNode } from 'react';
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { ListTable } from '../../patterns/list-table';
-import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import { codeNameOf, useStocktakingCodeLists } from '../stocktaking/code-options';
-import { BLIND_WORD } from './balance-table';
 import { CountInfoSection, statusToneOf } from './count-info-section';
 import { useInventoryCountDetail } from '../stocktaking/queries';
 import type { CountView } from '../stocktaking/types';
@@ -80,16 +78,12 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
 
   const statusBadge = (statusCode: string): ReactNode => (
     <Chip variant="status" size="sm" status={statusToneOf(statusCode)}>
-      {statusWord(
-        SERVER_STATUS_WORDS.INVENTORY_COUNT_STATUS,
-        statusCode,
-        statusNames.get(statusCode) ?? statusCode,
-      )}
+      {statusNames.get(statusCode) ?? statusCode}
     </Chip>
   );
   const blindBadge = (
     <Chip variant="status" size="sm" status="idle">
-      {BLIND_WORD}
+      {ts.blindBadge}
     </Chip>
   );
 
@@ -120,7 +114,6 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
       key: 'statusCode',
       header: t.table.status,
       width: '112px',
-      align: 'center',
       render: (row) => statusBadge(row.statusCode),
     },
   ];

@@ -12,7 +12,6 @@ import {
   type StubFetch,
 } from '../../test/api-harness';
 import { InspectionSheetTemplateScreen } from './screen';
-import { STATUS_WORDS } from './template-editor';
 
 const t = messages.inspectionSheetTemplate;
 const LIST = '/quality/inspection-sheet-templates';
@@ -274,7 +273,7 @@ describe('검사표 기준', () => {
       { name: /AAR4/ },
     );
     expect(row).toHaveTextContent(t.layouts.OP!);
-    expect(row).toHaveTextContent(STATUS_WORDS.DRAFT);
+    expect(row).toHaveTextContent(t.statuses.DRAFT!);
     expect(row).toHaveTextContent('방청 처리');
     expect(screen.getByRole('columnheader', { name: t.columns.material })).toBeInTheDocument();
     expect(screen.getByRole('columnheader', { name: t.columns.confirmedBy })).toBeInTheDocument();
@@ -284,7 +283,7 @@ describe('검사표 기준', () => {
   it('사용 여부 열이 보이고, 폐기된 버전은 처음 목록에서 빠진다', async () => {
     setup(template());
     const row = await screen.findByRole('row', { name: /AAR4/ });
-    expect(within(row).getByText('On')).toBeInTheDocument();
+    expect(row).toHaveTextContent(t.list.usageActive);
     expect(screen.getByRole('columnheader', { name: t.columns.usage })).toBeInTheDocument();
   });
 

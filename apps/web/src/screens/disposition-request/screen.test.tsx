@@ -3,10 +3,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import { renderWithProviders } from '../../test/api-harness';
 import { dispositionEntryPath } from '../disposition-decision/filters';
-import { DISPOSITION_TYPE_WORDS, FOLLOW_UP_WORDS } from './codes';
 import { requestedPaths, requestsSent, requestStub, type RequestStubOptions } from './fixtures';
 import { DispositionRequestScreen } from './screen';
 import { SessionProvider } from '../../patterns/session';
@@ -77,10 +75,8 @@ describe('DispositionRequestScreen — 판정 대상 목록', () => {
     ).toBeInTheDocument();
     const list = within(screen.getByRole('region', { name: t.panes.list }));
     expect(list.getByText(t.values.stage.NONE)).toBeInTheDocument();
-    expect(
-      list.getByText(SERVER_STATUS_WORDS.NONCONFORMANCE_STATUS.NOT_REQUESTED),
-    ).toBeInTheDocument();
-    expect(list.getByText(SERVER_STATUS_WORDS.NONCONFORMANCE_STATUS.DECIDED)).toBeInTheDocument();
+    expect(list.getByText(t.values.stage.NOT_REQUESTED)).toBeInTheDocument();
+    expect(list.getByText(t.values.stage.DECIDED)).toBeInTheDocument();
     expect(list.queryByText(/RT-TEST-0044/)).toBeNull();
     expect(
       requestedPaths().some((path) => path.startsWith('/quality/disposition-candidates')),
@@ -417,9 +413,9 @@ describe('DispositionRequestScreen — 판정 완료', () => {
     await selectRow(user, 'LOT-TEST-0299');
 
     const decisions = within(await detailPane().findByRole('table', { name: t.panes.decisions }));
-    expect(decisions.getByText(DISPOSITION_TYPE_WORDS.REWORK)).toBeInTheDocument();
-    expect(decisions.getByText(DISPOSITION_TYPE_WORDS.SCRAP)).toBeInTheDocument();
-    expect(decisions.getAllByText(FOLLOW_UP_WORDS.NOT_STARTED)).toHaveLength(2);
+    expect(decisions.getByText(t.values.dispositionType.REWORK)).toBeInTheDocument();
+    expect(decisions.getByText(t.values.dispositionType.SCRAP)).toBeInTheDocument();
+    expect(decisions.getAllByText(t.values.followUp.NOT_STARTED)).toHaveLength(2);
 
     expect(checkLine().getByText(t.check.decided)).toBeInTheDocument();
     expect(checkLine().getByText('재작업 240 EA')).toBeInTheDocument();

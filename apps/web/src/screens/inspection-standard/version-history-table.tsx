@@ -14,7 +14,7 @@ const usage = messages.common.usage;
 
 const valueOf = (change: HistoryChange, value: string | undefined): ReactNode =>
   change.usage === true && (value === usage.active || value === usage.inactive) ? (
-    <UsageChip isActive={value === usage.active} />
+    <UsageChip isActive={value === usage.active} localized />
   ) : (
     value
   );

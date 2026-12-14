@@ -4,11 +4,10 @@ import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
-import type { StatusWord } from '../../patterns/status-words';
 
 import { DEFAULT_PLAN_FILTERS, inspectionTypeLabel } from './code-options';
 import { hasAnyFilter } from './filters';
-import { resolveVersionStatus, VERSION_STATUS_WORDS } from './plan-version-status';
+import { resolveVersionStatus } from './plan-version-status';
 import { PageNav, type PageNavMeta, type PageSize } from '../../patterns/page-nav';
 import type { PageView } from './pagination';
 import type { ItemNameParts } from './queries';
@@ -16,11 +15,6 @@ import type { InspectionPlan, PlanFilters } from './types';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 
 const t = messages.inspectionStandard;
-
-export const PLAN_ACTIVE_WORDS: Record<'active' | 'inactive', StatusWord> = {
-  active: 'On',
-  inactive: 'Off',
-};
 
 export interface PlanListPaneProps {
   head?: ReactNode;
@@ -93,7 +87,6 @@ export const PlanListPane = ({
     },
     {
       key: 'versionStatus',
-      align: 'center',
       header: t.listColumns.versionStatus,
       width: '96px',
       render: (row) => {
@@ -103,21 +96,18 @@ export const PlanListPane = ({
         const status = resolveVersionStatus(code);
         return (
           <Chip variant="status" size="sm" status={status.tone}>
-            {status.isRecognized || code.trim() === ''
-              ? VERSION_STATUS_WORDS[status.status]
-              : status.label}
+            {status.label}
           </Chip>
         );
       },
     },
     {
       key: 'isActive',
-      align: 'center',
       header: t.listColumns.active,
       width: '96px',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'idle'}>
-          {PLAN_ACTIVE_WORDS[row.isActive ? 'active' : 'inactive']}
+          {row.isActive ? t.detail.chipActive : t.detail.chipInactive}
         </Chip>
       ),
     },

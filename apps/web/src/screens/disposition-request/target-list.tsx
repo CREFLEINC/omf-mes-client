@@ -4,9 +4,8 @@ import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { ListEmpty } from '../../patterns/list-empty';
-import { ListTable, useInListTable } from '../../patterns/list-table';
+import { ListTable } from '../../patterns/list-table';
 import { splitCodeName } from '../../patterns/split-code-name';
-import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import { sourceCodeLabel, stageLabel, stageTone } from './codes';
 import type { ListPageSize } from './filters';
 import { PageNav } from './page-nav';
@@ -36,16 +35,11 @@ export interface TargetListProps {
   onChangePageSize?: (size: ListPageSize) => void;
 }
 
-export const StageChip = ({ row }: { row: Pick<TargetRow, 'stage' | 'stageCodeText'> }) => {
-  const inTable = useInListTable();
-  const label = stageLabel(row.stage, row.stageCodeText);
-
-  return (
-    <Chip variant="status" status={stageTone(row.stage)} size="sm">
-      {inTable ? statusWord(SERVER_STATUS_WORDS.NONCONFORMANCE_STATUS, row.stage, label) : label}
-    </Chip>
-  );
-};
+export const StageChip = ({ row }: { row: Pick<TargetRow, 'stage' | 'stageCodeText'> }) => (
+  <Chip variant="status" status={stageTone(row.stage)} size="sm">
+    {stageLabel(row.stage, row.stageCodeText)}
+  </Chip>
+);
 
 export const TargetList = ({
   rows,
@@ -101,7 +95,6 @@ export const TargetList = ({
     { key: 'qty', align: 'end', header: t.fields.qty, width: '64px', render: (row) => row.qtyText },
     {
       key: 'stage',
-      align: 'center',
       header: t.fields.stage,
       width: '100px',
       render: (row) => <StageChip row={row} />,

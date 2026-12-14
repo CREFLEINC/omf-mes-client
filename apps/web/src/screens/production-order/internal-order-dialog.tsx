@@ -586,7 +586,7 @@ export function InternalOrderLinkDialog({
                         {new Date(receipt.closedAt).toLocaleString('ko-KR')}
                       </time>
                     </td>
-                    <td data-align="center">
+                    <td>
                       {receiptStatusLabel[receipt.status]}
                       {receipt.error && <p className="mes-link-note">{receipt.error}</p>}
                     </td>

@@ -4,7 +4,6 @@ import { createElement } from 'react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
-import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import { lotProgress, scheduleLine } from './fixtures';
 import {
   LotDetailCell,
@@ -240,7 +239,7 @@ describe('LotPlaceCell — 창고 칸의 LOT 줄', () => {
     );
 
     expect(screen.getByText(t.lot.putawayOnPda)).toBeInTheDocument();
-    expect(screen.getByText(SERVER_STATUS_WORDS.LOT_STATUS.DEFECTIVE)).toBeInTheDocument();
+    expect(screen.getByText(t.lot.defective)).toBeInTheDocument();
   });
 
   it('보류 줄은 보류 사유를 보인다', () => {

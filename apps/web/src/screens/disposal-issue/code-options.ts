@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { masterName } from '../../patterns/master-name';
+import { codeValueName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 
 import type { DisposalCodeKey, SelectOption, WarehouseEntry } from './types';
@@ -100,7 +100,7 @@ const useCodeGroup = (groupCode: string) => {
 
       return {
         values: data.items.filter((item) => item.isActive).map((item) => item.code),
-        names: new Map(data.items.map((item) => [item.code, masterName(item, item.codeName)])),
+        names: new Map(data.items.map((item) => [item.code, codeValueName(groupCode, item)])),
       };
     },
   });

@@ -62,7 +62,7 @@ export const ProgressPane = ({ view, isMyTurn = false }: ProgressPaneProps) => {
                 >
                   <td data-align="end">{t.progress.stepNo(step.stepNo)}</td>
                   <td>{step.approverLabel}</td>
-                  <td data-align="center">
+                  <td>
                     <Chip size="sm" status={STEP_TONE[step.status]}>
                       {step.decisionCode === null
                         ? step.waitingText

@@ -178,7 +178,6 @@ export const MaintenanceOrderScreen = () => {
     {
       key: 'statusCode',
       header: t.list.status,
-      align: 'center',
       width: '88px',
       render: (row) => (
         <Chip size="sm">

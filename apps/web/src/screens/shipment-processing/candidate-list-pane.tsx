@@ -4,11 +4,10 @@ import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
-import { type StatusWord, statusWord } from '../../patterns/status-words';
 import type { ShipmentGateBlocker } from './candidate-gate';
 import { PageNav } from './page-nav';
 import type { PageView } from './pagination';
-import { SHIPMENT_PROGRESS_WORDS, shipmentProgressLabel } from './progress-label';
+import { shipmentProgressLabel } from './progress-label';
 
 const t = messages.shipmentProcessing.list;
 
@@ -37,18 +36,11 @@ export interface ShipmentProcessingCandidateListPaneProps {
 const customerLabel = (value: ShipmentProcessingCandidateRow['customerLabel']): string =>
   value === null || value.trim() === '' ? t.values.missingCustomer : value;
 
-export const GATE_WORDS: Record<ShipmentGateBlocker | 'ready', StatusWord> = {
-  ready: 'Ready',
-  LINES_UNAVAILABLE: 'No Line',
-  PICKING_INCOMPLETE: 'Picking',
-  INSPECTION_NOT_PASSED: 'No OQC',
-};
-
 const GateBadge = ({ blockers }: { blockers: readonly ShipmentGateBlocker[] }) => {
   if (blockers.length === 0) {
     return (
       <Chip variant="status" status="success" size="sm">
-        {GATE_WORDS.ready}
+        {t.values.ready}
       </Chip>
     );
   }
@@ -57,7 +49,7 @@ const GateBadge = ({ blockers }: { blockers: readonly ShipmentGateBlocker[] }) =
     <>
       {blockers.map((blocker) => (
         <Chip key={blocker} variant="status" status="warning" size="sm">
-          {GATE_WORDS[blocker]}
+          {t.blockers[blocker]}
         </Chip>
       ))}
     </>
@@ -108,22 +100,16 @@ export const ShipmentProcessingCandidateListPane = ({
     {
       key: 'status',
       header: t.fields.status,
-      align: 'center',
       width: '104px',
       render: (row) => (
         <Chip variant="status" size="sm">
-          {statusWord(
-            SHIPMENT_PROGRESS_WORDS,
-            row.shipmentProgressCode,
-            shipmentProgressLabel(row.shipmentProgressCode),
-          )}
+          {shipmentProgressLabel(row.shipmentProgressCode)}
         </Chip>
       ),
     },
     {
       key: 'gate',
       header: t.fields.gate,
-      align: 'center',
       width: '200px',
       render: (row) => <GateBadge blockers={row.blockers} />,
     },

@@ -206,7 +206,6 @@ export const useToolListPane = ({
     {
       key: 'pm',
       header: t.fields.pm,
-      align: 'center',
       width: '140px',
       render: (row) => <PmBadge judgment={judgePm(row)} />,
     },
@@ -227,7 +226,6 @@ export const useToolListPane = ({
     {
       key: 'statusCode',
       header: t.fields.status,
-      align: 'center',
       width: '140px',
       render: (row) =>
         statusWord(

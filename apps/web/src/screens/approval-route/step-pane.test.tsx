@@ -555,7 +555,7 @@ describe('StepPane — 표의 경계', () => {
     expect(headers).toHaveLength(4);
     expect(headers[0]).toHaveAttribute('data-align', 'end');
     expect(headers[1]).not.toHaveAttribute('data-align');
-    expect(headers[2]).toHaveAttribute('data-align', 'center');
+    expect(headers[2]).not.toHaveAttribute('data-align');
     expect(headers[3]).toHaveAttribute('data-align', 'center');
   });
 });

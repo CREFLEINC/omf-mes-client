@@ -80,7 +80,6 @@ export const MessageTable = ({
     {
       key: 'statusCode',
       header: t.table.status,
-      align: 'center',
       width: '104px',
       render: (row) => {
         const view = toStatusView(row, now);

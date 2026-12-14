@@ -136,7 +136,9 @@ describe('WorkOrderProgressScreen', () => {
       it('늦은 줄은 상태 칸에 지연 칩을 둔다', async () => {
         renderScreen();
 
-        expect(await screen.findByRole('cell', { name: /^진행중\s*Late$/ })).toBeInTheDocument();
+        expect(
+          await screen.findByRole('cell', { name: new RegExp(`^진행중\\s*${t.list.delayed}$`) }),
+        ).toBeInTheDocument();
       });
 
       it('상세를 접으면 열을 다 보인다', async () => {

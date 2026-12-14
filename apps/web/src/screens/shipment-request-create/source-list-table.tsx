@@ -64,7 +64,6 @@ export const SourceListTable = ({
     {
       key: 'statusCode',
       header: t.table.status,
-      align: 'center',
       width: WIDTH.status,
       render: (row) => (
         <ShipStatusChip shipStatusCode={row.shipStatusCode} statusCode={row.statusCode} />

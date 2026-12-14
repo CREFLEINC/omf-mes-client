@@ -128,7 +128,6 @@ export const VersionPane = ({
     },
     {
       key: 'statusCode',
-      align: 'center',
       header: t.fields.status,
       render: (row) => {
         const status = resolveVersionStatus(row.statusCode);

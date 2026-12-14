@@ -4,7 +4,6 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import { BalanceTable, buildBalanceColumns, type BalanceTableProps } from './balance-table';
 import { balance, itemViewFixtures, locationViewFixtures, lotViewFixtures } from './fixtures';
 import type { BalanceView } from './types';
@@ -252,21 +251,6 @@ describe('BalanceTable — 1단 그룹 헤더', () => {
 });
 
 describe('BalanceTable — 응답 값 표기(omf-all-around#379)', () => {
-  it('품질 · 재고 상태는 서버 코드에 맞는 영어 낱말로, 모르는 코드는 받은 그대로 낸다', () => {
-    renderTable({
-      rows: [
-        balance({ qualityStatusCode: 'DEFECTIVE', inventoryStatusCode: 'IN_TRANSIT' }),
-        balance({ itemId: 9002, itemCode: 'SAMPLE-ITEM-09' }),
-      ],
-    });
-
-    expect(within(table()).getByText(SERVER_STATUS_WORDS.LOT_STATUS.DEFECTIVE)).toBeInTheDocument();
-    expect(
-      within(table()).getByText(SERVER_STATUS_WORDS.INVENTORY_STATUS.IN_TRANSIT),
-    ).toBeInTheDocument();
-    expect(within(table()).getByText('SAMPLE_Q_A')).toBeInTheDocument();
-  });
-
   it('품목별 — 품목코드 · 품목명 칸이 응답의 값이다', () => {
     renderTable({ view: 'item' });
 

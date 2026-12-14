@@ -78,7 +78,6 @@ export const CalendarListPane = ({
     {
       key: 'isActive',
       header: t.fields.isActive,
-      align: 'center',
       width: '96px',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
