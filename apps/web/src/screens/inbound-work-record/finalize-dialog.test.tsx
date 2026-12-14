@@ -190,4 +190,115 @@ describe('W-01-16 최종 마감', () => {
     await user.click(within(dialog).getByRole('button', { name: t.errors.reload }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: tf.title })).toBeNull());
   });
+
+  describe('외자 P/O 통관번호', () => {
+    const tc = messages.erpPurchaseOrder.customs;
+    const customsRefusal = () =>
+      jsonResponse(
+        {
+          errors: [
+            { scope: 'screen', code: 'CUSTOMS_CLEARANCE_REQUIRED', message: '합성 안내 3번 줄' },
+            { scope: 'screen', code: 'CUSTOMS_CLEARANCE_REQUIRED', message: '합성 안내 5번 줄' },
+          ],
+          details: {
+            customsMissing: [
+              {
+                purchaseOrderLineId: 503,
+                erpPurchaseOrderNo: 'PO-SYN-0031',
+                lineNo: 3,
+                itemCode: 'SYN-ITEM-03',
+                itemName: '합성 품목 다',
+                result: 'NOT_FOUND',
+                candidates: [],
+              },
+              {
+                purchaseOrderLineId: 505,
+                erpPurchaseOrderNo: 'PO-SYN-0031',
+                lineNo: 5,
+                itemCode: 'SYN-ITEM-05',
+                itemName: '합성 품목 마',
+                result: 'MULTIPLE',
+                candidates: [
+                  { customsClearanceNo: 'SYN-CC-01', customsClearanceSeq: 5 },
+                  { customsClearanceNo: 'SYN-CC-02', customsClearanceSeq: 1 },
+                ],
+              },
+            ],
+          },
+        },
+        { status: 409 },
+      );
+
+    it('통관번호가 없어 거절되면 없는 줄은 서버 안내를, 여럿인 줄은 후보 단추를 보인다', async () => {
+      const { user } = setup(CLEAN, { finalize: customsRefusal });
+
+      const dialog = await openFinalize(user, CLEAN);
+      await user.click(within(dialog).getByRole('button', { name: tf.confirm }));
+
+      expect(await within(dialog).findByText(tf.customsTitle)).toBeVisible();
+      expect(within(dialog).getByText('합성 안내 3번 줄')).toBeVisible();
+      expect(within(dialog).queryByText('합성 안내 5번 줄')).toBeNull();
+      const line = tf.customsLine('PO-SYN-0031', 5);
+      expect(
+        within(dialog).getByRole('button', { name: tc.selectCandidate(line, 'SYN-CC-01 / 5') }),
+      ).toBeVisible();
+      expect(
+        within(dialog).getByRole('button', { name: tc.selectCandidate(line, 'SYN-CC-02 / 1') }),
+      ).toBeVisible();
+    });
+
+    it('여럿인 줄만 남았을 때 후보를 고르면 저장하고 다시 최종 마감하라고 알린다', async () => {
+      const { user, recorded } = setup(CLEAN, {
+        finalize: () =>
+          jsonResponse(
+            {
+              errors: [
+                { scope: 'screen', code: 'CUSTOMS_CLEARANCE_REQUIRED', message: '합성 안내' },
+              ],
+              details: {
+                customsMissing: [
+                  {
+                    purchaseOrderLineId: 505,
+                    erpPurchaseOrderNo: 'PO-SYN-0031',
+                    lineNo: 5,
+                    itemCode: 'SYN-ITEM-05',
+                    itemName: '합성 품목 마',
+                    result: 'MULTIPLE',
+                    candidates: [
+                      { customsClearanceNo: 'SYN-CC-01', customsClearanceSeq: 5 },
+                      { customsClearanceNo: 'SYN-CC-02', customsClearanceSeq: 1 },
+                    ],
+                  },
+                ],
+              },
+            },
+            { status: 409 },
+          ),
+        selectCustoms: () =>
+          jsonResponse({
+            purchaseOrderLineId: 505,
+            customsClearanceNo: 'SYN-CC-02',
+            customsClearanceSeq: 1,
+            customsClearanceFetchedAt: '2026-12-14T01:00:00Z',
+          }),
+      });
+
+      const dialog = await openFinalize(user, CLEAN);
+      await user.click(within(dialog).getByRole('button', { name: tf.confirm }));
+      const line = tf.customsLine('PO-SYN-0031', 5);
+      await user.click(
+        await within(dialog).findByRole('button', {
+          name: tc.selectCandidate(line, 'SYN-CC-02 / 1'),
+        }),
+      );
+
+      expect(await within(dialog).findByText(tf.customsReady)).toBeVisible();
+      const put = recorded.find((call) => call.method === 'PUT');
+      expect(put?.url.pathname).toBe(
+        '/integration/erp-sync/purchase-order-lines/505/customs-clearance',
+      );
+      expect(put?.body).toEqual({ customsClearanceNo: 'SYN-CC-02', customsClearanceSeq: 1 });
+      expect(within(dialog).getByRole('button', { name: tf.confirm })).toBeEnabled();
+    });
+  });
 });
