@@ -128,6 +128,7 @@ export interface RegisterDialogProps {
   plantName: string;
   onClose: () => void;
   onDone: (data: Registration) => void;
+  scopeItemTypes?: readonly string[];
 }
 
 export const RegisterDialog = ({
@@ -136,8 +137,13 @@ export const RegisterDialog = ({
   plantName,
   onClose,
   onDone,
+  scopeItemTypes,
 }: RegisterDialogProps) => {
   const editing = mode.kind === 'edit' ? mode.row : null;
+  const inScope = (types: readonly string[]): readonly string[] =>
+    editing !== null || scopeItemTypes === undefined
+      ? types
+      : types.filter((type) => scopeItemTypes.includes(type));
   const initial = editing === null ? EMPTY_DRAFT : draftFromRow(editing);
   const [draft, setDraft] = useState<Draft>(initial);
   const [errors, setErrors] = useState<DraftErrors>({});
@@ -377,11 +383,11 @@ export const RegisterDialog = ({
                 invalid={invalid}
                 aria-required
                 aria-describedby={describedBy}
-                itemTypeCodes={
+                itemTypeCodes={inScope(
                   draft.lotTypeCode === ''
                     ? ALL_ITEM_TYPES
-                    : ITEM_TYPES_BY_LOT_TYPE[draft.lotTypeCode]
-                }
+                    : ITEM_TYPES_BY_LOT_TYPE[draft.lotTypeCode],
+                )}
                 plantId={plantId === null ? '' : String(plantId)}
                 onChange={(value) => {
                   if (value === draft.itemId) return;

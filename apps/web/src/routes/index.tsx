@@ -90,6 +90,7 @@ import { ShipmentConfirmRedirect } from '../screens/shipment-schedule/shipment-c
 import { ShipmentProcessingScreen } from '../screens/shipment-processing/screen';
 import { ShipmentRequestCreateScreen } from '../screens/shipment-request-create/screen';
 import { ShipmentScheduleScreen } from '../screens/shipment-schedule/screen';
+import { StockDirectRegistrationScreen } from '../screens/stock-direct-registration/screen';
 import { StockStatusRoute } from '../screens/stock-status/route';
 import { StocktakingRedirect } from '../screens/stock-status/stocktaking-redirect';
 import { SuspiciousMaterialHoldScreen } from '../screens/suspicious-material-hold/screen';
@@ -207,7 +208,7 @@ export const appRouter = createBrowserRouter([
       },
       {
         path: 'logistics/stock-direct-registration',
-        element: <Navigate to="/logistics/stock-status?direct=open" replace />,
+        element: <StockDirectRegistrationScreen scope="material" />,
       },
       { path: 'logistics/supplier-return', element: <SupplierReturnScreen /> },
       { path: 'logistics/disposal-issue', element: <DisposalIssueScreen /> },
@@ -264,6 +265,10 @@ export const appRouter = createBrowserRouter([
         element: <Navigate to="/shipment/product-stock-status?pending=true" replace />,
       },
       { path: 'shipment/product-stock-status', element: <StockStatusRoute scope="product" /> },
+      {
+        path: 'shipment/product-stock-direct-registration',
+        element: <StockDirectRegistrationScreen scope="product" />,
+      },
       { path: 'shipment/product-stocktaking', element: <StocktakingRedirect scope="product" /> },
       {
         path: 'shipment/product-stock-adjust',

@@ -172,6 +172,10 @@ export const WEB_SCREEN_TABS: readonly WebScreenTab[] = [
   { path: '/shipment/product-disposal-request', ownerPath: '/logistics/stock-status' },
   { path: '/shipment/product-stock-status', ownerPath: '/logistics/stock-status' },
   {
+    path: '/shipment/product-stock-direct-registration',
+    ownerPath: '/logistics/stock-direct-registration',
+  },
+  {
     path: '/production/warehouse-replenishment-settings',
     ownerPath: '/production/warehouse-replenishment',
   },

@@ -32,6 +32,7 @@ import { formatPlantDateTime } from '../../patterns/plant-time';
 import { useFitToViewport } from '../../patterns/po-board';
 import { ScreenHeader } from '../../patterns/screen-header';
 import { Select } from '../../patterns/select';
+import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import { DetailDialog } from './detail-dialog';
 import { LinkButton } from './link-button';
 import { LinkDialog } from './link-dialog';
@@ -118,7 +119,8 @@ export const placeOf = (row: Registration): string => {
   return parts.length === 0 ? '—' : parts.join(' / ');
 };
 
-export const StockDirectRegistrationScreen = () => {
+export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) => {
+  const scopeItemTypes = STOCK_SCOPE_ITEM_TYPES[scope];
   const [searchParams, setSearchParams] = useSearchParams();
   const page = positiveInteger(searchParams.get('page')) ?? 1;
   const size =
@@ -400,6 +402,7 @@ export const StockDirectRegistrationScreen = () => {
               <ItemSelect
                 id={itemFilterId}
                 includeInactive
+                itemTypeCodes={scopeItemTypes}
                 plantId={plantId === null ? '' : String(plantId)}
                 leadingOptions={[{ value: '', label: t.filters.allLotTypes }]}
                 value={draft.item}
@@ -488,6 +491,7 @@ export const StockDirectRegistrationScreen = () => {
       {dialog !== null && (
         <RegisterDialog
           mode={dialog}
+          scopeItemTypes={scopeItemTypes}
           plantId={dialog.kind === 'edit' ? dialog.row.plantId : plantId}
           plantName={
             dialog.kind === 'edit'

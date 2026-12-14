@@ -77,17 +77,17 @@ describe('navSidebarLabel', () => {
 
 describe('사이드바 — vi 짧은 이름 · 전체 이름 툴팁', () => {
   it('사이드바는 짧은 이름을 그리고 title 에 긴 이름을 단다 · 탐색 경로는 긴 이름', () => {
-    renderShellAt('/logistics/stock-status');
+    renderShellAt('/logistics/document-progress');
 
-    const link = within(sidebar()).getByRole('link', { name: 'Tồn kho vật tư' });
+    const link = within(sidebar()).getByRole('link', { name: 'Chứng từ logistics' });
 
-    expect(link).toHaveAttribute('title', 'Quản lý tồn kho vật tư');
+    expect(link).toHaveAttribute('title', 'Tra cứu · hủy chứng từ logistics');
     expect(
-      within(sidebar()).queryByRole('link', { name: 'Quản lý tồn kho vật tư' }),
+      within(sidebar()).queryByRole('link', { name: 'Tra cứu · hủy chứng từ logistics' }),
     ).not.toBeInTheDocument();
     const crumb = screen.getByRole('navigation', { name: viMessages.common.shell.breadcrumb });
 
-    expect(within(crumb).getByText('Quản lý tồn kho vật tư')).toBeInTheDocument();
+    expect(within(crumb).getByText('Tra cứu · hủy chứng từ logistics')).toBeInTheDocument();
   });
 
   it('묶음 손잡이에도 전체 이름 title 이 선다', () => {
@@ -98,7 +98,7 @@ describe('사이드바 — vi 짧은 이름 · 전체 이름 툴팁', () => {
     expect(toggle).toHaveAttribute('title', 'Mua / vật tư');
   });
 
-  it.each(['Quản lý tồn kho vật tư', 'Tồn kho vật tư'])(
+  it.each(['Tra cứu · hủy chứng từ logistics', 'Chứng từ logistics'])(
     '메뉴 검색은 긴 이름·짧은 이름 둘 다로 찾는다 — 「%s」',
     async (query) => {
       const user = userEvent.setup();
@@ -110,7 +110,9 @@ describe('사이드바 — vi 짧은 이름 · 전체 이름 툴팁', () => {
         query,
       );
 
-      expect(within(sidebar()).getByRole('link', { name: 'Tồn kho vật tư' })).toBeInTheDocument();
+      expect(
+        within(sidebar()).getByRole('link', { name: 'Chứng từ logistics' }),
+      ).toBeInTheDocument();
     },
   );
 });
