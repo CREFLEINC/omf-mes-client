@@ -138,6 +138,7 @@ const OrderTable = ({
           <tr
             key={order.pickingOrderId}
             className="pissue-table__order"
+            data-state={order.stockAvailable ? undefined : 'noStock'}
             onClick={() => {
               onOpen(order.pickingOrderId);
             }}
@@ -165,7 +166,7 @@ const OrderTable = ({
             </td>
             <td className="pissue-table__num">{order.itemCount ?? ''}</td>
             <td className="pissue-table__num pissue-table__go">
-              <span>{order.pickedLotCount ?? 0}</span>
+              <span>{order.stockAvailable ? (order.pickedLotCount ?? 0) : t.noStock}</span>
               <Icon name="chevron_right" size={20} />
             </td>
           </tr>

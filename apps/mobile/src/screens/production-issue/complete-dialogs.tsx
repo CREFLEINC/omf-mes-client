@@ -9,7 +9,7 @@ import {
   previewGroupsOf,
   qtyText,
   type Blocker,
-  type LotRow,
+  type ItemLocation,
   type Preview,
   type WholeLotItem,
 } from './model';
@@ -224,12 +224,12 @@ export const PickedSheet = ({
 export const IncompleteSheet = ({
   blockers,
   itemOf,
-  nextLotOf,
+  nextLocationOf,
   onClose,
 }: {
   blockers: Blocker[];
   itemOf: (itemId: number) => { label: string; uomCode: string } | undefined;
-  nextLotOf: (itemId: number) => LotRow | undefined;
+  nextLocationOf: (itemId: number) => ItemLocation | undefined;
   onClose: () => void;
 }) => {
   const rows = blockers.filter(
@@ -267,11 +267,11 @@ export const IncompleteSheet = ({
         </table>
       )}
       {rows.map((each) => {
-        const next = nextLotOf(each.itemId ?? 0);
+        const next = nextLocationOf(each.itemId ?? 0);
         const item = itemOf(each.itemId ?? 0);
         return next === undefined ? null : (
           <p key={`next-${String(each.itemId)}`} className="pissue__muted">
-            {t.nextLot(next.lotNo, next.locations, qtyText(next.qty, item?.uomCode))}
+            {t.nextLocation(next.locationCode, qtyText(next.qty, item?.uomCode))}
           </p>
         );
       })}

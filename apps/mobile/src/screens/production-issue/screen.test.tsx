@@ -77,6 +77,7 @@ const order = (overrides: Partial<PickingOrder> = {}): PickingOrder => ({
   issueWorkDate: '2026-12-02',
   itemCount: 2,
   pickedLotCount: 0,
+  stockAvailable: true,
   ...overrides,
 });
 
@@ -160,6 +161,16 @@ const itemsOf = (lines: PickingLine[]): WholeLotItem[] => {
       excessQty: Math.max(0, planned - requested),
       fullyPicked: requested - picked <= 0,
       noLotLeft: false,
+      locations:
+        requested - picked <= 0
+          ? []
+          : mine
+              .filter((each) => each.recommended !== false && each.pickedQty === 0)
+              .map((each) => ({
+                locationId: each.locationId,
+                locationCode: each.locationCode ?? '',
+                qty: each.plannedQty,
+              })),
     };
   });
 };
@@ -410,6 +421,9 @@ const summaryRow = (itemCode: string) => {
 const lotLine = (lotNo: string) =>
   screen.getByRole('button', { name: t.order.lotSheet.open(lotNo) }).closest('tr');
 
+const guideLine = (locationCode: string) =>
+  screen.queryByRole('row', { name: t.order.guide.label(locationCode) });
+
 const orderRow = async (orderNo: RegExp) =>
   within((await screen.findByRole('button', { name: orderNo })).closest('tr') as HTMLElement)
     .getAllByRole('cell')
@@ -520,7 +534,8 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
       t.order.summary.remaining,
     ]);
     expect(summaryRow('RM-1020')).toEqual(['RM-1020', '150', '0', '150', '']);
-    expect(lotLine('ML-A')?.getAttribute('data-picked')).toBeNull();
+    expect(guideLine('L1-03')).toHaveTextContent('100');
+    expect(screen.queryByRole('button', { name: t.order.lotSheet.open('ML-A') })).toBeNull();
     expect(screen.queryByRole('spinbutton')).toBeNull();
 
     await scan(user, 'ML-A');
@@ -538,7 +553,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     expect(sent[0]?.headers.get('X-Worker-No')).toBe('900028');
   });
 
-  it('US2-2 추천에 없는 같은 자재 LOT 도 집히고 「추천 LOT 외」 · 피킹 완료(초과)을 보인다, 남은 추천 LOT 은 사라진다', async () => {
+  it('US2-2 안내에 없는 같은 자재 LOT 도 집히고 피킹 완료(초과)을 보인다, 다 피킹한 자재의 위치 안내는 사라진다', async () => {
     const user = userEvent.setup();
     mount();
     await openOrder(user);
@@ -547,11 +562,8 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     await scan(user, 'ML-C');
 
     expect(await screen.findByText(t.order.pickedTitle('ML-C', '80 EA'))).toBeTruthy();
-    expect(
-      screen.getByText(`${t.order.pickedOutside} · ${t.order.pickedFull('커버 플레이트', '30')}`),
-    ).toBeTruthy();
+    expect(screen.getByText(t.order.pickedFull('커버 플레이트', '30'))).toBeTruthy();
     expect(lotLine('ML-C')?.getAttribute('data-picked')).toBe('true');
-    expect(lotLine('ML-C')).toHaveTextContent(t.order.picked.outside);
     expect(summaryRow('RM-1020')).toEqual([
       'RM-1020',
       '150',
@@ -559,7 +571,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
       '0',
       t.order.summary.fullyPicked,
     ]);
-    expect(screen.queryByRole('button', { name: t.order.lotSheet.open('ML-B') })).toBeNull();
+    expect(guideLine('L2-01')).toBeNull();
   });
 
   it('US2-3 · US2-4 · US2-5 거절은 사유 문구 · 오류음, 피킹하지 않는다', async () => {
@@ -615,20 +627,6 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     expect(summaryRow('RM-1020')[2]).toBe('100');
   });
 
-  it('FR-010 추천 순서가 앞선 LOT 이 남아 있는데 다음 LOT 을 집으면 경고만 하고 집는다', async () => {
-    const user = userEvent.setup();
-    mount();
-    await openOrder(user);
-    await scan(user, 'SP-2');
-
-    expect(await screen.findByText(t.order.fifoWarn)).toBeTruthy();
-    expect(
-      screen.getByText(`${t.order.pickedTitle('SP-2', '40 EA')} · ${t.order.fifoAhead('SP-1')}`),
-    ).toBeTruthy();
-    expect(summaryRow('RM-2210')[2]).toBe('40');
-    expect(tone.played).toBe(0);
-  });
-
   it('US2-7 피킹 취소하면 그 LOT 이 빠지고 피킹할 수량이 다시 는다', async () => {
     const user = userEvent.setup();
     const { sent } = mount();
@@ -650,7 +648,8 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
       body: { lotId: 101 },
     });
     expect(summaryRow('RM-1020')[3]).toBe('150');
-    expect(lotLine('ML-A')?.getAttribute('data-picked')).toBeNull();
+    expect(screen.queryByRole('button', { name: t.order.lotSheet.open('ML-A') })).toBeNull();
+    expect(guideLine('L1-03')).not.toBeNull();
   });
 });
 
@@ -754,7 +753,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(sent.at(-1)?.body.businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   }, 15_000);
 
-  it('US3-3 출고 완료 단추는 덜 집어도 누를 수 있고, 누르면 막힘 안내 · 덜 피킹한 자재 · 다음 추천 LOT', async () => {
+  it('US3-3 출고 완료 단추는 덜 집어도 누를 수 있고, 누르면 막힘 안내 · 덜 피킹한 자재 · 다음 위치', async () => {
     const user = userEvent.setup();
     const { sent } = mount();
     await openOrder(user);
@@ -769,7 +768,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(within(sheet).getByText(t.complete.incomplete)).toBeTruthy();
     expect(within(sheet).getByText('RM-1020 커버 플레이트')).toBeTruthy();
     expect(within(sheet).getByText('150 EA')).toBeTruthy();
-    expect(within(sheet).getByText(t.complete.nextLot('ML-A', 'L1-03', '100 EA'))).toBeTruthy();
+    expect(within(sheet).getByText(t.complete.nextLocation('L1-03', '100 EA'))).toBeTruthy();
     expect(within(sheet).getByText(t.complete.unpickAllHint)).toBeTruthy();
 
     await user.click(within(sheet).getByRole('button', { name: t.complete.keepPicking }));

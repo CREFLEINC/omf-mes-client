@@ -8,6 +8,7 @@ export type PickingLine = components['schemas']['PickingLine'];
 export type OrderDetail = components['schemas']['PickingOrderDetailResponse'];
 export type PickLotResponse = components['schemas']['PickingLotPickResponse'];
 export type WholeLotItem = components['schemas']['PickingItem'];
+export type ItemLocation = components['schemas']['PickingItemLocation'];
 export type Completion = components['schemas']['PickingCompletionRecord'];
 export type Preview = components['schemas']['PickingCompletionPreview'];
 export type PreviewLot = components['schemas']['PickingCompletionLot'];
@@ -39,6 +40,7 @@ export interface ItemRow {
   excess: number;
   fullyPicked: boolean;
   noLotLeft: boolean;
+  locations: ItemLocation[];
 }
 
 export const itemRowsOf = (items: readonly WholeLotItem[]): ItemRow[] =>
@@ -54,7 +56,13 @@ export const itemRowsOf = (items: readonly WholeLotItem[]): ItemRow[] =>
     excess: each.excessQty,
     fullyPicked: each.fullyPicked,
     noLotLeft: each.noLotLeft,
+    locations: each.fullyPicked ? [] : each.locations,
   }));
+
+export const nextLocationOf = (
+  items: readonly WholeLotItem[],
+  itemId: number,
+): ItemLocation | undefined => items.find((each) => each.itemId === itemId)?.locations[0];
 
 export interface LotRow {
   lotId: number;
@@ -62,8 +70,6 @@ export interface LotRow {
   itemId: number;
   locations: string;
   qty: number;
-  outside: boolean;
-  rank: number | null;
 }
 
 const joinByLot = (
@@ -83,8 +89,6 @@ const joinByLot = (
         itemId: each.itemId,
         locations: location,
         qty: qtyOf(each),
-        outside: each.recommended === false,
-        rank: each.recommended === false ? null : (each.pickSequenceRank ?? null),
       });
       continue;
     }
@@ -104,36 +108,6 @@ export const pickedLotsOf = (lines: readonly PickingLine[]): LotRow[] =>
     (each) => each.pickedQty,
   );
 
-export const recommendedLotsOf = (
-  lines: readonly PickingLine[],
-  items: readonly WholeLotItem[],
-): LotRow[] => {
-  const order = new Map(items.map((each, index) => [each.itemId, index]));
-  const done = new Set(items.filter((each) => each.fullyPicked).map((each) => each.itemId));
-  const pickedLots = new Set(lines.filter((each) => each.pickedQty > 0).map((each) => each.lotId));
-  const rankOf = (each: PickingLine) => each.pickSequenceRank ?? Number.MAX_SAFE_INTEGER;
-
-  return joinByLot(
-    lines
-      .filter(
-        (each) =>
-          each.recommended !== false &&
-          each.pickable !== false &&
-          each.pickedQty === 0 &&
-          !pickedLots.has(each.lotId) &&
-          !done.has(each.itemId),
-      )
-      .sort(
-        (a, b) =>
-          (order.get(a.itemId) ?? Number.MAX_SAFE_INTEGER) -
-            (order.get(b.itemId) ?? Number.MAX_SAFE_INTEGER) ||
-          rankOf(a) - rankOf(b) ||
-          a.lineNo - b.lineNo,
-      ),
-    (each) => each.plannedQty,
-  );
-};
-
 export const pickedItemCountOf = (items: readonly WholeLotItem[]): number =>
   items.filter((each) => each.fullyPicked && !each.noLotLeft).length;
 
@@ -145,30 +119,6 @@ export const completeStateOf = (
 ): CompleteState => {
   if (!lines.some((each) => each.pickedQty > 0)) return 'unpicked';
   return items.every((each) => each.fullyPicked) ? 'allPicked' : 'partial';
-};
-
-export const fifoWarningOf = (lines: readonly PickingLine[], lotNo: string): string | null => {
-  const picked = lines.filter((each) => each.lotNo === lotNo && each.pickedQty > 0);
-  const mine = picked.find(
-    (each) => each.recommended !== false && typeof each.pickSequenceRank === 'number',
-  );
-
-  if (mine === undefined || typeof mine.pickSequenceRank !== 'number') return null;
-  const rank = mine.pickSequenceRank;
-  const pickedLots = new Set(lines.filter((each) => each.pickedQty > 0).map((each) => each.lotId));
-  const ahead = lines
-    .filter(
-      (each) =>
-        each.itemId === mine.itemId &&
-        each.recommended !== false &&
-        each.pickedQty === 0 &&
-        !pickedLots.has(each.lotId) &&
-        typeof each.pickSequenceRank === 'number' &&
-        each.pickSequenceRank < rank,
-    )
-    .sort((a, b) => (a.pickSequenceRank ?? 0) - (b.pickSequenceRank ?? 0));
-
-  return ahead[0]?.lotNo ?? null;
 };
 
 export class WholeLotRequestError extends ApiRequestError {
@@ -437,7 +387,13 @@ export const groupOrdersByWarehouse = (
       found.orders.push(each);
     }
   }
-  return [...groups.values()];
+  return [...groups.values()].map((group) => ({
+    ...group,
+    orders: [
+      ...group.orders.filter((each) => each.stockAvailable),
+      ...group.orders.filter((each) => !each.stockAvailable),
+    ],
+  }));
 };
 
 export const isBlockedOffline = (online: boolean, lastSendLost: boolean): boolean =>

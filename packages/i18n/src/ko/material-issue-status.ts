@@ -130,8 +130,7 @@ export const materialIssueStatus = {
       issued: '출고',
       excess: '초과',
       lotRowLabel: (lotNo: string): string => `LOT ${lotNo}`,
-      outside: '추천 LOT 외',
-      recommended: '추천',
+      noLots: '아직 집은 LOT 이 없습니다. PDA 에서 LOT 을 집으면 품목 아래에 보입니다.',
       issuedChip: '출고됨',
       pickedChip: '집음',
       locked:
