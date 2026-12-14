@@ -54,6 +54,7 @@ import {
   hasFileOnLots,
   InboundAttachmentTable,
   useLotAttachments,
+  useStagedAttachments,
 } from '../parts-iqc-inspection/inbound-attachments';
 import { PlanNote, TIME_LABELS } from '../parts-iqc-inspection/inspection-detail';
 import {
@@ -322,7 +323,10 @@ const ShipmentResultForm = ({
   const suggested = noPlan ? null : suggestedJudgmentOf(input);
   const rejectedQty = rejectedQtyOf(input);
   const attachmentList = useLotAttachments(inspectionRequestId, lots);
-  const fileUnlock = !attachmentList.isPending && hasFileOnLots(attachmentList.rows, lots, matched);
+  const staged = useStagedAttachments(inspectionRequestId, lots);
+  const fileUnlock =
+    (!attachmentList.isPending && hasFileOnLots(attachmentList.rows, lots, matched)) ||
+    (staged.files.length > 0 && matched.length > 0);
   const itemsPending = !noPlan && suggested === null;
   const overall = itemsPending && !fileUnlock ? null : (chosen ?? suggested);
   const rejected = overall === 'REJECTED';
@@ -363,7 +367,8 @@ const ShipmentResultForm = ({
     reason !== initialReason ||
     chosen !== initialChosen ||
     !sameDefectRows(defectRows, initialDefects) ||
-    serialRows.length > 0;
+    serialRows.length > 0 ||
+    staged.files.length > 0;
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
   const measurementsOf = (measuredAt: string): MeasurementInput[] =>
@@ -371,6 +376,7 @@ const ShipmentResultForm = ({
 
   const blocked =
     save.isSaving ||
+    staged.uploading ||
     matched.length === 0 ||
     inspectedQty <= 0 ||
     form.inspectedAt === '' ||
@@ -380,7 +386,7 @@ const ShipmentResultForm = ({
     (rejected && hasIncompleteDefectRow(defectRows)) ||
     (needsReason && reason === null);
 
-  const submit = () => {
+  const submit = async (): Promise<void> => {
     if (blocked || overall === null) return;
     const inspectedAt = toOffset(form.inspectedAt);
     const variables: SaveShipmentResultVariables = {
@@ -401,6 +407,7 @@ const ShipmentResultForm = ({
           ? null
           : { inspectionResultId: editing.inspectionResultId, versionNo: editing.versionNo },
     };
+    if (!(await staged.upload(matched))) return;
     save.write(variables);
   };
 
@@ -586,12 +593,11 @@ const ShipmentResultForm = ({
               lots={lots}
               uomCode={uomCode}
               canLink={false}
+              staged={{ files: staged.files, lotIds: matched, onRemove: staged.remove }}
               action={
                 <DirectAttachButton
-                  inspectionRequestId={inspectionRequestId}
-                  lots={lots}
-                  lotIds={matched}
-                  disabled={matched.length === 0 || save.isSaving}
+                  onPick={staged.add}
+                  disabled={matched.length === 0 || save.isSaving || staged.uploading}
                 />
               }
             />
@@ -623,7 +629,7 @@ const ShipmentResultForm = ({
             </div>
             {itemsPending ? (
               <p
-                className="iqc-inspection-action-note"
+                className="iqc-inspection-action-note attach-confirm-note"
                 data-tone={fileUnlock ? 'info' : 'warning'}
                 role="status"
               >
@@ -689,9 +695,9 @@ const ShipmentResultForm = ({
         <Button
           variant="filled"
           className="parts-iqc-submit"
-          loading={save.isSaving}
+          loading={save.isSaving || staged.uploading}
           disabled={blocked}
-          onClick={submit}
+          onClick={() => void submit()}
         >
           {d.save}
         </Button>

@@ -230,6 +230,7 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     fileHeading: 'Tệp đính kèm',
     pick: 'Chọn tệp',
     removeFile: (name: string) => `Bỏ ${name}`,
+    staged: 'Đính kèm khi lưu',
     fileRequired: 'Hãy chọn tệp đính kèm',
     lotHeading: 'LOT quản lý vật tư liên kết',
     cancel: 'Hủy',

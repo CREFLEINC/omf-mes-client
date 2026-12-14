@@ -8,6 +8,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { DialogWidthGrip } from '../../patterns/dialog-width-grip';
 import { runRequest } from '../../patterns/request';
 import { useMeasurements } from '../iqc-inspection/queries';
+import { useStagedAttachments, type StagedAttachments } from './inbound-attachments';
 import type { InboundInspection } from './inbound-queries';
 import type { InspectionFormDrawer, InspectionFormDraft } from './inspection-detail';
 import { LotMatchField } from './lot-match-field';
@@ -32,7 +33,7 @@ export interface ResultDrawerProps {
   }) => ReactNode;
   onClose: () => void;
   onSaved: () => void;
-  attachments?: (matchedLotIds: readonly number[]) => ReactNode;
+  attachments?: (matchedLotIds: readonly number[], staged: StagedAttachments) => ReactNode;
   fileOnMatched?: (matchedLotIds: readonly number[]) => boolean;
   onSavedAndConfirm?: () => void;
 }
@@ -81,14 +82,15 @@ export const ResultDrawer = ({
   latest.current = { matched, reason };
   const matchDirty =
     matched.length !== base.match.length || matched.some((id) => !base.match.includes(id));
-  const dirty = formDirty || matchDirty || reason !== base.reason;
+
+  const lots = inspection.lots ?? [];
+  const staged = useStagedAttachments(inspection.inspectionRequestId, lots);
+  const dirty = formDirty || matchDirty || reason !== base.reason || staged.files.length > 0;
 
   const requestClose = () => {
     if (dirty) setAsking(true);
     else onClose();
   };
-
-  const lots = inspection.lots ?? [];
   const loading = resultId !== null && (full.isPending || measurements.isPending);
   const lotNoOf = (lotId: number): string =>
     lots.find((lot) => lot.lotId === lotId)?.lotNo ?? String(lotId);
@@ -181,8 +183,12 @@ export const ResultDrawer = ({
                   setSavedResultId(inspectionResultId);
                   setBase({ match: [...latest.current.matched], reason: latest.current.reason });
                 },
-                ...(attachments === undefined ? {} : { attachments: attachments(matched) }),
-                fileOnMatched: fileOnMatched?.(matched) ?? false,
+                ...(attachments === undefined ? {} : { attachments: attachments(matched, staged) }),
+                fileOnMatched:
+                  (fileOnMatched?.(matched) ?? false) ||
+                  (staged.files.length > 0 && matched.length > 0),
+                uploadStaged: () => staged.upload(latest.current.matched),
+                uploading: staged.uploading,
                 ...(onSavedAndConfirm === undefined ? {} : { onSavedAndConfirm }),
               },
             })}

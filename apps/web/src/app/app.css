@@ -46347,3 +46347,10 @@ button.erp-refresh-button:not(:disabled) {
     animation: dashboard-refresh-spin 0.9s linear infinite;
   }
 }
+
+/* #493 첨부 확정 안내 — 글자 길이만큼만 */
+.iqc-inspection-action-note.attach-confirm-note {
+  width: fit-content;
+  max-width: 100%;
+  box-sizing: border-box;
+}

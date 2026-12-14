@@ -685,6 +685,8 @@ export interface InspectionFormDrawer {
   onDraftSaved: (inspectionResultId: number) => void;
   attachments?: ReactNode;
   fileOnMatched?: boolean;
+  uploadStaged?: () => Promise<boolean>;
+  uploading?: boolean;
   onSavedAndConfirm?: () => void;
 }
 
@@ -1024,7 +1026,14 @@ const InspectionForm = (props: FormProps) => {
     defectsMissing ||
     defectsIncomplete ||
     (needsReason && reason.trim() === '') ||
-    props.drawer?.ready === false;
+    props.drawer?.ready === false ||
+    props.drawer?.uploading === true;
+  /** 결과 창에서 고른 파일을 먼저 올리고, 다 올라가야 결과를 저장한다(#493). */
+  const writeAfterUpload = async (variables: SubmitVariables): Promise<void> => {
+    const upload = props.drawer?.uploadStaged;
+    if (upload !== undefined && !(await upload())) return;
+    submit.write(variables);
+  };
   const onSaveResult = (thenConfirm = false) => {
     if (drawerBlocked || inspectedQty === null || overall === null || props.drawer == null) return;
     if (!props.drawer.validate()) return;
@@ -1033,28 +1042,38 @@ const InspectionForm = (props: FormProps) => {
     setSavingDraft(false);
     setSavingToConfirm(thenConfirm);
     const reasonCode = props.drawer.reinspectionReasonCode;
-    submit.write({
+    const variables: SubmitVariables = {
       ...variablesOf(overall, inspectedQty),
       draftOnly: true,
       matchedLotIds: props.drawer.matchedLotIds,
       ...(reasonCode === null ? {} : { reinspectionReasonCode: reasonCode }),
-    });
+    };
+    void writeAfterUpload(variables);
   };
   const onSaveDraftInDrawer = () => {
-    if (submit.isSaving || props.drawer == null || !draftAllowed() || inspectedQty === null) return;
+    if (
+      submit.isSaving ||
+      props.drawer?.uploading === true ||
+      props.drawer == null ||
+      !draftAllowed() ||
+      inspectedQty === null
+    )
+      return;
     if (!props.drawer.validate()) return;
     draftInDrawer.current = true;
     confirmAfterSave.current = false;
     setSavingDraft(true);
     setSavingToConfirm(false);
     const reasonCode = props.drawer.reinspectionReasonCode;
-    submit.write({
+    const variables: SubmitVariables = {
       ...variablesOf(overall ?? '', inspectedQty),
       draftOnly: true,
       matchedLotIds: props.drawer.matchedLotIds,
       ...(reasonCode === null ? {} : { reinspectionReasonCode: reasonCode }),
-    });
+    };
+    void writeAfterUpload(variables);
   };
+  const busy = submit.isSaving || props.drawer?.uploading === true;
   const ruleErrors = props.drawer == null ? null : splitRuleErrors(submit.error);
   const onDrawerJudgment = props.drawer?.onJudgmentChange;
   useEffect(() => onDrawerJudgment?.(overall), [overall, onDrawerJudgment]);
@@ -1477,7 +1496,7 @@ const InspectionForm = (props: FormProps) => {
             </div>
             {itemsPending ? (
               <p
-                className="iqc-inspection-action-note"
+                className="iqc-inspection-action-note attach-confirm-note"
                 data-tone={fileUnlock ? 'info' : 'warning'}
                 role="status"
               >
@@ -1532,8 +1551,8 @@ const InspectionForm = (props: FormProps) => {
           <Button
             variant="outlined"
             className="iqc-result-draft"
-            loading={submit.isSaving && savingDraft}
-            disabled={submit.isSaving}
+            loading={busy && savingDraft}
+            disabled={busy}
             onClick={onSaveDraftInDrawer}
           >
             {tResult.save}
@@ -1541,7 +1560,7 @@ const InspectionForm = (props: FormProps) => {
           <Button
             variant={props.drawer.onSavedAndConfirm === undefined ? 'filled' : 'outlined'}
             className="parts-iqc-submit"
-            loading={submit.isSaving && !savingToConfirm && !savingDraft}
+            loading={busy && !savingToConfirm && !savingDraft}
             disabled={drawerBlocked}
             onClick={() => onSaveResult(false)}
           >
@@ -1551,7 +1570,7 @@ const InspectionForm = (props: FormProps) => {
             <Button
               variant="filled"
               className="iqc-result-confirm"
-              loading={submit.isSaving && savingToConfirm}
+              loading={busy && savingToConfirm}
               disabled={drawerBlocked}
               onClick={() => onSaveResult(true)}
             >

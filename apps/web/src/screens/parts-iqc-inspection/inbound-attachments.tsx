@@ -1,6 +1,7 @@
 import {
   AlertBanner,
   Button,
+  Chip,
   Dialog,
   EmptyState,
   Icon,
@@ -44,6 +45,15 @@ interface FileRow {
   first: Attachment;
   lotNos: string[];
 }
+
+interface StagedRow {
+  key: string;
+  file: File;
+  index: number;
+  lotNos: string[];
+}
+
+type TableRow = FileRow | StagedRow;
 
 const fileKeyOf = (row: Attachment): string =>
   [
@@ -110,6 +120,7 @@ export const InboundAttachmentTable = ({
   canLink,
   action,
   requestLabel = '-',
+  staged,
 }: {
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
@@ -117,6 +128,7 @@ export const InboundAttachmentTable = ({
   canLink: boolean;
   action?: ReactNode;
   requestLabel?: string;
+  staged?: { files: readonly File[]; lotIds: readonly number[]; onRemove: (index: number) => void };
 }) => {
   const { client } = useApiClient();
   const list = useLotAttachments(inspectionRequestId, lots);
@@ -143,25 +155,53 @@ export const InboundAttachmentTable = ({
     }
   };
 
-  const baseColumns: Column<FileRow>[] = [
+  const stagedLotNos = lots
+    .filter((lot) => staged?.lotIds.includes(lot.lotId) === true)
+    .map((lot) => lot.lotNo);
+  const stagedRows: StagedRow[] = (staged?.files ?? []).map((file, index) => ({
+    key: `staged|${String(index)}`,
+    file,
+    index,
+    lotNos: stagedLotNos,
+  }));
+  const rows: TableRow[] = [...stagedRows, ...list.rows];
+
+  const baseColumns: Column<TableRow>[] = [
     {
       key: 'fileName',
       header: t.columns.fileName,
       width: '280px',
-      render: (row) => (
-        <span className="inspection-documents-file-cell">
-          <CutHint className="iqc-inbound-attach-name" text={row.first.fileName}>
-            {row.first.fileName}
-          </CutHint>
-          <IconButton
-            icon="download"
-            size="sm"
-            aria-label={t.download(row.first.fileName)}
-            title={t.download(row.first.fileName)}
-            onClick={() => void download(row.first)}
-          />
-        </span>
-      ),
+      render: (row) =>
+        'file' in row ? (
+          <span className="inspection-documents-file-cell">
+            <CutHint className="iqc-inbound-attach-name" text={row.file.name}>
+              {row.file.name}
+            </CutHint>
+            <Chip size="sm" status="info">
+              {t.staged}
+            </Chip>
+            <IconButton
+              icon="close"
+              size="sm"
+              aria-label={t.removeFile(row.file.name)}
+              title={t.removeFile(row.file.name)}
+              onClick={() => staged?.onRemove(row.index)}
+            />
+          </span>
+        ) : (
+          <span className="inspection-documents-file-cell">
+            <CutHint className="iqc-inbound-attach-name" text={row.first.fileName}>
+              {row.first.fileName}
+            </CutHint>
+            <IconButton
+              icon="download"
+              size="sm"
+              aria-label={t.download(row.first.fileName)}
+              title={t.download(row.first.fileName)}
+              onClick={() => void download(row.first)}
+            />
+          </span>
+        ),
     },
     {
       key: 'lots',
@@ -169,7 +209,7 @@ export const InboundAttachmentTable = ({
       width: '220px',
       render: (row) =>
         row.lotNos.length === 0 ? (
-          canLink ? (
+          canLink && !('file' in row) ? (
             <Button
               variant="outlined"
               size="sm"
@@ -194,7 +234,7 @@ export const InboundAttachmentTable = ({
       header: t.columns.size,
       width: '96px',
       align: 'end',
-      render: (row) => sizeText(row.first.byteSize),
+      render: (row) => sizeText('file' in row ? row.file.size : row.first.byteSize),
     },
   ];
 
@@ -202,7 +242,7 @@ export const InboundAttachmentTable = ({
     <div className="iqc-inbound-attachments">
       <div className="parts-iqc-block-head">
         <h4 className="parts-iqc-sub-title">
-          {t.tableTitle} <span className="parts-iqc-muted">{t.count(list.rows.length)}</span>
+          {t.tableTitle} <span className="parts-iqc-muted">{t.count(rows.length)}</span>
         </h4>
         <span className="parts-iqc-footer-gap" />
         {action}
@@ -214,7 +254,7 @@ export const InboundAttachmentTable = ({
           label={t.tableTitle}
           storageKey="omf-mes:iqc-inbound-attachments:columns"
           columns={baseColumns}
-          rows={list.rows}
+          rows={rows}
           getRowId={(row) => row.key}
           empty={
             list.isPending ? (
@@ -342,44 +382,36 @@ const LinkLotsDialog = ({
   );
 };
 
-export const DirectAttachButton = ({
-  inspectionRequestId,
-  lots,
-  lotIds,
-  disabled = false,
-}: {
-  inspectionRequestId: number;
-  lots: readonly InspectionLotForward[];
-  lotIds: readonly number[];
-  disabled?: boolean;
-}) => {
+/** 결과 창에서 고른 파일 — 결과를 저장할 때(임시 저장 · 제출 · 판정 확정) 올린다(#493). */
+export const useStagedAttachments = (
+  inspectionRequestId: number,
+  lots: readonly InspectionLotForward[],
+) => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [saving, setSaving] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
+  const [uploading, setUploading] = useState(false);
 
-  const upload = async (event: ChangeEvent<HTMLInputElement>): Promise<void> => {
-    const picked = Array.from(event.target.files ?? []);
-    event.target.value = '';
-    if (picked.length === 0) return;
-    const rejected = picked.filter((file) => precheck(file) !== null);
-    const files = picked.filter((file) => precheck(file) === null);
-    if (rejected.length > 0) {
-      toast.show({
-        variant: 'error',
-        description: rejected.map((file) => `${file.name}: ${precheck(file) ?? ''}`).join('\n'),
-      });
-    }
-    if (files.length === 0) return;
+  const add = (picked: readonly File[]): void => setFiles((current) => [...current, ...picked]);
+  const remove = (index: number): void =>
+    setFiles((current) => current.filter((_, at) => at !== index));
+
+  /** 매칭한 LOT 마다, 매칭이 없으면 검사 의뢰에 올린다. 못 올린 파일은 남기고 false. */
+  const upload = async (lotIds: readonly number[]): Promise<boolean> => {
+    if (files.length === 0) return true;
     const matched = lots.map((lot) => lot.lotId).filter((id) => lotIds.includes(id));
     const targets: { type: 'LOT' | 'INSPECTION_REQUEST'; id: number }[] =
       matched.length === 0
         ? [{ type: 'INSPECTION_REQUEST', id: inspectionRequestId }]
         : matched.map((lotId) => ({ type: 'LOT', id: lotId }));
-    setSaving(true);
-    let ok = true;
+    setUploading(true);
+    const left: File[] = [];
     for (const file of files) {
+      if (left.length > 0) {
+        left.push(file);
+        continue;
+      }
       for (const target of targets) {
         const form = new FormData();
         form.append('targetTypeCode', target.type);
@@ -390,11 +422,10 @@ export const DirectAttachButton = ({
           body: form as unknown as AttachmentUpload,
         });
         if (result.error !== undefined) {
-          ok = false;
+          left.push(file);
           break;
         }
       }
-      if (!ok) break;
     }
     await Promise.all([
       queryClient.invalidateQueries({
@@ -404,12 +435,40 @@ export const DirectAttachButton = ({
         queryClient.invalidateQueries({ queryKey: attachmentKeys.list('LOT', lot.lotId) }),
       ),
     ]);
-    setSaving(false);
-    toast.show(
-      ok
-        ? { variant: 'success', description: t.saved(files.length) }
-        : { variant: 'error', description: t.failed },
-    );
+    setFiles(left);
+    setUploading(false);
+    if (left.length > 0) toast.show({ variant: 'error', description: t.failed });
+    return left.length === 0;
+  };
+
+  return { files, add, remove, upload, uploading };
+};
+
+export type StagedAttachments = ReturnType<typeof useStagedAttachments>;
+
+/** 파일만 고른다 — 올리기는 결과를 저장할 때(useStagedAttachments.upload). */
+export const DirectAttachButton = ({
+  onPick,
+  disabled = false,
+}: {
+  onPick: (files: File[]) => void;
+  disabled?: boolean;
+}) => {
+  const toast = useToast();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const pick = (event: ChangeEvent<HTMLInputElement>): void => {
+    const picked = Array.from(event.target.files ?? []);
+    event.target.value = '';
+    const rejected = picked.filter((file) => precheck(file) !== null);
+    if (rejected.length > 0) {
+      toast.show({
+        variant: 'error',
+        description: rejected.map((file) => `${file.name}: ${precheck(file) ?? ''}`).join('\n'),
+      });
+    }
+    const files = picked.filter((file) => precheck(file) === null);
+    if (files.length > 0) onPick(files);
   };
 
   return (
@@ -418,7 +477,6 @@ export const DirectAttachButton = ({
         variant="outlined"
         size="sm"
         disabled={disabled}
-        loading={saving}
         leadingIcon={<Icon name="attach_file" size={16} aria-hidden />}
         onClick={() => inputRef.current?.click()}
       >
@@ -432,7 +490,7 @@ export const DirectAttachButton = ({
         hidden
         aria-label={t.pick}
         data-testid="direct-attach-input"
-        onChange={(event) => void upload(event)}
+        onChange={pick}
       />
     </>
   );

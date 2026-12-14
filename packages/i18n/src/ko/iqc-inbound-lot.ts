@@ -227,6 +227,7 @@ export const iqcInboundLot = {
     fileHeading: '첨부할 파일',
     pick: '파일 선택',
     removeFile: (name: string) => `${name} 제거`,
+    staged: '저장 시 첨부',
     fileRequired: '첨부할 파일을 고르세요',
     lotHeading: '연결할 자재 관리 LOT',
     cancel: '취소',

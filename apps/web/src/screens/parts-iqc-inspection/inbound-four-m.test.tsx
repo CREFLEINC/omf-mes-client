@@ -440,7 +440,7 @@ describe('재스캔 — 이미 검사 결과가 있는 LOT', () => {
 describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
   const p = messages.partsIqcInspection;
 
-  it('창 안에 첨부 파일 표와 [파일 첨부]가 있고, 고른 파일은 창 없이 매칭해 둔 LOT 에 바로 붙는다', async () => {
+  it('창 안에 첨부 파일 표와 [파일 첨부]가 있고, 고른 파일은 창 없이 담아 두었다가 저장할 때 매칭해 둔 LOT 에 붙는다(#493)', async () => {
     const user = userEvent.setup();
     const { posts } = mount(false, null);
     const drawer = within(await openAdd());
@@ -456,6 +456,8 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     );
 
     expect(screen.queryByRole('dialog', { name: t.attachments.title })).toBeNull();
+    expect(posts.filter((post) => post.path === '/app/attachments')).toHaveLength(0);
+    await user.click(drawer.getByRole('button', { name: messages.iqcInspection.result.save }));
     await vi.waitFor(() =>
       expect(posts.filter((post) => post.path === '/app/attachments')).toHaveLength(1),
     );

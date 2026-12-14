@@ -20,6 +20,7 @@ import {
   DirectAttachButton,
   InboundAttachmentTable,
   useLotAttachments,
+  useStagedAttachments,
 } from '../parts-iqc-inspection/inbound-attachments';
 import type { CodeOption } from '../pqc-inspection/code-options';
 import { toConfirmBlockedReason } from '../pqc-inspection/confirm-gate';
@@ -174,7 +175,8 @@ export const PqcWebResultDrawer = ({
   const undo = (): void => setHistory((current) => historyReducer(current, { type: 'undo' }));
   const redo = (): void => setHistory((current) => historyReducer(current, { type: 'redo' }));
 
-  const dirty = JSON.stringify(form) !== JSON.stringify(initial);
+  const staged = useStagedAttachments(target.inspectionRequestId, NO_LOTS);
+  const dirty = JSON.stringify(form) !== JSON.stringify(initial) || staged.files.length > 0;
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
   const [asking, setAsking] = useState(false);
@@ -232,7 +234,8 @@ export const PqcWebResultDrawer = ({
     }));
 
   const requestFiles = useLotAttachments(target.inspectionRequestId, NO_LOTS);
-  const hasFile = !requestFiles.isPending && requestFiles.rows.length > 0;
+  const hasFile =
+    (!requestFiles.isPending && requestFiles.rows.length > 0) || staged.files.length > 0;
   const allJudged = isAllJudged(rows, form.drafts);
   const blockedReason = toConfirmBlockedReason({
     isConfirmed: false,
@@ -244,13 +247,15 @@ export const PqcWebResultDrawer = ({
   });
   const submitBlocked =
     isSending ||
+    staged.uploading ||
     form.inspectedAt === '' ||
     blockedReason !== null ||
     hasQuantityError(validateQuantities(form.draft)) ||
     hasValueError(rows, form.drafts);
 
-  const submit = (): void => {
+  const submit = async (): Promise<void> => {
     if (submitBlocked) return;
+    if (!(await staged.upload(NO_LOTS))) return;
     const inspectedAt = toOffset(form.inspectedAt);
     onSubmit(
       toResultBody({
@@ -425,12 +430,11 @@ export const PqcWebResultDrawer = ({
                       uomCode={uomCode ?? ''}
                       canLink={false}
                       requestLabel={t.requestFile}
+                      staged={{ files: staged.files, lotIds: NO_LOTS, onRemove: staged.remove }}
                       action={
                         <DirectAttachButton
-                          inspectionRequestId={target.inspectionRequestId}
-                          lots={NO_LOTS}
-                          lotIds={NO_LOTS}
-                          disabled={isSending}
+                          onPick={staged.add}
+                          disabled={isSending || staged.uploading}
                         />
                       }
                     />
@@ -455,7 +459,11 @@ export const PqcWebResultDrawer = ({
                       />
                     </div>
                   ) : !allJudged && hasFile ? (
-                    <p className="iqc-inspection-action-note" data-tone="info" role="status">
+                    <p
+                      className="iqc-inspection-action-note attach-confirm-note"
+                      data-tone="info"
+                      role="status"
+                    >
                       <Icon name="info" size={16} aria-hidden />
                       {t.fileUnlocked}
                     </p>
@@ -493,10 +501,10 @@ export const PqcWebResultDrawer = ({
             <Button
               variant="filled"
               className="parts-iqc-submit"
-              loading={isSending}
+              loading={isSending || staged.uploading}
               disabled={submitBlocked}
               title={blockedReason ?? undefined}
-              onClick={submit}
+              onClick={() => void submit()}
             >
               {td.save}
             </Button>

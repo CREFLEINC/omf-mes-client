@@ -61,6 +61,7 @@ interface RenderOptions {
 
 const renderScreen = (options: RenderOptions = {}) => {
   const saves: Request[] = [];
+  const order: string[] = [];
   const queueQueries: URLSearchParams[] = [];
   let releaseSave: () => void = () => undefined;
 
@@ -173,6 +174,10 @@ const renderScreen = (options: RenderOptions = {}) => {
     if (path === '/quality/inspection-results/9101/measurements') {
       return jsonResponse({ items: [], page: { page: 1, size: 500, total: 0 } });
     }
+    if (path === '/app/attachments' && request.method === 'POST') {
+      order.push('attachment');
+      return jsonResponse({ attachmentId: 1 }, { status: 201 });
+    }
     if (path === '/app/attachments' && request.method === 'GET') {
       const items =
         url.searchParams.get('targetTypeCode') === 'INSPECTION_REQUEST'
@@ -189,6 +194,7 @@ const renderScreen = (options: RenderOptions = {}) => {
       return jsonResponse({ items });
     }
     if (path === '/quality/inspection-results' && request.method === 'POST') {
+      order.push('result');
       saves.push(request.clone());
       if (options.holdSave === true) {
         await new Promise<void>((resolve) => {
@@ -220,7 +226,7 @@ const renderScreen = (options: RenderOptions = {}) => {
     },
   );
 
-  return { saves, queueQueries, releaseSave: () => releaseSave() };
+  return { saves, order, queueQueries, releaseSave: () => releaseSave() };
 };
 
 const web = t.web;
@@ -608,6 +614,27 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
     expect(
       drawer.getByRole('button', { name: messages.iqcInboundLot.attachments.open }),
     ).toBeEnabled();
+  });
+
+  it('#493 고른 파일은 「저장 시 첨부」로만 보이고, [제출] 때 검사 건에 올린 뒤 결과를 저장한다', async () => {
+    const user = userEvent.setup();
+    const { order } = renderScreen();
+    const pane = await openRequest(user);
+    const drawer = await openAddDrawer(user, pane);
+
+    await user.upload(
+      drawer.getByTestId('direct-attach-input'),
+      new File(['x'], 'picked.pdf', { type: 'application/pdf' }),
+    );
+    const row = drawer.getByText('picked.pdf').closest('tr') as HTMLElement;
+    expect(row).toHaveTextContent(messages.iqcInboundLot.attachments.staged);
+    expect(row).toHaveTextContent(web.requestFile);
+    expect(order).toEqual([]);
+
+    await fillRequired(user, drawer);
+    await user.click(drawer.getByRole('button', { name: td.save }));
+
+    await waitFor(() => expect(order).toEqual(['attachment', 'result']));
   });
 
   it('[제출]은 필수 칸이 차야 눌리고, 작성중(DRAFT)으로 바로 저장한다 — 사번 헤더를 싣지 않는다(#356)', async () => {

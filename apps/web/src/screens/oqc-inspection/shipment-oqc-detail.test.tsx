@@ -67,6 +67,7 @@ interface Options {
 const renderShipmentOqc = (options: Options = {}) => {
   const request = options.request ?? shipmentOqcRequest();
   const writes: Request[] = [];
+  const uploads: string[] = [];
 
   const stubFetch: StubFetch = async (req) => {
     const url = new URL(req.url);
@@ -140,6 +141,11 @@ const renderShipmentOqc = (options: Options = {}) => {
         ),
       );
     }
+    if (path === '/app/attachments' && req.method === 'POST') {
+      const text = await req.clone().text();
+      uploads.push(/name="targetId"\r\n\r\n(\d+)/u.exec(text)?.[1] ?? '');
+      return jsonResponse({ attachmentId: 1 }, { status: 201 });
+    }
     if (path === '/app/attachments' && req.method === 'GET') {
       const lotId = Number(url.searchParams.get('targetId'));
       const items =
@@ -171,7 +177,7 @@ const renderShipmentOqc = (options: Options = {}) => {
     { route: `/?ir=${String(request.inspectionRequestId)}`, fetch: stubFetch },
   );
 
-  return { writes };
+  return { writes, uploads };
 };
 
 const lotsTable = async (count = 4) =>
@@ -334,6 +340,27 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     };
     expect(body.matchedLotIds).toEqual(expect.arrayContaining([7002, 7004]));
     expect(body.measurements ?? []).toEqual([]);
+  });
+
+  it('#493 고른 파일은 바로 올리지 않고 [제출] 때 매칭한 피킹 LOT 에 올린 뒤 결과를 저장한다', async () => {
+    const user = userEvent.setup();
+    const { writes, uploads } = renderShipmentOqc({ withItems: true });
+
+    const drawer = await openAddDrawer(user);
+    await user.click(drawer.getByRole('button', { name: s.drawer.selectNone }));
+    await user.click(drawer.getByRole('checkbox', { name: 'P2611-0004' }));
+    await user.upload(
+      drawer.getByTestId('direct-attach-input'),
+      new File(['x'], 'picked.pdf', { type: 'application/pdf' }),
+    );
+    expect(await drawer.findByText(s.drawer.fileUnlocked)).toBeInTheDocument();
+    expect(uploads).toEqual([]);
+
+    await pickOverall(user, drawer, 'ACCEPTED');
+    await user.click(drawer.getByRole('button', { name: s.drawer.save }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(uploads).toEqual(['7004']);
   });
 
   it('[되돌리기]는 LOT 매칭 바꿈부터 한 칸씩 되돌리고 적은 값은 남긴다 — [다시 실행]이 다시 건다(omf-all-around#356)', async () => {

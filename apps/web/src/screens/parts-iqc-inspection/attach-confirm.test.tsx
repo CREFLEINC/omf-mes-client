@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -154,6 +154,7 @@ const spec = (id: number, name: string) => ({
 
 /** LOT 0001 과 검사 의뢰에만 파일이 있다. LOT 0002 에는 없다. */
 const mount = () => {
+  const posts: string[] = [];
   detailOf.value = request;
   detailOf.specs = [spec(1, '합성 외관'), spec(2, '합성 포장')];
   renderWithProviders(
@@ -196,12 +197,28 @@ const mount = () => {
           },
         },
         {
+          match: (r) => r.method === 'POST',
+          respond: async (r) => {
+            const path = new URL(r.url).pathname;
+            const text = await r.clone().text();
+            const target = /name="targetId"\r\n\r\n(\d+)/.exec(text)?.[1];
+            posts.push(target === undefined ? path : `${path}#${target}`);
+            return jsonResponse(
+              path === '/app/attachments'
+                ? attachment(30, Number(target), 'picked.pdf')
+                : { inspectionResultId: 901, statusCode: 'DRAFT', versionNo: 1 },
+              { status: 201 },
+            );
+          },
+        },
+        {
           match: () => true,
           respond: () => jsonResponse({ items: [], page: 1, size: 20, totalCount: 0 }),
         },
       ]),
     },
   );
+  return { posts };
 };
 
 const openAdd = async () => {
@@ -244,5 +261,45 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     await userEvent.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
     expect(drawer.getByText(t.drawer.fileRequired)).toBeInTheDocument();
     expect(drawer.getByRole('button', { name: t.drawer.save })).toBeDisabled();
+  });
+
+  it('파일을 골라도 바로 올리지 않고, [임시 저장]할 때 매칭한 LOT 에 올린 뒤 결과를 저장한다', async () => {
+    const { posts } = mount();
+    const drawer = await openAdd();
+
+    await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
+    await userEvent.upload(
+      drawer.getByTestId('direct-attach-input'),
+      new File(['x'], 'picked.pdf', { type: 'application/pdf' }),
+    );
+
+    expect(drawer.getByText('picked.pdf')).toBeInTheDocument();
+    expect(drawer.getByText(t.attachments.staged)).toBeInTheDocument();
+    expect(await drawer.findByText(t.drawer.fileUnlocked)).toBeInTheDocument();
+    expect(posts).toEqual([]);
+
+    await userEvent.click(drawer.getByRole('button', { name: messages.iqcInspection.result.save }));
+
+    await waitFor(() =>
+      expect(posts).toEqual(['/app/attachments#2', '/quality/inspection-results']),
+    );
+  });
+
+  it('고른 파일은 [제거]로 뺄 수 있고, 빼면 다시 막힌다', async () => {
+    const { posts } = mount();
+    const drawer = await openAdd();
+
+    await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
+    await userEvent.upload(
+      drawer.getByTestId('direct-attach-input'),
+      new File(['x'], 'picked.pdf', { type: 'application/pdf' }),
+    );
+    await userEvent.click(
+      drawer.getByRole('button', { name: t.attachments.removeFile('picked.pdf') }),
+    );
+
+    expect(drawer.queryByText('picked.pdf')).toBeNull();
+    expect(drawer.getByText(t.drawer.fileRequired)).toBeInTheDocument();
+    expect(posts).toEqual([]);
   });
 });

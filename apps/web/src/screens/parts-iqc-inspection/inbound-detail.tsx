@@ -622,17 +622,16 @@ export const InboundDetail = ({
           fileOnMatched={(matchedLotIds) =>
             !attachmentList.isPending && hasFileOnLots(attachmentList.rows, lots, matchedLotIds)
           }
-          attachments={(matchedLotIds) => (
+          attachments={(matchedLotIds, staged) => (
             <InboundAttachmentTable
               inspectionRequestId={inspectionRequestId}
               lots={lots}
               uomCode={uomCode}
               canLink={!confirmed}
+              staged={{ files: staged.files, lotIds: matchedLotIds, onRemove: staged.remove }}
               action={
                 <DirectAttachButton
-                  inspectionRequestId={inspectionRequestId}
-                  lots={lots}
-                  lotIds={matchedLotIds}
+                  onPick={staged.add}
                   disabled={
                     lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 위 「자재 관리 LOT 매칭」이 비어 있어 사유가 보인다
                   }
