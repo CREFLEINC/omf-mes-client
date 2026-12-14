@@ -41,6 +41,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     open: (inboundLotNo: string) => `Mở ${inboundLotNo}`,
     separator: ' · ',
     readyChip: 'Chờ duyệt chốt',
+    customsChip: 'Kiểm tra số thông quan',
     autoClosed: 'Tự động chốt',
     receiving: 'Đang nhập hàng — chưa chốt',
     blockedUnknown: 'Xem lý do trong chi tiết',
@@ -121,6 +122,11 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
       waitingReceipt: 'Chờ nhập kho',
     },
     finalize: 'Chốt cuối cùng',
+    customsTitle: 'Cần kiểm tra số thông quan',
+    customsGuide:
+      'Khi bấm chốt cuối cùng, hệ thống sẽ kiểm tra lại số thông quan trên ERP. Nếu vẫn chưa có thì không chốt được.',
+    customsLine: (purchaseOrderNo: string, lineNo: number, itemCode: string, itemName: string) =>
+      `${purchaseOrderNo} dòng ${String(lineNo)} (${itemCode} ${itemName})`,
   },
   editor: {
     qtyLabel: (line: string) => `${line} ghép lần này`,

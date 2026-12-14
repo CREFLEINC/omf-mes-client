@@ -46382,3 +46382,7 @@ button.erp-refresh-button:not(:disabled) {
   margin: 0;
   padding-left: var(--space-5);
 }
+
+.iwr-customs-guide {
+  margin: var(--space-2) 0 0;
+}

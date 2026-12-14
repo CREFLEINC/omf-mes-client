@@ -230,6 +230,18 @@ const DetailBody = ({
           />
         </div>
       )}
+      {view !== 'final' && data.customsMissing.length > 0 && (
+        <AlertBanner variant="warning" title={td.customsTitle}>
+          <ul className="iwr-customs-notes">
+            {data.customsMissing.map((line) => (
+              <li key={line.purchaseOrderLineId}>
+                {td.customsLine(line.erpPurchaseOrderNo, line.lineNo, line.itemCode, line.itemName)}
+              </li>
+            ))}
+          </ul>
+          <p className="iwr-customs-guide">{td.customsGuide}</p>
+        </AlertBanner>
+      )}
       <AllocationSection key={data.versionNo} detail={data} onEditingChange={setEditing} />
       <LotsSection detail={data} />
     </div>
