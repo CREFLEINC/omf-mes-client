@@ -20,6 +20,7 @@ const outbox = vi.hoisted(() => ({
   loaded: true,
   pending: 0,
   countNow: null as number | null,
+  unknown: false,
   rejected: [] as unknown[],
   flush: (() => Promise.resolve(null)) as () => Promise<unknown>,
   version: 0,
@@ -51,7 +52,8 @@ vi.mock('../../patterns/outbox', async (importOriginal) => {
         pending: outbox.pending,
         rejected: outbox.rejected,
         flush: outbox.flush,
-        pendingCountNow: () => outbox.countNow ?? (outbox.loaded ? outbox.pending : null),
+        pendingCountNow: () =>
+          outbox.unknown ? null : (outbox.countNow ?? (outbox.loaded ? outbox.pending : null)),
       } as unknown as Outbox;
     },
   };
@@ -382,5 +384,15 @@ describe('필수 갱신 화면', () => {
 
     expect(await screen.findByRole('button', { name: t.retryDownload })).toBeInTheDocument();
     expect(screen.queryByText(t.installing)).not.toBeInTheDocument();
+  });
+
+  it('미전송 건수를 아직 모르면 「업데이트」를 누를 수 없다', () => {
+    outbox.countNow = null;
+    outbox.loaded = true;
+    outbox.unknown = true;
+
+    renderScreen();
+
+    expect(screen.getByRole('button', { name: t.update })).toBeDisabled();
   });
 });

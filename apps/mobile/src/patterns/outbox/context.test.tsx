@@ -91,6 +91,36 @@ describe('outbox', () => {
     expect(result.current.pendingCountNow()).toBeNull();
   });
 
+  it('첫 읽기가 실패해도 다음 읽기가 성공하면 업데이트할 수 있다', async () => {
+    reads.queueFails = true;
+    const { result } = mount();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(result.current.pendingCountNow()).toBeNull();
+
+    reads.queueFails = false;
+    await act(async () => {
+      await result.current.flush();
+    });
+
+    expect(result.current.pendingCountNow()).toBe(0);
+  });
+
+  it('첫 읽기가 실패한 뒤 담기가 성공하면 그 건수를 센다', async () => {
+    reads.queueFails = true;
+    const { result } = mount();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+
+    reads.queueFails = false;
+    await act(async () => {
+      await result.current.enqueue(draft('k-1'));
+    });
+
+    expect(result.current.pendingCountNow()).toBe(1);
+  });
+
   it('저장하는 동안에도 pendingCountNow 가 저장 중인 건을 센다', async () => {
     const { result } = mount();
     await waitFor(() => expect(result.current.loaded).toBe(true));

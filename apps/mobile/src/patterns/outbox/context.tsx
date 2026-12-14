@@ -128,9 +128,16 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
 
   const runFlush = useCallback(async (): Promise<FlushResult | null> => {
     let generation = 0;
-    const stored = await inTurn(() => {
+    const stored = await inTurn(async () => {
       generation = discarded.current;
-      return readQueue();
+      const read = await readQueue();
+
+      if (queuedNow.current === null) {
+        queuedNow.current = read.length;
+        setEntries(read);
+      }
+
+      return read;
     });
 
     if (stored.length === 0) {

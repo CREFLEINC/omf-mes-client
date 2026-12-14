@@ -98,7 +98,7 @@ export const useUpdateRunner = (
   const queryClient = useQueryClient();
   const refreshed = useRef<Promise<ReleaseLookup> | null>(null);
   const { loaded, pending, pendingCountNow } = useOutbox();
-  const blocked = !loaded || updateBlockedByOutbox(pending);
+  const blocked = !loaded || pendingCountNow() === null || updateBlockedByOutbox(pending);
   const [phase, setPhase] = useState<UpdatePhase>(IDLE);
   const downloaded = useRef<{ sha256: string; path: string } | null>(null);
   const running = useRef(false);
