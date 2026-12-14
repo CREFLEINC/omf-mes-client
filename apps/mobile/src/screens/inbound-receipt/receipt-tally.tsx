@@ -4,6 +4,7 @@ import { useEffect, useId, useRef } from 'react';
 
 import { Button } from '../../patterns/button';
 import { DateTimeLines } from '../../patterns/date-time-lines';
+import { receivingOverQty } from '../../patterns/po-over';
 import { rowNumberStyle } from '../../patterns/row-number';
 
 import { qtyNumber } from './lot-format';
@@ -151,7 +152,14 @@ export const ReceiptTally = ({
                             onOpen(detail.inboundLotId);
                           }}
                         >
-                          <span className="receive-tally__code">{detail.itemCode}</span>
+                          <span className="receive-tally__code">
+                            {detail.itemCode}
+                            {receivingOverQty(detail) > 0 ? (
+                              <span className="receive-tally__over">
+                                {t.over(qtyNumber(receivingOverQty(detail)))}
+                              </span>
+                            ) : null}
+                          </span>
                           <FitName
                             className="receive-tally__name"
                             text={detail.itemName}

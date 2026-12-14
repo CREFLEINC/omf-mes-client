@@ -278,3 +278,8 @@
   color: var(--on-surface-muted);
   font: var(--type-body-sm);
 }
+
+.inbound-close__over {
+  color: var(--on-semantic-warning-container);
+  font-weight: 700;
+}

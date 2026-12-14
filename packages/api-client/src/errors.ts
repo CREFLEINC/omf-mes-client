@@ -16,6 +16,7 @@ export interface RejectedLot {
   reasonCode: string;
   inboundLotNo?: string | null;
   inboundLotStatusCode?: string | null;
+  purchaseOrderNo?: string | null;
 }
 
 export interface ConflictBlocker {

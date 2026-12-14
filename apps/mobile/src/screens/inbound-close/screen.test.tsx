@@ -69,6 +69,7 @@ const inboundLot = (id: number, over: Partial<InboundLot> = {}): InboundLot => (
   finalizable: false,
   erpSendModeCode: 'ON_FINALIZE',
   versionNo: 3,
+  openPoQty: 100000,
   poAllocations: [],
   finalizedByName: null,
   finalizeBlockers: [],
