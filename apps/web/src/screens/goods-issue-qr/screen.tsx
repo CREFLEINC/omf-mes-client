@@ -56,6 +56,7 @@ import {
   needsReissueReason,
   nextIssueSeq,
   siblingIds,
+  sortForPrint,
   toLabelLot,
   useSplitMaterialLots,
   type LabelState,
@@ -249,7 +250,7 @@ export const GoodsIssueQrScreen = () => {
     }
   };
 
-  const printList = [...chosen].sort(comparePrintOrder);
+  const printList = sortForPrint(chosen);
 
   const startPrint = async (): Promise<void> => {
     const lots = printList;
