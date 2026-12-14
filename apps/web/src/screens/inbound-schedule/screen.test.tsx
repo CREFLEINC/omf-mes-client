@@ -1710,8 +1710,7 @@ describe('InboundScheduleScreen — 외자 발주 통관번호', () => {
         listRoute(FOREIGN_ROWS),
         {
           match: (request) => isGet(request, LINES_PATH),
-          respond: () =>
-            jsonResponse(listBody(foreignLines(fetched ? 'SAMPLE-CC-09' : null))),
+          respond: () => jsonResponse(listBody(foreignLines(fetched ? 'SAMPLE-CC-09' : null))),
         },
         {
           match: (request) =>
