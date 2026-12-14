@@ -1,0 +1,529 @@
+import { AlertBanner, Button, Dialog, Icon, TextField, useToast } from '@crefle/web-ui';
+import { messages } from '@omf-mes/i18n';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+
+import { SaveErrorBanner } from '../../patterns/master';
+import { toApiError } from '../../patterns/request';
+import { Select } from '../../patterns/select';
+import type { StockScope } from '../../patterns/stock-scope';
+import { loadDraft, saveDraft, emptyDraft, type BatchDraft } from './batch-draft';
+import {
+  BatchGrid,
+  fieldLabel,
+  focusCell,
+  type RowIssue,
+  type RowLookup,
+  type RowResult,
+} from './batch-grid';
+import {
+  splitLineErrors,
+  useAssignedLocationFetcher,
+  useCreateBatch,
+  useItemByCode,
+  useValidateBatch,
+  type Batch,
+  type BatchCreate,
+} from './batch-queries';
+import {
+  BATCH_FIELDS,
+  MAX_BATCH_LINES,
+  appendRows,
+  checkRow,
+  filledRows,
+  isGridPaste,
+  pasteInto,
+  splitClipboard,
+  toBatchLine,
+  withTrailingBlank,
+  type BatchField,
+  type BatchRow,
+} from './batch-rows';
+import { downloadTemplate, readBatchFile } from './batch-xlsx';
+import type { Lookups } from './queries';
+import type { Warehouse } from './types';
+
+const t = messages.stockDirectRegistration;
+const b = t.batch;
+
+const NO_WAREHOUSES: readonly Warehouse[] = [];
+
+const fieldOf = (name: string): BatchField | null =>
+  BATCH_FIELDS.find((field) => field === name) ?? null;
+
+const localIssues = (row: BatchRow): RowIssue[] =>
+  checkRow(row).map((issue) => ({ field: issue.field, message: b.issues[issue.code] }));
+
+export interface BatchEntryProps {
+  scope: StockScope;
+  scopeItemTypes: readonly string[];
+  plantId: number | null;
+  lookups: Lookups | undefined;
+  onBack: () => void;
+  onSubmitted: (batch: Batch) => void;
+}
+
+export const BatchEntry = ({
+  scope,
+  scopeItemTypes,
+  plantId,
+  lookups,
+  onBack,
+  onSubmitted,
+}: BatchEntryProps) => {
+  const gridId = useId();
+  const reasonId = useId();
+  const statusId = useId();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const toast = useToast();
+  const [draft, setDraft] = useState<BatchDraft>(() => loadDraft(scope, plantId));
+  const [results, setResults] = useState<ReadonlyMap<string, RowResult>>(new Map());
+  const [itemLookups, setItemLookups] = useState<ReadonlyMap<string, RowLookup>>(new Map());
+  const [checkError, setCheckError] = useState<ReturnType<typeof toApiError> | null>(null);
+  const [confirmingClear, setConfirmingClear] = useState(false);
+  const [reading, setReading] = useState(false);
+  const validate = useValidateBatch();
+  const fetchItem = useItemByCode();
+  const fetchAssigned = useAssignedLocationFetcher();
+  const rowsRef = useRef(draft.rows);
+  rowsRef.current = draft.rows;
+
+  const create = useCreateBatch((batch) => {
+    saveDraft(scope, plantId, emptyDraft());
+    onSubmitted(batch);
+  });
+
+  useEffect(() => {
+    saveDraft(scope, plantId, draft);
+  }, [draft, plantId, scope]);
+
+  const forget = useCallback((keys: Iterable<string>) => {
+    const dropped = new Set(keys);
+    setResults((current) => {
+      if (![...dropped].some((key) => current.has(key))) return current;
+      const next = new Map(current);
+      for (const key of dropped) next.delete(key);
+      return next;
+    });
+  }, []);
+
+  const setRows = useCallback((update: (rows: BatchRow[]) => BatchRow[]) => {
+    setDraft((current) => ({ ...current, rows: withTrailingBlank(update(current.rows)) }));
+  }, []);
+
+  const onEdit = useCallback(
+    (key: string, field: BatchField, value: string) => {
+      create.reset();
+      setRows((rows) => rows.map((row) => (row.key === key ? { ...row, [field]: value } : row)));
+      forget([key]);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- create.reset 는 렌더마다 새로 만들어진다
+    [forget, setRows],
+  );
+
+  const onRemove = useCallback(
+    (key: string) => {
+      setRows((rows) => rows.filter((row) => row.key !== key));
+      forget([key]);
+    },
+    [forget, setRows],
+  );
+
+  const showDropped = useCallback(
+    (dropped: number) => {
+      if (dropped > 0) {
+        toast.show({ variant: 'warning', description: b.toast.dropped(dropped, MAX_BATCH_LINES) });
+      }
+    },
+    [toast],
+  );
+
+  const onPasteGrid = useCallback(
+    (at: { row: number; field: number }, text: string): boolean => {
+      if (!isGridPaste(text)) return false;
+      const cells = splitClipboard(text);
+      const result = pasteInto(rowsRef.current, at, cells);
+      const touched = result.rows.slice(at.row, at.row + cells.length).map((row) => row.key);
+      setRows(() => result.rows);
+      forget(touched);
+      showDropped(result.dropped);
+      return true;
+    },
+    [forget, setRows, showDropped],
+  );
+
+  const uomCodeOf = useCallback(
+    (uomId: number): string | null =>
+      lookups?.uoms.find((uom) => uom.uomId === uomId)?.uomCode ?? null,
+    [lookups],
+  );
+
+  const onCommitItem = useCallback(
+    (key: string, value: string) => {
+      if (value === '') return;
+      void (async () => {
+        const item = await fetchItem(value, scopeItemTypes).catch(() => null);
+        if (item === null) return;
+        setItemLookups((current) =>
+          new Map(current).set(value.toLowerCase(), {
+            itemName: item.itemName,
+            uomCode: uomCodeOf(item.baseUomId),
+          }),
+        );
+        const row = rowsRef.current.find((candidate) => candidate.key === key);
+        if (
+          row === undefined ||
+          row.warehouseCode.trim() !== '' ||
+          row.locationCode.trim() !== ''
+        ) {
+          return;
+        }
+        const assigned = await fetchAssigned(item.itemId).catch(() => []);
+        const inPlant = assigned.flatMap((location) => {
+          const warehouse = lookups?.warehouses.find(
+            (candidate) => candidate.warehouseId === location.warehouseId,
+          );
+          return warehouse === undefined ? [] : [{ location, warehouse }];
+        });
+        const only = inPlant.length === 1 ? inPlant[0] : undefined;
+        if (only === undefined) return;
+        setRows((rows) =>
+          rows.map((candidate) =>
+            candidate.key === key &&
+            candidate.warehouseCode.trim() === '' &&
+            candidate.locationCode.trim() === ''
+              ? {
+                  ...candidate,
+                  warehouseCode: only.warehouse.warehouseCode,
+                  locationCode: only.location.locationCode,
+                }
+              : candidate,
+          ),
+        );
+        forget([key]);
+      })();
+    },
+    [fetchAssigned, fetchItem, forget, lookups, scopeItemTypes, setRows, uomCodeOf],
+  );
+
+  const filled = useMemo(() => filledRows(draft.rows), [draft.rows]);
+
+  const bodyOf = (rows: readonly BatchRow[]): BatchCreate | null =>
+    plantId === null
+      ? null
+      : {
+          plantId,
+          itemTypeCodes: [...scopeItemTypes],
+          reasonCode: draft.reasonCode,
+          ...(draft.remarks.trim() === '' ? {} : { remarks: draft.remarks.trim() }),
+          lines: rows.map(toBatchLine),
+        };
+
+  const runCheck = async (): Promise<void> => {
+    setCheckError(null);
+    create.reset();
+    const rows = filled;
+    const body = bodyOf(rows);
+    if (body === null) return;
+    let checked: Awaited<ReturnType<typeof validate.mutateAsync>>;
+    try {
+      checked = await validate.mutateAsync(body);
+    } catch (error) {
+      setCheckError(toApiError(error));
+      return;
+    }
+    const next = new Map<string, RowResult>();
+    rows.forEach((row, index) => {
+      const local = localIssues(row);
+      const localFields = new Set(local.map((issue) => issue.field));
+      const line = checked.lines.find((candidate) => candidate.index === index);
+      const server = (line?.errors ?? [])
+        .map((error) => ({ field: fieldOf(error.field ?? ''), message: error.message }))
+        .filter((issue) => !localFields.has(issue.field));
+      next.set(row.key, {
+        issues: [...local, ...server],
+        itemName: line?.itemName ?? null,
+        uomCode: line?.uomCode ?? null,
+      });
+    });
+    setResults(next);
+    toast.show({ variant: 'success', description: b.toast.checked });
+  };
+
+  const submit = (): void => {
+    const body = bodyOf(filled);
+    if (body !== null) create.write(body);
+  };
+
+  const submitErrors = splitLineErrors(create.error);
+  const submitKey = submitErrors.lines
+    .map((line) => `${String(line.index)}:${line.message}`)
+    .join('|');
+  useEffect(() => {
+    if (submitErrors.lines.length === 0) return;
+    const rows = filledRows(rowsRef.current);
+    setResults((current) => {
+      const next = new Map(current);
+      for (const line of submitErrors.lines) {
+        const row = rows[line.index];
+        if (row === undefined) continue;
+        const previous = next.get(row.key);
+        next.set(row.key, {
+          issues: [...(previous?.issues ?? []), { field: line.field, message: line.message }],
+          itemName: previous?.itemName ?? null,
+          uomCode: previous?.uomCode ?? null,
+        });
+      }
+      return next;
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- submitKey 가 줄 오류 전부다
+  }, [submitKey]);
+
+  const counts = filled.reduce(
+    (sum, row) => {
+      const result = results.get(row.key);
+      if (result === undefined) sum.pending += 1;
+      else if (result.issues.length === 0) sum.ok += 1;
+      else sum.errors += 1;
+      return sum;
+    },
+    { ok: 0, errors: 0, pending: 0 },
+  );
+
+  const errorList = filled.flatMap((row) => {
+    const index = draft.rows.indexOf(row);
+    return (results.get(row.key)?.issues ?? []).map((issue, order) => ({
+      id: `${row.key}-${String(order)}`,
+      index,
+      issue,
+    }));
+  });
+
+  const isBusy = validate.isPending || create.isSaving || reading;
+  const canSubmit = plantId !== null && filled.length > 0 && counts.ok === filled.length && !isBusy;
+
+  const onFile = async (file: File): Promise<void> => {
+    setReading(true);
+    try {
+      const values = await readBatchFile(file);
+      if (values === null) {
+        toast.show({ variant: 'error', description: b.toast.excelReadError });
+        return;
+      }
+      if (values.length === 0) {
+        toast.show({ variant: 'warning', description: b.toast.excelEmpty });
+        return;
+      }
+      const result = appendRows(rowsRef.current, values);
+      setRows(() => result.rows);
+      toast.show({
+        variant: 'success',
+        description: b.toast.excelLoaded(values.length - result.dropped),
+      });
+      showDropped(result.dropped);
+    } finally {
+      setReading(false);
+    }
+  };
+
+  return (
+    <section className="pane list-detail-list sdr-batch-pane" aria-label={b.title}>
+      <div className="po-board-list-head">
+        <h2 className="pane-title">{b.title}</h2>
+        <div className="po-board-list-action">
+          <Button
+            variant="text"
+            size="sm"
+            leadingIcon={<Icon name="chevron_left" size={18} aria-hidden />}
+            onClick={onBack}
+          >
+            {b.backToHistory}
+          </Button>
+        </div>
+      </div>
+      <div className="sdr-batch-head">
+        <div className="sdr-batch-reason">
+          <label className="field-label" htmlFor={reasonId}>
+            {b.reason}
+          </label>
+          <Select
+            id={reasonId}
+            value={draft.reasonCode}
+            options={lookups?.reasonOptions ?? []}
+            onChange={(value) => {
+              create.reset();
+              setDraft((current) => ({ ...current, reasonCode: value }));
+            }}
+          />
+        </div>
+        <div className="sdr-batch-remarks">
+          <TextField
+            label={b.remarks}
+            value={draft.remarks}
+            onChange={(event) => {
+              create.reset();
+              setDraft((current) => ({ ...current, remarks: event.target.value }));
+            }}
+          />
+        </div>
+        <div className="sdr-batch-actions">
+          <Button
+            variant="outlined"
+            size="sm"
+            leadingIcon={<Icon name="download" size={18} aria-hidden />}
+            onClick={() => {
+              void downloadTemplate();
+            }}
+          >
+            {b.downloadTemplate}
+          </Button>
+          <Button
+            variant="outlined"
+            size="sm"
+            leadingIcon={<Icon name="upload" size={18} aria-hidden />}
+            disabled={isBusy}
+            onClick={() => fileRef.current?.click()}
+          >
+            {b.uploadExcel}
+          </Button>
+          <input
+            ref={fileRef}
+            hidden
+            type="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file !== undefined) void onFile(file);
+            }}
+          />
+          <Button
+            variant="outlined"
+            size="sm"
+            leadingIcon={<Icon name="add" size={18} aria-hidden />}
+            disabled={draft.rows.length >= MAX_BATCH_LINES}
+            onClick={() => {
+              const last = draft.rows.length - 1;
+              focusCell(gridId, last, 'itemCode');
+            }}
+          >
+            {b.addRow}
+          </Button>
+          <Button
+            variant="outlined"
+            size="sm"
+            disabled={filled.length === 0 || isBusy}
+            onClick={() => setConfirmingClear(true)}
+          >
+            {b.clearAll}
+          </Button>
+          <span className="inspection-standard-filter-divider" aria-hidden />
+          <Button
+            variant="outlined"
+            size="sm"
+            disabled={filled.length === 0 || plantId === null || isBusy}
+            onClick={() => {
+              void runCheck();
+            }}
+          >
+            {b.validate}
+          </Button>
+          <Button size="sm" disabled={!canSubmit} aria-describedby={statusId} onClick={submit}>
+            {t.actions.submit}
+          </Button>
+        </div>
+      </div>
+      {plantId === null && <AlertBanner variant="warning">{t.errors.plant}</AlertBanner>}
+      <SaveErrorBanner error={checkError ?? submitErrors.rest} />
+      <BatchGrid
+        gridId={gridId}
+        rows={draft.rows}
+        results={results}
+        lookups={itemLookups}
+        itemTypes={scopeItemTypes}
+        warehouses={lookups?.warehouses ?? NO_WAREHOUSES}
+        onEdit={onEdit}
+        onCommitItem={onCommitItem}
+        onPasteGrid={onPasteGrid}
+        onRemove={onRemove}
+      />
+      <div className="sdr-batch-status" id={statusId}>
+        <span>{b.summary.rows(filled.length)}</span>
+        <span>{b.summary.ok(counts.ok)}</span>
+        <span className={counts.errors > 0 ? 'sdr-batch-result-error' : undefined}>
+          {b.summary.errors(counts.errors)}
+        </span>
+        <span>{b.summary.pending(counts.pending)}</span>
+        <span>{b.summary.max(MAX_BATCH_LINES)}</span>
+        <span className="sdr-batch-hint">{b.hint}</span>
+      </div>
+      {errorList.length > 0 && (
+        <div
+          className="sdr-batch-errors"
+          role="region"
+          aria-label={b.errorsTitle(errorList.length)}
+        >
+          <p className="sdr-batch-errors-title">{b.errorsTitle(errorList.length)}</p>
+          <table>
+            <colgroup>
+              <col style={{ width: '64px' }} />
+              <col style={{ width: '110px' }} />
+              <col />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">{b.errorColumns.row}</th>
+                <th scope="col">{b.errorColumns.field}</th>
+                <th scope="col">{b.errorColumns.message}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {errorList.map(({ id, index, issue }) => (
+                <tr key={id}>
+                  <td>
+                    <button
+                      type="button"
+                      className="sdr-batch-error-link"
+                      onClick={() => focusCell(gridId, index, issue.field ?? 'itemCode')}
+                    >
+                      {index + 1}
+                    </button>
+                  </td>
+                  <td>{fieldLabel(issue.field)}</td>
+                  <td>{issue.message}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {confirmingClear && (
+        <Dialog
+          open
+          size="sm"
+          title={b.clearConfirm.title}
+          showCloseButton={false}
+          onClose={() => setConfirmingClear(false)}
+          footer={
+            <>
+              <Button variant="outlined" onClick={() => setConfirmingClear(false)}>
+                {b.clearConfirm.cancel}
+              </Button>
+              <Button
+                onClick={() => {
+                  setDraft((current) => ({ ...current, rows: withTrailingBlank([]) }));
+                  setResults(new Map());
+                  create.reset();
+                  setConfirmingClear(false);
+                }}
+              >
+                {b.clearConfirm.confirm}
+              </Button>
+            </>
+          }
+        >
+          <p>{b.clearConfirm.body}</p>
+        </Dialog>
+      )}
+    </section>
+  );
+};

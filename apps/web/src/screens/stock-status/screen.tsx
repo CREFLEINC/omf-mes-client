@@ -36,7 +36,6 @@ import {
 } from '../../patterns/po-board';
 import { Segmented } from '../../patterns/segmented';
 import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
-import { StockDirectRegistrationCreateDialog } from '../stock-direct-registration/create-dialog';
 import { AdjustDialog, type AdjustDoneNotice, type AdjustTarget } from './adjust-dialog';
 import { AdjustHistoryPane, type AdjustHistoryScope } from './adjust-history-pane';
 import type { AdjustBalanceQuery } from './adjust-queries';
@@ -189,8 +188,6 @@ export interface StockStatusScreenProps {
 
 const DISPOSAL_POPUP_KEY = 'disposal';
 
-const DIRECT_REGISTRATION_POPUP_KEY = 'direct';
-
 export const StockStatusScreen = (props: StockStatusScreenProps) => (
   <StockScopeContext.Provider value={props.scope ?? null}>
     <StockStatusBody {...props} />
@@ -204,15 +201,7 @@ const StockStatusBody = ({
 }: StockStatusScreenProps) => {
   const [searchParams, setSearchParams] = useSearchParams();
   const canDirectRegistration = scope !== undefined && isDirectRegistrationAllowed;
-  const [isDirectRegistrationOpen, setIsDirectRegistrationOpen] = useState(false);
   const [isRejectedOpen, setIsRejectedOpen] = useState(false);
-  useEffect(() => {
-    if (searchParams.get(DIRECT_REGISTRATION_POPUP_KEY) !== 'open') return;
-    const next = new URLSearchParams(searchParams);
-    next.delete(DIRECT_REGISTRATION_POPUP_KEY);
-    setSearchParams(next, { replace: true });
-    if (canDirectRegistration) setIsDirectRegistrationOpen(true);
-  }, [searchParams, setSearchParams, canDirectRegistration]);
   const hub = usePageHub();
   const codeNames = useStockCodeNames();
   const codeList = useStockCodeList();
@@ -1279,19 +1268,6 @@ const StockStatusBody = ({
                         {messages.stocktaking.actions.open}
                       </button>
                     )}
-                    {canDirectRegistration && (
-                      <button
-                        type="button"
-                        className="stock-work-menu-item"
-                        onClick={() => {
-                          close();
-                          setIsDirectRegistrationOpen(true);
-                        }}
-                      >
-                        <Icon name="add_box" size={20} />
-                        {messages.stockDirectRegistration.title}
-                      </button>
-                    )}
                     <button
                       type="button"
                       className="stock-work-menu-item"
@@ -1470,17 +1446,6 @@ const StockStatusBody = ({
             setIsBatchOpen(false);
           }}
           onChanged={refreshAfterDisposal}
-        />
-      )}
-
-      {isDirectRegistrationOpen && (
-        <StockDirectRegistrationCreateDialog
-          onClose={() => {
-            setIsDirectRegistrationOpen(false);
-          }}
-          onDone={() => {
-            setIsDirectRegistrationOpen(false);
-          }}
         />
       )}
 

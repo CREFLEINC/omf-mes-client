@@ -29,6 +29,7 @@ const ROOT = 'stock-direct-registration';
 
 export interface ListQuery {
   plantId?: number;
+  itemTypeCode?: string[];
   lotTypeCode?: LotTypeCode;
   statusCode?: RowStatus;
   registrationNo?: string;
@@ -36,6 +37,7 @@ export interface ListQuery {
   warehouseId?: number;
   locationId?: number;
   lotNo?: string;
+  stockDirectRegistrationBatchId?: number;
   sort?: 'createdAt,asc';
   page?: number;
   size: number;

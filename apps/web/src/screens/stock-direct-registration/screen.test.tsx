@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { SessionProvider } from '../../patterns/session';
+import type { StockScope } from '../../patterns/stock-scope';
 import { jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import {
@@ -20,10 +21,13 @@ const t = messages.stockDirectRegistration;
 
 type User = ReturnType<typeof userEvent.setup>;
 
-const renderScreen = (options: Parameters<typeof directRegistrationStub>[0] = {}): User => {
+const renderScreen = (
+  options: Parameters<typeof directRegistrationStub>[0] = {},
+  scope: StockScope = 'material',
+): User => {
   renderWithProviders(
     <SessionProvider>
-      <StockDirectRegistrationScreen />
+      <StockDirectRegistrationScreen scope={scope} />
     </SessionProvider>,
     {
       session: SYNTHETIC_SESSION,
@@ -48,7 +52,7 @@ const pick = async (user: User, label: string, option: RegExp | string): Promise
 };
 
 const openCreate = async (user: User): Promise<HTMLElement> => {
-  await user.click(await screen.findByRole('button', { name: t.actions.register }));
+  await user.click(await screen.findByRole('button', { name: t.batch.wipSingle }));
   return screen.findByRole('dialog', { name: t.dialog.createTitle });
 };
 
@@ -97,7 +101,10 @@ describe('StockDirectRegistrationScreen', () => {
       t.filters.lotNo,
       t.filters.registrationNo,
     ]);
-    expect(within(filter).getByRole('button', { name: t.actions.register })).toBeInTheDocument();
+    expect(within(filter).queryByRole('button', { name: t.actions.register })).toBeNull();
+    const list = screen.getByRole('region', { name: t.panes.list });
+    expect(within(list).getByRole('button', { name: t.batch.addTarget })).toBeInTheDocument();
+    expect(within(list).getByRole('button', { name: t.batch.wipSingle })).toBeInTheDocument();
 
     await user.type(within(filter).getByLabelText(t.filters.lotNo), 'LOT-SYN');
     await user.click(within(filter).getByLabelText(t.filters.item));
@@ -165,7 +172,7 @@ describe('StockDirectRegistrationScreen', () => {
   });
 
   it('LOT 종류에 따라 칸이 바뀐다 — 자재는 창고 · 위치 · 포장, 반제품은 공장 · 투입할 공정', async () => {
-    const user = renderScreen();
+    const user = renderScreen({}, 'product');
     const dialog = await openCreate(user);
     expect(within(dialog).getByRole('button', { name: t.notes.quality })).toBeInTheDocument();
 
@@ -194,6 +201,38 @@ describe('StockDirectRegistrationScreen', () => {
     expect(
       new URL(itemQuery?.url ?? 'http://api.test').searchParams.getAll('itemTypeCode'),
     ).toEqual(expect.arrayContaining([expect.stringContaining('FINISHED')]));
+  });
+
+  it.each([
+    ['material', 'RAW_MATERIAL,SUBSIDIARY_MATERIAL,SEMI_FINISHED'],
+    ['product', 'FINISHED,MERCHANDISE'],
+  ] as const)('%s 탭 — 처리 이력은 그 메뉴 품목 유형만 조회한다', async (scope, types) => {
+    renderScreen({}, scope);
+    await rowOf('SDR-SYN-0001');
+    const listRequest = requestsSent().find(
+      (request) => new URL(request.url).pathname === '/inventory/stock-direct-registrations',
+    );
+    expect(new URL(listRequest?.url ?? 'http://api.test').searchParams.get('itemTypeCode')).toBe(
+      types,
+    );
+  });
+
+  it.each([
+    ['material', /RM-SYN-01/, /FG-SYN-01/],
+    ['product', /FG-SYN-01/, /RM-SYN-01/],
+  ] as const)('%s 탭 — 등록 창 품목은 그 메뉴 재고 범위만 찾는다', async (scope, shown, hidden) => {
+    const user = renderScreen({}, scope);
+    const dialog = await openCreate(user);
+    await pick(
+      user,
+      t.fields.lotType,
+      scope === 'material' ? t.lotTypes.MATERIAL : t.lotTypes.PRODUCTION,
+    );
+
+    await user.click(within(dialog).getByLabelText(t.fields.item));
+
+    expect(await screen.findByRole('option', { name: shown })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: hidden })).toBeNull();
   });
 
   it('필수 칸이 비어 있으면 [등록 · 결재 상신]이 꺼져 있고 요청을 보내지 않는다', async () => {
@@ -266,7 +305,7 @@ describe('StockDirectRegistrationScreen', () => {
   });
 
   it('품목 지정 위치가 하나면 창고 · 위치를 그 위치로 채운다(명세 5장)', async () => {
-    const user = renderScreen();
+    const user = renderScreen({}, 'product');
     const dialog = await openCreate(user);
 
     await pick(user, t.fields.lotType, t.lotTypes.PRODUCTION);

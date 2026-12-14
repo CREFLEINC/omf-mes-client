@@ -1,7 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useLocation } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { SessionProvider } from '../../patterns/session';
@@ -25,34 +24,25 @@ const fetchFor = (): StubFetch => {
   };
 };
 
-const SearchProbe = () => <output data-testid="search">{useLocation().search}</output>;
-
 const renderStatus = (canDirectRegistration: boolean, search = '') => {
   renderWithProviders(
     <SessionProvider>
       <StockStatusScreen scope="material" canDirectRegistration={canDirectRegistration} />
-      <SearchProbe />
     </SessionProvider>,
     { session: SYNTHETIC_SESSION, fetch: fetchFor(), route: `/logistics/stock-status${search}` },
   );
   return userEvent.setup();
 };
 
-describe('현황 관리 [재고 직접 등록] 창(omf-all-around#400)', () => {
+describe('현황 관리 「재고 작업」의 재고 직접 등록 반려 건', () => {
   afterEach(() => globalThis.localStorage.clear());
 
-  it('권한이 있으면 「재고 작업」에 항목이 서고, 누르면 등록 창이 바로 열린다 — 처리 이력 목록은 없다', async () => {
+  it('「재고 작업」에 재고 직접 등록 항목이 없다 — 등록은 별도 탭에서 한다', async () => {
     const user = renderStatus(true, '?wh=9101');
 
     await user.click(screen.getByRole('button', { name: stockWork }));
-    await user.click(screen.getByRole('button', { name: sdr.title }));
-    const dialog = await screen.findByRole('dialog', { name: sdr.dialog.createTitle });
-    expect(within(dialog).getByRole('button', { name: sdr.actions.submit })).toBeInTheDocument();
-    expect(screen.queryByText(sdr.panes.list)).toBeNull();
-
-    await user.click(within(dialog).getByRole('button', { name: sdr.actions.cancel }));
-    expect(screen.queryByRole('dialog', { name: sdr.dialog.createTitle })).toBeNull();
-    expect(screen.getByTestId('search')).toHaveTextContent(/^\?wh=9101$/);
+    expect(screen.queryByRole('button', { name: sdr.title })).toBeNull();
+    expect(screen.getByRole('button', { name: sdr.actions.resubmitRejected })).toBeInTheDocument();
   });
 
   it('권한이 없으면 등록 · 폐기 항목과 탭은 없고, [반려 건 재상신]은 재고조정 탭만 연다', async () => {
@@ -94,12 +84,5 @@ describe('현황 관리 [재고 직접 등록] 창(omf-all-around#400)', () => {
     if (row === null) throw new Error('줄을 찾지 못했다');
     await user.click(within(row).getByRole('button', { name: sdr.actions.resubmit }));
     expect(await screen.findByRole('dialog', { name: sdr.dialog.editTitle })).toBeInTheDocument();
-  });
-
-  it('옛 주소가 넘긴 ?direct=open 이면 등록 창을 바로 띄우고 주소에서 지운다', async () => {
-    renderStatus(true, '?direct=open');
-
-    expect(await screen.findByRole('dialog', { name: sdr.dialog.createTitle })).toBeInTheDocument();
-    expect(screen.getByTestId('search')).toHaveTextContent(/^$/);
   });
 });

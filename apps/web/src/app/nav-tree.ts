@@ -77,6 +77,18 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         label: '자재 재고 관리',
         labelVi: 'Quản lý tồn kho vật tư',
         sidebarLabelVi: 'Tồn kho vật tư',
+        tabs: [
+          {
+            to: '/logistics/stock-status',
+            label: '자재 재고 관리',
+            labelVi: 'Quản lý tồn kho vật tư',
+          },
+          {
+            to: '/logistics/stock-direct-registration',
+            label: '재고 직접 등록',
+            labelVi: 'Đăng ký tồn kho trực tiếp',
+          },
+        ],
       },
       {
         to: '/production/material-issue-requests',
@@ -281,7 +293,19 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         label: '제품 재고 관리',
         labelVi: 'Quản lý tồn kho thành phẩm',
         sidebarLabelVi: 'Tồn kho thành phẩm',
-        alsoFor: ['/shipment/stock-reinstatements'],
+        tabs: [
+          {
+            to: '/shipment/product-stock-status',
+            label: '제품 재고 관리',
+            labelVi: 'Quản lý tồn kho thành phẩm',
+            alsoFor: ['/shipment/stock-reinstatements'],
+          },
+          {
+            to: '/shipment/product-stock-direct-registration',
+            label: '재고 직접 등록',
+            labelVi: 'Đăng ký tồn kho trực tiếp',
+          },
+        ],
       },
       {
         to: '/shipment/return-receipts',

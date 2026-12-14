@@ -38,6 +38,7 @@ import {
   ITEM_TYPES_BY_LOT_TYPE,
   LOT_TYPES,
   isLotType,
+  type LotTypeCode,
   type Registration,
   type SelectOption,
 } from './types';
@@ -120,7 +121,8 @@ const SelectField = ({
   </Field>
 );
 
-export type DialogMode = { kind: 'create' } | { kind: 'edit'; row: Registration };
+export type DialogMode =
+  { kind: 'create'; lotTypeCode?: LotTypeCode } | { kind: 'edit'; row: Registration };
 
 export interface RegisterDialogProps {
   mode: DialogMode;
@@ -128,6 +130,7 @@ export interface RegisterDialogProps {
   plantName: string;
   onClose: () => void;
   onDone: (data: Registration) => void;
+  scopeItemTypes?: readonly string[];
 }
 
 export const RegisterDialog = ({
@@ -136,9 +139,19 @@ export const RegisterDialog = ({
   plantName,
   onClose,
   onDone,
+  scopeItemTypes,
 }: RegisterDialogProps) => {
   const editing = mode.kind === 'edit' ? mode.row : null;
-  const initial = editing === null ? EMPTY_DRAFT : draftFromRow(editing);
+  const inScope = (types: readonly string[]): readonly string[] =>
+    editing !== null || scopeItemTypes === undefined
+      ? types
+      : types.filter((type) => scopeItemTypes.includes(type));
+  const initial =
+    editing !== null
+      ? draftFromRow(editing)
+      : mode.kind === 'create' && mode.lotTypeCode !== undefined
+        ? { ...EMPTY_DRAFT, lotTypeCode: mode.lotTypeCode }
+        : EMPTY_DRAFT;
   const [draft, setDraft] = useState<Draft>(initial);
   const [errors, setErrors] = useState<DraftErrors>({});
   const [touched, setTouched] = useState(false);
@@ -377,11 +390,11 @@ export const RegisterDialog = ({
                 invalid={invalid}
                 aria-required
                 aria-describedby={describedBy}
-                itemTypeCodes={
+                itemTypeCodes={inScope(
                   draft.lotTypeCode === ''
                     ? ALL_ITEM_TYPES
-                    : ITEM_TYPES_BY_LOT_TYPE[draft.lotTypeCode]
-                }
+                    : ITEM_TYPES_BY_LOT_TYPE[draft.lotTypeCode],
+                )}
                 plantId={plantId === null ? '' : String(plantId)}
                 onChange={(value) => {
                   if (value === draft.itemId) return;

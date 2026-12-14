@@ -259,7 +259,24 @@ export interface StubOptions {
   approveResponse?: () => Response;
   linkResponse?: () => Response;
   noLinkCandidates?: boolean;
+  batchCreateResponse?: () => Response;
 }
+
+export const batchOf = (id: number) => ({
+  stockDirectRegistrationBatchId: id,
+  batchNo: `SDB-SYN-${String(id)}`,
+  plantId: PLANT_ID,
+  statusCode: 'PENDING',
+  lineCount: 2,
+  reasonCode: 'OPENING_STOCK',
+  remarks: '셋업 기초 재고',
+  createdBy: 1,
+  createdByName: '합성 등록자',
+  createdAt: '2026-12-14T01:00:00Z',
+  approvalRequestId: 902,
+  approvalStatusCode: 'PENDING',
+  canDecide: true,
+});
 
 export const directRegistrationStub = (options: StubOptions = {}): StubFetch => {
   sent = [];
@@ -282,6 +299,13 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
           : jsonResponse(page([]));
       }
       if (path === '/inventory/stock-direct-registrations') {
+        const batchId = query.get('stockDirectRegistrationBatchId');
+        if (batchId !== null) {
+          return jsonResponse({
+            ...page(rows.filter((row) => String(row.stockDirectRegistrationBatchId) === batchId)),
+            statusCounts: { PENDING: 0, REJECTED: 0, POSTED: 0 },
+          });
+        }
         return jsonResponse({
           ...page(rows),
           statusCounts: { PENDING: 1, REJECTED: 1, POSTED: 2 },
@@ -293,7 +317,28 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
         return jsonResponse(row, { headers: { ETag: '"7"' } });
       }
       if (/^\/app\/approval-requests\/\d+$/.test(path)) {
-        return jsonResponse({ approvalRequestId: 802 }, { headers: { ETag: '"3"' } });
+        return jsonResponse(
+          {
+            approvalRequestId: 802,
+            steps: [
+              {
+                stepNo: 1,
+                approverId: 1,
+                approverName: '합성 결재자',
+                decisionCode: null,
+                decisionAt: null,
+                decisionComment: null,
+                isMine: true,
+                isCurrent: true,
+              },
+            ],
+          },
+          { headers: { ETag: '"3"' } },
+        );
+      }
+      const batchDetail = /^\/inventory\/stock-direct-registration-batches\/(\d+)$/.exec(path);
+      if (batchDetail !== null) {
+        return jsonResponse(batchOf(Number(batchDetail[1])));
       }
       if (path === '/mdm/warehouses') {
         return jsonResponse(
@@ -326,6 +371,7 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
           page([
             location(601, 'SYS-STAGING', { systemRoleCode: 'PUTAWAY_STAGING' }),
             location(602, 'RM-A-01', { locationLevelCode: 'CELL' }),
+            location(603, 'RM-ZONE', { isLeaf: false }),
           ]),
         );
       }
@@ -390,6 +436,45 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
           ],
         });
       }
+    }
+    if (
+      request.method === 'POST' &&
+      path === '/inventory/stock-direct-registration-batches:validate'
+    ) {
+      const body = (await request.json()) as {
+        lines: { itemCode: string; locationCode?: string }[];
+      };
+      return jsonResponse({
+        lines: body.lines.map((line, index) => {
+          const item = items.find((candidate) => candidate.itemCode === line.itemCode);
+          return {
+            index,
+            itemId: item?.itemId ?? null,
+            itemName: item?.itemName ?? null,
+            uomCode: item === undefined ? null : 'EA',
+            warehouseName: '합성 자재창고',
+            locationId: 602,
+            lotTypeCode: item === undefined ? null : 'MATERIAL',
+            errors: [
+              ...(item === undefined
+                ? [
+                    {
+                      field: 'itemCode',
+                      code: 'ITEM_NOT_FOUND',
+                      message: `품목 코드 ${line.itemCode}를 찾지 못했습니다`,
+                    },
+                  ]
+                : []),
+              ...(line.locationCode === undefined
+                ? [{ field: 'locationCode', code: 'REQUIRED', message: '위치를 넣으세요.' }]
+                : []),
+            ],
+          };
+        }),
+      });
+    }
+    if (request.method === 'POST' && path === '/inventory/stock-direct-registration-batches') {
+      return options.batchCreateResponse?.() ?? jsonResponse(batchOf(4401), { status: 201 });
     }
     if (request.method === 'POST' && path === '/inventory/stock-direct-registrations') {
       return (

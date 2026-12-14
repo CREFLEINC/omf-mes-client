@@ -277,8 +277,8 @@ describe('AppLayout', () => {
     expect(screen.queryByRole('link', { name: '정상품 입하 처리' })).toBeNull();
   });
 
-  it('자재 재고 관리는 탭 막대 없는 메뉴 한 줄이다', () => {
-    renderLayout('본문 내용', { route: '/logistics/stock-status' });
+  it('자재 재고 관리 탭 막대가 자재 재고 관리 → 재고 직접 등록 차례다', () => {
+    renderLayout('본문 내용', { route: '/logistics/stock-direct-registration' });
 
     const sidebar = navSidebar();
 
@@ -286,9 +286,16 @@ describe('AppLayout', () => {
       'href',
       '/logistics/stock-status',
     );
-    expect(screen.queryByRole('navigation', { name: '자재 재고 관리' })).toBeNull();
+    expect(hubTabHrefs('자재 재고 관리')).toEqual([
+      '/logistics/stock-status',
+      '/logistics/stock-direct-registration',
+    ]);
+    expect(
+      within(screen.getByRole('navigation', { name: '자재 재고 관리' })).getByRole('link', {
+        name: '재고 직접 등록',
+      }),
+    ).toHaveAttribute('aria-current', 'page');
     expect(within(sidebar).queryByRole('link', { name: '재고실사·조정' })).toBeNull();
-    expect(screen.queryByRole('navigation', { name: '재고실사·조정' })).toBeNull();
   });
 
   it('출고 관리 탭 막대가 생산 창고 출고 → 자재 창고 출고 → 자동 보충 설정 → 공급사 반품 → 폐기 및 기타출고 차례다', () => {
@@ -510,10 +517,13 @@ describe('AppLayout', () => {
     ]);
   });
 
-  it('제품 재고 관리는 탭 막대 없이 제품 현황 관리를 연다', () => {
+  it('제품 재고 관리 탭 막대가 제품 재고 관리 → 재고 직접 등록 차례다', () => {
     renderLayout('본문 내용', { route: '/shipment/product-stock-status' });
 
-    expect(screen.queryByRole('navigation', { name: '제품 재고 관리' })).toBeNull();
+    expect(hubTabHrefs('제품 재고 관리')).toEqual([
+      '/shipment/product-stock-status',
+      '/shipment/product-stock-direct-registration',
+    ]);
     expect(within(navSidebar()).getByRole('link', { name: '제품 재고 관리' })).toHaveAttribute(
       'href',
       '/shipment/product-stock-status',

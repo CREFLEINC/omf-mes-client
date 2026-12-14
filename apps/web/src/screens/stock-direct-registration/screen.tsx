@@ -29,9 +29,12 @@ import { usePlantsAndOaCodes } from '../../patterns/oa-access';
 import { formatQty } from '../../patterns/package-qty';
 import { PageNav, PAGE_SIZES, type PageSize } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import { useFitToViewport } from '../../patterns/po-board';
+import { ListAddButton, useFitToViewport } from '../../patterns/po-board';
 import { ScreenHeader } from '../../patterns/screen-header';
 import { Select } from '../../patterns/select';
+import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
+import { BatchDialog } from './batch-dialog';
+import { BatchEntry } from './batch-entry';
 import { DetailDialog } from './detail-dialog';
 import { LinkButton } from './link-button';
 import { LinkDialog } from './link-dialog';
@@ -118,7 +121,8 @@ export const placeOf = (row: Registration): string => {
   return parts.length === 0 ? '—' : parts.join(' / ');
 };
 
-export const StockDirectRegistrationScreen = () => {
+export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) => {
+  const scopeItemTypes = STOCK_SCOPE_ITEM_TYPES[scope];
   const [searchParams, setSearchParams] = useSearchParams();
   const page = positiveInteger(searchParams.get('page')) ?? 1;
   const size =
@@ -147,7 +151,8 @@ export const StockDirectRegistrationScreen = () => {
   const itemFilterId = useId();
   const placeFilterId = useId();
   const hubActionsTarget = useHubActionsTarget();
-  const { splitRef, aboveRef } = useFitToViewport();
+  const [entering, setEntering] = useState(false);
+  const { splitRef, aboveRef } = useFitToViewport(entering ? 'entry' : 'history');
 
   const masterPlant = useMasterDataPlant();
   const plantId = positiveInteger(masterPlant.plantId);
@@ -158,6 +163,7 @@ export const StockDirectRegistrationScreen = () => {
   const query = useMemo<ListQuery>(
     () => ({
       ...(plantId === null ? {} : { plantId }),
+      itemTypeCode: [...scopeItemTypes],
       ...(lotTypeCode === null ? {} : { lotTypeCode }),
       ...(statusCode === null ? {} : { statusCode }),
       ...(applied.no === '' ? {} : { registrationNo: applied.no }),
@@ -169,7 +175,7 @@ export const StockDirectRegistrationScreen = () => {
       size,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- appliedKey 가 applied 의 값 전부다
-    [appliedKey, ascending, lotTypeCode, page, plantId, size, statusCode],
+    [appliedKey, ascending, lotTypeCode, page, plantId, scopeItemTypes, size, statusCode],
   );
   const list = useRegistrations(query, !masterPlant.isChecking);
   const lookups = useLookups(plantId);
@@ -179,6 +185,15 @@ export const StockDirectRegistrationScreen = () => {
   const [dialog, setDialog] = useState<DialogMode | null>(null);
   const [viewing, setViewing] = useState<Registration | null>(null);
   const [linking, setLinking] = useState<{ row: Registration; kind: LinkKind } | null>(null);
+  const [batchViewing, setBatchViewing] = useState<number | null>(null);
+  const reasonNameOf = (code: string): string => lookups.data?.reasonNames.get(code) ?? code;
+  const batchIdOf = (row: Registration): number | null =>
+    row.stockDirectRegistrationBatchId ?? null;
+  const openRow = (row: Registration): void => {
+    const batchId = batchIdOf(row);
+    if (batchId !== null && rowStatusOf(row) === 'PENDING') setBatchViewing(batchId);
+    else setViewing(row);
+  };
 
   const setFilters = (
     next: {
@@ -220,6 +235,22 @@ export const StockDirectRegistrationScreen = () => {
   const columns: Column<Registration>[] = [
     { key: 'registrationNo', header: t.columns.registrationNo, width: '150px' },
     {
+      key: 'batchNo',
+      header: t.batch.batchColumn,
+      width: '150px',
+      render: (row) => {
+        const batchId = batchIdOf(row);
+        const batchNo = row.batchNo ?? null;
+        return batchId === null || batchNo === null ? (
+          '—'
+        ) : (
+          <button type="button" className="row-pick" onClick={() => setBatchViewing(batchId)}>
+            {batchNo}
+          </button>
+        );
+      },
+    },
+    {
       key: 'lotType',
       header: t.columns.lotType,
       width: '110px',
@@ -251,7 +282,7 @@ export const StockDirectRegistrationScreen = () => {
       key: 'reason',
       header: t.columns.reason,
       width: '130px',
-      render: (row) => oneLine(lookups.data?.reasonNames.get(row.reasonCode) ?? row.reasonCode),
+      render: (row) => oneLine(reasonNameOf(row.reasonCode)),
     },
     {
       key: 'status',
@@ -276,15 +307,15 @@ export const StockDirectRegistrationScreen = () => {
       render: (row) => (
         <div className="stock-direct-registration-row-actions">
           {row.canDecide ? (
-            <Button size="sm" onClick={() => setViewing(row)}>
+            <Button size="sm" onClick={() => openRow(row)}>
               {t.actions.decide}
             </Button>
           ) : (
-            <Button size="sm" variant="outlined" onClick={() => setViewing(row)}>
+            <Button size="sm" variant="outlined" onClick={() => openRow(row)}>
               {t.actions.view}
             </Button>
           )}
-          {rowStatusOf(row) === 'REJECTED' && (
+          {rowStatusOf(row) === 'REJECTED' && batchIdOf(row) === null && (
             <Button size="sm" onClick={() => setDialog({ kind: 'edit', row })}>
               {t.actions.resubmit}
             </Button>
@@ -352,7 +383,7 @@ export const StockDirectRegistrationScreen = () => {
 
   return (
     <>
-      {hubActionsTarget !== null && (
+      {hubActionsTarget !== null && !entering && (
         <HubActions target={hubActionsTarget}>{statusChips}</HubActions>
       )}
       <ScreenHeader
@@ -364,130 +395,170 @@ export const StockDirectRegistrationScreen = () => {
           />
         }
       />
-      <div className="list-detail-workspace">
-        <section
-          ref={aboveRef}
-          className="pane po-board-filter list-detail-filter"
-          aria-label={t.panes.filter}
-        >
-          <form
-            className="filter-bar erp-data-filter-row stock-direct-registration-filter"
-            onSubmit={(event) => {
-              event.preventDefault();
-              setFilters({ text: draft });
-            }}
+      {entering ? (
+        <div className="list-detail-workspace">
+          <div ref={splitRef} className="po-board-split list-detail-split erp-data-list-only-split">
+            <BatchEntry
+              key={`${scope}:${String(plantId)}`}
+              scope={scope}
+              scopeItemTypes={scopeItemTypes}
+              plantId={plantId}
+              lookups={lookups.data}
+              onBack={() => setEntering(false)}
+              onSubmitted={() => {
+                toast.show({ variant: 'success', description: t.toast.created });
+                setEntering(false);
+              }}
+            />
+          </div>
+        </div>
+      ) : (
+        <div className="list-detail-workspace">
+          <section
+            ref={aboveRef}
+            className="pane po-board-filter list-detail-filter"
+            aria-label={t.panes.filter}
           >
-            <div className="field-cell sdr-filter-type">
-              <label className="field-label" htmlFor={filterId}>
-                {t.filters.lotType}
-              </label>
-              <Select
-                id={filterId}
-                value={draft.type}
-                options={[
-                  { value: '', label: t.filters.allLotTypes },
-                  ...LOT_TYPES.map((code) => ({ value: code, label: t.lotTypes[code] })),
-                ]}
-                onChange={(value) => {
-                  setDraft((prev) => ({ ...prev, type: value }));
-                }}
-              />
-            </div>
-            <div className="field-cell sdr-filter-item">
-              <label className="field-label" htmlFor={itemFilterId}>
-                {t.filters.item}
-              </label>
-              <ItemSelect
-                id={itemFilterId}
-                includeInactive
-                plantId={plantId === null ? '' : String(plantId)}
-                leadingOptions={[{ value: '', label: t.filters.allLotTypes }]}
-                value={draft.item}
-                onChange={(value) => {
-                  setDraft((prev) => ({ ...prev, item: value }));
-                }}
-              />
-            </div>
-            <div className="field-cell sdr-filter-place">
-              <label className="field-label" htmlFor={placeFilterId}>
-                {t.filters.place}
-              </label>
-              <Select
-                id={placeFilterId}
-                searchable
-                value={draft.place}
-                options={[{ value: '', label: t.filters.placeAll }, ...(placeOptions.data ?? [])]}
-                onChange={(value) => {
-                  setDraft((prev) => ({ ...prev, place: value }));
-                }}
-              />
-            </div>
-            {textField('lot', t.filters.lotNo, t.filters.lotNoPlaceholder)}
-            {textField('no', t.filters.registrationNo, t.filters.registrationNoPlaceholder)}
-            <div className="filter-actions field-cell-unlabeled filter-actions-end">
-              <Button type="submit">{messages.common.search}</Button>
-              {isChanged && (
-                <Button variant="outlined" onClick={reset}>
-                  {messages.common.reset}
-                </Button>
-              )}
-              <span className="inspection-standard-filter-divider" aria-hidden />
-              <Button
-                leadingIcon={<Icon name="add" size={18} />}
-                onClick={() => setDialog({ kind: 'create' })}
-              >
-                {t.actions.register}
-              </Button>
-            </div>
-          </form>
-        </section>
-        <div ref={splitRef} className="po-board-split list-detail-split erp-data-list-only-split">
-          <section className="pane list-detail-list" aria-label={t.panes.list}>
-            <div className="po-board-list-head">
-              <h2 className="pane-title">{t.panes.list}</h2>
-              {list.data !== undefined && (
-                <span className="po-board-list-count">
-                  {messages.common.paneList.count(list.data.page.total)}
-                </span>
-              )}
-              {hubActionsTarget === null && statusChips}
-            </div>
-            {list.isError ? (
-              <AlertBanner variant="error">{t.loadError}</AlertBanner>
-            ) : list.isPending ? (
-              <div role="status" aria-label={t.panes.list}>
-                <SkeletonText lines={4} />
-              </div>
-            ) : (
-              <>
-                <ListTable
-                  label={t.panes.list}
-                  storageKey="omf-mes:stock-direct-registration:columns:v2"
-                  fitContent
-                  columns={columns}
-                  rows={rows}
-                  getRowId={(row) => String(row.stockDirectRegistrationId)}
-                  empty={empty}
-                  sort={{ key: 'createdAt', direction: ascending ? 'ascending' : 'descending' }}
-                  onSortChange={() => {
-                    setFilters({ ascending: !ascending });
+            <form
+              className="filter-bar erp-data-filter-row stock-direct-registration-filter"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setFilters({ text: draft });
+              }}
+            >
+              <div className="field-cell sdr-filter-type">
+                <label className="field-label" htmlFor={filterId}>
+                  {t.filters.lotType}
+                </label>
+                <Select
+                  id={filterId}
+                  value={draft.type}
+                  options={[
+                    { value: '', label: t.filters.allLotTypes },
+                    ...LOT_TYPES.map((code) => ({ value: code, label: t.lotTypes[code] })),
+                  ]}
+                  onChange={(value) => {
+                    setDraft((prev) => ({ ...prev, type: value }));
                   }}
                 />
-                <PageNav
-                  buttonSize="md"
-                  meta={meta}
-                  onChangePage={(nextPage) => setFilters({ page: nextPage })}
-                  onChangeSize={(nextSize) => setFilters({ size: nextSize })}
+              </div>
+              <div className="field-cell sdr-filter-item">
+                <label className="field-label" htmlFor={itemFilterId}>
+                  {t.filters.item}
+                </label>
+                <ItemSelect
+                  id={itemFilterId}
+                  includeInactive
+                  itemTypeCodes={scopeItemTypes}
+                  plantId={plantId === null ? '' : String(plantId)}
+                  leadingOptions={[{ value: '', label: t.filters.allLotTypes }]}
+                  value={draft.item}
+                  onChange={(value) => {
+                    setDraft((prev) => ({ ...prev, item: value }));
+                  }}
                 />
-              </>
-            )}
+              </div>
+              <div className="field-cell sdr-filter-place">
+                <label className="field-label" htmlFor={placeFilterId}>
+                  {t.filters.place}
+                </label>
+                <Select
+                  id={placeFilterId}
+                  searchable
+                  value={draft.place}
+                  options={[{ value: '', label: t.filters.placeAll }, ...(placeOptions.data ?? [])]}
+                  onChange={(value) => {
+                    setDraft((prev) => ({ ...prev, place: value }));
+                  }}
+                />
+              </div>
+              {textField('lot', t.filters.lotNo, t.filters.lotNoPlaceholder)}
+              {textField('no', t.filters.registrationNo, t.filters.registrationNoPlaceholder)}
+              <div className="filter-actions field-cell-unlabeled filter-actions-end">
+                <Button type="submit">{messages.common.search}</Button>
+                {isChanged && (
+                  <Button variant="outlined" onClick={reset}>
+                    {messages.common.reset}
+                  </Button>
+                )}
+              </div>
+            </form>
           </section>
+          <div ref={splitRef} className="po-board-split list-detail-split erp-data-list-only-split">
+            <section className="pane list-detail-list" aria-label={t.panes.list}>
+              <div className="po-board-list-head">
+                <h2 className="pane-title">{t.panes.list}</h2>
+                {list.data !== undefined && (
+                  <span className="po-board-list-count">
+                    {messages.common.paneList.count(list.data.page.total)}
+                  </span>
+                )}
+                {hubActionsTarget === null && statusChips}
+                <div className="po-board-list-action">
+                  <Button
+                    size="sm"
+                    variant="outlined"
+                    onClick={() => setDialog({ kind: 'create', lotTypeCode: 'WIP' })}
+                  >
+                    {t.batch.wipSingle}
+                  </Button>
+                  <ListAddButton label={t.batch.addTarget} onClick={() => setEntering(true)} />
+                </div>
+              </div>
+              {list.isError ? (
+                <AlertBanner variant="error">{t.loadError}</AlertBanner>
+              ) : list.isPending ? (
+                <div role="status" aria-label={t.panes.list}>
+                  <SkeletonText lines={4} />
+                </div>
+              ) : (
+                <>
+                  <ListTable
+                    label={t.panes.list}
+                    storageKey="omf-mes:stock-direct-registration:columns:v2"
+                    fitContent
+                    columns={columns}
+                    rows={rows}
+                    getRowId={(row) => String(row.stockDirectRegistrationId)}
+                    empty={empty}
+                    sort={{ key: 'createdAt', direction: ascending ? 'ascending' : 'descending' }}
+                    onSortChange={() => {
+                      setFilters({ ascending: !ascending });
+                    }}
+                  />
+                  <PageNav
+                    buttonSize="md"
+                    meta={meta}
+                    onChangePage={(nextPage) => setFilters({ page: nextPage })}
+                    onChangeSize={(nextSize) => setFilters({ size: nextSize })}
+                  />
+                </>
+              )}
+            </section>
+          </div>
         </div>
-      </div>
+      )}
+
+      {batchViewing !== null && (
+        <BatchDialog
+          batchId={batchViewing}
+          reasonNameOf={reasonNameOf}
+          placeOf={placeOf}
+          onClose={() => setBatchViewing(null)}
+          onDecided={(decision) => {
+            setBatchViewing(null);
+            toast.show({
+              variant: 'success',
+              description: decision === 'approve' ? t.toast.approved : t.toast.rejected,
+            });
+          }}
+        />
+      )}
 
       {dialog !== null && (
         <RegisterDialog
           mode={dialog}
+          scopeItemTypes={scopeItemTypes}
           plantId={dialog.kind === 'edit' ? dialog.row.plantId : plantId}
           plantName={
             dialog.kind === 'edit'
@@ -510,7 +581,7 @@ export const StockDirectRegistrationScreen = () => {
         <DetailDialog
           row={viewing}
           place={placeOf(viewing)}
-          reasonName={lookups.data?.reasonNames.get(viewing.reasonCode) ?? viewing.reasonCode}
+          reasonName={reasonNameOf(viewing.reasonCode)}
           onClose={() => setViewing(null)}
           onLink={(kind) => {
             setLinking({ row: viewing, kind });
