@@ -2,7 +2,7 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
-  title: 'Nhật ký công việc nhập hàng / nhập kho',
+  title: 'Chốt nhập kho',
   noPlant: 'Không có nhà máy đang dùng.',
   splitter: 'Kéo để chỉnh độ rộng danh sách·chi tiết',
   listCollapse: 'Thu gọn danh sách LOT nhập hàng',

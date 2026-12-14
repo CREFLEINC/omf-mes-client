@@ -5,7 +5,7 @@ const hasFinal = (word: string): boolean => {
 };
 
 export const inboundWorkRecord = {
-  title: '입하/입고 작업 기록',
+  title: '입고 마감',
   noPlant: '쓰는 공장이 없습니다.',
   splitter: '끌어서 목록·상세 폭 조절',
   listCollapse: '입하 LOT 목록 접기',
