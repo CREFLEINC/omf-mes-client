@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -531,7 +531,7 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     await vi.waitFor(() => expect(onResultClosed).toHaveBeenCalledTimes(1));
   });
 
-  it('[임시 저장]으로 보낼 수 없는 값이면 저장하지 않고 까닭을 알린다 — LOT 매칭이 없으면 칸에도 오류', async () => {
+  it('[임시 저장]으로 보낼 수 없는 값이면 저장하지 않고 까닭을 알린다 — LOT 매칭이 없어도 임시 저장은 된다(#493)', async () => {
     const user = userEvent.setup();
     const { posts } = mount(false, null, false, { lotId: 1 });
 
@@ -549,7 +549,9 @@ describe('결과 입력 창 — 파일 첨부 · 판정 확정', () => {
     await user.type(qty, '4');
     await user.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
     await user.click(draftButton);
-    expect(drawer.getByRole('alert')).toHaveTextContent(t.drawer.matchRequired);
-    expect(posts.some((post) => post.path === '/quality/inspection-results')).toBe(false);
+    expect(drawer.queryByText(t.drawer.matchRequired)).toBeNull();
+    await waitFor(() =>
+      expect(posts.some((post) => post.path === '/quality/inspection-results')).toBe(true),
+    );
   });
 });

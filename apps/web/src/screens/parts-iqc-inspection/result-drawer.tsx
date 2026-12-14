@@ -77,7 +77,8 @@ export const ResultDrawer = ({
   const [matched, setMatched] = useState<number[]>(base.match);
   const [judgment, setJudgment] = useState<string | null>(null);
   const [reason, setReason] = useState<string | null>(base.reason);
-  const [checked, setChecked] = useState(false);
+  // 'draft' = 임시 저장이 본 것 — 매칭 없음은 오류로 보이지 않는다(#493).
+  const [checked, setChecked] = useState<false | 'draft' | 'all'>(false);
   const [formDirty, setFormDirty] = useState(false);
   const [asking, setAsking] = useState(false);
   const [savedResultId, setSavedResultId] = useState<number | null>(resultId);
@@ -113,10 +114,11 @@ export const ResultDrawer = ({
     judgmentCode: judgment,
   });
   const needsReason = overridden.length > 0;
-  const matchError = checked && matched.length === 0 ? t.matchRequired : null;
+  const matchError = checked === 'all' && matched.length === 0 ? t.matchRequired : null;
   const reasonError = checked && needsReason && reason === null ? t.reasonRequired : null;
-  const validate = (): boolean => {
-    setChecked(true);
+  const validate = (draft = false): boolean => {
+    setChecked((was) => (was === 'all' || !draft ? 'all' : 'draft'));
+    if (draft && matched.length === 0) return true;
     return matched.length > 0 && (!needsReason || reason !== null);
   };
 

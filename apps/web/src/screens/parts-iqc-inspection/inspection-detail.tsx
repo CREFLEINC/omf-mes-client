@@ -677,7 +677,8 @@ export interface InspectionFormDrawer {
   matchField: (onMatchChange: (lotIds: number[]) => void) => ReactNode;
   setMatchedLotIds: (lotIds: number[]) => void;
   onJudgmentChange: (judgmentCode: string | null) => void;
-  validate: () => boolean;
+  /** `draft` 면 매칭 없음은 막지 않는다(임시 저장 · #493). */
+  validate: (draft?: boolean) => boolean;
   ready: boolean;
   reinspectionReasonCode: string | null;
   onCancel: () => void;
@@ -998,16 +999,15 @@ const InspectionForm = (props: FormProps) => {
     if (fourMBlocked) return tResult.fourMChange.blocked;
     if (manualUnjudged.length > 0) return messages.iqcInspection.measurements.blockedIncomplete;
     if (defectsMissing) return t.visual.defectsRequired;
-    if (props.drawer != null && !props.drawer.ready)
-      return props.drawer.matchedLotIds.length === 0
-        ? messages.iqcInboundLot.drawer.matchRequired
-        : messages.iqcInboundLot.drawer.reasonRequired;
+    // 매칭 없는 임시 저장은 받는다(#493) — 매칭이 있는데 재검 사유가 빠진 것만 막는다.
+    if (props.drawer != null && !props.drawer.ready && props.drawer.matchedLotIds.length > 0)
+      return messages.iqcInboundLot.drawer.reasonRequired;
     return null;
   };
   const draftAllowed = (): boolean => {
     const blockedBy = draftBlockOf();
     if (blockedBy === null) return true;
-    props.drawer?.validate();
+    props.drawer?.validate(true);
     toast.show({ variant: 'warning', description: blockedBy });
     return false;
   };
@@ -1062,7 +1062,7 @@ const InspectionForm = (props: FormProps) => {
       inspectedQty === null
     )
       return;
-    if (!props.drawer.validate()) return;
+    if (!props.drawer.validate(true)) return;
     draftInDrawer.current = true;
     confirmAfterSave.current = false;
     setSavingDraft(true);
