@@ -1273,16 +1273,17 @@ export interface StockDirectRegistrationBatch {
   stockDirectRegistrationBatchId: number;
   batchNo: string;
   plantId: number;
-  statusCode: 'PENDING' | 'REJECTED' | 'POSTED';
-  lineCount: number;
+  itemTypeCodes: string[];
   reasonCode: string;
-  remarks: string | null;
-  createdBy: number | null;
-  createdByName: string | null;
-  createdAt: string;
-  approvalRequestId: number | null;
-  approvalStatusCode: string | null;
+  remarks?: string | null;
+  lineCount: number;
+  statusCode: 'PENDING' | 'REJECTED' | 'POSTED';
+  approvalRequestId?: number | null;
+  approvalStatusCode?: string | null;
   canDecide: boolean;
+  createdAt: string;
+  createdByName?: string | null;
+  postedAt?: string | null;
 }
 
 type BatchErrors = {
@@ -1324,7 +1325,10 @@ export interface StockDirectRegistrationBatchPaths {
         cookie?: never;
       },
       never,
-      BatchErrors & { 200: Json<StockDirectRegistrationBatch> }
+      BatchErrors & {
+        200: Json<StockDirectRegistrationBatch>;
+        404: Json<components['schemas']['ErrorResponse']>;
+      }
     >;
   };
 }

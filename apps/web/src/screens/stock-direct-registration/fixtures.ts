@@ -266,16 +266,17 @@ export const batchOf = (id: number) => ({
   stockDirectRegistrationBatchId: id,
   batchNo: `SDB-SYN-${String(id)}`,
   plantId: PLANT_ID,
+  itemTypeCodes: ['RAW_MATERIAL', 'SUBSIDIARY_MATERIAL', 'SEMI_FINISHED'],
   statusCode: 'PENDING',
   lineCount: 2,
   reasonCode: 'OPENING_STOCK',
   remarks: '셋업 기초 재고',
-  createdBy: 1,
   createdByName: '합성 등록자',
   createdAt: '2026-12-14T01:00:00Z',
   approvalRequestId: 902,
   approvalStatusCode: 'PENDING',
   canDecide: true,
+  postedAt: null,
 });
 
 export const directRegistrationStub = (options: StubOptions = {}): StubFetch => {
