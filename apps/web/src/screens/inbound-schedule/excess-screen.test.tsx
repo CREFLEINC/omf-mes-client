@@ -456,7 +456,6 @@ describe('InboundExcessScreen — 입하 LOT(새 흐름)의 P/O 없음', () => {
     ).toBeInTheDocument();
     expect(within(detailPane()).getByText('IL-20261214-0001')).toBeInTheDocument();
     expect(within(detailPane()).getByText(te.candidates.exact)).toBeInTheDocument();
-    expect(within(detailPane()).getByText(te.candidates.afterClose)).toBeInTheDocument();
 
     await user.click(within(detailPane()).getByRole('button', { name: te.actions.link }));
     await user.click(

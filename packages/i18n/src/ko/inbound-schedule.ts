@@ -166,7 +166,6 @@ export const inboundSchedule = {
       room: '연결 가능',
       linkQty: '연결 수량',
       exact: '수량 일치',
-      afterClose: '마감 뒤 발주',
       /** 상세에서 보던 발주의 라인. */
       current: '선택한 발주',
       emptyTitle: '연결할 발주 라인이 없습니다',

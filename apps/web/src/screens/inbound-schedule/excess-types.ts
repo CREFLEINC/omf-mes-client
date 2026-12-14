@@ -72,7 +72,6 @@ export interface ExcessCandidateRow {
   receivedQty: number;
   roomQty: number;
   exactMatch: boolean;
-  openedAfterClose: boolean;
 }
 
 export const excessKeyOf = (source: ExcessSource, id: number): string => `${source}:${String(id)}`;
@@ -151,7 +150,6 @@ export const candidateOfLine = (candidate: ExcessCandidate): ExcessCandidateRow 
   receivedQty: candidate.receivedQty,
   roomQty: candidate.roomQty,
   exactMatch: candidate.exactMatch,
-  openedAfterClose: false,
 });
 
 export const candidateOfLot = (
@@ -177,7 +175,6 @@ export const candidateOfLot = (
     receivedQty: candidate.receivedQty,
     roomQty,
     exactMatch: openQty === unallocatedQty,
-    openedAfterClose: candidate.openedAfterReceiptClose,
   };
 };
 

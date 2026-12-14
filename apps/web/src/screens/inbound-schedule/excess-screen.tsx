@@ -279,11 +279,6 @@ export const InboundExcessScreen = () => {
               {t.candidates.exact}
             </Chip>
           )}
-          {row.openedAfterClose && (
-            <Chip variant="status" status="info" size="sm">
-              {t.candidates.afterClose}
-            </Chip>
-          )}
           {row.purchaseOrderId !== null && row.purchaseOrderId === entry.purchaseOrderId && (
             <Chip variant="status" status="info" size="sm">
               {t.candidates.current}

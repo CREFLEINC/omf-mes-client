@@ -169,7 +169,6 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
       room: 'Có thể liên kết',
       linkQty: 'SL liên kết',
       exact: 'Khớp số lượng',
-      afterClose: 'P/O sau khi chốt',
       current: 'Đơn đã chọn',
       emptyTitle: 'Không có dòng P/O để liên kết',
       emptyDescription: 'Khi ERP gửi P/O bổ sung, dòng đó sẽ hiện ở đây.',
