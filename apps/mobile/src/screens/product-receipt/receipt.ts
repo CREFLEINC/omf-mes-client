@@ -24,8 +24,6 @@ export const PRODUCT = 'PRODUCT';
 
 export const INSPECTION_PENDING = 'INSPECTION_PENDING';
 
-export const AVAILABLE = 'AVAILABLE';
-
 export interface DraftLine {
   key: string;
   itemId: number;
@@ -269,8 +267,6 @@ export const toReceiptDraft = (
       lotId: line.lotId,
       receiptQty: Number(line.qty.trim()),
       uomId: line.uomId,
-      qualityStatusCode: INSPECTION_PENDING,
-      inventoryStatusCode: AVAILABLE,
       destinationLocationId: destination.locationId,
     })),
   };

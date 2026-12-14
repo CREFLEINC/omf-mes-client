@@ -354,6 +354,14 @@ describe('보낼 것', () => {
     expect(body.lines[0]?.destinationLocationId).toBe(3101);
   });
 
+  it('품질 · 재고 상태는 싣지 않는다', () => {
+    const draft = toReceiptDraft(warehouse(), location(), [line()], 1001, now, '100028');
+    const body = draft.body as { lines: Record<string, unknown>[] };
+
+    expect(body.lines[0]).not.toHaveProperty('qualityStatusCode');
+    expect(body.lines[0]).not.toHaveProperty('inventoryStatusCode');
+  });
+
   it('적치 완료는 실제 위치를 싣는다', () => {
     const draft = toPutawayDraft(7701, location(), now, '100028');
     const body = draft.body as { actualLocationId: number };
