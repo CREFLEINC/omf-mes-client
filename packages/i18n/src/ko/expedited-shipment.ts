@@ -90,7 +90,8 @@ export const expeditedShipment = {
       '제품 입고 전표를 만듭니다 — 완제품 창고 입고는 장부상 기록이고, 물건은 창고를 거치지 않습니다.',
     shipment:
       '출하 전표를 만들고 배분한 LOT만큼 재고를 차감합니다. 그 LOT의 genealogy가 종결됩니다.',
-    unconfirmed: '출하는 미확정으로 남습니다. 확정과 취소는 출하 내역에서 합니다.',
+    unconfirmed:
+      '출하는 미확정으로 남습니다. 확정과 취소는 출하 내역에서 합니다.',
     rollback: '하나라도 실패하면 전부 되돌아갑니다. 일부만 처리된 상태는 남지 않습니다.',
     skipped: '창고 경유와 피킹을 건너뜁니다.',
     qualityGate:

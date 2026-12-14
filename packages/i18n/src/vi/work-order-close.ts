@@ -495,7 +495,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       leftoverTitle: 'Dư',
       leftover: (itemCode: string, qty: string, lotCount: number): string =>
         `${itemCode} dư ${qty} · vật tư còn lại tại hiện trường chưa xử lý ${String(lotCount)}`,
-      leftoverNote: 'Xử lý vật tư dư bằng trả tại xưởng hoặc hủy sau sử dụng ở dòng LOT phía trên.',
+      leftoverNote:
+        'Xử lý vật tư dư bằng trả tại xưởng hoặc hủy sau sử dụng ở dòng LOT phía trên.',
       apply: 'Áp dụng phương án',
       applyCount: (count: number): string => `${String(count)} dòng`,
       applying: 'Đang áp dụng',
