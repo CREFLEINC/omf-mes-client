@@ -254,9 +254,11 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     expect(
       results.queryByRole('button', { name: `${s.results.seq(1)} ${s.results.remove}` }),
     ).toBeNull();
+    // 「작업」(연필) 열은 없다 — [검사 결과 추가]가 마지막 결과를 이어 고친다(#493).
     expect(
-      results.getByRole('button', { name: `${s.results.seq(1)} ${s.results.edit}` }),
-    ).toBeInTheDocument();
+      results.queryByRole('button', { name: `${s.results.seq(1)} ${s.results.edit}` }),
+    ).toBeNull();
+    expect(results.queryByRole('columnheader', { name: s.results.columns.actions })).toBeNull();
     expect(screen.getByRole('button', { name: s.note })).toBeInTheDocument();
     expect(screen.queryByText(s.note)).toBeNull();
   });
@@ -501,10 +503,11 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     ]);
   });
 
-  it('FR-009·T052 작성중 결과를 고치면 저장된 측정치가 칸에 되살아나고 PUT 에 그대로 실린다', async () => {
+  it('FR-009·T052 판정 안 고른 마지막 결과를 [검사 결과 추가]로 고치면 저장된 측정치가 칸에 되살아나고 PUT 에 그대로 실린다', async () => {
     const user = userEvent.setup();
     const { writes } = renderShipmentOqc({
       withItems: true,
+      request: shipmentOqcRequest({ results: [shipmentResult(1, '', [7001, 7002])] }),
       savedMeasurements: {
         9201: [
           {
@@ -520,9 +523,7 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
       },
     });
 
-    await user.click(
-      await screen.findByRole('button', { name: `${s.results.seq(1)} ${s.results.edit}` }),
-    );
+    await user.click(await screen.findByRole('button', { name: s.results.add }));
     const drawer = within(await screen.findByRole('dialog', { name: s.drawer.editTitle(1) }));
     expect(await drawer.findByDisplayValue('찍힘')).toBeInTheDocument();
     await pickOverall(user, drawer, 'REJECTED');
@@ -580,13 +581,13 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     expect(writes).toHaveLength(0);
   });
 
-  it('작성중 결과를 고치면 PUT 으로 매칭 · 판정 · 검사일시만 보낸다', async () => {
+  it('판정을 고르지 않은 마지막 결과는 [검사 결과 추가]가 이어 고쳐 PUT 으로 매칭 · 판정 · 검사일시만 보낸다(#493)', async () => {
     const user = userEvent.setup();
-    const { writes } = renderShipmentOqc();
+    const { writes } = renderShipmentOqc({
+      request: shipmentOqcRequest({ results: [shipmentResult(1, '', [7001, 7002])] }),
+    });
 
-    await user.click(
-      await screen.findByRole('button', { name: `${s.results.seq(1)} ${s.results.edit}` }),
-    );
+    await user.click(await screen.findByRole('button', { name: s.results.add }));
     const drawer = within(await screen.findByRole('dialog', { name: s.drawer.editTitle(1) }));
     expect(await drawer.findByRole('checkbox', { name: 'P2611-0001' })).toBeChecked();
     await user.click(drawer.getByRole('checkbox', { name: 'P2611-0002' }));

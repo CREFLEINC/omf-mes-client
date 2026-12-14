@@ -79,6 +79,13 @@ export const ShipmentOqcDetail = ({
   const badge = toStatusBadge(request.statusCode, request.skipBasisCode ?? null);
   const nextSeqNo =
     request.nextResultSeqNo ?? results.reduce((max, result) => Math.max(max, result.seqNo), 0) + 1;
+  // [검사 결과 추가]는 판정을 아직 고르지 않은 마지막 결과면 이어 고치고, 판정이 있으면 새 결과(재검)다 — IQC 와 같다.
+  // 결과 표의 연필 열은 없앴다(#493 · 사용자 결정 2026-12-14).
+  const lastResult = results.reduce<(typeof results)[number] | null>(
+    (last, result) => (last === null || result.seqNo > last.seqNo ? result : last),
+    null,
+  );
+  const latestResult = (lastResult?.overallJudgmentCode ?? '') === '' ? lastResult : null;
   const refData = ref.data;
   const replacedNonconformances = replaced.flatMap((lot) => {
     const replacement = refData?.lotOf(lot.lotId)?.replacement ?? null;
@@ -326,7 +333,7 @@ export const ShipmentOqcDetail = ({
                 leadingIcon={<Icon name="add" size={18} aria-hidden />}
                 disabled={active.length === 0}
                 aria-describedby={active.length === 0 ? addBlockedId : undefined}
-                onClick={() => setDrawer({ editing: null })}
+                onClick={() => setDrawer({ editing: latestResult })}
               >
                 {s.results.add}
               </Button>
@@ -345,8 +352,9 @@ export const ShipmentOqcDetail = ({
           locked={!isOpen}
           confirmedAt={null}
           busy={false}
-          onEdit={(result) => setDrawer({ editing: result })}
+          onEdit={() => undefined}
           onDelete={() => undefined}
+          showActions={false}
           text={s.results}
           showQuantities={false}
           showConfirmedAt={false}
