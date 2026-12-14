@@ -672,7 +672,29 @@ describe('InboundScheduleScreen — 두 표', () => {
     expect(within(linesPane()).getByText(t.empty.noOrderTitle)).toBeInTheDocument();
   });
 
-  it('왼쪽 표는 상태·납기·발주번호·진행·공급사명·미입고 품목이다', async () => {
+  it('발주 유형은 코드 이름으로 보인다', async () => {
+    renderScreen([
+      listRoute(ROWS.map((row, index) => (index === 0 ? { ...row, erpOrderTypeCode: 'PO' } : row))),
+      {
+        match: (request) =>
+          isGet(request, CODE_VALUES_PATH) &&
+          new URL(request.url).searchParams.get('codeGroupCode') === 'ORDER_TYPE',
+        respond: () =>
+          jsonResponse(
+            listBody([
+              { codeValueId: 9101, code: 'PO', codeName: '합성 외자 유형(SAMPLE IMPORT)' },
+            ]),
+          ),
+      },
+      ...lookupRoutes(),
+    ]);
+
+    await screen.findByText('SAMPLE-PO-0001');
+
+    expect(await within(listTable()).findByText('합성 외자 유형')).toBeInTheDocument();
+  });
+
+  it('왼쪽 표는 상태·납기·공급사명·발주번호·발주 유형·진행·입하·발주일이다', async () => {
     renderScreen([listRoute(), ...lookupRoutes()]);
 
     await screen.findByText('SAMPLE-PO-0001');
@@ -682,12 +704,13 @@ describe('InboundScheduleScreen — 두 표', () => {
       t.table.expectedReceiptDate,
       t.table.supplierName,
       t.table.purchaseOrderNo,
+      t.table.orderType,
       t.table.progress,
       t.table.receiptLines,
       t.table.orderDate,
     ]);
     expect(cellsOf(rowOf('SAMPLE-PO-0002'))[2]).toBe('합성 공급사 다');
-    expect(cellsOf(rowOf('SAMPLE-PO-0002'))[5]).toBe('2 / 3');
+    expect(cellsOf(rowOf('SAMPLE-PO-0002'))[6]).toBe('2 / 3');
     expect(cellsOf(rowOf('SAMPLE-PO-0002'))[1]).toMatch(/^\d{4}\.\d{2}\.\d{2}$/);
   });
 

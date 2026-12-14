@@ -15,6 +15,7 @@ import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-or
 import { toWebAccess } from '../../patterns/web-access';
 import { ErpRefreshButton } from '../erp-inbound/erp-refresh-button';
 import { CustomsClearanceAction } from '../erp-purchase-order/customs-clearance-action';
+import { useCodeLookup } from '../erp-purchase-order/lookups';
 import { isForeignOrder } from '../erp-purchase-order/types';
 import { excessTabHref, readLegacyExcessEntry, type ExcessEntry } from './excess-entry';
 import { excessesByLine } from './excess-match';
@@ -182,6 +183,7 @@ export const InboundScheduleScreen = () => {
 
   const plants = usePlantOptions();
   const storageLocationNameOf = useStorageLocationNames();
+  const orderTypes = useCodeLookup('ORDER_TYPE');
 
   const appliedItemId = filters.item === '' ? null : Number(filters.item);
   const itemNames = useItemNames(appliedItemId === null ? NO_ITEM_IDS : [appliedItemId]);
@@ -311,6 +313,7 @@ export const InboundScheduleScreen = () => {
                   applyQuery(period, filters);
                 }}
                 sort={filters.sort}
+                orderTypeNameOf={orderTypes.nameOf}
                 onSortChange={(next) => {
                   const nextParams = toSearchParams(
                     period,
