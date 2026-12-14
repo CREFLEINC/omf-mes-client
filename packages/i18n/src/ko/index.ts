@@ -170,6 +170,7 @@ import { productDisposalRequest } from './product-disposal-request';
 import { productionPlan } from './production-plan';
 import { screenPatterns } from './screen-patterns';
 import { erpWorkOrderFlow } from './erp-work-order-flow';
+import { appUpdate } from './app-update';
 
 export const ko = {
   codeValueNames,
@@ -344,6 +345,7 @@ export const ko = {
   erpWorkOrderFlow,
   lotStatusHistory,
   inspectionResultInsights,
+  appUpdate,
 } as const;
 
 export type Messages = typeof ko;

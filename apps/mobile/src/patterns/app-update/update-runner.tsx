@@ -1,0 +1,164 @@
+import type { MobileRelease } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
+import { useCallback, useRef, useState } from 'react';
+
+import { useApiClient } from '../api-context';
+import { readDeviceToken } from '../device-token';
+import { useAppUpdater, type DownloadError, type DownloadFailure } from './native';
+
+export type UpdatePhase =
+  | { step: 'idle' }
+  | { step: 'downloading'; percent: number }
+  | { step: 'download-failed'; failure: DownloadFailure }
+  | { step: 'needs-permission' }
+  | { step: 'installing' }
+  | { step: 'install-failed' };
+
+export interface UpdateRunner {
+  phase: UpdatePhase;
+  busy: boolean;
+  start(): void;
+  openSettings(): void;
+}
+
+export interface PhaseMessage {
+  text: string;
+  tone: 'info' | 'warning' | 'error';
+}
+
+const IDLE: UpdatePhase = { step: 'idle' };
+
+const failureOf = (cause: unknown): DownloadFailure =>
+  (cause as Partial<DownloadError> | null)?.code ?? 'NETWORK';
+
+const toPercent = (ratio: number): number => Math.floor(Math.min(1, Math.max(0, ratio)) * 100);
+
+const downloadFailureText = (failure: DownloadFailure): string => {
+  if (failure === 'HASH_MISMATCH' || failure === 'SIZE_MISMATCH') return messages.appUpdate.damaged;
+  if (failure === 'NETWORK') return messages.httpError.offline;
+
+  return messages.httpError.loadServer;
+};
+
+export const phaseMessage = (phase: UpdatePhase): PhaseMessage | null => {
+  const t = messages.appUpdate;
+
+  switch (phase.step) {
+    case 'downloading':
+      return { text: t.downloading(phase.percent), tone: 'info' };
+    case 'installing':
+      return { text: t.installing, tone: 'info' };
+    case 'download-failed':
+      return { text: downloadFailureText(phase.failure), tone: 'error' };
+    case 'needs-permission':
+      return { text: t.allowInstall, tone: 'warning' };
+    case 'install-failed':
+      return { text: t.installFailed, tone: 'error' };
+    case 'idle':
+      return null;
+  }
+};
+
+export const primaryLabel = (phase: UpdatePhase): string => {
+  const t = messages.appUpdate;
+
+  if (phase.step === 'download-failed') return t.retryDownload;
+  if (phase.step === 'install-failed') return t.retryInstall;
+
+  return t.update;
+};
+
+export const useUpdateRunner = (release: MobileRelease): UpdateRunner => {
+  const updater = useAppUpdater();
+  const { baseUrl } = useApiClient();
+  const [phase, setPhase] = useState<UpdatePhase>(IDLE);
+  const downloaded = useRef<{ versionCode: number; path: string } | null>(null);
+  const running = useRef(false);
+
+  const fetchPackage = useCallback(async (): Promise<string | null> => {
+    const kept = downloaded.current;
+    if (kept !== null && kept.versionCode === release.versionCode) return kept.path;
+
+    setPhase({ step: 'downloading', percent: 0 });
+    const token = await readDeviceToken().catch(() => null);
+
+    if (token === null) {
+      setPhase({ step: 'download-failed', failure: 'NETWORK' });
+      return null;
+    }
+
+    let receiving = true;
+
+    try {
+      const { path } = await updater.download(
+        release,
+        `${baseUrl}/app/mobile-releases/latest/apk`,
+        token,
+        (ratio) => {
+          if (receiving) setPhase({ step: 'downloading', percent: toPercent(ratio) });
+        },
+      );
+      downloaded.current = { versionCode: release.versionCode, path };
+
+      return path;
+    } catch (cause) {
+      setPhase({ step: 'download-failed', failure: failureOf(cause) });
+      return null;
+    } finally {
+      receiving = false;
+    }
+  }, [baseUrl, release, updater]);
+
+  const installPackage = useCallback(
+    async (path: string) => {
+      const allowed = await updater.canInstall().catch(() => false);
+
+      if (!allowed) {
+        setPhase({ step: 'needs-permission' });
+        return;
+      }
+
+      setPhase({ step: 'installing' });
+
+      try {
+        await updater.install(path, (status) => {
+          if (status === 'failure') setPhase({ step: 'install-failed' });
+        });
+      } catch {
+        downloaded.current = null;
+        setPhase({ step: 'install-failed' });
+      }
+    },
+    [updater],
+  );
+
+  const start = useCallback(() => {
+    if (running.current) return;
+    running.current = true;
+
+    void (async () => {
+      try {
+        const path = await fetchPackage();
+        if (path !== null) await installPackage(path);
+      } finally {
+        running.current = false;
+      }
+    })();
+  }, [fetchPackage, installPackage]);
+
+  const openSettings = useCallback(() => {
+    void updater.openInstallPermissionSettings().catch(() => undefined);
+  }, [updater]);
+
+  const busy = phase.step === 'downloading' || phase.step === 'installing';
+
+  return { phase, busy, start, openSettings };
+};
+
+export const UpdatePhaseLine = ({ phase }: { phase: UpdatePhase }) => {
+  const message = phaseMessage(phase);
+
+  return message === null ? null : (
+    <p className={`update-phase update-phase--${message.tone}`}>{message.text}</p>
+  );
+};

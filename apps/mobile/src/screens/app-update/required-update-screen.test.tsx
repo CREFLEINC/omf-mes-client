@@ -1,0 +1,177 @@
+import { messages } from '@omf-mes/i18n';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import type { InstallStatus } from '../../patterns/app-update/native';
+import type { Outbox } from '../../patterns/outbox';
+import { createStubFetch, renderWithProviders } from '../../test/api-harness';
+import { downloadError, fakeUpdater, sampleRelease } from '../../test/app-updater-fake';
+import { RequiredUpdateScreen } from './required-update-screen';
+
+const t = messages.appUpdate;
+
+const outbox = vi.hoisted(() => ({
+  pending: 0,
+  rejected: [] as unknown[],
+  flush: (() => Promise.resolve(null)) as () => Promise<unknown>,
+}));
+
+vi.mock('../../patterns/outbox', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../patterns/outbox')>();
+
+  return {
+    ...actual,
+    useOutbox: () =>
+      ({
+        ...outbox,
+      }) as unknown as Outbox,
+  };
+});
+
+vi.mock('../../patterns/device-token', () => ({
+  readDeviceToken: () => Promise.resolve('tok-1'),
+  writeDeviceToken: () => Promise.resolve(),
+  clearDeviceToken: () => Promise.resolve(),
+  currentDeviceToken: () => 'tok-1',
+}));
+
+afterEach(() => {
+  outbox.pending = 0;
+  outbox.rejected = [];
+  outbox.flush = () => Promise.resolve(null);
+});
+
+const release = sampleRelease({ versionCode: 3, minRequiredVersionCode: 3 });
+
+const renderScreen = (updater = fakeUpdater()) => {
+  renderWithProviders(
+    <MemoryRouter>
+      <RequiredUpdateScreen release={release} />
+    </MemoryRouter>,
+    { fetch: createStubFetch([]), updater },
+  );
+
+  return updater;
+};
+
+describe('필수 갱신 화면', () => {
+  it('제목과 「업데이트」를 보인다', () => {
+    renderScreen();
+
+    expect(screen.getByText(t.requiredTitle)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.update })).toBeEnabled();
+  });
+
+  it('pending 2 면 「업데이트」가 비활성이고 sendFirst(2) 를 보인다. 「보내기」는 flush 를 부른다', () => {
+    const flush = vi.fn(() => Promise.resolve(null));
+    outbox.pending = 2;
+    outbox.flush = flush;
+
+    renderScreen();
+
+    expect(screen.getByRole('button', { name: t.update })).toBeDisabled();
+    expect(screen.getByText(t.sendFirst(2))).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: t.sendNow }));
+
+    expect(flush).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejected 1 이면 rejectedKept(1) 을 보이고 업데이트는 막지 않는다', () => {
+    outbox.rejected = [{ id: 'r-1' }];
+
+    renderScreen();
+
+    expect(screen.getByText(t.rejectedKept(1))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.update })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: t.sendNow })).not.toBeInTheDocument();
+  });
+
+  it('받는 동안 진행률을 보이고, 받은 파일 경로와 서버 주소 · 토큰으로 받는다', async () => {
+    let finish: (value: { path: string }) => void = () => undefined;
+    const updater = renderScreen(
+      fakeUpdater({
+        download: vi.fn((_release, _url, _token, onProgress: (ratio: number) => void) => {
+          onProgress(0.42);
+          return new Promise<{ path: string }>((resolve) => {
+            finish = resolve;
+          });
+        }),
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+
+    expect(await screen.findByText(t.downloading(42))).toBeInTheDocument();
+    expect(updater.download).toHaveBeenCalledWith(
+      release,
+      'http://api.test/app/mobile-releases/latest/apk',
+      'tok-1',
+      expect.any(Function),
+    );
+
+    finish({ path: '/cache/update.apk' });
+
+    expect(await screen.findByText(t.installing)).toBeInTheDocument();
+    expect(updater.install).toHaveBeenCalledWith('/cache/update.apk', expect.any(Function));
+  });
+
+  it('HASH_MISMATCH 면 damaged + 「다시 받기」', async () => {
+    const updater = renderScreen(
+      fakeUpdater({ download: vi.fn(() => Promise.reject(downloadError('HASH_MISMATCH'))) }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+
+    expect(await screen.findByText(t.damaged)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: t.retryDownload }));
+
+    await waitFor(() => expect(updater.download).toHaveBeenCalledTimes(2));
+  });
+
+  it('canInstall false 면 allowInstall + 「설정 열기」', async () => {
+    const canInstall = vi.fn(() => Promise.resolve(false));
+    const updater = renderScreen(fakeUpdater({ canInstall }));
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+
+    expect(await screen.findByText(t.allowInstall)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: t.openSettings }));
+
+    expect(updater.openInstallPermissionSettings).toHaveBeenCalledTimes(1);
+    expect(updater.install).not.toHaveBeenCalled();
+
+    canInstall.mockResolvedValue(true);
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+
+    await waitFor(() => expect(updater.install).toHaveBeenCalledTimes(1));
+    expect(updater.download).toHaveBeenCalledTimes(1);
+  });
+
+  it('installStatus failure 면 installFailed + 「다시 설치」', async () => {
+    let report: (status: InstallStatus) => void = () => undefined;
+    const updater = renderScreen(
+      fakeUpdater({
+        install: vi.fn((_path: string, onStatus: (status: InstallStatus) => void) => {
+          report = onStatus;
+          onStatus('pending-user-action');
+          return Promise.resolve();
+        }),
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    await screen.findByText(t.installing);
+
+    act(() => {
+      report('failure');
+    });
+
+    expect(await screen.findByText(t.installFailed)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: t.retryInstall }));
+
+    await waitFor(() => expect(updater.install).toHaveBeenCalledTimes(2));
+    expect(updater.download).toHaveBeenCalledTimes(1);
+  });
+});

@@ -3,6 +3,7 @@ import { ko, type Messages } from '../ko';
 import type { Translated } from './translated';
 
 import { alarmRecipientSettings } from './alarm-recipient-settings';
+import { appUpdate } from './app-update';
 import { approvalInbox } from './approval-inbox';
 import { approvalRoute } from './approval-route';
 import { codeValueNames } from './code-value-names';
@@ -349,4 +350,5 @@ export const vi: Translated<Messages> = {
   workStart,
   zaloConnection,
   dispatchHistory,
+  appUpdate,
 };
