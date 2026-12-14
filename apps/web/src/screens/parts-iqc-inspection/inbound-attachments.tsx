@@ -459,6 +459,7 @@ export const useStagedAttachments = (
   const toast = useToast();
   const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
+  const existing = useLotAttachments(inspectionRequestId, lots);
 
   const add = (picked: readonly File[]): void => setFiles((current) => [...current, ...picked]);
   const remove = (index: number): void =>
@@ -508,7 +509,70 @@ export const useStagedAttachments = (
     return left.length === 0;
   };
 
-  return { files, add, remove, upload, uploading };
+  /**
+   * 결과 창의 자재 관리 LOT 매칭 = 첨부 파일의 연결 LOT(#493). 저장할 때 창에 보이던 파일을 매칭에 맞춘다 —
+   * 검사 건 전체 파일은 매칭한 LOT 에 연결하고, 창을 열 때 매칭(`from`)에 붙어 있던 파일은 빠진 LOT 을 떼고 더한 LOT 을 붙인다.
+   * 다른 LOT 에만 붙은 파일은 건드리지 않는다. 못 바꾼 파일이 있으면 false.
+   */
+  const syncLinks = async (from: readonly number[], to: readonly number[]): Promise<boolean> => {
+    const idOf = (lotNo: string) => lots.find((lot) => lot.lotNo === lotNo)?.lotId;
+    const calls: Promise<{ error?: unknown }>[] = [];
+    for (const row of existing.rows) {
+      const now = row.lotNos.map(idOf).filter((id): id is number => id !== undefined);
+      if (now.length === 0) {
+        if (to.length === 0) continue;
+        calls.push(
+          client.POST('/app/attachments/{attachmentId}:link-lots', {
+            params: {
+              path: { attachmentId: row.first.attachmentId },
+              header: { 'Idempotency-Key': createIdempotencyKey() },
+            },
+            body: { lotIds: [...to] },
+          }),
+        );
+        continue;
+      }
+      if (!now.some((id) => from.includes(id))) continue;
+      const next = lots
+        .map((lot) => lot.lotId)
+        .filter((id) => to.includes(id) || (now.includes(id) && !from.includes(id)));
+      if (next.length === now.length && next.every((id) => now.includes(id))) continue;
+      calls.push(
+        client.POST('/app/attachments:relink-lots', {
+          params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
+          body: { inspectionRequestId, attachmentIds: row.lotAttachmentIds, lotIds: next },
+        }),
+      );
+    }
+    if (calls.length === 0) return true;
+    setUploading(true);
+    const results = await Promise.all(calls);
+    await Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: attachmentKeys.list('INSPECTION_REQUEST', inspectionRequestId),
+      }),
+      ...lots.map((lot) =>
+        queryClient.invalidateQueries({ queryKey: attachmentKeys.list('LOT', lot.lotId) }),
+      ),
+    ]);
+    setUploading(false);
+    const failed = results.some((result) => result.error !== undefined);
+    if (failed) toast.show({ variant: 'error', description: t.linkFailed });
+    return !failed;
+  };
+
+  /** 저장하면(`syncLinks` 뒤) 매칭한 LOT 에 파일이 붙어 있는가 — 종합 판정 잠금 해제(#493). */
+  const fileAfterSync = (from: readonly number[], to: readonly number[]): boolean => {
+    if (to.length === 0 || existing.isPending) return false;
+    const lotNos = lots
+      .filter((lot) => to.includes(lot.lotId) || from.includes(lot.lotId))
+      .map((lot) => lot.lotNo);
+    return existing.rows.some(
+      (row) => row.lotNos.length === 0 || row.lotNos.some((lotNo) => lotNos.includes(lotNo)),
+    );
+  };
+
+  return { files, add, remove, upload, syncLinks, fileAfterSync, uploading };
 };
 
 export type StagedAttachments = ReturnType<typeof useStagedAttachments>;

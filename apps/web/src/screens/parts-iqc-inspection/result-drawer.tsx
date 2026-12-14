@@ -38,7 +38,6 @@ export interface ResultDrawerProps {
     staged: StagedAttachments,
     onLinked: (lotIds: number[]) => void,
   ) => ReactNode;
-  fileOnMatched?: (matchedLotIds: readonly number[]) => boolean;
   onSavedAndConfirm?: () => void;
 }
 
@@ -52,7 +51,6 @@ export const ResultDrawer = ({
   onClose,
   onSaved,
   attachments,
-  fileOnMatched,
   onSavedAndConfirm,
 }: ResultDrawerProps) => {
   const { client } = useApiClient();
@@ -90,11 +88,12 @@ export const ResultDrawer = ({
     matched.length !== base.match.length || matched.some((id) => !base.match.includes(id));
 
   const lots = inspection.lots ?? [];
-  /** 첨부 파일의 「LOT 연결」은 곧 자재 관리 LOT 매칭이다 — 연결한 LOT 을 매칭에 더한다. */
+  /** 첨부 파일의 「LOT 번호 연결·수정」은 곧 자재 관리 LOT 매칭이다(#493) — 고른 LOT 으로 매칭을 맞춘다. */
   const linkToMatch = (lotIds: number[]): void => {
-    const next = [...new Set([...latest.current.matched, ...lotIds])];
-    (matchChange.current ?? setMatched)(next);
+    (matchChange.current ?? setMatched)([...lotIds]);
   };
+  const baseMatch = useRef(base.match);
+  baseMatch.current = base.match;
   const staged = useStagedAttachments(inspection.inspectionRequestId, lots);
   const dirty = formDirty || matchDirty || reason !== base.reason || staged.files.length > 0;
 
@@ -202,9 +201,11 @@ export const ResultDrawer = ({
                   ? {}
                   : { attachments: attachments(matched, staged, linkToMatch) }),
                 fileOnMatched:
-                  (fileOnMatched?.(matched) ?? false) ||
+                  staged.fileAfterSync(base.match, matched) ||
                   (staged.files.length > 0 && matched.length > 0),
-                uploadStaged: () => staged.upload(latest.current.matched),
+                uploadStaged: async () =>
+                  (await staged.syncLinks(baseMatch.current, latest.current.matched)) &&
+                  (await staged.upload(latest.current.matched)),
                 uploading: staged.uploading,
                 ...(onSavedAndConfirm === undefined ? {} : { onSavedAndConfirm }),
               },

@@ -29,7 +29,6 @@ import {
 } from './inbound-queries';
 import {
   DirectAttachButton,
-  hasFileOnLots,
   InboundAttachDialog,
   InboundAttachmentTable,
   useLotAttachments,
@@ -617,9 +616,6 @@ export const InboundDetail = ({
             ? {}
             : { preselectedLotIds: drawer.preselectedLotIds })}
           renderForm={renderForm}
-          fileOnMatched={(matchedLotIds) =>
-            !attachmentList.isPending && hasFileOnLots(attachmentList.rows, lots, matchedLotIds)
-          }
           attachments={(matchedLotIds, staged, onLinked) => (
             <InboundAttachmentTable
               inspectionRequestId={inspectionRequestId}
