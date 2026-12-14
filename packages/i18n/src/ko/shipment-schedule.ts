@@ -220,9 +220,9 @@ export const shipmentSchedule = {
       next: '다음 피킹 LOT',
     },
     noReplacements: '교체한 LOT 이 없습니다.',
-    unpicks: '피킹에서 뺀 LOT',
+    unpicks: '피킹 취소한 LOT',
     unpickColumns: {
-      at: '뺀 시각',
+      at: '취소 시각',
       worker: '작업자',
       line: '라인',
       lot: 'LOT, 수량',
@@ -235,7 +235,7 @@ export const shipmentSchedule = {
       CUSTOMER_LOT_MISMATCH: '고객 지정 LOT 아님',
       OTHER: '기타',
     },
-    noUnpicks: '피킹에서 뺀 LOT 이 없습니다.',
+    noUnpicks: '피킹 취소한 LOT 이 없습니다.',
   },
   bu012: {
     businessUnit: '사업부',

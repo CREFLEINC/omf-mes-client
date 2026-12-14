@@ -1011,7 +1011,7 @@ describe('ShipmentScheduleScreen — 피처 010 지시서 상세', () => {
     expect(row).toHaveTextContent('SAMPLE-LOT-0004');
   });
 
-  it('#403 「피킹에서 뺀 LOT」 — PDA 가 뺀 LOT 을 시각·작업자·라인·사유·관리 코드로 읽기만 보인다', async () => {
+  it('#403 「피킹 취소」 — PDA 가 피킹 취소한 LOT 을 시각·작업자·라인·사유·관리 코드로 읽기만 보인다', async () => {
     const base = pickingRequest();
     const line = (base.lines as Record<string, unknown>[])[0] as Record<string, unknown>;
     const request = {
@@ -1054,7 +1054,7 @@ describe('ShipmentScheduleScreen — 피처 010 지시서 상세', () => {
     expect(within(pane).queryByRole('button', { name: /빼기/ })).toBeNull();
   });
 
-  it('#403 뺀 LOT 이 없으면 「피킹에서 뺀 LOT 이 없습니다」', async () => {
+  it('#403 피킹 취소한 LOT 이 없으면 「피킹 취소한 LOT 이 없습니다」', async () => {
     const request = pickingRequest();
     const { user } = renderScreen(
       [listRoute([request]), detailOf(request), itemRoute(), ...partnerRoutes()],
