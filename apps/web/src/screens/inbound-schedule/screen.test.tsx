@@ -680,7 +680,11 @@ describe('InboundScheduleScreen — 두 표', () => {
           isGet(request, CODE_VALUES_PATH) &&
           new URL(request.url).searchParams.get('codeGroupCode') === 'ORDER_TYPE',
         respond: () =>
-          jsonResponse(listBody([{ codeValueId: 9101, code: 'PO', codeName: '합성 외자 유형' }])),
+          jsonResponse(
+            listBody([
+              { codeValueId: 9101, code: 'PO', codeName: '합성 외자 유형(SAMPLE IMPORT)' },
+            ]),
+          ),
       },
       ...lookupRoutes(),
     ]);

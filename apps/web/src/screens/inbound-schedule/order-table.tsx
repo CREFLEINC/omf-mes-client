@@ -29,6 +29,15 @@ const SORT_KEY_OF_COLUMN: Readonly<Record<string, OrderSortKey>> = {
   orderDate: 'orderDate',
 };
 
+const HANGUL = /[가-힣]/;
+
+export const shortOrderTypeName = (name: string): string => {
+  const latinAt = name.search(/[A-Za-z]/);
+  if (latinAt <= 0) return name;
+  const head = name.slice(0, latinAt).replace(/[\s(]+$/, '');
+  return HANGUL.test(head) ? head : name;
+};
+
 const columnOfSortKey = (key: OrderSortKey): string =>
   Object.entries(SORT_KEY_OF_COLUMN).find(([, value]) => value === key)?.[0] ?? key;
 
@@ -119,7 +128,7 @@ export const OrderTable = ({
       header: t.table.orderType,
       align: 'center',
       width: '88px',
-      render: (row) => <FitLine text={orderTypeNameOf(row.erpOrderTypeCode)} />,
+      render: (row) => <FitLine text={shortOrderTypeName(orderTypeNameOf(row.erpOrderTypeCode))} />,
     },
     {
       key: 'inboundStage',
