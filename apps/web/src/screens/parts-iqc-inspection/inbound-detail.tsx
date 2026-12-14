@@ -623,6 +623,7 @@ export const InboundDetail = ({
               uomCode={uomCode}
               canLink={!confirmed}
               staged={{ files: staged.files, lotIds: matchedLotIds, onRemove: staged.remove }}
+              followMatch
               onLinked={onLinked}
               action={
                 <DirectAttachButton

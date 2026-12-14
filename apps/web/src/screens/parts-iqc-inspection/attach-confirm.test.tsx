@@ -153,8 +153,12 @@ const spec = (id: number, name: string) => ({
 });
 
 /** LOT 0001 과 검사 의뢰에만 파일이 있다. LOT 0002 에는 없다. */
-const mount = (results: unknown[] = [], requestFile = true) => {
+/** files — 'two': 검사 건 전체 + LOT 0001 파일, 'request': 검사 건 전체 파일 한 건, 'lot': LOT 0001 파일 한 건, 'none': 없음. */
+const mount = (results: unknown[] = [], files: 'two' | 'request' | 'lot' | 'none' = 'two') => {
+  const requestFile = files === 'two' || files === 'request';
+  const lotFile = files === 'two' || files === 'lot';
   const posts: string[] = [];
+  const linkBodies: unknown[] = [];
   detailOf.value = request;
   detailOf.specs = [spec(1, '합성 외관'), spec(2, '합성 포장')];
   renderWithProviders(
@@ -194,7 +198,8 @@ const mount = (results: unknown[] = [], requestFile = true) => {
                 items: requestFile ? [attachment(20, 501, 'request-only.pdf')] : [],
               });
             return jsonResponse({
-              items: params.get('targetId') === '1' ? [attachment(11, 1, 'lot-1.pdf')] : [],
+              items:
+                lotFile && params.get('targetId') === '1' ? [attachment(11, 1, 'lot-1.pdf')] : [],
             });
           },
         },
@@ -205,6 +210,7 @@ const mount = (results: unknown[] = [], requestFile = true) => {
             const text = await r.clone().text();
             const target = /name="targetId"\r\n\r\n(\d+)/.exec(text)?.[1];
             posts.push(target === undefined ? path : `${path}#${target}`);
+            if (path.endsWith(':link-lots')) linkBodies.push(JSON.parse(text) as unknown);
             return jsonResponse(
               path === '/app/attachments'
                 ? attachment(30, Number(target), 'picked.pdf')
@@ -233,7 +239,7 @@ const mount = (results: unknown[] = [], requestFile = true) => {
       ]),
     },
   );
-  return { posts };
+  return { posts, linkBodies };
 };
 
 const openAdd = async () => {
@@ -300,8 +306,8 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     );
   });
 
-  it('파일 없는 LOT 0002 만 매칭하면 그대로 막힌다(검사 건 전체 파일도 없을 때)', async () => {
-    mount([], false);
+  it('파일이 두 건 이상이면 매칭해도 연결이 따라가지 않는다 — 파일 없는 LOT 0002 만 매칭하면 그대로 막힌다', async () => {
+    mount();
     const drawer = await openAdd();
 
     await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
@@ -310,17 +316,25 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     expect(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED })).toBeDisabled();
   });
 
-  it('매칭 = LOT 번호 연결 — 검사 건 전체 파일은 LOT 0002 를 매칭하면 열리고, [임시 저장]할 때 그 LOT 에 연결한다', async () => {
-    const { posts } = mount();
+  it('파일이 한 건이면 매칭 = LOT 번호 연결 — 체크하면 [LOT 번호 연결]이 사라지고 그 LOT 이 보이며, [임시 저장]할 때 연결한다', async () => {
+    const { posts, linkBodies } = mount([], 'request');
     const drawer = await openAdd();
 
+    expect(
+      await drawer.findByRole('button', { name: t.attachments.linkLabel('request-only.pdf') }),
+    ).toBeInTheDocument();
     await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
+    await userEvent.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
 
+    expect(
+      drawer.queryByRole('button', { name: t.attachments.linkLabel('request-only.pdf') }),
+    ).toBeNull();
     expect(await drawer.findByText(t.drawer.fileUnlocked)).toBeInTheDocument();
     await userEvent.click(drawer.getByRole('button', { name: messages.iqcInspection.result.save }));
     await waitFor(() =>
       expect(posts).toEqual(['/app/attachments/20:link-lots', '/quality/inspection-results']),
     );
+    await waitFor(() => expect(linkBodies).toEqual([{ lotIds: [1, 2] }]));
   });
 
   it('파일이 있는 LOT 0001 을 매칭하면 판정을 고를 수 있고 [저장]이 열린다 — 매칭을 풀면 다시 막힌다', async () => {
@@ -338,7 +352,7 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
   });
 
   it('파일을 골라도 바로 올리지 않고, [임시 저장]할 때 매칭한 LOT 에 올린 뒤 결과를 저장한다', async () => {
-    const { posts } = mount([], false);
+    const { posts } = mount([], 'lot');
     const drawer = await openAdd();
 
     await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
@@ -360,7 +374,7 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
   });
 
   it('[제출]은 고른 파일을 올리지 않는다 — 결과만 저장한다(제출 ≠ 판정 확정)', async () => {
-    const { posts } = mount([], false);
+    const { posts } = mount([], 'lot');
     const drawer = await openAdd();
 
     await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
@@ -375,7 +389,7 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
   });
 
   it('고른 파일은 [제거]로 뺄 수 있고, 빼면 다시 막힌다', async () => {
-    const { posts } = mount([], false);
+    const { posts } = mount([], 'none');
     const drawer = await openAdd();
 
     await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));

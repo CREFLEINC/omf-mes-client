@@ -92,8 +92,6 @@ export const ResultDrawer = ({
   const linkToMatch = (lotIds: number[]): void => {
     (matchChange.current ?? setMatched)([...lotIds]);
   };
-  const baseMatch = useRef(base.match);
-  baseMatch.current = base.match;
   const staged = useStagedAttachments(inspection.inspectionRequestId, lots);
   const dirty = formDirty || matchDirty || reason !== base.reason || staged.files.length > 0;
 
@@ -201,10 +199,9 @@ export const ResultDrawer = ({
                   ? {}
                   : { attachments: attachments(matched, staged, linkToMatch) }),
                 fileOnMatched:
-                  staged.fileAfterSync(base.match, matched) ||
-                  (staged.files.length > 0 && matched.length > 0),
+                  staged.fileAfterSync(matched) || (staged.files.length > 0 && matched.length > 0),
                 uploadStaged: async () =>
-                  (await staged.syncLinks(baseMatch.current, latest.current.matched)) &&
+                  (await staged.syncLinks(latest.current.matched)) &&
                   (await staged.upload(latest.current.matched)),
                 uploading: staged.uploading,
                 ...(onSavedAndConfirm === undefined ? {} : { onSavedAndConfirm }),
