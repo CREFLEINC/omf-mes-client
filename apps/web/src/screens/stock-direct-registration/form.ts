@@ -72,7 +72,7 @@ export const qtyPerPackageOf = (draft: Pick<Draft, 'quantity' | 'packageCount'>)
   return round6(qty / count);
 };
 
-const divides = (qty: number, count: number): boolean => {
+export const divides = (qty: number, count: number): boolean => {
   const micro = Math.round(qty * 1e6);
   return Math.round(micro / count) * count === micro;
 };
