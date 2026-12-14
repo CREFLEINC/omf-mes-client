@@ -1164,6 +1164,22 @@ export interface ForwardPaths {
           headers: { [name: string]: unknown };
           content: { 'application/json': MobileRelease };
         };
+        401: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
+        403: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
+        404: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
+        503: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
       };
     };
     put?: never;
@@ -1181,8 +1197,24 @@ export interface ForwardPaths {
       requestBody?: never;
       responses: {
         200: {
-          headers: { [name: string]: unknown };
+          headers: { ETag: string; 'Content-Length': number; [name: string]: unknown };
           content: { 'application/vnd.android.package-archive': string };
+        };
+        401: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
+        403: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
+        404: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
+        503: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
         };
       };
     };
