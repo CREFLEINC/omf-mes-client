@@ -20,11 +20,12 @@ export const RequiredUpdateScreen = ({ release }: { release: MobileRelease }) =>
   useScreenTitle(t.update);
   const titleId = useId();
   const runner = useUpdateRunner(release);
-  const { pending, rejected, flush } = useOutbox();
-  const blocked = updateBlockedByOutbox(pending);
+  const { rejected, flush } = useOutbox();
+  const { blocked, pending } = runner;
+  const waiting = updateBlockedByOutbox(pending);
   const message = phaseMessage(runner.phase);
 
-  const secondary: BottomAction | undefined = blocked
+  const secondary: BottomAction | undefined = waiting
     ? { label: t.sendNow, onClick: () => void flush() }
     : runner.phase.step === 'needs-permission'
       ? { label: t.openSettings, onClick: runner.openSettings }
@@ -47,7 +48,7 @@ export const RequiredUpdateScreen = ({ release }: { release: MobileRelease }) =>
           onClick: runner.start,
           busy: runner.busy,
           disabled: blocked || runner.busy,
-          lockReason: blocked ? t.sendFirst(pending) : undefined,
+          lockReason: waiting ? t.sendFirst(pending) : undefined,
         }}
         secondary={secondary}
       />

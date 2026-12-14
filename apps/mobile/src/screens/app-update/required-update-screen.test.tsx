@@ -12,20 +12,41 @@ import { RequiredUpdateScreen } from './required-update-screen';
 const t = messages.appUpdate;
 
 const outbox = vi.hoisted(() => ({
+  loaded: true,
   pending: 0,
   rejected: [] as unknown[],
   flush: (() => Promise.resolve(null)) as () => Promise<unknown>,
+  version: 0,
+  listeners: new Set<() => void>(),
 }));
+
+const changeOutbox = (patch: Partial<typeof outbox>) => {
+  Object.assign(outbox, patch, { version: outbox.version + 1 });
+  for (const listener of outbox.listeners) listener();
+};
 
 vi.mock('../../patterns/outbox', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../patterns/outbox')>();
+  const { useSyncExternalStore } = await import('react');
 
   return {
     ...actual,
-    useOutbox: () =>
-      ({
-        ...outbox,
-      }) as unknown as Outbox,
+    useOutbox: () => {
+      useSyncExternalStore(
+        (listener) => {
+          outbox.listeners.add(listener);
+          return () => outbox.listeners.delete(listener);
+        },
+        () => outbox.version,
+      );
+
+      return {
+        loaded: outbox.loaded,
+        pending: outbox.pending,
+        rejected: outbox.rejected,
+        flush: outbox.flush,
+      } as unknown as Outbox;
+    },
   };
 });
 
@@ -37,6 +58,7 @@ vi.mock('../../patterns/device-token', () => ({
 }));
 
 afterEach(() => {
+  outbox.loaded = true;
   outbox.pending = 0;
   outbox.rejected = [];
   outbox.flush = () => Promise.resolve(null);
@@ -173,5 +195,47 @@ describe('필수 갱신 화면', () => {
 
     await waitFor(() => expect(updater.install).toHaveBeenCalledTimes(2));
     expect(updater.download).toHaveBeenCalledTimes(1);
+  });
+
+  it('미전송을 읽는 중에는 업데이트를 누를 수 없다', () => {
+    outbox.loaded = false;
+
+    renderScreen();
+
+    expect(screen.getByRole('button', { name: t.update })).toBeDisabled();
+    expect(screen.queryByText(t.sendFirst(0))).not.toBeInTheDocument();
+  });
+
+  it('받은 뒤 미전송이 생기면 설치하지 않는다', async () => {
+    let finish: (value: { path: string }) => void = () => undefined;
+    const updater = renderScreen(
+      fakeUpdater({
+        download: vi.fn(
+          () =>
+            new Promise<{ path: string }>((resolve) => {
+              finish = resolve;
+            }),
+        ),
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    await waitFor(() => expect(updater.download).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      changeOutbox({ pending: 1 });
+    });
+    await act(async () => {
+      finish({ path: '/cache/update.apk' });
+      await Promise.resolve();
+    });
+
+    expect(await screen.findByText(t.sendFirst(1))).toBeInTheDocument();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+    expect(updater.install).not.toHaveBeenCalled();
+    expect(screen.queryByText(t.installing)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.update })).toBeDisabled();
   });
 });

@@ -1,6 +1,6 @@
-import type { ApiClient } from '@omf-mes/api-client';
+import type { ApiClient, MobileRelease } from '@omf-mes/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { createContext, use, useCallback, useEffect } from 'react';
+import { createContext, use, useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 
 import { useApiClient } from '../api-context';
@@ -23,6 +23,8 @@ const HOME_PATH = '/screens';
 
 const NOT_FOUND = 404;
 
+const DATE_CHECK_MS = 60_000;
+
 const NO_DECISION: UpdateDecision = { kind: 'none' };
 
 export interface AppUpdate {
@@ -30,12 +32,45 @@ export interface AppUpdate {
   snooze(): Promise<void>;
 }
 
+const isWhole = (value: unknown): value is number => Number.isInteger(value);
+
+const isMobileRelease = (body: unknown): body is MobileRelease => {
+  if (typeof body !== 'object' || body === null) return false;
+
+  const candidate = body as Record<string, unknown>;
+
+  return (
+    isWhole(candidate.versionCode) &&
+    isWhole(candidate.minRequiredVersionCode) &&
+    typeof candidate.versionName === 'string' &&
+    typeof candidate.sha256 === 'string' &&
+    typeof candidate.sizeBytes === 'number' &&
+    Number.isFinite(candidate.sizeBytes)
+  );
+};
+
+const usePlantToday = (): string => {
+  const [today, setToday] = useState(plantToday);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setToday(plantToday());
+    }, DATE_CHECK_MS);
+
+    return () => {
+      clearInterval(timer);
+    };
+  }, []);
+
+  return today;
+};
+
 const lookupRelease = async (client: ApiClient['client']): Promise<ReleaseLookup> => {
   try {
     const { data, response } = await client.GET('/app/mobile-releases/latest');
 
     if (response.status === NOT_FOUND) return { status: 'none' };
-    if (!response.ok || data === undefined) return { status: 'failed' };
+    if (!response.ok || !isMobileRelease(data)) return { status: 'failed' };
 
     return { status: 'found', release: data };
   } catch {
@@ -50,6 +85,7 @@ export const useAppUpdate = (): AppUpdate => {
   const expired = useDeviceExpired();
   const { pathname } = useLocation();
   const queryClient = useQueryClient();
+  const today = usePlantToday();
 
   const version = useQuery({
     queryKey: currentVersionKey,
@@ -81,9 +117,9 @@ export const useAppUpdate = (): AppUpdate => {
   }, [enabled, atHome, refetch]);
 
   const snooze = useCallback(async () => {
-    const today = plantToday();
-    queryClient.setQueryData(snoozedOnKey, today);
-    await writeLocal(APP_UPDATE_SNOOZED_KEY, today);
+    const snoozedDay = plantToday();
+    queryClient.setQueryData(snoozedOnKey, snoozedDay);
+    await writeLocal(APP_UPDATE_SNOOZED_KEY, snoozedDay);
   }, [queryClient]);
 
   const decision =
@@ -93,7 +129,7 @@ export const useAppUpdate = (): AppUpdate => {
           currentVersionCode,
           lookup: release.data,
           snoozedOn: snoozedOn.data,
-          today: plantToday(),
+          today,
         });
 
   return { decision, snooze };

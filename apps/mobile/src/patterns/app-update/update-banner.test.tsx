@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { MemoryRouter } from 'react-router';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
@@ -100,7 +100,7 @@ describe('갱신 안내 띠', () => {
     renderHome(() => jsonResponse(sampleRelease()));
 
     expect(await screen.findByText(t.available)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.update })).toBeEnabled();
+    await waitFor(() => expect(screen.getByRole('button', { name: t.update })).toBeEnabled());
 
     fireEvent.click(screen.getByRole('button', { name: t.later }));
 
@@ -112,7 +112,9 @@ describe('갱신 안내 띠', () => {
   it('「업데이트」를 누르면 받아서 설치 화면을 연다', async () => {
     renderHome(() => jsonResponse(sampleRelease()));
 
-    fireEvent.click(await screen.findByRole('button', { name: t.update }));
+    const update = await screen.findByRole('button', { name: t.update });
+    await waitFor(() => expect(update).toBeEnabled());
+    fireEvent.click(update);
 
     expect(await screen.findByText(t.installing)).toBeInTheDocument();
   });
@@ -126,5 +128,60 @@ describe('갱신 안내 띠', () => {
     });
     expect(screen.queryByText(t.available)).not.toBeInTheDocument();
     expect(screen.getByText('홈 메뉴')).toBeInTheDocument();
+  });
+
+  it('선택 갱신은 홈을 떠나면 설치를 열지 않는다', async () => {
+    let finish: (value: { path: string }) => void = () => undefined;
+    const updater = fakeUpdater({
+      download: vi.fn(
+        () =>
+          new Promise<{ path: string }>((resolve) => {
+            finish = resolve;
+          }),
+      ),
+    });
+
+    renderWithProviders(
+      <MemoryRouter initialEntries={['/screens']}>
+        <UpdateHost>
+          <Routes>
+            <Route
+              path="/screens"
+              element={
+                <>
+                  <UpdateBanner />
+                  <Link to="/putaway">작업으로</Link>
+                </>
+              }
+            />
+            <Route path="/putaway" element={<p>작업 화면</p>} />
+          </Routes>
+        </UpdateHost>
+      </MemoryRouter>,
+      {
+        fetch: createStubFetch([
+          {
+            match: (request) => new URL(request.url).pathname === RELEASE_PATH,
+            respond: () => jsonResponse(sampleRelease()),
+          },
+        ]),
+        updater,
+      },
+    );
+
+    const update = await screen.findByRole('button', { name: t.update });
+    await waitFor(() => expect(update).toBeEnabled());
+    fireEvent.click(update);
+    await waitFor(() => expect(updater.download).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('link', { name: '작업으로' }));
+    await screen.findByText('작업 화면');
+    await act(async () => {
+      finish({ path: '/cache/update.apk' });
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+
+    expect(updater.canInstall).not.toHaveBeenCalled();
+    expect(updater.install).not.toHaveBeenCalled();
   });
 });

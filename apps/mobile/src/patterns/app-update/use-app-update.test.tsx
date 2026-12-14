@@ -157,6 +157,40 @@ describe('무선 갱신 확인', () => {
     await waitFor(() => expect(screen.getByTestId('decision')).toHaveTextContent('check-failed'));
   });
 
+  it('서버가 이상한 본문을 주면 확인 실패로 본다', async () => {
+    keystore.token = 'tok-1';
+    renderProbe(() => jsonResponse(null));
+    await waitFor(() => expect(screen.getByTestId('decision')).toHaveTextContent('check-failed'));
+  });
+
+  it('versionCode 가 없는 본문도 확인 실패로 본다', async () => {
+    keystore.token = 'tok-1';
+    renderProbe(() => jsonResponse({ versionName: '1.0.1' }));
+    await waitFor(() => expect(screen.getByTestId('decision')).toHaveTextContent('check-failed'));
+  });
+
+  it('공장 자정이 지나면 미루기가 풀린다', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-14T16:59:30Z'));
+      keystore.token = 'tok-1';
+      store.set('app-update-snoozed-on', '2026-12-14');
+      renderProbe(() => jsonResponse(sampleRelease()), { path: '/putaway' });
+
+      await waitFor(() =>
+        expect(screen.getByTestId('decision')).toHaveTextContent('optional snoozed'),
+      );
+
+      act(() => {
+        vi.advanceTimersByTime(60_000);
+      });
+
+      await waitFor(() => expect(screen.getByTestId('decision')).toHaveTextContent(/^optional$/));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('미루면 공장 날짜를 저장하고 그날은 snoozed 다', async () => {
     keystore.token = 'tok-1';
     renderProbe(() => jsonResponse(sampleRelease()));

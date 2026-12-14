@@ -18,9 +18,10 @@ const OptionalUpdateBanner = ({
   release: MobileRelease;
   snooze: () => Promise<void>;
 }) => {
-  const runner = useUpdateRunner(release);
-  const { pending, rejected, flush } = useOutbox();
-  const blocked = updateBlockedByOutbox(pending);
+  const runner = useUpdateRunner(release, { stopWhenLeft: true });
+  const { rejected, flush } = useOutbox();
+  const { blocked, pending } = runner;
+  const waiting = updateBlockedByOutbox(pending);
 
   return (
     <AlertBanner
@@ -43,7 +44,7 @@ const OptionalUpdateBanner = ({
               {t.openSettings}
             </Button>
           ) : null}
-          {blocked ? (
+          {waiting ? (
             <Button variant="outlined" size="lg" onClick={() => void flush()}>
               {t.sendNow}
             </Button>
@@ -54,7 +55,7 @@ const OptionalUpdateBanner = ({
         </div>
       }
     >
-      {blocked ? <p>{t.sendFirst(pending)}</p> : null}
+      {waiting ? <p>{t.sendFirst(pending)}</p> : null}
       {rejected.length === 0 ? null : <p>{t.rejectedKept(rejected.length)}</p>}
       <UpdatePhaseLine phase={runner.phase} />
     </AlertBanner>

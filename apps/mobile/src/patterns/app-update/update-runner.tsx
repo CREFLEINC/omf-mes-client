@@ -1,9 +1,11 @@
 import type { MobileRelease } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { useApiClient } from '../api-context';
 import { readDeviceToken } from '../device-token';
+import { useOutbox } from '../outbox';
+import { updateBlockedByOutbox } from './decide';
 import { useAppUpdater, type DownloadError, type DownloadFailure } from './native';
 
 export type UpdatePhase =
@@ -17,6 +19,8 @@ export type UpdatePhase =
 export interface UpdateRunner {
   phase: UpdatePhase;
   busy: boolean;
+  blocked: boolean;
+  pending: number;
   start(): void;
   openSettings(): void;
 }
@@ -68,12 +72,32 @@ export const primaryLabel = (phase: UpdatePhase): string => {
   return t.update;
 };
 
-export const useUpdateRunner = (release: MobileRelease): UpdateRunner => {
+export interface UpdateRunnerOptions {
+  stopWhenLeft?: boolean;
+}
+
+export const useUpdateRunner = (
+  release: MobileRelease,
+  { stopWhenLeft = false }: UpdateRunnerOptions = {},
+): UpdateRunner => {
   const updater = useAppUpdater();
   const { baseUrl } = useApiClient();
+  const { loaded, pending } = useOutbox();
+  const blocked = !loaded || updateBlockedByOutbox(pending);
   const [phase, setPhase] = useState<UpdatePhase>(IDLE);
   const downloaded = useRef<{ versionCode: number; path: string } | null>(null);
   const running = useRef(false);
+  const blockedNow = useRef(blocked);
+  blockedNow.current = blocked;
+  const present = useRef(true);
+
+  useEffect(() => {
+    present.current = true;
+
+    return () => {
+      present.current = false;
+    };
+  }, []);
 
   const fetchPackage = useCallback(async (): Promise<string | null> => {
     const kept = downloaded.current;
@@ -111,12 +135,21 @@ export const useUpdateRunner = (release: MobileRelease): UpdateRunner => {
 
   const installPackage = useCallback(
     async (path: string) => {
+      if (stopWhenLeft && !present.current) return;
+
+      if (blockedNow.current) {
+        setPhase(IDLE);
+        return;
+      }
+
       const allowed = await updater.canInstall().catch(() => false);
 
       if (!allowed) {
         setPhase({ step: 'needs-permission' });
         return;
       }
+
+      if (stopWhenLeft && !present.current) return;
 
       setPhase({ step: 'installing' });
 
@@ -129,11 +162,11 @@ export const useUpdateRunner = (release: MobileRelease): UpdateRunner => {
         setPhase({ step: 'install-failed' });
       }
     },
-    [updater],
+    [stopWhenLeft, updater],
   );
 
   const start = useCallback(() => {
-    if (running.current) return;
+    if (running.current || blockedNow.current) return;
     running.current = true;
 
     void (async () => {
@@ -152,7 +185,7 @@ export const useUpdateRunner = (release: MobileRelease): UpdateRunner => {
 
   const busy = phase.step === 'downloading' || phase.step === 'installing';
 
-  return { phase, busy, start, openSettings };
+  return { phase, busy, blocked, pending, start, openSettings };
 };
 
 export const UpdatePhaseLine = ({ phase }: { phase: UpdatePhase }) => {
