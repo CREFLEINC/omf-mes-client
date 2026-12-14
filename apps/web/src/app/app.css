@@ -2088,12 +2088,6 @@ div.inspection-standard-cell-input > div {
   cursor: pointer;
 }
 
-.inspection-standard-plan-rows
-  tbody
-  td:nth-child(n):nth-child(n):nth-child(n):has(> .inspection-standard-status-cell) {
-  text-align: left;
-}
-
 .inspection-standard-plan-rows tbody tr:nth-child(n):hover {
   background: var(--state-hover-neutral);
 }
@@ -18878,10 +18872,6 @@ main:has(> .notification-center-pane) > .page-crumb-bar {
 .iqc-inspection-panes td:not(dialog *),
 .iqc-inspection-panes td[data-align]:not(dialog *) {
   text-align: center;
-}
-
-.iqc-inspection-panes td:not(dialog *):has(> .iqc-inspection-status-cell) {
-  text-align: left;
 }
 
 .iqc-inspection-panes td .field-note {
@@ -42423,10 +42413,6 @@ main > .pane.notification-center-pane {
   padding: var(--space-2) var(--space-3);
   text-align: center;
   white-space: nowrap;
-}
-
-.approval-inbox-progress-table td.approval-inbox-progress-status {
-  text-align: left;
 }
 
 .approval-inbox-progress-table tbody tr + tr > td {

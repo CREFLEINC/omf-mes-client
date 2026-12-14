@@ -133,11 +133,9 @@ export const VersionPane = ({
         const status = resolveVersionStatus(row.statusCode);
 
         return (
-          <span className="inspection-standard-status-cell">
-            <Chip variant="status" status={status.tone}>
-              {status.label}
-            </Chip>
-          </span>
+          <Chip variant="status" status={status.tone}>
+            {status.label}
+          </Chip>
         );
       },
     },

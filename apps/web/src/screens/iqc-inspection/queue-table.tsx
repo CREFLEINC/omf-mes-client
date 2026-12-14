@@ -119,21 +119,17 @@ const columnsOf = (
       const inboundStatus = row.inbound === null ? null : inboundStatusOf(row, row.inbound);
       if (inboundStatus !== null) {
         return (
-          <span className="iqc-inspection-status-cell">
-            <Chip variant="status" size="sm" status={INBOUND_STATUS_TONE[inboundStatus]}>
-              {ti.status[inboundStatus]}
-            </Chip>
-          </span>
+          <Chip variant="status" size="sm" status={INBOUND_STATUS_TONE[inboundStatus]}>
+            {ti.status[inboundStatus]}
+          </Chip>
         );
       }
       const badge = toStatusBadge(row.statusCode, row.skipBasisCode);
 
       return (
-        <span className="iqc-inspection-status-cell">
-          <Chip variant="status" size="sm" status={badge.tone}>
-            {badge.label}
-          </Chip>
-        </span>
+        <Chip variant="status" size="sm" status={badge.tone}>
+          {badge.label}
+        </Chip>
       );
     },
   },
@@ -250,15 +246,12 @@ const columnsOf = (
           key: 'overallJudgment',
           header: ti.columns.overallJudgment,
           width: '96px',
-          render: (row) => (
-            <span className="iqc-inspection-status-cell">
-              {row.inbound === null ? (
-                <span className="iqc-inbound-queue-none">—</span>
-              ) : (
-                <InboundJudgmentCell row={row} inbound={row.inbound} />
-              )}
-            </span>
-          ),
+          render: (row) =>
+            row.inbound === null ? (
+              <span className="iqc-inbound-queue-none">—</span>
+            ) : (
+              <InboundJudgmentCell row={row} inbound={row.inbound} />
+            ),
         } satisfies Column<InspectionQueueRow>,
       ]
     : []),

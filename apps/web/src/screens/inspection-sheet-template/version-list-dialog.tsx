@@ -41,11 +41,7 @@ export const TemplateVersionListDialog = ({
     {
       key: 'status',
       header: t.columns.status,
-      render: (row) => (
-        <span className="inspection-standard-status-cell">
-          <TemplateStatusChip size="sm" statusCode={row.statusCode} />
-        </span>
-      ),
+      render: (row) => <TemplateStatusChip size="sm" statusCode={row.statusCode} />,
     },
     {
       key: 'confirmedAt',
