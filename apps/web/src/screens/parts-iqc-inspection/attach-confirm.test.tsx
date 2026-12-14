@@ -302,4 +302,24 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     expect(drawer.getByText(t.drawer.fileRequired)).toBeInTheDocument();
     expect(posts).toEqual([]);
   });
+
+  it('첨부 파일 「LOT 연결」로 붙인 LOT 은 자재 관리 LOT 매칭에 들어가, [임시 저장]이 매칭 없음으로 막히지 않는다', async () => {
+    const { posts } = mount();
+    const drawer = await openAdd();
+
+    await userEvent.click(
+      await drawer.findByRole('button', { name: t.attachments.linkLabel('request-only.pdf') }),
+    );
+    const dialog = within(await screen.findByRole('dialog', { name: t.attachments.linkTitle }));
+    await userEvent.click(dialog.getByRole('checkbox', { name: lot(1).lotNo }));
+    await userEvent.click(dialog.getByRole('button', { name: t.attachments.save }));
+
+    await waitFor(() => expect(drawer.getByRole('checkbox', { name: lot(2).lotNo })).toBeChecked());
+    expect(drawer.getByRole('checkbox', { name: lot(1).lotNo })).not.toBeChecked();
+    expect(drawer.queryByText(t.drawer.matchRequired)).toBeNull();
+
+    await userEvent.click(drawer.getByRole('button', { name: messages.iqcInspection.result.save }));
+    await waitFor(() => expect(posts).toContain('/quality/inspection-results'));
+    expect(screen.queryByText(t.drawer.matchRequired)).toBeNull();
+  });
 });

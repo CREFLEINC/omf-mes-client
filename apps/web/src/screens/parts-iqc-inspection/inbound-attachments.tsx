@@ -121,6 +121,7 @@ export const InboundAttachmentTable = ({
   action,
   requestLabel = '-',
   staged,
+  onLinked,
 }: {
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
@@ -129,6 +130,8 @@ export const InboundAttachmentTable = ({
   action?: ReactNode;
   requestLabel?: string;
   staged?: { files: readonly File[]; lotIds: readonly number[]; onRemove: (index: number) => void };
+  /** 「LOT 연결」로 붙인 LOT — 결과 창은 이 LOT 을 매칭에 더한다(#493). */
+  onLinked?: (lotIds: number[]) => void;
 }) => {
   const { client } = useApiClient();
   const list = useLotAttachments(inspectionRequestId, lots);
@@ -280,6 +283,7 @@ export const InboundAttachmentTable = ({
           inspectionRequestId={inspectionRequestId}
           lots={lots}
           uomCode={uomCode}
+          {...(onLinked === undefined ? {} : { onLinked })}
           onClose={() => setLinking(null)}
         />
       )}
@@ -292,12 +296,14 @@ const LinkLotsDialog = ({
   inspectionRequestId,
   lots,
   uomCode,
+  onLinked,
   onClose,
 }: {
   attachment: Attachment;
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
   uomCode: string;
+  onLinked?: (lotIds: number[]) => void;
   onClose: () => void;
 }) => {
   const { client } = useApiClient();
@@ -336,6 +342,7 @@ const LinkLotsDialog = ({
       return;
     }
     toast.show({ variant: 'success', description: t.linked(lotIds.length) });
+    onLinked?.(lotIds);
     onClose();
   };
 

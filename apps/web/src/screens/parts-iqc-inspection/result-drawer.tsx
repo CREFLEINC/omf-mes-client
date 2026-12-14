@@ -33,7 +33,11 @@ export interface ResultDrawerProps {
   }) => ReactNode;
   onClose: () => void;
   onSaved: () => void;
-  attachments?: (matchedLotIds: readonly number[], staged: StagedAttachments) => ReactNode;
+  attachments?: (
+    matchedLotIds: readonly number[],
+    staged: StagedAttachments,
+    onLinked: (lotIds: number[]) => void,
+  ) => ReactNode;
   fileOnMatched?: (matchedLotIds: readonly number[]) => boolean;
   onSavedAndConfirm?: () => void;
 }
@@ -79,11 +83,17 @@ export const ResultDrawer = ({
   const [savedResultId, setSavedResultId] = useState<number | null>(resultId);
   const [pinnedSeqNo] = useState(seqNo);
   const latest = useRef({ matched, reason });
+  const matchChange = useRef<((lotIds: number[]) => void) | null>(null);
   latest.current = { matched, reason };
   const matchDirty =
     matched.length !== base.match.length || matched.some((id) => !base.match.includes(id));
 
   const lots = inspection.lots ?? [];
+  /** 첨부 파일의 「LOT 연결」은 곧 자재 관리 LOT 매칭이다 — 연결한 LOT 을 매칭에 더한다. */
+  const linkToMatch = (lotIds: number[]): void => {
+    const next = [...new Set([...latest.current.matched, ...lotIds])];
+    (matchChange.current ?? setMatched)(next);
+  };
   const staged = useStagedAttachments(inspection.inspectionRequestId, lots);
   const dirty = formDirty || matchDirty || reason !== base.reason || staged.files.length > 0;
 
@@ -150,28 +160,31 @@ export const ResultDrawer = ({
               drawer: {
                 seqNo: pinnedSeqNo,
                 matchedLotIds: matched,
-                matchField: (onMatchChange) => (
-                  <>
-                    <LotMatchField
-                      layout="table"
-                      lots={lots}
-                      uomCode={uomCode}
-                      value={matched}
-                      error={matchError}
-                      onChange={onMatchChange}
-                    />
-                    {needsReason && judgment !== null ? (
-                      <ReinspectionReasonField
-                        overridden={overridden}
-                        lotNoOf={lotNoOf}
-                        judgmentCode={judgment}
-                        value={reason}
-                        error={reasonError}
-                        onChange={setReason}
+                matchField: (onMatchChange) => {
+                  matchChange.current = onMatchChange;
+                  return (
+                    <>
+                      <LotMatchField
+                        layout="table"
+                        lots={lots}
+                        uomCode={uomCode}
+                        value={matched}
+                        error={matchError}
+                        onChange={onMatchChange}
                       />
-                    ) : null}
-                  </>
-                ),
+                      {needsReason && judgment !== null ? (
+                        <ReinspectionReasonField
+                          overridden={overridden}
+                          lotNoOf={lotNoOf}
+                          judgmentCode={judgment}
+                          value={reason}
+                          error={reasonError}
+                          onChange={setReason}
+                        />
+                      ) : null}
+                    </>
+                  );
+                },
                 setMatchedLotIds: setMatched,
                 onJudgmentChange: setJudgment,
                 validate,
@@ -183,7 +196,9 @@ export const ResultDrawer = ({
                   setSavedResultId(inspectionResultId);
                   setBase({ match: [...latest.current.matched], reason: latest.current.reason });
                 },
-                ...(attachments === undefined ? {} : { attachments: attachments(matched, staged) }),
+                ...(attachments === undefined
+                  ? {}
+                  : { attachments: attachments(matched, staged, linkToMatch) }),
                 fileOnMatched:
                   (fileOnMatched?.(matched) ?? false) ||
                   (staged.files.length > 0 && matched.length > 0),

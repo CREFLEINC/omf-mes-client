@@ -620,13 +620,14 @@ export const InboundDetail = ({
           fileOnMatched={(matchedLotIds) =>
             !attachmentList.isPending && hasFileOnLots(attachmentList.rows, lots, matchedLotIds)
           }
-          attachments={(matchedLotIds, staged) => (
+          attachments={(matchedLotIds, staged, onLinked) => (
             <InboundAttachmentTable
               inspectionRequestId={inspectionRequestId}
               lots={lots}
               uomCode={uomCode}
               canLink={!confirmed}
               staged={{ files: staged.files, lotIds: matchedLotIds, onRemove: staged.remove }}
+              onLinked={onLinked}
               action={
                 <DirectAttachButton
                   onPick={staged.add}
