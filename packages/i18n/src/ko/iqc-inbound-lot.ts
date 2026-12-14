@@ -174,6 +174,10 @@ export const iqcInboundLot = {
     reasonLine: (lotTail: string, seqNo: number, before: string, after: string) =>
       `LOT ${lotTail}: ${seqNo}회차 ${before} → 이 회차 ${after}`,
     reasonRequired: '재검 사유를 고르세요',
+    fileUnlocked:
+      '매칭한 LOT에 첨부 파일이 있어 검사 항목을 다 입력하지 않아도 판정할 수 있습니다. 입력한 항목만 저장됩니다.',
+    fileRequired:
+      '검사 항목을 모두 입력하거나, 자재 관리 LOT을 매칭하고 그 LOT에 파일을 첨부하세요. LOT 매칭 없이 첨부한 파일로는 확정할 수 없습니다.',
     reasonLoadFailed: '재검 사유 목록을 불러오지 못했습니다.',
     ruleErrors: {
       MATCHED_LOT_REQUIRED: '자재 관리 LOT를 1개 이상 고르세요',

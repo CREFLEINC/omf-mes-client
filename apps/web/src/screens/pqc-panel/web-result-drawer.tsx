@@ -16,6 +16,11 @@ import { useSession } from '../../patterns/session';
 import { TimeField, type TimeFieldLabels } from '../../patterns/time-field';
 import { PlanViewLauncher } from '../iqc-inspection/plan-view-launcher';
 import { historyReducer, startHistory, type FormHistory } from '../parts-iqc-inspection/form-state';
+import {
+  DirectAttachButton,
+  InboundAttachmentTable,
+  useLotAttachments,
+} from '../parts-iqc-inspection/inbound-attachments';
 import type { CodeOption } from '../pqc-inspection/code-options';
 import { toConfirmBlockedReason } from '../pqc-inspection/confirm-gate';
 import { EMPTY_COVERAGE_DRAFT } from '../pqc-inspection/coverage';
@@ -75,6 +80,8 @@ interface DrawerForm {
 }
 
 const toOffset = (local: string): string => `${local}:00${PLANT_UTC_OFFSET}`;
+
+const NO_LOTS: [] = [];
 
 const newDraftOf = (targetQty: number): QuantityDraft =>
   targetQty > 0 ? { ...EMPTY_QUANTITY_DRAFT, accepted: String(targetQty) } : EMPTY_QUANTITY_DRAFT;
@@ -224,12 +231,16 @@ export const PqcWebResultDrawer = ({
       remarks: '',
     }));
 
+  const requestFiles = useLotAttachments(target.inspectionRequestId, NO_LOTS);
+  const hasFile = !requestFiles.isPending && requestFiles.rows.length > 0;
+  const allJudged = isAllJudged(rows, form.drafts);
   const blockedReason = toConfirmBlockedReason({
     isConfirmed: false,
     canInputInspection: true,
     totals: toTotals(form.draft, inspectedQty),
     judgment: form.judgment,
-    isAllJudged: isAllJudged(rows, form.drafts),
+    isAllJudged: allJudged,
+    hasFile,
   });
   const submitBlocked =
     isSending ||
@@ -406,6 +417,25 @@ export const PqcWebResultDrawer = ({
                     </div>
                   </div>
                 }
+                beforeJudgment={
+                  <section className="iqc-result-sec">
+                    <InboundAttachmentTable
+                      inspectionRequestId={target.inspectionRequestId}
+                      lots={NO_LOTS}
+                      uomCode={uomCode ?? ''}
+                      canLink={false}
+                      requestLabel={t.requestFile}
+                      action={
+                        <DirectAttachButton
+                          inspectionRequestId={target.inspectionRequestId}
+                          lots={NO_LOTS}
+                          lotIds={NO_LOTS}
+                          disabled={isSending}
+                        />
+                      }
+                    />
+                  </section>
+                }
                 judgmentBelow={
                   planVersionId === null ? (
                     <div className="field-cell pqc-web-remarks-field">
@@ -424,6 +454,11 @@ export const PqcWebResultDrawer = ({
                         }}
                       />
                     </div>
+                  ) : !allJudged && hasFile ? (
+                    <p className="iqc-inspection-action-note" data-tone="info" role="status">
+                      <Icon name="info" size={16} aria-hidden />
+                      {t.fileUnlocked}
+                    </p>
                   ) : undefined
                 }
               />

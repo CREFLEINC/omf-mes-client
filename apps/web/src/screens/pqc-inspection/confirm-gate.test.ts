@@ -80,4 +80,17 @@ describe('toConfirmBlockedReason — 막힌 사유를 하나로 좁힌다', () =
 
     expect(new Set(reasons).size).toBe(reasons.length);
   });
+
+  it('#493 항목이 덜 판정돼도 검사 건에 첨부 파일이 있으면 막지 않는다', () => {
+    expect(toConfirmBlockedReason({ ...OPEN, isAllJudged: false, hasFile: true })).toBeNull();
+    expect(toConfirmBlockedReason({ ...OPEN, isAllJudged: false, hasFile: false })).toBe(
+      t.confirmBlockedByItems,
+    );
+  });
+
+  it('#493 첨부 파일이 있어도 종합 판정 · 수량은 그대로 본다', () => {
+    expect(
+      toConfirmBlockedReason({ ...OPEN, isAllJudged: false, hasFile: true, judgment: '' }),
+    ).toBe(t.confirmBlockedByJudgment);
+  });
 });

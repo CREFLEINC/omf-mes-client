@@ -385,6 +385,10 @@ export const oqcInspection = {
       planVersionNote:
         '변경한 검사 기준은 새로 발행되는 출하 검사 건부터 적용됩니다. 이미 발행된 건에는 발행 당시의 기준이 적용됩니다.',
       noPlan: '적용된 검사 기준이 없습니다. 종합 판정만 입력하세요.',
+      fileUnlocked:
+        '매칭한 피킹 LOT에 첨부 파일이 있어 검사 항목을 다 입력하지 않아도 판정할 수 있습니다. 입력한 항목만 저장됩니다.',
+      fileRequired:
+        '검사 항목을 모두 입력하거나, 피킹 LOT을 매칭하고 그 LOT에 파일을 첨부하세요. LOT 매칭 없이 첨부한 파일로는 확정할 수 없습니다.',
       inspectedQtyHint: '매칭한 피킹 LOT 수량의 합입니다.',
     },
   },

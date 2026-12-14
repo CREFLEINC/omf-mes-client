@@ -7,6 +7,7 @@ import { InspectionGuideNotice } from '../../patterns/inspection-guide';
 import { SaveErrorBanner } from '../../patterns/master';
 import { toApiError } from '../../patterns/request';
 import { CODE_GROUPS, toCodeOptions } from '../pqc-inspection/code-options';
+import { useLotAttachments } from '../parts-iqc-inspection/inbound-attachments';
 import { toConfirmBlockedReason } from '../pqc-inspection/confirm-gate';
 import { EMPTY_COVERAGE_DRAFT } from '../pqc-inspection/coverage';
 import { settleDisposition, type DispositionState } from '../pqc-inspection/disposition';
@@ -65,6 +66,7 @@ import { PqcWebResults } from './web-results';
 import { WebSummary } from './web-summary';
 
 const t = messages.pqcInspection;
+const NO_LOTS: [] = [];
 
 const REQUEST_COMPLETED = 'COMPLETED';
 const EMPTY_FIELD_ERRORS: Record<string, string> = {};
@@ -107,6 +109,7 @@ export const PqcPanel = ({
   const latestRoundQuery = useLatestRound(inspectionRequestId);
   const latestRound = latestRoundQuery.data ?? null;
   const allRounds = useRounds(inspectionRequestId);
+  const requestFiles = useLotAttachments(inspectionRequestId, NO_LOTS);
   const savedRound =
     latestRound !== null &&
     (latestRound.statusCode === RESULT_STATUS.draft ||
@@ -416,6 +419,7 @@ export const PqcPanel = ({
             totals: toTotals(savedQty, draftRound?.inspectedQty ?? 0),
             judgment: savedJudgment,
             isAllJudged: isAllJudged(rows, savedDrafts),
+            hasFile: !requestFiles.isPending && requestFiles.rows.length > 0,
           });
     const confirmWeb = (): void => {
       if (draftRound === null || lockedReason !== null || webConfirmBlocked !== null) return;

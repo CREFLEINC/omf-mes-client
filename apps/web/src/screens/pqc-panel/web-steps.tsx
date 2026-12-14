@@ -81,6 +81,7 @@ export interface PqcWebStepsProps {
   onDispositionChange: (choice: DispositionState) => void;
   isLocked: boolean;
   judgmentBelow?: ReactNode;
+  beforeJudgment?: ReactNode;
   infoTop?: ReactNode;
   inspectedAtField?: ReactNode;
 }
@@ -109,6 +110,7 @@ export const PqcWebSteps = ({
   onDispositionChange,
   isLocked,
   judgmentBelow,
+  beforeJudgment,
   infoTop,
   inspectedAtField,
 }: PqcWebStepsProps) => {
@@ -230,6 +232,7 @@ export const PqcWebSteps = ({
           footer={null}
         />
       )}
+      {beforeJudgment}
       <section className="iqc-result-sec parts-iqc-card" aria-label={t.judgmentBox}>
         <div className="iqc-result-verdict" data-judgment={judgment || undefined}>
           <h3 className="parts-iqc-sub-title">

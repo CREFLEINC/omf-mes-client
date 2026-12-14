@@ -684,6 +684,7 @@ export interface InspectionFormDrawer {
   onSaved: () => void;
   onDraftSaved: (inspectionResultId: number) => void;
   attachments?: ReactNode;
+  fileOnMatched?: boolean;
   onSavedAndConfirm?: () => void;
 }
 
@@ -920,7 +921,9 @@ const InspectionForm = (props: FormProps) => {
       : (dimensionResults[index]?.outCount ?? 0);
     return rejectedRows > acceptanceOf(item, versionAcceptance);
   });
-  const overall = chosen ?? suggested;
+  const fileUnlock = props.drawer?.fileOnMatched === true;
+  const itemsPending = props.drawer != null && !noPlan && suggested === null;
+  const overall = itemsPending && !fileUnlock ? null : (chosen ?? suggested);
   const rejected = overall === 'REJECTED';
   const defectChoices = useDefectChoices(version?.inspectionPlanVersionId ?? null, rejected);
   const defectsIncomplete = rejected && hasIncompleteDefectRow(defectRows);
@@ -1459,7 +1462,7 @@ const InspectionForm = (props: FormProps) => {
               <VerdictButtons
                 label={t.verdict.overall}
                 value={overall}
-                disabled={(suggested === null && !noPlan) || submit.isSaving}
+                disabled={(suggested === null && !noPlan && !fileUnlock) || submit.isSaving}
                 onChange={setChosen}
               />
               {suggested === null ? null : (
@@ -1472,6 +1475,18 @@ const InspectionForm = (props: FormProps) => {
                 </span>
               )}
             </div>
+            {itemsPending ? (
+              <p
+                className="iqc-inspection-action-note"
+                data-tone={fileUnlock ? 'info' : 'warning'}
+                role="status"
+              >
+                <Icon name={fileUnlock ? 'info' : 'warning'} size={16} aria-hidden />
+                {fileUnlock
+                  ? messages.iqcInboundLot.drawer.fileUnlocked
+                  : messages.iqcInboundLot.drawer.fileRequired}
+              </p>
+            ) : null}
             {reasonField}
             {defectBlock}
           </section>

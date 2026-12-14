@@ -56,6 +56,7 @@ interface RenderOptions {
   holdSave?: boolean;
   queueItems?: object[];
   noProduction?: boolean;
+  requestFiles?: string[];
 }
 
 const renderScreen = (options: RenderOptions = {}) => {
@@ -171,6 +172,21 @@ const renderScreen = (options: RenderOptions = {}) => {
     }
     if (path === '/quality/inspection-results/9101/measurements') {
       return jsonResponse({ items: [], page: { page: 1, size: 500, total: 0 } });
+    }
+    if (path === '/app/attachments' && request.method === 'GET') {
+      const items =
+        url.searchParams.get('targetTypeCode') === 'INSPECTION_REQUEST'
+          ? (options.requestFiles ?? []).map((fileName, index) => ({
+              attachmentId: 9500 + index,
+              targetId: 7101,
+              fileName,
+              contentType: 'application/pdf',
+              byteSize: 2048,
+              uploadedAt: '2026-10-16T01:00:00Z',
+              uploadedBy: 9,
+            }))
+          : [];
+      return jsonResponse({ items });
     }
     if (path === '/quality/inspection-results' && request.method === 'POST') {
       saves.push(request.clone());
@@ -576,6 +592,22 @@ describe('PqcInspectionRegisterScreen (W-03-11)', () => {
 
     await user.click(judgmentButton(drawer, '불합격'));
     expect(await drawer.findByRole('radio', { name: pqc.disposition.scrap })).not.toBeChecked();
+  });
+
+  it('#493 결과 창에 검사 건 첨부 파일 표와 [파일 첨부]가 있고, 올린 파일은 「검사 건 전체」로 보인다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ requestFiles: ['공정검사성적서.pdf'] });
+    const pane = await openRequest(user);
+    const drawer = await openAddDrawer(user, pane);
+
+    const table = await drawer.findByRole('table', {
+      name: messages.iqcInboundLot.attachments.tableTitle,
+    });
+    const row = (await within(table).findByText('공정검사성적서.pdf')).closest('tr') as HTMLElement;
+    expect(row).toHaveTextContent(web.requestFile);
+    expect(
+      drawer.getByRole('button', { name: messages.iqcInboundLot.attachments.open }),
+    ).toBeEnabled();
   });
 
   it('[제출]은 필수 칸이 차야 눌리고, 작성중(DRAFT)으로 바로 저장한다 — 사번 헤더를 싣지 않는다(#356)', async () => {

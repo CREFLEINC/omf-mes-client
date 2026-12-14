@@ -1,0 +1,248 @@
+import { messages } from '@omf-mes/i18n';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
+
+import { SessionProvider, type Session } from '../../patterns/session';
+import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+
+const detailOf = vi.hoisted(() => ({
+  value: null as unknown,
+  slow: false,
+  specs: [] as unknown[],
+}));
+
+const done = <T,>(data: T) => ({
+  data,
+  isPending: false,
+  isError: false,
+  isSuccess: true,
+  error: null,
+  refetch: () => Promise.resolve({ data }),
+});
+
+vi.mock('../iqc-inspection/queries', async (importOriginal) => {
+  const { useEffect, useState } = await import('react');
+
+  return {
+    ...(await importOriginal<typeof import('../iqc-inspection/queries')>()),
+    useInspectionRequestDetail: () => {
+      const [ready, setReady] = useState(!detailOf.slow);
+      useEffect(() => {
+        if (ready) return undefined;
+        const id = setTimeout(() => setReady(true), 0);
+        return () => clearTimeout(id);
+      }, [ready]);
+      return ready
+        ? done(detailOf.value)
+        : {
+            data: undefined,
+            isPending: true,
+            isError: false,
+            isSuccess: false,
+            error: null,
+            refetch: () => Promise.resolve({ data: undefined }),
+          };
+    },
+    useInspectionRounds: () => done([]),
+    useInspectionItemSpecs: () => done(detailOf.specs),
+    useDefectCodes: () => done([]),
+    useRejectedLotFollowUp: () => done(undefined),
+    useMeasurements: () => done([]),
+  };
+});
+
+vi.mock('./queries', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./queries')>()),
+  usePlanVersion: () =>
+    done({
+      inspectionPlanVersionId: 3,
+      inspectionPlanId: 4,
+      samplingMethodCode: 'FIXED',
+      samplingQty: 5,
+      samplingRatio: null,
+      acceptanceNumber: 0,
+      aqlValue: null,
+    }),
+  useInspectionPlan: () =>
+    done({ inspectionPlanCode: 'TST-PLAN', inspectionPlanName: '합성 기준' }),
+  useDrawings: () => done([]),
+  useInboundInfo: () => done({ supplierLabel: '합성 공급사', receivedAt: null }),
+}));
+
+vi.mock('../iqc-inspection/reference-lookup', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../iqc-inspection/reference-lookup')>()),
+  useItemNames: () => ({ partsOf: () => ({ code: 'TST-ITEM', name: '합성 자재' }) }),
+  useLotNumbers: () => ({ labelOf: () => 'TST-LOT-0001' }),
+}));
+
+vi.mock('../iqc-inspection/uom-lookup', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../iqc-inspection/uom-lookup')>()),
+  useUomLookup: () => ({ codeOf: () => 'EA' }),
+}));
+
+vi.mock('../inspection-documents/attachment-panel', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../inspection-documents/attachment-panel')>()),
+  useAttachments: () => done([]),
+}));
+
+vi.mock('../../patterns/inspection-guide', () => ({ InspectionGuideNotice: () => null }));
+
+const { InspectionDetail } = await import('./inspection-detail');
+
+const p = messages.partsIqcInspection;
+const t = messages.iqcInboundLot;
+
+const session: Session = {
+  userId: 8101,
+  loginId: 'TST-LOGIN-01',
+  userName: '합성 사용자',
+  scopes: [{ businessUnitId: 8301 }],
+  mustChangePassword: false,
+  roles: [],
+  permissions: ['W-01-01', 'W-01-15'],
+  worker: { workerNo: '900028', workerName: '합성 검사자' },
+} as unknown as Session;
+
+const request = {
+  inspectionRequestId: 501,
+  inspectionRequestNo: 'TST-REQ-0501',
+  inspectionTypeCode: 'IQC',
+  inspectionPlanVersionId: 3,
+  lotId: null,
+  itemId: 31,
+  targetQty: 1000,
+  uomId: 1,
+  statusCode: 'IN_PROGRESS',
+  requestedAt: '2099-11-11T01:00:00Z',
+  fourMChange: null,
+  skipBasisCode: null,
+  aqlPlan: null,
+  targetTypeCode: 'INBOUND_LOT',
+};
+
+const lot = (lotId: number) => ({
+  lotId,
+  lotNo: `TST-ITEM|1000|991111|TS01|${String(lotId).padStart(4, '0')}`,
+  lotQty: 1000,
+  package: null,
+  statusCode: 'INSPECTION_PENDING',
+  goodsReceived: false,
+});
+
+const attachment = (attachmentId: number, targetId: number, fileName: string) => ({
+  attachmentId,
+  targetId,
+  fileName,
+  contentType: 'application/pdf',
+  byteSize: 2048,
+  uploadedAt: '2099-11-11T01:00:00Z',
+  uploadedBy: 9,
+});
+
+const spec = (id: number, name: string) => ({
+  inspectionItemSpecId: id,
+  inspectionPlanVersionId: 3,
+  sequenceNo: id,
+  inspectionItemCode: `TST-VIS-${String(id)}`,
+  inspectionItemName: name,
+  dataTypeCode: 'BOOLEAN',
+  measurementCount: 1,
+  requiredFlag: true,
+  automaticJudgment: false,
+});
+
+/** LOT 0001 과 검사 의뢰에만 파일이 있다. LOT 0002 에는 없다. */
+const mount = () => {
+  detailOf.value = request;
+  detailOf.specs = [spec(1, '합성 외관'), spec(2, '합성 포장')];
+  renderWithProviders(
+    <SessionProvider>
+      <InspectionDetail
+        oa={false}
+        inspectionRequestId={501}
+        onSubmitted={() => undefined}
+        onDirtyChange={() => undefined}
+      />
+    </SessionProvider>,
+    {
+      session,
+      fetch: createStubFetch([
+        {
+          match: (r) => new URL(r.url).pathname === '/quality/inspection-requests/501',
+          respond: () =>
+            jsonResponse({
+              ...request,
+              targetId: 77,
+              inboundLotId: 77,
+              inboundLotNo: 'IL-20991111-0003',
+              versionNo: 5,
+              confirmedAt: null,
+              previewJudgmentCode: null,
+              lots: [lot(1), lot(2)],
+              results: [],
+              nextResultSeqNo: 1,
+            }),
+        },
+        {
+          match: (r) => r.method === 'GET' && new URL(r.url).pathname === '/app/attachments',
+          respond: (r) => {
+            const params = new URL(r.url).searchParams;
+            if (params.get('targetTypeCode') === 'INSPECTION_REQUEST')
+              return jsonResponse({ items: [attachment(20, 501, 'request-only.pdf')] });
+            return jsonResponse({
+              items: params.get('targetId') === '1' ? [attachment(11, 1, 'lot-1.pdf')] : [],
+            });
+          },
+        },
+        {
+          match: () => true,
+          respond: () => jsonResponse({ items: [], page: 1, size: 20, totalCount: 0 }),
+        },
+      ]),
+    },
+  );
+};
+
+const openAdd = async () => {
+  await userEvent.click(await screen.findByRole('button', { name: t.results.add }));
+  return within(await screen.findByRole('dialog'));
+};
+
+const verdictOf = (drawer: ReturnType<typeof within>) =>
+  within(drawer.getByRole('group', { name: p.verdict.overall }));
+
+describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의 첨부 파일 + 종합 판정이면 저장 · 확정', () => {
+  it('매칭 없이 검사 의뢰에만 파일이 있으면 종합 판정을 고를 수 없고 경고 안내가 보인다', async () => {
+    mount();
+    const drawer = await openAdd();
+
+    expect(await drawer.findByText(t.drawer.fileRequired)).toBeInTheDocument();
+    expect(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED })).toBeDisabled();
+    expect(drawer.getByRole('button', { name: t.drawer.save })).toBeDisabled();
+  });
+
+  it('파일 없는 LOT 0002 만 매칭하면 그대로 막힌다', async () => {
+    mount();
+    const drawer = await openAdd();
+
+    await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
+
+    expect(drawer.getByText(t.drawer.fileRequired)).toBeInTheDocument();
+    expect(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED })).toBeDisabled();
+  });
+
+  it('파일이 있는 LOT 0001 을 매칭하면 판정을 고를 수 있고 [저장]이 열린다 — 매칭을 풀면 다시 막힌다', async () => {
+    mount();
+    const drawer = await openAdd();
+
+    await userEvent.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
+    expect(await drawer.findByText(t.drawer.fileUnlocked)).toBeInTheDocument();
+    await userEvent.click(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED }));
+    expect(drawer.getByRole('button', { name: t.drawer.save })).toBeEnabled();
+
+    await userEvent.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
+    expect(drawer.getByText(t.drawer.fileRequired)).toBeInTheDocument();
+    expect(drawer.getByRole('button', { name: t.drawer.save })).toBeDisabled();
+  });
+});

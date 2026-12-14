@@ -61,6 +61,7 @@ interface Options {
   withItems?: boolean;
   savedMeasurements?: Record<number, unknown[]>;
   save?: (request: Request) => Response | undefined;
+  lotFiles?: readonly number[];
 }
 
 const renderShipmentOqc = (options: Options = {}) => {
@@ -138,6 +139,24 @@ const renderShipmentOqc = (options: Options = {}) => {
             : overallJudgmentCodeValues,
         ),
       );
+    }
+    if (path === '/app/attachments' && req.method === 'GET') {
+      const lotId = Number(url.searchParams.get('targetId'));
+      const items =
+        url.searchParams.get('targetTypeCode') === 'LOT' && options.lotFiles?.includes(lotId)
+          ? [
+              {
+                attachmentId: lotId,
+                targetId: lotId,
+                fileName: `lot-${String(lotId)}.pdf`,
+                contentType: 'application/pdf',
+                byteSize: 2048,
+                uploadedAt: '2099-11-11T01:00:00Z',
+                uploadedBy: 9,
+              },
+            ]
+          : [];
+      return jsonResponse({ items });
     }
     if (path === '/app/approval-requests') return jsonResponse({ items: [], page: pageOf(0) });
     if (req.method === 'GET') return jsonResponse({ message: '없음' }, { status: 404 });
@@ -290,6 +309,31 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     await user.click(drawer.getByRole('button', { name: s.drawer.save }));
 
     expect(writes).toHaveLength(0);
+  });
+
+  it('#493 항목을 비워도 파일이 있는 피킹 LOT 을 매칭하면 판정 · 저장이 열리고, 파일 없는 LOT 만이면 막힌다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderShipmentOqc({ withItems: true, lotFiles: [7002] });
+
+    const drawer = await openAddDrawer(user);
+    await user.click(drawer.getByRole('button', { name: s.drawer.selectNone }));
+    expect(drawer.getByText(s.drawer.fileRequired)).toBeInTheDocument();
+    await user.click(drawer.getByRole('checkbox', { name: 'P2611-0004' }));
+    expect(overallButton(drawer, 'ACCEPTED')).toBeDisabled();
+    expect(drawer.getByText(s.drawer.fileRequired)).toBeInTheDocument();
+
+    await user.click(drawer.getByRole('checkbox', { name: 'P2611-0002' }));
+    expect(await drawer.findByText(s.drawer.fileUnlocked)).toBeInTheDocument();
+    await pickOverall(user, drawer, 'ACCEPTED');
+    await user.click(drawer.getByRole('button', { name: s.drawer.save }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    const body = (await writes[0]?.json()) as {
+      matchedLotIds?: number[];
+      measurements?: unknown[];
+    };
+    expect(body.matchedLotIds).toEqual(expect.arrayContaining([7002, 7004]));
+    expect(body.measurements ?? []).toEqual([]);
   });
 
   it('[되돌리기]는 LOT 매칭 바꿈부터 한 칸씩 되돌리고 적은 값은 남긴다 — [다시 실행]이 다시 건다(omf-all-around#356)', async () => {

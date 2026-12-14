@@ -49,6 +49,12 @@ import {
   type FormSnapshot,
   type PartsIqcForm,
 } from '../parts-iqc-inspection/form-state';
+import {
+  DirectAttachButton,
+  hasFileOnLots,
+  InboundAttachmentTable,
+  useLotAttachments,
+} from '../parts-iqc-inspection/inbound-attachments';
 import { PlanNote, TIME_LABELS } from '../parts-iqc-inspection/inspection-detail';
 import {
   kindOf,
@@ -315,7 +321,10 @@ const ShipmentResultForm = ({
   const input = judgmentInputOf(form, inspectedQty);
   const suggested = noPlan ? null : suggestedJudgmentOf(input);
   const rejectedQty = rejectedQtyOf(input);
-  const overall = chosen ?? suggested;
+  const attachmentList = useLotAttachments(inspectionRequestId, lots);
+  const fileUnlock = !attachmentList.isPending && hasFileOnLots(attachmentList.rows, lots, matched);
+  const itemsPending = !noPlan && suggested === null;
+  const overall = itemsPending && !fileUnlock ? null : (chosen ?? suggested);
   const rejected = overall === 'REJECTED';
   const defectChoices = useDefectChoices(version?.inspectionPlanVersionId ?? null, rejected);
 
@@ -366,7 +375,7 @@ const ShipmentResultForm = ({
     inspectedQty <= 0 ||
     form.inspectedAt === '' ||
     overall === null ||
-    (suggested === null && !noPlan) ||
+    (itemsPending && !fileUnlock) ||
     manualUnjudged.length > 0 ||
     (rejected && hasIncompleteDefectRow(defectRows)) ||
     (needsReason && reason === null);
@@ -571,6 +580,23 @@ const ShipmentResultForm = ({
             </div>
           )}
 
+          <section className="iqc-result-sec">
+            <InboundAttachmentTable
+              inspectionRequestId={inspectionRequestId}
+              lots={lots}
+              uomCode={uomCode}
+              canLink={false}
+              action={
+                <DirectAttachButton
+                  inspectionRequestId={inspectionRequestId}
+                  lots={lots}
+                  lotIds={matched}
+                  disabled={matched.length === 0 || save.isSaving}
+                />
+              }
+            />
+          </section>
+
           <section className="iqc-result-sec" aria-labelledby={verdictId}>
             <div className="iqc-result-verdict">
               <h3 id={verdictId} className="parts-iqc-sub-title">
@@ -582,7 +608,7 @@ const ShipmentResultForm = ({
               <VerdictButtons
                 label={t.verdict.overall}
                 value={overall}
-                disabled={save.isSaving || (suggested === null && !noPlan)}
+                disabled={save.isSaving || (itemsPending && !fileUnlock)}
                 onChange={setChosen}
               />
               {suggested === null ? null : (
@@ -595,6 +621,16 @@ const ShipmentResultForm = ({
                 </span>
               )}
             </div>
+            {itemsPending ? (
+              <p
+                className="iqc-inspection-action-note"
+                data-tone={fileUnlock ? 'info' : 'warning'}
+                role="status"
+              >
+                <Icon name={fileUnlock ? 'info' : 'warning'} size={16} aria-hidden />
+                {fileUnlock ? d.fileUnlocked : d.fileRequired}
+              </p>
+            ) : null}
           </section>
 
           {rejected && (

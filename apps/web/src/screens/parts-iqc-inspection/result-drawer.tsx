@@ -33,6 +33,7 @@ export interface ResultDrawerProps {
   onClose: () => void;
   onSaved: () => void;
   attachments?: (matchedLotIds: readonly number[]) => ReactNode;
+  fileOnMatched?: (matchedLotIds: readonly number[]) => boolean;
   onSavedAndConfirm?: () => void;
 }
 
@@ -46,6 +47,7 @@ export const ResultDrawer = ({
   onClose,
   onSaved,
   attachments,
+  fileOnMatched,
   onSavedAndConfirm,
 }: ResultDrawerProps) => {
   const { client } = useApiClient();
@@ -180,6 +182,7 @@ export const ResultDrawer = ({
                   setBase({ match: [...latest.current.matched], reason: latest.current.reason });
                 },
                 ...(attachments === undefined ? {} : { attachments: attachments(matched) }),
+                fileOnMatched: fileOnMatched?.(matched) ?? false,
                 ...(onSavedAndConfirm === undefined ? {} : { onSavedAndConfirm }),
               },
             })}

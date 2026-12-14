@@ -10,6 +10,7 @@ export interface ConfirmGateInput {
   totals: QuantityTotals;
   judgment: string;
   isAllJudged: boolean;
+  hasFile?: boolean;
 }
 
 export const toConfirmBlockedReason = (input: ConfirmGateInput): string | null => {
@@ -17,7 +18,7 @@ export const toConfirmBlockedReason = (input: ConfirmGateInput): string | null =
   if (!input.canInputInspection) return t.confirmBlockedByTerminal;
   if (!canConfirm(input.totals)) return t.confirmBlockedByTotals;
   if (input.judgment === '') return t.confirmBlockedByJudgment;
-  if (!input.isAllJudged) return t.confirmBlockedByItems;
+  if (!input.isAllJudged && input.hasFile !== true) return t.confirmBlockedByItems;
 
   return null;
 };

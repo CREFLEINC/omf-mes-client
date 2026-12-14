@@ -56,6 +56,9 @@ export const pqcInspectionRegister = {
     noProductionResult: 'Không thể đánh giá vì chưa có kết quả sản xuất.',
     noStandardNote: 'Yêu cầu này chưa có tiêu chuẩn kiểm tra. Nhập nội dung kiểm tra nếu cần.',
     remarksPlaceholder: 'Nhập nội dung kiểm tra.',
+    fileUnlocked:
+      'Đã có tệp đính kèm nên có thể xác nhận dù chưa đánh giá hết hạng mục kiểm tra. Chỉ lưu các hạng mục đã nhập.',
+    requestFile: 'Toàn bộ yêu cầu kiểm tra',
     summary: {
       heading: 'Thông tin kiểm tra',
       inspectionRequestNo: 'Số yêu cầu',

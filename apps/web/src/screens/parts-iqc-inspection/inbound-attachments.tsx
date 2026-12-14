@@ -53,6 +53,15 @@ const fileKeyOf = (row: Attachment): string =>
     row.uploadedAt.slice(0, 16),
   ].join('|');
 
+export const hasFileOnLots = (
+  rows: readonly { lotNos: readonly string[] }[],
+  lots: readonly InspectionLotForward[],
+  lotIds: readonly number[],
+): boolean => {
+  const lotNos = lots.filter((lot) => lotIds.includes(lot.lotId)).map((lot) => lot.lotNo);
+  return rows.some((row) => row.lotNos.some((lotNo) => lotNos.includes(lotNo)));
+};
+
 export const useLotAttachments = (
   inspectionRequestId: number,
   lots: readonly InspectionLotForward[],
@@ -100,12 +109,14 @@ export const InboundAttachmentTable = ({
   uomCode,
   canLink,
   action,
+  requestLabel = '-',
 }: {
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
   uomCode: string;
   canLink: boolean;
   action?: ReactNode;
+  requestLabel?: string;
 }) => {
   const { client } = useApiClient();
   const list = useLotAttachments(inspectionRequestId, lots);
@@ -168,7 +179,7 @@ export const InboundAttachmentTable = ({
               {t.link}
             </Button>
           ) : (
-            '-'
+            requestLabel
           )
         ) : (
           <CutHint className="cut-hint-text iqc-inbound-attach-lots" text={row.lotNos.join(' ')}>

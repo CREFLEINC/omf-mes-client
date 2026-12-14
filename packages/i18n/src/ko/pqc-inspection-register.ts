@@ -57,6 +57,9 @@ export const pqcInspectionRegister = {
     noStandardNote:
       '이 의뢰에는 검사기준이 등록되어 있지 않습니다. 필요 시 검사 내용을 입력하세요.',
     remarksPlaceholder: '검사 내용을 입력하세요.',
+    fileUnlocked:
+      '첨부 파일이 있어 검사 항목을 다 판정하지 않아도 확정할 수 있습니다. 입력한 항목만 저장됩니다.',
+    requestFile: '검사 건 전체',
     summary: {
       heading: '검사 기본 정보',
       inspectionRequestNo: '의뢰번호',
