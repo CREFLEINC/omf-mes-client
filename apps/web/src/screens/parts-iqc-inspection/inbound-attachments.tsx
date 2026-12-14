@@ -360,7 +360,7 @@ const LinkLotsDialog = ({
 
   const save = async (): Promise<void> => {
     setTried(true);
-    if (lotIds.length === 0) return;
+    if (lotIds.length === 0 && relink === null) return;
     setSaving(true);
     setFailed(false);
     const result =
@@ -390,7 +390,10 @@ const LinkLotsDialog = ({
       setFailed(true);
       return;
     }
-    toast.show({ variant: 'success', description: t.linked(lotIds.length) });
+    toast.show({
+      variant: 'success',
+      description: lotIds.length === 0 ? t.unlinked : t.linked(lotIds.length),
+    });
     onLinked?.(lotIds);
     onClose();
   };
@@ -424,10 +427,21 @@ const LinkLotsDialog = ({
           uomCode={uomCode}
           value={lotIds}
           heading={t.lotHeading}
+          required={relink === null}
           disabled={saving}
           onChange={setLotIds}
         />
-        {tried && lotIds.length === 0 ? (
+        {relink !== null && lotIds.length === 0 ? (
+          <p
+            className="iqc-inspection-action-note attach-confirm-note"
+            data-tone="info"
+            role="status"
+          >
+            <Icon name="info" size={16} aria-hidden />
+            {t.unlinkNote}
+          </p>
+        ) : null}
+        {tried && lotIds.length === 0 && relink === null ? (
           <p className="field-error" role="alert">
             {t.lotRequired}
           </p>

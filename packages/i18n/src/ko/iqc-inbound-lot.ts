@@ -252,6 +252,8 @@ export const iqcInboundLot = {
     relinkLabel: (name: string) => `${name} 연결 LOT 수정`,
     lotRequired: '자재 관리 LOT를 1개 이상 고르세요',
     linked: (count: number) => `자재 관리 LOT ${count}개에 연결했습니다.`,
+    unlinked: '연결을 해제했습니다. 파일은 검사 건 전체 첨부로 남습니다.',
+    unlinkNote: 'LOT을 모두 빼면 연결이 해제되고, 파일은 검사 건 전체 첨부로 남습니다.',
     linkFailed: 'LOT에 연결하지 못했습니다. 다시 시도하세요.',
   },
   split: {

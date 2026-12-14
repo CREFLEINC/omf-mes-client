@@ -255,6 +255,9 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     relinkLabel: (name: string) => `Sửa LOT liên kết của ${name}`,
     lotRequired: 'Hãy chọn ít nhất 1 LOT quản lý vật tư',
     linked: (count: number) => `Đã liên kết với ${count} LOT quản lý vật tư.`,
+    unlinked: 'Đã hủy liên kết. Tệp vẫn được đính kèm cho cả yêu cầu kiểm tra.',
+    unlinkNote:
+      'Nếu bỏ hết LOT, liên kết sẽ bị hủy và tệp vẫn được đính kèm cho cả yêu cầu kiểm tra.',
     linkFailed: 'Không liên kết được LOT. Hãy thử lại.',
   },
   split: {

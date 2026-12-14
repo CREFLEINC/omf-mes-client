@@ -67419,7 +67419,7 @@ export interface components {
       inspectionRequestId: number;
       /** @description 그 파일이 자재 관리 LOT 마다 가진 LOT 첨부 행. */
       attachmentIds: number[];
-      /** @description 연결할 자재 관리 LOT — 그 검사 의뢰의 입하 LOT 에서 나온 것만. */
+      /** @description 연결할 자재 관리 LOT — 그 검사 의뢰의 입하 LOT 에서 나온 것만. 비우면 연결 해제 — 파일은 검사 의뢰 첨부로 돌아간다. */
       lotIds: number[];
     };
     /** @description 작업 전 점검 통제를 우회하고 시작할 때 함께 보낸다. 서버가 세션과 work_session_event(통제 우회)를 한 트랜잭션으로 만든다. 별도 액션을 두지 않는 이유는 「우회만 하고 세션을 안 여는」 상태를 없애기 위함이다. 근거: QA #9 · P-02-02 §4 · 공유계약 F-6 */

@@ -181,6 +181,46 @@ describe('IQC 입하 LOT 파일 첨부', () => {
     );
   });
 
+  it('#493 [LOT 수정]에서 LOT 을 모두 빼면 연결 해제로 저장한다 — 빈 lotIds 를 보낸다', async () => {
+    const user = userEvent.setup();
+    const sent: unknown[] = [];
+    const fetch = createStubFetch([
+      {
+        match: (request) => request.method === 'GET' && path(request) === '/app/attachments',
+        respond: (request) => {
+          const params = new URL(request.url).searchParams;
+          const targetId = Number(params.get('targetId'));
+          if (params.get('targetTypeCode') === 'INSPECTION_REQUEST')
+            return jsonResponse({ items: [] });
+          return jsonResponse({ items: targetId === 1 ? [attachment(11, 1, 'report.pdf')] : [] });
+        },
+      },
+      {
+        match: (request) =>
+          request.method === 'POST' && path(request) === '/app/attachments:relink-lots',
+        respond: async (request) => {
+          sent.push(await request.clone().json());
+          return jsonResponse({ items: [] });
+        },
+      },
+    ]);
+    renderWithProviders(
+      <InboundAttachmentTable inspectionRequestId={501} lots={LOTS} uomCode="EA" canLink />,
+      { fetch, session: null },
+    );
+
+    await user.click(await screen.findByRole('button', { name: t.relinkLabel('report.pdf') }));
+    const dialog = within(await screen.findByRole('dialog', { name: t.linkTitle }));
+    await user.click(dialog.getByRole('checkbox', { name: LOTS[0]?.lotNo }));
+    expect(dialog.getByText(t.unlinkNote)).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: t.save }));
+
+    await waitFor(() =>
+      expect(sent).toEqual([{ inspectionRequestId: 501, attachmentIds: [11], lotIds: [] }]),
+    );
+    expect(screen.queryByText(t.lotRequired)).toBeNull();
+  });
+
   it('#493 판정 확정 뒤(canLink 거짓)에는 [LOT 수정]이 없다', async () => {
     const fetch = createStubFetch([
       {
