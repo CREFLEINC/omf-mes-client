@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
-import { FINALIZE_WORDS } from './candidate-list-pane';
 import { WorkOrderCloseCandidateScreen } from './candidate-screen';
 import { toWorkOrderCloseCandidateFilters } from './candidate-screen-model';
 import { canFilterByJudgment } from './filter-initialization';
@@ -940,7 +939,7 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
       expect(last?.searchParams.has('completionJudgmentCode')).toBe(false);
     });
     const list = await screen.findByRole('region', { name: t.notFinalizedCandidateList.pane });
-    expect(await within(list).findByText(FINALIZE_WORDS.NOT_FINALIZED)).toBeVisible();
+    expect(await within(list).findByText(t.candidateList.finalizeChips.notFinalized)).toBeVisible();
   });
 
   it('017-US4-3 확인 대화 → :finalize(If-Match · Idempotency-Key) → 「최종 마감됨」', async () => {

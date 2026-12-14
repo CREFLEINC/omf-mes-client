@@ -25,7 +25,7 @@ import {
 } from '../../patterns/filter-more';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSelect } from '../../patterns/item-select';
-import { ListTable, useInListTable } from '../../patterns/list-table';
+import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { OaOnlyGate } from '../../patterns/oa-only-gate';
@@ -41,7 +41,6 @@ import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { useSession } from '../../patterns/session';
 import { PaneHeightSplitter, useSplitOrientation } from '../../patterns/split-orientation';
-import { type StatusWords, statusWord } from '../../patterns/status-words';
 import { useOpenSheet, useSheet } from './sheet-queries';
 import {
   type Decision,
@@ -148,21 +147,11 @@ const decideBlockOf = (sheet: InspectionSheet): string | null => {
 
 type CancelKind = 'all' | 'approve' | 'check';
 
-export const SHEET_STATUS_WORDS = {
-  IN_PROGRESS: 'Draft',
-  COMPLETED: 'Done',
-} as const satisfies StatusWords;
-
-const StatusChip = ({ status }: { status: InspectionSheet['statusCode'] }) => {
-  const inTable = useInListTable();
-  const label = t.statuses[status] ?? status;
-
-  return (
-    <Chip variant="status" size="sm" status={status === 'COMPLETED' ? 'success' : 'warning'}>
-      {inTable ? statusWord(SHEET_STATUS_WORDS, status, label) : label}
-    </Chip>
-  );
-};
+const StatusChip = ({ status }: { status: InspectionSheet['statusCode'] }) => (
+  <Chip variant="status" size="sm" status={status === 'COMPLETED' ? 'success' : 'warning'}>
+    {t.statuses[status] ?? status}
+  </Chip>
+);
 
 const SheetProgress = ({ sheet }: { sheet: InspectionSheet }) => {
   const p = t.detail.progress;

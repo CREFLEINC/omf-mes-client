@@ -562,7 +562,7 @@ describe('W-04-03 출하 OQC 새 흐름 — 목록', () => {
     const row = within(open.closest('tr') as HTMLElement);
     expect(row.getByText('SR-261118-001')).toBeInTheDocument();
     expect(row.getByText(s.queue.pickedLots(4))).toBeInTheDocument();
-    expect(row.getByText('Fail 1')).toBeInTheDocument();
+    expect(row.getByText(s.overview.rejected(1))).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: '생략' })).toBeNull();
   });
 });

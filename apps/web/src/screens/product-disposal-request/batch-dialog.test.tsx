@@ -10,7 +10,6 @@ import {
   type StubFetch,
 } from '../../test/api-harness';
 import { DisposalBatchDialog } from './batch-dialog';
-import { APPROVAL_WORDS } from './issue-panel';
 import { DisposalRequestDialog } from './request-dialog';
 
 const t = messages.productDisposalRequest;
@@ -706,8 +705,8 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
   it('결재 칸에 전표마다의 결재 상태를 보인다', async () => {
     openHistory({ approvalStatus: 'PENDING' });
 
-    expect(await screen.findByText(APPROVAL_WORDS.waiting)).toBeInTheDocument();
-    expect(screen.getByText('Open')).toBeInTheDocument();
+    expect(await screen.findByText(t.state.waiting)).toBeInTheDocument();
+    expect(screen.getByText(t.state.notPosted)).toBeInTheDocument();
   });
 
   it('승인 완료면 확인 창을 거쳐 전기 요청이 나간다', async () => {
@@ -795,7 +794,7 @@ describe('[일괄 폐기] 팝업 — 전표 상태별 다음 단추(명세 5장)
     openHistory({ approvalStatus: 'PENDING' });
 
     expect(await screen.findByRole('button', { name: t.tab.checkGuide })).toBeInTheDocument();
-    await screen.findByText(APPROVAL_WORDS.waiting);
+    await screen.findByText(t.state.waiting);
     expect(
       screen.queryByRole('checkbox', { name: t.tab.checkRow(DETAIL.goodsIssue.goodsIssueNo) }),
     ).toBeNull();

@@ -10,7 +10,7 @@ import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/ap
 import { headerText } from '../../test/header-text';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { ProductionOrderScreen } from './screen';
-import { reasonHelpText, reasonLabel, STATE_WORDS } from './worklist-chips';
+import { reasonHelpText, reasonLabel } from './worklist-chips';
 
 const t = messages.erpWorkOrderFlow;
 const path = (request: Request) => new URL(request.url).pathname;
@@ -275,7 +275,7 @@ describe('작업지시 목록 작업함', () => {
     const date = within(row).getByText('26.10.20', { exact: true });
     expect(date).toHaveAttribute('datetime', '2026-10-20');
     expect(date.closest('td')).toHaveAttribute('data-align', 'center');
-    expect(within(row).getByText(STATE_WORDS.ACTION_REQUIRED).closest('td')).toHaveAttribute(
+    expect(within(row).getByText(t.status.ACTION_REQUIRED).closest('td')).toHaveAttribute(
       'data-align',
       'center',
     );
@@ -331,7 +331,7 @@ describe('작업지시 목록 작업함', () => {
     const { requests } = render({ orders: [REVIEW, DONE_BLOCKED, DONE_READY] });
 
     const link = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
-    expect(within(link.closest('tr')!).getByText(STATE_WORDS.ACTION_REQUIRED)).toBeVisible();
+    expect(within(link.closest('tr')!).getByText(t.status.ACTION_REQUIRED)).toBeVisible();
     expect(await screen.findByRole('link', { name: t.list.openRow('SYN-PO-703') })).toBeVisible();
     const queries = requests
       .filter((request) => path(request) === '/planning/production-orders')
@@ -480,11 +480,11 @@ describe('작업지시 목록 작업함', () => {
 
     await screen.findByRole('link', { name: t.list.openRow('SYN-PO-711') });
     for (const [no, label] of [
-      ['SYN-PO-711', STATE_WORDS.BEFORE_PLAN],
-      ['SYN-PO-701', STATE_WORDS.ACTION_REQUIRED],
-      ['SYN-PO-703', STATE_WORDS.RELEASE_PENDING],
-      ['SYN-PO-712', STATE_WORDS.RELEASED],
-      ['SYN-PO-713', STATE_WORDS.CANCELLED],
+      ['SYN-PO-711', '계획 전'],
+      ['SYN-PO-701', '조치 필요'],
+      ['SYN-PO-703', '배포 대기'],
+      ['SYN-PO-712', '배포 완료'],
+      ['SYN-PO-713', '취소'],
     ] as const) {
       const row = screen.getByRole('link', { name: t.list.openRow(no) }).closest('tr')!;
       expect(within(row).getByText(label, { exact: true })).toBeVisible();
@@ -699,9 +699,7 @@ describe('작업지시 목록 작업함', () => {
     expect(
       within(narrowed).queryByText(messages.screenPatterns.bulkResult.outcome.partial),
     ).toBeNull();
-    expect(
-      within(narrowed).getByText(new RegExp(Object.values(STATE_WORDS).join('|'))),
-    ).toBeVisible();
+    expect(within(narrowed).getByText(new RegExp(Object.values(t.status).join('|')))).toBeVisible();
     expect(screen.queryByRole('link', { name: t.list.openRow('SYN-PO-703') })).toBeNull();
   });
 

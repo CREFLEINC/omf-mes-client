@@ -15,7 +15,6 @@ import {
   requestsSent,
 } from './fixtures';
 import { StockDirectRegistrationScreen } from './screen';
-import { STATUS_WORDS } from './types';
 
 const t = messages.stockDirectRegistration;
 
@@ -59,13 +58,11 @@ describe('StockDirectRegistrationScreen', () => {
   it('처리 이력 — 공장으로 조회하고 상태를 반영 · 결재 대기 · 반려로 보인다', async () => {
     renderScreen();
 
-    expect(within(await rowOf('SDR-SYN-0001')).getByText(STATUS_WORDS.POSTED)).toBeInTheDocument();
+    expect(within(await rowOf('SDR-SYN-0001')).getByText(t.status.POSTED)).toBeInTheDocument();
     expect(within(await rowOf('SDR-SYN-0001')).getByText('LOT-SYN-0001')).toBeInTheDocument();
-    expect(within(await rowOf('SDR-SYN-0002')).getByText(STATUS_WORDS.PENDING)).toBeInTheDocument();
-    expect(within(await rowOf('SDR-SYN-0003')).getByText(STATUS_WORDS.POSTED)).toBeInTheDocument();
-    expect(
-      within(await rowOf('SDR-SYN-0004')).getByText(STATUS_WORDS.REJECTED),
-    ).toBeInTheDocument();
+    expect(within(await rowOf('SDR-SYN-0002')).getByText(t.status.PENDING)).toBeInTheDocument();
+    expect(within(await rowOf('SDR-SYN-0003')).getByText(t.status.POSTED)).toBeInTheDocument();
+    expect(within(await rowOf('SDR-SYN-0004')).getByText(t.status.REJECTED)).toBeInTheDocument();
     expect(within(await rowOf('SDR-SYN-0003')).getByText('합성 조립')).toBeInTheDocument();
     expect(
       within(await rowOf('SDR-SYN-0002')).getByText('합성 자재창고 / RM-A-01'),

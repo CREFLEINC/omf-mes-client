@@ -79,6 +79,21 @@ export const toNonconformanceRow = (nonconformance: Nonconformance): Nonconforma
   dispositionProgressCode: nonconformance.dispositionProgressCode,
 });
 
+export const dispositionProgressLabel = (
+  code: Nonconformance['dispositionProgressCode'],
+): string => {
+  const t = messages.dispositionDecision.values.dispositionProgress;
+
+  switch (code) {
+    case 'NOT_STARTED':
+      return t.NOT_STARTED;
+    case 'PARTIAL':
+      return t.PARTIAL;
+    case 'COMPLETED':
+      return t.COMPLETED;
+  }
+};
+
 export interface NonconformanceLotRow {
   nonconformanceLotId: number;
   lotId: number;

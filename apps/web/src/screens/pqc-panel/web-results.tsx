@@ -4,22 +4,11 @@ import { messages } from '@omf-mes/i18n';
 import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import { SERVER_STATUS_WORDS, type StatusWord, statusWord } from '../../patterns/status-words';
 import { judgmentStatus, judgmentText } from '../parts-iqc-inspection/result-list';
 import { RESULT_STATUS } from '../pqc-inspection/queries';
 import type { InspectionResultResponse } from './queries';
 
 const t = messages.pqcInspectionRegister.web.results;
-
-export const ROUND_WORDS: Record<'noJudgment' | 'confirmed', StatusWord> = {
-  noJudgment: 'None',
-  confirmed: 'Final',
-};
-
-const judgmentWord = (code: string | null): string =>
-  code === null
-    ? ROUND_WORDS.noJudgment
-    : statusWord(SERVER_STATUS_WORDS.INSPECTION_RESULT, code, judgmentText(code));
 
 export interface PqcWebResultsProps {
   rounds: readonly InspectionResultResponse[];
@@ -58,7 +47,7 @@ export const PqcWebResults = ({
       width: '110px',
       render: (row) => (
         <Chip size="sm" status={judgmentStatus(row.overallJudgmentCode ?? null)}>
-          {judgmentWord(row.overallJudgmentCode ?? null)}
+          {judgmentText(row.overallJudgmentCode ?? null)}
         </Chip>
       ),
     },
@@ -121,7 +110,7 @@ export const PqcWebResults = ({
             />
           </span>
         ) : (
-          <Chip size="sm">{ROUND_WORDS.confirmed}</Chip>
+          <Chip size="sm">{t.confirmedRow}</Chip>
         ),
     },
   ];

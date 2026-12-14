@@ -5,7 +5,6 @@ import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabelWithInactive, type LookupSource } from '../../patterns/lookup-display';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { splitCodeName } from '../../patterns/split-code-name';
-import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import type { InspectionResultTreeRow } from './reinspection-chain';
 import { useItemNames } from './item-names';
 import { useUomCodeOf } from './uoms';
@@ -57,11 +56,7 @@ export const ResultTable = ({
       align: 'center',
       width: '110px',
       render: (row) =>
-        statusWord(
-          SERVER_STATUS_WORDS.INSPECTION_RESULT,
-          row.result.overallJudgmentCode,
-          lookupDisplayLabelWithInactive(labels.judgment, row.result.overallJudgmentCode),
-        ),
+        lookupDisplayLabelWithInactive(labels.judgment, row.result.overallJudgmentCode),
     },
     {
       key: 'inspectionTypeCode',

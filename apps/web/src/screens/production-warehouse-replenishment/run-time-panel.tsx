@@ -11,7 +11,6 @@ import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { plantToday } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
-import type { StatusWord } from '../../patterns/status-words';
 import type { ReplenishmentRun, ReplenishmentSettings } from './api-types';
 import { type RunTimeSave, useRunNow, useSaveRunTimes } from './mutations';
 import { AutoListText, AutoSwitchCell, autoState, hasAutoFields } from './auto-switch';
@@ -272,9 +271,9 @@ export const WarehouseList = ({
       width: '128px',
       render: (row) => {
         const facts = lastRunFacts(row, runs);
-        if (!facts.ran) return 'Open' satisfies StatusWord;
+        if (!facts.ran) return tu.never;
         return facts.failed ? (
-          <ResultText failed result={'Failed' satisfies StatusWord} />
+          <ResultText failed result={facts.result} />
         ) : (
           <CutHint className="cut-hint-text" text={facts.result}>
             {facts.result}

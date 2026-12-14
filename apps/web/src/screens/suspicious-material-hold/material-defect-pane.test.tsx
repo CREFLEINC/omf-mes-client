@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
 import type { SelectedLotSnapshot } from './candidate-model';
 import { AffectedProductionLotsSection, MaterialDefectPane } from './material-defect-pane';
@@ -183,12 +182,10 @@ describe('MaterialDefectPane (W-03-03)', () => {
     ).toBeInTheDocument();
   });
 
-  it('영향 생산 LOT 의 상태를 상태 코드의 영어 낱말로 보인다', async () => {
+  it('영향 생산 LOT 의 상태를 공통코드 이름으로 보인다', async () => {
     renderPane([LOT]);
 
-    expect(
-      await screen.findByText(SERVER_STATUS_WORDS.LOT_STATUS.INSPECTION_PENDING),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('검사 대기')).toBeInTheDocument();
     expect(screen.queryByText('INSPECTION_PENDING')).not.toBeInTheDocument();
   });
 
@@ -278,13 +275,13 @@ describe('MaterialDefectPane (W-03-03)', () => {
     });
   });
 
-  it('기록이 성공하면 줄을 비우고 「Done · 1」을 보인다', async () => {
+  it('기록이 성공하면 줄을 비우고 「등록 완료 · 1건」을 보인다', async () => {
     const user = userEvent.setup();
     const { writes } = renderPane([LOT]);
     await fillRow(user, '5', 'MLOT-8101', '찍힘');
     await confirmDefect(user);
 
-    await waitFor(() => expect(screen.getByText('Done · 1')).toBeVisible());
+    await waitFor(() => expect(screen.getByText('등록 완료 · 1건')).toBeVisible());
     expect(screen.getByRole('textbox', { name: 'MLOT-8101 불량 수량' })).toHaveValue('');
     expect(await screen.findByText('등록되었습니다.')).toBeInTheDocument();
     expect(await writes[0]?.clone().json()).toMatchObject({ defectDescription: '찍힘' });
@@ -310,7 +307,7 @@ describe('MaterialDefectPane (W-03-03)', () => {
         expect.objectContaining({ lotId: 8102, defectQty: 3 }),
       ]),
     );
-    await waitFor(() => expect(screen.getAllByText('Done · 1')).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByText('등록 완료 · 1건')).toHaveLength(2));
     expect(await screen.findAllByText('등록되었습니다.')).toHaveLength(1);
     expect(screen.getByRole('button', { name: '불량 등록' })).toBeDisabled();
   });
@@ -340,7 +337,7 @@ describe('MaterialDefectPane (W-03-03)', () => {
     await confirmDefect(user);
 
     expect(await screen.findByText(/투입 기록이 없는 LOT 입니다\./)).toBeVisible();
-    expect(screen.queryByText('Done · 1')).toBeNull();
+    expect(screen.queryByText('등록 완료 · 1건')).toBeNull();
     expect(screen.queryByText('등록되었습니다.')).toBeNull();
     expect(screen.getByRole('textbox', { name: 'MLOT-8101 불량 수량' })).toHaveValue('1');
   });
@@ -357,11 +354,11 @@ describe('MaterialDefectPane (W-03-03)', () => {
     await fillRow(user, '3', 'MLOT-8102');
     await confirmDefect(user, 2);
 
-    await waitFor(() => expect(screen.getByText('Done · 1')).toBeVisible());
+    await waitFor(() => expect(screen.getByText('등록 완료 · 1건')).toBeVisible());
     expect(screen.getByRole('textbox', { name: 'MLOT-8102 불량 수량' })).toHaveValue('3');
     await confirmDefect(user, 1);
 
-    await waitFor(() => expect(screen.getAllByText('Done · 1')).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByText('등록 완료 · 1건')).toHaveLength(2));
     const tries = writes.filter((request) => request.url.includes('defect-records'));
     const bodies = await Promise.all(tries.map((request) => request.clone().json()));
     const for8102 = tries.filter((_, index) => (bodies[index] as { lotId: number }).lotId === 8102);
@@ -379,7 +376,7 @@ describe('MaterialDefectPane (W-03-03)', () => {
     await fillRow(user, '2', 'MLOT-8101');
     await fillRow(user, '3', 'MLOT-8102');
     await confirmDefect(user, 2);
-    await waitFor(() => expect(screen.getByText('Done · 1')).toBeVisible());
+    await waitFor(() => expect(screen.getByText('등록 완료 · 1건')).toBeVisible());
 
     await user.click(screen.getByRole('button', { name: '마지막 선택 풀기' }));
     await waitFor(() =>

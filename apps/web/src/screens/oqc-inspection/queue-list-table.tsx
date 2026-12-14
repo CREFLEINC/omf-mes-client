@@ -3,11 +3,10 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { ListTable } from '../../patterns/list-table';
-import { statusWord } from '../../patterns/status-words';
 import { lotOverviewOf } from './shipment-oqc';
 import { OverviewChip } from './shipment-oqc-parts';
 import type { ItemNameLookup } from './reference-lookup';
-import { OQC_STATUS_WORDS, toStatusBadge } from './status-badge';
+import { toStatusBadge } from './status-badge';
 import { formatDateTime, type InspectionQueueRow } from './types';
 
 const t = messages.oqcInspection.queue;
@@ -111,7 +110,7 @@ const columnsOf = (
 
       return (
         <Chip variant="status" size="sm" status={badge.tone}>
-          {statusWord(OQC_STATUS_WORDS, row.statusCode, badge.label)}
+          {badge.label}
         </Chip>
       );
     },

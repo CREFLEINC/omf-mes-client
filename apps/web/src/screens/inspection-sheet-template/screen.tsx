@@ -34,7 +34,6 @@ import {
   usePaneSplit,
 } from '../../patterns/po-board';
 import { Select } from '../../patterns/select';
-import type { StatusWord } from '../../patterns/status-words';
 import { useScopeBusinessUnitIds } from '../../patterns/oa-access';
 import {
   PaneHeightSplitter,
@@ -290,7 +289,7 @@ const InspectionSheetTemplateScreenBody = ({
       width: '88px',
       render: (row) => (
         <Chip variant="status" size="sm" status={isInUse(row) ? 'success' : 'idle'}>
-          {isInUse(row) ? ('On' satisfies StatusWord) : ('Off' satisfies StatusWord)}
+          {isInUse(row) ? t.list.usageActive : t.list.usageInactive}
         </Chip>
       ),
     },

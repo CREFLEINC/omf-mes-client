@@ -32,7 +32,6 @@ import { PageNav } from '../../patterns/page-nav';
 import { PaneListHead, type PaneCollapse } from '../../patterns/po-board';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
-import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import { LotNo } from '../lot-trace/trace-table';
 
 import './layout.css';
@@ -154,11 +153,7 @@ export const CurrentResults = ({
       width: '88px',
       render: (row) => (
         <Chip variant="status" status={lotStatusTone(row.lotStatusCode)} size="sm">
-          {statusWord(
-            SERVER_STATUS_WORDS.LOT_STATUS,
-            row.lotStatusCode,
-            statusLabel(statusOptions, row.lotStatusCode),
-          )}
+          {statusLabel(statusOptions, row.lotStatusCode)}
         </Chip>
       ),
     },

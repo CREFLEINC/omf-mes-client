@@ -1,6 +1,6 @@
 import type { components } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 import { PLANT_UTC_OFFSET } from '../../../patterns/plant-time';
-import type { StatusWord } from '../../../patterns/status-words';
 
 export type EquipmentAllocation = components['schemas']['WorkOrder'];
 const releasedStatuses = new Set(['CANCELLED', 'CLOSED', 'COMPLETED']);
@@ -43,30 +43,17 @@ export const allocationStatus = (
   start: string,
   end: string,
 ): string => {
-  if (!validAllocationWindow(start, end)) return '계획 시간 확인 필요';
+  const words = messages.erpWorkOrderFlow.process.allocation;
+  if (!validAllocationWindow(start, end)) return words.checkPlanTime;
   const { conflicts, unknown } = allocationReview(rows, start, end);
   return (
     [
-      conflicts.length ? `배정 시간 중복 ${conflicts.length}건` : '',
-      unknown.length ? `배정 시간 미등록 ${unknown.length}건` : '',
+      conflicts.length ? words.overlap(conflicts.length) : '',
+      unknown.length ? words.unregistered(unknown.length) : '',
     ]
       .filter(Boolean)
-      .join(' · ') || '중복 없음'
+      .join(' · ') || words.clear
   );
 };
-export const allocationStatusWord = (
-  rows: readonly EquipmentAllocation[],
-  start: string,
-  end: string,
-): string => {
-  if (!validAllocationWindow(start, end)) return allocationStatus(rows, start, end);
-  const { conflicts, unknown } = allocationReview(rows, start, end);
-  return (
-    [
-      conflicts.length ? `${'Overlap' satisfies StatusWord} ${conflicts.length}` : '',
-      unknown.length ? `${'No Time' satisfies StatusWord} ${unknown.length}` : '',
-    ]
-      .filter(Boolean)
-      .join(' · ') || ('OK' satisfies StatusWord)
-  );
-};
+export const allocationClearLabel = (): string =>
+  messages.erpWorkOrderFlow.process.allocation.clear;

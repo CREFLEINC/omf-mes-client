@@ -1,7 +1,5 @@
 import { messages } from '@omf-mes/i18n';
 
-import type { StatusWord } from '../../patterns/status-words';
-
 export interface CodeOption {
   value: string;
   label: string;
@@ -42,14 +40,6 @@ export const stageLabel = (stage: Stage | null, rawCode: string | null | undefin
 export const DISPOSITION_TYPE_CODES = ['REWORK', 'SCRAP', 'NORMAL', 'SORT', 'CONCESSION'] as const;
 export type DispositionTypeCode = (typeof DISPOSITION_TYPE_CODES)[number];
 
-export const DISPOSITION_TYPE_WORDS: Record<DispositionTypeCode, StatusWord> = {
-  REWORK: 'Rework',
-  SCRAP: 'Scrap',
-  NORMAL: 'OK',
-  SORT: 'Sort',
-  CONCESSION: 'Waiver',
-};
-
 export const dispositionTypeLabel = (code: string): string =>
   (DISPOSITION_TYPE_CODES as readonly string[]).includes(code)
     ? messages.dispositionRequest.values.dispositionType[code as DispositionTypeCode]
@@ -71,12 +61,6 @@ export const stageTone = (stage: Stage | null): 'idle' | 'warning' | 'info' | 's
 
 export const FOLLOW_UP_CODES = ['NOT_STARTED', 'PARTIAL', 'COMPLETED'] as const;
 export type FollowUpCode = (typeof FOLLOW_UP_CODES)[number];
-
-export const FOLLOW_UP_WORDS: Record<FollowUpCode, StatusWord> = {
-  NOT_STARTED: 'Wait',
-  PARTIAL: 'Active',
-  COMPLETED: 'Done',
-};
 
 export const followUpLabel = (code: string): string =>
   (FOLLOW_UP_CODES as readonly string[]).includes(code)

@@ -19,7 +19,6 @@ import { CutHint } from '../../patterns/cut-hint';
 import { InfoTip } from '../../patterns/info-tip';
 import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
-import type { StatusWord } from '../../patterns/status-words';
 import { reasonError, REASON_MAX, type DecisionCode, type DecisionDraft } from './decision';
 import {
   changedFieldsSummary,
@@ -115,9 +114,9 @@ export const NotificationList = ({
       width: '96px',
       render: (row) =>
         row.acknowledgedAt === null ? (
-          <Chip status="warning">{'Unread' satisfies StatusWord}</Chip>
+          <Chip status="warning">{t.list.unacknowledgedChip}</Chip>
         ) : (
-          <Chip>{'Read' satisfies StatusWord}</Chip>
+          <Chip>{t.list.acknowledgedChip}</Chip>
         ),
     },
   ];

@@ -3578,7 +3578,7 @@ describe('InspectionStandardScreen — 품목 검사 수준(#357)', () => {
     const header = within(section).getByRole('columnheader', { name: /변경 일시/ });
 
     expect(header).toHaveAttribute('aria-sort', 'descending');
-    expect(firstRowText()).toContain('Tight');
+    expect(firstRowText()).toContain('엄격');
     expect(within(section).getByText('—')).toHaveClass('is-empty');
     expect(within(section).getByText('합성 최초 지정')).not.toHaveClass('is-empty');
 
@@ -3588,7 +3588,7 @@ describe('InspectionStandardScreen — 품목 검사 수준(#357)', () => {
 
     await user.click(within(header).getByRole('button', { name: /변경 일시/ }));
     expect(header).toHaveAttribute('aria-sort', 'descending');
-    expect(firstRowText()).toContain('Tight');
+    expect(firstRowText()).toContain('엄격');
   });
 
   it('수준 변경 이력이 없으면 「검사 수준 변경 이력이 없습니다.」라고 낸다', async () => {

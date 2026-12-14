@@ -15,7 +15,7 @@ import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import type { StockScope } from '../../patterns/stock-scope';
-import { approvalWordOf, issueWordOf } from './issue-panel';
+import { approvalLabelOf, issueLabelOf } from './issue-panel';
 import { IssueSelectionPanel } from './issue-selection-panel';
 import {
   isActionableIssue,
@@ -176,7 +176,7 @@ export const HistoryPane = ({
         const state = issueStateOf(row, approvalOf(row));
         return (
           <Chip size="sm" status={APPROVAL_TONE[state]}>
-            {approvalWordOf(state)}
+            {approvalLabelOf(state)}
           </Chip>
         );
       },
@@ -186,7 +186,7 @@ export const HistoryPane = ({
       header: t.tab.fields.issue,
       width: '96px',
       align: 'center',
-      render: issueWordOf,
+      render: issueLabelOf,
     },
     {
       key: 'reason',

@@ -2,7 +2,6 @@ import type { ApiClient, components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import { runRequest } from '../../patterns/request';
-import type { StatusWord } from '../../patterns/status-words';
 import {
   parseCountedQty,
   parseVarianceReason,
@@ -509,12 +508,6 @@ export type CountCellStatus =
   | { kind: 'done' }
   | { kind: 'uncounted' }
   | { kind: 'partial'; counted: number; total: number };
-
-export const COUNT_CELL_WORDS: Record<'editing' | 'done' | 'uncounted', StatusWord> = {
-  editing: 'Active',
-  done: 'Done',
-  uncounted: 'Open',
-};
 
 export const countCellStatus = (
   lines: readonly CountLine[],

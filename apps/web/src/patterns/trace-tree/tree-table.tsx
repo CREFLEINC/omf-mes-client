@@ -4,7 +4,6 @@ import { useEffect, useId, type CSSProperties } from 'react';
 
 import { useFitFont } from '../fit-line';
 import { ListTable } from '../list-table';
-import { SERVER_STATUS_WORDS, statusWord, type StatusWord } from '../status-words';
 import { TraceText, iqcTone, lotStatusTone, shortDateTime } from './cells';
 import {
   anyExpanded,
@@ -175,29 +174,21 @@ const StatusCell = ({ line, names }: { line: LineageLine; names: TraceNames }) =
   if (node.lot !== undefined) {
     return (
       <Chip variant="status" size="sm" status={lotStatusTone(node.lot.statusCode)}>
-        {statusWord(
-          SERVER_STATUS_WORDS.LOT_STATUS,
-          node.lot.statusCode,
-          names.lotStatus(node.lot.statusCode),
-        )}
+        {names.lotStatus(node.lot.statusCode)}
       </Chip>
     );
   }
   if (node.workOrder !== undefined) {
     return (
       <Chip variant="status" size="sm" status="idle">
-        {statusWord(
-          SERVER_STATUS_WORDS.WORK_ORDER_STATUS,
-          node.workOrder.statusCode,
-          names.workOrderStatus(node.workOrder.statusCode),
-        )}
+        {names.workOrderStatus(node.workOrder.statusCode)}
       </Chip>
     );
   }
   if (node.kind === 'SHIPMENT') {
     return (
       <Chip variant="status" size="sm" status="info">
-        {'Shipped' satisfies StatusWord}
+        {t.shipped}
       </Chip>
     );
   }
@@ -205,7 +196,7 @@ const StatusCell = ({ line, names }: { line: LineageLine; names: TraceNames }) =
   if (judgment !== null) {
     return (
       <Chip variant="status" size="sm" status={iqcTone(judgment)}>
-        {statusWord(SERVER_STATUS_WORDS.INSPECTION_RESULT, judgment, t.iqc(names.iqc(judgment)))}
+        {t.iqc(names.iqc(judgment))}
       </Chip>
     );
   }
@@ -219,7 +210,7 @@ const FinalizeChip = ({ line }: { line: LineageLine }) => {
   if (!notFinalized && workOrder.finalized !== true) return null;
   return (
     <Chip variant="status" size="sm" status={notFinalized ? 'warning' : 'idle'}>
-      {notFinalized ? ('Open' satisfies StatusWord) : ('Settled' satisfies StatusWord)}
+      {notFinalized ? t.finalizeChips.notFinalized : t.finalizeChips.finalized}
     </Chip>
   );
 };

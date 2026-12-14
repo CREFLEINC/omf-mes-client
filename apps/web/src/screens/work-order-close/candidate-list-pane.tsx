@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { splitCodeName } from '../../patterns/split-code-name';
-import { SERVER_STATUS_WORDS, type StatusWord, statusWord } from '../../patterns/status-words';
 import { PageNav } from '../work-order/page-nav';
 import type { WorkOrderPageView } from '../work-order/pagination';
 import type { ConsumptionBlockCode } from './queries';
@@ -17,30 +16,15 @@ export interface WorkOrderCloseCandidateRow {
   workOrderNo: string;
   plannedStartLabel: string;
   itemLabel: string | null;
-  statusCode: string;
   statusLabel: string;
   quantityLabel: string;
   goodQtyLabel: string;
   achievementLabel: string;
   judgmentLabel: string;
-  completionJudgmentCode: CompletionJudgmentCode | null;
-  judgmentCode?: CompletionJudgmentCode | null;
+  judgmentCode?: 'NORMAL' | 'UNDER' | 'OVER' | null;
   finalizeChip?: 'FINALIZED' | 'NOT_FINALIZED';
   consumptionChip?: ConsumptionBlockCode;
 }
-
-type CompletionJudgmentCode = 'NORMAL' | 'UNDER' | 'OVER';
-
-export const JUDGMENT_WORDS: Record<CompletionJudgmentCode, StatusWord> = {
-  NORMAL: 'OK',
-  UNDER: 'Under',
-  OVER: 'Over',
-};
-
-export const FINALIZE_WORDS: Record<'FINALIZED' | 'NOT_FINALIZED', StatusWord> = {
-  FINALIZED: 'Settled',
-  NOT_FINALIZED: 'Open',
-};
 
 export interface WorkOrderCloseCandidateListPaneProps {
   rows: WorkOrderCloseCandidateRow[];
@@ -153,17 +137,12 @@ export const WorkOrderCloseCandidateListPane = ({
       header: t.fields.status,
       width: rows.some((row) => row.finalizeChip !== undefined) ? '160px' : '84px',
       align: 'center',
-      render: (row) => {
-        const status = statusWord(
-          SERVER_STATUS_WORDS.WORK_ORDER_STATUS,
-          row.statusCode,
-          row.statusLabel,
-        );
-        return row.finalizeChip === undefined ? (
-          status
+      render: (row) =>
+        row.finalizeChip === undefined ? (
+          row.statusLabel
         ) : (
           <span className="work-order-close-status-cell">
-            {status}
+            {row.statusLabel}
             {row.consumptionChip !== undefined && row.finalizeChip === 'NOT_FINALIZED' ? (
               <Chip
                 variant="status"
@@ -178,26 +157,18 @@ export const WorkOrderCloseCandidateListPane = ({
                 size="sm"
                 status={row.finalizeChip === 'FINALIZED' ? 'idle' : 'warning'}
               >
-                {FINALIZE_WORDS[row.finalizeChip]}
+                {row.finalizeChip === 'FINALIZED'
+                  ? t.finalizeChips.finalized
+                  : t.finalizeChips.notFinalized}
               </Chip>
             )}
           </span>
-        );
-      },
+        ),
     },
     { key: 'quantityLabel', header: t.fields.quantity, width: '104px', align: 'end' },
     { key: 'goodQtyLabel', header: t.fields.goodQty, width: '96px', align: 'end' },
     { key: 'achievementLabel', header: t.fields.achievementRate, width: '72px', align: 'end' },
-    {
-      key: 'judgmentLabel',
-      header: t.fields.judgment,
-      width: '72px',
-      align: 'center',
-      render: (row) =>
-        row.completionJudgmentCode === null
-          ? row.judgmentLabel
-          : JUDGMENT_WORDS[row.completionJudgmentCode],
-    },
+    { key: 'judgmentLabel', header: t.fields.judgment, width: '72px', align: 'center' },
   ];
 
   if (loadError !== null && loadError !== undefined) {

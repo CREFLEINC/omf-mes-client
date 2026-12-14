@@ -228,6 +228,17 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
     notFoundDescription: 'Hãy chọn lại trong danh sách công việc.',
     loadFailed: 'Không tải được ERP W/O',
     retry: 'Thử lại',
+    allocation: {
+      clear: 'Không trùng',
+      checkPlanTime: 'Cần kiểm tra thời gian kế hoạch',
+      overlap: (count: number): string => `Trùng thời gian phân bổ ${String(count)}`,
+      unregistered: (count: number): string => `Chưa đăng ký thời gian phân bổ ${String(count)}`,
+    },
+    stockStatus: {
+      ENOUGH: 'Đủ',
+      SHORT: 'Thiếu',
+      NOT_COMPARABLE: 'Không xác định được tồn kho',
+    },
     summary: {
       item: 'Mặt hàng',
       orderQty: 'Số lượng ERP W/O',
@@ -340,6 +351,8 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
         remainingQty: 'Số lượng còn lại',
         excessQty: 'Số lượng vượt',
         unconfirmed: 'Đang lập',
+        readinessDone: 'Hoàn tất',
+        readinessRequired: 'Cần',
         confirmedState: 'Lập xong',
         unassigned: 'Chưa chỉ định dòng sản xuất',
         selectPrompt: 'Hãy chọn kế hoạch trong bảng lập',

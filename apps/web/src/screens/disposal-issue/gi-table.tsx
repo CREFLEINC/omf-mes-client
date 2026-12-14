@@ -3,7 +3,6 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { ListTable } from '../../patterns/list-table';
-import { SERVER_STATUS_WORDS, type StatusWord, statusWord } from '../../patterns/status-words';
 import { readSubmission } from './approval-progress';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import { formatDateTime, type IssueView } from './types';
@@ -30,7 +29,7 @@ export const buildGiColumns = ({
       <>
         {row.goodsIssueNo}
         {readSubmission(row.approvalRequestId).kind === 'notSubmitted' && (
-          <span className="field-note">{'Open' satisfies StatusWord}</span>
+          <span className="field-note">{t.values.notSubmitted}</span>
         )}
       </>
     ),
@@ -53,14 +52,7 @@ export const buildGiColumns = ({
     width: '168px',
     render: (row) => formatDateTime(row.issuedAt),
   },
-  {
-    key: 'statusCode',
-    align: 'center',
-    header: t.historyTable.status,
-    width: '128px',
-    render: (row) =>
-      statusWord(SERVER_STATUS_WORDS.LOGISTICS_DOCUMENT_STATUS, row.statusCode, row.statusCode),
-  },
+  { key: 'statusCode', align: 'center', header: t.historyTable.status, width: '128px' },
 ];
 
 export interface GiTableProps extends GiColumnsInput {

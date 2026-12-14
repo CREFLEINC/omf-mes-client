@@ -5,9 +5,8 @@ import type { ReactNode } from 'react';
 import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
 import { OneLine } from '../../patterns/po-board';
-import type { StatusWord } from '../../patterns/status-words';
 import type { WorkRecordLot } from './forward-contract';
-import { formatAt, formatQty, reasonWord, shortDate, type View } from './types';
+import { formatAt, formatQty, reasonOf, shortDate, type View } from './types';
 
 const t = messages.inboundWorkRecord;
 const tl = t.list;
@@ -30,7 +29,7 @@ const lastCell = (view: View, lot: WorkRecordLot): ReactNode => {
     return (
       <span className="iwr-chips">
         <Chip size="sm" status="warning">
-          {reasonWord(lot)}
+          {reasonOf(lot)}
         </Chip>
         <CustomsChip lot={lot} />
       </span>
@@ -38,11 +37,11 @@ const lastCell = (view: View, lot: WorkRecordLot): ReactNode => {
   return (
     <span className="iwr-chips">
       <Chip size="sm" status="success">
-        {'Wait' satisfies StatusWord}
+        {tl.readyChip}
       </Chip>
       {lot.closedAutomatically && (
         <Chip size="sm" status="idle">
-          {'Closed' satisfies StatusWord}
+          {tl.autoClosed}
         </Chip>
       )}
       <CustomsChip lot={lot} />

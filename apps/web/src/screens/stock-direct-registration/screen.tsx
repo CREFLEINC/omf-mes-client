@@ -43,7 +43,6 @@ import {
   linkKindOf,
   rowStatusOf,
   STATUS_TONE,
-  STATUS_WORDS,
   type LinkKind,
   type Registration,
   type RowStatus,
@@ -265,7 +264,7 @@ export const StockDirectRegistrationScreen = () => {
           '—'
         ) : (
           <Chip variant="status" size="sm" status={STATUS_TONE[status]}>
-            {STATUS_WORDS[status]}
+            {t.status[status]}
           </Chip>
         );
       },

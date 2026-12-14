@@ -5,8 +5,6 @@ import type {
   components,
 } from '@omf-mes/api-client';
 
-import type { StatusWord } from '../../patterns/status-words';
-
 export type Registration = StockDirectRegistration;
 export type RegistrationCreate = StockDirectRegistrationCreate;
 export type LotTypeCode = RegistrationCreate['lotTypeCode'];
@@ -50,12 +48,6 @@ export const STATUS_TONE: Record<RowStatus, ChipStatus> = {
   PENDING: 'info',
   REJECTED: 'error',
   POSTED: 'idle',
-};
-
-export const STATUS_WORDS: Record<RowStatus, StatusWord> = {
-  PENDING: 'Pending',
-  REJECTED: 'Rejected',
-  POSTED: 'Posted',
 };
 
 export type LinkKind = 'purchaseOrder' | 'productionOrder';

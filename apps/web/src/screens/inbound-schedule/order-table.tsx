@@ -11,11 +11,11 @@ import type { ReactNode } from 'react';
 
 import { FitLine } from '../../patterns/fit-line';
 import { ListTable } from '../../patterns/list-table';
-import type { StatusWord } from '../../patterns/status-words';
+import { StageGroupChip } from './lot-row';
 import { isOrderOverdue } from './overdue';
 import { formatDate } from './period';
 import { orEmpty, OrderStateCell, receiptLinesOf } from './receipt-status';
-import { STAGE_GROUP_WORDS, stageGroupTone, stageLead } from './stage';
+import { stageLead } from './stage';
 import type { OrderSort, OrderSortKey, PurchaseOrderSummary } from './types';
 
 const t = messages.inboundSchedule;
@@ -62,18 +62,14 @@ const ProgressCell = ({ row }: { row: PurchaseOrderSummary }) => {
   if (lead === null) {
     return row.receiptStatusCode === 'NOT_STARTED' ? (
       <Chip variant="status" status="idle" size="sm">
-        {'Open' satisfies StatusWord}
+        {t.stage.beforeReceipt}
       </Chip>
     ) : (
       t.values.empty
     );
   }
 
-  return (
-    <Chip variant="status" status={stageGroupTone(lead.group)} size="sm">
-      {STAGE_GROUP_WORDS[lead.group]}
-    </Chip>
-  );
+  return <StageGroupChip group={lead.group} />;
 };
 
 export const OrderTable = ({

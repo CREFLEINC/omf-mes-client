@@ -11,7 +11,6 @@ import { FilterChips } from '../../patterns/filter-chips';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { runRequest } from '../../patterns/request';
-import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 
 type InspectionHistory = components['schemas']['InspectionHistory'];
 type InspectionHistoryEvent = components['schemas']['InspectionHistoryEvent'];
@@ -138,11 +137,7 @@ const HistoryTable = ({
             size="sm"
             status={JUDGMENT_TONE[row.overallJudgmentCode] ?? 'idle'}
           >
-            {statusWord(
-              SERVER_STATUS_WORDS.INSPECTION_RESULT,
-              row.overallJudgmentCode,
-              judgmentLabelOf(row.overallJudgmentCode),
-            )}
+            {judgmentLabelOf(row.overallJudgmentCode)}
           </Chip>
         ),
     },

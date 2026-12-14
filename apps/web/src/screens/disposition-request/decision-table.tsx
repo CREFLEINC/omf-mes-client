@@ -4,13 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { OneLine } from '../../patterns/po-board';
-import { statusWord, type StatusWord } from '../../patterns/status-words';
-import {
-  DISPOSITION_TYPE_WORDS,
-  dispositionTypeLabel,
-  FOLLOW_UP_WORDS,
-  followUpLabel,
-} from './codes';
+import { dispositionTypeLabel, followUpLabel } from './codes';
 import type { RequestLookup } from './lookups';
 import type { DecisionRow } from './types';
 
@@ -32,12 +26,7 @@ export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: Reque
       align: 'center',
       header: t.fields.dispositionType,
       width: '72px',
-      render: (row) =>
-        statusWord(
-          DISPOSITION_TYPE_WORDS,
-          row.dispositionTypeCode,
-          dispositionTypeLabel(row.dispositionTypeCode),
-        ),
+      render: (row) => dispositionTypeLabel(row.dispositionTypeCode),
     },
     {
       key: 'qty',
@@ -62,7 +51,7 @@ export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: Reque
         <OneLine
           text={
             row.hasApproval
-              ? `${row.decidedAtText} (${'Active' satisfies StatusWord})`
+              ? `${row.decidedAtText} (${t.result.approvalPending})`
               : row.decidedAtText
           }
         />
@@ -75,11 +64,7 @@ export const DecisionTable = ({ rows, uoms }: { rows: DecisionRow[]; uoms: Reque
       width: '72px',
       render: (row) => (
         <Chip variant="status" status={followUpTone(row.followUpStatusCode)} size="sm">
-          {statusWord(
-            FOLLOW_UP_WORDS,
-            row.followUpStatusCode,
-            followUpLabel(row.followUpStatusCode),
-          )}
+          {followUpLabel(row.followUpStatusCode)}
         </Chip>
       ),
     },
