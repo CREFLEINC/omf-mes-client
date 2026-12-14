@@ -78,13 +78,6 @@
   gap: var(--space-2) var(--space-3);
 }
 
-.sdr-batch-head > .pane-title {
-  display: flex;
-  align-items: center;
-  min-height: var(--control-height-sm);
-  margin: 0;
-}
-
 .sdr-batch-reason {
   display: flex;
   flex-direction: column;
@@ -190,16 +183,8 @@
   box-shadow: inset 0 0 0 2px var(--semantic-error);
 }
 
-.sdr-batch-result-ok {
-  color: var(--semantic-success);
-}
-
 .sdr-batch-result-error {
   color: var(--semantic-error-text);
-}
-
-.sdr-batch-result-pending {
-  color: var(--on-surface-muted);
 }
 
 .sdr-batch-status {
@@ -282,4 +267,92 @@ dialog.sdr-batch-dialog {
   display: flex;
   flex-direction: column;
   max-height: 320px;
+}
+
+.sdr-batch-cell[data-searchable] {
+  position: relative;
+}
+
+.sdr-batch-cell[data-searchable] > .sdr-batch-input {
+  padding-right: 22px;
+}
+
+.sdr-batch-find {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: var(--on-surface-variant);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-50%);
+}
+
+.sdr-batch-cell[data-searchable]:is(:hover, :focus-within) > .sdr-batch-find {
+  opacity: 1;
+}
+
+.sdr-batch-find:hover {
+  color: var(--primary);
+}
+
+.sdr-batch-suggest {
+  position: fixed;
+  z-index: 1000;
+  max-width: 32rem;
+  max-height: 256px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--elevation-2);
+}
+
+.sdr-batch-suggest > ul {
+  margin: 0;
+  padding: var(--space-1) 0;
+  list-style: none;
+}
+
+.sdr-batch-suggest li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  font: var(--type-body-sm);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sdr-batch-suggest li:hover,
+.sdr-batch-suggest li[aria-selected='true'] {
+  background: var(--surface-container-high);
+}
+
+.sdr-batch-suggest-code {
+  flex: 0 0 auto;
+  min-width: 8rem;
+  color: var(--on-surface);
+}
+
+.sdr-batch-suggest-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--on-surface-variant);
+}
+
+.sdr-batch-suggest-message {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font: var(--type-body-sm);
+  color: var(--on-surface-variant);
 }

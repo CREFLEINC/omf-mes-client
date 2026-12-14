@@ -16,8 +16,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     noDate: 'Chưa đưa vào',
     conditionDate: 'Ngày nhập',
     conditionEmptyHint: 'Hãy đổi nhà cung cấp hoặc ngày nhập hàng.',
-    pickHint:
-      'Hiển thị vật tư đã chọn trở thành sản phẩm gì và đã xuất cho khách hàng nào.',
+    pickHint: 'Hiển thị vật tư đã chọn trở thành sản phẩm gì và đã xuất cho khách hàng nào.',
     notFoundHint:
       'Hãy kiểm tra đó có phải số LOT quản lý vật tư, LOT nhập hàng, LOT nhà cung cấp của nhà máy này không.',
     otherTitle: 'Đây là số LOT sản phẩm',
@@ -41,8 +40,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     noDate: 'Chưa xuất',
     conditionDate: 'Ngày xuất',
     conditionEmptyHint: 'Hãy đổi khách hàng hoặc ngày xuất hàng.',
-    pickHint:
-      'Hiển thị sản phẩm đã chọn được làm từ những vật tư nào.',
+    pickHint: 'Hiển thị sản phẩm đã chọn được làm từ những vật tư nào.',
     notFoundHint:
       'Hãy kiểm tra đó có phải số xuất hàng đã hoàn tất, LOT sản phẩm, số serial của nhà máy này không.',
     otherTitle: 'Đây là số LOT vật tư',

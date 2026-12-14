@@ -56,8 +56,7 @@ export const materialReturn = {
     NOTHING_TO_RETURN:
       '반납할 양이 남지 않았습니다. 이 LOT 은 이미 다 반납했거나 생산 실적으로 다 썼습니다.',
     overReturnable: (qty: string) => `반납 가능 양을 넘어 반납할 수 없습니다 (반납 가능 ${qty})`,
-    WORK_ORDER_MISMATCH:
-      '고른 W/O 는 이 LOT 을 지금 가진 W/O 가 아닙니다. 다시 찾아 고르세요.',
+    WORK_ORDER_MISMATCH: '고른 W/O 는 이 LOT 을 지금 가진 W/O 가 아닙니다. 다시 찾아 고르세요.',
     lotMissing: '없는 LOT 입니다. 라벨을 확인하세요.',
     NOT_PRODUCTION_WAREHOUSE: '생산창고 위치만 받을 수 있습니다.',
     STAGING: '적치 대기 위치에는 둘 수 없습니다. 다른 위치를 스캔하세요.',

@@ -188,7 +188,6 @@ export const stockDirectRegistration = {
     validate: '검사',
     columns: {
       index: '#',
-      result: '결과',
       itemCode: '품목 코드',
       itemName: '품목명',
       warehouseCode: '창고',
@@ -216,11 +215,6 @@ export const stockDirectRegistration = {
     templateFile: '재고직접등록_양식.xlsx',
     cellLabel: (row: number, column: string): string => `${String(row)}번 줄 ${column}`,
     removeRow: (row: number): string => `${String(row)}번 줄 삭제`,
-    result: {
-      pending: '검사 전',
-      ok: '통과',
-      errors: (count: number): string => `오류 ${String(count)}`,
-    },
     summary: {
       rows: (count: number): string => `${count.toLocaleString('ko-KR')}줄`,
       ok: (count: number): string => `통과 ${count.toLocaleString('ko-KR')}`,
@@ -228,7 +222,18 @@ export const stockDirectRegistration = {
       pending: (count: number): string => `검사 전 ${count.toLocaleString('ko-KR')}`,
       max: (count: number): string => `최대 ${count.toLocaleString('ko-KR')}줄`,
     },
-    hint: '엑셀에서 복사한 줄을 붙여 넣을 수 있습니다. 방향키와 Enter로 칸을 옮기고, 입력한 줄은 이 브라우저에 임시 보관됩니다',
+    hint: '품목 코드, 창고, 위치는 글자를 넣으면 후보가 나옵니다. 엑셀에서 복사한 줄을 붙여 넣을 수 있고, 입력한 줄은 이 브라우저에 임시 보관됩니다',
+    suggest: {
+      find: (row: number, column: string): string => `${String(row)}번 줄 ${column} 찾기`,
+      list: (column: string): string => `${column} 후보`,
+      loading: '찾는 중',
+      empty: {
+        itemCode: '맞는 품목이 없습니다',
+        warehouseCode: '맞는 창고가 없습니다',
+        locationCode: '맞는 위치가 없습니다',
+      },
+      needWarehouse: '창고를 먼저 넣으세요',
+    },
     errorsTitle: (count: number): string =>
       `오류 ${count.toLocaleString('ko-KR')}건. 고치면 상신할 수 있습니다`,
     errorColumns: { row: '줄', field: '칸', message: '내용' },

@@ -41,7 +41,7 @@ const openEntry = async (user: User): Promise<HTMLElement> => {
 };
 
 const cell = (row: number, column: string): HTMLInputElement =>
-  screen.getByRole('textbox', { name: b.cellLabel(row, column) });
+  screen.getByLabelText(b.cellLabel(row, column));
 
 describe('재고 직접 등록 표 입력', () => {
   afterEach(() => globalThis.localStorage.clear());
@@ -89,7 +89,7 @@ describe('재고 직접 등록 표 입력', () => {
     await user.click(within(entry).getByRole('button', { name: b.validate }));
     const errors = await screen.findByRole('region', { name: b.errorsTitle(1) });
     expect(within(errors).getByText('품목 코드 NOPE를 찾지 못했습니다')).toBeInTheDocument();
-    expect(screen.getByText(b.result.ok)).toBeInTheDocument();
+    expect(screen.getByText(b.summary.ok(1))).toBeInTheDocument();
     expect(screen.getByText('합성 원자재')).toBeInTheDocument();
     expect(submit).toBeDisabled();
 
@@ -132,6 +132,54 @@ describe('재고 직접 등록 표 입력', () => {
 
     await openEntry(user);
     expect(cell(1, b.columns.itemCode)).toHaveValue('');
+  });
+
+  it('품목 코드 칸에 글자를 넣으면 후보가 나오고, 방향키와 Enter로 고르면 품목명이 채워진다', async () => {
+    const user = renderScreen();
+    await openEntry(user);
+
+    const itemCell = cell(1, b.columns.itemCode);
+    await user.click(itemCell);
+    await user.keyboard('RM');
+    const list = await screen.findByRole('listbox', { name: b.suggest.list(b.columns.itemCode) });
+    expect(itemCell).toHaveAttribute('aria-expanded', 'true');
+    await within(list).findByRole('option', { name: /RM-SYN-01/ });
+
+    await user.keyboard('{ArrowDown}{Enter}');
+    expect(itemCell).toHaveValue('RM-SYN-01');
+    expect(itemCell).toHaveFocus();
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(await screen.findByText('합성 원자재')).toBeInTheDocument();
+  });
+
+  it('창고는 돋보기로 목록을 열어 고르고, 위치 후보는 그 창고의 맨 아래 위치만 나온다', async () => {
+    const user = renderScreen();
+    await openEntry(user);
+
+    await user.click(cell(1, b.columns.locationCode));
+    await user.keyboard('RM');
+    expect(await screen.findByText(b.suggest.needWarehouse)).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+
+    await user.click(
+      screen.getByRole('button', { name: b.suggest.find(1, b.columns.warehouseCode) }),
+    );
+    expect(cell(1, b.columns.warehouseCode)).toHaveFocus();
+    await user.click(await screen.findByRole('option', { name: /WH-RM/ }));
+    expect(cell(1, b.columns.warehouseCode)).toHaveValue('WH-RM');
+
+    await user.click(cell(1, b.columns.locationCode));
+    await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    const list = await screen.findByRole('listbox', {
+      name: b.suggest.list(b.columns.locationCode),
+    });
+    await within(list).findByRole('option', { name: /RM-A-01/ });
+    expect(within(list).queryByRole('option', { name: /RM-ZONE/ })).toBeNull();
+    const searched = requestsSent()
+      .map((request) => new URL(request.url))
+      .filter((url) => url.pathname === '/mdm/locations' && url.searchParams.has('warehouseId'));
+    expect(searched.at(-1)?.searchParams.get('warehouseId')).toBe('501');
   });
 
   it('형식이 틀린 칸은 빼고 서버에 보내며, 같은 칸 오류는 화면 문구 하나만 보인다', async () => {

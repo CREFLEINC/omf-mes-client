@@ -371,6 +371,7 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
           page([
             location(601, 'SYS-STAGING', { systemRoleCode: 'PUTAWAY_STAGING' }),
             location(602, 'RM-A-01', { locationLevelCode: 'CELL' }),
+            location(603, 'RM-ZONE', { isLeaf: false }),
           ]),
         );
       }

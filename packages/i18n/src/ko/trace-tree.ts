@@ -13,8 +13,7 @@ export const traceTree = {
     noDate: '투입 전',
     conditionDate: '입하일',
     conditionEmptyHint: '공급사나 입하일을 바꿔 보세요.',
-    pickHint:
-      '선택한 자재가 어떤 제품이 되어 어느 고객에게 출하되었는지 보여 줍니다.',
+    pickHint: '선택한 자재가 어떤 제품이 되어 어느 고객에게 출하되었는지 보여 줍니다.',
     notFoundHint: '이 공장의 자재 관리 LOT, 입하 LOT, 공급사 LOT 번호인지 확인하세요.',
     otherTitle: '제품 LOT 번호입니다',
     otherBody: '제품에서 원인 자재를 찾으려면 제품 기준 역추적에서 여세요.',
@@ -37,8 +36,7 @@ export const traceTree = {
     noDate: '출하 전',
     conditionDate: '출하일',
     conditionEmptyHint: '고객이나 출하일을 바꿔 보세요.',
-    pickHint:
-      '선택한 제품이 어떤 자재로 만들어졌는지 보여 줍니다.',
+    pickHint: '선택한 제품이 어떤 자재로 만들어졌는지 보여 줍니다.',
     notFoundHint: '출하 완료된 출하번호, 이 공장의 제품 LOT, 시리얼 번호인지 확인하세요.',
     otherTitle: '자재 LOT 번호입니다',
     otherBody: '자재가 어디로 갔는지 보려면 자재 기준 생산 추적에서 여세요.',

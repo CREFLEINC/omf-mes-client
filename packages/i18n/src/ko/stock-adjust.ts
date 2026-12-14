@@ -206,13 +206,11 @@ export const stockAdjust = {
     historyNotFoundDescription: '지워졌거나 볼 권한이 없는 전표입니다.',
   },
   reasons: {
-    lineReferencesFailed:
-      '위치·품목·단위·자재 LOT 이름을 불러오지 못했습니다.',
+    lineReferencesFailed: '위치·품목·단위·자재 LOT 이름을 불러오지 못했습니다.',
     warehousesFailed:
       '창고 이름을 불러오지 못했습니다. 창고를 고르지 못하면 위치와 장부도 확인할 수 없습니다.',
     balancesFailed: '장부 수량을 불러오지 못했습니다. 장부 자리에 사유가 표시됩니다.',
-    historyReferencesFailed:
-      '품목·단위·자재 LOT 이름을 불러오지 못했습니다.',
+    historyReferencesFailed: '품목·단위·자재 LOT 이름을 불러오지 못했습니다.',
   },
   dialog: {
     registerTitle: '재고 조정 전표를 등록할까요?',
@@ -226,8 +224,7 @@ export const stockAdjust = {
     registerNoUndo: '등록한 전표는 이 화면에서 취소할 수 없습니다.',
     discardTitle: '세운 조정 대상을 버릴까요?',
     discardLead: '표의 줄과 고른 조정 사유가 사라집니다. 실사 차이는 다시 불러올 수 있습니다.',
-    discardWhileSaving:
-      '이미 보낸 등록은 취소되지 않습니다.',
+    discardWhileSaving: '이미 보낸 등록은 취소되지 않습니다.',
     submitTitle: '결재 요청',
     submitQuestion: '아래 사유로 이 조정 전표의 승인을 요청하시겠습니까?',
     reasonFull: '사유 전문',
@@ -243,8 +240,7 @@ export const stockAdjust = {
     createdTitle: (adjustmentNo: string): string => `조정 전표 ${adjustmentNo}를 생성했습니다.`,
     inventoryAdjustmentNo: '조정 전표번호',
     statusCode: '등록 시점 상태',
-    lineCount: (lineCount: number): string =>
-      `저장된 조정 줄은 ${String(lineCount)}줄입니다.`,
+    lineCount: (lineCount: number): string => `저장된 조정 줄은 ${String(lineCount)}줄입니다.`,
     erp: 'ERP 송신',
     erpQueued: '송신 대기열에 올랐습니다',
     erpNotQueued: '송신 대기열에 오르지 않았습니다',

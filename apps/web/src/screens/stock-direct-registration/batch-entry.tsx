@@ -40,9 +40,12 @@ import {
 } from './batch-rows';
 import { downloadTemplate, readBatchFile } from './batch-xlsx';
 import type { Lookups } from './queries';
+import type { Warehouse } from './types';
 
 const t = messages.stockDirectRegistration;
 const b = t.batch;
+
+const NO_WAREHOUSES: readonly Warehouse[] = [];
 
 const fieldOf = (name: string): BatchField | null =>
   BATCH_FIELDS.find((field) => field === name) ?? null;
@@ -324,16 +327,20 @@ export const BatchEntry = ({
 
   return (
     <section className="pane list-detail-list sdr-batch-pane" aria-label={b.title}>
-      <div className="sdr-batch-head">
-        <Button
-          variant="text"
-          size="sm"
-          leadingIcon={<Icon name="chevron_left" size={18} aria-hidden />}
-          onClick={onBack}
-        >
-          {b.backToHistory}
-        </Button>
+      <div className="po-board-list-head">
         <h2 className="pane-title">{b.title}</h2>
+        <div className="po-board-list-action">
+          <Button
+            variant="text"
+            size="sm"
+            leadingIcon={<Icon name="chevron_left" size={18} aria-hidden />}
+            onClick={onBack}
+          >
+            {b.backToHistory}
+          </Button>
+        </div>
+      </div>
+      <div className="sdr-batch-head">
         <div className="sdr-batch-reason">
           <label className="field-label" htmlFor={reasonId}>
             {b.reason}
@@ -432,6 +439,8 @@ export const BatchEntry = ({
         rows={draft.rows}
         results={results}
         lookups={itemLookups}
+        itemTypes={scopeItemTypes}
+        warehouses={lookups?.warehouses ?? NO_WAREHOUSES}
         onEdit={onEdit}
         onCommitItem={onCommitItem}
         onPasteGrid={onPasteGrid}

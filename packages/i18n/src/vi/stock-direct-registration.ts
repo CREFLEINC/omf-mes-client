@@ -193,7 +193,6 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     validate: 'Kiểm tra',
     columns: {
       index: '#',
-      result: 'Kết quả',
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
       warehouseCode: 'Kho',
@@ -221,11 +220,6 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     templateFile: 'Mau_dang_ky_ton_kho.xlsx',
     cellLabel: (row: number, column: string): string => `Dòng ${String(row)} ${column}`,
     removeRow: (row: number): string => `Xóa dòng ${String(row)}`,
-    result: {
-      pending: 'Chưa kiểm tra',
-      ok: 'Đạt',
-      errors: (count: number): string => `${String(count)} lỗi`,
-    },
     summary: {
       rows: (count: number): string => `${count.toLocaleString('vi-VN')} dòng`,
       ok: (count: number): string => `Đạt ${count.toLocaleString('vi-VN')}`,
@@ -233,7 +227,18 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       pending: (count: number): string => `Chưa kiểm tra ${count.toLocaleString('vi-VN')}`,
       max: (count: number): string => `Tối đa ${count.toLocaleString('vi-VN')} dòng`,
     },
-    hint: 'Có thể dán các dòng sao chép từ Excel. Dùng phím mũi tên và Enter để di chuyển ô; các dòng đã nhập được lưu tạm trong trình duyệt này',
+    hint: 'Nhập ký tự vào mã mặt hàng, kho, vị trí để xem gợi ý. Có thể dán các dòng sao chép từ Excel; các dòng đã nhập được lưu tạm trong trình duyệt này',
+    suggest: {
+      find: (row: number, column: string): string => `Tìm ${column} dòng ${String(row)}`,
+      list: (column: string): string => `Gợi ý ${column}`,
+      loading: 'Đang tìm',
+      empty: {
+        itemCode: 'Không có mặt hàng phù hợp',
+        warehouseCode: 'Không có kho phù hợp',
+        locationCode: 'Không có vị trí phù hợp',
+      },
+      needWarehouse: 'Hãy nhập kho trước',
+    },
     errorsTitle: (count: number): string =>
       `${count.toLocaleString('vi-VN')} lỗi. Sửa xong mới có thể trình duyệt`,
     errorColumns: { row: 'Dòng', field: 'Ô', message: 'Nội dung' },

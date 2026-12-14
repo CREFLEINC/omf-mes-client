@@ -114,6 +114,7 @@ export const stockReinstatement = {
     already: '이미 재등록된 판정입니다. 대기 목록을 다시 불러왔습니다.',
     released: '보류가 다른 경로에서 먼저 해제되었습니다. 대기 목록을 다시 확인하세요.',
     notEligible: '현재 판정은 재등록할 수 없습니다. 대기 목록을 다시 확인하세요.',
-    invalidState: '지금 재고 상태로는 재등록할 수 없습니다. 이 LOT 의 상태와 불량창고 재고를 확인하세요.',
+    invalidState:
+      '지금 재고 상태로는 재등록할 수 없습니다. 이 LOT 의 상태와 불량창고 재고를 확인하세요.',
   },
 } as const;

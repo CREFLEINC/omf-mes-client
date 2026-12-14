@@ -1,10 +1,25 @@
-import { IconButton } from '@crefle/web-ui';
+import { Icon, IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { memo, useCallback, useRef, type ClipboardEvent, type KeyboardEvent } from 'react';
+import {
+  memo,
+  useCallback,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type KeyboardEvent,
+} from 'react';
 
 import { formatQty, parseQtyInput } from '../../patterns/package-qty';
 import { BATCH_FIELDS, isBlankRow, type BatchField, type BatchRow } from './batch-rows';
+import {
+  SuggestList,
+  isSuggestField,
+  useSuggestions,
+  type SuggestField,
+  type SuggestOption,
+} from './batch-suggest';
 import { divides } from './form';
+import type { Warehouse } from './types';
 
 const t = messages.stockDirectRegistration.batch;
 
@@ -66,8 +81,21 @@ const qtyPerPackageText = (row: BatchRow): string => {
   return divides(quantity, count) ? formatQty(quantity / count) : '';
 };
 
+interface OpenSuggest {
+  index: number;
+  field: SuggestField;
+  text: string;
+  active: number;
+}
+
 export const cellId = (gridId: string, row: number, field: BatchField): string =>
   `${gridId}-r${String(row)}-${field}`;
+
+interface RowSuggest {
+  field: SuggestField;
+  listId: string;
+  active: number;
+}
 
 interface RowProps {
   gridId: string;
@@ -75,20 +103,16 @@ interface RowProps {
   row: BatchRow;
   result: RowResult | undefined;
   lookup: RowLookup | undefined;
+  suggest: RowSuggest | undefined;
   onEdit: (key: string, field: BatchField, value: string) => void;
-  onCommitItem: (key: string, value: string) => void;
+  onType: (index: number, field: SuggestField, value: string) => void;
+  onFind: (index: number, field: SuggestField) => void;
+  onFocusCell: (index: number, field: BatchField, value: string) => void;
+  onBlurCell: (index: number, field: BatchField, value: string) => void;
   onPaste: (index: number, field: BatchField, event: ClipboardEvent<HTMLInputElement>) => void;
   onKeyDown: (index: number, field: BatchField, event: KeyboardEvent<HTMLInputElement>) => void;
   onRemove: (key: string) => void;
 }
-
-const resultCell = (row: BatchRow, result: RowResult | undefined) => {
-  if (isBlankRow(row)) return null;
-  if (result === undefined)
-    return <span className="sdr-batch-result-pending">{t.result.pending}</span>;
-  if (result.issues.length === 0) return <span className="sdr-batch-result-ok">{t.result.ok}</span>;
-  return <span className="sdr-batch-result-error">{t.result.errors(result.issues.length)}</span>;
-};
 
 const GridRow = memo(function GridRow({
   gridId,
@@ -96,54 +120,77 @@ const GridRow = memo(function GridRow({
   row,
   result,
   lookup,
+  suggest,
   onEdit,
-  onCommitItem,
+  onType,
+  onFind,
+  onFocusCell,
+  onBlurCell,
   onPaste,
   onKeyDown,
   onRemove,
 }: RowProps) {
-  const committed = useRef(row.itemCode);
   const blank = isBlankRow(row);
   const errorFields = new Set(result?.issues.map((issue) => issue.field) ?? []);
   const itemName = result?.itemName ?? lookup?.itemName ?? null;
   const uomCode = result?.uomCode ?? lookup?.uomCode ?? null;
-  const input = (field: BatchField) => (
-    <td
-      key={field}
-      className={errorFields.has(field) ? 'sdr-batch-cell sdr-batch-cell-error' : 'sdr-batch-cell'}
-      data-kind={CELL_KIND[field]}
-    >
-      <input
-        id={cellId(gridId, index, field)}
-        className="sdr-batch-input"
-        aria-label={t.cellLabel(index + 1, COLUMN_LABEL[field])}
-        aria-invalid={errorFields.has(field) || undefined}
-        inputMode={CELL_KIND[field] === 'number' ? 'decimal' : undefined}
-        autoComplete="off"
-        spellCheck={false}
-        value={row[field]}
-        onChange={(event) => onEdit(row.key, field, event.target.value)}
-        onPaste={(event) => onPaste(index, field, event)}
-        onKeyDown={(event) => onKeyDown(index, field, event)}
-        onBlur={
-          field === 'itemCode'
-            ? (event) => {
-                const value = event.target.value.trim();
-                if (value === committed.current) return;
-                committed.current = value;
-                onCommitItem(row.key, value);
-              }
-            : undefined
+  const input = (field: BatchField) => {
+    const searchable = isSuggestField(field);
+    const open = suggest !== undefined && suggest.field === field;
+    return (
+      <td
+        key={field}
+        className={
+          errorFields.has(field) ? 'sdr-batch-cell sdr-batch-cell-error' : 'sdr-batch-cell'
         }
-      />
-    </td>
-  );
+        data-kind={CELL_KIND[field]}
+        data-searchable={searchable || undefined}
+      >
+        <input
+          id={cellId(gridId, index, field)}
+          className="sdr-batch-input"
+          role={searchable ? 'combobox' : undefined}
+          aria-label={t.cellLabel(index + 1, COLUMN_LABEL[field])}
+          aria-invalid={errorFields.has(field) || undefined}
+          aria-autocomplete={searchable ? 'list' : undefined}
+          aria-expanded={searchable ? open : undefined}
+          aria-controls={open ? suggest.listId : undefined}
+          aria-activedescendant={
+            open && suggest.active >= 0 ? `${suggest.listId}-${String(suggest.active)}` : undefined
+          }
+          inputMode={CELL_KIND[field] === 'number' ? 'decimal' : undefined}
+          autoComplete="off"
+          spellCheck={false}
+          value={row[field]}
+          onChange={(event) => {
+            onEdit(row.key, field, event.target.value);
+            if (searchable) onType(index, field, event.target.value);
+          }}
+          onPaste={(event) => onPaste(index, field, event)}
+          onKeyDown={(event) => onKeyDown(index, field, event)}
+          onFocus={(event) => onFocusCell(index, field, event.target.value)}
+          onBlur={(event) => onBlurCell(index, field, event.target.value)}
+        />
+        {searchable && (
+          <button
+            type="button"
+            className="sdr-batch-find"
+            tabIndex={-1}
+            aria-label={t.suggest.find(index + 1, COLUMN_LABEL[field])}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => onFind(index, field)}
+          >
+            <Icon name="search" size={16} aria-hidden />
+          </button>
+        )}
+      </td>
+    );
+  };
   return (
     <tr className={blank ? 'sdr-batch-row-blank' : undefined}>
       <td className="sdr-batch-ro" data-align="end">
         {index + 1}
       </td>
-      <td className="sdr-batch-ro">{resultCell(row, result)}</td>
       {input('itemCode')}
       <td className="sdr-batch-ro">{blank ? '' : (itemName ?? '—')}</td>
       {input('warehouseCode')}
@@ -176,6 +223,8 @@ export interface BatchGridProps {
   rows: readonly BatchRow[];
   results: ReadonlyMap<string, RowResult>;
   lookups: ReadonlyMap<string, RowLookup>;
+  itemTypes: readonly string[];
+  warehouses: readonly Warehouse[];
   onEdit: (key: string, field: BatchField, value: string) => void;
   onCommitItem: (key: string, value: string) => void;
   onPasteGrid: (at: { row: number; field: number }, text: string) => boolean;
@@ -195,11 +244,125 @@ export const BatchGrid = ({
   rows,
   results,
   lookups,
+  itemTypes,
+  warehouses,
   onEdit,
   onCommitItem,
   onPasteGrid,
   onRemove,
 }: BatchGridProps) => {
+  const [suggest, setSuggest] = useState<OpenSuggest | null>(null);
+  const listId = `${gridId}-suggest`;
+  const result = useSuggestions(
+    suggest === null
+      ? null
+      : {
+          field: suggest.field,
+          text: suggest.text,
+          warehouseCode: rows[suggest.index]?.warehouseCode ?? '',
+        },
+    itemTypes,
+    warehouses,
+  );
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const suggestRef = useRef(suggest);
+  suggestRef.current = suggest;
+  const optionsRef = useRef(result.options);
+  optionsRef.current = result.options;
+  const committed = useRef(new Map<string, string>());
+
+  const openSuggest = useCallback((index: number, field: SuggestField, text: string) => {
+    setSuggest({ index, field, text, active: -1 });
+  }, []);
+
+  const pick = useCallback(
+    (option: SuggestOption) => {
+      const open = suggestRef.current;
+      const row = open === null ? undefined : rowsRef.current[open.index];
+      if (open === null || row === undefined) return;
+      onEdit(row.key, open.field, option.code);
+      if (open.field === 'itemCode') {
+        committed.current.set(row.key, option.code);
+        onCommitItem(row.key, option.code);
+      }
+      setSuggest(null);
+    },
+    [onCommitItem, onEdit],
+  );
+
+  const handleFind = useCallback(
+    (index: number, field: SuggestField) => {
+      focusCell(gridId, index, field);
+      openSuggest(index, field, '');
+    },
+    [gridId, openSuggest],
+  );
+
+  const handleFocus = useCallback((index: number, field: BatchField, value: string) => {
+    const row = rowsRef.current[index];
+    if (field === 'itemCode' && row !== undefined) committed.current.set(row.key, value.trim());
+  }, []);
+
+  const handleBlur = useCallback(
+    (index: number, field: BatchField, value: string) => {
+      setSuggest((open) =>
+        open !== null && open.index === index && open.field === field ? null : open,
+      );
+      const row = rowsRef.current[index];
+      if (field !== 'itemCode' || row === undefined) return;
+      const code = value.trim();
+      if (committed.current.get(row.key) === code) return;
+      committed.current.set(row.key, code);
+      onCommitItem(row.key, code);
+    },
+    [onCommitItem],
+  );
+
+  const handleSuggestKey = useCallback(
+    (index: number, field: BatchField, event: KeyboardEvent<HTMLInputElement>): boolean => {
+      const open = suggestRef.current;
+      if (open === null || open.index !== index || open.field !== field) {
+        if (
+          isSuggestField(field) &&
+          (event.key === 'F4' || (event.altKey && event.key === 'ArrowDown'))
+        ) {
+          event.preventDefault();
+          openSuggest(index, field, '');
+          return true;
+        }
+        return false;
+      }
+      const count = optionsRef.current.length;
+      switch (event.key) {
+        case 'ArrowDown':
+          event.preventDefault();
+          setSuggest({ ...open, active: Math.min(count - 1, open.active + 1) });
+          return true;
+        case 'ArrowUp':
+          event.preventDefault();
+          setSuggest({ ...open, active: Math.max(-1, open.active - 1) });
+          return true;
+        case 'Escape':
+          event.preventDefault();
+          setSuggest(null);
+          return true;
+        case 'Enter': {
+          const option = optionsRef.current[open.active];
+          if (option === undefined) {
+            setSuggest(null);
+            return false;
+          }
+          event.preventDefault();
+          pick(option);
+          return true;
+        }
+        default:
+          return false;
+      }
+    },
+    [openSuggest, pick],
+  );
   const handlePaste = useCallback(
     (index: number, field: BatchField, event: ClipboardEvent<HTMLInputElement>) => {
       const text = event.clipboardData.getData('text/plain');
@@ -213,6 +376,7 @@ export const BatchGrid = ({
   const handleKeyDown = useCallback(
     (index: number, field: BatchField, event: KeyboardEvent<HTMLInputElement>) => {
       if (event.nativeEvent.isComposing) return;
+      if (handleSuggestKey(index, field, event)) return;
       const column = BATCH_FIELDS.indexOf(field);
       const input = event.currentTarget;
       const atStart = input.selectionStart === 0 && input.selectionEnd === 0;
@@ -243,7 +407,7 @@ export const BatchGrid = ({
           break;
       }
     },
-    [gridId],
+    [gridId, handleSuggestKey],
   );
 
   return (
@@ -251,7 +415,6 @@ export const BatchGrid = ({
       <table className="sdr-batch-grid" id={gridId}>
         <colgroup>
           <col style={{ width: '44px' }} />
-          <col style={{ width: '72px' }} />
           <col style={{ width: '130px' }} />
           <col style={{ width: '170px' }} />
           <col style={{ width: '96px' }} />
@@ -268,7 +431,6 @@ export const BatchGrid = ({
         <thead>
           <tr>
             <th scope="col">{t.columns.index}</th>
-            <th scope="col">{t.columns.result}</th>
             <th scope="col">{t.columns.itemCode}</th>
             <th scope="col">{t.columns.itemName}</th>
             <th scope="col">{t.columns.warehouseCode}</th>
@@ -294,8 +456,16 @@ export const BatchGrid = ({
               row={row}
               result={results.get(row.key)}
               lookup={lookups.get(row.itemCode.trim().toLowerCase())}
+              suggest={
+                suggest?.index === index
+                  ? { field: suggest.field, listId, active: suggest.active }
+                  : undefined
+              }
               onEdit={onEdit}
-              onCommitItem={onCommitItem}
+              onType={openSuggest}
+              onFind={handleFind}
+              onFocusCell={handleFocus}
+              onBlurCell={handleBlur}
               onPaste={handlePaste}
               onKeyDown={handleKeyDown}
               onRemove={onRemove}
@@ -303,6 +473,16 @@ export const BatchGrid = ({
           ))}
         </tbody>
       </table>
+      {suggest !== null && (
+        <SuggestList
+          id={listId}
+          anchorId={cellId(gridId, suggest.index, suggest.field)}
+          label={t.suggest.list(COLUMN_LABEL[suggest.field])}
+          result={result}
+          active={suggest.active}
+          onPick={pick}
+        />
+      )}
     </div>
   );
 };
