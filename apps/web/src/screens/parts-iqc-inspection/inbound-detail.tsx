@@ -616,7 +616,7 @@ export const InboundDetail = ({
             ? {}
             : { preselectedLotIds: drawer.preselectedLotIds })}
           renderForm={renderForm}
-          attachments={(matchedLotIds, staged, onLinked) => (
+          attachments={(matchedLotIds, staged) => (
             <InboundAttachmentTable
               inspectionRequestId={inspectionRequestId}
               lots={lots}
@@ -630,14 +630,12 @@ export const InboundDetail = ({
                 onFileLots: staged.setFileLots,
               }}
               followMatch
-              onLinked={onLinked}
               action={
                 <AttachWithLotsButton
                   inspectionRequestId={inspectionRequestId}
                   lots={lots}
                   uomCode={uomCode}
                   onAdd={staged.add}
-                  onLinked={onLinked}
                   disabled={
                     lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 위 「자재 관리 LOT 매칭」이 비어 있어 사유가 보인다
                   }

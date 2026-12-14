@@ -33,11 +33,7 @@ export interface ResultDrawerProps {
   }) => ReactNode;
   onClose: () => void;
   onSaved: () => void;
-  attachments?: (
-    matchedLotIds: readonly number[],
-    staged: StagedAttachments,
-    onLinked: (lotIds: number[]) => void,
-  ) => ReactNode;
+  attachments?: (matchedLotIds: readonly number[], staged: StagedAttachments) => ReactNode;
   onSavedAndConfirm?: () => void;
 }
 
@@ -82,16 +78,11 @@ export const ResultDrawer = ({
   const [savedResultId, setSavedResultId] = useState<number | null>(resultId);
   const [pinnedSeqNo] = useState(seqNo);
   const latest = useRef({ matched, reason });
-  const matchChange = useRef<((lotIds: number[]) => void) | null>(null);
   latest.current = { matched, reason };
   const matchDirty =
     matched.length !== base.match.length || matched.some((id) => !base.match.includes(id));
 
   const lots = inspection.lots ?? [];
-  /** 첨부 파일의 「LOT 번호 연결·수정」으로 고른 LOT 은 자재 관리 LOT 매칭에 더한다(#493 — 파일마다 따로 고른다). */
-  const linkToMatch = (lotIds: number[]): void => {
-    (matchChange.current ?? setMatched)([...new Set([...latest.current.matched, ...lotIds])]);
-  };
   const staged = useStagedAttachments(inspection.inspectionRequestId, lots, true);
   const dirty = formDirty || matchDirty || reason !== base.reason || staged.files.length > 0;
 
@@ -160,7 +151,6 @@ export const ResultDrawer = ({
                 seqNo: pinnedSeqNo,
                 matchedLotIds: matched,
                 matchField: (onMatchChange) => {
-                  matchChange.current = onMatchChange;
                   return (
                     <>
                       <LotMatchField
@@ -195,9 +185,7 @@ export const ResultDrawer = ({
                   setSavedResultId(inspectionResultId);
                   setBase({ match: [...latest.current.matched], reason: latest.current.reason });
                 },
-                ...(attachments === undefined
-                  ? {}
-                  : { attachments: attachments(matched, staged, linkToMatch) }),
+                ...(attachments === undefined ? {} : { attachments: attachments(matched, staged) }),
                 fileOnMatched: staged.fileAfterSync(matched),
                 uploadStaged: () => staged.upload(latest.current.matched),
                 uploading: staged.uploading,

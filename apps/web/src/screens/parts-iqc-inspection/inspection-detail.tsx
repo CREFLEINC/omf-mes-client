@@ -926,10 +926,9 @@ const InspectionForm = (props: FormProps) => {
   });
   const fileUnlock = props.drawer?.fileOnMatched === true;
   // 이미 종합 판정을 저장한 결과는 첨부가 없어도 판정을 바꿀 수 있다(#493 · 사용자 지시 2026-12-14).
-  const judgedBefore = (draft?.overallJudgmentCode ?? '') !== '';
-  const verdictOpen = fileUnlock || judgedBefore;
   const itemsPending = props.drawer != null && !noPlan && suggested === null;
-  const overall = (itemsPending && !verdictOpen) || chosen === '' ? null : (chosen ?? suggested);
+  // 종합 판정은 검사 항목을 다 채우지 않아도 고른다 — [제출]·[판정 확정]만 파일 조건으로 막는다(#493 · 2026-12-14).
+  const overall = chosen === '' ? null : (chosen ?? suggested);
   const rejected = overall === 'REJECTED';
   const defectChoices = useDefectChoices(version?.inspectionPlanVersionId ?? null, rejected);
   const defectsIncomplete = rejected && hasIncompleteDefectRow(defectRows);
@@ -1030,7 +1029,8 @@ const InspectionForm = (props: FormProps) => {
     defectsIncomplete ||
     (needsReason && reason.trim() === '') ||
     props.drawer?.ready === false ||
-    props.drawer?.uploading === true;
+    props.drawer?.uploading === true ||
+    (itemsPending && !fileUnlock);
   /** 결과 창에서 고른 파일을 먼저 올리고, 다 올라가야 결과를 저장한다(#493). [제출]은 올리지 않는다 — 임시 저장·판정 확정만. */
   const writeAfterUpload = async (variables: SubmitVariables, upload = true): Promise<void> => {
     const uploadStaged = props.drawer?.uploadStaged;
@@ -1484,7 +1484,7 @@ const InspectionForm = (props: FormProps) => {
               <VerdictButtons
                 label={t.verdict.overall}
                 value={overall}
-                disabled={(suggested === null && !noPlan && !verdictOpen) || submit.isSaving}
+                disabled={submit.isSaving}
                 onChange={(code) => setChosen(code ?? (chosen === null ? overall : ''))}
               />
               {suggested === null ? null : (
@@ -1497,7 +1497,7 @@ const InspectionForm = (props: FormProps) => {
                 </span>
               )}
             </div>
-            {itemsPending && (fileUnlock || !judgedBefore) ? (
+            {itemsPending ? (
               <p
                 className="iqc-inspection-action-note attach-confirm-note"
                 data-tone={fileUnlock ? 'info' : 'warning'}

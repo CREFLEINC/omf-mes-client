@@ -258,12 +258,16 @@ const verdictOf = (drawer: ReturnType<typeof within>) =>
   within(drawer.getByRole('group', { name: p.verdict.overall }));
 
 describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의 첨부 파일 + 종합 판정이면 저장 · 확정', () => {
-  it('매칭 없이 검사 의뢰에만 파일이 있으면 종합 판정을 고를 수 없고 경고 안내가 보인다', async () => {
+  it('검사 항목을 다 채우지 않아도 종합 판정은 고를 수 있지만, 매칭한 LOT 에 파일이 없으면 [제출]은 막히고 경고 안내가 보인다', async () => {
     mount();
     const drawer = await openAdd();
 
     expect(await drawer.findByText(t.drawer.fileRequired)).toBeInTheDocument();
-    expect(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED })).toBeDisabled();
+    await userEvent.click(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED }));
+    expect(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(drawer.getByRole('button', { name: t.drawer.save })).toBeDisabled();
   });
 
@@ -305,7 +309,7 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
         'true',
       ),
     );
-    expect(drawer.queryByText(t.drawer.fileRequired)).toBeNull();
+    expect(drawer.getByText(t.drawer.fileRequired)).toBeInTheDocument();
     await userEvent.click(verdict.getByRole('button', { name: p.judgment.REJECTED }));
     expect(verdict.getByRole('button', { name: p.judgment.REJECTED })).toHaveAttribute(
       'aria-pressed',
@@ -320,7 +324,8 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
 
     expect(drawer.getByText(t.drawer.fileRequired)).toBeInTheDocument();
-    expect(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED })).toBeDisabled();
+    await userEvent.click(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED }));
+    expect(drawer.getByRole('button', { name: t.drawer.save })).toBeDisabled();
   });
 
   it('올라간 파일의 연결 LOT 은 자재 관리 LOT 매칭과 상관없다 — [LOT 번호 수정]이 늘 보이고, [임시 저장]해도 연결을 바꾸지 않는다', async () => {
@@ -378,7 +383,9 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
       new File(['x'], 'picked.pdf', { type: 'application/pdf' }),
     );
     await pickLots([lot(2).lotNo]);
-    expect(drawer.getByRole('checkbox', { name: lot(2).lotNo })).toBeChecked();
+    // 파일의 연결 LOT 은 매칭과 따로다 — 매칭은 직접 체크한다.
+    expect(drawer.getByRole('checkbox', { name: lot(2).lotNo })).not.toBeChecked();
+    await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
 
     expect(drawer.getByText('picked.pdf')).toBeInTheDocument();
     expect(drawer.getByText(t.attachments.staged)).toBeInTheDocument();
@@ -401,6 +408,7 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
       new File(['x'], 'picked.pdf', { type: 'application/pdf' }),
     );
     await pickLots([lot(2).lotNo]);
+    await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
     await userEvent.click(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED }));
     await userEvent.click(drawer.getByRole('button', { name: t.drawer.save }));
 
@@ -440,7 +448,7 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     expect(posts).toEqual([]);
   });
 
-  it('첨부 파일 「LOT 연결」로 붙인 LOT 은 자재 관리 LOT 매칭에 들어가, [임시 저장]이 매칭 없음으로 막히지 않는다', async () => {
+  it('첨부 파일 「LOT 번호 연결」은 자재 관리 LOT 매칭을 바꾸지 않고, 결과 창 안에서는 연결 알림도 띄우지 않는다', async () => {
     const { posts } = mount();
     const drawer = await openAdd();
 
@@ -451,14 +459,9 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     await userEvent.click(dialog.getByRole('checkbox', { name: lot(2).lotNo }));
     await userEvent.click(dialog.getByRole('button', { name: t.attachments.save }));
 
-    await waitFor(() => expect(drawer.getByRole('checkbox', { name: lot(2).lotNo })).toBeChecked());
+    await waitFor(() => expect(posts).toContain('/app/attachments/20:link-lots'));
+    expect(drawer.getByRole('checkbox', { name: lot(2).lotNo })).not.toBeChecked();
     expect(drawer.getByRole('checkbox', { name: lot(1).lotNo })).not.toBeChecked();
-    expect(drawer.queryByText(t.drawer.matchRequired)).toBeNull();
-    // 결과 창 안에서는 「연결했습니다」 알림을 띄우지 않는다.
     expect(screen.queryByText(t.attachments.linked(1))).toBeNull();
-
-    await userEvent.click(drawer.getByRole('button', { name: messages.iqcInspection.result.save }));
-    await waitFor(() => expect(posts).toContain('/quality/inspection-results'));
-    expect(screen.queryByText(t.drawer.matchRequired)).toBeNull();
   });
 });

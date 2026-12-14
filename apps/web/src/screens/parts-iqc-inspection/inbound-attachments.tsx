@@ -141,7 +141,6 @@ export const InboundAttachmentTable = ({
   requestLabel = '-',
   staged,
   followMatch = false,
-  onLinked,
 }: {
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
@@ -159,8 +158,6 @@ export const InboundAttachmentTable = ({
   };
   /** 결과 창 — 파일이 한 건뿐이면 연결 LOT 칸에 매칭한 LOT(`staged.lotIds`)을 보인다(저장할 때 그대로 연결 · #493). */
   followMatch?: boolean;
-  /** 「LOT 연결」로 붙인 LOT — 결과 창은 이 LOT 을 매칭에 더한다(#493). */
-  onLinked?: (lotIds: number[]) => void;
 }) => {
   const { client } = useApiClient();
   const list = useLotAttachments(inspectionRequestId, lots);
@@ -375,7 +372,6 @@ export const InboundAttachmentTable = ({
           inspectionRequestId={inspectionRequestId}
           lots={lots}
           uomCode={uomCode}
-          {...(onLinked === undefined ? {} : { onLinked })}
           onClose={() => setLinking(null)}
         />
       )}
@@ -391,7 +387,6 @@ const LinkLotsDialog = ({
   relink = null,
   local,
   quiet = false,
-  onLinked,
   onClose,
 }: {
   file: LinkTarget;
@@ -403,7 +398,6 @@ const LinkLotsDialog = ({
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
   uomCode: string;
-  onLinked?: (lotIds: number[]) => void;
   onClose: () => void;
 }) => {
   const { client } = useApiClient();
@@ -418,7 +412,6 @@ const LinkLotsDialog = ({
     if (lotIds.length === 0 && relink === null) return;
     if (local !== undefined) {
       local(lotIds);
-      onLinked?.(lotIds);
       onClose();
       return;
     }
@@ -456,7 +449,6 @@ const LinkLotsDialog = ({
         variant: 'success',
         description: lotIds.length === 0 ? t.unlinked : t.linked(lotIds.length),
       });
-    onLinked?.(lotIds);
     onClose();
   };
 
@@ -623,14 +615,12 @@ export const AttachWithLotsButton = ({
   uomCode,
   disabled = false,
   onAdd,
-  onLinked,
 }: {
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
   uomCode: string;
   disabled?: boolean;
   onAdd: (files: File[], lotIds: number[]) => void;
-  onLinked?: (lotIds: number[]) => void;
 }) => {
   const [pending, setPending] = useState<File[] | null>(null);
   return (
@@ -644,7 +634,6 @@ export const AttachWithLotsButton = ({
           inspectionRequestId={inspectionRequestId}
           lots={lots}
           uomCode={uomCode}
-          {...(onLinked === undefined ? {} : { onLinked })}
           onClose={() => setPending(null)}
         />
       )}
