@@ -404,6 +404,7 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
         'LOT đã lấy được ghép có tệp đính kèm nên có thể phán định dù chưa nhập hết hạng mục kiểm tra. Chỉ lưu các hạng mục đã nhập.',
       fileRequired:
         'Hãy nhập đủ hạng mục kiểm tra, hoặc ghép LOT đã lấy và đính kèm tệp vào LOT đó. Tệp đính kèm khi chưa ghép LOT không dùng để xác nhận được.',
+      infoHeading: 'Thông tin kiểm tra',
       inspectedQtyHint: 'Là tổng số lượng các LOT đã lấy hàng được ghép.',
     },
   },

@@ -46394,3 +46394,10 @@ button.erp-refresh-button:not(:disabled) {
 .iqc-result-card > .pqc-web-inspected-row {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* OQC 결과 창 — 시리얼별 검사 결과도 카드 안에서는 바깥 테두리를 걷는다(#493). */
+.iqc-result-card > .oqc-inspection-serial-box {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+}

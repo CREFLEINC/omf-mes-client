@@ -206,6 +206,16 @@ const pickOverall = async (
   await user.click(overallButton(drawer, code));
 };
 
+/** 피킹 LOT 매칭을 모두 푼다 — 표 머리 체크칸은 일부만 고른 때 「전부 선택」이라 한 번 더 누른다. */
+const clearMatch = async (
+  user: ReturnType<typeof userEvent.setup>,
+  drawer: ReturnType<typeof within>,
+): Promise<void> => {
+  const partial = drawer.queryByRole('checkbox', { name: s.drawer.selectAll });
+  if (partial !== null) await user.click(partial);
+  await user.click(drawer.getByRole('checkbox', { name: s.drawer.selectNone }));
+};
+
 describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
   it('US3-2 Q4 피킹 LOT 마다 판정 · 적용 회차가 보이고 미검사가 남는다', async () => {
     renderShipmentOqc();
@@ -310,7 +320,7 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
       within(drawer.getByRole('group', { name: '외관' })).getByRole('button', { name: iq.ok }),
     );
     expect(drawer.getByRole('button', { name: s.drawer.save })).toBeEnabled();
-    await user.click(drawer.getByRole('button', { name: s.drawer.selectNone }));
+    await clearMatch(user, drawer);
     expect(drawer.getByRole('button', { name: s.drawer.save })).toBeDisabled();
     await user.click(drawer.getByRole('button', { name: s.drawer.save }));
 
@@ -322,7 +332,7 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     const { writes } = renderShipmentOqc({ withItems: true, lotFiles: [7002] });
 
     const drawer = await openAddDrawer(user);
-    await user.click(drawer.getByRole('button', { name: s.drawer.selectNone }));
+    await clearMatch(user, drawer);
     expect(drawer.getByText(s.drawer.fileRequired)).toBeInTheDocument();
     await user.click(drawer.getByRole('checkbox', { name: 'P2611-0004' }));
     expect(overallButton(drawer, 'ACCEPTED')).toBeDisabled();
@@ -347,7 +357,7 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     const { writes, uploads } = renderShipmentOqc({ withItems: true });
 
     const drawer = await openAddDrawer(user);
-    await user.click(drawer.getByRole('button', { name: s.drawer.selectNone }));
+    await clearMatch(user, drawer);
     await user.click(drawer.getByRole('checkbox', { name: 'P2611-0004' }));
     await user.upload(
       drawer.getByTestId('direct-attach-input'),
@@ -374,7 +384,7 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     expect(lot).toBeChecked();
 
     await user.type(text, 'A');
-    await user.click(drawer.getByRole('button', { name: s.drawer.selectNone }));
+    await user.click(lot);
     expect(lot).not.toBeChecked();
 
     await user.click(undo);
