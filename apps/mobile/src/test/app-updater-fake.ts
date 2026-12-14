@@ -21,6 +21,13 @@ export const downloadError = (code: DownloadFailure): DownloadError => {
   return error;
 };
 
+export const installCancelled = (): Error & { code: string } => {
+  const error = new Error('install cancelled') as Error & { code: string };
+  error.code = 'CANCELLED';
+
+  return error;
+};
+
 export const fakeUpdater = (over: Partial<AppUpdater> = {}) => {
   const updater = {
     currentVersionCode: vi.fn<AppUpdater['currentVersionCode']>(() => Promise.resolve(1)),
@@ -33,7 +40,9 @@ export const fakeUpdater = (over: Partial<AppUpdater> = {}) => {
     openInstallPermissionSettings: vi.fn<AppUpdater['openInstallPermissionSettings']>(() =>
       Promise.resolve(),
     ),
-    install: vi.fn<AppUpdater['install']>((_path, onStatus) => {
+    install: vi.fn<AppUpdater['install']>((_path, onStatus, proceed) => {
+      if (proceed !== undefined && !proceed()) return Promise.reject(installCancelled());
+
       onStatus('pending-user-action');
 
       return Promise.resolve();

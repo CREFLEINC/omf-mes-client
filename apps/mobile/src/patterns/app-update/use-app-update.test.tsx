@@ -169,6 +169,25 @@ describe('무선 갱신 확인', () => {
     await waitFor(() => expect(screen.getByTestId('decision')).toHaveTextContent('check-failed'));
   });
 
+  it('해시가 64자리가 아니면 확인 실패로 본다', async () => {
+    keystore.token = 'tok-1';
+    renderProbe(() => jsonResponse(sampleRelease({ sha256: '' })));
+    await waitFor(() => expect(screen.getByTestId('decision')).toHaveTextContent('check-failed'));
+  });
+
+  it.each([
+    ['대문자 해시', { sha256: 'A'.repeat(64) }],
+    ['음수 versionCode', { versionCode: -1 }],
+    ['크기 0', { sizeBytes: 0 }],
+    ['소수 크기', { sizeBytes: 1.5 }],
+    ['빈 versionName', { versionName: '' }],
+    ['required 가 문자열', { required: 'yes' }],
+  ])('%s 면 확인 실패로 본다', async (_name, over) => {
+    keystore.token = 'tok-1';
+    renderProbe(() => jsonResponse({ ...sampleRelease(), ...over }));
+    await waitFor(() => expect(screen.getByTestId('decision')).toHaveTextContent('check-failed'));
+  });
+
   it('공장 자정이 지나면 미루기가 풀린다', async () => {
     vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] });
     try {

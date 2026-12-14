@@ -6,7 +6,12 @@ import { useApiClient } from '../api-context';
 import { readDeviceToken } from '../device-token';
 import { useOutbox } from '../outbox';
 import { updateBlockedByOutbox } from './decide';
-import { useAppUpdater, type DownloadError, type DownloadFailure } from './native';
+import {
+  INSTALL_CANCELLED,
+  useAppUpdater,
+  type DownloadError,
+  type DownloadFailure,
+} from './native';
 
 export type UpdatePhase =
   | { step: 'idle' }
@@ -133,11 +138,14 @@ export const useUpdateRunner = (
     }
   }, [baseUrl, release, updater]);
 
+  const mayInstall = useCallback(
+    () => !(stopWhenLeft && !present.current) && !blockedNow.current,
+    [stopWhenLeft],
+  );
+
   const installPackage = useCallback(
     async (path: string) => {
-      if (stopWhenLeft && !present.current) return;
-
-      if (blockedNow.current) {
+      if (!mayInstall()) {
         setPhase(IDLE);
         return;
       }
@@ -149,20 +157,31 @@ export const useUpdateRunner = (
         return;
       }
 
-      if (stopWhenLeft && !present.current) return;
+      if (!mayInstall()) {
+        setPhase(IDLE);
+        return;
+      }
 
       setPhase({ step: 'installing' });
 
       try {
-        await updater.install(path, (status) => {
-          if (status === 'failure') setPhase({ step: 'install-failed' });
-        });
-      } catch {
+        await updater.install(
+          path,
+          (status) => {
+            if (status === 'failure') setPhase({ step: 'install-failed' });
+          },
+          mayInstall,
+        );
+      } catch (cause) {
+        if ((cause as { code?: unknown } | null)?.code === INSTALL_CANCELLED) {
+          setPhase(IDLE);
+          return;
+        }
         downloaded.current = null;
         setPhase({ step: 'install-failed' });
       }
     },
-    [stopWhenLeft, updater],
+    [mayInstall, updater],
   );
 
   const start = useCallback(() => {

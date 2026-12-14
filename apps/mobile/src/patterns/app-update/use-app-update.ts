@@ -32,7 +32,10 @@ export interface AppUpdate {
   snooze(): Promise<void>;
 }
 
-const isWhole = (value: unknown): value is number => Number.isInteger(value);
+const SHA256 = /^[0-9a-f]{64}$/;
+
+const isCount = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0;
 
 const isMobileRelease = (body: unknown): body is MobileRelease => {
   if (typeof body !== 'object' || body === null) return false;
@@ -40,12 +43,15 @@ const isMobileRelease = (body: unknown): body is MobileRelease => {
   const candidate = body as Record<string, unknown>;
 
   return (
-    isWhole(candidate.versionCode) &&
-    isWhole(candidate.minRequiredVersionCode) &&
+    isCount(candidate.versionCode) &&
+    isCount(candidate.minRequiredVersionCode) &&
+    isCount(candidate.sizeBytes) &&
+    candidate.sizeBytes > 0 &&
+    typeof candidate.required === 'boolean' &&
     typeof candidate.versionName === 'string' &&
+    candidate.versionName !== '' &&
     typeof candidate.sha256 === 'string' &&
-    typeof candidate.sizeBytes === 'number' &&
-    Number.isFinite(candidate.sizeBytes)
+    SHA256.test(candidate.sha256)
   );
 };
 

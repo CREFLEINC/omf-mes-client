@@ -6,7 +6,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { InstallStatus } from '../../patterns/app-update/native';
 import type { Outbox } from '../../patterns/outbox';
 import { createStubFetch, renderWithProviders } from '../../test/api-harness';
-import { downloadError, fakeUpdater, sampleRelease } from '../../test/app-updater-fake';
+import {
+  downloadError,
+  fakeUpdater,
+  installCancelled,
+  sampleRelease,
+} from '../../test/app-updater-fake';
 import { RequiredUpdateScreen } from './required-update-screen';
 
 const t = messages.appUpdate;
@@ -136,7 +141,11 @@ describe('필수 갱신 화면', () => {
     finish({ path: '/cache/update.apk' });
 
     expect(await screen.findByText(t.installing)).toBeInTheDocument();
-    expect(updater.install).toHaveBeenCalledWith('/cache/update.apk', expect.any(Function));
+    expect(updater.install).toHaveBeenCalledWith(
+      '/cache/update.apk',
+      expect.any(Function),
+      expect.any(Function),
+    );
   });
 
   it('HASH_MISMATCH 면 damaged + 「다시 받기」', async () => {
@@ -237,5 +246,65 @@ describe('필수 갱신 화면', () => {
     expect(updater.install).not.toHaveBeenCalled();
     expect(screen.queryByText(t.installing)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.update })).toBeDisabled();
+  });
+
+  it('설치 권한 확인 중 미전송이 생기면 설치하지 않는다', async () => {
+    let answer: (allowed: boolean) => void = () => undefined;
+    const updater = renderScreen(
+      fakeUpdater({
+        canInstall: vi.fn(
+          () =>
+            new Promise<boolean>((resolve) => {
+              answer = resolve;
+            }),
+        ),
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    await waitFor(() => expect(updater.canInstall).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      changeOutbox({ pending: 1 });
+    });
+    await act(async () => {
+      answer(true);
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+
+    expect(updater.install).not.toHaveBeenCalled();
+    expect(screen.getByText(t.sendFirst(1))).toBeInTheDocument();
+    expect(screen.queryByText(t.installFailed)).not.toBeInTheDocument();
+  });
+
+  it('설치 직전에 미전송이 생기면 네이티브 설치를 부르지 않고 막힌 상태로 돌아간다', async () => {
+    let register: () => void = () => undefined;
+    const native = vi.fn();
+    renderScreen(
+      fakeUpdater({
+        install: vi.fn(async (_path: string, _onStatus: unknown, proceed?: () => boolean) => {
+          await new Promise<void>((resolve) => {
+            register = resolve;
+          });
+          if (proceed !== undefined && !proceed()) throw installCancelled();
+          native();
+        }),
+      }),
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    await screen.findByText(t.installing);
+
+    act(() => {
+      changeOutbox({ pending: 1 });
+    });
+    await act(async () => {
+      register();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+
+    expect(native).not.toHaveBeenCalled();
+    expect(screen.getByText(t.sendFirst(1))).toBeInTheDocument();
+    expect(screen.queryByText(t.installFailed)).not.toBeInTheDocument();
   });
 });

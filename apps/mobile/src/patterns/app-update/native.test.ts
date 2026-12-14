@@ -190,6 +190,32 @@ describe('createAppUpdater', () => {
     expect(listenerCount('installStatus')).toBe(0);
   });
 
+  it('proceed 가 false 면 네이티브 설치를 부르지 않는다', async () => {
+    host.install.mockResolvedValue(undefined);
+    host.download.mockResolvedValue({ path: '/p' });
+    const updater = createAppUpdater();
+    await updater.download(release, 'u', 't', vi.fn());
+    const proceed = vi.fn(() => false);
+
+    const error = await updater.install('/p', vi.fn(), proceed).catch((caught: unknown) => caught);
+
+    expect(proceed).toHaveBeenCalledTimes(1);
+    expect((error as { code?: string }).code).toBe('CANCELLED');
+    expect(host.install).not.toHaveBeenCalled();
+    expect(listenerCount('installStatus')).toBe(0);
+  });
+
+  it('proceed 가 true 면 그대로 설치한다', async () => {
+    host.install.mockResolvedValue(undefined);
+    host.download.mockResolvedValue({ path: '/p' });
+    const updater = createAppUpdater();
+    await updater.download(release, 'u', 't', vi.fn());
+
+    await updater.install('/p', vi.fn(), () => true);
+
+    expect(host.install).toHaveBeenCalledWith({ path: '/p' });
+  });
+
   it('install 이 실패하면 리스너를 지운다', async () => {
     host.install.mockRejectedValue(new Error('no'));
     host.download.mockResolvedValue({ path: '/p' });

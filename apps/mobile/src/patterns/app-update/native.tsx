@@ -17,8 +17,14 @@ export interface AppUpdater {
   ): Promise<{ path: string }>;
   canInstall(): Promise<boolean>;
   openInstallPermissionSettings(): Promise<void>;
-  install(path: string, onStatus: (status: InstallStatus) => void): Promise<void>;
+  install(
+    path: string,
+    onStatus: (status: InstallStatus) => void,
+    proceed?: () => boolean,
+  ): Promise<void>;
 }
+
+export const INSTALL_CANCELLED = 'CANCELLED';
 
 export type DownloadError = Error & { code: DownloadFailure };
 
@@ -103,7 +109,11 @@ export const createAppUpdater = (): AppUpdater => {
     }
   };
 
-  const runInstall = async (path: string, onStatus: (status: InstallStatus) => void) => {
+  const runInstall = async (
+    path: string,
+    onStatus: (status: InstallStatus) => void,
+    proceed: () => boolean,
+  ) => {
     await dropInstallListener();
     const listener = AppUpdate.addListener('installStatus', (event) => {
       onStatus(event.status);
@@ -115,6 +125,11 @@ export const createAppUpdater = (): AppUpdater => {
 
     try {
       await listener;
+      if (!proceed()) {
+        const error = new Error('install cancelled') as Error & { code: string };
+        error.code = INSTALL_CANCELLED;
+        throw error;
+      }
       await AppUpdate.install({ path });
     } catch (cause) {
       if (installListener === listener) await dropInstallListener();
@@ -143,7 +158,7 @@ export const createAppUpdater = (): AppUpdater => {
     },
     canInstall: async () => (await AppUpdate.canInstall()).allowed,
     openInstallPermissionSettings: () => AppUpdate.openInstallPermissionSettings(),
-    install: (path, onStatus) => {
+    install: (path, onStatus, proceed = () => true) => {
       if (path !== lastDownloadedPath) {
         const error = new Error('path was not downloaded in this run') as Error & { code: string };
         error.code = 'NOT_DOWNLOADED';
@@ -153,7 +168,7 @@ export const createAppUpdater = (): AppUpdater => {
 
       if (installInFlight) return installInFlight;
 
-      const running = runInstall(path, onStatus).finally(() => {
+      const running = runInstall(path, onStatus, proceed).finally(() => {
         installInFlight = null;
       });
       installInFlight = running;

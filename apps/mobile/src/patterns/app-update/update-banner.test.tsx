@@ -5,7 +5,7 @@ import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import { fakeUpdater, sampleRelease } from '../../test/app-updater-fake';
+import { fakeUpdater, installCancelled, sampleRelease } from '../../test/app-updater-fake';
 import { plantToday } from '../plant-time';
 import { UpdateBanner } from './update-banner';
 import { AppUpdateContext, useAppUpdate } from './use-app-update';
@@ -183,5 +183,61 @@ describe('갱신 안내 띠', () => {
 
     expect(updater.canInstall).not.toHaveBeenCalled();
     expect(updater.install).not.toHaveBeenCalled();
+  });
+
+  it('설치 직전에 홈을 떠나면 선택 갱신을 설치하지 않는다', async () => {
+    let register: () => void = () => undefined;
+    const native = vi.fn();
+    const updater = fakeUpdater({
+      install: vi.fn(async (_path: string, _onStatus: unknown, proceed?: () => boolean) => {
+        await new Promise<void>((resolve) => {
+          register = resolve;
+        });
+        if (proceed !== undefined && !proceed()) throw installCancelled();
+        native();
+      }),
+    });
+
+    renderWithProviders(
+      <MemoryRouter initialEntries={['/screens']}>
+        <UpdateHost>
+          <Routes>
+            <Route
+              path="/screens"
+              element={
+                <>
+                  <UpdateBanner />
+                  <Link to="/putaway">작업으로</Link>
+                </>
+              }
+            />
+            <Route path="/putaway" element={<p>작업 화면</p>} />
+          </Routes>
+        </UpdateHost>
+      </MemoryRouter>,
+      {
+        fetch: createStubFetch([
+          {
+            match: (request) => new URL(request.url).pathname === RELEASE_PATH,
+            respond: () => jsonResponse(sampleRelease()),
+          },
+        ]),
+        updater,
+      },
+    );
+
+    const update = await screen.findByRole('button', { name: t.update });
+    await waitFor(() => expect(update).toBeEnabled());
+    fireEvent.click(update);
+    await waitFor(() => expect(updater.install).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('link', { name: '작업으로' }));
+    await screen.findByText('작업 화면');
+    await act(async () => {
+      register();
+      await new Promise((resolve) => setTimeout(resolve, 30));
+    });
+
+    expect(native).not.toHaveBeenCalled();
   });
 });
