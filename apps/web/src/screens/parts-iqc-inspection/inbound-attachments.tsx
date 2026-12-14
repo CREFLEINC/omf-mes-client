@@ -253,11 +253,13 @@ export const InboundAttachmentTable = ({
           )
         ) : (
           <span className="inspection-documents-file-cell">
-            <CutHint className="cut-hint-text iqc-inbound-attach-lots" text={row.lotNos.join(' ')}>
+            <span className="iqc-inbound-attach-lot-list">
               {row.lotNos.map((lotNo) => (
-                <LotNo key={lotNo} lotNo={lotNo} />
+                <CutHint key={lotNo} className="cut-hint-text" text={lotNo}>
+                  <LotNo lotNo={lotNo} />
+                </CutHint>
               ))}
-            </CutHint>
+            </span>
             {canLink && 'first' in row && row.previewed !== true ? (
               <Button
                 variant="outlined"

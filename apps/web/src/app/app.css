@@ -46367,3 +46367,12 @@ button.erp-refresh-button:not(:disabled) {
 .iqc-result-dialog [class*='_body_'] > .iqc-inbound-attach-dialog {
   margin: 0 var(--space-5) var(--space-5);
 }
+
+/* #493 첨부 파일 표 — 연결 LOT 번호는 LOT 마다 한 줄 */
+.iqc-inbound-attach-lot-list {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+}
