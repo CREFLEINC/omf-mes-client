@@ -386,12 +386,16 @@ $APKSIGNER verify -v --min-sdk-version 33 $APK   # 실제 사용 형식 → v3 �
 ⛔ 서명 키 · 키스토어 비밀번호 · 사내 서버 주소 · 단말 토큰은 `release.json` 에도, 문서에도, 로그에도
 남기지 않는다.
 
+무선 갱신 설치가 끝나면 앱이 닫힌다. 작업자가 앱 아이콘을 눌러 다시 연다. 안드로이드가 백그라운드에서 앱이
+스스로 다시 열리는 것을 막기 때문이다.
+
 단말에서 첫 무선 갱신을 받을 때 안드로이드가 「이 앱 설치 허용」을 한 번 묻는다. 허용하지 않으면
 내려받은 APK 가 설치되지 않는다. 갱신 전 미전송 0건 확인은 그대로 필요하다.
 
 ## 현장 단말 설정 (iData MDM Pro)
 
-무선 갱신을 사람이 손대지 않고 끝내려면 단말 두 가지를 MDM 으로 설정한다. iData T5 (Android 15)에서 확인했다.
+무선 갱신 때 작업자가 Play 프로텍트 창을 거치지 않도록 단말을 MDM 으로 설정한다. iData T5 (Android 15)에서
+확인했다.
 
 ### Google Play 프로텍트 확인 창 끄기
 
@@ -410,43 +414,12 @@ Play 프로텍트가 「앱 검사 권장」 창을 띄워 작업자가 「세�
 - ⛔ 창이 뜨더라도 「앱 검사」는 누르지 않는다. 우리 APK 가 Google 로 올라간다. 「세부정보 더보기 → 검사 없이 설치」를
   누른다.
 
-### OMF-MES 를 기본 홈 앱으로
-
-앱은 홈 앱(HOME)으로 고를 수 있다. MDM 에서 OMF-MES 를 기본 홈 앱(런처)으로 지정한다.
-
-**기본 홈 지정만으로는 부족하다.** 원래 런처(`com.android.launcher3`)의 예전 화면이 뒤에 살아 있으면, 갱신으로
-OMF-MES 화면이 사라질 때 안드로이드가 그 런처를 앞으로 꺼낸다(iData T5 에서 확인). 그래서 iData MDM Pro 의 앱
-끄기 · 숨기기 정책으로 원래 런처도 끈다. 끈 뒤에는 갱신할 때마다 OMF-MES 가 다시 열렸다.
-
-- 자기 갱신이 끝나면 안드로이드가 앱을 내리고 홈으로 돌아간다. 홈이 OMF-MES 이므로 새 버전이 저절로 다시 열린다.
-  안드로이드는 갱신이 끝난 앱이 스스로 다시 열리는 것을 막기 때문에, 이 방법 말고는 자동으로 다시 열 수 없다.
-- 단말 홈 버튼을 누르면 OMF-MES 가 나온다. 앱 첫 화면에서 뒤로 → 「종료」를 눌러도 홈인 OMF-MES 가 바로 다시
-  열린다(사번 확인 화면부터).
-- 대가: 원래 런처를 끄면 다른 앱을 여는 화면이 없다. 최근 앱 버튼도 동작하지 않는다(OMF-MES 그대로). 설정 같은
-  다른 앱은 MDM 으로 연다.
-- ⚠ OMF-MES 설치가 실패하거나 지워지면 단말에 홈 앱이 하나도 없게 된다. 원래 런처를 다시 켜는 방법(MDM 정책
-  해제, 또는 아래 USB 명령)을 MDM 관리자가 늘 가지고 있게 한다.
-
 ### MDM 없이 단말 한 대씩 (USB)
 
 개발 PC 에 USB 로 연결하고 adb 로 설정한다.
 
 ```bash
 adb shell settings put global package_verifier_user_consent -1
-adb shell cmd package set-home-activity com.crefle.omfmes.mobile/.MainActivity
-adb shell pm disable-user --user 0 com.android.launcher3
-```
-
-원래 런처를 다시 켤 때는 다음 명령을 쓴다.
-
-```bash
-adb shell pm enable com.android.launcher3
-```
-
-확인은 다음 명령으로 한다. `com.crefle.omfmes.mobile/.MainActivity` 가 나와야 한다.
-
-```bash
-adb shell cmd package resolve-activity --brief -c android.intent.category.HOME -a android.intent.action.MAIN
 ```
 
 이 방법은 Play 프로텍트 검사만 끈다. 위의 설치 제한(회사 앱만)은 MDM 정책으로 따로 걸어야 한다. 걸기 전까지는 그
