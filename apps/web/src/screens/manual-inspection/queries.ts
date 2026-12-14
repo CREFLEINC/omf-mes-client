@@ -133,9 +133,7 @@ export const useProcessOptions = (): UseQueryResult<PickOption[]> => {
   return useQuery({
     queryKey: manualInspectionKeys.processes,
     queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/mdm/processes', { params: { query: {} } }),
-      );
+      const data = await runRequest(() => client.GET('/mdm/processes', { params: { query: {} } }));
       return data.items
         .filter((process) => process.isActive)
         .map((process) => ({

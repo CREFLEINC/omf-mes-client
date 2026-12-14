@@ -1,11 +1,4 @@
-import {
-  Button,
-  DatePicker,
-  Dialog,
-  IconButton,
-  TextField,
-  useToast,
-} from '@crefle/web-ui';
+import { Button, DatePicker, Dialog, IconButton, TextField, useToast } from '@crefle/web-ui';
 import type {
   InspectionRequestForward,
   ManualInspectionUpdate,
@@ -183,10 +176,7 @@ export const ManualInspectionDialog = ({
     ? (editing.request.inspectionPlanVersionId ?? null)
     : (plan?.inspectionPlanVersionId ?? null);
   const specs = useInspectionItemSpecs(planVersionId);
-  const rows = toMeasurementRows(
-    specs.data ?? [],
-    sameTarget ? [...editing.measurements] : [],
-  );
+  const rows = toMeasurementRows(specs.data ?? [], sameTarget ? [...editing.measurements] : []);
   const [drafts, setDrafts] = useState<MeasurementDrafts>({});
   const [draftsFor, setDraftsFor] = useState<number | null>(null);
   if (specs.data !== undefined && draftsFor !== planVersionId) {
@@ -605,7 +595,8 @@ export const ManualInspectionDialog = ({
     },
   ];
 
-  const title = editing === null ? t.createTitle(inspectionTypeCode) : t.editTitle(inspectionTypeCode);
+  const title =
+    editing === null ? t.createTitle(inspectionTypeCode) : t.editTitle(inspectionTypeCode);
 
   return (
     <>

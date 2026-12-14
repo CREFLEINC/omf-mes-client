@@ -37,7 +37,11 @@ export const targetProblemOf = (
 ): TargetProblem | null => {
   if (target.itemId === null) return 'item';
   if (inspectionTypeCode === PQC_TYPE && target.processId === null) return 'process';
-  if (inspectionTypeCode === PQC_TYPE && target.workOrderNo.trim() !== '' && target.workOrderId === null)
+  if (
+    inspectionTypeCode === PQC_TYPE &&
+    target.workOrderNo.trim() !== '' &&
+    target.workOrderId === null
+  )
     return 'workOrder';
   if (toPositiveNumber(target.targetQty) === null) return 'qty';
   return null;
