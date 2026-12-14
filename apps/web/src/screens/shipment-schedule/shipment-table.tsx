@@ -151,7 +151,7 @@ export const ShipmentTable = ({
     {
       key: 'progress',
       header: t.table.progress,
-      width: '88px',
+      width: '128px',
       render: (row) => (
         <Chip variant="status" status={progressTone(row.shipmentProgressCode)} size="sm">
           {progressLabel(row.shipmentProgressCode)}

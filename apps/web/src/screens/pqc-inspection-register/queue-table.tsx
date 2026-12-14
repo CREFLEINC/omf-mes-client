@@ -131,7 +131,7 @@ export const PqcQueueTable = ({
     {
       key: 'status',
       header: t.columns.status,
-      width: '88px',
+      width: '96px',
       render: (row) => {
         const badge = toStatusBadge(row.statusCode, row.skipBasisCode);
         return (

@@ -88,7 +88,7 @@ export const PlanListPane = ({
     {
       key: 'versionStatus',
       header: t.listColumns.versionStatus,
-      width: '96px',
+      width: '120px',
       render: (row) => {
         const code = versionStatusOf?.(row.inspectionPlanId);
         if (code === undefined) return '';
