@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { InstallStatus } from '../../patterns/app-update/native';
 import type { Outbox } from '../../patterns/outbox';
-import { createStubFetch, renderWithProviders } from '../../test/api-harness';
+import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import {
   downloadError,
   fakeUpdater,
@@ -74,12 +74,12 @@ afterEach(() => {
 
 const release = sampleRelease({ versionCode: 3, minRequiredVersionCode: 3 });
 
-const renderScreen = (updater = fakeUpdater()) => {
+const renderScreen = (updater = fakeUpdater(), fetch = createStubFetch([])) => {
   renderWithProviders(
     <MemoryRouter>
       <RequiredUpdateScreen release={release} />
     </MemoryRouter>,
-    { fetch: createStubFetch([]), updater },
+    { fetch, updater },
   );
 
   return updater;
@@ -337,5 +337,50 @@ describe('필수 갱신 화면', () => {
 
     expect(native).not.toHaveBeenCalled();
     expect(screen.queryByText(t.installFailed)).not.toBeInTheDocument();
+  });
+
+  it.each(['HASH_MISMATCH', 'SIZE_MISMATCH', 'HTTP_404'] as const)(
+    '%s 로 실패하면 최신 릴리스를 다시 묻고 「다시 받기」는 새 릴리스로 받는다',
+    async (code) => {
+      const newer = sampleRelease({
+        versionCode: 4,
+        minRequiredVersionCode: 3,
+        sha256: 'b'.repeat(64),
+      });
+      let asked = 0;
+      const download = vi
+        .fn<ReturnType<typeof fakeUpdater>['download']>()
+        .mockRejectedValueOnce(downloadError(code))
+        .mockResolvedValue({ path: '/cache/update.apk' });
+      const updater = renderScreen(
+        fakeUpdater({ download }),
+        createStubFetch([
+          {
+            match: (request) => new URL(request.url).pathname === '/app/mobile-releases/latest',
+            respond: () => {
+              asked += 1;
+              return jsonResponse(newer);
+            },
+          },
+        ]),
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: t.update }));
+      fireEvent.click(await screen.findByRole('button', { name: t.retryDownload }));
+
+      await waitFor(() => expect(updater.download).toHaveBeenCalledTimes(2));
+      expect(asked).toBeGreaterThan(0);
+      expect(download.mock.calls[0]?.[0]).toEqual(release);
+      expect(download.mock.calls[1]?.[0]).toEqual(newer);
+    },
+  );
+
+  it('다른 릴리스를 받는 중이라 BUSY 면 「다시 받기」를 보인다', async () => {
+    renderScreen(fakeUpdater({ download: vi.fn(() => Promise.reject(downloadError('BUSY'))) }));
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+
+    expect(await screen.findByRole('button', { name: t.retryDownload })).toBeInTheDocument();
+    expect(screen.queryByText(t.installing)).not.toBeInTheDocument();
   });
 });

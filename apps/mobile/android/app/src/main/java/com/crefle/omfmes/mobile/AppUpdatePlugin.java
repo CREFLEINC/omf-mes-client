@@ -179,7 +179,9 @@ public class AppUpdatePlugin extends Plugin {
                 );
                 session.commit(pending.getIntentSender());
             }
-            call.resolve();
+            JSObject result = new JSObject();
+            result.put("sessionId", sessionId);
+            call.resolve(result);
         } catch (IOException | RuntimeException e) {
             abandonQuietly(installer, sessionId);
             call.reject(e.getMessage() != null ? e.getMessage() : "install failed", e);
@@ -210,6 +212,7 @@ public class AppUpdatePlugin extends Plugin {
             clearPendingConfirm();
         }
         JSObject event = new JSObject();
+        event.put("sessionId", sessionId);
         event.put("status", status);
         if (message != null) {
             event.put("message", message);

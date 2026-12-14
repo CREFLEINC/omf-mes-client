@@ -1,17 +1,19 @@
 import type { MobileRelease } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 
 import { useApiClient } from '../api-context';
 import { readDeviceToken } from '../device-token';
 import { useOutbox } from '../outbox';
-import { updateBlockedByOutbox } from './decide';
+import { updateBlockedByOutbox, type ReleaseLookup } from './decide';
 import {
   INSTALL_CANCELLED,
   useAppUpdater,
   type DownloadError,
   type DownloadFailure,
 } from './native';
+import { refreshRelease } from './use-app-update';
 
 export type UpdatePhase =
   | { step: 'idle' }
@@ -36,6 +38,12 @@ export interface PhaseMessage {
 }
 
 const IDLE: UpdatePhase = { step: 'idle' };
+
+const STALE_RELEASE_FAILURES = new Set<DownloadFailure>([
+  'HASH_MISMATCH',
+  'SIZE_MISMATCH',
+  'HTTP_404',
+]);
 
 const failureOf = (cause: unknown): DownloadFailure =>
   (cause as Partial<DownloadError> | null)?.code ?? 'NETWORK';
@@ -86,11 +94,13 @@ export const useUpdateRunner = (
   { stopWhenLeft = false }: UpdateRunnerOptions = {},
 ): UpdateRunner => {
   const updater = useAppUpdater();
-  const { baseUrl } = useApiClient();
+  const { baseUrl, client } = useApiClient();
+  const queryClient = useQueryClient();
+  const refreshed = useRef<Promise<ReleaseLookup> | null>(null);
   const { loaded, pending, pendingCountNow } = useOutbox();
   const blocked = !loaded || updateBlockedByOutbox(pending);
   const [phase, setPhase] = useState<UpdatePhase>(IDLE);
-  const downloaded = useRef<{ versionCode: number; path: string } | null>(null);
+  const downloaded = useRef<{ sha256: string; path: string } | null>(null);
   const running = useRef(false);
   const countNow = useRef(pendingCountNow);
   countNow.current = pendingCountNow;
@@ -104,9 +114,20 @@ export const useUpdateRunner = (
     };
   }, []);
 
+  const latestRelease = useCallback(async (): Promise<MobileRelease> => {
+    const pending = refreshed.current;
+    if (pending === null) return release;
+
+    refreshed.current = null;
+    const latest = await pending.catch(() => null);
+
+    return latest?.status === 'found' ? latest.release : release;
+  }, [release]);
+
   const fetchPackage = useCallback(async (): Promise<string | null> => {
+    const target = await latestRelease();
     const kept = downloaded.current;
-    if (kept !== null && kept.versionCode === release.versionCode) return kept.path;
+    if (kept !== null && kept.sha256 === target.sha256) return kept.path;
 
     setPhase({ step: 'downloading', percent: 0 });
     const token = await readDeviceToken().catch(() => null);
@@ -120,23 +141,27 @@ export const useUpdateRunner = (
 
     try {
       const { path } = await updater.download(
-        release,
+        target,
         `${baseUrl}/app/mobile-releases/latest/apk`,
         token,
         (ratio) => {
           if (receiving) setPhase({ step: 'downloading', percent: toPercent(ratio) });
         },
       );
-      downloaded.current = { versionCode: release.versionCode, path };
+      downloaded.current = { sha256: target.sha256, path };
 
       return path;
     } catch (cause) {
-      setPhase({ step: 'download-failed', failure: failureOf(cause) });
+      const failure = failureOf(cause);
+      if (STALE_RELEASE_FAILURES.has(failure)) {
+        refreshed.current = refreshRelease(queryClient, client);
+      }
+      setPhase({ step: 'download-failed', failure });
       return null;
     } finally {
       receiving = false;
     }
-  }, [baseUrl, release, updater]);
+  }, [baseUrl, client, latestRelease, queryClient, updater]);
 
   const mayInstall = useCallback(() => {
     if (stopWhenLeft && !present.current) return false;

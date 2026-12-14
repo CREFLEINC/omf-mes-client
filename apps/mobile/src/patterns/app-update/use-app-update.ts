@@ -1,5 +1,5 @@
 import type { ApiClient, MobileRelease } from '@omf-mes/api-client';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { createContext, use, useCallback, useEffect, useState } from 'react';
 import { useLocation } from 'react-router';
 
@@ -49,7 +49,7 @@ const isMobileRelease = (body: unknown): body is MobileRelease => {
     candidate.sizeBytes > 0 &&
     typeof candidate.required === 'boolean' &&
     typeof candidate.versionName === 'string' &&
-    candidate.versionName !== '' &&
+    typeof candidate.publishedAt === 'string' &&
     typeof candidate.sha256 === 'string' &&
     SHA256.test(candidate.sha256)
   );
@@ -83,6 +83,16 @@ const lookupRelease = async (client: ApiClient['client']): Promise<ReleaseLookup
     return { status: 'failed' };
   }
 };
+
+export const refreshRelease = (
+  queryClient: QueryClient,
+  client: ApiClient['client'],
+): Promise<ReleaseLookup> =>
+  queryClient.fetchQuery({
+    queryKey: mobileReleaseKey,
+    queryFn: () => lookupRelease(client),
+    staleTime: 0,
+  });
 
 export const useAppUpdate = (): AppUpdate => {
   const { client } = useApiClient();

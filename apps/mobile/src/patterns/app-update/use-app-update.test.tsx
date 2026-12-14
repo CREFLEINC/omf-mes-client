@@ -180,12 +180,19 @@ describe('무선 갱신 확인', () => {
     ['음수 versionCode', { versionCode: -1 }],
     ['크기 0', { sizeBytes: 0 }],
     ['소수 크기', { sizeBytes: 1.5 }],
-    ['빈 versionName', { versionName: '' }],
+    ['숫자 versionName', { versionName: 1 }],
+    ['publishedAt 없음', { publishedAt: undefined }],
     ['required 가 문자열', { required: 'yes' }],
   ])('%s 면 확인 실패로 본다', async (_name, over) => {
     keystore.token = 'tok-1';
     renderProbe(() => jsonResponse({ ...sampleRelease(), ...over }));
     await waitFor(() => expect(screen.getByTestId('decision')).toHaveTextContent('check-failed'));
+  });
+
+  it('빈 versionName 도 받아들인다', async () => {
+    keystore.token = 'tok-1';
+    renderProbe(() => jsonResponse(sampleRelease({ versionName: '' })));
+    await waitFor(() => expect(screen.getByTestId('decision')).toHaveTextContent('optional'));
   });
 
   it('공장 자정이 지나면 미루기가 풀린다', async () => {

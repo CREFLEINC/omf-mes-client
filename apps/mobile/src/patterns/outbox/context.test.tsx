@@ -13,10 +13,17 @@ const refuse = vi.hoisted(() => ({ key: null as string | null, removeKey: null a
 
 const writes = vi.hoisted(() => ({ gate: null as Promise<void> | null }));
 
-const reads = vi.hoisted(() => ({ rejectedGate: null as Promise<void> | null }));
+const reads = vi.hoisted(() => ({
+  rejectedGate: null as Promise<void> | null,
+  queueFails: false,
+}));
 
 vi.mock('../local-store', () => ({
   readLocal: async (key: string) => {
+    if (key === 'outbox' && reads.queueFails) {
+      throw new Error('보관소를 읽지 못했습니다');
+    }
+
     if (key === 'outbox-rejected' && reads.rejectedGate !== null) {
       await reads.rejectedGate;
     }
@@ -67,9 +74,50 @@ beforeEach(() => {
   refuse.removeKey = null;
   writes.gate = null;
   reads.rejectedGate = null;
+  reads.queueFails = false;
 });
 
 describe('outbox', () => {
+  it('처음 큐를 읽지 못하면 pendingCountNow 는 null 로 남고 화면은 빈 목록이다', async () => {
+    reads.queueFails = true;
+    const { result } = mount();
+
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+
+    expect(result.current.pending).toBe(0);
+    expect(result.current.pendingCountNow()).toBeNull();
+  });
+
+  it('저장하는 동안에도 pendingCountNow 가 저장 중인 건을 센다', async () => {
+    const { result } = mount();
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(result.current.pendingCountNow()).toBe(0);
+
+    let open: () => void = () => undefined;
+    writes.gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    let saving: Promise<void> = Promise.resolve();
+    act(() => {
+      saving = result.current.enqueue(draft('k-1'));
+    });
+
+    expect(result.current.pendingCountNow()).toBe(1);
+
+    await act(async () => {
+      open();
+      await saving;
+    });
+
+    expect(result.current.pendingCountNow()).toBe(1);
+  });
+
   it('초기 로딩 중에 담은 건을 잃지 않는다', async () => {
     let release: () => void = () => undefined;
     reads.rejectedGate = new Promise<void>((resolve) => {

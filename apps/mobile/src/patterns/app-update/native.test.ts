@@ -144,6 +144,24 @@ describe('createAppUpdater', () => {
     expect(host.download).toHaveBeenCalledTimes(2);
   });
 
+  it('해시가 다른 릴리스를 받는 중이면 BUSY 로 거부하고, 같은 해시면 합류한다', async () => {
+    let finish: (value: { path: string }) => void = () => undefined;
+    host.download.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const updater = createAppUpdater();
+
+    const first = updater.download(release, 'u', 't', vi.fn());
+    const same = updater.download({ ...release }, 'u', 't', vi.fn());
+    const other = await updater
+      .download({ ...release, versionCode: 9, sha256: 'b'.repeat(64) }, 'u', 't', vi.fn())
+      .catch((caught: unknown) => caught);
+
+    expect(same).toBe(first);
+    expect((other as Error & { code: string }).code).toBe('BUSY');
+    finish({ path: '/p' });
+    expect(await first).toEqual({ path: '/p' });
+    expect(host.download).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ['HASH_MISMATCH', 'HASH_MISMATCH'],
     ['SIZE_MISMATCH', 'SIZE_MISMATCH'],
@@ -173,7 +191,7 @@ describe('createAppUpdater', () => {
   });
 
   it('install 은 세션이 올라가면 끝나고 상태는 그대로 전달한다', async () => {
-    host.install.mockResolvedValue(undefined);
+    host.install.mockResolvedValue({ sessionId: 5 });
     host.download.mockResolvedValue({ path: '/p' });
     const onStatus = vi.fn();
     const updater = createAppUpdater();
@@ -182,8 +200,8 @@ describe('createAppUpdater', () => {
     await updater.install('/p', onStatus);
     expect(host.install).toHaveBeenCalledWith({ path: '/p' });
 
-    emit('installStatus', { status: 'pending-user-action' });
-    emit('installStatus', { status: 'failure', message: 'x' });
+    emit('installStatus', { sessionId: 5, status: 'pending-user-action' });
+    emit('installStatus', { sessionId: 5, status: 'failure', message: 'x' });
     await flush();
 
     expect(onStatus.mock.calls).toEqual([['pending-user-action'], ['failure']]);
@@ -214,6 +232,45 @@ describe('createAppUpdater', () => {
     await updater.install('/p', vi.fn(), () => true);
 
     expect(host.install).toHaveBeenCalledWith({ path: '/p' });
+  });
+
+  it('다른 세션의 설치 결과는 무시하고, 제 세션의 마지막 결과에만 리스너를 지운다', async () => {
+    host.install.mockResolvedValue({ sessionId: 7 });
+    host.download.mockResolvedValue({ path: '/p' });
+    const onStatus = vi.fn();
+    const updater = createAppUpdater();
+    await updater.download(release, 'u', 't', vi.fn());
+
+    await updater.install('/p', onStatus);
+
+    emit('installStatus', { sessionId: 6, status: 'failure', message: 'old' });
+    await flush();
+    expect(onStatus).not.toHaveBeenCalled();
+    expect(listenerCount('installStatus')).toBe(1);
+
+    emit('installStatus', { sessionId: 7, status: 'pending-user-action' });
+    emit('installStatus', { sessionId: 7, status: 'failure' });
+    await flush();
+    expect(onStatus.mock.calls).toEqual([['pending-user-action'], ['failure']]);
+    expect(listenerCount('installStatus')).toBe(0);
+  });
+
+  it('세션 번호를 받기 전에 온 제 세션 결과도 놓치지 않는다', async () => {
+    host.install.mockImplementation(async () => {
+      emit('installStatus', { sessionId: 3, status: 'failure', message: 'other' });
+      emit('installStatus', { sessionId: 4, status: 'pending-user-action' });
+      return { sessionId: 4 };
+    });
+    host.download.mockResolvedValue({ path: '/p' });
+    const onStatus = vi.fn();
+    const updater = createAppUpdater();
+    await updater.download(release, 'u', 't', vi.fn());
+
+    await updater.install('/p', onStatus);
+    await flush();
+
+    expect(onStatus.mock.calls).toEqual([['pending-user-action']]);
+    expect(listenerCount('installStatus')).toBe(1);
   });
 
   it('install 이 실패하면 리스너를 지운다', async () => {

@@ -3,7 +3,8 @@ import { Capacitor, registerPlugin, type PluginListenerHandle } from '@capacitor
 import type { MobileRelease } from '@omf-mes/api-client';
 import { createContext, use, type ReactNode } from 'react';
 
-export type DownloadFailure = 'HASH_MISMATCH' | 'SIZE_MISMATCH' | 'NETWORK' | `HTTP_${number}`;
+export type DownloadFailure =
+  'HASH_MISMATCH' | 'SIZE_MISMATCH' | 'NETWORK' | 'BUSY' | `HTTP_${number}`;
 
 export type InstallStatus = 'pending-user-action' | 'success' | 'failure';
 
@@ -37,14 +38,14 @@ interface AppUpdatePlugin {
   }): Promise<{ path: string }>;
   canInstall(): Promise<{ allowed: boolean }>;
   openInstallPermissionSettings(): Promise<void>;
-  install(options: { path: string }): Promise<void>;
+  install(options: { path: string }): Promise<{ sessionId?: number } | undefined>;
   addListener(
     event: 'downloadProgress',
     handler: (event: { receivedBytes: number; totalBytes: number }) => void,
   ): Promise<PluginListenerHandle>;
   addListener(
     event: 'installStatus',
-    handler: (event: { status: InstallStatus; message?: string }) => void,
+    handler: (event: { sessionId?: number; status: InstallStatus; message?: string }) => void,
   ): Promise<PluginListenerHandle>;
 }
 
@@ -70,7 +71,7 @@ const toDownloadError = (cause: unknown): DownloadError => {
 const clampRatio = (ratio: number): number => Math.min(1, Math.max(0, ratio));
 
 export const createAppUpdater = (): AppUpdater => {
-  let inFlight: Promise<{ path: string }> | null = null;
+  let inFlight: { sha256: string; running: Promise<{ path: string }> } | null = null;
   let installInFlight: Promise<void> | null = null;
   let lastDownloadedPath: string | null = null;
   let installListener: Promise<PluginListenerHandle> | null = null;
@@ -115,11 +116,23 @@ export const createAppUpdater = (): AppUpdater => {
     proceed: () => boolean,
   ) => {
     await dropInstallListener();
-    const listener = AppUpdate.addListener('installStatus', (event) => {
+    let session: number | null | undefined;
+    const early: { sessionId?: number; status: InstallStatus }[] = [];
+
+    const deliver = (event: { sessionId?: number; status: InstallStatus }) => {
+      if (session !== null && event.sessionId !== session) return;
       onStatus(event.status);
       if (event.status !== 'pending-user-action' && installListener === listener) {
         void dropInstallListener();
       }
+    };
+
+    const listener = AppUpdate.addListener('installStatus', (event) => {
+      if (session === undefined) {
+        early.push(event);
+        return;
+      }
+      deliver(event);
     });
     installListener = listener;
 
@@ -130,7 +143,9 @@ export const createAppUpdater = (): AppUpdater => {
         error.code = INSTALL_CANCELLED;
         throw error;
       }
-      await AppUpdate.install({ path });
+      const result = await AppUpdate.install({ path });
+      session = typeof result?.sessionId === 'number' ? result.sessionId : null;
+      early.splice(0).forEach(deliver);
     } catch (cause) {
       if (installListener === listener) await dropInstallListener();
       throw cause;
@@ -147,12 +162,19 @@ export const createAppUpdater = (): AppUpdater => {
       return Number.isInteger(code) ? code : null;
     },
     download: (release, url, token, onProgress) => {
-      if (inFlight) return inFlight;
+      if (inFlight) {
+        if (inFlight.sha256 === release.sha256) return inFlight.running;
+
+        const error = new Error('another release is downloading') as DownloadError;
+        error.code = 'BUSY';
+
+        return Promise.reject(error);
+      }
 
       const running = runDownload(release, url, token, onProgress).finally(() => {
         inFlight = null;
       });
-      inFlight = running;
+      inFlight = { sha256: release.sha256, running };
 
       return running;
     },

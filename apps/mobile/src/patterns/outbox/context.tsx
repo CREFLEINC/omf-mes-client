@@ -64,6 +64,7 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
   const [loaded, setLoaded] = useState(false);
   const queuedNow = useRef<number | null>(null);
   const loadedNow = useRef(false);
+  const savingNow = useRef(0);
   const [responses, setResponses] = useState<ReadonlyMap<string, unknown>>(new Map());
   const discarded = useRef(0);
 
@@ -83,9 +84,9 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
     let cancelled = false;
 
     const queued = inTurn(async () => {
-      const stored = await readQueue().catch(() => []);
+      const stored = await readQueue().catch(() => null);
 
-      if (!cancelled) {
+      if (!cancelled && stored !== null) {
         queuedNow.current = stored.length;
         setEntries(stored);
       }
@@ -107,14 +108,20 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
 
   const enqueue = useCallback(
     async (draft: OutboxDraft) => {
-      await inTurn(async () => {
-        const stored = await readQueue();
-        const next = appendEntry(stored, draft);
+      savingNow.current += 1;
 
-        await writeQueue(next);
-        queuedNow.current = next.length;
-        setEntries(next);
-      });
+      try {
+        await inTurn(async () => {
+          const stored = await readQueue();
+          const next = appendEntry(stored, draft);
+
+          await writeQueue(next);
+          queuedNow.current = next.length;
+          setEntries(next);
+        });
+      } finally {
+        savingNow.current -= 1;
+      }
     },
     [inTurn],
   );
@@ -286,7 +293,13 @@ export const OutboxProvider = ({ send, children }: OutboxProviderProps) => {
     [responses],
   );
 
-  const pendingCountNow = useCallback(() => (loadedNow.current ? queuedNow.current : null), []);
+  const pendingCountNow = useCallback(
+    () =>
+      loadedNow.current && queuedNow.current !== null
+        ? queuedNow.current + savingNow.current
+        : null,
+    [],
+  );
 
   const value = useMemo(
     () => ({
