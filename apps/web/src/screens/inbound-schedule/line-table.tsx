@@ -13,7 +13,7 @@ import { ListTable } from '../../patterns/list-table';
 import { formatCustomsClearance } from '../erp-purchase-order/customs-clearance';
 import type { ExcessEntry } from './excess-entry';
 import { lineExcessesOf } from './excess-match';
-import type { UnallocatedLine } from './excess-types';
+import type { ExcessRow } from './excess-types';
 import {
   LotDetailCell,
   LotNoCell,
@@ -44,7 +44,7 @@ export interface LineTableProps {
   isLoading: boolean;
   storageLocationNameOf: (code: string | null) => string;
   matchedItemId: number | null;
-  lineExcesses?: ReadonlyMap<number, readonly UnallocatedLine[]>;
+  lineExcesses?: ReadonlyMap<number, readonly ExcessRow[]>;
   onOpenExcess?: (entry: Partial<ExcessEntry>) => void;
   lots?: ReadonlyMap<number, InboundLotProgress[]>;
   progressFailed?: boolean;
@@ -54,7 +54,7 @@ export interface LineTableProps {
   linesAction?: ReactNode;
 }
 
-const NO_LINE_EXCESSES: ReadonlyMap<number, readonly UnallocatedLine[]> = new Map();
+const NO_LINE_EXCESSES: ReadonlyMap<number, readonly ExcessRow[]> = new Map();
 
 const useMergedLotCells = (
   boxRef: RefObject<HTMLDivElement | null>,
@@ -135,7 +135,7 @@ const ExcessCell = ({
   onOpen,
 }: {
   row: InboundScheduleLine;
-  excesses: readonly UnallocatedLine[];
+  excesses: readonly ExcessRow[];
   onOpen: (entry: Partial<ExcessEntry>) => void;
 }) => {
   const first = excesses[0];
@@ -152,7 +152,8 @@ const ExcessCell = ({
       aria-label={te.lineLinkableLabel(row.lineNo, qty)}
       onClick={() => {
         onOpen({
-          inboundReceiptLineId: excesses.length === 1 ? first.inboundReceiptLineId : null,
+          inboundReceiptLineId: excesses.length === 1 && first.source === 'line' ? first.id : null,
+          inboundLotId: excesses.length === 1 && first.source === 'lot' ? first.id : null,
           purchaseOrderLineId: row.purchaseOrderLineId,
         });
       }}

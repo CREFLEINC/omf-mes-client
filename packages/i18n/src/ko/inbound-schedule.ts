@@ -145,6 +145,7 @@ export const inboundSchedule = {
     },
     table: {
       receiptNo: '입하번호',
+      inboundLot: '입하 LOT',
       receiptDate: '입하일',
       supplier: '공급사',
       itemCode: '품목코드',
@@ -163,7 +164,9 @@ export const inboundSchedule = {
       ordered: '발주 수량',
       received: '입하 수량',
       room: '연결 가능',
+      linkQty: '연결 수량',
       exact: '수량 일치',
+      afterClose: '마감 뒤 발주',
       /** 상세에서 보던 발주의 라인. */
       current: '선택한 발주',
       emptyTitle: '연결할 발주 라인이 없습니다',
@@ -172,6 +175,7 @@ export const inboundSchedule = {
     },
     orderLine: (purchaseOrderNo: string, lineNo: number): string =>
       `${purchaseOrderNo} · ${String(lineNo)}번 줄`,
+    pickLot: (inboundLotNo: string): string => `${inboundLotNo} 초과분 선택`,
     pickExcess: (receiptNo: string, lineNo: number): string =>
       `${receiptNo} ${String(lineNo)}번 줄 초과분 선택`,
     pickLine: (purchaseOrderNo: string, lineNo: number): string =>
@@ -183,6 +187,7 @@ export const inboundSchedule = {
     linkDialog: {
       title: '발주에 연결할까요?',
       receiptLine: '입하 줄',
+      inboundLot: '입하 LOT',
       order: '연결할 발주',
       qty: '연결 수량',
       cancel: '취소',

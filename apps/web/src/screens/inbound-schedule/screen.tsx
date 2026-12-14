@@ -19,13 +19,8 @@ import { useCodeLookup } from '../erp-purchase-order/lookups';
 import { isForeignOrder } from '../erp-purchase-order/types';
 import { excessTabHref, readLegacyExcessEntry, type ExcessEntry } from './excess-entry';
 import { excessesByLine } from './excess-match';
-import {
-  EXCESS_PAGE_SIZE,
-  excessKeys,
-  isExcessUnavailable,
-  useUnallocatedLines,
-} from './excess-queries';
-import type { UnallocatedLine } from './excess-types';
+import { excessKeys, useExcessRows } from './excess-queries';
+import type { ExcessRow } from './excess-types';
 import { ScheduleFilterBar } from './filter-bar';
 import {
   clearFilter,
@@ -83,7 +78,7 @@ const ERP_SYNC_PATH = '/master-data/integration-sync';
 const EMPTY_ROWS: PurchaseOrderSummary[] = [];
 const EMPTY_LINES: InboundScheduleLine[] = [];
 const NO_ITEM_IDS: readonly number[] = [];
-const NO_EXCESSES: UnallocatedLine[] = [];
+const NO_EXCESSES: ExcessRow[] = [];
 const PO_CLEARED = 'none';
 
 export { LIST_PAGE_SIZE };
@@ -196,17 +191,11 @@ export const InboundScheduleScreen = () => {
     setSearchParams(toSearchParams(nextPeriod, nextFilters, nextPage, fallbackPeriod, pageSize));
   };
 
-  const unlinkedExcesses = useUnallocatedLines({ size: EXCESS_PAGE_SIZE });
-  const excessAvailable =
-    unlinkedExcesses.isSuccess && !isExcessUnavailable(unlinkedExcesses.error);
+  const unlinkedExcesses = useExcessRows();
   const lineRows = lines.data?.items ?? EMPTY_LINES;
   const lineExcesses = useMemo(
-    () =>
-      excessesByLine(
-        lineRows,
-        excessAvailable ? (unlinkedExcesses.data?.items ?? NO_EXCESSES) : NO_EXCESSES,
-      ),
-    [lineRows, excessAvailable, unlinkedExcesses.data],
+    () => excessesByLine(lineRows, unlinkedExcesses.rows ?? NO_EXCESSES),
+    [lineRows, unlinkedExcesses.rows],
   );
 
   const navigate = useNavigate();

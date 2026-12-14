@@ -20,6 +20,7 @@ import {
 import type { UnallocatedLine } from './excess-types';
 import {
   excessFixture,
+  excessLotFixture,
   itemDetailFixtures,
   labelPendingProgress,
   lotProgress,
@@ -181,9 +182,19 @@ const failingStageCountsRoute = (status: number): StubRoute => ({
   respond: () => jsonResponse({ message: '' }, { status }),
 });
 
+const excessLotsRoute = (lots: { plantId: number }[] = []): StubRoute => ({
+  match: (request) => isGet(request, '/logistics/inbound-lots'),
+  respond: (request) => {
+    const plantId = Number(new URL(request.url).searchParams.get('plantId'));
+
+    return jsonResponse(listBody(lots.filter((lot) => lot.plantId === plantId)));
+  },
+});
+
 const lookupRoutes = (): StubRoute[] => [
   linesRoute(),
   excessListRoute(),
+  excessLotsRoute(),
   failingProgressRoute(404),
   failingStageCountsRoute(404),
   lookupRoute(PARTNERS_PATH, partnerFixtures),
@@ -1064,6 +1075,21 @@ describe('InboundScheduleScreen — 초과분 발주 연결(둘째 탭으로 건
     );
 
     expect(currentLocation()).toBe('/logistics/inbound-excess?receiptLine=9411&line=7301&po=7101');
+  });
+
+  it('입하 마감 뒤 P/O 없음이 남은 입하 LOT 도 라인에 「연결」을 띄우고, 누르면 그 입하 LOT 을 싣고 건너간다', async () => {
+    const { user } = renderScreen(
+      [excessLotsRoute([excessLotFixture()]), listRoute(), ...lookupRoutes()],
+      '?po=7101',
+    );
+
+    await user.click(
+      await within(linesPane()).findByRole('button', {
+        name: te.lineLinkableLabel(1, '200 SAMPLE-EA'),
+      }),
+    );
+
+    expect(currentLocation()).toBe('/logistics/inbound-excess?lot=9801&line=7301&po=7101');
   });
 
   it('옛 창 주소(excess=1)는 탭 주소로 옮긴다', async () => {
