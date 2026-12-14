@@ -2,6 +2,8 @@ import { Badge, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { Link, Navigate, useParams } from 'react-router';
 
+import { AppVersion } from '../patterns/app-update/app-version';
+import { UpdateBanner } from '../patterns/app-update/update-banner';
 import { useOutbox } from '../patterns/outbox';
 import { useScreenTitle } from '../patterns/screen-title';
 import { useResumableTasks } from '../patterns/task-draft';
@@ -63,6 +65,7 @@ export const ShellHome = () => {
 
   return (
     <nav aria-label={t.label} className="shell-home">
+      <UpdateBanner />
       {resumable.length === 0 ? null : (
         <section className="shell-home__group">
           <h2 className="shell-home__hidden">{t.resume.label}</h2>
@@ -159,6 +162,7 @@ export const ShellHome = () => {
           })}
         </ul>
       </section>
+      <AppVersion />
     </nav>
   );
 };

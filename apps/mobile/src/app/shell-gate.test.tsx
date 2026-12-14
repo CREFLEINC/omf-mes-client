@@ -1,12 +1,13 @@
 import { AlertBanner } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { useApiClient } from '../patterns/api-context';
+import type { InstallStatus } from '../patterns/app-update/native';
 import { FailureBanner } from '../patterns/failure-banner';
 import { deviceTokenKey, useLoadFailure } from '../patterns/load-failure';
 import { LocalNetworkProvider, type LocalNetworkAccess } from '../patterns/local-network';
@@ -18,6 +19,7 @@ import {
   jsonResponse,
   renderWithProviders,
 } from '../test/api-harness';
+import { fakeUpdater, sampleRelease } from '../test/app-updater-fake';
 import { WorkerSignInScreen } from '../screens/device-registration/sign-in';
 import { ShellGate } from './shell-gate';
 
@@ -311,5 +313,88 @@ describe('로컬 네트워크 권한', () => {
     expect(
       screen.getByRole('group', { name: messages.deviceRegistration.signIn.keypad.label }),
     ).toBeInTheDocument();
+  });
+});
+
+describe('필수 갱신 관문', () => {
+  const update = messages.appUpdate;
+  const releasePath = '/app/mobile-releases/latest';
+
+  const gateAt = (
+    path: string,
+    respond: () => Response,
+    updater: ReturnType<typeof fakeUpdater> = fakeUpdater(),
+  ) => {
+    renderWithProviders(at(path, <p>작업 화면</p>), {
+      fetch: createStubFetch([
+        { match: (request) => new URL(request.url).pathname === releasePath, respond },
+      ]),
+      updater,
+    });
+
+    return updater;
+  };
+
+  const required = () => jsonResponse(sampleRelease({ versionCode: 3, minRequiredVersionCode: 2 }));
+
+  it('required 면 업무 화면 대신 필수 화면, /outbox 에서는 children 을 그린다', async () => {
+    keystore.token = 'tok-1';
+    gateAt('/putaway', required);
+
+    expect(await screen.findByText(update.requiredTitle)).toBeInTheDocument();
+    expect(screen.queryByText('작업 화면')).not.toBeInTheDocument();
+
+    cleanup();
+    gateAt('/outbox', required);
+
+    expect(await screen.findByText('작업 화면')).toBeInTheDocument();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(screen.queryByText(update.requiredTitle)).not.toBeInTheDocument();
+  });
+
+  it('installStatus failure 면 installFailed + 「다시 설치」, required 면 여전히 업무를 막는다', async () => {
+    keystore.token = 'tok-1';
+    let report: (status: InstallStatus) => void = () => undefined;
+    gateAt(
+      '/putaway',
+      required,
+      fakeUpdater({
+        install: vi.fn((_path: string, onStatus: (status: InstallStatus) => void) => {
+          report = onStatus;
+          onStatus('pending-user-action');
+          return Promise.resolve();
+        }),
+      }),
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: update.update }));
+    await screen.findByText(update.installing);
+    act(() => {
+      report('failure');
+    });
+
+    expect(await screen.findByText(update.installFailed)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: update.retryInstall })).toBeEnabled();
+    expect(screen.getByText(update.requiredTitle)).toBeInTheDocument();
+    expect(screen.queryByText('작업 화면')).not.toBeInTheDocument();
+  });
+
+  it('서버 500 이면 업무를 막지 않는다', async () => {
+    keystore.token = 'tok-1';
+    let asked = 0;
+    gateAt('/putaway', () => {
+      asked += 1;
+      return jsonResponse({}, { status: 500 });
+    });
+
+    expect(await screen.findByText('작업 화면')).toBeInTheDocument();
+    await waitFor(() => expect(asked).toBeGreaterThan(0));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(screen.getByText('작업 화면')).toBeInTheDocument();
+    expect(screen.queryByText(update.requiredTitle)).not.toBeInTheDocument();
   });
 });

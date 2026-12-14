@@ -59,6 +59,7 @@ export const shellHome: Translated<typeof ko.shellHome> = {
       restore: (address: string) => `Trở về địa chỉ ban đầu (${address})`,
     },
   },
+  version: (name: string) => `Phiên bản ${name}`,
   resume: {
     label: 'Làm tiếp',
     open: (title: string) => `Làm tiếp ${title}`,
