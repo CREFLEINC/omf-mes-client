@@ -1,7 +1,7 @@
 import type { MobileRelease } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { useApiClient } from '../api-context';
 import { readDeviceToken } from '../device-token';
@@ -9,6 +9,7 @@ import { useOutbox } from '../outbox';
 import { updateBlockedByOutbox, type ReleaseLookup } from './decide';
 import {
   INSTALL_CANCELLED,
+  onAppResumed,
   useAppUpdater,
   type DownloadError,
   type DownloadFailure,
@@ -225,6 +226,13 @@ export const useUpdateRunner = (
       }
     })();
   }, [fetchPackage, installPackage, mayInstall]);
+
+  const waitingForPermission = phase.step === 'needs-permission';
+
+  useEffect(
+    () => (waitingForPermission ? onAppResumed(start) : undefined),
+    [waitingForPermission, start],
+  );
 
   const openSettings = useCallback(() => {
     void updater.openInstallPermissionSettings().catch(() => undefined);

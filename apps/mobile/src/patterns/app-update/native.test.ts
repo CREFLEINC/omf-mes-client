@@ -36,10 +36,19 @@ vi.mock('@capacitor/core', () => ({
 }));
 
 vi.mock('@capacitor/app', () => ({
-  App: { getInfo: () => Promise.resolve({ build: host.build }) },
+  App: {
+    getInfo: () => Promise.resolve({ build: host.build }),
+    addListener: (event: string, handler: () => void) => {
+      const key = `app:${event}`;
+      const set = host.handlers.get(key) ?? new Set();
+      set.add(handler);
+      host.handlers.set(key, set);
+      return Promise.resolve({ remove: () => Promise.resolve(void set.delete(handler)) });
+    },
+  },
 }));
 
-import { createAppUpdater } from './native';
+import { createAppUpdater, onAppResumed } from './native';
 
 const release: MobileRelease = {
   versionCode: 8,
@@ -347,5 +356,45 @@ describe('createAppUpdater', () => {
 
     expect((error as Error & { code: string }).code).toBe('NOT_DOWNLOADED');
     expect(host.install).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('onAppResumed', () => {
+  beforeEach(() => {
+    host.native = false;
+    host.handlers.clear();
+  });
+
+  const showPage = (state: 'visible' | 'hidden') => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: state });
+    document.dispatchEvent(new Event('visibilitychange'));
+  };
+
+  it('화면이 다시 보이면 알리고, 가려질 때와 해제 뒤에는 알리지 않는다', () => {
+    const listener = vi.fn();
+    const stop = onAppResumed(listener);
+
+    showPage('hidden');
+    expect(listener).not.toHaveBeenCalled();
+    showPage('visible');
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    stop();
+    showPage('visible');
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('네이티브면 앱 resume 도 알리고, 해제하면 리스너를 지운다', async () => {
+    host.native = true;
+    const listener = vi.fn();
+    const stop = onAppResumed(listener);
+    await flush();
+
+    emit('app:resume', undefined);
+    expect(listener).toHaveBeenCalledTimes(1);
+
+    stop();
+    await flush();
+    expect(listenerCount('app:resume')).toBe(0);
   });
 });

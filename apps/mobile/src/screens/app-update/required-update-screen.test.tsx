@@ -76,6 +76,16 @@ afterEach(() => {
 
 const release = sampleRelease({ versionCode: 3, minRequiredVersionCode: 3 });
 
+const comeBack = async () => {
+  await act(async () => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    document.dispatchEvent(new Event('visibilitychange'));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+  });
+};
+
 const renderScreen = (updater = fakeUpdater(), fetch = createStubFetch([])) => {
   renderWithProviders(
     <MemoryRouter>
@@ -183,6 +193,68 @@ describe('필수 갱신 화면', () => {
 
     await waitFor(() => expect(updater.install).toHaveBeenCalledTimes(1));
     expect(updater.download).toHaveBeenCalledTimes(1);
+  });
+
+  it('설정에서 허용하고 돌아오면 다시 누르지 않아도 설치한다', async () => {
+    const canInstall = vi.fn(() => Promise.resolve(false));
+    const updater = renderScreen(fakeUpdater({ canInstall }));
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    fireEvent.click(await screen.findByRole('button', { name: t.openSettings }));
+
+    canInstall.mockResolvedValue(true);
+    await comeBack();
+
+    await waitFor(() => expect(updater.install).toHaveBeenCalledTimes(1));
+    expect(updater.download).toHaveBeenCalledTimes(1);
+    expect(updater.install).toHaveBeenCalledWith(
+      '/cache/update.apk',
+      expect.any(Function),
+      expect.any(Function),
+    );
+    expect(await screen.findByText(t.installing)).toBeInTheDocument();
+  });
+
+  it('허용하지 않고 돌아오면 안내를 그대로 둔다', async () => {
+    const canInstall = vi.fn(() => Promise.resolve(false));
+    const updater = renderScreen(fakeUpdater({ canInstall }));
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    await screen.findByText(t.allowInstall);
+
+    await comeBack();
+
+    await waitFor(() => expect(canInstall).toHaveBeenCalledTimes(2));
+    expect(updater.install).not.toHaveBeenCalled();
+    expect(screen.getByText(t.allowInstall)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.openSettings })).toBeInTheDocument();
+  });
+
+  it('돌아왔을 때 미전송이 생겼으면 설치하지 않는다', async () => {
+    const canInstall = vi.fn(() => Promise.resolve(false));
+    const updater = renderScreen(fakeUpdater({ canInstall }));
+
+    fireEvent.click(screen.getByRole('button', { name: t.update }));
+    await screen.findByText(t.allowInstall);
+
+    canInstall.mockResolvedValue(true);
+    act(() => {
+      changeOutbox({ pending: 1 });
+    });
+    await comeBack();
+
+    expect(updater.install).not.toHaveBeenCalled();
+    expect(screen.getByText(t.sendFirst(1))).toBeInTheDocument();
+    expect(screen.queryByText(t.installing)).not.toBeInTheDocument();
+  });
+
+  it('설치 허용을 기다리는 중이 아니면 돌아와도 아무것도 하지 않는다', async () => {
+    const updater = renderScreen();
+
+    await comeBack();
+
+    expect(updater.canInstall).not.toHaveBeenCalled();
+    expect(updater.download).not.toHaveBeenCalled();
   });
 
   it('installStatus failure 면 installFailed + 「다시 설치」', async () => {

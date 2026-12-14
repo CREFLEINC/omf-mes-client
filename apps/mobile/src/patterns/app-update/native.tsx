@@ -200,6 +200,21 @@ export const createAppUpdater = (): AppUpdater => {
   };
 };
 
+export const onAppResumed = (listener: () => void): (() => void) => {
+  const onVisibility = () => {
+    if (document.visibilityState === 'visible') listener();
+  };
+  document.addEventListener('visibilitychange', onVisibility);
+  const handle = Capacitor.isNativePlatform()
+    ? App.addListener('resume', listener).catch(() => null)
+    : null;
+
+  return () => {
+    document.removeEventListener('visibilitychange', onVisibility);
+    void handle?.then((registered) => registered?.remove()).catch(() => undefined);
+  };
+};
+
 let sharedUpdater: AppUpdater | null = null;
 
 const AppUpdaterContext = createContext<AppUpdater | null>(null);
