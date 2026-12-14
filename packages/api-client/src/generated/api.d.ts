@@ -61174,7 +61174,7 @@ export interface components {
       /** @description 단위 코드. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 */
       uomCode?: string;
       /**
-       * @description 통째 줄만 — 출고 예정(출고 뒤에는 출고 = issuedQty). 피킹이 0건이면 추천 LOT 합, 아니면 집은 합. 그 밖 줄은 null. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
+       * @description 통째 줄만 — 출고 예정(출고 뒤에는 출고 = issuedQty). 피킹이 0건이면 창고에서 나갈 양 = max(requestedQty − 받은 넘김·이관 예정 몫, 0), 아니면 집은 합. 그 밖 줄은 null. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374
        * @example 200
        */
       plannedIssueQty?: number | null;
@@ -61183,7 +61183,7 @@ export interface components {
        * @example 50
        */
       excessQty?: number | null;
-      /** @description 통째 요청 상세만 — 줄 아래 LOT(나갔으면 출고 수량, 집었으면 집은 수량, 피킹 0건이면 추천 LOT 계획 수량). 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
+      /** @description 통째 요청 상세만 — 줄 아래 LOT(나갔으면 출고 수량, 집었으면 집은 수량). 집기 전에는 빈 목록. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
       lots?: {
         lotNo: string;
         locationCode: string;
@@ -61448,6 +61448,11 @@ export interface components {
        * @example 0
        */
       pickedLotCount: number;
+      /**
+       * @description 집을 재고 있음 — 열린 통째 지시서만 거짓일 수 있다: 집은 줄이 없고, 이 지시서가 맡은 남은 양이 있는 품목 가운데 이 생산 창고에 집을 수 있는 LOT 이 하나도 없다. 그 밖 지시서는 참.
+       * @example true
+       */
+      stockAvailable: boolean;
     };
     PickingOrderDetailResponse: {
       pickingOrder: components['schemas']['PickingOrder'];
@@ -64905,7 +64910,7 @@ export interface components {
        */
       remainingQty: number;
       /**
-       * @description 출고 예정 — 지시서에 피킹이 0건이면 추천 줄 계획 합, 아니면 집은 합
+       * @description 출고 예정 — 지시서에 피킹이 0건이면 «지금 완료하면 나갈 양»(완료 미리보기 items[].issueQty 와 같다), 아니면 집은 합
        * @example 200
        */
       plannedIssueQty: number;
@@ -64924,6 +64929,15 @@ export interface components {
        * @example false
        */
       noLotLeft: boolean;
+      /** @description 위치 안내 — 열린 지시서에서 이 품목의 남은 양만큼 지금 나갈 LOT 의 위치(완료 미리보기와 같은 배정 · 오래된 순 · 같은 위치는 합침). LOT 번호는 싣지 않는다 — 안내일 뿐 막지 않는다. 남은 양이 없거나 닫힌 지시서면 빈 배열 */
+      locations: components['schemas']['PickingItemLocation'][];
+    };
+    PickingItemLocation: {
+      /** Format: int64 */
+      locationId: number;
+      locationCode: string;
+      /** @description 그 위치에서 나갈 양(LOT 통째 합) */
+      qty: number;
     };
     /** @description 피킹 지시 쓰기의 409 — 저장 충돌(ConflictResponse)에 업무 사유 code 를 더한다. 근거: 피처 021 생산 창고 LOT 통째 출고 · omf-all-around#374 */
     PickingConflictResponse: {

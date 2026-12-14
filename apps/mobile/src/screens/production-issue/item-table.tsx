@@ -4,7 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { Button } from '../../patterns/button';
 import { FitName } from '../../patterns/fit-name';
 import { shortLotNos } from '../../patterns/lot-short-no';
-import { qtyText, type ItemRow, type LotRow } from './model';
+import { qtyText, type ItemLocation, type ItemRow, type LotRow } from './model';
 
 const t = messages.productionIssue.order;
 
@@ -12,12 +12,11 @@ export interface ItemTableProps {
   className?: string;
   rows: ItemRow[];
   picked: LotRow[];
-  recommended: LotRow[];
   onOpenLot: (lot: LotRow) => void;
 }
 
-export const ItemTable = ({ className, rows, picked, recommended, onOpenLot }: ItemTableProps) => {
-  const short = shortLotNos([...picked, ...recommended].map((lot) => lot.lotNo));
+export const ItemTable = ({ className, rows, picked, onOpenLot }: ItemTableProps) => {
+  const short = shortLotNos(picked.map((lot) => lot.lotNo));
   const s = t.summary;
 
   return (
@@ -56,7 +55,6 @@ export const ItemTable = ({ className, rows, picked, recommended, onOpenLot }: I
               no={index + 1}
               row={row}
               picked={picked.filter((lot) => lot.itemId === row.itemId)}
-              recommended={recommended.filter((lot) => lot.itemId === row.itemId)}
               shortOf={(lotNo) => short.get(lotNo) ?? lotNo}
               onOpenLot={onOpenLot}
             />
@@ -71,14 +69,12 @@ const ItemRows = ({
   no,
   row,
   picked,
-  recommended,
   shortOf,
   onOpenLot,
 }: {
   no: number;
   row: ItemRow;
   picked: LotRow[];
-  recommended: LotRow[];
   shortOf: (lotNo: string) => string;
   onOpenLot: (lot: LotRow) => void;
 }) => {
@@ -111,12 +107,29 @@ const ItemRows = ({
       {picked.map((lot) => (
         <LotLine key={lot.lotId} lot={lot} label={shortOf(lot.lotNo)} picked onOpen={onOpenLot} />
       ))}
-      {recommended.map((lot) => (
-        <LotLine key={lot.lotId} lot={lot} label={shortOf(lot.lotNo)} onOpen={onOpenLot} />
+      {row.locations.map((location) => (
+        <LocationLine key={location.locationId} location={location} />
       ))}
     </>
   );
 };
+
+const LocationLine = ({ location }: { location: ItemLocation }) => (
+  <tr
+    className="pissue-table__lot pissue-table__guide"
+    aria-label={t.guide.label(location.locationCode)}
+  >
+    <td className="pissue-table__mark">
+      <span role="img" aria-label={t.guide.mark}>
+        <Icon name="location_on" size={18} />
+      </span>
+    </td>
+    <td className="pissue-table__place" colSpan={3}>
+      {location.locationCode}
+    </td>
+    <td className="pissue-table__num">{qtyText(location.qty)}</td>
+  </tr>
+);
 
 const LotLine = ({
   lot,
@@ -141,11 +154,7 @@ const LotLine = ({
         <span role="img" aria-label={t.picked.mark}>
           <Icon name="check" size={18} />
         </span>
-      ) : lot.rank === null ? null : (
-        <span className="pissue-table__rank" aria-label={t.recommended.rankLabel(lot.rank)}>
-          {lot.rank}
-        </span>
-      )}
+      ) : null}
     </td>
     <td className="pissue-table__name">
       <button
@@ -161,7 +170,7 @@ const LotLine = ({
       </button>
     </td>
     <td className="pissue-table__place" colSpan={2}>
-      {lot.outside ? `${lot.locations} · ${t.picked.outside}` : lot.locations}
+      {lot.locations}
     </td>
     <td className="pissue-table__num">{qtyText(lot.qty)}</td>
   </tr>
@@ -185,13 +194,7 @@ export const LotSheet = ({
   onClose: () => void;
 }) => {
   const s = t.lotSheet;
-  const state = picked
-    ? lot.outside
-      ? `${t.picked.mark} · ${t.picked.outside}`
-      : t.picked.mark
-    : lot.rank === null
-      ? null
-      : t.recommended.rankLabel(lot.rank);
+  const state = picked ? t.picked.mark : null;
 
   return (
     <Dialog open onClose={onClose} title={s.title} size="sm" className="item-sheet">

@@ -19,6 +19,7 @@ const row = (overrides: Partial<ItemRow>): ItemRow => ({
   excess: 0,
   fullyPicked: false,
   noLotLeft: false,
+  locations: [],
   ...overrides,
 });
 
@@ -28,8 +29,6 @@ const lot = (overrides: Partial<LotRow>): LotRow => ({
   itemId: 10,
   locations: 'L1-03',
   qty: 100,
-  outside: false,
-  rank: 1,
   ...overrides,
 });
 
@@ -48,7 +47,6 @@ describe('M-01-16 자재 · LOT 표', () => {
           row({ itemId: 3, itemCode: 'OPEN' }),
         ]}
         picked={[]}
-        recommended={[]}
         onOpenLot={() => undefined}
       />,
     );
@@ -58,15 +56,22 @@ describe('M-01-16 자재 · LOT 표', () => {
     expect(statusOf('OPEN')).toBeNull();
   });
 
-  it('자재 줄 아래에 그 자재의 피킹한 LOT(✓) 다음 추천 LOT(순번)이 붙는다', () => {
+  it('자재 줄 아래에 그 자재의 피킹한 LOT(✓) 다음 위치 안내가 붙는다', () => {
     render(
       <ItemTable
-        rows={[row({ itemId: 10, itemCode: 'A' }), row({ itemId: 20, itemCode: 'B' })]}
-        picked={[lot({ lotId: 1, lotNo: 'ML-A', itemId: 10, rank: null, outside: true })]}
-        recommended={[
-          lot({ lotId: 2, lotNo: 'ML-B', itemId: 10, rank: 2 }),
-          lot({ lotId: 3, lotNo: 'ML-C', itemId: 20, rank: 1 }),
+        rows={[
+          row({
+            itemId: 10,
+            itemCode: 'A',
+            locations: [{ locationId: 7, locationCode: 'L2-01', qty: 60 }],
+          }),
+          row({
+            itemId: 20,
+            itemCode: 'B',
+            locations: [{ locationId: 8, locationCode: 'L1-07', qty: 40 }],
+          }),
         ]}
+        picked={[lot({ lotId: 1, lotNo: 'ML-A', itemId: 10 })]}
         onOpenLot={() => undefined}
       />,
     );
@@ -75,10 +80,11 @@ describe('M-01-16 자재 · LOT 표', () => {
       .getAllByRole('row')
       .slice(1)
       .map((each) => each.getAttribute('aria-label') ?? each.querySelector('button')?.textContent);
-    expect(order).toEqual(['A', 'ML-A', 'ML-B', 'B', 'ML-C']);
+    expect(order).toEqual(['A', 'ML-A', t.guide.label('L2-01'), 'B', t.guide.label('L1-07')]);
     const picked = screen.getByRole('button', { name: t.lotSheet.open('ML-A') }).closest('tr');
     expect(picked).toHaveAttribute('data-picked', 'true');
-    expect(picked).toHaveTextContent(`L1-03 · ${t.picked.outside}`);
-    expect(screen.getByLabelText(t.recommended.rankLabel(2))).toHaveTextContent('2');
+    expect(picked).toHaveTextContent('L1-03');
+    expect(screen.getByRole('row', { name: t.guide.label('L2-01') })).toHaveTextContent('60');
+    expect(screen.queryByRole('button', { name: t.lotSheet.open('L2-01') })).toBeNull();
   });
 });

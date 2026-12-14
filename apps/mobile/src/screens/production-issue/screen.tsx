@@ -32,7 +32,6 @@ import {
   completeStateOf,
   completionFailureOf,
   droppedLotsOf,
-  fifoWarningOf,
   isBlockedOffline,
   itemRowsOf,
   listScopeOf,
@@ -41,7 +40,7 @@ import {
   pickRejectionText,
   previewGroupsOf,
   qtyText,
-  recommendedLotsOf,
+  nextLocationOf,
   wholeLotFailureOf,
   type Blocker,
   type LotRow,
@@ -214,19 +213,8 @@ export const ProductionIssueScreen = () => {
     const lot = pickedLotsOf(next.lines).find((each) => each.lotNo === lotNo);
     const item = (next.items ?? []).find((each) => each.itemId === lot?.itemId);
     const picked = t.order.pickedTitle(lotNo, qtyText(lot?.qty ?? 0, item?.uomCode));
-    const ahead = fifoWarningOf(next.lines, lotNo);
-    if (ahead !== null) {
-      signal('warn');
-      setBanner({
-        variant: 'warning',
-        title: t.order.fifoWarn,
-        lines: [`${picked} · ${t.order.fifoAhead(ahead)}`],
-      });
-      return;
-    }
     signal('confirm');
     const notes = [
-      lot?.outside === true ? t.order.pickedOutside : null,
       item?.noLotLeft === true
         ? t.order.pickedNoLot(item.itemName)
         : item?.fullyPicked === true
@@ -422,7 +410,6 @@ export const ProductionIssueScreen = () => {
   const uomOf = (itemId: number) => items.find((each) => each.itemId === itemId)?.uomCode ?? '';
   const state = completeStateOf(lines, items);
   const picked = pickedLotsOf(lines);
-  const recommended = recommendedLotsOf(lines, items);
   const warehouseName =
     data === undefined ? undefined : factsOf(data.pickingOrder.warehouseId)?.name;
 
@@ -513,7 +500,6 @@ export const ProductionIssueScreen = () => {
             className="pissue__table-end"
             rows={itemRowsOf(items)}
             picked={picked}
-            recommended={recommended}
             onOpenLot={(lot) => {
               setOpenedLot({ lot, picked: picked.some((each) => each.lotId === lot.lotId) });
             }}
@@ -588,9 +574,7 @@ export const ProductionIssueScreen = () => {
               ? undefined
               : { label: `${item.itemCode} ${item.itemName}`, uomCode: item.uomCode };
           }}
-          nextLotOf={(itemId) =>
-            recommendedLotsOf(lines, items).find((each) => each.itemId === itemId)
-          }
+          nextLocationOf={(itemId) => nextLocationOf(items, itemId)}
           onClose={() => {
             setSheet(null);
           }}
