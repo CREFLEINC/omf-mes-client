@@ -492,4 +492,35 @@ describe('W-01-01 새 흐름 결과 목록', () => {
     expect(drawn).not.toContain(1);
     expect(screen.queryByText(/→/u)).toBeNull();
   });
+
+  it('판정을 안 고른 임시 저장 결과도 LOT 을 매칭했으면 검사 결과 탭에 남고, LOT 의 적용 검사는 판정 있는 회차다(#493)', async () => {
+    const user = userEvent.setup();
+    // 서버는 판정 없는 2회차를 LOT 판정에서 뺀다 — LOT 0001 의 적용 검사는 1회차.
+    mount(
+      inspection({
+        results: [result(1, 'ACCEPTED', [1]), result(2, null, [1])],
+        lotJudgments: [
+          {
+            lotId: 1,
+            lotNo: lot(1).lotNo,
+            judgmentCode: 'ACCEPTED',
+            resultId: 701,
+            resultSeqNo: 1,
+            superseded: [],
+            reinspectionReasonCode: null,
+            reinspectionReasonName: null,
+          },
+        ],
+      }),
+    );
+
+    await openResultsTab(user);
+    const table = await screen.findByRole('table', { name: t.results.heading(2) });
+    const rows = within(table).getAllByRole('row').slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining(t.results.seq(1)),
+      expect.stringContaining(t.results.seq(2)),
+    ]);
+  });
 });

@@ -218,6 +218,8 @@ export const InboundDetail = ({
   const finalResults = results.filter(
     (result) =>
       result.matchedLotIds.length === 0 ||
+      // 판정을 아직 안 고른 결과(임시 저장)는 LOT 판정에서 빠지지만 목록에는 남긴다(#493).
+      (result.overallJudgmentCode ?? '') === '' ||
       lotJudgments.some((each) => each.resultId === result.inspectionResultId),
   );
 
