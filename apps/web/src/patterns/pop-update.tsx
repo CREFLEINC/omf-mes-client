@@ -1,15 +1,18 @@
 import { Button, Progress } from '@crefle/web-ui';
 import type { ApiClient, PopRelease } from '@omf-mes/api-client';
-import { messages } from '@omf-mes/i18n';
+import { activeLocale, messages } from '@omf-mes/i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useId, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 import { useApiClient } from './api-context';
-import { PuConfirm } from './pop-uniform';
+import { PuButton, PuConfirm } from './pop-uniform';
 
 const t = messages.popChrome.update;
 
 export const POP_UPDATE_CHECK_MS = 30 * 60_000;
+
+export const POP_UPDATE_LATE_MS = 60_000;
 
 export const popReleaseKey = ['pop-release', 'latest'] as const;
 
@@ -37,7 +40,7 @@ interface PopUpdateBridge {
   app: { buildId: () => Promise<string>; versionName?: () => Promise<string> };
   update: {
     install: (
-      release: Pick<PopRelease, 'buildId' | 'sha256' | 'sizeBytes'>,
+      release: Pick<PopRelease, 'buildId' | 'sha256' | 'sizeBytes'> & { locale: string },
     ) => Promise<InstallOutcome>;
     onProgress?: (listener: (progress: DownloadProgress) => void) => () => void;
   };
@@ -170,23 +173,133 @@ type Phase =
   | { step: 'started' }
   | { step: 'failed'; reason: InstallFailure };
 
-const DownloadLine = ({ progress }: { progress: DownloadProgress }) => {
-  const percent = percentOf(progress);
-  const amount = t.progress(percent, megabytes(progress.received), megabytes(progress.total));
-  const isReceived = progress.total > 0 && progress.received >= progress.total;
+const RestartLine = ({
+  parts,
+  className,
+}: {
+  parts: { before: string; time: string; after: string };
+  className: string;
+}) => (
+  <p className={className}>
+    {parts.before}
+    <em>{parts.time}</em>
+    {parts.after}
+  </p>
+);
+
+const RestartStrip = () => (
+  <ol className="pop-update__strip" aria-label={t.stripLabel}>
+    <li>
+      {t.strip.download}
+      <small>{t.strip.downloadTime}</small>
+    </li>
+    <li>
+      {t.strip.admin}
+      <small>{t.strip.adminTime}</small>
+    </li>
+    <li className="is-off">
+      {t.strip.off}
+      <small>{t.strip.offTime}</small>
+    </li>
+    <li className="is-on">{t.strip.on}</li>
+  </ol>
+);
+
+const VersionLine = ({ release }: { release: PopRelease }) => {
+  const currentName = usePopVersionName();
 
   return (
-    <div className="pop-update__progress">
-      <p role="status">{isReceived ? t.waitingAdmin : t.downloading}</p>
-      <Progress
-        value={progress.received}
-        max={progress.total > 0 ? progress.total : 1}
-        tone={isReceived ? 'success' : 'primary'}
-        label={t.downloading}
-        valueText={amount}
-      />
-      <p className="pop-update__amount">{amount}</p>
-    </div>
+    <p className="pop-update__versions">
+      {currentName !== '' && (
+        <>
+          <span>{t.version(currentName)}</span>
+          <span aria-hidden="true">→</span>
+        </>
+      )}
+      <b>{t.version(release.versionName)}</b>
+      <span className="pop-update__build">{t.build(release.buildId)}</span>
+    </p>
+  );
+};
+
+const STEP_KEYS = ['download', 'admin', 'restart'] as const;
+
+const stepClass = (index: number, current: number): string =>
+  index < current ? 'is-done' : index === current ? 'is-now' : '';
+
+const InstallScreen = ({
+  release,
+  phase,
+  onClose,
+}: {
+  release: PopRelease;
+  phase: Extract<Phase, { step: 'downloading' | 'started' }>;
+  onClose: () => void;
+}) => {
+  const titleId = useId();
+  const [isLate, setLate] = useState(false);
+  const isStarted = phase.step === 'started';
+
+  useEffect(() => {
+    if (!isStarted) return undefined;
+
+    const timer = setTimeout(() => {
+      setLate(true);
+    }, POP_UPDATE_LATE_MS);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [isStarted]);
+
+  const progress = phase.step === 'downloading' ? phase.progress : null;
+  const isReceived = progress !== null && progress.total > 0 && progress.received >= progress.total;
+  const current = isStarted ? 2 : isReceived ? 1 : 0;
+  const amount =
+    progress === null
+      ? ''
+      : t.progress(percentOf(progress), megabytes(progress.received), megabytes(progress.total));
+
+  return createPortal(
+    <div className="pop-update-screen" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <h2 id={titleId}>{t.screenTitle(release.versionName)}</h2>
+      <ol className="pop-update-screen__steps">
+        {STEP_KEYS.map((key, index) => (
+          <li
+            key={key}
+            className={stepClass(index, current)}
+            aria-current={index === current ? 'step' : undefined}
+          >
+            <span className="pop-update-screen__no">{index < current ? '✓' : index + 1}</span>
+            {t.steps[key]}
+          </li>
+        ))}
+      </ol>
+      {progress !== null && (
+        <div className="pop-update-screen__bar">
+          <Progress
+            value={progress.received}
+            max={progress.total > 0 ? progress.total : 1}
+            tone={isReceived ? 'success' : 'primary'}
+            label={t.downloading}
+            valueText={amount}
+          />
+          <p className="pop-update-screen__amount">{amount}</p>
+        </div>
+      )}
+      <p className="pop-update-screen__status" role="status">
+        {isStarted ? t.started : isReceived ? t.waitingAdmin : t.downloading}
+      </p>
+      <RestartLine parts={t.screenRestart} className="pop-update-screen__restart" />
+      <p className="pop-update-screen__power">{t.keepPower}</p>
+      {isLate && (
+        <div className="pop-update-screen__late">
+          <p role="alert">{t.late}</p>
+          <PuButton onClick={onClose}>{t.close}</PuButton>
+        </div>
+      )}
+    </div>,
+    document.body,
   );
 };
 
@@ -199,7 +312,6 @@ export const PopUpdateDialog = ({
 }) => {
   const queryClient = useQueryClient();
   const [phase, setPhase] = useState<Phase>({ step: 'ask' });
-  const isBusy = phase.step === 'downloading' || phase.step === 'started';
 
   const install = async (): Promise<void> => {
     const bridge = updateBridge();
@@ -216,7 +328,12 @@ export const PopUpdateDialog = ({
       setPhase({ step: 'downloading', progress });
     });
     const outcome = await bridge.update
-      .install({ buildId: release.buildId, sha256: release.sha256, sizeBytes: release.sizeBytes })
+      .install({
+        buildId: release.buildId,
+        sha256: release.sha256,
+        sizeBytes: release.sizeBytes,
+        locale: activeLocale(),
+      })
       .catch((): InstallOutcome => ({ ok: false, reason: 'download-failed' }))
       .finally(() => {
         stopListening?.();
@@ -234,25 +351,23 @@ export const PopUpdateDialog = ({
       void queryClient.invalidateQueries({ queryKey: popReleaseKey });
   };
 
+  if (phase.step === 'downloading' || phase.step === 'started')
+    return <InstallScreen release={release} phase={phase} onClose={onClose} />;
+
   return (
     <PuConfirm
       title={t.title}
       confirmLabel={phase.step === 'failed' ? t.retry : t.confirm}
-      cancelLabel={phase.step === 'started' ? t.close : t.cancel}
-      busy={phase.step === 'downloading'}
-      confirmDisabled={isBusy}
+      cancelLabel={t.cancel}
       onConfirm={() => {
         void install();
       }}
-      onCancel={() => {
-        if (phase.step !== 'downloading') onClose();
-      }}
+      onCancel={onClose}
     >
-      <p>{t.body}</p>
-      <p className="pop-update__build">{t.version(release.versionName)}</p>
-      <p className="pop-update__build">{t.build(release.buildId)}</p>
-      {phase.step === 'downloading' && <DownloadLine progress={phase.progress} />}
-      {phase.step === 'started' && <p role="status">{t.started}</p>}
+      <VersionLine release={release} />
+      <RestartLine parts={t.restart} className="pop-update__restart" />
+      <RestartStrip />
+      <p className="pop-update__keep">{t.keep}</p>
       {phase.step === 'failed' && <p role="alert">{t.failed[phase.reason]}</p>}
     </PuConfirm>
   );

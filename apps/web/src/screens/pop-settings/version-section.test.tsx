@@ -110,6 +110,7 @@ describe('VersionSection', () => {
       buildId: RELEASE.buildId,
       sha256: RELEASE.sha256,
       sizeBytes: RELEASE.sizeBytes,
+      locale: 'ko',
     });
   });
 
