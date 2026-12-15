@@ -58,7 +58,7 @@ describe('표 줄', () => {
     ]);
   });
 
-  it('붙여넣기는 칸 끝을 넘는 값은 버리고, 1,000줄을 넘는 줄은 센다', () => {
+  it('붙여넣기는 칸 끝을 넘는 값은 버리고, 상한을 넘는 줄은 센다', () => {
     const { rows } = pasteInto([newRow()], { row: 0, field: 7 }, [['비고', '넘침']]);
     expect(rows[0]?.remarks).toBe('비고');
 
@@ -67,7 +67,7 @@ describe('표 줄', () => {
     expect(result.dropped).toBe(2);
   });
 
-  it('엑셀 줄은 채운 줄 뒤에 붙이고 1,000줄을 넘는 만큼 버린다', () => {
+  it('엑셀 줄은 채운 줄 뒤에 붙이고 상한을 넘는 만큼 버린다', () => {
     const existing = [newRow(valid), newRow()];
     const { rows, dropped } = appendRows(
       existing,

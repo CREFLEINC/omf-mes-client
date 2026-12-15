@@ -19,7 +19,7 @@ export interface BatchRow extends BatchValues {
   key: string;
 }
 
-export const MAX_BATCH_LINES = 1000;
+export const MAX_BATCH_LINES = 5000;
 
 export type IssueCode = 'REQUIRED' | 'NUMBER' | 'DATE' | 'PAIR' | 'INDIVISIBLE' | 'TOO_LONG';
 
