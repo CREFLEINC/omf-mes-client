@@ -4,8 +4,8 @@ export const reworkResultRegister = {
   empty: '진행할 재작업 작업지시가 없습니다.',
   loadError: '재작업 정보를 불러오지 못했습니다.',
   selectWorkOrder: '재작업 W/O를 선택해 주세요.',
-  pickTitle: '재작업 작업지시를 고르세요',
-  pickHint: '왼쪽 목록에서 고르면 실적을 입력합니다.',
+  pickTitle: '재작업 작업지시를 선택해 주세요',
+  pickHint: '왼쪽 목록에서 선택하면 실적을 입력할 수 있습니다.',
 
   workOrderUnknown: 'W/O —',
 
@@ -14,9 +14,9 @@ export const reworkResultRegister = {
   pageNav: '재작업 작업지시 목록 페이지 이동',
   list: {
     item: '품목',
-    qty: '계획량',
+    qty: '계획 수량',
     status: '상태',
-    disposition: '처분량',
+    disposition: '처분 수량',
     sourceLot: '기존 LOT 번호',
     nonconformance: '부적합 내용',
     progress: '재작업',
@@ -31,7 +31,7 @@ export const reworkResultRegister = {
 
   sourceLotValue: (lotNo: string, qty: string, uom: string): string =>
     uom === '' ? `${lotNo} ${qty}` : `${lotNo} ${qty} ${uom}`,
-  nonconformanceValue: (no: string, description: string): string => `부적합 ${no} · ${description}`,
+  nonconformanceValue: (no: string, description: string): string => `부적합 ${no}, ${description}`,
   dispositionValue: (qty: string, uom: string, decidedOn: string): string =>
     `재작업 ${uom === '' ? qty : `${qty} ${uom}`} (${decidedOn})`,
   qtyWithUom: (qty: string, uom: string): string => (uom === '' ? qty : `${qty} ${uom}`),
@@ -46,8 +46,8 @@ export const reworkResultRegister = {
   quantities: {
     goodQty: '양품 수량',
     defectQty: '불량 수량',
-    holdQty: '보류량',
-    scrapQty: '폐기량',
+    holdQty: '보류 수량',
+    scrapQty: '폐기 수량',
   },
   keypad: {
     title: '입력',
@@ -56,12 +56,12 @@ export const reworkResultRegister = {
   total: '합계',
   exceeded: (target: number, uom: string) =>
     uom === ''
-      ? `처분량 ${target}을 넘을 수 없습니다.`
-      : `처분량 ${target} ${uom}를 넘을 수 없습니다.`,
+      ? `처분 수량(${target})을 넘을 수 없습니다.`
+      : `처분 수량(${target} ${uom})을 넘을 수 없습니다.`,
   partial: (remaining: number, uom: string) =>
     uom === ''
-      ? `부분 실적입니다. 미처리 ${remaining}이 남습니다.`
-      : `부분 실적입니다. 미처리 ${remaining} ${uom}가 남습니다.`,
+      ? `부분 실적입니다. 미처리 수량은 ${remaining}입니다.`
+      : `부분 실적입니다. 미처리 수량은 ${remaining} ${uom}입니다.`,
   helpTitle: '재작업 실적 입력 안내',
   reworkHint: '재작업 후에도 불량인 수량만 입력해 주세요.',
   lotHint: '재작업 결과는 기존 LOT에 기록되며, 새로운 LOT는 생성되지 않습니다.',
@@ -69,7 +69,7 @@ export const reworkResultRegister = {
   defectCode: '불량 코드',
   defectCodePlaceholder: '불량 코드를 선택하세요',
   defectCodeLoadFailed: '불량 코드를 불러오지 못했습니다. 코드 없이도 저장할 수 있습니다.',
-  defectCodeEmpty: '등록된 불량 코드 없음 · 코드 없이 저장 가능',
+  defectCodeEmpty: '등록된 불량 코드가 없습니다. 코드 없이 저장할 수 있습니다.',
   defectCodeRetry: '다시 불러오기',
   reset: '입력 초기화',
   confirm: '확인',
@@ -77,12 +77,12 @@ export const reworkResultRegister = {
   save: '실적 저장',
   queued: '실적을 저장했습니다.',
   queueError: '실적을 단말에 저장하지 못했습니다. 다시 시도해 주세요.',
-  rejected: '서버가 실적을 받지 않았습니다.',
+  rejected: '실적이 등록되지 않았습니다.',
   rejectedHint:
-    '입력한 수량과 고른 작업지시를 확인해 다시 저장하세요. 같은 일이 되풀이되면 관리자에게 알리세요.',
+    '입력한 수량과 선택한 작업지시를 확인한 뒤 다시 저장해 주세요. 계속 실패하면 관리자에게 문의해 주세요.',
   gateUnidentified:
-    '단말이나 고른 작업지시의 공정을 확인하지 못해 저장할 수 없습니다. 화면을 다시 연 뒤 작업지시를 다시 고르세요.',
-  gateChecking: '단말 기능을 확인하고 있습니다.',
+    '단말이나 선택한 작업지시의 공정을 확인하지 못해 저장할 수 없습니다. 화면을 다시 연 뒤 작업지시를 다시 선택해 주세요.',
+  gateChecking: '단말 기능을 확인하는 중입니다.',
   gateUnavailable: '단말 기능을 확인할 수 없어 저장할 수 없습니다.',
   pending: (count: number) => `미전송 ${count}건`,
 } as const;

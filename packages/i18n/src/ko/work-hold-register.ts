@@ -13,7 +13,7 @@ export const workHoldRegister = {
     title: '작업지시 (W/O)',
     process: '공정',
     item: '품목',
-    planQty: '계획량',
+    planQty: '계획 수량',
   },
 
   session: {
@@ -68,12 +68,12 @@ export const workHoldRegister = {
 
   outbox: {
     queued: '등록했습니다.',
-    offline: '오프라인입니다. 연결되면 자동으로 전송합니다.',
+    offline: '오프라인 상태입니다. 연결되면 자동 전송됩니다.',
     pending: (count: number) => `미전송 ${String(count)}건`,
-    rejected: '서버에서 처리하지 못했습니다.',
+    rejected: '등록하지 못했습니다.',
     locked: '지금 이 작업에는 기록할 수 없습니다.',
     toWorkStart: (screen: string): string => `${screen} 화면으로 이동`,
-    stalled: '서버에서 계속 처리하지 못하고 있습니다. 등록한 내용은 그대로 남아 있습니다.',
+    stalled: '전송이 계속 실패하고 있습니다. 등록한 내용은 이 단말에 남아 있습니다.',
     retryNow: '다시 전송',
   },
 

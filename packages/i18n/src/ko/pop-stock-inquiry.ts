@@ -3,23 +3,23 @@ export const popStockInquiry = {
 
   warehouse: {
     label: '창고',
-    placeholder: '창고를 고르세요',
+    placeholder: '창고를 선택하세요',
     loadFailed: '창고 목록을 불러오지 못했습니다.',
   },
 
   scan: {
     label: '품목코드, LOT 번호, 위치 코드 스캔',
     manualLabel: '품목코드, LOT 번호, 위치 코드',
-    notFound: (value: string): string => `${value}에 맞는 품목, LOT, 위치가 없습니다.`,
-    failed: '찾지 못했습니다. 연결을 확인하고 다시 스캔하세요.',
-    needsWarehouse: '위치 코드를 찾으려면 창고를 먼저 고르세요.',
+    notFound: (value: string): string => `해당하는 품목, LOT, 위치가 없습니다 (${value}).`,
+    failed: '조회하지 못했습니다. 연결을 확인하고 다시 스캔해 주세요.',
+    needsWarehouse: '위치 코드를 조회하려면 창고를 먼저 선택해 주세요.',
   },
 
   filter: {
     item: (code: string): string => `품목 ${code}`,
     lot: (lotNo: string): string => `LOT ${lotNo}`,
     location: (code: string): string => `위치 ${code}`,
-    clear: '조건 지우기',
+    clear: '조건 초기화',
   },
 
   views: {
@@ -74,11 +74,11 @@ export const popStockInquiry = {
   },
 
   empty: {
-    awaitingWarehouse: '창고를 고르세요.',
+    awaitingWarehouse: '창고를 선택해 주세요.',
     items: '재고가 있는 품목이 없습니다.',
     locations: '위치가 없습니다.',
-    awaitingItem: '품목을 고르면 LOT 과 위치가 나옵니다.',
-    awaitingLocation: '위치를 고르면 그 위치의 재고가 나옵니다.',
+    awaitingItem: '품목을 선택하면 LOT과 위치가 표시됩니다.',
+    awaitingLocation: '위치를 선택하면 해당 위치의 재고가 표시됩니다.',
     itemDetail: '이 창고에 이 품목의 재고가 없습니다.',
     locationDetail: '이 위치에 재고가 없습니다.',
   },

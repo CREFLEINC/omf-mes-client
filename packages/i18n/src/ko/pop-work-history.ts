@@ -19,7 +19,7 @@ export const popWorkHistory = {
   search: {
     label: '작업지시 번호, LOT 번호',
     lotNotFound: (value: string): string => `${value}에 맞는 작업지시가 없습니다.`,
-    failed: '찾지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
+    failed: '검색하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
   },
 
   list: {
@@ -31,7 +31,7 @@ export const popWorkHistory = {
     goodQty: '양품 수량',
     empty: '조회된 작업지시가 없습니다.',
     emptySearch: '검색 결과가 없습니다.',
-    emptySearchHint: '기간을 넓혀 다시 찾아보세요.',
+    emptySearchHint: '기간을 넓혀 다시 검색해 주세요.',
     loadFailed: '작업지시를 불러오지 못했습니다.',
     retry: '다시 시도',
   },
@@ -161,7 +161,7 @@ export const popWorkHistory = {
     label: '작업 이력 작업',
     reprint: '라벨 재출력',
     running: (done: number, total: number): string =>
-      `라벨을 출력하고 있습니다. (${String(done)} / ${String(total)})`,
+      `라벨을 출력하는 중입니다. (${String(done)} / ${String(total)})`,
   },
 
   reasons: {

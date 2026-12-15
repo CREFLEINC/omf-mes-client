@@ -282,7 +282,7 @@ describe('P-02-03 「자재 투입 스캔」 끔 공정 — 반제품 대조 대
     expect(
       t.inputScanOff
         .materialRejected('X')
-        .startsWith('이 공정은 자재 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다.'),
+        .endsWith('이 공정은 자재 투입 스캔을 사용하지 않고 출고된 자재로 연결됩니다.'),
     ).toBe(true);
     expect(screen.queryByLabelText(t.scanned.qtyLabel(MATERIAL_LOT))).toBeNull();
     expect(posts).toHaveLength(0);

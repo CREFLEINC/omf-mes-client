@@ -171,7 +171,7 @@ const judgmentSteps = (
 
 const openRequest = async (user: ReturnType<typeof userEvent.setup>, no = 'IR-OQC-0201') => {
   await user.click(await screen.findByRole('button', { name: pop.queue.selectRow(no) }));
-  return within(await screen.findByRole('region', { name: /회차 검사 결과 등록/u }));
+  return within(await screen.findByRole('region', { name: /차 검사 결과 등록/u }));
 };
 
 describe('P-04-06 출하 OQC 새 흐름', () => {
@@ -414,7 +414,7 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
     expect(screen.getByText(ps.lotsReplacedHeading)).toBeInTheDocument();
     expect(await screen.findByText(/NC-261118-0003/)).toBeInTheDocument();
     expect(
-      screen.getByText(/^2회차 불합격 · PDA 교체 .* 작업자A · 부적합 NC-261118-0003$/u),
+      screen.getByText(/^2차 불합격 · PDA 교체 .* 작업자A · 부적합 NC-261118-0003$/u),
     ).toBeInTheDocument();
   });
 
@@ -514,7 +514,7 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
       await screen.findByRole('button', { name: pop.queue.selectRow('IR-OQC-0202') }),
     );
     const reinspect = await screen.findByRole('button', { name: ps.bar.reinspect });
-    expect(screen.queryByRole('region', { name: /회차 (재)?검사 결과 등록/u })).toBeNull();
+    expect(screen.queryByRole('region', { name: /차 (재)?검사 결과 등록/u })).toBeNull();
     expect(screen.getByRole('region', { name: ps.lotsTitle })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: s.results.title })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: new RegExp(s.results.title, 'u') })).toBeNull();

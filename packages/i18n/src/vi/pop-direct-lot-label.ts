@@ -13,7 +13,7 @@ export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
   search: {
     label: 'LOT / Vị trí / Số đăng ký',
     filtered: (query: string) => `Kết quả tìm theo «${query}».`,
-    clearFilter: 'Xóa hết',
+    clearFilter: 'Xem tất cả',
     notDirect:
       'Không tìm thấy LOT đăng ký trực tiếp, vị trí hoặc số đăng ký. LOT tạo từ nhập hàng hoặc sản xuất hãy in ở màn hình gốc.',
     locationFiltered: (label: string) => `Chỉ hiện LOT ở vị trí «${label}» và các vị trí bên dưới.`,

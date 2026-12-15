@@ -3,14 +3,14 @@ export const popLocationLabel = {
 
   warehouse: {
     label: '창고',
-    loadFailed: '창고 목록을 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.',
-    none: '쓸 수 있는 창고가 없습니다. 창고 마스터를 먼저 등록하세요.',
+    loadFailed: '창고 목록을 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.',
+    none: '사용할 수 있는 창고가 없습니다. 창고를 먼저 등록해 주세요.',
     retry: '다시 시도',
   },
 
   location: {
     heading: '적재 위치',
-    awaitingWarehouse: '왼쪽에서 창고를 선택하세요.',
+    awaitingWarehouse: '왼쪽에서 창고를 선택해 주세요.',
     empty: '이 창고에는 등록된 적재 위치가 없습니다.',
     usage: {
       label: '사용 여부',
@@ -20,7 +20,7 @@ export const popLocationLabel = {
     },
     emptyActive: '이 창고에는 사용 중인 적재 위치가 없습니다.',
     emptyInactive: '이 창고에는 미사용 적재 위치가 없습니다.',
-    loadFailed: '적재 위치를 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도하세요.',
+    loadFailed: '적재 위치를 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.',
     retry: '다시 시도',
     columnSelect: '선택',
     columnCode: '위치 코드',
@@ -29,11 +29,12 @@ export const popLocationLabel = {
     columnState: '상태',
     active: '사용',
     inactive: '미사용',
-    choose: (locationCode: string) => `${locationCode} 고르기`,
+    choose: (locationCode: string) => `${locationCode} 선택`,
     selectAll: (count: number) => `전체 선택 (${String(count)}건)`,
     clearAll: (count: number) => `전체 해제 (${String(count)}건)`,
     clearSelection: '선택 해제',
-    tooMany: (max: number) => `한 번에 ${String(max)}곳까지 발행할 수 있습니다. 나눠서 찍으세요.`,
+    tooMany: (max: number) =>
+      `한 번에 ${String(max)}곳까지 발행할 수 있습니다. 나눠서 발행해 주세요.`,
   },
 
   printer: {
@@ -44,7 +45,7 @@ export const popLocationLabel = {
     action: '라벨 발행',
     actionCount: (count: number) => `라벨 ${String(count)}장 발행`,
     summaryFailed:
-      '발행 이력을 확인하지 못해 발행할 수 없습니다. 연결을 확인한 뒤 다시 시도하세요.',
+      '발행 이력을 확인하지 못해 발행할 수 없습니다. 연결을 확인한 뒤 다시 시도해 주세요.',
     retrySummary: '발행 이력 다시 확인',
   },
 
@@ -59,14 +60,15 @@ export const popLocationLabel = {
   },
 
   print: {
-    pending: '라벨을 프린터로 보내는 중',
+    pending: '라벨을 프린터로 전송하는 중',
     noBridge:
-      '이 단말에 프린터가 연결되어 있지 않아 라벨을 인쇄하지 못했습니다. 발행 기록은 남았습니다.',
-    printed: (count: number) => `라벨 ${String(count)}장을 발행했습니다. 적재 위치에 부착하세요.`,
+      '이 단말에 프린터가 연결되어 있지 않아 라벨을 인쇄하지 못했습니다. 발행 기록은 저장되었습니다.',
+    printed: (count: number) =>
+      `라벨 ${String(count)}장을 발행했습니다. 적재 위치에 부착해 주세요.`,
     summary: (printed: number, failed: number) =>
-      `인쇄 성공 ${String(printed)}건 · 실패 ${String(failed)}건`,
+      `인쇄 성공 ${String(printed)}건, 실패 ${String(failed)}건`,
     reportFailed: (count: number) =>
-      `인쇄 결과 ${String(count)}건을 서버에 알리지 못했습니다. 라벨은 나왔습니다.`,
+      `라벨은 인쇄되었지만 인쇄 결과 ${String(count)}건을 전송하지 못했습니다.`,
     failedAt: (locationCode: string, reason: string) => `${locationCode}: ${reason}`,
   },
 } as const;

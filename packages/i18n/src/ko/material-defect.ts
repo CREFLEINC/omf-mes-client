@@ -45,7 +45,7 @@ export const materialDefect = {
   saving: '기록하는 중…',
   recorded: '자재 불량을 기록했습니다.',
   held: 'LOT을 보류했습니다.',
-  holdFailed: '불량은 기록했지만 LOT 보류에 실패했습니다.',
+  holdFailed: '불량은 기록했지만 LOT을 보류하지 못했습니다.',
   retryHold: '보류 다시 시도',
   holdFailure: {
     versionConflict:
