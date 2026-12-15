@@ -17,7 +17,7 @@ export const locationMove = {
   },
   tally: {
     title: '이동 목록',
-    empty: '옮길 자재 LOT 을 스캔해 주세요',
+    empty: '이동할 자재 LOT을 스캔해 주세요',
     from: '현재 위치',
     qtyLabel: (name: string) => `${name} 이동 수량`,
   },
@@ -29,9 +29,9 @@ export const locationMove = {
   },
   problem: {
     otherWarehouse: '이 창고의 위치가 아닙니다',
-    otherWarehouseWhy: '다른 창고로는 재고 이동에서 보내 주세요.',
-    notStockable: '자재를 둘 수 없는 위치입니다',
-    notStockableWhy: '자재를 두는 위치의 라벨을 스캔해 주세요.',
+    otherWarehouseWhy: '다른 창고로 보낼 때는 재고 이동을 사용해 주세요.',
+    notStockable: '자재를 보관할 수 없는 위치입니다',
+    notStockableWhy: '보관 위치 라벨을 스캔해 주세요.',
     samePlace: (no: number) => `이미 이 위치에 있는 자재입니다 (No ${String(no)})`,
     alreadyThere: '이미 도착 위치에 있는 자재입니다',
     notMyWarehouse: '이 창고의 자재가 아닙니다',
@@ -39,7 +39,7 @@ export const locationMove = {
     noWarehouse: '이 기기에는 창고가 지정되어 있지 않습니다',
     noWarehouseWhy: '위치 이동은 창고가 지정된 기기에서만 할 수 있습니다. 관리자에게 알려 주세요.',
     unknownWarehouse: '이 기기의 창고를 확인하지 못했습니다',
-    unknownWarehouseWhy: '잠시 뒤 다시 시도해 주세요.',
+    unknownWarehouseWhy: '잠시 후 다시 시도해 주세요.',
     inTransitWhy: '재고 이동의 받기에서 도착 처리한 뒤 옮겨 주세요.',
   },
   held: {

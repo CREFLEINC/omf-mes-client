@@ -35,7 +35,7 @@ export const putawayHistory = {
     title: '이 날 적치한 기록이 없습니다',
   },
   queued: {
-    title: (count: number) => `전송 대기 ${String(count)}건은 전송되면 이 목록에 나타납니다`,
+    title: (count: number) => `전송 대기 ${String(count)}건은 전송 후 이 목록에 표시됩니다`,
     action: '전송 대기 보기',
   },
   offline: {
@@ -48,7 +48,7 @@ export const putawayHistory = {
     UNDESIGNATED: '미지정 위치',
     TEMPORARY: '임시 적치',
     TASK: (source: string) => `요청 적치(${source})`,
-    TASK_TEMPORARY: (source: string) => `요청 임시 완료(${source})`,
+    TASK_TEMPORARY: (source: string) => `요청 임시 적치(${source})`,
   },
   source: {
     PURCHASE: '구매',

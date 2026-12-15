@@ -180,7 +180,7 @@ describe('수리 왕복 스캔 화면', () => {
     setOnline(false);
     mount();
 
-    expect(await screen.findByText('연결이 있어야 할 수 있습니다')).toBeTruthy();
+    expect(await screen.findByText('연결된 상태에서만 할 수 있습니다')).toBeTruthy();
     expect(screen.queryByLabelText(/불량 LOT 스캔/)).toBeNull();
   });
 
@@ -190,8 +190,8 @@ describe('수리 왕복 스캔 화면', () => {
     await screen.findByLabelText(/불량 LOT 스캔/);
     scan(SCANNED);
 
-    expect(await screen.findByText(/불량 판정된 LOT이 아닙니다 — 읽은 값 /)).toBeTruthy();
-    expect(screen.getByText('최근 180일 안에서 찾았습니다')).toBeTruthy();
+    expect(await screen.findByText(/불량 판정된 LOT이 아닙니다. 스캔한 값: /)).toBeTruthy();
+    expect(screen.getByText('최근 180일 기록에서 조회했습니다')).toBeTruthy();
   });
 
   it('불량 조회가 실패한 것을 불량 없음으로 말하지 않는다', async () => {
@@ -201,7 +201,7 @@ describe('수리 왕복 스캔 화면', () => {
     scan(SCANNED);
 
     expect(await screen.findByText(messages.httpError.loadServer)).toBeTruthy();
-    expect(screen.queryByText(/불량 판정된 LOT이 아닙니다 — 읽은 값 /)).toBeNull();
+    expect(screen.queryByText(/불량 판정된 LOT이 아닙니다. 스캔한 값: /)).toBeNull();
   });
 
   it('불량을 찾으면 LOT과 품목과 불량 수량을 보인다', async () => {
@@ -234,7 +234,7 @@ describe('수리 왕복 스캔 화면', () => {
 
     await user.type(screen.getByLabelText(/수리 수량/), '41');
 
-    expect(await screen.findByText('수리 수량은 불량 수량 40을(를) 넘을 수 없습니다')).toBeTruthy();
+    expect(await screen.findByText('수리 수량은 불량 수량(40)을 넘을 수 없습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '투입 등록' }).hasAttribute('disabled')).toBe(true);
   });
 
@@ -779,7 +779,7 @@ describe('수리 왕복 스캔 화면', () => {
     await user.click(screen.getByRole('button', { name: '투입 등록' }));
 
     expect(await screen.findByText('이미 수리 투입되었습니다')).toBeTruthy();
-    expect(screen.queryByText('수리 투입을 기록하지 못했습니다. 다시 시도하세요.')).toBeNull();
+    expect(screen.queryByText('수리 투입을 기록하지 못했습니다. 다시 시도해 주세요.')).toBeNull();
   });
 
   it('반출 탭에서 열린 건이 없으면 투입 기록이 없다고 말한다', async () => {
@@ -850,7 +850,7 @@ describe('수리 왕복 스캔 화면', () => {
 
     expect(await screen.findByText('수리 중 1건')).toBeTruthy();
 
-    expect(await screen.findByText('불량 LOT 을 먼저 스캔하세요')).toBeTruthy();
+    expect(await screen.findByText('불량 LOT을 먼저 스캔해 주세요')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '수리 실패' })).toBeNull();
     expect(screen.queryByRole('button', { name: '반출 등록' })).toBeNull();
     expect(seen).toHaveLength(0);
@@ -877,9 +877,7 @@ describe('수리 왕복 스캔 화면', () => {
     scan(SCANNED);
     await user.click(screen.getByRole('tab', { name: '수리 반출' }));
 
-    expect(
-      await screen.findByText('수리한 물건을 다시 투입하는 것은 이 화면에서 하지 않습니다'),
-    ).toBeTruthy();
+    expect(await screen.findByText('수리품 재투입은 이 화면에서 처리하지 않습니다')).toBeTruthy();
   });
 
   it('수리 중인 건을 표로 보인다', async () => {
@@ -912,7 +910,7 @@ describe('수리 왕복 스캔 화면', () => {
 
     expect(
       await screen.findByText(
-        '연결이 끊겼습니다. 스캔한 것은 그대로 두었으니 연결되면 이어서 하세요.',
+        '연결이 끊겼습니다. 스캔한 내용은 유지되니 연결되면 이어서 진행해 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.getByText('불량 40 EA')).toBeTruthy();
@@ -949,7 +947,7 @@ describe('수리 왕복 스캔 화면', () => {
 
     await user.click(await screen.findByRole('button', { name: '직접 입력' }));
     await user.type(screen.getByLabelText(/불량 LOT 스캔/), SCANNED);
-    await user.click(screen.getByRole('button', { name: '입력한 값으로 찾기' }));
+    await user.click(screen.getByRole('button', { name: '입력한 값으로 조회' }));
 
     expect(await screen.findByText('불량 40 EA')).toBeTruthy();
   });
@@ -960,7 +958,7 @@ describe('수리 왕복 스캔 화면', () => {
     await screen.findByLabelText(/불량 LOT 스캔/);
     scan(SCANNED);
 
-    await screen.findByText(/불량 판정된 LOT이 아닙니다 — 읽은 값 /);
+    await screen.findByText(/불량 판정된 LOT이 아닙니다. 스캔한 값: /);
     expect(tone.played).toBeGreaterThan(0);
   });
 

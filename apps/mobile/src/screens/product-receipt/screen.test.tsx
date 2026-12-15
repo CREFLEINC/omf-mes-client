@@ -406,7 +406,7 @@ const pickLocation = async (user: ReturnType<typeof userEvent.setup>) => {
 
 const readyToSubmit = async () => {
   await waitFor(() => {
-    expect(screen.getByRole('button', { name: '입고·적치 완료' })).not.toBeDisabled();
+    expect(screen.getByRole('button', { name: '입고 및 적치 완료' })).not.toBeDisabled();
   });
 };
 
@@ -451,7 +451,7 @@ describe('제품 입고 화면', () => {
     mount();
     await screen.findByLabelText(/LOT 라벨 스캔/);
 
-    await user.click(screen.getByRole('button', { name: '바꾸기' }));
+    await user.click(screen.getByRole('button', { name: '변경' }));
 
     expect(await screen.findByRole('combobox', { name: '입고 창고' })).toBeTruthy();
     expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
@@ -476,7 +476,7 @@ describe('제품 입고 화면', () => {
     await pickLocation(user);
 
     expect(await screen.findByText('입고 수량은 0보다 커야 합니다')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '입고·적치 완료' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '입고 및 적치 완료' })).toBeDisabled();
   });
 
   it('검사 대기 LOT 도 입고할 수 있다', async () => {
@@ -485,7 +485,7 @@ describe('제품 입고 화면', () => {
     await openUnit(user);
     await pickLocation(user);
 
-    expect(await screen.findByText(/피킹·출하는 막힙니다/)).toBeTruthy();
+    expect(await screen.findByText(/피킹과 출하는 할 수 없습니다/)).toBeTruthy();
     await readyToSubmit();
   });
 
@@ -496,7 +496,7 @@ describe('제품 입고 화면', () => {
 
     await screen.findByLabelText(/FG-1001 · FG-2026-000311 실물 수량/);
 
-    expect(screen.getByRole('button', { name: '입고·적치 완료' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '입고 및 적치 완료' })).toBeDisabled();
   });
 
   it('위치를 나누지 않은 창고는 「창고 전체」로 들어간다', async () => {
@@ -505,9 +505,9 @@ describe('제품 입고 화면', () => {
     mount({ unmanaged: true, seen });
     await openUnit(user);
 
-    expect(await screen.findByText(/창고 전체로 들어갑니다/)).toBeTruthy();
+    expect(await screen.findByText(/창고 전체로 입고됩니다/)).toBeTruthy();
     await readyToSubmit();
-    await user.click(screen.getByRole('button', { name: '입고·적치 완료' }));
+    await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
     await waitFor(() => {
       expect(seen.length).toBeGreaterThan(0);
@@ -524,7 +524,7 @@ describe('제품 입고 화면', () => {
     await openUnit(user);
 
     expect(await screen.findByText(/창고 전체 위치가 없습니다/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: '입고·적치 완료' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '입고 및 적치 완료' })).toBeDisabled();
   });
 
   it('입고하고 적치까지 이어 보낸다', async () => {
@@ -535,9 +535,9 @@ describe('제품 입고 화면', () => {
     await pickLocation(user);
     await readyToSubmit();
 
-    await user.click(screen.getByRole('button', { name: '입고·적치 완료' }));
+    await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
-    expect(await screen.findByText('입고하고 적치했습니다')).toBeTruthy();
+    expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
 
     const paths = seen.map((each) => new URL(each.url).pathname);
 
@@ -552,7 +552,7 @@ describe('제품 입고 화면', () => {
     await pickLocation(user);
     await readyToSubmit();
 
-    await user.click(screen.getByRole('button', { name: '입고·적치 완료' }));
+    await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
     expect(await screen.findByText('입고했습니다. 적치를 전송하지 못했습니다')).toBeTruthy();
   });
@@ -564,9 +564,9 @@ describe('제품 입고 화면', () => {
     await pickLocation(user);
     await readyToSubmit();
 
-    await user.click(screen.getByRole('button', { name: '입고·적치 완료' }));
+    await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
-    expect(await screen.findByText('입고했습니다. 적치가 남았습니다')).toBeTruthy();
+    expect(await screen.findByText('입고했습니다. 적치가 필요합니다')).toBeTruthy();
   });
 
   it('단말 공장을 모르면 완료할 수 없다', async () => {
@@ -576,8 +576,8 @@ describe('제품 입고 화면', () => {
     await openUnit(user);
     await pickLocation(user);
 
-    expect(await screen.findByText(/기기의 공장을 읽지 못했습니다/)).toBeTruthy();
-    expect(screen.getByRole('button', { name: '입고·적치 완료' })).toBeDisabled();
+    expect(await screen.findByText(/기기의 공장을 확인하지 못했습니다/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: '입고 및 적치 완료' })).toBeDisabled();
   });
 
   it('연타해도 한 건만 담는다', async () => {
@@ -588,7 +588,7 @@ describe('제품 입고 화면', () => {
     await pickLocation(user);
     await readyToSubmit();
 
-    const button = screen.getByRole('button', { name: '입고·적치 완료' });
+    const button = screen.getByRole('button', { name: '입고 및 적치 완료' });
     button.click();
     button.click();
     button.click();
@@ -613,7 +613,7 @@ describe('제품 입고 화면', () => {
     await readyToSubmit();
 
     held.failWrite = 'outbox';
-    await user.click(screen.getByRole('button', { name: '입고·적치 완료' }));
+    await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
     expect(await screen.findByText('입고를 저장하지 못했습니다')).toBeTruthy();
   });
@@ -624,9 +624,9 @@ describe('제품 입고 화면', () => {
     await openUnit(user);
     await pickLocation(user);
 
-    expect(await screen.findByText('이 위치는 지정 품목만 받습니다')).toBeTruthy();
+    expect(await screen.findByText('지정 품목만 허용하는 위치입니다')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '미지정 위치 적치' })).toBeNull();
-    expect(screen.getByRole('button', { name: '입고·적치 완료' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '입고 및 적치 완료' })).toBeDisabled();
     expect(tone.played).toBeGreaterThan(0);
   });
 
@@ -637,19 +637,19 @@ describe('제품 입고 화면', () => {
     await openUnit(user);
     await pickLocation(user);
 
-    expect(await screen.findByText('지정된 위치가 아닙니다. 정말 적치합니까?')).toBeTruthy();
+    expect(await screen.findByText('지정된 위치가 아닙니다. 적치하시겠습니까?')).toBeTruthy();
     expect(screen.queryByText(/보관 품목에/)).toBeNull();
-    expect(screen.getByRole('button', { name: '입고·적치 완료' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '입고 및 적치 완료' })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: '미지정 위치 적치' }));
     expect(await screen.findByText('지정된 위치가 아닌 곳에 입고합니다')).toBeTruthy();
     await readyToSubmit();
-    await user.click(screen.getByRole('button', { name: '입고·적치 완료' }));
+    await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
     await waitFor(() => {
       expect(seen.some((each) => new URL(each.url).pathname.endsWith(':complete'))).toBe(true);
     });
-    expect(await screen.findByText('입고하고 적치했습니다')).toBeTruthy();
+    expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
   });
 
   it('FR-017b·T058 [다시 스캔]은 위치를 걷고 입고하지 않는다', async () => {
@@ -661,8 +661,8 @@ describe('제품 입고 화면', () => {
 
     await user.click(await screen.findByRole('button', { name: '다시 스캔' }));
 
-    expect(screen.queryByText('지정된 위치가 아닙니다. 정말 적치합니까?')).toBeNull();
-    expect(screen.getByRole('button', { name: '입고·적치 완료' })).toBeDisabled();
+    expect(screen.queryByText('지정된 위치가 아닙니다. 적치하시겠습니까?')).toBeNull();
+    expect(screen.getByRole('button', { name: '입고 및 적치 완료' })).toBeDisabled();
     expect(seen).toHaveLength(0);
   });
 
@@ -673,9 +673,9 @@ describe('제품 입고 화면', () => {
     await pickLocation(user);
     await readyToSubmit();
 
-    await user.click(screen.getByRole('button', { name: '입고·적치 완료' }));
+    await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
-    expect(await screen.findByText('이 위치는 지정 품목만 받습니다')).toBeTruthy();
+    expect(await screen.findByText('지정 품목만 허용하는 위치입니다')).toBeTruthy();
   });
 
   it('이 품목의 보관 위치면 맞다고 말한다', async () => {
@@ -695,10 +695,10 @@ describe('제품 입고 화면', () => {
     await openUnit(user);
     await pickLocation(user);
 
-    expect(await screen.findByText('품목을 가리지 않는 위치입니다')).toBeTruthy();
+    expect(await screen.findByText('품목 제한이 없는 위치입니다')).toBeTruthy();
     await readyToSubmit();
 
-    await user.click(screen.getByRole('button', { name: '입고·적치 완료' }));
+    await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
     const putaway = await waitFor(() => {
       const found = seen.find((each) => new URL(each.url).pathname.endsWith(':complete'));
@@ -708,7 +708,7 @@ describe('제품 입고 화면', () => {
     });
 
     expect(await putaway?.clone().json()).not.toHaveProperty('confirmedNoRule');
-    expect(await screen.findByText('입고하고 적치했습니다')).toBeTruthy();
+    expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
   });
 
   it('이미 입고됐는지 확인하지 못하면 그 사실을 밝히되 막지는 않는다', async () => {
@@ -717,7 +717,7 @@ describe('제품 입고 화면', () => {
     await openUnit(user);
     await pickLocation(user);
 
-    expect(await screen.findByText('이미 입고됐는지 확인할 수 없습니다')).toBeTruthy();
+    expect(await screen.findByText('입고 여부를 확인할 수 없습니다')).toBeTruthy();
     await readyToSubmit();
   });
 
@@ -732,7 +732,7 @@ describe('제품 입고 화면', () => {
     expect(await screen.findByDisplayValue('4808')).toBeTruthy();
   });
 
-  it('다음 라인으로 옮기면 포커스도 그 칸으로 간다', async () => {
+  it('다음 항목으로 옮기면 포커스도 그 칸으로 간다', async () => {
     const user = userEvent.setup();
     mount({ twoItems: true });
     await openUnit(user);
@@ -744,7 +744,7 @@ describe('제품 입고 화면', () => {
     const fields = screen.getAllByLabelText(/실물 수량/);
     await user.click(fields[0] as HTMLInputElement);
 
-    await user.click(screen.getByRole('button', { name: '다음 라인' }));
+    await user.click(screen.getByRole('button', { name: '다음 항목' }));
 
     await waitFor(() => {
       expect(document.activeElement).toBe(fields[1]);
@@ -758,7 +758,7 @@ describe('제품 입고 화면', () => {
 
     scanUnit('FG-2026-999999');
 
-    await screen.findByText('FG-2026-999999 에 맞는 LOT을 찾지 못했습니다');
+    await screen.findByText('FG-2026-999999 LOT을 찾을 수 없습니다');
     expect(tone.played).toBeGreaterThan(0);
   });
 
@@ -772,8 +772,8 @@ describe('제품 입고 화면', () => {
     });
     await pickLocation(user);
 
-    expect(await screen.findByText('지정된 위치가 아닙니다. 정말 적치합니까?')).toBeTruthy();
-    expect(screen.getByRole('button', { name: '입고·적치 완료' })).toBeDisabled();
+    expect(await screen.findByText('지정된 위치가 아닙니다. 적치하시겠습니까?')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '입고 및 적치 완료' })).toBeDisabled();
   });
 
   it('LOT 을 불러오지 못하면 담지 않고 그 사실을 말한다', async () => {
@@ -783,7 +783,7 @@ describe('제품 입고 화면', () => {
 
     scanUnit(LOT_NO);
 
-    expect(await screen.findByRole('region', { name: '추가 안 됨' })).toBeTruthy();
+    expect(await screen.findByRole('region', { name: '추가 실패' })).toBeTruthy();
     expect(screen.queryByLabelText(/실물 수량/)).toBeNull();
     expect(screen.queryByText(/8201/)).toBeNull();
   });
@@ -854,7 +854,7 @@ describe('제품 입고 화면', () => {
       const field = (await findLotField()) as HTMLInputElement;
 
       expect(field.value).toBe('480');
-      expect(await screen.findByRole('region', { name: '추가됨' })).toBeTruthy();
+      expect(await screen.findByRole('region', { name: '추가 완료' })).toBeTruthy();
       await user.click(await screen.findByRole('button', { name: /FG-2026-000311 열기$/ }));
       const sheet = await screen.findByRole('dialog', { name: '인수 대상' });
       expect(within(sheet).getByText('양품 실적')).toBeTruthy();
@@ -884,9 +884,9 @@ describe('제품 입고 화면', () => {
       await pickLocation(user);
       await readyToSubmit();
 
-      await user.click(screen.getByRole('button', { name: '입고·적치 완료' }));
+      await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
 
-      expect(await screen.findByText('입고하고 적치했습니다')).toBeTruthy();
+      expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
 
       const receipt = seen.find(
         (each) => new URL(each.url).pathname === '/logistics/goods-receipts',
@@ -930,7 +930,7 @@ describe('제품 입고 화면', () => {
       mount({ scanLot: { lotTypeCode: 'MATERIAL' } });
       await scanLotLabel(user);
 
-      expect(await screen.findByText(`${LOT_NO} 은(는) 제품 LOT이 아닙니다`)).toBeTruthy();
+      expect(await screen.findByText(`제품 LOT이 아닙니다 (${LOT_NO})`)).toBeTruthy();
       expect(screen.queryByLabelText(/실물 수량/)).toBeNull();
     });
 
@@ -941,9 +941,7 @@ describe('제품 입고 화면', () => {
 
       expect(await screen.findByText('반제품 LOT 은 제품 입고할 수 없습니다')).toBeTruthy();
       expect(
-        screen.getByText(
-          `${LOT_NO} · 공정 10 반제품 — 다음 공정에서 POP 자재 투입으로 투입해 주세요.`,
-        ),
+        screen.getByText(`${LOT_NO} · 공정 10 반제품입니다. 다음 공정 POP에서 자재 투입해 주세요.`),
       ).toBeTruthy();
       expect(screen.queryByLabelText(/실물 수량/)).toBeNull();
     });
@@ -953,7 +951,7 @@ describe('제품 입고 화면', () => {
       mount({ scanLot: { goodQty: 0 } });
       await scanLotLabel(user);
 
-      expect(await screen.findByText(`${LOT_NO} 은(는) 양품 실적이 없습니다`)).toBeTruthy();
+      expect(await screen.findByText(`양품 실적이 없는 LOT입니다 (${LOT_NO})`)).toBeTruthy();
       expect(screen.queryByLabelText(/실물 수량/)).toBeNull();
     });
 
@@ -962,14 +960,14 @@ describe('제품 입고 화면', () => {
       mount({ scanLot: {}, alreadyStocked: true });
       await scanLotLabel(user);
 
-      expect(await screen.findByText(`${LOT_NO} 은(는) 이미 입고한 LOT입니다`)).toBeTruthy();
+      expect(await screen.findByText(`이미 입고한 LOT입니다 (${LOT_NO})`)).toBeTruthy();
       await waitFor(() => {
         expect(screen.queryByLabelText(/실물 수량/)).toBeNull();
       });
 
       scanUnit(LOT_NO);
 
-      expect(await screen.findByText(`${LOT_NO} 은(는) 이미 입고한 LOT입니다`)).toBeTruthy();
+      expect(await screen.findByText(`이미 입고한 LOT입니다 (${LOT_NO})`)).toBeTruthy();
       expect(screen.queryByLabelText(/실물 수량/)).toBeNull();
     });
 
@@ -981,20 +979,20 @@ describe('제품 입고 화면', () => {
       await findLotField();
 
       scanUnit(LOT_NO_2);
-      expect(await screen.findByText(`${LOT_NO_2} 은(는) 이미 입고한 LOT입니다`)).toBeTruthy();
+      expect(await screen.findByText(`이미 입고한 LOT입니다 (${LOT_NO_2})`)).toBeTruthy();
 
       scanUnit(LOT_NO);
       await waitFor(() => {
-        expect(screen.queryByText(`${LOT_NO_2} 은(는) 이미 입고한 LOT입니다`)).toBeNull();
+        expect(screen.queryByText(`이미 입고한 LOT입니다 (${LOT_NO_2})`)).toBeNull();
       });
       scanUnit(LOT_NO_2);
-      expect(await screen.findByText(`${LOT_NO_2} 은(는) 이미 입고한 LOT입니다`)).toBeTruthy();
+      expect(await screen.findByText(`이미 입고한 LOT입니다 (${LOT_NO_2})`)).toBeTruthy();
       expect(screen.getAllByLabelText(/실물 수량/)).toHaveLength(1);
 
       await pickLocation(user);
       await readyToSubmit();
-      await user.click(screen.getByRole('button', { name: '입고·적치 완료' }));
-      expect(await screen.findByText('입고하고 적치했습니다')).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
+      expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
 
       const receipt = seen.find(
         (each) => new URL(each.url).pathname === '/logistics/goods-receipts',
@@ -1011,12 +1009,12 @@ describe('제품 입고 화면', () => {
       await scanLotLabel(user);
       await findLotField();
 
-      expect(screen.queryByText(`${LOT_NO} 은(는) 이미 입고한 LOT입니다`)).toBeNull();
+      expect(screen.queryByText(`이미 입고한 LOT입니다 (${LOT_NO})`)).toBeNull();
 
       await pickLocation(user);
       await readyToSubmit();
-      await user.click(screen.getByRole('button', { name: '입고·적치 완료' }));
-      expect(await screen.findByText('입고하고 적치했습니다')).toBeTruthy();
+      await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
+      expect(await screen.findByText('입고 및 적치를 완료했습니다')).toBeTruthy();
 
       const receipt = seen.find(
         (each) => new URL(each.url).pathname === '/logistics/goods-receipts',

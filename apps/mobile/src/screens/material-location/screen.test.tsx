@@ -267,7 +267,7 @@ describe('자재 위치 확인 화면', () => {
 
     await screen.findByText('1공장 자재창고');
     expect(placeRows()[0]?.[1]).toBe('-5EA');
-    expect(screen.getByText('보유 수량이 음수입니다')).toBeInTheDocument();
+    expect(screen.getByText('마이너스 재고입니다')).toBeInTheDocument();
   });
 
   it('수량이 0인 자리는 감추지 않고 소진으로 표시한다', async () => {
@@ -307,7 +307,7 @@ describe('자재 위치 확인 화면', () => {
     await scan();
 
     await screen.findByText('1공장 자재창고');
-    expect(placeRows()[0]?.[0]).toBe('3단 선반A-01-03 (LOT 관계없음)');
+    expect(placeRows()[0]?.[0]).toBe('3단 선반A-01-03 (LOT 없음)');
   });
 
   it('보류가 걸려 있으면 경고로 알린다', async () => {
@@ -469,7 +469,7 @@ describe('자재 위치 확인 화면', () => {
     await scan('RM-1001|12.5|260731|SUP-001');
 
     expect(
-      await screen.findByText('등록되지 않은 LOT입니다. 읽은 번호: RM-1001|12.5|260731|SUP-001'),
+      await screen.findByText('등록되지 않은 LOT입니다. 스캔한 번호: RM-1001|12.5|260731|SUP-001'),
     ).toBeInTheDocument();
     expect(screen.queryByText('1공장 자재창고')).not.toBeInTheDocument();
   });
@@ -499,7 +499,7 @@ describe('자재 위치 확인 화면', () => {
     await scan();
 
     expect(
-      await screen.findByText(`등록되지 않은 LOT입니다. 읽은 번호: ${SCANNED}`),
+      await screen.findByText(`등록되지 않은 LOT입니다. 스캔한 번호: ${SCANNED}`),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(signals()).toEqual(['reject']);

@@ -125,7 +125,7 @@ const entryRoute = (seen: Request[], lotNo = '0001234500000012002607310001230007
 const findItem = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: '직접 입력' }));
   await user.type(await screen.findByLabelText('품목코드'), CODE);
-  await user.click(screen.getByRole('button', { name: '찾기' }));
+  await user.click(screen.getByRole('button', { name: '조회' }));
 };
 
 const fill = async (user: ReturnType<typeof userEvent.setup>, qty: string) => {
@@ -193,8 +193,8 @@ describe('재생재 등록 화면', () => {
     mount([], { items: [itemRow({ itemId: 30, itemCode: 'ABC-1234' })] });
     await findItem(user);
 
-    expect(await screen.findByText(/등록되지 않은 품목입니다 — 읽은 값 /)).toBeTruthy();
-    expect(screen.getByText('품목코드를 다시 확인하세요.')).toBeTruthy();
+    expect(await screen.findByText(/등록되지 않은 품목입니다. 스캔한 값: /)).toBeTruthy();
+    expect(screen.getByText('품목코드를 다시 확인해 주세요.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '재생재 등록' })).toBeNull();
   });
 
@@ -204,7 +204,7 @@ describe('재생재 등록 화면', () => {
     await findItem(user);
     await screen.findByText('ABC-123 원자재');
 
-    expect(screen.getByText('자재 LOT 번호는 등록한 뒤에 정해집니다')).toBeTruthy();
+    expect(screen.getByText('자재 LOT 번호는 등록 후 자동으로 부여됩니다')).toBeTruthy();
   });
 
   it('품목의 기본 단위를 읽기 전용으로 보이고 싣지 않는다', async () => {
@@ -255,9 +255,9 @@ describe('재생재 등록 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '재생재 등록' }));
 
-    expect(await screen.findByText('재생재 등록을 전송 대기에 넣었습니다')).toBeTruthy();
-    expect(screen.getByText('연결되면 보냅니다. 번호는 보낸 뒤에 정해집니다.')).toBeTruthy();
-    expect(screen.getByText('라벨은 번호가 정해진 뒤에 인쇄할 수 있습니다')).toBeTruthy();
+    expect(await screen.findByText('재생재 등록을 전송 대기에 저장했습니다')).toBeTruthy();
+    expect(screen.getByText('연결되면 전송됩니다. 번호는 전송 후 부여됩니다.')).toBeTruthy();
+    expect(screen.getByText('라벨은 번호가 부여된 뒤 인쇄할 수 있습니다')).toBeTruthy();
   });
 
   it('수량이 0 이하면 등록을 막고 이유를 말한다', async () => {
@@ -343,9 +343,7 @@ describe('재생재 등록 화면', () => {
     scan(OTHER_CODE);
 
     expect(await screen.findByRole('button', { name: '그대로 두기' })).toBeTruthy();
-    expect(
-      screen.queryByText(`등록되지 않은 품목입니다 — 읽은 값 ${OTHER_CODE}`),
-    ).toBeNull();
+    expect(screen.queryByText(`등록되지 않은 품목입니다. 스캔한 값: ${OTHER_CODE}`)).toBeNull();
   });
 
   it('되물은 창에서 새 값을 받으면 그때 대상이 바뀐다', async () => {
@@ -359,7 +357,7 @@ describe('재생재 등록 화면', () => {
     await user.click(await screen.findByRole('button', { name: '새로 읽은 값으로' }));
 
     expect(
-      await screen.findByText(`등록되지 않은 품목입니다 — 읽은 값 ${OTHER_CODE}`),
+      await screen.findByText(`등록되지 않은 품목입니다. 스캔한 값: ${OTHER_CODE}`),
     ).toBeTruthy();
   });
 

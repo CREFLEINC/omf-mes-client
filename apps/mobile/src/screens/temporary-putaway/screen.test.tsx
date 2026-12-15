@@ -197,7 +197,7 @@ describe('임시 위치 적재 화면', () => {
   it('지시 없이 열면 어디서 오는지 알리고 아무것도 열지 않는다', async () => {
     mount(null);
 
-    expect(await screen.findByText('적치 요청을 가지고 와 주세요')).toBeTruthy();
+    expect(await screen.findByText('적치 요청을 먼저 선택해 주세요')).toBeTruthy();
     expect(screen.queryByLabelText('임시 위치 코드 스캔')).toBeNull();
   });
 
@@ -498,7 +498,7 @@ describe('임시 위치 적재 화면', () => {
     await user.type(screen.getByLabelText('비고'), '통로에 둠');
     await user.click(screen.getByRole('button', { name: '임시 적치 등록' }));
 
-    expect(await screen.findByText('정위치로 옮기는 것은 이 화면에서 하지 않습니다.')).toBeTruthy();
+    expect(await screen.findByText('정위치 이동은 별도로 진행해 주세요.')).toBeTruthy();
   });
   const tempRoute = (seen: Request[]): StubRoute => ({
     match: (req) =>

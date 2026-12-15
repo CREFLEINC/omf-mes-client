@@ -35,7 +35,9 @@ const record = (overrides: Partial<RejectedRecord> = {}): RejectedRecord => ({
   },
   error: {
     kind: 'validation',
-    errors: [{ scope: 'field', field: 'symptom', code: 'required', message: '증상을 적어 주세요' }],
+    errors: [
+      { scope: 'field', field: 'symptom', code: 'required', message: '증상을 입력해 주세요' },
+    ],
   },
   cascaded: false,
   rejectedAt: '2026-09-01T03:00:00.000Z',
@@ -68,7 +70,7 @@ describe('전송 실패한 기록 화면', () => {
     render();
 
     expect(await screen.findByText('설비 고장 보고')).toBeInTheDocument();
-    expect(screen.getByText('증상을 적어 주세요')).toBeInTheDocument();
+    expect(screen.getByText('증상을 입력해 주세요')).toBeInTheDocument();
     expect(screen.getByText(/09-01/)).toBeInTheDocument();
   });
 
@@ -77,7 +79,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    expect(await screen.findByText(/보냈지만 등록되지 않았습니다/)).toBeInTheDocument();
+    expect(await screen.findByText(/전송했지만 등록되지 않았습니다/)).toBeInTheDocument();
   });
 
   it('앞 기록에 딸려 실패한 것임을 말한다', async () => {
@@ -86,9 +88,9 @@ describe('전송 실패한 기록 화면', () => {
     render();
 
     expect(
-      await screen.findByText('앞 기록이 실패해 이 기록도 보내지 못했습니다'),
+      await screen.findByText('앞 기록이 실패해 이 기록도 전송하지 못했습니다'),
     ).toBeInTheDocument();
-    expect(screen.getByText('앞 기록이 가지 못해 붙을 곳이 없습니다.')).toBeInTheDocument();
+    expect(screen.getByText('앞 기록이 전송되지 않아 처리할 수 없습니다.')).toBeInTheDocument();
   });
 
   it('다시 보내는 단추를 두지 않는다', async () => {
@@ -105,7 +107,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    await userEvent.click((await screen.findAllByRole('button', { name: '목록에서 내리기' }))[0]!);
+    await userEvent.click((await screen.findAllByRole('button', { name: '목록에서 제거' }))[0]!);
 
     await waitFor(() => {
       expect(screen.queryByText('고장 사진')).not.toBeInTheDocument();
@@ -137,7 +139,7 @@ describe('전송 실패한 기록 화면', () => {
       },
     });
 
-  it('상세를 열면 요청과 응답 코드와 돌아온 문구를 보인다', async () => {
+  it('상세를 열면 요청과 응답 코드와 오류 내용를 보인다', async () => {
     seed([failed()]);
 
     render();
@@ -183,7 +185,7 @@ describe('전송 실패한 기록 화면', () => {
 
     expect(valueOf(details, '응답 코드')).toBe('400');
     expect(valueOf(details, '오류 코드')).toBe('UNIQUE_VIOLATION');
-    expect(valueOf(details, '걸린 칸')).toBe('plantId, lotNo');
+    expect(valueOf(details, '오류 항목')).toBe('plantId, lotNo');
   });
 
   it('칸을 짚어 거절되면 그 칸 이름을 보인다', async () => {
@@ -212,10 +214,10 @@ describe('전송 실패한 기록 화면', () => {
 
     expect(valueOf(details, '응답 코드')).toBe('400');
     expect(valueOf(details, '오류 코드')).toBe('QTY_EXCEEDS_ORDERED');
-    expect(valueOf(details, '걸린 칸')).toBe('lines.0.receivedQty');
+    expect(valueOf(details, '오류 항목')).toBe('lines.0.receivedQty');
   });
 
-  it('여러 항목이 와도 코드와 걸린 칸을 한 항목에서 뽑는다', async () => {
+  it('여러 항목이 와도 코드와 오류 항목을 한 항목에서 뽑는다', async () => {
     seed([
       record({
         error: {
@@ -241,7 +243,7 @@ describe('전송 실패한 기록 화면', () => {
     const details = screen.getByRole('group', { name: '상세' });
 
     expect(valueOf(details, '오류 코드')).toBe('UNIQUE_VIOLATION');
-    expect(valueOf(details, '걸린 칸')).toBe('plantId, lotNo');
+    expect(valueOf(details, '오류 항목')).toBe('plantId, lotNo');
   });
 
   it('코드 없는 항목이 앞에 와도 코드를 가진 항목을 대표로 삼는다', async () => {
@@ -270,10 +272,10 @@ describe('전송 실패한 기록 화면', () => {
     const details = screen.getByRole('group', { name: '상세' });
 
     expect(valueOf(details, '오류 코드')).toBe('QTY_EXCEEDS_ORDERED');
-    expect(valueOf(details, '걸린 칸')).toBe('receivedQty');
+    expect(valueOf(details, '오류 항목')).toBe('receivedQty');
   });
 
-  it('걸린 칸이 빈 문자열로 오면 범위를 대신 보인다', async () => {
+  it('오류 항목이 빈 문자열로 오면 범위를 대신 보인다', async () => {
     seed([
       record({
         error: {
@@ -296,10 +298,12 @@ describe('전송 실패한 기록 화면', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: '상세 보기' }));
 
-    expect(valueOf(screen.getByRole('group', { name: '상세' }), '걸린 칸')).toBe('plantId, lotNo');
+    expect(valueOf(screen.getByRole('group', { name: '상세' }), '오류 항목')).toBe(
+      'plantId, lotNo',
+    );
   });
 
-  it('잠긴 상태도 상태와 코드와 걸린 칸을 보인다', async () => {
+  it('잠긴 상태도 상태와 코드와 오류 항목을 보인다', async () => {
     seed([
       record({
         error: {
@@ -325,10 +329,10 @@ describe('전송 실패한 기록 화면', () => {
 
     expect(valueOf(details, '응답 코드')).toBe('422');
     expect(valueOf(details, '오류 코드')).toBe('STATE_LOCKED');
-    expect(valueOf(details, '걸린 칸')).toBe('statusCode');
+    expect(valueOf(details, '오류 항목')).toBe('statusCode');
   });
 
-  it('코드가 전부 비어 있어도 걸린 칸은 보인다', async () => {
+  it('코드가 전부 비어 있어도 오류 항목은 보인다', async () => {
     seed([
       record({
         error: {
@@ -348,7 +352,7 @@ describe('전송 실패한 기록 화면', () => {
     const details = screen.getByRole('group', { name: '상세' });
 
     expect(valueOf(details, '오류 코드')).toBe('없음');
-    expect(valueOf(details, '걸린 칸')).toBe('receivedQty');
+    expect(valueOf(details, '오류 항목')).toBe('receivedQty');
   });
 
   it('잠긴 갈래는 그 코드를 가진 항목을 대표로 삼는다', async () => {
@@ -377,10 +381,10 @@ describe('전송 실패한 기록 화면', () => {
     const details = screen.getByRole('group', { name: '상세' });
 
     expect(valueOf(details, '오류 코드')).toBe('STATE_LOCKED');
-    expect(valueOf(details, '걸린 칸')).toBe('statusCode');
+    expect(valueOf(details, '오류 항목')).toBe('statusCode');
   });
 
-  it('잠긴 사유에 칸이 없으면 걸린 칸을 지어내지 않는다', async () => {
+  it('잠긴 사유에 칸이 없으면 오류 항목을 지어내지 않는다', async () => {
     seed([
       record({
         error: {
@@ -401,8 +405,8 @@ describe('전송 실패한 기록 화면', () => {
     const details = screen.getByRole('group', { name: '상세' });
 
     expect(valueOf(details, '오류 코드')).toBe('STATE_LOCKED');
-    expect(within(details).queryByText('걸린 칸')).toBeNull();
-    expect(valueOf(details, '돌아온 문구')).toContain('확정된 뒤에는 고칠 수 없습니다');
+    expect(within(details).queryByText('오류 항목')).toBeNull();
+    expect(valueOf(details, '오류 내용')).toContain('확정된 뒤에는 고칠 수 없습니다');
   });
 
   it('서버가 아니라 화면이 만든 오류는 상태를 비운다', async () => {
@@ -434,7 +438,7 @@ describe('전송 실패한 기록 화면', () => {
 
     const details = screen.getByRole('group', { name: '상세' });
 
-    expect(valueOf(details, '돌아온 문구')).toBe('없음');
+    expect(valueOf(details, '오류 내용')).toBe('없음');
   });
 
   it('오류 응답의 문구가 비어 있어도 없다고 적는다', async () => {
@@ -447,8 +451,8 @@ describe('전송 실패한 기록 화면', () => {
     const details = screen.getByRole('group', { name: '상세' });
 
     expect(valueOf(details, '응답 코드')).toBe('401');
-    expect(valueOf(details, '돌아온 문구')).toBe('없음');
-    expect(screen.getByText(/보냈지만 등록되지 않았습니다/)).toBeInTheDocument();
+    expect(valueOf(details, '오류 내용')).toBe('없음');
+    expect(screen.getByText(/전송했지만 등록되지 않았습니다/)).toBeInTheDocument();
   });
 
   it('문구가 빈 항목만 오면 갈래별 문구로 대신한다', async () => {
@@ -466,11 +470,11 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    expect(await screen.findByText('적은 내용에 문제가 있습니다.')).toBeInTheDocument();
+    expect(await screen.findByText('입력한 내용에 오류가 있습니다.')).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: '상세 보기' }));
 
-    expect(valueOf(screen.getByRole('group', { name: '상세' }), '돌아온 문구')).toBe('없음');
+    expect(valueOf(screen.getByRole('group', { name: '상세' }), '오류 내용')).toBe('없음');
   });
 
   it('잠긴 상태의 문구가 전부 비어도 갈래별 문구로 대신한다', async () => {
@@ -488,7 +492,7 @@ describe('전송 실패한 기록 화면', () => {
 
     render();
 
-    expect(await screen.findByText('지금 상태에서는 할 수 없는 일입니다.')).toBeInTheDocument();
+    expect(await screen.findByText('현재 상태에서는 처리할 수 없습니다.')).toBeInTheDocument();
   });
 
   it('오류 코드가 빈 문자열이면 없다고 적는다', async () => {
@@ -644,7 +648,7 @@ describe('전송 실패한 기록 — 적치 판정 문구(피처 009)', () => {
               scope: 'field',
               field: 'x',
               code: 'RESTRICTED_LOCATION',
-              message: '증상을 적어 주세요',
+              message: '증상을 입력해 주세요',
             },
           ],
         },
@@ -653,7 +657,7 @@ describe('전송 실패한 기록 — 적치 판정 문구(피처 009)', () => {
 
     render();
 
-    expect(await screen.findByText('증상을 적어 주세요')).toBeInTheDocument();
+    expect(await screen.findByText('증상을 입력해 주세요')).toBeInTheDocument();
     expect(
       screen.queryByText(messages.putaway.direct.verdict.RESTRICTED_LOCATION),
     ).not.toBeInTheDocument();

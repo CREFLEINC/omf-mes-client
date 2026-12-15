@@ -145,14 +145,14 @@ const mount = (extra: StubRoute[] = [], options: Options = {}) =>
   );
 
 const chooseLine = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole('combobox', { name: '입하 고르기' }));
+  await user.click(await screen.findByRole('combobox', { name: '입하 선택' }));
   await user.click(await screen.findByRole('option', { name: 'IB-2026-0002' }));
-  await user.click(await screen.findByRole('button', { name: /1번 라인/ }));
+  await user.click(await screen.findByRole('button', { name: /1행/ }));
   await screen.findByText('ABC-123 원자재');
 };
 
 const openReceipt = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole('combobox', { name: '입하 고르기' }));
+  await user.click(await screen.findByRole('combobox', { name: '입하 선택' }));
   await user.click(await screen.findByRole('option', { name: 'IB-2026-0002' }));
 };
 
@@ -173,9 +173,9 @@ describe('입하 오류 등록 화면', () => {
     mount();
     await openReceipt(user);
 
-    const pick = await screen.findByRole('button', { name: /1번 라인/ });
+    const pick = await screen.findByRole('button', { name: /1행/ });
 
-    expect(pick.querySelector('strong')?.textContent).toBe('1번 라인');
+    expect(pick.querySelector('strong')?.textContent).toBe('1행');
     expect(pick.querySelector('p')?.textContent).toContain('실입하');
   });
 
@@ -191,7 +191,7 @@ describe('입하 오류 등록 화면', () => {
     mount();
     await chooseLine(user);
 
-    expect(screen.getByText('고른 라인 1번 · 실입하 480 EA')).toBeTruthy();
+    expect(screen.getByText('선택한 1행, 실입하 480 EA')).toBeTruthy();
   });
 
   it('이 라인에 이미 적힌 오류를 보인다', async () => {
@@ -217,7 +217,7 @@ describe('입하 오류 등록 화면', () => {
     mount();
     await chooseLine(user);
 
-    expect(screen.getByText('예정 수량이 없어 차이를 비교하지 못합니다')).toBeTruthy();
+    expect(screen.getByText('예정 수량이 없어 차이를 비교할 수 없습니다')).toBeTruthy();
   });
 
   it('대상 수량이 0 이하면 등록을 막는다', async () => {
@@ -236,7 +236,7 @@ describe('입하 오류 등록 화면', () => {
     await chooseLine(user);
     await fill(user, '20');
 
-    expect(screen.getByText('사유는 비워도 됩니다')).toBeTruthy();
+    expect(screen.getByText('사유는 입력하지 않아도 됩니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '오류 등록' }).hasAttribute('disabled')).toBe(false);
   });
 
@@ -259,7 +259,7 @@ describe('입하 오류 등록 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '오류 등록' }));
 
-    expect(await screen.findByText('등록하면 고칠 수 없습니다')).toBeTruthy();
+    expect(await screen.findByText('등록하면 수정할 수 없습니다')).toBeTruthy();
     expect(seen).toHaveLength(0);
   });
 
@@ -304,7 +304,7 @@ describe('입하 오류 등록 화면', () => {
     await fill(user, '20');
 
     await user.click(screen.getByRole('button', { name: '오류 등록' }));
-    await user.click(await screen.findByRole('button', { name: '등록합니다' }));
+    await user.click(await screen.findByRole('button', { name: '등록' }));
 
     await waitFor(() => {
       expect(seen).toHaveLength(1);
@@ -338,11 +338,11 @@ describe('입하 오류 등록 화면', () => {
     await fill(user, '20');
 
     await user.click(screen.getByRole('button', { name: '오류 등록' }));
-    await user.click(await screen.findByRole('button', { name: '등록합니다' }));
+    await user.click(await screen.findByRole('button', { name: '등록' }));
 
     expect(
       await screen.findByText(
-        '담당자 확인을 기다립니다. 반품과 폐기는 이 화면에서 정하지 않습니다.',
+        '담당자 확인 대기 중입니다. 반품과 폐기는 이 화면에서 처리하지 않습니다.',
       ),
     ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /반품|폐기/ })).toBeNull();
@@ -366,7 +366,7 @@ describe('입하 오류 등록 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '오류 등록' }));
 
-    const button = await screen.findByRole('button', { name: '등록합니다' });
+    const button = await screen.findByRole('button', { name: '등록' });
 
     button.click();
     button.click();
@@ -386,7 +386,7 @@ describe('입하 오류 등록 화면', () => {
     await user.click(screen.getByRole('button', { name: '오류 등록' }));
 
     held.failWrite = 'outbox';
-    await user.click(await screen.findByRole('button', { name: '등록합니다' }));
+    await user.click(await screen.findByRole('button', { name: '등록' }));
 
     expect(await screen.findByText('오류를 저장하지 못했습니다')).toBeTruthy();
     expect(screen.queryByText('입하 오류를 등록했습니다')).toBeNull();

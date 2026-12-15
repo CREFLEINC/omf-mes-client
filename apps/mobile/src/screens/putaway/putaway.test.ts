@@ -203,9 +203,9 @@ describe('창고 보충 지시 결과(004)', () => {
 
   it('US6-4 덜 옮겼으면 남은 양, 0 이면 닫음, 다 옮겼거나 응답이 없으면 없음', () => {
     expect(movedNoteOf(base, { movedQty: 20 }, 'KG')).toBe(
-      '적치 대기에 남은 20 KG 만 옮겼습니다(나머지는 먼저 출고됨)',
+      '적치 대기 잔량 20 KG만 이동했습니다(나머지는 이미 출고됨)',
     );
-    expect(movedNoteOf(base, { movedQty: 0 }, 'KG')).toBe('옮길 재고가 없어 요청을 닫았습니다');
+    expect(movedNoteOf(base, { movedQty: 0 }, 'KG')).toBe('이동할 재고가 없어 요청을 종료했습니다');
     expect(movedNoteOf(base, { movedQty: 30 }, 'KG')).toBeNull();
     expect(movedNoteOf(base, undefined, 'KG')).toBeNull();
   });

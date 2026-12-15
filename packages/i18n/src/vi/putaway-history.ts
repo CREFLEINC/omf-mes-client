@@ -52,7 +52,7 @@ export const putawayHistory: Translated<typeof ko.putawayHistory> = {
     UNDESIGNATED: 'Vị trí không chỉ định',
     TEMPORARY: 'Cất tạm',
     TASK: (source: string) => `Theo lệnh (${source})`,
-    TASK_TEMPORARY: (source: string) => `Theo lệnh, hoàn tất tạm (${source})`,
+    TASK_TEMPORARY: (source: string) => `Theo lệnh, cất tạm (${source})`,
   },
   source: {
     PURCHASE: 'Mua hàng',

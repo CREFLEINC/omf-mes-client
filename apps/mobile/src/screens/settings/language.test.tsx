@@ -47,7 +47,7 @@ describe('앱 언어 고르기', () => {
     renderSetting();
 
     expect(
-      await screen.findByRole('button', { name: '언어 · Ngôn ngữ 기기 언어 따름' }),
+      await screen.findByRole('button', { name: '언어 · Ngôn ngữ 기기 언어 사용' }),
     ).toBeInTheDocument();
   });
 
@@ -55,9 +55,9 @@ describe('앱 언어 고르기', () => {
     const user = userEvent.setup();
     renderSetting();
 
-    await user.click(await screen.findByRole('button', { name: /기기 언어 따름/ }));
+    await user.click(await screen.findByRole('button', { name: /기기 언어 사용/ }));
 
-    expect(await screen.findByRole('radio', { name: '기기 언어 따름' })).toBeChecked();
+    expect(await screen.findByRole('radio', { name: '기기 언어 사용' })).toBeChecked();
     expect(screen.getByRole('radio', { name: '한국어' })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: 'Tiếng Việt' })).toBeInTheDocument();
   });
@@ -66,7 +66,7 @@ describe('앱 언어 고르기', () => {
     const user = userEvent.setup();
     const { onSaved } = renderSetting();
 
-    await user.click(await screen.findByRole('button', { name: /기기 언어 따름/ }));
+    await user.click(await screen.findByRole('button', { name: /기기 언어 사용/ }));
     await user.click(await screen.findByRole('radio', { name: 'Tiếng Việt' }));
     await user.click(screen.getByRole('button', { name: '저장' }));
 
@@ -80,19 +80,19 @@ describe('앱 언어 고르기', () => {
     const user = userEvent.setup();
     const { onSaved } = renderSetting();
 
-    await user.click(await screen.findByRole('button', { name: /기기 언어 따름/ }));
+    await user.click(await screen.findByRole('button', { name: /기기 언어 사용/ }));
 
     expect(await screen.findByRole('button', { name: '저장' })).toBeDisabled();
     expect(onSaved).not.toHaveBeenCalled();
   });
 
-  it('기기 언어 따름으로 되돌리면 적어 둔 것을 지운다', async () => {
+  it('기기 언어 사용으로 되돌리면 적어 둔 것을 지운다', async () => {
     store.set('locale', 'vi');
     const user = userEvent.setup();
     const { onSaved } = renderSetting();
 
     await user.click(await screen.findByRole('button', { name: /Tiếng Việt/ }));
-    await user.click(await screen.findByRole('radio', { name: '기기 언어 따름' }));
+    await user.click(await screen.findByRole('radio', { name: '기기 언어 사용' }));
     await user.click(screen.getByRole('button', { name: '저장' }));
 
     await waitFor(() => {
