@@ -154,7 +154,7 @@ export const shipmentConfirm: Translated<typeof ko.shipmentConfirm> = {
     title: 'Xác nhận xuất hàng',
     question: (count: number): string => `Xác nhận ${String(count)} lô xuất hàng chứ?`,
     list: 'Lô xuất hàng sẽ xác nhận',
-    irreversible: 'Không thể hoàn tác việc xác nhận — không có cách hủy xác nhận.',
+    irreversible: 'Sau khi xác nhận sẽ không thể hoàn tác.',
     erpQueued: 'Phiếu sẽ được đưa vào hàng đợi gửi ERP. Không gửi ngay lập tức.',
     cancel: 'Hủy',
     confirm: 'Xác nhận',
@@ -226,6 +226,6 @@ export const shipmentConfirm: Translated<typeof ko.shipmentConfirm> = {
     executeCancelDone: (shipmentNo: string): string =>
       `Đã thực thi hủy ${shipmentNo}. Tồn kho và phiếu xuất kho đã được hoàn lại.`,
     requestCancelDone: (shipmentNo: string): string =>
-      `Đã gửi yêu cầu hủy ${shipmentNo}. Việc hủy sẽ chạy sau khi được duyệt.`,
+      `Đã gửi duyệt yêu cầu hủy ${shipmentNo}. Sau khi được duyệt, có thể thực thi hủy.`,
   },
 };

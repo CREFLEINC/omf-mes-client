@@ -195,7 +195,7 @@ export const shipmentRequestCreate: Translated<typeof ko.shipmentRequestCreate> 
       'Nếu bỏ qua kiểm tra, hàng sẽ được xuất mà không có yêu cầu kiểm tra. Bạn có muốn tiếp tục không?',
     ],
     cancel: 'Hủy',
-    confirm: 'Tắt kiểm tra',
+    confirm: 'Bỏ qua kiểm tra',
   },
   inspectionSkip: {
     title: 'Bỏ qua kiểm tra xuất hàng',
@@ -233,7 +233,7 @@ export const shipmentRequestCreate: Translated<typeof ko.shipmentRequestCreate> 
     noResultDescription: 'Hãy đổi điều kiện hoặc đặt lại rồi tra cứu lại.',
     beyondLastTitle: 'Trang này không có kết quả',
     beyondLastDescription: 'Hãy về trang đầu.',
-    noTargetTitle: 'Hãy chọn ERP S/O hoặc bấm [Tạo không cần ERP S/O]',
+    noTargetTitle: 'Hãy chọn ERP S/O',
     noTargetDescription:
       'Chọn ERP S/O ở danh sách bên trái thì sẽ lập lệnh theo S/O đó; muốn tạo mà không có ERP S/O thì hãy bấm [Tạo không cần ERP S/O] ở trên.',
   },

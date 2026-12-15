@@ -74,7 +74,7 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
     judgmentNotInspected: (count: number): string => `Chưa kiểm tra ${String(count)}`,
     judgmentAccepted: 'Đạt',
     completionReady: 'Chờ hoàn tất',
-    blocked: (count: number): string => `Bị chặn ${String(count)}`,
+    blocked: (count: number): string => `Cần xử lý ${String(count)}`,
     delayed: 'Trễ hạn',
     replacement: (count: number): string => `Thay LOT ${String(count)}`,
   },
@@ -375,7 +375,7 @@ export const shipmentSchedule: Translated<typeof ko.shipmentSchedule> = {
     warehouse: (warehouse: string, plant: string): string => `${warehouse} (${plant})`,
     warehouseLines: (warehouse: string, lines: string): string => `${warehouse}, dòng ${lines}`,
     warehouseUnassignedNote:
-      'Lệnh tạo trước khi triển khai nên lấy hàng từ mọi kho (trừ kho hàng lỗi) của nhà máy của lệnh',
+      'Lệnh tạo theo cách cũ nên lấy hàng từ mọi kho (trừ kho hàng lỗi) của nhà máy của lệnh',
     erpSend: 'Gửi ERP',
     erpChipsLabel: 'Lọc theo trạng thái gửi ERP',
     erpAll: 'Tất cả',

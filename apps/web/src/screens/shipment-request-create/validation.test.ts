@@ -177,7 +177,7 @@ describe('사업부·출고 창고·나눈 줄 검사(FR-001·003·005)', () => 
       requestedShipDate: '2026-11-21',
     });
 
-    expect(errors.businessUnitId).toBe('사업부를 고르세요.');
+    expect(errors.businessUnitId).toBe('사업부를 선택해 주세요.');
   });
 
   it('US1-6 창고를 안 고른 채 나갈 줄을 찾고, 창고를 고르기 시작했으면 그 줄을 붉게 짚는다', () => {
@@ -187,7 +187,7 @@ describe('사업부·출고 창고·나눈 줄 검사(FR-001·003·005)', () => 
 
     expect(linesMissingWarehouse([picked, empty, notSending])).toEqual([empty]);
     expect(validateLines([picked, empty]).errors[lineFieldId(empty.key, 'warehouseId')]).toBe(
-      '출고 창고를 고르세요.',
+      '출고 창고를 선택해 주세요.',
     );
   });
 
