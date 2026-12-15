@@ -249,23 +249,6 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     expect(screen.queryByText(t.workCount.left)).toBeNull();
   });
 
-  it('업무 위에 수의 기준을 적는다 — 창고가 있으면 그 창고 이름, 없으면 공장 전체', async () => {
-    token.value = tokenFor(9001);
-    setup({ warehouseName: '합성 자재창고 A' });
-    const basis = await screen.findByText('합성 자재창고 A');
-    const areas = screen.getByRole('heading', { name: t.areas.label });
-
-    expect(basis.compareDocumentPosition(areas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('창고 이름 뒤 괄호에 창고 코드를 붙여 오른쪽에 적는다(사용자 지시 2026-12-02)', async () => {
-    token.value = tokenFor(9001);
-    setup({ warehouseName: '합성 자재창고 A', warehouse: { code: 'S110', typeCode: 'MATERIAL' } });
-
-    const basis = await screen.findByText('합성 자재창고 A (S110)');
-    expect(basis.closest('.shell-home__basis')).not.toBeNull();
-  });
-
   it('자재 창고에 연결된 기기에는 생산창고 출고가 목록에 없다(사용자 지시 2026-12-02)', async () => {
     token.value = tokenFor(9001);
     const { paths } = setup({
@@ -348,22 +331,18 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     ).toHaveAttribute('href', '/location-move');
   });
 
-  it('남은 작업 수를 못 받아도 창고 줄은 보인다(사용자 결정 2026-12-02)', async () => {
+  it('홈 본문에는 창고 줄을 두지 않는다(창고는 앱바에만)', async () => {
     token.value = tokenFor(9001);
-    setup({
-      counts: 'fail',
+    const { paths } = setup({
       warehouseName: '합성 자재창고 A',
       warehouse: { code: 'S110', typeCode: 'MATERIAL' },
     });
 
-    expect(await screen.findByText('합성 자재창고 A (S110)')).toBeInTheDocument();
-    expect(screen.queryByText(t.workCount.left)).toBeNull();
-  });
-
-  it('US3-8 창고가 없는 기기는 「공장 전체 기준」이다', async () => {
-    token.value = tokenFor(9001);
-    setup({ warehouseName: null });
-    expect(await screen.findByText(t.workCount.basisPlant)).toBeInTheDocument();
+    await screen.findByRole('heading', { name: t.areas.label });
+    await waitFor(() => {
+      expect(paths).toContain('/mdm/warehouses');
+    });
+    expect(screen.queryByText('합성 자재창고 A (S110)')).toBeNull();
   });
 });
 

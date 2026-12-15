@@ -288,14 +288,3 @@
   gap: var(--space-2);
   color: var(--on-surface);
 }
-
-.shell-home__basis {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-2);
-  margin: 0;
-  font: var(--type-label-sm);
-  letter-spacing: var(--type-label-sm-tracking);
-  color: var(--on-surface-muted);
-}

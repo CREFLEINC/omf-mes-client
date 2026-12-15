@@ -168,11 +168,6 @@ body {
   margin-inline-start: auto;
 }
 
-.mobile-shell__settings {
-  flex: 0 0 auto;
-  margin-block: calc(-1 * var(--space-1));
-}
-
 .mobile-shell__worker {
   display: inline-flex;
   align-items: center;
