@@ -290,9 +290,7 @@ export const TerminalProcessMapScreen = () => {
 
   useOnMasterDataPlantChange(plant, () => {
     setFormMode('closed');
-    setSearchParams(
-      toSearchParams({ ...filters, equipment: '', warehouse: '', page: 1 }, null),
-    );
+    setSearchParams(toSearchParams({ ...filters, equipment: '', warehouse: '', page: 1 }, null));
   });
 
   const openEdit = (): void => {

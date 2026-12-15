@@ -72,7 +72,12 @@ const renderScreen = (mode: 'oa' | 'parts') => {
           match: (request) => path(request).endsWith(':issue-token'),
           respond: () =>
             jsonResponse(
-              { terminalId: 900, token: 'a.b.c', issuedAt: '2026-12-15T00:00:00Z', expiresAt: null },
+              {
+                terminalId: 900,
+                token: 'a.b.c',
+                issuedAt: '2026-12-15T00:00:00Z',
+                expiresAt: null,
+              },
               { status: 201 },
             ),
         },
