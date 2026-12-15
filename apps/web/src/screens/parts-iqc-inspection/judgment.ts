@@ -67,6 +67,11 @@ export const rejectedQtyOf = (input: JudgmentInput): number => {
   return input.inspectedQty === null ? total : Math.min(total, input.inspectedQty);
 };
 
+/** 「(불량 항목 N)」 표시용 — NG 로 판정된 검사 항목 수. 저장에 쓰는 불량 수량(rejectedQtyOf)과 따로 센다(omf-all-around#504). */
+export const defectItemCountOf = (input: JudgmentInput): number =>
+  input.dimensions.filter((d) => d.judgment === REJECTED).length +
+  input.checks.filter((j) => j === REJECTED).length;
+
 export const suggestedJudgmentOf = (input: JudgmentInput): 'ACCEPTED' | 'REJECTED' | null => {
   if (input.inspectedQty === null || input.inspectedQty <= 0) return null;
   const parts: ItemJudgment[] = [...input.dimensions.map((d) => d.judgment), ...input.checks];

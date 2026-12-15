@@ -60,7 +60,7 @@ import {
 import { PlanNote, TIME_LABELS } from '../parts-iqc-inspection/inspection-detail';
 import {
   kindOf,
-  rejectedQtyOf,
+  defectItemCountOf,
   suggestedJudgmentOf,
   type JudgmentInput,
 } from '../parts-iqc-inspection/judgment';
@@ -324,7 +324,6 @@ const ShipmentResultForm = ({
 
   const input = judgmentInputOf(form, inspectedQty);
   const suggested = noPlan ? null : suggestedJudgmentOf(input);
-  const rejectedQty = rejectedQtyOf(input);
   const attachmentList = useLotAttachments(inspectionRequestId, lots);
   const staged = useStagedAttachments(inspectionRequestId, lots);
   const fileUnlock =
@@ -642,7 +641,9 @@ const ShipmentResultForm = ({
                 <Chip size="sm" status={suggested === 'REJECTED' ? 'error' : 'success'}>
                   {t.judgment[suggested] ?? suggested}
                 </Chip>
-                <span className="parts-iqc-muted">{t.verdict.rejectedQty(rejectedQty)}</span>
+                <span className="parts-iqc-muted">
+                  {t.verdict.defectItems(defectItemCountOf(input))}
+                </span>
               </span>
             )}
           </div>

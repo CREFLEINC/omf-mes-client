@@ -90,6 +90,7 @@ import {
 import {
   acceptanceOf,
   kindOf,
+  defectItemCountOf,
   rejectedQtyOf,
   serverExpectedOf,
   suggestedJudgmentOf,
@@ -1060,7 +1061,9 @@ const InspectionForm = (props: FormProps) => {
                 <Chip size="sm" status={suggested === 'REJECTED' ? 'error' : 'success'}>
                   {t.judgment[suggested] ?? suggested}
                 </Chip>
-                <span className="parts-iqc-muted">{t.verdict.rejectedQty(rejectedQty)}</span>
+                <span className="parts-iqc-muted">
+                  {t.verdict.defectItems(defectItemCountOf(input))}
+                </span>
               </span>
             )}
           </div>

@@ -11,6 +11,7 @@ import {
   withValue,
 } from './form-state';
 import {
+  defectItemCountOf,
   judgeDimension,
   judgeValue,
   kindOf,
@@ -251,5 +252,20 @@ describe('AQL 불량 수 ↔ 측정 줄', () => {
     ];
     expect(defectsFromMeasured(measured, 48)).toBe('2');
     expect(defectsFromMeasured(measured, 50)).toBeUndefined();
+  });
+});
+
+describe('defectItemCountOf (#504 「불량 항목」 표시)', () => {
+  it('NG 로 판정된 항목 수를 센다 — 규격 밖 시료가 여럿이어도 항목 1개는 1', () => {
+    const input = {
+      inspectedQty: 10,
+      dimensions: [
+        { judgment: 'REJECTED' as const, outCount: 3 },
+        { judgment: 'ACCEPTED' as const, outCount: 1 },
+      ],
+      checks: ['REJECTED' as const, 'ACCEPTED' as const, null],
+    };
+    expect(defectItemCountOf(input)).toBe(2);
+    expect(rejectedQtyOf(input)).toBe(4);
   });
 });

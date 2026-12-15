@@ -144,7 +144,7 @@ describe('PqcWebSteps 자동 판정 옆 「불량 항목」 (#504)', () => {
     );
 
     expect(
-      screen.getByText(messages.partsIqcInspection.verdict.rejectedQty(1)),
+      screen.getByText(messages.partsIqcInspection.verdict.defectItems(1)),
     ).toBeInTheDocument();
   });
 });

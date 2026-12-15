@@ -258,7 +258,7 @@ export const PqcWebSteps = ({
               <Chip size="sm" status={expected === REJECTED ? 'error' : 'success'}>
                 {expectedText}
               </Chip>
-              <span className="parts-iqc-muted">{tVerdict.rejectedQty(ngItemCount)}</span>
+              <span className="parts-iqc-muted">{tVerdict.defectItems(ngItemCount)}</span>
             </span>
           )}
         </div>
