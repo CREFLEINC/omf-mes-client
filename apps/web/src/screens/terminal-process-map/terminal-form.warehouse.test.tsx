@@ -59,7 +59,7 @@ describe('W-CO-06 단말 창고(피처 002)', () => {
       <TerminalForm
         draft={{ ...EMPTY_TERMINAL, plant: '1', statusCode: 'RUNNING' }}
         errors={{}}
-        isNew={false}
+        isNew
         saveError={null}
         fieldErrors={{}}
         plants={lookup([
@@ -215,6 +215,29 @@ describe('W-CO-06 단말 창고(피처 002)', () => {
     const equipment = screen.getByRole('combobox', { name: t.terminal.equipment });
     expect(equipment).toBeDisabled();
     expect(equipment).toHaveTextContent(t.terminal.equipmentWarehouseSet);
+  });
+
+  it('수정 창의 공장은 고를 수 없고 「코드 · 이름」 글자로만 보인다', () => {
+    renderWithProviders(
+      <TerminalForm
+        draft={{ ...EMPTY_TERMINAL, plant: '2', terminalTypeCode: 'MOBILE', statusCode: 'RUNNING' }}
+        errors={{}}
+        isNew={false}
+        saveError={null}
+        fieldErrors={{}}
+        plants={lookup([
+          { value: '1', label: 'G1 · 합성 1공장', isActive: true },
+          { value: '2', label: 'G2 · 합성 2공장', isActive: true },
+        ])}
+        codeNames={noCodes}
+        onChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByRole('combobox', { name: t.terminal.plant })).toBeNull();
+    expect(screen.getByRole('status', { name: t.terminal.plant })).toHaveTextContent(
+      'G2 · 합성 2공장',
+    );
   });
 
   it('공장을 고르기 전에는 창고 칸이 잠겨 「공장 먼저 선택」을 보인다', () => {
