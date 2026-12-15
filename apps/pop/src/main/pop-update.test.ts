@@ -10,6 +10,7 @@ import {
   createPopUpdater,
   downloadInstaller,
   elevatedInstallCommand,
+  noticeLocaleOf,
   progressReporter,
   parseExpectedInstaller,
   sha256OfEtag,
@@ -65,6 +66,22 @@ describe('elevatedInstallCommand', () => {
     expect(args.at(-1)).toBe(
       "Start-Process -FilePath 'C:\\Temp\\O''Neil\\setup.exe' -ArgumentList '/S','--force-run' -Verb RunAs",
     );
+  });
+
+  it('화면 언어를 알면 안내창 언어로 넘긴다', () => {
+    expect(elevatedInstallCommand('C:\\Temp\\setup.exe', 'vi').args.at(-1)).toBe(
+      "Start-Process -FilePath 'C:\\Temp\\setup.exe' -ArgumentList '/S','--force-run','--notice-lang=vi' -Verb RunAs",
+    );
+  });
+});
+
+describe('noticeLocaleOf', () => {
+  it('안내창이 아는 언어만 받는다', () => {
+    expect(noticeLocaleOf({ ...EXPECTED, locale: 'ko' })).toBe('ko');
+    expect(noticeLocaleOf({ ...EXPECTED, locale: 'vi' })).toBe('vi');
+    expect(noticeLocaleOf({ ...EXPECTED, locale: "vi' -Verb" })).toBeNull();
+    expect(noticeLocaleOf(EXPECTED)).toBeNull();
+    expect(noticeLocaleOf(null)).toBeNull();
   });
 });
 
@@ -189,6 +206,16 @@ describe('createPopUpdater', () => {
       elevatedInstallCommand(join(dir, 'OMF-MES-POP-main-01234567-261215.exe')),
     );
     expect(log.mock.calls[0]?.[0]).toMatch(/install main-01234567-261215 started$/);
+  });
+
+  it('화면 언어를 설치 명령에 싣는다', async () => {
+    const launch = vi.fn(async () => undefined);
+
+    await updater({ launch }).install({ ...EXPECTED, locale: 'vi' });
+
+    expect(launch).toHaveBeenCalledWith(
+      elevatedInstallCommand(join(dir, 'OMF-MES-POP-main-01234567-261215.exe'), 'vi'),
+    );
   });
 
   it('관리자 확인을 거절하면 POP 을 그대로 두고 알린다', async () => {

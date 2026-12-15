@@ -84,8 +84,28 @@ export const sha256OfEtag = (etag: string | null): string | null => {
 
 export const installerFileName = (buildId: string): string => `OMF-MES-POP-${buildId}.exe`;
 
-export const elevatedInstallCommand = (installerPath: string): LaunchCommand => {
+const NOTICE_LOCALES = ['ko', 'vi'] as const;
+
+export type NoticeLocale = (typeof NOTICE_LOCALES)[number];
+
+export const noticeLocaleOf = (value: unknown): NoticeLocale | null => {
+  if (typeof value !== 'object' || value === null) return null;
+
+  const { locale } = value as Record<string, unknown>;
+
+  return NOTICE_LOCALES.find((known) => known === locale) ?? null;
+};
+
+export const elevatedInstallCommand = (
+  installerPath: string,
+  locale: NoticeLocale | null = null,
+): LaunchCommand => {
   const quoted = `'${installerPath.replace(/'/g, "''")}'`;
+  const options = [
+    "'/S'",
+    "'--force-run'",
+    ...(locale === null ? [] : [`'--notice-lang=${locale}'`]),
+  ];
 
   return {
     file: 'powershell.exe',
@@ -95,7 +115,7 @@ export const elevatedInstallCommand = (installerPath: string): LaunchCommand => 
       '-ExecutionPolicy',
       'Bypass',
       '-Command',
-      `Start-Process -FilePath ${quoted} -ArgumentList '/S','--force-run' -Verb RunAs`,
+      `Start-Process -FilePath ${quoted} -ArgumentList ${options.join(',')} -Verb RunAs`,
     ],
   };
 };
@@ -221,7 +241,7 @@ export const createPopUpdater = ({
     if (download.kind === 'failed') return { ok: false, reason: download.reason };
 
     try {
-      await launch(elevatedInstallCommand(download.path));
+      await launch(elevatedInstallCommand(download.path, noticeLocaleOf(value)));
     } catch {
       return { ok: false, reason: 'not-started' };
     }

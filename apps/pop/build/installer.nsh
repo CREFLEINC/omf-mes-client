@@ -192,3 +192,28 @@
 !macro customUnInstallCheckCurrentUser
   !insertmacro popAcceptOldUninstallResult HKCU
 !macroend
+
+!macro customInit
+  ${If} ${Silent}
+    Push $R0
+    Push $R1
+    Push $R2
+    ${GetParameters} $R0
+    ClearErrors
+    ${GetOptions} $R0 "--force-run" $R1
+    ${IfNot} ${Errors}
+      ClearErrors
+      ${GetOptions} $R0 "--notice-lang=" $R1
+      ${If} ${Errors}
+        StrCpy $R1 ""
+      ${EndIf}
+      System::Call 'kernel32::GetCurrentProcessId() i .R2'
+      File "/oname=$TEMP\omf-pop-update-notice.ps1" "${BUILD_RESOURCES_DIR}/update-notice.ps1"
+      Exec '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "$TEMP\omf-pop-update-notice.ps1" -Lang "$R1" -InstallerId $R2 -AppExe "${APP_EXECUTABLE_FILENAME}"'
+    ${EndIf}
+    ClearErrors
+    Pop $R2
+    Pop $R1
+    Pop $R0
+  ${EndIf}
+!macroend

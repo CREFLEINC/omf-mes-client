@@ -32,6 +32,7 @@ const api = {
       buildId: string;
       sha256: string;
       sizeBytes: number;
+      locale?: string;
     }): Promise<InstallOutcome> => ipcRenderer.invoke('update:install', release),
     onProgress: (listener: (progress: DownloadProgress) => void): (() => void) => {
       const forward = (_event: unknown, progress: DownloadProgress): void => {
