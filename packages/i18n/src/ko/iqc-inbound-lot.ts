@@ -151,7 +151,7 @@ export const iqcInboundLot = {
         sample: (index: number) => `n${index}`,
         judgment: '판정',
       },
-      state: { err: '규격 밖', empty: '미입력', wait: '입력 중', done: '완료' },
+      state: { err: '규격 이탈', empty: '미입력', wait: '입력 중', done: '완료' },
       accepted: '합격',
       rejected: '불합격',
       partial: (put: number, count: number) => `${put}/${count}`,
@@ -290,7 +290,7 @@ export const iqcInboundLot = {
     cancel: '취소',
     submit: '분리',
     done: (newInboundLotNo: string, count: number) =>
-      `자재 관리 LOT ${String(count)}개를 새 입하 LOT ${newInboundLotNo}(으)로 분리했습니다. 두 입하 LOT을 각각 판정 확정해 주세요.`,
+      `자재 관리 LOT ${String(count)}개를 새 입하 LOT ${newInboundLotNo}에 분리했습니다. 두 입하 LOT을 각각 판정 확정해 주세요.`,
     lockedConfirmed: '판정을 확정한 뒤에는 분리할 수 없습니다',
     lockedSingle: '자재 관리 LOT 가 2개 이상이어야 합니다',
     finalized: '최종 마감된 입하 LOT 는 분리할 수 없습니다',
@@ -306,7 +306,7 @@ export const iqcInboundLot = {
     doneRejected: (ncNo: string | null) =>
       ncNo === null
         ? '불합격으로 확정했습니다. 부적합이 등록되었습니다.'
-        : `불합격으로 확정했습니다. 부적합 ${ncNo}이 등록되었습니다.`,
+        : `불합격으로 확정했습니다. 부적합 번호는 ${ncNo}입니다.`,
     done: (judgment: string) => `${judgment}${ro(judgment)} 확정했습니다.`,
     conflict: '다른 사용자가 먼저 수정했습니다. 다시 불러와 주세요.',
     reload: '다시 불러오기',
@@ -330,7 +330,7 @@ export const iqcInboundLot = {
     resultsKept: (count: number) => `${count}건 유지`,
     applied: '적용 검사',
     appliedValue: (seqNo: number, when: string) => `${seqNo}차 (${when})`,
-    note: '기존 검사 결과, 확정 내역, 알림은 그대로 남습니다. 판정을 수정한 뒤 검사 결과를 고쳐 다시 확정할 수 있습니다.',
+    note: '기존 검사 결과, 확정 내역, 알림은 그대로 남습니다. 판정을 수정한 뒤 검사 결과를 바꿔 다시 확정할 수 있습니다.',
     reason: '수정 사유 (선택)',
     reasonPlaceholder: '수정 사유를 입력해 주세요.',
     back: '취소',

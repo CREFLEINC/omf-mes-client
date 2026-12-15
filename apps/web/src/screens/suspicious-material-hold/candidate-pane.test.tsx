@@ -119,7 +119,7 @@ describe('의심자재 후보 pane', () => {
         .map((cell) => cell.textContent?.replaceAll('drag_indicator', ''))
         .join('|'),
     ).toBe('|LOT 번호|품목코드|품목명|위치|보유 수량|상태|최근 상태 변경일');
-    expect(screen.getByRole('checkbox', { name: '이 페이지 LOT 전체 선택' })).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: '이 쪽 LOT 전체 선택' })).toBeVisible();
     expect(screen.getByRole('heading', { level: 2, name: '의심자재 후보' })).toBeVisible();
     expect(screen.getByRole('table', { name: '의심자재 후보' })).toBeVisible();
     expect(screen.getAllByText('2026-08-25 07:00')).toHaveLength(3);

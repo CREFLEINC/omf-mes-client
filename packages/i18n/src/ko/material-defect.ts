@@ -17,7 +17,7 @@ export const materialDefect = {
     optional: '(선택)',
     major: '불량 대분류',
     minor: '불량 상세',
-    none: '등록된 불량 코드가 없습니다. 관리웹 불량코드 메뉴에서 먼저 등록해 주세요.',
+    none: '등록된 불량 코드가 없습니다. 관리웹 품질 코드 관리에서 먼저 등록해 주세요.',
     loadFailed: '불량 코드를 불러오지 못했습니다.',
   },
 

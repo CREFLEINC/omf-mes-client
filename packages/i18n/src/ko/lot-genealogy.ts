@@ -18,7 +18,7 @@ export const lotGenealogy = {
     lotColumns: { lotNo: '생산 LOT', workOrderNo: '작업지시', sourceLots: '투입 LOT' },
     serialColumns: { serialNo: '시리얼', lotNo: '생산 LOT', producedAt: '생산일시' },
     serialRange: (from: number, to: number, total: number): string =>
-      `시리얼 ${total}건 중 ${from}~${to}`,
+      `시리얼 ${total}건 중 ${from}–${to}`,
     prev: '이전 시리얼',
     next: '다음 시리얼',
   },

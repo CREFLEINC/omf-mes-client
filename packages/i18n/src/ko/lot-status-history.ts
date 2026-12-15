@@ -12,7 +12,7 @@ export const lotStatusHistory = {
   range: {
     total: (total: string): string => `전체 ${total}건`,
     span: (start: string, end: string, total: string): string =>
-      `${start}~${end} / 전체 ${total}건`,
+      `${start}–${end} / 전체 ${total}건`,
   },
   optionNotes: {
     loading: (name: string): string => `${name} 목록을 불러오는 중입니다.`,
@@ -112,10 +112,10 @@ export const lotStatusHistory = {
       failed: 'LOT 목록을 불러오지 못했습니다.',
       refreshing: 'LOT 목록 갱신 중',
       refreshingText: 'LOT 목록을 갱신하는 중입니다.',
-      emptyPage: '이 페이지에는 결과가 없습니다',
+      emptyPage: '이 쪽에는 결과가 없습니다',
       empty: '조건에 맞는 LOT이 없습니다',
       emptyHint: '조회 조건을 바꾸거나 초기화해 주세요.',
-      firstPage: '첫 페이지로',
+      firstPage: '첫 쪽으로',
       pagination: 'LOT 목록 쪽 이동',
     },
   },
@@ -228,7 +228,7 @@ export const lotStatusHistory = {
       confirmed: 'PDA 확인',
       confirmedText: (at: string, worker: string | null): string =>
         worker === null ? at : `${at}, ${worker}`,
-      notConfirmed: '미확인. PDA에서 확인해야 출하 피킹할 수 있습니다',
+      notConfirmed: '확인 전이라 출하 피킹할 수 없습니다',
       workOrder: 'W/O',
       workOrderText: (workOrderNo: string): string => `${workOrderNo} (원래 LOT)`,
     },

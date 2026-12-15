@@ -587,7 +587,7 @@ describe('Lot Status 화면 shell', () => {
 
   it.each([
     [0, null, '조건에 맞는 LOT이 없습니다'],
-    [101, '3', '이 페이지에는 결과가 없습니다'],
+    [101, '3', '이 쪽에는 결과가 없습니다'],
   ] as const)('빈 목록 total=%i의 사유를 구분한다', async (total, page, message) => {
     const suffix = page === null ? '' : `&page=${page}`;
     const { urls } = renderScreen(
@@ -848,8 +848,8 @@ describe('Lot Status 화면 shell', () => {
     );
     const user = userEvent.setup();
 
-    expect(await screen.findByText('이 페이지에는 결과가 없습니다')).toBeVisible();
-    await user.click(screen.getByRole('button', { name: '첫 페이지로' }));
+    expect(await screen.findByText('이 쪽에는 결과가 없습니다')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '첫 쪽으로' }));
     await waitFor(() => expect(locationSearch().get('page')).toBeNull());
     expect(lastRequest(urls, '/quality/lot-statuses')?.searchParams.get('page')).toBeNull();
   });
@@ -1362,7 +1362,9 @@ describe('Lot Status 화면 — 탭 통합(2026-12-08)', () => {
     await pickDate(user, screen.getByLabelText('변경 시작일'), '2026-12-01');
     const search = screen.getByRole('button', { name: '조회' });
     expect(search).toBeDisabled();
-    expect(screen.getByRole('alert')).toHaveTextContent('변경 시작일과 종료일을 모두 선택해 주세요.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '변경 시작일과 종료일을 모두 선택해 주세요.',
+    );
 
     await pickDate(user, screen.getByLabelText('변경 종료일'), '2026-12-08');
     expect(search).toBeEnabled();
@@ -1487,7 +1489,7 @@ describe('Lot Status 화면 — 생산 LOT 분리 (013)', () => {
     expect(within(split).getByText('분리 수량')).toBeVisible();
     expect(within(split).getByText('2026-11-20 09:12, POP-FG-01, W0021')).toBeVisible();
     expect(within(split).getByText('FG · FG-A-01')).toBeVisible();
-    expect(within(split).getByText('미확인. PDA에서 확인해야 출하 피킹할 수 있습니다')).toBeVisible();
+    expect(within(split).getByText('확인 전이라 출하 피킹할 수 없습니다')).toBeVisible();
     expect(within(split).getByText('WO-SYN-0012 (원래 LOT)')).toBeVisible();
     expect(within(split).queryByText('분할 출고')).toBeNull();
   });

@@ -116,7 +116,7 @@ export const partsIqcInspection = {
     sample: (n: number) => `n${String(n)}`,
     judgment: '판정',
     cell: (seq: number, n: number) => `항목 ${String(seq)} n${String(n)} 측정값`,
-    state: { err: '규격 밖', empty: '미입력', wait: '입력 중', done: '완료' },
+    state: { err: '규격 이탈', empty: '미입력', wait: '입력 중', done: '완료' },
     none: '검사 항목 없음',
   },
 
@@ -192,7 +192,7 @@ export const partsIqcInspection = {
     supplier: '공급사',
     dimension: '치수 검사',
     dimensionValue: (out: number, missing: number) =>
-      `규격 밖 ${String(out)} · 미입력 ${String(missing)}`,
+      `규격 이탈 ${String(out)} · 미입력 ${String(missing)}`, // ui-check-ignore: C-13 사용자 지시 표기(#247)
     checksValue: (ng: number, missing: number) => `NG ${String(ng)} · 미판정 ${String(missing)}`, // ui-check-ignore: C-13 사용자 지시 표기(#247)
     ok: '이상 없음',
     check: '확인 필요',

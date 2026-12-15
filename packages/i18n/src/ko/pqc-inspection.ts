@@ -112,6 +112,6 @@ export const pqcInspection = {
     atLeast: (lower: number): string => `${lower} 이상`,
     atMost: (upper: number): string => `${upper} 이하`,
     target: (value: number): string => `목표 ${value}`,
-    outOfSpec: '규격 밖',
+    outOfSpec: '규격 이탈',
   },
 } as const;

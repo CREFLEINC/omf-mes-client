@@ -104,7 +104,7 @@ describe('judgeAutomatically — 채우되 잴 값이 있을 때만', () => {
     expect(judgeAutomatically(rowOf({ measured: measured(10) }))).toBe(ITEM_JUDGMENTS.accepted);
   });
 
-  it('규격 밖이면 불합격을 낸다', () => {
+  it('규격 이탈이면 불합격을 낸다', () => {
     expect(judgeAutomatically(rowOf({ measured: measured(12) }))).toBe(ITEM_JUDGMENTS.rejected);
   });
 

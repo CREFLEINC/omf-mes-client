@@ -36,7 +36,7 @@ export const suspiciousMaterialHold = {
       selected: (count: number): string => `${String(count)}건 선택`,
     },
     actions: {
-      selectAll: '이 페이지 LOT 전체 선택',
+      selectAll: '이 쪽 LOT 전체 선택',
       select: (lotNo: string): string => `${lotNo} 선택`,
       search: '조회',
       reset: '초기화',
