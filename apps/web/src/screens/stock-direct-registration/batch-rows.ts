@@ -1,8 +1,11 @@
+import { LOCALES } from '@omf-mes/i18n';
+
 import { parseQtyInput } from '../../patterns/package-qty';
 import { divides, REMARKS_MAX } from './form';
 
 export const BATCH_FIELDS = [
   'itemCode',
+  'lotTypeCode',
   'warehouseCode',
   'locationCode',
   'quantity',
@@ -21,7 +24,30 @@ export interface BatchRow extends BatchValues {
 
 export const MAX_BATCH_LINES = 5000;
 
-export type IssueCode = 'REQUIRED' | 'NUMBER' | 'DATE' | 'PAIR' | 'INDIVISIBLE' | 'TOO_LONG';
+export type IssueCode =
+  'REQUIRED' | 'NUMBER' | 'DATE' | 'PAIR' | 'INDIVISIBLE' | 'TOO_LONG' | 'LOT_TYPE';
+
+export type BatchLotType = 'MATERIAL' | 'PRODUCTION';
+
+const BATCH_LOT_TYPES: readonly BatchLotType[] = ['MATERIAL', 'PRODUCTION'];
+
+const lotTypeKey = (text: string): string =>
+  text.replace(/\s+/g, '').replace(/lot$/i, '').toLowerCase();
+
+const LOT_TYPE_WORDS = new Map<string, BatchLotType>(
+  BATCH_LOT_TYPES.flatMap((code) => [
+    [lotTypeKey(code), code] as const,
+    ...Object.values(LOCALES).flatMap((locale) => [
+      [lotTypeKey(locale.stockDirectRegistration.batch.lotTypeValues[code]), code] as const,
+      [lotTypeKey(locale.stockDirectRegistration.lotTypes[code]), code] as const,
+    ]),
+  ]),
+);
+
+export const parseLotType = (text: string): BatchLotType | null | undefined => {
+  if (text.trim() === '') return null;
+  return LOT_TYPE_WORDS.get(lotTypeKey(text));
+};
 
 export interface FieldIssue {
   field: BatchField;
@@ -35,6 +61,7 @@ export const newRow = (values: Partial<BatchValues> = {}): BatchRow => {
   return {
     key: `row-${Date.now().toString(36)}-${rowSeq.toString(36)}`,
     itemCode: '',
+    lotTypeCode: '',
     warehouseCode: '',
     locationCode: '',
     quantity: '',
@@ -138,11 +165,15 @@ export const checkRow = (row: BatchValues): FieldIssue[] => {
     }
   }
   if (value('remarks').length > REMARKS_MAX) issues.push({ field: 'remarks', code: 'TOO_LONG' });
+  if (parseLotType(row.lotTypeCode) === undefined) {
+    issues.push({ field: 'lotTypeCode', code: 'LOT_TYPE' });
+  }
   return issues;
 };
 
 export interface BatchLine {
   itemCode?: string;
+  lotTypeCode?: BatchLotType;
   warehouseCode?: string;
   locationCode?: string;
   quantity?: number;
@@ -163,6 +194,7 @@ export const toBatchLine = (row: BatchValues): BatchLine => {
   const remarks = text('remarks');
   const line: BatchLine = {
     itemCode: text('itemCode'),
+    lotTypeCode: parseLotType(row.lotTypeCode) ?? undefined,
     warehouseCode: text('warehouseCode'),
     locationCode: text('locationCode'),
     quantity: quantity ?? undefined,

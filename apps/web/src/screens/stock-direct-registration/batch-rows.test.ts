@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  BATCH_FIELDS,
   MAX_BATCH_LINES,
   appendRows,
   checkRow,
   filledRows,
   isGridPaste,
   newRow,
+  parseLotType,
   pasteInto,
   splitClipboard,
   toBatchLine,
@@ -15,6 +17,7 @@ import {
 
 const valid = {
   itemCode: 'RM-1001',
+  lotTypeCode: '',
   warehouseCode: 'WH11',
   locationCode: 'WH11-A-01-01',
   quantity: '1,000',
@@ -46,20 +49,24 @@ describe('표 줄', () => {
   it('붙여넣기는 고른 칸부터 오른쪽 · 아래로 채우고 모자란 줄은 늘린다', () => {
     const start = withTrailingBlank([newRow({ itemCode: 'OLD' })]);
     const { rows, dropped } = pasteInto(start, { row: 1, field: 0 }, [
-      ['RM-1', 'WH11', 'L1', '10'],
-      ['RM-2', 'WH12', 'L2', '20'],
+      ['RM-1', '', 'WH11', 'L1', '10'],
+      ['RM-2', '자재', 'WH12', 'L2', '20'],
     ]);
 
     expect(dropped).toBe(0);
-    expect(rows.map((row) => [row.itemCode, row.warehouseCode, row.quantity])).toEqual([
-      ['OLD', '', ''],
-      ['RM-1', 'WH11', '10'],
-      ['RM-2', 'WH12', '20'],
+    expect(
+      rows.map((row) => [row.itemCode, row.lotTypeCode, row.warehouseCode, row.quantity]),
+    ).toEqual([
+      ['OLD', '', '', ''],
+      ['RM-1', '', 'WH11', '10'],
+      ['RM-2', '자재', 'WH12', '20'],
     ]);
   });
 
   it('붙여넣기는 칸 끝을 넘는 값은 버리고, 상한을 넘는 줄은 센다', () => {
-    const { rows } = pasteInto([newRow()], { row: 0, field: 7 }, [['비고', '넘침']]);
+    const { rows } = pasteInto([newRow()], { row: 0, field: BATCH_FIELDS.indexOf('remarks') }, [
+      ['비고', '넘침'],
+    ]);
     expect(rows[0]?.remarks).toBe('비고');
 
     const many = Array.from({ length: 3 }, () => ['X']);
@@ -107,6 +114,27 @@ describe('줄 검사', () => {
     expect(checkRow({ ...valid, packageCount: '1.5' })).toEqual([
       { field: 'packageCount', code: 'NUMBER' },
     ]);
+  });
+
+  it('LOT 종류는 자재 · 생산을 어느 언어로 적어도 코드로 읽고, 다른 값은 막는다', () => {
+    expect(['자재', '자재 LOT', 'material', 'Vật tư'].map(parseLotType)).toEqual([
+      'MATERIAL',
+      'MATERIAL',
+      'MATERIAL',
+      'MATERIAL',
+    ]);
+    expect(['생산', '생산(완제품)', 'PRODUCTION', 'Sản xuất'].map(parseLotType)).toEqual([
+      'PRODUCTION',
+      'PRODUCTION',
+      'PRODUCTION',
+      'PRODUCTION',
+    ]);
+    expect(parseLotType(' ')).toBeNull();
+    expect(checkRow({ ...valid, lotTypeCode: '반제품' })).toEqual([
+      { field: 'lotTypeCode', code: 'LOT_TYPE' },
+    ]);
+    expect(toBatchLine({ ...valid, lotTypeCode: '생산' }).lotTypeCode).toBe('PRODUCTION');
+    expect(toBatchLine({ ...valid, lotTypeCode: '반제품' })).not.toHaveProperty('lotTypeCode');
   });
 
   it('보낼 줄은 형식이 틀린 값을 뺀다', () => {

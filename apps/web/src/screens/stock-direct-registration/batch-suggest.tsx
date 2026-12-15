@@ -10,11 +10,23 @@ import type { BatchField } from './batch-rows';
 import type { Location, Warehouse } from './types';
 
 const s = messages.stockDirectRegistration.batch.suggest;
+const lotTypeValues = messages.stockDirectRegistration.batch.lotTypeValues;
 
-export type SuggestField = Extract<BatchField, 'itemCode' | 'warehouseCode' | 'locationCode'>;
+export type SuggestField = Extract<
+  BatchField,
+  'itemCode' | 'lotTypeCode' | 'warehouseCode' | 'locationCode'
+>;
 
 export const isSuggestField = (field: BatchField): field is SuggestField =>
-  field === 'itemCode' || field === 'warehouseCode' || field === 'locationCode';
+  field === 'itemCode' ||
+  field === 'lotTypeCode' ||
+  field === 'warehouseCode' ||
+  field === 'locationCode';
+
+const LOT_TYPE_OPTIONS: readonly SuggestOption[] = [
+  { code: lotTypeValues.MATERIAL, name: '' },
+  { code: lotTypeValues.PRODUCTION, name: '' },
+];
 
 export interface SuggestOption {
   code: string;
@@ -127,6 +139,13 @@ export const useSuggestions = (
     const options = items.data ?? [];
     if (items.data === undefined) return { options, message: s.loading };
     return { options, message: options.length === 0 ? s.empty.itemCode : null };
+  }
+  if (query.field === 'lotTypeCode') {
+    const options = LOT_TYPE_OPTIONS.filter((option) => matches(query.text, option.code));
+    return {
+      options: options.length === 0 ? [...LOT_TYPE_OPTIONS] : options,
+      message: null,
+    };
   }
   if (query.field === 'warehouseCode') {
     const options = warehouses

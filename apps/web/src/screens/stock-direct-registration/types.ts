@@ -22,7 +22,7 @@ export const isLotType = (value: string | null | undefined): value is LotTypeCod
   LOT_TYPES.includes(value as LotTypeCode);
 
 export const ITEM_TYPES_BY_LOT_TYPE: Record<LotTypeCode, readonly string[]> = {
-  MATERIAL: ['RAW_MATERIAL', 'SUBSIDIARY_MATERIAL', 'MERCHANDISE'],
+  MATERIAL: ['RAW_MATERIAL', 'SUBSIDIARY_MATERIAL', 'MERCHANDISE', 'SEMI_FINISHED'],
   PRODUCTION: ['FINISHED', 'SEMI_FINISHED'],
   WIP: ['FINISHED', 'SEMI_FINISHED'],
 };

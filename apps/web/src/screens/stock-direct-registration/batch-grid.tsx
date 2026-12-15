@@ -46,6 +46,7 @@ type CellKind = 'text' | 'number' | 'date';
 
 const CELL_KIND: Record<BatchField, CellKind> = {
   itemCode: 'text',
+  lotTypeCode: 'text',
   warehouseCode: 'text',
   locationCode: 'text',
   quantity: 'number',
@@ -57,6 +58,7 @@ const CELL_KIND: Record<BatchField, CellKind> = {
 
 const COLUMN_LABEL: Record<BatchField, string> = {
   itemCode: t.columns.itemCode,
+  lotTypeCode: t.columns.lotTypeCode,
   warehouseCode: t.columns.warehouseCode,
   locationCode: t.columns.locationCode,
   quantity: t.columns.quantity,
@@ -196,6 +198,7 @@ const GridRow = memo(function GridRow({
       </td>
       {input('itemCode')}
       <td className="sdr-batch-ro">{blank ? '' : (itemName ?? '—')}</td>
+      {input('lotTypeCode')}
       {input('warehouseCode')}
       {input('locationCode')}
       {input('quantity')}
@@ -237,7 +240,7 @@ export interface BatchGridProps {
 const FALLBACK_ROW_HEIGHT = 28;
 const OVERSCAN_ROWS = 20;
 const FALLBACK_VIEW_ROWS = 40;
-const COLUMN_COUNT = 13;
+const COLUMN_COUNT = 14;
 
 const revealers = new Map<string, (row: number) => void>();
 
@@ -506,6 +509,7 @@ export const BatchGrid = ({
           <col style={{ width: '44px' }} />
           <col style={{ width: '130px' }} />
           <col style={{ width: '170px' }} />
+          <col style={{ width: '84px' }} />
           <col style={{ width: '96px' }} />
           <col style={{ width: '140px' }} />
           <col style={{ width: '96px' }} />
@@ -522,6 +526,7 @@ export const BatchGrid = ({
             <th scope="col">{t.columns.index}</th>
             <th scope="col">{t.columns.itemCode}</th>
             <th scope="col">{t.columns.itemName}</th>
+            <th scope="col">{t.columns.lotTypeCode}</th>
             <th scope="col">{t.columns.warehouseCode}</th>
             <th scope="col">{t.columns.locationCode}</th>
             <th scope="col">{t.columns.quantity}</th>
