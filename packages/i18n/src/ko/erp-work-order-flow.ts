@@ -767,6 +767,8 @@ export const erpWorkOrderFlow = {
         materialNone: '출고 요청할 자재 없음',
         terminalCount: (count: number): string => `${String(count)}대`,
         terminalNone: '연결된 단말기 없음',
+        terminalInactiveOnly: (count: number): string =>
+          `연결된 단말기 ${String(count)}대가 모두 미사용`,
         terminalUnknown: '공정 연결 정보 확인 필요',
         openTerminals: '단말 관리 열기',
         lotCount: (count: number): string => `${String(count)}개`,

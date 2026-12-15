@@ -774,6 +774,8 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
         materialNone: 'Không có vật tư cần yêu cầu xuất kho',
         terminalCount: (count: number): string => `${String(count)} máy`,
         terminalNone: 'Không có máy quét đã kết nối',
+        terminalInactiveOnly: (count: number): string =>
+          `${String(count)} máy quét đã kết nối đều ngừng sử dụng`,
         terminalUnknown: 'Cần kiểm tra thông tin kết nối công đoạn',
         openTerminals: 'Mở quản lý máy quét',
         lotCount: (count: number): string => `${String(count)} LOT`,

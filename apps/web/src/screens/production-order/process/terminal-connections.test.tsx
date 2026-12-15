@@ -132,6 +132,48 @@ describe('배포 연결 단말기 조회', () => {
     expect(screen.queryByText('배정 설비')).toBeNull();
     expect(screen.getByRole('button', { name: '단말기 다시 조회' })).toBeEnabled();
   });
+  it('미사용 단말은 연결 대수에서 빼고, 모두 미사용이면 확인 필요로 알린다', async () => {
+    const Check = ({ inactiveOnly }: { inactiveOnly: boolean }) => {
+      const directory = useTerminalDirectory(1);
+      return (
+        <>
+          <TerminalConnections plain plantId={1} workOrder={workOrder} />
+          <output aria-label={inactiveOnly ? '모두 미사용' : '하나 미사용'}>
+            {JSON.stringify(terminalCheckOf(directory, workOrder))}
+          </output>
+        </>
+      );
+    };
+    const fetchFor = (items: ReturnType<typeof terminal>[]) => async (request: Request) => {
+      const url = new URL(request.url);
+      if (url.pathname.endsWith('/equipments/9'))
+        return jsonResponse({
+          equipment: { equipmentId: 9, equipmentCode: 'EQ9', equipmentName: '사출기' },
+        });
+      if (url.pathname.endsWith('/terminals'))
+        return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+      return jsonResponse({ items: [{ processId: 2, canStartWork: true }] });
+    };
+    const view = renderWithProviders(<Check inactiveOnly={false} />, {
+      fetch: fetchFor([terminal(1), { ...terminal(2), isActive: false }]),
+    });
+    await screen.findByRole('table');
+    expect(JSON.parse(screen.getByLabelText('하나 미사용').textContent ?? '')).toEqual({
+      state: 'ok',
+      summary: [c.terminalCount(1), 'POP-1 가동 중'],
+    });
+    view.unmount();
+
+    renderWithProviders(<Check inactiveOnly />, {
+      fetch: fetchFor([{ ...terminal(2), isActive: false }]),
+    });
+    await screen.findByRole('table');
+    expect(JSON.parse(screen.getByLabelText('모두 미사용').textContent ?? '')).toEqual({
+      state: 'warn',
+      summary: [],
+      alerts: [c.terminalInactiveOnly(1)],
+    });
+  });
   it('줄 안에서 연결 단말기가 없으면 문장 대신 찾은 기준(공정 · 배정 설비)과 단말 관리 바로가기를 보인다', async () => {
     renderWithProviders(
       <TerminalConnections
