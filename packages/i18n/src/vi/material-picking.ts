@@ -21,7 +21,8 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     destinationOffline: 'Không xác nhận được kho đến. Hãy kiểm tra kết nối.',
     destinationUnknown:
       'Không xác nhận được kho đến. Không phải do kết nối, hãy báo người phụ trách.',
-    columns: { no: 'No', order: 'Số lệnh', type: 'Loại' },
+    columns: { no: 'No', item: 'Mặt hàng', to: 'Nơi đến', qty: 'SL yêu cầu' },
+    moreItems: (count: number) => `+${String(count)} mã`,
     open: (no: string) => `Mở lệnh lấy hàng ${no}`,
   },
   lines: {

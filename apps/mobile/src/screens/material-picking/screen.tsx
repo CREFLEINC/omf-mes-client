@@ -615,7 +615,6 @@ export const MaterialPickingScreen = () => {
       <div className="picking-out">
         <PickingOrderList
           orders={orders}
-          pickingTypes={pickingTypes.data ?? []}
           onChoose={setOrderId}
         />
       </div>

@@ -159,8 +159,12 @@
   width: 72px;
 }
 
-.pick-table__col-type {
-  width: 112px;
+.pick-table__col-to {
+  width: 56px;
+}
+
+.pick-table__col-go {
+  width: 24px;
 }
 
 .pick-table thead th {
@@ -248,15 +252,33 @@
   white-space: nowrap;
 }
 
-.pick-table td.pick-table__type {
-  color: var(--on-surface-variant);
+.pick-table__lead {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+
+.pick-table__lead small {
+  flex: none;
+  color: var(--on-surface-muted);
   font: var(--type-label-sm);
 }
 
-.pick-table__type {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.pick-table td.pick-table__to {
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  text-overflow: ellipsis;
+}
+
+.pick-table td.pick-table__go {
+  padding: 0;
+  color: var(--on-surface-variant);
+  text-align: center;
+}
+
+.pick-table td.pick-table__go > * {
+  vertical-align: middle;
 }
 
 .pick-table tr[data-done='true'] > td {

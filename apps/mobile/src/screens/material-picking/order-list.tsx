@@ -2,9 +2,9 @@ import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
 
-import { displayNameOf, type CodeValue } from '../../patterns/code-values';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { formatPackQty } from '../../patterns/package-qty';
 import { rowNumberStyle } from '../../patterns/row-number';
 import type { PickingOrder } from './picking';
 
@@ -12,11 +12,13 @@ const t = messages.materialPicking;
 
 export interface PickingOrderListProps {
   orders: UseQueryResult<PickingOrder[]>;
-  pickingTypes: CodeValue[];
   onChoose: (pickingOrderId: number) => void;
 }
 
-export const PickingOrderList = ({ orders, pickingTypes, onChoose }: PickingOrderListProps) => {
+const moreItemsOf = (order: PickingOrder): number =>
+  order.leadItem ? Math.max(0, order.itemCount - 1) : 0;
+
+export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) => {
   const failureText = useLoadFailure();
   const list = orders.data ?? [];
 
@@ -39,42 +41,66 @@ export const PickingOrderList = ({ orders, pickingTypes, onChoose }: PickingOrde
             <colgroup>
               <col className="pick-table__col-no" />
               <col />
-              <col className="pick-table__col-type" />
+              <col className="pick-table__col-to" />
+              <col className="pick-table__col-qty" />
+              <col className="pick-table__col-go" />
             </colgroup>
             <thead>
               <tr>
                 <th scope="col" className="pick-table__no">
                   {t.orders.columns.no}
                 </th>
-                <th scope="col">{t.orders.columns.order}</th>
-                <th scope="col">{t.orders.columns.type}</th>
+                <th scope="col">{t.orders.columns.item}</th>
+                <th scope="col">{t.orders.columns.to}</th>
+                <th scope="col" className="pick-table__num">
+                  {t.orders.columns.qty}
+                </th>
+                <th scope="col" aria-hidden="true" />
               </tr>
             </thead>
             <tbody>
-              {list.map((order, index) => (
-                <tr
-                  key={order.pickingOrderId}
-                  className="pick-table__row-open"
-                  onClick={() => {
-                    onChoose(order.pickingOrderId);
-                  }}
-                >
-                  <td className="pick-table__no">{index + 1}</td>
-                  <td className="pick-table__item">
-                    <button
-                      type="button"
-                      className="pick-table__open"
-                      aria-label={t.orders.open(order.pickingOrderNo)}
-                    >
-                      <span className="pick-table__code">{order.pickingOrderNo}</span>
-                    </button>
-                  </td>
-                  <td className="pick-table__type">
-                    <span>{displayNameOf(pickingTypes, order.pickingTypeCode)}</span>
-                    <Icon name="chevron_right" size={20} />
-                  </td>
-                </tr>
-              ))}
+              {list.map((order, index) => {
+                const more = moreItemsOf(order);
+                return (
+                  <tr
+                    key={order.pickingOrderId}
+                    className="pick-table__row-open"
+                    onClick={() => {
+                      onChoose(order.pickingOrderId);
+                    }}
+                  >
+                    <td className="pick-table__no">{index + 1}</td>
+                    <td className="pick-table__item">
+                      <button
+                        type="button"
+                        className="pick-table__open"
+                        aria-label={t.orders.open(order.pickingOrderNo)}
+                      >
+                        <span className="pick-table__lead">
+                          <span className="pick-table__code">
+                            {order.leadItem?.itemCode ?? order.pickingOrderNo}
+                          </span>
+                          {more > 0 ? <small>{t.orders.moreItems(more)}</small> : null}
+                        </span>
+                      </button>
+                    </td>
+                    <td className="pick-table__to">{order.toWarehouse?.warehouseCode ?? '—'}</td>
+                    <td className="pick-table__num">
+                      {order.requestedQty === null || order.requestedQty === undefined ? (
+                        '—'
+                      ) : (
+                        <>
+                          <span>{formatPackQty(order.requestedQty)}</span>
+                          <small>{order.uomCode ?? ''}</small>
+                        </>
+                      )}
+                    </td>
+                    <td className="pick-table__go">
+                      <Icon name="chevron_right" size={20} />
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
