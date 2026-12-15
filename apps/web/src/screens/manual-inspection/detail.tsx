@@ -282,6 +282,7 @@ export const ManualInspectionDetail = ({
                 <div className="parts-iqc-detail-body iqc-inbound-detail">
                   <InspectionHistoryPanel
                     hideSourceLot
+                    showManualEvents
                     inspectionRequestId={inspectionRequestId}
                     judgmentLabelOf={(code) => labelOfCode(judgmentOptions, code)}
                     revision={String(revision)}

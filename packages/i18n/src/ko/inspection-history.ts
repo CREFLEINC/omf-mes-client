@@ -14,6 +14,11 @@ export const inspectionHistory = {
     RESULT_CONFIRMED: '검사 결과 확정',
     LOT_STATUS_CHANGED: 'LOT 상태 변경',
   },
+  manualEvents: {
+    MANUAL_CREATED: '수동 등록',
+    MANUAL_UPDATED: '수동 수정',
+    MANUAL_CANCELLED: '검사 취소',
+  } as Record<string, string>,
   round: (round: number): string => `${String(round)}회차`,
   quantities: (accepted: number, rejected: number, held: number): string =>
     `합격 ${String(accepted)} · 불합격 ${String(rejected)} · 보류 ${String(held)}`,
