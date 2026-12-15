@@ -4,7 +4,13 @@ import { join } from 'node:path';
 
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { BUILD_ID_PATTERN, checkBuildId, composeBuildId, releaseManifest } from './release-id.mjs';
+import {
+  BUILD_ID_PATTERN,
+  checkBuildId,
+  checkVersionName,
+  composeBuildId,
+  releaseManifest,
+} from './release-id.mjs';
 
 const COMMIT = '0123456789abcdef0123456789abcdef01234567';
 
@@ -57,6 +63,19 @@ describe('checkBuildId', () => {
     expect(() => checkBuildId('main 0123', true)).toThrow(/꼴이 틀렸다/);
     expect(() => checkBuildId('a'.repeat(65), true)).toThrow(/꼴이 틀렸다/);
     expect(checkBuildId(' main-01234567-261215 ', true)).toBe('main-01234567-261215');
+  });
+});
+
+describe('checkVersionName', () => {
+  it('PDA 처럼 숫자와 점으로 된 이름을 받는다', () => {
+    expect(checkVersionName('1.0')).toBe('1.0');
+    expect(checkVersionName(' 1.2.3 ')).toBe('1.2.3');
+  });
+
+  it('비었거나 숫자 꼴이 아니면 멈춘다', () => {
+    expect(() => checkVersionName(undefined)).toThrow(/versionName/);
+    expect(() => checkVersionName('v1.0')).toThrow(/versionName/);
+    expect(() => checkVersionName('1.0-beta')).toThrow(/versionName/);
   });
 });
 

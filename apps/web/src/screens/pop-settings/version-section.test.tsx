@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { PopBuildTag } from '../../patterns/pop-update';
+import { PopVersionTag } from '../../patterns/pop-update';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { VersionSection } from './version-section';
 
@@ -13,17 +13,17 @@ const CURRENT = 'main-01234567-261201';
 
 const RELEASE = {
   buildId: 'main-89abcdef-261215',
-  versionName: '0.1.0',
+  versionName: '1.1',
   sha256: 'a'.repeat(64),
   sizeBytes: 104_857_600,
   publishedAt: '2026-12-15T01:00:00Z',
 };
 
-const installBridge = (buildId: string) => {
+const installBridge = (buildId: string, versionName = '1.0') => {
   const install = vi.fn(async () => ({ ok: true }));
 
   (globalThis as { pop?: unknown }).pop = {
-    app: { buildId: async () => buildId },
+    app: { buildId: async () => buildId, versionName: async () => versionName },
     update: { install },
   };
 
@@ -61,7 +61,7 @@ afterEach(() => {
 });
 
 describe('VersionSection', () => {
-  it('지금 버전을 보이고 [업데이트 확인]으로 바로 다시 묻는다', async () => {
+  it('지금 버전을 PDA 처럼 「버전 1.0」으로 보이고 [업데이트 확인]으로 바로 다시 묻는다', async () => {
     const user = userEvent.setup();
     installBridge(CURRENT);
     const { lookups } = setup([
@@ -69,13 +69,16 @@ describe('VersionSection', () => {
       { status: 200, body: RELEASE },
     ]);
 
+    expect(await screen.findByText(t.version('1.0'))).toBeVisible();
     expect(await screen.findByText(CURRENT)).toBeVisible();
     expect(await screen.findByText(t.status.none)).toBeVisible();
     expect(screen.queryByRole('button', { name: t.install })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: t.check }));
 
-    expect(await screen.findByText(t.status.available(RELEASE.buildId))).toBeVisible();
+    expect(
+      await screen.findByText(t.status.available(RELEASE.versionName, RELEASE.buildId)),
+    ).toBeVisible();
     expect(lookups).toHaveLength(2);
     expect(screen.getByRole('button', { name: t.install })).toBeEnabled();
   });
@@ -136,20 +139,21 @@ describe('VersionSection', () => {
   });
 });
 
-describe('PopBuildTag', () => {
-  it('셸이 준 buildId 를 머리 줄에 보인다', async () => {
+describe('PopVersionTag', () => {
+  it('머리 줄에 PDA 처럼 「버전 1.0」을 보인다', async () => {
     installBridge(CURRENT);
-    renderWithProviders(<PopBuildTag />, { fetch: createStubFetch([]) });
+    renderWithProviders(<PopVersionTag />, { fetch: createStubFetch([]) });
 
-    expect(await screen.findByText(CURRENT)).toBeVisible();
+    expect(await screen.findByText(t.version('1.0'))).toBeVisible();
+    expect(screen.queryByText(CURRENT)).toBeNull();
   });
 
-  it('개발 실행이면 아무것도 보이지 않는다', async () => {
-    installBridge('');
-    const { container } = renderWithProviders(<PopBuildTag />, { fetch: createStubFetch([]) });
+  it('셸이 이름을 주지 않으면 아무것도 보이지 않는다', async () => {
+    installBridge(CURRENT, '');
+    const { container } = renderWithProviders(<PopVersionTag />, { fetch: createStubFetch([]) });
 
     await waitFor(() => {
-      expect(container.querySelector('.pop-nav-top__build')).toBeNull();
+      expect(container.querySelector('.pop-nav-top__version')).toBeNull();
     });
   });
 });

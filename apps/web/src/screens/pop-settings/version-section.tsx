@@ -1,7 +1,12 @@
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
-import { PopUpdateDialog, newerRelease, usePopReleaseCheck } from '../../patterns/pop-update';
+import {
+  PopUpdateDialog,
+  newerRelease,
+  usePopReleaseCheck,
+  usePopVersionName,
+} from '../../patterns/pop-update';
 import {
   PuActionBar,
   PuButton,
@@ -20,6 +25,7 @@ const clockOf = (at: Date): string =>
 
 export const VersionSection = ({ enabled }: { enabled: boolean }) => {
   const { isShell, current, lookup, checkedAt, isChecking, check } = usePopReleaseCheck(enabled);
+  const versionName = usePopVersionName();
   const [isOpen, setOpen] = useState(false);
 
   if (!isShell) return null;
@@ -38,7 +44,7 @@ export const VersionSection = ({ enabled }: { enabled: boolean }) => {
               ? { tone: 'info', text: t.status.none }
               : release === null
                 ? { tone: 'ok', text: t.status.latest }
-                : { tone: 'warn', text: t.status.available(release.buildId) };
+                : { tone: 'warn', text: t.status.available(release.versionName, release.buildId) };
 
   return (
     <PuSection
@@ -47,7 +53,12 @@ export const VersionSection = ({ enabled }: { enabled: boolean }) => {
       className="settings-terminal__version"
       grow={false}
     >
-      <PuKv items={[{ label: t.current, value: current === '' ? '—' : current }]} />
+      <PuKv
+        items={[
+          { label: t.current, value: versionName === '' ? '—' : t.version(versionName) },
+          { label: t.buildLabel, value: current === '' ? '—' : current },
+        ]}
+      />
       {isChecking ? (
         <PuNote live>{t.checking}</PuNote>
       ) : (

@@ -43,6 +43,20 @@ export const checkBuildId = (value, isRelease) => {
   return raw;
 };
 
+export const VERSION_NAME_PATTERN = /^[0-9]+(\.[0-9]+){0,3}$/;
+
+export const checkVersionName = (value) => {
+  const raw = typeof value === 'string' ? value.trim() : '';
+
+  if (!VERSION_NAME_PATTERN.test(raw)) {
+    throw new Error(
+      `apps/pop/package.json 의 versionName 꼴이 틀렸다(숫자와 점, 예: 1.0): ${String(value)}`,
+    );
+  }
+
+  return raw;
+};
+
 export const sha256OfFile = (path) =>
   new Promise((resolve, reject) => {
     const hash = createHash('sha256');
