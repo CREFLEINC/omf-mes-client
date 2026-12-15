@@ -88,6 +88,7 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     unprinted: 'Chưa in',
     issuedAt: (seq: number, when: string) => `Lượt ${seq} ${when}`,
     issuedSeq: (seq: number) => `Lượt ${seq}`,
+    printFailed: (seq: number) => `In lỗi lần ${String(seq)}`,
     rowName: (lotNo: string, qty: string) => `${lotNo} ${qty}`,
   },
   lotState: {

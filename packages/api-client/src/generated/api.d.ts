@@ -63456,11 +63456,16 @@ export interface components {
        */
       inboundLotId: number | null;
       inboundLotNo: string | null;
-      /** @description 마지막 자재 관리 LOT 라벨(MATERIAL_LOT_LABEL) 발행 — 없으면 미출력 */
+      /** @description 마지막 자재 관리 LOT 라벨(MATERIAL_LOT_LABEL) 발행 — 없거나 그 printOutcome 이 FAILED 면 미출력(사용자 2026-12-15) */
       lastLabelIssue: {
         issueSeq: number;
         /** Format: date-time */
         issuedAt: string;
+        /**
+         * @description 그 발행의 물리 인쇄 결과(DocumentIssue.printOutcome 과 같은 값). 보고 전에는 PENDING
+         * @enum {string}
+         */
+        printOutcome: 'PENDING' | 'SUCCEEDED' | 'FAILED';
       } | null;
       /**
        * @description 만든 곳 — 발행 묶음의 채널. 입하로 원천이 입하 줄로 바뀐 LOT 은 만든 사람으로 가른다(계정 = WEB)
@@ -69265,6 +69270,11 @@ export interface components {
          * @example 25
          */
         availableQty: number;
+        /**
+         * @description 같은 창고들이 출발지인 앞선 W/O 출고 요청 가운데 아직 가져가지 않은 양 합(재고 단위). availableQty·statusCode 에서 빼지 않는다(사용자 2026-12-15). 창고 보충 요청은 넣지 않는다
+         * @example 0
+         */
+        plannedIssueQty: number;
         /**
          * @description ENOUGH(가용 ≥ 필요) · SHORT(가용 < 필요 — 경고만, 확정·배포를 막지 않는다) · NOT_COMPARABLE(재고 단위 환산이 없어 비교하지 않음)
          * @example ENOUGH

@@ -10,6 +10,7 @@ import {
   AvailabilityError,
   AvailabilityStatusCell,
   AvailableCell,
+  PlannedIssueCell,
   RequiredCell,
   useMaterialAvailability,
   type AvailabilityRequest,
@@ -307,7 +308,7 @@ export const BomTable = ({
       {rows.length ? (
         <Grid
           label="BOM 구성"
-          storageName={withAvailability ? 'BOM 구성 가용 수량 v2' : 'BOM 구성 v2'}
+          storageName={withAvailability ? 'BOM 구성 가용 수량 v3' : 'BOM 구성 v2'}
           compact
           className="erp-wo-bom-table"
           columns={[
@@ -315,7 +316,7 @@ export const BomTable = ({
             '품목명',
             '소요량',
             '단위',
-            ...(withAvailability ? ['필요 수량', '가용 수량', '재고 상태'] : []),
+            ...(withAvailability ? ['필요 수량', '가용 수량', '앞선 요청', '재고 상태'] : []),
             '로스율',
             '필수 여부',
             '관리 공정',
@@ -328,7 +329,7 @@ export const BomTable = ({
             180,
             60,
             44,
-            ...(withAvailability ? [84, 84, 64] : []),
+            ...(withAvailability ? [84, 84, 84, 64] : []),
             56,
             64,
             84,
@@ -359,6 +360,9 @@ export const BomTable = ({
                     </td>
                     <td className="numeric" data-align="end">
                       <AvailableCell availability={availability} request={request} />
+                    </td>
+                    <td className="numeric" data-align="end">
+                      <PlannedIssueCell availability={availability} request={request} />
                     </td>
                     <td>
                       <AvailabilityStatusCell availability={availability} request={request} />

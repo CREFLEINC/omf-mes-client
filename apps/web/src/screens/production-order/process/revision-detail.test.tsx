@@ -129,6 +129,7 @@ describe('선택 개정 읽기 전용 상세', () => {
               stockUomCode: 'KG',
               requiredStockQty: 1,
               availableQty: 0.5,
+              plannedIssueQty: 3,
               statusCode: 'SHORT',
             },
           ],
@@ -168,11 +169,20 @@ describe('선택 개정 읽기 전용 상세', () => {
     await userEvent.setup().click(screen.getByRole('button', { name: 'BOM 상세 보기' }));
     const dialog = screen.getByRole('dialog', { name: 'BOM 상세' });
     expect(await within(dialog).findByText('부족')).toBeVisible();
-    for (const name of ['자품목', '기준 소요량', '필요 수량', '가용 수량', '재고 상태', '상세'])
+    for (const name of [
+      '자품목',
+      '기준 소요량',
+      '필요 수량',
+      '가용 수량',
+      '앞선 요청',
+      '재고 상태',
+      '상세',
+    ])
       expect(within(dialog).getByRole('columnheader', { name })).toBeVisible();
     expect(dialog).toHaveTextContent('필요 수량은 40 KG 생산 기준입니다.');
     const cells = within(within(dialog).getAllByRole('row')[1]!).getAllByRole('cell');
     expect(cells[2]).toHaveTextContent('1 KG');
+    expect(cells[4]).toHaveTextContent('3 KG');
     expect(cells[3]).toHaveTextContent('0.5 KG');
   });
   it('개정이 없으면 상세 버튼을 사용할 수 없다', () => {
