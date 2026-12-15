@@ -184,6 +184,10 @@ export const popChrome: Translated<typeof ko.popChrome> = {
       failed: 'Không kiểm tra được. Vui lòng kiểm tra kết nối.',
     },
     downloading: 'Đang tải tệp cài đặt.',
+    progress: (percent: number, received: string, total: string): string =>
+      `${String(percent)}% (${received} / ${total} MB)`,
+    waitingAdmin:
+      'Đã tải xong tệp cài đặt. Khi cửa sổ xác nhận quản trị viên hiện ra, hãy bấm [Có].',
     started: 'Đã bắt đầu cài đặt. POP sẽ mở lại sau giây lát.',
     failed: {
       busy: 'Đang tải tệp cài đặt.',

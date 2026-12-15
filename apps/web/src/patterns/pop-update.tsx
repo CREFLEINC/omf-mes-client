@@ -1,4 +1,4 @@
-import { Button } from '@crefle/web-ui';
+import { Button, Progress } from '@crefle/web-ui';
 import type { ApiClient, PopRelease } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,12 +21,25 @@ type InstallFailure = keyof typeof t.failed;
 
 type InstallOutcome = { ok: true } | { ok: false; reason: InstallFailure };
 
+interface DownloadProgress {
+  received: number;
+  total: number;
+}
+
+const MEGABYTE = 1024 * 1024;
+
+const megabytes = (bytes: number): string => (bytes / MEGABYTE).toFixed(1);
+
+const percentOf = ({ received, total }: DownloadProgress): number =>
+  total > 0 ? Math.min(100, Math.floor((received / total) * 100)) : 0;
+
 interface PopUpdateBridge {
   app: { buildId: () => Promise<string>; versionName?: () => Promise<string> };
   update: {
     install: (
       release: Pick<PopRelease, 'buildId' | 'sha256' | 'sizeBytes'>,
     ) => Promise<InstallOutcome>;
+    onProgress?: (listener: (progress: DownloadProgress) => void) => () => void;
   };
 }
 
@@ -153,9 +166,29 @@ export const usePopUpdate = (enabled: boolean): PopRelease | null => {
 
 type Phase =
   | { step: 'ask' }
-  | { step: 'downloading' }
+  | { step: 'downloading'; progress: DownloadProgress }
   | { step: 'started' }
   | { step: 'failed'; reason: InstallFailure };
+
+const DownloadLine = ({ progress }: { progress: DownloadProgress }) => {
+  const percent = percentOf(progress);
+  const amount = t.progress(percent, megabytes(progress.received), megabytes(progress.total));
+  const isReceived = progress.total > 0 && progress.received >= progress.total;
+
+  return (
+    <div className="pop-update__progress">
+      <p role="status">{isReceived ? t.waitingAdmin : t.downloading}</p>
+      <Progress
+        value={progress.received}
+        max={progress.total > 0 ? progress.total : 1}
+        tone={isReceived ? 'success' : 'primary'}
+        label={t.downloading}
+        valueText={amount}
+      />
+      <p className="pop-update__amount">{amount}</p>
+    </div>
+  );
+};
 
 export const PopUpdateDialog = ({
   release,
@@ -177,11 +210,17 @@ export const PopUpdateDialog = ({
       return;
     }
 
-    setPhase({ step: 'downloading' });
+    setPhase({ step: 'downloading', progress: { received: 0, total: release.sizeBytes } });
 
+    const stopListening = bridge.update.onProgress?.((progress) => {
+      setPhase({ step: 'downloading', progress });
+    });
     const outcome = await bridge.update
       .install({ buildId: release.buildId, sha256: release.sha256, sizeBytes: release.sizeBytes })
-      .catch((): InstallOutcome => ({ ok: false, reason: 'download-failed' }));
+      .catch((): InstallOutcome => ({ ok: false, reason: 'download-failed' }))
+      .finally(() => {
+        stopListening?.();
+      });
 
     if (outcome.ok) {
       setPhase({ step: 'started' });
@@ -212,7 +251,7 @@ export const PopUpdateDialog = ({
       <p>{t.body}</p>
       <p className="pop-update__build">{t.version(release.versionName)}</p>
       <p className="pop-update__build">{t.build(release.buildId)}</p>
-      {phase.step === 'downloading' && <p role="status">{t.downloading}</p>}
+      {phase.step === 'downloading' && <DownloadLine progress={phase.progress} />}
       {phase.step === 'started' && <p role="status">{t.started}</p>}
       {phase.step === 'failed' && <p role="alert">{t.failed[phase.reason]}</p>}
     </PuConfirm>

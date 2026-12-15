@@ -2058,6 +2058,18 @@
   background: color-mix(in srgb, var(--primary) 85%, var(--on-primary));
 }
 
+.pop-update__progress {
+  display: grid;
+  gap: 8px;
+  margin-block-start: 12px;
+}
+
+.pop-update__amount {
+  color: var(--on-surface-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
 .pop-update__build {
   color: var(--on-surface-muted);
   font-size: 13px;

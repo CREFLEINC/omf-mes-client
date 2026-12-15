@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -145,5 +145,53 @@ describe('PopUpdateButton', () => {
 
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(install).not.toHaveBeenCalled();
+  });
+});
+
+describe('설치 파일 받기 진행 막대', () => {
+  it('셸이 알린 받은 양을 막대와 퍼센트로 보이고, 다 받으면 관리자 확인을 안내한다', async () => {
+    const user = userEvent.setup();
+    let notify: (progress: { received: number; total: number }) => void = () => undefined;
+    let finish: (outcome: { ok: true }) => void = () => undefined;
+    const unsubscribe = vi.fn();
+    (globalThis as { pop?: unknown }).pop = {
+      app: { buildId: async () => 'main-01234567-261201' },
+      update: {
+        install: () =>
+          new Promise<{ ok: true }>((resolve) => {
+            finish = resolve;
+          }),
+        onProgress: (listener: typeof notify) => {
+          notify = listener;
+
+          return unsubscribe;
+        },
+      },
+    };
+    setup();
+
+    await user.click(await screen.findByRole('button', { name: t.buttonLabel('0.1.0') }));
+    await user.click(screen.getByRole('button', { name: t.confirm }));
+
+    expect(await screen.findByText(t.downloading)).toBeVisible();
+    expect(screen.getByRole('progressbar')).toBeVisible();
+
+    act(() => {
+      notify({ received: 52_428_800, total: RELEASE.sizeBytes });
+    });
+    expect(screen.getByText(t.progress(50, '50.0', '100.0'))).toBeVisible();
+
+    act(() => {
+      notify({ received: RELEASE.sizeBytes, total: RELEASE.sizeBytes });
+    });
+    expect(screen.getByText(t.waitingAdmin)).toBeVisible();
+    expect(screen.getByText(t.progress(100, '100.0', '100.0'))).toBeVisible();
+
+    act(() => {
+      finish({ ok: true });
+    });
+    expect(await screen.findByText(t.started)).toBeVisible();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 });
