@@ -207,7 +207,7 @@ export const MaterialInputScanScreen = () => {
   const scanMode = inputScanModeOf(gate, workOrder);
   const isWipOnly = scanMode === 'wipOnly';
   const [isWipPickOpen, setWipPickOpen] = useState(false);
-  const workSessionId = useOpenWorkSession(workOrderId);
+  const { workSessionId, isNotStarted } = useOpenWorkSession(workOrderId);
 
   const [qtyDrafts, setQtyDrafts] = useState<QtyDrafts>(EMPTY_QTY_DRAFTS);
   const outbox = useOutbox();
@@ -296,7 +296,8 @@ export const MaterialInputScanScreen = () => {
     dropMaterial(lotId);
   };
 
-  const canRecordNow = gate.verdict === 'allowed' && workerNo !== null && workOrderId !== null;
+  const canRecordNow =
+    gate.verdict === 'allowed' && workerNo !== null && workOrderId !== null && !isNotStarted;
 
   const beginInput = (material: ScannedMaterial): ManualReason | null => {
     const { lotId, uomId } = material;
@@ -618,6 +619,7 @@ export const MaterialInputScanScreen = () => {
     processFailureReason: workOrderProcess.failureReason,
     hasWorker: workerNo !== null,
     hasPending: pendingMaterials.length > 0,
+    isNotStarted,
   });
   const scanOff = scanMode === 'off';
   const issuedLots = useIssuedLots(
@@ -841,7 +843,11 @@ export const MaterialInputScanScreen = () => {
       : null;
   const editingQty = editingRow === null ? '' : readQty(qtyDrafts, editingRow.lotId);
   const canRecord =
-    gate.verdict === 'allowed' && workerNo !== null && workOrderId !== null && !scanOff;
+    gate.verdict === 'allowed' &&
+    workerNo !== null &&
+    workOrderId !== null &&
+    !scanOff &&
+    !isNotStarted;
   const qtyWithUnit = (qty: string, uomId: number): string => {
     const unit = labels.describeUom(uomId);
 
@@ -919,7 +925,10 @@ export const MaterialInputScanScreen = () => {
   const isGateBlocked =
     gate.verdict === 'denied' || gate.verdict === 'unavailable' || gate.verdict === 'unidentified';
   const blockNote =
-    blockReason !== undefined && (isGateBlocked || blockReason === t.confirm.reasons.workerMissing)
+    blockReason !== undefined &&
+    (isGateBlocked ||
+      blockReason === t.confirm.reasons.workerMissing ||
+      blockReason === t.confirm.reasons.notStarted)
       ? blockReason
       : null;
   const isRemainingShown = blockNote !== null && blockNote === remaining;
@@ -947,7 +956,8 @@ export const MaterialInputScanScreen = () => {
     workOrderId !== null &&
     (wipSource !== null || hasInProcessPick) &&
     gate.verdict === 'allowed' &&
-    !scanOff;
+    !scanOff &&
+    !isNotStarted;
   const openWipPick = (): void => {
     scan.reset();
     if (isWorkerMissing) {

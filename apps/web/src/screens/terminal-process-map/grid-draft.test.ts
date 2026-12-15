@@ -189,24 +189,26 @@ describe('toProcessRowView', () => {
 });
 
 describe('setBundle · bundleOf', () => {
-  it('투입만은 자재 투입 · 투입 취소만 켠다', () => {
-    const [next] = setBundle([row(7, { canStartWork: true })], 7, 'input');
+  it('시작·투입은 작업 시작 · 자재 투입 · 투입 취소만 켠다', () => {
+    const [next] = setBundle([row(7, { canInputResult: true })], 7, 'front');
 
     expect(FLAG_KEYS.filter((key) => next?.[key] === true)).toEqual([
+      'canStartWork',
       'canInputMaterial',
       'canCancelInput',
     ]);
-    expect(next === undefined ? null : bundleOf(next)).toBe('input');
+    expect(next === undefined ? null : bundleOf(next)).toBe('front');
   });
 
-  it('투입 빼고 모두는 자재 투입 · 투입 취소만 끈다', () => {
-    const [next] = setBundle([row(7)], 7, 'noInput');
+  it('실적·마감은 작업 시작 · 자재 투입 · 투입 취소만 끈다', () => {
+    const [next] = setBundle([row(7)], 7, 'back');
 
     expect(FLAG_KEYS.filter((key) => next?.[key] === false)).toEqual([
+      'canStartWork',
       'canInputMaterial',
       'canCancelInput',
     ]);
-    expect(next === undefined ? null : bundleOf(next)).toBe('noInput');
+    expect(next === undefined ? null : bundleOf(next)).toBe('back');
   });
 
   it('묶음과 맞지 않는 줄은 직접 고르기다', () => {

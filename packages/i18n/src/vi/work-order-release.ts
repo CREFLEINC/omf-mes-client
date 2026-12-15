@@ -152,8 +152,7 @@ export const workOrderRelease: Translated<typeof ko.workOrderRelease> = {
     validationBlocked: 'Hãy xử lý các mục bị chặn trong kết quả kiểm tra rồi xem lại.',
     validationUnavailable:
       'Không tải được kết quả kiểm tra. Hãy chọn lại hoặc làm mới trang rồi tiếp tục.',
-    missingDefaultLocations:
-      'Hãy kiểm tra vị trí nhập thành phẩm.',
+    missingDefaultLocations: 'Hãy kiểm tra vị trí nhập thành phẩm.',
     openAssignment: 'Thiết lập ở phân bổ 4M',
   },
   locations: {

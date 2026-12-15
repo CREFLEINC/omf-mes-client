@@ -128,6 +128,7 @@ export const materialInputScan = {
       qtyMissing:
         '등록하지 않은 자재가 있습니다. 투입 수량을 입력해 등록하거나 스캔을 취소해 주세요',
       workerMissing: '사번을 입력해 주세요',
+      notStarted: '작업을 시작한 작업지시에만 투입할 수 있습니다. 먼저 작업을 시작해 주세요',
     },
     retry: '투입 권한 다시 조회',
     goToProductionResult: '생산 작업으로',

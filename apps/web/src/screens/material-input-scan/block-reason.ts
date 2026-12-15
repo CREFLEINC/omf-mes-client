@@ -13,6 +13,7 @@ export interface BlockReasonInput {
   processFailureReason?: string | null;
   hasWorker: boolean;
   hasPending: boolean;
+  isNotStarted?: boolean;
 }
 
 export const confirmBlockReason = ({
@@ -20,6 +21,7 @@ export const confirmBlockReason = ({
   processFailureReason = null,
   hasWorker,
   hasPending,
+  isNotStarted = false,
 }: BlockReasonInput): string | undefined => {
   switch (gate.verdict) {
     case 'denied':
@@ -33,6 +35,8 @@ export const confirmBlockReason = ({
     case 'allowed':
       break;
   }
+
+  if (isNotStarted) return t.confirm.reasons.notStarted;
 
   if (!hasWorker) return t.confirm.reasons.workerMissing;
 

@@ -673,14 +673,14 @@ describe('TerminalProcessMapScreen 사용 공정 저장 (omf-all-around#402 1단
     expect(within(dialog).getByRole('checkbox', { name: t.grid.anyProcess })).not.toBeChecked();
   });
 
-  it('공정 줄에서 「투입만」을 고르고 [저장]하면 그 줄은 자재 투입 · 투입 취소만 켜서 보낸다', async () => {
+  it('공정 줄에서 「시작·투입」을 고르고 [저장]하면 그 줄은 작업 시작 · 자재 투입 · 투입 취소만 켜서 보낸다', async () => {
     const { user, puts } = renderWith([processRow(11, '합성 사출'), processRow(12, '합성 조립')]);
 
     const dialog = await openEdit(user);
     await user.click(
       within(dialog).getByRole('combobox', { name: t.grid.functionsOf('합성 조립') }),
     );
-    await user.click(await screen.findByRole('option', { name: t.grid.bundles.input }));
+    await user.click(await screen.findByRole('option', { name: t.grid.bundles.front }));
     await user.click(within(dialog).getByRole('button', { name: t.terminal.save }));
 
     await waitFor(() => expect(puts).toHaveLength(1));
@@ -690,7 +690,7 @@ describe('TerminalProcessMapScreen 사용 공정 저장 (omf-all-around#402 1단
     );
     expect(
       FLAG_KEYS.filter((key) => items.find((item) => item.processId === 12)?.[key] === true),
-    ).toEqual(['canInputMaterial', 'canCancelInput']);
+    ).toEqual(['canStartWork', 'canInputMaterial', 'canCancelInput']);
   });
 
   it('저장된 기능이 묶음과 다르면 「직접 고르기」로 아홉 칸을 펴 보이고, 칸을 바꿔 저장한다', async () => {

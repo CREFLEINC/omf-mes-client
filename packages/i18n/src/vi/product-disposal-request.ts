@@ -198,7 +198,8 @@ export const productDisposalRequest: Translated<typeof ko.productDisposalRequest
   tab: {
     checkAll: 'Chọn tất cả',
     checkRow: (no: string): string => `Chọn ${no}`,
-    checkGuide: 'Chỉ chọn được phiếu có thể xuất khác hoặc yêu cầu hủy. Phiếu khác chỉ xem thông tin',
+    checkGuide:
+      'Chỉ chọn được phiếu có thể xuất khác hoặc yêu cầu hủy. Phiếu khác chỉ xem thông tin',
     loading: 'Đang tải lịch sử hủy',
     loadFailed: 'Không tải được lịch sử hủy',
     empty: 'Không có lịch sử hủy',
