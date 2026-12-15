@@ -286,6 +286,7 @@ export const InspectionDetail = ({
               uomId={detail.data.uomId}
               specs={specs.data ?? []}
               defectCodes={(defectCodes.data ?? []) as DefectCode[]}
+              inputOrder
             />
           )}
         />

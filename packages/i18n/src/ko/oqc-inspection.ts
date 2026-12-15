@@ -362,6 +362,7 @@ export const oqcInspection = {
       matchHeading: '피킹 LOT 매칭',
       selectAll: '전부 선택',
       selectNone: '전부 해제',
+      defectItems: (count: number): string => `(불량 항목 ${String(count)})`,
       alsoMatched: (seqNos: string): string => `${seqNos}회차에도 매칭됨`,
       judgmentHeading: '판정',
       reasonHeading: '재검 사유',

@@ -642,7 +642,7 @@ const ShipmentResultForm = ({
                 <Chip size="sm" status={suggested === 'REJECTED' ? 'error' : 'success'}>
                   {t.judgment[suggested] ?? suggested}
                 </Chip>
-                <span className="parts-iqc-muted">{t.verdict.rejectedQty(rejectedQty)}</span>
+                <span className="parts-iqc-muted">{d.defectItems(rejectedQty)}</span>
               </span>
             )}
           </div>
