@@ -809,7 +809,7 @@ export const RevisionDetailButton = ({
               <>
                 {kind === 'Routing' && itemId != null && itemId > 0 && (
                   <Link
-                    to={`/master-data/routing?item=${itemId}&rev=${id}`}
+                    to={`/master-data/routing?item=${itemId}&rev=${id}&status=ALL`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="action-link-button erp-wo-revision-master-link"

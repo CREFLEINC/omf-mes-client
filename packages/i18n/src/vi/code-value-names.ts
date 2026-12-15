@@ -624,8 +624,8 @@ export const codeValueNames: Translated<typeof ko.codeValueNames> = {
     WORK_AREA: 'Khu vực làm việc',
   },
   PROCESS_TYPE: {
-    MACHINING: 'Gia công',
-    ASSEMBLY: 'Lắp ráp',
+    MACHINING: 'Ép phun',
+    ASSEMBLY: 'Gia công sau',
     INSPECTION: 'Kiểm tra',
     PACKAGING: 'Đóng gói',
   },

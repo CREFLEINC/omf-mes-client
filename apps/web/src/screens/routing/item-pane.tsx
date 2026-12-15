@@ -25,7 +25,7 @@ const t = messages.routing;
 export const DEFAULT_ITEM_FILTERS: ItemFilters = {
   q: '',
   onlyWithoutRouting: false,
-  latestStatus: '',
+  latestStatus: 'CONFIRMED',
   includeNoBom: false,
 };
 
@@ -76,6 +76,12 @@ const hasAnyFilter = (filters: ItemFilters): boolean =>
   filters.onlyWithoutRouting ||
   filters.latestStatus !== '' ||
   filters.includeNoBom;
+
+const isStartFilters = (filters: ItemFilters): boolean =>
+  filters.q === DEFAULT_ITEM_FILTERS.q &&
+  filters.onlyWithoutRouting === DEFAULT_ITEM_FILTERS.onlyWithoutRouting &&
+  filters.latestStatus === DEFAULT_ITEM_FILTERS.latestStatus &&
+  filters.includeNoBom === DEFAULT_ITEM_FILTERS.includeNoBom;
 
 export const ItemFilterBar = ({
   appliedFilters,
@@ -302,11 +308,15 @@ export const ItemPane = ({
       live
       title={t.empty.itemNoMatchTitle}
       description={t.empty.itemNoMatchDescription}
-      action={
-        <Button variant="outlined" onClick={() => onApplyFilters(DEFAULT_ITEM_FILTERS)}>
-          {messages.common.reset}
-        </Button>
-      }
+      {...(isStartFilters(appliedFilters)
+        ? {}
+        : {
+            action: (
+              <Button variant="outlined" onClick={() => onApplyFilters(DEFAULT_ITEM_FILTERS)}>
+                {messages.common.reset}
+              </Button>
+            ),
+          })}
     />
   ) : (
     <EmptyState

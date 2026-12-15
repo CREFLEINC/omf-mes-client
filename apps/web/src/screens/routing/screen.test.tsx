@@ -146,12 +146,37 @@ describe('RoutingScreen — 품목 검색·선택', () => {
   });
 
   it('진행 상태가 「전체」면 hasRouting · latestRoutingStatus 를 싣지 않는다 — true는 뜻이 정반대가 된다', async () => {
-    const { requests } = renderScreen([itemListRoute()]);
+    const { requests } = renderScreen([itemListRoute()], '?status=ALL');
     await screen.findByRole('button', { name: 'ITM-001' });
 
     const first = itemRequests(requests)[0];
     expect(first?.url.searchParams.has('hasRouting')).toBe(false);
     expect(first?.url.searchParams.has('latestRoutingStatus')).toBe(false);
+  });
+
+  it('처음 목록은 최신 Rev 가 확정인 품목만 요청한다', async () => {
+    const { requests } = renderScreen([itemListRoute()]);
+    await screen.findByRole('button', { name: 'ITM-001' });
+
+    const first = itemRequests(requests)[0];
+    expect(first?.url.searchParams.get('latestRoutingStatus')).toBe('CONFIRMED');
+    expect(first?.url.searchParams.has('hasRouting')).toBe(false);
+  });
+
+  it('상태를 전체로 고르고 조회하면 주소에 status=ALL 을 남기고 상태 조건을 싣지 않는다', async () => {
+    const { requests, router, user } = renderScreen([itemListRoute()]);
+    await screen.findByRole('button', { name: 'ITM-001' });
+
+    await user.click(screen.getByLabelText('상태'));
+    await user.click(await screen.findByRole('option', { name: '전체' }));
+    await user.click(screen.getByRole('button', { name: '조회' }));
+
+    await waitFor(() => {
+      expect(itemRequests(requests).at(-1)?.url.searchParams.has('latestRoutingStatus')).toBe(
+        false,
+      );
+    });
+    expect(router?.state.location.search).toContain('status=ALL');
   });
 
   it('처음 목록은 BOM 있는 품목만 요청한다', async () => {
@@ -171,7 +196,7 @@ describe('RoutingScreen — 품목 검색·선택', () => {
     await waitFor(() => {
       expect(itemRequests(requests).at(-1)?.url.searchParams.has('hasBom')).toBe(false);
     });
-    expect(router.state.location.search).toContain('noBom=1');
+    expect(router?.state.location.search).toContain('noBom=1');
   });
 
   it('조회 조건은 URL에 남는다 — 새로고침·공유가 같은 결과를 낸다', async () => {
@@ -393,7 +418,7 @@ describe('RoutingScreen — Rev 목록 조회·선택', () => {
     await user.click(within(dialog).getByRole('button', { name: '닫기' }));
     expect(screen.queryByRole('dialog', { name: 'Rev 2 상세' })).toBeNull();
     expect(screen.getByRole('tab', { name: 'Rev 이력' })).toHaveAttribute('aria-selected', 'true');
-    expect(router.state.location.search).toContain('rev=7003');
+    expect(router?.state.location.search).toContain('rev=7003');
     expect(screen.getByRole('button', { name: 'Rev 3 상세 보기' })).toHaveAttribute(
       'aria-current',
       'true',
@@ -1326,7 +1351,7 @@ describe('RoutingScreen — 작성 취소', () => {
     const deletes = requests.filter((request) => request.method === 'DELETE');
     expect(deletes).toHaveLength(1);
     expect(deletes[0]?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
-    await waitFor(() => expect(router.state.location.search).toContain('rev=7002'));
+    await waitFor(() => expect(router?.state.location.search).toContain('rev=7002'));
   });
 
   it('작성중 Rev 하나뿐일 때 작성 취소하면 지운 Rev 를 다시 열지 않는다', async () => {
@@ -1359,7 +1384,7 @@ describe('RoutingScreen — 작성 취소', () => {
     await user.click(within(dialog).getByRole('button', { name: '작성 취소' }));
 
     expect(await screen.findByText('작성을 취소했습니다.')).toBeInTheDocument();
-    await waitFor(() => expect(router.state.location.search).not.toContain('rev='));
+    await waitFor(() => expect(router?.state.location.search).not.toContain('rev='));
     expect(screen.queryByText('1차 사출')).not.toBeInTheDocument();
   });
 
@@ -2194,7 +2219,7 @@ describe('RoutingScreen — 저장하지 않고 옮기기', () => {
 
     expect(screen.queryByRole('dialog', { name: discard.title })).toBeNull();
     expect(screen.getByLabelText('Routing 코드')).toHaveValue('STANDARD-X');
-    expect(router.state.location.search).toContain('rev=7003');
+    expect(router?.state.location.search).toContain('rev=7003');
 
     await act(async () => {
       await router.navigate('?item=5001&rev=7002');
@@ -2231,7 +2256,7 @@ describe('RoutingScreen — 저장하지 않고 옮기기', () => {
 
     const dialog = await screen.findByRole('dialog', { name: discard.title });
     await user.click(within(dialog).getByRole('button', { name: discard.keep }));
-    expect(router.state.location.search).toContain('rev=7003');
+    expect(router?.state.location.search).toContain('rev=7003');
     expect(screen.getByLabelText('Routing 코드')).toHaveValue('STANDARD-X');
   });
 
@@ -2270,7 +2295,7 @@ describe('RoutingScreen — 저장하지 않고 옮기기', () => {
     const asked = await screen.findByRole('dialog', { name: discard.title });
     await user.click(within(asked).getByRole('button', { name: discard.keep }));
     expect(screen.queryByRole('dialog', { name: discard.title })).toBeNull();
-    expect(router.state.location.search).toContain('item=5001');
+    expect(router?.state.location.search).toContain('item=5001');
 
     await act(async () => {
       await router.navigate(-1);

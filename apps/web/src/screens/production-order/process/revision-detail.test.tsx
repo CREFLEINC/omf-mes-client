@@ -49,7 +49,7 @@ describe('선택 개정 읽기 전용 상세', () => {
     expect(within(rows[0]!).getAllByRole('cell')[0]).toHaveTextContent('10');
     expect(within(rows[0]!).getAllByRole('img', { name: '예' })).toHaveLength(1);
     const link = within(dialog).getByRole('link', { name: 'Routing 관리 화면 열기 (새 탭)' });
-    expect(link).toHaveAttribute('href', '/master-data/routing?item=91&rev=7');
+    expect(link).toHaveAttribute('href', '/master-data/routing?item=91&rev=7&status=ALL');
     expect(link).toHaveAttribute('target', '_blank');
     expect(rows[1]).toHaveTextContent('검사');
     expect(rows[1]).toHaveTextContent('95%');
