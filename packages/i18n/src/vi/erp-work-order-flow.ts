@@ -416,6 +416,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
         grid: 'Danh sách',
         week: 'Lịch',
         weekHeading: 'Lập theo dòng sản xuất',
+        allLines: 'Tất cả dòng',
         boardUnits: 'Đơn vị xem',
         unitWeek: 'Tuần',
         unitMonth: 'Tháng',

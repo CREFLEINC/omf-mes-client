@@ -412,6 +412,7 @@ export const erpWorkOrderFlow = {
         grid: '목록',
         week: '달력',
         weekHeading: '생산 라인별 편성',
+        allLines: '모든 라인',
         boardUnits: '보기 단위',
         unitWeek: '주',
         unitMonth: '월',
