@@ -1,11 +1,14 @@
 import { messages } from '@omf-mes/i18n';
-import { useQuery } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
-import { useApiClient } from './api-context';
-import { PRODUCTION_TAB_PATHS, PopProductionTabs, isProductionTabPath } from './pop-production-tabs';
+import {
+  PRODUCTION_TAB_PATHS,
+  PopProductionTabs,
+  isProductionTabPath,
+  useStepWorkOrderQuery,
+} from './pop-production-tabs';
 import type { PopScreen } from './pop-screen-catalog';
-import { ApiRequestError, runRequest } from './request';
+import { ApiRequestError } from './request';
 
 const t = messages.popChrome.workSteps;
 
@@ -41,18 +44,7 @@ interface StepWorkOrder {
 }
 
 const useStepWorkOrder = (workOrderId: number | null): StepWorkOrder => {
-  const { client } = useApiClient();
-  const query = useQuery({
-    queryKey: ['pop-work-steps', 'work-order', workOrderId],
-    enabled: workOrderId !== null,
-    staleTime: 60_000,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/production/work-orders/{workOrderId}', {
-          params: { path: { workOrderId: workOrderId ?? 0 } },
-        }),
-      ),
-  });
+  const query = useStepWorkOrderQuery(workOrderId);
   return {
     workOrderNo: query.data?.workOrderNo ?? null,
     isEnded:

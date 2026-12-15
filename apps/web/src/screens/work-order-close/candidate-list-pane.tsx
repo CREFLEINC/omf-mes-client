@@ -115,6 +115,12 @@ export const WorkOrderCloseCandidateListPane = ({
       render: (row) => row.plannedStartLabel,
     },
     {
+      key: 'workOrderNo',
+      header: t.fields.workOrderNo,
+      width: '144px',
+      render: (row) => row.workOrderNo,
+    },
+    {
       key: 'item',
       header: t.fields.itemCode,
       width: '152px',

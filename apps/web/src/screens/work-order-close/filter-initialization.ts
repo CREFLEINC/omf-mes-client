@@ -22,7 +22,8 @@ export interface WorkOrderCloseStatusLookupSnapshot {
   isPending: boolean;
 }
 
-export const DEFAULT_STATUS_FILTER = 'IN_PROGRESS,SUSPENDED';
+export const DEFAULT_STATUS_FILTER =
+  `IN_PROGRESS,SUSPENDED,${NOT_FINALIZED_STATUS_FILTER}` as const;
 
 export const STATUS_CHECK_CODES: readonly string[] = [
   'IN_PROGRESS',
@@ -34,26 +35,40 @@ export const STATUS_CHECK_CODES: readonly string[] = [
 export type WorkOrderCloseSettlementView =
   '' | typeof NOT_FINALIZED_STATUS_FILTER | typeof CONSUMPTION_MISMATCH_STATUS_FILTER;
 
+const isSettlementToken = (
+  token: string,
+): token is typeof NOT_FINALIZED_STATUS_FILTER | typeof CONSUMPTION_MISMATCH_STATUS_FILTER =>
+  token === NOT_FINALIZED_STATUS_FILTER || token === CONSUMPTION_MISMATCH_STATUS_FILTER;
+
 export const splitStatusFilter = (
   statusCode: string,
-): { codes: string[]; settlement: WorkOrderCloseSettlementView } =>
-  statusCode === NOT_FINALIZED_STATUS_FILTER || statusCode === CONSUMPTION_MISMATCH_STATUS_FILTER
-    ? { codes: ['CLOSED'], settlement: statusCode }
-    : {
-        codes: statusCode
-          .split(',')
-          .map((code) => code.trim())
-          .filter((code) => code !== ''),
-        settlement: '',
-      };
+): { codes: string[]; settlement: WorkOrderCloseSettlementView } => {
+  const tokens = statusCode
+    .split(',')
+    .map((code) => code.trim())
+    .filter((code) => code !== '');
+  const settlement = tokens.find(isSettlementToken) ?? '';
+  return {
+    codes: tokens.map((token) => (isSettlementToken(token) ? 'CLOSED' : token)),
+    settlement,
+  };
+};
 
-export const canPickSettlement = (codes: readonly string[]): boolean =>
+export const canPickSettlement = (codes: readonly string[]): boolean => codes.includes('CLOSED');
+
+export const canPickConsumptionMismatch = (codes: readonly string[]): boolean =>
   codes.length === 1 && codes[0] === 'CLOSED';
 
 export const joinStatusFilter = (
   codes: readonly string[],
   settlement: WorkOrderCloseSettlementView,
-): string => (canPickSettlement(codes) && settlement !== '' ? settlement : codes.join(','));
+): string => {
+  const kept =
+    settlement === CONSUMPTION_MISMATCH_STATUS_FILTER && !canPickConsumptionMismatch(codes)
+      ? ''
+      : settlement;
+  return codes.map((code) => (code === 'CLOSED' && kept !== '' ? kept : code)).join(',');
+};
 
 export const isMixedStatusView = (statusCode: string): boolean => {
   const { codes } = splitStatusFilter(statusCode);

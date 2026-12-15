@@ -440,7 +440,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     reconcileBlockers: {
       mismatchTitle: 'Số lượng vật tư không khớp với sản lượng',
       mismatchDetail:
-        'Hãy trả lại hoặc hủy sau sử dụng phần dư, bổ sung phần thiếu rồi quyết toán vật tư.',
+        'Hãy nhập trả tại kho, trả tại xưởng hoặc hủy sau sử dụng phần dư, bổ sung phần thiếu rồi quyết toán vật tư.',
       unconvertible: (item: string): string =>
         `${item}: Không quy đổi được đơn vị BOM sang đơn vị tồn kho. Hãy đăng ký quy đổi đơn vị mặt hàng rồi quyết toán vật tư.`,
       inputTitle: 'Có LOT vật tư chưa xác nhận nạp liệu',
@@ -494,9 +494,9 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       checkRow: (kind: string, lot: string): string => `Chọn ${kind} ${lot}`,
       leftoverTitle: 'Dư',
       leftover: (itemCode: string, qty: string, lotCount: number): string =>
-        `${itemCode} dư ${qty} · vật tư còn lại tại hiện trường chưa xử lý ${String(lotCount)}`,
+        `${itemCode} dư ${qty} · LOT chưa nhập trả ${String(lotCount)}`,
       leftoverNote:
-        'Xử lý vật tư dư bằng trả tại xưởng hoặc hủy sau sử dụng ở dòng LOT phía trên.',
+        'Vật tư đã mang về kho phải được nhập trả bằng PDA tại kho thì mới tính vào quyết toán. Vật tư không mang về kho thì xử lý bằng trả tại xưởng hoặc hủy sau sử dụng ở dòng LOT phía trên.',
       apply: 'Áp dụng phương án',
       applyCount: (count: number): string => `${String(count)} dòng`,
       applying: 'Đang áp dụng',

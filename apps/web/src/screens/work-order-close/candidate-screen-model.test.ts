@@ -37,7 +37,10 @@ const initialization = (
   kind === 'READY'
     ? {
         kind,
-        initialFilters: { ...emptyFilters, statusCode: 'IN_PROGRESS,SUSPENDED' },
+        initialFilters: {
+          ...emptyFilters,
+          statusCode: 'IN_PROGRESS,SUSPENDED,CLOSED:NOT_FINALIZED',
+        },
         canLoadCandidates: true,
         statusUnavailableReason: null,
       }
@@ -131,7 +134,10 @@ describe('work-order close candidate screen state', () => {
     expect(state).toEqual(expectedState('UNAVAILABLE'));
     state = synchronize(state, 'READY');
     expect(state).toEqual(
-      expectedState('READY', { ...emptyFilters, statusCode: 'IN_PROGRESS,SUSPENDED' }),
+      expectedState('READY', {
+        ...emptyFilters,
+        statusCode: 'IN_PROGRESS,SUSPENDED,CLOSED:NOT_FINALIZED',
+      }),
     );
     expect(checking).toEqual(checkingSnapshot);
   });

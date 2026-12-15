@@ -50,6 +50,10 @@ export const productionResult = {
       completing: 'LOT을 마감하고 있습니다',
       completed: '다음 LOT을 불러오고 있습니다',
       shell: 'POP 프로그램의 인쇄 통로를 확인할 수 없습니다. 관리자에게 알려 주세요',
+      printer:
+        '이 단말에 LOT 라벨 프린터가 연결되지 않아 실적을 확정할 수 없습니다. 관리자에게 알려 주세요',
+      printerUnknown:
+        'LOT 라벨 프린터를 확인하지 못했습니다. 연결을 확인한 뒤 화면을 다시 열어 주세요',
       tagUnknown: '인식표 대상인지 확인할 수 없습니다. 연결을 확인한 뒤 화면을 다시 열어 주세요',
       tag: '인식표를 모두 출력해야 LOT 라벨을 출력할 수 있습니다. 관리자에게 알려 주세요',
       defectDuplicate: '같은 불량 유형이 두 줄에 있습니다. 한 줄을 삭제해 주세요',

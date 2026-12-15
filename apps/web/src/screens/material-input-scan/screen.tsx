@@ -7,6 +7,7 @@ import { useSearchParams } from 'react-router';
 import { josa } from '../../patterns/josa';
 import { describeLoadError } from '../../patterns/load-error-banner';
 import { PopHeader } from '../../patterns/pop-header';
+import { popWorkStepKeys } from '../../patterns/pop-production-tabs';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import {
   popGateProcessId,
@@ -506,6 +507,7 @@ export const MaterialInputScanScreen = () => {
     void queryClient.invalidateQueries({
       queryKey: materialInputScanKeys.issuedLots(workOrderId),
     });
+    void queryClient.invalidateQueries({ queryKey: popWorkStepKeys.issuedLots(workOrderId) });
   }, [outbox.accepted.length, queryClient, workOrderId]);
 
   const handledRejections = useRef(0);

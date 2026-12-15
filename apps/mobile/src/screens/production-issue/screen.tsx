@@ -218,7 +218,7 @@ export const ProductionIssueScreen = () => {
       item?.noLotLeft === true
         ? t.order.pickedNoLot(item.itemName)
         : item?.fullyPicked === true
-          ? t.order.pickedFull(item.itemName, qtyText(Math.max(0, item.excessQty)))
+          ? t.order.pickedFull(item.itemName, qtyText(Math.max(0, item.excessQty), item.uomCode))
           : null,
     ].filter((each): each is string => each !== null);
     setBanner({

@@ -21,6 +21,7 @@ import {
   useWorkRecordDetail,
   useWorkRecordList,
   workRecordKeys,
+  workRecordPlantIdOf,
 } from './queries';
 import { parseView, viewOf, VIEWS, type View } from './types';
 
@@ -164,11 +165,7 @@ export const InboundWorkRecordScreen = () => {
 
   const plants = usePlants();
   const scopedPlant = useMasterDataPlant();
-  const plantId = scopedPlant.isChecking
-    ? null
-    : scopedPlant.plantId !== ''
-      ? Number(scopedPlant.plantId)
-      : (plants.data?.[0]?.plantId ?? null);
+  const plantId = workRecordPlantIdOf(scopedPlant, plants.data);
   const current = useWorkRecordList(view, plantId, from, to);
 
   const update = (patch: Record<string, string | null>): void => {

@@ -24,12 +24,20 @@ export const isClosedStatusView = (statusCode: string): boolean =>
 
 export const toStatusQuery = (
   statusCode: string,
-): { statusCode: string; finalized?: boolean; consumptionMismatch?: boolean } =>
-  statusCode === NOT_FINALIZED_STATUS_FILTER
-    ? { statusCode: 'CLOSED', finalized: false }
-    : statusCode === CONSUMPTION_MISMATCH_STATUS_FILTER
-      ? { statusCode: 'CLOSED', finalized: false, consumptionMismatch: true }
-      : { statusCode };
+): { statusCode: string; finalized?: boolean; consumptionMismatch?: boolean } => {
+  const tokens = statusCode.split(',');
+  const codes = tokens
+    .map((token) =>
+      token === NOT_FINALIZED_STATUS_FILTER || token === CONSUMPTION_MISMATCH_STATUS_FILTER
+        ? 'CLOSED'
+        : token,
+    )
+    .join(',');
+  if (tokens.includes(CONSUMPTION_MISMATCH_STATUS_FILTER))
+    return { statusCode: codes, finalized: false, consumptionMismatch: true };
+  if (tokens.includes(NOT_FINALIZED_STATUS_FILTER)) return { statusCode: codes, finalized: false };
+  return { statusCode };
+};
 
 const qtyFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
 

@@ -45190,24 +45190,24 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
 }
 
 .replenishment-request-lines th:nth-child(1) {
-  width: 36%;
-}
-
-.replenishment-request-lines th:nth-child(2) {
   width: 24%;
 }
 
+.replenishment-request-lines th:nth-child(2) {
+  width: 17%;
+}
+
 .replenishment-request-lines th:nth-child(3) {
-  width: 11%;
+  width: 20%;
 }
 
 .replenishment-request-lines th:nth-child(4) {
-  width: 6%;
+  width: 7%;
 }
 
 .replenishment-request-lines th:nth-child(5),
 .replenishment-request-lines th:nth-child(6) {
-  width: 9%;
+  width: 9.5%;
 }
 
 .replenishment-request-lines th:nth-child(7) {
@@ -45216,6 +45216,10 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
 
 .replenishment-request-lines tbody td {
   vertical-align: top;
+}
+
+.replenishment-request-lines tbody td.replenishment-qty-cell {
+  padding-inline: 6px;
 }
 
 .replenishment-request-lines tbody td:not(:has(input, [role='combobox'], button)) {
