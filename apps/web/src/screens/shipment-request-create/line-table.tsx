@@ -172,6 +172,26 @@ export const LineTable = ({
       },
     },
     {
+      key: 'shippingInspectionRequired',
+      header: (
+        <span className="sr-inspection-head">
+          <Checkbox
+            aria-label={t.lineTable.inspectionAll}
+            checked={allInspection}
+            indeterminate={someInspection && !allInspection}
+            disabled={isLocked || rows.length === 0}
+            onChange={(event) => {
+              onSetAllInspection?.(event.target.checked);
+            }}
+          />
+          {t.lineTable.inspection}
+        </span>
+      ),
+      align: 'start',
+      width: ORDER_WIDTH.inspection,
+      render: inspectionCell,
+    },
+    {
       key: 'requestedQty',
       header: t.lineTable.requestedQtyShort,
       align: 'end',
@@ -262,26 +282,6 @@ export const LineTable = ({
       ),
     },
     {
-      key: 'shippingInspectionRequired',
-      header: (
-        <span className="sr-inspection-head">
-          <Checkbox
-            aria-label={t.lineTable.inspectionAll}
-            checked={allInspection}
-            indeterminate={someInspection && !allInspection}
-            disabled={isLocked || rows.length === 0}
-            onChange={(event) => {
-              onSetAllInspection?.(event.target.checked);
-            }}
-          />
-          {t.lineTable.inspection}
-        </span>
-      ),
-      align: 'start',
-      width: ORDER_WIDTH.inspection,
-      render: inspectionCell,
-    },
-    {
       key: 'rowActions',
       header: '',
       align: 'center',
@@ -360,6 +360,13 @@ export const LineTable = ({
       },
     },
     {
+      key: 'shippingInspectionRequired',
+      header: t.dialog.inspection,
+      align: 'center',
+      width: WIDTH.inspection,
+      render: inspectionCell,
+    },
+    {
       key: 'requestedQty',
       header: requiredHeader(t.lineTable.requestedQty),
       align: 'end',
@@ -406,7 +413,7 @@ export const LineTable = ({
     {
       key: 'availableQty',
       header: t.lineTable.availableQty,
-      align: 'end',
+      align: 'center',
       width: WIDTH.availableQty,
       render: (row) =>
         describeAvailableQty(
@@ -489,13 +496,6 @@ export const LineTable = ({
           </div>
         );
       },
-    },
-    {
-      key: 'shippingInspectionRequired',
-      header: t.dialog.inspection,
-      align: 'start',
-      width: WIDTH.inspection,
-      render: inspectionCell,
     },
     {
       key: 'rowActions',
