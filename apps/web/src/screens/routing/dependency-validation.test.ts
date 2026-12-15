@@ -13,7 +13,7 @@ describe('validateDependencies', () => {
     const noSuccessor = row('1', '');
     const errors = validateDependencies([both, noSuccessor], label);
 
-    expect(errors[both.draftId]).toBe('선행·후행 공정을 선택해 주세요.');
+    expect(errors[both.draftId]).toBe('선행 공정과 후행 공정을 선택해 주세요.');
     expect(errors[noSuccessor.draftId]).toBe('후행 공정을 선택해 주세요.');
   });
 
@@ -27,11 +27,11 @@ describe('validateDependencies', () => {
 
     expect(errors[empty.draftId]).toBe('선행 공정을 선택해 주세요.');
     expect(errors[self.draftId]).toBe(
-      '선행과 후행에 같은 공정을 고를 수 없습니다. 다른 공정을 고르세요.',
+      '선행 공정과 후행 공정을 같은 공정으로 선택할 수 없습니다. 다른 공정을 선택해 주세요.',
     );
     expect(errors[first.draftId]).toBeUndefined();
     expect(errors[duplicate.draftId]).toBe(
-      '같은 선후행이 이미 있습니다(공정1 → 공정2). 한 줄을 지우세요.',
+      '같은 선후행 관계가 이미 있습니다(공정1 → 공정2). 한 행을 삭제해 주세요.',
     );
   });
 
@@ -43,7 +43,7 @@ describe('validateDependencies', () => {
 
     const errors = validateDependencies([ab, bc, outside, ca], label);
     const message =
-      '선후행이 순환합니다(공정1 → 공정2 → 공정3 → 공정1). 이 중 한 줄을 지우거나 방향을 바꾸세요.';
+      '선후행 관계가 순환합니다(공정1 → 공정2 → 공정3 → 공정1). 이 중 한 행을 삭제하거나 방향을 바꿔 주세요.';
 
     expect(errors[ab.draftId]).toBe(message);
     expect(errors[bc.draftId]).toBe(message);

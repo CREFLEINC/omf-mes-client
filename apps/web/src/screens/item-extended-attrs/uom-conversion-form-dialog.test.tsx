@@ -49,7 +49,7 @@ describe('UomConversionFormDialog — 확인은 저장이 아니다', () => {
   it('창 안에 표에만 반영된다는 안내가 있다', () => {
     renderDialog();
 
-    expect(screen.getByText('확인한 뒤 「저장」을 눌러야 저장됩니다.')).toBeInTheDocument();
+    expect(screen.getByText('확인을 누른 뒤 저장 버튼을 눌러야 저장됩니다.')).toBeInTheDocument();
   });
 
   it('확인을 누르면 고친 줄을 바깥에 알린다', async () => {
@@ -101,7 +101,7 @@ describe('UomConversionFormDialog — 검증', () => {
     await user.click(screen.getByRole('button', { name: '확인' }));
 
     expect(onConfirm).not.toHaveBeenCalled();
-    expect(screen.getByText('환산 비율은 0보다 큰 수로 입력하세요.')).toBeInTheDocument();
+    expect(screen.getByText('환산 비율은 0보다 큰 수로 입력해 주세요.')).toBeInTheDocument();
   });
 
   it('소수점 여덟 자리를 통과시킨다', async () => {
@@ -120,7 +120,7 @@ describe('UomConversionFormDialog — 검증', () => {
     await user.click(screen.getByRole('button', { name: '확인' }));
 
     expect(onConfirm).not.toHaveBeenCalled();
-    expect(screen.getAllByText('유효 종료는 유효 시작과 같거나 뒤여야 합니다.')).toHaveLength(2);
+    expect(screen.getAllByText('유효 종료는 유효 시작과 같거나 이후여야 합니다.')).toHaveLength(2);
   });
 });
 
@@ -137,7 +137,7 @@ describe('UomConversionFormDialog — 중복 (M29)', () => {
 
     expect(onConfirm).not.toHaveBeenCalled();
     expect(
-      screen.getByText('변환 전·변환 후·유효 시작이 같은 줄이 이미 있습니다.'),
+      screen.getByText('변환 전 단위, 변환 후 단위, 유효 시작이 같은 행이 이미 있습니다.'),
     ).toBeInTheDocument();
   });
 
@@ -172,13 +172,13 @@ describe('UomConversionFormDialog — 중복 (M29)', () => {
 
     await user.click(screen.getByRole('button', { name: '확인' }));
     expect(
-      screen.getByText('변환 전·변환 후·유효 시작이 같은 줄이 이미 있습니다.'),
+      screen.getByText('변환 전 단위, 변환 후 단위, 유효 시작이 같은 행이 이미 있습니다.'),
     ).toBeInTheDocument();
 
     await pickDate(user, screen.getByLabelText('유효 시작'), '2026-06-01');
 
     expect(
-      screen.queryByText('변환 전·변환 후·유효 시작이 같은 줄이 이미 있습니다.'),
+      screen.queryByText('변환 전 단위, 변환 후 단위, 유효 시작이 같은 행이 이미 있습니다.'),
     ).not.toBeInTheDocument();
   });
 });

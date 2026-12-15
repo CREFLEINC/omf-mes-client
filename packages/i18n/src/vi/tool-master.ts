@@ -139,16 +139,14 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
     deactivateQuestion: 'Bạn có muốn ngừng sử dụng công cụ này không?',
     deactivateImpact:
       'Kết quả mà công cụ này để lại vẫn giữ nguyên, chỉ khi chọn mới thì nó không còn trong danh sách.',
-    deactivateNotReversibleHere:
-      'Không xóa. Nhưng màn hình này không có cách bật lại, muốn hoàn tác thì phải nhờ người phụ trách.',
+    deactivateNotReversibleHere: 'Không xóa. Muốn dùng lại, hãy nhờ người phụ trách.',
     deactivateConfirm: 'Ngừng sử dụng',
     disposeTitle: 'Thanh lý công cụ',
     disposeCaption: 'Đối tượng thanh lý',
     disposeQuestion: 'Bạn có muốn thanh lý công cụ này không?',
     disposeImpact:
       'Đây là xử lý khác với ngừng sử dụng. Ngừng sử dụng là ẩn khỏi danh sách, còn thanh lý là tài sản đã kết thúc.',
-    disposeNotReversible:
-      'Không thể hoàn tác. Sau khi thanh lý thì tải lại cũng không mở được chỉnh sửa.',
+    disposeNotReversible: 'Không thể hoàn tác. Sau khi thanh lý sẽ không thể chỉnh sửa.',
     disposeConfirm: 'Xử lý thanh lý',
     referenceCount: (count: number): string => `Có ${count} dữ liệu tham chiếu đến công cụ này.`,
     referenceNone: 'Không có dữ liệu nào tham chiếu đến công cụ này.',
@@ -161,7 +159,7 @@ export const toolMaster: Translated<typeof ko.toolMaster> = {
     alreadyDisposed: 'Công cụ này đã thanh lý.',
     targetUnknown: 'Chưa tải được thông tin công cụ.',
     disposeUnavailable:
-      'Danh sách giá trị trạng thái tài sản chưa sẵn sàng nên chưa thể xử lý thanh lý.',
+      'Mã trạng thái tài sản không có giá trị thanh lý nên không thể xử lý thanh lý.',
   },
   validation: {
     required: 'Mục bắt buộc.',

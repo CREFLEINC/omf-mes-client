@@ -185,7 +185,7 @@ describe('ItemBomScreen — 모품목 목록', () => {
     expect(list.url.searchParams.get('hasBom')).toBe('true');
     expect(list.url.searchParams.get('includeInactive')).toBe('true');
     expect(requests.some((request) => request.url.pathname === BOMS_PATH)).toBe(false);
-    expect(screen.getByText('모품목을 고르세요')).toBeInTheDocument();
+    expect(screen.getByText('모품목을 선택해 주세요')).toBeInTheDocument();
   });
 
   it('BOM 있는 품목만을 끄면 그 조건을 싣지 않는다', async () => {
@@ -291,7 +291,7 @@ describe('ItemBomScreen — 쓰기', () => {
       await screen.findByRole('button', { name: '1. SYN-ITEM-02 · 합성 품목 B 투입 설정' }),
     );
     const dialog = await screen.findByRole('dialog');
-    await user.click(await within(dialog).findByRole('switch', { name: 'LOT 추적 강제' }));
+    await user.click(await within(dialog).findByRole('switch', { name: 'LOT 추적 필수' }));
     await user.click(within(dialog).getByRole('button', { name: '저장' }));
 
     await waitFor(() => {

@@ -86,7 +86,7 @@ describe('ItemResourceMapPane — 표시', () => {
   it('공장을 고르지 않았으면 표도 추가도 없다', () => {
     renderPane({ plantId: '', plantOptions: [] });
 
-    expect(screen.getByText('공장을 고르세요')).toBeInTheDocument();
+    expect(screen.getByText('공장을 선택해 주세요')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '추가' })).toBeDisabled();
   });

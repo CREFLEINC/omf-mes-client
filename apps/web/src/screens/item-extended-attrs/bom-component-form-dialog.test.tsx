@@ -49,7 +49,7 @@ describe('BomComponentFormDialog — 확장 열만 있다 (C14)', () => {
   it('원본 열의 입력칸이 없다', () => {
     renderDialog();
 
-    for (const label of ['순서', '구성품', '소요량', '단위', '스크랩률', '필수']) {
+    for (const label of ['순서', '구성품', '소요량', '단위', '손실률', '필수']) {
       expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
     }
   });
@@ -59,7 +59,7 @@ describe('BomComponentFormDialog — 확장 열만 있다 (C14)', () => {
 
     expect(screen.getByLabelText('투입 공정')).toBeInTheDocument();
     expect(screen.queryByLabelText('실사용 공정')).not.toBeInTheDocument();
-    expect(screen.getByRole('switch', { name: 'LOT 추적 강제' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'LOT 추적 필수' })).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: '백플러시 허용' })).toBeInTheDocument();
   });
 
@@ -129,7 +129,7 @@ describe('BomComponentFormDialog — 입력', () => {
     const { onChange, user } = renderDialog();
 
     await user.click(screen.getByLabelText('투입 공정'));
-    await user.click(screen.getByRole('option', { name: '지정 안 함' }));
+    await user.click(screen.getByRole('option', { name: '미지정' }));
 
     expect(onChange).toHaveBeenCalledWith({ routingOperationId: '' });
   });
@@ -137,7 +137,7 @@ describe('BomComponentFormDialog — 입력', () => {
   it('확장 표시를 끄면 바깥에 알린다', async () => {
     const { onChange, user } = renderDialog();
 
-    await user.click(screen.getByRole('switch', { name: 'LOT 추적 강제' }));
+    await user.click(screen.getByRole('switch', { name: 'LOT 추적 필수' }));
 
     expect(onChange).toHaveBeenCalledWith({ lotTraceRequired: false });
   });

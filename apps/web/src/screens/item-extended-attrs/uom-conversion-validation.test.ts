@@ -36,18 +36,18 @@ describe('validateUomConversionDraft — 환산 비율', () => {
   it('0을 거부한다 — 「비었다」와 다른 오류다', () => {
     const errors = validateUomConversionDraft(draftOf({ conversionRate: '0' }), []);
 
-    expect(errors.conversionRate).toBe('환산 비율은 0보다 큰 수로 입력하세요.');
+    expect(errors.conversionRate).toBe('환산 비율은 0보다 큰 수로 입력해 주세요.');
   });
 
   it('음수를 거부한다', () => {
     expect(validateUomConversionDraft(draftOf({ conversionRate: '-1' }), []).conversionRate).toBe(
-      '환산 비율은 0보다 큰 수로 입력하세요.',
+      '환산 비율은 0보다 큰 수로 입력해 주세요.',
     );
   });
 
   it('숫자가 아니면 거부한다', () => {
     expect(validateUomConversionDraft(draftOf({ conversionRate: 'abc' }), []).conversionRate).toBe(
-      '환산 비율은 0보다 큰 수로 입력하세요.',
+      '환산 비율은 0보다 큰 수로 입력해 주세요.',
     );
   });
 
@@ -85,7 +85,7 @@ describe('validateUomConversionDraft — 유효기간', () => {
       [],
     );
 
-    expect(errors.effectiveFrom).toBe('유효 종료는 유효 시작과 같거나 뒤여야 합니다.');
+    expect(errors.effectiveFrom).toBe('유효 종료는 유효 시작과 같거나 이후여야 합니다.');
     expect(errors.effectiveTo).toBe(errors.effectiveFrom);
   });
 
@@ -105,7 +105,9 @@ describe('validateUomConversionDraft — 중복 (M29)', () => {
   it('세 값이 같은 줄이 이미 있으면 막는다', () => {
     const errors = validateUomConversionDraft(draftOf({ draftId: 'new:2' }), [existing]);
 
-    expect(errors.fromUomId).toBe('변환 전·변환 후·유효 시작이 같은 줄이 이미 있습니다.');
+    expect(errors.fromUomId).toBe(
+      '변환 전 단위, 변환 후 단위, 유효 시작이 같은 행이 이미 있습니다.',
+    );
   });
 
   it('유효 종료만 다른 줄도 중복으로 본다', () => {
@@ -114,7 +116,9 @@ describe('validateUomConversionDraft — 중복 (M29)', () => {
       [existing],
     );
 
-    expect(errors.fromUomId).toBe('변환 전·변환 후·유효 시작이 같은 줄이 이미 있습니다.');
+    expect(errors.fromUomId).toBe(
+      '변환 전 단위, 변환 후 단위, 유효 시작이 같은 행이 이미 있습니다.',
+    );
   });
 
   it('자기 자신은 중복으로 세지 않는다', () => {

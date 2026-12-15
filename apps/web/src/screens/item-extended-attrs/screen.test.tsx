@@ -348,7 +348,7 @@ describe('ItemExtendedAttrsScreen — 품목 미선택 (M11)', () => {
   it('우 칸이 「먼저 고르세요」를 낸다', async () => {
     renderScreen([itemListRoute()]);
 
-    expect(await screen.findByText('품목을 선택하세요')).toBeInTheDocument();
+    expect(await screen.findByText('품목을 선택해 주세요')).toBeInTheDocument();
   });
 
   it('주소의 품목 번호가 이상하면 상세를 조회하지 않는다', async () => {
@@ -554,7 +554,7 @@ describe('ItemExtendedAttrsScreen — 선택 수명 (M07)', () => {
 
     await user.click(screen.getByRole('checkbox', { name: '미사용 포함' }));
 
-    expect(await screen.findByText('품목을 선택하세요')).toBeInTheDocument();
+    expect(await screen.findByText('품목을 선택해 주세요')).toBeInTheDocument();
   });
 });
 
@@ -624,7 +624,7 @@ const detailGetCount = (requests: RecordedRequest[], itemId = 1001): number =>
 const FORBIDDEN_TEXT = '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.';
 const ERP_SYNC_TEXT =
   '외부 시스템에서 이 항목이 다시 동기화됐습니다. 최신 내용을 불러온 뒤 다시 저장하세요.';
-const SHELF_LIFE_REQUIRED_TEXT = '유효기한 관리를 켜면 유효기한(일)을 입력해야 합니다.';
+const SHELF_LIFE_REQUIRED_TEXT = '유효기한 관리를 사용하면 유효기한(일)을 입력해 주세요.';
 
 describe('ItemExtendedAttrsScreen — 저장 본문 (M02·M03)', () => {
   it('계약의 확장 키만 실린다', async () => {
@@ -760,7 +760,7 @@ describe('ItemExtendedAttrsScreen — 유효기한 (M04·M05)', () => {
     await user.click(screen.getByRole('button', { name: '저장' }));
 
     expect(
-      await screen.findByText('유효기한 관리를 켜면 유효기한(일)을 입력해야 합니다.'),
+      await screen.findByText('유효기한 관리를 사용하면 유효기한(일)을 입력해 주세요.'),
     ).toBeInTheDocument();
     expect(savedBodies(requests)).toHaveLength(0);
   });
@@ -841,7 +841,7 @@ describe('ItemExtendedAttrsScreen — 품목 선택 변경 (§5.4 3행)', () => 
 
     await user.clear(screen.getByLabelText('유효기한(일)'));
     await user.click(screen.getByRole('button', { name: '저장' }));
-    await screen.findByText('유효기한 관리를 켜면 유효기한(일)을 입력해야 합니다.');
+    await screen.findByText('유효기한 관리를 사용하면 유효기한(일)을 입력해 주세요.');
 
     await user.click(screen.getByRole('button', { name: 'SYN-ITEM-02 선택' }));
 
@@ -853,7 +853,7 @@ describe('ItemExtendedAttrsScreen — 품목 선택 변경 (§5.4 3행)', () => 
       ).not.toBeInTheDocument();
     });
     expect(
-      screen.queryByText('유효기한 관리를 켜면 유효기한(일)을 입력해야 합니다.'),
+      screen.queryByText('유효기한 관리를 사용하면 유효기한(일)을 입력해 주세요.'),
     ).not.toBeInTheDocument();
   });
 
@@ -1689,11 +1689,11 @@ const bomRoutes = (overrides: BomRouteOverrides = {}): StubRoute[] => [
 ];
 
 const findBomListPane = async (): Promise<HTMLElement> => {
-  const pane = await screen.findByRole('region', { name: '자재 명세서 목록' });
+  const pane = await screen.findByRole('region', { name: 'BOM 목록' });
 
   await waitFor(() => {
     expect(
-      within(pane).queryByRole('status', { name: '자재 명세서를 불러오는 중' }),
+      within(pane).queryByRole('status', { name: 'BOM을 불러오는 중' }),
     ).not.toBeInTheDocument();
   });
 
@@ -1723,7 +1723,7 @@ const bomDetailRoutes = (overrides: BomDetailRouteOverrides = {}): StubRoute[] =
 ];
 
 const findBomDetailPane = (): Promise<HTMLElement> =>
-  screen.findByRole('region', { name: '자재 명세서 정보' });
+  screen.findByRole('region', { name: 'BOM 정보' });
 
 const findBomComponentPane = async (): Promise<HTMLElement> => {
   const pane = await screen.findByRole('region', { name: '구성품' });
@@ -2139,7 +2139,7 @@ describe('ItemExtendedAttrsScreen — 설비·금형 매핑', () => {
     await user.click(within(pane).getByRole('button', { name: '추가' }));
 
     const dialog = await screen.findByRole('dialog', {
-      name: '설비·금형 추가 · SYN-PLANT-01 · 합성 공장',
+      name: '설비·금형 추가 (SYN-PLANT-01 · 합성 공장)',
     });
     expect(
       requests.some((request) => ['/mdm/equipments', '/mdm/molds'].includes(request.url.pathname)),
@@ -2199,13 +2199,13 @@ describe('ItemExtendedAttrsScreen — 설비·금형 매핑', () => {
     await user.click(within(pane).getByRole('button', { name: '추가' }));
 
     const dialog = await screen.findByRole('dialog', {
-      name: '설비·금형 추가 · SYN-PLANT-01 · 합성 공장',
+      name: '설비·금형 추가 (SYN-PLANT-01 · 합성 공장)',
     });
     await pickMold(user, dialog, 'SYN-MOLD-03');
     await user.click(within(dialog).getByRole('button', { name: '저장' }));
 
     expect(
-      await within(dialog).findByText('같은 공정·설비·금형 줄이 이미 있습니다.'),
+      await within(dialog).findByText('공정, 설비, 금형이 같은 행이 이미 있습니다.'),
     ).toBeInTheDocument();
     expect(within(dialog).queryByText('같은 품목·공정·설비·금형 매핑이 이미 있습니다.')).toBeNull();
   });
@@ -2221,7 +2221,7 @@ describe('ItemExtendedAttrsScreen — 설비·금형 매핑', () => {
     );
 
     const dialog = await screen.findByRole('dialog', {
-      name: '설비·금형 수정 · SYN-PLANT-01 · 합성 공장',
+      name: '설비·금형 수정 (SYN-PLANT-01 · 합성 공장)',
     });
     await user.clear(within(dialog).getByLabelText('비고'));
     await user.click(within(dialog).getByRole('button', { name: '저장' }));
@@ -2391,7 +2391,7 @@ describe('ItemExtendedAttrsScreen — 설비·금형 매핑의 판 갱신', () =
     );
 
     const dialog = await screen.findByRole('dialog', {
-      name: '설비·금형 수정 · SYN-PLANT-01 · 합성 공장',
+      name: '설비·금형 수정 (SYN-PLANT-01 · 합성 공장)',
     });
     await user.clear(within(dialog).getByLabelText('비고'));
     await user.click(within(dialog).getByRole('button', { name: '저장' }));
@@ -2482,7 +2482,7 @@ const rawItemRoutes = (): StubRoute[] => [
 
 describe('ItemExtendedAttrsScreen — 패키징 기본값 (US5)', () => {
   const NOT_DIVISIBLE =
-    '패키징 수량이 부적합 합니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해주세요.';
+    '패키징 수량이 올바르지 않습니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해 주세요.';
 
   it('US5-1 LOT 당 패키징 수량을 고쳐 저장하면 두 칸이 숫자로 실린다', async () => {
     const { requests, user } = renderScreen([
@@ -2533,7 +2533,9 @@ describe('ItemExtendedAttrsScreen — 패키징 기본값 (US5)', () => {
     await user.click(screen.getByRole('button', { name: '저장' }));
 
     expect(
-      await screen.findByText('패키징 단위와 LOT 당 패키징 수량은 함께 넣거나 함께 비워 주세요'),
+      await screen.findByText(
+        '패키징 단위와 LOT 당 패키징 수량은 함께 입력하거나 함께 비워 주세요.',
+      ),
     ).toBeInTheDocument();
     expect(savedBodies(requests)).toHaveLength(0);
   });

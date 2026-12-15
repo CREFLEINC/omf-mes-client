@@ -22,7 +22,7 @@ describe('validateLocation', () => {
 
   it('별칭이 200자를 넘으면 거부한다', () => {
     expect(validateLocation({ ...filled, aliasName: '가'.repeat(201) }).aliasName).toBe(
-      '별칭은 200자 이하로 입력하세요.',
+      '별칭은 200자 이하로 입력해 주세요.',
     );
     expect(validateLocation({ ...filled, aliasName: '가'.repeat(200) })).toEqual({});
   });

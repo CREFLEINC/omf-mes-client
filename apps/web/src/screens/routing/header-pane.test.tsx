@@ -11,8 +11,8 @@ const VALUES = {
   effectiveTo: '2026-02-28',
 };
 
-const CONFIRM_NEEDS_OPERATIONS = '확정은 공정을 1건 이상 등록해야 할 수 있습니다.';
-const OBSOLETE_NEEDS_CONFIRMED = '폐기는 확정된 Rev에만 할 수 있습니다. 먼저 확정하세요.';
+const CONFIRM_NEEDS_OPERATIONS = '공정을 1건 이상 등록해야 확정할 수 있습니다.';
+const OBSOLETE_NEEDS_CONFIRMED = '확정된 Rev만 폐기할 수 있습니다. 먼저 확정해 주세요.';
 
 const renderPane = (overrides: Partial<HeaderPaneProps> = {}) => {
   const onChange = vi.fn();

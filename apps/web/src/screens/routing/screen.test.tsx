@@ -231,7 +231,7 @@ describe('RoutingScreen — 품목 검색·선택', () => {
     });
   });
 
-  it('작성중 · 확정 개정이 없으면 이력 관리 탭(개정 목록)으로 열리고, 설정 탭은 「개정을 선택하세요」 상자 하나만 낸다', async () => {
+  it('작성중 · 확정 개정이 없으면 이력 관리 탭(개정 목록)으로 열리고, 설정 탭은 「Rev를 선택하세요」 상자 하나만 낸다', async () => {
     const obsoleteOnly = routingFixtures.map((row) => ({ ...row, statusCode: 'OBSOLETE' }));
     const { user } = renderScreen([itemListRoute(), revisionListRoute(obsoleteOnly)], '?item=5001');
 
@@ -240,7 +240,7 @@ describe('RoutingScreen — 품목 검색·선택', () => {
     expect(screen.queryByText('품목을 선택하세요')).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: '설정' }));
-    expect(screen.getAllByText('개정을 선택하세요')).toHaveLength(1);
+    expect(screen.getAllByText('Rev를 선택하세요')).toHaveLength(1);
   });
 
   it('URL의 item으로 선택이 복원된다', async () => {
@@ -1149,7 +1149,7 @@ describe('RoutingScreen — 공정 라인 편집과 일괄 저장', () => {
     fireEvent.change(rate, { target: { value: '120' } });
     await user.click(screen.getByRole('button', { name: '확인' }));
 
-    expect(await screen.findByText('표준 수율은 0~100 사이로 입력하세요.')).toBeInTheDocument();
+    expect(await screen.findByText('표준 수율은 0~100 사이로 입력해 주세요.')).toBeInTheDocument();
     expect(within(operationRows()[0] as HTMLElement).getByText('98%')).toBeInTheDocument();
   });
 
@@ -1473,7 +1473,7 @@ describe('RoutingScreen — 확정·폐기', () => {
     await screen.findByText('등록된 공정이 없습니다');
 
     expect(within(actionsRegion()).getByRole('button', { name: '확정' })).toBeDisabled();
-    expect(screen.getByText('확정은 공정을 1건 이상 등록해야 할 수 있습니다.')).toBeInTheDocument();
+    expect(screen.getByText('공정을 1건 이상 등록해야 확정할 수 있습니다.')).toBeInTheDocument();
   });
 
   it('저장하지 않은 변경이 있으면 확정이 비활성이고 사유가 보인다', async () => {
@@ -1485,7 +1485,7 @@ describe('RoutingScreen — 확정·폐기', () => {
     expect(within(actionsRegion()).getByRole('button', { name: '확정' })).toBeDisabled();
     expect(
       screen.getByText(
-        '확정은 저장하지 않은 변경이 있으면 할 수 없습니다. 먼저 저장하거나 취소하세요.',
+        '저장하지 않은 변경이 있어 확정할 수 없습니다. 먼저 저장하거나 취소해 주세요.',
       ),
     ).toBeInTheDocument();
   });
@@ -1582,7 +1582,7 @@ describe('RoutingScreen — 신규 Rev 발행과 첫 Rev 등록', () => {
     const card = await screen.findByRole('region', { name: '라우팅' });
     expect(await within(card).findByText('Rev 1 · 폐기')).toBeInTheDocument();
     expect(within(card).queryByRole('button', { name: '신규 Rev 발행' })).toBeNull();
-    expect(within(card).getByText('수정 · 변경 불가')).toBeInTheDocument();
+    expect(within(card).getByText('수정 불가')).toBeInTheDocument();
   });
 
   it('Rev가 1건 이상이면 발행 버튼이 활성되고 멱등 키만 실어 요청한다', async () => {
@@ -1817,26 +1817,26 @@ describe('RoutingScreen — 공정 선후행 설정', () => {
     ]);
 
     const dialog = await openDependencies(user);
-    expect(within(dialog).getByText('공정 연결 · Rev 3')).toBeInTheDocument();
+    expect(within(dialog).getByText('공정 연결 (Rev 3)')).toBeInTheDocument();
     expect(within(dialog).getByText('품목코드 ITM-001')).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: '연결 추가' }));
 
-    expect(within(dialog).getByText('선행·후행 공정을 선택해 주세요.')).toBeInTheDocument();
+    expect(within(dialog).getByText('선행 공정과 후행 공정을 선택해 주세요.')).toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled();
     expect(within(dialog).queryByText(/표에 표시된 문제/)).toBeNull();
 
-    await user.click(within(dialog).getByRole('combobox', { name: '1번째 줄 선행 공정' }));
+    await user.click(within(dialog).getByRole('combobox', { name: '1행 선행 공정' }));
     await user.click(await screen.findByRole('option', { name: '1. 1차 사출' }));
     expect(within(dialog).getByText('후행 공정을 선택해 주세요.')).toBeInTheDocument();
     expect(
-      within(dialog).getByRole('combobox', { name: '1번째 줄 후행 공정' }),
+      within(dialog).getByRole('combobox', { name: '1행 후행 공정' }),
     ).toHaveAccessibleDescription('후행 공정을 선택해 주세요.');
     expect(
-      within(dialog).getByRole('combobox', { name: '1번째 줄 선행 공정' }),
+      within(dialog).getByRole('combobox', { name: '1행 선행 공정' }),
     ).not.toHaveAccessibleDescription('후행 공정을 선택해 주세요.');
-    await user.click(within(dialog).getByRole('combobox', { name: '1번째 줄 후행 공정' }));
+    await user.click(within(dialog).getByRole('combobox', { name: '1행 후행 공정' }));
     await user.click(await screen.findByRole('option', { name: '2. 2차 조립' }));
-    expect(within(dialog).getByRole('combobox', { name: '1번째 줄 관계' })).toHaveTextContent(
+    expect(within(dialog).getByRole('combobox', { name: '1행 관계' })).toHaveTextContent(
       '선행 완료 후 착수',
     );
 
@@ -1858,13 +1858,13 @@ describe('RoutingScreen — 공정 선후행 설정', () => {
 
     const dialog = await openDependencies(user);
     await user.click(await within(dialog).findByRole('button', { name: '연결 추가' }));
-    await user.click(within(dialog).getByRole('combobox', { name: '2번째 줄 선행 공정' }));
+    await user.click(within(dialog).getByRole('combobox', { name: '2행 선행 공정' }));
     await user.click(await screen.findByRole('option', { name: '2. 2차 조립' }));
-    await user.click(within(dialog).getByRole('combobox', { name: '2번째 줄 후행 공정' }));
+    await user.click(within(dialog).getByRole('combobox', { name: '2행 후행 공정' }));
     await user.click(await screen.findByRole('option', { name: '1. 1차 사출' }));
 
     const message =
-      '선후행이 순환합니다(1. 1차 사출 → 2. 2차 조립 → 1. 1차 사출). 이 중 한 줄을 지우거나 방향을 바꾸세요.';
+      '선후행 관계가 순환합니다(1. 1차 사출 → 2. 2차 조립 → 1. 1차 사출). 이 중 한 행을 삭제하거나 방향을 바꿔 주세요.';
     expect(within(dialog).getAllByText(message).length).toBeGreaterThan(0);
     expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled();
     expect(within(dialog).queryByText(/표에 표시된 문제/)).toBeNull();
@@ -1880,9 +1880,7 @@ describe('RoutingScreen — 공정 선후행 설정', () => {
 
     const confirm = await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' });
     await user.click(within(confirm).getByRole('button', { name: '계속 편집' }));
-    expect(
-      within(dialog).getByRole('combobox', { name: '1번째 줄 선행 공정' }),
-    ).toBeInTheDocument();
+    expect(within(dialog).getByRole('combobox', { name: '1행 선행 공정' })).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: '취소' }));
     await user.click(
@@ -1929,15 +1927,15 @@ describe('RoutingScreen — 공정 선후행 설정', () => {
 
     const dialog = await openDependencies(user);
     await user.click(await within(dialog).findByRole('button', { name: '연결 추가' }));
-    await user.click(within(dialog).getByRole('combobox', { name: '1번째 줄 선행 공정' }));
+    await user.click(within(dialog).getByRole('combobox', { name: '1행 선행 공정' }));
     await user.click(await screen.findByRole('option', { name: '1. 1차 사출' }));
-    await user.click(within(dialog).getByRole('combobox', { name: '1번째 줄 후행 공정' }));
+    await user.click(within(dialog).getByRole('combobox', { name: '1행 후행 공정' }));
     await user.click(await screen.findByRole('option', { name: '2. 2차 조립' }));
     await user.click(within(dialog).getByRole('button', { name: '저장' }));
 
     expect(
       await within(dialog).findByText(
-        '이 Rev는 이미 확정돼 선후행을 바꿀 수 없습니다. 바꾸려면 「신규 Rev 발행」을 누르세요.',
+        '확정된 Rev라 선후행 관계를 수정할 수 없습니다. 수정하려면 신규 Rev를 발행해 주세요.',
       ),
     ).toBeInTheDocument();
     await waitFor(() => expect(within(dialog).queryByRole('combobox')).toBeNull());
@@ -1978,7 +1976,7 @@ describe('RoutingScreen — 공정 선후행 설정', () => {
     expect(within(operationsRegion()).getByRole('button', { name: '공정 연결' })).toBeDisabled();
     expect(
       within(operationsRegion()).getByText(
-        '공정 연결은 저장하지 않은 공정 라인이 있으면 할 수 없습니다. 먼저 공정을 저장하거나 취소하세요.',
+        '저장하지 않은 공정 라인이 있어 공정 연결을 할 수 없습니다. 먼저 공정을 저장하거나 취소해 주세요.',
       ),
     ).toBeInTheDocument();
   });
@@ -2002,10 +2000,12 @@ describe('RoutingScreen — 공정 선후행 설정', () => {
     const dependencies = within(operationsRegion()).getByRole('button', { name: '공정 연결' });
     expect(dependencies).toBeDisabled();
     expect(dependencies).toHaveAccessibleDescription(
-      '공정을 2개 이상 등록하면 공정 연결을 쓸 수 있습니다.',
+      '공정을 2개 이상 등록하면 공정 연결을 사용할 수 있습니다.',
     );
     expect(
-      within(operationsRegion()).getByText('공정을 2개 이상 등록하면 공정 연결을 쓸 수 있습니다.'),
+      within(operationsRegion()).getByText(
+        '공정을 2개 이상 등록하면 공정 연결을 사용할 수 있습니다.',
+      ),
     ).toHaveClass('visually-hidden');
   });
 });
@@ -2016,7 +2016,7 @@ describe('RoutingScreen — 선후행이 걸린 공정 삭제와 서버 거부',
 
     await screen.findByText('1차 사출');
     const reason =
-      '이 공정에 선후행이 걸려 있습니다(1. 1차 사출 → 2. 2차 조립). 먼저 [공정 연결]에서 그 관계를 지우고 공정을 지우세요.';
+      '이 공정에 선후행 관계가 있습니다(1. 1차 사출 → 2. 2차 조립). 공정 연결에서 관계를 먼저 삭제한 뒤 공정을 삭제해 주세요.';
     await waitFor(() =>
       expect(
         within(operationsRegion()).getByRole('button', { name: '1번 공정 삭제' }),
@@ -2035,12 +2035,12 @@ describe('RoutingScreen — 선후행이 걸린 공정 삭제와 서버 거부',
     [
       '받는 중',
       (): Promise<Response> => new Promise<Response>(() => undefined),
-      '선후행을 확인하는 중입니다. 잠시 뒤 다시 시도하세요.',
+      '선후행 관계를 확인하는 중입니다. 잠시 후 다시 시도해 주세요.',
     ],
     [
       '실패',
       async (): Promise<Response> => jsonResponse({ message: '합성 실패' }, { status: 500 }),
-      '선후행을 불러오지 못해 지울 수 있는지 확인할 수 없습니다. 새로고침한 뒤 다시 시도하세요.',
+      '선후행 관계를 불러오지 못해 삭제할 수 있는지 확인할 수 없습니다. 새로고침한 뒤 다시 시도해 주세요.',
     ],
   ])('선후행 목록이 %s이면 삭제도 막고 그 까닭을 말한다', async (_case, respond, reason) => {
     renderDraftOperations([{ match: (request) => isGet(request, DEPENDENCIES_PATH), respond }]);
@@ -2059,7 +2059,7 @@ describe('RoutingScreen — 선후행이 걸린 공정 삭제와 서버 거부',
       expect(
         within(operationsRegion()).getByRole('button', { name: '1번 공정 삭제' }),
       ).toHaveAccessibleDescription(
-        '이 공정에 선후행이 걸려 있습니다(1. 1차 사출 → 알 수 없는 공정). 먼저 [공정 연결]에서 그 관계를 지우고 공정을 지우세요.',
+        '이 공정에 선후행 관계가 있습니다(1. 1차 사출 → 알 수 없는 공정). 공정 연결에서 관계를 먼저 삭제한 뒤 공정을 삭제해 주세요.',
       ),
     );
   });
@@ -2134,14 +2134,14 @@ describe('RoutingScreen — 선후행이 걸린 공정 삭제와 서버 거부',
 
     const dialog = await openDependencies(user);
     await user.click(await within(dialog).findByRole('button', { name: '연결 추가' }));
-    await user.click(within(dialog).getByRole('combobox', { name: '1번째 줄 선행 공정' }));
+    await user.click(within(dialog).getByRole('combobox', { name: '1행 선행 공정' }));
     await user.click(await screen.findByRole('option', { name: '1. 1차 사출' }));
-    await user.click(within(dialog).getByRole('combobox', { name: '1번째 줄 후행 공정' }));
+    await user.click(within(dialog).getByRole('combobox', { name: '1행 후행 공정' }));
     await user.click(await screen.findByRole('option', { name: '2. 2차 조립' }));
     await user.click(within(dialog).getByRole('button', { name: '저장' }));
 
     const rowError = await within(dialog).findByText('이 Routing 의 공정이 아닙니다.');
-    expect(within(dialog).getByRole('combobox', { name: '1번째 줄 선행 공정' })).toHaveAttribute(
+    expect(within(dialog).getByRole('combobox', { name: '1행 선행 공정' })).toHaveAttribute(
       'aria-describedby',
       rowError.id,
     );

@@ -158,8 +158,8 @@ describe('validateItemAttrsForm — 유효기한과 선출 정책을 연동하�
 
 describe('US5 패키징 기본값 검사', () => {
   const NOT_DIVISIBLE =
-    '패키징 수량이 부적합 합니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해주세요.';
-  const PAIR = '패키징 단위와 LOT 당 패키징 수량은 함께 넣거나 함께 비워 주세요';
+    '패키징 수량이 올바르지 않습니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해 주세요.';
+  const PAIR = '패키징 단위와 LOT 당 패키징 수량은 함께 입력하거나 함께 비워 주세요.';
 
   it('US5-1 둘 다 비우거나 둘 다 넣고 나눠지면 통과한다', () => {
     expect(
@@ -237,7 +237,7 @@ describe('US5 패키징 기본값 검사', () => {
         validateItemAttrsForm(
           withValues({ defaultPackageUomId: '7003', defaultPackageCount: count }),
         ).defaultPackageCount,
-      ).toBe('LOT 당 패키징 수량은 1 이상의 정수로 입력하세요.');
+      ).toBe('LOT 당 패키징 수량은 1 이상의 정수로 입력해 주세요.');
     }
   });
 

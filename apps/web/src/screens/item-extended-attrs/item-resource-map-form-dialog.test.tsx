@@ -98,7 +98,7 @@ describe('ItemResourceMapFormDialog — 표시', () => {
     renderDialog();
 
     expect(
-      screen.getByRole('dialog', { name: '설비·금형 추가 · SYN-PLANT-01 · 합성 공장' }),
+      screen.getByRole('dialog', { name: '설비·금형 추가 (SYN-PLANT-01 · 합성 공장)' }),
     ).toBeInTheDocument();
     expect(screen.queryByLabelText('공장')).not.toBeInTheDocument();
   });
@@ -108,7 +108,7 @@ describe('ItemResourceMapFormDialog — 표시', () => {
     renderDialog({ row, initialValues: toItemResourceMapFormValues(row) });
 
     expect(
-      screen.getByRole('dialog', { name: '설비·금형 수정 · SYN-PLANT-01 · 합성 공장' }),
+      screen.getByRole('dialog', { name: '설비·금형 수정 (SYN-PLANT-01 · 합성 공장)' }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText('설비')).toHaveValue('SYN-EQ-01 · 합성 설비 A');
     expect(screen.getByLabelText('금형')).toHaveValue('SYN-MOLD-01 · 합성 금형 A');
@@ -219,7 +219,7 @@ describe('ItemResourceMapFormDialog — 저장', () => {
     await user.click(screen.getByRole('button', { name: '저장' }));
 
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByText('설비나 금형 중 하나는 골라야 합니다.')).toBeInTheDocument();
+    expect(screen.getByText('설비나 금형 중 하나 이상 선택해 주세요.')).toBeInTheDocument();
   });
 
   it('금형만 골라도 저장한다', async () => {
@@ -239,7 +239,7 @@ describe('ItemResourceMapFormDialog — 저장', () => {
     await user.click(screen.getByRole('button', { name: '저장' }));
     await pickFrom(user, '설비', 'SYN-EQ-03');
 
-    expect(screen.queryByText('설비나 금형 중 하나는 골라야 합니다.')).not.toBeInTheDocument();
+    expect(screen.queryByText('설비나 금형 중 하나 이상 선택해 주세요.')).not.toBeInTheDocument();
   });
 
   it('이미 있는 조합이면 저장하지 않는다', async () => {
@@ -250,7 +250,7 @@ describe('ItemResourceMapFormDialog — 저장', () => {
     await user.click(screen.getByRole('button', { name: '저장' }));
 
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByText(/같은 공정·설비·금형 줄이 이미 있습니다/)).toBeInTheDocument();
+    expect(screen.getByText(/공정, 설비, 금형이 같은 행이 이미 있습니다/)).toBeInTheDocument();
   });
 
   it('수정 창은 고친 것이 없으면 저장이 닫혀 있다', async () => {
@@ -281,7 +281,7 @@ describe('ItemResourceMapFormDialog — 생산 전환 시간(서버 #1216)', () 
     await user.type(moldChange, '1500');
     await user.click(screen.getByRole('button', { name: '저장' }));
     expect(onSave).not.toHaveBeenCalled();
-    expect(screen.getByText('0~1440 사이의 정수(분)로 입력하세요.')).toBeVisible();
+    expect(screen.getByText('0~1440 사이의 정수(분)로 입력해 주세요.')).toBeVisible();
     await user.clear(moldChange);
     await user.type(moldChange, '45');
     await user.click(screen.getByRole('button', { name: '저장' }));

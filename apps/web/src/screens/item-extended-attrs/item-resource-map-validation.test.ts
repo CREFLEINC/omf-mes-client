@@ -24,7 +24,7 @@ describe('validateItemResourceMap', () => {
 
   it('설비·금형이 둘 다 비면 설비 칸에 오류가 난다', () => {
     expect(validateItemResourceMap(values(), [], null)).toEqual({
-      equipmentId: '설비나 금형 중 하나는 골라야 합니다.',
+      equipmentId: '설비나 금형 중 하나 이상 선택해 주세요.',
     });
   });
 
@@ -37,7 +37,7 @@ describe('validateItemResourceMap', () => {
     for (const bad of ['-1', '1.5', 'abc']) {
       expect(
         validateItemResourceMap(values({ ...base, priorityNo: bad }), [], null).priorityNo,
-      ).toBe('0 이상의 정수로 입력하세요.');
+      ).toBe('0 이상의 정수로 입력해 주세요.');
     }
     expect(validateItemResourceMap(values({ ...base, priorityNo: '0' }), [], null)).toEqual({});
   });
@@ -49,7 +49,7 @@ describe('validateItemResourceMap', () => {
       null,
     );
 
-    expect(errors.moldId).toMatch(/같은 공정·설비·금형 줄이 이미 있습니다/);
+    expect(errors.moldId).toMatch(/공정, 설비, 금형이 같은 행이 이미 있습니다/);
   });
 
   it('빈 공정끼리도 같은 조합으로 센다', () => {
@@ -78,14 +78,14 @@ describe('restateItemResourceMapError', () => {
         code: 'REQUIRED',
         message: '서버 문구',
       }),
-    ).toBe('설비나 금형 중 하나는 골라야 합니다.');
+    ).toBe('설비나 금형 중 하나 이상 선택해 주세요.');
     expect(
       restateItemResourceMapError({
         scope: 'screen',
         code: 'UNIQUE_VIOLATION',
         message: '서버 문구',
       }),
-    ).toMatch(/같은 공정·설비·금형 줄이 이미 있습니다/);
+    ).toMatch(/공정, 설비, 금형이 같은 행이 이미 있습니다/);
   });
 
   it('배너로 가는 화면 범위 중복도 되말하고 나머지는 그대로 둔다', () => {
@@ -104,7 +104,7 @@ describe('restateItemResourceMapError', () => {
       errors: [
         {
           code: 'UNIQUE_VIOLATION',
-          message: expect.stringMatching(/같은 공정·설비·금형 줄이 이미 있습니다/),
+          message: expect.stringMatching(/공정, 설비, 금형이 같은 행이 이미 있습니다/),
         },
         { code: 'SOMETHING_ELSE', message: '서버 다른 문구' },
       ],

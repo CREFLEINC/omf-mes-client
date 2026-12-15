@@ -7,7 +7,7 @@ export const itemExtendedAttrs = {
     uomConversion: '단위 환산',
     resourceMap: '설비·금형',
   },
-  splitter: '끌어서 품목 목록·상세 폭 조절',
+  splitter: '끌어서 품목 목록과 상세 폭 조절',
   listCollapse: '품목 목록 접기',
   listExpand: '품목 목록 펼치기',
   pickItem: (itemCode: string): string => `${itemCode} 선택`,
@@ -44,12 +44,12 @@ export const itemExtendedAttrs = {
   optionsLoadFailed: '선택 목록을 불러오지 못했습니다. 지금 저장된 값만 표시됩니다.',
   empty: {
     beyondLastTitle: '이 쪽에는 결과가 없습니다',
-    beyondLastDescription: '첫 쪽으로 이동하세요.',
+    beyondLastDescription: '첫 쪽으로 이동해 주세요.',
     noneTitle: '표시할 품목이 없습니다',
-    noneDescription: '품목은 외부 시스템에서 받아옵니다. 원본 시스템에 자료가 있는지 확인하세요.',
+    noneDescription: '품목은 ERP에서 받아옵니다. ERP에 품목이 등록되어 있는지 확인해 주세요.',
     noMatchTitle: '조건에 맞는 품목이 없습니다',
-    noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
-    notSelected: '품목을 선택하세요',
+    noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회해 주세요.',
+    notSelected: '품목을 선택해 주세요',
     notSelectedDescription: '목록에서 선택하면 상세 정보가 표시됩니다.',
   },
   values: {
@@ -77,8 +77,8 @@ export const itemExtendedAttrs = {
     },
     groups: {
       lot: 'LOT 기본값',
-      shelfLife: '유효기한·선출',
-      inventory: '검사·재고',
+      shelfLife: '유효기한 및 선출',
+      inventory: '검사 및 재고',
     },
     fields: {
       nameKo: '품목명(한국어)',
@@ -106,9 +106,9 @@ export const itemExtendedAttrs = {
       packages: '개',
     },
     defaultPackageCountNote:
-      '자재 관리 LOT 하나에 든 패키징 개수. 자재 LOT 기본크기 ÷ 패키징 수량이 소수 1자리까지 떨어져야 합니다. 둘 다 비우면 패키징 없이 만듭니다.',
+      '자재 관리 LOT 하나에 들어가는 패키징 개수입니다. 자재 LOT 기본크기를 이 수량으로 나눈 값이 소수 첫째 자리에서 끝나야 합니다. 패키징 단위와 수량을 모두 비우면 패키징 없이 LOT을 만듭니다.',
     inspectionRequiredSyncNote:
-      '검사 기준의 IQC ‘기본 생략’과 함께 바뀝니다. 이 품목의 IQC 검사 기준에 오늘 적용되는 확정 버전이 없으면 입하 때 검사가 생략됩니다.',
+      '검사 기준의 IQC 기본 생략 설정과 함께 바뀝니다. 이 품목에 오늘 적용되는 확정 IQC 검사 기준이 없으면 입하 때 검사를 생략합니다.',
     iqcPlanMissing: '확정된 IQC 검사 기준이 없어 입하 시 검사를 생략합니다.',
     openIqcPlan: '검사 기준 등록',
     openIqcPlanSaveFirst: '저장한 뒤 이동할 수 있습니다.',
@@ -118,15 +118,15 @@ export const itemExtendedAttrs = {
     validation: {
       required: '필수 입력 항목입니다.',
       codeTooLong: '코드는 50자를 넘을 수 없습니다.',
-      shelfLifeDaysRequired: '유효기한 관리를 켜면 유효기한(일)을 입력해야 합니다.',
-      shelfLifeDaysInvalid: '유효기한(일)은 0 이상의 정수로 입력하세요.',
-      openedShelfLifeHoursInvalid: '개봉 후 유효시간(시간)은 1 이상의 정수로 입력하세요.',
-      defaultLotStorageUomInvalid: 'LOT 보관 단위 기본값을 다시 선택하세요.',
-      defaultProductionLotSizeInvalid: 'LOT 기본크기는 숫자로 입력하세요.',
-      packagePair: '패키징 단위와 LOT 당 패키징 수량은 함께 넣거나 함께 비워 주세요',
-      packageCountInvalid: 'LOT 당 패키징 수량은 1 이상의 정수로 입력하세요.',
+      shelfLifeDaysRequired: '유효기한 관리를 사용하면 유효기한(일)을 입력해 주세요.',
+      shelfLifeDaysInvalid: '유효기한(일)은 0 이상의 정수로 입력해 주세요.',
+      openedShelfLifeHoursInvalid: '개봉 후 유효시간(시간)은 1 이상의 정수로 입력해 주세요.',
+      defaultLotStorageUomInvalid: 'LOT 보관 단위 기본값을 다시 선택해 주세요.',
+      defaultProductionLotSizeInvalid: 'LOT 기본크기는 숫자로 입력해 주세요.',
+      packagePair: '패키징 단위와 LOT 당 패키징 수량은 함께 입력하거나 함께 비워 주세요.',
+      packageCountInvalid: 'LOT 당 패키징 수량은 1 이상의 정수로 입력해 주세요.',
       packageNotDivisible:
-        '패키징 수량이 부적합 합니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해주세요.',
+        '패키징 수량이 올바르지 않습니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해 주세요.',
     },
   },
   uomConversion: {
@@ -141,8 +141,8 @@ export const itemExtendedAttrs = {
       edit: '편집',
     },
     placeholders: {
-      fromUom: '변환 전 단위를 고르세요',
-      toUom: '변환 후 단위를 고르세요',
+      fromUom: '변환 전 단위를 선택하세요',
+      toUom: '변환 후 단위를 선택하세요',
       conversionRate: '환산 비율을 입력하세요',
     },
     values: {
@@ -155,28 +155,29 @@ export const itemExtendedAttrs = {
     },
     actionReasons: {
       saveBlockedByDuplicate:
-        '저장할 수 없습니다. 변환 전·변환 후·유효 시작이 같은 줄이 둘 이상 있습니다. 겹친 줄을 고치거나 지운 뒤 저장하세요.',
+        '변환 전 단위, 변환 후 단위, 유효 시작이 같은 행이 둘 이상 있어 저장할 수 없습니다. 중복된 행을 수정하거나 삭제한 뒤 저장해 주세요.',
     },
     loading: {
       list: '단위 환산을 불러오는 중',
     },
     empty: {
       noneTitle: '등록된 단위 환산이 없습니다',
-      noneDescription: '「환산 추가」로 줄을 만든 뒤 저장하세요.',
+      noneDescription: '환산 추가로 행을 추가한 뒤 저장해 주세요.',
     },
     dialog: {
       addTitle: '단위 환산 추가',
       editTitle: '단위 환산 수정',
       confirm: '확인',
-      notSavedNotice: '확인한 뒤 「저장」을 눌러야 저장됩니다.',
+      notSavedNotice: '확인을 누른 뒤 저장 버튼을 눌러야 저장됩니다.',
     },
     validation: {
       required: '필수 입력 항목입니다.',
       sameUom: '변환 전 단위와 변환 후 단위는 서로 달라야 합니다.',
-      conversionRateInvalid: '환산 비율은 0보다 큰 수로 입력하세요.',
-      validRangeReversed: '유효 종료는 유효 시작과 같거나 뒤여야 합니다.',
-      duplicateKey: '변환 전·변환 후·유효 시작이 같은 줄이 이미 있습니다.',
-      duplicateInList: '변환 전·변환 후·유효 시작이 같은 줄이 있습니다. 겹친 줄을 정리하세요.',
+      conversionRateInvalid: '환산 비율은 0보다 큰 수로 입력해 주세요.',
+      validRangeReversed: '유효 종료는 유효 시작과 같거나 이후여야 합니다.',
+      duplicateKey: '변환 전 단위, 변환 후 단위, 유효 시작이 같은 행이 이미 있습니다.',
+      duplicateInList:
+        '변환 전 단위, 변환 후 단위, 유효 시작이 같은 행이 있습니다. 중복된 행을 정리해 주세요.',
     },
   },
   itemResourceMap: {
@@ -223,23 +224,23 @@ export const itemExtendedAttrs = {
     },
     empty: {
       noneTitle: '등록된 설비·금형이 없습니다',
-      noPlant: '공장을 고르세요',
+      noPlant: '공장을 선택해 주세요',
     },
     dialog: {
-      addTitle: (plant: string): string => `설비·금형 추가 · ${plant}`,
-      editTitle: (plant: string): string => `설비·금형 수정 · ${plant}`,
+      addTitle: (plant: string): string => `설비·금형 추가 (${plant})`, // ui-check-ignore: C-13 탭 이름(설비·금형)
+      editTitle: (plant: string): string => `설비·금형 수정 (${plant})`, // ui-check-ignore: C-13 탭 이름(설비·금형)
     },
     validation: {
       required: '필수 입력 항목입니다.',
-      equipmentOrMold: '설비나 금형 중 하나는 골라야 합니다.',
-      priorityNoInvalid: '0 이상의 정수로 입력하세요.',
-      minutesInvalid: '0~1440 사이의 정수(분)로 입력하세요.',
-      duplicate: '같은 공정·설비·금형 줄이 이미 있습니다.',
+      equipmentOrMold: '설비나 금형 중 하나 이상 선택해 주세요.',
+      priorityNoInvalid: '0 이상의 정수로 입력해 주세요.',
+      minutesInvalid: '0~1440 사이의 정수(분)로 입력해 주세요.',
+      duplicate: '공정, 설비, 금형이 같은 행이 이미 있습니다.',
     },
   },
   bom: {
-    paneTitle: '자재 명세서 목록',
-    detailPaneTitle: '자재 명세서 정보',
+    paneTitle: 'BOM 목록',
+    detailPaneTitle: 'BOM 정보',
     fields: {
       bomCode: 'BOM 코드',
       bomVersion: 'Rev',
@@ -259,19 +260,17 @@ export const itemExtendedAttrs = {
       setDefaultRow: (name: string): string => `${name} 기본으로 지정`,
     },
     actionReasons: {
-      alreadyDefault:
-        '기본 지정은 이 자재 명세서가 이미 기본이라 할 수 없습니다. 기본을 옮기려면 다른 줄에서 지정하세요.',
+      alreadyDefault: '이미 기본 BOM입니다. 기본을 바꾸려면 다른 BOM을 기본으로 지정해 주세요.',
     },
     loading: {
-      list: '자재 명세서를 불러오는 중',
+      list: 'BOM을 불러오는 중',
     },
     empty: {
-      noneTitle: '등록된 자재 명세서가 없습니다',
-      noneDescription:
-        '자재 명세서는 외부 시스템에서 받아옵니다. 원본 시스템에 자료가 있는지 확인하세요.',
-      notSelected: '위에서 자재 명세서를 고르면 여기에 그 내용과 구성품이 보입니다',
-      noMatchTitle: '조건에 맞는 자재 명세서가 없습니다',
-      noMatchDescription: '조건을 풀거나 바꾼 뒤 다시 조회하세요.',
+      noneTitle: '등록된 BOM이 없습니다',
+      noneDescription: 'BOM은 ERP에서 받아옵니다. ERP에 BOM이 등록되어 있는지 확인해 주세요.',
+      notSelected: '위에서 BOM을 선택하면 BOM 정보와 구성품이 표시됩니다',
+      noMatchTitle: '조건에 맞는 BOM이 없습니다',
+      noMatchDescription: '조건을 변경한 뒤 다시 조회해 주세요.',
     },
     filters: {
       codeSearchLabel: 'BOM 코드 검색',
@@ -280,8 +279,8 @@ export const itemExtendedAttrs = {
       chipRemoveCode: 'BOM 코드 조건 제거',
     },
     dialog: {
-      setDefaultTitle: '기본 자재 명세서 지정',
-      setDefaultDescription: '같은 품목의 기존 기본 자재 명세서는 자동으로 해제됩니다.',
+      setDefaultTitle: '기본 BOM 지정',
+      setDefaultDescription: '같은 품목의 기존 기본 BOM은 자동으로 해제됩니다.',
       setDefaultConfirm: '기본으로 지정',
     },
     actionsColumn: {
@@ -289,7 +288,7 @@ export const itemExtendedAttrs = {
     },
   },
   bomTab: {
-    splitter: '끌어서 모품목 목록·BOM 폭 조절',
+    splitter: '끌어서 모품목 목록과 BOM 폭 조절',
     listCollapse: '모품목 목록 접기',
     listExpand: '모품목 목록 펼치기',
     parentFacts: '모품목 상세',
@@ -309,13 +308,13 @@ export const itemExtendedAttrs = {
       isMandatory: '필수',
     },
     tree: {
-      depthLimit: '더 깊은 단계는 펴지 않습니다',
+      depthLimit: '더 깊은 단계는 펼치지 않습니다',
       retry: (label: string): string => `${label} 하위 구성 다시 불러오기`,
       expand: (label: string): string => `${label} 펼치기`,
       collapse: (label: string): string => `${label} 접기`,
       loading: '불러오는 중',
       failed: '하위 구성을 불러오지 못했습니다',
-      cycle: '위 단계와 같은 품목',
+      cycle: '상위 단계와 같은 품목',
     },
     values: {
       yes: '예',
@@ -332,7 +331,7 @@ export const itemExtendedAttrs = {
     empty: {
       parentsBeyondLast: '이 쪽에는 모품목이 없습니다',
       noParentsTitle: '조건에 맞는 모품목이 없습니다',
-      noParentTitle: '모품목을 고르세요',
+      noParentTitle: '모품목을 선택해 주세요',
       noBomTitle: '이 품목에는 BOM 이 없습니다',
     },
   },
@@ -342,14 +341,14 @@ export const itemExtendedAttrs = {
       sequence: '순서',
       componentItem: '구성품',
       requiredQty: '소요량',
-      scrapRate: '스크랩률',
+      scrapRate: '손실률',
       isMandatory: '필수',
       process: '투입 공정',
-      extensions: '확장 표시',
+      extensions: '추가 설정',
       edit: '편집',
       routingOperation: '투입 공정',
       actualUseProcess: '실사용 공정',
-      lotTraceRequired: 'LOT 추적 강제',
+      lotTraceRequired: 'LOT 추적 필수',
       backflushAllowed: '백플러시 허용',
     },
     values: {
@@ -359,7 +358,7 @@ export const itemExtendedAttrs = {
       process: (registered: string, actual: string): string => `${registered} · ${actual}`,
       lotTraceRequired: 'LOT 추적',
       backflushAllowed: '백플러시',
-      unassigned: '지정 안 함',
+      unassigned: '미지정',
       routingOperation: (version: number, position: number, name: string): string =>
         `Rev ${String(version)} · ${String(position)}. ${name}`,
     },
@@ -367,7 +366,7 @@ export const itemExtendedAttrs = {
       editRow: (name: string): string => `${name} 투입 설정`,
     },
     actionReasons: {
-      routingOperationEmpty: '등록된 공정 흐름이 없어 고를 수 없습니다.',
+      routingOperationEmpty: '등록된 라우팅 공정이 없어 선택할 수 없습니다.',
     },
     loading: {
       list: '구성품을 불러오는 중',
@@ -375,13 +374,11 @@ export const itemExtendedAttrs = {
     },
     dialog: {
       title: '구성품 투입 설정',
-      originNotice:
-        '원본 열은 외부 시스템이 소유해 여기서 바꿀 수 없습니다. 아래 네 가지만 저장됩니다.',
+      originNotice: 'ERP에서 받은 항목은 여기서 수정할 수 없습니다. 아래 네 항목만 저장됩니다.',
     },
     empty: {
       noneTitle: '등록된 구성품이 없습니다',
-      noneDescription:
-        '구성품은 외부 시스템에서 받아옵니다. 원본 시스템에 자료가 있는지 확인하세요.',
+      noneDescription: '구성품은 ERP에서 받아옵니다. ERP에 구성품이 등록되어 있는지 확인해 주세요.',
     },
     itemNamesLoadFailed: '구성품 이름을 불러오지 못했습니다. 편집에는 영향이 없습니다.',
   },

@@ -47,7 +47,7 @@ describe('ItemAttrsPane — 폼 구성', () => {
     renderPane();
 
     expect(screen.queryByRole('rowgroup', { name: '다국어 명칭' })).not.toBeInTheDocument();
-    for (const name of ['LOT 기본값', '유효기한·선출', '검사·재고']) {
+    for (const name of ['LOT 기본값', '유효기한 및 선출', '검사 및 재고']) {
       expect(screen.getByRole('rowgroup', { name })).toBeInTheDocument();
     }
   });
@@ -234,7 +234,7 @@ describe('US5-1 ItemAttrsPane — 패키징 기본값 두 칸', () => {
 
   it('US5-3 나누지 못하는 오류를 LOT 당 패키징 수량 칸 아래에 낸다', () => {
     const message =
-      '패키징 수량이 부적합 합니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해주세요.';
+      '패키징 수량이 올바르지 않습니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해 주세요.';
     renderPane({ itemTypeCode: 'RAW_MATERIAL', fieldErrors: { defaultPackageCount: message } });
 
     expect(screen.getByText(message)).toBeInTheDocument();
@@ -247,7 +247,7 @@ describe('US5-1 ItemAttrsPane — 패키징 기본값 두 칸', () => {
     ['100', '30', false],
   ])('US5-3 Q15 기본크기 %s ÷ 패키징 수량 %s — 통과 %s', (size, count, ok) => {
     const message =
-      '패키징 수량이 부적합 합니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해주세요.';
+      '패키징 수량이 올바르지 않습니다. 자재 LOT 기본크기를 정확히 나눌 수 있는 값을 입력해 주세요.';
     const values = {
       ...itemToAttrsFormValues(itemFixtures[0]!),
       defaultProductionLotSize: size,
@@ -266,12 +266,12 @@ describe('US5-1 ItemAttrsPane — 패키징 기본값 두 칸', () => {
 
   it('US5-3 LOT 당 패키징 수량 도움말은 소수 1자리 규칙을 말한다', () => {
     expect(messages.itemExtendedAttrs.attrs.defaultPackageCountNote).toContain(
-      '자재 LOT 기본크기 ÷ 패키징 수량이 소수 1자리까지 떨어져야 합니다.',
+      '자재 LOT 기본크기를 이 수량으로 나눈 값이 소수 첫째 자리에서 끝나야 합니다.',
     );
   });
 
   it('US5-2 패키징 단위 칸의 오류도 낸다', () => {
-    const message = '패키징 단위와 LOT 당 패키징 수량은 함께 넣거나 함께 비워 주세요';
+    const message = '패키징 단위와 LOT 당 패키징 수량은 함께 입력하거나 함께 비워 주세요.';
     renderPane({ itemTypeCode: 'RAW_MATERIAL', fieldErrors: { defaultPackageUomId: message } });
 
     expect(screen.getByText(message)).toBeInTheDocument();

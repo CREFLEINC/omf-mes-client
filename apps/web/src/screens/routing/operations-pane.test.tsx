@@ -12,7 +12,7 @@ const DRAFTS = toOperationDrafts(routingOperationFixtures);
 const PROCESS_LABELS: Record<string, string> = { '9001': '사출', '9002': '조립' };
 
 const OPERATIONS_LOCK_REASON =
-  '공정 라인은 작성중 Rev에서만 고칠 수 있습니다. 바꾸려면 「신규 Rev 발행」을 누르세요.';
+  '공정 라인은 작성중 Rev에서만 수정할 수 있습니다. 수정하려면 신규 Rev를 발행해 주세요.';
 
 const renderPane = (overrides: Partial<OperationsPaneProps> = {}) => {
   const props: OperationsPaneProps = {
@@ -63,12 +63,12 @@ describe('OperationsPane', () => {
     if (first === undefined) throw new Error('픽스처 공정이 없다');
     renderPane({ drafts: [{ ...first, materialInputManaged: false }, ...rest] });
 
-    expect(within(bodyRows()[0] as HTMLElement).getByText('자재 스캔 안 씀')).toBeInTheDocument();
+    expect(within(bodyRows()[0] as HTMLElement).getByText('자재 스캔 미사용')).toBeInTheDocument();
     expect(messages.routing.operationFlags.materialInputManaged).toBe('자재 투입 스캔');
     expect(vi18n.routing.operationFlags.materialInputManaged).toBe('Quét nạp vật tư');
     expect(vi18n.routing.values.inputScanOff).toBe('Không quét vật tư');
     expect(messages.routing.values.inputScanUsed).toBe('사용');
-    expect(messages.routing.values.inputScanNotUsed).toBe('스캔 안 함');
+    expect(messages.routing.values.inputScanNotUsed).toBe('미사용');
   });
 
   it('공정과 공정명을 다른 열로 낸다', () => {
@@ -134,7 +134,7 @@ describe('OperationsPane', () => {
   it('Rev를 고르기 전에는 선택 안내만 낸다', () => {
     renderPane({ isRevisionSelected: false, drafts: [] });
 
-    expect(screen.getByText('개정을 선택하세요')).toBeInTheDocument();
+    expect(screen.getByText('Rev를 선택하세요')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 
@@ -252,13 +252,13 @@ describe('OperationsPane — 편집', () => {
     renderPane({
       isDirty: true,
       saveBlockedReason:
-        '공정 저장은 Routing 정보에 저장하지 않은 변경이 있으면 할 수 없습니다. 먼저 저장하거나 취소하세요.',
+        'Routing 정보에 저장하지 않은 변경이 있어 공정을 저장할 수 없습니다. 먼저 저장하거나 취소해 주세요.',
     });
 
     expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
     expect(
       screen.getByText(
-        '공정 저장은 Routing 정보에 저장하지 않은 변경이 있으면 할 수 없습니다. 먼저 저장하거나 취소하세요.',
+        'Routing 정보에 저장하지 않은 변경이 있어 공정을 저장할 수 없습니다. 먼저 저장하거나 취소해 주세요.',
       ),
     ).toBeInTheDocument();
   });

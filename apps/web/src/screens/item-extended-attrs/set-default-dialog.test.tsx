@@ -27,7 +27,7 @@ describe('SetDefaultDialog', () => {
     renderDialog();
 
     expect(
-      screen.getByText('같은 품목의 기존 기본 자재 명세서는 자동으로 해제됩니다.'),
+      screen.getByText('같은 품목의 기존 기본 BOM은 자동으로 해제됩니다.'),
     ).toBeInTheDocument();
   });
 

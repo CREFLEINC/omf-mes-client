@@ -68,7 +68,7 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     alreadyDisposed: 'Thiết bị đo này đã thanh lý.',
     disposedNoEdit: 'Không thể sửa thiết bị đo đã thanh lý.',
     disposeUnavailable:
-      'Danh sách giá trị trạng thái tài sản chưa sẵn sàng nên chưa thể xử lý thanh lý.',
+      'Mã trạng thái tài sản không có giá trị thanh lý nên không thể xử lý thanh lý.',
   },
   retire: {
     deactivateTitle: 'Ngừng sử dụng thiết bị đo',
@@ -76,16 +76,14 @@ export const gaugeMaster: Translated<typeof ko.gaugeMaster> = {
     deactivateQuestion: 'Bạn có muốn ngừng sử dụng thiết bị đo này không?',
     deactivateImpact:
       'Bản ghi hiệu chuẩn mà thiết bị đo này để lại vẫn còn nguyên, chỉ bị bỏ khỏi danh sách khi chọn mới.',
-    deactivateNotReversibleHere:
-      'Không xóa. Nhưng màn hình này không có cách bật lại, muốn hoàn tác thì phải nhờ người phụ trách.',
+    deactivateNotReversibleHere: 'Không xóa. Muốn dùng lại, hãy nhờ người phụ trách.',
     deactivateConfirm: 'Ngừng sử dụng',
     disposeTitle: 'Thanh lý thiết bị đo',
     disposeCaption: 'Đối tượng thanh lý',
     disposeQuestion: 'Bạn có muốn thanh lý thiết bị đo này không?',
     disposeImpact:
       'Đây là xử lý khác với ngừng sử dụng. Ngừng sử dụng là ẩn khỏi danh sách, còn thanh lý là tài sản đã kết thúc.',
-    disposeNotReversible:
-      'Không thể hoàn tác. Sau khi thanh lý thì tải lại cũng không mở được chỉnh sửa.',
+    disposeNotReversible: 'Không thể hoàn tác. Sau khi thanh lý sẽ không thể chỉnh sửa.',
     disposeConfirm: 'Xử lý thanh lý',
     target: (label: string): string => `Xử lý ${label}.`,
     targetName: (name: string): string => `Tên thiết bị đo: ${name}`,
