@@ -13,6 +13,8 @@ export const deviceRegistration = {
     start: 'QR 촬영으로 돌아가기',
     preparing: '카메라를 준비하는 중입니다',
     unsupported: '이 기기에서 카메라 인식을 쓸 수 없습니다',
+    failed: '카메라를 잠시 쓸 수 없습니다',
+    stalled: '카메라 화면이 검게 보이면 다시 시도해 주세요',
     denied: '카메라 권한이 없어 등록 QR을 읽을 수 없습니다',
   },
   localNetwork: {
