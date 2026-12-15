@@ -220,6 +220,22 @@ describe('WorkOrderCloseAction — 보내는 순서', () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toMatchObject({ path: CLOSE, body: {} });
   });
+  it('마감하면 POP 작업지시 목록을 다시 읽어 마감한 W/O 가 「진행」으로 남지 않는다 (omf-all-around#500)', async () => {
+    const writes: Recorded[] = [];
+    const user = userEvent.setup();
+    const { queryClient } = renderAction(routes(writes, {}));
+    const listKey = ['work-start', 'work-orders', 'cached'];
+    queryClient.setQueryData(listKey, { items: [] });
+
+    const dialog = await openDialog(user);
+    await within(dialog).findByText(t.judgments.NORMAL);
+    await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
+    await user.click(confirmOf(dialog));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    await waitFor(() => expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true));
+  });
+
   it('초과면 마감 사유를 선택 창에서 고르고 그 사유만 보낸다', async () => {
     const writes: Recorded[] = [];
     const user = userEvent.setup();
