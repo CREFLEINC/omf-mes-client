@@ -1,7 +1,16 @@
-import { IconButton, Table, type Column } from '@crefle/web-ui';
+import { Checkbox, IconButton, Table, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
+import { Select } from '../../patterns/select';
+import {
+  bundleOf,
+  FLAG_BUNDLES,
+  FLAG_KEYS,
+  flagLabel,
+  type FlagBundle,
+  type FlagKey,
+} from './flags';
 import type { ProcessRowView } from './types';
 
 const t = messages.terminalProcessMap;
@@ -11,6 +20,8 @@ export interface ProcessGridProps {
   rowErrors: ReadonlyMap<number, string>;
   disabled: boolean;
   onRemove: (processId: number) => void;
+  onBundleChange: (processId: number, bundle: Exclude<FlagBundle, 'custom'>) => void;
+  onFlagToggle: (processId: number, key: FlagKey) => void;
   labelOf?: (row: ProcessRowView) => string;
   empty?: ReactNode;
 }
@@ -20,9 +31,16 @@ export const ProcessGrid = ({
   rowErrors,
   disabled,
   onRemove,
+  onBundleChange,
+  onFlagToggle,
   labelOf = (row) => row.processName,
   empty,
 }: ProcessGridProps) => {
+  const [customOpen, setCustomOpen] = useState<ReadonlySet<number>>(new Set());
+  const bundleOptions = FLAG_BUNDLES.map((bundle) => ({
+    value: bundle,
+    label: t.grid.bundles[bundle],
+  }));
   const columns: Column<ProcessRowView>[] = [
     {
       key: 'process',
@@ -37,6 +55,51 @@ export const ProcessGrid = ({
             {label}
             <span className="field-error">{error}</span>
           </span>
+        );
+      },
+    },
+    {
+      key: 'functions',
+      header: t.grid.functions,
+      width: '50%',
+      render: (row) => {
+        const bundle = bundleOf(row);
+        const shown = bundle === 'custom' || customOpen.has(row.processId) ? 'custom' : bundle;
+        return (
+          <div className="terminal-map-functions">
+            <Select
+              aria-label={t.grid.functionsOf(labelOf(row))}
+              options={bundleOptions}
+              value={shown}
+              disabled={disabled}
+              onChange={(value) => {
+                const next = new Set(customOpen);
+                if (value === 'custom') {
+                  next.add(row.processId);
+                } else {
+                  next.delete(row.processId);
+                  onBundleChange(row.processId, value as Exclude<FlagBundle, 'custom'>);
+                }
+                setCustomOpen(next);
+              }}
+            />
+            {shown === 'custom' && (
+              <div className="terminal-map-function-checks">
+                {FLAG_KEYS.map((key) => (
+                  <Checkbox
+                    key={key}
+                    checked={row[key]}
+                    disabled={disabled}
+                    onChange={() => {
+                      onFlagToggle(row.processId, key);
+                    }}
+                  >
+                    {flagLabel(key)}
+                  </Checkbox>
+                ))}
+              </div>
+            )}
+          </div>
         );
       },
     },

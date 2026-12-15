@@ -6,7 +6,9 @@ import { SaveErrorBanner } from '../../patterns/master';
 import {
   addProcesses,
   removeProcess,
+  setBundle,
   splitRowErrors,
+  toggleFlag,
   toReplaceBody,
   type GridDraft,
 } from './grid-draft';
@@ -381,6 +383,12 @@ export const TerminalCreateWizard = ({
                 disabled={isBusy || createdId !== null}
                 onRemove={(processId) => {
                   setGrid(removeProcess(grid, processId));
+                }}
+                onBundleChange={(processId, bundle) => {
+                  setGrid(setBundle(grid, processId, bundle));
+                }}
+                onFlagToggle={(processId, key) => {
+                  setGrid(toggleFlag(grid, processId, key));
                 }}
                 empty={
                   <EmptyState

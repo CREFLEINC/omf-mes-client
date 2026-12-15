@@ -1,3 +1,21 @@
 .parts-iqc-facts.iqc-inbound-facts.terminal-map-info > .parts-iqc-fact {
   flex: 1 1 auto;
 }
+
+.terminal-map-functions {
+  display: grid;
+  gap: 6px;
+  padding-block: 4px;
+  justify-items: start;
+}
+
+.terminal-map-functions > :first-child {
+  width: min(100%, 13rem);
+}
+
+.terminal-map-function-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  width: 100%;
+  gap: 2px 12px;
+}
