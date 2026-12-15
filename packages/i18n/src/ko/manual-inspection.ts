@@ -29,7 +29,7 @@ export const manualInspection = {
     targetQty: '검사 수량',
     plan: '검사 기준',
     planLoading: '검사 기준을 찾는 중입니다.',
-    noPlan: '기준 없음 · 종합 판정만 입력',
+    noPlan: '검사 기준이 없어 종합 판정만 입력합니다.',
     planNeedsTarget: '품목을 고르면 검사 기준을 찾습니다.',
     planNeedsProcess: '품목과 공정을 고르면 검사 기준을 찾습니다.',
     fileRemove: '파일 빼기',
@@ -65,7 +65,7 @@ export const manualInspection = {
     shipmentRequest: '출하작업지시',
     targetQty: '검사 수량',
     judgedQty: (accepted: string, rejected: string, held: string) =>
-      `합격 ${accepted} · 불합격 ${rejected} · 보류 ${held}`,
+      `합격 ${accepted}, 불합격 ${rejected}, 보류 ${held}`,
     plan: '검사 기준',
     noPlan: '기준 없음',
     inspectedAt: '검사 일시',

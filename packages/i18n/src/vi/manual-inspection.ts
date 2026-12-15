@@ -29,7 +29,7 @@ export const manualInspection = {
     targetQty: 'Số lượng kiểm tra',
     plan: 'Tiêu chuẩn kiểm tra',
     planLoading: 'Đang tìm tiêu chuẩn kiểm tra.',
-    noPlan: 'Không có tiêu chuẩn · chỉ nhập đánh giá tổng',
+    noPlan: 'Không có tiêu chuẩn kiểm tra, chỉ nhập đánh giá tổng.',
     planNeedsTarget: 'Chọn mã hàng để tìm tiêu chuẩn kiểm tra.',
     planNeedsProcess: 'Chọn mã hàng và công đoạn để tìm tiêu chuẩn kiểm tra.',
     fileRemove: 'Bỏ tệp',
@@ -66,7 +66,7 @@ export const manualInspection = {
     shipmentRequest: 'Lệnh xuất hàng',
     targetQty: 'Số lượng kiểm tra',
     judgedQty: (accepted: string, rejected: string, held: string) =>
-      `Đạt ${accepted} · Không đạt ${rejected} · Giữ ${held}`,
+      `Đạt ${accepted}, Không đạt ${rejected}, Giữ ${held}`,
     plan: 'Tiêu chuẩn kiểm tra',
     noPlan: 'Không có tiêu chuẩn',
     inspectedAt: 'Thời gian kiểm tra',
