@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import { EMPTY_ENTRIES, type LookupResult } from './lookups';
+import { localName } from '../../patterns/master-name';
 
 export const MATERIAL_ISSUE_REQUEST_REASON_GROUP_CODE = 'MATERIAL_ISSUE_REQUEST_REASON';
 
@@ -32,7 +33,11 @@ export const useReasonOptions = (): LookupResult => {
 
       return [...data.items]
         .sort((left, right) => left.displayOrder - right.displayOrder)
-        .map((item) => ({ value: item.code, label: item.codeName, isActive: item.isActive }));
+        .map((item) => ({
+          value: item.code,
+          label: localName(item.codeName, item.nameVi),
+          isActive: item.isActive,
+        }));
     },
   });
 

@@ -29,6 +29,7 @@ import {
   type ReplenishmentDetailView,
   type ReplenishmentRequestView,
 } from './types';
+import { localName } from '../../patterns/master-name';
 
 type Plant = components['schemas']['Plant'];
 type PageMeta = components['schemas']['PageMeta'];
@@ -363,7 +364,7 @@ export const useCloseReasons = (): UseQueryResult<CloseReasons> => {
         options: items
           .filter((item) => item.isActive)
           .sort((left, right) => left.displayOrder - right.displayOrder)
-          .map((item) => ({ value: item.code, label: item.codeName })),
+          .map((item) => ({ value: item.code, label: localName(item.codeName, item.nameVi) })),
         names: new Map(items.map((item) => [item.code, item.codeName])),
       };
     },
@@ -408,7 +409,7 @@ export const useVarianceReasons = (): UseQueryResult<Option[]> => {
       ).items
         .filter((item) => item.isActive)
         .sort((left, right) => left.displayOrder - right.displayOrder)
-        .map((item) => ({ value: item.code, label: item.codeName })),
+        .map((item) => ({ value: item.code, label: localName(item.codeName, item.nameVi) })),
   });
 };
 

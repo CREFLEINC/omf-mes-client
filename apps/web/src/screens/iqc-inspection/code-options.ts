@@ -1,4 +1,5 @@
 import type { components } from '@omf-mes/api-client';
+import { localName } from '../../patterns/master-name';
 
 export type CodeValueResponse = components['schemas']['CodeValue'];
 
@@ -21,7 +22,7 @@ export const toCodeOptions = (values: readonly CodeValueResponse[]): CodeOption[
     .sort((left, right) => left.displayOrder - right.displayOrder)
     .map((value) => ({
       value: value.code,
-      label: value.codeName.trim() === '' ? value.code : value.codeName,
+      label: value.codeName.trim() === '' ? value.code : localName(value.codeName, value.nameVi),
     }));
 
 export const isKnownCode = (options: readonly CodeOption[], code: string): boolean =>

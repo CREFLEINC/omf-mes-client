@@ -8,6 +8,7 @@ import { Select } from '../../patterns/select';
 import { FieldLabel } from '../iqc-inspection/field-label';
 import type { OverriddenLot } from './lot-judgment';
 import { judgmentText, lotTail } from './result-list';
+import { localName } from '../../patterns/master-name';
 
 const t = messages.iqcInboundLot.drawer;
 
@@ -40,7 +41,7 @@ export const useReinspectionReasons = (enabled: boolean) => {
       return data.items
         .filter((value) => value.isActive)
         .sort((a, b) => a.displayOrder - b.displayOrder)
-        .map((value) => ({ value: value.code, label: value.codeName }));
+        .map((value) => ({ value: value.code, label: localName(value.codeName, value.nameVi) }));
     },
   });
 };

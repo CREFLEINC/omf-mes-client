@@ -7,6 +7,7 @@ import {
   selectableLookupOptions,
 } from '../../patterns/lookup-display';
 import type { GaugeFilters } from './types';
+import { localName } from '../../patterns/master-name';
 
 export type CodeValue = components['schemas']['CodeValue'];
 
@@ -38,7 +39,7 @@ export const defaultGaugeFilters: GaugeFilters = {
 export const toCodeLabels = (values: readonly CodeValue[]): CodeOption[] =>
   values.map((value) => ({
     value: value.code,
-    label: value.codeName.trim() === '' ? value.code : value.codeName,
+    label: value.codeName.trim() === '' ? value.code : localName(value.codeName, value.nameVi),
   }));
 
 export const ensureOption = (options: CodeOption[], value: string): CodeOption[] =>
