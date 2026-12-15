@@ -141,6 +141,11 @@
   border-right: 0;
 }
 
+.sdr-batch-grid .sdr-batch-spacer td {
+  padding: 0;
+  border: 0;
+}
+
 .sdr-batch-grid td.sdr-batch-ro {
   overflow: hidden;
   padding: 0 var(--space-2);
