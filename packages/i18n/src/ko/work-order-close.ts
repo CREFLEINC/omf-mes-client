@@ -567,6 +567,8 @@ export const workOrderClose = {
         lotPlaceholder: '자재 LOT 번호를 스캔하거나 입력해 주세요',
         lotHint: '같은 품목의 자재 LOT 만 받습니다.',
         lotFind: 'LOT 확인',
+        stockLots: '같은 품목 재고 LOT',
+        noStockLots: '쓸 수 있는 같은 품목 재고 LOT 이 없습니다.',
         lotNotFound: '그 번호의 LOT 이 없습니다.',
         lotLookupFailed: 'LOT 을 확인하지 못했습니다. 다시 시도해 주세요.',
         lotRequired: '자재 LOT 을 확인해 주세요.',

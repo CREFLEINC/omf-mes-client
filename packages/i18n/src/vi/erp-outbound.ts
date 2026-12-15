@@ -22,6 +22,8 @@ export const erpOutbound: Translated<typeof ko.erpOutbound> = {
     items: 'Hạng mục gửi',
     list: 'Danh sách gửi ERP',
     pending: 'Chờ gửi',
+    failed: 'Gửi lỗi',
+    listStatus: 'Loại danh sách gửi',
     detail: 'Chi tiết hạng mục gửi',
   },
   filters: {
@@ -63,7 +65,9 @@ export const erpOutbound: Translated<typeof ko.erpOutbound> = {
     noMatch: 'Không có hạng mục gửi phù hợp điều kiện',
     noInterface: 'Hạng mục này chưa gửi sang ERP',
     noPending: 'Không có bản tin chờ gửi',
+    noFailed: 'Không có bản tin gửi lỗi',
     beyondLast: 'Trang này không có bản tin chờ gửi',
+    beyondLastFailed: 'Trang này không có bản tin gửi lỗi',
   },
   created: {
     label: 'Ngày đăng ký',
@@ -87,6 +91,7 @@ export const erpOutbound: Translated<typeof ko.erpOutbound> = {
   loading: {
     items: 'Đang tải hạng mục gửi',
     pending: 'Đang tải danh sách chờ gửi',
+    failed: 'Đang tải danh sách gửi lỗi',
   },
   values: {
     empty: '—',

@@ -18,7 +18,12 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     noMatch: 'Không có lượt chuyển chờ đến nơi nào chứa LOT này',
     offline: 'Không có kết nối nên không thấy lượt chuyển do máy khác xuất đi.',
   },
-  tabs: { label: 'Chuyển tồn kho', send: 'Gửi đi', receive: 'Nhận' },
+  tabs: {
+    label: 'Chuyển tồn kho',
+    send: 'Gửi đi',
+    receive: 'Nhận',
+    receiveCount: (count: number) => `Nhận ${String(count)}`,
+  },
   scan: {
     label: 'Quét nhãn LOT vật tư',
     prompt: 'Hãy quét nhãn LOT vật tư cần xuất',
@@ -136,6 +141,12 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
   arrive: {
     route: (from: string, to: string) => `${from} → ${to}`,
     lots: 'LOT sẽ đến',
+    checkedOf: (done: number, total: number) => `Đã xác nhận ${String(done)} / ${String(total)}`,
+    checked: 'Đã xác nhận',
+    scanLabel: 'Quét nhãn LOT vật tư cần nhận',
+    scanPrompt: 'Quét lần lượt tất cả nhãn LOT vật tư đã đến',
+    notInTransfer: 'LOT này không thuộc lần chuyển này',
+    needAll: (left: number) => `Còn ${String(left)} LOT chưa xác nhận`,
   },
   summary: {
     count: (count: number) => `${String(count)} LOT`,

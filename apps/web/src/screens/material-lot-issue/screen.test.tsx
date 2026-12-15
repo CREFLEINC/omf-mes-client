@@ -547,6 +547,15 @@ describe('W-01-14 상세 — 탭 넷(피처 014 Q17)', () => {
     expect(pane.queryByRole('button', { name: /라벨|인쇄/ })).not.toBeInTheDocument();
   });
 
+  it('상세를 열어 LOT 이 새로 생기면 목록을 다시 받아 미출력 · 생성 예정 수를 맞춘다', async () => {
+    const { user } = setup();
+    await rowOf('SYN-CAP');
+    const before = pairQueries.length;
+    const pane = await openDetail(user, 'SYN-CAP');
+    await lotTable(pane, 'UNPRINTED');
+    await waitFor(() => expect(pairQueries.length).toBeGreaterThan(before));
+  });
+
   it('고른 줄을 다시 누르면 고르기를 풀고 오른쪽이 「고르세요」로 돌아간다', async () => {
     const { user } = setup();
     await openDetail(user, 'SYN-CAP');

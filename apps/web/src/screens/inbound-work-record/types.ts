@@ -70,7 +70,10 @@ export const materialLotStatus = (
     )
   )
     return { label: s.receiptCancelPending, status: 'warning' };
-  if (lot.goodsReceived === true) return { label: s.received, status: 'success' };
+  if (lot.goodsReceived === true)
+    return inboundStatus === 'FINALIZED'
+      ? { label: s.received, status: 'success' }
+      : { label: s.awaitingFinal, status: 'info' };
   if (lot.dispositionStatusCode === 'IN_PROGRESS')
     return { label: s.dispositionInProgress, status: 'warning' };
   if (lot.statusCode === 'INSPECTION_PENDING')

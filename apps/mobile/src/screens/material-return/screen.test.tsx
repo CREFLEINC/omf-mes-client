@@ -293,6 +293,7 @@ describe('M-01-15 반납 입고', () => {
     await typeQty(user, '20');
     await user.click(screen.getByRole('button', { name: t.pda.next }));
     expect(await screen.findByLabelText(t.pda.location)).toBeTruthy();
+    expect(screen.getByText(t.pda.locationGuide)).toBeTruthy();
     const header = screen.getByRole('group', { name: messages.taskFlow.header.label });
     expect(within(header).getByText('SYN-A100')).toBeTruthy();
     expect(within(header).getByText(LOT_NO)).toBeTruthy();

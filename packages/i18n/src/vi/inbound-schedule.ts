@@ -46,6 +46,7 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
   },
   table: {
     receiptStatus: 'Trạng thái',
+    dueState: 'Hạn giao',
     expectedReceiptDate: 'Hạn giao',
     purchaseOrderNo: 'Số đơn đặt hàng',
     lineNo: 'No.',

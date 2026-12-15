@@ -42,6 +42,16 @@
   flex: 1 1 auto;
 }
 
+.psc-content > .psc-waiting {
+  flex: 1 1 auto;
+}
+
+.psc-waiting-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+}
+
 .psc-tables {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

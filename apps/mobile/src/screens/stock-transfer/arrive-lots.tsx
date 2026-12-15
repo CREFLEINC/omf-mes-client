@@ -1,3 +1,4 @@
+import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { FitName } from '../../patterns/fit-name';
@@ -12,12 +13,16 @@ interface ArriveLotsProps {
   itemOf: (line: StockTransferLine) => { itemCode: string; itemName: string };
   lotNoOf: (line: StockTransferLine) => string | null;
   uomOf: (uomId: number) => string;
+  checked: ReadonlySet<number>;
 }
 
-export const ArriveLots = ({ lines, itemOf, lotNoOf, uomOf }: ArriveLotsProps) => (
+export const ArriveLots = ({ lines, itemOf, lotNoOf, uomOf, checked }: ArriveLotsProps) => (
   <section className="transfer-tally" aria-label={t.arrive.lots}>
     <h2 className="transfer-tally__title">
-      {t.arrive.lots} <span className="transfer-tally__total">{t.tally.total(lines.length)}</span>
+      {t.arrive.lots}{' '}
+      <span className="transfer-tally__total">
+        {t.arrive.checkedOf(lines.filter((line) => checked.has(line.lotId)).length, lines.length)}
+      </span>
     </h2>
     <div className="transfer-tally__box">
       <table className="transfer-tally__table" style={rowNumberStyle(lines.length)}>
@@ -34,11 +39,23 @@ export const ArriveLots = ({ lines, itemOf, lotNoOf, uomOf }: ArriveLotsProps) =
               const lotNo = lotNoOf(line);
 
               return (
-                <tr key={line.stockTransferLineId}>
-                  <td className="transfer-tally__no">{index + 1}</td>
+                <tr
+                  key={line.stockTransferLineId}
+                  data-checked={checked.has(line.lotId) ? 'true' : undefined}
+                >
+                  <td className="transfer-tally__no">
+                    {checked.has(line.lotId) ? (
+                      <>
+                        <Icon name="check" size={18} />
+                        <span className="transfer-tally__hidden">{t.arrive.checked}</span>
+                      </>
+                    ) : (
+                      index + 1
+                    )}
+                  </td>
                   <td className="transfer-tally__item transfer-tally__item--static">
                     <span className="transfer-tally__code">
-                      {item.itemCode}
+                      <span className="transfer-tally__code-text">{item.itemCode}</span>
                       {lotNo === null ? null : (
                         <span className="transfer-tally__lot">{lotTailOf(lotNo)}</span>
                       )}

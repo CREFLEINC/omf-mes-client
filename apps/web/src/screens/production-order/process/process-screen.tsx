@@ -68,6 +68,7 @@ import {
   type StepJudgment,
 } from './process-model';
 import { useAllOrderWorkOrders, useUnreleasedWorkOrders, useWorkOrderReadiness } from './queries';
+import { scopeLines, useProcessLineIds } from './process-lines';
 import {
   ReleaseStep,
   toReleaseFailures,
@@ -304,6 +305,15 @@ export const ProcessWorkspace = ({
     code: line.lineCode,
     name: localName(line.lineName, line.nameVi),
   }));
+  const activePlanLines = planLines.filter(
+    (line) => lines.data?.items.find((item) => item.productionLineId === line.id)?.isActive,
+  );
+  const processLineIds = useProcessLineIds(
+    order.plantId ?? null,
+    (operations.data?.items ?? []).map((operation) => operation.processId),
+  );
+  const [allLines, setAllLines] = useState(false);
+  const lineScope = scopeLines(activePlanLines, processLineIds.data, allLines);
   const lineName = (lineId: number | null) => {
     const line = planLines.find((entry) => entry.id === lineId);
     return line === undefined ? null : named(line.name, line.code);
@@ -903,10 +913,12 @@ export const ProcessWorkspace = ({
               }
               onAdd={() => setAddOpen(true)}
               distributionStartDate={recommendedPlanDate(order.plannedStartDate, plantToday())}
-              distributionLines={planLines.filter(
-                (line) =>
-                  lines.data?.items.find((item) => item.productionLineId === line.id)?.isActive,
-              )}
+              distributionLines={lineScope.shown}
+              lineScope={{
+                allLines,
+                canNarrow: lineScope.canNarrow,
+                onToggle: () => setAllLines((value) => !value),
+              }}
               distributionDecimalScale={uoms.decimalScaleOf?.(order.uomId)}
               distributionIdentity={{
                 orderNo: displayErpOrderNo(order),
@@ -1277,17 +1289,11 @@ export const ProcessWorkspace = ({
               remaining: planQuantities(order.orderQty, order.confirmedPlanQty, editor.rows)
                 .remaining,
               decimalScale: uoms.decimalScaleOf?.(order.uomId),
-              lines: planLines.filter(
-                (line) =>
-                  lines.data?.items.find((item) => item.productionLineId === line.id)?.isActive,
-              ),
+              lines: lineScope.shown,
               defaults: manualPlanDefaults(
                 order,
                 editor.rows,
-                planLines.filter(
-                  (line) =>
-                    lines.data?.items.find((item) => item.productionLineId === line.id)?.isActive,
-                ),
+                lineScope.shown,
                 { bomId: draftBomId, routingId },
                 plantToday(),
               ),

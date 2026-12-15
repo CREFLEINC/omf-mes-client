@@ -1,12 +1,12 @@
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 
 import { usePopIdentity } from '../../patterns/pop-identity';
 import {
   PuActionBar,
   PuButton,
-  PuEmpty,
   PuNote,
   PuScanField,
   PuScreen,
@@ -35,7 +35,7 @@ import {
   useLookupShipmentRequest,
   useOpenedShipmentRequest,
 } from './queries';
-import { SearchDialog } from './search-dialog';
+import { SearchDialog, WaitingRequests } from './search-dialog';
 import './uniform.css';
 
 const t = messages.popShipmentComplete;
@@ -156,6 +156,17 @@ export const PopShipmentCompleteScreen = () => {
     open(directCodeOf(typed), 'direct', false, undefined, typed);
     inputRef.current?.focus();
   };
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const passedNo = useRef(searchParams.get('no')?.trim() ?? '');
+  useEffect(() => {
+    const no = passedNo.current;
+    if (no === '') return;
+    passedNo.current = '';
+    setSearchParams({}, { replace: true });
+    open(directCodeOf(no), 'direct', false, undefined, no);
+    /* eslint-disable-next-line react-hooks/exhaustive-deps -- 들어올 때 받은 요청서 번호로 한 번만 연다. */
+  }, []);
 
   const openedCode =
     view.kind === 'confirm' || view.kind === 'already' ? view.completion.code : null;
@@ -296,8 +307,12 @@ export const PopShipmentCompleteScreen = () => {
           <div className="psc-content">
             {lookup.isPending && <PuNote live>{t.scan.looking}</PuNote>}
             {failure !== null && <PuNote tone="bad">{failure}</PuNote>}
-            {view.kind === 'idle' && !lookup.isPending && failure === null && (
-              <PuEmpty icon="scan" title={t.scan.idleTitle} hint={t.scan.idleHint} />
+            {view.kind === 'idle' && failure === null && (
+              <WaitingRequests
+                onPick={(code) => {
+                  open(code, 'search');
+                }}
+              />
             )}
             {view.kind === 'confirm' && (
               <ConfirmView key={view.completion.code} completion={view.completion} />

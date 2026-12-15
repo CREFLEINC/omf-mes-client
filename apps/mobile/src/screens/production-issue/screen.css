@@ -108,6 +108,10 @@
   width: 60px;
 }
 
+.pissue-table__col-date {
+  width: 52px;
+}
+
 .pissue-table__col-count {
   width: 48px;
 }
@@ -228,6 +232,21 @@
   text-align: start;
   text-overflow: ellipsis;
   white-space: nowrap;
+  cursor: pointer;
+}
+
+.pissue-table__fold {
+  display: flex;
+  width: 100%;
+  gap: var(--space-1, 4px);
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--space-1, 4px);
+  border: 0;
+  background: none;
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+  text-align: start;
   cursor: pointer;
 }
 

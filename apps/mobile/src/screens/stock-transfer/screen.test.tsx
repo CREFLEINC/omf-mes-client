@@ -375,8 +375,14 @@ const backUntilAsked = async (title: string) => {
   });
 };
 
+const ARRIVE_LOT = '받을 자재 LOT 라벨 스캔';
+const findArriveLotField = async (): Promise<string> => {
+  await screen.findByLabelText(ARRIVE_LOT);
+  return ARRIVE_LOT;
+};
+
 const openReceive = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole('tab', { name: '받기' }));
+  await user.click(await screen.findByRole('tab', { name: /^받기/ }));
 };
 
 beforeEach(() => {
@@ -424,8 +430,23 @@ describe('재고 이동 화면', () => {
     expect(screen.queryByRole('button', { name: /^위치 이동/ })).toBeNull();
   });
 
+  it('받을 이동이 있으면 받기 탭으로 열고 탭에 건수를 붙이며, 단말 창고로 오는 이동만 부른다', async () => {
+    const asked: string[] = [];
+    mount({ asked, unfinished: true, myWarehouse: 1003 });
+
+    expect(await screen.findByRole('tab', { name: '받기 1' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('tab', { name: '보내기' })).toHaveAttribute('aria-selected', 'false');
+    const list = asked
+      .map((url) => new URL(url))
+      .find((url) => url.searchParams.has('inTransitOnly'));
+    expect(list?.searchParams.get('toWarehouseId')).toBe('1003');
+  });
+
   it('스캔 칸은 하나이고, 탭은 보내기 · 받기 둘이다', async () => {
-    mount({ unfinished: true });
+    mount();
     await screen.findByLabelText(SCAN);
 
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['보내기', '받기']);
@@ -627,7 +648,7 @@ describe('재고 이동 화면', () => {
     scanInto(SCAN, OTHER_LOT_NO);
 
     expect(await screen.findByText('이 LOT 이 든 도착 대기 이동이 없습니다')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: '받기' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /^받기/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByLabelText(/반출 수량/)).toBeNull();
   });
 
@@ -659,9 +680,30 @@ describe('재고 이동 화면', () => {
 
     await openReceive(user);
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
+    scanInto(await findArriveLotField(), LOT_NO);
 
     expect(await screen.findByLabelText('도착 위치 스캔')).toBeTruthy();
     expect(screen.queryByLabelText(SCAN)).toBeNull();
+  });
+
+  it('이어서 하기로 열면 받을 LOT 을 모두 찍기 전에는 이동 완료가 잠기고, 이 이동에 없는 LOT 은 알린다', async () => {
+    const user = userEvent.setup();
+    mount({ unfinished: true, undividedTo: true });
+    await openReceive(user);
+    await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
+
+    expect(await screen.findByText('확인할 LOT 1건이 남았습니다')).toBeTruthy();
+    expect(screen.getByText('확인 0 / 1')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '이동 완료' })).toBeDisabled();
+
+    scanInto(await findArriveLotField(), OTHER_LOT_NO);
+    expect(await screen.findByText('이 이동에 없는 LOT 입니다')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '이동 완료' })).toBeDisabled();
+
+    scanInto(await findArriveLotField(), LOT_NO);
+    expect(await screen.findByText('확인 1 / 1')).toBeTruthy();
+    expect(screen.queryByLabelText(ARRIVE_LOT)).toBeNull();
+    expect(screen.getByRole('button', { name: '이동 완료' })).toBeEnabled();
   });
 
   it('수량 칸을 누르면 화면 숫자판이 선다', async () => {
@@ -770,7 +812,9 @@ describe('재고 이동 화면', () => {
     mount({ unfinished: true, seen });
     await openReceive(user);
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
+    scanInto(await findArriveLotField(), LOT_NO);
 
+    await screen.findByLabelText('도착 위치 스캔');
     scanInto('도착 위치 스캔', TO_CODE);
     expect(await screen.findByText(`도착 위치 ${TO_CODE}`)).toBeTruthy();
     await user.click(screen.getByRole('button', { name: '이동 완료' }));
@@ -788,6 +832,8 @@ describe('재고 이동 화면', () => {
     mount({ unfinished: true, undividedTo: true, seen });
     await openReceive(user);
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
+    scanInto(await findArriveLotField(), LOT_NO);
+    await screen.findByText('확인 1 / 1');
 
     expect(await screen.findByText('도착 위치 창고 전체')).toBeTruthy();
     expect(screen.queryByLabelText('도착 위치 스캔')).toBeNull();

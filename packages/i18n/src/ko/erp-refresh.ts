@@ -16,6 +16,7 @@ export const erpRefresh = {
     slow: (name: string): string =>
       `${name} 받기가 아직 끝나지 않았습니다. 잠시 후 다시 새로고침해 주세요.`,
     reloaded: '목록을 다시 불러왔습니다.',
+    running: (name: string): string => `${name} 받는 중입니다. 끝나면 다시 알려 드립니다.`,
   },
   requestFailed: {
     forbidden: 'ERP 새로고침 권한이 없어 목록만 다시 불러왔습니다.',

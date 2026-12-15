@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { messages } from '@omf-mes/i18n';
 import { useEffect, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -1411,6 +1412,32 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
 
     expect(screen.getByText('이 단말 피킹 완료')).toBeTruthy();
     expect(screen.getByText(/사업부 X의 아무 POP 「출하 완료」에서 합니다/)).toBeTruthy();
+  });
+
+  it('모든 줄이 이 기기 몫이고 목표를 다 채우면 「피킹 완료」와 다음 할 일을 보이고, 끝 단추로 목록에 돌아간다', async () => {
+    const user = userEvent.setup();
+    const done = scopedRequest({
+      lines: [
+        line({
+          warehouse: WH_A,
+          inTerminalScope: true,
+          outOfScopeReason: null,
+          allocatedQty: 40,
+          pickedQty: 40,
+          shippingInspectionRequired: true,
+        }),
+      ],
+    });
+    mount([], { requests: [done] });
+    await openRequest(user);
+
+    expect(screen.getByText(messages.productPicking.done.title)).toBeTruthy();
+    expect(screen.getByText(messages.productPicking.done.nextWithOqc)).toBeTruthy();
+    expect(screen.queryByText('이 단말 피킹 완료')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: messages.productPicking.done.finish }));
+
+    expect(await screen.findByText(messages.productPicking.requests.legend)).toBeTruthy();
   });
 
   it('US6-1·빈 곳 ⑨ 옛 지시서는 「창고 미지정」 줄과 「사업부 미지정」 배지로 지금처럼 피킹한다', async () => {

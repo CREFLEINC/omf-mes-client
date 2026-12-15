@@ -90,8 +90,8 @@ export const OrderTable = ({
     {
       key: 'receiptStatusCode',
       sortable: true,
-      header: t.table.receiptStatus,
-      width: '72px',
+      header: t.table.dueState,
+      width: '100px',
       render: (row) => (
         <OrderStateCell code={row.receiptStatusCode} overdue={isOrderOverdue(row, today)} />
       ),
@@ -197,7 +197,7 @@ export const OrderTable = ({
   return (
     <ListTable
       label={t.panes.orders}
-      storageKey="omf-mes:inbound-schedule:columns:orders:v3"
+      storageKey="omf-mes:inbound-schedule:columns:orders:v4"
       minWidth="45.5rem"
       columns={columns}
       rows={rows}

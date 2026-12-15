@@ -296,6 +296,8 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       lotCount: (count: number): string => `${String(count)} mục`,
       irreversible:
         'Sau khi đóng không thể hủy, cũng không thêm kết quả hay sửa số lượng được. Kết quả ERP sẽ được đưa vào hàng đợi gửi.',
+      uninput: (count: number): string =>
+        `Có ${String(count)} loại vật tư đã nhận xuất kho nhưng chưa đưa vào. Vẫn đóng được như bình thường.`,
       wipShortage: (shortage: string): string =>
         `Lượng bán thành phẩm đã đưa vào ít hơn kết quả ${shortage}. Hãy đưa vào trước khi quyết toán vật tư.`,
       wipShortageDetail: (produced: string, input: string, operation: string): string =>

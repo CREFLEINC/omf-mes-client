@@ -21,7 +21,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     destinationOffline: 'Không xác nhận được kho đến. Hãy kiểm tra kết nối.',
     destinationUnknown:
       'Không xác nhận được kho đến. Không phải do kết nối, hãy báo người phụ trách.',
-    columns: { no: 'No', order: 'Số lệnh', type: 'Loại' },
+    columns: { no: 'No', item: 'Mặt hàng', to: 'Nơi đến', qty: 'SL yêu cầu' },
+    moreItems: (count: number) => `+${String(count)} mã`,
+    toWorkOrder: 'Lệnh SX',
     open: (no: string) => `Mở lệnh lấy hàng ${no}`,
   },
   lines: {
@@ -66,7 +68,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     placeholder: 'Hãy quét nhãn LOT',
     manualLabel: 'Nhập tay',
     manualSubmit: 'Đưa vào',
-    mismatch: (expected: string) => `Đây không phải LOT của dòng này (${expected})`,
+    mismatch: (expected: string) => `Đây không phải LOT của dòng này. LOT cần lấy: ${expected}`,
     notInOrder: 'Đây không phải LOT của lệnh này',
     matched: 'Đúng LOT của dòng này',
   },

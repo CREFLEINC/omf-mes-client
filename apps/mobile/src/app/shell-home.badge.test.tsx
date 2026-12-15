@@ -165,7 +165,7 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: new RegExp(`^${t.areas.inbound.label}`) }),
-    ).toHaveTextContent(t.areas.count(2));
+    ).toHaveTextContent(t.areas.count(3));
   });
 
   it('US3-1 업무 화면의 작업 줄에 그 작업의 수가 선다', async () => {

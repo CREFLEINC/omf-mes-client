@@ -22,6 +22,7 @@ import {
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { ListTable } from '../../patterns/list-table';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
+import { Segmented } from '../../patterns/segmented/segmented';
 import { Select } from '../../patterns/select';
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { documentNoOf } from '../integration-sync/message-labels';
@@ -32,7 +33,7 @@ import { ERP_LINK_ORIENTATION_KEY } from '../integration-sync/erp-link-layout';
 import type { IntegrationMessageRow } from '../integration-sync/types';
 import { CreatedFilter } from './created-filter';
 import { formatDate, readCreatedPeriod } from './created-period';
-import { MESSAGE_STATUS, type OutboundItem } from './outbound-items';
+import { MESSAGE_STATUS, type CountedStatus, type OutboundItem } from './outbound-items';
 import {
   PENDING_PAGE_SIZE,
   useOutboundCounts,
@@ -174,7 +175,13 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
   );
 };
 
-const PendingTable = ({ rows }: { rows: IntegrationMessageRow[] }) => {
+const PendingTable = ({
+  rows,
+  failedView,
+}: {
+  rows: IntegrationMessageRow[];
+  failedView: boolean;
+}) => {
   const [pickedId, setPickedId] = useState<string | null>(null);
   const columns: Column<IntegrationMessageRow>[] = [
     {
@@ -227,13 +234,15 @@ const PendingTable = ({ rows }: { rows: IntegrationMessageRow[] }) => {
 
   return (
     <ListTable
-      label={t.panes.pending}
+      label={failedView ? t.panes.failed : t.panes.pending}
       storageKey="omf-mes:erp-outbound:columns:pending"
       minWidth="44rem"
       columns={columns}
       rows={rows}
       getRowId={(row) => String(row.integrationMessageId)}
-      empty={<EmptyState size="sm" live title={t.empty.noPending} />}
+      empty={
+        <EmptyState size="sm" live title={failedView ? t.empty.noFailed : t.empty.noPending} />
+      }
       pick={{
         columnKey: 'messageKey',
         label: (row) => t.pickRow(documentNoOf(row)),
@@ -275,11 +284,16 @@ export const ErpOutboundScreen = () => {
     -today.getTimezoneOffset(),
   );
 
+  const statusParam = searchParams.get('status');
+  const failedView =
+    statusParam === 'failed' || (statusParam === null && applied.state === 'failed');
+  const listStatus = failedView ? MESSAGE_STATUS.failed : MESSAGE_STATUS.pending;
   const pending = usePendingMessages(
     selected?.interfaceCode ?? null,
     page,
     pendingPeriod,
     size ?? PENDING_PAGE_SIZE,
+    listStatus,
   );
   const pendingRows = pending.data?.items ?? [];
   const pageView = toPageView(
@@ -307,6 +321,13 @@ export const ErpOutboundScreen = () => {
       next.set('from', period.from);
       next.set('to', period.to);
     }
+    setSearchParams(next);
+  };
+  const changeListStatus = (status: CountedStatus): void => {
+    const next = new URLSearchParams(searchParams);
+    if (selected !== null) next.set('item', selected.outboundItemCode);
+    next.delete('page');
+    next.set('status', status === MESSAGE_STATUS.failed ? 'failed' : 'pending');
     setSearchParams(next);
   };
   const unselect = (): void => {
@@ -349,7 +370,7 @@ export const ErpOutboundScreen = () => {
     }
     if (pending.isPending) {
       return (
-        <div role="status" aria-label={t.loading.pending}>
+        <div role="status" aria-label={failedView ? t.loading.failed : t.loading.pending}>
           <SkeletonText lines={4} />
         </div>
       );
@@ -360,7 +381,7 @@ export const ErpOutboundScreen = () => {
           <EmptyState
             size="sm"
             live
-            title={t.empty.beyondLast}
+            title={failedView ? t.empty.beyondLastFailed : t.empty.beyondLast}
             action={
               <Button
                 variant="outlined"
@@ -378,7 +399,7 @@ export const ErpOutboundScreen = () => {
     }
     return (
       <>
-        <PendingTable rows={pendingRows} />
+        <PendingTable rows={pendingRows} failedView={failedView} />
         {pendingNav}
       </>
     );
@@ -550,7 +571,28 @@ export const ErpOutboundScreen = () => {
               />
               {selected.interfaceCode !== null ? (
                 <CreatedFilter
-                  title={t.panes.pending}
+                  title={failedView ? t.panes.failed : t.panes.pending}
+                  switcher={
+                    <Segmented
+                      label={t.panes.listStatus}
+                      value={listStatus}
+                      options={[
+                        {
+                          value: MESSAGE_STATUS.pending,
+                          label: t.chips.pending(
+                            counts.of(selected.interfaceCode, MESSAGE_STATUS.pending) ?? 0,
+                          ),
+                        },
+                        {
+                          value: MESSAGE_STATUS.failed,
+                          label: t.chips.failed(
+                            counts.of(selected.interfaceCode, MESSAGE_STATUS.failed) ?? 0,
+                          ),
+                        },
+                      ]}
+                      onChange={changeListStatus}
+                    />
+                  }
                   applied={created}
                   today={today}
                   onApply={applyCreated}

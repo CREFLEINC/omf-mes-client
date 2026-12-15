@@ -15,7 +15,12 @@ export const stockTransfer = {
     noMatch: '이 LOT 이 든 도착 대기 이동이 없습니다',
     offline: '연결이 없어 다른 기기에서 반출한 이동은 보이지 않습니다.',
   },
-  tabs: { label: '재고 이동', send: '보내기', receive: '받기' },
+  tabs: {
+    label: '재고 이동',
+    send: '보내기',
+    receive: '받기',
+    receiveCount: (count: number) => `받기 ${String(count)}`,
+  },
   scan: {
     label: '자재 LOT 라벨 스캔',
     prompt: '반출할 자재 LOT 라벨을 스캔해 주세요',
@@ -132,6 +137,12 @@ export const stockTransfer = {
   arrive: {
     route: (from: string, to: string) => `${from} → ${to}`,
     lots: '도착할 LOT',
+    checkedOf: (done: number, total: number) => `확인 ${String(done)} / ${String(total)}`,
+    checked: '확인함',
+    scanLabel: '받을 자재 LOT 라벨 스캔',
+    scanPrompt: '도착한 자재 LOT 라벨을 하나씩 모두 스캔해 주세요',
+    notInTransfer: '이 이동에 없는 LOT 입니다',
+    needAll: (left: number) => `확인할 LOT ${String(left)}건이 남았습니다`,
   },
   summary: {
     count: (count: number) => `${String(count)}개`,

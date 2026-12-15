@@ -17,6 +17,7 @@ export const erpRefresh: Translated<typeof ko.erpRefresh> = {
       `Đã áp dụng ${applied.toLocaleString()} ${name}, ${failed.toLocaleString()} mục không áp dụng được.`,
     failed: (name: string): string => `Nhận ${name} thất bại. Vui lòng thử lại sau.`,
     slow: (name: string): string => `Việc nhận ${name} chưa xong. Vui lòng làm mới lại sau.`,
+    running: (name: string): string => `Đang nhận ${name}. Sẽ báo lại khi xong.`,
     reloaded: 'Đã tải lại danh sách.',
   },
   requestFailed: {

@@ -4730,6 +4730,11 @@ dialog.routing-history-dialog {
   white-space: nowrap;
 }
 
+.work-order-close-adjust-stock {
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
 .work-order-close-adjust-qty input {
   text-align: end;
 }
@@ -29291,7 +29296,14 @@ dialog.layout-editor-dialog .layout-editor-body {
 }
 
 .parts-iqc-footer-gap {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: end;
+}
+
+.parts-iqc-footer-hint {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
 }
 
 .parts-iqc-footer > button {
@@ -35099,6 +35111,16 @@ body:has(
 
 .mlot-issue-detail .bom-parent-grid > div {
   grid-template-columns: 7.5rem minmax(0, 1fr);
+}
+
+@container (max-width: 40rem) {
+  .mlot-issue-detail .bom-parent-box.inbound-head .bom-parent-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mlot-issue-detail .bom-parent-box.inbound-head .bom-parent-grid > div.inbound-head-full {
+    grid-column: auto;
+  }
 }
 
 .mlot-issue-detail > .bom-parent-box,

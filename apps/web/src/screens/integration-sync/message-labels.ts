@@ -13,11 +13,14 @@ export const statusName = (code: string): string => lookup(labels.statuses, code
 
 export const interfaceName = (code: string): string => lookup(labels.interfaces, code);
 
-export const documentNoOf = (row: Pick<IntegrationMessageRow, 'messageKey' | 'interfaceCode'>) => {
+type DocumentNoSource = Pick<IntegrationMessageRow, 'messageKey' | 'interfaceCode' | 'documentNo'>;
+
+export const documentNoOf = (row: DocumentNoSource) => {
+  if (row.documentNo) return row.documentNo;
   const prefix = `${row.interfaceCode}:`;
 
   return row.messageKey.startsWith(prefix) ? row.messageKey.slice(prefix.length) : row.messageKey;
 };
 
-export const messageTitleOf = (row: Pick<IntegrationMessageRow, 'messageKey' | 'interfaceCode'>) =>
+export const messageTitleOf = (row: DocumentNoSource) =>
   `${interfaceName(row.interfaceCode)} ${documentNoOf(row)}`;

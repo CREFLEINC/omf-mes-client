@@ -943,14 +943,14 @@ const EditorSession = ({
             {selectCell('productionLineId', t.fields.productionLineId, lineSource)}
             {errorLine('productionLineId')}
           </td>
-          <td>
+          <td title={labelOf('plannedEquipmentId') || undefined}>
             {equipmentCell === null ? (
               <span className="erp-wo-assign-none">—</span>
             ) : (
               <div className="erp-wo-assign-cell">{equipmentCell}</div>
             )}
           </td>
-          <td>
+          <td title={labelOf('plannedMoldId') || undefined}>
             {moldCell === null ? (
               <span className="erp-wo-assign-none">—</span>
             ) : (

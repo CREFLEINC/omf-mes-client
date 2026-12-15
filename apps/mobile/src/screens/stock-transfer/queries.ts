@@ -3,6 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { useTerminalWarehouseId } from '../../patterns/this-terminal';
 import type { StockTransfer, StockTransferLine } from './transfer';
 
 export type Location = components['schemas']['Location'];
@@ -77,17 +78,28 @@ export const useLotsById = (lotIds: readonly number[]): UseQueryResult<Map<numbe
 
 type LotSummary = components['schemas']['Lot'];
 
-export const useUnfinishedTransfers = (): UseQueryResult<UnfinishedTransfer[]> => {
+export const useArrivalWarehouseId = useTerminalWarehouseId;
+
+export const useUnfinishedTransfers = (
+  toWarehouseId: number | null | undefined,
+): UseQueryResult<UnfinishedTransfer[]> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: ['stock-transfer-unfinished'] as const,
+    queryKey: ['stock-transfer-unfinished', toWarehouseId ?? null] as const,
+    enabled: toWarehouseId !== undefined,
     staleTime: 0,
     gcTime: 0,
     queryFn: async () => {
       const found = await runRequest(() =>
         client.GET('/logistics/stock-transfers', {
-          params: { query: { inTransitOnly: true, size: 20 } },
+          params: {
+            query: {
+              inTransitOnly: true,
+              ...(typeof toWarehouseId === 'number' ? { toWarehouseId } : {}),
+              size: 20,
+            },
+          },
         }),
       );
 

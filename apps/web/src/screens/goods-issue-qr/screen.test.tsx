@@ -192,7 +192,7 @@ const loaded = () => screen.findByRole('checkbox', { name: t.table.choose(OLD.lo
 const unprintedTab = () => screen.getByRole('tab', { name: new RegExp(t.tabs.unprinted, 'u') });
 
 describe('P-01-02 분할 LOT 라벨', () => {
-  it('Q7 · US2-1 라벨 안 찍은 분할 LOT 이 건수와 함께 오래된 순으로 맨 위에 선다 — 기간 조건 없이 묻는다', async () => {
+  it('Q7 · US2-1 라벨 안 찍은 분할 LOT 이 건수와 함께 최신순으로 나온다 — 기간 조건 없이 묻는다', async () => {
     const { sent } = render();
 
     await loaded();
@@ -200,9 +200,9 @@ describe('P-01-02 분할 LOT 라벨', () => {
     expect(screen.getByText(t.status.failed(1))).toBeTruthy();
     const rows = screen.getAllByRole('checkbox');
     expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([
-      t.table.choose(OLD.lotNo),
-      t.table.choose(FAILED.lotNo),
       t.table.choose(NEW.lotNo),
+      t.table.choose(FAILED.lotNo),
+      t.table.choose(OLD.lotNo),
     ]);
     expect(screen.getAllByTitle(NEW.parentLot!.lotNo).length).toBeGreaterThan(0);
     const list = sent.find((each) => each.search.get('labelState') === 'UNPRINTED');
@@ -405,7 +405,7 @@ describe('P-01-02 체크박스', () => {
     ]);
   });
 
-  it('#407 분할 LOT 을 고르면 남은 원래 LOT 도 함께 골라 사유 없이 두 장을 이어 찍는다', async () => {
+  it('#407 분할 LOT 과 남은 원래 LOT 은 따로 고르고, 둘 다 고르면 사유 없이 두 장을 이어 찍는다', async () => {
     shellPrints();
     const user = userEvent.setup();
     const REMAIN = splitLot({
@@ -421,8 +421,10 @@ describe('P-01-02 체크박스', () => {
     const { sent } = render({ unprinted: [NEW, REMAIN] });
 
     await user.click(await screen.findByRole('checkbox', { name: t.table.choose(NEW.lotNo) }));
-    expect(checkbox(REMAIN.lotNo).getAttribute('aria-checked')).toBe('true');
+    expect(checkbox(REMAIN.lotNo).getAttribute('aria-checked')).toBe('false');
     expect(screen.getByText(t.table.kindRemaining)).toBeTruthy();
+    await user.click(checkbox(REMAIN.lotNo));
+    expect(checkbox(NEW.lotNo).getAttribute('aria-checked')).toBe('true');
 
     await user.click(screen.getByRole('button', { name: t.bar.print(2) }));
     const dialog = await screen.findByRole('dialog');
@@ -446,7 +448,7 @@ describe('P-01-02 체크박스', () => {
     });
   });
 
-  it('#407 남은 원래 LOT 만 끄면 분할 LOT 한 장만 찍을 수 있다', async () => {
+  it('#407 남은 원래 LOT 만 고르면 분할 LOT 은 골라지지 않는다', async () => {
     const user = userEvent.setup();
     const REMAIN = splitLot({
       rowKind: 'REMAINING_PARENT',
@@ -458,9 +460,9 @@ describe('P-01-02 체크박스', () => {
     });
     render({ unprinted: [NEW, REMAIN] });
 
-    await user.click(await screen.findByRole('checkbox', { name: t.table.choose(NEW.lotNo) }));
-    await user.click(checkbox(REMAIN.lotNo));
-    expect(checkbox(NEW.lotNo).getAttribute('aria-checked')).toBe('true');
+    await user.click(await screen.findByRole('checkbox', { name: t.table.choose(REMAIN.lotNo) }));
+    expect(checkbox(NEW.lotNo).getAttribute('aria-checked')).toBe('false');
+    expect(checkbox(REMAIN.lotNo).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('button', { name: t.bar.print(1) })).toBeTruthy();
   });
 });

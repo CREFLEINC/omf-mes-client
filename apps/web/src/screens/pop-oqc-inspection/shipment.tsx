@@ -1,6 +1,7 @@
 import { Button, Chip, Icon } from '@crefle/web-ui';
 import type { components, InspectionResultSummaryForward } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
+import { useNavigate } from 'react-router';
 import {
   useCallback,
   useEffect,
@@ -1055,6 +1056,14 @@ const PopMeasurements = ({
 
 export const PopShipmentBar = ({ form }: { form: PopShipmentForm }) => {
   const { blockedReason, save, savedSeq } = form;
+  const navigate = useNavigate();
+  const shipmentRequestNo = form.request?.shipmentRequestNo ?? form.ref?.shipmentRequestNo ?? null;
+  const passed =
+    form.views !== null &&
+    form.views.active.length > 0 &&
+    form.views.active.every(
+      (view) => view.judgmentCode === 'ACCEPTED' || view.judgmentCode === 'SKIPPED',
+    );
   const ruleCode = ruleCodeOf(save.error);
   const canSave = blockedReason === null && !save.isSaving;
   const noteId = useId();
@@ -1109,9 +1118,24 @@ export const PopShipmentBar = ({ form }: { form: PopShipmentForm }) => {
           </div>
         }
       >
-        <PuButton variant="primary" onClick={form.reinspect}>
-          {ps.bar.reinspect}
-        </PuButton>
+        {passed && shipmentRequestNo !== null ? (
+          <>
+            <PuButton onClick={form.reinspect}>{ps.bar.reinspect}</PuButton>
+            <PuButton
+              variant="primary"
+              icon="arrow"
+              onClick={() => {
+                void navigate(`/pop/shipment-complete?no=${encodeURIComponent(shipmentRequestNo)}`);
+              }}
+            >
+              {ps.bar.goShip}
+            </PuButton>
+          </>
+        ) : (
+          <PuButton variant="primary" onClick={form.reinspect}>
+            {ps.bar.reinspect}
+          </PuButton>
+        )}
       </PuActionBar>
     );
   }

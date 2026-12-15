@@ -8,7 +8,9 @@ export const productionIssue = {
     loadFailed: '요청서를 불러오지 못했습니다.',
     noStock: '재고 없음',
     none: '출고할 요청서가 없습니다',
-    columns: { no: 'No', workOrder: 'W/O', items: '자재', picked: '피킹 LOT' },
+    columns: { no: 'No', workOrder: 'W/O', issueDate: '출고일', items: '자재', picked: '피킹 LOT' },
+    noStockToggle: (count: number, open: boolean) =>
+      `재고 없음 ${String(count)}건 ${open ? '접기' : '보기'}`,
     open: (orderNo: string, workOrderNo: string) => `${orderNo} ${workOrderNo} 열기`,
     all: (count: number) => `전체 (${String(count)})`,
     warehouseChip: (warehouse: string, count: number) => `${warehouse} (${String(count)})`,

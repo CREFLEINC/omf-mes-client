@@ -27,6 +27,8 @@ export type ErpRefreshTarget = keyof typeof ERP_REFRESH_INTERFACE;
 
 export const ERP_REFRESH_TIMEOUT_MS = 60_000;
 
+export const ERP_REFRESH_NOTICE_MS = 10_000;
+
 type Outcome =
   | { kind: 'finished'; item: SyncTableStatus }
   | { kind: 'lost' }
@@ -121,12 +123,18 @@ export const ErpRefreshButton = ({
       return { kind: 'requestFailed', error };
     }
 
-    const deadline = Date.now() + ERP_REFRESH_TIMEOUT_MS;
+    const startedAt = Date.now();
+    const deadline = startedAt + ERP_REFRESH_TIMEOUT_MS;
     let seenRequest = false;
+    let noticed = false;
 
     while (alive.current && Date.now() < deadline) {
       await sleep(SYNC_POLL_MS);
       if (!alive.current) break;
+      if (!noticed && Date.now() - startedAt >= ERP_REFRESH_NOTICE_MS) {
+        noticed = true;
+        toast.show({ variant: 'info', description: t.done.running(t.targets[target]) });
+      }
 
       let item: SyncTableStatus | null;
       try {

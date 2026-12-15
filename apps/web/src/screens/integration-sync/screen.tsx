@@ -153,16 +153,12 @@ export const IntegrationSyncScreen = () => {
   const detail = useMessageDetail(selectedId);
 
   const openDetail = (id: number) => {
-    const key = String(id);
-    setSelectedIds((prev) => (prev.includes(key) ? prev : [...prev, key]));
     const next = toSearchParams(period, filters, page, size);
     next.set('sel', String(id));
     setSearchParams(next);
   };
 
   const closeDetail = () => {
-    const opened = searchParams.get('sel');
-    if (opened !== null) setSelectedIds((prev) => prev.filter((id) => id !== opened));
     setSearchParams(toSearchParams(period, filters, page, size));
   };
 

@@ -26,6 +26,7 @@ import { useCloseAdjustmentCreateMutation } from './mutations';
 import {
   useFillLotBalances,
   useFillLotByNo,
+  useFillStockLots,
   useWorkOrderCloseIssuedLots,
   useWorkOrderCloseWarehouses,
   type IssuedLotRow,
@@ -108,10 +109,11 @@ export const AdjustmentDialog = ({
   const uom = target.material.uomCode;
   const fmt = (value: number): string => formatFinalCloseQty(value, uom);
 
+  const stockLots = useFillStockLots(isFill ? target.material.itemId : null);
   const fillLot = useFillLotByNo(isFill ? lookupNo : null);
   const foundLot = fillLot.data ?? null;
   const balances = useFillLotBalances(isFill && foundLot !== null ? foundLot.lotId : null);
-  const warehouses = useWorkOrderCloseWarehouses(isFill && (balances.data?.length ?? 0) > 1);
+  const warehouses = useWorkOrderCloseWarehouses(isFill && (balances.data?.length ?? 0) > 0);
 
   const create = useCloseAdjustmentCreateMutation({
     workOrderId,
@@ -343,13 +345,40 @@ export const AdjustmentDialog = ({
               </Button>
             </div>
           )}
+          {isFill && stockLots.data !== undefined && (
+            <div className="work-order-close-adjust-stock">
+              {stockLots.data.length === 0 ? (
+                <p className="field-note">{a.fill.noStockLots}</p>
+              ) : (
+                <RadioGroup
+                  name="work-order-close-fill-stock-lot"
+                  aria-label={a.fill.stockLots}
+                  value={String(stockLots.data.find((lot) => lot.lotNo === lookupNo)?.lotId ?? '')}
+                  onChange={(value) => {
+                    const lot = stockLots.data.find((each) => String(each.lotId) === value);
+                    if (lot === undefined) return;
+                    setLotInput(lot.lotNo);
+                    setLookupNo(lot.lotNo);
+                    setBalanceId('');
+                    create.clearFieldError('lotId');
+                  }}
+                >
+                  {stockLots.data.map((lot) => (
+                    <Radio key={lot.lotId} value={String(lot.lotId)}>
+                      {`${lot.lotNo} ${a.fill.balanceAvailable(fmt(lot.availableQty))}`}
+                    </Radio>
+                  ))}
+                </RadioGroup>
+              )}
+            </div>
+          )}
           {isFill && foundLot !== null && balances.data !== undefined && (
             <div className="work-order-close-adjust-balance">
               {balanceOptions.length === 0 ? (
                 <p className="field-note">{a.fill.noBalance}</p>
               ) : balanceOptions.length === 1 ? (
                 <p className="field-note">
-                  {`${a.fill.balance}: ${a.fill.balanceAvailable(fmt(balanceOptions[0]?.availableQty ?? 0))}`}
+                  {`${a.fill.balance}: ${warehouseName(balanceOptions[0]?.warehouseId ?? null)} ${a.fill.balanceAvailable(fmt(balanceOptions[0]?.availableQty ?? 0))}`}
                 </p>
               ) : (
                 <>

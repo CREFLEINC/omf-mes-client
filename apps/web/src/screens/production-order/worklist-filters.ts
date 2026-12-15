@@ -1,6 +1,6 @@
 import { PAGE_SIZES } from '../../patterns/page-nav';
 import { DEFAULT_WORKLIST_FILTER, isWorklistFilter, type WorklistFilter } from './worklist-model';
-import type { WorklistFilters } from './worklist-queries';
+import type { WorklistFilters, WorklistOrder } from './worklist-queries';
 
 export const DEFAULT_WORKLIST_FILTERS: WorklistFilters = {
   state: DEFAULT_WORKLIST_FILTER,
@@ -9,7 +9,7 @@ export const DEFAULT_WORKLIST_FILTERS: WorklistFilters = {
   plannedTo: '',
   item: '',
   plant: '',
-  order: 'oldest',
+  order: 'received',
   page: 1,
   size: 20,
 };
@@ -39,6 +39,9 @@ const stateOf = (params: URLSearchParams): WorklistFilter => {
   return LEGACY_AUTO_PLAN[params.get('autoPlan') ?? ''] ?? DEFAULT_WORKLIST_FILTER;
 };
 
+const orderOf = (value: string | null): WorklistOrder =>
+  value === 'newest' || value === 'oldest' ? value : 'received';
+
 export const readWorklistFilters = (params: URLSearchParams): WorklistFilters => {
   const size = positive(params.get('size'));
   return {
@@ -48,7 +51,7 @@ export const readWorklistFilters = (params: URLSearchParams): WorklistFilters =>
     plannedTo: dateOf(params, 'plannedTo'),
     item: String(positive(params.get('item')) ?? ''),
     plant: String(positive(params.get('plant')) ?? ''),
-    order: params.get('order') === 'newest' ? 'newest' : 'oldest',
+    order: orderOf(params.get('order')),
     page: positive(params.get('page')) ?? 1,
     size: size !== null && (PAGE_SIZES as readonly number[]).includes(size) ? size : 20,
   };
@@ -62,7 +65,7 @@ export const toWorklistSearchParams = (filters: WorklistFilters): URLSearchParam
   if (filters.plannedTo !== '') next.set('plannedTo', filters.plannedTo);
   if (filters.item !== '') next.set('item', filters.item);
   if (filters.plant !== '') next.set('plant', filters.plant);
-  if (filters.order !== 'oldest') next.set('order', filters.order);
+  if (filters.order !== 'received') next.set('order', filters.order);
   if (filters.page > 1) next.set('page', String(filters.page));
   if (filters.size !== 20) next.set('size', String(filters.size));
   return next;

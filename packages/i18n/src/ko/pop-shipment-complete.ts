@@ -136,6 +136,7 @@ export const popShipmentComplete = {
 
   search: {
     title: '출하 요청서 검색',
+    waitingTitle: '출하할 요청서',
     close: '닫기',
     queryLabel: '검색어',
     queryHeading: '요청서 번호, 고객명, 품목명 또는 코드',

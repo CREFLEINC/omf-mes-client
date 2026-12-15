@@ -26,6 +26,7 @@ import {
   useCloseSequence,
   useCloseSessions,
   useCloseTarget,
+  useCloseUninputItems,
 } from './wo-close';
 
 const t = messages.productionResult.flow.woClose;
@@ -96,6 +97,7 @@ export const WorkOrderCloseAction = (props: WorkOrderCloseActionProps) => {
   const target = useCloseTarget(workOrderId, isOpen);
   const openLots = useCloseOpenLots(workOrderId, isOpen);
   const sessions = useCloseSessions(workOrderId, isOpen);
+  const uninput = useCloseUninputItems(workOrderId, isOpen);
   const reasons = useVarianceReasons(isOpen);
 
   const sequence = useCloseSequence({
@@ -206,6 +208,7 @@ export const WorkOrderCloseAction = (props: WorkOrderCloseActionProps) => {
           : null;
   const variance = progress?.varianceQty;
   const voided = workOrder?.preIssuedLots?.withoutResultCount ?? 0;
+  const uninputItems = uninput.data ?? [];
   const openLotNos = openLots.isError ? [] : (openLots.data?.lotNos ?? []);
   const voidLotNos = openLots.isError ? [] : (openLots.data?.voidLotNos ?? []);
   const infoNote = (text: string) => <PuNote>{text}</PuNote>;
@@ -387,6 +390,17 @@ export const WorkOrderCloseAction = (props: WorkOrderCloseActionProps) => {
                   {judgment === null && (
                     <PuNote tone="bad" action={retryButton(() => void target.refetch())}>
                       {t.judgmentMissing}
+                    </PuNote>
+                  )}
+
+                  {uninputItems.length > 0 && (
+                    <PuNote tone="warn">
+                      <b>{t.uninput(uninputItems.length)}</b>{' '}
+                      <span>
+                        {uninputItems
+                          .map((item) => `${item.itemCode} ${item.itemName}`.trim())
+                          .join(', ')}
+                      </span>
                     </PuNote>
                   )}
 

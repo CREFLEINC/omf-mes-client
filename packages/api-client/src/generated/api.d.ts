@@ -18210,6 +18210,8 @@ export interface paths {
           lotId?: number;
           /** @description 참이면 생산창고 입고 대상(원천 PICKING_ORDER)이고 전기 완료(POSTED)이며 생산창고 입고가 아직 없는 전표만. 폐기·반품 등 다른 원천 출고는 빠진다. 근거: M-01-09 · 피처 008(omf-all-around#289) */
           awaitingShopfloorReceiptOnly?: boolean;
+          /** @description 도착 창고 — 도착 위치(destinationTypeCode=LOCATION)가 속한 창고로 거른다. 도착 위치가 없는 출고(W/O 로 바로 나간 출고 등)는 빠진다. ⛔ 단말 창고로 대신 걸지 않는다 — 같은 목록을 자재창고 PDA 는 출발 창고 기준으로 쓴다. PDA 생산창고 입고(M-01-09)는 awaitingShopfloorReceiptOnly 와 함께 단말 창고를 여기 싣는다. 근거: 클라이언트 E2E 점검 29(2026-12-15 사용자 승인) */
+          destinationWarehouseId?: number;
           /** @description 출고번호 검색. ⛔ 발행된 출고 QR 은 라인을 가리키므로 이 축으로는 풀리지 않는다 — goodsIssueLineId 를 쓴다(P-01-02 §5-2) */
           q?: string;
           /** @description 출고일시 정렬 — desc 최신순 · asc 오래된순. 같은 시각은 goodsIssueId 가 같은 방향으로 가른다. 없으면 지금처럼 최신순. 근거: omf-all-around#395(일괄 폐기 처리 이력) */
@@ -28350,6 +28352,8 @@ export interface paths {
           /** @description 공장 */
           plantId: number;
           /** @description UNPRINTED = 라벨 안 찍음(기간 무관) · PRINTED = 찍음 */
+          /** @description 출고 창고 — 분할을 만든 출고(goodsIssue)의 출발 창고로 거른다. unprintedCount 도 같은 조건으로 센다. ⭐ 창고가 지정된 POP 단말이 부르면 이 질의가 없어도 서버가 단말 창고로 거른다(다른 물류 목록의 단말 범위와 같다) — 질의가 단말 창고와 다르면 빈 목록이다. 근거: 클라이언트 E2E 점검 26(2026-12-15 사용자 승인) */
+          warehouseId?: number;
           labelState?: 'UNPRINTED' | 'PRINTED';
           /** @description PRINTED 일 때 출고일 시작(기본 오늘−6일) */
           issuedFrom?: string;
@@ -35471,8 +35475,8 @@ export interface paths {
           plannedStartDateFrom?: string;
           /** @description ERP 계획 시작일 종료(포함). 계획 시작일이 없는 ERP W/O 는 기간을 걸면 빠진다. */
           plannedStartDateTo?: string;
-          /** @description 계획 시작일 방향(asc 오래된순 · desc 최신순 · 생략하면 asc). 없으면 asc. 같은 계획 시작일끼리는 방향과 상관없이 납기 오름차순 → productionOrderId 오름차순이고, 계획 시작일이 없는 ERP W/O 는 방향과 상관없이 맨 뒤다. includeChildren 이면 루트를 이 순서로 고르고 내린다 — 하위는 그 뒤에 bomLevel → productionOrderId 순이다. */
-          sort?: 'plannedStartDate' | 'plannedStartDate,asc' | 'plannedStartDate,desc';
+          /** @description 계획 시작일 방향(asc 오래된순 · desc 최신순 · 생략하면 asc). 없으면 asc. 같은 계획 시작일끼리는 방향과 상관없이 납기 오름차순 → productionOrderId 오름차순이고, 계획 시작일이 없는 ERP W/O 는 방향과 상관없이 맨 뒤다. includeChildren 이면 루트를 이 순서로 고르고 내린다 — 하위는 그 뒤에 bomLevel → productionOrderId 순이다. receivedAt,desc 는 최근 수신순 · receivedAt,asc 는 먼저 받은 순 — 기준은 응답 receivedAt(MES 가 처음 받은 시각)이고, 같은 시각은 productionOrderId 가 같은 방향으로 가른다. 근거: 클라이언트 E2E 점검 7(2026-12-15 사용자 승인) */
+          sort?: 'plannedStartDate' | 'plannedStartDate,asc' | 'plannedStartDate,desc' | 'receivedAt,asc' | 'receivedAt,desc';
           page?: number;
           size?: number;
         };
@@ -54395,6 +54399,11 @@ export interface components {
        */
       targetId: number;
       /**
+       * @description 사람이 읽는 업무 문서 번호. 수신(INBOUND)은 받은 내용의 ERP 업무 키(예 PO2612152|1 · PD261215900002), 송신(OUTBOUND)은 대상의 번호 — WORK_ORDER 는 W/O 번호, INVENTORY_TRANSACTION 은 재고 거래 번호(GI-·ST-·CF-), GOODS_RECEIPT·INBOUND_LOT·SHIPMENT 는 각 문서 번호. 그 밖 대상이거나 대상을 못 찾으면 null 이고, 화면은 그때 messageKey 를 보인다. 근거: 클라이언트 E2E 점검 57(2026-12-15 사용자 승인)
+       * @example WO-20261215-0002
+       */
+      documentNo: string | null;
+      /**
        * @description ERP 연계 메시지 한 건의 처리 상태 — 대기(PENDING) · 처리중(PROCESSING) · 완료(DONE) · 실패(FAILED). ⛔ 시스템 소유다 — 고객이 W-06-06 공통코드 마스터에서 이 값을 편집하면 안 된다. 재처리 대상 판정이 이 값에 걸린다. ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=INTEGRATION_MESSAGE_STATUS 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. 근거: 이 계약이 적어 둔 「최소 구분」 넷을 그대로 확정했다(사용자 결정 2026-09-02).
        * @example FAILED
        */
@@ -58173,6 +58182,37 @@ export interface components {
       erpMessageQueued?: boolean;
       /** @example 비고 문자열 */
       remarks?: string | null;
+      /** @description 도착 창고 — 도착 위치(LOCATION)가 속한 창고. 도착 위치가 없으면 null. 근거: 클라이언트 E2E 점검 29(2026-12-15 사용자 승인) */
+      destinationWarehouse: {
+        /** Format: int64 */
+        warehouseId: number;
+        warehouseCode: string;
+        warehouseName: string;
+      } | null;
+      /** @description 첫 줄(lineNo 가장 작은 줄)의 품목. 줄이 없으면 null. 화면은 itemCount 로 「외 n종」을 붙인다. 근거: 클라이언트 E2E 점검 29(2026-12-15 사용자 승인) */
+      leadItem: {
+        /** Format: int64 */
+        itemId: number;
+        itemCode: string;
+        itemName: string;
+      } | null;
+      /**
+       * @description 줄의 품목 수(같은 품목은 하나로 센다). 근거: 클라이언트 E2E 점검 29(2026-12-15 사용자 승인)
+       * @example 2
+       */
+      itemCount: number;
+      /**
+       * @description 줄의 LOT 수(같은 LOT 은 하나로 센다). 근거: 클라이언트 E2E 점검 29(2026-12-15 사용자 승인)
+       * @example 3
+       */
+      lotCount: number;
+      /** @description 원천 피킹 지시의 출고 요청 번호. 피킹 출고가 아니면 null. 근거: 클라이언트 E2E 점검 29(2026-12-15 사용자 승인) */
+      issueRequestNo: string | null;
+      /**
+       * @description 원천 출고 요청의 W/O 번호. 피킹 출고가 아니거나 W/O 없는 보충 요청이면 null. 근거: 클라이언트 E2E 점검 29(2026-12-15 사용자 승인)
+       * @example WO-20261215-0002
+       */
+      workOrderNo: string | null;
     };
     /** @description 출고 전표 등록. postImmediately 가 참이면 등록과 전기가 같은 트랜잭션에서 일어난다 — 「출고 확정」·「반품 처리」처럼 화면이 한 버튼인 경우다. 승인을 먼저 받아야 하는 기타 출고는 거짓으로 보내고 나중에 전기한다. 근거: M-01-08 §5-8 · W-01-05 §5-7 · W-01-06 §5-7 */
     GoodsIssueCreate: {
@@ -61528,6 +61568,30 @@ export interface components {
        * @example true
        */
       stockAvailable: boolean;
+      /** @description 받는 창고 — 원천 출고 요청의 입고지 위치가 속한 창고. 출하 피킹이거나 입고지가 없으면 null. PDA 목록 카드. 근거: 클라이언트 E2E 점검 25(2026-12-15 사용자 승인) */
+      toWarehouse: {
+        /** Format: int64 */
+        warehouseId: number;
+        warehouseCode: string;
+        warehouseName: string;
+      } | null;
+      /** @description 원천 출고 요청 첫 줄(line_no 가장 작은 줄)의 품목. 화면은 itemCount 로 「외 n종」을 붙인다. 출하 피킹이거나 줄이 없으면 null. 근거: 클라이언트 E2E 점검 25(2026-12-15 사용자 승인) */
+      leadItem: {
+        /** Format: int64 */
+        itemId: number;
+        itemCode: string;
+        itemName: string;
+      } | null;
+      /**
+       * @description 원천 출고 요청 줄들의 요청 수량 합 — 줄 단위가 하나일 때만. 단위가 섞이거나 출하 피킹이면 null(uomCode 도 null). itemCount 와 같이 요청서 전체 줄로 센다. 근거: 클라이언트 E2E 점검 25(2026-12-15 사용자 승인)
+       * @example 250
+       */
+      requestedQty: number | null;
+      /**
+       * @description requestedQty 의 단위 코드. requestedQty 가 null 이면 null. 근거: 클라이언트 E2E 점검 25(2026-12-15 사용자 승인)
+       * @example EA
+       */
+      uomCode: string | null;
     };
     PickingOrderDetailResponse: {
       pickingOrder: components['schemas']['PickingOrder'];
@@ -64147,6 +64211,13 @@ export interface components {
         /** Format: date-time */
         lastIssuedAt: string;
       } | null;
+      /** @description 출고 창고 — goodsIssue 의 출발 창고. REMAINING_PARENT 줄은 마지막 분할 출고의 것. 근거: 클라이언트 E2E 점검 26(2026-12-15 사용자 승인) */
+      sourceWarehouse: {
+        /** Format: int64 */
+        warehouseId: number;
+        warehouseCode: string;
+        warehouseName: string;
+      };
     };
     /** @description 적치 대기 자재 관리 LOT — 입하에서 온 LOT 이고 입하 LOT 이 마감됐고(또는 입하 LOT 없는 이전 흐름), 상태가 정상·불량이고, 입고 가능 수량이 0 보다 크고, 취소되지 않은 입고·PENDING 적치 지시가 없다. 근거: 피처 009 적치 지시 없는 구매 입고 적치 · omf-all-around#294 */
     PutawayPendingLot: {
@@ -68536,6 +68607,12 @@ export interface components {
        * @example 2026-08-11
        */
       plannedStartDate?: string;
+      /**
+       * Format: date-time
+       * @description MES 가 이 W/O 를 처음 받은 시각(MES 가 직접 만든 W/O 는 만든 시각) — 늘 있다. ERP 가 바꿔 다시 보낸 시각은 lastChange.receivedAt 이고 이 값은 바뀌지 않는다. sort=receivedAt 의 기준. 근거: 클라이언트 E2E 점검 7(2026-12-15 사용자 승인)
+       * @example 2026-12-15T06:30:00.000Z
+       */
+      receivedAt: string;
       lastChange?: components['schemas']['ProductionOrderChange'];
       /**
        * @description ERP 공정번호(OPR_NO) — 받은 그대로다(010 과 1 이 섞여 와 숫자로 바꾸지 않는다). 연계로 들어온 건에만 있다

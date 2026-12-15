@@ -188,7 +188,7 @@ export const AssignStep = ({
       ) : (
         <div className="erp-wo-assign-grid-scroll">
           <AdjustableNativeTable
-            storageKey="omf-mes:work-planning:assign-grid-columns:v1"
+            storageKey="omf-mes:work-planning:assign-grid-columns:v2"
             className="erp-wo-assign-grid"
             labels={headers}
             widths={COLUMN_WIDTHS}
@@ -234,7 +234,7 @@ export const AssignStep = ({
   );
 };
 
-const COLUMN_WIDTHS = [160, 180, 80, 170, 160, 140, 160, 125, 125, 90];
+const COLUMN_WIDTHS = [160, 180, 80, 170, 220, 220, 160, 125, 125, 90];
 
 interface RowCallbacks {
   onRegister: (handle: AssignRowHandle | null) => void;
