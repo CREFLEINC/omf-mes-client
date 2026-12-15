@@ -298,6 +298,70 @@ describe('ProductionFlowScreen', () => {
     expect(screen.queryByText(messages.popChrome.workerMissing)).not.toBeInTheDocument();
   });
 
+  describe('작업 시작 전 실적', () => {
+    const workOrderIn = (statusCode: string): StubRoute => ({
+      match: (request) => pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}`,
+      respond: () =>
+        jsonResponse({
+          workOrderId: WORK_ORDER_ID,
+          workOrderNo: 'WO-SYN-001',
+          productionOrderId: 1,
+          productionOrderNo: 'ERP-SYN-001',
+          productionPlanId: 1,
+          routingOperationId: 1,
+          itemId: 101,
+          itemCode: 'ITEM-SYN-01',
+          orderQty: 12,
+          uomId: 1,
+          workOrderTypeCode: 'NORMAL',
+          statusCode,
+          priorityNo: 1,
+          progress: { goodQty: 0, varianceQty: 12 },
+        }),
+    });
+    const openSessions = (terminalIds: number[]): StubRoute => ({
+      match: (request) =>
+        request.method === 'GET' && pathOf(request) === '/production/work-sessions',
+      respond: () =>
+        jsonResponse({
+          items: terminalIds.map((terminalId, index) => ({
+            workSessionId: WORK_SESSION_ID + index,
+            workOrderId: WORK_ORDER_ID,
+            sessionNo: index + 1,
+            terminalId,
+            startedAt: '2026-09-16T09:00:00+09:00',
+            statusCode: 'RUNNING',
+          })),
+          page: { page: 1, size: 20, total: terminalIds.length },
+        }),
+    });
+
+    it('시작한 적 없는 작업지시는 실적 저장을 막고 까닭을 말한다', async () => {
+      const writes: Request[] = [];
+      renderScreen(writes, [workOrderIn('RELEASED'), openSessions([])]);
+
+      expect(await screen.findByText(t.flow.next.notStarted)).toBeInTheDocument();
+      expect(await findOutput()).toBeDisabled();
+      expect(writes.map(pathOf)).not.toContain('/production/production-results');
+    });
+
+    it('다른 단말이 시작한 작업지시는 막지 않는다', async () => {
+      renderScreen([], [workOrderIn('RELEASED'), openSessions([99])]);
+
+      const output = await findOutput();
+      await waitFor(() => expect(output).toBeEnabled());
+      expect(screen.queryByText(t.flow.next.notStarted)).not.toBeInTheDocument();
+    });
+
+    it('작업이 끝난 진행 중 작업지시는 막지 않는다', async () => {
+      renderScreen([], [workOrderIn('IN_PROGRESS'), openSessions([])]);
+
+      const output = await findOutput();
+      await waitFor(() => expect(output).toBeEnabled());
+      expect(screen.queryByText(t.flow.next.notStarted)).not.toBeInTheDocument();
+    });
+  });
+
   it('실적을 한 번 저장한 뒤 발행·인쇄까지 이어지고 스캔 칸이 열린다', async () => {
     const writes: Request[] = [];
     const user = userEvent.setup();

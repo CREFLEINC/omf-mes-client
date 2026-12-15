@@ -101,10 +101,13 @@ export const fetchOpenSession = async (
   };
 };
 
+export const OPEN_SESSION_REFRESH_MS = 10_000;
+
 export interface OpenWorkSession {
   session: WorkSession | null;
   endTarget: WorkSession | null;
   isAbsent: boolean;
+  hasNoOpenSession: boolean;
   isPending: boolean;
   refetch: () => void;
 }
@@ -127,12 +130,15 @@ export const useOpenWorkSession = (
 
       return fetchOpenSession(client, workOrderId, terminalId);
     },
+    refetchInterval: (polled) =>
+      polled.state.data?.isAbsent === true ? OPEN_SESSION_REFRESH_MS : false,
   });
 
   return {
     session: query.data?.session ?? null,
     endTarget: query.data?.endTarget ?? null,
     isAbsent: query.isSuccess && query.data.isAbsent,
+    hasNoOpenSession: query.data?.isAbsent === true,
     isPending: isEnabled && (query.isPending || query.isFetching),
     refetch: () => {
       void query.refetch();

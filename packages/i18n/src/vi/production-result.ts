@@ -47,6 +47,8 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       noWorkOrder:
         'Chưa chỉ định lệnh sản xuất. Vui lòng chọn lệnh sản xuất ở danh sách lệnh sản xuất',
       noWorker: 'Vui lòng nhập mã nhân viên',
+      notStarted:
+        'Chỉ nhập kết quả cho lệnh sản xuất đã bắt đầu công việc. Hãy bắt đầu công việc trước',
       queued: 'Đã lưu kết quả trên máy trạm. Khi có kết nối sẽ gửi và phát hành nhãn LOT',
       saving: 'Đang lưu kết quả',
       issuing: 'Đang phát hành nhãn LOT',
