@@ -4730,6 +4730,11 @@ dialog.routing-history-dialog {
   white-space: nowrap;
 }
 
+.work-order-close-adjust-stock {
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
 .work-order-close-adjust-qty input {
   text-align: end;
 }
