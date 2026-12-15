@@ -1,6 +1,6 @@
 import { Button } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import { DatePicker } from '../../patterns/date-picker';
 import {
@@ -82,11 +82,19 @@ export interface FilterBarProps {
   severity: DispositionLookup;
   onApply: (filters: PendingFilters) => void;
   onReset: () => void;
+  leading?: ReactNode;
 }
 
 type HiddenKey = 'severityCode' | 'sourceCode';
 
-export const FilterBar = ({ applied, defaults, severity, onApply, onReset }: FilterBarProps) => {
+export const FilterBar = ({
+  applied,
+  defaults,
+  severity,
+  onApply,
+  onReset,
+  leading,
+}: FilterBarProps) => {
   const t = messages.dispositionDecision;
   const fromId = useId();
   const toId = useId();
@@ -128,7 +136,8 @@ export const FilterBar = ({ applied, defaults, severity, onApply, onReset }: Fil
   return (
     <div className="disposition-filter-wrap">
       <div className="filter-bar disposition-filter">
-        <div className="field-cell">
+        {leading}
+        <div className="field-cell disposition-filter-date">
           <label className="field-label" htmlFor={fromId}>
             {t.fields.openedFrom}
           </label>
@@ -140,7 +149,7 @@ export const FilterBar = ({ applied, defaults, severity, onApply, onReset }: Fil
             onChange={(value) => setDraft((current) => ({ ...current, from: value ?? '' }))}
           />
         </div>
-        <div className="field-cell">
+        <div className="field-cell disposition-filter-date">
           <label className="field-label" htmlFor={toId}>
             {t.fields.openedTo}
           </label>
@@ -152,7 +161,7 @@ export const FilterBar = ({ applied, defaults, severity, onApply, onReset }: Fil
             onChange={(value) => setDraft((current) => ({ ...current, to: value ?? '' }))}
           />
         </div>
-        <div className="field-cell">
+        <div className="field-cell disposition-filter-item">
           <ItemFilterField
             value={draft.itemId}
             onChange={(value) => setDraft((current) => ({ ...current, itemId: value }))}
