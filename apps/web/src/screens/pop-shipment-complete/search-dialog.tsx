@@ -34,24 +34,36 @@ const blockerText = (row: SearchRowView): string =>
     )
     .join(', ');
 
-export const SearchDialog = ({ onClose, onPick }: SearchDialogProps) => {
-  const [q, setQ] = useState('');
-  const [readyOnly, setReadyOnly] = useState(true);
+const useRequestList = (q: string, readyOnly: boolean) => {
   const [page, setPage] = useState(1);
-
   const listRef = useRef<HTMLUListElement>(null);
   const size = useFitCount(listRef, { fallback: 3, max: SEARCH_PAGE_SIZE });
   const search = useShipmentRequestSearch({ q, readyOnly, page, size }, true);
   const rows = orderSearchRows((search.data?.items ?? []).map(toSearchRow));
   const total = search.data?.page.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / Math.max(1, search.data?.page.size ?? size)));
-  const isPaged = pages > 1;
 
   useEffect(() => {
     if (search.data !== undefined && page > pages) setPage(pages);
   }, [search.data, page, pages]);
 
-  const body = search.isError ? (
+  return { page, setPage, listRef, search, rows, total, pages, isPaged: pages > 1 };
+};
+
+type RequestList = ReturnType<typeof useRequestList>;
+
+const RequestRows = ({
+  list,
+  readyOnly,
+  onPick,
+}: {
+  list: RequestList;
+  readyOnly: boolean;
+  onPick: (code: string) => void;
+}) => {
+  const { search, rows, listRef } = list;
+
+  return search.isError ? (
     <PuNote
       tone="bad"
       action={
@@ -122,6 +134,38 @@ export const SearchDialog = ({ onClose, onPick }: SearchDialogProps) => {
       ))}
     </ul>
   );
+};
+
+const RequestPager = ({ list }: { list: RequestList }) => (
+  <PuPager
+    total={list.search.data === undefined ? null : list.total}
+    page={Math.min(Math.max(1, list.search.data?.page.page ?? list.page), list.pages)}
+    pages={list.pages}
+    label={t.pageNav}
+    onPage={list.setPage}
+  />
+);
+
+export const WaitingRequests = ({ onPick }: { onPick: (code: string) => void }) => {
+  const list = useRequestList('', false);
+
+  return (
+    <section
+      className={puCx('psc-search psc-waiting', list.isPaged && 'is-paged')}
+      aria-label={t.waitingTitle}
+    >
+      <h2 className="psc-waiting-title">{t.waitingTitle}</h2>
+      <RequestRows list={list} readyOnly={false} onPick={onPick} />
+      <RequestPager list={list} />
+    </section>
+  );
+};
+
+export const SearchDialog = ({ onClose, onPick }: SearchDialogProps) => {
+  const [q, setQ] = useState('');
+  const [readyOnly, setReadyOnly] = useState(true);
+  const list = useRequestList(q, readyOnly);
+  const { setPage, isPaged } = list;
 
   return (
     <PuDialog
@@ -151,14 +195,8 @@ export const SearchDialog = ({ onClose, onPick }: SearchDialogProps) => {
           />
           {t.readyOnly}
         </label>
-        {body}
-        <PuPager
-          total={search.data === undefined ? null : total}
-          page={Math.min(Math.max(1, search.data?.page.page ?? page), pages)}
-          pages={pages}
-          label={t.pageNav}
-          onPage={setPage}
-        />
+        <RequestRows list={list} readyOnly={readyOnly} onPick={onPick} />
+        <RequestPager list={list} />
       </div>
     </PuDialog>
   );

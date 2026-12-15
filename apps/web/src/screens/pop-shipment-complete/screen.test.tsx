@@ -33,7 +33,11 @@ const conflict = (code: string, extra: Record<string, unknown> = {}): Response =
 const errorEnvelope = (code: string, status: number): Response =>
   jsonResponse({ errors: [{ scope: 'screen', code, message: '' }] }, { status });
 
-const renderScreen = (stub: Stub = {}, workerNo: string | null = '100027') => {
+const renderScreen = (
+  stub: Stub = {},
+  workerNo: string | null = '100027',
+  route = '/pop/shipment-complete',
+) => {
   const requests: Request[] = [];
   const lookups = [...(stub.lookups ?? [])];
   let lastLookup: Response | (() => Response) = jsonResponse(completion());
@@ -71,7 +75,7 @@ const renderScreen = (stub: Stub = {}, workerNo: string | null = '100027') => {
     <PopIdentityProvider value={{ ...UNKNOWN_POP_IDENTITY, workerNo }}>
       <PopShipmentCompleteScreen />
     </PopIdentityProvider>,
-    { route: '/pop/shipment-complete', fetch: stubFetch },
+    { route, fetch: stubFetch },
   );
 
   const pathOf = (request: Request) => decodeURIComponent(new URL(request.url).pathname);
@@ -108,6 +112,33 @@ const typeDirect = async (user: ReturnType<typeof userEvent.setup>, value: strin
 };
 
 describe('PopShipmentCompleteScreen (P-04-07)', () => {
+  it('처음 화면에 출하할 요청서 목록이 보이고, 고르면 스캔과 같은 확인 화면으로 간다', async () => {
+    const user = userEvent.setup();
+    const { listCalls, lookupCalls } = renderScreen();
+
+    const waiting = await screen.findByRole('region', { name: t.search.waitingTitle });
+    expect(new URL(listCalls()[0]?.url ?? '').searchParams.get('shippableRemainderOnly')).toBe(
+      'true',
+    );
+    await user.click(
+      await within(waiting).findByRole('button', { name: t.search.select('SR-261118-001') }),
+    );
+
+    expect(await screen.findByText(t.head.ready)).toBeInTheDocument();
+    expect(new URL(lookupCalls()[0]?.url ?? '').searchParams.get('code')).toBe(CODE);
+    expect(screen.queryByRole('region', { name: t.search.waitingTitle })).toBeNull();
+  });
+
+  it('주소에 요청서 번호가 오면(OQC 의 「출하로 가기」) 그 요청서를 바로 연다', async () => {
+    const { lookupCalls } = renderScreen({}, '100027', '/pop/shipment-complete?no=SR-261118-001');
+
+    expect(await screen.findByText(t.head.ready)).toBeInTheDocument();
+    expect(lookupCalls()).toHaveLength(1);
+    expect(new URL(lookupCalls()[0]?.url ?? '').searchParams.get('code')).toBe(
+      'SHPREQ:SR-261118-001',
+    );
+  });
+
   it('US4-3·W-2 — [직접 입력]은 지시서 번호만 쳐도 연다(앞머리 SHPREQ: 를 붙여 조회) — 「직접 입력으로 조회」(W-6)', async () => {
     const user = userEvent.setup();
     const { lookupCalls } = renderScreen();
@@ -402,14 +433,14 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     expect(completeButton()).toBeDisabled();
     await user.click(screen.getByRole('button', { name: t.scan.search }));
     const dialog = await screen.findByRole('dialog', { name: t.search.title });
-    await waitFor(() => expect(listCalls()).toHaveLength(1));
+    await waitFor(() => expect(listCalls()).toHaveLength(2));
 
     await queryClient.invalidateQueries();
 
     expect(await screen.findByText(t.head.ready)).toBeInTheDocument();
     expect(lookupCalls()).toHaveLength(2);
     expect(new URL(lookupCalls()[1]?.url ?? '').searchParams.get('code')).toBe(CODE);
-    await waitFor(() => expect(listCalls()).toHaveLength(2));
+    await waitFor(() => expect(listCalls()).toHaveLength(3));
     expect(dialog).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: t.search.close }));
     expect(completeButton()).toBeEnabled();
@@ -687,8 +718,8 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     const dialog = await screen.findByRole('dialog', { name: t.search.title });
 
     expect(within(dialog).getByRole('checkbox', { name: t.search.readyOnly })).toBeChecked();
-    await waitFor(() => expect(listCalls()).toHaveLength(1));
-    const firstQuery = new URL(listCalls()[0]?.url ?? '').searchParams;
+    await waitFor(() => expect(listCalls()).toHaveLength(2));
+    const firstQuery = new URL(listCalls()[1]?.url ?? '').searchParams;
     expect(firstQuery.get('completionReadyOnly')).toBe('true');
     expect(firstQuery.get('shipDateFrom')).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
     expect(await within(dialog).findByText(u.pager.total(1))).toBeInTheDocument();
@@ -705,8 +736,8 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     );
     await user.type(queryField, '가나');
     await user.click(within(keyboard).getByRole('button', { name: u.scan.search }));
-    await waitFor(() => expect(listCalls()).toHaveLength(2));
-    expect(new URL(listCalls()[1]?.url ?? '').searchParams.get('q')).toBe('가나');
+    await waitFor(() => expect(listCalls()).toHaveLength(3));
+    expect(new URL(listCalls()[2]?.url ?? '').searchParams.get('q')).toBe('가나');
 
     const row = await within(dialog).findByRole('button', {
       name: t.search.select('SR-261118-001'),
@@ -731,6 +762,7 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     const { listCalls } = renderScreen({
       list: [
         jsonResponse({ items: [], page: { page: 1, size: 20, total: 0 } }),
+        jsonResponse({ items: [], page: { page: 1, size: 20, total: 0 } }),
         jsonResponse({
           items: [
             requestRow({
@@ -753,8 +785,8 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     expect(within(dialog).getByText(t.search.emptyHintFiltered)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('checkbox', { name: t.search.readyOnly }));
 
-    await waitFor(() => expect(listCalls()).toHaveLength(2));
-    const query = new URL(listCalls()[1]?.url ?? '').searchParams;
+    await waitFor(() => expect(listCalls()).toHaveLength(3));
+    const query = new URL(listCalls()[2]?.url ?? '').searchParams;
     expect(query.get('completionReadyOnly')).toBeNull();
     expect(query.get('shippableRemainderOnly')).toBe('true');
     expect(await within(dialog).findByText(t.search.blocked)).toBeInTheDocument();
@@ -794,7 +826,10 @@ describe('P-04-07 — 피처 012 사업부 · 출고 창고', () => {
 
   it('US3-1·Q9 다른 사업부 지시서(403 BUSINESS_UNIT_MISMATCH)는 열지 않고 「다른 사업부」라고만 말한다', async () => {
     const user = userEvent.setup();
-    renderScreen({ lookups: [errorEnvelope('BUSINESS_UNIT_MISMATCH', 403)] });
+    renderScreen({
+      lookups: [errorEnvelope('BUSINESS_UNIT_MISMATCH', 403)],
+      list: [jsonResponse({ items: [], page: { page: 1, size: 20, total: 0 } })],
+    });
 
     await scan(user, 'SHPREQ:SR-261120-009');
 

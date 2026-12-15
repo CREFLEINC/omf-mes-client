@@ -201,6 +201,7 @@ export const popOqcInspection = {
     bar: {
       save: 'Lưu kết quả',
       reinspect: 'Thêm tái kiểm tra',
+      goShip: 'Đến xuất hàng',
       saving: 'Đang lưu…',
       saved: (seqNo: number): string => `Đã lưu kết quả lần ${String(seqNo)}.`,
       ready: 'Có thể lưu. Đánh giá sẽ được xác nhận khi hoàn tất xuất hàng.',
