@@ -1,8 +1,6 @@
 import { Chip, type ChipStatus } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { useInListTable } from '../../patterns/list-table';
-import { type StatusWords, statusWord } from '../../patterns/status-words';
 import type { CalibrationJudgment } from './calibration-status';
 
 const t = messages.gaugeMaster.calibration;
@@ -27,21 +25,12 @@ const label = (judgment: CalibrationJudgment): string => {
   }
 };
 
-export const CALIBRATION_WORDS = {
-  notRequired: 'N/A',
-  expired: 'Expired',
-} as const satisfies StatusWords;
-
 export interface CalibrationBadgeProps {
   judgment: CalibrationJudgment;
 }
 
-export const CalibrationBadge = ({ judgment }: CalibrationBadgeProps) => {
-  const inTable = useInListTable();
-
-  return (
-    <Chip variant="status" size="sm" status={STATUS[judgment.status]}>
-      {inTable ? statusWord(CALIBRATION_WORDS, judgment.status, label(judgment)) : label(judgment)}
-    </Chip>
-  );
-};
+export const CalibrationBadge = ({ judgment }: CalibrationBadgeProps) => (
+  <Chip variant="status" size="sm" status={STATUS[judgment.status]}>
+    {label(judgment)}
+  </Chip>
+);

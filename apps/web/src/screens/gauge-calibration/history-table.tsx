@@ -3,14 +3,8 @@ import { messages } from '@omf-mes/i18n';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
-import { statusWord } from '../../patterns/status-words';
 
-import {
-  codeLabel,
-  PLACEHOLDER_HISTORY_TYPES,
-  PLACEHOLDER_RESULT_CODES,
-  RESULT_WORDS,
-} from './code-options';
+import { codeLabel, PLACEHOLDER_HISTORY_TYPES, PLACEHOLDER_RESULT_CODES } from './code-options';
 import type { CalibrationView } from './types';
 
 const t = messages.gaugeCalibration;
@@ -52,8 +46,7 @@ const columns: Column<CalibrationView>[] = [
     key: 'resultCode',
     header: t.table.result,
     width: '88px',
-    render: (row) =>
-      statusWord(RESULT_WORDS, row.resultCode, codeLabel(row.resultCode, PLACEHOLDER_RESULT_CODES)),
+    render: (row) => codeLabel(row.resultCode, PLACEHOLDER_RESULT_CODES),
   },
   {
     key: 'nextDueOn',

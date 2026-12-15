@@ -5,12 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { BUSINESS_UNIT_LABEL, routeViewFixtures } from './fixtures';
 import { toPageView } from './pagination';
-import {
-  ACTIVE_WORDS,
-  ROUTE_COLUMN_WIDTH,
-  RouteListPane,
-  type RouteListPaneProps,
-} from './route-list-pane';
+import { ROUTE_COLUMN_WIDTH, RouteListPane, type RouteListPaneProps } from './route-list-pane';
 
 const t = messages.approvalRoute;
 
@@ -90,8 +85,8 @@ describe('RouteListPane — 표', () => {
   it('사용 여부를 글자로 낸다', () => {
     renderPane();
 
-    expect(within(rowOf('폐기 출고', 0)).getByText(ACTIVE_WORDS.active)).toBeInTheDocument();
-    expect(within(rowOf('재고 조정')).getByText(ACTIVE_WORDS.inactive)).toBeInTheDocument();
+    expect(within(rowOf('폐기 출고', 0)).getByText(t.values.active)).toBeInTheDocument();
+    expect(within(rowOf('재고 조정')).getByText(t.values.inactive)).toBeInTheDocument();
   });
 });
 

@@ -15,7 +15,6 @@ import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { ScreenHeader } from '../../patterns/screen-header';
-import { statusWord } from '../../patterns/status-words';
 import { LoadErrorBanner } from './load-error-banner';
 import {
   lookupNote,
@@ -49,7 +48,6 @@ import {
 import { TriggerPicker } from './trigger-picker';
 import {
   ISSUED_STATUS,
-  ORDER_STATUS_WORDS,
   orderStatusLabel,
   type OrderView,
   type SelectOption,
@@ -179,11 +177,7 @@ export const MaintenanceOrderScreen = () => {
       key: 'statusCode',
       header: t.list.status,
       width: '88px',
-      render: (row) => (
-        <Chip size="sm">
-          {statusWord(ORDER_STATUS_WORDS, row.statusCode, orderStatusLabel(row.statusCode))}
-        </Chip>
-      ),
+      render: (row) => <Chip size="sm">{orderStatusLabel(row.statusCode)}</Chip>,
     },
     {
       key: 'cancel',

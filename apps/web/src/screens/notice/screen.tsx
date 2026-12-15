@@ -26,7 +26,6 @@ import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { PageNav } from '../../patterns/page-nav';
-import type { StatusWord } from '../../patterns/status-words';
 import { AckPanel, AckStateChips } from './ack-panel';
 import {
   isClosable,
@@ -36,7 +35,6 @@ import {
   scopeLabel,
   statusLabel,
   statusTone,
-  statusWordOf,
   SCOPE_CODES,
   isSupportedScope,
 } from './codes';
@@ -287,7 +285,7 @@ export const NoticeScreen = () => {
       width: '110px',
       render: (row) => (
         <Chip variant="status" size="sm" status={statusTone(row.statusCode)}>
-          {statusWordOf(row.statusCode)}
+          {statusLabel(row.statusCode)}
         </Chip>
       ),
     },
@@ -319,7 +317,7 @@ export const NoticeScreen = () => {
       header: t.list.ack,
       align: 'end',
       width: '120px',
-      render: (row) => (row.acknowledgeRequired ? ackSummary(row) : ('N/A' satisfies StatusWord)),
+      render: ackSummary,
     },
   ];
 

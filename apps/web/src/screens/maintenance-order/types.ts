@@ -1,7 +1,6 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import type { StatusWords } from '../../patterns/status-words';
 
 const t = messages.maintenanceOrder;
 
@@ -37,12 +36,6 @@ export const DONE_STATUS = 'DONE';
 export const CANCELLED_STATUS = 'CANCELLED';
 
 export const ORDER_STATUS_CODES: readonly string[] = [ISSUED_STATUS, DONE_STATUS, CANCELLED_STATUS];
-
-export const ORDER_STATUS_WORDS = {
-  [ISSUED_STATUS]: 'Issued',
-  [DONE_STATUS]: 'Done',
-  [CANCELLED_STATUS]: 'Canceled',
-} as const satisfies StatusWords;
 
 export const orderStatusLabel = (code: string): string => {
   switch (code) {

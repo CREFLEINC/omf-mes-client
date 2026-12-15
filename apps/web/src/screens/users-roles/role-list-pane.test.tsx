@@ -88,14 +88,14 @@ describe('RoleListPane 표', () => {
   it('미사용 역할의 상태 열에 「미사용」이 나온다', () => {
     renderPane();
 
-    expect(within(rowOf('SYN-ROLE-03')).getByText('Off')).toBeInTheDocument();
+    expect(within(rowOf('SYN-ROLE-03')).getByText('미사용')).toBeInTheDocument();
   });
 
   it('사용 중인 역할의 상태 열에는 「미사용」이 나오지 않는다', () => {
     renderPane();
 
-    expect(within(rowOf('SYN-ROLE-01')).getByText('On')).toBeInTheDocument();
-    expect(within(rowOf('SYN-ROLE-01')).queryByText('Off')).not.toBeInTheDocument();
+    expect(within(rowOf('SYN-ROLE-01')).getByText('사용')).toBeInTheDocument();
+    expect(within(rowOf('SYN-ROLE-01')).queryByText('미사용')).not.toBeInTheDocument();
   });
 
   it('목록 칸의 이름은 「역할 목록」이다', () => {

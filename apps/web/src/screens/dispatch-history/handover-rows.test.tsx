@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import { RESULT_WORDS } from './dispatch-table';
 import { DispatchHistoryScreen } from './screen';
 import type { Dispatch } from './types';
 
@@ -111,9 +110,7 @@ describe('DispatchHistoryScreen — 인계 사건(피처 002)', () => {
 
     const putaway = await rowOf('원자재창고 GR-합성-03');
     expect(within(putaway).getByText('적치')).toBeInTheDocument();
-    expect(
-      within(putaway).getByText(`${RESULT_WORDS.SKIPPED}: ${t.skipReasons.EVENT_DISABLED}`),
-    ).toBeInTheDocument();
+    expect(within(putaway).getByText(t.skipped(t.skipReasons.EVENT_DISABLED))).toBeInTheDocument();
 
     const existing = await rowOf('WO-합성-01');
     expect(within(existing).getByText('생산 실행')).toBeInTheDocument();

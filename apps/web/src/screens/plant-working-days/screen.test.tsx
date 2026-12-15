@@ -196,7 +196,7 @@ describe('W-CO-15 공장 근무일 설정', () => {
 
     await user.click(row.getByRole('radio', { name: t.options.six }));
 
-    expect(row.getByText('Edited')).toBeInTheDocument();
+    expect(row.getByText(t.tags.changed)).toBeInTheDocument();
     expect(row.getByText('일')).toBeInTheDocument();
     expect(row.getByText(t.values.skipped('일'))).toBeInTheDocument();
 
@@ -217,7 +217,7 @@ describe('W-CO-15 공장 근무일 설정', () => {
 
     const after = await rowOf('합성 2공장');
     await waitFor(() => expect(after.getByRole('radio', { name: t.options.six })).toBeChecked());
-    expect(after.queryByText('Edited')).not.toBeInTheDocument();
+    expect(after.queryByText(t.tags.changed)).not.toBeInTheDocument();
     expect(after.getByText(TODAY)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.actions.save })).toBeDisabled();
   });
@@ -299,7 +299,7 @@ describe('W-CO-15 공장 근무일 설정', () => {
     await user.click(screen.getByRole('button', { name: t.actions.revert }));
 
     expect(row.getByRole('radio', { name: t.options.five })).toBeChecked();
-    expect(row.queryByText('Edited')).not.toBeInTheDocument();
+    expect(row.queryByText(t.tags.changed)).not.toBeInTheDocument();
     expect(writes).toHaveLength(0);
   });
 
@@ -309,9 +309,9 @@ describe('W-CO-15 공장 근무일 설정', () => {
     for (const name of ['합성 1공장', '합성 2공장']) {
       const row = await rowOf(name);
       await user.click(row.getByRole('radio', { name: t.options.six }));
-      expect(row.getByText('Edited')).toBeInTheDocument();
+      expect(row.getByText(t.tags.changed)).toBeInTheDocument();
       await user.click(row.getByRole('radio', { name: t.options.five }));
-      expect(row.queryByText('Edited')).not.toBeInTheDocument();
+      expect(row.queryByText(t.tags.changed)).not.toBeInTheDocument();
     }
 
     expect(t.tags.changed).toBe('수정');

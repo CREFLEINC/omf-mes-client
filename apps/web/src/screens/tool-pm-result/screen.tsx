@@ -17,7 +17,6 @@ import { useId, useState } from 'react';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { ListTable } from '../../patterns/list-table';
-import type { StatusWord } from '../../patterns/status-words';
 import { SaveErrorBanner } from '../../patterns/master';
 import { PLANT_UTC_OFFSET_MINUTES } from '../../patterns/plant-time';
 import { ScreenHeader } from '../../patterns/screen-header';
@@ -140,8 +139,7 @@ export const ToolPmResultScreen = () => {
       header: t.table.finishedAt,
       width: '144px',
       align: 'center',
-      render: (row) =>
-        row.finishedAt === null ? ('Active' satisfies StatusWord) : formatMoment(row.finishedAt),
+      render: (row) => (row.finishedAt === null ? t.table.ongoing : formatMoment(row.finishedAt)),
     },
     {
       key: 'resultNote',
@@ -185,7 +183,7 @@ export const ToolPmResultScreen = () => {
       header: t.table.closed,
       width: '88px',
       render: (row) =>
-        row.closed ? <Chip size="sm">{'Closed' satisfies StatusWord}</Chip> : t.table.notAvailable,
+        row.closed ? <Chip size="sm">{t.table.closed}</Chip> : t.table.notAvailable,
     },
   ];
 

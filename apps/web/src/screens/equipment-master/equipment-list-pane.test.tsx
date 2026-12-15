@@ -3,7 +3,6 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { SERVER_STATUS_WORDS } from '../../patterns/status-words';
 import { defaultEquipmentFilters } from './code-options';
 import { EquipmentListPane } from './equipment-list-pane';
 import { equipmentItems, makeEquipment } from './fixtures';
@@ -103,12 +102,12 @@ describe('EquipmentListPane', () => {
     expect(onAdd).toHaveBeenCalledTimes(1);
   });
 
-  it('운용 상태는 서버 코드에 맞는 영어 낱말로 보인다', () => {
+  it('운용 상태를 서버가 준 코드 그대로 보인다', () => {
     renderPane();
 
     expect(screen.getByRole('columnheader', { name: t.fields.status })).toBeInTheDocument();
-    expect(screen.getByText(SERVER_STATUS_WORDS.EQUIPMENT_STATUS.IN_SERVICE)).toBeInTheDocument();
-    expect(screen.getByText(SERVER_STATUS_WORDS.EQUIPMENT_STATUS.DISPOSED)).toBeInTheDocument();
+    expect(screen.getByText('IN_SERVICE')).toBeInTheDocument();
+    expect(screen.getByText('DISPOSED')).toBeInTheDocument();
   });
 
   it('자산 상태에 ACTIVE 라는 낱말이 서지 않는다', () => {
@@ -261,7 +260,7 @@ describe('EquipmentListPane', () => {
   it('미사용 설비도 표식과 함께 보인다', () => {
     renderPane({ items: [makeEquipment(2003, 'EQ-03', { isActive: false })] });
 
-    expect(screen.getByText('Off')).toBeInTheDocument();
+    expect(screen.getByText(messages.common.usage.inactive)).toBeInTheDocument();
   });
 
   it('목록 줄에는 수명주기 액션을 두지 않는다', () => {

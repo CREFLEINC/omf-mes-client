@@ -4,7 +4,6 @@ import { messages } from '@omf-mes/i18n';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import type { StatusWord } from '../../patterns/status-words';
 import type { Delivery, DeliveryStatus } from './types';
 
 const t = messages.dispatchHistory;
@@ -19,13 +18,6 @@ const CHIP: Record<DeliveryView, ChipStatus> = {
   SENT: 'success',
   FAILED: 'error',
   EXPIRED: 'idle',
-};
-
-export const DELIVERY_WORDS: Record<DeliveryView, StatusWord> = {
-  PENDING: 'Wait',
-  SENT: 'Sent',
-  FAILED: 'Failed',
-  EXPIRED: 'Expired',
 };
 
 const oneLine = (text: string) => (
@@ -51,7 +43,7 @@ export const DeliveryTable = ({ rows }: { rows: Delivery[] }) => {
         const view = toDeliveryView(row.status);
         return (
           <Chip variant="status" size="sm" status={CHIP[view]}>
-            {DELIVERY_WORDS[view]}
+            {t.deliveryStatus[view]}
           </Chip>
         );
       },

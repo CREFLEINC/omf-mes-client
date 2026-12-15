@@ -16,7 +16,6 @@ import {
   levelNameOf,
 } from '../../patterns/location-tree-cell';
 import { ROW_PICK_CLASS } from '../../patterns/row-pick';
-import type { StatusWord } from '../../patterns/status-words';
 import { isPlaceable } from './placeable';
 import type { LocationView } from './types';
 
@@ -35,13 +34,8 @@ export interface LocationListProps {
   onEditAlias?: (location: LocationView) => void;
 }
 
-export const PLACED_WORDS: Record<'onMap' | 'notOnMap', StatusWord> = {
-  onMap: 'Placed',
-  notOnMap: 'Unplaced',
-};
-
 const WIDTHS = {
-  regular: { code: '280px', level: '88px', placed: '84px', min: '540px' },
+  regular: { code: '280px', level: '88px', placed: '80px', min: '540px' },
   compact: { level: '84px', placed: '100px', min: '0px' },
 } as const;
 
@@ -215,10 +209,10 @@ export const LocationList = ({
       render: (row) =>
         !isPlaceable(row.location) ? null : isPlaced(row.location.locationId) ? (
           <Chip size="sm" status="success">
-            {PLACED_WORDS.onMap}
+            {t.locations.onMap}
           </Chip>
         ) : (
-          <Chip size="sm">{PLACED_WORDS.notOnMap}</Chip>
+          <Chip size="sm">{t.locations.notOnMap}</Chip>
         ),
     },
   ];

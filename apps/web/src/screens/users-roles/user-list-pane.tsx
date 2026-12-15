@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
-import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 
 import { UsageName } from '../../patterns/usage-chip';
 import { hasAnyUserFilter } from './filters';
@@ -97,11 +96,7 @@ export const UserListPane = ({
           orEmptyMark('')
         ) : (
           <Chip variant="status" size="sm" status={STATUS_TONE[row.statusCode] ?? 'idle'}>
-            {statusWord(
-              SERVER_STATUS_WORDS.APP_USER_STATUS,
-              row.statusCode,
-              statusNameOf(row.statusCode),
-            )}
+            {statusNameOf(row.statusCode)}
           </Chip>
         ),
     },

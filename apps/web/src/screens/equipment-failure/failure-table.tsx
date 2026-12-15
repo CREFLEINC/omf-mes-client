@@ -3,14 +3,11 @@ import { messages } from '@omf-mes/i18n';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
-import { statusWord } from '../../patterns/status-words';
 import {
   DONE_STATUS,
   formatMoment,
   HANDLING_STATUS,
-  OCCURRENCE_WORDS,
   occurrenceLabel,
-  STATUS_WORDS,
   statusLabel,
   type BreakdownReportView,
 } from './types';
@@ -75,13 +72,9 @@ export const FailureTable = ({
           <span>{formatMoment(row.reportedAt)}</span>
           <span>
             <Chip size="sm" status={statusTone(row.statusCode)}>
-              {statusWord(STATUS_WORDS, row.statusCode, statusLabel(row.statusCode))}
-            </Chip>{' '}
-            {statusWord(
-              OCCURRENCE_WORDS,
-              row.occurrenceStateCode,
-              occurrenceLabel(row.occurrenceStateCode),
-            )}
+              {statusLabel(row.statusCode)}
+            </Chip>
+            {` ${occurrenceLabel(row.occurrenceStateCode)}`}
           </span>
         </span>
       ),
