@@ -283,7 +283,7 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
       notInspected: (count: number): string => `${String(count)} chưa kiểm tra`,
       rejected: (count: number): string => `${String(count)} không đạt`,
       held: (count: number): string => `${String(count)} giữ lại`,
-      allAccepted: 'Tất cả đạt',
+      allAccepted: 'Đạt',
       none: 'Chưa có LOT',
       skipped: 'Bỏ qua',
     },
