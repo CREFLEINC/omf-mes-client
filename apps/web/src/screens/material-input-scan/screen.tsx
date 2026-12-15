@@ -225,6 +225,7 @@ export const MaterialInputScanScreen = () => {
   const [pendingInput, setPendingInput] = useState<PendingInput | null>(null);
   const [rowOrder, setRowOrder] = useState<readonly string[]>([]);
   const [resortTick, setResortTick] = useState(0);
+  const [inputReveal, setInputReveal] = useState<{ lotId: number; tick: number } | null>(null);
   const autoLotId = pendingInput?.material.lotId ?? null;
   const [manualReasons, setManualReasons] = useState<Readonly<Record<number, ManualReason>>>({});
 
@@ -495,6 +496,7 @@ export const MaterialInputScanScreen = () => {
     scan.reset();
     const next = pendingMaterials.find((candidate) => candidate.lotId !== lotId);
     if (next !== undefined) setSelectedLotId(next.lotId);
+    setInputReveal((prev) => ({ lotId, tick: (prev?.tick ?? 0) + 1 }));
     setScanFocusRequest((prev) => prev + 1);
   };
 
@@ -1224,6 +1226,7 @@ export const MaterialInputScanScreen = () => {
               selectedLotId={editingRow?.lotId ?? null}
               selectedRecords={editingRow === null ? [] : recordsOf(editingRow.lotId)}
               revealKey={resortTick}
+              revealLot={inputReveal}
               summary={
                 rows.length > 0 && !isWipOnly ? { waiting: todoCount, done: doneCount } : null
               }
