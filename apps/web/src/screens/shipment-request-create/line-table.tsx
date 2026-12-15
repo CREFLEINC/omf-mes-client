@@ -31,6 +31,8 @@ const WIDTH = {
   rowActions: '64px',
 } as const;
 
+export const SHIPPABLE_ITEM_TYPES = ['FINISHED', 'SEMI_FINISHED', 'MERCHANDISE'] as const;
+
 const STANDALONE_WIDTH = {
   item: '296px',
   warehouse: '240px',
@@ -341,6 +343,7 @@ export const LineTable = ({
           <div className="field-cell">
             <ItemSelect
               size="sm"
+              itemTypeCodes={SHIPPABLE_ITEM_TYPES}
               value={row.itemId === '' ? null : row.itemId}
               selectedOption={row.itemId === '' ? null : { value: row.itemId, label }}
               placeholder={t.lineTable.itemUnpicked}

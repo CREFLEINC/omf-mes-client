@@ -17,16 +17,18 @@ import { ApiClientProvider } from '../../patterns/api-context';
 
 const t = messages.shipmentRequestCreate;
 
-const render = (ui: ReactElement) => {
+const render = (ui: ReactElement, onRequest?: (url: string) => void) => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const apiClient = createApiClient({
     baseUrl: 'http://test.invalid',
-    fetch: () =>
-      Promise.resolve(
+    fetch: (input: Request | string | URL) => {
+      onRequest?.(input instanceof Request ? input.url : String(input));
+      return Promise.resolve(
         new Response(JSON.stringify({ items: [], page: { page: 1, size: 50, total: 0 } }), {
           headers: { 'Content-Type': 'application/json' },
         }),
-      ),
+      );
+    },
   });
   const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={queryClient}>
@@ -163,6 +165,36 @@ describe('LineTable — 단독 생성', () => {
     expect(screen.getByLabelText(t.lineTable.itemLabel(1))).toBeInTheDocument();
     expect(screen.getByLabelText(t.lineTable.uomLabel(1))).toBeInTheDocument();
     expect(screen.getByLabelText(t.lineTable.requestedQtyLabel(1))).toBeInTheDocument();
+  });
+
+  it('품목 선택지는 제품 · 반제품 · 상품만 묻는다', async () => {
+    const urls: string[] = [];
+    render(
+      <LineTable
+        mode="standalone"
+        rows={[emptyLineDraft()]}
+        errors={{}}
+        itemNames={itemNames}
+        uomLookup={uomLookup}
+        onSelectItem={vi.fn()}
+        uomOptions={uomOptions}
+        availableQty={noAvailableQty}
+        onPatch={vi.fn()}
+        onRemove={vi.fn()}
+        {...warehouseProps}
+      />,
+      (url) => urls.push(url),
+    );
+
+    await userEvent.click(screen.getByLabelText(t.lineTable.itemLabel(1)));
+
+    await vi.waitFor(() => {
+      const itemQuery = urls.find((url) => url.includes('/mdm/items'));
+      expect(itemQuery).toBeDefined();
+      expect(new URL(itemQuery ?? '').searchParams.get('itemTypeCode')).toBe(
+        'FINISHED,SEMI_FINISHED,MERCHANDISE',
+      );
+    });
   });
 
   it('단위를 고르면 줄 초안에 uomId를 반영한다', async () => {
