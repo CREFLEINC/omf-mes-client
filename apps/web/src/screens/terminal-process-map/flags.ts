@@ -32,20 +32,20 @@ export const ALL_CLOSED: Record<FlagKey, boolean> = {
 
 export const OPEN_BY_DEFAULT: readonly FlagKey[] = ['canCloseWorkOrder'];
 
-export type FlagBundle = 'all' | 'input' | 'noInput' | 'custom';
+export type FlagBundle = 'all' | 'front' | 'back' | 'custom';
 
-const INPUT_FLAG_KEYS: readonly FlagKey[] = ['canInputMaterial', 'canCancelInput'];
+const FRONT_FLAG_KEYS: readonly FlagKey[] = ['canStartWork', 'canInputMaterial', 'canCancelInput'];
 
 export const BUNDLE_FLAGS: Record<Exclude<FlagBundle, 'custom'>, readonly FlagKey[]> = {
   all: FLAG_KEYS,
-  input: INPUT_FLAG_KEYS,
-  noInput: FLAG_KEYS.filter((key) => !INPUT_FLAG_KEYS.includes(key)),
+  front: FRONT_FLAG_KEYS,
+  back: FLAG_KEYS.filter((key) => !FRONT_FLAG_KEYS.includes(key)),
 };
 
-export const FLAG_BUNDLES: readonly FlagBundle[] = ['all', 'input', 'noInput', 'custom'];
+export const FLAG_BUNDLES: readonly FlagBundle[] = ['all', 'front', 'back', 'custom'];
 
 export const bundleOf = (flags: Record<FlagKey, boolean>): FlagBundle => {
-  const matched = (['all', 'input', 'noInput'] as const).find((bundle) =>
+  const matched = (['all', 'front', 'back'] as const).find((bundle) =>
     FLAG_KEYS.every((key) => flags[key] === BUNDLE_FLAGS[bundle].includes(key)),
   );
   return matched ?? 'custom';

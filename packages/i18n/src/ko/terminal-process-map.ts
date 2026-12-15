@@ -153,8 +153,8 @@ export const terminalProcessMap = {
     functionsOf: (process: string): string => `${process} 기능`,
     bundles: {
       all: '모든 기능',
-      input: '투입만',
-      noInput: '투입 빼고 모두',
+      front: '시작·투입',
+      back: '실적·마감',
       custom: '직접 고르기',
     },
     processRequired:

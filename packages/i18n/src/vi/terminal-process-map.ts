@@ -158,8 +158,8 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     functionsOf: (process: string): string => `Chức năng của ${process}`,
     bundles: {
       all: 'Mọi chức năng',
-      input: 'Chỉ đưa vật tư vào',
-      noInput: 'Tất cả trừ đưa vật tư vào',
+      front: 'Bắt đầu · đưa vật tư vào',
+      back: 'Kết quả · đóng lệnh',
       custom: 'Tự chọn',
     },
     processRequired:

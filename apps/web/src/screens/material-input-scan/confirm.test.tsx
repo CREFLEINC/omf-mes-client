@@ -505,16 +505,15 @@ describe('MaterialInputScanScreen — 세션', () => {
     expect(sent[0]?.body).toHaveProperty('workSessionId', WORK_SESSION_ID);
   });
 
-  it('열린 세션이 없으면 칸을 싣지 않는다', async () => {
+  it('열린 세션이 없으면(작업 시작 전) 투입을 막고 시작하라고 알린다', async () => {
     const user = userEvent.setup();
     const sent = renderScreen([lot()], okRoute([consumption(7301)]), [sessionsRoute([])]);
 
-    await confirmOnce(user);
+    await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '12');
 
-    await waitFor(() => {
-      expect(sent).toHaveLength(1);
-    });
-    expect(sent[0]?.body).not.toHaveProperty('workSessionId');
+    expect(await screen.findByText(t.confirm.reasons.notStarted)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
+    expect(sent).toHaveLength(0);
   });
 
   it('열린 세션이 여럿이면 매달지 않는다', async () => {

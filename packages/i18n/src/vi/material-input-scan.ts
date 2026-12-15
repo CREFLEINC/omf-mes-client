@@ -128,6 +128,8 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       checking: 'Đang kiểm tra quyền đưa vào',
       qtyMissing: 'Còn vật tư chưa đăng ký. Vui lòng nhập lượng đưa vào rồi đăng ký, hoặc hủy quét',
       workerMissing: 'Vui lòng nhập mã nhân viên',
+      notStarted:
+        'Chỉ đưa vật tư vào lệnh sản xuất đã bắt đầu công việc. Hãy bắt đầu công việc trước',
     },
     retry: 'Kiểm tra lại quyền đưa vào',
     goToProductionResult: 'Sang công việc sản xuất',

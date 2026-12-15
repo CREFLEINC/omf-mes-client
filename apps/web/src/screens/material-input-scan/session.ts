@@ -10,17 +10,31 @@ export const workSessionKeys = {
   open: (workOrderId: number) => ['material-input-scan', 'work-session', workOrderId] as const,
 };
 
-const fetchOpenSessionId = async (client: Client, workOrderId: number): Promise<number | null> => {
+export const OPEN_SESSION_REFRESH_MS = 10_000;
+
+export interface OpenSessionState {
+  workSessionId: number | null;
+  isNotStarted: boolean;
+}
+
+const fetchOpenSessions = async (client: Client, workOrderId: number) => {
   const data = await runRequest(() =>
     client.GET('/production/work-sessions', {
       params: { query: { workOrderId, open: true } },
     }),
   );
 
-  return data.items.length === 1 ? (data.items[0]?.workSessionId ?? null) : null;
+  return data.items;
 };
 
-export const useOpenWorkSession = (workOrderId: number | null): number | null => {
+export const openSessionStateOf = (
+  items: readonly { workSessionId: number }[] | undefined,
+): OpenSessionState => ({
+  workSessionId: items?.length === 1 ? (items[0]?.workSessionId ?? null) : null,
+  isNotStarted: items?.length === 0,
+});
+
+export const useOpenWorkSession = (workOrderId: number | null): OpenSessionState => {
   const { client } = useApiClient();
 
   const query = useQuery({
@@ -31,9 +45,10 @@ export const useOpenWorkSession = (workOrderId: number | null): number | null =>
         throw new Error('작업지시를 모르면 세션을 조회하지 않습니다.');
       }
 
-      return fetchOpenSessionId(client, workOrderId);
+      return fetchOpenSessions(client, workOrderId);
     },
+    refetchInterval: OPEN_SESSION_REFRESH_MS,
   });
 
-  return query.data ?? null;
+  return openSessionStateOf(query.data);
 };

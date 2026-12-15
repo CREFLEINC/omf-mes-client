@@ -44,6 +44,7 @@ export const productionResult = {
     next: {
       noWorkOrder: '작업지시가 지정되지 않았습니다. 작업지시 목록에서 작업지시를 선택해 주세요',
       noWorker: '사번을 입력해 주세요',
+      notStarted: '작업을 시작한 작업지시에만 실적을 입력할 수 있습니다. 먼저 작업을 시작해 주세요',
       queued: '실적을 단말에 저장했습니다. 연결되면 자동 전송되고 LOT 라벨이 발행됩니다',
       saving: '실적을 저장하고 있습니다',
       issuing: 'LOT 라벨을 발행하고 있습니다',

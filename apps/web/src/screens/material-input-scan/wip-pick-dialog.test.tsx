@@ -186,13 +186,27 @@ const renderScreen = (
     {
       match: (request) =>
         request.method === 'GET' &&
-        [
-          CONSUMPTIONS_PATH,
-          '/production/work-sessions',
-          '/logistics/shopfloor-receipts',
-          '/mdm/code-values',
-        ].includes(new URL(request.url).pathname),
+        [CONSUMPTIONS_PATH, '/logistics/shopfloor-receipts', '/mdm/code-values'].includes(
+          new URL(request.url).pathname,
+        ),
       respond: () => jsonResponse({ items: [], page: { page: 1, size: 50, total: 0 } }),
+    },
+    {
+      match: (request) =>
+        request.method === 'GET' && new URL(request.url).pathname === '/production/work-sessions',
+      respond: () =>
+        jsonResponse({
+          items: [
+            {
+              workSessionId: 7601,
+              workOrderId: 1,
+              sessionNo: 1,
+              terminalId: 1,
+              startedAt: '2026-09-01T08:00:00+09:00',
+            },
+          ],
+          page: { page: 1, size: 50, total: 1 },
+        }),
     },
     {
       match: (request) => isGet(request, '/mdm/uoms'),

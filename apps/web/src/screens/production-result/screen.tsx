@@ -163,6 +163,8 @@ type SessionPhase = 'idle' | 'ending' | 'ended' | 'alreadyEnded' | 'failed' | 'd
 
 const RETRY_ARMED = -1;
 
+const NOT_STARTED_STATUS_CODE = 'RELEASED';
+
 const quantityInput = (value: string): string => {
   const cleaned = value.replace(/[^\d.]/gu, '');
   const [whole = '', ...fractions] = cleaned.split('.');
@@ -523,6 +525,13 @@ const ProductionWorkScreen = () => {
   handleCompleteFailureRef.current = handleCompleteFailure;
 
   const openSession = useOpenWorkSession(entry.workOrderId, identity.terminalId);
+  const isNotStarted =
+    workOrder.data?.statusCode === NOT_STARTED_STATUS_CODE && openSession.hasNoOpenSession;
+  const refetchWorkOrderRef = useRef(workOrder.refetch);
+  refetchWorkOrderRef.current = workOrder.refetch;
+  useEffect(() => {
+    if (openSession.hasNoOpenSession) void refetchWorkOrderRef.current();
+  }, [openSession.hasNoOpenSession]);
   const [sessionPhase, setSessionPhase] = useState<SessionPhase>('idle');
 
   const sessionEnd = useWorkSessionEnd({
@@ -874,7 +883,8 @@ const ProductionWorkScreen = () => {
     outputPhase === 'idle' &&
     !outbox.isPendingForLot(lot.lotId) &&
     currentIssue === null &&
-    !hasAppliedResult;
+    !hasAppliedResult &&
+    !isNotStarted;
 
   const canSaveDefectsOnly =
     isDefectOnly &&
@@ -883,6 +893,7 @@ const ProductionWorkScreen = () => {
     entry.workOrderId !== null &&
     gates.input === 'allowed' &&
     outputPhase === 'idle' &&
+    !isNotStarted &&
     (lot?.uomId ?? workOrder.data?.uomId) !== undefined;
   const areDefectsLocked = outputPhase !== 'idle' || entry.workOrderId === null;
 
@@ -1242,6 +1253,7 @@ const ProductionWorkScreen = () => {
       gateText(gates.input, t.gate.denied) ??
       (isDefectOnly ? null : gateText(gates.print, t.flow.gate.print));
     if (gate !== null) return gate;
+    if (isNotStarted) return next.notStarted;
     if (isDefectOnly) return defectTodo ?? null;
     if (parsedQty === null || parsedQty <= 0) return null;
     if (defectTodo !== undefined) return defectTodo;

@@ -21,7 +21,7 @@ import { ActionBar } from './action-bar';
 import { CancelStartDialog } from './cancel-start-dialog';
 import { CrewPanel, type CrewMember } from './crew-panel';
 import { useIsOnline } from './connection';
-import { useCanCloseHere, useStartGate } from './gating';
+import { useCanCloseHere, useStartGate, useWorkStepPath } from './gating';
 import {
   useCancelStart,
   useJoinSession,
@@ -177,6 +177,7 @@ export const WorkStartScreen = () => {
   const gateProcessId = selected?.processId ?? soleProcessIdOf(identity.processes);
   const gate = useStartGate(identity.terminalId, gateProcessId);
   const canCloseHere = useCanCloseHere(identity.terminalId, gateProcessId);
+  const workStepPath = useWorkStepPath(identity.terminalId, gateProcessId);
 
   const carriedWorkOrderId =
     selected !== null && gate.verdict === 'denied' ? String(selected.workOrderId) : null;
@@ -352,7 +353,7 @@ export const WorkStartScreen = () => {
   const navigate = useNavigate();
 
   const goToWorkStep = (workOrderId: number): void => {
-    void navigate(`/pop/production-result?workOrderId=${String(workOrderId)}`);
+    void navigate(`${workStepPath}?workOrderId=${String(workOrderId)}`);
   };
 
   const startWork = useStartWork({
