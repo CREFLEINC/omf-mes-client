@@ -78,6 +78,10 @@ const order = (overrides: Partial<PickingOrder> = {}): PickingOrder => ({
   itemCount: 2,
   pickedLotCount: 0,
   stockAvailable: true,
+  toWarehouse: null,
+  leadItem: null,
+  requestedQty: null,
+  uomCode: null,
   ...overrides,
 });
 

@@ -30,6 +30,7 @@ const order: ErpProductionOrder = {
   orderQty: 1200,
   uomId: 8101,
   statusCode: 'UPDATED',
+  receivedAt: '2026-10-07T01:00:00Z',
   plannedStartDate: '2026-10-08',
   erpOperationNo: '010',
   erpStorageLocationCode: 'SYN-SL1',
@@ -46,6 +47,7 @@ const bareOrder: ErpProductionOrder = {
   orderQty: 5,
   uomId: 8101,
   statusCode: 'RECEIVED',
+  receivedAt: '2026-10-07T02:00:00Z',
 };
 
 const codeValues = (groupCode: string | null): unknown[] => {

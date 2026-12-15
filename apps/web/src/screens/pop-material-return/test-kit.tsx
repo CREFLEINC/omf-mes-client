@@ -77,6 +77,7 @@ export const splitLotOf = (lotId: number, lotNo: string): SplitMaterialLot => ({
   goodsIssue: { goodsIssueId: 81, goodsIssueNo: 'GI-SYN-0081', goodsIssueLineId: 9001, lineNo: 1 },
   destination: null,
   labelIssue: null,
+  sourceWarehouse: { warehouseId: 31, warehouseCode: 'WH31', warehouseName: '자재 창고' },
 });
 
 export interface Sent {

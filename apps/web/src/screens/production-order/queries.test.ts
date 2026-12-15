@@ -23,6 +23,7 @@ const productionOrder = (productionOrderId: number) => ({
   orderQty: 12.5,
   uomId: 8001,
   statusCode: 'RELEASED',
+  receivedAt: '2026-11-01T00:00:00Z',
   expandedWorkOrderCount: 2,
   plannedWorkOrderCount: 3,
 });

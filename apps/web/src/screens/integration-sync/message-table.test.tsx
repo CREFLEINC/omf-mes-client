@@ -108,6 +108,23 @@ describe('MessageTable', () => {
     expect(onOpenDetail).toHaveBeenCalledWith(9001);
   });
 
+  it('서버가 문서 번호를 주면 내부 키 대신 그 번호를 보이고, 없으면 키를 보인다', () => {
+    renderTable({
+      rows: [
+        messageRow({
+          messageKey: 'WORK_ORDER:599',
+          interfaceCode: 'IF-SAMPLE-A',
+          documentNo: 'WO-20261215-0002',
+        }),
+        messageRow({ integrationMessageId: 9002, messageKey: 'WORK_ORDER:600', documentNo: null }),
+      ],
+    });
+
+    expect(screen.getByText('WO-20261215-0002')).toBeInTheDocument();
+    expect(screen.queryByText('WORK_ORDER:599')).toBeNull();
+    expect(screen.getByText('WORK_ORDER:600')).toBeInTheDocument();
+  });
+
   it('열린 줄을 다시 누르면 상세를 닫는다', async () => {
     const { onOpenDetail, onCloseDetail, user } = renderTable({ openedId: 9001 });
 
