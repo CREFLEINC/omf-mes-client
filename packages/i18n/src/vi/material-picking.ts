@@ -66,7 +66,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     placeholder: 'Hãy quét nhãn LOT',
     manualLabel: 'Nhập tay',
     manualSubmit: 'Đưa vào',
-    mismatch: (expected: string) => `Đây không phải LOT của dòng này (${expected})`,
+    mismatch: (expected: string) => `Đây không phải LOT của dòng này. LOT cần lấy: ${expected}`,
     notInOrder: 'Đây không phải LOT của lệnh này',
     matched: 'Đúng LOT của dòng này',
   },

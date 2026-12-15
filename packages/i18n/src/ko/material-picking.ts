@@ -63,7 +63,7 @@ export const materialPicking = {
     placeholder: 'LOT 라벨을 스캔해 주세요',
     manualLabel: '직접 입력',
     manualSubmit: '입력',
-    mismatch: (expected: string) => `이 라인의 LOT이 아닙니다 (${expected})`,
+    mismatch: (expected: string) => `이 라인의 LOT이 아닙니다. 피킹할 LOT: ${expected}`,
     notInOrder: '이 요청의 LOT이 아닙니다',
     matched: '라인의 LOT 과 같습니다',
   },

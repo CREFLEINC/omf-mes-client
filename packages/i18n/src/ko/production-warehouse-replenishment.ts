@@ -14,8 +14,8 @@ export const productionWarehouseReplenishment = {
   status: {
     WAITING: '요청 대기',
     RELEASED: '출고 대기',
-    IN_PROGRESS: '보충 진행 중',
-    DONE: '보충 완료',
+    IN_PROGRESS: '출고 진행 중',
+    DONE: '출고 완료',
     CLOSED: '잔량 마감',
     CANCELLED: '요청 취소',
   },
@@ -84,7 +84,7 @@ export const productionWarehouseReplenishment = {
     conflict:
       '자재 창고에 남은 수량이 없어 요청하지 못했습니다. 다른 생산 창고의 보충 요청이 먼저 잡아 둔 양은 가져가지 않습니다. 양을 돌려야 하면 그 요청을 취소하거나 잔량 마감하세요.',
     result: {
-      title: '창고 보충 요청을 보냈습니다',
+      title: '출고 요청을 보냈습니다',
       created: (count: number): string =>
         `요청 ${String(count)}장을 만들었습니다. 자재 창고 피킹 목록에 나갔습니다.`,
       request: (source: string, no: string, lines: number): string =>
@@ -124,7 +124,7 @@ export const productionWarehouseReplenishment = {
       requestedAt: '요청일',
     },
     listLabel: '자재 창고 출고 요청 목록',
-    empty: '창고 보충 요청이 없습니다',
+    empty: '출고 요청이 없습니다',
     emptyUnreceived: '도착 대기 중인 요청이 없습니다',
     pickLabel: (no: string): string => `${no} 상세 보기`,
     addTarget: '출고 요청',
@@ -132,7 +132,7 @@ export const productionWarehouseReplenishment = {
     receipt: (received: number, issued: number): string => `${String(received)}/${String(issued)}`,
   },
   detail: {
-    label: '창고 보충 요청 상세',
+    label: '출고 요청 상세',
     pickTitle: '요청을 선택하세요',
     head: {
       origin: '구분',
