@@ -376,7 +376,7 @@ const backUntilAsked = async (title: string) => {
 };
 
 const openReceive = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole('tab', { name: '받기' }));
+  await user.click(await screen.findByRole('tab', { name: /^받기/ }));
 };
 
 beforeEach(() => {
@@ -424,8 +424,23 @@ describe('재고 이동 화면', () => {
     expect(screen.queryByRole('button', { name: /^위치 이동/ })).toBeNull();
   });
 
+  it('받을 이동이 있으면 받기 탭으로 열고 탭에 건수를 붙이며, 단말 창고로 오는 이동만 부른다', async () => {
+    const asked: string[] = [];
+    mount({ asked, unfinished: true, myWarehouse: 1003 });
+
+    expect(await screen.findByRole('tab', { name: '받기 1' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('tab', { name: '보내기' })).toHaveAttribute('aria-selected', 'false');
+    const list = asked
+      .map((url) => new URL(url))
+      .find((url) => url.searchParams.has('inTransitOnly'));
+    expect(list?.searchParams.get('toWarehouseId')).toBe('1003');
+  });
+
   it('스캔 칸은 하나이고, 탭은 보내기 · 받기 둘이다', async () => {
-    mount({ unfinished: true });
+    mount();
     await screen.findByLabelText(SCAN);
 
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['보내기', '받기']);
@@ -627,7 +642,7 @@ describe('재고 이동 화면', () => {
     scanInto(SCAN, OTHER_LOT_NO);
 
     expect(await screen.findByText('이 LOT 이 든 도착 대기 이동이 없습니다')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: '받기' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: /^받기/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByLabelText(/반출 수량/)).toBeNull();
   });
 

@@ -15,7 +15,12 @@ export const stockTransfer = {
     noMatch: '이 LOT 이 든 도착 대기 이동이 없습니다',
     offline: '연결이 없어 다른 기기에서 반출한 이동은 보이지 않습니다.',
   },
-  tabs: { label: '재고 이동', send: '보내기', receive: '받기' },
+  tabs: {
+    label: '재고 이동',
+    send: '보내기',
+    receive: '받기',
+    receiveCount: (count: number) => `받기 ${String(count)}`,
+  },
   scan: {
     label: '자재 LOT 라벨 스캔',
     prompt: '반출할 자재 LOT 라벨을 스캔해 주세요',

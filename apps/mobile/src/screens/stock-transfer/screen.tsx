@@ -28,7 +28,13 @@ import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { ArriveLots } from './arrive-lots';
-import { useLotBalances, useLotsById, useUnfinishedTransfers, useWarehouses } from './queries';
+import {
+  useArrivalWarehouseId,
+  useLotBalances,
+  useLotsById,
+  useUnfinishedTransfers,
+  useWarehouses,
+} from './queries';
 import { TransferSheet } from './transfer-sheet';
 import { qtyFieldId, TransferTally } from './transfer-tally';
 import {
@@ -101,7 +107,12 @@ export const StockTransferScreen = () => {
   linesRef.current = lines;
 
   const warehouses = useWarehouses();
-  const unfinished = useUnfinishedTransfers();
+  const unfinished = useUnfinishedTransfers(useArrivalWarehouseId());
+  const [tabSettled, setTabSettled] = useState(false);
+  if (!tabSettled && unfinished.data !== undefined) {
+    setTabSettled(true);
+    if (unfinished.data.length > 0 && lines.length === 0) setTab('receive');
+  }
   const destination = useLocationByCodeAnywhere(scannedLocation);
   const toZones = useZones(shipped?.transfer.toWarehouseId ?? toWarehouseId);
   const foundLot = useScannedLot(scannedLot);
@@ -813,6 +824,7 @@ export const StockTransferScreen = () => {
         aria-label={t.tabs.label}
         value={tab}
         onChange={(value) => {
+          setTabSettled(true);
           setTab(value === 'receive' ? 'receive' : 'send');
           setArrivalLot(null);
           setNoArrival(false);
@@ -821,7 +833,10 @@ export const StockTransferScreen = () => {
           { value: 'send', label: t.tabs.send, content: tab === 'send' ? sendPanel : null },
           {
             value: 'receive',
-            label: t.tabs.receive,
+            label:
+              (unfinished.data ?? []).length === 0
+                ? t.tabs.receive
+                : t.tabs.receiveCount((unfinished.data ?? []).length),
             content: tab === 'receive' ? receivePanel : null,
           },
         ]}
