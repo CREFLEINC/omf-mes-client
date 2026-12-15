@@ -11,6 +11,7 @@ import {
 import { POP_SETTINGS_PATH } from '../patterns/pop-screen-catalog';
 import { PopScreenNav } from '../patterns/pop-screen-nav';
 import { PopShiftWorkerCheck } from '../patterns/pop-shift-worker-check';
+import { PopUpdateButton } from '../patterns/pop-update';
 import { PopTopPrinterTarget, PopTopStatusTarget } from '../patterns/pop-top-status';
 import { PuToastHost } from '../patterns/pop-uniform';
 import { setWorkerSession } from '../patterns/worker-session';
@@ -39,6 +40,7 @@ export const PopChrome = () => {
       <PopScreenNav
         terminalCode={terminal?.terminalCode ?? null}
         printer={<HeaderPrinter />}
+        update={<PopUpdateButton enabled={terminal !== null} />}
         statusRef={setStatusSlot}
         printerRef={setPrinterSlot}
         onLogin={() => {

@@ -173,8 +173,9 @@ describe('createPopUpdater', () => {
       ok: false,
       reason: 'unsupported',
     });
-    await expect(updater({ token: async () => undefined, fetchImpl }).install(EXPECTED)).resolves
-      .toEqual({ ok: false, reason: 'no-token' });
+    await expect(
+      updater({ token: async () => undefined, fetchImpl }).install(EXPECTED),
+    ).resolves.toEqual({ ok: false, reason: 'no-token' });
     await expect(updater({ target: () => '', fetchImpl }).install(EXPECTED)).resolves.toEqual({
       ok: false,
       reason: 'no-server',

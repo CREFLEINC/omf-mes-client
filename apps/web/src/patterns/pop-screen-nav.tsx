@@ -216,12 +216,14 @@ const ChipText = ({ text, value }: ChipTextProps) => {
 const TopBar = ({
   terminalCode,
   printer,
+  update,
   statusRef,
   printerRef,
   onLogin,
 }: {
   terminalCode: string | null;
   printer: ReactNode;
+  update: ReactNode;
   statusRef?: (element: HTMLElement | null) => void;
   printerRef?: (element: HTMLElement | null) => void;
   onLogin?: () => void;
@@ -370,6 +372,7 @@ const TopBar = ({
           {workerNo === null ? messages.popChrome.login : messages.popChrome.switchShort}
         </span>
       </Button>
+      {update}
       <span className="pop-nav-top__screen-printer" ref={printerRef} />
       {printer !== null && <span className="pop-nav-top__printer">{printer}</span>}
       <Button
@@ -420,12 +423,14 @@ const SettingsTabs = ({ search }: { search: string }) => {
 export const PopScreenNav = ({
   terminalCode,
   printer = null,
+  update = null,
   statusRef,
   printerRef,
   onLogin,
 }: {
   terminalCode: string | null;
   printer?: ReactNode;
+  update?: ReactNode;
   statusRef?: (element: HTMLElement | null) => void;
   printerRef?: (element: HTMLElement | null) => void;
   onLogin?: () => void;
@@ -538,6 +543,7 @@ export const PopScreenNav = ({
       <TopBar
         terminalCode={terminalCode}
         printer={printer}
+        update={update}
         statusRef={statusRef}
         printerRef={printerRef}
         onLogin={onLogin}

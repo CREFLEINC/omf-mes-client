@@ -22,7 +22,10 @@ const buildIdFromGit = () =>
     branch: git('rev-parse', '--abbrev-ref', 'HEAD'),
     commit: git('rev-parse', 'HEAD'),
     date: buildDate,
-    dirtyStamp: git('status', '--porcelain') === '' ? undefined : `${pad(now.getHours())}${pad(now.getMinutes())}`,
+    dirtyStamp:
+      git('status', '--porcelain') === ''
+        ? undefined
+        : `${pad(now.getHours())}${pad(now.getMinutes())}`,
   });
 
 const buildId = checkBuildId(process.env.POP_BUILD_ID?.trim() || buildIdFromGit(), true);

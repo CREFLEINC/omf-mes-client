@@ -41,7 +41,9 @@ describe('composeBuildId', () => {
 
   it('커밋 · 날짜 꼴이 틀리면 멈춘다', () => {
     expect(() => composeBuildId({ branch: 'main', commit: 'zz', date: '261215' })).toThrow(/커밋/);
-    expect(() => composeBuildId({ branch: 'main', commit: COMMIT, date: '2612' })).toThrow(/YYMMDD/);
+    expect(() => composeBuildId({ branch: 'main', commit: COMMIT, date: '2612' })).toThrow(
+      /YYMMDD/,
+    );
   });
 });
 

@@ -29,7 +29,10 @@ export const checkBuildId = (value, isRelease) => {
   const raw = (value ?? '').trim();
 
   if (raw === '') {
-    if (isRelease) throw new Error('POP_BUILD_ID 가 비어 있다. 설치본은 `pnpm --filter @omf-mes/pop dist` 로 굽는다.');
+    if (isRelease)
+      throw new Error(
+        'POP_BUILD_ID 가 비어 있다. 설치본은 `pnpm --filter @omf-mes/pop dist` 로 굽는다.',
+      );
     return '';
   }
 

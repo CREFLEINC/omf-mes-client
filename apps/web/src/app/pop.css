@@ -2042,6 +2042,21 @@
   background: color-mix(in srgb, var(--primary) 85%, var(--on-primary));
 }
 
+.pop-nav-top .pop-logout.pop-nav-top__update {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.pop-nav-top .pop-logout.pop-nav-top__update:hover {
+  background: color-mix(in srgb, var(--primary) 85%, var(--on-primary));
+}
+
+.pop-update__build {
+  color: var(--on-surface-muted);
+  font-size: 13px;
+}
+
 .pop-nav-top .pop-logout.pop-nav-top__login:focus-visible {
   outline: 2px solid var(--on-primary);
   outline-offset: 2px;
