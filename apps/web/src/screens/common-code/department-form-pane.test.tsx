@@ -122,7 +122,7 @@ describe('DepartmentFormPane — 상위 부서', () => {
 
     await user.click(screen.getByLabelText('상위 부서'));
 
-    expect(screen.getByRole('option', { name: '없음 (뿌리 부서)' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: '없음 (최상위 부서)' })).toBeInTheDocument();
   });
 });
 
@@ -144,13 +144,13 @@ describe('DepartmentFormPane — 액션', () => {
 
   it('사용 중지 사유가 있으면 비활성이고 사유가 붙는다', () => {
     renderPane({
-      deactivateDisabledReason: '사용 중지는 이미 미사용인 부서에 다시 할 수 없습니다.',
+      deactivateDisabledReason: '이미 미사용인 부서입니다. 다시 사용 중지할 수 없습니다.',
     });
 
     const button = screen.getByRole('button', { name: '사용 중지' });
     expect(button).toBeDisabled();
     expect(button).toHaveAccessibleDescription(
-      '사용 중지는 이미 미사용인 부서에 다시 할 수 없습니다.',
+      '이미 미사용인 부서입니다. 다시 사용 중지할 수 없습니다.',
     );
   });
 

@@ -25,7 +25,7 @@ describe('toSyncStateView — 지금 벌어지는 일이 지난 결과보다 먼
   it('도는 중이면 지난 결과가 실패여도 「읽는 중」이다', () => {
     expect(toSyncStateView(syncTable({ running: true, lastStatusCode: 'FAILED' }))).toEqual({
       tone: 'info',
-      label: '읽는 중',
+      label: '수신 중',
       note: null,
     });
   });

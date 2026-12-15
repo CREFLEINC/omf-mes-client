@@ -98,7 +98,7 @@ describe('RoleFormPane 역할 코드 잠금', () => {
 
     expect(codeField()).toBeDisabled();
     expect(screen.queryByText('변경 불가')).toBeNull();
-    expect(codeField()).toHaveAccessibleDescription('사용 중인 코드는 바꿀 수 없습니다.');
+    expect(codeField()).toHaveAccessibleDescription('사용 중인 코드는 수정할 수 없습니다.');
   });
 
   it('codeEditable=false인데 reason=EDITABLE이어도 잠긴다', () => {
@@ -142,7 +142,7 @@ describe('RoleFormPane 액션', () => {
     renderPane();
 
     expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
-    expect(screen.getByText('저장은 변경된 내용이 있을 때 누를 수 있습니다.')).toBeInTheDocument();
+    expect(screen.getByText('변경된 내용이 없어 저장할 수 없습니다.')).toBeInTheDocument();
   });
 
   it('고친 것이 있으면 저장을 누를 수 있다', async () => {
@@ -177,9 +177,7 @@ describe('RoleFormPane 액션', () => {
     renderPane({ mode: 'create', editability: null });
 
     expect(screen.getByRole('button', { name: '역할 추가' })).toBeDisabled();
-    expect(
-      screen.getByText('역할 추가는 입력한 내용이 있을 때 누를 수 있습니다.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('입력한 내용이 없어 역할을 추가할 수 없습니다.')).toBeInTheDocument();
   });
 
   it('등록에는 사용 중지 자리가 없다', () => {
@@ -199,12 +197,10 @@ describe('RoleFormPane 액션', () => {
 
   it('이미 미사용이면 사용 중지가 비활성이고 사유가 보인다', () => {
     renderPane({
-      deactivateDisabledReason: '사용 중지는 이미 미사용인 역할에 다시 할 수 없습니다.',
+      deactivateDisabledReason: '이미 사용 중지된 역할입니다.',
     });
 
     expect(screen.getByRole('button', { name: '사용 중지' })).toBeDisabled();
-    expect(
-      screen.getByText('사용 중지는 이미 미사용인 역할에 다시 할 수 없습니다.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('이미 사용 중지된 역할입니다.')).toBeInTheDocument();
   });
 });

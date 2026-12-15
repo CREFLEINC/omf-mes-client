@@ -427,7 +427,7 @@ describe('W-CO-15 공장 근무일 설정', () => {
     await user.click(screen.getByRole('button', { name: t.actions.save }));
 
     expect(await screen.findByText(t.state.saved)).toHaveTextContent(
-      '이후 만드는 출고 요청부터 적용됩니다',
+      '이후 생성되는 출고 요청부터 적용됩니다',
     );
   });
 });

@@ -148,7 +148,7 @@ describe('ErpProductionOrderScreen', () => {
     expect(await cells.findByText('합성 수정됨')).toBeInTheDocument();
     expect(cells.getByText('010')).toBeInTheDocument();
     expect(await cells.findByText('SYN-SL1 · 합성 창고')).toBeInTheDocument();
-    expect(cells.getByText('아니오')).toBeInTheDocument();
+    expect(cells.getByText('아니요')).toBeInTheDocument();
     const listPane = screen.getByRole('region', { name: t.panes.list });
     expect(within(listPane).queryByRole('columnheader', { name: t.fields.dueDate })).toBeNull();
 

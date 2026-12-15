@@ -19,7 +19,7 @@ export const erpEmployee = {
   table: {
     workerNo: '사번',
     workerName: '이름',
-    businessUnitId: '사업장',
+    businessUnitId: '사업부',
     plantId: '공장',
     departmentId: '부서',
     statusCode: 'ERP 상태',

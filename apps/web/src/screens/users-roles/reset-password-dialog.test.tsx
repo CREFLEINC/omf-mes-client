@@ -93,7 +93,7 @@ describe('TemporaryPasswordDialog', () => {
     render(<TemporaryPasswordDialog issued={issued} onClose={vi.fn()} />);
 
     expect(
-      screen.getByText('이 임시 비밀번호로 로그인하면 새 비밀번호로 바꾸는 화면이 먼저 나옵니다.'),
+      screen.getByText('이 임시 비밀번호로 로그인하면 비밀번호 변경 화면이 먼저 표시됩니다.'),
     ).toBeInTheDocument();
     expect(screen.queryByText(/사용할 수 없|쓸 수 없/)).not.toBeInTheDocument();
   });
@@ -129,7 +129,7 @@ describe('TemporaryPasswordDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: '임시 비밀번호 복사' }));
 
     expect(
-      await screen.findByText('복사하지 못했습니다. 브라우저의 클립보드 권한을 확인하세요.'),
+      await screen.findByText('복사하지 못했습니다. 브라우저의 클립보드 권한을 확인해 주세요.'),
     ).toBeInTheDocument();
   });
 

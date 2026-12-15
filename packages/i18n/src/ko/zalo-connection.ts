@@ -36,25 +36,25 @@ export const zaloConnection = {
   state: {
     saved: '저장했습니다',
     copied: '템플릿 변수를 복사했습니다.',
-    reauth: '고객사 Zalo 담당자에게 새 갱신 토큰을 받아 [수정]으로 등록하세요',
+    reauth: '고객사 Zalo 담당자에게 새 갱신 토큰을 받아 수정을 눌러 등록해 주세요',
     lastError: (code: string): string =>
       code === '-124'
         ? 'Zalo 액세스 토큰이 유효하지 않습니다.'
         : 'Zalo 연결 중 오류가 발생했습니다.',
-    conflict: '다른 사람이 먼저 저장했습니다. 다시 불러온 뒤 저장하세요',
+    conflict: '다른 사용자가 먼저 저장했습니다. 다시 불러온 뒤 저장해 주세요',
   },
   handover: {
     title: '인계 작업 템플릿',
     copyFor: (typeName: string): string => `${typeName} 인계 작업 변수명 복사`,
     templateIdHelp:
-      'Zalo OA에서 등록한 템플릿 ID를 입력하세요. ID를 비워 두면 알림센터로만 발송됩니다.',
+      'Zalo OA에서 등록한 템플릿 ID를 입력해 주세요. ID를 비워 두면 알림센터로만 발송됩니다.',
   },
   errors: {
-    appId: '앱 ID는 숫자 1~40자입니다.',
-    secretRequired: '새 값을 입력하세요. 바꾸지 않으려면 [취소]를 누르세요.',
+    appId: '앱 ID는 숫자 1~40자로 입력해 주세요.',
+    secretRequired: '새 값을 입력해 주세요. 변경하지 않으려면 취소를 눌러 주세요.',
     secretTooLong: (max: number): string => `${String(max)}자를 넘을 수 없습니다.`,
-    paramMaxLength: '20~400 사이의 정수를 입력하세요.',
-    templateId: '템플릿 ID는 영문·숫자 1~40자이거나 비워 둡니다.',
+    paramMaxLength: '20~400 사이의 정수를 입력해 주세요.',
+    templateId: '템플릿 ID는 영문 또는 숫자 1~40자로 입력하거나 비워 주세요.',
   },
   workspace: {
     search: '템플릿 검색',

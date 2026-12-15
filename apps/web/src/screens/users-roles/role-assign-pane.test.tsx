@@ -93,7 +93,7 @@ describe('RoleAssignPane', () => {
       locked,
     ]);
 
-    const note = screen.getByText(/미사용 역할은 이미 부여돼 있어/);
+    const note = screen.getByText(/이미 부여된 미사용 역할이라/);
 
     expect(locked.getAttribute('aria-describedby')).toBe(note.getAttribute('id'));
   });
@@ -101,20 +101,20 @@ describe('RoleAssignPane', () => {
   it('잠긴 역할이 없으면 그 안내를 내지 않는다', () => {
     renderPane({ choices: CHOICES.filter((choice) => !choice.isLocked) });
 
-    expect(screen.queryByText(/미사용 역할은 이미 부여돼 있어/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/이미 부여된 미사용 역할이라/)).not.toBeInTheDocument();
   });
 
   it('고를 수 있는 역할이 없으면 빈 상태가 나온다', () => {
     renderPane({ choices: [] });
 
-    expect(screen.getByText('고를 수 있는 역할이 없습니다')).toBeInTheDocument();
+    expect(screen.getByText('선택할 수 있는 역할이 없습니다')).toBeInTheDocument();
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
   });
 
   it('불러오는 중에는 확인칸 대신 진행 표시가 나온다', () => {
     renderPane({ isLoading: true });
 
-    expect(screen.getByRole('status', { name: '역할 부여분을 불러오는 중' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: '부여된 역할을 불러오는 중' })).toBeInTheDocument();
     expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
   });
 

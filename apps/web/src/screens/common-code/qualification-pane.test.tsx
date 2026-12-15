@@ -64,7 +64,7 @@ describe('QualificationPane — 표', () => {
   it('표 위에 구획 제목이 서고 자격 추가가 그 제목 줄에 있다', () => {
     renderPane();
 
-    const title = screen.getByRole('heading', { name: '자격·인증' });
+    const title = screen.getByRole('heading', { name: '자격 및 인증' });
     expect(title).toHaveClass('subsection-title');
     expect(title.parentElement).toContainElement(screen.getByRole('button', { name: '자격 추가' }));
     expect(
@@ -146,7 +146,7 @@ describe('QualificationPane — 표', () => {
   it('자격이 0건이면 빈 상태를 낸다', () => {
     renderPane({ drafts: [] });
 
-    expect(screen.getByText('등록된 자격·인증이 없습니다')).toBeInTheDocument();
+    expect(screen.getByText('등록된 자격 및 인증이 없습니다')).toBeInTheDocument();
   });
 });
 
@@ -192,7 +192,7 @@ describe('QualificationPane — 액션', () => {
   it('불러오는 중에는 표 대신 진행 안내를 낸다', () => {
     renderPane({ drafts: [], isLoading: true });
 
-    expect(screen.getByRole('status', { name: '자격·인증을 불러오는 중' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: '자격 및 인증을 불러오는 중' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 

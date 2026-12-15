@@ -19,7 +19,7 @@ export const dispatchHistory = {
     EVENT_DISABLED: '이벤트 OFF',
     NO_RECIPIENTS: '수신자 없음',
     REPORTER_OPTED_OUT: '보고자 알림 OFF',
-    APPROVER_INACTIVE: '결재자 비활성',
+    APPROVER_INACTIVE: '결재자 미사용',
   },
   skipped: (reason: string): string => `발송 생략: ${reason}`,
   deliveryStatus: { PENDING: '대기', SENT: '성공', FAILED: '실패', EXPIRED: '만료' },
@@ -30,9 +30,9 @@ export const dispatchHistory = {
     expired: number,
     noPhone: number,
   ): string =>
-    `성공 ${String(sent)}, 실패 ${String(failed)}, 대기 ${String(pending)}, 만료 ${String(expired)}, 번호없음 ${String(noPhone)}`,
+    `성공 ${String(sent)}, 실패 ${String(failed)}, 대기 ${String(pending)}, 만료 ${String(expired)}, 번호 없음 ${String(noPhone)}`,
   columns: {
-    occurredAt: '발생일시',
+    occurredAt: '발생 일시',
     event: '이벤트',
     department: '부서',
     target: '대상',
@@ -44,7 +44,7 @@ export const dispatchHistory = {
     status: '상태',
     attempts: '시도',
     error: '오류',
-    sentAt: '발송일시',
+    sentAt: '발송 일시',
     trackingId: '추적 ID',
   },
   actions: { prevPage: '이전 쪽', nextPage: '다음 쪽' },
@@ -53,7 +53,7 @@ export const dispatchHistory = {
     deliveriesEmpty: 'Zalo 발송 건이 없습니다',
   },
   errors: {
-    periodRequired: '기간을 입력하세요.',
+    periodRequired: '기간을 입력해 주세요.',
     periodReversed: '종료일이 시작일보다 앞설 수 없습니다.',
     periodTooLong: '기간은 31일까지 조회할 수 있습니다',
   },
@@ -62,6 +62,6 @@ export const dispatchHistory = {
     list: '처리 결과 목록',
     clear: '초기화',
     selectTitle: '알림 건을 선택하세요.',
-    select: '고른 건의 수신자별 Zalo 발송 결과를 볼 수 있습니다.',
+    select: '선택한 건의 수신자별 Zalo 발송 결과가 표시됩니다.',
   },
 } as const;

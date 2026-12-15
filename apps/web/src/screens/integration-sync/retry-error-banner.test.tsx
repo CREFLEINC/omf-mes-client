@@ -24,7 +24,7 @@ describe('RetryErrorBanner — 충돌 3값', () => {
     renderBanner({ kind: 'conflict', cause: 'workerLease', message: '' });
 
     expect(
-      screen.getByText('이 건을 처리하는 작업이 진행 중입니다. 잠시 뒤 다시 시도하세요.'),
+      screen.getByText('이 건은 처리 중입니다. 잠시 후 다시 시도해 주세요.'),
     ).toBeInTheDocument();
   });
 
@@ -35,9 +35,7 @@ describe('RetryErrorBanner — 충돌 3값', () => {
     );
 
     expect(
-      screen.getByText(
-        '이 건을 처리하는 작업이 2026-08-06 09:20부터 진행 중입니다. 잠시 뒤 다시 시도하세요.',
-      ),
+      screen.getByText('이 건은 2026-08-06 09:20부터 처리 중입니다. 잠시 후 다시 시도해 주세요.'),
     ).toBeInTheDocument();
   });
 
@@ -45,7 +43,7 @@ describe('RetryErrorBanner — 충돌 3값', () => {
     renderBanner({ kind: 'conflict', cause: 'workerLease', message: '' }, null);
 
     expect(
-      screen.getByText('이 건을 처리하는 작업이 진행 중입니다. 잠시 뒤 다시 시도하세요.'),
+      screen.getByText('이 건은 처리 중입니다. 잠시 후 다시 시도해 주세요.'),
     ).toBeInTheDocument();
   });
 
@@ -54,7 +52,7 @@ describe('RetryErrorBanner — 충돌 3값', () => {
 
     expect(
       screen.getByText(
-        '다른 사용자가 이 건을 먼저 처리했습니다. 목록을 다시 조회해 상태를 확인하세요.',
+        '다른 사용자가 이 건을 먼저 처리했습니다. 목록을 다시 조회해 상태를 확인해 주세요.',
       ),
     ).toBeInTheDocument();
   });
@@ -64,7 +62,7 @@ describe('RetryErrorBanner — 충돌 3값', () => {
 
     expect(
       screen.getByText(
-        '외부 시스템에서 이 건이 다시 동기화됐습니다. 목록을 다시 조회해 상태를 확인하세요.',
+        'ERP에서 이 건이 다시 동기화되었습니다. 목록을 다시 조회해 상태를 확인해 주세요.',
       ),
     ).toBeInTheDocument();
   });
@@ -84,7 +82,7 @@ describe('RetryErrorBanner — 400 검증 실패', () => {
 
     expect(
       screen.getByText(
-        '지금 상태에서는 다시 보낼 수 없습니다. 목록을 다시 조회해 상태를 확인하세요.',
+        '현재 상태에서는 재처리할 수 없습니다. 목록을 다시 조회해 상태를 확인해 주세요.',
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '다시 조회' })).toBeInTheDocument();

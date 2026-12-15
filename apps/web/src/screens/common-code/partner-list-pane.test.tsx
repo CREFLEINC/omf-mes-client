@@ -168,7 +168,9 @@ describe('PartnerListPane — 빈 상태', () => {
     renderPane({ partners: [], pageView: toPageView({ page: 1, size: 50, total: 0 }, 0) });
 
     expect(
-      screen.getByText('거래처는 외부 시스템에서 받아 옵니다. 원본 시스템을 확인하세요.'),
+      screen.getByText(
+        '거래처는 ERP에서 받아옵니다. ERP에 거래처가 등록되어 있는지 확인해 주세요.',
+      ),
     ).toBeInTheDocument();
   });
 

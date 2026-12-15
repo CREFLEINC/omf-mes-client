@@ -476,7 +476,9 @@ describe('ErpOutboundScreen — 송신 예정 목록', () => {
   it('송신이 없는 항목(반품)은 목록을 부르지 않고 그 사실만 말한다', async () => {
     const { requests } = renderScreen([settingsRoute, messagesRoute()], '?item=RETURN');
 
-    expect(await pendingPane().findByText('아직 ERP로 보내지 않는 항목입니다')).toBeInTheDocument();
+    expect(
+      await pendingPane().findByText('아직 ERP로 송신하지 않는 항목입니다'),
+    ).toBeInTheDocument();
     expect(pendingListRequests(requests)).toHaveLength(0);
   });
 

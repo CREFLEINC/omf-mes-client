@@ -7,7 +7,7 @@ export const erpItem = {
   },
   fields: {
     q: '품목 검색',
-    qPlaceholder: '품목 코드 또는 품목명을 입력하세요',
+    qPlaceholder: '품목코드 또는 품목명을 입력하세요',
     itemType: '품목 유형 선택',
     includeInactive: '미사용 포함',
   },
@@ -15,7 +15,7 @@ export const erpItem = {
     all: '전체',
   },
   table: {
-    itemCode: '품목 코드',
+    itemCode: '품목코드',
     itemName: '품목명',
     itemType: '품목 유형',
     erpSpec: '규격',

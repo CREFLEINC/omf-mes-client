@@ -975,7 +975,7 @@ describe('UsersRolesScreen 상세 열기', () => {
 
     expect(
       within(settingsPane()).getByText(
-        '선택한 사용자의 상세 정보 · 역할 · 데이터 접근 범위가 표시됩니다.',
+        '선택한 사용자의 상세 정보, 역할, 데이터 접근 범위가 표시됩니다.',
       ),
     ).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: '사용자 상세 정보' })).not.toBeInTheDocument();
@@ -1160,7 +1160,7 @@ describe('UsersRolesScreen 수정 저장', () => {
     await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
 
     expect(await within(userFormPane()).findByText('필수 입력 항목입니다.')).toBeInTheDocument();
-    expect(within(userFormPane()).getByText(/이메일 형식이 아닙니다/)).toBeInTheDocument();
+    expect(within(userFormPane()).getByText(/이메일 형식이 올바르지 않습니다/)).toBeInTheDocument();
     expect(requests.some((request) => request.method === 'PUT')).toBe(false);
   });
 
@@ -1186,7 +1186,7 @@ describe('UsersRolesScreen 수정 저장', () => {
     await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
 
     expect(
-      await within(userFormPane()).findByText(/공백만으로 지정할 수 없습니다/),
+      await within(userFormPane()).findByText(/공백만 입력할 수 없습니다/),
     ).toBeInTheDocument();
     expect(requests.some((request) => request.method === 'PUT')).toBe(false);
   });
@@ -1489,7 +1489,7 @@ describe('UsersRolesScreen 등록', () => {
     const SYNTHETIC_DEFAULT_PASSWORD = 'SynDefault-01';
     const SYNTHETIC_TYPED_PASSWORD = 'SynTyped02';
 
-    const passwordErrorText = '초기 비밀번호는 숫자와 알파벳을 함께 넣어 8자 이상이어야 합니다.';
+    const passwordErrorText = '초기 비밀번호는 숫자와 영문을 섞어 8자 이상으로 입력해 주세요.';
     const passwordRequiredText = '필수 입력 항목입니다.';
 
     afterEach(() => {
@@ -1634,7 +1634,7 @@ describe('UsersRolesScreen 등록', () => {
 describe('UsersRolesScreen 등록 저장 실패', () => {
   const SYNTHETIC_PASSING_PASSWORD = 'SynCreatePw1';
 
-  const passwordErrorText = '초기 비밀번호는 숫자와 알파벳을 함께 넣어 8자 이상이어야 합니다.';
+  const passwordErrorText = '초기 비밀번호는 숫자와 영문을 섞어 8자 이상으로 입력해 주세요.';
 
   const openFilledCreateForm = async (extraRoutes: StubRoute[]) => {
     const rendered = renderScreen([
@@ -2493,7 +2493,7 @@ describe('UsersRolesScreen 역할 부여', () => {
     });
 
     expect(
-      within(roleAssignPane()).queryByText('고를 수 있는 역할이 없습니다'),
+      within(roleAssignPane()).queryByText('선택할 수 있는 역할이 없습니다'),
     ).not.toBeInTheDocument();
     expect(within(roleAssignPane()).queryAllByRole('checkbox')).toHaveLength(0);
     expect(
@@ -4171,7 +4171,7 @@ describe('UsersRolesScreen 기능 권한 격자', () => {
 
     return within(permissionPane())
       .getAllByRole('checkbox')
-      .filter((box) => !(box.getAttribute('aria-label') ?? '').includes('묶음 전체'));
+      .filter((box) => !(box.getAttribute('aria-label') ?? '').includes('그룹 전체'));
   };
 
   it('역할 정보와 권한을 함께 고치면 저장 한 번에 둘 다 나간다', async () => {
@@ -4202,7 +4202,7 @@ describe('UsersRolesScreen 기능 권한 격자', () => {
     const { requests, user } = await openRole([...gridRoutes(), permissionReplaceRoute()]);
 
     await gridCells();
-    const groupBoxes = within(permissionPane()).getAllByRole('checkbox', { name: /묶음 전체/ });
+    const groupBoxes = within(permissionPane()).getAllByRole('checkbox', { name: /그룹 전체/ });
     await user.click(groupBoxes[0] as HTMLElement);
     await user.click(within(roleSettingsPane()).getByRole('button', { name: '저장' }));
 
@@ -4540,7 +4540,7 @@ describe('UsersRolesScreen 기능 권한 격자', () => {
     await user.click(within(roleSettingsPane()).getByRole('button', { name: '저장' }));
 
     expect(
-      await within(permissionPane()).findByText('이 권한을 가진 사람이 없어집니다'),
+      await within(permissionPane()).findByText('이 권한을 가진 사용자가 없어집니다'),
     ).toBeInTheDocument();
     expect(within(permissionPane()).queryByText('last admin')).not.toBeInTheDocument();
   });

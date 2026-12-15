@@ -122,13 +122,13 @@ describe('DepartmentListPane — 계층 표시', () => {
 
     renderPane({ rows, byId: indexById(rows) });
 
-    expect(screen.getByText(/3단 이상 계층이 있습니다/)).toBeInTheDocument();
+    expect(screen.getByText(/3단계 이상인 부서가 있습니다/)).toBeInTheDocument();
   });
 
   it('2단까지면 안내가 뜨지 않는다', () => {
     renderPane();
 
-    expect(screen.queryByText(/3단 이상 계층이 있습니다/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/3단계 이상인 부서가 있습니다/)).not.toBeInTheDocument();
   });
 });
 

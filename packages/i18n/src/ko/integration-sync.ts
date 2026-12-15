@@ -1,13 +1,13 @@
 export const integrationSync = {
   title: '연계 동기화 현황',
   breadcrumbRoot: '시스템 관리',
-  menuPath: '시스템 관리 › ERP 연동 현황·이력 › 연동 현황·이력',
+  menuPath: '시스템 관리 › ERP 연동 현황·이력 › 연동 현황·이력', // ui-check-ignore: C-13 메뉴 이름(ERP 연동 현황·이력)
   panes: {
     filter: '조회 조건',
     list: '연동 이력 목록',
     detail: '연동 이력 상세',
   },
-  splitter: '끌어서 목록·상세 폭 조절',
+  splitter: '끌어서 목록과 상세 폭 조절',
   listCollapse: '목록 접기',
   listExpand: '목록 펼치기',
   labels: {
@@ -33,7 +33,7 @@ export const integrationSync = {
       'IF-WO-CLOSE-SEND': '생산 실적',
       'IF-GR-SEND': '입고 (G/R)',
       'IF-SHIPMENT-PGI-SEND': '출하 (PGI)',
-      'IF-OTHER-ISSUE-SEND': '자재 소모·기타출고',
+      'IF-OTHER-ISSUE-SEND': '자재 소모 및 기타출고',
       'IF-MAT-MOVE-SEND': '재고이동',
     } as Readonly<Record<string, string>>,
   },
@@ -75,13 +75,13 @@ export const integrationSync = {
     requested: '재처리를 요청했습니다',
   },
   retryError: {
-    title: '다시 보내지 못했습니다',
-    notRetryable: '지금 상태에서는 다시 보낼 수 없습니다. 목록을 다시 조회해 상태를 확인하세요.',
-    workerLease: '이 건을 처리하는 작업이 진행 중입니다. 잠시 뒤 다시 시도하세요.',
+    title: '재처리하지 못했습니다',
+    notRetryable: '현재 상태에서는 재처리할 수 없습니다. 목록을 다시 조회해 상태를 확인해 주세요.',
+    workerLease: '이 건은 처리 중입니다. 잠시 후 다시 시도해 주세요.',
     workerLeaseAt: (time: string): string =>
-      `이 건을 처리하는 작업이 ${time}부터 진행 중입니다. 잠시 뒤 다시 시도하세요.`,
-    user: '다른 사용자가 이 건을 먼저 처리했습니다. 목록을 다시 조회해 상태를 확인하세요.',
-    erpSync: '외부 시스템에서 이 건이 다시 동기화됐습니다. 목록을 다시 조회해 상태를 확인하세요.',
+      `이 건은 ${time}부터 처리 중입니다. 잠시 후 다시 시도해 주세요.`,
+    user: '다른 사용자가 이 건을 먼저 처리했습니다. 목록을 다시 조회해 상태를 확인해 주세요.',
+    erpSync: 'ERP에서 이 건이 다시 동기화되었습니다. 목록을 다시 조회해 상태를 확인해 주세요.',
   },
   table: {
     direction: '송수신 구분',
@@ -95,8 +95,7 @@ export const integrationSync = {
     retryTimes: (count: number): string => `${String(count)}회`,
   },
   reasons: {
-    searchNeedsPeriod:
-      '조회는 연동일을 모두 채운 뒤에 쓸 수 있습니다. 연동 시작일과 연동 종료일을 고르세요.',
+    searchNeedsPeriod: '연동 시작일과 연동 종료일을 모두 선택해 주세요.',
     periodReversed: '연동 종료일은 연동 시작일보다 앞설 수 없습니다.',
   },
   loading: {
@@ -140,7 +139,7 @@ export const integrationSync = {
   },
   empty: {
     noResultTitle: '조건에 맞는 연동 이력이 없습니다',
-    noPeriodTitle: '연동일을 고르고 조회하세요',
+    noPeriodTitle: '연동일을 선택한 뒤 조회해 주세요',
     beyondLastTitle: '이 쪽에는 결과가 없습니다',
   },
   values: {

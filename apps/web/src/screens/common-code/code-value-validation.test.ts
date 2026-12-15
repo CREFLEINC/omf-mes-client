@@ -59,13 +59,13 @@ describe('validateCodeValueForm — 필수와 길이', () => {
 describe('validateCodeValueForm — 정렬 순서 (C34)', () => {
   it('정수가 아니면 막는다', () => {
     expect(validateCodeValueForm(values({ displayOrder: '1.5' })).displayOrder).toBe(
-      '정렬 순서는 정수로 입력하세요.',
+      '정렬 순서는 정수로 입력해 주세요.',
     );
     expect(validateCodeValueForm(values({ displayOrder: 'abc' })).displayOrder).toBe(
-      '정렬 순서는 정수로 입력하세요.',
+      '정렬 순서는 정수로 입력해 주세요.',
     );
     expect(validateCodeValueForm(values({ displayOrder: ' ' })).displayOrder).toBe(
-      '정렬 순서는 정수로 입력하세요.',
+      '정렬 순서는 정수로 입력해 주세요.',
     );
   });
 

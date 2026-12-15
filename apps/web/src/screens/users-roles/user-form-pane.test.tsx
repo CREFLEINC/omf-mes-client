@@ -111,7 +111,7 @@ describe('UserFormPane 초기 비밀번호', () => {
   });
 
   it('규칙을 어기면 오류 문구가 칸에 이어진다 — 규칙을 알 수 있는 자리다', () => {
-    const errorText = '초기 비밀번호는 숫자와 알파벳을 함께 넣어 8자 이상이어야 합니다.';
+    const errorText = '초기 비밀번호는 숫자와 영문을 섞어 8자 이상으로 입력해 주세요.';
 
     renderPane({
       mode: 'create',

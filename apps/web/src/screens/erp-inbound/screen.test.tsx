@@ -84,12 +84,12 @@ describe('ErpInboundScreen — 표시', () => {
       '상태',
       '최근 수신 일시',
       '다음 수신 예정 일시',
-      '읽음',
+      '수신',
       '반영',
       '실패',
       '보류',
       '오류 내용',
-      '지금 읽기',
+      '즉시 수신',
     ]);
     expect(screen.queryByText(/12시간/)).toBeNull();
 
@@ -107,17 +107,17 @@ describe('ErpInboundScreen — 표시', () => {
     const { fetch } = createServer([result([ITEM, BOM])]);
     renderWithProviders(<ErpInboundScreen />, { fetch });
 
-    expect(await list().findByRole('button', { name: '품목 지금 읽기' })).toBeEnabled();
-    expect(list().getByRole('button', { name: 'BOM 지금 읽기' })).toBeEnabled();
+    expect(await list().findByRole('button', { name: '품목 즉시 수신' })).toBeEnabled();
+    expect(list().getByRole('button', { name: 'BOM 즉시 수신' })).toBeEnabled();
   });
 
   it('ERP 연동이 꺼진 서버면 버튼을 잠그고 사유를 보이는 글자로 낸다', async () => {
     const { fetch } = createServer([result([ITEM], false)]);
     renderWithProviders(<ErpInboundScreen />, { fetch });
 
-    const button = await list().findByRole('button', { name: '품목 지금 읽기' });
+    const button = await list().findByRole('button', { name: '품목 즉시 수신' });
     expect(button).toBeDisabled();
-    expect(screen.getByText('ERP 연동이 꺼져 있어 지금 읽기를 쓸 수 없습니다.')).toBeVisible();
+    expect(screen.getByText('ERP 연동이 꺼져 있어 즉시 수신할 수 없습니다.')).toBeVisible();
   });
 
   it('상태를 읽지 못하면 표 대신 오류 배너와 다시 시도가 나온다', async () => {
@@ -198,25 +198,25 @@ describe('ErpInboundScreen — 지금 읽기', () => {
     ]);
     renderWithProviders(<ErpInboundScreen />, { fetch });
     const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
-    await user.click(await list().findByRole('button', { name: '품목 지금 읽기' }));
+    await user.click(await list().findByRole('button', { name: '품목 즉시 수신' }));
 
     expect(requests).toContainEqual({ method: 'POST', pathname: RUN_PATH });
     expect(await list().findByText(messages.erpInbound.state.requested)).toBeInTheDocument();
-    expect(list().getByRole('button', { name: '품목 지금 읽기' })).toBeDisabled();
+    expect(list().getByRole('button', { name: '품목 즉시 수신' })).toBeDisabled();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SYNC_POLL_MS);
     });
-    expect(await list().findByText('읽는 중')).toBeInTheDocument();
+    expect(await list().findByText('수신 중')).toBeInTheDocument();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SYNC_POLL_MS);
     });
     expect(
-      await screen.findByText('품목 읽기를 마쳤습니다. 4건을 반영했습니다.'),
+      await screen.findByText('품목 수신을 완료했습니다. 4건을 반영했습니다.'),
     ).toBeInTheDocument();
     expect(list().getByText(messages.erpInbound.state.succeeded)).toBeInTheDocument();
-    expect(list().getByRole('button', { name: '품목 지금 읽기' })).toBeEnabled();
+    expect(list().getByRole('button', { name: '품목 즉시 수신' })).toBeEnabled();
 
     const reads = requests.filter((request) => request.method === 'GET').length;
     await act(async () => {
@@ -242,7 +242,7 @@ describe('ErpInboundScreen — 지금 읽기', () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const { fetch, requests } = createServer([result([syncTable({ running: true })])]);
     renderWithProviders(<ErpInboundScreen />, { fetch });
-    await list().findByText('읽는 중');
+    await list().findByText('수신 중');
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SYNC_POLL_MS);
@@ -270,9 +270,9 @@ describe('ErpInboundScreen — 지금 읽기', () => {
     );
     renderWithProviders(<ErpInboundScreen />, { fetch });
     const user = userEvent.setup();
-    await user.click(await list().findByRole('button', { name: '품목 지금 읽기' }));
+    await user.click(await list().findByRole('button', { name: '품목 즉시 수신' }));
 
-    expect(await screen.findByText('읽기를 요청하지 못했습니다')).toBeInTheDocument();
+    expect(await screen.findByText('수신을 요청하지 못했습니다')).toBeInTheDocument();
     expect(
       screen.getByText('이 서버는 ERP 연동이 꺼져 있어 읽어 올 수 없습니다.'),
     ).toBeInTheDocument();

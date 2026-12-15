@@ -218,7 +218,7 @@ describe('IntegrationSyncScreen — 기간 필수 조회', () => {
 
     const reasonId = searchButton.getAttribute('aria-describedby') ?? '';
     expect(document.getElementById(reasonId)).toHaveTextContent(
-      '조회는 연동일을 모두 채운 뒤에 쓸 수 있습니다.',
+      '연동 시작일과 연동 종료일을 모두 선택해 주세요.',
     );
     expect(requestsTo(requests, LIST_PATH)).toHaveLength(1);
   });
@@ -241,7 +241,7 @@ describe('IntegrationSyncScreen — 기간 필수 조회', () => {
   it('주소의 기간이 비어 있으면 조회하지 않고 기간을 고르라고 안내한다', async () => {
     const { requests } = renderScreen([listRoute()], '?from=&to=');
 
-    expect(await screen.findByText('연동일을 고르고 조회하세요')).toBeInTheDocument();
+    expect(await screen.findByText('연동일을 선택한 뒤 조회해 주세요')).toBeInTheDocument();
     expect(requestsTo(requests, LIST_PATH)).toHaveLength(0);
   });
 
@@ -815,7 +815,7 @@ describe('IntegrationSyncScreen — 단건 재처리', () => {
 
     expect(
       await screen.findByText(
-        '이 건을 처리하는 작업이 2026-08-04 09:20부터 진행 중입니다. 잠시 뒤 다시 시도하세요.',
+        '이 건은 2026-08-04 09:20부터 처리 중입니다. 잠시 후 다시 시도해 주세요.',
       ),
     ).toBeInTheDocument();
     expect(
@@ -835,7 +835,7 @@ describe('IntegrationSyncScreen — 단건 재처리', () => {
 
     expect(
       await screen.findByText(
-        '다른 사용자가 이 건을 먼저 처리했습니다. 목록을 다시 조회해 상태를 확인하세요.',
+        '다른 사용자가 이 건을 먼저 처리했습니다. 목록을 다시 조회해 상태를 확인해 주세요.',
       ),
     ).toBeInTheDocument();
   });
@@ -859,7 +859,7 @@ describe('IntegrationSyncScreen — 단건 재처리', () => {
 
     expect(
       await screen.findByText(
-        '지금 상태에서는 다시 보낼 수 없습니다. 목록을 다시 조회해 상태를 확인하세요.',
+        '현재 상태에서는 재처리할 수 없습니다. 목록을 다시 조회해 상태를 확인해 주세요.',
       ),
     ).toBeInTheDocument();
   });
