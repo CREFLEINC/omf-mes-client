@@ -551,7 +551,7 @@ export const codeValueNames: Translated<typeof ko.codeValueNames> = {
   },
   LOT_SOURCE_TYPE: {
     INBOUND_RECEIPT_LINE: 'Dòng nhận hàng',
-    RECYCLE_ENTRY: 'Đăng ký vật liệu tái sinh',
+    RECYCLE_ENTRY: 'Đăng ký vật tư tái chế',
     WORK_ORDER: 'MES W/O (phát hành trước)',
     LOT_SPLIT: 'Tách LOT (phần lỗi đã phân loại)',
     MATERIAL_LOT_BATCH: 'Lô phát hành LOT quản lý vật tư',
@@ -708,7 +708,7 @@ export const codeValueNames: Translated<typeof ko.codeValueNames> = {
   },
   MES_CATEGORY: {
     NEW: 'Vật liệu mới',
-    RECYCLED: 'Vật liệu tái sinh',
+    RECYCLED: 'Vật liệu tái chế',
   },
   SERIAL_CONTROL_TYPE: {
     NONE: 'Không quản lý',
