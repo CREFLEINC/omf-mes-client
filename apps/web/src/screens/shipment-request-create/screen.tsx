@@ -117,6 +117,8 @@ interface CreatedBinding {
   result: CreatedShipmentRequestView;
 }
 
+type CreateBody = NonNullable<ReturnType<typeof toShipmentRequestCreateBody>>;
+
 export const ShipmentRequestCreateScreen = () => {
   const { searchParams, setSearchParams, pageSize, changePageSize } =
     usePageSizeSearchParams(LIST_PAGE_SIZE);
@@ -353,7 +355,7 @@ export const ShipmentRequestCreateScreen = () => {
   };
 
   const turnsOffPlannedInspection = (line: ShipmentRequestLineDraft): boolean =>
-    line.shippingInspectionRequired && oqcReadiness.defaultOf(line.itemId);
+    line.shippingInspectionRequired && oqcReadiness.hasPlan(line.itemId);
 
   const changeAllInspection = (required: boolean): void => {
     const apply = (): void => {
@@ -428,7 +430,6 @@ export const ShipmentRequestCreateScreen = () => {
           requestedShipDate: header.requestedShipDate,
           lines: [...draftLines],
         });
-  type CreateBody = NonNullable<ReturnType<typeof buildBody>>;
   const skipBodyRef = useRef<CreateBody | null>(null);
 
   const send = (body: CreateBody): void => {
