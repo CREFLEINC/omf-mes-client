@@ -19,7 +19,6 @@ const columnsOf = (
   uomCodeOf: (row: InspectionQueueRow) => string | null,
   serialOf: (row: InspectionQueueRow) => string | null,
 ): Column<InspectionQueueRow>[] => [
-  manualKindColumn<InspectionQueueRow>(),
   {
     key: 'serialNo',
     header: t.serialColumn,
@@ -118,6 +117,7 @@ const columnsOf = (
       );
     },
   },
+  manualKindColumn<InspectionQueueRow>(),
   {
     key: 'requestedAt',
     align: 'center',

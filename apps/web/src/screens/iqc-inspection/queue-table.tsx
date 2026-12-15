@@ -134,7 +134,6 @@ const columnsOf = (
       );
     },
   },
-  manualKindColumn<InspectionQueueRow>(),
   {
     key: 'requestedAt',
     align: 'center',
@@ -146,6 +145,7 @@ const columnsOf = (
       <span className="iqc-inspection-requested-at">{shortDateTime(row.requestedAt)}</span>
     ),
   },
+  manualKindColumn<InspectionQueueRow>(),
   ...(hasInbound
     ? []
     : [

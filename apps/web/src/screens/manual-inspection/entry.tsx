@@ -45,7 +45,7 @@ export const ManualDetailSwitch = ({
   children: ReactNode;
 }) => {
   const request = useManualInspection(inspectionRequestId);
-  if (request.data === undefined) return request.isError ? children : null;
+  if (request.data === undefined) return children;
   return isManualTarget(request.data.targetTypeCode) ? (
     <ManualInspectionDetail
       key={inspectionRequestId}

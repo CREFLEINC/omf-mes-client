@@ -94,7 +94,6 @@ export const PqcQueueTable = ({
             : b.requestedAt.localeCompare(a.requestedAt),
         );
   const columns: Column<InspectionQueueRow>[] = [
-    manualKindColumn<InspectionQueueRow>(),
     {
       key: 'lot',
       align: 'start',
@@ -152,6 +151,7 @@ export const PqcQueueTable = ({
         );
       },
     },
+    manualKindColumn<InspectionQueueRow>(),
     {
       key: 'requestedAt',
       align: 'center',
