@@ -3,6 +3,7 @@ import { AlertBanner, Button, Dialog, TextField } from '@crefle/web-ui';
 import { DatePicker } from '../../patterns/date-picker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createIdempotencyKey } from '@omf-mes/api-client';
+import { activeLocale, messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -14,6 +15,9 @@ import { receiptWarehouseLabel } from './process/work-order-overview';
 import type { ProductionOrderFact } from './types';
 import { useUomReferenceLookup } from './reference-lookups';
 
+const ti = messages.erpWorkOrderFlow.internalOrder;
+const DATE_LOCALE = { ko: 'ko-KR', vi: 'vi-VN' } as const;
+
 function OrderError({ error }: { error: unknown }) {
   if (!error) return null;
   const failure = toApiError(error);
@@ -23,11 +27,7 @@ function OrderError({ error }: { error: unknown }) {
       : 'errors' in failure && Array.isArray(failure.errors)
         ? failure.errors.map((entry) => entry.message).join(' ')
         : '';
-  return (
-    <AlertBanner variant="error">
-      {message || '요청을 처리하지 못했습니다. 내용을 확인하고 다시 시도하세요.'}
-    </AlertBanner>
-  );
+  return <AlertBanner variant="error">{message || ti.requestFailed}</AlertBanner>;
 }
 
 export function CreateInternalOrderDialog({
@@ -106,12 +106,12 @@ export function CreateInternalOrderDialog({
       <Dialog
         className="dialog-icon-add"
         open
-        title="생산 오더 등록"
+        title={ti.createTitle}
         showCloseButton={false}
         onClose={onClose}
         footer={
           <Button variant="outlined" onClick={onClose}>
-            닫기
+            {ti.close}
           </Button>
         }
       >
@@ -126,8 +126,8 @@ export function CreateInternalOrderDialog({
         compact
         showAvailability={false}
         productionPlantId={plantId}
-        emptyText="조건에 맞는 생산 품목이 없습니다."
-        confirmLabel="선택"
+        emptyText={ti.noItems}
+        confirmLabel={ti.select}
         onClose={() => setPicking(false)}
         onConfirm={([row]) => {
           if (row) {
@@ -146,7 +146,7 @@ export function CreateInternalOrderDialog({
   return (
     <Dialog
       open
-      title="생산 오더 등록"
+      title={ti.createTitle}
       className="dialog-icon-add erp-wo-plan-add-dialog mes-order-create-dialog"
       showCloseButton={false}
       closeOnBackdropClick={false}
@@ -154,10 +154,10 @@ export function CreateInternalOrderDialog({
       footer={
         <>
           <Button variant="outlined" disabled={create.isPending} onClick={onClose}>
-            취소
+            {ti.cancel}
           </Button>
           <Button form="mes-internal-order" type="submit" disabled={!valid || create.isPending}>
-            등록 후 계획 열기
+            {ti.createAndOpen}
           </Button>
         </>
       }
@@ -172,11 +172,11 @@ export function CreateInternalOrderDialog({
         <div className="erp-wo-plan-add-form">
           {plants.length > 1 && (
             <div className="field-cell">
-              <span className="field-label">담당 공장</span>
+              <span className="field-label">{ti.plant}</span>
               <Select
-                aria-label="담당 공장"
+                aria-label={ti.plant}
                 value={chosenPlant}
-                options={[{ value: '', label: '공장 선택' }, ...plants]}
+                options={[{ value: '', label: ti.choosePlant }, ...plants]}
                 disabled={create.isPending}
                 onChange={(value) => {
                   setChosenPlant(value);
@@ -190,7 +190,7 @@ export function CreateInternalOrderDialog({
           )}
           <div className="field-cell">
             <span className="field-label" id="mes-production-item-label">
-              생산 품목 *
+              {ti.item} *
             </span>
             <Button
               type="button"
@@ -200,13 +200,14 @@ export function CreateInternalOrderDialog({
               disabled={plantId === undefined || create.isPending}
               onClick={() => setPicking(true)}
             >
-              {item?.label ?? '품목 선택'}
+              {item?.label ?? ti.chooseItem}
             </Button>
           </div>
           <div className="mes-order-fields">
             <div className="field-cell">
               <label className="field-label" htmlFor="mes-order-qty">
-                생산 수량{unit ? ` (${unit})` : ''}
+                {ti.qty}
+                {unit ? ` (${unit})` : ''}
               </label>
               <TextField
                 id="mes-order-qty"
@@ -222,10 +223,10 @@ export function CreateInternalOrderDialog({
               />
             </div>
             <div className="field-cell">
-              <span className="field-label">계획 시작일</span>
+              <span className="field-label">{ti.plannedStartDate}</span>
               <DatePicker
-                aria-label="계획 시작일"
-                placeholder="날짜 선택"
+                aria-label={ti.plannedStartDate}
+                placeholder={ti.chooseDate}
                 value={plannedStartDate}
                 disabled={create.isPending}
                 onChange={(value) => {
@@ -235,11 +236,11 @@ export function CreateInternalOrderDialog({
               />
             </div>
             <div className="field-cell">
-              <span className="field-label">생산품 입고 창고</span>
+              <span className="field-label">{ti.fgWarehouse}</span>
               <Select
-                aria-label="생산품 입고 창고"
+                aria-label={ti.fgWarehouse}
                 value={storageLocationCode}
-                options={[{ value: '', label: '지정 안 함' }, ...(warehouses.data ?? [])]}
+                options={[{ value: '', label: ti.noWarehouse }, ...(warehouses.data ?? [])]}
                 disabled={plantId === undefined || warehouses.isPending || create.isPending}
                 onChange={(value) => {
                   setStorageLocationCode(value);
@@ -256,14 +257,7 @@ export function CreateInternalOrderDialog({
   );
 }
 
-const receiptStatusLabel = {
-  AWAITING_APPROVAL: '승인 대기',
-  QUEUED: '송신 대기',
-  SENT: '송신 완료',
-  FAILED: '송신 실패',
-  ON_HOLD: '송신 보류 (ERP W/O 취소)',
-  NO_RESULTS: '송신할 수량 없음',
-};
+const receiptStatusLabel = ti.receiptStatus;
 
 function dateLabel(date?: string | null) {
   return date ? (
@@ -271,7 +265,7 @@ function dateLabel(date?: string | null) {
       {date}
     </time>
   ) : (
-    '미지정'
+    ti.unassigned
   );
 }
 
@@ -369,7 +363,7 @@ export function InternalOrderLinkDialog({
   return (
     <Dialog
       open
-      title={review.data?.erpOrderNo ? 'ERP W/O 연결 정보' : 'ERP W/O 연결'}
+      title={review.data?.erpOrderNo ? ti.link.infoTitle : ti.link.title}
       className="dialog-icon-link mes-erp-link-dialog"
       showCloseButton={false}
       closeOnBackdropClick={false}
@@ -377,11 +371,11 @@ export function InternalOrderLinkDialog({
       footer={
         <>
           <Button variant="outlined" disabled={busy} onClick={onClose}>
-            닫기
+            {ti.close}
           </Button>
           {!review.data?.erpOrderNo && (
             <Button disabled={!target || busy} onClick={() => connect.mutate()}>
-              연결
+              {ti.link.connect}
             </Button>
           )}
         </>
@@ -389,41 +383,41 @@ export function InternalOrderLinkDialog({
     >
       <dl className="mes-link-overview">
         <div className="mes-link-status">
-          <dt>ERP W/O 번호</dt>
-          <dd>{(review.data ? review.data.erpOrderNo : current.erpOrderNo) ?? '미연결'}</dd>
+          <dt>{ti.link.erpOrderNo}</dt>
+          <dd>{(review.data ? review.data.erpOrderNo : current.erpOrderNo) ?? ti.notLinked}</dd>
         </div>
         <div>
-          <dt>품목 코드</dt>
+          <dt>{ti.link.itemCode}</dt>
           <dd>{item?.itemCode ?? '—'}</dd>
         </div>
         <div>
-          <dt>품목명</dt>
+          <dt>{ti.link.itemName}</dt>
           <dd>{item?.itemName ?? '—'}</dd>
         </div>
         <div>
-          <dt>오더 수량</dt>
+          <dt>{ti.link.orderQty}</dt>
           <dd>{format(current.orderQty)}</dd>
         </div>
         <div>
-          <dt>계획 시작일</dt>
-          <dd>{current.plannedStartDate ?? '미지정'}</dd>
+          <dt>{ti.plannedStartDate}</dt>
+          <dd>{current.plannedStartDate ?? ti.unassigned}</dd>
         </div>
       </dl>
       {review.isPending && (
         <p className="mes-link-note" role="status">
-          연결 상태를 확인하는 중입니다.
+          {ti.link.checking}
         </p>
       )}
       {review.data && !review.data.erpOrderNo && (
         <div className="erp-wo-plan-add-form">
           <div className="field-cell">
             <label htmlFor="mes-erp-search" className="field-label">
-              ERP W/O 번호 검색
+              {ti.link.search}
             </label>
             <TextField
               id="mes-erp-search"
               fullWidth
-              placeholder="번호 입력"
+              placeholder={ti.link.searchPlaceholder}
               value={term}
               disabled={busy}
               onChange={(event) => {
@@ -434,12 +428,12 @@ export function InternalOrderLinkDialog({
             />
           </div>
           <div className="erp-wo-dense-table-scroll">
-            <table className="erp-wo-dense-table" aria-label="연결 가능한 ERP W/O">
+            <table className="erp-wo-dense-table" aria-label={ti.link.candidates}>
               <thead>
                 <tr>
-                  <th scope="col">ERP W/O 번호</th>
-                  <th className="numeric">오더 수량</th>
-                  <th className="numeric">연결 후 미계획 수량</th>
+                  <th scope="col">{ti.link.erpOrderNo}</th>
+                  <th className="numeric">{ti.link.orderQty}</th>
+                  <th className="numeric">{ti.link.unplannedAfter}</th>
                 </tr>
               </thead>
               <tbody>
@@ -473,14 +467,12 @@ export function InternalOrderLinkDialog({
           </div>
           {candidates.isPending && (
             <p className="mes-link-note" role="status">
-              연결 가능한 ERP W/O를 조회하는 중입니다.
+              {ti.link.loadingCandidates}
             </p>
           )}
           {candidates.isSuccess && eligible.length === 0 && (
             <p className="mes-link-note" role="status">
-              {term.trim()
-                ? '검색 조건에 맞는 ERP W/O가 없습니다.'
-                : '연결 가능한 ERP W/O가 없습니다.'}
+              {term.trim() ? ti.link.noMatch : ti.link.noCandidates}
             </p>
           )}
           {(page > 1 || (candidates.data?.page.total ?? 0) > ERP_CANDIDATES_PER_PAGE) && (
@@ -493,7 +485,7 @@ export function InternalOrderLinkDialog({
                   setErpOrderNo('');
                 }}
               >
-                이전
+                {ti.link.prev}
               </Button>
               <Button
                 variant="outlined"
@@ -505,57 +497,55 @@ export function InternalOrderLinkDialog({
                   setErpOrderNo('');
                 }}
               >
-                다음
+                {ti.link.next}
               </Button>
             </div>
           )}
           <section className="mes-link-comparison" aria-labelledby="mes-link-comparison-title">
-            <h3 id="mes-link-comparison-title">연결 전후 비교</h3>
+            <h3 id="mes-link-comparison-title">{ti.link.comparison}</h3>
             <div className="erp-wo-dense-table-scroll">
               <table className="erp-wo-dense-table" aria-labelledby="mes-link-comparison-title">
                 <thead>
                   <tr>
-                    <th>항목</th>
-                    <th>현재</th>
-                    <th>연결 후</th>
+                    <th>{ti.link.field}</th>
+                    <th>{ti.link.current}</th>
+                    <th>{ti.link.after}</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <th scope="row">오더 수량</th>
+                    <th scope="row">{ti.link.orderQty}</th>
                     <td data-align="end">{format(current.orderQty)}</td>
                     <td data-align="end">{target ? format(target.orderQty) : '—'}</td>
                   </tr>
                   <tr>
-                    <th scope="row">계획 시작일</th>
+                    <th scope="row">{ti.plannedStartDate}</th>
                     <td data-align="center">{dateLabel(current.plannedStartDate)}</td>
                     <td data-align="center">{target ? dateLabel(target.plannedStartDate) : '—'}</td>
                   </tr>
                   <tr>
-                    <th scope="row">생산품 입고 창고</th>
+                    <th scope="row">{ti.fgWarehouse}</th>
                     <td>{receiptWarehouseLabel(current)}</td>
                     <td>{target ? receiptWarehouseLabel(toProductionOrderFact(target)) : '—'}</td>
                   </tr>
                 </tbody>
               </table>
             </div>
-            <AlertBanner variant="info">
-              연결 후에도 기존 생산계획과 작업지시의 날짜 및 입고 위치는 유지됩니다.
-            </AlertBanner>
+            <AlertBanner variant="info">{ti.link.keepNote}</AlertBanner>
           </section>
         </div>
       )}
       {review.data?.erpOrderNo && review.data.receipts.length > 0 && (
-        <section aria-label="연결 전 마감 실적">
-          <h3>연결 전 마감 실적</h3>
+        <section aria-label={ti.link.receipts}>
+          <h3>{ti.link.receipts}</h3>
           <div className="erp-wo-dense-table-scroll">
-            <table className="erp-wo-dense-table" aria-label="연결 전 마감 실적">
+            <table className="erp-wo-dense-table" aria-label={ti.link.receipts}>
               <thead>
                 <tr>
-                  <th aria-label="선택" />
-                  <th>작업지시 번호</th>
-                  <th>마감 일시</th>
-                  <th>송신 상태</th>
+                  <th aria-label={ti.select} />
+                  <th>{ti.link.workOrderNo}</th>
+                  <th>{ti.link.closedAt}</th>
+                  <th>{ti.link.sendStatus}</th>
                 </tr>
               </thead>
               <tbody>
@@ -584,7 +574,7 @@ export function InternalOrderLinkDialog({
                     <td>{receipt.workOrderNo}</td>
                     <td data-align="center">
                       <time className="nowrap-cell" dateTime={receipt.closedAt}>
-                        {new Date(receipt.closedAt).toLocaleString('ko-KR')}
+                        {new Date(receipt.closedAt).toLocaleString(DATE_LOCALE[activeLocale()])}
                       </time>
                     </td>
                     <td>
@@ -598,15 +588,13 @@ export function InternalOrderLinkDialog({
           </div>
           {review.data.receipts.some((receipt) => receipt.status === 'AWAITING_APPROVAL') && (
             <Button disabled={busy || selected.length === 0} onClick={() => send.mutate()}>
-              선택 실적 송신 요청
+              {ti.link.send}
             </Button>
           )}
           {review.data.receipts.some((receipt) => receipt.status === 'FAILED') && (
-            <Link to="/master-data/integration-sync">ERP 연동 관리에서 재처리</Link>
+            <Link to="/master-data/integration-sync">{ti.link.retry}</Link>
           )}
-          {send.isSuccess && (
-            <AlertBanner variant="success">선택한 실적을 ERP 송신 대기에 넣었습니다.</AlertBanner>
-          )}
+          {send.isSuccess && <AlertBanner variant="success">{ti.link.sent}</AlertBanner>}
         </section>
       )}
       <OrderError error={review.error ?? candidates.error ?? connect.error ?? send.error} />

@@ -1,3 +1,4 @@
+import { messages } from '@omf-mes/i18n';
 import type { components } from '@omf-mes/api-client';
 
 type ProductionOrderAutoPlan = NonNullable<components['schemas']['ProductionOrderAutoPlan']>;
@@ -51,7 +52,9 @@ export function displayErpOrderNo(order: {
   isMesInternal?: boolean;
   erpOrderNo?: string | null;
 }): string {
-  return order.isMesInternal ? order.erpOrderNo || '미연결' : order.productionOrderNo;
+  return order.isMesInternal
+    ? order.erpOrderNo || messages.erpWorkOrderFlow.internalOrder.notLinked
+    : order.productionOrderNo;
 }
 
 export interface ProductionOrderListResponse {

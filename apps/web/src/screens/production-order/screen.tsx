@@ -215,7 +215,9 @@ export const ProductionOrderScreen = ({
       render: (row) => (
         <span className="mes-order-number">
           <span className="nowrap-cell mono-cell">{displayErpOrderNo(row.fact)}</span>
-          {row.fact.isMesInternal && <small className="field-note">MES 직접 등록</small>}
+          {row.fact.isMesInternal && (
+            <small className="field-note">{t.internalOrder.mesDirect}</small>
+          )}
         </span>
       ),
     },
@@ -245,7 +247,7 @@ export const ProductionOrderScreen = ({
     },
     {
       key: 'orderQty',
-      header: '생산 오더 수량',
+      header: t.internalOrder.orderQtyColumn,
       width: '112px',
       align: 'end',
       render: (row) => <span className="nowrap-cell">{quantity(row.fact.orderQty)}</span>,
@@ -378,10 +380,10 @@ export const ProductionOrderScreen = ({
           }
           plantUnavailableMessage={
             plants.isLoading
-              ? '담당 공장을 확인하고 있습니다.'
+              ? t.internalOrder.plantLoading
               : plants.isError
-                ? '담당 공장을 불러오지 못했습니다. 다시 조회해 주세요.'
-                : '담당 공장이 지정된 계정으로 로그인해야 생산 오더를 등록할 수 있습니다.'
+                ? t.internalOrder.plantFailed
+                : t.internalOrder.plantMissing
           }
           onClose={() => setCreateInternalOpen(false)}
           onCreated={(orderNo) => {
@@ -463,7 +465,8 @@ export const ProductionOrderScreen = ({
         {showingResultRows && (
           <div className="section-heading-row erp-wo-result-scope">
             <h2 className="section-title">
-              일괄 배포 실행 대상 <span className="field-note">{rows.length}건</span>
+              {t.internalOrder.bulkTargets}{' '}
+              <span className="field-note">{t.process.release.count(rows.length)}</span>
             </h2>
             <Button
               size="sm"
@@ -478,7 +481,7 @@ export const ProductionOrderScreen = ({
                 })
               }
             >
-              전체 목록으로 돌아가기
+              {t.internalOrder.backToAll}
             </Button>
           </div>
         )}

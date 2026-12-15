@@ -126,7 +126,7 @@ export const WorklistFilterBar = ({
             )}
             <Button type="submit">{messages.common.search}</Button>
             <Button type="button" variant="outlined" onClick={onCreateInternal}>
-              생산 오더 직접 등록
+              {messages.erpWorkOrderFlow.internalOrder.createButton}
             </Button>
           </div>
         </div>

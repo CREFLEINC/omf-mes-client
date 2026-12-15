@@ -162,7 +162,11 @@ export const useWorklistBulk = () => {
             resultCode: result.outcome,
           };
         return {
-          ...outcomeOf(target, 'skipped', reason || '생산계획과 기준정보를 확인하세요.'),
+          ...outcomeOf(
+            target,
+            'skipped',
+            reason || messages.erpWorkOrderFlow.internalOrder.checkPlanAndMaster,
+          ),
           resultCode: result.outcome,
         };
       } catch (cause) {
