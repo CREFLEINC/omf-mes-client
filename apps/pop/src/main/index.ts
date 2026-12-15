@@ -87,6 +87,7 @@ import {
   requestedPrinterName,
   resolveTerminalPrinter,
 } from './silent-print';
+import { createPopUpdater, type LaunchCommand } from './pop-update';
 import { SecureStore } from './secure-store';
 import {
   applyLabelMedia,
@@ -127,6 +128,7 @@ protocol.registerSchemesAsPrivileged([
 ]);
 
 const BUILD_API_TARGET = normalizeTarget(process.env.POP_API_TARGET);
+const BUILD_ID = process.env.POP_BUILD_ID ?? '';
 
 let apiTarget = BUILD_API_TARGET;
 let serverTargetPath: string | null = null;
@@ -634,6 +636,23 @@ async function main(): Promise<void> {
     app.quit();
   });
 
+  const updater = createPopUpdater({
+    platform: process.platform,
+    fetchImpl: (input, init) => net.fetch(input, init),
+    target: () => apiTarget,
+    token: async () => secureStore.get(),
+    dir: join(app.getPath('temp'), 'omf-pop-update'),
+    launch: launchDetached,
+    log: (line) => {
+      try {
+        mkdirSync(logDir, { recursive: true });
+        appendPrintLog(join(logDir, 'update.log'), `${line}\n`);
+      } catch {}
+    },
+  });
+  ipcMain.handle('app:build-id', () => BUILD_ID);
+  ipcMain.handle('update:install', (_e, value: unknown) => updater.install(value));
+
   ipcMain.handle('device-token:get', () => secureStore.get());
   ipcMain.handle('device-token:set', (_e, value: string) => secureStore.set(value));
   ipcMain.handle('cache:get', (_e, key: string) => localDb.getCache(key));
@@ -932,6 +951,15 @@ async function runLabelCommand(command: LabelCommand): Promise<string> {
   }
 
   return `라벨을 보냈습니다 → ${target ?? 'OS 기본 프린터'}`;
+}
+
+function launchDetached({ file, args }: LaunchCommand): Promise<void> {
+  return new Promise((resolve, reject) => {
+    execFile(file, args, { windowsHide: true }, (error) => {
+      if (error === null) resolve();
+      else reject(error);
+    });
+  });
 }
 
 function start(): void {

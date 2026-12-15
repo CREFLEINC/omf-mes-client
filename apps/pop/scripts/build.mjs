@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 import { resolveApiTarget } from './api-target.mjs';
+import { checkBuildId } from './release-id.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..');
@@ -15,9 +16,13 @@ const webDist = existsSync(popDist) ? popDist : adminDist;
 const isRelease = process.env.POP_RELEASE === '1';
 
 const apiTarget = resolveApiTarget(process.env.POP_API_TARGET, isRelease);
+const buildId = checkBuildId(process.env.POP_BUILD_ID, isRelease);
 
 const common = {
-  define: { 'process.env.POP_API_TARGET': JSON.stringify(apiTarget) },
+  define: {
+    'process.env.POP_API_TARGET': JSON.stringify(apiTarget),
+    'process.env.POP_BUILD_ID': JSON.stringify(buildId),
+  },
   bundle: true,
   platform: 'node',
   target: 'node20',
