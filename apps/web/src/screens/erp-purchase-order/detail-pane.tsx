@@ -7,7 +7,6 @@ import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import type { StatusWord } from '../../patterns/status-words';
 import { ErpDetailGrid, ErpPickEmpty } from '../erp-item/erp-data-parts';
 
 import { formatCustomsClearance } from './customs-clearance';
@@ -60,7 +59,7 @@ const renderCancelled = (cancelledAt: string | null | undefined) => {
   return (
     <>
       <Chip variant="status" status="error" size="sm">
-        {'Canceled' satisfies StatusWord}
+        {t.values.cancelled}
       </Chip>{' '}
       {formatPlantDateTime(cancelledAt) ?? cancelledAt}
     </>
@@ -198,7 +197,7 @@ export const ErpPurchaseOrderDetailPane = ({
       key: 'cancelledAt',
       header: t.fields.cancelled,
       align: 'center',
-      width: '212px',
+      width: '184px',
       render: (row) => renderCancelled(row.cancelledAt),
     },
   ];

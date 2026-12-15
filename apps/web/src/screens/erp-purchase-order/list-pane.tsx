@@ -4,9 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
-import { statusWord } from '../../patterns/status-words';
 import { LIST_PAGE_SIZES, type ListPageSize, type ListSort, SORTABLE_KEYS } from './filters';
-import { REGISTRATION_STATUS_WORDS } from './lookups';
 import { ProgressChip } from './progress';
 import type { PurchaseOrderListItem } from './types';
 
@@ -123,7 +121,7 @@ export const ErpPurchaseOrderListPane = ({
       width: '88px',
       render: (row) => (
         <Chip variant="status" size="sm">
-          {statusWord(REGISTRATION_STATUS_WORDS, row.statusCode, statusNameOf(row.statusCode))}
+          {statusNameOf(row.statusCode)}
         </Chip>
       ),
     },

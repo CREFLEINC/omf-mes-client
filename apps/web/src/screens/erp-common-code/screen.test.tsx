@@ -118,7 +118,7 @@ describe('ErpCommonCodeScreen', () => {
     expect(within(detail).getByText('예시 구매그룹')).toBeInTheDocument();
     const pane = await screen.findByRole('region', { name: '코드값' });
     expect(await within(pane).findByText('예시 값 B')).toBeInTheDocument();
-    expect(within(pane).getByText('Off')).toBeInTheDocument();
+    expect(within(pane).getByText('미사용')).toBeInTheDocument();
     expect(within(pane).getByText('총 2건')).toBeInTheDocument();
     const nav = within(within(pane).getByRole('navigation', { name: '쪽 이동' }));
     expect(nav.getByRole('combobox', { name: '페이지 크기' })).toHaveTextContent('50건');

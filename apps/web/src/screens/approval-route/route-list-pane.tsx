@@ -3,9 +3,8 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
-import { ListTable, useInListTable } from '../../patterns/list-table';
+import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
-import type { StatusWord } from '../../patterns/status-words';
 import { approvalTypeLabelOf } from './code-options';
 import { LIST_PAGE_SIZES, type ListPageSize } from './filters';
 import type { PageView } from './pagination';
@@ -13,21 +12,11 @@ import type { RouteView } from './types';
 
 const t = messages.approvalRoute;
 
-export const ACTIVE_WORDS: Record<'active' | 'inactive', StatusWord> = {
-  active: 'On',
-  inactive: 'Off',
-};
-
-export const ActiveChip = ({ isActive }: { isActive: boolean }) => {
-  const inTable = useInListTable();
-  const state = isActive ? 'active' : 'inactive';
-
-  return (
-    <Chip variant="status" size="sm" status={isActive ? 'success' : 'idle'}>
-      {inTable ? ACTIVE_WORDS[state] : t.values[state]}
-    </Chip>
-  );
-};
+export const ActiveChip = ({ isActive }: { isActive: boolean }) => (
+  <Chip variant="status" size="sm" status={isActive ? 'success' : 'idle'}>
+    {isActive ? t.values.active : t.values.inactive}
+  </Chip>
+);
 
 export const ROUTE_COLUMN_WIDTH = {
   businessUnit: '108px',

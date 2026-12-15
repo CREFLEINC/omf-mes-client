@@ -19,7 +19,6 @@ import { useApiClient } from '../../patterns/api-context';
 import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { ListTable } from '../../patterns/list-table';
-import type { StatusWord } from '../../patterns/status-words';
 import {
   SaveErrorBanner,
   codeLockMessage,
@@ -324,7 +323,7 @@ export const ProcessMasterPane = () => {
       width: '96px',
       render: (process) => (
         <Chip variant="status" size="sm" status={process.isActive ? 'success' : 'idle'}>
-          {process.isActive ? ('On' satisfies StatusWord) : ('Off' satisfies StatusWord)}
+          {process.isActive ? t.values.active : t.values.inactive}
         </Chip>
       ),
     },

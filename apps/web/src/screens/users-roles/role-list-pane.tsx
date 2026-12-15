@@ -5,7 +5,6 @@ import type { ReactNode } from 'react';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
-import type { StatusWord } from '../../patterns/status-words';
 
 import { hasAnyRoleFilter, type ListPageSize } from './filters';
 import type { PageView } from './pagination';
@@ -71,7 +70,7 @@ export const RoleListPane = ({
       width: '112px',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'idle'}>
-          {row.isActive ? ('On' satisfies StatusWord) : ('Off' satisfies StatusWord)}
+          {row.isActive ? t.values.active : t.values.inactive}
         </Chip>
       ),
     },

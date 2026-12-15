@@ -5,7 +5,6 @@ import { useFitColumns } from '../column-fit';
 import { useColumnOrder } from '../column-grip-order';
 import { useColumnWidths } from '../column-resize';
 import { INTERACTIVE, ROW_PICK_CLASS, rowPickHandlers } from '../row-pick';
-import { InListTableContext } from './in-list-table';
 import './list-table.css';
 
 const CHECK_COLUMN_WIDTH = 48;
@@ -186,25 +185,23 @@ export const ListTable = <T,>({
       onClick={onClick}
       onKeyDown={rowPickHandlers.onKeyDown}
     >
-      <InListTableContext.Provider value>
-        <Table
-          density="compact"
-          caption={<span className="list-table-caption">{label}</span>}
-          columns={lead === undefined ? fit.columns : [lead.column, ...fit.columns]}
-          rows={rows}
-          getRowId={getRowId}
-          {...(sort === undefined ? {} : { sort })}
-          {...(defaultSort === undefined ? {} : { defaultSort })}
-          {...(onSortChange === undefined ? {} : { onSortChange })}
-          {...(summaryRows === undefined ? {} : { summaryRows })}
-          {...(groupBy === undefined ? {} : { groupBy })}
-          {...(renderGroupHeader === undefined ? {} : { renderGroupHeader })}
-          {...(empty === undefined ? {} : { empty })}
-          {...(check === undefined
-            ? {}
-            : { selectable: true, selectedIds: check.ids, onSelectionChange: check.onChange })}
-        />
-      </InListTableContext.Provider>
+      <Table
+        density="compact"
+        caption={<span className="list-table-caption">{label}</span>}
+        columns={lead === undefined ? fit.columns : [lead.column, ...fit.columns]}
+        rows={rows}
+        getRowId={getRowId}
+        {...(sort === undefined ? {} : { sort })}
+        {...(defaultSort === undefined ? {} : { defaultSort })}
+        {...(onSortChange === undefined ? {} : { onSortChange })}
+        {...(summaryRows === undefined ? {} : { summaryRows })}
+        {...(groupBy === undefined ? {} : { groupBy })}
+        {...(renderGroupHeader === undefined ? {} : { renderGroupHeader })}
+        {...(empty === undefined ? {} : { empty })}
+        {...(check === undefined
+          ? {}
+          : { selectable: true, selectedIds: check.ids, onSelectionChange: check.onChange })}
+      />
     </div>
   );
 };

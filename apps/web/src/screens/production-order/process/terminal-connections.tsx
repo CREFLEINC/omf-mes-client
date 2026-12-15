@@ -226,7 +226,7 @@ export const TerminalConnections = ({
                         )}
                       </td>
                       <td>
-                        <UsageChip isActive={terminal.isActive} localized /> /{' '}
+                        <UsageChip isActive={terminal.isActive} /> /{' '}
                         {terminalStatusText(terminal.statusCode)}
                       </td>
                     </tr>

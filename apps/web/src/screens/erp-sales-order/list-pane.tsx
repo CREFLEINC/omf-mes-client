@@ -4,7 +4,6 @@ import { messages } from '@omf-mes/i18n';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
-import { SERVER_STATUS_WORDS, statusWord } from '../../patterns/status-words';
 import { LIST_PAGE_SIZES, type ListPageSize } from './filters';
 import { ProgressChip } from './progress';
 import type { SalesOrder } from './types';
@@ -93,11 +92,7 @@ export const ErpSalesOrderListPane = ({
       width: '88px',
       render: (row) => (
         <Chip variant="status" size="sm">
-          {statusWord(
-            SERVER_STATUS_WORDS.SALES_ORDER_STATUS,
-            row.statusCode,
-            statusNameOf(row.statusCode),
-          )}
+          {statusNameOf(row.statusCode)}
         </Chip>
       ),
     },

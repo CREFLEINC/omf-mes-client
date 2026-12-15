@@ -1,7 +1,5 @@
 import { messages } from '@omf-mes/i18n';
 
-import type { StatusWords } from '../../patterns/status-words';
-
 const t = messages.gaugeCalibration;
 
 export interface CodeOption {
@@ -22,11 +20,6 @@ export const PLACEHOLDER_RESULT_CODES: readonly CodeOption[] = [
   { value: PASS_RESULT_CODE, label: t.codes.result.pass },
   { value: 'FAIL', label: t.codes.result.fail },
 ];
-
-export const RESULT_WORDS: StatusWords = {
-  [PASS_RESULT_CODE]: 'Pass',
-  FAIL: 'Fail',
-};
 
 export const PLACEHOLDER_AGENCY_TYPES: readonly CodeOption[] = [];
 

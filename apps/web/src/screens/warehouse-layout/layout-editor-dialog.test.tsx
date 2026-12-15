@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { jsonResponse } from '../../test/api-harness';
 import { DEFAULT_MARKER_SHAPE } from './layout-draft';
-import { PLACED_WORDS } from './location-list';
 import {
   attachmentBody,
   BLOB_URL,
@@ -62,7 +61,7 @@ describe('W-CO-08 창고 배치도 — 위치 계층', () => {
     stubBoardRect(board());
     fireEvent.click(board(), { clientX: 140, clientY: 80 });
 
-    expect(within(rowOf('Z01-R001')).getByText(PLACED_WORDS.onMap)).toBeInTheDocument();
+    expect(within(rowOf('Z01-R001')).getByText(t.locations.onMap)).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: t.map.save }));
     await waitFor(() => {
@@ -656,7 +655,7 @@ describe('W-CO-08 편집 창 — 열기 · 찍기 · 저장 (US1)', () => {
     const { user } = renderEditor({ layouts: [withDrawing()] });
 
     await loaded();
-    expect(within(rowOf('SYN-LOC-08')).getByText(PLACED_WORDS.notOnMap)).toBeInTheDocument();
+    expect(within(rowOf('SYN-LOC-08')).getByText(t.locations.notOnMap)).toBeInTheDocument();
 
     await user.click(locationButton('SYN-LOC-08'));
     stubBoardRect(board());
@@ -665,7 +664,7 @@ describe('W-CO-08 편집 창 — 열기 · 찍기 · 저장 (US1)', () => {
     expect(
       within(board()).getByRole('button', { name: pinName('SYN-LOC-08') }),
     ).toBeInTheDocument();
-    expect(within(rowOf('SYN-LOC-08')).getByText(PLACED_WORDS.onMap)).toBeInTheDocument();
+    expect(within(rowOf('SYN-LOC-08')).getByText(t.locations.onMap)).toBeInTheDocument();
   });
 
   it('US1-3 ⭐ 저장하면 배치 전체 + 도면 id 를 보내고, 창이 닫히고 조회 화면에 「저장했습니다」가 선다', async () => {

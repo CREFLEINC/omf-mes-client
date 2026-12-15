@@ -16,7 +16,6 @@ import { useId, useState, type ReactNode } from 'react';
 import { CutHint } from '../../patterns/cut-hint';
 import { InfoTip } from '../../patterns/info-tip';
 import { ListTable } from '../../patterns/list-table';
-import type { StatusWord } from '../../patterns/status-words';
 import { PageNav } from '../../patterns/page-nav';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { useMasterDataPlant } from '../../patterns/master-data-plant';
@@ -154,7 +153,7 @@ export const ShiftManagementScreen = () => {
       width: '96px',
       render: (row) => (
         <Chip variant="status" size="sm" status={row.isActive ? 'success' : 'idle'}>
-          {row.isActive ? ('On' satisfies StatusWord) : ('Off' satisfies StatusWord)}
+          {row.isActive ? t.chips.active : t.chips.inactive}
         </Chip>
       ),
     },

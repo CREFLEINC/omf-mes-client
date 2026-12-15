@@ -102,8 +102,8 @@ describe('ItemPane', () => {
       Array.from(
         screen.getByRole('button', { name: code }).closest('tr')?.querySelectorAll('td') ?? [],
       ).map((cell) => cell.textContent);
-    expect(cells('ITM-001').slice(2)).toEqual(['Rev 3', 'Draft', '3', 'Rev 2']);
-    expect(cells('ITM-002').slice(2)).toEqual(['—', 'None', '0', '—']);
+    expect(cells('ITM-001').slice(2)).toEqual(['Rev 3', '작성중', '3', 'Rev 2']);
+    expect(cells('ITM-002').slice(2)).toEqual(['—', '미등록', '0', '—']);
     expect(cells('ITM-003').slice(2)).toEqual(['', '', '', '']);
   });
 

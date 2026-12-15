@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest';
 
 import { jsonResponse } from '../../test/api-harness';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
-import { PLACED_WORDS } from './location-list';
 import {
   BLOB_URL,
   board,
@@ -511,11 +510,11 @@ describe('W-CO-08 조회 화면 — 구역 · 랙만 배치 (2차)', () => {
     await user.click(screen.getByRole('button', { name: wl.locationTable.collapseAll }));
     await user.click(screen.getByRole('button', { name: wl.locationTable.expandAll }));
 
-    expect(within(rowOf('Z01-R001')).getByText(PLACED_WORDS.onMap)).toBeInTheDocument();
-    expect(within(rowOf('Z01')).getByText(PLACED_WORDS.notOnMap)).toBeInTheDocument();
+    expect(within(rowOf('Z01-R001')).getByText(t.locations.onMap)).toBeInTheDocument();
+    expect(within(rowOf('Z01')).getByText(t.locations.notOnMap)).toBeInTheDocument();
     for (const code of ['Z01-R001-L01', 'Z01-R001-L01-C01']) {
-      expect(within(rowOf(code)).queryByText(PLACED_WORDS.onMap)).toBeNull();
-      expect(within(rowOf(code)).queryByText(PLACED_WORDS.notOnMap)).toBeNull();
+      expect(within(rowOf(code)).queryByText(t.locations.onMap)).toBeNull();
+      expect(within(rowOf(code)).queryByText(t.locations.notOnMap)).toBeNull();
     }
   });
 });

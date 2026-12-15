@@ -1,8 +1,6 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
-import type { StatusWord } from '../../patterns/status-words';
-
 const t = messages.toolPmOrder;
 
 type Mold = components['schemas']['Mold'];
@@ -80,14 +78,14 @@ export const formatRatio = (value: number): string => {
     : `${groupThousands(String(whole))}.${String(fraction)}`;
 };
 
-export const dueAxisWord = (view: MoldView): string => {
-  if (!view.pmDue) return 'Not Due' satisfies StatusWord;
+export const dueAxisLabel = (view: MoldView): string => {
+  if (!view.pmDue) return t.table.notDue;
 
   switch (view.pmDueAxisCode) {
     case SHOT_AXIS:
-      return 'Shots' satisfies StatusWord;
+      return t.table.axisShot;
     case DATE_AXIS:
-      return 'Date' satisfies StatusWord;
+      return t.table.axisDate;
     default:
       return t.table.notAvailable;
   }

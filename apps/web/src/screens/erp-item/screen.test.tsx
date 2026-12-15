@@ -111,8 +111,12 @@ describe('ErpItemScreen', () => {
     expect(await within(table).findByText('SYN-EA')).toBeInTheDocument();
     expect(within(table).getByText('SYN_UNNAMED')).toBeInTheDocument();
     expect(within(table).getByText('8999')).toBeInTheDocument();
-    expect(within(table).getByText('Off').parentElement?.className).toMatch(/status-idle/);
-    expect(within(table).getByText('On').parentElement?.className).toMatch(/status-success/);
+    expect(
+      within(table).getByText(messages.common.usage.inactive).parentElement?.className,
+    ).toMatch(/status-idle/);
+    expect(within(table).getByText(messages.common.usage.active).parentElement?.className).toMatch(
+      /status-success/,
+    );
     expect(within(table).getByRole('columnheader', { name: t.table.erpSpec })).toBeInTheDocument();
     expect(
       within(table).getByRole('columnheader', { name: t.table.erpItemGroupCode }),

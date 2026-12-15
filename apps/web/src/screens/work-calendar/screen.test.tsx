@@ -226,8 +226,8 @@ describe('W-05-09 작업 캘린더 — 목록', () => {
       screen
         .getAllByText(text, { exact: true })
         .filter((element) => element.closest('td') !== null);
-    expect(inCells('On')).not.toHaveLength(0);
-    expect(inCells('Off')).not.toHaveLength(0);
+    expect(inCells(messages.common.usage.active)).not.toHaveLength(0);
+    expect(inCells(messages.common.usage.inactive)).not.toHaveLength(0);
   });
 
   it('처음에는 사용 중인 것만 조회한다', async () => {

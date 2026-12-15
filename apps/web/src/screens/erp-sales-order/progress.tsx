@@ -1,8 +1,6 @@
 import { Chip, type ChipStatus } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import type { StatusWord } from '../../patterns/status-words';
-
 const t = messages.erpSalesOrder;
 
 type ProgressCode = keyof typeof t.progress.status;
@@ -12,13 +10,6 @@ const CHIP_STATUS: Record<ProgressCode, ChipStatus> = {
   PARTIAL: 'info',
   COMPLETED: 'success',
   CANCELLED: 'error',
-};
-
-export const PROGRESS_WORDS: Record<ProgressCode, StatusWord> = {
-  NOT_STARTED: 'Open',
-  PARTIAL: 'Partial',
-  COMPLETED: 'Done',
-  CANCELLED: 'Canceled',
 };
 
 const isProgressCode = (code: string): code is ProgressCode => Object.hasOwn(CHIP_STATUS, code);
@@ -34,7 +25,7 @@ export const ProgressChip = ({ code }: { code: string | null | undefined }) => {
   }
   return (
     <Chip variant="status" size="sm" status={CHIP_STATUS[code]}>
-      {PROGRESS_WORDS[code]}
+      {t.progress.status[code]}
     </Chip>
   );
 };

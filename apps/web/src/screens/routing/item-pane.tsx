@@ -7,14 +7,13 @@ import { useApiClient } from '../../patterns/api-context';
 import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { ListTable } from '../../patterns/list-table';
-import type { StatusWord } from '../../patterns/status-words';
 import { type MasterDataPlant, plantIdQuery } from '../../patterns/master-data-plant';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { runRequest } from '../../patterns/request';
 import { PagedSelect } from '../../patterns/select';
 import { type ItemRevisionSummary } from './queries';
 import type { Item, ItemFilters } from './types';
-import { resolveRoutingStatus, routingStatusWord } from './routing-status';
+import { resolveRoutingStatus } from './routing-status';
 
 const t = messages.routing;
 
@@ -207,14 +206,14 @@ export const ItemPane = ({
         if (revision === null) {
           return (
             <Chip variant="status" size="sm" status="warning">
-              {'None' satisfies StatusWord}
+              {t.values.unregistered}
             </Chip>
           );
         }
         const status = resolveRoutingStatus(revision.statusCode);
         return (
           <Chip variant="status" size="sm" status={status.tone}>
-            {routingStatusWord(status)}
+            {status.label}
           </Chip>
         );
       },
