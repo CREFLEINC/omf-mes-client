@@ -35003,6 +35003,23 @@ body:has(
   margin-top: 0;
 }
 
+.pane.po-board-filter .filter-bar.disposition-filter[data-wrapped]::after {
+  content: '';
+  flex-basis: 100%;
+  order: 1;
+  height: 0;
+}
+
+.pane.po-board-filter .filter-bar.disposition-filter[data-wrapped] > .disposition-filter-actions,
+.pane.po-board-filter .filter-bar.disposition-filter[data-wrapped] > .filter-view-tools {
+  margin-top: var(--space-3);
+}
+
+.pane.po-board-filter .filter-bar.disposition-filter[data-wrapped] > .disposition-filter-actions {
+  order: 2;
+  margin-left: 0;
+}
+
 .pane.po-board-filter .disposition-filter-actions > .filter-actions {
   align-items: center;
   gap: var(--space-2);
