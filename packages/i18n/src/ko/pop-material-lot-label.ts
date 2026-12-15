@@ -420,7 +420,7 @@ export const popMaterialLotLabel = {
       empty: '발행할 P/O가 없습니다. 발주가 등록되면 나타납니다.',
       noMatch: '찾는 P/O가 없습니다.',
       viewLabel: '왼쪽 목록',
-      findResult: (q: string, count: number) => `「${q}」 찾은 P/O ${count}건`,
+      findResult: (q: string, count: number) => `${q} 검색 결과 P/O ${count}건`,
       noPoHint: 'P/O 없이 들어온 자재는 공급사에서 품목을 선택해 생성해 주세요',
       toSuppliers: '공급사에서 찾기',
       pickPo: 'P/O를 선택하면 발주 품목이 표시됩니다.',
