@@ -25,6 +25,7 @@ export interface ItemFilters {
   q: string;
   onlyWithoutRouting: boolean;
   latestStatus: LatestRoutingStatus | '';
+  includeNoBom: boolean;
 }
 
 export type LatestRoutingStatus = 'DRAFT' | 'CONFIRMED' | 'OBSOLETE';

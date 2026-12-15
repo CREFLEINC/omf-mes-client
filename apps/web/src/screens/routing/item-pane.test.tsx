@@ -12,6 +12,7 @@ const NO_FILTERS: ItemFilters = {
   q: '',
   onlyWithoutRouting: false,
   latestStatus: '',
+  includeNoBom: false,
 };
 
 const renderPane = (overrides: Partial<ItemPaneProps> = {}) => {
@@ -138,6 +139,7 @@ describe('ItemPane', () => {
       q: 'ITM-002',
       onlyWithoutRouting: false,
       latestStatus: '',
+      includeNoBom: false,
     });
   });
 
@@ -152,6 +154,7 @@ describe('ItemPane', () => {
       q: '',
       onlyWithoutRouting: false,
       latestStatus: 'CONFIRMED',
+      includeNoBom: false,
     });
   });
 
@@ -166,6 +169,7 @@ describe('ItemPane', () => {
       q: '',
       onlyWithoutRouting: true,
       latestStatus: '',
+      includeNoBom: false,
     });
   });
 
@@ -179,6 +183,7 @@ describe('ItemPane', () => {
       q: '브래킷',
       onlyWithoutRouting: false,
       latestStatus: '',
+      includeNoBom: false,
     });
     expect(screen.getByLabelText('품목 검색')).toHaveTextContent('브래킷');
   });
@@ -195,12 +200,12 @@ describe('ItemPane', () => {
   it.each([
     {
       field: 'q',
-      next: { q: 'SYN-APPLIED', onlyWithoutRouting: false, latestStatus: '' },
+      next: { q: 'SYN-APPLIED', onlyWithoutRouting: false, latestStatus: '', includeNoBom: false },
       expectedQ: 'SYN-APPLIED',
     },
     {
       field: 'onlyWithoutRouting',
-      next: { q: '', onlyWithoutRouting: true, latestStatus: '' },
+      next: { q: '', onlyWithoutRouting: true, latestStatus: '', includeNoBom: false },
       expectedQ: '전체',
     },
   ] satisfies { field: keyof ItemFilters; next: ItemFilters; expectedQ: string }[])(
@@ -216,7 +221,9 @@ describe('ItemPane', () => {
   );
 
   it('적용된 검색어는 칸에만 보이고 칩으로 겹쳐 적지 않는다', () => {
-    renderPane({ appliedFilters: { q: 'ITM', onlyWithoutRouting: true, latestStatus: '' } });
+    renderPane({
+      appliedFilters: { q: 'ITM', onlyWithoutRouting: true, latestStatus: '', includeNoBom: false },
+    });
 
     expect(screen.getByLabelText('품목 검색')).toHaveTextContent('ITM');
     expect(screen.queryByText('검색어: ITM')).not.toBeInTheDocument();
@@ -276,7 +283,12 @@ describe('ItemPane', () => {
 
     renderPane({
       items: [],
-      appliedFilters: { q: 'ZZZ', onlyWithoutRouting: false, latestStatus: '' },
+      appliedFilters: {
+        q: 'ZZZ',
+        onlyWithoutRouting: false,
+        latestStatus: '',
+        includeNoBom: false,
+      },
     });
 
     expect(screen.getByText('조건에 맞는 품목이 없습니다')).toBeInTheDocument();

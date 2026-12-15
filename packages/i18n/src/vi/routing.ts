@@ -79,6 +79,7 @@ export const routing: Translated<typeof ko.routing> = {
   filters: {
     searchLabel: 'Tìm mặt hàng',
     all: 'Tất cả',
+    includeNoBom: 'Gồm cả mặt hàng không có BOM',
     processSearchLabel: 'Tìm công đoạn',
   },
   loading: {

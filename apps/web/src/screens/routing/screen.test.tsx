@@ -154,6 +154,26 @@ describe('RoutingScreen — 품목 검색·선택', () => {
     expect(first?.url.searchParams.has('latestRoutingStatus')).toBe(false);
   });
 
+  it('처음 목록은 BOM 있는 품목만 요청한다', async () => {
+    const { requests } = renderScreen([itemListRoute()]);
+    await screen.findByRole('button', { name: 'ITM-001' });
+
+    expect(itemRequests(requests)[0]?.url.searchParams.get('hasBom')).toBe('true');
+  });
+
+  it('BOM 없는 품목 포함을 켜고 조회하면 hasBom 을 싣지 않고 주소에 남긴다', async () => {
+    const { requests, router, user } = renderScreen([itemListRoute()]);
+    await screen.findByRole('button', { name: 'ITM-001' });
+
+    await user.click(screen.getByRole('checkbox', { name: 'BOM 없는 품목 포함' }));
+    await user.click(screen.getByRole('button', { name: '조회' }));
+
+    await waitFor(() => {
+      expect(itemRequests(requests).at(-1)?.url.searchParams.has('hasBom')).toBe(false);
+    });
+    expect(router.state.location.search).toContain('noBom=1');
+  });
+
   it('조회 조건은 URL에 남는다 — 새로고침·공유가 같은 결과를 낸다', async () => {
     const { requests } = renderScreen([itemListRoute()], '?q=ITM&noRouting=1');
     await screen.findByRole('button', { name: 'ITM-001' });

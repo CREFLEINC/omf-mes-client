@@ -163,6 +163,7 @@ const RoutingWorkspace = () => {
       q: searchParams.get('q') ?? '',
       onlyWithoutRouting: searchParams.get('noRouting') === '1',
       latestStatus: parseLatestStatus(searchParams.get('status')),
+      includeNoBom: searchParams.get('noBom') === '1',
     }),
     [searchParams],
   );
@@ -294,6 +295,7 @@ const RoutingWorkspace = () => {
       q: next.q === '' ? null : next.q,
       noRouting: next.onlyWithoutRouting ? '1' : null,
       status: next.latestStatus === '' ? null : next.latestStatus,
+      noBom: next.includeNoBom ? '1' : null,
       page: null,
     });
   };

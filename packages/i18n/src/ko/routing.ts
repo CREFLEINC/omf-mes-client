@@ -71,6 +71,7 @@ export const routing = {
   filters: {
     searchLabel: '품목 검색',
     all: '전체',
+    includeNoBom: 'BOM 없는 품목 포함',
     processSearchLabel: '공정 검색',
   },
   loading: {
