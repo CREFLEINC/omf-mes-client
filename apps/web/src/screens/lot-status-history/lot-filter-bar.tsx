@@ -33,6 +33,7 @@ export interface FilterOption {
 export interface LotFilterBarProps {
   appliedFilters: LotFilters;
   lotTypeOptions: readonly FilterOption[];
+  statusOptions: readonly FilterOption[];
   warehouseOptions: readonly FilterOption[];
   onSearch: (filters: LotFilters) => void;
   onReset: () => void;
@@ -156,6 +157,7 @@ const chipOf = (key: ChipKey, label: string, value: string): HiddenFilterChip<Ch
 export const LotFilterBar = ({
   appliedFilters,
   lotTypeOptions,
+  statusOptions,
   warehouseOptions,
   onSearch,
   onReset,
@@ -305,6 +307,13 @@ export const LotFilterBar = ({
   return (
     <>
       <div className="filter-bar lot-status-filter">
+        <SelectField
+          className="lot-status-filter-status"
+          label={t.lotFilter.labels.status}
+          options={withAll(statusOptions)}
+          value={filters.status}
+          onChange={(status) => setFilters((current) => ({ ...current, status }))}
+        />
         <SelectField
           className="lot-status-filter-lot-type"
           label={t.lotFilter.labels.lotType}

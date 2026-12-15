@@ -34,6 +34,7 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
     lotNoPlaceholder: 'Số LOT',
     labels: {
       lotType: 'Loại LOT',
+      status: 'Trạng thái',
       lotNo: 'Số LOT',
       item: 'Tìm mặt hàng',
       warehouse: 'Tìm kho',
