@@ -36,6 +36,7 @@ import { labelOfCode } from '../oqc-inspection/code-options';
 import { CODE_GROUPS, toCodeOptions } from '../pqc-inspection/code-options';
 import { useCodeValues, useInspectionRequestDetail } from '../pqc-inspection/queries';
 import { useItem } from '../production-result/flow-queries';
+import { ManualDetailSwitch, ManualInspectionAdd } from '../manual-inspection/entry';
 import { EMPTY_PQC_FILTERS, PqcFilterBar, type PqcFilters } from './filter-bar';
 import { PqcQueueTable } from './queue-table';
 
@@ -304,7 +305,11 @@ export const PqcInspectionRegisterScreen = () => {
         data-left-collapsed={split.collapsed ? 'true' : undefined}
       >
         <section className="pane pqc-web-list" aria-label={t.queue.heading}>
-          <PaneListHead title={t.queue.heading} collapse={listCollapse} />
+          <PaneListHead
+            title={t.queue.heading}
+            collapse={listCollapse}
+            action={<ManualInspectionAdd inspectionTypeCode={PQC} onCreated={openRequest} />}
+          />
           {queue.isError && (
             <QueueLoadErrorBanner
               error={toApiError(queue.error)}
@@ -364,7 +369,7 @@ export const PqcInspectionRegisterScreen = () => {
               description={hubText.pickRequestHint}
             />
           ) : (
-            <>
+            <ManualDetailSwitch inspectionRequestId={selectedId} inspectionTypeCode={PQC}>
               <LeaveGuardProvider value={leaveFor}>
                 <PqcPanel
                   key={selectedId}
@@ -388,7 +393,7 @@ export const PqcInspectionRegisterScreen = () => {
                   </section>
                 </div>
               )}
-            </>
+            </ManualDetailSwitch>
           )}
         </section>
       </div>

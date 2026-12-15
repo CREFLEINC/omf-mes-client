@@ -1,3 +1,7 @@
+import type {
+  components as ManualInspectionComponents,
+  paths as ManualInspectionPaths,
+} from './generated/manual-inspection';
 import type { paths as InternalOrderPaths } from './generated/mes-internal-order';
 import type { components, paths } from './generated/api';
 import type { paths as MaterialPaths } from './generated/release-materials';
@@ -705,6 +709,11 @@ export interface MobileRelease {
   publishedAt: string;
 }
 
+type ManualInspectionSchemas = ManualInspectionComponents['schemas'];
+export type ManualInspectionRequest = ManualInspectionSchemas['InspectionRequest'];
+export type ManualInspectionCreate = ManualInspectionSchemas['InspectionRequestManualCreate'];
+export type ManualInspectionUpdate = Omit<ManualInspectionCreate, 'inspectionTypeCode'>;
+
 export interface ForwardPaths {
   '/quality/inspection-plans': Omit<PlansPath, 'post'> & {
     post: Omit<PlansPath['post'], 'requestBody'> & {
@@ -1333,13 +1342,17 @@ export interface StockDirectRegistrationBatchPaths {
   };
 }
 
-export type ApiPaths = Omit<paths, keyof ForwardPaths | keyof PlanningPaths | keyof MaterialPaths> &
+export type ApiPaths = Omit<
+  paths,
+  keyof ForwardPaths | keyof PlanningPaths | keyof MaterialPaths | keyof ManualInspectionPaths
+> &
   Omit<ForwardPaths, keyof MaterialPaths> &
   Omit<PlanningPaths, keyof MaterialPaths> &
   MaterialPaths &
   InternalOrderPaths &
   StockDirectRegistrationPaths &
-  StockDirectRegistrationBatchPaths;
+  StockDirectRegistrationBatchPaths &
+  ManualInspectionPaths;
 
 type StockDirectRegistrationSchemas = StockDirectRegistrationComponents['schemas'];
 export type StockDirectRegistration = StockDirectRegistrationSchemas['StockDirectRegistration'];

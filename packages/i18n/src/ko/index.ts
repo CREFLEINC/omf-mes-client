@@ -143,6 +143,7 @@ import { inspectionHistory } from './inspection-history';
 import { fourMInputs } from './four-m-inputs';
 import { lotGenealogy } from './lot-genealogy';
 import { pqcInspectionRegister } from './pqc-inspection-register';
+import { manualInspection } from './manual-inspection';
 import { inspectionLevel } from './inspection-level';
 import { inspectionSheet } from './inspection-sheet';
 import { inspectionSheetPrint } from './inspection-sheet-print';
@@ -316,6 +317,7 @@ export const ko = {
   fourMInputs,
   lotGenealogy,
   pqcInspectionRegister,
+  manualInspection,
   inspectionLevel,
   inspectionSheet,
   inspectionSheetPrint,

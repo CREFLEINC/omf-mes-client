@@ -72,6 +72,74 @@ describe('InspectionHistoryPanel', () => {
     ).toBeInTheDocument();
   });
 
+  it('수동 건은 수동 등록을 맨 위에, 나머지는 시간순으로 함께 보인다', async () => {
+    const history = {
+      inspectionRequestId: 5,
+      inspectionRequestNo: 'IRQ-5',
+      inspectionTypeCode: 'PQC',
+      source: { targetTypeCode: 'MANUAL', targetId: 5 },
+      events: [
+        { occurredAt: '2026-12-15T01:18:00Z', eventTypeCode: 'RESULT_SAVED', inspectionRound: 1 },
+        {
+          occurredAt: '2026-12-15T01:18:52Z',
+          eventTypeCode: 'RESULT_CONFIRMED',
+          inspectionRound: 1,
+          overallJudgmentCode: 'ACCEPTED',
+        },
+      ],
+      requestEvents: [
+        {
+          occurredAt: '2026-12-15T01:18:50Z',
+          eventCode: 'MANUAL_CREATED',
+          actorName: '검사자 하',
+          detail: '결과 1 수동 등록',
+          inspectionResultId: 9,
+          summaryBefore: null,
+          summaryAfter: null,
+          reason: null,
+        },
+        {
+          occurredAt: '2026-12-15T01:18:51Z',
+          eventCode: 'RESULT_ADDED',
+          actorName: null,
+          detail: null,
+          inspectionResultId: 9,
+          summaryBefore: null,
+          summaryAfter: null,
+          reason: null,
+        },
+      ],
+    };
+    const { container } = renderWithProviders(
+      <InspectionHistoryPanel inspectionRequestId={5} showManualEvents />,
+      { fetch: async () => jsonResponse(history) },
+    );
+
+    expect(await screen.findByText(t.manualEvents.MANUAL_CREATED ?? '')).toBeInTheDocument();
+    expect(screen.getByText(`결과 1 수동 등록 · ${t.by('검사자 하')}`)).toBeInTheDocument();
+    expect(
+      [...container.querySelectorAll('li[data-event]')].map((li) => li.getAttribute('data-event')),
+    ).toEqual(['MANUAL_CREATED', 'RESULT_SAVED', 'RESULT_CONFIRMED']);
+  });
+
+  it('수동 사건 보기를 켜지 않으면 요청 이력은 그리지 않는다', async () => {
+    renderPanel(async () =>
+      jsonResponse({
+        inspectionRequestId: 5,
+        inspectionRequestNo: 'IRQ-5',
+        inspectionTypeCode: 'PQC',
+        source: { targetTypeCode: 'MANUAL', targetId: 5 },
+        events: [{ occurredAt: '2026-12-15T01:18:52Z', eventTypeCode: 'RESULT_CONFIRMED' }],
+        requestEvents: [
+          { occurredAt: '2026-12-15T01:18:50Z', eventCode: 'MANUAL_CREATED', actorName: null },
+        ],
+      }),
+    );
+
+    expect(await screen.findByText(new RegExp(t.events.RESULT_CONFIRMED))).toBeInTheDocument();
+    expect(screen.queryByText(t.manualEvents.MANUAL_CREATED ?? '')).not.toBeInTheDocument();
+  });
+
   it('불러오지 못하면 그렇다고 말한다', async () => {
     renderPanel(async () => jsonResponse({ message: '오류' }, { status: 500 }));
 

@@ -8,6 +8,8 @@ import { OverviewChip } from './shipment-oqc-parts';
 import type { ItemNameLookup } from './reference-lookup';
 import { toStatusBadge } from './status-badge';
 import { formatDateTime, type InspectionQueueRow } from './types';
+import { manualKindColumn } from '../manual-inspection/entry';
+import { isManualTarget } from '../manual-inspection/queries';
 
 const t = messages.oqcInspection.queue;
 const shipmentT = messages.oqcInspection.shipment.queue;
@@ -63,7 +65,9 @@ const columnsOf = (
         <span className="oqc-inspection-queue-no">{row.inspectionRequestNo}</span>
         <span className="oqc-inspection-queue-sub">
           {row.shipmentRequestNo ??
-            t.target(t.targetTypes[row.targetTypeCode] ?? row.targetTypeCode, row.targetId)}
+            (isManualTarget(row.targetTypeCode)
+              ? null
+              : t.target(t.targetTypes[row.targetTypeCode] ?? row.targetTypeCode, row.targetId))}
         </span>
       </span>
     ),
@@ -113,6 +117,7 @@ const columnsOf = (
       );
     },
   },
+  manualKindColumn<InspectionQueueRow>(),
   {
     key: 'requestedAt',
     align: 'center',

@@ -14,6 +14,11 @@ export const inspectionHistory = {
     RESULT_CONFIRMED: 'Xác nhận kết quả kiểm tra',
     LOT_STATUS_CHANGED: 'Đổi trạng thái LOT',
   },
+  manualEvents: {
+    MANUAL_CREATED: 'Đăng ký thủ công',
+    MANUAL_UPDATED: 'Sửa thủ công',
+    MANUAL_CANCELLED: 'Hủy kiểm tra',
+  } as Record<string, string>,
   round: (round: number): string => `Lần ${String(round)}`,
   quantities: (accepted: number, rejected: number, held: number): string =>
     `Đạt ${String(accepted)} · Không đạt ${String(rejected)} · Tạm giữ ${String(held)}`,

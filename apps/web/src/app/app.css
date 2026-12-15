@@ -30173,7 +30173,7 @@ dialog.layout-editor-dialog .layout-editor-body {
   min-width: 0;
 }
 
-dialog.iqc-result-dialog > div {
+dialog.iqc-result-dialog > div:not([role='listbox']) {
   background: var(--surface-container-low);
   overflow: hidden;
 }
@@ -30419,7 +30419,7 @@ dialog.iqc-result-dialog > div {
   --dialog-max-lg: 64rem;
 }
 
-dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div {
+dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div:not([role='listbox']) {
   background: var(--surface);
 }
 
@@ -30507,6 +30507,77 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div {
 .iqc-result-single .detail-head dd.iqc-result-kv-input .time-picker-clock {
   width: 24px;
   height: 24px;
+}
+
+.iqc-result-single .detail-head dd.manual-insp-input {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: 2px;
+  --control-height-md: 28px;
+}
+
+.iqc-result-single .detail-head dd.manual-insp-input > :first-child {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.iqc-result-single
+  .detail-head
+  .bom-parent-grid
+  > div:has(> dd.manual-insp-input.is-required)
+  > dt::after {
+  content: ' *';
+  white-space: pre;
+  color: var(--semantic-error);
+}
+
+.iqc-result-single .detail-head dd.manual-insp-when > :first-child {
+  flex: 0 1 10rem;
+}
+
+.iqc-result-single .detail-head dd.manual-insp-when > :last-child {
+  flex: 0 1 7rem;
+}
+
+.manual-insp-lot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.manual-insp-uom {
+  flex: none;
+  color: var(--on-surface-variant);
+}
+
+.manual-insp-note {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+.manual-insp-error {
+  margin: var(--space-1) 0 0;
+}
+
+.manual-insp-files .detail-section-head > :last-child {
+  margin-inline-start: auto;
+}
+
+.manual-insp-file-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.manual-insp-file-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
 }
 
 .iqc-inbound-match.is-table {
@@ -45201,7 +45272,7 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   gap: var(--space-1);
 }
 
-dialog:has(> * .dialog-width-grips) > div {
+dialog:has(> * .dialog-width-grips) > div:not([role='listbox']) {
   position: relative;
 }
 

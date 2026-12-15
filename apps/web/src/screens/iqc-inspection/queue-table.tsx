@@ -2,6 +2,7 @@ import { Chip, type Column, type SortState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 
+import { manualKindColumn } from '../manual-inspection/entry';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
@@ -144,6 +145,7 @@ const columnsOf = (
       <span className="iqc-inspection-requested-at">{shortDateTime(row.requestedAt)}</span>
     ),
   },
+  manualKindColumn<InspectionQueueRow>(),
   ...(hasInbound
     ? []
     : [

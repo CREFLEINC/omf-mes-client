@@ -100,6 +100,9 @@ export type {
   InspectionPlanVersionForward,
   InspectionPlanVersionUpdateForward,
   InspectionGuideForward,
+  ManualInspectionRequest,
+  ManualInspectionCreate,
+  ManualInspectionUpdate,
 } from './forward-contract';
 export {
   createProposalReadClient,

@@ -14,6 +14,15 @@ import { runRequest } from '../../patterns/request';
 
 type InspectionHistory = components['schemas']['InspectionHistory'];
 type InspectionHistoryEvent = components['schemas']['InspectionHistoryEvent'];
+type InspectionRequestEvent = components['schemas']['InspectionRequestEvent'];
+
+interface TimelineEntry {
+  key: string;
+  occurredAt: string;
+  code: string;
+  label: string;
+  notes: string[];
+}
 
 const t = messages.inspectionHistory;
 
@@ -71,9 +80,11 @@ export interface InspectionHistoryPanelProps {
   layout?: 'list' | 'table';
   scrollX?: boolean;
   paged?: boolean;
+  showManualEvents?: boolean;
 }
 
 const OTHER_FILTER = '__OTHER__';
+const MANUAL_CREATED = 'MANUAL_CREATED';
 
 const JUDGMENT_TONE: Record<string, 'success' | 'error' | 'warning'> = {
   ACCEPTED: 'success',
@@ -221,9 +232,38 @@ export const InspectionHistoryPanel = ({
   layout = 'list',
   scrollX = false,
   paged = false,
+  showManualEvents = false,
 }: InspectionHistoryPanelProps) => {
   const detailOf = (event: InspectionHistoryEvent): string[] => detailLines(event, judgmentLabelOf);
   const history = useInspectionHistory(inspectionRequestId, revision);
+  const timeline = (data: InspectionHistory): TimelineEntry[] => {
+    const resultEntries = data.events.map((event, index) => ({
+      key: `${event.eventTypeCode}-${event.occurredAt}-${String(index)}`,
+      occurredAt: event.occurredAt,
+      code: event.eventTypeCode,
+      label: t.events[event.eventTypeCode],
+      notes: detailOf(event),
+    }));
+    if (!showManualEvents) return resultEntries;
+    const manualEntries = (data.requestEvents ?? [])
+      .filter((event: InspectionRequestEvent) => t.manualEvents[event.eventCode] !== undefined)
+      .map((event, index) => ({
+        key: `${event.eventCode}-${event.occurredAt}-${String(index)}`,
+        occurredAt: event.occurredAt,
+        code: event.eventCode,
+        label: t.manualEvents[event.eventCode] ?? event.eventCode,
+        notes: [event.detail, event.actorName === null ? null : t.by(event.actorName)].filter(
+          (note): note is string => note !== null && note !== '',
+        ),
+      }));
+    const sorted = [...manualEntries, ...resultEntries].sort((a, b) =>
+      a.occurredAt.localeCompare(b.occurredAt),
+    );
+    return [
+      ...sorted.filter((entry) => entry.code === MANUAL_CREATED),
+      ...sorted.filter((entry) => entry.code !== MANUAL_CREATED),
+    ];
+  };
 
   return (
     <section aria-label={t.heading} className="inspection-history">
@@ -276,15 +316,12 @@ export const InspectionHistoryPanel = ({
             />
           ) : (
             <ol className="inspection-history-events">
-              {history.data.events.map((event, index) => (
-                <li
-                  key={`${event.eventTypeCode}-${event.occurredAt}-${String(index)}`}
-                  data-event={event.eventTypeCode}
-                >
-                  <span className="inspection-history-at">{formatAt(event.occurredAt)}</span>
-                  <span className="field-label">{t.events[event.eventTypeCode]}</span>
-                  {detailOf(event).length > 0 && (
-                    <span className="field-note">{detailOf(event).join(' · ')}</span>
+              {timeline(history.data).map((entry) => (
+                <li key={entry.key} data-event={entry.code}>
+                  <span className="inspection-history-at">{formatAt(entry.occurredAt)}</span>
+                  <span className="field-label">{entry.label}</span>
+                  {entry.notes.length > 0 && (
+                    <span className="field-note">{entry.notes.join(' · ')}</span>
                   )}
                 </li>
               ))}
