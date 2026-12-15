@@ -75,6 +75,28 @@ describe('재고 직접 등록 표 입력', () => {
     expect(cell(1, b.columns.itemCode)).toHaveValue('');
   });
 
+  it('줄이 많으면 보이는 줄만 그리고, [+ 줄]은 끝 줄로 가서 포커스한다', async () => {
+    globalThis.localStorage.setItem(
+      `omf-mes:stock-direct-registration:batch:v1:material:${String(PLANT_ID)}`,
+      JSON.stringify({
+        rows: Array.from({ length: 300 }, (_, index) => ({
+          itemCode: `RM-SYN-${String(index + 1)}`,
+        })),
+        reasonCode: 'OPENING_STOCK',
+        remarks: '',
+      }),
+    );
+    const user = renderScreen();
+    const entry = await openEntry(user);
+
+    expect(cell(1, b.columns.itemCode)).toHaveValue('RM-SYN-1');
+    expect(screen.queryByLabelText(b.cellLabel(300, b.columns.itemCode))).toBeNull();
+
+    await user.click(within(entry).getByRole('button', { name: b.addRow }));
+    expect(cell(301, b.columns.itemCode)).toHaveFocus();
+    expect(screen.queryByLabelText(b.cellLabel(1, b.columns.itemCode))).toBeNull();
+  });
+
   it('엑셀에서 복사한 줄을 붙여 넣고 검사하면 줄마다 결과가 나오고, 오류를 고쳐야 상신된다', async () => {
     const user = renderScreen();
     const entry = await openEntry(user);
