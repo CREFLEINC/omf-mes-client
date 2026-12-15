@@ -344,6 +344,29 @@ describe('resolveExpansion', () => {
       expect(issueRoutingOperationId(state)).toBe(901);
     });
 
+    it('발행에는 MES 관리 공정을 싣는다 — 앞선 공정이 꺼져 있으면 건너뛴다', () => {
+      const operations = [
+        operation({ routingOperationId: 901, operationSeq: 10, mesManaged: false }),
+        operation({ routingOperationId: 902, operationSeq: 20, mesManaged: false }),
+        operation({ routingOperationId: 905, operationSeq: 50, mesManaged: true }),
+      ];
+      const state = resolveExpansion(input({ operations: loaded(operations) }));
+
+      expect(state.kind).toBe('ready');
+      if (state.kind !== 'ready') return;
+      expect(state.operations).toHaveLength(3);
+      expect(issueRoutingOperationId(state)).toBe(905);
+    });
+
+    it('MES 관리 공정이 하나도 없으면 발행할 공정이 없다', () => {
+      const state = resolveExpansion(
+        input({ operations: loaded([operation({ routingOperationId: 901, mesManaged: false })]) }),
+      );
+
+      expect(state).toEqual({ kind: 'blocked', reason: 'operationsMissing' });
+      expect(issueRoutingOperationId(state)).toBeNull();
+    });
+
     it.each([
       ['고르기 전', { itemId: null }],
       ['BOM 없음', { boms: loaded<Bom[]>([]) }],

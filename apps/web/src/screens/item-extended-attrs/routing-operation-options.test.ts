@@ -94,6 +94,23 @@ describe('toRoutingOperationOptions', () => {
     expect(options.entries[0]?.label).not.toContain('70');
   });
 
+  it('MES 관리를 끈 공정은 고를 수 없는 선택지로 둔다', () => {
+    const options = toRoutingOperationOptions([
+      {
+        routingVersion: 1,
+        operations: [
+          operation({ routingOperationId: 8001, mesManaged: false }),
+          operation({ routingOperationId: 8002, mesManaged: true }),
+        ],
+      },
+    ]);
+
+    expect(options.entries.map((entry) => [entry.value, entry.isActive])).toEqual([
+      ['8001', false],
+      ['8002', true],
+    ]);
+  });
+
   it('받지 못한 Rev가 있으면 불완전으로 표시한다', () => {
     const options = toRoutingOperationOptions([
       { routingVersion: 2, operations: [operation({ routingOperationId: 8001 })] },

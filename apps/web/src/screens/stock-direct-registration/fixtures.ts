@@ -421,11 +421,28 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
         return jsonResponse({
           items: [
             {
+              routingOperationId: 7700,
+              routingId: 7700,
+              operationSeq: 5,
+              processId: 3,
+              operationName: '합성 세척',
+              mesManaged: false,
+            },
+            {
               routingOperationId: 7701,
               routingId: 7700,
               operationSeq: 10,
               processId: 1,
               operationName: '합성 가공',
+              mesManaged: true,
+            },
+            {
+              routingOperationId: 7703,
+              routingId: 7700,
+              operationSeq: 15,
+              processId: 3,
+              operationName: '합성 마킹',
+              mesManaged: false,
             },
             {
               routingOperationId: 7702,
@@ -433,6 +450,7 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
               operationSeq: 20,
               processId: 2,
               operationName: '합성 조립',
+              mesManaged: true,
             },
           ],
         });
