@@ -450,7 +450,7 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
       terminal: { warehouseId: 31, warehouseName: '1라인 생산창고' },
     });
 
-    expect(await orderRow(/PK-45/)).toEqual(['1', 'WO-31', '2', '0']);
+    expect(await orderRow(/PK-45/)).toEqual(['1', 'WO-31', '12-02', '2', '0']);
     expect(screen.getByRole('heading', { name: `${t.list.heading}1` })).toBeTruthy();
     const query = Object.fromEntries(listQueries.at(-1) ?? []);
     expect(query).toMatchObject({ wholeLot: 'true', statusCode: 'REGISTERED', warehouseId: '31' });
@@ -486,6 +486,31 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
     expect(screen.queryByRole('button', { name: /PK-45/ })).toBeNull();
     expect(screen.getByRole('button', { name: /PK-51/ })).toBeTruthy();
     await waitFor(() => expect(store.get(CHOSEN_WAREHOUSE_KEY)).toBe('32'));
+  });
+
+  it('재고 없는 지시서는 접어 두고 건수는 배지처럼 재고 있는 것만 센다', async () => {
+    const user = userEvent.setup();
+    mount({
+      terminal: { warehouseId: 31, warehouseName: '1라인 생산창고' },
+      orders: [
+        order(),
+        order({ pickingOrderId: 46, pickingOrderNo: 'PK-46', stockAvailable: false }),
+        order({ pickingOrderId: 47, pickingOrderNo: 'PK-47', stockAvailable: false }),
+      ],
+    });
+
+    expect(await orderRow(/PK-45/)).toEqual(['1', 'WO-31', '12-02', '2', '0']);
+    expect(screen.getByRole('heading', { name: `${t.list.heading}1` })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /PK-46/ })).toBeNull();
+
+    const fold = screen.getByRole('button', { name: t.list.noStockToggle(2, false) });
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    await user.click(fold);
+    expect(screen.getByRole('button', { name: t.list.noStockToggle(2, true) })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect((await orderRow(/PK-47/))[0]).toBe('3');
   });
 
   it('FR-020a 기기에 기억된 창고로 다시 연다', async () => {
