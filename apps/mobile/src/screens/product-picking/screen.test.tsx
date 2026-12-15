@@ -1385,7 +1385,7 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     expect(seen).toHaveLength(0);
   });
 
-  it('시안 ⑦ 이 기기 줄이 다 차고 다른 공장 줄이 남으면 「이 기기 몫은 끝났습니다」', async () => {
+  it('시안 ⑦ 이 기기 줄이 다 차고 다른 공장 줄이 남으면 「이 단말 피킹 완료」', async () => {
     const user = userEvent.setup();
     const done = scopedRequest({
       lines: [
@@ -1409,7 +1409,7 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     mount([], { requests: [done] });
     await openRequest(user);
 
-    expect(screen.getByText('이 기기 몫은 끝났습니다')).toBeTruthy();
+    expect(screen.getByText('이 단말 피킹 완료')).toBeTruthy();
     expect(screen.getByText(/사업부 X의 아무 POP 「출하 완료」에서 합니다/)).toBeTruthy();
   });
 
