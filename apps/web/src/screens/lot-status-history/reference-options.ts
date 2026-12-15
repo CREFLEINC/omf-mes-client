@@ -169,7 +169,7 @@ const systemLocationLabel = (value: {
   const roles: Readonly<Record<string, string>> = messages.warehouseLocation.values.systemRoles;
   const role = value.systemRoleCode == null ? undefined : roles[value.systemRoleCode];
   return activeLocale() !== 'ko' && role !== undefined
-    ? `${value.locationCode} · ${role}`
+    ? `${value.locationCode} · ${role}` // ui-check-ignore: C-13 승인 계약 §1 표기(#267)
     : locationOptionLabel(value);
 };
 
