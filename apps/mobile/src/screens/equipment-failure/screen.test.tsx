@@ -551,9 +551,9 @@ describe('설비 고장 보고 화면', () => {
     await user.click(screen.getByRole('radio', { name: '설비 정지' }));
     await user.click(screen.getByRole('button', { name: '고장 보고' }));
 
-    expect(await screen.findByText('보고를 전송 대기로 저장했습니다')).toBeInTheDocument();
+    expect(await screen.findByText('보고를 전송 대기에 저장했습니다')).toBeInTheDocument();
     expect(
-      screen.getByText('연결되면 전송합니다. 아직 설비 담당자에게 알리지 않았습니다.'),
+      screen.getByText('연결되면 자동 전송됩니다. 아직 설비 담당자에게 알리지 않았습니다.'),
     ).toBeInTheDocument();
     expect(screen.queryByText('고장을 보고했습니다')).not.toBeInTheDocument();
   });
@@ -587,7 +587,7 @@ describe('설비 고장 보고 화면', () => {
     await user.click(screen.getByRole('button', { name: '고장 보고' }));
 
     expect(await screen.findByText('보고를 전송하지 못했습니다')).toBeInTheDocument();
-    expect(screen.queryByText('보고를 전송 대기로 저장했습니다')).not.toBeInTheDocument();
+    expect(screen.queryByText('보고를 전송 대기에 저장했습니다')).not.toBeInTheDocument();
     expect(screen.queryByText('고장을 보고했습니다')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '전송 실패한 기록 보기' })).toBeInTheDocument();
   });

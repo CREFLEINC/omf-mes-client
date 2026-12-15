@@ -347,9 +347,9 @@ describe('설비 점검 입력 화면', () => {
     await user.type(screen.getByLabelText(/측정값/), '13.4');
     await user.click(screen.getByRole('button', { name: '점검 완료' }));
 
-    expect(await screen.findByText('점검을 전송 대기로 저장했습니다')).toBeInTheDocument();
+    expect(await screen.findByText('점검을 전송 대기에 저장했습니다')).toBeInTheDocument();
     expect(
-      screen.getByText('연결되면 전송합니다. 아직 작업 통제에 반영되지 않았습니다.'),
+      screen.getByText('연결되면 자동 전송됩니다. 아직 작업 통제에 반영되지 않았습니다.'),
     ).toBeInTheDocument();
     expect(screen.queryByText('점검을 기록했습니다')).not.toBeInTheDocument();
   });
@@ -365,7 +365,7 @@ describe('설비 점검 입력 화면', () => {
 
     await user.type(screen.getByLabelText(/측정값/), '13.4');
     await user.click(screen.getByRole('button', { name: '점검 완료' }));
-    await screen.findByText('점검을 전송 대기로 저장했습니다');
+    await screen.findByText('점검을 전송 대기에 저장했습니다');
     await user.click(screen.getByRole('button', { name: '다른 설비 점검' }));
 
     expect(

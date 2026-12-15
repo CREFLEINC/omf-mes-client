@@ -21,7 +21,7 @@ export const temporaryPutaway = {
     already: '이미 임시 적치되었습니다',
     alreadyAt: (code: string) => `현재 위치 ${code}`,
     queued: '이 요청의 임시 적치가 이미 전송 대기 중입니다',
-    queuedWhy: '연결되면 자동으로 전송됩니다. 다시 등록하면 중복됩니다.',
+    queuedWhy: '연결되면 자동 전송됩니다. 다시 등록하면 중복됩니다.',
   },
   location: {
     legend: '임시 위치',
@@ -56,7 +56,7 @@ export const temporaryPutaway = {
   },
   queued: {
     title: '임시 적치를 전송 대기에 저장했습니다',
-    description: '아직 전송 전입니다. 연결되면 자동으로 전송됩니다.',
+    description: '아직 전송 전입니다. 연결되면 자동 전송됩니다.',
   },
   rejected: {
     title: '임시 적치를 전송하지 못했습니다',

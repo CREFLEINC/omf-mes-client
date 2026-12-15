@@ -67,7 +67,7 @@ export const shopfloorReceipt = {
   },
   queued: {
     title: '이 출고 전표의 입고가 전송 대기 중입니다',
-    description: '연결되면 전송됩니다. 전송 전까지 다시 수령할 수 없습니다.',
+    description: '연결되면 자동 전송됩니다. 전송 전까지 다시 수령할 수 없습니다.',
   },
   check: {
     legend: '수령 자재 확인',
@@ -116,7 +116,7 @@ export const shopfloorReceipt = {
   },
   held: {
     title: '입고를 전송 대기에 저장했습니다',
-    description: '연결되면 전송됩니다.',
+    description: '연결되면 자동 전송됩니다.',
   },
   rejected: {
     title: '입고를 전송하지 못했습니다',

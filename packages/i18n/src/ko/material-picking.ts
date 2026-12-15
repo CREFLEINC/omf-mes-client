@@ -115,7 +115,7 @@ export const materialPicking = {
     sent: { title: '피킹을 기록했습니다', description: '' },
     queued: {
       title: '피킹을 전송 대기에 저장했습니다',
-      description: '연결되면 자동으로 전송됩니다.',
+      description: '연결되면 자동 전송됩니다.',
     },
     rejected: {
       title: '피킹을 전송하지 못했습니다',
@@ -126,7 +126,7 @@ export const materialPicking = {
   allIssued: '이 요청에는 더 출고할 자재가 없습니다.',
   allPickedIssued: (unpickedLines: number): string =>
     `피킹한 수량은 모두 출고했습니다. 아직 피킹할 라인이 ${String(unpickedLines)}건 남아 있습니다. 피킹한 뒤 확정해 주세요.`,
-  issueQueued: '이 요청의 출고가 이미 전송 대기 중입니다. 연결되면 자동으로 전송됩니다.',
+  issueQueued: '이 요청의 출고가 이미 전송 대기 중입니다. 연결되면 자동 전송됩니다.',
   returned: {
     title: (count: string) => `이 요청의 전송 실패 ${count}건`,
     description: '전송했지만 등록되지 않았습니다. 사유를 확인해 주세요. ',
@@ -141,7 +141,7 @@ export const materialPicking = {
   },
   queued: {
     title: '출고를 전송 대기에 저장했습니다',
-    description: '연결되면 자동으로 전송됩니다. 전송 후 등록되지 않을 수도 있습니다.',
+    description: '연결되면 자동 전송됩니다. 전송 후 등록되지 않을 수도 있습니다.',
     split:
       '부분 출고한 라인은 전송 후 분할 LOT 이 생성됩니다. 전송되면 POP 에서 분할 LOT 라벨을 출력해 주세요.',
   },

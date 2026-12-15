@@ -45,7 +45,7 @@ export const recycleEntry = {
   },
   queued: {
     title: '재생재 등록을 전송 대기에 저장했습니다',
-    description: '연결되면 전송됩니다. 번호는 전송 후 부여됩니다.',
+    description: '연결되면 자동 전송됩니다. 번호는 전송 후 부여됩니다.',
     labelLater: '라벨은 번호가 부여된 뒤 인쇄할 수 있습니다',
   },
   rejected: {

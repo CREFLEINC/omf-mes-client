@@ -256,7 +256,7 @@ describe('재생재 등록 화면', () => {
     await user.click(screen.getByRole('button', { name: '재생재 등록' }));
 
     expect(await screen.findByText('재생재 등록을 전송 대기에 저장했습니다')).toBeTruthy();
-    expect(screen.getByText('연결되면 전송됩니다. 번호는 전송 후 부여됩니다.')).toBeTruthy();
+    expect(screen.getByText('연결되면 자동 전송됩니다. 번호는 전송 후 부여됩니다.')).toBeTruthy();
     expect(screen.getByText('라벨은 번호가 부여된 뒤 인쇄할 수 있습니다')).toBeTruthy();
   });
 

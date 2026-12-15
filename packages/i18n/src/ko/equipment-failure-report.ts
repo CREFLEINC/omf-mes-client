@@ -58,8 +58,8 @@ export const equipmentFailureReport = {
   },
   noWorker: '사번을 먼저 확인해 주세요',
   queued: {
-    title: '보고를 전송 대기로 저장했습니다',
-    description: '연결되면 전송합니다. 아직 설비 담당자에게 알리지 않았습니다.',
+    title: '보고를 전송 대기에 저장했습니다',
+    description: '연결되면 자동 전송됩니다. 아직 설비 담당자에게 알리지 않았습니다.',
   },
   sent: {
     title: '고장을 보고했습니다',

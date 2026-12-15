@@ -89,13 +89,13 @@ export const common = {
     foldGroup: '목록과 상세 접기',
     tab: '목록',
     count: (count: number): string => `${String(count)}건`,
-    stepGroup: '목록 줄 이동',
-    stepPrev: '이전 줄',
-    stepNext: '다음 줄',
+    stepGroup: '목록 행 이동',
+    stepPrev: '이전 행',
+    stepNext: '다음 행',
     stepPosition: (index: number, count: number): string =>
       index < 1
-        ? `고른 줄 없음 (${String(count)}줄)`
-        : `${String(count)}줄 중 ${String(index)}번째`,
+        ? `선택한 행 없음 (${String(count)}행)`
+        : `${String(count)}행 중 ${String(index)}번째`,
   },
   inspectionHub: {
     guide: '검사 안내',

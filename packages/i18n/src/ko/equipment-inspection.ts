@@ -58,8 +58,8 @@ export const equipmentInspection = {
     title: '점검을 기록했습니다',
   },
   queued: {
-    title: '점검을 전송 대기로 저장했습니다',
-    description: '연결되면 전송합니다. 아직 작업 통제에 반영되지 않았습니다.',
+    title: '점검을 전송 대기에 저장했습니다',
+    description: '연결되면 자동 전송됩니다. 아직 작업 통제에 반영되지 않았습니다.',
   },
   rejected: {
     title: '점검을 전송하지 못했습니다',

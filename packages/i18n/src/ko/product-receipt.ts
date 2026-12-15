@@ -99,7 +99,7 @@ export const productReceipt = {
   },
   held: {
     title: '입고를 전송 대기에 저장했습니다',
-    description: '연결되면 전송됩니다. 전송 뒤 적치 화면에서 적치를 완료해 주세요.',
+    description: '연결되면 자동 전송됩니다. 전송 뒤 적치 화면에서 적치를 완료해 주세요.',
   },
   rejected: {
     title: '입고를 전송하지 못했습니다',

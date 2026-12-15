@@ -879,7 +879,7 @@ describe('자재 출고·피킹 화면', () => {
 
     expect(
       await screen.findByText(
-        '이 요청의 출고가 이미 전송 대기 중입니다. 연결되면 자동으로 전송됩니다.',
+        '이 요청의 출고가 이미 전송 대기 중입니다. 연결되면 자동 전송됩니다.',
       ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
@@ -1385,7 +1385,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(
-      screen.queryByText('이 요청의 출고가 이미 전송 대기 중입니다. 연결되면 자동으로 전송됩니다.'),
+      screen.queryByText('이 요청의 출고가 이미 전송 대기 중입니다. 연결되면 자동 전송됩니다.'),
     ).toBeNull();
 
     sent.releaseIssue();

@@ -43,7 +43,7 @@ export const materialReturn = {
       `반납 입고 ${lines}건을 완료했습니다. ${warehouses} 에 입고되었습니다.`,
     doneMixed: (lines: number, whole: string, staged: string) =>
       `반납 입고 ${lines}건을 완료했습니다. ${whole} 에 입고되었고, ${staged} 적치 대기분은 PDA 로 적치해 주세요.`,
-    queued: '전송 대기에 저장했습니다. 연결되면 자동으로 전송됩니다.',
+    queued: '전송 대기에 저장했습니다. 연결되면 자동 전송됩니다.',
     pending: (count: number) => `전송 대기 ${count}건`,
     rejected: (reason: string) => `전송한 반납 입고가 등록되지 않았습니다. ${reason}`,
     rejectedNoReason: '전송한 반납 입고가 등록되지 않았습니다. 목록을 확인하고 다시 등록해 주세요.',
@@ -151,7 +151,7 @@ export const materialReturn = {
     staging: '적치 대기',
     nextLot: '다음 LOT',
     queued: '전송 대기에 저장했습니다',
-    queuedHint: '연결되면 전송됩니다. 다음 LOT 을 스캔해 주세요.',
+    queuedHint: '연결되면 자동 전송됩니다. 다음 LOT 을 스캔해 주세요.',
     sending: '전송 중…',
     locationAt: (code: string, warehouse: string) => `${code} · ${warehouse}`,
     locationNotFound: (code: string) =>

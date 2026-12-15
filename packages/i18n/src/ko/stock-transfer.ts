@@ -101,7 +101,7 @@ export const stockTransfer = {
   },
   held: {
     title: '이동을 전송 대기에 저장했습니다',
-    description: '연결되면 전송됩니다. 반출과 도착은 순서대로 전송됩니다.',
+    description: '연결되면 자동 전송됩니다. 반출과 도착은 순서대로 전송됩니다.',
   },
   rejected: {
     title: '이동을 전송하지 못했습니다',
