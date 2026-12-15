@@ -1,4 +1,4 @@
-import { Button, Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
+import { Button, Checkbox, Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 
@@ -11,7 +11,12 @@ import { type MasterDataPlant, plantIdQuery } from '../../patterns/master-data-p
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { runRequest } from '../../patterns/request';
 import { PagedSelect, Select } from '../../patterns/select';
-import { type ItemRevisionSummary, type ItemStatusChip, toStatusFilters } from './queries';
+import {
+  type ItemRevisionSummary,
+  type ItemStatusChip,
+  itemBomQuery,
+  toStatusFilters,
+} from './queries';
 import type { Item, ItemFilters } from './types';
 import { resolveRoutingStatus } from './routing-status';
 
@@ -21,6 +26,7 @@ export const DEFAULT_ITEM_FILTERS: ItemFilters = {
   q: '',
   onlyWithoutRouting: false,
   latestStatus: '',
+  includeNoBom: false,
 };
 
 const SEARCH_PAGE_SIZE = 20;
@@ -66,7 +72,10 @@ export interface ItemPaneProps {
 }
 
 const hasAnyFilter = (filters: ItemFilters): boolean =>
-  filters.q !== '' || filters.onlyWithoutRouting || filters.latestStatus !== '';
+  filters.q !== '' ||
+  filters.onlyWithoutRouting ||
+  filters.latestStatus !== '' ||
+  filters.includeNoBom;
 
 export const ItemFilterBar = ({
   appliedFilters,
@@ -81,6 +90,7 @@ export const ItemFilterBar = ({
     q: appliedQ,
     onlyWithoutRouting: appliedOnlyWithoutRouting,
     latestStatus: appliedLatestStatus,
+    includeNoBom: appliedIncludeNoBom,
   } = appliedFilters;
 
   useEffect(() => {
@@ -88,8 +98,9 @@ export const ItemFilterBar = ({
       q: appliedQ,
       onlyWithoutRouting: appliedOnlyWithoutRouting,
       latestStatus: appliedLatestStatus,
+      includeNoBom: appliedIncludeNoBom,
     });
-  }, [appliedQ, appliedOnlyWithoutRouting, appliedLatestStatus]);
+  }, [appliedQ, appliedOnlyWithoutRouting, appliedLatestStatus, appliedIncludeNoBom]);
 
   const isChanged = hasChangedFilters(DEFAULT_ITEM_FILTERS, draft, appliedFilters);
 
@@ -107,6 +118,7 @@ export const ItemFilterBar = ({
             'item-select',
             appliedFilters.onlyWithoutRouting,
             appliedFilters.latestStatus,
+            appliedFilters.includeNoBom,
             plant.plantId,
           ]}
           fetchPage={async (q, page) => {
@@ -119,6 +131,7 @@ export const ItemFilterBar = ({
                     ...(appliedFilters.latestStatus === ''
                       ? {}
                       : { latestRoutingStatus: appliedFilters.latestStatus }),
+                    ...itemBomQuery(appliedFilters),
                     ...plantIdQuery(plant.plantId),
                     page,
                     size: SEARCH_PAGE_SIZE,
@@ -160,6 +173,18 @@ export const ItemFilterBar = ({
             setDraft((prev) => ({ ...prev, ...toStatusFilters(value) }));
           }}
         />
+      </div>
+
+      <div className="field-cell field-cell-unlabeled">
+        <Checkbox
+          checked={draft.includeNoBom}
+          onChange={(event) => {
+            const includeNoBom = event.target.checked;
+            setDraft((prev) => ({ ...prev, includeNoBom }));
+          }}
+        >
+          {t.filters.includeNoBom}
+        </Checkbox>
       </div>
 
       <div className="filter-actions field-cell-unlabeled">

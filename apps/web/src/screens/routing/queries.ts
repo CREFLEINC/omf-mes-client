@@ -63,6 +63,7 @@ export const useItemList = (
             query: {
               ...(filters.q === '' ? {} : { q: filters.q }),
               ...itemStatusQuery(filters),
+              ...itemBomQuery(filters),
               ...plantIdQuery(plantId),
               page: paging.page,
               size: paging.size,
@@ -79,6 +80,9 @@ const itemStatusQuery = (
   if (filters.onlyWithoutRouting) return { hasRouting: false };
   return filters.latestStatus === '' ? {} : { latestRoutingStatus: filters.latestStatus };
 };
+
+export const itemBomQuery = (filters: Pick<ItemFilters, 'includeNoBom'>): { hasBom?: true } =>
+  filters.includeNoBom ? {} : { hasBom: true };
 
 export type ItemStatusChip = '' | LatestRoutingStatus | 'NONE';
 
