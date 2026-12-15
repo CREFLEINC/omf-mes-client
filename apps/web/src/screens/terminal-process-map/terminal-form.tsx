@@ -330,7 +330,11 @@ export const TerminalForm = ({
             </output>
           </div>
           {readOnlyField(`${baseId}-type`, t.terminal.type, codeNames.type(draft.terminalTypeCode))}
-          {plantField}
+          {readOnlyField(
+            `${baseId}-plant`,
+            t.terminal.plant,
+            plants.entries.find((entry) => entry.value === draft.plant)?.label ?? draft.plant,
+          )}
           {warehouseField}
           {equipmentField}
           {readOnlyField(`${baseId}-status`, t.terminal.status, codeNames.status(draft.statusCode))}
