@@ -104,7 +104,7 @@ describe('ErpPartnerScreen', () => {
 
     const rowB = rowOf(screen.getByText('예시 거래처 B'));
     expect(await within(rowB).findAllByText('—')).toHaveLength(2);
-    expect(within(rowB).getByText('Off').parentElement?.className).toMatch(/status-idle/);
+    expect(within(rowB).getByText('미사용').parentElement?.className).toMatch(/status-idle/);
 
     const rowC = rowOf(screen.getByText('예시 거래처 C'));
     expect(await within(rowC).findByText('불러오지 못함')).toBeInTheDocument();

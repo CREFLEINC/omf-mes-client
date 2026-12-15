@@ -22,7 +22,6 @@ import {
 } from '../../patterns/fit-placeholder-width';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { ListTable } from '../../patterns/list-table';
-import type { StatusWord } from '../../patterns/status-words';
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
@@ -52,7 +51,7 @@ const t = messages.erpBom;
 
 const MandatoryChip = ({ value }: { value: boolean }) => (
   <Chip variant="status" size="sm" status={value ? 'info' : 'idle'}>
-    {value ? ('Y' satisfies StatusWord) : ('N' satisfies StatusWord)}
+    {value ? t.values.mandatory : t.values.optional}
   </Chip>
 );
 

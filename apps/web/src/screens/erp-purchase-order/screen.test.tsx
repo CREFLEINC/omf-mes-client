@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
-import type { StatusWord } from '../../patterns/status-words';
 import {
   createStubFetch,
   jsonResponse,
@@ -14,8 +13,6 @@ import {
 } from '../../test/api-harness';
 import { pickDateRange } from '../../test/date-picker';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
-import { REGISTRATION_STATUS_WORDS } from './lookups';
-import { PROGRESS_WORDS } from './progress';
 import { ErpPurchaseOrderScreen } from './screen';
 
 const t = messages.erpPurchaseOrder;
@@ -176,9 +173,7 @@ describe('ErpPurchaseOrderScreen', () => {
     const listPane = screen.getByRole('region', { name: t.panes.list });
     expect(await within(listPane).findByText('SYN-SUP')).toBeInTheDocument();
     expect(within(listPane).getByText('합성 공급사')).toBeInTheDocument();
-    expect(
-      await within(listPane).findByText(REGISTRATION_STATUS_WORDS.REGISTERED),
-    ).toBeInTheDocument();
+    expect(await within(listPane).findByText('합성 등록')).toBeInTheDocument();
     expect(within(listPane).queryByText('SYN-EPO-901')).not.toBeInTheDocument();
     expect(await within(listPane).findByText('합성 구매그룹')).toBeInTheDocument();
     const codeGroups = requests
@@ -358,7 +353,9 @@ describe('ErpPurchaseOrderScreen', () => {
     ).toBeInTheDocument();
     const rowOf = async (orderNo: string) =>
       (await within(listPane).findByRole('button', { name: orderNo })).closest('tr') as HTMLElement;
-    expect(within(await rowOf('SYN-PO-901')).getByText(PROGRESS_WORDS.PARTIAL)).toBeInTheDocument();
+    expect(
+      within(await rowOf('SYN-PO-901')).getByText(t.progress.status.PARTIAL),
+    ).toBeInTheDocument();
     expect(within(await rowOf('SYN-PO-902')).getByText(t.values.missing)).toBeInTheDocument();
   });
 
@@ -411,7 +408,7 @@ describe('ErpPurchaseOrderScreen', () => {
     expect(await within(linesPane).findByText(/2026-10-10 10:00/)).toBeInTheDocument();
     expect(storageAndCancelCells(linesPane)).toEqual([
       t.values.missing,
-      `${'Canceled' satisfies StatusWord} 2026-10-10 10:00`,
+      `${t.values.cancelled} 2026-10-10 10:00`,
     ]);
     const detailPane = screen.getByRole('region', { name: t.panes.detail });
     const valueOf = (label: string) =>

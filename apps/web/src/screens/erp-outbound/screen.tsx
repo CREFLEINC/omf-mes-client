@@ -23,7 +23,6 @@ import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { ListTable } from '../../patterns/list-table';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { Select } from '../../patterns/select';
-import type { StatusWord } from '../../patterns/status-words';
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { documentNoOf } from '../integration-sync/message-labels';
 import { formatDateTime } from '../integration-sync/message-status';
@@ -122,7 +121,7 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
       width: '80px',
       render: (item) => (
         <Chip variant="status" size="sm" status={item.enabled ? 'success' : 'idle'}>
-          {item.locked ? ('Y' satisfies StatusWord) : item.enabled ? t.send.on : t.send.off}
+          {item.locked ? t.send.required : item.enabled ? t.send.on : t.send.off}
         </Chip>
       ),
     },

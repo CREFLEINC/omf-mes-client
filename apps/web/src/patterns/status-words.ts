@@ -132,13 +132,6 @@ export const SERVER_STATUS_WORDS = {
     HELD: 'Hold',
     HOLD: 'Hold',
   },
-  LOGISTICS_DOCUMENT_STATUS: {
-    WAITING: 'Wait',
-    REGISTERED: 'New',
-    POSTED: 'Posted',
-    CANCEL_REQUESTED: 'Cxl Req',
-    CANCELLED: 'Canceled',
-  },
   NONCONFORMANCE_STATUS: {
     NOT_REQUESTED: 'Open',
     PENDING_DECISION: 'Wait',
@@ -153,15 +146,6 @@ export const SERVER_STATUS_WORDS = {
     EMPLOYED: 'Active',
     ON_LEAVE: 'Leave',
     RESIGNED: 'Left',
-  },
-  PRODUCTION_ORDER_STATUS: {
-    RECEIVED: 'Received',
-    UPDATED: 'Edited',
-    CANCELLED: 'Canceled',
-  },
-  SALES_ORDER_STATUS: {
-    RECEIVED: 'Received',
-    CANCELLED: 'Canceled',
   },
   PRODUCTION_PLAN_STATUS: {
     DRAFT: 'Draft',

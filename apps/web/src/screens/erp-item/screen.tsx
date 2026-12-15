@@ -216,7 +216,7 @@ export const ErpItemScreen = () => {
       key: 'isActive',
       header: t.table.isActive,
       width: '88px',
-      render: (row) => <UsageChip isActive={row.isActive} />,
+      render: (row) => <UsageChip isActive={row.isActive} localized />,
     },
   ];
 
