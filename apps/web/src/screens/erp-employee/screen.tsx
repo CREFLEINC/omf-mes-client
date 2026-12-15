@@ -34,6 +34,7 @@ import {
 } from './queries';
 
 const t = messages.erpEmployee;
+const employmentStatusNames = messages.commonCode.worker.values.status;
 
 const orEmpty = (value: string | number | null | undefined): string =>
   value === null || value === undefined || value === '' ? t.values.empty : String(value);
@@ -236,7 +237,12 @@ export const ErpEmployeeScreen = () => {
       width: '72px',
       render: (row) => orEmpty(row.departmentId),
     },
-    { key: 'statusCode', header: t.table.statusCode, width: '96px' },
+    {
+      key: 'statusCode',
+      header: t.table.statusCode,
+      width: '96px',
+      render: (row) => employmentStatusNames[row.statusCode] ?? row.statusCode,
+    },
     {
       key: 'isActive',
       header: t.table.isActive,
