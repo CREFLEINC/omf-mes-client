@@ -103,7 +103,7 @@ describe('재고 직접 등록 표 입력', () => {
     const submit = within(entry).getByRole('button', { name: t.actions.submit });
 
     await user.click(cell(1, b.columns.itemCode));
-    await user.paste('RM-SYN-01\tWH-RM\tRM-A-01\t1,000\r\nNOPE\tWH-RM\tRM-A-01\t5\r\n');
+    await user.paste('RM-SYN-01\t자재\tWH-RM\tRM-A-01\t1,000\r\nNOPE\t\tWH-RM\tRM-A-01\t5\r\n');
     expect(cell(2, b.columns.itemCode)).toHaveValue('NOPE');
     expect(cell(1, b.columns.quantity)).toHaveValue('1,000');
     expect(cell(3, b.columns.itemCode)).toHaveValue('');
@@ -118,7 +118,11 @@ describe('재고 직접 등록 표 입력', () => {
     const [checked] = (await bodiesSent(
       'POST',
       '/inventory/stock-direct-registration-batches:validate',
-    )) as { plantId: number; itemTypeCodes: string[]; lines: { quantity: number }[] }[];
+    )) as {
+      plantId: number;
+      itemTypeCodes: string[];
+      lines: { quantity: number; lotTypeCode?: string }[];
+    }[];
     expect(checked?.plantId).toBe(PLANT_ID);
     expect(checked?.itemTypeCodes).toEqual([
       'RAW_MATERIAL',
@@ -126,6 +130,7 @@ describe('재고 직접 등록 표 입력', () => {
       'SEMI_FINISHED',
     ]);
     expect(checked?.lines.map((line) => line.quantity)).toEqual([1000, 5]);
+    expect(checked?.lines.map((line) => line.lotTypeCode)).toEqual(['MATERIAL', undefined]);
 
     await user.click(within(errors).getByRole('button', { name: '2' }));
     expect(cell(2, b.columns.itemCode)).toHaveFocus();
@@ -209,7 +214,7 @@ describe('재고 직접 등록 표 입력', () => {
     const entry = await openEntry(user);
 
     await user.click(cell(1, b.columns.itemCode));
-    await user.paste('RM-SYN-01\tWH-RM\t\t열\n');
+    await user.paste('RM-SYN-01\t\tWH-RM\t\t열\n');
     await user.click(within(entry).getByRole('button', { name: b.validate }));
 
     const errors = await screen.findByRole('region', { name: b.errorsTitle(2) });

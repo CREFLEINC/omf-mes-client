@@ -195,6 +195,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       index: '#',
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
+      lotTypeCode: 'Loại LOT',
       warehouseCode: 'Kho',
       locationCode: 'Vị trí',
       quantity: 'Số lượng',
@@ -208,6 +209,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     },
     templateHeaders: {
       itemCode: 'Mã mặt hàng',
+      lotTypeCode: 'Loại LOT',
       warehouseCode: 'Mã kho',
       locationCode: 'Mã vị trí',
       quantity: 'Số lượng',
@@ -215,6 +217,10 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       packageUomCode: 'Đơn vị đóng gói',
       packageCount: 'Số kiện',
       remarks: 'Ghi chú',
+    },
+    lotTypeValues: {
+      MATERIAL: 'Vật tư',
+      PRODUCTION: 'Sản xuất',
     },
     templateSheet: 'Dang ky ton kho',
     templateFile: 'Mau_dang_ky_ton_kho.xlsx',
@@ -227,7 +233,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       pending: (count: number): string => `Chưa kiểm tra ${count.toLocaleString('vi-VN')}`,
       max: (count: number): string => `Tối đa ${count.toLocaleString('vi-VN')} dòng`,
     },
-    hint: 'Nhập ký tự vào mã mặt hàng, kho, vị trí để xem gợi ý. Có thể dán các dòng sao chép từ Excel; các dòng đã nhập được lưu tạm trong trình duyệt này',
+    hint: 'Nhập ký tự vào mã mặt hàng, loại LOT, kho, vị trí để xem gợi ý. Có thể dán các dòng sao chép từ Excel; các dòng đã nhập được lưu tạm trong trình duyệt này',
     suggest: {
       find: (row: number, column: string): string => `Tìm ${column} dòng ${String(row)}`,
       list: (column: string): string => `Gợi ý ${column}`,
@@ -249,6 +255,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       PAIR: 'Hãy nhập cùng lúc đơn vị đóng gói và số kiện',
       INDIVISIBLE: 'Số lượng không chia hết cho số kiện',
       TOO_LONG: 'Ghi chú tối đa 500 ký tự',
+      LOT_TYPE: 'Loại LOT chỉ nhập Vật tư hoặc Sản xuất',
     },
     toast: {
       excelLoaded: (count: number): string =>

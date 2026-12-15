@@ -190,6 +190,7 @@ export const stockDirectRegistration = {
       index: '#',
       itemCode: '품목 코드',
       itemName: '품목명',
+      lotTypeCode: 'LOT 종류',
       warehouseCode: '창고',
       locationCode: '위치',
       quantity: '수량',
@@ -203,6 +204,7 @@ export const stockDirectRegistration = {
     },
     templateHeaders: {
       itemCode: '품목 코드',
+      lotTypeCode: 'LOT 종류',
       warehouseCode: '창고 코드',
       locationCode: '위치 코드',
       quantity: '수량',
@@ -210,6 +212,10 @@ export const stockDirectRegistration = {
       packageUomCode: '포장 단위',
       packageCount: '포장 수',
       remarks: '비고',
+    },
+    lotTypeValues: {
+      MATERIAL: '자재',
+      PRODUCTION: '생산',
     },
     templateSheet: '재고 직접 등록',
     templateFile: '재고직접등록_양식.xlsx',
@@ -222,7 +228,7 @@ export const stockDirectRegistration = {
       pending: (count: number): string => `검사 전 ${count.toLocaleString('ko-KR')}`,
       max: (count: number): string => `최대 ${count.toLocaleString('ko-KR')}줄`,
     },
-    hint: '품목 코드, 창고, 위치는 글자를 넣으면 후보가 나옵니다. 엑셀에서 복사한 줄을 붙여 넣을 수 있고, 입력한 줄은 이 브라우저에 임시 보관됩니다',
+    hint: '품목 코드, LOT 종류, 창고, 위치는 글자를 넣으면 후보가 나옵니다. 엑셀에서 복사한 줄을 붙여 넣을 수 있고, 입력한 줄은 이 브라우저에 임시 보관됩니다',
     suggest: {
       find: (row: number, column: string): string => `${String(row)}번 줄 ${column} 찾기`,
       list: (column: string): string => `${column} 후보`,
@@ -244,6 +250,7 @@ export const stockDirectRegistration = {
       PAIR: '포장 단위와 포장 수는 함께 입력하세요',
       INDIVISIBLE: '수량이 포장 수로 나누어떨어지지 않습니다',
       TOO_LONG: '비고는 500자까지 입력할 수 있습니다',
+      LOT_TYPE: 'LOT 종류는 자재 또는 생산으로 입력하세요',
     },
     toast: {
       excelLoaded: (count: number): string =>

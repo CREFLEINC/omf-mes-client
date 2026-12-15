@@ -19,6 +19,7 @@ describe('엑셀 양식', () => {
 
     sheet.addRow([
       'RM-1001',
+      '',
       'WH11',
       'WH11-A-01-01',
       1000,
@@ -28,7 +29,7 @@ describe('엑셀 양식', () => {
       '',
     ]);
     sheet.addRow([]);
-    sheet.addRow(['SM-2001', 'WH21', 'WH21-A-01-01', 2000, 46357, '', '', '메모']);
+    sheet.addRow(['SM-2001', '자재', 'WH21', 'WH21-A-01-01', 2000, 46357, '', '', '메모']);
 
     const reloaded = new ExcelJS.Workbook();
     await reloaded.xlsx.load(await workbook.xlsx.writeBuffer());
@@ -36,6 +37,7 @@ describe('엑셀 양식', () => {
     expect(readBatchRows(reloaded)).toEqual([
       {
         itemCode: 'RM-1001',
+        lotTypeCode: '',
         warehouseCode: 'WH11',
         locationCode: 'WH11-A-01-01',
         quantity: '1000',
@@ -46,6 +48,7 @@ describe('엑셀 양식', () => {
       },
       {
         itemCode: 'SM-2001',
+        lotTypeCode: '자재',
         warehouseCode: 'WH21',
         locationCode: 'WH21-A-01-01',
         quantity: '2000',
