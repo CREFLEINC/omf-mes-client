@@ -149,7 +149,7 @@ export const partsIqcInspection = {
     noPlan: '검사 기준이 없어 자동 판정을 하지 않습니다.',
     waiting: '판정 대기',
     overall: '종합 판정',
-    rejectedQty: (qty: number) => `(불량 수량 ${String(qty)})`,
+    defectItems: (count: number) => `(불량 항목 ${String(count)})`,
     reason: '판정 변경 사유',
     reasonHint: '자동 판정과 다르게 확정하려면 사유를 입력하세요.',
   },

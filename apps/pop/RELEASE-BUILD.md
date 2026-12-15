@@ -42,25 +42,14 @@ POP_API_TARGET=http://<백엔드-호스트>[:포트] pnpm --filter @omf-mes/pop 
 
 ## 새 판 올리기 (자동 업데이트)
 
-POP 은 켤 때와 30분마다 서버의 `GET /api/app/pop-releases/latest` 를 확인한다. 서버 판의 `buildId` 가
-자기 것과 **다르면** 머리 줄에 「새 버전」 단추가 뜬다. 작업자가 단추를 누르고 [설치]를 고르면 셸이
-설치 파일을 받아 sha256 을 확인한 뒤 관리자 권한으로 `/S --force-run` 조용한 설치를 시작한다.
+POP 이 서버에서 새 판을 찾아 「새 버전」 단추로 다시 설치되는 길과 새 판을 내보내는 절차는
+[UPDATE.md](./UPDATE.md)에 있다.
 
 - `dist` 는 `buildId`(`<브랜치>-<커밋 8자>-<YYMMDD>`)를 한 번 정해 셸에 굽고, 설치 파일 옆에
   `release/release.json` 을 만든다. 두 값이 같아야 설치 뒤 단추가 사라진다.
 - 커밋하지 않은 변경이 있으면 `-dirty<HHMM>` 이 붙는다. 서버는 같은 `buildId` 를 두 번 받지 않는다.
 - 값을 직접 정하려면 `POP_BUILD_ID=<값>` 을 준다(영문·숫자·`. _ -` 64자 안).
 - `dist` 를 거치지 않은 개발 실행은 `buildId` 가 비어 판을 확인하지 않는다.
-
-```bash
-POP_API_TARGET=http://<백엔드-호스트> pnpm --filter @omf-mes/pop dist
-# 서버 저장소에서
-deploy/pop-release.sh --dry-run <설치파일.exe> <release.json> <SSH 대상>
-deploy/pop-release.sh <설치파일.exe> <release.json> <SSH 대상>
-```
-
-⚠ UAC 가 켜진 단말은 관리자 계정이어도 확인 창이 한 번 뜬다. [아니요]를 누르면 POP 은 그대로
-남고 다시 누를 수 있다. 결과는 `%APPDATA%\OMF-MES POP\logs\update.log` 에 남는다.
 
 ## 함정 셋
 
