@@ -195,6 +195,10 @@ describe('StockDirectRegistrationScreen', () => {
         '합성 조립',
       );
     });
+    await user.click(within(dialog).getByLabelText(t.fields.targetOperation));
+    expect(screen.queryByRole('option', { name: '합성 마킹' })).toBeNull();
+    expect(screen.queryByRole('option', { name: '합성 세척' })).toBeNull();
+    await user.keyboard('{Escape}');
     const itemQuery = requestsSent().find(
       (request) => new URL(request.url).pathname === '/mdm/items',
     );

@@ -295,7 +295,8 @@ export const useTargetOperations = (
           params: { path: { routingId: routing.routingId } },
         }),
       );
-      return [...operations.items]
+      return operations.items
+        .filter((operation) => operation.mesManaged)
         .sort((left, right) => left.operationSeq - right.operationSeq)
         .slice(1);
     },

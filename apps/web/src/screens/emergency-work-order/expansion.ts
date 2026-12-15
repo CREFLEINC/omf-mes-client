@@ -57,7 +57,9 @@ export const resolveExpansion = (input: ExpansionInput): ExpansionState => {
   const operations = (input.operations.value ?? []).filter(
     (operation) => operation.routingId === routing.routingId,
   );
-  if (operations.length === 0) return { kind: 'blocked', reason: 'operationsMissing' };
+  if (!operations.some((operation) => operation.mesManaged)) {
+    return { kind: 'blocked', reason: 'operationsMissing' };
+  }
 
   return { kind: 'ready', bom, routing, operations: sortedBySeq(operations) };
 };
@@ -66,4 +68,6 @@ const sortedBySeq = (operations: RoutingOperation[]): RoutingOperation[] =>
   [...operations].sort((left, right) => left.operationSeq - right.operationSeq);
 
 export const issueRoutingOperationId = (state: ExpansionState): number | null =>
-  state.kind === 'ready' ? (state.operations[0]?.routingOperationId ?? null) : null;
+  state.kind === 'ready'
+    ? (state.operations.find((operation) => operation.mesManaged)?.routingOperationId ?? null)
+    : null;

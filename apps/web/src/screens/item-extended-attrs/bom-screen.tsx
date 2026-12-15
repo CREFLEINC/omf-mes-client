@@ -634,7 +634,7 @@ const BomDetail = ({ parentItemId, plantId, requestedBomId, onPickBom }: BomDeta
           }}
           routingOperationOptions={(selected) => selectableOptions(operations, selected)}
           routingOperationDisabledReason={
-            operations.isLoading || operations.entries.length > 0
+            operations.isLoading || operations.entries.some((entry) => entry.isActive)
               ? undefined
               : t.component.actionReasons.routingOperationEmpty
           }

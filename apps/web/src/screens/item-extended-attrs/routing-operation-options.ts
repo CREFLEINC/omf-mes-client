@@ -48,7 +48,7 @@ export const toRoutingOperationOptions = (
           index + 1,
           operation.operationName,
         ),
-        isActive: true,
+        isActive: operation.mesManaged,
       });
     });
   }
