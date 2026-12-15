@@ -127,7 +127,13 @@ describe('FR-010 세 칸 · FR-011 공급사 칸 → 품목 표 — 서버 쪽 �
             [
               lot(9001),
               lot(9002),
-              lot(9003, { lastLabelIssue: { issueSeq: 1, issuedAt: '2026-11-10T01:12:00Z' } }),
+              lot(9003, {
+                lastLabelIssue: {
+                  issueSeq: 1,
+                  issuedAt: '2026-11-10T01:12:00Z',
+                  printOutcome: 'SUCCEEDED',
+                },
+              }),
             ],
             { inspectionRequired: true },
           ),

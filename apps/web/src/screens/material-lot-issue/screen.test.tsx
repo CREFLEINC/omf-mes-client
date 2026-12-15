@@ -47,7 +47,7 @@ const lot = (lotId: number, over: Partial<MaterialLotSummary> = {}): MaterialLot
   statusCode: 'INSPECTION_PENDING',
   inboundLotId: null,
   inboundLotNo: null,
-  lastLabelIssue: { issueSeq: 1, issuedAt: '2026-11-11T01:12:00Z' },
+  lastLabelIssue: { issueSeq: 1, issuedAt: '2026-11-11T01:12:00Z', printOutcome: 'SUCCEEDED' },
   createdChannelCode: 'POP',
   createdAt: '2026-11-11T01:12:00Z',
   ...over,
@@ -193,6 +193,7 @@ const setup = (
     uoms?: readonly (typeof UOMS)[number][];
     generation?: 'OK' | 'NO_DEFAULT' | 'NO_OPEN_PO' | 'NO_CONVERSION';
     noUnprinted?: boolean;
+    unprintedFailed?: boolean;
     lotsGate?: Promise<void>;
     reviseFail?: { status: number; code: string };
   } = {},
@@ -238,8 +239,22 @@ const setup = (
         if (options.lotsGate !== undefined) await options.lotsGate;
         const tab = (query.get('tab') ?? 'UNPRINTED') as MaterialLotTab;
         const isCap = query.get('itemId') === '601';
-        const rows =
-          isCap && !(tab === 'UNPRINTED' && options.noUnprinted === true) ? CAP_TABS[tab] : [];
+        const capRows =
+          tab === 'UNPRINTED' && options.unprintedFailed === true
+            ? CAP_TABS.UNPRINTED.map((each) =>
+                each.lotId === 3
+                  ? {
+                      ...each,
+                      lastLabelIssue: {
+                        issueSeq: 1,
+                        issuedAt: '2026-11-11T01:12:00Z',
+                        printOutcome: 'FAILED' as const,
+                      },
+                    }
+                  : each,
+              )
+            : CAP_TABS[tab];
+        const rows = isCap && !(tab === 'UNPRINTED' && options.noUnprinted === true) ? capRows : [];
         const creatable = isCap && options.generation !== 'NO_DEFAULT' ? 36 : 0;
         return jsonResponse({
           items: rows,
@@ -631,6 +646,19 @@ describe('W-01-14 상세 — 탭 넷(피처 014 Q17)', () => {
       itemId: '601',
       openOnly: 'true',
     });
+  });
+
+  it('인쇄가 실패해 미출력에 남은 LOT 은 폐기할 때 출력된 라벨로 세지 않고, [수정]은 없다', async () => {
+    const { user } = setup({ unprintedFailed: true });
+    const pane = await openDetail(user, 'SYN-CAP');
+    const table = await lotTable(pane, 'UNPRINTED');
+
+    expect(table.queryByRole('button', { name: tp.revise.actionName(lot(3).lotNo) })).toBeNull();
+    await user.click(table.getByRole('checkbox', { name: t.detail.pick(lot(3).lotNo) }));
+    await user.click(pane.getByRole('button', { name: t.detail.void(1) }));
+
+    const confirm = within(await screen.findByRole('dialog', { name: t.void.title }));
+    expect(confirm.queryByText(t.void.printed(1), { exact: false })).toBeNull();
   });
 
   it('US1-8 미출력 LOT 폐기 — 고른 LOT 를 :void 로 보내고 건별 실패는 「N개 폐기 · 실패 N」으로 묶는다', async () => {

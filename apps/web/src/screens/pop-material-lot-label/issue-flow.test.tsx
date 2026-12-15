@@ -228,7 +228,11 @@ describe('US1-4 라벨 발행 — 차례로 보낸다', () => {
     await checkVisible(user);
     const other = findLot(9002);
     if (other !== undefined)
-      other.lastLabelIssue = { issueSeq: 1, issuedAt: '2026-11-11T04:00:00Z' };
+      other.lastLabelIssue = {
+        issueSeq: 1,
+        issuedAt: '2026-11-11T04:00:00Z',
+        printOutcome: 'SUCCEEDED',
+      };
     await user.click(screen.getByRole('button', { name: t.bar.issue(2) }));
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: t.preview.print(2) }),
@@ -294,6 +298,42 @@ describe('라벨 발행 — 멈추는 자리', () => {
     expect(issues).toEqual([
       expect.objectContaining({ targets: [expect.objectContaining({ lotId: 9001 })] }),
       expect.objectContaining({ targets: [expect.objectContaining({ lotId: 9002 })] }),
+      expect.objectContaining({
+        targets: [expect.objectContaining({ lotId: 9001 })],
+        reissueReasonCode: 'PRINT_FAILURE',
+      }),
+      expect.objectContaining({
+        targets: [expect.objectContaining({ lotId: 9002 })],
+        reissueReasonCode: 'PRINT_FAILURE',
+      }),
+    ]);
+  });
+
+  it('인쇄가 실패한 LOT 은 미출력에 「인쇄 실패 1회」로 남고, 미출력에서 다시 발행하면 「인쇄 실패」 사유로 보낸다', async () => {
+    const user = userEvent.setup();
+    const save = vi
+      .fn<SaveFn>()
+      .mockRejectedValueOnce(new Error('용지 없음'))
+      .mockResolvedValue('C:/syn/label.prn');
+    installShell(save);
+    const { sent } = renderLabelScreen(waitingOnly(2));
+
+    await issueAll(user, 2);
+    await waitFor(() => expect(screen.getByText(t.bar.retry(2))).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: t.bar.confirm }));
+
+    const unprinted = screen.getByRole('group', { name: tp.tabs.UNPRINTED });
+    await waitFor(() =>
+      expect(within(unprinted).getAllByText(t.table.printFailed(1))).toHaveLength(2),
+    );
+    await checkVisible(user);
+    await user.click(screen.getByRole('button', { name: t.bar.issue(2) }));
+    const dialog = await screen.findByRole('dialog', { name: t.preview.title });
+    await user.click(within(dialog).getByRole('button', { name: t.preview.print(2) }));
+
+    await waitFor(() => expect(screen.getAllByText(t.bar.done(2)).length).toBeGreaterThan(0));
+    const issues = sentTo(sent, '/app/document-issues').map((entry) => entry.body);
+    expect(issues.slice(2)).toEqual([
       expect.objectContaining({
         targets: [expect.objectContaining({ lotId: 9001 })],
         reissueReasonCode: 'PRINT_FAILURE',
@@ -411,18 +451,38 @@ describe('US4-4 출력됨(입하 전) · 입하된 LOT 탭에서 다시 인쇄',
   const PRINTED = (): HarnessOptions => ({
     groups: [
       group([
-        lot(9001, { lastLabelIssue: { issueSeq: 1, issuedAt: '2026-11-11T01:00:00Z' } }),
+        lot(9001, {
+          lastLabelIssue: {
+            issueSeq: 1,
+            issuedAt: '2026-11-11T01:00:00Z',
+            printOutcome: 'SUCCEEDED',
+          },
+        }),
         lot(9002, {
           lifecycleStatusCode: 'ACTIVE',
           statusCode: 'DEFECTIVE',
           inboundLotId: 6002,
           inboundLotNo: 'SYN-IL-0002',
-          lastLabelIssue: { issueSeq: 2, issuedAt: '2026-11-10T01:00:00Z' },
+          lastLabelIssue: {
+            issueSeq: 2,
+            issuedAt: '2026-11-10T01:00:00Z',
+            printOutcome: 'SUCCEEDED',
+          },
         }),
-        lot(9003, { lastLabelIssue: { issueSeq: 1, issuedAt: '2026-10-20T01:00:00Z' } }),
+        lot(9003, {
+          lastLabelIssue: {
+            issueSeq: 1,
+            issuedAt: '2026-10-20T01:00:00Z',
+            printOutcome: 'SUCCEEDED',
+          },
+        }),
         lot(9004, {
           lifecycleStatusCode: 'VOIDED',
-          lastLabelIssue: { issueSeq: 1, issuedAt: '2026-11-11T02:00:00Z' },
+          lastLabelIssue: {
+            issueSeq: 1,
+            issuedAt: '2026-11-11T02:00:00Z',
+            printOutcome: 'SUCCEEDED',
+          },
         }),
       ]),
     ],

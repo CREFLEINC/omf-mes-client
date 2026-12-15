@@ -26,6 +26,9 @@ export const UOMS = [
   { uomId: 8404, uomCode: 'TON', uomName: '톤', decimalScale: 3, isActive: true },
 ];
 
+const isLabelUnprinted = (item: MaterialLotSummary): boolean =>
+  item.lastLabelIssue === null || item.lastLabelIssue.printOutcome === 'FAILED';
+
 const BAG = { uomId: 8402, uomCode: '봉지', uomName: '봉지', count: 10, qtyPerPackage: 100 };
 
 export const lot = (lotId: number, over: Partial<MaterialLotSummary> = {}): MaterialLotSummary => ({
@@ -74,7 +77,7 @@ export const STANDARD_GROUPS = (): WaitingMaterialLotGroup[] => [
     lot(9002, { supplierLotNo: 'SYN-SL-77' }),
     lot(9003, {
       supplierLotNo: 'SYN-SL-77',
-      lastLabelIssue: { issueSeq: 1, issuedAt: '2026-11-11T01:12:00Z' },
+      lastLabelIssue: { issueSeq: 1, issuedAt: '2026-11-11T01:12:00Z', printOutcome: 'SUCCEEDED' },
     }),
     lot(9004, { lifecycleStatusCode: 'VOIDED' }),
     lot(9005, {
@@ -82,7 +85,7 @@ export const STANDARD_GROUPS = (): WaitingMaterialLotGroup[] => [
       statusCode: 'NORMAL',
       inboundLotId: 6001,
       inboundLotNo: 'SYN-IL-0011',
-      lastLabelIssue: { issueSeq: 1, issuedAt: '2026-11-08T07:40:00Z' },
+      lastLabelIssue: { issueSeq: 1, issuedAt: '2026-11-08T07:40:00Z', printOutcome: 'SUCCEEDED' },
     }),
   ]),
   group([], {
@@ -209,7 +212,7 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
         ...each,
         waitingCount: waiting.length,
         waitingQty: waiting.reduce((sum, item) => sum + item.lotQty, 0),
-        unprintedCount: waiting.filter((item) => item.lastLabelIssue === null).length,
+        unprintedCount: waiting.filter(isLabelUnprinted).length,
       };
     });
 
@@ -241,7 +244,7 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
     if (item.lifecycleStatusCode === 'VOIDED') return 'VOIDED';
     if (item.lifecycleStatusCode === 'ACTIVE') return 'RECEIVED';
 
-    return item.lastLabelIssue === null ? 'UNPRINTED' : 'PRINTED';
+    return isLabelUnprinted(item) ? 'UNPRINTED' : 'PRINTED';
   };
   const unprintedOf = (each: WaitingMaterialLotGroup): MaterialLotSummary[] =>
     each.lots.filter((item) => tabOf(item) === 'UNPRINTED');
@@ -1120,7 +1123,11 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
         const found = findLot(lotId);
 
         if (body.documentTypeCode === 'MATERIAL_LOT_LABEL' && found !== undefined) {
-          found.lastLabelIssue = { issueSeq: seq, issuedAt: '2026-11-11T04:30:00Z' };
+          found.lastLabelIssue = {
+            issueSeq: seq,
+            issuedAt: '2026-11-11T04:30:00Z',
+            printOutcome: 'PENDING',
+          };
         }
 
         return jsonResponse(
@@ -1148,11 +1155,20 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
     {
       match: (request) => /\/app\/document-issues\/\d+:report-print$/u.test(path(request)),
       respond: async (request) => {
-        await record(request);
+        const body = (await record(request)).body as { outcome?: 'SUCCEEDED' | 'FAILED' } | null;
 
-        return options.reportFails === true
-          ? jsonResponse({ message: '보고 실패' }, { status: 500 })
-          : jsonResponse({ documentIssueLogId: 1, printOutcome: 'SUCCEEDED' });
+        if (options.reportFails === true)
+          return jsonResponse({ message: '보고 실패' }, { status: 500 });
+
+        const logId = Number(/document-issues\/(\d+):/u.exec(path(request))?.[1]);
+        const found = findLot(issueByLog.get(logId) ?? 0);
+        const outcome = body?.outcome ?? 'SUCCEEDED';
+
+        if (found?.lastLabelIssue !== null && found?.lastLabelIssue !== undefined) {
+          found.lastLabelIssue = { ...found.lastLabelIssue, printOutcome: outcome };
+        }
+
+        return jsonResponse({ documentIssueLogId: logId, printOutcome: outcome });
       },
     },
   ]);

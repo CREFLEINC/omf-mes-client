@@ -63,6 +63,7 @@ export const materialLotIssue = {
     pick: (lotNo: string) => `${lotNo} 선택`,
     status: { WAITING: '대기', VOIDED: '폐기', ACTIVE: '입하됨' },
     printed: (count: number) => `${count}회`,
+    printFailed: (count: number) => `인쇄 실패 ${String(count)}회`,
     unprinted: '미출력',
     channel: { POP: 'POP', WEB: '관리웹' },
     empty: '대기 자재 관리 LOT가 없습니다.',

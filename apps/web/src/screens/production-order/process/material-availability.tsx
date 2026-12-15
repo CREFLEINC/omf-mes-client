@@ -114,6 +114,26 @@ export const AvailableCell = ({
   return <>{availability.failedOf(request) ? '조회 실패' : '조회 중'}</>;
 };
 
+export const PlannedIssueCell = ({
+  availability,
+  request,
+}: {
+  availability: MaterialAvailability;
+  request: AvailabilityRequest | null;
+}) => {
+  if (request === null) return <>—</>;
+  const line = availability.lineOf(request);
+  if (line)
+    return (
+      <>
+        {typeof line.plannedIssueQty === 'number'
+          ? `${quantityText(line.plannedIssueQty)} ${line.stockUomCode}`
+          : '—'}
+      </>
+    );
+  return <>{availability.failedOf(request) ? '조회 실패' : '조회 중'}</>;
+};
+
 export const AvailabilityStatusCell = ({
   availability,
   request,

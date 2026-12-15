@@ -66,6 +66,7 @@ export const materialLotIssue: Translated<typeof ko.materialLotIssue> = {
     pick: (lotNo: string) => `Chọn ${lotNo}`,
     status: { WAITING: 'Chờ', VOIDED: 'Đã hủy', ACTIVE: 'Đã nhập hàng' },
     printed: (count: number) => `lần ${count}`,
+    printFailed: (count: number) => `In lỗi lần ${String(count)}`,
     unprinted: 'Chưa in',
     channel: { POP: 'POP', WEB: 'Quản trị' },
     empty: 'Không có LOT quản lý vật tư nào đang chờ.',

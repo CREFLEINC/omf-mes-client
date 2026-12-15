@@ -169,7 +169,11 @@ export const LabelTable = ({
       </PuChip>
     );
   const printCount = (lot: LabelLot): string =>
-    lot.lastIssue === null ? t.unprinted : t.issuedSeq(lot.lastIssue.issueSeq);
+    lot.lastIssue === null
+      ? t.unprinted
+      : lot.lastIssue.printOutcome === 'FAILED'
+        ? t.printFailed(lot.lastIssue.issueSeq)
+        : t.issuedSeq(lot.lastIssue.issueSeq);
   const when = (value: string | null | undefined): string =>
     value === null || value === undefined ? t.none : issuedWhen(value) || t.none;
 
@@ -300,6 +304,12 @@ export const LabelTable = ({
                       <>
                         {' '}
                         <PuChip tone="warn">{tp.qtyChanged}</PuChip>
+                      </>
+                    ) : null}
+                    {tab === 'UNPRINTED' && lot.lastIssue?.printOutcome === 'FAILED' ? (
+                      <>
+                        {' '}
+                        <PuChip tone="warn">{t.printFailed(lot.lastIssue.issueSeq)}</PuChip>
                       </>
                     ) : null}
                   </td>
