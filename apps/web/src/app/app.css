@@ -2600,6 +2600,7 @@ div.inspection-standard-cell-input > div {
 }
 
 .routing-default-line {
+  --control-height-sm: 24px;
   display: flex;
   align-items: center;
   gap: var(--space-3);
@@ -2610,7 +2611,13 @@ div.inspection-standard-cell-input > div {
   margin: 0;
 }
 
+.routing-default-line [aria-haspopup] {
+  font-size: 13px;
+  line-height: 18px;
+}
+
 .routing-default-line > :not(.field-label) {
+  display: flex;
   flex: 0 0 11rem;
 }
 
@@ -2631,6 +2638,13 @@ div.inspection-standard-cell-input > div {
   min-width: 0;
 }
 
+.bom-parent-grid.routing-fact-grid :is(dt, dd) {
+  min-height: 23px;
+  padding-block: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
 .routing-fact-grid dt .field-label {
   margin: 0;
   color: inherit;
@@ -2639,7 +2653,12 @@ div.inspection-standard-cell-input > div {
 }
 
 .routing-fact-grid dd.routing-fact-input {
-  padding-block: var(--space-1);
+  --control-height-sm: 22px;
+  padding-block: 0;
+}
+
+.routing-fact-grid dd.routing-fact-input input {
+  font-size: 13px;
 }
 
 .routing-fact-grid dd.routing-fact-input > :not(.visually-hidden) {
@@ -2648,8 +2667,9 @@ div.inspection-standard-cell-input > div {
 }
 
 .routing-fact-grid dd.routing-pqc-plan-value {
+  --control-height-sm: 22px;
   gap: var(--space-3);
-  padding-block: var(--space-1);
+  padding-block: 0;
 }
 
 .routing-fact-grid .routing-fact-item-name,
@@ -2814,6 +2834,34 @@ div.inspection-standard-cell-input > div {
   line-height: var(--control-height-sm);
 }
 
+.routing-operations-section .routing-operations-table {
+  --control-height-sm: 22px;
+}
+
+.routing-operations-section .routing-operations-table :is(th, td) {
+  font-size: 13px;
+}
+
+.routing-operations-section .routing-operations-table tbody tr > td {
+  box-sizing: border-box;
+  height: 24px;
+  padding-block: 0;
+  line-height: 23px;
+}
+
+.routing-operations-section .routing-operations-table tbody td > * {
+  vertical-align: top;
+}
+
+.routing-operations-section .routing-row-actions {
+  align-items: center;
+  height: 23px;
+}
+
+.routing-operations-section .routing-managed-toggle {
+  height: 23px;
+}
+
 .routing-flag-section {
   display: grid;
   gap: var(--space-3);
@@ -2911,6 +2959,7 @@ dialog.routing-history-dialog {
 
 .routing-pqc-plan-value > :not(.routing-fact-item-name) {
   flex: none;
+  margin-left: auto;
 }
 
 .routing-row-actions {

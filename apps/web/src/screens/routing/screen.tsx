@@ -35,7 +35,7 @@ import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { DependencyDialog } from './dependency-dialog';
 import { HeaderPane } from './header-pane';
 import { ROUTING_HEADER_FORM_FIELDS, validateRoutingHeader } from './header-validation';
-import { ItemFilterBar, ItemPane } from './item-pane';
+import { DEFAULT_ITEM_FILTERS, ItemFilterBar, ItemPane } from './item-pane';
 import { DiscardDialog, LeaveGuard } from './leave-guard';
 import {
   emptyHeaderFormValues,
@@ -115,8 +115,21 @@ const hubText = messages.common.inspectionHub;
 
 const INSPECTION_STANDARD_PATH = '/master-data/inspection-standard';
 
-const parseLatestStatus = (value: string | null): ItemFilters['latestStatus'] =>
-  value === 'DRAFT' || value === 'CONFIRMED' || value === 'OBSOLETE' ? value : '';
+const ALL_STATUS_PARAM = 'ALL';
+
+const parseLatestStatus = (value: string | null): ItemFilters['latestStatus'] => {
+  if (value === ALL_STATUS_PARAM) return '';
+  return value === 'DRAFT' || value === 'CONFIRMED' || value === 'OBSOLETE'
+    ? value
+    : DEFAULT_ITEM_FILTERS.latestStatus;
+};
+
+const toStatusParam = (filters: ItemFilters): string | null => {
+  if (filters.onlyWithoutRouting || filters.latestStatus === DEFAULT_ITEM_FILTERS.latestStatus) {
+    return null;
+  }
+  return filters.latestStatus === '' ? ALL_STATUS_PARAM : filters.latestStatus;
+};
 
 const EDIT_TARGET_PARAMS = ['item', 'rev'] as const;
 
@@ -162,7 +175,8 @@ const RoutingWorkspace = () => {
     () => ({
       q: searchParams.get('q') ?? '',
       onlyWithoutRouting: searchParams.get('noRouting') === '1',
-      latestStatus: parseLatestStatus(searchParams.get('status')),
+      latestStatus:
+        searchParams.get('noRouting') === '1' ? '' : parseLatestStatus(searchParams.get('status')),
       includeNoBom: searchParams.get('noBom') === '1',
     }),
     [searchParams],
@@ -294,7 +308,7 @@ const RoutingWorkspace = () => {
     updateParams({
       q: next.q === '' ? null : next.q,
       noRouting: next.onlyWithoutRouting ? '1' : null,
-      status: next.latestStatus === '' ? null : next.latestStatus,
+      status: toStatusParam(next),
       noBom: next.includeNoBom ? '1' : null,
       page: null,
     });

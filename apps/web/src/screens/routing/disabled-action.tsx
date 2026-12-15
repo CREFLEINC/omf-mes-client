@@ -1,4 +1,4 @@
-import { Button, Chip } from '@crefle/web-ui';
+import { Button, type ButtonVariant, Chip } from '@crefle/web-ui';
 import { useId } from 'react';
 
 export interface DisabledActionProps {
@@ -7,6 +7,7 @@ export interface DisabledActionProps {
   className?: string;
   badge?: string;
   quiet?: boolean;
+  variant?: ButtonVariant;
 }
 
 export const DisabledAction = ({
@@ -15,13 +16,14 @@ export const DisabledAction = ({
   className,
   badge,
   quiet = false,
+  variant = 'outlined',
 }: DisabledActionProps) => {
   const noteId = useId();
 
   if (quiet) {
     return (
       <span className={className} title={reason}>
-        <Button variant="outlined" disabled aria-describedby={noteId}>
+        <Button variant={variant} disabled aria-describedby={noteId}>
           {label}
         </Button>
         <span id={noteId} className="visually-hidden">
@@ -38,7 +40,7 @@ export const DisabledAction = ({
           className === undefined ? 'disabled-action-inline' : `disabled-action-inline ${className}`
         }
       >
-        <Button variant="outlined" disabled aria-describedby={noteId}>
+        <Button variant={variant} disabled aria-describedby={noteId}>
           {label}
         </Button>
         <span title={reason}>
@@ -58,7 +60,7 @@ export const DisabledAction = ({
       className={className === undefined ? 'field-cell' : `field-cell ${className}`}
       title={reason}
     >
-      <Button variant="outlined" disabled aria-describedby={noteId}>
+      <Button variant={variant} disabled aria-describedby={noteId}>
         {label}
       </Button>
       <span id={noteId} className="visually-hidden">

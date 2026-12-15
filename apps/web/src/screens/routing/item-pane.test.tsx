@@ -5,15 +5,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { itemFixtures } from './fixtures';
-import { ItemFilterBar, ItemPane, type ItemPaneProps } from './item-pane';
+import { DEFAULT_ITEM_FILTERS, ItemFilterBar, ItemPane, type ItemPaneProps } from './item-pane';
 import type { ItemFilters } from './types';
 
-const NO_FILTERS: ItemFilters = {
-  q: '',
-  onlyWithoutRouting: false,
-  latestStatus: '',
-  includeNoBom: false,
-};
+const START_FILTERS: ItemFilters = DEFAULT_ITEM_FILTERS;
 
 const renderPane = (overrides: Partial<ItemPaneProps> = {}) => {
   const onApplyFilters = vi.fn();
@@ -21,7 +16,7 @@ const renderPane = (overrides: Partial<ItemPaneProps> = {}) => {
   const props: ItemPaneProps = {
     items: itemFixtures,
     isLoading: false,
-    appliedFilters: NO_FILTERS,
+    appliedFilters: START_FILTERS,
     onApplyFilters,
     selectedItemId: null,
     onSelect,
@@ -138,22 +133,28 @@ describe('ItemPane', () => {
     expect(onApplyFilters).toHaveBeenCalledWith({
       q: 'ITM-002',
       onlyWithoutRouting: false,
-      latestStatus: '',
+      latestStatus: 'CONFIRMED',
       includeNoBom: false,
     });
   });
 
-  it('상태 칸에서 확정을 고르고 조회를 누르면 최신 Rev 상태 조건이 적용된다', async () => {
+  it('상태 칸은 처음에 확정이다', () => {
+    renderPane();
+
+    expect(screen.getByLabelText('상태')).toHaveTextContent('확정');
+  });
+
+  it('상태 칸에서 전체를 고르고 조회를 누르면 최신 Rev 상태 조건이 풀린다', async () => {
     const { onApplyFilters, user } = renderPane();
 
     await user.click(screen.getByLabelText('상태'));
-    await user.click(screen.getByRole('option', { name: '확정' }));
+    await user.click(screen.getByRole('option', { name: '전체' }));
     await user.click(screen.getByRole('button', { name: '조회' }));
 
     expect(onApplyFilters).toHaveBeenCalledWith({
       q: '',
       onlyWithoutRouting: false,
-      latestStatus: 'CONFIRMED',
+      latestStatus: '',
       includeNoBom: false,
     });
   });
@@ -182,7 +183,7 @@ describe('ItemPane', () => {
     expect(onApplyFilters).toHaveBeenCalledWith({
       q: '브래킷',
       onlyWithoutRouting: false,
-      latestStatus: '',
+      latestStatus: 'CONFIRMED',
       includeNoBom: false,
     });
     expect(screen.getByLabelText('품목 검색')).toHaveTextContent('브래킷');
@@ -192,7 +193,7 @@ describe('ItemPane', () => {
     const { rerenderWithFilters, user } = renderPane();
 
     await pickItem(user, 'ITM-002 · 브래킷');
-    rerenderWithFilters({ ...NO_FILTERS });
+    rerenderWithFilters({ ...START_FILTERS });
 
     expect(screen.getByLabelText('품목 검색')).toHaveTextContent('ITM-002');
   });
@@ -232,12 +233,12 @@ describe('ItemPane', () => {
 
   it('초기화는 처음 조건과 다를 때만 보이고 누르면 진행 상태 조건까지 되돌린다', async () => {
     const { onApplyFilters, user } = renderPane({
-      appliedFilters: { ...NO_FILTERS, latestStatus: 'DRAFT' },
+      appliedFilters: { ...START_FILTERS, latestStatus: 'DRAFT' },
     });
 
     await user.click(screen.getByRole('button', { name: '초기화' }));
 
-    expect(onApplyFilters).toHaveBeenCalledWith(NO_FILTERS);
+    expect(onApplyFilters).toHaveBeenCalledWith(START_FILTERS);
   });
 
   it('조건이 처음 그대로면 초기화가 없다', () => {
@@ -266,7 +267,7 @@ describe('ItemPane', () => {
       <ItemPane
         items={[]}
         isLoading={false}
-        appliedFilters={NO_FILTERS}
+        appliedFilters={{ ...START_FILTERS, latestStatus: '' }}
         onApplyFilters={vi.fn()}
         selectedItemId={null}
         revisionSummaryOf={() => undefined}
@@ -292,5 +293,12 @@ describe('ItemPane', () => {
     });
 
     expect(screen.getByText('조건에 맞는 품목이 없습니다')).toBeInTheDocument();
+  });
+
+  it('처음 조건(확정)으로 빈 목록이면 조건에 맞는 품목이 없다고 하고 초기화는 내지 않는다', () => {
+    renderPane({ items: [], pageMeta: { page: 1, size: 20, total: 0 } });
+
+    expect(screen.getByText('조건에 맞는 품목이 없습니다')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '초기화' })).not.toBeInTheDocument();
   });
 });

@@ -86,7 +86,7 @@ describe('BOM Routing 본문 상세', () => {
     expect(within(routing).queryByText('Routing 미지정')).toBeNull();
     expect(within(routing).getByRole('link', { name: /Routing 등록 화면 열기/ })).toHaveAttribute(
       'href',
-      '/master-data/routing?item=91',
+      '/master-data/routing?item=91&status=ALL',
     );
     const bom = screen.getByRole('region', { name: 'BOM 상세 정보' });
     expect(within(bom).getByText('ERP에서 받은 기본 BOM이 없습니다')).toBeVisible();

@@ -145,7 +145,7 @@ export const MasterDetails = ({
               {itemId != null && (
                 <Link
                   className="action-link-button"
-                  to={`/master-data/routing?item=${itemId}&rev=${preview}`}
+                  to={`/master-data/routing?item=${itemId}&rev=${preview}&status=ALL`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -164,7 +164,7 @@ export const MasterDetails = ({
                   to={
                     orderItemId == null
                       ? '/master-data/routing'
-                      : `/master-data/routing?item=${String(orderItemId)}`
+                      : `/master-data/routing?item=${String(orderItemId)}&status=ALL`
                   }
                   target="_blank"
                   rel="noopener noreferrer"

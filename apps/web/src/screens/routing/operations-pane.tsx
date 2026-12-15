@@ -247,7 +247,7 @@ export const OperationsPane = ({
     <>
       {isEditable && (
         <div className="field-cell">
-          <Button variant="outlined" onClick={onAdd}>
+          <Button variant="text" onClick={onAdd}>
             {t.actions.addOperation}
           </Button>
         </div>
@@ -255,7 +255,7 @@ export const OperationsPane = ({
 
       {dependenciesBlockedReason === null ? (
         <div className="field-cell">
-          <Button variant="outlined" onClick={onOpenDependencies}>
+          <Button variant="text" onClick={onOpenDependencies}>
             {t.actions.dependencies}
           </Button>
         </div>
@@ -264,6 +264,7 @@ export const OperationsPane = ({
           label={t.actions.dependencies}
           reason={dependenciesBlockedReason}
           badge={t.values.dependenciesBlockedBadge}
+          variant="text"
         />
       )}
     </>

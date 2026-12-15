@@ -208,6 +208,7 @@ export const RevisionPane = ({
             </label>
             <Select
               id={defaultSelectId}
+              size="sm"
               options={confirmedRevisions.map((row) => ({
                 value: String(row.routingId),
                 label: t.values.revision(row.routingVersion),

@@ -157,6 +157,7 @@ export const HeaderPane = ({
                 ) : (
                   <TextField
                     id={routingCodeId}
+                    size="sm"
                     value={values.routingCode}
                     onChange={(event) => onChange({ routingCode: event.target.value })}
                     error={fieldErrors.routingCode}
@@ -190,7 +191,7 @@ export const HeaderPane = ({
                     {pqcPlanLabel}
                   </span>
                   {pqcPlanAction !== null && (
-                    <Button variant="outlined" size="sm" onClick={pqcPlanAction.onClick}>
+                    <Button variant="text" size="sm" onClick={pqcPlanAction.onClick}>
                       {pqcPlanAction.label}
                     </Button>
                   )}
