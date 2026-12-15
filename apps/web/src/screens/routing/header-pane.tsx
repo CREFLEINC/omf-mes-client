@@ -119,7 +119,7 @@ export const HeaderPane = ({
               <>
                 <div>
                   <dt>{t.fields.itemCode}</dt>
-                  <dd className="bom-tree-code">{itemParts?.code ?? itemLabel}</dd>
+                  <dd>{itemParts?.code ?? itemLabel}</dd>
                 </div>
                 <div data-wide="">
                   <dt>{t.fields.itemName}</dt>
@@ -131,7 +131,7 @@ export const HeaderPane = ({
                 </div>
               </>
             )}
-            <div>
+            <div className="routing-fact-full">
               <dt>
                 {isCodeReadOnly ? (
                   <span id={routingCodeLabelId}>{t.fields.routingCode}</span>
@@ -143,7 +143,7 @@ export const HeaderPane = ({
                   />
                 )}
               </dt>
-              <dd className={isCodeReadOnly ? 'bom-tree-code' : 'routing-fact-input'}>
+              <dd className={isCodeReadOnly ? undefined : 'routing-fact-input'}>
                 {isCodeReadOnly ? (
                   <span
                     className="routing-code-value"
@@ -179,7 +179,7 @@ export const HeaderPane = ({
               </dd>
             </div>
             {pqcPlanLabel !== null && (
-              <div data-wide="">
+              <div className="routing-fact-full">
                 <dt id={pqcPlanLabelId}>{t.fields.pqcPlan}</dt>
                 <dd className="routing-pqc-plan-value">
                   <span

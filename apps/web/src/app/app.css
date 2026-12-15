@@ -2619,8 +2619,23 @@ div.inspection-standard-cell-input > div {
   margin-bottom: 0;
 }
 
+.bom-parent-grid.routing-fact-grid > div {
+  grid-template-columns: 7rem minmax(0, 1fr);
+}
+
+.routing-fact-grid > .routing-fact-full {
+  grid-column: 1 / -1;
+}
+
 .routing-fact-grid dd {
   min-width: 0;
+}
+
+.routing-fact-grid dt .field-label {
+  margin: 0;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
 }
 
 .routing-fact-grid dd.routing-fact-input {
@@ -2628,8 +2643,8 @@ div.inspection-standard-cell-input > div {
 }
 
 .routing-fact-grid dd.routing-fact-input > :not(.visually-hidden) {
-  width: 18rem;
-  max-width: 100%;
+  width: 100%;
+  max-width: 18rem;
 }
 
 .routing-fact-grid dd.routing-pqc-plan-value {
