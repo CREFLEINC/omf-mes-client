@@ -10,8 +10,8 @@ import { ListTable } from '../../patterns/list-table';
 import { type MasterDataPlant, plantIdQuery } from '../../patterns/master-data-plant';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { runRequest } from '../../patterns/request';
-import { PagedSelect } from '../../patterns/select';
-import { type ItemRevisionSummary } from './queries';
+import { PagedSelect, Select } from '../../patterns/select';
+import { type ItemRevisionSummary, type ItemStatusChip, toStatusFilters } from './queries';
 import type { Item, ItemFilters } from './types';
 import { resolveRoutingStatus } from './routing-status';
 
@@ -24,6 +24,20 @@ export const DEFAULT_ITEM_FILTERS: ItemFilters = {
 };
 
 const SEARCH_PAGE_SIZE = 20;
+
+const STATUS_OPTIONS: { value: ItemStatusChip; label: string }[] = [
+  { value: '', label: t.filters.all },
+  { value: 'NONE', label: t.values.unregistered },
+  { value: 'DRAFT', label: t.values.draft },
+  { value: 'CONFIRMED', label: t.values.confirmed },
+  { value: 'OBSOLETE', label: t.values.obsolete },
+];
+
+const statusChipOf = (filters: ItemFilters): ItemStatusChip =>
+  filters.onlyWithoutRouting ? 'NONE' : filters.latestStatus;
+
+const isStatusChip = (value: string): value is ItemStatusChip =>
+  STATUS_OPTIONS.some((option) => option.value === value);
 
 export interface ItemFilterBarProps {
   appliedFilters: ItemFilters;
@@ -61,6 +75,7 @@ export const ItemFilterBar = ({
 }: ItemFilterBarProps) => {
   const { client } = useApiClient();
   const searchId = useId();
+  const statusId = useId();
   const [draft, setDraft] = useState<ItemFilters>(appliedFilters);
   const {
     q: appliedQ,
@@ -128,6 +143,21 @@ export const ItemFilterBar = ({
             const next = { ...draft, q: typed };
             setDraft(next);
             onApplyFilters(next);
+          }}
+        />
+      </div>
+
+      <div className="field-cell">
+        <label className="field-label" htmlFor={statusId}>
+          {t.fields.progressStatus}
+        </label>
+        <Select
+          id={statusId}
+          value={statusChipOf(draft)}
+          options={STATUS_OPTIONS}
+          onChange={(value) => {
+            if (!isStatusChip(value)) return;
+            setDraft((prev) => ({ ...prev, ...toStatusFilters(value) }));
           }}
         />
       </div>

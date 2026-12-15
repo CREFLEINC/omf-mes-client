@@ -113,87 +113,91 @@ export const HeaderPane = ({
           </div>
         )}
 
-        <div className="routing-code-line filter-field-surface">
-          {!showSubject && (
-            <>
-              <div className="routing-fact">
-                <span className="field-label">{t.fields.itemCode}</span>
-                <span className="routing-code-value">{itemParts?.code ?? itemLabel}</span>
-              </div>
-              <div className="routing-fact routing-fact-wide">
-                <span className="field-label">{t.fields.itemName}</span>
-                <span className="routing-fact-item-name" title={itemParts?.name}>
-                  {itemParts?.name ?? t.values.empty}
-                </span>
-              </div>
-            </>
-          )}
-          <div className="routing-fact">
-            {isCodeReadOnly ? (
-              <span className="field-label" id={routingCodeLabelId}>
-                {t.fields.routingCode}
-              </span>
-            ) : (
-              <FieldLabel
-                htmlFor={routingCodeId}
-                label={t.fields.routingCode}
-                required={mode === 'edit'}
-              />
+        <div className="bom-parent-box routing-fact-box">
+          <dl className="bom-parent-grid routing-fact-grid">
+            {!showSubject && (
+              <>
+                <div>
+                  <dt>{t.fields.itemCode}</dt>
+                  <dd>{itemParts?.code ?? itemLabel}</dd>
+                </div>
+                <div data-wide="">
+                  <dt>{t.fields.itemName}</dt>
+                  <dd>
+                    <span className="routing-fact-item-name" title={itemParts?.name}>
+                      {itemParts?.name ?? t.values.empty}
+                    </span>
+                  </dd>
+                </div>
+              </>
             )}
-            <div className="routing-fact-value">
-              {isCodeReadOnly ? (
-                <span
-                  className="routing-code-value"
-                  role="textbox"
-                  aria-readonly="true"
-                  aria-labelledby={routingCodeLabelId}
-                  {...(codeLockReason === null ? {} : { 'aria-describedby': codeLockNoteId })}
-                >
-                  {values.routingCode}
-                </span>
-              ) : (
-                <TextField
-                  id={routingCodeId}
-                  value={values.routingCode}
-                  onChange={(event) => onChange({ routingCode: event.target.value })}
-                  error={fieldErrors.routingCode}
-                  aria-required={mode === 'edit'}
-                  placeholder={mode === 'create' ? messages.common.codeAutoPlaceholder : undefined}
-                  containerClassName={
-                    mode === 'edit' && values.routingCode.trim() === ''
-                      ? 'routing-required-empty'
-                      : undefined
-                  }
-                />
-              )}
-              {codeLockReason !== null && (
-                <span id={codeLockNoteId} className="visually-hidden">
-                  {codeLockReason}
-                </span>
-              )}
-            </div>
-          </div>
-          {pqcPlanLabel !== null && (
-            <div className="routing-fact routing-fact-pqc">
-              <span className="field-label" id={pqcPlanLabelId}>
-                {t.fields.pqcPlan}
-              </span>
-              <div className="routing-fact-value routing-pqc-plan-value">
-                <span
-                  className="routing-fact-item-name"
-                  aria-labelledby={pqcPlanLabelId}
-                  title={pqcPlanLabel}
-                >
-                  {pqcPlanLabel}
-                </span>
-                {pqcPlanAction !== null && (
-                  <Button variant="outlined" onClick={pqcPlanAction.onClick}>
-                    {pqcPlanAction.label}
-                  </Button>
+            <div className="routing-fact-full">
+              <dt>
+                {isCodeReadOnly ? (
+                  <span id={routingCodeLabelId}>{t.fields.routingCode}</span>
+                ) : (
+                  <FieldLabel
+                    htmlFor={routingCodeId}
+                    label={t.fields.routingCode}
+                    required={mode === 'edit'}
+                  />
                 )}
-              </div>
+              </dt>
+              <dd className={isCodeReadOnly ? undefined : 'routing-fact-input'}>
+                {isCodeReadOnly ? (
+                  <span
+                    className="routing-code-value"
+                    role="textbox"
+                    aria-readonly="true"
+                    aria-labelledby={routingCodeLabelId}
+                    {...(codeLockReason === null ? {} : { 'aria-describedby': codeLockNoteId })}
+                  >
+                    {values.routingCode}
+                  </span>
+                ) : (
+                  <TextField
+                    id={routingCodeId}
+                    value={values.routingCode}
+                    onChange={(event) => onChange({ routingCode: event.target.value })}
+                    error={fieldErrors.routingCode}
+                    aria-required={mode === 'edit'}
+                    placeholder={
+                      mode === 'create' ? messages.common.codeAutoPlaceholder : undefined
+                    }
+                    containerClassName={
+                      mode === 'edit' && values.routingCode.trim() === ''
+                        ? 'routing-required-empty'
+                        : undefined
+                    }
+                  />
+                )}
+                {codeLockReason !== null && (
+                  <span id={codeLockNoteId} className="visually-hidden">
+                    {codeLockReason}
+                  </span>
+                )}
+              </dd>
             </div>
-          )}
+            {pqcPlanLabel !== null && (
+              <div className="routing-fact-full">
+                <dt id={pqcPlanLabelId}>{t.fields.pqcPlan}</dt>
+                <dd className="routing-pqc-plan-value">
+                  <span
+                    className="routing-fact-item-name"
+                    aria-labelledby={pqcPlanLabelId}
+                    title={pqcPlanLabel}
+                  >
+                    {pqcPlanLabel}
+                  </span>
+                  {pqcPlanAction !== null && (
+                    <Button variant="outlined" size="sm" onClick={pqcPlanAction.onClick}>
+                      {pqcPlanAction.label}
+                    </Button>
+                  )}
+                </dd>
+              </div>
+            )}
+          </dl>
         </div>
 
         {showSubject && status !== null && (
