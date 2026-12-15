@@ -59,8 +59,8 @@ export const RoleListPane = ({
       key: 'roleName',
       header: t.role.fields.roleName,
       render: (row) => (
-        <CutHint className="cut-hint-text" text={row.roleName}>
-          {row.roleName}
+        <CutHint className="cut-hint-text" text={messages.roleNames[row.roleCode] ?? row.roleName}>
+          {messages.roleNames[row.roleCode] ?? row.roleName}
         </CutHint>
       ),
     },

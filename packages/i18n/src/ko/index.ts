@@ -12,7 +12,11 @@ import { warehouseLocation } from './warehouse-location';
 import { routing } from './routing';
 import { defectCauseCode } from './defect-cause-code';
 import { defectReason } from './defect-reason';
+import { codeGroupNames } from './code-group-names';
 import { erpInbound } from './erp-inbound';
+import { notificationEventNames } from './notification-event-names';
+import { roleNames } from './role-names';
+import { uomNames } from './uom-names';
 import { erpRefresh } from './erp-refresh';
 import { erpOutbound } from './erp-outbound';
 import { integrationSync } from './integration-sync';
@@ -192,6 +196,10 @@ export const ko = {
   routing,
   defectCauseCode,
   defectReason,
+  codeGroupNames,
+  notificationEventNames,
+  roleNames,
+  uomNames,
   erpInbound,
   erpRefresh,
   erpOutbound,

@@ -9,6 +9,7 @@ import { runRequest } from '../../patterns/request';
 import { CODE_GROUPS } from './code-options';
 import type { Location, LocationItem, LookupEntry, LookupSources, WarehouseFilters } from './types';
 import { SYSTEM_REISSUE_REASON_CODES } from '../../patterns/reissue-reasons';
+import { localName } from '../../patterns/master-name';
 
 type PageMeta = components['schemas']['PageMeta'];
 type Warehouse = components['schemas']['Warehouse'];
@@ -340,7 +341,7 @@ export const useLookupOptions = (): LookupResult => {
     entries:
       query.data?.items.map((item) => ({
         value: item.code,
-        label: item.codeName.trim() === '' ? item.code : item.codeName,
+        label: item.codeName.trim() === '' ? item.code : localName(item.codeName, item.nameVi),
         isActive: item.isActive,
       })) ?? EMPTY_ENTRIES,
     isError: query.isError,

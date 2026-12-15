@@ -1,4 +1,7 @@
 export const erpOutbound = {
+  /** 송신 항목 이름·보내는 시점 번역표(코드별). 한국어 화면은 서버 문구 그대로(omf-all-around#501). */
+  itemNames: {} as Readonly<Record<string, string>>,
+  itemNotes: {} as Readonly<Record<string, string>>,
   title: 'ERP 송신',
   panes: {
     items: '송신 항목',

@@ -43,7 +43,11 @@ import { inboundSchedule } from './inbound-schedule';
 import { inboundVariance } from './inbound-variance';
 import { inspectionResultInsights } from './inspection-result-insights';
 import { inspectionStandard } from './inspection-standard';
+import { codeGroupNames } from './code-group-names';
 import { erpInbound } from './erp-inbound';
+import { notificationEventNames } from './notification-event-names';
+import { roleNames } from './role-names';
+import { uomNames } from './uom-names';
 import { erpRefresh } from './erp-refresh';
 import { erpOutbound } from './erp-outbound';
 import { integrationSync } from './integration-sync';
@@ -237,6 +241,10 @@ export const vi: Translated<Messages> = {
   inboundVariance,
   inspectionResultInsights,
   inspectionStandard,
+  codeGroupNames,
+  notificationEventNames,
+  roleNames,
+  uomNames,
   erpInbound,
   erpRefresh,
   erpOutbound,
