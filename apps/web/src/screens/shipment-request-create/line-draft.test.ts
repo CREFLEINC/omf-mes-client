@@ -14,6 +14,8 @@ import {
   setAllWarehouses,
   setLineWarehouse,
   splitLineDraft,
+  lineDraftFromItem,
+  resolveInspection,
 } from './line-draft';
 import { toSalesOrderDetailView } from './types';
 
@@ -353,5 +355,29 @@ describe('ERP 창고 · 한꺼번에 바꾸기(상세 개선안 A · 2026-12-08)
     expect(
       setAllInspection(orderDrafts(), false).some((line) => line.shippingInspectionRequired),
     ).toBe(false);
+  });
+});
+
+describe('resolveInspection (#496)', () => {
+  const ready = (itemId: string): boolean => itemId === '1';
+
+  it('손대지 않은 줄은 품목 기본값으로, 손댄 줄은 그대로 둔다', () => {
+    const untouched = { ...lineDraftFromItem(1, 9) };
+    const other = { ...lineDraftFromItem(2, 9) };
+    const touched = {
+      ...lineDraftFromItem(1, 9),
+      shippingInspectionRequired: false,
+      inspectionTouched: true as const,
+    };
+
+    const resolved = resolveInspection([untouched, other, touched], ready);
+
+    expect(resolved.map((line) => line.shippingInspectionRequired)).toEqual([true, false, false]);
+  });
+
+  it('전체 켜기·끄기는 줄을 손댄 것으로 남긴다', () => {
+    const [line] = setAllInspection([lineDraftFromItem(1, 9)], false);
+
+    expect(resolveInspection([line!], ready)[0]?.shippingInspectionRequired).toBe(false);
   });
 });

@@ -179,6 +179,12 @@ export const shipmentRequestCreate = {
     shortage: (count: number): string => `가용 부족 ${String(count)}줄`,
     inspectionSkipped: (count: number): string => `검사 생략 ${String(count)}줄`,
   },
+  inspectionOff: {
+    title: '출하검사 끄기',
+    description: 'OQC 검사 기준이 있는 품목입니다. 검사를 끄면 검사 의뢰 없이 출하됩니다.',
+    cancel: '취소',
+    confirm: '검사 끄기',
+  },
   inspectionSkip: {
     title: '출하검사 생략',
     description: '아래 품목은 OQC 검사 기준이 없어 출하검사가 생략됩니다.',

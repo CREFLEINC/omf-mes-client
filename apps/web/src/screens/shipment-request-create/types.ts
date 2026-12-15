@@ -99,6 +99,8 @@ export interface ShipmentRequestLineDraft {
   allocatedQty: string;
   uomId: string;
   shippingInspectionRequired: boolean;
+  /** 사용자가 「검사」를 직접 바꿨다 — 없으면 품목의 OQC 기준 판정으로 기본값을 정한다(omf-all-around#496). */
+  inspectionTouched?: true;
   warehouseId: string;
   warehouseFilled: boolean;
   warehouseCleared: boolean;

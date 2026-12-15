@@ -5,15 +5,16 @@ import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 
 type Client = ApiClient['client'];
-type ReadinessCode = components['schemas']['InspectionPlanReadiness']['readinessCode'];
+export type ReadinessCode = components['schemas']['InspectionPlanReadiness']['readinessCode'];
+export type ReadinessByItem = ReadonlyMap<number, ReadinessCode>;
 
 const CHUNK = 200;
 
-const fetchMissingItemIds = async (
+const fetchReadiness = async (
   client: Client,
   itemIds: readonly number[],
   effectiveDate: string,
-): Promise<ReadonlySet<number>> => {
+): Promise<ReadinessByItem> => {
   const chunks: number[][] = [];
 
   for (let at = 0; at < itemIds.length; at += CHUNK) chunks.push(itemIds.slice(at, at + CHUNK));
@@ -27,21 +28,32 @@ const fetchMissingItemIds = async (
       ),
     ),
   );
-  const missing: ReadinessCode = 'MISSING';
 
-  return new Set(
+  return new Map(
     answers.flatMap((answer) =>
-      answer.items.filter((row) => row.readinessCode === missing).map((row) => row.itemId),
+      answer.items.map((row) => [row.itemId, row.readinessCode] as const),
     ),
   );
 };
+
+/**
+ * 「검사」 기본값 — 확정 기준이 있고 기본 생략이 아니면 켠다(omf-all-around#496).
+ * 유효 기준이 둘 이상(MULTIPLE)이어도 켠다: 검사가 조용히 빠지지 않게, 편성에서 서버가 막아 알린다.
+ * 판정을 모르면(undefined) 끈 채로 보이고, 편성 직전에 다시 받아 정한다.
+ */
+export const inspectionDefaultOf = (code: ReadinessCode | undefined): boolean =>
+  code === 'READY' || code === 'MULTIPLE';
+
+export const missingItemIdsOf = (readiness: ReadinessByItem): ReadonlySet<number> =>
+  new Set([...readiness].filter(([, code]) => code === 'MISSING').map(([itemId]) => itemId));
 
 const queryKeyOf = (itemIds: readonly number[], effectiveDate: string) =>
   ['shipment-request-create-lookups', 'oqc-readiness', effectiveDate, itemIds.join(',')] as const;
 
 export interface OqcReadiness {
   isMissing: (itemId: string) => boolean;
-  ensure: () => Promise<ReadonlySet<number> | null>;
+  defaultOf: (itemId: string) => boolean;
+  ensure: () => Promise<ReadinessByItem | null>;
 }
 
 export const useOqcReadiness = (
@@ -56,14 +68,15 @@ export const useOqcReadiness = (
     .sort((a, b) => a - b);
   const enabled = ids.length > 0 && effectiveDate !== '';
   const queryKey = queryKeyOf(ids, effectiveDate);
-  const queryFn = () => fetchMissingItemIds(client, ids, effectiveDate);
+  const queryFn = () => fetchReadiness(client, ids, effectiveDate);
 
   const query = useQuery({ queryKey, queryFn, enabled });
 
   return {
-    isMissing: (itemId) => query.data?.has(Number(itemId)) ?? false,
+    isMissing: (itemId) => query.data?.get(Number(itemId)) === 'MISSING',
+    defaultOf: (itemId) => inspectionDefaultOf(query.data?.get(Number(itemId))),
     ensure: async () => {
-      if (!enabled) return new Set<number>();
+      if (!enabled) return new Map<number, ReadinessCode>();
 
       try {
         return await queryClient.fetchQuery({ queryKey, queryFn });

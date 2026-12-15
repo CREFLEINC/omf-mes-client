@@ -188,6 +188,13 @@ export const shipmentRequestCreate: Translated<typeof ko.shipmentRequestCreate> 
     shortage: (count: number): string => `Thiếu tồn khả dụng ${String(count)} dòng`,
     inspectionSkipped: (count: number): string => `Bỏ qua kiểm tra ${String(count)} dòng`,
   },
+  inspectionOff: {
+    title: 'Tắt kiểm tra xuất hàng',
+    description:
+      'Mặt hàng này có tiêu chuẩn kiểm tra OQC. Nếu tắt kiểm tra, hàng sẽ được xuất mà không có yêu cầu kiểm tra.',
+    cancel: 'Hủy',
+    confirm: 'Tắt kiểm tra',
+  },
   inspectionSkip: {
     title: 'Bỏ qua kiểm tra xuất hàng',
     description:

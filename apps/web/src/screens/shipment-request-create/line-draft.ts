@@ -115,6 +115,7 @@ export const splitLineDraft = (
       uomId: origin.uomId,
       allocatedQty: '0',
       shippingInspectionRequired: origin.shippingInspectionRequired,
+      ...(origin.inspectionTouched === true ? { inspectionTouched: true as const } : {}),
       splitOf: origin.key,
       salesOrderLineNo: origin.salesOrderLineNo,
     },
@@ -191,4 +192,15 @@ export const setAllInspection = (
   lines: readonly ShipmentRequestLineDraft[],
   required: boolean,
 ): ShipmentRequestLineDraft[] =>
-  lines.map((line) => ({ ...line, shippingInspectionRequired: required }));
+  lines.map((line) => ({ ...line, shippingInspectionRequired: required, inspectionTouched: true }));
+
+/** 사용자가 손대지 않은 줄의 「검사」를 품목 기본값으로 채운다. 손댄 줄은 그대로 둔다. */
+export const resolveInspection = (
+  lines: readonly ShipmentRequestLineDraft[],
+  defaultOf: (itemId: string) => boolean,
+): ShipmentRequestLineDraft[] =>
+  lines.map((line) =>
+    line.inspectionTouched === true
+      ? line
+      : { ...line, shippingInspectionRequired: defaultOf(line.itemId) },
+  );

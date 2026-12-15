@@ -13,6 +13,7 @@ import { splitCodeName } from '../../patterns/split-code-name';
 import { ErpRefreshButton } from '../erp-inbound/erp-refresh-button';
 import { AssignmentFormPane } from './assignment-form-pane';
 import { EmptyFormPlaceholder } from './empty-form-placeholder';
+import { InspectionOffDialog } from './inspection-off-dialog';
 import { InspectionSkipDialog, type SkippedItemRow } from './inspection-skip-dialog';
 import { skippedItemRowsOf } from './inspection-skip';
 import {
@@ -33,6 +34,7 @@ import {
   fillWarehousesFromErp,
   lineDraftsFromSalesOrder,
   patchLineDraft,
+  resolveInspection,
   removeLineDraft,
   setAllInspection,
   setAllWarehouses,
@@ -54,7 +56,7 @@ import {
   type DataScope,
   type LookupResult,
 } from './lookups';
-import { useOqcReadiness } from './oqc-readiness';
+import { inspectionDefaultOf, missingItemIdsOf, useOqcReadiness } from './oqc-readiness';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
 import { sourceQueryKeys, useSalesOrderDetail, useSalesOrderList } from './source-queries';
@@ -158,6 +160,8 @@ export const ShipmentRequestCreateScreen = () => {
     lines.map((line) => line.itemId),
     header.requestedShipDate === '' ? localTodayIso() : header.requestedShipDate,
   );
+  const shownLines = resolveInspection(lines, oqcReadiness.defaultOf);
+  const [inspectionOffConfirm, setInspectionOffConfirm] = useState<(() => void) | null>(null);
 
   const availableQty = useAvailableQty(
     lines.map((line) => ({
@@ -348,8 +352,19 @@ export const ShipmentRequestCreateScreen = () => {
     setLines((prev) => setAllWarehouses(prev, warehouseId));
   };
 
+  const turnsOffPlannedInspection = (line: ShipmentRequestLineDraft): boolean =>
+    line.shippingInspectionRequired && oqcReadiness.defaultOf(line.itemId);
+
   const changeAllInspection = (required: boolean): void => {
-    setLines((prev) => setAllInspection(prev, required));
+    const apply = (): void => {
+      setLines((prev) => setAllInspection(prev, required));
+    };
+
+    if (!required && shownLines.some(turnsOffPlannedInspection)) {
+      setInspectionOffConfirm(() => apply);
+    } else {
+      apply();
+    }
   };
 
   const splitLine = (key: string): void => {
@@ -357,7 +372,26 @@ export const ShipmentRequestCreateScreen = () => {
   };
 
   const patchLine = (key: string, patch: Partial<Omit<ShipmentRequestLineDraft, 'key'>>): void => {
-    setLines((prev) => patchLineDraft(prev, key, patch));
+    if (patch.shippingInspectionRequired === undefined) {
+      setLines((prev) => patchLineDraft(prev, key, patch));
+
+      return;
+    }
+
+    const apply = (): void => {
+      setLines((prev) => patchLineDraft(prev, key, { ...patch, inspectionTouched: true }));
+    };
+    const shown = shownLines.find((line) => line.key === key);
+
+    if (
+      !patch.shippingInspectionRequired &&
+      shown !== undefined &&
+      turnsOffPlannedInspection(shown)
+    ) {
+      setInspectionOffConfirm(() => apply);
+    } else {
+      apply();
+    }
   };
 
   const removeLine = (key: string): void => {
@@ -370,14 +404,19 @@ export const ShipmentRequestCreateScreen = () => {
 
   const selectItem = (key: string, item: { itemId: number; baseUomId: number }): void => {
     setLines((prev) =>
-      patchLineDraft(prev, key, { itemId: String(item.itemId), uomId: String(item.baseUomId) }),
+      prev.map((line) => {
+        if (line.key !== key) return line;
+        const { inspectionTouched: _touched, ...rest } = line;
+
+        return { ...rest, itemId: String(item.itemId), uomId: String(item.baseUomId) };
+      }),
     );
   };
 
   const [skipRows, setSkipRows] = useState<SkippedItemRow[] | null>(null);
   const checkingSkipRef = useRef(false);
 
-  const buildBody = () =>
+  const buildBody = (draftLines: readonly ShipmentRequestLineDraft[]) =>
     mode === null
       ? null
       : toShipmentRequestCreateBody({
@@ -387,14 +426,12 @@ export const ShipmentRequestCreateScreen = () => {
           customerId: header.customerId,
           shipToPartnerId: header.shipToPartnerId,
           requestedShipDate: header.requestedShipDate,
-          lines,
+          lines: [...draftLines],
         });
+  type CreateBody = NonNullable<ReturnType<typeof buildBody>>;
+  const skipBodyRef = useRef<CreateBody | null>(null);
 
-  const send = (): void => {
-    const body = buildBody();
-
-    if (body === null) return;
-
+  const send = (body: CreateBody): void => {
     submittingTargetRef.current = targetSignature;
     create.write(body);
   };
@@ -412,25 +449,32 @@ export const ShipmentRequestCreateScreen = () => {
       .code;
 
   const submit = (): void => {
-    const body = buildBody();
-
-    if (body === null || checkingSkipRef.current) return;
-
-    if (!body.lines.some((line) => line.shippingInspectionRequired === true)) {
-      send();
-
-      return;
-    }
+    if (buildBody(lines) === null || checkingSkipRef.current) return;
 
     checkingSkipRef.current = true;
-    void oqcReadiness.ensure().then((missing) => {
+    void oqcReadiness.ensure().then((readiness) => {
       checkingSkipRef.current = false;
 
-      const rows =
-        missing === null ? [] : skippedItemRowsOf(body.lines, missing, itemLabelOf, uomCodeOf);
+      // 판정을 못 받으면 손대지 않은 줄은 켜서 보낸다 — 서버가 기준대로 의뢰하거나 생략한다.
+      const body = buildBody(
+        resolveInspection(lines, (itemId) =>
+          readiness === null ? true : inspectionDefaultOf(readiness.get(Number(itemId))),
+        ),
+      );
 
-      if (rows.length === 0) send();
-      else setSkipRows(rows);
+      if (body === null) return;
+
+      const rows =
+        readiness === null
+          ? []
+          : skippedItemRowsOf(body.lines, missingItemIdsOf(readiness), itemLabelOf, uomCodeOf);
+
+      if (rows.length === 0) {
+        send(body);
+      } else {
+        skipBodyRef.current = body;
+        setSkipRows(rows);
+      }
     });
   };
 
@@ -582,7 +626,7 @@ export const ShipmentRequestCreateScreen = () => {
         businessUnitNote={lookupNote(businessUnits)}
         headerErrors={create.fieldErrors}
         onChangeHeader={changeHeader}
-        lines={lines}
+        lines={shownLines}
         lineErrors={lineValidation.errors}
         itemNames={items}
         uomLookup={uoms}
@@ -691,7 +735,7 @@ export const ShipmentRequestCreateScreen = () => {
           shipToPartnerNote={lookupNote(shipToPartners)}
           headerErrors={create.fieldErrors}
           onChangeHeader={changeHeader}
-          lines={lines}
+          lines={shownLines}
           lineErrors={lineValidation.errors}
           itemNames={items}
           onSelectItem={selectItem}
@@ -759,7 +803,19 @@ export const ShipmentRequestCreateScreen = () => {
           }}
           onConfirm={() => {
             setSkipRows(null);
-            send();
+            if (skipBodyRef.current !== null) send(skipBodyRef.current);
+            skipBodyRef.current = null;
+          }}
+        />
+      )}
+      {inspectionOffConfirm !== null && (
+        <InspectionOffDialog
+          onCancel={() => {
+            setInspectionOffConfirm(null);
+          }}
+          onConfirm={() => {
+            inspectionOffConfirm();
+            setInspectionOffConfirm(null);
           }}
         />
       )}
