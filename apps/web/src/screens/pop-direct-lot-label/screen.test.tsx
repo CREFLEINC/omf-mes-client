@@ -40,6 +40,9 @@ const WIP = directLot({
   documentTypeCode: 'PRODUCTION_LOT_LABEL',
   item: { itemId: 8203, itemCode: 'SYN-ITEM-W', itemName: '합성 반제품' },
   place: 'OP20 조립',
+  warehouseCode: null,
+  locationCode: null,
+  locationAliasName: null,
   postedAt: '2026-12-01T01:20:00Z',
   labelIssue: FAILED_ISSUE,
 });
@@ -51,12 +54,23 @@ const DONE = directLot({
   labelIssue: PRINTED_ISSUE,
 });
 
+const WAREHOUSES = [
+  { warehouseId: 51, plantId: PLANT_ID, warehouseCode: 'WH-SYN', warehouseName: '합성 자재창고' },
+  { warehouseId: 52, plantId: PLANT_ID, warehouseCode: 'WH-ALT', warehouseName: '합성 제품창고' },
+  { warehouseId: 53, plantId: 9999, warehouseCode: 'WH-OUT', warehouseName: '다른 공장 창고' },
+];
+
+const LOCATIONS = [
+  { locationId: 61, warehouseId: 51, locationCode: 'WH-SYN-Z01', aliasName: 'K 구역' },
+];
+
 const render = (
   options: {
     unprinted?: DirectRegistrationLot[];
     printed?: DirectRegistrationLot[];
     printedOlder?: DirectRegistrationLot[];
     printedTotal?: number;
+    warehouseId?: number | null;
   } = {},
 ) => {
   const sent: Sent[] = [];
@@ -76,7 +90,20 @@ const render = (
         const pool = isPrinted
           ? [...printed, ...(lotNo === null ? [] : (options.printedOlder ?? []))]
           : unprinted;
-        const items = pool.filter((lot) => lotNo === null || lot.lotNo.includes(lotNo));
+        const warehouseCode = WAREHOUSES.find(
+          (each) => String(each.warehouseId) === search.get('warehouseId'),
+        )?.warehouseCode;
+        const locationCode = LOCATIONS.find(
+          (each) => String(each.locationId) === search.get('locationId'),
+        )?.locationCode;
+        const batchNo = search.get('batchNo');
+        const items = pool.filter(
+          (lot) =>
+            (lotNo === null || lot.lotNo.includes(lotNo)) &&
+            (warehouseCode === undefined || lot.warehouseCode === warehouseCode) &&
+            (locationCode === undefined || lot.locationCode?.startsWith(locationCode) === true) &&
+            (batchNo === null || lot.registrationNo.includes(batchNo)),
+        );
         const total =
           isPrinted && lotNo === null ? (options.printedTotal ?? items.length) : items.length;
 
@@ -85,6 +112,20 @@ const render = (
           page: { page: 1, size: 200, total },
           unprintedCount: unprinted.length,
         });
+      },
+    },
+    {
+      match: (request) => new URL(request.url).pathname === '/mdm/warehouses',
+      respond: () =>
+        jsonResponse({ items: WAREHOUSES, page: { page: 1, size: 50, total: WAREHOUSES.length } }),
+    },
+    {
+      match: (request) => new URL(request.url).pathname === '/mdm/locations',
+      respond: (request) => {
+        const code = new URL(request.url).searchParams.get('locationCode');
+        const items = LOCATIONS.filter((each) => each.locationCode === code);
+
+        return jsonResponse({ items, page: { page: 1, size: 50, total: items.length } });
       },
     },
     {
@@ -156,6 +197,7 @@ const render = (
     equipment: null,
     workerNo: '900028',
     plantId: PLANT_ID,
+    warehouseId: options.warehouseId ?? null,
   };
 
   renderWithProviders(
@@ -412,5 +454,118 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
       expect(checkbox(PRODUCTION.lotNo).getAttribute('aria-checked')).toBe('true');
     });
     expect(checkbox(MATERIAL.lotNo).getAttribute('aria-checked')).toBe('false');
+  });
+
+  describe('거르기', () => {
+    const atZone = directLot({
+      lotId: 11,
+      lotNo: 'SYN-DR-M-0011',
+      registrationNo: 'SDB-SYN-0002-1',
+      warehouseCode: 'WH-SYN',
+      locationCode: 'WH-SYN-Z01-R002',
+      locationAliasName: 'K-50-1-03',
+    });
+    const atOther = directLot({
+      lotId: 12,
+      lotNo: 'SYN-DR-M-0012',
+      registrationNo: 'SDB-SYN-0001-1',
+      warehouseCode: 'WH-SYN',
+      locationCode: 'WH-SYN-A01',
+      locationAliasName: null,
+    });
+    const atProduct = directLot({
+      lotId: 13,
+      lotNo: 'SYN-DR-P-0013',
+      registrationNo: 'SDB-SYN-0001-2',
+      warehouseCode: 'WH-ALT',
+      locationCode: 'WH-ALT-B01',
+      locationAliasName: null,
+    });
+    const lotsOf = () =>
+      screen
+        .getAllByRole('checkbox', { name: /고르기$/u })
+        .map((box) => box.getAttribute('aria-label')?.replace(' 고르기', ''));
+
+    it('위치 칸에는 지금 재고가 있는 창고와 위치 별칭을 보인다', async () => {
+      render({ unprinted: [atZone, atOther] });
+
+      expect(await screen.findByText('WH-SYN / K-50-1-03')).toBeInTheDocument();
+      expect(screen.getByText('WH-SYN / WH-SYN-A01')).toBeInTheDocument();
+    });
+
+    it('위치 라벨을 스캔하면 그 위치와 하위 위치의 LOT 만 서버에서 받고, 해제하면 돌아온다', async () => {
+      const user = userEvent.setup();
+      const { sent } = render({ unprinted: [atZone, atOther] });
+
+      await screen.findByRole('checkbox', { name: t.table.choose(atOther.lotNo) });
+      await user.type(screen.getByRole('textbox', { name: t.search.label }), 'WH-SYN-Z01{Enter}');
+
+      expect(
+        await screen.findByText(t.search.locationFiltered('K 구역 (WH-SYN-Z01)')),
+      ).toBeInTheDocument();
+      await waitFor(() => {
+        expect(lotsOf()).toEqual([atZone.lotNo]);
+      });
+      expect(sent.some((each) => each.search.get('locationId') === '61')).toBe(true);
+
+      await user.click(screen.getByRole('button', { name: t.search.clearFilter }));
+      expect(
+        await screen.findByRole('checkbox', { name: t.table.choose(atOther.lotNo) }),
+      ).toBeInTheDocument();
+    });
+
+    it('등록 묶음 번호를 넣으면 그 묶음의 LOT 만 보인다', async () => {
+      const user = userEvent.setup();
+      const { sent } = render({ unprinted: [atZone, atOther, atProduct] });
+
+      await screen.findByRole('checkbox', { name: t.table.choose(atOther.lotNo) });
+      await user.type(screen.getByRole('textbox', { name: t.search.label }), 'SDB-SYN-0001{Enter}');
+
+      expect(await screen.findByText(t.search.batchFiltered('SDB-SYN-0001'))).toBeInTheDocument();
+      await waitFor(() => {
+        expect(lotsOf()).toEqual([atOther.lotNo, atProduct.lotNo]);
+      });
+      expect(sent.some((each) => each.search.get('batchNo') === 'SDB-SYN-0001')).toBe(true);
+    });
+
+    it('창고가 없는 단말은 공장 창고를 골라 거르고, 다른 공장 창고는 고를 수 없다', async () => {
+      const user = userEvent.setup();
+      const { sent } = render({ unprinted: [atZone, atProduct] });
+
+      await screen.findByRole('checkbox', { name: t.table.choose(atProduct.lotNo) });
+      await user.click(screen.getByRole('combobox', { name: t.warehouse.label }));
+
+      expect(screen.queryByRole('option', { name: /WH-OUT/u })).toBeNull();
+      await user.click(screen.getByRole('option', { name: 'WH-ALT 합성 제품창고' }));
+
+      await waitFor(() => {
+        expect(lotsOf()).toEqual([atProduct.lotNo]);
+      });
+      expect(sent.some((each) => each.search.get('warehouseId') === '52')).toBe(true);
+    });
+
+    it('창고 POP 은 창고 칸 없이 늘 단말 창고로 받는다', async () => {
+      const { sent } = render({ unprinted: [atZone, atProduct], warehouseId: 51 });
+
+      await screen.findByRole('checkbox', { name: t.table.choose(atZone.lotNo) });
+
+      expect(screen.queryByRole('combobox', { name: t.warehouse.label })).toBeNull();
+      expect(lotsOf()).toEqual([atZone.lotNo]);
+      expect(
+        sent
+          .filter((each) => each.path === LIST_PATH)
+          .every((each) => each.search.get('warehouseId') === '51'),
+      ).toBe(true);
+    });
+
+    it('위치순을 고르면 위치 코드 차례로, 위치 없는 LOT 은 맨 뒤에 둔다', async () => {
+      const user = userEvent.setup();
+      render({ unprinted: [atZone, WIP, atOther] });
+
+      await screen.findByRole('checkbox', { name: t.table.choose(atOther.lotNo) });
+      await user.click(screen.getByRole('tab', { name: t.order.location }));
+
+      expect(lotsOf()).toEqual([atOther.lotNo, atZone.lotNo, WIP.lotNo]);
+    });
   });
 });

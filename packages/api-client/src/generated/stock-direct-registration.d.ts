@@ -489,7 +489,7 @@ export interface paths {
     };
     /**
      * 직접 등록 LOT 라벨 목록
-     * @description 재고 직접 등록으로 만든 LOT 과 그 라벨 발행 요약. 자재는 자재 LOT 라벨(MATERIAL_LOT_LABEL), 생산 · 반제품은 생산 LOT 라벨(PRODUCTION_LOT_LABEL)을 본다(documentTypeCode). 미출력 = 그 라벨 발행 기록이 없거나 마지막 인쇄 결과가 FAILED. labelState=UNPRINTED(기본)는 반영 오래된 순, PRINTED 는 최근 발행 순. lotNo 는 부분 일치. 라벨 발행 · 재발행은 POST /app/document-issues 를 그대로 쓴다. 단말(POP)은 질의 plantId 가 단말 공장이어야 한다. 근거: omf-all-around#376
+     * @description 재고 직접 등록으로 만든 LOT 과 그 라벨 발행 요약. 자재는 자재 LOT 라벨(MATERIAL_LOT_LABEL), 생산 · 반제품은 생산 LOT 라벨(PRODUCTION_LOT_LABEL)을 본다(documentTypeCode). 미출력 = 그 라벨 발행 기록이 없거나 마지막 인쇄 결과가 FAILED. labelState=UNPRINTED(기본)는 반영 오래된 순, PRINTED 는 최근 발행 순. lotNo 는 부분 일치. 라벨 발행 · 재발행은 POST /app/document-issues 를 그대로 쓴다. 단말(POP)은 질의 plantId 가 단말 공장이어야 한다. 창고 · 위치 거르기와 응답의 warehouseCode · locationCode 는 LOT 의 지금 재고 위치(재고가 남은 위치) 기준이다 — 재고가 다 나간 LOT 은 위치가 없어 창고 · 위치 거르기에 걸리지 않는다. 창고가 지정된 POP 단말은 목록이 늘 그 단말 창고로 고정된다(공정 플래그와 무관) — warehouseId 를 비워도 되고, 다른 창고를 주면 401 이다. page.total 과 unprintedCount 는 거르기를 적용한 값이다. 근거: omf-all-around#376 · 창고 POP 라벨(사용자 결정 2026-12-15)
      */
     get: {
       parameters: {
@@ -501,6 +501,16 @@ export interface paths {
           lotNo?: string;
           page?: number;
           size?: number;
+          /** @description 지금 재고가 있는 창고. 창고가 지정된 POP 단말은 서버가 단말 창고로 고정한다 — 다른 창고면 401 */
+          warehouseId?: number;
+          /** @description 지금 재고가 있는 위치 — 그 위치와 모든 하위 위치(구역 · 랙 · 층을 고르면 그 밑 셀까지) */
+          locationId?: number;
+          /** @description 품목 코드 · 품목명 부분 일치 */
+          itemQ?: string;
+          /** @description 재고 직접 등록 묶음 번호(SDB-…) 또는 등록 번호(registrationNo) 부분 일치 — 둘 중 하나만 맞아도 걸린다 */
+          batchNo?: string;
+          /** @description POSTED — labelState 에 따른 지금 순서(미출력은 반영 오래된 순, 출력은 최근 발행 순). LOCATION — 위치 코드 → LOT 번호 순(위치 없는 LOT 은 맨 뒤) */
+          sort?: 'POSTED' | 'LOCATION';
         };
         header?: never;
         path?: never;
@@ -517,7 +527,7 @@ export interface paths {
             'application/json': {
               items: components['schemas']['DirectRegistrationLot'][];
               page: components['schemas']['PageMeta'];
-              /** @description 이 공장의 미출력 직접 등록 LOT 수 */
+              /** @description 거르기(labelState 제외)를 적용한 미출력 직접 등록 LOT 수 */
               unprintedCount: number;
             };
           };
@@ -881,8 +891,14 @@ export interface components {
       registrationNo: string;
       /** Format: date */
       manufacturedOn: string | null;
-      /** @description 창고 / 위치(자재 · 생산) 또는 투입할 공정(반제품) */
+      /** @description 등록 때의 자리 — 창고 / 위치(자재 · 생산) 또는 투입할 공정(반제품) */
       place: string | null;
+      /** @description 지금 재고가 있는 창고 코드 — 재고가 다 나갔거나 창고 재고가 없는 LOT 은 null */
+      warehouseCode: string | null;
+      /** @description 지금 재고가 있는 위치 코드 — warehouseCode 와 같은 때 null */
+      locationCode: string | null;
+      /** @description 그 위치의 별칭 — 위치가 없거나 별칭이 없으면 null */
+      locationAliasName: string | null;
       /**
        * Format: date-time
        * @description 반영 시각

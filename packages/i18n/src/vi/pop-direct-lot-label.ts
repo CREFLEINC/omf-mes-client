@@ -11,14 +11,23 @@ export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
     printed: 'Phát hành lại',
   },
   search: {
-    label: 'Số LOT',
+    label: 'LOT / Vị trí / Số đăng ký',
     filtered: (query: string) => `Kết quả tìm theo «${query}».`,
     clearFilter: 'Xóa hết',
     notDirect:
-      'Đây không phải LOT đăng ký tồn kho trực tiếp. LOT tạo từ nhập hàng hoặc sản xuất hãy in ở màn hình gốc.',
+      'Không tìm thấy LOT đăng ký trực tiếp, vị trí hoặc số đăng ký. LOT tạo từ nhập hàng hoặc sản xuất hãy in ở màn hình gốc.',
+    locationFiltered: (label: string) => `Chỉ hiện LOT ở vị trí «${label}» và các vị trí bên dưới.`,
+    batchFiltered: (batchNo: string) => `Chỉ hiện LOT của số đăng ký «${batchNo}».`,
     lookupFailed: 'Không tìm được LOT. Hãy kiểm tra kết nối rồi quét lại.',
     recentOnly: (count: number) =>
       `Chỉ hiển thị ${String(count)} LOT in gần nhất. LOT cũ hơn, hãy quét nhãn.`,
+  },
+  warehouse: {
+    label: 'Kho',
+    all: 'Tất cả kho',
+  },
+  order: {
+    location: 'Theo vị trí',
   },
   lotType: {
     MATERIAL: 'Vật tư',

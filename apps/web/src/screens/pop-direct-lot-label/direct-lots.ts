@@ -12,10 +12,29 @@ export type LabelState = 'UNPRINTED' | 'PRINTED';
 
 export const PRINT_FAILED = 'FAILED';
 
+export interface DirectLotFilter {
+  warehouseId: number | null;
+  locationId: number | null;
+  batchNo: string | null;
+}
+
+export const NO_DIRECT_LOT_FILTER: DirectLotFilter = {
+  warehouseId: null,
+  locationId: null,
+  batchNo: null,
+};
+
 export const directLotKeys = {
   all: ['stock-direct-registration-lots'] as const,
-  list: (plantId: number | null, state: LabelState) =>
-    ['stock-direct-registration-lots', plantId, state] as const,
+  list: (plantId: number | null, state: LabelState, filter: DirectLotFilter) =>
+    [
+      'stock-direct-registration-lots',
+      plantId,
+      state,
+      filter.warehouseId,
+      filter.locationId,
+      filter.batchNo,
+    ] as const,
 };
 
 export interface DirectLotList {
@@ -28,13 +47,24 @@ export const PRINTED_RECENT = 200;
 
 type Client = ReturnType<typeof useApiClient>['client'];
 
+interface PageQuery {
+  lotNo?: string;
+  filter?: DirectLotFilter;
+}
+
+const filterQuery = (filter: DirectLotFilter | undefined) => ({
+  ...(filter?.warehouseId == null ? {} : { warehouseId: filter.warehouseId }),
+  ...(filter?.locationId == null ? {} : { locationId: filter.locationId }),
+  ...(filter?.batchNo == null ? {} : { batchNo: filter.batchNo }),
+});
+
 const fetchPage = (
   client: Client,
   plantId: number,
   state: LabelState,
   page: number,
   size: number,
-  lotNo?: string,
+  { lotNo, filter }: PageQuery = {},
 ) =>
   runRequest(() =>
     client.GET('/inventory/stock-direct-registration-lots', {
@@ -45,6 +75,7 @@ const fetchPage = (
           page,
           size,
           ...(lotNo === undefined ? {} : { lotNo }),
+          ...filterQuery(filter),
         },
       },
     }),
@@ -53,15 +84,16 @@ const fetchPage = (
 export const useDirectRegistrationLots = (
   plantId: number | null,
   state: LabelState,
+  filter: DirectLotFilter,
 ): UseQueryResult<DirectLotList> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: directLotKeys.list(plantId, state),
+    queryKey: directLotKeys.list(plantId, state, filter),
     enabled: plantId !== null,
     queryFn: async () => {
       if (state === 'PRINTED') {
-        const data = await fetchPage(client, plantId ?? 0, state, 1, PRINTED_RECENT);
+        const data = await fetchPage(client, plantId ?? 0, state, 1, PRINTED_RECENT, { filter });
 
         return {
           items: data.items,
@@ -72,7 +104,7 @@ export const useDirectRegistrationLots = (
 
       let unprintedCount = 0;
       const all = await fetchAllPages(async (page, size) => {
-        const data = await fetchPage(client, plantId ?? 0, state, page, size);
+        const data = await fetchPage(client, plantId ?? 0, state, page, size, { filter });
 
         if (page === 1) unprintedCount = data.unprintedCount;
 
@@ -96,7 +128,7 @@ export const findDirectLot = async (
 ): Promise<FoundLot | null> => {
   const [unprinted, printed] = await Promise.all(
     (['UNPRINTED', 'PRINTED'] as const).map(async (state) => {
-      const data = await fetchPage(client, plantId, state, 1, 50, code);
+      const data = await fetchPage(client, plantId, state, 1, 50, { lotNo: code });
 
       return data.items.map((lot): FoundLot => ({ state, lot }));
     }),
@@ -116,9 +148,80 @@ export const matchesDirectLot = (lot: DirectRegistrationLot, query: string): boo
 
   if (needle === '') return true;
 
-  return [lot.lotNo, lot.item.itemCode, lot.item.itemName].some((value) =>
-    value.toLocaleLowerCase('en-US').includes(needle),
+  return [
+    lot.lotNo,
+    lot.item.itemCode,
+    lot.item.itemName,
+    lot.registrationNo,
+    lot.locationCode,
+    lot.locationAliasName,
+  ].some((value) => value?.toLocaleLowerCase('en-US').includes(needle) === true);
+};
+
+export const currentPlaceOf = (lot: DirectRegistrationLot): string | null => {
+  if (lot.warehouseCode === null) return lot.place;
+
+  const location = lot.locationAliasName ?? lot.locationCode;
+
+  return location === null ? lot.warehouseCode : `${lot.warehouseCode} / ${location}`;
+};
+
+export const byLocation = (left: DirectRegistrationLot, right: DirectRegistrationLot): number => {
+  if (left.locationCode !== right.locationCode) {
+    if (left.locationCode === null) return 1;
+    if (right.locationCode === null) return -1;
+
+    return left.locationCode.localeCompare(right.locationCode, 'en-US', { numeric: true });
+  }
+
+  return left.lotNo.localeCompare(right.lotNo, 'en-US', { numeric: true });
+};
+
+export interface FoundLocation {
+  locationId: number;
+  label: string;
+}
+
+export const findLocation = async (
+  client: Client,
+  code: string,
+  warehouseId: number | null,
+): Promise<FoundLocation | null> => {
+  const data = await runRequest(() =>
+    client.GET('/mdm/locations', {
+      params: {
+        query: { locationCode: code, ...(warehouseId === null ? {} : { warehouseId }) },
+      },
+    }),
   );
+  const location = data.items.find(
+    (each) => each.locationCode.toUpperCase() === code.toUpperCase(),
+  );
+
+  if (location === undefined) return null;
+
+  return {
+    locationId: location.locationId,
+    label: location.aliasName
+      ? `${location.aliasName} (${location.locationCode})`
+      : location.locationCode,
+  };
+};
+
+export const hasBatch = async (
+  client: Client,
+  plantId: number,
+  batchNo: string,
+  warehouseId: number | null,
+): Promise<boolean> => {
+  const filter = { ...NO_DIRECT_LOT_FILTER, warehouseId, batchNo };
+  const pages = await Promise.all(
+    (['UNPRINTED', 'PRINTED'] as const).map((state) =>
+      fetchPage(client, plantId, state, 1, 1, { filter }),
+    ),
+  );
+
+  return pages.some((data) => data.page.total > 0);
 };
 
 export const toMaterialLabelLot = (lot: DirectRegistrationLot): MaterialLotLabelLot => ({

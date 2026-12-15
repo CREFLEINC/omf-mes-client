@@ -16,6 +16,14 @@
   padding-bottom: 12px;
 }
 
+.pdl-wh {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  width: 320px;
+}
+
 .pdl-scan {
   flex: 1;
   min-width: 0;
