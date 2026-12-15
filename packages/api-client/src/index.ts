@@ -103,7 +103,6 @@ export type {
   ManualInspectionRequest,
   ManualInspectionCreate,
   ManualInspectionUpdate,
-  InspectionRequestCancel,
 } from './forward-contract';
 export {
   createProposalReadClient,

@@ -3,7 +3,6 @@ import {
   type ApiClient,
   type ManualInspectionRequest,
   type ManualInspectionCreate,
-  type ManualInspectionUpdate,
 } from '@omf-mes/api-client';
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
@@ -222,7 +221,7 @@ export const updateManualInspection = (
   client: Client,
   inspectionRequestId: number,
   versionNo: number,
-  body: ManualInspectionUpdate,
+  body: ManualInspectionCreate,
 ): Promise<ManualInspectionRequest> =>
   runRequest(() =>
     client.PUT('/quality/inspection-requests/{inspectionRequestId}/manual', {

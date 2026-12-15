@@ -714,10 +714,6 @@ export type ManualInspectionRequest = ManualInspectionSchemas['InspectionRequest
 export type ManualInspectionCreate = ManualInspectionSchemas['InspectionRequestManualCreate'];
 export type ManualInspectionUpdate = Omit<ManualInspectionCreate, 'inspectionTypeCode'>;
 
-export interface InspectionRequestCancel {
-  reason?: string;
-}
-
 export interface ForwardPaths {
   '/quality/inspection-plans': Omit<PlansPath, 'post'> & {
     post: Omit<PlansPath['post'], 'requestBody'> & {
@@ -1099,26 +1095,6 @@ export interface ForwardPaths {
       Params<never, IdemHeader, { inspectionPlanVersionId: number }>,
       never,
       { 200: Json<components['schemas']['InspectionPlanVersion']> }
-    >;
-  };
-  '/quality/inspection-requests/{inspectionRequestId}/manual': Unused & {
-    parameters: NoParameters;
-    get?: never;
-    post?: never;
-    put: Op<
-      Params<never, LockHeader, { inspectionRequestId: number }>,
-      { content: { 'application/json': ManualInspectionUpdate } },
-      { 200: Json<ManualInspectionRequest> }
-    >;
-  };
-  '/quality/inspection-requests/{inspectionRequestId}:cancel': Unused & {
-    parameters: NoParameters;
-    get?: never;
-    put?: never;
-    post: Op<
-      Params<never, LockHeader, { inspectionRequestId: number }>,
-      { content: { 'application/json': InspectionRequestCancel } },
-      { 200: Json<ManualInspectionRequest> }
     >;
   };
   '/quality/inspection-sheets:open-by-serial': Unused & {

@@ -342,7 +342,7 @@ export const ManualInspectionDialog = ({
               client,
               editing.request.inspectionRequestId,
               editing.request.versionNo ?? 0,
-              body,
+              { ...body, inspectionTypeCode },
             );
       const uploaded = await uploadRequestFiles(client, saved.inspectionRequestId, files);
       await refreshLists();
