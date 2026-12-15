@@ -124,7 +124,7 @@ describe('ErpEmployeeScreen', () => {
     expect(within(table).getByText('SAMPLE-001')).toBeInTheDocument();
     expect(within(table).getByText('예시 사원 B')).toBeInTheDocument();
     expect(within(table).getByText('퇴사')).toBeInTheDocument();
-    expect(columnTexts(table, '사업장')).toEqual(['11', '12']);
+    expect(columnTexts(table, '사업부')).toEqual(['11', '12']);
     expect(columnTexts(table, 'ERP 상태')).toEqual(['ACTIVE', 'RETIRED']);
     expect(columnTexts(table, '공장')).toEqual(['21', '21']);
     expect(columnTexts(table, '부서')).toEqual(['—', '—']);

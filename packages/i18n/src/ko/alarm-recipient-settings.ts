@@ -14,10 +14,10 @@ export const alarmRecipientSettings = {
     approver: '결재자',
     noPhone: '전화번호 없음',
     inactive: '미사용',
-    hasPhone: '등록됨',
+    hasPhone: '등록',
     // ui-check-ignore: C-13 사용자 지정 문구 「미등록 · Zalo 발송 불가」 그대로
     phoneMissing: '미등록 · Zalo 발송 불가',
-    alreadyAdded: '추가됨',
+    alreadyAdded: '추가 완료',
     selectRow: (userName: string): string => `${userName} 선택`,
     noDepartment: '—',
     recipientCount: (count: number): string => `${String(count)}명`,
@@ -35,22 +35,22 @@ export const alarmRecipientSettings = {
     addSelected: (count: number): string => `${String(count)}명 추가`,
   },
   state: {
-    selectDepartment: '부서를 선택하면 그 부서의 이벤트 설정이 보입니다.',
+    selectDepartment: '부서를 선택하면 해당 부서의 이벤트 설정이 표시됩니다.',
     noDepartments: '부서가 없습니다.',
     departmentsTruncated:
-      '부서 목록이 일부만 표시됩니다. 찾는 부서가 없으면 담당자에게 알려 주세요.',
+      '부서 목록이 일부만 표시됩니다. 찾는 부서가 없으면 담당자에게 문의해 주세요.',
     noEvents: '설정할 이벤트가 없습니다.',
     noRecipients: '지정한 수신자가 없습니다.',
     noPhoneNotice: (count: number): string =>
       `전화번호가 없는 수신자 ${String(count)}명은 알림센터로만 받습니다.`,
-    zaloNeedsEnabled: '알림 사용을 ON으로 해야 Zalo로 보낼 수 있습니다.',
+    zaloNeedsEnabled: '알림 사용을 ON으로 설정해야 Zalo로 발송할 수 있습니다.',
     zaloQuota:
       '발송 요금은 ZBS 잔액에서 차감됩니다. 일일 발송 한도를 초과한 알림은 다음 날 오전 7시(현장 시간)에 발송됩니다.',
     unsaved: '저장되지 않은 변경 사항',
-    approverNotice: '그 차례의 결재자가 받습니다. 결재선 정의에서 정한 사람입니다.',
+    approverNotice: '결재선 정의에서 지정한 해당 차례의 결재자가 받습니다.',
     saved: '저장했습니다.',
-    conflict: '다른 사람이 먼저 저장했습니다. 다시 불러온 뒤 저장하세요.',
-    zaloNotActive: 'Zalo가 연결되지 않아 Zalo는 보내지 않습니다. 알림센터로는 바로 받습니다.',
+    conflict: '다른 사용자가 먼저 저장했습니다. 다시 불러온 뒤 저장해 주세요.',
+    zaloNotActive: 'Zalo가 연결되지 않아 Zalo로는 발송하지 않습니다. 알림센터로는 바로 받습니다.',
     candidatesEmpty: '검색 결과가 없습니다.',
   },
   picker: {
@@ -59,10 +59,10 @@ export const alarmRecipientSettings = {
     searchLabel: '수신자 검색',
     searchPlaceholder: '이름 또는 로그인 아이디를 입력하세요',
     caption: '수신자 후보',
-    truncated: '후보가 많아 일부만 표시됩니다. 이름이나 로그인 아이디로 검색하세요.',
+    truncated: '후보가 많아 일부만 표시됩니다. 이름이나 로그인 아이디로 검색해 주세요.',
   },
   errors: {
-    inactiveRecipient: '미사용 사용자는 수신자로 둘 수 없습니다. 제거한 뒤 저장하세요.',
+    inactiveRecipient: '미사용 사용자는 수신자로 지정할 수 없습니다. 제거한 뒤 저장해 주세요.',
     lookupFailed: '목록을 불러오지 못했습니다. 다시 시도해 주세요.',
   },
   recipientTable: {
@@ -86,6 +86,6 @@ export const alarmRecipientSettings = {
     apply: '조회',
     clear: '초기화',
     selectEventTitle: '이벤트를 선택하세요.',
-    selectEvent: '부서와 이벤트를 선택하면 알림 사용, Zalo 발송, 수신자를 정할 수 있습니다.',
+    selectEvent: '부서와 이벤트를 선택하면 알림 사용, Zalo 발송, 수신자를 설정할 수 있습니다.',
   },
 } as const;

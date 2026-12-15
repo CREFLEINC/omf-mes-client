@@ -173,14 +173,14 @@ describe('CodeGroupFormPane — 액션', () => {
 
   it('사용 중지가 막히면 비활성이고 사유가 버튼 설명으로 붙는다', () => {
     renderPane({
-      deactivateDisabledReason: '사용 중지는 이미 미사용인 코드그룹에 다시 할 수 없습니다.',
+      deactivateDisabledReason: '이미 미사용인 코드그룹입니다. 다시 사용 중지할 수 없습니다.',
     });
 
     const button = screen.getByRole('button', { name: '사용 중지' });
     expect(button).toBeDisabled();
 
     expect(button).toHaveAccessibleDescription(
-      '사용 중지는 이미 미사용인 코드그룹에 다시 할 수 없습니다.',
+      '이미 미사용인 코드그룹입니다. 다시 사용 중지할 수 없습니다.',
     );
   });
 

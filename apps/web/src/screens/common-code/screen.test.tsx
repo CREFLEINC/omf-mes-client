@@ -1121,7 +1121,7 @@ describe('CommonCodeScreen — 코드그룹 사용 중지 (C22)', () => {
     const button = within(codeGroupFormPane()).getByRole('button', { name: '사용 중지' });
     expect(button).toBeDisabled();
     expect(button).toHaveAccessibleDescription(
-      '사용 중지는 이미 미사용인 코드그룹에 다시 할 수 없습니다.',
+      '이미 미사용인 코드그룹입니다. 다시 사용 중지할 수 없습니다.',
     );
   });
 
@@ -1945,7 +1945,7 @@ describe('CommonCodeScreen — 코드값 상세와 수정 (C30·C31·C32·C33·C
     await user.type(screen.getByLabelText('정렬 순서'), '1.5');
     await user.click(within(codeValueFormPane()).getByRole('button', { name: '저장' }));
 
-    expect(await screen.findByText('정렬 순서는 정수로 입력하세요.')).toBeInTheDocument();
+    expect(await screen.findByText('정렬 순서는 정수로 입력해 주세요.')).toBeInTheDocument();
     expect(requests.some((request) => request.method === 'PUT')).toBe(false);
   });
 
@@ -3204,14 +3204,14 @@ describe('CommonCodeScreen — 부서 계층 표시 (C42·C43·C44)', () => {
       '?tab=org',
     );
 
-    expect(await screen.findByText(/3단 이상 계층이 있습니다/)).toBeInTheDocument();
+    expect(await screen.findByText(/3단계 이상인 부서가 있습니다/)).toBeInTheDocument();
   });
 
   it('2단까지면 3단 안내가 뜨지 않는다', async () => {
     renderScreen(orgRoutes(), '?tab=org');
     await screen.findByRole('button', { name: 'SYN-DEPT-01' });
 
-    expect(screen.queryByText(/3단 이상 계층이 있습니다/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/3단계 이상인 부서가 있습니다/)).not.toBeInTheDocument();
   });
 });
 
@@ -3524,7 +3524,7 @@ describe('CommonCodeScreen — 상위 부서 선택지 (C51·C52)', () => {
     await user.click(screen.getByLabelText('상위 부서'));
 
     expect(screen.getAllByRole('option')).toHaveLength(3);
-    expect(screen.getByRole('option', { name: /없음 \(뿌리 부서\)/ })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /없음 \(최상위 부서\)/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /SYN-DEPT-02/ })).toBeInTheDocument();
     expect(screen.getByRole('option', { name: /SYN-DEPT-03/ })).toBeInTheDocument();
     expect(screen.queryByRole('option', { name: /SYN-DEPT-01/ })).not.toBeInTheDocument();
@@ -3542,7 +3542,7 @@ describe('CommonCodeScreen — 상위 부서 선택지 (C51·C52)', () => {
     );
 
     expect(await screen.findByLabelText('상위 부서')).toBeDisabled();
-    expect(screen.getByText(/상위 부서는 고를 수 있는 다른 부서가 없어/)).toBeInTheDocument();
+    expect(screen.getByText(/선택할 수 있는 다른 부서가 없어 상위 부서를/)).toBeInTheDocument();
   });
 
   it('부서를 고르기 전에는 상위 선택지를 조회하지 않는다', async () => {
@@ -3794,7 +3794,7 @@ describe('CommonCodeScreen — 부서 사용 중지 (C56)', () => {
     const button = within(departmentFormPane()).getByRole('button', { name: '사용 중지' });
     expect(button).toBeDisabled();
     expect(button).toHaveAccessibleDescription(
-      '사용 중지는 이미 미사용인 부서에 다시 할 수 없습니다.',
+      '이미 미사용인 부서입니다. 다시 사용 중지할 수 없습니다.',
     );
   });
 });
@@ -4324,7 +4324,7 @@ const workerDetailPane = (): HTMLElement =>
   screen.getByRole('region', { name: '작업자 상세 정보' });
 
 const findLoadedWorkerDetailPane = async (): Promise<HTMLElement> => {
-  await screen.findByRole('button', { name: /외부 시스템에서 받은 자료라/ });
+  await screen.findByRole('button', { name: /ERP에서 받은 정보라/ });
   return workerDetailPane();
 };
 
@@ -4444,7 +4444,7 @@ describe('CommonCodeScreen — 작업자 선택과 기본 정보 (C58~C63)', () 
 
     expect(
       await screen.findByRole('button', {
-        name: '외부 시스템에서 받은 자료라 여기서 수정할 수 없습니다. 원본 시스템에서 변경하세요.',
+        name: 'ERP에서 받은 정보라 여기서 수정할 수 없습니다. ERP에서 변경해 주세요.',
       }),
     ).toBeInTheDocument();
   });
@@ -4514,7 +4514,7 @@ describe('CommonCodeScreen — 작업자 선택과 기본 정보 (C58~C63)', () 
       '?tab=worker&wkr=5002',
     );
 
-    expect(await screen.findByText('연결 안 됨')).toBeInTheDocument();
+    expect(await screen.findByText('미연결')).toBeInTheDocument();
     expect(screen.queryByText('7001')).not.toBeInTheDocument();
   });
 
@@ -4642,7 +4642,7 @@ const processesRoute = (): StubRoute => ({
     }),
 });
 
-const qualificationPane = (): HTMLElement => screen.getByRole('region', { name: '자격·인증' });
+const qualificationPane = (): HTMLElement => screen.getByRole('region', { name: '자격 및 인증' });
 
 const qualificationRoutes = (items: unknown[] = savedQualifications): StubRoute[] => [
   ...workerRoutes(),
@@ -4657,14 +4657,14 @@ describe('CommonCodeScreen — 자격 조회 (C64·C75)', () => {
 
     expect(requestsTo(requests, qualificationsPath(5001))).toHaveLength(0);
     expect(screen.getByText('작업자를 선택하세요.')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: '자격·인증' })).toBeNull();
+    expect(screen.queryByRole('region', { name: '자격 및 인증' })).toBeNull();
     expect(screen.queryByRole('button', { name: '자격 추가' })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'SYN-W-0001' }));
     await screen.findByText('SYN-CERT-01');
 
     expect(requestsTo(requests, qualificationsPath(5001))).toHaveLength(1);
-    expect(screen.getByRole('region', { name: '자격·인증' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: '자격 및 인증' })).toBeInTheDocument();
   });
 
   it('공정 이름을 조회 목록에서 찾아 표에 낸다', async () => {
@@ -4705,7 +4705,7 @@ describe('CommonCodeScreen — 자격 조회 (C64·C75)', () => {
   it('자격이 0건이면 빈 상태를 낸다', async () => {
     renderScreen(qualificationRoutes([]), '?tab=worker&wkr=5001');
 
-    expect(await screen.findByText('등록된 자격·인증이 없습니다')).toBeInTheDocument();
+    expect(await screen.findByText('등록된 자격 및 인증이 없습니다')).toBeInTheDocument();
   });
 });
 
@@ -4872,7 +4872,7 @@ describe('CommonCodeScreen — 자격 편집과 저장 (C65~C68·C74)', () => {
       [...qualificationRoutes([]), replaceRoute(() => jsonResponse({ items: [] }))],
       '?tab=worker&wkr=5001',
     );
-    await screen.findByText('등록된 자격·인증이 없습니다');
+    await screen.findByText('등록된 자격 및 인증이 없습니다');
 
     await user.click(within(qualificationPane()).getByRole('button', { name: '자격 추가' }));
 
@@ -5099,7 +5099,7 @@ describe('CommonCodeScreen — 자격 편집과 저장 (C65~C68·C74)', () => {
     await user.click(screen.getByRole('button', { name: 'SYN-W-0002' }));
     await confirmDiscardSwitch(user);
 
-    expect(await screen.findByText('등록된 자격·인증이 없습니다')).toBeInTheDocument();
+    expect(await screen.findByText('등록된 자격 및 인증이 없습니다')).toBeInTheDocument();
     expect(screen.queryByText('SYN-CERT-77')).not.toBeInTheDocument();
   });
 });
@@ -5252,7 +5252,7 @@ describe('CommonCodeScreen — 나가는 중인 자격 저장의 매임과 잠�
     expect(await screen.findByText('저장했습니다')).toBeInTheDocument();
     expect(within(qualificationPane()).getByText('SYN-CERT-02')).toBeInTheDocument();
     expect(
-      within(qualificationPane()).queryByText('등록된 자격·인증이 없습니다'),
+      within(qualificationPane()).queryByText('등록된 자격 및 인증이 없습니다'),
     ).not.toBeInTheDocument();
   });
 
@@ -5526,7 +5526,7 @@ describe('CommonCodeScreen — 거래처 선택과 역할 읽기 (C15·C17·C19�
     expect(factValue(pane, '거래처코드')).toHaveTextContent('SAMPLE-PTNR-A');
     expect(within(pane).queryAllByRole('textbox')).toHaveLength(0);
     expect(within(pane).queryAllByRole('button')).toHaveLength(0);
-    expect(within(pane).queryByText(/외부 시스템에서 받은 자료라/)).toBeNull();
+    expect(within(pane).queryByText(/ERP에서 받은 정보라/)).toBeNull();
     expect(within(pane).getByRole('heading', { name: '거래처 상세 정보' })).toBeInTheDocument();
   });
 
@@ -5601,7 +5601,7 @@ describe('CommonCodeScreen — 거래처 선택과 역할 읽기 (C15·C17·C19�
       expect(within(pane).getByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
     });
     expect(within(pane).getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
-    expect(screen.queryByText('고른 거래처를 찾을 수 없습니다')).not.toBeInTheDocument();
+    expect(screen.queryByText('선택한 거래처를 찾을 수 없습니다')).not.toBeInTheDocument();
   });
 
   it('없는 거래처를 주소가 가리키면 안내만 내고 주소는 그대로 둔다', async () => {
@@ -5617,7 +5617,7 @@ describe('CommonCodeScreen — 거래처 선택과 역할 읽기 (C15·C17·C19�
       '?tab=partner&ptn=9999',
     );
 
-    expect(await screen.findByText('고른 거래처를 찾을 수 없습니다')).toBeInTheDocument();
+    expect(await screen.findByText('선택한 거래처를 찾을 수 없습니다')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '다시 시도' })).not.toBeInTheDocument();
     expect(history.search()).toBe('?tab=partner&ptn=9999');
   });
@@ -5628,7 +5628,7 @@ describe('CommonCodeScreen — 거래처 선택과 역할 읽기 (C15·C17·C19�
 
     const pane = partnerRolePane();
     expect(within(pane).getByText('샘플 역할 엑스')).toBeInTheDocument();
-    expect(within(pane).getByText('이 화면이 모르는 역할')).toBeInTheDocument();
+    expect(within(pane).getByText('알 수 없는 역할')).toBeInTheDocument();
   });
 
   it('역할 조회에 실패하면 배너를 내고 빈 상태를 함께 내지 않는다', async () => {
@@ -5750,7 +5750,7 @@ describe('CommonCodeScreen — 거래처 조건과 탭 전환 (C11·C15)', () =>
 
 const UNKNOWN_ROLE_CODE = 'SAMPLE-ROLE-X';
 
-const UNKNOWN_ROLE_LABEL = '샘플 역할 엑스 이 화면이 모르는 역할';
+const UNKNOWN_ROLE_LABEL = '샘플 역할 엑스 알 수 없는 역할';
 
 const roleCheckbox = (name: string): HTMLElement =>
   within(partnerRolePane()).getByRole('checkbox', { name });
@@ -5911,7 +5911,7 @@ describe('CommonCodeScreen — 역할 체크와 저장 (C24·C29·C30)', () => {
     );
 
     expect(notice).toBeInTheDocument();
-    expect(notice).toHaveTextContent('담당자에게 알려 주세요');
+    expect(notice).toHaveTextContent('담당자에게 문의해 주세요');
     expect(screen.queryByText(messages.save.staleToken)).not.toBeInTheDocument();
     expect(putRequests(requests)).toHaveLength(0);
   });
@@ -5941,7 +5941,7 @@ describe('CommonCodeScreen — 역할 체크와 저장 (C24·C29·C30)', () => {
     );
 
     expect(notice).toBeInTheDocument();
-    expect(notice).toHaveTextContent('담당자에게 알려 주세요');
+    expect(notice).toHaveTextContent('담당자에게 문의해 주세요');
     expect(screen.getByRole('dialog')).toBeInTheDocument();
     expect(putRequests(requests)).toHaveLength(0);
   });

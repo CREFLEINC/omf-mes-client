@@ -55,7 +55,7 @@ describe('PartnerRoleConfirmDialog — 잃는 것을 전부 밝힌다 (결정 10
   it('어휘 밖 역할에는 모르는 역할 표식이 함께 붙는다', () => {
     renderDialog();
 
-    expect(within(dialog()).getByText('이 화면이 모르는 역할')).toBeInTheDocument();
+    expect(within(dialog()).getByText('알 수 없는 역할')).toBeInTheDocument();
   });
 
   it('어휘 밖 역할의 이름과 표식이 붙어 읽히지 않는다', () => {
@@ -65,7 +65,7 @@ describe('PartnerRoleConfirmDialog — 잃는 것을 전부 밝힌다 (결정 10
       .getAllByRole('listitem')
       .map((row) => row.textContent);
 
-    expect(rows).toEqual(['고객사', '샘플 역할 엑스 이 화면이 모르는 역할']);
+    expect(rows).toEqual(['고객사', '샘플 역할 엑스 알 수 없는 역할']);
   });
 
   it('어휘 안 역할만 해제되면 그 표식이 붙지 않는다', () => {
@@ -74,7 +74,7 @@ describe('PartnerRoleConfirmDialog — 잃는 것을 전부 밝힌다 (결정 10
     const panel = dialog();
 
     expect(within(panel).getByText('고객사')).toBeInTheDocument();
-    expect(within(panel).queryByText('이 화면이 모르는 역할')).not.toBeInTheDocument();
+    expect(within(panel).queryByText('알 수 없는 역할')).not.toBeInTheDocument();
   });
 
   it('전부 해제하는 저장에서는 하나도 남지 않는다는 사실을 함께 낸다', () => {

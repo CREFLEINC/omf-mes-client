@@ -14,7 +14,7 @@ export const erpBom = {
     components: '구성품',
   },
   parent: {
-    label: '모품목 상세',
+    label: '상위 품목 상세',
     itemCode: '품목코드',
     itemName: '품목명',
     itemType: '품목 유형',
@@ -34,7 +34,7 @@ export const erpBom = {
   },
   tree: {
     item: '품목',
-    depthLimit: '더 깊은 단계는 펴지 않습니다',
+    depthLimit: '하위 단계는 더 펼치지 않습니다',
     retry: (label: string): string => `${label} 하위 구성 다시 불러오기`,
     expand: (label: string): string => `${label} 펼치기`,
     collapse: (label: string): string => `${label} 접기`,
@@ -59,7 +59,8 @@ export const erpBom = {
     parentsBeyondLast: '이 쪽에는 상위 품목이 없습니다',
     noParentsTitle: '조건에 맞는 상위 품목이 없습니다',
     noParentTitle: '상위 품목을 선택하세요.',
-    noParentDescription: '목록에서 상위 품목을 고르면 품목 · BOM 정보와 구성품을 볼 수 있습니다.',
+    noParentDescription:
+      '목록에서 상위 품목을 선택하면 품목 및 BOM 정보와 구성품을 확인할 수 있습니다.',
     noBomTitle: '이 품목에는 BOM 이 없습니다',
   },
 } as const;

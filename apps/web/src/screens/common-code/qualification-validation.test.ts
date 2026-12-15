@@ -58,7 +58,7 @@ describe('validateQualificationDraft', () => {
     const candidate = draft({ processId: '6001' });
 
     expect(validateQualificationDraft(candidate, [existing]).processId).toBe(
-      '같은 공정의 자격이 이미 있습니다. 공정을 다르게 고르거나 그 줄을 고치세요.',
+      '같은 공정의 자격이 이미 있습니다. 다른 공정을 선택하거나 기존 행을 수정해 주세요.',
     );
   });
 

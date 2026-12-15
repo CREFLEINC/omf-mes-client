@@ -27,9 +27,8 @@ export const commonCode = {
   },
   actionReasons: {
     deactivateAlreadyDone: (target: string): string =>
-      `사용 중지는 이미 미사용인 ${target}에 다시 할 수 없습니다.`,
-    deactivateNeedsSaved: (target: string): string =>
-      `사용 중지는 ${target}을 먼저 등록해야 할 수 있습니다.`,
+      `이미 미사용인 ${target}입니다. 다시 사용 중지할 수 없습니다.`,
+    deactivateNeedsSaved: (target: string): string => `${target} 등록 후 사용 중지할 수 있습니다.`,
   },
   dialog: {
     deactivateCodeGroupTitle: '코드그룹 사용 중지',
@@ -81,7 +80,7 @@ export const commonCode = {
   },
   empty: {
     beyondLastTitle: '이 쪽에는 결과가 없습니다',
-    beyondLastDescription: '첫 쪽으로 이동하세요.',
+    beyondLastDescription: '첫 쪽으로 이동해 주세요.',
   },
   values: {
     empty: '—',
@@ -100,9 +99,9 @@ export const commonCode = {
     },
     empty: {
       noneTitle: '등록된 코드그룹이 없습니다',
-      noneDescription: '「그룹 추가」로 첫 코드그룹을 등록하세요.',
+      noneDescription: '그룹 추가를 눌러 첫 코드그룹을 등록해 주세요.',
       noMatchTitle: '조건에 맞는 코드그룹이 없습니다',
-      noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
+      noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회해 주세요.',
       notSelected: '코드그룹을 선택하세요.',
       notSelectedDescription: '선택한 코드그룹의 정보와 코드값이 표시됩니다.',
     },
@@ -127,24 +126,24 @@ export const commonCode = {
     },
     values: {
       groupHeader: (code: string, name: string): string => `${code} · ${name}`,
-      noParent: '없음 (뿌리 부서)',
+      noParent: '없음 (최상위 부서)',
     },
     groupHeaderOrphan: '상위 부서가 이 쪽에 없음',
     notices: {
       deepHierarchy:
-        '3단 이상 계층이 있습니다. 이 목록은 상위–하위 2단까지만 묶어 보이므로 더 깊은 관계는 부서 정보의 상위 부서에서 확인하세요.',
+        '3단계 이상인 부서가 있습니다. 이 목록은 2단계까지만 묶어 표시하므로, 더 깊은 관계는 부서 정보의 상위 부서에서 확인해 주세요.',
     },
     empty: {
       noneTitle: '등록된 부서가 없습니다',
-      noneDescription: '「부서 추가」로 첫 부서를 등록하세요.',
+      noneDescription: '부서 추가를 눌러 첫 부서를 등록해 주세요.',
       noMatchTitle: '조건에 맞는 부서가 없습니다',
-      noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
+      noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회해 주세요.',
       notSelected: '부서를 선택하세요.',
       notSelectedDescription: '선택한 부서의 정보와 생산 창고가 표시됩니다.',
     },
     actionReasons: {
       parentNeedsOthers:
-        '상위 부서는 고를 수 있는 다른 부서가 없어 지정할 수 없습니다. 부서를 하나 더 등록하면 이 칸을 쓸 수 있습니다.',
+        '선택할 수 있는 다른 부서가 없어 상위 부서를 지정할 수 없습니다. 부서를 하나 더 등록하면 지정할 수 있습니다.',
     },
     validation: {
       required: '필수 입력 항목입니다.',
@@ -155,8 +154,7 @@ export const commonCode = {
     },
   },
   worker: {
-    readOnlyNotice:
-      '외부 시스템에서 받은 자료라 여기서 수정할 수 없습니다. 원본 시스템에서 변경하세요.',
+    readOnlyNotice: 'ERP에서 받은 정보라 여기서 수정할 수 없습니다. ERP에서 변경해 주세요.',
     fields: {
       workerNo: '사번',
       workerName: '성명',
@@ -165,24 +163,24 @@ export const commonCode = {
       department: '부서',
       status: '상태',
       appUser: '계정 연결',
-      isActive: '사용유무',
+      isActive: '사용 유무',
     },
     values: {
       appUserLinked: '연결됨',
-      appUserNotLinked: '연결 안 됨',
+      appUserNotLinked: '미연결',
       status: { EMPLOYED: '재직', ON_LEAVE: '휴직', RESIGNED: '퇴사' } as Record<string, string>,
     },
     empty: {
       noneTitle: '등록된 작업자가 없습니다',
-      noneDescription: '작업자는 외부 시스템에서 받아 옵니다. 원본 시스템을 확인하세요.',
+      noneDescription: '작업자는 ERP에서 받아옵니다. ERP에 사원이 등록되어 있는지 확인해 주세요.',
       noMatchTitle: '조건에 맞는 작업자가 없습니다',
-      noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
+      noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회해 주세요.',
       notSelected: '작업자를 선택하세요.',
-      notSelectedDescription: '선택한 작업자의 정보와 자격 · 인증이 표시됩니다.',
+      notSelectedDescription: '선택한 작업자의 정보와 자격 및 인증이 표시됩니다.',
     },
   },
   qualification: {
-    paneTitle: '자격·인증',
+    paneTitle: '자격 및 인증',
     fields: {
       process: '공정',
       certificateNo: '인증번호',
@@ -197,7 +195,7 @@ export const commonCode = {
     },
     values: {
       allProcesses: '(전체 공정)',
-      certifierNone: '지정하지 않음',
+      certifierNone: '미지정',
       period: (from: string, to: string): string => `${from} ~ ${to}`,
     },
     actions: {
@@ -209,7 +207,7 @@ export const commonCode = {
       certifierLookupLoading: '인증자 목록을 불러오는 동안에는 인증자를 변경할 수 없습니다.',
       certifierLookupFailed:
         '인증자 목록을 불러오지 못해 새 인증자를 선택할 수 없습니다. 기존 값은 유지됩니다.',
-      certifierLookupEmpty: '선택할 수 있는 활성 사용자가 없습니다.',
+      certifierLookupEmpty: '선택할 수 있는 사용 중인 사용자가 없습니다.',
     },
     dialog: {
       addTitle: '자격 추가',
@@ -217,17 +215,18 @@ export const commonCode = {
       confirm: '확인',
     },
     empty: {
-      noneTitle: '등록된 자격·인증이 없습니다',
-      noneDescription: '「자격 추가」로 첫 자격을 등록하세요.',
+      noneTitle: '등록된 자격 및 인증이 없습니다',
+      noneDescription: '자격 추가를 눌러 첫 자격을 등록해 주세요.',
     },
     loading: {
-      list: '자격·인증을 불러오는 중',
+      list: '자격 및 인증을 불러오는 중',
     },
     validation: {
       required: '필수 입력 항목입니다.',
       certificateNoTooLong: '인증번호는 100자를 넘을 수 없습니다.',
       validRangeReversed: '유효 종료는 유효 시작과 같거나 그 뒤여야 합니다.',
-      duplicatePair: '같은 공정의 자격이 이미 있습니다. 공정을 다르게 고르거나 그 줄을 고치세요.',
+      duplicatePair:
+        '같은 공정의 자격이 이미 있습니다. 다른 공정을 선택하거나 기존 행을 수정해 주세요.',
     },
   },
   partner: {
@@ -240,14 +239,14 @@ export const commonCode = {
     },
     empty: {
       noneTitle: '등록된 거래처가 없습니다',
-      noneDescription: '거래처는 외부 시스템에서 받아 옵니다. 원본 시스템을 확인하세요.',
+      noneDescription: '거래처는 ERP에서 받아옵니다. ERP에 거래처가 등록되어 있는지 확인해 주세요.',
       noMatchTitle: '조건에 맞는 거래처가 없습니다',
-      noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
+      noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회해 주세요.',
       notSelected: '거래처를 선택하세요.',
       notSelectedDescription: '선택한 거래처의 정보와 역할이 표시됩니다.',
-      notFoundTitle: '고른 거래처를 찾을 수 없습니다',
+      notFoundTitle: '선택한 거래처를 찾을 수 없습니다',
       notFoundDescription:
-        '원본 시스템에서 지워졌거나 주소의 번호가 잘못됐습니다. 좌측 목록에서 다시 고르세요.',
+        'ERP에서 삭제되었거나 주소가 잘못되었습니다. 왼쪽 목록에서 다시 선택해 주세요.',
     },
   },
   partnerRole: {
@@ -259,14 +258,15 @@ export const commonCode = {
       other: '기타',
     },
     descriptions: {
-      customer: '반품·클레임 입고 등록과 LOT 생산 이력 조회에서 고객사로 고를 수 있습니다.',
-      supplier: 'LOT 생산 이력 조회에서 공급사로 고를 수 있습니다.',
-      disposal: '「폐기 및 기타출고」와 「제품 폐기 요청」에서 폐기 업체로 고를 수 있습니다.',
+      customer: '반품·클레임 입고 등록과 LOT 생산 이력 조회에서 고객사로 선택할 수 있습니다.', // ui-check-ignore: C-13 메뉴 이름(반품·클레임 입고 등록)
+      supplier: 'LOT 생산 이력 조회에서 공급사로 선택할 수 있습니다.',
+      disposal: '폐기 및 기타출고와 제품 폐기 요청에서 폐기 업체로 선택할 수 있습니다.',
     },
-    unknownBadge: '이 화면이 모르는 역할',
-    unknownNote: '목록에 없는 역할은 저장할 때 빠집니다. 빠진 역할은 여기서 다시 붙일 수 없습니다.',
+    unknownBadge: '알 수 없는 역할',
+    unknownNote:
+      '목록에 없는 역할은 저장할 때 제외됩니다. 제외된 역할은 이 화면에서 다시 지정할 수 없습니다.',
     saveTokenUnavailable:
-      '저장에 필요한 정보가 없어 지금은 저장할 수 없습니다. 담당자에게 알려 주세요.',
+      '저장에 필요한 정보가 없어 지금은 저장할 수 없습니다. 담당자에게 문의해 주세요.',
     dialog: {
       title: '거래처 역할 해제',
       question: '이 역할을 해제하고 저장하시겠습니까?',
@@ -290,8 +290,8 @@ export const commonCode = {
       editTitle: '코드값 수정',
     },
     actionReasons: {
-      addNeedsGroup: '코드값 추가는 좌측에서 코드그룹을 고른 뒤에 할 수 있습니다.',
-      deactivateAlreadyDone: '사용 중지는 이미 미사용인 코드값에 다시 할 수 없습니다.',
+      addNeedsGroup: '왼쪽에서 코드그룹을 선택한 뒤 코드값을 추가할 수 있습니다.',
+      deactivateAlreadyDone: '이미 미사용인 코드값입니다. 다시 사용 중지할 수 없습니다.',
     },
     loading: {
       list: '코드값 목록을 불러오는 중',
@@ -300,7 +300,7 @@ export const commonCode = {
     notices: {
       sortWithinPage: '정렬은 현재 쪽 안에서만 적용됩니다.',
       duplicateDisplayOrder:
-        '정렬 순서가 같은 코드값이 있습니다. 같은 값끼리는 코드 순으로 보입니다.',
+        '정렬 순서가 같은 코드값이 있습니다. 순서가 같으면 코드 순으로 표시됩니다.',
     },
     fields: {
       code: '코드',
@@ -317,14 +317,14 @@ export const commonCode = {
       displayOrder: '정렬 순서를 입력하세요',
     },
     empty: {
-      groupNotSelected: '좌측에서 코드그룹을 먼저 고르세요',
+      groupNotSelected: '왼쪽에서 코드그룹을 먼저 선택하세요',
       noneTitle: '이 코드그룹에 등록된 코드값이 없습니다',
-      noneDescription: '「코드값 추가」로 첫 코드값을 등록하세요.',
+      noneDescription: '코드값 추가를 눌러 첫 코드값을 등록해 주세요.',
       noMatchTitle: '조건에 맞는 코드값이 없습니다',
-      noMatchDescription: '「미사용 포함」을 켜면 미사용 코드값도 보입니다.',
-      notSelected: '위 목록에서 코드값을 먼저 고르세요',
+      noMatchDescription: '미사용 포함을 선택하면 미사용 코드값도 표시됩니다.',
+      notSelected: '위 목록에서 코드값을 먼저 선택하세요',
       beyondLastTitle: '이 쪽에는 결과가 없습니다',
-      beyondLastDescription: '첫 쪽으로 이동하세요.',
+      beyondLastDescription: '첫 쪽으로 이동해 주세요.',
     },
     values: {
       period: (from: string, to: string): string => `${from} ~ ${to}`,
@@ -336,7 +336,7 @@ export const commonCode = {
       codeNameBlank: '코드명은 공백만으로 지정할 수 없습니다.',
       codeTooLong: '코드는 50자를 넘을 수 없습니다.',
       codeNameTooLong: '코드명은 200자를 넘을 수 없습니다.',
-      displayOrderInvalid: '정렬 순서는 정수로 입력하세요.',
+      displayOrderInvalid: '정렬 순서는 정수로 입력해 주세요.',
       effectiveRangeReversed: '유효 종료는 유효 시작과 같거나 그 뒤여야 합니다.',
     },
     dialog: {

@@ -231,7 +231,7 @@ describe('DispatchHistoryScreen', () => {
     setup();
 
     await dispatchPane().findByText('WO-20261021-001');
-    expect(t.zaloSummary(2, 1, 0, 0, 3)).toBe('성공 2, 실패 1, 대기 0, 만료 0, 번호없음 3');
+    expect(t.zaloSummary(2, 1, 0, 0, 3)).toBe('성공 2, 실패 1, 대기 0, 만료 0, 번호 없음 3');
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     await user.click(screen.getByRole('combobox', { name: t.filters.departmentSelect }));
     expect(await screen.findByRole('option', { name: '생산1팀 (D-PRD1)' })).toBeInTheDocument();

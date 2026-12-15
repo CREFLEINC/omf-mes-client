@@ -72,7 +72,7 @@ describe('단말 등록 코드 전달', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '등록 코드 복사' }));
     expect(
-      await screen.findByText('복사하지 못했습니다. 브라우저의 클립보드 권한을 확인하세요.'),
+      await screen.findByText('복사하지 못했습니다. 브라우저의 클립보드 권한을 확인해 주세요.'),
     ).toBeInTheDocument();
     expect(screen.queryByText(t.token.copied)).toBeNull();
     expect(screen.queryByText(t.token.copyUnavailable)).toBeNull();

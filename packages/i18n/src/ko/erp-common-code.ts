@@ -49,6 +49,6 @@ export const erpCommonCode = {
     beyondLastTitle: '이 쪽에는 코드값이 없습니다',
     noMatchTitle: '조건에 맞는 코드그룹이 없습니다',
     pickTitle: '코드그룹을 선택하세요.',
-    pickDescription: '목록에서 코드그룹을 고르면 그 그룹의 정보와 코드값을 볼 수 있습니다.',
+    pickDescription: '목록에서 코드그룹을 선택하면 그룹 정보와 코드값을 확인할 수 있습니다.',
   },
 } as const;

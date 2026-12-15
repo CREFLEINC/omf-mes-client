@@ -95,7 +95,7 @@ export const erpPurchaseOrder = {
     title: '조건에 맞는 구매발주가 없습니다',
     beyondTitle: '이 쪽에는 구매발주가 없습니다',
     notSelectedTitle: '구매발주를 선택하세요.',
-    notSelectedDescription: '목록에서 구매발주를 고르면 발주 정보와 품목을 볼 수 있습니다.',
+    notSelectedDescription: '목록에서 구매발주를 선택하면 발주 정보와 품목을 확인할 수 있습니다.',
     linesTitle: '품목이 없습니다',
   },
   loading: '구매발주를 불러오는 중',

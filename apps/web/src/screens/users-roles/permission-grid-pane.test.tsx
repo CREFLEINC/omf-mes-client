@@ -89,7 +89,7 @@ describe('PermissionGridPane 표', () => {
       within(pane())
         .getAllByRole('checkbox')
         .map((box) => box.getAttribute('aria-label'))
-        .filter((name) => !(name ?? '').includes('묶음 전체')),
+        .filter((name) => !(name ?? '').includes('그룹 전체')),
     ).toEqual([
       'SYN-ROLE-01 · 합성 권한 하나 · 부여됨',
       'SYN-ROLE-01 · 합성 권한 둘 · 부여되지 않음',
@@ -185,9 +185,7 @@ describe('PermissionGridPane 저장', () => {
     renderPane({ isDirty: false });
 
     expect(within(pane()).getByRole('button', { name: '저장' })).toBeDisabled();
-    expect(
-      within(pane()).getByText('저장은 변경된 내용이 있을 때 누를 수 있습니다.'),
-    ).toBeInTheDocument();
+    expect(within(pane()).getByText('변경된 내용이 없어 저장할 수 없습니다.')).toBeInTheDocument();
   });
 
   it('고친 것이 있으면 저장을 누를 수 있다', async () => {
@@ -304,7 +302,7 @@ describe('PermissionGridPane 업무 묶음', () => {
     const onSetGroup = vi.fn<(codes: readonly string[], grant: boolean) => void>();
     const { user } = renderPane({ onSetGroup });
 
-    const box = within(pane()).getByRole('checkbox', { name: /자재·창고 · 묶음 전체/ });
+    const box = within(pane()).getByRole('checkbox', { name: /자재·창고 · 그룹 전체/ });
     expect(box).toHaveProperty('indeterminate', true);
 
     await user.click(box);

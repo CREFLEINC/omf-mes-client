@@ -30,14 +30,14 @@ export const usersRoles = {
     saveScopes: '저장',
   },
   actionReasons: {
-    statusLookupLoading: '재직 상태 목록을 불러오는 동안에는 재직 상태를 고를 수 없습니다.',
+    statusLookupLoading: '재직 상태 목록을 불러오는 중이라 재직 상태를 선택할 수 없습니다.',
     statusLookupFailed:
       '재직 상태 목록을 불러오지 못했습니다. 다른 정보는 저장할 수 있으며 기존 재직 상태는 유지됩니다.',
-    statusLookupEmpty: '등록된 재직 상태가 없어 재직 상태를 고를 수 없습니다.',
-    deactivateRoleAlreadyDone: '사용 중지는 이미 미사용인 역할에 다시 할 수 없습니다.',
-    saveNoChanges: '저장은 변경된 내용이 있을 때 누를 수 있습니다.',
-    addRoleNoInput: '역할 추가는 입력한 내용이 있을 때 누를 수 있습니다.',
-    dataScopeTargetRequired: '확인은 사업부와 공장 중 적어도 하나를 고른 뒤에 누를 수 있습니다.',
+    statusLookupEmpty: '등록된 재직 상태가 없어 재직 상태를 선택할 수 없습니다.',
+    deactivateRoleAlreadyDone: '이미 사용 중지된 역할입니다.',
+    saveNoChanges: '변경된 내용이 없어 저장할 수 없습니다.',
+    addRoleNoInput: '입력한 내용이 없어 역할을 추가할 수 없습니다.',
+    dataScopeTargetRequired: '사업부와 공장 중 하나 이상을 선택해 주세요.',
     dataScopeDuplicate: '이미 등록된 접근 범위와 중복되지 않도록 선택해 주세요.',
   },
   dialog: {
@@ -65,11 +65,11 @@ export const usersRoles = {
     temporaryPasswordLead:
       '비밀번호는 이번에만 확인할 수 있습니다. 창을 닫기 전에 사용자에게 전달해 주세요.',
     temporaryPasswordNextLogin:
-      '이 임시 비밀번호로 로그인하면 새 비밀번호로 바꾸는 화면이 먼저 나옵니다.',
+      '이 임시 비밀번호로 로그인하면 비밀번호 변경 화면이 먼저 표시됩니다.',
     temporaryPasswordLabel: '임시 비밀번호',
     temporaryPasswordCopy: '임시 비밀번호 복사',
     temporaryPasswordCopied: '임시 비밀번호를 복사했습니다.',
-    temporaryPasswordCopyFailed: '복사하지 못했습니다. 브라우저의 클립보드 권한을 확인하세요.',
+    temporaryPasswordCopyFailed: '복사하지 못했습니다. 브라우저의 클립보드 권한을 확인해 주세요.',
   },
   optionsTruncated: '선택 목록이 일부만 표시됩니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
   optionsLoadFailed: '선택 목록을 불러오지 못했습니다. 지금 저장된 값만 표시됩니다.',
@@ -99,7 +99,7 @@ export const usersRoles = {
   loading: {
     users: '사용자 목록을 불러오는 중',
     userDetail: '사용자 정보를 불러오는 중',
-    roleAssign: '역할 부여분을 불러오는 중',
+    roleAssign: '부여된 역할을 불러오는 중',
     dataScopes: '데이터 접근 범위를 불러오는 중',
     roles: '역할 목록을 불러오는 중',
     roleDetail: '역할 정보를 불러오는 중',
@@ -107,7 +107,7 @@ export const usersRoles = {
   },
   empty: {
     beyondLastTitle: '이 쪽에는 결과가 없습니다',
-    beyondLastDescription: '첫 쪽으로 이동하세요.',
+    beyondLastDescription: '첫 쪽으로 이동해 주세요.',
   },
   values: {
     empty: '—',
@@ -140,22 +140,22 @@ export const usersRoles = {
     departmentNone: '미지정',
     empty: {
       noneTitle: '등록된 사용자가 없습니다',
-      noneDescription: '「사용자 추가」로 첫 사용자를 등록하세요.',
+      noneDescription: '사용자 추가를 눌러 첫 사용자를 등록해 주세요.',
       noMatchTitle: '조건에 맞는 사용자가 없습니다',
-      noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
+      noMatchDescription: '조회 조건을 변경하거나 초기화한 뒤 다시 조회해 주세요.',
       notSelected: '왼쪽 목록에서 사용자를 선택하세요',
     },
     validation: {
       required: '필수 입력 항목입니다.',
-      loginIdBlank: '로그인 아이디는 공백만으로 지정할 수 없습니다.',
-      userNameBlank: '이름은 공백만으로 지정할 수 없습니다.',
+      loginIdBlank: '로그인 아이디는 공백만 입력할 수 없습니다.',
+      userNameBlank: '이름은 공백만 입력할 수 없습니다.',
       loginIdTooLong: '로그인 아이디는 100자를 넘을 수 없습니다.',
       userNameTooLong: '이름은 200자를 넘을 수 없습니다.',
       emailTooLong: '이메일은 200자를 넘을 수 없습니다.',
-      emailFormat: '이메일 형식이 아닙니다. 「이름@도메인」 형태로 입력하세요.',
-      phoneFormat: '베트남 휴대전화 번호 형식이 아닙니다 (예: 0912 345 678)',
+      emailFormat: '이메일 형식이 올바르지 않습니다. 이름@도메인 형식으로 입력해 주세요.',
+      phoneFormat: '베트남 휴대전화번호 형식으로 입력해 주세요(예: 0912 345 678).',
       initialPasswordWeak: (minLength: number): string =>
-        `초기 비밀번호는 숫자와 알파벳을 함께 넣어 ${String(minLength)}자 이상이어야 합니다.`,
+        `초기 비밀번호는 숫자와 영문을 섞어 ${String(minLength)}자 이상으로 입력해 주세요.`,
     },
   },
   role: {
@@ -170,24 +170,24 @@ export const usersRoles = {
       roleName: '역할명을 입력하세요',
       description: '설명을 입력하세요',
     },
-    codeInUse: '사용 중인 코드는 바꿀 수 없습니다.',
+    codeInUse: '사용 중인 코드는 수정할 수 없습니다.',
     empty: {
       noneTitle: '등록된 역할이 없습니다',
-      noneDescription: '「역할 추가」로 첫 역할을 등록하세요.',
+      noneDescription: '역할 추가를 눌러 첫 역할을 등록해 주세요.',
       noMatchTitle: '조건에 맞는 역할이 없습니다',
-      noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
+      noMatchDescription: '조회 조건을 변경하거나 초기화한 뒤 다시 조회해 주세요.',
     },
     validation: {
       required: '필수 입력 항목입니다.',
-      roleCodeBlank: '역할 코드는 공백만으로 지정할 수 없습니다.',
-      roleNameBlank: '역할명은 공백만으로 지정할 수 없습니다.',
+      roleCodeBlank: '역할 코드는 공백만 입력할 수 없습니다.',
+      roleNameBlank: '역할명은 공백만 입력할 수 없습니다.',
       roleCodeTooLong: '역할 코드는 50자를 넘을 수 없습니다.',
       roleNameTooLong: '역할명은 200자를 넘을 수 없습니다.',
     },
   },
   permission: {
     editNote:
-      '칸을 눌러 권한을 주거나 거둔 뒤 저장하세요. 저장은 이 역할의 권한 전체를 한 번에 바꿉니다.',
+      '칸을 눌러 권한을 부여하거나 해제한 뒤 저장해 주세요. 저장하면 이 역할의 권한 전체가 한 번에 변경됩니다.',
     columns: {
       granted: '권한 부여',
       name: '기능명',
@@ -196,7 +196,7 @@ export const usersRoles = {
     tableCaption: (roleLabel: string) => `${roleLabel} 역할의 기능 권한`,
     selectAll: '모든 권한 선택',
     clearAll: '모든 권한 해제',
-    groupSelectAll: '묶음 전체',
+    groupSelectAll: '그룹 전체',
     platforms: { W: 'WEB', P: 'POP', M: 'PDA' } as Record<string, string>,
     groupCount: (granted: number, total: number): string => `${String(granted)} / ${String(total)}`,
     groupCountLabel: (granted: number, total: number): string =>
@@ -211,29 +211,30 @@ export const usersRoles = {
         '06': '기준정보',
         CO: '공통',
       } as Record<string, string | undefined>,
-      ungrouped: '묶음 없음',
+      ungrouped: '그룹 없음',
       unlisted: '목록에 없는 권한',
     },
-    unlistedNotice: '목록에 없는 권한이 이 역할에 남아 있습니다. 그대로 저장하면 빠질 수 있습니다.',
+    unlistedNotice:
+      '목록에 없는 권한이 이 역할에 남아 있습니다. 그대로 저장하면 해당 권한이 해제될 수 있습니다.',
     lastAdmin: {
-      title: '이 권한을 가진 사람이 없어집니다',
+      title: '이 권한을 가진 사용자가 없어집니다',
       description:
-        '「사용자·역할·권한 관리」 권한을 가진 사람이 한 명도 남지 않아 저장하지 않았습니다. 다른 역할에 이 권한을 먼저 준 뒤 다시 거두세요.',
+        '사용자 역할 권한 관리 권한을 가진 사용자가 한 명도 남지 않아 저장하지 않았습니다. 다른 역할에 이 권한을 먼저 부여한 뒤 다시 해제해 주세요.',
     },
     granted: '부여됨',
     notGranted: '부여되지 않음',
     empty: {
       none: '부여할 수 있는 기능 권한이 없습니다',
-      noneDescription: '권한 목록을 불러오지 못했거나 비어 있습니다. 잠시 뒤 다시 조회하세요.',
+      noneDescription: '권한 목록을 불러오지 못했거나 비어 있습니다. 잠시 후 다시 조회해 주세요.',
     },
   },
   assign: {
     empty: {
-      none: '고를 수 있는 역할이 없습니다',
+      none: '선택할 수 있는 역할이 없습니다',
       noneDescription: '역할이 등록되면 여기에서 부여할 수 있습니다.',
     },
     lockedInactiveNote:
-      '미사용 역할은 이미 부여돼 있어 목록에 남아 있습니다. 여기에서는 바꿀 수 없습니다.',
+      '이미 부여된 미사용 역할이라 목록에 표시됩니다. 여기에서는 변경할 수 없습니다.',
   },
   scope: {
     fields: {
@@ -256,7 +257,7 @@ export const usersRoles = {
     dialog: {
       addTitle: '접근 범위 추가',
       editTitle: '접근 범위 수정',
-      addLead: '추가할 사업부와 공장을 선택하세요.',
+      addLead: '추가할 사업부와 공장을 선택해 주세요.',
       allBusinessUnits: '사업부 선택',
       allPlants: '공장 선택',
       add: '추가',
@@ -265,25 +266,25 @@ export const usersRoles = {
     hint: '선택한 사업부와 공장의 데이터에 접근할 수 있습니다.',
     empty: {
       none: '지정된 범위가 없습니다',
-      noneDescription: '모든 공장의 자료를 볼 수 있습니다.',
+      noneDescription: '모든 공장의 데이터를 볼 수 있습니다.',
     },
   },
   statusChips: {
     label: '재직 상태',
     filterOn: (label: string): string => `${label}만 보기`,
-    filterOff: (label: string): string => `${label} 거르기 해제`,
+    filterOff: (label: string): string => `${label} 필터 해제`,
   },
   pickUser: {
     title: '사용자를 선택하세요.',
-    hint: '선택한 사용자의 상세 정보 · 역할 · 데이터 접근 범위가 표시됩니다.',
+    hint: '선택한 사용자의 상세 정보, 역할, 데이터 접근 범위가 표시됩니다.',
     noUsersTitle: '표시할 사용자가 없습니다.',
-    noUsersHint: '조회 조건을 바꾸거나 사용자를 추가하세요.',
+    noUsersHint: '조회 조건을 변경하거나 사용자를 추가해 주세요.',
   },
   pickRole: {
     title: '역할을 선택해 주세요.',
     hint: '선택한 역할의 정보와 권한을 확인할 수 있습니다.',
     noRolesTitle: '표시할 역할이 없습니다.',
-    noRolesHint: '조회 조건을 바꾸거나 역할을 추가하세요.',
+    noRolesHint: '조회 조건을 변경하거나 역할을 추가해 주세요.',
   },
   discard: {
     title: '저장되지 않은 변경 사항',
@@ -314,7 +315,7 @@ export const usersRoles = {
     unlinkConfirmTitle: '작업자 연결 해제',
     unlinkCaption: '연결된 작업자',
     unlinkImpact: '연결 해제 후에는 이 계정으로 수입검사 판정을 저장할 수 없습니다.',
-    linkedToast: (summary: string): string => `작업자를 연결했습니다 — ${summary}`,
+    linkedToast: (summary: string): string => `작업자를 연결했습니다. ${summary}`,
     unlinkedToast: '작업자 연결을 해제했습니다.',
     notFound: '해당 사번의 재직 중인 작업자를 찾을 수 없습니다.',
     linkedElsewhere: '이미 다른 계정에 연결된 사번입니다.',

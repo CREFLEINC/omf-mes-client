@@ -94,7 +94,7 @@ describe('toPermissionGroups', () => {
         [],
       );
 
-      expect(groups.map((group) => group.label)).toEqual(['자재·창고', '묶음 없음']);
+      expect(groups.map((group) => group.label)).toEqual(['자재·창고', '그룹 없음']);
     });
   });
 

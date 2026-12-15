@@ -50,7 +50,7 @@ export const erpSalesOrder = {
     withCount: (label: string, count: number): string => `${label} ${String(count)}`,
     status: {
       NOT_STARTED: '출하 전',
-      PARTIAL: '일부 출하',
+      PARTIAL: '부분 출하',
       COMPLETED: '출하 완료',
       CANCELLED: '취소',
     },
@@ -67,11 +67,11 @@ export const erpSalesOrder = {
     title: '조건에 맞는 수주가 없습니다',
     beyondTitle: '이 쪽에는 수주가 없습니다',
     notSelectedTitle: '수주를 선택하세요.',
-    notSelectedDescription: '목록에서 수주를 고르면 수주 정보와 품목을 볼 수 있습니다.',
+    notSelectedDescription: '목록에서 수주를 선택하면 수주 정보와 품목을 확인할 수 있습니다.',
     linesTitle: '품목이 없습니다',
   },
   loading: '수주를 불러오는 중',
   listLoadFailedTitle: '수주 목록을 불러오지 못했습니다',
   detailLoadFailedTitle: '수주 상세를 불러오지 못했습니다',
-  loadFailedDescription: '잠시 후 다시 시도하세요. 계속되면 관리자에게 문의하세요.',
+  loadFailedDescription: '잠시 후 다시 시도해 주세요. 계속되면 관리자에게 문의해 주세요.',
 } as const;

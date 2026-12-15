@@ -165,7 +165,7 @@ describe('CodeValueListPane — 안내', () => {
     const { onSelect, user } = renderPane({ codeValues: duplicated });
 
     expect(
-      screen.getByText('정렬 순서가 같은 코드값이 있습니다. 같은 값끼리는 코드 순으로 보입니다.'),
+      screen.getByText('정렬 순서가 같은 코드값이 있습니다. 순서가 같으면 코드 순으로 표시됩니다.'),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'SYN-CV-01' }));
@@ -176,7 +176,9 @@ describe('CodeValueListPane — 안내', () => {
     renderPane();
 
     expect(
-      screen.queryByText('정렬 순서가 같은 코드값이 있습니다. 같은 값끼리는 코드 순으로 보입니다.'),
+      screen.queryByText(
+        '정렬 순서가 같은 코드값이 있습니다. 순서가 같으면 코드 순으로 표시됩니다.',
+      ),
     ).not.toBeInTheDocument();
   });
 });
@@ -185,7 +187,7 @@ describe('CodeValueListPane — 상태 갈래', () => {
   it('그룹을 고르기 전에는 안내와 추가 자리만 내고 표·확인칸을 두지 않는다', () => {
     renderPane({ isGroupSelected: false, codeValues: [] });
 
-    expect(screen.getByText('좌측에서 코드그룹을 먼저 고르세요')).toBeInTheDocument();
+    expect(screen.getByText('왼쪽에서 코드그룹을 먼저 선택하세요')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '코드값 추가' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();

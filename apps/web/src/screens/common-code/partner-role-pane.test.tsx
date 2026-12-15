@@ -13,7 +13,7 @@ const CHOICES = toPartnerRoleChoices(partnerRoleFixtures, BASELINE);
 
 const UNKNOWN_CODE = 'SAMPLE-ROLE-X';
 
-const UNKNOWN_LABEL = '샘플 역할 엑스 이 화면이 모르는 역할';
+const UNKNOWN_LABEL = '샘플 역할 엑스 알 수 없는 역할';
 
 const renderPane = (overrides: Partial<PartnerRolePaneProps> = {}) => {
   const props: PartnerRolePaneProps = {
@@ -70,7 +70,7 @@ describe('PartnerRolePane — 기본 정보는 고칠 수 없다 (결정 12)', (
     expect(
       within(detailPane()).getByRole('heading', { name: '거래처 상세 정보' }),
     ).toBeInTheDocument();
-    expect(within(detailPane()).queryByText(/외부 시스템에서 받은 자료라/)).toBeNull();
+    expect(within(detailPane()).queryByText(/ERP에서 받은 정보라/)).toBeNull();
   });
 
   it('거래처코드와 거래처명을 그대로 낸다', () => {
@@ -164,13 +164,13 @@ describe('PartnerRolePane — 역할 체크칸', () => {
   it('어휘 안의 역할에는 모르는 역할 표식이 붙지 않는다', () => {
     renderPane();
 
-    expect(within(rolePane()).getAllByText('이 화면이 모르는 역할')).toHaveLength(1);
+    expect(within(rolePane()).getAllByText('알 수 없는 역할')).toHaveLength(1);
   });
 
   it('어휘 밖 역할에 저장하면 해제된다는 안내가 보이고 그 칸에 이어져 있다', () => {
     renderPane();
 
-    const note = within(rolePane()).getByText(/목록에 없는 역할은 저장할 때 빠집니다/);
+    const note = within(rolePane()).getByText(/목록에 없는 역할은 저장할 때 제외됩니다/);
 
     expect(roleCheckbox(UNKNOWN_LABEL).getAttribute('aria-describedby')).toBe(
       note.getAttribute('id'),
@@ -184,11 +184,11 @@ describe('PartnerRolePane — 역할 체크칸', () => {
     const pane = within(rolePane());
     expect(pane.getByRole('heading', { name: '거래처 역할' })).toHaveClass('subsection-title');
     const texts = [
-      '반품·클레임 입고 등록과 LOT 생산 이력 조회에서 고객사로 고를 수 있습니다.',
-      'LOT 생산 이력 조회에서 공급사로 고를 수 있습니다.',
-      '「폐기 및 기타출고」와 「제품 폐기 요청」에서 폐기 업체로 고를 수 있습니다.',
+      '반품·클레임 입고 등록과 LOT 생산 이력 조회에서 고객사로 선택할 수 있습니다.',
+      'LOT 생산 이력 조회에서 공급사로 선택할 수 있습니다.',
+      '폐기 및 기타출고와 제품 폐기 요청에서 폐기 업체로 선택할 수 있습니다.',
     ];
-    const tips = pane.getAllByRole('button', { name: /고를 수 있습니다\.$/ });
+    const tips = pane.getAllByRole('button', { name: /선택할 수 있습니다\.$/ });
     expect(tips.map((tip) => tip.getAttribute('aria-label'))).toEqual(texts);
     for (const text of texts) expect(pane.queryByText(text)).toBeNull();
     expect(
@@ -203,7 +203,7 @@ describe('PartnerRolePane — 역할 체크칸', () => {
 
     await user.click(
       within(rolePane()).getByRole('button', {
-        name: '반품·클레임 입고 등록과 LOT 생산 이력 조회에서 고객사로 고를 수 있습니다.',
+        name: '반품·클레임 입고 등록과 LOT 생산 이력 조회에서 고객사로 선택할 수 있습니다.',
       }),
     );
 

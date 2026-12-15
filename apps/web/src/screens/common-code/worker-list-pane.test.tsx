@@ -141,7 +141,7 @@ describe('WorkerListPane — 빈 상태와 실패', () => {
     renderPane({ workers: [], pageView: toPageView({ page: 1, size: 50, total: 0 }, 0) });
 
     expect(screen.getByText('등록된 작업자가 없습니다')).toBeInTheDocument();
-    expect(screen.getByText(/원본 시스템을 확인하세요/)).toBeInTheDocument();
+    expect(screen.getByText(/ERP에 사원이 등록되어 있는지 확인해 주세요/)).toBeInTheDocument();
   });
 
   it('조건이 걸린 0건에는 초기화 길을 함께 낸다', () => {

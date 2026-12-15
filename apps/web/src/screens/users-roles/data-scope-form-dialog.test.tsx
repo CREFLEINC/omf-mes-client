@@ -50,7 +50,7 @@ describe('DataScopeFormDialog', () => {
     renderDialog();
 
     expect(
-      screen.getByRole('button', { name: '추가할 사업부와 공장을 선택하세요.' }),
+      screen.getByRole('button', { name: '추가할 사업부와 공장을 선택해 주세요.' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '추가' })).toBeInTheDocument();
   });
@@ -59,7 +59,7 @@ describe('DataScopeFormDialog', () => {
     renderDialog({ isNew: false, draft: { ...emptyDraft, businessUnitId: '2001' } });
 
     expect(
-      screen.queryByRole('button', { name: '추가할 사업부와 공장을 선택하세요.' }),
+      screen.queryByRole('button', { name: '추가할 사업부와 공장을 선택해 주세요.' }),
     ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '변경 적용' })).toBeInTheDocument();
   });

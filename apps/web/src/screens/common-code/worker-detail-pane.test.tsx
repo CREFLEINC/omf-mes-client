@@ -56,15 +56,13 @@ describe('WorkerDetailPane — 쓰기 경로가 없다 (결정 9)', () => {
     renderPane();
 
     const tip = screen.getByRole('button', {
-      name: '외부 시스템에서 받은 자료라 여기서 수정할 수 없습니다. 원본 시스템에서 변경하세요.',
+      name: 'ERP에서 받은 정보라 여기서 수정할 수 없습니다. ERP에서 변경해 주세요.',
     });
     const title = screen.getByRole('heading', { name: '작업자 상세 정보' });
     expect(title.contains(tip)).toBe(false);
     expect(title.parentElement?.contains(tip)).toBe(true);
     expect(
-      screen.queryByText(
-        '외부 시스템에서 받은 자료라 여기서 수정할 수 없습니다. 원본 시스템에서 변경하세요.',
-      ),
+      screen.queryByText('ERP에서 받은 정보라 여기서 수정할 수 없습니다. ERP에서 변경해 주세요.'),
     ).toBeNull();
   });
 });
@@ -126,11 +124,11 @@ describe('WorkerDetailPane — 값 표기', () => {
 
   it('사용유무는 사용·미사용 라벨로 낸다', () => {
     const { unmount } = renderPane({ worker: { ...workerFixtures[0]!, isActive: true } });
-    expect(screen.getByLabelText('사용유무')).toHaveTextContent('사용');
+    expect(screen.getByLabelText('사용 유무')).toHaveTextContent('사용');
     unmount();
 
     renderPane({ worker: { ...workerFixtures[0]!, isActive: false } });
-    expect(screen.getByLabelText('사용유무')).toHaveTextContent('미사용');
+    expect(screen.getByLabelText('사용 유무')).toHaveTextContent('미사용');
   });
 
   it('모르는 상태 코드는 원본 문자열 그대로 낸다', () => {
@@ -156,7 +154,7 @@ describe('WorkerDetailPane — 값 표기', () => {
   it('계정이 없으면 연결 안 됨이다', () => {
     renderPane({ worker: workerFixtures[1]! });
 
-    expect(screen.getByText('연결 안 됨')).toBeInTheDocument();
+    expect(screen.getByText('미연결')).toBeInTheDocument();
   });
 
   it('사용 여부를 값으로 낸다', () => {

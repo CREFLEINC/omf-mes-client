@@ -29,9 +29,9 @@ export const erpProductionOrder = {
     statusSelect: '상태 선택',
     plannedStartDateFrom: '계획 시작일(부터)',
     plannedStartDateTo: '계획 시작일(까지)',
-    itemPlaceholder: '품목을 검색해 고르세요',
+    itemPlaceholder: '품목을 검색해 선택하세요',
     itemClear: '품목 지우기',
-    itemPick: '고르기',
+    itemPick: '선택',
     chip: (label: string, value: string): string => `${label}: ${value}`,
   },
   progress: {
@@ -54,7 +54,7 @@ export const erpProductionOrder = {
     loadingName: '불러오는 중',
     failedName: '불러오지 못함',
     reworkYes: '예',
-    reworkNo: '아니오',
+    reworkNo: '아니요',
     qtyWithUom: (qty: string, uom: string): string => `${qty} ${uom}`,
   },
   empty: {
@@ -63,5 +63,5 @@ export const erpProductionOrder = {
   },
   loading: 'ERP W/O 를 불러오는 중',
   listLoadFailedTitle: 'ERP W/O 목록을 불러오지 못했습니다',
-  loadFailedDescription: '잠시 후 다시 시도하세요. 계속되면 관리자에게 문의하세요.',
+  loadFailedDescription: '잠시 후 다시 시도해 주세요. 계속되면 관리자에게 문의해 주세요.',
 } as const;

@@ -91,7 +91,7 @@ describe('QualificationFormDialog — 입력칸 (C73)', () => {
   });
 
   it('인증자 목록이 비면 선택만 막고 문장은 내지 않는다', () => {
-    const empty = '선택할 수 있는 활성 사용자가 없습니다.';
+    const empty = '선택할 수 있는 사용 중인 사용자가 없습니다.';
     renderDialog({ certifierOptions: [], certifierDisabledReason: empty });
 
     expect(screen.getByLabelText('인증자')).toBeDisabled();
