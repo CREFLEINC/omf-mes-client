@@ -2,7 +2,6 @@ import {
   AlertBanner,
   Button,
   Chip,
-  DatePicker,
   Dialog,
   Icon,
   Skeleton,
@@ -10,6 +9,7 @@ import {
   TextField,
   useToast,
 } from '@crefle/web-ui';
+import { DatePicker } from '../../patterns/date-picker';
 import { isForbidden } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';

@@ -1,13 +1,5 @@
-import {
-  AlertBanner,
-  Button,
-  Chip,
-  DatePicker,
-  Dialog,
-  Icon,
-  IconButton,
-  TextField,
-} from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, Dialog, Icon, IconButton, TextField } from '@crefle/web-ui';
+import { DatePicker } from '../../patterns/date-picker';
 import type {
   components,
   InspectionLotForward,

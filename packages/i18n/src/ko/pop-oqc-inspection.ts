@@ -178,7 +178,7 @@ export const popOqcInspection = {
       requestedAt: '의뢰 일시',
     },
     lotsReplacedHeading: '교체로 빠진 LOT — 판정 대상 아님',
-    appliedNone: '적용 검사 없음',
+    appliedNone: '아직 검사 회차 없음',
     form: {
       heading: (seqNo: number): string => `${String(seqNo)}회차 검사 결과 등록`,
       reinspectHeading: (seqNo: number): string => `${String(seqNo)}회차 재검사 결과 등록`,

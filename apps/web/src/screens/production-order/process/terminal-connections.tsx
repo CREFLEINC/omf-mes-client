@@ -11,6 +11,7 @@ import type { OrderWorkOrder } from './queries';
 import type { SectionCheck } from './release-checks';
 
 const c = messages.erpWorkOrderFlow.process.release.checks;
+const tt = messages.erpWorkOrderFlow.process.release.view.terminals;
 
 type TerminalDirectory = ReturnType<typeof useTerminalDirectory>;
 
@@ -70,7 +71,7 @@ export const useTerminalDirectory = (plantId: number | null | undefined) => {
 export const TERMINAL_SCREEN_PATH = '/system/terminal-process-map';
 
 const terminalStatusText = (statusCode: string): string =>
-  statusCode === 'RUNNING' ? '가동 중' : statusCode === 'STOPPED' ? '정지' : statusCode;
+  statusCode === 'RUNNING' ? tt.running : statusCode === 'STOPPED' ? tt.stopped : statusCode;
 
 export const terminalCheckOf = (
   directory: TerminalDirectory,
@@ -119,19 +120,19 @@ export const TerminalConnections = ({
   const target = (
     <dl className="erp-wo-terminal-target">
       <div>
-        <dt>공정</dt>
-        <dd>{workOrder.operationName || '공정 정보 확인 필요'}</dd>
+        <dt>{tt.operation}</dt>
+        <dd>{workOrder.operationName || tt.operationUnknown}</dd>
       </div>
       <div>
-        <dt>배정 설비</dt>
+        <dt>{tt.equipment}</dt>
         <dd>
           {workOrder.plannedEquipmentId == null
-            ? '미배정'
+            ? tt.unassigned
             : equipment.data
               ? `${equipment.data.equipmentName} (${equipment.data.equipmentCode})`
               : equipment.isError
-                ? '설비 조회 실패'
-                : '설비 조회 중'}
+                ? tt.equipmentFailed
+                : tt.equipmentLoading}
         </dd>
       </div>
     </dl>
@@ -139,11 +140,11 @@ export const TerminalConnections = ({
   return (
     <section
       className={`erp-wo-terminal-connections${plain ? ' is-plain' : ''}`}
-      aria-label="연결 단말기"
+      aria-label={tt.title}
     >
       {(!plain || empty) && (
         <div className="section-heading-row">
-          {!plain && <h3 className="section-title">연결 단말기</h3>}
+          {!plain && <h3 className="section-title">{tt.title}</h3>}
           {empty && target}
           {empty && !incomplete && workOrder.processId != null && (
             <span className="erp-wo-terminal-actions">
@@ -161,24 +162,20 @@ export const TerminalConnections = ({
       )}
       {!plain && target}
       {!plain && workOrder.processId == null && (
-        <p className="field-note">공정 연결 정보 확인 필요</p>
+        <p className="field-note">{tt.processLinkUnknown}</p>
       )}
       {loading ? (
         <SkeletonText lines={2} />
       ) : (
         <>
-          {incomplete && (
-            <AlertBanner variant="warning">
-              단말기 또는 공정 구성을 모두 조회하지 못했습니다. 조회 권한과 연결 상태를 확인하세요.
-            </AlertBanner>
-          )}
+          {incomplete && <AlertBanner variant="warning">{tt.incomplete}</AlertBanner>}
           {links.length > 0 ? (
             <div className="erp-wo-terminal-table">
               <table>
-                <caption>설비 및 공정 연결 현황</caption>
+                <caption>{tt.caption}</caption>
                 <thead>
                   <tr>
-                    {['단말기', '유형', '연결 설비', '공정 설정', '상태'].map((title) => (
+                    {tt.columns.map((title) => (
                       <th key={title}>{title}</th>
                     ))}
                   </tr>
@@ -189,17 +186,17 @@ export const TerminalConnections = ({
                       <td>{terminal.terminalCode}</td>
                       <td data-align="center">
                         {terminal.terminalTypeCode === 'POP'
-                          ? '고정 단말 (POP)'
+                          ? tt.pop
                           : terminal.terminalTypeCode === 'MOBILE'
-                            ? '모바일'
+                            ? tt.mobile
                             : terminal.terminalTypeCode}
                       </td>
                       <td>
                         {terminal.equipmentId == null
-                          ? '미지정'
+                          ? messages.erpWorkOrderFlow.process.release.unassigned
                           : terminal.equipmentName
-                            ? `${terminal.equipmentName} (${terminal.equipmentCode ?? '코드 미확인'})`
-                            : '설비 정보 확인 필요'}
+                            ? `${terminal.equipmentName} (${terminal.equipmentCode ?? tt.codeUnknown})`
+                            : tt.equipmentUnknown}
                       </td>
                       <td>
                         {process ? (
@@ -207,22 +204,22 @@ export const TerminalConnections = ({
                             <span>{process.processName || workOrder.operationName}</span>
                             <small>
                               {[
-                                process.canStartWork && '작업 시작',
-                                process.canCompleteWork && '작업 완료',
-                                process.canInputMaterial && '자재 투입',
-                                process.canInputResult && '실적 입력',
-                                process.canInputInspection && '검사 입력',
+                                process.canStartWork && tt.canStartWork,
+                                process.canCompleteWork && tt.canCompleteWork,
+                                process.canInputMaterial && tt.canInputMaterial,
+                                process.canInputResult && tt.canInputResult,
+                                process.canInputInspection && tt.canInputInspection,
                               ]
                                 .filter(Boolean)
-                                .join(', ') || '실행 권한 미설정'}
+                                .join(', ') || tt.noPermission}
                             </small>
                           </>
                         ) : workOrder.processId == null ? (
-                          '확인 필요'
+                          messages.erpWorkOrderFlow.process.release.view.needsCheck
                         ) : directory.configFailedOf(terminal.terminalId) ? (
-                          '조회 실패'
+                          tt.loadFailed
                         ) : (
-                          '미연결'
+                          tt.notLinked
                         )}
                       </td>
                       <td>
@@ -237,15 +234,13 @@ export const TerminalConnections = ({
           ) : (
             !plain &&
             !incomplete &&
-            workOrder.processId != null && (
-              <p className="empty-line">설비 또는 공정에 연결된 단말기가 없습니다.</p>
-            )
+            workOrder.processId != null && <p className="empty-line">{tt.empty}</p>
           )}
         </>
       )}
       <div className="erp-wo-terminal-foot">
         <Button size="sm" variant="text" onClick={refresh}>
-          단말기 다시 조회
+          {tt.refresh}
         </Button>
       </div>
     </section>

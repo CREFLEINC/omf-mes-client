@@ -1,4 +1,5 @@
-import { Button, DatePicker, Dialog, IconButton, TextField, useToast } from '@crefle/web-ui';
+import { Button, Dialog, IconButton, TextField, useToast } from '@crefle/web-ui';
+import { DatePicker } from '../../patterns/date-picker';
 import type {
   ManualInspectionRequest,
   ManualInspectionUpdate,

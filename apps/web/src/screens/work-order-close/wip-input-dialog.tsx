@@ -1,12 +1,5 @@
-import {
-  AlertBanner,
-  Button,
-  DatePicker,
-  Dialog,
-  TextArea,
-  TextField,
-  useToast,
-} from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog, TextArea, TextField, useToast } from '@crefle/web-ui';
+import { DatePicker } from '../../patterns/date-picker';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState, type JSX } from 'react';
 

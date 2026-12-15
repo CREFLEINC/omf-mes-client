@@ -25,7 +25,6 @@ import { MultiOrderPlanning } from './multi-order-planning';
 import { ActionBar } from '../../../patterns/action-bar';
 import { useApiClient } from '../../../patterns/api-context';
 import { SaveErrorBanner } from '../../../patterns/master';
-import { josa } from '../../../patterns/josa';
 import { plantToday } from '../../../patterns/plant-time';
 import { PopoverButton } from '../../../patterns/popover-button';
 import { useProductionOrderDetail } from '../queries';
@@ -751,12 +750,14 @@ export const ProcessWorkspace = ({
         ...plan,
         bomLabel: (() => {
           const bom = bomItems.find((value) => value.bomId === plan.bomId);
-          return bom ? `${bom.bomCode} (개정 ${bom.bomVersion})` : `BOM ID ${plan.bomId}`;
+          return bom
+            ? tp.release.view.revisionLabel(bom.bomCode, bom.bomVersion)
+            : `BOM ID ${plan.bomId}`;
         })(),
         routingLabel: (() => {
           const routing = routingItems.find((value) => value.routingId === plan.routingId);
           return routing
-            ? `${routing.routingCode} (개정 ${routing.routingVersion})`
+            ? tp.release.view.revisionLabel(routing.routingCode, routing.routingVersion)
             : `Routing ID ${plan.routingId}`;
         })(),
       }))}
@@ -1002,7 +1003,9 @@ export const ProcessWorkspace = ({
               attempts={releaseAttempts}
               readiness={materialReadiness}
               uomLabelOf={uomLabelOf}
-              lineNameOf={(id) => (id === null ? '미지정' : (lineName(id) ?? `ID ${id}`))}
+              lineNameOf={(id) =>
+                id === null ? tp.release.unassigned : (lineName(id) ?? `ID ${id}`)
+              }
               statusName={codeNames.workOrderStatus}
               retrying={releasing}
               onRetry={() => void release()}
@@ -1024,7 +1027,11 @@ export const ProcessWorkspace = ({
         releaseNavigationOrders.findIndex((row) => row.workOrderId === releaseSelectedId),
       );
   const releaseNavigation = (
-    <div className="erp-release-work-order-navigation" role="group" aria-label="배포 작업지시 이동">
+    <div
+      className="erp-release-work-order-navigation"
+      role="group"
+      aria-label={tp.release.navigation}
+    >
       <Button
         variant="outlined"
         disabled={releasing || releaseNavigationOrders.length === 0 || releaseNavigationIndex <= 0}
@@ -1032,7 +1039,7 @@ export const ProcessWorkspace = ({
           selectRelease(releaseNavigationOrders[releaseNavigationIndex - 1]?.workOrderId ?? null)
         }
       >
-        이전 작업지시
+        {tp.release.prevWorkOrder}
       </Button>
       <span aria-live="polite">
         {releaseNavigationOrders.length ? releaseNavigationIndex + 1 : 0} /{' '}
@@ -1045,7 +1052,7 @@ export const ProcessWorkspace = ({
           selectRelease(releaseNavigationOrders[releaseNavigationIndex + 1]?.workOrderId ?? null)
         }
       >
-        다음 작업지시
+        {tp.release.nextWorkOrder}
       </Button>
     </div>
   );
@@ -1054,7 +1061,7 @@ export const ProcessWorkspace = ({
       return (
         <>
           <Button variant="outlined" onClick={() => void navigate(worklistPath(lastSearch))}>
-            {josa(tp.done.toWorklist, '으로/로')}
+            {tp.release.view.toWorklist}
           </Button>
         </>
       );
@@ -1125,7 +1132,7 @@ export const ProcessWorkspace = ({
       title={
         step === 'done'
           ? completedView === 'release'
-            ? '배포 결과'
+            ? tp.release.view.title
             : stepName(completedView)
           : tp.title
       }

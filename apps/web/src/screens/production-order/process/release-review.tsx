@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from 'react';
 import { RevisionDetailButton } from './revision-detail';
 import { AlertBanner, SkeletonText } from '@crefle/web-ui';
+import { messages } from '@omf-mes/i18n';
 import { useQueries } from '@tanstack/react-query';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
@@ -85,15 +86,17 @@ interface Props {
   lineNameOf?: (id: number | null) => string;
   uomLabelOf: (id: number) => string;
 }
+const rel = messages.erpWorkOrderFlow.process.release;
+const tv = rel.view;
 const dateTime = (value: string | null) => {
-  if (!value) return '미지정';
+  if (!value) return rel.unassigned;
   const parts = toPlantDateTimeParts(value);
   return parts ? `${parts.date} ${parts.time}` : value;
 };
 const name = (id: number | null, value: string | undefined, pending: boolean, failed: boolean) =>
   id === null
-    ? '미지정'
-    : value || `${failed ? '명칭 조회 실패' : pending ? '조회 중' : '명칭 확인 필요'} (ID ${id})`;
+    ? rel.unassigned
+    : value || `${failed ? tv.nameFailed : pending ? rel.loadingValue : tv.nameUnknown} (ID ${id})`;
 
 interface AssignmentFactsProps {
   fact: WorkOrderFact;
@@ -115,15 +118,15 @@ export const useAssignmentValues = ({
   const locations = useWorkOrderLocations(fact.defaultFgLocationId === null ? null : plantId);
   const values = [
     [
-      '생산 라인',
+      rel.line,
       fact.productionLineId === null
-        ? '미지정'
+        ? rel.unassigned
         : lineNameOf?.(fact.productionLineId) || `ID ${fact.productionLineId}`,
     ],
     ...(equipmentRequired
       ? [
           [
-            '설비',
+            tv.equipment,
             name(
               fact.plannedEquipmentId,
               equipment.data
@@ -138,7 +141,7 @@ export const useAssignmentValues = ({
     ...(moldRequired
       ? [
           [
-            '금형',
+            tv.mold,
             name(
               fact.plannedMoldId,
               mold.data ? `${mold.data.moldName} (${mold.data.moldCode})` : undefined,
@@ -151,13 +154,16 @@ export const useAssignmentValues = ({
     ...(fact.fgWarehouseDiffersFromErp
       ? [
           [
-            '입고 창고 확인',
-            `ERP 입고 창고와 다름: ${fact.erpStorageLocationCode} → ${fact.fgWarehouseCode}`,
+            tv.fgWarehouseCheck,
+            tv.fgWarehouseDiffers(
+              String(fact.erpStorageLocationCode),
+              String(fact.fgWarehouseCode),
+            ),
           ],
         ]
       : []),
     [
-      '생산품 입고 창고',
+      tv.fgWarehouse,
       name(
         fact.defaultFgLocationId,
         (() => {
@@ -177,7 +183,7 @@ export const useAssignmentValues = ({
 };
 
 export const AssignmentFacts = (props: AssignmentFactsProps) => (
-  <ReleaseInformationTable rows={useAssignmentValues(props)} label="4M 배정 정보" />
+  <ReleaseInformationTable rows={useAssignmentValues(props)} label={tv.assignInfo} />
 );
 
 export const releaseDateTime = (value: string | null): string => dateTime(value);

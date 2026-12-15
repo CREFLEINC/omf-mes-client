@@ -1,4 +1,4 @@
-import { DatePicker } from '@crefle/web-ui';
+import { DatePicker } from './date-picker';
 import { useId, type ReactNode } from 'react';
 
 import { InfoTip } from './info-tip';

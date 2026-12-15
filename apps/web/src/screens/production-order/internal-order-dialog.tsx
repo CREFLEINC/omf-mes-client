@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
-import { AlertBanner, Button, DatePicker, Dialog, TextField } from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog, TextField } from '@crefle/web-ui';
+import { DatePicker } from '../../patterns/date-picker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createIdempotencyKey } from '@omf-mes/api-client';
 import { useState } from 'react';

@@ -4,13 +4,13 @@ import {
   Button,
   Checkbox,
   Chip,
-  DatePicker,
   EmptyState,
   PageHeader,
   Skeleton,
   TextField,
   type Column,
 } from '@crefle/web-ui';
+import { DatePicker } from '../../patterns/date-picker';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 

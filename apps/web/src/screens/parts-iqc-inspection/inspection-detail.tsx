@@ -11,13 +11,13 @@ import {
   AlertBanner,
   Button,
   Chip,
-  DatePicker,
   IconButton,
   Icon,
   TextArea,
   TextField,
   useToast,
 } from '@crefle/web-ui';
+import { DatePicker } from '../../patterns/date-picker';
 import {
   isInboundLotInspection,
   type components,

@@ -70,7 +70,7 @@ const STATUS_CHIP: Record<string, ChipStatus> = {
 const statusLabel = (status: string) =>
   ({ CONFIRMED: '확정', DRAFT: '작성중', OBSOLETE: '폐기' })[status] ?? status;
 
-const REVISION_LABEL = /^(.+) \(개정 (\d+)\)$/;
+const REVISION_LABEL = /^(.+) \((?:개정|phiên bản) (\d+)\)$/;
 
 const processNameOf = (source: LookupResult, id: number | null | undefined): string | null => {
   if (id == null) return null;

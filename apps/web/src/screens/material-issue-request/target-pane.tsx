@@ -1,4 +1,5 @@
-import { DatePicker, TextField } from '@crefle/web-ui';
+import { TextField } from '@crefle/web-ui';
+import { DatePicker } from '../../patterns/date-picker';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 

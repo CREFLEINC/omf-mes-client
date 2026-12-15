@@ -11,15 +11,8 @@ import { planQuantities } from './plan-quantities';
 import { PlanCreationTools } from './plan-creation-tools';
 import type { PlanSplitPart } from '../../production-plan/quantity-split';
 import { PlanSplitDialog } from './plan-split-dialog';
-import {
-  AlertBanner,
-  Button,
-  Chip,
-  DatePicker,
-  Icon,
-  TextField,
-  type Column,
-} from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, Icon, TextField, type Column } from '@crefle/web-ui';
+import { DatePicker } from '../../../patterns/date-picker';
 import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 

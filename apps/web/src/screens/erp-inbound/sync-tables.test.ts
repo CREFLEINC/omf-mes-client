@@ -1,8 +1,8 @@
-import { messages } from '@omf-mes/i18n';
-import { describe, expect, it } from 'vitest';
+import { messages, setLocale } from '@omf-mes/i18n';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { syncTable } from './sync-table-fixtures';
-import { isRunFinished, isSyncBusy, toSyncStateView } from './sync-tables';
+import { isRunFinished, isSyncBusy, laneNameOf, tableNameOf, toSyncStateView } from './sync-tables';
 
 describe('isSyncBusy — 바쁠 때만 다시 읽는다', () => {
   it('요청이 걸린 표가 있으면 바쁘다', () => {
@@ -83,5 +83,28 @@ describe('isRunFinished — 요청 시각이 비고 마지막 끝난 시각이 �
 
   it('처음 도는 표도 끝을 안다(누를 때 끝난 시각이 없었다)', () => {
     expect(isRunFinished(syncTable({ lastFinishedAt: '2026-10-20T08:00:05Z' }), null)).toBe(true);
+  });
+});
+
+describe('수신 항목·구분 이름 — 화면 언어로 보인다(omf-all-around#501)', () => {
+  afterEach(() => setLocale('ko'));
+
+  it('베트남어 화면이면 서버의 한국어 이름 대신 베트남어로 보인다', () => {
+    setLocale('vi');
+    expect(tableNameOf(syncTable())).toBe('Mặt hàng');
+    expect(laneNameOf(syncTable())).toBe('Dữ liệu chuẩn');
+    expect(laneNameOf(syncTable({ laneCode: 'ORDER', laneName: '전표' }))).toBe('Chứng từ');
+  });
+
+  it('한국어 화면은 종전과 같은 이름이다', () => {
+    expect(tableNameOf(syncTable())).toBe('품목');
+    expect(laneNameOf(syncTable())).toBe('기준정보');
+  });
+
+  it('번역이 없는 새 항목이면 서버 이름을 그대로 쓴다', () => {
+    setLocale('vi');
+    expect(tableNameOf(syncTable({ interfaceCode: 'IF-ERP-NEW-RECV', name: '새 항목' }))).toBe(
+      '새 항목',
+    );
   });
 });

@@ -32,6 +32,13 @@ export type SyncRunAccepted =
 
 export const SYNC_POLL_MS = 3000;
 
+/** 수신 항목 이름 — 서버는 한국어 이름만 주므로 코드로 언어 문구를 찾고, 모르는 코드면 서버 이름을 쓴다(omf-all-around#501). */
+export const tableNameOf = (item: Pick<SyncTableStatus, 'interfaceCode' | 'name'>): string =>
+  messages.integrationSync.labels.interfaces[item.interfaceCode] ?? item.name;
+
+export const laneNameOf = (item: Pick<SyncTableStatus, 'laneCode' | 'laneName'>): string =>
+  messages.erpInbound.lanes[item.laneCode] ?? item.laneName;
+
 export const syncTableKeys = {
   all: ['erp-sync-tables'] as const,
 };

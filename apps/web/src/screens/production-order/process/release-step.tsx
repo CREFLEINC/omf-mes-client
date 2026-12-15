@@ -493,15 +493,15 @@ const PlanCheckRow = ({
         ]
       : [
           [
-            ['생산계획', plan.planNo],
-            ['계획일', plan.planDate],
+            [t.plan, plan.planNo],
+            [t.planDate, plan.planDate],
           ],
           [
-            ['생산량', `${formatQty(plan.plannedQty)} ${uomLabelOf(plan.uomId)}`],
+            [t.plannedQty, `${formatQty(plan.plannedQty)} ${uomLabelOf(plan.uomId)}`],
             [
-              '생산 라인',
+              t.line,
               lineNameOf?.(plan.plannedLineId) ??
-                (plan.plannedLineId === null ? '미지정' : `ID ${plan.plannedLineId}`),
+                (plan.plannedLineId === null ? t.unassigned : `ID ${plan.plannedLineId}`),
             ],
           ],
           [
@@ -535,14 +535,14 @@ const PlanCheckRow = ({
             ],
           ],
           [
-            ['계획 시작', fact ? releaseDateTime(fact.plannedStartAt) : '조회 중'],
-            ['계획 종료', fact ? releaseDateTime(fact.plannedEndAt) : '조회 중'],
+            [t.plannedStart, fact ? releaseDateTime(fact.plannedStartAt) : t.loadingValue],
+            [t.plannedEnd, fact ? releaseDateTime(fact.plannedEndAt) : t.loadingValue],
           ],
           ...issueLine,
         ];
   return (
     <CheckRow title={c.plan} check={check} summary={summary} open={open} onToggle={onToggle}>
-      <ReleaseFactGrid label="생산계획 정보" lines={lines} />
+      <ReleaseFactGrid label={t.planInfo} lines={lines} />
     </CheckRow>
   );
 };
@@ -573,16 +573,16 @@ const AssignCheckRowLoaded = ({
     lineNameOf,
   });
   const summary: SummaryPart[] = values
-    .filter(([name]) => name !== '생산품 입고 창고')
+    .filter(([name]) => name !== t.view.fgWarehouse)
     .map(([name, value], index) =>
       index === 0 ? (value ?? '') : ([name ?? '', value ?? ''] as const),
     );
   return (
     <CheckRow title={c.assign} check={check} summary={summary} open={open} onToggle={onToggle}>
       {operations.isError && (
-        <AlertBanner variant="warning" title="공정별 필수 설정을 조회하지 못했습니다" />
+        <AlertBanner variant="warning" title={t.view.operationSettingsFailed} />
       )}
-      <ReleaseInformationTable paired label="4M 배정 정보" rows={values} />
+      <ReleaseInformationTable paired label={t.view.assignInfo} rows={values} />
     </CheckRow>
   );
 };
@@ -615,7 +615,7 @@ const resourceText = (
 ) =>
   id == null
     ? '—'
-    : (name ?? (state.isError ? `ID ${id}` : state.isPending ? '조회 중' : `ID ${id}`));
+    : (name ?? (state.isError ? `ID ${id}` : state.isPending ? t.loadingValue : `ID ${id}`));
 const EquipmentNameCell = ({ id }: { id: number | null | undefined }) => {
   const equipment = useWorkOrderEquipment(id ?? null);
   return <ResourceNameCell text={resourceText(id, equipment.data?.equipmentName, equipment)} />;
@@ -773,9 +773,9 @@ export const ReleaseStep = ({
       '—'
     ) : row.fact === undefined ? (
       row.factFailed ? (
-        '확인 필요'
+        t.view.needsCheck
       ) : (
-        '조회 중'
+        t.loadingValue
       )
     ) : kind === 'equipment' ? (
       <EquipmentNameCell id={row.fact.plannedEquipmentId} />
@@ -792,7 +792,7 @@ export const ReleaseStep = ({
     },
     {
       key: 'workDate',
-      header: '작업일',
+      header: t.view.columns.workDate,
       width: '88px',
       align: 'center',
       sortable: true,
@@ -803,12 +803,12 @@ export const ReleaseStep = ({
     },
     {
       key: 'process',
-      header: '공정',
+      header: t.view.columns.operation,
       render: ({ line }) => <OperationNameCell text={line.workOrder.operationName} />,
     },
     {
       key: 'shift',
-      header: '교대',
+      header: t.view.columns.shift,
       width: '64px',
       align: 'center',
       render: ({ line }) => (
@@ -819,11 +819,16 @@ export const ReleaseStep = ({
         </span>
       ),
     },
-    { key: 'equipment', header: '설비', width: '80px', render: resourceCell('equipment') },
-    { key: 'mold', header: '금형', width: '80px', render: resourceCell('mold') },
+    {
+      key: 'equipment',
+      header: t.view.columns.equipment,
+      width: '80px',
+      render: resourceCell('equipment'),
+    },
+    { key: 'mold', header: t.view.columns.mold, width: '80px', render: resourceCell('mold') },
     {
       key: 'quantity',
-      header: '수량',
+      header: t.view.columns.qty,
       width: '104px',
       align: 'end',
       render: ({ line }) => (
@@ -882,9 +887,9 @@ export const ReleaseStep = ({
         </AlertBanner>
       )}
       <div className="release-check-panes">
-        <section className="pane erp-wo-release-targets" aria-label="배포 작업지시">
+        <section className="pane erp-wo-release-targets" aria-label={t.view.targets}>
           <div className="section-heading-row release-check-list-head">
-            <h3 className="section-title">배포 작업지시</h3>
+            <h3 className="section-title">{t.view.targets}</h3>
             <span className="release-check-count">{t.count(lines.length)}</span>
             {attention > 0 && (
               <Chip variant="status" status="warning" size="sm">
@@ -894,7 +899,7 @@ export const ReleaseStep = ({
           </div>
           <div className="erp-wo-release-selection-table">
             <ListTable
-              label="배포 작업지시"
+              label={t.view.targets}
               storageKey="omf-mes:production-order:columns:release-targets"
               scrollX={false}
               columns={columns}
@@ -904,7 +909,7 @@ export const ReleaseStep = ({
               onSortChange={setListSort}
               pick={{
                 currentId: wo === undefined ? null : String(wo.workOrderId),
-                label: (row) => `${row.line.workOrder.workOrderNo} 배포 상세`,
+                label: (row) => t.view.targetDetail(row.line.workOrder.workOrderNo),
                 onPick: (row) => pick(row.line.workOrder.workOrderId),
               }}
             />
@@ -914,12 +919,12 @@ export const ReleaseStep = ({
           ref={detailRef}
           className="release-check-detail"
           role="region"
-          aria-label="선택 작업지시 배포 상세"
+          aria-label={t.view.selectedDetailLabel}
         >
           {selected === undefined || wo === undefined ? (
             <>
               <div className="release-check-detail-head">
-                <h3 className="section-title">선택 작업지시 상세</h3>
+                <h3 className="section-title">{t.view.selectedDetail}</h3>
               </div>
               <EmptyState size="sm" title={t.selectPrompt} />
             </>
@@ -957,10 +962,7 @@ export const ReleaseStep = ({
                 (selectedFact === undefined ? (
                   <CheckRow title={c.assign} {...rowProps('assign')}>
                     {selectedRow?.checks.assign?.state === 'warn' ? (
-                      <AlertBanner
-                        variant="error"
-                        title="작업지시 배정 정보를 조회하지 못했습니다"
-                      />
+                      <AlertBanner variant="error" title={t.view.assignmentFailed} />
                     ) : (
                       <SkeletonText lines={2} />
                     )}

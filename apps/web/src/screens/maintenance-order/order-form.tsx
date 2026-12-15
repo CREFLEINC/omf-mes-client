@@ -1,4 +1,5 @@
-import { Button, Chip, DatePicker, TextField } from '@crefle/web-ui';
+import { Button, Chip, TextField } from '@crefle/web-ui';
+import { DatePicker } from '../../patterns/date-picker';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 

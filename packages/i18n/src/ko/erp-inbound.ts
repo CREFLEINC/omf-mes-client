@@ -12,6 +12,10 @@ export const erpInbound = {
   panes: {
     list: 'ERP 수신 목록',
   },
+  lanes: {
+    MASTER: '기준정보',
+    ORDER: '전표',
+  } as Readonly<Record<string, string>>,
   table: {
     label: 'ERP 수신 표',
     name: '수신 항목',

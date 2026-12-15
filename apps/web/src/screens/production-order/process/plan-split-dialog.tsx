@@ -10,7 +10,8 @@ import {
   type PlanningDay,
 } from './planning-working-days';
 import { useId, useState } from 'react';
-import { Button, Chip, DatePicker, Dialog, TextField } from '@crefle/web-ui';
+import { Button, Chip, Dialog, TextField } from '@crefle/web-ui';
+import { DatePicker } from '../../../patterns/date-picker';
 import { Select } from '../../../patterns/select';
 import type { ProductionPlanEditorStateRow } from '../../production-plan/editor-state';
 import { validPlanSplit, type PlanSplitPart } from '../../production-plan/quantity-split';

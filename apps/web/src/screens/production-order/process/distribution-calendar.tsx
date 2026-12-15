@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
 import { IconButton, TextField } from '@crefle/web-ui';
+import { messages } from '@omf-mes/i18n';
 import { formatQty } from './process-model';
 import { changeoverTag } from './distribution-summary';
 import { formatShortDate } from '../../../patterns/date-display';
@@ -11,7 +12,6 @@ const addDays = (date: string, days: number) => {
   return next.toISOString().slice(0, 10);
 };
 
-const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 const DAYS_PER_PAGE = 7;
 
 export const cellKey = (date: string, lineId: string, shiftId: string) =>
@@ -34,7 +34,9 @@ export interface CalendarEntry {
   ownerLabel?: string;
 }
 
-const weekday = (date: string) => WEEKDAYS[new Date(`${date}T00:00:00Z`).getUTCDay()]!;
+const dayOfWeek = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
+const weekday = (date: string) =>
+  messages.erpWorkOrderFlow.process.calendar.weekdays[dayOfWeek(date)] ?? '';
 const number = (value: string) => {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -169,7 +171,7 @@ export const DistributionCalendar = ({
                   className={
                     fillerDates.has(date)
                       ? 'is-outside'
-                      : holidayDates.has(date) || weekday(date) === '일'
+                      : holidayDates.has(date) || dayOfWeek(date) === 0
                         ? 'is-rest'
                         : undefined
                   }

@@ -556,5 +556,9 @@
 
 .oqc-u .pop-oqc-entry .pu-tile {
   gap: 6px;
-  padding-inline: 8px;
+  padding-inline: 6px;
+  /* 베트남어 「Không đạt」처럼 긴 선택지가 잘리지 않게 줄을 바꾼다(omf-all-around#501) */
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.2;
 }
