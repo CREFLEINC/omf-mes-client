@@ -19,7 +19,7 @@ export const dispatchHistory = {
     EVENT_DISABLED: '이벤트 OFF',
     NO_RECIPIENTS: '수신자 없음',
     REPORTER_OPTED_OUT: '보고자 알림 OFF',
-    APPROVER_INACTIVE: '결재자 미사용',
+    APPROVER_INACTIVE: '결재자 사용 중지',
   },
   skipped: (reason: string): string => `발송 생략: ${reason}`,
   deliveryStatus: { PENDING: '대기', SENT: '성공', FAILED: '실패', EXPIRED: '만료' },
