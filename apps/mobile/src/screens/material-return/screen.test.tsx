@@ -275,7 +275,7 @@ afterEach(() => {
 });
 
 describe('M-01-15 반납 입고', () => {
-  it('US2-1 LOT → 수량 → 위치 스캔으로 바로 보내고 「반납 입고 · 적치 끝 → 위치」를 보인다. W/O 는 보이지 않는다', async () => {
+  it('US2-1 LOT → 수량 → 위치 스캔으로 바로 보내고 「반납 입고 · 적치 완료 → 위치」를 보인다. W/O 는 보이지 않는다', async () => {
     const user = userEvent.setup();
     const { sent, locationQueries } = mount();
 
@@ -339,7 +339,7 @@ describe('M-01-15 반납 입고', () => {
     expect(within(header).getByText('100 EA')).toBeTruthy();
   });
 
-  it('US2-2 「적치 대기로 받기」는 위치 없이 보내고 「반납 입고 끝 · 적치 대기」와 적치 안내를 보인다', async () => {
+  it('US2-2 「적치 대기로 받기」는 위치 없이 보내고 「반납 입고 완료 · 적치 대기」와 적치 안내를 보인다', async () => {
     const user = userEvent.setup();
     const { sent } = mount();
 

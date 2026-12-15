@@ -117,8 +117,8 @@ export const inboundWorkRecord = {
     lotStatus: {
       received: '입고됨',
       receiptCancelPending: '입고 취소 요청 중',
-      returned: '반품 처분 끝',
-      disposed: '폐기 처분 끝',
+      returned: '반품 처리 완료',
+      disposed: '폐기 처리 완료',
       dispositionInProgress: '처분 진행',
       iqcInProgress: 'IQC 진행',
       inspectionHold: '검사 대기 · 보류', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-16.md)

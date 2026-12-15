@@ -46,7 +46,7 @@ export const productPicking = {
       `다른 공장 창고(${warehouse}), 이 기기에서 피킹하지 않습니다`,
     OTHER_WAREHOUSE: (warehouse: string) =>
       `이 기기 창고 밖(${warehouse}), 이 기기에서 피킹하지 않습니다`,
-    terminalDone: '이 기기 몫은 끝났습니다',
+    terminalDone: '이 단말 피킹 완료',
     terminalDoneDetail: (businessUnit: string) =>
       `출하 완료는 ${businessUnit}의 아무 POP 「출하 완료」에서 합니다`,
     terminalDoneDetailNoUnit: '출하 완료는 POP 「출하 완료」에서 합니다',

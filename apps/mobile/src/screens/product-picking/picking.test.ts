@@ -321,7 +321,7 @@ describe('이 기기 범위 줄 선택(피처 012)', () => {
     expect(inTerminalScope(line({}))).toBe(true);
   });
 
-  it('시안 ⑦ 이 기기 줄이 다 찼고 범위 밖 줄이 남았을 때만 「이 기기 몫은 끝났습니다」', () => {
+  it('시안 ⑦ 이 기기 줄이 다 찼고 범위 밖 줄이 남았을 때만 「이 단말 피킹 완료」', () => {
     expect(
       terminalShareDone([inside({ pickedQty: 100 }), outside({ shipmentRequestLineId: 2 })]),
     ).toBe(true);

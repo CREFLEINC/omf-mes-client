@@ -7,7 +7,7 @@ import { materialLotStatus } from './types';
 const s = messages.inboundWorkRecord.detail.lotStatus;
 
 describe('W-01-16 자재 관리 LOT 상태 칩', () => {
-  it('G2 L5 입고 뒤 공급사 반품한 LOT 은 「입고됨」이 아니라 「반품 처분 끝」, 폐기는 「폐기 처분 끝」', () => {
+  it('G2 L5 입고 뒤 공급사 반품한 LOT 은 「입고됨」이 아니라 「반품 처리 완료」, 폐기는 「폐기 처리 완료」', () => {
     expect(
       materialLotStatus(
         materialLot(1, { goodsReceived: true, dispositionStatusCode: 'RETURNED' }),
