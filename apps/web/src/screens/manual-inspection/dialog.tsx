@@ -1,6 +1,6 @@
 import { Button, DatePicker, Dialog, IconButton, TextField, useToast } from '@crefle/web-ui';
 import type {
-  InspectionRequestForward,
+  ManualInspectionRequest,
   ManualInspectionUpdate,
   components,
 } from '@omf-mes/api-client';
@@ -44,6 +44,7 @@ import {
 import { PqcWebSteps } from '../pqc-panel/web-steps';
 import { useItem } from '../production-result/flow-queries';
 import {
+  type ManualInspectionType,
   createManualInspection,
   findLotByNo,
   findWorkOrderByNo,
@@ -84,14 +85,14 @@ const TIME_LABELS: TimeFieldLabels = {
 const toOffset = (local: string): string => `${local}:00${PLANT_UTC_OFFSET}`;
 
 export interface ManualEditing {
-  request: InspectionRequestForward;
+  request: ManualInspectionRequest;
   result: ResultSummary;
   measurements: readonly Measurement[];
   remarks: string;
 }
 
 export interface ManualInspectionDialogProps {
-  inspectionTypeCode: string;
+  inspectionTypeCode: ManualInspectionType;
   editing: ManualEditing | null;
   onClose: () => void;
   onSaved: (inspectionRequestId: number) => void;

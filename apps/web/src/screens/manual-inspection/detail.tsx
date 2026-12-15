@@ -23,6 +23,7 @@ import { useItem } from '../production-result/flow-queries';
 import { useWorkOrder } from '../production-result/queries';
 import { ManualInspectionDialog, type ManualEditing } from './dialog';
 import {
+  type ManualInspectionType,
   cancelManualInspection,
   IQC_TYPE,
   PQC_TYPE,
@@ -39,7 +40,7 @@ type Tab = 'info' | 'files' | 'history';
 
 export interface ManualInspectionDetailProps {
   inspectionRequestId: number;
-  inspectionTypeCode: string;
+  inspectionTypeCode: ManualInspectionType;
 }
 
 export const ManualInspectionDetail = ({

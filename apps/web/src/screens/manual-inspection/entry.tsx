@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { ListAddButton } from '../../patterns/po-board';
 import { ManualInspectionDetail } from './detail';
 import { ManualInspectionDialog } from './dialog';
-import { isManualTarget, useManualInspection } from './queries';
+import { isManualTarget, useManualInspection, type ManualInspectionType } from './queries';
 
 const t = messages.manualInspection;
 
@@ -13,7 +13,7 @@ export const ManualInspectionAdd = ({
   inspectionTypeCode,
   onCreated,
 }: {
-  inspectionTypeCode: string;
+  inspectionTypeCode: ManualInspectionType;
   onCreated: (inspectionRequestId: number) => void;
 }) => {
   const [open, setOpen] = useState(false);
@@ -41,7 +41,7 @@ export const ManualDetailSwitch = ({
   children,
 }: {
   inspectionRequestId: number;
-  inspectionTypeCode: string;
+  inspectionTypeCode: ManualInspectionType;
   children: ReactNode;
 }) => {
   const request = useManualInspection(inspectionRequestId);

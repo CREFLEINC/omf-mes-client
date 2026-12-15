@@ -1,3 +1,7 @@
+import type {
+  components as ManualInspectionComponents,
+  paths as ManualInspectionPaths,
+} from './generated/manual-inspection';
 import type { paths as InternalOrderPaths } from './generated/mes-internal-order';
 import type { components, paths } from './generated/api';
 import type { paths as MaterialPaths } from './generated/release-materials';
@@ -705,38 +709,10 @@ export interface MobileRelease {
   publishedAt: string;
 }
 
-export type InspectionRequestForward = components['schemas']['InspectionRequest'] & {
-  processId?: number | null;
-  processName?: string | null;
-  productionLineId?: number | null;
-  productionLineName?: string | null;
-  lotNo?: string | null;
-  supplierId?: number | null;
-  supplierName?: string | null;
-};
-
-export interface ManualInspectionUpdate {
-  itemId: number;
-  targetQty: number;
-  uomId: number;
-  inspectedQty: number;
-  acceptedQty: number;
-  rejectedQty: number;
-  heldQty: number;
-  overallJudgmentCode: string;
-  inspectedAt: string;
-  lotId?: number;
-  inspectionPlanVersionId?: number;
-  measurements?: components['schemas']['InspectionMeasurementInput'][];
-  remarks?: string;
-  supplierId?: number;
-  processId?: number;
-  workOrderId?: number;
-  productionLineId?: number;
-  shipmentRequestId?: number;
-}
-
-export type ManualInspectionCreate = ManualInspectionUpdate & { inspectionTypeCode: string };
+type ManualInspectionSchemas = ManualInspectionComponents['schemas'];
+export type ManualInspectionRequest = ManualInspectionSchemas['InspectionRequest'];
+export type ManualInspectionCreate = ManualInspectionSchemas['InspectionRequestManualCreate'];
+export type ManualInspectionUpdate = Omit<ManualInspectionCreate, 'inspectionTypeCode'>;
 
 export interface InspectionRequestCancel {
   reason?: string;
@@ -1125,16 +1101,6 @@ export interface ForwardPaths {
       { 200: Json<components['schemas']['InspectionPlanVersion']> }
     >;
   };
-  '/quality/inspection-requests:manual': Unused & {
-    parameters: NoParameters;
-    get?: never;
-    put?: never;
-    post: Op<
-      { query?: never; header: IdemHeader; path?: never; cookie?: never },
-      { content: { 'application/json': ManualInspectionCreate } },
-      { 201: Json<InspectionRequestForward> }
-    >;
-  };
   '/quality/inspection-requests/{inspectionRequestId}/manual': Unused & {
     parameters: NoParameters;
     get?: never;
@@ -1142,7 +1108,7 @@ export interface ForwardPaths {
     put: Op<
       Params<never, LockHeader, { inspectionRequestId: number }>,
       { content: { 'application/json': ManualInspectionUpdate } },
-      { 200: Json<InspectionRequestForward> }
+      { 200: Json<ManualInspectionRequest> }
     >;
   };
   '/quality/inspection-requests/{inspectionRequestId}:cancel': Unused & {
@@ -1152,7 +1118,7 @@ export interface ForwardPaths {
     post: Op<
       Params<never, LockHeader, { inspectionRequestId: number }>,
       { content: { 'application/json': InspectionRequestCancel } },
-      { 200: Json<InspectionRequestForward> }
+      { 200: Json<ManualInspectionRequest> }
     >;
   };
   '/quality/inspection-sheets:open-by-serial': Unused & {
@@ -1400,13 +1366,17 @@ export interface StockDirectRegistrationBatchPaths {
   };
 }
 
-export type ApiPaths = Omit<paths, keyof ForwardPaths | keyof PlanningPaths | keyof MaterialPaths> &
+export type ApiPaths = Omit<
+  paths,
+  keyof ForwardPaths | keyof PlanningPaths | keyof MaterialPaths | keyof ManualInspectionPaths
+> &
   Omit<ForwardPaths, keyof MaterialPaths> &
   Omit<PlanningPaths, keyof MaterialPaths> &
   MaterialPaths &
   InternalOrderPaths &
   StockDirectRegistrationPaths &
-  StockDirectRegistrationBatchPaths;
+  StockDirectRegistrationBatchPaths &
+  ManualInspectionPaths;
 
 type StockDirectRegistrationSchemas = StockDirectRegistrationComponents['schemas'];
 export type StockDirectRegistration = StockDirectRegistrationSchemas['StockDirectRegistration'];

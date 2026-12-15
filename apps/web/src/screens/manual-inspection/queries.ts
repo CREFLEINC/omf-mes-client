@@ -1,7 +1,7 @@
 import {
   createIdempotencyKey,
   type ApiClient,
-  type InspectionRequestForward,
+  type ManualInspectionRequest,
   type ManualInspectionCreate,
   type ManualInspectionUpdate,
 } from '@omf-mes/api-client';
@@ -13,6 +13,8 @@ import { runRequest } from '../../patterns/request';
 
 type Client = ApiClient['client'];
 type AttachmentUpload = NonNullable<Parameters<Client['POST']>[1]>['body'];
+
+export type ManualInspectionType = ManualInspectionCreate['inspectionTypeCode'];
 
 export const MANUAL_TARGET = 'MANUAL';
 export const PQC_TYPE = 'PQC';
@@ -42,7 +44,7 @@ export const manualInspectionKeys = {
 
 export const useManualInspection = (
   inspectionRequestId: number | null,
-): UseQueryResult<InspectionRequestForward> => {
+): UseQueryResult<ManualInspectionRequest> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: manualInspectionKeys.detail(inspectionRequestId ?? 0),
@@ -52,7 +54,7 @@ export const useManualInspection = (
         client.GET('/quality/inspection-requests/{inspectionRequestId}', {
           params: { path: { inspectionRequestId: inspectionRequestId ?? 0 } },
         }),
-      ) as Promise<InspectionRequestForward>,
+      ) as Promise<ManualInspectionRequest>,
   });
 };
 
@@ -208,7 +210,7 @@ export const findWorkOrderByNo = async (client: Client, no: string): Promise<Num
 export const createManualInspection = (
   client: Client,
   body: ManualInspectionCreate,
-): Promise<InspectionRequestForward> =>
+): Promise<ManualInspectionRequest> =>
   runRequest(() =>
     client.POST('/quality/inspection-requests:manual', {
       params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
@@ -221,7 +223,7 @@ export const updateManualInspection = (
   inspectionRequestId: number,
   versionNo: number,
   body: ManualInspectionUpdate,
-): Promise<InspectionRequestForward> =>
+): Promise<ManualInspectionRequest> =>
   runRequest(() =>
     client.PUT('/quality/inspection-requests/{inspectionRequestId}/manual', {
       params: {
@@ -237,7 +239,7 @@ export const cancelManualInspection = (
   inspectionRequestId: number,
   versionNo: number,
   reason: string,
-): Promise<InspectionRequestForward> =>
+): Promise<ManualInspectionRequest> =>
   runRequest(() =>
     client.POST('/quality/inspection-requests/{inspectionRequestId}:cancel', {
       params: {

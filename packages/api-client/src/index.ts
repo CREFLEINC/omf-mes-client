@@ -100,7 +100,7 @@ export type {
   InspectionPlanVersionForward,
   InspectionPlanVersionUpdateForward,
   InspectionGuideForward,
-  InspectionRequestForward,
+  ManualInspectionRequest,
   ManualInspectionCreate,
   ManualInspectionUpdate,
   InspectionRequestCancel,
