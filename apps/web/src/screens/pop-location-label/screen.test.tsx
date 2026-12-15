@@ -29,13 +29,20 @@ const WAREHOUSE = {
   isActive: true,
 };
 
-const location = (locationId: number, locationCode: string, isActive = true) => ({
+const location = (
+  locationId: number,
+  locationCode: string,
+  isActive = true,
+  isLeaf = true,
+  parentLocationId: number | null = null,
+) => ({
   locationId,
   warehouseId: 7,
-  parentLocationId: null,
+  parentLocationId,
   locationCode,
   locationName: `${locationCode} NAME`,
   isActive,
+  isLeaf,
   aliasName: locationCode === 'S230-01' ? '입구 선반' : null,
 });
 
@@ -561,7 +568,6 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     await chooseWarehouse(user);
     await screen.findByRole('checkbox', { name: t.location.choose('S230-001') });
 
-    expect(locationCalls[0]?.get('size')).toBe('50');
     expect(locationCalls[0]?.get('page')).toBe('1');
     expect(screen.getAllByRole('checkbox')).toHaveLength(5);
 
@@ -573,9 +579,45 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
       await user.click(screen.getByRole('button', { name: messages.popUniform.pager.next }));
     }
     await screen.findByRole('checkbox', { name: t.location.choose('S230-051') });
-    expect(locationCalls.some((each) => each.get('page') === '2')).toBe(true);
 
     await user.click(screen.getByRole('button', { name: t.location.selectAll(10) }));
     expect(screen.getByRole('button', { name: t.issue.actionCount(60) })).toBeInTheDocument();
+  });
+
+  it('하위 위치가 있는 구역·랙·층은 빼고 맨 끝 위치만 보인다', async () => {
+    const user = userEvent.setup();
+    renderScreen({
+      locations: [
+        location(51, 'S230-Z01', true, false),
+        location(52, 'S230-Z01-R001', true, false),
+        location(53, 'S230-Z01-R001-L01-C01'),
+      ],
+    });
+
+    await chooseWarehouse(user);
+
+    expect(
+      await screen.findByRole('checkbox', { name: t.location.choose('S230-Z01-R001-L01-C01') }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: t.location.choose('S230-Z01') })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: t.location.choose('S230-Z01-R001') })).toBeNull();
+  });
+
+  it('미사용 탭에서 꺼진 하위 위치만 둔 꺼진 구역은 빼고 맨 끝 위치만 보인다', async () => {
+    const user = userEvent.setup();
+    renderScreen({
+      locations: [
+        location(61, 'S230-Z09', false, true),
+        location(62, 'S230-Z09-C01', false, true, 61),
+      ],
+    });
+
+    await chooseWarehouse(user);
+    await user.click(screen.getByRole('tab', { name: t.location.usage.inactive }));
+
+    expect(
+      await screen.findByRole('checkbox', { name: t.location.choose('S230-Z09-C01') }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: t.location.choose('S230-Z09') })).toBeNull();
   });
 });

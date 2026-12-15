@@ -21,10 +21,8 @@ import { withoutSystemReissueReasons } from '../../patterns/reissue-reasons';
 export const popLocationLabelKeys = {
   all: ['pop-location-label'] as const,
   warehouses: ['pop-location-label', 'warehouses'] as const,
-  locations: (warehouseId: number, usage: LocationUsage, page: number) =>
-    ['pop-location-label', 'locations', warehouseId, usage, page] as const,
-  inactiveLocations: (warehouseId: number) =>
-    ['pop-location-label', 'locations', warehouseId, 'inactive'] as const,
+  locations: (warehouseId: number, usage: LocationUsage) =>
+    ['pop-location-label', 'locations', warehouseId, usage] as const,
   printers: ['pop-location-label', 'printers'] as const,
   reissueReasons: ['pop-location-label', 'reissue-reasons'] as const,
   summaries: ['pop-location-label', 'summary'] as const,
@@ -68,19 +66,16 @@ export const useLocations = (
   page: number,
 ): UseQueryResult<LocationPage> => {
   const { client } = useApiClient();
-  const isInactive = usage === 'inactive';
 
-  return useQuery<LocationPage | Location[], Error, LocationPage>({
-    queryKey: isInactive
-      ? popLocationLabelKeys.inactiveLocations(warehouseId ?? 0)
-      : popLocationLabelKeys.locations(warehouseId ?? 0, usage, page),
+  return useQuery<Location[], Error, LocationPage>({
+    queryKey: popLocationLabelKeys.locations(warehouseId ?? 0, usage),
     enabled: warehouseId !== null,
     queryFn: async () => {
       if (warehouseId === null) {
         throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
       }
 
-      const fetchPage = (pageNo: number, size: number) =>
+      const all = await fetchAllPages((pageNo, size) =>
         runRequest(() =>
           client.GET('/mdm/locations', {
             params: {
@@ -90,25 +85,22 @@ export const useLocations = (
         ).then((data) => ({
           items: data.items,
           page: data.page ?? { page: pageNo, size, total: data.items.length },
-        }));
+        })),
+      );
 
-      if (isInactive) {
-        const all = await fetchAllPages(fetchPage);
+      const parentIds = new Set(all.items.map((location) => location.parentLocationId));
 
-        return all.items.filter((location) => !location.isActive);
-      }
-
-      const data = await fetchPage(page, LOCATION_PAGE_SIZE);
-
-      return { items: data.items, total: data.page.total };
+      return all.items.filter(
+        (location) =>
+          location.isLeaf &&
+          !parentIds.has(location.locationId) &&
+          (usage !== 'inactive' || !location.isActive),
+      );
     },
-    select: (data) =>
-      Array.isArray(data)
-        ? {
-            items: data.slice((page - 1) * LOCATION_PAGE_SIZE, page * LOCATION_PAGE_SIZE),
-            total: data.length,
-          }
-        : data,
+    select: (data) => ({
+      items: data.slice((page - 1) * LOCATION_PAGE_SIZE, page * LOCATION_PAGE_SIZE),
+      total: data.length,
+    }),
   });
 };
 
