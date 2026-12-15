@@ -523,7 +523,7 @@ describe('재고 이동 화면', () => {
     scanInto(SCAN, LOT_NO);
     await user.type(await screen.findByLabelText(/ABC-123 · MLOT-2026-0001 반출 수량/), '121');
 
-    expect(await screen.findByText(/재고 120 을\(를\) 넘을 수 없습니다/)).toBeTruthy();
+    expect(await screen.findByText(/재고 수량\(120\)을 넘을 수 없습니다/)).toBeTruthy();
     expect(screen.getByRole('button', { name: /^반출/ })).toBeDisabled();
   });
 
@@ -550,7 +550,7 @@ describe('재고 이동 화면', () => {
 
     scanInto(SCAN, LOT_NO);
 
-    expect(await screen.findByText('옮길 재고가 없는 자재입니다')).toBeTruthy();
+    expect(await screen.findByText('이동할 재고가 없는 자재입니다')).toBeTruthy();
   });
 
   it('G2 L16 대기 자재 관리 LOT 은 「아직 입하되지 않은 LOT」로 알리고 담지 않는다', async () => {
@@ -560,7 +560,7 @@ describe('재고 이동 화면', () => {
     scanInto(SCAN, LOT_NO);
 
     expect(await screen.findByText('아직 입하되지 않은 LOT')).toBeTruthy();
-    expect(screen.queryByText('옮길 재고가 없는 자재입니다')).toBeNull();
+    expect(screen.queryByText('이동할 재고가 없는 자재입니다')).toBeNull();
     expect(screen.queryByLabelText(/반출 수량/)).toBeNull();
   });
 
@@ -596,15 +596,15 @@ describe('재고 이동 화면', () => {
     expect(screen.getByRole('button', { name: '이어서 하기' })).toBeTruthy();
   });
 
-  it('도착이 남은 이동이 없으면 없다고 말한다', async () => {
+  it('도착 대기 이동이 없으면 없다고 말한다', async () => {
     const user = userEvent.setup();
     mount();
     await openReceive(user);
 
-    expect(await screen.findByText('도착이 남은 이동이 없습니다')).toBeTruthy();
+    expect(await screen.findByText('도착 대기 이동이 없습니다')).toBeTruthy();
   });
 
-  it('도착이 남은 이동은 아직 도착하지 않은 것만 묻는다', async () => {
+  it('도착 대기 이동은 아직 도착하지 않은 것만 묻는다', async () => {
     const user = userEvent.setup();
     const asked: string[] = [];
     mount({ asked, unfinished: true });
@@ -647,7 +647,7 @@ describe('재고 이동 화면', () => {
 
     scanInto(SCAN, OTHER_LOT_NO);
 
-    expect(await screen.findByText('이 LOT 이 든 도착 대기 이동이 없습니다')).toBeTruthy();
+    expect(await screen.findByText('이 LOT이 포함된 도착 대기 이동이 없습니다')).toBeTruthy();
     expect(screen.getByRole('tab', { name: /^받기/ })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByLabelText(/반출 수량/)).toBeNull();
   });
@@ -723,7 +723,7 @@ describe('재고 이동 화면', () => {
     expect(key.closest('.stock-transfer__line')).toBeNull();
   });
 
-  it('다음 라인으로 옮기면 포커스도 그 칸으로 간다', async () => {
+  it('다음 항목으로 옮기면 포커스도 그 칸으로 간다', async () => {
     const user = userEvent.setup();
     mount();
     await screen.findByLabelText(SCAN);
@@ -735,7 +735,7 @@ describe('재고 이동 화면', () => {
 
     await user.click(first);
 
-    await user.click(screen.getByRole('button', { name: '다음 라인' }));
+    await user.click(screen.getByRole('button', { name: '다음 항목' }));
 
     await waitFor(() => {
       expect(document.activeElement).toBe(second);

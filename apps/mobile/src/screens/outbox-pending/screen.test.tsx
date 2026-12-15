@@ -101,9 +101,9 @@ describe('전송 대기 기록 화면', () => {
     await screen.findByText('설비 고장 보고');
 
     state.reachable = true;
-    await user.click(screen.getByRole('button', { name: '지금 보내기' }));
+    await user.click(screen.getByRole('button', { name: '지금 전송' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('2건을 보냈습니다');
+    expect(await screen.findByRole('status')).toHaveTextContent('2건을 전송했습니다');
     expect(state.sent).toBe(2);
     await waitFor(() => {
       expect(screen.getByText('전송 대기 중인 기록이 없습니다.')).toBeInTheDocument();
@@ -117,9 +117,9 @@ describe('전송 대기 기록 화면', () => {
     render(backend().fetch);
     await screen.findByText('설비 고장 보고');
 
-    await user.click(screen.getByRole('button', { name: '지금 보내기' }));
+    await user.click(screen.getByRole('button', { name: '지금 전송' }));
 
-    expect(await screen.findByRole('status')).toHaveTextContent('보내지 못했습니다');
+    expect(await screen.findByRole('status')).toHaveTextContent('전송하지 못했습니다');
     expect(screen.getByText('설비 고장 보고')).toBeInTheDocument();
   });
 
@@ -130,16 +130,16 @@ describe('전송 대기 기록 화면', () => {
     render(backend().fetch);
     await screen.findByText('설비 고장 보고');
 
-    const button = screen.getByRole('button', { name: '지금 보내기' });
+    const button = screen.getByRole('button', { name: '지금 전송' });
 
     expect(button).toBeDisabled();
-    expect(button).toHaveAccessibleDescription('연결되면 보낼 수 있습니다');
+    expect(button).toHaveAccessibleDescription('연결되면 전송할 수 있습니다');
   });
 
   it('묶인 것이 없으면 없다고 말하고 보내기 단추를 두지 않는다', async () => {
     render(backend().fetch);
 
     expect(await screen.findByText('전송 대기 중인 기록이 없습니다.')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '지금 보내기' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '지금 전송' })).toBeNull();
   });
 });

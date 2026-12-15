@@ -301,14 +301,14 @@ describe('기기 등록 화면', () => {
     await waitFor(() => expect(camera.opened()).toBe(1));
     camera.read(REGISTRATION_TOKEN);
 
-    await screen.findByText('작업자 정보를 받는 중입니다');
+    await screen.findByText('작업자 정보를 불러오는 중입니다');
     expect(screen.queryByText('등록되었습니다')).toBeNull();
 
     held.release();
 
     expect(await screen.findByText('등록되었습니다')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '확인' })).toBeInTheDocument();
-    expect(screen.queryByText('작업자 정보를 받는 중입니다')).toBeNull();
+    expect(screen.queryByText('작업자 정보를 불러오는 중입니다')).toBeNull();
     expect(screen.queryByRole('button', { name: '등록 코드 직접 입력' })).toBeNull();
   });
 
@@ -389,7 +389,7 @@ describe('기기 등록 화면', () => {
     await waitFor(() => expect(camera.opened()).toBe(1));
     camera.read(REGISTRATION_TOKEN);
 
-    expect(await screen.findByText('작업자 정보를 받는 중입니다')).toBeInTheDocument();
+    expect(await screen.findByText('작업자 정보를 불러오는 중입니다')).toBeInTheDocument();
   });
 
   it('기준정보를 받는 동안에는 등록되지 않았다고 말하지 않는다', async () => {
@@ -401,7 +401,7 @@ describe('기기 등록 화면', () => {
     await waitFor(() => expect(camera.opened()).toBe(1));
     camera.read(REGISTRATION_TOKEN);
 
-    await screen.findByText('작업자 정보를 받는 중입니다');
+    await screen.findByText('작업자 정보를 불러오는 중입니다');
     expect(
       screen.queryByRole('heading', { name: '이 기기는 아직 등록되지 않았습니다' }),
     ).not.toBeInTheDocument();
@@ -627,7 +627,9 @@ describe('기기 등록 화면', () => {
     await waitFor(() => expect(camera.opened()).toBe(1));
     camera.fail('카메라를 쓸 수 없습니다');
 
-    expect(await screen.findByText('이 기기에서 카메라 인식을 쓸 수 없습니다')).toBeInTheDocument();
+    expect(
+      await screen.findByText('이 기기에서는 카메라로 인식할 수 없습니다'),
+    ).toBeInTheDocument();
     expect(camera.closed()).toBe(1);
     fireEvent.click(screen.getByRole('button', { name: '등록 코드 직접 입력' }));
     expect(screen.getByLabelText('등록 코드')).toBeInTheDocument();
@@ -640,7 +642,9 @@ describe('기기 등록 화면', () => {
       fetch: createStubFetch([]),
     });
 
-    expect(await screen.findByText('이 기기에서 카메라 인식을 쓸 수 없습니다')).toBeInTheDocument();
+    expect(
+      await screen.findByText('이 기기에서는 카메라로 인식할 수 없습니다'),
+    ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '등록 코드 직접 입력' }));
     expect(screen.getByLabelText('등록 코드')).toBeInTheDocument();
   });

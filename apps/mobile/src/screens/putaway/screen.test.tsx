@@ -561,7 +561,7 @@ describe('적치 화면', () => {
     scan('B-02-01');
 
     expect(
-      await screen.findByText('보관 위치를 정하지 않은 품목입니다. 이 창고 어디든 둘 수 있습니다'),
+      await screen.findByText('보관 위치 미지정 품목입니다. 이 창고 어디에나 적치할 수 있습니다'),
     ).toBeTruthy();
     await waitFor(() => {
       expect(screen.queryByLabelText(/위치 코드 스캔/)).toBeNull();
@@ -828,7 +828,7 @@ describe('적치 화면 — 창고 보충 지시(004)', () => {
     mount([replenishmentList]);
 
     const pick = await screen.findByRole('button', { name: /PT-2026-0007/ });
-    expect(pick.textContent).toContain('원천 창고 보충');
+    expect(pick.textContent).toContain('구분 창고 보충');
   });
 
   it('구매 입고 지시는 원천 줄을 붙이지 않는다(지금과 같음)', async () => {
@@ -845,7 +845,7 @@ describe('적치 화면 — 창고 보충 지시(004)', () => {
     await user.click(screen.getByRole('button', { name: '적치 완료' }));
 
     expect(
-      await screen.findByText('적치 대기에 남은 20 EA 만 옮겼습니다(나머지는 먼저 출고됨)'),
+      await screen.findByText('적치 대기 잔량 20 EA만 이동했습니다(나머지는 이미 출고됨)'),
     ).toBeTruthy();
   });
 
@@ -855,7 +855,7 @@ describe('적치 화면 — 창고 보충 지시(004)', () => {
     await readyToRecord(user);
     await user.click(screen.getByRole('button', { name: '적치 완료' }));
 
-    expect(await screen.findByText('옮길 재고가 없어 요청을 닫았습니다')).toBeTruthy();
+    expect(await screen.findByText('이동할 재고가 없어 요청을 종료했습니다')).toBeTruthy();
   });
 });
 
@@ -873,7 +873,7 @@ describe('적치 화면 — 원천 요청번호(004, 서버 S7e)', () => {
     ]);
 
     const pick = await screen.findByRole('button', { name: /PT-2026-0007/ });
-    expect(pick.textContent).toContain('원천 창고 보충(MIR-2026-000777)');
+    expect(pick.textContent).toContain('구분 창고 보충(MIR-2026-000777)');
   });
 
   it('구매 입고 지시는 입고 번호가 와도 지금과 같이 원천 줄을 붙이지 않는다', async () => {
@@ -914,7 +914,7 @@ describe('적치 화면 — 반납 입고 지시(019)', () => {
     ]);
 
     const pick = await screen.findByRole('button', { name: /PT-2026-0007/ });
-    expect(pick.textContent).toContain('원천 반납 입고(MR-20261128-0001)');
+    expect(pick.textContent).toContain('구분 반납 입고(MR-20261128-0001)');
   });
 });
 
@@ -970,7 +970,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     expect(await screen.findByText('목록에서 스캔한 LOT 입니다')).toBeTruthy();
     expect(screen.queryByLabelText(/LOT 라벨 스캔/)).toBeNull();
     expect(screen.queryByRole('button', { name: '적치 완료' })).toBeNull();
-    expect(screen.getByText('맞는 위치를 스캔하면 바로 기록합니다')).toBeTruthy();
+    expect(screen.getByText('맞는 위치를 스캔하면 바로 적치됩니다')).toBeTruthy();
     expect(asked[0]?.searchParams.get('lotId')).toBe('4');
     expect(asked[0]?.searchParams.get('statusCode')).toBe('PENDING');
 
@@ -1101,7 +1101,7 @@ describe('목록 LOT 스캔으로 연 적치 지시', () => {
     await scanListLot(LOT_NO);
 
     expect(
-      await screen.findByText('스캔한 위치에 바로 기록합니다. 둘 곳을 확인하고 스캔해 주세요'),
+      await screen.findByText('스캔한 위치에 바로 적치됩니다. 위치를 확인하고 스캔해 주세요'),
     ).toBeTruthy();
 
     scan('B-02-01');

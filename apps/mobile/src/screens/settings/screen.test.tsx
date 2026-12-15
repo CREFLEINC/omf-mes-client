@@ -144,8 +144,8 @@ describe('기기 등록 해제', () => {
 
     const panel = await screen.findByRole('dialog', { name: '기기 등록을 해제할 수 없습니다' });
     const dialog = within(panel);
-    expect(dialog.getByText('보내지 못한 기록 2건이 남아 있습니다')).toBeInTheDocument();
-    expect(panel).toHaveTextContent('전송 대기 기록은 모두 보내고');
+    expect(dialog.getByText('전송 대기 기록 2건이 남아 있습니다')).toBeInTheDocument();
+    expect(panel).toHaveTextContent('전송 대기 기록은 모두 전송하고');
     expect(dialog.queryByRole('button', { name: '등록 해제' })).not.toBeInTheDocument();
 
     await user.click(dialog.getByRole('button', { name: '닫기' }));
@@ -177,7 +177,7 @@ describe('기기 등록 해제', () => {
       await screen.findByRole('dialog', { name: '기기 등록을 해제할 수 없습니다' }),
     );
     expect(dialog.getByText('전송 실패한 기록 1건이 남아 있습니다')).toBeInTheDocument();
-    expect(dialog.queryByText(/보내지 못한 기록/u)).not.toBeInTheDocument();
+    expect(dialog.queryByText(/전송 대기 기록 \d+건/u)).not.toBeInTheDocument();
     expect(dialog.queryByRole('button', { name: '등록 해제' })).not.toBeInTheDocument();
   });
 
@@ -189,7 +189,7 @@ describe('기기 등록 해제', () => {
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
 
     await screen.findByRole('button', { name: '등록 해제' });
-    expect(screen.queryByText(/사라집니다/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/삭제됩니다/)).not.toBeInTheDocument();
   });
 
   it('두 단계를 거쳐야 풀린다', async () => {
@@ -231,7 +231,7 @@ describe('기기 등록 해제', () => {
 
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
 
-    expect(await screen.findByText('보내지 못한 기록을 세는 중입니다')).toBeInTheDocument();
+    expect(await screen.findByText('전송 대기 기록을 확인하는 중입니다')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '등록 해제' })).toBeDisabled();
 
     release();
@@ -257,7 +257,7 @@ describe('기기 등록 해제', () => {
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
 
     const dialog = within(await screen.findByRole('dialog'));
-    expect(await dialog.findByText('보내지 못한 기록 1건이 남아 있습니다')).toBeInTheDocument();
+    expect(await dialog.findByText('전송 대기 기록 1건이 남아 있습니다')).toBeInTheDocument();
     expect(dialog.getByText('전송 실패한 기록 1건이 남아 있습니다')).toBeInTheDocument();
   });
 
@@ -298,7 +298,7 @@ describe('기기 등록 해제', () => {
     await user.click(await screen.findByRole('button', { name: '등록 해제' }));
 
     expect(
-      await screen.findByText('등록을 해제하지 못했습니다. 다시 시도해 주십시오'),
+      await screen.findByText('등록을 해제하지 못했습니다. 다시 시도해 주세요'),
     ).toBeInTheDocument();
     expect(token.cleared).toBe(0);
   });
@@ -313,7 +313,7 @@ describe('기기 등록 해제', () => {
     await user.click(await screen.findByRole('button', { name: '등록 해제' }));
 
     expect(
-      await screen.findByText('등록을 해제하지 못했습니다. 다시 시도해 주십시오'),
+      await screen.findByText('등록을 해제하지 못했습니다. 다시 시도해 주세요'),
     ).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
@@ -326,12 +326,12 @@ describe('기기 등록 해제', () => {
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
     token.refuse = true;
     await user.click(await screen.findByRole('button', { name: '등록 해제' }));
-    await screen.findByText('등록을 해제하지 못했습니다. 다시 시도해 주십시오');
+    await screen.findByText('등록을 해제하지 못했습니다. 다시 시도해 주세요');
 
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
 
     expect(
-      screen.queryByText('등록을 해제하지 못했습니다. 다시 시도해 주십시오'),
+      screen.queryByText('등록을 해제하지 못했습니다. 다시 시도해 주세요'),
     ).not.toBeInTheDocument();
   });
 
@@ -412,7 +412,7 @@ describe('기기 등록 해제', () => {
     await user.click(screen.getByRole('button', { name: '기기 등록 해제' }));
 
     const dialog = await screen.findByRole('dialog');
-    const warning = await within(dialog).findByText('보내지 못한 기록 1건이 남아 있습니다');
+    const warning = await within(dialog).findByText('전송 대기 기록 1건이 남아 있습니다');
     const box = warning.closest('.device-unregister__body');
 
     expect(box).not.toBeNull();
@@ -538,8 +538,8 @@ describe('등록이 끊긴 기기의 등록 해제', () => {
     const dialog = within(
       await screen.findByRole('dialog', { name: '기기 등록을 해제하시겠습니까?' }),
     );
-    expect(await dialog.findByText(/보내지 못한 기록 2건이 사라집니다/u)).toBeInTheDocument();
-    expect(dialog.getByText(/전송 실패한 기록 1건도 사라집니다/u)).toBeInTheDocument();
+    expect(await dialog.findByText(/전송 대기 기록 2건이 삭제됩니다/u)).toBeInTheDocument();
+    expect(dialog.getByText(/전송 실패한 기록 1건도 삭제됩니다/u)).toBeInTheDocument();
     expect(dialog.getByRole('button', { name: '등록 해제' })).toBeEnabled();
     expect(dialog.queryByRole('textbox')).not.toBeInTheDocument();
   });

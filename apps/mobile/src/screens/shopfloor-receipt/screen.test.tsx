@@ -464,7 +464,7 @@ describe('생산창고 입고 화면', () => {
 
     expect(
       await screen.findByText(
-        '도착 위치를 확인하지 못했습니다. 연결 문제가 아니니 담당자에게 알려 주세요.',
+        '도착 위치를 확인하지 못했습니다. 연결 문제가 아니므로 담당자에게 문의해 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.queryByText('도착 위치를 확인할 수 없습니다. 연결을 확인해 주세요.')).toBeNull();
@@ -593,7 +593,7 @@ describe('생산창고 입고 화면', () => {
     const OTHER_WAREHOUSE = waitingIssue({
       goodsIssueId: 502,
       goodsIssueNo: 'GI-2026-000502',
-      destinationWarehouse: { warehouseId: 52, warehouseCode: 'WH52', warehouseName: '2라인' },
+      destinationWarehouse: { warehouseId: 52, warehouseCode: 'WH52', warehouseName: '2행' },
     });
     const waitingRoute = (asked: URLSearchParams[]): StubRoute => ({
       match: (req) => {
@@ -620,7 +620,7 @@ describe('생산창고 입고 화면', () => {
       const asked: URLSearchParams[] = [];
       mount({ extra: [terminalRoute(51), waitingRoute(asked)] });
 
-      const open = await screen.findByRole('button', { name: `${ISSUE_NO} 받기` });
+      const open = await screen.findByRole('button', { name: `${ISSUE_NO} 수령` });
       const mine = asked.find((query) => query.has('destinationWarehouseId'));
       expect(mine?.get('destinationWarehouseId')).toBe('51');
 
@@ -632,7 +632,7 @@ describe('생산창고 입고 화면', () => {
       await userEvent.setup().click(row);
 
       expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
-      expect(screen.queryByRole('button', { name: `${ISSUE_NO} 받기` })).toBeNull();
+      expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
     });
 
     it('도착 위치 없이 작업지시로 바로 나간 출고도 함께 보이고, 다른 창고로 가는 출고는 뺀다', async () => {
@@ -640,13 +640,13 @@ describe('생산창고 입고 화면', () => {
       const asked: URLSearchParams[] = [];
       mount({ extra: [terminalRoute(51), waitingRoute(asked)] });
 
-      await screen.findByRole('button', { name: `${ISSUE_NO} 받기` });
+      await screen.findByRole('button', { name: `${ISSUE_NO} 수령` });
       const rows = screen
-        .getAllByRole('button', { name: /받기$/ })
+        .getAllByRole('button', { name: /수령$/ })
         .map((button) => button.getAttribute('aria-label'));
 
-      expect(rows).toEqual(['GI-2026-000501 받기', `${ISSUE_NO} 받기`]);
-      expect(screen.queryByRole('button', { name: 'GI-2026-000502 받기' })).toBeNull();
+      expect(rows).toEqual(['GI-2026-000501 수령', `${ISSUE_NO} 수령`]);
+      expect(screen.queryByRole('button', { name: 'GI-2026-000502 수령' })).toBeNull();
     });
 
     it('창고가 없는 단말이면 받을 출고를 묻지 않는다', async () => {
@@ -660,7 +660,7 @@ describe('생산창고 입고 화면', () => {
       });
 
       expect(asked).toHaveLength(0);
-      expect(screen.queryByRole('region', { name: '받을 출고' })).toBeNull();
+      expect(screen.queryByRole('region', { name: '수령할 출고' })).toBeNull();
     });
   });
 
@@ -717,8 +717,8 @@ describe('생산창고 입고 화면', () => {
     await user.click(screen.getByRole('button', { name: '3' }));
 
     expect((field as HTMLInputElement).value).toBe('13');
-    expect(await screen.findByText('출고 수량 12 보다 많이 받을 수 없습니다')).toBeTruthy();
-    expect(await screen.findByText('출고 수량보다 많이 받을 수 없습니다')).toBeTruthy();
+    expect(await screen.findByText('출고 수량(12)보다 많이 수령할 수 없습니다')).toBeTruthy();
+    expect(await screen.findByText('출고 수량보다 많이 수령할 수 없습니다')).toBeTruthy();
     expect(await screen.findByText(/물류 전표 조회·취소/)).toBeTruthy();
     expect(await screen.findByText(/추가 출고 요청/)).toBeTruthy();
   });
@@ -820,7 +820,7 @@ describe('생산창고 입고 화면', () => {
     scan(ISSUE_NO);
     await typeReceived(user, '501');
 
-    expect(await screen.findByText(/출고 수량 500 보다 많이 받을 수 없습니다/)).toBeTruthy();
+    expect(await screen.findByText(/출고 수량\(500\)보다 많이 수령할 수 없습니다/)).toBeTruthy();
     expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
   });
 
@@ -879,7 +879,7 @@ describe('생산창고 입고 화면', () => {
     scan(ISSUE_NO);
     await typeReceived(user, '501');
 
-    expect(await screen.findByText(/출고 수량 500 보다 많이 받을 수 없습니다/)).toBeTruthy();
+    expect(await screen.findByText(/출고 수량\(500\)보다 많이 수령할 수 없습니다/)).toBeTruthy();
     expect(screen.queryByText(/부족/)).toBeNull();
     expect(screen.queryByRole('combobox', { name: /차이 사유/ })).toBeNull();
   });
@@ -926,7 +926,7 @@ describe('생산창고 입고 화면', () => {
 
     scan(ISSUE_NO);
 
-    expect(await screen.findByText('이미 받은 전표인지 확인하지 못했습니다')).toBeTruthy();
+    expect(await screen.findByText('이미 수령한 전표인지 확인하지 못했습니다')).toBeTruthy();
 
     await typeReceived(user, '500');
 
@@ -946,7 +946,7 @@ describe('생산창고 입고 화면', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '입고 확정' })).not.toBeDisabled();
     });
-    expect(screen.queryByText('이미 받은 전표인지 확인하지 못했습니다')).toBeNull();
+    expect(screen.queryByText('이미 수령한 전표인지 확인하지 못했습니다')).toBeNull();
   });
 
   it('작업지시 출고의 도착 위치가 없으면 위치 없이 받은 수량을 등록한다', async () => {
@@ -977,7 +977,7 @@ describe('생산창고 입고 화면', () => {
     expect(screen.getByText(/WO-700/)).toBeInTheDocument();
     await typeReceived(user, '500');
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
-    expect(await screen.findByText('입고를 기록했습니다')).toBeInTheDocument();
+    expect(await screen.findByText('입고를 완료했습니다')).toBeInTheDocument();
     expect(seen).toHaveLength(1);
     const body = await seen[0]!.json();
     expect(body).toMatchObject({
@@ -998,7 +998,7 @@ describe('생산창고 입고 화면', () => {
     await typeReceived(user, '500');
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
-    expect(await screen.findByText('입고를 기록했습니다')).toBeTruthy();
+    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
 
     await waitFor(() => {
       expect(seen).toHaveLength(1);
@@ -1031,7 +1031,7 @@ describe('생산창고 입고 화면', () => {
     button.click();
     button.click();
 
-    expect(await screen.findByText('입고를 기록했습니다')).toBeTruthy();
+    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
 
     const keys = new Set(seen.map((each) => each.headers.get('Idempotency-Key')));
 
@@ -1086,7 +1086,7 @@ describe('생산창고 입고 화면', () => {
     await user.click(await screen.findByRole('button', { name: '새로 읽은 값으로' }));
 
     expect(
-      await screen.findByText(`${OTHER_ISSUE_NO} 에 맞는 자재 LOT 도 출고 전표도 찾지 못했습니다`),
+      await screen.findByText(`자재 LOT 또는 출고 전표를 찾을 수 없습니다 (${OTHER_ISSUE_NO})`),
     ).toBeTruthy();
   });
 });
@@ -1169,8 +1169,8 @@ describe('생산창고 입고 화면 — 창고 보충 출고(004)', () => {
     });
     await user.click(screen.getByRole('button', { name: '입고 확정' }));
 
-    expect(await screen.findByText('입고를 기록했습니다')).toBeTruthy();
-    expect(await screen.findByText('적치 요청 2건이 생겼습니다')).toBeTruthy();
+    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
+    expect(await screen.findByText('적치 요청 2건이 생성되었습니다')).toBeTruthy();
 
     const body = (await seen[0]?.json()) as Record<string, unknown>;
     expect(body).not.toHaveProperty('workOrderId');
@@ -1295,7 +1295,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
     scan(ORIGINAL_LOT_NO);
 
-    expect(await screen.findByText('이 LOT 으로 받을 출고가 없습니다')).toBeTruthy();
+    expect(await screen.findByText('이 LOT으로 수령할 출고가 없습니다')).toBeTruthy();
     expect(issueQueries.some((query) => new URLSearchParams(query).has('q'))).toBe(false);
   });
 
@@ -1331,7 +1331,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
     scan(ORIGINAL_LOT_NO);
 
-    expect(await screen.findByText('이 LOT 으로 받을 출고가 2건입니다')).toBeTruthy();
+    expect(await screen.findByText('이 LOT으로 수령할 출고가 2건입니다')).toBeTruthy();
     const cards = screen.getAllByRole('button', { name: /GI-2026-0004/u });
     expect(cards.map((card) => card.textContent)).toEqual([
       expect.stringContaining(ISSUE_NO),
@@ -1340,12 +1340,12 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     expect(cards[0]?.textContent).toContain('가장 오래됨');
     expect(cards[0]?.textContent).toContain('이 LOT 800');
     expect(cards[1]?.textContent).toContain('이 LOT 600');
-    expect(cards[1]?.textContent).toContain('2라인');
+    expect(cards[1]?.textContent).toContain('2행');
 
     await user.click(cards[1] as HTMLElement);
 
     expect(await screen.findByRole('region', { name: SECOND_ISSUE_NO })).toBeTruthy();
-    expect(screen.queryByText('이 LOT 으로 받을 출고가 2건입니다')).toBeNull();
+    expect(screen.queryByText('이 LOT으로 수령할 출고가 2건입니다')).toBeNull();
   });
 
   it('Q14 옛 출고 QR 은 LOT 을 묻지 않고 지금처럼 라인으로 연다', async () => {

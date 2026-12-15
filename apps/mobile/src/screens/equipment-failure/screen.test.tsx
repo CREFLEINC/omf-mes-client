@@ -163,7 +163,7 @@ describe('설비 고장 보고 화면', () => {
     scan('PRS-01');
     await screen.findByText('PRS-01 프레스 1호기');
     await user.type(screen.getByLabelText(/증상/), '유압 누유');
-    await user.click(screen.getByRole('radio', { name: '설비가 멈췄다' }));
+    await user.click(screen.getByRole('radio', { name: '설비 정지' }));
 
     expect(screen.getByRole('button', { name: '고장 보고' })).toBeDisabled();
   });
@@ -203,7 +203,7 @@ describe('설비 고장 보고 화면', () => {
     scan('SYN-NONE');
 
     expect(await screen.findByText('SYN-NONE 설비를 찾지 못했습니다')).toBeInTheDocument();
-    expect(screen.getByLabelText('목록에서 고르기')).toBeInTheDocument();
+    expect(screen.getByLabelText('목록에서 선택')).toBeInTheDocument();
   });
 
   it('운용 중인 설비만 청한다', async () => {
@@ -241,7 +241,7 @@ describe('설비 고장 보고 화면', () => {
     expect(await screen.findByText('이 설비에 처리 중인 고장 1건')).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/증상/), '유압 누유');
-    await user.click(screen.getByRole('radio', { name: '설비가 멈췄다' }));
+    await user.click(screen.getByRole('radio', { name: '설비 정지' }));
 
     expect(screen.getByRole('button', { name: '고장 보고' })).toBeEnabled();
   });
@@ -252,7 +252,7 @@ describe('설비 고장 보고 화면', () => {
     await screen.findByLabelText(/설비 스캔/);
 
     scan('PRS-01');
-    await user.click(await screen.findByRole('radio', { name: '설비가 멈췄다' }));
+    await user.click(await screen.findByRole('radio', { name: '설비 정지' }));
 
     expect(screen.getByRole('button', { name: '고장 보고' })).toBeDisabled();
   });
@@ -260,15 +260,15 @@ describe('설비 고장 보고 화면', () => {
   it('알림은 기본으로 켜져 있다', async () => {
     mount();
 
-    expect(await screen.findByRole('checkbox', { name: '설비담당에게 알린다' })).toBeChecked();
+    expect(await screen.findByRole('checkbox', { name: '설비 담당자에게 알림' })).toBeChecked();
   });
 
   it('끊겨 있어도 알림을 끄지 않고 아직 못 갔음을 말한다', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     mount();
 
-    expect(await screen.findByRole('checkbox', { name: '설비담당에게 알린다' })).toBeChecked();
-    expect(screen.getByText('연결되면 알립니다. 급하면 직접 연락하세요.')).toBeInTheDocument();
+    expect(await screen.findByRole('checkbox', { name: '설비 담당자에게 알림' })).toBeChecked();
+    expect(screen.getByText('연결되면 알립니다. 급하면 직접 연락해 주세요.')).toBeInTheDocument();
   });
 
   it('멈췄다를 고르면 정지 시각과 비가동 안내를 보인다', async () => {
@@ -277,21 +277,21 @@ describe('설비 고장 보고 화면', () => {
     await screen.findByLabelText(/설비 스캔/);
 
     scan('PRS-01');
-    await user.click(await screen.findByRole('radio', { name: '설비가 멈췄다' }));
+    await user.click(await screen.findByRole('radio', { name: '설비 정지' }));
 
-    expect(screen.getByLabelText('정지 시각')).toBeInTheDocument();
-    expect(screen.getByText('비가동 실적은 POP에서 따로 입력합니다.')).toBeInTheDocument();
+    expect(screen.getByLabelText('정지 일시')).toBeInTheDocument();
+    expect(screen.getByText('비가동 실적은 POP에서 따로 입력해 주세요.')).toBeInTheDocument();
   });
 
-  it('돌지만 이상하다를 고르면 정지 시각을 묻지 않는다', async () => {
+  it('가동 중 이상을 고르면 정지 시각을 묻지 않는다', async () => {
     const user = userEvent.setup();
     mount();
     await screen.findByLabelText(/설비 스캔/);
 
     scan('PRS-01');
-    await user.click(await screen.findByRole('radio', { name: '돌지만 이상하다' }));
+    await user.click(await screen.findByRole('radio', { name: '가동 중 이상' }));
 
-    expect(screen.queryByLabelText('정지 시각')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('정지 일시')).not.toBeInTheDocument();
   });
 
   it('멈췄다로 적은 정지 시각은 상태를 바꾸면 함께 지운다', async () => {
@@ -327,9 +327,9 @@ describe('설비 고장 보고 화면', () => {
     scan('PRS-01');
     await screen.findByText('PRS-01 프레스 1호기');
     await user.type(screen.getByLabelText(/증상/), '유압 누유');
-    await user.click(screen.getByRole('radio', { name: '설비가 멈췄다' }));
-    await user.type(screen.getByLabelText('정지 시각'), '14:20');
-    await user.click(screen.getByRole('radio', { name: '돌지만 이상하다' }));
+    await user.click(screen.getByRole('radio', { name: '설비 정지' }));
+    await user.type(screen.getByLabelText('정지 일시'), '14:20');
+    await user.click(screen.getByRole('radio', { name: '가동 중 이상' }));
     await user.click(screen.getByRole('button', { name: '고장 보고' }));
 
     await screen.findByText('고장을 보고했습니다');
@@ -366,7 +366,7 @@ describe('설비 고장 보고 화면', () => {
     scan('PRS-01');
     await screen.findByText('PRS-01 프레스 1호기');
     await user.type(screen.getByLabelText(/증상/), '유압 누유');
-    await user.click(screen.getByRole('radio', { name: '설비가 멈췄다' }));
+    await user.click(screen.getByRole('radio', { name: '설비 정지' }));
     await user.click(screen.getByRole('button', { name: '고장 보고' }));
 
     expect(await screen.findByText('고장을 보고했습니다')).toBeInTheDocument();
@@ -415,7 +415,7 @@ describe('설비 고장 보고 화면', () => {
     scan('PRS-01');
     await screen.findByText('PRS-01 프레스 1호기');
     await user.type(screen.getByLabelText(/증상/), '유압 누유');
-    await user.click(screen.getByRole('radio', { name: '설비가 멈췄다' }));
+    await user.click(screen.getByRole('radio', { name: '설비 정지' }));
     await user.click(screen.getByRole('button', { name: '고장 보고' }));
 
     expect(await screen.findByText('고장을 보고했습니다')).toBeInTheDocument();
@@ -429,10 +429,10 @@ describe('설비 고장 보고 화면', () => {
     scan('PRS-01');
     await screen.findByText('PRS-01 프레스 1호기');
     await user.click(screen.getByRole('button', { name: /촬영/ }));
-    await screen.findByAltText('찍은 사진');
+    await screen.findByAltText('촬영한 사진');
 
     await user.type(screen.getByLabelText(/증상/), '유압 누유');
-    await user.click(screen.getByRole('radio', { name: '설비가 멈췄다' }));
+    await user.click(screen.getByRole('radio', { name: '설비 정지' }));
     await user.click(screen.getByRole('button', { name: '고장 보고' }));
 
     await waitFor(() => {
@@ -457,12 +457,12 @@ describe('설비 고장 보고 화면', () => {
     for (let index = 0; index < 3; index += 1) {
       await user.click(screen.getByRole('button', { name: /촬영/ }));
       await waitFor(() => {
-        expect(screen.getAllByAltText('찍은 사진')).toHaveLength(index + 1);
+        expect(screen.getAllByAltText('촬영한 사진')).toHaveLength(index + 1);
       });
     }
 
     expect(screen.getByRole('button', { name: /촬영/ })).toBeDisabled();
-    expect(screen.getByText('사진은 세 장까지 붙일 수 있습니다.')).toBeInTheDocument();
+    expect(screen.getByText('사진은 3장까지 첨부할 수 있습니다.')).toBeInTheDocument();
     expect(consoleError.mock.calls.flat().join(' ')).not.toContain('same key');
   });
 
@@ -494,7 +494,7 @@ describe('설비 고장 보고 화면', () => {
       expect(screen.getByRole('button', { name: /촬영/ })).toBeDisabled();
     });
     expect(
-      screen.getByText('보내지 못한 사진이 많아 지금은 더 찍을 수 없습니다.'),
+      screen.getByText('전송 대기 사진이 많아 지금은 더 촬영할 수 없습니다.'),
     ).toBeInTheDocument();
   });
 
@@ -512,7 +512,7 @@ describe('설비 고장 보고 화면', () => {
     scan('PRS-01');
     await screen.findByText('PRS-01 프레스 1호기');
     await user.type(screen.getByLabelText(/증상/), '유압 누유');
-    await user.click(screen.getByRole('radio', { name: '설비가 멈췄다' }));
+    await user.click(screen.getByRole('radio', { name: '설비 정지' }));
     await user.click(screen.getByRole('button', { name: '고장 보고' }));
 
     await waitFor(() => {
@@ -548,12 +548,12 @@ describe('설비 고장 보고 화면', () => {
     scan('PRS-01');
     await screen.findByText('PRS-01 프레스 1호기');
     await user.type(screen.getByLabelText(/증상/), '유압 누유');
-    await user.click(screen.getByRole('radio', { name: '설비가 멈췄다' }));
+    await user.click(screen.getByRole('radio', { name: '설비 정지' }));
     await user.click(screen.getByRole('button', { name: '고장 보고' }));
 
-    expect(await screen.findByText('보고를 전송 대기에 넣었습니다')).toBeInTheDocument();
+    expect(await screen.findByText('보고를 전송 대기에 저장했습니다')).toBeInTheDocument();
     expect(
-      screen.getByText('연결되면 보냅니다. 아직 설비담당에게 가지 않았습니다.'),
+      screen.getByText('연결되면 자동 전송됩니다. 아직 설비 담당자에게 알리지 않았습니다.'),
     ).toBeInTheDocument();
     expect(screen.queryByText('고장을 보고했습니다')).not.toBeInTheDocument();
   });
@@ -583,11 +583,11 @@ describe('설비 고장 보고 화면', () => {
     scan('PRS-01');
     await screen.findByText('PRS-01 프레스 1호기');
     await user.type(screen.getByLabelText(/증상/), '유압 누유');
-    await user.click(screen.getByRole('radio', { name: '설비가 멈췄다' }));
+    await user.click(screen.getByRole('radio', { name: '설비 정지' }));
     await user.click(screen.getByRole('button', { name: '고장 보고' }));
 
     expect(await screen.findByText('보고를 전송하지 못했습니다')).toBeInTheDocument();
-    expect(screen.queryByText('보고를 전송 대기에 넣었습니다')).not.toBeInTheDocument();
+    expect(screen.queryByText('보고를 전송 대기에 저장했습니다')).not.toBeInTheDocument();
     expect(screen.queryByText('고장을 보고했습니다')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: '전송 실패한 기록 보기' })).toBeInTheDocument();
   });
@@ -599,7 +599,7 @@ describe('설비 고장 보고 화면', () => {
     scan('PRS-01');
     await screen.findByText('PRS-01 프레스 1호기');
     await user.type(screen.getByLabelText(/증상/), '유압 누유');
-    await user.click(screen.getByRole('radio', { name: '설비가 멈췄다' }));
+    await user.click(screen.getByRole('radio', { name: '설비 정지' }));
 
     const button = screen.getByRole('button', { name: '고장 보고' });
 
@@ -624,7 +624,7 @@ describe('설비 고장 보고 화면', () => {
     scan('PRS-01');
     await screen.findByText('PRS-01 프레스 1호기');
     await user.type(screen.getByLabelText(/증상/), '유압 누유');
-    await user.click(screen.getByRole('radio', { name: '설비가 멈췄다' }));
+    await user.click(screen.getByRole('radio', { name: '설비 정지' }));
 
     held.failWrite = 'outbox';
     await user.click(screen.getByRole('button', { name: '고장 보고' }));
@@ -644,14 +644,14 @@ describe('설비 고장 보고 화면', () => {
 
   it('같은 설비의 지난 증상을 눌러 넣을 수 있다', async () => {
     const user = userEvent.setup();
-    mount([], { recent: ['유압 누유 · 실린더 하부'] });
+    mount([], { recent: ['유압 누유, 실린더 하부'] });
     await screen.findByLabelText(/설비 스캔/);
 
     scan('PRS-01');
 
-    await user.click(await screen.findByRole('button', { name: '유압 누유 · 실린더 하부' }));
+    await user.click(await screen.findByRole('button', { name: '유압 누유, 실린더 하부' }));
 
-    expect(await screen.findByDisplayValue('유압 누유 · 실린더 하부')).toBeInTheDocument();
+    expect(await screen.findByDisplayValue('유압 누유, 실린더 하부')).toBeInTheDocument();
   });
 
   it('이 공장의 설비가 아닌 코드를 소리로도 알린다', async () => {
@@ -680,13 +680,13 @@ describe('설비 고장 보고 화면', () => {
     scan('PRS-01');
     await screen.findByText('PRS-01 프레스 1호기');
     await user.type(screen.getByLabelText(/증상/), '유압 누유');
-    await user.click(screen.getByRole('radio', { name: '설비가 멈췄다' }));
+    await user.click(screen.getByRole('radio', { name: '설비 정지' }));
     await user.click(screen.getByRole('button', { name: '고장 보고' }));
 
     await screen.findByText(/전송 대기/);
     await user.click(screen.getByRole('button', { name: '다른 고장 보고' }));
 
-    expect(await screen.findByText(/호출이 가지 않았습니다/)).toBeInTheDocument();
-    expect(screen.getByText('급하면 직접 연락하세요.')).toBeInTheDocument();
+    expect(await screen.findByText(/알림이 가지 않았습니다/)).toBeInTheDocument();
+    expect(screen.getByText('급하면 직접 연락해 주세요.')).toBeInTheDocument();
   });
 });

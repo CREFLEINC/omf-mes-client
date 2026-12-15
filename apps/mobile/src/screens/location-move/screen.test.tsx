@@ -276,7 +276,7 @@ describe('위치 이동 화면', () => {
     expect(screen.getByRole('region', { name: '도착 위치' })).toHaveTextContent(
       '위치 라벨을 스캔해 주세요',
     );
-    expect(screen.getByText('옮길 자재 LOT 을 스캔해 주세요')).toBeTruthy();
+    expect(screen.getByText('이동할 자재 LOT을 스캔해 주세요')).toBeTruthy();
     expect(screen.getByRole('button', { name: '위치 이동' })).toBeDisabled();
   });
 
@@ -296,7 +296,7 @@ describe('위치 이동 화면', () => {
     expect(screen.getByRole('region', { name: '도착 위치' })).toHaveTextContent(TO_CODE);
     await user.click(screen.getByRole('button', { name: '위치 이동 (1건)' }));
 
-    expect(await screen.findByText('이동을 마쳤습니다')).toBeTruthy();
+    expect(await screen.findByText('이동을 완료했습니다')).toBeTruthy();
     expect(seen).toHaveLength(1);
 
     const sent = seen[0] as Request;
@@ -358,7 +358,7 @@ describe('위치 이동 화면', () => {
     scanInto(SCAN, LOT_NO);
 
     expect(await screen.findByText('이 창고의 자재가 아닙니다')).toBeTruthy();
-    expect(screen.getByText('옮길 자재 LOT 을 스캔해 주세요')).toBeTruthy();
+    expect(screen.getByText('이동할 자재 LOT을 스캔해 주세요')).toBeTruthy();
   });
 
   it('다른 창고의 위치 라벨은 도착 위치로 받지 않고 재고 이동으로 안내한다', async () => {
@@ -368,7 +368,7 @@ describe('위치 이동 화면', () => {
     scanInto(SCAN, TO_CODE);
 
     expect(await screen.findByText('이 창고의 위치가 아닙니다')).toBeTruthy();
-    expect(screen.getByText('다른 창고로는 재고 이동에서 보내 주세요.')).toBeTruthy();
+    expect(screen.getByText('다른 창고로 보낼 때는 재고 이동을 사용해 주세요.')).toBeTruthy();
   });
 
   it('목록의 자재가 이미 있는 위치는 도착 위치로 받지 않고 몇 번 자재인지 알린다', async () => {
@@ -404,7 +404,7 @@ describe('위치 이동 화면', () => {
 
     scanInto(SCAN, TO_CODE);
 
-    expect(await screen.findByText('자재를 둘 수 없는 위치입니다')).toBeTruthy();
+    expect(await screen.findByText('자재를 보관할 수 없는 위치입니다')).toBeTruthy();
     expect(screen.getByRole('region', { name: '도착 위치' })).toHaveTextContent(
       '위치 라벨을 스캔해 주세요',
     );

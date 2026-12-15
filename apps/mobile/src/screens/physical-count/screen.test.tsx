@@ -379,7 +379,7 @@ describe('재고실사 화면', () => {
     const user = userEvent.setup();
     mount({ emptyLocation: true });
     await openLocation(user);
-    await screen.findByText(/이 위치에는 실사 라인이 없습니다/);
+    await screen.findByText(/이 위치에는 실사 항목이 없습니다/);
 
     await waitFor(() => {
       expect(signals()).toEqual(['warn']);
@@ -449,7 +449,7 @@ describe('재고실사 화면', () => {
     await openLocation(user);
 
     expect(await screen.findByLabelText(QTY_LABEL)).toBeTruthy();
-    expect(screen.getByText('전산 잔량 120 EA')).toBeTruthy();
+    expect(screen.getByText('전산 재고 120 EA')).toBeTruthy();
   });
 
   it('실사 위치를 말한다', async () => {
@@ -527,7 +527,7 @@ describe('재고실사 화면', () => {
     const fields = await screen.findAllByLabelText(/실물 수량 입력/);
     await user.click(fields[0] as HTMLInputElement);
 
-    await user.click(screen.getByRole('button', { name: '다음 라인' }));
+    await user.click(screen.getByRole('button', { name: '다음 항목' }));
 
     await waitFor(() => {
       expect(document.activeElement).toBe(fields[1]);
@@ -550,7 +550,7 @@ describe('재고실사 화면', () => {
       await user.click(fields[0] as HTMLInputElement);
       seen.length = 0;
 
-      await user.click(screen.getByRole('button', { name: '다음 라인' }));
+      await user.click(screen.getByRole('button', { name: '다음 항목' }));
 
       await waitFor(() => {
         expect(seen).not.toHaveLength(0);
@@ -585,14 +585,14 @@ describe('재고실사 화면', () => {
     const pad = () => screen.getByRole('button', { name: '7' }).closest('.docked-pad');
 
     expect(pad()?.textContent).toContain('ABC-123');
-    expect(screen.getByRole('button', { name: '앞 라인' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '이전 항목' })).toBeDisabled();
 
-    await user.click(screen.getByRole('button', { name: '다음 라인' }));
+    await user.click(screen.getByRole('button', { name: '다음 항목' }));
 
     expect(pad()?.textContent).toContain('RM-1001');
-    expect(screen.getByRole('button', { name: '다음 라인' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: '다음 항목' })).toBeDisabled();
 
-    await user.click(screen.getByRole('button', { name: '앞 라인' }));
+    await user.click(screen.getByRole('button', { name: '이전 항목' }));
 
     expect(pad()?.textContent).toContain('ABC-123');
   });
@@ -781,7 +781,7 @@ describe('재고실사 화면', () => {
     mount();
     await openLocation(user);
 
-    expect(await screen.findByText('전산 잔량 120 EA')).toBeTruthy();
+    expect(await screen.findByText('전산 재고 120 EA')).toBeTruthy();
   });
 
   it('블라인드는 장부 자리를 가린 채로 남긴다', async () => {
@@ -789,9 +789,9 @@ describe('재고실사 화면', () => {
     mount({ blind: true });
     await openLocation(user);
 
-    await screen.findAllByText(/전산 잔량 ▪▪▪/);
+    await screen.findAllByText(/전산 재고 ▪▪▪/);
 
-    expect(screen.getAllByText(/전산 잔량 ▪▪▪/)).toHaveLength(2);
+    expect(screen.getAllByText(/전산 재고 ▪▪▪/)).toHaveLength(2);
   });
 
   it('줄 이름을 눈에 보이는 자리에 한 번만 세운다', async () => {
@@ -948,7 +948,7 @@ describe('재고실사 화면', () => {
     mount();
     await openLocation(user);
 
-    expect(await screen.findAllByText('이 라인은 아직 세지 않았습니다')).toHaveLength(2);
+    expect(await screen.findAllByText('아직 실사하지 않은 항목입니다')).toHaveLength(2);
   });
 
   it('값을 적은 줄에는 아직 세지 않았다고 말하지 않는다', async () => {
@@ -959,7 +959,7 @@ describe('재고실사 화면', () => {
     await user.type(await screen.findByLabelText(QTY_LABEL), '120');
 
     await waitFor(() => {
-      expect(screen.getAllByText('이 라인은 아직 세지 않았습니다')).toHaveLength(1);
+      expect(screen.getAllByText('아직 실사하지 않은 항목입니다')).toHaveLength(1);
     });
   });
 
@@ -973,7 +973,7 @@ describe('재고실사 화면', () => {
     await user.clear(field);
 
     await waitFor(() => {
-      expect(screen.getAllByText('이 라인은 아직 세지 않았습니다')).toHaveLength(2);
+      expect(screen.getAllByText('아직 실사하지 않은 항목입니다')).toHaveLength(2);
     });
   });
 
@@ -982,7 +982,7 @@ describe('재고실사 화면', () => {
     mount({ firstCounted: true });
     await openLocation(user);
 
-    expect(await screen.findByText('이전 실사값 118 EA')).toBeTruthy();
+    expect(await screen.findByText('이전 실사 수량 118 EA')).toBeTruthy();
   });
 
   it('전산과 다르게 세면 차이를 말한다', async () => {
@@ -1002,7 +1002,7 @@ describe('재고실사 화면', () => {
 
     await user.type(await screen.findByLabelText(QTY_LABEL), '135');
 
-    expect(await screen.findByText('차이 15 EA 많음')).toBeTruthy();
+    expect(await screen.findByText('차이 15 EA 초과')).toBeTruthy();
   });
 
   it('수량 칸을 누르면 화면 숫자판이 선다', async () => {
@@ -1024,8 +1024,8 @@ describe('재고실사 화면', () => {
     mount({ blind: true });
     await openLocation(user);
 
-    expect(await screen.findByText(/전산 잔량을 감춘 실사입니다/)).toBeTruthy();
-    expect(screen.queryByText(/^전산 잔량 \d/)).toBeNull();
+    expect(await screen.findByText(/전산 재고를 숨긴 실사입니다/)).toBeTruthy();
+    expect(screen.queryByText(/^전산 재고 \d/)).toBeNull();
   });
 
   it('한 줄도 적지 않으면 완료할 수 없다', async () => {
@@ -1050,7 +1050,7 @@ describe('재고실사 화면', () => {
     otherDevice.counted = true;
     await queryClient.invalidateQueries({ queryKey: ['physical-count-lines'] });
 
-    expect(await screen.findByText('이전 실사값 37 EA')).toBeTruthy();
+    expect(await screen.findByText('이전 실사 수량 37 EA')).toBeTruthy();
     expect((screen.getByLabelText(QTY_LABEL) as HTMLInputElement).value).toBe('118');
   });
 
@@ -1059,7 +1059,7 @@ describe('재고실사 화면', () => {
     mount({ emptyLocation: true });
     await openLocation(user);
 
-    expect(await screen.findByText(/이 위치에는 실사 라인이 없습니다/)).toBeTruthy();
+    expect(await screen.findByText(/이 위치에는 실사 항목이 없습니다/)).toBeTruthy();
   });
 
   it('연타해도 한 건만 담는다', async () => {

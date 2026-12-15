@@ -170,7 +170,7 @@ describe('재고 조회', () => {
     const asked: string[] = [];
     mount({ noWarehouse: true, asked });
 
-    expect(await screen.findByText(/창고가 지정되지 않은 단말입니다/)).toBeTruthy();
+    expect(await screen.findByText(/창고가 지정되지 않은 기기입니다/)).toBeTruthy();
     expect(asked).toHaveLength(0);
   });
 });

@@ -100,7 +100,7 @@ describe('ServerAddressSetting', () => {
     const user = await openAndType('192.168.1:3110');
     await user.click(screen.getByRole('button', { name: '저장' }));
 
-    expect(await screen.findByText(/주소를 읽을 수 없습니다/)).toBeInTheDocument();
+    expect(await screen.findByText(/주소 형식이 올바르지 않습니다/)).toBeInTheDocument();
     expect(check).not.toHaveBeenCalled();
   });
 
@@ -109,7 +109,7 @@ describe('ServerAddressSetting', () => {
     const { onSaved } = renderSetting(() => Promise.resolve(true));
 
     const user = await openAndType('192.168.1.75:3110');
-    await user.click(screen.getByRole('button', { name: /처음 주소로 되돌리기/ }));
+    await user.click(screen.getByRole('button', { name: /기본 주소로 되돌리기/ }));
     expect(screen.getByRole('textbox', { name: '서버 주소' })).toHaveValue('192.30.0.10:9000');
 
     await user.click(screen.getByRole('button', { name: '저장' }));

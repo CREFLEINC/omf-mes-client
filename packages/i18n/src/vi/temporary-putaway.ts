@@ -5,11 +5,11 @@ export const temporaryPutaway: Translated<typeof ko.temporaryPutaway> = {
   title: 'Cất hàng vào vị trí tạm',
   banner: {
     title: 'Đây là cất hàng tạm',
-    description: 'Vẫn còn việc chuyển về đúng vị trí. Màn hình này không làm việc đó.',
+    description: 'Hãy chuyển về đúng vị trí ở bước riêng.',
   },
   record: 'Cất hàng tạm',
   noTask: {
-    title: 'Hãy mang theo lệnh cất hàng',
+    title: 'Hãy chọn lệnh cất hàng trước',
     description: 'Hãy chọn lệnh ở màn hình cất hàng và hoàn tất nhập kho rồi quay lại.',
     action: 'Đến cất hàng và hoàn tất nhập kho',
   },
@@ -55,7 +55,7 @@ export const temporaryPutaway: Translated<typeof ko.temporaryPutaway> = {
   submit: 'Đăng ký cất hàng tạm',
   sent: {
     title: 'Đã ghi nhận cất hàng tạm',
-    description: 'Màn hình này không làm việc chuyển về đúng vị trí.',
+    description: 'Hãy chuyển về đúng vị trí ở bước riêng.',
   },
   queued: {
     title: 'Đã đưa cất hàng tạm vào hàng chờ gửi',

@@ -4,7 +4,7 @@ import { MAX_PHOTOS, scanMissOf, toOutboxDraft, toPhotoDrafts, validateReport } 
 
 const report = {
   equipmentId: 7,
-  symptom: '유압 누유 · 실린더 하부',
+  symptom: '유압 누유, 실린더 하부',
   occurrenceState: 'STOPPED' as const,
   stoppedAt: '14:20',
   notifyAssignee: true,
@@ -47,7 +47,7 @@ describe('큐에 담을 모양', () => {
     expect(draft.path).toBe('/maintenance/breakdowns');
     expect(draft.body).toEqual({
       equipmentId: 7,
-      symptom: '유압 누유 · 실린더 하부',
+      symptom: '유압 누유, 실린더 하부',
       occurrenceStateCode: 'STOPPED',
       stoppedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) as unknown as string,
       reportedAt: OCCURRED_AT,

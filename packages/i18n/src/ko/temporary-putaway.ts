@@ -2,13 +2,13 @@ export const temporaryPutaway = {
   title: '임시 위치 적재',
   banner: {
     title: '임시 적치입니다',
-    description: '정위치로 옮기는 일이 남습니다. 이 화면에서는 하지 않습니다.',
+    description: '정위치 이동은 별도로 진행해 주세요.',
   },
   record: '임시 적치',
   noTask: {
-    title: '적치 요청을 가지고 와 주세요',
-    description: '적치 화면에서 요청을 선택한 뒤에 와 주세요.',
-    action: '적치로 가기',
+    title: '적치 요청을 먼저 선택해 주세요',
+    description: '적치 화면에서 요청을 선택한 뒤 이동해 주세요.',
+    action: '적치 화면으로',
   },
   task: {
     legend: '대상 요청',
@@ -17,11 +17,11 @@ export const temporaryPutaway = {
     taskNoLabel: '요청 번호',
     qtyLabel: '수량',
     origin: (code: string) => `원 요청 ${code}`,
-    anywhere: '창고 내 아무 위치',
+    anywhere: '위치 제한 없음',
     already: '이미 임시 적치되었습니다',
     alreadyAt: (code: string) => `현재 위치 ${code}`,
     queued: '이 요청의 임시 적치가 이미 전송 대기 중입니다',
-    queuedWhy: '연결되면 보냅니다. 한 번 더 적으면 두 건이 됩니다.',
+    queuedWhy: '연결되면 자동 전송됩니다. 다시 등록하면 중복됩니다.',
   },
   location: {
     legend: '임시 위치',
@@ -52,11 +52,11 @@ export const temporaryPutaway = {
   submit: '임시 적치 등록',
   sent: {
     title: '임시 적치를 기록했습니다',
-    description: '정위치로 옮기는 것은 이 화면에서 하지 않습니다.',
+    description: '정위치 이동은 별도로 진행해 주세요.',
   },
   queued: {
     title: '임시 적치를 전송 대기에 저장했습니다',
-    description: '연결되면 보냅니다. 아직 보내지 않았습니다.',
+    description: '아직 전송 전입니다. 연결되면 자동 전송됩니다.',
   },
   rejected: {
     title: '임시 적치를 전송하지 못했습니다',
@@ -71,7 +71,7 @@ export const temporaryPutaway = {
   done: '적치 화면으로',
   lot: {
     open: '임시 적치',
-    notice: '위치 없이 선택한 창고의 「창고 전체」 위치로 입고합니다.',
+    notice: '위치 지정 없이 선택한 창고의 창고 전체 위치로 입고됩니다.',
     warehouseLegend: '창고',
     designatedCount: (count: string) => `지정 위치 ${count}곳`,
     noDesignated: '이 품목 지정 위치 없음',

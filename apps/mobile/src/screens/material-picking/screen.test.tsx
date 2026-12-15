@@ -466,9 +466,7 @@ describe('자재 출고·피킹 화면', () => {
     await chooseOrder(user);
 
     expect(
-      await screen.findByText(
-        '도착 창고를 확인하지 못했습니다. 연결 문제가 아니니 담당자에게 알려 주세요.',
-      ),
+      await screen.findByText('도착 창고를 찾을 수 없습니다. 담당자에게 문의해 주세요.'),
     ).toBeTruthy();
     expect(screen.queryByText(/연결을 확인해 주세요/)).toBeNull();
   });
@@ -578,7 +576,7 @@ describe('자재 출고·피킹 화면', () => {
     await pickLine(user, '50');
 
     expect(await screen.findByText(/피킹을 전송 대기에 저장했습니다$/)).toBeTruthy();
-    expect(await screen.findByText('50 전송 대기 — 아직 반영되지 않았습니다')).toBeTruthy();
+    expect(await screen.findByText('50 전송 대기 (미반영)')).toBeTruthy();
     expect(screen.getByText('50/200')).toBeTruthy();
     expect(signals()).toEqual(['confirm', 'warn']);
   });
@@ -644,8 +642,8 @@ describe('자재 출고·피킹 화면', () => {
     await pickLine(user, '50');
 
     expect(await screen.findByText(/피킹을 전송하지 못했습니다$/)).toBeTruthy();
-    expect(await screen.findByText('이 요청에서 전송 실패한 건 1')).toBeTruthy();
-    expect(screen.getByRole('link', { name: '전송 실패한 기록 보기' })).toBeTruthy();
+    expect(await screen.findByText('이 요청의 전송 실패 1건')).toBeTruthy();
+    expect(screen.getByRole('link', { name: '전송 실패 기록 보기' })).toBeTruthy();
     expect(screen.queryByText(/피킹했습니다$/)).toBeNull();
   });
 
@@ -701,7 +699,7 @@ describe('자재 출고·피킹 화면', () => {
     await chooseOrder(user);
 
     expect(await screen.findByText(/보류 사유를 확인하지 못했습니다/)).toBeTruthy();
-    expect(screen.queryByText(/표시명 없음/)).toBeNull();
+    expect(screen.queryByText(/사유명 없음/)).toBeNull();
   });
 
   it('표시명을 못 받으면 코드를 보이되 그 사실을 함께 말한다', async () => {
@@ -712,7 +710,7 @@ describe('자재 출고·피킹 화면', () => {
     });
     await chooseOrder(user);
 
-    expect(await screen.findByText(/보류 사유 INSPECTION_PENDING \(표시명 없음\)/)).toBeTruthy();
+    expect(await screen.findByText(/보류 사유 INSPECTION_PENDING \(사유명 없음\)/)).toBeTruthy();
   });
 
   it('보류 라인이 없으면 보류를 말하지 않는다', async () => {
@@ -880,7 +878,9 @@ describe('자재 출고·피킹 화면', () => {
     await chooseOrder(user);
 
     expect(
-      await screen.findByText('이 요청의 출고가 이미 전송 대기 중입니다. 연결되면 보냅니다.'),
+      await screen.findByText(
+        '이 요청의 출고가 이미 전송 대기 중입니다. 연결되면 자동 전송됩니다.',
+      ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
     expect(sent.issues).toHaveLength(0);
@@ -891,14 +891,14 @@ describe('자재 출고·피킹 화면', () => {
     const sent = mount({ pick: 'offline' });
     await chooseOrder(user);
     await pickLine(user, '50');
-    await screen.findByText('50 전송 대기 — 아직 반영되지 않았습니다');
+    await screen.findByText('50 전송 대기 (미반영)');
 
     sent.set({ pick: 'ok' });
     window.dispatchEvent(new Event('online'));
 
     await waitFor(() => {
       expect(screen.getByText('50/200')).toBeTruthy();
-      expect(screen.queryByText('50 전송 대기 — 아직 반영되지 않았습니다')).toBeNull();
+      expect(screen.queryByText('50 전송 대기 (미반영)')).toBeNull();
     });
   });
 
@@ -907,7 +907,7 @@ describe('자재 출고·피킹 화면', () => {
     const sent = mount({ pick: 'offline' });
     await chooseOrder(user);
     await pickLine(user, '50');
-    await screen.findByText('50 전송 대기 — 아직 반영되지 않았습니다');
+    await screen.findByText('50 전송 대기 (미반영)');
 
     await user.click(screen.getByRole('button', { name: '다른 요청 선택' }));
     await screen.findByRole('button', { name: /PK-2026-000077/ });
@@ -924,7 +924,7 @@ describe('자재 출고·피킹 화면', () => {
     await waitFor(() => {
       expect(screen.getByText('50/200')).toBeTruthy();
     });
-    expect(screen.queryByText('50 전송 대기 — 아직 반영되지 않았습니다')).toBeNull();
+    expect(screen.queryByText('50 전송 대기 (미반영)')).toBeNull();
   });
 
   it('보내는 도중에 집어도 그 건이 실제로 나간다', async () => {
@@ -1069,7 +1069,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: '다음 요청' }));
     await chooseOrder(user);
 
-    expect(await screen.findByText('이 요청에서 내보낼 것이 남아 있지 않습니다.')).toBeTruthy();
+    expect(await screen.findByText('이 요청에는 더 출고할 자재가 없습니다.')).toBeTruthy();
     expect(screen.queryByText(/피킹한 수량은 모두 출고했습니다/)).toBeNull();
   });
 
@@ -1085,7 +1085,7 @@ describe('자재 출고·피킹 화면', () => {
 
     expect(
       await screen.findByText(
-        '피킹한 수량은 모두 출고했습니다. 아직 피킹이 필요한 라인이 1건 남아 있습니다. 다시 피킹한 후 확정해 주세요.',
+        '피킹한 수량은 모두 출고했습니다. 아직 피킹할 라인이 1건 남아 있습니다. 피킹한 뒤 확정해 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
@@ -1106,7 +1106,7 @@ describe('자재 출고·피킹 화면', () => {
 
     expect(
       await screen.findByText(
-        '피킹한 수량은 모두 출고했습니다. 아직 피킹이 필요한 라인이 1건 남아 있습니다. 다시 피킹한 후 확정해 주세요.',
+        '피킹한 수량은 모두 출고했습니다. 아직 피킹할 라인이 1건 남아 있습니다. 피킹한 뒤 확정해 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
@@ -1173,7 +1173,7 @@ describe('자재 출고·피킹 화면', () => {
 
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
 
-    expect(await screen.findByText('분할 LOT 1개 — POP 에서 라벨을 출력해 주세요')).toBeTruthy();
+    expect(await screen.findByText('분할 LOT 1개, POP 에서 라벨을 출력해 주세요')).toBeTruthy();
     const block = screen.getByRole('group', { name: '원래 LOT → 분할 LOT' });
     expect(within(block).getByText(SPLIT_LOT_NO)).toBeTruthy();
     expect(within(block).getByText(ORIGINAL_LOT_NO)).toBeTruthy();
@@ -1207,7 +1207,7 @@ describe('자재 출고·피킹 화면', () => {
     await screen.findByText('출고를 전송 대기에 저장했습니다');
     expect(
       screen.getByText(
-        '부분 출고한 라인은 전송된 뒤 분할 LOT 이 생깁니다. 전송된 뒤 POP 에서 분할 LOT 라벨을 출력해 주세요.',
+        '부분 출고한 라인은 전송 후 분할 LOT 이 생성됩니다. 전송되면 POP 에서 분할 LOT 라벨을 출력해 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.queryByText(SPLIT_LOT_NO)).toBeNull();
@@ -1222,7 +1222,7 @@ describe('자재 출고·피킹 화면', () => {
     await chooseOrder(user);
 
     expect(
-      await screen.findByText('이미 출고가 끝난 요청입니다. 다시 내보낼 수 없습니다.'),
+      await screen.findByText('이미 출고 완료된 요청입니다. 다시 출고할 수 없습니다.'),
     ).toBeTruthy();
 
     expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
@@ -1317,7 +1317,7 @@ describe('자재 출고·피킹 화면', () => {
 
     expect(
       await screen.findByText(
-        '피킹한 수량은 모두 출고했습니다. 아직 피킹이 필요한 라인이 1건 남아 있습니다. 다시 피킹한 후 확정해 주세요.',
+        '피킹한 수량은 모두 출고했습니다. 아직 피킹할 라인이 1건 남아 있습니다. 피킹한 뒤 확정해 주세요.',
       ),
     ).toBeTruthy();
     expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(true);
@@ -1385,7 +1385,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(
-      screen.queryByText('이 요청의 출고가 이미 전송 대기 중입니다. 연결되면 보냅니다.'),
+      screen.queryByText('이 요청의 출고가 이미 전송 대기 중입니다. 연결되면 자동 전송됩니다.'),
     ).toBeNull();
 
     sent.releaseIssue();
@@ -1424,7 +1424,7 @@ describe('자재 출고·피킹 화면', () => {
         '이 기기에 저장하지 못했습니다. 저장 공간을 확인하고 다시 시도해 주세요.',
       ),
     ).toBeTruthy();
-    expect(screen.queryByText('이 요청에서 내보낼 것이 남아 있지 않습니다.')).toBeNull();
+    expect(screen.queryByText('이 요청에는 더 출고할 자재가 없습니다.')).toBeNull();
     expect(screen.queryByText(/피킹한 수량은 모두 출고했습니다/)).toBeNull();
     expect(screen.getByRole('button', { name: '출고 확정' }).hasAttribute('disabled')).toBe(false);
     expect(sent.issues).toHaveLength(0);
@@ -1748,7 +1748,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await user.type(await screen.findByLabelText(/출고 수량/), '3');
 
     expect(await screen.findByText('= 300 EA (100 EA × 3)')).toBeTruthy();
-    expect(screen.getByText('피킹하면 남는 재고 700 EA (7봉지)')).toBeTruthy();
+    expect(screen.getByText('피킹 후 재고 700 EA (7봉지)')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
 
@@ -1757,7 +1757,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     });
     const body = (await picks[0]!.json()) as { pickedQty: number };
     expect(body.pickedQty).toBe(300);
-    expect(await screen.findByText('피킹 3봉지 → 남은 재고 700 EA (7봉지)')).toBeTruthy();
+    expect(await screen.findByText('피킹 3봉지 → 잔여 재고 700 EA (7봉지)')).toBeTruthy();
   });
 
   it('US6-4 피킹을 기록하면 칸을 비우고 다시 소포장 단위로 연다', async () => {
@@ -1768,7 +1768,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await user.click(await screen.findByRole('button', { name: '봉지 (100 EA)' }));
     await user.type(await screen.findByLabelText(/출고 수량/), '3');
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
-    await screen.findByText('피킹 3봉지 → 남은 재고 700 EA (7봉지)');
+    await screen.findByText('피킹 3봉지 → 잔여 재고 700 EA (7봉지)');
 
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
     await openManualEntry(user);
@@ -1792,7 +1792,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await user.click(await screen.findByRole('button', { name: 'EA' }));
     await user.type(await screen.findByLabelText(/출고 수량/), '50');
 
-    expect(await screen.findByText('피킹하면 남는 재고 650 EA (6봉지 + 50)')).toBeTruthy();
+    expect(await screen.findByText('피킹 후 재고 650 EA (6봉지 + 50)')).toBeTruthy();
   });
 
   it('US6-3 패키징 없는 LOT 은 단위 선택이 없고 재고에 봉지 표기도 없다', async () => {
@@ -1813,7 +1813,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await user.click(await screen.findByRole('button', { name: '봉지 (100 EA)' }));
     await user.type(await screen.findByLabelText(/출고 수량/), '3');
 
-    expect(await screen.findByText('남은 봉지 2을(를) 넘을 수 없습니다')).toBeTruthy();
+    expect(await screen.findByText('잔여 봉지 2까지 입력할 수 있습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled();
   });
 
@@ -1825,9 +1825,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await user.click(await screen.findByRole('button', { name: '봉지 (100 EA)' }));
     await user.type(await screen.findByLabelText(/출고 수량/), '5');
 
-    expect(
-      await screen.findByText('남은 요청 400 EA (4봉지) 을(를) 넘을 수 없습니다'),
-    ).toBeTruthy();
+    expect(await screen.findByText('요청 잔량 400 EA (4봉지)까지 입력할 수 있습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled();
   });
 
@@ -1852,14 +1850,14 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await user.click(await screen.findByRole('button', { name: '봉지 (100 EA)' }));
     await user.type(await screen.findByLabelText(/출고 수량/), '3');
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
-    await screen.findByText('피킹 3봉지 → 남은 재고 700 EA (7봉지)');
+    await screen.findByText('피킹 3봉지 → 잔여 재고 700 EA (7봉지)');
 
     await user.click(await screen.findByRole('button', { name: '출고 확정' }));
 
     expect(await screen.findByText('출고를 확정했습니다')).toBeTruthy();
     expect(screen.getByText('3봉지')).toBeTruthy();
     expect(screen.getByText('300 EA')).toBeTruthy();
-    expect(screen.getByText('LOT 남은 재고')).toBeTruthy();
+    expect(screen.getByText('LOT 잔여 재고')).toBeTruthy();
     expect(screen.getByText('700 EA (7봉지)')).toBeTruthy();
   });
 });
