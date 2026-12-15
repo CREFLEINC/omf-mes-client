@@ -24,6 +24,8 @@ export const useLookupShipmentRequest = () => {
   });
 };
 
+const shipmentRequestSearchKey = ['pop-shipment-complete', 'search'] as const;
+
 export const openedShipmentRequestKey = (code: string) =>
   ['pop-shipment-complete', 'opened', code] as const;
 
@@ -93,6 +95,8 @@ export const useCompleteShipment = () => {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: popWorkCountKeys.all });
+      // 출하를 마친 요청서가 [요청서 검색]에 「출하 가능」으로 남지 않게 검색 목록도 다시 받는다(omf-all-around#500).
+      void queryClient.invalidateQueries({ queryKey: shipmentRequestSearchKey });
     },
   });
 
@@ -108,7 +112,7 @@ export const useShipmentRequestSearch = (criteria: SearchCriteria, enabled: bool
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: ['pop-shipment-complete', 'search', criteria],
+    queryKey: [...shipmentRequestSearchKey, criteria],
     enabled,
     placeholderData: keepPreviousData,
     queryFn: () =>

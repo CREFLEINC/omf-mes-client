@@ -161,6 +161,8 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
 
     expect(await screen.findByText(t.result.title)).toBeInTheDocument();
     expect(invalidated).toContainEqual(['terminal-work-counts', 'pop']);
+    // 출하를 마친 지시서가 [지시서 검색]에 「출하 가능」으로 남지 않게 검색 목록도 다시 읽는다(omf-all-around#500).
+    expect(invalidated).toContainEqual(['pop-shipment-complete', 'search']);
     expect(screen.getByText(/^160 EA/u)).toBeInTheDocument();
   });
 

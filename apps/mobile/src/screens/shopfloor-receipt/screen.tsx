@@ -266,7 +266,8 @@ export const ShopfloorReceiptScreen = () => {
     setKeypadFor(null);
     setNotice(null);
   };
-  const unsaved = outcome === null && lines.some(resolved);
+  // 이미 입고된 전표는 받을 수 없어 지울 작업이 없다 — 나갈 때 확인 창을 띄우지 않는다(omf-all-around#500).
+  const unsaved = outcome === null && received !== 'received' && lines.some(resolved);
   useBackStep((issue !== null || lookup?.kind === 'pick') && !unsaved, dropIssue);
   const unsavedGuard = useUnsavedGuard(unsaved, dropIssue);
 
@@ -408,7 +409,7 @@ export const ShopfloorReceiptScreen = () => {
         standby
       />
 
-      {notice === null || noticeLine === undefined ? null : (
+      {notice === null || noticeLine === undefined || received === 'received' ? null : (
         <AlertBanner
           variant={notice.kind === 'ok' ? 'success' : 'info'}
           title={
