@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/build.mjs",
-    "dist": "POP_RELEASE=1 pnpm build && POP_BUILD_DATE=${POP_BUILD_DATE:-$(date +%y%m%d)} electron-builder --win --publish never",
+    "dist": "node scripts/dist.mjs",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run"
   },

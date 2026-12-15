@@ -714,6 +714,14 @@ export type ManualInspectionRequest = ManualInspectionSchemas['InspectionRequest
 export type ManualInspectionCreate = ManualInspectionSchemas['InspectionRequestManualCreate'];
 export type ManualInspectionUpdate = Omit<ManualInspectionCreate, 'inspectionTypeCode'>;
 
+export interface PopRelease {
+  buildId: string;
+  versionName: string;
+  sha256: string;
+  sizeBytes: number;
+  publishedAt: string;
+}
+
 export interface ForwardPaths {
   '/quality/inspection-plans': Omit<PlansPath, 'post'> & {
     post: Omit<PlansPath['post'], 'requestBody'> & {
@@ -1162,6 +1170,42 @@ export interface ForwardPaths {
       never,
       { 204: { headers: { [name: string]: unknown }; content?: never } }
     >;
+  };
+  '/app/pop-releases/latest': {
+    parameters: { query?: never; header?: never; path?: never; cookie?: never };
+    get: {
+      parameters: { query?: never; header?: never; path?: never; cookie?: never };
+      requestBody?: never;
+      responses: {
+        200: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': PopRelease };
+        };
+        401: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
+        403: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
+        404: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
+        503: {
+          headers: { [name: string]: unknown };
+          content: { 'application/json': components['schemas']['ErrorResponse'] };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
   };
   '/app/mobile-releases/latest': {
     parameters: { query?: never; header?: never; path?: never; cookie?: never };

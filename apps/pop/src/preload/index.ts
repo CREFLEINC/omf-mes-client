@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { LabelMedia } from '../main/label-media';
 import type { LabelSettings, LabelSize, LabelSizeSource } from '../main/label-settings';
+import type { InstallOutcome } from '../main/pop-update';
 import type { ServerTargetState, ServerTestResult } from '../main/server-target';
 
 interface LabelMediaState {
@@ -23,6 +24,14 @@ export interface QueuedRequest {
 const api = {
   app: {
     quit: (): Promise<void> => ipcRenderer.invoke('app:quit'),
+    buildId: (): Promise<string> => ipcRenderer.invoke('app:build-id'),
+  },
+  update: {
+    install: (release: {
+      buildId: string;
+      sha256: string;
+      sizeBytes: number;
+    }): Promise<InstallOutcome> => ipcRenderer.invoke('update:install', release),
   },
   diag: {
     append: (line: string): Promise<void> => ipcRenderer.invoke('diag:append', line),

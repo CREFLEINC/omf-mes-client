@@ -38,6 +38,7 @@ export type {
   DefectRecordListQueryForward,
   SessionWorker,
   MobileRelease,
+  PopRelease,
   DashboardDefectPhenomenon,
   DashboardEquipment,
   DashboardEquipmentItem,
