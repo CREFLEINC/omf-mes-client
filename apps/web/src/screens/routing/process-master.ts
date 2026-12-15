@@ -1,6 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 
 import type { Process, ProcessFormValues } from './types';
+import { registeredNameOf } from '../../patterns/vi-master-names';
 
 type ProcessCreate = components['schemas']['ProcessCreate'];
 type ProcessUpdate = components['schemas']['ProcessUpdate'];
@@ -14,7 +15,7 @@ export const emptyProcessFormValues = (): ProcessFormValues => ({
 
 export const processToFormValues = (process: Process): ProcessFormValues => ({
   processCode: process.processCode,
-  processName: process.processName,
+  processName: registeredNameOf(process, process.processName),
   nameVi: process.nameVi ?? '',
   processTypeCode: process.processTypeCode,
 });

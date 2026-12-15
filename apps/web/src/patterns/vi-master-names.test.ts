@@ -1,7 +1,7 @@
 import { setLocale } from '@omf-mes/i18n';
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { withViMasterNames } from './vi-master-names';
+import { registeredNameOf, withViMasterNames } from './vi-master-names';
 
 const get = (path: string) => new Request(`http://api.test${path}`);
 const json = (body: unknown) =>
@@ -76,5 +76,78 @@ describe('withViMasterNames', () => {
     expect(body.items[1]).toMatchObject({ processName: '조립' });
     const detail = json({ process: { processName: '사출', nameVi: 'Ép phun' } });
     expect(await withViMasterNames(get('/mdm/processes/1'), detail)).toBe(detail);
+  });
+
+  it('설비·라인 목록도 등록된 베트남어 이름으로 바꾸고, 단위는 코드로 바꾼다', async () => {
+    setLocale('vi');
+    const equipments = (await (
+      await withViMasterNames(
+        get('/mdm/equipments?page=1'),
+        json({ items: [{ equipmentName: '사출기 1호', nameVi: 'Máy ép 1' }] }),
+      )
+    ).json()) as { items: { equipmentName: string; registeredName?: string }[] };
+    expect(equipments.items[0]).toMatchObject({
+      equipmentName: 'Máy ép 1',
+      registeredName: '사출기 1호',
+    });
+    const lines = (await (
+      await withViMasterNames(
+        get('/mdm/production-lines'),
+        json({ items: [{ lineName: 'A라인', nameVi: '' }] }),
+      )
+    ).json()) as { items: { lineName: string; registeredName?: string }[] };
+    expect(lines.items[0]).toEqual({ lineName: 'A라인', nameVi: '' });
+    const uoms = (await (
+      await withViMasterNames(get('/mdm/uoms'), json({ items: [{ uomCode: 'EA', uomName: '개' }] }))
+    ).json()) as { items: { uomName: string }[] };
+    expect(uoms.items[0]?.uomName).toBe('Cái');
+  });
+
+  it('GET 이 아닌 요청·실패 응답·JSON 아닌 응답은 원래 응답을 그대로 돌려준다', async () => {
+    setLocale('vi');
+    const body = { items: [{ equipmentName: '사출기 1호', nameVi: 'Máy ép 1' }] };
+    const post = json(body);
+    expect(
+      await withViMasterNames(
+        new Request('http://api.test/mdm/equipments', { method: 'POST' }),
+        post,
+      ),
+    ).toBe(post);
+    const failed = new Response(JSON.stringify(body), { status: 500 });
+    expect(await withViMasterNames(get('/mdm/equipments'), failed)).toBe(failed);
+    const text = new Response('not json', { status: 200 });
+    expect(await withViMasterNames(get('/mdm/equipments'), text)).toBe(text);
+  });
+
+  it('본문을 바꾸면 길이·압축 머리글은 넘기지 않는다', async () => {
+    setLocale('vi');
+    const response = await withViMasterNames(
+      get('/mdm/uoms'),
+      new Response(JSON.stringify({ items: [{ uomCode: 'EA', uomName: '개' }] }), {
+        status: 200,
+        headers: { 'Content-Length': '40', 'Content-Encoding': 'gzip', ETag: '"2"' },
+      }),
+    );
+    expect(response.headers.get('content-length')).toBeNull();
+    expect(response.headers.get('content-encoding')).toBeNull();
+    expect(response.headers.get('ETag')).toBe('"2"');
+  });
+
+  it('그룹 목록을 아직 받지 못한 그룹 번호 조회는 원래 이름을 그대로 둔다', async () => {
+    setLocale('vi');
+    const body = (await (
+      await withViMasterNames(
+        get('/mdm/code-values?codeGroupId=987654'),
+        json({
+          items: [{ codeGroupId: 987654, code: 'EMPLOYED', codeName: '재직', nameVi: null }],
+        }),
+      )
+    ).json()) as { items: { nameVi: string | null }[] };
+    expect(body.items[0]?.nameVi).toBeNull();
+  });
+
+  it('registeredNameOf 는 원래 이름이 있으면 그것을, 없으면 받은 이름을 쓴다', () => {
+    expect(registeredNameOf({ registeredName: '사출' }, 'Ép phun')).toBe('사출');
+    expect(registeredNameOf({}, '사출')).toBe('사출');
   });
 });

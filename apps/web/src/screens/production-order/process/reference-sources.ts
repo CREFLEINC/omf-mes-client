@@ -1,9 +1,9 @@
 import { messages } from '@omf-mes/i18n';
-import { localName } from '../../../patterns/master-name';
 import { useMemo } from 'react';
 
 import { useApiClient } from '../../../patterns/api-context';
 import { locationShownName } from '../../../patterns/location-tree';
+import { localName } from '../../../patterns/master-name';
 import { REFERENCE_PAGE_SIZE, type ReferenceSource } from '../../../patterns/reference-picker';
 import { runRequest } from '../../../patterns/request';
 import { useWorkOrderWarehouses } from '../../work-order/resource-queries';

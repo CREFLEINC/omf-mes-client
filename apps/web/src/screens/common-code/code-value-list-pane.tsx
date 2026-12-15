@@ -8,11 +8,11 @@ import {
   SkeletonText,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { localName } from '../../patterns/master-name';
 import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
+import { localName } from '../../patterns/master-name';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { UsageName } from '../../patterns/usage-chip';
 import { hasDuplicateDisplayOrder, sortForDisplay } from './code-value-order';

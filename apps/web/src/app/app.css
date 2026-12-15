@@ -46005,7 +46005,8 @@ button.erp-refresh-button:not(:disabled) {
   margin: var(--space-2) 0 0;
 }
 
-/* 공용 DatePicker 달력 아래 「지우기」는 라이브러리에 글자가 고정돼 있어, 베트남어 화면에서만 글자를 바꿔 보인다(omf-all-around#501). */
+/* 공용 DatePicker 달력 아래 「지우기」는 라이브러리에 글자가 고정돼 있어, 베트남어 화면에서만 글자를 바꿔 보인다(omf-all-around#501).
+   라이브러리 빌드 클래스에 기대므로 patterns/date-picker.test.tsx 가 클래스 이름을 지킨다. 화면 낭독기 이름은 「지우기」로 남는다(라이브러리에 문구 값이 생기면 그쪽으로 옮긴다). */
 html[lang='vi'] [class*='_footer_1gr7c'] > button[class*='_clear_1gr7c'] {
   font-size: 0;
   letter-spacing: 0;

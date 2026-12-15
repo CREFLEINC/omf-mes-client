@@ -1,27 +1,18 @@
-import {
-  EquipmentAssignmentPicker,
-  EquipmentOccupancy,
-  EquipmentStatus,
-} from './equipment-occupancy';
-import { useEquipmentOccupancy } from './equipment-occupancy-query';
-import { allocationClearLabel, allocationStatus } from './equipment-occupancy-model';
-import { plantToday } from '../../../patterns/plant-time';
-import { useProductionPlanDetail } from '../../production-plan/queries';
-import { useRoutingOperations } from '../../routing/queries';
-import { useWarehouseArrival } from './arrival-location';
-import type { ProductionOrderFact } from '../types';
 import { AlertBanner, Button, Chip, SkeletonText, Tooltip, useToast } from '@crefle/web-ui';
 import { messages, named } from '@omf-mes/i18n';
-import { localName } from '../../../patterns/master-name';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
 import { DateTimeField } from '../../../patterns/date-time-field';
 import { locationOptionLabel } from '../../../patterns/location-label';
+import { localName } from '../../../patterns/master-name';
+import { plantToday } from '../../../patterns/plant-time';
 import { ReferenceField, type ReferenceRow } from '../../../patterns/reference-picker';
 import { PagedSelect } from '../../../patterns/select';
 import { SaveErrorBanner } from '../../../patterns/master';
+import { useProductionPlanDetail } from '../../production-plan/queries';
+import { useRoutingOperations } from '../../routing/queries';
 import {
   useWorkOrderEquipment,
   useWorkOrderEquipments,
@@ -51,6 +42,15 @@ import {
 } from '../../work-order/resource-recommendation';
 import { workOrderDraftEquals, workOrderFieldErrorMessage } from '../../work-order/screen-model';
 import { invalidateFlow } from '../release-runner';
+import type { ProductionOrderFact } from '../types';
+import { useWarehouseArrival } from './arrival-location';
+import {
+  EquipmentAssignmentPicker,
+  EquipmentOccupancy,
+  EquipmentStatus,
+} from './equipment-occupancy';
+import { allocationClearLabel, allocationStatus } from './equipment-occupancy-model';
+import { useEquipmentOccupancy } from './equipment-occupancy-query';
 import { readableFinding } from './finding-text';
 import {
   useEquipmentSource,

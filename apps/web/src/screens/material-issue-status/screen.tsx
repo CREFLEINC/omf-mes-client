@@ -10,13 +10,13 @@ import {
   Switch,
   TextField,
 } from '@crefle/web-ui';
-import { DatePicker } from '../../patterns/date-picker';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import type { Column } from '@crefle/web-ui';
 import { useSearchParams } from 'react-router';
 
+import { DatePicker } from '../../patterns/date-picker';
 import {
   FilterMoreButton,
   HiddenFilterChips,

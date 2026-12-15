@@ -1,12 +1,12 @@
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { AlertBanner, Button, SkeletonText } from '@crefle/web-ui';
 import { Link } from 'react-router';
+import { messages } from '@omf-mes/i18n';
 import { useApiClient } from '../../../patterns/api-context';
 import { fetchAllPages } from '../../../patterns/fetch-all-pages';
 import { runRequest } from '../../../patterns/request';
 import { UsageChip } from '../../../patterns/usage-chip';
 import { useWorkOrderEquipment } from '../../work-order/resource-queries';
-import { messages } from '@omf-mes/i18n';
 import type { OrderWorkOrder } from './queries';
 import type { SectionCheck } from './release-checks';
 

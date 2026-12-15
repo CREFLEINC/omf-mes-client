@@ -73,7 +73,8 @@ const STATUS_CHIP: Record<string, ChipStatus> = {
 const statusLabel = (status: string) =>
   (c.status as Record<string, string | undefined>)[status] ?? status;
 
-const REVISION_LABEL = /^(.+) \((?:개정|phiên bản) (\d+)\)$/;
+/** 「이름 (개정 N)」 형태 라벨에서 이름·번호를 가른다. 언어별 「개정」 낱말에는 묶이지 않는다(omf-all-around#501). */
+const REVISION_LABEL = /^(.+) \([^()\d]+ (\d+)\)$/;
 
 const processNameOf = (source: LookupResult, id: number | null | undefined): string | null => {
   if (id == null) return null;

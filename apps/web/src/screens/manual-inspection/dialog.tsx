@@ -1,5 +1,4 @@
 import { Button, Dialog, IconButton, TextField, useToast } from '@crefle/web-ui';
-import { DatePicker } from '../../patterns/date-picker';
 import type {
   ManualInspectionRequest,
   ManualInspectionUpdate,
@@ -9,6 +8,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { DatePicker } from '../../patterns/date-picker';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { DialogWidthGrip } from '../../patterns/dialog-width-grip';
 import { ItemSelect } from '../../patterns/item-select';

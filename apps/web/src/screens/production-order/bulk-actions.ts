@@ -1,4 +1,3 @@
-import type { MaterialConfirmations } from './process/release-materials';
 import { createIdempotencyKey } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -7,6 +6,7 @@ import { useCallback } from 'react';
 import { useApiClient } from '../../patterns/api-context';
 import type { BulkOutcome } from '../../patterns/bulk-result';
 import { runRequest, toApiError } from '../../patterns/request';
+import type { MaterialConfirmations } from './process/release-materials';
 import {
   apiErrorText,
   forecastRelease,

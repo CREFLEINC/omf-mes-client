@@ -1,8 +1,8 @@
 import { TextField } from '@crefle/web-ui';
-import { DatePicker } from '../../patterns/date-picker';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { FieldLabel } from './field-label';
 import type { LookupResult } from './lookups';

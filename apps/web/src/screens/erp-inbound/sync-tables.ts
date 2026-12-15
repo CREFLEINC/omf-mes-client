@@ -1,6 +1,6 @@
 import type { ChipStatus } from '@crefle/web-ui';
 import type { components, paths } from '@omf-mes/api-client';
-import { messages } from '@omf-mes/i18n';
+import { activeLocale, messages } from '@omf-mes/i18n';
 import {
   useMutation,
   useQuery,
@@ -32,12 +32,16 @@ export type SyncRunAccepted =
 
 export const SYNC_POLL_MS = 3000;
 
-/** 수신 항목 이름 — 서버는 한국어 이름만 주므로 코드로 언어 문구를 찾고, 모르는 코드면 서버 이름을 쓴다(omf-all-around#501). */
+/** 수신 항목 이름 — 서버는 한국어 이름만 주므로 한국어 화면은 서버 이름, 다른 언어는 코드로 문구를 찾는다(omf-all-around#501). */
 export const tableNameOf = (item: Pick<SyncTableStatus, 'interfaceCode' | 'name'>): string =>
-  messages.integrationSync.labels.interfaces[item.interfaceCode] ?? item.name;
+  activeLocale() === 'ko'
+    ? item.name
+    : (messages.integrationSync.labels.interfaces[item.interfaceCode] ?? item.name);
 
 export const laneNameOf = (item: Pick<SyncTableStatus, 'laneCode' | 'laneName'>): string =>
-  messages.erpInbound.lanes[item.laneCode] ?? item.laneName;
+  activeLocale() === 'ko'
+    ? item.laneName
+    : (messages.erpInbound.lanes[item.laneCode] ?? item.laneName);
 
 export const syncTableKeys = {
   all: ['erp-sync-tables'] as const,

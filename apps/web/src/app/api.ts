@@ -12,9 +12,10 @@ const resolveBaseUrl = (): string => {
   return typeof configured === 'string' && configured !== '' ? configured : DEFAULT_BASE_URL;
 };
 
-export const fetchInChosenLanguage = (request: Request): Promise<Response> => {
+export const fetchInChosenLanguage = async (request: Request): Promise<Response> => {
   request.headers.set('Accept-Language', activeLocale());
-  return fetchNotingServerReach(request).then((response) => withViMasterNames(request, response));
+  const response = await fetchNotingServerReach(request);
+  return withViMasterNames(request, response);
 };
 
 export const apiClient: ApiClient = createApiClient({

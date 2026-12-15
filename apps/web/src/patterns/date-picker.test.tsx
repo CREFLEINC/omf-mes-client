@@ -22,3 +22,15 @@ describe('DatePicker — 달력 월·요일을 화면 언어로 그린다(omf-al
     expect(openCalendar().textContent).toContain('12월');
   });
 });
+
+describe('달력 「지우기」 단추 — 베트남어 글자 바꾸기(app.css) 대상 확인(omf-all-around#501)', () => {
+  it('app.css 가 고르는 라이브러리 클래스(_footer_1gr7c > _clear_1gr7c)가 그대로다 — web-ui 를 올려 바뀌면 app.css 도 고친다', () => {
+    render(
+      <DatePicker aria-label="날짜" clearable value="2026-12-15" onChange={() => undefined} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /날짜/ }));
+    const clear = screen.getByRole('button', { name: '지우기' });
+    expect(clear.className).toMatch(/_clear_1gr7c/);
+    expect(clear.parentElement?.className).toMatch(/_footer_1gr7c/);
+  });
+});

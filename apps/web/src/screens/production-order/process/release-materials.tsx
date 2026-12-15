@@ -1,13 +1,12 @@
-import { ReviewHelp } from './review-help';
 import './release-review.css';
 import './release-materials.css';
 import type { MaterialComponents } from '@omf-mes/api-client';
 import { AlertBanner, Button, TextField } from '@crefle/web-ui';
 import { useQueries } from '@tanstack/react-query';
 import { useState } from 'react';
+import { messages } from '@omf-mes/i18n';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
-import { messages } from '@omf-mes/i18n';
 import type { ReleaseTarget } from '../release-runner';
 import type { SectionCheck } from './release-checks';
 import { AdjustableNativeTable } from './adjustable-table';
@@ -19,6 +18,7 @@ import {
   useMaterialAvailability,
   type AvailabilityRequest,
 } from './material-availability';
+import { ReviewHelp } from './review-help';
 
 const c = messages.erpWorkOrderFlow.process.release.checks;
 const m = messages.erpWoAssign.materials;

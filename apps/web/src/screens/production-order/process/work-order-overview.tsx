@@ -1,7 +1,7 @@
-import { displayErpOrderNo } from '../types';
 import type { ReactNode } from 'react';
 import { messages } from '@omf-mes/i18n';
 import type { ProductionOrderFact } from '../types';
+import { displayErpOrderNo } from '../types';
 import { formatQty } from './process-model';
 
 const t = messages.erpWorkOrderFlow;

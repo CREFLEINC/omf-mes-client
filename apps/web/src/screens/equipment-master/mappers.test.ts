@@ -445,3 +445,15 @@ describe('점검 항목 폼 ↔ 계약', () => {
     });
   });
 });
+
+describe('수정 창 값 — 베트남어 목록 이름이 저장되지 않는다(omf-all-around#501)', () => {
+  it('목록 응답의 원래 이름(registeredName)으로 설비명 칸을 채운다', () => {
+    const row = { ...makeEquipment(1, 'EQ-01'), equipmentName: 'Máy ép 1', nameVi: 'Máy ép 1' };
+    expect(
+      equipmentToFormValues({ ...row, registeredName: '사출기 1호' } as typeof row).equipmentName,
+    ).toBe('사출기 1호');
+    expect(equipmentToFormValues(makeEquipment(2, 'EQ-02')).equipmentName).toBe(
+      makeEquipment(2, 'EQ-02').equipmentName,
+    );
+  });
+});

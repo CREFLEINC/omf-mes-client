@@ -1,24 +1,5 @@
-import {
-  ReleaseFactGrid,
-  ReleaseInformationTable,
-  releaseDateTime,
-  useAssignmentValues,
-  type ReleaseReviewPlan,
-} from './release-review';
 import './release-selection.css';
 import './release-check.css';
-import { CheckMark, CheckRow, SummaryParts } from './release-check-row';
-import { LinkedDocsRow, type ReleasedRequests } from './release-docs';
-import {
-  CHECK_KEYS,
-  needsCheck,
-  type CheckKey,
-  type SectionCheck,
-  type SummaryPart,
-} from './release-checks';
-import { RevisionDetailButton } from './revision-detail';
-import { TerminalConnections, terminalCheckOf, useTerminalDirectory } from './terminal-connections';
-import { isPastPlanningDate } from './planning-date-policy';
 import {
   AlertBanner,
   Chip,
@@ -52,9 +33,28 @@ import { toWorkOrderFact, workOrderKeys, type WorkOrderFact } from '../../work-o
 import { evaluateWorkOrderReleaseDraft } from '../../work-order-release/release-draft';
 import type { ReleaseAttempt } from '../release-runner';
 import { productionOrderItemKeys } from '../item-lookups';
+import { isPastPlanningDate } from './planning-date-policy';
 import { formatQty } from './process-model';
 import { usePlanShifts } from './plan-shifts';
 import type { OrderWorkOrder } from './queries';
+import { CheckMark, CheckRow, SummaryParts } from './release-check-row';
+import {
+  CHECK_KEYS,
+  needsCheck,
+  type CheckKey,
+  type SectionCheck,
+  type SummaryPart,
+} from './release-checks';
+import { LinkedDocsRow, type ReleasedRequests } from './release-docs';
+import {
+  ReleaseFactGrid,
+  ReleaseInformationTable,
+  releaseDateTime,
+  useAssignmentValues,
+  type ReleaseReviewPlan,
+} from './release-review';
+import { RevisionDetailButton } from './revision-detail';
+import { TerminalConnections, terminalCheckOf, useTerminalDirectory } from './terminal-connections';
 
 const t = messages.erpWorkOrderFlow.process.release;
 

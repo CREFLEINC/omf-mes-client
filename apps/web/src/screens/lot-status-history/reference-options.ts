@@ -160,7 +160,7 @@ const validIdentifier = (value: number | null): value is number =>
   value !== null && Number.isSafeInteger(value) && value >= 1;
 
 /** 시스템 위치(창고 전체·적치 대기)는 베트남어 화면에서 이름을 번역해 보인다. 한국어는 종전 표기 그대로(omf-all-around#501). */
-const systemLocationLabel = (value: {
+export const systemLocationLabel = (value: {
   locationCode: string;
   locationName?: string | null;
   aliasName?: string | null;

@@ -10,6 +10,7 @@ import type {
   GroupFormValues,
   InspectionItemFormValues,
 } from './types';
+import { registeredNameOf } from '../../patterns/vi-master-names';
 
 type EquipmentGroupCreate = components['schemas']['EquipmentGroupCreate'];
 type EquipmentGroupUpdate = components['schemas']['EquipmentGroupUpdate'];
@@ -81,7 +82,7 @@ export const isSameGroupValues = (a: GroupFormValues, b: GroupFormValues): boole
 
 export const equipmentToFormValues = (equipment: Equipment): EquipmentFormValues => ({
   equipmentCode: equipment.equipmentCode,
-  equipmentName: equipment.equipmentName,
+  equipmentName: registeredNameOf(equipment, equipment.equipmentName),
   nameVi: equipment.nameVi ?? '',
   equipmentTypeCode: equipment.equipmentTypeCode,
   productionLineId: optionalIdToText(equipment.productionLineId),

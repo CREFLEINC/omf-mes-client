@@ -1,5 +1,4 @@
 import { Fragment, type ReactNode } from 'react';
-import { RevisionDetailButton } from './revision-detail';
 import { AlertBanner, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueries } from '@tanstack/react-query';
@@ -14,6 +13,7 @@ import { useWorkOrderMold } from '../../work-order/people-tool-queries';
 import { AdjustableNativeTable } from './adjustable-table';
 import type { ReleaseLine } from './release-step';
 import { formatQty } from './process-model';
+import { RevisionDetailButton } from './revision-detail';
 import './release-review.css';
 
 export const ReleaseInformationTable = ({

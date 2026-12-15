@@ -11,11 +11,11 @@ import {
   TextField,
   type Column,
 } from '@crefle/web-ui';
-import { DatePicker } from '../../patterns/date-picker';
 import { messages } from '@omf-mes/i18n';
 import { useId, useMemo, useState } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
+import { DatePicker } from '../../patterns/date-picker';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { ListTable } from '../../patterns/list-table';
 
