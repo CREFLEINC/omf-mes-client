@@ -59,6 +59,8 @@ import {
 } from './reference-sources';
 
 const t = messages.erpWorkOrderFlow.process.assign;
+const w = messages.erpWoAssign;
+const te = w.editor;
 
 type IdField = Exclude<
   keyof WorkOrderAssignmentDraft,
@@ -236,7 +238,7 @@ const DateTimeCell = ({
         }}
       >
         {value === '' ? (
-          <span className="erp-wo-assign-datetime-empty">선택</span>
+          <span className="erp-wo-assign-datetime-empty">{w.common.select}</span>
         ) : (
           dateTimeText(value).slice(5)
         )}
@@ -650,7 +652,7 @@ const EditorSession = ({
         aria-label={label}
         aria-required={required(field) || undefined}
         aria-describedby={errorOf(field) === undefined ? undefined : `${errorIdPrefix}-${field}`}
-        placeholder="선택"
+        placeholder={w.common.select}
         queryKey={['production-order', 'assign-row-select', field, ...(source?.key ?? [])]}
         fetchPage={async (query, page) => {
           if (source === null) return { options: [], total: 0 };
@@ -743,7 +745,7 @@ const EditorSession = ({
       (field) => draft[field] === (line[field] == null ? '' : String(line[field])),
     );
   const locationNames = {
-    defaultFgLocationId: '생산품 입고 창고',
+    defaultFgLocationId: te.fgWarehouse,
   };
   const locationPairs: FoldPair[] =
     draft.productionLineId === '' && LOCATION_FIELDS.every((field) => draft[field] === '')
@@ -791,7 +793,7 @@ const EditorSession = ({
       const latest = await occupancy.refetch();
       setCheckingOccupancy(false);
       if (latest.isError || !latest.data) {
-        setOccupancyError('설비 배정 내역을 조회하지 못했습니다. 다시 확인하세요.');
+        setOccupancyError(te.occupancyFailed);
         return;
       }
       const status = allocationStatus(
@@ -876,7 +878,7 @@ const EditorSession = ({
       : erpStorage?.erpStorageLocationCode
         ? erpStorage.erpStorageWarehouse
           ? `${erpStorage.erpStorageWarehouse.name} (${erpStorage.erpStorageWarehouse.code})`
-          : `${erpStorage.erpStorageLocationCode} · 창고 연결 확인 필요`
+          : te.warehouseUnlinked(erpStorage.erpStorageLocationCode)
         : (locations.items.find((item) => String(item.locationId) === draft.defaultFgLocationId)
             ?.warehouseName ?? t.fold.unset);
     const arrivalMissing =
@@ -963,7 +965,7 @@ const EditorSession = ({
           >
             {draft.defaultFgLocationId !== '' || workOrder.fgWarehouseDiffersFromErp
               ? warehouseText
-              : selectCell('defaultFgLocationId', '입고 위치', fgSource)}
+              : selectCell('defaultFgLocationId', te.arrivalLocation, fgSource)}
             {errorLine('defaultFgLocationId')}
           </td>
           <td data-align="center">
@@ -1003,15 +1005,13 @@ const EditorSession = ({
                   </p>
                 )}
                 {workOrder.fgWarehouseDiffersFromErp && (
-                  <p>ERP 입고 창고와 다름: {workOrder.erpStorageLocationCode}</p>
+                  <p>{te.erpWarehouseDiffers(String(workOrder.erpStorageLocationCode ?? ''))}</p>
                 )}
-                {arrivalMissing && <p role="alert">입고 위치 기준정보 확인 필요</p>}
+                {arrivalMissing && <p role="alert">{te.arrivalMissing}</p>}
                 <SaveErrorBanner error={update.error} />
                 {occupancyError && <AlertBanner variant="error" title={occupancyError} />}
                 {(plan.isError || operations.isError) && (
-                  <AlertBanner variant="error">
-                    공정 필수 배정 항목을 조회하지 못했습니다. 다시 조회하세요.
-                  </AlertBanner>
+                  <AlertBanner variant="error">{te.operationSettingsFailed}</AlertBanner>
                 )}
               </div>
             </td>
@@ -1050,8 +1050,8 @@ const EditorSession = ({
       <span id={`${headingId}-save-note`} className="visually-hidden">
         {t.actions.noChanges}
       </span>
-      <div className="erp-wo-assign-selected-target" role="group" aria-label="작업지시 정보">
-        <h3 className="field-label">작업지시 정보</h3>
+      <div className="erp-wo-assign-selected-target" role="group" aria-label={te.workOrderInfo}>
+        <h3 className="field-label">{te.workOrderInfo}</h3>
         <p>{title}</p>
         {summary && <p className="erp-wo-assign-summary">{summary}</p>}
       </div>
@@ -1063,11 +1063,9 @@ const EditorSession = ({
       </p>
       <SaveErrorBanner error={update.error} />
       {occupancyError && <AlertBanner variant="error" title={occupancyError} />}
-      <h3 className="section-title erp-wo-assignment-input-title">배정 입력</h3>
+      <h3 className="section-title erp-wo-assignment-input-title">{te.assignInput}</h3>
       {(plan.isError || operations.isError) && (
-        <AlertBanner variant="error">
-          공정 필수 배정 항목을 조회하지 못했습니다. 다시 조회하세요.
-        </AlertBanner>
+        <AlertBanner variant="error">{te.operationSettingsFailed}</AlertBanner>
       )}
 
       <div className="assign-form">
@@ -1113,32 +1111,34 @@ const EditorSession = ({
           <>
             <h3 className="assign-group-title">{t.groups.location}</h3>
             <div className="field-cell">
-              <span className="field-label">생산품 입고 창고</span>
+              <span className="field-label">{te.fgWarehouse}</span>
               <span>
                 {workOrder.fgWarehouseDiffersFromErp
                   ? `${appliedLocation?.warehouseName ?? workOrder.fgWarehouseCode} (${workOrder.fgWarehouseCode})`
                   : erpStorage?.erpStorageLocationCode
                     ? erpStorage.erpStorageWarehouse
                       ? `${erpStorage.erpStorageWarehouse.name} (${erpStorage.erpStorageWarehouse.code})`
-                      : `${erpStorage.erpStorageLocationCode} · 창고 연결 확인 필요`
+                      : te.warehouseUnlinked(erpStorage.erpStorageLocationCode)
                     : (locations.items.find(
                         (item) => String(item.locationId) === draft.defaultFgLocationId,
-                      )?.warehouseName ?? '미지정')}
+                      )?.warehouseName ?? w.common.unset)}
               </span>
               {workOrder.fgWarehouseDiffersFromErp && (
-                <span>ERP 입고 창고와 다름: {workOrder.erpStorageLocationCode}</span>
+                <span>
+                  {te.erpWarehouseDiffers(String(workOrder.erpStorageLocationCode ?? ''))}
+                </span>
               )}
               {erpStorage?.erpStorageWarehouse && arrival.isPending ? (
-                <span className="field-note">입고 위치 확인 중</span>
+                <span className="field-note">{te.arrivalChecking}</span>
               ) : null}
               {erpStorage?.erpStorageWarehouse &&
               (arrival.isError || (arrival.isSuccess && !arrival.data.location)) ? (
-                <span role="alert">입고 위치 기준정보 확인 필요</span>
+                <span role="alert">{te.arrivalMissing}</span>
               ) : null}
             </div>
             {reference(
               'defaultFgLocationId',
-              '입고 위치',
+              te.arrivalLocation,
               workOrder.fgWarehouseDiffersFromErp ? null : fgSource,
             )}
             <span className="assign-empty" aria-hidden="true" />

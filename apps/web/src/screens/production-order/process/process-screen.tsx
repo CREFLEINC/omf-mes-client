@@ -81,6 +81,7 @@ import {
 
 const t = messages.erpWorkOrderFlow;
 const tp = t.process;
+const ts = messages.erpWoAssign.screen;
 
 type ScreenStep = ProcessStepKey | 'done';
 
@@ -443,7 +444,7 @@ export const ProcessWorkspace = ({
         setStep('plan');
         toast.show({
           variant: 'success',
-          description: '편성 수정으로 되돌렸습니다. 계획을 다시 고칠 수 있습니다.',
+          description: ts.reopened,
         });
       }}
     />
@@ -849,11 +850,7 @@ export const ProcessWorkspace = ({
                 })
               }
               addBlockedReason={
-                !draftBomId
-                  ? 'ERP 기본 BOM 확인 필요'
-                  : !routingId
-                    ? 'Routing 확인 필요'
-                    : undefined
+                !draftBomId ? ts.bomCheck : !routingId ? ts.routingCheck : undefined
               }
               confirmedActionBeside={
                 editor.rows.some((row) => !row.confirmed) ||
@@ -863,12 +860,14 @@ export const ProcessWorkspace = ({
                 const by = slots.conflicts.get(row.key);
                 return by === undefined
                   ? undefined
-                  : `${lineShiftTakenMessage(
-                      row.draft.planDate,
-                      slotLineName(row.draft.plannedLineId),
-                      planShifts.shiftName(row.draft.plannedShiftId),
-                      by,
-                    )} 날짜나 생산 라인, 교대를 바꾸세요.`;
+                  : ts.changeSlot(
+                      lineShiftTakenMessage(
+                        row.draft.planDate,
+                        slotLineName(row.draft.plannedLineId),
+                        planShifts.shiftName(row.draft.plannedShiftId),
+                        by,
+                      ),
+                    );
               }}
               distributionCycle={cycleTime}
               distributionCycleOperations={
@@ -988,7 +987,7 @@ export const ProcessWorkspace = ({
                 title={pastPlanningDateMessage()}
                 action={
                   <Button variant="outlined" onClick={() => setStep('plan')}>
-                    계획일 확인
+                    {ts.checkPlanDate}
                   </Button>
                 }
               />
@@ -1165,7 +1164,7 @@ export const ProcessWorkspace = ({
                 className="production-order-more"
                 trigger={
                   <>
-                    더보기 <Icon name="expand_more" size={16} aria-hidden />
+                    {ts.more} <Icon name="expand_more" size={16} aria-hidden />
                   </>
                 }
               >
@@ -1177,7 +1176,7 @@ export const ProcessWorkspace = ({
                       setLinkOpen(true);
                     }}
                   >
-                    {order.erpOrderNo ? 'ERP W/O 연결 정보' : 'ERP W/O 연결'}
+                    {order.erpOrderNo ? ts.erpLinkInfo : ts.erpLink}
                   </Button>
                 )}
               </PopoverButton>
@@ -1223,7 +1222,7 @@ export const ProcessWorkspace = ({
         <ActionBar
           remaining={
             step === 'plan' && distributionDirty
-              ? '분배 미리보기를 적용하거나 조건 변경을 취소하세요.'
+              ? ts.distributionDirty
               : step === 'master' && master.complete
                 ? tp.master.checked
                 : (guidance?.text ?? null)

@@ -105,6 +105,9 @@ interface Controller {
 
 const ui = messages.erpWorkOrderFlow.process.plan.workspace;
 const qtyNames = messages.erpWorkOrderFlow.list.columns;
+const m = messages.erpWoPlanning.multi;
+const c = messages.erpWoPlanning.common;
+const steps = messages.erpWorkOrderFlow.process.steps;
 
 const oneLine = (text: string) => (
   <CutHint className="cut-hint-text" text={text}>
@@ -133,7 +136,7 @@ const ErpWorkOrderList = ({
   const columns: Column<Controller>[] = [
     {
       key: 'number',
-      header: 'ERP W/O 번호',
+      header: m.orderNo,
       width: '168px',
       render: (entry) => displayErpOrderNo(entry.order),
     },
@@ -146,17 +149,17 @@ const ErpWorkOrderList = ({
       ? [
           {
             key: 'erpNo',
-            header: 'ERP 원번호',
+            header: m.erpNo,
             width: '168px',
             render: (entry: Controller) =>
               (!entry.order.isMesInternal && entry.order.erpOrderNo) || '—',
           },
         ]
       : []),
-    { key: 'itemCode', header: '품목 코드', width: '136px', render: (entry) => entry.itemCode },
+    { key: 'itemCode', header: c.itemCode, width: '136px', render: (entry) => entry.itemCode },
     {
       key: 'itemName',
-      header: '품목명',
+      header: c.itemName,
       width: '220px',
       render: (entry) => oneLine(entry.itemName),
     },
@@ -164,7 +167,7 @@ const ErpWorkOrderList = ({
       ? [
           {
             key: 'itemGroup',
-            header: '품목그룹',
+            header: m.itemGroup,
             width: '112px',
             render: (entry: Controller) => entry.itemGroupCode || '—',
           },
@@ -172,14 +175,14 @@ const ErpWorkOrderList = ({
       : []),
     {
       key: 'quantity',
-      header: 'ERP W/O 수량',
+      header: m.orderQty,
       align: 'end',
       width: '112px',
       render: (entry) => `${entry.order.orderQty} ${entry.unit}`,
     },
     {
       key: 'receiptWarehouse',
-      header: '생산품 입고 창고',
+      header: m.receiptWarehouse,
       width: '180px',
       render: (entry) => oneLine(receiptWarehouseLabel(entry.order)),
     },
@@ -187,7 +190,7 @@ const ErpWorkOrderList = ({
       ? [
           {
             key: 'dueDate',
-            header: '납기일',
+            header: m.dueDate,
             align: 'center' as const,
             width: '112px',
             render: (entry: Controller) => entry.order.dueDate || '—',
@@ -198,7 +201,7 @@ const ErpWorkOrderList = ({
       ? [
           {
             key: 'readiness',
-            header: '기준 확인',
+            header: m.readiness,
             width: '120px',
             render: (entry: Controller) => (entry.ready ? ui.readinessDone : ui.readinessRequired),
           },
@@ -206,18 +209,18 @@ const ErpWorkOrderList = ({
       : []),
   ];
   return (
-    <aside className="pane po-board-pane erp-wo-order-table-pane" aria-label="ERP W/O 목록">
+    <aside className="pane po-board-pane erp-wo-order-table-pane" aria-label={m.orderList}>
       {collapse === null ? (
         <h2 className="pane-title">
-          ERP W/O 목록 <span className="field-note">{entries.length}건</span>
+          {m.orderList} <span className="field-note">{c.count(entries.length)}</span>
         </h2>
       ) : (
-        <PaneListHead title="ERP W/O 목록" collapse={collapse}>
+        <PaneListHead title={m.orderList} collapse={collapse}>
           {layoutTools}
         </PaneListHead>
       )}
       <ListTable
-        label="ERP W/O 목록"
+        label={m.orderList}
         columns={side ? columns.slice(0, 1) : columns}
         rows={entries}
         getRowId={(entry) => entry.order.productionOrderNo}
@@ -226,7 +229,7 @@ const ErpWorkOrderList = ({
         pick={{
           columnKey: 'number',
           currentId: selected,
-          label: (entry) => `${displayErpOrderNo(entry.order)} 선택`,
+          label: (entry) => m.pick(displayErpOrderNo(entry.order)),
           canPick: () => !disabled,
           onPick: (entry) => {
             if (!disabled) onSelect(entry.order.productionOrderNo);
@@ -253,8 +256,8 @@ const ErpWorkOrderInformation = ({
   const orientation = useAdjustableOrientation();
   if (orientation === 'stack') return null;
   return (
-    <section className="erp-wo-order-information" aria-label="현재 ERP W/O 정보">
-      <h2 className="pane-title">ERP W/O 상세</h2>
+    <section className="erp-wo-order-information" aria-label={m.currentOrderInfo}>
+      <h2 className="pane-title">{m.orderDetail}</h2>
       <WorkOrderOverview
         order={entry.order}
         item={{
@@ -266,8 +269,8 @@ const ErpWorkOrderInformation = ({
       {showReadiness && (
         <dl className="erp-wo-readiness">
           <div>
-            <dt>기준 확인</dt>
-            <dd>{entry.ready ? '완료' : '필요'}</dd>
+            <dt>{m.readiness}</dt>
+            <dd>{entry.ready ? ui.readinessDone : ui.readinessRequired}</dd>
           </div>
         </dl>
       )}
@@ -288,8 +291,8 @@ const OrderSession = ({
     return (
       <AlertBanner
         variant="error"
-        title="오더 조회 실패"
-        action={<Button onClick={() => void order.refetch()}>다시 조회</Button>}
+        title={m.orderLoadFailed}
+        action={<Button onClick={() => void order.refetch()}>{c.retry}</Button>}
       />
     );
   return <ReadyOrderSession order={order.data} publish={publish} />;
@@ -349,7 +352,7 @@ const ReadyOrderSession = ({
       unsaved: null,
       firstBlocked: null,
     },
-    '배포 확인',
+    steps.release,
   ).complete;
   const operations = useRoutingOperations(routingId ? Number(routingId) : null);
   const operationNames = (operations.data?.items ?? []).map((operation) => operation.operationName);
@@ -457,9 +460,7 @@ const ReadyOrderSession = ({
     publish,
   ]);
   if (boms.isError || routings.isError || lines.isError)
-    return (
-      <AlertBanner variant="error" title={`${displayErpOrderNo(order)} 기준 정보 조회 실패`} />
-    );
+    return <AlertBanner variant="error" title={m.masterLoadFailed(displayErpOrderNo(order))} />;
   return null;
 };
 
@@ -533,12 +534,14 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
     const owner = ownerOf(row.key);
     const lineName =
       owner?.lines.find((line) => String(line.id) === row.draft.plannedLineId)?.name ?? '';
-    return `${lineShiftTakenMessage(
-      row.draft.planDate,
-      lineName,
-      planShifts.shiftName(row.draft.plannedShiftId),
-      by,
-    )} 날짜나 생산 라인, 교대를 바꾸세요.`;
+    return messages.erpWoPlanning.slots.changeHint(
+      lineShiftTakenMessage(
+        row.draft.planDate,
+        lineName,
+        planShifts.shiftName(row.draft.plannedShiftId),
+        by,
+      ),
+    );
   };
   const slotTakenRow = combined.find((row) => slots.conflicts.has(row.key));
   const slotBlocked = slotTakenRow !== undefined || slots.checking || slots.failed;
@@ -610,11 +613,11 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
       return;
     }
     if (doConfirm && distributionDirty) {
-      setResults(['분배 미리보기를 적용하거나 조건 변경을 취소하세요.']);
+      setResults([m.applyOrCancelDistribution]);
       return;
     }
     if (doConfirm && !confirmInputComplete) {
-      setResults(['계획일, 생산 라인, 생산량, 개정을 확인하세요.']);
+      setResults([m.checkInputs]);
       return;
     }
     if (slotGuidance !== null) {
@@ -622,7 +625,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
       return;
     }
     if (doConfirm && !fullyAllocated) {
-      setResults(['ERP W/O 전량을 편성한 뒤 편성을 완료하세요.']);
+      setResults([m.allocateAll]);
       return;
     }
     const invalid = entries.flatMap((entry) =>
@@ -633,7 +636,9 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
           entry.editor.setErrors(row.key, errors);
           return Object.keys(errors).length
             ? [
-                `${displayErpOrderNo(entry.order)} / ${row.planNo ?? `${row.draft.planDate} / ${row.draft.plannedQty}`}: 날짜, 라인, 수량, 개정을 확인하세요.`,
+                m.rowInvalid(
+                  `${displayErpOrderNo(entry.order)} / ${row.planNo ?? `${row.draft.planDate} / ${row.draft.plannedQty}`}`,
+                ),
               ]
             : [];
         }),
@@ -666,17 +671,21 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
         if (result.failures.some((failure) => failure.error?.kind === 'conflict'))
           setHasConflict(true);
         output.push(
-          `${displayErpOrderNo(entry.order)}: 저장 ${result.saved.length}건${doConfirm ? ` / 확정 ${result.confirmed}건` : ''}`,
+          m.saved(
+            displayErpOrderNo(entry.order),
+            result.saved.length,
+            doConfirm ? result.confirmed : undefined,
+          ),
         );
         result.failures.forEach((failure) =>
           output.push(
-            `${displayErpOrderNo(entry.order)} / ${failure.key}: ${failure.message ?? '입력값 확인 필요'}`,
+            `${displayErpOrderNo(entry.order)} / ${failure.key}: ${failure.message ?? m.inputCheck}`,
           ),
         );
       }
     } catch (error) {
       failed = true;
-      output.push(error instanceof Error ? error.message : '처리 결과를 확인하세요.');
+      output.push(error instanceof Error ? error.message : m.checkResult);
     } finally {
       await invalidateFlow(queryClient);
       setResults(output);
@@ -713,16 +722,16 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
       width: '168px',
       render: (entry) => displayErpOrderNo(entry.order),
     },
-    { key: 'itemCode', header: '품목 코드', width: '136px', render: (entry) => entry.itemCode },
+    { key: 'itemCode', header: c.itemCode, width: '136px', render: (entry) => entry.itemCode },
     {
       key: 'itemName',
-      header: '품목명',
+      header: c.itemName,
       width: '240px',
       render: (entry) => oneLine(entry.itemName),
     },
     {
       key: 'orderQty',
-      header: 'ERP W/O 수량',
+      header: m.orderQty,
       align: 'end',
       width: '128px',
       render: (entry) => `${formatQty(entry.order.orderQty)} ${entry.unit}`,
@@ -743,20 +752,20 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
     },
     {
       key: 'remainingQty',
-      header: '미계획 수량',
+      header: m.remainingQty,
       align: 'end',
       width: '128px',
       render: (entry) => `${formatQty(getRemaining(entry))} ${entry.unit}`,
     },
     {
       key: 'requestedQty',
-      header: '이번 계획 수량',
+      header: m.requestedQty,
       align: 'end',
       width: '144px',
       render: (entry) => (
         <input
           className="erp-wo-batch-qty"
-          aria-label={`${displayErpOrderNo(entry.order)} 이번 계획 수량`}
+          aria-label={m.requestedQtyOf(displayErpOrderNo(entry.order))}
           type="number"
           min="0"
           max={entry.order.orderQty - confirmedOf(entry)}
@@ -807,7 +816,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
         <div className="erp-wo-multi-title-row">
           <h1 className="page-title">{messages.erpWorkOrderFlow.process.title}</h1>
           <p>
-            선택 ERP W/O <strong>{orderNumbers.length}건</strong>
+            {m.selectedOrders} <strong>{c.count(orderNumbers.length)}</strong>
           </p>
         </div>
       </header>
@@ -824,19 +833,19 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
           },
           {
             value: 'plan',
-            label: '2. 생산계획',
+            label: m.stepLabel(2, steps.plan),
             disabled: !allReady || plants.size !== 1,
             content: null,
           },
           {
             value: 'assign',
-            label: '3. 4M 배정',
+            label: m.stepLabel(3, steps.assign),
             disabled: !enough || dirty || distributionDirty,
             content: null,
           },
           {
             value: 'release',
-            label: '4. 배포 확인',
+            label: m.stepLabel(4, steps.release),
             disabled:
               !enough || dirty || distributionDirty || executionDirty || !target?.releaseReady,
             content: null,
@@ -851,7 +860,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
               storageKey="omf-mes:work-planning:erp-wo-layout"
               collapsible
               count={entries.length}
-              label="ERP W/O 목록과 상세"
+              label={m.orderListAndDetail}
               ratio={0.25}
               className="erp-wo-master-selection-layout"
             >
@@ -887,7 +896,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                     className="erp-wo-master-selected"
                     key={entry.order.productionOrderNo}
                     role="region"
-                    aria-label="선택 ERP W/O 상세"
+                    aria-label={m.selectedOrderDetail}
                   >
                     <ErpWorkOrderInformation entry={entry} showReadiness />
                     <MasterDetails
@@ -912,17 +921,14 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
           <>
             <div className="erp-wo-multi-quantity-summary">
               <div className="erp-wo-multi-week-heading">
-                <dl className="erp-wo-plan-totals" aria-label="선택 ERP W/O 계획 수량 요약">
+                <dl className="erp-wo-plan-totals" aria-label={m.selectedQtySummary}>
                   <div>
-                    <dt>선택 ERP W/O</dt>
-                    <dd>{entries.length}건</dd>
+                    <dt>{m.selectedOrders}</dt>
+                    <dd>{c.count(entries.length)}</dd>
                   </div>
                   {units.size === 1 ? (
                     [
-                      [
-                        'ERP W/O 수량',
-                        entries.reduce((sum, entry) => sum + entry.order.orderQty, 0),
-                      ],
+                      [m.orderQty, entries.reduce((sum, entry) => sum + entry.order.orderQty, 0)],
                       [
                         qtyNames.confirmedPlanQty,
                         entries.reduce((sum, entry) => sum + confirmedOf(entry), 0),
@@ -945,8 +951,8 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                     ))
                   ) : (
                     <div>
-                      <dt>계획 수량</dt>
-                      <dd>단위가 달라 ERP W/O별로 표시</dd>
+                      <dt>{m.planQty}</dt>
+                      <dd>{m.mixedUnits}</dd>
                     </div>
                   )}
                 </dl>
@@ -1028,10 +1034,10 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
         )}
         {stage === 'plan' && (
           <details className="erp-wo-plan-quantity-settings">
-            <summary>ERP W/O별 편성 수량 설정</summary>
-            <section aria-label="선택 ERP W/O" className="pane erp-wo-multi-orders">
+            <summary>{m.qtySettings}</summary>
+            <section aria-label={m.selectedOrders} className="pane erp-wo-multi-orders">
               <ListTable
-                label="ERP W/O별 편성 수량"
+                label={m.qtyTable}
                 storageKey="omf-mes:work-planning:erp-wo-quantity-columns:v3"
                 columns={quantityColumns}
                 rows={entries}
@@ -1044,22 +1050,21 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
           <AlertBanner variant="error">
             {entries
               .filter((entry) => quantitiesOf(entry).excess > 0)
-              .map(
-                (entry) =>
-                  `${displayErpOrderNo(entry.order)}: 초과 수량 ${formatQty(quantitiesOf(entry).excess)} ${entry.unit}`,
+              .map((entry) =>
+                m.excess(
+                  displayErpOrderNo(entry.order),
+                  formatQty(quantitiesOf(entry).excess),
+                  entry.unit,
+                ),
               )
               .join(', ')}
           </AlertBanner>
         )}
         {stage === 'plan' && !validTargets && (
-          <AlertBanner variant="warning">
-            이번 계획 수량은 계획 가능한 수량과 단위의 소수 자릿수에 맞게 0 이상으로 입력하세요.
-          </AlertBanner>
+          <AlertBanner variant="warning">{m.requestedQtyHint}</AlertBanner>
         )}
         {plants.size !== 1 && allReady && (
-          <AlertBanner variant="warning">
-            같은 공장의 ERP W/O를 선택하세요. 각 ERP W/O의 수량은 해당 단위로 편성합니다.
-          </AlertBanner>
+          <AlertBanner variant="warning">{m.samePlantHint}</AlertBanner>
         )}
         {orderNumbers.map((number) => (
           <OrderSession key={number} number={number} publish={publish} />
@@ -1103,10 +1108,10 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                 summary: (
                   <dl className="erp-wo-plan-totals erp-wo-plan-group-totals">
                     {[
-                      ['ERP W/O 수량', entry.order.orderQty],
+                      [m.orderQty, entry.order.orderQty],
                       [qtyNames.confirmedPlanQty, confirmedOf(entry)],
                       [qtyNames.draftPlanQty, draftOf(entry)],
-                      ['미계획 수량', getRemaining(entry)],
+                      [m.remainingQty, getRemaining(entry)],
                     ].map(([label, value]) => (
                       <div key={String(label)}>
                         <dt>{label}</dt>
@@ -1139,18 +1144,18 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                 return entry ? (
                   <dl
                     className="erp-wo-selected-item-fields erp-wo-plan-owner"
-                    aria-label="선택 계획 ERP W/O"
+                    aria-label={m.selectedPlanOrder}
                   >
                     <div>
                       <dt>ERP W/O</dt>
                       <dd>{displayErpOrderNo(entry.order)}</dd>
                     </div>
                     <div>
-                      <dt>품목 코드</dt>
+                      <dt>{c.itemCode}</dt>
                       <dd>{entry.itemCode}</dd>
                     </div>
                     <div>
-                      <dt>품목명</dt>
+                      <dt>{c.itemName}</dt>
                       <dd>{entry.itemName}</dd>
                     </div>
                     <div>
@@ -1158,7 +1163,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                       <dd>
                         {entry.bomOptions
                           .find((option) => option.value === row.draft.bomId)
-                          ?.label.replace(/\bRev\.?\s*/g, '개정 ') ?? '개정 확인 필요'}
+                          ?.label.replace(/\bRev\.?\s*/g, m.revisionPrefix) ?? m.revisionMissing}
                       </dd>
                     </div>
                     <div>
@@ -1166,7 +1171,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                       <dd>
                         {entry.routingOptions
                           .find((option) => option.value === row.draft.routingId)
-                          ?.label.replace(/\bRev\.?\s*/g, '개정 ') ?? '개정 확인 필요'}
+                          ?.label.replace(/\bRev\.?\s*/g, m.revisionPrefix) ?? m.revisionMissing}
                       </dd>
                     </div>
                   </dl>
@@ -1202,7 +1207,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
               storageKey="omf-mes:work-planning:erp-wo-layout"
               collapsible
               count={entries.length}
-              label="ERP W/O 목록과 상세"
+              label={m.orderListAndDetail}
               ratio={0.25}
               className="erp-wo-master-selection-layout erp-wo-execution-selection-layout"
             >
@@ -1225,7 +1230,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
               <div
                 className="erp-wo-execution-selected"
                 role="region"
-                aria-label="선택 ERP W/O 상세"
+                aria-label={m.selectedOrderDetail}
               >
                 {target && <ErpWorkOrderInformation entry={target} />}
                 {target && (
@@ -1244,8 +1249,8 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
           </section>
         )}
         {results.length > 0 && (
-          <section className="pane" aria-label="계획 처리 결과">
-            <h2 className="section-title">처리 결과</h2>
+          <section className="pane" aria-label={m.resultsLabel}>
+            <h2 className="section-title">{m.results}</h2>
             {hasConflict && (
               <Button
                 variant="outlined"
@@ -1258,7 +1263,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                   })
                 }
               >
-                최신 계획 다시 불러오기
+                {m.reload}
               </Button>
             )}
             <ul>
@@ -1266,10 +1271,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                 <li key={index}>{result}</li>
               ))}
             </ul>
-            <p className="field-note">
-              ERP W/O와 계획별 순차 처리입니다. 일부 실패 시 완료된 계획은 유지되며, 실패 사유를
-              확인한 뒤 다시 처리하세요.
-            </p>
+            <p className="field-note">{m.resultsNote}</p>
           </section>
         )}
       </div>
@@ -1278,32 +1280,32 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
           remainingId={remainingId}
           remaining={
             busy
-              ? '계획 처리 중'
+              ? m.remaining.busy
               : !allReady
-                ? '모든 ERP W/O의 BOM과 Routing 선택 및 조회를 완료하세요.'
+                ? m.remaining.notReady
                 : plants.size !== 1
-                  ? '같은 공장의 ERP W/O를 선택하세요.'
+                  ? m.remaining.samePlant
                   : stage === 'master'
-                    ? '개정을 확인한 후 생산계획으로 이동하세요.'
+                    ? m.remaining.master
                     : distributionDirty
-                      ? '분배 미리보기를 적용하거나 조건 변경을 취소하세요.'
+                      ? m.applyOrCancelDistribution
                       : slotGuidance !== null
                         ? slotGuidance
                         : !validTargets
-                          ? '이번 계획 수량은 계획 가능한 수량과 단위의 소수 자릿수에 맞게 입력하세요.'
+                          ? m.remaining.requestedQty
                           : !fullyAllocated && editable
-                            ? 'ERP W/O별 미계획 수량을 모두 편성하세요.'
+                            ? m.remaining.allocate
                             : dirty
-                              ? '미저장 계획이 있습니다.'
+                              ? m.remaining.unsaved
                               : !editable && !enough
                                 ? planView === 'grid'
                                   ? ''
-                                  : '수동 분배 또는 자동 분배로 편성하세요.'
+                                  : m.remaining.distribute
                                 : !confirmInputComplete && editable
-                                  ? '계획일, 생산 라인, 생산량, 개정을 확인하세요.'
+                                  ? m.checkInputs
                                   : enough && !editable
-                                    ? '편성을 마친 계획의 4M 배정을 진행하세요.'
-                                    : '편성 내용을 확인하세요.'
+                                    ? m.remaining.assign
+                                    : m.remaining.check
           }
           leading={
             <>
@@ -1314,7 +1316,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                   aria-describedby={slotTakenRow === undefined ? undefined : remainingId}
                   onClick={() => void save(false)}
                 >
-                  계획 저장
+                  {messages.erpWorkOrderFlow.process.plan.saveDraft}
                 </Button>
               ) : undefined}
             </>
@@ -1326,12 +1328,12 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
               disabled={!allReady || plants.size !== 1}
               onClick={() => setStage('plan')}
             >
-              다음: 생산계획
+              {m.nextPlan}
             </Button>
           ) : (
             <>
               <Button variant="outlined" disabled={busy} onClick={() => moveStage('master')}>
-                이전
+                {m.previous}
               </Button>
               {editable ? (
                 <Button
@@ -1346,7 +1348,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                   }
                   onClick={() => void save(true)}
                 >
-                  계획 확정 후 4M 배정
+                  {m.confirmAndAssign}
                 </Button>
               ) : enough ? (
                 <Button
@@ -1354,7 +1356,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                   disabled={busy || dirty || distributionDirty}
                   onClick={() => setStage('assign')}
                 >
-                  4M 배정으로
+                  {m.toAssign}
                 </Button>
               ) : null}
             </>

@@ -1,3 +1,5 @@
+import { messages } from '@omf-mes/i18n';
+
 import { useShifts } from '../../shift-management/queries';
 
 export interface PlanShift {
@@ -35,7 +37,7 @@ export const usePlanShifts = () => {
     shiftId === ''
       ? ''
       : ((query.data ?? []).find((shift) => String(shift.shiftId) === shiftId)?.shiftName ??
-        `교대 ${shiftId}`);
+        messages.erpWoPlanning.shifts.fallback(shiftId));
   const shiftStart = (shiftId: string): string | undefined =>
     shiftId === ''
       ? undefined

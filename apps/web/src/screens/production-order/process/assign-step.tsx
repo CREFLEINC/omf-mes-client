@@ -114,7 +114,7 @@ export const AssignStep = ({
     return [...counts.entries()].map(([id, count]) => ({
       id,
       count,
-      name: lineNameOf?.(Number(id)) ?? `라인 ${id}`,
+      name: lineNameOf?.(Number(id)) ?? messages.erpWoAssign.moldBulk.lineFallback(id),
     }));
   };
   const applyMoldToLine = (lineId: string, mold: { id: string; label: string }): number => {

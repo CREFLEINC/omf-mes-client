@@ -23,7 +23,7 @@ export const PlanCreationTools = ({
   leadingActions?: ReactNode;
   hideAdd?: boolean;
 }) => (
-  <section className="erp-wo-plan-create" aria-label="계획 편성 도구">
+  <section className="erp-wo-plan-create" aria-label={messages.erpWoPlanning.creationTools.label}>
     {(viewControl || context) && (
       <div className="erp-wo-plan-create-view">
         {viewControl}

@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react';
+import { messages } from '@omf-mes/i18n';
 import { compactQty, dotDate, weekLabel, weeksOf } from './board-period';
 import { formatQty } from './process-model';
+
+const t = messages.erpWoPlanning;
 
 export interface MonthBoardShiftRow {
   id: string;
@@ -99,7 +102,7 @@ export const MonthPlanBoard = ({
               <th
                 key={date}
                 scope="col"
-                aria-label={`${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일`}
+                aria-label={t.period.day(Number(date.slice(5, 7)), Number(date.slice(8)))}
                 className={dayClass(date, index, restHeaderOf(date) && 'is-rest')}
               >
                 <span className="erp-wo-month-head">{Number(date.slice(8))}</span>
@@ -144,7 +147,9 @@ export const MonthPlanBoard = ({
                             restDayOf(group, date) ? 'is-holiday' : 'is-past',
                           )}
                         >
-                          {restDayOf(group, date) && <span className="visually-hidden">휴일</span>}
+                          {restDayOf(group, date) && (
+                            <span className="visually-hidden">{t.common.holiday}</span>
+                          )}
                         </td>
                       ) : null;
                     const rest = restDayOf(group, date);
@@ -171,7 +176,7 @@ export const MonthPlanBoard = ({
           <tfoot>
             <tr>
               <th scope="row" colSpan={2}>
-                <span className="erp-wo-month-head">일 합계</span>
+                <span className="erp-wo-month-head">{t.common.dayTotal}</span>
               </th>
               {dates.map((date, index) => {
                 const sum = totals.dayOf(date);
@@ -188,7 +193,7 @@ export const MonthPlanBoard = ({
             </tr>
             <tr className="erp-wo-month-week-totals">
               <th scope="row" colSpan={2}>
-                <span className="erp-wo-month-head">주 합계</span>
+                <span className="erp-wo-month-head">{t.monthBoard.weekTotal}</span>
               </th>
               {weeks.map((week, index) => {
                 const sum = Number(weekSum(week).toFixed(6));

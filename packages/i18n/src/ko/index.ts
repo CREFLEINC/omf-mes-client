@@ -171,6 +171,10 @@ import { productDisposalRequest } from './product-disposal-request';
 import { productionPlan } from './production-plan';
 import { screenPatterns } from './screen-patterns';
 import { erpWorkOrderFlow } from './erp-work-order-flow';
+import { erpWoMaster } from './erp-wo-master';
+import { erpWoPlanning } from './erp-wo-planning';
+import { erpWoDistribution } from './erp-wo-distribution';
+import { erpWoAssign } from './erp-wo-assign';
 import { appUpdate } from './app-update';
 
 export const ko = {
@@ -345,6 +349,10 @@ export const ko = {
   productionPlan,
   screenPatterns,
   erpWorkOrderFlow,
+  erpWoMaster,
+  erpWoPlanning,
+  erpWoDistribution,
+  erpWoAssign,
   lotStatusHistory,
   inspectionResultInsights,
   appUpdate,

@@ -21,6 +21,7 @@ import {
 } from './material-availability';
 
 const c = messages.erpWorkOrderFlow.process.release.checks;
+const m = messages.erpWoAssign.materials;
 
 export type MaterialRequirement = MaterialComponents['schemas']['WorkOrderMaterialRequirement'];
 export type MaterialConfirmation = NonNullable<
@@ -179,16 +180,16 @@ export const ReleaseMaterials = ({
   errors?: { workOrderId: number; field?: string; message: string }[];
   plain?: boolean;
 }) => (
-  <section aria-label="자재 소요량 확인" className={plain ? 'release-materials-plain' : 'pane'}>
+  <section aria-label={m.heading} className={plain ? 'release-materials-plain' : 'pane'}>
     {!plain && (
       <div className="section-heading-row">
-        <h3 className="section-title">자재 소요량 확인</h3>
+        <h3 className="section-title">{m.heading}</h3>
       </div>
     )}
     {review.groups
       .filter((group) => workOrderId === undefined || group.target.workOrderId === workOrderId)
       .map(({ target, query, rows }) => (
-        <section key={target.workOrderId} aria-label={`${target.workOrderNo} 자재 소요`}>
+        <section key={target.workOrderId} aria-label={m.group(target.workOrderNo)}>
           <div className="section-heading-row">
             {!plain && <h4>{target.workOrderNo}</h4>}
             {(query.isError ||
@@ -198,19 +199,16 @@ export const ReleaseMaterials = ({
                 disabled={disabled || query.isFetching}
                 onClick={() => void query.refetch()}
               >
-                다시 조회
+                {messages.erpWoAssign.common.retry}
               </Button>
             )}
           </div>
           {query.isPending ? (
-            <p role="status">자재 소요 조회 중</p>
+            <p role="status">{m.loading}</p>
           ) : query.isError ? (
-            <AlertBanner
-              variant="error"
-              title="자재 소요를 조회하지 못했습니다. 다시 조회하세요."
-            />
+            <AlertBanner variant="error" title={m.loadFailed} />
           ) : rows.length === 0 ? (
-            <p>출고요청 대상 자재 없음</p>
+            <p>{m.none}</p>
           ) : (
             <>
               <AvailabilityError availability={review.availability} />
@@ -219,22 +217,22 @@ export const ReleaseMaterials = ({
                   storageKey="omf-release-materials-availability-v2"
                   className="erp-wo-final-table"
                   labels={[
-                    '품목코드',
-                    '품목명',
-                    'BOM 소요량',
-                    '출고 기준 소요량',
-                    '가용 수량',
-                    '앞선 요청',
-                    '재고 상태',
+                    m.columns.itemCode,
+                    m.columns.itemName,
+                    m.columns.bomQty,
+                    m.columns.stockQty,
+                    m.columns.availableQty,
+                    m.columns.plannedIssueQty,
+                    m.columns.stockStatus,
                     rows.some(({ row }) => row.confirmationRequired && editableRate(row)) ? (
                       <>
-                        환산 비율
+                        {m.columns.rate}
                         <span className="required-mark" aria-hidden="true">
                           {' *'}
                         </span>
                       </>
                     ) : (
-                      '환산 비율'
+                      m.columns.rate
                     ),
                   ]}
                   widths={[135, 195, 110, 135, 130, 110, 90, 260]}
@@ -281,7 +279,7 @@ export const ReleaseMaterials = ({
                           ) : (
                             <>
                               {row.conversionSource === 'NONE' && rate === null && (
-                                <span>환산 비율 미등록</span>
+                                <span>{m.rateMissing}</span>
                               )}
                               <div className="release-material-ratio">
                                 <span>1 {row.stockUomCode} =</span>
@@ -290,7 +288,7 @@ export const ReleaseMaterials = ({
                                     <TextField
                                       size="sm"
                                       inputMode="decimal"
-                                      aria-label={`${target.workOrderNo} ${row.itemCode} 환산 비율`}
+                                      aria-label={m.rateLabel(target.workOrderNo, row.itemCode)}
                                       aria-required={row.confirmationRequired || undefined}
                                       value={choice.rate ?? String(row.conversionRate ?? '')}
                                       disabled={disabled}
@@ -311,16 +309,14 @@ export const ReleaseMaterials = ({
                                   </span>
                                 )}
                                 <span>{row.bomUomCode}</span>
-                                <ReviewHelp
-                                  title={`${target.workOrderNo} ${row.itemCode} 환산 비율`}
-                                >
+                                <ReviewHelp title={m.rateLabel(target.workOrderNo, row.itemCode)}>
                                   {choice.rate !== null && rate !== null
-                                    ? '입력한 비율로 소요량을 계산합니다. 이 비율은 배포 시 품목별 단위 환산으로 저장됩니다.'
+                                    ? m.rateHelp.entered
                                     : row.conversionSource === 'ITEM'
-                                      ? '품목별 단위 환산에 등록된 비율입니다. 비율 변경은 품목 기준정보에서 처리합니다.'
+                                      ? m.rateHelp.item
                                       : row.conversionSource === 'COMMON'
-                                        ? '단위 사이에 정해진 기본 환산 비율입니다. 품목별 등록값이 있으면 우선 적용합니다.'
-                                        : `1 ${row.stockUomCode}에 해당하는 ${row.bomUomCode} 수량을 입력하세요. 배포 시 품목별 단위 환산으로 저장됩니다.`}
+                                        ? m.rateHelp.common
+                                        : m.rateHelp.enter(row.stockUomCode, row.bomUomCode)}
                                 </ReviewHelp>
                               </div>
                               {choice.rate !== null && rate === null && (
@@ -330,8 +326,8 @@ export const ReleaseMaterials = ({
                                   role="alert"
                                 >
                                   {choice.rate.trim() !== '' && Number(choice.rate) === 0
-                                    ? '환산 비율에 0을 입력할 수 없습니다.'
-                                    : '환산 비율을 확인하세요.'}
+                                    ? m.rateZero
+                                    : m.rateInvalid}
                                 </span>
                               )}
                             </>

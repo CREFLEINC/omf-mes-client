@@ -1,4 +1,5 @@
 import { Icon } from '@crefle/web-ui';
+import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -19,6 +20,8 @@ export interface PlanSlot {
 }
 
 type Tone = 'info' | 'warn' | 'error';
+
+const t = messages.erpWoPlanning.slotEditor;
 
 const MIN_WIDTH = 132;
 const MIN_HEIGHT = 30;
@@ -133,8 +136,8 @@ export const PlanSlotEditor = ({
   const text = qty.trim();
   const value = Number(text);
   const facts = [
-    max === undefined ? null : `최대 ${formatQty(max)}`,
-    `남은 ${formatQty(remaining)}`,
+    max === undefined ? null : t.max(formatQty(max)),
+    t.remaining(formatQty(remaining)),
   ]
     .filter(Boolean)
     .join(', ');
@@ -145,28 +148,23 @@ export const PlanSlotEditor = ({
       : isPastPlanningDate(slot.planDate)
         ? ['error', pastPlanningDateMessage()]
         : otherBy !== undefined
-          ? ['error', `${otherBy} 계획이 이미 있는 칸입니다`]
+          ? ['error', t.takenBy(otherBy)]
           : taken.isError
-            ? ['error', '이 칸의 다른 계획을 확인하지 못했습니다. 닫았다가 다시 누르세요']
+            ? ['error', t.takenCheckFailed]
             : remaining <= 0
-              ? ['error', '남은 수량이 없습니다']
+              ? ['error', t.noRemaining]
               : text === '' || !Number.isFinite(value) || value <= 0
-                ? ['error', `${facts}, 수량을 넣으세요`]
+                ? ['error', t.enterQty(facts)]
                 : value > remaining
-                  ? ['error', `남은 ${formatQty(remaining)}보다 많습니다`]
+                  ? ['error', t.overRemaining(formatQty(remaining))]
                   : Math.abs(value * scale - Math.round(value * scale)) >= 0.00001
                     ? [
                         'error',
-                        (decimalScale ?? 0) === 0
-                          ? '정수로 넣으세요'
-                          : `소수 ${decimalScale}자리까지 넣을 수 있습니다`,
+                        (decimalScale ?? 0) === 0 ? t.integerOnly : t.decimals(decimalScale ?? 0),
                       ]
                     : max !== undefined && value > max
-                      ? [
-                          'warn',
-                          `${facts}, 최대보다 ${formatQty(Number((value - max).toFixed(6)))} 많음`,
-                        ]
-                      : ['info', takenUnknown ? `${facts}, 칸 확인 중` : facts];
+                      ? ['warn', t.overMax(facts, formatQty(Number((value - max).toFixed(6))))]
+                      : ['info', takenUnknown ? t.checking(facts) : facts];
   const dayNote = tone === 'error' ? null : planningDayMessage(day);
   const valid = tone !== 'error' && !takenUnknown;
 
@@ -185,7 +183,7 @@ export const PlanSlotEditor = ({
         ref={box}
         className="erp-wo-slot-editor"
         data-tone={tone}
-        aria-label="계획 추가"
+        aria-label={t.formLabel}
         style={{ top, left, width, height }}
         onSubmit={(event) => {
           event.preventDefault();
@@ -195,7 +193,7 @@ export const PlanSlotEditor = ({
         <input
           ref={field}
           autoFocus
-          aria-label={`${dotDate(slot.planDate)} ${slot.lineName} ${slot.shiftName} 생산량 (${unit})`}
+          aria-label={t.inputLabel(dotDate(slot.planDate), slot.lineName, slot.shiftName, unit)}
           aria-describedby={tipId}
           aria-invalid={tone === 'error' || undefined}
           inputMode="decimal"
@@ -209,7 +207,12 @@ export const PlanSlotEditor = ({
             setQty(event.target.value);
           }}
         />
-        <button type="submit" className="erp-wo-slot-ok" aria-label="추가" disabled={!valid}>
+        <button
+          type="submit"
+          className="erp-wo-slot-ok"
+          aria-label={messages.erpWoPlanning.common.add}
+          disabled={!valid}
+        >
           <Icon name="check" size={16} aria-hidden />
         </button>
       </form>

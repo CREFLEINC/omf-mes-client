@@ -42334,6 +42334,11 @@ main > .pane.notification-center-pane {
   font-weight: 500;
   white-space: nowrap;
 }
+/* 베트남어 이름 칸은 길어 값 칸을 덮으므로 넓히고 줄바꿈한다(omf-all-around#501) */
+html[lang='vi'] .erp-wo-plan-facts-table th {
+  width: 6.5rem;
+  white-space: normal;
+}
 .erp-wo-plan-facts-table td {
   background: var(--surface);
   color: var(--on-surface);

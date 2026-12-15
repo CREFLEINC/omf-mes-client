@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ApiClient } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
 import { shiftPlanDate } from './plan-view-model';
@@ -65,7 +66,7 @@ export const resolveDistributionCalendar = async (
     for (const [position, piece] of batch.entries()) {
       const item = data.items[position];
       if (!item || item.from !== piece.from || item.to !== piece.to)
-        throw new Error('가동 시간 조회 결과를 모두 받지 못했습니다. 다시 열어 주세요.');
+        throw new Error(messages.erpWoDistribution.calendar.loadFailed);
       const entry = result.get(piece.target.key) ?? { days: [], line: undefined };
       entry.days.push(...item.days);
       if (piece.first && piece.target.capacity) {

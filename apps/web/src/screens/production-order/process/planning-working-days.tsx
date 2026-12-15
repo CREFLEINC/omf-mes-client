@@ -1,8 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import type { ApiClient, PlanningComponents } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
 import { shiftPlanDate } from './plan-view-model';
+
+const t = messages.erpWoPlanning.workingDays;
 
 export type PlanningDay = PlanningComponents['schemas']['PlanningCalendarDay'];
 export interface PlanningDayTarget {
@@ -30,7 +33,7 @@ export const resolvePlanningDays = async (
       shiftPlanDate(target.to, 0) !== target.to ||
       target.from > target.to
     )
-      throw new Error('휴일 조회 기간을 확인하세요.');
+      throw new Error(t.rangeInvalid);
     for (let from = target.from; from <= target.to; from = shiftPlanDate(from, 92))
       ranges.push({ ...target, from, to: [shiftPlanDate(from, 91), target.to].sort()[0]! });
   }
@@ -50,11 +53,11 @@ export const resolvePlanningDays = async (
         item.from !== target.from ||
         item.to !== target.to
       )
-        throw new Error('휴일 판정 결과를 모두 받지 못했습니다. 다시 조회하세요.');
+        throw new Error(t.resultIncomplete);
       const byDate = new Map(item.days.map((day) => [day.date, day]));
       for (let date = target.from; date <= target.to; date = shiftPlanDate(date, 1)) {
         const day = byDate.get(date);
-        if (!day) throw new Error('휴일 판정 결과에 누락된 날짜가 있습니다. 다시 조회하세요.');
+        if (!day) throw new Error(t.resultMissingDate);
         result.set(
           planningDayKey(target.plantId, target.productionLineId, date, target.capacity),
           day,
@@ -90,26 +93,23 @@ export const usePlanningDays = (targets: readonly PlanningDayTarget[]) => {
 export const planningDayMessage = (day?: PlanningDay): string | null => {
   if (!day) return null;
   if (day.statusCode === 'HOLIDAY') {
-    const names: Record<string, string> = {
-      PUBLIC_HOLIDAY: '공휴일',
-      COMPANY_FOUNDING_DAY: '창립기념일',
-      SUMMER_VACATION: '하계휴가',
-      PLANNED_MAINTENANCE: '계획 정비',
-      MAKEUP_WORKING_DAY: '대체 근무',
-      OTHER: '기타',
-    };
+    const names: Readonly<Record<string, string>> = t.reasons;
     const reason =
       day.remarks ||
       (day.reasonCode
         ? (names[day.reasonCode] ?? day.reasonCode)
         : day.sourceCode === 'WEEKLY_POLICY'
-          ? '정기 휴무'
+          ? t.weeklyOff
           : '');
-    return `휴일입니다${reason ? ` (${reason})` : ''}`;
+    return t.holiday(reason);
   }
-  if (day.statusCode === 'UNDETERMINED') return '작업 캘린더 미설정';
+  if (day.statusCode === 'UNDETERMINED') return t.undetermined;
   if (day.statusCode === 'PARTIAL')
-    return `부분 가동${day.startTime && day.endTime ? ` (${day.startTime.slice(0, 5)} ~ ${day.endTime.slice(0, 5)})` : ''}`;
+    return t.partial(
+      day.startTime && day.endTime
+        ? `${day.startTime.slice(0, 5)} ~ ${day.endTime.slice(0, 5)}`
+        : '',
+    );
   return null;
 };
 export const PlanningDayNotice = ({ day }: { day?: PlanningDay }) => {
@@ -127,5 +127,9 @@ export const PlanningDayNotice = ({ day }: { day?: PlanningDay }) => {
 export const planningHolidayLabel = (day: PlanningDay): string => {
   const weekday = new Date(`${day.date}T00:00:00Z`).getUTCDay();
   const weekend = weekday === 0 || weekday === 6;
-  return day.sourceCode === 'WEEKLY_POLICY' ? '주말' : weekend ? '주말 · 휴일' : '휴일';
+  return day.sourceCode === 'WEEKLY_POLICY'
+    ? t.weekend
+    : weekend
+      ? t.weekendHoliday
+      : messages.erpWoPlanning.common.holiday;
 };

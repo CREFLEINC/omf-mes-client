@@ -1,3 +1,4 @@
+import { messages } from '@omf-mes/i18n';
 import { formatQty } from './process-model';
 import type {
   CapacityShortage,
@@ -5,6 +6,8 @@ import type {
   DistributionSegment,
   DistributionTarget,
 } from './segmented-distribution-model';
+
+const t = messages.erpWoDistribution.summary;
 
 const qty = (value: number, unit: string) =>
   `${formatQty(Number(value.toFixed(6)))} ${unit}`.trim();
@@ -14,8 +17,8 @@ export const segmentQuantity = (segment: DistributionSegment): number =>
 
 export const limitLabel = (target: DistributionTarget): string =>
   target.availableQty !== undefined && target.pending < target.availableQty
-    ? '이번 계획 수량'
-    : '남은 수량';
+    ? t.planQty
+    : t.remainingQty;
 
 export interface OverLimit {
   owner: string;
@@ -35,7 +38,7 @@ export const overLimits = (
     const over = Number((total - target.pending).toFixed(6));
     if (over <= 0) return [];
     const lineName = (segment: DistributionSegment) =>
-      target.lines.find((line) => String(line.id) === segment.lineId)?.name ?? '생산 라인 미선택';
+      target.lines.find((line) => String(line.id) === segment.lineId)?.name ?? t.noLine;
     const parts = owned
       .filter((segment) => segmentQuantity(segment) > 0)
       .map((segment) => `${lineName(segment)} ${qty(segmentQuantity(segment), target.unit)}`);
@@ -43,11 +46,15 @@ export const overLimits = (
     return [
       {
         owner: target.id,
-        title: `${prefix}분배 수량이 ${limitLabel(target)}보다 ${qty(over, target.unit)} 많습니다.`,
+        title: t.over(prefix, limitLabel(target), qty(over, target.unit)),
         detail:
           parts.length > 1
             ? `${parts.join(' + ')} = ${qty(total, target.unit)}`
-            : `분배 ${qty(total, target.unit)}, ${limitLabel(target)} ${qty(target.pending, target.unit)}`,
+            : t.overDetail(
+                qty(total, target.unit),
+                limitLabel(target),
+                qty(target.pending, target.unit),
+              ),
       },
     ];
   });
@@ -60,19 +67,26 @@ export const shortageMessage = (
   const unit = target?.unit ?? '';
   const prefix = targets.length > 1 && target ? `${target.orderNo ?? target.label} ` : '';
   const lineName = target?.lines.find((line) => String(line.id) === shortage.lineId)?.name;
-  const where = lineName ? `생산 라인 ${lineName}의 ` : '';
+  const where = lineName ? t.lineOf(lineName) : '';
   return {
-    title: `${prefix}${where}기간 안 최대 생산 가능 수량이 ${qty(shortage.capacity, unit)}라 ${qty(shortage.quantity, unit)}를 분배하지 못했습니다.`,
-    detail: '분배 기간을 늘리거나 생산 라인을 추가해 주세요.',
+    title: t.shortage(
+      `${prefix}${where}`,
+      qty(shortage.capacity, unit),
+      qty(shortage.quantity, unit),
+    ),
+    detail: t.shortageDetail,
   };
 };
 
 export const changeoverTag = (change: CellChangeover): string =>
-  `${change.purge && change.moldChange ? '금형 교체, 퍼징' : change.purge ? '퍼징' : '금형 교체'} ${durationText(change.seconds)}`;
+  `${change.purge && change.moldChange ? t.moldAndPurge : change.purge ? t.purge : t.moldChange} ${durationText(change.seconds)}`;
 
 export const durationText = (seconds: number): string => {
   const minutes = Math.round(seconds / 60);
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return [hours ? `${hours}시간` : '', rest ? `${rest}분` : ''].filter(Boolean).join(' ') || '0분';
+  return (
+    [hours ? t.hours(hours) : '', rest ? t.minutes(rest) : ''].filter(Boolean).join(' ') ||
+    t.zeroMinutes
+  );
 };

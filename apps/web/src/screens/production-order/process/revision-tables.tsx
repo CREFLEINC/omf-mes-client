@@ -1,6 +1,7 @@
 import { AlertBanner, Button, SkeletonText, type Column } from '@crefle/web-ui';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { messages } from '@omf-mes/i18n';
 import { useColumnWidths } from '../../../patterns/column-resize';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
@@ -22,11 +23,14 @@ import {
   type LookupResult,
 } from '../../item-extended-attrs/lookups';
 
+const c = messages.erpWoMaster.common;
+const t = messages.erpWoMaster.tables;
+
 const named = (source: LookupResult, id: number | null | undefined) =>
   id == null
-    ? '미지정'
+    ? c.unassigned
     : (source.entries.find((entry) => entry.value === String(id))?.label ??
-      (source.isLoading ? '조회 중' : source.isError ? '조회 실패' : '연결 정보 확인 필요'));
+      (source.isLoading ? c.loading : source.isError ? c.lookupFailed : c.linkCheck));
 function RevisionSummary({
   kind,
   code,
@@ -39,19 +43,19 @@ function RevisionSummary({
   baseQuantity?: string;
 }) {
   return (
-    <div className="erp-wo-revision-summary" role="group" aria-label={`${kind} 개정 요약`}>
+    <div className="erp-wo-revision-summary" role="group" aria-label={t.revisionSummaryAria(kind)}>
       <dl>
         <div>
-          <dt>{kind} 코드</dt>
+          <dt>{t.code(kind)}</dt>
           <dd>{code}</dd>
         </div>
         <div>
-          <dt>개정</dt>
+          <dt>{t.revision}</dt>
           <dd>{version}</dd>
         </div>
         {baseQuantity !== undefined && (
           <div>
-            <dt>기준 수량</dt>
+            <dt>{t.baseQty}</dt>
             <dd>{baseQuantity}</dd>
           </div>
         )}
@@ -123,7 +127,7 @@ const Grid = ({
         style={resized.style}
         className={`erp-wo-dense-table-scroll${compact ? ' is-compact' : ''}`}
         role="region"
-        aria-label={`${label} 가로 스크롤 표`}
+        aria-label={t.scrollAria(label)}
       >
         <table
           className={`erp-wo-dense-table${className === undefined ? '' : ` ${className}`}`}
@@ -170,8 +174,8 @@ const Grid = ({
 };
 const quantityText = (value: number) =>
   value.toLocaleString(undefined, { maximumFractionDigits: 6 });
-const mode = (value: boolean | undefined, yes = '사용', no = '미사용') =>
-  value == null ? '미제공' : value ? yes : no;
+const mode = (value: boolean | undefined, yes: string = c.use, no: string = c.unused) =>
+  value == null ? c.notProvided : value ? yes : no;
 const yesNo = (value: boolean | undefined) => mode(value, 'Y', 'N');
 
 export const BomTable = ({
@@ -218,10 +222,10 @@ export const BomTable = ({
   const itemFallback = (id: number) => {
     const status = names.items.find((item) => item.itemId === id)?.status;
     return status === 'loading'
-      ? '조회 중'
+      ? c.loading
       : status === 'failed'
-        ? '조회 실패'
-        : '자재 정보 확인 필요';
+        ? c.lookupFailed
+        : t.materialCheck;
   };
   const operations = useRoutingOperationOptions(
     header.data?.bom.parentItemId ?? null,
@@ -235,28 +239,28 @@ export const BomTable = ({
     return (
       entry?.code ??
       entry?.label ??
-      (processes.isLoading ? '조회 중' : processes.isError ? '조회 실패' : '연결 정보 확인 필요')
+      (processes.isLoading ? c.loading : processes.isError ? c.lookupFailed : c.linkCheck)
     );
   };
   const operationCodeOf = (id: number | null | undefined) =>
     id == null
-      ? '미지정'
+      ? c.unassigned
       : operations.isLoading && !operations.processByOperation.has(String(id))
-        ? '조회 중'
+        ? c.loading
         : processCodeOf(operations.processByOperation.get(String(id)));
   const actualCodeOf = (id: number | null | undefined) =>
-    id == null ? '미지정' : processCodeOf(String(id));
+    id == null ? c.unassigned : processCodeOf(String(id));
   const units = useUomReferenceLookup();
   const unit = (id: number) =>
     units.entries.find((entry) => entry.value === String(id))?.label ??
-    (units.isLoading ? '조회 중' : '단위 확인 필요');
+    (units.isLoading ? c.loading : t.unitCheck);
   const headingRow = (baseQuantity?: string) =>
     heading === undefined ? null : (
       <div className="section-heading-row erp-wo-bom-heading">
         {heading}
         {baseQuantity !== undefined && (
           <span className="erp-wo-bom-base">
-            기준 수량 <strong>{baseQuantity}</strong>
+            {t.baseQty} <strong>{baseQuantity}</strong>
           </span>
         )}
         {headingAside}
@@ -275,11 +279,11 @@ export const BomTable = ({
                 void components.refetch();
               }}
             >
-              다시 조회
+              {c.reload}
             </Button>
           }
         >
-          BOM 정보를 불러오지 못했습니다.
+          {t.bomLoadFailed}
         </AlertBanner>
       </>
     );
@@ -307,22 +311,24 @@ export const BomTable = ({
       {withAvailability && rows.length > 0 && <AvailabilityError availability={availability} />}
       {rows.length ? (
         <Grid
-          label="BOM 구성"
+          label={t.bomComposition}
           storageName={withAvailability ? 'BOM 구성 가용 수량 v3' : 'BOM 구성 v2'}
           compact
           className="erp-wo-bom-table"
           columns={[
-            '품목코드',
-            '품목명',
-            '소요량',
-            '단위',
-            ...(withAvailability ? ['필요 수량', '가용 수량', '앞선 요청', '재고 상태'] : []),
-            '로스율',
-            '필수 여부',
-            '관리 공정',
-            '실제 사용 공정',
-            'LOT 추적',
-            '자동 차감',
+            t.itemCode,
+            t.itemName,
+            t.requiredQty,
+            t.unit,
+            ...(withAvailability
+              ? [t.neededQty, t.availableQty, t.priorRequests, t.stockStatus]
+              : []),
+            t.scrapRate,
+            t.mandatory,
+            t.managingProcess,
+            t.actualProcess,
+            t.lotTrace,
+            t.autoDeduct,
           ]}
           widths={[
             96,
@@ -372,7 +378,7 @@ export const BomTable = ({
                 <td className="numeric" data-align="end">
                   {Number((row.scrapRate * 100).toFixed(6))}%
                 </td>
-                <td data-align="center">{mode(row.isMandatory, '필수', '선택')}</td>
+                <td data-align="center">{mode(row.isMandatory, c.required, c.optional)}</td>
                 <td>{operationCodeOf(row.routingOperationId)}</td>
                 <td>{actualCodeOf(row.actualUseProcessId)}</td>
                 <td data-align="center">{mode(row.lotTraceRequired)}</td>
@@ -382,7 +388,7 @@ export const BomTable = ({
           })}
         </Grid>
       ) : (
-        <p className="erp-wo-missing-line">이 BOM에 구성 자재가 없습니다</p>
+        <p className="erp-wo-missing-line">{t.noBomComponents}</p>
       )}
     </>
   );
@@ -415,15 +421,15 @@ export const RoutingTable = ({
   });
   const processCode = (id: number) => {
     const lookup = lookups[ids.indexOf(id)];
-    return lookup?.data?.process.processCode ?? (lookup?.isPending ? '조회 중' : '코드 확인 필요');
+    return lookup?.data?.process.processCode ?? (lookup?.isPending ? c.loading : t.codeCheck);
   };
   if (operations.isError)
     return (
       <AlertBanner
         variant="error"
-        action={<Button onClick={() => void operations.refetch()}>다시 조회</Button>}
+        action={<Button onClick={() => void operations.refetch()}>{c.reload}</Button>}
       >
-        Routing 공정을 불러오지 못했습니다.
+        {t.routingLoadFailed}
       </AlertBanner>
     );
   if (!operations.data) return <SkeletonText lines={4} />;
@@ -431,24 +437,24 @@ export const RoutingTable = ({
     <>
       {rows.length ? (
         <Grid
-          label="Routing 공정"
+          label={t.routingOperations}
           storageName="Routing 공정 v2"
           compact
           columns={[
-            '공정 코드',
-            '공정명',
-            '순서',
-            '설비',
-            '금형',
-            '자재 투입',
-            '실적 관리',
-            '외주',
-            '산출 LOT',
-            '표준 사이클',
-            '표준 수율',
-            'MES 관리',
-            '한국어 표시명',
-            '베트남어 표시명',
+            t.processCode,
+            t.processName,
+            t.sequence,
+            t.equipment,
+            t.mold,
+            t.materialInput,
+            t.resultManaged,
+            t.outsourced,
+            t.outputLot,
+            t.standardCycle,
+            t.standardYield,
+            t.mesManaged,
+            t.nameKo,
+            t.nameVi,
           ]}
           widths={[88, 160, 44, 44, 44, 64, 64, 44, 64, 80, 68, 64, 96, 108]}
         >
@@ -466,21 +472,23 @@ export const RoutingTable = ({
               <td data-align="center">{yesNo(row.isOutsourced)}</td>
               <td data-align="center">{yesNo(row.outputLotRequired)}</td>
               <td className="numeric" data-align="end">
-                {row.standardCycleTimeSec == null ? '미설정' : `${row.standardCycleTimeSec}초`}
+                {row.standardCycleTimeSec == null
+                  ? c.notSet
+                  : c.seconds(String(row.standardCycleTimeSec))}
               </td>
               <td className="numeric" data-align="end">
                 {row.standardYieldRate == null
-                  ? '미설정'
+                  ? c.notSet
                   : `${Number((row.standardYieldRate * 100).toFixed(6))}%`}
               </td>
               <td data-align="center">{yesNo(row.mesManaged)}</td>
-              <td>{row.nameKo ?? '미설정'}</td>
-              <td>{row.nameVi ?? '미설정'}</td>
+              <td>{row.nameKo ?? c.notSet}</td>
+              <td>{row.nameVi ?? c.notSet}</td>
             </tr>
           ))}
         </Grid>
       ) : (
-        <p className="erp-wo-missing-line">이 Routing에 공정이 없습니다</p>
+        <p className="erp-wo-missing-line">{t.noRoutingOperations}</p>
       )}
     </>
   );

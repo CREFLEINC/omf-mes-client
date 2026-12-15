@@ -16,9 +16,10 @@ import {
 } from './segmented-distribution-model';
 
 const ph = messages.erpWorkOrderFlow.process.placeholders;
+const t = messages.erpWoDistribution.conditions;
 
 export const shiftChoices = (shifts: readonly PlanShift[]) => [
-  ...(shifts.length > 1 ? [{ value: ALL_SHIFTS, label: '주야간 모두' }] : []),
+  ...(shifts.length > 1 ? [{ value: ALL_SHIFTS, label: t.allShifts }] : []),
   ...[...shifts]
     .sort((a, b) => a.startTime.localeCompare(b.startTime))
     .map((shift) => ({
@@ -50,7 +51,7 @@ const CycleQtyCell = ({
       <TextField
         size="sm"
         inputMode="decimal"
-        aria-label={`조건 ${n} 기준 수량`}
+        aria-label={t.cycleQty(n)}
         className={segmentCycleQty(base, row) === null ? 'erp-wo-required-empty' : undefined}
         value={row.cycleQty ?? String(base)}
         disabled={disabled}
@@ -58,13 +59,13 @@ const CycleQtyCell = ({
       />
       <span>{unit}</span>
       {changed ? (
-        <span className="dist-condition-muted">기본 {formatQty(base)}</span>
+        <span className="dist-condition-muted">{t.base(formatQty(base))}</span>
       ) : (
         cavity && (
           <span className="dist-condition-muted">
             {cavity.active < cavity.count
-              ? `캐비티 ${cavity.count} 중 ${cavity.active}`
-              : `캐비티 ${cavity.count}`}
+              ? t.cavityOf(cavity.count, cavity.active)
+              : t.cavity(cavity.count)}
           </span>
         )
       )}
@@ -93,13 +94,13 @@ const ChangeoverCell = ({
         size="md"
         inputMode="numeric"
         aria-label={label}
-        placeholder="없음"
+        placeholder={t.none}
         className={changeoverMinutesValid(text) ? undefined : 'erp-wo-required-empty'}
         value={text ?? baseText}
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
       />
-      {changed && base !== null && <span className="dist-condition-muted">기본 {baseText}</span>}
+      {changed && base !== null && <span className="dist-condition-muted">{t.base(baseText)}</span>}
     </div>
   );
 };
@@ -147,14 +148,14 @@ export const DistributionConditionTable = ({
   return (
     <div className="dist-condition-frame">
       <table className="dist-condition-table">
-        <caption className="visually-hidden">분배 조건</caption>
+        <caption className="visually-hidden">{t.caption}</caption>
         <thead>
           <tr>
             <th className="dist-condition-select">
               {!selectable ? null : onSelectAll ? (
                 <input
                   type="checkbox"
-                  aria-label="분배 조건 전체 선택"
+                  aria-label={t.selectAll}
                   checked={allSelected}
                   disabled={disabled || rows.length === 0}
                   ref={(input) => {
@@ -163,29 +164,33 @@ export const DistributionConditionTable = ({
                   onChange={(event) => onSelectAll(event.target.checked)}
                 />
               ) : (
-                <span className="visually-hidden">선택</span>
+                <span className="visually-hidden">{t.select}</span>
               )}
             </th>
             <th className="dist-condition-line">
-              생산 라인<span className="required-mark"> *</span>
-            </th>
-            <th className="dist-condition-period">
-              분배 기간<span className="required-mark"> *</span>
-            </th>
-            <th className="dist-condition-shift">
-              교대<span className="required-mark"> *</span>
-            </th>
-            <th className="dist-condition-ct">표준 C/T</th>
-            <th className="dist-condition-cycle-qty">기준 수량</th>
-            <th className="dist-condition-changeover">금형 교체 (분)</th>
-            <th className="dist-condition-changeover">퍼징 (분)</th>
-            <th className="dist-condition-qty">
-              분배 수량{unit ? ` (${unit})` : ''}
+              {t.line}
               <span className="required-mark"> *</span>
             </th>
-            <th className="dist-condition-holiday">휴일</th>
+            <th className="dist-condition-period">
+              {t.period}
+              <span className="required-mark"> *</span>
+            </th>
+            <th className="dist-condition-shift">
+              {t.shift}
+              <span className="required-mark"> *</span>
+            </th>
+            <th className="dist-condition-ct">{t.cycleTime}</th>
+            <th className="dist-condition-cycle-qty">{t.cycleQtyHeader}</th>
+            <th className="dist-condition-changeover">{t.moldChangeHeader}</th>
+            <th className="dist-condition-changeover">{t.purgeHeader}</th>
+            <th className="dist-condition-qty">
+              {t.qty}
+              {unit ? ` (${unit})` : ''}
+              <span className="required-mark"> *</span>
+            </th>
+            <th className="dist-condition-holiday">{t.holiday}</th>
             <th className="dist-condition-remove">
-              <span className="visually-hidden">삭제</span>
+              <span className="visually-hidden">{t.remove}</span>
             </th>
           </tr>
         </thead>
@@ -204,7 +209,7 @@ export const DistributionConditionTable = ({
                   {selectable && (
                     <input
                       type="checkbox"
-                      aria-label={`분배 조건 ${n} 선택`}
+                      aria-label={t.selectRow(n)}
                       checked={selected.includes(row.id)}
                       disabled={disabled}
                       onChange={(event) => onSelect(row.id, event.target.checked)}
@@ -213,7 +218,7 @@ export const DistributionConditionTable = ({
                 </td>
                 <td className={row.lineId ? undefined : 'erp-wo-required-empty'}>
                   <DistributionLinePicker
-                    label={`조건 ${n} 생산 라인`}
+                    label={t.lineOf(n)}
                     lines={target?.lines ?? []}
                     value={row.lineId}
                     disabled={disabled}
@@ -225,7 +230,7 @@ export const DistributionConditionTable = ({
                   className={`erp-wo-distribution-period${!row.start || !row.end ? ' erp-wo-required-empty' : ''}`}
                 >
                   <DistributionPeriodPicker
-                    label={`조건 ${n} 분배 기간`}
+                    label={t.periodOf(n)}
                     value={[row.start, row.end]}
                     disabled={disabled}
                     onChange={([start, end]) => onChange(row.id, { start, end })}
@@ -233,12 +238,12 @@ export const DistributionConditionTable = ({
                 </td>
                 <td data-align="center" className={chosen ? undefined : 'erp-wo-required-empty'}>
                   {shifts === undefined ? (
-                    <span className="dist-condition-muted">하루 전체</span>
+                    <span className="dist-condition-muted">{t.wholeDay}</span>
                   ) : (
                     <Select
                       size="sm"
-                      aria-label={`조건 ${n} 교대`}
-                      placeholder="교대 선택"
+                      aria-label={t.shiftOf(n)}
+                      placeholder={t.pickShift}
                       options={shiftChoices(shifts)}
                       value={chosen && row.shiftId !== '' ? row.shiftId : null}
                       disabled={disabled}
@@ -248,13 +253,13 @@ export const DistributionConditionTable = ({
                 </td>
                 <td className="dist-condition-ct" data-align="end">
                   {row.applied ? (
-                    <span className="dist-condition-muted">반영됨</span>
+                    <span className="dist-condition-muted">{t.applied}</span>
                   ) : target?.cycleTimeUnavailable ? (
-                    <span className="dist-condition-muted">확인 필요</span>
+                    <span className="dist-condition-muted">{t.checkNeeded}</span>
                   ) : cycleTime == null ? (
-                    <span className="dist-condition-muted">미설정</span>
+                    <span className="dist-condition-muted">{t.notSet}</span>
                   ) : (
-                    `${formatQty(cycleTime)}초`
+                    t.seconds(formatQty(cycleTime))
                   )}
                 </td>
                 <td className="dist-condition-cycle-qty" data-align="end">
@@ -268,7 +273,7 @@ export const DistributionConditionTable = ({
                       onChange={onChange}
                     />
                   ) : (
-                    !row.applied && <span className="dist-condition-muted">균등 분배</span>
+                    !row.applied && <span className="dist-condition-muted">{t.equal}</span>
                   )}
                 </td>
                 {(['moldChangeMinutes', 'purgeMinutes'] as const).map((field) => (
@@ -278,7 +283,9 @@ export const DistributionConditionTable = ({
                       cycleTime != null &&
                       (info.changeover ? (
                         <ChangeoverCell
-                          label={`조건 ${n} ${field === 'moldChangeMinutes' ? '금형 교체' : '퍼징'} 시간`}
+                          label={
+                            field === 'moldChangeMinutes' ? t.moldChangeTime(n) : t.purgeTime(n)
+                          }
                           text={row[field]}
                           base={info.changeover[field]}
                           disabled={disabled}
@@ -301,7 +308,7 @@ export const DistributionConditionTable = ({
                 >
                   <TextField
                     size="sm"
-                    aria-label={`조건 ${n} 수량`}
+                    aria-label={t.qtyOf(n)}
                     aria-invalid={invalidQtyIds?.has(row.id) || undefined}
                     placeholder={ph.distributionQty}
                     value={row.quantity}
@@ -313,7 +320,7 @@ export const DistributionConditionTable = ({
                 <td className="dist-condition-holiday">
                   <input
                     type="checkbox"
-                    aria-label={`조건 ${n} 휴일 포함`}
+                    aria-label={t.holidayOf(n)}
                     checked={row.includeHolidays ?? false}
                     disabled={disabled}
                     onChange={(event) =>
@@ -325,7 +332,7 @@ export const DistributionConditionTable = ({
                   <IconButton
                     icon="delete"
                     size="sm"
-                    aria-label={`조건 ${n} 삭제`}
+                    aria-label={t.removeOf(n)}
                     disabled={disabled}
                     onClick={() => onRemove(row.id)}
                   />

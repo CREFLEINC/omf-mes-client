@@ -88,6 +88,8 @@ interface Props {
 }
 const rel = messages.erpWorkOrderFlow.process.release;
 const tv = rel.view;
+const w = messages.erpWoAssign;
+const rv = w.review;
 const dateTime = (value: string | null) => {
   if (!value) return rel.unassigned;
   const parts = toPlantDateTimeParts(value);
@@ -212,20 +214,20 @@ const ReviewPlan = ({
     })),
   });
   return (
-    <section className="erp-wo-final-plan" aria-label={`${plan.planNo} 최종 확인`}>
+    <section className="erp-wo-final-plan" aria-label={rv.finalCheck(plan.planNo)}>
       <h3>{plan.planNo}</h3>
       {view !== 'assign' && (
-        <section aria-label="생산계획 정보">
-          <h4>생산계획</h4>
-          <table className="erp-release-information-table" aria-label="생산계획 정보">
+        <section aria-label={rv.planInfo}>
+          <h4>{rv.plan}</h4>
+          <table className="erp-release-information-table" aria-label={rv.planInfo}>
             <tbody>
               {[
-                ['계획일', plan.planDate],
-                ['생산량', `${formatQty(plan.plannedQty)} ${uomLabelOf(plan.uomId)}`],
+                [rv.planDate, plan.planDate],
+                [rv.plannedQty, `${formatQty(plan.plannedQty)} ${uomLabelOf(plan.uomId)}`],
                 [
-                  '생산 라인',
+                  rv.line,
                   lineNameOf?.(plan.plannedLineId) ??
-                    (plan.plannedLineId === null ? '미지정' : `ID ${plan.plannedLineId}`),
+                    (plan.plannedLineId === null ? w.common.unset : `ID ${plan.plannedLineId}`),
                 ],
                 ['BOM', plan.bomLabel],
                 ['Routing', plan.routingLabel],
@@ -263,19 +265,19 @@ const ReviewPlan = ({
           </table>
         </section>
       )}
-      <section aria-label="공정별 작업지시">
-        <h4>공정별 작업지시 {lines.length}건</h4>
+      <section aria-label={rv.workOrders}>
+        <h4>{rv.workOrdersCount(lines.length)}</h4>
         <AdjustableNativeTable
           storageKey="omf-mes:release-final:work-orders"
           className="erp-wo-final-table"
           labels={[
-            '공정 순서',
-            '작업지시 번호',
-            '공정',
-            '지시 수량',
-            '생산 라인',
-            '계획 시작',
-            '계획 종료',
+            rv.columns.operationSeq,
+            rv.columns.workOrderNo,
+            rv.columns.operation,
+            rv.columns.orderQty,
+            rv.columns.line,
+            rv.columns.plannedStart,
+            rv.columns.plannedEnd,
           ]}
           widths={[80, 190, 180, 110, 200, 180, 180]}
         >
@@ -288,8 +290,8 @@ const ReviewPlan = ({
                     {fact
                       ? (operations.data?.items.find(
                           (operation) => operation.routingOperationId === fact.routingOperationId,
-                        )?.operationSeq ?? '확인 필요')
-                      : '조회 중'}
+                        )?.operationSeq ?? w.common.needsCheck)
+                      : w.common.loading}
                   </td>
                   <td className="nowrap-cell">{line.workOrder.workOrderNo}</td>
                   <td>{line.workOrder.operationName}</td>
@@ -305,15 +307,15 @@ const ReviewPlan = ({
                     {fact
                       ? dateTime(fact.plannedStartAt)
                       : details[index]?.isError
-                        ? '조회 실패'
-                        : '조회 중'}
+                        ? w.common.loadFailed
+                        : w.common.loading}
                   </td>
                   <td data-align="center">
                     {fact
                       ? dateTime(fact.plannedEndAt)
                       : details[index]?.isError
-                        ? '조회 실패'
-                        : '조회 중'}
+                        ? w.common.loadFailed
+                        : w.common.loading}
                   </td>
                 </tr>
               );
@@ -322,10 +324,10 @@ const ReviewPlan = ({
         </AdjustableNativeTable>
       </section>
       {view !== 'plan' && (
-        <section aria-label="4M 배정 확인">
-          <h4>4M 배정</h4>
+        <section aria-label={rv.assignCheck}>
+          <h4>{rv.assign}</h4>
           {operations.isError && (
-            <AlertBanner variant="warning" title="공정별 필수 설정을 조회하지 못했습니다" />
+            <AlertBanner variant="warning" title={rv.operationSettingsFailed} />
           )}
           {lines.map((line, index) => {
             const result = details[index];
@@ -336,15 +338,15 @@ const ReviewPlan = ({
             return (
               <section className="erp-wo-final-operation" key={line.workOrder.workOrderId}>
                 <ReleaseInformationTable
-                  label="작업지시 정보"
+                  label={rv.workOrderInfo}
                   rows={[
-                    ['작업지시 번호', line.workOrder.workOrderNo],
-                    ['공정', line.workOrder.operationName],
+                    [rv.columns.workOrderNo, line.workOrder.workOrderNo],
+                    [rv.columns.operation, line.workOrder.operationName],
                   ]}
                 />
                 {!fact ? (
                   result?.isError ? (
-                    <AlertBanner variant="error" title="작업지시 배정 정보를 조회하지 못했습니다" />
+                    <AlertBanner variant="error" title={rv.assignmentFailed} />
                   ) : (
                     <SkeletonText lines={2} />
                   )
@@ -357,7 +359,9 @@ const ReviewPlan = ({
                       plantId={plantId}
                       lineNameOf={lineNameOf}
                     />
-                    {operations.isPending && <p className="field-note">공정별 필수 설정 조회 중</p>}
+                    {operations.isPending && (
+                      <p className="field-note">{rv.operationSettingsLoading}</p>
+                    )}
                   </>
                 )}
               </section>
@@ -369,13 +373,9 @@ const ReviewPlan = ({
   );
 };
 export const ReleaseReview = (props: Props) => (
-  <section className="erp-wo-final-review" aria-label="생산계획 및 4M 최종 확인">
+  <section className="erp-wo-final-review" aria-label={rv.planAndAssign}>
     <h2 className="section-title">
-      {props.view === 'plan'
-        ? '생산계획'
-        : props.view === 'assign'
-          ? '4M 배정'
-          : '생산계획 및 4M 최종 확인'}
+      {props.view === 'plan' ? rv.plan : props.view === 'assign' ? rv.assign : rv.planAndAssign}
     </h2>
     {props.plans
       .filter((plan) =>

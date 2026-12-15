@@ -1,4 +1,8 @@
+import { messages } from '@omf-mes/i18n';
+
 import { planWeek, shiftPlanDate } from './plan-view-model';
+
+const t = messages.erpWoPlanning.period;
 
 export type BoardUnit = 'week' | 'month';
 
@@ -27,13 +31,13 @@ export const weekLabel = (monday: string, shownMonth?: string): string => {
   const { month, day } = ymd(thursday);
   const nth = Math.ceil(day / 7);
   return shownMonth !== undefined && thursday.slice(0, 7) === shownMonth.slice(0, 7)
-    ? `${nth}주`
-    : `${month}월 ${nth}주`;
+    ? t.week(nth)
+    : t.monthWeek(month, nth);
 };
 
 export const monthLabel = (date: string): string => {
   const { year, month } = ymd(date);
-  return `${year}년 ${month}월`;
+  return t.month(year, month);
 };
 
 export const dotDate = (date: string): string => `${date.slice(5, 7)}.${date.slice(8, 10)}`;

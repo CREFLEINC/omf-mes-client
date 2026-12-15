@@ -13,6 +13,7 @@ export interface AvailabilityRequest {
   quantity: number;
 }
 
+const w = messages.erpWoAssign;
 const BATCH = 200;
 const keyOf = (request: AvailabilityRequest) =>
   `${request.plantId}:${request.bomComponentId}:${request.quantity}`;
@@ -98,7 +99,7 @@ export const RequiredCell = ({
   if (request === null) return <>—</>;
   const line = availability.lineOf(request);
   if (line) return <>{requiredText(line)}</>;
-  return <>{availability.failedOf(request) ? '조회 실패' : '조회 중'}</>;
+  return <>{availability.failedOf(request) ? w.common.loadFailed : w.common.loading}</>;
 };
 
 export const AvailableCell = ({
@@ -111,7 +112,7 @@ export const AvailableCell = ({
   if (request === null) return <>—</>;
   const line = availability.lineOf(request);
   if (line) return <>{`${quantityText(line.availableQty)} ${line.stockUomCode}`}</>;
-  return <>{availability.failedOf(request) ? '조회 실패' : '조회 중'}</>;
+  return <>{availability.failedOf(request) ? w.common.loadFailed : w.common.loading}</>;
 };
 
 export const PlannedIssueCell = ({
@@ -131,7 +132,7 @@ export const PlannedIssueCell = ({
           : '—'}
       </>
     );
-  return <>{availability.failedOf(request) ? '조회 실패' : '조회 중'}</>;
+  return <>{availability.failedOf(request) ? w.common.loadFailed : w.common.loading}</>;
 };
 
 export const AvailabilityStatusCell = ({
@@ -143,7 +144,7 @@ export const AvailabilityStatusCell = ({
 }) => {
   if (request === null) return <>—</>;
   const line = availability.lineOf(request);
-  if (!line) return <>{availability.failedOf(request) ? '조회 실패' : '—'}</>;
+  if (!line) return <>{availability.failedOf(request) ? w.common.loadFailed : '—'}</>;
   return (
     <Chip variant="status" status={STATUS_TONE[line.statusCode]} size="sm">
       {messages.erpWorkOrderFlow.process.stockStatus[line.statusCode]}
@@ -157,10 +158,10 @@ export const AvailabilityError = ({ availability }: { availability: MaterialAvai
       variant="error"
       action={
         <Button disabled={availability.isFetching} onClick={availability.refetch}>
-          다시 조회
+          {w.common.retry}
         </Button>
       }
     >
-      가용 수량을 조회하지 못했습니다.
+      {w.materials.availabilityFailed}
     </AlertBanner>
   ) : null;

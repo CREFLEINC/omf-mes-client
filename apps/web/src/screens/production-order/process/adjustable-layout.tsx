@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { messages } from '@omf-mes/i18n';
 import {
   PaneSplitter,
   usePaneSplit,
@@ -16,6 +17,8 @@ import {
 import { PaneHeightSplitter, useSplitOrientation } from '../../../patterns/split-orientation';
 import { Segmented } from '../../../patterns/segmented';
 import { useObservedWidth } from './observed-width';
+
+const t = messages.erpWoDistribution.layout;
 
 const LayoutOrientation = createContext<PaneLayout>('side');
 export const useAdjustableOrientation = () => useContext(LayoutOrientation);
@@ -67,8 +70,8 @@ export const AdjustableLayout = ({
     ? {
         collapsed: split.collapsed,
         onToggle: split.toggleCollapsed,
-        collapseLabel: '목록 접기',
-        expandLabel: '목록 펼치기',
+        collapseLabel: t.collapseList,
+        expandLabel: t.expandList,
         count,
         detail: split.detail,
       }
@@ -79,11 +82,11 @@ export const AdjustableLayout = ({
   const layoutTools = (
     <div className="erp-wo-layout-tools" hidden={!fits}>
       <Segmented
-        label={`${label} 배치`}
+        label={t.arrangement(label)}
         iconOnly
         options={[
-          { value: 'side', label: '좌우', icon: 'view_column_2' },
-          { value: 'stack', label: '상하', icon: 'view_agenda' },
+          { value: 'side', label: t.side, icon: 'view_column_2' },
+          { value: 'stack', label: t.stack, icon: 'view_agenda' },
         ]}
         value={layout}
         onChange={(next: PaneLayout) => {
@@ -112,7 +115,7 @@ export const AdjustableLayout = ({
               </div>
               {side ? (
                 <PaneSplitter
-                  label={`${label} 너비 조절`}
+                  label={t.resizeWidth(label)}
                   ratio={split.ratio}
                   onChange={split.commit}
                   onReset={split.reset}
@@ -120,7 +123,7 @@ export const AdjustableLayout = ({
                 />
               ) : (
                 <PaneHeightSplitter
-                  label={`${label} 높이 조절`}
+                  label={t.resizeHeight(label)}
                   height={height.listHeight}
                   onChange={(next) => {
                     const first = grid.element.current?.firstElementChild;

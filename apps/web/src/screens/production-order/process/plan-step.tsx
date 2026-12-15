@@ -20,7 +20,6 @@ import { AdjustableLayout } from './adjustable-layout';
 import { AdjustableNativeTable } from './adjustable-table';
 import { ListTable, type ListTablePick } from '../../../patterns/list-table';
 import { plantToday } from '../../../patterns/plant-time';
-import { josa } from '../../../patterns/josa';
 import { PagedSelect, Select } from '../../../patterns/select';
 import type {
   ProductionPlanDraftErrors,
@@ -60,6 +59,8 @@ import {
 
 const t = messages.erpWorkOrderFlow.process.plan;
 const ui = t.workspace;
+const p = messages.erpWoPlanning.step;
+const c = messages.erpWoPlanning.common;
 
 export interface PlanLine {
   id: number;
@@ -349,7 +350,7 @@ export const PlanStep = ({
           ? named(known.lineName, known.lineCode)
           : known.lineName
         : value
-          ? `생산 라인 ID ${value}`
+          ? p.lineId(value)
           : ui.unassigned;
   };
   const baseDate = anchor ?? (selected?.draft.planDate || clearedWeekOf || plantToday());
@@ -372,7 +373,7 @@ export const PlanStep = ({
       : [];
   const contextPlan = contextRows.find((plan) => plan.productionPlanId === contextSelection);
   const contextUnit = (plan: WeeklyContextPlan) =>
-    contextUnitLabelOf?.(plan.uomId) || `단위 ${plan.uomId}`;
+    contextUnitLabelOf?.(plan.uomId) || p.unit(String(plan.uomId));
   const addLines = onAddAt ? (distributionLines ?? lines) : [];
   const groups = [
     ...new Set([
@@ -410,11 +411,13 @@ export const PlanStep = ({
       })),
       ...extra.map((id) => ({
         id,
-        label: id === '' ? '교대 미지정' : planShifts.shiftName(id),
+        label: id === '' ? messages.erpWoPlanning.shifts.unassigned : planShifts.shiftName(id),
         time: undefined,
       })),
     ];
-    return shiftRows.length > 0 ? shiftRows : [{ id: '', label: '교대 미지정', time: undefined }];
+    return shiftRows.length > 0
+      ? shiftRows
+      : [{ id: '', label: messages.erpWoPlanning.shifts.unassigned, time: undefined }];
   };
   const weekScrollRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
@@ -518,7 +521,7 @@ export const PlanStep = ({
       ? [
           {
             key: 'order',
-            header: 'ERP W/O / 품목',
+            header: p.orderItem,
             width: '192px',
             render: (row: ProductionPlanEditorStateRow) => (
               <CutHint className="cut-hint-text" text={orderNameOf(row)}>
@@ -564,7 +567,7 @@ export const PlanStep = ({
       ? [
           {
             key: 'cycleTime',
-            header: '예상 소요시간',
+            header: p.expectedDuration,
             align: 'end' as const,
             width: '112px',
             render: (row: ProductionPlanEditorStateRow) => {
@@ -580,7 +583,7 @@ export const PlanStep = ({
           },
           {
             key: 'standardCycleTime',
-            header: '표준 C/T',
+            header: p.standardCycle,
             align: 'end' as const,
             width: '88px',
             render: (row: ProductionPlanEditorStateRow) => {
@@ -588,13 +591,13 @@ export const PlanStep = ({
               return cycle === undefined
                 ? '—'
                 : cycle === null
-                  ? '미설정'
-                  : `${formatQty(cycle.seconds)}초`;
+                  ? p.unset
+                  : p.seconds(formatQty(cycle.seconds));
             },
           },
           {
             key: 'cycleQty',
-            header: '기준 수량',
+            header: p.cycleQty,
             align: 'end' as const,
             width: '96px',
             render: (row: ProductionPlanEditorStateRow) => {
@@ -641,7 +644,7 @@ export const PlanStep = ({
       const sum = Number(
         groupRows.reduce((acc, row) => acc + (Number(row.draft.plannedQty) || 0), 0).toFixed(6),
       );
-      const name = monday === '' ? '계획일 미정' : weekLabel(monday);
+      const name = monday === '' ? p.noPlanDate : weekLabel(monday);
       return {
         key: monday || 'none',
         rows: groupRows,
@@ -684,7 +687,7 @@ export const PlanStep = ({
       data-confirmed={!!plan.confirmedAt}
       aria-pressed={contextPlan?.productionPlanId === plan.productionPlanId}
       aria-controls={editorId}
-      aria-label={`${plan.planNo} 상세 확인, ${formatQty(plan.plannedQty)} ${contextUnit(plan)}`}
+      aria-label={p.contextDetail(plan.planNo, formatQty(plan.plannedQty), contextUnit(plan))}
       onClick={() => pickContext(plan)}
     >
       {compactQty(plan.plannedQty)}
@@ -732,7 +735,7 @@ export const PlanStep = ({
         className="erp-wo-slot-add"
         data-picked={picked || undefined}
         aria-expanded={picked}
-        aria-label={`${dotDate(date)} ${name} ${shiftName} 계획 추가`}
+        aria-label={p.slotAdd(dotDate(date), name, shiftName)}
         onClick={(event) =>
           setSlotPick(
             picked
@@ -749,7 +752,7 @@ export const PlanStep = ({
     );
   };
   const editDisabled = disabled || selected?.confirmed === true;
-  const editorTitle = contextPlan || selected?.confirmed ? '생산계획 상세' : ui.editor;
+  const editorTitle = contextPlan || selected?.confirmed ? p.planDetail : ui.editor;
 
   const pastDrafts = disabled
     ? []
@@ -790,7 +793,7 @@ export const PlanStep = ({
       <div className={`erp-wo-plan-toolbar${viewInSummary ? ' is-merged' : ''}`}>
         {!hideTotals && (
           <div className="erp-wo-plan-progress-row">
-            <dl className="erp-wo-plan-progress erp-wo-plan-summary" aria-label="계획 수량">
+            <dl className="erp-wo-plan-progress erp-wo-plan-summary" aria-label={p.planQty}>
               {(
                 [
                   ['order', ui.orderQty, orderQty],
@@ -855,7 +858,7 @@ export const PlanStep = ({
                       id: 'single',
                       ...distributionIdentity,
                       ...(plantId !== null ? { plantId } : {}),
-                      label: distributionOrderLabel ?? '현재 ERP W/O',
+                      label: distributionOrderLabel ?? p.currentOrder,
                       unit: uomLabel,
                       decimalScale: distributionDecimalScale,
                       bottleneckCycleTimeSec:
@@ -908,14 +911,14 @@ export const PlanStep = ({
           variant="warning"
           title={
             pastDraft.confirmed
-              ? '편성을 마친 미배포 계획의 계획일이 지났습니다. 계획 담당자에게 일정 변경을 요청하세요.'
+              ? p.pastConfirmed
               : pastDrafts.length > 1
-                ? `계획일이 지난 계획이 ${pastDrafts.length}건 있습니다. 오늘 이후 날짜로 수정하세요.`
+                ? p.pastMany(pastDrafts.length)
                 : pastPlanningDateMessage()
           }
           action={
             <Button variant="outlined" onClick={() => fixPastDate(pastDraft)}>
-              {pastDraft.confirmed ? '계획 확인' : '계획일 수정'}
+              {pastDraft.confirmed ? p.checkPlan : p.fixPlanDate}
             </Button>
           }
         />
@@ -931,7 +934,7 @@ export const PlanStep = ({
       )}
       <AdjustableLayout
         storageKey="omf-mes:work-planning:plan-layout"
-        label="생산계획"
+        label={p.layout}
         toolsTargetId={layoutToolsId}
         ratio={0.75}
         className="erp-wo-plan-layout"
@@ -967,7 +970,7 @@ export const PlanStep = ({
                     setContextSelection(null);
                   }}
                 >
-                  전체 편성 보기
+                  {p.showAll}
                 </button>
                 <div className="erp-wo-board-unit">
                   <Segmented
@@ -1030,20 +1033,20 @@ export const PlanStep = ({
               {boardItem && (
                 <dl className="erp-wo-week-item">
                   <div>
-                    <dt>품목코드</dt>
+                    <dt>{c.itemCodeCompact}</dt>
                     <dd>{boardItem.code}</dd>
                   </div>
                   <div>
-                    <dt>품목명</dt>
+                    <dt>{c.itemName}</dt>
                     <dd>{boardItem.name}</dd>
                   </div>
                 </dl>
               )}
               {weekShiftHours && <span className="erp-wo-week-shifts">{weekShiftHours}</span>}
               {showAll && (
-                <div className="erp-wo-week-legend" aria-label="편성 범례">
-                  <span>현재 편성</span>
-                  <span className="is-other">다른 W/O</span>
+                <div className="erp-wo-week-legend" aria-label={p.legend}>
+                  <span>{p.currentPlans}</span>
+                  <span className="is-other">{c.otherWo}</span>
                 </div>
               )}
             </div>
@@ -1058,14 +1061,14 @@ export const PlanStep = ({
                     <section
                       key={group.id}
                       className="erp-wo-plan-order-group"
-                      aria-label={`${group.orderNo} 생산계획`}
+                      aria-label={p.groupPlans(group.orderNo)}
                     >
                       <div className="erp-wo-plan-group-heading">
                         <Button
                           size="sm"
                           variant="text"
                           aria-expanded={expanded}
-                          aria-label={`${group.orderNo} 계획 ${expanded ? '접기' : '펼치기'}`}
+                          aria-label={p.groupToggle(group.orderNo, expanded)}
                           onClick={() =>
                             setCollapsedGroups((current) => {
                               const next = new Set(current);
@@ -1077,24 +1080,24 @@ export const PlanStep = ({
                         >
                           {expanded ? '▾' : '▸'} {group.orderNo}
                         </Button>
-                        <span className="field-note">계획 {groupRows.length}건</span>
+                        <span className="field-note">{p.groupCount(groupRows.length)}</span>
                         <Button
                           size="sm"
                           variant="outlined"
-                          aria-label={`${group.orderNo} 수동 분배`}
+                          aria-label={p.groupAdd(group.orderNo)}
                           disabled={disabled || group.addDisabled}
                           onClick={group.onAdd}
                         >
-                          수동 분배
+                          {p.manualAdd}
                         </Button>
                       </div>
                       <dl className="erp-wo-selected-item-fields">
                         <div>
-                          <dt>품목 코드</dt>
+                          <dt>{c.itemCode}</dt>
                           <dd>{group.itemCode}</dd>
                         </div>
                         <div>
-                          <dt>품목명</dt>
+                          <dt>{c.itemName}</dt>
                           <dd>{group.itemName}</dd>
                         </div>
                       </dl>
@@ -1133,20 +1136,20 @@ export const PlanStep = ({
             <>
               {showAll && context.isPending && (
                 <span role="status" className="visually-hidden">
-                  전체 편성 조회 중
+                  {p.contextLoading}
                 </span>
               )}
               {showAll && context.isError && (
                 <AlertBanner
                   variant="error"
-                  title="전체 편성을 조회하지 못했습니다"
+                  title={p.contextFailed}
                   action={
                     <Button size="sm" variant="outlined" onClick={() => void context.refetch()}>
-                      다시 조회
+                      {c.retry}
                     </Button>
                   }
                 >
-                  현재 편성은 계속 편집할 수 있습니다.
+                  {p.contextFailedNote}
                 </AlertBanner>
               )}
               {boardUnit === 'month' ? (
@@ -1259,7 +1262,9 @@ export const PlanStep = ({
                                         .trim()}
                                     >
                                       {restDayOf(group, date) && (
-                                        <span className="erp-wo-holiday-day-label">휴일</span>
+                                        <span className="erp-wo-holiday-day-label">
+                                          {c.holiday}
+                                        </span>
                                       )}
                                     </td>
                                   ) : null;
@@ -1285,7 +1290,7 @@ export const PlanStep = ({
                                     }
                                   >
                                     {rest && cellRows.length === 0 && cellContext.length === 0 && (
-                                      <span className="erp-wo-holiday-day-label">휴일</span>
+                                      <span className="erp-wo-holiday-day-label">{c.holiday}</span>
                                     )}
                                     {slotAddButton(group, date, shiftRow.id, shiftRow.label)}
                                     {cellRows.map((row) => (
@@ -1320,7 +1325,7 @@ export const PlanStep = ({
                                         selected={
                                           contextPlan?.productionPlanId === plan.productionPlanId
                                         }
-                                        label={`${plan.planNo} 상세 확인`}
+                                        label={p.planCheck(plan.planNo)}
                                         controls={editorId}
                                         onSelect={() => pickContext(plan)}
                                       />
@@ -1359,7 +1364,7 @@ export const PlanStep = ({
                       <tfoot>
                         <tr>
                           <th scope="row" colSpan={2}>
-                            일 합계
+                            {c.dayTotal}
                           </th>
                           {week.map((date) => {
                             const sum = dayTotalOf(date);
@@ -1439,7 +1444,7 @@ export const PlanStep = ({
             <h2 className="section-title">{editorTitle}</h2>
             {contextPlan ? (
               <span className="erp-wo-plan-editor-badges">
-                <span className="field-note">다른 W/O</span>
+                <span className="field-note">{c.otherWo}</span>
                 <Chip
                   size="sm"
                   variant="status"
@@ -1459,12 +1464,12 @@ export const PlanStep = ({
           {contextPlan ? (
             <>
               <PlanFactsTable
-                label={`${contextPlan.planNo} 상세`}
+                label={p.detail(contextPlan.planNo)}
                 rows={[
                   [t.columns.planNo, contextPlan.planNo],
-                  ['ERP W/O', contextPlan.orderNo],
-                  ['품목 코드', contextPlan.itemCode],
-                  ['품목명', contextPlan.itemName],
+                  [c.erpWo, contextPlan.orderNo],
+                  [c.itemCode, contextPlan.itemCode],
+                  [c.itemName, contextPlan.itemName],
                   [t.columns.planDate, formatShortDate(contextPlan.planDate)],
                   [
                     t.columns.line,
@@ -1495,9 +1500,9 @@ export const PlanStep = ({
               ) : rowIdentityOf ? (
                 <dl className="erp-wo-context-plan-facts">
                   {[
-                    ['ERP W/O', rowIdentityOf(selected).orderNo],
-                    ['품목 코드', rowIdentityOf(selected).itemCode],
-                    ['품목명', rowIdentityOf(selected).itemName],
+                    [c.erpWo, rowIdentityOf(selected).orderNo],
+                    [c.itemCode, rowIdentityOf(selected).itemCode],
+                    [c.itemName, rowIdentityOf(selected).itemName],
                   ].map(([label, value]) => (
                     <div key={label}>
                       <dt>{label}</dt>
@@ -1512,7 +1517,7 @@ export const PlanStep = ({
               )}
               {selected.confirmed ? (
                 <PlanFactsTable
-                  label={`${selected.planNo ?? nameOf(selected)} 상세`}
+                  label={p.detail(selected.planNo ?? nameOf(selected))}
                   rows={[
                     ...(selected.planNo
                       ? ([[t.columns.planNo, selected.planNo]] as [string, string][])
@@ -1553,7 +1558,7 @@ export const PlanStep = ({
                       />
                       {workingDays.isError ? (
                         <p className="erp-wo-planning-day-notice" role="status">
-                          근무일 정보를 조회하지 못했습니다. 날짜 입력은 유지됩니다.
+                          {p.calendarFailedKeep}
                         </p>
                       ) : (
                         <PlanningDayNotice
@@ -1598,7 +1603,7 @@ export const PlanStep = ({
                             ? t.fieldLabel(selected.planNo, t.columns.line)
                             : t.columns.line
                         }
-                        placeholder={`${josa(t.columns.line, '을/를')} 선택하세요`}
+                        placeholder={p.linePlaceholder}
                         queryKey={['production-order', 'plan-line-select', plantId]}
                         fetchPage={async (query, page) => {
                           if (lineSource === null) return { options: [], total: 0 };
@@ -1648,7 +1653,7 @@ export const PlanStep = ({
                         id={shiftSelectId}
                         size="md"
                         aria-label={t.fieldLabel(nameOf(selected), t.columns.shift)}
-                        placeholder={`${josa(t.columns.shift, '을/를')} 선택하세요`}
+                        placeholder={p.shiftPlaceholder}
                         options={shiftOptions(planShifts.shiftsOf(plantOf(selected)))}
                         value={
                           selected.draft.plannedShiftId === ''
@@ -1680,7 +1685,7 @@ export const PlanStep = ({
                       disabled={editDisabled || selected.isPending}
                       onClick={() => setSplitOpen(true)}
                     >
-                      계획 분할
+                      {p.split}
                     </Button>
                   )}
                   <Button

@@ -1,8 +1,11 @@
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ApiClient, LineShiftOccupied } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 
 import { useApiClient } from '../../../patterns/api-context';
 import { fetchOtherOrderPlans } from './weekly-plan-context';
+
+const t = messages.erpWoPlanning.slots;
 
 export const WHOLE_DAY = '';
 
@@ -58,10 +61,10 @@ export interface SlotHolder {
 
 export const slotHolderText = (holder: SlotHolder | string): string =>
   typeof holder === 'string'
-    ? `${holder} 계획`
+    ? t.holderPlan(holder)
     : holder.plan !== undefined
-      ? `같은 ERP W/O의 다른 계획(${holder.plan})`
-      : `${holder.by} 계획`;
+      ? t.sameOrderOtherPlan(holder.plan)
+      : t.holderPlan(holder.by);
 
 export const lineShiftTakenMessage = (
   planDate: string,
@@ -69,21 +72,21 @@ export const lineShiftTakenMessage = (
   shiftName: string,
   holder: SlotHolder | string,
 ): string =>
-  `${[planDate, lineName, shiftName].filter(Boolean).join(' ')}에는 ${slotHolderText(holder)}이 이미 있습니다.`;
+  t.takenAt([planDate, lineName, shiftName].filter(Boolean).join(' '), slotHolderText(holder));
 
 export const lineShiftOccupiedMessage = (
   occupied: LineShiftOccupied,
   otherPlan?: string,
 ): string => {
   const by = occupied.erpOrderNo ?? occupied.productionOrderNo ?? occupied.planNo;
-  const where = [occupied.planDate, '같은 생산 라인 · 교대'].filter(Boolean).join(' ');
+  const where = [occupied.planDate, t.sameLineShift].filter(Boolean).join(' ');
   const head =
     by !== undefined
-      ? `${where}에는 ${by} 계획이 이미 있습니다.`
+      ? t.occupiedBy(where, by)
       : otherPlan !== undefined
-        ? `${otherPlan}도 ${where}를 골랐습니다.`
-        : `${where}에는 다른 계획이 이미 있습니다.`;
-  return `${head} 날짜나 생산 라인, 교대를 바꾸세요.`;
+        ? t.otherPlanPicked(otherPlan, where)
+        : t.occupiedOther(where);
+  return t.changeHint(head);
 };
 
 export interface TakenLineSlots {

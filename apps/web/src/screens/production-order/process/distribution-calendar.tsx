@@ -14,6 +14,8 @@ const addDays = (date: string, days: number) => {
 
 const DAYS_PER_PAGE = 7;
 
+const t = messages.erpWoDistribution.calendar;
+
 export const cellKey = (date: string, lineId: string, shiftId: string) =>
   `${date}|${lineId}|${shiftId}`;
 
@@ -108,16 +110,16 @@ export const DistributionCalendar = ({
       0,
     );
   return (
-    <section className="dist-calendar" aria-label="미리보기">
+    <section className="dist-calendar" aria-label={t.preview}>
       <div className="dist-calendar-head">
-        <h3 className="section-title">미리보기</h3>
+        <h3 className="section-title">{t.preview}</h3>
         {shiftHours && <span className="dist-calendar-shifts">{shiftHours}</span>}
         {visible.length > 0 && (
           <div className="dist-calendar-nav">
             <IconButton
               icon="chevron_left"
               size="sm"
-              aria-label="이전 주"
+              aria-label={t.prevWeek}
               aria-describedby={moreBefore ? `${navId}-before` : undefined}
               data-has-values={moreBefore || undefined}
               disabled={current === 0}
@@ -125,7 +127,7 @@ export const DistributionCalendar = ({
             />
             {moreBefore && (
               <span id={`${navId}-before`} className="visually-hidden">
-                앞 주에도 분배 수량이 있습니다
+                {t.moreBefore}
               </span>
             )}
             <span>
@@ -134,7 +136,7 @@ export const DistributionCalendar = ({
             <IconButton
               icon="chevron_right"
               size="sm"
-              aria-label="다음 주"
+              aria-label={t.nextWeek}
               aria-describedby={moreAfter ? `${navId}-after` : undefined}
               data-has-values={moreAfter || undefined}
               disabled={current >= pages - 1}
@@ -142,7 +144,7 @@ export const DistributionCalendar = ({
             />
             {moreAfter && (
               <span id={`${navId}-after`} className="visually-hidden">
-                다음 주에도 분배 수량이 있습니다
+                {t.moreAfter}
               </span>
             )}
           </div>
@@ -150,9 +152,7 @@ export const DistributionCalendar = ({
       </div>
       <div className="dist-calendar-frame">
         <table className="dist-calendar-table">
-          <caption className="visually-hidden">
-            날짜와 교대별 분배 수량과 최대 생산 가능 수량
-          </caption>
+          <caption className="visually-hidden">{t.caption}</caption>
           <colgroup>
             <col className="dist-calendar-line-col" />
             <col className="dist-calendar-label-col" />
@@ -162,8 +162,8 @@ export const DistributionCalendar = ({
           </colgroup>
           <thead>
             <tr>
-              <th scope="col">생산 라인</th>
-              <th scope="col">교대</th>
+              <th scope="col">{t.line}</th>
+              <th scope="col">{t.shift}</th>
               {shown.map((date) => (
                 <th
                   key={date}
@@ -223,9 +223,9 @@ export const DistributionCalendar = ({
                             key={date}
                             rowSpan={line.shifts.length}
                             className="is-holiday"
-                            aria-label={`${date} ${line.lineName} 휴일`}
+                            aria-label={t.holidayCell(`${date} ${line.lineName}`)}
                           >
-                            <span className="dist-cell-holiday">휴일</span>
+                            <span className="dist-cell-holiday">{t.holiday}</span>
                           </td>
                         ) : null;
                       const key = cellKey(date, line.lineId, shift.shiftId);
@@ -239,7 +239,16 @@ export const DistributionCalendar = ({
                           <td
                             key={date}
                             className="is-taken"
-                            aria-label={`${date} ${line.lineName} ${shift.label} 다른 계획 ${[itemCode, cell.takenBy, takenQty === undefined ? undefined : formatQty(takenQty)].filter(Boolean).join(' ')}`}
+                            aria-label={t.takenCell(
+                              `${date} ${line.lineName} ${shift.label}`,
+                              [
+                                itemCode,
+                                cell.takenBy,
+                                takenQty === undefined ? undefined : formatQty(takenQty),
+                              ]
+                                .filter(Boolean)
+                                .join(' '),
+                            )}
                           >
                             {itemCode && <span className="dist-cell-taken-item">{itemCode}</span>}
                             {takenQty !== undefined && (
@@ -253,9 +262,9 @@ export const DistributionCalendar = ({
                           <td
                             key={date}
                             className="is-holiday"
-                            aria-label={`${date} ${line.lineName} ${shift.label} 휴일`}
+                            aria-label={t.holidayCell(`${date} ${line.lineName} ${shift.label}`)}
                           >
-                            <span className="dist-cell-holiday">휴일</span>
+                            <span className="dist-cell-holiday">{t.holiday}</span>
                           </td>
                         );
                       const value = entry?.qty ?? '';
@@ -268,7 +277,7 @@ export const DistributionCalendar = ({
                             ? 100
                             : 0
                           : Math.min(100, (placed / capacity) * 100);
-                      const label = `${date} ${line.lineName} ${shift.label} 분배 수량`;
+                      const label = t.qtyCell(`${date} ${line.lineName} ${shift.label}`);
                       return (
                         <td
                           key={date}
@@ -312,7 +321,7 @@ export const DistributionCalendar = ({
           <tfoot>
             <tr>
               <th scope="row" colSpan={2}>
-                일 합계
+                {t.dayTotal}
               </th>
               {shown.map((date) =>
                 fillerDates.has(date) ? (
