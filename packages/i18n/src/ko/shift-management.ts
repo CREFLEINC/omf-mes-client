@@ -1,6 +1,6 @@
 export const shiftManagement = {
   intro:
-    '공장별로 주간·야간 교대의 시작 시각과 종료 시각을 설정합니다. 종료 시각이 시작 시각보다 이르면 다음 날 종료로 저장됩니다.\n예: 20:00~08:00 → 당일 20:00 시작, 다음 날 08:00 종료',
+    '공장별로 주간, 야간 교대의 시작 시각과 종료 시각을 설정합니다. 종료 시각이 시작 시각보다 이르면 다음 날 종료로 저장됩니다.\n예: 시작 20:00, 종료 08:00 이면 당일 20:00에 시작해 다음 날 08:00에 종료됩니다.',
   filters: {
     label: '조건',
     plant: '공장 검색',
@@ -16,14 +16,14 @@ export const shiftManagement = {
     active: '사용',
     inactive: '미사용',
     filterOn: (label: string): string => `${label}만 보기`,
-    filterOff: (label: string): string => `${label} 거르기 해제`,
+    filterOff: (label: string): string => `${label} 필터 해제`,
   },
   noPlant: '볼 수 있는 공장이 없습니다.',
   add: '교대 추가',
   addTarget: '교대',
   tableLabel: '교대 목록',
   emptyFiltered: '조건에 맞는 교대가 없습니다.',
-  empty: '등록된 교대가 없습니다. [교대 추가]로 주간과 야간 교대를 등록하세요.',
+  empty: '등록된 교대가 없습니다. 교대 추가로 주간, 야간 교대를 등록해 주세요.',
   columns: {
     plant: '공장',
     code: '교대 코드',
@@ -50,12 +50,12 @@ export const shiftManagement = {
     addTitle: '교대 추가',
     editTitle: '교대 수정',
     plant: '공장',
-    plantPlaceholder: '공장을 고르세요',
+    plantPlaceholder: '공장을 선택하세요',
     code: '교대 코드',
     codePlaceholder: '교대 코드를 입력하세요',
-    codeTaken: '이 공장에 이미 있는 교대 코드입니다. 다른 코드를 입력하세요.',
+    codeTaken: '이 공장에 이미 있는 교대 코드입니다. 다른 코드를 입력해 주세요.',
     codeLocked: (count: number) =>
-      `작업이나 실적에 ${count}건 쓰인 교대라 코드는 바꿀 수 없습니다.`,
+      `작업 또는 실적 ${count}건에 사용된 교대라 코드를 수정할 수 없습니다.`,
     name: '교대명',
     namePlaceholder: '교대명을 입력하세요',
     start: '시작 시간',

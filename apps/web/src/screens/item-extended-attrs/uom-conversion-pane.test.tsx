@@ -103,7 +103,9 @@ describe('UomConversionPane — 이미 겹친 줄 (M29)', () => {
     renderPane({ drafts: duplicated });
 
     expect(
-      screen.getByText('변환 전·변환 후·유효 시작이 같은 줄이 있습니다. 겹친 줄을 정리하세요.'),
+      screen.getByText(
+        '변환 전 단위, 변환 후 단위, 유효 시작이 같은 행이 있습니다. 중복된 행을 정리해 주세요.',
+      ),
     ).toBeInTheDocument();
   });
 
@@ -115,7 +117,10 @@ describe('UomConversionPane — 이미 겹친 줄 (M29)', () => {
 
     const noteId = save.getAttribute('aria-describedby');
     expect(noteId).not.toBeNull();
-    expect(screen.getByText(/겹친 줄을 고치거나 지운 뒤 저장하세요/)).toHaveAttribute('id', noteId);
+    expect(screen.getByText(/중복된 행을 수정하거나 삭제한 뒤 저장해 주세요/)).toHaveAttribute(
+      'id',
+      noteId,
+    );
   });
 
   it('겹친 줄이 있으면 저장을 눌러도 바깥에 알리지 않는다', async () => {
@@ -132,7 +137,7 @@ describe('UomConversionPane — 이미 겹친 줄 (M29)', () => {
     const save = screen.getByRole('button', { name: '저장' });
     expect(save).toBeEnabled();
     expect(save).not.toHaveAttribute('aria-describedby');
-    expect(screen.queryByText(/겹친 줄/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/중복된 행/)).not.toBeInTheDocument();
   });
 });
 

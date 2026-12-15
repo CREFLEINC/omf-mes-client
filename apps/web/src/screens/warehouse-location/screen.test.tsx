@@ -412,7 +412,9 @@ describe('WarehouseLocationScreen — 창고 목록 조회', () => {
     renderScreen([warehouseListRoute(warehouseFixtures, 120)]);
 
     expect(
-      await screen.findByText('전체 120건 중 3건을 표시합니다. 조건을 좁혀 조회하세요.'),
+      await screen.findByText(
+        '전체 120건 중 3건을 표시합니다. 조회 조건을 좁혀 다시 조회해 주세요.',
+      ),
     ).toBeInTheDocument();
   });
 
@@ -428,7 +430,7 @@ describe('WarehouseLocationScreen — 창고 목록 조회', () => {
     await screen.findByRole('button', { name: 'WH-01' });
 
     expect(screen.getByText('창고 정보')).toBeInTheDocument();
-    expect(screen.getByText('창고를 먼저 선택하세요')).toBeInTheDocument();
+    expect(screen.getByText('창고를 먼저 선택해 주세요')).toBeInTheDocument();
   });
 
   it('목록의 코드를 누르면 URL의 wh가 바뀐다', async () => {
@@ -457,7 +459,7 @@ describe('WarehouseLocationScreen — 창고 목록 조회', () => {
 
     await user.click(screen.getByRole('button', { name: 'WH-02' }));
     expect(screen.getByRole('button', { name: 'WH-02' })).not.toHaveAttribute('aria-current');
-    expect(await screen.findByText('창고를 먼저 선택하세요')).toBeInTheDocument();
+    expect(await screen.findByText('창고를 먼저 선택해 주세요')).toBeInTheDocument();
   });
 });
 
@@ -568,7 +570,7 @@ describe('WarehouseLocationScreen — 창고 상세 조회', () => {
 
     await openWarehouseEdit(user);
     expect(
-      await screen.findByText('선택 목록을 불러오지 못했습니다. 지금 저장된 값만 표시됩니다.'),
+      await screen.findByText('선택 목록을 불러오지 못했습니다. 현재 저장된 값만 표시됩니다.'),
     ).toBeInTheDocument();
   });
 
@@ -783,7 +785,7 @@ describe('WarehouseLocationScreen — Location 계층 조회', () => {
     await user.click(within(panel).getByRole('button', { name: '전체 펼치기' }));
     await user.click(rowCheckbox(panel, 'A-01-01-01-01'));
 
-    const bar = within(panel).getByRole('toolbar', { name: '고른 위치' });
+    const bar = within(panel).getByRole('toolbar', { name: '선택한 위치' });
     expect(within(bar).queryByRole('button', { name: '랙 추가' })).not.toBeInTheDocument();
   });
 
@@ -855,7 +857,7 @@ const editWarehouse = async (user: ReturnType<typeof userEvent.setup>): Promise<
   const dialog =
     screen.queryByRole('dialog', { name: '창고 정보 수정' }) ?? (await openWarehouseEdit(user));
   await user.click(within(dialog).getByRole('switch', { name: '불량 창고' }));
-  const confirm = screen.getByRole('dialog', { name: '불량 창고로 바꿀까요?' });
+  const confirm = screen.getByRole('dialog', { name: '불량 창고로 지정할까요?' });
   await user.click(within(confirm).getByRole('button', { name: '확인' }));
 };
 
@@ -1159,7 +1161,7 @@ describe('WarehouseLocationScreen — 창고 등록 없음', () => {
   it('옛 mode=create 주소는 등록 판 없이 창고를 고르라고 안내한다', async () => {
     const { requests } = renderScreen([warehouseListRoute(), ...lookupRoutes()], '?mode=create');
 
-    expect(await screen.findByText('창고를 먼저 선택하세요')).toBeInTheDocument();
+    expect(await screen.findByText('창고를 먼저 선택해 주세요')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: '창고 추가' })).toBeNull();
     expect(screen.queryByLabelText('창고 코드')).toBeNull();
     expect(requests.some((request) => request.method === 'POST')).toBe(false);
@@ -1238,7 +1240,7 @@ describe('WarehouseLocationScreen — 창고 사용 중지', () => {
     expect(within(dialog).getByText('WH-01')).toBeInTheDocument();
     expect(within(dialog).getByText('1공장 자재창고')).toBeInTheDocument();
     expect(
-      within(dialog).getByText('새 작업에서 이 창고를 고를 수 없게 됩니다.'),
+      within(dialog).getByText('새 작업에서 이 창고를 선택할 수 없게 됩니다.'),
     ).toBeInTheDocument();
     expect(within(dialog).queryByText(/함께 사용 중지됩니다/)).not.toBeInTheDocument();
   });
@@ -1254,7 +1256,7 @@ describe('WarehouseLocationScreen — 창고 사용 중지', () => {
 
     const dialog = await openDeactivateDialog(user);
 
-    expect(within(dialog).getByText('남은 재고: 품목 3, LOT 12')).toBeInTheDocument();
+    expect(within(dialog).getByText('잔여 재고: 품목 3, LOT 12')).toBeInTheDocument();
     expect(within(dialog).queryByText(/480/)).not.toBeInTheDocument();
     const stock = requests.find((request) => request.url.pathname === STOCK_PATH);
     expect(stock?.url.searchParams.get('warehouseId')).toBe('1001');
@@ -1272,7 +1274,7 @@ describe('WarehouseLocationScreen — 창고 사용 중지', () => {
 
     const dialog = await openDeactivateDialog(user);
 
-    expect(within(dialog).queryByText(/남은 재고/)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/잔여 재고/)).not.toBeInTheDocument();
   });
 
   it('남은 재고를 묻는 동안 확인이 잠긴다', async () => {
@@ -1550,7 +1552,7 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     expect(within(dialog).getByLabelText('열 (층마다 셀 수)')).toHaveValue('0');
     await user.clear(within(dialog).getByLabelText('행 (층 수)'));
     await user.type(within(dialog).getByLabelText('행 (층 수)'), '0');
-    expect(within(dialog).queryByText(/숫자로 입력하세요/u)).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/숫자로 입력해 주세요/u)).not.toBeInTheDocument();
     expect(within(dialog).getByLabelText('열 (층마다 셀 수)')).toBeDisabled();
     await user.clear(within(dialog).getByLabelText('행 (층 수)'));
     await user.type(within(dialog).getByLabelText('행 (층 수)'), '2');
@@ -1688,7 +1690,7 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     await user.type(within(dialog).getByLabelText('행 (층 수)'), '2');
     await user.clear(within(dialog).getByLabelText('열 (층마다 셀 수)'));
     await user.type(within(dialog).getByLabelText('열 (층마다 셀 수)'), '3');
-    const table = within(dialog).getByRole('table', { name: '층·셀 배치' });
+    const table = within(dialog).getByRole('table', { name: '층 및 셀 배치' });
     expect(
       within(table)
         .getAllByRole('rowheader')
@@ -1734,7 +1736,7 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     await waitFor(() => expect(within(dialog).getByRole('button', { name: '저장' })).toBeEnabled());
     await user.click(within(dialog).getByRole('button', { name: '저장' }));
 
-    expect(within(dialog).getByText('별칭은 200자 이하로 입력하세요.')).toBeInTheDocument();
+    expect(within(dialog).getByText('별칭은 200자 이하로 입력해 주세요.')).toBeInTheDocument();
     expect(requests.some((request) => request.method === 'PUT')).toBe(false);
   });
 
@@ -1951,7 +1953,7 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     await user.click(within(panel).getByRole('button', { name: 'B-01' }));
     const dialog = screen.getByRole('dialog');
 
-    const image = await within(dialog).findByRole('img', { name: 'B-01 라벨 2회차' });
+    const image = await within(dialog).findByRole('img', { name: 'B-01 라벨 2차' });
     expect(drawnLines(image.getAttribute('src'))).toEqual([
       'text:LOCATION',
       'text:B-01',
@@ -1959,7 +1961,7 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
       'text:#2',
       'qr:B-01',
     ]);
-    expect(within(dialog).getByRole('link', { name: '이미지 내려받기' })).toHaveAttribute(
+    expect(within(dialog).getByRole('link', { name: '이미지 다운로드' })).toHaveAttribute(
       'download',
       'B-01.png',
     );
@@ -1991,9 +1993,11 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     await user.click(within(panel).getByRole('button', { name: 'B-01' }));
     const dialog = screen.getByRole('dialog');
 
-    expect(await within(dialog).findByText('라벨 그림을 만들지 못했습니다.')).toBeInTheDocument();
-    expect(within(dialog).queryByRole('img', { name: 'B-01 라벨 1회차' })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole('link', { name: '이미지 내려받기' })).not.toBeInTheDocument();
+    expect(
+      await within(dialog).findByText('라벨 이미지를 생성하지 못했습니다.'),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole('img', { name: 'B-01 라벨 1차' })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('link', { name: '이미지 다운로드' })).not.toBeInTheDocument();
     expect(within(dialog).getByRole('button', { name: '재발행' })).toBeInTheDocument();
   });
 
@@ -2021,7 +2025,7 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
 
     await user.click(await within(dialog).findByRole('button', { name: '라벨 발행' }));
 
-    const image = await within(dialog).findByRole('img', { name: 'B-01 라벨 1회차' });
+    const image = await within(dialog).findByRole('img', { name: 'B-01 라벨 1차' });
     expect(drawnLines(image.getAttribute('src'))).toEqual(
       expect.arrayContaining(['text:WH WH-01', 'text:#1']),
     );
@@ -2064,7 +2068,7 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     await user.click(screen.getByRole('option', { name: '라벨 훼손' }));
     await user.click(within(reason).getByRole('button', { name: '재발행' }));
 
-    expect(await within(dialog).findByRole('img', { name: 'B-01 라벨 2회차' })).toBeInTheDocument();
+    expect(await within(dialog).findByRole('img', { name: 'B-01 라벨 2차' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: '라벨 재발행' })).not.toBeInTheDocument();
     const post = requests.find(
       (request) => request.method === 'POST' && request.url.pathname === '/app/document-issues',
@@ -2385,15 +2389,15 @@ describe('WarehouseLocationScreen — 목록 단추', () => {
     const { user } = renderScreen(locationWriteRoutes(), '?wh=1001');
 
     const panel = await openLocationTab(user);
-    expect(within(panel).queryByRole('toolbar', { name: '고른 위치' })).toBeNull();
+    expect(within(panel).queryByRole('toolbar', { name: '선택한 위치' })).toBeNull();
 
     await user.click(rowCheckbox(panel, 'B-01'));
-    const bar = within(panel).getByRole('toolbar', { name: '고른 위치' });
+    const bar = within(panel).getByRole('toolbar', { name: '선택한 위치' });
     expect(within(bar).getByText('1개 선택됨')).toBeInTheDocument();
     expect(within(bar).getByRole('button', { name: '랙 추가' })).toBeInTheDocument();
 
     await user.click(within(bar).getByRole('button', { name: '선택 해제' }));
-    expect(within(panel).queryByRole('toolbar', { name: '고른 위치' })).toBeNull();
+    expect(within(panel).queryByRole('toolbar', { name: '선택한 위치' })).toBeNull();
     expect(rowCheckbox(panel, 'B-01')).not.toBeChecked();
   });
 
@@ -2485,11 +2489,11 @@ describe('WarehouseLocationScreen — 라벨 일괄 출력', () => {
     const preview = await screen.findByRole('dialog', { name: '라벨 출력' });
     expect(
       drawnLines(
-        within(preview).getByRole('img', { name: 'A-01-01-01-01 라벨 1회차' }).getAttribute('src'),
+        within(preview).getByRole('img', { name: 'A-01-01-01-01 라벨 1차' }).getAttribute('src'),
       ),
     ).toContain('qr:A-01-01-01-01');
     expect(within(preview).getAllByRole('img')).toHaveLength(3);
-    expect(within(preview).getAllByRole('link', { name: '이미지 내려받기' })).toHaveLength(3);
+    expect(within(preview).getAllByRole('link', { name: '이미지 다운로드' })).toHaveLength(3);
     expect(within(preview).getByRole('button', { name: '인쇄' })).toBeEnabled();
 
     const summary = requests.find((request) => request.url.pathname.endsWith('/summary'));
@@ -2771,7 +2775,7 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     );
 
     const panel = await openLocationTab(user);
-    const marks = within(panel).getAllByRole('img', { name: '지정 품목만 받기' });
+    const marks = within(panel).getAllByRole('img', { name: '지정 품목만 허용' });
     expect(marks).toHaveLength(1);
     expect(marks[0]!.closest('.tree-toggle')).toHaveTextContent('B-01');
   });
@@ -3272,11 +3276,13 @@ describe('WarehouseLocationScreen — 창고 머리 · 창고 정보 수정 창 
     const dialog = await openWarehouseEdit(user);
     await user.click(within(dialog).getByRole('switch', { name: '불량 창고' }));
 
-    const confirm = screen.getByRole('dialog', { name: '불량 창고로 바꿀까요?' });
+    const confirm = screen.getByRole('dialog', { name: '불량 창고로 지정할까요?' });
     expect(within(confirm).getByText('WH-01')).toBeInTheDocument();
     await user.click(within(confirm).getByRole('button', { name: '취소' }));
 
-    expect(screen.queryByRole('dialog', { name: '불량 창고로 바꿀까요?' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: '불량 창고로 지정할까요?' }),
+    ).not.toBeInTheDocument();
     expect(within(dialog).getByRole('switch', { name: '불량 창고' })).not.toBeChecked();
     expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled();
   });
@@ -3313,7 +3319,9 @@ describe('WarehouseLocationScreen — 창고 머리 · 창고 정보 수정 창 
     const dialog = await openWarehouseEdit(user);
     await user.click(within(dialog).getByRole('switch', { name: '불량 창고' }));
 
-    expect(screen.getByRole('dialog', { name: '불량 창고에서 해제할까요?' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('dialog', { name: '불량 창고 지정을 해제할까요?' }),
+    ).toBeInTheDocument();
   });
 });
 

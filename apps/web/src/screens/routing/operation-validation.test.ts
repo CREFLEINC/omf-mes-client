@@ -39,7 +39,7 @@ describe('validateOperationDraft', () => {
   it('표준 C/T가 0이면 걸린다', () => {
     expect(
       validateOperationDraft(validDraft({ standardCycleTimeSec: '0' })).standardCycleTimeSec,
-    ).toBe('표준 C/T는 0보다 큰 초 단위 숫자여야 합니다.');
+    ).toBe('표준 C/T는 0보다 큰 숫자(초)로 입력해 주세요.');
   });
 
   it('표준 C/T가 음수거나 숫자가 아니면 걸린다', () => {
@@ -54,7 +54,7 @@ describe('validateOperationDraft', () => {
   it('표준 수율(%)이 100을 넘으면 걸린다', () => {
     expect(
       validateOperationDraft(validDraft({ standardYieldRate: '100.1' })).standardYieldRate,
-    ).toBe('표준 수율은 0~100 사이로 입력하세요.');
+    ).toBe('표준 수율은 0~100 사이로 입력해 주세요.');
   });
 
   it('표준 수율이 음수면 걸리고 경계값 0·100은 통과한다', () => {

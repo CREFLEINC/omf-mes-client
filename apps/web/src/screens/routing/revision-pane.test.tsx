@@ -152,7 +152,7 @@ describe('RevisionPane', () => {
 
   it('발행을 막는 사유가 있으면 비활성이고 그 사유가 보인다', () => {
     const reason =
-      '신규 Rev 발행은 저장하지 않은 변경이 있으면 할 수 없습니다. 먼저 저장하거나 취소하세요.';
+      '저장하지 않은 변경이 있어 신규 Rev를 발행할 수 없습니다. 먼저 저장하거나 취소해 주세요.';
     renderPane({ newRevisionDisabledReason: reason });
 
     expect(screen.getByRole('button', { name: '신규 Rev 발행' })).toBeDisabled();

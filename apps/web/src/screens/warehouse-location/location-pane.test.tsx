@@ -155,7 +155,7 @@ describe('LocationPane', () => {
   it('고른 것이 없으면 선택 막대 대신 위치 수 줄이 있고 랙 추가 · 라벨 출력 단추가 없다', () => {
     renderPane({ selectedIds: [], countText: '전체 6 · 구역 2' });
 
-    expect(screen.queryByRole('toolbar', { name: '고른 위치' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('toolbar', { name: '선택한 위치' })).not.toBeInTheDocument();
     expect(screen.getByLabelText('위치 수')).toHaveTextContent('전체 6 · 구역 2');
     expect(screen.queryByRole('button', { name: '랙 추가' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '라벨 출력' })).not.toBeInTheDocument();
@@ -165,7 +165,7 @@ describe('LocationPane', () => {
     const user = userEvent.setup();
     const { onAddChild } = renderPane({ selectedIds: ['2001'], canAddChild: true });
 
-    const bar = screen.getByRole('toolbar', { name: '고른 위치' });
+    const bar = screen.getByRole('toolbar', { name: '선택한 위치' });
     expect(within(bar).getByText('1개 선택됨')).toBeInTheDocument();
     expect(screen.queryByLabelText('위치 수')).not.toBeInTheDocument();
     await user.click(within(bar).getByRole('button', { name: '랙 추가' }));
@@ -175,7 +175,7 @@ describe('LocationPane', () => {
   it('구역이 아니거나 여럿을 고르면 랙 추가가 막대에 없다', () => {
     renderPane({ selectedIds: ['2001', '2004'], canAddChild: false });
 
-    const bar = screen.getByRole('toolbar', { name: '고른 위치' });
+    const bar = screen.getByRole('toolbar', { name: '선택한 위치' });
     expect(within(bar).getByText('2개 선택됨')).toBeInTheDocument();
     expect(within(bar).queryByRole('button', { name: '랙 추가' })).not.toBeInTheDocument();
   });
@@ -187,7 +187,7 @@ describe('LocationPane', () => {
       canPrintLabels: true,
     });
 
-    const bar = screen.getByRole('toolbar', { name: '고른 위치' });
+    const bar = screen.getByRole('toolbar', { name: '선택한 위치' });
     await user.click(within(bar).getByRole('button', { name: '라벨 출력' }));
     expect(onPrintLabels).toHaveBeenCalledTimes(1);
     await user.click(within(bar).getByRole('button', { name: '선택 해제' }));
@@ -198,7 +198,7 @@ describe('LocationPane', () => {
     renderPane({ selectedIds: ['2001'], canPrintLabels: false });
 
     expect(
-      within(screen.getByRole('toolbar', { name: '고른 위치' })).queryByRole('button', {
+      within(screen.getByRole('toolbar', { name: '선택한 위치' })).queryByRole('button', {
         name: '라벨 출력',
       }),
     ).not.toBeInTheDocument();
@@ -274,14 +274,14 @@ describe('LocationPane', () => {
   it('등록할 수 있으면 빈 상태가 [Location 추가]를 안내한다', () => {
     renderPane({ rows: [] });
 
-    expect(screen.getByText('[Location 추가]로 만들어 주세요.')).toBeInTheDocument();
+    expect(screen.getByText('Location 추가를 눌러 등록해 주세요.')).toBeInTheDocument();
   });
 
   it('추가가 막혀 있으면 빈 상태가 추가를 권하지 않고 사유를 보인다', () => {
     const reason = 'Location 계층을 불러온 뒤 추가할 수 있습니다.';
     renderPane({ rows: [], canAddRoot: false, addRootDisabledReason: reason, canBulkCreate: true });
 
-    expect(screen.queryByText('[Location 추가]로 만들어 주세요.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Location 추가를 눌러 등록해 주세요.')).not.toBeInTheDocument();
     expect(screen.getAllByText(reason).length).toBeGreaterThan(0);
   });
 

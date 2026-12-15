@@ -10,18 +10,18 @@ export const equipmentMaster = {
   },
   actionReasons: {
     parentExcludesSelfAndDescendants:
-      '자기 자신과 하위 생산라인은 상위로 고를 수 없습니다. 순환이 생깁니다.',
+      '자기 자신이나 하위 생산라인을 상위로 지정하면 계층이 순환되어 선택할 수 없습니다.',
     calibrationCycleOwnedElsewhere:
-      '검교정 주기는 계측기 마스터에서 정합니다. 여기서는 볼 수만 있습니다.',
+      '검교정 주기는 계측기 마스터에서 설정합니다. 여기서는 조회만 할 수 있습니다.',
     calibrationNeedsCycle:
-      '검교정 주기가 없어 켤 수 없습니다. 주기를 계측기 마스터에서 먼저 정하세요.',
+      '검교정 주기가 없어 검교정 대상으로 지정할 수 없습니다. 계측기 마스터에서 주기를 먼저 설정해 주세요.',
     calibrationDatesReadOnly:
-      '검교정 일자는 검교정 이력 등록에서 정해집니다. 여기서는 볼 수만 있습니다.',
-    statusNotEditableHere: '운용 상태는 폐기 처리로만 바뀝니다. 사용 중지와는 다른 축입니다.',
-    codeLockUnknown: '설비 정보를 아직 불러오지 못해 코드를 바꿀 수 없습니다.',
+      '검교정 일자는 검교정 이력을 등록하면 정해집니다. 여기서는 조회만 할 수 있습니다.',
+    statusNotEditableHere: '운용 상태는 폐기 처리로만 변경됩니다. 사용 중지와는 별개입니다.',
+    codeLockUnknown: '설비 정보를 불러오지 못해 코드를 수정할 수 없습니다.',
     equipmentPlantFixed: '설비의 공장은 소속 생산라인의 공장을 따릅니다.',
     deactivateNeedsCleanForm:
-      '사용 중지는 저장하지 않은 변경이 있으면 쓸 수 없습니다. 먼저 저장하거나 취소하세요.',
+      '저장하지 않은 변경이 있어 사용 중지할 수 없습니다. 먼저 저장하거나 취소해 주세요.',
   },
   loading: {
     groups: '생산라인을 불러오는 중',
@@ -33,16 +33,16 @@ export const equipmentMaster = {
   optionsLoadFailed: '선택 목록을 불러오지 못했습니다. 지금 저장된 값만 표시됩니다.',
   empty: {
     groupNoneTitle: '아직 등록된 생산라인이 없습니다',
-    groupNoneDescription: '생산라인을 먼저 등록해야 설비를 그 아래에 둘 수 있습니다.',
+    groupNoneDescription: '생산라인을 먼저 등록해야 설비를 소속시킬 수 있습니다.',
     groupNoMatchTitle: '조건에 맞는 결과가 없습니다',
-    groupNoMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
+    groupNoMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회해 주세요.',
     groupNotSelected: '생산라인을 선택하세요',
     equipmentNotSelected: '설비를 선택하세요',
     notSelectedDescription: '목록에서 선택하면 상세 정보가 표시됩니다.',
     equipmentNoneTitle: '아직 등록된 설비가 없습니다',
     equipmentNoneDescription: '설비를 등록하면 이 목록에 나타납니다.',
     equipmentNoMatchTitle: '조건에 맞는 설비가 없습니다',
-    equipmentNoMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회하세요.',
+    equipmentNoMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회해 주세요.',
   },
   views: {
     assets: '생산라인',
@@ -68,9 +68,8 @@ export const equipmentMaster = {
     title: '설비 폐기 처리',
     caption: '폐기 대상',
     question: '이 설비를 폐기 처리하시겠습니까?',
-    impact:
-      '사용 중지와 다른 처리입니다. 사용 중지는 목록에서 감추는 것이고, 폐기는 자산이 끝난 것입니다.',
-    notReversible: '되돌릴 수 없습니다. 폐기한 뒤에는 다시 불러와도 편집이 풀리지 않습니다.',
+    impact: '사용 중지는 선택 목록에서 숨기는 처리이고, 폐기는 설비 자산을 종료하는 처리입니다.',
+    notReversible: '폐기하면 되돌릴 수 없고, 이후에는 수정할 수 없습니다.',
     confirm: '폐기 처리',
     lockedReason: '폐기한 설비는 수정할 수 없습니다.',
   },
@@ -80,11 +79,12 @@ export const equipmentMaster = {
     caption: '사용 중지 대상',
     question: '이 생산라인의 사용을 중지하시겠습니까?',
     equipmentQuestion: '이 설비의 사용을 중지하시겠습니까?',
-    equipmentImpact: '이 설비가 남긴 기록은 그대로 남고, 새로 고를 때만 목록에서 빠집니다.',
+    equipmentImpact:
+      '이 설비의 기존 기록은 그대로 유지되며, 새로 선택할 때만 목록에 표시되지 않습니다.',
     membersNone: '이 생산라인에 소속된 설비가 없습니다.',
     members: (count: number): string =>
-      `이 생산라인에 설비 ${count}대가 소속돼 있습니다. 소속은 그대로 남고, 새로 고를 때만 이 생산라인이 목록에서 빠집니다.`,
-    notReversibleHere: '삭제되지는 않습니다. 다시 켜려면 담당자에게 요청하세요.',
+      `이 생산라인에 설비 ${count}대가 소속되어 있습니다. 소속은 그대로 유지되며, 새로 선택할 때만 이 생산라인이 목록에 표시되지 않습니다.`,
+    notReversibleHere: '삭제되지는 않습니다. 다시 사용하려면 담당자에게 요청해 주세요.',
     confirm: '사용 중지',
   },
   form: {
@@ -99,7 +99,7 @@ export const equipmentMaster = {
     nameViPlaceholder: '베트남어명을 입력하세요',
     typePlaceholder: '선택하세요',
     departmentHelp:
-      '이 생산라인의 W/O와 설비에서 생기는 알림이 이 부서의 알림 설정으로 갑니다. 상위 생산라인의 부서는 이어받지 않습니다.',
+      '이 생산라인의 W/O와 설비에서 발생하는 알림은 이 부서의 알림 설정에 따라 전달됩니다. 상위 생산라인의 담당 부서는 적용되지 않습니다.',
   },
   equipmentForm: {
     createTitle: '설비 등록',
@@ -110,13 +110,13 @@ export const equipmentMaster = {
     codePlaceholder: '설비코드를 입력하세요',
     namePlaceholder: '설비명을 입력하세요',
     nameViPlaceholder: '베트남어명을 입력하세요',
-    typePlaceholder: '설비유형을 고르세요',
+    typePlaceholder: '설비유형을 선택하세요',
   },
   validation: {
     required: '필수 입력 항목입니다.',
     codeBlank: '코드는 공백만으로 지정할 수 없습니다.',
-    parentCycle: '이 생산라인을 상위로 지정하면 순환이 생깁니다. 다른 생산라인을 고르세요.',
-    equipmentGroupRequired: '설비를 등록할 생산라인을 좌측에서 먼저 고르세요.',
+    parentCycle: '이 생산라인을 상위로 지정하면 계층이 순환됩니다. 다른 생산라인을 선택해 주세요.',
+    equipmentGroupRequired: '설비를 등록할 생산라인을 왼쪽 목록에서 먼저 선택해 주세요.',
   },
   lineEquipment: {
     pickAction: '설비 등록',
@@ -125,11 +125,11 @@ export const equipmentMaster = {
     selectedCount: (count: number): string => `${count}대 선택`,
     currentLine: '현재 생산라인',
     emptyTitle: '이 생산라인에 등록된 설비가 없습니다',
-    pickEmptyTitle: '고를 수 있는 설비가 없습니다',
-    pickEmptyDescription: '설비 탭에서 설비를 먼저 등록하세요.',
+    pickEmptyTitle: '선택할 수 있는 설비가 없습니다',
+    pickEmptyDescription: '설비 탭에서 설비를 먼저 등록해 주세요.',
     done: (count: number): string => `설비 ${count}대를 이 생산라인에 등록했습니다.`,
     stopped: (done: number, code: string): string =>
-      `${done}대를 등록하고 ${code}에서 멈췄습니다. 아래 사유를 확인하세요.`,
+      `${done}대를 등록한 뒤 ${code} 설비에서 중단되었습니다. 아래 사유를 확인해 주세요.`,
   },
   equipmentFilters: {
     searchLabel: '설비 검색',
@@ -179,8 +179,8 @@ export const equipmentMaster = {
   values: {
     noParent: '없음 (최상위)',
     inactiveSuffix: ' (미사용)',
-    parentCycleSuffix: ' (순환 — 다른 값을 고르세요)',
-    parentUnresolved: (value: string): string => `번호 ${value} (이름을 확인하지 못했습니다)`,
+    parentCycleSuffix: ' (계층 순환, 선택 불가)',
+    parentUnresolved: (value: string): string => `번호 ${value} (이름 확인 불가)`,
     calibrationYes: '대상',
     calibrationNo: '대상 아님',
     calibrationCycle: (interval: number, unitLabel: string): string => `${interval} ${unitLabel}`,
@@ -195,13 +195,13 @@ export const equipmentMaster = {
     paneTitle: '점검 항목',
     loading: '점검 항목을 불러오는 중',
     emptyTitle: '부여된 점검 항목이 없습니다',
-    emptyDescription: '점검 항목을 부여하면 이 생산라인의 설비가 그 항목을 돕니다.',
+    emptyDescription: '점검 항목을 부여하면 이 생산라인의 설비에 해당 항목이 적용됩니다.',
     editAction: '점검 항목',
     dialogTitle: '점검 항목 부여',
     targetCaption: '부여 대상',
     addLabel: '항목 추가',
-    addPlaceholder: '부여할 점검 항목을 고르세요',
-    cycleTypePlaceholder: '주기 단위를 고르세요',
+    addPlaceholder: '부여할 점검 항목을 선택하세요',
+    cycleTypePlaceholder: '주기 단위를 선택하세요',
     cycleIntervalPlaceholder: '주기 간격을 입력하세요',
     masterLoadFailed: '점검 항목 목록을 불러오지 못했습니다.',
     removeAction: '부여 해제',
@@ -219,12 +219,12 @@ export const equipmentMaster = {
     },
     cycleText: (interval: number, unitLabel: string): string =>
       `${String(interval)}${unitLabel}마다`,
-    baseDateNote: '비우면 부여한 날이 기준이 됩니다.',
+    baseDateNote: '비워 두면 부여한 날이 기준일이 됩니다.',
     validation: {
       required: '필수 항목입니다.',
       intervalPositive: '주기 간격은 1 이상의 정수여야 합니다.',
     },
-    needsGroupReason: '생산라인을 고르면 점검 항목을 부여할 수 있습니다.',
+    needsGroupReason: '생산라인을 선택하면 점검 항목을 부여할 수 있습니다.',
     resolution: {
       label: '적용 근거',
       equipment: '이 설비에 직접 부여한 항목입니다.',
@@ -233,10 +233,10 @@ export const equipmentMaster = {
       none: '이 설비는 점검 대상이 아닙니다. 설비나 소속 생산라인에 부여된 항목이 없습니다.',
     },
     equipmentPaneTitle: '점검 항목',
-    equipmentDescription: '이 설비가 도는 점검 항목입니다.',
+    equipmentDescription: '이 설비에 적용되는 점검 항목입니다.',
     equipmentDialogTitle: '설비의 점검 항목 부여',
     equipmentDialogLead:
-      '이 설비에 부여한 것이 소속 생산라인의 것을 이깁니다. 모두 지우면 다시 소속 생산라인의 항목이 적용됩니다.',
+      '이 설비에 직접 부여한 항목이 소속 생산라인의 항목보다 우선 적용됩니다. 모두 삭제하면 소속 생산라인의 항목이 다시 적용됩니다.',
   },
   inspectionItem: {
     tabLabel: '점검 항목',
@@ -247,9 +247,9 @@ export const equipmentMaster = {
     detailLoading: '점검 항목 정보를 불러오는 중',
     loading: '점검 항목을 불러오는 중',
     emptyTitle: '등록된 점검 항목이 없습니다',
-    emptyDescription: '점검 항목을 만들면 설비/생산라인에 부여할 수 있습니다.',
+    emptyDescription: '점검 항목을 등록하면 설비나 생산라인에 부여할 수 있습니다.',
     noMatchTitle: '조건에 맞는 점검 항목이 없습니다',
-    noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 보세요.',
+    noMatchDescription: '조건을 줄이거나 초기화한 뒤 다시 조회해 주세요.',
     addAction: '점검 항목 추가',
     addTarget: '점검 항목',
     createTitle: '점검 항목 등록',
@@ -285,15 +285,15 @@ export const equipmentMaster = {
       inspectionPoint: '점검 부위를 입력하세요',
       sequenceNo: '표시 순서를 입력하세요',
     },
-    measurementNote: '판정 방식이 「측정값」이면 단위와 상·하한이 함께 필요합니다.',
+    measurementNote: '판정 방식이 측정값이면 측정 단위와 상한, 하한을 함께 입력해 주세요.',
     assignmentCount: (count: number): string =>
       count === 0
         ? '아직 어디에도 부여되지 않았습니다.'
-        : `설비/생산라인 ${count}곳에 부여돼 있습니다.`,
-    inactiveNote: '사용을 끄면 새로 부여할 수 없습니다. 이미 부여된 곳은 그대로 남습니다.',
+        : `설비 또는 생산라인 ${count}곳에 부여되어 있습니다.`,
+    inactiveNote: '사용을 끄면 새로 부여할 수 없으며, 이미 부여된 곳은 그대로 유지됩니다.',
     validation: {
       required: '필수 항목입니다.',
-      mustBeNumber: '숫자로 입력하세요.',
+      mustBeNumber: '숫자로 입력해 주세요.',
       sequencePositive: '표시 순서는 1 이상의 정수여야 합니다.',
       limitOrder: '측정 상한은 하한보다 크거나 같아야 합니다.',
     },

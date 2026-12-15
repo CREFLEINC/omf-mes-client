@@ -106,7 +106,7 @@ describe('WarehouseFormPane', () => {
     await user.click(screen.getByRole('switch', { name: '불량 창고' }));
     expect(onChange).not.toHaveBeenCalled();
 
-    const dialog = screen.getByRole('dialog', { name: '불량 창고로 바꿀까요?' });
+    const dialog = screen.getByRole('dialog', { name: '불량 창고로 지정할까요?' });
     await user.click(within(dialog).getByRole('button', { name: '확인' }));
 
     expect(onChange).toHaveBeenCalledWith({ isDefect: true });
@@ -131,7 +131,7 @@ describe('WarehouseFormPane', () => {
     renderPane({ fieldErrors: warehouseFieldErrorFixtures });
 
     expect(
-      screen.getByText('이미 사용 중인 코드입니다. 다른 코드를 입력하세요.'),
+      screen.getByText('이미 사용 중인 코드입니다. 다른 코드를 입력해 주세요.'),
     ).toBeInTheDocument();
   });
 
@@ -184,8 +184,8 @@ describe('WarehouseFormPane', () => {
     await user.click(screen.getByRole('switch', { name: '외부 창고' }));
     expect(onChange).not.toHaveBeenCalled();
 
-    const dialog = screen.getByRole('dialog', { name: '외부 창고로 바꿀까요?' });
-    expect(within(dialog).getByText(/목록에 나타나지 않습니다/)).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: '외부 창고로 지정할까요?' });
+    expect(within(dialog).getByText(/목록에 표시되지 않습니다/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: '확인' }));
 
     expect(onChange).toHaveBeenCalledWith({ isExternal: true });
