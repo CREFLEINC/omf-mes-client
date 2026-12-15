@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { pickDate } from '../../test/date-picker';
 import { FilterBar, type FilterBarProps } from './filter-bar';
@@ -56,7 +56,47 @@ const renderBar = (overrides: Partial<FilterBarProps> = {}) => {
   return { ...render(<FilterBar {...props} />), props, user: userEvent.setup() };
 };
 
+const stubLayout = (childWidth: number, rowWidth: number): void => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe(): void {}
+      disconnect(): void {}
+    },
+  );
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(childWidth);
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(rowWidth);
+};
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
 describe('FilterBar', () => {
+  it('앞 칸(구분 선택)을 조회 조건 줄 안 첫 칸에 둔다(omf-all-around#511)', () => {
+    const { container } = renderBar({ leading: <div data-testid="kind">구분</div> });
+
+    const row = container.querySelector('.filter-bar.disposition-filter');
+    expect(row?.firstElementChild).toBe(screen.getByTestId('kind'));
+  });
+
+  it('한 줄에 다 안 들어가면 줄바꿈 표시를 달고, 들어가면 달지 않는다(omf-all-around#511)', () => {
+    stubLayout(200, 500);
+    const narrow = renderBar();
+    expect(narrow.container.querySelector('.filter-bar.disposition-filter')).toHaveAttribute(
+      'data-wrapped',
+      'true',
+    );
+    narrow.unmount();
+
+    stubLayout(100, 5000);
+    const wide = renderBar();
+    expect(wide.container.querySelector('.filter-bar.disposition-filter')).not.toHaveAttribute(
+      'data-wrapped',
+    );
+  });
+
   it('접수 시작일 · 종료일 칸이 따로 선다 — 기간 필수 안내 문구는 두지 않는다(#223)', () => {
     renderBar();
 

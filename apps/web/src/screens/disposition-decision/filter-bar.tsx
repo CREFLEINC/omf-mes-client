@@ -1,6 +1,14 @@
 import { Button } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 
 import { DatePicker } from '../../patterns/date-picker';
 import {
@@ -76,7 +84,7 @@ const SelectCell = ({
   );
 };
 
-const useWrappedRow = () => {
+const useWrappedRow = (): { rowRef: RefObject<HTMLDivElement | null>; isWrapped: boolean } => {
   const rowRef = useRef<HTMLDivElement>(null);
   const [isWrapped, setIsWrapped] = useState(false);
   useLayoutEffect(() => {
