@@ -184,8 +184,7 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     },
     cancel: 'Hủy',
     save: 'Gửi',
-    submitHint:
-      'Gửi chỉ lưu kết quả lần này. Đánh giá LOT chỉ được chốt khi bấm Xác nhận đánh giá.',
+    submitHint: 'Đánh giá LOT chỉ được chốt khi bấm Xác nhận đánh giá.',
     added: 'Đã nộp kết quả kiểm tra.',
     updated: (seqNo: number) => `Đã sửa kết quả ${seqNo}.`,
     loading: 'Đang tải kết quả',

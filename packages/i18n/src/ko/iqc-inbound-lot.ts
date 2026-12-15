@@ -186,7 +186,7 @@ export const iqcInboundLot = {
     },
     cancel: '취소',
     save: '제출',
-    submitHint: '제출은 이 회차 결과만 저장합니다. LOT 판정은 판정 확정을 눌러야 정해집니다.',
+    submitHint: 'LOT 판정은 판정 확정을 눌러야 정해집니다.',
     added: '검사 결과를 제출하였습니다.',
     updated: (seqNo: number) => `${seqNo}회차 검사 결과를 고쳤습니다.`,
     loading: '결과를 불러오는 중입니다',

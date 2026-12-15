@@ -29303,7 +29303,7 @@ dialog.layout-editor-dialog .layout-editor-body {
 }
 
 .parts-iqc-footer-gap {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-width: 0;
   text-align: end;
 }
