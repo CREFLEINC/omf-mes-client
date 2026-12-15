@@ -222,16 +222,17 @@ export const useScannedGoodsIssue = (
   });
 };
 
-export const WAITING_SIZE = 50;
+export const WAITING_SIZE = 200;
 
 export const waitingIssueKeys = {
   all: ['shopfloor-receipt-waiting'] as const,
   list: (warehouseId: number) => ['shopfloor-receipt-waiting', warehouseId] as const,
 };
 
-export const useWaitingIssues = (
-  warehouseId: number | null,
-): UseQueryResult<{ items: GoodsIssue[]; total: number }> => {
+const isWorkOrderDirect = (issue: GoodsIssue): boolean =>
+  issue.destinationTypeCode === null || issue.destinationTypeCode === undefined;
+
+export const useWaitingIssues = (warehouseId: number | null): UseQueryResult<GoodsIssue[]> => {
   const { client } = useApiClient();
 
   return useQuery({
@@ -244,19 +245,29 @@ export const useWaitingIssues = (
         throw new Error('단말 창고를 알기 전에는 받을 출고를 조회하지 않습니다.');
       }
 
-      const found = await runRequest(() =>
-        client.GET('/logistics/goods-issues', {
-          params: {
-            query: {
-              awaitingShopfloorReceiptOnly: true,
-              destinationWarehouseId: warehouseId,
-              size: WAITING_SIZE,
+      const awaiting = (extra: { destinationWarehouseId?: number }) =>
+        runRequest(() =>
+          client.GET('/logistics/goods-issues', {
+            params: {
+              query: {
+                awaitingShopfloorReceiptOnly: true,
+                sort: 'issuedAt,desc',
+                size: WAITING_SIZE,
+                ...extra,
+              },
             },
-          },
-        }),
+          }),
+        );
+      const [mine, all] = await Promise.all([
+        awaiting({ destinationWarehouseId: warehouseId }),
+        awaiting({}),
+      ]);
+      const seen = new Set(mine.items.map((issue) => issue.goodsIssueId));
+      const direct = all.items.filter(
+        (issue) => isWorkOrderDirect(issue) && !seen.has(issue.goodsIssueId),
       );
 
-      return { items: found.items, total: found.page.total };
+      return [...mine.items, ...direct].sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
     },
   });
 };

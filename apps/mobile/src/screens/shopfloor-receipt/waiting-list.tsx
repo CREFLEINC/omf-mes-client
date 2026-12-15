@@ -22,15 +22,13 @@ export const WaitingIssueList = ({
 }) => {
   const failureText = useLoadFailure();
   const waiting = useWaitingIssues(warehouseId);
-  const list = waiting.data?.items ?? [];
+  const list = waiting.data ?? [];
 
   return (
     <section className="shopfloor-receipt__waiting" aria-label={t.title}>
       <h2 className="shopfloor-receipt__waiting-title">
         {t.title}
-        {waiting.data === undefined || waiting.data.total === 0 ? null : (
-          <span>{waiting.data.total}</span>
-        )}
+        {list.length === 0 ? null : <span>{list.length}</span>}
       </h2>
       {waiting.isPending ? <p role="status">{t.loading}</p> : null}
       {waiting.isError ? (

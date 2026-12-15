@@ -18,6 +18,12 @@ export interface PickingOrderListProps {
 const moreItemsOf = (order: PickingOrder): number =>
   order.leadItem ? Math.max(0, order.itemCount - 1) : 0;
 
+const destinationOf = (order: PickingOrder): string => {
+  if (order.toWarehouse) return order.toWarehouse.warehouseCode;
+  if (order.toWarehouse === null && order.workOrderNo) return t.orders.toWorkOrder;
+  return '—';
+};
+
 export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) => {
   const failureText = useLoadFailure();
   const list = orders.data ?? [];
@@ -84,7 +90,7 @@ export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) =>
                         </span>
                       </button>
                     </td>
-                    <td className="pick-table__to">{order.toWarehouse?.warehouseCode ?? '—'}</td>
+                    <td className="pick-table__to">{destinationOf(order)}</td>
                     <td className="pick-table__num">
                       {order.requestedQty === null || order.requestedQty === undefined ? (
                         '—'

@@ -23,6 +23,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
       'Không xác nhận được kho đến. Không phải do kết nối, hãy báo người phụ trách.',
     columns: { no: 'No', item: 'Mặt hàng', to: 'Nơi đến', qty: 'SL yêu cầu' },
     moreItems: (count: number) => `+${String(count)} mã`,
+    toWorkOrder: 'Lệnh SX',
     open: (no: string) => `Mở lệnh lấy hàng ${no}`,
   },
   lines: {

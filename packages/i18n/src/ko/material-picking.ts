@@ -20,6 +20,7 @@ export const materialPicking = {
       '도착 창고를 확인하지 못했습니다. 연결 문제가 아니니 담당자에게 알려 주세요.',
     columns: { no: 'No', item: '품목', to: '도착', qty: '요청 수량' },
     moreItems: (count: number) => `외 ${String(count)}종`,
+    toWorkOrder: '작업지시',
     open: (no: string) => `${no} 피킹 요청 열기`,
   },
   lines: {

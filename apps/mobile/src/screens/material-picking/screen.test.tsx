@@ -789,6 +789,27 @@ describe('자재 출고·피킹 화면', () => {
     expect(row.querySelector('.pick-table__num')?.textContent).toBe('—');
   });
 
+  it('입고지 없이 작업지시로 바로 나가는 요청은 도착을 「작업지시」로 보인다', async () => {
+    mount({
+      orders: [
+        order({
+          itemCount: 1,
+          leadItem: { itemId: 20, itemCode: 'RM-2210', itemName: '실리콘 패드' },
+          toWarehouse: null,
+          workOrderNo: 'WO-20261215-0002',
+          requestedQty: 250,
+          uomCode: 'EA',
+        }),
+      ],
+    });
+
+    const pick = await screen.findByRole('button', { name: /PK-2026-000077/ });
+    const row = pick.closest('tr') as HTMLElement;
+
+    expect(row.querySelector('.pick-table__to')?.textContent).toBe('작업지시');
+    expect(row.querySelector('.pick-table__num')?.textContent).toBe('250EA');
+  });
+
   it('수량을 숫자판으로 넣는다', async () => {
     const user = userEvent.setup();
     mount();
