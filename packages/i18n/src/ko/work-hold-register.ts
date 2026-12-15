@@ -61,7 +61,7 @@ export const workHoldRegister = {
     blocked: '진행 중인 작업만 종료할 수 있습니다. 중단 상태라면 먼저 재개해 주세요.',
     confirmTitle: '작업을 종료할까요?',
     confirmBody: (no: number) =>
-      `작업 #${String(no)}을(를) 종료합니다. 종료한 작업은 다시 열 수 없습니다. 이어서 작업하려면 새로 시작해 주세요.`,
+      `#${String(no)} 작업을 종료합니다. 종료한 작업은 다시 열 수 없습니다. 이어서 작업하려면 새로 시작해 주세요.`,
     keepWorking: '계속 작업',
     confirmAction: '종료',
   },
