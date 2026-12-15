@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { pickDate } from '../../test/date-picker';
 import { EMPTY_SHIPMENT_PROCESSING_FILTERS } from './candidate-screen-model';
 import { ShipmentProcessingFilterBar } from './filter-bar';
 
@@ -31,7 +32,7 @@ describe('ShipmentProcessingFilterBar', () => {
       />,
     );
 
-    await user.type(screen.getByLabelText('출하일 시작'), '2026-08-24');
+    await pickDate(user, screen.getByLabelText('출하일 시작'), '2026-08-24');
     await user.click(screen.getByRole('checkbox', { name: '피킹완료만' }));
     await user.click(screen.getByRole('button', { name: '조회' }));
 
@@ -53,7 +54,7 @@ describe('ShipmentProcessingFilterBar', () => {
       />,
     );
 
-    await user.type(screen.getByLabelText('출하일 종료'), '2026-08-01');
+    await pickDate(user, screen.getByLabelText('출하일 종료'), '2026-08-01');
 
     expect(screen.getByRole('button', { name: '조회' })).toBeDisabled();
     expect(screen.getByText('출하일 종료는 시작보다 앞설 수 없습니다.')).toBeInTheDocument();
@@ -117,8 +118,8 @@ describe('ShipmentProcessingFilterBar', () => {
       />,
     );
 
-    expect(screen.getByLabelText('출하일 시작')).toHaveValue('2026-08-24');
-    expect(screen.getByLabelText('출하일 종료')).toHaveValue('2026-08-31');
+    expect(screen.getByLabelText('출하일 시작')).toHaveTextContent('2026-08-24');
+    expect(screen.getByLabelText('출하일 종료')).toHaveTextContent('2026-08-31');
     expect(screen.getByRole('checkbox', { name: '피킹완료만' })).not.toBeChecked();
   });
 });

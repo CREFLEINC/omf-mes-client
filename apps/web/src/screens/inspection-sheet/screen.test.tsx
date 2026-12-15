@@ -1,10 +1,11 @@
 import type { InspectionSheet } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { SessionProvider, type Session } from '../../patterns/session';
+import { pickDate } from '../../test/date-picker';
 import {
   createStubFetch,
   jsonResponse,
@@ -597,12 +598,14 @@ describe('제품 검사표 조회', () => {
     await screen.findByRole('table', { name: t.list.caption });
     const before = requests.length;
 
-    await user.type(screen.getByLabelText(t.list.from), '2026-10-31');
-    await user.type(screen.getByLabelText(t.list.to), '2026-10-01');
+    await pickDate(user, screen.getByLabelText(t.list.from), '2026-10-31');
+    await pickDate(user, screen.getByLabelText(t.list.to), '2026-10-01');
 
     expect(screen.getByRole('button', { name: t.list.search })).toBeDisabled();
     expect(screen.getByText(t.list.periodReversed)).toBeInTheDocument();
-    await user.keyboard('{Enter}');
+    const searchForm = screen.getByRole('button', { name: t.list.search }).closest('form');
+    if (searchForm === null) throw new Error('조회 폼을 찾지 못했다');
+    fireEvent.submit(searchForm);
     expect(
       requests
         .slice(before)

@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 import { useId } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import { InfoLabel } from '../../patterns/info-tip';
 import type { CodeOption } from './code-options';
 import { newDraftRow, selectableItems, type RowErrors } from './inspection-assignment';
@@ -158,13 +159,14 @@ export const InspectionAssignDialog = ({
                       label={t.fields.cycleBaseDate}
                       info={t.baseDateNote}
                     />
-                    <TextField
+                    <DatePicker
                       id={`${baseDateId}-${String(row.equipmentInspectionItemId)}`}
-                      type="date"
-                      value={row.cycleBaseDate}
-                      onChange={(event) =>
+                      clearable
+                      placeholder={messages.common.selectDate}
+                      value={row.cycleBaseDate === '' ? null : row.cycleBaseDate}
+                      onChange={(value) =>
                         patchRow(row.equipmentInspectionItemId, {
-                          cycleBaseDate: event.target.value,
+                          cycleBaseDate: value ?? '',
                         })
                       }
                     />

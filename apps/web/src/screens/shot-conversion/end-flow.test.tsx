@@ -25,6 +25,7 @@ import {
   processesResponse,
   ratioListResponse,
 } from './fixtures';
+import { pickDate } from '../../test/date-picker';
 import { ShotConversionScreen } from './screen';
 import type { OperationPolicy } from './types';
 
@@ -206,7 +207,7 @@ describe('W-05-01 ③ — 끝내는 창', () => {
     renderScreen({ writes });
     await openEnd();
 
-    await user.type(dialog().getByLabelText(te.dateLabel), '2026-01-01');
+    await pickDate(user, dialog().getByLabelText(te.dateLabel), '2026-01-01');
     await user.click(dialog().getByRole('button', { name: te.action }));
 
     expect(dialog().getByText(te.dateBeforeStart('2026-03-01'))).toBeInTheDocument();
@@ -221,7 +222,7 @@ describe('W-05-01 ③ — 끝내는 창', () => {
     await user.click(dialog().getByRole('button', { name: te.action }));
     expect(dialog().getByText(te.dateRequired)).toBeInTheDocument();
 
-    await user.type(dialog().getByLabelText(te.dateLabel), '2026-06-30');
+    await pickDate(user, dialog().getByLabelText(te.dateLabel), '2026-06-30');
 
     expect(dialog().queryByText(te.dateRequired)).not.toBeInTheDocument();
   });
@@ -247,7 +248,7 @@ describe('W-05-01 ③ — 끝낸다', () => {
     renderScreen({ writes });
     await openEnd();
 
-    await user.type(dialog().getByLabelText(te.dateLabel), '2026-06-30');
+    await pickDate(user, dialog().getByLabelText(te.dateLabel), '2026-06-30');
     await user.click(dialog().getByRole('button', { name: te.action }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
@@ -271,7 +272,7 @@ describe('W-05-01 ③ — 끝낸다', () => {
     renderScreen({ writes });
     await openEnd();
 
-    await user.type(dialog().getByLabelText(te.dateLabel), '2026-06-30');
+    await pickDate(user, dialog().getByLabelText(te.dateLabel), '2026-06-30');
     await user.click(dialog().getByRole('button', { name: te.action }));
 
     await waitFor(() => expect(writes).toHaveLength(1));
@@ -285,7 +286,7 @@ describe('W-05-01 ③ — 끝낸다', () => {
     renderScreen();
     await openEnd();
 
-    await user.type(dialog().getByLabelText(te.dateLabel), '2026-06-30');
+    await pickDate(user, dialog().getByLabelText(te.dateLabel), '2026-06-30');
     await user.click(dialog().getByRole('button', { name: te.action }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -304,7 +305,7 @@ describe('W-05-01 ③ — 끝낸다', () => {
     });
     await openEnd();
 
-    await user.type(dialog().getByLabelText(te.dateLabel), '2026-06-30');
+    await pickDate(user, dialog().getByLabelText(te.dateLabel), '2026-06-30');
     await user.click(dialog().getByRole('button', { name: te.action }));
 
     expect(await screen.findByText('지금은 끝낼 수 없습니다.')).toBeInTheDocument();
@@ -322,7 +323,7 @@ describe('W-05-01 ③ — 끝낸다', () => {
     });
     await openEnd();
 
-    await user.type(dialog().getByLabelText(te.dateLabel), '2026-06-30');
+    await pickDate(user, dialog().getByLabelText(te.dateLabel), '2026-06-30');
     await user.click(dialog().getByRole('button', { name: te.action }));
     expect(await screen.findByText('지금은 끝낼 수 없습니다.')).toBeInTheDocument();
 
@@ -339,12 +340,12 @@ describe('W-05-01 ③ — 끝낸다', () => {
     renderScreen();
     await openEnd();
 
-    await user.type(dialog().getByLabelText(te.dateLabel), '2026-06-30');
+    await pickDate(user, dialog().getByLabelText(te.dateLabel), '2026-06-30');
     await user.click(dialog().getByRole('button', { name: messages.common.cancel }));
     await user.click(within(detail()).getByRole('button', { name: te.action }));
     await screen.findByRole('dialog');
 
-    expect(dialog().getByLabelText(te.dateLabel)).toHaveValue('');
+    expect(dialog().getByLabelText(te.dateLabel)).toHaveTextContent(messages.common.selectDate);
   });
 });
 
@@ -392,7 +393,7 @@ describe('W-05-01 ③ — 끝낸 뒤 목록', () => {
     );
     await openEnd();
 
-    await user.type(dialog().getByLabelText(te.dateLabel), '2026-06-30');
+    await pickDate(user, dialog().getByLabelText(te.dateLabel), '2026-06-30');
     await user.click(dialog().getByRole('button', { name: te.action }));
 
     await waitFor(() =>
@@ -412,7 +413,7 @@ describe('W-05-01 ③ — 끝내다 충돌하면', () => {
     });
     await openEnd();
 
-    await user.type(dialog().getByLabelText(te.dateLabel), '2026-06-30');
+    await pickDate(user, dialog().getByLabelText(te.dateLabel), '2026-06-30');
     await user.click(dialog().getByRole('button', { name: te.action }));
 
     expect(

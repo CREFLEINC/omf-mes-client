@@ -3,9 +3,18 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { pickDate } from '../../test/date-picker';
 import { EMPTY_FILTERS, type MessageFilters } from './filters';
 import { MessageFilterBar } from './message-filter-bar';
 import { defaultPeriod, type PeriodInput } from './period';
+
+const clearDate = async (
+  user: ReturnType<typeof userEvent.setup>,
+  trigger: HTMLElement,
+): Promise<void> => {
+  await user.click(trigger);
+  await user.click(screen.getByRole('button', { name: '지우기' }));
+};
 
 const APPLIED: PeriodInput = { from: '2026-08-01', to: '2026-08-06' };
 
@@ -75,8 +84,8 @@ describe('MessageFilterBar — 기간', () => {
   it('적용된 기간이 입력칸에 채워진다', () => {
     renderBar();
 
-    expect(screen.getByLabelText('연동 시작일')).toHaveValue('2026-08-01');
-    expect(screen.getByLabelText('연동 종료일')).toHaveValue('2026-08-06');
+    expect(screen.getByLabelText('연동 시작일')).toHaveTextContent('2026-08-01');
+    expect(screen.getByLabelText('연동 종료일')).toHaveTextContent('2026-08-06');
   });
 
   it('바깥에서 기간이 바뀌면 입력칸이 따라간다 — 초기화·뒤로가기가 화면에 반영돼야 한다', () => {
@@ -84,20 +93,19 @@ describe('MessageFilterBar — 기간', () => {
 
     rerenderWithPeriod({ from: '2026-07-01', to: '2026-07-31' });
 
-    expect(screen.getByLabelText('연동 시작일')).toHaveValue('2026-07-01');
+    expect(screen.getByLabelText('연동 시작일')).toHaveTextContent('2026-07-01');
   });
 
   it('같은 기간·조건 값의 새 객체가 와도 편집 중인 값을 보존한다', async () => {
     const { rerenderWithApplied, user } = renderBar();
 
-    await user.clear(screen.getByLabelText('연동 종료일'));
-    await user.type(screen.getByLabelText('연동 종료일'), '2026-08-10');
+    await pickDate(user, screen.getByLabelText('연동 종료일'), '2026-08-10');
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     await user.type(screen.getByLabelText('최소 재시도 횟수'), '3');
 
     rerenderWithApplied({ ...APPLIED }, { ...EMPTY_FILTERS });
 
-    expect(screen.getByLabelText('연동 종료일')).toHaveValue('2026-08-10');
+    expect(screen.getByLabelText('연동 종료일')).toHaveTextContent('2026-08-10');
     expect(screen.getByLabelText('최소 재시도 횟수')).toHaveValue(3);
   });
 
@@ -121,15 +129,14 @@ describe('MessageFilterBar — 기간', () => {
 
       rerenderWithApplied(next, { ...EMPTY_FILTERS });
 
-      expect(screen.getByLabelText(label)).toHaveValue(expected);
+      expect(screen.getByLabelText(label)).toHaveTextContent(expected);
     },
   );
 
   it('고치는 동안에는 조회가 나가지 않고 조회를 누를 때 고친 값이 넘어간다', async () => {
     const { onSearch, user } = renderBar();
 
-    await user.clear(screen.getByLabelText('연동 종료일'));
-    await user.type(screen.getByLabelText('연동 종료일'), '2026-08-10');
+    await pickDate(user, screen.getByLabelText('연동 종료일'), '2026-08-10');
     expect(onSearch).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: '조회' }));
@@ -140,7 +147,7 @@ describe('MessageFilterBar — 기간', () => {
   it('기간이 갖춰지지 않으면 조회를 잠그고 사유를 이어 준다', async () => {
     const { onSearch, user } = renderBar();
 
-    await user.clear(screen.getByLabelText('연동 시작일'));
+    await clearDate(user, screen.getByLabelText('연동 시작일'));
 
     const button = screen.getByRole('button', { name: '조회' });
     expect(button).toBeDisabled();

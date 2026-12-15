@@ -10,6 +10,7 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
+import { pickDate } from '../../test/date-picker';
 import { messageRow } from '../integration-sync/fixtures';
 import type { Session } from '../../patterns/session';
 import { presetPeriod } from './created-period';
@@ -337,8 +338,8 @@ describe('ErpOutboundScreen — 송신 예정 목록', () => {
     );
     expect(pendingPane().queryByRole('combobox', { name: '등록일' })).toBeNull();
     expect(pendingPane().queryByText('직접 지정')).toBeNull();
-    expect(pendingPane().getByLabelText('시작일')).toHaveValue('');
-    expect(pendingPane().getByLabelText('종료일')).toHaveValue('');
+    expect(pendingPane().getByLabelText('시작일')).toHaveTextContent('날짜를 선택하세요');
+    expect(pendingPane().getByLabelText('종료일')).toHaveTextContent('날짜를 선택하세요');
     const last = pendingListRequests(requests).at(-1);
     expect(last?.searchParams.get('createdFrom')).toMatch(/^2000-01-01T00:00:00[+-]\d{2}:\d{2}$/);
     expect(last?.searchParams.get('createdTo')).toMatch(/^\d{4}-\d{2}-\d{2}T23:59:59/);
@@ -356,11 +357,9 @@ describe('ErpOutboundScreen — 송신 예정 목록', () => {
     });
     await user.click(week);
     expect(week).toHaveAttribute('aria-pressed', 'true');
-    await user.clear(pendingPane().getByLabelText('시작일'));
+    await pickDate(user, pendingPane().getByLabelText('시작일'), '2026-11-01');
     expect(week).toHaveAttribute('aria-pressed', 'false');
-    await user.type(pendingPane().getByLabelText('시작일'), '2026-11-01');
-    await user.clear(pendingPane().getByLabelText('종료일'));
-    await user.type(pendingPane().getByLabelText('종료일'), '2026-11-24');
+    await pickDate(user, pendingPane().getByLabelText('종료일'), '2026-11-24');
     await user.click(pendingPane().getByRole('button', { name: '조회' }));
 
     await waitFor(() => {
@@ -391,8 +390,8 @@ describe('ErpOutboundScreen — 송신 예정 목록', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(
       `from=${expected.from}&to=${expected.to}`,
     );
-    expect(pendingPane().getByLabelText('시작일')).toHaveValue(expected.from);
-    expect(pendingPane().getByLabelText('종료일')).toHaveValue(expected.to);
+    expect(pendingPane().getByLabelText('시작일')).toHaveTextContent(expected.from);
+    expect(pendingPane().getByLabelText('종료일')).toHaveTextContent(expected.to);
     await waitFor(() => {
       const last = pendingListRequests(requests).at(-1);
       expect(last?.searchParams.get('createdFrom')).toMatch(
@@ -406,8 +405,8 @@ describe('ErpOutboundScreen — 송신 예정 목록', () => {
     expect(month).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByTestId('location')).not.toHaveTextContent('from=');
     expect(screen.getByTestId('location')).not.toHaveTextContent('to=');
-    expect(pendingPane().getByLabelText('시작일')).toHaveValue('');
-    expect(pendingPane().getByLabelText('종료일')).toHaveValue('');
+    expect(pendingPane().getByLabelText('시작일')).toHaveTextContent('날짜를 선택하세요');
+    expect(pendingPane().getByLabelText('종료일')).toHaveTextContent('날짜를 선택하세요');
     await waitFor(() => {
       const last = pendingListRequests(requests).at(-1);
       expect(last?.searchParams.get('createdFrom')).toMatch(/^2000-01-01T00:00:00/);

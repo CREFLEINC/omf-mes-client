@@ -27,6 +27,7 @@ import {
   ratioItems,
   ratioListResponse,
 } from './fixtures';
+import { pickDate } from '../../test/date-picker';
 import { ShotConversionScreen } from './screen';
 import type { OperationPolicy } from './types';
 
@@ -230,7 +231,11 @@ describe('W-05-01 ④ — 켜 두었는데 비율이 없으면', () => {
 
     const filterBox = screen.getByRole('region', { name: t.board.filterLabel });
 
-    await user.type(within(filterBox).getByLabelText(t.ratioList.effectiveOnLabel), '2026-08-23');
+    await pickDate(
+      user,
+      within(filterBox).getByLabelText(t.ratioList.effectiveOnLabel),
+      '2026-08-23',
+    );
     await user.click(within(filterBox).getByRole('button', { name: messages.common.search }));
 
     await waitFor(() => expect(within(pane()).queryByText(t.board.enabledNoRatio)).toBeNull());

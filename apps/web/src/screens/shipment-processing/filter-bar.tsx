@@ -1,7 +1,8 @@
-import { Button, Checkbox, TextField } from '@crefle/web-ui';
+import { Button, Checkbox } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import {
   EMPTY_SHIPMENT_PROCESSING_FILTERS,
@@ -23,6 +24,7 @@ export const ShipmentProcessingFilterBar = ({
 }: ShipmentProcessingFilterBarProps) => {
   const [draft, setDraft] = useState(appliedFilters);
   const shipDateFromId = useId();
+  const shipDateToId = useId();
   const pickingCompleteId = useId();
   const { shipDateFrom, shipDateTo, pickingCompleteOnly } = appliedFilters;
 
@@ -55,24 +57,34 @@ export const ShipmentProcessingFilterBar = ({
   return (
     <form className="filter-bar" onSubmit={submit}>
       <div className="field-cell">
-        <TextField
+        <span className="field-label">
+          <label htmlFor={shipDateFromId}>{t.shipDateFrom}</label>
+          <span className="required-mark" aria-hidden="true">
+            {' *'}
+          </span>
+        </span>
+        <DatePicker
           id={shipDateFromId}
-          label={t.shipDateFrom}
-          required
-          type="date"
-          value={draft.shipDateFrom}
-          onChange={(event) => {
-            setDraft((current) => ({ ...current, shipDateFrom: event.target.value }));
+          placeholder={messages.common.selectDate}
+          aria-required
+          clearable
+          value={draft.shipDateFrom === '' ? null : draft.shipDateFrom}
+          onChange={(value) => {
+            setDraft((current) => ({ ...current, shipDateFrom: value ?? '' }));
           }}
         />
       </div>
       <div className="field-cell">
-        <TextField
-          label={t.shipDateTo}
-          type="date"
-          value={draft.shipDateTo}
-          onChange={(event) => {
-            setDraft((current) => ({ ...current, shipDateTo: event.target.value }));
+        <label className="field-label" htmlFor={shipDateToId}>
+          {t.shipDateTo}
+        </label>
+        <DatePicker
+          id={shipDateToId}
+          clearable
+          placeholder={messages.common.selectDate}
+          value={draft.shipDateTo === '' ? null : draft.shipDateTo}
+          onChange={(value) => {
+            setDraft((current) => ({ ...current, shipDateTo: value ?? '' }));
           }}
         />
       </div>
