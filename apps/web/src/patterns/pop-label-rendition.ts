@@ -25,7 +25,7 @@ export const resolveLabelRenditionFormat = async (): Promise<LabelRenditionForma
 };
 
 export const LABEL_RENDITION_NOT_READY_REASON =
-  '라벨 이미지 생성 기능은 서버가 아직 지원하지 않습니다. 발행 기록은 정상적으로 남았습니다.';
+  '이 라벨은 아직 인쇄할 수 없습니다. 발행 기록은 정상적으로 남았습니다.';
 
 export class LabelRenditionNotReadyError extends Error {
   constructor() {

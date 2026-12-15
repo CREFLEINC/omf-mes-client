@@ -41,12 +41,12 @@ export const workPrecheckGate = {
 
   history: {
     title: '점검 이력',
-    scope: (equipment: string, from: string): string => `설비 ${equipment} · 주기 내(${from}~)`,
+    scope: (equipment: string, from: string): string => `설비 ${equipment}, 주기 내(${from}~)`,
     equipmentUnknown: '설비 미확인',
 
     columnType: '점검 유형',
     columnResult: '판정',
-    columnDetail: '언제 · 누가',
+    columnDetail: '점검 내역',
     tableCaption: '주기 내 점검 이력',
     none: '없음',
     pass: '합격',
@@ -56,18 +56,18 @@ export const workPrecheckGate = {
         ? `${inspectedAt} · ${result}`
         : `${inspectedAt} · 사번 ${workerNo} · ${result}`,
 
-    notTargeted: '이 설비에는 부여된 점검 항목이 없습니다.',
+    notTargeted: '이 설비에 지정된 점검 항목이 없습니다.',
 
     openBreakdowns: (count: number): string => `이 설비에 처리 중인 고장 ${count}건`,
   },
 
   guide: {
-    title: '무엇을 하면 되나',
-    step1: '① 모바일에서 점검을 입력하고 전송합니다.',
-    step2: '② 전송되면 이 화면에서 [ 다시 확인 ] 을 누릅니다.',
-    emergency: '긴급 작업지시라면 우회할 수 있습니다 (기록이 남습니다).',
-    emergencyOnly: '우회하고 시작: 긴급 작업지시에서만 할 수 있습니다.',
-    failedNoOverride: '우회하고 시작: 불합격 점검은 우회할 수 없습니다. 설비 담당자에게 알리세요.',
+    title: '조치 방법',
+    step1: '① PDA에서 점검을 입력하고 전송해 주세요.',
+    step2: '② 전송이 완료되면 이 화면에서 다시 확인해 주세요.',
+    emergency: '긴급 작업지시는 우회할 수 있습니다. 우회한 사실은 기록에 남습니다.',
+    emergencyOnly: '우회 시작은 긴급 작업지시에서만 할 수 있습니다.',
+    failedNoOverride: '불합격 점검은 우회할 수 없습니다. 설비 담당자에게 알려 주세요.',
   },
 
   actions: {
@@ -76,12 +76,12 @@ export const workPrecheckGate = {
     proceed: '진행',
     override: '우회하고 시작',
     retryRecord: '기록 다시 시도',
-    working: '기록하는 중',
+    working: '기록 중',
   },
 
   confirm: {
     title: '점검 기록 없이 진행할까요?',
-    body: '진행하면 「점검 기록 없이 시작함」이 기록에 남습니다.',
+    body: '진행하면 점검 기록 없이 시작한 사실이 기록에 남습니다.',
     overrideTitle: '점검을 우회하고 시작할까요?',
     overrideBody: '긴급 작업지시로 우회한 사실이 기록에 남습니다.',
     cancel: '취소',
@@ -89,7 +89,7 @@ export const workPrecheckGate = {
   },
 
   blocked: {
-    offline: '연결이 끊겨 점검 이력을 확인할 수 없습니다. 연결이 복구되면 다시 확인하세요.',
+    offline: '연결이 끊겨 점검 이력을 확인할 수 없습니다. 연결이 복구되면 다시 확인해 주세요.',
     lookupFailed: '점검 이력을 확인하지 못해 시작할 수 없습니다. 다시 시도해 주세요.',
     equipmentUnknown: '이 단말에 연결된 설비를 확인하지 못해 점검을 판정할 수 없습니다.',
     workerMissing: '사번을 확인한 뒤에 판정할 수 있습니다.',

@@ -1259,7 +1259,7 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
 
     const block = await screen.findByRole('region', { name: t.issuedLots.title });
     expect(await within(block).findByText('SYN-A-LOT2')).toBeTruthy();
-    expect(within(block).getByText('남은 80 EA')).toBeTruthy();
+    expect(within(block).getByText('잔량 80 EA')).toBeTruthy();
     expect(within(block).getByText('SYN-B-LOT2')).toBeTruthy();
     expect(within(block).getByText(t.issuedLots.adminConfirmed)).toBeTruthy();
     expect(within(block).queryByText('SYN-A-LOT1')).toBeNull();

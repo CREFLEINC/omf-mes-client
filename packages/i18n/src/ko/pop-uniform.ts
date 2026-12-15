@@ -14,21 +14,21 @@ export const popUniform = {
       `${label}${finalOf(label) === 0 ? '를' : '을'} 입력하세요`,
   },
   keypad: {
-    noTarget: '입력할 칸을 누르세요',
+    noTarget: '입력할 칸을 선택해 주세요',
     clearAll: '전체 삭제',
-    backspace: '한 자 지움',
+    backspace: '한 글자 삭제',
     region: '숫자 키패드',
   },
   textKeyboard: {
     region: '글자판',
-    shift: '쌍자음·대문자',
+    shift: '쌍자음 및 대문자',
     shiftLocked: '대문자 고정',
     lang: '한/영',
     symbols: '기호',
     space: '띄어쓰기',
   },
   search: {
-    clear: '찾는 글자 지우기',
+    clear: '검색어 지우기',
   },
   pager: {
     total: (total: number): string => `총 ${String(total)}건`,
@@ -44,7 +44,7 @@ export const popUniform = {
   },
   pick: {
     search: (title: string): string => `${title} 검색`,
-    empty: '찾는 항목이 없습니다',
+    empty: '검색 결과가 없습니다',
   },
   fold: {
     fold: (name: string): string => `${name} 접기`,
@@ -56,5 +56,5 @@ export const popUniform = {
     oldest: '오래된순',
   },
   help: '도움말',
-  remove: '빼기',
+  remove: '삭제',
 };

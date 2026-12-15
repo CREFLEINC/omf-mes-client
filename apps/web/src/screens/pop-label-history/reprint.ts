@@ -235,7 +235,7 @@ const reprintLocation = async (
         ? null
         : attempt.kind === 'failed'
           ? attempt.reason
-          : '셸 인쇄 통로가 없는 단말에서 실행됐습니다.';
+          : '이 단말에서는 인쇄할 수 없습니다.';
   } catch (cause) {
     if (!(cause instanceof LabelOverflowError)) throw cause;
     failureReason = cause.message;

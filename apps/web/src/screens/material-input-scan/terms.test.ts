@@ -47,10 +47,10 @@ describe('자재 투입 문구와 화면 용어집', () => {
 
   it('Q24·US4-5·FR-014 끔 공정 안내는 「자재 투입 스캔」 이름을 쓴다(ko·vi)', () => {
     expect(t.inputScanOff.title).toBe(
-      '이 공정은 자재 투입 스캔을 쓰지 않습니다 — 출고된 자재로 매칭합니다.',
+      '이 공정은 자재 투입 스캔을 사용하지 않습니다. 출고된 자재로 연결됩니다.',
     );
     expect(t.inputScanOff.wipOnlyTitle).toBe(
-      '이 공정은 자재 투입 스캔을 쓰지 않습니다 — 앞 공정 반제품만 투입하세요.',
+      '이 공정은 자재 투입 스캔을 사용하지 않습니다. 앞 공정 반제품만 투입해 주세요.',
     );
     expect(t.inputScanOff.field).toBe('스캔 안 함');
     expect(vi.materialInputScan.inputScanOff.title).toContain('quét nạp vật tư');

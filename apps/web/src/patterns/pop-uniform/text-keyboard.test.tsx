@@ -76,12 +76,12 @@ describe('PuTextKeyboard', () => {
   it('영문 판으로 열리고 맨 위 숫자 줄은 늘 있다. ⇧ 은 한 글자만, 한/영 · 기호로 판을 바꾼다', () => {
     render(<Harness />);
     press('m');
-    press('쌍자음·대문자');
+    press('쌍자음 및 대문자');
     press('C');
     press('1');
 
     press('한/영');
-    press('쌍자음·대문자');
+    press('쌍자음 및 대문자');
     press('ㄲ');
     press('ㅗ');
     press('ㅊ');
@@ -99,8 +99,8 @@ describe('PuTextKeyboard', () => {
 
   it('⭐ ⇧ 을 연달아 두 번 누르면 대문자가 고정되고, 한 번 더 누르면 풀린다', () => {
     render(<Harness />);
-    press('쌍자음·대문자');
-    press('쌍자음·대문자');
+    press('쌍자음 및 대문자');
+    press('쌍자음 및 대문자');
     expect(screen.getByRole('button', { name: '대문자 고정' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -115,7 +115,7 @@ describe('PuTextKeyboard', () => {
     press('대문자 고정');
     press('d');
     expect(screen.getByRole('status')).toHaveTextContent(/^AB1Cd$/u);
-    expect(screen.getByRole('button', { name: '쌍자음·대문자' })).toHaveAttribute(
+    expect(screen.getByRole('button', { name: '쌍자음 및 대문자' })).toHaveAttribute(
       'aria-pressed',
       'false',
     );
@@ -123,8 +123,8 @@ describe('PuTextKeyboard', () => {
 
   it('고정한 채 판(한/영)을 바꾸면 풀린다', () => {
     render(<Harness />);
-    press('쌍자음·대문자');
-    press('쌍자음·대문자');
+    press('쌍자음 및 대문자');
+    press('쌍자음 및 대문자');
     press('한/영');
     press('ㅂ');
     expect(screen.getByRole('status')).toHaveTextContent(/^ㅂ$/u);

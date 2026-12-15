@@ -103,7 +103,7 @@ describe('PopSelect — G-34 선택 팝업', () => {
       '설비 고장',
     ]);
 
-    await user.click(within(keyboard).getByRole('button', { name: '한 자 지움' }));
+    await user.click(within(keyboard).getByRole('button', { name: '한 글자 삭제' }));
     expect(screen.getByRole('searchbox', { name: '목록 검색' })).toHaveValue('설ㅂ');
     await user.click(within(keyboard).getByRole('button', { name: '전체 삭제' }));
     expect(screen.getByRole('searchbox', { name: '목록 검색' })).toHaveValue('');

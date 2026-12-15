@@ -6,8 +6,7 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   chooseTitle: 'Hãy chọn lệnh sản xuất cần trả vật tư',
   searchLabel: 'Số W/O',
   searchPlaceholder: 'Quét hoặc tìm số W/O',
-  chooseNote:
-    'Lệnh sản xuất đang tiến hành hoặc đã đóng (chưa quyết toán vật tư). Khi chuyển từ dòng công đoạn, bước này được bỏ qua.',
+  chooseNote: 'Chỉ hiển thị lệnh sản xuất đang tiến hành hoặc đã đóng (chưa quyết toán vật tư).',
   noWorkOrders: 'Không có lệnh sản xuất nào có thể trả vật tư.',
   noWorkOrdersHint: 'Hãy đổi số W/O rồi tìm lại.',
   loadingWorkOrders: 'Đang tải lệnh sản xuất.',

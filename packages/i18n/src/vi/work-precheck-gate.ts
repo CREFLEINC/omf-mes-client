@@ -50,7 +50,7 @@ export const workPrecheckGate: Translated<typeof ko.workPrecheckGate> = {
 
     columnType: 'Loại kiểm tra',
     columnResult: 'Đánh giá',
-    columnDetail: 'Khi nào · Ai',
+    columnDetail: 'Chi tiết kiểm tra',
     tableCaption: 'Lịch sử kiểm tra định kỳ trong chu kỳ',
     none: 'Không có',
     pass: 'Đạt',

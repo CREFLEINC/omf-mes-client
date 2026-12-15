@@ -8,7 +8,7 @@ export const popToolLabel = {
   },
   search: {
     label: '툴코드 또는 툴명',
-    filtered: (query: string) => `${query}(으)로 찾은 결과입니다.`,
+    filtered: (query: string) => `${query} 검색 결과입니다.`,
     clearFilter: '전체 보기',
     notFound: '등록된 툴이 아닙니다. 툴코드를 확인해 주세요.',
   },
@@ -17,7 +17,7 @@ export const popToolLabel = {
     select: '선택',
     toolCode: '툴코드',
     toolName: '툴명',
-    toolType: '도구 유형',
+    toolType: '툴 유형',
     cavityCount: '캐비티 수',
     issueCount: '발행 횟수',
     lastIssuedAt: '최근 발행',
@@ -29,7 +29,7 @@ export const popToolLabel = {
     unprintedTitle: '라벨을 발행할 툴이 없습니다.',
     unprintedBody: '등록된 툴의 라벨을 모두 발행했습니다.',
     printedTitle: '라벨을 발행한 툴이 없습니다.',
-    printedBody: '발행 대기에서 라벨을 발행하면 여기에 나옵니다.',
+    printedBody: '발행 대기에서 라벨을 발행하면 여기에 표시됩니다.',
     searchTitle: (tab: string) => `찾는 툴이 ${tab}에 없습니다.`,
     searchNone: '툴코드나 툴명을 확인해 주세요.',
     loadFailedTitle: '툴 목록을 불러오지 못했습니다.',
@@ -55,11 +55,11 @@ export const popToolLabel = {
   result: {
     printed: (count: number) => `라벨 ${String(count)}장을 발행했습니다. 금형에 부착해 주세요.`,
     reprinted: (count: number) =>
-      `라벨 ${String(count)}장을 재인쇄했습니다. 기존 라벨을 떼고 새 라벨을 부착해 주세요.`,
+      `라벨 ${String(count)}장을 재인쇄했습니다. 기존 라벨을 제거하고 새 라벨을 부착해 주세요.`,
     partial: (total: number, printed: number, failed: number) =>
       `${String(total)}장 중 ${String(printed)}장을 인쇄했고 ${String(failed)}장은 인쇄하지 못했습니다. 프린터 연결과 용지를 확인해 주세요.`,
-    notSent: (count: number) => ` 보내지 않은 ${String(count)}장은 그대로 남아 있습니다.`,
-    forbidden: '이 단말에는 라벨 발행 권한이 없습니다. 관리자에게 알려 주세요.',
+    notSent: (count: number) => ` 인쇄하지 않은 ${String(count)}장은 그대로 남아 있습니다.`,
+    forbidden: '이 단말에는 라벨 발행 권한이 없습니다. 관리자에게 문의해 주세요.',
     issueFailed: (count: number, reason: string) =>
       `${String(count)}장은 발행하지 못했습니다${reason === '' ? '' : ` (${reason})`}.`,
   },

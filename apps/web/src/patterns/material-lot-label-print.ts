@@ -132,7 +132,7 @@ export const drawMaterialLotLabel = (
 
 export type LabelDraw = (paper: LabelPaperSize | null) => Uint8Array;
 
-export const NO_SHELL_REASON = '셸 인쇄 통로가 없는 단말에서 실행됐습니다.';
+export const NO_SHELL_REASON = '이 단말에서는 인쇄할 수 없습니다.';
 
 export const printMaterialLotLabel = async (
   shell: ReturnType<typeof renditionShell>,

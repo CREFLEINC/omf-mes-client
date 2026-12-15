@@ -393,7 +393,7 @@ describe('P-02-16 반납 처리 화면', () => {
     expect(await screen.findByText(t.workOrderFailed)).toBeTruthy();
     await screen.findByRole('list', { name: t.lotsTitle });
     await scan(user, 'SYN-A-LOT3');
-    expect(await screen.findByText(/SYN-A-LOT3 는 이 작업지시로 나가지 않았습니다\./)).toBeTruthy();
+    expect(await screen.findByText(/SYN-A-LOT3 출고 이력이 이 작업지시에 없습니다\./)).toBeTruthy();
   });
 
   it('US4-1 주소로 workOrderId 를 넘겨받으면 고르기를 건너뛰고 LOT · 반납 가능 양을 보인다', async () => {
@@ -413,7 +413,7 @@ describe('P-02-16 반납 처리 화면', () => {
     const { posts } = render();
     await screen.findByRole('list', { name: t.lotsTitle });
     await scan(user, 'SYN-A-LOT2');
-    expect(await screen.findByText('반납 가능 100 EA. 재고는 바뀌지 않습니다.')).toBeTruthy();
+    expect(await screen.findByText('반납 가능 100 EA. 재고는 변경되지 않습니다.')).toBeTruthy();
     expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
     await press(user, '15');
     await user.click(screen.getByRole('button', { name: t.submit }));
@@ -467,7 +467,7 @@ describe('P-02-16 반납 처리 화면', () => {
     await screen.findByRole('list', { name: t.lotsTitle });
     await scan(user, 'SYN-A-LOT3');
     expect(await screen.findByText(t.notIssued)).toBeTruthy();
-    expect(screen.getByText(/SYN-A-LOT3 는 SYN-WO-10 으로 나가지 않았습니다\./)).toBeTruthy();
+    expect(screen.getByText(/SYN-A-LOT3 출고 이력이 SYN-WO-10 작업지시에 없습니다\./)).toBeTruthy();
     expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
   });
 

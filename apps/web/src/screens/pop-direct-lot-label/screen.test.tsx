@@ -483,8 +483,8 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
     });
     const lotsOf = () =>
       screen
-        .getAllByRole('checkbox', { name: /고르기$/u })
-        .map((box) => box.getAttribute('aria-label')?.replace(' 고르기', ''));
+        .getAllByRole('checkbox', { name: / 선택$/u })
+        .map((box) => box.getAttribute('aria-label')?.replace(' 선택', ''));
 
     it('위치 칸에는 지금 재고가 있는 창고와 위치 별칭을 보인다', async () => {
       render({ unprinted: [atZone, atOther] });
