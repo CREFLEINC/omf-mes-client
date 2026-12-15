@@ -27,7 +27,6 @@ interface AppLayoutProps {
 
 const t = messages.common.connection;
 const shell = messages.common.shell;
-const settings = messages.shellHome.settings;
 const basis = messages.shellHome.workCount;
 
 const HOME_PATH = '/screens';
@@ -73,7 +72,6 @@ const ShellTopbar = () => {
       setRefreshing(false);
     }
   };
-  const showSettings = pathname === HOME_PATH;
   const warehouse = useTerminalWarehouse();
 
   return (
@@ -181,17 +179,6 @@ const ShellTopbar = () => {
                   {` · ${worker.workerNo}`}
                 </Link>
               )}
-              {showSettings ? (
-                <IconButton
-                  className="mobile-shell__settings"
-                  icon="settings"
-                  size="md"
-                  aria-label={settings.label}
-                  onClick={() => {
-                    void navigate('/settings');
-                  }}
-                />
-              ) : null}
             </span>
           </div>
         )

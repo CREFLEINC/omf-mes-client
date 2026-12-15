@@ -355,6 +355,27 @@ describe('작업 목록', () => {
     expect(screen.getByRole('heading', { name: '업무' })).toBeInTheDocument();
   });
 
+  it('업무 아래 「기기」에 설정 줄을 두고, 누르면 설정 화면으로 간다', async () => {
+    const user = userEvent.setup();
+    render(
+      <Shell>
+        <HomeRoutes />
+        <Routes>
+          <Route path="/settings" element={<p>설정 화면</p>} />
+        </Routes>
+      </Shell>,
+    );
+
+    const areas = screen.getByRole('heading', { name: '업무' });
+    const device = screen.getByRole('heading', { name: '기기' });
+    expect(areas.compareDocumentPosition(device) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const settings = within(device.parentElement!).getByRole('link', { name: '설정' });
+    expect(settings).toHaveAttribute('href', '/settings');
+    await user.click(settings);
+    expect(await screen.findByText('설정 화면')).toBeInTheDocument();
+  });
+
   it('맨 아래에 「사용자 전환」 · 「설정」 단추를 두지 않는다', () => {
     render(
       <Shell>

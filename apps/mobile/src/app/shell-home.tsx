@@ -8,13 +8,7 @@ import { useOutbox } from '../patterns/outbox';
 import { useScreenTitle } from '../patterns/screen-title';
 import { useResumableTasks } from '../patterns/task-draft';
 import { areaOf, homeAreas, visibleScreens, type HomeScreen } from './home-menu';
-import {
-  countOf,
-  sumOf,
-  useTerminalWarehouse,
-  useWorkCounts,
-  type TerminalWarehouse,
-} from './work-counts';
+import { countOf, sumOf, useTerminalWarehouse, useWorkCounts } from './work-counts';
 import './shell-home.css';
 
 const t = messages.shellHome;
@@ -39,23 +33,6 @@ const ScreenRow = ({ screen, count }: { screen: HomeScreen; count: number | unde
     <Icon name="chevron_right" size={24} className="shell-home__chevron" />
   </Link>
 );
-
-const CountBasis = ({ warehouse }: { warehouse: TerminalWarehouse | null | undefined }) => {
-  if (warehouse === undefined) return null;
-
-  return (
-    <p className="shell-home__basis">
-      <Icon name="warehouse" size={20} />
-      <span>
-        {warehouse === null
-          ? t.workCount.basisPlant
-          : warehouse.code === undefined
-            ? warehouse.name
-            : `${warehouse.name} (${warehouse.code})`}
-      </span>
-    </p>
-  );
-};
 
 export const ShellHome = () => {
   const resumable = useResumableTasks();
@@ -126,8 +103,6 @@ export const ShellHome = () => {
         </section>
       )}
 
-      <CountBasis warehouse={warehouse} />
-
       <section className="shell-home__group">
         <h2>{t.areas.label}</h2>
         <ul className="shell-home__areas">
@@ -160,6 +135,21 @@ export const ShellHome = () => {
               </li>
             );
           })}
+        </ul>
+      </section>
+
+      <section className="shell-home__group">
+        <h2>{t.settings.device}</h2>
+        <ul className="shell-home__areas">
+          <li>
+            <Link to="/settings" className="shell-home__area">
+              <span className="shell-home__tile-icon">
+                <Icon name="settings" size={24} />
+              </span>
+              <strong>{t.settings.label}</strong>
+              <Icon name="chevron_right" size={24} className="shell-home__chevron" />
+            </Link>
+          </li>
         </ul>
       </section>
       <AppVersion />

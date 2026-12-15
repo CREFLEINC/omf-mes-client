@@ -625,44 +625,17 @@ describe('AppLayout', () => {
     expect(links.map((link) => link.getAttribute('href'))).toEqual(['/outbox', '/']);
   });
 
-  it('작업 목록에서는 사번 오른쪽에 설정 아이콘을 두고, 누르면 설정 화면으로 간다', async () => {
+  it('앱바에는 설정 아이콘을 두지 않는다', async () => {
     const user = userEvent.setup();
     render(
       <Shell path="/screens">
         <SignedInScreen />
-        <Routes>
-          <Route path="/settings" element={<p>설정 화면</p>} />
-        </Routes>
       </Shell>,
     );
     await user.click(screen.getByRole('button', { name: '사번 세우기' }));
 
-    const worker = screen.getByRole('link', { name: '사용자 전환' });
-    const settings = screen.getByRole('button', { name: '설정' });
-    expect(
-      worker.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-
-    await user.click(settings);
-    expect(await screen.findByText('설정 화면')).toBeInTheDocument();
-  });
-
-  it('사번을 넣기 전에도 작업 목록에는 설정 아이콘이 있다', () => {
-    render(<Shell path="/screens">본문 자리</Shell>);
-
-    expect(screen.getByRole('button', { name: '설정' })).toBeInTheDocument();
-  });
-
-  it('작업 화면에는 설정 아이콘을 두지 않는다', async () => {
-    const user = userEvent.setup();
-    render(
-      <Shell>
-        <SignedInScreen />
-      </Shell>,
-    );
-    await user.click(screen.getByRole('button', { name: '사번 세우기' }));
-
-    expect(screen.queryByRole('button', { name: '설정' })).toBeNull();
+    expect(screen.getByRole('link', { name: '사용자 전환' })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).queryByRole('button', { name: '설정' })).toBeNull();
   });
 });
 
