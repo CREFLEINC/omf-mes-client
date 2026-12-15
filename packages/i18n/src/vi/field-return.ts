@@ -178,6 +178,7 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
     returnList: 'LOT mang về kho',
     returnPlace: 'Nơi nhận',
     returnPlaceName: 'Nhập trả về kho đã xuất',
+    relabelHint: 'LOT có lượng còn lại giảm cần in lại nhãn tại Tra cứu tồn kho trên POP kho.',
     noneTransferred: 'Không có LOT nào được chuyển.',
     noneReturned: 'Không có LOT nào mang về kho.',
     toList: 'Danh sách lệnh sản xuất',

@@ -175,6 +175,7 @@ export const fieldReturn = {
     returnList: '창고로 가져갈 LOT',
     returnPlace: '받는 곳',
     returnPlaceName: '출고한 창고에 반납 입고',
+    relabelHint: '남은 양이 줄어든 LOT 은 창고 POP 재고 조회에서 라벨을 다시 출력하세요.',
     noneTransferred: '이관한 LOT 이 없습니다.',
     noneReturned: '창고로 가져갈 LOT 이 없습니다.',
     toList: '작업지시 목록',

@@ -761,6 +761,11 @@ const LeftoverResult = ({
                 <span>{t.returnPlace}</span>
                 <b>{t.returnPlaceName}</b>
               </div>
+              {returned.some((lot) => leftQtyOf(lot) < lot.issuedQty) && (
+                <p className="plm-result-hint" role="note">
+                  {t.relabelHint}
+                </p>
+              )}
               <ul className="plm-result-list" aria-labelledby="plm-return-title">
                 {returned.map((lot) => (
                   <ResultRow

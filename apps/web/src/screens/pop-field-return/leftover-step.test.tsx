@@ -405,6 +405,22 @@ describe('남은 자재 단계', () => {
     const back = screen.getByRole('list', { name: t.returnList });
     expect(within(back).getByText('합성 핀')).toBeInTheDocument();
     expect(within(back).getByText('0001-S1')).toBeInTheDocument();
+    expect(screen.getByText(t.relabelHint)).toBeInTheDocument();
+  });
+
+  it('반납할 LOT 이 출고한 양 그대로면 라벨 다시 출력 안내를 띄우지 않는다', async () => {
+    const user = userEvent.setup();
+    render({ lots: [lot({ leftoverQty: 16.9 }), pin({ leftoverQty: 500 })] });
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    await within(lots).findByRole('textbox', { name: t.qtyOf('합성 레진') });
+    const pinChoice = within(lots).getByRole('radiogroup', {
+      name: t.actionLabel('SYN-P|500|261208|1|0001-S1'),
+    });
+    await user.click(within(pinChoice).getByRole('radio', { name: /반납/u }));
+    await user.click(screen.getByRole('button', { name: t.confirm }));
+
+    await screen.findByRole('list', { name: t.returnList });
+    expect(screen.queryByText(t.relabelHint)).not.toBeInTheDocument();
   });
 
   it('반제품 LOT 은 「되돌림」 하나만 두고, 확인하면 서버 기본 도착지로 되돌린다', async () => {
