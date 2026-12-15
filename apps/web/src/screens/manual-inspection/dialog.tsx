@@ -43,6 +43,7 @@ import {
 } from '../pqc-inspection/quantity-draft';
 import { PqcWebSteps } from '../pqc-panel/web-steps';
 import { useItem } from '../production-result/flow-queries';
+import { useWorkOrder } from '../production-result/queries';
 import {
   type ManualInspectionType,
   createManualInspection,
@@ -51,7 +52,7 @@ import {
   IQC_TYPE,
   PQC_TYPE,
   updateManualInspection,
-  uploadRequestFiles,
+  uploadResultFiles,
   useManualPlan,
   useProcessOptions,
   useProductionLineOptions,
@@ -150,6 +151,9 @@ export const ManualInspectionDialog = ({
   const isIqc = inspectionTypeCode === IQC_TYPE;
 
   const [target, setTarget] = useState<TargetForm>(() => targetOf(editing));
+  const linkedWorkOrder = useWorkOrder(
+    isPqc && target.workOrderNo === '' ? target.workOrderId : null,
+  );
   const [inspectedAt, setInspectedAt] = useState(() => inspectedAtOf(editing));
   const [draft, setDraft] = useState<QuantityDraft>(() => draftOf(editing));
   const [judgment, setJudgment] = useState(editing?.result.overallJudgmentCode ?? '');
@@ -344,7 +348,11 @@ export const ManualInspectionDialog = ({
               editing.request.versionNo ?? 0,
               { ...body, inspectionTypeCode },
             );
-      const uploaded = await uploadRequestFiles(client, saved.inspectionRequestId, files);
+      const uploaded = await uploadResultFiles(
+        client,
+        saved.results?.[0]?.inspectionResultId ?? null,
+        files,
+      );
       await refreshLists();
       toast.show(
         uploaded
@@ -354,6 +362,7 @@ export const ManualInspectionDialog = ({
       onSaved(saved.inspectionRequestId);
     } catch (error) {
       setSaveError(toApiError(error));
+      void refreshLists();
     } finally {
       setSending(false);
     }
@@ -475,12 +484,12 @@ export const ManualInspectionDialog = ({
             value: (
               <TextField
                 id={ids.workOrder}
-                placeholder={
-                  target.workOrderId !== null && target.workOrderNo === ''
-                    ? String(target.workOrderId)
-                    : t.workOrderPlaceholder
+                placeholder={t.workOrderPlaceholder}
+                value={
+                  target.workOrderNo === ''
+                    ? (linkedWorkOrder.data?.workOrderNo ?? '')
+                    : target.workOrderNo
                 }
-                value={target.workOrderNo}
                 onChange={(event) =>
                   changeTarget({ workOrderNo: event.target.value, workOrderId: null })
                 }
