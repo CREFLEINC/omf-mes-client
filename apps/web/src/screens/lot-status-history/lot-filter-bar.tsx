@@ -308,18 +308,18 @@ export const LotFilterBar = ({
     <>
       <div className="filter-bar lot-status-filter">
         <SelectField
-          className="lot-status-filter-lot-type"
-          label={t.lotFilter.labels.lotType}
-          options={[{ value: ALL_LOT_TYPES, label: t.values.all }, ...lotTypeOptions]}
-          value={lotType}
-          onChange={(lotType) => setFilters((current) => ({ ...current, lotType }))}
-        />
-        <SelectField
           className="lot-status-filter-status"
           label={t.lotFilter.labels.status}
           options={withAll(statusOptions)}
           value={filters.status}
           onChange={(status) => setFilters((current) => ({ ...current, status }))}
+        />
+        <SelectField
+          className="lot-status-filter-lot-type"
+          label={t.lotFilter.labels.lotType}
+          options={[{ value: ALL_LOT_TYPES, label: t.values.all }, ...lotTypeOptions]}
+          value={lotType}
+          onChange={(lotType) => setFilters((current) => ({ ...current, lotType }))}
         />
         <SearchInput
           containerClassName="lot-status-filter-lot-no"
