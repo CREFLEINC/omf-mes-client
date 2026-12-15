@@ -5963,8 +5963,7 @@ dialog.routing-history-dialog {
   margin: 0;
 }
 
-.field-cell.lot-status-filter-lot-type,
-.field-cell.lot-status-filter-status {
+.field-cell.lot-status-filter-lot-type {
   align-items: stretch;
   width: 7rem;
 }
@@ -34988,6 +34987,7 @@ body:has(
 }
 
 .lot-status-search .filter-bar > .field-cell.lot-status-filter-status:nth-child(n) {
+  align-items: stretch;
   width: 8rem;
   min-width: 8rem;
   max-width: 8rem;

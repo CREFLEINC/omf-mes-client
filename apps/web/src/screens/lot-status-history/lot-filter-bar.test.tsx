@@ -151,7 +151,12 @@ describe('LOT 현재 조회 조건', () => {
   it('상태를 고르면 그 상태로 조회하고, 처음에는 「전체」다(omf-all-around#512)', async () => {
     const { onSearch, user } = renderBar();
 
-    expect(screen.getByLabelText('상태')).toHaveTextContent('전체');
+    const status = screen.getByLabelText('상태');
+    expect(status).toHaveTextContent('전체');
+    expect(
+      status.compareDocumentPosition(screen.getByLabelText('LOT 유형')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     await choose(user, '상태', '합성 불량');
     expect(onSearch).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: '조회' }));
