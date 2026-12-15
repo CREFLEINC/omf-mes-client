@@ -7,6 +7,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import { useDraftRejectionRecords, useMeasurements } from '../iqc-inspection/queries';
 import { useUomLookup } from '../iqc-inspection/uom-lookup';
+import { kindOf } from './judgment';
 import { specLines } from './measurement-table';
 
 type ItemSpec = components['schemas']['InspectionItemSpec'];
@@ -129,7 +130,19 @@ export interface ResultValuesProps {
   uomId: number;
   specs: readonly ItemSpec[];
   defectCodes: readonly { defectCodeId: number; defectName: string }[];
+  /** 입력 창과 같은 순서(숫자 측정 항목 먼저, 그다음 OK/NG 항목) — IQC 결과 탭(omf-all-around#503). */
+  inputOrder?: boolean;
 }
+
+/** 순번 순으로 세운 뒤, inputOrder 면 입력 창처럼 치수 항목을 앞으로 모은다(각 묶음 안은 순번 순). */
+export const orderSpecs = (specs: readonly ItemSpec[], inputOrder: boolean): ItemSpec[] => {
+  const bySequence = [...specs].sort((a, b) => a.sequenceNo - b.sequenceNo);
+  if (!inputOrder) return bySequence;
+  return [
+    ...bySequence.filter((spec) => kindOf(spec) === 'dimension'),
+    ...bySequence.filter((spec) => kindOf(spec) === 'check'),
+  ];
+};
 
 export const ResultValues = ({
   inspectionResultId,
@@ -137,6 +150,7 @@ export const ResultValues = ({
   uomId,
   specs,
   defectCodes,
+  inputOrder = false,
 }: ResultValuesProps) => {
   const { client } = useApiClient();
   const uoms = useUomLookup();
@@ -184,7 +198,7 @@ export const ResultValues = ({
   for (const m of measurements.data) {
     byItem.set(m.inspectionItemSpecId, [...(byItem.get(m.inspectionItemSpecId) ?? []), m]);
   }
-  const ordered = [...specs].sort((a, b) => a.sequenceNo - b.sequenceNo);
+  const ordered = orderSpecs(specs, inputOrder);
   const known = new Set(ordered.map((spec) => spec.inspectionItemSpecId));
   const extraIds = [...byItem.keys()].filter((id) => !known.has(id));
   const rows: ValueRow[] = [

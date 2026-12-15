@@ -4,21 +4,31 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 
+import type { MeasurementDrafts } from '../pqc-inspection/measurement-draft';
+import type { MeasurementRow } from '../pqc-inspection/measurement-rows';
 import { EMPTY_QUANTITY_DRAFT, type QuantityDraft } from '../pqc-inspection/quantity-draft';
 
 import { autoJudgmentOf, PqcWebSteps, remainingAcceptedOf } from './web-steps';
 
 const t = messages.pqcInspectionRegister.web;
 
-const Harness = ({ initialJudgment = '' }: { initialJudgment?: string }) => {
+const Harness = ({
+  initialJudgment = '',
+  rows = [],
+  drafts = {},
+}: {
+  initialJudgment?: string;
+  rows?: MeasurementRow[];
+  drafts?: MeasurementDrafts;
+}) => {
   const [draft, setDraft] = useState<QuantityDraft>(EMPTY_QUANTITY_DRAFT);
   const [judgment, setJudgment] = useState(initialJudgment);
   return (
     <>
       <output aria-label="판정 값">{judgment}</output>
       <PqcWebSteps
-        rows={[]}
-        drafts={{}}
+        rows={rows}
+        drafts={drafts}
         onValueChange={() => undefined}
         onItemJudgmentChange={() => undefined}
         itemJudgmentOptions={[]}
@@ -103,5 +113,38 @@ describe('autoJudgmentOf (PQC)', () => {
     [draft('x', '', ''), null],
   ])('검사 수량 100 · %o → %s', (quantities, expected) => {
     expect(autoJudgmentOf(quantities, 100)).toBe(expected);
+  });
+});
+
+const row = (key: string, specId: number, sampleNo: number, name: string): MeasurementRow =>
+  ({
+    key,
+    inspectionItemSpecId: specId,
+    displayNo: specId,
+    itemName: name,
+    itemCode: `TST-${String(specId)}`,
+    dataTypeCode: 'BOOLEAN',
+    automaticJudgment: false,
+    sampleNo,
+    sampleCount: 2,
+    required: true,
+    spec: {},
+    measured: null,
+  }) as unknown as MeasurementRow;
+
+describe('PqcWebSteps 자동 판정 옆 「불량 항목」 (#504)', () => {
+  it('불합격량이 아니라 NG 가 있는 검사 항목 수를 센다 — 한 항목의 NG 시료 둘은 1', () => {
+    const ng = { judgment: 'REJECTED', value: '', judgmentByPerson: true };
+    const ok = { judgment: 'ACCEPTED', value: '', judgmentByPerson: true };
+    render(
+      <Harness
+        rows={[row('a1', 1, 1, '외관'), row('a2', 1, 2, '외관'), row('b1', 2, 1, '중량')]}
+        drafts={{ a1: ng, a2: ng, b1: ok }}
+      />,
+    );
+
+    expect(
+      screen.getByText(messages.partsIqcInspection.verdict.defectItems(1)),
+    ).toBeInTheDocument();
   });
 });

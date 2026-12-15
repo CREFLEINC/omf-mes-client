@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import { ResultValues, distributionOf } from './result-values';
+import { ResultValues, distributionOf, orderSpecs } from './result-values';
 
 const t = messages.iqcInboundLot.results.values;
 
@@ -136,5 +136,22 @@ describe('검사 결과 입력 값 — dx-vina IQC 치수 측정 표 짜임(사�
         [] as never,
       ),
     ).toBeNull();
+  });
+});
+
+describe('orderSpecs (#503)', () => {
+  const specs = [
+    spec(3, '라벨', 1, { dataTypeCode: 'BOOLEAN' }),
+    spec(1, '외관', 1, { dataTypeCode: 'BOOLEAN' }),
+    spec(2, '중량', 1),
+  ] as never[];
+  const names = (list: { inspectionItemName: string }[]) => list.map((s) => s.inspectionItemName);
+
+  it('기본은 기준서 순번 순 — 수동 검사 화면 그대로', () => {
+    expect(names(orderSpecs(specs, false))).toEqual(['외관', '중량', '라벨']);
+  });
+
+  it('inputOrder 면 입력 창처럼 숫자 측정 항목 먼저, 각 묶음은 순번 순', () => {
+    expect(names(orderSpecs(specs, true))).toEqual(['중량', '외관', '라벨']);
   });
 });
