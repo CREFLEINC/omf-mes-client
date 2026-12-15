@@ -12,6 +12,7 @@ import {
 } from '../../test/api-harness';
 import { itemRoutes } from '../../test/master-routes';
 import { runBackStep } from '../../patterns/back-step';
+import { hasUnsavedWork } from '../../patterns/unsaved-guard';
 import { signal } from '../../patterns/scan-feedback';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { ShopfloorReceiptScreen } from './screen';
@@ -778,6 +779,17 @@ describe('생산창고 입고 화면', () => {
 
     expect(await screen.findByText('이미 입고된 출고 전표입니다')).toBeTruthy();
     expect(screen.queryByRole('button', { name: '입고 확정' })).toBeNull();
+  });
+
+  it('이미 받은 전표의 출고 QR 을 대면 오류만 보이고, 지울 작업이 없어 나갈 때 묻지 않는다 (omf-all-around#500)', async () => {
+    mount({ alreadyReceived: true });
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+
+    scan(`OMF-GIL|1|${ISSUE_NO}|1`);
+
+    expect(await screen.findByText('이미 입고된 출고 전표입니다')).toBeTruthy();
+    expect(screen.queryByText(/확인했습니다/)).toBeNull();
+    expect(hasUnsavedWork()).toBe(false);
   });
 
   it('이미 받았는지 확인하지 못하면 그 사실을 밝히되 막지는 않는다', async () => {

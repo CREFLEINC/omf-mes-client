@@ -6,6 +6,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest, runRequestWithResponse } from '../../patterns/request';
 import { RUNNING_STATUS_CODE } from '../work-hold-register/types';
+import { workStartKeys } from '../work-start/queries';
 import { buildSessionEnd } from './session';
 
 type WorkOrder = components['schemas']['WorkOrder'];
@@ -121,7 +122,8 @@ export const useWorkOrderCloseWrite = ({
         body: variables.body,
       }),
     etagPath: null,
-    invalidateKeys: [['production-flow'], ['production-result']],
+    // 마감한 W/O 가 POP 작업지시 목록에 「진행」으로 남지 않게 목록도 다시 받는다(omf-all-around#500).
+    invalidateKeys: [['production-flow'], ['production-result'], workStartKeys.all],
     knownFields: [],
     keyLifetime: 'until-applied',
     onSuccess,
