@@ -2,10 +2,10 @@ export const shellHome = {
   label: '화면 목록',
   areas: {
     label: '업무',
-    inbound: { label: '입고', summary: '입하 · 자재 LOT · 입하 오류' },
+    inbound: { label: '입고', summary: '입하 · 자재 LOT · 제품 입고' },
     warehouse: { label: '창고', summary: '적치 · 이동 · 자재 출고 · 실사' },
     shopfloor: { label: '생산 현장', summary: '생산창고 입고 · 공정 이동 · 설비' },
-    shipping: { label: '제품 출하', summary: '제품 입고 · 피킹' },
+    shipping: { label: '제품 출하', summary: '피킹 · LOT 분할' },
     count: (count: number) => `화면 ${String(count)}개`,
     open: (label: string) => `${label} 작업 보기`,
   },

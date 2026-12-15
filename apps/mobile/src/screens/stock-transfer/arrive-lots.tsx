@@ -38,7 +38,7 @@ export const ArriveLots = ({ lines, itemOf, lotNoOf, uomOf }: ArriveLotsProps) =
                   <td className="transfer-tally__no">{index + 1}</td>
                   <td className="transfer-tally__item transfer-tally__item--static">
                     <span className="transfer-tally__code">
-                      {item.itemCode}
+                      <span className="transfer-tally__code-text">{item.itemCode}</span>
                       {lotNo === null ? null : (
                         <span className="transfer-tally__lot">{lotTailOf(lotNo)}</span>
                       )}

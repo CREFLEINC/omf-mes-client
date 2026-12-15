@@ -45,6 +45,12 @@ export const homeAreas: HomeArea[] = [
         icon: 'assignment_turned_in',
         description: t.screens.inboundClose,
       },
+      {
+        to: '/product-receipt',
+        label: messages.productReceipt.title,
+        icon: 'warehouse',
+        description: t.screens.productReceipt,
+      },
     ],
   },
   {
@@ -134,12 +140,6 @@ export const homeAreas: HomeArea[] = [
     summary: t.areas.shipping.summary,
     icon: 'inventory_2',
     screens: [
-      {
-        to: '/product-receipt',
-        label: messages.productReceipt.title,
-        icon: 'warehouse',
-        description: t.screens.productReceipt,
-      },
       {
         to: '/product-picking',
         countKey: 'shipmentPicking',

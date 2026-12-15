@@ -73,9 +73,10 @@ export const inboundClose: Translated<typeof ko.inboundClose> = {
     proceed: 'Chốt',
   },
   result: {
-    withIqc: (no: string) => `Đã nhập hàng xong — đã tạo yêu cầu IQC (${no})`,
-    withIqcNoNumber: 'Đã nhập hàng xong — đã tạo yêu cầu IQC',
-    noInspection: 'Đã nhập hàng xong — không cần kiểm tra, LOT quản lý vật tư bình thường',
+    withIqc: (no: string) =>
+      `Đã chốt nhập hàng. Đã tạo yêu cầu IQC ${no}, có kết quả thì có thể cất hàng.`,
+    withIqcNoNumber: 'Đã chốt nhập hàng. Đã tạo yêu cầu IQC, có kết quả thì có thể cất hàng.',
+    noInspection: 'Đã chốt nhập hàng. Mặt hàng không cần kiểm tra nên có thể cất hàng ngay.',
   },
   reopenDialog: {
     title: 'Hủy chốt?',

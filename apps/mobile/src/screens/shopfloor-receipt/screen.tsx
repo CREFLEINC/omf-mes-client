@@ -282,6 +282,10 @@ export const ShopfloorReceiptScreen = () => {
 
   const itemCodeOf = (line: DraftLine): string => referenceLabel(itemCode(line.itemId));
   const lotNoOf = (line: DraftLine): string => referenceLabel(lotNo(line.lotId));
+  const lotTailOf = (line: DraftLine): string | null => {
+    const state = lotNo(line.lotId);
+    return state.kind === 'named' ? (state.label.split(/[|-]/u).at(-1) ?? null) : null;
+  };
 
   const nameOf = (line: DraftLine): string => t.lines.name(itemCodeOf(line), lotNoOf(line));
 
@@ -569,6 +573,9 @@ export const ShopfloorReceiptScreen = () => {
                             }}
                           >
                             <span className="shopfloor-receipt__code">{itemCodeOf(line)}</span>
+                            {lotTailOf(line) === null ? null : (
+                              <span className="shopfloor-receipt__lot">{lotTailOf(line)}</span>
+                            )}
                             {label === undefined ? null : (
                               <FitName
                                 className="shopfloor-receipt__name"

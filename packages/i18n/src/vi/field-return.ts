@@ -177,7 +177,7 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
     receivedBy: 'Lệnh nhận',
     returnList: 'LOT mang về kho',
     returnPlace: 'Nơi nhận',
-    returnPlaceName: 'Nhập trả kho vật tư',
+    returnPlaceName: 'Nhập trả về kho đã xuất',
     noneTransferred: 'Không có LOT nào được chuyển.',
     noneReturned: 'Không có LOT nào mang về kho.',
     toList: 'Danh sách lệnh sản xuất',

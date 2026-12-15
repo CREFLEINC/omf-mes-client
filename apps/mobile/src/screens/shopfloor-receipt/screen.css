@@ -253,6 +253,13 @@
   font-weight: 700;
 }
 
+.shopfloor-receipt__lot {
+  flex: none;
+  color: var(--on-surface-muted);
+  font-family: var(--font-mono);
+  font-weight: 500;
+}
+
 .shopfloor-receipt__name {
   min-width: 0;
   overflow: hidden;

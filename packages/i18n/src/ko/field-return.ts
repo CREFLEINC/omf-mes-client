@@ -174,7 +174,7 @@ export const fieldReturn = {
     receivedBy: '받은 작업지시',
     returnList: '창고로 가져갈 LOT',
     returnPlace: '받는 곳',
-    returnPlaceName: '자재 창고 반납 입고',
+    returnPlaceName: '출고한 창고에 반납 입고',
     noneTransferred: '이관한 LOT 이 없습니다.',
     noneReturned: '창고로 가져갈 LOT 이 없습니다.',
     toList: '작업지시 목록',
