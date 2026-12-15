@@ -5,7 +5,8 @@ import { useApiClient } from '../../patterns/api-context';
 import { formatBaseQty } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { usePopIdentity } from '../../patterns/pop-identity';
-import { ListOrderFoot, sortByTime, type ListOrder } from '../../patterns/pop-list-order';
+import { sortByTime, type ListOrder } from '../../patterns/pop-list-order';
+import { PopSelect } from '../../patterns/pop-select';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
 import {
   PuActionBar,
@@ -40,12 +41,18 @@ import {
   useShellSelectsPrinter,
 } from '../pop-material-lot-label/queries';
 import { ReasonPicker } from '../pop-material-lot-label/reason-picker';
+import { useWarehouses } from '../pop-stock-inquiry/queries';
 import {
+  byLocation,
+  currentPlaceOf,
   findDirectLot,
+  findLocation,
+  hasBatch,
   matchesDirectLot,
   needsReissueReason,
   PRINTED_RECENT,
   useDirectRegistrationLots,
+  type DirectLotFilter,
   type DirectRegistrationLot,
   type FoundLot,
   type LabelState,
@@ -55,7 +62,14 @@ import './uniform.css';
 
 const t = messages.popDirectLotLabel;
 
-const defaultOrderOf = (state: LabelState): ListOrder =>
+type DirectOrder = ListOrder | 'location';
+
+type ScanFilter =
+  { kind: 'location'; locationId: number; label: string } | { kind: 'batch'; batchNo: string };
+
+const orderText = messages.popUniform.order;
+
+const defaultOrderOf = (state: LabelState): DirectOrder =>
   state === 'UNPRINTED' ? 'oldest' : 'newest';
 
 const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
@@ -96,19 +110,37 @@ const toResultView = (results: readonly DirectPrintResult[], isReprint: boolean)
 
 export const PopDirectLotLabelScreen = () => {
   const { client } = useApiClient();
-  const { workerNo, plantId = null } = usePopIdentity();
+  const { workerNo, plantId = null, warehouseId: terminalWarehouseId = null } = usePopIdentity();
   const printing = useDirectLabelPrint(workerNo);
 
   const [tab, setTab] = useState<LabelState>('UNPRINTED');
-  const [order, setOrder] = useState<ListOrder>(() => defaultOrderOf('UNPRINTED'));
+  const [order, setOrder] = useState<DirectOrder>(() => defaultOrderOf('UNPRINTED'));
+  const [chosenWarehouseId, setChosenWarehouseId] = useState<number | null>(null);
+  const [scanFilter, setScanFilter] = useState<ScanFilter | null>(null);
   const [query, setQuery] = useState('');
   const [scanError, setScanError] = useState<string | null>(null);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [isReasonOpen, setReasonOpen] = useState(false);
   const [scannedLot, setScannedLot] = useState<FoundLot | null>(null);
 
-  const unprinted = useDirectRegistrationLots(plantId, 'UNPRINTED');
-  const printed = useDirectRegistrationLots(tab === 'PRINTED' ? plantId : null, 'PRINTED');
+  const warehouses = useWarehouses();
+  const isWarehouseTerminal = terminalWarehouseId !== null;
+  const warehouseId = terminalWarehouseId ?? chosenWarehouseId;
+  const plantWarehouses = useMemo(
+    () => (warehouses.data ?? []).filter((each) => each.plantId === plantId),
+    [warehouses.data, plantId],
+  );
+  const filter = useMemo(
+    (): DirectLotFilter => ({
+      warehouseId,
+      locationId: scanFilter?.kind === 'location' ? scanFilter.locationId : null,
+      batchNo: scanFilter?.kind === 'batch' ? scanFilter.batchNo : null,
+    }),
+    [warehouseId, scanFilter],
+  );
+
+  const unprinted = useDirectRegistrationLots(plantId, 'UNPRINTED', filter);
+  const printed = useDirectRegistrationLots(tab === 'PRINTED' ? plantId : null, 'PRINTED', filter);
   const current = tab === 'UNPRINTED' ? unprinted : printed;
 
   const printers = usePrinters();
@@ -135,9 +167,11 @@ export const PopDirectLotLabelScreen = () => {
   }, [current.data, scannedLot, tab]);
   const ordered = useMemo(
     () =>
-      sortByTime(all, order, (lot) =>
-        isPrintedTab ? (lot.labelIssue?.lastIssuedAt ?? lot.postedAt) : lot.postedAt,
-      ),
+      order === 'location'
+        ? [...all].sort(byLocation)
+        : sortByTime(all, order, (lot) =>
+            isPrintedTab ? (lot.labelIssue?.lastIssuedAt ?? lot.postedAt) : lot.postedAt,
+          ),
     [all, order, isPrintedTab],
   );
   const rows = useMemo(
@@ -156,13 +190,13 @@ export const PopDirectLotLabelScreen = () => {
   const tableFitRef = useRef<HTMLDivElement>(null);
   const pageSize = useFitTableRows(tableFitRef, {
     fallback: 5,
-    resetKey: `${tab}|${order}|${query}|${String(printing.isRunning)}`,
+    resetKey: `${tab}|${order}|${query}|${JSON.stringify(filter)}|${String(printing.isRunning)}`,
   });
   const page = useClientPage(rows, pageSize);
 
   const chooseTab = (next: LabelState): void => {
     setTab(next);
-    setOrder(defaultOrderOf(next));
+    setOrder((previous) => (previous === 'location' ? previous : defaultOrderOf(next)));
     setSelected(new Set());
     setScanError(null);
     setQuery('');
@@ -192,6 +226,14 @@ export const PopDirectLotLabelScreen = () => {
     if (code === '' || plantId === null) return;
 
     const inView = all.find((lot) => lot.lotNo === code);
+    const applyScanFilter = (next: ScanFilter): void => {
+      setScanFilter(next);
+      setScannedLot(null);
+      setSelected(new Set());
+      setQuery('');
+      setScanError(null);
+      page.setPage(1);
+    };
 
     if (inView !== undefined) {
       setSelected((previous) =>
@@ -204,12 +246,30 @@ export const PopDirectLotLabelScreen = () => {
     }
 
     let found;
+    let location;
+    let isBatch = false;
 
     try {
-      found = await findDirectLot(client, plantId, code);
+      [found, location] = await Promise.all([
+        findDirectLot(client, plantId, code),
+        findLocation(client, code, warehouseId),
+      ]);
+      if (found === null && location === null) {
+        isBatch = await hasBatch(client, plantId, code, warehouseId);
+      }
     } catch {
       setQuery('');
       setScanError(t.search.lookupFailed);
+      return;
+    }
+
+    if (found === null && location !== null) {
+      applyScanFilter({ kind: 'location', ...location });
+      return;
+    }
+
+    if (found === null && isBatch) {
+      applyScanFilter({ kind: 'batch', batchNo: code });
       return;
     }
 
@@ -219,9 +279,11 @@ export const PopDirectLotLabelScreen = () => {
       return;
     }
 
+    setScanFilter(null);
+
     setTab(found.state);
     setScannedLot(found);
-    setOrder(defaultOrderOf(found.state));
+    setOrder((previous) => (previous === 'location' ? previous : defaultOrderOf(found.state)));
     setSelected(new Set([found.lot.lotId]));
     setScanError(null);
     setQuery(found.lot.lotNo);
@@ -280,7 +342,7 @@ export const PopDirectLotLabelScreen = () => {
       onToggle={toggle}
       fitRef={tableFitRef}
     />
-  ) : query.trim() !== '' ? (
+  ) : query.trim() !== '' || scanFilter !== null || chosenWarehouseId !== null ? (
     <PuEmpty
       icon="search"
       title={t.empty.searchTitle(isPrintedTab ? t.tabs.printed : t.tabs.unprinted)}
@@ -317,6 +379,32 @@ export const PopDirectLotLabelScreen = () => {
       <PuScreen className="pdl-body" actionBar={actionBar}>
         <PuStack fill>
           <PuSection className="pdl-top" grow={false}>
+            {isWarehouseTerminal ? null : (
+              <div className="pdl-wh">
+                <span className="pu-label" id="pdl-wh-label">
+                  {t.warehouse.label}
+                </span>
+                <PopSelect
+                  aria-labelledby="pdl-wh-label"
+                  placeholder={t.warehouse.all}
+                  value={chosenWarehouseId === null ? null : String(chosenWarehouseId)}
+                  disabled={isBusy || warehouses.isError}
+                  options={[
+                    { value: '', label: t.warehouse.all },
+                    ...plantWarehouses.map((warehouse) => ({
+                      value: String(warehouse.warehouseId),
+                      label: `${warehouse.warehouseCode} ${warehouse.warehouseName}`,
+                    })),
+                  ]}
+                  onChange={(value) => {
+                    setChosenWarehouseId(value === null || value === '' ? null : Number(value));
+                    setScanFilter(null);
+                    setSelected(new Set());
+                    page.setPage(1);
+                  }}
+                />
+              </div>
+            )}
             <div className="pdl-scan">
               <PuScanField
                 label={t.search.label}
@@ -333,6 +421,26 @@ export const PopDirectLotLabelScreen = () => {
                   void submitScan(value);
                 }}
               >
+                {scanFilter === null ? null : (
+                  <PuNote
+                    action={
+                      <PuButton
+                        size="sm"
+                        onClick={() => {
+                          setScanFilter(null);
+                          setSelected(new Set());
+                          page.setPage(1);
+                        }}
+                      >
+                        {t.search.clearFilter}
+                      </PuButton>
+                    }
+                  >
+                    {scanFilter.kind === 'location'
+                      ? t.search.locationFiltered(scanFilter.label)
+                      : t.search.batchFiltered(scanFilter.batchNo)}
+                  </PuNote>
+                )}
                 {query.trim() === '' ? null : (
                   <PuNote
                     action={
@@ -412,15 +520,21 @@ export const PopDirectLotLabelScreen = () => {
               <PuNote>{t.search.recentOnly(PRINTED_RECENT)}</PuNote>
             ) : null}
             {list}
-            <ListOrderFoot
-              className="pdl-foot"
-              order={order}
-              showOrder={rows.length > 0}
-              onOrder={(next) => {
-                setOrder(next);
-                page.setPage(1);
-              }}
-            >
+            <div className="lo-foot pdl-foot">
+              {rows.length > 0 ? (
+                <PuSeg<DirectOrder>
+                  label={orderText.label}
+                  value={order}
+                  options={(['newest', 'oldest', 'location'] as const).map((each) => ({
+                    value: each,
+                    label: each === 'location' ? t.order.location : orderText[each],
+                  }))}
+                  onChange={(next) => {
+                    setOrder(next);
+                    page.setPage(1);
+                  }}
+                />
+              ) : null}
               <PuPager
                 label={t.table.label}
                 total={page.total}
@@ -428,7 +542,7 @@ export const PopDirectLotLabelScreen = () => {
                 pages={page.pages}
                 onPage={page.setPage}
               />
-            </ListOrderFoot>
+            </div>
           </PuSection>
         </PuStack>
       </PuScreen>
@@ -541,8 +655,8 @@ const DirectLotTable = ({
                   <span className="pdl-one">{lot.item.itemName}</span>
                 </td>
                 <td className="fit mid">{formatBaseQty(lot.labelQty, lot.uomCode)}</td>
-                <td title={lot.place ?? ''}>
-                  <span className="pdl-one">{lot.place ?? '—'}</span>
+                <td title={currentPlaceOf(lot) ?? ''}>
+                  <span className="pdl-one">{currentPlaceOf(lot) ?? '—'}</span>
                 </td>
                 <td className="fit mid">{shortAt(lot.postedAt)}</td>
                 {isPrinted ? (

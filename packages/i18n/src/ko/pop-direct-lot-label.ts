@@ -8,13 +8,23 @@ export const popDirectLotLabel = {
     printed: '재발행',
   },
   search: {
-    label: 'LOT 번호',
+    label: 'LOT / 위치 / 등록 번호',
     filtered: (query: string) => `「${query}」(으)로 찾은 결과입니다.`,
     clearFilter: '전체 삭제',
-    notDirect: '재고 직접 등록 LOT이 아닙니다. 입하·생산으로 만든 LOT은 원래 화면에서 발행하세요.',
+    notDirect:
+      '직접 등록 LOT, 위치, 등록 번호 어디에도 없습니다. 입하·생산으로 만든 LOT은 원래 화면에서 발행하세요.',
+    locationFiltered: (label: string) => `위치 「${label}」와 그 아래 위치의 LOT만 보입니다.`,
+    batchFiltered: (batchNo: string) => `등록 번호 「${batchNo}」의 LOT만 보입니다.`,
     lookupFailed: 'LOT을 찾지 못했습니다. 연결을 확인한 뒤 다시 스캔하세요.',
     recentOnly: (count: number) =>
       `최근 발행 ${String(count)}건만 보입니다. 더 오래된 LOT은 라벨을 스캔하세요.`,
+  },
+  warehouse: {
+    label: '창고',
+    all: '전체 창고',
+  },
+  order: {
+    location: '위치순',
   },
   lotType: {
     MATERIAL: '자재',
