@@ -15,8 +15,20 @@ import type { RecordedItem } from './queries';
 const t = messages.materialInputScan.cancelInput;
 
 const RECORDS: RecordedItem[] = [
-  { materialConsumptionId: 31, qty: 20, uomId: 1, occurredAt: '2026-12-08T09:00:00+07:00' },
-  { materialConsumptionId: 32, qty: 5, uomId: 1, occurredAt: '2026-12-08T09:10:00+07:00' },
+  {
+    materialConsumptionId: 31,
+    qty: 20,
+    uomId: 1,
+    occurredAt: '2026-12-08T09:00:00+07:00',
+    isServerMade: false,
+  },
+  {
+    materialConsumptionId: 32,
+    qty: 5,
+    uomId: 1,
+    occurredAt: '2026-12-08T09:10:00+07:00',
+    isServerMade: false,
+  },
 ];
 
 interface Sent {
@@ -41,8 +53,7 @@ const render = (options: { status?: number; record?: RecordedItem; isOnline?: bo
                     scope: 'field',
                     field: 'materialConsumptionId',
                     code: 'STATE_LOCKED',
-                    message:
-                      '이 투입 뒤에 실적이 등록돼 취소할 수 없습니다 — 자재 반납으로 처리하세요.',
+                    message: '작업이 진행 중일 때만 투입을 취소할 수 있습니다.',
                   },
                 ],
               },
@@ -125,9 +136,7 @@ describe('투입 취소 창 (omf-all-around#479)', () => {
     await userEvent.click(submit());
 
     expect(
-      await screen.findByText(
-        '이 투입 뒤에 실적이 등록돼 취소할 수 없습니다 — 자재 반납으로 처리하세요.',
-      ),
+      await screen.findByText('작업이 진행 중일 때만 투입을 취소할 수 있습니다.'),
     ).toBeInTheDocument();
     expect(onCancelled).not.toHaveBeenCalled();
   });

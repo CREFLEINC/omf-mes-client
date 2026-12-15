@@ -193,7 +193,7 @@ export const materialInputScan = {
     reasons: { WRONG_LOT: '잘못된 LOT', WRONG_QTY: '잘못된 수량', OTHER: '기타' },
     remarks: '사유 내용',
     remarksPlaceholder: '사유 내용을 입력하세요',
-    hint: '작업 중이고 실적 등록 전인 투입만 취소할 수 있습니다. 실적 등록 후에는 자재 반납으로 처리해 주세요.',
+    hint: '작업 중이면 실적을 등록한 뒤에도 투입을 취소할 수 있습니다.',
     submit: '투입 취소',
     close: '닫기',
     done: (item: string): string => `${item} 투입을 취소했습니다.`,
