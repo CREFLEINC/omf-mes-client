@@ -1,6 +1,14 @@
 import { Button } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useState } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 
 import { DatePicker } from '../../patterns/date-picker';
 import {
@@ -76,21 +84,69 @@ const SelectCell = ({
   );
 };
 
+const useWrappedRow = (): { rowRef: RefObject<HTMLDivElement | null>; isWrapped: boolean } => {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [isWrapped, setIsWrapped] = useState(false);
+  useLayoutEffect(() => {
+    const row = rowRef.current;
+    if (row === null || typeof ResizeObserver === 'undefined') return;
+    const measure = (): void => {
+      const style = window.getComputedStyle(row);
+      const children = [...row.children].filter(
+        (child): child is HTMLElement => child instanceof HTMLElement && child.offsetWidth > 0,
+      );
+      const gap = parseFloat(style.columnGap) || 0;
+      const needed =
+        children.reduce((sum, child) => sum + child.offsetWidth, 0) +
+        gap * Math.max(children.length - 1, 0);
+      const available =
+        row.clientWidth -
+        (parseFloat(style.paddingLeft) || 0) -
+        (parseFloat(style.paddingRight) || 0);
+      setIsWrapped(needed > available);
+    };
+    const resize = new ResizeObserver(measure);
+    const watch = (): void => {
+      resize.disconnect();
+      resize.observe(row);
+      for (const child of row.children) resize.observe(child);
+      measure();
+    };
+    const mutation = new MutationObserver(watch);
+    mutation.observe(row, { childList: true });
+    watch();
+    return () => {
+      resize.disconnect();
+      mutation.disconnect();
+    };
+  }, []);
+  return { rowRef, isWrapped };
+};
+
 export interface FilterBarProps {
   applied: PendingFilters;
   defaults: PendingFilters;
   severity: DispositionLookup;
   onApply: (filters: PendingFilters) => void;
   onReset: () => void;
+  leading?: ReactNode;
 }
 
 type HiddenKey = 'severityCode' | 'sourceCode';
 
-export const FilterBar = ({ applied, defaults, severity, onApply, onReset }: FilterBarProps) => {
+export const FilterBar = ({
+  applied,
+  defaults,
+  severity,
+  onApply,
+  onReset,
+  leading,
+}: FilterBarProps) => {
   const t = messages.dispositionDecision;
   const fromId = useId();
   const toId = useId();
   const more = useFilterMore();
+  const { rowRef, isWrapped } = useWrappedRow();
   const [draft, setDraft] = useState<PendingFilters>(applied);
   const { from, to, itemId, severityCode, statusCode, sourceCode } = applied;
 
@@ -127,8 +183,13 @@ export const FilterBar = ({ applied, defaults, severity, onApply, onReset }: Fil
 
   return (
     <div className="disposition-filter-wrap">
-      <div className="filter-bar disposition-filter">
-        <div className="field-cell">
+      <div
+        ref={rowRef}
+        className="filter-bar disposition-filter"
+        data-wrapped={isWrapped ? 'true' : undefined}
+      >
+        {leading}
+        <div className="field-cell disposition-filter-date">
           <label className="field-label" htmlFor={fromId}>
             {t.fields.openedFrom}
           </label>
@@ -140,7 +201,7 @@ export const FilterBar = ({ applied, defaults, severity, onApply, onReset }: Fil
             onChange={(value) => setDraft((current) => ({ ...current, from: value ?? '' }))}
           />
         </div>
-        <div className="field-cell">
+        <div className="field-cell disposition-filter-date">
           <label className="field-label" htmlFor={toId}>
             {t.fields.openedTo}
           </label>
@@ -152,7 +213,7 @@ export const FilterBar = ({ applied, defaults, severity, onApply, onReset }: Fil
             onChange={(value) => setDraft((current) => ({ ...current, to: value ?? '' }))}
           />
         </div>
-        <div className="field-cell">
+        <div className="field-cell disposition-filter-item">
           <ItemFilterField
             value={draft.itemId}
             onChange={(value) => setDraft((current) => ({ ...current, itemId: value }))}

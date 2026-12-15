@@ -7369,20 +7369,6 @@ dialog.routing-history-dialog {
   }
 }
 
-.quality-approval-type-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-  box-shadow: inset 0 -1px 0 var(--outline-variant);
-}
-
-.quality-approval-type-bar > .quality-approval-type-tabs {
-  flex: 1;
-  gap: 0;
-  min-width: 0;
-}
-
 .quality-approval-type-tabs [role='tablist'] {
   gap: 0;
   padding: 0;
@@ -7606,18 +7592,20 @@ dialog.routing-history-dialog {
   min-width: 7rem;
 }
 
-.po-board-filter
-  .filter-bar.disposition-filter:not(.disposition-filter-detail)
-  > .field-cell:nth-child(-n + 2) {
+.po-board-filter .filter-bar.disposition-filter > .disposition-filter-date {
   flex-basis: 11rem;
   min-width: 9.5rem;
 }
 
-.po-board-filter
-  .filter-bar.disposition-filter:not(.disposition-filter-detail)
-  > .field-cell:nth-child(3) {
+.po-board-filter .filter-bar.disposition-filter > .disposition-filter-item {
   flex-basis: 14rem;
   min-width: 11rem;
+}
+
+.pane.po-board-filter .filter-bar.disposition-filter > .field-cell.field-cell-unlabeled {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: none;
 }
 
 .po-board-filter .filter-bar.disposition-filter > .disposition-filter-actions {
@@ -35025,6 +35013,23 @@ body:has(
 .pane.po-board-filter .filter-bar.disposition-filter > .disposition-filter-actions {
   align-self: flex-end;
   margin-top: 0;
+}
+
+.pane.po-board-filter .filter-bar.disposition-filter[data-wrapped]::after {
+  content: '';
+  flex-basis: 100%;
+  order: 1;
+  height: 0;
+}
+
+.pane.po-board-filter .filter-bar.disposition-filter[data-wrapped] > .disposition-filter-actions,
+.pane.po-board-filter .filter-bar.disposition-filter[data-wrapped] > .filter-view-tools {
+  margin-top: var(--space-3);
+}
+
+.pane.po-board-filter .filter-bar.disposition-filter[data-wrapped] > .disposition-filter-actions {
+  order: 2;
+  margin-left: 0;
 }
 
 .pane.po-board-filter .disposition-filter-actions > .filter-actions {
