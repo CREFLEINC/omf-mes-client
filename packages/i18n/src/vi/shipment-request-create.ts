@@ -189,9 +189,11 @@ export const shipmentRequestCreate: Translated<typeof ko.shipmentRequestCreate> 
     inspectionSkipped: (count: number): string => `Bỏ qua kiểm tra ${String(count)} dòng`,
   },
   inspectionOff: {
-    title: 'Tắt kiểm tra xuất hàng',
-    description:
-      'Mặt hàng này có tiêu chuẩn kiểm tra OQC. Nếu tắt kiểm tra, hàng sẽ được xuất mà không có yêu cầu kiểm tra.',
+    title: 'Bỏ qua kiểm tra xuất hàng',
+    description: [
+      'Mặt hàng này thuộc đối tượng kiểm tra xuất hàng (OQC).',
+      'Nếu bỏ qua kiểm tra, hàng sẽ được xuất mà không có yêu cầu kiểm tra. Bạn có muốn tiếp tục không?',
+    ],
     cancel: 'Hủy',
     confirm: 'Tắt kiểm tra',
   },

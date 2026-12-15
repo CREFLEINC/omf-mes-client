@@ -362,7 +362,7 @@ export const LineTable = ({
     {
       key: 'shippingInspectionRequired',
       header: t.dialog.inspection,
-      align: 'start',
+      align: 'center',
       width: WIDTH.inspection,
       render: inspectionCell,
     },
@@ -413,7 +413,7 @@ export const LineTable = ({
     {
       key: 'availableQty',
       header: t.lineTable.availableQty,
-      align: 'end',
+      align: 'center',
       width: WIDTH.availableQty,
       render: (row) =>
         describeAvailableQty(

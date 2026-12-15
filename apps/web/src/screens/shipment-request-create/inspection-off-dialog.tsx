@@ -27,6 +27,8 @@ export const InspectionOffDialog = ({ onCancel, onConfirm }: InspectionOffDialog
       </>
     }
   >
-    <p>{t.description}</p>
+    {t.description.map((line) => (
+      <p key={line}>{line}</p>
+    ))}
   </Dialog>
 );

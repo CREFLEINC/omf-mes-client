@@ -180,8 +180,11 @@ export const shipmentRequestCreate = {
     inspectionSkipped: (count: number): string => `검사 생략 ${String(count)}줄`,
   },
   inspectionOff: {
-    title: '출하검사 끄기',
-    description: 'OQC 검사 기준이 있는 품목입니다. 검사를 끄면 검사 의뢰 없이 출하됩니다.',
+    title: '출하 검사 생략',
+    description: [
+      '해당 품목은 출하검사(OQC) 대상입니다.',
+      '검사를 생략하면 검사 의뢰 없이 출하가 진행됩니다. 계속하시겠습니까?',
+    ],
     cancel: '취소',
     confirm: '검사 끄기',
   },
