@@ -31,7 +31,7 @@ const WIDTH = {
   rowActions: '64px',
 } as const;
 
-export const SHIPPABLE_ITEM_TYPES = ['FINISHED', 'SEMI_FINISHED'] as const;
+export const SHIPPABLE_ITEM_TYPES = ['FINISHED', 'SEMI_FINISHED', 'MERCHANDISE'] as const;
 
 const STANDALONE_WIDTH = {
   item: '296px',

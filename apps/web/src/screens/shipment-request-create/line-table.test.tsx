@@ -167,7 +167,7 @@ describe('LineTable — 단독 생성', () => {
     expect(screen.getByLabelText(t.lineTable.requestedQtyLabel(1))).toBeInTheDocument();
   });
 
-  it('품목 선택지는 제품 · 반제품만 묻는다', async () => {
+  it('품목 선택지는 제품 · 반제품 · 상품만 묻는다', async () => {
     const urls: string[] = [];
     render(
       <LineTable
@@ -192,7 +192,7 @@ describe('LineTable — 단독 생성', () => {
       const itemQuery = urls.find((url) => url.includes('/mdm/items'));
       expect(itemQuery).toBeDefined();
       expect(new URL(itemQuery ?? '').searchParams.get('itemTypeCode')).toBe(
-        'FINISHED,SEMI_FINISHED',
+        'FINISHED,SEMI_FINISHED,MERCHANDISE',
       );
     });
   });
