@@ -31,6 +31,7 @@ const LIST_ROOTS = [
   ['pqc-inspection'],
   ['parts-iqc-inspection'],
   ['inspection-history'],
+  ['iqc-inbound-lot', 'result'],
 ] as const;
 
 export const manualInspectionKeys = {
@@ -255,15 +256,17 @@ export const useRefreshInspectionLists = (): (() => Promise<unknown>) => {
     Promise.all(LIST_ROOTS.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 };
 
-export const uploadRequestFiles = async (
+export const uploadResultFiles = async (
   client: Client,
-  inspectionRequestId: number,
+  inspectionResultId: number | null,
   files: readonly File[],
 ): Promise<boolean> => {
+  if (files.length === 0) return true;
+  if (inspectionResultId === null) return false;
   for (const file of files) {
     const form = new FormData();
-    form.append('targetTypeCode', 'INSPECTION_REQUEST');
-    form.append('targetId', String(inspectionRequestId));
+    form.append('targetTypeCode', 'INSPECTION_RESULT');
+    form.append('targetId', String(inspectionResultId));
     form.append('file', file);
     try {
       const result = await client.POST('/app/attachments', {

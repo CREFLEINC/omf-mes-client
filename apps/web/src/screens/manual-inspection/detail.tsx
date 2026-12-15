@@ -54,6 +54,8 @@ export const ManualInspectionDetail = ({
   const data = request.data;
   const result = data?.results?.[0] ?? null;
   const resultId = result?.inspectionResultId ?? null;
+  const owner =
+    resultId === null ? undefined : { type: 'INSPECTION_RESULT' as const, id: resultId };
   const full = useQuery({
     queryKey: ['iqc-inbound-lot', 'result', resultId ?? 0] as const,
     enabled: resultId !== null,
@@ -257,6 +259,7 @@ export const ManualInspectionDetail = ({
                   <section className="detail-section">
                     <InboundAttachmentTable
                       inspectionRequestId={inspectionRequestId}
+                      owner={owner}
                       lots={NO_LOTS}
                       uomCode={uomCode}
                       canLink={false}
@@ -264,6 +267,7 @@ export const ManualInspectionDetail = ({
                         cancelled ? undefined : (
                           <UploadWithLotsButton
                             inspectionRequestId={inspectionRequestId}
+                            owner={owner}
                             lots={NO_LOTS}
                             uomCode={uomCode}
                           />

@@ -84,13 +84,23 @@ export const hasFileOnLots = (
   return rows.some((row) => row.lotNos.some((lotNo) => lotNos.includes(lotNo)));
 };
 
+export interface AttachmentOwner {
+  type: 'INSPECTION_REQUEST' | 'INSPECTION_RESULT';
+  id: number;
+}
+
+const ownerOf = (inspectionRequestId: number, owner?: AttachmentOwner): AttachmentOwner =>
+  owner ?? { type: 'INSPECTION_REQUEST', id: inspectionRequestId };
+
 export const useLotAttachments = (
   inspectionRequestId: number,
   lots: readonly InspectionLotForward[],
+  owner?: AttachmentOwner,
 ) => {
   const { client } = useApiClient();
-  const targets: { type: 'LOT' | 'INSPECTION_REQUEST'; id: number; lotNo: string | null }[] = [
-    { type: 'INSPECTION_REQUEST', id: inspectionRequestId, lotNo: null },
+  const self = ownerOf(inspectionRequestId, owner);
+  const targets: { type: AttachmentOwner['type'] | 'LOT'; id: number; lotNo: string | null }[] = [
+    { type: self.type, id: self.id, lotNo: null },
     ...lots.map((lot) => ({ type: 'LOT' as const, id: lot.lotId, lotNo: lot.lotNo })),
   ];
   const queries = useQueries({
@@ -141,7 +151,9 @@ export const InboundAttachmentTable = ({
   requestLabel = '-',
   staged,
   followMatch = false,
+  owner,
 }: {
+  owner?: AttachmentOwner;
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
   uomCode: string;
@@ -160,7 +172,7 @@ export const InboundAttachmentTable = ({
   followMatch?: boolean;
 }) => {
   const { client } = useApiClient();
-  const list = useLotAttachments(inspectionRequestId, lots);
+  const list = useLotAttachments(inspectionRequestId, lots, owner);
   const [notice, setNotice] = useState<string | null>(null);
   const [linking, setLinking] = useState<{
     file: LinkTarget;
@@ -557,7 +569,11 @@ export const useStagedAttachments = (
         }
         const targets =
           remainingTargets.current.get(file) ??
-          uploadTargetsOf(lots, inspectionRequestId, perFile ? (fileLots[index] ?? []) : lotIds);
+          uploadTargetsOf(
+            lots,
+            ownerOf(inspectionRequestId),
+            perFile ? (fileLots[index] ?? []) : lotIds,
+          );
         const notDone = await postToTargets(client, file, targets);
         if (notDone.length === 0) {
           remainingTargets.current.delete(file);
@@ -568,7 +584,7 @@ export const useStagedAttachments = (
         }
       }
     } finally {
-      await invalidateAttachmentLists(queryClient, inspectionRequestId, lots);
+      await invalidateAttachmentLists(queryClient, ownerOf(inspectionRequestId), lots);
       setFiles(left);
       setFileLotsState(leftLots);
       uploadingRef.current = false;
@@ -656,7 +672,9 @@ export const UploadWithLotsButton = ({
   initialLotIds = [],
   lotRequired = false,
   disabled = false,
+  owner,
 }: {
+  owner?: AttachmentOwner;
   inspectionRequestId: number;
   lots: readonly InspectionLotForward[];
   uomCode: string;
@@ -671,7 +689,7 @@ export const UploadWithLotsButton = ({
   const [uploading, setUploading] = useState(false);
 
   const upload = async (files: readonly File[], lotIds: readonly number[]): Promise<void> => {
-    const targets = uploadTargetsOf(lots, inspectionRequestId, lotIds);
+    const targets = uploadTargetsOf(lots, ownerOf(inspectionRequestId, owner), lotIds);
     setUploading(true);
     let ok = true;
     try {
@@ -682,7 +700,7 @@ export const UploadWithLotsButton = ({
         }
       }
     } finally {
-      await invalidateAttachmentLists(queryClient, inspectionRequestId, lots);
+      await invalidateAttachmentLists(queryClient, ownerOf(inspectionRequestId, owner), lots);
       setUploading(false);
     }
     toast.show(
@@ -694,7 +712,14 @@ export const UploadWithLotsButton = ({
 
   return (
     <>
-      <DirectAttachButton primary onPick={setPending} disabled={disabled || uploading} />
+      <DirectAttachButton
+        primary
+        onPick={(files) => {
+          if (owner !== undefined && lots.length === 0) void upload(files, []);
+          else setPending(files);
+        }}
+        disabled={disabled || uploading}
+      />
       {pending === null ? null : (
         <LinkLotsDialog
           file={{ attachmentId: null, fileName: pending.map((file) => file.name).join(', ') }}
@@ -763,17 +788,17 @@ export const DirectAttachButton = ({
   );
 };
 
-type UploadTarget = { type: 'LOT' | 'INSPECTION_REQUEST'; id: number };
+type UploadTarget = { type: 'LOT' | AttachmentOwner['type']; id: number };
 
 /** 고른 LOT 마다, 고른 LOT 이 없으면 검사 의뢰(검사 건 전체)에 올린다. */
 const uploadTargetsOf = (
   lots: readonly InspectionLotForward[],
-  inspectionRequestId: number,
+  owner: AttachmentOwner,
   chosen: readonly number[],
 ): UploadTarget[] => {
   const matched = lots.map((lot) => lot.lotId).filter((id) => chosen.includes(id));
   return matched.length === 0
-    ? [{ type: 'INSPECTION_REQUEST', id: inspectionRequestId }]
+    ? [{ type: owner.type, id: owner.id }]
     : matched.map((lotId) => ({ type: 'LOT', id: lotId }));
 };
 
@@ -804,13 +829,11 @@ const postToTargets = async (
 
 const invalidateAttachmentLists = (
   queryClient: ReturnType<typeof useQueryClient>,
-  inspectionRequestId: number,
+  owner: AttachmentOwner,
   lots: readonly InspectionLotForward[],
 ): Promise<unknown> =>
   Promise.all([
-    queryClient.invalidateQueries({
-      queryKey: attachmentKeys.list('INSPECTION_REQUEST', inspectionRequestId),
-    }),
+    queryClient.invalidateQueries({ queryKey: attachmentKeys.list(owner.type, owner.id) }),
     ...lots.map((lot) =>
       queryClient.invalidateQueries({ queryKey: attachmentKeys.list('LOT', lot.lotId) }),
     ),
