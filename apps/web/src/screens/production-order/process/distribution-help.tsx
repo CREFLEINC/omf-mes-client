@@ -1,4 +1,7 @@
 import { Button, Dialog } from '@crefle/web-ui';
+import { messages } from '@omf-mes/i18n';
+
+const t = messages.erpWoDistribution.help;
 
 const Marker = ({ n }: { n: number }) => (
   <span className="dist-help-marker" aria-hidden="true">
@@ -6,33 +9,27 @@ const Marker = ({ n }: { n: number }) => (
   </span>
 );
 
-const STEPS = ['조건 입력', '미리보기 확인', '분배안 적용', '계획 저장'] as const;
+const STEPS = t.steps;
 
-const LEGEND = [
-  ['칸 수량', '직접 고칠 수 있습니다.'],
-  ['/ 780', '그 교대의 최대 생산 가능 수량입니다.'],
-  ['회색 칸', '다른 W/O 계획이 있어 분배하지 않습니다.'],
-  ['빗금 칸', '휴일이라 분배하지 않습니다.'],
-  ['일 합계', '그 날 분배한 수량의 합입니다.'],
-] as const;
+const LEGEND = t.legend;
 
 export const DistributionHelp = ({ onClose }: { onClose: () => void }) => (
   <Dialog
     className="dialog-icon-help"
     open
     size="lg"
-    title="자동 분배 도움말"
+    title={t.title}
     onClose={onClose}
     footer={
       <Button variant="outlined" onClick={onClose}>
-        닫기
+        {t.close}
       </Button>
     }
   >
     <div className="dist-help">
       <section aria-labelledby="dist-help-order">
-        <h3 id="dist-help-order">사용 순서</h3>
-        <ol className="dist-help-steps" aria-label="사용 순서">
+        <h3 id="dist-help-order">{t.order}</h3>
+        <ol className="dist-help-steps" aria-label={t.order}>
           {STEPS.map((step) => (
             <li key={step}>{step}</li>
           ))}
@@ -40,15 +37,15 @@ export const DistributionHelp = ({ onClose }: { onClose: () => void }) => (
       </section>
 
       <section aria-labelledby="dist-help-read">
-        <h3 id="dist-help-read">미리보기 읽는 법</h3>
+        <h3 id="dist-help-read">{t.read}</h3>
         <div className="dist-help-figure">
           <table className="dist-calendar-table dist-help-sample" aria-hidden="true">
             <thead>
               <tr>
-                <th>교대</th>
-                <th>12-02 수</th>
-                <th>12-03 목</th>
-                <th>12-06 일</th>
+                <th>{t.shift}</th>
+                {t.sampleDates.map((date) => (
+                  <th key={date}>{date}</th>
+                ))}
               </tr>
             </thead>
             <tbody>
@@ -78,7 +75,7 @@ export const DistributionHelp = ({ onClose }: { onClose: () => void }) => (
                 </td>
                 <td className="is-holiday">
                   <span className="dist-cell-holiday">
-                    휴일
+                    {t.holiday}
                     <Marker n={4} />
                   </span>
                 </td>
@@ -86,7 +83,7 @@ export const DistributionHelp = ({ onClose }: { onClose: () => void }) => (
             </tbody>
             <tfoot>
               <tr>
-                <th>일 합계</th>
+                <th>{t.dayTotal}</th>
                 <td>
                   <span className="dist-calendar-total">
                     300 EA

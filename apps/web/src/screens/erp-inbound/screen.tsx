@@ -21,7 +21,9 @@ import { describeLoadError, LoadErrorBanner } from '../../patterns/load-error-ba
 import { formatDateTime } from '../integration-sync/message-status';
 import {
   isRunFinished,
+  laneNameOf,
   SYNC_RESULT,
+  tableNameOf,
   toSyncStateView,
   useRequestSyncRun,
   useSyncTables,
@@ -125,12 +127,18 @@ export const ErpInboundScreen = () => {
       header: t.table.name,
       width: '112px',
       render: (item) => (
-        <CutHint className="cut-hint-text" text={item.name}>
-          {item.name}
+        <CutHint className="cut-hint-text" text={tableNameOf(item)}>
+          {tableNameOf(item)}
         </CutHint>
       ),
     },
-    { key: 'laneName', header: t.table.lane, align: 'center', width: '88px' },
+    {
+      key: 'laneName',
+      header: t.table.lane,
+      align: 'center',
+      width: '88px',
+      render: laneNameOf,
+    },
     {
       key: 'state',
       header: t.table.state,
@@ -183,7 +191,7 @@ export const ErpInboundScreen = () => {
           loading={
             item.requestedAt !== null || (run.isPending && run.variables === item.interfaceCode)
           }
-          aria-label={t.actions.runNowRow(item.name)}
+          aria-label={t.actions.runNowRow(tableNameOf(item))}
           onClick={() => {
             requestRun(item);
           }}
@@ -264,7 +272,7 @@ export const ErpInboundScreen = () => {
 
 const finishedToast = (item: SyncTableStatus) => {
   if (item.lastStatusCode === SYNC_RESULT.failed) {
-    return { variant: 'error' as const, description: t.finished.failed(item.name) };
+    return { variant: 'error' as const, description: t.finished.failed(tableNameOf(item)) };
   }
 
   const applied = item.lastAppliedCount ?? 0;
@@ -273,7 +281,10 @@ const finishedToast = (item: SyncTableStatus) => {
   return failed > 0
     ? {
         variant: 'warning' as const,
-        description: t.finished.withFailures(item.name, applied, failed),
+        description: t.finished.withFailures(tableNameOf(item), applied, failed),
       }
-    : { variant: 'success' as const, description: t.finished.succeeded(item.name, applied) };
+    : {
+        variant: 'success' as const,
+        description: t.finished.succeeded(tableNameOf(item), applied),
+      };
 };

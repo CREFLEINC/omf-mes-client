@@ -1,7 +1,8 @@
-import { AlertBanner, Button, Checkbox, DatePicker, Icon, TextField } from '@crefle/web-ui';
+import { AlertBanner, Button, Checkbox, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,

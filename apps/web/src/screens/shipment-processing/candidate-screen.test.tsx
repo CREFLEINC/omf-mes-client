@@ -8,6 +8,7 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
+import { pickDate } from '../../test/date-picker';
 import {
   ShipmentProcessingCandidateScreen,
   toShipmentDetailScreenState,
@@ -294,7 +295,7 @@ const recordingFetch = (
 };
 
 const searchAndSelect = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
-  await user.type(screen.getByLabelText('출하일 시작'), '2026-08-24');
+  await pickDate(user, screen.getByLabelText('출하일 시작'), '2026-08-24');
   await user.click(screen.getByRole('button', { name: '조회' }));
   await user.click(await screen.findByRole('button', { name: 'SYN-SR-501 선택' }));
 };

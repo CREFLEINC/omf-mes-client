@@ -24,6 +24,10 @@ import { hasAnyFilter, LIST_PAGE_SIZES, type ListPageSize } from './filters';
 import type { PageView } from './pagination';
 import type { CodeGroup, CodeGroupFilters } from './types';
 
+/** 베트남어 화면은 그룹 코드 번역표를 쓰고, 없으면 등록 이름(omf-all-around#501). */
+const groupLabel = (row: { groupCode: string; groupName: string }): string =>
+  messages.codeGroupNames[row.groupCode] ?? row.groupName;
+
 const t = messages.commonCode;
 
 export const EMPTY_CODE_GROUP_FILTERS: CodeGroupFilters = { q: '', includeInactive: false };
@@ -81,8 +85,8 @@ export const CodeGroupListPane = ({
       header: t.codeGroup.fields.groupName,
       render: (row) => (
         <UsageName isActive={row.isActive}>
-          <CutHint className="cut-hint-text" text={row.groupName}>
-            {row.groupName}
+          <CutHint className="cut-hint-text" text={groupLabel(row)}>
+            {groupLabel(row)}
           </CutHint>
         </UsageName>
       ),

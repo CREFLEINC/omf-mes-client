@@ -1,9 +1,9 @@
-import type { ProductionOrderFact } from '../types';
 import { Button, Chip, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import type { ProductionOrderFact } from '../types';
 import { AdjustableNativeTable } from './adjustable-table';
 import { AssignEditor, type AssignRowHandle } from './assign-editor';
 import { MoldBulkApply, type MoldBulkLine } from './mold-bulk-apply';
@@ -114,7 +114,7 @@ export const AssignStep = ({
     return [...counts.entries()].map(([id, count]) => ({
       id,
       count,
-      name: lineNameOf?.(Number(id)) ?? `라인 ${id}`,
+      name: lineNameOf?.(Number(id)) ?? messages.erpWoAssign.moldBulk.lineFallback(id),
     }));
   };
   const applyMoldToLine = (lineId: string, mold: { id: string; label: string }): number => {

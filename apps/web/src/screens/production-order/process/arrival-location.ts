@@ -1,4 +1,5 @@
 import type { components } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
@@ -32,7 +33,7 @@ export const useWarehouseArrival = (warehouseId: number | undefined) => {
         );
         items.push(...data.items.filter((item) => item.warehouseId === warehouseId));
         if (page * data.page.size >= data.page.total) break;
-        if (data.items.length === 0) throw new Error('입고 위치 목록을 모두 확인하지 못했습니다.');
+        if (data.items.length === 0) throw new Error(messages.erpWoAssign.arrival.incomplete);
       }
       return { ...warehouseArrival(items), items };
     },

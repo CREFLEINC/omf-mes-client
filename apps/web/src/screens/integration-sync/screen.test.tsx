@@ -11,9 +11,18 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
+import { pickDate } from '../../test/date-picker';
 import { messageRow, messageRowFixtures } from './fixtures';
 import { statusName } from './message-labels';
 import { IntegrationSyncScreen } from './screen';
+
+const clearDate = async (
+  user: ReturnType<typeof userEvent.setup>,
+  trigger: HTMLElement,
+): Promise<void> => {
+  await user.click(trigger);
+  await user.click(screen.getByRole('button', { name: '지우기' }));
+};
 
 const ROUTE = '/master-data/integration-sync';
 const LIST_PATH = '/integration/messages';
@@ -189,8 +198,7 @@ describe('IntegrationSyncScreen — 기간 필수 조회', () => {
     const { requests, user } = renderScreen([listRoute()], '?from=2026-08-01&to=2026-08-06');
     await screen.findByText('SAMPLE-KEY-0001');
 
-    await user.clear(screen.getByLabelText('연동 시작일'));
-    await user.type(screen.getByLabelText('연동 시작일'), '2026-07-20');
+    await pickDate(user, screen.getByLabelText('연동 시작일'), '2026-07-20');
     await user.click(screen.getByRole('button', { name: '조회' }));
 
     expect(currentLocation()).toContain('from=2026-07-20');
@@ -203,7 +211,7 @@ describe('IntegrationSyncScreen — 기간 필수 조회', () => {
     const { requests, user } = renderScreen([listRoute()], '?from=2026-08-01&to=2026-08-06');
     await screen.findByText('SAMPLE-KEY-0001');
 
-    await user.clear(screen.getByLabelText('연동 시작일'));
+    await clearDate(user, screen.getByLabelText('연동 시작일'));
 
     const searchButton = screen.getByRole('button', { name: '조회' });
     expect(searchButton).toBeDisabled();
@@ -219,8 +227,7 @@ describe('IntegrationSyncScreen — 기간 필수 조회', () => {
     const { user } = renderScreen([listRoute()], '?from=2026-08-01&to=2026-08-06');
     await screen.findByText('SAMPLE-KEY-0001');
 
-    await user.clear(screen.getByLabelText('연동 종료일'));
-    await user.type(screen.getByLabelText('연동 종료일'), '2026-07-01');
+    await pickDate(user, screen.getByLabelText('연동 종료일'), '2026-07-01');
 
     const searchButton = screen.getByRole('button', { name: '조회' });
     expect(searchButton).toBeDisabled();

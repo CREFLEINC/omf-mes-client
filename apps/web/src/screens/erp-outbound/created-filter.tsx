@@ -1,7 +1,8 @@
-import { Button, Chip, TextField } from '@crefle/web-ui';
+import { Button, Chip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import { validatePeriod, type PeriodInput } from '../integration-sync/period';
 import { presetOf, presetPeriod, type CreatedPreset } from './created-period';
 
@@ -74,26 +75,36 @@ export const CreatedFilter = ({ title, applied, today, onApply }: CreatedFilterP
             if (!isBlank && reason === null) onApply(draft);
           }}
         >
-          <TextField
-            id={`${fieldId}-from`}
-            type="date"
-            label={t.created.from}
-            value={draft.from}
-            onChange={(event) => {
-              setChoice('custom');
-              setDraft((current) => ({ ...current, from: event.target.value }));
-            }}
-          />
-          <TextField
-            id={`${fieldId}-to`}
-            type="date"
-            label={t.created.to}
-            value={draft.to}
-            onChange={(event) => {
-              setChoice('custom');
-              setDraft((current) => ({ ...current, to: event.target.value }));
-            }}
-          />
+          <div className="field-cell">
+            <label className="field-label" htmlFor={`${fieldId}-from`}>
+              {t.created.from}
+            </label>
+            <DatePicker
+              id={`${fieldId}-from`}
+              clearable
+              placeholder={messages.common.selectDate}
+              value={draft.from === '' ? null : draft.from}
+              onChange={(value) => {
+                setChoice('custom');
+                setDraft((current) => ({ ...current, from: value ?? '' }));
+              }}
+            />
+          </div>
+          <div className="field-cell">
+            <label className="field-label" htmlFor={`${fieldId}-to`}>
+              {t.created.to}
+            </label>
+            <DatePicker
+              id={`${fieldId}-to`}
+              clearable
+              placeholder={messages.common.selectDate}
+              value={draft.to === '' ? null : draft.to}
+              onChange={(value) => {
+                setChoice('custom');
+                setDraft((current) => ({ ...current, to: value ?? '' }));
+              }}
+            />
+          </div>
           <div className="field-cell field-cell-unlabeled">
             <div className="filter-actions">
               <Button

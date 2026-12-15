@@ -1,5 +1,3 @@
-import type { MaterialConfirmation } from './process/release-materials';
-import { isPastPlanningDate, pastPlanningDateMessage } from './process/planning-date-policy';
 import {
   createIdempotencyKey,
   type ApiClient,
@@ -18,6 +16,8 @@ import {
 } from '../../patterns/request';
 import { toWorkOrderReleaseFact, type WorkOrderReleaseFact } from '../work-order-release/queries';
 import { productionOrderItemKeys } from './item-lookups';
+import { isPastPlanningDate, pastPlanningDateMessage } from './process/planning-date-policy';
+import type { MaterialConfirmation } from './process/release-materials';
 
 const t = messages.erpWorkOrderFlow.bulk.outcomeReasons;
 
@@ -151,7 +151,7 @@ export const releaseWorkOrder = async (
   try {
     const { etag, verdict, fact } = await inspect(client, queryClient, target.workOrderId, lotSize);
     if (fact.statusCode === 'CANCELLED')
-      return outcome('skipped', '취소된 작업지시는 배포할 수 없습니다.');
+      return outcome('skipped', messages.erpWorkOrderFlow.internalOrder.cancelledNotReleasable);
     if (
       fact.releasedAt ||
       ['RELEASED', 'IN_PROGRESS', 'COMPLETED', 'CLOSED', 'SUSPENDED'].includes(fact.statusCode)
@@ -216,7 +216,7 @@ export const unreleasedWorkOrdersOf = async (
           scope: 'field',
           field: 'planDate',
           code: 'INVALID',
-          message: '작업지시 목록을 모두 확인하지 못했습니다. 다시 조회하세요.',
+          message: messages.erpWorkOrderFlow.internalOrder.workOrdersIncomplete,
         },
       ],
     });
@@ -244,7 +244,7 @@ export const unreleasedWorkOrdersOf = async (
             scope: 'field',
             field: 'planDate',
             code: 'INVALID',
-            message: '계획 목록을 모두 확인하지 못했습니다. 다시 조회하세요.',
+            message: messages.erpWorkOrderFlow.internalOrder.plansIncomplete,
           },
         ],
       });

@@ -1,13 +1,14 @@
 import { useId } from 'react';
-import { Select } from '../../../patterns/select';
-import { MasterDetails } from './master-details';
 import { AlertBanner, Button, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { plantToday } from '../../../patterns/plant-time';
+import { Select } from '../../../patterns/select';
 import type { BomRevisionFact, RoutingRevisionFact } from '../../production-plan/reference-queries';
+import { MasterDetails } from './master-details';
 
 const t = messages.erpWorkOrderFlow.process.master;
+const m = messages.erpWoMaster.master;
 
 export interface MasterStepProps {
   boms: {
@@ -81,15 +82,15 @@ export const MasterStep = ({
       {bomOptions && !locked && (
         <div className="field-cell mes-order-bom">
           <label className="field-label" htmlFor={bomSelectId}>
-            BOM 개정
+            {m.bomRevision}
           </label>
           <Select
             id={bomSelectId}
             value={bomId || null}
-            placeholder="BOM 개정 선택"
+            placeholder={m.bomPlaceholder}
             options={bomOptions.map((bom) => ({
               value: String(bom.bomId),
-              label: `${bom.bomCode} (개정 ${bom.bomVersion})`,
+              label: m.bomOption(bom.bomCode, bom.bomVersion),
             }))}
             onChange={(value) => onBomChange?.(value)}
             disabled={bomOptions.length === 0}

@@ -1,5 +1,6 @@
+import { setLocale } from '@omf-mes/i18n';
 import type { DashboardEquipment, DashboardEquipmentItem } from '@omf-mes/api-client';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   ALL_LINES,
@@ -121,5 +122,25 @@ describe('toStoppedItems', () => {
     expect(toStoppedItems(view?.items ?? []).map((entry) => entry.equipmentId)).toEqual([
       4, 5, 2, 3,
     ]);
+  });
+});
+
+describe('설비 카드 코드값 이름 — 화면 언어(omf-all-around#501)', () => {
+  afterEach(() => setLocale('ko'));
+  const stopped = item({
+    statusCode: 'STOPPED',
+    statusReasonCode: 'EQUIPMENT_FAILURE',
+    statusReasonName: '설비 고장',
+  });
+
+  it('한국어 화면은 서버 이름 그대로다', () => {
+    expect(toEquipmentView(section([stopped]))?.items[0]?.reasonName).toBe('설비 고장');
+  });
+
+  it('베트남어 화면은 코드로 번역표를 찾고, 없으면 서버 이름을 쓴다', () => {
+    setLocale('vi');
+    expect(toEquipmentView(section([stopped]))?.items[0]?.reasonName).toBe('Hỏng thiết bị');
+    const unknown = item({ statusReasonCode: 'NEW_REASON', statusReasonName: '새 사유' });
+    expect(toEquipmentView(section([unknown]))?.items[0]?.reasonName).toBe('새 사유');
   });
 });

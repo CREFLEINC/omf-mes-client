@@ -1,13 +1,4 @@
-import {
-  AlertBanner,
-  Button,
-  Chip,
-  DatePicker,
-  Dialog,
-  Icon,
-  IconButton,
-  TextField,
-} from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, Dialog, Icon, IconButton, TextField } from '@crefle/web-ui';
 import type {
   components,
   InspectionLotForward,
@@ -18,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useReducer, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { DatePicker } from '../../patterns/date-picker';
 import {
   DefectReasonRows,
   hasIncompleteDefectRow,

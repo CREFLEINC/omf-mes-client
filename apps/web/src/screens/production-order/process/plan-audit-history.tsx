@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AlertBanner, Button, Dialog, Icon } from '@crefle/web-ui';
 import { createProposalReadClient } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
 import { formatPlantDateTime } from '../../../patterns/plant-time';
@@ -10,13 +11,8 @@ import { pageSizesWith } from '../../../patterns/page-nav/page-size-param';
 import { AdjustableNativeTable } from './adjustable-table';
 const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
-const eventLabels: Record<string, string> = {
-  ERP_WORK_ORDER_LINKED: 'ERP W/O 연결',
-  PLAN_UNCONFIRMED: '생산계획 편성 수정',
-  PLAN_DRAFT_REPLACED: '작성중 계획 대체',
-  PLAN_DATE_USER_ON_HOLIDAY: '휴일 계획일 지정',
-  FG_WAREHOUSE_OVERRIDDEN: '생산품 입고 창고 변경',
-};
+const t = messages.erpWoPlanning.audit;
+const eventLabels: Readonly<Record<string, string>> = t.events;
 const AUDIT_PAGE_SIZE = 20;
 export const ProposalAuditHistory = ({ id, number }: { id: string; number: string }) => {
   const { baseUrl } = useApiClient();
@@ -43,33 +39,37 @@ export const ProposalAuditHistory = ({ id, number }: { id: string; number: strin
         leadingIcon={<Icon name="history" size={16} />}
         onClick={() => setOpen(true)}
       >
-        변경 이력
+        {t.button}
       </Button>
       {open && (
         <Dialog
           className="dialog-icon-history"
           open
-          title={`${number} 변경 이력`}
+          title={t.title(number)}
           onClose={() => setOpen(false)}
           footer={
             <Button variant="outlined" onClick={() => setOpen(false)}>
-              닫기
+              {messages.erpWoPlanning.common.close}
             </Button>
           }
         >
           {query.isPending ? (
-            <p>변경 이력 조회 중</p>
+            <p>{t.loading}</p>
           ) : query.isError ? (
             <AlertBanner
               variant="error"
-              title="변경 이력을 조회하지 못했습니다."
-              action={<Button onClick={() => void query.refetch()}>다시 조회</Button>}
+              title={t.loadFailed}
+              action={
+                <Button onClick={() => void query.refetch()}>
+                  {messages.erpWoPlanning.common.retry}
+                </Button>
+              }
             />
           ) : (
             <>
               <AdjustableNativeTable
                 storageKey="proposal-audit-history"
-                labels={['처리 일시', '변경 내용', '계획번호', '사유', '처리자 ID']}
+                labels={[...t.columns]}
                 widths={[180, 200, 150, 200, 100]}
               >
                 <tbody>
@@ -82,17 +82,17 @@ export const ProposalAuditHistory = ({ id, number }: { id: string; number: strin
                           {formatPlantDateTime(event.occurredAt) ?? event.occurredAt}
                         </td>
                         <td data-align="center">
-                          {eventLabels[String(after.eventCode)] ?? '계획 변경'}
+                          {eventLabels[String(after.eventCode)] ?? t.fallbackEvent}
                         </td>
                         <td>{typeof detail.planNo === 'string' ? detail.planNo : '—'}</td>
                         <td>{event.reason ?? '—'}</td>
-                        <td>{event.performedBy ?? '시스템'}</td>
+                        <td>{event.performedBy ?? t.system}</td>
                       </tr>
                     );
                   })}
                 </tbody>
               </AdjustableNativeTable>
-              {!query.data.items.length && <p>변경 이력이 없습니다.</p>}
+              {!query.data.items.length && <p>{t.empty}</p>}
               <PageNav
                 meta={query.data.page}
                 sizes={pageSizesWith(AUDIT_PAGE_SIZE)}

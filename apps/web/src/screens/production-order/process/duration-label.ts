@@ -1,13 +1,19 @@
+import { messages } from '@omf-mes/i18n';
+
+const t = messages.erpWoMaster.cycleTime;
+
 export function durationLabel(seconds: number | null | undefined): string {
   if (seconds === undefined) return '';
-  if (seconds === null) return '표준 C/T 미설정';
+  if (seconds === null) return t.notSet;
   if (!Number.isFinite(seconds) || seconds < 0) return '—';
-  return `${seconds.toLocaleString(undefined, { maximumFractionDigits: 3 })}초`;
+  return messages.erpWoMaster.common.seconds(
+    seconds.toLocaleString(undefined, { maximumFractionDigits: 3 }),
+  );
 }
 
 export function cycleTimeLabel(cycle: { seconds: number; qty: number } | null | undefined): string {
-  if (cycle === undefined) return '표준 C/T 조회 중';
-  if (cycle === null) return '표준 C/T 미설정';
+  if (cycle === undefined) return t.loading;
+  if (cycle === null) return t.notSet;
   const number = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 6 });
-  return `표준 C/T ${number(cycle.seconds)}초/${cycle.qty === 1 ? '' : number(cycle.qty)}개`;
+  return t.value(number(cycle.seconds), cycle.qty === 1 ? '' : number(cycle.qty));
 }

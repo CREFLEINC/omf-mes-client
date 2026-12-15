@@ -1,17 +1,7 @@
 import {
-  DefectReasonRows,
-  hasIncompleteDefectRow,
-  sameDefectRows,
-  toDefectInputs,
-  toDefectRows,
-  useDefectChoices,
-  type DefectRowDraft,
-} from '../../patterns/defect-reason-rows';
-import {
   AlertBanner,
   Button,
   Chip,
-  DatePicker,
   IconButton,
   Icon,
   TextArea,
@@ -27,6 +17,16 @@ import {
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
+import {
+  DefectReasonRows,
+  hasIncompleteDefectRow,
+  sameDefectRows,
+  toDefectInputs,
+  toDefectRows,
+  useDefectChoices,
+  type DefectRowDraft,
+} from '../../patterns/defect-reason-rows';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { FitLine } from '../../patterns/fit-line';
 import { InfoTip } from '../../patterns/info-tip';

@@ -1,7 +1,7 @@
 import type { ApiClient, components } from '@omf-mes/api-client';
 import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
-import { messages } from '@omf-mes/i18n';
+import { activeLocale, messages } from '@omf-mes/i18n';
 
 import { useApiClient } from '../../patterns/api-context';
 import {
@@ -159,6 +159,20 @@ export const itemCodeAndName = (
 const validIdentifier = (value: number | null): value is number =>
   value !== null && Number.isSafeInteger(value) && value >= 1;
 
+/** 시스템 위치(창고 전체·적치 대기)는 베트남어 화면에서 이름을 번역해 보인다. 한국어는 종전 표기 그대로(omf-all-around#501). */
+export const systemLocationLabel = (value: {
+  locationCode: string;
+  locationName?: string | null;
+  aliasName?: string | null;
+  systemRoleCode?: string | null;
+}): string => {
+  const roles: Readonly<Record<string, string>> = messages.warehouseLocation.values.systemRoles;
+  const role = value.systemRoleCode == null ? undefined : roles[value.systemRoleCode];
+  return activeLocale() !== 'ko' && role !== undefined
+    ? `${value.locationCode} · ${role}` // ui-check-ignore: C-13 승인 계약 §1 표기(#267)
+    : locationOptionLabel(value);
+};
+
 const fetchLocationOptions = async (
   client: Client,
   warehouseId: number,
@@ -171,7 +185,7 @@ const fetchLocationOptions = async (
 
   return toResult(data.items, data.page, (value) => ({
     value: String(value.locationId),
-    label: locationOptionLabel(value),
+    label: systemLocationLabel(value),
     isActive: value.isActive,
   }));
 };

@@ -1,7 +1,8 @@
-import { Checkbox, DatePicker } from '@crefle/web-ui';
+import { Checkbox } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import { codePlaceholder } from './code-options';
 import { FieldLabel } from './field-label';
 import type { OpenDraft } from './open-request';

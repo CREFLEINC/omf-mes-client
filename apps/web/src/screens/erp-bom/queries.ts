@@ -6,6 +6,7 @@ import { useApiClient } from '../../patterns/api-context';
 import type { BomTreeSource } from '../../patterns/bom-tree';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { Bom, ErpBomComponent } from './types';
+import { localName } from '../../patterns/master-name';
 
 const t = messages.erpBom;
 
@@ -137,7 +138,10 @@ const useCodeNames = (codeGroupCode: string): NameOf => {
           params: { query: { codeGroupCode, includeInactive: true, size: 100 } },
         }),
       );
-      return data.items.map((value) => ({ value: value.code, label: value.codeName }));
+      return data.items.map((value) => ({
+        value: value.code,
+        label: localName(value.codeName, value.nameVi),
+      }));
     },
   });
   return toNameOf(query.data);

@@ -187,3 +187,10 @@ describe('고친 것이 있는가', () => {
     expect(isSameGaugeValues(base, { ...base, calibrationRequired: false })).toBe(false);
   });
 });
+
+describe('수정 창 값 — 베트남어 목록 이름이 저장되지 않는다(omf-all-around#501)', () => {
+  it('목록 응답의 원래 이름(registeredName)으로 계측기명 칸을 채운다', () => {
+    const row = { ...gauge, equipmentName: 'Thước 1', registeredName: '버니어 1' };
+    expect(formValuesFrom(row).equipmentName).toBe('버니어 1');
+  });
+});

@@ -4,7 +4,15 @@ import type {
   DashboardEquipmentStatusCode,
 } from '@omf-mes/api-client';
 
+import { activeLocale, messages } from '@omf-mes/i18n';
+
 import type { SelectOption } from './types';
+
+/** 대시보드 응답은 코드값 이름을 한국어로만 준다. 베트남어 화면은 코드로 번역표를 찾는다(omf-all-around#501). */
+const codeLabel = (group: string, code: string | null, name: string | null): string | null =>
+  activeLocale() === 'ko' || code === null
+    ? name
+    : (messages.codeValueNames[group]?.[code] ?? name);
 
 export const EQUIPMENT_STATUS_ORDER: readonly DashboardEquipmentStatusCode[] = [
   'RUNNING',
@@ -66,12 +74,12 @@ const toItemView = (source: DashboardEquipmentItem, asOf: string): EquipmentItem
   equipmentId: source.equipmentId,
   equipmentCode: source.equipmentCode,
   equipmentName: source.equipmentName,
-  tonnage: source.equipmentTypeName,
+  tonnage: codeLabel('EQUIPMENT_TYPE', source.equipmentTypeCode, source.equipmentTypeName),
   productionLineId: source.productionLineId,
   productionLineName: source.productionLineName,
   statusCode: source.statusCode,
   statusSince: source.statusSince,
-  reasonName: source.statusReasonName,
+  reasonName: codeLabel('DOWNTIME_REASON', source.statusReasonCode, source.statusReasonName),
   elapsedMinutes: elapsedMinutesOf(source.statusSince, asOf),
   todayTotalQty: source.todayTotalQty,
   todayNgQty: source.todayNgQty,

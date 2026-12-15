@@ -1,6 +1,6 @@
-import { messages } from '@omf-mes/i18n';
+import { activeLocale, messages } from '@omf-mes/i18n';
 
-import { josa } from '../../../patterns/josa';
+import { josa as koreanJosa } from '../../../patterns/josa';
 import type { ProcessStepKey } from '../worklist-model';
 
 const t = messages.erpWorkOrderFlow.process.remaining;
@@ -16,6 +16,10 @@ export interface StepJudgment {
   guidance: Guidance | null;
   blockedOutside?: 'bom' | 'routing';
 }
+
+// 조사는 한국어 문구에만 붙인다(베트남어 문구에 「을/를」이 붙지 않게).
+const josa = (word: string, pair: Parameters<typeof koreanJosa>[1]): string =>
+  activeLocale() === 'ko' ? koreanJosa(word, pair) : word;
 
 const say = (text: string): Guidance => ({ text });
 const proceed = (next: string): Guidance => say(t.canProceed(josa(next, '으로/로')));

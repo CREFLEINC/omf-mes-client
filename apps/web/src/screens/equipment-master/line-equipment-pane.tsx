@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { UsageChip } from '../../patterns/usage-chip';
+import { registeredNameOf } from '../../patterns/vi-master-names';
 import { type CodeOption, statusLabel } from './code-options';
 import type { Equipment } from './types';
 
@@ -47,8 +48,8 @@ export const LineEquipmentPane = ({
       key: 'equipmentName',
       header: t.fields.equipmentName,
       render: (row) => (
-        <CutHint className="cut-hint-text" text={row.equipmentName}>
-          {row.equipmentName}
+        <CutHint className="cut-hint-text" text={registeredNameOf(row, row.equipmentName)}>
+          {registeredNameOf(row, row.equipmentName)}
         </CutHint>
       ),
     },

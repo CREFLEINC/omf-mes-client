@@ -26,6 +26,7 @@ import {
   ratioItems,
   ratioListResponse,
 } from './fixtures';
+import { pickDate } from '../../test/date-picker';
 import { POLICY_PAGE_SIZE } from './queries';
 import { ShotConversionScreen } from './screen';
 import type { OperationPolicy } from './types';
@@ -241,7 +242,7 @@ describe('W-05-01 ① — 조회 줄', () => {
 
     const box = within(filterBox()).getByLabelText(t.ratioList.effectiveOnLabel);
 
-    await user.type(box, '2026-08-23');
+    await pickDate(user, box, '2026-08-23');
     await user.click(within(filterBox()).getByRole('button', { name: messages.common.search }));
 
     await waitFor(() => expect(reads.length).toBeGreaterThan(1));
@@ -257,10 +258,10 @@ describe('W-05-01 ① — 조회 줄', () => {
     const box = within(filterBox()).getByLabelText(t.ratioList.effectiveOnLabel);
     expect(within(filterBox()).queryByRole('button', { name: messages.common.reset })).toBeNull();
 
-    await user.type(box, '2026-08-23');
+    await pickDate(user, box, '2026-08-23');
     await user.click(within(filterBox()).getByRole('button', { name: messages.common.reset }));
 
-    expect(box).toHaveValue('');
+    expect(box).toHaveTextContent(messages.common.selectDate);
   });
 
   it('그 날에 유효한 것이 없으면 비우라고 말한다', async () => {
@@ -269,7 +270,11 @@ describe('W-05-01 ① — 조회 줄', () => {
     renderScreen({ policies: [] });
     await within(pane()).findByText(t.ratioList.emptyTitle);
 
-    await user.type(within(filterBox()).getByLabelText(t.ratioList.effectiveOnLabel), '2026-08-23');
+    await pickDate(
+      user,
+      within(filterBox()).getByLabelText(t.ratioList.effectiveOnLabel),
+      '2026-08-23',
+    );
     await user.click(within(filterBox()).getByRole('button', { name: messages.common.search }));
 
     expect(await within(pane()).findByText(t.ratioList.noMatchTitle)).toBeInTheDocument();
@@ -428,7 +433,11 @@ describe('W-05-01 — 목록 접기(#350)', () => {
     const user = userEvent.setup();
     renderScreen();
     await within(pane()).findByText(t.scope.all);
-    await user.type(within(filterBox()).getByLabelText(t.ratioList.effectiveOnLabel), '2026-08-23');
+    await pickDate(
+      user,
+      within(filterBox()).getByLabelText(t.ratioList.effectiveOnLabel),
+      '2026-08-23',
+    );
     await pickRow(user, t.scope.entry(t.scope.plantId, '가상 1공장'));
     const split = document.querySelector('.board-frame-split')!;
 
@@ -441,7 +450,7 @@ describe('W-05-01 — 목록 접기(#350)', () => {
 
     await user.click(tab!);
     expect(split).not.toHaveAttribute('data-left-collapsed');
-    expect(within(filterBox()).getByLabelText(t.ratioList.effectiveOnLabel)).toHaveValue(
+    expect(within(filterBox()).getByLabelText(t.ratioList.effectiveOnLabel)).toHaveTextContent(
       '2026-08-23',
     );
     expect(within(detail()).getByRole('button', { name: t.board.edit })).toBeInTheDocument();

@@ -1,7 +1,8 @@
-import { AlertBanner, Button, DatePicker, Dialog, TextField } from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useRef, useState, type ReactNode } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSelect } from '../../patterns/item-select';
 import { useItemLotDefault } from '../../patterns/material-lot-batch';

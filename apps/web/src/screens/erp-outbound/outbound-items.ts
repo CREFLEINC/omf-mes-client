@@ -1,4 +1,5 @@
 import type { components } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 
 export const OUTBOUND_DIRECTION = 'OUTBOUND' as const;
 
@@ -23,11 +24,15 @@ export interface OutboundItem {
 
 export const toOutboundItem = (setting: OutboundItemSettingRow): OutboundItem => ({
   outboundItemCode: setting.outboundItemCode,
-  outboundItemName: setting.outboundItemName,
+  outboundItemName:
+    messages.erpOutbound.itemNames[setting.outboundItemCode] ?? setting.outboundItemName,
   enabled: setting.enabled,
   locked: setting.locked,
   interfaceCode: setting.interfaceCode ?? null,
   pendingCount: setting.pendingMessageCount,
   failedCount: setting.failedMessageCount ?? 0,
-  sendTimingNote: setting.sendTimingNote ?? null,
+  sendTimingNote:
+    setting.sendTimingNote == null
+      ? null
+      : (messages.erpOutbound.itemNotes[setting.outboundItemCode] ?? setting.sendTimingNote),
 });

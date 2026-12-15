@@ -1,8 +1,9 @@
-import { Button, Chip, DatePicker, Dialog, Icon, IconButton, TextField } from '@crefle/web-ui';
+import { Button, Chip, Dialog, Icon, IconButton, TextField } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { DialogWidthGrip } from '../../patterns/dialog-width-grip';
 import { FitLine } from '../../patterns/fit-line';

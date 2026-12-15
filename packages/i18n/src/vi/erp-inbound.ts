@@ -15,6 +15,10 @@ export const erpInbound: Translated<typeof ko.erpInbound> = {
   panes: {
     list: 'Danh sách nhận ERP',
   },
+  lanes: {
+    MASTER: 'Dữ liệu chuẩn',
+    ORDER: 'Chứng từ',
+  },
   table: {
     label: 'Bảng nhận ERP',
     name: 'Hạng mục nhận',

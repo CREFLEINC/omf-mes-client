@@ -1,7 +1,14 @@
 import { messages } from '@omf-mes/i18n';
-import { isPastPlanningDate } from './planning-date-policy';
-import { plantToday } from '../../../patterns/plant-time';
+import { useId, useState } from 'react';
+import { Button, Chip, Dialog, TextField } from '@crefle/web-ui';
 import { useApiClient } from '../../../patterns/api-context';
+import { DatePicker } from '../../../patterns/date-picker';
+import { plantToday } from '../../../patterns/plant-time';
+import { Select } from '../../../patterns/select';
+import type { ProductionPlanEditorStateRow } from '../../production-plan/editor-state';
+import { validPlanSplit, type PlanSplitPart } from '../../production-plan/quantity-split';
+import { shiftPlanDate } from './plan-view-model';
+import { isPastPlanningDate } from './planning-date-policy';
 import {
   resolvePlanningDays,
   usePlanningDays,
@@ -9,15 +16,11 @@ import {
   planningHolidayLabel,
   type PlanningDay,
 } from './planning-working-days';
-import { useId, useState } from 'react';
-import { Button, Chip, DatePicker, Dialog, TextField } from '@crefle/web-ui';
-import { Select } from '../../../patterns/select';
-import type { ProductionPlanEditorStateRow } from '../../production-plan/editor-state';
-import { validPlanSplit, type PlanSplitPart } from '../../production-plan/quantity-split';
-import { shiftPlanDate } from './plan-view-model';
 import { formatQty } from './process-model';
 
 const ph = messages.erpWorkOrderFlow.process.placeholders;
+const t = messages.erpWoPlanning.split;
+const c = messages.erpWoPlanning.common;
 
 export const PlanSplitDialog = ({
   row,
@@ -123,7 +126,7 @@ export const PlanSplitDialog = ({
           fixed <= 0 ||
           Number(Number(per).toFixed(decimalScale)) !== Number(per)))
     ) {
-      setError('분할 후 계획은 2~12건으로 지정하고 생산량과 편성 시작일을 확인하세요.');
+      setError(t.invalidConditions);
       return;
     }
     setCalendarBusy(true);
@@ -156,8 +159,7 @@ export const PlanSplitDialog = ({
           );
           if (includeHolidays || day?.statusCode !== 'HOLIDAY') planDates.push(date);
         }
-        if (planDates.length < number)
-          throw new Error('편성 가능한 날짜가 부족합니다. 편성 시작일을 변경하세요.');
+        if (planDates.length < number) throw new Error(t.notEnoughDates);
       }
       const next = generate(number, method === 'fixed' ? fixed : undefined, planDates).map(
         (part) =>
@@ -178,9 +180,7 @@ export const PlanSplitDialog = ({
       setCount(String(number));
       setError('');
     } catch (error) {
-      setError(
-        error instanceof Error ? error.message : '휴일을 조회하지 못했습니다. 다시 확인하세요.',
-      );
+      setError(error instanceof Error ? error.message : t.holidayFailed);
     } finally {
       setCalendarBusy(false);
     }
@@ -225,27 +225,25 @@ export const PlanSplitDialog = ({
     sequence: Number(item.part.plannedQty) > 0 ? ++sequence : null,
   }));
   const facts = [
-    ['분할 계획', planName],
-    ['품목명', identity?.itemName ?? '—'],
-    ['분할 생산량', `${formatQty(total)} ${unit}`],
-    ['ERP W/O', identity?.orderNo ?? '—'],
-    ['계획일', row.draft.planDate],
-    ['생산 라인', lineName || '—'],
+    [t.facts.plan, planName],
+    [c.itemName, identity?.itemName ?? '—'],
+    [t.facts.qty, `${formatQty(total)} ${unit}`],
+    [c.erpWo, identity?.orderNo ?? '—'],
+    [c.planDate, row.draft.planDate],
+    [c.line, lineName || '—'],
   ];
   return (
     <Dialog
       open
-      title="계획 분할"
+      title={t.title}
       className="dialog-icon-split erp-wo-plan-split-dialog"
       closeOnBackdropClick={false}
       onClose={onClose}
       footer={
         <>
-          <span className="erp-wo-split-footer-count">
-            분할 후 계획 건수 {appliedParts.length}건
-          </span>
+          <span className="erp-wo-split-footer-count">{t.footerCount(appliedParts.length)}</span>
           <Button variant="outlined" onClick={onClose}>
-            취소
+            {c.cancel}
           </Button>
           <Button
             aria-describedby={!valid || conditionsDirty ? validationId : undefined}
@@ -254,7 +252,7 @@ export const PlanSplitDialog = ({
               if (valid && !conditionsDirty) onApply(appliedParts);
             }}
           >
-            분할 적용
+            {t.apply}
           </Button>
         </>
       }
@@ -262,15 +260,15 @@ export const PlanSplitDialog = ({
       <div className="erp-wo-split-content" aria-busy={calendarBusy}>
         {calendar.isError && (
           <p className="erp-wo-planning-day-notice" role="status">
-            근무일 정보를 조회하지 못했습니다.
+            {c.calendarFailed}
           </p>
         )}
         <p className="visually-hidden" id={validationId}>
-          분할 조건을 적용하고 계획일과 단위 소수 자릿수를 확인한 뒤 분할 생산량 합계를 맞추세요.
+          {t.validationHint}
         </p>
         <dl className="erp-wo-split-facts">
           {facts
-            .filter(([label, value]) => label !== '분할 계획' || !!value)
+            .filter(([label, value]) => label !== t.facts.plan || !!value)
             .map(([label, value]) => (
               <div key={label}>
                 <dt>{label}</dt>
@@ -279,14 +277,14 @@ export const PlanSplitDialog = ({
             ))}
         </dl>
         <section className="erp-wo-split-section">
-          <h3>분할 조건</h3>
+          <h3>{t.conditions}</h3>
           <div className="erp-wo-split-conditions">
             <TextField
               containerClassName="erp-wo-split-input"
               size="md"
-              label="분할 후 계획 건수"
+              label={t.count}
               required={method !== 'fixed'}
-              aria-label="분할 후 계획 건수"
+              aria-label={t.count}
               placeholder={ph.splitCount}
               inputMode="numeric"
               value={count}
@@ -297,19 +295,19 @@ export const PlanSplitDialog = ({
               }}
             />
             <div className="field-cell no-optional-mark">
-              <span className="field-label">분할 방식</span>
+              <span className="field-label">{t.method}</span>
               <Select
                 disabled={calendarBusy}
-                aria-label="분할 방식"
+                aria-label={t.method}
                 value={method}
                 onChange={(value) => {
                   setMethod(value);
                   setConditionsDirty(true);
                 }}
                 options={[
-                  { value: 'equal', label: '균등 배분' },
-                  { value: 'fixed', label: '계획당 생산량 지정' },
-                  { value: 'manual', label: '계획별 직접 입력' },
+                  { value: 'equal', label: t.methods.equal },
+                  { value: 'fixed', label: t.methods.fixed },
+                  { value: 'manual', label: t.methods.manual },
                 ]}
               />
             </div>
@@ -318,9 +316,9 @@ export const PlanSplitDialog = ({
                 containerClassName="erp-wo-split-input"
                 disabled={calendarBusy}
                 size="md"
-                label={`계획당 생산량 (${unit})`}
+                label={t.perPlanQtyWithUnit(unit)}
                 required
-                aria-label="계획당 생산량"
+                aria-label={t.perPlanQty}
                 placeholder={ph.perPlanQty}
                 inputMode="decimal"
                 value={per}
@@ -331,26 +329,26 @@ export const PlanSplitDialog = ({
               />
             )}
             <div className="field-cell no-optional-mark">
-              <span className="field-label">계획일 설정</span>
+              <span className="field-label">{t.dates}</span>
               <Select
                 disabled={calendarBusy}
-                aria-label="계획일 설정"
+                aria-label={t.dates}
                 value={dates}
                 onChange={(value) => {
                   setDates(value);
                   setConditionsDirty(true);
                 }}
                 options={[
-                  { value: 'same', label: '동일일' },
-                  { value: 'sequence', label: '1일 간격' },
-                  { value: 'manual', label: '계획별 지정' },
+                  { value: 'same', label: t.dateModes.same },
+                  { value: 'sequence', label: t.dateModes.sequence },
+                  { value: 'manual', label: t.dateModes.manual },
                 ]}
               />
             </div>
             <div className="erp-wo-split-period-actions">
               <div className="field-cell">
                 <span className="field-label">
-                  편성 시작일
+                  {t.start}
                   <span className="required-mark" aria-hidden="true">
                     {' *'}
                   </span>
@@ -359,7 +357,7 @@ export const PlanSplitDialog = ({
                   min={plantToday()}
                   disabled={calendarBusy}
                   size="md"
-                  aria-label="편성 시작일"
+                  aria-label={t.start}
                   aria-required="true"
                   value={start}
                   onChange={(value) => {
@@ -378,7 +376,7 @@ export const PlanSplitDialog = ({
                     setConditionsDirty(true);
                   }}
                 />
-                휴일 포함
+                {t.includeHolidays}
               </label>
               <Button
                 className="erp-wo-split-action"
@@ -387,7 +385,7 @@ export const PlanSplitDialog = ({
                 disabled={calendarBusy}
                 onClick={preview}
               >
-                {calendarBusy ? '휴일 확인 중' : '분할 조건 적용'}
+                {calendarBusy ? t.checkingHolidays : t.applyConditions}
               </Button>
             </div>
           </div>
@@ -395,7 +393,7 @@ export const PlanSplitDialog = ({
         </section>
         <section className="erp-wo-split-section">
           <div className="erp-wo-split-heading">
-            <h3>분할 계획 {appliedParts.length}건</h3>
+            <h3>{t.plans(appliedParts.length)}</h3>
             <Button
               className="erp-wo-split-action"
               size="md"
@@ -413,7 +411,7 @@ export const PlanSplitDialog = ({
                 ]);
               }}
             >
-              계획 추가
+              {t.addPlan}
             </Button>
           </div>
           <div className="erp-wo-split-table-scroll">
@@ -427,22 +425,22 @@ export const PlanSplitDialog = ({
               </colgroup>
               <thead>
                 <tr>
-                  <th>순번</th>
+                  <th>{t.columns.sequence}</th>
                   <th>
-                    생산량 ({unit})
+                    {t.columns.qty(unit)}
                     <span className="required-mark" aria-hidden="true">
                       {' *'}
                     </span>
                   </th>
                   <th>
-                    계획일
+                    {c.planDate}
                     <span className="required-mark" aria-hidden="true">
                       {' *'}
                     </span>
                   </th>
-                  <th>근무 구분</th>
+                  <th>{t.columns.dayType}</th>
                   <th>
-                    <span className="visually-hidden">삭제</span>
+                    <span className="visually-hidden">{t.columns.remove}</span>
                   </th>
                 </tr>
               </thead>
@@ -454,10 +452,10 @@ export const PlanSplitDialog = ({
                   const label = holiday
                     ? planningHolidayLabel(status)
                     : status?.statusCode === 'WORKING'
-                      ? '근무일'
+                      ? t.dayTypes.working
                       : status?.statusCode === 'PARTIAL'
-                        ? '부분 가동'
-                        : '미설정';
+                        ? t.dayTypes.partial
+                        : t.dayTypes.unset;
                   return (
                     <tr key={day ? `holiday-${day.date}` : i}>
                       <td data-align="end">{sequence ?? '—'}</td>
@@ -467,7 +465,7 @@ export const PlanSplitDialog = ({
                           size="md"
                           disabled={calendarBusy}
                           inputMode="decimal"
-                          aria-label={day ? `${day.date} 휴일 생산량` : `계획 ${i + 1} 생산량`}
+                          aria-label={day ? t.holidayQty(day.date) : t.planQty(i + 1)}
                           placeholder={ph.plannedQty}
                           aria-required="true"
                           value={part.plannedQty}
@@ -490,7 +488,7 @@ export const PlanSplitDialog = ({
                           min={plantToday()}
                           size="md"
                           disabled={calendarBusy}
-                          aria-label={day ? `${day.date} 휴일 계획일` : `계획 ${i + 1} 계획일`}
+                          aria-label={day ? t.holidayDate(day.date) : t.planDate(i + 1)}
                           aria-required="true"
                           value={part.planDate}
                           onChange={(planDate) =>
@@ -521,7 +519,7 @@ export const PlanSplitDialog = ({
                         <Button
                           size="md"
                           variant="outlined"
-                          aria-label={day ? `${day.date} 휴일 삭제` : `계획 ${i + 1} 삭제`}
+                          aria-label={day ? t.holidayRemove(day.date) : t.planRemove(i + 1)}
                           disabled={calendarBusy || (!day && parts.length <= 1)}
                           onClick={() => {
                             if (day) setRemovedHolidays((current) => [...current, day.date]);
@@ -542,19 +540,19 @@ export const PlanSplitDialog = ({
           </div>
           <dl className="erp-wo-split-totals" aria-live="polite">
             <div>
-              <dt>분할 생산량</dt>
+              <dt>{t.facts.qty}</dt>
               <dd>
                 {formatQty(total)} {unit}
               </dd>
             </div>
             <div>
-              <dt>분할 생산량 합계</dt>
+              <dt>{t.sum}</dt>
               <dd>
                 {formatQty(sumUnits / scale)} {unit}
               </dd>
             </div>
             <div>
-              <dt>{difference < 0 ? '초과 수량' : '미배분 수량'}</dt>
+              <dt>{difference < 0 ? t.excess : t.unallocated}</dt>
               <dd>
                 {formatQty(Math.abs(difference))} {unit}
               </dd>
@@ -562,7 +560,7 @@ export const PlanSplitDialog = ({
           </dl>
           {!valid && parts.length > 1 && (
             <p className="field-note" role="status">
-              각 생산량과 계획일을 확인하고 합계를 {formatQty(total)} {unit}로 맞추세요.
+              {t.matchTotal(formatQty(total), unit)}
             </p>
           )}
         </section>

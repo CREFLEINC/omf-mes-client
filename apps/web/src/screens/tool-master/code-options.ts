@@ -8,6 +8,7 @@ import {
   selectableLookupOptions,
 } from '../../patterns/lookup-display';
 import type { ToolFilters, ToolSort } from './types';
+import { localName } from '../../patterns/master-name';
 
 export type CodeValue = components['schemas']['CodeValue'];
 
@@ -50,13 +51,13 @@ export const defaultToolFilters: ToolFilters = {
 export const toCodeLabels = (values: readonly CodeValue[]): CodeOption[] =>
   values.map((value) => ({
     value: value.code,
-    label: value.codeName.trim() === '' ? value.code : value.codeName,
+    label: value.codeName.trim() === '' ? value.code : localName(value.codeName, value.nameVi),
   }));
 
 export const toLookupEntries = (values: readonly CodeValue[]): LookupEntry[] =>
   values.map((value) => ({
     value: value.code,
-    label: value.codeName.trim() === '' ? value.code : value.codeName,
+    label: value.codeName.trim() === '' ? value.code : localName(value.codeName, value.nameVi),
     isActive: value.isActive,
   }));
 

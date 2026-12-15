@@ -1,6 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 
 import type { CarriedGaugeValues, Equipment, GaugeFormValues } from './types';
+import { registeredNameOf } from '../../patterns/vi-master-names';
 
 type EquipmentCreate = components['schemas']['EquipmentCreate'];
 type EquipmentUpdate = components['schemas']['EquipmentUpdate'];
@@ -18,7 +19,7 @@ const numberToText = (value: number | null | undefined): string =>
 
 export const formValuesFrom = (gauge: Equipment): GaugeFormValues => ({
   equipmentCode: gauge.equipmentCode,
-  equipmentName: gauge.equipmentName,
+  equipmentName: registeredNameOf(gauge, gauge.equipmentName),
   equipmentTypeCode: gauge.equipmentTypeCode,
   plantId: String(gauge.plantId),
   calibrationRequired: gauge.calibrationRequired,

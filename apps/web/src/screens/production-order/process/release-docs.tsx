@@ -1,5 +1,6 @@
 import { AlertBanner, SkeletonText } from '@crefle/web-ui';
 import type { ApiClient, components } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { useApiClient } from '../../../patterns/api-context';
@@ -24,17 +25,10 @@ const MATERIAL_ISSUE_STATUS_PATH = '/production/material-issue-requests';
 
 const DOC_FOLD_AT = 4;
 
-const issueStatus = (status: string) =>
-  ({
-    WAITING: '대기',
-    RELEASED: '배포',
-    IN_PROGRESS: '진행',
-    DONE: '완료',
-    CANCELLED: '취소',
-    REGISTERED: '등록',
-    POSTED: '전기 완료',
-    CANCEL_REQUESTED: '취소 요청',
-  })[status] ?? status;
+const td = messages.erpWorkOrderFlow.process.release.view.docs;
+const tl = messages.erpWorkOrderFlow.process.release;
+
+const issueStatus = (status: string) => td.status[status] ?? status;
 
 const fromList = (doc: ListedRequest): LinkedDoc => ({
   id: doc.materialIssueRequestId,
@@ -98,24 +92,24 @@ export const LinkedDocsRow = ({
   const requests = useQuery(requestsQuery(client, workOrderId));
   const docs = requests.data?.map(fromList) ?? released?.map(fromRelease);
   if (requests.isSuccess && docs?.length === 0) return null;
-  const title = `자재 출고요청 ${docs?.length ?? 0}건`;
+  const title = td.materialRequestsCount(docs?.length ?? 0);
   const isOpen = open ?? (docs === undefined || docs.length < DOC_FOLD_AT);
   const summary: SummaryPart[] = requests.isPending
-    ? ['조회 중']
+    ? [tl.loadingValue]
     : docs === undefined
-      ? ['조회 실패']
-      : [['자재 출고요청', `${docs.length}건`]];
+      ? [td.loadFailed]
+      : [[td.materialRequests, tl.count(docs.length)]];
   return (
     <CheckRow
-      title="연결 문서"
+      title={td.title}
       check={undefined}
       summary={summary}
       open={isOpen}
       onToggle={() => onToggle(!isOpen)}
     >
       {requests.isError && (
-        <AlertBanner variant="warning" title="자재 출고요청 조회 실패">
-          {docs ? '배포 응답 기준 정보를 표시합니다.' : '문서 생성 여부를 확인하지 못했습니다.'}
+        <AlertBanner variant="warning" title={td.requestsFailed}>
+          {docs ? td.fromResponse : td.notConfirmed}
         </AlertBanner>
       )}
       {requests.isPending ? (
@@ -128,7 +122,7 @@ export const LinkedDocsRow = ({
               <caption>{title}</caption>
               <thead>
                 <tr>
-                  {['요청번호', '출발 생산 창고', '상태', '출고 예정일'].map((head) => (
+                  {td.columns.map((head) => (
                     <th key={head} scope="col">
                       {head}
                     </th>
@@ -153,7 +147,7 @@ export const LinkedDocsRow = ({
                     </td>
                     <td>{doc.warehouse ?? '—'}</td>
                     <td>{issueStatus(doc.status)}</td>
-                    <td data-align="center">{doc.issueWorkDate ?? '미지정'}</td>
+                    <td data-align="center">{doc.issueWorkDate ?? tl.unassigned}</td>
                   </tr>
                 ))}
               </tbody>

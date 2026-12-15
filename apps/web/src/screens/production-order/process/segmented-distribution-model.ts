@@ -1,3 +1,4 @@
+import { messages } from '@omf-mes/i18n';
 import {
   WHOLE_DAY,
   lineDayKey,
@@ -9,6 +10,8 @@ import {
 import { shiftSeconds, type PlanShift } from './plan-shifts';
 import { shiftPlanDate } from './plan-view-model';
 import type { PlanLine } from './plan-step';
+
+const t = messages.erpWoDistribution.model;
 
 export interface ScheduledDraft {
   planDateSourceCode?: 'SYSTEM' | 'USER';
@@ -234,11 +237,11 @@ const amount = (value: string | number): number => {
     !Number.isFinite(number) ||
     !Number.isSafeInteger(scaled)
   )
-    throw new Error('수량은 0 이상, 소수 여섯 자리 이내로 입력하세요.');
+    throw new Error(t.qtyFormat);
   return scaled;
 };
 const add = (a: number, b: number) => {
-  if (!Number.isSafeInteger(a + b)) throw new Error('합산 수량이 처리 가능한 범위를 초과합니다.');
+  if (!Number.isSafeInteger(a + b)) throw new Error(t.sumOverflow);
   return a + b;
 };
 export const segmentDates = (start: string, end: string): string[] => {
@@ -249,10 +252,10 @@ export const segmentDates = (start: string, end: string): string[] => {
     shiftPlanDate(end, 0) !== end ||
     start > end
   )
-    throw new Error('시작일과 종료일을 확인하세요.');
+    throw new Error(t.checkDates);
   const dates: string[] = [];
   for (let date = start; date <= end; date = shiftPlanDate(date, 1)) {
-    if (dates.length >= 366) throw new Error('한 분배 조건은 최대 366일까지 편성할 수 있습니다.');
+    if (dates.length >= 366) throw new Error(t.maxDays);
     dates.push(date);
   }
   return dates;
@@ -260,14 +263,13 @@ export const segmentDates = (start: string, end: string): string[] => {
 
 const splitEqually = (quantity: string, count: number, decimalScale?: number): number[] => {
   const total = amount(quantity);
-  if (total <= 0) throw new Error('분배 수량은 0보다 커야 합니다.');
+  if (total <= 0) throw new Error(t.qtyPositive);
   const trimmed = quantity.trim().replace(/0+$/, '');
   const precision =
     decimalScale ?? (quantity.includes('.') ? (trimmed.split('.')[1]?.length ?? 0) : 0);
-  if (!Number.isInteger(precision) || precision < 0 || precision > 6)
-    throw new Error('단위 소수 자릿수를 확인하세요.');
+  if (!Number.isInteger(precision) || precision < 0 || precision > 6) throw new Error(t.checkScale);
   const step = 10 ** (6 - precision);
-  if (total % step !== 0) throw new Error(`수량은 단위 소수 ${precision}자리 이내로 입력하세요.`);
+  if (total % step !== 0) throw new Error(t.qtyScale(precision));
   const units = Math.round(total / step);
   const base = Math.floor(units / count),
     remainder = units % count;
@@ -282,10 +284,7 @@ export const expandSegment = (
   const dates = segmentDates(segment.start, segment.end).filter(
     (date) => segment.mode === 'daily' || !excludedDates.has(date),
   );
-  if (dates.length === 0)
-    throw new Error(
-      '기간 안에 편성 가능한 날짜가 없습니다(휴일과 이미 계획이 있는 날 제외). 분배 기간이나 생산 라인을 바꾸세요.',
-    );
+  if (dates.length === 0) throw new Error(t.noDates);
   if (segment.mode === 'daily')
     return dates.map((date) => ({
       date,
@@ -642,7 +641,7 @@ export const previewSegments = (
   );
   const timeline = baseTimeline(targets, existing, taken, context?.takenItems);
   const active = segments.filter((segment) => !segment.applied);
-  if (!active.length) throw new Error('새 분배 조건을 추가하거나 적용 전 조건을 입력하세요.');
+  if (!active.length) throw new Error(t.noActive);
   const generated = new Map<
     string,
     {
@@ -657,25 +656,22 @@ export const previewSegments = (
   const allocated = new Map<string, number>();
   for (const [index, segment] of active.entries()) {
     if (minDate && (segment.start < minDate || segment.end < minDate))
-      throw new Error('분배 기간은 오늘 이후 날짜로 지정하세요.');
+      throw new Error(t.pastPeriod);
     const target = lookup.get(segment.owner);
-    if (!target) throw new Error(`조건 ${index + 1}: ERP W/O를 선택하세요.`);
+    if (!target) throw new Error(t.pickOrder(index + 1));
     if (!target.lines.some((line) => String(line.id) === segment.lineId))
-      throw new Error(`${target.label}: 생산 라인을 선택하세요.`);
-    if (target.shifts?.length === 0)
-      throw new Error(
-        `${target.label}: 공장에 교대가 없습니다. 기준정보 관리의 교대 관리에서 교대를 먼저 등록하세요.`,
-      );
+      throw new Error(t.pickLine(target.label));
+    if (target.shifts?.length === 0) throw new Error(t.noShifts(target.label));
     const shifts = segmentShifts(target, segment.shiftId);
-    if (shifts.length === 0) throw new Error(`${target.label}: 교대를 선택하세요.`);
+    if (shifts.length === 0) throw new Error(t.pickShift(target.label));
     if (
       target.decimalScale !== undefined &&
       (!Number.isInteger(target.decimalScale) || target.decimalScale < 0 || target.decimalScale > 6)
     )
-      throw new Error(`${target.label}: 단위 소수 자릿수를 확인하세요.`);
+      throw new Error(t.checkScaleOf(target.label));
     const calendar = calendarBySegment?.get(segment.id);
     if (segment.mode === 'equal' && target.cycleTimeUnavailable)
-      throw new Error(`${target.label}: Routing의 표준 C/T를 조회한 뒤 다시 분배하세요.`);
+      throw new Error(t.cycleUnavailable(target.label));
     const lineContext = segmentLineContext(target, segment, context?.lines?.get(segment.id));
     const cycle = segmentCycle(target, segment, lineContext);
     const limited = segment.mode === 'equal' && cycle !== null;
@@ -684,18 +680,15 @@ export const previewSegments = (
         !changeoverMinutesValid(segment.moldChangeMinutes) ||
         !changeoverMinutesValid(segment.purgeMinutes)
       )
-        throw new Error(
-          `${target.label}: 금형 교체와 퍼징 시간은 0~1440 사이의 정수(분)로 입력해 주세요.`,
-        );
+        throw new Error(t.changeoverRange(target.label));
       const cavity =
         target.itemId === undefined
           ? undefined
           : lineContext?.changeovers.get(target.itemId)?.activeCavityCount;
       if (segmentCycleQty(baseCycle(target, cavity)?.qty ?? 1, segment) === null)
-        throw new Error(`${target.label}: 기준 수량은 0보다 큰 수로 입력해 주세요.`);
+        throw new Error(t.cycleQtyPositive(target.label));
     }
-    if (limited && !calendar?.length)
-      throw new Error(`${target.label}: 가동 시간 조회가 필요합니다.`);
+    if (limited && !calendar?.length) throw new Error(t.calendarNeeded(target.label));
     const multiShift = shifts.length > 1;
     const pieces: { slot: Slot; quantity: number }[] = [];
     try {
@@ -707,7 +700,7 @@ export const previewSegments = (
           );
           if (slot.takenBy !== undefined && quantity > 0)
             throw new Error(
-              `${slot.date}에는 이 생산 라인${slot.shift ? ` ${slot.shift.name}` : ''}에 ${slot.takenBy} 계획이 이미 있습니다. 그날 수량을 0으로 두거나 생산 라인이나 교대를 바꾸세요.`,
+              t.takenSlot(slot.date, slot.shift ? ` ${slot.shift.name}` : '', slot.takenBy),
             );
           pieces.push({ slot, quantity });
         }
@@ -722,13 +715,10 @@ export const previewSegments = (
               by: slot.takenBy,
             });
         const open = slots.filter((slot) => slot.takenBy === undefined && !slot.holiday);
-        if (open.length === 0)
-          throw new Error(
-            '기간 안에 편성 가능한 날짜가 없습니다(휴일과 이미 계획이 있는 날 제외). 분배 기간이나 생산 라인을 바꾸세요.',
-          );
+        if (open.length === 0) throw new Error(t.noDates);
         if (limited) {
           let remaining = amount(segment.quantity);
-          if (remaining <= 0) throw new Error('분배 수량은 0보다 커야 합니다.');
+          if (remaining <= 0) throw new Error(t.qtyPositive);
           let capacityTotal = 0;
           for (const slot of open) {
             const change =
@@ -740,8 +730,7 @@ export const previewSegments = (
                     timeline.before(segment.lineId, slot.date, slot.order),
                   );
             const capacity = slotCapacity(target, slot, cycle, change?.seconds ?? 0);
-            if (capacity === undefined)
-              throw new Error(`${slot.date}: 최대 수량을 확인할 수 없습니다.`);
+            if (capacity === undefined) throw new Error(t.capacityUnknown(slot.date));
             const headroom = Math.max(
               0,
               Math.min(Number.MAX_SAFE_INTEGER, Math.round(capacity * SCALE)),
@@ -771,22 +760,20 @@ export const previewSegments = (
       }
     } catch (error) {
       throw new Error(
-        `${target.label}: ${error instanceof Error ? error.message : '기간과 수량을 확인하세요.'}`,
+        t.withLabel(target.label, error instanceof Error ? error.message : t.checkPeriodQty),
       );
     }
     if (
       target.decimalScale !== undefined &&
       pieces.some((piece) => piece.quantity % 10 ** (6 - target.decimalScale!) !== 0)
     )
-      throw new Error(
-        `${target.label}: 단위 소수 ${target.decimalScale}자리 이내로 수량을 입력하세요.`,
-      );
+      throw new Error(t.qtyScaleOf(target.label, target.decimalScale));
     const total = pieces.reduce((sum, piece) => add(sum, piece.quantity), 0);
-    if (!total) throw new Error(`${target.label}: 날짜별 수량을 입력하세요.`);
+    if (!total) throw new Error(t.dailyQty(target.label));
     const next = add(allocated.get(target.id) ?? 0, total);
     if (next > amount(target.pending))
       throw new Error(
-        `${target.label}: 분배 수량 합계 ${next / SCALE} ${target.unit}가 편성 대기 ${target.pending} ${target.unit}를 초과합니다.`,
+        t.overPending(target.label, String(next / SCALE), String(target.pending), target.unit),
       );
     allocated.set(target.id, next);
     for (const { slot, quantity } of pieces) {

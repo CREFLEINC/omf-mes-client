@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { type ReactNode, useId, useState } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import type { IssueFormErrors, IssueFormValue } from './issue-form';
 import type { SelectedItem } from './types';
 
@@ -26,6 +27,8 @@ export const IssueFormPane = ({
   const t = messages.emergencyWorkOrder.form;
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const reasonId = useId();
+  const dueDateId = useId();
+  const dueDateErrorId = `${dueDateId}-error`;
 
   const emptyRequired = (value: string): string | undefined =>
     value.trim() === '' ? 'emergency-work-order-required-empty' : undefined;
@@ -48,6 +51,8 @@ export const IssueFormPane = ({
 
     return isEmptyRequired ? undefined : message;
   };
+
+  const dueDateError = errorOf('dueDate');
 
   return (
     <section className="pane emergency-work-order-pane" aria-label={t.title}>
@@ -87,15 +92,27 @@ export const IssueFormPane = ({
           }}
         />
 
-        <TextField
-          label={`${t.plannedEnd} (${t.optional})`}
-          type="date"
-          value={value.dueDate}
-          error={errorOf('dueDate')}
-          onChange={(event) => {
-            set('dueDate', event.target.value);
-          }}
-        />
+        <div className="field-cell">
+          <label className="field-label" htmlFor={dueDateId}>
+            {`${t.plannedEnd} (${t.optional})`}
+          </label>
+          <DatePicker
+            id={dueDateId}
+            clearable
+            placeholder={messages.common.selectDate}
+            value={value.dueDate === '' ? null : value.dueDate}
+            invalid={dueDateError !== undefined}
+            aria-describedby={dueDateError === undefined ? undefined : dueDateErrorId}
+            onChange={(next) => {
+              set('dueDate', next ?? '');
+            }}
+          />
+          {dueDateError !== undefined && (
+            <span id={dueDateErrorId} className="field-error">
+              {dueDateError}
+            </span>
+          )}
+        </div>
 
         <div className="emergency-work-order-form-reason">
           <span className="field-label emergency-work-order-reason-label">

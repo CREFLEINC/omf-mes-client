@@ -1,7 +1,8 @@
-import { AlertBanner, Button, DatePicker, Switch, TextField } from '@crefle/web-ui';
+import { AlertBanner, Button, Switch, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import {
   codeNote,
   PLACEHOLDER_AGENCY_TYPES,

@@ -1,8 +1,11 @@
 import { Button, Dialog } from '@crefle/web-ui';
+import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
 import type { ReferenceSource } from '../../../patterns/reference-picker';
 import { PagedSelect, Select } from '../../../patterns/select';
+
+const t = messages.erpWoAssign.moldBulk;
 
 export interface MoldBulkLine {
   id: string;
@@ -43,7 +46,7 @@ export const MoldBulkApply = ({
           setStatus('');
         }}
       >
-        금형 일괄 적용
+        {t.button}
       </Button>
       {status && (
         <p className="field-note erp-wo-mold-bulk-status" role="status">
@@ -54,15 +57,15 @@ export const MoldBulkApply = ({
         <Dialog
           open
           size="sm"
-          title="금형 라인 일괄 적용"
+          title={t.title}
           onClose={() => setLines(null)}
           footer={
             <>
               <Button variant="outlined" onClick={() => setLines(null)}>
-                취소
+                {messages.erpWoAssign.common.cancel}
               </Button>
               <span id={reasonId} className="visually-hidden">
-                {line === undefined || mold === null ? '생산 라인과 금형을 고르세요' : ''}
+                {line === undefined || mold === null ? t.chooseBoth : ''}
               </span>
               <Button
                 disabled={line === undefined || mold === null}
@@ -72,41 +75,41 @@ export const MoldBulkApply = ({
                   const applied = onApply(line.id, { id: mold.value, label: mold.label });
                   setStatus(
                     applied > 0
-                      ? `${line.name} W/O ${applied}건에 금형을 넣었습니다(${mold.label}). [배정 저장]으로 저장하세요.`
-                      : `${line.name}에는 금형이 필요한 W/O가 없습니다.`,
+                      ? t.applied(line.name, applied, mold.label)
+                      : t.noneNeeded(line.name),
                   );
                   setLines(null);
                 }}
               >
-                적용
+                {t.apply}
               </Button>
             </>
           }
         >
           {lines.length === 0 ? (
-            <p className="dialog-text">금형이 필요한 W/O에 생산 라인이 정해져 있지 않습니다.</p>
+            <p className="dialog-text">{t.noLines}</p>
           ) : (
             <div className="form-grid erp-wo-mold-bulk-form">
               <label className="field-cell">
-                <span className="field-label">생산 라인</span>
+                <span className="field-label">{t.line}</span>
                 <Select
                   size="md"
-                  aria-label="금형을 넣을 생산 라인"
-                  placeholder="생산 라인을 선택하세요"
+                  aria-label={t.lineLabel}
+                  placeholder={t.linePlaceholder}
                   options={lines.map((item) => ({
                     value: item.id,
-                    label: `${item.name} (W/O ${item.count}건)`,
+                    label: t.lineOption(item.name, item.count),
                   }))}
                   value={lineId === '' ? null : lineId}
                   onChange={(value) => setLineId(value)}
                 />
               </label>
               <label className="field-cell">
-                <span className="field-label">금형</span>
+                <span className="field-label">{t.mold}</span>
                 <PagedSelect
                   size="md"
-                  aria-label="넣을 금형"
-                  placeholder="금형을 선택하세요"
+                  aria-label={t.moldLabel}
+                  placeholder={t.moldPlaceholder}
                   queryKey={['production-order', 'mold-bulk', ...(source?.key ?? [])]}
                   fetchPage={async (query, page) => {
                     if (source === null) return { options: [], total: 0 };

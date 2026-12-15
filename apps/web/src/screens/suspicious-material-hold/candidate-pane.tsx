@@ -4,7 +4,6 @@ import {
   Checkbox,
   Chip,
   type Column,
-  DatePicker,
   EmptyState,
   SearchInput,
   SkeletonText,
@@ -15,6 +14,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { DatePicker } from '../../patterns/date-picker';
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import {
   FilterMoreButton,

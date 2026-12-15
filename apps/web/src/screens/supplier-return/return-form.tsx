@@ -1,7 +1,8 @@
-import { Button, Checkbox, DatePicker, Switch, TextField } from '@crefle/web-ui';
+import { Button, Checkbox, Switch, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import { InfoLabel, InfoTip } from '../../patterns/info-tip';
 import { TimeField } from '../../patterns/time-field';
 import { codeNote, codePlaceholder, type CodeOptionSets } from './code-options';

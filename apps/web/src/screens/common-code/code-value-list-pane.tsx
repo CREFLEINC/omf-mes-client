@@ -12,6 +12,7 @@ import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
+import { localName } from '../../patterns/master-name';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
 import { UsageName } from '../../patterns/usage-chip';
 import { hasDuplicateDisplayOrder, sortForDisplay } from './code-value-order';
@@ -79,8 +80,8 @@ export const CodeValueListPane = ({
       header: t.fields.codeName,
       render: (row) => (
         <UsageName isActive={row.isActive}>
-          <CutHint className="cut-hint-text" text={row.codeName}>
-            {row.codeName}
+          <CutHint className="cut-hint-text" text={localName(row.codeName, row.nameVi)}>
+            {localName(row.codeName, row.nameVi)}
           </CutHint>
         </UsageName>
       ),

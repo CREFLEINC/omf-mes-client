@@ -1,7 +1,8 @@
-import { AlertBanner, DatePicker, type SelectItems } from '@crefle/web-ui';
+import { AlertBanner, type SelectItems } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, type ReactNode } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { Select } from '../../patterns/select';
 import { splitCodeName } from '../../patterns/split-code-name';

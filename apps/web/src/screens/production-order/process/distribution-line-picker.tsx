@@ -1,6 +1,9 @@
 import { Button } from '@crefle/web-ui';
+import { messages } from '@omf-mes/i18n';
 import { Select } from '../../../patterns/select';
 import type { PlanLine } from './plan-step';
+
+const t = messages.erpWoDistribution.linePicker;
 
 export const DistributionLinePicker = ({
   label,
@@ -8,7 +11,7 @@ export const DistributionLinePicker = ({
   value,
   disabled,
   optional = false,
-  emptyLabel = '생산 라인 선택',
+  emptyLabel = t.empty,
   onChange,
 }: {
   label: string;
@@ -23,7 +26,7 @@ export const DistributionLinePicker = ({
     <div className="erp-wo-distribution-line-buttons">
       <Select
         size="sm"
-        aria-label={`${label} 선택`}
+        aria-label={t.select(label)}
         placeholder={emptyLabel}
         options={lines.map((line) => ({ value: String(line.id), label: line.name }))}
         value={value === '' ? null : value}
@@ -34,11 +37,11 @@ export const DistributionLinePicker = ({
         <Button
           size="sm"
           variant="text"
-          aria-label={`${label} 해제`}
+          aria-label={t.clearLabel(label)}
           disabled={disabled}
           onClick={() => onChange('')}
         >
-          해제
+          {t.clear}
         </Button>
       )}
     </div>

@@ -1,7 +1,7 @@
-import { displayErpOrderNo } from '../types';
 import type { ReactNode } from 'react';
 import { messages } from '@omf-mes/i18n';
 import type { ProductionOrderFact } from '../types';
+import { displayErpOrderNo } from '../types';
 import { formatQty } from './process-model';
 
 const t = messages.erpWorkOrderFlow;
@@ -18,8 +18,8 @@ export const receiptWarehouseLabel = (order: ProductionOrderFact): string =>
   order.erpStorageLocationCode
     ? order.erpStorageWarehouse
       ? `${order.erpStorageWarehouse.name} (${order.erpStorageWarehouse.code})`
-      : `${order.erpStorageLocationCode} · 창고 연결 확인 필요`
-    : '미지정';
+      : t.internalOrder.warehouseUnlinked(order.erpStorageLocationCode)
+    : t.internalOrder.unassigned;
 
 export const WorkOrderOverview = ({
   order,
@@ -34,7 +34,7 @@ export const WorkOrderOverview = ({
     >
       <section
         className="erp-wo-overview-order"
-        aria-label={order.isMesInternal ? '생산 오더 정보' : 'ERP W/O 정보'}
+        aria-label={order.isMesInternal ? t.internalOrder.orderInfo : t.internalOrder.erpOrderInfo}
       >
         <dl>
           <div className="is-order">
@@ -56,12 +56,12 @@ export const WorkOrderOverview = ({
             order.erpOrderNo !== order.productionOrderNo && (
               <div className="is-erp-order">
                 <dt>{tp.summary.erpNo}</dt>
-                <dd>{order.erpOrderNo ?? '미연결'}</dd>
+                <dd>{order.erpOrderNo ?? t.internalOrder.notLinked}</dd>
               </div>
             )}
         </dl>
       </section>
-      <section className="erp-wo-overview-item" aria-label="품목 정보">
+      <section className="erp-wo-overview-item" aria-label={t.internalOrder.itemInfo}>
         <dl>
           <div className="is-item-code">
             <dt>{t.list.columns.itemCode}</dt>
@@ -74,14 +74,14 @@ export const WorkOrderOverview = ({
         </dl>
       </section>
       {!identityOnly && (
-        <section className="erp-wo-overview-production" aria-label="생산 정보">
+        <section className="erp-wo-overview-production" aria-label={t.internalOrder.productionInfo}>
           <dl>
             <div className="is-order-quantity">
               <dt>{tp.summary.orderQty}</dt>
               <dd>{`${formatQty(order.orderQty)} ${unitLabel}`}</dd>
             </div>
             <div>
-              <dt>생산품 입고 창고</dt>
+              <dt>{t.internalOrder.fgWarehouse}</dt>
               <dd>{receiptWarehouseLabel(order)}</dd>
             </div>
             {order.dueDate != null && (

@@ -36,39 +36,42 @@ import {
 } from './equipment-occupancy-model';
 import { useEquipmentOccupancy } from './equipment-occupancy-query';
 
-const time = (value: string | null | undefined) => formatPlantDateTime(value) ?? '미등록';
+const w = messages.erpWoAssign;
+const o = w.occupancy;
+const p = w.picker;
+const time = (value: string | null | undefined) => formatPlantDateTime(value) ?? o.unregistered;
 const Time = ({ value }: { value?: string | null }) => (
   <span className="erp-equipment-occupancy-time">{time(value)}</span>
 );
 const PlanNumber = ({ id }: { id: number }) => {
   const plan = useProductionPlanDetail(id);
-  return <>{plan.data?.planNo ?? (plan.isError ? '조회 실패' : '조회 중')}</>;
+  return <>{plan.data?.planNo ?? (plan.isError ? w.common.loadFailed : w.common.loading)}</>;
 };
 const AllocationDetail = ({ row }: { row: EquipmentAllocation }) => {
   const items = useItemCodeNames([row.itemId]);
   const units = useUomReferenceLookup();
-  const itemName = items.get(row.itemId)?.itemName ?? '조회 중';
+  const itemName = items.get(row.itemId)?.itemName ?? w.common.loading;
   return (
-    <section className="erp-equipment-occupancy-detail" aria-label="선택 배정 상세">
+    <section className="erp-equipment-occupancy-detail" aria-label={o.detailLabel}>
       <dl>
         <div>
-          <dt>작업지시 번호</dt>
+          <dt>{o.workOrderNo}</dt>
           <dd>{row.workOrderNo}</dd>
         </div>
         <div>
-          <dt>품목 코드</dt>
+          <dt>{o.itemCode}</dt>
           <dd>{row.itemCode ?? '—'}</dd>
         </div>
         <div className="wide">
-          <dt>품목명</dt>
+          <dt>{o.itemName}</dt>
           <dd>{itemName}</dd>
         </div>
         <div>
-          <dt>공정</dt>
+          <dt>{o.operation}</dt>
           <dd>{row.routingOperationName ?? row.processName ?? '—'}</dd>
         </div>
         <div>
-          <dt>생산량</dt>
+          <dt>{o.qty}</dt>
           <dd>
             {row.orderQty.toLocaleString()}{' '}
             {units.entries.find((entry) => entry.value === String(row.uomId))?.label ?? ''}
@@ -124,42 +127,47 @@ export const EquipmentOccupancy = ({
     },
     {
       key: 'plan',
-      header: '계획번호',
+      header: o.columns.planNo,
       width: '165px',
       render: (row) => <PlanNumber id={row.productionPlanId} />,
     },
     {
       key: 'start',
-      header: '배정 시작',
+      header: o.columns.start,
       align: 'center',
       width: '150px',
       render: (row) => <Time value={row.plannedStartAt} />,
     },
     {
       key: 'end',
-      header: '배정 종료',
+      header: o.columns.end,
       align: 'center',
       width: '150px',
       render: (row) => <Time value={row.plannedEndAt} />,
     },
     {
       key: 'status',
-      header: '상태',
+      header: o.columns.status,
       width: '95px',
       render: (row) => <Chip size="sm">{codeNames.workOrderStatus(row.statusCode)}</Chip>,
     },
     {
       key: 'overlap',
-      header: '중복 시간',
+      header: o.columns.overlap,
       align: 'center',
       width: '190px',
       render: (row) => {
         if (!validAllocationWindow(row.plannedStartAt ?? '', row.plannedEndAt ?? ''))
-          return '배정 시간 확인 필요';
-        if (!validAllocationWindow(start, end)) return '계획 시간 확인 필요';
+          return o.checkAllocationTime;
+        if (!validAllocationWindow(start, end)) return o.checkPlanTime;
         const overlap = allocationOverlap(row, start, end);
         if (!overlap) return '—';
-        const text = `${time(overlap.start)} ~ ${time(overlap.end)} (${Math.floor(overlap.minutes / 60)}시간 ${overlap.minutes % 60}분)`;
+        const text = o.overlapDuration(
+          time(overlap.start),
+          time(overlap.end),
+          Math.floor(overlap.minutes / 60),
+          overlap.minutes % 60,
+        );
         return (
           <CutHint className="cut-hint-text" text={text}>
             <span className="erp-equipment-conflict">{text}</span>
@@ -169,9 +177,9 @@ export const EquipmentOccupancy = ({
     },
   ];
   return (
-    <section className="erp-equipment-occupancy" aria-label="설비 배정 내역">
+    <section className="erp-equipment-occupancy" aria-label={o.heading}>
       <div className="erp-equipment-occupancy-heading">
-        <h3>설비 배정 내역</h3>
+        <h3>{o.heading}</h3>
         <p>{label}</p>
         <Chip
           size="sm"
@@ -187,19 +195,19 @@ export const EquipmentOccupancy = ({
           }
         >
           {query.isError
-            ? '조회 실패'
+            ? w.common.loadFailed
             : query.isFetching
-              ? '조회 중'
+              ? w.common.loading
               : allocationStatus(rows, start, end)}
         </Chip>
       </div>
       {query.isError ? (
         <AlertBanner
           variant="error"
-          title="설비 배정 내역을 조회하지 못했습니다."
+          title={o.loadFailed}
           action={
             <Button size="sm" variant="outlined" onClick={() => void query.refetch()}>
-              다시 조회
+              {w.common.retry}
             </Button>
           }
         />
@@ -208,20 +216,20 @@ export const EquipmentOccupancy = ({
       ) : (
         <>
           <ListTable
-            label="설비 배정 내역"
+            label={o.heading}
             storageKey="omf-mes:equipment-occupancy:columns"
             columns={columns}
             rows={rows}
             getRowId={(row) => String(row.workOrderId)}
             pick={{
               currentId: selected ? String(selected.workOrderId) : null,
-              label: (row) => `${row.productionOrderNo ?? ''} ${row.workOrderNo} 배정 상세`,
+              label: (row) => o.rowDetail(row.productionOrderNo ?? '', row.workOrderNo),
               onPick: (row) => {
                 setCleared(row.workOrderId === selected?.workOrderId);
                 setSelectedId(row.workOrderId);
               },
             }}
-            empty={<ListEmpty title="등록된 배정이 없습니다." />}
+            empty={<ListEmpty title={o.empty} />}
           />
           {selected && <AllocationDetail row={selected} />}
         </>
@@ -256,9 +264,9 @@ export const EquipmentStatus = ({
       }
     >
       {query.isError
-        ? '조회 실패'
+        ? w.common.loadFailed
         : query.isFetching || !query.data
-          ? '조회 중'
+          ? w.common.loading
           : allocationStatus(query.data, start, end)}
     </Chip>
   );
@@ -300,10 +308,10 @@ export const EquipmentAssignmentPicker = ({
     !occupancy.isFetching &&
     allocationStatus(occupancy.data, start, end) === allocationClearLabel();
   const columns: Column<ReferenceRow>[] = [
-    { key: 'code', header: '설비 코드', width: '140px', render: (row) => row.code },
+    { key: 'code', header: p.equipmentCode, width: '140px', render: (row) => row.code },
     {
       key: 'name',
-      header: '설비명',
+      header: p.equipmentName,
       width: '220px',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.name}>
@@ -313,7 +321,7 @@ export const EquipmentAssignmentPicker = ({
     },
     {
       key: 'status',
-      header: '배정 상태',
+      header: p.allocationStatus,
       width: '230px',
       render: (row) => <EquipmentStatus id={row.id} selfId={selfId} start={start} end={end} />,
     },
@@ -323,13 +331,13 @@ export const EquipmentAssignmentPicker = ({
       className="dialog-icon-search"
       open
       size="lg"
-      title="설비 선택"
+      title={p.title}
       closeOnBackdropClick={false}
       onClose={onClose}
       footer={
         <>
           <Button variant="outlined" onClick={onClose}>
-            취소
+            {w.common.cancel}
           </Button>
           <Button
             loading={applying}
@@ -341,30 +349,28 @@ export const EquipmentAssignmentPicker = ({
               const latest = await occupancy.refetch();
               setApplying(false);
               if (latest.isError || !latest.data) {
-                setError('설비 배정 내역을 다시 확인하세요.');
+                setError(p.recheck);
                 return;
               }
               if (allocationStatus(latest.data, start, end) !== allocationClearLabel()) {
-                setError('배정 내역이 변경되었습니다. 중복 시간을 확인하세요.');
+                setError(p.changed);
                 return;
               }
               onPick(selected);
             }}
           >
-            선택
+            {w.common.select}
           </Button>
         </>
       }
     >
       <div className="erp-equipment-picker">
-        <p>
-          계획 시간 {time(start)} ~ {time(end)}
-        </p>
+        <p>{p.planTime(time(start), time(end))}</p>
         <div className="erp-equipment-picker-search filter-field-surface">
           <div className="field-cell">
             <TextField
               leadingIcon={<Icon name="search" size={18} />}
-              label="설비 코드·설비명"
+              label={p.keyword}
               placeholder={ph.equipmentKeyword}
               fullWidth
               value={keyword}
@@ -387,16 +393,16 @@ export const EquipmentAssignmentPicker = ({
               setSelected(null);
             }}
           >
-            검색
+            {p.search}
           </Button>
         </div>
         {result.isError ? (
           <AlertBanner
             variant="error"
-            title="설비 목록을 조회하지 못했습니다."
+            title={p.listFailed}
             action={
               <Button variant="outlined" onClick={() => void result.refetch()}>
-                다시 조회
+                {w.common.retry}
               </Button>
             }
           />
@@ -404,20 +410,20 @@ export const EquipmentAssignmentPicker = ({
           <SkeletonText lines={3} />
         ) : (
           <ListTable
-            label="설비 목록"
+            label={p.list}
             storageKey="omf-mes:equipment-assignment-picker:columns"
             columns={columns}
             rows={result.data.items}
             getRowId={(row) => String(row.id)}
             pick={{
               currentId: selected ? String(selected.id) : null,
-              label: (row) => `${row.code} ${row.name} 배정 내역 확인`,
+              label: (row) => p.rowCheck(row.code, row.name),
               onPick: (row) => {
                 setSelected(row.id === selected?.id ? null : row);
                 setError('');
               },
             }}
-            empty={<ListEmpty live title="조회된 설비가 없습니다." />}
+            empty={<ListEmpty live title={p.empty} />}
           />
         )}
         <PageNav

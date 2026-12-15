@@ -17,6 +17,7 @@ export interface WorkOrderProductionLineFact {
   parentLineId: number | null;
   lineCode: string;
   lineName: string;
+  nameVi?: string | null;
   lineTypeCode: string;
   isActive: boolean;
   defaultFgLocationId: number | null;
@@ -93,6 +94,7 @@ export const toWorkOrderProductionLineFact = (
   parentLineId: productionLine.parentLineId ?? null,
   lineCode: productionLine.lineCode,
   lineName: productionLine.lineName,
+  ...(productionLine.nameVi ? { nameVi: productionLine.nameVi } : {}),
   lineTypeCode: productionLine.lineTypeCode,
   isActive: productionLine.isActive,
   ...lineDefaultLocationsOf(productionLine),

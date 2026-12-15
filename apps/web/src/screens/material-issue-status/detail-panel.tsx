@@ -2,7 +2,6 @@ import {
   AlertBanner,
   Button,
   Chip,
-  DatePicker,
   Dialog,
   Icon,
   Skeleton,
@@ -15,6 +14,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useId, useRef, useState } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import { DetailHead } from '../../patterns/detail-head';
 import { InfoTip } from '../../patterns/info-tip';
 import { SaveErrorBanner } from '../../patterns/master';

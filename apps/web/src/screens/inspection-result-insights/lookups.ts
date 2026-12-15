@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import type { LookupEntry, LookupSource } from '../../patterns/lookup-display';
 import { runRequest } from '../../patterns/request';
+import { localName } from '../../patterns/master-name';
 
 export const INSPECTION_TYPE_GROUP = 'QUALITY_INSPECTION_TYPE';
 export const OVERALL_JUDGMENT_GROUP = 'INSPECTION_RESULT_OVERALL_JUDGMENT';
@@ -45,7 +46,10 @@ const fetchCodes = async (client: Client, codeGroupCode: string) => {
       .sort((left, right) => left.displayOrder - right.displayOrder)
       .map((value) => ({
         value: value.code,
-        label: value.codeName.trim() === '' ? messages.common.reference.unknown : value.codeName,
+        label:
+          value.codeName.trim() === ''
+            ? messages.common.reference.unknown
+            : localName(value.codeName, value.nameVi),
         isActive: value.isActive,
       })),
     page: data.page,

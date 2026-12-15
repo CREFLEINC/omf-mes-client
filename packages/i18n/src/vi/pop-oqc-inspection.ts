@@ -184,7 +184,7 @@ export const popOqcInspection = {
       requestedAt: 'Thời điểm yêu cầu',
     },
     lotsReplacedHeading: 'LOT đã bị thay thế — không còn là đối tượng đánh giá',
-    appliedNone: 'Chưa có lần áp dụng',
+    appliedNone: 'Chưa có lần kiểm tra nào',
     form: {
       heading: (seqNo: number): string => `Đăng ký kết quả kiểm tra lần ${String(seqNo)}`,
       reinspectHeading: (seqNo: number): string =>

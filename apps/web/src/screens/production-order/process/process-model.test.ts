@@ -1,5 +1,5 @@
-import { messages } from '@omf-mes/i18n';
-import { describe, expect, it } from 'vitest';
+import { messages, setLocale } from '@omf-mes/i18n';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   canEnter,
@@ -163,5 +163,17 @@ describe('4M 저장 뒤 다음 W/O(T-W-C 항목 하나씩 끝내는 흐름)', ()
   it('저장한 W/O가 아직 막혀 있거나 남은 W/O가 없으면 옮기지 않는다', () => {
     expect(nextIncompleteId([1, 2, 3], new Set([2, 3]), 2, false)).toBeNull();
     expect(nextIncompleteId([1, 2, 3], new Set([3]), 3, true)).toBeNull();
+  });
+});
+
+describe('안내 문구 조사 — 한국어 화면에서만 붙인다(omf-all-around#501)', () => {
+  afterEach(() => setLocale('ko'));
+
+  it('베트남어 화면은 단계 이름에 조사를 붙이지 않는다', () => {
+    setLocale('vi');
+    // 문구 틀은 모듈을 읽을 때 언어가 정해지므로 여기선 조사가 붙지 않았는지만 본다.
+    const text = judgeMaster(master, 'Kế hoạch').guidance?.text ?? '';
+    expect(text).toContain('Kế hoạch ');
+    expect(text).not.toMatch(/Kế hoạch(으로|로)/);
   });
 });

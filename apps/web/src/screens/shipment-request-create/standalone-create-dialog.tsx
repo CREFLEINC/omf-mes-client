@@ -1,7 +1,8 @@
-import { AlertBanner, Button, DatePicker, Dialog, Icon, type SelectItems } from '@crefle/web-ui';
+import { AlertBanner, Button, Dialog, Icon, type SelectItems } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, type ReactNode } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import { FieldLabel } from './field-label';
 import type { HeaderFieldPatch } from './assignment-form-pane';
 import { LineTable } from './line-table';

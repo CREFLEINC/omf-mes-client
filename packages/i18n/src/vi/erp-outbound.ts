@@ -2,6 +2,21 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const erpOutbound: Translated<typeof ko.erpOutbound> = {
+  itemNames: {
+    PRODUCTION_RESULT: 'Kết quả sản xuất',
+    GOODS_RECEIPT: 'Nhập kho (G/R)',
+    SHIPMENT_PGI: 'Xuất hàng (PGI)',
+    RETURN: 'Trả hàng',
+    OTHER_ISSUE: 'Tiêu hao vật tư · xuất kho khác',
+    STOCK_TRANSFER: 'Chuyển kho',
+  },
+  itemNotes: {
+    GOODS_RECEIPT: 'Gửi một lần khi chốt cuối LOT nhận hàng.',
+    OTHER_ISSUE:
+      'Tiêu hao vật tư W/O gửi một lần khi chốt cuối W/O; bù khi chốt, hủy bỏ và giảm điều chỉnh tồn kho gửi theo từng giao dịch khi ghi sổ.',
+    STOCK_TRANSFER:
+      'Gửi theo từng giao dịch khi chuyển sang kho khác; lượng vật tư W/O trả về kho khác với kho đã xuất gửi khi chốt cuối W/O. Không gửi kho bán thành phẩm.',
+  },
   title: 'Gửi ERP',
   panes: {
     items: 'Hạng mục gửi',

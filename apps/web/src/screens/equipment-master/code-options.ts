@@ -9,6 +9,7 @@ import {
   selectableLookupOptions,
 } from '../../patterns/lookup-display';
 import type { EquipmentFilters, GroupFilters, LookupEntry } from './types';
+import { localName } from '../../patterns/master-name';
 
 export type CodeValue = components['schemas']['CodeValue'];
 
@@ -27,7 +28,7 @@ export const IN_SERVICE_STATUS_CODE = 'IN_SERVICE';
 export const toCodeLabels = (values: readonly CodeValue[]): CodeOption[] =>
   values.map((value) => ({
     value: value.code,
-    label: value.codeName.trim() === '' ? value.code : value.codeName,
+    label: value.codeName.trim() === '' ? value.code : localName(value.codeName, value.nameVi),
   }));
 
 export interface CodeOption {

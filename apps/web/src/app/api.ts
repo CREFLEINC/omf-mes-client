@@ -3,6 +3,7 @@ import { activeLocale } from '@omf-mes/i18n';
 
 import { fetchNotingServerReach } from '../patterns/pop-online';
 import { currentTerminalToken } from '../patterns/pop-terminal-token';
+import { withViMasterNames } from '../patterns/vi-master-names';
 
 const DEFAULT_BASE_URL = 'http://127.0.0.1:4010';
 
@@ -11,9 +12,10 @@ const resolveBaseUrl = (): string => {
   return typeof configured === 'string' && configured !== '' ? configured : DEFAULT_BASE_URL;
 };
 
-export const fetchInChosenLanguage = (request: Request): Promise<Response> => {
+export const fetchInChosenLanguage = async (request: Request): Promise<Response> => {
   request.headers.set('Accept-Language', activeLocale());
-  return fetchNotingServerReach(request);
+  const response = await fetchNotingServerReach(request);
+  return withViMasterNames(request, response);
 };
 
 export const apiClient: ApiClient = createApiClient({

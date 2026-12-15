@@ -37,6 +37,7 @@ import {
   useCodeValues,
   useErpCodeGroups,
 } from './queries';
+import { localName } from '../../patterns/master-name';
 
 const t = messages.erpCommonCode;
 
@@ -198,7 +199,7 @@ const ValuesSection = ({ group, groupName, filters, page, size, onApply }: Value
       key: 'codeName',
       header: t.values.codeName,
       width: '180px',
-      render: (row) => <CutText text={row.codeName} />,
+      render: (row) => <CutText text={localName(row.codeName, row.nameVi)} />,
     },
     { key: 'displayOrder', header: t.values.displayOrder, width: '88px', align: 'end' },
     {
@@ -332,7 +333,7 @@ export const ErpCommonCodeScreen = () => {
       key: 'groupName',
       header: t.groups.groupName,
       width: '160px',
-      render: (row) => <CutText text={row.groupName} />,
+      render: (row) => <CutText text={messages.codeGroupNames[row.groupCode] ?? row.groupName} />,
     },
     {
       key: 'isActive',
@@ -442,7 +443,11 @@ export const ErpCommonCodeScreen = () => {
                   {
                     key: 'groupName',
                     label: t.groups.groupName,
-                    value: orEmpty(selected?.groupName),
+                    value: orEmpty(
+                      selected == null
+                        ? undefined
+                        : (messages.codeGroupNames[selected.groupCode] ?? selected.groupName),
+                    ),
                   },
                   { key: 'groupCode', label: t.groups.groupCode, value: group },
                   {
@@ -464,7 +469,11 @@ export const ErpCommonCodeScreen = () => {
               />
               <ValuesSection
                 group={group}
-                groupName={selected?.groupName ?? group}
+                groupName={
+                  selected == null
+                    ? group
+                    : (messages.codeGroupNames[selected.groupCode] ?? selected.groupName)
+                }
                 filters={filters}
                 page={page}
                 size={size}

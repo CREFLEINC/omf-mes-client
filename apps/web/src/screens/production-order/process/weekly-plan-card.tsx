@@ -1,3 +1,5 @@
+import { messages } from '@omf-mes/i18n';
+
 import { FitLine } from '../../../patterns/fit-line';
 
 export const WeeklyPlanCard = ({
@@ -39,7 +41,10 @@ export const WeeklyPlanCard = ({
     {showItem && (
       <span className="erp-wo-week-card-item">
         {itemCode && <span className="erp-wo-week-card-code">{itemCode}</span>}
-        <FitLine className="erp-wo-week-card-name" text={itemName || '품목명 확인 필요'} />
+        <FitLine
+          className="erp-wo-week-card-name"
+          text={itemName || messages.erpWoPlanning.card.itemNameMissing}
+        />
       </span>
     )}
     <span className="erp-wo-week-card-bottom">

@@ -1,8 +1,9 @@
-import { Button, DatePicker, Icon, Radio, RadioGroup, TextArea } from '@crefle/web-ui';
+import { Button, Icon, Radio, RadioGroup, TextArea } from '@crefle/web-ui';
 import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { SaveErrorBanner } from '../../patterns/master';
 import {

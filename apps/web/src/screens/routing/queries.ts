@@ -17,6 +17,7 @@ import type {
   ProcessFilters,
   LatestRoutingStatus,
 } from './types';
+import { localName } from '../../patterns/master-name';
 
 type PageMeta = components['schemas']['PageMeta'];
 type Item = components['schemas']['Item'];
@@ -341,7 +342,7 @@ export const useProcessTypeOptions = (): UseQueryResult<ProcessTypeOption[]> => 
       return data.items
         .filter((item) => item.isActive)
         .sort((left, right) => left.displayOrder - right.displayOrder)
-        .map((item) => ({ value: item.code, label: item.codeName }));
+        .map((item) => ({ value: item.code, label: localName(item.codeName, item.nameVi) }));
     },
   });
 };

@@ -3,7 +3,6 @@ import {
   Button,
   Checkbox,
   Chip,
-  DatePicker,
   EmptyState,
   Icon,
   Skeleton,
@@ -17,6 +16,7 @@ import { useState, type ReactNode } from 'react';
 import type { Column } from '@crefle/web-ui';
 import { useSearchParams } from 'react-router';
 
+import { DatePicker } from '../../patterns/date-picker';
 import {
   FilterMoreButton,
   HiddenFilterChips,

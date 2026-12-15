@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { AlertBanner, Button, Dialog, Icon } from '@crefle/web-ui';
+import { messages } from '@omf-mes/i18n';
 import { formatQty } from './process-model';
 import {
   useDistributionCalendar,
@@ -45,6 +46,8 @@ import {
   type SegmentPreview,
 } from './segmented-distribution-model';
 import './distribution-calendar.css';
+
+const t = messages.erpWoDistribution.controls;
 
 export interface ExistingDraft extends OwnedDraft {
   draftKey?: string;
@@ -338,7 +341,7 @@ export const DistributionControls = ({
         context,
       );
     } catch (error) {
-      previewError = error instanceof Error ? error.message : '분배 조건을 확인하세요.';
+      previewError = error instanceof Error ? error.message : t.checkConditions;
     }
   }
 
@@ -381,7 +384,11 @@ export const DistributionControls = ({
       const total = sum(
         edited.filter((row) => row.owner === over.id).map((row) => Number(row.plannedQty) || 0),
       );
-      resultError = `분배 수량이 ${limitLabel(over)}보다 ${formatQty(Number((total - over.pending).toFixed(6)))} ${over.unit} 많습니다.`;
+      resultError = t.overLimit(
+        limitLabel(over),
+        formatQty(Number((total - over.pending).toFixed(6))),
+        over.unit,
+      );
     } else {
       try {
         const grouped = new Map<string, DistributionSegment>();
@@ -405,7 +412,7 @@ export const DistributionControls = ({
           group.daily[row.planDate] = row.plannedQty;
           grouped.set(key, group);
         }
-        if (grouped.size === 0) throw new Error('분배할 수량을 입력해 주세요.');
+        if (grouped.size === 0) throw new Error(t.enterQty);
         const reviewed = previewSegments(
           shiftTargets,
           [...grouped.values()],
@@ -434,7 +441,7 @@ export const DistributionControls = ({
           };
         });
       } catch (error) {
-        resultError = error instanceof Error ? error.message : '수량을 확인하세요.';
+        resultError = error instanceof Error ? error.message : t.checkQty;
       }
     }
   }
@@ -459,7 +466,7 @@ export const DistributionControls = ({
       if (rowsOfLine.some((item) => item.shiftId === shiftId)) continue;
       rowsOfLine.push(
         shift === undefined
-          ? { shiftId, label: '하루 전체' }
+          ? { shiftId, label: t.wholeDay }
           : { shiftId, label: shift.name, time: shiftTime(shift) },
       );
     }
@@ -535,20 +542,20 @@ export const DistributionControls = ({
             : previewError
               ? { title: previewError }
               : dataFailed
-                ? { title: '가동 시간과 기존 계획을 조회하지 못했습니다. 다시 열어 주세요.' }
+                ? { title: t.loadFailed }
                 : null;
   const applyBlock = disabled
-    ? '편집할 수 없는 상태입니다.'
+    ? t.notEditable
     : !active.length
-      ? '분배할 조건이 없습니다.'
+      ? t.noConditions
       : !allReady
-        ? '생산 라인, 분배 기간, 교대, 분배 수량을 모두 입력해 주세요.'
+        ? t.fillAll
         : dataPending
-          ? '가동 시간과 기존 계획을 확인하는 중입니다.'
+          ? t.loading
           : alert
             ? alert.title
             : !finalDrafts.length
-              ? '분배할 수량이 없습니다.'
+              ? t.nothingToApply
               : '';
 
   const cycleInfoOf = (row: DistributionSegment): CycleInfo => {
@@ -732,7 +739,7 @@ export const DistributionControls = ({
       const left = Number((singleOrder.pending - placed).toFixed(6));
       const over = left < 0;
       return (
-        <section className="dist-summary" aria-label="분배 수량">
+        <section className="dist-summary" aria-label={t.distributionQty}>
           <div className="dist-summary-head">
             <div className="dist-summary-order">
               <span>{singleOrder.orderNo ?? singleOrder.label}</span>
@@ -743,7 +750,7 @@ export const DistributionControls = ({
             </div>
             <div className="dist-summary-figures">
               <div className="dist-summary-ratio">
-                <span>분배 수량 / {limitLabel(singleOrder)}</span>
+                <span>{t.ratio(limitLabel(singleOrder))}</span>
                 <p className={over ? 'is-over' : undefined}>
                   <strong>{formatQty(placed)}</strong>
                   <span>
@@ -753,7 +760,7 @@ export const DistributionControls = ({
                 </p>
               </div>
               <p className={`dist-summary-left${over ? ' is-over' : ''}`}>
-                {over ? '초과' : '미분배'}{' '}
+                {over ? t.over : t.undistributed}{' '}
                 <strong>
                   {formatQty(Math.abs(left))} {singleOrder.unit}
                 </strong>
@@ -774,13 +781,13 @@ export const DistributionControls = ({
           disabled={disabled}
           onClick={toggleOpen}
         >
-          자동 분배
+          {t.auto}
         </Button>
         <Button
           size="md"
           variant="text"
           className="erp-wo-distribution-help-trigger"
-          aria-label="자동 분배 도움말"
+          aria-label={t.autoHelp}
           aria-haspopup="dialog"
           onClick={() => setHelpOpen(true)}
         >
@@ -792,14 +799,14 @@ export const DistributionControls = ({
         <Dialog
           open
           size="lg"
-          title="자동 분배"
+          title={t.auto}
           className="dialog-icon-auto erp-wo-distribution-dialog"
           closeOnBackdropClick={false}
           showCloseButton={false}
           footer={
             <>
               <Button variant="outlined" onClick={closeDialog}>
-                닫기
+                {t.close}
               </Button>
               <Button
                 variant="outlined"
@@ -811,7 +818,7 @@ export const DistributionControls = ({
                   setDirty(false);
                 }}
               >
-                조건 초기화
+                {t.reset}
               </Button>
               <Button
                 aria-describedby={`${id}-apply-note`}
@@ -821,7 +828,7 @@ export const DistributionControls = ({
                   lock.current = true;
                   try {
                     if (finalDrafts.some((row) => row.planDate < plantToday()))
-                      throw new Error('계획일이 지났습니다. 분배 기간을 다시 확인하세요.');
+                      throw new Error(t.pastPlanDate);
                     const slots = new Map(reopened.map((row) => [resultKey(row), row]));
                     const kept = new Set(finalDrafts.map(resultKey));
                     const replace: DistributionReplace = reopened.length
@@ -865,13 +872,13 @@ export const DistributionControls = ({
                     setSelected([]);
                     setOpen(false);
                   } catch (error) {
-                    setMessage(error instanceof Error ? error.message : '적용하지 못했습니다.');
+                    setMessage(error instanceof Error ? error.message : t.applyFailed);
                   } finally {
                     lock.current = false;
                   }
                 }}
               >
-                분배안 적용
+                {t.apply}
               </Button>
             </>
           }
@@ -881,17 +888,17 @@ export const DistributionControls = ({
             {single ?? (
               <div className="dist-orders">
                 <h3 className="section-title">
-                  ERP W/O별 분배 수량 <span className="field-note">{orders.length}건</span>
+                  {t.byOrder} <span className="field-note">{t.count(orders.length)}</span>
                 </h3>
                 <div className="erp-wo-preview-scroll">
                   <table className="erp-wo-distribution-owner-table">
-                    <caption className="visually-hidden">ERP W/O별 분배 수량</caption>
+                    <caption className="visually-hidden">{t.byOrder}</caption>
                     <thead>
                       <tr>
                         <th>ERP W/O</th>
-                        <th>남은 수량</th>
-                        <th>분배 수량</th>
-                        <th>미분배 수량</th>
+                        <th>{t.remainingQty}</th>
+                        <th>{t.distributionQty}</th>
+                        <th>{t.undistributedQty}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -902,7 +909,7 @@ export const DistributionControls = ({
                           <tr
                             key={order.id}
                             data-active={order.id === focusedOrder?.id}
-                            aria-label={`${order.label} 분배 조건`}
+                            aria-label={t.orderConditions(order.label)}
                             aria-current={order.id === focusedOrder?.id || undefined}
                             tabIndex={0}
                             onKeyDown={(event) => {
@@ -920,7 +927,7 @@ export const DistributionControls = ({
                               {order.availableQty !== undefined &&
                                 order.pending < order.availableQty && (
                                   <span className="field-note">
-                                    이번 계획 수량 {formatQty(order.pending)} {order.unit}
+                                    {t.planQty} {formatQty(order.pending)} {order.unit}
                                   </span>
                                 )}
                             </td>
@@ -931,7 +938,7 @@ export const DistributionControls = ({
                               data-align="end"
                               className={left < 0 ? 'dist-owner-over' : undefined}
                             >
-                              {left < 0 ? '초과 ' : ''}
+                              {left < 0 ? t.overPrefix : ''}
                               {formatQty(Math.abs(left))} {order.unit}
                             </td>
                           </tr>
@@ -950,7 +957,7 @@ export const DistributionControls = ({
                 action={
                   zeroRows.length > 0 && previewError !== '' && alert.title === previewError ? (
                     <Button size="sm" variant="outlined" disabled={disabled} onClick={splitEvenly}>
-                      균등 분배
+                      {t.equal}
                     </Button>
                   ) : undefined
                 }
@@ -960,19 +967,19 @@ export const DistributionControls = ({
             )}
 
             {canBulkEdit && selected.length >= 2 && (
-              <section className="erp-wo-common-conditions" aria-label="일괄 적용 옵션">
+              <section className="erp-wo-common-conditions" aria-label={t.bulkOptions}>
                 <div className="erp-wo-common-conditions-header">
-                  <span>일괄 적용 옵션</span>
+                  <span>{t.bulkOptions}</span>
                 </div>
                 {
                   <>
                     <div className="erp-wo-distribution-fields" id={`${id}-common-fields`}>
                       <div className="field-cell erp-wo-distribution-period">
-                        <span className="field-label">공통 분배 기간</span>
+                        <span className="field-label">{t.commonPeriod}</span>
                         <DistributionPeriodPicker
-                          label="공통 분배 기간"
+                          label={t.commonPeriod}
                           value={commonPeriodChanged ? [commonStart, commonEnd] : ['', '']}
-                          placeholder="변경하지 않음"
+                          placeholder={t.noChange}
                           disabled={disabled || !selected.length}
                           onChange={([start, end]) => {
                             setCommonPeriodChanged(true);
@@ -986,31 +993,31 @@ export const DistributionControls = ({
                             size="sm"
                             onClick={() => setCommonPeriodChanged(false)}
                           >
-                            기간 변경 해제
+                            {t.clearPeriod}
                           </Button>
                         )}
                       </div>
                       <div className="field-cell">
-                        <span className="field-label">공통 생산 라인</span>
+                        <span className="field-label">{t.commonLine}</span>
                         <DistributionLinePicker
-                          label="공통 생산 라인"
+                          label={t.commonLine}
                           lines={commonLines}
                           value={commonLine}
-                          emptyLabel="변경하지 않음"
+                          emptyLabel={t.noChange}
                           disabled={disabled || !selected.length}
                           optional
                           onChange={setCommonLine}
                         />
                       </div>
                       <div className="field-cell">
-                        <span className="field-label">공통 교대</span>
+                        <span className="field-label">{t.commonShift}</span>
                         <Select
-                          aria-label="공통 교대"
+                          aria-label={t.commonShift}
                           size="sm"
                           value={commonShift}
                           disabled={disabled || !selected.length}
                           options={[
-                            { value: '', label: '변경하지 않음' },
+                            { value: '', label: t.noChange },
                             ...shiftChoices(
                               shiftsOfOwner(selectedOrders[0]?.id ?? focusedOrder?.id ?? '') ?? [],
                             ),
@@ -1019,16 +1026,16 @@ export const DistributionControls = ({
                         />
                       </div>
                       <div className="field-cell">
-                        <span className="field-label">공통 휴일 편성</span>
+                        <span className="field-label">{t.commonHoliday}</span>
                         <Select
-                          aria-label="공통 휴일 편성"
+                          aria-label={t.commonHoliday}
                           size="sm"
                           value={commonHoliday}
                           disabled={disabled || !selected.length}
                           options={[
-                            { value: '', label: '변경하지 않음' },
-                            { value: 'no', label: '미포함' },
-                            { value: 'yes', label: '포함' },
+                            { value: '', label: t.noChange },
+                            { value: 'no', label: t.excluded },
+                            { value: 'yes', label: t.included },
                           ]}
                           onChange={setCommonHoliday}
                         />
@@ -1045,7 +1052,7 @@ export const DistributionControls = ({
                             setCommonShift('');
                           }}
                         >
-                          취소
+                          {t.cancel}
                         </Button>
                         <Button
                           size="sm"
@@ -1064,9 +1071,7 @@ export const DistributionControls = ({
                                     !order.lines.some((line) => String(line.id) === commonLine),
                                 )
                               )
-                                throw new Error(
-                                  '선택 조건에 공통으로 사용할 수 있는 라인을 고르세요.',
-                                );
+                                throw new Error(t.commonLineInvalid);
                               const nextRows = rows.map((row) =>
                                 selected.includes(row.id)
                                   ? {
@@ -1097,13 +1102,11 @@ export const DistributionControls = ({
                               setCommonHoliday('');
                               setCommonShift('');
                             } catch (error) {
-                              setMessage(
-                                error instanceof Error ? error.message : '공통 조건을 확인하세요.',
-                              );
+                              setMessage(error instanceof Error ? error.message : t.checkCommon);
                             }
                           }}
                         >
-                          적용
+                          {t.applyCommon}
                         </Button>
                       </div>
                     </div>
@@ -1113,12 +1116,12 @@ export const DistributionControls = ({
             )}
 
             {focusedOrder && (
-              <section className="dist-conditions" aria-label="분배 조건">
+              <section className="dist-conditions" aria-label={t.conditions}>
                 <div className="dist-conditions-head">
                   <h3 className="section-title">
                     {isSingle
-                      ? '분배 조건'
-                      : `${focusedOrder.orderNo ?? focusedOrder.label} 분배 조건`}
+                      ? t.conditions
+                      : t.orderConditions(focusedOrder.orderNo ?? focusedOrder.label)}
                   </h3>
                 </div>
                 {visibleRows.length > 0 ? (
@@ -1156,7 +1159,7 @@ export const DistributionControls = ({
                     }}
                   />
                 ) : (
-                  <p className="field-note">이 ERP W/O에 분배 조건이 없습니다.</p>
+                  <p className="field-note">{t.noOrderConditions}</p>
                 )}
                 <button
                   type="button"
@@ -1173,7 +1176,7 @@ export const DistributionControls = ({
                   }}
                 >
                   <Icon name="add" size={18} />
-                  생산 라인 추가
+                  {t.addLine}
                 </button>
               </section>
             )}
@@ -1196,14 +1199,11 @@ export const DistributionControls = ({
               />
             ) : (
               <p className="dist-calendar-empty" role="status">
-                {dataPending
-                  ? '가동 시간과 기존 계획을 확인하는 중입니다.'
-                  : '조건을 모두 입력하면 미리보기가 나타납니다.'}
+                {dataPending ? t.loading : t.fillToPreview}
               </p>
             )}
             <p id={`${id}-apply-note`} className="visually-hidden">
-              {applyBlock ||
-                '적용한 결과는 미저장 계획이며 하단에서 저장하세요. 분배 조건은 현재 생산계획 편집 중에만 유지됩니다.'}
+              {applyBlock || t.applyNote}
             </p>
           </div>
         </Dialog>

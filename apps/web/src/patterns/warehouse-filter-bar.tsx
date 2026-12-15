@@ -8,6 +8,7 @@ import { type LookupEntry, type LookupSource, selectableLookupOptions } from './
 import { type MasterDataPlant, plantSelectOf } from './master-data-plant';
 import { runRequest } from './request';
 import { Select } from './select';
+import { localName } from './master-name';
 
 export interface WarehouseFilters {
   q: string;
@@ -88,7 +89,7 @@ export const useWarehouseFilterOptions = (
     entries:
       types.data?.items.map((item) => ({
         value: item.code,
-        label: item.codeName.trim() === '' ? item.code : item.codeName,
+        label: item.codeName.trim() === '' ? item.code : localName(item.codeName, item.nameVi),
         isActive: item.isActive,
       })) ?? EMPTY_ENTRIES,
     isError: types.isError,

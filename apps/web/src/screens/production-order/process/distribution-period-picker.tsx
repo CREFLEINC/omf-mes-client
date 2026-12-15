@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Button, Dialog, Icon } from '@crefle/web-ui';
+import { messages } from '@omf-mes/i18n';
 import { plantToday } from '../../../patterns/plant-time';
 import { formatShortDate } from '../../../patterns/date-display';
 
@@ -18,12 +19,14 @@ const monthDays = (month: string) => {
   });
 };
 
+const tc = messages.erpWorkOrderFlow.process.calendar;
+
 export const DistributionPeriodPicker = ({
   label,
   value,
   disabled,
   onChange,
-  placeholder = '기간 선택',
+  placeholder = tc.placeholder,
 }: {
   label: string;
   placeholder?: string;
@@ -71,10 +74,10 @@ export const DistributionPeriodPicker = ({
           footer={
             <div className="erp-wo-period-calendar-actions">
               <Button variant="outlined" onClick={() => setMonth(monthOf(plantToday()))}>
-                오늘
+                {tc.today}
               </Button>
               <Button variant="text" onClick={() => setOpen(false)}>
-                취소
+                {tc.cancel}
               </Button>
             </div>
           }
@@ -83,28 +86,28 @@ export const DistributionPeriodPicker = ({
             <Button
               variant="text"
               size="sm"
-              aria-label="이전 달"
+              aria-label={tc.prevMonth}
               onClick={() => setMonth(shiftMonth(month, -1))}
             >
               <Icon name="chevron_left" size={20} />
             </Button>
             <strong aria-live="polite">
-              {month.slice(0, 4)}년 {Number(month.slice(5))}월
+              {tc.monthTitle(Number(month.slice(0, 4)), Number(month.slice(5)))}
             </strong>
             <Button
               variant="text"
               size="sm"
-              aria-label="다음 달"
+              aria-label={tc.nextMonth}
               onClick={() => setMonth(shiftMonth(month, 1))}
             >
               <Icon name="chevron_right" size={20} />
             </Button>
           </div>
           <p className="field-note" aria-live="polite">
-            {choosingEnd ? '종료일 선택' : '시작일 선택'}
+            {choosingEnd ? tc.chooseEnd : tc.chooseStart}
           </p>
-          <div className="erp-wo-period-days" aria-label="분배 기간 달력">
-            {['일', '월', '화', '수', '목', '금', '토'].map((day) => (
+          <div className="erp-wo-period-days" aria-label={tc.periodLabel}>
+            {tc.weekdays.map((day) => (
               <span className="erp-wo-period-weekday" key={day}>
                 {day}
               </span>

@@ -276,8 +276,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         to: '/shipment/shipment-request-create',
         icon: 'assignment',
         label: '출하작업지시 생성',
-        labelVi: 'Import lệnh xuất hàng · tạo lệnh sản xuất',
-        sidebarLabelVi: 'Tạo lệnh xuất hàng',
+        labelVi: 'Tạo lệnh xuất hàng',
       },
       {
         to: '/shipment/shipment-schedule',

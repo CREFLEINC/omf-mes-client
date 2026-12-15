@@ -2,12 +2,15 @@ import { Icon } from '@crefle/web-ui';
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
+import { messages } from '@omf-mes/i18n';
 import { Select } from '../../../patterns/select';
 import { useRoutingOperations } from '../../routing/queries';
 import { AdjustableLayout } from './adjustable-layout';
 import { BomTable, RoutingTable } from './revision-tables';
 
-const readableRevision = (label: string) => label.replace(/\bRev\.?\s*/g, '개정 ');
+const t = messages.erpWoMaster.master;
+
+const readableRevision = (label: string) => label.replace(/\bRev\.?\s*/g, t.revisionPrefix);
 
 export const MissingNotice = ({ title, action }: { title: string; action?: ReactNode }) => (
   <div className="erp-wo-missing-notice">
@@ -68,11 +71,9 @@ export const MasterDetails = ({
     operations.isError,
     onRoutingChange,
   ]);
-  const bomTitle = <h2 className="section-title">BOM 구성</h2>;
+  const bomTitle = <h2 className="section-title">{t.bomComposition}</h2>;
   const bomNote = (locked || manualBom) && (
-    <span className="field-note erp-wo-bom-note">
-      {locked ? '편성 완료 계획 적용 개정' : '선택한 BOM 개정'}
-    </span>
+    <span className="field-note erp-wo-bom-note">{locked ? t.lockedNote : t.selectedBomNote}</span>
   );
   return (
     <AdjustableLayout
@@ -81,7 +82,7 @@ export const MasterDetails = ({
       initial="stack"
       className="erp-wo-master-details"
     >
-      <section className="pane erp-wo-inline-revision" aria-label="BOM 상세 정보">
+      <section className="pane erp-wo-inline-revision" aria-label={t.bomDetailAria}>
         {Number(bomId) > 0 ? (
           <BomTable
             key={bomId}
@@ -98,13 +99,13 @@ export const MasterDetails = ({
               {bomNote}
             </div>
             {manualBom ? (
-              <p>사용할 BOM 개정을 선택하세요.</p>
+              <p>{t.chooseBom}</p>
             ) : (
               <MissingNotice
-                title="ERP에서 받은 기본 BOM이 없습니다"
+                title={t.noDefaultBom}
                 action={
                   <Link className="action-link-button" to="/system/erp-data/boms">
-                    BOM 조회 열기
+                    {t.openBomLookup}
                   </Link>
                 }
               />
@@ -112,19 +113,19 @@ export const MasterDetails = ({
           </>
         )}
       </section>
-      <section className="pane erp-wo-inline-revision" aria-label="Routing 상세 정보">
+      <section className="pane erp-wo-inline-revision" aria-label={t.routingDetailAria}>
         <div className="section-heading-row erp-wo-routing-heading">
           <h2 className="section-title">Routing</h2>
           {!locked && options.length > 0 ? (
             <div className="erp-wo-inline-routing-options">
               <Select
-                aria-label="Routing 개정"
+                aria-label={t.routingRevisionAria}
                 value={preview}
                 disabled={disabled}
-                placeholder="Routing을 선택하세요"
+                placeholder={t.chooseRouting}
                 options={options.map((option) => ({
                   value: option.value,
-                  label: `${readableRevision(option.label)}${option.isDefault ? ' (기본)' : ''}`,
+                  label: `${readableRevision(option.label)}${option.isDefault ? t.defaultSuffix : ''}`,
                 }))}
                 onChange={setPreview}
               />
@@ -148,16 +149,14 @@ export const MasterDetails = ({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Routing 관리 화면 열기 ↗
+                  {t.openRoutingManage}
                 </Link>
               )}
             </div>
           </>
         ) : (
           <MissingNotice
-            title={
-              options.length === 0 ? '이 품목에 등록된 Routing이 없습니다' : 'Routing을 선택하세요'
-            }
+            title={options.length === 0 ? t.noRouting : t.chooseRouting}
             action={
               options.length === 0 && (
                 <Link
@@ -170,7 +169,7 @@ export const MasterDetails = ({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Routing 등록 화면 열기 ↗
+                  {t.openRoutingRegister}
                 </Link>
               )
             }

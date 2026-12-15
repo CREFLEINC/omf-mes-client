@@ -23,6 +23,7 @@ import {
   useFilterMore,
   type HiddenFilterChip,
 } from '../../patterns/filter-more';
+import { DatePicker } from '../../patterns/date-picker';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSelect } from '../../patterns/item-select';
 import { ListTable } from '../../patterns/list-table';
@@ -205,6 +206,8 @@ const InspectionSheetScreenBody = () => {
     reason: useId(),
     serial: useId(),
     serialInput: useId(),
+    from: useId(),
+    to: useId(),
   };
   const [draft, setDraft] = useState<Filter>(EMPTY_FILTER);
   const [filter, setFilter] = useState<Filter>(EMPTY_FILTER);
@@ -419,18 +422,30 @@ const InspectionSheetScreenBody = () => {
           }}
         >
           <div className="inspection-results-filter-row">
-            <TextField
-              type="date"
-              label={t.list.from}
-              value={draft.from}
-              onChange={(e) => setDraft({ ...draft, from: e.target.value })}
-            />
-            <TextField
-              type="date"
-              label={t.list.to}
-              value={draft.to}
-              onChange={(e) => setDraft({ ...draft, to: e.target.value })}
-            />
+            <div className="field-cell">
+              <label className="field-label" htmlFor={ids.from}>
+                {t.list.from}
+              </label>
+              <DatePicker
+                id={ids.from}
+                clearable
+                placeholder={messages.common.selectDate}
+                value={draft.from === '' ? null : draft.from}
+                onChange={(value) => setDraft({ ...draft, from: value ?? '' })}
+              />
+            </div>
+            <div className="field-cell">
+              <label className="field-label" htmlFor={ids.to}>
+                {t.list.to}
+              </label>
+              <DatePicker
+                id={ids.to}
+                clearable
+                placeholder={messages.common.selectDate}
+                value={draft.to === '' ? null : draft.to}
+                onChange={(value) => setDraft({ ...draft, to: value ?? '' })}
+              />
+            </div>
             <div className="field-cell inspection-sheet-layout">
               <label className="field-label" htmlFor={ids.layout}>
                 {t.list.layout}

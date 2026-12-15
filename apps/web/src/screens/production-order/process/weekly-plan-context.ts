@@ -1,11 +1,12 @@
-import { displayErpOrderNo } from '../types';
 import { type QueryClient, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ApiClient } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
 import { fetchAllPages } from '../../../patterns/fetch-all-pages';
 import { toProductionPlanFact } from '../../production-plan/queries';
 import type { ProductionPlanFact } from '../../production-plan/types';
+import { displayErpOrderNo } from '../types';
 export interface WeeklyContextPlan extends ProductionPlanFact {
   orderNo: string;
   itemId: number;
@@ -36,7 +37,7 @@ const fetchOrderContext = async (client: ApiClient['client'], id: number) => {
       ),
     ),
   ]);
-  if (workOrders.truncated) throw new Error('작업지시 취소 상태를 모두 확인하지 못했습니다.');
+  if (workOrders.truncated) throw new Error(messages.erpWoPlanning.context.workOrdersTruncated);
   return { order, item, workOrders: workOrders.items };
 };
 
@@ -71,7 +72,7 @@ const fetchPlantOrderPlans = async (
       }),
     ),
   );
-  if (plans.truncated) throw new Error('전체 편성 목록을 모두 조회하지 못했습니다.');
+  if (plans.truncated) throw new Error(messages.erpWoPlanning.context.plansTruncated);
   const candidates = plans.items.filter((plan) => plan.planDate >= from && plan.planDate <= to);
   const served = candidates.flatMap((plan) => {
     const { productionOrderStatusCode, itemId, itemCode, itemName, allWorkOrdersCancelled } = plan;

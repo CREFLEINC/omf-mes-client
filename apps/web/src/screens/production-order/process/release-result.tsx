@@ -33,6 +33,9 @@ interface Props {
   onEdit: () => void;
 }
 const tr = messages.erpWorkOrderFlow.process.release.productionWarehouse.readiness;
+const tp = messages.erpWorkOrderFlow.process.release;
+const tx = messages.erpWorkOrderFlow.process.release.result;
+const tcount = messages.erpWorkOrderFlow.process.release.count;
 
 export const ReadinessBanner = ({ notice }: { notice: ReadinessNotice }) => {
   const [open, setOpen] = useState(false);
@@ -107,18 +110,20 @@ export const ReadinessBanner = ({ notice }: { notice: ReadinessNotice }) => {
   );
 };
 
-export const releasePresence = (status: string, releasedAt?: string | null) =>
+type Presence = 'released' | 'unreleased' | 'cancelled' | 'unknown';
+
+export const releasePresence = (status: string, releasedAt?: string | null): Presence =>
   releasedAt
-    ? '배포됨'
+    ? 'released'
     : ['PLANNED', 'CONFIRMED'].includes(status)
-      ? '미배포'
+      ? 'unreleased'
       : status === 'CANCELLED'
-        ? '취소'
+        ? 'cancelled'
         : ['RELEASED', 'IN_PROGRESS', 'COMPLETED', 'CLOSED', 'SUSPENDED'].includes(status)
-          ? '배포됨'
-          : '확인 필요';
+          ? 'released'
+          : 'unknown';
 const dateTime = (value?: string | null) => {
-  if (!value) return '기록 없음';
+  if (!value) return tx.noRecord;
   const parts = toPlantDateTimeParts(value);
   return parts ? `${parts.date} ${parts.time}` : value;
 };
@@ -126,7 +131,11 @@ const SelectedNotes = ({ row, attempt }: { row: OrderWorkOrder; attempt?: Releas
   attempt && attempt.status !== 'released' ? (
     <AlertBanner
       variant="warning"
-      title={`${row.workOrderNo} ${attempt.status === 'skipped' ? '배포 보류' : '배포 실패'}`}
+      title={
+        attempt.status === 'skipped'
+          ? tx.noteSkipped(row.workOrderNo)
+          : tx.noteFailed(row.workOrderNo)
+      }
     >
       {attempt.reason}
     </AlertBanner>
@@ -149,7 +158,7 @@ export const ReleaseResult = (props: Props) => {
   const immediate = props.attempts.length > 0;
   const failures = props.attempts.filter((entry) => entry.status !== 'released');
   const pending = props.workOrders.filter(
-    (entry) => releasePresence(entry.statusCode, entry.releasedAt) === '미배포',
+    (entry) => releasePresence(entry.statusCode, entry.releasedAt) === 'unreleased',
   );
   const successes = props.attempts.filter((entry) => entry.status === 'released').length;
   const docs = useLinkedDocTotal(props.workOrders.map((entry) => entry.workOrderId));
@@ -157,68 +166,69 @@ export const ReleaseResult = (props: Props) => {
     props.workOrders.some((entry) => entry.productionPlanId === plan.productionPlanId),
   );
   return (
-    <section className="pane erp-wo-step-pane erp-wo-release-result" aria-label="배포 결과">
+    <section className="pane erp-wo-step-pane erp-wo-release-result" aria-label={tx.titleNow}>
       <div className="erp-wo-release-result-bar">
-        <h2 className="section-title">{immediate ? '배포 결과' : '배포 완료 내역'}</h2>
+        <h2 className="section-title">{immediate ? tx.titleNow : tx.titleDone}</h2>
         <dl className="erp-wo-release-result-summary" role="status">
           <div>
-            <dt>{immediate ? '처리 결과' : '배포 상태'}</dt>
+            <dt>{immediate ? tx.outcome : tx.status}</dt>
             <dd>
               {props.pending
-                ? '조회 중'
+                ? tx.loading
                 : props.failed
-                  ? '조회 실패'
+                  ? tx.loadFailed
                   : failures.length || pending.length
-                    ? '일부 완료'
-                    : '완료'}
+                    ? tx.partial
+                    : tx.done}
             </dd>
           </div>
           <div>
-            <dt>{immediate ? '배포 성공' : '배포된 작업지시'}</dt>
+            <dt>{immediate ? tx.succeeded : tx.released}</dt>
             <dd>
-              {immediate
-                ? successes
-                : props.workOrders.filter(
-                    (entry) => releasePresence(entry.statusCode, entry.releasedAt) === '배포됨',
-                  ).length}
-              건
+              {tcount(
+                immediate
+                  ? successes
+                  : props.workOrders.filter(
+                      (entry) => releasePresence(entry.statusCode, entry.releasedAt) === 'released',
+                    ).length,
+              )}
             </dd>
           </div>
           <div>
-            <dt>{immediate ? '실패 / 보류' : '미배포 작업지시'}</dt>
-            <dd>{immediate ? failures.length : pending.length}건</dd>
+            <dt>{immediate ? tx.failedOrHeld : tx.unreleased}</dt>
+            <dd>{tcount(immediate ? failures.length : pending.length)}</dd>
           </div>
           <div>
-            <dt>자재 출고요청</dt>
+            <dt>{tx.materialRequests}</dt>
             <dd>
               {props.pending || docs.pending
-                ? '조회 중'
+                ? tx.loading
                 : docs.failed
-                  ? '조회 실패'
-                  : `${docs.total}건`}
+                  ? tx.loadFailed
+                  : tcount(docs.total)}
             </dd>
           </div>
         </dl>
       </div>
-      {props.failed && <AlertBanner variant="error" title="작업지시 목록 조회 실패" />}
+      {props.failed && <AlertBanner variant="error" title={tx.listFailed} />}
       {props.pending ? (
         <SkeletonText lines={4} />
       ) : (
         (props.focusedWorkOrderId === undefined ? plans : []).map((plan) => (
           <section key={plan.productionPlanId} className="erp-wo-release-result-plan">
-            <h3>생산계획 / {plan.planNo}</h3>
+            <h3>{tx.planHeading(plan.planNo)}</h3>
             <table className="erp-release-information-table">
               <tbody>
                 <tr>
-                  <th scope="row">계획일</th>
+                  <th scope="row">{tp.planDate}</th>
                   <td>{plan.planDate}</td>
                 </tr>
                 <tr>
-                  <th scope="row">생산 라인</th>
+                  <th scope="row">{tp.line}</th>
                   <td>{props.lineNameOf(plan.plannedLineId)}</td>
                 </tr>
                 <tr>
-                  <th scope="row">생산량</th>
+                  <th scope="row">{tp.plannedQty}</th>
                   <td>
                     {formatQty(plan.plannedQty)} {props.uomLabelOf(plan.uomId)}
                   </td>
@@ -228,12 +238,12 @@ export const ReleaseResult = (props: Props) => {
             <AdjustableNativeTable
               storageKey="omf-mes:release-result:orders"
               labels={[
-                '작업지시',
-                '공정',
-                '지시 수량',
-                immediate ? '배포 결과' : '배포 여부',
-                '현재 상태',
-                '배포 일시',
+                tx.columns.workOrder,
+                tx.columns.operation,
+                tx.columns.orderQty,
+                immediate ? tx.columns.result : tx.columns.presence,
+                tx.columns.status,
+                tx.columns.releasedAt,
               ]}
               widths={[220, 170, 120, 120, 130, 170]}
               className="erp-wo-final-table"
@@ -271,11 +281,11 @@ export const ReleaseResult = (props: Props) => {
                           <span className="erp-wo-release-result-status">
                             {attempt
                               ? attempt.status === 'released'
-                                ? '성공'
+                                ? tx.attempt.released
                                 : attempt.status === 'failed'
-                                  ? '실패'
-                                  : '보류'
-                              : releasePresence(entry.statusCode, entry.releasedAt)}
+                                  ? tx.attempt.failed
+                                  : tx.attempt.skipped
+                              : tx.presence[releasePresence(entry.statusCode, entry.releasedAt)]}
                           </span>
                         </td>
                         <td>{props.statusName(entry.statusCode)}</td>
@@ -299,15 +309,15 @@ export const ReleaseResult = (props: Props) => {
       {(failures.length > 0 || pending.length > 0) && (
         <div className="erp-wo-release-result-actions">
           <Button variant="outlined" onClick={props.onEdit} disabled={props.retrying}>
-            4M 배정 확인
+            {tx.edit}
           </Button>
           <span id={retryReasonId}>
             {props.retrying
-              ? '배포 처리 중입니다.'
+              ? tx.releasing
               : props.pending
-                ? '작업지시를 조회하고 있습니다.'
+                ? tx.loadingOrders
                 : props.failed
-                  ? '작업지시 목록을 다시 조회한 뒤 배포하세요.'
+                  ? tx.reloadFirst
                   : ''}
           </span>
           <Button
@@ -315,7 +325,7 @@ export const ReleaseResult = (props: Props) => {
             onClick={props.onRetry}
             disabled={props.retrying || props.pending || props.failed}
           >
-            {props.retrying ? '배포 중' : '미배포 작업지시 다시 배포'}
+            {props.retrying ? tx.retrying : tx.retry}
           </Button>
         </div>
       )}

@@ -1,6 +1,7 @@
 import './review-help.css';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { messages } from '@omf-mes/i18n';
 
 export const ReviewHelp = ({ title, children }: { title: string; children: string }) => {
   const id = useId();
@@ -116,7 +117,7 @@ export const ReviewHelp = ({ title, children }: { title: string; children: strin
         ref={anchor}
         type="button"
         className="info-mark"
-        aria-label={`${title} 도움말`}
+        aria-label={messages.erpWoMaster.help.aria(title)}
         aria-describedby={open ? id : undefined}
         onMouseEnter={show}
         onMouseLeave={leave}

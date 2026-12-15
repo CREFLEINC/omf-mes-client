@@ -3,6 +3,7 @@ import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query
 
 import { useApiClient } from '../api-context';
 import { runRequest } from '../request';
+import { localName } from '../master-name';
 
 type Client = ApiClient['client'];
 
@@ -55,7 +56,10 @@ export const useItemTypeOptions = (enabled: boolean): UseQueryResult<ItemTypeOpt
         }),
       );
 
-      return data.items.map((item) => ({ code: item.code, codeName: item.codeName }));
+      return data.items.map((item) => ({
+        code: item.code,
+        codeName: localName(item.codeName, item.nameVi),
+      }));
     },
   });
 };

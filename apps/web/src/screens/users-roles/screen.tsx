@@ -1963,7 +1963,9 @@ export const UsersRolesScreen = () => {
               ? undefined
               : {
                   caption: t.dialog.deactivateRoleCaption,
-                  name: roleDetail.data.role.roleName,
+                  name:
+                    messages.roleNames[roleDetail.data.role.roleCode] ??
+                    roleDetail.data.role.roleName,
                   meta: t.dialog.deactivateRoleCode(roleDetail.data.role.roleCode),
                 }
           }

@@ -1,8 +1,9 @@
-import { Checkbox, DatePicker, TextArea, TextField } from '@crefle/web-ui';
+import { Checkbox, TextArea, TextField } from '@crefle/web-ui';
 import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import { SaveErrorBanner } from '../../patterns/master';
 import { needsWorkOrder, SCOPE_CODES, isSupportedScope, scopeLabel } from './codes';
 import { FieldLabel } from './field-label';

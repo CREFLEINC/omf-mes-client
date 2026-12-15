@@ -100,7 +100,7 @@ export const runPlanStep = async (
       result.failures.push({
         key: row.key,
         errors: {},
-        message: '분할 원본 계획 저장을 먼저 완료하세요.',
+        message: messages.erpWoPlanning.runner.splitSourceFirst,
         error: null,
       });
       continue;

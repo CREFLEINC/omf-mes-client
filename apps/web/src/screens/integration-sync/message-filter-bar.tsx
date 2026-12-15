@@ -8,6 +8,7 @@ import {
   hasChangedFilters,
   useFilterMore,
 } from '../../patterns/filter-more';
+import { DatePicker } from '../../patterns/date-picker';
 import { Select } from '../../patterns/select';
 import { EMPTY_FILTERS, toFilterChips, type MessageFilters } from './filters';
 import { directionName, interfaceName, statusName } from './message-labels';
@@ -121,24 +122,42 @@ export const MessageFilterBar = ({
   return (
     <>
       <div className="filter-bar integration-sync-filter">
-        <TextField
-          type="date"
-          required
-          label={t.fields.periodFrom}
-          value={period.from}
-          onChange={(event) => {
-            setPeriod((prev) => ({ ...prev, from: event.target.value }));
-          }}
-        />
-        <TextField
-          type="date"
-          required
-          label={t.fields.periodTo}
-          value={period.to}
-          onChange={(event) => {
-            setPeriod((prev) => ({ ...prev, to: event.target.value }));
-          }}
-        />
+        <div className="field-cell">
+          <span className="field-label">
+            <label htmlFor={`${fieldId}-periodFrom`}>{t.fields.periodFrom}</label>
+            <span className="required-mark" aria-hidden="true">
+              {' *'}
+            </span>
+          </span>
+          <DatePicker
+            id={`${fieldId}-periodFrom`}
+            placeholder={messages.common.selectDate}
+            aria-required
+            clearable
+            value={period.from === '' ? null : period.from}
+            onChange={(value) => {
+              setPeriod((prev) => ({ ...prev, from: value ?? '' }));
+            }}
+          />
+        </div>
+        <div className="field-cell">
+          <span className="field-label">
+            <label htmlFor={`${fieldId}-periodTo`}>{t.fields.periodTo}</label>
+            <span className="required-mark" aria-hidden="true">
+              {' *'}
+            </span>
+          </span>
+          <DatePicker
+            id={`${fieldId}-periodTo`}
+            placeholder={messages.common.selectDate}
+            aria-required
+            clearable
+            value={period.to === '' ? null : period.to}
+            onChange={(value) => {
+              setPeriod((prev) => ({ ...prev, to: value ?? '' }));
+            }}
+          />
+        </div>
 
         {codeSelects.map(renderCodeSelect)}
 

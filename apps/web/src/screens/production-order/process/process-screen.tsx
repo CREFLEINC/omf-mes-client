@@ -1,31 +1,19 @@
-import { displayErpOrderNo } from '../types';
-import { OrderPlanUnconfirm } from './order-plan-unconfirm';
-import { InternalOrderLinkDialog } from '../internal-order-dialog';
-import { ReleaseMaterials, materialCheckOf, useReleaseMaterials } from './release-materials';
-import {
-  isPastPlanningDate,
-  pastPlanningDateMessage,
-  pastUnreleasedPlans,
-  validatePlanningDraft,
-} from './planning-date-policy';
-import { ReleaseResult } from './release-result';
-import type { ReleaseAttempt } from '../release-runner';
-import { PlanAddDialog } from './plan-add-dialog';
-import { planQuantities } from './plan-quantities';
-import { WorkOrderOverview } from './work-order-overview';
 import { AlertBanner, Button, Icon, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
 import { createIdempotencyKey, type ApiError } from '@omf-mes/api-client';
 import { messages, named } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { localName } from '../../../patterns/master-name';
+import { InternalOrderLinkDialog } from '../internal-order-dialog';
+import type { ReleaseAttempt } from '../release-runner';
+import { displayErpOrderNo } from '../types';
 import { manualPlanDefaults, recommendedPlanDate } from './manual-plan-defaults';
 import { MultiOrderPlanning } from './multi-order-planning';
 
 import { ActionBar } from '../../../patterns/action-bar';
 import { useApiClient } from '../../../patterns/api-context';
 import { SaveErrorBanner } from '../../../patterns/master';
-import { josa } from '../../../patterns/josa';
 import { plantToday } from '../../../patterns/plant-time';
 import { PopoverButton } from '../../../patterns/popover-button';
 import { useProductionOrderDetail } from '../queries';
@@ -52,10 +40,21 @@ import { AssignStep } from './assign-step';
 import { automaticBomId, automaticRoutingId, MasterStep } from './master-step';
 import { readableFinding } from './finding-text';
 import { DiscardDialog, LeaveGuard } from './leave-guard';
+import { OrderPlanUnconfirm } from './order-plan-unconfirm';
+import { PlanAddDialog } from './plan-add-dialog';
+import { planQuantities } from './plan-quantities';
 import { deletePlan, runPlanStep } from './plan-runner';
 import { PlanStep } from './plan-step';
 import { lineShiftTakenMessage, slotHolderText, usePlanSlotConflicts } from './line-day-plans';
 import { usePlanShifts } from './plan-shifts';
+import {
+  isPastPlanningDate,
+  pastPlanningDateMessage,
+  pastUnreleasedPlans,
+  validatePlanningDraft,
+} from './planning-date-policy';
+import { ReleaseMaterials, materialCheckOf, useReleaseMaterials } from './release-materials';
+import { ReleaseResult } from './release-result';
 import { bottleneckCycle, cycleOperationsOf } from './segmented-distribution-model';
 import {
   canEnter,
@@ -79,9 +78,11 @@ import {
   type ReadinessNotice,
   type ReleaseFailure,
 } from './release-step';
+import { WorkOrderOverview } from './work-order-overview';
 
 const t = messages.erpWorkOrderFlow;
 const tp = t.process;
+const ts = messages.erpWoAssign.screen;
 
 type ScreenStep = ProcessStepKey | 'done';
 
@@ -301,7 +302,7 @@ export const ProcessWorkspace = ({
   const planLines = (lines.data?.items ?? []).map((line) => ({
     id: line.productionLineId,
     code: line.lineCode,
-    name: line.lineName,
+    name: localName(line.lineName, line.nameVi),
   }));
   const lineName = (lineId: number | null) => {
     const line = planLines.find((entry) => entry.id === lineId);
@@ -444,7 +445,7 @@ export const ProcessWorkspace = ({
         setStep('plan');
         toast.show({
           variant: 'success',
-          description: '편성 수정으로 되돌렸습니다. 계획을 다시 고칠 수 있습니다.',
+          description: ts.reopened,
         });
       }}
     />
@@ -751,12 +752,14 @@ export const ProcessWorkspace = ({
         ...plan,
         bomLabel: (() => {
           const bom = bomItems.find((value) => value.bomId === plan.bomId);
-          return bom ? `${bom.bomCode} (개정 ${bom.bomVersion})` : `BOM ID ${plan.bomId}`;
+          return bom
+            ? tp.release.view.revisionLabel(bom.bomCode, bom.bomVersion)
+            : `BOM ID ${plan.bomId}`;
         })(),
         routingLabel: (() => {
           const routing = routingItems.find((value) => value.routingId === plan.routingId);
           return routing
-            ? `${routing.routingCode} (개정 ${routing.routingVersion})`
+            ? tp.release.view.revisionLabel(routing.routingCode, routing.routingVersion)
             : `Routing ID ${plan.routingId}`;
         })(),
       }))}
@@ -848,11 +851,7 @@ export const ProcessWorkspace = ({
                 })
               }
               addBlockedReason={
-                !draftBomId
-                  ? 'ERP 기본 BOM 확인 필요'
-                  : !routingId
-                    ? 'Routing 확인 필요'
-                    : undefined
+                !draftBomId ? ts.bomCheck : !routingId ? ts.routingCheck : undefined
               }
               confirmedActionBeside={
                 editor.rows.some((row) => !row.confirmed) ||
@@ -862,12 +861,14 @@ export const ProcessWorkspace = ({
                 const by = slots.conflicts.get(row.key);
                 return by === undefined
                   ? undefined
-                  : `${lineShiftTakenMessage(
-                      row.draft.planDate,
-                      slotLineName(row.draft.plannedLineId),
-                      planShifts.shiftName(row.draft.plannedShiftId),
-                      by,
-                    )} 날짜나 생산 라인, 교대를 바꾸세요.`;
+                  : ts.changeSlot(
+                      lineShiftTakenMessage(
+                        row.draft.planDate,
+                        slotLineName(row.draft.plannedLineId),
+                        planShifts.shiftName(row.draft.plannedShiftId),
+                        by,
+                      ),
+                    );
               }}
               distributionCycle={cycleTime}
               distributionCycleOperations={
@@ -987,7 +988,7 @@ export const ProcessWorkspace = ({
                 title={pastPlanningDateMessage()}
                 action={
                   <Button variant="outlined" onClick={() => setStep('plan')}>
-                    계획일 확인
+                    {ts.checkPlanDate}
                   </Button>
                 }
               />
@@ -1002,7 +1003,9 @@ export const ProcessWorkspace = ({
               attempts={releaseAttempts}
               readiness={materialReadiness}
               uomLabelOf={uomLabelOf}
-              lineNameOf={(id) => (id === null ? '미지정' : (lineName(id) ?? `ID ${id}`))}
+              lineNameOf={(id) =>
+                id === null ? tp.release.unassigned : (lineName(id) ?? `ID ${id}`)
+              }
               statusName={codeNames.workOrderStatus}
               retrying={releasing}
               onRetry={() => void release()}
@@ -1024,7 +1027,11 @@ export const ProcessWorkspace = ({
         releaseNavigationOrders.findIndex((row) => row.workOrderId === releaseSelectedId),
       );
   const releaseNavigation = (
-    <div className="erp-release-work-order-navigation" role="group" aria-label="배포 작업지시 이동">
+    <div
+      className="erp-release-work-order-navigation"
+      role="group"
+      aria-label={tp.release.navigation}
+    >
       <Button
         variant="outlined"
         disabled={releasing || releaseNavigationOrders.length === 0 || releaseNavigationIndex <= 0}
@@ -1032,7 +1039,7 @@ export const ProcessWorkspace = ({
           selectRelease(releaseNavigationOrders[releaseNavigationIndex - 1]?.workOrderId ?? null)
         }
       >
-        이전 작업지시
+        {tp.release.prevWorkOrder}
       </Button>
       <span aria-live="polite">
         {releaseNavigationOrders.length ? releaseNavigationIndex + 1 : 0} /{' '}
@@ -1045,7 +1052,7 @@ export const ProcessWorkspace = ({
           selectRelease(releaseNavigationOrders[releaseNavigationIndex + 1]?.workOrderId ?? null)
         }
       >
-        다음 작업지시
+        {tp.release.nextWorkOrder}
       </Button>
     </div>
   );
@@ -1054,7 +1061,7 @@ export const ProcessWorkspace = ({
       return (
         <>
           <Button variant="outlined" onClick={() => void navigate(worklistPath(lastSearch))}>
-            {josa(tp.done.toWorklist, '으로/로')}
+            {tp.release.view.toWorklist}
           </Button>
         </>
       );
@@ -1125,7 +1132,7 @@ export const ProcessWorkspace = ({
       title={
         step === 'done'
           ? completedView === 'release'
-            ? '배포 결과'
+            ? tp.release.view.title
             : stepName(completedView)
           : tp.title
       }
@@ -1158,7 +1165,7 @@ export const ProcessWorkspace = ({
                 className="production-order-more"
                 trigger={
                   <>
-                    더보기 <Icon name="expand_more" size={16} aria-hidden />
+                    {ts.more} <Icon name="expand_more" size={16} aria-hidden />
                   </>
                 }
               >
@@ -1170,7 +1177,7 @@ export const ProcessWorkspace = ({
                       setLinkOpen(true);
                     }}
                   >
-                    {order.erpOrderNo ? 'ERP W/O 연결 정보' : 'ERP W/O 연결'}
+                    {order.erpOrderNo ? ts.erpLinkInfo : ts.erpLink}
                   </Button>
                 )}
               </PopoverButton>
@@ -1216,7 +1223,7 @@ export const ProcessWorkspace = ({
         <ActionBar
           remaining={
             step === 'plan' && distributionDirty
-              ? '분배 미리보기를 적용하거나 조건 변경을 취소하세요.'
+              ? ts.distributionDirty
               : step === 'master' && master.complete
                 ? tp.master.checked
                 : (guidance?.text ?? null)

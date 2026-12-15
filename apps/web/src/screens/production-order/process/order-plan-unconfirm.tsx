@@ -1,13 +1,16 @@
 import { AlertBanner, Button, Dialog } from '@crefle/web-ui';
 import { useMutation } from '@tanstack/react-query';
 import { createIdempotencyKey } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest, toApiError } from '../../../patterns/request';
 import { apiErrorText } from '../release-runner';
 
+// 서버에 이력 사유로 저장되는 값이라 언어와 무관하게 고정한다.
 const UNCONFIRM_REASON = '편성 수정';
+const t = messages.erpWoPlanning.unconfirm;
 
 export function OrderPlanUnconfirm({
   orderId,
@@ -45,30 +48,27 @@ export function OrderPlanUnconfirm({
           setOpen(true);
         }}
       >
-        편성 수정
+        {t.button}
       </Button>
       {open && (
         <Dialog
           className="dialog-icon-edit"
           open
           size="sm"
-          title="편성 수정"
+          title={t.button}
           onClose={close}
           footer={
             <>
               <Button variant="outlined" onClick={close} disabled={cancel.isPending}>
-                취소
+                {messages.erpWoPlanning.common.cancel}
               </Button>
               <Button loading={cancel.isPending} onClick={() => cancel.mutate()}>
-                수정
+                {t.confirm}
               </Button>
             </>
           }
         >
-          <p>
-            편성을 마친 계획을 다시 고칠 수 있게 되돌리고, 배포하지 않은 작업지시는 취소합니다.
-            수정하시겠습니까?
-          </p>
+          <p>{t.body}</p>
           {cancel.error && (
             <AlertBanner variant="error" title={apiErrorText(toApiError(cancel.error))} />
           )}

@@ -1,7 +1,8 @@
-import { Button, TextField } from '@crefle/web-ui';
+import { Button } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
+import { DatePicker } from '../../patterns/date-picker';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { InfoTip } from '../../patterns/info-tip';
 import { Select } from '../../patterns/select';
@@ -60,11 +61,12 @@ export const PolicyFilterBar = ({
           label={t.ratioList.effectiveOnLabel}
           info={t.ratioList.effectiveOnNote}
         />
-        <TextField
+        <DatePicker
           id={effectiveOnId}
-          type="date"
-          value={draft.effectiveOn}
-          onChange={(event) => setDraft((prev) => ({ ...prev, effectiveOn: event.target.value }))}
+          clearable
+          placeholder={messages.common.selectDate}
+          value={draft.effectiveOn === '' ? null : draft.effectiveOn}
+          onChange={(value) => setDraft((prev) => ({ ...prev, effectiveOn: value ?? '' }))}
         />
       </div>
       <div className="field-cell shot-conversion-scope-field">

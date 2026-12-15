@@ -1,7 +1,8 @@
-import { Button, DatePicker, Icon, SearchInput } from '@crefle/web-ui';
+import { Button, Icon, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useRef, useState } from 'react';
 
+import { DatePicker } from '../date-picker';
 import { PartnerSelect } from '../partner-select';
 import type { ListCondition } from './lot-list-state';
 import { validatePeriod, type Period } from './period';
