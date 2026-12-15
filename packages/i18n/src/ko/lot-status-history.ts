@@ -31,6 +31,7 @@ export const lotStatusHistory = {
     lotNoPlaceholder: 'LOT 번호',
     labels: {
       lotType: 'LOT 유형',
+      status: '상태',
       lotNo: 'LOT 번호',
       item: '품목 검색',
       warehouse: '창고 검색',

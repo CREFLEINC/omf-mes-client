@@ -5958,7 +5958,8 @@ dialog.routing-history-dialog {
   margin: 0;
 }
 
-.field-cell.lot-status-filter-lot-type {
+.field-cell.lot-status-filter-lot-type,
+.field-cell.lot-status-filter-status {
   align-items: stretch;
   width: 7rem;
 }
@@ -34984,6 +34985,18 @@ body:has(
 
 :root:lang(vi) .lot-status-search .filter-bar > .lot-status-filter-lot-type:nth-child(n) {
   min-width: 11.5rem;
+}
+
+.lot-status-search .filter-bar > .field-cell.lot-status-filter-status:nth-child(n) {
+  width: 8rem;
+  min-width: 8rem;
+  max-width: 8rem;
+}
+
+:root:lang(vi) .lot-status-search .filter-bar > .field-cell.lot-status-filter-status:nth-child(n) {
+  width: 11.5rem;
+  min-width: 11.5rem;
+  max-width: 11.5rem;
 }
 
 .lot-status-search .filter-bar > .lot-status-filter-lot-no:nth-child(n) {

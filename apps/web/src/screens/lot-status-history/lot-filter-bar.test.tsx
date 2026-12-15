@@ -13,6 +13,10 @@ const TYPES = [
   { value: 'SAMPLE_PRODUCT', label: '합성 제품' },
   { value: 'WIP', label: '합성 반제품' },
 ];
+const STATUSES = [
+  { value: 'SAMPLE_NORMAL', label: '합성 정상' },
+  { value: 'SAMPLE_DEFECTIVE', label: '합성 불량' },
+];
 const WAREHOUSES = [
   { value: '101', label: 'SAMPLE-WH-01 · 합성 창고 가' },
   { value: '109', label: 'SAMPLE-WH-09 · 합성 창고 나' },
@@ -79,6 +83,7 @@ const filters = (overrides: Partial<LotFilters> = {}): LotFilters => ({
 const props = (overrides: Partial<LotFilterBarProps> = {}): LotFilterBarProps => ({
   appliedFilters: EMPTY_LOT_FILTERS,
   lotTypeOptions: TYPES,
+  statusOptions: STATUSES,
   warehouseOptions: WAREHOUSES,
   onSearch: vi.fn(),
   onReset: vi.fn(),
@@ -143,6 +148,29 @@ describe('LOT 현재 조회 조건', () => {
     expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ lotType: 'ALL' }));
   });
 
+  it('상태를 고르면 그 상태로 조회하고, 처음에는 「전체」다(omf-all-around#512)', async () => {
+    const { onSearch, user } = renderBar();
+
+    expect(screen.getByLabelText('상태')).toHaveTextContent('전체');
+    await choose(user, '상태', '합성 불량');
+    expect(onSearch).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: '조회' }));
+
+    expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ status: 'SAMPLE_DEFECTIVE' }));
+  });
+
+  it('상태를 「전체」로 되돌리면 상태 없이 조회한다(omf-all-around#512)', async () => {
+    const { onSearch, user } = renderBar({
+      appliedFilters: filters({ lotType: 'ALL', status: 'SAMPLE_DEFECTIVE' }),
+    });
+
+    expect(screen.getByLabelText('상태')).toHaveTextContent('합성 불량');
+    await choose(user, '상태', '전체');
+    await user.click(screen.getByRole('button', { name: '조회' }));
+
+    expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ status: '' }));
+  });
+
   it('초안을 모아 조회할 때 적용값과 기존 정렬·현재 상태를 함께 넘긴다', async () => {
     const { onSearch, user } = renderBar({
       appliedFilters: filters({ sort: 'lotNoAsc', status: 'SAMPLE_NORMAL' }),
@@ -158,7 +186,6 @@ describe('LOT 현재 조회 조건', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('품목 검색')).toHaveTextContent('SAMPLE-ITEM-01 · 합성 품목'),
     );
-    expect(screen.queryByLabelText('현재 상태')).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     await pickWarehouse(user, 'SAMPLE-WH-01');
     await choose(user, '위치 검색', 'SAMPLE-LOC-01 · 합성 위치');

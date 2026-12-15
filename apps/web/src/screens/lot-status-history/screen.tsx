@@ -99,6 +99,7 @@ const LotBoard = ({
         <LotFilterBar
           appliedFilters={filters}
           lotTypeOptions={toCodeOptions(lotTypes.data?.items)}
+          statusOptions={toCodeOptions(lotStatuses.data?.items)}
           warehouseOptions={toReferenceOptions(
             warehouses.data?.entries.filter((entry) => inCurrentPlant(entry.plantId)),
           )}
