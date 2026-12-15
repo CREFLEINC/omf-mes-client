@@ -261,7 +261,7 @@ describe('ERP W/O별 다중 구간 분배', () => {
       ]);
     });
     it('교대를 고르지 않았거나 공장에 교대가 없으면 거부한다', () => {
-      expect(() => previewSegments(shifted, [segment()], [])).toThrow('교대를 선택하세요');
+      expect(() => previewSegments(shifted, [segment()], [])).toThrow('교대를 선택해 주세요');
       expect(() =>
         previewSegments(
           targets.map((target) => ({ ...target, shifts: [] })),

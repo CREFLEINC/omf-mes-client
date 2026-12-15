@@ -324,7 +324,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
   dailyResults: {
     pane: 'Kết quả theo ngày',
     loading: 'Đang tải kết quả theo ngày.',
-    lead: 'Kết quả của MES W/O này được gom theo ngày làm việc và ca. Ngày làm việc là ngày nhà máy khi ca bắt đầu (ca đêm tính vào ngày trước), số lượng đã phản ánh các lần sửa.',
+    lead: 'Kết quả của MES W/O này được tổng hợp theo ngày làm việc và ca. Ngày làm việc tính theo ngày bắt đầu ca, số lượng đã phản ánh các lần sửa.',
     loadFailedTitle: 'Không tải được kết quả theo ngày',
     loadFailed: 'Vẫn có thể dùng phần nhập đóng lệnh. Hãy bấm thử lại.',
     refetchFailed:
@@ -450,9 +450,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
           : `Nếu không dùng hãy trả lại/hủy, nếu đã dùng hãy xác nhận nạp liệu. (${lotNos})`,
     },
     notTarget: {
-      legacy:
-        'Lệnh sản xuất này được triển khai trước khi có đối chiếu tiêu hao nên không đối chiếu.',
-      tracking: 'Lệnh sản xuất liên kết hệ thống truy xuất nên không đối chiếu.',
+      legacy: 'Lệnh sản xuất này được triển khai theo cách cũ nên không đối chiếu tiêu hao.',
+      tracking: 'Lệnh sản xuất liên kết hệ thống truy xuất nên không đối chiếu tiêu hao.',
     },
     auto: (days: number, date: string): string =>
       `Sau ${String(days)} ngày kể từ khi đóng, tự động quyết toán vào ${date}.`,
@@ -622,7 +621,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         detail: (lot: string, available: string, qty: string): string =>
           `${lot} có thể dùng ${available}, bổ sung ${qty}. Khi đăng ký, tồn kho không bị trừ (kể cả phần đang có) và chỉ lưu với trạng thái «Chưa xác nhận tồn kho».`,
         detailUnknown: (lot: string, qty: string): string =>
-          `${lot} bổ sung ${qty}. Khi đăng ký, tồn kho không bị trừ (kể cả phần đang có) và chỉ lưu với trạng thái «Chưa xác nhận tồn kho».`,
+          `${lot} bổ sung ${qty}. Khi đăng ký, tồn kho không bị trừ và chỉ lưu với trạng thái «Chưa xác nhận tồn kho».`,
         cancel: 'Quay lại',
         confirm: 'Đăng ký',
       },
@@ -644,12 +643,12 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       finalizedBy: 'Người quyết toán',
       method: 'Cách quyết toán',
       linkMethod: 'Cách nối',
-      by: { AUTO: 'Tự động', TRACKING: 'Liên kết', LEGACY: 'Đóng trước khi triển khai' },
+      by: { AUTO: 'Tự động', TRACKING: 'Liên kết', LEGACY: 'Đóng theo cách cũ' },
       byMethod: {
         MANUAL: 'Web quản trị',
         AUTO: 'Tự động',
         TRACKING: 'Liên kết',
-        LEGACY: 'Đóng trước khi triển khai',
+        LEGACY: 'Đóng theo cách cũ',
       },
       unknown: 'Không xác định được',
     },
@@ -686,7 +685,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       unconvertible: 'Có lượng nạp không đổi được đơn vị',
       notTarget: {
         legacy:
-          'Lệnh này được phát trước khi có đối chiếu bán thành phẩm nên không đối chiếu lượng nạp. Khi quyết toán vật tư, bán thành phẩm công đoạn trước được nối theo thứ tự sản xuất.',
+          'Lệnh này được phát theo cách cũ nên không đối chiếu lượng nạp bán thành phẩm. Khi quyết toán vật tư, bán thành phẩm công đoạn trước được nối theo thứ tự sản xuất.',
         tracking:
           'Lệnh liên kết hệ thống truy xuất không đối chiếu nạp bán thành phẩm, quyết toán vật tư luôn khi báo cáo đóng.',
       },

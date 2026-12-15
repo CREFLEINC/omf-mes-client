@@ -111,7 +111,7 @@ describe('자재 환산 확인', () => {
     expect(screen.getByLabelText('배포 본문')).toHaveTextContent('"confirmed":true');
     await user.clear(input);
     expect(screen.getByRole('button', { name: '배포' })).toBeDisabled();
-    expect(screen.getByRole('alert')).toHaveTextContent('환산 비율을 확인하세요.');
+    expect(screen.getByRole('alert')).toHaveTextContent('환산 비율을 확인해 주세요.');
   });
   it('0 입력 오류는 입력란 밖에 표시하고 단위와 확인 버튼 배치를 유지한다', async () => {
     const user = userEvent.setup();
@@ -216,7 +216,7 @@ describe('자재 환산 확인', () => {
   });
   it('조회 실패 시 배포를 허용하지 않는다', async () => {
     renderWithProviders(<Harness />, { fetch: async () => jsonResponse({}, { status: 500 }) });
-    await screen.findByText('자재 소요를 조회하지 못했습니다. 다시 조회하세요.');
+    await screen.findByText('자재 소요를 조회하지 못했습니다. 다시 조회해 주세요.');
     expect(screen.getByRole('button', { name: '다시 조회' })).toBeEnabled();
     expect(screen.getByRole('button', { name: '배포' })).toBeDisabled();
   });

@@ -151,9 +151,7 @@ export const judgeAssign = (facts: AssignFacts, next: string): StepJudgment => {
     }
     return {
       complete: false,
-      guidance: say(
-        `${head} ${t.resolve(josa(`「${(first.finding ?? '').replace(/\.$/, '')}」`, '을/를'))}`,
-      ),
+      guidance: say(`${head} ${t.resolve((first.finding ?? '').replace(/\.$/, ''))}`),
     };
   }
   return { complete: true, guidance: proceed(next) };

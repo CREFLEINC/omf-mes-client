@@ -7,23 +7,22 @@ export const traceTree = {
     scanPlaceholder: '자재 LOT, 입하 LOT, 공급사 LOT',
     partner: '공급사',
     partnerPlaceholder: '선택하세요',
-    partnerRequired: '공급사를 선택하세요',
+    partnerRequired: '공급사를 선택해 주세요',
     period: '입하일',
     recentDate: '최근 투입',
     noDate: '투입 전',
     conditionDate: '입하일',
-    conditionEmptyHint: '공급사나 입하일을 바꿔 보세요.',
-    pickHint:
-      '선택한 자재가 어떤 제품이 되어 어느 고객에게 출하되었는지 보여 줍니다.',
-    notFoundHint: '이 공장의 자재 관리 LOT, 입하 LOT, 공급사 LOT 번호인지 확인하세요.',
+    conditionEmptyHint: '공급사나 입하일을 바꿔 조회해 주세요.',
+    pickHint: '선택한 자재가 투입된 제품과 출하된 고객이 표시됩니다.',
+    notFoundHint: '이 공장의 자재 관리 LOT, 입하 LOT, 공급사 LOT 번호인지 확인해 주세요.',
     otherTitle: '제품 LOT 번호입니다',
-    otherBody: '제품에서 원인 자재를 찾으려면 제품 기준 역추적에서 여세요.',
+    otherBody: '제품에 투입된 자재를 찾으려면 제품 기준 역추적에서 조회해 주세요.',
     otherOpen: '제품 기준 역추적에서 열기',
     endTitle: '영향 제품 LOT',
     endEmpty: '아직 생산에 투입되지 않았습니다',
     endNote:
-      '반제품은 다음 W/O 에 다 투입되면 여기 서지 않습니다. 출하가 둘 이상인 LOT 은 「외 n건」으로 줄이고, 내려받은 파일에는 출하마다 한 줄씩 씁니다.',
-    forbidden: '관리자에게 「자재 기준 생산 추적」 권한을 요청하세요.',
+      '다음 W/O 에 모두 투입된 반제품은 표시되지 않습니다. 출하가 여러 건인 LOT 은 외 n건으로 줄여 표시하고, 엑셀 파일에는 출하마다 한 줄씩 나옵니다.',
+    forbidden: '관리자에게 자재 기준 생산 추적 권한을 요청해 주세요.',
   },
   product: {
     title: '제품 기준 역추적',
@@ -31,32 +30,31 @@ export const traceTree = {
     scanPlaceholder: '제품 LOT, 출하번호, 시리얼',
     partner: '고객',
     partnerPlaceholder: '선택하세요',
-    partnerRequired: '고객을 선택하세요',
+    partnerRequired: '고객을 선택해 주세요',
     period: '출하일',
     recentDate: '기준일',
     noDate: '출하 전',
     conditionDate: '출하일',
-    conditionEmptyHint: '고객이나 출하일을 바꿔 보세요.',
-    pickHint:
-      '선택한 제품이 어떤 자재로 만들어졌는지 보여 줍니다.',
-    notFoundHint: '출하 완료된 출하번호, 이 공장의 제품 LOT, 시리얼 번호인지 확인하세요.',
+    conditionEmptyHint: '고객이나 출하일을 바꿔 조회해 주세요.',
+    pickHint: '선택한 제품에 투입된 자재가 표시됩니다.',
+    notFoundHint: '출하 완료된 출하번호, 이 공장의 제품 LOT, 시리얼 번호인지 확인해 주세요.',
     otherTitle: '자재 LOT 번호입니다',
-    otherBody: '자재가 어디로 갔는지 보려면 자재 기준 생산 추적에서 여세요.',
+    otherBody: '자재가 투입된 제품을 보려면 자재 기준 생산 추적에서 조회해 주세요.',
     otherOpen: '자재 기준 생산 추적에서 열기',
     endTitle: '투입 원자재 LOT',
     endEmpty: '투입 자재 기록이 없습니다',
     endNote:
-      '반제품은 거쳐 가는 단계라 서지 않습니다. 분할 LOT 은 원래 LOT 의 공급사와 입하일을 보입니다. 원자재 LOT 이 W/O 둘에 들어갔으면 W/O 마다 한 줄입니다.',
-    forbidden: '관리자에게 「제품 기준 역추적」 권한을 요청하세요.',
+      '반제품은 중간 단계라 표시되지 않습니다. 분할 LOT 은 원래 LOT 의 공급사와 입하일로 표시됩니다. 원자재 LOT 이 여러 W/O 에 투입되었으면 W/O 마다 한 줄씩 표시됩니다.',
+    forbidden: '관리자에게 제품 기준 역추적 권한을 요청해 주세요.',
   },
   filterPane: '조회 조건',
   export: '엑셀 내보내기',
   periodPlaceholder: '시작일 ~ 종료일',
   period: {
-    required: '기간 시작일을 선택하세요',
-    invalid: '기간을 yyyy-MM-dd 로 선택하세요',
-    reversed: '종료일이 시작일보다 앞섭니다',
-    tooLong: '기간은 366일까지 고를 수 있습니다',
+    required: '기간 시작일을 선택해 주세요',
+    invalid: '기간을 올바른 날짜로 선택해 주세요',
+    reversed: '종료일이 시작일보다 빠릅니다',
+    tooLong: '기간은 366일까지 선택할 수 있습니다',
   },
   list: {
     pane: 'LOT 목록',
@@ -85,7 +83,7 @@ export const traceTree = {
     emptyRecent: '최근 LOT 이 없습니다',
     emptyCondition: '조건에 맞는 LOT 이 없습니다',
     loadFailed: 'LOT 목록을 불러오지 못했습니다',
-    loadFailedDescription: '잠시 뒤 다시 시도하세요.',
+    loadFailedDescription: '잠시 후 다시 시도해 주세요.',
   },
   matchedBy: {
     MATERIAL_LOT_NO: '자재 LOT',
@@ -98,31 +96,31 @@ export const traceTree = {
   scan: {
     added: (kind: string, label: string, count: number, selected: boolean): string =>
       selected
-        ? `${kind} ${label} 의 LOT ${num(count)}개를 목록에 넣고 선택했습니다`
-        : `${kind} ${label} 의 LOT ${num(count)}개를 목록에 넣었습니다`,
+        ? `${kind} ${label} 의 LOT ${num(count)}개를 목록에 추가하고 선택했습니다`
+        : `${kind} ${label} 의 LOT ${num(count)}개를 목록에 추가했습니다`,
     existing: (kind: string, label: string): string =>
       `${kind} ${label} 의 LOT 이 이미 목록에 있어 선택했습니다`,
     notFoundTitle: '찾을 수 없는 번호입니다',
     fullTitle: (cap: number): string => `목록이 가득 찼습니다 (${num(cap)}개)`,
     fullBody: (label: string, skipped: number): string =>
-      `[초기화]로 비운 뒤 다시 스캔하세요. ${label} 의 LOT 중 ${num(skipped)}개를 넣지 못했습니다.`,
+      `${label} 의 LOT 중 ${num(skipped)}개를 추가하지 못했습니다. 초기화한 뒤 다시 스캔해 주세요.`,
     truncated: (label: string, count: number): string =>
-      `${label} 에 LOT 이 많아 앞 ${num(count)}개만 넣었습니다`,
+      `${label} 에 LOT 이 많아 ${num(count)}개만 추가했습니다`,
     dismiss: '알림 닫기',
   },
   detail: {
     pane: '선택한 LOT',
-    pickTitle: '왼쪽 목록에서 LOT 을 선택하세요',
+    pickTitle: '목록에서 LOT 을 선택해 주세요',
     loading: '계보를 불러오는 중',
     loadFailed: '추적 결과를 불러오지 못했습니다',
-    loadFailedDescription: '잠시 뒤 다시 시도하세요.',
+    loadFailedDescription: '잠시 후 다시 시도해 주세요.',
     retry: '다시 시도',
-    notFoundTitle: '없는 LOT 입니다',
-    notFound: 'LOT 이 지워졌거나 다른 공장의 LOT 입니다. 목록에서 다른 LOT 을 선택하세요.',
+    notFoundTitle: '찾을 수 없는 LOT 입니다',
+    notFound: 'LOT 이 삭제되었거나 다른 공장의 LOT 입니다. 목록에서 다른 LOT 을 선택해 주세요.',
     forbiddenTitle: '이 화면을 볼 권한이 없습니다',
-    partialTitle: 'LOT 이 많아 일부만 보입니다',
+    partialTitle: 'LOT 이 많아 일부만 표시됩니다',
     partialBody: (lotCap: number): string =>
-      `이 LOT 에서 이어지는 LOT 이 ${num(lotCap)}개를 넘거나 단계가 너무 깊어 멈췄습니다. 표의 건수는 본 데까지만 셌습니다. 중간 반제품 LOT 번호를 눌러 그 LOT 부터 다시 보세요.`,
+      `이 LOT 에 연결된 LOT 이 ${num(lotCap)}개를 넘거나 단계가 너무 많아 일부만 조회했습니다. 표의 건수도 조회한 범위까지입니다. 중간 반제품 LOT 번호를 눌러 그 LOT 부터 다시 조회해 주세요.`,
     partialChip: '일부',
   },
   summary: {
@@ -159,9 +157,9 @@ export const traceTree = {
     caption: 'LOT 계보',
     expandAll: '전체 펼치기',
     collapseAll: '전체 접기',
-    expandAllBlocked: '항목이 200개를 넘어 [전체 펼치기]를 쓸 수 없습니다.',
+    expandAllBlocked: '항목이 200개를 넘어 전체 펼치기를 할 수 없습니다.',
     bigNote:
-      '항목이 많아 일부 단계만 펼쳤습니다. 같은 종류가 20개를 넘으면 묶음으로 접고, 펼치면 50개씩 보입니다.',
+      '항목이 많아 일부 단계만 펼쳤습니다. 같은 종류가 20개를 넘으면 묶어서 접고, 펼치면 50개씩 표시됩니다.',
     columns: {
       stage: '단계',
       number: '번호',
@@ -170,7 +168,7 @@ export const traceTree = {
       partner: '거래처',
       qty: '수량',
       warehouse: '창고',
-      method: '매칭 방식',
+      method: '연결 방식',
       at: '일시',
       status: '상태',
       finalize: '자재 정산',
@@ -201,14 +199,14 @@ export const traceTree = {
     expand: (label: string): string => `${label} 펼치기`,
     collapse: (label: string): string => `${label} 접기`,
     duplicate: '위와 같음',
-    cycle: '같은 LOT 이 다시 나와 더 펼치지 않음',
+    cycle: '같은 LOT 이 반복되어 더 펼치지 않음',
     located: '선택한 최종 LOT',
-    openLot: (lotNo: string): string => `${lotNo} 목록에 더해 열기`,
+    openLot: (lotNo: string): string => `${lotNo} 목록에 추가해 열기`,
     openOther: (lotNo: string, where: string): string => `${lotNo} ${where}`,
     consumed: (qty: string): string => `투입 ${qty}`,
     produced: (qty: string): string => `실적 ${qty}`,
     received: (date: string): string => `${date} 입하`,
-    depth: (depth: number): string => `깊이 ${depth}`,
+    depth: (depth: number): string => `${depth}단계`,
     splitNote: (goodsIssueNo: string, lineNo: number | null): string =>
       lineNo === null
         ? `부분 출고 분할 ${goodsIssueNo}`
@@ -222,30 +220,31 @@ export const traceTree = {
     blockedTitle: '아직 자재 정산을 하지 않은 작업지시가 있습니다',
     blockedBody: (workOrders: string, forward: boolean): string =>
       forward
-        ? `${workOrders} 자재 정산 후에 생산한 LOT 이 보입니다.`
-        : `${workOrders} 자재 정산 후에 사용한 자재 LOT 이 보입니다.`,
+        ? `${workOrders} 자재 정산 후에 생산한 LOT 이 표시됩니다.`
+        : `${workOrders} 자재 정산 후에 사용한 자재 LOT 이 표시됩니다.`,
     workOrderList: (nos: readonly string[]): string =>
       nos.length <= 3
         ? nos.join(', ')
         : `${nos.slice(0, 3).join(', ')} 외 ${num(nos.length - 3)}건`,
-    matched: (qty: string): string => `매칭 ${qty}`,
+    matched: (qty: string): string => `연결 ${qty}`,
     methods: {
       FINAL_CLOSE_INPUT_ORDER: '투입 스캔 순서',
       FINAL_CLOSE_ISSUE_ORDER: '출고 순서',
       FINAL_CLOSE_WIP_CHAIN: '앞 공정 반제품',
     },
-    methodUnknown: '자재 정산 매칭',
+    methodUnknown: '자재 정산 연결',
     estimated: (method: string): string => `${method} · 추정`, // ui-check-ignore: C-13 승인 시안 ④ 「투입 스캔 순서 · 추정」(017 screens/W-02-13-W-02-14)
   },
   end: {
     caption: (title: string): string => title,
-    locateHint: '줄을 선택하면 계보에서 그 LOT 까지 펼칩니다',
+    locateHint: '행을 선택하면 LOT 계보에서 해당 LOT 까지 펼칩니다',
     openRow: (lotNo: string): string => `${lotNo} 계보에서 찾기`,
-    notFinalizedForward: '자재 정산 전 작업지시의 생산 LOT 은 넣지 않습니다.',
-    notFinalizedBackward: '자재 정산 전 작업지시의 자재는 넣지 않습니다.',
+    notFinalizedForward: '자재 정산 전 작업지시의 생산 LOT 은 포함하지 않습니다.',
+    notFinalizedBackward: '자재 정산 전 작업지시의 자재는 포함하지 않습니다.',
     notFinalizedInputs:
-      '자재 정산 전이라 투입 자재를 볼 수 없습니다. 이 작업지시의 자재 정산을 마치면 LOT 계보로 보입니다.',
-    notFinalizedSerials: '아직 자재 정산을 하지 않은 작업지시의 시리얼은 자재 정산 후에 보입니다.',
+      '자재 정산 전이라 투입 자재를 볼 수 없습니다. 이 작업지시의 자재 정산을 마치면 LOT 계보에 표시됩니다.',
+    notFinalizedSerials:
+      '아직 자재 정산을 하지 않은 작업지시의 시리얼은 자재 정산 후에 표시됩니다.',
     forward: {
       lotNo: '제품 LOT',
       itemCode: '품목코드',
@@ -255,7 +254,7 @@ export const traceTree = {
       customer: '고객',
       shipmentNo: '출하번호',
       place: '창고 위치',
-      wipRemaining: '남은 수량',
+      wipRemaining: '잔량',
       shippedAt: '출하일',
       qty: '수량',
       status: '상태',
@@ -270,7 +269,7 @@ export const traceTree = {
       receivedAt: '입하일',
       iqc: 'IQC',
       workOrder: '투입 W/O',
-      qty: '투입량',
+      qty: '투입 수량',
     },
     fates: {
       SHIPPED: '출하',
@@ -286,16 +285,16 @@ export const traceTree = {
   exporting: {
     title: '엑셀 내보내기',
     body: (count: number): string =>
-      `지금 목록에 보이는 LOT ${num(count)}개의 추적 결과를 한 파일로 만듭니다.`,
+      `목록에 있는 LOT ${num(count)}개의 추적 결과를 엑셀 파일 하나로 내보냅니다.`,
     partial: (loaded: number, total: number): string =>
-      `조건 결과 ${num(total)}개 중 불러온 ${num(loaded)}개만 들어갑니다.`,
+      `조회 결과 ${num(total)}개 중 불러온 ${num(loaded)}개만 포함됩니다.`,
     confirm: '내보내기',
     cancel: '취소',
     busy: '파일을 만드는 중',
     tooMany: (cap: number): string =>
-      `LOT 이 ${num(cap)}개를 넘어 내보낼 수 없습니다. 조건을 좁히세요.`,
+      `LOT 이 ${num(cap)}개를 넘어 내보낼 수 없습니다. 조회 조건을 좁혀 주세요.`,
     tooLargeTitle: 'LOT 이 너무 많아 조건을 좁혀 주세요',
-    tooLarge: '계보 줄이 100,000줄을 넘어 파일을 만들지 않았습니다.',
+    tooLarge: 'LOT 계보가 100,000행을 넘어 파일을 만들 수 없습니다.',
     tooLargeScanTitle: 'LOT 이 너무 많아 대상 LOT 을 줄여 주세요',
     failedTitle: '파일을 만들지 못했습니다',
     empty: '내보낼 LOT 이 없습니다',

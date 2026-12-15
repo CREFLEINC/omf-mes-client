@@ -67,7 +67,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
 
     delayed: 'Trễ',
 
-    delayUnknown: 'Không đánh giá được',
+    delayUnknown: 'Không xác định được',
   },
 
   summary: {
@@ -82,7 +82,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     reworkQty: 'Làm lại',
     delayed: 'Trễ',
     rateUnit: '%',
-    undeterminable: 'Không đánh giá được',
+    undeterminable: 'Không xác định được',
     statusLabel: 'Trạng thái',
     statusAll: 'Tất cả',
     statusChip: (label: string, count: number): string =>
@@ -100,7 +100,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     qty: 'Số lượng',
     shift: 'Ca',
     legendPlan: 'Khoảng kế hoạch',
-    legendDone: 'Tỷ lệ đã làm',
+    legendDone: 'Phần đã đạt',
     legendWaiting: 'Chưa phát hành',
     legendLate: 'Khoảng trễ',
     legendNow: 'Thời điểm cơ sở',
@@ -116,7 +116,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
       `${String(start)}–${String(end)} trong ${String(total)} mục`,
     total: (total: number) => `${String(total)} mục`,
 
-    beyondLast: 'Trang này không có kết quả. Điều kiện đã hẹp lại nên số trang còn sót.',
+    beyondLast: 'Trang này không có kết quả. Hãy quay về trang đầu.',
     toFirst: 'Về trang đầu',
   },
 
@@ -151,7 +151,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     sessionsTruncated: 'Không tải được một phần phiên làm việc.',
     resultsTruncated: 'Không tải được một phần kết quả.',
     unknownWorker: 'Không rõ',
-    roles: { MAIN: 'Chính', SUB: 'Phụ', BOTH: 'Chính·Phụ' },
+    roles: { MAIN: 'Chính', SUB: 'Phụ', BOTH: 'Chính/Phụ' },
     workerLabel: (workerName: string, workerNo: string): string => `${workerName} (${workerNo})`,
     sessions: {
       heading: 'Phiên làm việc',
@@ -163,15 +163,15 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
       columns: {
         worker: 'Người làm',
         role: 'Chính/Phụ',
-        joinedAt: 'Tham gia',
-        leftAt: 'Rời',
-        minutes: 'Số phút tham gia',
+        joinedAt: 'Bắt đầu tham gia',
+        leftAt: 'Kết thúc tham gia',
+        minutes: 'Thời gian tham gia (phút)',
       },
     },
     defectTypes: {
       heading: 'Theo loại lỗi',
       empty: 'Không có ghi nhận lỗi.',
-      untyped: 'Không có loại',
+      untyped: 'Chưa chỉ định loại',
       columns: { type: 'Loại lỗi', qty: 'Số lượng' },
     },
     workerResults: {

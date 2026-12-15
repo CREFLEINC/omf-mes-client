@@ -73,7 +73,7 @@ describe('WorkOrderCloseConfirmDialog', () => {
     renderDialog({ openLotNos: ['LOT-SYN-1', 'LOT-SYN-2'] });
     const lots = screen.getByRole('region', { name: t.openLotsHeading(2) });
     expect(t.openLotsHeading(2)).toBe('미마감 LOT 2건');
-    expect(lots).toHaveTextContent('작업지시를 마감해도 아래 LOT는 미마감 상태로 남습니다.');
+    expect(lots).toHaveTextContent('작업지시를 마감해도 아래 LOT는 미마감 상태로 유지됩니다.');
     expect(
       within(lots)
         .getAllByRole('listitem')

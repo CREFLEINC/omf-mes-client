@@ -72,9 +72,9 @@ describe('처리 화면 단계 판정(C-5)', () => {
         { ...plan, unconfirmed: 1, invalid: { plan: '신규 계획 1', field: '계획 수량' } },
         '4M 배정',
       ).guidance?.text,
-    ).toBe('신규 계획 1의 계획 수량을 입력하세요');
+    ).toBe('신규 계획 1의 계획 수량을 입력해 주세요');
     const noLine = judgePlan({ ...plan, unconfirmed: 1, missingLine: 'PP-1' }, '4M 배정');
-    expect(noLine.guidance).toEqual({ text: 'PP-1의 라인을 고르세요' });
+    expect(noLine.guidance).toEqual({ text: 'PP-1의 생산 라인을 선택해 주세요' });
     expect(noLine.canConfirm).toBe(false);
     expect(judgePlan({ ...plan, unconfirmed: 1, totalQty: 300 }, '4M 배정').guidance?.text).toBe(
       r.qtyShort('200'),
@@ -110,7 +110,7 @@ describe('처리 화면 단계 판정(C-5)', () => {
 
   it('4M은 저장 안 한 변경, 미배정 칸, 점검 결과 순으로 말한다', () => {
     expect(judgeAssign({ ...assign, unsaved: 'WO-1' }, '배포 확인').guidance?.text).toBe(
-      'WO-1의 변경을 저장하세요',
+      'WO-1의 변경 내용을 저장해 주세요',
     );
     expect(
       judgeAssign(
@@ -121,7 +121,7 @@ describe('처리 화면 단계 판정(C-5)', () => {
         },
         '배포 확인',
       ).guidance?.text,
-    ).toBe('W/O 2건 미배정. 조립 공정의 기본 WIP 위치를 고르세요');
+    ).toBe('W/O 2건이 배정되지 않았습니다. 조립 공정의 기본 WIP 위치를 선택해 주세요');
     expect(
       judgeAssign(
         {
@@ -131,7 +131,7 @@ describe('처리 화면 단계 판정(C-5)', () => {
         },
         '배포 확인',
       ).guidance?.text,
-    ).toBe('W/O 1건 미배정. 「설비가 겹칩니다」를 해결하세요');
+    ).toBe('W/O 1건이 배정되지 않았습니다. 설비가 겹칩니다. 확인한 뒤 수정해 주세요');
     expect(judgeAssign({ ...assign, pending: 0 }, '배포 확인').guidance?.text).toBe(r.noWorkOrders);
     expect(judgeAssign(assign, '배포 확인')).toEqual({
       complete: true,

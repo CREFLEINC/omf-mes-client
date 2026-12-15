@@ -38,7 +38,7 @@ it('92일·50대상 한도로 나누며 모든 날짜를 검증하고 조회 누
   });
   await expect(
     resolvePlanningDays(bad.client, [{ plantId: 1, from: '2026-11-01', to: '2026-11-02' }]),
-  ).rejects.toThrow('모두 받지 못했습니다');
+  ).rejects.toThrow('모두 조회하지 못했습니다');
 });
 it('균등 분배는 휴일만 제외하고 수량을 보존하며 직접 일일 입력은 휴일도 허용한다', () => {
   const target = {

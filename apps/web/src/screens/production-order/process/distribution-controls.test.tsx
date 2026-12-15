@@ -628,7 +628,7 @@ describe('자동 분배 — 교대 달력(C안)', () => {
     await chooseLine(user);
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(
-      '생산 라인 라인 1의 기간 안 최대 생산 가능 수량이 168 EA라 232 EA를 분배하지 못했습니다.',
+      '생산 라인 라인 1의 기간 안 최대 생산 가능 수량(168 EA)이 부족해 232 EA만큼 분배하지 못했습니다.',
     );
     expect(alert).toHaveTextContent('분배 기간을 늘리거나 생산 라인을 추가해 주세요.');
     expect(applyButton()).toBeDisabled();

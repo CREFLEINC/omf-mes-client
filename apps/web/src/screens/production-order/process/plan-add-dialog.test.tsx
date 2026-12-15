@@ -111,7 +111,7 @@ describe('수동 분배 — 한 라인 · 한 날 · 한 교대에는 계획 하
   it('다른 ERP W/O 계획이 있는 날짜 · 라인 · 교대면 까닭을 알리고 [추가]를 잠근다', async () => {
     const { dialog } = open([{ planDate: '2099-01-05', plannedLineId: 31, plannedShiftId: 41 }]);
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      '2099-01-05 라인 1 주간에는 PD-900 계획이 이미 있습니다. 다른 날짜나 생산 라인, 교대를 고르세요.',
+      '2099-01-05 라인 1 주간에는 PD-900 계획이 이미 있습니다. 다른 날짜, 생산 라인 또는 교대를 선택해 주세요.',
     );
     expect(within(dialog).getByRole('button', { name: '추가' })).toBeDisabled();
   });
@@ -160,7 +160,7 @@ describe('수동 분배 — 한 라인 · 한 날 · 한 교대에는 계획 하
     await user.click(within(dialog).getByRole('button', { name: '추가할 계획일' }));
     await user.click(await screen.findByRole('gridcell', { name: '5' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      '2099-01-05 라인 1 주간에는 같은 ERP W/O의 다른 계획(PP-1)이 이미 있습니다. 다른 날짜나 생산 라인, 교대를 고르세요.',
+      '2099-01-05 라인 1 주간에는 같은 ERP W/O의 다른 계획(PP-1)이 이미 있습니다. 다른 날짜, 생산 라인 또는 교대를 선택해 주세요.',
     );
     expect(add).toBeDisabled();
   });
