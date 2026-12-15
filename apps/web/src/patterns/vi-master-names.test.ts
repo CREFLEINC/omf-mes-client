@@ -57,4 +57,24 @@ describe('withViMasterNames', () => {
     const original = json({ items: [{ eventCode: 'WORK_ORDER_CLOSED', eventName: '생산 마감' }] });
     expect(await withViMasterNames(get('/app/notification-events'), original)).toBe(original);
   });
+
+  it('공정 목록은 등록된 베트남어 이름으로 바꾸고 원래 이름은 registeredName 에 둔다, 상세 조회는 손대지 않는다', async () => {
+    setLocale('vi');
+    const list = await withViMasterNames(
+      get('/mdm/processes'),
+      json({
+        items: [
+          { processId: 1, processName: '사출', nameVi: 'Ép phun' },
+          { processId: 2, processName: '조립', nameVi: null },
+        ],
+      }),
+    );
+    const body = (await list.json()) as {
+      items: { processName: string; registeredName?: string }[];
+    };
+    expect(body.items[0]).toMatchObject({ processName: 'Ép phun', registeredName: '사출' });
+    expect(body.items[1]).toMatchObject({ processName: '조립' });
+    const detail = json({ process: { processName: '사출', nameVi: 'Ép phun' } });
+    expect(await withViMasterNames(get('/mdm/processes/1'), detail)).toBe(detail);
+  });
 });

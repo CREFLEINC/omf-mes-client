@@ -24,6 +24,7 @@ import type { Equipment, EquipmentFilters } from './types';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { PAGE_SIZES, PageNav, type PageNavMeta } from '../../patterns/page-nav';
+import { registeredNameOf } from '../../patterns/vi-master-names';
 
 export interface EquipmentListPaneProps {
   items: Equipment[];
@@ -154,8 +155,8 @@ export const useEquipmentListPane = ({
       key: 'equipmentName',
       header: t.fields.equipmentName,
       render: (row) => (
-        <CutHint className="cut-hint-text" text={row.equipmentName}>
-          {row.equipmentName}
+        <CutHint className="cut-hint-text" text={registeredNameOf(row, row.equipmentName)}>
+          {registeredNameOf(row, row.equipmentName)}
         </CutHint>
       ),
     },

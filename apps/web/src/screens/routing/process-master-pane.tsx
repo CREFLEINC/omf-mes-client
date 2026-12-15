@@ -56,6 +56,7 @@ import type { Process, ProcessDetailResponse, ProcessFilters, ProcessFormValues 
 
 type ProcessRoutingUsage = NonNullable<ProcessDetailResponse['routingUsage']>;
 import './layout.css';
+import { registeredNameOf } from '../../patterns/vi-master-names';
 
 const t = messages.routing;
 
@@ -293,8 +294,8 @@ export const ProcessMasterPane = () => {
       key: 'processName',
       header: t.fields.processName,
       render: (process) => (
-        <CutHint className="cut-hint-text" text={process.processName}>
-          {process.processName}
+        <CutHint className="cut-hint-text" text={registeredNameOf(process, process.processName)}>
+          {registeredNameOf(process, process.processName)}
         </CutHint>
       ),
     },
