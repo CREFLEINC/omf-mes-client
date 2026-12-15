@@ -813,7 +813,7 @@ describe('ShipmentRequestCreateScreen — ERP S/O 없이 생성 팝업(#360)', (
           allocatedQty: 7,
           uomId: 8401,
           warehouseId: 9101,
-          shippingInspectionRequired: false,
+          shippingInspectionRequired: true,
         },
       ],
     });
@@ -972,7 +972,7 @@ describe('ShipmentRequestCreateScreen — OQC 검사 생략 안내(2026-12-09)',
     });
   });
 
-  it('기준이 있으면 표시도 확인 창도 없이 곧바로 보낸다', async () => {
+  it('기준이 있으면 「검사」가 켜진 채로 표시도 확인 창도 없이 곧바로 보낸다(#496)', async () => {
     const user = userEvent.setup();
     const bodies: unknown[] = [];
 
@@ -980,17 +980,82 @@ describe('ShipmentRequestCreateScreen — OQC 검사 생략 안내(2026-12-09)',
       fetch: createStubFetch([readinessRoute('READY'), postRoute(bodies), ...baseRoutes()]),
     });
     await fillOrder(user);
-    await user.click(screen.getByRole('checkbox', { name: t.lineTable.inspectionLabel(1) }));
+    await waitFor(() => {
+      expect(screen.getByRole('checkbox', { name: t.lineTable.inspectionLabel(1) })).toHaveProperty(
+        'checked',
+        true,
+      );
+    });
     await user.click(screen.getByRole('button', { name: t.actions.submit }));
 
     await waitFor(() => {
       expect(bodies).toHaveLength(1);
     });
+    expect(bodies[0]).toMatchObject({ lines: [{ shippingInspectionRequired: true }] });
     expect(screen.queryByRole('dialog', { name: t.inspectionSkip.title })).toBeNull();
     expect(screen.queryByText(t.lineTable.inspectionPlanMissing)).toBeNull();
   });
 
-  it('기준을 묻지 못하면(서버가 아직 이 조회를 모르는 등) 종전처럼 확인 없이 보낸다', async () => {
+  it('기준이 있는 줄의 「검사」를 끄면 확인 창을 띄우고, 동의하면 끄고 편성한다(#496)', async () => {
+    const user = userEvent.setup();
+    const bodies: unknown[] = [];
+
+    renderScreen({
+      fetch: createStubFetch([readinessRoute('READY'), postRoute(bodies), ...baseRoutes()]),
+    });
+    await fillOrder(user);
+    const box = (): HTMLElement =>
+      screen.getByRole('checkbox', { name: t.lineTable.inspectionLabel(1) });
+    await waitFor(() => {
+      expect(box()).toHaveProperty('checked', true);
+    });
+
+    await user.click(box());
+    let confirm = within(await screen.findByRole('dialog', { name: t.inspectionOff.title }));
+    await user.click(confirm.getByRole('button', { name: t.inspectionOff.cancel }));
+    expect(screen.queryByRole('dialog', { name: t.inspectionOff.title })).toBeNull();
+    expect(box()).toHaveProperty('checked', true);
+
+    await user.click(box());
+    confirm = within(await screen.findByRole('dialog', { name: t.inspectionOff.title }));
+    await user.click(confirm.getByRole('button', { name: t.inspectionOff.confirm }));
+    expect(box()).toHaveProperty('checked', false);
+
+    await pickDate(
+      user,
+      screen.getByLabelText(new RegExp(t.dialog.requestedShipDate, 'u')),
+      '2026-12-11',
+    );
+    expect(box()).toHaveProperty('checked', false);
+
+    await user.click(screen.getByRole('button', { name: t.actions.submit }));
+    await waitFor(() => {
+      expect(bodies).toHaveLength(1);
+    });
+    expect(bodies[0]).toMatchObject({ lines: [{ shippingInspectionRequired: false }] });
+  });
+
+  it('머리 줄 「검사」 전체를 끌 때도 기준이 있는 줄이 있으면 확인한다(#496)', async () => {
+    const user = userEvent.setup();
+
+    renderScreen({ fetch: createStubFetch([readinessRoute('READY'), ...baseRoutes()]) });
+    await fillOrder(user);
+    const all = screen.getByRole('checkbox', { name: t.lineTable.inspectionAll });
+    await waitFor(() => {
+      expect(all).toHaveProperty('checked', true);
+    });
+
+    await user.click(all);
+    const confirm = within(await screen.findByRole('dialog', { name: t.inspectionOff.title }));
+    await user.click(confirm.getByRole('button', { name: t.inspectionOff.confirm }));
+
+    expect(screen.getByRole('checkbox', { name: t.lineTable.inspectionLabel(1) })).toHaveProperty(
+      'checked',
+      false,
+    );
+  });
+
+  it('기준을 묻지 못하면(서버가 아직 이 조회를 모르는 등) 「검사」를 켠 채로 보이고 확인 없이 보낸다', async () => {
     const user = userEvent.setup();
     const bodies: unknown[] = [];
     const failing: StubRoute = {
@@ -1000,12 +1065,22 @@ describe('ShipmentRequestCreateScreen — OQC 검사 생략 안내(2026-12-09)',
 
     renderScreen({ fetch: createStubFetch([failing, postRoute(bodies), ...baseRoutes()]) });
     await fillOrder(user);
-    await user.click(screen.getByRole('checkbox', { name: t.lineTable.inspectionLabel(1) }));
+    const box = screen.getByRole('checkbox', { name: t.lineTable.inspectionLabel(1) });
+    await waitFor(() => {
+      expect(box).toHaveProperty('checked', true);
+    });
+
+    await user.click(box);
+    expect(screen.queryByRole('dialog', { name: t.inspectionOff.title })).toBeNull();
+    expect(box).toHaveProperty('checked', false);
+    await user.click(box);
+
     await user.click(screen.getByRole('button', { name: t.actions.submit }));
 
     await waitFor(() => {
       expect(bodies).toHaveLength(1);
     });
+    expect(bodies[0]).toMatchObject({ lines: [{ shippingInspectionRequired: true }] });
     expect(screen.queryByRole('dialog', { name: t.inspectionSkip.title })).toBeNull();
   });
 
