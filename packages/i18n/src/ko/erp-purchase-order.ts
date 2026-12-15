@@ -65,23 +65,23 @@ export const erpPurchaseOrder = {
     },
   },
   customs: {
-    fetch: '통관번호 받아오기',
-    fetchFailedTitle: '통관번호를 받아오지 못했습니다',
+    fetch: '통관번호 가져오기',
+    fetchFailedTitle: '통관번호를 가져오지 못했습니다',
     notFoundOrder: '발주를 찾을 수 없습니다.',
     summary: (total: number, saved: number, notFound: number, multiple: number): string =>
       [
-        `${String(total)}줄 중 ${String(saved)}줄 받음`,
-        ...(notFound > 0 ? [`${String(notFound)}줄 통관 전`] : []),
-        ...(multiple > 0 ? [`${String(multiple)}줄 확인 필요`] : []),
-      ].join(' · '),
-    multipleTitle: '통관번호가 여럿인 라인이 있습니다',
-    multipleGuide: '실제로 통관된 번호를 눌러 하나를 고르세요.',
+        `${String(total)}개 라인 중 ${String(saved)}개 저장`,
+        ...(notFound > 0 ? [`${String(notFound)}개 통관 전`] : []),
+        ...(multiple > 0 ? [`${String(multiple)}개 확인 필요`] : []),
+      ].join(', '),
+    multipleTitle: '통관번호가 여러 개인 라인이 있습니다',
+    multipleGuide: '실제 통관된 번호를 하나 선택해 주세요.',
     multipleLineLabel: (lineNo: number): string => `라인 ${String(lineNo)}`,
     selectCandidate: (line: string, candidate: string): string =>
-      `${line} 통관번호 ${candidate} 고르기`,
+      `${line} 통관번호 ${candidate} 선택`,
     selected: (line: string, candidate: string): string =>
-      `${line} 통관번호를 ${candidate}(으)로 정했습니다.`,
-    selectFailedTitle: '통관번호를 정하지 못했습니다',
+      `${line} 통관번호를 저장했습니다. 통관번호는 ${candidate}입니다.`,
+    selectFailedTitle: '통관번호를 저장하지 못했습니다',
   },
   values: {
     searchPlaceholder: '발주 번호를 입력하세요',
@@ -101,5 +101,5 @@ export const erpPurchaseOrder = {
   loading: '구매발주를 불러오는 중',
   listLoadFailedTitle: '구매발주 목록을 불러오지 못했습니다',
   detailLoadFailedTitle: '구매발주 상세를 불러오지 못했습니다',
-  loadFailedDescription: '잠시 후 다시 시도하세요. 계속되면 관리자에게 문의하세요.',
+  loadFailedDescription: '잠시 후 다시 시도해 주세요. 계속되면 관리자에게 문의해 주세요.',
 } as const;

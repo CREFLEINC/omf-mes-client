@@ -43,7 +43,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     readyChip: 'Chờ chốt cuối cùng',
     customsChip: 'Kiểm tra số thông quan',
     autoClosed: 'Tự động chốt',
-    receiving: 'Đang nhập hàng — chưa chốt',
+    receiving: 'Chưa chốt nhập hàng',
     blockedUnknown: 'Xem lý do trong chi tiết',
   },
   blockers: {

@@ -112,7 +112,7 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     noResultTitle: 'Không có kế hoạch nhập hàng nào khớp điều kiện',
     noResultDescription: 'Hãy nới rộng khoảng ngày hoặc bớt điều kiện rồi tra cứu lại.',
     notQueriedTitle: 'Chưa tra cứu',
-    notQueriedDescription: 'Hãy sửa hạn giao theo hướng dẫn ở dòng điều kiện rồi tra cứu.',
+    notQueriedDescription: 'Hãy kiểm tra khoảng hạn giao rồi tra cứu.',
     beyondLastTitle: 'Trang này không có kết quả',
     beyondLastDescription: 'Hãy về trang đầu.',
     noOrderTitle: 'Hãy chọn đơn đặt hàng',
@@ -251,10 +251,10 @@ export const inboundSchedule: Translated<typeof ko.inboundSchedule> = {
     },
     viewLot: 'LOT No.',
     loading: 'Đang tải tiến độ nhập kho',
-    loadFailed: 'Không tải được tiến độ nhập kho. Các dòng vẫn hiển thị như cũ.',
+    loadFailed: 'Không tải được tiến độ nhập kho.',
     package: (uom: string, count: string, qtyPerPackage: string): string =>
       `${uom} ${count} × ${qtyPerPackage}`,
-    workRecordLink: 'Điều chỉnh khớp',
+    workRecordLink: 'Sửa liên kết P/O',
     defective: 'Lỗi',
     mode: {
       DESIGNATED: 'Vị trí chỉ định',

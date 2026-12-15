@@ -137,7 +137,7 @@ describe('ErpRefreshButton', () => {
     await pass(SYNC_POLL_MS);
 
     expect(
-      await screen.findByText('구매발주 받기에 실패했습니다. 잠시 후 다시 시도해 주세요.'),
+      await screen.findByText('구매발주 가져오기에 실패했습니다. 잠시 후 다시 시도해 주세요.'),
     ).toBeInTheDocument();
     expect(listReads.count).toBe(readsBefore + 1);
   });
@@ -170,14 +170,14 @@ describe('ErpRefreshButton', () => {
     await user.click(await screen.findByRole('button', { name: 'ERP 새로고침' }));
     await pass(ERP_REFRESH_NOTICE_MS + SYNC_POLL_MS);
     expect(
-      await screen.findByText('구매발주 받는 중입니다. 끝나면 다시 알려 드립니다.'),
+      await screen.findByText('구매발주 가져오는 중입니다. 완료되면 다시 알려 드립니다.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'ERP 확인 중' })).toBeDisabled();
 
     await pass(SYNC_POLL_MS * 2);
     expect(await screen.findByText('구매발주 2건을 반영했습니다.')).toBeInTheDocument();
     expect(
-      screen.queryAllByText('구매발주 받는 중입니다. 끝나면 다시 알려 드립니다.').length,
+      screen.queryAllByText('구매발주 가져오는 중입니다. 완료되면 다시 알려 드립니다.').length,
     ).toBeLessThanOrEqual(1);
   });
 
@@ -190,7 +190,7 @@ describe('ErpRefreshButton', () => {
 
     expect(
       await screen.findByText(
-        '구매발주 받기가 아직 끝나지 않았습니다. 잠시 후 다시 새로고침해 주세요.',
+        '구매발주 가져오기가 아직 완료되지 않았습니다. 잠시 후 다시 새로고침해 주세요.',
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'ERP 새로고침' })).toBeEnabled();

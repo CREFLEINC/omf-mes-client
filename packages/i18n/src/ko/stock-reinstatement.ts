@@ -1,7 +1,7 @@
 export const stockReinstatement = {
   title: '재고 재등록',
   breadcrumbRoot: '영업 / 출하 관리',
-  scopeNotice: '재등록해도 새 LOT을 만들지 않습니다. 원 LOT과 반품 이력이 그대로 이어집니다.',
+  scopeNotice: '재등록해도 새 LOT은 생성되지 않고, 원래 LOT과 반품 이력이 그대로 유지됩니다.',
   panes: {
     candidates: '재등록 대기',
     detail: '선택한 LOT',
@@ -36,7 +36,7 @@ export const stockReinstatement = {
     close: '닫기',
   },
   accessibility: {
-    candidateLoading: '재등록 대기 목록 불러오는 중',
+    candidateLoading: '재등록 대기 목록을 불러오는 중',
     pagination: '재등록 대기 목록 쪽 이동',
   },
   filters: {
@@ -48,7 +48,7 @@ export const stockReinstatement = {
     rework: '재작업 완료',
     concession: '특채',
     concessionNote:
-      '특채 재고입니다. 보류는 특채 적용 때 이미 닫혔고, 불량창고 재고만 고른 창고로 옮겨 정상·가용으로 등록합니다.',
+      '특채 재고입니다. 보류는 특채 적용 때 이미 해제되었고, 불량창고 재고만 선택한 창고로 옮겨 정상 가용 재고로 등록합니다.',
     empty: '—',
     noExpiry: '없음',
     remainingDays: (days: number): string => `잔여 ${String(days)}일`,
@@ -63,12 +63,13 @@ export const stockReinstatement = {
     noSource: '판정 이력을 불러올 수 없습니다.',
   },
   form: {
-    warehouseRequired: '대상 창고를 선택하세요.',
-    locationRequired: '이 창고는 재고를 둘 위치가 여럿입니다. 대상 위치를 선택하세요.',
-    holdRequired: '해제되지 않은 보류를 선택하세요.',
-    qtyRequired: '수량을 1 이상 입력하세요.',
-    qtyExceeded: (qty: number): string => `현재 보유 ${String(qty)}를 넘을 수 없습니다.`,
-    releaseReasonRequired: '해제 사유를 선택하세요.',
+    warehouseRequired: '대상 창고를 선택해 주세요.',
+    locationRequired: '이 창고에는 재고를 둘 위치가 여러 곳입니다. 대상 위치를 선택해 주세요.',
+    holdRequired: '해제되지 않은 보류를 선택해 주세요.',
+    qtyRequired: '수량을 1 이상 입력해 주세요.',
+    qtyExceeded: (qty: number): string =>
+      `현재 보유 수량(${String(qty)})보다 많이 입력할 수 없습니다.`,
+    releaseReasonRequired: '해제 사유를 선택해 주세요.',
     releaseReasonUnavailable: '해제 사유 목록을 불러오지 못해 확정할 수 없습니다.',
     selectPlaceholder: '선택하세요',
     placeholders: {
@@ -80,9 +81,10 @@ export const stockReinstatement = {
       reason: '재등록 사유를 선택하세요',
       remarks: '비고를 입력하세요',
     },
-    noStockableLocation: '이 창고에는 재고를 둘 수 있는 위치가 없습니다. 다른 창고를 선택하세요.',
+    noStockableLocation:
+      '이 창고에는 재고를 둘 수 있는 위치가 없습니다. 다른 창고를 선택해 주세요.',
     noTargetWarehouse:
-      '이 품목을 옮길 수 있는 창고가 없습니다. 창고 관리에서 창고를 먼저 등록하세요.',
+      '이 품목을 옮길 수 있는 창고가 없습니다. 창고 관리에서 창고를 먼저 등록해 주세요.',
   },
   warning: {
     /** 주의 줄 문구(사용자 지시 2026-12-02). */
@@ -90,13 +92,13 @@ export const stockReinstatement = {
     stock: (target: string, qty: number, uom: string): string =>
       `선택한 수량 ${String(qty)} ${uom}을 불량창고에서 ${target}로 이동합니다.`,
     targetType: { MATERIAL: '자재창고', PRODUCT: '제품창고' },
-    concessionTitle: '재등록하면 이 특채 재고를 다른 재고와 똑같이 쓸 수 있습니다',
+    concessionTitle: '재등록하면 이 특채 재고를 다른 재고와 똑같이 사용할 수 있습니다',
     concessionStock: (qty: number): string =>
-      `재고: 불량창고 → 고른 창고 ${String(qty)} (정상·가용)`,
-    noUndo: '다시 보류하려면 판정·보류 절차를 거쳐야 합니다.',
+      `재고: 불량창고 → 선택한 창고 ${String(qty)} (정상 가용)`,
+    noUndo: '다시 보류하려면 판정과 보류 절차를 다시 거쳐야 합니다.',
     shelfLife: (days: number): string =>
       days < 0
-        ? `유효기간이 ${String(Math.abs(days))}일 지났습니다. 출하 전에 유효기간 정책을 확인하세요.`
+        ? `유효기간이 ${String(Math.abs(days))}일 지났습니다. 출하 전에 유효기간 정책을 확인해 주세요.`
         : `잔여 ${String(days)}일입니다. 고객의 최소 잔여 유효기간보다 짧으면 출하할 수 없습니다.`,
   },
   success: (qty: number): string => `${String(qty)} 재고를 재등록했습니다.`,
@@ -104,16 +106,17 @@ export const stockReinstatement = {
     title: '재등록 대기 건이 없습니다',
     description: '정상 판정 또는 재작업 완료 후속 처리가 남은 건만 표시됩니다.',
     selectionTitle: '선택한 LOT이 없습니다',
-    selectionDescription: '왼쪽 목록에서 재등록할 LOT을 선택하세요.',
-    selectionLoading: '선택한 LOT 정보 불러오는 중',
-    selectionLoadError: '선택한 LOT의 최신 정보를 불러오지 못했습니다. 잠시 후 다시 시도하세요.',
+    selectionDescription: '목록에서 재등록할 LOT을 선택해 주세요.',
+    selectionLoading: '선택한 LOT 정보를 불러오는 중',
+    selectionLoadError: '선택한 LOT의 최신 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.',
     relatedLoadError:
       '재등록에 필요한 최신 정보를 모두 불러오지 못했습니다. 정보가 확인될 때까지 확정할 수 없습니다.',
   },
   conflict: {
     already: '이미 재등록된 판정입니다. 대기 목록을 다시 불러왔습니다.',
-    released: '보류가 다른 경로에서 먼저 해제되었습니다. 대기 목록을 다시 확인하세요.',
-    notEligible: '현재 판정은 재등록할 수 없습니다. 대기 목록을 다시 확인하세요.',
-    invalidState: '지금 재고 상태로는 재등록할 수 없습니다. 이 LOT 의 상태와 불량창고 재고를 확인하세요.',
+    released: '보류가 다른 곳에서 먼저 해제되었습니다. 대기 목록을 다시 확인해 주세요.',
+    notEligible: '현재 판정은 재등록할 수 없습니다. 대기 목록을 다시 확인해 주세요.',
+    invalidState:
+      '현재 재고 상태로는 재등록할 수 없습니다. 이 LOT의 상태와 불량창고 재고를 확인해 주세요.',
   },
 } as const;

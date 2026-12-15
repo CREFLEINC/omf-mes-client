@@ -875,7 +875,7 @@ describe('W-01-14 [수정](피처 014 FR-016 · FR-017)', () => {
     await user.tripleClick(qty);
     await user.keyboard('800');
 
-    expect(dialog.getByRole('alert')).toHaveTextContent('≠');
+    expect(dialog.getByRole('alert')).toHaveTextContent('패키징 합계');
     expect(dialog.getByRole('button', { name: tp.revise.save })).toBeDisabled();
   });
 

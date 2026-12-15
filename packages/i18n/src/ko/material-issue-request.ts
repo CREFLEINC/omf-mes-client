@@ -61,31 +61,31 @@ export const materialIssueRequest = {
     retry: '다시 시도',
   },
   actionReasons: {
-    noWorkOrder: '대상 W/O 를 먼저 고르세요.',
-    noDestination: '도착 위치를 고르세요. 창고를 먼저 고르면 그 창고의 위치가 나옵니다.',
+    noWorkOrder: '대상 W/O 를 먼저 선택해 주세요.',
+    noDestination: '도착 위치를 선택해 주세요. 창고를 먼저 선택하면 그 창고의 위치가 표시됩니다.',
     noRequestableLine: '요청 수량이 0보다 큰 품목이 하나도 없습니다.',
-    noReasonOrRemarks: '사유를 고르거나 비고를 적으세요.',
-    lineInvalid: '요청 품목의 입력을 확인하세요.',
-    requiredAtIncomplete: '필요 일자와 시각을 함께 입력하거나 둘 다 비우세요.',
-    saving: '전송 중입니다.',
-    alreadyPublished: '이 W/O 앞으로 이미 발행했습니다.',
+    noReasonOrRemarks: '사유를 선택하거나 비고를 입력해 주세요.',
+    lineInvalid: '요청 품목의 입력값을 확인해 주세요.',
+    requiredAtIncomplete: '필요 일자와 시각을 함께 입력하거나 둘 다 비워 주세요.',
+    saving: '저장 중입니다.',
+    alreadyPublished: '이 W/O 로 이미 요청을 발행했습니다.',
   },
   errors: {
-    destinationRequired: '도착 위치를 고르세요.',
-    requiredDateMissing: '필요 일자를 함께 입력하세요.',
-    requiredTimeMissing: '필요 시각을 함께 입력하세요.',
-    itemRequired: '품목을 고르세요.',
-    uomRequired: '단위를 고르세요.',
-    requestedQtyNotNumber: '숫자로 입력하세요.',
+    destinationRequired: '도착 위치를 선택해 주세요.',
+    requiredDateMissing: '필요 일자를 함께 입력해 주세요.',
+    requiredTimeMissing: '필요 시각을 함께 입력해 주세요.',
+    itemRequired: '품목을 선택해 주세요.',
+    uomRequired: '단위를 선택해 주세요.',
+    requestedQtyNotNumber: '숫자로 입력해 주세요.',
     requestedQtyNotPositive: '요청 수량은 0 이상이어야 합니다.',
   },
   warnings: {
-    outsideBom: 'BOM 밖',
+    outsideBom: 'BOM 외',
     outsideBomTitle: 'BOM 에 없는 품목이 있습니다',
     outsideBomCount: (count: number): string =>
-      `BOM 에 없는 품목이 ${String(count)}건 있습니다. 투입할 때 오투입으로 걸릴 수 있습니다.`,
+      `BOM 에 없는 품목이 ${String(count)}건 있습니다. 투입할 때 오투입으로 처리될 수 있습니다.`,
     existingRequests: (count: number, list: string): string =>
-      `이 W/O 로 이미 낸 요청 ${String(count)}건: ${list}`,
+      `이 W/O 로 이미 등록한 요청 ${String(count)}건: ${list}`,
     existingRequestItem: (issueRequestNo: string, status: string): string =>
       `${issueRequestNo} ${status}`,
     existingRequestsMore: (rest: number): string => `외 ${String(rest)}건`,
@@ -104,20 +104,20 @@ export const materialIssueRequest = {
   },
   filters: {
     lookupFailed: '선택지를 불러오지 못했습니다.',
-    lookupTruncated: '선택지가 앞쪽 일부만 보입니다. 검색어로 좁히세요.',
-    workOrderTruncated: '검색 결과가 앞쪽 일부만 보입니다. 검색어로 좁히세요.',
+    lookupTruncated: '선택지 일부만 표시됩니다. 검색어를 입력해 범위를 좁혀 주세요.',
+    workOrderTruncated: '검색 결과 일부만 표시됩니다. 검색어를 입력해 범위를 좁혀 주세요.',
   },
   loading: {
     shortage: 'BOM 소요량을 불러오는 중',
   },
   empty: {
-    noWorkOrderTitle: 'W/O 를 고르세요',
-    noWorkOrderDescription: '위 W/O 칸에서 고르면 요청 품목과 사유를 적을 수 있습니다.',
+    noWorkOrderTitle: 'W/O 를 선택해 주세요',
+    noWorkOrderDescription: 'W/O 를 선택하면 요청 품목과 사유를 입력할 수 있습니다.',
     noWorkOrderOption: '검색 결과가 없습니다.',
     noLinesTitle: '요청할 품목이 없습니다',
-    noLinesDescription: 'BOM 소요량을 불러오거나 품목을 직접 추가하세요.',
-    noBomLinesTitle: '이 공정에 걸린 BOM 자재가 없습니다',
-    noBomLinesDescription: '품목을 직접 추가하세요.',
+    noLinesDescription: 'BOM 소요량을 불러오거나 품목을 직접 추가해 주세요.',
+    noBomLinesTitle: '이 공정에 연결된 BOM 자재가 없습니다',
+    noBomLinesDescription: '품목을 직접 추가해 주세요.',
   },
   notes: {},
   result: {
@@ -127,23 +127,23 @@ export const materialIssueRequest = {
     lineCount: (count: number): string => `품목 ${String(count)}건`,
     splitTitle: (count: number): string =>
       count > 1
-        ? `출고 요청 ${String(count)}장을 발행했습니다. 출발 생산 창고별로 나눴습니다`
+        ? `출발 생산 창고별로 출고 요청 ${String(count)}장을 발행했습니다`
         : '출고 요청을 발행했습니다',
-    overrideNote: '예정분을 가져간 요청에 부족이 표시되고 이력이 남았습니다.',
+    overrideNote: '예정분을 내준 요청에는 부족이 표시되고 이력이 남았습니다.',
   },
   sourceWarehouse: {
-    none: '이 공장에 사용 중인 생산 창고가 없어 요청할 수 없습니다. 창고·위치에서 창고 유형을 생산창고로 지정하세요.',
+    none: '이 공장에 사용 중인 생산 창고가 없어 요청할 수 없습니다. 기준정보 관리의 창고·위치 메뉴에서 창고 유형을 생산창고로 지정해 주세요.', // ui-check-ignore: C-13 메뉴 이름(창고·위치)
     label: '출발 생산 창고',
     auto: '자동',
     autoHelp: (count: number): string =>
-      `연결한 생산 창고 ${String(count)}곳 중 자재마다 재고가 있고 쓸 수 있는 양이 가장 많은 곳에서 냅니다. 같으면 오래된 재고가 있는 곳입니다. 창고가 다르면 요청이 창고별로 나뉩니다.`,
-    fixedHelp: (warehouse: string): string => `모든 품목을 ${warehouse}에서 냅니다.`,
+      `연결된 생산 창고 ${String(count)}곳 중 자재별로 가용 재고가 가장 많은 창고에서 출고합니다. 가용 재고가 같으면 오래된 재고가 있는 창고에서 출고하고, 출고 창고가 다르면 요청을 창고별로 나눕니다.`,
+    fixedHelp: (warehouse: string): string => `모든 품목을 ${warehouse}에서 출고합니다.`,
     destination: '입고지(생산 현장)',
-    destinationHelp: '비우면 라인의 생산 현장으로 채웁니다.',
+    destinationHelp: '비워 두면 라인의 생산 현장으로 입력됩니다.',
   },
   reasonHelp:
-    '긴급 대응과 부족 보충은 남은 수량이 모자라면 경고를 확인한 뒤 다른 요청의 예정분을 가져갈 수 있습니다. 그 밖의 사유는 남은 수량까지만 요청할 수 있습니다.',
-  prefilled: 'W/O, 품목, 수량, 사유를 채웠습니다.',
+    '긴급 대응과 부족 보충은 남은 수량이 부족하면 경고를 확인한 뒤 다른 요청의 예정분을 가져올 수 있습니다. 그 밖의 사유는 남은 수량까지만 요청할 수 있습니다.',
+  prefilled: 'W/O, 품목, 수량, 사유가 입력되었습니다.',
   override: {
     title: '다른 W/O 의 출고 예정분을 가져갑니다',
     body: '남은 수량보다 많이 요청했습니다. 그래도 요청하면 아래 요청의 예정분을 가져가고, 그 요청에 부족이 표시됩니다.',
@@ -153,8 +153,8 @@ export const materialIssueRequest = {
     blockedBody:
       '이 사유로는 남은 수량까지만 요청할 수 있습니다. 긴급 대응이나 부족 보충만 다른 요청의 예정분을 가져갈 수 있습니다.',
     noStockedBody:
-      '재고 있는 생산 창고가 없는 자재가 있어 요청할 수 없습니다. 생산 창고를 채운 뒤 요청하세요.',
-    tableLabel: '넘는 품목',
+      '재고 있는 생산 창고가 없는 자재가 있어 요청할 수 없습니다. 생산 창고에 재고를 채운 뒤 요청해 주세요.',
+    tableLabel: '남은 수량을 넘는 품목',
     columns: {
       itemCode: '품목코드',
       itemName: '품목명',
@@ -165,13 +165,13 @@ export const materialIssueRequest = {
       affected: '영향받는 요청',
     },
     noStockedWarehouse: '재고 있는 생산 창고 없음',
-    noStockedRow: '재고 있는 생산 창고 없음 — 이 줄을 빼야 요청할 수 있습니다',
+    noStockedRow: '재고 있는 생산 창고가 없어 이 품목을 삭제해야 요청할 수 있습니다',
     noStockedTitle: '재고 있는 생산 창고가 없는 품목이 있습니다',
     noStockedRemoveBody:
-      '재고 있는 생산 창고가 없는 품목은 이 요청에 넣을 수 없습니다. 그 줄을 지운 뒤 다시 요청하세요. 생산 창고를 채운 뒤에는 그 품목도 요청할 수 있습니다.',
+      '재고 있는 생산 창고가 없는 품목은 요청할 수 없습니다. 해당 품목을 삭제한 뒤 다시 요청해 주세요. 생산 창고에 재고가 들어오면 그 품목도 요청할 수 있습니다.',
     affected: (requestNo: string, workOrderNo: string, date: string): string =>
       `${requestNo} (${workOrderNo}, ${date})`,
-    fix: '수량 다시 고치기',
+    fix: '수량 수정',
     submit: '그래도 요청',
   },
   confirm: {

@@ -4,9 +4,9 @@ export const productionWarehouseReplenishment = {
   plant: '공장',
   today: (date: string): string => `오늘 ${date}`,
   noProductionWarehouse: {
-    title: '이 공장에는 생산 창고가 없어 쓸 수 없습니다',
+    title: '이 공장에는 생산 창고가 없어 사용할 수 없습니다',
     description:
-      '창고 유형을 생산창고로 지정하면(기준정보 관리 › 창고·위치) 이 화면에서 자재 창고에 보충을 요청할 수 있습니다. 그동안 출고 요청은 지금처럼 추가 출고 요청 화면에서 냅니다.',
+      '기준정보 관리의 창고·위치 메뉴에서 창고 유형을 생산창고로 지정하면 이 화면에서 자재 창고에 보충을 요청할 수 있습니다. 그 전까지는 추가 출고 요청 화면에서 출고를 요청해 주세요.', // ui-check-ignore: C-13 메뉴 이름(창고·위치)
     action: '창고·위치 열기',
   },
   noPlant: '사용 중인 공장이 없습니다.',
@@ -32,7 +32,7 @@ export const productionWarehouseReplenishment = {
   },
   request: {
     title: '출고 요청 작성',
-    lead: '자재 창고에 W/O 없이 자재를 요청합니다. 만들면 바로 자재 창고 피킹 목록에 나갑니다.',
+    lead: '자재 창고에 W/O 없이 자재를 요청합니다. 요청하면 바로 자재 창고 피킹 목록에 표시됩니다.',
     productionWarehouse: '생산 창고',
     warehousePlaceholder: '생산 창고를 선택하세요',
     warehouseChange: {
@@ -45,7 +45,7 @@ export const productionWarehouseReplenishment = {
     warehousePick: {
       title: '생산 창고 선택',
       body: (item: string): string =>
-        `${item} — 여러 생산 창고의 관리 품목입니다. 보충할 생산 창고를 선택하세요.`,
+        `${item}: 여러 생산 창고에서 관리하는 품목입니다. 보충할 생산 창고를 선택해 주세요.`,
       cancel: '취소',
       confirm: '선택',
     },
@@ -60,38 +60,38 @@ export const productionWarehouseReplenishment = {
       uom: '단위',
       usable: '생산 창고 가용 수량',
       free: '출고 창고 가용 수량',
-      remove: '줄 빼기',
+      remove: '행 삭제',
     },
-    itemLabel: (row: number): string => `${String(row)}번 줄 품목`,
-    sourceLabel: (row: number): string => `${String(row)}번 줄 출고 창고`,
-    qtyLabel: (row: number): string => `${String(row)}번 줄 요청 수량`,
-    removeLabel: (row: number): string => `${String(row)}번 줄 빼기`,
+    itemLabel: (row: number): string => `${String(row)}행 품목`,
+    sourceLabel: (row: number): string => `${String(row)}행 출고 창고`,
+    qtyLabel: (row: number): string => `${String(row)}행 요청 수량`,
+    removeLabel: (row: number): string => `${String(row)}행 삭제`,
     itemPlaceholder: '품목을 선택하세요',
     sourcePlaceholder: '창고를 선택하세요',
-    sourceRequired: '출고 창고를 선택해주세요.',
-    qtyInvalid: '0보다 큰 수량을 입력해주세요.',
-    duplicate: '같은 품목, 같은 출고 창고 줄이 이미 있습니다.',
+    sourceRequired: '출고 창고를 선택해 주세요.',
+    qtyInvalid: '0보다 큰 수량을 입력해 주세요.',
+    duplicate: '같은 품목과 출고 창고로 입력한 행이 이미 있습니다.',
     capped: (free: string, short: string): string =>
-      `가용 수량 ${free} 까지만 요청되고 나머지 ${short} 은 부족으로 남습니다.`,
-    noFree: '출고 창고 가용 수량이 없어 이 줄은 요청되지 않습니다.',
+      `가용 수량 ${free}까지만 요청됩니다(부족 ${short}).`,
+    noFree: '출고 창고 가용 수량이 없어 이 품목은 요청되지 않습니다.',
     addLine: '품목 추가',
     loadBelow: '보충 대상 불러오기',
     loadBelowNone: '보충 기준에 해당하는 품목이 없습니다.',
     loadNoManaged: '등록된 관리 품목이 없습니다.',
-    splitNote: '출고 창고가 다른 줄은 요청이 나뉩니다.',
+    splitNote: '출고 창고가 다르면 요청이 창고별로 나뉩니다.',
     submit: '출고 요청',
-    submitBlocked: '필수 항목을 입력해주세요.',
+    submitBlocked: '필수 항목을 입력해 주세요.',
     conflict:
-      '자재 창고에 남은 수량이 없어 요청하지 못했습니다. 다른 생산 창고의 보충 요청이 먼저 잡아 둔 양은 가져가지 않습니다. 양을 돌려야 하면 그 요청을 취소하거나 잔량 마감하세요.',
+      '자재 창고에 남은 수량이 없어 요청하지 못했습니다. 다른 생산 창고의 보충 요청이 먼저 잡아 둔 수량은 가져올 수 없습니다. 그 수량이 필요하면 해당 요청을 취소하거나 잔량 마감해 주세요.',
     result: {
       title: '출고 요청을 보냈습니다',
       created: (count: number): string =>
-        `요청 ${String(count)}장을 만들었습니다. 자재 창고 피킹 목록에 나갔습니다.`,
+        `요청 ${String(count)}장을 등록했습니다. 자재 창고 피킹 목록에 표시됩니다.`,
       request: (source: string, no: string, lines: number): string =>
-        `${source} 출발 ${no} (${String(lines)}줄)`,
+        `${source} 출발 ${no} (${String(lines)}품목)`,
       shortage: (no: string, qty: string): string =>
-        `${no}: 자재 창고 남은 수량까지만 요청했고, 나머지 ${qty} 은 부족으로 남았습니다.`,
-      skippedTitle: '요청하지 않은 줄',
+        `${no}: 자재 창고에 남은 수량까지만 요청했습니다(부족 ${qty}).`,
+      skippedTitle: '요청하지 않은 품목',
       skipped: (item: string, qty: string): string =>
         `${item}: 요청 ${qty}, 자재 창고에 남은 수량이 없습니다.`,
       close: '닫기',
@@ -133,7 +133,7 @@ export const productionWarehouseReplenishment = {
   },
   detail: {
     label: '출고 요청 상세',
-    pickTitle: '요청을 선택하세요',
+    pickTitle: '요청을 선택해 주세요',
     head: {
       origin: '구분',
       productionWarehouse: '생산 창고',
@@ -144,12 +144,12 @@ export const productionWarehouseReplenishment = {
     },
     autoActor: '자동 보충',
     lines: {
-      label: '요청 줄',
+      label: '요청 품목',
       count: (count: number): string => `${String(count)}건`,
       itemCode: '품목코드',
       itemName: '품목명',
       requested: '요청',
-      picked: '집음',
+      picked: '피킹',
       issued: '출고',
       closed: '마감',
       shortage: '부족',
@@ -160,7 +160,7 @@ export const productionWarehouseReplenishment = {
       no: '출고번호',
       issuedAt: '출고일시',
       received: '수령',
-      receivedYes: '받음',
+      receivedYes: '수령',
       receivedNo: '도착 대기',
       empty: '출고 전표가 없습니다',
       elapsed: '경과',
@@ -188,11 +188,11 @@ export const productionWarehouseReplenishment = {
       `출고 ${issued}, 마감 ${closed}, ${reason}`,
     closedRemark: (remark: string): string => `메모: ${remark}`,
     closedBy: (when: string, who: string): string => `(${when} ${who})`,
-    cancelled: '취소한 요청입니다.',
+    cancelled: '취소된 요청입니다.',
     done: '전량 출고한 요청입니다.',
     pickedNotIssued: (qty: string): string =>
-      `집었지만 아직 출고하지 않은 양 ${qty} 이 있습니다. 먼저 출고해야 잔량 마감을 할 수 있습니다.`,
-    pickedLock: (qty: string): string => `집은 ${qty} 을 먼저 출고하세요`,
+      `피킹했지만 출고하지 않은 수량(${qty})이 있습니다. 먼저 출고해야 잔량 마감할 수 있습니다.`,
+    pickedLock: (qty: string): string => `피킹한 수량(${qty})을 먼저 출고해 주세요`,
     cancel: '요청 취소',
     closeRemaining: '잔량 마감',
     notFound: '이 요청을 찾지 못했습니다.',
@@ -200,20 +200,20 @@ export const productionWarehouseReplenishment = {
   },
   cancelDialog: {
     title: (no: string): string => `${no} 요청을 취소할까요?`,
-    body: '피킹 요청도 닫힙니다. 자재 창고 출고 예정에서 빠집니다.',
+    body: '피킹 요청도 함께 취소되고 자재 창고 출고 예정에서 제외됩니다.',
     close: '닫기',
     submit: '요청 취소',
   },
   closeDialog: {
-    title: '남은 양 마감',
-    question: '남은 양을 마감하시겠습니까?',
+    title: '잔량 마감',
+    question: '잔량을 마감하시겠습니까?',
     caption: '마감할 요청',
     line: (item: string, requested: string, issued: string, remaining: string): string =>
-      `${item}: 요청 ${requested}, 출고 ${issued}, 남은 ${remaining} 을 닫습니다.`,
-    body: '자재 창고 출고 예정에서 남은 양이 빠지고, 피킹 요청의 남은 줄도 닫힙니다. 이미 출고한 전표는 그대로 받을 수 있습니다.',
+      `${item}: 요청 ${requested}, 출고 ${issued}, 잔량 ${remaining} 마감`,
+    body: '잔량이 자재 창고 출고 예정에서 제외되고, 피킹 요청의 남은 품목도 마감됩니다. 이미 출고한 전표는 그대로 수령할 수 있습니다.',
     reason: '마감 사유',
     reasonPlaceholder: '사유를 선택하세요',
-    reasonRequired: '마감 사유를 고르세요',
+    reasonRequired: '마감 사유를 선택해 주세요',
     remark: '메모',
     remarkPlaceholder: '메모를 입력하세요',
     cancel: '취소',
@@ -222,22 +222,22 @@ export const productionWarehouseReplenishment = {
   toast: {
     cancelled: (no: string): string => `${no} 요청을 취소했습니다.`,
     closed: (no: string): string =>
-      `${no} 의 남은 양을 마감했습니다. 자재 창고 출고 예정에서 빠졌습니다.`,
+      `${no} 의 잔량을 마감했습니다. 자재 창고 출고 예정에서 제외되었습니다.`,
     itemSaved: '관리 품목을 저장했습니다.',
-    itemDeleted: '관리 품목을 지웠습니다.',
+    itemDeleted: '관리 품목을 삭제했습니다.',
     itemDeletedInProgress: (count: number): string =>
-      `관리 품목을 지웠습니다. 진행 중인 창고 보충 요청 ${String(count)}장은 그대로 진행됩니다.`,
+      `관리 품목을 삭제했습니다. 진행 중인 창고 보충 요청 ${String(count)}장은 그대로 진행됩니다.`,
     runTimeSaved: '자동 보충 시각을 저장했습니다.',
   },
   errors: {
-    versionConflict: '다른 사람이 먼저 이 요청을 바꿨습니다. 다시 불러온 뒤 하세요.',
-    stateLocked: '지금 상태에서는 할 수 없습니다. 다시 불러와 상태를 확인하세요.',
-    useClose: '이미 출고가 시작된 요청은 취소할 수 없습니다. 잔량 마감을 쓰세요.',
-    useCancel: '아직 출고가 없는 요청은 잔량 마감 대신 요청 취소를 쓰세요.',
-    pickedFirst: '집은 양을 먼저 출고하세요.',
+    versionConflict: '다른 사용자가 먼저 이 요청을 수정했습니다. 다시 불러와 주세요.',
+    stateLocked: '현재 상태에서는 처리할 수 없습니다. 다시 불러와 상태를 확인해 주세요.',
+    useClose: '이미 출고가 시작된 요청은 취소할 수 없습니다. 잔량 마감해 주세요.',
+    useCancel: '출고 전인 요청은 잔량 마감 대신 요청을 취소해 주세요.',
+    pickedFirst: '피킹한 수량을 먼저 출고해 주세요.',
     range: '보충 기준 수량은 0보다 크고 목표 재고 수량보다 작아야 합니다.',
     duplicateItem: '이 생산 창고에 같은 품목이 이미 관리 품목으로 있습니다.',
-    invalid: '고를 수 없는 값이 있습니다. 창고와 품목을 다시 확인하세요.',
+    invalid: '선택할 수 없는 값이 있습니다. 창고와 품목을 다시 확인해 주세요.',
   },
   runTime: {
     title: '자동 보충 설정',
@@ -249,15 +249,15 @@ export const productionWarehouseReplenishment = {
     warehouseLabel: (name: string): string => `${name} 실행 시각`,
     changedNote: '오늘 이미 실행했으면 내일부터 새 시각에 실행합니다.',
     save: '설정 저장',
-    saveBlocked: '바꾼 시각이 없습니다.',
+    saveBlocked: '변경한 시각이 없습니다.',
   },
   autoSettings: {
     filterLabel: '자동 보충 설정 조건',
     listLabel: '생산 창고 목록',
     pickLabel: (name: string): string => `${name} 상세 보기`,
     detailLabel: '생산 창고 상세',
-    pickTitle: '생산 창고를 고르세요',
-    pickHint: '왼쪽 목록에서 생산 창고를 누르면 실행 시각과 관리 품목이 보입니다.',
+    pickTitle: '생산 창고를 선택해 주세요',
+    pickHint: '목록에서 생산 창고를 선택하면 실행 시각과 관리 품목이 표시됩니다.',
     managedTitle: '관리 품목',
     save: '저장',
     plantSave: '공장 기본 시각 저장',
@@ -282,24 +282,24 @@ export const productionWarehouseReplenishment = {
     actionLabel: (name: string): string => `${name} 자동 보충 지금 실행`,
     title: '자동 보충 지금 실행',
     lead: (name: string): string => `${name} 자동 보충을 지금 실행합니다.`,
-    note: '보충 기준 수량보다 적은 품목만 요청하고, 보충이 진행 중인 품목은 건너뜁니다. 만든 요청은 피킹 전이면 취소할 수 있습니다.',
+    note: '보충 기준 수량보다 적은 품목만 요청하고, 보충이 진행 중인 품목은 건너뜁니다. 생성된 요청은 피킹 전이면 취소할 수 있습니다.',
     cancel: '취소',
     confirm: '실행',
     done: (count: number): string =>
       count === 0
-        ? '자동 보충을 실행했습니다. 새로 만든 보충 요청은 없습니다.'
-        : `자동 보충을 실행했습니다. 보충 요청 ${String(count)}건을 만들었습니다.`,
-    failed: '자동 보충을 실행했지만 실패했습니다. 기록 보기에서 원인을 확인하세요.',
-    running: '같은 창고의 자동 보충이 지금 실행 중입니다. 잠시 뒤 결과를 확인하세요.',
+        ? '자동 보충을 실행했습니다. 새로 생성된 보충 요청이 없습니다.'
+        : `자동 보충을 실행했습니다. 보충 요청 ${String(count)}건을 생성했습니다.`,
+    failed: '자동 보충 실행에 실패했습니다. 기록 보기에서 원인을 확인해 주세요.',
+    running: '같은 창고의 자동 보충이 지금 실행 중입니다. 잠시 후 결과를 확인해 주세요.',
   },
   auto: {
     label: '자동 보충',
     on: '켜짐',
     off: '꺼짐',
     fromTomorrow: '내일부터',
-    serverOff: '서버에서 꺼짐',
+    serverOff: '시스템에서 꺼짐',
     serverOffBanner:
-      '이 서버는 자동 보충이 꺼져 있어 켜 둔 창고도 정해진 시각에 실행하지 않습니다. 서버 관리자에게 알려 주세요. [지금 실행]은 됩니다.',
+      '시스템 설정에서 자동 보충이 꺼져 있어 켜 둔 창고도 정해진 시각에 실행되지 않습니다. 시스템 관리자에게 문의해 주세요. 지금 실행은 사용할 수 있습니다.',
     switchLabel: (name: string): string => `${name} 자동 보충`,
     changed: (when: string, name: string | null): string =>
       name === null ? when : `${when} ${name}`,
@@ -307,17 +307,17 @@ export const productionWarehouseReplenishment = {
     onLead: (time: string): string => `켜면 매일 ${time}에 자동 보충을 실행합니다.`,
     onToday: (time: string): string => `오늘은 ${time}에 처음 실행합니다.`,
     onPassed: (time: string): string =>
-      `오늘 실행 시각(${time})이 이미 지나, 언제부터 실행할지 고릅니다.`,
+      `오늘 실행 시각(${time})이 이미 지났습니다. 실행을 시작할 시점을 선택해 주세요.`,
     startLabel: '실행 시작',
     startNow: (time: string): string => `지금 한 번 실행하고 내일부터 ${time}에 실행`,
-    startNowNote: '켜면서 바로 실행합니다. 모자란 품목을 자재 창고에 요청합니다.',
+    startNowNote: '켜면서 바로 실행해 부족한 품목을 자재 창고에 요청합니다.',
     startTomorrow: (time: string): string => `내일 ${time}부터 실행`,
-    startTomorrowNote: '오늘은 실행하지 않습니다. 필요하면 [지금 실행]을 누릅니다.',
+    startTomorrowNote: '오늘은 실행하지 않습니다. 필요하면 지금 실행해 주세요.',
     offTitle: (name: string): string => `${name} 자동 보충 끄기`,
     offLead: (time: string): string =>
-      `끄면 정해진 시각(${time})에 실행하지 않습니다. [지금 실행]은 그대로 쓸 수 있습니다.`,
+      `끄면 정해진 시각(${time})에 실행되지 않습니다. 지금 실행은 그대로 사용할 수 있습니다.`,
     offNote:
-      '이미 만든 보충 요청은 그대로 진행됩니다. 필요하면 「자재 창고 출고」 탭에서 취소합니다.',
+      '이미 생성된 보충 요청은 그대로 진행됩니다. 필요하면 자재 창고 출고 탭에서 취소해 주세요.',
     cancel: '취소',
     confirmOn: '켜기',
     confirmOff: '끄기',
@@ -325,26 +325,26 @@ export const productionWarehouseReplenishment = {
     toastOnTomorrow: '자동 보충을 켰습니다. 내일부터 실행합니다.',
     toastOff: '자동 보충을 껐습니다.',
     toastRunSkipped:
-      '자동 보충을 켰습니다. 같은 창고의 실행이 돌고 있어 이번에는 실행하지 않았습니다.',
+      '자동 보충을 켰습니다. 같은 창고의 자동 보충이 실행 중이라 이번에는 실행하지 않았습니다.',
   },
   history: {
     title: '기록',
-    listLabel: '실행 · 설정 기록',
-    columns: { at: '일시', kind: '구분', content: '내용', user: '한 사람' },
+    listLabel: '실행 및 설정 기록',
+    columns: { at: '일시', kind: '구분', content: '내용', user: '작업자' },
     kinds: { SETTING: '설정', SCHEDULED: '정해진 시각', MANUAL: '수동' },
     autoOn: {
       TODAY: '자동 보충 켬',
-      TOMORROW: '자동 보충 켬 · 내일부터',
-      NOW: '자동 보충 켬 · 지금 실행',
+      TOMORROW: '자동 보충 켬, 내일부터 실행',
+      NOW: '자동 보충 켬, 지금 실행',
     },
     autoOff: '자동 보충 끔',
     runTime: (after: string | null): string =>
-      after === null ? '실행 시각을 공장 기본으로 바꿈' : `실행 시각 ${after}으로 바꿈`,
+      after === null ? '실행 시각을 공장 기본 시각으로 변경' : `실행 시각 변경: ${after}`,
     done: (count: number): string =>
-      count === 0 ? '완료 · 보충할 품목 없음' : `완료 · 요청 ${String(count)}장`,
-    failed: (error: string | null): string => (error === null ? '실패' : `실패 · ${error}`),
+      count === 0 ? '완료, 보충할 품목 없음' : `완료, 요청 ${String(count)}장`,
+    failed: (error: string | null): string => (error === null ? '실패' : `실패: ${error}`),
     empty: '기록이 없습니다.',
-    loadFailed: '켜고 끈 기록을 불러오지 못했습니다.',
+    loadFailed: '기록을 불러오지 못했습니다.',
     linesTitle: '실행별 품목 결과',
   },
   items: {
@@ -385,14 +385,14 @@ export const productionWarehouseReplenishment = {
     below: '보충 필요',
     above: '보충 불필요',
     empty: '관리 품목이 없습니다',
-    emptyHint: '자동 보충을 쓰려면 [관리 품목 등록]으로 추가하세요.',
+    emptyHint: '자동 보충을 사용하려면 관리 품목을 등록해 주세요.',
     emptyFiltered: '조건에 맞는 관리 품목이 없습니다',
   },
   arrival: {
     elapsed: (days: number): string => `${String(days)}일`,
     pdaNote:
-      '수령은 현장 PDA에서 처리합니다.\nPDA 사용이 불가한 경우에만 관리 웹에서 수령해주세요.',
-    footNote: '출고 때 재고는 이미 생산 창고에 들어왔습니다.\n수령은 도착을 기록합니다.',
+      '수령은 현장 PDA에서 처리합니다.\nPDA를 사용할 수 없을 때만 관리 웹에서 수령해 주세요.',
+    footNote: '재고는 출고할 때 이미 생산 창고로 이동했습니다.\n수령은 도착 여부만 기록합니다.',
   },
   receiveDialog: {
     title: '자재 수령',
@@ -411,24 +411,25 @@ export const productionWarehouseReplenishment = {
     receivedPlaceholder: '수량을 입력하세요',
     exceptionTitle: '관리 웹 수령 안내',
     exceptionWarning:
-      'PDA를 사용할 수 없는 경우에만 수령 처리할 수 있습니다. 실제 수령한 수량을 입력하세요.',
+      'PDA를 사용할 수 없을 때만 수령 처리할 수 있습니다. 실제 수령한 수량을 입력해 주세요.',
     exceptionConfirm: 'PDA 사용이 불가하여 관리 웹에서 수령합니다.',
-    exceptionRequired: '관리 웹에서 수령하려면 확인 칸을 체크하세요.',
+    exceptionRequired: '관리 웹에서 수령하려면 확인란을 선택해 주세요.',
     qtyInvalid: (item: string, issued: string): string =>
-      `${item}: 수령 수량은 0 이상, 출고 수량 ${issued} 이하로 넣으세요.`,
-    reasonRequired: (item: string): string => `${item}: 수령 수량이 다르면 차이 사유를 선택하세요.`,
+      `${item}: 수령 수량은 0 이상, 출고 수량 ${issued} 이하로 입력해 주세요.`,
+    reasonRequired: (item: string): string =>
+      `${item}: 수령 수량이 다르면 차이 사유를 선택해 주세요.`,
     shortage: (qty: string): string => `${qty} 부족`,
     diffNoticeTitle: '수량 차이 처리 안내',
     diffNotice:
-      '수량 차이는 수령 이력에 기록되며, 재고 수량에는 반영되지 않습니다. 재고 조정을 통해 차이를 반영해주세요.',
+      '수량 차이는 수령 이력에만 기록되고 재고 수량에는 반영되지 않습니다. 차이는 재고 조정에서 반영해 주세요.',
     cancel: '취소',
     submit: '수령 확정',
-    already: '이 출고는 그사이 이미 받았습니다. 목록을 다시 불러옵니다.',
+    already: '그사이 이미 수령된 출고입니다. 목록을 다시 불러옵니다.',
   },
   receiveToast: {
-    received: (no: string): string => `${no} 을 받았습니다.`,
+    received: (no: string): string => `${no} 수령을 완료했습니다.`,
     putaway: (no: string, count: number): string =>
-      `${no} 을 받았습니다. 적치 요청 ${String(count)}건이 생겼습니다(모바일 적치).`,
+      `${no} 수령을 완료했습니다. 적치 요청 ${String(count)}건이 생성되었습니다(모바일 적치).`,
   },
   runs: {
     title: '자동 보충 실행',
@@ -452,7 +453,7 @@ export const productionWarehouseReplenishment = {
     loadFailed: '실행 기록을 불러오지 못했습니다.',
   },
   runLog: {
-    title: (name: string): string => `실행 기록 · ${name}`,
+    title: (name: string): string => `${name} 실행 기록`,
     empty: '최근 실행 기록이 없습니다.',
     head: (when: string, status: string): string => `${when} ${status}`,
     statusDone: '완료',
@@ -460,10 +461,10 @@ export const productionWarehouseReplenishment = {
     checked: (checked: number, below: number): string =>
       `대상 품목 ${String(checked)} 중 보충 필요 ${String(below)}`,
     failedText: (error: string): string => `실행 중 오류: ${error}`,
-    noRerun: '정해진 시각 실행은 오늘 다시 돌지 않습니다. 필요하면 [지금 실행]을 누르세요.',
+    noRerun: '오늘은 정해진 시각에 다시 실행되지 않습니다. 필요하면 지금 실행해 주세요.',
     widthGrip: '실행 기록 창 폭 조절',
     manualShort: '수동',
-    manual: (name: string | null): string => (name === null ? '수동 실행' : `수동 실행 · ${name}`),
+    manual: (name: string | null): string => (name === null ? '수동 실행' : `수동 실행(${name})`),
     scheduled: '정해진 시각',
     linesLabel: (when: string): string => `${when} 실행 결과`,
     columns: {
@@ -480,14 +481,14 @@ export const productionWarehouseReplenishment = {
     basis: {
       MANAGED: '관리 품목',
       DEMAND: 'W/O',
-      BOTH: '관리 품목 · W/O',
+      BOTH: '관리 품목 및 W/O',
     },
     results: {
-      CREATED: '요청함',
+      CREATED: '요청 완료',
       SHORTAGE: '일부만 요청(자재 창고 부족)',
       IN_PROGRESS: '진행 중 요청 있음',
       NO_SOURCE_STOCK: '자재 창고 재고 없음',
-      SOURCE_INACTIVE: '출고 창고 사용 안 함',
+      SOURCE_INACTIVE: '출고 창고 미사용',
     },
     close: '닫기',
   },
@@ -504,16 +505,16 @@ export const productionWarehouseReplenishment = {
     productionWarehousePlaceholder: '생산 창고를 선택하세요',
     pointPlaceholder: '보충 기준 수량을 입력하세요',
     targetPlaceholder: '목표 재고 수량을 입력하세요',
-    help: '생산 창고 가용 수량(현재고 수량 − 출고 예정 수량)이 보충 기준 수량보다 작아지면, 실행 시각에 「목표 재고 수량 − 가용 수량」을 요청합니다.',
-    required: '빈 칸을 채우세요',
+    help: '생산 창고 가용 수량(현재고 수량 − 출고 예정 수량)이 보충 기준 수량보다 작아지면, 실행 시각에 목표 재고 수량에서 가용 수량을 뺀 만큼 요청합니다.',
+    required: '필수 항목을 입력해 주세요',
     delete: '삭제',
     cancel: '취소',
     save: '저장',
-    deleteTitle: '관리 품목을 지웁니다',
+    deleteTitle: '관리 품목 삭제',
     deleteBody: (item: string, inProgress: boolean): string =>
       inProgress
-        ? `${item} 을 관리 품목에서 뺍니다. 진행 중인 창고 보충 요청은 그대로 진행됩니다.`
-        : `${item} 을 관리 품목에서 뺍니다. 자동 보충에서 빠집니다.`,
+        ? `관리 품목에서 ${item} 품목을 삭제합니다. 진행 중인 창고 보충 요청은 그대로 진행됩니다.`
+        : `관리 품목에서 ${item} 품목을 삭제하면 자동 보충 대상에서 제외됩니다.`,
     deleteConfirm: '삭제',
   },
 };

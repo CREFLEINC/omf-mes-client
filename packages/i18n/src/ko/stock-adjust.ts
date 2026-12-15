@@ -15,7 +15,7 @@ export const stockAdjust = {
   },
   fields: {
     reasonCode: '조정 사유',
-    reasonCodePlaceholder: '사유를 고르세요',
+    reasonCodePlaceholder: '사유를 선택하세요',
   },
   submit: {
     reason: '상신 사유',
@@ -71,9 +71,9 @@ export const stockAdjust = {
     chipPeriodFrom: (from: string): string => `전기일 ${from}부터`,
     chipPeriodTo: (to: string): string => `전기일 ${to}까지`,
     chipCount: (countName: string): string => `대상 실사 ${countName}`,
-    chipRemoveCount: '대상 실사 조건 풀기',
+    chipRemoveCount: '대상 실사 조건 제거',
     chipReason: (code: string): string => `조정 사유 ${code}`,
-    chipRemoveReason: '조정 사유 조건 풀기',
+    chipRemoveReason: '조정 사유 조건 제거',
   },
   historyTable: {
     inventoryAdjustmentNo: '조정 전표번호',
@@ -160,15 +160,15 @@ export const stockAdjust = {
     postDraftInvalid: '재고 전기는 영업일과 발생 일시를 갖춘 뒤에 할 수 있습니다.',
   },
   errors: {
-    adjustmentQtyRequired: '차이 수량을 넣으세요.',
-    adjustmentQtyNotNumber: '차이 수량은 숫자로 넣으세요.',
-    locationRequired: '위치를 고르세요.',
-    itemRequired: '품목을 고르세요.',
-    uomRequired: '단위를 고르세요.',
-    businessDateRequired: '영업일을 넣으세요.',
-    businessDateFormat: '영업일은 2026-08-18 꼴로 넣으세요.',
-    occurredAtRequired: '발생 일시를 넣으세요.',
-    occurredAtFormat: '발생 일시는 2026-08-18 14:05 꼴로 넣으세요.',
+    adjustmentQtyRequired: '차이 수량을 입력해 주세요.',
+    adjustmentQtyNotNumber: '차이 수량은 숫자로 입력해 주세요.',
+    locationRequired: '위치를 선택해 주세요.',
+    itemRequired: '품목을 선택해 주세요.',
+    uomRequired: '단위를 선택해 주세요.',
+    businessDateRequired: '영업일을 입력해 주세요.',
+    businessDateFormat: '영업일은 2026-08-18 형식으로 입력해 주세요.',
+    occurredAtRequired: '발생 일시를 입력해 주세요.',
+    occurredAtFormat: '발생 일시는 2026-08-18 14:05 형식으로 입력해 주세요.',
   },
   notes: {
     excludedZero: (lineCount: number): string =>
@@ -188,7 +188,7 @@ export const stockAdjust = {
     unknownApprover: '승인자 이름 없음',
   },
   lookups: {
-    truncated: '선택지가 앞쪽 일부만 보입니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
+    truncated: '선택지 일부만 표시됩니다. 찾는 값이 없으면 담당자에게 문의해 주세요.',
     failed: '선택지를 불러오지 못했습니다.',
   },
   loading: {
@@ -206,13 +206,11 @@ export const stockAdjust = {
     historyNotFoundDescription: '지워졌거나 볼 권한이 없는 전표입니다.',
   },
   reasons: {
-    lineReferencesFailed:
-      '위치·품목·단위·자재 LOT 이름을 불러오지 못했습니다.',
+    lineReferencesFailed: '위치, 품목, 단위, 자재 LOT 이름을 불러오지 못했습니다.',
     warehousesFailed:
       '창고 이름을 불러오지 못했습니다. 창고를 고르지 못하면 위치와 장부도 확인할 수 없습니다.',
     balancesFailed: '장부 수량을 불러오지 못했습니다. 장부 자리에 사유가 표시됩니다.',
-    historyReferencesFailed:
-      '품목·단위·자재 LOT 이름을 불러오지 못했습니다.',
+    historyReferencesFailed: '품목, 단위, 자재 LOT 이름을 불러오지 못했습니다.',
   },
   dialog: {
     registerTitle: '재고 조정 전표를 등록할까요?',
@@ -226,8 +224,7 @@ export const stockAdjust = {
     registerNoUndo: '등록한 전표는 이 화면에서 취소할 수 없습니다.',
     discardTitle: '세운 조정 대상을 버릴까요?',
     discardLead: '표의 줄과 고른 조정 사유가 사라집니다. 실사 차이는 다시 불러올 수 있습니다.',
-    discardWhileSaving:
-      '이미 보낸 등록은 취소되지 않습니다.',
+    discardWhileSaving: '이미 보낸 등록은 취소되지 않습니다.',
     submitTitle: '결재 요청',
     submitQuestion: '아래 사유로 이 조정 전표의 승인을 요청하시겠습니까?',
     reasonFull: '사유 전문',
@@ -243,8 +240,7 @@ export const stockAdjust = {
     createdTitle: (adjustmentNo: string): string => `조정 전표 ${adjustmentNo}를 생성했습니다.`,
     inventoryAdjustmentNo: '조정 전표번호',
     statusCode: '등록 시점 상태',
-    lineCount: (lineCount: number): string =>
-      `저장된 조정 줄은 ${String(lineCount)}줄입니다.`,
+    lineCount: (lineCount: number): string => `저장된 조정 줄은 ${String(lineCount)}줄입니다.`,
     erp: 'ERP 송신',
     erpQueued: '송신 대기열에 올랐습니다',
     erpNotQueued: '송신 대기열에 오르지 않았습니다',
@@ -283,10 +279,10 @@ export const stockAdjust = {
     label: '결재 진행',
     position: (current: number, total: number): string =>
       `${String(current)} / ${String(total)} 단계`,
-    finished: (total: number): string => `결재 종료 · 전체 ${String(total)}단계`,
+    finished: (total: number): string => `결재 완료 (전체 ${String(total)}단계)`,
     noSteps: '결재 단계가 아직 없습니다.',
-    waitingCurrent: '결재를 기다리는 중',
-    waitingPending: '앞 단계가 끝나기를 기다리는 중',
+    waitingCurrent: '결재 대기 중',
+    waitingPending: '이전 단계 결재 대기 중',
     requestNo: '승인 요청번호',
     approvalType: '승인 유형',
     status: '상태',
