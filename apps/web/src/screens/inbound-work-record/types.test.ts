@@ -29,6 +29,13 @@ describe('W-01-16 자재 관리 LOT 상태 칩', () => {
       materialLotStatus(lot, 'RECEIVED', [{ code: 'RECEIPT_CANCEL_PENDING', lotNos: [lot.lotNo] }])
         .label,
     ).toBe(s.receiptCancelPending);
-    expect(materialLotStatus(lot, 'RECEIVED', []).label).toBe(s.received);
+    expect(materialLotStatus(lot, 'RECEIVED', []).label).toBe(s.awaitingFinal);
+  });
+
+  it('입고된 LOT 은 최종 마감 전엔 「최종 마감 대기」, 최종 마감 뒤에야 「입고됨」', () => {
+    const lot = materialLot(4, { goodsReceived: true });
+
+    expect(materialLotStatus(lot, 'RECEIVED').label).toBe(s.awaitingFinal);
+    expect(materialLotStatus(lot, 'FINALIZED').label).toBe(s.received);
   });
 });

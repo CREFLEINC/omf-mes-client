@@ -184,7 +184,7 @@ export const popOqcInspection = {
       requestedAt: 'Thời điểm yêu cầu',
     },
     lotsReplacedHeading: 'LOT đã bị thay thế — không còn là đối tượng đánh giá',
-    appliedNone: 'Chưa có lần kiểm tra nào',
+    appliedNone: 'Chưa có kết quả kiểm tra đã đăng ký',
     form: {
       heading: (seqNo: number): string => `Đăng ký kết quả kiểm tra lần ${String(seqNo)}`,
       reinspectHeading: (seqNo: number): string =>
@@ -201,6 +201,7 @@ export const popOqcInspection = {
     bar: {
       save: 'Lưu kết quả',
       reinspect: 'Thêm tái kiểm tra',
+      goShip: 'Đến xuất hàng',
       saving: 'Đang lưu…',
       saved: (seqNo: number): string => `Đã lưu kết quả lần ${String(seqNo)}.`,
       ready: 'Có thể lưu. Đánh giá sẽ được xác nhận khi hoàn tất xuất hàng.',

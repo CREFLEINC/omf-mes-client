@@ -434,7 +434,7 @@ describe('작업지시 목록 작업함', () => {
     },
   );
 
-  it('정렬은 「계획 시작일」 열 머리를 눌러 오래된순 ↔ 최신순으로 바꾸고, 처음은 오래된순이다(사용자 지시 2026-12-02)', async () => {
+  it('처음은 ERP 수신 최신순이고, 「계획 시작일」 열 머리를 누르면 오래된순 → 최신순 → 다시 수신순이다', async () => {
     const user = userEvent.setup();
     const { requests } = render({ orders: [REVIEW] });
     const sorts = () =>
@@ -443,29 +443,27 @@ describe('작업지시 목록 작업함', () => {
         .map((request) => new URL(request.url).searchParams)
         .filter((query) => query.get('size') === '20')
         .map((query) => query.get('sort'));
+    const header = () =>
+      screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate });
 
     await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
     expect(screen.queryByRole('button', { name: /오래된순|최신순/ })).toBeNull();
-    const header = screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate });
-    expect(header).toHaveAttribute('aria-sort', 'ascending');
-    expect(sorts().at(-1)).toBe('plannedStartDate,asc');
+    expect(header()).toHaveAttribute('aria-sort', 'none');
+    expect(sorts().at(-1)).toBe('receivedAt,desc');
 
-    await user.click(within(header).getByRole('button'));
+    await user.click(within(header()).getByRole('button'));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('order=oldest'));
+    await waitFor(() => expect(sorts().at(-1)).toBe('plannedStartDate,asc'));
+    expect(header()).toHaveAttribute('aria-sort', 'ascending');
+
+    await user.click(within(header()).getByRole('button'));
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('order=newest'));
     await waitFor(() => expect(sorts().at(-1)).toBe('plannedStartDate,desc'));
-    expect(
-      screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate }),
-    ).toHaveAttribute('aria-sort', 'descending');
+    expect(header()).toHaveAttribute('aria-sort', 'descending');
 
-    await user.click(
-      within(screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate })).getByRole(
-        'button',
-      ),
-    );
-    await waitFor(() =>
-      expect(screen.getByTestId('location')).not.toHaveTextContent('order=newest'),
-    );
-    await waitFor(() => expect(sorts().at(-1)).toBe('plannedStartDate,asc'));
+    await user.click(within(header()).getByRole('button'));
+    await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('order='));
+    await waitFor(() => expect(sorts().at(-1)).toBe('receivedAt,desc'));
   });
 
   it('행 상태 칩은 서버 판정(worklistState) 그대로다', async () => {
@@ -635,7 +633,7 @@ describe('작업지시 목록 작업함', () => {
     expect(screen.queryByRole('region', { name: t.bulk.selectionActions })).not.toBeInTheDocument();
     expect(
       screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate }),
-    ).toHaveAttribute('aria-sort', 'ascending');
+    ).toHaveAttribute('aria-sort', 'none');
     expect(screen.getAllByRole('columnheader')[0]).toHaveTextContent(
       t.list.columns.plannedStartDate,
     );

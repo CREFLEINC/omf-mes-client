@@ -217,6 +217,14 @@
   text-decoration: none;
 }
 
+.shell-home__more {
+  width: 100%;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  background: var(--surface-container);
+}
+
 .shell-home__area:focus-visible,
 .shell-home__resume-card:focus-visible,
 .shell-home__stat:focus-visible,

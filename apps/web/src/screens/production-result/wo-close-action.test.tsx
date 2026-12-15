@@ -72,6 +72,7 @@ interface Scenario {
   end?: (attempt: number) => Response;
   close?: (attempt: number) => Response;
   lots?: () => Response | Promise<Response>;
+  issuedLots?: unknown[];
 }
 
 const stateLocked = (message: string) =>
@@ -98,6 +99,10 @@ const routes = (writes: Recorded[], scenario: Scenario): StubRoute[] => {
           ],
           page: { page: 1, size: 100, total: 2 },
         }),
+    },
+    {
+      match: (request) => new URL(request.url).pathname === `${DETAIL}/issued-lots`,
+      respond: () => jsonResponse({ items: scenario.issuedLots ?? [] }),
     },
     {
       match: (request) =>
@@ -204,6 +209,46 @@ describe('WorkOrderCloseAction — 보내는 순서', () => {
       body: { remainderDispositionCode: 'WRITE_OFF', reasonCode: 'EQUIPMENT_FAILURE' },
     });
     await waitFor(() => expect(router?.state.location.pathname).toBe('/pop/work-start'));
+  });
+
+  it('출고받고 한 LOT 도 투입 안 한 자재가 있으면 몇 종인지 알리고, 마감은 그대로 된다', async () => {
+    const writes: Recorded[] = [];
+    const user = userEvent.setup();
+    const issued = (
+      lotId: number,
+      itemId: number,
+      inputState: string,
+      inputRequired = true,
+    ): Record<string, unknown> => ({
+      lotId,
+      lotNo: `LOT-SYN-${String(lotId)}`,
+      itemId,
+      itemCode: `RM-${String(itemId)}`,
+      itemName: `자재 ${String(itemId)}`,
+      inputState,
+      inputRequired,
+    });
+    renderAction(
+      routes(writes, {
+        issuedLots: [
+          issued(1, 11, 'NONE'),
+          issued(2, 11, 'NONE'),
+          issued(3, 12, 'SCANNED'),
+          issued(4, 12, 'NONE'),
+          issued(5, 13, 'NONE', false),
+          issued(6, 14, 'NONE'),
+        ],
+      }),
+    );
+
+    const dialog = await openDialog(user);
+    expect(await within(dialog).findByText(t.uninput(2))).toBeVisible();
+    expect(within(dialog).getByText('RM-11 자재 11, RM-14 자재 14')).toBeVisible();
+
+    await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
+    await user.click(confirmOf(dialog));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({ path: CLOSE });
   });
 
   it('정상이고 열린 세션이 없으면 빈 본문으로 마감만 보낸다', async () => {

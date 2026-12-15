@@ -24,10 +24,10 @@ export const materialInputScan = {
     none: '못 받음',
   },
   loading: {
-    receipt: '불출 자재를 불러오는 중',
+    receipt: '출고 자재를 불러오는 중',
   },
   empty: {
-    receiptTitle: '불출된 자재가 없습니다.',
+    receiptTitle: '출고된 자재가 없습니다.',
     receiptHint: '자재 LOT을 스캔하면 목록에 담깁니다.',
     notQueriedTitle: '작업지시가 지정되지 않았습니다.',
     notQueriedHint: '작업지시 목록에서 작업지시를 선택해 주세요.',
@@ -57,7 +57,7 @@ export const materialInputScan = {
       overWipLeft: (left: string): string =>
         `남은 투입 가능 수량(${left})보다 많이 투입할 수 없습니다. 수량을 고쳐 주세요.`,
       undone: (item: string): string => `${item} 미전송 투입을 취소했습니다.`,
-      allInput: (item: string): string => `${item} 불출량을 모두 투입했습니다.`,
+      allInput: (item: string): string => `${item} 출고량을 모두 투입했습니다.`,
       leftoversSent: (count: number): string =>
         `앞서 스캔한 미전송 투입 ${String(count)}건을 전송했습니다.`,
     },
@@ -78,8 +78,8 @@ export const materialInputScan = {
     undo: '취소',
     undoMaterial: (lotNo: string): string => `${lotNo} 미전송 투입 취소`,
     manualReasons: {
-      unknown: '불출 수량을 확인할 수 없습니다. 실제 투입 수량을 입력해주세요.',
-      none: '불출량을 모두 투입했습니다. 더 넣으려면 투입량을 직접 입력해 주세요.',
+      unknown: '투입 수량을 자동으로 채우지 못했습니다. 실제 투입 수량을 입력해 주세요.',
+      none: '출고량을 모두 투입했습니다. 더 넣으려면 투입량을 직접 입력해 주세요.',
       unit: '단위가 달라 투입량을 직접 입력합니다.',
     },
     manualDefault: '투입량을 직접 입력합니다.',

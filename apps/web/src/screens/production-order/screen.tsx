@@ -527,14 +527,23 @@ export const ProductionOrderScreen = ({
                 role: 'link',
               }}
               lead={multiSelect ? { column: checkColumn } : undefined}
-              sort={{
-                key: 'plannedStartDate',
-                direction: filters.order === 'newest' ? 'descending' : 'ascending',
-              }}
+              sort={
+                filters.order === 'received'
+                  ? null
+                  : {
+                      key: 'plannedStartDate',
+                      direction: filters.order === 'newest' ? 'descending' : 'ascending',
+                    }
+              }
               onSortChange={(next) =>
                 apply({
                   ...filters,
-                  order: next?.direction === 'descending' ? 'newest' : 'oldest',
+                  order:
+                    next === null
+                      ? 'received'
+                      : next.direction === 'descending'
+                        ? 'newest'
+                        : 'oldest',
                   page: 1,
                 })
               }

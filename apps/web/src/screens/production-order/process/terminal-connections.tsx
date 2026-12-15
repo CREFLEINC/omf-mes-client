@@ -80,18 +80,22 @@ export const terminalCheckOf = (
   if (!directory.known) return undefined;
   if (directory.loading) return { state: 'pending', summary: [c.pending] };
   const links = directory.linksOf(workOrder);
-  if (links.length > 0) {
+  const activeLinks = links.filter(({ terminal }) => terminal.isActive);
+  if (activeLinks.length > 0) {
     return {
       state: directory.incomplete ? 'warn' : 'ok',
       summary: [
-        c.terminalCount(links.length),
-        ...links.map(
+        c.terminalCount(activeLinks.length),
+        ...activeLinks.map(
           ({ terminal }) => `${terminal.terminalCode} ${terminalStatusText(terminal.statusCode)}`,
         ),
       ],
     };
   }
   if (directory.incomplete) return { state: 'warn', summary: [], alerts: [c.failed] };
+  if (links.length > 0) {
+    return { state: 'warn', summary: [], alerts: [c.terminalInactiveOnly(links.length)] };
+  }
   return {
     state: 'warn',
     summary: [],

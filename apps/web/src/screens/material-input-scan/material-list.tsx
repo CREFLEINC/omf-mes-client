@@ -187,6 +187,7 @@ export interface MaterialListProps {
   selectedLotId: number | null;
   selectedRecords: readonly InputRecordView[];
   revealKey: number;
+  revealLot?: { lotId: number; tick: number } | null;
   summary: { waiting: number; done: number } | null;
   onSelect: (lotId: number) => void;
   canCancelOf?: (lotId: number) => boolean;
@@ -210,6 +211,7 @@ export const MaterialList = ({
   selectedLotId,
   selectedRecords,
   revealKey,
+  revealLot = null,
   summary,
   onSelect,
   canCancelOf,
@@ -229,6 +231,13 @@ export const MaterialList = ({
     if (selectedIndex >= 0) showIndex(selectedIndex);
     /* eslint-disable-next-line react-hooks/exhaustive-deps -- 고른 LOT이 바뀌거나 스캔할 때만 넘긴다. */
   }, [selectedLotId, revealKey]);
+
+  useEffect(() => {
+    if (revealLot === null) return;
+    const index = rows.findIndex((row) => row.lotId === revealLot.lotId);
+    if (index >= 0) showIndex(index);
+    /* eslint-disable-next-line react-hooks/exhaustive-deps -- 방금 투입한 LOT이 바뀔 때만 넘긴다. */
+  }, [revealLot]);
 
   const hasRows = rows.length > 0;
 

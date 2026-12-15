@@ -21,7 +21,7 @@ const steps = {
 
 const planButtons = {
   add: 'Phân bổ thủ công',
-  confirm: 'Hoàn tất lập rồi phân bổ 4M',
+  confirm: 'Lưu kế hoạch rồi phân bổ 4M',
 };
 
 const reasons = {
@@ -416,6 +416,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
         grid: 'Danh sách',
         week: 'Lịch',
         weekHeading: 'Lập theo dòng sản xuất',
+        allLines: 'Tất cả dòng',
         boardUnits: 'Đơn vị xem',
         unitWeek: 'Tuần',
         unitMonth: 'Tháng',
@@ -774,6 +775,8 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
         materialNone: 'Không có vật tư cần yêu cầu xuất kho',
         terminalCount: (count: number): string => `${String(count)} máy`,
         terminalNone: 'Không có máy quét đã kết nối',
+        terminalInactiveOnly: (count: number): string =>
+          `${String(count)} máy quét đã kết nối đều ngừng sử dụng`,
         terminalUnknown: 'Cần kiểm tra thông tin kết nối công đoạn',
         openTerminals: 'Mở quản lý máy quét',
         lotCount: (count: number): string => `${String(count)} LOT`,
@@ -843,6 +846,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
           },
           passedChip: (day: string): string => `Quá hạn ${day}`,
           openShortage: 'Xem yêu cầu xuất kho bị thiếu',
+          openAutoSettings: 'Mở cài đặt bổ sung tự động',
         },
       },
     },

@@ -11,7 +11,15 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     loadFailed: 'Không tải được phiếu xuất kho.',
     noStock: 'Hết tồn kho',
     none: 'Không có phiếu cần xuất kho',
-    columns: { no: 'No', workOrder: 'W/O', items: 'Vật tư', picked: 'LOT đã lấy' },
+    columns: {
+      no: 'No',
+      workOrder: 'W/O',
+      issueDate: 'Ngày xuất',
+      items: 'Vật tư',
+      picked: 'LOT đã lấy',
+    },
+    noStockToggle: (count: number, open: boolean) =>
+      `Hết tồn kho ${String(count)} ${open ? '(thu gọn)' : '(xem)'}`,
     open: (orderNo: string, workOrderNo: string) => `Mở ${orderNo} ${workOrderNo}`,
     all: (count: number) => `Tất cả (${String(count)})`,
     warehouseChip: (warehouse: string, count: number) => `${warehouse} (${String(count)})`,

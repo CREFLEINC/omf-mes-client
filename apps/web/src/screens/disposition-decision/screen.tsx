@@ -171,7 +171,6 @@ export const DispositionDecisionScreen = ({
   };
   return (
     <>
-      {leading !== undefined && <div className="quality-approval-type-bar">{leading}</div>}
       <section ref={aboveRef} className="pane po-board-filter" aria-label={t.panes.filter}>
         <FilterBar
           applied={filters}
@@ -179,6 +178,7 @@ export const DispositionDecisionScreen = ({
           severity={severity}
           onApply={(next) => apply(next)}
           onReset={() => apply(pendingDefaults)}
+          leading={leading}
         />
       </section>
       <div

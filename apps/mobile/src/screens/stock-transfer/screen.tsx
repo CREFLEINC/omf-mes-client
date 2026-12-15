@@ -28,7 +28,13 @@ import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { ArriveLots } from './arrive-lots';
-import { useLotBalances, useLotsById, useUnfinishedTransfers, useWarehouses } from './queries';
+import {
+  useArrivalWarehouseId,
+  useLotBalances,
+  useLotsById,
+  useUnfinishedTransfers,
+  useWarehouses,
+} from './queries';
 import { TransferSheet } from './transfer-sheet';
 import { qtyFieldId, TransferTally } from './transfer-tally';
 import {
@@ -93,6 +99,8 @@ export const StockTransferScreen = () => {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [arrivalLot, setArrivalLot] = useState<string | null>(null);
   const [noArrival, setNoArrival] = useState(false);
+  const [checkedLots, setCheckedLots] = useState<ReadonlySet<number>>(new Set());
+  const [notInTransfer, setNotInTransfer] = useState(false);
   const [shipNotice, setShipNotice] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
@@ -101,7 +109,12 @@ export const StockTransferScreen = () => {
   linesRef.current = lines;
 
   const warehouses = useWarehouses();
-  const unfinished = useUnfinishedTransfers();
+  const unfinished = useUnfinishedTransfers(useArrivalWarehouseId());
+  const [tabSettled, setTabSettled] = useState(false);
+  if (!tabSettled && unfinished.data !== undefined) {
+    setTabSettled(true);
+    if (unfinished.data.length > 0 && lines.length === 0) setTab('receive');
+  }
   const destination = useLocationByCodeAnywhere(scannedLocation);
   const toZones = useZones(shipped?.transfer.toWarehouseId ?? toWarehouseId);
   const foundLot = useScannedLot(scannedLot);
@@ -141,11 +154,11 @@ export const StockTransferScreen = () => {
     toWarehouse !== undefined &&
     shipLocation !== null &&
     !sameWarehouse;
-  const arriveReady = canArrive(
-    shipped?.transfer ?? null,
-    arriveLocation?.locationId ?? null,
-    worker !== null,
-  );
+  const leftToCheck =
+    shipped === null ? 0 : shipped.lines.filter((line) => !checkedLots.has(line.lotId)).length;
+  const arriveReady =
+    leftToCheck === 0 &&
+    canArrive(shipped?.transfer ?? null, arriveLocation?.locationId ?? null, worker !== null);
 
   useEffect(() => {
     const lot = foundLot.data;
@@ -235,11 +248,23 @@ export const StockTransferScreen = () => {
       return;
     }
 
+    setArrivalLot(null);
+    if (shipped !== null) {
+      if (!shipped.lines.some((line) => line.lotId === lot.lotId)) {
+        setNotInTransfer(true);
+        playErrorTone();
+        return;
+      }
+      signal('confirm');
+      setNotInTransfer(false);
+      setCheckedLots((checked) => new Set(checked).add(lot.lotId));
+      return;
+    }
+
     const match = unfinished.data.find((each) =>
       each.lines.some((line) => line.lotId === lot.lotId),
     );
 
-    setArrivalLot(null);
     if (match === undefined) {
       setNoArrival(true);
       playErrorTone();
@@ -249,7 +274,10 @@ export const StockTransferScreen = () => {
     signal('confirm');
     setShipNotice(false);
     setShipped(match);
+    setCheckedLots(new Set([lot.lotId]));
+    setNotInTransfer(false);
     setScannedLocation(null);
+    /* eslint-disable-next-line react-hooks/exhaustive-deps -- 찍은 LOT 이 풀렸을 때만 본다. */
   }, [arrivalLot, arrivalFound.data, unfinished.isSuccess, unfinished.data]);
 
   const sendField = useScanField({
@@ -274,6 +302,13 @@ export const StockTransferScreen = () => {
   const locationField = useScanField({
     onScan: (value) => {
       setScannedLocation(value.trim());
+    },
+  });
+
+  const arriveLotField = useScanField({
+    onScan: (value) => {
+      setNotInTransfer(false);
+      setArrivalLot(value.trim());
     },
   });
 
@@ -308,6 +343,8 @@ export const StockTransferScreen = () => {
     setScannedLot(null);
     setScannedLocation(null);
     setShipped(null);
+    setCheckedLots(new Set());
+    setNotInTransfer(false);
     setOutcome(null);
     setSaveFailed(false);
     setAddedLotId(null);
@@ -573,7 +610,25 @@ export const StockTransferScreen = () => {
         {toZones.isError ? (
           <FailureBanner variant="error" title={failureText(toZones.error, t.to.loadFailed)} />
         ) : null}
-        {divided ? (
+        {leftToCheck > 0 ? (
+          <ScanZone
+            field={arriveLotField}
+            label={t.arrive.scanLabel}
+            prompt={t.arrive.scanPrompt}
+            error={
+              arrivalLot !== null && arrivalFound.data === null
+                ? t.scan.unknown
+                : notInTransfer
+                  ? t.arrive.notInTransfer
+                  : undefined
+            }
+            tools={manualTool(arriveLotField, t.scan.manualLabel, t.scan.manualSubmit)}
+            standby
+          />
+        ) : null}
+        {leftToCheck > 0 ? (
+          <p className="stock-transfer__note">{t.arrive.needAll(leftToCheck)}</p>
+        ) : divided ? (
           <ScanZone
             field={locationField}
             label={t.to.arrivedScanLabel}
@@ -629,6 +684,7 @@ export const StockTransferScreen = () => {
           })}
           lotNoOf={(line) => arriveLots.data?.get(line.lotId)?.lotNo ?? null}
           uomOf={uomOf}
+          checked={checkedLots}
         />
 
         <BottomActionBar
@@ -767,6 +823,8 @@ export const StockTransferScreen = () => {
                       onClick={() => {
                         setShipNotice(false);
                         setShipped(each);
+                        setCheckedLots(new Set());
+                        setNotInTransfer(false);
                         setScannedLocation(null);
                       }}
                     >
@@ -813,6 +871,7 @@ export const StockTransferScreen = () => {
         aria-label={t.tabs.label}
         value={tab}
         onChange={(value) => {
+          setTabSettled(true);
           setTab(value === 'receive' ? 'receive' : 'send');
           setArrivalLot(null);
           setNoArrival(false);
@@ -821,7 +880,10 @@ export const StockTransferScreen = () => {
           { value: 'send', label: t.tabs.send, content: tab === 'send' ? sendPanel : null },
           {
             value: 'receive',
-            label: t.tabs.receive,
+            label:
+              (unfinished.data ?? []).length === 0
+                ? t.tabs.receive
+                : t.tabs.receiveCount((unfinished.data ?? []).length),
             content: tab === 'receive' ? receivePanel : null,
           },
         ]}

@@ -76,6 +76,7 @@ beforeEach(() => {
     this: HTMLElement,
   ) {
     if (this.tagName === 'THEAD') return 36;
+    if (this.tagName === 'TR' && this.dataset.tall === 'true') return 70;
     if (this.tagName === 'TR' || this.tagName === 'LI') return rowHeightFor(renderedRows(this));
 
     return 0;
@@ -87,7 +88,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const TableProbe = ({ show = true, resetKey }: { show?: boolean; resetKey?: string }) => {
+const TableProbe = ({
+  show = true,
+  resetKey,
+  tall = [],
+}: {
+  show?: boolean;
+  resetKey?: string;
+  tall?: readonly number[];
+}) => {
   const ref = useRef<HTMLDivElement>(null);
   const size = useFitTableRows(ref, {
     fallback: 5,
@@ -107,7 +116,7 @@ const TableProbe = ({ show = true, resetKey }: { show?: boolean; resetKey?: stri
             </thead>
             <tbody>
               {Array.from({ length: size }, (_, index) => (
-                <tr key={index}>
+                <tr key={index} data-tall={tall.includes(index) ? 'true' : undefined}>
                   <td>{index}</td>
                 </tr>
               ))}
@@ -207,6 +216,11 @@ describe('FR-010 세 칸 쪽 줄 수 — 줄 높이가 줄 수에 따라 바뀌�
     rowHeightFor = () => 40;
     rerender(<TableProbe />);
     expect(sizeNow()).toBe(6);
+  });
+
+  it('높은 줄 하나 때문에 나머지 줄 자리까지 비우지 않는다 — 실제 줄 높이를 더해 든 만큼', () => {
+    render(<TableProbe tall={[0]} />);
+    expect(sizeNow()).toBe(5);
   });
 
   it('FR-010 세 칸 줄 높이가 고르면 지금처럼 칸 높이에 드는 만큼', () => {

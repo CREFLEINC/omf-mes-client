@@ -3030,7 +3030,7 @@ describe('ProductionFlowScreen 불량', () => {
     vi.restoreAllMocks();
   });
 
-  it('키패드는 고른 칸에 치고, 그 칸을 이름으로 말한다', async () => {
+  it('키패드는 고른 칸에 치고, 그 칸을 이름으로 말한다. 미리 채운 양품은 첫 키로 바뀐다', async () => {
     const user = userEvent.setup();
     renderScreen([], defectRoutes);
     const good = await screen.findByLabelText(t.flow.quantity.actual);
@@ -3045,6 +3045,10 @@ describe('ProductionFlowScreen 불량', () => {
     await user.click(good);
     expect(keypad()).toHaveTextContent(t.flow.quantity.actual);
     expect(screen.getByRole('button', { name: '.' })).toBeDisabled();
+    expect(good).toHaveValue('12');
+    await user.click(screen.getByRole('button', { name: '1' }));
+    expect(good).toHaveValue('1');
+    await user.click(screen.getByRole('button', { name: '2' }));
     await user.click(screen.getByRole('button', { name: '1' }));
     expect(good).toHaveValue('121');
     expect(defectQty('긁힘')).toHaveValue('5');

@@ -79,7 +79,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     undo: 'Hủy',
     undoMaterial: (lotNo: string): string => `Hủy đưa vào chưa gửi ${lotNo}`,
     manualReasons: {
-      unknown: 'Không xác định được lượng cấp phát. Vui lòng nhập số lượng đưa vào thực tế.',
+      unknown: 'Không tự điền được số lượng đưa vào. Vui lòng nhập số lượng đưa vào thực tế.',
       none: 'Đã đưa vào hết lượng cấp phát. Muốn đưa thêm vui lòng tự nhập lượng đưa vào.',
       unit: 'Khác đơn vị nên vui lòng tự nhập lượng đưa vào.',
     },

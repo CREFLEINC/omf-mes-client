@@ -121,6 +121,10 @@ const order = (overrides: Partial<PickingOrder> = {}): PickingOrder => ({
   itemCount: 2,
   pickedLotCount: 0,
   stockAvailable: true,
+  toWarehouse: null,
+  leadItem: null,
+  requestedQty: null,
+  uomCode: null,
   ...overrides,
 });
 
@@ -493,6 +497,19 @@ describe('M-01-16 목록 범위', () => {
       () => undefined,
     );
     expect(groups[0]?.orders.map((each) => each.pickingOrderId)).toEqual([46, 47, 45]);
+  });
+
+  it('창고 안에서 출고일이 이른 지시서부터, 출고일이 없으면 뒤로 보낸다', () => {
+    const groups = groupOrdersByWarehouse(
+      [
+        order({ pickingOrderId: 45, issueWorkDate: '2026-12-15' }),
+        order({ pickingOrderId: 46, issueWorkDate: null }),
+        order({ pickingOrderId: 47, issueWorkDate: '2026-12-09' }),
+        order({ pickingOrderId: 48, issueWorkDate: '2026-12-01', stockAvailable: false }),
+      ],
+      () => undefined,
+    );
+    expect(groups[0]?.orders.map((each) => each.pickingOrderId)).toEqual([47, 45, 46, 48]);
   });
 });
 

@@ -51,6 +51,9 @@ export const terminalShareDone = (lines: readonly ShipmentRequestLine[]): boolea
   );
 };
 
+export const allPicked = (lines: readonly ShipmentRequestLine[]): boolean =>
+  lines.length > 0 && lines.every(inTerminalScope) && lines.every((line) => remainingOf(line) <= 0);
+
 export interface LineTiles {
   target: number;
   picked: number;

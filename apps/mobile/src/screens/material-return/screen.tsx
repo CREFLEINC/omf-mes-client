@@ -391,6 +391,7 @@ export const MaterialReturnScreen = () => {
                   {location.message}
                 </AlertBanner>
               ) : null}
+              <p className="mreturn__guide">{t.pda.locationGuide}</p>
               <ScanZone
                 field={locationField}
                 label={t.pda.location}

@@ -4,7 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
-import { ERP_REFRESH_TIMEOUT_MS, ErpRefreshButton } from './erp-refresh-button';
+import {
+  ERP_REFRESH_NOTICE_MS,
+  ERP_REFRESH_TIMEOUT_MS,
+  ErpRefreshButton,
+} from './erp-refresh-button';
 import { syncTable } from './sync-table-fixtures';
 import { SYNC_POLL_MS, type SyncTableStatus } from './sync-tables';
 
@@ -153,6 +157,28 @@ describe('ErpRefreshButton', () => {
     ).toBeInTheDocument();
     expect(listReads.count).toBe(readsBefore + 1);
     expect(requests.filter((request) => request === `GET ${STATUS_PATH}`)).toHaveLength(1);
+  });
+
+  it('오래 걸리면 받는 중이라고 한 번 알리고, 끝나면 결과를 알린다', async () => {
+    const waiting = Array.from(
+      { length: Math.ceil(ERP_REFRESH_NOTICE_MS / SYNC_POLL_MS) + 1 },
+      () => REQUESTED,
+    );
+    const { fetch } = createServer([...waiting, finished({ lastAppliedCount: 2 })]);
+    const user = renderButton(fetch);
+
+    await user.click(await screen.findByRole('button', { name: 'ERP 새로고침' }));
+    await pass(ERP_REFRESH_NOTICE_MS + SYNC_POLL_MS);
+    expect(
+      await screen.findByText('구매발주 받는 중입니다. 끝나면 다시 알려 드립니다.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'ERP 확인 중' })).toBeDisabled();
+
+    await pass(SYNC_POLL_MS * 2);
+    expect(await screen.findByText('구매발주 2건을 반영했습니다.')).toBeInTheDocument();
+    expect(
+      screen.queryAllByText('구매발주 받는 중입니다. 끝나면 다시 알려 드립니다.').length,
+    ).toBeLessThanOrEqual(1);
   });
 
   it('정해 둔 시간 안에 끝나지 않으면 목록만 다시 읽고 아직이라고 알린다', async () => {

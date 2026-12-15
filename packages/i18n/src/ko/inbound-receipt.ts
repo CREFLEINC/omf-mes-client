@@ -93,8 +93,12 @@ export const inboundReceipt = {
     overAll: (items: number) => `${items}품목은 발주보다 많아 초과분이 P/O 없음으로 남습니다.`,
     cancel: '취소',
     confirm: '마감',
-    toastOne: (itemCode: string, itemName: string) => `${itemCode} ${itemName} 입하를 마감했습니다`,
-    toastAll: (items: number) => `${items}품목 입하를 마감했습니다`,
+    toastOne: (itemCode: string, itemName: string, inspectionRequired: boolean) =>
+      inspectionRequired
+        ? `${itemCode} ${itemName} 입하를 마감했습니다. 수입검사 판정이 나면 적치할 수 있습니다`
+        : `${itemCode} ${itemName} 입하를 마감했습니다. 바로 적치할 수 있습니다`,
+    toastAll: (items: number) =>
+      `${items}품목 입하를 마감했습니다. 검사할 품목은 수입검사 판정이 나면 적치할 수 있습니다`,
     failed: '마감하지 못했습니다. 다시 시도해 주세요.',
   },
   sheet: {

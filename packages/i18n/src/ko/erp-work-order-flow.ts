@@ -17,7 +17,7 @@ const steps = {
 
 const planButtons = {
   add: '수동 분배',
-  confirm: '편성 완료 후 4M 배정',
+  confirm: '편성 저장 후 4M 배정',
 } as const;
 
 const reasons = {
@@ -412,6 +412,7 @@ export const erpWorkOrderFlow = {
         grid: '목록',
         week: '달력',
         weekHeading: '생산 라인별 편성',
+        allLines: '모든 라인',
         boardUnits: '보기 단위',
         unitWeek: '주',
         unitMonth: '월',
@@ -767,6 +768,8 @@ export const erpWorkOrderFlow = {
         materialNone: '출고 요청할 자재 없음',
         terminalCount: (count: number): string => `${String(count)}대`,
         terminalNone: '연결된 단말기 없음',
+        terminalInactiveOnly: (count: number): string =>
+          `연결된 단말기 ${String(count)}대가 모두 미사용`,
         terminalUnknown: '공정 연결 정보 확인 필요',
         openTerminals: '단말 관리 열기',
         lotCount: (count: number): string => `${String(count)}개`,
@@ -816,7 +819,7 @@ export const erpWorkOrderFlow = {
               `아직 생산 전인 반제품 ${String(count)}종. 앞 공정에서 만들면 투입 스캔으로 받습니다.`,
           },
           passed: (count: number): string =>
-            `자재 준비 기한(생산일 2근무일 전)이 지난 W/O ${String(count)}건. 자동 보충 설정의 [지금 실행]으로 바로 요청하세요.`,
+            `자재 준비 기한(생산일 2근무일 전)이 지난 W/O ${String(count)}건. 자동 보충 설정에서 지금 실행으로 바로 요청하세요.`,
           showDetail: '자세히',
           hideDetail: '접기',
           tableLabel: '자재 준비 상태 자세히',
@@ -835,6 +838,7 @@ export const erpWorkOrderFlow = {
           },
           passedChip: (day: string): string => `${day} 지남`,
           openShortage: '부족 있는 출고 요청 보기',
+          openAutoSettings: '자동 보충 설정 열기',
         },
       },
     },

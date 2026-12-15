@@ -77,6 +77,7 @@ const toDetailView = (data: IntegrationMessageDetailResponse): MessageDetailView
   directionCode: data.directionCode,
   targetTypeCode: data.targetTypeCode,
   targetId: data.targetId,
+  documentNo: data.documentNo ?? null,
   statusCode: data.statusCode,
   retryCount: data.retryCount,
   lastErrorMessage: data.lastErrorMessage ?? null,

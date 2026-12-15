@@ -46,6 +46,16 @@ export const shopfloorReceipt = {
       '도착 위치를 확인하지 못했습니다. 연결 문제가 아니니 담당자에게 알려 주세요.',
     empty: '이 출고 전표에는 라인이 없습니다',
   },
+  waiting: {
+    title: '받을 출고',
+    loading: '받을 출고를 불러오는 중입니다',
+    loadFailed: '받을 출고를 확인할 수 없습니다. 연결을 확인해 주세요.',
+    none: '이 창고로 받을 출고가 없습니다',
+    columns: { no: 'No', item: '품목', lots: 'LOT', issuedAt: '출고' },
+    moreItems: (count: number) => `외 ${String(count)}종`,
+    lotCount: (count: number) => `${String(count)}개`,
+    open: (no: string) => `${no} 받기`,
+  },
   already: {
     title: '이미 입고된 출고 전표입니다',
     description: '한 출고 전표는 한 번만 받습니다. 다시 받을 수 없습니다.',

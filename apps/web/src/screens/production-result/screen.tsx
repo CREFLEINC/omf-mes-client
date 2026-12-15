@@ -279,6 +279,7 @@ const ProductionWorkScreen = () => {
   );
   const pendingRestoreRef = useRef<InputDraft | null>(restoredDraft);
   const [actualQty, setActualQty] = useState(restoredDraft?.goodQty ?? '');
+  const [actualQtyIsPrefill, setActualQtyIsPrefill] = useState(false);
   const [defectRows, setDefectRows] = useState<DefectRowDraft[]>(restoredDraft?.defectRows ?? []);
   const [activeQty, setActiveQty] = useState<string>('good');
   const [closedHere, setClosedHere] = useState(false);
@@ -734,6 +735,7 @@ const ProductionWorkScreen = () => {
     pendingRestoreRef.current = null;
     const isRestored = restore !== null && restore.lotId === nextLotId;
     if (!isRestored) setActualQty(lot === null || lot === undefined ? '' : String(lot.initialQty));
+    setActualQtyIsPrefill(!isRestored && lot != null);
     setOutputPhase('idle');
     setSentDefects(nextLotId === null ? null : storedSentDefects(nextLotId));
     setIsScanBack(false);
@@ -1621,7 +1623,8 @@ const ProductionWorkScreen = () => {
     const next = (value: string): string =>
       quantityInput(applyKeypadKey(value, key, { decimal: padDecimal }));
     if (padTarget === 'good') {
-      setActualQty(next);
+      setActualQty(actualQtyIsPrefill && key !== 'back' ? next('') : next);
+      setActualQtyIsPrefill(false);
       return;
     }
     setDefectQty(padTarget, next(padTarget.qty));
@@ -1630,6 +1633,7 @@ const ProductionWorkScreen = () => {
     if (padTarget === null || padLocked) return;
     if (padTarget === 'good') {
       setActualQty('');
+      setActualQtyIsPrefill(false);
       return;
     }
     setDefectQty(padTarget, '');
@@ -1920,8 +1924,14 @@ const ProductionWorkScreen = () => {
               placeholder="0"
               target={padTarget === 'good'}
               need={actualQty === ''}
-              onFocus={() => setActiveQty('good')}
-              onChange={(event) => setActualQty(quantityInput(event.target.value))}
+              onFocus={(event) => {
+                setActiveQty('good');
+                if (actualQtyIsPrefill) event.currentTarget.select();
+              }}
+              onChange={(event) => {
+                setActualQty(quantityInput(event.target.value));
+                setActualQtyIsPrefill(false);
+              }}
             />
             <PuUnit>{uomLabel}</PuUnit>
           </div>

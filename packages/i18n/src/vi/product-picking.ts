@@ -43,6 +43,12 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     showCode: 'Xem mã phiếu xuất hàng',
     noBusinessUnit: 'Chưa chỉ định đơn vị kinh doanh',
   },
+  done: {
+    title: 'Đã soạn hàng xong',
+    nextWithOqc: 'Hoàn tất kiểm tra OQC trên POP kho rồi tiến hành hoàn tất xuất hàng',
+    nextShip: 'Hoàn tất xuất hàng tại 「Hoàn tất xuất hàng」 trên POP kho',
+    finish: 'Đã soạn xong, về danh sách yêu cầu',
+  },
   line: {
     title: (lineNo: number, itemCode: string) => `Dòng ${String(lineNo)}, ${itemCode}`,
     inspection: 'Thuộc diện kiểm tra xuất hàng',

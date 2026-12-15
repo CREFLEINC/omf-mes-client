@@ -7,6 +7,8 @@ export const erpOutbound = {
     items: '송신 항목',
     list: 'ERP 송신 목록',
     pending: '송신 대기 목록',
+    failed: '송신 실패 목록',
+    listStatus: '송신 목록 구분',
     detail: '송신 항목 상세',
   },
   filters: {
@@ -48,7 +50,9 @@ export const erpOutbound = {
     noMatch: '조건에 맞는 송신 항목이 없습니다',
     noInterface: '아직 ERP로 보내지 않는 항목입니다',
     noPending: '송신 대기 건이 없습니다',
+    noFailed: '송신 실패 건이 없습니다',
     beyondLast: '이 쪽에는 송신 대기 건이 없습니다',
+    beyondLastFailed: '이 쪽에는 송신 실패 건이 없습니다',
   },
   created: {
     label: '등록일',
@@ -71,6 +75,7 @@ export const erpOutbound = {
   loading: {
     items: '송신 항목을 불러오는 중',
     pending: '송신 대기 목록을 불러오는 중',
+    failed: '송신 실패 목록을 불러오는 중',
   },
   values: {
     empty: '—',

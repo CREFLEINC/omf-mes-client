@@ -478,9 +478,9 @@ describe('자재 출고·피킹 화면', () => {
     mount();
 
     const button = await screen.findByRole('button', { name: /PK-2026-000077/ });
-    const type = button.closest('tr')?.querySelector('.pick-table__type');
-    expect(type).toBeTruthy();
-    await user.click(type as HTMLElement);
+    const go = button.closest('tr')?.querySelector('.pick-table__go');
+    expect(go).toBeTruthy();
+    await user.click(go as HTMLElement);
 
     expect(await screen.findByRole('button', { name: /ABC-123/ })).toBeTruthy();
   });
@@ -735,29 +735,79 @@ describe('자재 출고·피킹 화면', () => {
     expect(await screen.findByText('유형 자재 피킹')).toBeTruthy();
   });
 
-  it('지시 목록을 한 줄 표로 세워 행 번호 · 지시 번호 · 유형을 가른다', async () => {
-    mount();
+  it('지시 목록 줄은 첫 품목 · 도착 창고 · 요청 수량을 한 줄로 보이고 유형은 되풀이하지 않는다', async () => {
+    mount({
+      orders: [
+        order({
+          itemCount: 3,
+          leadItem: { itemId: 20, itemCode: 'RM-2210', itemName: '실리콘 패드' },
+          toWarehouse: { warehouseId: 51, warehouseCode: 'WH51', warehouseName: '1라인 재공창고' },
+          requestedQty: 1250,
+          uomCode: 'EA',
+        }),
+      ],
+    });
 
     const pick = await screen.findByRole('button', { name: /PK-2026-000077/ });
     const row = pick.closest('tr') as HTMLElement;
 
     expect(row.querySelector('.pick-table__no')?.textContent).toBe('1');
-    expect(pick.textContent).toBe('PK-2026-000077');
-    expect(row).toHaveTextContent('자재 피킹');
+    expect(pick.textContent).toBe('RM-2210외 2종');
+    expect(row.querySelector('.pick-table__to')?.textContent).toBe('WH51');
+    expect(row.querySelector('.pick-table__num')?.textContent).toBe('1,250EA');
+    expect(row).not.toHaveTextContent('자재 피킹');
   });
 
-  it('선택 전 목록에서도 지시 유형을 표시명으로 보인다', async () => {
+  it('서버가 새 칸을 싣지 않으면 지시 번호를 보이고 도착 · 수량은 비워 둔다', async () => {
     mount();
 
     const pick = await screen.findByRole('button', { name: /PK-2026-000077/ });
-    expect(pick.closest('tr')).toHaveTextContent('자재 피킹');
+    const row = pick.closest('tr') as HTMLElement;
+
+    expect(pick.textContent).toBe('PK-2026-000077');
+    expect(row.querySelector('.pick-table__to')?.textContent).toBe('—');
+    expect(row.querySelector('.pick-table__num')?.textContent).toBe('—');
   });
 
-  it('표시명을 아직 못 받았으면 목록이 코드를 그대로 보인다', async () => {
-    mount({ pickingTypes: [] });
+  it('품목이 하나면 「외 n종」을 붙이지 않고, 단위가 섞여 수량이 없으면 비워 둔다', async () => {
+    mount({
+      orders: [
+        order({
+          itemCount: 1,
+          leadItem: { itemId: 20, itemCode: 'RM-2210', itemName: '실리콘 패드' },
+          toWarehouse: null,
+          requestedQty: null,
+          uomCode: null,
+        }),
+      ],
+    });
 
     const pick = await screen.findByRole('button', { name: /PK-2026-000077/ });
-    expect(pick.closest('tr')).toHaveTextContent('MATERIAL');
+    const row = pick.closest('tr') as HTMLElement;
+
+    expect(pick.textContent).toBe('RM-2210');
+    expect(row.querySelector('.pick-table__num')?.textContent).toBe('—');
+  });
+
+  it('입고지 없이 작업지시로 바로 나가는 요청은 도착을 「작업지시」로 보인다', async () => {
+    mount({
+      orders: [
+        order({
+          itemCount: 1,
+          leadItem: { itemId: 20, itemCode: 'RM-2210', itemName: '실리콘 패드' },
+          toWarehouse: null,
+          workOrderNo: 'WO-20261215-0002',
+          requestedQty: 250,
+          uomCode: 'EA',
+        }),
+      ],
+    });
+
+    const pick = await screen.findByRole('button', { name: /PK-2026-000077/ });
+    const row = pick.closest('tr') as HTMLElement;
+
+    expect(row.querySelector('.pick-table__to')?.textContent).toBe('작업지시');
+    expect(row.querySelector('.pick-table__num')?.textContent).toBe('250EA');
   });
 
   it('수량을 숫자판으로 넣는다', async () => {

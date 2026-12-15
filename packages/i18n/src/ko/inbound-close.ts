@@ -70,9 +70,10 @@ export const inboundClose = {
     proceed: '마감',
   },
   result: {
-    withIqc: (no: string) => `입하 완료 — IQC 요청이 생겼습니다(${no})`,
-    withIqcNoNumber: '입하 완료 — IQC 요청이 생겼습니다',
-    noInspection: '입하 완료 — 검사 불필요, 자재 관리 LOT 정상',
+    withIqc: (no: string) =>
+      `입하를 마감했습니다. IQC 요청 ${no} 이 생겼고, 판정이 나면 적치할 수 있습니다.`,
+    withIqcNoNumber: '입하를 마감했습니다. IQC 요청이 생겼고, 판정이 나면 적치할 수 있습니다.',
+    noInspection: '입하를 마감했습니다. 검사가 필요 없는 품목이라 바로 적치할 수 있습니다.',
   },
   reopenDialog: {
     title: '마감을 취소할까요?',

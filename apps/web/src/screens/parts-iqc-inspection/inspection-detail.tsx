@@ -1114,7 +1114,13 @@ const InspectionForm = (props: FormProps) => {
           disabled={history.future.length === 0 || submit.isSaving}
           onClick={() => step('redo')}
         />
-        <span className="parts-iqc-footer-gap" />
+        <span className="parts-iqc-footer-gap">
+          {props.drawer.onSavedAndConfirm === undefined ? null : (
+            <span className="parts-iqc-footer-hint">
+              {messages.iqcInboundLot.drawer.submitHint}
+            </span>
+          )}
+        </span>
         <Button variant="text" disabled={submit.isSaving} onClick={clearForm}>
           {t.footer.clear}
         </Button>

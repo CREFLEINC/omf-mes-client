@@ -580,6 +580,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         lotPlaceholder: 'Quét hoặc nhập số LOT vật tư',
         lotHint: 'Chỉ nhận LOT cùng vật tư.',
         lotFind: 'Kiểm tra LOT',
+        stockLots: 'LOT tồn kho cùng mã hàng',
+        noStockLots: 'Không có LOT tồn kho cùng mã hàng có thể dùng.',
         lotNotFound: 'Không có LOT với số này.',
         lotLookupFailed: 'Không kiểm tra được LOT. Hãy thử lại.',
         lotRequired: 'Hãy kiểm tra LOT vật tư.',

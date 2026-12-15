@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from '../../patterns/pop-identity';
@@ -56,6 +57,12 @@ const lengthSpec = {
   automaticJudgment: true,
 };
 const pr = messages.pqcInspectionRegister.web.items;
+
+const LocationProbe = () => {
+  const location = useLocation();
+
+  return <output data-testid="location">{`${location.pathname}${location.search}`}</output>;
+};
 
 const renderPop = (
   workerNo: string | null = '900028',
@@ -129,6 +136,7 @@ const renderPop = (
   renderWithProviders(
     <PopIdentityProvider value={{ ...UNKNOWN_POP_IDENTITY, workerNo }}>
       <PopOqcInspectionScreen />
+      <LocationProbe />
     </PopIdentityProvider>,
     { route: '/pop/oqc-inspection', fetch: stubFetch },
   );
@@ -474,6 +482,27 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
     expect(within(serials).getByText(messages.oqcInspection.serials.ng)).toBeInTheDocument();
   });
 
+  it('합격으로 판정된 의뢰는 [출하로 가기]가 주 단추이고, 누르면 그 요청서 번호로 출하 완료 화면에 간다', async () => {
+    const user = userEvent.setup();
+    renderPop();
+
+    await user.click(
+      await screen.findByRole('tab', { name: new RegExp(pop.queue.doneHeading, 'u') }),
+    );
+    await user.click(
+      await screen.findByRole('button', { name: pop.queue.selectRow('IR-OQC-0202') }),
+    );
+    const goShip = await screen.findByRole('button', { name: ps.bar.goShip });
+    expect(goShip).toHaveClass('pu-btn', 'primary');
+    expect(screen.getByRole('button', { name: ps.bar.reinspect })).not.toHaveClass('primary');
+
+    await user.click(goShip);
+
+    expect(screen.getByTestId('location')).toHaveTextContent(
+      '/pop/shipment-complete?no=SR-261118-002',
+    );
+  });
+
   it('#334 판정 완료 의뢰는 결과 등록 없이 [재검사]만 서고, 누르면 재검사 회차로 열리고 [취소]로 닫힌다', async () => {
     const user = userEvent.setup();
     const { saves } = renderPop();
@@ -489,7 +518,7 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
     expect(screen.getByRole('region', { name: ps.lotsTitle })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: s.results.title })).toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: new RegExp(s.results.title, 'u') })).toBeNull();
-    expect(reinspect).toHaveClass('pu-btn', 'primary');
+    expect(reinspect).toHaveClass('pu-btn');
     expect(screen.queryByRole('button', { name: ps.bar.save })).toBeNull();
     expect(screen.queryByRole('button', { name: pop.serial.open })).toBeNull();
 

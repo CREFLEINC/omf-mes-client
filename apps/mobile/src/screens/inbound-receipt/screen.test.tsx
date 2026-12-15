@@ -883,7 +883,9 @@ describe('US2-2 입하 마감', () => {
     expect(dialog).not.toHaveTextContent('마감하면');
     await user.click(within(dialog).getByRole('button', { name: t.closeDialog.confirm }));
 
-    expect(await screen.findByText(t.closeDialog.toastOne('SYN-CAP', ITEM))).toBeInTheDocument();
+    expect(
+      await screen.findByText(t.closeDialog.toastOne('SYN-CAP', ITEM, true)),
+    ).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('button', { name: t.close.one(1) })).toBeNull());
     expect(screen.queryByRole('button', { name: t.lots.unregister })).toBeNull();
     expect(screen.getByRole('button', { name: t.lots.editSupplierLot(A(1)) })).toBeDisabled();

@@ -18,7 +18,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
   },
   views: {
     label: 'Trạng thái',
-    ready: 'Chờ duyệt chốt',
+    ready: 'Chờ chốt cuối cùng',
     prog: 'Đang xử lý',
     final: 'Chốt cuối cùng',
   },
@@ -40,7 +40,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     empty: (view: string) => `Không có LOT nhập hàng «${view}».`,
     open: (inboundLotNo: string) => `Mở ${inboundLotNo}`,
     separator: ' · ',
-    readyChip: 'Chờ duyệt chốt',
+    readyChip: 'Chờ chốt cuối cùng',
     customsChip: 'Kiểm tra số thông quan',
     autoClosed: 'Tự động chốt',
     receiving: 'Đang nhập hàng — chưa chốt',
@@ -59,7 +59,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     inboundLot: 'LOT nhập hàng',
     statusLabel: 'Trạng thái',
     status: {
-      ready: 'Chờ duyệt chốt',
+      ready: 'Chờ chốt cuối cùng',
       prog: 'Đang xử lý',
       final: 'Chốt cuối cùng',
     },
@@ -113,6 +113,7 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     },
     lotStatus: {
       received: 'Đã nhập kho',
+      awaitingFinal: 'Chờ chốt cuối cùng',
       receiptCancelPending: 'Đang yêu cầu hủy nhập kho',
       returned: 'Đã xử lý trả hàng',
       disposed: 'Đã xử lý hủy',
@@ -159,7 +160,8 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
     unallocatedWarning: (qty: string, uom: string) =>
       `Số lượng chưa ghép P/O ${qty} ${uom} sẽ không được gửi sang ERP.`,
     acknowledge: 'Đã xác nhận số lượng không được gửi sang ERP.',
-    warning: 'Sau khi chốt cuối cùng không thể hủy nhập kho · hủy chốt nhập hàng · sửa ghép P/O.',
+    warning:
+      'Khi chốt cuối cùng, số lượng nhập kho đã ghép sẽ được gửi sang ERP làm nhập mua hàng. Sau đó không thể hủy nhập kho, hủy chốt nhập hàng hay sửa ghép P/O.',
     cancel: 'Hủy',
     confirm: 'Chốt cuối cùng',
     done: (inboundLotNo: string) => `${inboundLotNo} đã chốt cuối cùng`,

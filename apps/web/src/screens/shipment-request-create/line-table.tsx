@@ -192,6 +192,46 @@ export const LineTable = ({
       render: inspectionCell,
     },
     {
+      key: 'warehouse',
+      header: (
+        <span className="info-label">
+          {t.lineTable.warehouse}
+          <span className="required-mark" aria-hidden="true">
+            {' *'}
+          </span>
+          <InfoTip text={t.notes.warehouseRule} />
+        </span>
+      ),
+      width: ORDER_WIDTH.warehouse,
+      render: (row, rowIndex) => (
+        <div
+          className={
+            row.warehouseCleared ? 'field-cell sr-warehouse is-cleared' : 'field-cell sr-warehouse'
+          }
+        >
+          <Select
+            size="sm"
+            options={warehouseOptions}
+            value={row.warehouseId === '' ? null : row.warehouseId}
+            placeholder={
+              !hasBusinessUnit
+                ? t.lineTable.warehouseNeedsBusinessUnit
+                : row.warehouseCleared
+                  ? t.lineTable.warehouseReselect
+                  : t.lineTable.warehousePlaceholder
+            }
+            invalid={errorOf(row, 'warehouseId') !== undefined}
+            disabled={isLocked || !hasBusinessUnit}
+            aria-label={t.lineTable.warehouseLabel(rowIndex + 1)}
+            aria-required="true"
+            onChange={(value) => {
+              onChangeWarehouse(row.key, value);
+            }}
+          />
+        </div>
+      ),
+    },
+    {
       key: 'requestedQty',
       header: t.lineTable.requestedQtyShort,
       align: 'end',
@@ -240,46 +280,6 @@ export const LineTable = ({
 
         return isShort(row) ? <span className="sr-short-qty">{text}</span> : text;
       },
-    },
-    {
-      key: 'warehouse',
-      header: (
-        <span className="info-label">
-          {t.lineTable.warehouse}
-          <span className="required-mark" aria-hidden="true">
-            {' *'}
-          </span>
-          <InfoTip text={t.notes.warehouseRule} />
-        </span>
-      ),
-      width: ORDER_WIDTH.warehouse,
-      render: (row, rowIndex) => (
-        <div
-          className={
-            row.warehouseCleared ? 'field-cell sr-warehouse is-cleared' : 'field-cell sr-warehouse'
-          }
-        >
-          <Select
-            size="sm"
-            options={warehouseOptions}
-            value={row.warehouseId === '' ? null : row.warehouseId}
-            placeholder={
-              !hasBusinessUnit
-                ? t.lineTable.warehouseNeedsBusinessUnit
-                : row.warehouseCleared
-                  ? t.lineTable.warehouseReselect
-                  : t.lineTable.warehousePlaceholder
-            }
-            invalid={errorOf(row, 'warehouseId') !== undefined}
-            disabled={isLocked || !hasBusinessUnit}
-            aria-label={t.lineTable.warehouseLabel(rowIndex + 1)}
-            aria-required="true"
-            onChange={(value) => {
-              onChangeWarehouse(row.key, value);
-            }}
-          />
-        </div>
-      ),
     },
     {
       key: 'rowActions',

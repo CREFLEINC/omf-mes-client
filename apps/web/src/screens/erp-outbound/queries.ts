@@ -25,7 +25,17 @@ export const erpOutboundKeys = {
     page: number,
     period: PeriodQuery | null,
     size: number = PENDING_PAGE_SIZE,
-  ) => ['integration-messages', 'outbound-pending', interfaceCode, page, period, size] as const,
+    status: CountedStatus = MESSAGE_STATUS.pending,
+  ) =>
+    [
+      'integration-messages',
+      'outbound-pending',
+      interfaceCode,
+      page,
+      period,
+      size,
+      status,
+    ] as const,
 };
 
 const isForbidden = (error: unknown): boolean =>
@@ -106,11 +116,12 @@ export const usePendingMessages = (
   page: number,
   period: PeriodQuery | null = null,
   size: number = PENDING_PAGE_SIZE,
+  status: CountedStatus = MESSAGE_STATUS.pending,
 ): UseQueryResult<MessageListResult> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: erpOutboundKeys.pending(interfaceCode, page, period, size),
+    queryKey: erpOutboundKeys.pending(interfaceCode, page, period, size, status),
     enabled: interfaceCode !== null,
     refetchInterval: REFRESH_MS,
     retry: retryUnlessForbidden,
@@ -122,7 +133,7 @@ export const usePendingMessages = (
       const query = {
         ...(period ?? {}),
         directionCode: OUTBOUND_DIRECTION,
-        statusCode: MESSAGE_STATUS.pending,
+        statusCode: status,
         interfaceCode,
         ...(page > 1 ? { page } : {}),
         size,

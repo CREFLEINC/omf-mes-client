@@ -1,6 +1,6 @@
 import { Button, Chip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import { DatePicker } from '../../patterns/date-picker';
 import { validatePeriod, type PeriodInput } from '../integration-sync/period';
@@ -10,6 +10,7 @@ const t = messages.erpOutbound;
 
 export interface CreatedFilterProps {
   title: string;
+  switcher?: ReactNode;
   applied: PeriodInput | null;
   today: Date;
   onApply: (period: PeriodInput | null) => void;
@@ -22,7 +23,7 @@ const choiceOf = (applied: PeriodInput | null, today: Date): CreatedChoice =>
 
 const PRESETS: readonly CreatedPreset[] = ['week', 'month'];
 
-export const CreatedFilter = ({ title, applied, today, onApply }: CreatedFilterProps) => {
+export const CreatedFilter = ({ title, switcher, applied, today, onApply }: CreatedFilterProps) => {
   const fieldId = useId();
   const reasonId = useId();
   const appliedChoice = choiceOf(applied, today);
@@ -43,6 +44,7 @@ export const CreatedFilter = ({ title, applied, today, onApply }: CreatedFilterP
     <>
       <div className="pane-heading-row erp-outbound-pending-head">
         <h3 className="pane-title">{title}</h3>
+        {switcher}
         <div className="filter-chips" role="group" aria-label={t.created.label}>
           {PRESETS.map((preset) => (
             <Chip

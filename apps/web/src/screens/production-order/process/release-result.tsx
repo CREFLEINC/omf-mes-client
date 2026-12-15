@@ -10,6 +10,7 @@ import { AdjustableNativeTable } from './adjustable-table';
 import { formatQty } from './process-model';
 import { useLinkedDocTotal } from './release-docs';
 import {
+  AUTO_REPLENISHMENT_SETTINGS_PATH,
   MATERIAL_ISSUE_SHORTAGE_PATH,
   READINESS_KINDS,
   type ReadinessNotice,
@@ -47,9 +48,16 @@ export const ReadinessBanner = ({ notice }: { notice: ReadinessNotice }) => {
       title={tr.title}
       action={
         warn ? (
-          <Link className="action-link-button" to={MATERIAL_ISSUE_SHORTAGE_PATH}>
-            {tr.openShortage}
-          </Link>
+          <>
+            {notice.passedWorkOrders > 0 && (
+              <Link className="action-link-button" to={AUTO_REPLENISHMENT_SETTINGS_PATH}>
+                {tr.openAutoSettings}
+              </Link>
+            )}
+            <Link className="action-link-button" to={MATERIAL_ISSUE_SHORTAGE_PATH}>
+              {tr.openShortage}
+            </Link>
+          </>
         ) : undefined
       }
     >

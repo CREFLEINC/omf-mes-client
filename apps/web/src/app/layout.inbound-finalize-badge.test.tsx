@@ -68,8 +68,8 @@ const finalizeTab = async (): Promise<HTMLElement> => {
   return within(tabs).getByRole('link', { name: new RegExp(`^${TAB}`, 'u') });
 };
 
-describe('입고 마감 탭 마감 승인 대기 배지', () => {
-  it('화면의 「마감 승인 대기」와 같은 조건으로 세어 탭 이름 옆에 보인다', async () => {
+describe('입고 마감 탭 최종 마감 대기 배지', () => {
+  it('화면의 「최종 마감 대기」와 같은 조건으로 세어 탭 이름 옆에 보인다', async () => {
     const { counted } = setup();
 
     expect(

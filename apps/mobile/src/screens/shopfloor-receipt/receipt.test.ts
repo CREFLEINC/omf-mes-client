@@ -22,6 +22,12 @@ const issue = (goodsIssueId = 500): GoodsIssue => ({
   sourceWarehouseId: 5,
   issuedAt: '2026-09-07T09:00:00+09:00',
   statusCode: 'POSTED',
+  destinationWarehouse: null,
+  leadItem: null,
+  itemCount: 1,
+  lotCount: 1,
+  issueRequestNo: null,
+  workOrderNo: null,
 });
 
 const line = (overrides: Partial<DraftLine> = {}): DraftLine => ({

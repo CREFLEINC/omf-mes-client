@@ -6,6 +6,8 @@ type TerminalWorkCountKey = keyof components['schemas']['TerminalWorkCounts'];
 const t = messages.shellHome;
 
 const PRODUCTION_WAREHOUSE = 'PRODUCTION';
+const MATERIAL_WAREHOUSE = 'MATERIAL';
+const PRODUCT_WAREHOUSE = 'PRODUCT';
 
 export interface HomeScreen {
   to: string;
@@ -15,6 +17,7 @@ export interface HomeScreen {
   countKey?: TerminalWorkCountKey;
   parent?: string;
   onlyAtWarehouseTypes?: readonly string[];
+  warehouseTypes?: readonly string[];
   needsWarehouse?: boolean;
 }
 
@@ -35,15 +38,24 @@ export const homeAreas: HomeArea[] = [
     screens: [
       {
         to: '/inbound-receipt',
+        warehouseTypes: [MATERIAL_WAREHOUSE],
         label: messages.inboundReceipt.title,
         icon: 'local_shipping',
         description: t.screens.inboundReceipt,
       },
       {
         to: '/inbound-close',
+        warehouseTypes: [MATERIAL_WAREHOUSE],
         label: messages.inboundClose.title,
         icon: 'assignment_turned_in',
         description: t.screens.inboundClose,
+      },
+      {
+        to: '/product-receipt',
+        warehouseTypes: [PRODUCT_WAREHOUSE],
+        label: messages.productReceipt.title,
+        icon: 'warehouse',
+        description: t.screens.productReceipt,
       },
     ],
   },
@@ -55,6 +67,7 @@ export const homeAreas: HomeArea[] = [
     screens: [
       {
         to: '/putaway',
+        warehouseTypes: [MATERIAL_WAREHOUSE],
         countKey: 'putaway',
         label: messages.putaway.title,
         icon: 'shelves',
@@ -62,12 +75,14 @@ export const homeAreas: HomeArea[] = [
       },
       {
         to: '/material-return',
+        warehouseTypes: [PRODUCTION_WAREHOUSE],
         label: messages.materialReturn.pda.title,
         icon: 'assignment_return',
         description: messages.materialReturn.pda.menuDescription,
       },
       {
         to: '/putaway-history',
+        warehouseTypes: [MATERIAL_WAREHOUSE],
         label: messages.putawayHistory.title,
         icon: 'history',
         description: t.screens.putawayHistory,
@@ -88,6 +103,7 @@ export const homeAreas: HomeArea[] = [
       },
       {
         to: '/material-picking',
+        warehouseTypes: [MATERIAL_WAREHOUSE],
         countKey: 'materialPicking',
         label: messages.materialPicking.title,
         icon: 'outbox',
@@ -103,6 +119,7 @@ export const homeAreas: HomeArea[] = [
       },
       {
         to: '/shopfloor-receipt',
+        warehouseTypes: [PRODUCTION_WAREHOUSE],
         label: messages.shopfloorReceipt.title,
         icon: 'factory',
         description: t.screens.shopfloorReceipt,
@@ -135,13 +152,8 @@ export const homeAreas: HomeArea[] = [
     icon: 'inventory_2',
     screens: [
       {
-        to: '/product-receipt',
-        label: messages.productReceipt.title,
-        icon: 'warehouse',
-        description: t.screens.productReceipt,
-      },
-      {
         to: '/product-picking',
+        warehouseTypes: [PRODUCT_WAREHOUSE],
         countKey: 'shipmentPicking',
         label: messages.productPicking.title,
         icon: 'inventory',
@@ -149,6 +161,7 @@ export const homeAreas: HomeArea[] = [
       },
       {
         to: '/product-lot-split-confirm',
+        warehouseTypes: [PRODUCT_WAREHOUSE],
         label: messages.productLotSplitConfirm.title,
         icon: 'call_split',
         description: t.screens.productLotSplitConfirm,
@@ -225,6 +238,27 @@ export const visibleScreens = (
         screen.onlyAtWarehouseTypes.includes(typeCode)),
   );
 };
+
+export const belongsToWarehouse = (screen: HomeScreen, typeCode: string | undefined): boolean =>
+  typeCode === undefined ||
+  screen.warehouseTypes === undefined ||
+  screen.warehouseTypes.includes(typeCode);
+
+export const splitByWarehouse = (
+  screens: readonly HomeScreen[],
+  typeCode: string | undefined,
+): { main: HomeScreen[]; other: HomeScreen[] } => {
+  const main = screens.filter((screen) => belongsToWarehouse(screen, typeCode));
+  const other = screens.filter((screen) => !belongsToWarehouse(screen, typeCode));
+
+  return main.length === 0 ? { main: [...screens], other: [] } : { main, other };
+};
+
+export const isAreaForWarehouse = (
+  area: HomeArea,
+  warehouse: { typeCode?: string } | null | undefined,
+): boolean =>
+  visibleScreens(area, warehouse).some((screen) => belongsToWarehouse(screen, warehouse?.typeCode));
 
 export const areaOf = (id: string | undefined): HomeArea | undefined =>
   homeAreas.find((area) => area.id === id);

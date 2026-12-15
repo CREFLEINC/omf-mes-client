@@ -7,6 +7,7 @@ const BASE_ROW: IntegrationMessageRow = {
   directionCode: 'OUTBOUND',
   targetTypeCode: 'SAMPLE_TARGET',
   targetId: 9101,
+  documentNo: null,
   statusCode: 'FAILED',
   retryCount: 3,
   lastErrorMessage: '연계 대상 시스템 응답 없음',

@@ -387,14 +387,27 @@ export const groupOrdersByWarehouse = (
       found.orders.push(each);
     }
   }
-  return [...groups.values()].map((group) => ({
-    ...group,
-    orders: [
-      ...group.orders.filter((each) => each.stockAvailable),
-      ...group.orders.filter((each) => !each.stockAvailable),
-    ],
-  }));
+  return [...groups.values()].map((group) => {
+    const byIssueDate = [...group.orders].sort(byIssueWorkDate);
+    return {
+      ...group,
+      orders: [
+        ...byIssueDate.filter((each) => each.stockAvailable),
+        ...byIssueDate.filter((each) => !each.stockAvailable),
+      ],
+    };
+  });
 };
+
+const byIssueWorkDate = (a: PickingOrder, b: PickingOrder): number => {
+  if (a.issueWorkDate === b.issueWorkDate) return 0;
+  if (a.issueWorkDate === null) return 1;
+  if (b.issueWorkDate === null) return -1;
+  return a.issueWorkDate < b.issueWorkDate ? -1 : 1;
+};
+
+export const issueDayText = (issueWorkDate: string | null): string =>
+  issueWorkDate === null ? '' : issueWorkDate.slice(5);
 
 export const isBlockedOffline = (online: boolean, lastSendLost: boolean): boolean =>
   !online || lastSendLost;
