@@ -42296,6 +42296,12 @@ main > .pane.notification-center-pane {
   flex: none;
   white-space: nowrap;
 }
+/* 베트남어 제목이 길어 상태 표시를 밀어내지 않게 제목을 줄바꿈한다(omf-all-around#501) */
+html[lang='vi'] .erp-wo-plan-editor.is-detail > .erp-wo-plan-editor-heading > .section-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: normal;
+}
 .erp-wo-plan-editor-badges {
   display: inline-flex;
   flex: 0 1 auto;
