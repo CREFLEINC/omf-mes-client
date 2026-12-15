@@ -11,6 +11,7 @@ import { PopSelect } from '../../patterns/pop-select';
 import { usePopWarehouses, type PopWarehouse } from '../../patterns/pop-terminal-warehouse';
 import { PuButton, PuConfirm, PuKv, PuNote, PuSection, PuSeg } from '../../patterns/pop-uniform';
 import { ServerSettings } from './server-settings';
+import { VersionSection } from './version-section';
 import { localName } from '../../patterns/master-name';
 
 const t = messages.popChrome.settingsScreen.terminal;
@@ -136,6 +137,7 @@ export const TerminalSettings = ({
       </PuSection>
       <ServerSettings
         showLockedHint={false}
+        below={<VersionSection enabled={terminalCode !== null} />}
         above={
           <PuSection
             title={t.warehouseTitle}
