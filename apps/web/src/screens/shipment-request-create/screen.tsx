@@ -193,7 +193,7 @@ export const ShipmentRequestCreateScreen = () => {
         toast.show({
           variant: 'success',
           title: t.dialog.resultTitle,
-          description: `${t.result.shipmentRequestNo(result.shipmentRequestNo)} · ${t.result.lineCount(result.lineCount)}`,
+          description: `${t.result.shipmentRequestNo(result.shipmentRequestNo)}, ${t.result.lineCount(result.lineCount)}`,
         });
         setStandaloneDone(true);
 

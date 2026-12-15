@@ -823,9 +823,7 @@ describe('ShipmentRequestCreateScreen — ERP S/O 없이 생성 팝업(#360)', (
     });
     expect(await screen.findByText(t.dialog.resultTitle)).toBeInTheDocument();
     expect(
-      screen.getByText(
-        `${t.result.shipmentRequestNo('SAMPLE-SR-0001')} · ${t.result.lineCount(1)}`,
-      ),
+      screen.getByText(`${t.result.shipmentRequestNo('SAMPLE-SR-0001')}, ${t.result.lineCount(1)}`),
     ).toBeInTheDocument();
   });
 

@@ -2,7 +2,7 @@ export const shipmentConfirm = {
   title: '출하 내역',
   breadcrumbRoot: '영업 / 출하 관리',
   flowRule:
-    '출하는 POP 「출하 완료」에서 끝납니다. 옛 흐름이나 긴급 직행으로 만든 미확정 출하만 여기서 확정합니다.',
+    '출하는 POP 출하 완료 화면에서 완료됩니다. 이전 방식이나 긴급 직행으로 만든 미확정 출하만 여기서 확정합니다.',
   panes: {
     list: '출하 목록',
     detail: '출하 상세',
@@ -16,31 +16,31 @@ export const shipmentConfirm = {
     search: '조회',
     reset: '초기화',
     chip: (label: string, count: number): string => `${label} ${String(count)}`,
-    periodRequired: '기간을 선택해야 조회할 수 있습니다',
-    periodReversed: '시작일이 종료일보다 뒤입니다. 두 날짜를 바꿔 주세요',
+    periodRequired: '조회 기간을 선택해 주세요',
+    periodReversed: '시작일이 종료일보다 늦습니다. 날짜를 다시 선택해 주세요',
   },
   erp: {
     NOT_QUEUED: '확정 전',
     PENDING: '대기',
-    SENT: '보냄',
+    SENT: '송신 완료',
     SEND_ERROR: '송신 오류',
     NOT_SENT_NO_SALES_ORDER: '송신 안 함',
     CANCELLED: '취소됨',
   },
   flow: {
     completed: '출하 완료',
-    legacyUnconfirmed: '옛 흐름 미확정',
+    legacyUnconfirmed: '이전 방식 미확정',
     expeditedUnconfirmed: '긴급 직행 미확정',
     confirmed: '확정',
     cancelled: '취소',
-    cancelPending: '취소 상신 중',
+    cancelPending: '취소 결재 중',
   },
   hold: '송신 보류',
   list: {
     loading: '출하 내역 불러오는 중',
     loadFailed: '출하 내역을 불러오지 못했습니다',
     empty: '조건에 맞는 출하가 없습니다',
-    emptyDescription: '기간을 넓히거나 ERP 송신 거르기를 풀어 보세요.',
+    emptyDescription: '기간을 넓히거나 ERP 송신 필터를 해제해 주세요.',
     fields: {
       shipmentNo: '출하번호',
       shippedAt: '완료(출하) 시각',
@@ -55,7 +55,7 @@ export const shipmentConfirm = {
     page: (page: number, total: number): string => `${String(page)}쪽, 전체 ${String(total)}건`,
     prev: '이전',
     next: '다음',
-    shippedAtUnknown: '실물 출하 시각이 없습니다',
+    shippedAtUnknown: '출하 시각 정보가 없습니다',
     elapsedUnknown: '—',
   },
   elapsed: {
@@ -63,7 +63,7 @@ export const shipmentConfirm = {
     hours: (hours: number): string => `${String(hours)}시간`,
   },
   detail: {
-    empty: '목록에서 출하를 고르세요',
+    empty: '목록에서 출하를 선택해 주세요',
     loading: '출하 상세 불러오는 중',
     loadFailed: '출하 상세를 불러오지 못했습니다',
     fields: {
@@ -76,20 +76,20 @@ export const shipmentConfirm = {
       worker: '작업자',
       erpDeliveryNo: 'ERP 납품번호',
     },
-    erpDeliveryNone: '— (아직 송신 전)',
+    erpDeliveryNone: '아직 송신 전',
     noSalesOrder: '수주 없음',
-    warehouses: '재고가 빠진 창고',
+    warehouses: '재고 차감 창고',
     warehousesNote: '출고 전표는 창고마다 한 장입니다.',
     goodsIssue: (goodsIssueNos: string): string => `출고 전표 ${goodsIssueNos}`,
     noGoodsIssue: '출고 전표 없음(확정 전)',
     staging: '적치 대기',
     lines: '라인과 LOT',
-    linesNote: '출하 수량은 LOT 통째입니다. 출하 관리 코드는 보기만 합니다.',
+    linesNote: '출하 수량은 LOT 전량입니다. 출하 관리 코드는 조회만 할 수 있습니다.',
     columns: {
       lot: '라인 / LOT',
       shipped: '출하',
       managementCode: '출하 관리 코드',
-      places: '재고가 빠진 곳',
+      places: '차감 위치',
       oqc: 'OQC',
     },
     line: (lineNo: number, itemCode: string): string => `라인 ${String(lineNo)}: ${itemCode}`,
@@ -97,8 +97,8 @@ export const shipmentConfirm = {
     over: (qty: number): string => `초과 +${String(qty)}`,
     lineNotSent: 'ERP 송신 안 함',
     erpPending: (lineCount: number, salesOrderNos: string): string =>
-      `아직 ERP 로 보내지 않았습니다. 다음 송신 때 수주 연결 라인 ${String(lineCount)}행(수주 ${salesOrderNos})이 나갑니다.`,
-    replaced: '교체됨 — 출하에 들지 않음',
+      `아직 ERP 로 송신하지 않았습니다. 다음 송신 때 수주 연결 라인 ${String(lineCount)}행(수주 ${salesOrderNos})을 송신합니다.`,
+    replaced: '교체됨, 출하에서 제외',
     replacedNote: (replacedAt: string, nonconformanceNo: string | null): string =>
       nonconformanceNo === null
         ? `불합격으로 교체 ${replacedAt}`
@@ -107,19 +107,19 @@ export const shipmentConfirm = {
     erp: 'ERP 송신',
     erpMessage: {
       NOT_QUEUED:
-        '확정 전입니다. 확정하면 ERP 전표 송신이 대기열에 실립니다 — 즉시 전송이 아닙니다.',
-      PENDING: '아직 ERP 로 보내지 않았습니다. 다음 송신 때 수주 연결 라인이 나갑니다.',
-      SENT: 'ERP 로 보냈습니다.',
-      SEND_ERROR: 'ERP 로 보내지 못했습니다. 취소를 요청하면 다시 보내지 않습니다.',
-      NOT_SENT_NO_SALES_ORDER: '수주 없이 나간 출하라 ERP 로 보내지 않습니다.',
-      CANCELLED: '취소된 출하입니다. ERP 송신 대기도 지워졌습니다.',
+        '확정 전입니다. 확정하면 ERP 전표가 송신 대기로 등록되며, 바로 송신되지는 않습니다.',
+      PENDING: '아직 ERP 로 송신하지 않았습니다. 다음 송신 때 수주 연결 라인을 송신합니다.',
+      SENT: 'ERP 로 송신했습니다.',
+      SEND_ERROR: 'ERP 송신에 실패했습니다. 취소를 요청하면 다시 송신하지 않습니다.',
+      NOT_SENT_NO_SALES_ORDER: '수주 없이 출하한 건이라 ERP 로 송신하지 않습니다.',
+      CANCELLED: '취소된 출하입니다. ERP 송신 대기도 삭제되었습니다.',
     },
     cancelPendingBanner:
-      '취소 요청이 결재 중이라 ERP 로 보내지 않고 기다립니다. 승인되면 보내지 않고, 반려되면 다음 송신 때 보냅니다.',
+      '취소 요청이 결재 중이라 ERP 송신을 보류합니다. 승인되면 송신하지 않고, 반려되면 다음 송신 때 송신합니다.',
     legacyBanner:
-      '관리웹 출하 처리로 만든 출하입니다. 확정해야 ERP 로 보내집니다. 확정 전에는 취소를 요청할 수 있습니다.',
+      '관리웹 출하 처리로 만든 출하입니다. 확정해야 ERP 로 송신됩니다. 확정 전에는 취소를 요청할 수 있습니다.',
     expeditedBanner:
-      '긴급 직행으로 만든 출하입니다. 확정해야 ERP 로 보내집니다. 확정 전에는 취소를 요청할 수 있습니다.',
+      '긴급 직행으로 만든 출하입니다. 확정해야 ERP 로 송신됩니다. 확정 전에는 취소를 요청할 수 있습니다.',
   },
   oqc: {
     NOT_REQUIRED: '검사 불필요',
@@ -130,26 +130,26 @@ export const shipmentConfirm = {
     HELD: '보류',
   },
   cancelNote:
-    'ERP 로 보내기 전(송신 오류 포함)에만 취소할 수 있습니다. 취소가 승인되면 이 화면에서 [취소 실행]으로 실행합니다.',
+    'ERP 송신 전(송신 오류 포함)에만 취소할 수 있습니다. 취소가 승인되면 이 화면에서 취소를 실행해 주세요.',
   actions: {
     confirm: '확정',
     requestCancel: '취소 요청',
     executeCancel: '취소 실행',
   },
   lock: {
-    sent: 'ERP 로 이미 보냈습니다. ERP 에서 처리하세요',
+    sent: '이미 ERP 로 송신했습니다. ERP 에서 처리해 주세요',
     cancelPending: '취소 요청이 결재 중입니다',
     confirmedLegacy: '확정 후에는 취소할 수 없습니다',
     cancelled: '취소된 출하입니다',
     running: '확정을 처리하는 중입니다',
-    cancelApproved: '취소가 승인됐습니다. [취소 실행]으로 실행하세요',
+    cancelApproved: '취소가 승인되었습니다. 취소를 실행해 주세요',
   },
   confirmDialog: {
     title: '출하 확정',
     question: (count: number): string => `출하 ${String(count)}건을 확정하시겠습니까?`,
     list: '확정할 출하',
-    irreversible: '확정은 되돌릴 수 없습니다 — 확정 취소 경로가 없습니다.',
-    erpQueued: 'ERP 전표 송신이 대기열에 실립니다. 즉시 전송이 아닙니다.',
+    irreversible: '확정한 뒤에는 되돌릴 수 없습니다.',
+    erpQueued: 'ERP 전표가 송신 대기로 등록되며, 바로 송신되지는 않습니다.',
     cancel: '취소',
     confirm: '확정',
   },
@@ -157,21 +157,21 @@ export const shipmentConfirm = {
     title: '출하 취소 결재를 요청할까요?',
     target: (shipmentNo: string): string => `${shipmentNo}의 취소를 요청합니다.`,
     shipmentNo: '출하 번호',
-    approvalNote: '결재가 승인되면 [취소 실행]을 눌러야 출하가 취소됩니다.',
+    approvalNote: '결재가 승인된 뒤 취소를 실행해야 출하가 취소됩니다.',
     hold: '결재를 요청하면 이 출하 건의 ERP 송신이 보류됩니다.',
     whatTitle: '취소가 실행되면',
     effectsTitle: '출하 취소 후 변경 사항',
     effects: {
       stockLabel: '재고: ',
       stock: (qty: string, warehouses: string): string =>
-        `출고한 수량 ${qty}을 출고 창고(${warehouses})에 복원합니다.`,
+        `출고한 수량 ${qty}만큼 출고 창고(${warehouses})에 되돌립니다.`,
       documentsLabel: '출고 전표: ',
       documents: '전표를 취소하고 ERP 송신 대기 건을 제거합니다.',
       salesOrderLabel: '수주: ',
       salesOrder: '해당 출하 수량만큼 차감합니다.',
-      requestLabel: '출하지시: ',
+      requestLabel: '출하작업지시: ',
       request: (shipmentRequestNo: string): string =>
-        `${shipmentRequestNo}을 출하 완료 전 상태로 되돌립니다.`,
+        `요청서 ${shipmentRequestNo} 상태를 출하 완료 전으로 되돌립니다.`,
     },
     records: {
       title: '피킹 및 검사 기록',
@@ -179,27 +179,28 @@ export const shipmentConfirm = {
     },
     what: {
       stock: (qty: number, warehouses: string): string =>
-        `재고 ${String(qty)} 이(가) 빠진 자리로 돌아갑니다(${warehouses}).`,
-      documents: '출고 전표가 취소되고, ERP 송신 대기가 지워집니다.',
-      salesOrder: '수주의 출하 수량이 그만큼 줄어듭니다.',
+        `재고 ${String(qty)}만큼 원래 위치(${warehouses})로 되돌립니다.`,
+      documents: '출고 전표가 취소되고, ERP 송신 대기가 삭제됩니다.',
+      salesOrder: '수주의 출하 수량이 그만큼 차감됩니다.',
       request: (shipmentRequestNo: string): string =>
-        `요청서 ${shipmentRequestNo} 은(는) 「출하 완료 전」으로 돌아갑니다. 피킹과 OQC 기록은 남고, 피킹 LOT 은 다시 예약됩니다(다시 잡지 못한 LOT 은 풀린 채로 표시).`,
+        `요청서 ${shipmentRequestNo} 상태가 출하 완료 전으로 돌아갑니다. 피킹과 OQC 기록은 유지되고, 피킹 LOT 은 다시 예약됩니다. 예약하지 못한 LOT 은 미예약으로 표시됩니다.`,
     },
     reasonLabel: '취소 사유',
     reasonPlaceholder: '취소 사유를 입력하세요',
-    reasonHelp: '왜 취소하는지 남기세요. 승인자가 이것을 읽고 판단합니다.',
-    reasonRequired: '취소 사유를 입력하세요',
-    reasonTooLong: '취소 사유가 너무 깁니다. 500자까지 입력하세요',
+    reasonHelp: '취소하는 이유를 적어 주세요. 승인자가 사유를 보고 판단합니다.',
+    reasonRequired: '취소 사유를 입력해 주세요',
+    reasonTooLong: '취소 사유는 500자까지 입력할 수 있습니다',
     erpAlreadySent:
-      '취소 요청을 올리지 못했습니다. 요청하는 사이 ERP 송신이 먼저 끝났습니다 — ERP 로 이미 보냈습니다. ERP 에서 처리하세요.',
+      '취소를 요청하지 못했습니다. 요청하는 사이 ERP 송신이 먼저 완료되었습니다. ERP 에서 처리해 주세요.',
     cancel: '닫기',
     submit: '취소 결재 요청',
   },
   executeDialog: {
     title: '출하 취소 실행',
     question: '승인된 취소를 실행하시겠습니까?',
-    irreversible: '실행하면 되돌릴 수 없습니다. 다시 내보내려면 POP 에서 출하를 다시 완료하세요.',
-    erpAlreadySent: '실행하지 못했습니다. 그 사이 ERP 로 이미 보냈습니다. ERP 에서 처리하세요.',
+    irreversible:
+      '실행하면 되돌릴 수 없습니다. 다시 출하하려면 POP 에서 출하를 다시 완료해 주세요.',
+    erpAlreadySent: '실행하지 못했습니다. 그사이 ERP 로 이미 송신했습니다. ERP 에서 처리해 주세요.',
     failed: (message: string): string => `실행하지 못했습니다. ${message}`,
     cancel: '닫기',
     submit: '취소 실행',
@@ -207,18 +208,18 @@ export const shipmentConfirm = {
   result: {
     allConfirmed: (count: number): string => `출하 ${String(count)}건을 확정했습니다.`,
     partial: (confirmed: number, failed: number): string =>
-      `${String(confirmed)}건 확정 · ${String(failed)}건 실패`,
+      `${String(confirmed)}건 확정, ${String(failed)}건 실패`,
     allFailed: (count: number): string => `${String(count)}건 모두 확정하지 못했습니다.`,
     reasons: {
       alreadyConfirmed: '이미 확정된 출하입니다',
       cancelInProgress: '취소 요청이 결재 중입니다',
-      versionConflict: '다른 처리가 먼저 반영됐습니다. 다시 조회한 뒤 확정하세요',
-      lockUnavailable: '확정에 필요한 정보를 받지 못했습니다. 다시 시도하세요',
+      versionConflict: '다른 사용자가 먼저 처리했습니다. 다시 조회한 뒤 확정해 주세요',
+      lockUnavailable: '확정에 필요한 정보를 불러오지 못했습니다. 다시 시도해 주세요',
       unknown: '확정하지 못했습니다',
     },
     executeCancelDone: (shipmentNo: string): string =>
-      `${shipmentNo}의 취소를 실행했습니다. 재고와 출고 전표가 되돌려졌습니다.`,
+      `${shipmentNo}의 취소를 실행했습니다. 재고와 출고 전표를 되돌렸습니다.`,
     requestCancelDone: (shipmentNo: string): string =>
-      `${shipmentNo}의 취소 요청을 올렸습니다. 승인 뒤에 취소가 실행됩니다.`,
+      `${shipmentNo}의 취소 결재를 요청했습니다. 승인되면 취소를 실행할 수 있습니다.`,
   },
 } as const;
