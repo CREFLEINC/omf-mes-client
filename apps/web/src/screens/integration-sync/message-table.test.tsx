@@ -117,10 +117,29 @@ describe('MessageTable', () => {
     expect(onOpenDetail).not.toHaveBeenCalled();
   });
 
-  it('재처리 버튼은 상태와 무관하게 언제나 누를 수 있다', async () => {
+  it('재처리 단추는 실패 줄에만 있고, 처리 중 표시가 있어도 누를 수 있다', async () => {
     const { onRetry, user } = renderTable({
-      rows: [messageRow({ statusCode: 'ERROR', lockedBy: 'sync-worker-01' })],
+      rows: [
+        messageRow({ statusCode: 'FAILED', lockedBy: 'sync-worker-01' }),
+        messageRow({
+          integrationMessageId: 9002,
+          messageKey: 'SAMPLE-KEY-0002',
+          statusCode: 'DONE',
+        }),
+        messageRow({
+          integrationMessageId: 9003,
+          messageKey: 'SAMPLE-KEY-0003',
+          statusCode: 'PENDING',
+        }),
+      ],
     });
+
+    expect(
+      screen.queryByRole('button', { name: 'IF-SAMPLE-A SAMPLE-KEY-0002 재처리' }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'IF-SAMPLE-A SAMPLE-KEY-0003 재처리' }),
+    ).not.toBeInTheDocument();
 
     const button = screen.getByRole('button', { name: 'IF-SAMPLE-A SAMPLE-KEY-0001 재처리' });
     expect(button).toBeEnabled();

@@ -1166,7 +1166,7 @@ describe('IntegrationSyncScreen — 선택의 수명', () => {
     };
   };
 
-  it('줄을 눌러 상세를 열면 그 줄도 체크되고, 다시 누르면 상세를 닫고 그 줄의 체크만 푼다(#358)', async () => {
+  it('줄을 눌러 상세를 열고 닫아도 체크는 그대로이고, 체크는 체크칸으로만 바뀐다', async () => {
     const { user } = renderScreen(
       [
         listRoute(),
@@ -1184,11 +1184,13 @@ describe('IntegrationSyncScreen — 선택의 수명', () => {
 
     expect(await detailPane().findByText('SAMPLE-KEY-0002')).toBeInTheDocument();
     expect(detailPane().queryByText('목록을 불러오지 못했습니다')).not.toBeInTheDocument();
-    expect(screen.getByText('선택 2건')).toBeInTheDocument();
+    expect(screen.getByText('선택 1건')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'IF-SAMPLE-B SAMPLE-KEY-0002 상세 열기' }));
-    expect(await screen.findByText('선택 1건')).toBeInTheDocument();
-    expect(detailPane().queryByText('SAMPLE-KEY-0002')).not.toBeInTheDocument();
+    await waitFor(() =>
+      expect(detailPane().queryByText('SAMPLE-KEY-0002')).not.toBeInTheDocument(),
+    );
+    expect(screen.getByText('선택 1건')).toBeInTheDocument();
   });
 
   it('다시 조회하면 선택이 비워진다 — 행이 달라질 수 있다', async () => {
