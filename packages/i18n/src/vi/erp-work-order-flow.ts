@@ -21,7 +21,7 @@ const steps = {
 
 const planButtons = {
   add: 'Phân bổ thủ công',
-  confirm: 'Hoàn tất lập rồi phân bổ 4M',
+  confirm: 'Lưu kế hoạch rồi phân bổ 4M',
 };
 
 const reasons = {

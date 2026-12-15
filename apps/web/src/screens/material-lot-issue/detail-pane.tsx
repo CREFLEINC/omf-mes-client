@@ -11,7 +11,7 @@ import {
 import type { MaterialLotTab, MaterialLotVoidResult } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { ListEmpty } from '../../patterns/list-empty';
 import { SaveErrorBanner } from '../../patterns/master';
@@ -81,6 +81,12 @@ export const DetailPane = ({
   );
   const rows = lots.data?.items ?? [];
   const generation = tab === 'UNPRINTED' ? (lots.data?.generation ?? null) : null;
+  const createdNow = lots.data?.generation?.createdNow ?? 0;
+  useEffect(() => {
+    if (createdNow <= 0) return;
+    void queryClient.invalidateQueries({ queryKey: [...materialLotKeys.all, 'pairs'] });
+    void queryClient.invalidateQueries({ queryKey: [...materialLotKeys.all, 'suppliers'] });
+  }, [createdNow, lots.dataUpdatedAt, queryClient]);
   const picked = rows.filter(
     (lot) => selected.has(lot.lotId) && lot.lifecycleStatusCode === 'WAITING',
   );

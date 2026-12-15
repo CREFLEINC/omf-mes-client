@@ -17,7 +17,7 @@ const steps = {
 
 const planButtons = {
   add: '수동 분배',
-  confirm: '편성 완료 후 4M 배정',
+  confirm: '편성 저장 후 4M 배정',
 } as const;
 
 const reasons = {
