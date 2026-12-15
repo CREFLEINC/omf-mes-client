@@ -389,7 +389,7 @@ describe('Lot Status 화면 shell', () => {
     const { urls } = renderScreen('/quality/lot-status?from=2026-08-01');
     const user = userEvent.setup();
 
-    expect(screen.getByRole('heading', { name: 'Lot Status 현황·변경이력 조회' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'LOT 현황 조회' })).toBeVisible();
     expect(screen.getByRole('navigation', { name: '탐색 경로' })).toBeVisible();
     expect(
       within(screen.getByRole('region', { name: 'LOT 조회 조건' })).queryByRole('group', {
@@ -426,7 +426,7 @@ describe('Lot Status 화면 shell', () => {
     expect(locationSearch().get('q')).toBe('SAMPLE-LOT-001');
     expect(locationSearch().get('warehouse')).toBe('101');
     expect(locationSearch().get('from')).toBe('2026-08-01');
-    expect(screen.getByText('SAMPLE_UNKNOWN (목록 미확정)')).toBeVisible();
+    expect(screen.getByText('SAMPLE_UNKNOWN (목록에 없음)')).toBeVisible();
     expect(screen.getAllByText('SAMPLE-ITEM-01').length).toBeGreaterThan(0);
     expect(screen.getAllByText('합성 품목 (미사용)').length).toBeGreaterThan(0);
     expect(screen.getByText('조회 권한이 없는 LOT 2건을 제외했습니다.')).toBeVisible();
@@ -526,7 +526,7 @@ describe('Lot Status 화면 shell', () => {
 
   it.each([
     [0, 200, '알 수 없음'],
-    [null, 500, '품목 목록 조회 실패'],
+    [null, 500, '품목을 불러오지 못함'],
   ] as const)(
     '수량 null·품목 fallback·범위 밖 %s에서 내부 ID를 숨긴다',
     async (scope, itemStatus, itemMessage) => {
@@ -619,7 +619,7 @@ describe('Lot Status 화면 shell', () => {
       '품목명',
       '상태',
       '보유 수량',
-      '보류량',
+      '보류 수량',
       '상태 사유',
       '입하 LOT',
       '최종 변경일',
@@ -902,8 +902,8 @@ describe('Lot Status 화면 shell', () => {
     const detail = await screen.findByRole('region', { name: 'LOT 상세' });
     expect(await within(detail).findByText('알 수 없음')).toBeVisible();
     expect(within(detail).queryByText('999')).not.toBeInTheDocument();
-    expect(within(detail).getByText('SAMPLE_UNKNOWN_TYPE (목록 미확정)')).toBeVisible();
-    expect(within(detail).getByText('SAMPLE_UNKNOWN_STATUS (목록 미확정)')).toBeVisible();
+    expect(within(detail).getByText('SAMPLE_UNKNOWN_TYPE (목록에 없음)')).toBeVisible();
+    expect(within(detail).getByText('SAMPLE_UNKNOWN_STATUS (목록에 없음)')).toBeVisible();
     expect(within(detail).getAllByText('—')).toHaveLength(4);
   });
 
@@ -935,7 +935,7 @@ describe('Lot Status 화면 shell', () => {
     await openHistoryTab(detail, '보류 이력');
     expect(await within(detail).findByText('LOT 상세 정보를 불러오지 못했습니다.')).toBeVisible();
     expect(await within(detail).findByRole('table', { name: '보류 이력' })).toBeVisible();
-    await user.click(within(detail).getByRole('button', { name: 'LOT 상세 재시도' }));
+    await user.click(within(detail).getByRole('button', { name: 'LOT 상세 다시 시도' }));
     await waitFor(() => expect(requestCount(urls, '/trace/lots/401')).toBe(2));
     expect(requestCount(urls, '/quality/lot-holds')).toBe(1);
   });
@@ -1074,7 +1074,7 @@ describe('Lot Status 화면 shell', () => {
 
     expect(await within(detail).findByText('보류 문서를 불러오지 못했습니다.')).toBeVisible();
     expect(within(detail).getByText('SAMPLE-LOT-001')).toBeVisible();
-    await user.click(within(detail).getByRole('button', { name: '보류 이력 재시도' }));
+    await user.click(within(detail).getByRole('button', { name: '보류 이력 다시 시도' }));
     await waitFor(() => expect(requestCount(urls, '/quality/lot-holds')).toBe(2));
     expect(requestCount(urls, '/trace/lots/401')).toBe(1);
   });
@@ -1247,7 +1247,7 @@ describe('Lot Status 화면 — 탭 통합(2026-12-08)', () => {
     ]);
     const user = userEvent.setup();
     const detail = await screen.findByRole('region', { name: 'LOT 상세' });
-    const line = await within(detail).findByRole('group', { name: '상태 전이 준비' });
+    const line = await within(detail).findByRole('group', { name: '상태 변경 준비' });
 
     expect(within(line).getByText('상태 변경')).toBeVisible();
     expect(
@@ -1284,7 +1284,7 @@ describe('Lot Status 화면 — 탭 통합(2026-12-08)', () => {
     const detail = await screen.findByRole('region', { name: 'LOT 상세' });
 
     expect(await within(detail).findByText('SAMPLE-LOT-001')).toBeVisible();
-    expect(within(detail).queryByRole('group', { name: '상태 전이 준비' })).toBeNull();
+    expect(within(detail).queryByRole('group', { name: '상태 변경 준비' })).toBeNull();
     expect(urls.some((url) => url.pathname === '/quality/lot-status-transitions')).toBe(false);
   });
 
@@ -1362,7 +1362,9 @@ describe('Lot Status 화면 — 탭 통합(2026-12-08)', () => {
     await pickDate(user, screen.getByLabelText('변경 시작일'), '2026-12-01');
     const search = screen.getByRole('button', { name: '조회' });
     expect(search).toBeDisabled();
-    expect(screen.getByRole('alert')).toHaveTextContent('변경 시작일과 종료일을 모두 고르세요.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      '변경 시작일과 종료일을 모두 선택해 주세요.',
+    );
 
     await pickDate(user, screen.getByLabelText('변경 종료일'), '2026-12-08');
     expect(search).toBeEnabled();
@@ -1409,14 +1411,14 @@ describe('Lot Status 화면 — 분할 LOT (008)', () => {
       within(split).getByRole('button', { name: 'SAMPLE-ITEM-01|1000|260820|100330|0001' }),
     ).toBeVisible();
     expect(
-      within(split).getByRole('button', { name: '부분 출고로 원래 LOT 에서 떼어 낸 LOT 입니다.' }),
+      within(split).getByRole('button', { name: '부분 출고로 원래 LOT에서 분할한 LOT입니다.' }),
     ).toBeInTheDocument();
     expect(
-      within(split).queryByText('부분 출고로 원래 LOT 에서 떼어 낸 LOT 입니다.'),
+      within(split).queryByText('부분 출고로 원래 LOT에서 분할한 LOT입니다.'),
     ).not.toBeInTheDocument();
     expect(within(split).getByText('분할 수량')).toBeVisible();
     expect(within(split).getByText('2026-11-17 08:40')).toBeVisible();
-    expect(within(split).getByText('GI-SYN-0003 · 라인 1')).toBeVisible();
+    expect(within(split).getByText('GI-SYN-0003, 1행')).toBeVisible();
   });
 
   it('분할 LOT 이 나온 원래 LOT 의 투입 이력은 안내문 대신 「투입 LOT」 열을 둔다', async () => {
@@ -1481,13 +1483,13 @@ describe('Lot Status 화면 — 생산 LOT 분리 (013)', () => {
     expect(within(detail).getByText('PDA 확인 전')).toBeVisible();
     expect(
       within(split).getByRole('button', {
-        name: '생산 LOT 분리로 원래 LOT 에서 떼어 낸 LOT 입니다.',
+        name: '생산 LOT 분리로 원래 LOT에서 분리한 LOT입니다.',
       }),
     ).toBeVisible();
     expect(within(split).getByText('분리 수량')).toBeVisible();
     expect(within(split).getByText('2026-11-20 09:12, POP-FG-01, W0021')).toBeVisible();
     expect(within(split).getByText('FG · FG-A-01')).toBeVisible();
-    expect(within(split).getByText('아직. 확인 전에는 출하 피킹이 되지 않습니다')).toBeVisible();
+    expect(within(split).getByText('확인 전이라 출하 피킹할 수 없습니다')).toBeVisible();
     expect(within(split).getByText('WO-SYN-0012 (원래 LOT)')).toBeVisible();
     expect(within(split).queryByText('분할 출고')).toBeNull();
   });

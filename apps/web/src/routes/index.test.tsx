@@ -825,7 +825,7 @@ describe('appRouter — IQC 수입검사·판정의 진입 경로', () => {
   });
 });
 
-describe('appRouter — Lot Status 현황·변경이력 조회의 진입 경로', () => {
+describe('appRouter — LOT 현황 조회의 진입 경로', () => {
   it('품질 관리의 LOT 상태 묶음 줄이 화면 주소를 가리킨다', () => {
     expect(sidebarHrefs()).toContain('/quality/lot-status');
 
@@ -916,7 +916,7 @@ describe('appRouter — 의심자재 등록의 진입 경로', () => {
   });
 });
 
-describe('appRouter — 검사실적·검사결과 조회의 진입 경로', () => {
+describe('appRouter — 검사 결과 조회의 진입 경로', () => {
   it('품질관리 메뉴의 검사 실적·결과 줄을 키보드로 열면 첫 탭(검사실적)이 선다', async () => {
     const user = userEvent.setup();
     renderRoutedApp('/quality/suspicious-material-hold', [
@@ -939,7 +939,7 @@ describe('appRouter — 검사실적·검사결과 조회의 진입 경로', () 
       '/quality/defect-analysis',
     );
     expect(
-      screen.queryByRole('heading', { level: 1, name: '검사실적·검사결과 조회' }),
+      screen.queryByRole('heading', { level: 1, name: '검사 결과 조회' }),
     ).not.toBeInTheDocument();
   });
 

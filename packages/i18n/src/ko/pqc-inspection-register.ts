@@ -5,16 +5,16 @@ export const pqcInspectionRegister = {
   queue: {
     heading: '검사 의뢰',
     caption: 'PQC 검사 의뢰 목록',
-    pendingOnly: '대기·진행만 보기',
+    pendingOnly: '대기 및 진행 건만 보기',
     empty: '조회된 검사 의뢰가 없습니다.',
-    emptyHint: '검색 조건을 변경하거나 필터를 초기화하세요.',
+    emptyHint: '조회 조건을 변경하거나 초기화해 주세요.',
     unavailable: '목록을 표시할 수 없습니다.',
     loading: 'PQC 검사 의뢰를 불러오는 중입니다.',
   },
 
   detail: {
     paneLabel: '검사 입력',
-    nothingSelected: '왼쪽 목록에서 검사할 의뢰를 고르세요.',
+    nothingSelected: '목록에서 검사할 의뢰를 선택해 주세요.',
     sectionTitle: '검사 기본 정보',
     backToList: '← 목록',
   },
@@ -28,8 +28,8 @@ export const pqcInspectionRegister = {
     workOrder: '작업지시 검색',
     workOrderPlaceholder: '작업지시를 입력하세요',
     workOrderNotFound: '일치하는 작업지시가 없습니다.',
-    workOrderAmbiguous: '여러 작업지시가 맞습니다. 번호를 정확히 입력하세요.',
-    workOrderFailed: '작업지시를 찾지 못했습니다. 다시 조회하세요.',
+    workOrderAmbiguous: '해당하는 작업지시가 여러 건입니다. 작업지시 번호를 정확히 입력해 주세요.',
+    workOrderFailed: '작업지시를 불러오지 못했습니다. 다시 조회해 주세요.',
     lotNoRequest: '이 LOT 의 작업지시에 대기 중인 공정검사 의뢰가 없습니다.',
     keyword: '의뢰번호 검색',
     keywordPlaceholder: '의뢰번호를 입력하세요',
@@ -53,12 +53,11 @@ export const pqcInspectionRegister = {
     quantityBox: '검사 수량',
     judgmentBox: '종합 판정',
     autoResult: '자동 판정 결과',
-    noProductionResult: '생산 실적이 없으므로 판정할 수 없습니다.',
-    noStandardNote:
-      '이 의뢰에는 검사기준이 등록되어 있지 않습니다. 필요 시 검사 내용을 입력하세요.',
+    noProductionResult: '생산 실적이 없어 판정할 수 없습니다.',
+    noStandardNote: '이 의뢰에는 검사 기준이 없습니다. 필요하면 검사 내용을 입력해 주세요.',
     remarksPlaceholder: '검사 내용을 입력하세요.',
     fileUnlocked:
-      '첨부 파일이 있어 검사 항목을 다 판정하지 않아도 확정할 수 있습니다. 입력한 항목만 저장됩니다.',
+      '첨부 파일이 있어 검사 항목을 모두 판정하지 않아도 확정할 수 있습니다. 입력한 항목만 저장됩니다.',
     fileRequired: '검사 항목을 모두 입력하거나, 파일을 첨부해야 확정할 수 있습니다.',
     requestFile: '검사 건 전체',
     summary: {
@@ -92,9 +91,9 @@ export const pqcInspectionRegister = {
       autoJudgment: '자동 판정',
       judgmentShort: { ACCEPTED: 'OK', REJECTED: 'NG' } as Record<string, string>,
       valueLabel: (item: string, sampleNo: number): string =>
-        `${item} ${String(sampleNo)}회차 측정 결과`,
+        `${item} 시료 ${String(sampleNo)} 측정 결과`,
       judgmentLabel: (item: string, sampleNo: number): string =>
-        `${item} ${String(sampleNo)}회차 판정`,
+        `${item} 시료 ${String(sampleNo)} 판정`,
       tolerance: (value: number, delta: number): string => `${value} ± ${delta}`,
       target: (value: number): string => `기준값 ${value}`,
       withTarget: (limits: string, value: number): string => `${limits} (기준값 ${value})`,
@@ -102,7 +101,7 @@ export const pqcInspectionRegister = {
     quantity: {
       heading: '검사 수량 입력',
       targetQty: '총 검사량',
-      round: (round: number): string => `${String(round)}회차`,
+      round: (round: number): string => `${String(round)}차`,
       inspectedQty: '검사 수량',
       accepted: '합격량',
       rejected: '불합격량',
@@ -120,7 +119,7 @@ export const pqcInspectionRegister = {
     },
     actions: {
       confirm: '판정 확정',
-      confirmNote: '판정 확정 후 수정이 불가합니다.',
+      confirmNote: '판정을 확정한 뒤에는 수정할 수 없습니다.',
       confirmed: '판정이 확정되어 수정할 수 없습니다.',
     },
     results: {
@@ -129,7 +128,7 @@ export const pqcInspectionRegister = {
       heading: (count: number): string => `검사 결과 ${String(count)}건`,
       add: '검사 결과 추가',
       columns: {
-        round: '검사 회차',
+        round: '차수',
         judgment: '판정',
         inspectedQty: '검사 수량',
         accepted: '합격',
@@ -138,9 +137,9 @@ export const pqcInspectionRegister = {
         inspectedAt: '검사일시',
         inspector: '검사자',
       },
-      round: (round: number): string => `${String(round)}회차`,
+      round: (round: number): string => `${String(round)}차`,
       empty: '등록된 검사 결과가 없습니다.',
-      needResult: '검사 결과를 먼저 추가하세요.',
+      needResult: '검사 결과를 먼저 추가해 주세요.',
     },
     drawer: {
       infoBox: '검사 정보',

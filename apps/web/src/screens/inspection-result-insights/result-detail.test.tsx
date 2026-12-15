@@ -194,13 +194,13 @@ describe('검사 결과 상세(오른쪽 창)', () => {
     );
     expect(within(dialog).getByRole('tab', { name: '처리 이력' })).toBeInTheDocument();
     expect(within(dialog).getByText('검사 공정')).toBeInTheDocument();
-    const table = await within(dialog).findByRole('table', { name: '검사 측정치' });
+    const table = await within(dialog).findByRole('table', { name: '검사 측정값' });
     expect(within(table).getByText('합성 치수')).toBeInTheDocument();
     expect(within(table).getByText('12.07')).toBeInTheDocument();
     expect(within(table).queryByText('검교정 만료')).not.toBeInTheDocument();
     expect(within(table).getByRole('columnheader', { name: '측정 일시' })).toBeInTheDocument();
     expect(
-      within(dialog).queryByRole('combobox', { name: '교정 상태 필터' }),
+      within(dialog).queryByRole('combobox', { name: '교정 상태' }),
     ).not.toBeInTheDocument();
     expect(
       within(dialog).queryByRole('button', { name: '측정 결과 보기' }),

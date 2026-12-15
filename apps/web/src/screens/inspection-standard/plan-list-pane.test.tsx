@@ -87,13 +87,15 @@ describe('PlanListPane — 목록 표시', () => {
 
     expect(screen.getByText('불러오지 못했습니다')).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.queryByText('등록된 검사기준이 없습니다')).not.toBeInTheDocument();
+    expect(screen.queryByText('등록된 검사 기준이 없습니다')).not.toBeInTheDocument();
   });
 
   it('불러오는 중에는 표 대신 진행 안내를 낸다', () => {
     renderPane({ plans: [], isLoading: true });
 
-    expect(screen.getByRole('status', { name: '검사기준 목록을 불러오는 중' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('status', { name: '검사 기준 목록을 불러오는 중' }),
+    ).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 });
@@ -113,8 +115,8 @@ describe('PlanListPane — 0건 안내', () => {
       pageView: toPageView({ page: 1, size: 50, total: 0 }, 0),
     });
 
-    expect(screen.getByText('조건에 맞는 검사기준이 없습니다')).toBeInTheDocument();
-    expect(screen.queryByText('등록된 검사기준이 없습니다')).not.toBeInTheDocument();
+    expect(screen.getByText('조건에 맞는 검사 기준이 없습니다')).toBeInTheDocument();
+    expect(screen.queryByText('등록된 검사 기준이 없습니다')).not.toBeInTheDocument();
   });
 });
 

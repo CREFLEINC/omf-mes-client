@@ -79,7 +79,7 @@ describe('toMeasurementRows', () => {
   });
 });
 
-describe('isOutOfSpec — 규격 밖 판정', () => {
+describe('isOutOfSpec — 규격 이탈 판정', () => {
   const rowWith = (
     spec: { lower: number | null; upper: number | null },
     numericValue: number | null,
@@ -124,11 +124,11 @@ describe('isOutOfSpec — 규격 밖 판정', () => {
     expect(isOutOfSpec(rowWith({ lower: 1, upper: 10 }, 10))).toBe(false);
   });
 
-  it('아직 재지 않은 줄은 규격 밖이 아니다', () => {
+  it('아직 재지 않은 줄은 규격 이탈이 아니다', () => {
     expect(isOutOfSpec(rowWith({ lower: 1, upper: 10 }, null))).toBe(false);
   });
 
-  it('숫자가 아닌 측정치는 규격 밖이 아니다 — 없는 규격을 어겼다고 말하지 않는다', () => {
+  it('숫자가 아닌 측정치는 규격 이탈이 아니다 — 없는 규격을 어겼다고 말하지 않는다', () => {
     const row = rowWith({ lower: 1, upper: 10 }, 5);
     const textRow: MeasurementRow = {
       ...row,
@@ -138,7 +138,7 @@ describe('isOutOfSpec — 규격 밖 판정', () => {
     expect(isOutOfSpec(textRow)).toBe(false);
   });
 
-  it('규격 밖이어도 판정을 바꾸지 않는다 — 저장된 판정이 그대로 남는다', () => {
+  it('규격 이탈이어도 판정을 바꾸지 않는다 — 저장된 판정이 그대로 남는다', () => {
     const row = rowWith({ lower: 1, upper: 10 }, 99);
 
     expect(isOutOfSpec(row)).toBe(true);

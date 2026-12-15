@@ -8,7 +8,7 @@ export const iqcResultLabel = (result: IqcResultRef): string =>
   t.resultChip(
     result.seqNo,
     result.overallJudgmentCode === null
-      ? '—'
+      ? t.noJudgment
       : (t.judgment[result.overallJudgmentCode] ?? result.overallJudgmentCode),
     result.defectSummary === undefined ||
       result.defectSummary === null ||

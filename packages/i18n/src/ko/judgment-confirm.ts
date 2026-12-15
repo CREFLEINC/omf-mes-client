@@ -26,9 +26,9 @@ export const judgmentConfirm = {
     pending: '변경 없음',
     unknown: '변경',
   },
-  applyHeading: '확정 시 적용 사항',
+  applyHeading: '확정하면 바뀌는 내용',
   irreversible:
-    '확정 후 판정은 수정하거나 취소할 수 없습니다. 변경이 필요한 경우 재검사를 진행해야 합니다.',
+    '확정한 판정은 수정하거나 취소할 수 없습니다. 판정을 바꾸려면 재검사를 진행해 주세요.',
   back: '취소',
   confirm: '판정 확정',
 } as const;

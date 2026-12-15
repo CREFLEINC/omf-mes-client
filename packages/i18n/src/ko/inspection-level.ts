@@ -15,7 +15,7 @@ export const inspectionLevel = {
     reason: '사유',
     reasonPlaceholder: '사유를 입력하세요(선택)',
     duplicate:
-      '이미 검사 수준을 지정한 품목입니다. 검사 기준 관리에서 이 품목의 IQC 기준을 열고 「기본 정보 수정」으로 바꿔 주세요.',
+      '이미 검사 수준을 지정한 품목입니다. 검사 기준 관리에서 이 품목의 IQC 기준을 열어 기본 정보 수정에서 변경해 주세요.',
   },
 
   history: {
@@ -32,6 +32,6 @@ export const inspectionLevel = {
     loading: '변경 이력을 불러오는 중입니다.',
     loadFailed: '변경 이력을 불러오지 못했습니다.',
     acceptStreak: (count: number) => `${String(count)} LOT 연속 합격`,
-    rejected: (requestNo: string) => `불합격 — 의뢰 ${requestNo}`,
+    rejected: (requestNo: string) => `불합격 (검사 의뢰 ${requestNo})`,
   },
 };

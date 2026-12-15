@@ -177,7 +177,7 @@ const valueOf = (region: HTMLElement, label: string): string =>
   within(region).getAllByText(label, { selector: 'dt' })[0]?.nextElementSibling?.textContent ?? '';
 
 describe('W-03-01 반제품 수량 상자 · 수량 이력(피처 018)', () => {
-  it('US1-4·FR-019 실적 · 투입(길별) · 옛 자동 연결 · 조정 · 남은, 생산 공정에 W/O 번호(LOT 상세가 실음)', async () => {
+  it('US1-4·FR-019 실적 · 투입(길별) · 이전 자동 연결 · 조정 · 남은, 생산 공정에 W/O 번호(LOT 상세가 실음)', async () => {
     const api = render();
 
     const region = await box();
@@ -193,7 +193,7 @@ describe('W-03-01 반제품 수량 상자 · 수량 이력(피처 018)', () => {
     expect(api.paths).not.toContain('/production/work-orders/9401');
   });
 
-  it('옛 자동 연결 · 예전 투입이 있으면 그 줄 값과 안내를 보인다', async () => {
+  it('이전 자동 연결 · 이전 투입이 있으면 그 줄 값과 안내를 보인다', async () => {
     render({
       lot: {
         lotNo: 'SYN-WIP-S0',
@@ -277,7 +277,7 @@ describe('W-03-01 반제품 조정(피처 018)', () => {
     expect(within(first).getByText('포장 중 파손')).toBeVisible();
   });
 
-  it('US3-2 줄이기는 남은까지 · 늘리기는 앞서 줄인 만큼까지 — 넘으면 칸 아래 문구 · 단추 잠김', async () => {
+  it('US3-2 감소는 남은까지 · 늘리기는 앞서 줄인 만큼까지 — 넘으면 칸 아래 문구 · 단추 잠김', async () => {
     const user = userEvent.setup();
     render();
 
@@ -297,7 +297,7 @@ describe('W-03-01 반제품 조정(피처 018)', () => {
     expect(within(dialog).getByRole('button', { name: a.submit })).toBeDisabled();
   });
 
-  it('US3-2 그 사이 서버가 409 「남은 수량을 넘습니다 (남은 n)」로 막으면 수량 칸 아래에 보인다', async () => {
+  it('US3-2 그 사이 서버가 409 「남은 수량보다 많습니다 (남은 수량 n)」로 막으면 수량 칸 아래에 보인다', async () => {
     const user = userEvent.setup();
     const api = render({
       reject: {
@@ -308,7 +308,7 @@ describe('W-03-01 반제품 조정(피처 018)', () => {
               scope: 'field',
               field: 'adjustQty',
               code: 'WIP_QTY_EXCEEDED',
-              message: '남은 수량을 넘습니다 (남은 10)',
+              message: '남은 수량보다 많습니다 (남은 수량 10)',
             },
           ],
           meta: { limitQty: 10 },
@@ -327,7 +327,7 @@ describe('W-03-01 반제품 조정(피처 018)', () => {
     );
     await user.click(within(dialog).getByRole('button', { name: a.submit }));
 
-    expect(await within(dialog).findByText('남은 수량을 넘습니다 (남은 10)')).toBeVisible();
+    expect(await within(dialog).findByText('남은 수량보다 많습니다 (남은 수량 10)')).toBeVisible();
     expect(api.posts).toHaveLength(1);
   });
 

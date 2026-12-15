@@ -22,7 +22,7 @@ describe('PlanActionBanner', () => {
     );
 
     expect(
-      screen.getByText('승인은 확정된 버전이 있어야 할 수 있습니다. 버전을 먼저 확정하세요.'),
+      screen.getByText('확정된 버전이 있어야 승인할 수 있습니다. 버전을 먼저 확정해 주세요.'),
     ).toBeInTheDocument();
   });
 
@@ -37,7 +37,7 @@ describe('PlanActionBanner', () => {
     );
 
     expect(
-      screen.getByText('확정은 검사 항목을 1건 이상 저장해야 할 수 있습니다.'),
+      screen.getByText('검사 항목을 1건 이상 저장해야 확정할 수 있습니다.'),
     ).toBeInTheDocument();
   });
 
@@ -58,7 +58,7 @@ describe('PlanActionBanner', () => {
     );
 
     expect(
-      screen.getByText('승인은 확정된 버전이 있어야 할 수 있습니다. 버전을 먼저 확정하세요.'),
+      screen.getByText('확정된 버전이 있어야 승인할 수 있습니다. 버전을 먼저 확정해 주세요.'),
     ).toBeInTheDocument();
     expect(screen.queryByText('확정 버전이 없습니다.')).not.toBeInTheDocument();
   });

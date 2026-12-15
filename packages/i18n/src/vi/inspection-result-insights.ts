@@ -2,7 +2,7 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const inspectionResultInsights: Translated<typeof ko.inspectionResultInsights> = {
-  title: 'Tra cứu thực hiện · kết quả kiểm tra',
+  title: 'Tra cứu kết quả kiểm tra',
   breadcrumbRoot: 'Chất lượng',
   inspectionTypes: {
     IQC: 'Kiểm tra đầu vào',
@@ -34,7 +34,7 @@ export const inspectionResultInsights: Translated<typeof ko.inspectionResultInsi
     calibrationOnly: 'Chỉ hết hạn hiệu chuẩn',
     calibrationExclude: 'Trừ hết hạn hiệu chuẩn',
     finalRoundOnly: 'Chỉ lần cuối',
-    allRounds: 'Tất cả các lần',
+    allRounds: 'Gồm kiểm tra lại',
     periodRequired: 'Hãy chọn khoảng thời gian tra cứu.',
     periodReversed: 'Ngày kết thúc không được sớm hơn ngày bắt đầu.',
     periodPair: 'Hãy chọn cả ngày bắt đầu và ngày kết thúc.',
@@ -48,10 +48,9 @@ export const inspectionResultInsights: Translated<typeof ko.inspectionResultInsi
     basis: 'Cơ sở tổng hợp',
     blockedPeriod: 'Hãy nhập khoảng thời gian tra cứu hoặc số LOT.',
     blockedPending: 'Đang xác nhận tên của điều kiện tra cứu',
-    blockedPendingDescription: 'Chưa chuẩn bị xong thì chưa gửi yêu cầu tra cứu.',
+    blockedPendingDescription: 'Kết quả kiểm tra sẽ hiển thị sau giây lát.',
     blockedInvalid: 'Điều kiện ngày hoặc mã trên địa chỉ không hợp lệ',
-    blockedInvalidDescription:
-      'Hãy kiểm tra ngày rồi tra cứu lại bằng mã loại kiểm tra · đánh giá đã sẵn sàng.',
+    blockedInvalidDescription: 'Hãy chọn lại thời gian, loại kiểm tra và đánh giá rồi tra cứu.',
     detailPane: 'Chi tiết kết quả kiểm tra',
     pickResult: 'Hãy chọn kết quả kiểm tra.',
     pickResultHint: 'Chọn một kết quả trong danh sách để xem chi tiết.',
@@ -104,8 +103,7 @@ export const inspectionResultInsights: Translated<typeof ko.inspectionResultInsi
       'Mẫu số của tỷ lệ lỗi là số lượng kiểm tra và có thể khác với hiệu suất sản xuất.',
     calibrationExpiredIncluded: (label: string, count: number): string =>
       `${String(count)} mục đo bằng thiết bị hết hạn hiệu chuẩn của ${label} đang nằm trong tổng hợp mặc định.`,
-    calibrationExpiredDetail:
-      'Tra cứu mặc định không tự động loại các mục đo bằng thiết bị hết hạn hiệu chuẩn.',
+    calibrationExpiredDetail: 'Có thể xem riêng các kết quả đo bằng thiết bị hết hạn hiệu chuẩn.',
     viewCalibrationExpired: 'Xem riêng phần hết hạn hiệu chuẩn',
   },
   trend: {

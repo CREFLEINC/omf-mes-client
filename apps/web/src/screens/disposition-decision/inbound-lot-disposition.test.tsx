@@ -152,7 +152,7 @@ describe('W-03-10 입하 LOT 단위 처분', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByLabelText(t.concession.validFrom, { exact: false })).toBeInTheDocument();
     expect(
-      screen.getByText('저장하면 자재 관리 LOT 3개에 모두 ‘특채’ 판정이 적용됩니다.'),
+      screen.getByText('저장하면 자재 관리 LOT 3개에 모두 특채 판정이 적용됩니다.'),
     ).toBeInTheDocument();
     await user.type(screen.getByLabelText(t.form.reasonLabel), '합성 특채 사유');
     await saveAndConfirm(user);

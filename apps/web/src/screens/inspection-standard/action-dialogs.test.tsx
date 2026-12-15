@@ -74,8 +74,8 @@ describe('VersionTransitionDialog — 문면 잣대', () => {
     renderVersionTransition();
 
     const description = t.dialog.confirmDescription;
-    const lockAt = description.indexOf('고칠 수 없습니다');
-    const nextAt = description.indexOf('새 버전');
+    const lockAt = description.indexOf('수정할 수 없습니다');
+    const nextAt = description.indexOf('신규 버전');
 
     expect(screen.getByRole('dialog', { name: t.dialog.confirmTitle })).toBeInTheDocument();
     expect(screen.getByText(description)).toBeInTheDocument();
@@ -94,7 +94,7 @@ describe('VersionTransitionDialog — 문면 잣대', () => {
     expect(screen.getByText(t.dialog.obsoleteQuestion)).toBeInTheDocument();
     expect(screen.getByText(description)).toBeInTheDocument();
     expect(description).toContain('새 검사에 적용되지 않습니다');
-    expect(description).toContain('기존 데이터는 유지되며');
+    expect(description).toContain('기존 검사 기록은 유지되며');
     expect(screen.getByRole('button', { name: t.actions.obsolete })).toBeInTheDocument();
   });
 
@@ -162,7 +162,7 @@ describe.each([
 
 describe('검사기준 상태 변경 — 결과 문면 잣대', () => {
   it.each([
-    ['사용 중지', t.result.deactivated, '검사기준', '중지'],
+    ['사용 중지', t.result.deactivated, '검사 기준', '중지'],
     ['확정', t.result.confirmed, '버전', '확정'],
     ['사용 중지', t.result.obsoleted, '버전', '사용 중지'],
     ['재사용', t.result.reactivated, '버전', '재사용'],

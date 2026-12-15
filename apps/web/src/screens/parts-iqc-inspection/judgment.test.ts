@@ -226,7 +226,7 @@ describe('입력 되돌리기·다시 실행', () => {
 });
 
 describe('치수 줄의 형편 (참고: omf-dx-vina 수입검사)', () => {
-  it('벗어난 시료가 c 를 넘으면 덜 적었어도 규격 밖 · 안 적었으면 미입력 · 덜 적으면 덜 적음 · 다 적으면 완료', async () => {
+  it('벗어난 시료가 c 를 넘으면 덜 적었어도 규격 이탈 · 안 적었으면 미입력 · 덜 적으면 덜 적음 · 다 적으면 완료', async () => {
     const { rowStateOf } = await import('./measurement-table');
     expect(rowStateOf(2, 5, 1, 0)).toBe('err');
     expect(rowStateOf(2, 5, 1, 1)).toBe('wait');
@@ -256,7 +256,7 @@ describe('AQL 불량 수 ↔ 측정 줄', () => {
 });
 
 describe('defectItemCountOf (#504 「불량 항목」 표시)', () => {
-  it('NG 로 판정된 항목 수를 센다 — 규격 밖 시료가 여럿이어도 항목 1개는 1', () => {
+  it('NG 로 판정된 항목 수를 센다 — 규격 이탈 시료가 여럿이어도 항목 1개는 1', () => {
     const input = {
       inspectedQty: 10,
       dimensions: [

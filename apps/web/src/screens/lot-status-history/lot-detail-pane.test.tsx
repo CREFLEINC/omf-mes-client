@@ -63,7 +63,7 @@ const render = (lot: Record<string, unknown>) => {
 const fields = async () => screen.findByLabelText(t.detail.attributes);
 
 describe('W-03-01 LOT 상세 — 공정 반제품(피처 016)', () => {
-  it('US1-1 반제품 LOT 은 유형 칩 「반제품」과 생산 공정 · 남은 투입 가능 두 줄을 보인다', async () => {
+  it('US1-1 반제품 LOT 은 유형 칩 「반제품」과 생산 공정 · 투입 가능 수량 두 줄을 보인다', async () => {
     render({
       lotTypeCode: 'WIP',
       producedOperation: {

@@ -107,7 +107,7 @@ describe('FR-035 W-03-01 LOT 현황 — 입하 LOT 칸 · 거르기', () => {
     expect(
       await within(table).findByRole('button', { name: t.current.filterInboundLot(IL_NO) }),
     ).toHaveTextContent(IL_NO);
-    expect(within(table).getAllByRole('button', { name: /^입하 LOT .+로 거르기$/ })).toHaveLength(
+    expect(within(table).getAllByRole('button', { name: /^입하 LOT .+만 보기$/ })).toHaveLength(
       1,
     );
     expect(

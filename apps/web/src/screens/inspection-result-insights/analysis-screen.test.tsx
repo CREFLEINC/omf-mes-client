@@ -167,7 +167,7 @@ describe('불량 분석 탭', () => {
 
     const list = await screen.findByRole('table', { name: '불량코드 분포' });
     expect(within(list).getAllByRole('row')).toHaveLength(2);
-    expect(screen.getByText('불량을 선택하세요.')).toBeInTheDocument();
+    expect(screen.getByText('불량을 선택해 주세요.')).toBeInTheDocument();
 
     await user.click(within(list).getByRole('button', { name: '스크래치' }));
     const detail = screen.getByRole('region', { name: '불량 기록' });
@@ -286,7 +286,7 @@ describe('불량 분석 탭', () => {
 
     await user.click(info);
     expect(screen.getByRole('tooltip')).toHaveTextContent(
-      '같은 불량이 공정마다 따로 기록될 수 있습니다',
+      '같은 불량이 공정마다 집계되어',
     );
     await user.click(info);
     expect(screen.queryByRole('tooltip')).toBeNull();
@@ -302,7 +302,7 @@ describe('불량 분석 탭', () => {
       },
     );
 
-    expect(await screen.findByText('수입검사는 불량 분포를 따로 볼 수 없습니다.')).toBeVisible();
+    expect(await screen.findByText('수입검사는 불량 분포를 제공하지 않습니다.')).toBeVisible();
     await screen.findByRole('button', { name: '2026-08-01 불량률 10%' });
     expect(calls.some((url) => url.pathname === '/quality/defect-records/distribution')).toBe(
       false,

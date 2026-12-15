@@ -196,7 +196,7 @@ describe('VersionFormPane — 상태 잠금', () => {
     expect(screen.queryByLabelText('적용 시작일')).toBeNull();
     expect(screen.getByLabelText('AQL')).toBeDisabled();
     expect(
-      screen.getByText('확정된 버전은 고칠 수 없습니다. 바꾸려면 「신규 버전 발행」을 누르세요.'),
+      screen.getByText('확정된 버전은 수정할 수 없습니다. 수정하려면 신규 버전을 발행해 주세요.'),
     ).toBeInTheDocument();
   });
 
@@ -205,7 +205,7 @@ describe('VersionFormPane — 상태 잠금', () => {
 
     expect(
       screen.getByText(
-        '사용 중지된 버전은 고칠 수 없습니다. 바꾸려면 「신규 버전 발행」을 누르세요.',
+        '사용 중지된 버전은 수정할 수 없습니다. 수정하려면 신규 버전을 발행해 주세요.',
       ),
     ).toBeInTheDocument();
   });

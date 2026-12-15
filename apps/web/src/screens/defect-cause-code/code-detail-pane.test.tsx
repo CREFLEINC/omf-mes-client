@@ -50,7 +50,7 @@ const renderPane = (overrides: Partial<CodeDetailPaneProps> = {}) => {
 };
 
 describe('CodeDetailPane — 격자 표 (2026-12-09)', () => {
-  it('상세 코드는 코드 · 구분 · 사용 유무 · 이름 · 상위 대분류 · 한국어명 · 베트남어명 · 사용된 기록을 낸다', () => {
+  it('상세 코드는 코드 · 구분 · 사용 유무 · 이름 · 상위 대분류 · 한국어명 · 베트남어명 · 사용 건수를 낸다', () => {
     renderPane();
 
     const grid = screen.getByLabelText('불량코드 상세');
@@ -62,7 +62,7 @@ describe('CodeDetailPane — 격자 표 (2026-12-09)', () => {
       '상위 대분류',
       '한국어명',
       '베트남어명',
-      '사용된 기록',
+      '사용 건수',
     ]) {
       expect(within(grid).getByText(label)).toBeInTheDocument();
     }
@@ -126,7 +126,7 @@ describe('CodeDetailPane — 대분류의 하위 코드 표', () => {
 
     const section = screen.getByRole('region', { name: '하위 코드' });
     expect(within(section).getByText('Xước mặt')).toBeInTheDocument();
-    expect(within(section).getByText('2곳')).toBeInTheDocument();
+    expect(within(section).getByText('2개')).toBeInTheDocument();
     await user.click(within(section).getByRole('button', { name: 'DF-11' }));
 
     expect(props.onPickChild).toHaveBeenCalledWith(1002);
@@ -157,10 +157,10 @@ describe('CodeDetailPane — 상세 코드의 연결 공정 (읽기만)', () => 
     });
 
     const section = screen.getByRole('region', { name: '연결 공정' });
-    expect(within(section).getByText('2곳')).toBeInTheDocument();
+    expect(within(section).getByText('2개')).toBeInTheDocument();
     expect(within(section).getByText('INJECTION')).toBeInTheDocument();
     expect(within(section).queryByRole('checkbox')).toBeNull();
-    await user.click(within(section).getByRole('button', { name: '공정 연결 탭에서 바꾸기' }));
+    await user.click(within(section).getByRole('button', { name: '공정 연결 탭에서 변경' }));
 
     expect(props.onGoMapping).toHaveBeenCalled();
   });

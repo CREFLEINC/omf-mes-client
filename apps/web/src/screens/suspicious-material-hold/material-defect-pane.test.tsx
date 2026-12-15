@@ -178,7 +178,7 @@ describe('MaterialDefectPane (W-03-03)', () => {
     expect(await screen.findByText('PLOT-90')).toBeInTheDocument();
     expect(screen.getByText('WO-41')).toBeInTheDocument();
     expect(
-      screen.getByText('작업지시 기준으로 조회한 LOT이며, 실제 자재 투입 내역과 다를 수 있습니다.'),
+      screen.getByText('작업지시 기준으로 조회한 LOT이라 실제 자재 투입 내역과 다를 수 있습니다.'),
     ).toBeInTheDocument();
   });
 
@@ -232,7 +232,7 @@ describe('MaterialDefectPane (W-03-03)', () => {
 
     const submit = screen.getByRole('button', { name: '불량 등록' });
     expect(submit).toBeDisabled();
-    expect(submit.getAttribute('title')).toMatch(/^MLOT-8101 · /);
+    expect(submit.getAttribute('title')).toMatch(/^MLOT-8101: /);
   });
 
   it('목록에 단위가 없으면 LOT 상세의 단위로 불량을 기록한다', async () => {
@@ -253,7 +253,7 @@ describe('MaterialDefectPane (W-03-03)', () => {
     await fillRow(user, '2');
 
     const submit = screen.getByRole('button', { name: '불량 등록' });
-    await waitFor(() => expect(submit.getAttribute('title')).toBe(`MLOT-8101 · ${t.blocked.uom}`));
+    await waitFor(() => expect(submit.getAttribute('title')).toBe(`MLOT-8101: ${t.blocked.uom}`));
     expect(submit).toBeDisabled();
   });
 
@@ -275,13 +275,13 @@ describe('MaterialDefectPane (W-03-03)', () => {
     });
   });
 
-  it('기록이 성공하면 줄을 비우고 「등록 완료 · 1건」을 보인다', async () => {
+  it('기록이 성공하면 줄을 비우고 「등록 완료 1건」을 보인다', async () => {
     const user = userEvent.setup();
     const { writes } = renderPane([LOT]);
     await fillRow(user, '5', 'MLOT-8101', '찍힘');
     await confirmDefect(user);
 
-    await waitFor(() => expect(screen.getByText('등록 완료 · 1건')).toBeVisible());
+    await waitFor(() => expect(screen.getByText('등록 완료 1건')).toBeVisible());
     expect(screen.getByRole('textbox', { name: 'MLOT-8101 불량 수량' })).toHaveValue('');
     expect(await screen.findByText('등록되었습니다.')).toBeInTheDocument();
     expect(await writes[0]?.clone().json()).toMatchObject({ defectDescription: '찍힘' });
@@ -307,7 +307,7 @@ describe('MaterialDefectPane (W-03-03)', () => {
         expect.objectContaining({ lotId: 8102, defectQty: 3 }),
       ]),
     );
-    await waitFor(() => expect(screen.getAllByText('등록 완료 · 1건')).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByText('등록 완료 1건')).toHaveLength(2));
     expect(await screen.findAllByText('등록되었습니다.')).toHaveLength(1);
     expect(screen.getByRole('button', { name: '불량 등록' })).toBeDisabled();
   });
@@ -337,7 +337,7 @@ describe('MaterialDefectPane (W-03-03)', () => {
     await confirmDefect(user);
 
     expect(await screen.findByText(/투입 기록이 없는 LOT 입니다\./)).toBeVisible();
-    expect(screen.queryByText('등록 완료 · 1건')).toBeNull();
+    expect(screen.queryByText('등록 완료 1건')).toBeNull();
     expect(screen.queryByText('등록되었습니다.')).toBeNull();
     expect(screen.getByRole('textbox', { name: 'MLOT-8101 불량 수량' })).toHaveValue('1');
   });
@@ -354,11 +354,11 @@ describe('MaterialDefectPane (W-03-03)', () => {
     await fillRow(user, '3', 'MLOT-8102');
     await confirmDefect(user, 2);
 
-    await waitFor(() => expect(screen.getByText('등록 완료 · 1건')).toBeVisible());
+    await waitFor(() => expect(screen.getByText('등록 완료 1건')).toBeVisible());
     expect(screen.getByRole('textbox', { name: 'MLOT-8102 불량 수량' })).toHaveValue('3');
     await confirmDefect(user, 1);
 
-    await waitFor(() => expect(screen.getAllByText('등록 완료 · 1건')).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByText('등록 완료 1건')).toHaveLength(2));
     const tries = writes.filter((request) => request.url.includes('defect-records'));
     const bodies = await Promise.all(tries.map((request) => request.clone().json()));
     const for8102 = tries.filter((_, index) => (bodies[index] as { lotId: number }).lotId === 8102);
@@ -376,7 +376,7 @@ describe('MaterialDefectPane (W-03-03)', () => {
     await fillRow(user, '2', 'MLOT-8101');
     await fillRow(user, '3', 'MLOT-8102');
     await confirmDefect(user, 2);
-    await waitFor(() => expect(screen.getByText('등록 완료 · 1건')).toBeVisible());
+    await waitFor(() => expect(screen.getByText('등록 완료 1건')).toBeVisible());
 
     await user.click(screen.getByRole('button', { name: '마지막 선택 풀기' }));
     await waitFor(() =>

@@ -37,7 +37,7 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
   groupHeaderOrphan: 'Mã không tìm được cấp trên',
   categoryWarning:
     'Cấp lớn là trục dùng chung toàn công ty. Thêm vào thì mọi hiện trường đều dùng, hãy cân nhắc kỹ.',
-  parentListProvisional: 'Danh sách cấp lớn là tạm thời, có thể thay đổi sau khi chốt.',
+  parentListProvisional: 'Chọn cấp lớn ở trên thì mã được đăng ký làm mã chi tiết bên dưới.',
   empty: {
     codeNoneTitle: 'Chưa đăng ký mã nào',
     codeNoneDescription: 'Hãy đăng ký cấp lớn đầu tiên bằng «Thêm cấp lớn».',
@@ -189,9 +189,8 @@ export const defectCauseCode: Translated<typeof ko.defectCauseCode> = {
     required: 'Đây là mục bắt buộc.',
     codeBlank: 'Mã không được chỉ gồm khoảng trắng.',
     parentSelfReference: 'Không chỉ định chính nó làm cấp trên được.',
-    parentMustBeCategory: 'Cấp trên chỉ chỉ định được cấp lớn. Phân cấp tối đa 2 bậc.',
-    parentBlockedByChildren:
-      'Có mã cấp dưới nên không chỉ định được cấp trên. Phân cấp tối đa 2 bậc.',
+    parentMustBeCategory: 'Chỉ chỉ định được cấp lớn làm mã cấp trên.',
+    parentBlockedByChildren: 'Mã có mã cấp dưới thì không chỉ định được mã cấp trên.',
   },
   deactivate: {
     title: 'Ngừng sử dụng mã lỗi',

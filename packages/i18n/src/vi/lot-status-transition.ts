@@ -2,9 +2,9 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const lotStatusTransition: Translated<typeof ko.lotStatusTransition> = {
-  title: 'Xử lý đánh giá · chuyển đổi Lot Status',
+  title: 'Thay đổi trạng thái LOT',
   breadcrumbRoot: 'Chất lượng',
-  historyLink: 'Xem lịch sử thay đổi Lot Status',
+  historyLink: 'Xem lịch sử thay đổi trạng thái LOT',
   reason: {
     holdLabel: 'Lý do tạm giữ',
     releaseLabel: 'Lý do gỡ',
@@ -92,8 +92,8 @@ export const lotStatusTransition: Translated<typeof ko.lotStatusTransition> = {
     quantityMax: (maximum: string): string =>
       `Số lượng tạm giữ phải không quá số lượng có thể tạm giữ ${maximum}.`,
     impact: {
-      title: 'Việc chuyển đổi này sẽ làm gì',
-      description: 'Hold chặn xuất kho · xuất hàng và lấy hàng của số lượng mục tiêu.',
+      title: 'Khi tạm giữ',
+      description: 'Số lượng mục tiêu bị chặn xuất kho, xuất hàng, lấy hàng.',
       targetQuantity: (quantity: string): string => `Số lượng mục tiêu: ${quantity}`,
       fullQuantity: 'Toàn bộ',
       targetLocation: (location: string): string => `Vị trí mục tiêu: ${location}`,
@@ -103,8 +103,7 @@ export const lotStatusTransition: Translated<typeof ko.lotStatusTransition> = {
       openPicking: (count: string): string => `Sẽ chặn ${count} yêu cầu đang lấy hàng.`,
       shipped: (quantity: string): string =>
         `Số lượng ${quantity} đã xuất kho sẽ không được thu hồi bởi lần chuyển đổi này.`,
-      recovery:
-        'Muốn dùng lại thì cần một lần chuyển đổi Release, và số lượng đã xuất kho sẽ không thu hồi lại được.',
+      recovery: 'Muốn dùng lại phải gỡ tạm giữ.',
     },
   },
   release: {

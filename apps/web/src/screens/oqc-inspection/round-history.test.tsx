@@ -58,7 +58,7 @@ describe('RoundHistory', () => {
     expect(steps).toHaveLength(2);
     expect(steps[0]).toHaveTextContent(confirmedRound.overallJudgmentCode ?? '');
     expect(steps[1]).toHaveTextContent(reinspectionRound.overallJudgmentCode ?? '');
-    expect(steps[0]).toHaveTextContent('합격 480 · 불합격 15 · 보류 5');
+    expect(steps[0]).toHaveTextContent('합격 480, 불합격 15, 보류 5');
   });
 
   it('수량과 확정 시각을 줄로 가른다 — 붙으면 「5확정」이 값처럼 읽힌다', () => {
@@ -76,7 +76,7 @@ describe('RoundHistory', () => {
 
     const lines = within(stacked as HTMLElement);
 
-    expect(lines.getByText('합격 480 · 불합격 15 · 보류 5')).toBeInTheDocument();
+    expect(lines.getByText('합격 480, 불합격 15, 보류 5')).toBeInTheDocument();
     expect(lines.getByText(t.confirmedAt('2026-08-30 08:00'))).toBeInTheDocument();
   });
 
@@ -102,7 +102,7 @@ describe('RoundHistory', () => {
     );
 
     expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(1);
-    expect(screen.getByText('합격 480 · 불합격 15 · 보류 5')).toBeInTheDocument();
+    expect(screen.getByText('합격 480, 불합격 15, 보류 5')).toBeInTheDocument();
   });
 
   it('회차가 아예 없으면 재검사 중이라도 그리지 않는다 — 없는 것을 설명하지 않는다', () => {

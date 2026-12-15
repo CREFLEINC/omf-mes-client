@@ -253,7 +253,7 @@ describe('W-03-10 선별', () => {
     ).toHaveTextContent('기존 부적합 건 조회');
     expect(
       screen.getByRole('button', {
-        name: '이 부적합 건은 [SAMPLE-NC-0040]에서 선별된 LOT에 대해 생성되었습니다.',
+        name: 'SAMPLE-NC-0040 에서 선별한 LOT 으로 등록된 부적합입니다.',
       }),
     ).toBeInTheDocument();
   });

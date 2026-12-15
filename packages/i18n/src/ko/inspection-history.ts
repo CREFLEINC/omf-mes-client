@@ -1,6 +1,6 @@
 export const inspectionHistory = {
   heading: '검사 이력',
-  filterLabel: '판정 거르기',
+  filterLabel: '판정별 보기',
   filterOther: '기타',
   loading: '검사 이력을 불러오는 중입니다.',
   loadFailed: '검사 이력을 불러오지 못했습니다.',
@@ -9,7 +9,7 @@ export const inspectionHistory = {
   sourceLot: '대상 LOT',
   empty: '—',
   events: {
-    REQUESTED: '검사 대상 전달',
+    REQUESTED: '검사 의뢰',
     RESULT_SAVED: '검사 결과 저장',
     RESULT_CONFIRMED: '검사 결과 확정',
     LOT_STATUS_CHANGED: 'LOT 상태 변경',
@@ -19,14 +19,14 @@ export const inspectionHistory = {
     MANUAL_UPDATED: '수동 수정',
     MANUAL_CANCELLED: '검사 취소',
   } as Record<string, string>,
-  round: (round: number): string => `${String(round)}회차`,
+  round: (round: number): string => `${String(round)}차`,
   quantities: (accepted: number, rejected: number, held: number): string =>
-    `합격 ${String(accepted)} · 불합격 ${String(rejected)} · 보류 ${String(held)}`,
+    `합격 ${String(accepted)}, 불합격 ${String(rejected)}, 보류 ${String(held)}`,
   judgment: (code: string): string => `판정 ${code}`,
   lotStatus: (lotNo: string, from: string, to: string): string => `${lotNo} ${from} → ${to}`,
   by: (name: string): string => `처리자 ${name}`,
   columns: {
-    round: '회차',
+    round: '차수',
     at: '검사 일시',
     actor: '검사자',
     judgment: '판정',

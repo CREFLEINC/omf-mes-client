@@ -76,7 +76,9 @@ describe('CodeFormPane — 입력칸', () => {
     renderPane();
 
     expect(
-      screen.getByRole('button', { name: '대분류 목록은 임시이며, 확정 후 변경될 수 있습니다.' }),
+      screen.getByRole('button', {
+        name: '상위 대분류를 선택하면 그 아래 상세 코드로 등록됩니다.',
+      }),
     ).toBeInTheDocument();
   });
 
@@ -136,14 +138,14 @@ describe('CodeFormPane — 잠금과 사유', () => {
   it('하위가 있으면 상위 선택칸이 비활성이고 사유는 이름 옆 ⓘ 에 있다', () => {
     renderPane({
       mode: 'edit',
-      parentLockReason: '이 대분류 아래에 상세 코드가 있어서 상위 대분류를 바꿀 수 없습니다.',
+      parentLockReason: '하위 코드가 있는 대분류는 상위 대분류를 변경할 수 없습니다.',
     });
 
     const parent = screen.getByRole('combobox', { name: '상위 대분류' });
     expect(parent).toBeDisabled();
     expect(
       screen.getByRole('button', {
-        name: '이 대분류 아래에 상세 코드가 있어서 상위 대분류를 바꿀 수 없습니다.',
+        name: '하위 코드가 있는 대분류는 상위 대분류를 변경할 수 없습니다.',
       }),
     ).toBeInTheDocument();
   });
@@ -184,34 +186,34 @@ describe('CodeFormPane — 잠긴 코드 (#209 시안)', () => {
   it('잠긴 코드는 필수 표시 없이 자물쇠와 「변경 불가」 라벨로 낸다', () => {
     renderPane({
       mode: 'edit',
-      codeLockReason: '이 코드는 이미 다른 기록에서 쓰이고 있어서 바꿀 수 없습니다.',
+      codeLockReason: '이미 사용된 코드라 변경할 수 없습니다.',
     });
 
     const code = screen.getByLabelText('불량코드');
     expect(code).toBeDisabled();
     expect(code).not.toHaveAttribute('aria-required', 'true');
     expect(screen.queryByText('변경 불가')).toBeNull();
-    expect(
-      screen.getByTitle('이 코드는 이미 다른 기록에서 쓰이고 있어서 바꿀 수 없습니다.'),
-    ).toHaveTextContent(/^불량코드/);
-    expect(code).toHaveAccessibleDescription(
-      '이 코드는 이미 다른 기록에서 쓰이고 있어서 바꿀 수 없습니다.',
+    expect(screen.getByTitle('이미 사용된 코드라 변경할 수 없습니다.')).toHaveTextContent(
+      /^불량코드/,
     );
+    expect(code).toHaveAccessibleDescription('이미 사용된 코드라 변경할 수 없습니다.');
   });
 
   it('상위가 잠기면 대분류 임시 목록 안내를 내지 않는다', () => {
     renderPane({
       mode: 'edit',
-      parentLockReason: '이 대분류 아래에 상세 코드가 있어서 상위 대분류를 바꿀 수 없습니다.',
+      parentLockReason: '하위 코드가 있는 대분류는 상위 대분류를 변경할 수 없습니다.',
     });
 
     expect(
       screen.getByRole('button', {
-        name: '이 대분류 아래에 상세 코드가 있어서 상위 대분류를 바꿀 수 없습니다.',
+        name: '하위 코드가 있는 대분류는 상위 대분류를 변경할 수 없습니다.',
       }),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: '대분류 목록은 임시이며, 확정 후 변경될 수 있습니다.' }),
+      screen.queryByRole('button', {
+        name: '상위 대분류를 선택하면 그 아래 상세 코드로 등록됩니다.',
+      }),
     ).not.toBeInTheDocument();
   });
 });

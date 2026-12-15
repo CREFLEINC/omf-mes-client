@@ -153,7 +153,7 @@ describe('ItemPane — 편집', () => {
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
     expect(headers).not.toContain('순서 변경');
     expect(screen.queryByRole('button', { name: /아래로|위로/ })).not.toBeInTheDocument();
-    const grip = screen.getByRole('button', { name: /1번 항목 순서 바꾸기/ });
+    const grip = screen.getByRole('button', { name: /1번 항목 순서 변경/ });
     grip.focus();
     await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
     expect(onReorder).toHaveBeenCalledWith(0, 1);
@@ -162,7 +162,7 @@ describe('ItemPane — 편집', () => {
   it('잠긴 버전에서는 번호 칸에 손잡이가 없다', () => {
     renderPane({ isEditable: false });
 
-    expect(screen.queryByRole('button', { name: /순서 바꾸기/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /순서 변경/ })).not.toBeInTheDocument();
   });
 
   it('잠긴 버전에서는 추가·수정·삭제·저장 단추와 표 위 안내 줄이 없다', () => {

@@ -3,7 +3,7 @@ export const lotGenealogy = {
     heading: '투입 자재',
     loading: '투입 자재를 불러오는 중입니다.',
     loadFailed: '투입 자재를 불러오지 못했습니다.',
-    none: '이 생산 LOT 에 이어진 투입 자재가 없습니다.',
+    none: '이 생산 LOT에 투입된 자재가 없습니다.',
     columns: { itemCode: '자재코드', itemName: '자재명', lot: '자재 LOT', fourM: '4M 변경' },
   },
   usage: {
@@ -13,8 +13,8 @@ export const lotGenealogy = {
     loading: '투입 이력을 불러오는 중입니다.',
     loadFailed: '투입 이력을 불러오지 못했습니다.',
     none: '투입 이력이 없습니다',
-    lotsCaption: '들어간 생산 LOT',
-    serialsCaption: '들어간 시리얼',
+    lotsCaption: '투입된 생산 LOT',
+    serialsCaption: '투입된 시리얼',
     lotColumns: { lotNo: '생산 LOT', workOrderNo: '작업지시', sourceLots: '투입 LOT' },
     serialColumns: { serialNo: '시리얼', lotNo: '생산 LOT', producedAt: '생산일시' },
     serialRange: (from: number, to: number, total: number): string =>

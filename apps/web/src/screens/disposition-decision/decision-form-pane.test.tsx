@@ -165,7 +165,7 @@ describe('DecisionFormPane', () => {
         { lotId: 2, lotNoText: 'L2' },
       ] as unknown as DecisionFormPaneProps['lots'],
     });
-    const note = screen.getByText('저장하면 자재 관리 LOT 2개에 모두 ‘폐기’ 판정이 적용됩니다.');
+    const note = screen.getByText('저장하면 자재 관리 LOT 2개에 모두 폐기 판정이 적용됩니다.');
     expect(note).toHaveAttribute('data-tone', 'info');
     expect(note.nextElementSibling).toBe(screen.getByRole('button', { name: t.actions.cancel }));
   });

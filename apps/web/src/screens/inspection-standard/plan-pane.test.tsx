@@ -172,7 +172,7 @@ describe('PlanPane — 잠금과 사유', () => {
 
     expect(screen.queryByRole('combobox', { name: '라우팅' })).not.toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: '라우팅' })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('라우팅')).toHaveTextContent('코드 SYN-ROUTE-01 · 버전 Rev 3');
+    expect(screen.getByLabelText('라우팅')).toHaveTextContent('코드 SYN-ROUTE-01, Rev 3');
     expect(within(screen.getByLabelText('라우팅')).getByText('작성중')).toBeInTheDocument();
   });
 });

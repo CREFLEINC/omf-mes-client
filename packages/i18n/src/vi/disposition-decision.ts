@@ -177,12 +177,13 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
     inspectionRequestNo: 'Kiểm tra IQC',
     supplier: 'Nhà cung cấp',
     sourceColumn: 'Nguồn',
-    source: { IQC: 'IQC · nhập hàng vật tư', RETURN: 'Trả hàng', PRODUCT: 'OQC · thành phẩm' }, // ui-check-ignore: C-13 설계 확정 문구(screens/W-03-10.md)
-    sortedFromTail: (tail: string): string => ` · phân loại ← ${tail}`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-03-10.md)
+    source: { IQC: 'IQC nhập hàng vật tư', RETURN: 'Trả hàng', PRODUCT: 'OQC thành phẩm' },
+    sortedFromTail: (tail: string): string => `, phân loại từ ${tail}`,
     matching: 'Kết quả kiểm tra',
     noMatch: 'Không có kết quả kiểm tra liên kết',
+    noJudgment: 'Chưa đánh giá',
     resultChip: (seqNo: number, judgment: string, defect: string | null): string =>
-      `${judgment}${defect === null ? '' : `: ${defect}`} (kết quả kiểm tra ${String(seqNo)})`,
+      `Kiểm tra lần ${String(seqNo)} ${judgment}${defect === null ? '' : `: ${defect}`}`,
     rejectedCount: (count: number): string => `${String(count)} kết quả không đạt`,
     unmatched: (results: string): string => `Kết quả kiểm tra chưa liên kết với LOT: ${results}`,
     judgment: { ACCEPTED: 'Đạt', REJECTED: 'Không đạt', HELD: 'Giữ lại' } as Record<

@@ -106,7 +106,7 @@ describe('ProductionLotInputs', () => {
 });
 
 describe('MaterialLotUsage', () => {
-  it('들어간 생산 LOT 과 시리얼을 보이고 시리얼은 쪽으로 넘긴다', async () => {
+  it('투입된 생산 LOT 과 시리얼을 보이고 시리얼은 쪽으로 넘긴다', async () => {
     const pages: string[] = [];
     renderWithProviders(<MaterialLotUsage lotId={77} />, {
       fetch: createStubFetch([
