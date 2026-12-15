@@ -36,6 +36,28 @@ export interface LaunchCommand {
 
 type FetchImpl = (input: string, init: RequestInit) => Promise<Response>;
 
+export interface DownloadProgress {
+  received: number;
+  total: number;
+}
+
+export type ProgressListener = (progress: DownloadProgress) => void;
+
+const PROGRESS_STEPS = 100;
+
+export const progressReporter = (total: number, listener: ProgressListener) => {
+  let lastStep = -1;
+
+  return (received: number): void => {
+    const step = Math.min(PROGRESS_STEPS, Math.floor((received / total) * PROGRESS_STEPS));
+
+    if (step === lastStep) return;
+
+    lastStep = step;
+    listener({ received: Math.min(received, total), total });
+  };
+};
+
 export const parseExpectedInstaller = (value: unknown): ExpectedInstaller | null => {
   if (typeof value !== 'object' || value === null) return null;
 
@@ -86,12 +108,14 @@ export const downloadInstaller = async ({
   token,
   expected,
   dir,
+  onProgress = () => undefined,
 }: {
   fetchImpl: FetchImpl;
   target: string;
   token: string;
   expected: ExpectedInstaller;
   dir: string;
+  onProgress?: ProgressListener;
 }): Promise<DownloadResult> => {
   let response: Response;
 
@@ -119,7 +143,10 @@ export const downloadInstaller = async ({
   mkdirSync(dir, { recursive: true });
   const path = join(dir, installerFileName(expected.buildId));
   const hash = createHash('sha256');
+  const report = progressReporter(expected.sizeBytes, onProgress);
   let received = 0;
+
+  report(0);
 
   try {
     await pipeline(
@@ -128,6 +155,7 @@ export const downloadInstaller = async ({
         transform(chunk: Buffer, _encoding, done) {
           received += chunk.length;
           hash.update(chunk);
+          report(received);
           done(null, chunk);
         },
       }),
@@ -167,7 +195,7 @@ export const createPopUpdater = ({
 }) => {
   let running = false;
 
-  const run = async (value: unknown): Promise<InstallOutcome> => {
+  const run = async (value: unknown, onProgress?: ProgressListener): Promise<InstallOutcome> => {
     const expected = parseExpectedInstaller(value);
 
     if (expected === null) return { ok: false, reason: 'invalid' };
@@ -187,6 +215,7 @@ export const createPopUpdater = ({
       token: bearer,
       expected,
       dir,
+      onProgress,
     });
 
     if (download.kind === 'failed') return { ok: false, reason: download.reason };
@@ -201,13 +230,13 @@ export const createPopUpdater = ({
   };
 
   return {
-    install: async (value: unknown): Promise<InstallOutcome> => {
+    install: async (value: unknown, onProgress?: ProgressListener): Promise<InstallOutcome> => {
       if (running) return { ok: false, reason: 'busy' };
 
       running = true;
 
       try {
-        const outcome = await run(value);
+        const outcome = await run(value, onProgress);
         const buildId = parseExpectedInstaller(value)?.buildId ?? '?';
 
         log(

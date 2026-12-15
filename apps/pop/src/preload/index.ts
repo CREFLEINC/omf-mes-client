@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import type { LabelMedia } from '../main/label-media';
 import type { LabelSettings, LabelSize, LabelSizeSource } from '../main/label-settings';
-import type { InstallOutcome } from '../main/pop-update';
+import type { DownloadProgress, InstallOutcome } from '../main/pop-update';
 import type { ServerTargetState, ServerTestResult } from '../main/server-target';
 
 interface LabelMediaState {
@@ -33,6 +33,16 @@ const api = {
       sha256: string;
       sizeBytes: number;
     }): Promise<InstallOutcome> => ipcRenderer.invoke('update:install', release),
+    onProgress: (listener: (progress: DownloadProgress) => void): (() => void) => {
+      const forward = (_event: unknown, progress: DownloadProgress): void => {
+        listener(progress);
+      };
+      ipcRenderer.on('update:progress', forward);
+
+      return () => {
+        ipcRenderer.removeListener('update:progress', forward);
+      };
+    },
   },
   diag: {
     append: (line: string): Promise<void> => ipcRenderer.invoke('diag:append', line),

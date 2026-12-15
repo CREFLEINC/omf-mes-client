@@ -653,7 +653,11 @@ async function main(): Promise<void> {
   });
   ipcMain.handle('app:build-id', () => BUILD_ID);
   ipcMain.handle('app:version-name', () => VERSION_NAME);
-  ipcMain.handle('update:install', (_e, value: unknown) => updater.install(value));
+  ipcMain.handle('update:install', (event, value: unknown) =>
+    updater.install(value, (progress) => {
+      if (!event.sender.isDestroyed()) event.sender.send('update:progress', progress);
+    }),
+  );
 
   ipcMain.handle('device-token:get', () => secureStore.get());
   ipcMain.handle('device-token:set', (_e, value: string) => secureStore.set(value));

@@ -10,6 +10,7 @@ import {
   createPopUpdater,
   downloadInstaller,
   elevatedInstallCommand,
+  progressReporter,
   parseExpectedInstaller,
   sha256OfEtag,
 } from './pop-update';
@@ -132,6 +133,37 @@ describe('downloadInstaller', () => {
   });
 });
 
+describe('progressReporter', () => {
+  it('1% 가 넘을 때만 알려 화면에 101번을 넘게 보내지 않는다', () => {
+    const seen: number[] = [];
+    const report = progressReporter(1000, ({ received }) => seen.push(received));
+
+    for (let received = 0; received <= 1000; received += 1) report(received);
+
+    expect(seen).toHaveLength(101);
+    expect(seen[0]).toBe(0);
+    expect(seen.at(-1)).toBe(1000);
+  });
+});
+
+describe('downloadInstaller 진행률', () => {
+  it('받은 바이트를 0 부터 전체 크기까지 알린다', async () => {
+    const progress = vi.fn();
+
+    await downloadInstaller({
+      fetchImpl: async () => installerResponse(),
+      target: 'http://server.test',
+      token: 'tok',
+      expected: EXPECTED,
+      dir,
+      onProgress: progress,
+    });
+
+    expect(progress).toHaveBeenNthCalledWith(1, { received: 0, total: BODY.length });
+    expect(progress).toHaveBeenLastCalledWith({ received: BODY.length, total: BODY.length });
+  });
+});
+
 describe('createPopUpdater', () => {
   const updater = (overrides: Partial<Parameters<typeof createPopUpdater>[0]> = {}) =>
     createPopUpdater({
@@ -147,8 +179,12 @@ describe('createPopUpdater', () => {
   it('받은 설치 파일을 관리자 권한 실행으로 넘긴다', async () => {
     const launch = vi.fn(async () => undefined);
     const log = vi.fn();
+    const progress = vi.fn();
 
-    await expect(updater({ launch, log }).install(EXPECTED)).resolves.toEqual({ ok: true });
+    await expect(updater({ launch, log }).install(EXPECTED, progress)).resolves.toEqual({
+      ok: true,
+    });
+    expect(progress).toHaveBeenLastCalledWith({ received: BODY.length, total: BODY.length });
     expect(launch).toHaveBeenCalledWith(
       elevatedInstallCommand(join(dir, 'OMF-MES-POP-main-01234567-261215.exe')),
     );

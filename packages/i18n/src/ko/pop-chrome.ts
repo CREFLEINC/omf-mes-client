@@ -177,6 +177,9 @@ export const popChrome = {
       failed: '확인하지 못했습니다. 연결을 확인해 주세요.',
     },
     downloading: '설치 파일을 받는 중입니다.',
+    progress: (percent: number, received: string, total: string): string =>
+      `${String(percent)}% (${received} / ${total} MB)`,
+    waitingAdmin: '설치 파일을 다 받았습니다. 관리자 확인 창이 뜨면 [예]를 눌러 주세요.',
     started: '설치를 시작했습니다. 잠시 뒤 POP이 다시 켜집니다.',
     failed: {
       busy: '이미 설치 파일을 받는 중입니다.',
