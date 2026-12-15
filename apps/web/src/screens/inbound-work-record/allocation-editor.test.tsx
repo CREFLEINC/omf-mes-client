@@ -161,7 +161,7 @@ describe('W-01-16 매칭 수정', () => {
     expect(within(dialog).getByText(te.errorsTitle)).toBeVisible();
     expect(
       within(dialog).getByText(
-        '0012/10: 1,700 — 한도 1,600 EA(발주 1,500 + 허용치 100 − 받은 양 0)를 넘습니다',
+        '0012/10: 한도를 초과했습니다. 입력 1,700, 한도 1,600 EA(발주 1,500 + 허용치 100 − 이전 입하 0)',
       ),
     ).toBeVisible();
     const save = within(dialog).getByRole('button', { name: te.save });
@@ -200,7 +200,7 @@ describe('W-01-16 매칭 수정', () => {
 
     expect(
       await within(dialog).findByText(
-        '0077/10: 175 — 한도 100 EA(발주 500 + 허용치 0 − 받은 양 0)를 넘습니다',
+        '0077/10: 한도를 초과했습니다. 입력 175, 한도 100 EA(발주 500 + 허용치 0 − 이전 입하 0)',
       ),
     ).toBeVisible();
     expect(screen.queryByText(te.saved(READY.inboundLotNo))).toBeNull();

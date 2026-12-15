@@ -551,7 +551,7 @@ describe('ErpPurchaseOrderScreen — 외자 발주 통관번호', () => {
     await user.click(within(linesPane).getByRole('button', { name: t.customs.fetch }));
 
     expect(
-      await screen.findByText('3줄 중 1줄 받음 · 1줄 통관 전 · 1줄 확인 필요'),
+      await screen.findByText('3개 라인 중 1개 저장, 1개 통관 전, 1개 확인 필요'),
     ).toBeInTheDocument();
     const posts = requests.filter((request) => request.method === 'POST');
     expect(posts.map((request) => new URL(request.url).pathname)).toEqual([FETCH_PATH]);

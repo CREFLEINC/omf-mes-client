@@ -159,11 +159,11 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
     ]);
   });
 
-  it('결과 이름 5종이 모두 문구에 있다(출고 창고 사용 안 함 포함)', () => {
+  it('결과 이름 5종이 모두 문구에 있다(출고 창고 미사용 포함)', () => {
     expect(Object.keys(tl.results).sort()).toEqual(
       ['CREATED', 'IN_PROGRESS', 'NO_SOURCE_STOCK', 'SHORTAGE', 'SOURCE_INACTIVE'].sort(),
     );
-    expect(tl.results.SOURCE_INACTIVE).toBe('출고 창고 사용 안 함');
+    expect(tl.results.SOURCE_INACTIVE).toBe('출고 창고 미사용');
   });
 
   it('US5-10 실행 기록을 받지 못한 창고는 설정 응답의 마지막 실행으로 표시한다(일시는 상세 머리 표)', async () => {

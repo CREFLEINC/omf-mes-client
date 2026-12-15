@@ -136,7 +136,7 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     lineReferencesFailed:
       'Không tải được tên mặt hàng, đơn vị, LOT vật tư và vị trí. Lý do sẽ hiện ở chỗ của tên.',
     lineReferencesTruncated:
-      'Danh sách tên mặt hàng, đơn vị, LOT vật tư và vị trí chỉ về một phần. «Không xác định» ở chỗ của tên có thể không phải là giá trị sai mà là chưa có trong danh sách này.',
+      'Chỉ tải được một phần tên mặt hàng, đơn vị, LOT vật tư và vị trí, nên có thể có giá trị hiển thị là Không xác định.',
     lineMissingValues:
       'Dòng này thiếu các giá trị cần cho việc hủy (mặt hàng, LOT vật tư, đơn vị, vị trí).',
     lineQtyNotPositive: 'Số lượng nhập kho từ 0 trở xuống nên không có gì để hủy.',
@@ -146,7 +146,7 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     balancesFailed:
       'Không tải được số lượng hiện có. Lý do sẽ hiện ở chỗ số lượng hiện có của dòng đó.',
     balancesTruncated:
-      'Danh sách số lượng hiện có chỉ về một phần. Tổng có thể ít hơn thực tế nên không dùng làm hạn mức của dòng đó.',
+      'Chỉ tải được một phần số lượng hiện có. Số lượng có thể ít hơn thực tế nên không dùng làm giới hạn số lượng hủy.',
     onHandUnknownNote:
       'Những dòng chưa xác nhận được số lượng hiện có thì màn hình không chặn bằng hạn mức. Sau khi gửi, máy chủ sẽ quyết định cuối cùng.',
   },
@@ -215,7 +215,7 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
   },
   actionReasons: {
     codeListPending:
-      'Các giá trị mã cần cho yêu cầu hủy chưa được chốt nên chưa yêu cầu phê duyệt được. Phần xác nhận đối tượng thì hiện vẫn làm được.',
+      'Chưa có giá trị mã đã đăng ký nên chưa yêu cầu phê duyệt được. Hãy hỏi người phụ trách.',
     needsCodes: 'Hãy chọn đủ các mã trong thông tin yêu cầu hủy.',
     needsIssuedDate: 'Hãy chọn ngày xuất kho.',
     needsIssuedTime: 'Hãy ghi giờ xuất kho.',
@@ -230,11 +230,11 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
       'Đây là phiếu đã yêu cầu phê duyệt. Xem tiến trình phê duyệt ở dưới để biết đã đi đến đâu.',
     submissionUnknown:
       'Không xác nhận được đã yêu cầu phê duyệt hay chưa nên không mở phần yêu cầu lại. Hãy xác nhận với người phụ trách.',
-    openIssueLocked: 'Trong lúc đang gửi thì không chuyển sang chỗ khác được. Xong sẽ mở.',
+    openIssueLocked: 'Đang xử lý yêu cầu. Có thể mở sau khi hoàn tất.',
     postNeedsSubmission:
       'Đây là phiếu chưa yêu cầu phê duyệt. Yêu cầu phê duyệt ở trên thì việc phê duyệt bắt đầu, và phê duyệt xong mới xử lý được.',
     postNotApproved: 'Việc phê duyệt chưa xong. Phê duyệt xong thì xử lý được ở chỗ này.',
-    postLocked: 'Trong lúc đang gửi thì không bấm lại được. Xong sẽ mở.',
+    postLocked: 'Đang xử lý. Hãy chờ đến khi hoàn tất.',
   },
   dialog: {
     submitTitle: 'Yêu cầu phê duyệt xuất hủy chứ?',
@@ -288,7 +288,7 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     postedTitle: (goodsIssueNo: string): string => `Đã xử lý ${goodsIssueNo} thành xuất khác`,
     postedDescription:
       'Máy chủ đã tiếp nhận việc ghi sổ. Các giá trị dưới đây là do máy chủ trả về, còn các dòng của phiếu thì do lần tải chi tiết lại điền vào.',
-    postedNoLines: 'Phản hồi ghi sổ không kèm dòng nào. Hãy xem dấu ghi sổ trên bảng dòng ở trên.',
+    postedNoLines: 'Hãy xem kết quả xử lý từng mặt hàng ở cột xuất kho trong bảng mặt hàng.',
   },
   resubmit: {
     label: 'Yêu cầu phê duyệt lại',
@@ -325,9 +325,9 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     notSubmitted: 'Chưa yêu cầu',
     posted: 'Đã ghi sổ',
     notPosted: 'Chưa ghi sổ',
-    erpQueued: 'Đã vào hàng đợi ERP',
-    erpNotQueued: 'Chưa vào hàng đợi ERP',
-    erpUnknown: 'Không nhận được thông tin đã vào hàng đợi ERP hay chưa',
+    erpQueued: 'Chờ gửi ERP',
+    erpNotQueued: 'Không gửi ERP',
+    erpUnknown: 'Không xác nhận được việc gửi ERP',
     noReasonCode: 'Không có mã lý do',
     unknownRequester: 'Không xác nhận được tên người yêu cầu',
     unknownApprover: 'Không xác nhận được tên người phê duyệt',

@@ -135,7 +135,7 @@ export const LineTable = ({
           disabled={isLocked || row.conversionUnavailable}
           error={
             row.conversionUnavailable
-              ? '환산 불가 — 배포 확인에서 환산 비율을 등록한 후 다시 불러오세요.'
+              ? '환산 비율이 없습니다. 배포 확인에서 환산 비율을 등록한 뒤 다시 불러와 주세요.'
               : errorOf(row, 'requestedQty')
           }
           onChange={(event) => {

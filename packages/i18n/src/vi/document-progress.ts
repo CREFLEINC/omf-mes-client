@@ -88,17 +88,17 @@ export const documentProgress: Translated<typeof ko.documentProgress> = {
     stepCode: 'Bước',
     occurredAt: 'Thời điểm',
     actor: 'Người xử lý',
-    ledger: 'Sổ cái',
-    systemActor: 'Bước không do người làm',
+    ledger: 'Xuất nhập tồn',
+    systemActor: 'Hệ thống tự xử lý',
     emptyTitle: 'Không có diễn tiến xử lý',
   },
   ledger: {
     pair: (transactionNo: string, businessDate: string): string =>
       `${transactionNo} · ngày làm việc ${businessDate}`,
     noBusinessDate: (transactionNo: string): string =>
-      `${transactionNo} · không nhận được ngày làm việc nên không tìm được sổ cái`,
+      `${transactionNo}, không xác định được ngày làm việc`,
     noTransactionNo: (businessDate: string): string =>
-      `Ngày làm việc ${businessDate} · không nhận được số sổ cái`,
+      `Ngày làm việc ${businessDate}, không có số xuất nhập tồn`,
   },
   items: {
     caption: 'Hàng hóa',
@@ -139,7 +139,7 @@ export const documentProgress: Translated<typeof ko.documentProgress> = {
     lockForbiddenTitle: 'Bạn không có quyền chuẩn bị hủy chứng từ này',
     lockForbiddenDescription: 'Hãy hỏi người phụ trách.',
     lockNotFoundTitle: 'Không tìm thấy chứng từ cần hủy',
-    lockNotFoundDescription: 'Chứng từ có thể đã bị xóa hoặc đường hủy khác đi.',
+    lockNotFoundDescription: 'Chứng từ có thể đã bị xóa hoặc cần hủy ở màn hình khác.',
     lockFailedTitle: 'Không chuẩn bị được yêu cầu hủy',
     blocked: (reason: string): string => `Hiện chưa trình được yêu cầu hủy. ${reason}`,
     successorBlocked: 'Có chứng từ kế tiếp nên không trình được yêu cầu hủy.',
@@ -196,10 +196,11 @@ export const documentProgress: Translated<typeof ko.documentProgress> = {
   executionResult: {
     label: 'Kết quả thực hiện hủy',
     status: 'Trạng thái chứng từ',
-    reversedTitle: 'Một giao dịch đảo đã phát sinh trên sổ cái',
-    ledger: 'Giao dịch đảo',
-    notReversedTitle: 'Sổ cái không phát sinh gì',
-    notReversedDescription: 'Là chứng từ chưa ghi sổ nên chỉ trạng thái thay đổi.',
+    reversedTitle: 'Đã hủy bút toán xuất nhập tồn',
+    ledger: 'Bút toán hủy',
+    notReversedTitle: 'Không có biến động xuất nhập tồn',
+    notReversedDescription:
+      'Chứng từ chưa phản ánh vào tồn kho nên chỉ trạng thái chứng từ thay đổi.',
   },
   blockedExecution: {
     title: 'Phê duyệt vẫn còn hiệu lực nhưng hiện chưa thực hiện được',
@@ -207,7 +208,7 @@ export const documentProgress: Translated<typeof ko.documentProgress> = {
     successorsLabel: 'Chứng từ kế tiếp đang vướng',
     successorLine: (successorNo: string, typeCode: string): string =>
       `${successorNo} · ${typeCode}`,
-    successorsEmpty: 'Danh sách kế tiếp vừa tải lại thì chưa thấy.',
+    successorsEmpty: 'Danh sách chứng từ kế tiếp vừa tra cứu lại chưa hiển thị.',
   },
   pageNav: {
     label: 'Chuyển trang',

@@ -47,7 +47,7 @@ export const supplierReturn: Translated<typeof ko.supplierReturn> = {
   },
   actionReasons: {
     codeListPending:
-      'Danh sách giá trị của loại xuất kho, loại chứng từ gốc, loại nơi đến và lý do trả hàng chưa được chốt nên chưa xử lý trả hàng được. Phần tra cứu đối tượng và nhập dòng, số lượng thì hiện vẫn dùng được.',
+      'Chưa có giá trị mã đã đăng ký nên chưa xử lý trả hàng được. Hãy hỏi người phụ trách.',
     needsSupplier: 'Hãy chọn nhà cung cấp cần trả hàng về.',
     needsCodes: 'Hãy chọn đủ các mã trong thông tin trả hàng.',
     needsIssuedDate: 'Hãy chọn ngày xuất kho.',
@@ -101,7 +101,7 @@ export const supplierReturn: Translated<typeof ko.supplierReturn> = {
     lineReferencesFailed:
       'Không tải được tên mặt hàng, đơn vị, LOT vật tư và vị trí. Lý do sẽ hiện ở chỗ của tên.',
     lineReferencesTruncated:
-      'Danh sách tên mặt hàng, đơn vị, LOT vật tư và vị trí chỉ về một phần. «Không xác định» ở chỗ của tên có thể không phải là giá trị sai mà là chưa có trong danh sách này.',
+      'Chỉ tải được một phần tên mặt hàng, đơn vị, LOT vật tư và vị trí, nên có thể có giá trị hiển thị là Không xác định.',
     lineMissingValues:
       'Dòng này thiếu các giá trị cần cho việc trả hàng (mặt hàng, LOT vật tư, đơn vị, vị trí).',
     lineQtyNotPositive: 'Số lượng nhập kho từ 0 trở xuống nên không có gì để trả về.',
@@ -111,7 +111,7 @@ export const supplierReturn: Translated<typeof ko.supplierReturn> = {
     balancesFailed:
       'Không tải được số lượng hiện có. Lý do sẽ hiện ở chỗ số lượng hiện có của dòng đó.',
     balancesTruncated:
-      'Danh sách số lượng hiện có chỉ về một phần. Tổng có thể ít hơn thực tế nên không dùng làm hạn mức của dòng đó.',
+      'Chỉ tải được một phần số lượng hiện có. Số lượng có thể ít hơn thực tế nên không dùng làm giới hạn số lượng trả.',
     onHandUnknownNote:
       'Những dòng chưa xác nhận được số lượng hiện có thì màn hình không chặn bằng hạn mức. Sau khi gửi, máy chủ sẽ quyết định cuối cùng.',
     partnersFailed: 'Không tải được danh sách nhà cung cấp. Hãy thử lại.',
@@ -180,12 +180,11 @@ export const supplierReturn: Translated<typeof ko.supplierReturn> = {
     status: 'Trạng thái',
     lines: 'Các dòng đã trả hàng',
     linePair: (item: string, lot: string, qty: string): string => `${item} · ${lot} · ${qty}`,
-    created: 'Đã tạo phiếu trả hàng và gửi kèm yêu cầu ghi sổ.',
-    erpQueued: 'Đã đưa vào hàng đợi gửi ERP — là đưa vào hàng đợi chứ không phải đã gửi.',
-    erpNotQueued: 'Chưa được đưa vào hàng đợi gửi ERP.',
-    erpUnknown: 'Phản hồi không cho biết đã đưa vào hàng đợi gửi ERP hay chưa.',
-    notConfirmed:
-      'Tồn kho giảm bao nhiêu và việc ghi sổ đã thực sự xong hay chưa thì màn hình này chưa xác nhận — phản hồi không có thông tin đó.',
+    created: 'Đã đăng ký phiếu trả hàng.',
+    erpQueued: 'Đã thêm vào danh sách chờ gửi ERP.',
+    erpNotQueued: 'Chưa thêm vào danh sách chờ gửi ERP.',
+    erpUnknown: 'Không xác nhận được trạng thái chờ gửi ERP.',
+    notConfirmed: 'Hãy kiểm tra kết quả trừ tồn kho trong Quản lý tồn kho vật tư.',
   },
   notes: {
     lotHold:
