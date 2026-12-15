@@ -3,11 +3,14 @@ import { messages } from '@omf-mes/i18n';
 import {
   memo,
   useCallback,
+  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ClipboardEvent,
   type KeyboardEvent,
 } from 'react';
+import { flushSync } from 'react-dom';
 
 import { formatQty, parseQtyInput } from '../../patterns/package-qty';
 import { BATCH_FIELDS, isBlankRow, type BatchField, type BatchRow } from './batch-rows';
@@ -231,13 +234,35 @@ export interface BatchGridProps {
   onRemove: (key: string) => void;
 }
 
-export const focusCell = (gridId: string, row: number, field: BatchField): boolean => {
+const FALLBACK_ROW_HEIGHT = 28;
+const OVERSCAN_ROWS = 20;
+const FALLBACK_VIEW_ROWS = 40;
+const COLUMN_COUNT = 13;
+
+const revealers = new Map<string, (row: number) => void>();
+
+const cellInput = (gridId: string, row: number, field: BatchField): HTMLInputElement | null => {
   const target = document.getElementById(cellId(gridId, row, field));
-  if (!(target instanceof HTMLInputElement)) return false;
+  return target instanceof HTMLInputElement ? target : null;
+};
+
+export const focusCell = (gridId: string, row: number, field: BatchField): boolean => {
+  let target = cellInput(gridId, row, field);
+  if (target === null) {
+    revealers.get(gridId)?.(row);
+    target = cellInput(gridId, row, field);
+  }
+  if (target === null) return false;
   target.focus();
   target.select();
   return true;
 };
+
+const SpacerRow = ({ height }: { height: number }) => (
+  <tr className="sdr-batch-spacer" aria-hidden="true">
+    <td colSpan={COLUMN_COUNT} style={{ height }} />
+  </tr>
+);
 
 export const BatchGrid = ({
   gridId,
@@ -270,7 +295,71 @@ export const BatchGrid = ({
   suggestRef.current = suggest;
   const optionsRef = useRef(result.options);
   optionsRef.current = result.options;
+  const parentRef = useRef({ onEdit, onCommitItem, onPasteGrid, onRemove });
+  parentRef.current = { onEdit, onCommitItem, onPasteGrid, onRemove };
+  const editRow = useCallback<BatchGridProps['onEdit']>(
+    (...args) => parentRef.current.onEdit(...args),
+    [],
+  );
+  const commitItem = useCallback<BatchGridProps['onCommitItem']>(
+    (...args) => parentRef.current.onCommitItem(...args),
+    [],
+  );
+  const removeRow = useCallback<BatchGridProps['onRemove']>(
+    (...args) => parentRef.current.onRemove(...args),
+    [],
+  );
   const committed = useRef(new Map<string, string>());
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [view, setView] = useState({ top: 0, height: 0 });
+  const [rowHeight, setRowHeight] = useState(FALLBACK_ROW_HEIGHT);
+  const rowHeightRef = useRef(rowHeight);
+  rowHeightRef.current = rowHeight;
+
+  useLayoutEffect(() => {
+    const measured = scrollRef.current?.querySelector<HTMLElement>(
+      'tbody tr:not(.sdr-batch-spacer)',
+    )?.offsetHeight;
+    if (measured !== undefined && measured > 0 && measured !== rowHeight) setRowHeight(measured);
+  });
+
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current;
+    if (scroller === null) return undefined;
+    const update = (): void => {
+      const next = { top: scroller.scrollTop, height: scroller.clientHeight };
+      setView((current) =>
+        current.top === next.top && current.height === next.height ? current : next,
+      );
+    };
+    update();
+    scroller.addEventListener('scroll', update, { passive: true });
+    const resize = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    resize?.observe(scroller);
+    return () => {
+      scroller.removeEventListener('scroll', update);
+      resize?.disconnect();
+    };
+  }, []);
+
+  const reveal = useCallback((row: number) => {
+    const scroller = scrollRef.current;
+    if (scroller === null) return;
+    scroller.scrollTop = Math.max(0, row * rowHeightRef.current - scroller.clientHeight / 2);
+    flushSync(() => setView({ top: scroller.scrollTop, height: scroller.clientHeight }));
+  }, []);
+
+  useEffect(() => {
+    revealers.set(gridId, reveal);
+    return () => {
+      revealers.delete(gridId);
+    };
+  }, [gridId, reveal]);
+
+  const viewRows = view.height > 0 ? Math.ceil(view.height / rowHeight) : FALLBACK_VIEW_ROWS;
+  const firstVisible = Math.floor(view.top / rowHeight);
+  const start = Math.max(0, Math.min(firstVisible - OVERSCAN_ROWS, rows.length - viewRows));
+  const end = Math.min(rows.length, firstVisible + viewRows + OVERSCAN_ROWS);
 
   const openSuggest = useCallback((index: number, field: SuggestField, text: string) => {
     setSuggest({ index, field, text, active: -1 });
@@ -281,14 +370,14 @@ export const BatchGrid = ({
       const open = suggestRef.current;
       const row = open === null ? undefined : rowsRef.current[open.index];
       if (open === null || row === undefined) return;
-      onEdit(row.key, open.field, option.code);
+      editRow(row.key, open.field, option.code);
       if (open.field === 'itemCode') {
         committed.current.set(row.key, option.code);
-        onCommitItem(row.key, option.code);
+        commitItem(row.key, option.code);
       }
       setSuggest(null);
     },
-    [onCommitItem, onEdit],
+    [commitItem, editRow],
   );
 
   const handleFind = useCallback(
@@ -314,9 +403,9 @@ export const BatchGrid = ({
       const code = value.trim();
       if (committed.current.get(row.key) === code) return;
       committed.current.set(row.key, code);
-      onCommitItem(row.key, code);
+      commitItem(row.key, code);
     },
-    [onCommitItem],
+    [commitItem],
   );
 
   const handleSuggestKey = useCallback(
@@ -366,11 +455,11 @@ export const BatchGrid = ({
   const handlePaste = useCallback(
     (index: number, field: BatchField, event: ClipboardEvent<HTMLInputElement>) => {
       const text = event.clipboardData.getData('text/plain');
-      if (onPasteGrid({ row: index, field: BATCH_FIELDS.indexOf(field) }, text)) {
+      if (parentRef.current.onPasteGrid({ row: index, field: BATCH_FIELDS.indexOf(field) }, text)) {
         event.preventDefault();
       }
     },
-    [onPasteGrid],
+    [],
   );
 
   const handleKeyDown = useCallback(
@@ -411,7 +500,7 @@ export const BatchGrid = ({
   );
 
   return (
-    <div className="sdr-batch-grid-scroll">
+    <div className="sdr-batch-grid-scroll" ref={scrollRef}>
       <table className="sdr-batch-grid" id={gridId}>
         <colgroup>
           <col style={{ width: '44px' }} />
@@ -448,29 +537,34 @@ export const BatchGrid = ({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row, index) => (
-            <GridRow
-              key={row.key}
-              gridId={gridId}
-              index={index}
-              row={row}
-              result={results.get(row.key)}
-              lookup={lookups.get(row.itemCode.trim().toLowerCase())}
-              suggest={
-                suggest?.index === index
-                  ? { field: suggest.field, listId, active: suggest.active }
-                  : undefined
-              }
-              onEdit={onEdit}
-              onType={openSuggest}
-              onFind={handleFind}
-              onFocusCell={handleFocus}
-              onBlurCell={handleBlur}
-              onPaste={handlePaste}
-              onKeyDown={handleKeyDown}
-              onRemove={onRemove}
-            />
-          ))}
+          {start > 0 && <SpacerRow height={start * rowHeight} />}
+          {rows.slice(start, end).map((row, offset) => {
+            const index = start + offset;
+            return (
+              <GridRow
+                key={row.key}
+                gridId={gridId}
+                index={index}
+                row={row}
+                result={results.get(row.key)}
+                lookup={lookups.get(row.itemCode.trim().toLowerCase())}
+                suggest={
+                  suggest?.index === index
+                    ? { field: suggest.field, listId, active: suggest.active }
+                    : undefined
+                }
+                onEdit={editRow}
+                onType={openSuggest}
+                onFind={handleFind}
+                onFocusCell={handleFocus}
+                onBlurCell={handleBlur}
+                onPaste={handlePaste}
+                onKeyDown={handleKeyDown}
+                onRemove={removeRow}
+              />
+            );
+          })}
+          {end < rows.length && <SpacerRow height={(rows.length - end) * rowHeight} />}
         </tbody>
       </table>
       {suggest !== null && (
