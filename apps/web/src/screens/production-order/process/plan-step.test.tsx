@@ -103,7 +103,7 @@ describe('생산계획 보기와 선택 편집', () => {
     };
     renderWithProviders(<Harness />, { fetch: vi.fn() });
     expect(
-      screen.getByText('계획일이 지난 계획이 2건 있습니다. 오늘 이후 날짜로 수정하세요.'),
+      screen.getByText('계획일이 지난 계획이 2건 있습니다. 오늘 이후 날짜로 수정해 주세요.'),
     ).toBeVisible();
     await user.click(screen.getByRole('button', { name: '계획일 수정' }));
     expect(screen.queryByRole('grid')).toBeNull();
@@ -323,7 +323,9 @@ describe('생산계획 보기와 선택 편집', () => {
     await user.clear(input);
     await user.type(input, '150');
     expect(screen.getByRole('form', { name: '계획 추가' })).toHaveAttribute('data-tone', 'error');
-    expect(document.querySelector('.erp-wo-slot-tip')).toHaveTextContent('남은 100보다 많습니다');
+    expect(document.querySelector('.erp-wo-slot-tip')).toHaveTextContent(
+      '남은 수량 100보다 많습니다',
+    );
     expect(screen.getByRole('button', { name: '추가' })).toBeDisabled();
     await user.clear(input);
     await user.type(input, '80{Enter}');

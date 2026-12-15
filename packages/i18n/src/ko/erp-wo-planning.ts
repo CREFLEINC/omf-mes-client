@@ -31,13 +31,14 @@ export const erpWoPlanning = {
     holderPlan: (by: string): string => `${by} 계획`,
     sameOrderOtherPlan: (plan: string): string => `같은 ERP W/O의 다른 계획(${plan})`,
     takenAt: (where: string, holder: string): string => `${where}에는 ${holder}이 이미 있습니다.`,
-    sameLineShift: '같은 생산 라인 · 교대',
+    sameLineShift: '같은 생산 라인과 교대',
     occupiedBy: (where: string, by: string): string => `${where}에는 ${by} 계획이 이미 있습니다.`,
     otherPlanPicked: (otherPlan: string, where: string): string =>
-      `${otherPlan}도 ${where}를 골랐습니다.`,
+      `${otherPlan}도 ${where}를 선택했습니다.`,
     occupiedOther: (where: string): string => `${where}에는 다른 계획이 이미 있습니다.`,
-    changeHint: (head: string): string => `${head} 날짜나 생산 라인, 교대를 바꾸세요.`,
-    pickOtherHint: (head: string): string => `${head} 다른 날짜나 생산 라인, 교대를 고르세요.`,
+    changeHint: (head: string): string => `${head} 날짜, 생산 라인 또는 교대를 변경해 주세요.`,
+    pickOtherHint: (head: string): string =>
+      `${head} 다른 날짜, 생산 라인 또는 교대를 선택해 주세요.`,
   },
   shifts: {
     byCode: { DAY: '주간', NIGHT: '야간' } as Readonly<Record<string, string>>,
@@ -45,7 +46,7 @@ export const erpWoPlanning = {
     unassigned: '교대 미지정',
   },
   runner: {
-    splitSourceFirst: '분할 원본 계획 저장을 먼저 완료하세요.',
+    splitSourceFirst: '분할 원본 계획을 먼저 저장해 주세요.',
   },
   context: {
     workOrdersTruncated: '작업지시 취소 상태를 모두 확인하지 못했습니다.',
@@ -58,9 +59,9 @@ export const erpWoPlanning = {
     label: '계획 편성 도구',
   },
   workingDays: {
-    rangeInvalid: '휴일 조회 기간을 확인하세요.',
-    resultIncomplete: '휴일 판정 결과를 모두 받지 못했습니다. 다시 조회하세요.',
-    resultMissingDate: '휴일 판정 결과에 누락된 날짜가 있습니다. 다시 조회하세요.',
+    rangeInvalid: '휴일 조회 기간을 확인해 주세요.',
+    resultIncomplete: '휴일 정보를 모두 조회하지 못했습니다. 다시 조회해 주세요.',
+    resultMissingDate: '휴일 정보에 누락된 날짜가 있습니다. 다시 조회해 주세요.',
     reasons: {
       PUBLIC_HOLIDAY: '공휴일',
       COMPANY_FOUNDING_DAY: '창립기념일',
@@ -74,13 +75,13 @@ export const erpWoPlanning = {
     undetermined: '작업 캘린더 미설정',
     partial: (range: string): string => `부분 가동${range ? ` (${range})` : ''}`,
     weekend: '주말',
-    weekendHoliday: '주말 · 휴일',
+    weekendHoliday: '주말, 휴일',
   },
   audit: {
     events: {
       ERP_WORK_ORDER_LINKED: 'ERP W/O 연결',
       PLAN_UNCONFIRMED: '생산계획 편성 수정',
-      PLAN_DRAFT_REPLACED: '작성중 계획 대체',
+      PLAN_DRAFT_REPLACED: '작성 중 계획 대체',
       PLAN_DATE_USER_ON_HOLIDAY: '휴일 계획일 지정',
       FG_WAREHOUSE_OVERRIDDEN: '생산품 입고 창고 변경',
     } as Readonly<Record<string, string>>,
@@ -96,19 +97,19 @@ export const erpWoPlanning = {
   unconfirm: {
     button: '편성 수정',
     confirm: '수정',
-    body: '편성을 마친 계획을 다시 고칠 수 있게 되돌리고, 배포하지 않은 작업지시는 취소합니다. 수정하시겠습니까?',
+    body: '편성을 마친 계획을 수정할 수 있는 상태로 되돌리고, 배포하지 않은 작업지시는 취소합니다. 편성을 수정하시겠습니까?',
   },
   slotEditor: {
     max: (qty: string): string => `최대 ${qty}`,
     remaining: (qty: string): string => `남은 ${qty}`,
     takenBy: (by: string): string => `${by} 계획이 이미 있는 칸입니다`,
-    takenCheckFailed: '이 칸의 다른 계획을 확인하지 못했습니다. 닫았다가 다시 누르세요',
+    takenCheckFailed: '이 칸의 다른 계획을 확인하지 못했습니다. 닫았다가 다시 눌러 주세요',
     noRemaining: '남은 수량이 없습니다',
-    enterQty: (facts: string): string => `${facts}, 수량을 넣으세요`,
-    overRemaining: (qty: string): string => `남은 ${qty}보다 많습니다`,
-    integerOnly: '정수로 넣으세요',
-    decimals: (scale: number): string => `소수 ${String(scale)}자리까지 넣을 수 있습니다`,
-    overMax: (facts: string, qty: string): string => `${facts}, 최대보다 ${qty} 많음`,
+    enterQty: (facts: string): string => `${facts}, 수량을 입력해 주세요`,
+    overRemaining: (qty: string): string => `남은 수량 ${qty}보다 많습니다`,
+    integerOnly: '정수로 입력해 주세요',
+    decimals: (scale: number): string => `소수 ${String(scale)}자리까지 입력할 수 있습니다`,
+    overMax: (facts: string, qty: string): string => `${facts}, 최대 수량보다 ${qty} 많음`,
     checking: (facts: string): string => `${facts}, 칸 확인 중`,
     formLabel: '계획 추가',
     inputLabel: (date: string, line: string, shift: string, unit: string): string =>
@@ -119,7 +120,7 @@ export const erpWoPlanning = {
     bomMissing: 'ERP 기본 BOM 확인 필요',
     routingMissing: 'Routing 확인 필요',
     validationHint:
-      'ERP W/O와 계획일을 지정하고 추가 편성 가능한 수량 이내에서 생산량과 단위 소수 자릿수를 확인하세요.',
+      'ERP W/O와 계획일을 지정하고, 추가 편성 가능 수량 안에서 생산량과 단위 소수 자릿수를 확인해 주세요.',
     addable: '추가 편성 가능',
     targetOrder: '계획을 추가할 ERP W/O',
     planDatePlaceholder: '계획일 선택',
@@ -132,15 +133,15 @@ export const erpWoPlanning = {
     shiftPlaceholder: '교대를 선택하세요',
     thisLine: '이 생산 라인',
     takenCheckFailed:
-      '이 날짜와 생산 라인의 다른 계획을 확인하지 못했습니다. 창을 닫았다가 다시 여세요.',
+      '이 날짜와 생산 라인의 다른 계획을 확인하지 못했습니다. 창을 닫았다가 다시 열어 주세요.',
     noShiftsRegistered:
-      '이 공장에 등록된 교대가 없습니다. 기준정보 관리의 교대 관리에서 교대를 먼저 등록하세요.',
+      '이 공장에 등록된 교대가 없습니다. 기준정보 관리의 교대 관리에서 교대를 먼저 등록해 주세요.',
   },
   split: {
     title: '계획 분할',
-    invalidConditions: '분할 후 계획은 2~12건으로 지정하고 생산량과 편성 시작일을 확인하세요.',
-    notEnoughDates: '편성 가능한 날짜가 부족합니다. 편성 시작일을 변경하세요.',
-    holidayFailed: '휴일을 조회하지 못했습니다. 다시 확인하세요.',
+    invalidConditions: '분할 후 계획은 2~12건으로 지정하고, 생산량과 편성 시작일을 확인해 주세요.',
+    notEnoughDates: '편성 가능한 날짜가 부족합니다. 편성 시작일을 변경해 주세요.',
+    holidayFailed: '휴일 정보를 조회하지 못했습니다. 다시 조회해 주세요.',
     facts: {
       plan: '분할 계획',
       qty: '분할 생산량',
@@ -148,7 +149,7 @@ export const erpWoPlanning = {
     footerCount: (count: number): string => `분할 후 계획 건수 ${String(count)}건`,
     apply: '분할 적용',
     validationHint:
-      '분할 조건을 적용하고 계획일과 단위 소수 자릿수를 확인한 뒤 분할 생산량 합계를 맞추세요.',
+      '분할 조건을 적용하고 계획일과 단위 소수 자릿수를 확인한 뒤, 분할 생산량 합계를 맞춰 주세요.',
     conditions: '분할 조건',
     count: '분할 후 계획 건수',
     method: '분할 방식',
@@ -161,7 +162,7 @@ export const erpWoPlanning = {
     perPlanQtyWithUnit: (unit: string): string => `계획당 생산량 (${unit})`,
     dates: '계획일 설정',
     dateModes: {
-      same: '동일일',
+      same: '같은 날짜',
       sequence: '1일 간격',
       manual: '계획별 지정',
     },
@@ -192,7 +193,7 @@ export const erpWoPlanning = {
     excess: '초과 수량',
     unallocated: '미배분 수량',
     matchTotal: (total: string, unit: string): string =>
-      `각 생산량과 계획일을 확인하고 합계를 ${total} ${unit}로 맞추세요.`,
+      `각 생산량과 계획일을 확인하고 합계를 ${total} ${unit}에 맞춰 주세요.`,
   },
   step: {
     lineId: (id: string): string => `생산 라인 ID ${id}`,
@@ -212,9 +213,9 @@ export const erpWoPlanning = {
     planQty: '계획 수량',
     currentOrder: '현재 ERP W/O',
     pastConfirmed:
-      '편성을 마친 미배포 계획의 계획일이 지났습니다. 계획 담당자에게 일정 변경을 요청하세요.',
+      '편성을 마쳤지만 배포하지 않은 계획의 계획일이 지났습니다. 계획 담당자에게 일정 변경을 요청해 주세요.',
     pastMany: (count: number): string =>
-      `계획일이 지난 계획이 ${String(count)}건 있습니다. 오늘 이후 날짜로 수정하세요.`,
+      `계획일이 지난 계획이 ${String(count)}건 있습니다. 오늘 이후 날짜로 수정해 주세요.`,
     checkPlan: '계획 확인',
     fixPlanDate: '계획일 수정',
     layout: '생산계획',
@@ -249,16 +250,16 @@ export const erpWoPlanning = {
     pick: (orderNo: string): string => `${orderNo} 선택`,
     currentOrderInfo: '현재 ERP W/O 정보',
     orderDetail: 'ERP W/O 상세',
-    orderLoadFailed: '오더 조회 실패',
+    orderLoadFailed: 'ERP W/O 조회 실패',
     masterLoadFailed: (orderNo: string): string => `${orderNo} 기준 정보 조회 실패`,
-    applyOrCancelDistribution: '분배 미리보기를 적용하거나 조건 변경을 취소하세요.',
-    checkInputs: '계획일, 생산 라인, 생산량, 개정을 확인하세요.',
-    allocateAll: 'ERP W/O 전량을 편성한 뒤 편성을 완료하세요.',
-    rowInvalid: (head: string): string => `${head}: 날짜, 라인, 수량, 개정을 확인하세요.`,
+    applyOrCancelDistribution: '분배 미리보기를 적용하거나 조건 변경을 취소해 주세요.',
+    checkInputs: '계획일, 생산 라인, 생산량, 개정을 확인해 주세요.',
+    allocateAll: 'ERP W/O 수량을 모두 편성한 뒤 편성을 완료해 주세요.',
+    rowInvalid: (head: string): string => `${head}: 날짜, 라인, 수량, 개정을 확인해 주세요.`,
     saved: (orderNo: string, saved: number, confirmed?: number): string =>
       `${orderNo}: 저장 ${String(saved)}건${confirmed === undefined ? '' : ` / 확정 ${String(confirmed)}건`}`,
     inputCheck: '입력값 확인 필요',
-    checkResult: '처리 결과를 확인하세요.',
+    checkResult: '처리 결과를 확인해 주세요.',
     remainingQty: '미계획 수량',
     requestedQty: '이번 계획 수량',
     requestedQtyOf: (orderNo: string): string => `${orderNo} 이번 계획 수량`,
@@ -274,8 +275,8 @@ export const erpWoPlanning = {
     excess: (orderNo: string, qty: string, unit: string): string =>
       `${orderNo}: 초과 수량 ${qty} ${unit}`,
     requestedQtyHint:
-      '이번 계획 수량은 계획 가능한 수량과 단위의 소수 자릿수에 맞게 0 이상으로 입력하세요.',
-    samePlantHint: '같은 공장의 ERP W/O를 선택하세요. 각 ERP W/O의 수량은 해당 단위로 편성합니다.',
+      '이번 계획 수량은 0 이상, 계획 가능한 수량 이내로 단위 소수 자릿수에 맞게 입력해 주세요.',
+    samePlantHint: '같은 공장의 ERP W/O를 선택해 주세요. 수량은 ERP W/O마다 각 단위로 편성됩니다.',
     selectedPlanOrder: '선택 계획 ERP W/O',
     revisionPrefix: '개정 ',
     revisionMissing: '개정 확인 필요',
@@ -283,18 +284,19 @@ export const erpWoPlanning = {
     results: '처리 결과',
     reload: '최신 계획 다시 불러오기',
     resultsNote:
-      'ERP W/O와 계획별 순차 처리입니다. 일부 실패 시 완료된 계획은 유지되며, 실패 사유를 확인한 뒤 다시 처리하세요.',
+      '계획을 하나씩 차례로 처리합니다. 일부가 실패해도 완료된 계획은 유지됩니다. 실패 사유를 확인한 뒤 다시 처리해 주세요.',
     remaining: {
       busy: '계획 처리 중',
-      notReady: '모든 ERP W/O의 BOM과 Routing 선택 및 조회를 완료하세요.',
-      samePlant: '같은 공장의 ERP W/O를 선택하세요.',
-      master: '개정을 확인한 후 생산계획으로 이동하세요.',
-      requestedQty: '이번 계획 수량은 계획 가능한 수량과 단위의 소수 자릿수에 맞게 입력하세요.',
-      allocate: 'ERP W/O별 미계획 수량을 모두 편성하세요.',
-      unsaved: '미저장 계획이 있습니다.',
-      distribute: '수동 분배 또는 자동 분배로 편성하세요.',
-      assign: '편성을 마친 계획의 4M 배정을 진행하세요.',
-      check: '편성 내용을 확인하세요.',
+      notReady: '모든 ERP W/O의 BOM과 Routing을 선택하고 조회를 완료해 주세요.',
+      samePlant: '같은 공장의 ERP W/O를 선택해 주세요.',
+      master: '개정을 확인한 뒤 생산계획으로 이동해 주세요.',
+      requestedQty:
+        '이번 계획 수량을 계획 가능한 수량 이내로 단위 소수 자릿수에 맞게 입력해 주세요.',
+      allocate: 'ERP W/O별 미계획 수량을 모두 편성해 주세요.',
+      unsaved: '저장하지 않은 계획이 있습니다.',
+      distribute: '수동 분배 또는 자동 분배로 편성해 주세요.',
+      assign: '편성을 마친 계획의 4M 배정을 진행해 주세요.',
+      check: '편성 내용을 확인해 주세요.',
     },
     nextPlan: '다음: 생산계획',
     previous: '이전',

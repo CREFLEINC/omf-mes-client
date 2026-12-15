@@ -816,10 +816,10 @@ describe('사유 칩 도움말', () => {
         uom: 'EA',
       }),
     ).toBe(
-      '주문 1,000 EA 중 600 EA만 계획되었습니다. 생산계획 단계에서 남은 수량을 계획해야 합니다.',
+      '주문 1,000 EA 중 600 EA만 계획되었습니다. 생산계획 단계에서 남은 수량을 계획해 주세요.',
     );
     expect(reasonHelpText([{ code: 'QTY_REMAINING' }])).toBe(
-      '편성을 마친 수량이 주문 수량보다 적습니다. 생산계획 단계에서 남은 수량을 계획해야 합니다.',
+      '편성을 완료한 수량이 주문 수량보다 적습니다. 생산계획 단계에서 남은 수량을 계획해 주세요.',
     );
   });
 
@@ -827,8 +827,8 @@ describe('사유 칩 도움말', () => {
     expect(
       reasonHelpText([{ code: 'BOM_MISSING' }, { code: 'ROUTING_MISSING' }]).split('\n'),
     ).toEqual([
-      '이 품목의 기본 BOM이 없거나 둘 이상입니다. 품목·BOM 정보에서 기본 BOM을 하나로 지정해야 합니다.',
-      '이 품목에 쓸 수 있는 공정(Routing)이 없습니다. 공정(Routing) 화면에서 등록해야 합니다.',
+      '이 품목의 기본 BOM이 없거나 둘 이상입니다. 품목·BOM 정보에서 기본 BOM을 하나로 지정해 주세요.',
+      '이 품목에 사용할 공정(Routing)이 없습니다. 공정(Routing) 화면에서 등록해 주세요.',
     ]);
   });
 
@@ -836,7 +836,7 @@ describe('사유 칩 도움말', () => {
     expect(reasonLabel('NEW_CODE')).toBe('조치 필요(NEW_CODE)');
     expect(reasonLabel('more')).toBe('조치 필요(more)');
     expect(reasonHelpText([{ code: 'NEW_CODE' }])).toBe(
-      '처리 화면을 열어 남은 일을 확인해야 합니다.',
+      '처리 화면을 열어 남은 작업을 확인해 주세요.',
     );
     expect(reasonLabel('BOM_MISSING')).toBe('기본 BOM 지정 필요');
   });

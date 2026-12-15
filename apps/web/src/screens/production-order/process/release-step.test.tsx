@@ -192,7 +192,7 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     );
     const dates = pw.dates(later.slice(5), 1);
     expect(effects.getByText(pw.cells.materialsAt(dates))).toBeInTheDocument();
-    expect(pw.materialsLine(dates)).toMatch(/외 1일\. 생산 창고별로 나눕니다\./);
+    expect(pw.materialsLine(dates)).toMatch(/외 1일입니다\. 생산 창고별로 나눠 발행하고/);
     expect(effects.getByRole('button', { name: pw.materialsLine(dates) })).toBeInTheDocument();
     expect(effects.getByRole('button', { name: pw.pickingLine })).toBeInTheDocument();
     expect(effects.queryByText(t.effects.materialsValue)).not.toBeInTheDocument();

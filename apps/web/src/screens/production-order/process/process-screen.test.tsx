@@ -1064,14 +1064,14 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     await user.click(screen.getByRole('button', { name: '금형 일괄 적용' }));
     const dialog = await screen.findByRole('dialog', { name: '금형 라인 일괄 적용' });
     expect(
-      within(dialog).getByRole('combobox', { name: '금형을 넣을 생산 라인' }),
+      within(dialog).getByRole('combobox', { name: '금형을 적용할 생산 라인' }),
     ).toHaveTextContent('합성 라인 (SYN-LN) (W/O 2건)');
-    await user.click(within(dialog).getByRole('combobox', { name: '넣을 금형' }));
+    await user.click(within(dialog).getByRole('combobox', { name: '적용할 금형' }));
     await user.click(await screen.findByRole('option', { name: '금형1 (MD-1)' }));
     await user.click(within(dialog).getByRole('button', { name: '적용' }));
     expect(
       await screen.findByText(
-        '합성 라인 (SYN-LN) W/O 2건에 금형을 넣었습니다(금형1 (MD-1)). [배정 저장]으로 저장하세요.',
+        '합성 라인 (SYN-LN) W/O 2건에 금형(금형1 (MD-1))을 적용했습니다. 배정을 저장해 주세요.',
       ),
     ).toBeVisible();
     expect(server.workOrderPuts).toEqual([]);

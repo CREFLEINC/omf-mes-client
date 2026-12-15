@@ -114,7 +114,7 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     const table = screen.getByRole('table');
     const body = table.querySelector('tbody') as HTMLElement;
     expect(within(body).getByText(tt.finalizeChips.finalized)).toBeInTheDocument();
-    expect(within(table).getByText('매칭 100 EA')).toBeInTheDocument();
+    expect(within(table).getByText('연결 100 EA')).toBeInTheDocument();
     expect(within(table).getByText('투입 스캔 순서 · 추정')).toBeInTheDocument();
     const headers = within(table)
       .getAllByRole('columnheader')
@@ -122,7 +122,7 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     expect(headers).toContain(tt.columns.method);
     expect(headers).toContain(tt.columns.finalize);
     const cells = within(table.querySelectorAll('tbody tr')[2] as HTMLElement).getAllByRole('cell');
-    expect(cells.some((cell) => cell.textContent === '매칭 100 EA')).toBe(true);
+    expect(cells.some((cell) => cell.textContent === '연결 100 EA')).toBe(true);
     expect(cells.some((cell) => cell.textContent === '투입 스캔 순서 · 추정')).toBe(true);
     expect(screen.queryByText(tt.blockedTitle)).not.toBeInTheDocument();
   });
@@ -141,7 +141,7 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
           allocationMethodCode: 'FINAL_CLOSE_ISSUE_ORDER',
         }),
       ),
-    ).toEqual({ qty: '매칭 2.5 KG', method: '출고 순서 · 추정' });
+    ).toEqual({ qty: '연결 2.5 KG', method: '출고 순서 · 추정' });
     expect(
       matchedOf(line({ materialQty: 90, allocationMethodCode: 'FINAL_CLOSE_WIP_CHAIN' }))?.method,
     ).toBe('앞 공정 반제품 · 추정');

@@ -42,11 +42,11 @@ export const productionOrder = {
   },
   values: {
     erpReadOnlyNotice:
-      'ERP에서 받은 정보라 여기서 고칠 수 없습니다. ERP에서 고친 뒤 다시 동기화하세요.',
+      'ERP에서 받은 정보라 여기서 수정할 수 없습니다. ERP에서 수정한 뒤 다시 동기화해 주세요.',
     erpSyncHint: '동기화 결과는 연계 현황에서 확인할 수 있습니다.',
     searchPlaceholder: 'ERP W/O 번호',
     missingErpOrderNo: 'ERP 원번호 없음',
-    missingItemLabel: '품목 표시명 없음',
+    missingItemLabel: '품목명 없음',
     missingDueDate: '납기일 없음',
     referenceFailed: '참조 목록을 불러오지 못했습니다.',
     referenceTruncated: '참조 목록이 일부만 조회되었습니다.',
@@ -71,9 +71,9 @@ export const productionOrder = {
   },
   autoPlan: {
     confirmed: '계획을 확정했습니다',
-    draft: '작성 중 계획이 있습니다. 라인을 정해 확정하세요',
+    draft: '작성 중인 계획이 있습니다. 생산 라인을 지정한 뒤 확정해 주세요',
     notPlanned: '계획을 만들지 못했습니다',
-    running: '자동 계획이 진행 중입니다. 잠시 뒤 다시 실행하세요',
+    running: '자동 계획이 진행 중입니다. 잠시 후 다시 실행해 주세요',
   },
   basic: {
     heading: '기본 정보',
@@ -121,9 +121,9 @@ export const productionOrder = {
   listLoadFailedDescription: '잠시 후 조회 조건을 다시 적용해 주세요.',
   empty: {
     title: '표시할 ERP W/O가 없습니다',
-    description: '조회 조건을 바꿔 다시 확인하세요.',
+    description: '조회 조건을 변경해 다시 조회해 주세요.',
     beyondTitle: '이 쪽에 표시할 ERP W/O가 없습니다',
-    beyondDescription: '첫 쪽으로 돌아가 ERP W/O를 확인하세요.',
+    beyondDescription: '첫 쪽으로 돌아가 ERP W/O를 확인해 주세요.',
   },
   page: {
     label: 'ERP W/O 쪽 이동',

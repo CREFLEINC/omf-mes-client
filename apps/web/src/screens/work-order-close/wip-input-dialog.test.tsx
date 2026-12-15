@@ -193,12 +193,12 @@ describe('W-02-05 반제품 대조 — 모델(피처 018)', () => {
     expect(banners.map((banner) => banner.code)).toEqual(['WIP_INPUT_SHORTAGE']);
     expect(banners[0]?.title).toBe(w.blockerTitle('15 EA'));
     expect(banners[0]?.lines[0]).toBe(
-      '반제품 투입이 실적보다 15 EA 모자랍니다. 반제품 투입 확인으로 채운 뒤 자재 정산을 해 주세요.',
+      '반제품 투입이 실적보다 15 EA 부족합니다. 반제품 투입 확인으로 부족분을 채운 뒤 자재 정산을 해 주세요.',
     );
     expect(isFinalCloseBlocked(previewOf())).toBe(true);
     expect(isFinalCloseBlocked(previewOf({ blockers: [] }))).toBe(false);
     expect(autoFinalizeBlockedText('2026-12-03', true)).toBe(
-      '수량을 맞추지 않거나 반제품 투입이 모자라면 12-03 자동 정산에서 빠집니다.',
+      '수량을 맞추지 않거나 반제품 투입이 부족하면 12-03 자동 정산에서 제외됩니다.',
     );
   });
 });
@@ -226,7 +226,7 @@ describe('W-02-05 반제품 대조 — 화면(피처 018)', () => {
     render(api);
 
     const dialog = await openDialog(user);
-    const lots = await within(dialog).findAllByRole('button', { name: /고르기$/ });
+    const lots = await within(dialog).findAllByRole('button', { name: / 선택$/ });
     expect(lots.map((one) => one.textContent)).toEqual(['SYN-WIP-S2', 'SYN-WIP-S3', 'SYN-WIP-S0']);
     expect(candidateUrls(api).at(-1)?.searchParams.get('sort')).toBe('desc');
     expect(candidateUrls(api).at(-1)?.searchParams.has('producedOn')).toBe(false);
@@ -243,7 +243,7 @@ describe('W-02-05 반제품 대조 — 화면(피처 018)', () => {
       expect(candidateUrls(api).at(-1)?.searchParams.get('producedOn')).toBe('2026-11-26');
     });
     await waitFor(() => {
-      expect(within(dialog).getAllByRole('button', { name: /고르기$/ })).toHaveLength(1);
+      expect(within(dialog).getAllByRole('button', { name: / 선택$/ })).toHaveLength(1);
     });
   });
 

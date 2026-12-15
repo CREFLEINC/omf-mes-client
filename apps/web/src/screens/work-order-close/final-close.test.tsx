@@ -253,14 +253,14 @@ describe('소모 대조 — 순수 판정', () => {
       text: '일치',
       tone: 'success',
     });
-    expect(judgementOf(material())).toEqual({ text: '남음 20', tone: 'warning' });
-    expect(judgementOf(materialB())).toEqual({ text: '모자람 10', tone: 'error' });
+    expect(judgementOf(material())).toEqual({ text: '잔량 20', tone: 'warning' });
+    expect(judgementOf(materialB())).toEqual({ text: '부족 10', tone: 'error' });
     expect(judgementOf(materialB({ toleranceQty: 10 }))).toEqual({
-      text: '허용 범위 안 · 모자람 10',
+      text: '허용 범위 내 부족 10',
       tone: 'idle',
     });
     expect(judgementOf(materialB({ toleranceQty: 9.99 }))).toEqual({
-      text: '모자람 10',
+      text: '부족 10',
       tone: 'error',
     });
     expect(
@@ -354,7 +354,7 @@ describe('소모 대조 — 순수 판정', () => {
     );
     expect(banners.map((banner) => banner.title)).toEqual([
       '자재 수량이 실적과 맞지 않습니다',
-      '투입 확인되지 않은 자재 LOT 이 있습니다',
+      '투입 미확인 자재 LOT 이 있습니다',
     ]);
     expect(banners[0]?.lines[1]).toBe(
       '품목 SYN-D의 BOM 단위를 재고 단위로 환산할 수 없습니다. 품목 단위 환산을 먼저 등록해 주세요.',
@@ -424,7 +424,7 @@ describe('소모 대조 — 순수 판정', () => {
     expect(autoFinalizeText(null, '2026-11-30')).toBe('11-30에 자동으로 정산됩니다.');
     expect(autoFinalizeText('2026-11-27T17:40:00+07:00', null)).toBeNull();
     expect(autoFinalizeBlockedText('2026-12-03')).toBe(
-      '수량을 맞추지 않으면 12-03 자동 정산에서 빠집니다.',
+      '수량을 맞추지 않으면 12-03 자동 정산에서 제외됩니다.',
     );
   });
 
@@ -1025,7 +1025,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
       expect(screen.getByRole('button', { name: t.confirm.confirm })).toBeEnabled(),
     );
     expect(screen.queryByText(f.reconcileBlockers.mismatchTitle)).not.toBeInTheDocument();
-    expect(screen.queryByText('남음 20')).not.toBeInTheDocument();
+    expect(screen.queryByText('잔량 20')).not.toBeInTheDocument();
   });
 
   it('US1-2 US1-3 US2-1 대조표 8칸 · 차이 칩 · 남는 품목은 펼쳐 LOT 표(나중 LOT 위) · 막힘 배너 · 단추 막힘', async () => {
@@ -1039,8 +1039,8 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
       expect(within(pane).getAllByRole('columnheader', { name: column }).length).toBeGreaterThan(0);
     expect(within(pane).queryByRole('columnheader', { name: transferredIn })).toBeNull();
     expect(within(pane).queryByRole('columnheader', { name: transferredOut })).toBeNull();
-    expect(within(pane).getByText('남음 20')).toBeVisible();
-    expect(within(pane).getByText('모자람 10')).toBeVisible();
+    expect(within(pane).getByText('잔량 20')).toBeVisible();
+    expect(within(pane).getByText('부족 10')).toBeVisible();
     const lots = within(pane).getByRole('table', { name: f.toggle.expand('SYN-A') });
     const lotNos = within(lots)
       .getAllByRole('row')
@@ -1050,7 +1050,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(within(lots).queryByRole('columnheader', { name: f.lotColumns.input })).toBeNull();
     expect(within(pane).queryByRole('table', { name: f.toggle.expand('SYN-B') })).toBeNull();
     expect(within(pane).getByText(f.reconcileBlockers.mismatchTitle)).toBeVisible();
-    expect(screen.getByText('수량을 맞추지 않으면 12-03 자동 정산에서 빠집니다.')).toBeVisible();
+    expect(screen.getByText('수량을 맞추지 않으면 12-03 자동 정산에서 제외됩니다.')).toBeVisible();
     expect(screen.getByRole('button', { name: f.action })).toBeDisabled();
     await user.click(within(pane).getByRole('button', { name: f.toggle.expand('SYN-B') }));
     expect(within(pane).getByRole('table', { name: f.toggle.expand('SYN-B') })).toBeVisible();
@@ -1234,12 +1234,10 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     const pane = await openNotFinalized(user);
     await user.click(await within(pane).findByRole('button', { name: 'SYN-B 채움 10' }));
     const dialog = await screen.findByRole('dialog', { name: f.adjust.fill.title });
-    expect(within(dialog).getByText('SYN-B 합성 자재 B · 모자람 10 EA')).toBeVisible();
+    expect(within(dialog).getByText('SYN-B 합성 자재 B · 부족 10 EA')).toBeVisible();
     await user.type(within(dialog).getByRole('textbox', { name: /자재 LOT/ }), 'SYN-B-LOT9');
     await user.click(within(dialog).getByRole('button', { name: f.adjust.fill.lotFind }));
-    await user.click(
-      await within(dialog).findByRole('radio', { name: '합성 자재창고 쓸 수 있는 양 6 EA' }),
-    );
+    await user.click(await within(dialog).findByRole('radio', { name: '합성 자재창고 가용 6 EA' }));
     await user.type(within(dialog).getByRole('textbox', { name: /채움 수량/ }), '6');
     await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
     await waitFor(() => expect(api.adjustmentPosts).toHaveLength(1));
@@ -1266,10 +1264,10 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     const lots = await within(dialog).findByRole('radiogroup', { name: f.adjust.fill.stockLots });
     expect(within(lots).getAllByRole('radio')).toHaveLength(1);
 
-    await user.click(within(lots).getByRole('radio', { name: 'SYN-B-LOT9 쓸 수 있는 양 30 EA' }));
+    await user.click(within(lots).getByRole('radio', { name: 'SYN-B-LOT9 가용 30 EA' }));
 
     expect(within(dialog).getByRole('textbox', { name: /자재 LOT/ })).toHaveValue('SYN-B-LOT9');
-    expect(await within(dialog).findByText(/쓸 수 있는 양 24 EA/)).toBeVisible();
+    expect(await within(dialog).findByText(/가용 24 EA/)).toBeVisible();
   });
 
   it('채움 — 쓸 수 있는 같은 품목 재고 LOT 이 없으면 그렇다고 알린다', async () => {
@@ -1325,7 +1323,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     const dialog = await screen.findByRole('dialog', { name: f.adjust.fill.title });
     await user.type(within(dialog).getByRole('textbox', { name: /자재 LOT/ }), 'SYN-B-LOT9');
     await user.click(within(dialog).getByRole('button', { name: f.adjust.fill.lotFind }));
-    await within(dialog).findByText(/쓸 수 있는 양 24 EA/);
+    await within(dialog).findByText(/가용 24 EA/);
     await user.type(within(dialog).getByRole('textbox', { name: /채움 수량/ }), '12');
     expect(within(dialog).getByText(f.adjust.fill.qtyHint('10 EA'))).toBeVisible();
     await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
@@ -1492,7 +1490,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     await user.click(within(records).getByRole('button', { name: 'SYN-B-LOT5 채움 기록 취소' }));
     const ask = await screen.findByRole('alertdialog', { name: '채움 기록을 취소할까요?' });
     expect(
-      within(ask).getByText('줄였던 재고 6 EA 를 되돌립니다(원 업무일로 되돌림 기록).'),
+      within(ask).getByText('차감한 재고 6 EA만큼 되돌립니다. 원래 업무일로 기록됩니다.'),
     ).toBeVisible();
     await user.click(within(ask).getByRole('button', { name: f.adjust.cancelRecord.confirm }));
     await waitFor(() => expect(api.cancelPosts).toEqual(['7003']));

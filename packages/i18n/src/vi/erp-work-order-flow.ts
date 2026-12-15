@@ -377,7 +377,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
       pickUnassigned: 'Hãy chọn W/O chưa phân bổ xong trong danh sách',
       choose: (operation: string, fieldWithJosa: string): string =>
         `Hãy chọn ${fieldWithJosa} của công đoạn ${operation}`,
-      resolve: (findingWithJosa: string): string => `Hãy giải quyết ${findingWithJosa}`,
+      resolve: (finding: string): string => `${finding}. Hãy kiểm tra và sửa`,
       releaseFinal: 'Sau khi phát hành thì không sửa được',
       enterLot: (itemCode: string): string =>
         itemCode

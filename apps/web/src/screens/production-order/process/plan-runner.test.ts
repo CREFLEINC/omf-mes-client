@@ -137,7 +137,7 @@ describe('생산계획 단계 저장과 전개 확정(T-W-C 중간 단계의 확
       },
     };
     const text =
-      '2026-10-21 같은 생산 라인 · 교대에는 PD-900 계획이 이미 있습니다. 날짜나 생산 라인, 교대를 바꾸세요.';
+      '2026-10-21 같은 생산 라인과 교대에는 PD-900 계획이 이미 있습니다. 날짜, 생산 라인 또는 교대를 변경해 주세요.';
     const client = (failOn: 'PUT' | 'confirm') =>
       createApiClient({
         baseUrl: 'http://api.test',

@@ -48,8 +48,8 @@ const pendingWorkOrders = (count: number | undefined): string =>
 
 const qtyRemainingHelp = ({ orderQty, plannedQty, uom = '' }: ReasonDetail): string =>
   orderQty !== undefined && plannedQty !== undefined
-    ? `주문 ${`${orderQty} ${uom}`.trim()} 중 ${`${plannedQty} ${uom}`.trim()}만 계획되었습니다. ${steps.plan} 단계에서 남은 수량을 계획해야 합니다.`
-    : `편성을 마친 수량이 주문 수량보다 적습니다. ${steps.plan} 단계에서 남은 수량을 계획해야 합니다.`;
+    ? `주문 ${`${orderQty} ${uom}`.trim()} 중 ${`${plannedQty} ${uom}`.trim()}만 계획되었습니다. ${steps.plan} 단계에서 남은 수량을 계획해 주세요.`
+    : `편성을 완료한 수량이 주문 수량보다 적습니다. ${steps.plan} 단계에서 남은 수량을 계획해 주세요.`;
 
 export const erpWorkOrderFlow = {
   title: SCREEN_NAME,
@@ -58,8 +58,8 @@ export const erpWorkOrderFlow = {
   access: {
     forbiddenTitle: `${SCREEN_NAME} 권한이 없습니다`,
     forbidden: (menuPath: string): string =>
-      `이 화면을 보려면 「${SCREEN_NAME}」 권한이 필요합니다. 관리자가 「${menuPath}」 메뉴에서 역할에 이 권한을 줄 수 있으니 관리자에게 요청하세요.`,
-    forbiddenNoMenu: `이 화면을 보려면 「${SCREEN_NAME}」 권한이 필요합니다. 관리자에게 권한을 요청하세요.`,
+      `이 화면을 보려면 ${SCREEN_NAME} 권한이 필요합니다. 관리자에게 권한을 요청해 주세요. 관리자는 ${menuPath} 메뉴에서 역할에 권한을 추가할 수 있습니다.`,
+    forbiddenNoMenu: `이 화면을 보려면 ${SCREEN_NAME} 권한이 필요합니다. 관리자에게 권한을 요청해 주세요.`,
   },
 
   counts: {
@@ -75,31 +75,31 @@ export const erpWorkOrderFlow = {
   reasonHelp: {
     BOM_MISSING: (): string =>
       // ui-check-ignore: C-13 메뉴 이름 「품목·BOM 정보」를 그대로 쓴다
-      '이 품목의 기본 BOM이 없거나 둘 이상입니다. 품목·BOM 정보에서 기본 BOM을 하나로 지정해야 합니다.',
+      '이 품목의 기본 BOM이 없거나 둘 이상입니다. 품목·BOM 정보에서 기본 BOM을 하나로 지정해 주세요.',
     ROUTING_MISSING: (): string =>
-      '이 품목에 쓸 수 있는 공정(Routing)이 없습니다. 공정(Routing) 화면에서 등록해야 합니다.',
+      '이 품목에 사용할 공정(Routing)이 없습니다. 공정(Routing) 화면에서 등록해 주세요.',
     ROUTING_AMBIGUOUS: (): string =>
-      `이 품목에 쓸 수 있는 공정(Routing)이 여럿이고 기본이 없거나 둘 이상입니다. 공정(Routing) 화면에서 기본을 하나로 지정하거나 ${steps.master} 단계에서 골라야 합니다.`,
+      `이 품목에 사용할 공정(Routing)이 여러 개인데 기본 공정이 없거나 둘 이상입니다. 공정(Routing) 화면에서 기본 공정을 하나로 지정하거나 ${steps.master} 단계에서 선택해 주세요.`,
     LINE_UNKNOWN: (): string =>
       // ui-check-ignore: C-13 메뉴 경로 「품목·BOM 정보 › 설비·금형」을 그대로 쓴다
-      `생산계획에 생산 라인이 정해지지 않았습니다. ${steps.plan} 단계에서 생산 라인을 고르거나, 기준정보 관리 › 품목·BOM 정보 › 설비·금형 탭에서 라인에 속한 설비를 자동 배정 지정(★)한 뒤 생산계획 자동 전개를 다시 실행해야 합니다.`,
+      `생산계획에 생산 라인이 지정되지 않았습니다. ${steps.plan} 단계에서 생산 라인을 선택해 주세요. 또는 기준정보 관리 › 품목·BOM 정보 › 설비·금형 탭에서 라인에 속한 설비를 자동 배정(★)으로 지정한 뒤 생산계획 자동 전개를 다시 실행해 주세요.`,
     PLAN_NOT_CONFIRMED: (): string =>
-      `작성 중인 생산계획이 있습니다. ${steps.plan} 단계에서 편성을 완료해야 합니다.`,
+      `작성 중인 생산계획이 있습니다. ${steps.plan} 단계에서 편성을 완료해 주세요.`,
     QTY_REMAINING: (detail: ReasonDetail): string => qtyRemainingHelp(detail),
     AUTO_PLAN_RERUN_NEEDED: (): string =>
-      '기준정보가 갖춰졌거나 생산계획 자동 전개가 실패했습니다. 처리 화면 오른쪽 위 [생산계획 자동 전개 다시 실행]을 눌러야 합니다.',
+      '기준정보가 갖춰졌거나 생산계획 자동 전개가 실패했습니다. 처리 화면 오른쪽 위의 생산계획 자동 전개 다시 실행 버튼을 눌러 주세요.',
     DRAFT_PLAN_PENDING: (): string =>
-      `작성 중인 생산계획이 있습니다. ${steps.plan} 단계에서 편성을 완료해야 합니다.`,
+      `작성 중인 생산계획이 있습니다. ${steps.plan} 단계에서 편성을 완료해 주세요.`,
     PLAN_QTY_REMAINING: (detail: ReasonDetail): string => qtyRemainingHelp(detail),
     NO_LIVE_WORK_ORDER: (): string =>
-      `편성을 마친 계획의 W/O가 없거나 모두 취소되었습니다. ${steps.plan} 단계에서 [${planButtons.add}]로 필요한 수량을 다시 계획하고 [${planButtons.confirm}]을 눌러야 합니다.`,
+      `편성을 완료한 계획의 W/O가 없거나 모두 취소되었습니다. ${steps.plan} 단계에서 ${planButtons.add} 버튼으로 필요한 수량을 다시 계획한 뒤 ${planButtons.confirm} 버튼을 눌러 주세요.`,
     WORK_ORDER_LINE_MISSING: ({ workOrderCount }: ReasonDetail): string =>
-      `${pendingWorkOrders(workOrderCount)}에 생산 라인이 없습니다. ${steps.assign} 단계에서 생산 라인을 지정해야 합니다.`,
+      `${pendingWorkOrders(workOrderCount)}에 생산 라인이 없습니다. ${steps.assign} 단계에서 생산 라인을 지정해 주세요.`,
     WORK_ORDER_LOCATION_MISSING: ({ workOrderCount }: ReasonDetail): string =>
-      `${pendingWorkOrders(workOrderCount)}에 생산품 입고 위치가 지정되지 않았습니다. ${steps.assign} 단계에서 입고 위치를 확인하세요.`,
+      `${pendingWorkOrders(workOrderCount)}에 생산품 입고 위치가 지정되지 않았습니다. ${steps.assign} 단계에서 입고 위치를 확인해 주세요.`,
     LINE_PLANT_MISMATCH: ({ workOrderCount }: ReasonDetail): string =>
-      `${pendingWorkOrders(workOrderCount)}의 생산 라인이 이 ERP W/O와 다른 공장의 라인입니다. ${steps.assign} 단계에서 이 공장의 생산 라인으로 바꿔야 합니다.`,
-    unknown: (): string => '처리 화면을 열어 남은 일을 확인해야 합니다.',
+      `${pendingWorkOrders(workOrderCount)}의 생산 라인이 이 ERP W/O와 다른 공장의 라인입니다. ${steps.assign} 단계에서 이 공장의 생산 라인으로 변경해 주세요.`,
+    unknown: (): string => '처리 화면을 열어 남은 작업을 확인해 주세요.',
   },
 
   filters: {
@@ -119,10 +119,10 @@ export const erpWorkOrderFlow = {
 
   internalOrder: {
     mesDirect: 'MES 직접 등록',
-    checkPlanAndMaster: '생산계획과 기준정보를 확인하세요.',
+    checkPlanAndMaster: '생산계획과 기준정보를 확인해 주세요.',
     cancelledNotReleasable: '취소된 작업지시는 배포할 수 없습니다.',
-    workOrdersIncomplete: '작업지시 목록을 모두 확인하지 못했습니다. 다시 조회하세요.',
-    plansIncomplete: '계획 목록을 모두 확인하지 못했습니다. 다시 조회하세요.',
+    workOrdersIncomplete: '작업지시 목록을 모두 불러오지 못했습니다. 다시 조회해 주세요.',
+    plansIncomplete: '계획 목록을 모두 불러오지 못했습니다. 다시 조회해 주세요.',
     orderQtyColumn: '생산 오더 수량',
     createButton: '생산 오더 직접 등록',
     plantLoading: '담당 공장을 확인하고 있습니다.',
@@ -130,7 +130,7 @@ export const erpWorkOrderFlow = {
     plantMissing: '담당 공장이 지정된 계정으로 로그인해야 생산 오더를 등록할 수 있습니다.',
     bulkTargets: '일괄 배포 실행 대상',
     backToAll: '전체 목록으로 돌아가기',
-    requestFailed: '요청을 처리하지 못했습니다. 내용을 확인하고 다시 시도하세요.',
+    requestFailed: '요청을 처리하지 못했습니다. 내용을 확인한 뒤 다시 시도해 주세요.',
     createTitle: '생산 오더 등록',
     close: '닫기',
     cancel: '취소',
@@ -148,7 +148,7 @@ export const erpWorkOrderFlow = {
     noWarehouse: '지정 안 함',
     unassigned: '미지정',
     notLinked: '미연결',
-    warehouseUnlinked: (code: string): string => `${code} · 창고 연결 확인 필요`,
+    warehouseUnlinked: (code: string): string => `${code} (창고 연결 확인 필요)`,
     orderInfo: '생산 오더 정보',
     erpOrderInfo: 'ERP W/O 정보',
     itemInfo: '품목 정보',
@@ -166,7 +166,7 @@ export const erpWorkOrderFlow = {
       infoTitle: 'ERP W/O 연결 정보',
       connect: '연결',
       erpOrderNo: 'ERP W/O 번호',
-      itemCode: '품목 코드',
+      itemCode: '품목코드',
       itemName: '품목명',
       orderQty: '오더 수량',
       checking: '연결 상태를 확인하는 중입니다.',
@@ -190,7 +190,7 @@ export const erpWorkOrderFlow = {
       sendStatus: '송신 상태',
       send: '선택 실적 송신 요청',
       retry: 'ERP 연동 관리에서 재처리',
-      sent: '선택한 실적을 ERP 송신 대기에 넣었습니다.',
+      sent: '선택한 실적을 ERP 송신 대기에 등록했습니다.',
     },
   },
   list: {
@@ -198,7 +198,7 @@ export const erpWorkOrderFlow = {
     caption: SCREEN_NAME,
     columns: {
       orderNo: 'ERP W/O 번호',
-      itemCode: '품목 코드',
+      itemCode: '품목코드',
       itemName: '품목명',
       itemType: '품목 유형',
       uom: '단위',
@@ -220,17 +220,17 @@ export const erpWorkOrderFlow = {
     checkAll: '전체 선택',
     loading: `${SCREEN_NAME} 불러오는 중`,
     loadFailed: `${SCREEN_NAME}을 불러오지 못했습니다`,
-    loadFailedDescription: '잠시 후 다시 조회하세요.',
+    loadFailedDescription: '잠시 후 다시 조회해 주세요.',
     emptyTitle: '조건에 맞는 ERP W/O가 없습니다',
-    emptyDescription: '조회 조건을 바꿔 다시 조회하세요.',
+    emptyDescription: '조회 조건을 변경해 다시 조회해 주세요.',
     emptyActionRequiredTitle: '조치가 필요한 ERP W/O가 없습니다',
-    emptyActionRequiredDescription: `「${status.RELEASE_PENDING}」 건은 그 조건에서 골라 일괄 배포하세요.`,
+    emptyActionRequiredDescription: `${status.RELEASE_PENDING} 건은 처리 상태에서 ${status.RELEASE_PENDING}를 선택한 뒤 일괄 배포해 주세요.`,
   },
 
   bulk: {
     plan: '생산계획 편성',
     planHelp: '날짜, 라인, 수량 직접 지정',
-    autoPlanShortHelp: '제안 조회 후 검토·보완',
+    autoPlanShortHelp: '제안을 조회한 뒤 검토 및 보완',
     releaseShortHelp: '배정 완료된 작업지시 전달',
     release: '작업지시 일괄 배포',
     autoPlan: '생산계획 자동 전개',
@@ -240,8 +240,8 @@ export const erpWorkOrderFlow = {
     releaseHelp: '4M 배정을 마친 작업지시를 현장에 배포합니다.',
     itemName: 'W/O',
     reasons: {
-      noneChecked: '아래 목록에서 처리할 ERP W/O를 선택하세요.',
-      running: '일괄 동작을 실행하는 중입니다',
+      noneChecked: '아래 목록에서 처리할 ERP W/O를 선택해 주세요.',
+      running: '일괄 처리를 실행하는 중입니다',
     },
     releaseDialog: {
       title: '작업지시 일괄 배포',
@@ -260,11 +260,11 @@ export const erpWorkOrderFlow = {
         '품목 기본 LOT 크기가 등록되지 않은 W/O',
         '배포할 W/O가 없는 ERP W/O',
       ],
-      forecastTitle: '실행 예고',
+      forecastTitle: '예상 결과',
       forecast: (processed: number, partial: number, skipped: number, workOrders: number): string =>
         `처리 ${String(processed)}건, 일부 처리 ${String(partial)}건, 미처리 ${String(skipped)}건(W/O ${String(workOrders)}건 배포 예정)`,
       forecasting: '배포할 W/O를 확인하는 중입니다',
-      nothing: '모든 대상이 처리되지 않습니다. 처리 화면에서 4M 배정을 마친 뒤 배포하세요',
+      nothing: '배포할 수 있는 대상이 없습니다. 처리 화면에서 4M 배정을 완료한 뒤 배포해 주세요.',
       irreversible: '배포 후에는 수정할 수 없습니다.',
       confirm: '배포',
     },
@@ -278,7 +278,7 @@ export const erpWorkOrderFlow = {
         '기본 BOM이나 Routing이 없거나 하나로 정해지지 않은 ERP W/O',
         '확정한 계획 수량이 주문 수량보다 적고 작성 중인 계획이 없는 ERP W/O(남은 수량은 생산계획 단계에서 계획)',
       ],
-      draftNote: '생산 라인을 정할 수 없으면 작성 중인 계획만 만들고 확정하지 않습니다.',
+      draftNote: '생산 라인을 지정할 수 없으면 작성 중인 계획만 생성하고 확정하지 않습니다.',
       confirm: '실행',
     },
     resultTitle: {
@@ -287,7 +287,7 @@ export const erpWorkOrderFlow = {
     },
     outcomeReasons: {
       noWorkOrders: '배포할 W/O 없음',
-      setupMissing: '라인이나 기본 위치 미정',
+      setupMissing: '라인 또는 기본 위치 미지정',
       noLotSize: '품목 기본 LOT 크기 없음',
       draft: reasons.PLAN_NOT_CONFIRMED,
       failed: '실행하지 못했습니다',
@@ -300,7 +300,7 @@ export const erpWorkOrderFlow = {
     back: '작업계획 목록으로',
     loading: 'ERP W/O 불러오는 중',
     notFound: '이 번호의 ERP W/O를 찾을 수 없습니다',
-    notFoundDescription: '작업함에서 다시 고르세요.',
+    notFoundDescription: '작업계획 목록에서 다시 선택해 주세요.',
     loadFailed: 'ERP W/O를 불러오지 못했습니다',
     retry: '다시 시도',
     allocation: {
@@ -326,13 +326,13 @@ export const erpWorkOrderFlow = {
       plannedQty: '생산량을 입력하세요',
       distributionQty: '분배 수량을 입력하세요',
       dailyQty: '수량을 입력하세요',
-      equipmentKeyword: '설비 코드·설비명을 입력하세요',
+      equipmentKeyword: '설비 코드 또는 설비명을 입력하세요',
     },
     autoPlanResult: {
       CONFIRMED: '생산계획 자동 전개로 계획을 확정했습니다',
-      DRAFT: '미확정 계획입니다. 생산계획에서 보완하세요',
-      NOT_PLANNED: '자동 전개 미처리. 생산계획과 기준정보를 확인하세요',
-      running: '생산계획 자동 전개가 진행 중입니다. 잠시 뒤 다시 실행하세요',
+      DRAFT: '확정되지 않은 계획입니다. 생산계획 단계에서 보완해 주세요',
+      NOT_PLANNED: '자동 전개되지 않았습니다. 생산계획과 기준정보를 확인해 주세요',
+      running: '생산계획 자동 전개가 진행 중입니다. 잠시 후 다시 실행해 주세요',
     },
     steps,
     pastSummary: {
@@ -346,35 +346,35 @@ export const erpWorkOrderFlow = {
       unset: '미지정',
     },
     remaining: {
-      pastPlanDate: '계획일이 지났습니다. 오늘 이후 날짜로 수정하세요.',
-      bomMissing: 'ERP 기본 BOM이 하나로 정해져야 진행할 수 있습니다',
+      pastPlanDate: '계획일이 지났습니다. 오늘 이후 날짜로 수정해 주세요.',
+      bomMissing: 'ERP 기본 BOM이 하나로 지정되어야 진행할 수 있습니다',
       routingMissing: 'Routing을 등록해야 진행할 수 있습니다',
-      loadFailed: '기준 정보를 불러오지 못했습니다. 다시 시도하세요',
-      select: (targetWithJosa: string): string => `${targetWithJosa} 고르세요`,
-      addPlan: '생산계획을 추가하세요',
+      loadFailed: '기준정보를 불러오지 못했습니다. 다시 시도해 주세요',
+      select: (targetWithJosa: string): string => `${targetWithJosa} 선택해 주세요`,
+      addPlan: '생산계획을 추가해 주세요',
       enter: (plan: string, fieldWithJosa: string): string =>
-        `${plan}의 ${fieldWithJosa} 입력하세요`,
-      chooseLine: (plan: string): string => `${plan}의 라인을 고르세요`,
+        `${plan}의 ${fieldWithJosa} 입력해 주세요`,
+      chooseLine: (plan: string): string => `${plan}의 생산 라인을 선택해 주세요`,
       slotTaken: (plan: string, where: string, holder: string): string =>
-        `${plan}: ${where}에는 ${holder}이 이미 있습니다. 날짜나 생산 라인, 교대를 바꾸세요`,
+        `${plan}: ${where}에는 이미 다른 계획(${holder})이 있습니다. 날짜, 생산 라인 또는 교대를 변경해 주세요`,
       slotChecking: '같은 라인과 교대의 다른 계획을 확인하는 중입니다',
-      slotCheckFailed: '같은 라인과 교대의 다른 계획을 확인하지 못했습니다. 다시 불러오세요',
+      slotCheckFailed: '같은 라인과 교대의 다른 계획을 확인하지 못했습니다. 다시 불러와 주세요',
       planBomMissing: (plan: string): string =>
-        `${plan}에 쓸 ERP 기본 BOM이 하나로 정해지지 않아 저장할 수 없습니다. ERP 담당자에게 확인을 요청해 주세요`,
+        `${plan}에 사용할 ERP 기본 BOM이 하나로 지정되지 않아 저장할 수 없습니다. ERP 담당자에게 확인을 요청해 주세요`,
       planRoutingMissing: (plan: string): string =>
-        `${plan}에 쓸 Routing이 정해지지 않아 저장할 수 없습니다. BOM 및 Routing 단계를 확인하세요`,
-      saveFailed: '계획을 저장하지 못했습니다. 오류를 확인하세요',
-      qtyShort: (qty: string): string => `남은 수량이 ${qty} 있습니다. 계획을 추가하세요`,
-      qtyOver: (qty: string): string => `목표 수량보다 ${qty} 많습니다. 수량을 줄이세요`,
+        `${plan}에 사용할 Routing이 지정되지 않아 저장할 수 없습니다. BOM 및 Routing 단계를 확인해 주세요`,
+      saveFailed: '계획을 저장하지 못했습니다. 오류 내용을 확인해 주세요',
+      qtyShort: (qty: string): string => `남은 수량이 ${qty} 있습니다. 계획을 추가해 주세요`,
+      qtyOver: (qty: string): string => `목표 수량보다 ${qty} 많습니다. 수량을 줄여 주세요`,
       canProceed: (stepWithJosa: string): string => `${stepWithJosa} 진행할 수 있습니다`,
       checking: '배포 가능 여부를 확인하는 중입니다',
-      saveChanges: (workOrderNo: string): string => `${workOrderNo}의 변경을 저장하세요`,
-      noWorkOrders: '편성을 마친 계획에 W/O가 없습니다. 생산계획을 확인하세요',
-      unassigned: (count: number): string => `W/O ${String(count)}건 미배정.`,
-      pickUnassigned: '목록에서 배정 미완 W/O를 고르세요',
+      saveChanges: (workOrderNo: string): string => `${workOrderNo}의 변경 내용을 저장해 주세요`,
+      noWorkOrders: '편성을 완료한 계획에 W/O가 없습니다. 생산계획을 확인해 주세요',
+      unassigned: (count: number): string => `W/O ${String(count)}건이 배정되지 않았습니다.`,
+      pickUnassigned: '목록에서 배정을 완료하지 않은 W/O를 선택해 주세요',
       choose: (operation: string, fieldWithJosa: string): string =>
-        `${operation} 공정의 ${fieldWithJosa} 고르세요`,
-      resolve: (findingWithJosa: string): string => `${findingWithJosa} 해결하세요`,
+        `${operation} 공정의 ${fieldWithJosa} 선택해 주세요`,
+      resolve: (finding: string): string => `${finding}. 확인한 뒤 수정해 주세요`,
       releaseFinal: '배포 후에는 수정할 수 없습니다',
       enterLot: (itemCode: string): string =>
         itemCode ? `품목 ${itemCode}의 기본 LOT 크기가 없습니다` : '품목 기본 LOT 크기가 없습니다',
@@ -394,8 +394,8 @@ export const erpWorkOrderFlow = {
       heading: 'BOM·Routing',
       bom: 'BOM',
       routing: 'Routing',
-      placeholder: '개정을 고르세요',
-      selectPrompt: 'ERP W/O를 선택하세요.',
+      placeholder: '개정을 선택하세요',
+      selectPrompt: 'ERP W/O를 선택해 주세요.',
       revision: (code: string, version: number, _status?: string): string =>
         `${code} Rev ${String(version)}`,
       effective: (from: string, to: string): string => `유효기간 ${from} ~ ${to}`,
@@ -430,9 +430,9 @@ export const erpWorkOrderFlow = {
         readinessRequired: '필요',
         confirmedState: '편성 완료',
         unassigned: '생산 라인 미지정',
-        selectPrompt: '편성 표에서 계획을 선택하세요',
+        selectPrompt: '편성 표에서 계획을 선택해 주세요',
         unsavedSummary:
-          '편집 중인 수량을 포함합니다. 하단에서 계획을 저장하거나 편성을 완료하세요.',
+          '편집 중인 수량이 포함된 값입니다. 아래에서 계획을 저장하거나 편성을 완료해 주세요.',
         previousWeek: '이전 주',
         nextWeek: '다음 주',
         previousMonth: '이전 달',
@@ -457,10 +457,10 @@ export const erpWorkOrderFlow = {
       },
       fieldLabel: (rowName: string, field: string): string => `${rowName} ${field}`,
       errors: {
-        REQUIRED: '필수 값입니다.',
-        INVALID_DATE: '올바른 날짜를 고르세요.',
-        INVALID_QUANTITY: '0보다 큰 수량을 입력하세요.',
-        INVALID_SELECTION: '목록에서 다시 고르세요.',
+        REQUIRED: '필수 입력 항목입니다.',
+        INVALID_DATE: '올바른 날짜를 선택해 주세요.',
+        INVALID_QUANTITY: '0보다 큰 수량을 입력해 주세요.',
+        INVALID_SELECTION: '목록에서 다시 선택해 주세요.',
       },
       remove: (rowName: string): string => `${rowName} 삭제`,
       removeShort: '삭제',
@@ -507,7 +507,7 @@ export const erpWorkOrderFlow = {
       done: '배정 완료',
       pending: '배정 필요',
       empty: '배포할 W/O가 없습니다',
-      selectPrompt: '왼쪽 목록에서 W/O를 고르세요',
+      selectPrompt: '왼쪽 목록에서 W/O를 선택해 주세요',
       editorHeading: '4M 배정',
       editorLabel: (workOrderNo: string): string => `${workOrderNo} 4M 배정`,
       editorTitle: (workOrderNo: string, operation: string): string =>
@@ -546,11 +546,11 @@ export const erpWorkOrderFlow = {
         end: '종료',
         priority: '우선순위',
         unset: '미지정',
-        afterLine: '생산 라인을 고르면 채웁니다',
+        afterLine: '생산 라인 선택 시 자동 입력',
       },
-      lineHint: '생산 라인을 고르면 그 라인의 기본 위치로 채웁니다.',
+      lineHint: '생산 라인을 선택하면 해당 라인의 기본 위치가 자동으로 입력됩니다.',
       lineHintLabel: '생산 라인 도움말',
-      shiftPlaceholder: '교대를 고르세요',
+      shiftPlaceholder: '교대를 선택하세요',
       shiftNone: '배정 없음',
       recommend: {
         group: (label: string): string => `${label} 추천`,
@@ -584,7 +584,7 @@ export const erpWorkOrderFlow = {
       periodLabel: '분배 기간 달력',
     },
     release: {
-      selectPrompt: '작업지시를 선택하세요.',
+      selectPrompt: '작업지시를 선택해 주세요.',
       orderNo: 'ERP W/O',
       item: '품목',
       itemCode: '품목코드',
@@ -636,8 +636,8 @@ export const erpWorkOrderFlow = {
           materialRequestsCount: (count: number): string => `자재 출고요청 ${String(count)}건`,
           loadFailed: '조회 실패',
           requestsFailed: '자재 출고요청 조회 실패',
-          fromResponse: '배포 응답 기준 정보를 표시합니다.',
-          notConfirmed: '문서 생성 여부를 확인하지 못했습니다.',
+          fromResponse: '배포 처리 결과를 기준으로 표시합니다.',
+          notConfirmed: '연결 문서가 생성되었는지 확인하지 못했습니다.',
           columns: ['요청번호', '출발 생산 창고', '상태', '출고 예정일'],
           status: {
             WAITING: '대기',
@@ -662,7 +662,7 @@ export const erpWorkOrderFlow = {
           equipmentLoading: '설비 조회 중',
           processLinkUnknown: '공정 연결 정보 확인 필요',
           incomplete:
-            '단말기 또는 공정 구성을 모두 조회하지 못했습니다. 조회 권한과 연결 상태를 확인하세요.',
+            '단말기 또는 공정 구성을 모두 조회하지 못했습니다. 조회 권한과 연결 상태를 확인해 주세요.',
           caption: '설비 및 공정 연결 현황',
           columns: ['단말기', '유형', '연결 설비', '공정 설정', '상태'],
           pop: '고정 단말 (POP)',
@@ -719,7 +719,7 @@ export const erpWorkOrderFlow = {
         edit: '4M 배정 확인',
         releasing: '배포 처리 중입니다.',
         loadingOrders: '작업지시를 조회하고 있습니다.',
-        reloadFirst: '작업지시 목록을 다시 조회한 뒤 배포하세요.',
+        reloadFirst: '작업지시 목록을 다시 조회한 뒤 배포해 주세요.',
         retrying: '배포 중',
         retry: '미배포 작업지시 다시 배포',
       },
@@ -783,43 +783,44 @@ export const erpWorkOrderFlow = {
         dates: (first: string, more: number): string =>
           more > 0 ? `${first} 외 ${String(more)}일` : first,
         materialsLine: (dates: string): string =>
-          `출고 요청 대기, 자재 출고일 ${dates}. 생산 창고별로 나눕니다. 장 수는 배포 결과에서 보입니다.`,
-        decidedAtRelease: '배포 때 정함',
+          `출고 요청은 대기 상태로 발행되며 자재 출고일은 ${dates}입니다. 생산 창고별로 나눠 발행하고, 발행 건수는 배포 결과에서 확인할 수 있습니다.`,
+        decidedAtRelease: '배포 시 결정',
         materialsUndetermined:
-          '출고 요청 대기, 자재 출고일은 배포 때 정합니다. 생산 창고별로 나눕니다. 장 수는 배포 결과에서 보입니다.',
+          '출고 요청은 대기 상태로 발행되며 자재 출고일은 배포할 때 정해집니다. 생산 창고별로 나눠 발행하고, 발행 건수는 배포 결과에서 확인할 수 있습니다.',
         pickingLine:
-          '피킹 요청과 인계 작업 알림은 자재 출고일 00:00 에 나갑니다. 재고가 모자라면 배포는 되고 부족분이 출고 요청 현황에 보입니다.',
-        materialsNow: (date: string): string => `출고 요청 바로 출고 (자재 출고일 ${date} 지남)`,
-        pickingNow: '피킹 요청과 인계 작업 알림(바로)',
+          '피킹 요청과 인계 작업 알림은 자재 출고일 00:00에 발행됩니다. 재고가 부족해도 배포는 진행되며, 부족 수량은 출고 요청 현황에서 확인할 수 있습니다.',
+        materialsNow: (date: string): string =>
+          `자재 출고일(${date})이 지나 출고 요청을 바로 발행합니다`,
+        pickingNow: '피킹 요청과 인계 작업 알림을 바로 발행합니다',
         cells: {
           picking: '피킹 요청과 인계 알림',
           materialsAt: (dates: string): string => `자재 출고일 ${dates}`,
           materialsNow: '바로 출고',
-          materialsUndetermined: '자재 출고일은 배포 때 정함',
+          materialsUndetermined: '자재 출고일은 배포 시 결정',
           pickingAt: '자재 출고일 00:00',
           pickingNow: '바로',
         },
-        blockedTitle: '배포하지 못했습니다. 출고 요청에 필요한 기준정보가 빠졌습니다',
+        blockedTitle: '배포하지 못했습니다. 출고 요청에 필요한 기준정보가 등록되지 않았습니다',
         blocks: {
           PRODUCTION_WAREHOUSE_MISSING: '이 공장에 사용 중인 생산창고 유형 창고가 없습니다.',
           PRODUCTION_FLOOR_LOCATION_MISSING: '생산 라인에 생산 현장 위치가 없습니다.',
         } as Record<string, string>,
         blockLinks: {
-          PRODUCTION_WAREHOUSE_MISSING: '창고·위치에서 창고 유형 지정',
+          PRODUCTION_WAREHOUSE_MISSING: '창고·위치에서 창고 유형 지정', // ui-check-ignore: C-13 메뉴 이름(창고·위치)
           PRODUCTION_FLOOR_LOCATION_MISSING: '4M 자원배정에서 설정',
         } as Record<string, string>,
         readiness: {
           title: '배포 완료 / 자재 준비 상태',
           summary: {
             toReplenish: (count: number): string =>
-              `생산 창고에 채울 자재 ${String(count)}종. 생산일 3근무일 전부터 자동 보충이 자재 창고에 요청합니다.`,
+              `생산 창고에 보충할 자재가 ${String(count)}종 있습니다. 생산일 3근무일 전부터 자동 보충이 자재 창고에 요청합니다.`,
             unavailable: (count: number): string =>
-              `자재 창고에도 없는 자재 ${String(count)}종. 입고가 필요합니다.`,
+              `자재 창고에도 없는 자재가 ${String(count)}종 있습니다. 입고가 필요합니다.`,
             semiFinishedPending: (count: number): string =>
-              `아직 생산 전인 반제품 ${String(count)}종. 앞 공정에서 만들면 투입 스캔으로 받습니다.`,
+              `아직 생산되지 않은 반제품이 ${String(count)}종 있습니다. 앞 공정에서 생산한 뒤 투입 스캔으로 투입합니다.`,
           },
           passed: (count: number): string =>
-            `자재 준비 기한(생산일 2근무일 전)이 지난 W/O ${String(count)}건. 자동 보충 설정에서 지금 실행으로 바로 요청하세요.`,
+            `자재 준비 기한(생산일 2근무일 전)이 지난 W/O가 ${String(count)}건 있습니다. 자동 보충 설정에서 지금 실행 버튼으로 바로 요청해 주세요.`,
           showDetail: '자세히',
           hideDetail: '접기',
           tableLabel: '자재 준비 상태 자세히',
@@ -832,12 +833,12 @@ export const erpWorkOrderFlow = {
             readyBy: '준비 기한',
           },
           kinds: {
-            toReplenish: '채울 자재',
+            toReplenish: '보충할 자재',
             unavailable: '자재 창고에도 없음',
             semiFinishedPending: '생산 전 반제품',
           },
           passedChip: (day: string): string => `${day} 지남`,
-          openShortage: '부족 있는 출고 요청 보기',
+          openShortage: '부족 수량이 있는 출고 요청 보기',
           openAutoSettings: '자동 보충 설정 열기',
         },
       },
