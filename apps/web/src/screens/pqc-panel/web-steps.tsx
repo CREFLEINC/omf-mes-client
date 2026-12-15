@@ -158,6 +158,12 @@ export const PqcWebSteps = ({
           isZero: totals.remaining === 0n,
         };
   const expected = expectedOf(draft);
+  // 「(불량 항목 N)」 — NG 시료가 하나라도 있는 검사 항목 수(표시만 · 판정·수량은 그대로 · omf-all-around#504)
+  const ngItemCount = new Set(
+    rows
+      .filter((row) => drafts[row.key]?.judgment === REJECTED)
+      .map((row) => row.inspectionItemSpecId),
+  ).size;
   const expectedText =
     expected === null
       ? null
@@ -252,9 +258,7 @@ export const PqcWebSteps = ({
               <Chip size="sm" status={expected === REJECTED ? 'error' : 'success'}>
                 {expectedText}
               </Chip>
-              <span className="parts-iqc-muted">
-                {tVerdict.rejectedQty(Number(formatMicro(toMicro(draft.rejected) ?? 0n)))}
-              </span>
+              <span className="parts-iqc-muted">{tVerdict.rejectedQty(ngItemCount)}</span>
             </span>
           )}
         </div>
