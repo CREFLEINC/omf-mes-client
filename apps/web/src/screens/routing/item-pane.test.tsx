@@ -141,6 +141,34 @@ describe('ItemPane', () => {
     });
   });
 
+  it('상태 칸에서 확정을 고르고 조회를 누르면 최신 Rev 상태 조건이 적용된다', async () => {
+    const { onApplyFilters, user } = renderPane();
+
+    await user.click(screen.getByLabelText('상태'));
+    await user.click(screen.getByRole('option', { name: '확정' }));
+    await user.click(screen.getByRole('button', { name: '조회' }));
+
+    expect(onApplyFilters).toHaveBeenCalledWith({
+      q: '',
+      onlyWithoutRouting: false,
+      latestStatus: 'CONFIRMED',
+    });
+  });
+
+  it('상태 칸에서 미등록을 고르면 라우팅 없는 품목 조건으로 바뀐다', async () => {
+    const { onApplyFilters, user } = renderPane();
+
+    await user.click(screen.getByLabelText('상태'));
+    await user.click(screen.getByRole('option', { name: '미등록' }));
+    await user.click(screen.getByRole('button', { name: '조회' }));
+
+    expect(onApplyFilters).toHaveBeenCalledWith({
+      q: '',
+      onlyWithoutRouting: true,
+      latestStatus: '',
+    });
+  });
+
   it('품목 검색창에 글자를 치고 Enter 를 누르면 그 글자로 바로 조회한다', async () => {
     const { onApplyFilters, user } = renderPane();
 

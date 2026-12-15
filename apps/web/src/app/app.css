@@ -2614,54 +2614,33 @@ div.inspection-standard-cell-input > div {
   flex: 0 0 11rem;
 }
 
-.routing-code-line {
-  display: flex;
+.routing-fact-box {
   grid-column: 1 / -1;
-  flex-wrap: wrap;
-  align-items: stretch;
-  gap: var(--space-3) 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  background: var(--surface-container);
+  margin-bottom: 0;
 }
 
-.routing-fact {
-  display: grid;
-  flex: 1 1 auto;
-  align-content: start;
-  gap: var(--space-1);
-  min-width: 0;
-  padding: 0 var(--space-4);
-  border-left: 1px solid var(--outline-variant);
-}
-
-.routing-fact:first-child {
-  padding-left: 0;
-  border-left: 0;
-}
-
-.routing-fact-wide {
-  flex: 1 1 12rem;
+.routing-fact-grid dd {
   min-width: 0;
 }
 
-.routing-fact > .field-label,
-.routing-fact > label {
-  margin: 0;
+.routing-fact-grid dd.routing-fact-input {
+  padding-block: var(--space-1);
 }
 
-.routing-fact-value {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-3);
-  min-height: var(--control-height-md);
-}
-
-.routing-fact-value > :is(div, .text-field):not(.visually-hidden) {
+.routing-fact-grid dd.routing-fact-input > :not(.visually-hidden) {
   width: 18rem;
   max-width: 100%;
+}
+
+.routing-fact-grid dd.routing-pqc-plan-value {
+  gap: var(--space-3);
+  padding-block: var(--space-1);
+}
+
+.routing-fact-grid .routing-fact-item-name,
+.routing-fact-grid .routing-code-value {
+  font: inherit;
+  letter-spacing: inherit;
 }
 
 .routing-fact-item-name {
@@ -2671,10 +2650,6 @@ div.inspection-standard-cell-input > div {
   letter-spacing: var(--type-title-sm-tracking);
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.routing-code-line > .routing-fact > :is(.routing-code-value, .routing-fact-item-name) {
-  line-height: var(--control-height-md);
 }
 
 .routing-code-value {
