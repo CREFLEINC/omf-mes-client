@@ -33,7 +33,7 @@ POP_API_TARGET=http://<백엔드-호스트>[:포트] pnpm --filter @omf-mes/pop 
 
 - 버전은 `apps/pop/package.json` 의 `versionName`(PDA 의 `versionName` 과 같은 꼴, 예: `1.0`), 날짜는 굽는 PC 의
   오늘 날짜다. 시각은 넣지 않는다.
-- 화면 머리 줄과 설정 › [단말] 「프로그램 버전」에는 「버전 1.0」으로 보인다. 판을 바꿔 내보낼 때는 `versionName` 을
+- 화면 머리 줄과 설정 › [단말] 「프로그램 버전」에는 「v1.0」으로 보인다. 판을 바꿔 내보낼 때는 `versionName` 을
   올린다. 올리지 않아도 새 판 판정(`buildId`)에는 지장이 없지만 작업자 눈에는 같은 버전으로 보인다.
 - `package.json` 의 `version`(`0.1.0`)은 electron-builder 가 세 자리 꼴을 요구해 남겨 둔 값이다. 화면에 쓰지 않는다.
 - `dist` 가 `POP_BUILD_DATE` 를 채워 `electron-builder` 의 `nsis.artifactName` 으로 넘긴다. 다른 날짜로

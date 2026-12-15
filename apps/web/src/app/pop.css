@@ -2048,6 +2048,30 @@
   background: color-mix(in srgb, var(--primary) 85%, var(--on-primary));
 }
 
+.pop-nav-top__locale {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--pop-nav-band-2);
+  border-radius: 8px;
+}
+
+.pop-nav-top .pop-logout.pop-nav-top__locale-option {
+  min-height: 26px;
+  padding-inline: 12px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--pop-nav-band-muted);
+  font-weight: 500;
+}
+
+.pop-nav-top .pop-logout.pop-nav-top__locale-option[aria-pressed='true'] {
+  background: var(--pop-nav-band-2);
+  color: var(--pop-nav-band-text);
+  font-weight: 700;
+}
+
 .pop-nav-top .pop-logout.pop-nav-top__update {
   border-color: var(--primary);
   background: var(--primary);

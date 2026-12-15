@@ -61,7 +61,7 @@ afterEach(() => {
 });
 
 describe('VersionSection', () => {
-  it('지금 버전을 PDA 처럼 「버전 1.0」으로 보이고 [업데이트 확인]으로 바로 다시 묻는다', async () => {
+  it('지금 버전을 「v1.0」으로 보이고 [업데이트 확인]으로 바로 다시 묻는다', async () => {
     const user = userEvent.setup();
     installBridge(CURRENT);
     const { lookups } = setup([
@@ -140,7 +140,7 @@ describe('VersionSection', () => {
 });
 
 describe('PopVersionTag', () => {
-  it('머리 줄에 PDA 처럼 「버전 1.0」을 보인다', async () => {
+  it('머리 줄에 「v1.0」을 보인다', async () => {
     installBridge(CURRENT);
     renderWithProviders(<PopVersionTag />, { fetch: createStubFetch([]) });
 
