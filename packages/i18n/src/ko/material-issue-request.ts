@@ -132,7 +132,7 @@ export const materialIssueRequest = {
     overrideNote: '예정분을 내준 요청에는 부족이 표시되고 이력이 남았습니다.',
   },
   sourceWarehouse: {
-    none: '이 공장에 사용 중인 생산 창고가 없어 요청할 수 없습니다. 기준정보 관리의 창고·위치에서 창고 유형을 생산창고로 지정해 주세요.',
+    none: '이 공장에 사용 중인 생산 창고가 없어 요청할 수 없습니다. 기준정보 관리의 창고·위치 메뉴에서 창고 유형을 생산창고로 지정해 주세요.', // ui-check-ignore: C-13 메뉴 이름(창고·위치)
     label: '출발 생산 창고',
     auto: '자동',
     autoHelp: (count: number): string =>

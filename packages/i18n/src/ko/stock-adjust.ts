@@ -206,11 +206,11 @@ export const stockAdjust = {
     historyNotFoundDescription: '지워졌거나 볼 권한이 없는 전표입니다.',
   },
   reasons: {
-    lineReferencesFailed: '위치·품목·단위·자재 LOT 이름을 불러오지 못했습니다.',
+    lineReferencesFailed: '위치, 품목, 단위, 자재 LOT 이름을 불러오지 못했습니다.',
     warehousesFailed:
       '창고 이름을 불러오지 못했습니다. 창고를 고르지 못하면 위치와 장부도 확인할 수 없습니다.',
     balancesFailed: '장부 수량을 불러오지 못했습니다. 장부 자리에 사유가 표시됩니다.',
-    historyReferencesFailed: '품목·단위·자재 LOT 이름을 불러오지 못했습니다.',
+    historyReferencesFailed: '품목, 단위, 자재 LOT 이름을 불러오지 못했습니다.',
   },
   dialog: {
     registerTitle: '재고 조정 전표를 등록할까요?',
