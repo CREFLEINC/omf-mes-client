@@ -123,14 +123,14 @@ describe('검사실적·검사결과 공개 페이지 셸', () => {
     );
 
     expect(
-      await screen.findByRole('heading', { level: 1, name: '검사실적·검사결과 조회' }),
+      await screen.findByRole('heading', { level: 1, name: '검사 결과 조회' }),
     ).toBeInTheDocument();
     const breadcrumb = screen.getByRole('navigation', { name: '탐색 경로' });
     expect(within(breadcrumb).getByText('품질 관리')).toBeVisible();
     expect(await screen.findByText('일부 조회 조건 이름을 불러오지 못했습니다.')).toBeVisible();
     expect(await screen.findByText('이름을 불러오지 못했습니다')).toBeVisible();
     expect(screen.queryByText('101')).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '실패한 조건 다시 시도' }));
+    await user.click(screen.getByRole('button', { name: '조회 조건 다시 불러오기' }));
     expect(await screen.findByText('합성 품목 (미사용)')).toBeVisible();
     expect(screen.getByText('ITEM-101')).toBeVisible();
     expect(screen.queryByText('조회 조건 목록 일부만 표시됩니다.')).not.toBeInTheDocument();

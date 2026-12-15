@@ -152,7 +152,7 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
   it('상태를 확정으로 거르면 가장 높은 버전이 작성중인 기준은 빠진다', async () => {
     renderScreen([planListRoute(), versionListRoute(), ...lookupRoutes()], '?vstatus=confirmed');
 
-    expect(await screen.findByText('조건에 맞는 검사기준이 없습니다')).toBeInTheDocument();
+    expect(await screen.findByText('조건에 맞는 검사 기준이 없습니다')).toBeInTheDocument();
     expect(screen.getByText('상태: 확정')).toBeInTheDocument();
   });
 
@@ -223,7 +223,7 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
       [planListRoute(), versionListRoute(), ...lookupRoutes()],
       '?q=SYN&vstatus=confirmed',
     );
-    await screen.findByText('조건에 맞는 검사기준이 없습니다');
+    await screen.findByText('조건에 맞는 검사 기준이 없습니다');
     expect(screen.getByText('검색어: SYN')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: '상태 조건 제거' }));
@@ -243,7 +243,7 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     expect(await screen.findByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
     expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.queryByText('등록된 검사기준이 없습니다')).not.toBeInTheDocument();
+    expect(screen.queryByText('등록된 검사 기준이 없습니다')).not.toBeInTheDocument();
     expect(
       screen.getByText('잠시 뒤 재시도하세요. 지속적인 요청 불가 시 담당자에게 문의하세요.'),
     ).toBeInTheDocument();
@@ -298,8 +298,8 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
   it('조건이 없는 0건이면 첫 등록을 권하고 조건 안내를 내지 않는다', async () => {
     renderScreen([planListRoute([], { page: 1, size: 50, total: 0 })]);
 
-    expect(await screen.findByText('등록된 검사기준이 없습니다')).toBeInTheDocument();
-    expect(screen.queryByText('조건에 맞는 검사기준이 없습니다')).not.toBeInTheDocument();
+    expect(await screen.findByText('등록된 검사 기준이 없습니다')).toBeInTheDocument();
+    expect(screen.queryByText('조건에 맞는 검사 기준이 없습니다')).not.toBeInTheDocument();
   });
 
   it('조건이 걸린 0건이면 조건을 줄이라고 안내하고 초기화를 낸다', async () => {
@@ -308,9 +308,9 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
       '?q=없는코드',
     );
 
-    expect(await screen.findByText('조건에 맞는 검사기준이 없습니다')).toBeInTheDocument();
+    expect(await screen.findByText('조건에 맞는 검사 기준이 없습니다')).toBeInTheDocument();
 
-    const emptyState = screen.getByText('조건에 맞는 검사기준이 없습니다').closest('div');
+    const emptyState = screen.getByText('조건에 맞는 검사 기준이 없습니다').closest('div');
     await user.click(within(emptyState as HTMLElement).getByRole('button', { name: '초기화' }));
 
     expect(planRequests(requests).at(-1)?.url.search).toBe('');
@@ -984,9 +984,7 @@ describe('InspectionStandardScreen — 라우팅 선택의 품목 의존', () =>
       expect(requestsTo(requests, '/planning/routings')).toHaveLength(1);
     });
     await waitFor(() => {
-      expect(screen.getByLabelText('라우팅')).toHaveTextContent(
-        '코드 SYN-ROUTE-01 · 버전 Rev 3작성중',
-      );
+      expect(screen.getByLabelText('라우팅')).toHaveTextContent('코드 SYN-ROUTE-01, Rev 3작성중');
     });
     expect(requestsTo(requests, '/planning/routings')[0]?.url.searchParams.get('itemId')).toBe(
       '5001',
@@ -1027,17 +1025,13 @@ describe('InspectionStandardScreen — 라우팅 선택의 품목 의존', () =>
     await user.click(await screen.findByRole('button', { name: t.actions.addPlanTarget }));
     await pickPlanItem(user, 'SYN-ITEM-01');
     await waitFor(() => {
-      expect(screen.getByLabelText('라우팅')).toHaveTextContent(
-        '코드 SYN-ROUTE-01 · 버전 Rev 3작성중',
-      );
+      expect(screen.getByLabelText('라우팅')).toHaveTextContent('코드 SYN-ROUTE-01, Rev 3작성중');
     });
 
     await pickPlanItem(user, 'SYN-ITEM-02');
 
     await waitFor(() => {
-      expect(screen.getByLabelText('라우팅')).toHaveTextContent(
-        '코드 SYN-ROUTE-02 · 버전 Rev 2작성중',
-      );
+      expect(screen.getByLabelText('라우팅')).toHaveTextContent('코드 SYN-ROUTE-02, Rev 2작성중');
     });
   });
 
@@ -1076,9 +1070,7 @@ describe('InspectionStandardScreen — 라우팅 선택의 품목 의존', () =>
     await pickPlanItem(user, 'SYN-ITEM-02');
 
     await waitFor(() => {
-      expect(screen.getByLabelText('라우팅')).toHaveTextContent(
-        '코드 SYN-ROUTE-02 · 버전 Rev 1확정',
-      );
+      expect(screen.getByLabelText('라우팅')).toHaveTextContent('코드 SYN-ROUTE-02, Rev 1확정');
     });
   });
 
@@ -2221,7 +2213,7 @@ describe('InspectionStandardScreen — 확정과 폐기', () => {
     await user.click(within(await dialog()).getByRole('button', { name: '확정' }));
 
     expect(
-      await screen.findByText('확정은 검사 항목을 1건 이상 저장해야 할 수 있습니다.'),
+      await screen.findByText('검사 항목을 1건 이상 저장해야 확정할 수 있습니다.'),
     ).toBeInTheDocument();
     expect(confirmDialogs()).toHaveLength(1);
   });
@@ -2235,7 +2227,7 @@ describe('InspectionStandardScreen — 확정과 폐기', () => {
       expect(screen.getByRole('button', { name: '확정' })).toBeDisabled();
     });
     expect(
-      screen.getByText('확정은 검사 항목을 1건 이상 저장해야 할 수 있습니다.'),
+      screen.getByText('검사 항목을 1건 이상 저장해야 확정할 수 있습니다.'),
     ).toBeInTheDocument();
   });
 
@@ -2354,7 +2346,7 @@ describe('InspectionStandardScreen — 확정과 폐기', () => {
 
     expect(await within(dialog).findByText('2026-07-01')).toBeInTheDocument();
     expect(within(dialog).getByText('2026-08-01')).toBeInTheDocument();
-    expect(within(dialog).getByText('바뀐 검사 항목이 없습니다.')).toBeInTheDocument();
+    expect(within(dialog).getByText('변경된 검사 항목이 없습니다.')).toBeInTheDocument();
   });
 
   it('버전 비교에서 반대쪽에 고른 버전은 고를 수 없다', async () => {
@@ -2817,7 +2809,7 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
       within(itemPane()).queryByRole('button', { name: '1번 항목 수정' }),
     ).not.toBeInTheDocument();
     within(itemPane())
-      .getByRole('button', { name: /1번 항목 순서 바꾸기/ })
+      .getByRole('button', { name: /1번 항목 순서 변경/ })
       .focus();
     await user.keyboard('{Alt>}{ArrowDown}{/Alt}');
 
@@ -2909,7 +2901,7 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     await screen.findByText('등록된 검사 항목이 없습니다');
     expect(await screen.findByRole('button', { name: '확정' })).toBeDisabled();
     expect(
-      screen.getByText('확정은 검사 항목을 1건 이상 저장해야 할 수 있습니다.'),
+      screen.getByText('검사 항목을 1건 이상 저장해야 확정할 수 있습니다.'),
     ).toBeInTheDocument();
 
     await startEditing();
@@ -3048,7 +3040,7 @@ describe('InspectionStandardScreen — 선택을 옮기면 폼 편집도 비운�
     });
     expect(
       screen.queryByText(
-        '신규 버전 발행은 저장하지 않은 변경이 있으면 할 수 없습니다. 먼저 저장하거나 취소하세요.',
+        '저장하지 않은 내용이 있습니다. 저장하거나 취소한 뒤 신규 버전을 발행해 주세요.',
       ),
     ).not.toBeInTheDocument();
   });
@@ -3105,8 +3097,8 @@ describe('InspectionStandardScreen — 범위 밖 쪽', () => {
 
     expect(await screen.findByText('이 쪽에는 결과가 없습니다')).toBeInTheDocument();
     expect(screen.getByText('첫 쪽으로 이동하세요.')).toBeInTheDocument();
-    expect(screen.queryByText('등록된 검사기준이 없습니다')).not.toBeInTheDocument();
-    expect(screen.queryByText('조건에 맞는 검사기준이 없습니다')).not.toBeInTheDocument();
+    expect(screen.queryByText('등록된 검사 기준이 없습니다')).not.toBeInTheDocument();
+    expect(screen.queryByText('조건에 맞는 검사 기준이 없습니다')).not.toBeInTheDocument();
   });
 
   it('「첫 쪽으로」를 누르면 첫 쪽을 다시 조회한다', async () => {

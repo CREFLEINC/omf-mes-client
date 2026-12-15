@@ -23,7 +23,7 @@ describe('LOT 전이 충돌 안내', () => {
     };
 
     expect(transitionStaleMessage(error, label)).toBe(
-      'LOT 정보가 변경되었습니다. 현재 상태는 불량입니다. 최신 정보를 불러온 뒤 다시 확인하세요.',
+      'LOT 정보가 변경되었습니다. 현재 상태는 불량입니다. 최신 정보를 불러온 뒤 다시 확인해 주세요.',
     );
   });
 
@@ -35,7 +35,7 @@ describe('LOT 전이 충돌 안내', () => {
       ),
     ).toBe('잠금 토큰이 만료됐습니다.');
     expect(transitionStaleMessage({ kind: 'http', status: 409, message: '' }, label)).toBe(
-      'LOT 정보가 변경되었습니다. 최신 정보를 불러온 뒤 다시 확인하세요.',
+      'LOT 정보가 변경되었습니다. 최신 정보를 불러온 뒤 다시 확인해 주세요.',
     );
   });
 });

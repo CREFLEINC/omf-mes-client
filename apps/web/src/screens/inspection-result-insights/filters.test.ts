@@ -14,7 +14,7 @@ const ALLOWED = {
 };
 
 describe('검사 실적 조회 조건', () => {
-  it('주소의 기간·검사유형·공통 축을 읽고 기본은 최종 회차만 본다', () => {
+  it('주소의 기간·검사유형·공통 축을 읽고 기본은 최종 검사만 본다', () => {
     const params = new URLSearchParams(
       'from=2026-08-01&to=2026-08-31&type=IQC&item=101&process=202&judgment=REJECTED&calibration=only',
     );

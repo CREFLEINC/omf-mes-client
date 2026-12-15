@@ -177,7 +177,7 @@ describe('withSelectedLot', () => {
   });
 });
 
-describe('반제품 「남은 수량 있는 것만」 주소(피처 018)', () => {
+describe('반제품 「잔량 있는 LOT만」 주소(피처 018)', () => {
   it('US1-2 켬(기본)은 주소에 적지 않고, 반제품에서 끄면 wipRemaining=false, 다시 읽으면 끔', () => {
     const on = toAppliedLotSearchParams(
       new URLSearchParams(),

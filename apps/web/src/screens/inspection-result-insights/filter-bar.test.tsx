@@ -49,7 +49,7 @@ describe('검사 결과 공통 필터', () => {
     const { rerender } = render(<InspectionInsightFilterBar {...props} />, { wrapper });
 
     expect(screen.getByRole('button', { name: '조회' })).toBeDisabled();
-    expect(screen.getByText('조회 기간을 선택하세요.')).toBeInTheDocument();
+    expect(screen.getByText('조회 기간을 선택해 주세요.')).toBeInTheDocument();
     await pickDate(user, screen.getByLabelText('시작일'), '2026-08-01');
     rerender(
       <InspectionInsightFilterBar
@@ -57,7 +57,7 @@ describe('검사 결과 공통 필터', () => {
         appliedFilters={{ ...EMPTY_INSPECTION_INSIGHT_FILTERS }}
       />,
     );
-    expect(screen.getByText('기간은 시작일과 종료일을 함께 선택하세요.')).toBeInTheDocument();
+    expect(screen.getByText('시작일과 종료일을 함께 선택해 주세요.')).toBeInTheDocument();
     await pickDate(user, screen.getByLabelText('종료일'), '2026-08-31');
     expect(screen.getByRole('button', { name: '조회' })).toBeEnabled();
     expect(screen.getByLabelText('검사 유형')).toHaveTextContent('전체');
@@ -100,7 +100,7 @@ describe('검사 결과 공통 필터', () => {
     expect(screen.queryByRole('button', { name: '검색' })).toBeNull();
     const toggle = screen.getByRole('button', { name: '조건 더보기' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.getByRole('checkbox', { name: '최종 회차만', hidden: true })).not.toBeVisible();
+    expect(screen.getByRole('checkbox', { name: '최종 검사만', hidden: true })).not.toBeVisible();
     await user.click(toggle);
     for (const [field, option] of [
       ['검사 유형', '공정검사'],
@@ -112,7 +112,7 @@ describe('검사 결과 공통 필터', () => {
       await user.click(screen.getByLabelText(field!));
       await user.click(await screen.findByRole('option', { name: option! }));
     }
-    await user.click(screen.getByRole('checkbox', { name: '최종 회차만' }));
+    await user.click(screen.getByRole('checkbox', { name: '최종 검사만' }));
     await user.click(screen.getByRole('button', { name: '조회' }));
 
     expect(onSearch).toHaveBeenCalledWith({
@@ -222,12 +222,12 @@ describe('검사 결과 공통 필터', () => {
     );
     expect(screen.getByText('검사 공정: 합성 공정')).toBeInTheDocument();
     expect(screen.getByText('교정 상태: 검교정 만료만')).toBeInTheDocument();
-    expect(screen.getByText('모든 회차')).toBeInTheDocument();
+    expect(screen.getByText('재검 포함')).toBeInTheDocument();
     expect(screen.queryByText(/^시작일: /)).toBeNull();
 
     await user.click(screen.getByRole('button', { name: '검사 공정 조건 제거' }));
     expect(onSearch).toHaveBeenCalledWith({ ...applied, processId: '' });
-    await user.click(screen.getByRole('button', { name: '최종 회차만 조건 제거' }));
+    await user.click(screen.getByRole('button', { name: '최종 검사만 조건 제거' }));
     expect(onSearch).toHaveBeenLastCalledWith({ ...applied, finalRoundOnly: true });
 
     await user.click(screen.getByRole('button', { name: '조건 더보기' }));

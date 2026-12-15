@@ -317,7 +317,7 @@ describe('W-01-01 작업 이력 「상세 내용」 — 작업 유형마다 꼭 
         event({ eventCode: 'RESULT_UPDATED', detail: '결과 2 수정 — 합격 → 불합격' }),
         context(),
       ),
-    ).toEqual({ kind: 'text', text: '2회차 수정 · 합격 → 불합격' });
+    ).toEqual({ kind: 'text', text: '2차 수정 · 합격 → 불합격' });
     expect(
       eventEssentialOf(event({ eventCode: 'SKIPPED', reason: '합성 생략 사유' }), context()),
     ).toEqual({

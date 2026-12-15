@@ -256,9 +256,9 @@ describe('W-01-01 자재 관리 LOT 분리 창 (T092 · T093)', () => {
 
   it('분리 문구 — 결과 알림과 버튼 잠김 까닭', () => {
     expect(t.done('IL-20990101-0010', 1)).toBe(
-      'IL-20990101-0010 로 자재 관리 LOT 1개를 분리했습니다. 두 입하 LOT 를 각각 판정 확정하세요.',
+      '자재 관리 LOT 1개를 새 입하 LOT IL-20990101-0010(으)로 분리했습니다. 두 입하 LOT을 각각 판정 확정해 주세요.',
     );
-    expect(t.lockedConfirmed).toBe('판정 확정 뒤에는 분리할 수 없습니다');
+    expect(t.lockedConfirmed).toBe('판정을 확정한 뒤에는 분리할 수 없습니다');
     expect(t.lockedSingle).toBe('자재 관리 LOT 가 2개 이상이어야 합니다');
     expect(t.open).toBe('자재 관리 LOT 분리');
   });

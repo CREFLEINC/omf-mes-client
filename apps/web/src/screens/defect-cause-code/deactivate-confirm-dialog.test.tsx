@@ -31,7 +31,7 @@ describe('DeactivateConfirmDialog', () => {
     expect(screen.getByText('이 불량코드의 사용을 중지하시겠습니까?')).toBeInTheDocument();
     expect(
       screen.getByText(
-        '사용 중지하면 새 작업에서 이 코드를 선택할 수 없습니다. 기존 데이터는 유지됩니다.',
+        '사용 중지하면 새 작업에서 이 코드를 선택할 수 없습니다. 기존 기록은 유지됩니다.',
       ),
     ).toBeInTheDocument();
   });

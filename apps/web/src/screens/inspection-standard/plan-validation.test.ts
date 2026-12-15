@@ -36,10 +36,10 @@ describe('validatePlanForm', () => {
 
   it('공백만 넣은 기준코드·기준명은 거부한다', () => {
     expect(validatePlanForm(values({ inspectionPlanCode: '   ' })).inspectionPlanCode).toBe(
-      '기준코드는 공백만으로 지정할 수 없습니다.',
+      '기준코드에 공백만 입력할 수 없습니다.',
     );
     expect(validatePlanForm(values({ inspectionPlanName: '  ' })).inspectionPlanName).toBe(
-      '기준명은 공백만으로 지정할 수 없습니다.',
+      '기준명에 공백만 입력할 수 없습니다.',
     );
   });
 

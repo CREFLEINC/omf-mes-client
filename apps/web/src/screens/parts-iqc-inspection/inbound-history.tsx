@@ -90,7 +90,7 @@ const splitText = (row: InspectionRequestEventForward, context: EventDetailConte
 const tidyDetail = (detail: string): string =>
   detail
     .replaceAll(' — ', ' · ') // ui-check-ignore: C-13 서버 이력 한 줄의 잇기 표기 정리
-    .replace(/결과 (\d+)(?!건)/g, '$1회차')
+    .replace(/결과 (\d+)(?!건)/g, '$1차')
     .replace(/\b([1-9]\d{3,})(?= [A-Z]{1,4}\b)/g, (qty) => formatQty(Number(qty)));
 
 const leadOf = (detail: string): string => detail.split(' — ')[0]?.trim() ?? detail; // ui-check-ignore: C-13 서버 이력 한 줄의 잇기 표기

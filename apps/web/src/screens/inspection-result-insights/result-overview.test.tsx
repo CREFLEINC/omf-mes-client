@@ -116,13 +116,13 @@ describe('검사 결과 요약·목록', () => {
       '검사/판정 수량',
       'LOT 번호',
       '검사자',
-      '검사 일시 / 회차',
+      '검사 일시 / 차수',
     ]);
     expect(within(table).getAllByRole('row')[1]).toHaveTextContent('SAMPLE-REQ-B');
     expect(within(table).getAllByRole('row')[2]).toHaveTextContent('SAMPLE-REQ-A');
     expect(within(table).getAllByRole('cell', { name: 'IQC' }).length).toBeGreaterThan(0);
     expect(within(table).queryByText(/수입검사/)).toBeNull();
-    expect(within(table).getByRole('columnheader', { name: /검사 일시 \/ 회차/ })).toHaveAttribute(
+    expect(within(table).getByRole('columnheader', { name: /검사 일시 \/ 차수/ })).toHaveAttribute(
       'aria-sort',
       'descending',
     );
@@ -130,16 +130,16 @@ describe('검사 결과 요약·목록', () => {
     expect(onSortChange).toHaveBeenCalledWith('inspectionRequestNo,asc');
     await user.click(screen.getByRole('button', { name: '다음' }));
     expect(onPageChange).toHaveBeenCalledWith(2);
-    expect(screen.queryByRole('group', { name: /검사실적 요약 카드/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: /검사 실적 요약 카드/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '집계 기준' })).not.toBeInTheDocument();
     expect(screen.queryByText(/^기준 /)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '갱신' })).toBeInTheDocument();
-    expect(screen.queryByText('최종 회차만 집계합니다.')).not.toBeInTheDocument();
+    expect(screen.queryByText('최종 검사만 집계합니다.')).not.toBeInTheDocument();
     expect(
-      screen.getByText(/검교정 만료 장비 측정 건수 2건이 기본 집계에 포함/),
+      screen.getByText(/검교정 만료 장비로 측정한 결과 2건이 포함/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/검교정 만료 결과 2건/)).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '검교정 만료만 분리해 보기' }));
+    await user.click(screen.getByRole('button', { name: '검교정 만료만 보기' }));
     expect(onViewExpiredCalibration).toHaveBeenCalledOnce();
     expect(screen.queryByText('101')).not.toBeInTheDocument();
     expect(screen.getAllByText('합성 품목 (미사용)')).not.toHaveLength(0);
@@ -305,7 +305,7 @@ describe('검사 결과 요약·목록', () => {
 
     await user.click(await screen.findByRole('button', { name: '다음' }));
     expect(
-      await screen.findByRole('status', { name: '검사 결과 페이지를 불러오는 중' }),
+      await screen.findByRole('status', { name: '검사 결과를 불러오는 중입니다' }),
     ).toBeInTheDocument();
     expect(screen.queryByText('SAMPLE-PAGE-ONE')).not.toBeInTheDocument();
   });

@@ -135,15 +135,16 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
     const detail = await findDetail();
     expect(within(detail).getByText('OP-INJ')).toBeInTheDocument();
     expect(
-      await within(detail).findByRole('button', { name: 'DF-10 · 사출 · 일부 매핑됨' }),
+      await within(detail).findByRole('button', { name: 'DF-10 · 사출 · 일부 연결됨' }),
     ).toHaveAttribute('aria-pressed', 'mixed');
-    expect(within(detail).getByRole('button', { name: 'DF-11 · 사출 · 매핑됨' })).toHaveAttribute(
+    expect(within(detail).getByRole('button', { name: 'DF-11 · 사출 · 연결됨' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
-    expect(
-      within(detail).getByRole('button', { name: 'DF-12 · 사출 · 매핑 안 됨' }),
-    ).toHaveAttribute('aria-pressed', 'false');
+    expect(within(detail).getByRole('button', { name: 'DF-12 · 사출 · 미연결' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
     expect(within(detail).getByText('하위 2건 중 1건 연결')).toBeInTheDocument();
     expect(requests.some((request) => request.url.pathname === '/quality/cause-codes')).toBe(false);
   });
@@ -151,13 +152,13 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
   it('공정을 고르기 전에는 안내만 서고, 줄을 누르면 그 공정의 체크 목록이 선다', async () => {
     const { user } = renderMapping([], undefined, '');
 
-    expect(await screen.findByText('공정을 고르세요')).toBeInTheDocument();
+    expect(await screen.findByText('공정을 선택하세요')).toBeInTheDocument();
     const list = await findList();
     await user.click(await within(list).findByRole('button', { name: 'OP-ASM · 조립' }));
 
     const detail = await findDetail();
     expect(
-      await within(detail).findByRole('button', { name: 'DF-11 · 조립 · 매핑 안 됨' }),
+      await within(detail).findByRole('button', { name: 'DF-11 · 조립 · 미연결' }),
     ).toBeInTheDocument();
   });
 
@@ -273,10 +274,10 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
     expect(codeShown(detail, 'DF-11')).toBe(true);
     expect(codeShown(detail, 'DF-12')).toBe(false);
 
-    await user.click(within(detail).getByRole('radio', { name: '연결 안 됨' }));
+    await user.click(within(detail).getByRole('radio', { name: '미연결' }));
     expect(codeShown(detail, 'DF-11')).toBe(false);
     expect(codeShown(detail, 'DF-12')).toBe(true);
-    expect(within(detail).getByRole('radio', { name: '연결 안 됨' })).toBeChecked();
+    expect(within(detail).getByRole('radio', { name: '미연결' })).toBeChecked();
   });
 
   it('접기 단추를 누르면 그 대분류의 상세 줄을 숨긴다', async () => {
@@ -374,7 +375,7 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
       '?open=3002',
     );
 
-    await user.click(await screen.findByRole('button', { name: 'DF-12 · 조립 · 매핑 안 됨' }));
+    await user.click(await screen.findByRole('button', { name: 'DF-12 · 조립 · 미연결' }));
 
     await waitFor(() => {
       expect(
@@ -404,7 +405,7 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
       },
     ]);
 
-    await user.click(await screen.findByRole('button', { name: 'DF-10 · 사출 · 일부 매핑됨' }));
+    await user.click(await screen.findByRole('button', { name: 'DF-10 · 사출 · 일부 연결됨' }));
 
     await waitFor(() => {
       expect(
@@ -440,7 +441,7 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
       })),
     ]);
 
-    await user.click(await screen.findByRole('button', { name: /^DF-10 · 사출 · 매핑됨$/ }));
+    await user.click(await screen.findByRole('button', { name: /^DF-10 · 사출 · 연결됨$/ }));
 
     await waitFor(() => {
       expect(requests.filter((request) => request.method === 'DELETE')).toHaveLength(2);
@@ -468,7 +469,7 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
     const listKey = ['defect-codes', 'list', { processId: 3002 }];
     queryClient.setQueryData(listKey, listBody([]));
 
-    await user.click(await screen.findByRole('button', { name: 'DF-12 · 조립 · 매핑 안 됨' }));
+    await user.click(await screen.findByRole('button', { name: 'DF-12 · 조립 · 미연결' }));
 
     await waitFor(() => {
       expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true);
@@ -485,7 +486,7 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
       },
     ]);
 
-    await user.click(await screen.findByRole('button', { name: 'DF-11 · 사출 · 매핑됨' }));
+    await user.click(await screen.findByRole('button', { name: 'DF-11 · 사출 · 연결됨' }));
 
     await waitFor(() => {
       expect(
@@ -506,9 +507,7 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
     renderMapping([], 120);
 
     expect(
-      await screen.findByText(
-        '불량코드 또는 공정 목록이 일부만 표시되어 전체 매핑을 편집할 수 없습니다.',
-      ),
+      await screen.findByText('불량코드나 공정 목록이 일부만 표시되어 연결을 수정할 수 없습니다.'),
     ).toBeInTheDocument();
   });
 });

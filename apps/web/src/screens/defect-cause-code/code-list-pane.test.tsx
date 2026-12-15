@@ -79,10 +79,10 @@ describe('CodeListPane — 2계층 표시', () => {
     expect(screen.getByText('DF-11')).toBeInTheDocument();
   });
 
-  it('상위를 찾을 수 없는 코드는 별도 그룹으로 나온다 — 사라지지 않는다', () => {
+  it('대분류가 없는 코드는 별도 그룹으로 나온다 — 사라지지 않는다', () => {
     renderPane();
 
-    expect(screen.getByText('상위를 찾을 수 없는 코드')).toBeInTheDocument();
+    expect(screen.getByText('대분류가 없는 코드')).toBeInTheDocument();
     expect(screen.getByText('DF-91')).toBeInTheDocument();
   });
 
@@ -173,7 +173,7 @@ describe('CodeListPane — 상태별 표시', () => {
     renderPane({ rows: [] });
 
     expect(screen.getByText('아직 등록된 코드가 없습니다')).toBeInTheDocument();
-    expect(screen.getByText('「대분류 추가」로 첫 대분류를 등록하세요.')).toBeInTheDocument();
+    expect(screen.getByText('대분류 추가를 눌러 첫 대분류를 등록해 주세요.')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '대분류 추가' })).not.toBeInTheDocument();
   });
 
@@ -240,8 +240,8 @@ describe('CodeListPane — 표에 싣는 값 (2026-12-09)', () => {
     expect(screen.getByText('Xước')).toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: '처분 유형' })).toBeNull();
     expect(screen.getByRole('columnheader', { name: '연결 공정' })).toBeInTheDocument();
-    expect(screen.getByText('2곳')).toBeInTheDocument();
-    expect(screen.queryByText('9곳')).toBeNull();
+    expect(screen.getByText('2개')).toBeInTheDocument();
+    expect(screen.queryByText('9개')).toBeNull();
   });
 });
 
@@ -264,14 +264,14 @@ describe('CodeListPane — 조회 조건', () => {
   });
 });
 
-describe('CodeListPane — 사용된 기록 (#360)', () => {
+describe('CodeListPane — 사용 건수 (#360)', () => {
   const rowOf = (code: string): HTMLElement => {
     const row = screen.getByText(code).closest('tr');
     if (row === null) throw new Error(`${code} 줄이 없습니다.`);
     return row;
   };
 
-  it('사용된 기록을 건수로, 받지 못한 줄은 「—」로 낸다', () => {
+  it('사용 건수를 건수로, 받지 못한 줄은 「—」로 낸다', () => {
     renderPane({ referenceCountOf: (id) => (id === 1002 ? 3 : null) });
 
     expect(within(rowOf('DF-11')).getByText('3건')).toBeInTheDocument();

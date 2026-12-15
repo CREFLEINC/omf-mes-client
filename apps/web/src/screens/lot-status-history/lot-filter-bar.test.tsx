@@ -132,7 +132,7 @@ describe('LOT 현재 조회 조건', () => {
 
     expect(screen.getByLabelText('LOT 스캔')).toHaveAttribute(
       'placeholder',
-      'LOT 바코드 스캔 또는 번호를 입력하세요',
+      'LOT 바코드를 스캔하거나 번호를 입력하세요',
     );
     expect(screen.queryByRole('button', { name: '검색' })).toBeNull();
     await user.type(screen.getByLabelText('LOT 스캔'), 'SAMPLE-LOT-001{Enter}');

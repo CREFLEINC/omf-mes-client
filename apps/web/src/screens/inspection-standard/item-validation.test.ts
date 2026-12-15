@@ -59,7 +59,7 @@ describe('validateItemDraft — 항목코드 중복', () => {
     const errors = validateItemDraft(draft({ inspectionItemCode: 'SYN-ITEM-CODE-01' }), saved());
 
     expect(errors.inspectionItemCode).toBe(
-      '같은 항목코드가 이 버전에 이미 있습니다. 다른 코드를 입력하세요.',
+      '같은 항목코드가 이 버전에 이미 있습니다. 다른 코드를 입력해 주세요.',
     );
   });
 
@@ -124,7 +124,9 @@ describe('warnItemDraft — 목표값 범위', () => {
   it('목표값이 범위 밖이면 경고를 낸다', () => {
     const warnings = warnItemDraft(draft({ targetValue: '12', lowerLimit: '9', upperLimit: '11' }));
 
-    expect(warnings.targetValue).toBe('기준값이 하한값~상한값 밖입니다. 의도한 값인지 확인하세요.');
+    expect(warnings.targetValue).toBe(
+      '기준값이 하한값과 상한값 범위를 벗어났습니다. 값을 확인해 주세요.',
+    );
   });
 
   it('하한보다 작아도 경고를 낸다', () => {

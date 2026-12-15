@@ -656,7 +656,7 @@ export const InboundDetail = ({
                   uomCode={uomCode}
                   onAdd={staged.add}
                   disabled={
-                    lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 위 「자재 관리 LOT 매칭」이 비어 있어 사유가 보인다
+                    lots.length === 0 // ui-check-ignore: C-4 붙일 LOT 이 없으면 위 「적용할 자재 관리 LOT」이 비어 있어 사유가 보인다
                   }
                 />
               }

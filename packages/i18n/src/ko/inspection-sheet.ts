@@ -8,7 +8,7 @@ export const inspectionSheet = {
     heading: '검사표 목록',
     caption: '제품 검사표 목록',
     scan: 'LOT 스캔',
-    scanPlaceholder: 'LOT·시리얼 바코드 스캔 또는 전체 번호 입력',
+    scanPlaceholder: 'LOT 또는 시리얼 바코드를 스캔하거나 번호를 입력하세요',
     statuses: '검사표 상태',
     statusAll: '전체',
     from: '시작일 선택',
@@ -63,15 +63,15 @@ export const inspectionSheet = {
       label: '검사표 진행',
       inspection: (done: number, total: number): string =>
         `공정 검사 (${String(done)}/${String(total)})`,
-      approval: '승인 혹은 확인',
+      approval: '승인 및 확인',
       done: '완료',
     },
     tabsLabel: '검사표 상세 구분',
     tabs: {
       basic: '기본 정보',
       items: (count: number): string => `검사 항목 ${String(count)}개`,
-      ngs: (count: number): string => `불량·조치 이력 ${String(count)}건`,
-      events: (count: number): string => `서명·승인 이력 ${String(count)}건`,
+      ngs: (count: number): string => `불량 및 조치 이력 ${String(count)}건`,
+      events: (count: number): string => `서명 및 승인 이력 ${String(count)}건`,
       entry: '검사 입력',
     },
     itemsEmpty: '검사 항목이 없습니다.',
@@ -118,10 +118,9 @@ export const inspectionSheet = {
     rohs: (on: boolean): string => (on ? 'RoHS 대응 표시 있음' : 'RoHS 대응 표시 없음'),
     fourM: '투입 자재 변경 내역',
     fourMNote:
-      '이 시리얼을 만들 때 쓰던 4M 변경품 자재입니다(투입 시각 기준 추정). 계보 기록 이전 작업지시는 작업지시 단위입니다.',
+      '이 시리얼 생산에 투입된 4M 변경 자재입니다(투입 시각 기준). LOT 투입 기록이 없는 작업지시는 작업지시 단위로 표시됩니다.',
     fourMNone: '투입된 변경 자재가 없습니다.',
-    fourMNotFinalized:
-      '자재 정산 전이라 이 시리얼에 들어간 변경품 자재를 볼 수 없습니다. 작업지시의 자재 정산을 마치면 보입니다.',
+    fourMNotFinalized: '작업지시 자재 정산이 끝나면 이 시리얼에 투입된 변경 자재가 표시됩니다.',
     fourMColumns: {
       changeType: '변경 유형',
       itemCode: '자재코드',
@@ -143,7 +142,7 @@ export const inspectionSheet = {
     notRecorded: '검사 대기',
     signRequiredYes: '필요',
     signRequiredNo: '불필요',
-    oqc: '(출하검사 화면)',
+    oqc: '출하검사에서 입력',
     items: (name: string) => `${name} 항목 판정`,
     stepDetail: {
       button: '상세',
@@ -158,8 +157,8 @@ export const inspectionSheet = {
       judgment: '판정',
     },
     methods: { FULL: '전수', SAMPLE: '발취' } as Record<string, string>,
-    ngs: '불량·조치 이력',
-    ngsEmpty: '불량·조치 이력이 없습니다.',
+    ngs: '불량 및 조치 이력',
+    ngsEmpty: '불량 및 조치 이력이 없습니다.',
     ngColumns: {
       no: 'NG',
       found: '발견',
@@ -167,8 +166,8 @@ export const inspectionSheet = {
       repair: '수리',
       recheck: '재검',
     },
-    events: '서명·승인 이력',
-    eventsEmpty: '서명·승인 이력이 없습니다.',
+    events: '서명 및 승인 이력',
+    eventsEmpty: '서명 및 승인 이력이 없습니다.',
     eventColumns: {
       actedAt: '처리일시',
       event: '구분',
@@ -180,8 +179,8 @@ export const inspectionSheet = {
       SIGN_STEP: '단계 서명',
       APPROVE: '승인',
       CHECK: '확인',
-      REOPEN: '승인·확인 취소',
-      APPROVAL_CLEARED: '수정으로 승인과 확인 풀림',
+      REOPEN: '승인 및 확인 취소',
+      APPROVAL_CLEARED: '수정으로 승인 및 확인 해제',
     } as Record<string, string>,
   },
 
@@ -195,15 +194,16 @@ export const inspectionSheet = {
       string
     >,
     blockedUnsigned: (steps: string): string =>
-      `서명이 필요한 공정이 남아 있어 승인·확인할 수 없습니다: ${steps}`,
+      `서명하지 않은 공정이 있어 승인하거나 확인할 수 없습니다. 대상 공정: ${steps}`,
     blockedNg: (steps: string): string =>
-      `최종 판정이 NG인 공정이 있어 승인·확인할 수 없습니다: ${steps}`,
+      `최종 판정이 NG인 공정이 있어 승인하거나 확인할 수 없습니다. 대상 공정: ${steps}`,
     signed: (step: string) => `${step}에 서명했습니다.`,
     approved: '승인했습니다.',
     checked: '확인했습니다.',
-    completed: '승인과 확인이 모두 되어 검사표가 완료됐습니다.',
-    reopened: (label: string): string => `${label}했습니다. 검사표가 작성 중으로 돌아갔습니다.`,
-    noPermission: '권한이 없어 서명·승인·확인을 할 수 없습니다.',
+    completed: '승인과 확인을 마쳐 검사표가 완료되었습니다.',
+    reopened: (label: string): string =>
+      `${label}했습니다. 검사표가 작성 중 상태로 변경되었습니다.`,
+    noPermission: '서명, 승인, 확인 권한이 없습니다.',
     permissionSettings: '권한 설정',
   },
 
@@ -216,8 +216,7 @@ export const inspectionSheet = {
 
   signDialog: {
     title: '서명',
-    body: (step: string): string =>
-      `${step}에 서명하시겠습니까? 서명하면 로그인한 계정 이름과 시각이 남습니다.`,
+    body: (step: string): string => `${step}에 서명하시겠습니까? 서명자와 서명 일시가 기록됩니다.`,
     ok: '서명',
   },
 
@@ -232,7 +231,7 @@ export const inspectionSheet = {
       approve: '승인자와 승인 일시가 기록됩니다.',
       check: '확인자와 확인 일시가 기록됩니다.',
     } as Record<'approve' | 'check', string>,
-    completes: '승인과 확인이 모두 되어 검사표가 완료되고, 이후에는 고칠 수 없습니다.',
+    completes: '승인과 확인을 마치면 검사표가 완료되어 더 이상 수정할 수 없습니다.',
   },
 
   reopenDialog: {

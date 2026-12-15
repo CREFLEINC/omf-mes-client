@@ -121,7 +121,7 @@ describe('의심자재 등록 screen', () => {
     const { requests, user } = renderScreen(null);
     await chooseWarehouse(user);
     await user.click(screen.getByRole('checkbox', { name: 'SYN-LOT-701 선택' }));
-    expect(await screen.findByText(/도착 상태가 확인되지 않아 등록할 수 없습니다/)).toBeVisible();
+    expect(await screen.findByText(/도착 상태를 확인하지 못해 등록할 수 없습니다/)).toBeVisible();
     expect(screen.getByRole('button', { name: '보류 등록' })).toBeDisabled();
     expect(requests).toHaveLength(0);
   });
@@ -181,7 +181,7 @@ describe('의심자재 등록 screen', () => {
     const view = renderScreen('HOLD');
     await chooseWarehouse(view.user);
     await view.user.click(screen.getByRole('checkbox', { name: 'SYN-LOT-701 선택' }));
-    const picked = await screen.findByRole('region', { name: '고른 LOT' });
+    const picked = await screen.findByRole('region', { name: '선택한 LOT' });
     expect(within(picked).getByText('25 EA')).toBeVisible();
     expect(within(picked).getByText('WH · 창고 / LOC · 격리장')).toBeVisible();
     view.setCandidateRows([

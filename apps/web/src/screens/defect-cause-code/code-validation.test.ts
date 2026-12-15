@@ -26,7 +26,7 @@ describe('validateCode — 필수 입력', () => {
 
   it('코드가 공백만이면 사유를 나눠서 낸다', () => {
     expect(validateCode(values({ code: '   ' }), context(null)).code).toBe(
-      '코드는 공백만으로 지정할 수 없습니다.',
+      '코드에 공백만 입력할 수 없습니다.',
     );
   });
 
@@ -55,7 +55,7 @@ describe('validateCode — 차단 R1 자기참조', () => {
 describe('validateCode — 차단 R2 3계층 금지', () => {
   it('상세 코드를 상위로 지정할 수 없다', () => {
     expect(validateCode(values({ parentId: '1002' }), context(null)).parentId).toBe(
-      '상위는 대분류만 지정할 수 있습니다. 계층은 2단계까지입니다.',
+      '상위 코드로는 대분류만 지정할 수 있습니다.',
     );
   });
 
@@ -75,7 +75,7 @@ describe('validateCode — 차단 R2 3계층 금지', () => {
 describe('validateCode — 차단 R3 하위가 있는 코드', () => {
   it('하위가 있는 코드에 상위를 새로 지정할 수 없다', () => {
     expect(validateCode(values({ parentId: '1004' }), context(1001)).parentId).toBe(
-      '하위 코드가 있어 상위를 지정할 수 없습니다. 계층은 2단계까지입니다.',
+      '하위 코드가 있는 코드에는 상위 코드를 지정할 수 없습니다.',
     );
   });
 
@@ -122,9 +122,7 @@ describe('validateCode — R3는 상위를 바꾸려 할 때만 발동한다', (
       legacyContext('4001'),
     );
 
-    expect(errors.parentId).toBe(
-      '하위 코드가 있어 상위를 지정할 수 없습니다. 계층은 2단계까지입니다.',
-    );
+    expect(errors.parentId).toBe('하위 코드가 있는 코드에는 상위 코드를 지정할 수 없습니다.');
   });
 
   it('상위를 비우는 것은 막지 않는다 — 계층이 얕아지는 방향이다', () => {
@@ -142,9 +140,7 @@ describe('validateCode — R3는 상위를 바꾸려 할 때만 발동한다', (
       { items: legacyThreeLevelFixtures, editingId: 4001, savedParentId: '' },
     );
 
-    expect(errors.parentId).toBe(
-      '하위 코드가 있어 상위를 지정할 수 없습니다. 계층은 2단계까지입니다.',
-    );
+    expect(errors.parentId).toBe('하위 코드가 있는 코드에는 상위 코드를 지정할 수 없습니다.');
   });
 
   it('상위를 그대로 둬도 자기참조이면 막는다 — R1이 먼저다', () => {
@@ -191,7 +187,7 @@ describe('validateCode — R2도 상위를 바꾸려 할 때만 발동한다', (
         },
         deepContext(5004, '5003'),
       ).parentId,
-    ).toBe('상위는 대분류만 지정할 수 있습니다. 계층은 2단계까지입니다.');
+    ).toBe('상위 코드로는 대분류만 지정할 수 있습니다.');
   });
 
   it('대분류를 새로 상위로 지정하는 정상 흐름은 통과한다', () => {
@@ -230,7 +226,7 @@ describe('validateCode — R2도 상위를 바꾸려 할 때만 발동한다', (
         { code: 'DF-52', name: '기포', nameKo: '', nameVi: '', parentId: '5001' },
         deepContext(5003, '5002'),
       ).parentId,
-    ).toBe('하위 코드가 있어 상위를 지정할 수 없습니다. 계층은 2단계까지입니다.');
+    ).toBe('하위 코드가 있는 코드에는 상위 코드를 지정할 수 없습니다.');
   });
 });
 
@@ -247,7 +243,7 @@ describe('validateCode — 등록에서는 저장된 상위를 보지 않는다'
         { code: 'DF-99', name: '신규', nameKo: '', nameVi: '', parentId: '1002' },
         createContext('1002'),
       ).parentId,
-    ).toBe('상위는 대분류만 지정할 수 있습니다. 계층은 2단계까지입니다.');
+    ).toBe('상위 코드로는 대분류만 지정할 수 있습니다.');
   });
 
   it('씨앗을 빈 값으로 넘겨도 같은 결과다 — 호출자에 기대지 않는다', () => {
@@ -256,7 +252,7 @@ describe('validateCode — 등록에서는 저장된 상위를 보지 않는다'
         { code: 'DF-99', name: '신규', nameKo: '', nameVi: '', parentId: '1002' },
         createContext(''),
       ).parentId,
-    ).toBe('상위는 대분류만 지정할 수 있습니다. 계층은 2단계까지입니다.');
+    ).toBe('상위 코드로는 대분류만 지정할 수 있습니다.');
   });
 
   it('대분류를 씨앗으로 한 상세 등록은 통과한다', () => {
@@ -296,6 +292,6 @@ describe('validateCode — 여러 오류', () => {
 
     expect(errors.code).toBe('필수 입력 항목입니다.');
     expect(errors.name).toBe('필수 입력 항목입니다.');
-    expect(errors.parentId).toBe('상위는 대분류만 지정할 수 있습니다. 계층은 2단계까지입니다.');
+    expect(errors.parentId).toBe('상위 코드로는 대분류만 지정할 수 있습니다.');
   });
 });

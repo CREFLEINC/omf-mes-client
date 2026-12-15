@@ -152,7 +152,7 @@ export const AttachmentPanel = ({
         setSelected((prev) => prev.filter((picked) => picked !== file));
         if (index === files.length - 1) return result;
       }
-      throw new Error('올릴 파일이 없습니다.');
+      throw new Error('업로드할 파일이 없습니다.');
     },
     etagPath: null,
     invalidateKeys: [listKey],

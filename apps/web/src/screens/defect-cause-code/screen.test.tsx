@@ -371,7 +371,7 @@ describe('DefectCauseCodeScreen — 2계층 표시', () => {
   it('고아 행은 별도 그룹으로 나오고 사라지지 않는다', async () => {
     renderScreen([defectListRoute()]);
 
-    expect(await screen.findByText('상위를 찾을 수 없는 코드')).toBeInTheDocument();
+    expect(await screen.findByText('대분류가 없는 코드')).toBeInTheDocument();
     expect(screen.getByText('DF-91')).toBeInTheDocument();
   });
 
@@ -431,7 +431,7 @@ describe('DefectCauseCodeScreen — 2계층 표시', () => {
     expect(within(list).getByRole('columnheader', { name: '베트남어명' })).toBeInTheDocument();
     expect(within(list).queryByRole('columnheader', { name: '관리' })).toBeNull();
     expect(within(list).getByRole('columnheader', { name: '연결 공정' })).toBeInTheDocument();
-    expect(await within(await findRow('DF-11')).findByText('2곳')).toBeInTheDocument();
+    expect(await within(await findRow('DF-11')).findByText('2개')).toBeInTheDocument();
   });
 });
 
@@ -477,7 +477,9 @@ describe('DefectCauseCodeScreen — 등록 폼 열기', () => {
     expect(screen.getByLabelText('불량코드')).toHaveValue('');
     expect(screen.getByText('대분류는 모든 현장에서 공통으로 사용됩니다.')).toBeInTheDocument();
     expect(
-      screen.getByRole('button', { name: '대분류 목록은 임시이며, 확정 후 변경될 수 있습니다.' }),
+      screen.getByRole('button', {
+        name: '상위 대분류를 선택하면 그 아래 상세 코드로 등록됩니다.',
+      }),
     ).toBeInTheDocument();
   });
 
@@ -716,7 +718,7 @@ describe('DefectCauseCodeScreen — 등록 저장', () => {
     await user.type(screen.getByLabelText('불량명'), '  ');
     await user.click(screen.getByRole('button', { name: '저장' }));
 
-    expect(screen.getByText('코드는 공백만으로 지정할 수 없습니다.')).toBeInTheDocument();
+    expect(screen.getByText('코드에 공백만 입력할 수 없습니다.')).toBeInTheDocument();
     expect(screen.getByText('필수 입력 항목입니다.')).toBeInTheDocument();
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
   });
@@ -731,9 +733,7 @@ describe('DefectCauseCodeScreen — 등록 저장', () => {
     await user.type(screen.getByLabelText('불량명'), '신규');
     await user.click(screen.getByRole('button', { name: '저장' }));
 
-    expect(
-      screen.getByText('상위는 대분류만 지정할 수 있습니다. 계층은 2단계까지입니다.'),
-    ).toBeInTheDocument();
+    expect(screen.getByText('상위 코드로는 대분류만 지정할 수 있습니다.')).toBeInTheDocument();
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
   });
 
@@ -813,7 +813,7 @@ const editFlowRoutes = (...extra: StubRoute[]): StubRoute[] => [
 ];
 
 describe('DefectCauseCodeScreen — 상세 조회', () => {
-  it('고르기 전에도 목록 「사용된 기록」에 건수를 낸다(#360)', async () => {
+  it('고르기 전에도 목록 「사용 건수」에 건수를 낸다(#360)', async () => {
     const { requests } = renderScreen([
       defectListRoute(activeDefectFixtures),
       defectDetailRoute(defectCodeFixtures[1], { ...DEFAULT_EDITABILITY, referenceCount: 4 }),
@@ -908,7 +908,7 @@ describe('DefectCauseCodeScreen — 수정 중의 상위 선택', () => {
     expect(screen.getByRole('combobox', { name: '상위 대분류' })).toBeDisabled();
     expect(
       screen.getByRole('button', {
-        name: '이 대분류 아래에 상세 코드가 있어서 상위 대분류를 바꿀 수 없습니다.',
+        name: '하위 코드가 있는 대분류는 상위 대분류를 변경할 수 없습니다.',
       }),
     ).toBeInTheDocument();
   });
@@ -1176,7 +1176,7 @@ describe('DefectCauseCodeScreen — 이미 3계층인 기존 데이터', () => {
     expect(screen.getByRole('combobox', { name: '상위 대분류' })).toBeDisabled();
     expect(
       screen.getByRole('button', {
-        name: '이 대분류 아래에 상세 코드가 있어서 상위 대분류를 바꿀 수 없습니다.',
+        name: '하위 코드가 있는 대분류는 상위 대분류를 변경할 수 없습니다.',
       }),
     ).toBeInTheDocument();
   });

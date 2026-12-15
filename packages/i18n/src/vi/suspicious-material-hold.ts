@@ -89,7 +89,7 @@ export const suspiciousMaterialHold: Translated<typeof ko.suspiciousMaterialHold
       `Hãy kiểm tra nội dung đăng ký tạm giữ của ${String(count)} mục.`,
     confirm: 'Đăng ký tạm giữ',
     success: 'Đã đăng ký tạm giữ vật tư nghi ngờ.',
-    successNext: 'Hãy xử lý tiếp ở màn hình Xử lý đánh giá · chuyển đổi Lot Status.',
+    successNext: 'Hãy kiểm tra gỡ tạm giữ và xử lý tiếp ở Tình hình LOT.',
     dialogTitle: 'Đăng ký tạm giữ vật tư nghi ngờ',
     cancel: 'Hủy bỏ',
     register: 'Đăng ký tạm giữ',
@@ -97,7 +97,7 @@ export const suspiciousMaterialHold: Translated<typeof ko.suspiciousMaterialHold
     fieldError: 'Hãy kiểm tra lại giá trị đã nhập.',
     impact: (count: number): string =>
       `Xuất kho·xuất hàng·lấy hàng của ${String(count)} LOT bị hạn chế.`,
-    impactRelease: 'Gỡ tạm giữ phải xử lý riêng ở Thay đổi trạng thái LOT.',
+    impactRelease: 'Gỡ tạm giữ phải xử lý riêng.',
     impactShipped: 'Số lượng đã xuất kho sẽ không được thu hồi.',
     conflictOwner: 'Một trong các LOT đã chọn',
     conflictFallback:

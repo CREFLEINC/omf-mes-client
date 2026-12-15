@@ -400,7 +400,7 @@ describe('AppLayout', () => {
       '/quality/inspection-results',
     );
     expect(within(sidebar).queryByRole('link', { name: '의심자재 보류' })).toBeNull();
-    expect(within(sidebar).queryByRole('link', { name: '검사실적·검사결과 조회' })).toBeNull();
+    expect(within(sidebar).queryByRole('link', { name: '검사 결과 조회' })).toBeNull();
     expect(within(sidebar).queryByRole('link', { name: '제품 검사표 조회' })).toBeNull();
     expect(within(sidebar).queryByRole('link', { name: '품질 승인 처리' })).toBeNull();
     expect(within(sidebar).queryByRole('link', { name: '부적합 처분 관리' })).toBeNull();

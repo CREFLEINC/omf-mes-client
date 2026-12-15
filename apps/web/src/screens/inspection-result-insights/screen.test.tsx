@@ -71,7 +71,7 @@ const InvalidRouteButton = () => {
 
 afterEach(() => forgetCarriedConditions());
 
-describe('검사실적·검사결과 조회 조립', () => {
+describe('검사 결과 조회 조립', () => {
   it('재검 전체 보기를 주소 rounds=all로 보존한다', async () => {
     const user = userEvent.setup();
     renderWithProviders(
@@ -92,7 +92,7 @@ describe('검사실적·검사결과 조회 조립', () => {
     await user.click(screen.getByLabelText('검사 유형'));
     await user.click(screen.getByRole('option', { name: 'PQC (공정검사)' }));
     await user.click(screen.getByRole('button', { name: '조건 더보기' }));
-    await user.click(screen.getByRole('checkbox', { name: '최종 회차만' }));
+    await user.click(screen.getByRole('checkbox', { name: '최종 검사만' }));
     await user.click(screen.getByRole('button', { name: '조회' }));
 
     await waitFor(() => expect(screen.getByLabelText('현재 주소')).toHaveTextContent('rounds=all'));
@@ -140,7 +140,7 @@ describe('검사실적·검사결과 조회 조립', () => {
       fetch: async (request) => (calls.push(request), jsonResponse({})),
     });
 
-    expect(screen.getByText('주소의 날짜 또는 코드 조건이 유효하지 않습니다')).toBeInTheDocument();
+    expect(screen.getByText('조회 조건이 올바르지 않습니다')).toBeInTheDocument();
     expect(calls).toHaveLength(0);
   });
 
@@ -152,7 +152,7 @@ describe('검사실적·검사결과 조회 조립', () => {
     });
 
     expect(
-      await screen.findByText('주소의 날짜 또는 코드 조건이 유효하지 않습니다'),
+      await screen.findByText('조회 조건이 올바르지 않습니다'),
     ).toBeInTheDocument();
     expect(calls).toHaveLength(0);
   });
@@ -176,10 +176,10 @@ describe('검사실적·검사결과 조회 조립', () => {
       },
     );
 
-    expect(screen.getByText('조회 조건 이름을 확인하는 중입니다')).toBeInTheDocument();
+    expect(screen.getByText('조회 조건을 불러오는 중입니다')).toBeInTheDocument();
     expect(screen.getByLabelText('검사 유형')).toHaveTextContent('이름 불러오는 중');
     expect(
-      screen.queryByText('주소의 날짜 또는 코드 조건이 유효하지 않습니다'),
+      screen.queryByText('조회 조건이 올바르지 않습니다'),
     ).not.toBeInTheDocument();
     expect(screen.queryByText('PQC')).not.toBeInTheDocument();
     expect(calls).toHaveLength(0);
@@ -204,10 +204,10 @@ describe('검사실적·검사결과 조회 조립', () => {
       },
     );
 
-    expect(screen.getByText('조회 조건 이름을 확인하는 중입니다')).toBeInTheDocument();
+    expect(screen.getByText('조회 조건을 불러오는 중입니다')).toBeInTheDocument();
     expect(screen.getByLabelText('검사 유형')).toHaveTextContent('알 수 없음');
     expect(
-      screen.queryByText('주소의 날짜 또는 코드 조건이 유효하지 않습니다'),
+      screen.queryByText('조회 조건이 올바르지 않습니다'),
     ).not.toBeInTheDocument();
     expect(screen.queryByText('OQC')).not.toBeInTheDocument();
     expect(calls).toHaveLength(0);
@@ -277,7 +277,7 @@ describe('검사실적·검사결과 조회 조립', () => {
 
     await user.click(screen.getByRole('button', { name: '무효 주소로 이동' }));
     expect(
-      await screen.findByText('주소의 날짜 또는 코드 조건이 유효하지 않습니다'),
+      await screen.findByText('조회 조건이 올바르지 않습니다'),
     ).toBeInTheDocument();
     expect(screen.queryByText('SAMPLE-REQUEST-801')).not.toBeInTheDocument();
     expect(calls).toHaveLength(validCallCount);
@@ -348,7 +348,7 @@ describe('검사실적·검사결과 조회 조립', () => {
     await waitFor(() => expect(within(detail).getByText('검사 결과를 선택하세요.')).toBeVisible());
     expect(screen.getByLabelText('현재 주소')).toHaveTextContent('page=2');
     expect(screen.getByLabelText('현재 주소')).not.toHaveTextContent('selected=');
-    await user.click(screen.getByRole('button', { name: '검교정 만료만 분리해 보기' }));
+    await user.click(screen.getByRole('button', { name: '검교정 만료만 보기' }));
     await waitFor(() =>
       expect(screen.getByLabelText('현재 주소')).toHaveTextContent('calibration=only'),
     );

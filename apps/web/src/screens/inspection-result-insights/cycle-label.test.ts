@@ -31,12 +31,12 @@ const result = (
 });
 
 describe('W-03-05 확정 주기 표시(D18-1)', () => {
-  it('D18-1 confirmCycle 1 은 「처음」, 3 은 「재검 2차」다', () => {
+  it('D18-1 confirmCycle 1 은 「최초 검사」, 3 은 「재검 2차」다', () => {
     expect(cycleLabelOf({ confirmCycle: 1 })).toBe(t.firstCycle);
     expect(cycleLabelOf({ confirmCycle: 2 })).toBe(t.reinspectionCycle(1));
     expect(cycleLabelOf({ confirmCycle: 3 })).toBe(t.reinspectionCycle(2));
     expect(t.reinspectionCycle(2)).toBe('재검 2차');
-    expect(t.firstCycle).toBe('처음');
+    expect(t.firstCycle).toBe('최초 검사');
   });
 
   it('D18-1 confirmCycle 이 없거나 null 인 행(옛 IQC · PQC · OQC)은 주기 표시가 없다', () => {
@@ -61,7 +61,7 @@ describe('W-03-05 확정 주기 표시(D18-1)', () => {
     ]);
   });
 
-  it('D18-1 「최종 회차만」은 목록 요청에 finalRoundOnly=true 를 싣고, 끄면 false 를 싣는다(서버가 마지막 주기로 거른다)', () => {
+  it('D18-1 「최종 검사만」은 목록 요청에 finalRoundOnly=true 를 싣고, 끄면 false 를 싣는다(서버가 마지막 주기로 거른다)', () => {
     const filters: InspectionInsightFilters = {
       from: '2026-11-01',
       to: '2026-11-30',

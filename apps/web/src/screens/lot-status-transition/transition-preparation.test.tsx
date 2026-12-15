@@ -324,7 +324,7 @@ const fillCreate = async (
   remarks = '외관 이상으로 보류',
 ) => {
   await user.click(screen.getByRole('radio', { name: '일부 보류' }));
-  await user.type(screen.getByLabelText('보류량'), quantity);
+  await user.type(screen.getByLabelText('보류 수량'), quantity);
   if (reason !== '') await chooseReason(user, '보류 사유', reason);
   if (remarks !== '') await user.type(screen.getByLabelText('보류 비고'), remarks);
 };
@@ -339,10 +339,10 @@ const fillFullCreate = async (
 
 describe('Lot Status 전이 준비', () => {
   it('서버 outbound가 없으면 빈 선택기 대신 서버 안내를 표시한다', async () => {
-    renderPreparation([transitionRoute([], '현재 LOT은 전이할 수 없습니다.')]);
+    renderPreparation([transitionRoute([], '현재 LOT은 상태를 변경할 수 없습니다.')]);
 
-    expect(await screen.findByText('현재 LOT은 전이할 수 없습니다.')).toBeVisible();
-    expect(screen.queryByRole('radiogroup', { name: '전이' })).toBeNull();
+    expect(await screen.findByText('현재 LOT은 상태를 변경할 수 없습니다.')).toBeVisible();
+    expect(screen.queryByRole('radiogroup', { name: '변경' })).toBeNull();
   });
 
   it('서버가 허용한 전이만 LOT Status 이름의 radio로 표시한다', async () => {
@@ -353,7 +353,7 @@ describe('Lot Status 전이 준비', () => {
         transition('CREATE_HOLD', 'SYN-UNKNOWN'),
       ]),
     ]);
-    const group = await screen.findByRole('radiogroup', { name: '전이' });
+    const group = await screen.findByRole('radiogroup', { name: '변경' });
 
     expect(within(group).getAllByRole('radio')).toHaveLength(2);
     expect(within(group).getByRole('radio', { name: '불량' })).toBeVisible();
@@ -381,15 +381,15 @@ describe('Lot Status 전이 준비', () => {
     }
     expect(urls.some((url) => url.pathname === HOLDS)).toBe(false);
     if (versionNo === undefined) {
-      expect(screen.queryByLabelText('보류량')).toBeNull();
+      expect(screen.queryByLabelText('보류 수량')).toBeNull();
       expect(screen.getByRole('button', { name: '상태 변경 검토' })).toBeDisabled();
       expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
     }
   });
 
   it.each([
-    ['0', 'SYN_REASON', '보류량은 0보다 커야 합니다.'],
-    ['21', 'SYN_REASON', '보류량은 보류 가능 수량 20 이하여야 합니다.'],
+    ['0', 'SYN_REASON', '보류 수량은 0보다 커야 합니다.'],
+    ['21', 'SYN_REASON', '보류 수량은 보류 가능 수량 20 이하여야 합니다.'],
     ['5', '', null],
   ])('CREATE_HOLD 입력 %s/%s를 fail-closed한다', async (quantity, reason, message) => {
     const { requests, user } = await prepareCreate();
@@ -409,7 +409,7 @@ describe('Lot Status 전이 준비', () => {
     expect(screen.getByRole('button', { name: '등록 확인' })).toBeEnabled();
 
     await user.click(screen.getByRole('radio', { name: '전량 보류' }));
-    expect(screen.queryByLabelText('보류량')).toBeNull();
+    expect(screen.queryByLabelText('보류 수량')).toBeNull();
     expect(screen.getByLabelText('보류 사유')).toHaveTextContent('사유를 선택하세요');
     expect(screen.getByLabelText('보류 비고')).toHaveValue('');
     expect(screen.getByRole('button', { name: '등록 확인' })).toBeDisabled();
@@ -421,15 +421,15 @@ describe('Lot Status 전이 준비', () => {
       lot({ availableQty: undefined, warehouseId: undefined, locationId: undefined }),
     );
     expect(screen.getByRole('radio', { name: '전량 보류' })).toBeChecked();
-    expect(screen.queryByLabelText('보류량')).toBeNull();
+    expect(screen.queryByLabelText('보류 수량')).toBeNull();
     expect(screen.getByRole('button', { name: '등록 확인' })).toBeDisabled();
     await fillFullCreate(user);
     await user.click(screen.getByRole('button', { name: '등록 확인' }));
     const dialog = await screen.findByRole('dialog');
     const impact = within(dialog).getByRole('alert');
-    expect(impact).toHaveTextContent('이 전이가 하는 일');
+    expect(impact).toHaveTextContent('보류하면');
     expect(impact).toHaveTextContent('대상 수량: 전량');
-    expect(impact).toHaveTextContent('대상 위치: 창고 미확인 / Location 미확인');
+    expect(impact).toHaveTextContent('대상 위치: 창고 미확인 / 위치 미확인');
     await user.click(within(dialog).getByRole('button', { name: '보류 등록' }));
     await waitFor(() =>
       expect(requests.filter((request) => request.method === 'POST')).toHaveLength(1),
@@ -458,11 +458,11 @@ describe('Lot Status 전이 준비', () => {
     await user.click(screen.getByRole('button', { name: '등록 확인' }));
     let dialog = await screen.findByRole('dialog');
     const impact = within(dialog).getByRole('alert');
-    expect(impact).toHaveTextContent('Hold는 대상 수량의 출고·출하 및 피킹을 막습니다.');
+    expect(impact).toHaveTextContent('대상 수량의 출고, 출하, 피킹이 막힙니다.');
     expect(impact).toHaveTextContent('대상 수량: 5');
-    expect(impact).toHaveTextContent('대상 위치: 창고 31 / Location 41');
+    expect(impact).toHaveTextContent('대상 위치: 창고 31 / 위치 41');
     expect(impact).toHaveTextContent(
-      '다시 사용하려면 Release 전이가 필요하며, 이미 출고된 수량은 회수되지 않습니다.',
+      '다시 사용하려면 보류를 해제해야 합니다.',
     );
     await user.click(within(dialog).getByRole('button', { name: '취소' }));
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
@@ -513,7 +513,7 @@ describe('Lot Status 전이 준비', () => {
     const dialog = await screen.findByRole('dialog');
 
     expect(dialog).toHaveTextContent('피킹 중인 요청 2건이 막힙니다.');
-    expect(dialog).toHaveTextContent('이미 출고된 수량 300은 이 전이로 회수되지 않습니다.');
+    expect(dialog).toHaveTextContent('이미 출고된 수량 300은 보류해도 회수되지 않습니다.');
     expect(within(dialog).getByRole('button', { name: '보류 등록' })).toBeEnabled();
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
   });
@@ -546,12 +546,12 @@ describe('Lot Status 전이 준비', () => {
     [
       '409-empty',
       createRoute(409, ''),
-      'LOT 정보가 변경되었습니다. 최신 정보를 불러온 뒤 다시 확인하세요.',
+      'LOT 정보가 변경되었습니다. 최신 정보를 불러온 뒤 다시 확인해 주세요.',
     ],
     [
       '409-current-status',
       createRoute(409, '합성 자유 문구', 'DEFECTIVE'),
-      'LOT 정보가 변경되었습니다. 현재 상태는 불량입니다. 최신 정보를 불러온 뒤 다시 확인하세요.',
+      'LOT 정보가 변경되었습니다. 현재 상태는 불량입니다. 최신 정보를 불러온 뒤 다시 확인해 주세요.',
     ],
     ['412', createRoute(412), 'LOT 상태가 바뀌었습니다.'],
   ])(
@@ -599,7 +599,7 @@ describe('Lot Status 전이 준비', () => {
     await fillCreate(view.user);
     await view.user.click(screen.getByRole('button', { name: 'LOT 버전 갱신' }));
     expect(await screen.findByRole('radio', { name: '전량 보류' })).toBeChecked();
-    expect(screen.queryByLabelText('보류량')).toBeNull();
+    expect(screen.queryByLabelText('보류 수량')).toBeNull();
     expect(screen.getByLabelText('보류 사유')).toHaveTextContent('사유를 선택하세요');
   });
 
@@ -701,7 +701,7 @@ describe('Lot Status 전이 준비', () => {
     expect(review).toBeDisabled();
   });
 
-  it('보류량은 「전량」 대신 숫자 + 단위로 — 전량 보류는 LOT 보유 수량', async () => {
+  it('보류 수량은 「전량」 대신 숫자 + 단위로 — 전량 보류는 LOT 보유 수량', async () => {
     const uomRoute = route('/mdm/uoms', {
       items: [{ uomId: 3, uomCode: 'EA', uomName: '개', isActive: true }],
       page: { page: 1, size: 200, total: 1 },
@@ -921,7 +921,7 @@ describe('Lot Status 전이 준비', () => {
 
   it.each([
     ['0', 'SYN_RELEASE_REASON', '재검사 합격으로 해제', '해제 수량은 0보다 커야 합니다.'],
-    ['11', 'SYN_RELEASE_REASON', '재검사 합격으로 해제', '해제 수량은 보류량 10 이하여야 합니다.'],
+    ['11', 'SYN_RELEASE_REASON', '재검사 합격으로 해제', '해제 수량은 보류 수량 10 이하여야 합니다.'],
     ['5', '', '재검사 합격으로 해제', null],
     ['5', 'SYN_RELEASE_REASON', '', null],
   ])('해제 입력 %s/%s/%s를 fail-closed한다', async (quantity, reason, remarks, message) => {
@@ -936,7 +936,7 @@ describe('Lot Status 전이 준비', () => {
 
     if (message === null) {
       expect(screen.queryByText('사유를 선택하세요.')).toBeNull();
-      expect(screen.queryByText('비고를 입력하세요.')).toBeNull();
+      expect(screen.queryByText('비고를 입력해 주세요.')).toBeNull();
     } else expect(screen.getByText(message)).toBeVisible();
     expect(confirm).toBeDisabled();
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
@@ -946,7 +946,7 @@ describe('Lot Status 전이 준비', () => {
     await prepareRelease(releaseRoute());
     await screen.findByRole('radio', { name: '전량 해제' });
 
-    expect(screen.queryByText('비고를 입력하세요.')).toBeNull();
+    expect(screen.queryByText('비고를 입력해 주세요.')).toBeNull();
     expect(screen.queryByText('사유를 선택하세요.')).toBeNull();
     expect(screen.getByRole('button', { name: '상태 변경 및 보류 해제' })).toBeDisabled();
   });
@@ -962,7 +962,7 @@ describe('Lot Status 전이 준비', () => {
     expect(screen.getByRole('button', { name: '상태 변경 및 보류 해제' })).toBeDisabled();
     await fillFullRelease(user);
     const dialog = screen.getByRole('dialog');
-    expect(dialog).toHaveTextContent('대상 위치창고 미확인 · 위치 미확인');
+    expect(dialog).toHaveTextContent('대상 위치창고 미확인, 위치 미확인');
     await user.click(within(dialog).getByRole('button', { name: '상태 변경 및 보류 해제' }));
     await waitFor(() =>
       expect(requests.filter((request) => request.method === 'POST')).toHaveLength(1),
@@ -987,8 +987,8 @@ describe('Lot Status 전이 준비', () => {
     expect(dialog).toHaveTextContent('LOTSYN-LOT-ALPHA');
     expect(dialog).toHaveTextContent('상태정상 → 정상');
     expect(dialog).toHaveTextContent('보류 사유QUALITY_A');
-    expect(dialog).toHaveTextContent('보류량10');
-    expect(dialog).toHaveTextContent('대상 위치창고 31 · 위치 41');
+    expect(dialog).toHaveTextContent('보류 수량10');
+    expect(dialog).toHaveTextContent('대상 위치창고 31, 위치 41');
     const caution = within(dialog).getByRole('note', { name: '주의' });
     expect(caution).toHaveTextContent('해제 후 다시 보류하려면 새로 등록해야 합니다.');
     expect(caution).toHaveTextContent('이미 출고된 수량은 보류 해제 후에도 되돌아오지 않습니다.');
@@ -1055,12 +1055,12 @@ describe('Lot Status 전이 준비', () => {
     [
       '409-empty',
       releaseRoute(409, ''),
-      'LOT 정보가 변경되었습니다. 최신 정보를 불러온 뒤 다시 확인하세요.',
+      'LOT 정보가 변경되었습니다. 최신 정보를 불러온 뒤 다시 확인해 주세요.',
     ],
     [
       '409-current-status',
       releaseRoute(409, '합성 자유 문구', 'DEFECTIVE'),
-      'LOT 정보가 변경되었습니다. 현재 상태는 불량입니다. 최신 정보를 불러온 뒤 다시 확인하세요.',
+      'LOT 정보가 변경되었습니다. 현재 상태는 불량입니다. 최신 정보를 불러온 뒤 다시 확인해 주세요.',
     ],
     ['412', releaseRoute(412), '잠금 토큰이 만료됐습니다.'],
   ])(
@@ -1116,9 +1116,9 @@ describe('Lot Status 전이 준비', () => {
   });
 
   it.each([
-    ['empty', '등록된 사유가 없습니다. 공통코드에서 사유를 등록하세요.'],
-    ['failed', '사유 목록을 불러오지 못했습니다. 다시 조회하세요.'],
-    ['truncated', '사유 목록을 다 불러오지 못했습니다. 다시 조회하세요.'],
+    ['empty', '등록된 사유가 없습니다. 공통코드에서 사유를 등록해 주세요.'],
+    ['failed', '사유 목록을 불러오지 못했습니다. 다시 조회해 주세요.'],
+    ['truncated', '사유 목록을 모두 불러오지 못했습니다. 다시 조회해 주세요.'],
   ] as const)(
     '보류 사유 목록이 %s 이면 사유 칸을 잠그고 그 사유를 밝힌다',
     async (state, message) => {
@@ -1154,7 +1154,7 @@ describe('Lot Status 전이 준비', () => {
     await screen.findByRole('region', { name: '보류 해제 입력' });
 
     expect(
-      await screen.findByText('등록된 사유가 없습니다. 공통코드에서 사유를 등록하세요.'),
+      await screen.findByText('등록된 사유가 없습니다. 공통코드에서 사유를 등록해 주세요.'),
     ).toBeVisible();
     expect(screen.getByLabelText('해제 사유')).toBeDisabled();
     expect(screen.getByRole('button', { name: '상태 변경 및 보류 해제' })).toBeDisabled();

@@ -103,7 +103,7 @@ describe('W-03-05 LOT 번호로 찾기 (omf-all-around#85)', () => {
     ]);
 
     expect(
-      await screen.findByText('LOT SAMPLE-LOT-201 을(를) 찾을 수 없습니다'),
+      await screen.findByText('SAMPLE-LOT-201 LOT을 찾을 수 없습니다'),
     ).toBeInTheDocument();
     expect(list).not.toHaveBeenCalled();
   });
@@ -234,7 +234,7 @@ describe('W-03-05 상세 창 이력 구획 (omf-all-around#85)', () => {
     expect(await within(dialog).findByText('합성 검사원')).toBeInTheDocument();
     expect(await within(dialog).findByText(/LOT 샘플링/)).toBeInTheDocument();
 
-    const defects = await within(dialog).findByRole('table', { name: '이 회차의 불량 사유' });
+    const defects = await within(dialog).findByRole('table', { name: '이 검사의 불량 사유' });
     expect(within(defects).getByText('스크래치')).toBeInTheDocument();
     expect(within(defects).getByText('(D-SCR)')).toBeInTheDocument();
     expect(
@@ -271,10 +271,10 @@ describe('W-03-05 상세 창 이력 구획 (omf-all-around#85)', () => {
 
     const dialog = await screen.findByRole('region', { name: '검사 결과 상세' });
     expect(
-      await within(dialog).findByText('LOT 이 없는 검사라 표시할 이력이 없습니다.'),
+      await within(dialog).findByText('LOT 정보가 없는 검사라 표시할 이력이 없습니다.'),
     ).toBeInTheDocument();
     expect(
-      within(dialog).getByText('LOT 이 없는 검사라 LOT 상태 이력이 없습니다.'),
+      within(dialog).getByText('LOT 정보가 없는 검사라 LOT 상태 이력이 없습니다.'),
     ).toBeInTheDocument();
   });
 

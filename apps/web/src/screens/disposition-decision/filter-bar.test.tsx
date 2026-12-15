@@ -164,14 +164,14 @@ describe('FilterBar', () => {
     });
 
     expect(screen.getByText('심각도: 합성 심각도 B')).toBeInTheDocument();
-    expect(screen.getByText(`원천: ${t.values.sourceCode.RETURN}`)).toBeInTheDocument();
+    expect(screen.getByText(`발생 구분: ${t.values.sourceCode.RETURN}`)).toBeInTheDocument();
     expect(screen.queryByText(new RegExp(`^${t.fields.item}: `))).toBeNull();
     expect(
       screen.getAllByRole('button', { name: /./ }).filter((b) => b.closest('.filter-more-chips')),
     ).toHaveLength(2);
 
     await user.click(
-      screen.getByRole('button', { name: messages.common.filterMore.remove('원천') }),
+      screen.getByRole('button', { name: messages.common.filterMore.remove('발생 구분') }),
     );
 
     expect(props.onApply).toHaveBeenCalledWith({
@@ -187,7 +187,7 @@ describe('FilterBar', () => {
 
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
 
-    expect(screen.queryByText(`원천: ${t.values.sourceCode.RETURN}`)).toBeNull();
+    expect(screen.queryByText(`발생 구분: ${t.values.sourceCode.RETURN}`)).toBeNull();
   });
 
   it('적용된 조건이 바뀌면 편집 중 값을 그것으로 맞춘다', () => {

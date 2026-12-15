@@ -325,7 +325,7 @@ describe('W-01-01 새 흐름 결과 목록', () => {
       name: t.history.title('IL-20991111-0003'),
     });
 
-    expect(await within(history).findByText('2회차 수정 · 합격 → 불합격')).toBeInTheDocument();
+    expect(await within(history).findByText('2차 수정 · 합격 → 불합격')).toBeInTheDocument();
     expect(within(history).getByText(t.history.events.RESULT_UPDATED ?? '')).toBeInTheDocument();
     expect(within(history).getByText('99.11.11 09:00')).toBeInTheDocument();
     expect(

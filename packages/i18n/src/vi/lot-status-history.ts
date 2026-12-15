@@ -2,7 +2,7 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
-  title: 'Tra cứu Lot Status · lịch sử thay đổi',
+  title: 'Tra cứu tình hình LOT',
   breadcrumbRoot: 'Chất lượng',
   actions: {
     search: 'Tra cứu',
@@ -260,7 +260,7 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
       remaining: 'Số lượng còn lại',
       minus: (qtyWithUnit: string): string => `− ${qtyWithUnit}`,
       chainedNote:
-        'Nối tự động cũ là lượng mà lần quyết toán vật tư của lệnh phát trước khi có chức năng này đã nối theo thứ tự sản xuất.',
+        'Nối tự động cũ là số lượng được nối theo thứ tự sản xuất khi quyết toán vật tư, ở các lệnh trước khi dùng quét đưa vào bán thành phẩm.',
       producedOn: 'Ngày sản xuất',
       adjust: 'Điều chỉnh',
     },
@@ -301,7 +301,7 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
       memo: 'Ghi chú',
       memoHint: 'Tối đa 500 ký tự',
       memoTooLong: 'Ghi chú tối đa 500 ký tự.',
-      note: 'Điều chỉnh không hủy được — nếu giảm nhầm, hãy tăng lại. Không gửi sang sổ tồn kho và ERP.',
+      note: 'Điều chỉnh không hủy được. Nếu giảm nhầm, hãy tăng lại. Không phản ánh vào tồn kho và ERP.',
       cancel: 'Hủy',
       submit: 'Đăng ký điều chỉnh',
       saved: (lotNo: string): string => `Đã đăng ký điều chỉnh bán thành phẩm ${lotNo}.`,

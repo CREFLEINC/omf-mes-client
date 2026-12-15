@@ -118,10 +118,10 @@ export const inspectionSheet = {
     rohs: (on: boolean): string => (on ? 'Có hiển thị RoHS' : 'Không hiển thị RoHS'),
     fourM: 'Hàng thay đổi (theo lịch sử đưa vào)',
     fourMNote:
-      'Vật tư thay đổi 4M đang dùng khi làm ra số serial này (ước tính theo thời điểm đưa vào). Lệnh trước khi có ghi chép phả hệ thì tính theo lệnh sản xuất.',
+      'Vật tư thay đổi 4M đã đưa vào sản xuất số serial này (theo thời điểm đưa vào). Lệnh không có ghi chép đưa LOT vào thì hiển thị theo lệnh sản xuất.',
     fourMNone: 'Không có hàng thay đổi đã đưa vào.',
     fourMNotFinalized:
-      'Lệnh sản xuất chưa quyết toán vật tư nên chưa xem được vật tư thay đổi trong số serial này. Sau khi quyết toán vật tư sẽ hiển thị.',
+      'Sau khi lệnh sản xuất quyết toán vật tư, vật tư thay đổi đã đưa vào số serial này sẽ hiển thị.',
     fourMColumns: {
       changeType: 'Loại thay đổi',
       itemCode: 'Mã vật tư',

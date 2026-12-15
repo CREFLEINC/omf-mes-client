@@ -1,6 +1,6 @@
 export const inspectionSheetEntry = {
   header: {
-    heading: 'Thông tin phần đầu',
+    heading: 'Thông tin sản phẩm',
     note: 'Giá trị được điền tự động. Nếu khác hãy sửa rồi lưu.',
     modelText: 'Model',
     specText: 'Hướng',
@@ -20,8 +20,8 @@ export const inspectionSheetEntry = {
     tempPackNote: 'Ghi chép tình trạng đóng gói tạm',
     overallResult: 'Kết quả kiểm tra sản phẩm',
     overallNone: 'Chưa định',
-    save: 'Lưu thông tin phần đầu',
-    saved: 'Đã lưu thông tin phần đầu.',
+    save: 'Lưu thông tin sản phẩm',
+    saved: 'Đã lưu thông tin sản phẩm.',
   },
 
   step: {
@@ -40,7 +40,7 @@ export const inspectionSheetEntry = {
     itemJudgment: (code: string, value: string) => `${code} ${value}`,
     first: 'Đánh giá lần 1',
     firstFromItems: 'Xác định theo đánh giá hạng mục',
-    recheckOk: 'NG → sửa → kiểm tra lại OK',
+    recheckOk: 'Sửa rồi kiểm tra lại OK',
     signedWarning: 'Công đoạn đã được ký. Lưu lại sẽ bỏ chữ ký và quản lý phải ký lại.',
     save: 'Lưu công đoạn',
     draftSave: 'Lưu tạm',
