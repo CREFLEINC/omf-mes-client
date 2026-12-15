@@ -76,7 +76,7 @@ export const isIsoDate = (value: string): boolean => {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 };
 
-export const LIST_PAGE_SIZE = 20;
+export const LIST_PAGE_SIZE = 50;
 
 export const toListQuery = (
   filters: ErpProductionOrderFilters,

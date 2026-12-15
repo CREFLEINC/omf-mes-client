@@ -104,7 +104,7 @@ export interface SalesOrderListQuery {
   size?: number;
 }
 
-export const LIST_PAGE_SIZE = 20;
+export const LIST_PAGE_SIZE = 50;
 
 export const toListQuery = (
   filters: SalesOrderFilters,

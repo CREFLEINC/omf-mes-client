@@ -40,13 +40,13 @@ const drawer = async (inboundLotNo: string) => {
 };
 
 describe('W-01-16 입고 마감 — 쪽 나눔(성능 점검 중-3)', () => {
-  const many = Array.from({ length: 25 }, (_, index) => ({
+  const many = Array.from({ length: 55 }, (_, index) => ({
     ...READY,
     inboundLotId: 9500 + index,
     inboundLotNo: `IL-MANY-${String(index).padStart(2, '0')}`,
   }));
 
-  it('20줄씩 그리고 다음 쪽에서 나머지를 그린다', async () => {
+  it('50줄씩 그리고 다음 쪽에서 나머지를 그린다', async () => {
     const stub = workRecordStub({ rows: many });
     renderWithProviders(
       <SessionProvider>
@@ -58,9 +58,9 @@ describe('W-01-16 입고 마감 — 쪽 나눔(성능 점검 중-3)', () => {
 
     await rowOf('IL-MANY-00');
     const table = await listTable();
-    expect(within(table).queryByRole('button', { name: t.list.open('IL-MANY-20') })).toBeNull();
+    expect(within(table).queryByRole('button', { name: t.list.open('IL-MANY-50') })).toBeNull();
     await user.click(screen.getByRole('button', { name: '다음' }));
-    expect(await rowOf('IL-MANY-24')).toBeInTheDocument();
+    expect(await rowOf('IL-MANY-54')).toBeInTheDocument();
     expect(within(table).queryByRole('button', { name: t.list.open('IL-MANY-00') })).toBeNull();
   });
 
@@ -70,10 +70,10 @@ describe('W-01-16 입고 마감 — 쪽 나눔(성능 점검 중-3)', () => {
       <SessionProvider>
         <InboundWorkRecordScreen />
       </SessionProvider>,
-      { session: SYNTHETIC_SESSION, fetch: stub.fetch, route: `${ROUTE}&open=9522` },
+      { session: SYNTHETIC_SESSION, fetch: stub.fetch, route: `${ROUTE}&open=9552` },
     );
 
-    expect(await rowOf('IL-MANY-22')).toBeInTheDocument();
+    expect(await rowOf('IL-MANY-52')).toBeInTheDocument();
   });
 });
 

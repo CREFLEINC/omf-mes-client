@@ -9,7 +9,7 @@ export const DEFAULT_CODE_FILTERS: CodeFilters = {
   inactiveOnly: false,
   processId: '',
   page: 1,
-  size: 20,
+  size: 50,
 };
 
 export const PROVISIONAL_CATEGORY_CODES: readonly string[] = [];

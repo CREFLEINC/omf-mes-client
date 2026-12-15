@@ -39,7 +39,7 @@ const daysBefore = (date: string, days: number): string => {
 
 const viewName = (view: View): string => t.views[view];
 
-const FIRST_PAGE_SIZE: PageSize = 20;
+const FIRST_PAGE_SIZE: PageSize = 50;
 
 interface SupplierOption {
   supplierId: number;

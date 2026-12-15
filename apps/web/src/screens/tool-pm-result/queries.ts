@@ -38,7 +38,7 @@ export const useToolDetail = (moldId: number | null): UseQueryResult<Mold> => {
   });
 };
 
-export const PAGE_SIZE = 20;
+export const PAGE_SIZE = 50;
 
 export const useToolResults = (
   moldId: number | null,

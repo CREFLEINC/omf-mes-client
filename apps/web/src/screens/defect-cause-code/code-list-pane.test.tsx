@@ -15,7 +15,7 @@ const NO_FILTERS: CodeFilters = {
   inactiveOnly: false,
   processId: '',
   page: 1,
-  size: 20,
+  size: 50,
 };
 
 const byId = indexById(hierarchyFixtures);
@@ -29,7 +29,7 @@ const renderPane = (overrides: Partial<CodeListPaneProps> = {}) => {
     isLoading: false,
     appliedFilters: NO_FILTERS,
     onApplyFilters: vi.fn(),
-    pageMeta: { page: 1, size: 20, total: orderedRows.length },
+    pageMeta: { page: 1, size: 50, total: orderedRows.length },
     onChangePage: vi.fn(),
     onChangePageSize: vi.fn(),
     loadError: null,
@@ -186,7 +186,7 @@ describe('CodeListPane — 상태별 표시', () => {
         inactiveOnly: false,
         processId: '',
         page: 1,
-        size: 20,
+        size: 50,
       },
     });
 
@@ -200,7 +200,7 @@ describe('CodeListPane — 상태별 표시', () => {
       inactiveOnly: false,
       processId: '',
       page: 1,
-      size: 20,
+      size: 50,
     });
   });
 });

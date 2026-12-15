@@ -428,20 +428,20 @@ describe('ErpSalesOrderScreen', () => {
     expect(screen.queryByText(t.empty.title)).not.toBeInTheDocument();
   });
 
-  it('쪽 크기는 처음 20 이고, 고르면 주소 size 와 목록 요청 size 로 싣는다', async () => {
+  it('쪽 크기는 처음 50 이고, 고르면 주소 size 와 목록 요청 size 로 싣는다', async () => {
     const { fetch, requests } = recordingFetch(normalRoutes);
     renderWithProviders(<ErpSalesOrderScreen />, { fetch });
     const user = userEvent.setup();
 
     await screen.findByRole('button', { name: 'SYN-SO-801' });
-    expect(listUrls(requests)[0]?.searchParams.get('size')).toBe('20');
+    expect(listUrls(requests)[0]?.searchParams.get('size')).toBe('50');
 
     await user.click(
       screen.getByRole('combobox', { name: messages.screenPatterns.pageNav.pageSize }),
     );
     await user.click(
-      screen.getByRole('option', { name: messages.screenPatterns.pageNav.pageSizeOption(50) }),
+      screen.getByRole('option', { name: messages.screenPatterns.pageNav.pageSizeOption(20) }),
     );
-    await waitFor(() => expect(listUrls(requests).at(-1)?.searchParams.get('size')).toBe('50'));
+    await waitFor(() => expect(listUrls(requests).at(-1)?.searchParams.get('size')).toBe('20'));
   });
 });

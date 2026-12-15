@@ -474,7 +474,7 @@ describe('EquipmentMasterScreen', () => {
 
     await screen.findByRole('button', { name: 'GRP-A' });
     expect(lastQuery(sent).get('page')).toBe('1');
-    expect(lastQuery(sent).get('size')).toBe('20');
+    expect(lastQuery(sent).get('size')).toBe('50');
 
     await user.click(screen.getByRole('button', { name: messages.screenPatterns.pageNav.next }));
 
@@ -1684,7 +1684,7 @@ describe('EquipmentMasterScreen — 설비 목록 탭', () => {
 
     const pane = within(await openEquipmentTab(user));
     await pane.findByRole('button', { name: 'EQ-01' });
-    expect((equipmentSent.at(-1) as URL).searchParams.get('size')).toBe('20');
+    expect((equipmentSent.at(-1) as URL).searchParams.get('size')).toBe('50');
 
     await user.click(pane.getByRole('button', { name: messages.screenPatterns.pageNav.next }));
 

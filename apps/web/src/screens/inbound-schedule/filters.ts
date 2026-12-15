@@ -100,9 +100,9 @@ export const readPage = (params: URLSearchParams): number => {
   return POSITIVE_INTEGER.test(raw) && Number(raw) >= 1 ? Number(raw) : 1;
 };
 
-export const LIST_PAGE_SIZE = 20;
+export const LIST_PAGE_SIZE = 50;
 
-export const LIST_PAGE_SIZES = [10, LIST_PAGE_SIZE, 50] as const;
+export const LIST_PAGE_SIZES = [10, 20, LIST_PAGE_SIZE] as const;
 export type ListPageSize = (typeof LIST_PAGE_SIZES)[number];
 
 export const readPageSize = (params: URLSearchParams): ListPageSize =>

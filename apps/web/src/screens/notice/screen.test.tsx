@@ -188,18 +188,18 @@ describe('NoticeScreen — 쪽 이동', () => {
     expect(screen.queryByRole('navigation', { name: pn.label })).toBeNull();
   });
 
-  it('처음에는 20건씩 조회하고, 크기를 고르면 첫 쪽으로 돌아가 그 크기로 조회한다', async () => {
-    const { listQueries, user } = setup('/notification/notices?page=2', 45);
+  it('처음에는 50건씩 조회하고, 크기를 고르면 첫 쪽으로 돌아가 그 크기로 조회한다', async () => {
+    const { listQueries, user } = setup('/notification/notices?page=2', 120);
 
     await screen.findByRole('navigation', { name: pn.label });
-    expect(listQueries.at(-1)?.searchParams.get('size')).toBe('20');
-    expect(screen.getByText(pn.total(45))).toBeVisible();
+    expect(listQueries.at(-1)?.searchParams.get('size')).toBe('50');
+    expect(screen.getByText(pn.total(120))).toBeVisible();
 
     await user.click(screen.getByRole('combobox', { name: pn.pageSize }));
-    await user.click(screen.getByRole('option', { name: pn.pageSizeOption(50) }));
+    await user.click(screen.getByRole('option', { name: pn.pageSizeOption(20) }));
 
     await waitFor(() => {
-      expect(listQueries.at(-1)?.searchParams.get('size')).toBe('50');
+      expect(listQueries.at(-1)?.searchParams.get('size')).toBe('20');
     });
     expect(listQueries.at(-1)?.searchParams.get('page')).toBe('1');
   });

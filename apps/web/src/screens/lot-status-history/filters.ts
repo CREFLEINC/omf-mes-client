@@ -124,7 +124,7 @@ export const readLotPage = (params: URLSearchParams): number =>
 
 export const LOT_PAGE_SIZES = [10, 20, 50] as const;
 export type LotPageSize = (typeof LOT_PAGE_SIZES)[number];
-export const DEFAULT_LOT_PAGE_SIZE: LotPageSize = 20;
+export const DEFAULT_LOT_PAGE_SIZE: LotPageSize = 50;
 export const readLotPageSize = (params: URLSearchParams): LotPageSize =>
   LOT_PAGE_SIZES.find((size) => String(size) === params.get(URL_KEYS.lotPageSize)) ??
   DEFAULT_LOT_PAGE_SIZE;

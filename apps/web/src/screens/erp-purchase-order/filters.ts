@@ -135,7 +135,7 @@ export const withListSort = (params: URLSearchParams, sort: ListSort | null): UR
   return params;
 };
 
-export const LIST_PAGE_SIZE = 20;
+export const LIST_PAGE_SIZE = 50;
 
 export const toListQuery = (
   filters: PurchaseOrderFilters,

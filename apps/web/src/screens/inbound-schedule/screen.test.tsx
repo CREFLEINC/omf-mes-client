@@ -279,7 +279,7 @@ describe('InboundScheduleScreen — 첫 진입 조회', () => {
     const list = requestsTo(requests, LIST_PATH);
 
     expect(list).toHaveLength(1);
-    expect(list[0]?.url.search).toBe(`?${DEFAULT_PERIOD_SEARCH}&openOnly=true&size=20`);
+    expect(list[0]?.url.search).toBe(`?${DEFAULT_PERIOD_SEARCH}&openOnly=true&size=50`);
   });
 
   it('ASN 경로를 부르지 않는다', async () => {
@@ -339,7 +339,7 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
     const query = requestsTo(requests, LIST_PATH)[0]?.url.searchParams;
 
     expect(Object.fromEntries(query ?? [])).toEqual({
-      size: '20',
+      size: '50',
       supplierId: '8101',
       plantId: '8201',
       itemId: '8301',
@@ -422,7 +422,7 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
     await screen.findByText('SAMPLE-PO-0001');
 
     expect(requestsTo(requests, LIST_PATH)[0]?.url.search).toBe(
-      `?${DEFAULT_PERIOD_SEARCH}&openOnly=true&size=20`,
+      `?${DEFAULT_PERIOD_SEARCH}&openOnly=true&size=50`,
     );
   });
 
@@ -968,7 +968,7 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
 
     await waitFor(() => {
       expect(requestsTo(requests, LIST_PATH).at(-1)?.url.search).toBe(
-        '?openOnly=true&overdueOnly=true&size=20',
+        '?openOnly=true&overdueOnly=true&size=50',
       );
     });
   });
@@ -1654,7 +1654,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(screen.queryByRole('dialog')).toBeNull();
 
     const list = requestsTo(requests, LIST_PATH);
-    expect(list[0]?.url.search).toBe('?lotId=7703&openOnly=false&size=20');
+    expect(list[0]?.url.search).toBe('?lotId=7703&openOnly=false&size=50');
     expect(requestsTo(requests, STAGE_COUNTS_PATH)).toHaveLength(0);
   });
 
@@ -1681,7 +1681,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
 
     const list = requestsTo(requests, LIST_PATH);
     expect(list).toHaveLength(1);
-    expect(list[0]?.url.search).toBe('?lotId=7732&openOnly=false&size=20');
+    expect(list[0]?.url.search).toBe('?lotId=7732&openOnly=false&size=50');
   });
 
   it('입하 LOT 을 읽지 못하면 조건 없이 연다', async () => {
