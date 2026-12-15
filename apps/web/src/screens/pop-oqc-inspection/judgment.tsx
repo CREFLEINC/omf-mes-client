@@ -72,7 +72,8 @@ export const judgmentFromItems = (
   rows: readonly MeasurementRow[],
   drafts: MeasurementDrafts,
 ): string | null => {
-  const judgmentOf = (row: MeasurementRow) => (drafts[row.key] ?? EMPTY_MEASUREMENT_DRAFT).judgment;
+  const judgmentOf = (row: MeasurementRow): string =>
+    (drafts[row.key] ?? EMPTY_MEASUREMENT_DRAFT).judgment;
   const judged = rows.filter((row) => judgmentOf(row) !== '');
   if (judged.some((row) => judgmentOf(row) === ITEM_JUDGMENTS.rejected)) return 'REJECTED';
   const requiredDone = rows.every((row) => !row.required || judgmentOf(row) !== '');

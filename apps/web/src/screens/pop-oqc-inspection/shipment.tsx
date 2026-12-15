@@ -135,6 +135,7 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
       autoJudgmentRef.current = false;
       setJudgment(null);
     }
+    // 항목 입력값(drafts)이 바뀐 때만 따진다 — rows 는 같은 렌더의 값을 읽는다.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [measurements.drafts]);
   const popMeasurements: ShipmentMeasurements = {
