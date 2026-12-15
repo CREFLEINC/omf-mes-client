@@ -137,6 +137,12 @@ export const stockTransfer = {
   arrive: {
     route: (from: string, to: string) => `${from} → ${to}`,
     lots: '도착할 LOT',
+    checkedOf: (done: number, total: number) => `확인 ${String(done)} / ${String(total)}`,
+    checked: '확인함',
+    scanLabel: '받을 자재 LOT 라벨 스캔',
+    scanPrompt: '도착한 자재 LOT 라벨을 하나씩 모두 스캔해 주세요',
+    notInTransfer: '이 이동에 없는 LOT 입니다',
+    needAll: (left: number) => `확인할 LOT ${String(left)}건이 남았습니다`,
   },
   summary: {
     count: (count: number) => `${String(count)}개`,

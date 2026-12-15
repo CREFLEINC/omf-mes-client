@@ -175,12 +175,27 @@
   white-space: nowrap;
 }
 
-.transfer-tally__table tr[data-current='true'] > td {
+.transfer-tally__table tr[data-current='true'] > td,
+.transfer-tally__table tr[data-checked='true'] > td {
   background: var(--semantic-success-container);
 }
 
-.transfer-tally__table tr[data-current='true'] > td:first-child {
+.transfer-tally__table tr[data-current='true'] > td:first-child,
+.transfer-tally__table tr[data-checked='true'] > td:first-child {
   box-shadow: inset 6px 0 0 var(--semantic-success);
+}
+
+.transfer-tally__table tr[data-checked='true'] .transfer-tally__no {
+  color: var(--on-semantic-success-container);
+}
+
+.transfer-tally__hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .transfer-tally__table tr[data-duplicate='true'] > td {
