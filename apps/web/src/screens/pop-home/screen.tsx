@@ -463,7 +463,7 @@ export const PopHomeScreen = (): ReactNode => {
   const titleId = useId();
   const { workerNo, warehouseId = null } = usePopIdentity();
   const session = useWorkerSession();
-  const { access, workCounts, pending, tabCount, go } = usePopNavigation();
+  const { access, workCounts, pending, go } = usePopNavigation();
   const isWarehouse = warehouseId !== null;
   const navigate = useNavigate();
   const clock = useClock();
@@ -481,10 +481,6 @@ export const PopHomeScreen = (): ReactNode => {
     })
     .slice(0, MAX_SHORTCUTS);
   const stockScreen = access.screens.find((screen) => screen.path === STOCK_PATH) ?? null;
-  const warehousePending = access.screens
-    .map((screen) => ({ screen, count: tabCount(screen) }))
-    .filter((entry) => entry.count > 0)
-    .sort((a, b) => b.count - a.count);
   const workStart = access.screens.find((screen) => screen.path === '/pop/work-start') ?? null;
 
   const tilesStyle = {
@@ -514,12 +510,7 @@ export const PopHomeScreen = (): ReactNode => {
 
       {isWarehouse ? (
         <div className={puCx('home-top', 'is-warehouse', stockScreen === null && 'is-solo')}>
-          <RemainingCard
-            titleId={`${titleId}-rem`}
-            locked={isLocked}
-            pending={warehousePending}
-            withHints
-          />
+          <RemainingCard titleId={`${titleId}-rem`} locked={isLocked} pending={pending} withHints />
           {stockScreen !== null && (
             <StockCard
               titleId={`${titleId}-stock`}

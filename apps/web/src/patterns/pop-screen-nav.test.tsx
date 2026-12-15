@@ -46,6 +46,7 @@ const setup = (
     workerNo?: string | null;
     route?: string;
     plantId?: number | null;
+    warehouseId?: number | null;
     extra?: Parameters<typeof createStubFetch>[0];
     onLogin?: () => void;
   } = {},
@@ -57,6 +58,7 @@ const setup = (
         ...UNKNOWN_POP_IDENTITY,
         workerNo: options.workerNo === undefined ? '2048' : options.workerNo,
         plantId: options.plantId ?? null,
+        warehouseId: options.warehouseId ?? null,
       }}
     >
       <PopScreenNav terminalCode="POP-OA-01" onLogin={options.onLogin} />
@@ -405,6 +407,48 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     ).toBeInTheDocument();
     expect(
       await screen.findByRole('button', { name: remaining.buttonLabel(15) }),
+    ).toBeInTheDocument();
+  });
+
+  it('창고가 지정된 단말은 남은 작업 합계와 창에 라벨 발행 대기를 함께 센다', async () => {
+    const user = userEvent.setup();
+    const path = (request: Request) => new URL(request.url).pathname;
+    setup({
+      plantId: 2,
+      warehouseId: 31,
+      session: { ...SESSION, permissions: [...SESSION.permissions, 'P-01-02'] },
+      extra: [
+        {
+          match: (request) => path(request) === '/logistics/material-lot-pairs',
+          respond: () =>
+            jsonResponse({
+              items: [],
+              page: { page: 1, size: 1, total: 132 },
+              summary: { unprintedCount: 26 },
+            }),
+        },
+        {
+          match: (request) => path(request) === '/logistics/split-material-lots',
+          respond: () =>
+            jsonResponse({ items: [], page: { page: 1, size: 1, total: 3 }, unprintedCount: 3 }),
+        },
+        {
+          match: (request) => path(request) === '/logistics/shipments',
+          respond: () => jsonResponse({ items: [], page: { page: 1, size: 1, total: 2 } }),
+        },
+      ],
+    });
+
+    const button = await screen.findByRole('button', { name: remaining.buttonLabel(44) });
+    await waitFor(() => expect(button).toBeEnabled());
+    await user.click(button);
+
+    const panel = screen.getByRole('dialog', { name: remaining.title(44) });
+    expect(
+      within(panel).getByRole('button', { name: remaining.count('자재 관리 LOT 라벨', 26) }),
+    ).toBeInTheDocument();
+    expect(
+      within(panel).getByRole('button', { name: remaining.count('분할 LOT 라벨', 3) }),
     ).toBeInTheDocument();
   });
 
