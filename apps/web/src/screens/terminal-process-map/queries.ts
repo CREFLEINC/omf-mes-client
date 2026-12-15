@@ -29,10 +29,11 @@ type TerminalRegistrationToken = components['schemas']['TerminalRegistrationToke
 
 export const terminalKeys = {
   all: ['terminal-process-map'] as const,
-  list: (filters: TerminalFilters) =>
+  list: (filters: TerminalFilters, plantId: string) =>
     [
       'terminal-process-map',
       'list',
+      plantId,
       filters.q,
       filters.includeInactive,
       filters.registration,
@@ -54,7 +55,8 @@ export const terminalDetailPath = (terminalId: number): string =>
 export const processesPath = (terminalId: number): string =>
   `/mdm/terminals/${String(terminalId)}/processes`;
 
-const toListQuery = (filters: TerminalFilters) => ({
+const toListQuery = (filters: TerminalFilters, plantId: string) => ({
+  ...plantIdQuery(plantId),
   ...(filters.q === '' ? {} : { q: filters.q }),
   ...(filters.includeInactive ? { includeInactive: true } : {}),
   ...(filters.registration === ''
@@ -74,14 +76,19 @@ const toListQuery = (filters: TerminalFilters) => ({
 
 const COUNT_PAGE_SIZE = 1;
 
-export const useTerminals = (filters: TerminalFilters): UseQueryResult<TerminalListResult> => {
+export const useTerminals = (
+  filters: TerminalFilters,
+  plantId: string,
+  enabled = true,
+): UseQueryResult<TerminalListResult> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: terminalKeys.list(filters),
+    queryKey: terminalKeys.list(filters, plantId),
+    enabled,
     queryFn: () =>
       runRequest(() =>
-        client.GET('/mdm/terminals', { params: { query: toListQuery(filters) } }),
+        client.GET('/mdm/terminals', { params: { query: toListQuery(filters, plantId) } }),
       ).then((data) => ({
         items: data.items.map(toTerminalView),
         page: data.page,
@@ -93,15 +100,16 @@ const LOCATE_PAGE_SIZE = 200;
 
 export const useLocateTerminal = (): ((
   filters: TerminalFilters,
+  plantId: string,
   terminalId: number,
 ) => Promise<number | null>) => {
   const { client } = useApiClient();
 
-  return async (filters, terminalId) => {
+  return async (filters, plantId, terminalId) => {
     for (let page = 1; ; page += 1) {
       const data = await runRequest(() =>
         client.GET('/mdm/terminals', {
-          params: { query: { ...toListQuery(filters), page, size: LOCATE_PAGE_SIZE } },
+          params: { query: { ...toListQuery(filters, plantId), page, size: LOCATE_PAGE_SIZE } },
         }),
       );
       const index = data.items.findIndex((item) => item.terminalId === terminalId);

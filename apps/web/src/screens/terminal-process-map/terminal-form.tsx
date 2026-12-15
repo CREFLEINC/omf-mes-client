@@ -37,6 +37,7 @@ export interface TerminalFormProps {
   saveError: ApiError | null;
   fieldErrors: Record<string, string>;
   plants: LookupResult;
+  plantFixed?: boolean;
   codeNames: TerminalCodeNames;
   onChange: (patch: Partial<TerminalDraft>) => void;
   processRequired?: boolean;
@@ -59,6 +60,7 @@ export const TerminalForm = ({
   saveError,
   fieldErrors,
   plants,
+  plantFixed = false,
   codeNames,
   onChange,
   processRequired = false,
@@ -285,7 +287,7 @@ export const TerminalForm = ({
       {isNew ? (
         <div className="form-grid terminal-map-form">
           {typeCards}
-          {plantField}
+          {!plantFixed && plantField}
           {warehouseField}
           {equipmentField}
           <div className="field-cell">
