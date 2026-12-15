@@ -26,6 +26,16 @@ const startOfToday = (): string => {
   return new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
 };
 
+const startOfTomorrow = (): string => {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toISOString();
+};
+
+interface PlannedRange {
+  plannedStartFrom?: string;
+  plannedStartTo?: string;
+}
+
 export type HomeStatusCode = 'IN_PROGRESS' | 'RELEASED' | typeof FINISHED;
 
 export const HOME_STATUS_CODES = {
@@ -41,6 +51,7 @@ const listOf = (
   page = 1,
   size = 1,
   withProgress = false,
+  range: PlannedRange = {},
 ): Promise<WorkOrderListResponse> =>
   runRequest(() =>
     client.GET('/production/work-orders', {
@@ -51,6 +62,7 @@ const listOf = (
           ...(equipmentId === null
             ? {}
             : { plannedEquipmentId: equipmentId, includeUnplannedEquipment: true }),
+          ...range,
           sort: 'plannedStartAt,asc',
           page,
           size,
@@ -71,18 +83,44 @@ export const useHomeWorkStatus = (
     enabled,
     refetchInterval: HOME_STATUS_INTERVAL_MS,
     queryFn: async () => {
-      const [inProgress, waiting, done] = await Promise.all([
+      const [inProgress, waiting, done, waitingToday] = await Promise.all([
         listOf(client, equipmentId, 'IN_PROGRESS'),
         listOf(client, equipmentId, 'RELEASED'),
         listOf(client, equipmentId, FINISHED),
+        listOf(client, equipmentId, 'RELEASED', 1, 1, false, {
+          plannedStartFrom: startOfToday(),
+          plannedStartTo: startOfTomorrow(),
+        }),
       ]);
       return {
         inProgress: inProgress.page.total,
         waiting: waiting.page.total,
         done: done.page.total,
-        next: waiting.items[0] ?? null,
+        next: waitingToday.items[0] ?? waiting.items[0] ?? null,
       };
     },
+  });
+};
+
+export const useEarlierWorkOrderCount = (
+  equipmentId: number | null,
+  statusCode: HomeStatusCode,
+  enabled: boolean,
+): UseQueryResult<number> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: ['pop-home', 'earlier-count', equipmentId, statusCode],
+    enabled,
+    refetchInterval: HOME_STATUS_INTERVAL_MS,
+    queryFn: async () =>
+      statusCode === FINISHED
+        ? 0
+        : (
+            await listOf(client, equipmentId, statusCode, 1, 1, false, {
+              plannedStartTo: startOfToday(),
+            })
+          ).page.total,
   });
 };
 

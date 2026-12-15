@@ -22,7 +22,12 @@ import {
 } from '../../patterns/pop-uniform';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { useFitRows } from './fit-rows';
-import { HOME_STATUS_CODES, useHomeWorkOrders, useHomeWorkStatus } from './queries';
+import {
+  HOME_STATUS_CODES,
+  useEarlierWorkOrderCount,
+  useHomeWorkOrders,
+  useHomeWorkStatus,
+} from './queries';
 import {
   DEFAULT_SHORTCUT_PATHS,
   MAX_SHORTCUTS,
@@ -137,6 +142,7 @@ const StatusCard = ({
   ] as const;
   const [view, setView] = useState<(typeof stats)[number]['key']>('run');
   const [page, setPage] = useState(1);
+  const [pageChosen, setPageChosen] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const fit = useFitRows(listRef, { rowSelector: '.home-row-link' });
   const viewTotal =
@@ -145,12 +151,23 @@ const StatusCard = ({
       : { run: data.inProgress, wait: data.waiting, done: data.done }[view];
   const hasPager = fit.paged >= 1 && (viewTotal === undefined || viewTotal > fit.all);
   const size = hasPager ? fit.paged : fit.all;
+  const earlier = useEarlierWorkOrderCount(
+    scopeEquipmentId,
+    HOME_STATUS_CODES[view],
+    isAsked && viewTotal !== undefined && !pageChosen,
+  );
+  const earlierCount = earlier.isError ? 0 : earlier.data;
+  const todayPage = Math.min(
+    Math.floor((earlierCount ?? 0) / Math.max(1, size)) + 1,
+    Math.max(1, Math.ceil((viewTotal ?? 0) / Math.max(1, size))),
+  );
+  const shownPage = pageChosen ? page : todayPage;
   const list = useHomeWorkOrders(
     scopeEquipmentId,
     HOME_STATUS_CODES[view],
-    page,
+    shownPage,
     size,
-    isAsked && viewTotal !== undefined,
+    isAsked && viewTotal !== undefined && (pageChosen || earlierCount !== undefined),
   );
   const listTotal = list.data?.page.total ?? 0;
   const pages = Math.max(1, Math.ceil(listTotal / size));
@@ -172,6 +189,7 @@ const StatusCard = ({
             onChange={(value) => {
               setAllEquipment(value === 'all');
               setPage(1);
+              setPageChosen(false);
             }}
             options={[
               {
@@ -203,6 +221,7 @@ const StatusCard = ({
               onClick={() => {
                 setView(stat.key);
                 setPage(1);
+                setPageChosen(false);
               }}
             >
               <span className="ico">{stat.icon}</span>
@@ -282,10 +301,13 @@ const StatusCard = ({
             {hasPager && pages > 1 && (
               <PuPager
                 total={listTotal}
-                page={Math.min(page, pages)}
+                page={Math.min(shownPage, pages)}
                 pages={pages}
                 label={t.listPageNav}
-                onPage={setPage}
+                onPage={(chosen) => {
+                  setPageChosen(true);
+                  setPage(chosen);
+                }}
               />
             )}
           </div>

@@ -47,6 +47,7 @@ const setup = (
   workOrderQueries: URL[] = [],
   terminalId: number | null = null,
   next: Record<string, unknown> = NEXT,
+  todayNext: Record<string, unknown> | null = next,
 ) =>
   renderWithProviders(
     <PopIdentityProvider
@@ -67,8 +68,16 @@ const setup = (
             const url = new URL(request.url);
             workOrderQueries.push(url);
             const status = url.searchParams.get('statusCode') ?? '';
+            const todayOnly = url.searchParams.get('plannedStartFrom') !== null;
             return jsonResponse({
-              items: status === 'RELEASED' ? [next] : [],
+              items:
+                status !== 'RELEASED'
+                  ? []
+                  : todayOnly
+                    ? todayNext === null
+                      ? []
+                      : [todayNext]
+                    : [next],
               page: { page: 1, size: 1, total: TOTALS[status] ?? 0 },
             });
           },
@@ -185,12 +194,20 @@ describe('PopHomeScreen — 홈(#291)', () => {
     expect(card.getByText(NEXT.workOrderNo)).toBeInTheDocument();
     expect(card.getByText(t.nextPlan('FG-COVER', '200'))).toBeInTheDocument();
 
-    const counts = queries.filter((url) => url.searchParams.get('withProgress') === null);
+    const counts = queries.filter(
+      (url) =>
+        url.searchParams.get('withProgress') === null &&
+        url.searchParams.get('plannedStartFrom') === null &&
+        url.searchParams.get('plannedStartTo') === null,
+    );
     expect(counts.map((url) => url.searchParams.get('statusCode')).sort()).toEqual([
       'COMPLETED,CLOSED',
       'IN_PROGRESS',
       'RELEASED',
     ]);
+    const today = queries.find((url) => url.searchParams.get('plannedStartFrom') !== null);
+    expect(today?.searchParams.get('statusCode')).toBe('RELEASED');
+    expect(today?.searchParams.get('plannedStartTo')).not.toBeNull();
     for (const url of queries) {
       const done = url.searchParams.get('statusCode') === 'COMPLETED,CLOSED';
       expect(url.searchParams.get('open')).toBe(done ? null : 'true');
@@ -206,6 +223,22 @@ describe('PopHomeScreen — 홈(#291)', () => {
         `넘긴 것: ${JSON.stringify({ workOrderId: NEXT.workOrderId, allEquipment: false })}`,
       ),
     ).toBeInTheDocument();
+  });
+
+  it('다음 작업은 계획 시작이 오늘인 대기 W/O 를 먼저 고르고, 없으면 가장 오래된 대기 W/O 다', async () => {
+    const today = { ...NEXT, workOrderId: 902, workOrderNo: 'WO-TODAY-0001' };
+    setup({}, EQUIPMENT, [], null, NEXT, today);
+
+    const card = within(await screen.findByRole('region', { name: t.statusTitle }));
+    expect(await card.findByText('WO-TODAY-0001')).toBeInTheDocument();
+    expect(card.queryByText(NEXT.workOrderNo)).toBeNull();
+  });
+
+  it('오늘 계획한 대기 W/O 가 없으면 다음 작업은 가장 오래된 대기 W/O 다', async () => {
+    setup({}, EQUIPMENT, [], null, NEXT, null);
+
+    const card = within(await screen.findByRole('region', { name: t.statusTitle }));
+    expect(await card.findByText(NEXT.workOrderNo)).toBeInTheDocument();
   });
 
   it('다음 작업이 긴급 W/O 면 작업지시 목록을 「긴급」 보기로 연다', async () => {
@@ -266,11 +299,11 @@ describe('PopHomeScreen — 홈(#291)', () => {
       'aria-selected',
       'true',
     );
-    await waitFor(() => expect(queries).toHaveLength(4));
+    await waitFor(() => expect(queries).toHaveLength(6));
 
     await user.click(toggle.getByRole('tab', { name: t.statusEveryEquipment }));
-    await waitFor(() => expect(queries).toHaveLength(8));
-    for (const url of queries.slice(4)) {
+    await waitFor(() => expect(queries).toHaveLength(12));
+    for (const url of queries.slice(6)) {
       expect(url.searchParams.get('plannedEquipmentId')).toBeNull();
     }
   });
