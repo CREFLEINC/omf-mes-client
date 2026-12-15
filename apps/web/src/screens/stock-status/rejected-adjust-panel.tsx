@@ -22,7 +22,7 @@ const t = messages.stockStatus.rejected.adjust;
 type InventoryAdjustment = components['schemas']['InventoryAdjustment'];
 
 const SCAN_SIZE = 200;
-const DEFAULT_VIEW_SIZE: PageSize = 20;
+const DEFAULT_VIEW_SIZE: PageSize = 50;
 
 export const RejectedAdjustPanel = ({ itemTypeCode }: { itemTypeCode: string[] }) => {
   const [page, setPage] = useState(1);

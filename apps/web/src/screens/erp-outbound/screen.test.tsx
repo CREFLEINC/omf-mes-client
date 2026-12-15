@@ -101,7 +101,7 @@ const messagesRoute = (status = 200): StubRoute => ({
       query.get('interfaceCode') === 'IF-GR-SEND' && query.get('statusCode') === 'PENDING';
     const items = isGrPending ? GR_PENDING : [];
 
-    return jsonResponse({ items, page: { page: 1, size: 20, total: items.length } });
+    return jsonResponse({ items, page: { page: 1, size: 50, total: items.length } });
   },
 });
 
@@ -322,16 +322,16 @@ describe('ErpOutboundScreen — 송신 예정 목록', () => {
     for (const name of ['처음', '이전', '다음', '마지막']) {
       expect(nav.getByRole('button', { name })).toBeDisabled();
     }
-    expect(pendingListRequests(requests).at(-1)?.searchParams.get('size')).toBe('20');
+    expect(pendingListRequests(requests).at(-1)?.searchParams.get('size')).toBe('50');
 
     await user.click(nav.getByRole('combobox', { name: '페이지 크기' }));
-    expect(nav.getByRole('combobox', { name: '페이지 크기' })).toHaveTextContent('20건');
-    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /50건$/ }));
+    expect(nav.getByRole('combobox', { name: '페이지 크기' })).toHaveTextContent('50건');
+    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /20건$/ }));
 
     await waitFor(() => {
-      expect(pendingListRequests(requests).at(-1)?.searchParams.get('size')).toBe('50');
+      expect(pendingListRequests(requests).at(-1)?.searchParams.get('size')).toBe('20');
     });
-    expect(screen.getByTestId('location')).toHaveTextContent('size=50');
+    expect(screen.getByTestId('location')).toHaveTextContent('size=20');
     expect(screen.getByTestId('location')).not.toHaveTextContent('page=');
   });
 

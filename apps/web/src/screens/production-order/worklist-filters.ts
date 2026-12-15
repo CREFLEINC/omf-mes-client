@@ -11,7 +11,7 @@ export const DEFAULT_WORKLIST_FILTERS: WorklistFilters = {
   plant: '',
   order: 'received',
   page: 1,
-  size: 20,
+  size: 50,
 };
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -53,7 +53,7 @@ export const readWorklistFilters = (params: URLSearchParams): WorklistFilters =>
     plant: String(positive(params.get('plant')) ?? ''),
     order: orderOf(params.get('order')),
     page: positive(params.get('page')) ?? 1,
-    size: size !== null && (PAGE_SIZES as readonly number[]).includes(size) ? size : 20,
+    size: size !== null && (PAGE_SIZES as readonly number[]).includes(size) ? size : 50,
   };
 };
 
@@ -67,7 +67,7 @@ export const toWorklistSearchParams = (filters: WorklistFilters): URLSearchParam
   if (filters.plant !== '') next.set('plant', filters.plant);
   if (filters.order !== 'received') next.set('order', filters.order);
   if (filters.page > 1) next.set('page', String(filters.page));
-  if (filters.size !== 20) next.set('size', String(filters.size));
+  if (filters.size !== DEFAULT_WORKLIST_FILTERS.size) next.set('size', String(filters.size));
   return next;
 };
 

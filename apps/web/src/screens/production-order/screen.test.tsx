@@ -16,7 +16,7 @@ const t = messages.erpWorkOrderFlow;
 const path = (request: Request) => new URL(request.url).pathname;
 const optionNames = (): string[] =>
   screen.getAllByRole('option').map((option) => (option.textContent ?? '').replace(/^check/, ''));
-const page = (items: unknown[]) => ({ items, page: { page: 1, size: 20, total: items.length } });
+const page = (items: unknown[]) => ({ items, page: { page: 1, size: 50, total: items.length } });
 
 const order = (
   id: number,
@@ -262,7 +262,7 @@ const listQueries = (requests: Request[], size: string) =>
     .map((request) => new URL(request.url).searchParams)
     .filter((query) => query.get('size') === size);
 const listPlantIds = (requests: Request[]) =>
-  listQueries(requests, '20').map((query) => query.get('plantId'));
+  listQueries(requests, '50').map((query) => query.get('plantId'));
 const countPlantIds = (requests: Request[]) =>
   listQueries(requests, '1').map((query) => query.get('plantId'));
 
@@ -335,7 +335,7 @@ describe('작업지시 목록 작업함', () => {
     const queries = requests
       .filter((request) => path(request) === '/planning/production-orders')
       .map((request) => new URL(request.url).searchParams);
-    const list = queries.find((query) => query.get('size') === '20');
+    const list = queries.find((query) => query.get('size') === '50');
     expect(list?.get('worklistState')).toBeNull();
     expect(list?.has('autoPlanStatus')).toBe(false);
     const counts = queries.filter((query) => query.get('size') === '1');
@@ -404,7 +404,7 @@ describe('작업지시 목록 작업함', () => {
             const query = new URL(request.url).searchParams;
             return (
               path(request) === '/planning/production-orders' &&
-              query.get('size') === '20' &&
+              query.get('size') === '50' &&
               query.get('worklistState') === state &&
               query.get('q') === 'SYN'
             );
@@ -441,7 +441,7 @@ describe('작업지시 목록 작업함', () => {
       requests
         .filter((request) => path(request) === '/planning/production-orders')
         .map((request) => new URL(request.url).searchParams)
-        .filter((query) => query.get('size') === '20')
+        .filter((query) => query.get('size') === '50')
         .map((query) => query.get('sort'));
     const header = () =>
       screen.getByRole('columnheader', { name: t.list.columns.plannedStartDate });
@@ -548,7 +548,7 @@ describe('작업지시 목록 작업함', () => {
     const list = requests.find(
       (request) =>
         path(request) === '/planning/production-orders' &&
-        new URL(request.url).searchParams.get('size') === '20',
+        new URL(request.url).searchParams.get('size') === '50',
     );
     expect(new URL(list?.url ?? 'http://x').searchParams.get('worklistState')).toBe(
       'RELEASE_PENDING',

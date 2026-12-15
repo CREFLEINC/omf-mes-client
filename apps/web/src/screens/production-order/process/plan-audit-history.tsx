@@ -13,7 +13,7 @@ const object = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
 const t = messages.erpWoPlanning.audit;
 const eventLabels: Readonly<Record<string, string>> = t.events;
-const AUDIT_PAGE_SIZE = 20;
+const AUDIT_PAGE_SIZE = 50;
 export const ProposalAuditHistory = ({ id, number }: { id: string; number: string }) => {
   const { baseUrl } = useApiClient();
   const [open, setOpen] = useState(false);

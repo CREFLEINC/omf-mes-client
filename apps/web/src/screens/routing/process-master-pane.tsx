@@ -97,7 +97,7 @@ export const ProcessMasterPane = () => {
   const paging = useMemo<ListPaging>(
     () => ({
       page: Math.max(1, Number(searchParams.get('page')) || 1),
-      size: TAB_PAGE_SIZES.find((size) => String(size) === searchParams.get('size')) ?? 20,
+      size: TAB_PAGE_SIZES.find((size) => String(size) === searchParams.get('size')) ?? 50,
     }),
     [searchParams],
   );
@@ -420,7 +420,7 @@ export const ProcessMasterPane = () => {
           pageMeta={list.data?.page ?? { ...paging, total: 0 }}
           onChangePage={(page) => updateParams({ page: page === 1 ? null : String(page) })}
           onChangePageSize={(size) =>
-            updateParams({ page: null, size: size === 20 ? null : String(size) })
+            updateParams({ page: null, size: size === 50 ? null : String(size) })
           }
         />
       </div>

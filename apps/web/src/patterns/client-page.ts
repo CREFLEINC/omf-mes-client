@@ -8,7 +8,7 @@ export const useClientPage = <T>(
   rows: readonly T[],
   sortAccessors: Readonly<Record<string, (row: T) => string | number>> = {},
 ) => {
-  const [size, setSize] = useState<TabPageSize>(TAB_PAGE_SIZES[0]);
+  const [size, setSize] = useState<TabPageSize>(50);
   const [page, setPage] = useState(1);
   const [sort, setSort] = useState<SortState | null>(null);
   const total = rows.length;

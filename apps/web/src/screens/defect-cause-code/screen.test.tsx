@@ -58,7 +58,7 @@ const isGet = (request: Request, pathname: string): boolean =>
 
 const listBody = (items: unknown[], total = items.length): unknown => ({
   items,
-  page: { page: 1, size: 20, total },
+  page: { page: 1, size: 50, total },
 });
 
 const defectListRoute = (items: unknown[] = defectCodeFixtures, total?: number): StubRoute => ({
@@ -271,7 +271,7 @@ describe('DefectCauseCodeScreen — 목록 조회', () => {
     expect(screen.getByRole('button', { name: '처음' })).toBeDisabled();
     expect(screen.getByRole('button', { name: '이전' })).toBeDisabled();
     expect(pageListRequests(requests, DEFECT_LIST_PATH).at(-1)?.url.searchParams.get('size')).toBe(
-      '20',
+      '50',
     );
 
     await user.click(screen.getByRole('button', { name: '다음' }));
@@ -285,7 +285,7 @@ describe('DefectCauseCodeScreen — 목록 조회', () => {
     await waitFor(() => {
       expect(
         pageListRequests(requests, DEFECT_LIST_PATH).at(-1)?.url.searchParams.get('page'),
-      ).toBe('6');
+      ).toBe('3');
     });
   });
 

@@ -368,7 +368,7 @@ export const WorkOrderCloseCandidateScreen = () => {
   }, [snapshot]);
 
   const page = toWorkOrderPageView(
-    candidate.data?.page ?? { page: state.page, size: 20, total: 0 },
+    candidate.data?.page ?? { page: state.page, size: 50, total: 0 },
     candidates.length,
   );
   const loadError = candidate.isError ? (

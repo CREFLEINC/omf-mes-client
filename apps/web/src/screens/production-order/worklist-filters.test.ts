@@ -8,7 +8,7 @@ import {
 } from './worklist-filters';
 
 describe('작업함 주소 조건', () => {
-  it('빈 주소는 기본 조건(전체, 1쪽, 20건)이고 기본값은 주소에 쓰지 않는다', () => {
+  it('빈 주소는 기본 조건(전체, 1쪽, 50건)이고 기본값은 주소에 쓰지 않는다', () => {
     expect(readWorklistFilters(new URLSearchParams())).toEqual(DEFAULT_WORKLIST_FILTERS);
     expect(readWorklistFilters(new URLSearchParams()).state).toBe('ALL');
     expect(toWorklistSearchParams(DEFAULT_WORKLIST_FILTERS).toString()).toBe('');
@@ -19,9 +19,9 @@ describe('작업함 주소 조건', () => {
       ...DEFAULT_WORKLIST_FILTERS,
       state: 'RELEASE_PENDING',
       page: 2,
-      size: 50,
+      size: 20,
     });
-    expect(params.toString()).toBe('state=RELEASE_PENDING&page=2&size=50');
+    expect(params.toString()).toBe('state=RELEASE_PENDING&page=2&size=20');
     expect(
       readWorklistFilters(new URLSearchParams('state=X&size=7&page=-1&plannedFrom=bad')),
     ).toEqual(DEFAULT_WORKLIST_FILTERS);

@@ -75,7 +75,7 @@ const todayText = (): string => {
 export const ShotConversionScreen = () => {
   const [filters, setFilters] = useState<BoardFilters>(DEFAULT_BOARD_FILTERS);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<PageSize>(PAGE_SIZES[1]);
+  const [pageSize, setPageSize] = useState<PageSize>(50);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const openParam = searchParams.get('open') ?? '';

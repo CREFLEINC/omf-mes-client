@@ -59,7 +59,7 @@ export const CountPane = ({ warehouseId, warehouseLabel }: CountPaneProps) => {
   const [draftFilters, setDraftFilters] = useState<CountListFilters>(EMPTY_LIST_FILTERS);
   const [listFilters, setListFilters] = useState<CountListFilters>(EMPTY_LIST_FILTERS);
   const [listPage, setListPage] = useState(1);
-  const [listSize, setListSize] = useState<ListPageSize>(10);
+  const [listSize, setListSize] = useState<ListPageSize>(50);
   const [listSort, setListSort] = useState<CountSortKey>(DEFAULT_COUNT_SORT);
   const list = useWarehouseCounts({
     warehouseId,

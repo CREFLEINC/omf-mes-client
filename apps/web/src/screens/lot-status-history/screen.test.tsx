@@ -137,9 +137,11 @@ const qualityRoutes = (
   pageOverride: Partial<components['schemas']['PageMeta']> = {},
 ): StubRoute[] => [
   route('/quality/lot-statuses', (request) => {
-    const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
+    const query = new URL(request.url).searchParams;
+    const page = Number(query.get('page') ?? '1');
+    const size = Number(query.get('size') ?? '50');
     return jsonResponse(
-      { items: rows, page: { page, size: 20, total, ...pageOverride } },
+      { items: rows, page: { page, size, total, ...pageOverride } },
       { status: listStatus },
     );
   }),
@@ -763,7 +765,7 @@ describe('Lot Status 화면 shell', () => {
     const { urls } = renderScreen('/quality/lot-status?lotType=SAMPLE_MATERIAL');
     const user = userEvent.setup();
 
-    expect(await screen.findByText('1 / 6')).toBeVisible();
+    expect(await screen.findByText('1 / 3')).toBeVisible();
     expect(screen.getAllByText('총 101건')).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: '다음' }));
     await waitFor(() => expect(locationSearch().get('page')).toBe('2'));
@@ -778,13 +780,13 @@ describe('Lot Status 화면 shell', () => {
     const { urls } = renderScreen('/quality/lot-status?lotType=SAMPLE_MATERIAL&page=2');
     const user = userEvent.setup();
 
-    await screen.findByText('2 / 6');
-    expect(lastRequest(urls, '/quality/lot-statuses')?.searchParams.get('size')).toBe('20');
-    await user.click(screen.getByRole('combobox', { name: '페이지 크기' }));
-    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /50건$/ }));
-    await waitFor(() => expect(locationSearch().get('size')).toBe('50'));
-    expect(locationSearch().get('page')).toBeNull();
+    await screen.findByText('2 / 3');
     expect(lastRequest(urls, '/quality/lot-statuses')?.searchParams.get('size')).toBe('50');
+    await user.click(screen.getByRole('combobox', { name: '페이지 크기' }));
+    await user.click(within(screen.getByRole('listbox')).getByRole('option', { name: /20건$/ }));
+    await waitFor(() => expect(locationSearch().get('size')).toBe('20'));
+    expect(locationSearch().get('page')).toBeNull();
+    expect(lastRequest(urls, '/quality/lot-statuses')?.searchParams.get('size')).toBe('20');
     expect(lastRequest(urls, '/quality/lot-statuses')?.searchParams.get('page')).toBeNull();
   });
 
@@ -825,7 +827,7 @@ describe('Lot Status 화면 shell', () => {
     });
     const user = userEvent.setup();
 
-    await screen.findByText('1 / 6');
+    await screen.findByText('1 / 3');
     const next = screen.getByRole('button', { name: '다음' });
     await user.click(next);
     await waitFor(() => expect(releaseNext).toBeDefined());

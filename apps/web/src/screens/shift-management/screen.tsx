@@ -63,7 +63,7 @@ export const ShiftManagementScreen = () => {
   const [query, setQuery] = useState('');
   const isChanged = searchDraft !== '' || query !== '' || pickedPlant !== null;
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState<ShiftPageSize>(20);
+  const [pageSize, setPageSize] = useState<ShiftPageSize>(50);
   const [conditionKey, setConditionKey] = useState('');
   const currentKey = `${String(plantId)}|${query}`;
   if (conditionKey !== currentKey) {

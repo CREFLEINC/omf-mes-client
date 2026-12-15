@@ -527,13 +527,13 @@ describe('TerminalProcessMapScreen 단말 추가 단계 (사용자 결정 2026-1
     Element.prototype.scrollIntoView = function (this: Element) {
       scrolled.push(this);
     };
-    const before = Array.from({ length: 25 }, (_, index) =>
+    const before = Array.from({ length: 55 }, (_, index) =>
       terminal(900 + index, `AAA-${String(index).padStart(2, '0')}`),
     );
     const listOf = (request: Request) => {
       const query = new URL(request.url).searchParams;
       const all = [...before, created];
-      const size = Number(query.get('size') ?? 20);
+      const size = Number(query.get('size') ?? 50);
       const at = Number(query.get('page') ?? 1);
       return jsonResponse({
         items: all.slice((at - 1) * size, at * size),
