@@ -98,9 +98,15 @@ export const familyKey = (lot: SplitMaterialLot): string =>
   `${String(lot.goodsIssue.goodsIssueId)}:${String(isRemainingParent(lot) ? lot.lotId : (lot.parentLot?.lotId ?? lot.lotId))}`;
 
 export const siblingIds = (lots: readonly SplitMaterialLot[], lot: SplitMaterialLot): number[] =>
-  lots
-    .filter((each) => each.lotId === lot.lotId || familyKey(each) === familyKey(lot))
-    .map((each) => each.lotId);
+  isRemainingParent(lot)
+    ? [lot.lotId]
+    : lots
+        .filter(
+          (each) =>
+            each.lotId === lot.lotId ||
+            (!isRemainingParent(each) && familyKey(each) === familyKey(lot)),
+        )
+        .map((each) => each.lotId);
 
 export const packageGroupNotes = (
   lots: readonly SplitMaterialLot[],
