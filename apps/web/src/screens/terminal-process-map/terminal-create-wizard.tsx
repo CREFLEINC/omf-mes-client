@@ -52,6 +52,7 @@ export interface TerminalCreateWizardProps {
   errors: TerminalErrors;
   codeIsAuto: boolean;
   plants: LookupResult;
+  plantFixed: boolean;
   processes: ProcessLookupResult;
   codeNames: TerminalCodeNames;
   onChange: (patch: Partial<TerminalDraft>) => void;
@@ -65,6 +66,7 @@ export const TerminalCreateWizard = ({
   errors,
   codeIsAuto,
   plants,
+  plantFixed,
   processes,
   codeNames,
   onChange,
@@ -314,6 +316,7 @@ export const TerminalCreateWizard = ({
             saveError={null}
             fieldErrors={create.fieldErrors}
             plants={plants}
+            plantFixed={plantFixed}
             codeNames={codeNames}
             onChange={onChange}
             processRequired={mustPickProcess}

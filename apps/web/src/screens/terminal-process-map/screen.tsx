@@ -23,7 +23,11 @@ import {
 } from '../../patterns/fit-placeholder-width';
 import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
-import { plantIdQuery, useMasterDataPlant } from '../../patterns/master-data-plant';
+import {
+  plantIdQuery,
+  useMasterDataPlant,
+  useOnMasterDataPlantChange,
+} from '../../patterns/master-data-plant';
 import { PageNav } from '../../patterns/page-nav';
 import {
   ListAddButton,
@@ -163,11 +167,13 @@ export const TerminalProcessMapScreen = () => {
     setTerminalErrors(({ terminalCode: _filled, ...rest }) => rest);
   }
 
-  const terminals = useTerminals(filters);
+  const plant = useMasterDataPlant();
+  const divisionPlantId = plant.plantIds === null ? '' : plant.plantId;
+  const plantFixed = plant.plantIds?.size === 1;
+  const terminals = useTerminals(filters, divisionPlantId, !plant.isChecking);
   const locateTerminal = useLocateTerminal();
   const listPaneRef = useRef<HTMLElement>(null);
   const [revealId, setRevealId] = useState<number | null>(null);
-  const plant = useMasterDataPlant();
   const equipmentPlantId =
     plant.plantIds === null ? undefined : plantIdQuery(plant.plantId).plantId;
   const fetchEquipments = useEquipmentPages(equipmentPlantId);
@@ -274,13 +280,18 @@ export const TerminalProcessMapScreen = () => {
   };
 
   const openCreate = (): void => {
-    setTerminalDraft(EMPTY_TERMINAL);
+    setTerminalDraft(plantFixed ? { ...EMPTY_TERMINAL, plant: divisionPlantId } : EMPTY_TERMINAL);
     setAutoCode(null);
     setTerminalErrors({});
     setFormMode('create');
     setWizardKey((key) => key + 1);
     update.reset();
   };
+
+  useOnMasterDataPlantChange(plant, () => {
+    setFormMode('closed');
+    setSearchParams(toSearchParams({ ...filters, equipment: '', warehouse: '', page: 1 }, null));
+  });
 
   const openEdit = (): void => {
     if (selected === null) return;
@@ -776,6 +787,7 @@ export const TerminalProcessMapScreen = () => {
         errors={terminalErrors}
         codeIsAuto={autoCode !== null && terminalDraft.terminalCode === autoCode}
         plants={plants}
+        plantFixed={plantFixed}
         processes={processes}
         codeNames={codeNames}
         onChange={changeDraft}
@@ -787,7 +799,7 @@ export const TerminalProcessMapScreen = () => {
           selectTerminal(createdId);
           setRevealId(createdId);
           if (!rows.some((row) => row.terminalId === createdId)) {
-            void locateTerminal(filters, createdId)
+            void locateTerminal(filters, divisionPlantId, createdId)
               .then((page) => {
                 if (page === null) {
                   setRevealId(null);
