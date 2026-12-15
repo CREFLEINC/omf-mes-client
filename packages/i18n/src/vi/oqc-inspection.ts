@@ -375,7 +375,6 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
       matchHeading: 'Liên kết LOT đã lấy',
       selectAll: 'Chọn tất cả',
       selectNone: 'Bỏ chọn tất cả',
-      defectItems: (count: number): string => `(Hạng mục lỗi ${String(count)})`,
       alsoMatched: (seqNos: string): string => `Cũng liên kết với lần ${seqNos}`,
       judgmentHeading: 'Đánh giá',
       reasonHeading: 'Lý do kiểm tra lại',

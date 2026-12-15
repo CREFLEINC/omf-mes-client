@@ -561,11 +561,8 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
       within(drawer.getByRole('group', { name: '외관' })).getByRole('button', { name: iq.ng }),
     );
     expect(overallButton(drawer, 'REJECTED')).toHaveAttribute('aria-pressed', 'true');
-    // #504 OQC 는 「불량 항목」 문구 — IQC·PQC 의 「불량 수량」 문구를 쓰지 않는다
-    expect(
-      drawer.getByText(messages.oqcInspection.shipment.drawer.defectItems(1)),
-    ).toBeInTheDocument();
-    expect(drawer.queryByText(messages.partsIqcInspection.verdict.rejectedQty(1))).toBeNull();
+    // #504 자동 판정 옆 문구는 「불량 항목」(IQC·PQC·OQC 공용 문구)
+    expect(drawer.getByText('(불량 항목 1)')).toBeInTheDocument();
     await user.click(drawer.getByRole('button', { name: iq.footer.undo }));
     expect(drawer.queryByText(iq.verdict.pending)).toBeNull();
     expect(overallButton(drawer, 'ACCEPTED')).toBeDisabled();

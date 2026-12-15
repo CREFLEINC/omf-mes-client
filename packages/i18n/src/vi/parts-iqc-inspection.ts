@@ -151,7 +151,7 @@ export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
     noPlan: 'Chưa có tiêu chuẩn kiểm tra nên không đánh giá tự động.',
     waiting: 'Chờ đánh giá',
     overall: 'Đánh giá tổng',
-    rejectedQty: (qty: number) => `(Số lượng lỗi ${String(qty)})`,
+    rejectedQty: (qty: number) => `(Hạng mục lỗi ${String(qty)})`,
     reason: 'Lý do thay đổi đánh giá',
     reasonHint: 'Nhập lý do nếu xác nhận khác với đánh giá tự động.',
   },
