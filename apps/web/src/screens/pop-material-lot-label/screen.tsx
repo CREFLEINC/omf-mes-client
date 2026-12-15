@@ -69,7 +69,15 @@ import { usePrinters, useReissueReasons, useShellSelectsPrinter } from './querie
 import { ReasonPicker } from './reason-picker';
 import { ReviseDialog } from './revise-dialog';
 import { ItemTable, SupplierList, pairUnprintedOf } from './supplier-list';
-import { isWaiting, pairKeyOf, toLabelLotFromRow, type LabelLot, type PairRef } from './types';
+import {
+  hasFailedPrint,
+  isUnprinted,
+  isWaiting,
+  pairKeyOf,
+  toLabelLotFromRow,
+  type LabelLot,
+  type PairRef,
+} from './types';
 import { VoidDialog } from './void-dialog';
 import './uniform.css';
 
@@ -302,7 +310,7 @@ export const PopMaterialLotLabelScreen = () => {
     return found === undefined ? [] : [found];
   });
   const selectedWaiting = selected.filter(isWaiting);
-  const selectedUnprinted = selectedWaiting.filter((each) => each.lastIssue === null);
+  const selectedUnprinted = selectedWaiting.filter(isUnprinted);
   const isReprintTab = tab === 'PRINTED' || tab === 'RECEIVED';
   const blockedLot =
     tab === 'RECEIVED'
@@ -590,7 +598,9 @@ export const PopMaterialLotLabelScreen = () => {
     const commands: IssueCommand[] = printLots.map((each) =>
       reprint
         ? { ...base, lot: each, reissueReasonCode: reasonCode }
-        : { ...base, lot: each, reissueReasonCode: null, verifyUnissued: true },
+        : hasFailedPrint(each)
+          ? { ...base, lot: each, reissueReasonCode: PRINT_FAILURE_REASON_CODE }
+          : { ...base, lot: each, reissueReasonCode: null, verifyUnissued: true },
     );
 
     setDialog(null);
@@ -797,7 +807,7 @@ export const PopMaterialLotLabelScreen = () => {
       if (page.items.length < size) break;
     }
 
-    const printLots = collected.slice(0, count).filter((each) => each.lastIssue === null);
+    const printLots = collected.slice(0, count).filter(isUnprinted);
 
     for (const each of printLots) known.current.set(each.lotId, each);
     refreshLots();
@@ -835,7 +845,7 @@ export const PopMaterialLotLabelScreen = () => {
         }
       }
 
-      const printLots = collected.filter((each) => isWaiting(each) && each.lastIssue === null);
+      const printLots = collected.filter((each) => isWaiting(each) && isUnprinted(each));
 
       for (const each of printLots) known.current.set(each.lotId, each);
       refreshLots();

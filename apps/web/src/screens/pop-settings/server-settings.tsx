@@ -45,9 +45,11 @@ type Check =
 
 export const ServerSettings = ({
   above,
+  below,
   showLockedHint = true,
 }: {
   above?: ReactNode;
+  below?: ReactNode;
   showLockedHint?: boolean;
 } = {}) => {
   const [shell] = useState(serverTargetShell);
@@ -89,6 +91,7 @@ export const ServerSettings = ({
         <PuSection title={t.title} className="settings-terminal__server" grow={false}>
           <PuNote tone="warn">{t.unavailable}</PuNote>
         </PuSection>
+        {below}
       </div>
     );
   }
@@ -230,6 +233,7 @@ export const ServerSettings = ({
             </PuButton>
           </PuActionBar>
         </PuSection>
+        {below}
       </div>
       <PuSection title={settingsText.keypad} className="settings-terminal__keypad">
         <PuKeypad

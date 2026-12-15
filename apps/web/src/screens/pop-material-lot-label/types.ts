@@ -47,7 +47,7 @@ export interface LabelLot {
   lifecycleStatusCode: MaterialLotSummary['lifecycleStatusCode'];
   statusCode: string;
   inboundLotNo: string | null;
-  lastIssue: { issueSeq: number; issuedAt: string } | null;
+  lastIssue: MaterialLotSummary['lastLabelIssue'];
   createdAt?: string;
   seq?: number;
   creationModeCode?: MaterialLotTabRow['creationModeCode'];
@@ -122,3 +122,9 @@ export const toLabelLots = (group: WaitingMaterialLotGroup): LabelLot[] =>
 export const isWaiting = (lot: LabelLot): boolean => lot.lifecycleStatusCode === 'WAITING';
 
 export const isVoided = (lot: LabelLot): boolean => lot.lifecycleStatusCode === 'VOIDED';
+
+export const hasFailedPrint = (lot: Pick<LabelLot, 'lastIssue'>): boolean =>
+  lot.lastIssue?.printOutcome === 'FAILED';
+
+export const isUnprinted = (lot: Pick<LabelLot, 'lastIssue'>): boolean =>
+  lot.lastIssue === null || hasFailedPrint(lot);

@@ -246,6 +246,7 @@ describe('자재 환산 확인', () => {
                 stockUomCode: 'KG',
                 requiredStockQty: 0.367,
                 availableQty: 0.2,
+                plannedIssueQty: 5.41,
                 statusCode: 'SHORT',
               },
             ],
@@ -256,6 +257,8 @@ describe('자재 환산 확인', () => {
     });
     expect(await screen.findByText('부족')).toBeVisible();
     expect(screen.getByRole('cell', { name: '0.2 KG' })).toBeVisible();
+    expect(screen.getByRole('columnheader', { name: '앞선 요청' })).toBeVisible();
+    expect(screen.getByRole('cell', { name: '5.41 KG' })).toBeVisible();
     expect(requests).toEqual([{ plantId: 7, lines: [{ bomComponentId: 1, quantity: 10 }] }]);
   });
 });

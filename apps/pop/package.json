@@ -2,6 +2,7 @@
   "name": "@omf-mes/pop",
   "private": true,
   "version": "0.1.0",
+  "versionName": "1.4",
   "type": "module",
   "main": "dist/main/index.cjs",
   "scripts": {
@@ -51,7 +52,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "include": "build/installer.nsh",
-      "artifactName": "OMF-MES-POP-v${version}-${env.POP_BUILD_DATE}.${ext}"
+      "artifactName": "OMF-MES-POP-v${env.POP_VERSION_NAME}-${env.POP_BUILD_DATE}.${ext}"
     }
   }
 }

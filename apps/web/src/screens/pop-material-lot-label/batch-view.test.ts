@@ -118,7 +118,12 @@ describe('retryCommands', () => {
 
   it('이미 출력한 적이 있는 LOT(다시 인쇄)은 첫 발행으로 보내지 않는다', () => {
     const reprinted = new Map([
-      [3, labelLot(3, { lastIssue: { issueSeq: 1, issuedAt: '2026-11-11T01:12:00Z' } })],
+      [
+        3,
+        labelLot(3, {
+          lastIssue: { issueSeq: 1, issuedAt: '2026-11-11T01:12:00Z', printOutcome: 'SUCCEEDED' },
+        }),
+      ],
     ]);
     const { commands } = retryCommands([3], reprinted, new Map(), base, 'PRINT_FAILURE');
 

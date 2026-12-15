@@ -15,6 +15,7 @@ import {
   AvailabilityError,
   AvailabilityStatusCell,
   AvailableCell,
+  PlannedIssueCell,
   useMaterialAvailability,
   type AvailabilityRequest,
 } from './material-availability';
@@ -215,7 +216,7 @@ export const ReleaseMaterials = ({
               <AvailabilityError availability={review.availability} />
               <div className="erp-wo-table-scroll">
                 <AdjustableNativeTable
-                  storageKey="omf-release-materials-availability"
+                  storageKey="omf-release-materials-availability-v2"
                   className="erp-wo-final-table"
                   labels={[
                     '품목코드',
@@ -223,6 +224,7 @@ export const ReleaseMaterials = ({
                     'BOM 소요량',
                     '출고 기준 소요량',
                     '가용 수량',
+                    '앞선 요청',
                     '재고 상태',
                     rows.some(({ row }) => row.confirmationRequired && editableRate(row)) ? (
                       <>
@@ -235,7 +237,7 @@ export const ReleaseMaterials = ({
                       '환산 비율'
                     ),
                   ]}
-                  widths={[135, 195, 110, 135, 130, 90, 260]}
+                  widths={[135, 195, 110, 135, 130, 110, 90, 260]}
                 >
                   <tbody>
                     {rows.map(({ row, choice, rate, set }) => (
@@ -257,6 +259,12 @@ export const ReleaseMaterials = ({
                         </td>
                         <td data-align="end">
                           <AvailableCell
+                            availability={review.availability}
+                            request={availabilityRequestOf(target, row)}
+                          />
+                        </td>
+                        <td data-align="end">
+                          <PlannedIssueCell
                             availability={review.availability}
                             request={availabilityRequestOf(target, row)}
                           />

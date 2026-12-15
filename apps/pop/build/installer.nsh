@@ -162,3 +162,33 @@
     Abort
   FunctionEnd
 !macroend
+
+!macro popAcceptOldUninstallResult ROOT_NAME
+  Push $0
+  ${If} ${Errors}
+    StrCpy $R0 "not-launched"
+  ${EndIf}
+  SetShellVarContext all
+  CreateDirectory "$APPDATA\OMF-MES POP"
+  FileOpen $0 "$APPDATA\OMF-MES POP\install.log" a
+  FileSeek $0 0 END
+  FileWrite $0 "install-section old uninstaller ${ROOT_NAME} exit=$R0$\r$\n"
+  ${If} $R0 != 0
+    DeleteRegValue ${ROOT_NAME} "${UNINSTALL_REGISTRY_KEY}" UninstallString
+    !ifdef UNINSTALL_REGISTRY_KEY_2
+      DeleteRegValue ${ROOT_NAME} "${UNINSTALL_REGISTRY_KEY_2}" UninstallString
+    !endif
+    FileWrite $0 "old uninstall registration removed; installing over it$\r$\n"
+  ${EndIf}
+  FileClose $0
+  ClearErrors
+  Pop $0
+!macroend
+
+!macro customUnInstallCheck
+  !insertmacro popAcceptOldUninstallResult SHCTX
+!macroend
+
+!macro customUnInstallCheckCurrentUser
+  !insertmacro popAcceptOldUninstallResult HKCU
+!macroend

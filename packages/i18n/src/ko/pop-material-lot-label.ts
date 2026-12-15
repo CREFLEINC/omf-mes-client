@@ -78,6 +78,7 @@ export const popMaterialLotLabel = {
     unprinted: '미출력',
     issuedAt: (seq: number, when: string) => `${seq}회 ${when}`,
     issuedSeq: (seq: number) => `${seq}회`,
+    printFailed: (seq: number) => `인쇄 실패 ${String(seq)}회`,
     rowName: (lotNo: string, qty: string) => `${lotNo} ${qty}`,
   },
   lotState: {

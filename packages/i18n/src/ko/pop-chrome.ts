@@ -159,7 +159,27 @@ export const popChrome = {
     retry: '다시 시도',
     cancel: '취소',
     close: '닫기',
+    version: (versionName: string): string => `v${versionName}`,
+    buildLabel: '빌드',
+    versionTitle: '프로그램 버전',
+    current: '지금 버전',
+    checkedAt: (time: string): string => `확인 ${time}`,
+    check: '업데이트 확인',
+    checking: '확인 중',
+    install: '설치',
+    status: {
+      dev: '개발 실행이라 새 버전을 확인하지 않습니다.',
+      unregistered: '단말을 등록한 뒤 확인할 수 있습니다.',
+      latest: '최신 버전입니다.',
+      none: '서버에 올라온 버전이 없습니다.',
+      available: (versionName: string, buildId: string): string =>
+        `새 버전이 있습니다. v${versionName} (빌드 ${buildId})`,
+      failed: '확인하지 못했습니다. 연결을 확인해 주세요.',
+    },
     downloading: '설치 파일을 받는 중입니다.',
+    progress: (percent: number, received: string, total: string): string =>
+      `${String(percent)}% (${received} / ${total} MB)`,
+    waitingAdmin: '설치 파일을 다 받았습니다. 관리자 확인 창이 뜨면 [예]를 눌러 주세요.',
     started: '설치를 시작했습니다. 잠시 뒤 POP이 다시 켜집니다.',
     failed: {
       busy: '이미 설치 파일을 받는 중입니다.',

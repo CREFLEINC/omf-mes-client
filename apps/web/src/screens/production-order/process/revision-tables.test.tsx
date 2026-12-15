@@ -23,6 +23,7 @@ const availabilityFetch = (fail: boolean) => async (req: Request) => {
       stockUomCode: line.bomComponentId === 3 ? 'KG' : 'EA',
       requiredStockQty: line.bomComponentId === 3 ? 0.03 : line.bomComponentId * line.quantity,
       availableQty: 25,
+      plannedIssueQty: 40,
       statusCode:
         line.bomComponentId === 2 ? 'NOT_COMPARABLE' : line.bomComponentId > 2 ? 'SHORT' : 'ENOUGH',
     })),
@@ -145,9 +146,11 @@ describe('대량 BOM Routing 표', () => {
     const table = await screen.findByRole('table', { name: 'BOM 구성' });
     expect(within(table).getByRole('columnheader', { name: '필요 수량' })).toBeVisible();
     expect(within(table).getByRole('columnheader', { name: '가용 수량' })).toBeVisible();
+    expect(within(table).getByRole('columnheader', { name: '앞선 요청' })).toBeVisible();
     expect(within(table).getByRole('columnheader', { name: '재고 상태' })).toBeVisible();
     const first = (await within(table).findByRole('cell', { name: 'MAT-1' })).closest('tr')!;
     expect(await within(first).findByText('충분')).toBeVisible();
+    expect(within(first).getByRole('cell', { name: '40 EA' })).toBeVisible();
     expect(within(first).getByRole('cell', { name: '10 EA' })).toBeVisible();
     expect(within(first).getByRole('cell', { name: '25 EA' })).toBeVisible();
     const second = within(table).getByRole('cell', { name: 'MAT-2' }).closest('tr')!;

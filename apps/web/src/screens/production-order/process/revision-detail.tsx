@@ -28,6 +28,7 @@ import {
   AvailabilityError,
   AvailabilityStatusCell,
   AvailableCell,
+  PlannedIssueCell,
   RequiredCell,
   useMaterialAvailability,
   type AvailabilityRequest,
@@ -312,7 +313,7 @@ export const BomContents = ({
   const columns = [
     '자품목',
     '기준 소요량',
-    ...(withAvailability ? ['필요 수량', '가용 수량', '재고 상태'] : []),
+    ...(withAvailability ? ['필요 수량', '가용 수량', '앞선 요청', '재고 상태'] : []),
     '상세',
   ];
   const toggle = (id: number) =>
@@ -415,6 +416,9 @@ export const BomContents = ({
                         </td>
                         <td className="numeric" data-align="end">
                           <AvailableCell availability={availability} request={request} />
+                        </td>
+                        <td className="numeric" data-align="end">
+                          <PlannedIssueCell availability={availability} request={request} />
                         </td>
                         <td>
                           <AvailabilityStatusCell availability={availability} request={request} />

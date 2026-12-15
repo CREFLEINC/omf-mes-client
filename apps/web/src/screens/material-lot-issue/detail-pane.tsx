@@ -84,7 +84,9 @@ export const DetailPane = ({
   const picked = rows.filter(
     (lot) => selected.has(lot.lotId) && lot.lifecycleStatusCode === 'WAITING',
   );
-  const printedCount = picked.filter((lot) => lot.lastLabelIssue !== null).length;
+  const printedCount = picked.filter(
+    (lot) => lot.lastLabelIssue !== null && lot.lastLabelIssue.printOutcome !== 'FAILED',
+  ).length;
   const uomId = uoms?.find((row) => row.uomCode === group.uomCode)?.uomId ?? null;
 
   const voidLots = useVoidLots((result) => {
@@ -119,7 +121,11 @@ export const DetailPane = ({
     </Chip>
   );
   const labelCell = (lot: Lot): string =>
-    lot.lastLabelIssue === null ? td.unprinted : td.printed(lot.lastLabelIssue.issueSeq);
+    lot.lastLabelIssue === null
+      ? td.unprinted
+      : lot.lastLabelIssue.printOutcome === 'FAILED'
+        ? td.printFailed(lot.lastLabelIssue.issueSeq)
+        : td.printed(lot.lastLabelIssue.issueSeq);
   const statusChip = (lot: Lot) => (
     <Chip size="sm" status={STATUS_CHIP[lot.lifecycleStatusCode]}>
       {td.status[lot.lifecycleStatusCode]}

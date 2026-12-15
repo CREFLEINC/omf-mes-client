@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 
 import { PuButton, PuDialog, PuIcon, PuNote } from '../../patterns/pop-uniform';
-import type { LabelLot } from './types';
+import { isUnprinted, type LabelLot } from './types';
 
 const t = messages.popMaterialLotLabel.voidDialog;
 
@@ -14,7 +14,7 @@ export interface VoidDialogProps {
 }
 
 export const VoidDialog = ({ lots, isSaving, error, onCancel, onConfirm }: VoidDialogProps) => {
-  const printed = lots.filter((lot) => lot.lastIssue !== null).length;
+  const printed = lots.filter((lot) => !isUnprinted(lot)).length;
 
   return (
     <PuDialog
