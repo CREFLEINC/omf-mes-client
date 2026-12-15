@@ -1,4 +1,5 @@
 import { messages } from '@omf-mes/i18n';
+import { localName } from '../../../patterns/master-name';
 import { useMemo } from 'react';
 
 import { useApiClient } from '../../../patterns/api-context';
@@ -37,7 +38,7 @@ export const useLineSource = (plantId: number | null): ReferenceSource | null =>
                 items: data.items.map((item) => ({
                   id: item.productionLineId,
                   code: item.lineCode,
-                  name: item.lineName,
+                  name: localName(item.lineName, item.nameVi),
                 })),
                 total: data.page.total,
               };

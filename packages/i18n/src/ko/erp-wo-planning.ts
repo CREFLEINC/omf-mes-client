@@ -40,6 +40,7 @@ export const erpWoPlanning = {
     pickOtherHint: (head: string): string => `${head} 다른 날짜나 생산 라인, 교대를 고르세요.`,
   },
   shifts: {
+    byCode: { DAY: '주간', NIGHT: '야간' } as Readonly<Record<string, string>>,
     fallback: (shiftId: string): string => `교대 ${shiftId}`,
     unassigned: '교대 미지정',
   },

@@ -39,6 +39,7 @@ export interface ProductionLineFact {
   parentLineId: number | null;
   lineCode: string;
   lineName: string;
+  nameVi?: string | null;
   lineTypeCode: string;
   isActive: boolean;
 }
@@ -95,6 +96,7 @@ const toProductionLineFact = (productionLine: ProductionLine): ProductionLineFac
   parentLineId: productionLine.parentLineId ?? null,
   lineCode: productionLine.lineCode,
   lineName: productionLine.lineName,
+  ...(productionLine.nameVi ? { nameVi: productionLine.nameVi } : {}),
   lineTypeCode: productionLine.lineTypeCode,
   isActive: productionLine.isActive,
 });

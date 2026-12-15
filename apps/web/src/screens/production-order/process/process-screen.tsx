@@ -16,6 +16,7 @@ import { WorkOrderOverview } from './work-order-overview';
 import { AlertBanner, Button, Icon, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
 import { createIdempotencyKey, type ApiError } from '@omf-mes/api-client';
 import { messages, named } from '@omf-mes/i18n';
+import { localName } from '../../../patterns/master-name';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
@@ -301,7 +302,7 @@ export const ProcessWorkspace = ({
   const planLines = (lines.data?.items ?? []).map((line) => ({
     id: line.productionLineId,
     code: line.lineCode,
-    name: line.lineName,
+    name: localName(line.lineName, line.nameVi),
   }));
   const lineName = (lineId: number | null) => {
     const line = planLines.find((entry) => entry.id === lineId);

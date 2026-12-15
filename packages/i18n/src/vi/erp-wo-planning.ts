@@ -42,6 +42,7 @@ export const erpWoPlanning: Translated<typeof ko.erpWoPlanning> = {
     pickOtherHint: (head: string): string => `${head} Hãy chọn ngày, dòng sản xuất hoặc ca khác.`,
   },
   shifts: {
+    byCode: { DAY: 'Ca ngày', NIGHT: 'Ca đêm' },
     fallback: (shiftId: string): string => `Ca ${shiftId}`,
     unassigned: 'Chưa chỉ định ca',
   },

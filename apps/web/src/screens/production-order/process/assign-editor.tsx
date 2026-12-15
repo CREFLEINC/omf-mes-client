@@ -12,6 +12,7 @@ import { useWarehouseArrival } from './arrival-location';
 import type { ProductionOrderFact } from '../types';
 import { AlertBanner, Button, Chip, SkeletonText, Tooltip, useToast } from '@crefle/web-ui';
 import { messages, named } from '@omf-mes/i18n';
+import { localName } from '../../../patterns/master-name';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -490,8 +491,8 @@ const EditorSession = ({
         return line === undefined
           ? ''
           : row !== undefined
-            ? line.lineName
-            : named(line.lineName, line.lineCode);
+            ? localName(line.lineName, line.nameVi)
+            : named(localName(line.lineName, line.nameVi), line.lineCode);
       }
       case 'plannedEquipmentId':
         return equipment.data === undefined

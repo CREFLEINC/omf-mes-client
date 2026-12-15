@@ -26,6 +26,7 @@ import {
 } from './adjustable-layout';
 import { MasterDetails } from './master-details';
 import { messages } from '@omf-mes/i18n';
+import { localName } from '../../../patterns/master-name';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   AlertBanner,
@@ -375,7 +376,11 @@ const ReadyOrderSession = ({
     rows,
     (lines.data?.items ?? [])
       .filter((line) => line.isActive)
-      .map((line) => ({ id: line.productionLineId, code: line.lineCode, name: line.lineName })),
+      .map((line) => ({
+        id: line.productionLineId,
+        code: line.lineCode,
+        name: localName(line.lineName, line.nameVi),
+      })),
     { bomId: draftBomId, routingId },
     plantToday(),
   );
@@ -392,7 +397,11 @@ const ReadyOrderSession = ({
       defaults,
       lines: (lines.data?.items ?? [])
         .filter((line) => line.isActive)
-        .map((line) => ({ id: line.productionLineId, code: line.lineCode, name: line.lineName })),
+        .map((line) => ({
+          id: line.productionLineId,
+          code: line.lineCode,
+          name: localName(line.lineName, line.nameVi),
+        })),
       ready,
       releaseReady,
       hasPastPlans: pastUnreleasedPlans(rows, allWorkOrders.data ?? []).length > 0,

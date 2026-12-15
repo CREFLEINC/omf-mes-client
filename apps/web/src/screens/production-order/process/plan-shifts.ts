@@ -1,4 +1,4 @@
-import { messages } from '@omf-mes/i18n';
+import { activeLocale, messages } from '@omf-mes/i18n';
 
 import { useShifts } from '../../shift-management/queries';
 
@@ -13,6 +13,12 @@ export interface PlanShift {
   breaks?: readonly { breakName: string; startTime: string; endTime: string }[];
 }
 
+/** 교대에는 베트남어 이름 칸이 없어 표준 코드(DAY·NIGHT)만 화면 언어로 바꾸고, 나머지는 등록 이름을 쓴다(omf-all-around#501). */
+const shiftLabel = (shift: { shiftCode: string; shiftName: string }): string =>
+  activeLocale() === 'ko'
+    ? shift.shiftName
+    : (messages.erpWoPlanning.shifts.byCode[shift.shiftCode] ?? shift.shiftName);
+
 const NO_SHIFTS: readonly PlanShift[] = [];
 
 export const usePlanShifts = () => {
@@ -23,7 +29,7 @@ export const usePlanShifts = () => {
       id: shift.shiftId,
       plantId: shift.plantId,
       code: shift.shiftCode,
-      name: shift.shiftName,
+      name: shiftLabel(shift),
       startTime: shift.startTime,
       endTime: shift.endTime,
       crossesMidnight: shift.crossesMidnight,
@@ -36,8 +42,10 @@ export const usePlanShifts = () => {
   const shiftName = (shiftId: string): string =>
     shiftId === ''
       ? ''
-      : ((query.data ?? []).find((shift) => String(shift.shiftId) === shiftId)?.shiftName ??
-        messages.erpWoPlanning.shifts.fallback(shiftId));
+      : ((() => {
+          const shift = (query.data ?? []).find((entry) => String(entry.shiftId) === shiftId);
+          return shift === undefined ? undefined : shiftLabel(shift);
+        })() ?? messages.erpWoPlanning.shifts.fallback(shiftId));
   const shiftStart = (shiftId: string): string | undefined =>
     shiftId === ''
       ? undefined

@@ -14,6 +14,7 @@ import { PlanSplitDialog } from './plan-split-dialog';
 import { AlertBanner, Button, Chip, Icon, TextField, type Column } from '@crefle/web-ui';
 import { DatePicker } from '../../../patterns/date-picker';
 import { messages, named } from '@omf-mes/i18n';
+import { localName } from '../../../patterns/master-name';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 import { AdjustableLayout } from './adjustable-layout';
@@ -347,8 +348,8 @@ export const PlanStep = ({
         : line.name
       : known
         ? withCode
-          ? named(known.lineName, known.lineCode)
-          : known.lineName
+          ? named(localName(known.lineName, known.nameVi), known.lineCode)
+          : localName(known.lineName, known.nameVi)
         : value
           ? p.lineId(value)
           : ui.unassigned;
