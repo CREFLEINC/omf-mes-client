@@ -1,7 +1,8 @@
+import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import { syncTable } from './sync-table-fixtures';
-import { isRunFinished, isSyncBusy, SYNC_STATE_WORDS, toSyncStateView } from './sync-tables';
+import { isRunFinished, isSyncBusy, toSyncStateView } from './sync-tables';
 
 describe('isSyncBusy — 바쁠 때만 다시 읽는다', () => {
   it('요청이 걸린 표가 있으면 바쁘다', () => {
@@ -32,7 +33,7 @@ describe('toSyncStateView — 지금 벌어지는 일이 지난 결과보다 먼
   it('요청이 걸려 있으면 「대기 중」과 요청 시각(공장 시각)을 낸다', () => {
     expect(toSyncStateView(syncTable({ requestedAt: '2026-10-20T08:00:00Z' }))).toEqual({
       tone: 'info',
-      label: SYNC_STATE_WORDS.requested,
+      label: messages.erpInbound.state.requested,
       note: '2026-10-20 15:00 요청',
     });
   });
@@ -42,7 +43,11 @@ describe('toSyncStateView — 지금 벌어지는 일이 지난 결과보다 먼
       toSyncStateView(
         syncTable({ lastStatusCode: 'FAILED', lastErrorMessage: '중계 DB 응답 없음' }),
       ),
-    ).toEqual({ tone: 'error', label: SYNC_STATE_WORDS.failed, note: '중계 DB 응답 없음' });
+    ).toEqual({
+      tone: 'error',
+      label: messages.erpInbound.state.failed,
+      note: '중계 DB 응답 없음',
+    });
   });
 
   it('한 번도 돌지 않았으면 「기록 없음」이다', () => {

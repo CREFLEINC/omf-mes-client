@@ -4,7 +4,6 @@ import { messages } from '@omf-mes/i18n';
 import { statusName } from './message-labels';
 import type { IntegrationMessageRow } from './types';
 import { toPlantDateTimeParts, type PlantDateTimeParts } from '../../patterns/plant-time';
-import type { StatusWords } from '../../patterns/status-words';
 
 const t = messages.integrationSync;
 
@@ -14,13 +13,6 @@ export const KNOWN_STATUS = {
   done: 'DONE',
   failed: 'FAILED',
 } as const;
-
-export const MESSAGE_STATUS_WORDS = {
-  [KNOWN_STATUS.pending]: 'Wait',
-  [KNOWN_STATUS.processing]: 'Active',
-  [KNOWN_STATUS.done]: 'Done',
-  [KNOWN_STATUS.failed]: 'Failed',
-} as const satisfies StatusWords;
 
 const TONE: Readonly<Record<string, ChipStatus>> = {
   [KNOWN_STATUS.pending]: 'idle',
