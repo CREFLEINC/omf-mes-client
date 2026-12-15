@@ -19,7 +19,7 @@ const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8'
 
 const buildIdFromGit = () =>
   composeBuildId({
-    branch: git('rev-parse', '--abbrev-ref', 'HEAD'),
+    branch: git('branch', '--show-current'),
     commit: git('rev-parse', 'HEAD'),
     date: buildDate,
     dirtyStamp:
