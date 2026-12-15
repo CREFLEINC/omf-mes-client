@@ -270,7 +270,7 @@ export const oqcInspection = {
       notInspected: (count: number): string => `미검사 ${String(count)}`,
       rejected: (count: number): string => `불합격 ${String(count)}`,
       held: (count: number): string => `보류 ${String(count)}`,
-      allAccepted: '모두 합격',
+      allAccepted: '합격',
       none: '피킹 LOT 없음',
       skipped: '생략',
     },

@@ -136,6 +136,31 @@ const renderPop = (
   return { saves };
 };
 
+const judgmentSteps = (
+  user: ReturnType<typeof userEvent.setup>,
+  panel: ReturnType<typeof within>,
+) => {
+  const toTab = async (name: RegExp) => {
+    await user.click(await panel.findByRole('tab', { name }));
+  };
+  return {
+    typeValue: async (value: string) => {
+      await toTab(new RegExp(pr.heading, 'u'));
+      const box = await screen.findByRole('textbox', { name: pr.valueLabel('길이', 1) });
+      await user.clear(box);
+      if (value !== '') await user.type(box, value);
+    },
+    checked: async (): Promise<string | null> => {
+      await toTab(new RegExp(s.drawer.judgmentHeading, 'u'));
+      await panel.findByRole('radio', { name: s.judgments.ACCEPTED });
+      const names = [s.judgments.ACCEPTED, s.judgments.REJECTED, s.judgments.HELD];
+      return (
+        names.find((name) => panel.queryByRole('radio', { name, checked: true }) !== null) ?? null
+      );
+    },
+  };
+};
+
 const openRequest = async (user: ReturnType<typeof userEvent.setup>, no = 'IR-OQC-0201') => {
   await user.click(await screen.findByRole('button', { name: pop.queue.selectRow(no) }));
   return within(await screen.findByRole('region', { name: /회차 검사 결과 등록/u }));
@@ -296,6 +321,35 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
 
     expect(screen.getByText(ps.bar.blocked.measurement)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: ps.bar.save })).toBeDisabled();
+  });
+
+  it('#508 검사 항목이 모두 OK 면 최종 판정이 합격, NG 가 있으면 불합격으로 들어가고 값을 지우면 비워진다', async () => {
+    const user = userEvent.setup();
+    renderPop('900028', shipmentOqcRequest(), { withItems: true });
+    const panel = await openRequest(user);
+    const steps = judgmentSteps(user, panel);
+
+    expect(await steps.checked()).toBeNull();
+    await steps.typeValue('10.02');
+    expect(await steps.checked()).toBe(s.judgments.ACCEPTED);
+    await steps.typeValue('10.5');
+    expect(await steps.checked()).toBe(s.judgments.REJECTED);
+    await steps.typeValue('');
+    expect(await steps.checked()).toBeNull();
+  });
+
+  it('#508 작업자가 직접 고른 판정은 항목을 다시 고칠 때까지 그대로 둔다', async () => {
+    const user = userEvent.setup();
+    renderPop('900028', shipmentOqcRequest(), { withItems: true });
+    const panel = await openRequest(user);
+    const steps = judgmentSteps(user, panel);
+
+    await steps.typeValue('10.5');
+    expect(await steps.checked()).toBe(s.judgments.REJECTED);
+    await user.click(screen.getByRole('radio', { name: s.judgments.HELD }));
+    expect(await steps.checked()).toBe(s.judgments.HELD);
+    await steps.typeValue('10.02');
+    expect(await steps.checked()).toBe(s.judgments.ACCEPTED);
   });
 
   it('US3-1 매칭을 모두 풀면 저장이 잠기고 바닥 띠가 이유를 말한다', async () => {
