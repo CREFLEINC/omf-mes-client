@@ -15,12 +15,14 @@ export const popReleaseKey = ['pop-release', 'latest'] as const;
 
 const buildIdKey = ['pop-release', 'build-id'] as const;
 
+const versionNameKey = ['pop-release', 'version-name'] as const;
+
 type InstallFailure = keyof typeof t.failed;
 
 type InstallOutcome = { ok: true } | { ok: false; reason: InstallFailure };
 
 interface PopUpdateBridge {
-  app: { buildId: () => Promise<string> };
+  app: { buildId: () => Promise<string>; versionName?: () => Promise<string> };
   update: {
     install: (
       release: Pick<PopRelease, 'buildId' | 'sha256' | 'sizeBytes'>,
@@ -96,13 +98,24 @@ export const usePopBuildId = (): string => {
   return buildId.data ?? '';
 };
 
-export const PopBuildTag = () => {
-  const buildId = usePopBuildId();
+export const usePopVersionName = (): string => {
+  const bridge = updateBridge();
+  const versionName = useQuery({
+    queryKey: versionNameKey,
+    queryFn: async () => (await bridge?.app.versionName?.()) ?? '',
+    enabled: bridge !== null,
+    staleTime: Infinity,
+    retry: false,
+  });
 
-  return buildId === '' ? null : (
-    <span className="pop-nav-top__build" aria-label={t.current}>
-      {buildId}
-    </span>
+  return versionName.data ?? '';
+};
+
+export const PopVersionTag = () => {
+  const versionName = usePopVersionName();
+
+  return versionName === '' ? null : (
+    <span className="pop-nav-top__version">{t.version(versionName)}</span>
   );
 };
 
@@ -197,6 +210,7 @@ export const PopUpdateDialog = ({
       }}
     >
       <p>{t.body}</p>
+      <p className="pop-update__build">{t.version(release.versionName)}</p>
       <p className="pop-update__build">{t.build(release.buildId)}</p>
       {phase.step === 'downloading' && <p role="status">{t.downloading}</p>}
       {phase.step === 'started' && <p role="status">{t.started}</p>}

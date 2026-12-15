@@ -159,6 +159,8 @@ export const popChrome = {
     retry: '다시 시도',
     cancel: '취소',
     close: '닫기',
+    version: (versionName: string): string => `버전 ${versionName}`,
+    buildLabel: '빌드',
     versionTitle: '프로그램 버전',
     current: '지금 버전',
     checkedAt: (time: string): string => `확인 ${time}`,
@@ -170,7 +172,8 @@ export const popChrome = {
       unregistered: '단말을 등록한 뒤 확인할 수 있습니다.',
       latest: '최신 버전입니다.',
       none: '서버에 올라온 버전이 없습니다.',
-      available: (buildId: string): string => `새 버전이 있습니다. 빌드 ${buildId}`,
+      available: (versionName: string, buildId: string): string =>
+        `새 버전이 있습니다. 버전 ${versionName} (빌드 ${buildId})`,
       failed: '확인하지 못했습니다. 연결을 확인해 주세요.',
     },
     downloading: '설치 파일을 받는 중입니다.',

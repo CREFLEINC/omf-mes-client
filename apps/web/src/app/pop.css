@@ -1971,7 +1971,7 @@
   letter-spacing: 0.2px;
 }
 
-.pop-nav-top__build {
+.pop-nav-top__version {
   flex-shrink: 0;
   color: var(--pop-nav-band-muted);
   font: 400 12px / 1 var(--font-sans);

@@ -129,6 +129,7 @@ protocol.registerSchemesAsPrivileged([
 
 const BUILD_API_TARGET = normalizeTarget(process.env.POP_API_TARGET);
 const BUILD_ID = process.env.POP_BUILD_ID ?? '';
+const VERSION_NAME = process.env.POP_VERSION_NAME ?? '';
 
 let apiTarget = BUILD_API_TARGET;
 let serverTargetPath: string | null = null;
@@ -651,6 +652,7 @@ async function main(): Promise<void> {
     },
   });
   ipcMain.handle('app:build-id', () => BUILD_ID);
+  ipcMain.handle('app:version-name', () => VERSION_NAME);
   ipcMain.handle('update:install', (_e, value: unknown) => updater.install(value));
 
   ipcMain.handle('device-token:get', () => secureStore.get());

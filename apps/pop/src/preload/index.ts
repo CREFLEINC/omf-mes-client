@@ -25,6 +25,7 @@ const api = {
   app: {
     quit: (): Promise<void> => ipcRenderer.invoke('app:quit'),
     buildId: (): Promise<string> => ipcRenderer.invoke('app:build-id'),
+    versionName: (): Promise<string> => ipcRenderer.invoke('app:version-name'),
   },
   update: {
     install: (release: {
