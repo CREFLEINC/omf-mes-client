@@ -1283,6 +1283,7 @@ export interface ForwardPaths {
 
 export interface StockDirectRegistrationBatchLine {
   itemCode?: string | null;
+  lotTypeCode?: 'MATERIAL' | 'PRODUCTION' | null;
   warehouseCode?: string | null;
   locationCode?: string | null;
   quantity?: number | null;
