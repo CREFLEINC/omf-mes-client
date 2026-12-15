@@ -35096,6 +35096,16 @@ body:has(
   grid-template-columns: 7.5rem minmax(0, 1fr);
 }
 
+@container (max-width: 40rem) {
+  .mlot-issue-detail .bom-parent-box.inbound-head .bom-parent-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mlot-issue-detail .bom-parent-box.inbound-head .bom-parent-grid > div.inbound-head-full {
+    grid-column: auto;
+  }
+}
+
 .mlot-issue-detail > .bom-parent-box,
 .mlot-issue-detail .mlot-issue-section-head:has(> .mlot-issue-actions) {
   margin: 0;
