@@ -49,12 +49,12 @@ describe('WorkerListPane — 목록 표시', () => {
     ).toEqual(['사번', '성명']);
   });
 
-  it('미사용 행은 열을 늘리지 않고 이름 옆 「Off」 라벨로 알린다', () => {
+  it('미사용 행은 열을 늘리지 않고 이름 옆 「미사용」 라벨로 알린다', () => {
     renderPane();
 
     expect(
       within(screen.getByText('합성 작업자 C').closest('.usage-name') as HTMLElement).getByText(
-        'Off',
+        '미사용',
       ),
     ).toBeInTheDocument();
   });

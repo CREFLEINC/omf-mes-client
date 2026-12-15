@@ -67,12 +67,12 @@ describe('DepartmentListPane — 목록 표시', () => {
     ).toEqual(['부서코드', '부서명']);
   });
 
-  it('미사용 행은 열을 늘리지 않고 이름 옆 「Off」 라벨로 알린다', () => {
+  it('미사용 행은 열을 늘리지 않고 이름 옆 「미사용」 라벨로 알린다', () => {
     renderPane();
 
     expect(
       within(screen.getByText('합성 부서 D').closest('.usage-name') as HTMLElement).getByText(
-        'Off',
+        '미사용',
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('합성 부서 A')).toBeInTheDocument();
