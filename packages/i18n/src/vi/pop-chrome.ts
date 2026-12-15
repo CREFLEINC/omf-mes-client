@@ -166,7 +166,7 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     retry: 'Thử lại',
     cancel: 'Hủy',
     close: 'Đóng',
-    version: (versionName: string): string => `Phiên bản ${versionName}`,
+    version: (versionName: string): string => `v${versionName}`,
     buildLabel: 'Bản dựng',
     versionTitle: 'Phiên bản chương trình',
     current: 'Phiên bản hiện tại',
@@ -180,7 +180,7 @@ export const popChrome: Translated<typeof ko.popChrome> = {
       latest: 'Đang dùng phiên bản mới nhất.',
       none: 'Chưa có phiên bản nào trên máy chủ.',
       available: (versionName: string, buildId: string): string =>
-        `Có phiên bản mới. Phiên bản ${versionName} (bản dựng ${buildId})`,
+        `Có phiên bản mới. v${versionName} (bản dựng ${buildId})`,
       failed: 'Không kiểm tra được. Vui lòng kiểm tra kết nối.',
     },
     downloading: 'Đang tải tệp cài đặt.',

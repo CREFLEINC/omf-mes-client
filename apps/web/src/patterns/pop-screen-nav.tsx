@@ -21,6 +21,7 @@ import {
   type PopScreenGroupKey,
 } from './pop-screen-catalog';
 import { useTerminalWarehouse } from './pop-terminal-warehouse';
+import { PopLocaleSwitch } from './pop-locale-switch';
 import { PopVersionTag } from './pop-update';
 import { usePopTabCounts, usePopWorkCounts, type PopWorkCounts } from './pop-work-counts';
 import { PRODUCTION_TAB_PATHS, isProductionTabPath } from './pop-production-tabs';
@@ -349,6 +350,7 @@ const TopBar = ({
         </span>
       )}
       <span className="pop-nav-top__status" ref={statusRef} />
+      <PopLocaleSwitch />
       <Button
         className={workerNo === null ? 'pop-logout pop-nav-top__login' : 'pop-logout'}
         variant="outlined"
