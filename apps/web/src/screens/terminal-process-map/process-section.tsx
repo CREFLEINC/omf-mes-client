@@ -2,7 +2,7 @@ import { Button, Checkbox, EmptyState, Icon, Skeleton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
-import { addProcesses, removeProcess, type GridDraft } from './grid-draft';
+import { addProcesses, removeProcess, setBundle, toggleFlag, type GridDraft } from './grid-draft';
 import { LoadErrorBanner } from './load-error-banner';
 import { lookupNote, processLabelOf, type ProcessLookupResult } from './lookups';
 import { ProcessGrid } from './process-grid';
@@ -112,6 +112,12 @@ export const ProcessSection = ({
               labelOf={(row) => processLabelOf(processes.entries, row)}
               onRemove={(processId) => {
                 onGridChange(removeProcess(grid, processId));
+              }}
+              onBundleChange={(processId, bundle) => {
+                onGridChange(setBundle(grid, processId, bundle));
+              }}
+              onFlagToggle={(processId, key) => {
+                onGridChange(toggleFlag(grid, processId, key));
               }}
               empty={
                 <EmptyState

@@ -148,8 +148,15 @@ export const terminalProcessMap = {
     anyProcess: '어디서든 사용 가능한 단말',
     anyProcessNote:
       '모든 공정에서 모든 기능을 사용할 수 있습니다. 새로 추가되는 공정도 자동으로 포함됩니다.',
-    allFunctionsNote:
-      '추가한 공정에서는 작업 시작, 투입, 실적, 마감, 반납 등 모든 기능을 사용할 수 있습니다.',
+    allFunctionsNote: '공정마다 쓸 기능을 고릅니다. 새로 추가한 공정은 모든 기능을 씁니다.',
+    functions: '기능',
+    functionsOf: (process: string): string => `${process} 기능`,
+    bundles: {
+      all: '모든 기능',
+      input: '투입만',
+      noInput: '투입 빼고 모두',
+      custom: '직접 고르기',
+    },
     processRequired:
       '설비를 선택한 POP 단말은 사용 공정을 선택해 주세요. 공정이 없으면 작업지시 목록이 표시되지 않습니다.',
     add: '공정 추가',

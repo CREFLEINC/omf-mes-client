@@ -9,6 +9,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { FLAG_KEYS } from './flags';
 import { TerminalProcessMapScreen } from './screen';
 import { SessionProvider } from '../../patterns/session';
 
@@ -580,11 +581,17 @@ describe('TerminalProcessMapScreen 단말 추가 단계 (사용자 결정 2026-1
 });
 
 describe('TerminalProcessMapScreen 사용 공정 저장 (omf-all-around#402 1단계)', () => {
-  const processRow = (processId: number, processName: string) => ({
+  const processRow = (
+    processId: number,
+    processName: string,
+    flags: Partial<Record<(typeof FLAG_KEYS)[number], boolean>> = {},
+  ) => ({
     terminalProcessId: processId + 1000,
     terminalId: 701,
     processId,
     processName,
+    ...Object.fromEntries(FLAG_KEYS.map((key) => [key, true])),
+    ...flags,
   });
   const renderWith = (
     rows: unknown[],
@@ -647,7 +654,7 @@ describe('TerminalProcessMapScreen 사용 공정 저장 (omf-all-around#402 1단
   const processesCell = () =>
     screen.getByRole('rowheader', { name: t.panes.grid }).nextElementSibling;
 
-  it('단말 정보 표에 사용 공정 이름이 보이고, 수정 창에는 공정과 [제외]만 있다(기능 칸 없음)', async () => {
+  it('단말 정보 표에 사용 공정 이름이 보이고, 수정 창에는 공정 · 기능 묶음 · [제외]가 있다', async () => {
     const { user } = renderWith([processRow(11, '합성 사출'), processRow(12, '합성 조립')]);
 
     await screen.findByRole('rowheader', { name: t.panes.grid });
@@ -656,13 +663,58 @@ describe('TerminalProcessMapScreen 사용 공정 저장 (omf-all-around#402 1단
     const dialog = await openEdit(user);
     expect(within(dialog).getByText('합성 사출')).toBeInTheDocument();
     expect(
-      within(dialog).queryByRole('checkbox', { name: `합성 사출 ${t.flags.canStartWork}` }),
-    ).toBeNull();
+      within(dialog).getByRole('combobox', { name: t.grid.functionsOf('합성 사출') }),
+    ).toHaveTextContent(t.grid.bundles.all);
+    expect(within(dialog).queryByRole('checkbox', { name: t.flags.canStartWork })).toBeNull();
     expect(within(dialog).getByText(t.grid.allFunctionsNote)).toBeInTheDocument();
     expect(within(dialog).getAllByRole('separator', { name: t.terminal.widthGrip })).toHaveLength(
       2,
     );
     expect(within(dialog).getByRole('checkbox', { name: t.grid.anyProcess })).not.toBeChecked();
+  });
+
+  it('공정 줄에서 「투입만」을 고르고 [저장]하면 그 줄은 자재 투입 · 투입 취소만 켜서 보낸다', async () => {
+    const { user, puts } = renderWith([processRow(11, '합성 사출'), processRow(12, '합성 조립')]);
+
+    const dialog = await openEdit(user);
+    await user.click(
+      within(dialog).getByRole('combobox', { name: t.grid.functionsOf('합성 조립') }),
+    );
+    await user.click(await screen.findByRole('option', { name: t.grid.bundles.input }));
+    await user.click(within(dialog).getByRole('button', { name: t.terminal.save }));
+
+    await waitFor(() => expect(puts).toHaveLength(1));
+    const items = (puts[0] as { items: Record<string, unknown>[] }).items;
+    expect(items.find((item) => item.processId === 11)).toMatchObject(
+      Object.fromEntries(FLAG_KEYS.map((key) => [key, true])),
+    );
+    expect(
+      FLAG_KEYS.filter((key) => items.find((item) => item.processId === 12)?.[key] === true),
+    ).toEqual(['canInputMaterial', 'canCancelInput']);
+  });
+
+  it('저장된 기능이 묶음과 다르면 「직접 고르기」로 아홉 칸을 펴 보이고, 칸을 바꿔 저장한다', async () => {
+    const { user, puts } = renderWith([
+      processRow(12, '합성 조립', { canInputMaterial: false, canReturnMaterial: false }),
+    ]);
+
+    const dialog = await openEdit(user);
+    expect(
+      within(dialog).getByRole('combobox', { name: t.grid.functionsOf('합성 조립') }),
+    ).toHaveTextContent(t.grid.bundles.custom);
+    expect(
+      within(dialog).getByRole('checkbox', { name: t.flags.canInputMaterial }),
+    ).not.toBeChecked();
+    await user.click(within(dialog).getByRole('checkbox', { name: t.flags.canReturnMaterial }));
+    await user.click(within(dialog).getByRole('button', { name: t.terminal.save }));
+
+    await waitFor(() => expect(puts).toHaveLength(1));
+    expect((puts[0] as { items: Record<string, unknown>[] }).items[0]).toMatchObject({
+      processId: 12,
+      canInputMaterial: false,
+      canReturnMaterial: true,
+      canStartWork: true,
+    });
   });
 
   it('수정 창에서 「어디서든 사용 가능한 단말」을 켜고 [저장]하면 단말 수정으로 isAnyProcess=true 를 보낸다', async () => {

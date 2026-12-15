@@ -153,7 +153,15 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     anyProcessNote:
       'Dùng mọi chức năng ở tất cả công đoạn. Công đoạn mới cũng được tự động thêm vào.',
     allFunctionsNote:
-      'Ở công đoạn được gán, dùng được mọi chức năng (bắt đầu, nạp liệu, kết quả, đóng lệnh, trả liệu…).',
+      'Chọn chức năng dùng cho từng công đoạn. Công đoạn mới thêm dùng được mọi chức năng.',
+    functions: 'Chức năng',
+    functionsOf: (process: string): string => `Chức năng của ${process}`,
+    bundles: {
+      all: 'Mọi chức năng',
+      input: 'Chỉ đưa vật tư vào',
+      noInput: 'Tất cả trừ đưa vật tư vào',
+      custom: 'Tự chọn',
+    },
     processRequired:
       'Máy POP đã gắn thiết bị cần chọn công đoạn sử dụng. Không có công đoạn thì danh sách lệnh sản xuất sẽ không hiển thị.',
     add: 'Thêm công đoạn',

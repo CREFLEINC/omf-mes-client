@@ -1,6 +1,13 @@
 import type { ApiError, components } from '@omf-mes/api-client';
 
-import { ALL_CLOSED, FLAG_KEYS, OPEN_BY_DEFAULT, type FlagKey } from './flags';
+import {
+  ALL_CLOSED,
+  BUNDLE_FLAGS,
+  FLAG_KEYS,
+  OPEN_BY_DEFAULT,
+  type FlagBundle,
+  type FlagKey,
+} from './flags';
 import type { ProcessRowView } from './types';
 
 type TerminalProcessReplace = components['schemas']['TerminalProcessReplace'];
@@ -30,6 +37,21 @@ export const removeProcess = (draft: GridDraft, processId: number): GridDraft =>
 
 export const toggleFlag = (draft: GridDraft, processId: number, key: FlagKey): GridDraft =>
   draft.map((row) => (row.processId === processId ? { ...row, [key]: !row[key] } : row));
+
+export const setBundle = (
+  draft: GridDraft,
+  processId: number,
+  bundle: Exclude<FlagBundle, 'custom'>,
+): GridDraft =>
+  draft.map((row) => {
+    if (row.processId !== processId) return row;
+
+    const next = { ...row };
+
+    for (const key of FLAG_KEYS) next[key] = BUNDLE_FLAGS[bundle].includes(key);
+
+    return next;
+  });
 
 export const setRow = (draft: GridDraft, processId: number, open: boolean): GridDraft =>
   draft.map((row) => {

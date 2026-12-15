@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { ALL_CLOSED, FLAG_KEYS } from './flags';
+import { ALL_CLOSED, bundleOf, FLAG_KEYS } from './flags';
 import { toProcessRowView } from './types';
 import {
   addProcess,
@@ -9,6 +9,7 @@ import {
   isDirty,
   isRowOpen,
   removeProcess,
+  setBundle,
   setRow,
   splitRowErrors,
   toggleFlag,
@@ -184,5 +185,32 @@ describe('toProcessRowView', () => {
       toProcessRowView({ processId: 7, processName: '사출', canCloseWorkOrder: false } as never)
         .canCloseWorkOrder,
     ).toBe(false);
+  });
+});
+
+describe('setBundle · bundleOf', () => {
+  it('투입만은 자재 투입 · 투입 취소만 켠다', () => {
+    const [next] = setBundle([row(7, { canStartWork: true })], 7, 'input');
+
+    expect(FLAG_KEYS.filter((key) => next?.[key] === true)).toEqual([
+      'canInputMaterial',
+      'canCancelInput',
+    ]);
+    expect(next === undefined ? null : bundleOf(next)).toBe('input');
+  });
+
+  it('투입 빼고 모두는 자재 투입 · 투입 취소만 끈다', () => {
+    const [next] = setBundle([row(7)], 7, 'noInput');
+
+    expect(FLAG_KEYS.filter((key) => next?.[key] === false)).toEqual([
+      'canInputMaterial',
+      'canCancelInput',
+    ]);
+    expect(next === undefined ? null : bundleOf(next)).toBe('noInput');
+  });
+
+  it('묶음과 맞지 않는 줄은 직접 고르기다', () => {
+    expect(bundleOf(row(7, { canStartWork: true }))).toBe('custom');
+    expect(bundleOf(row(7))).toBe('custom');
   });
 });
