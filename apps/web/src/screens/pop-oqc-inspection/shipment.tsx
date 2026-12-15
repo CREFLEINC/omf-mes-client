@@ -66,7 +66,7 @@ import type { InspectionRequestResponse } from '../oqc-inspection/types';
 type ShipmentRequestLot = components['schemas']['ShipmentRequestLot'];
 import { formatDateTime } from '../oqc-inspection/types';
 import { withUom } from '../oqc-inspection/uom-lookup';
-import { judgeOf } from './judgment';
+import { judgeOf, judgmentFromItems } from './judgment';
 import { shipmentStateChip } from './queue-list';
 import { useInspectionGuide } from '../../patterns/inspection-guide';
 import { usePlanVersion } from '../parts-iqc-inspection/queries';
@@ -103,9 +103,13 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
     request === undefined
       ? null
       : `${String(request.inspectionRequestId)}#${String(results.length)}#${String(draftGen)}`;
+  /* #508 작업자가 검사 항목을 고쳤을 때만 최종 판정을 항목 결과에 맞춘다. 자동으로 넣은 판정만 비운다. */
+  const itemEditedRef = useRef(false);
+  const autoJudgmentRef = useRef(false);
   useEffect(() => {
     if (resetKey === null || views === null) return;
     setMatched(defaultMatchOf(views.active));
+    autoJudgmentRef.current = false;
     setJudgment(null);
     setReason(null);
     setSerialRows([]);
@@ -120,6 +124,30 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
     resultId: null,
     resetKey: resetKey ?? '',
   });
+  useEffect(() => {
+    if (!itemEditedRef.current) return;
+    itemEditedRef.current = false;
+    const fromItems = judgmentFromItems(measurements.rows, measurements.drafts);
+    if (fromItems !== null) {
+      autoJudgmentRef.current = true;
+      setJudgment(fromItems);
+    } else if (autoJudgmentRef.current) {
+      autoJudgmentRef.current = false;
+      setJudgment(null);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [measurements.drafts]);
+  const popMeasurements: ShipmentMeasurements = {
+    ...measurements,
+    changeValue: (rowKey, value) => {
+      itemEditedRef.current = true;
+      measurements.changeValue(rowKey, value);
+    },
+    changeJudgment: (rowKey, code) => {
+      itemEditedRef.current = true;
+      measurements.changeJudgment(rowKey, code);
+    },
+  };
 
   const seqNo =
     request?.nextResultSeqNo ?? results.reduce((max, result) => Math.max(max, result.seqNo), 0) + 1;
@@ -190,7 +218,10 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
     matched,
     setMatched,
     judgment,
-    setJudgment,
+    setJudgment: (code: string | null) => {
+      autoJudgmentRef.current = false;
+      setJudgment(code);
+    },
     reason,
     setReason,
     serialRows,
@@ -208,7 +239,7 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
       setReinspecting(false);
       setDraftGen((gen) => gen + 1);
     },
-    measurements,
+    measurements: popMeasurements,
     overridden,
     needsReason,
     blockedReason,
