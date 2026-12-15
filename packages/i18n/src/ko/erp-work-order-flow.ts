@@ -816,7 +816,7 @@ export const erpWorkOrderFlow = {
               `아직 생산 전인 반제품 ${String(count)}종. 앞 공정에서 만들면 투입 스캔으로 받습니다.`,
           },
           passed: (count: number): string =>
-            `자재 준비 기한(생산일 2근무일 전)이 지난 W/O ${String(count)}건. 자동 보충 설정의 [지금 실행]으로 바로 요청하세요.`,
+            `자재 준비 기한(생산일 2근무일 전)이 지난 W/O ${String(count)}건. 자동 보충 설정에서 지금 실행으로 바로 요청하세요.`,
           showDetail: '자세히',
           hideDetail: '접기',
           tableLabel: '자재 준비 상태 자세히',
@@ -835,6 +835,7 @@ export const erpWorkOrderFlow = {
           },
           passedChip: (day: string): string => `${day} 지남`,
           openShortage: '부족 있는 출고 요청 보기',
+          openAutoSettings: '자동 보충 설정 열기',
         },
       },
     },

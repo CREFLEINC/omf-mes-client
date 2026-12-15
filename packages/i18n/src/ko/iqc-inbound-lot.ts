@@ -34,7 +34,7 @@ export const iqcInboundLot = {
       supplier: '공급사',
       request: '검사 의뢰',
       requestedAt: '의뢰 일시',
-      inspectedQty: '검사 수량',
+      inspectedQty: '검사 대상 수량',
       received: '입하 일시',
       plan: '검사 기준',
       splitFrom: '분리 원천',
@@ -100,7 +100,7 @@ export const iqcInboundLot = {
     columns: {
       seq: '검사 회차',
       judgment: '판정',
-      inspectedQty: '검사 수량',
+      inspectedQty: '시료 수',
       defects: '불량',
       matched: '적용 LOT 번호',
       inspector: '검사자',
@@ -186,6 +186,7 @@ export const iqcInboundLot = {
     },
     cancel: '취소',
     save: '제출',
+    submitHint: '제출은 이 회차 결과만 저장합니다. LOT 판정은 판정 확정을 눌러야 정해집니다.',
     added: '검사 결과를 제출하였습니다.',
     updated: (seqNo: number) => `${seqNo}회차 검사 결과를 고쳤습니다.`,
     loading: '결과를 불러오는 중입니다',
@@ -212,7 +213,7 @@ export const iqcInboundLot = {
     total: (count: number) => `총 ${String(count)}건`,
     noJudgment: '판정 없음',
     reasonLabel: '사유',
-    changedNames: { inspectedQty: '검사 수량', matchedLots: '매칭 LOT' },
+    changedNames: { inspectedQty: '시료 수', matchedLots: '매칭 LOT' },
     changed: (names: readonly string[]) => `${names.join(', ')} 변경`,
     splitOut: (lotTails: readonly string[] | null, count: number, toInboundLotNo: string | null) =>
       `${lotTails === null ? `자재 관리 LOT ${String(count)}개` : lotTails.join(', ')} → ${toInboundLotNo ?? '새 입하 LOT'}`, // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-01.md)

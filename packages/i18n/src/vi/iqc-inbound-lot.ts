@@ -30,7 +30,7 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
       supplier: 'Nhà cung cấp',
       request: 'Yêu cầu kiểm tra',
       requestedAt: 'Thời điểm yêu cầu',
-      inspectedQty: 'Số lượng kiểm tra',
+      inspectedQty: 'Số lượng cần kiểm tra',
       received: 'Thời điểm nhập',
       plan: 'Tiêu chuẩn kiểm tra',
       splitFrom: 'Tách từ',
@@ -97,7 +97,7 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     columns: {
       seq: 'Lần kiểm tra',
       judgment: 'Đánh giá',
-      inspectedQty: 'Số lượng kiểm tra',
+      inspectedQty: 'Số mẫu',
       defects: 'Lỗi',
       matched: 'Số LOT áp dụng',
       inspector: 'Người kiểm tra',
@@ -184,6 +184,8 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     },
     cancel: 'Hủy',
     save: 'Gửi',
+    submitHint:
+      'Gửi chỉ lưu kết quả lần này. Đánh giá LOT chỉ được chốt khi bấm Xác nhận đánh giá.',
     added: 'Đã nộp kết quả kiểm tra.',
     updated: (seqNo: number) => `Đã sửa kết quả ${seqNo}.`,
     loading: 'Đang tải kết quả',
@@ -215,7 +217,7 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     total: (count: number) => `Tổng ${String(count)}`,
     noJudgment: 'Chưa có đánh giá',
     reasonLabel: 'Lý do',
-    changedNames: { inspectedQty: 'Số lượng kiểm tra', matchedLots: 'LOT khớp' },
+    changedNames: { inspectedQty: 'Số mẫu', matchedLots: 'LOT khớp' },
     changed: (names: readonly string[]) => `Đã đổi ${names.join(', ')}`,
     splitOut: (lotTails: readonly string[] | null, count: number, toInboundLotNo: string | null) =>
       `${lotTails === null ? `${String(count)} LOT quản lý vật tư` : lotTails.join(', ')} → ${toInboundLotNo ?? 'LOT nhập hàng mới'}`,

@@ -312,7 +312,7 @@ export const BomTable = ({
       {rows.length ? (
         <Grid
           label={t.bomComposition}
-          storageName={withAvailability ? 'BOM 구성 가용 수량 v3' : 'BOM 구성 v2'}
+          storageName={withAvailability ? 'BOM 구성 가용 수량 v4' : 'BOM 구성 v3'}
           compact
           className="erp-wo-bom-table"
           columns={[
@@ -340,7 +340,7 @@ export const BomTable = ({
             64,
             84,
             100,
-            64,
+            84,
             64,
           ]}
         >
@@ -381,7 +381,7 @@ export const BomTable = ({
                 <td data-align="center">{mode(row.isMandatory, c.required, c.optional)}</td>
                 <td>{operationCodeOf(row.routingOperationId)}</td>
                 <td>{actualCodeOf(row.actualUseProcessId)}</td>
-                <td data-align="center">{mode(row.lotTraceRequired)}</td>
+                <td data-align="center">{mode(row.lotTraceRequired, c.needed, c.notNeeded)}</td>
                 <td data-align="center">{mode(row.backflushAllowed)}</td>
               </tr>
             );

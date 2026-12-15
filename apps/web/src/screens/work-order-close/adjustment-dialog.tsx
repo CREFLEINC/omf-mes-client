@@ -111,7 +111,7 @@ export const AdjustmentDialog = ({
   const fillLot = useFillLotByNo(isFill ? lookupNo : null);
   const foundLot = fillLot.data ?? null;
   const balances = useFillLotBalances(isFill && foundLot !== null ? foundLot.lotId : null);
-  const warehouses = useWorkOrderCloseWarehouses(isFill && (balances.data?.length ?? 0) > 1);
+  const warehouses = useWorkOrderCloseWarehouses(isFill && (balances.data?.length ?? 0) > 0);
 
   const create = useCloseAdjustmentCreateMutation({
     workOrderId,
@@ -349,7 +349,7 @@ export const AdjustmentDialog = ({
                 <p className="field-note">{a.fill.noBalance}</p>
               ) : balanceOptions.length === 1 ? (
                 <p className="field-note">
-                  {`${a.fill.balance}: ${a.fill.balanceAvailable(fmt(balanceOptions[0]?.availableQty ?? 0))}`}
+                  {`${a.fill.balance}: ${warehouseName(balanceOptions[0]?.warehouseId ?? null)} ${a.fill.balanceAvailable(fmt(balanceOptions[0]?.availableQty ?? 0))}`}
                 </p>
               ) : (
                 <>

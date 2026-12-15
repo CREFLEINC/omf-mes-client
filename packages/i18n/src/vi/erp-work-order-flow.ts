@@ -843,6 +843,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
           },
           passedChip: (day: string): string => `Quá hạn ${day}`,
           openShortage: 'Xem yêu cầu xuất kho bị thiếu',
+          openAutoSettings: 'Mở cài đặt bổ sung tự động',
         },
       },
     },
