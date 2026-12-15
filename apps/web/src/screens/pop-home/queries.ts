@@ -5,6 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 type Client = ApiClient['client'];
 type WorkOrder = components['schemas']['WorkOrder'];
+type StockSummary = components['schemas']['InventoryBalanceSummary'];
 type WorkOrderListResponse = Omit<
   paths['/production/work-orders']['get']['responses']['200']['content']['application/json'],
   'items'
@@ -139,5 +140,33 @@ export const useHomeWorkOrders = (
     refetchInterval: HOME_STATUS_INTERVAL_MS,
     placeholderData: keepPreviousData,
     queryFn: () => listOf(client, equipmentId, statusCode, page, size, true),
+  });
+};
+
+export const useWarehouseStockSummary = (
+  warehouseId: number | null,
+): UseQueryResult<StockSummary> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: ['pop-home', 'warehouse-stock', warehouseId],
+    enabled: warehouseId !== null,
+    refetchInterval: HOME_STATUS_INTERVAL_MS,
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/inventory/balances', {
+          params: {
+            query: {
+              groupBy: 'ITEM',
+              warehouseId: warehouseId ?? 0,
+              includeZero: false,
+              page: 1,
+              size: 1,
+            },
+          },
+        }),
+      );
+      return data.summary;
+    },
   });
 };

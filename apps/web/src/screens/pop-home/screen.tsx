@@ -27,9 +27,11 @@ import {
   useEarlierWorkOrderCount,
   useHomeWorkOrders,
   useHomeWorkStatus,
+  useWarehouseStockSummary,
 } from './queries';
 import {
   DEFAULT_SHORTCUT_PATHS,
+  DEFAULT_WAREHOUSE_SHORTCUT_PATHS,
   MAX_SHORTCUTS,
   readShortcutPaths,
   writeShortcutPaths,
@@ -316,8 +318,26 @@ const StatusCard = ({
   );
 };
 
-const RemainingCard = ({ titleId, locked }: { titleId: string; locked: boolean }) => {
-  const { pending, total, go } = usePopNavigation();
+const STOCK_PATH = '/pop/stock';
+
+interface RemainingEntry {
+  screen: PopScreen;
+  count: number;
+}
+
+const RemainingCard = ({
+  titleId,
+  locked,
+  pending,
+  withHints = false,
+}: {
+  titleId: string;
+  locked: boolean;
+  pending: readonly RemainingEntry[];
+  withHints?: boolean;
+}) => {
+  const { go } = usePopNavigation();
+  const total = pending.reduce((sum, entry) => sum + entry.count, 0);
   const listRef = useRef<HTMLDivElement>(null);
   const fit = useFitRows(listRef, { rowSelector: '.home-row-link' });
   const hasPager = fit.paged >= 1 && pending.length > fit.all;
@@ -346,6 +366,9 @@ const RemainingCard = ({ titleId, locked }: { titleId: string; locked: boolean }
               }}
             >
               <span>{screen.name}</span>
+              {withHints && t.remainingHints[screen.path] !== undefined && (
+                <span className="hint">{t.remainingHints[screen.path]}</span>
+              )}
               <strong>{t.remainingCount(count)}</strong>
               <PuIcon name="chevr" />
             </button>
@@ -365,6 +388,66 @@ const RemainingCard = ({ titleId, locked }: { titleId: string; locked: boolean }
   );
 };
 
+const timeOf = (iso: string): string => {
+  const at = new Date(iso);
+  return `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+};
+
+const StockCard = ({
+  titleId,
+  warehouseId,
+  stockScreen,
+  locked,
+}: {
+  titleId: string;
+  warehouseId: number;
+  stockScreen: PopScreen;
+  locked: boolean;
+}) => {
+  const { go } = usePopNavigation();
+  const stock = useWarehouseStockSummary(warehouseId);
+  const summary = stock.isError ? undefined : stock.data;
+  const figures = [
+    { key: 'items', label: t.stockItems, value: summary && t.stockItemCount(summary.itemCount) },
+    { key: 'lots', label: t.stockLots, value: summary && t.stockLotCount(summary.lotCount) },
+  ];
+
+  return (
+    <PuSection
+      labelId={titleId}
+      title={t.stockTitle}
+      className="home-stock"
+      meta={
+        summary === undefined ? undefined : (
+          <span className="home-hint">{t.stockAsOf(timeOf(summary.asOf))}</span>
+        )
+      }
+    >
+      {stock.isError ? (
+        <PuNote tone="bad">{t.stockFailed}</PuNote>
+      ) : (
+        <div className="home-stock-figs">
+          {figures.map((figure) => (
+            <div key={figure.key} className="home-stock-fig">
+              <small>{figure.label}</small>
+              <strong>{figure.value ?? '–'}</strong>
+            </div>
+          ))}
+        </div>
+      )}
+      <PuButton
+        className="home-stock-open"
+        disabled={locked}
+        onClick={() => {
+          go(stockScreen);
+        }}
+      >
+        {t.stockOpen}
+      </PuButton>
+    </PuSection>
+  );
+};
+
 const LoginHint = () => {
   const [before = '', after = ''] = messages.popChrome.home.greetingLoginHint.split('{login}');
   return (
@@ -378,9 +461,10 @@ const LoginHint = () => {
 
 export const PopHomeScreen = (): ReactNode => {
   const titleId = useId();
-  const { workerNo } = usePopIdentity();
+  const { workerNo, warehouseId = null } = usePopIdentity();
   const session = useWorkerSession();
-  const { access, workCounts, go } = usePopNavigation();
+  const { access, workCounts, pending, tabCount, go } = usePopNavigation();
+  const isWarehouse = warehouseId !== null;
   const navigate = useNavigate();
   const clock = useClock();
   const [pickedPaths, setPickedPaths] = useState<string[] | null>(readShortcutPaths);
@@ -388,11 +472,19 @@ export const PopHomeScreen = (): ReactNode => {
   const workerName =
     session !== null && session.worker.workerNo === workerNo ? session.worker.workerName : null;
   const name = workerName ?? workerNo ?? '';
-  const paths = pickedPaths ?? DEFAULT_SHORTCUT_PATHS;
-  const shortcuts = paths.flatMap((path) => {
-    const screen = access.screens.find((candidate) => candidate.path === path);
-    return screen === undefined ? [] : [screen];
-  });
+  const paths =
+    pickedPaths ?? (isWarehouse ? DEFAULT_WAREHOUSE_SHORTCUT_PATHS : DEFAULT_SHORTCUT_PATHS);
+  const shortcuts = paths
+    .flatMap((path) => {
+      const screen = access.screens.find((candidate) => candidate.path === path);
+      return screen === undefined ? [] : [screen];
+    })
+    .slice(0, MAX_SHORTCUTS);
+  const stockScreen = access.screens.find((screen) => screen.path === STOCK_PATH) ?? null;
+  const warehousePending = access.screens
+    .map((screen) => ({ screen, count: tabCount(screen) }))
+    .filter((entry) => entry.count > 0)
+    .sort((a, b) => b.count - a.count);
   const workStart = access.screens.find((screen) => screen.path === '/pop/work-start') ?? null;
 
   const tilesStyle = {
@@ -420,22 +512,44 @@ export const PopHomeScreen = (): ReactNode => {
         <p>{isLocked ? <LoginHint /> : t.greetingSub}</p>
       </div>
 
-      <div className="home-top">
-        <StatusCard
-          titleId={`${titleId}-status`}
-          onNext={
-            workStart === null || isLocked
-              ? null
-              : (workOrderId, allEquipment, isEmergency) => {
-                  const state: WorkStartEntryState = { workOrderId, allEquipment };
-                  void navigate(isEmergency ? `${workStart.path}?type=emergency` : workStart.path, {
-                    state,
-                  });
-                }
-          }
-        />
-        <RemainingCard titleId={`${titleId}-rem`} locked={isLocked} />
-      </div>
+      {isWarehouse ? (
+        <div className={puCx('home-top', 'is-warehouse', stockScreen === null && 'is-solo')}>
+          <RemainingCard
+            titleId={`${titleId}-rem`}
+            locked={isLocked}
+            pending={warehousePending}
+            withHints
+          />
+          {stockScreen !== null && (
+            <StockCard
+              titleId={`${titleId}-stock`}
+              warehouseId={warehouseId}
+              stockScreen={stockScreen}
+              locked={isLocked}
+            />
+          )}
+        </div>
+      ) : (
+        <div className="home-top">
+          <StatusCard
+            titleId={`${titleId}-status`}
+            onNext={
+              workStart === null || isLocked
+                ? null
+                : (workOrderId, allEquipment, isEmergency) => {
+                    const state: WorkStartEntryState = { workOrderId, allEquipment };
+                    void navigate(
+                      isEmergency ? `${workStart.path}?type=emergency` : workStart.path,
+                      {
+                        state,
+                      },
+                    );
+                  }
+            }
+          />
+          <RemainingCard titleId={`${titleId}-rem`} locked={isLocked} pending={pending} />
+        </div>
+      )}
 
       <PuSection
         labelId={`${titleId}-sc`}

@@ -5,6 +5,7 @@ import { useLocation } from 'react-router';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from '../../patterns/pop-identity';
+import { POP_SCREENS } from '../../patterns/pop-screen-catalog';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { PopHomeScreen } from './screen';
 
@@ -354,5 +355,143 @@ describe('PopHomeScreen — 홈(#291)', () => {
     await user.click(shortcuts().getByRole('button', { name: t.editDone }));
     expect(tileNames()).toEqual(['작업지시 목록', '작업 이력']);
     expect(window.localStorage.getItem('omf.pop.home.shortcuts')).toBeNull();
+  });
+});
+
+const WAREHOUSE_CODES = [
+  'P-01-01',
+  'P-01-02',
+  'P-01-03',
+  'P-06-01',
+  'P-06-02',
+  'P-06-04',
+  'P-04-06',
+];
+
+const setupWarehouse = (codes: readonly string[], calls: URL[] = []) =>
+  renderWithProviders(
+    <PopIdentityProvider
+      value={{ ...UNKNOWN_POP_IDENTITY, workerNo: '2048', plantId: 1001, warehouseId: 31 }}
+    >
+      <PopHomeScreen />
+      <Here />
+    </PopIdentityProvider>,
+    {
+      fetch: createStubFetch([
+        {
+          match: (request) => request.url.endsWith('/app/sessions/current'),
+          respond: () => jsonResponse({ ...SESSION, permissions: codes }),
+        },
+        {
+          match: (request) => new URL(request.url).pathname === '/app/terminal-work-counts',
+          respond: () => jsonResponse({ oqcInspection: 2, workStart: 0 }),
+        },
+        {
+          match: (request) => new URL(request.url).pathname === '/logistics/material-lot-pairs',
+          respond: () =>
+            jsonResponse({
+              items: [],
+              page: { page: 1, size: 1, total: 0 },
+              summary: { unprintedCount: 1 },
+            }),
+        },
+        {
+          match: (request) => new URL(request.url).pathname === '/logistics/split-material-lots',
+          respond: () =>
+            jsonResponse({ items: [], page: { page: 1, size: 1, total: 21 }, unprintedCount: 21 }),
+        },
+        {
+          match: (request) => new URL(request.url).pathname === '/inventory/balances',
+          respond: (request) => {
+            calls.push(new URL(request.url));
+            return jsonResponse({
+              items: [],
+              page: { page: 1, size: 1, total: 12 },
+              summary: {
+                itemCount: 12,
+                lotCount: 48,
+                onHandQty: 0,
+                availableQty: 0,
+                blockedQty: 0,
+                asOf: '2026-12-15T05:02:00Z',
+              },
+            });
+          },
+        },
+        {
+          match: (request) => new URL(request.url).pathname === '/production/work-orders',
+          respond: (request) => {
+            calls.push(new URL(request.url));
+            return jsonResponse({ items: [], page: { page: 1, size: 1, total: 0 } });
+          },
+        },
+      ]),
+      route: '/pop/home',
+    },
+  );
+
+const remainingRows = (): HTMLElement[] =>
+  within(screen.getByRole('region', { name: new RegExp(`^${t.remainingTitle}`, 'u') }))
+    .queryAllByRole('button')
+    .filter((button) => button.classList.contains('home-row-link'));
+
+describe('PopHomeScreen — 창고 단말 홈(점검 2 · 안 A)', () => {
+  it('생산 현황 대신 창고 남은 작업 · 이 창고 재고 · 창고 바로가기를 보인다', async () => {
+    const calls: URL[] = [];
+    setupWarehouse(WAREHOUSE_CODES, calls);
+
+    await waitFor(() => {
+      expect(remainingRows()).toHaveLength(3);
+    });
+    const rows = remainingRows();
+    expect(rows[0]).toHaveTextContent(t.remainingHints['/pop/goods-issue-qr'] ?? '');
+    expect(rows[0]).toHaveTextContent(t.remainingCount(21));
+    expect(rows[1]).toHaveTextContent(t.remainingCount(2));
+    expect(rows[2]).toHaveTextContent(t.remainingHints['/pop/material-lot-label'] ?? '');
+    expect(rows[2]).toHaveTextContent(t.remainingCount(1));
+
+    const stock = screen.getByRole('region', { name: new RegExp(`^${t.stockTitle}`, 'u') });
+    expect(await within(stock).findByText(t.stockItemCount(12))).toBeInTheDocument();
+    expect(within(stock).getByText(t.stockLotCount(48))).toBeInTheDocument();
+    const balance = calls.find((url) => url.pathname === '/inventory/balances');
+    expect(balance?.searchParams.get('warehouseId')).toBe('31');
+    expect(balance?.searchParams.get('groupBy')).toBe('ITEM');
+
+    expect(screen.queryByRole('region', { name: new RegExp(`^${t.statusTitle}`, 'u') })).toBeNull();
+    expect(calls.some((url) => url.pathname === '/production/work-orders')).toBe(false);
+
+    const tiles = within(screen.getByRole('region', { name: t.shortcutsTitle }))
+      .getAllByRole('button')
+      .filter((button) => button.classList.contains('home-tile'));
+    expect(tiles).toHaveLength(6);
+    expect(tiles.map((tile) => tile.querySelector('.name')?.textContent)).toEqual(
+      [
+        '/pop/material-lot-label',
+        '/pop/goods-issue-qr',
+        '/pop/material-return',
+        '/pop/stock',
+        '/pop/location-label',
+        '/pop/label-history',
+      ].map((path) => POP_SCREENS.find((each) => each.path === path)?.name),
+    );
+  });
+
+  it('재고 조회 화면이 없는 창고 단말은 재고 칸 없이 남은 작업만 넓게 보인다', async () => {
+    const calls: URL[] = [];
+    setupWarehouse(['P-01-02', 'P-04-06'], calls);
+
+    await waitFor(() => {
+      expect(remainingRows()).toHaveLength(2);
+    });
+    expect(screen.queryByRole('region', { name: new RegExp(`^${t.stockTitle}`, 'u') })).toBeNull();
+    expect(calls.some((url) => url.pathname === '/inventory/balances')).toBe(false);
+  });
+
+  it('재고 조회 열기를 누르면 재고 조회 화면으로 간다', async () => {
+    const user = userEvent.setup();
+    setupWarehouse(WAREHOUSE_CODES);
+
+    await user.click(await screen.findByRole('button', { name: t.stockOpen }));
+    expect(screen.getByText('지금: /pop/stock')).toBeInTheDocument();
   });
 });
