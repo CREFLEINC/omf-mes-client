@@ -192,7 +192,7 @@ const loaded = () => screen.findByRole('checkbox', { name: t.table.choose(OLD.lo
 const unprintedTab = () => screen.getByRole('tab', { name: new RegExp(t.tabs.unprinted, 'u') });
 
 describe('P-01-02 분할 LOT 라벨', () => {
-  it('Q7 · US2-1 라벨 안 찍은 분할 LOT 이 건수와 함께 오래된 순으로 맨 위에 선다 — 기간 조건 없이 묻는다', async () => {
+  it('Q7 · US2-1 라벨 안 찍은 분할 LOT 이 건수와 함께 최신순으로 나온다 — 기간 조건 없이 묻는다', async () => {
     const { sent } = render();
 
     await loaded();
@@ -200,9 +200,9 @@ describe('P-01-02 분할 LOT 라벨', () => {
     expect(screen.getByText(t.status.failed(1))).toBeTruthy();
     const rows = screen.getAllByRole('checkbox');
     expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([
-      t.table.choose(OLD.lotNo),
-      t.table.choose(FAILED.lotNo),
       t.table.choose(NEW.lotNo),
+      t.table.choose(FAILED.lotNo),
+      t.table.choose(OLD.lotNo),
     ]);
     expect(screen.getAllByTitle(NEW.parentLot!.lotNo).length).toBeGreaterThan(0);
     const list = sent.find((each) => each.search.get('labelState') === 'UNPRINTED');
