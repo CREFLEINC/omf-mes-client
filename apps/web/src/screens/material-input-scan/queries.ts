@@ -4,6 +4,7 @@ import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { popWorkStepKeys } from '../../patterns/pop-production-tabs';
 import { runRequest } from '../../patterns/request';
 import { toReceiptLineView, toReceiptView, type ReceiptLineView, type ReceiptView } from './types';
 
@@ -283,6 +284,9 @@ export const useCancelConsumption = () => {
       });
       void queryClient.invalidateQueries({
         queryKey: materialInputScanKeys.issuedLots(input.workOrderId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: popWorkStepKeys.issuedLots(input.workOrderId),
       });
     },
   });

@@ -430,7 +430,7 @@ export const workOrderClose = {
     reconcileBlockers: {
       mismatchTitle: '자재 수량이 실적과 맞지 않습니다',
       mismatchDetail:
-        '남은 자재는 현장 반납이나 사용 후 폐기로, 모자란 자재는 채움으로 수량을 맞춰 주세요.',
+        '남은 자재는 창고 반납 입고나 현장 반납, 사용 후 폐기로, 모자란 자재는 채움으로 수량을 맞춰 주세요.',
       unconvertible: (item: string): string =>
         `품목 ${item}의 BOM 단위를 재고 단위로 환산할 수 없습니다. 품목 단위 환산을 먼저 등록해 주세요.`,
       inputTitle: '투입 확인되지 않은 자재 LOT 이 있습니다',
@@ -482,8 +482,9 @@ export const workOrderClose = {
       checkRow: (kind: string, lot: string): string => `${lot} ${kind} 선택`,
       leftoverTitle: '남음',
       leftover: (itemCode: string, qty: string, lotCount: number): string =>
-        `${itemCode} 남음 ${qty} · 현장 남은 자재 미처리 ${String(lotCount)}`, // ui-check-ignore: C-13 서버 조정안 문구
-      leftoverNote: '남은 자재는 위 LOT 줄에서 현장 반납이나 사용 후 폐기로 처리합니다.',
+        `${itemCode} 남음 ${qty} · 반납 입고 전 LOT ${String(lotCount)}`, // ui-check-ignore: C-13 서버 조정안 문구
+      leftoverNote:
+        '창고로 돌려보낸 자재는 창고 PDA 반납 입고에서 받아야 정산에 반영됩니다. 창고로 보내지 않는 자재는 위 LOT 줄에서 현장 반납이나 사용 후 폐기로 처리합니다.',
       apply: '조정안 적용',
       applyCount: (count: number): string => `${String(count)}건`,
       applying: '적용하는 중',

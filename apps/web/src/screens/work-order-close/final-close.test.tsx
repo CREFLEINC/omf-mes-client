@@ -921,13 +921,21 @@ describe('W-02-05 최종 마감 조정안', () => {
 });
 
 describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
-  it('017-US4-5 「자재 정산 전」은 마감만 체크했을 때 「조건 더보기」의 자재 정산 칸, 조회는 CLOSED + finalized=false, 목록 제목·칩', async () => {
+  it('017-US4-5 처음 조건은 진행·중단·마감(자재 정산 전), 마감만 체크하면 조회는 CLOSED + finalized=false, 목록 제목·칩', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     render(api);
     await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
+    const first = api.urls.find((url) => url.pathname === '/production/work-orders');
+    expect(first?.searchParams.get('statusCode')).toBe('IN_PROGRESS,SUSPENDED,CLOSED');
+    expect(first?.searchParams.get('finalized')).toBe('false');
+    expect(
+      screen.getByRole('button', {
+        name: messages.common.filterMore.remove(t.filter.chipSettlement(t.filter.notFinalized)),
+      }),
+    ).toBeVisible();
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    expect(screen.getByRole('combobox', { name: t.filter.settlement })).toBeDisabled();
+    expect(screen.getByRole('combobox', { name: t.filter.settlement })).toBeEnabled();
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.close }));
     await pickSettlement(user, f.chips.notFinalized);
     await user.click(screen.getByRole('button', { name: t.filter.search }));
@@ -975,7 +983,7 @@ describe('W-02-05 최종 마감 화면 — 017 흐름', () => {
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     await screen.findByRole('button', { name: t.status.sessions.recheck });
     expect(screen.getByRole('button', { name: t.confirm.confirm })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: /자재 정산/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: f.action })).not.toBeInTheDocument();
   });
 });
 

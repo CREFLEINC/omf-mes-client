@@ -3,6 +3,7 @@ import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import type { MasterDataPlant } from '../../patterns/master-data-plant';
 import { runRequest } from '../../patterns/request';
 import type { Candidate, WorkRecordDetail, WorkRecordLot } from './forward-contract';
 import type { View } from './types';
@@ -17,6 +18,7 @@ export const workRecordKeys = {
   lists: [...ROOT, 'list'] as const,
   list: (view: View, plantId: number, from: string, to: string) =>
     [...ROOT, 'list', view, plantId, from, to] as const,
+  finalizePending: (plantId: number) => [...ROOT, 'finalize-pending', plantId] as const,
   detail: (inboundLotId: number) => [...ROOT, 'detail', inboundLotId] as const,
   candidates: (inboundLotId: number) => [...ROOT, 'candidates', inboundLotId] as const,
 };
@@ -33,10 +35,11 @@ export const invalidateInboundSiblings = (queryClient: QueryClient): void => {
   for (const queryKey of SIBLING_KEYS) void queryClient.invalidateQueries({ queryKey });
 };
 
-export const usePlants = (): UseQueryResult<Plant[]> => {
+export const usePlants = (enabled = true): UseQueryResult<Plant[]> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: workRecordKeys.plants,
+    enabled,
     queryFn: async () =>
       (
         await fetchAllPages((page, size) =>
@@ -48,6 +51,15 @@ export const usePlants = (): UseQueryResult<Plant[]> => {
         .filter((plant) => plant.isActive)
         .sort((left, right) => left.plantCode.localeCompare(right.plantCode)),
   });
+};
+
+export const workRecordPlantIdOf = (
+  scoped: Pick<MasterDataPlant, 'isChecking' | 'plantId'>,
+  plants: readonly Plant[] | undefined,
+): number | null => {
+  if (scoped.isChecking) return null;
+  if (scoped.plantId !== '') return Number(scoped.plantId);
+  return plants?.[0]?.plantId ?? null;
 };
 
 export const viewQuery = (

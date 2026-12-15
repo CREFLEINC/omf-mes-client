@@ -653,11 +653,11 @@ describe('WorkOrderCloseCandidateScreen', () => {
     renderWithProviders(<View />, { fetch: api.fetch });
     await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
     await user.click(screen.getByRole('checkbox', { name: '진행' }));
-    await user.click(screen.getByRole('checkbox', { name: '마감' }));
     await user.click(screen.getByRole('button', { name: t.filter.search }));
     await waitFor(() =>
       expect(candidateUrls(api.urls).at(-1)?.searchParams.get('statusCode')).toBe('CLOSED'),
     );
+    expect(candidateUrls(api.urls).at(-1)?.searchParams.get('finalized')).toBe('false');
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     const daily = await screen.findByRole('region', { name: t.dailyResults.pane });
     expect(await within(daily).findByText('2026-10-20')).toBeVisible();
@@ -1041,7 +1041,8 @@ describe('WorkOrderCloseCandidateScreen', () => {
     api.releaseStatus();
     expect(await screen.findByRole('button', { name: 'SYN-WO-701 선택' })).toBeVisible();
     const first = candidateUrls(api.urls)[0]!;
-    expect(first.searchParams.get('statusCode')).toBe('IN_PROGRESS,SUSPENDED');
+    expect(first.searchParams.get('statusCode')).toBe('IN_PROGRESS,SUSPENDED,CLOSED');
+    expect(first.searchParams.get('finalized')).toBe('false');
     expect(first.searchParams.has('completionJudgmentCode')).toBe(false);
     expect(first.searchParams.get('page')).toBe('1');
     expect(api.urls.filter((url) => url.pathname === '/mdm/items/910001')).toHaveLength(1);
@@ -1089,7 +1090,8 @@ describe('WorkOrderCloseCandidateScreen', () => {
     } else {
       expect(await screen.findByRole('button', { name: 'SYN-WO-701 선택' })).toBeVisible();
       const request = candidateUrls(api.urls)[0]!;
-      expect(request.searchParams.get('statusCode')).toBe('IN_PROGRESS,SUSPENDED');
+      expect(request.searchParams.get('statusCode')).toBe('IN_PROGRESS,SUSPENDED,CLOSED');
+      expect(request.searchParams.get('finalized')).toBe('false');
     }
   });
 

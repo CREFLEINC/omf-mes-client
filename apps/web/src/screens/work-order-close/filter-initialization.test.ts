@@ -39,7 +39,9 @@ describe('toWorkOrderCloseFilterInitialization', () => {
 
     expectTypeOf<Checking['initialFilters']['statusCode']>().toEqualTypeOf<''>();
     expectTypeOf<Unavailable['initialFilters']['statusCode']>().toEqualTypeOf<''>();
-    expectTypeOf<Ready['initialFilters']['statusCode']>().toEqualTypeOf<'IN_PROGRESS,SUSPENDED'>();
+    expectTypeOf<
+      Ready['initialFilters']['statusCode']
+    >().toEqualTypeOf<'IN_PROGRESS,SUSPENDED,CLOSED:NOT_FINALIZED'>();
   });
 
   it('prioritizes an error over loading and stale, truncated IN_PROGRESS data', () => {
@@ -117,7 +119,7 @@ describe('toWorkOrderCloseFilterInitialization', () => {
       ),
     ).toEqual({
       kind: 'READY',
-      initialFilters: { ...emptyFilters, statusCode: 'IN_PROGRESS,SUSPENDED' },
+      initialFilters: { ...emptyFilters, statusCode: 'IN_PROGRESS,SUSPENDED,CLOSED:NOT_FINALIZED' },
       canLoadCandidates: true,
       statusUnavailableReason: null,
     });

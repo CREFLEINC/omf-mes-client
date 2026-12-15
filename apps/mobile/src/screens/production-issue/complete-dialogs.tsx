@@ -136,11 +136,13 @@ export const UnpickedSheet = ({
                 <b>{`${group.itemCode} ${group.itemName}`}</b>
                 <span className="pissue__muted">
                   {t.itemSum(
-                    qtyText(group.requested),
-                    qtyText(group.issued),
-                    qtyText(group.excess),
+                    qtyText(group.requested, group.uomCode),
+                    qtyText(group.issued, group.uomCode),
+                    qtyText(group.excess, group.uomCode),
                   )}
-                  {group.shortage > 0 ? `, ${t.shortage(qtyText(group.shortage))}` : ''}
+                  {group.shortage > 0
+                    ? `, ${t.shortage(qtyText(group.shortage, group.uomCode))}`
+                    : ''}
                 </span>
               </span>
             </button>
@@ -205,11 +207,11 @@ export const PickedSheet = ({
         <p key={group.itemId} className="pissue__note">
           {t.pickedItem(
             group.itemName === '' ? group.itemCode : group.itemName,
-            qtyText(group.requested),
-            qtyText(group.issued),
-            qtyText(group.excess),
+            qtyText(group.requested, group.uomCode),
+            qtyText(group.issued, group.uomCode),
+            qtyText(group.excess, group.uomCode),
           )}
-          {group.shortage > 0 ? `, ${t.shortage(qtyText(group.shortage))}` : ''}
+          {group.shortage > 0 ? `, ${t.shortage(qtyText(group.shortage, group.uomCode))}` : ''}
         </p>
       ))}
       {dropped.map((lotNo) => (

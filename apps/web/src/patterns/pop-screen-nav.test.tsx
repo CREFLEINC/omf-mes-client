@@ -266,6 +266,32 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(screen.getByText('지금: /pop/work-start')).toBeInTheDocument();
   });
 
+  it('실적 탭 칩은 W/O 진척을 받아 양품 누계를 보인다', async () => {
+    setup({
+      session: { ...SESSION, permissions: ['P-02-01', 'P-02-03', 'P-02-04'] },
+      route: '/pop/production-result?workOrderId=7804',
+      extra: [
+        {
+          match: (request) => new URL(request.url).pathname === '/production/work-orders/7804',
+          respond: (request) =>
+            jsonResponse({
+              workOrderId: 7804,
+              workOrderNo: 'WO-SYN-7804',
+              orderQty: 250,
+              ...(new URL(request.url).searchParams.get('withProgress') === 'true'
+                ? { progress: { goodQty: 250 } }
+                : {}),
+            }),
+        },
+      ],
+    });
+
+    const tabs = await screen.findByRole('tablist', {
+      name: messages.popChrome.workSteps.tabs.label,
+    });
+    expect(await within(tabs).findByRole('tab', { name: /250\/250/u })).toBeInTheDocument();
+  });
+
   it('작업지시를 고르기 전(작업 지시 목록)에는 다음 단계와 작업 중 화면 버튼이 잠긴다', async () => {
     setup({
       session: { ...SESSION, permissions: ['P-02-01', 'P-02-03', 'P-02-04', 'P-02-10'] },

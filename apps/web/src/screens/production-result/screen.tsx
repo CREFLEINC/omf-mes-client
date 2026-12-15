@@ -42,7 +42,7 @@ import {
   type PuTone,
 } from '../../patterns/pop-uniform';
 import { usePopWorkerEntry } from '../../patterns/pop-worker-entry';
-import { isPurgeTab } from '../../patterns/pop-production-tabs';
+import { isPurgeTab, popWorkStepKeys } from '../../patterns/pop-production-tabs';
 import { isLeftoverStep, leftoverStepUrl, workOrderIdOf } from '../../patterns/pop-work-steps';
 import { LeftoverMaterialStep } from '../pop-field-return/leftover-step';
 import { PurgeScreen } from './purge/purge-screen';
@@ -240,6 +240,11 @@ const ProductionWorkScreen = () => {
   const identity = usePopIdentity();
   const workOrder = useWorkOrder(entry.workOrderId);
   const refetchWorkOrder = workOrder.refetch;
+  const workOrderUpdatedAt = workOrder.dataUpdatedAt;
+  useEffect(() => {
+    if (entry.workOrderId === null || workOrderUpdatedAt === 0) return;
+    void queryClient.invalidateQueries({ queryKey: popWorkStepKeys.workOrder(entry.workOrderId) });
+  }, [entry.workOrderId, queryClient, workOrderUpdatedAt]);
   const currentLot = useCurrentLot(entry.workOrderId);
   const item = useItem(currentLot.data?.itemId ?? workOrder.data?.itemId ?? null);
   const lotPrinters = usePrinters('PRODUCTION_LOT_LABEL');
@@ -1229,7 +1234,7 @@ const ProductionWorkScreen = () => {
           workerNo: entry.workerNo,
         });
 
-  const inputStepText = (): string | null => {
+  const inputStepText = (withPrinter: boolean): string | null => {
     const next = t.flow.next;
     const gate =
       gateText(gates.input, t.gate.denied) ??
@@ -1239,7 +1244,10 @@ const ProductionWorkScreen = () => {
     if (parsedQty === null || parsedQty <= 0) return null;
     if (defectTodo !== undefined) return defectTodo;
     if (lotPrinters.isPending) return null;
-    if (lotPrinter === null) return null;
+    if (lotPrinter === null) {
+      if (!withPrinter) return null;
+      return lotPrinters.isError ? next.printerUnknown : next.printer;
+    }
     if (!lotPrint.isShellAvailable) return next.shell;
     if (isTagTarget === null) return item.isError ? next.tagUnknown : null;
     if (!hasTagCountMatch || !hasTagDocuments) return next.tag;
@@ -1258,7 +1266,7 @@ const ProductionWorkScreen = () => {
     if (currentLot.isError) return t.flow.currentLot.loadFailed;
     if (currentLot.data === undefined) return null;
     if (isCloseMode) {
-      const outputReason = lot !== null && !canOutput ? inputStepText() : null;
+      const outputReason = lot !== null && !canOutput ? inputStepText(false) : null;
       const reasons = [closeBlock, outputReason].filter((text): text is string => text !== null);
 
       return reasons.length === 0 ? null : reasons.join('. ');
@@ -1285,7 +1293,7 @@ const ProductionWorkScreen = () => {
       }
     }
 
-    return inputStepText();
+    return inputStepText(true);
   })();
 
   const nextTone: PuTone = currentLot.isError

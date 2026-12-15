@@ -958,8 +958,7 @@ describe('ProductionFlowScreen', () => {
 
   it('상세가 늦게 닿아도 이미 적용된 양품 누계가 초기수량에 덮이지 않는다', async () => {
     const writes: Request[] = [];
-    let releaseDetail = (): void => {
-    };
+    let releaseDetail = (): void => {};
     const detailArrived = new Promise<void>((resolve) => {
       releaseDetail = (): void => {
         resolve();
@@ -1723,6 +1722,22 @@ describe('ProductionFlowScreen — 잔여수량 초과', () => {
     expect(screen.getAllByTitle(t.flow.work.printerNone)).toHaveLength(1);
     expect(screen.queryByText(t.flow.work.printerNone)).not.toBeInTheDocument();
     expect(output).not.toHaveAccessibleDescription();
+  });
+
+  it('LOT 라벨 프린터가 없으면 실적 [확인]이 잠기고 남은 일이 프린터 연결을 말한다', async () => {
+    renderScreen(
+      [],
+      [
+        {
+          match: (request) => pathOf(request) === '/app/printers',
+          respond: () => jsonResponse({ items: [] }),
+        },
+      ],
+    );
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toHaveAccessibleDescription(t.flow.next.printer));
+    expect(output).toBeDisabled();
   });
 
   it('저장 뒤 판정이 초과면 「초과 달성 n」 칩으로 말하고 초과 안내는 내지 않는다', async () => {
@@ -4143,11 +4158,7 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
       within(bar())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual([
-      t.flow.correction.button,
-      t.flow.woClose.button,
-      CONFIRM,
-    ]);
+    ).toEqual([t.flow.correction.button, t.flow.woClose.button, CONFIRM]);
     const lotPane = await findLotPane();
     expect(within(lotPane).queryByRole('button', { name: t.flow.woClose.button })).toBeNull();
   });

@@ -317,7 +317,7 @@ describe('WorkOrderCloseFilterBar', () => {
     );
   });
 
-  it('자재 정산은 마감 하나만 체크했을 때 고르고, 다른 상태를 체크하면 풀린다 · 칩 ×는 마감만 남긴다', async () => {
+  it('자재 정산 「정산 전」은 마감을 체크하면 다른 상태와 함께 고르고, 「소모 불일치」는 마감 하나만일 때 · 칩 ×는 체크한 상태를 남긴다', async () => {
     const user = userEvent.setup();
     const options = [...statusOptions, { value: 'CLOSED', label: 'Closed' }];
     const { onSearch, unmount } = renderBar({ statusOptions: options });
@@ -329,6 +329,7 @@ describe('WorkOrderCloseFilterBar', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Closed' }));
     expect(settlement).toBeEnabled();
     await user.click(settlement);
+    expect(screen.getByRole('option', { name: t.consumptionMismatch })).toBeInTheDocument();
     await user.click(screen.getByRole('option', { name: t.notFinalized }));
     await user.click(screen.getByRole('button', { name: t.search }));
     expect(onSearch).toHaveBeenLastCalledWith(
@@ -336,11 +337,19 @@ describe('WorkOrderCloseFilterBar', () => {
     );
 
     await user.click(screen.getByRole('checkbox', { name: 'Hold' }));
-    expect(settlement).toBeDisabled();
+    expect(settlement).toBeEnabled();
     await user.click(screen.getByRole('button', { name: t.search }));
     expect(onSearch).toHaveBeenLastCalledWith(
-      expect.objectContaining({ statusCode: 'HOLD,CLOSED' }),
+      expect.objectContaining({ statusCode: 'HOLD,CLOSED:NOT_FINALIZED' }),
     );
+    await user.click(settlement);
+    expect(screen.queryByRole('option', { name: t.consumptionMismatch })).toBeNull();
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByRole('checkbox', { name: 'Closed' }));
+    expect(settlement).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: t.search }));
+    expect(onSearch).toHaveBeenLastCalledWith(expect.objectContaining({ statusCode: 'HOLD' }));
     unmount();
 
     const second = renderBar({
@@ -349,10 +358,23 @@ describe('WorkOrderCloseFilterBar', () => {
     });
     expect(screen.getByRole('checkbox', { name: 'Closed' })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: 'Ready' })).not.toBeChecked();
-    const chip = t.chipSettlement(t.consumptionMismatch);
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.remove(chip) }));
+    await user.click(screen.getByRole('checkbox', { name: 'Hold' }));
+    await user.click(screen.getByRole('button', { name: t.search }));
     expect(second.onSearch).toHaveBeenLastCalledWith(
-      expect.objectContaining({ statusCode: 'CLOSED' }),
+      expect.objectContaining({ statusCode: 'HOLD,CLOSED' }),
+    );
+    second.unmount();
+
+    const third = renderBar({
+      statusOptions: options,
+      appliedFilters: { ...applied, statusCode: 'HOLD,CLOSED:NOT_FINALIZED' },
+    });
+    expect(screen.getByRole('checkbox', { name: 'Hold' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Closed' })).toBeChecked();
+    const chip = t.chipSettlement(t.notFinalized);
+    await user.click(screen.getByRole('button', { name: messages.common.filterMore.remove(chip) }));
+    expect(third.onSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ statusCode: 'HOLD,CLOSED' }),
     );
   });
 });

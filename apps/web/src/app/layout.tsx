@@ -36,6 +36,10 @@ import {
 } from './inbox-pending';
 import { HubTabs } from './hub-tabs';
 import {
+  INBOUND_WORK_RECORD_PATH,
+  useInboundFinalizePendingCount,
+} from './inbound-finalize-pending';
+import {
   IQC_PATH,
   OQC_PATH,
   PQC_PATH,
@@ -282,6 +286,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
     count !== undefined && count > 0 ? (
       <Badge count={count} max={9} aria-label={label(count)} />
     ) : null;
+  const finalizePendingCount = useInboundFinalizePendingCount(
+    access.allows(INBOUND_WORK_RECORD_PATH),
+  );
   const tabBadgeOf = (path: string): ReactNode =>
     path === IQC_PATH
       ? iqcBadge
@@ -289,7 +296,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         ? pendingBadge(pqcCount, t.pqcPending)
         : path === OQC_PATH
           ? pendingBadge(oqcCount, t.oqcPending)
-          : null;
+          : path === INBOUND_WORK_RECORD_PATH
+            ? pendingBadge(finalizePendingCount, t.inboundFinalizePending)
+            : null;
   const hubCount = (iqcCount ?? 0) + (pqcCount ?? 0) + (oqcCount ?? 0);
   const hubBadge = pendingBadge(hubCount, t.inspectionPending);
   const approvalCount = useApprovalPendingCount(access.allows(APPROVAL_INBOX_PATH));

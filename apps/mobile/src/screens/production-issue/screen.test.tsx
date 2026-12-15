@@ -562,7 +562,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     await scan(user, 'ML-C');
 
     expect(await screen.findByText(t.order.pickedTitle('ML-C', '80 EA'))).toBeTruthy();
-    expect(screen.getByText(t.order.pickedFull('커버 플레이트', '30'))).toBeTruthy();
+    expect(screen.getByText(t.order.pickedFull('커버 플레이트', '30 EA'))).toBeTruthy();
     expect(lotLine('ML-C')?.getAttribute('data-picked')).toBe('true');
     expect(summaryRow('RM-1020')).toEqual([
       'RM-1020',
@@ -664,7 +664,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     const sheet = await screen.findByRole('dialog', { name: t.complete.title });
     expect(within(sheet).getByText(t.complete.warn)).toBeTruthy();
     expect(within(sheet).getByText(t.complete.counts(2, 4))).toBeTruthy();
-    expect(within(sheet).getByText(t.complete.itemSum('150', '200', '50'))).toBeTruthy();
+    expect(within(sheet).getByText(t.complete.itemSum('150 EA', '200 EA', '50 EA'))).toBeTruthy();
     expect(
       within(within(sheet).getByRole('list', { name: 'RM-1020' })).getAllByRole('listitem'),
     ).toHaveLength(2);
@@ -740,7 +740,7 @@ describe('M-01-16 생산창고 출고 — 출고 완료', () => {
     expect(within(sheet).queryByText(t.complete.warn)).toBeNull();
     expect(within(sheet).getByText(t.complete.pickedLots(4))).toBeTruthy();
     expect(
-      within(sheet).getByText(t.complete.pickedItem('커버 플레이트', '150', '180', '30')),
+      within(sheet).getByText(t.complete.pickedItem('커버 플레이트', '150 EA', '180 EA', '30 EA')),
     ).toBeTruthy();
 
     await user.click(within(sheet).getByRole('button', { name: t.complete.issue }));

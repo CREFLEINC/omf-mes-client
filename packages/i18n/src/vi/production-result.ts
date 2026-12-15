@@ -53,6 +53,10 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       completing: 'Đang đóng LOT',
       completed: 'Đang tải LOT kế tiếp',
       shell: 'Không xác nhận được đường in của chương trình POP. Vui lòng báo quản trị viên',
+      printer:
+        'Máy trạm này chưa được kết nối máy in nhãn LOT nên không thể xác nhận kết quả. Vui lòng báo quản trị viên',
+      printerUnknown:
+        'Không kiểm tra được máy in nhãn LOT. Vui lòng kiểm tra kết nối rồi mở lại màn hình',
       tagUnknown:
         'Không xác nhận được có cần thẻ nhận diện hay không. Vui lòng kiểm tra kết nối rồi mở lại màn hình',
       tag: 'Phải in đủ thẻ nhận diện mới in được nhãn LOT. Vui lòng báo quản trị viên',

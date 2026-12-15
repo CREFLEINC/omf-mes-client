@@ -16,6 +16,7 @@ import {
 } from './final-close-model';
 import {
   canFilterByJudgment,
+  canPickConsumptionMismatch,
   canPickSettlement,
   joinStatusFilter,
   splitStatusFilter,
@@ -274,7 +275,9 @@ export const WorkOrderCloseFilterBar = ({
               options={[
                 { value: '', label: t.all },
                 { value: NOT_FINALIZED_STATUS_FILTER, label: t.notFinalized },
-                { value: CONSUMPTION_MISMATCH_STATUS_FILTER, label: t.consumptionMismatch },
+                ...(canPickConsumptionMismatch(checkedCodes)
+                  ? [{ value: CONSUMPTION_MISMATCH_STATUS_FILTER, label: t.consumptionMismatch }]
+                  : []),
               ]}
               value={settlementEnabled ? settlement : ''}
               onChange={(value) =>
@@ -298,7 +301,10 @@ export const WorkOrderCloseFilterBar = ({
         onRemove={(key) =>
           onSearch(
             key === 'settlement'
-              ? { ...appliedFilters, statusCode: joinStatusFilter(['CLOSED'], '') }
+              ? {
+                  ...appliedFilters,
+                  statusCode: joinStatusFilter(splitStatusFilter(statusCode).codes, ''),
+                }
               : { ...appliedFilters, judgmentCode: '' },
           )
         }

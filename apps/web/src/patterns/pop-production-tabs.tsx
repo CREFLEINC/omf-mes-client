@@ -48,18 +48,29 @@ export const isProductionTabPath = (pathname: string, search: string): boolean =
 
 const STALE_MS = 30_000;
 
-const useResultStatus = (workOrderId: number): string | null => {
+export const popWorkStepKeys = {
+  all: ['pop-work-steps'] as const,
+  workOrder: (workOrderId: number | null) => ['pop-work-steps', 'work-order', workOrderId] as const,
+  issuedLots: (workOrderId: number) => ['pop-work-steps', 'issued-lots', workOrderId] as const,
+};
+
+export const useStepWorkOrderQuery = (workOrderId: number | null) => {
   const { client } = useApiClient();
-  const query = useQuery({
-    queryKey: ['pop-work-steps', 'work-order', workOrderId],
+  return useQuery({
+    queryKey: popWorkStepKeys.workOrder(workOrderId),
+    enabled: workOrderId !== null,
     staleTime: 60_000,
     queryFn: () =>
       runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}', {
-          params: { path: { workOrderId } },
+          params: { path: { workOrderId: workOrderId ?? 0 }, query: { withProgress: true } },
         }),
       ),
   });
+};
+
+const useResultStatus = (workOrderId: number): string | null => {
+  const query = useStepWorkOrderQuery(workOrderId);
   const data = query.data;
   if (data === undefined || typeof data.orderQty !== 'number') return null;
   const good = data.progress?.goodQty ?? 0;
@@ -69,7 +80,7 @@ const useResultStatus = (workOrderId: number): string | null => {
 const useInputStatus = (workOrderId: number): { text: string; isShort: boolean } | null => {
   const { client } = useApiClient();
   const query = useQuery({
-    queryKey: ['pop-work-steps', 'issued-lots', workOrderId],
+    queryKey: popWorkStepKeys.issuedLots(workOrderId),
     staleTime: STALE_MS,
     queryFn: () =>
       runRequest(() =>
