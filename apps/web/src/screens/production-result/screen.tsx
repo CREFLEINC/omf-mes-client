@@ -522,11 +522,7 @@ const ProductionWorkScreen = () => {
   const handleCompleteFailureRef = useRef(handleCompleteFailure);
   handleCompleteFailureRef.current = handleCompleteFailure;
 
-  const openSession = useOpenWorkSession(
-    entry.workOrderId,
-    identity.terminalId,
-    identity.equipment?.equipmentId ?? null,
-  );
+  const openSession = useOpenWorkSession(entry.workOrderId, identity.terminalId);
   const [sessionPhase, setSessionPhase] = useState<SessionPhase>('idle');
 
   const sessionEnd = useWorkSessionEnd({

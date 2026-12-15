@@ -1,4 +1,5 @@
 import { usePopProcessGate } from '../../patterns/pop-process-gate';
+import { PRODUCTION_TAB_PATHS } from '../../patterns/pop-production-tabs';
 
 export type StartGateVerdict = 'allowed' | 'denied' | 'unavailable' | 'unidentified' | 'checking';
 
@@ -15,3 +16,12 @@ export const useStartGate = (terminalId: number | null, processId: number | null
 
 export const useCanCloseHere = (terminalId: number | null, processId: number | null): boolean =>
   usePopProcessGate({ terminalId, processId, flag: 'canCloseWorkOrder' }).verdict === 'allowed';
+
+export const useWorkStepPath = (terminalId: number | null, processId: number | null): string => {
+  const result = usePopProcessGate({ terminalId, processId, flag: 'canInputResult' }).verdict;
+  const input = usePopProcessGate({ terminalId, processId, flag: 'canInputMaterial' }).verdict;
+
+  return result === 'denied' && input === 'allowed'
+    ? PRODUCTION_TAB_PATHS.input
+    : PRODUCTION_TAB_PATHS.result;
+};

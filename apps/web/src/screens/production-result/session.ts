@@ -15,8 +15,6 @@ export const workSessionKeys = {
     ['production-flow', 'work-session', workOrderId, terminalId] as const,
 };
 
-export const OPEN_SESSION_REFRESH_MS = 10_000;
-
 export type EndVerdict = 'wait' | 'send' | 'denied' | 'unknown' | 'none';
 
 export interface EndDecision {
@@ -63,30 +61,6 @@ export const pickOwnOpenSession = (
   );
 };
 
-const sharesEquipment = (session: WorkSession, equipmentId: number | null): boolean =>
-  session.equipmentId === undefined ||
-  session.equipmentId === null ||
-  session.equipmentId === equipmentId;
-
-export const pickAttachableSession = (
-  items: readonly WorkSession[],
-  terminalId: number,
-  equipmentId: number | null,
-): WorkSession | null => {
-  const own = pickOwnOpenSession(items, terminalId);
-  if (own !== null) return own;
-
-  const shared = items.filter(
-    (session) => isOpen(session) && isRunning(session) && sharesEquipment(session, equipmentId),
-  );
-
-  return (
-    [...shared].sort(
-      (left, right) => Date.parse(right.startedAt) - Date.parse(left.startedAt),
-    )[0] ?? null
-  );
-};
-
 export const pickSessionToEnd = (
   items: readonly WorkSession[],
   terminalId: number,
@@ -113,7 +87,6 @@ export const fetchOpenSession = async (
   client: Client,
   workOrderId: number,
   terminalId: number,
-  equipmentId: number | null,
 ): Promise<OpenSessionAnswer> => {
   const data = await runRequest(() =>
     client.GET('/production/work-sessions', {
@@ -122,7 +95,7 @@ export const fetchOpenSession = async (
   );
 
   return {
-    session: pickAttachableSession(data.items, terminalId, equipmentId),
+    session: pickOwnOpenSession(data.items, terminalId),
     endTarget: pickSessionToEnd(data.items, terminalId),
     isAbsent: !data.items.some(isOpen),
   };
@@ -139,7 +112,6 @@ export interface OpenWorkSession {
 export const useOpenWorkSession = (
   workOrderId: number | null,
   terminalId: number | null,
-  equipmentId: number | null,
 ): OpenWorkSession => {
   const { client } = useApiClient();
 
@@ -153,9 +125,8 @@ export const useOpenWorkSession = (
         throw new Error('작업지시와 단말을 모르면 세션을 조회하지 않습니다.');
       }
 
-      return fetchOpenSession(client, workOrderId, terminalId, equipmentId);
+      return fetchOpenSession(client, workOrderId, terminalId);
     },
-    refetchInterval: OPEN_SESSION_REFRESH_MS,
   });
 
   return {

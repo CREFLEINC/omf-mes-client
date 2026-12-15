@@ -260,61 +260,30 @@ describe('fetchOpenSession', () => {
 
   it('단말로 좁혀 묻지 않는다', async () => {
     const { client, queries } = clientWith([]);
-    await fetchOpenSession(client, 701, 10, 5);
+    await fetchOpenSession(client, 701, 10);
     expect(queries[0]).toEqual({ workOrderId: 701, open: true, size: 100 });
   });
 
   it('열린 세션이 하나도 없을 때만 «없다»다', async () => {
-    expect(await fetchOpenSession(clientWith([]).client, 701, 10, 5)).toEqual({
+    expect(await fetchOpenSession(clientWith([]).client, 701, 10)).toEqual({
       session: null,
       endTarget: null,
       isAbsent: true,
     });
   });
 
-  it('옆 단말이 연 설비 없는 작업에 실적을 붙이고, 진행 중이면 자동 종료 대상이다 (#381)', async () => {
-    const answer = await fetchOpenSession(clientWith([row(99, 'RUNNING')]).client, 701, 10, 5);
-    expect(answer).toMatchObject({ isAbsent: false });
-    expect(answer.session?.workSessionId).toBe(990);
+  it('옆 단말 세션이 열려 있으면 «없다»가 아니고, 진행 중이면 자동 종료 대상이다 (#381)', async () => {
+    const answer = await fetchOpenSession(clientWith([row(99, 'RUNNING')]).client, 701, 10);
+    expect(answer).toMatchObject({ session: null, isAbsent: false });
     expect(answer.endTarget?.workSessionId).toBe(990);
   });
 
-  it('옆 단말이 다른 설비로 연 작업에는 실적을 붙이지 않는다', async () => {
-    const answer = await fetchOpenSession(
-      clientWith([{ ...row(99, 'RUNNING'), equipmentId: 6 }]).client,
-      701,
-      10,
-      5,
-    );
-    expect(answer).toMatchObject({ session: null, isAbsent: false });
-  });
-
-  it('옆 단말이 같은 설비로 연 작업에는 실적을 붙인다', async () => {
-    const answer = await fetchOpenSession(
-      clientWith([{ ...row(99, 'RUNNING'), equipmentId: 5 }]).client,
-      701,
-      10,
-      5,
-    );
-    expect(answer.session?.workSessionId).toBe(990);
-  });
-
-  it('설비 없는 단말은 설비가 있는 남의 작업에 붙지 않는다', async () => {
-    const answer = await fetchOpenSession(
-      clientWith([{ ...row(99, 'RUNNING'), equipmentId: 6 }]).client,
-      701,
-      10,
-      null,
-    );
-    expect(answer.session).toBeNull();
-  });
-
   it('이 단말 세션이 중단 중이면 닫지 않고 «없다»도 아니다', async () => {
-    const answer = await fetchOpenSession(clientWith([row(10, 'STOPPED')]).client, 701, 10, 5);
+    const answer = await fetchOpenSession(clientWith([row(10, 'STOPPED')]).client, 701, 10);
     expect(answer).toEqual({ session: null, endTarget: null, isAbsent: false });
   });
 
   it('조회가 실패하면 답을 주지 않는다(던진다)', async () => {
-    await expect(fetchOpenSession(clientWith(null).client, 701, 10, 5)).rejects.toThrow();
+    await expect(fetchOpenSession(clientWith(null).client, 701, 10)).rejects.toThrow();
   });
 });
