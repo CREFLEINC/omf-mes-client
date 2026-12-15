@@ -222,6 +222,45 @@ export const useScannedGoodsIssue = (
   });
 };
 
+export const WAITING_SIZE = 50;
+
+export const waitingIssueKeys = {
+  all: ['shopfloor-receipt-waiting'] as const,
+  list: (warehouseId: number) => ['shopfloor-receipt-waiting', warehouseId] as const,
+};
+
+export const useWaitingIssues = (
+  warehouseId: number | null,
+): UseQueryResult<{ items: GoodsIssue[]; total: number }> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: waitingIssueKeys.list(warehouseId ?? 0),
+    enabled: warehouseId !== null,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    queryFn: async () => {
+      if (warehouseId === null) {
+        throw new Error('단말 창고를 알기 전에는 받을 출고를 조회하지 않습니다.');
+      }
+
+      const found = await runRequest(() =>
+        client.GET('/logistics/goods-issues', {
+          params: {
+            query: {
+              awaitingShopfloorReceiptOnly: true,
+              destinationWarehouseId: warehouseId,
+              size: WAITING_SIZE,
+            },
+          },
+        }),
+      );
+
+      return { items: found.items, total: found.page.total };
+    },
+  });
+};
+
 export type ReceivedCheck = 'received' | 'clear' | 'unknown' | 'checking';
 
 export const useAlreadyReceived = (goodsIssueId: number | null): ReceivedCheck => {

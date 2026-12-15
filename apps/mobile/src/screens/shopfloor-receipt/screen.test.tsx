@@ -19,6 +19,16 @@ import { ShopfloorReceiptScreen } from './screen';
 
 const store = vi.hoisted(() => new Map<string, string>());
 const held = vi.hoisted(() => ({ failWrite: null as string | null }));
+const token = vi.hoisted(() => ({ value: null as string | null }));
+
+vi.mock('../../patterns/device-token', async (importOriginal) => {
+  const original = await importOriginal<typeof import('../../patterns/device-token')>();
+
+  return { ...original, currentDeviceToken: () => token.value ?? original.currentDeviceToken() };
+});
+
+const tokenFor = (terminalId: number): string =>
+  `x.${btoa(JSON.stringify({ sub: String(terminalId) })).replaceAll('=', '')}.y`;
 
 vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
@@ -428,6 +438,7 @@ const typeReceived = async (user: ReturnType<typeof userEvent.setup>, value: str
 };
 
 beforeEach(() => {
+  token.value = null;
   held.failWrite = null;
   store.clear();
   localStorage.clear();
@@ -535,6 +546,87 @@ describe('생산창고 입고 화면', () => {
     await screen.findByText('생산창고 입고 대상이 아닌 출고 전표입니다');
 
     expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
+  });
+
+  describe('받을 출고 목록', () => {
+    const terminalRoute = (warehouseId: number | null): StubRoute => ({
+      match: (req) => new URL(req.url).pathname === '/mdm/terminals/55',
+      respond: () =>
+        jsonResponse({
+          terminalId: 55,
+          terminalCode: 'PDA-55',
+          warehouseId,
+          warehouseName: 'WH51',
+        }),
+    });
+    const waitingRoute = (asked: URLSearchParams[]): StubRoute => ({
+      match: (req) =>
+        new URL(req.url).pathname === '/logistics/goods-issues' &&
+        new URL(req.url).searchParams.has('destinationWarehouseId'),
+      respond: (req) => {
+        asked.push(new URL(req.url).searchParams);
+
+        return jsonResponse({
+          items: [
+            {
+              goodsIssueId: 500,
+              goodsIssueNo: ISSUE_NO,
+              issueTypeCode: 'PRODUCTION',
+              sourceDocumentTypeCode: 'PICKING_ORDER',
+              sourceDocumentId: 300,
+              sourceWarehouseId: 5,
+              issuedAt: '2026-12-15T00:30:00Z',
+              statusCode: 'POSTED',
+              destinationWarehouse: {
+                warehouseId: 51,
+                warehouseCode: 'WH51',
+                warehouseName: '재공',
+              },
+              leadItem: { itemId: 100, itemCode: 'RM-1001', itemName: '원자재' },
+              itemCount: 2,
+              lotCount: 3,
+              issueRequestNo: null,
+              workOrderNo: 'WO-20261215-0002',
+            },
+          ],
+          page: { ...page, total: 1 },
+        });
+      },
+    });
+
+    it('창고가 지정된 단말이면 스캔 전에 그 창고로 받을 출고를 보이고, 줄을 누르면 그 전표를 연다', async () => {
+      token.value = tokenFor(55);
+      const asked: URLSearchParams[] = [];
+      mount({ extra: [terminalRoute(51), waitingRoute(asked)] });
+
+      const open = await screen.findByRole('button', { name: `${ISSUE_NO} 받기` });
+      expect(asked[0]?.get('destinationWarehouseId')).toBe('51');
+      expect(asked[0]?.get('awaitingShopfloorReceiptOnly')).toBe('true');
+
+      const row = open.closest('tr') as HTMLElement;
+      expect(row).toHaveTextContent('RM-1001');
+      expect(row).toHaveTextContent('외 1종');
+      expect(row).toHaveTextContent('3개');
+
+      await userEvent.setup().click(row);
+
+      expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: `${ISSUE_NO} 받기` })).toBeNull();
+    });
+
+    it('창고가 없는 단말이면 받을 출고를 묻지 않는다', async () => {
+      token.value = tokenFor(55);
+      const asked: URLSearchParams[] = [];
+      mount({ extra: [terminalRoute(null), waitingRoute(asked)] });
+
+      await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      });
+
+      expect(asked).toHaveLength(0);
+      expect(screen.queryByRole('region', { name: '받을 출고' })).toBeNull();
+    });
   });
 
   it('스캔한 출고 전표의 라인을 보인다', async () => {

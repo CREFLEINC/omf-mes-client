@@ -2,10 +2,8 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
-import { currentDeviceToken } from '../../patterns/device-token';
 import { runRequest } from '../../patterns/request';
-import { useThisTerminal } from '../../patterns/this-terminal';
-import { readTerminalIdFromToken } from '../../patterns/token-claims';
+import { useTerminalWarehouseId } from '../../patterns/this-terminal';
 import type { StockTransfer, StockTransferLine } from './transfer';
 
 export type Location = components['schemas']['Location'];
@@ -80,16 +78,7 @@ export const useLotsById = (lotIds: readonly number[]): UseQueryResult<Map<numbe
 
 type LotSummary = components['schemas']['Lot'];
 
-export const useArrivalWarehouseId = (): number | null | undefined => {
-  const token = currentDeviceToken();
-  const terminalId = token === null ? null : readTerminalIdFromToken(token);
-  const terminal = useThisTerminal(terminalId !== null);
-
-  if (terminalId === null || terminal.isError) return null;
-  if (terminal.data === undefined) return undefined;
-
-  return terminal.data.warehouseId ?? null;
-};
+export const useArrivalWarehouseId = useTerminalWarehouseId;
 
 export const useUnfinishedTransfers = (
   toWarehouseId: number | null | undefined,

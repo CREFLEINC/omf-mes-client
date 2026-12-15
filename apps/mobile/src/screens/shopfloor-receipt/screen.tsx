@@ -24,6 +24,7 @@ import { ScanZone } from '../../patterns/scan-zone';
 import { FitName } from '../../patterns/fit-name';
 import { useScanField, type ScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
+import { useTerminalWarehouseId } from '../../patterns/this-terminal';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
@@ -47,6 +48,7 @@ import {
   varianceOf,
   type DraftLine,
 } from './receipt';
+import { WaitingIssueList } from './waiting-list';
 import './screen.css';
 
 const t = messages.shopfloorReceipt;
@@ -96,6 +98,7 @@ export const ShopfloorReceiptScreen = () => {
     confirmedIds.has(line.goodsIssueLineId) || editedIds.has(line.goodsIssueLineId);
 
   const [chosenIssueId, setChosenIssueId] = useState<number | null>(null);
+  const terminalWarehouseId = useTerminalWarehouseId();
   const found = useScannedGoodsIssue(scanned, chosenIssueId);
   const lookup = found.data ?? null;
   const issue = lookup?.kind === 'issue' ? lookup.found : null;
@@ -412,6 +415,10 @@ export const ShopfloorReceiptScreen = () => {
         }
         standby
       />
+
+      {scanned === null && typeof terminalWarehouseId === 'number' ? (
+        <WaitingIssueList warehouseId={terminalWarehouseId} onOpen={open} />
+      ) : null}
 
       {notice === null || noticeLine === undefined || received === 'received' ? null : (
         <AlertBanner
