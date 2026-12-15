@@ -14,6 +14,7 @@ type WorkSession = components['schemas']['WorkSession'];
 
 type WorkOrderClose = components['schemas']['WorkOrderClose'];
 type WorkSessionEnd = components['schemas']['WorkSessionEnd'];
+type IssuedLotRow = components['schemas']['IssuedLotRow'];
 
 export const CLOSABLE_STATUSES: readonly string[] = ['IN_PROGRESS', 'SUSPENDED', 'COMPLETED'];
 
@@ -21,6 +22,52 @@ const closeKeys = {
   target: (workOrderId: number) => ['production-flow', 'close-target', workOrderId] as const,
   openLots: (workOrderId: number) => ['production-flow', 'close-open-lots', workOrderId] as const,
   sessions: (workOrderId: number) => ['production-flow', 'close-sessions', workOrderId] as const,
+  issuedLots: (workOrderId: number) =>
+    ['production-flow', 'close-issued-lots', workOrderId] as const,
+};
+
+export interface UninputItem {
+  itemId: number;
+  itemCode: string;
+  itemName: string;
+}
+
+export const uninputItemsOf = (rows: readonly IssuedLotRow[]): UninputItem[] => {
+  const byItem = new Map<number, IssuedLotRow[]>();
+  for (const row of rows) byItem.set(row.itemId, [...(byItem.get(row.itemId) ?? []), row]);
+
+  return [...byItem.values()].flatMap((lots) => {
+    const [first] = lots;
+    if (first === undefined) return [];
+    const untouched =
+      lots.some((lot) => lot.inputRequired) && lots.every((lot) => lot.inputState === 'NONE');
+
+    return untouched
+      ? [{ itemId: first.itemId, itemCode: first.itemCode, itemName: first.itemName }]
+      : [];
+  });
+};
+
+export const useCloseUninputItems = (
+  workOrderId: number,
+  enabled: boolean,
+): UseQueryResult<UninputItem[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: closeKeys.issuedLots(workOrderId),
+    enabled,
+    staleTime: 0,
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/production/work-orders/{workOrderId}/issued-lots', {
+          params: { path: { workOrderId } },
+        }),
+      );
+
+      return uninputItemsOf(data.items);
+    },
+  });
 };
 
 export interface CloseTarget {
