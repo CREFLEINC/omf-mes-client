@@ -45,6 +45,8 @@ const isFuture = (value: string | null | undefined, now: Date): boolean => {
 };
 
 const toNote = (row: IntegrationMessageRow, now: Date): string | null => {
+  if (row.statusCode === KNOWN_STATUS.done) return null;
+
   const lockedBy = row.lockedBy ?? '';
 
   if (lockedBy !== '') {

@@ -26,6 +26,7 @@ import { PickResult, type PickNotice } from './pick-result';
 import { UnpickDialog } from './unpick-dialog';
 import {
   activeLots,
+  allPicked,
   codeProblem,
   inTerminalScope,
   isNotRejected,
@@ -529,7 +530,13 @@ export const ProductPickingScreen = () => {
         )}
       </div>
 
-      {terminalShareDone(lines) ? (
+      {allPicked(lines) ? (
+        <AlertBanner variant="success" title={t.done.title}>
+          {lines.some((line) => line.shippingInspectionRequired)
+            ? t.done.nextWithOqc
+            : t.done.nextShip}
+        </AlertBanner>
+      ) : terminalShareDone(lines) ? (
         <AlertBanner variant="info" title={t.warehouse.terminalDone}>
           {target.businessUnit === null || target.businessUnit === undefined
             ? t.warehouse.terminalDoneDetailNoUnit
@@ -550,9 +557,15 @@ export const ProductPickingScreen = () => {
         }}
       />
 
-      <Button className="picking__pick" variant="text" size="lg" onClick={leave}>
-        {t.request.change}
-      </Button>
+      {allPicked(lines) ? (
+        <Button className="picking__pick" variant="filled" size="2xl" onClick={leave}>
+          {t.done.finish}
+        </Button>
+      ) : (
+        <Button className="picking__pick" variant="text" size="lg" onClick={leave}>
+          {t.request.change}
+        </Button>
+      )}
 
       {viewedLine === null || replaceTarget !== null || unpickTarget !== null ? null : (
         <LineSheet

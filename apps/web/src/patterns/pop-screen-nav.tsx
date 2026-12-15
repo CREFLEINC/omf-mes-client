@@ -81,7 +81,7 @@ export const usePopNavigation = (): PopNavigation => {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const access = useAccessiblePopScreens();
-  const { workerNo, plantId = null } = usePopIdentity();
+  const { workerNo, plantId = null, warehouseId = null } = usePopIdentity();
   const canCount = workerNo !== null && access.state === 'ready';
   const workCounts = usePopWorkCounts(canCount);
   const tabCounts = usePopTabCounts(
@@ -89,8 +89,12 @@ export const usePopNavigation = (): PopNavigation => {
     plantId,
     access.screens.map((screen) => screen.path),
   );
+  const tabCount = (screen: PopScreen): number =>
+    canCount ? countOf(screen, workCounts.counts) + (tabCounts[screen.path] ?? 0) : 0;
+  const countForTotal =
+    warehouseId === null ? (screen: PopScreen) => countOf(screen, workCounts.counts) : tabCount;
   const pending = (canCount ? access.screens : [])
-    .map((screen) => ({ screen, count: countOf(screen, workCounts.counts) }))
+    .map((screen) => ({ screen, count: countForTotal(screen) }))
     .filter((entry) => entry.count > 0)
     .sort((a, b) => b.count - a.count);
 
@@ -101,8 +105,7 @@ export const usePopNavigation = (): PopNavigation => {
     workCounts,
     pending,
     total: pending.reduce((sum, entry) => sum + entry.count, 0),
-    tabCount: (screen: PopScreen) =>
-      canCount ? countOf(screen, workCounts.counts) + (tabCounts[screen.path] ?? 0) : 0,
+    tabCount,
     go: (screen: PopScreen) => {
       if (screen.path === pathname) return;
       void navigate(destinationOf(screen, search));

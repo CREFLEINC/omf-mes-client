@@ -137,6 +137,7 @@ export const popShipmentComplete = {
 
   search: {
     title: 'Tìm lệnh xuất hàng',
+    waitingTitle: 'Phiếu yêu cầu cần xuất',
     close: 'Đóng',
     queryLabel: 'Từ khóa',
 

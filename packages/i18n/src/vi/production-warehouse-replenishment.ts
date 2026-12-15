@@ -19,8 +19,8 @@ export const productionWarehouseReplenishment: Translated<
   status: {
     WAITING: 'Chờ yêu cầu',
     RELEASED: 'Chờ xuất',
-    IN_PROGRESS: 'Đang bổ sung',
-    DONE: 'Bổ sung hoàn tất',
+    IN_PROGRESS: 'Đang xuất kho',
+    DONE: 'Đã xuất kho',
     CLOSED: 'Đóng phần còn lại',
     CANCELLED: 'Hủy yêu cầu',
   },
@@ -89,7 +89,7 @@ export const productionWarehouseReplenishment: Translated<
     conflict:
       'Kho vật tư không còn số lượng nên không thể yêu cầu. Lượng đã được yêu cầu bổ sung của kho sản xuất khác giữ trước sẽ không bị lấy. Nếu cần chuyển lượng, hãy hủy hoặc đóng phần còn lại của yêu cầu đó.',
     result: {
-      title: 'Đã gửi yêu cầu bổ sung kho',
+      title: 'Đã gửi yêu cầu xuất kho',
       created: (count: number): string =>
         `Đã tạo ${String(count)} yêu cầu. Đã đưa vào danh sách lấy hàng của kho vật tư.`,
       request: (source: string, no: string, lines: number): string =>
@@ -129,7 +129,7 @@ export const productionWarehouseReplenishment: Translated<
       requestedAt: 'Ngày yêu cầu',
     },
     listLabel: 'Danh sách yêu cầu xuất kho vật tư',
-    empty: 'Không có yêu cầu bổ sung kho',
+    empty: 'Không có yêu cầu xuất kho',
     emptyUnreceived: 'Không có yêu cầu đang chờ hàng đến',
     pickLabel: (no: string): string => `Xem chi tiết ${no}`,
     addTarget: 'Yêu cầu xuất kho',
@@ -137,7 +137,7 @@ export const productionWarehouseReplenishment: Translated<
     receipt: (received: number, issued: number): string => `${String(received)}/${String(issued)}`,
   },
   detail: {
-    label: 'Chi tiết yêu cầu bổ sung kho',
+    label: 'Chi tiết yêu cầu xuất kho',
     pickTitle: 'Hãy chọn yêu cầu',
     head: {
       origin: 'Phân loại',

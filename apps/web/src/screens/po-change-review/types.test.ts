@@ -42,6 +42,7 @@ describe('toChangeNotification', () => {
       orderQty: 4000,
       uomId: 7001,
       statusCode: 'CODE-A',
+      receivedAt: '2026-08-05T09:12:00+09:00',
     });
 
     expect(row.acknowledgedAt).toBeNull();
@@ -57,6 +58,7 @@ describe('toChangeNotification', () => {
         orderQty: 4000,
         uomId: 7001,
         statusCode: 'CODE-A',
+        receivedAt: '2026-08-05T09:12:00+09:00',
         acknowledgedAt: '2026-09-01T09:12:00+09:00',
       }).acknowledgedAt,
     ).toBe('2026-09-01T09:12:00+09:00');
@@ -114,6 +116,7 @@ describe('lastChange — 「무엇이 몇에서 몇으로」의 유일한 출처
     orderQty: 4000,
     uomId: 7001,
     statusCode: 'CODE-A',
+    receivedAt: '2026-08-05T09:12:00+09:00',
   };
   const qtyField: ChangedField = {
     field: 'ORDER_QTY',

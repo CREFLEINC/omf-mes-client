@@ -289,6 +289,26 @@ describe('ErpOutboundScreen — 송신 예정 목록', () => {
     expect(list?.searchParams.get('directionCode')).toBe('OUTBOUND');
   });
 
+  it('상세에서 송신 실패로 바꾸면 실패 건을 불러 같은 표로 보이고 주소에 남긴다', async () => {
+    const { requests, user } = renderScreen([settingsRoute, messagesRoute()]);
+
+    await user.click(await itemsPane().findByText('입고 (G/R)'));
+    const switcher = await screen.findByRole('group', { name: '송신 목록 구분' });
+    expect(within(switcher).getByRole('button', { name: /송신 대기/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    await user.click(within(switcher).getByRole('button', { name: /송신 실패/ }));
+
+    expect(await screen.findByRole('heading', { name: '송신 실패 목록' })).toBeInTheDocument();
+    expect(await screen.findByText('송신 실패 건이 없습니다')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('status=failed');
+    const list = pendingListRequests(requests).at(-1);
+    expect(list?.searchParams.get('interfaceCode')).toBe('IF-GR-SEND');
+    expect(list?.searchParams.get('statusCode')).toBe('FAILED');
+  });
+
   it('송신 대기 표 아래 쪽 넘김 줄 — 총 N건 · 쪽 크기 · [처음]~[마지막], 쪽 크기는 서버 size 로 싣는다(사용자 지시 2026-11-24)', async () => {
     const { requests, user } = renderScreen(
       [settingsRoute, messagesRoute()],

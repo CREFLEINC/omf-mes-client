@@ -44,6 +44,7 @@ export const inboundSchedule = {
   },
   table: {
     receiptStatus: '상태',
+    dueState: '납기 상태',
     expectedReceiptDate: '납기',
     purchaseOrderNo: '발주번호',
     lineNo: 'No.',
@@ -70,7 +71,7 @@ export const inboundSchedule = {
     orderDate: '발주일',
   },
   receiptStatus: {
-    NOT_STARTED: '미착수',
+    NOT_STARTED: '입하 전',
     PARTIAL: '부분 입하',
     COMPLETED: '입하 완료',
     CANCELLED: '취소',

@@ -52,6 +52,11 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
         text: 'LOT chưa nhập kho không thể xuất kho hay đưa vào sản xuất.',
       },
       { term: 'In lại nhãn:', text: 'Số lần in lại và lý do được ghi lại.' },
+      { term: 'Phát hành nhãn:', text: 'Chỉ in nhãn của các LOT đã chọn trong danh sách.' },
+      {
+        term: 'In hàng loạt:',
+        text: 'Không cần chọn, in lần lượt các LOT chưa in theo số tờ đã nhập. LOT chưa tạo sẽ được tạo trước.',
+      },
     ],
     waitingTitle: 'LOT quản lý vật tư chờ nhập',
     waitingEmpty: 'Không có LOT quản lý vật tư nào đang chờ nhập.',

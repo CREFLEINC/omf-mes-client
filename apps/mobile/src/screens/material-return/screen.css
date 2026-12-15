@@ -72,6 +72,11 @@
   overflow-wrap: anywhere;
 }
 
+.mreturn__guide {
+  margin: 0;
+  font: var(--type-body-lg);
+}
+
 .mreturn__section {
   display: flex;
   flex-direction: column;

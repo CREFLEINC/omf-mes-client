@@ -18,7 +18,9 @@ export const materialPicking = {
     destinationOffline: '도착 창고를 확인할 수 없습니다. 연결을 확인해 주세요.',
     destinationUnknown:
       '도착 창고를 확인하지 못했습니다. 연결 문제가 아니니 담당자에게 알려 주세요.',
-    columns: { no: 'No', order: '요청 번호', type: '유형' },
+    columns: { no: 'No', item: '품목', to: '도착', qty: '요청 수량' },
+    moreItems: (count: number) => `외 ${String(count)}종`,
+    toWorkOrder: '작업지시',
     open: (no: string) => `${no} 피킹 요청 열기`,
   },
   lines: {
@@ -63,7 +65,7 @@ export const materialPicking = {
     placeholder: 'LOT 라벨을 스캔해 주세요',
     manualLabel: '직접 입력',
     manualSubmit: '입력',
-    mismatch: (expected: string) => `이 라인의 LOT이 아닙니다 (${expected})`,
+    mismatch: (expected: string) => `이 라인의 LOT이 아닙니다. 피킹할 LOT: ${expected}`,
     notInOrder: '이 요청의 LOT이 아닙니다',
     matched: '라인의 LOT 과 같습니다',
   },

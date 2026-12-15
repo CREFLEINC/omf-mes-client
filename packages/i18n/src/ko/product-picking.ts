@@ -51,6 +51,12 @@ export const productPicking = {
       `출하 완료는 ${businessUnit}의 아무 POP 「출하 완료」에서 합니다`,
     terminalDoneDetailNoUnit: '출하 완료는 POP 「출하 완료」에서 합니다',
   },
+  done: {
+    title: '피킹 완료',
+    nextWithOqc: '창고 POP 에서 OQC 검사를 마친 뒤 출하 완료를 진행해 주세요',
+    nextShip: '창고 POP 「출하 완료」에서 출하를 마무리해 주세요',
+    finish: '피킹 완료, 요청서 목록으로',
+  },
   line: {
     title: (lineNo: number, itemCode: string) => `라인 ${String(lineNo)}, ${itemCode}`,
     inspection: '출하검사 대상',

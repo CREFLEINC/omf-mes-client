@@ -97,6 +97,30 @@ describe('LineTable — 지시서 경유', () => {
     expect(screen.queryByLabelText(t.lineTable.requestedQtyLabel(1))).not.toBeInTheDocument();
   });
 
+  it('필수 출고 창고 열이 검사 바로 뒤, 수량 열들 앞에 온다', () => {
+    render(
+      <LineTable
+        mode="fromOrder"
+        rows={rows}
+        errors={{}}
+        itemNames={itemNames}
+        uomLookup={uomLookup}
+        onSelectItem={vi.fn()}
+        uomOptions={uomOptions}
+        availableQty={noAvailableQty}
+        onPatch={vi.fn()}
+        onRemove={vi.fn()}
+        {...warehouseProps}
+      />,
+    );
+
+    const heads = screen.getAllByRole('columnheader').map((head) => head.textContent ?? '');
+    const at = (text: string) => heads.findIndex((head) => head.includes(text));
+    expect(at(t.lineTable.inspection)).toBe(at(t.lineTable.itemName) + 1);
+    expect(at(t.lineTable.warehouse)).toBe(at(t.lineTable.inspection) + 1);
+    expect(at(t.lineTable.requestedQtyShort)).toBeGreaterThan(at(t.lineTable.warehouse));
+  });
+
   it('행 조작 열이 없다 — 지시서 경유는 라인을 더하거나 뺄 수 없다(완료 조건 C2)', () => {
     render(
       <LineTable

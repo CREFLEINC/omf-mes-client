@@ -25,6 +25,17 @@ export const useThisTerminal = (enabled: boolean) => {
   });
 };
 
+export const useTerminalWarehouseId = (): number | null | undefined => {
+  const token = currentDeviceToken();
+  const terminalId = token === null ? null : readTerminalIdFromToken(token);
+  const terminal = useThisTerminal(terminalId !== null);
+
+  if (terminalId === null || terminal.isError) return null;
+  if (terminal.data === undefined) return undefined;
+
+  return terminal.data.warehouseId ?? null;
+};
+
 export const useTerminalCode = (): string | null => {
   const terminal = useThisTerminal(true);
   const token = currentDeviceToken();

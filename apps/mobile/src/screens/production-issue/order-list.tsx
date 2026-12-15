@@ -1,13 +1,14 @@
 import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { rowNumberStyle } from '../../patterns/row-number';
-import { groupOrdersByWarehouse, type ListScope, type PickingOrder } from './model';
+import { groupOrdersByWarehouse, issueDayText, type ListScope, type PickingOrder } from './model';
 
 const t = messages.productionIssue.list;
 
@@ -29,6 +30,7 @@ export const OrderList = ({
   onOpen,
 }: OrderListProps) => {
   const failureText = useLoadFailure();
+  const [openNoStock, setOpenNoStock] = useState<ReadonlySet<number>>(new Set());
 
   if (scope.kind === 'notProduction') {
     return (
@@ -41,7 +43,10 @@ export const OrderList = ({
   }
 
   const all = orders.data ?? [];
+  const workable = all.filter((each) => each.stockAvailable).length;
   const groups = groupOrdersByWarehouse(all, nameOf);
+  const workableOf = (group: { orders: PickingOrder[] }): number =>
+    group.orders.filter((each) => each.stockAvailable).length;
   const shown =
     scope.kind === 'all' && chosenWarehouseId !== null
       ? groups.filter((group) => group.warehouseId === chosenWarehouseId)
@@ -51,7 +56,7 @@ export const OrderList = ({
     <section className="pissue__section" aria-label={t.heading}>
       <h2 className="pissue__title">
         {t.heading}
-        {all.length === 0 ? null : <span className="pissue__count">{all.length}</span>}
+        {workable === 0 ? null : <span className="pissue__count">{workable}</span>}
       </h2>
       {scope.kind === 'all' && orders.isSuccess ? (
         <>
@@ -64,7 +69,7 @@ export const OrderList = ({
                 onChooseWarehouse(null);
               }}
             >
-              {t.all(all.length)}
+              {t.all(workable)}
             </Button>
             {groups.map((group) => (
               <Button
@@ -76,7 +81,7 @@ export const OrderList = ({
                   onChooseWarehouse(group.warehouseId);
                 }}
               >
-                {t.warehouseChip(group.warehouseName, group.orders.length)}
+                {t.warehouseChip(group.warehouseName, workableOf(group))}
               </Button>
             ))}
           </div>
@@ -97,25 +102,74 @@ export const OrderList = ({
           {scope.kind === 'all' ? (
             <h3 className="pissue__group-name">{group.warehouseName}</h3>
           ) : null}
-          <OrderTable orders={group.orders} onOpen={onOpen} />
+          <GroupOrders
+            orders={group.orders}
+            open={openNoStock.has(group.warehouseId)}
+            onToggle={() => {
+              setOpenNoStock((before) => {
+                const next = new Set(before);
+                if (next.has(group.warehouseId)) next.delete(group.warehouseId);
+                else next.add(group.warehouseId);
+                return next;
+              });
+            }}
+            onOpen={onOpen}
+          />
         </div>
       ))}
     </section>
   );
 };
 
-const OrderTable = ({
+const GroupOrders = ({
   orders,
+  open,
+  onToggle,
   onOpen,
 }: {
   orders: PickingOrder[];
+  open: boolean;
+  onToggle: () => void;
+  onOpen: (pickingOrderId: number) => void;
+}) => {
+  const workable = orders.filter((each) => each.stockAvailable);
+  const noStock = orders.filter((each) => !each.stockAvailable);
+  return (
+    <>
+      {workable.length > 0 ? <OrderTable orders={workable} onOpen={onOpen} /> : null}
+      {noStock.length > 0 ? (
+        <button
+          type="button"
+          className="pissue-table__fold"
+          aria-expanded={open}
+          onClick={onToggle}
+        >
+          <Icon name={open ? 'expand_less' : 'expand_more'} size={20} />
+          {t.noStockToggle(noStock.length, open)}
+        </button>
+      ) : null}
+      {open && noStock.length > 0 ? (
+        <OrderTable orders={noStock} firstNo={workable.length + 1} onOpen={onOpen} />
+      ) : null}
+    </>
+  );
+};
+
+const OrderTable = ({
+  orders,
+  firstNo = 1,
+  onOpen,
+}: {
+  orders: PickingOrder[];
+  firstNo?: number;
   onOpen: (pickingOrderId: number) => void;
 }) => (
   <div className="pissue-table__box">
-    <table className="pissue-table" style={rowNumberStyle(orders.length)}>
+    <table className="pissue-table" style={rowNumberStyle(firstNo + orders.length - 1)}>
       <colgroup>
         <col className="pissue-table__col-no" />
         <col />
+        <col className="pissue-table__col-date" />
         <col className="pissue-table__col-count" />
         <col className="pissue-table__col-picked" />
       </colgroup>
@@ -125,6 +179,9 @@ const OrderTable = ({
             {t.columns.no}
           </th>
           <th scope="col">{t.columns.workOrder}</th>
+          <th scope="col" className="pissue-table__mark">
+            {t.columns.issueDate}
+          </th>
           <th scope="col" className="pissue-table__num">
             {t.columns.items}
           </th>
@@ -143,7 +200,7 @@ const OrderTable = ({
               onOpen(order.pickingOrderId);
             }}
           >
-            <td className="pissue-table__mark">{index + 1}</td>
+            <td className="pissue-table__mark">{firstNo + index}</td>
             <td className="pissue-table__name">
               <button
                 type="button"
@@ -164,6 +221,7 @@ const OrderTable = ({
                 />
               </button>
             </td>
+            <td className="pissue-table__mark">{issueDayText(order.issueWorkDate)}</td>
             <td className="pissue-table__num">{order.itemCount ?? ''}</td>
             <td className="pissue-table__num pissue-table__go">
               <span>{order.stockAvailable ? (order.pickedLotCount ?? 0) : t.noStock}</span>

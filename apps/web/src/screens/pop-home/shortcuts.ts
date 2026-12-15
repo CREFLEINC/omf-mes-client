@@ -9,6 +9,21 @@ export const DEFAULT_SHORTCUT_PATHS: readonly string[] = [
   '/pop/rework-results',
 ];
 
+export const DEFAULT_WAREHOUSE_SHORTCUT_PATHS: readonly string[] = [
+  '/pop/material-lot-label',
+  '/pop/goods-issue-qr',
+  '/pop/material-return',
+  '/pop/stock',
+  '/pop/location-label',
+  '/pop/label-history',
+  '/pop/shipment-complete',
+  '/pop/oqc-inspection',
+  '/pop/product-lot-split',
+  '/pop/direct-lot-label',
+  '/pop/shipment-history',
+  '/pop/inspection-history',
+];
+
 export const readShortcutPaths = (): string[] | null => {
   try {
     const raw: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? 'null');

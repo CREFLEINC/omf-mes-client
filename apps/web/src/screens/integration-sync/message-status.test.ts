@@ -41,6 +41,21 @@ describe('toStatusView — 보조 한 줄', () => {
     expect(view.note).toBe('처리 중');
   });
 
+  it('완료된 메시지는 잡힌 기록이 남아 있어도 처리 중이라고 하지 않는다', () => {
+    const view = toStatusView(
+      messageRow({
+        statusCode: 'DONE',
+        lockedBy: 'sync-worker-01',
+        lockedAt: '2026-08-06T11:20:00+09:00',
+        availableAt: '2099-12-31T23:30:00+09:00',
+      }),
+      NOW,
+    );
+
+    expect(view.label).toBe('완료');
+    expect(view.note).toBeNull();
+  });
+
   it('lockedBy가 빈 문자열이면 처리 중이 아니다', () => {
     const view = toStatusView(
       messageRow({ lockedBy: '', lockedAt: '2026-08-06T11:20:00+09:00' }),

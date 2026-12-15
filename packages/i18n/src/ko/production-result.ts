@@ -291,6 +291,8 @@ export const productionResult = {
       lotCount: (count: number): string => `${String(count)}건`,
       irreversible:
         '마감 후에는 취소할 수 없고 실적을 추가하거나 수량을 정정할 수도 없습니다. ERP 실적은 전송 대기열에 등록됩니다.',
+      uninput: (count: number): string =>
+        `출고받고 투입 안 한 자재가 ${String(count)}종 있습니다. 마감은 그대로 할 수 있습니다.`,
       wipShortage: (shortage: string): string =>
         `반제품 투입이 실적보다 ${shortage} 적습니다. 자재 정산 전에 투입해 주세요.`,
       wipShortageDetail: (produced: string, input: string, operation: string): string =>

@@ -701,13 +701,13 @@ describe('InboundScheduleScreen — 두 표', () => {
     expect(await within(listTable()).findByText('합성 외자 유형')).toBeInTheDocument();
   });
 
-  it('왼쪽 표는 상태·납기·공급사명·발주번호·발주 유형·진행·입하·발주일이다', async () => {
+  it('왼쪽 표는 납기 상태·납기·공급사명·발주번호·발주 유형·진행·입하·발주일이다', async () => {
     renderScreen([listRoute(), ...lookupRoutes()]);
 
     await screen.findByText('SAMPLE-PO-0001');
 
     expect(within(listTable()).getAllByRole('columnheader').map(headerText)).toEqual([
-      t.table.receiptStatus,
+      t.table.dueState,
       t.table.expectedReceiptDate,
       t.table.supplierName,
       t.table.purchaseOrderNo,
@@ -1607,7 +1607,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     await screen.findAllByText('SAMPLE-PO-0001');
     const header = (): HTMLElement =>
       within(listTable()).getByRole('columnheader', {
-        name: new RegExp(t.table.expectedReceiptDate),
+        name: new RegExp(`^${t.table.expectedReceiptDate}$`),
       });
     const lastListQuery = (): URLSearchParams | undefined =>
       requestsTo(requests, LIST_PATH).at(-1)?.url.searchParams;

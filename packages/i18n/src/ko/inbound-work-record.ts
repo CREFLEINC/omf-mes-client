@@ -21,7 +21,7 @@ export const inboundWorkRecord = {
   },
   views: {
     label: '상태',
-    ready: '마감 승인 대기',
+    ready: '최종 마감 대기',
     prog: '진행',
     final: '최종 마감',
   },
@@ -43,7 +43,7 @@ export const inboundWorkRecord = {
     empty: (view: string) => `「${view}」 입하 LOT가 없습니다.`,
     open: (inboundLotNo: string) => `${inboundLotNo} 열기`,
     separator: ' · ', // ui-check-ignore: C-13 설계 확정 문구(screens/W-01-16.md 「 · 」로 잇는다)
-    readyChip: '마감 승인 대기',
+    readyChip: '최종 마감 대기',
     customsChip: '통관번호 확인',
     autoClosed: '자동 마감',
     receiving: '입하 중 — 아직 마감 전',
@@ -62,7 +62,7 @@ export const inboundWorkRecord = {
     inboundLot: '입하 LOT',
     statusLabel: '상태',
     status: {
-      ready: '마감 승인 대기',
+      ready: '최종 마감 대기',
       prog: '진행',
       final: '최종 마감',
     },
@@ -116,6 +116,7 @@ export const inboundWorkRecord = {
     },
     lotStatus: {
       received: '입고됨',
+      awaitingFinal: '최종 마감 대기',
       receiptCancelPending: '입고 취소 요청 중',
       returned: '반품 처리 완료',
       disposed: '폐기 처리 완료',
@@ -162,7 +163,8 @@ export const inboundWorkRecord = {
     unallocatedWarning: (qty: string, uom: string) =>
       `P/O 미매칭 수량 ${qty} ${uom}${hasFinal(uom) ? '은' : '는'} ERP로 전송되지 않습니다.`,
     acknowledge: 'ERP에 전송되지 않는 수량을 확인했습니다.',
-    warning: '최종 마감 후에는 입고 취소, 마감 취소, P/O 매칭 수정이 불가능합니다.',
+    warning:
+      '최종 마감하면 매칭한 입고 수량이 ERP 구매입고로 전송됩니다. 그 뒤에는 입고 취소, 마감 취소, P/O 매칭 수정이 불가능합니다.',
     cancel: '취소',
     confirm: '최종 마감',
     done: (inboundLotNo: string) => `${inboundLotNo} 최종 마감`,

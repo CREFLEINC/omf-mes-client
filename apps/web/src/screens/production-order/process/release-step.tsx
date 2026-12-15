@@ -63,6 +63,7 @@ const pw = t.productionWarehouse;
 const c = t.checks;
 
 export const MATERIAL_ISSUE_SHORTAGE_PATH = '/production/material-issue-requests?short=1';
+export const AUTO_REPLENISHMENT_SETTINGS_PATH = '/production/warehouse-replenishment-settings';
 
 export const RELEASE_BLOCK_LINKS: Record<string, string> = {
   PRODUCTION_WAREHOUSE_MISSING: '/master-data/warehouse-location',

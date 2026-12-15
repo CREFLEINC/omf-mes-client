@@ -5,14 +5,17 @@ export const shellHome: Translated<typeof ko.shellHome> = {
   label: 'Danh sách màn hình',
   areas: {
     label: 'Nghiệp vụ',
-    inbound: { label: 'Nhập', summary: 'Nhập hàng · LOT vật tư · Sai lệch nhập hàng' },
+    inbound: { label: 'Nhập', summary: 'Nhập hàng · LOT vật tư · Nhập thành phẩm' },
     warehouse: { label: 'Kho', summary: 'Cất hàng · Chuyển kho · Xuất vật tư · Kiểm kê' },
     shopfloor: {
       label: 'Hiện trường sản xuất',
       summary: 'Nhập kho sản xuất · Chuyển công đoạn · Thiết bị',
     },
-    shipping: { label: 'Xuất thành phẩm', summary: 'Nhập thành phẩm · Lấy hàng' },
+    shipping: { label: 'Xuất thành phẩm', summary: 'Lấy hàng · Tách LOT' },
     count: (count: number) => `${String(count)} màn hình`,
+    moreAreas: (count: number) => `${String(count)} nghiệp vụ khác`,
+    moreScreens: (count: number) => `${String(count)} việc khác`,
+    fold: 'Thu gọn',
     open: (label: string) => `Xem công việc ${label}`,
   },
   screens: {

@@ -209,13 +209,20 @@ export const useFitTableRows = (
     fallback,
     (box) => {
       const head = box.querySelector('thead');
-      const rows = Array.from(box.querySelectorAll('tbody > tr')).filter(
-        (row): row is HTMLElement => row instanceof HTMLElement && row.offsetHeight > 0,
-      );
-      if (rows.length === 0) return null;
-      const rowHeight = Math.max(...rows.map((row) => row.offsetHeight));
+      const heights = Array.from(box.querySelectorAll('tbody > tr'))
+        .filter((row): row is HTMLElement => row instanceof HTMLElement && row.offsetHeight > 0)
+        .map((row) => row.offsetHeight);
+      if (heights.length === 0) return null;
       const headHeight = head instanceof HTMLElement ? head.offsetHeight : 0;
-      const fits = Math.floor((box.clientHeight - headHeight - 2) / rowHeight);
+      const room = box.clientHeight - headHeight - 2;
+      let used = 0;
+      let fits = 0;
+      for (const height of heights) {
+        if (used + height > room) break;
+        used += height;
+        fits += 1;
+      }
+      if (fits === heights.length) fits += Math.floor((room - used) / Math.min(...heights));
 
       return Math.min(max, Math.max(min, fits));
     },

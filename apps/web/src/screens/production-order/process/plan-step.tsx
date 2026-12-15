@@ -46,6 +46,7 @@ import {
 import { MonthPlanBoard } from './month-plan-board';
 import { CutHint } from '../../../patterns/cut-hint';
 import { PlanSlotEditor, type PlanSlot } from './plan-slot-editor';
+import type { LineScope } from './process-lines';
 import { WHOLE_DAY, lineDayKey, lineShiftTakenBy, useTakenLineSlots } from './line-day-plans';
 import { formatShortDate } from '../../../patterns/date-display';
 import { firstShiftId, shiftHoursText, shiftOptions, usePlanShifts } from './plan-shifts';
@@ -126,6 +127,7 @@ export interface PlanStepProps {
   distributionIdentity?: { orderNo: string; itemCode: string; itemName: string };
   distributionStartDate?: string;
   distributionLines?: readonly PlanLine[];
+  lineScope?: LineScope;
   distributionDecimalScale?: number;
   distributionCycle?: StandardCycle | null;
   distributionCycleOperations?: readonly CycleOperation[];
@@ -214,6 +216,7 @@ export const PlanStep = ({
   distributionIdentity,
   distributionStartDate,
   distributionLines,
+  lineScope,
   distributionDecimalScale,
   distributionCycle,
   distributionCycleOperations,
@@ -973,6 +976,16 @@ export const PlanStep = ({
                 >
                   {p.showAll}
                 </button>
+                {lineScope?.canNarrow === true && (
+                  <button
+                    type="button"
+                    className="erp-wo-week-action"
+                    aria-pressed={lineScope.allLines}
+                    onClick={lineScope.onToggle}
+                  >
+                    {ui.allLines}
+                  </button>
+                )}
                 <div className="erp-wo-board-unit">
                   <Segmented
                     label={ui.boardUnits}

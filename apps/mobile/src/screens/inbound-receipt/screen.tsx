@@ -394,7 +394,9 @@ export const InboundReceiptScreen = () => {
     setBusyId(detail.inboundLotId);
     try {
       await closeReceipt(client, detail.inboundLotId, detail.versionNo, workerNo);
-      showNotice(t.closeDialog.toastOne(detail.itemCode, detail.itemName));
+      showNotice(
+        t.closeDialog.toastOne(detail.itemCode, detail.itemName, detail.inspectionRequired),
+      );
     } catch (cause) {
       setViewId(null);
       closeFailed(detail.itemCode, cause);

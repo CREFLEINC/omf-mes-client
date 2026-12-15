@@ -460,6 +460,7 @@ interface Api {
   cancelPosts: string[];
   setRecords: (value: WorkOrderCloseAdjustment[]) => void;
   setBalances: (value: { id: number; warehouseId: number; available: number }[]) => void;
+  setStockLots: (value: { lotId: number; lotNo: string; available: number }[]) => void;
   setAdjustReject: (value: { status: number; body: unknown } | null) => void;
   setIssuedLots: (value: IssuedLotRow[]) => void;
   batchPosts: { key: string | null; body: { items: Record<string, unknown>[] } }[];
@@ -477,6 +478,7 @@ const makeApi = (): Api => {
   const cancelPosts: string[] = [];
   let records: WorkOrderCloseAdjustment[] = [];
   let balances: { id: number; warehouseId: number; available: number }[] = [];
+  let stockLots: { lotId: number; lotNo: string; available: number }[] = [];
   let adjustReject: { status: number; body: unknown } | null = null;
   let issuedLots: IssuedLotRow[] | null = null;
   const batchPosts: Api['batchPosts'] = [];
@@ -633,6 +635,30 @@ const makeApi = (): Api => {
         page: { page: 1, size: 2, total: lotNo === 'SYN-B-LOT9' ? 1 : 0 },
       });
     }
+    if (path === '/inventory/balances' && url.searchParams.get('groupBy') === 'LOT')
+      return jsonResponse({
+        summary: {
+          itemCount: 1,
+          lotCount: 1,
+          onHandQty: 0,
+          availableQty: 0,
+          blockedQty: 0,
+          asOf: '',
+        },
+        items: stockLots.map((lot) => ({
+          groupBy: 'LOT',
+          itemId: Number(url.searchParams.get('itemId')),
+          lotId: lot.lotId,
+          lotNo: lot.lotNo,
+          ownershipTypeCode: 'OWN',
+          onHandQty: lot.available,
+          reservedQty: 0,
+          pickedQty: 0,
+          blockedQty: 0,
+          uomId: 920001,
+        })),
+        page: { page: 1, size: 20, total: stockLots.length },
+      });
     if (path === '/inventory/balances')
       return jsonResponse({
         summary: {
@@ -767,6 +793,7 @@ const makeApi = (): Api => {
     cancelPosts,
     setRecords: (value) => (records = value),
     setBalances: (value) => (balances = value),
+    setStockLots: (value) => (stockLots = value),
     setAdjustReject: (value) => (adjustReject = value),
     setIssuedLots: (value) => (issuedLots = value),
     batchPosts,
@@ -1222,6 +1249,37 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
       qty: 6,
       balanceId: 82,
     });
+  });
+
+  it('채움 — 같은 품목 재고 LOT 을 고르면 LOT 번호가 채워지고 그 LOT 의 줄일 곳이 나온다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setStockLots([
+      { lotId: 49, lotNo: 'SYN-B-LOT9', available: 30 },
+      { lotId: 48, lotNo: 'SYN-B-LOT8', available: 0 },
+    ]);
+    api.setBalances([{ id: 81, warehouseId: 61, available: 24 }]);
+    render(api);
+    const pane = await openNotFinalized(user);
+    await user.click(await within(pane).findByRole('button', { name: 'SYN-B 채움 10' }));
+    const dialog = await screen.findByRole('dialog', { name: f.adjust.fill.title });
+    const lots = await within(dialog).findByRole('radiogroup', { name: f.adjust.fill.stockLots });
+    expect(within(lots).getAllByRole('radio')).toHaveLength(1);
+
+    await user.click(within(lots).getByRole('radio', { name: 'SYN-B-LOT9 쓸 수 있는 양 30 EA' }));
+
+    expect(within(dialog).getByRole('textbox', { name: /자재 LOT/ })).toHaveValue('SYN-B-LOT9');
+    expect(await within(dialog).findByText(/쓸 수 있는 양 24 EA/)).toBeVisible();
+  });
+
+  it('채움 — 쓸 수 있는 같은 품목 재고 LOT 이 없으면 그렇다고 알린다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    render(api);
+    const pane = await openNotFinalized(user);
+    await user.click(await within(pane).findByRole('button', { name: 'SYN-B 채움 10' }));
+    const dialog = await screen.findByRole('dialog', { name: f.adjust.fill.title });
+    expect(await within(dialog).findByText(f.adjust.fill.noStockLots)).toBeVisible();
   });
 
   it('US3-3 FR-012 재고 없음 409 STOCK_UNCONFIRMED → 「실제 재고가 확인되지 않습니다…」 → [등록] 이면 stockUnconfirmed=true 로 다시', async () => {

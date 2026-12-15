@@ -178,7 +178,7 @@ export const popOqcInspection = {
       requestedAt: '의뢰 일시',
     },
     lotsReplacedHeading: '교체로 빠진 LOT — 판정 대상 아님',
-    appliedNone: '아직 검사 회차 없음',
+    appliedNone: '아직 등록한 검사 결과 없음',
     form: {
       heading: (seqNo: number): string => `${String(seqNo)}회차 검사 결과 등록`,
       reinspectHeading: (seqNo: number): string => `${String(seqNo)}회차 재검사 결과 등록`,
@@ -196,6 +196,7 @@ export const popOqcInspection = {
       saving: '저장 중…',
       saved: (seqNo: number): string => `${String(seqNo)}회차 결과를 저장했습니다.`,
       reinspect: '재검사 추가',
+      goShip: '출하로 가기',
       ready: '저장할 수 있습니다. 판정은 출하 완료 때 확정됩니다.',
       blocked: {
         match: '검사 대상 LOT을 1개 이상 고르세요.',

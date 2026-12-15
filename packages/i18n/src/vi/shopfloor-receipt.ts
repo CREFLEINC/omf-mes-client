@@ -49,6 +49,16 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
       'Không xác nhận được vị trí đến. Không phải do kết nối, hãy báo người phụ trách.',
     empty: 'Phiếu xuất kho này không có dòng nào',
   },
+  waiting: {
+    title: 'Phiếu xuất cần nhận',
+    loading: 'Đang tải phiếu xuất cần nhận',
+    loadFailed: 'Không xác nhận được phiếu xuất cần nhận. Hãy kiểm tra kết nối.',
+    none: 'Không có phiếu xuất nào cần nhận về kho này',
+    columns: { no: 'No', item: 'Mặt hàng', lots: 'LOT', issuedAt: 'Xuất' },
+    moreItems: (count: number) => `+${String(count)} mã`,
+    lotCount: (count: number) => `${String(count)}`,
+    open: (no: string) => `Nhận ${no}`,
+  },
   already: {
     title: 'Phiếu xuất kho này đã được nhập kho',
     description: 'Mỗi phiếu xuất kho chỉ nhận một lần. Không nhận lại được.',

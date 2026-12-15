@@ -102,8 +102,12 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
       `${items} mặt hàng nhiều hơn P/O, phần vượt sẽ ở trạng thái không có P/O.`,
     cancel: 'Hủy',
     confirm: 'Chốt',
-    toastOne: (itemCode: string, itemName: string) => `Đã chốt ${itemCode} ${itemName}`,
-    toastAll: (items: number) => `Đã chốt ${items} mặt hàng`,
+    toastOne: (itemCode: string, itemName: string, inspectionRequired: boolean) =>
+      inspectionRequired
+        ? `Đã chốt ${itemCode} ${itemName}. Có kết quả kiểm tra nhập thì có thể cất hàng`
+        : `Đã chốt ${itemCode} ${itemName}. Có thể cất hàng ngay`,
+    toastAll: (items: number) =>
+      `Đã chốt ${items} mặt hàng. Mặt hàng cần kiểm tra thì cất hàng sau khi có kết quả kiểm tra nhập`,
     failed: 'Không chốt được. Hãy thử lại.',
   },
   sheet: {

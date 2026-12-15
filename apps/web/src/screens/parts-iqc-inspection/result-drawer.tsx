@@ -162,7 +162,7 @@ export const ResultDrawer = ({
         className="iqc-result-dialog"
         closeOnBackdropClick={false}
         showCloseButton={false}
-        aria-label={editing === null ? t.addTitle(pinnedSeqNo) : t.editTitle(pinnedSeqNo)}
+        title={editing === null ? t.addTitle(pinnedSeqNo) : t.editTitle(pinnedSeqNo)}
         onClose={requestClose}
       >
         <DialogWidthGrip

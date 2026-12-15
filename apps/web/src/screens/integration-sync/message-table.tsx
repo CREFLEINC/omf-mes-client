@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListTable } from '../../patterns/list-table';
 import { directionName, documentNoOf, interfaceName, messageTitleOf } from './message-labels';
-import { formatDateTime, toStatusView } from './message-status';
+import { formatDateTime, KNOWN_STATUS, toStatusView } from './message-status';
 import type { IntegrationMessageRow } from './types';
 
 const t = messages.integrationSync;
@@ -109,19 +109,20 @@ export const MessageTable = ({
       header: t.table.retry,
       align: 'center',
       width: '88px',
-      render: (row) => (
-        <Button
-          variant="outlined"
-          size="sm"
-          loading={retryingId === row.integrationMessageId}
-          aria-label={t.actions.retryRow(messageTitleOf(row))}
-          onClick={() => {
-            onRetry(row);
-          }}
-        >
-          {t.actions.retry}
-        </Button>
-      ),
+      render: (row) =>
+        row.statusCode !== KNOWN_STATUS.failed ? null : (
+          <Button
+            variant="outlined"
+            size="sm"
+            loading={retryingId === row.integrationMessageId}
+            aria-label={t.actions.retryRow(messageTitleOf(row))}
+            onClick={() => {
+              onRetry(row);
+            }}
+          >
+            {t.actions.retry}
+          </Button>
+        ),
     },
   ];
 

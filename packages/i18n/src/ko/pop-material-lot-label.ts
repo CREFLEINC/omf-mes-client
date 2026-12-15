@@ -42,6 +42,11 @@ export const popMaterialLotLabel = {
       },
       { term: '사용 제한:', text: '입고 전 LOT는 출고 및 생산 투입이 불가능합니다.' },
       { term: '라벨 재출력:', text: '재출력 횟수와 사유가 기록됩니다.' },
+      { term: '라벨 발행:', text: '목록에서 선택한 LOT 의 라벨만 출력합니다.' },
+      {
+        term: '일괄 출력:',
+        text: '선택 없이 미출력 LOT 을 차례대로 넣은 장수만큼 출력합니다. 아직 만들지 않은 LOT 은 먼저 만듭니다.',
+      },
     ],
     waitingTitle: '입하 대기 자재 관리 LOT',
     waitingEmpty: '입하 대기 중인 자재 관리 LOT가 없습니다.',

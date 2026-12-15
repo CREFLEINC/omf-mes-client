@@ -613,11 +613,7 @@ export const MaterialPickingScreen = () => {
   if (orderId === null) {
     return (
       <div className="picking-out">
-        <PickingOrderList
-          orders={orders}
-          pickingTypes={pickingTypes.data ?? []}
-          onChoose={setOrderId}
-        />
+        <PickingOrderList orders={orders} onChoose={setOrderId} />
       </div>
     );
   }

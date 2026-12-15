@@ -158,6 +158,7 @@ export const workOrderCloseKeys = {
     ['work-order-close', 'issued-lots', workOrderId] as const,
   lotByNo: (lotNo: string) => ['work-order-close', 'lot-by-no', lotNo] as const,
   lotBalances: (lotId: number | null) => ['work-order-close', 'lot-balances', lotId] as const,
+  stockLots: (itemId: number | null) => ['work-order-close', 'stock-lots', itemId] as const,
   warehouses: () => ['work-order-close', 'lookups', 'warehouses'] as const,
 };
 
@@ -610,6 +611,50 @@ export const useFillLotBalances = (lotId: number | null): UseQueryResult<FillBal
               },
             ],
       );
+    },
+  });
+};
+
+export interface FillStockLot {
+  lotId: number;
+  lotNo: string;
+  availableQty: number;
+}
+
+const STOCK_LOT_PAGE_SIZE = 20;
+
+export const useFillStockLots = (itemId: number | null): UseQueryResult<FillStockLot[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: workOrderCloseKeys.stockLots(itemId),
+    enabled: itemId !== null,
+    queryFn: async () => {
+      if (itemId === null) throw new Error('An item is required to load stock LOTs.');
+      const data = await runRequest(() =>
+        client.GET('/inventory/balances', {
+          params: {
+            query: {
+              itemId,
+              groupBy: 'LOT',
+              inventoryStatusCode: 'AVAILABLE',
+              sort: 'lastTransactionAt,desc',
+              size: STOCK_LOT_PAGE_SIZE,
+            },
+          },
+        }),
+      );
+      return data.items.flatMap((balance) => {
+        const availableQty =
+          balance.onHandQty - balance.reservedQty - balance.pickedQty - balance.blockedQty;
+        return balance.lotId === undefined ||
+          balance.lotId === null ||
+          balance.lotNo === undefined ||
+          balance.lotNo === null ||
+          availableQty <= 0
+          ? []
+          : [{ lotId: balance.lotId, lotNo: balance.lotNo, availableQty }];
+      });
     },
   });
 };

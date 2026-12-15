@@ -614,6 +614,12 @@ const DoneView = ({ done, onNext }: { done: Done; onNext: () => void }) => {
       />
       <section className="pissue-table__box" aria-label={t.result.title}>
         <table className="pissue-table pissue-table--result">
+          <colgroup>
+            <col />
+            <col className="pissue-table__col-qty" />
+            <col className="pissue-table__col-qty" />
+            <col className="pissue-table__col-qty" />
+          </colgroup>
           <thead>
             <tr>
               <th scope="col">{t.result.item}</th>

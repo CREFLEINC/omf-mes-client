@@ -70,7 +70,7 @@ const t = messages.goodsIssueQr;
 
 type Order = 'newest' | 'oldest';
 
-const DEFAULT_ORDER: Record<LabelState, Order> = { UNPRINTED: 'oldest', PRINTED: 'newest' };
+const DEFAULT_ORDER: Record<LabelState, Order> = { UNPRINTED: 'newest', PRINTED: 'newest' };
 
 const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
 

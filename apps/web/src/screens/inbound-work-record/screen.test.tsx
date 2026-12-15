@@ -78,7 +78,7 @@ describe('W-01-16 입고 마감 — 쪽 나눔(성능 점검 중-3)', () => {
 });
 
 describe('W-01-16 입고 마감 — 목록', () => {
-  it('US8-1 보기 선택칸에 마감 승인 대기가 서고, 마감 승인 대기 행에 자동 마감 · 입하/입고 수량이 나타나고 P/O 매칭 열은 없다', async () => {
+  it('US8-1 보기 선택칸에 최종 마감 대기가 서고, 최종 마감 대기 행에 자동 마감 · 입하/입고 수량이 나타나고 P/O 매칭 열은 없다', async () => {
     setup();
 
     const row = await rowOf(READY.inboundLotNo);
@@ -106,7 +106,7 @@ describe('W-01-16 입고 마감 — 목록', () => {
     }
   });
 
-  it('US8-2 마감 승인 대기는 finalizable 로만 묻고, IQC 가 남은 입하 LOT 은 진행 중에 이유와 함께 선다', async () => {
+  it('US8-2 최종 마감 대기는 finalizable 로만 묻고, IQC 가 남은 입하 LOT 은 진행 중에 이유와 함께 선다', async () => {
     const { recorded, user } = setup();
 
     await rowOf(READY.inboundLotNo);
@@ -175,7 +175,7 @@ describe('W-01-16 입고 마감 — 상세', () => {
     expect(within(match).queryByText(t.detail.totalLabel)).toBeNull();
 
     const lots = within(dialog).getByRole('table', { name: t.detail.lotsLabel });
-    expect(within(lots).getAllByText(t.detail.lotStatus.received)).toHaveLength(3);
+    expect(within(lots).getAllByText(t.detail.lotStatus.awaitingFinal)).toHaveLength(3);
 
     await user.click(within(dialog).getByRole('button', { name: t.detail.editMatch }));
     for (const name of [tolerance, remaining])
@@ -214,7 +214,7 @@ describe('W-01-16 입고 마감 — 상세', () => {
     const dialog = await drawer(RECEIVING.inboundLotNo);
     expect(await within(dialog).findByText(t.detail.noMatchYet)).toBeVisible();
     expect(within(dialog).queryByRole('button', { name: t.detail.editMatch })).toBeNull();
-    expect(within(dialog).getAllByText(t.detail.lotStatus.received).length).toBeGreaterThan(0);
+    expect(within(dialog).getAllByText(t.detail.lotStatus.awaitingFinal).length).toBeGreaterThan(0);
   });
 
   it('US8-4 최종 마감 보기 · 상세는 읽기 전용 — 시각 · 사람과 불변 안내, [매칭 수정] · [최종 마감] 없음', async () => {
