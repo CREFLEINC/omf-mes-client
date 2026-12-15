@@ -13,6 +13,9 @@ export const shellHome: Translated<typeof ko.shellHome> = {
     },
     shipping: { label: 'Xuất thành phẩm', summary: 'Lấy hàng · Tách LOT' },
     count: (count: number) => `${String(count)} màn hình`,
+    moreAreas: (count: number) => `${String(count)} nghiệp vụ khác`,
+    moreScreens: (count: number) => `${String(count)} việc khác`,
+    fold: 'Thu gọn',
     open: (label: string) => `Xem công việc ${label}`,
   },
   screens: {

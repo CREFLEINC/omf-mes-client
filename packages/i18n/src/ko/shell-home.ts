@@ -7,6 +7,9 @@ export const shellHome = {
     shopfloor: { label: '생산 현장', summary: '생산창고 입고 · 공정 이동 · 설비' },
     shipping: { label: '제품 출하', summary: '피킹 · LOT 분할' },
     count: (count: number) => `화면 ${String(count)}개`,
+    moreAreas: (count: number) => `다른 업무 ${String(count)}개`,
+    moreScreens: (count: number) => `다른 작업 ${String(count)}개`,
+    fold: '접기',
     open: (label: string) => `${label} 작업 보기`,
   },
   screens: {
