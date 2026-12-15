@@ -81,12 +81,14 @@ export const findManualPlan = async (
       params: { query: { inspectionTypeCode, itemId, page: 1, size: PLAN_PAGE_SIZE } },
     }),
   );
-  const plan = plans.items.find(
-    (candidate) =>
-      candidate.isActive &&
-      candidate.itemId === itemId &&
-      (inspectionTypeCode !== PQC_TYPE || candidate.processId === processId),
+  const usable = plans.items.filter(
+    (candidate) => candidate.isActive && candidate.itemId === itemId,
   );
+  const plan =
+    inspectionTypeCode === PQC_TYPE
+      ? (usable.find((candidate) => candidate.processId === processId) ??
+        usable.find((candidate) => candidate.processId == null))
+      : usable[0];
   if (plan === undefined) return null;
   const versions = await runRequest(() =>
     client.GET('/quality/inspection-plan-versions', {

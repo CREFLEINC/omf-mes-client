@@ -30173,7 +30173,7 @@ dialog.layout-editor-dialog .layout-editor-body {
   min-width: 0;
 }
 
-dialog.iqc-result-dialog > div {
+dialog.iqc-result-dialog > div:not([role='listbox']) {
   background: var(--surface-container-low);
   overflow: hidden;
 }
@@ -30419,7 +30419,7 @@ dialog.iqc-result-dialog > div {
   --dialog-max-lg: 64rem;
 }
 
-dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div {
+dialog.iqc-result-dialog:has(.iqc-result-form.is-single) > div:not([role='listbox']) {
   background: var(--surface);
 }
 
@@ -45272,7 +45272,7 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
   gap: var(--space-1);
 }
 
-dialog:has(> * .dialog-width-grips) > div {
+dialog:has(> * .dialog-width-grips) > div:not([role='listbox']) {
   position: relative;
 }
 
