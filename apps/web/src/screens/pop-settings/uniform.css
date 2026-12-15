@@ -82,6 +82,10 @@
   flex: none;
 }
 
+.settings-u .settings-terminal__version {
+  flex: none;
+}
+
 .settings-u .settings-terminal__warehouse-row {
   display: flex;
   align-items: center;

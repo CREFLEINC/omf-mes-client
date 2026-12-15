@@ -21,6 +21,7 @@ import {
   type PopScreenGroupKey,
 } from './pop-screen-catalog';
 import { useTerminalWarehouse } from './pop-terminal-warehouse';
+import { PopBuildTag } from './pop-update';
 import { usePopTabCounts, usePopWorkCounts, type PopWorkCounts } from './pop-work-counts';
 import { PRODUCTION_TAB_PATHS, isProductionTabPath } from './pop-production-tabs';
 import { PopWorkSteps } from './pop-work-steps';
@@ -299,6 +300,7 @@ const TopBar = ({
             : common.serverDown}
       </Chip>
       <span className="pop-nav-top__brand">{nav.brand}</span>
+      <PopBuildTag />
       <span className="pop-nav-top__chip pop-nav-top__terminal" title={terminalText}>
         <ChipText text={terminalText} value={terminalCode} />
       </span>

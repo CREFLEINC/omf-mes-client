@@ -64,18 +64,26 @@ export const isPopRelease = (body: unknown): body is PopRelease => {
   );
 };
 
-const lookupRelease = async (client: ApiClient['client']): Promise<PopRelease | null> => {
+export type ReleaseLookup =
+  { kind: 'release'; release: PopRelease } | { kind: 'none' } | { kind: 'failed' };
+
+const NOT_FOUND = 404;
+
+const lookupRelease = async (client: ApiClient['client']): Promise<ReleaseLookup> => {
   try {
     const { data, response } = await client.GET('/app/pop-releases/latest');
 
-    return response.ok && isPopRelease(data) ? data : null;
+    if (response.status === NOT_FOUND) return { kind: 'none' };
+
+    return response.ok && isPopRelease(data)
+      ? { kind: 'release', release: data }
+      : { kind: 'failed' };
   } catch {
-    return null;
+    return { kind: 'failed' };
   }
 };
 
-export const usePopUpdate = (enabled: boolean): PopRelease | null => {
-  const { client } = useApiClient();
+export const usePopBuildId = (): string => {
   const bridge = updateBridge();
   const buildId = useQuery({
     queryKey: buildIdKey,
@@ -84,7 +92,24 @@ export const usePopUpdate = (enabled: boolean): PopRelease | null => {
     staleTime: Infinity,
     retry: false,
   });
-  const current = buildId.data ?? '';
+
+  return buildId.data ?? '';
+};
+
+export const PopBuildTag = () => {
+  const buildId = usePopBuildId();
+
+  return buildId === '' ? null : (
+    <span className="pop-nav-top__build" aria-label={t.current}>
+      {buildId}
+    </span>
+  );
+};
+
+export const usePopReleaseCheck = (enabled: boolean) => {
+  const { client } = useApiClient();
+  const bridge = updateBridge();
+  const current = usePopBuildId();
   const latest = useQuery({
     queryKey: popReleaseKey,
     queryFn: () => lookupRelease(client),
@@ -93,9 +118,24 @@ export const usePopUpdate = (enabled: boolean): PopRelease | null => {
     refetchOnWindowFocus: false,
     retry: false,
   });
-  const release = latest.data ?? null;
 
-  return release !== null && release.buildId !== current ? release : null;
+  return {
+    isShell: bridge !== null,
+    current,
+    lookup: latest.data ?? null,
+    checkedAt: latest.dataUpdatedAt === 0 ? null : new Date(latest.dataUpdatedAt),
+    isChecking: latest.isFetching,
+    check: () => latest.refetch(),
+  };
+};
+
+export const newerRelease = (lookup: ReleaseLookup | null, current: string): PopRelease | null =>
+  lookup?.kind === 'release' && lookup.release.buildId !== current ? lookup.release : null;
+
+export const usePopUpdate = (enabled: boolean): PopRelease | null => {
+  const { current, lookup } = usePopReleaseCheck(enabled);
+
+  return newerRelease(lookup, current);
 };
 
 type Phase =
@@ -104,7 +144,13 @@ type Phase =
   | { step: 'started' }
   | { step: 'failed'; reason: InstallFailure };
 
-const UpdateDialog = ({ release, onClose }: { release: PopRelease; onClose: () => void }) => {
+export const PopUpdateDialog = ({
+  release,
+  onClose,
+}: {
+  release: PopRelease;
+  onClose: () => void;
+}) => {
   const queryClient = useQueryClient();
   const [phase, setPhase] = useState<Phase>({ step: 'ask' });
   const isBusy = phase.step === 'downloading' || phase.step === 'started';
@@ -179,7 +225,7 @@ export const PopUpdateButton = ({ enabled }: { enabled: boolean }) => {
         {t.button}
       </Button>
       {isOpen && (
-        <UpdateDialog
+        <PopUpdateDialog
           key={release.buildId}
           release={release}
           onClose={() => {
