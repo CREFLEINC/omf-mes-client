@@ -18,7 +18,7 @@ import {
 import { ResultValues } from '../parts-iqc-inspection/result-values';
 import { labelOfCode } from '../oqc-inspection/code-options';
 import { CODE_GROUPS, toCodeOptions } from '../pqc-inspection/code-options';
-import { useCodeValues, useUoms } from '../pqc-inspection/queries';
+import { useCodeValues, useInspectionPlanVersion, useUoms } from '../pqc-inspection/queries';
 import { useItem } from '../production-result/flow-queries';
 import { useWorkOrder } from '../production-result/queries';
 import { ManualInspectionDialog, type ManualEditing } from './dialog';
@@ -67,6 +67,7 @@ export const ManualInspectionDetail = ({
   const measurements = useMeasurements(resultId);
   const planVersionId = data?.inspectionPlanVersionId ?? null;
   const specs = useInspectionItemSpecs(planVersionId);
+  const planVersion = useInspectionPlanVersion(planVersionId).data ?? null;
   const defectCodes = useDefectCodes(planVersionId !== null);
   const item = useItem(data?.itemId ?? null);
   const workOrder = useWorkOrder(data?.workOrderId ?? null);
@@ -171,7 +172,7 @@ export const ManualInspectionDetail = ({
     ...(inspectionTypeCode === IQC_TYPE
       ? [{ key: 'supplier', label: t.supplier, value: data.supplierName ?? none }]
       : []),
-    { key: 'lot', label: t.lot, value: data.lotNo ?? none },
+    { key: 'lot', label: t.lot, size: 'wide', value: data.lotNo ?? none },
     {
       key: 'qty',
       label: t.targetQty,
@@ -190,12 +191,19 @@ export const ManualInspectionDetail = ({
         planVersionId === null ? (
           t.noPlan
         ) : (
-          <PlanViewLauncher
-            size="sm"
-            className="iqc-result-plan-link"
-            inspectionPlanVersionId={planVersionId}
-            label={messages.iqcInspection.detail.openPlan}
-          />
+          <>
+            <span>
+              {planVersion === null
+                ? ''
+                : `${planVersion.planCode} ${messages.iqcInspection.detail.planVersion(planVersion.planVersion)}`}
+            </span>
+            <PlanViewLauncher
+              size="sm"
+              className="iqc-result-plan-link"
+              inspectionPlanVersionId={planVersionId}
+              label={messages.iqcInspection.detail.openPlan}
+            />
+          </>
         ),
     },
     {

@@ -393,7 +393,7 @@ export const ManualInspectionDialog = ({
           : t.noPlan
       : plan === null
         ? String(planVersionId)
-        : `${plan.planCode} · ${messages.iqcInspection.detail.planVersion(plan.planVersion)}`;
+        : `${plan.planCode} ${messages.iqcInspection.detail.planVersion(plan.planVersion)}`;
 
   const cells: DetailHeadCell[] = [
     {
