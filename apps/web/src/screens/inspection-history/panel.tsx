@@ -84,6 +84,7 @@ export interface InspectionHistoryPanelProps {
 }
 
 const OTHER_FILTER = '__OTHER__';
+const MANUAL_CREATED = 'MANUAL_CREATED';
 
 const JUDGMENT_TONE: Record<string, 'success' | 'error' | 'warning'> = {
   ACCEPTED: 'success',
@@ -255,9 +256,13 @@ export const InspectionHistoryPanel = ({
           (note): note is string => note !== null && note !== '',
         ),
       }));
-    return [...manualEntries, ...resultEntries].sort((a, b) =>
+    const sorted = [...manualEntries, ...resultEntries].sort((a, b) =>
       a.occurredAt.localeCompare(b.occurredAt),
     );
+    return [
+      ...sorted.filter((entry) => entry.code === MANUAL_CREATED),
+      ...sorted.filter((entry) => entry.code !== MANUAL_CREATED),
+    ];
   };
 
   return (

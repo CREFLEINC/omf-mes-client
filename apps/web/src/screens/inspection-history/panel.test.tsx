@@ -72,13 +72,14 @@ describe('InspectionHistoryPanel', () => {
     ).toBeInTheDocument();
   });
 
-  it('수동 건은 요청 이력의 수동 사건을 결과 사건과 시간순으로 함께 보인다', async () => {
+  it('수동 건은 수동 등록을 맨 위에, 나머지는 시간순으로 함께 보인다', async () => {
     const history = {
       inspectionRequestId: 5,
       inspectionRequestNo: 'IRQ-5',
       inspectionTypeCode: 'PQC',
       source: { targetTypeCode: 'MANUAL', targetId: 5 },
       events: [
+        { occurredAt: '2026-12-15T01:18:00Z', eventTypeCode: 'RESULT_SAVED', inspectionRound: 1 },
         {
           occurredAt: '2026-12-15T01:18:52Z',
           eventTypeCode: 'RESULT_CONFIRMED',
@@ -118,7 +119,7 @@ describe('InspectionHistoryPanel', () => {
     expect(screen.getByText(`결과 1 수동 등록 · ${t.by('검사자 하')}`)).toBeInTheDocument();
     expect(
       [...container.querySelectorAll('li[data-event]')].map((li) => li.getAttribute('data-event')),
-    ).toEqual(['MANUAL_CREATED', 'RESULT_CONFIRMED']);
+    ).toEqual(['MANUAL_CREATED', 'RESULT_SAVED', 'RESULT_CONFIRMED']);
   });
 
   it('수동 사건 보기를 켜지 않으면 요청 이력은 그리지 않는다', async () => {
