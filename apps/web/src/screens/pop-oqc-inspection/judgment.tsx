@@ -64,16 +64,20 @@ const PICKED_DIRECTION_TEXT = {
 export const judgeOf = (code: string): PuTileOption['judge'] =>
   code === 'ACCEPTED' ? 'ok' : code === 'REJECTED' ? 'ng' : code === 'HELD' ? 'hold' : undefined;
 
-/** #508 검사 항목 결과로 정하는 최종 판정 — NG 가 하나라도 있으면 불합격, 모두 OK 면 합격, 그 밖은 정하지 않는다. */
+/**
+ * #508 검사 항목 결과로 정하는 최종 판정 — NG 가 하나라도 있으면 불합격,
+ * 필수 항목을 모두 넣었고 넣은 항목이 모두 OK 면 합격, 그 밖은 정하지 않는다.
+ */
 export const judgmentFromItems = (
   rows: readonly MeasurementRow[],
   drafts: MeasurementDrafts,
 ): string | null => {
-  const codes = rows.map((row) => (drafts[row.key] ?? EMPTY_MEASUREMENT_DRAFT).judgment);
-  if (codes.includes(ITEM_JUDGMENTS.rejected)) return 'REJECTED';
-  if (codes.length > 0 && codes.every((code) => code === ITEM_JUDGMENTS.accepted))
-    return 'ACCEPTED';
-  return null;
+  const judgmentOf = (row: MeasurementRow) => (drafts[row.key] ?? EMPTY_MEASUREMENT_DRAFT).judgment;
+  const judged = rows.filter((row) => judgmentOf(row) !== '');
+  if (judged.some((row) => judgmentOf(row) === ITEM_JUDGMENTS.rejected)) return 'REJECTED';
+  const requiredDone = rows.every((row) => !row.required || judgmentOf(row) !== '');
+  const allOk = judged.every((row) => judgmentOf(row) === ITEM_JUDGMENTS.accepted);
+  return judged.length > 0 && requiredDone && allOk ? 'ACCEPTED' : null;
 };
 
 export const judgmentTone = (code: string): PuChipTone =>
