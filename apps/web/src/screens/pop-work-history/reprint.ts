@@ -20,6 +20,7 @@ export interface ReprintLot {
   lotId: number;
   lotNo: string;
   itemCode: string | undefined;
+  itemName: string | null;
   uomCodeOf: (uomId: number | undefined) => string | null;
   isReissue: boolean;
 }
@@ -58,6 +59,7 @@ export const reprintProductionLotLabel = async (
     source = {
       lotNo: detail.lot.lotNo,
       itemCode: lot.itemCode,
+      itemName: lot.itemName,
       producedAt: detail.lot.manufacturedAt,
       qty: appliedGoodQty(detail.lot),
       uomCode: lot.uomCodeOf(detail.lot.uomId),
@@ -93,13 +95,13 @@ export const reprintProductionLotLabel = async (
     };
   }
 
-  const target = lotTargetsOf([issue], source)[0];
+  const command = lotTargetsOf([issue], source)[0]?.command;
   const failureReason =
-    target?.command === undefined
+    command === undefined
       ? '라벨을 만들지 못했습니다.'
       : await printMaterialLotLabel(
           renditionShell(),
-          new TextEncoder().encode(target.command),
+          command,
           `lot-${String(issue.documentIssueLogId)}`,
           options.shellPrinterName,
         );

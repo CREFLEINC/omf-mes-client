@@ -8,7 +8,11 @@ import {
   materialSheetOverflow,
   type MaterialLotLabelFields,
 } from './material-sheet';
-import { layoutProductionSheet, type ProductionSheetFields } from './production-sheet';
+import {
+  layoutProductionSheet,
+  lotSheetKindOf,
+  type ProductionSheetFields,
+} from './production-sheet';
 import {
   PAPER_100X100,
   PAPER_100X50,
@@ -239,6 +243,7 @@ describe('자재 LOT 라벨', () => {
 describe('생산 LOT 라벨 50 × 30', () => {
   const PRODUCTION: ProductionSheetFields = {
     itemCode: 'SYNF000001',
+    itemName: null,
     lotNo: 'M00000020261127000001SYNTHETIC0001',
     qty: 28,
     uomCode: 'EA',
@@ -281,6 +286,102 @@ describe('생산 LOT 라벨 50 × 30', () => {
     const sheet = layoutProductionSheet({ ...PRODUCTION, qty: null });
 
     expect(sheet.texts.some((text) => text.field === 'qty')).toBe(false);
+  });
+});
+
+describe('생산 LOT 라벨 100 × 50', () => {
+  const PRODUCTION: ProductionSheetFields = {
+    itemCode: 'SYNF000001',
+    itemName: 'SYN HOUSING COVER',
+    lotNo: 'M00000020261127000001SYNTHETIC0001',
+    qty: 28,
+    uomCode: 'EA',
+    issueSeq: 1,
+    wip: null,
+    producedOn: '2026-11-27',
+  };
+  const LONGEST: ProductionSheetFields = {
+    ...PRODUCTION,
+    itemCode: 'SYN000-00001-A01-LONGCODE',
+    lotNo: 'M00000020261127000001SYNTHETIC0001-0001',
+    qty: 750000.125,
+    issueSeq: 128,
+    wip: { operationSeq: 990 },
+  };
+
+  it.each([
+    ['보통', PRODUCTION],
+    ['가장 긴 값', LONGEST],
+    ['수량 · 생산일 모름', { ...PRODUCTION, qty: null, producedOn: null }],
+    ['품목명 없음', { ...PRODUCTION, itemName: null }],
+    [
+      '긴 품목명',
+      { ...PRODUCTION, itemName: 'SYN HOUSING COVER ASSY FRONT LEFT WITH BRACKET AND GASKET' },
+    ],
+  ])('%s — 여백 안, QR 여유 칸 밖, 넘침 없음', (_, fields) => {
+    const sheet = layoutProductionSheet(fields, PAPER_100X50);
+
+    expect(sheet.overflow).toEqual([]);
+    expectInside(sheet);
+    expect(sheet.qr.content).toBe(fields.lotNo);
+    expect(joined(sheet, 'lotNo')).toBe(fields.lotNo);
+  });
+
+  it('100 × 50 대지에 품목 · 수량 · 생산일 · LOT 번호를 이름표와 함께 싣는다', () => {
+    const sheet = layoutProductionSheet(PRODUCTION, PAPER_100X50);
+    const contents = sheet.texts.map((text) => text.content);
+
+    expect(sheetCommands(sheet).split('\r\n')[0]).toBe('SIZE 100 mm,50 mm');
+    expect(contents).toEqual(
+      expect.arrayContaining([
+        'PRODUCTION LOT',
+        '#1',
+        'ITEM',
+        'SYNF000001',
+        'NAME',
+        'SYN HOUSING COVER',
+        'QTY',
+        '28 EA',
+        'DATE',
+        '2026-11-27',
+        'LOT NO',
+      ]),
+    );
+  });
+
+  it('품목명이 없으면 NAME 줄을 뺀다', () => {
+    const sheet = layoutProductionSheet({ ...PRODUCTION, itemName: null }, PAPER_100X50);
+
+    expect(sheet.texts.some((text) => text.content === 'NAME')).toBe(false);
+  });
+
+  it('50 × 30 판에는 품목명을 싣지 않는다', () => {
+    const sheet = layoutProductionSheet(PRODUCTION, PAPER_50X30);
+
+    expect(sheet.texts.some((text) => text.field === 'itemName')).toBe(false);
+  });
+
+  it('50 × 30 보다 품목코드와 수량을 크게 찍는다', () => {
+    const pointOf = (sheet: LabelSheet, field: string): number =>
+      sheet.texts.find((text) => text.field === field)?.point ?? 0;
+    const small = layoutProductionSheet(PRODUCTION, PAPER_50X30);
+    const wide = layoutProductionSheet(PRODUCTION, PAPER_100X50);
+
+    expect(pointOf(wide, 'itemCode')).toBeGreaterThan(pointOf(small, 'itemCode'));
+    expect(pointOf(wide, 'qty')).toBeGreaterThan(pointOf(small, 'qty'));
+  });
+
+  it('반제품 제목은 QR 칸 위에 줄여서라도 한 줄로 든다', () => {
+    const sheet = layoutProductionSheet(LONGEST, PAPER_100X50);
+
+    expect(sheet.texts.some((text) => text.content === 'WIP LOT OP990')).toBe(true);
+  });
+
+  it('가로 90mm 이상 용지는 100 × 50 판, 그 밖은 50 × 30 판으로 그린다', () => {
+    expect(lotSheetKindOf(PAPER_100X50)).toBe('B');
+    expect(lotSheetKindOf(PAPER_100X100)).toBe('B');
+    expect(lotSheetKindOf(PAPER_50X30)).toBe('S');
+    expect(lotSheetKindOf({ widthMm: 80, heightMm: 40 })).toBe('S');
   });
 });
 
