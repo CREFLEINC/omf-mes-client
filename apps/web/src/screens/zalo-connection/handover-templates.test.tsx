@@ -107,7 +107,7 @@ const openTemplate = async (user: ReturnType<typeof userEvent.setup>, name: stri
 };
 
 describe('ZaloConnectionScreen — 인계 작업 템플릿(피처 002)', () => {
-  it('FR-022 이벤트 6종 뒤에 인계 10종이 업무 흐름 순서로 한 목록에 서고, 고르면 ID · 파라미터 · 안내가 상세에 선다', async () => {
+  it('FR-022 이벤트 6종 뒤에 인계 10종이 업무 흐름 순서로 한 쪽에 모두 보이고, 고르면 ID · 파라미터 · 안내가 상세에 나타난다', async () => {
     const user = userEvent.setup();
     setup(connection([{ alertTypeCode: 'MATERIAL_PICKING_REQUESTED', templateId: '200002' }]));
 
@@ -117,21 +117,12 @@ describe('ZaloConnectionScreen — 인계 작업 템플릿(피처 002)', () => {
         const cells = within(row).getAllByRole('cell');
         return `${cells[0]?.textContent ?? ''}|${cells[1]?.textContent ?? ''}`;
       });
-    const firstPage = await waitFor(async () => {
+    const allRows = await waitFor(async () => {
       const found = await names();
-      expect(found).toHaveLength(10);
-      expect(found[6]).toBe(
-        `${t.workspace.kinds.handover}|${HANDOVER_NAMES[HANDOVER_ALERT_ORDER[0] ?? ''] ?? ''}`,
-      );
+      expect(found).toHaveLength(16);
       return found;
     });
-    await user.click(list.getByRole('button', { name: messages.screenPatterns.pageNav.next }));
-    const secondPage = await waitFor(async () => {
-      const found = await names();
-      expect(found).toHaveLength(6);
-      return found;
-    });
-    expect([...firstPage, ...secondPage]).toEqual([
+    expect(allRows).toEqual([
       ...NAMES.map((name) => `${t.workspace.kinds.event}|${name}`),
       ...HANDOVER_ALERT_ORDER.map(
         (code) => `${t.workspace.kinds.handover}|${HANDOVER_NAMES[code] ?? code}`,
