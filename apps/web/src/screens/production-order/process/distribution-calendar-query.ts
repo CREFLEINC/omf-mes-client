@@ -4,7 +4,12 @@ import { messages } from '@omf-mes/i18n';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
 import { shiftPlanDate } from './plan-view-model';
-import type { CalendarDay, LineChangeover, LineContext } from './segmented-distribution-model';
+import {
+  DEFAULT_CHANGEOVER_SECONDS,
+  type CalendarDay,
+  type LineChangeover,
+  type LineContext,
+} from './segmented-distribution-model';
 
 export interface DistributionCalendarTarget {
   key: string;
@@ -76,8 +81,8 @@ export const resolveDistributionCalendar = async (
             moldId: changeover.moldId,
             cavityCount: changeover.cavityCount ?? null,
             activeCavityCount: changeover.activeCavityCount ?? null,
-            moldChangeSeconds: changeover.moldChangeSeconds,
-            purgeSeconds: changeover.purgeSeconds,
+            moldChangeSeconds: changeover.moldChangeSeconds ?? DEFAULT_CHANGEOVER_SECONDS,
+            purgeSeconds: changeover.purgeSeconds ?? DEFAULT_CHANGEOVER_SECONDS,
           });
         const last = item.lastPlanBefore;
         entry.line = {

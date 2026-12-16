@@ -692,7 +692,7 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
       ['2026-12-03', '37', 1740, undefined],
     ]);
   });
-  it('라인에 앞 계획이 없으면 첫 칸도 금형 교체와 퍼징을 빼지 않는다(사용자 2026-12-02)', () => {
+  it('라인에 앞 계획이 없으면 첫 칸에서 퍼징만 빼고 금형 교체는 빼지 않는다', () => {
     const result = previewSegments(
       [plant],
       [{ ...row, quantity: '3000' }],
@@ -705,11 +705,11 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
     expect(
       result.drafts.map((draft) => [draft.planDate, draft.plannedShiftId, draft.plannedQty]),
     ).toEqual([
-      ['2026-12-02', '36', '2100'],
-      ['2026-12-02', '37', '900'],
+      ['2026-12-02', '36', '2055'],
+      ['2026-12-02', '37', '945'],
     ]);
     expect(result.cells.slice(0, 2).map((cell) => [cell.capacity, cell.changeover])).toEqual([
-      [2100, undefined],
+      [2055, { purge: true, moldChange: false, seconds: 900 }],
       [1740, undefined],
     ]);
   });
@@ -758,6 +758,191 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
     ).toMatchObject({
       capacity: 1605,
       changeover: { purge: true, moldChange: true, seconds: 2700 },
+    });
+  });
+  describe('라인이 멈췄다가 다시 도는 칸의 퍼징', () => {
+    const weekend = (dates: string[]) =>
+      new Map([
+        [
+          '1',
+          calendar(dates)
+            .get('1')!
+            .map((item) => ({
+              ...item,
+              statusCode: ['2026-12-05', '2026-12-06'].includes(item.date) ? 'HOLIDAY' : 'WORKING',
+            })),
+        ],
+      ]);
+    const sameItem = (planDate: string, shiftId: string) => ({
+      planDate,
+      shiftId,
+      itemId: 100,
+      moldId: 9,
+    });
+    const purgeOnly = { purge: true, moldChange: false, seconds: 900 };
+    const cellsOf = (
+      patch: Partial<DistributionSegment>,
+      dates: string[],
+      lastPlanBefore: LineContext['lastPlanBefore'],
+    ) =>
+      previewSegments(
+        [plant],
+        [{ ...row, ...patch }],
+        [],
+        weekend(dates),
+        undefined,
+        undefined,
+        context(lastPlanBefore),
+      ).cells.map((cell) => [cell.date, cell.shiftId, cell.capacity, cell.changeover]);
+
+    it('앞 교대 칸까지 같은 품목을 생산했으면 빼지 않는다', () => {
+      expect(
+        cellsOf(
+          { start: '2026-12-07', end: '2026-12-07' },
+          ['2026-12-07'],
+          sameItem('2026-12-06', '37'),
+        ),
+      ).toEqual([
+        ['2026-12-07', '36', 2100, undefined],
+        ['2026-12-07', '37', 1740, undefined],
+      ]);
+    });
+    it('앞 계획과 사이에 빈 교대가 있으면 품목이 같아도 퍼징을 빼고, 금형 교체는 빼지 않는다', () => {
+      expect(
+        cellsOf(
+          { start: '2026-12-07', end: '2026-12-07' },
+          ['2026-12-07'],
+          sameItem('2026-12-06', '36'),
+        ),
+      ).toEqual([
+        ['2026-12-07', '36', 2055, purgeOnly],
+        ['2026-12-07', '37', 1740, undefined],
+      ]);
+    });
+    it('쉬는 날을 건너뛴 다음 첫 칸에서 퍼징을 뺀다', () => {
+      expect(
+        cellsOf(
+          { start: '2026-12-04', end: '2026-12-07' },
+          ['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07'],
+          sameItem('2026-12-03', '37'),
+        ).filter(([date]) => date === '2026-12-04' || date === '2026-12-07'),
+      ).toEqual([
+        ['2026-12-04', '36', 2100, undefined],
+        ['2026-12-04', '37', 1740, undefined],
+        ['2026-12-07', '36', 2055, purgeOnly],
+        ['2026-12-07', '37', 1740, undefined],
+      ]);
+    });
+    it('분배가 닿지 않은 빈 칸은 이어서 생산한다고 보고, 쉬는 날 다음 첫 칸에만 퍼징을 보인다', () => {
+      expect(
+        cellsOf(
+          { start: '2026-12-04', end: '2026-12-07', quantity: '100' },
+          ['2026-12-04', '2026-12-05', '2026-12-06', '2026-12-07'],
+          sameItem('2026-12-03', '37'),
+        ).filter(([date]) => date === '2026-12-04' || date === '2026-12-07'),
+      ).toEqual([
+        ['2026-12-04', '36', 2100, undefined],
+        ['2026-12-04', '37', 1740, undefined],
+        ['2026-12-07', '36', 2055, purgeOnly],
+        ['2026-12-07', '37', 1740, undefined],
+      ]);
+    });
+    it('퍼징을 뺀 칸은 그만큼 덜 채우고 나머지를 다음 칸으로 넘긴다', () => {
+      const result = previewSegments(
+        [plant],
+        [{ ...row, start: '2026-12-07', end: '2026-12-07', quantity: '3000' }],
+        [],
+        weekend(['2026-12-07']),
+        undefined,
+        undefined,
+        context(sameItem('2026-12-03', '37')),
+      );
+      expect(
+        result.drafts.map((draft) => [draft.planDate, draft.plannedShiftId, draft.plannedQty]),
+      ).toEqual([
+        ['2026-12-07', '36', '2055'],
+        ['2026-12-07', '37', '945'],
+      ]);
+    });
+    it('주간만 분배하면 밤마다 멈추므로 둘째 날부터 날마다 퍼징을 뺀다', () => {
+      expect(
+        cellsOf(
+          { start: '2026-12-02', end: '2026-12-04', shiftId: '36' },
+          ['2026-12-02', '2026-12-03', '2026-12-04'],
+          sameItem('2026-12-01', '37'),
+        ),
+      ).toEqual([
+        ['2026-12-02', '36', 2100, undefined],
+        ['2026-12-03', '36', 2055, purgeOnly],
+        ['2026-12-04', '36', 2055, purgeOnly],
+      ]);
+    });
+    it('시간이 겹치는 다른 공정 교대가 공장에 있어도 앞 교대가 끝난 시각으로 이어짐을 본다', () => {
+      const assemblyDay: PlanShift = { ...day, id: 38, code: 'AD', name: '조립 주간' };
+      const assemblyNight: PlanShift = {
+        ...night,
+        id: 39,
+        code: 'AN',
+        name: '조립 야간',
+        startTime: '21:00:00',
+        endTime: '08:00:00',
+      };
+      const cells = previewSegments(
+        [
+          {
+            ...plant,
+            shifts: [
+              day,
+              night,
+              { ...assemblyDay, startTime: '08:00:00', endTime: '21:00:00' },
+              assemblyNight,
+            ],
+          },
+        ],
+        [{ ...row, start: '2026-12-02', end: '2026-12-03', shiftId: '36' }],
+        [],
+        weekend(['2026-12-02', '2026-12-03']),
+        undefined,
+        undefined,
+        context(sameItem('2026-12-01', '37')),
+      ).cells.map((cell) => [cell.date, cell.shiftId, cell.capacity, cell.changeover]);
+      expect(cells).toEqual([
+        ['2026-12-02', '36', 2100, undefined],
+        ['2026-12-03', '36', 2055, purgeOnly],
+      ]);
+    });
+    it('쉬는 날에도 생산했으면 그날 첫 칸에서만 빼고 다음 날은 빼지 않는다', () => {
+      expect(
+        cellsOf(
+          { start: '2026-12-06', end: '2026-12-07', includeHolidays: true },
+          ['2026-12-06', '2026-12-07'],
+          sameItem('2026-12-03', '37'),
+        ),
+      ).toEqual([
+        ['2026-12-06', '36', 2055, purgeOnly],
+        ['2026-12-06', '37', 1740, undefined],
+        ['2026-12-07', '36', 2100, undefined],
+        ['2026-12-07', '37', 1740, undefined],
+      ]);
+    });
+    it('멈췄다 도는 칸에서 품목도 바뀌면 퍼징은 한 번만 빼고 금형 교체를 더한다', () => {
+      expect(
+        cellsOf({ start: '2026-12-07', end: '2026-12-07' }, ['2026-12-07'], {
+          planDate: '2026-12-04',
+          shiftId: '37',
+          itemId: 200,
+          moldId: 8,
+        })[0],
+      ).toEqual(['2026-12-07', '36', 1965, { purge: true, moldChange: true, seconds: 2700 }]);
+    });
+    it('퍼징 시간을 0으로 고치면 멈췄다 도는 칸에서도 빼지 않는다', () => {
+      expect(
+        cellsOf(
+          { start: '2026-12-07', end: '2026-12-07', purgeMinutes: '0' },
+          ['2026-12-07'],
+          sameItem('2026-12-03', '37'),
+        )[0],
+      ).toEqual(['2026-12-07', '36', 2100, undefined]);
     });
   });
   it('조건 줄에서 고친 금형 교체 · 퍼징 시간을 이번 분배에만 쓴다 — 0 이면 빼지 않는다', () => {

@@ -614,6 +614,50 @@ describe('자동 분배 — 교대 달력(C안)', () => {
     expect(applyButton()).toBeDisabled();
   });
 
+  it('연결에 시간이 비어 있으면 60분으로 보고, 앞 계획이 없는 라인의 첫 칸에서 퍼징을 뺀다', async () => {
+    const withBlankTimes = async (request: Request) => {
+      const data = (await (await calendar()(request)).json()) as { items: object[] };
+      return jsonResponse({
+        items: data.items.map((item) => ({
+          ...item,
+          changeovers: [
+            {
+              itemId: 7,
+              moldId: 5,
+              cavityCount: null,
+              activeCavityCount: null,
+              moldChangeSeconds: null,
+              purgeSeconds: null,
+            },
+          ],
+          lastPlanBefore: null,
+        })),
+      });
+    };
+    renderWithProviders(
+      <DistributionControls
+        orders={[{ ...planted, itemId: 7, pending: 30, bottleneckCycleTimeSec: 3600 }]}
+        existing={[]}
+        disabled={false}
+        onApply={vi.fn()}
+      />,
+      { fetch: server([], withBlankTimes) },
+    );
+    const user = await open();
+    await chooseLine(user);
+    const calendarRegion = await screen.findByRole('region', { name: '미리보기' });
+    expect(await screen.findByRole('textbox', { name: '조건 1 금형 교체 시간' })).toHaveValue('60');
+    const purge = screen.getByRole('textbox', { name: '조건 1 퍼징 시간' });
+    expect(purge).toHaveValue('60');
+    await waitFor(() => expect(within(calendarRegion).getByText('퍼징 1시간')).toBeVisible());
+    expect(within(calendarRegion).getByText('/ 11')).toBeVisible();
+
+    await user.clear(purge);
+    await user.type(purge, '0');
+    await waitFor(() => expect(within(calendarRegion).queryByText(/퍼징/)).toBeNull());
+    expect(within(calendarRegion).queryByText('/ 11')).toBeNull();
+  });
+
   it('최대 수량이 모자라면 못 넣은 수량과 까닭을 보이고 적용을 막는다', async () => {
     renderWithProviders(
       <DistributionControls
