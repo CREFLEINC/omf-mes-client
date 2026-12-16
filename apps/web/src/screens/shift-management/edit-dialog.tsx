@@ -313,14 +313,16 @@ export const EditDialog = ({
           </Field>
           <Field label={td.processType} error={save.fieldErrors.processTypeCode}>
             {(ids) => (
-              <Select
-                id={ids.controlId}
-                value={draft.processTypeCode}
-                options={processTypeOptions}
-                invalid={ids.invalid}
-                aria-describedby={ids.describedById}
-                onChange={(value) => update({ processTypeCode: value })}
-              />
+              <div className="shift-management-process-type">
+                <Select
+                  id={ids.controlId}
+                  value={draft.processTypeCode}
+                  options={processTypeOptions}
+                  invalid={ids.invalid}
+                  aria-describedby={ids.describedById}
+                  onChange={(value) => update({ processTypeCode: value })}
+                />
+              </div>
             )}
           </Field>
         </div>

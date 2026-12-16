@@ -40824,6 +40824,11 @@ button.locked-field-icon {
   width: 100%;
 }
 
+.shift-management-process-type,
+.shift-management-process-type > * {
+  width: 100%;
+}
+
 .shift-management-times {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
