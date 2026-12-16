@@ -5752,8 +5752,7 @@ dialog.routing-history-dialog {
 
 .work-order-progress-tl {
   --work-order-progress-index: 2.5rem;
-  --work-order-progress-no: 8.5rem;
-  --work-order-progress-name: 13rem;
+  --work-order-progress-item: 13rem;
   --work-order-progress-process: 3.5rem;
   --work-order-progress-shift: 5.25rem;
   --work-order-progress-status: 4rem;
@@ -5762,20 +5761,18 @@ dialog.routing-history-dialog {
   --work-order-progress-rate: 3.75rem;
   --work-order-progress-day: 2rem;
   --work-order-progress-info: calc(
-    var(--work-order-progress-index) + var(--work-order-progress-no) +
-      var(--work-order-progress-name) + var(--work-order-progress-process) +
-      var(--work-order-progress-shift) + var(--work-order-progress-status) +
-      var(--work-order-progress-qty) + var(--work-order-progress-defect) +
-      var(--work-order-progress-rate)
+    var(--work-order-progress-index) + var(--work-order-progress-item) +
+      var(--work-order-progress-process) + var(--work-order-progress-shift) +
+      var(--work-order-progress-status) + var(--work-order-progress-qty) +
+      var(--work-order-progress-defect) + var(--work-order-progress-rate)
   );
   --wop-at-2: var(--work-order-progress-index);
-  --wop-at-3: calc(var(--wop-at-2) + var(--work-order-progress-no));
-  --wop-at-4: calc(var(--wop-at-3) + var(--work-order-progress-name));
-  --wop-at-5: calc(var(--wop-at-4) + var(--work-order-progress-process));
-  --wop-at-6: calc(var(--wop-at-5) + var(--work-order-progress-shift));
-  --wop-at-7: calc(var(--wop-at-6) + var(--work-order-progress-status));
-  --wop-at-8: calc(var(--wop-at-7) + var(--work-order-progress-qty));
-  --wop-at-9: calc(var(--wop-at-8) + var(--work-order-progress-defect));
+  --wop-at-3: calc(var(--wop-at-2) + var(--work-order-progress-item));
+  --wop-at-4: calc(var(--wop-at-3) + var(--work-order-progress-process));
+  --wop-at-5: calc(var(--wop-at-4) + var(--work-order-progress-shift));
+  --wop-at-6: calc(var(--wop-at-5) + var(--work-order-progress-status));
+  --wop-at-7: calc(var(--wop-at-6) + var(--work-order-progress-qty));
+  --wop-at-8: calc(var(--wop-at-7) + var(--work-order-progress-defect));
 
   width: 100%;
   min-width: calc(
@@ -5823,41 +5820,36 @@ dialog.routing-history-dialog {
 
 .work-order-progress-tl tr > :nth-child(2) {
   left: var(--wop-at-2);
-  width: var(--work-order-progress-no);
+  width: var(--work-order-progress-item);
 }
 
 .work-order-progress-tl tr > :nth-child(3) {
   left: var(--wop-at-3);
-  width: var(--work-order-progress-name);
+  width: var(--work-order-progress-process);
 }
 
 .work-order-progress-tl tr > :nth-child(4) {
   left: var(--wop-at-4);
-  width: var(--work-order-progress-process);
+  width: var(--work-order-progress-shift);
 }
 
 .work-order-progress-tl tr > :nth-child(5) {
   left: var(--wop-at-5);
-  width: var(--work-order-progress-shift);
+  width: var(--work-order-progress-status);
 }
 
 .work-order-progress-tl tr > :nth-child(6) {
   left: var(--wop-at-6);
-  width: var(--work-order-progress-status);
+  width: var(--work-order-progress-qty);
 }
 
 .work-order-progress-tl tr > :nth-child(7) {
   left: var(--wop-at-7);
-  width: var(--work-order-progress-qty);
+  width: var(--work-order-progress-defect);
 }
 
 .work-order-progress-tl tr > :nth-child(8) {
   left: var(--wop-at-8);
-  width: var(--work-order-progress-defect);
-}
-
-.work-order-progress-tl tr > :nth-child(9) {
-  left: var(--wop-at-9);
   width: var(--work-order-progress-rate);
   border-right: 1px solid var(--outline-variant);
 }
@@ -5870,6 +5862,14 @@ dialog.routing-history-dialog {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.work-order-progress-tl-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  font-size: 13px;
+  line-height: 17px;
 }
 
 .work-order-progress-tl tr > .work-order-progress-tl-track {
@@ -5901,7 +5901,7 @@ dialog.routing-history-dialog {
   main
   .work-order-progress-tl
   tr
-  > :is(:nth-child(1), :nth-child(4), :nth-child(6), :nth-child(9)) {
+  > :is(:nth-child(1), :nth-child(3), :nth-child(5), :nth-child(8)) {
   text-align: center !important;
 }
 [data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
@@ -5909,7 +5909,7 @@ dialog.routing-history-dialog {
   .work-order-progress-tl
   tbody
   tr
-  > :is(:nth-child(7), :nth-child(8)) {
+  > :is(:nth-child(6), :nth-child(7)) {
   text-align: right !important;
 }
 

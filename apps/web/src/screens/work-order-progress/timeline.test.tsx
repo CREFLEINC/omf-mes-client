@@ -81,17 +81,16 @@ describe('WorkOrderTimeline', () => {
     for (const text of ['SYN-ITEM-5001', '합성 품목', '합성 공정', '진행중', '65%']) {
       expect(within(line()).getByText(text)).toBeInTheDocument();
     }
-    expect(within(region).getByRole('columnheader', { name: list.columns.itemCode })).toBeVisible();
+    expect(within(region).getByRole('columnheader', { name: list.columns.itemId })).toBeVisible();
     expect(within(region).getAllByRole('columnheader')[0]).toHaveTextContent(t.rowNo);
     expect(
       within(region)
         .getAllByRole('columnheader')
-        .slice(0, 9)
+        .slice(0, 8)
         .map((cell) => cell.textContent),
     ).toEqual([
       t.rowNo,
-      list.columns.itemCode,
-      list.columns.itemName,
+      list.columns.itemId,
       list.columns.process,
       t.shift,
       list.columns.statusCode,
@@ -100,9 +99,11 @@ describe('WorkOrderTimeline', () => {
       list.columns.achievementRate,
     ]);
     const cells = within(line()).getAllByRole('cell');
-    expect(cells[4]).toHaveTextContent('주간');
-    expect(cells[6]).toHaveTextContent('3,000');
-    expect(cells[7]).toHaveTextContent('10');
+    expect(cells[1]).toHaveTextContent('SYN-ITEM-5001');
+    expect(cells[1]).toHaveTextContent('합성 품목');
+    expect(cells[3]).toHaveTextContent('주간');
+    expect(cells[5]).toHaveTextContent('3,000');
+    expect(cells[6]).toHaveTextContent('10');
     expect(within(line()).getAllByRole('cell')[0]).toHaveTextContent(/^1$/);
     expect(
       within(region).queryByRole('columnheader', { name: list.columns.workOrderNo }),
@@ -113,7 +114,7 @@ describe('WorkOrderTimeline', () => {
   it('교대가 정해지지 않은 W/O 는 교대 칸이 「—」', () => {
     const { line } = renderTimeline({ rows: [row({ shiftIdText: null })] });
 
-    expect(within(line()).getAllByRole('cell')[4]).toHaveTextContent(list.blank);
+    expect(within(line()).getAllByRole('cell')[3]).toHaveTextContent(list.blank);
   });
 
   it('행번호는 앞 쪽까지의 줄 수부터 잇는다', () => {
@@ -244,11 +245,11 @@ describe('WorkOrderTimeline', () => {
       expect(screen.getAllByRole('row')).toHaveLength(2);
       expect(container.querySelectorAll('.work-order-progress-tl-bar')).toHaveLength(2);
       const cells = within(line()).getAllByRole('cell');
-      expect(cells[4]).toHaveTextContent('주간/야간');
-      expect(cells[5]).toHaveTextContent('진행중');
-      expect(cells[6]).toHaveTextContent('4,000');
-      expect(cells[7]).toHaveTextContent('15');
-      expect(cells[8]).toHaveTextContent('50%');
+      expect(cells[3]).toHaveTextContent('주간/야간');
+      expect(cells[4]).toHaveTextContent('진행중');
+      expect(cells[5]).toHaveTextContent('4,000');
+      expect(cells[6]).toHaveTextContent('15');
+      expect(cells[7]).toHaveTextContent('50%');
       expect(
         within(line()).getByText(t.planned('2026-08-01 00:00', '2026-08-03 00:00')),
       ).toBeInTheDocument();

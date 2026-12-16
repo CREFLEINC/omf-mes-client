@@ -159,8 +159,7 @@ export const WorkOrderTimeline = ({
             <thead>
               <tr>
                 <th scope="col">{t.rowNo}</th>
-                <th scope="col">{list.columns.itemCode}</th>
-                <th scope="col">{list.columns.itemName}</th>
+                <th scope="col">{list.columns.itemId}</th>
                 <th scope="col">{list.columns.process}</th>
                 <th scope="col">{t.shift}</th>
                 <th scope="col">{list.columns.statusCode}</th>
@@ -204,24 +203,24 @@ export const WorkOrderTimeline = ({
                       {rowOffset + index + 1}
                     </td>
                     <td>
-                      <Button
-                        aria-current={
-                          run.rows.some((row) => row.workOrderId === selectedWorkOrderId)
-                            ? 'true'
-                            : undefined
-                        }
-                        aria-label={list.select(lead.workOrderNo)}
-                        className={ROW_PICK_CLASS}
-                        variant="text"
-                        onClick={() => {
-                          onSelect(lead.workOrderId);
-                        }}
-                      >
-                        <span className="work-order-progress-tl-text">{item.code}</span>
-                      </Button>
-                    </td>
-                    <td>
-                      <FitLine text={item.name} />
+                      <div className="work-order-progress-tl-item">
+                        <Button
+                          aria-current={
+                            run.rows.some((row) => row.workOrderId === selectedWorkOrderId)
+                              ? 'true'
+                              : undefined
+                          }
+                          aria-label={list.select(lead.workOrderNo)}
+                          className={ROW_PICK_CLASS}
+                          variant="text"
+                          onClick={() => {
+                            onSelect(lead.workOrderId);
+                          }}
+                        >
+                          <span className="work-order-progress-tl-text">{item.code}</span>
+                        </Button>
+                        <FitLine text={item.name} />
+                      </div>
                     </td>
                     <td data-align="center">{first.processText}</td>
                     <td data-align="center">
