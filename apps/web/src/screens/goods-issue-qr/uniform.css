@@ -253,6 +253,34 @@
   gap: 12px;
 }
 
+/* 1280 같은 중간 폭에선 LOT 번호 두 칸이 한 줄로 늘어나 품목 칸이 한 글자로 줄었다(omf-all-around#485).
+   LOT 번호를 `|` 경계에서 접고 품목 칸에 최소 폭을 준다 — 1400 넘는 화면은 그대로다. */
+@media (min-width: 1101px) and (max-width: 1400px) {
+  .giq-lotno wbr,
+  .giq-table .giq-lotcol .giq-one wbr {
+    display: inline;
+  }
+
+  .giq-table .pu-table td.giq-lotcol {
+    min-width: 205px;
+    max-width: 205px;
+    white-space: normal;
+  }
+
+  .giq-table .pu-table .giq-issuecol {
+    min-width: 150px;
+    white-space: normal;
+  }
+
+  .giq-table .giq-lotcol .giq-one {
+    white-space: normal;
+  }
+
+  .giq-table .pu-table .giq-itemcol {
+    min-width: 170px;
+  }
+}
+
 @media (max-width: 1100px) {
   .giq-period {
     width: 300px;

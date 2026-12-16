@@ -74,10 +74,14 @@ const DEFAULT_ORDER: Record<LabelState, Order> = { UNPRINTED: 'newest', PRINTED:
 
 const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
 
-const destinationOf = (lot: SplitMaterialLot): string =>
-  lot.destination === null
-    ? ''
-    : `${lot.destination.warehouseCode} / ${lot.destination.locationCode}`;
+const SYSTEM_ROLE_NAMES = messages.warehouseLocation.values.systemRoles;
+
+/* 서버가 만든 자리(창고 전체·적치 대기)는 위치 코드 대신 이름을 보인다(omf-all-around#485). */
+const destinationOf = (lot: SplitMaterialLot): string => {
+  if (lot.destination === null) return '';
+  const { warehouseCode, locationCode, systemRoleCode } = lot.destination;
+  return `${warehouseCode} / ${systemRoleCode === null ? locationCode : SYSTEM_ROLE_NAMES[systemRoleCode]}`;
+};
 
 interface ResultView {
   tone: PuToastTone;
@@ -633,7 +637,7 @@ const SplitTable = ({
               <th className="fit mid">{t.table.select}</th>
               <th className="fit">{t.table.lotNo}</th>
               <th className="fit">{t.table.parentLot}</th>
-              <th>{t.table.item}</th>
+              <th className="giq-itemcol">{t.table.item}</th>
               <th className="num fit">{t.table.qty}</th>
               <th className="fit">{t.table.issue}</th>
               <th className="giq-destcol">{t.table.destination}</th>
@@ -702,13 +706,13 @@ const SplitTable = ({
                       <LotNoText className="pu-mono giq-one" lotNo={lot.parentLot.lotNo} />
                     )}
                   </td>
-                  <td title={`${lot.item.itemCode} ${lot.item.itemName}`}>
+                  <td className="giq-itemcol" title={`${lot.item.itemCode} ${lot.item.itemName}`}>
                     <span className="giq-one">
                       <b>{lot.item.itemCode}</b> {lot.item.itemName}
                     </span>
                   </td>
                   <td className="num fit">{formatBaseQty(lot.qty, lot.uomCode)}</td>
-                  <td className="fit">
+                  <td className="fit giq-issuecol">
                     {t.table.issueLine(lot.goodsIssue.goodsIssueNo, lot.goodsIssue.lineNo)}
                   </td>
                   <td className="giq-destcol" title={destinationOf(lot)}>

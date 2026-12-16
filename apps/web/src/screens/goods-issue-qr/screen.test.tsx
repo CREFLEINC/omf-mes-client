@@ -220,6 +220,24 @@ describe('P-01-02 분할 LOT 라벨', () => {
     );
   });
 
+  it('#485 도착 창고가 서버가 만든 「창고 전체」 자리면 위치 코드 대신 이름을 보인다 — 사람이 만든 위치는 코드 그대로', async () => {
+    const WHOLE = {
+      ...NEW,
+      destination: {
+        warehouseCode: 'WH22',
+        locationCode: 'FRRD-SYS-WHOLE',
+        systemRoleCode: 'WAREHOUSE_WHOLE' as const,
+      },
+    };
+    render({ unprinted: [WHOLE, OLD] });
+
+    await loaded();
+    const roleName = messages.warehouseLocation.values.systemRoles.WAREHOUSE_WHOLE;
+    expect(screen.getByText(`WH22 / ${roleName}`)).toBeTruthy();
+    expect(screen.queryByText(/FRRD-SYS-WHOLE/)).toBeNull();
+    expect(screen.getByText('WH-P1 / S220-WIP')).toBeTruthy();
+  });
+
   it('US2-5 미발행이 없으면 건수 0 과 빈 안내를 보인다', async () => {
     render({ unprinted: [] });
 
