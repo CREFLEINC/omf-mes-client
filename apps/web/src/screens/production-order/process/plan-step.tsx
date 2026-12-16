@@ -379,13 +379,14 @@ export const PlanStep = ({
   const contextUnit = (plan: WeeklyContextPlan) =>
     contextUnitLabelOf?.(plan.uomId) || p.unit(String(plan.uomId));
   const addLines = onAddAt ? (distributionLines ?? lines) : [];
+  const plannedGroups = new Set(rows.map((row) => row.draft.plannedLineId));
   const groups = [
     ...new Set([
       ...addLines.map((line) => String(line.id)),
       ...rows.map((row) => row.draft.plannedLineId),
       ...contextRows.map((row) => (row.plannedLineId === null ? '' : String(row.plannedLineId))),
     ]),
-  ];
+  ].sort((a, b) => Number(plannedGroups.has(b)) - Number(plannedGroups.has(a)));
   const [slotPick, setSlotPick] = useState<{ slot: PlanSlot; anchor: HTMLElement } | null>(null);
   const boardTaken = useTakenLineSlots(
     plantId != null ? [plantId] : [],
