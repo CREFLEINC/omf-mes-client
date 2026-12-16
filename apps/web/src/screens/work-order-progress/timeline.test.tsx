@@ -188,7 +188,7 @@ describe('WorkOrderTimeline', () => {
     const { container } = renderTimeline({
       rows: [
         row({ workOrderId: 1, isReleased: false, delay: 'onTime' }),
-        row({ workOrderId: 2, isFinished: true, delay: 'onTime' }),
+        row({ workOrderId: 2, isFinished: true, delay: 'onTime', productionLineIdText: '8' }),
       ],
     });
     const bars = [...container.querySelectorAll('.work-order-progress-tl-bar')];
@@ -248,11 +248,16 @@ describe('WorkOrderTimeline', () => {
     ];
     const shiftLabel = (id: string) => (id === '41' ? '주간' : '야간');
 
-    it('한 줄에 막대를 W/O 마다 그리고 수량 · 불량 · 달성률을 합쳐 적는다', () => {
+    it('한 줄에 이어진 막대 하나를 W/O 마다 구간으로 나눠 그리고 수량 · 불량 · 달성률을 합쳐 적는다', () => {
       const { container, line } = renderTimeline({ rows: run(), shiftLabel });
 
       expect(screen.getAllByRole('row')).toHaveLength(2);
-      expect(container.querySelectorAll('.work-order-progress-tl-bar')).toHaveLength(2);
+      const bars = [...container.querySelectorAll<HTMLElement>('.work-order-progress-tl-bar')];
+      expect(bars.map((bar) => [bar.style.left, bar.style.width])).toEqual([['0%', '50%']]);
+      const segments = [...container.querySelectorAll('.work-order-progress-tl-seg')];
+      expect(segments).toHaveLength(2);
+      expect(segments[0]).toHaveClass('is-finished');
+      expect(segments[1]).not.toHaveClass('is-finished');
       const cells = within(line()).getAllByRole('cell');
       expect(cells[4]).toHaveTextContent('주간/야간');
       expect(cells[5]).toHaveTextContent('진행중');
@@ -338,6 +343,31 @@ describe('WorkOrderTimeline', () => {
       expect(container.querySelector<HTMLElement>('.work-order-progress-tl-rest')?.style.left).toBe(
         '25%',
       );
+    });
+
+    it('막대가 휴일을 지나면 그 구간만 빗금으로 덮는다', () => {
+      const { container } = renderTimeline({
+        restDays: { headerDays: new Set(), lineDays: new Map([['7', new Set(['2026-08-02'])]]) },
+        rows: [
+          row({
+            workOrderId: 7001,
+            delay: 'onTime',
+            plannedStartAt: '2026-08-01T12:00:00+07:00',
+            plannedEndAt: '2026-08-02T00:00:00+07:00',
+          }),
+          row({
+            workOrderId: 7002,
+            delay: 'onTime',
+            plannedStartAt: '2026-08-03T00:00:00+07:00',
+            plannedEndAt: '2026-08-03T12:00:00+07:00',
+          }),
+        ],
+      });
+
+      expect(container.querySelectorAll('.work-order-progress-tl-bar')).toHaveLength(1);
+      const hatch = container.querySelector<HTMLElement>('.work-order-progress-tl-bar-rest');
+      expect(hatch?.style.left).toBe('25%');
+      expect(hatch?.style.width).toBe('50%');
     });
 
     it('⛔ 휴일을 모르면 아무것도 표시하지 않는다', () => {

@@ -6,6 +6,7 @@ import {
   dayLabel,
   toTimelineAxis,
   toTimelineBar,
+  toTimelinePills,
 } from './timeline-model';
 
 const DAYS = ['2026-08-01', '2026-08-02', '2026-08-03', '2026-08-04'];
@@ -128,5 +129,106 @@ describe('centeringShift', () => {
 
   it('⛔ 붙은 칸이 넓어지면 가운데도 오른쪽으로 옮겨 간다', () => {
     expect(centeringShift(1000, 800, 1400)).toBe(-100);
+  });
+});
+
+describe('toTimelinePills', () => {
+  const WEEK = toTimelineAxis([
+    '2026-08-01',
+    '2026-08-02',
+    '2026-08-03',
+    '2026-08-04',
+    '2026-08-05',
+    '2026-08-06',
+    '2026-08-07',
+    '2026-08-08',
+  ]);
+  if (WEEK === null) throw new Error('축을 만들지 못했습니다.');
+
+  const shift = (id: string, day: string, night = false) => ({
+    id,
+    plannedStartAt: `2026-08-${day}T${night ? '20' : '08'}:00:00+07:00`,
+    plannedEndAt: night
+      ? `2026-08-${String(Number(day) + 1).padStart(2, '0')}T08:00:00+07:00`
+      : `2026-08-${day}T20:00:00+07:00`,
+  });
+  const idsOf = (pills: ReturnType<typeof toTimelinePills<ReturnType<typeof shift>>>) =>
+    pills.map((pill) => pill.segments.map((segment) => segment.row.id));
+
+  it('주간만 도는 날들은 밤사이 빈 시간이 있어도 한 막대로 잇는다', () => {
+    const pills = toTimelinePills([shift('a', '01'), shift('b', '02'), shift('c', '03')], WEEK);
+
+    expect(idsOf(pills)).toEqual([['a', 'b', 'c']]);
+    expect(pills[0]?.span.left).toBeCloseTo((8 / 192) * 100);
+    expect(pills[0]?.span.width).toBeCloseTo((60 / 192) * 100);
+    expect(pills[0]?.segments.map((segment) => segment.span.width)).toEqual([40, 40, 20]);
+  });
+
+  it('⛔ 일하는 날을 하루 넘게 비우면 막대를 나눈다', () => {
+    const pills = toTimelinePills([shift('a', '01'), shift('b', '03')], WEEK);
+
+    expect(idsOf(pills)).toEqual([['a'], ['b']]);
+  });
+
+  it('사이에 낀 날이 휴일이면 한 막대로 잇고 그 구간만 빗금으로 낸다', () => {
+    const pills = toTimelinePills(
+      [shift('a', '01'), shift('b', '03')],
+      WEEK,
+      new Set(['2026-08-02']),
+    );
+
+    expect(idsOf(pills)).toEqual([['a', 'b']]);
+    expect(pills[0]?.rests).toHaveLength(1);
+    expect(pills[0]?.rests[0]?.left).toBeCloseTo((16 / 60) * 100);
+    expect(pills[0]?.rests[0]?.width).toBeCloseTo((24 / 60) * 100);
+  });
+
+  it('휴일에 걸친 계획 시간은 빗금에서 뺀다', () => {
+    const pills = toTimelinePills(
+      [shift('a', '01', true), shift('b', '03')],
+      WEEK,
+      new Set(['2026-08-02']),
+    );
+
+    expect(pills[0]?.rests).toHaveLength(1);
+    expect(pills[0]?.rests[0]?.left).toBeCloseTo((12 / 48) * 100);
+    expect(pills[0]?.rests[0]?.width).toBeCloseTo((16 / 48) * 100);
+  });
+
+  it('계획 시작이 같은 W/O 는 그 구간을 똑같이 나눠 가진다', () => {
+    const pills = toTimelinePills([shift('a', '01'), shift('b', '01'), shift('c', '02')], WEEK);
+
+    expect(pills[0]?.segments.map((segment) => [segment.row.id, segment.span])).toEqual([
+      ['a', { left: 0, width: 33.33333333333333 }],
+      ['b', { left: 33.33333333333333, width: 33.33333333333333 }],
+      ['c', { left: 66.66666666666666, width: 33.33333333333333 }],
+    ]);
+  });
+
+  it('계획 시작이 없는 줄은 막대에 넣지 않고, 축 밖의 막대는 그리지 않는다', () => {
+    const pills = toTimelinePills(
+      [
+        { id: 'x', plannedStartAt: undefined, plannedEndAt: undefined },
+        { id: 'y', plannedStartAt: '2026-09-01T08:00:00+07:00', plannedEndAt: undefined },
+      ],
+      WEEK,
+    );
+
+    expect(pills).toEqual([]);
+  });
+
+  it('계획 종료가 없으면 폭 없는 막대 하나로 둔다', () => {
+    const pills = toTimelinePills(
+      [{ id: 'z', plannedStartAt: '2026-08-02T00:00:00+07:00', plannedEndAt: undefined }],
+      WEEK,
+    );
+
+    expect(pills).toEqual([
+      {
+        span: { left: 12.5, width: 0 },
+        segments: [{ row: expect.objectContaining({ id: 'z' }), span: { left: 0, width: 100 } }],
+        rests: [],
+      },
+    ]);
   });
 });
