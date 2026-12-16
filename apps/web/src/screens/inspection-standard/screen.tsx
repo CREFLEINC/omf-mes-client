@@ -2092,12 +2092,7 @@ export const InspectionStandardScreen = () => {
       ?.label ?? lookupDisplayLabel(dataTypeOptions, dataTypeCode);
 
   const itemOptionsNotice = (() => {
-    const lookups: LookupResult[] = [
-      uomOptions,
-      equipmentOptions,
-      dataTypeOptions,
-      inspectionMethodOptions,
-    ];
+    const lookups: LookupResult[] = [uomOptions, dataTypeOptions, inspectionMethodOptions];
 
     if (lookups.some((lookup) => lookup.isError)) {
       return (
