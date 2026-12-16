@@ -229,9 +229,6 @@ export const waitingIssueKeys = {
   list: (warehouseId: number) => ['shopfloor-receipt-waiting', warehouseId] as const,
 };
 
-const isWorkOrderDirect = (issue: GoodsIssue): boolean =>
-  issue.destinationTypeCode === null || issue.destinationTypeCode === undefined;
-
 export const useWaitingIssues = (warehouseId: number | null): UseQueryResult<GoodsIssue[]> => {
   const { client } = useApiClient();
 
@@ -245,29 +242,20 @@ export const useWaitingIssues = (warehouseId: number | null): UseQueryResult<Goo
         throw new Error('단말 창고를 알기 전에는 받을 출고를 조회하지 않습니다.');
       }
 
-      const awaiting = (extra: { destinationWarehouseId?: number }) =>
-        runRequest(() =>
-          client.GET('/logistics/goods-issues', {
-            params: {
-              query: {
-                awaitingShopfloorReceiptOnly: true,
-                sort: 'issuedAt,desc',
-                size: WAITING_SIZE,
-                ...extra,
-              },
+      const waiting = await runRequest(() =>
+        client.GET('/logistics/goods-issues', {
+          params: {
+            query: {
+              awaitingShopfloorReceiptOnly: true,
+              destinationWarehouseId: warehouseId,
+              sort: 'issuedAt,desc',
+              size: WAITING_SIZE,
             },
-          }),
-        );
-      const [mine, all] = await Promise.all([
-        awaiting({ destinationWarehouseId: warehouseId }),
-        awaiting({}),
-      ]);
-      const seen = new Set(mine.items.map((issue) => issue.goodsIssueId));
-      const direct = all.items.filter(
-        (issue) => isWorkOrderDirect(issue) && !seen.has(issue.goodsIssueId),
+          },
+        }),
       );
 
-      return [...mine.items, ...direct].sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
+      return waiting.items;
     },
   });
 };
