@@ -12,6 +12,7 @@ import {
   findIssuedLot,
   issuedLotsOf,
   returnQtyProblemOf,
+  returnGuideOf,
   returnableOf,
   transferLinesOf,
   workOrderStateOf,
@@ -71,6 +72,20 @@ describe('반납 처리 — 순수 판정', () => {
   it('US4-1 US4-4 반납 가능 = 출고 − 현장 반납 − 폐기(창고 반납은 큰 쪽만 세므로 빼지 않는다)', () => {
     expect(returnableOf(lot({ warehouseReturnQty: 15, returnedQty: 15 }))).toBe(100);
     expect(returnableOf(lot({ fieldReturnQty: 15, returnedQty: 15, scrappedQty: 5 }))).toBe(80);
+  });
+
+  it('#514 안내 수량 — 실적 기준 남은 양이 있으면 그 값(반납 가능을 넘지 않게), 없으면 반납 가능 그대로', () => {
+    // 출고 5,000 · 이관 660 · 실적으로 쓴 780 → 남은 3,560.
+    const used = lot({
+      issuedQty: 5000,
+      transferredOutQty: 660,
+      remainingQty: 4340,
+      leftoverQty: 3560,
+    });
+    expect(returnableOf(used)).toBe(4340);
+    expect(returnGuideOf(used)).toBe(3560);
+    expect(returnGuideOf(lot({ leftoverQty: 300 }))).toBe(100);
+    expect(returnGuideOf(lot())).toBe(100);
   });
 
   it('US4-3 이 W/O 로 나간 LOT 만 — 출고 없는 채움 LOT 도 빼고, 나중에 나간 LOT 이 위', () => {
@@ -423,6 +438,24 @@ describe('P-02-16 반납 처리 화면', () => {
     expect(posts[0]?.headers.get('Idempotency-Key')).toBeTruthy();
     expect(await screen.findByText(/반납 처리했습니다\. SYN-A-LOT2 15 EA/)).toBeTruthy();
     expect(await screen.findByText('반납 가능 85 EA')).toBeTruthy();
+  });
+
+  it('#514 실적으로 쓴 양을 뺀 남은 양을 「반납 가능」으로 보이고 수량 기본값으로 채운다 — 상한은 출고 기준 그대로', async () => {
+    const user = userEvent.setup();
+    const { posts } = render({
+      lots: [
+        lot({ issuedQty: 5000, transferredOutQty: 660, remainingQty: 4340, leftoverQty: 3560 }),
+      ],
+    });
+    const list = await screen.findByRole('list', { name: t.lotsTitle });
+    expect(await within(list).findByText('반납 가능 3,560 EA')).toBeTruthy();
+    await scan(user, 'SYN-A-LOT2');
+    expect(await screen.findByText('반납 가능 3,560 EA. 재고는 변경되지 않습니다.')).toBeTruthy();
+    expect(screen.getByRole('textbox', { name: t.qtyLabel })).toHaveValue('3560');
+    // 짐작값보다 더 남았으면 그대로 반납할 수 있다 — 출고 기준 상한(4,340)까지.
+    await user.click(screen.getByRole('button', { name: t.submit }));
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]?.body).toEqual({ kind: 'FIELD_RETURN', lotId: 32, qty: 3560 });
   });
 
   it('반제품 생산 LOT — 「되돌림 가능」을 보이고, 고르면 이관은 꺼지고 [되돌림] 이 서버 기본 도착지로 되돌린다', async () => {

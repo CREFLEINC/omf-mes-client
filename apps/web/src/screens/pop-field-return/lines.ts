@@ -26,6 +26,15 @@ export const returnableOf = (lot: IssuedLotRow): number =>
     ? lotReturnableOf(lot)
     : Math.max(0, round(heldOf(lot) - lot.fieldReturnQty - lot.scrappedQty));
 
+/*
+ * 반납 안내 수량 — 서버가 실적 기준으로 짐작한 남은 양(leftoverQty)이 있으면 그 값(반납 가능 양을 넘지 않게), 없으면 반납 가능 양.
+ * 실적으로 쓴 양을 빼고 보이려는 값일 뿐 입력 상한은 `returnableOf` 그대로다 — 짐작값으로 실제 남은 자재 반납을 막지 않는다(omf-all-around#514).
+ */
+export const returnGuideOf = (lot: IssuedLotRow): number =>
+  isProductionLot(lot) || lot.leftoverQty === undefined
+    ? returnableOf(lot)
+    : Math.max(0, Math.min(returnableOf(lot), round(lot.leftoverQty)));
+
 export const issuedLotsOf = <Row extends IssuedLotRow>(rows: readonly Row[]): Row[] =>
   rows
     .filter((row) => row.issuedQty + row.transferredInQty > 0)
