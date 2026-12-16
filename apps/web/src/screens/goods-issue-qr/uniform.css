@@ -254,7 +254,7 @@
 }
 
 /* 1280 같은 중간 폭에선 LOT 번호 두 칸이 한 줄로 늘어나 품목 칸이 한 글자로 줄었다(omf-all-around#485).
-   LOT 번호를 `|` 경계에서 접고 품목 칸에 최소 폭을 준다 — 1400 넘는 화면은 그대로다. */
+   LOT 번호는 `|` 경계에서, 출고번호는 「· 라인」 앞에서 두 줄로 접고 품목 칸에 최소 폭을 준다 — 1400 넘는 화면은 그대로다. */
 @media (min-width: 1101px) and (max-width: 1400px) {
   .giq-lotno wbr,
   .giq-table .giq-lotcol .giq-one wbr {
