@@ -27,6 +27,8 @@ const renderBar = (overrides: Partial<CodeFilterBarProps> = {}) => {
   };
 
   renderWithProviders(<CodeFilterBar {...props} />, {
+    withSessionProvider: true,
+    session: null,
     fetch: createStubFetch([
       {
         match: (request) => new URL(request.url).pathname === '/mdm/processes',

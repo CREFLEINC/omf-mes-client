@@ -51,6 +51,8 @@ describe('검사실적·검사결과 공개 페이지 셸', () => {
         <LocationProbe />
       </>,
       {
+        withSessionProvider: true,
+        session: null,
         route: '/quality/inspection-results?from=2026-08-01&to=2026-08-31&type=PQC',
         fetch: async (request) => {
           const url = new URL(request.url);
@@ -174,6 +176,8 @@ describe('검사실적·검사결과 공개 페이지 셸', () => {
         />
       </Routes>,
       {
+        withSessionProvider: true,
+        session: null,
         route:
           '/quality/inspection-results?view=analysis&from=2026-08-01&to=2026-08-31&type=PQC&judgment=REJECTED&selected=701',
         fetch: async () => jsonResponse({ items: [], page: { page: 1, size: 50, total: 0 } }),
