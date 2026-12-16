@@ -337,7 +337,7 @@ describe('생산계획 보기와 선택 편집', () => {
     });
   });
 
-  it('이 ERP W/O 계획이 있는 라인을 다른 라인보다 위에 보인다', () => {
+  it('이 ERP W/O 계획이 있는 라인을 다른 라인보다 위에 두고 라인 이름과 교대를 강조한다', () => {
     const fetch = vi.fn(async (request: Request) => {
       const url = new URL(request.url);
       if (url.pathname === '/planning/working-days:resolve') return planningDaysResponse(request);
@@ -369,6 +369,10 @@ describe('생산계획 보기와 선택 편집', () => {
     expect(
       [...table.querySelectorAll('.erp-wo-week-line-name')].map((th) => th.textContent),
     ).toEqual(['라인 A', '라인 Z', '라인 B']);
+    expect(
+      [...table.querySelectorAll('th.is-planned')].map((th) => th.className.split(' ')[0]),
+    ).toEqual(['erp-wo-week-line-name', 'erp-wo-week-shift']);
+    expect(table.querySelector('th.is-planned')).toHaveTextContent('라인 A');
   });
 
   it('월 보기는 라인 × 교대 줄에 1일 ~ 말일, 칸에는 수량만 · 요일 없이(사용자 결정 2026-12-02 「A안」)', async () => {

@@ -380,6 +380,13 @@ export const PlanStep = ({
     contextUnitLabelOf?.(plan.uomId) || p.unit(String(plan.uomId));
   const addLines = onAddAt ? (distributionLines ?? lines) : [];
   const plannedGroups = new Set(rows.map((row) => row.draft.plannedLineId));
+  const plannedShifts = new Set(
+    rows.map((row) => `${row.draft.plannedLineId}|${row.draft.plannedShiftId}`),
+  );
+  const plannedClass = (group: string, shiftId?: string) =>
+    (shiftId === undefined ? plannedGroups.has(group) : plannedShifts.has(`${group}|${shiftId}`))
+      ? 'is-planned'
+      : undefined;
   const groups = [
     ...new Set([
       ...addLines.map((line) => String(line.id)),
@@ -1173,6 +1180,7 @@ export const PlanStep = ({
                   today={today}
                   groups={groups}
                   lineName={(group) => lineName(group, false)}
+                  plannedClassOf={plannedClass}
                   shiftRowsOf={shiftRowsOf}
                   restDayOf={restDayOf}
                   restHeaderOf={restHeaderOf}
@@ -1251,14 +1259,21 @@ export const PlanStep = ({
                                 <th
                                   scope="rowgroup"
                                   rowSpan={shiftRows.length}
-                                  className="erp-wo-week-line-name"
+                                  className={['erp-wo-week-line-name', plannedClass(group)]
+                                    .filter(Boolean)
+                                    .join(' ')}
                                 >
                                   <span title={lineName(group, false)}>
                                     {lineName(group, false)}
                                   </span>
                                 </th>
                               )}
-                              <th scope="row" className="erp-wo-week-shift">
+                              <th
+                                scope="row"
+                                className={['erp-wo-week-shift', plannedClass(group, shiftRow.id)]
+                                  .filter(Boolean)
+                                  .join(' ')}
+                              >
                                 <span>{shiftRow.label}</span>
                               </th>
                               {week.map((date) => {

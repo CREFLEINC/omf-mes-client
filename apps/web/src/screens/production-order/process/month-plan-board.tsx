@@ -15,6 +15,7 @@ interface MonthPlanBoardProps {
   today: string;
   groups: readonly string[];
   lineName: (group: string) => string;
+  plannedClassOf?: (group: string, shiftId?: string) => string | undefined;
   shiftRowsOf: (group: string) => readonly MonthBoardShiftRow[];
   restDayOf: (group: string, date: string) => boolean;
   restHeaderOf: (date: string) => boolean;
@@ -39,6 +40,7 @@ export const MonthPlanBoard = ({
   today,
   groups,
   lineName,
+  plannedClassOf = () => undefined,
   shiftRowsOf,
   restDayOf,
   restHeaderOf,
@@ -127,12 +129,15 @@ export const MonthPlanBoard = ({
                     <th
                       scope="rowgroup"
                       rowSpan={shiftRows.length}
-                      className="erp-wo-month-line-name"
+                      className={classes('erp-wo-month-line-name', plannedClassOf(group))}
                     >
                       <span title={lineName(group)}>{lineName(group)}</span>
                     </th>
                   )}
-                  <th scope="row" className="erp-wo-month-shift">
+                  <th
+                    scope="row"
+                    className={classes('erp-wo-month-shift', plannedClassOf(group, shiftRow.id))}
+                  >
                     <span className="erp-wo-month-head">{shiftRow.label}</span>
                   </th>
                   {dates.map((date, index) => {

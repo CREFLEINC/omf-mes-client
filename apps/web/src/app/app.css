@@ -44183,6 +44183,12 @@ dialog.stock-adjust-dialog [class*='_listbox_'] {
   font: var(--type-label-sm);
   font-weight: 500;
 }
+.erp-wo-plan-workspace .erp-wo-week-table tbody th.is-planned,
+.erp-wo-month-table tbody th.is-planned {
+  background: color-mix(in srgb, var(--semantic-warning) 22%, var(--surface));
+  color: var(--on-semantic-warning-container);
+  font-weight: 700;
+}
 .erp-wo-month-line-name > span {
   display: block;
   overflow: hidden;
