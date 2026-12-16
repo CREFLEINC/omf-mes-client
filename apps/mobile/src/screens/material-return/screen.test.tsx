@@ -258,6 +258,7 @@ const scanLocation = (user: User, value: string) =>
 
 const typeQty = async (user: User, digits: string) => {
   const field = await screen.findByLabelText(t.pda.qty);
+  await user.clear(field);
   await user.type(field, digits);
 };
 
@@ -281,13 +282,13 @@ describe('M-01-15 반납 입고', () => {
 
     await scanLot(user);
     const qty = (await screen.findByLabelText(t.pda.qty)) as HTMLInputElement;
-    expect(qty.value).toBe('');
+    expect(qty.value).toBe('80');
     const qtyHeader = screen.getByRole('group', { name: messages.taskFlow.header.label });
     expect(within(qtyHeader).getByText(t.pda.left)).toBeTruthy();
     expect(within(qtyHeader).getByText('80 EA')).toBeTruthy();
     expect(screen.queryByText(t.pda.returnable)).toBeNull();
     expect(screen.queryByText('100 EA')).toBeNull();
-    expect(screen.getByRole('button', { name: t.pda.next })).toBeDisabled();
+    expect(screen.getByRole('button', { name: t.pda.next })).toBeEnabled();
     expect(screen.queryByText('WO-SYN-0010')).toBeNull();
 
     await typeQty(user, '20');
@@ -326,6 +327,20 @@ describe('M-01-15 반납 입고', () => {
     expect(await screen.findByLabelText(t.pda.scan)).toBeTruthy();
   });
 
+  it('스캔하면 수량 칸에 남은 양이 들어 있고, 숫자판 첫 키가 그 값을 덮어쓴다', async () => {
+    const user = userEvent.setup();
+    mount();
+
+    await scanLot(user);
+    const qty = (await screen.findByLabelText(t.pda.qty)) as HTMLInputElement;
+    expect(qty.value).toBe('80');
+
+    await user.click(screen.getByRole('button', { name: '3' }));
+    await user.click(screen.getByRole('button', { name: '0' }));
+
+    expect(qty.value).toBe('30');
+  });
+
   it('서버가 남은 양을 아직 보내지 않으면(#1361 전) 안내 없이 수량 단계를 그대로 보인다', async () => {
     const user = userEvent.setup();
     const { suggestedQty: _omit, ...old } = lookupOf();
@@ -333,7 +348,8 @@ describe('M-01-15 반납 입고', () => {
 
     await scanLot(user);
 
-    expect(await screen.findByLabelText(t.pda.qty)).toBeTruthy();
+    const qty = (await screen.findByLabelText(t.pda.qty)) as HTMLInputElement;
+    expect(qty.value).toBe('');
     expect(screen.queryByText(t.pda.left)).toBeNull();
     const header = screen.getByRole('group', { name: messages.taskFlow.header.label });
     expect(within(header).getByText(t.pda.returnable)).toBeTruthy();

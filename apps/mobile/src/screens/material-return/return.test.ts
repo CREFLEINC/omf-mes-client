@@ -2,6 +2,7 @@ import { messages, setLocale } from '@omf-mes/i18n';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  defaultQtyInputOf,
   doneOf,
   locationLookupFailureOf,
   lookupMessageOf,
@@ -29,6 +30,14 @@ const LOT: ReturnLot = {
 const NOW = new Date('2026-11-28T02:10:00Z');
 
 describe('M-01-15 반납 입고 판정', () => {
+  it('수량 칸 기본값은 남은 양이고, 남은 양이 없거나 0이거나 반납 가능보다 크면 빈칸이다', () => {
+    expect(defaultQtyInputOf({ ...LOT, suggestedQty: 80 })).toBe('80');
+    expect(defaultQtyInputOf({ ...LOT, uomCode: 'KG', suggestedQty: 12.5 })).toBe('12.5');
+    expect(defaultQtyInputOf({ ...LOT, suggestedQty: null })).toBe('');
+    expect(defaultQtyInputOf({ ...LOT, suggestedQty: 0 })).toBe('');
+    expect(defaultQtyInputOf({ ...LOT, suggestedQty: 120 })).toBe('');
+  });
+
   it('US2-1 LOT → 수량 → 위치: 본문은 줄 하나에 위치를 싣고, W/O 는 싣지 않으며 끝은 그 위치다', () => {
     const target = {
       locationId: 812,
