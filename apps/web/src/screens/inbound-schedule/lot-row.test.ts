@@ -189,15 +189,15 @@ describe('lotLocation — 적치 위치 표기', () => {
       },
     });
 
-  it('별칭이 있으면 「코드 · 별칭」', () => {
+  it('별칭이 있으면 「별칭 (코드)」', () => {
     expect(lotLocation(putaway({ code: 'Z01-R001', name: 'R001', alias: 'A열 1번 랙' }))).toBe(
-      'Z01-R001 · A열 1번 랙',
+      'A열 1번 랙 (Z01-R001)',
     );
   });
 
-  it('별칭이 없으면 「코드 · 이름」, 이름이 코드와 같으면 코드만', () => {
+  it('별칭이 없으면 「이름 (코드)」, 이름이 코드와 같으면 코드만', () => {
     expect(lotLocation(putaway({ code: 'SAMPLE-A-01', name: '합성 위치 가', alias: null }))).toBe(
-      'SAMPLE-A-01 · 합성 위치 가',
+      '합성 위치 가 (SAMPLE-A-01)',
     );
     expect(lotLocation(putaway({ code: 'Z01', name: 'Z01', alias: null }))).toBe('Z01');
   });
@@ -270,7 +270,7 @@ describe('LotPlaceCell — 창고 칸의 LOT 줄', () => {
       }),
     );
 
-    expect(screen.getByText('SAMPLE-A-01 · 합성 위치 가')).toBeInTheDocument();
+    expect(screen.getByText('합성 위치 가 (SAMPLE-A-01)')).toBeInTheDocument();
     expect(screen.queryByText(t.lot.putawayOnPda)).toBeNull();
   });
 

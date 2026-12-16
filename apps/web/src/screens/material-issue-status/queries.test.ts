@@ -14,7 +14,7 @@ const location = {
 };
 
 describe('useDestinationOptions — 입고지 선택 칸', () => {
-  it('US2-4 별칭이 있으면 위치를 「코드 · 별칭」으로 보인다', async () => {
+  it('US2-4 별칭이 있으면 위치를 「별칭 (코드)」로 보인다', async () => {
     const fetch = createStubFetch([
       {
         match: (request) => new URL(request.url).pathname === '/mdm/locations/9291',
@@ -28,7 +28,7 @@ describe('useDestinationOptions — 입고지 선택 칸', () => {
     const { result } = renderHookWithProviders(() => useDestinationOptions(9291), { fetch });
 
     await waitFor(() => {
-      expect(result.current.data?.[0]?.label).toBe('SAMPLE-LOC-91 · 합성 별칭');
+      expect(result.current.data?.[0]?.label).toBe('합성 별칭 (SAMPLE-LOC-91)');
     });
   });
 });

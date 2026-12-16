@@ -888,14 +888,13 @@ describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('LOT 줄 위치는 「위치」 칸에 — 별칭이 있으면 별칭, 없으면 코드', async () => {
+  it('LOT 줄 위치는 「위치」 칸에 — 별칭이 있으면 「별칭 (코드)」, 없으면 코드', async () => {
     setup({ route: '/production/material-issue-requests?id=24' });
     const detail = await panel();
 
     const table = within(await detail.findByRole('table', { name: t.detail.lines.label }));
     expect(table.getByRole('columnheader', { name: t.detail.lines.location })).toBeInTheDocument();
-    expect(await lotRow(detail, 'SYN-ML-A').findByText('자재 선반 A')).toBeInTheDocument();
-    expect(lotRow(detail, 'SYN-ML-A').queryByText('L1-03')).not.toBeInTheDocument();
+    expect(await lotRow(detail, 'SYN-ML-A').findByText('자재 선반 A (L1-03)')).toBeInTheDocument();
     expect(lotRow(detail, 'SYN-ML-C').getByText('L1-05')).toBeInTheDocument();
   });
 

@@ -8,6 +8,7 @@ import {
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { locationOptionLabel } from '../../patterns/location-label';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import { approvalKeyOf } from '../product-disposal-request/mutations';
@@ -338,7 +339,7 @@ export const useLineNames = (
   uniqueLocations.forEach((id, index) => {
     const data = locationResults[index]?.data;
 
-    if (data !== undefined) locations.set(id, data.location.locationCode);
+    if (data !== undefined) locations.set(id, locationOptionLabel(data.location));
   });
   uniqueLots.forEach((id, index) => {
     const data = lotResults[index]?.data;

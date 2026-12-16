@@ -253,7 +253,7 @@ export const useLocationAliases = (codes: readonly string[]): ((code: string) =>
     })),
   });
   const aliases = new Map(unique.map((code, index) => [code, results[index]?.data ?? '']));
-  return (code) => aliases.get(code) || code;
+  return (code) => locationOptionLabel({ locationCode: code, aliasName: aliases.get(code) });
 };
 
 export const useUpdateRequest = (

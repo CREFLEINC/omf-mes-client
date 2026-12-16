@@ -268,10 +268,10 @@ describe('BalanceTable — 응답 값 표기(omf-all-around#379)', () => {
     expect(within(table()).getByText('SAMPLE-LOT-0002')).toBeInTheDocument();
   });
 
-  it('위치별 — 위치 칸이 응답의 위치코드 · 위치명이다', () => {
+  it('위치별 — 위치 칸이 응답의 「위치명 (위치코드)」다', () => {
     renderTable({ view: 'location', rows: locationViewFixtures });
 
-    expect(within(table()).getAllByText('SAMPLE-LOC-02 · 합성 위치 나')).not.toHaveLength(0);
+    expect(within(table()).getAllByText('합성 위치 나 (SAMPLE-LOC-02)')).not.toHaveLength(0);
     expect(table()).not.toHaveTextContent(t.values.unknown);
   });
 
@@ -295,7 +295,7 @@ describe('BalanceTable — 응답 값 표기(omf-all-around#379)', () => {
     const row = locationViewFixtures[0] as BalanceView;
     renderTable({ view: 'location', rows: [row], locationLookup: source([], { isLoading: true }) });
     expect(
-      within(table()).getAllByText(`${String(row.locationCode)} · ${String(row.locationName)}`),
+      within(table()).getAllByText(`${String(row.locationName)} (${String(row.locationCode)})`),
     ).not.toHaveLength(0);
   });
 
@@ -657,7 +657,7 @@ describe('BalanceTable — 잘린 품목명 · 위치 전체 보기(omf-all-arou
     }
   });
 
-  it('위치가 잘렸으면 마우스를 올려 「코드 · 이름」 전체를 본다', () => {
+  it('위치가 잘렸으면 마우스를 올려 「이름 (코드)」 전체를 본다', () => {
     vi.useFakeTimers();
     try {
       renderTable({ view: 'location', rows: locationViewFixtures });

@@ -10,6 +10,7 @@ const rowsOf = (count: number): LocationStockRow[] =>
     key: `r-${String(index)}`,
     locationId: 1,
     locationCode: 'A-01',
+    locationLabel: 'A-01',
     itemCode: `ITEM-${String(index).padStart(3, '0')}`,
     itemName: '합성 품목',
     lotNo: null,

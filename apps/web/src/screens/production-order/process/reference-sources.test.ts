@@ -155,7 +155,7 @@ describe('useLocationSource', () => {
 });
 
 describe('useLocationSource — 별칭(피처 007 · #267)', () => {
-  it('US2-4 별칭이 있으면 이름 칸이 별칭이고, 고른 칸은 「코드 · 별칭」이다', async () => {
+  it('US2-4 별칭이 있으면 이름 칸이 별칭이고, 고른 칸은 「별칭 (코드)」다', async () => {
     const { fetch } = recordingFetch([
       warehousesRoute([warehouse(34, 'PRODUCT')]),
       {
@@ -190,6 +190,6 @@ describe('useLocationSource — 별칭(피처 007 · #267)', () => {
       row === undefined
         ? ''
         : locationOptionLabel({ locationCode: row.code, locationName: row.name }),
-    ).toBe('SYN-LOC-601 · 합성 별칭');
+    ).toBe('합성 별칭 (SYN-LOC-601)');
   });
 });

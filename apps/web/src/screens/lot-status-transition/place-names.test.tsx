@@ -47,7 +47,7 @@ describe('usePlaceNames — 보류 확인 창의 대상 위치', () => {
     renderWithProviders(<Probe warehouseId={13} locationId={25} />, {
       fetch: createStubFetch(routes),
     });
-    expect(await screen.findByText('WH · 자재창고 / A-01 · 격리장')).toBeVisible();
+    expect(await screen.findByText('WH · 자재창고 / 격리장 (A-01)')).toBeVisible();
   });
 
   it('목록에 없는 번호는 지어내지 않고 번호 그대로, 없으면 null', async () => {

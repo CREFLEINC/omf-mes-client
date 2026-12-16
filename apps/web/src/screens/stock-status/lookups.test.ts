@@ -133,13 +133,13 @@ const aliasedLocationFetch = () =>
   ]);
 
 describe('useLocationOptions — 위치 이름', () => {
-  it('US2-4 별칭이 있으면 위치를 「코드 · 별칭」으로 보인다', async () => {
+  it('US2-4 별칭이 있으면 위치를 「별칭 (코드)」로 보인다', async () => {
     const { result } = renderHookWithProviders(() => useLocationOptions(9101), {
       fetch: aliasedLocationFetch(),
     });
 
     await waitFor(() => {
-      expect(result.current.entries[0]?.label).toBe('SAMPLE-LOC-91 · 합성 별칭');
+      expect(result.current.entries[0]?.label).toBe('합성 별칭 (SAMPLE-LOC-91)');
     });
   });
 });

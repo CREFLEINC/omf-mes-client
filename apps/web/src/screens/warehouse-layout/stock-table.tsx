@@ -33,7 +33,7 @@ export const StockTable = ({ label, rows, uomLookup, qualityStatusName }: StockT
       key: 'location',
       header: t.stock.location,
       width: '9.5rem',
-      render: (row) => row.locationCode,
+      render: (row) => row.locationLabel,
     },
     {
       key: 'item',

@@ -1307,13 +1307,13 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     await screen.findByLabelText('SAMPLE|LOT|0031');
 
     expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent(t.stage.code.COMPLETED);
-    expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent('SAMPLE-B-02 · 합성 위치 나');
+    expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent('합성 위치 나 (SAMPLE-B-02)');
     expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent(t.lot.mode.DESIGNATED);
     expect(lotRow('SAMPLE|LOT|0031')).not.toHaveTextContent('SAMPLE-GR-0031');
     expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent(t.stage.code.PUTAWAY_TEMPORARY);
     expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent('SAMPLE-SYS-WHOLE');
     expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent(t.lot.mode.TEMPORARY);
-    expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent('SAMPLE-A-01 · 합성 위치 가');
+    expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent('합성 위치 가 (SAMPLE-A-01)');
     expect(lotRow('SAMPLE|LOT|0004')).not.toHaveTextContent(t.lot.mode.DESIGNATED);
   });
 
@@ -1369,7 +1369,7 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
     expect(lotRow('SAMPLE|LOT|0005')).toHaveTextContent('합성 보류 사유');
     expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent(t.stage.code.COMPLETED);
     expect(lotRow('SAMPLE|LOT|0004')).not.toHaveTextContent('SAMPLE-GR-0001');
-    expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent('SAMPLE-A-01 · 합성 위치 가');
+    expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent('합성 위치 가 (SAMPLE-A-01)');
     expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent(t.lot.receivedOn('2026.10.19'));
 
     expect(within(lotRow('SAMPLE|LOT|0003')).queryByRole('button')).toBeNull();

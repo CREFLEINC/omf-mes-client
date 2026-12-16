@@ -1,5 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 
+import { locationOptionLabel } from '../../patterns/location-label';
+
 import type { LocationView } from './types';
 
 export type StockBalance = components['schemas']['InventoryBalance'];
@@ -8,6 +10,7 @@ export interface LocationStockRow {
   key: string;
   locationId: number;
   locationCode: string;
+  locationLabel: string;
   itemCode: string;
   itemName: string;
   lotNo: string | null;
@@ -32,12 +35,14 @@ export const buildLocationStock = (
   const parentOf = new Map<number, number | null>();
   const childrenOf = new Map<number, number[]>();
   const codeOf = new Map<number, string>();
+  const aliasOf = new Map<number, string | null>();
 
   for (const location of locations) {
     const parent = location.parentLocationId ?? null;
 
     parentOf.set(location.locationId, parent);
     codeOf.set(location.locationId, location.locationCode);
+    aliasOf.set(location.locationId, location.aliasName ?? null);
     if (parent !== null)
       childrenOf.set(parent, [...(childrenOf.get(parent) ?? []), location.locationId]);
   }
@@ -50,10 +55,12 @@ export const buildLocationStock = (
 
     if (locationId === null || locationId === undefined) return;
 
+    const locationCode = balance.locationCode ?? codeOf.get(locationId) ?? String(locationId);
     rows.push({
       key: `${String(locationId)}-${String(index)}`,
       locationId,
-      locationCode: balance.locationCode ?? codeOf.get(locationId) ?? String(locationId),
+      locationCode,
+      locationLabel: locationOptionLabel({ locationCode, aliasName: aliasOf.get(locationId) }),
       itemCode: balance.itemCode ?? '',
       itemName: balance.itemName ?? '',
       lotNo: balance.lotNo ?? null,

@@ -1019,7 +1019,7 @@ describe('StockStatusScreen — 참조 값의 네 갈래', () => {
   it('참조 목록에 없는 번호도 응답 값으로 보이고 「알 수 없음」이 아니다', async () => {
     renderScreen([balanceRoute(), ...lookupRoutes()], `${WITH_WAREHOUSE}&view=location`);
 
-    expect(await screen.findAllByText('SAMPLE-LOC-02 · 합성 위치 나')).not.toHaveLength(0);
+    expect(await screen.findAllByText('합성 위치 나 (SAMPLE-LOC-02)')).not.toHaveLength(0);
     expect(balanceTable()).not.toHaveTextContent(t.values.unknown);
   });
 
@@ -2584,7 +2584,7 @@ describe('StockStatusScreen — 고르는 중인 창고의 위치 선택지', ()
     await user.click(screen.getByLabelText(t.filterLabels.location));
 
     expect(
-      await screen.findByRole('option', { name: 'SAMPLE-LOC-01 · 합성 위치 가' }),
+      await screen.findByRole('option', { name: '합성 위치 가 (SAMPLE-LOC-01)' }),
     ).toBeInTheDocument();
     expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(0);
   });

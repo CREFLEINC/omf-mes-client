@@ -113,7 +113,7 @@ const chooseWarehouse = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(warehouse);
   await user.click(screen.getByRole('option', { name: 'WH · 창고' }));
   await user.click(screen.getByRole('button', { name: '조회' }));
-  expect(await screen.findAllByText(/WH · 창고 \/ LOC · 격리장/)).toHaveLength(2);
+  expect(await screen.findAllByText(/WH · 창고 \/ 격리장 \(LOC\)/)).toHaveLength(2);
 };
 
 describe('의심자재 등록 screen', () => {
@@ -183,7 +183,7 @@ describe('의심자재 등록 screen', () => {
     await view.user.click(screen.getByRole('checkbox', { name: 'SYN-LOT-701 선택' }));
     const picked = await screen.findByRole('region', { name: '선택한 LOT' });
     expect(within(picked).getByText('25 EA')).toBeVisible();
-    expect(within(picked).getByText('WH · 창고 / LOC · 격리장')).toBeVisible();
+    expect(within(picked).getByText('WH · 창고 / 격리장 (LOC)')).toBeVisible();
     view.setCandidateRows([
       lot(701, { versionNo: 702, locationId: 903001, uomId: 904001 }),
       lot(702),
@@ -193,7 +193,7 @@ describe('의심자재 등록 screen', () => {
     });
     expect(await screen.findByText('위치 미확인')).toBeVisible();
     expect(screen.getByText('단위 미확인')).toBeVisible();
-    expect(screen.queryByText(/EA · 개 · WH · 창고 \/ LOC · 격리장/)).toBeNull();
+    expect(screen.queryByText(/EA · 개 · WH · 창고 \/ 격리장 \(LOC\)/)).toBeNull();
     expect(screen.getByRole('button', { name: '보류 등록' })).toBeDisabled();
     for (const raw of ['903001', '904001']) expect(screen.queryByText(raw)).toBeNull();
   });

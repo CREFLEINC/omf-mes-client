@@ -130,3 +130,19 @@ describe('위치별 재고 — 고른 위치의 줄 (US2-5)', () => {
     expect(buildLocationStock(BALANCES, LOCATIONS, false).truncated).toBe(false);
   });
 });
+
+describe('위치별 재고 — 위치 칸 표기', () => {
+  it('별칭이 있으면 「별칭 (코드)」, 없으면 코드다', () => {
+    const locations = LOCATIONS.map((row) =>
+      row.locationId === 4 ? { ...row, aliasName: 'A1.1' } : row,
+    );
+    const stock = buildLocationStock(
+      [balance(4, 'ITEM-A', 'LOT-1', 10), balance(5, 'ITEM-B', 'LOT-2', 3)],
+      locations,
+      false,
+    );
+
+    expect(stock.rowsFor(4).map((row) => row.locationLabel)).toEqual(['A1.1 (Z01-R001-L01-C01)']);
+    expect(stock.rowsFor(5).map((row) => row.locationLabel)).toEqual(['Z01-R001-L01-C02']);
+  });
+});

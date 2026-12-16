@@ -332,7 +332,7 @@ describe('W-CO-08 조회 화면 — 재고 (US2)', () => {
     await user.click(locationButton('Z01-R001-L01'));
 
     const table = await screen.findByRole('table', {
-      name: t.stock.title('Z01-R001-L01 · Z01-R001-L01 위치'),
+      name: t.stock.title('Z01-R001-L01 위치 (Z01-R001-L01)'),
     });
     expect(table.closest('.layout-stock-scroll')).not.toBeNull();
     const rows = within(table).getAllByRole('row').slice(1);
@@ -357,7 +357,7 @@ describe('W-CO-08 조회 화면 — 재고 (US2)', () => {
     await user.click(await waitFor(() => locationButton('Z01-R001')));
 
     const rack = await screen.findByRole('table', {
-      name: t.stock.title('Z01-R001 · Z01-R001 위치'),
+      name: t.stock.title('Z01-R001 위치 (Z01-R001)'),
     });
     expect(within(rack).getAllByText('Z01-R001-L01')).toHaveLength(2);
 
@@ -493,11 +493,11 @@ describe('W-CO-08 조회 화면 — 구역 · 랙만 배치 (2차)', () => {
       'true',
     );
     const heading = screen.getByRole('heading', { name: /Z01-R001-L01-C01/ });
-    expect(heading).toHaveTextContent(t.locations.insideOnDrawing('Z01-R001 · Z01-R001 위치'));
+    expect(heading).toHaveTextContent(t.locations.insideOnDrawing('Z01-R001 위치 (Z01-R001)'));
     expect(heading).not.toHaveTextContent(t.locations.notOnDrawing);
     expect(
       await screen.findByRole('table', {
-        name: t.stock.title('Z01-R001-L01-C01 · Z01-R001-L01-C01 위치'),
+        name: t.stock.title('Z01-R001-L01-C01 위치 (Z01-R001-L01-C01)'),
       }),
     ).toBeInTheDocument();
   });
@@ -552,7 +552,7 @@ describe('W-CO-08 창고 배치도 — 표식 이름은 별칭(#267)', () => {
     const rack = await within(board()).findByRole('button', { name: 'Z01-R002 Z01-R002 위치' });
     expect(rack.querySelector('.marker-overlay-pin-label')).toHaveTextContent(/^Z01-R002 위치$/);
   });
-  it('US2-4 별칭이 있으면 고른 위치 · 재고 머리에 「코드 · 별칭」이 보인다', async () => {
+  it('US2-4 별칭이 있으면 고른 위치 · 재고 머리에 「별칭 (코드)」이 보인다', async () => {
     const { user } = renderScreen({
       layouts: [withDrawing(ALIAS_MARKERS)],
       locations: ALIAS_ROWS,
@@ -564,7 +564,7 @@ describe('W-CO-08 창고 배치도 — 표식 이름은 별칭(#267)', () => {
 
     expect(
       await screen.findByRole('heading', {
-        name: new RegExp(t.stock.title('Z01-R001 · A열 1번 랙')),
+        name: t.stock.title('A열 1번 랙 (Z01-R001)'),
       }),
     ).toBeInTheDocument();
   });
