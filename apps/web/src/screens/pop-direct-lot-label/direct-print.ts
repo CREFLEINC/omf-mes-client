@@ -127,19 +127,18 @@ const drawProductionLotLabel = (
   issue: IssueView,
   paper: LabelPaperSize | null,
 ): Uint8Array =>
-  new TextEncoder().encode(
-    buildProductionLotLabel(
-      {
-        itemCode: lot.item.itemCode,
-        lotNo: issue.lotNo ?? lot.lotNo,
-        qty: lot.qty,
-        uomCode: lot.uomCode,
-        issueSeq: issue.issueSeq,
-        producedOn: null,
-        wip: lot.lotTypeCode === 'WIP' ? { operationSeq: null } : null,
-      },
-      paper,
-    ),
+  buildProductionLotLabel(
+    {
+      itemCode: lot.item.itemCode,
+      itemName: lot.item.itemName,
+      lotNo: issue.lotNo ?? lot.lotNo,
+      qty: lot.qty,
+      uomCode: lot.uomCode,
+      issueSeq: issue.issueSeq,
+      producedOn: null,
+      wip: lot.lotTypeCode === 'WIP' ? { operationSeq: null } : null,
+    },
+    paper,
   );
 
 const printOne = async (

@@ -16,6 +16,7 @@ export interface SplitLabel {
 
 export interface SplitLabelSource {
   itemCode: string;
+  itemName: string | null;
   uomCode: string | null;
 }
 
@@ -32,6 +33,7 @@ export const splitPrintTargets = (
         buildProductionLotLabel(
           {
             itemCode: source.itemCode,
+            itemName: source.itemName,
             lotNo: label.lotNo,
             qty: label.qty,
             uomCode: source.uomCode,

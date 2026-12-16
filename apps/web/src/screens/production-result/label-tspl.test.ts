@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildProductionLotLabel, type ProductionLotLabelFields } from './label-tspl';
+import { createBitmap } from '../../patterns/label/bitmap';
+
+import { buildProductionLotLabel as buildBytes, type ProductionLotLabelFields } from './label-tspl';
+
+const buildProductionLotLabel = (...args: Parameters<typeof buildBytes>): string =>
+  new TextDecoder().decode(buildBytes(...args));
 
 const FIELDS: ProductionLotLabelFields = {
   itemCode: 'SYN-ITEM-01',
+  itemName: null,
   lotNo: 'M00000020260916000001SYNTHETIC0001',
   qty: 1000,
   uomCode: 'EA',
@@ -149,6 +155,18 @@ describe('buildProductionLotLabel — 걸린 용지에 맞춘 판', () => {
     expect(lines.find((line) => line.startsWith('QRCODE '))?.endsWith(`,"${FIELDS.lotNo}"`)).toBe(
       true,
     );
+  });
+
+  it('100 × 50 의 한글 품목명은 그림으로 찍고 나머지 글줄은 내장 글꼴로 둔다', () => {
+    const rasterize = (content: string, fontPx: number) =>
+      createBitmap(Array.from(content).length * fontPx, fontPx);
+    const label = new TextDecoder('latin1').decode(
+      buildBytes({ ...FIELDS, itemName: '합성 하우징' }, { widthMm: 100, heightMm: 50 }, rasterize),
+    );
+
+    expect(label).toContain('BITMAP ');
+    expect(label).toContain('"SYN-ITEM-01"');
+    expect(label).not.toContain('합성');
   });
 
   it('용지를 모르면 50 × 30 으로 찍는다', () => {

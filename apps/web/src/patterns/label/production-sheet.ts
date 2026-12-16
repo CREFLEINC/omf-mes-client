@@ -2,6 +2,7 @@ import {
   PAPER_50X30,
   createSheetDraft,
   fitId,
+  fitName,
   fittedHeight,
   lineHeight,
   measureAscii,
@@ -18,6 +19,7 @@ import {
 export interface SmallLotSheetFields {
   title: string;
   itemCode: string;
+  itemName: string | null;
   qty: number | null;
   uomCode: string | null;
   date: string | null;
@@ -224,6 +226,16 @@ export const layoutWideLotSheet = (
       ],
     },
   ];
+  if (present(fields.itemName))
+    rows.push({
+      caption: 'NAME',
+      parts: [
+        {
+          fitted: fitName(fields.itemName, 10, valueWidth, measure, { floor: 8 }),
+          field: 'itemName',
+        },
+      ],
+    });
   if (fields.qty !== null)
     rows.push({
       caption: 'QTY',
@@ -326,6 +338,7 @@ export const layoutLotSheet = (
 
 export interface ProductionSheetFields {
   itemCode: string;
+  itemName: string | null;
   lotNo: string;
   qty: number | null;
   uomCode: string | null;
@@ -343,11 +356,13 @@ export const productionTitleOf = (wip: ProductionSheetFields['wip']): string => 
 export const layoutProductionSheet = (
   fields: ProductionSheetFields,
   paper: LabelPaperSize = PRODUCTION_DEFAULT_PAPER,
+  measure: SheetMeasure = measureAscii,
 ): LabelSheet =>
   layoutLotSheet(
     {
       title: productionTitleOf(fields.wip),
       itemCode: fields.itemCode,
+      itemName: fields.itemName,
       qty: fields.qty,
       uomCode: fields.uomCode,
       date: fields.producedOn,
@@ -355,4 +370,5 @@ export const layoutProductionSheet = (
       lotNo: fields.lotNo,
     },
     paper,
+    measure,
   );

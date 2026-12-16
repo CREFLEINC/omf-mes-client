@@ -14,7 +14,7 @@ import { ApiRequestError, runRequest } from '../../patterns/request';
 export interface PrintTarget {
   documentIssueLogId: number;
   label: string;
-  command?: (paper: LabelPaperSize | null) => string;
+  command?: (paper: LabelPaperSize | null) => Uint8Array;
 }
 
 export type PrintPhase =
@@ -32,11 +32,8 @@ export interface PrintState {
   reason: string | null;
 }
 
-const commandBytes = (command: string): ArrayBuffer => {
-  const bytes = new TextEncoder().encode(command);
-
-  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-};
+const commandBytes = (bytes: Uint8Array): ArrayBuffer =>
+  bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 
 const reasonOf = (error: unknown): string =>
   error instanceof Error && error.message.trim() !== '' ? error.message : '인쇄 실패';

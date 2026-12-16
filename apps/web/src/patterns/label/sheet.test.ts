@@ -243,6 +243,7 @@ describe('자재 LOT 라벨', () => {
 describe('생산 LOT 라벨 50 × 30', () => {
   const PRODUCTION: ProductionSheetFields = {
     itemCode: 'SYNF000001',
+    itemName: null,
     lotNo: 'M00000020261127000001SYNTHETIC0001',
     qty: 28,
     uomCode: 'EA',
@@ -291,6 +292,7 @@ describe('생산 LOT 라벨 50 × 30', () => {
 describe('생산 LOT 라벨 100 × 50', () => {
   const PRODUCTION: ProductionSheetFields = {
     itemCode: 'SYNF000001',
+    itemName: 'SYN HOUSING COVER',
     lotNo: 'M00000020261127000001SYNTHETIC0001',
     qty: 28,
     uomCode: 'EA',
@@ -311,6 +313,11 @@ describe('생산 LOT 라벨 100 × 50', () => {
     ['보통', PRODUCTION],
     ['가장 긴 값', LONGEST],
     ['수량 · 생산일 모름', { ...PRODUCTION, qty: null, producedOn: null }],
+    ['품목명 없음', { ...PRODUCTION, itemName: null }],
+    [
+      '긴 품목명',
+      { ...PRODUCTION, itemName: 'SYN HOUSING COVER ASSY FRONT LEFT WITH BRACKET AND GASKET' },
+    ],
   ])('%s — 여백 안, QR 여유 칸 밖, 넘침 없음', (_, fields) => {
     const sheet = layoutProductionSheet(fields, PAPER_100X50);
 
@@ -331,6 +338,8 @@ describe('생산 LOT 라벨 100 × 50', () => {
         '#1',
         'ITEM',
         'SYNF000001',
+        'NAME',
+        'SYN HOUSING COVER',
         'QTY',
         '28 EA',
         'DATE',
@@ -338,6 +347,18 @@ describe('생산 LOT 라벨 100 × 50', () => {
         'LOT NO',
       ]),
     );
+  });
+
+  it('품목명이 없으면 NAME 줄을 뺀다', () => {
+    const sheet = layoutProductionSheet({ ...PRODUCTION, itemName: null }, PAPER_100X50);
+
+    expect(sheet.texts.some((text) => text.content === 'NAME')).toBe(false);
+  });
+
+  it('50 × 30 판에는 품목명을 싣지 않는다', () => {
+    const sheet = layoutProductionSheet(PRODUCTION, PAPER_50X30);
+
+    expect(sheet.texts.some((text) => text.field === 'itemName')).toBe(false);
   });
 
   it('50 × 30 보다 품목코드와 수량을 크게 찍는다', () => {

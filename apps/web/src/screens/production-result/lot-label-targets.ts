@@ -5,6 +5,7 @@ import { buildProductionLotLabel } from './label-tspl';
 export interface LotLabelSource {
   lotNo: string;
   itemCode: string | undefined;
+  itemName: string | null;
   producedAt: string | null | undefined;
   qty: number | null;
   uomCode: string | null;
@@ -26,6 +27,7 @@ export const lotTargetsOf = (
       buildProductionLotLabel(
         {
           itemCode: source.itemCode ?? '-',
+          itemName: source.itemName,
           lotNo: source.lotNo,
           qty: source.qty,
           uomCode: source.uomCode,
