@@ -44,6 +44,11 @@ import {
 import { usePopWorkerEntry } from '../../patterns/pop-worker-entry';
 import { isPurgeTab, popWorkStepKeys } from '../../patterns/pop-production-tabs';
 import { isLeftoverStep, leftoverStepUrl, workOrderIdOf } from '../../patterns/pop-work-steps';
+import {
+  PopWorkStateValue,
+  popWorkStateLabel,
+  popWorkStateOf,
+} from '../../patterns/pop-work-state';
 import { LeftoverMaterialStep } from '../pop-field-return/leftover-step';
 import { PurgeScreen } from './purge/purge-screen';
 import { CancelStartButton } from '../work-start/cancel-start-button';
@@ -2104,6 +2109,16 @@ const ProductionWorkScreen = () => {
                         <dt>{t.flow.work.process}</dt>
                         <dd>
                           {localName(workOrder.data.processName, workOrder.data.processNameVi)}
+                        </dd>
+                      </>
+                    )}
+                    {openSession.isLoaded && (
+                      <>
+                        <dt>{popWorkStateLabel}</dt>
+                        <dd>
+                          <PopWorkStateValue
+                            state={popWorkStateOf(openSession.shown, workOrder.data.statusCode)}
+                          />
                         </dd>
                       </>
                     )}

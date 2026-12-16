@@ -177,6 +177,10 @@ export const workStart: Translated<typeof ko.workStart> = {
       'Máy trạm chưa có quyền bắt đầu công việc của công đoạn này nên không thể tiếp tục. Vui lòng yêu cầu quản trị viên ánh xạ công đoạn cho máy trạm',
     deniedProcess: (processName: string): string =>
       `Máy trạm chưa có quyền bắt đầu công việc ${processName} nên không thể tiếp tục. Vui lòng yêu cầu quản trị viên ánh xạ công đoạn cho máy trạm`,
+    notStartedElsewhere:
+      'Lệnh sản xuất chưa bắt đầu. Sau khi bắt đầu ở máy trạm có quyền bắt đầu công việc, máy trạm này có thể làm tiếp',
+    heldElsewhere:
+      'Lệnh sản xuất đang tạm dừng. Sau khi tiếp tục lại ở máy trạm có quyền bắt đầu công việc, máy trạm này có thể làm tiếp',
     unavailable: 'Không xác nhận được quyền của máy trạm. Vui lòng bấm Kiểm tra lại',
     retry: 'Kiểm tra lại',
 

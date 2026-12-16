@@ -34,6 +34,14 @@ export const popUniform: Translated<typeof ko.popUniform> = {
     prev: 'Trang trước',
     next: 'Trang sau',
   },
+  workState: {
+    label: 'Công việc',
+    running: 'Đang làm',
+    stopped: 'Tạm dừng',
+    notStarted: 'Chưa bắt đầu',
+    none: 'Không có công việc đang thực hiện',
+    startedAt: (time: string): string => `bắt đầu ${time}`,
+  },
   dialog: {
     cancel: 'Hủy',
     close: 'Đóng',

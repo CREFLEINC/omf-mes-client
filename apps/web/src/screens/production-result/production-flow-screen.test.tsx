@@ -360,6 +360,18 @@ describe('ProductionFlowScreen', () => {
       await waitFor(() => expect(output).toBeEnabled());
       expect(screen.queryByText(t.flow.next.notStarted)).not.toBeInTheDocument();
     });
+
+    it('시작한 적 없는 작업지시는 작업 줄에 시작 전으로 적는다', async () => {
+      renderScreen([], [workOrderIn('RELEASED'), openSessions([])]);
+
+      expect(await screen.findByText(messages.popUniform.workState.notStarted)).toBeInTheDocument();
+    });
+
+    it('다른 단말이 시작한 작업지시는 작업 줄에 작업 중으로 적는다', async () => {
+      renderScreen([], [workOrderIn('IN_PROGRESS'), openSessions([99])]);
+
+      expect(await screen.findByText(messages.popUniform.workState.running)).toBeInTheDocument();
+    });
   });
 
   it('실적을 한 번 저장한 뒤 발행·인쇄까지 이어지고 스캔 칸이 열린다', async () => {

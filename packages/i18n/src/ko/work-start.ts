@@ -170,6 +170,10 @@ export const workStart = {
       '이 공정의 작업 시작 권한이 단말에 등록되지 않아 진행할 수 없습니다. 관리자에게 단말 사용 공정 등록을 요청해 주세요',
     deniedProcess: (processName: string): string =>
       `${processName} 작업 시작 권한이 단말에 등록되지 않아 진행할 수 없습니다. 관리자에게 단말 사용 공정 등록을 요청해 주세요`,
+    notStartedElsewhere:
+      '시작 전인 작업지시입니다. 작업 시작 권한이 있는 단말에서 시작하면 이 단말에서 이어서 할 수 있습니다',
+    heldElsewhere:
+      '중단된 작업지시입니다. 작업 시작 권한이 있는 단말에서 재개하면 이 단말에서 이어서 할 수 있습니다',
     unavailable: '단말 권한을 확인하지 못했습니다. 다시 확인해 주세요',
     retry: '다시 확인',
 
