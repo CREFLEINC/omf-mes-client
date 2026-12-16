@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../test/api-harness';
 import { SYNTHETIC_SESSION } from '../test/session-harness';
 import {
+  inPlant,
   plantSelectOf,
   useCurrentPlantFilter,
   useMasterDataPlant,
@@ -184,5 +185,14 @@ describe('공장 선택칸', () => {
   it('여럿이면 조회 중인 공장을 고른 것으로 보인다', () => {
     const options = [{ value: '1', label: '부품' }];
     expect(plantSelectOf({ options, plantId: '1' }, '', all)).toEqual({ options, value: '1' });
+  });
+});
+
+describe('공정 선택지의 공장 거르기', () => {
+  it('정한 공장의 것과 공장을 모르는 것만 남기고, 공장이 없으면 거르지 않는다', () => {
+    const entries = [{ plantId: 11 }, { plantId: 12 }, {}];
+
+    expect(entries.filter(inPlant(11))).toEqual([{ plantId: 11 }, {}]);
+    expect(entries.filter(inPlant(null))).toEqual(entries);
   });
 });

@@ -10,6 +10,8 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
+import { SessionProvider } from '../../patterns/session';
+import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { processFixtures } from './fixtures';
 import { RoutingScreen } from './screen';
 
@@ -52,6 +54,37 @@ const routingUsage = {
 };
 
 const editability = { codeEditable: false, reason: 'REFERENCED', referenceCount: 12 };
+
+const SESSION_PLANT_ROUTES: StubRoute[] = [
+  {
+    match: (request) => new URL(request.url).pathname === '/mdm/plants',
+    respond: () =>
+      jsonResponse({
+        items: [
+          {
+            plantId: 8401,
+            legalEntityId: 1,
+            businessUnitId: 8301,
+            plantCode: 'PL-PARTS',
+            plantName: '부품 공장',
+            timezoneCode: 'UTC',
+            isActive: true,
+          },
+        ],
+        page: { page: 1, size: 100, total: 1 },
+      }),
+  },
+  {
+    match: (request) => {
+      const url = new URL(request.url);
+      return (
+        url.pathname === '/mdm/code-values' &&
+        url.searchParams.get('codeGroupCode') !== 'PROCESS_TYPE'
+      );
+    },
+    respond: () => jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } }),
+  },
+];
 
 const routes = (): StubRoute[] => [
   {
@@ -168,11 +201,17 @@ const renderScreen = (extra: StubRoute[] = []) => {
     });
     return stub(request);
   };
-  renderWithProviders(<RoutingScreen tab="processes" />, {
-    fetch,
-    route: '/master-data/processes?inactive=1',
-    dataRouter: true,
-  });
+  renderWithProviders(
+    <SessionProvider>
+      <RoutingScreen tab="processes" />
+    </SessionProvider>,
+    {
+      session: SYNTHETIC_SESSION,
+      fetch,
+      route: '/master-data/processes?inactive=1',
+      dataRouter: true,
+    },
+  );
   return { recorded, user: userEvent.setup() };
 };
 
@@ -236,6 +275,7 @@ describe('RoutingScreen — 공정 관리 탭', () => {
     const update = recorded.find((request) => request.method === 'PUT');
     expect(update?.headers.get('If-Match')).toBe('"7"');
     expect(JSON.parse(update?.body ?? '{}')).toEqual({
+      plantId: 1,
       processCode: 'OP-INJ',
       processName: '정밀 사출',
       nameVi: 'Ép phun',
@@ -425,7 +465,7 @@ describe('RoutingScreen — 공정 관리 탭', () => {
   });
 
   it('새 공정은 팝업에서 코드·명칭·동적 유형만 등록하고, 저장하면 팝업이 닫힌다', async () => {
-    const { recorded, user } = renderScreen();
+    const { recorded, user } = renderScreen(SESSION_PLANT_ROUTES);
     await screen.findByText('OP-INJ');
     await user.click(screen.getByRole('button', { name: '공정' }));
 
@@ -447,6 +487,7 @@ describe('RoutingScreen — 공정 관리 탭', () => {
       (request) => request.method === 'POST' && request.url.pathname === '/mdm/processes',
     );
     expect(JSON.parse(create?.body ?? '{}')).toEqual({
+      plantId: 8401,
       processCode: 'OP-CUT',
       processName: '절단',
       nameVi: null,
