@@ -296,6 +296,8 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     keep: 'Tiếp tục làm việc',
     change: 'Đổi người làm',
   },
+  workOrderCancelled: (workOrderNo: string): string =>
+    `Lệnh sản xuất ${workOrderNo} đã bị hủy nên đã quay về danh sách lệnh sản xuất.`,
   processGate: {
     denied: (process: string, feature: string, menuPath: string): string =>
       `Máy này đang tắt «${feature}» của công đoạn ${process}. Vui lòng nhờ quản trị viên bật «${feature}» của công đoạn ${process} ở ${menuPath} trên Web quản trị.`,

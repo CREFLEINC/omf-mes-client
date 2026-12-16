@@ -9,7 +9,9 @@ import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { popWorkOrderKeys } from '../../patterns/pop-process-gate';
 import { popWorkStepKeys } from '../../patterns/pop-production-tabs';
+import { isWorkOrderLockedItem } from '../../patterns/pop-work-order-cancel-watch';
 import { runRequest, toApiError } from '../../patterns/request';
 import type { InputCheckVerdict, StockLeft } from './scan';
 import { toReceiptLineView, toReceiptView, type ReceiptLineView, type ReceiptView } from './types';
@@ -287,6 +289,7 @@ export const useInputCheck = (
   workOrderId: number | null,
 ): ((lotId: number) => Promise<InputCheckVerdict | null>) => {
   const { client } = useApiClient();
+  const queryClient = useQueryClient();
 
   return async (lotId) => {
     if (workOrderId === null) return null;
@@ -297,11 +300,20 @@ export const useInputCheck = (
         }),
       );
       if (data.accepted) return { accepted: true };
+      if (
+        data.code !== undefined &&
+        isWorkOrderLockedItem({ field: data.field, code: data.code })
+      ) {
+        void queryClient.invalidateQueries({ queryKey: popWorkOrderKeys.detail(workOrderId) });
+      }
       const reason = data.message?.trim() ?? '';
 
       return { accepted: false, reason: reason === '' ? null : reason };
     } catch (cause) {
-      return isUnauthenticated(toApiError(cause)) ? { accepted: false, reason: null } : null;
+      if (!isUnauthenticated(toApiError(cause))) return null;
+      void queryClient.invalidateQueries({ queryKey: popWorkOrderKeys.detail(workOrderId) });
+
+      return { accepted: false, reason: null };
     }
   };
 };

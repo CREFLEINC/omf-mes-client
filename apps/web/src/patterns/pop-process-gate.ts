@@ -113,12 +113,13 @@ export const popWorkOrderKeys = {
   detail: (workOrderId: number) => ['pop-work-order', workOrderId] as const,
 };
 
-export const usePopWorkOrder = (workOrderId: number | null) => {
+export const usePopWorkOrder = (workOrderId: number | null, refetchIntervalMs?: number) => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: popWorkOrderKeys.detail(workOrderId ?? 0),
     enabled: workOrderId !== null,
+    ...(refetchIntervalMs === undefined ? {} : { refetchInterval: refetchIntervalMs }),
     queryFn: async (): Promise<WorkOrder> => {
       if (workOrderId === null) throw new Error('작업지시가 없으면 상세를 조회하지 않습니다.');
 

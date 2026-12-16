@@ -288,6 +288,8 @@ export const popChrome = {
     keep: '계속 작업',
     change: '작업자 변경',
   },
+  workOrderCancelled: (workOrderNo: string): string =>
+    `${workOrderNo} 작업지시가 취소되어 작업지시 목록으로 돌아왔습니다.`,
   processGate: {
     denied: (process: string, feature: string, menuPath: string): string =>
       `이 단말은 ${process} 공정의 ${feature} 기능이 꺼져 있습니다. 관리자에게 관리웹 ${menuPath}에서 ${process} 공정의 ${feature} 기능을 켜 달라고 요청해 주세요.`,
