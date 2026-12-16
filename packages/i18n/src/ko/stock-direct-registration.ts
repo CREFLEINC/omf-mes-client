@@ -41,6 +41,7 @@ export const stockDirectRegistration = {
     reason: '사유',
     status: '상태',
     lotNo: 'LOT 번호',
+    lotNoMore: (lotNo: string, rest: string): string => `${lotNo} 외 ${rest}`,
     createdBy: '등록자',
     createdAt: '등록 일시',
     actions: '관리',
@@ -117,6 +118,8 @@ export const stockDirectRegistration = {
     decideTitle: '재고 직접 등록 결재',
     package: '포장',
     rejectReason: '반려 사유',
+    lots: (count: string): string => `만든 LOT (${count})`,
+    lotsPlanned: (count: string): string => `반영 때 ${count}개 생성`,
     packageText: (count: string, uom: string, perPackage: string): string =>
       perPackage === '' ? `${uom} ${count}` : `${uom} ${count} (포장당 ${perPackage})`,
     linkedPurchaseOrder: '연결 발주',
@@ -199,6 +202,7 @@ export const stockDirectRegistration = {
       packageUomCode: '포장 단위',
       packageCount: '포장 수',
       qtyPerPackage: '포장당 수량',
+      lotCount: 'LOT 수',
       remarks: '비고',
       remove: '삭제',
     },
@@ -227,6 +231,7 @@ export const stockDirectRegistration = {
       errors: (count: number): string => `오류 ${count.toLocaleString('ko-KR')}`,
       pending: (count: number): string => `검증 전 ${count.toLocaleString('ko-KR')}`,
       max: (count: number): string => `최대 ${count.toLocaleString('ko-KR')}행`,
+      lots: (count: number): string => `만들 LOT ${count.toLocaleString('ko-KR')}`,
     },
     hint: '품목 코드, LOT 종류, 창고, 위치는 입력하면 후보가 표시됩니다. 엑셀에서 복사한 행을 붙여 넣을 수 있고, 입력한 내용은 이 브라우저에 임시 저장됩니다',
     suggest: {

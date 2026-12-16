@@ -12,10 +12,12 @@ import {
   type Decision,
 } from './approval-decision';
 import { LinkButton } from './link-button';
+import { useRegistrationLots } from './queries';
 import {
   isErpMessageStatus,
   isLotType,
   linkKindOf,
+  lotNoText,
   rowStatusOf,
   STATUS_TONE,
   type LinkKind,
@@ -49,6 +51,29 @@ export const DetailDialog = ({
     rejection.data?.steps.find((step) => step.decisionCode === 'REJECTED')?.decisionComment ?? null;
   const decision = useApprovalDecision(requestId, onDecided);
   const { isSaving } = decision;
+  const bagged = row.lotCount > 1;
+  const posted = row.statusCode === 'POSTED';
+  const lots = useRegistrationLots(row.stockDirectRegistrationId, bagged && posted);
+  const lotNoValue =
+    bagged && !posted ? t.detail.lotsPlanned(formatQty(row.lotCount)) : lotNoText(row);
+  const lotsRow =
+    bagged && posted
+      ? [
+          [
+            {
+              label: t.detail.lots(formatQty(row.lotCount)),
+              value:
+                lots.data === undefined ? null : (
+                  <span className="sdr-detail-lots">
+                    {lots.data.map((lot) => (
+                      <span key={lot.lotId}>{lot.lotNo}</span>
+                    ))}
+                  </span>
+                ),
+            },
+          ],
+        ]
+      : [];
 
   const lotType = isLotType(row.lotTypeCode) ? t.lotTypes[row.lotTypeCode] : row.lotTypeCode;
   const packageText =
@@ -157,13 +182,14 @@ export const DetailDialog = ({
             { label: t.fields.remarks, value: row.remarks ?? null },
           ],
           [
-            { label: t.columns.lotNo, value: row.lotNo ?? null },
+            { label: t.columns.lotNo, value: lotNoValue },
             { label: t.columns.createdBy, value: row.createdByName ?? null },
             {
               label: t.columns.createdAt,
               value: formatPlantDateTime(row.createdAt) ?? row.createdAt,
             },
           ],
+          ...lotsRow,
           ...(linkedRow === null ? [] : [linkedRow]),
         ]}
       />

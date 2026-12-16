@@ -45,6 +45,7 @@ import {
   LOT_TYPES,
   isLotType,
   linkKindOf,
+  lotNoText,
   rowStatusOf,
   STATUS_TONE,
   type LinkKind,
@@ -331,7 +332,12 @@ export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) 
         </div>
       ),
     },
-    { key: 'lotNo', header: t.columns.lotNo, width: '170px', render: (row) => row.lotNo ?? '—' },
+    {
+      key: 'lotNo',
+      header: t.columns.lotNo,
+      width: '170px',
+      render: (row) => lotNoText(row) ?? '—',
+    },
     {
       key: 'createdBy',
       header: t.columns.createdBy,

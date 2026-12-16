@@ -4,6 +4,9 @@ import type {
   StockDirectRegistrationCreate,
   components,
 } from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
+
+import { formatQty } from '../../patterns/package-qty';
 
 export type Registration = StockDirectRegistration & {
   stockDirectRegistrationBatchId?: number | null;
@@ -40,6 +43,12 @@ export const rowStatusOf = (
     default:
       return null;
   }
+};
+
+export const lotNoText = (row: Pick<Registration, 'lotNo' | 'lotCount'>): string | null => {
+  if (row.lotNo === null || row.lotNo === undefined) return null;
+  if (row.lotCount <= 1) return row.lotNo;
+  return messages.stockDirectRegistration.columns.lotNoMore(row.lotNo, formatQty(row.lotCount - 1));
 };
 
 export interface SelectOption {

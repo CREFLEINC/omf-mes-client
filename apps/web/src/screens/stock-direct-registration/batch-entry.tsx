@@ -303,6 +303,7 @@ export const BatchEntry = ({
         issues: [...local, ...server],
         itemName: line?.itemName ?? null,
         uomCode: line?.uomCode ?? null,
+        lotCount: line?.lotCount ?? null,
       });
     });
     setResults(next);
@@ -331,6 +332,7 @@ export const BatchEntry = ({
           issues: [...(previous?.issues ?? []), { field: line.field, message: line.message }],
           itemName: previous?.itemName ?? null,
           uomCode: previous?.uomCode ?? null,
+          lotCount: previous?.lotCount ?? null,
         });
       }
       return next;
@@ -344,9 +346,10 @@ export const BatchEntry = ({
       if (result === undefined) sum.pending += 1;
       else if (result.issues.length === 0) sum.ok += 1;
       else sum.errors += 1;
+      sum.lots += result?.lotCount ?? 0;
       return sum;
     },
-    { ok: 0, errors: 0, pending: 0 },
+    { ok: 0, errors: 0, pending: 0, lots: 0 },
   );
 
   const errorList = filled.flatMap((row) => {
@@ -514,6 +517,7 @@ export const BatchEntry = ({
           {b.summary.errors(counts.errors)}
         </span>
         <span>{b.summary.pending(counts.pending)}</span>
+        {counts.lots > 0 && <span>{b.summary.lots(counts.lots)}</span>}
         <span>{b.summary.max(MAX_BATCH_LINES)}</span>
         <span className="sdr-batch-hint">{b.hint}</span>
       </div>

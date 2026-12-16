@@ -97,6 +97,29 @@ export const useDetailFetcher = (): ((id: number) => Promise<Registration>) => {
     });
 };
 
+export interface RegistrationLot {
+  lotId: number;
+  lotNo: string;
+}
+
+export const useRegistrationLots = (
+  id: number,
+  enabled: boolean,
+): UseQueryResult<RegistrationLot[]> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: registrationKeys.detail(id),
+    enabled,
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/inventory/stock-direct-registrations/{stockDirectRegistrationId}', {
+          params: { path: { stockDirectRegistrationId: id } },
+        }),
+      ),
+    select: (detail) => detail.lots,
+  });
+};
+
 const FORM_FIELDS = [
   'lotTypeCode',
   'itemId',
