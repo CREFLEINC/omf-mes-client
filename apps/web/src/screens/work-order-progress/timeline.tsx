@@ -28,6 +28,7 @@ export interface WorkOrderTimelineProps {
   isLoading: boolean;
   isError: boolean;
   itemLabel: (itemIdText: string) => string;
+  lineLabel?: (lineIdText: string) => string;
   shiftLabel?: (shiftIdText: string) => string;
   statusLabel: (statusCode: string) => string;
   onSelect: (workOrderId: number) => void;
@@ -85,6 +86,7 @@ export const WorkOrderTimeline = ({
   selectedWorkOrderId = null,
   rowOffset = 0,
   shiftLabel,
+  lineLabel,
   footer,
   head,
 }: WorkOrderTimelineProps) => {
@@ -159,6 +161,7 @@ export const WorkOrderTimeline = ({
             <thead>
               <tr>
                 <th scope="col">{t.rowNo}</th>
+                <th scope="col">{list.columns.productionLine}</th>
                 <th scope="col">{list.columns.itemId}</th>
                 <th scope="col">{list.columns.process}</th>
                 <th scope="col">{t.shift}</th>
@@ -192,6 +195,12 @@ export const WorkOrderTimeline = ({
                   const bar = toTimelineBar(row, axis, basisMs);
                   return bar === null ? [] : [{ row, bar }];
                 });
+                const line =
+                  first.productionLineIdText !== null && lineLabel
+                    ? splitCodeName(lineLabel(first.productionLineIdText), '')
+                    : null;
+                const lineText =
+                  line === null ? list.blank : line.name === '' ? line.code : line.name;
                 const shiftText =
                   run.shiftIdTexts.length > 0 && shiftLabel
                     ? run.shiftIdTexts.map(shiftLabel).join('/')
@@ -201,6 +210,9 @@ export const WorkOrderTimeline = ({
                   <tr key={first.workOrderId}>
                     <td className="work-order-progress-tl-no" data-align="end">
                       {rowOffset + index + 1}
+                    </td>
+                    <td>
+                      <FitLine text={lineText} />
                     </td>
                     <td>
                       <div className="work-order-progress-tl-item">

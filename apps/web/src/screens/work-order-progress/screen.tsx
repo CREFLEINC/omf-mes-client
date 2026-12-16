@@ -305,6 +305,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
             isError={list.isError}
             isLoading={isListLoading}
             itemLabel={itemLabel}
+            lineLabel={lineLabel}
             rows={rows}
             selectedWorkOrderId={selectedWorkOrderId}
             statusLabel={statusLabel}
