@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { shortLotNos } from './lot-short-no';
+import { lotLabelOf, lotTail, shortLotNos } from './lot-short-no';
 
 describe('shortLotNos', () => {
   it('일련번호가 모두 다르면 일련번호만', () => {
@@ -38,5 +38,27 @@ describe('shortLotNos', () => {
     const map = shortLotNos(['SYN-CAP|1000|261111|SYN01|0001', 'LEGACY-0001']);
 
     expect([...map.values()]).toEqual(['SYN-CAP|1000|261111|SYN01|0001', 'LEGACY-0001']);
+  });
+});
+
+describe('lotTail', () => {
+  it('분할 LOT 은 원래 LOT 의 끝 여섯 자와 분할 번호를 함께 보인다', () => {
+    expect(lotTail('M00000320261216000014VWYX9ATPR983H-S3')).toBe('PR983H-S3');
+    expect(lotTail('M00000320261216000015K8VKB9KJTXLRY-S1')).toBe('JTXLRY-S1');
+  });
+
+  it('공급사 라벨 꼴은 일련번호를, 분할이면 분할 번호까지 보인다', () => {
+    expect(lotTail('SYN-CAP|1000|261111|SYN01|0001')).toBe('0001');
+    expect(lotTail('SYN-CAP|1000|261111|SYN01|0001-S2')).toBe('0001-S2');
+  });
+});
+
+describe('lotLabelOf', () => {
+  it('줄인 번호가 있으면 그것을, 공급사 라벨 꼴이 아니면 끝 번호를 보인다', () => {
+    const pipe = 'SYN-CAP|1000|261111|SYN01|0001';
+    const made = 'M00000320261216000014VWYX9ATPR983H-S3';
+
+    expect(lotLabelOf(pipe, shortLotNos([pipe]))).toBe('0001');
+    expect(lotLabelOf(made, shortLotNos([made]))).toBe('PR983H-S3');
   });
 });

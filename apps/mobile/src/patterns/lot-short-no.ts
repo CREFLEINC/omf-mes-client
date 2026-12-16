@@ -23,3 +23,19 @@ export const shortLotNos = (lotNos: readonly string[]): ReadonlyMap<string, stri
 
   return full;
 };
+
+const SPLIT_SUFFIX = /^(.*?)(-S\d+)?$/u;
+const TAIL_LENGTH = 6;
+
+export const lotTail = (lotNo: string): string => {
+  const [, base = lotNo, suffix = ''] = SPLIT_SUFFIX.exec(lotNo) ?? [];
+  const serial = base.includes('|') ? (base.split('|').at(-1) ?? base) : base.slice(-TAIL_LENGTH);
+
+  return `${serial}${suffix}`;
+};
+
+export const lotLabelOf = (lotNo: string, shorts: ReadonlyMap<string, string>): string => {
+  const short = shorts.get(lotNo) ?? lotNo;
+
+  return short === lotNo && parseMaterialLotNo(lotNo) === null ? lotTail(lotNo) : short;
+};
