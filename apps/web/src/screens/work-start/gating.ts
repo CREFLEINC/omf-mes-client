@@ -17,11 +17,20 @@ export const useStartGate = (terminalId: number | null, processId: number | null
 export const useCanCloseHere = (terminalId: number | null, processId: number | null): boolean =>
   usePopProcessGate({ terminalId, processId, flag: 'canCloseWorkOrder' }).verdict === 'allowed';
 
-export const useWorkStepPath = (terminalId: number | null, processId: number | null): string => {
+export interface WorkStep {
+  path: string;
+  canEnter: boolean;
+}
+
+export const useWorkStep = (terminalId: number | null, processId: number | null): WorkStep => {
   const result = usePopProcessGate({ terminalId, processId, flag: 'canInputResult' }).verdict;
   const input = usePopProcessGate({ terminalId, processId, flag: 'canInputMaterial' }).verdict;
 
-  return result === 'denied' && input === 'allowed'
-    ? PRODUCTION_TAB_PATHS.input
-    : PRODUCTION_TAB_PATHS.result;
+  return {
+    path:
+      result === 'denied' && input === 'allowed'
+        ? PRODUCTION_TAB_PATHS.input
+        : PRODUCTION_TAB_PATHS.result,
+    canEnter: result === 'allowed' || input === 'allowed',
+  };
 };

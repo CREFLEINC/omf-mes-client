@@ -15,6 +15,11 @@ import { WorkOrderChips } from './work-order-list';
 import { isEmergency } from './work-order-type';
 
 import { PuChip, PuEmpty, PuKv, PuNote } from '../../patterns/pop-uniform';
+import {
+  PopWorkStateValue,
+  popWorkStateLabel,
+  type PopWorkState,
+} from '../../patterns/pop-work-state';
 import { localName } from '../../patterns/master-name';
 
 const t = messages.workStart.selection;
@@ -30,6 +35,7 @@ export interface SelectionCardProps {
   closeNotice?: string | null;
   closeNoticeId?: string;
   shift?: Shift;
+  workState?: PopWorkState | null;
 }
 
 export const SelectionCard = ({
@@ -41,6 +47,7 @@ export const SelectionCard = ({
   closeNotice = null,
   closeNoticeId,
   shift,
+  workState = null,
 }: SelectionCardProps) => {
   if (workOrder === null) {
     return (
@@ -64,6 +71,9 @@ export const SelectionCard = ({
       label: t.process,
       value: (localName(workOrder.processName, workOrder.processNameVi) ?? '').trim(),
     },
+    ...(workState === null
+      ? []
+      : [{ label: popWorkStateLabel, value: <PopWorkStateValue state={workState} /> }]),
     ...(shownEquipment === null
       ? []
       : [

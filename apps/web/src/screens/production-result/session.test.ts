@@ -268,6 +268,7 @@ describe('fetchOpenSession', () => {
     expect(await fetchOpenSession(clientWith([]).client, 701, 10)).toEqual({
       session: null,
       endTarget: null,
+      shown: null,
       isAbsent: true,
     });
   });
@@ -280,7 +281,17 @@ describe('fetchOpenSession', () => {
 
   it('이 단말 세션이 중단 중이면 닫지 않고 «없다»도 아니다', async () => {
     const answer = await fetchOpenSession(clientWith([row(10, 'STOPPED')]).client, 701, 10);
-    expect(answer).toEqual({ session: null, endTarget: null, isAbsent: false });
+    expect(answer).toMatchObject({ session: null, endTarget: null, isAbsent: false });
+    expect(answer.shown?.workSessionId).toBe(100);
+  });
+
+  it('보여 줄 작업은 진행 중인 것을 먼저 고른다', async () => {
+    const answer = await fetchOpenSession(
+      clientWith([row(10, 'STOPPED'), row(99, 'RUNNING')]).client,
+      701,
+      10,
+    );
+    expect(answer.shown?.workSessionId).toBe(990);
   });
 
   it('조회가 실패하면 답을 주지 않는다(던진다)', async () => {

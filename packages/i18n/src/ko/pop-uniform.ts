@@ -37,6 +37,14 @@ export const popUniform = {
     prev: '이전 쪽',
     next: '다음 쪽',
   },
+  workState: {
+    label: '작업',
+    running: '작업 중',
+    stopped: '중단',
+    notStarted: '시작 전',
+    none: '진행 중인 작업 없음',
+    startedAt: (time: string): string => `${time} 시작`,
+  },
   dialog: {
     cancel: '취소',
     close: '닫기',

@@ -21,7 +21,7 @@ import { ActionBar } from './action-bar';
 import { CancelStartDialog } from './cancel-start-dialog';
 import { CrewPanel, type CrewMember } from './crew-panel';
 import { useIsOnline } from './connection';
-import { useCanCloseHere, useStartGate, useWorkStepPath } from './gating';
+import { useCanCloseHere, useStartGate, useWorkStep } from './gating';
 import {
   useCancelStart,
   useJoinSession,
@@ -52,6 +52,7 @@ import { assignedAtText, terminalNow } from '../../patterns/terminal-clock';
 import type { ControlOverride, WorkOrder, Worker } from './types';
 import { WorkOrderList, type ListKind, type ListScope } from './work-order-list';
 import type { ListOrder } from '../../patterns/pop-list-order';
+import { isNotStartedWorkOrder, popWorkStateOf } from '../../patterns/pop-work-state';
 import { isRework } from './work-order-type';
 import { isHeld } from './work-order-status';
 import { WorkerPanel } from './worker-panel';
@@ -184,7 +185,8 @@ export const WorkStartScreen = () => {
   const gateProcessId = selected?.processId ?? soleProcessIdOf(identity.processes);
   const gate = useStartGate(identity.terminalId, gateProcessId);
   const canCloseHere = useCanCloseHere(identity.terminalId, gateProcessId);
-  const workStepPath = useWorkStepPath(identity.terminalId, gateProcessId);
+  const workStep = useWorkStep(identity.terminalId, gateProcessId);
+  const isContinueOnly = gate.verdict === 'denied' && workStep.canEnter;
 
   const carriedWorkOrderId =
     selected !== null && gate.verdict === 'denied' ? String(selected.workOrderId) : null;
@@ -360,7 +362,7 @@ export const WorkStartScreen = () => {
   const navigate = useNavigate();
 
   const goToWorkStep = (workOrderId: number): void => {
-    void navigate(`${workStepPath}?workOrderId=${String(workOrderId)}`);
+    void navigate(`${workStep.path}?workOrderId=${String(workOrderId)}`);
   };
 
   const startWork = useStartWork({
@@ -425,7 +427,7 @@ export const WorkStartScreen = () => {
     }
     if (gate.verdict === 'checking') return other(t.blocked.checking);
     if (gate.verdict === 'unavailable') return other(t.blocked.unavailable);
-    if (gate.verdict === 'denied') {
+    if (gate.verdict === 'denied' && !isContinueOnly) {
       return other(
         selected?.processName === undefined
           ? t.blocked.denied
@@ -438,6 +440,15 @@ export const WorkStartScreen = () => {
 
     if (openSession.isError) return other(t.resume.sessionLookupFailed);
     if (openSession.isPending) return other(t.resume.checking);
+
+    if (isContinueOnly) {
+      if (isHeldSelected) return other(t.blocked.heldElsewhere);
+      if (isNotStartedWorkOrder(selected.statusCode, openSession.data !== null)) {
+        return other(t.blocked.notStartedElsewhere);
+      }
+
+      return { code: 'alreadyOpen', text: t.remaining.continue };
+    }
 
     if (!isHeldSelected && openSession.data !== null) {
       return { code: 'alreadyOpen', text: t.remaining.continue };
@@ -626,7 +637,7 @@ export const WorkStartScreen = () => {
       <PuScreen
         actionBar={
           <ActionBar
-            mode={isContinue ? 'continue' : actionMode()}
+            mode={isContinue || isContinueOnly ? 'continue' : actionMode()}
             isBlocked={block !== null && !isContinue}
             describedBy={describeId}
             isSaving={isResume ? resumeWork.isSaving : startWork.isSaving || attempt !== null}
@@ -820,6 +831,11 @@ export const WorkStartScreen = () => {
               closeNotice={closeNotice}
               closeNoticeId={isCloseNoticeDescription ? describeId : undefined}
               shift={selectedShift}
+              workState={
+                selected === null || openSession.data === undefined
+                  ? null
+                  : popWorkStateOf(openSession.data, selected.statusCode)
+              }
             />
 
             {!showBlockNote && !isCloseNoticeDescription && (

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
+import { pickShownSession } from '../../patterns/pop-work-state';
 import { runRequest } from '../../patterns/request';
 import { RUNNING_STATUS_CODE } from '../work-hold-register/types';
 
@@ -80,6 +81,7 @@ export const pickSessionToEnd = (
 interface OpenSessionAnswer {
   session: WorkSession | null;
   endTarget: WorkSession | null;
+  shown: WorkSession | null;
   isAbsent: boolean;
 }
 
@@ -97,6 +99,7 @@ export const fetchOpenSession = async (
   return {
     session: pickOwnOpenSession(data.items, terminalId),
     endTarget: pickSessionToEnd(data.items, terminalId),
+    shown: pickShownSession(data.items),
     isAbsent: !data.items.some(isOpen),
   };
 };
@@ -106,6 +109,8 @@ export const OPEN_SESSION_REFRESH_MS = 10_000;
 export interface OpenWorkSession {
   session: WorkSession | null;
   endTarget: WorkSession | null;
+  shown: WorkSession | null;
+  isLoaded: boolean;
   isAbsent: boolean;
   hasNoOpenSession: boolean;
   isPending: boolean;
@@ -137,6 +142,8 @@ export const useOpenWorkSession = (
   return {
     session: query.data?.session ?? null,
     endTarget: query.data?.endTarget ?? null,
+    shown: query.data?.shown ?? null,
+    isLoaded: query.data !== undefined,
     isAbsent: query.isSuccess && query.data.isAbsent,
     hasNoOpenSession: query.data?.isAbsent === true,
     isPending: isEnabled && (query.isPending || query.isFetching),

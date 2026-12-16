@@ -83,23 +83,97 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
     expect(await screen.findByText(t.blocked.denied)).toBeInTheDocument();
   });
 
-  it.each([
-    ['투입만', { canInputMaterial: true }],
-    ['실적만', { canInputResult: true }],
-  ])('%s 켠 단말은 고른 W/O 를 주소에 싣고 [작업 시작]은 막는다', async (_, flags) => {
-    const { user } = renderScreen({ processes: [{ processId: PROCESS_ID, ...flags }] });
-
+  const pickWithWorker = async (user: ReturnType<typeof renderScreen>['user']) => {
+    await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
+    await enterWorkerNo(user, WORKER.workerNo);
     await user.click(
       await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) }),
     );
+  };
+  const continueButton = () => screen.getByRole('button', { name: t.actions.continueToSession });
+  const OTHER_TERMINAL_SESSION = {
+    workSessionId: 9811,
+    workOrderId: WORK_ORDER.workOrderId,
+    sessionNo: 1,
+    terminalId: 9101,
+    terminalCode: 'SYN-POP-FRONT',
+    startedAt: '2026-09-02T09:12:00+07:00',
+    statusCode: 'RUNNING',
+  };
 
-    expect(await screen.findByText(t.blocked.denied)).toBeInTheDocument();
-    expect(startButton()).toBeDisabled();
+  it.each([
+    ['투입만', { canInputMaterial: true }],
+    ['실적만', { canInputResult: true }],
+  ])('%s 켠 단말은 시작 전 작업지시를 주소에 싣고 [작업 이어하기]를 막는다', async (_, flags) => {
+    const { user } = renderScreen({
+      processes: [{ processId: PROCESS_ID, ...flags }],
+      workOrders: [{ ...WORK_ORDER, statusCode: 'RELEASED' }],
+    });
+
+    await pickWithWorker(user);
+
+    expect(await screen.findByText(t.blocked.notStartedElsewhere)).toBeInTheDocument();
+    expect(screen.queryByText(t.blocked.denied)).not.toBeInTheDocument();
+    expect(continueButton()).toBeDisabled();
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
         `/pop/work-start?workOrderId=${String(WORK_ORDER.workOrderId)}`,
       );
     });
+  });
+
+  it.each([
+    ['실적만', { canInputResult: true }, '/pop/production-result'],
+    ['투입만', { canInputMaterial: true }, '/pop/material-input'],
+  ])(
+    '%s 켠 단말은 다른 단말이 시작한 작업지시를 경고 없이 [작업 이어하기]로 넘긴다',
+    async (_, flags, path) => {
+      const { user } = renderScreen({
+        processes: [{ processId: PROCESS_ID, ...flags }],
+        workOrders: [{ ...WORK_ORDER, statusCode: 'IN_PROGRESS' }],
+        openSessions: [OTHER_TERMINAL_SESSION],
+      });
+
+      await pickWithWorker(user);
+
+      await waitFor(() => {
+        expect(continueButton()).toBeEnabled();
+      });
+      expect(screen.queryByText(t.blocked.denied)).not.toBeInTheDocument();
+      expect(screen.queryByText(t.blocked.notStartedElsewhere)).not.toBeInTheDocument();
+
+      await user.click(continueButton());
+
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        `${path}?workOrderId=${String(WORK_ORDER.workOrderId)}`,
+      );
+    },
+  );
+
+  it('실적만 켠 단말은 중단된 작업지시를 막고 재개할 곳을 말한다', async () => {
+    const { user } = renderScreen({
+      processes: [{ processId: PROCESS_ID, canInputResult: true }],
+      workOrders: [{ ...WORK_ORDER, statusCode: 'SUSPENDED' }],
+      openSessions: [{ ...OTHER_TERMINAL_SESSION, statusCode: 'STOPPED' }],
+    });
+
+    await pickWithWorker(user);
+
+    expect(await screen.findByText(t.blocked.heldElsewhere)).toBeInTheDocument();
+    expect(continueButton()).toBeDisabled();
+  });
+
+  it('권한이 하나도 없는 단말은 작업지시를 골라도 권한 경고를 그대로 낸다', async () => {
+    const { user } = renderScreen({
+      processes: [{ processId: PROCESS_ID, canStartWork: false }],
+      workOrders: [{ ...WORK_ORDER, statusCode: 'IN_PROGRESS' }],
+      openSessions: [OTHER_TERMINAL_SESSION],
+    });
+
+    await pickWithWorker(user);
+
+    expect(await screen.findByText(t.blocked.denied)).toBeInTheDocument();
+    expect(startButton()).toBeDisabled();
   });
 
   it('작업을 시작할 수 있는 단말은 고른 W/O 를 주소에 싣지 않는다 — 시작 전에 단계 줄을 열지 않는다', async () => {
@@ -1960,5 +2034,55 @@ describe('이 단말 범위 밖 작업지시를 시작할 때', () => {
     expect(
       screen.queryByRole('dialog', { name: t.scopeWarning.titleLine }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe('P-02-01 작업 시작 — 선택한 작업지시의 작업 줄', () => {
+  const w = messages.popUniform.workState;
+  const pane = (): HTMLElement => screen.getByRole('group', { name: t.selection.title });
+  const pick = async (rendered: ReturnType<typeof renderScreen>) => {
+    await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
+    await enterWorkerNo(rendered.user, WORKER.workerNo);
+    await rendered.user.click(
+      await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) }),
+    );
+  };
+
+  it('다른 단말이 시작한 작업이면 그 단말과 시작 시각을 적는다', async () => {
+    const rendered = renderScreen({
+      workOrders: [{ ...WORK_ORDER, statusCode: 'IN_PROGRESS' }],
+      openSessions: [
+        {
+          workSessionId: 9821,
+          workOrderId: WORK_ORDER.workOrderId,
+          sessionNo: 1,
+          terminalId: 9101,
+          terminalCode: 'SYN-POP-FRONT',
+          startedAt: '2026-09-02T09:12:00+07:00',
+          statusCode: 'RUNNING',
+        },
+      ],
+    });
+
+    await pick(rendered);
+
+    expect(await within(pane()).findByText(w.running)).toBeInTheDocument();
+    expect(pane()).toHaveTextContent(`SYN-POP-FRONT ${w.startedAt('09-02 09:12')}`);
+  });
+
+  it('미착수 작업지시에 진행 중인 작업이 없으면 시작 전으로 적는다', async () => {
+    const rendered = renderScreen({ workOrders: [{ ...WORK_ORDER, statusCode: 'RELEASED' }] });
+
+    await pick(rendered);
+
+    expect(await within(pane()).findByText(w.notStarted)).toBeInTheDocument();
+  });
+
+  it('미착수가 아닌 작업지시에 진행 중인 작업이 없으면 없다고 적는다', async () => {
+    const rendered = renderScreen({ workOrders: [{ ...WORK_ORDER, statusCode: 'IN_PROGRESS' }] });
+
+    await pick(rendered);
+
+    expect(await within(pane()).findByText(w.none)).toBeInTheDocument();
   });
 });
