@@ -29990,7 +29990,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['StockDirectRegistration'];
+            'application/json': components['schemas']['StockDirectRegistrationDetail'];
           };
         };
         /** @description 검증 실패. 고쳐야 풀린다 */
@@ -30057,7 +30057,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['StockDirectRegistration'];
+            'application/json': components['schemas']['StockDirectRegistrationDetail'];
           };
         };
         /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
@@ -30112,7 +30112,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['StockDirectRegistration'];
+            'application/json': components['schemas']['StockDirectRegistrationDetail'];
           };
         };
         /** @description 검증 실패. 고쳐야 풀린다 */
@@ -30212,7 +30212,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['StockDirectRegistration'];
+            'application/json': components['schemas']['StockDirectRegistrationDetail'];
           };
         };
         /** @description 검증 실패. 고쳐야 풀린다 */
@@ -30311,7 +30311,7 @@ export interface paths {
             [name: string]: unknown;
           };
           content: {
-            'application/json': components['schemas']['StockDirectRegistration'];
+            'application/json': components['schemas']['StockDirectRegistrationDetail'];
           };
         };
         /** @description 검증 실패. 고쳐야 풀린다 */
@@ -57591,6 +57591,8 @@ export interface components {
       /** Format: int64 */
       lotId?: number | null;
       lotNo?: string | null;
+      /** @description 반영 전엔 만들 LOT 수, 반영 뒤엔 만든 LOT 수. 생산창고(창고 유형 PRODUCTION)에 넣는 자재 LOT 줄에 포장을 넣으면 반영 때 봉지마다 LOT 을 만든다. 나머지 줄은 LOT 하나. 근거: 사용자 결정 2026-12-16 */
+      lotCount: number;
       /** Format: date-time */
       postedAt?: string | null;
       /** Format: date-time */
@@ -57618,6 +57620,15 @@ export interface components {
       erpMessageStatusCode?: string | null;
       /** @description 보는 사람이 이 등록의 지금 차례 결재자인가 — 화면 팝업의 [승인] · [반려]를 이 값으로 보인다. 마지막 승인이 곧 반영이다(사용자 결정 2026-12-02) */
       canDecide: boolean;
+    };
+    /** @description 재고 직접 등록 상세 — 목록 한 줄에 반영이 만든 LOT 목록을 더한다. 상세 · 등록 · 고치기 · 연결의 응답 */
+    StockDirectRegistrationDetail: components['schemas']['StockDirectRegistration'] & {
+      /** @description 반영이 만든 LOT(LOT id 순). 반영 전엔 빈 배열 */
+      lots: {
+        /** Format: int64 */
+        lotId: number;
+        lotNo: string;
+      }[];
     };
     /** @description 반제품 수량 이력 한 줄(피처 018 FR-019) */
     WipHistoryRow: {

@@ -97,6 +97,24 @@ describe('재고 직접 등록 표 입력', () => {
     expect(screen.queryByLabelText(b.cellLabel(1, b.columns.itemCode))).toBeNull();
   });
 
+  it('봉지마다 LOT 을 만드는 줄은 검사 뒤 LOT 수를 보이고 요약에 만들 LOT 합을 보인다', async () => {
+    const user = renderScreen();
+    const entry = await openEntry(user);
+
+    await user.click(cell(1, b.columns.itemCode));
+    await user.paste(
+      'RM-SYN-01\t자재\tWH-RM\tRM-A-01\t1,000\t\tBAG\t40\r\nRM-SYN-01\t자재\tWH-RM\tRM-A-01\t5\r\n',
+    );
+    await user.click(within(entry).getByRole('button', { name: b.validate }));
+
+    expect(await screen.findByText(b.summary.lots(41))).toBeInTheDocument();
+    const lotCells = within(entry)
+      .getAllByRole('row')
+      .slice(1, 3)
+      .map((row) => row.querySelectorAll('td')[12]?.textContent);
+    expect(lotCells).toEqual(['40', '']);
+  });
+
   it('엑셀에서 복사한 줄을 붙여 넣고 검사하면 줄마다 결과가 나오고, 오류를 고쳐야 상신된다', async () => {
     const user = renderScreen();
     const entry = await openEntry(user);

@@ -361,3 +361,11 @@ dialog.sdr-batch-dialog {
   font: var(--type-body-sm);
   color: var(--on-surface-variant);
 }
+
+.sdr-detail-lots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--space-3);
+  max-height: 120px;
+  overflow-y: auto;
+}

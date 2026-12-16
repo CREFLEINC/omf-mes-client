@@ -44,6 +44,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     reason: 'Lý do',
     status: 'Trạng thái',
     lotNo: 'Số LOT',
+    lotNoMore: (lotNo: string, rest: string): string => `${lotNo} và ${rest} LOT khác`,
     createdBy: 'Người đăng ký',
     createdAt: 'Thời điểm đăng ký',
     actions: 'Quản lý',
@@ -120,6 +121,8 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     decideTitle: 'Phê duyệt đăng ký tồn kho trực tiếp',
     package: 'Đóng gói',
     rejectReason: 'Lý do từ chối',
+    lots: (count: string): string => `LOT đã tạo (${count})`,
+    lotsPlanned: (count: string): string => `Tạo ${count} LOT khi phản ánh`,
     packageText: (count: string, uom: string, perPackage: string): string =>
       perPackage === '' ? `${uom} ${count}` : `${uom} ${count} (mỗi gói ${perPackage})`,
     linkedPurchaseOrder: 'Đơn mua đã liên kết',
@@ -204,6 +207,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       packageUomCode: 'Đơn vị đóng gói',
       packageCount: 'Số kiện',
       qtyPerPackage: 'SL mỗi kiện',
+      lotCount: 'SL LOT',
       remarks: 'Ghi chú',
       remove: 'Xóa',
     },
@@ -232,6 +236,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       errors: (count: number): string => `Lỗi ${count.toLocaleString('vi-VN')}`,
       pending: (count: number): string => `Chưa kiểm tra ${count.toLocaleString('vi-VN')}`,
       max: (count: number): string => `Tối đa ${count.toLocaleString('vi-VN')} dòng`,
+      lots: (count: number): string => `LOT sẽ tạo ${count.toLocaleString('vi-VN')}`,
     },
     hint: 'Nhập ký tự vào mã mặt hàng, loại LOT, kho, vị trí để xem gợi ý. Có thể dán các dòng sao chép từ Excel; các dòng đã nhập được lưu tạm trong trình duyệt này',
     suggest: {

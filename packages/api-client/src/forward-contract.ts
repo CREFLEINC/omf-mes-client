@@ -1314,6 +1314,7 @@ export interface StockDirectRegistrationBatchLineResult {
   warehouseName?: string | null;
   locationId?: number | null;
   qtyPerPackage?: number | null;
+  lotCount: number | null;
   errors: StockDirectRegistrationBatchLineError[];
 }
 

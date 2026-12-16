@@ -35,6 +35,7 @@ export interface RowResult {
   issues: RowIssue[];
   itemName: string | null;
   uomCode: string | null;
+  lotCount: number | null;
 }
 
 export interface RowLookup {
@@ -209,6 +210,11 @@ const GridRow = memo(function GridRow({
       <td className="sdr-batch-ro" data-align="end">
         {qtyPerPackageText(row)}
       </td>
+      <td className="sdr-batch-ro" data-align="end">
+        {result?.lotCount !== null && result?.lotCount !== undefined && result.lotCount > 1
+          ? formatQty(result.lotCount)
+          : ''}
+      </td>
       {input('remarks')}
       <td data-align="center">
         {!blank && (
@@ -240,7 +246,7 @@ export interface BatchGridProps {
 const FALLBACK_ROW_HEIGHT = 28;
 const OVERSCAN_ROWS = 20;
 const FALLBACK_VIEW_ROWS = 40;
-const COLUMN_COUNT = 14;
+const COLUMN_COUNT = 15;
 
 const revealers = new Map<string, (row: number) => void>();
 
@@ -518,6 +524,7 @@ export const BatchGrid = ({
           <col style={{ width: '84px' }} />
           <col style={{ width: '72px' }} />
           <col style={{ width: '84px' }} />
+          <col style={{ width: '64px' }} />
           <col style={{ width: '180px' }} />
           <col style={{ width: '44px' }} />
         </colgroup>
@@ -535,6 +542,7 @@ export const BatchGrid = ({
             <th scope="col">{t.columns.packageUomCode}</th>
             <th scope="col">{t.columns.packageCount}</th>
             <th scope="col">{t.columns.qtyPerPackage}</th>
+            <th scope="col">{t.columns.lotCount}</th>
             <th scope="col">{t.columns.remarks}</th>
             <th scope="col">
               <span className="sdr-batch-sr">{t.columns.remove}</span>

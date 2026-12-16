@@ -34,6 +34,7 @@ const baseRow = {
   createdAt: '2026-12-01T02:00:00Z',
   createdByName: '합성 등록자',
   canDecide: false,
+  lotCount: 1,
 };
 
 export const registrationRows: Registration[] = [
@@ -315,7 +316,16 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
       const detail = /^\/inventory\/stock-direct-registrations\/(\d+)$/.exec(path);
       if (detail !== null) {
         const row = rows.find((each) => each.stockDirectRegistrationId === Number(detail[1]));
-        return jsonResponse(row, { headers: { ETag: '"7"' } });
+        const lots =
+          row === undefined || row.statusCode !== 'POSTED' || row.lotNo == null
+            ? []
+            : Array.from({ length: row.lotCount }, (_, index) => ({
+                lotId: 9000 + index,
+                lotNo: index === 0 ? (row.lotNo ?? '') : `${row.lotNo ?? ''}-${String(index + 1)}`,
+              }));
+        return jsonResponse(row === undefined ? row : { ...row, lots }, {
+          headers: { ETag: '"7"' },
+        });
       }
       if (/^\/app\/approval-requests\/\d+$/.test(path)) {
         return jsonResponse(
@@ -461,12 +471,19 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
       path === '/inventory/stock-direct-registration-batches:validate'
     ) {
       const body = (await request.json()) as {
-        lines: { itemCode: string; locationCode?: string }[];
+        lines: {
+          itemCode: string;
+          locationCode?: string;
+          packageUomCode?: string;
+          packageCount?: number;
+        }[];
       };
       return jsonResponse({
         lines: body.lines.map((line, index) => {
           const item = items.find((candidate) => candidate.itemCode === line.itemCode);
+          const failed = item === undefined || line.locationCode === undefined;
           return {
+            lotCount: failed ? null : (line.packageCount ?? 1),
             index,
             itemId: item?.itemId ?? null,
             itemName: item?.itemName ?? null,
