@@ -93,13 +93,13 @@ export const reprintProductionLotLabel = async (
     };
   }
 
-  const target = lotTargetsOf([issue], source)[0];
+  const command = lotTargetsOf([issue], source)[0]?.command;
   const failureReason =
-    target?.command === undefined
+    command === undefined
       ? '라벨을 만들지 못했습니다.'
       : await printMaterialLotLabel(
           renditionShell(),
-          new TextEncoder().encode(target.command),
+          (paper) => new TextEncoder().encode(command(paper)),
           `lot-${String(issue.documentIssueLogId)}`,
           options.shellPrinterName,
         );

@@ -11,6 +11,7 @@ import {
   toIssueView,
   type IssueView,
 } from '../../patterns/material-lot-label-print';
+import type { LabelPaperSize } from '../../patterns/label/sheet';
 import { renditionShell } from '../../patterns/pop-print';
 import { runRequest, toApiError } from '../../patterns/request';
 import { serverReasonOf } from '../../patterns/server-reason';
@@ -121,17 +122,24 @@ const createProductionLotLabelIssue = async (
   return toIssueView(created);
 };
 
-const drawProductionLotLabel = (lot: DirectRegistrationLot, issue: IssueView): Uint8Array =>
+const drawProductionLotLabel = (
+  lot: DirectRegistrationLot,
+  issue: IssueView,
+  paper: LabelPaperSize | null,
+): Uint8Array =>
   new TextEncoder().encode(
-    buildProductionLotLabel({
-      itemCode: lot.item.itemCode,
-      lotNo: issue.lotNo ?? lot.lotNo,
-      qty: lot.qty,
-      uomCode: lot.uomCode,
-      issueSeq: issue.issueSeq,
-      producedOn: null,
-      wip: lot.lotTypeCode === 'WIP' ? { operationSeq: null } : null,
-    }),
+    buildProductionLotLabel(
+      {
+        itemCode: lot.item.itemCode,
+        lotNo: issue.lotNo ?? lot.lotNo,
+        qty: lot.qty,
+        uomCode: lot.uomCode,
+        issueSeq: issue.issueSeq,
+        producedOn: null,
+        wip: lot.lotTypeCode === 'WIP' ? { operationSeq: null } : null,
+      },
+      paper,
+    ),
   );
 
 const printOne = async (
@@ -170,7 +178,7 @@ const printOne = async (
     renditionShell(),
     isMaterial
       ? (paper) => drawMaterialLotLabel({ lot: toMaterialLabelLot(lot), issue }, paper)
-      : drawProductionLotLabel(lot, issue),
+      : (paper) => drawProductionLotLabel(lot, issue, paper),
     `lot-${String(issue.documentIssueLogId)}`,
     options.shellPrinterName,
   );

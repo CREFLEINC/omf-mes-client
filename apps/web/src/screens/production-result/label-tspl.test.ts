@@ -140,3 +140,18 @@ describe('buildProductionLotLabel — 50 × 30 표(12-04 규격)', () => {
     });
   });
 });
+
+describe('buildProductionLotLabel — 걸린 용지에 맞춘 판', () => {
+  it('100 × 50 용지면 100 × 50 대지를 선언하고 QR 에는 생산 LOT 번호만 싣는다', () => {
+    const lines = buildProductionLotLabel(FIELDS, { widthMm: 100, heightMm: 50 }).split('\r\n');
+
+    expect(lines[0]).toBe('SIZE 100 mm,50 mm');
+    expect(lines.find((line) => line.startsWith('QRCODE '))?.endsWith(`,"${FIELDS.lotNo}"`)).toBe(
+      true,
+    );
+  });
+
+  it('용지를 모르면 50 × 30 으로 찍는다', () => {
+    expect(buildProductionLotLabel(FIELDS, null).split('\r\n')[0]).toBe('SIZE 50 mm,30 mm');
+  });
+});

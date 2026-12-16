@@ -28,15 +28,19 @@ export const splitPrintTargets = (
     .map((label) => ({
       documentIssueLogId: label.documentIssueLogId,
       label: label.lotNo,
-      command: buildProductionLotLabel({
-        itemCode: source.itemCode,
-        lotNo: label.lotNo,
-        qty: label.qty,
-        uomCode: source.uomCode,
-        issueSeq: label.issueSeq,
-        wip: null,
-        producedOn: null,
-      }),
+      command: (paper) =>
+        buildProductionLotLabel(
+          {
+            itemCode: source.itemCode,
+            lotNo: label.lotNo,
+            qty: label.qty,
+            uomCode: source.uomCode,
+            issueSeq: label.issueSeq,
+            wip: null,
+            producedOn: null,
+          },
+          paper,
+        ),
     }));
 
 export interface PrintOutcomeView {

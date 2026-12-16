@@ -22,13 +22,17 @@ export const lotTargetsOf = (
   issues.map((issue) => ({
     documentIssueLogId: issue.documentIssueLogId,
     label: issue.target.displayName,
-    command: buildProductionLotLabel({
-      itemCode: source.itemCode ?? '-',
-      lotNo: source.lotNo,
-      qty: source.qty,
-      uomCode: source.uomCode,
-      issueSeq: issue.issueSeq,
-      wip: source.wip,
-      producedOn: toPlantDateTimeParts(source.producedAt)?.date ?? null,
-    }),
+    command: (paper) =>
+      buildProductionLotLabel(
+        {
+          itemCode: source.itemCode ?? '-',
+          lotNo: source.lotNo,
+          qty: source.qty,
+          uomCode: source.uomCode,
+          issueSeq: issue.issueSeq,
+          wip: source.wip,
+          producedOn: toPlantDateTimeParts(source.producedAt)?.date ?? null,
+        },
+        paper,
+      ),
   }));

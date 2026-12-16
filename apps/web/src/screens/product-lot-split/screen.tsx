@@ -3,7 +3,13 @@ import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
 
-import { layoutSmallLotSheet, productionTitleOf } from '../../patterns/label/production-sheet';
+import { useLabelPaper } from '../../patterns/label/label-paper';
+import {
+  PRODUCTION_DEFAULT_PAPER,
+  layoutLotSheet,
+  productionTitleOf,
+} from '../../patterns/label/production-sheet';
+import type { LabelPaperSize } from '../../patterns/label/sheet';
 import { SheetPreview } from '../../patterns/label/sheet-preview';
 import { formatBaseQty, isCountUom, parseQtyInput } from '../../patterns/package-qty';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -103,6 +109,7 @@ export const ProductLotSplitScreen = () => {
   ).printer;
   const shellPrinterName = isPrinterSelectable ? (headPrinter?.printerName ?? null) : null;
   const runner = useLabelPrintRunner(workerNo, shellPrinterName);
+  const paper = useLabelPaper(shellPrinterName) ?? PRODUCTION_DEFAULT_PAPER;
 
   const lookup = useSplitLookup();
   const createSplit = useCreateSplit();
@@ -467,6 +474,7 @@ export const ProductLotSplitScreen = () => {
       {done === null ? null : (
         <SplitLabelsDialog
           done={done}
+          paper={paper}
           onClose={() => {
             setDone(null);
             setPrintRun(null);
@@ -478,6 +486,7 @@ export const ProductLotSplitScreen = () => {
       {isReprintOpen && selectedSplit !== null ? (
         <ReprintDialog
           split={selectedSplit}
+          paper={paper}
           isBusy={reissue.isPending}
           onCancel={() => {
             setReprintOpen(false);
@@ -667,6 +676,7 @@ const LabelPreview = ({
   qty,
   uomCode,
   lotNo,
+  paper,
 }: {
   caption: string;
   tone: 'idle' | 'info';
@@ -675,19 +685,23 @@ const LabelPreview = ({
   qty: number;
   uomCode: string | null;
   lotNo: string;
+  paper: LabelPaperSize;
 }) => {
   const sheet = useMemo(
     () =>
-      layoutSmallLotSheet({
-        title: productionTitleOf(null),
-        itemCode,
-        qty,
-        uomCode,
-        date: null,
-        mark: seq === null ? '' : `#${String(seq)}`,
-        lotNo,
-      }),
-    [itemCode, qty, uomCode, seq, lotNo],
+      layoutLotSheet(
+        {
+          title: productionTitleOf(null),
+          itemCode,
+          qty,
+          uomCode,
+          date: null,
+          mark: seq === null ? '' : `#${String(seq)}`,
+          lotNo,
+        },
+        paper,
+      ),
+    [itemCode, qty, uomCode, seq, lotNo, paper],
   );
 
   return (
@@ -700,10 +714,12 @@ const LabelPreview = ({
 
 const SplitLabelsDialog = ({
   done,
+  paper,
   onClose,
   onPrint,
 }: {
   done: SplitDone;
+  paper: LabelPaperSize;
   onClose: () => void;
   onPrint: () => void;
 }) => {
@@ -739,6 +755,7 @@ const SplitLabelsDialog = ({
           qty={result.parentLot.qty}
           uomCode={source.uomCode}
           lotNo={result.parentLot.lotNo}
+          paper={paper}
         />
         <LabelPreview
           caption={t.dialog.childCaption(result.childLot.issueSeq)}
@@ -748,6 +765,7 @@ const SplitLabelsDialog = ({
           qty={result.childLot.qty}
           uomCode={source.uomCode}
           lotNo={result.childLot.lotNo}
+          paper={paper}
         />
       </div>
     </PuDialog>
@@ -756,11 +774,13 @@ const SplitLabelsDialog = ({
 
 const ReprintDialog = ({
   split,
+  paper,
   isBusy,
   onCancel,
   onPrint,
 }: {
   split: ProductLotSplit;
+  paper: LabelPaperSize;
   isBusy: boolean;
   onCancel: () => void;
   onPrint: (reasonCode: string) => void;
@@ -810,6 +830,7 @@ const ReprintDialog = ({
           qty={split.parentLot.qty}
           uomCode={split.item.uomCode}
           lotNo={split.parentLot.lotNo}
+          paper={paper}
         />
         <LabelPreview
           caption={t.dialog.childReprint}
@@ -819,6 +840,7 @@ const ReprintDialog = ({
           qty={split.childLot.qty}
           uomCode={split.item.uomCode}
           lotNo={split.childLot.lotNo}
+          paper={paper}
         />
       </div>
     </PuDialog>

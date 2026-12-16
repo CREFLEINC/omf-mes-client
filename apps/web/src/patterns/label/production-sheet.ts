@@ -25,6 +25,13 @@ export interface SmallLotSheetFields {
   lotNo: string;
 }
 
+export type LotSheetKind = 'B' | 'S';
+
+export const lotSheetKindOf = (paper: LabelPaperSize): LotSheetKind =>
+  paper.widthMm >= 90 ? 'B' : 'S';
+
+export const PRODUCTION_DEFAULT_PAPER = PAPER_50X30;
+
 export const layoutSmallLotSheet = (
   fields: SmallLotSheetFields,
   paper: LabelPaperSize = PAPER_50X30,
@@ -148,6 +155,175 @@ export const layoutSmallLotSheet = (
   };
 };
 
+const present = (value: string | null): value is string => value !== null && value.trim() !== '';
+
+export const layoutWideLotSheet = (
+  fields: SmallLotSheetFields,
+  paper: LabelPaperSize,
+  measure: SheetMeasure = measureAscii,
+): LabelSheet => {
+  const area = safeAreaOf(paper);
+  const draft = createSheetDraft(measure);
+  const pad = 6;
+  draft.frame(area.left, area.top, area.right, area.bottom);
+  const x0 = area.left + RULE;
+  const x1 = area.right - RULE;
+  const y0 = area.top + RULE;
+  const y1 = area.bottom - RULE;
+  const innerHeight = y1 - y0;
+
+  const titleHeight = 4 + lineHeight(8) + 4;
+  const modules = qrModulesOf(fields.lotNo);
+  let cell = 6;
+  while (cell > 5 && titleHeight + RULE + (modules + 8) * cell > innerHeight) cell -= 1;
+  const side = modules * cell;
+  const quiet = 4 * cell;
+  const columnWidth = side + 2 * quiet;
+  if (titleHeight + RULE + columnWidth > innerHeight) draft.overflow.push('QR 칸 부족');
+  const markWidth = present(fields.mark) ? measure(fields.mark, 8) + 6 : 0;
+  const titleFit = fitId(fields.title, 8, columnWidth - 2 * pad - markWidth, measure, {
+    shrinkTo: 7,
+    maxLines: 1,
+  });
+  draft.text(
+    'title',
+    x0 + pad,
+    y0 + 4 + lineHeight(8) - lineHeight(titleFit.point),
+    titleFit.point,
+    titleFit.lines[0] ?? '',
+  );
+  if (present(fields.mark))
+    draft.text('issueSeq', x0 + columnWidth - pad, y0 + 4, 8, fields.mark, 'right');
+  draft.hline(x0, x0 + columnWidth, y0 + titleHeight);
+  const qrTop = y0 + titleHeight + RULE;
+  const qr = {
+    x: x0 + quiet,
+    y: qrTop + Math.floor((y1 - qrTop - columnWidth) / 2) + quiet,
+    side,
+    cell,
+    content: fields.lotNo,
+  };
+  draft.vline(x0 + columnWidth, y0, y1);
+
+  const tableX = x0 + columnWidth + RULE;
+  const captionWidth = measureAscii('LOT NO', 7) + 2 * pad;
+  const valueX = tableX + captionWidth + RULE;
+  const valueWidth = x1 - valueX - 2 * pad;
+
+  const rows: { caption: string; parts: { fitted: FittedText; field: string }[] }[] = [
+    {
+      caption: 'ITEM',
+      parts: [
+        {
+          fitted: draft.check(
+            fitId(fields.itemCode, 14, valueWidth, measure, { shrinkTo: 10 }),
+            '품목코드',
+          ),
+          field: 'itemCode',
+        },
+      ],
+    },
+  ];
+  if (fields.qty !== null)
+    rows.push({
+      caption: 'QTY',
+      parts: [
+        {
+          fitted: draft.check(
+            fitId(sheetQty(fields.qty, fields.uomCode), 14, valueWidth, measure, {
+              shrinkTo: 10,
+              maxLines: 1,
+            }),
+            '수량',
+          ),
+          field: 'qty',
+        },
+      ],
+    });
+  if (present(fields.date))
+    rows.push({
+      caption: 'DATE',
+      parts: [
+        {
+          fitted: fitId(fields.date, 9, valueWidth, measure, { maxLines: 1 }),
+          field: 'date',
+        },
+      ],
+    });
+  rows.push({
+    caption: 'LOT NO',
+    parts: [
+      {
+        fitted: draft.check(
+          fitId(fields.lotNo, 9, valueWidth, measure, { shrinkTo: 7 }),
+          'LOT 번호',
+        ),
+        field: 'lotNo',
+      },
+    ],
+  });
+
+  const contentHeight = (row: (typeof rows)[number]): number =>
+    row.parts.reduce((sum, part) => sum + fittedHeight(part.fitted), 0) +
+    (row.parts.length - 1) * 2;
+  let rowPad = 6;
+  let natural = 0;
+  for (; rowPad >= 1; rowPad -= 1) {
+    natural =
+      rows.reduce((sum, row) => sum + contentHeight(row) + 2 * rowPad, 0) +
+      (rows.length - 1) * RULE;
+    if (natural <= innerHeight) break;
+  }
+  if (natural > innerHeight) draft.overflow.push(`세로 ${String(natural - innerHeight)}점 넘침`);
+  const extra = Math.max(0, innerHeight - natural);
+  const per = Math.floor(extra / rows.length);
+  draft.vline(tableX + captionWidth, y0, y1);
+  let y = y0;
+  rows.forEach((row, index) => {
+    const height =
+      contentHeight(row) +
+      2 * Math.max(rowPad, 1) +
+      per +
+      (index === rows.length - 1 ? extra - per * rows.length : 0);
+    const top = y + Math.floor((height - contentHeight(row)) / 2);
+    const firstPoint = row.parts[0]?.fitted.point ?? 7;
+    draft.text(
+      'caption',
+      tableX + pad,
+      top + Math.floor((lineHeight(firstPoint) - lineHeight(7)) / 2),
+      7,
+      row.caption,
+    );
+    let partTop = top;
+    for (const part of row.parts)
+      partTop += draft.lines(part.field, valueX + pad, partTop, part.fitted) + 2;
+    y += height;
+    if (index < rows.length - 1) {
+      draft.hline(tableX, x1, y);
+      y += RULE;
+    }
+  });
+
+  return {
+    paper,
+    width: area.width,
+    height: area.height,
+    texts: draft.texts,
+    bars: draft.bars,
+    qr,
+    overflow: draft.overflow,
+  };
+};
+
+export const layoutLotSheet = (
+  fields: SmallLotSheetFields,
+  paper: LabelPaperSize = PRODUCTION_DEFAULT_PAPER,
+  measure: SheetMeasure = measureAscii,
+): LabelSheet =>
+  lotSheetKindOf(paper) === 'B'
+    ? layoutWideLotSheet(fields, paper, measure)
+    : layoutSmallLotSheet(fields, paper, measure);
+
 export interface ProductionSheetFields {
   itemCode: string;
   lotNo: string;
@@ -164,13 +340,19 @@ export const productionTitleOf = (wip: ProductionSheetFields['wip']): string => 
   return wip.operationSeq === null ? 'WIP LOT' : `WIP LOT OP${String(wip.operationSeq)}`;
 };
 
-export const layoutProductionSheet = (fields: ProductionSheetFields): LabelSheet =>
-  layoutSmallLotSheet({
-    title: productionTitleOf(fields.wip),
-    itemCode: fields.itemCode,
-    qty: fields.qty,
-    uomCode: fields.uomCode,
-    date: fields.producedOn,
-    mark: `#${String(fields.issueSeq)}`,
-    lotNo: fields.lotNo,
-  });
+export const layoutProductionSheet = (
+  fields: ProductionSheetFields,
+  paper: LabelPaperSize = PRODUCTION_DEFAULT_PAPER,
+): LabelSheet =>
+  layoutLotSheet(
+    {
+      title: productionTitleOf(fields.wip),
+      itemCode: fields.itemCode,
+      qty: fields.qty,
+      uomCode: fields.uomCode,
+      date: fields.producedOn,
+      mark: `#${String(fields.issueSeq)}`,
+      lotNo: fields.lotNo,
+    },
+    paper,
+  );
