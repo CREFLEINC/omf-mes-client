@@ -180,6 +180,7 @@ export interface MaterialListProps {
   isError: boolean;
   hideEmpty?: boolean;
   describeItem: (itemId: number) => string;
+  nameOfItem?: (itemId: number) => string | undefined;
   describeUom: (uomId: number) => string;
   pendingLotIds: readonly number[];
   wipLeftOf: (lotId: number, wip: WipLotInfo) => number | null;
@@ -204,6 +205,7 @@ export const MaterialList = ({
   isError,
   hideEmpty = false,
   describeItem,
+  nameOfItem,
   describeUom,
   pendingLotIds,
   recordedQtyOf,
@@ -268,6 +270,7 @@ export const MaterialList = ({
             const uomId = receipt?.uomId ?? done?.uomId ?? material?.uomId;
             const uom = uomId === undefined ? '' : describeUom(uomId);
             const itemCode = receipt?.itemCode ?? describeItem(row.itemId);
+            const itemName = receipt?.itemName ?? nameOfItem?.(row.itemId);
             const wip = material?.wip ?? null;
             const isUnitMismatch =
               material !== undefined && receipt !== undefined && material.uomId !== receipt.uomId;
@@ -289,7 +292,7 @@ export const MaterialList = ({
             const body = (
               <>
                 <span className="pu-item-top">
-                  <span className="no">{named(receipt?.itemName, itemCode)}</span>
+                  <span className="no">{named(itemName, itemCode)}</span>
                   <span className="chips">
                     {wip !== null && (
                       <PuChip>{t.wip.chip(wip.operationSeq, wip.processName)}</PuChip>

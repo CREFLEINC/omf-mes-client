@@ -606,6 +606,116 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     expect(sent).toHaveLength(0);
   });
 
+  const issuedRoute = (rows: Record<string, unknown>[]): StubRoute => ({
+    match: (request) =>
+      isGet(request, `/production/work-orders/${String(WORK_ORDER_ID)}/issued-lots`),
+    respond: () =>
+      jsonResponse({
+        items: rows.map((row) => ({
+          lotId: 7399,
+          lotNo: 'SAMPLE-LOT-0099',
+          itemId: 7201,
+          itemCode: 'SAMPLE-MAT-A',
+          itemName: '예시 자재 A',
+          lotTypeCode: 'MATERIAL',
+          uomId: 7401,
+          uomCode: 'EA',
+          issuedQty: 80,
+          remainingQty: 80,
+          inputState: 'NONE',
+          inputRequired: true,
+          ...row,
+        })),
+      }),
+  });
+
+  const recordedLotRoute: StubRoute = {
+    match: (request) => isGet(request, '/trace/lots/7399'),
+    respond: () => jsonResponse({ lot: lot({ lotId: 7399, lotNo: 'SAMPLE-LOT-0099' }) }),
+  };
+
+  const recordedRow = async (): Promise<HTMLElement> =>
+    within(await screen.findByRole('list', { name: t.scanned.materialsLabel })).findByText(
+      'SAMPLE-LOT-0099',
+    );
+
+  it('수령 기록이 없는 자재 LOT은 출고 잔량을 미리 채운다', async () => {
+    const user = userEvent.setup();
+    renderScreen([lot({ lotId: 7399, lotNo: 'SAMPLE-LOT-0099' })], okRoute([consumption(7399)]), [
+      recordedRoute([]),
+      issuedRoute([{}]),
+    ]);
+
+    await screen.findByText('잔량 80 EA');
+    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0099{Enter}');
+    const field = await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'));
+
+    expect(field).toHaveProperty('value', '80');
+    expect(screen.queryByText(t.scanned.manualReasons.unknown)).toBeNull();
+    expect(screen.getByText(t.scanned.pendingHint)).toBeTruthy();
+  });
+
+  it('수령 기록이 없는 자재 LOT을 다시 스캔하면 출고 잔량에서 이미 투입한 양을 뺀 만큼 채운다', async () => {
+    const user = userEvent.setup();
+    renderScreen([lot({ lotId: 7399, lotNo: 'SAMPLE-LOT-0099' })], okRoute([consumption(7399)]), [
+      recordedRoute([consumption(7399, { inputQty: 30 })]),
+      issuedRoute([{ inputState: 'SCANNED' }]),
+      recordedLotRoute,
+    ]);
+
+    await recordedRow();
+    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0099{Enter}');
+    const field = await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'));
+
+    expect(field).toHaveProperty('value', '50');
+  });
+
+  it('출고 잔량을 모두 투입한 자재 LOT은 채우지 않고 추가 투입으로 안내한다', async () => {
+    const user = userEvent.setup();
+    renderScreen([lot({ lotId: 7399, lotNo: 'SAMPLE-LOT-0099' })], okRoute([consumption(7399)]), [
+      recordedRoute([consumption(7399, { inputQty: 80 })]),
+      issuedRoute([{ inputState: 'SCANNED' }]),
+      recordedLotRoute,
+    ]);
+
+    await recordedRow();
+    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0099{Enter}');
+
+    expect(await screen.findByRole('button', { name: t.scanned.extraInput })).toBeTruthy();
+    expect(screen.queryByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'))).toBeNull();
+  });
+
+  it('단위가 다른 출고 줄로는 채우지 않는다', async () => {
+    const user = userEvent.setup();
+    renderScreen([lot({ lotId: 7399, lotNo: 'SAMPLE-LOT-0099' })], okRoute([consumption(7399)]), [
+      recordedRoute([]),
+      issuedRoute([{ uomId: 7402, uomCode: 'KG' }]),
+    ]);
+
+    await screen.findByText('잔량 80 KG');
+    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0099{Enter}');
+
+    expect(await screen.findByText(t.scanned.manualReasons.unknown)).toBeTruthy();
+    expect(screen.getByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'))).toHaveProperty(
+      'value',
+      '',
+    );
+  });
+
+  it('수령 기록이 없는 LOT의 줄에도 품목명과 품목코드를 함께 보인다', async () => {
+    const user = userEvent.setup();
+    renderScreen([lot({ lotId: 7399, lotNo: 'SAMPLE-LOT-0099' })], okRoute([consumption(7399)]), [
+      recordedRoute([]),
+    ]);
+
+    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0099{Enter}');
+    const row = (await within(scannedList()).findByText('SAMPLE-LOT-0099')).closest(
+      'li',
+    ) as HTMLElement;
+
+    expect(await within(row).findByText('합성 품목 (SAMPLE-ITEM-7201)')).toBeTruthy();
+  });
+
   it('이미 기록된 투입을 줄에 보이고, 스캔하면 남은 수령 양을 미리 채운다', async () => {
     const user = userEvent.setup();
     renderScreen([lot()], okRoute([consumption(7301)]), [

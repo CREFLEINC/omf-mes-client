@@ -11,12 +11,17 @@ export const referenceLabelKeys = {
   uoms: ['material-input-scan', 'uoms'] as const,
 };
 
-const fetchItemCode = async (client: Client, itemId: number): Promise<string> => {
+interface ItemFacts {
+  code: string;
+  name: string;
+}
+
+const fetchItem = async (client: Client, itemId: number): Promise<ItemFacts> => {
   const data = await runRequest(() =>
     client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
   );
 
-  return data.item.itemCode;
+  return { code: data.item.itemCode, name: data.item.itemName };
 };
 
 interface UomFacts {
@@ -39,6 +44,7 @@ const fetchUoms = async (client: Client): Promise<Map<number, UomFacts>> => {
 
 export interface ReferenceLabels {
   describeItem: (itemId: number) => string;
+  nameOfItem: (itemId: number) => string | undefined;
   describeUom: (uomId: number) => string;
   decimalScaleOf: (uomId: number) => number | undefined;
 }
@@ -51,7 +57,7 @@ export const useReferenceLabels = (itemIds: readonly number[]): ReferenceLabels 
   const itemQueries = useQueries({
     queries: distinct.map((itemId) => ({
       queryKey: referenceLabelKeys.item(itemId),
-      queryFn: () => fetchItemCode(client, itemId),
+      queryFn: () => fetchItem(client, itemId),
     })),
   });
 
@@ -60,16 +66,17 @@ export const useReferenceLabels = (itemIds: readonly number[]): ReferenceLabels 
     queryFn: () => fetchUoms(client),
   });
 
-  const itemCodes = new Map(
+  const items = new Map(
     distinct.flatMap((itemId, index) => {
-      const code = itemQueries[index]?.data;
+      const item = itemQueries[index]?.data;
 
-      return code === undefined ? [] : [[itemId, code] as const];
+      return item === undefined ? [] : [[itemId, item] as const];
     }),
   );
 
   return {
-    describeItem: (itemId) => itemCodes.get(itemId) ?? String(itemId),
+    describeItem: (itemId) => items.get(itemId)?.code ?? String(itemId),
+    nameOfItem: (itemId) => items.get(itemId)?.name,
     describeUom: (uomId) => uoms.data?.get(uomId)?.code ?? '',
     decimalScaleOf: (uomId) => uoms.data?.get(uomId)?.decimalScale,
   };
