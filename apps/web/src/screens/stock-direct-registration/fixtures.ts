@@ -34,6 +34,7 @@ const baseRow = {
   createdAt: '2026-12-01T02:00:00Z',
   createdByName: '합성 등록자',
   canDecide: false,
+  lotCount: 1,
 };
 
 export const registrationRows: Registration[] = [
