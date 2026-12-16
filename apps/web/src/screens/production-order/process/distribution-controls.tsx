@@ -299,7 +299,6 @@ export const DistributionControls = ({
         productionLineId: Number(row.lineId),
         from: row.start,
         to: row.end,
-        withDayBefore: true,
         ...(base === null
           ? {}
           : { capacity: { cycleTimeSec: base.seconds, decimalScale: order.decimalScale ?? 0 } }),

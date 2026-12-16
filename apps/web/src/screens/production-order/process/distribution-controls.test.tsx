@@ -614,12 +614,9 @@ describe('자동 분배 — 교대 달력(C안)', () => {
     expect(applyButton()).toBeDisabled();
   });
 
-  it('연결에 시간이 비어 있으면 60분으로 보고, 쉬는 날 다음 날 첫 칸에서 퍼징을 뺀다', async () => {
-    const afterHoliday = calendar((date) =>
-      date === shiftPlanDate(today, -1) ? 'HOLIDAY' : 'WORKING',
-    );
+  it('연결에 시간이 비어 있으면 60분으로 보고, 앞 계획이 없는 라인의 첫 칸에서 퍼징을 뺀다', async () => {
     const withBlankTimes = async (request: Request) => {
-      const data = (await (await afterHoliday(request)).json()) as { items: object[] };
+      const data = (await (await calendar()(request)).json()) as { items: object[] };
       return jsonResponse({
         items: data.items.map((item) => ({
           ...item,

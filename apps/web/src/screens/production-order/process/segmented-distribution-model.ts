@@ -367,18 +367,27 @@ export const segmentLineContext = (
 };
 
 interface Occupant {
-  date: string;
-  order: number;
+  startAt: number;
+  endAt: number;
   itemId: number | undefined;
   moldId?: number | null;
 }
 
-const shiftOrderOf = (shifts: readonly PlanShift[] | undefined) => {
-  const sorted = [...(shifts ?? [])].sort(byStartTime);
-  return (shiftId: string) => {
-    if (shiftId === WHOLE_DAY) return -1;
-    const index = sorted.findIndex((shift) => String(shift.id) === shiftId);
-    return index === -1 ? Number(shiftId) : index;
+const DAY_SECONDS = 86_400;
+
+const clockSeconds = (time: string): number => {
+  const [hour = 0, minute = 0, second = 0] = time.split(':').map(Number);
+  return hour * 3600 + minute * 60 + second;
+};
+
+const shiftSpanOf = (shifts: readonly PlanShift[] | undefined) => {
+  const byId = new Map((shifts ?? []).map((shift) => [String(shift.id), shift]));
+  return (date: string, shiftId: string): { startAt: number; endAt: number } => {
+    const dayStart = Date.parse(`${date}T00:00:00Z`) / 1000;
+    const shift = byId.get(shiftId);
+    if (shift === undefined) return { startAt: dayStart, endAt: dayStart + DAY_SECONDS };
+    const startAt = dayStart + clockSeconds(shift.startTime);
+    return { startAt, endAt: startAt + shiftSeconds(shift) };
   };
 };
 
@@ -389,15 +398,14 @@ class LineTimeline {
     list.push(occupant);
     this.lines.set(lineId, list);
   }
-  before(lineId: string, date: string, order: number): Occupant | undefined {
+  before(lineId: string, startAt: number): Occupant | undefined {
     let best: Occupant | undefined;
     for (const occupant of this.lines.get(lineId) ?? []) {
-      const earlier = occupant.date < date || (occupant.date === date && occupant.order < order);
-      if (!earlier) continue;
+      if (occupant.startAt >= startAt) continue;
       if (
         best === undefined ||
-        occupant.date > best.date ||
-        (occupant.date === best.date && occupant.order > best.order)
+        occupant.startAt > best.startAt ||
+        (occupant.startAt === best.startAt && occupant.endAt > best.endAt)
       )
         best = occupant;
     }
@@ -405,31 +413,47 @@ class LineTimeline {
   }
 }
 
+const previousOf = (
+  timeline: LineTimeline,
+  lineId: string,
+  slot: { startAt: number },
+  context: LineContext | undefined,
+  spanOf: ReturnType<typeof shiftSpanOf>,
+): Occupant | undefined => {
+  const last = context?.lastPlanBefore ?? null;
+  return (
+    timeline.before(lineId, slot.startAt) ??
+    (last === null
+      ? undefined
+      : {
+          ...spanOf(last.planDate, last.shiftId),
+          itemId: last.itemId,
+          moldId: last.moldId,
+        })
+  );
+};
+
+const lineStoppedBefore = (slot: { startAt: number }, prev: Occupant | undefined) =>
+  prev === undefined || prev.endAt < slot.startAt;
+
 const changeoverAt = (
   itemId: number | undefined,
   context: LineContext | undefined,
-  previous: Occupant | undefined,
-  restEve: string | undefined,
+  prev: Occupant | undefined,
+  lineStopped: boolean,
 ): { change: CellChangeover; seconds: number } | undefined => {
   if (itemId === undefined || context === undefined) return undefined;
   const own = context.changeovers.get(itemId);
   if (own === undefined) return undefined;
-  const last = context.lastPlanBefore;
-  const prev =
-    previous ??
-    (last === null
-      ? undefined
-      : { date: last.planDate, order: -2, itemId: last.itemId, moldId: last.moldId });
   const moldOf = (occupant: Occupant) =>
     occupant.moldId !== undefined
       ? occupant.moldId
       : occupant.itemId === undefined
         ? undefined
         : context.changeovers.get(occupant.itemId)?.moldId;
-  const rested = restEve !== undefined && (prev === undefined || prev.date < restEve);
   const itemChanged = prev !== undefined && prev.itemId !== itemId;
   const prevMold = prev === undefined ? undefined : moldOf(prev);
-  const purge = (own.purgeSeconds ?? 0) > 0 && (rested || itemChanged);
+  const purge = (own.purgeSeconds ?? 0) > 0 && (lineStopped || itemChanged);
   const moldChange =
     (own.moldChangeSeconds ?? 0) > 0 &&
     itemChanged &&
@@ -444,10 +468,10 @@ interface Slot {
   date: string;
   shift: PlanShift | undefined;
   shiftId: string;
-  order: number;
+  startAt: number;
+  endAt: number;
   takenBy: string | undefined;
   holiday: boolean;
-  restEve: string | undefined;
   availableSeconds: number | undefined;
   dayCapacity: number | undefined;
 }
@@ -460,22 +484,20 @@ const slotsOf = (
 ): Slot[] => {
   const byDate = new Map((days ?? []).map((day) => [day.date, day]));
   const shifts = segmentShifts(target, segment.shiftId);
-  const orderOf = shiftOrderOf(target.shifts);
+  const spanOf = shiftSpanOf(target.shifts);
   return segmentDates(segment.start, segment.end).flatMap((date) =>
     shifts.map((shift) => {
       const shiftId = shift === undefined ? WHOLE_DAY : String(shift.id);
       const day = byDate.get(date);
-      const eve = shiftPlanDate(date, -1);
       const perShift =
         shift === undefined ? undefined : day?.shifts?.find((item) => item.shiftId === shift.id);
       return {
         date,
         shift,
         shiftId,
-        order: orderOf(shiftId),
+        ...spanOf(date, shiftId),
         takenBy: lineShiftTakenBy(occupied, date, segment.lineId, shiftId),
         holiday: !segment.includeHolidays && isRestDay(date, day),
-        restEve: isRestDay(eve, byDate.get(eve)) ? eve : undefined,
         availableSeconds:
           day === undefined
             ? undefined
@@ -534,21 +556,19 @@ const baseTimeline = (
 ) => {
   const timeline = new LineTimeline();
   const lookup = new Map(targets.map((target) => [target.id, target]));
-  const orderOf = shiftOrderOf(targets.find((target) => target.shifts)?.shifts);
+  const spanOf = shiftSpanOf(targets.find((target) => target.shifts)?.shifts);
   for (const [key, day] of taken) {
     const [date, lineId] = key.split('|') as [string, string];
     for (const shiftId of day.keys())
       timeline.add(lineId, {
-        date,
-        order: orderOf(shiftId),
+        ...spanOf(date, shiftId),
         itemId: takenItems?.get(key)?.get(shiftId),
       });
   }
   for (const row of existing)
     if (row.planDate && row.plannedLineId)
       timeline.add(row.plannedLineId, {
-        date: row.planDate,
-        order: orderOf(row.plannedShiftId),
+        ...spanOf(row.planDate, row.plannedShiftId),
         itemId: lookup.get(row.owner)?.itemId,
       });
   return timeline;
@@ -562,37 +582,46 @@ const cellsOf = (
   timeline: LineTimeline,
   context: PreviewContext | undefined,
 ): DistributionCell[] => {
-  const cells = new Map<string, DistributionCell>();
-  const resumedDays = new Set<string>();
+  const planned: { segment: DistributionSegment; target: DistributionTarget; slots: Slot[] }[] = [];
+  const openSlots = new Map<string, Slot[]>();
+  const reachedByOpenSlot = (lineId: string, slot: Slot) =>
+    [slot.date, shiftPlanDate(slot.date, -1)].some((date) =>
+      openSlots
+        .get(lineDayKey(date, lineId))
+        ?.some((open) => open.startAt < slot.startAt && open.endAt >= slot.startAt),
+    );
   for (const segment of segments) {
     if (segment.applied) continue;
     const target = targets.find((item) => item.id === segment.owner);
-    if (!segmentReady(target, segment)) continue;
-    const lineContext = segmentLineContext(target!, segment, context?.lines?.get(segment.id));
-    const cycle = segmentCycle(target!, segment, lineContext);
+    if (target === undefined || !segmentReady(target, segment)) continue;
     let slots: Slot[];
     try {
-      slots = slotsOf(target!, segment, occupied, calendarBySegment?.get(segment.id));
+      slots = slotsOf(target, segment, occupied, calendarBySegment?.get(segment.id));
     } catch {
       continue;
     }
+    planned.push({ segment, target, slots });
+    for (const slot of slots) {
+      if (slot.takenBy !== undefined || slot.holiday) continue;
+      const key = lineDayKey(slot.date, segment.lineId);
+      openSlots.set(key, [...(openSlots.get(key) ?? []), slot]);
+    }
+  }
+  const cells = new Map<string, DistributionCell>();
+  for (const { segment, target, slots } of planned) {
+    const lineContext = segmentLineContext(target, segment, context?.lines?.get(segment.id));
+    const cycle = segmentCycle(target, segment, lineContext);
+    const spanOf = shiftSpanOf(target.shifts);
     for (const slot of slots) {
       const key = JSON.stringify([slot.date, segment.lineId, slot.shiftId]);
       if (cells.has(key)) continue;
-      const open = slot.takenBy === undefined && !slot.holiday;
-      const dayKey = lineDayKey(slot.date, segment.lineId);
-      const restEve = open && !resumedDays.has(dayKey) ? slot.restEve : undefined;
-      if (open) resumedDays.add(dayKey);
+      const prev = previousOf(timeline, segment.lineId, slot, lineContext, spanOf);
+      const stopped = lineStoppedBefore(slot, prev);
       const change =
-        slot.availableSeconds === undefined
+        slot.availableSeconds === undefined || (stopped && reachedByOpenSlot(segment.lineId, slot))
           ? undefined
-          : changeoverAt(
-              target!.itemId,
-              lineContext,
-              timeline.before(segment.lineId, slot.date, slot.order),
-              restEve,
-            );
-      const capacity = slotCapacity(target!, slot, cycle, change?.seconds ?? 0);
+          : changeoverAt(target.itemId, lineContext, prev, stopped);
+      const capacity = slotCapacity(target, slot, cycle, change?.seconds ?? 0);
       cells.set(key, {
         date: slot.date,
         lineId: segment.lineId,
@@ -733,16 +762,13 @@ export const previewSegments = (
           let remaining = amount(segment.quantity);
           if (remaining <= 0) throw new Error(t.qtyPositive);
           let capacityTotal = 0;
+          const spanOf = shiftSpanOf(target.shifts);
           for (const slot of open) {
+            const prev = previousOf(timeline, segment.lineId, slot, lineContext, spanOf);
             const change =
               slot.availableSeconds === undefined
                 ? undefined
-                : changeoverAt(
-                    target.itemId,
-                    lineContext,
-                    timeline.before(segment.lineId, slot.date, slot.order),
-                    slot.restEve,
-                  );
+                : changeoverAt(target.itemId, lineContext, prev, lineStoppedBefore(slot, prev));
             const capacity = slotCapacity(target, slot, cycle, change?.seconds ?? 0);
             if (capacity === undefined) throw new Error(t.capacityUnknown(slot.date));
             const headroom = Math.max(
@@ -755,8 +781,8 @@ export const previewSegments = (
             pieces.push({ slot, quantity });
             if (quantity > 0)
               timeline.add(segment.lineId, {
-                date: slot.date,
-                order: slot.order,
+                startAt: slot.startAt,
+                endAt: slot.endAt,
                 itemId: target.itemId,
               });
           }
@@ -800,7 +826,11 @@ export const previewSegments = (
         by: ownerName(target.id),
       });
       if (!limited)
-        timeline.add(segment.lineId, { date: slot.date, order: slot.order, itemId: target.itemId });
+        timeline.add(segment.lineId, {
+          startAt: slot.startAt,
+          endAt: slot.endAt,
+          itemId: target.itemId,
+        });
       const holidayIncluded =
         segment.includeHolidays &&
         isRestDay(

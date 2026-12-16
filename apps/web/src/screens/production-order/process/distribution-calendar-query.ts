@@ -19,7 +19,6 @@ export interface DistributionCalendarTarget {
   to: string;
   capacity?: { cycleTimeSec: number; decimalScale: number };
   itemIds?: readonly number[];
-  withDayBefore?: boolean;
 }
 
 export interface DistributionCalendarResult {
@@ -40,19 +39,13 @@ export const resolveDistributionCalendar = async (
       from: string;
       to: string;
       first: boolean;
-      dayBefore: boolean;
     }[] = [];
-    if (target.withDayBefore) {
-      const eve = shiftPlanDate(target.from, -1);
-      chunks.push({ target, from: eve, to: eve, first: false, dayBefore: true });
-    }
     for (let from = target.from; from <= target.to; from = shiftPlanDate(from, MAX_DAYS))
       chunks.push({
         target,
         from,
         to: [shiftPlanDate(from, MAX_DAYS - 1), target.to].sort()[0]!,
         first: from === target.from,
-        dayBefore: false,
       });
     return chunks;
   });
@@ -62,12 +55,12 @@ export const resolveDistributionCalendar = async (
     const data = await runRequest(() =>
       client.POST('/planning/working-days:resolve', {
         body: {
-          targets: batch.map(({ target, from, to, first, dayBefore }) => ({
+          targets: batch.map(({ target, from, to, first }) => ({
             plantId: target.plantId,
             productionLineId: target.productionLineId,
             from,
             to,
-            ...(target.capacity && !dayBefore ? { capacity: target.capacity } : {}),
+            ...(target.capacity ? { capacity: target.capacity } : {}),
             ...(first && target.capacity && target.itemIds?.length
               ? { itemIds: [...target.itemIds] }
               : {}),
