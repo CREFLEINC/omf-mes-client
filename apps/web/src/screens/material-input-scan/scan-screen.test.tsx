@@ -1358,6 +1358,132 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
     expect(screen.queryByText(t.scan.outcomes.notIssued)).toBeNull();
   });
 
+  const INPUT_CHECK_PATH = `/production/work-orders/${String(WORK_ORDER_ID)}/input-check`;
+  const inputCheckRoute = (respond: () => Response): StubRoute => ({
+    match: (request) => isGet(request, INPUT_CHECK_PATH),
+    respond,
+  });
+  const NOT_IN_BOM = '자재 명세에 없는 품목입니다.';
+
+  it('#2312 BOM 명세에 없는 품목 LOT 은 출고 목록이 비어도 스캔 즉시 서버 사유로 막는다', async () => {
+    const user = userEvent.setup();
+    const { requests } = renderScreen(
+      [
+        lotsRoute([lot()]),
+        gateRoute(true),
+        scanWorkOrder,
+        issuedRoute([]),
+        inputCheckRoute(() =>
+          jsonResponse({ accepted: false, code: 'INVALID', field: 'itemId', message: NOT_IN_BOM }),
+        ),
+      ],
+      GATED,
+    );
+    await screen.findByText('SAMPLE-LOT-0001');
+
+    await scanCode(user, 'SAMPLE-LOT-0001');
+
+    expect(
+      await screen.findByText(t.scan.outcomes.rejected(NOT_IN_BOM, 'SAMPLE-LOT-0001')),
+    ).toBeTruthy();
+    expect(scannedHas('SAMPLE-LOT-0001')).toBe(false);
+    const checked = requests.find((request) => request.url.pathname === INPUT_CHECK_PATH);
+    expect(checked?.url.searchParams.get('lotId')).toBe(String(lot().lotId));
+  });
+
+  it('#2312 재공의 생산 LOT 도 BOM 밖이면 스캔 즉시 막는다', async () => {
+    const user = userEvent.setup();
+    renderScreen(
+      [
+        lotsRoute([lot({ lotTypeCode: 'PRODUCTION' })]),
+        gateRoute(true),
+        scanWorkOrder,
+        issuedRoute([issuedRow({ inputState: 'NONE' })]),
+        inputCheckRoute(() =>
+          jsonResponse({ accepted: false, code: 'INVALID', field: 'itemId', message: NOT_IN_BOM }),
+        ),
+      ],
+      GATED,
+    );
+    await screen.findByRole('region', { name: t.issuedLots.title });
+
+    await scanCode(user, 'SAMPLE-LOT-0001');
+
+    expect(
+      await screen.findByText(t.scan.outcomes.rejected(NOT_IN_BOM, 'SAMPLE-LOT-0001')),
+    ).toBeTruthy();
+    expect(scannedHas('SAMPLE-LOT-0001')).toBe(false);
+  });
+
+  it('#2312 서버가 받는다고 하면 출고 목록에 없어도(넘겨받은 LOT 등) 담는다', async () => {
+    const user = userEvent.setup();
+    renderScreen(
+      [
+        lotsRoute([lot()]),
+        gateRoute(true),
+        scanWorkOrder,
+        issuedRoute([issuedRow({ inputState: 'NONE' })]),
+        inputCheckRoute(() => jsonResponse({ accepted: true })),
+      ],
+      GATED,
+    );
+    await screen.findByRole('region', { name: t.issuedLots.title });
+
+    await scanCode(user, 'SAMPLE-LOT-0001');
+
+    expect(await screen.findByText(t.scan.outcomes.material('예시 자재 A를'))).toBeTruthy();
+    expect(screen.queryByText(t.scan.outcomes.notIssued)).toBeNull();
+  });
+
+  it('#2312 미리 판정이 401(다른 공장 LOT 등)이면 거절로 보고 담지 않는다', async () => {
+    const user = userEvent.setup();
+    renderScreen(
+      [
+        lotsRoute([lot()]),
+        gateRoute(true),
+        scanWorkOrder,
+        issuedRoute([]),
+        inputCheckRoute(() =>
+          jsonResponse(
+            { errors: [{ scope: 'screen', code: 'UNAUTHENTICATED', message: '범위 밖' }] },
+            { status: 401 },
+          ),
+        ),
+      ],
+      GATED,
+    );
+    await screen.findByText('SAMPLE-LOT-0001');
+
+    await scanCode(user, 'SAMPLE-LOT-0001');
+
+    expect(
+      await screen.findByText(
+        t.scan.outcomes.rejected(t.scan.outcomes.rejectedUnknown, 'SAMPLE-LOT-0001'),
+      ),
+    ).toBeTruthy();
+    expect(scannedHas('SAMPLE-LOT-0001')).toBe(false);
+  });
+
+  it('#2312 미리 판정이 응답하지 않으면 종전 출고 목록 대조로 판정한다', async () => {
+    const user = userEvent.setup();
+    renderScreen(
+      [
+        lotsRoute([lot()]),
+        gateRoute(true),
+        scanWorkOrder,
+        issuedRoute([issuedRow({ inputState: 'NONE' })]),
+        inputCheckRoute(() => jsonResponse({ errors: [] }, { status: 503 })),
+      ],
+      GATED,
+    );
+    await screen.findByRole('region', { name: t.issuedLots.title });
+
+    await scanCode(user, 'SAMPLE-LOT-0001');
+
+    expect(await screen.findByText(t.scan.outcomes.notIssued)).toBeTruthy();
+    expect(scannedHas('SAMPLE-LOT-0001')).toBe(false);
+  });
+
   it('US6-10 투입 스캔 미사용 공정은 미투입 목록을 묻지도 그리지도 않는다', async () => {
     const { requests } = renderScreen(
       [
