@@ -49,7 +49,7 @@ import { PlanSlotEditor, type PlanSlot } from './plan-slot-editor';
 import type { LineScope } from './process-lines';
 import { WHOLE_DAY, lineDayKey, lineShiftTakenBy, useTakenLineSlots } from './line-day-plans';
 import { formatShortDate } from '../../../patterns/date-display';
-import { firstShiftId, shiftHoursText, shiftOptions, usePlanShifts } from './plan-shifts';
+import { firstShiftId, shiftHoursText, shiftOptionsKeeping, usePlanShifts } from './plan-shifts';
 import {
   isRestDay,
   type CycleOperation,
@@ -86,6 +86,8 @@ export interface PlanStepProps {
   currentOrderIds?: readonly number[];
   contextUnitLabelOf?: (uomId: number) => string;
   rowPlantIdOf?: (row: ProductionPlanEditorStateRow) => number | null;
+  processIds?: readonly number[];
+  rowProcessIdsOf?: (row: ProductionPlanEditorStateRow) => readonly number[] | undefined;
   rowIdentityOf?: (row: ProductionPlanEditorStateRow) => {
     orderNo: string;
     itemCode: string;
@@ -211,6 +213,8 @@ export const PlanStep = ({
   contextUnitLabelOf,
   rowIdentityOf,
   rowPlantIdOf,
+  processIds,
+  rowProcessIdsOf,
   planGroups,
   distributionOrderLabel,
   distributionIdentity,
@@ -404,7 +408,7 @@ export const PlanStep = ({
   );
 
   const shiftRowsOf = (group: string) => {
-    const known = planShifts.shiftsOf(plantOfGroup(group)) ?? [];
+    const known = planShifts.shiftsOf(plantOfGroup(group), processIdsOfGroup(group)) ?? [];
     const knownIds = known.map((shift) => String(shift.id));
     const used = [
       ...rows
@@ -449,6 +453,13 @@ export const PlanStep = ({
   const plantOfGroup = (group: string) => {
     const row = rows.find((row) => row.draft.plannedLineId === group);
     return row ? plantOf(row) : plantId;
+  };
+  const processIdsOf = (row: ProductionPlanEditorStateRow) => rowProcessIdsOf?.(row) ?? processIds;
+  const processIdsOfGroup = (group: string) => {
+    const groupRows = rows.filter((row) => row.draft.plannedLineId === group);
+    return groupRows.length === 0
+      ? processIds
+      : [...new Set(groupRows.flatMap((row) => processIdsOf(row) ?? []))];
   };
   const calendarTargets = groups.flatMap((group) => {
     const id = plantOfGroup(group);
@@ -791,7 +802,7 @@ export const PlanStep = ({
     <PlanViewSwitch value={view} onChange={setView} layoutToolsId={layoutToolsId} />
   ) : undefined;
   const viewInSummary = !hideTotals && !hideTools;
-  const weekShiftHours = shiftHoursText(planShifts.shiftsOf(plantId));
+  const weekShiftHours = shiftHoursText(planShifts.shiftsOf(plantId, processIds));
   const dayTotalUnit = !hideTotals
     ? uomLabel
     : !hideBoardTotal && rows[0]
@@ -882,6 +893,7 @@ export const PlanStep = ({
                         ? { cycleOperations: distributionCycleOperations }
                         : {}),
                       ...(distributionItemId === undefined ? {} : { itemId: distributionItemId }),
+                      ...(processIds === undefined ? {} : { processIds }),
                       cycleTimeUnavailable: distributionCycleTimeUnavailable,
                       pending: Math.max(0, remaining ?? orderQty - total),
                       lines: distributionLines ?? lines,
@@ -1664,7 +1676,9 @@ export const PlanStep = ({
                           onChange(selected.key, 'plannedLineId', value);
                           if (value === '') onChange(selected.key, 'plannedShiftId', '');
                           else if (selected.draft.plannedShiftId === '') {
-                            const first = firstShiftId(planShifts.shiftsOf(plantOf(selected)));
+                            const first = firstShiftId(
+                              planShifts.shiftsOf(plantOf(selected), processIdsOf(selected)),
+                            );
                             if (first !== '') onChange(selected.key, 'plannedShiftId', first);
                           }
                         }}
@@ -1684,7 +1698,11 @@ export const PlanStep = ({
                         size="md"
                         aria-label={t.fieldLabel(nameOf(selected), t.columns.shift)}
                         placeholder={p.shiftPlaceholder}
-                        options={shiftOptions(planShifts.shiftsOf(plantOf(selected)))}
+                        options={shiftOptionsKeeping(
+                          planShifts.shiftsOf(plantOf(selected), processIdsOf(selected)),
+                          selected.draft.plannedShiftId,
+                          planShifts.shiftName,
+                        )}
                         value={
                           selected.draft.plannedShiftId === ''
                             ? null

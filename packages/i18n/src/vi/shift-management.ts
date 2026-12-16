@@ -3,7 +3,7 @@ import type { Translated } from './translated';
 
 export const shiftManagement: Translated<typeof ko.shiftManagement> = {
   intro:
-    'Thiết lập giờ bắt đầu và giờ kết thúc của ca ngày và ca đêm cho từng nhà máy. Nếu giờ kết thúc sớm hơn giờ bắt đầu, ca sẽ được lưu là kết thúc vào ngày hôm sau.\nVD: 20:00~08:00 → bắt đầu 20:00 trong ngày, kết thúc 08:00 ngày hôm sau',
+    'Thiết lập giờ bắt đầu và giờ kết thúc của ca ngày và ca đêm cho từng nhà máy. Nếu giờ kết thúc sớm hơn giờ bắt đầu, ca sẽ được lưu là kết thúc vào ngày hôm sau.\nVD: 20:00~08:00 → bắt đầu 20:00 trong ngày, kết thúc 08:00 ngày hôm sau\nCa có loại công đoạn chỉ dùng cho công đoạn thuộc loại đó; ca để trống được dùng chung cho các công đoạn không có ca theo loại.',
   filters: {
     label: 'Điều kiện',
     plant: 'Tìm nhà máy',
@@ -31,6 +31,7 @@ export const shiftManagement: Translated<typeof ko.shiftManagement> = {
     plant: 'Nhà máy',
     code: 'Mã ca',
     name: 'Tên ca',
+    processType: 'Loại công đoạn',
     start: 'Giờ bắt đầu',
     end: 'Giờ kết thúc',
     breaks: 'Giờ nghỉ',
@@ -43,6 +44,7 @@ export const shiftManagement: Translated<typeof ko.shiftManagement> = {
     breakTotal: (hours: number, minutes: number) =>
       [hours ? `${hours} giờ` : '', minutes ? `${minutes} phút` : ''].filter(Boolean).join(' '),
     noBreak: 'Không có',
+    commonShift: 'Chung',
   },
   edit: 'Sửa',
   editRow: (name: string) => `Sửa ca ${name}`,
@@ -62,6 +64,8 @@ export const shiftManagement: Translated<typeof ko.shiftManagement> = {
       `Ca đã được dùng ở ${count} công việc hoặc kết quả nên không thể đổi mã.`,
     name: 'Tên ca',
     namePlaceholder: 'Nhập tên ca',
+    processType: 'Loại công đoạn',
+    processTypeCommon: 'Chung',
     start: 'Giờ bắt đầu',
     end: 'Giờ kết thúc',
     startHour: 'Giờ bắt đầu (giờ)',

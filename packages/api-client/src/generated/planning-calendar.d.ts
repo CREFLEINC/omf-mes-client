@@ -452,6 +452,12 @@ export interface components {
        */
       productionLineId?: number | null;
       /**
+       * Format: int64
+       * @description 최대 수량(capacity)을 셀 교대를 이 공정의 유형으로 좁힌다 — 그 유형의 사용 중 교대가 공장에 있으면 그것만, 없으면 공통 교대. 계획의 W/O 공정(라우팅 공정)을 보낸다. 생략·null 이면 공장 교대 전부. 다른 공장의 공정이면 400 targets[i].processId INVALID. 근무일 창(하루의 시작)은 공장 전체 교대로 잡는다. 사용자 결정 2026-12-16
+       * @example 5
+       */
+      processId?: number | null;
+      /**
        * Format: date
        * @example 2026-09-01
        */

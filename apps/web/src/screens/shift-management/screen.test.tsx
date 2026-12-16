@@ -27,7 +27,14 @@ const PLANT = {
   isActive: true,
 };
 
-const shift = (id: number, code: string, name: string, start: string, end: string) => ({
+const shift = (
+  id: number,
+  code: string,
+  name: string,
+  start: string,
+  end: string,
+  processTypeCode: string | null = null,
+) => ({
   shiftId: id,
   plantId: 8401,
   shiftCode: code,
@@ -35,8 +42,14 @@ const shift = (id: number, code: string, name: string, start: string, end: strin
   startTime: start,
   endTime: end,
   crossesMidnight: end <= start,
+  processTypeCode,
   isActive: true,
 });
+
+const PROCESS_TYPES = [
+  { code: 'MOLDING', codeName: '사출', nameVi: null, isActive: true, displayOrder: 10 },
+  { code: 'ASSEMBLY', codeName: '조립', nameVi: null, isActive: true, displayOrder: 20 },
+];
 
 const SHIFTS = [
   shift(2, 'N', '합성 야간', '20:00:00', '08:00:00'),
@@ -69,6 +82,12 @@ const setup = (
 
   const routes: StubRoute[] = [
     { match: (r) => isGet(r, '/mdm/plants'), respond: () => jsonResponse(page([PLANT])) },
+    {
+      match: (r) =>
+        isGet(r, '/mdm/code-values') &&
+        new URL(r.url).searchParams.get('codeGroupCode') === 'PROCESS_TYPE',
+      respond: () => jsonResponse(page(PROCESS_TYPES)),
+    },
     {
       match: (r) => isGet(r, '/mdm/shifts'),
       respond: (r) => {
@@ -202,9 +221,77 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
         shiftName: '야간 2',
         startTime: '22:00:00',
         endTime: '06:00:00',
+        processTypeCode: null,
       },
     });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: td.addTitle })).toBeNull());
+  });
+
+  it('공정 유형 — 목록에 유형 이름, 비운 교대는 「공통」으로 보이고 등록 때 고른 유형을 보낸다', async () => {
+    const { user, writes } = setup({
+      shifts: [
+        shift(1, 'S01', '사출 주간', '06:00:00', '18:00:00', 'MOLDING'),
+        shift(3, 'S03', '조립 주간', '08:00:00', '20:00:00', 'ASSEMBLY'),
+        shift(5, 'S05', '검사 주간', '07:00:00', '19:00:00'),
+      ],
+    });
+    const rows = (await table()).getAllByRole('row').slice(1);
+    await waitFor(() => expect(within(rows[0]!).getByText('사출')).toBeInTheDocument());
+    expect(within(rows[1]!).getByText(t.values.commonShift)).toBeInTheDocument();
+    expect(within(rows[2]!).getByText('조립')).toBeInTheDocument();
+
+    await user.click(await screen.findByRole('button', { name: '교대' }));
+    const dialog = within(await screen.findByRole('dialog', { name: td.addTitle }));
+    await user.type(dialog.getByLabelText(td.name, { exact: false }), '조립 야간');
+    await pickTime(user, 'start', '20:00');
+    await pickTime(user, 'end', '08:00');
+    await user.click(dialog.getByRole('combobox', { name: td.processType }));
+    await user.click(await screen.findByRole('option', { name: '조립' }));
+    await user.click(dialog.getByRole('button', { name: td.save }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.body).toMatchObject({ shiftName: '조립 야간', processTypeCode: 'ASSEMBLY' });
+  });
+
+  it('공정 유형 — 수정 창은 저장된 유형을 보이고 「공통」으로 바꾸면 null 을 보낸다', async () => {
+    const { user, writes } = setup({
+      shifts: [shift(3, 'S03', '조립 주간', '08:00:00', '20:00:00', 'ASSEMBLY')],
+    });
+    await user.click((await table()).getByRole('button', { name: t.editRow('조립 주간') }));
+    const dialog = within(await screen.findByRole('dialog', { name: td.editTitle }));
+    const type = dialog.getByRole('combobox', { name: td.processType });
+    await waitFor(() => expect(type).toHaveTextContent('조립'));
+
+    await user.click(type);
+    await user.click(await screen.findByRole('option', { name: td.processTypeCommon }));
+    await user.click(dialog.getByRole('button', { name: td.save }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.body).toMatchObject({ shiftCode: 'S03', processTypeCode: null });
+  });
+
+  it('공정 유형 — 같은 유형 교대와 시간이 겹친다는 서버 거절은 시작 시간 칸에 알린다', async () => {
+    const overlap = '같은 공정 유형의 사용 중인 교대 S01(사출 주간)와 시간이 겹칩니다.';
+    const { user } = setup({
+      respondWrite: () =>
+        jsonResponse(
+          {
+            code: 'VALIDATION_FAILED',
+            message: overlap,
+            errors: [{ scope: 'field', field: 'startTime', code: 'INVALID', message: overlap }],
+          },
+          { status: 400 },
+        ),
+    });
+    await user.click(await screen.findByRole('button', { name: '교대' }));
+    const dialog = within(await screen.findByRole('dialog', { name: td.addTitle }));
+    await user.type(dialog.getByLabelText(td.name, { exact: false }), '사출 주간 2');
+    await pickTime(user, 'start', '07:00');
+    await pickTime(user, 'end', '19:00');
+    await user.click(dialog.getByRole('button', { name: td.save }));
+
+    expect(await dialog.findByText(overlap)).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: td.addTitle })).toBeInTheDocument();
   });
 
   it('수정 — 상세의 ETag 로 잠그고 고친 시각을 보낸다', async () => {

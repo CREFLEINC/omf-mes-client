@@ -1,6 +1,6 @@
 export const shiftManagement = {
   intro:
-    '공장별로 주간, 야간 교대의 시작 시각과 종료 시각을 설정합니다. 종료 시각이 시작 시각보다 이르면 다음 날 종료로 저장됩니다.\n예: 시작 20:00, 종료 08:00 이면 당일 20:00에 시작해 다음 날 08:00에 종료됩니다.',
+    '공장별로 주간, 야간 교대의 시작 시각과 종료 시각을 설정합니다. 종료 시각이 시작 시각보다 이르면 다음 날 종료로 저장됩니다.\n예: 시작 20:00, 종료 08:00 이면 당일 20:00에 시작해 다음 날 08:00에 종료됩니다.\n공정 유형을 정한 교대는 그 유형의 공정에만 쓰이고, 비워 둔 교대는 유형 교대가 없는 공정에 공통으로 쓰입니다.',
   filters: {
     label: '조건',
     plant: '공장 검색',
@@ -28,6 +28,7 @@ export const shiftManagement = {
     plant: '공장',
     code: '교대 코드',
     name: '교대명',
+    processType: '공정 유형',
     start: '시작 시간',
     end: '종료 시간',
     breaks: '휴식',
@@ -39,6 +40,7 @@ export const shiftManagement = {
     breakTotal: (hours: number, minutes: number) =>
       [hours ? `${hours}시간` : '', minutes ? `${minutes}분` : ''].filter(Boolean).join(' '),
     noBreak: '없음',
+    commonShift: '공통',
   },
   edit: '수정',
   editRow: (name: string) => `${name} 교대 수정`,
@@ -58,6 +60,8 @@ export const shiftManagement = {
       `작업 또는 실적 ${count}건에 사용된 교대라 코드를 수정할 수 없습니다.`,
     name: '교대명',
     namePlaceholder: '교대명을 입력하세요',
+    processType: '공정 유형',
+    processTypeCommon: '공통',
     start: '시작 시간',
     end: '종료 시간',
     startHour: '시작 시간(시)',

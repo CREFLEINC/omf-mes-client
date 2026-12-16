@@ -14895,6 +14895,8 @@ export interface paths {
           plantId?: number;
           /** @description 비활성 포함 */
           includeInactive?: boolean;
+          /** @description 그 공정 유형에 쓰는 교대만 — 그 유형의 사용 중 교대가 있는 공장은 그 유형만, 없는 공장은 공통 교대(processTypeCode null). 쉼표로 여럿을 주면 유형마다 고른 교대를 합친다. POP 단말은 서버가 단말 공정 유형으로 채우고 보낸 값은 무시한다. 사용자 결정 2026-12-16 */
+          processTypeCode?: string;
           page?: number;
           size?: number;
         };
@@ -56856,6 +56858,11 @@ export interface components {
        * @example false
        */
       crossesMidnight: boolean;
+      /**
+       * @description 공정 유형(공통코드 PROCESS_TYPE) — null 이면 공통 교대. 그 공정 유형의 사용 중 교대가 공장에 하나라도 있으면 그 공정에는 그 유형 교대만, 없으면 공통 교대를 쓴다(사용자 결정 2026-12-16)
+       * @example MACHINING
+       */
+      processTypeCode: string | null;
       /** @example true */
       isActive: boolean;
       /** @description 휴식 — 교대 시작에 가까운 것부터. 없으면 빈 배열. 자동 분배의 교대별 최대 수량이 이 시간을 뺀다(사용자 2026-12-02) */
@@ -56901,6 +56908,11 @@ export interface components {
        * @example 20:00:00
        */
       endTime: string;
+      /**
+       * @description 공정 유형(공통코드 PROCESS_TYPE) — 생략·null 이면 공통 교대. 없거나 사용 중지된 코드는 400 processTypeCode INVALID. 같은 공장 · 같은 유형(공통끼리 포함)의 사용 중 교대와 시간이 겹치면 400 startTime INVALID — 맞닿기만 하면 겹침이 아니고, 공통과 유형 교대는 겹쳐도 된다.
+       * @example MACHINING
+       */
+      processTypeCode?: string | null;
       /** @description 생략하면 휴식 없음 */
       breaks?: components['schemas']['ShiftBreak'][];
     };
@@ -56920,6 +56932,11 @@ export interface components {
        * @example 20:00:00
        */
       endTime: string;
+      /**
+       * @description 공정 유형 — 생략하면 지금 값 유지, null 이면 공통 교대로. 참조가 있어도 바꿀 수 있다(과거 기록의 교대 id 는 그대로). 같은 공장 · 같은 유형(공통끼리 포함)의 사용 중 교대와 시간이 겹치면 400 startTime INVALID
+       * @example MACHINING
+       */
+      processTypeCode?: string | null;
       /** @description 생략하면 지금 휴식을 그대로 둔다 — 시각만 바꿔 지금 휴식이 교대 밖으로 나가면 400(breaks[i].startTime RANGE). 보내면 통째로 바꾼다([] 는 모두 지운다) */
       breaks?: components['schemas']['ShiftBreak'][];
     };
@@ -69330,6 +69347,12 @@ export interface components {
        * @example 12
        */
       productionLineId?: number | null;
+      /**
+       * Format: int64
+       * @description 최대 수량(capacity)을 셀 교대를 이 공정의 유형으로 좁힌다 — 그 유형의 사용 중 교대가 공장에 있으면 그것만, 없으면 공통 교대. 계획의 W/O 공정(라우팅 공정)을 보낸다. 생략·null 이면 공장 교대 전부. 다른 공장의 공정이면 400 targets[i].processId INVALID. 근무일 창(하루의 시작)은 공장 전체 교대로 잡는다. 사용자 결정 2026-12-16
+       * @example 5
+       */
+      processId?: number | null;
       /**
        * Format: date
        * @example 2026-09-01

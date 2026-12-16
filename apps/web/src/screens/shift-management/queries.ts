@@ -100,6 +100,7 @@ export type ShiftSave =
 export const SHIFT_FORM_FIELDS = [
   'shiftCode',
   'shiftName',
+  'processTypeCode',
   'startTime',
   'endTime',
   ...BREAK_FIELDS,

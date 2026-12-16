@@ -205,6 +205,7 @@ describe('ERP W/O별 다중 구간 분배', () => {
       startTime,
       endTime,
       crossesMidnight: endTime < startTime,
+      processTypeCode: null,
     });
     const day = shift(41, '주간', '08:00:00', '20:00:00');
     const night = shift(42, '야간', '20:00:00', '08:00:00');
@@ -309,6 +310,7 @@ describe('ERP W/O별 다중 구간 분배', () => {
       startTime,
       endTime,
       crossesMidnight: endTime < startTime,
+      processTypeCode: null,
     });
     const night = shift(37, '야간', '20:00:00', '07:00:00');
     const day = shift(36, '주간', '07:00:00', '20:00:00');
@@ -552,6 +554,7 @@ describe('표준 C/T 기준 수량 — 표준 C/T 동안 N개(사용자 결정 2
       startTime: '07:00:00',
       endTime: '20:00:00',
       crossesMidnight: false,
+      processTypeCode: null,
     };
     const cells = distributionCells(
       [
@@ -611,6 +614,7 @@ describe('교대 휴식 · 생산 전환 · 사용 캐비티(서버 #1215 ~ #122
     startTime: '07:00:00',
     endTime: '20:00:00',
     crossesMidnight: false,
+    processTypeCode: null,
   };
   const night: PlanShift = {
     ...day,

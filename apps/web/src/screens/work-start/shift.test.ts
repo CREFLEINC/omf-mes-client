@@ -11,6 +11,7 @@ const DAY: Shift = {
   startTime: '08:00:00',
   endTime: '20:00:00',
   crossesMidnight: false,
+  processTypeCode: null,
   isActive: true,
   breaks: [],
 };
@@ -22,6 +23,7 @@ const NIGHT: Shift = {
   startTime: '20:00:00',
   endTime: '08:00:00',
   crossesMidnight: true,
+  processTypeCode: null,
   isActive: true,
   breaks: [],
 };

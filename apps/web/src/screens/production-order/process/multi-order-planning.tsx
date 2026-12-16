@@ -52,7 +52,7 @@ import { PlanCreationTools } from './plan-creation-tools';
 import { planQuantities } from './plan-quantities';
 import { PlanStep, type PlanLine } from './plan-step';
 import { lineShiftTakenMessage, usePlanSlotConflicts } from './line-day-plans';
-import { usePlanShifts } from './plan-shifts';
+import { planProcessIdsOf, usePlanShifts } from './plan-shifts';
 import { deletePlan, runPlanStep } from './plan-runner';
 import { manualPlanDefaults } from './manual-plan-defaults';
 import { PlanViewSwitch } from './plan-view-switch';
@@ -96,6 +96,7 @@ interface Controller {
   operations: string[];
   bottleneckCycle?: StandardCycle | null;
   cycleOperations?: CycleOperation[];
+  processIds?: number[];
   bomId: string;
   routingId: string;
   locked: boolean;
@@ -413,7 +414,10 @@ const ReadyOrderSession = ({
         operations.data === undefined ? undefined : bottleneckCycle(operations.data.items),
       ...(operations.data === undefined
         ? {}
-        : { cycleOperations: cycleOperationsOf(operations.data.items) }),
+        : {
+            cycleOperations: cycleOperationsOf(operations.data.items),
+            processIds: planProcessIdsOf(operations.data.items),
+          }),
       bomId,
       routingId,
       locked,
@@ -992,6 +996,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                       : (entry.bottleneckCycle?.seconds ?? null),
                   cycleQty: entry.bottleneckCycle?.qty,
                   ...(entry.cycleOperations ? { cycleOperations: entry.cycleOperations } : {}),
+                  ...(entry.processIds ? { processIds: entry.processIds } : {}),
                   itemId: entry.order.itemId,
                   cycleTimeUnavailable:
                     Boolean(entry.routingId) && entry.bottleneckCycle === undefined,
@@ -1082,6 +1087,8 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
         {stage === 'plan' && target && (
           <div className="erp-wo-multi-plan-week">
             <PlanStep
+              processIds={[...new Set(entries.flatMap((entry) => entry.processIds ?? []))]}
+              rowProcessIdsOf={(row) => ownerOf(row.key)?.processIds}
               slotConflictOf={slotMessage}
               cycleTimeFor={(row) => {
                 const owner = ownerOf(row.key);
@@ -1394,6 +1401,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
             decimalScale: entry.decimalScale,
             defaults: entry.defaults,
             lines: entry.lines,
+            ...(entry.processIds ? { processIds: entry.processIds } : {}),
           }))}
           existing={entries.flatMap((entry) =>
             entry.editor.rows.map((row) => ({

@@ -44,6 +44,7 @@ export interface DistributionTarget {
   cycleQty?: number;
   cycleOperations?: readonly CycleOperation[];
   cycleTimeUnavailable?: boolean;
+  processIds?: readonly number[];
   lines: readonly PlanLine[];
   shifts?: readonly PlanShift[];
 }

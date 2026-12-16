@@ -1,5 +1,9 @@
 import { activeLocale, messages } from '@omf-mes/i18n';
+import { useQuery } from '@tanstack/react-query';
 
+import { useApiClient } from '../../../patterns/api-context';
+import { fetchAllPages } from '../../../patterns/fetch-all-pages';
+import { runRequest } from '../../../patterns/request';
 import { useShifts } from '../../shift-management/queries';
 
 export interface PlanShift {
@@ -10,6 +14,7 @@ export interface PlanShift {
   startTime: string;
   endTime: string;
   crossesMidnight: boolean;
+  processTypeCode: string | null;
   breaks?: readonly { breakName: string; startTime: string; endTime: string }[];
 }
 
@@ -28,9 +33,44 @@ const labelOf = (
 };
 
 const NO_SHIFTS: readonly PlanShift[] = [];
+const NO_PROCESS_IDS: readonly number[] = [];
+
+export const shiftsForProcessTypes = <Shift extends { processTypeCode: string | null }>(
+  plantShifts: readonly Shift[],
+  processTypeCodes: readonly string[],
+): readonly Shift[] => {
+  if (processTypeCodes.length === 0) return plantShifts;
+  const typed = new Set(
+    plantShifts.flatMap((shift) => (shift.processTypeCode === null ? [] : [shift.processTypeCode])),
+  );
+  const wanted = new Set(processTypeCodes);
+  const commonWanted = processTypeCodes.some((code) => !typed.has(code));
+  return plantShifts.filter((shift) =>
+    shift.processTypeCode === null ? commonWanted : wanted.has(shift.processTypeCode),
+  );
+};
+
+const useProcessTypeById = () => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: ['plan-shifts', 'process-types'],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { items } = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/processes', {
+            params: { query: { includeInactive: true, page, size } },
+          }),
+        ),
+      );
+      return new Map(items.map((process) => [process.processId, process.processTypeCode]));
+    },
+  });
+};
 
 export const usePlanShifts = () => {
   const query = useShifts('all');
+  const processTypes = useProcessTypeById();
   const active = (query.data ?? [])
     .filter((shift) => shift.isActive)
     .map((shift): PlanShift => ({
@@ -41,12 +81,26 @@ export const usePlanShifts = () => {
       startTime: shift.startTime,
       endTime: shift.endTime,
       crossesMidnight: shift.crossesMidnight,
+      processTypeCode: shift.processTypeCode ?? null,
       breaks: shift.breaks ?? [],
     }));
-  const shiftsOf = (plantId: number | null | undefined): readonly PlanShift[] | undefined =>
-    !query.isSuccess || plantId == null
-      ? undefined
-      : active.filter((shift) => shift.plantId === plantId);
+  const shiftsOf = (
+    plantId: number | null | undefined,
+    processIds: readonly number[] = NO_PROCESS_IDS,
+  ): readonly PlanShift[] | undefined => {
+    if (!query.isSuccess || plantId == null) return undefined;
+    const plantShifts = active.filter((shift) => shift.plantId === plantId);
+    if (processIds.length === 0 || processTypes.isError) return plantShifts;
+    const typeOf = processTypes.data;
+    if (typeOf === undefined) return undefined;
+    return shiftsForProcessTypes(
+      plantShifts,
+      processIds.flatMap((processId) => {
+        const code = typeOf.get(processId);
+        return code === undefined ? [] : [code];
+      }),
+    );
+  };
   const shiftName = (shiftId: string): string =>
     shiftId === ''
       ? ''
@@ -58,11 +112,27 @@ export const usePlanShifts = () => {
   return { isPending: query.isPending, isError: query.isError, shiftsOf, shiftName, shiftStart };
 };
 
+export const planProcessIdsOf = (
+  operations: readonly { processId: number; mesManaged: boolean }[],
+): number[] =>
+  operations.flatMap((operation) => (operation.mesManaged ? [operation.processId] : []));
+
 export const firstShiftId = (shifts: readonly PlanShift[] | undefined): string =>
   shifts?.[0] === undefined ? '' : String(shifts[0].id);
 
 export const shiftOptions = (shifts: readonly PlanShift[] | undefined = NO_SHIFTS) =>
   shifts.map((shift) => ({ value: String(shift.id), label: shift.name }));
+
+export const shiftOptionsKeeping = (
+  shifts: readonly PlanShift[] | undefined,
+  currentId: string,
+  nameOf: (shiftId: string) => string,
+) => {
+  const options = shiftOptions(shifts);
+  return currentId === '' || options.some((option) => option.value === currentId)
+    ? options
+    : [...options, { value: currentId, label: nameOf(currentId) }];
+};
 
 export const shiftHoursText = (shifts: readonly PlanShift[] | undefined = NO_SHIFTS): string =>
   [...shifts]
