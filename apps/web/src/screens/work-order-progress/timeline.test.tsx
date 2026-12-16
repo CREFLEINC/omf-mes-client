@@ -313,6 +313,10 @@ describe('WorkOrderTimeline', () => {
   });
 
   describe('휴일', () => {
+    const restCells = (container: HTMLElement) =>
+      [...container.querySelectorAll('.work-order-progress-tl-cells > span')].map((cell) =>
+        cell.classList.contains('is-rest'),
+      );
     const restDays = {
       headerDays: new Set(['2026-08-02']),
       lineDays: new Map([['7', new Set(['2026-08-03'])]]),
@@ -328,10 +332,7 @@ describe('WorkOrderTimeline', () => {
         false,
         false,
       ]);
-      const hatches = [...container.querySelectorAll<HTMLElement>('.work-order-progress-tl-rest')];
-      expect(hatches.map((hatch) => [hatch.style.left, hatch.style.width])).toEqual([
-        ['50%', '25%'],
-      ]);
+      expect(restCells(container)).toEqual([false, false, true, false]);
     });
 
     it('생산라인이 없는 줄은 공장 휴일을 따른다', () => {
@@ -340,9 +341,7 @@ describe('WorkOrderTimeline', () => {
         rows: [row({ productionLineIdText: null })],
       });
 
-      expect(container.querySelector<HTMLElement>('.work-order-progress-tl-rest')?.style.left).toBe(
-        '25%',
-      );
+      expect(restCells(container)).toEqual([false, true, false, false]);
     });
 
     it('막대가 휴일을 지나면 그 구간만 빗금으로 덮는다', () => {
@@ -374,7 +373,7 @@ describe('WorkOrderTimeline', () => {
       const { container } = renderTimeline();
 
       expect(container.querySelector('.is-rest')).toBeNull();
-      expect(container.querySelector('.work-order-progress-tl-rest')).toBeNull();
+      expect(restCells(container)).toEqual([false, false, false, false]);
     });
   });
 

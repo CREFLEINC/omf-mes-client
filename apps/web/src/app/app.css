@@ -5708,10 +5708,24 @@ dialog.routing-history-dialog {
   border-radius: var(--radius-sm);
 }
 
-.work-order-progress-legend-mark.is-plan,
-.work-order-progress-tl-bar {
+.work-order-progress-legend-mark.is-plan {
   border: 1px solid var(--semantic-info);
   background: var(--semantic-info-container);
+}
+
+.work-order-progress-tl-bar {
+  --work-order-progress-bar-edge: 1px solid var(--semantic-info);
+
+  background: var(--semantic-info-container);
+}
+
+.work-order-progress-tl-bar::after {
+  position: absolute;
+  inset: 0;
+  border: var(--work-order-progress-bar-edge);
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
 }
 
 .work-order-progress-legend-mark.is-done,
@@ -5719,9 +5733,14 @@ dialog.routing-history-dialog {
   background: var(--semantic-info);
 }
 
-.work-order-progress-legend-mark.is-waiting,
-.work-order-progress-tl-bar.is-waiting {
+.work-order-progress-legend-mark.is-waiting {
   border: 1px dashed var(--outline);
+  background: var(--surface);
+}
+
+.work-order-progress-tl-bar.is-waiting {
+  --work-order-progress-bar-edge: 1px dashed var(--outline);
+
   background: var(--surface);
 }
 
@@ -5894,13 +5913,14 @@ dialog.routing-history-dialog {
   z-index: 0;
   padding: 0;
   overflow: hidden;
-  background-image: linear-gradient(to right, var(--outline-variant) 1px, transparent 1px);
-  background-size: calc(100% / var(--work-order-progress-days, 1)) 100%;
 }
 
-.work-order-progress-tl-days {
+.work-order-progress-tl-days,
+.work-order-progress-tl-cells {
   display: grid;
   grid-template-columns: repeat(var(--work-order-progress-days, 1), minmax(0, 1fr));
+}
+.work-order-progress-tl-days {
   font: var(--type-label-sm);
   letter-spacing: var(--type-label-sm-tracking);
 }
@@ -5912,12 +5932,14 @@ dialog.routing-history-dialog {
 .work-order-progress-tl-day.is-rest {
   color: var(--semantic-error-text);
 }
-.work-order-progress-tl-rest {
-  box-sizing: border-box;
+.work-order-progress-tl-cells {
   position: absolute;
-  top: 0;
-  bottom: 0;
+  inset: 0;
+}
+.work-order-progress-tl-cells > span {
   border-left: 1px solid var(--outline-variant);
+}
+.work-order-progress-tl-cells > .is-rest {
   background:
     repeating-linear-gradient(135deg, transparent 0 5px, var(--outline-variant) 5px 6px),
     var(--surface-container-low);
@@ -5985,7 +6007,8 @@ dialog.routing-history-dialog {
 }
 
 .work-order-progress-tl-bar.is-finished {
-  border-color: var(--outline);
+  --work-order-progress-bar-edge: 1px solid var(--outline);
+
   background: var(--surface-container-high);
 }
 

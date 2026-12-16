@@ -275,20 +275,14 @@ export const WorkOrderTimeline = ({
                       <span className="visually-hidden">
                         {run.isDelayed ? `${text} ${list.delayed}` : text}
                       </span>
-                      {rowRestDays !== undefined &&
-                        axis.days.map((day, dayIndex) =>
-                          rowRestDays.has(day) ? (
-                            <span
-                              key={day}
-                              aria-hidden="true"
-                              className="work-order-progress-tl-rest"
-                              style={{
-                                left: `${String((dayIndex / dayCount) * 100)}%`,
-                                width: `${String(100 / dayCount)}%`,
-                              }}
-                            />
-                          ) : null,
-                        )}
+                      <span aria-hidden="true" className="work-order-progress-tl-cells">
+                        {axis.days.map((day) => (
+                          <span
+                            key={day}
+                            className={rowRestDays?.has(day) === true ? 'is-rest' : undefined}
+                          />
+                        ))}
+                      </span>
                       {lates.map(({ row, late }) => (
                         <span
                           key={row.workOrderId}
