@@ -258,8 +258,8 @@ export const useDependencyTypeOptions = (): UseQueryResult<DependencyTypeOption[
 
 export const processKeys = {
   all: ['routing-processes'] as const,
-  list: (filters: ProcessFilters, paging: ListPaging) =>
-    ['routing-processes', 'list', filters, paging] as const,
+  list: (filters: ProcessFilters, paging: ListPaging, plantId: string) =>
+    ['routing-processes', 'list', filters, paging, plantId] as const,
   detail: (processId: number) => ['routing-processes', 'detail', processId] as const,
   options: ['routing-processes', 'options'] as const,
   types: ['routing-processes', 'types'] as const,
@@ -276,11 +276,14 @@ export interface ProcessListResponse {
 export const useProcessList = (
   filters: ProcessFilters,
   paging: ListPaging,
+  plantId: string,
+  enabled: boolean,
 ): UseQueryResult<ProcessListResponse> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: processKeys.list(filters, paging),
+    queryKey: processKeys.list(filters, paging, plantId),
+    enabled,
     queryFn: () =>
       runRequest(() =>
         client.GET('/mdm/processes', {
@@ -291,6 +294,7 @@ export const useProcessList = (
               ...(filters.processTypeCode === ''
                 ? {}
                 : { processTypeCode: filters.processTypeCode }),
+              ...plantIdQuery(plantId),
               page: paging.page,
               size: paging.size,
             },

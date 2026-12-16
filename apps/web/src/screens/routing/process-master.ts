@@ -31,14 +31,16 @@ const nameViOrNull = (value: string): string | null => {
   return trimmed === '' ? null : trimmed;
 };
 
-export const toProcessCreate = (values: ProcessFormValues): ProcessCreate => ({
+export const toProcessCreate = (values: ProcessFormValues, plantId: number): ProcessCreate => ({
+  plantId,
   processCode: values.processCode.trim(),
   processName: values.processName.trim(),
   nameVi: nameViOrNull(values.nameVi),
   processTypeCode: values.processTypeCode,
 });
 
-export const toProcessUpdate = (values: ProcessFormValues): ProcessUpdate => ({
+export const toProcessUpdate = (values: ProcessFormValues, plantId: number): ProcessUpdate => ({
+  plantId,
   processCode: values.processCode.trim(),
   processName: values.processName.trim(),
   nameVi: nameViOrNull(values.nameVi),

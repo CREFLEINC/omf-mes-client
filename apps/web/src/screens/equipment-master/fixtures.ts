@@ -70,6 +70,7 @@ export const processItems: Process[] = [
     processId: 21,
     processCode: 'PRC-1',
     processName: '프레스',
+    plantId: 11,
     processTypeCode: 'PENDING',
     isActive: true,
   },
