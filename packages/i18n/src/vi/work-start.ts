@@ -137,6 +137,18 @@ export const workStart: Translated<typeof ko.workStart> = {
     confirm: 'Bắt đầu sản xuất',
   },
 
+  scopeWarning: {
+    titleEquipment: 'Kiểm tra thiết bị kế hoạch',
+    titleLine: 'Kiểm tra dây chuyền sản xuất',
+    otherEquipment: (equipment: string): string => `Thiết bị theo kế hoạch là ${equipment}.`,
+    otherEquipmentUnnamed: 'Lệnh này được lên kế hoạch cho thiết bị khác.',
+    otherLine: 'Lệnh này được lên kế hoạch cho dây chuyền sản xuất khác.',
+    question: (equipment: string): string =>
+      `Bắt đầu công việc trên thiết bị ${equipment} của máy trạm này?`,
+    questionHere: 'Bắt đầu công việc trên máy trạm này?',
+    confirm: 'Bắt đầu sản xuất',
+  },
+
   cancelStart: {
     title: 'Hủy bắt đầu sản xuất',
     body: (workOrderNo: string): string =>

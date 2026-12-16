@@ -132,6 +132,17 @@ export const workStart = {
     confirm: '작업 시작',
   },
 
+  scopeWarning: {
+    titleEquipment: '계획 설비 확인',
+    titleLine: '생산라인 확인',
+    otherEquipment: (equipment: string): string => `계획 설비는 ${equipment}입니다.`,
+    otherEquipmentUnnamed: '다른 설비에 계획된 작업지시입니다.',
+    otherLine: '다른 생산라인에 계획된 작업지시입니다.',
+    question: (equipment: string): string => `이 단말의 설비 ${equipment}에서 작업을 시작할까요?`,
+    questionHere: '이 단말에서 작업을 시작할까요?',
+    confirm: '작업 시작',
+  },
+
   cancelStart: {
     title: '작업 시작 취소',
     body: (workOrderNo: string): string =>

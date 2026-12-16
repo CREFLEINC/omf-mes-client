@@ -145,6 +145,7 @@ export interface EquipmentChoice {
   equipmentId: number;
   equipmentCode: string;
   equipmentName: string;
+  productionLineId: number | null;
 }
 
 export const useEquipmentChoices = (
@@ -170,6 +171,7 @@ export const useEquipmentChoices = (
         equipmentId: item.equipmentId,
         equipmentCode: item.equipmentCode,
         equipmentName: localName(item.equipmentName, item.nameVi),
+        productionLineId: item.productionLineId ?? null,
       }));
     },
   });
