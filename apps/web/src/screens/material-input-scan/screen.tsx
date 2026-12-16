@@ -49,6 +49,7 @@ import {
   useRecordedConsumptions,
   useRecordedLotLabels,
   useWipCandidates,
+  type RecordedItem,
 } from './queries';
 import { CancelInputDialog } from './cancel-input-dialog';
 import { byTime, type ListOrder } from '../../patterns/pop-list-order';
@@ -894,16 +895,18 @@ export const MaterialInputScanScreen = () => {
     editingOver === undefined &&
     editingScaleError === undefined;
   const editingName = editingRow === null ? '' : itemNameOf(editingRow.lotId, editingRow.itemId);
+  const cancellableItemsOf = (lotId: number): RecordedItem[] =>
+    (recorded.byLot.get(lotId)?.items ?? []).filter((item) => !item.isServerMade);
   const canCancelOf = (lotId: number): boolean =>
     gate.verdict === 'allowed' &&
     workerNo !== null &&
     !armedLotIds.includes(lotId) &&
     autoLotId !== lotId &&
-    (recorded.byLot.get(lotId)?.items.length ?? 0) > 0;
+    cancellableItemsOf(lotId).length > 0;
   const cancelRecord =
     cancelLotId === null
       ? null
-      : ([...(recorded.byLot.get(cancelLotId)?.items ?? [])].sort(
+      : (cancellableItemsOf(cancelLotId).sort(
           (a, b) => Date.parse(b.occurredAt) - Date.parse(a.occurredAt),
         )[0] ?? null);
   const cancelRow =

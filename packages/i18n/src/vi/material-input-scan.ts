@@ -196,7 +196,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     reasons: { WRONG_LOT: 'Sai LOT', WRONG_QTY: 'Sai số lượng', OTHER: 'Khác' },
     remarks: 'Nội dung lý do',
     remarksPlaceholder: 'Nhập nội dung lý do',
-    hint: 'Chỉ hủy được khi đang làm việc và trước khi đăng ký kết quả. Sau khi có kết quả, hãy trả vật tư.',
+    hint: 'Khi đang làm việc, vẫn hủy đưa vào được kể cả sau khi đã đăng ký kết quả.',
     submit: 'Hủy đưa vào',
     close: 'Đóng',
     done: (item: string): string => `Đã hủy đưa vào ${item}.`,

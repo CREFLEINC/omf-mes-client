@@ -106,7 +106,10 @@ export interface RecordedItem {
   qty: number;
   uomId: number;
   occurredAt: string;
+  isServerMade: boolean;
 }
+
+const SERVER_MADE_CONSUMPTION_TYPES: readonly string[] = ['IN_PROCESS_AUTO', 'BACKFLUSH'];
 
 export interface RecordedConsumptions {
   byLot: ReadonlyMap<number, RecordedLot>;
@@ -148,6 +151,7 @@ export const useRecordedConsumptions = (workOrderId: number | null): RecordedCon
               qty: item.inputQty,
               uomId: item.uomId,
               occurredAt: item.occurredAt,
+              isServerMade: SERVER_MADE_CONSUMPTION_TYPES.includes(item.consumptionTypeCode),
             },
           ],
         });

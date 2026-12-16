@@ -988,6 +988,50 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     expect(await screen.findByRole('dialog', { name: t.cancelInput.title })).toBeTruthy();
   });
 
+  it('서버가 실적에 맞춰 뺀 투입만 있는 LOT 는 [투입 취소]가 없다', async () => {
+    renderScreen([lot()], okRoute([consumption(7301)]), [
+      recordedRoute([
+        consumption(7301, { inputQty: 60, consumptionTypeCode: 'IN_PROCESS_AUTO' }),
+        consumption(7301, {
+          materialConsumptionId: 6990,
+          inputQty: 40,
+          consumptionTypeCode: 'BACKFLUSH',
+        }),
+      ]),
+    ]);
+
+    await screen.findByText(qtyPart('100 / 100 EA'));
+    const row = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('li') as HTMLElement;
+    expect(
+      within(row).queryByRole('button', { name: t.cancelInput.openLabel('SAMPLE-LOT-0001') }),
+    ).toBeNull();
+  });
+
+  it('서버가 뺀 투입이 더 최근이어도 사람이 넣은 투입을 취소 대상으로 잡는다', async () => {
+    const user = userEvent.setup();
+    renderScreen([lot()], okRoute([consumption(7301)]), [
+      recordedRoute([
+        consumption(7301, { inputQty: 30, occurredAt: '2026-08-28T09:00:00+09:00' }),
+        consumption(7301, {
+          materialConsumptionId: 6990,
+          inputQty: 70,
+          consumptionTypeCode: 'IN_PROCESS_AUTO',
+          occurredAt: '2026-08-28T09:30:00+09:00',
+        }),
+      ]),
+    ]);
+
+    await screen.findByText(qtyPart('100 / 100 EA'));
+    const row = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('li') as HTMLElement;
+    await user.click(
+      within(row).getByRole('button', { name: t.cancelInput.openLabel('SAMPLE-LOT-0001') }),
+    );
+
+    const dialog = await screen.findByRole('dialog', { name: t.cancelInput.title });
+    expect(within(dialog).getByText(/ 30 EA$/)).toBeTruthy();
+    expect(within(dialog).queryByText(/ 70 EA$/)).toBeNull();
+  });
+
   it('기록이 받아들여지면 투입 기록을 다시 읽는다', async () => {
     const user = userEvent.setup();
     let reads = 0;
