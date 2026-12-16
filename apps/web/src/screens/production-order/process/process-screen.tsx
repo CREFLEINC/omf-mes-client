@@ -441,11 +441,6 @@ export const ProcessWorkspace = ({
     cancellation.isSuccess &&
     !cancellation.isFetching &&
     cancellation.data.canUnconfirmPlans === true &&
-    !allWorkOrders.isPending &&
-    !allWorkOrders.isError &&
-    !(allWorkOrders.data ?? []).some(
-      (work) => work.releasedAt || !['PLANNED', 'CANCELLED'].includes(work.statusCode),
-    ) &&
     !planDirty &&
     !distributionDirty &&
     !assignDirty &&
@@ -458,6 +453,10 @@ export const ProcessWorkspace = ({
         await queryClient.invalidateQueries({
           queryKey: ['production-order-proposal-audit', String(order.productionOrderId)],
         });
+        setReleaseAttempts([]);
+        setMaterialReadiness(null);
+        setFailures([]);
+        setCompletedView('release');
         setStep('plan');
         toast.show({
           variant: 'success',

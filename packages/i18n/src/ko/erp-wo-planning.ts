@@ -97,7 +97,7 @@ export const erpWoPlanning = {
   unconfirm: {
     button: '편성 수정',
     confirm: '수정',
-    body: '편성을 마친 계획을 수정할 수 있는 상태로 되돌리고, 배포하지 않은 작업지시는 취소합니다. 편성을 수정하시겠습니까?',
+    body: '편성을 마친 계획을 수정할 수 있는 상태로 되돌리고 작업지시를 취소합니다. 배포한 작업지시도 투입 전이면 함께 취소합니다. 편성을 수정하시겠습니까?',
   },
   slotEditor: {
     max: (qty: string): string => `최대 ${qty}`,
