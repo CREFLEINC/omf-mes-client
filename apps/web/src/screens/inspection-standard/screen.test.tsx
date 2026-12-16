@@ -2451,7 +2451,7 @@ const uomOptionsRoute = (total = 1): StubRoute => ({
     }),
 });
 
-const equipmentOptionsRoute = (): StubRoute => ({
+const equipmentOptionsRoute = (total = 1): StubRoute => ({
   match: (request) => isGet(request, '/mdm/equipments'),
   respond: () =>
     jsonResponse({
@@ -2471,7 +2471,7 @@ const equipmentOptionsRoute = (): StubRoute => ({
           isActive: true,
         },
       ],
-      page: { page: 1, size: 50, total: 1 },
+      page: { page: 1, size: 50, total },
     }),
 });
 
@@ -2561,6 +2561,18 @@ describe('InspectionStandardScreen — 검사 항목 조회', () => {
         '선택 목록이 일부만 표시됩니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
       ),
     ).toBeInTheDocument();
+  });
+
+  it('설비 목록이 잘려도 고를 칸이 없으니 잘림 안내를 내지 않는다', async () => {
+    renderItems([equipmentOptionsRoute(85)]);
+
+    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
+
+    expect(
+      within(itemPane()).queryByText(
+        '선택 목록이 일부만 표시됩니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
+      ),
+    ).not.toBeInTheDocument();
   });
 
   it('선택 목록에 없는 단위 값은 알 수 없음으로 낸다', async () => {
