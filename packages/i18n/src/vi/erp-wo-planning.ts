@@ -98,7 +98,7 @@ export const erpWoPlanning: Translated<typeof ko.erpWoPlanning> = {
   unconfirm: {
     button: 'Sửa lập kế hoạch',
     confirm: 'Sửa',
-    body: 'Đưa kế hoạch đã lập xong về trạng thái có thể sửa lại và hủy các W/O chưa phát hành. Bạn có muốn sửa không?',
+    body: 'Đưa kế hoạch đã lập xong về trạng thái có thể sửa lại và hủy các W/O. W/O đã phát hành cũng bị hủy nếu chưa nạp liệu. Bạn có muốn sửa không?',
   },
   slotEditor: {
     max: (qty: string): string => `Tối đa ${qty}`,

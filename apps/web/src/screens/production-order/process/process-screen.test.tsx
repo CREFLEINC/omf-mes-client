@@ -214,6 +214,15 @@ const serve = (state: World) => {
       return jsonResponse(page(q === null || ORDER_NO.includes(q) ? [orderBody(state)] : []));
     }
     if (at === '/planning/production-orders/701') return jsonResponse(orderBody(state));
+    if (at === '/planning/production-orders/701:unconfirm-plans') {
+      for (const plan of state.plans) delete plan.confirmedAt;
+      for (const workOrder of state.workOrders) workOrder.cancelled = true;
+      state.canUnconfirmPlans = false;
+      return jsonResponse({
+        planCount: state.plans.length,
+        workOrderCount: state.workOrders.length,
+      });
+    }
     if (at === '/planning/boms') return jsonResponse(page(state.boms));
     if (/^\/planning\/boms\/\d+\/components$/.test(at)) return jsonResponse({ items: [] });
     if (/^\/planning\/boms\/\d+$/.test(at))
@@ -1289,6 +1298,31 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(await screen.findByRole('heading', { name: '배포 완료 내역', level: 2 })).toBeVisible();
     expect(screen.getByRole('button', { name: '다음 작업지시' })).toBeInTheDocument();
     expect(server.writes).toEqual([]);
+  });
+
+  it('배포한 작업지시가 있어도 서버가 허용하면 편성 수정으로 생산계획 단계에 돌아간다', async () => {
+    const state = world({
+      autoPlan: { status: 'DONE', reasons: [] },
+      plans: [{ ...CONFIRMED_PLAN }],
+      workOrders: [{ workOrderId: 9001, productionLineId: 31, located: true }],
+      released: [9001],
+      canUnconfirmPlans: true,
+    });
+    const server = renderAt(`${WORKLIST}/${ORDER_NO}`, state);
+    expect(await screen.findByRole('heading', { name: '배포 완료 내역' })).toBeVisible();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('tab', { name: /생산계획/ }));
+    await user.click(await screen.findByRole('button', { name: '편성 수정' }));
+    const dialog = within(await screen.findByRole('dialog', { name: '편성 수정' }));
+    expect(dialog.getByText(/배포한 작업지시도 투입 전이면 함께 취소합니다/)).toBeVisible();
+    await user.click(dialog.getByRole('button', { name: '수정' }));
+
+    await currentStep(tp.steps.plan);
+    expect(server.writes.map((call) => call.path)).toEqual([
+      '/planning/production-orders/701:unconfirm-plans',
+    ]);
+    expect(screen.queryByRole('heading', { name: '배포 완료 내역' })).toBeNull();
+    expect(screen.queryByRole('button', { name: '편성 수정' })).toBeNull();
   });
 
   it('배포 결과는 취소된 작업지시를 빼고 보이며, 배포 완료 내역은 목록 위 한 줄 카드다', async () => {
