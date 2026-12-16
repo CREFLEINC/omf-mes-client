@@ -91,6 +91,21 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
     ).not.toBeInTheDocument();
   });
 
+  it('관리 품목이 하나도 없으면 요청할 품목이 없다고 알리고 등록할 곳을 안내한다', async () => {
+    setupScreen({ route: NEW, managed: [] });
+
+    expect(await (await findForm()).findByText(tr.noManagedTitle)).toBeInTheDocument();
+    expect(form().getByText(tr.noManagedGuide)).toBeInTheDocument();
+  });
+
+  it('관리 품목이 있으면 품목 없음 안내가 없다', async () => {
+    const { user } = setupScreen({ route: NEW });
+
+    await user.click(await screen.findByRole('combobox', { name: tr.itemLabel(1) }));
+    await screen.findByRole('option', { name: 'SYN-IT-1 · 합성 동선' });
+    expect(screen.queryByText(tr.noManagedTitle)).not.toBeInTheDocument();
+  });
+
   it('#474 생산 창고가 둘 이상이면 고르지 않은 채 열리고, 불러오기는 막힌다', async () => {
     setupScreen({ route: NEW });
 
