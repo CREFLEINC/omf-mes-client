@@ -7,6 +7,7 @@ import {
 import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { plantToday } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 
@@ -134,6 +135,7 @@ export interface PickOption {
 
 export const useProcessOptions = (): UseQueryResult<PickOption[]> => {
   const { client } = useApiClient();
+  const inCurrentPlant = useCurrentPlantFilter();
   return useQuery({
     queryKey: manualInspectionKeys.processes,
     queryFn: async () => {
@@ -143,8 +145,13 @@ export const useProcessOptions = (): UseQueryResult<PickOption[]> => {
         .map((process) => ({
           value: String(process.processId),
           label: `${process.processCode} · ${process.processName}`,
+          plantId: process.plantId,
         }));
     },
+    select: (options) =>
+      options
+        .filter((option) => inCurrentPlant(option.plantId))
+        .map(({ value, label }) => ({ value, label })),
   });
 };
 
