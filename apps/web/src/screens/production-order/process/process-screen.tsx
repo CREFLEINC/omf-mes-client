@@ -47,7 +47,7 @@ import { planQuantities } from './plan-quantities';
 import { deletePlan, runPlanStep } from './plan-runner';
 import { PlanStep } from './plan-step';
 import { lineShiftTakenMessage, slotHolderText, usePlanSlotConflicts } from './line-day-plans';
-import { usePlanShifts } from './plan-shifts';
+import { planProcessIdsOf, usePlanShifts } from './plan-shifts';
 import {
   isPastPlanningDate,
   pastPlanningDateMessage,
@@ -186,6 +186,8 @@ export const ProcessWorkspace = ({
     (fallbackRouting === undefined || fallbackRouting === null ? '' : String(fallbackRouting));
   const operations = useRoutingOperations(routingId === '' ? null : Number(routingId));
   const cycleTime = operations.data && bottleneckCycle(operations.data.items);
+  const planProcessIds =
+    operations.data === undefined ? undefined : planProcessIdsOf(operations.data.items);
   const master = judgeMaster(
     {
       loading: boms.isPending || routings.isPending,
@@ -848,6 +850,7 @@ export const ProcessWorkspace = ({
               }}
             />
             <PlanStep
+              processIds={planProcessIds}
               confirmedAction={confirmedPlans.length > 0 ? unconfirmAction : undefined}
               onAddAt={(slot) =>
                 editor.add({
@@ -1296,6 +1299,7 @@ export const ProcessWorkspace = ({
                 .remaining,
               decimalScale: uoms.decimalScaleOf?.(order.uomId),
               lines: lineScope.shown,
+              ...(planProcessIds === undefined ? {} : { processIds: planProcessIds }),
               defaults: manualPlanDefaults(
                 order,
                 editor.rows,

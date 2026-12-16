@@ -19,6 +19,7 @@ export interface DistributionCalendarTarget {
   to: string;
   capacity?: { cycleTimeSec: number; decimalScale: number };
   itemIds?: readonly number[];
+  processId?: number;
 }
 
 export interface DistributionCalendarResult {
@@ -60,6 +61,7 @@ export const resolveDistributionCalendar = async (
             productionLineId: target.productionLineId,
             from,
             to,
+            ...(target.processId === undefined ? {} : { processId: target.processId }),
             ...(target.capacity ? { capacity: target.capacity } : {}),
             ...(first && target.capacity && target.itemIds?.length
               ? { itemIds: [...target.itemIds] }

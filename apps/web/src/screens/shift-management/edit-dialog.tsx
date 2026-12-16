@@ -6,6 +6,7 @@ import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { CodeLockTextField, LockedFieldIcon, SaveErrorBanner } from '../../patterns/master';
 import { Select } from '../../patterns/select';
 import { TimeField, type TimeFieldLabels } from '../../patterns/time-field';
+import { useProcessTypeOptions } from '../routing/queries';
 import { BreakRows, type BreakDraft } from './break-rows';
 import { useSaveShift, useShiftDetail, type Shift } from './queries';
 
@@ -15,12 +16,13 @@ const td = t.dialog;
 interface Draft {
   shiftCode: string;
   shiftName: string;
+  processTypeCode: string;
   startTime: string;
   endTime: string;
   breaks: BreakDraft[];
 }
 
-type DraftField = Exclude<keyof Draft, 'breaks'>;
+type DraftField = Exclude<keyof Draft, 'breaks' | 'processTypeCode'>;
 
 let breakSequence = 0;
 const nextBreakKey = () => `break-${String(++breakSequence)}`;
@@ -46,6 +48,7 @@ const END_LABELS: TimeFieldLabels = {
 const draftOf = (shift: Shift): Draft => ({
   shiftCode: shift.shiftCode,
   shiftName: shift.shiftName,
+  processTypeCode: shift.processTypeCode ?? '',
   startTime: shift.startTime.slice(0, 5),
   endTime: shift.endTime.slice(0, 5),
   breaks: (shift.breaks ?? []).map((item) => ({
@@ -57,6 +60,9 @@ const draftOf = (shift: Shift): Draft => ({
 });
 
 const withSeconds = (value: string): string => `${value}:00`;
+
+const processTypeOf = (draft: Draft): string | null =>
+  draft.processTypeCode === '' ? null : draft.processTypeCode;
 
 export const nextShiftCode = (existingCodes: readonly string[]): string => {
   const taken = new Set(existingCodes.map((code) => code.toUpperCase()));
@@ -92,6 +98,7 @@ export const EditDialog = ({
   const [plantId, setPlantId] = useState(plant.plantId);
   const plantFieldId = useId();
   const plantLabelId = useId();
+  const processTypes = useProcessTypeOptions();
   const codesOf = (id: number) =>
     existingShifts.filter((each) => each.plantId === id).map((each) => each.shiftCode);
   const detail = useShiftDetail(shiftId);
@@ -100,6 +107,7 @@ export const EditDialog = ({
       ? {
           shiftCode: nextShiftCode(codesOf(plant.plantId)),
           shiftName: '',
+          processTypeCode: '',
           startTime: '',
           endTime: '',
           breaks: [],
@@ -163,6 +171,7 @@ export const EditDialog = ({
           plantId,
           shiftCode: draft.shiftCode.trim(),
           shiftName: draft.shiftName.trim(),
+          processTypeCode: processTypeOf(draft),
           ...times,
           breaks,
         },
@@ -175,11 +184,22 @@ export const EditDialog = ({
       body: {
         ...(codeLocked ? {} : { shiftCode: draft.shiftCode.trim() }),
         shiftName: draft.shiftName.trim(),
+        processTypeCode: processTypeOf(draft),
         ...times,
         breaks,
       },
     });
   };
+
+  const typeOptions = processTypes.data ?? [];
+  const processTypeOptions = [
+    { value: '', label: td.processTypeCommon },
+    ...typeOptions,
+    ...(draft.processTypeCode === '' ||
+    typeOptions.some((option) => option.value === draft.processTypeCode)
+      ? []
+      : [{ value: draft.processTypeCode, label: draft.processTypeCode }]),
+  ];
 
   const body = () => {
     if (shift !== null && detail.isError)
@@ -288,6 +308,18 @@ export const EditDialog = ({
                 describedBy={ids.describedById}
                 onChange={(hour, minute) => update({ endTime: `${hour}:${minute}` })}
                 onClear={() => update({ endTime: '' })}
+              />
+            )}
+          </Field>
+          <Field label={td.processType} error={save.fieldErrors.processTypeCode}>
+            {(ids) => (
+              <Select
+                id={ids.controlId}
+                value={draft.processTypeCode}
+                options={processTypeOptions}
+                invalid={ids.invalid}
+                aria-describedby={ids.describedById}
+                onChange={(value) => update({ processTypeCode: value })}
               />
             )}
           </Field>

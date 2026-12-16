@@ -22,6 +22,7 @@ import { useMasterDataPlant } from '../../patterns/master-data-plant';
 import { SaveErrorBanner } from '../../patterns/master';
 import { useSession } from '../../patterns/session';
 import { Select } from '../../patterns/select';
+import { useProcessTypeOptions } from '../routing/queries';
 import { EditDialog } from './edit-dialog';
 import { usePlants, useShiftDetail, useShifts, useToggleShift, type Shift } from './queries';
 import { breakSeconds } from './shift-time';
@@ -58,6 +59,10 @@ export const ShiftManagementScreen = () => {
     modePlant.isChecking ? null : showAll ? (plants.data === undefined ? null : 'all') : plantId,
   );
   const plantName = new Map(plantOptions.map((each) => [each.plantId, each.plantName]));
+  const processTypes = useProcessTypeOptions();
+  const processTypeName = new Map(
+    (processTypes.data ?? []).map((option) => [option.value, option.label]),
+  );
   const defaultPlant = plant ?? plantOptions[0] ?? null;
   const [searchDraft, setSearchDraft] = useState('');
   const [query, setQuery] = useState('');
@@ -117,6 +122,17 @@ export const ShiftManagementScreen = () => {
           {row.shiftName}
         </CutHint>
       ),
+    },
+    {
+      key: 'processType',
+      header: t.columns.processType,
+      width: '120px',
+      render: (row) =>
+        row.processTypeCode === null ? (
+          <span className="shift-management-muted">{t.values.commonShift}</span>
+        ) : (
+          (processTypeName.get(row.processTypeCode) ?? row.processTypeCode)
+        ),
     },
     {
       key: 'start',

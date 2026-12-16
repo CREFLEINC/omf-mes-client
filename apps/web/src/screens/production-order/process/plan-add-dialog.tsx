@@ -35,6 +35,7 @@ export interface PlanAddTarget {
   decimalScale?: number;
   defaults: NewProductionPlanDefaults;
   lines: readonly PlanLine[];
+  processIds?: readonly number[];
 }
 export interface PlanAddExisting {
   planDate: string;
@@ -83,7 +84,8 @@ export const PlanAddDialog = ({
   const defaultShift = (target: PlanAddTarget | undefined, lineValue: string) =>
     lineValue === ''
       ? ''
-      : target?.defaults.plannedShiftId || firstShiftId(planShifts.shiftsOf(target?.plantId));
+      : target?.defaults.plannedShiftId ||
+        firstShiftId(planShifts.shiftsOf(target?.plantId, target?.processIds));
   const makeDraft = (target?: PlanAddTarget): ProductionPlanDraft => ({
     bomId: '',
     routingId: '',
@@ -113,16 +115,18 @@ export const PlanAddDialog = ({
   });
   const [draft, setDraft] = useState(() => makeDraft(initial));
   const target = targets.find((target) => target.id === id);
-  const shifts = planShifts.shiftsOf(target?.plantId);
+  const shifts = planShifts.shiftsOf(target?.plantId, target?.processIds);
   const firstShift = firstShiftId(shifts);
+  const usableShiftIds = (shifts ?? []).map((shift) => String(shift.id)).join(',');
   useEffect(() => {
     if (firstShift === '') return;
+    const usable = new Set(usableShiftIds.split(','));
     setDraft((current) =>
-      current.plannedLineId !== '' && current.plannedShiftId === ''
+      current.plannedLineId !== '' && !usable.has(current.plannedShiftId)
         ? { ...current, plannedShiftId: firstShift }
         : current,
     );
-  }, [firstShift]);
+  }, [firstShift, usableShiftIds]);
   const calendar = usePlanningDays(
     target?.plantId
       ? [

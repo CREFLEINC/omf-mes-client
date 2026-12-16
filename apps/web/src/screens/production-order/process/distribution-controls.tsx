@@ -146,10 +146,12 @@ export const DistributionControls = ({
       })
     : givenOrders;
   const planShifts = usePlanShifts();
-  const shiftsOfOwner = (owner: string) =>
-    planShifts.shiftsOf(orders.find((order) => order.id === owner)?.plantId);
+  const shiftsOfOwner = (owner: string) => {
+    const order = orders.find((each) => each.id === owner);
+    return planShifts.shiftsOf(order?.plantId, order?.processIds);
+  };
   const shiftTargets = orders.map((order) => {
-    const shifts = planShifts.shiftsOf(order.plantId);
+    const shifts = planShifts.shiftsOf(order.plantId, order.processIds);
     return shifts === undefined ? order : { ...order, shifts };
   });
   const targetOf = (owner: string) => shiftTargets.find((order) => order.id === owner);
@@ -299,6 +301,7 @@ export const DistributionControls = ({
         productionLineId: Number(row.lineId),
         from: row.start,
         to: row.end,
+        ...(order.processIds?.[0] === undefined ? {} : { processId: order.processIds[0] }),
         ...(base === null
           ? {}
           : { capacity: { cycleTimeSec: base.seconds, decimalScale: order.decimalScale ?? 0 } }),
