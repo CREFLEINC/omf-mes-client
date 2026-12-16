@@ -1,7 +1,7 @@
 import {
   canTransfer,
   defaultTransferQtyText,
-  isProductionLot,
+  isInProcessProductionLot,
   issuedLotsOf,
   lotReturnableOf,
   parseReturnQty,
@@ -14,7 +14,7 @@ export type LeftoverChoice = 'transfer' | 'return' | 'lotReturn';
 
 export const leftoverLotsOf = (rows: readonly LeftoverLot[]): LeftoverLot[] =>
   issuedLotsOf(rows).filter((row) => {
-    if (isProductionLot(row))
+    if (isInProcessProductionLot(row))
       return lotReturnableOf(row) > 0 && (row.leftoverQty === undefined || row.leftoverQty > 0);
     return row.leftoverQty === undefined
       ? canTransfer(row)
@@ -37,10 +37,10 @@ export const afterScrap = (lot: LeftoverLot, scrappedQty: number): LeftoverLot =
       };
 
 export const scrappedAll = (lot: LeftoverLot): boolean =>
-  !isProductionLot(lot) && leftQtyOf(lot) <= 0;
+  !isInProcessProductionLot(lot) && leftQtyOf(lot) <= 0;
 
 export const qtyLimitOf = (lot: LeftoverLot): number =>
-  isProductionLot(lot) ? lotReturnableOf(lot) : lot.remainingQty;
+  isInProcessProductionLot(lot) ? lotReturnableOf(lot) : lot.remainingQty;
 
 export const transferableLot = (lot: LeftoverLot, targetAccepts: boolean): boolean =>
   targetAccepts && canTransfer(lot);
@@ -50,7 +50,7 @@ export const leftoverQtyTextOf = (
   lots: readonly LeftoverLot[],
   itemSurplusQty: number | null | undefined,
 ): string => {
-  if (isProductionLot(lot))
+  if (isInProcessProductionLot(lot))
     return defaultTransferQtyText(lot.leftoverQty ?? lotReturnableOf(lot), lotReturnableOf(lot));
   if (lot.leftoverQty !== undefined)
     return defaultTransferQtyText(lot.leftoverQty, lot.remainingQty);

@@ -113,6 +113,7 @@ const semiLot = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow =>
     issuedQty: 13,
     remainingQty: 3,
     inputState: 'SCANNED',
+    productionLotReturnableQty: 13,
     ...extra,
   });
 
@@ -305,6 +306,13 @@ describe('소모 대조 — 순수 판정', () => {
     const unscanned = semiLot({ inputRequired: true, inputState: 'NONE' });
     expect(needsInputConfirm(unscanned)).toBe(false);
     expect(lotActionsOf(unscanned, semiMaterial())).toEqual(['PRODUCTION_LOT_RETURN']);
+  });
+
+  it('창고에서 출고받은 반제품 LOT(되돌림 칸 없음)은 자재 LOT 처럼 반납·폐기한다(omf-all-around#513)', () => {
+    const issued = semiLot();
+    delete issued.productionLotReturnableQty;
+    expect(lotActionsOf(issued, semiMaterial())).toEqual(['FIELD_RETURN', 'SCRAP']);
+    expect(lotActionsOf(issued, semiMaterial({ judgement: 'MATCH', diffQty: 0 }))).toEqual([]);
   });
 
   it('US6-5 투입 확인 안 된 LOT — 「투입 확인」이 먼저, 쓰지 않았을 수 있어 반납·폐기도 함께', () => {
