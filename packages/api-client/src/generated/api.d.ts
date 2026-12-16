@@ -9367,7 +9367,7 @@ export interface paths {
     put?: never;
     /**
      * 공정 등록
-     * @description 공정 마스터는 MES 정본이라 여기서만 생긴다(REQ-PR-0026 — ERP 에서 오지 않는다). processCode 는 전역 유일 — 중복이면 400. 근거: W-06-01 §5-1 「공정 추가」 · 공유계약 A-1
+     * @description 공정 마스터는 MES 정본이라 여기서만 생긴다(REQ-PR-0026 — ERP 에서 오지 않는다). processCode 는 공장 안에서 유일 — 중복이면 400 UNIQUE_VIOLATION(uniqueScope = plantId · processCode). 근거: W-06-01 §5-1 「공정 추가」 · 공유계약 A-1
      */
     post: {
       parameters: {
@@ -54952,7 +54952,7 @@ export interface components {
        */
       plantId: number;
       /**
-       * @description uq — 전역 유일. 참조 건수가 0 일 때만 수정할 수 있다(공유계약 B-4) — 가부와 사유는 ProcessDetailResponse.editability 가 내린다
+       * @description uq — 공장 안에서 유일(plantId · processCode). 두 공장이 같은 코드를 쓸 수 있다(사용자 결정 2026-12-16). 참조 건수가 0 일 때만 수정할 수 있다(공유계약 B-4) — 가부와 사유는 ProcessDetailResponse.editability 가 내린다
        * @example OP-INJ
        */
       processCode: string;
@@ -54978,7 +54978,7 @@ export interface components {
        */
       plantId: number;
       /**
-       * @description uq — 전역 유일. 참조 건수가 0 일 때만 수정할 수 있다(공유계약 B-4) — 가부와 사유는 ProcessDetailResponse.editability 가 내린다
+       * @description uq — 공장 안에서 유일(plantId · processCode). 두 공장이 같은 코드를 쓸 수 있다(사용자 결정 2026-12-16). 참조 건수가 0 일 때만 수정할 수 있다(공유계약 B-4) — 가부와 사유는 ProcessDetailResponse.editability 가 내린다
        * @example OP-INJ
        */
       processCode: string;
