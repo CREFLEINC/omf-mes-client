@@ -435,6 +435,33 @@ describe('StockDirectRegistrationScreen', () => {
     expect(within(popup).queryByRole('button', { name: t.decision.reject })).toBeNull();
   });
 
+  it('봉지 LOT — 목록은 대표 LOT 과 나머지 수, 상세는 만든 LOT 전부를 보인다', async () => {
+    const [posted, pending] = registrationRows;
+    if (posted === undefined || pending === undefined) throw new Error('합성 줄이 없다');
+    const user = renderScreen({
+      rows: [
+        { ...posted, lotCount: 3 },
+        { ...pending, lotCount: 40, canDecide: false },
+      ],
+    });
+    const postedRow = await rowOf(posted.registrationNo);
+    expect(
+      within(postedRow).getByText(t.columns.lotNoMore('LOT-SYN-0001', '2')),
+    ).toBeInTheDocument();
+
+    await user.click(within(postedRow).getByRole('button', { name: t.actions.view }));
+    const popup = await screen.findByRole('dialog', { name: t.detail.title });
+    expect(await within(popup).findByText('LOT-SYN-0001-3')).toBeInTheDocument();
+    expect(within(popup).getByText(t.detail.lots('3'))).toBeInTheDocument();
+    expect(within(popup).getByText('LOT-SYN-0001-2')).toBeInTheDocument();
+    await user.click(within(popup).getByRole('button', { name: t.actions.close }));
+
+    const pendingRow = await rowOf(pending.registrationNo);
+    await user.click(within(pendingRow).getByRole('button', { name: t.actions.view }));
+    const planned = await screen.findByRole('dialog', { name: t.detail.title });
+    expect(within(planned).getByText(t.detail.lotsPlanned('40'))).toBeInTheDocument();
+  });
+
   describe('반영 뒤 연결(omf-all-around#383)', () => {
     const rows = [...registrationRows, ...linkRows];
 
