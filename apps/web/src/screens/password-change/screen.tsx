@@ -1,44 +1,77 @@
-import { Breadcrumb, Button, Field, PageHeader, TextField, useToast } from '@crefle/web-ui';
+import { AlertBanner, Breadcrumb, Button, PageHeader, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
-import { InfoLabel } from '../../patterns/info-tip';
+import { HOME_PATH, useSession } from '../../patterns/session';
 import { ChangeErrorBanner } from './change-error-banner';
 import { boundField, splitInvalidErrors } from './change-outcome';
 import {
+  ALL_ERRORS_REVEALED,
   MIN_NEW_PASSWORD_LENGTH,
-  canSubmit,
+  NO_ERRORS_REVEALED,
   emptyPasswordDraft,
-  submitDisabledReason,
+  firstInvalidField,
+  hideResolved,
+  revealOnBlur,
   validatePasswordDraft,
   type PasswordDraft,
   type PasswordFieldErrors,
+  type PasswordFieldName,
+  type RevealedErrors,
 } from './password-draft';
+import { PasswordField } from './password-field';
 import { useChangePassword } from './queries';
 
 const t = messages.passwordChange;
-
-const FALLBACK_ROUTE = '/';
 
 const FIRST_HISTORY_ENTRY_KEY = 'default';
 
 export const PasswordChangeScreen = () => {
   const [draft, setDraft] = useState<PasswordDraft>(emptyPasswordDraft);
+  const [revealed, setRevealed] = useState<RevealedErrors>(NO_ERRORS_REVEALED);
 
-  const reasonId = useId();
-  const newPasswordId = useId();
+  const currentRef = useRef<HTMLInputElement>(null);
+  const newRef = useRef<HTMLInputElement>(null);
+  const confirmRef = useRef<HTMLInputElement>(null);
 
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
+  const { session, signIn } = useSession();
+
+  const isForced = session?.mustChangePassword === true;
+
+  const leave = (): void => {
+    if (isForced || location.key === FIRST_HISTORY_ENTRY_KEY) {
+      void navigate(HOME_PATH);
+
+      return;
+    }
+
+    void navigate(-1);
+  };
 
   const change = useChangePassword({
     onSuccess: () => {
       toast.show({ variant: 'success', description: t.toast.changed });
-      setDraft(emptyPasswordDraft);
+
+      if (session !== null && session.mustChangePassword) {
+        signIn({ ...session, mustChangePassword: false });
+      }
+
+      leave();
     },
   });
+
+  const outcomeKind = change.outcome?.kind;
+
+  useEffect(() => {
+    if (outcomeKind !== 'currentMismatch') return;
+
+    currentRef.current?.focus();
+    currentRef.current?.select();
+  }, [outcomeKind]);
 
   const serverFieldErrors = ((): PasswordFieldErrors => {
     if (change.outcome === null) return {};
@@ -54,25 +87,44 @@ export const PasswordChangeScreen = () => {
       : {};
   })();
 
-  const errors: PasswordFieldErrors = {
-    ...validatePasswordDraft(draft),
-    ...serverFieldErrors,
-  };
+  const localErrors = validatePasswordDraft(draft);
 
-  const blockReason = change.isSubmitting
-    ? t.actionReasons.submitting
-    : submitDisabledReason(draft);
+  const errorOf = (field: PasswordFieldName): string | undefined =>
+    serverFieldErrors[field] ?? (revealed[field] ? localErrors[field] : undefined);
 
-  const changeDraft = (patch: Partial<PasswordDraft>): void => {
-    setDraft((prev) => ({ ...prev, ...patch }));
+  const changeField = (field: PasswordFieldName, value: string): void => {
+    const next = { ...draft, [field]: value };
+
+    setDraft(next);
+    setRevealed((prev) => hideResolved(prev, next));
 
     const bound = change.outcome === null ? null : boundField(change.outcome);
 
-    if (bound === null || patch[bound] !== undefined) change.resetIfIdle();
+    if (bound === null || bound === field) change.resetIfIdle();
+  };
+
+  const blurField = (field: PasswordFieldName): void => {
+    setRevealed((prev) => revealOnBlur(prev, draft, field));
   };
 
   const sendChange = (): void => {
-    if (change.isSubmitting || !canSubmit(draft)) return;
+    if (change.isSubmitting) return;
+
+    setRevealed(ALL_ERRORS_REVEALED);
+
+    const invalidField = firstInvalidField(localErrors);
+
+    if (invalidField !== undefined) {
+      const refs = {
+        currentPassword: currentRef,
+        newPassword: newRef,
+        confirmPassword: confirmRef,
+      };
+
+      refs[invalidField].current?.focus();
+
+      return;
+    }
 
     change.submit(draft);
   };
@@ -81,16 +133,6 @@ export const PasswordChangeScreen = () => {
     event.preventDefault();
 
     sendChange();
-  };
-
-  const cancel = (): void => {
-    if (location.key === FIRST_HISTORY_ENTRY_KEY) {
-      void navigate(FALLBACK_ROUTE);
-
-      return;
-    }
-
-    void navigate(-1);
   };
 
   return (
@@ -102,93 +144,74 @@ export const PasswordChangeScreen = () => {
         }
       />
 
-      {change.outcome !== null && (
-        <ChangeErrorBanner outcome={change.outcome} onRetry={change.retry} />
-      )}
+      <div className="pane password-card">
+        {isForced && (
+          <div className="banner-slot">
+            <AlertBanner variant="info">{t.forcedNotice}</AlertBanner>
+          </div>
+        )}
 
-      <form className="password-form" onSubmit={handleSubmit}>
-        <div className="password-fields">
-          <Field label={t.fields.currentPassword} required fullWidth>
-            {({ controlId }) => (
-              <TextField
-                id={controlId}
-                aria-required="true"
-                type="password"
-                value={draft.currentPassword}
-                autoComplete="current-password"
-                error={errors.currentPassword}
-                fullWidth
-                onChange={(event) => {
-                  changeDraft({ currentPassword: event.target.value });
-                }}
-              />
-            )}
-          </Field>
+        {change.outcome !== null && (
+          <ChangeErrorBanner outcome={change.outcome} onRetry={change.retry} />
+        )}
 
-          <div className="field-cell">
-            <InfoLabel
-              htmlFor={newPasswordId}
-              label={t.fields.newPassword}
-              info={t.notice(MIN_NEW_PASSWORD_LENGTH)}
-              required
+        <form noValidate onSubmit={handleSubmit}>
+          <div className="password-fields">
+            <PasswordField
+              label={t.fields.currentPassword}
+              value={draft.currentPassword}
+              autoComplete="current-password"
+              error={errorOf('currentPassword')}
+              inputRef={currentRef}
+              onChange={(value) => {
+                changeField('currentPassword', value);
+              }}
+              onBlur={() => {
+                blurField('currentPassword');
+              }}
             />
-            <TextField
-              id={newPasswordId}
-              aria-required="true"
-              type="password"
+
+            <PasswordField
+              label={t.fields.newPassword}
               value={draft.newPassword}
               autoComplete="new-password"
-              error={errors.newPassword}
-              fullWidth
-              onChange={(event) => {
-                changeDraft({ newPassword: event.target.value });
+              helperText={t.notice(MIN_NEW_PASSWORD_LENGTH)}
+              error={errorOf('newPassword')}
+              inputRef={newRef}
+              onChange={(value) => {
+                changeField('newPassword', value);
+              }}
+              onBlur={() => {
+                blurField('newPassword');
+              }}
+            />
+
+            <PasswordField
+              label={t.fields.confirmPassword}
+              value={draft.confirmPassword}
+              autoComplete="new-password"
+              error={errorOf('confirmPassword')}
+              inputRef={confirmRef}
+              onChange={(value) => {
+                changeField('confirmPassword', value);
+              }}
+              onBlur={() => {
+                blurField('confirmPassword');
               }}
             />
           </div>
 
-          <Field label={t.fields.confirmPassword} required fullWidth>
-            {({ controlId }) => (
-              <TextField
-                id={controlId}
-                aria-required="true"
-                type="password"
-                value={draft.confirmPassword}
-                autoComplete="new-password"
-                error={errors.confirmPassword}
-                fullWidth
-                onChange={(event) => {
-                  changeDraft({ confirmPassword: event.target.value });
-                }}
-              />
-            )}
-          </Field>
-        </div>
-
-        <div className="form-actions">
-          <div className="field-cell">
-            <Button type="button" variant="outlined" onClick={cancel}>
+          <div className="form-actions">
+            <Button type="button" variant="outlined" onClick={leave}>
               {messages.common.cancel}
             </Button>
-          </div>
 
-          <div className="field-cell">
-            <Button
-              type="submit"
-              variant="filled"
-              disabled={blockReason !== undefined}
-              aria-describedby={blockReason === undefined ? undefined : reasonId}
-            >
+            <Button type="submit" variant="filled" loading={change.isSubmitting}>
               {t.actions.submit}
             </Button>
-
-            {blockReason !== undefined && (
-              <span id={reasonId} className="field-note">
-                {blockReason}
-              </span>
-            )}
           </div>
-        </div>
-      </form>
+        </form>
+      </div>
     </>
   );
 };

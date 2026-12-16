@@ -20,41 +20,81 @@ export const emptyPasswordDraft: PasswordDraft = {
 
 export type PasswordFieldName = 'currentPassword' | 'newPassword' | 'confirmPassword';
 
+export const PASSWORD_FIELD_NAMES: readonly PasswordFieldName[] = [
+  'currentPassword',
+  'newPassword',
+  'confirmPassword',
+];
+
 export type PasswordFieldErrors = Partial<Record<PasswordFieldName, string>>;
 
 const isEmpty = (value: string): boolean => value === '';
 
+const newPasswordError = (draft: PasswordDraft): string | undefined => {
+  if (isEmpty(draft.newPassword)) return t.validation.newRequired;
+
+  if (draft.newPassword.length < MIN_NEW_PASSWORD_LENGTH) {
+    return t.validation.tooShort(MIN_NEW_PASSWORD_LENGTH);
+  }
+
+  return draft.newPassword === draft.currentPassword ? t.validation.sameAsCurrent : undefined;
+};
+
+const confirmPasswordError = (draft: PasswordDraft): string | undefined => {
+  if (isEmpty(draft.confirmPassword)) return t.validation.confirmRequired;
+
+  return draft.confirmPassword === draft.newPassword ? undefined : t.validation.confirmMismatch;
+};
+
 export const validatePasswordDraft = (draft: PasswordDraft): PasswordFieldErrors => {
   const errors: PasswordFieldErrors = {};
 
-  if (!isEmpty(draft.newPassword)) {
-    if (draft.newPassword.length < MIN_NEW_PASSWORD_LENGTH) {
-      errors.newPassword = t.validation.tooShort(MIN_NEW_PASSWORD_LENGTH);
-    } else if (draft.newPassword === draft.currentPassword) {
-      errors.newPassword = t.validation.sameAsCurrent;
-    }
-  }
+  if (isEmpty(draft.currentPassword)) errors.currentPassword = t.validation.currentRequired;
 
-  if (
-    !isEmpty(draft.newPassword) &&
-    !isEmpty(draft.confirmPassword) &&
-    draft.newPassword !== draft.confirmPassword
-  ) {
-    errors.confirmPassword = t.validation.confirmMismatch;
-    errors.newPassword ??= t.validation.confirmMismatch;
-  }
+  const newPassword = newPasswordError(draft);
+  const confirmPassword = confirmPasswordError(draft);
+
+  if (newPassword !== undefined) errors.newPassword = newPassword;
+  if (confirmPassword !== undefined) errors.confirmPassword = confirmPassword;
 
   return errors;
 };
 
-const isComplete = (draft: PasswordDraft): boolean =>
-  !isEmpty(draft.currentPassword) && !isEmpty(draft.newPassword) && !isEmpty(draft.confirmPassword);
+export const firstInvalidField = (errors: PasswordFieldErrors): PasswordFieldName | undefined =>
+  PASSWORD_FIELD_NAMES.find((field) => errors[field] !== undefined);
 
-export const canSubmit = (draft: PasswordDraft): boolean =>
-  isComplete(draft) && Object.keys(validatePasswordDraft(draft)).length === 0;
+export type RevealedErrors = Record<PasswordFieldName, boolean>;
 
-export const submitDisabledReason = (draft: PasswordDraft): string | undefined => {
-  if (canSubmit(draft)) return undefined;
+export const NO_ERRORS_REVEALED: RevealedErrors = {
+  currentPassword: false,
+  newPassword: false,
+  confirmPassword: false,
+};
 
-  return isComplete(draft) ? t.actionReasons.invalid : t.actionReasons.incomplete;
+export const ALL_ERRORS_REVEALED: RevealedErrors = {
+  currentPassword: true,
+  newPassword: true,
+  confirmPassword: true,
+};
+
+export const revealOnBlur = (
+  revealed: RevealedErrors,
+  draft: PasswordDraft,
+  field: PasswordFieldName,
+): RevealedErrors => ({
+  ...revealed,
+  [field]: revealed[field] || !isEmpty(draft[field]),
+  confirmPassword:
+    revealed.confirmPassword ||
+    ((field === 'newPassword' || field === 'confirmPassword') && !isEmpty(draft.confirmPassword)),
+});
+
+export const hideResolved = (revealed: RevealedErrors, draft: PasswordDraft): RevealedErrors => {
+  const errors = validatePasswordDraft(draft);
+
+  return {
+    currentPassword: revealed.currentPassword && errors.currentPassword !== undefined,
+    newPassword: revealed.newPassword && errors.newPassword !== undefined,
+    confirmPassword: revealed.confirmPassword && errors.confirmPassword !== undefined,
+  };
 };
