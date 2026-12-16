@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import { formatBaseQty, isCountUom, parseQtyInput } from '../../patterns/package-qty';
+import { applyKeypadKey, type PuKey } from '../../patterns/pop-uniform';
 import { plantToday } from '../../patterns/plant-time';
 
 export type MaterialReturnLotLookup = components['schemas']['MaterialReturnLotLookup'];
@@ -20,10 +21,24 @@ export interface ReturnLine {
   qtyText: string;
 }
 
+export const defaultQtyTextOf = (suggestedQty: number | null, returnableQty: number): string =>
+  suggestedQty !== null && suggestedQty > 0 && suggestedQty <= returnableQty
+    ? String(suggestedQty)
+    : '';
+
+export const typeQtyKey = (
+  value: string,
+  key: PuKey,
+  { decimal, fresh }: { decimal: boolean; fresh: boolean },
+): string => applyKeypadKey(fresh && key !== 'back' ? '' : value, key, { decimal });
+
 export const lineOf = (
   lookup: MaterialReturnLotLookup,
   pickedWorkOrderId: number | null = null,
-  qtyText = '',
+  qtyText = defaultQtyTextOf(
+    (lookup.suggestedQty as number | undefined) ?? null,
+    lookup.returnableQty,
+  ),
 ): ReturnLine => ({
   lotId: lookup.lotId,
   lotNo: lookup.lotNo,
