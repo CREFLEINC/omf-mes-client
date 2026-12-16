@@ -13,7 +13,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useHref, useLinkClickHandler, useLocation } from 'react-router';
 
-import { LocaleSelect } from '../patterns/locale-select';
+import { LocaleToggle } from '../patterns/locale-toggle';
 import { AppVersionText } from '../patterns/app-version-text';
 import { localizedLabel } from '../patterns/localized-label';
 import { PASSWORD_CHANGE_PATH, useSession, useSignOut } from '../patterns/session';
@@ -189,7 +189,7 @@ const SessionActions = ({ userName }: { userName: string }) => {
   return (
     <div className="topbar-session">
       <PlantModeToggle />
-      <LocaleSelect />
+      <LocaleToggle />
       <PopoverButton
         className="session-menu"
         trigger={
