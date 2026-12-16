@@ -6,6 +6,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { popWorkStepKeys } from '../../patterns/pop-production-tabs';
 import { runRequest } from '../../patterns/request';
+import type { StockLeft } from './scan';
 import { toReceiptLineView, toReceiptView, type ReceiptLineView, type ReceiptView } from './types';
 
 type Client = ApiClient['client'];
@@ -217,6 +218,21 @@ export type WipCandidateListResponse = components['schemas']['WipCandidateListRe
 export type WipCandidate = components['schemas']['WipCandidate'];
 export type WipCandidateSort = 'desc' | 'asc';
 
+const fetchWipCandidates = (
+  client: Client,
+  workOrderId: number,
+  sort: WipCandidateSort,
+  producedOn: string | null,
+): Promise<WipCandidateListResponse> =>
+  runRequest(() =>
+    client.GET('/production/work-orders/{workOrderId}/wip-candidates', {
+      params: {
+        path: { workOrderId },
+        query: { sort, ...(producedOn === null ? {} : { producedOn }) },
+      },
+    }),
+  );
+
 export const useWipCandidates = (
   workOrderId: number | null,
   sort: WipCandidateSort,
@@ -232,16 +248,34 @@ export const useWipCandidates = (
     queryFn: async (): Promise<WipCandidateListResponse> => {
       if (workOrderId === null) throw new Error('작업지시 없이는 반제품 후보를 조회하지 않습니다.');
 
-      return runRequest(() =>
-        client.GET('/production/work-orders/{workOrderId}/wip-candidates', {
-          params: {
-            path: { workOrderId },
-            query: { sort, ...(producedOn === null ? {} : { producedOn }) },
-          },
-        }),
-      );
+      return fetchWipCandidates(client, workOrderId, sort, producedOn);
     },
   });
+};
+
+export const useInProcessLeft = (
+  workOrderId: number | null,
+): ((lotId: number) => Promise<StockLeft | null>) => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  return async (lotId) => {
+    if (workOrderId === null) return null;
+    try {
+      const data = await queryClient.fetchQuery({
+        queryKey: materialInputScanKeys.wipCandidates(workOrderId, 'desc', null),
+        staleTime: 0,
+        queryFn: () => fetchWipCandidates(client, workOrderId, 'desc', null),
+      });
+      const found = data.inProcessItems.find((item) => item.lotId === lotId);
+
+      return found === undefined
+        ? null
+        : { remainingQty: found.remainingQty, lookedUpAt: new Date().toISOString() };
+    } catch {
+      return null;
+    }
+  };
 };
 
 export type CancelReasonCode = components['schemas']['MaterialConsumptionCancel']['reasonCode'];

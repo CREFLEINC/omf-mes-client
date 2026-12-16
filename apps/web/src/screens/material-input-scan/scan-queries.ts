@@ -13,6 +13,7 @@ import {
   isInputAllowedStatus,
   type InputPath,
   type ScanOutcome,
+  type StockLeft,
 } from './scan';
 
 type Client = ApiClient['client'];
@@ -69,6 +70,38 @@ const checkIssued = async (
     : outcome;
 };
 
+const fillInProcessLeft = async (
+  lot: LotItem,
+  outcome: ScanOutcome,
+  options: ScanLookupOptions,
+): Promise<ScanOutcome> => {
+  if (
+    outcome.kind !== 'material' ||
+    lot.lotTypeCode !== 'PRODUCTION' ||
+    (outcome.material.inProcess ?? null) !== null ||
+    options.inProcessLeftOf === undefined
+  ) {
+    return outcome;
+  }
+  const inProcess = await options.inProcessLeftOf(lot.lotId);
+
+  return inProcess === null
+    ? outcome
+    : { ...outcome, material: { ...outcome.material, inProcess } };
+};
+
+const judgeLot = async (
+  draft: ScanDraft,
+  code: string,
+  lot: LotItem,
+  options: ScanLookupOptions,
+): Promise<ScanOutcome> =>
+  fillInProcessLeft(
+    lot,
+    await checkIssued(lot, toLotOutcome(draft, code, lot, options), options),
+    options,
+  );
+
 const lookupScan = async (
   client: Client,
   draft: ScanDraft,
@@ -80,8 +113,7 @@ const lookupScan = async (
   );
 
   const exactLot = exact.items[0];
-  if (exactLot !== undefined)
-    return checkIssued(exactLot, toLotOutcome(draft, code, exactLot, options), options);
+  if (exactLot !== undefined) return judgeLot(draft, code, exactLot, options);
 
   const lots = await runRequest(() =>
     client.GET('/trace/lots', { params: { query: { q: code } } }),
@@ -90,7 +122,7 @@ const lookupScan = async (
   if (lots.items.length > 1) return { kind: 'ambiguous', count: lots.items.length };
 
   const lot = lots.items[0];
-  if (lot !== undefined) return checkIssued(lot, toLotOutcome(draft, code, lot, options), options);
+  if (lot !== undefined) return judgeLot(draft, code, lot, options);
 
   const molds = await runRequest(() =>
     client.GET('/mdm/molds', { params: { query: { q: code } } }),
@@ -110,6 +142,7 @@ export interface ScanLookupOptions {
   inputPath?: InputPath;
   inProcessQty?: number;
   isIssuedLot?: (lotId: number) => Promise<boolean | null>;
+  inProcessLeftOf?: (lotId: number) => Promise<StockLeft | null>;
 }
 
 export interface ScanLookupVariables extends ScanLookupOptions {

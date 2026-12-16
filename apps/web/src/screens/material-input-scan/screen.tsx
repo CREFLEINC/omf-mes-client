@@ -44,11 +44,13 @@ import {
 import { IssuedLotsBlock } from './issued-lots';
 import {
   materialInputScanKeys,
+  useInProcessLeft,
   useIssuedLots,
   useReceiptLines,
   useRecordedConsumptions,
   useRecordedLotLabels,
   useWipCandidates,
+  type IssuedLotRow,
   type RecordedItem,
 } from './queries';
 import { CancelInputDialog } from './cancel-input-dialog';
@@ -247,6 +249,7 @@ export const MaterialInputScanScreen = () => {
         code,
         materialScanOff: isWipOnly,
         isIssuedLot,
+        inProcessLeftOf,
         ...(inputPath === undefined ? {} : { inputPath }),
         ...(inProcessQty === undefined ? {} : { inProcessQty }),
       },
@@ -312,15 +315,13 @@ export const MaterialInputScanScreen = () => {
           : left <= 0
             ? 'none'
             : null
-        : line === undefined
-          ? 'unknown'
-          : line.uomId !== uomId
-            ? 'unit'
-            : left === null
-              ? 'unknown'
-              : left <= 0
-                ? 'none'
-                : null;
+        : line !== undefined && line.uomId !== uomId
+          ? 'unit'
+          : left === null
+            ? 'unknown'
+            : left <= 0
+              ? 'none'
+              : null;
 
     setManualReasons((prev) => {
       const { [lotId]: _old, ...rest } = prev;
@@ -627,6 +628,17 @@ export const MaterialInputScanScreen = () => {
     workOrderId,
     gate.verdict === 'allowed' && scanMode === 'on' && workOrder?.materialInputManaged !== false,
   );
+  const inProcessLeftOf = useInProcessLeft(workOrderId);
+  const issuedQtyOf = (lotId: number, uomId: number): number | null => {
+    if (workOrderId === null) return null;
+    const row = queryClient
+      .getQueryData<IssuedLotRow[]>(materialInputScanKeys.issuedLots(workOrderId))
+      ?.find((one) => one.lotId === lotId);
+
+    return row !== undefined && row.lotTypeCode === 'MATERIAL' && row.uomId === uomId
+      ? row.remainingQty
+      : null;
+  };
   const isIssuedLot = async (lotId: number): Promise<boolean | null> => {
     if (issuedLots.data?.some((row) => row.lotId === lotId) === true) return true;
     if (!issuedLots.isEnabled) return null;
@@ -733,14 +745,20 @@ export const MaterialInputScanScreen = () => {
 
   function remainingQtyOf(lotId: number, uomId: number): number | null {
     const line = receipt.lines.find((candidate) => candidate.lotId === lotId);
-    if (line === undefined || line.uomId !== uomId) return null;
+    const givenQty =
+      line === undefined
+        ? issuedQtyOf(lotId, uomId)
+        : line.uomId === uomId
+          ? line.receivedQty
+          : null;
+    if (givenQty === null) return null;
 
     if (recorded.byLot.get(lotId)?.hasMixedUom === true) return null;
 
     const done = recordedQtyOf(lotId);
     if (done !== null && done.uomId !== uomId) return null;
 
-    return line.receivedQty - (done?.qty ?? 0);
+    return givenQty - (done?.qty ?? 0);
   }
 
   const rankOf = (row: MaterialRow): number => {
@@ -1232,6 +1250,7 @@ export const MaterialInputScanScreen = () => {
               isError={receipt.isError}
               hideEmpty={scanMode !== 'on'}
               describeItem={labels.describeItem}
+              nameOfItem={labels.nameOfItem}
               describeUom={labels.describeUom}
               pendingLotIds={armedLotIds}
               recordedQtyOf={recordedQtyOf}

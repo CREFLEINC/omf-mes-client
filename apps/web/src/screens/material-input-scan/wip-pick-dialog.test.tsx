@@ -595,6 +595,36 @@ describe('P-02-03 「반제품 목록에서 고르기」 — 재공창고 반제
     });
   });
 
+  it('재공 반제품 생산 LOT을 스캔하면 재공 남은 양으로 채우고, 보낼 때 inputPathCode 는 싣지 않는다', async () => {
+    const user = userEvent.setup();
+    const { posts } = renderScreen(NO_SOURCE, { inProcess: [inProcessCandidate(25)] });
+
+    await screen.findByRole('button', { name: t.wipPick.open });
+    await user.type(screen.getByLabelText(t.scan.label), `${SEMI_LOT}{Enter}`);
+
+    const field = await screen.findByLabelText(t.scanned.qtyLabel(SEMI_LOT));
+    expect(field).toHaveProperty('value', '25');
+
+    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+
+    await waitFor(() => {
+      expect(posts).toHaveLength(1);
+    });
+    expect(posts[0]).toMatchObject({ lotId: 7361, itemId: SEMI_ITEM_ID, inputQty: 25 });
+    expect(posts[0]).not.toHaveProperty('inputPathCode');
+  });
+
+  it('재공 후보에 없는 생산 LOT을 스캔하면 채우지 않고 직접 입력으로 돌린다', async () => {
+    const user = userEvent.setup();
+    renderScreen(NO_SOURCE, { inProcess: [] });
+
+    await user.type(await screen.findByLabelText(t.scan.label), `${SEMI_LOT}{Enter}`);
+
+    const field = await screen.findByLabelText(t.scanned.qtyLabel(SEMI_LOT));
+    expect(field).toHaveProperty('value', '');
+    expect(screen.getByText(t.scanned.manualReasons.unknown)).toBeTruthy();
+  });
+
   it('앞 공정도 재공 후보도 없으면 단추가 없다', async () => {
     const { urls } = renderScreen(NO_SOURCE, { inProcess: [] });
 
