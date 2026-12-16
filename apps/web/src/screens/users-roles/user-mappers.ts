@@ -18,6 +18,7 @@ export const appUserToFormValues = (appUser: AppUser): UserFormValues => ({
     appUser.departmentId === null || appUser.departmentId === undefined
       ? ''
       : String(appUser.departmentId),
+  plantId: '',
   email: appUser.email ?? '',
   phoneNumber: formatPhone(appUser.phoneNumber),
   statusCode: appUser.statusCode,
@@ -28,6 +29,7 @@ export const emptyUserFormValues = (): UserFormValues => ({
   password: defaultInitialPassword(),
   userName: '',
   departmentId: '',
+  plantId: '',
   email: '',
   phoneNumber: '',
   statusCode: 'EMPLOYED',
@@ -56,6 +58,7 @@ export const isSameUserValues = (a: UserFormValues, b: UserFormValues): boolean 
   a.password === b.password &&
   a.userName === b.userName &&
   a.departmentId === b.departmentId &&
+  a.plantId === b.plantId &&
   a.email === b.email &&
   a.phoneNumber === b.phoneNumber &&
   a.statusCode === b.statusCode;

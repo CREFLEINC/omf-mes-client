@@ -10,6 +10,7 @@ const values: UserFormValues = {
   password: 'SynPw1234',
   userName: '합성 사용자 A',
   departmentId: '3001',
+  plantId: '3',
   email: 'syn.user.a@example.invalid',
   phoneNumber: '',
   statusCode: 'SYN-STATUS-A',

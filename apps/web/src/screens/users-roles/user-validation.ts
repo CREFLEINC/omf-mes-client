@@ -18,7 +18,11 @@ export const USER_FORM_FIELDS: readonly string[] = [
   'statusCode',
 ];
 
-export const USER_CREATE_FORM_FIELDS: readonly string[] = [...USER_FORM_FIELDS, 'password'];
+export const USER_CREATE_FORM_FIELDS: readonly string[] = [
+  ...USER_FORM_FIELDS,
+  'password',
+  'plantId',
+];
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -63,6 +67,10 @@ export const validateUserForm = (
     const passwordError = validateInitialPassword(values.password);
     if (passwordError !== undefined) {
       errors.password = passwordError;
+    }
+
+    if (values.plantId === '') {
+      errors.plantId = t.required;
     }
   }
 

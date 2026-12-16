@@ -18,6 +18,7 @@ const valid: UserFormValues = {
   password: 'SynPw1234',
   userName: '합성 사용자 A',
   departmentId: '3001',
+  plantId: '3',
   email: 'syn.user.a@example.invalid',
   phoneNumber: '',
   statusCode: 'SYN-STATUS-A',
@@ -38,7 +39,7 @@ describe('USER_FORM_FIELDS', () => {
 
 describe('USER_CREATE_FORM_FIELDS', () => {
   it('등록 목록은 USER_FORM_FIELDS 에 password 를 더한 것이고, 그 목록 자체에는 없다', () => {
-    expect([...USER_CREATE_FORM_FIELDS]).toEqual([...USER_FORM_FIELDS, 'password']);
+    expect([...USER_CREATE_FORM_FIELDS]).toEqual([...USER_FORM_FIELDS, 'password', 'plantId']);
     expect(USER_FORM_FIELDS).not.toContain('password');
   });
 });

@@ -129,6 +129,7 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
       loginId: 'Tên đăng nhập',
       userName: 'Tên',
       department: 'Phòng ban',
+      plant: 'Nhà máy',
       email: 'Thư điện tử',
       phoneNumber: 'Số điện thoại di động',
       status: 'Tình trạng làm việc',
@@ -140,7 +141,10 @@ export const usersRoles: Translated<typeof ko.usersRoles> = {
       userName: 'Hãy nhập tên',
       email: 'Hãy nhập thư điện tử',
       phoneNumber: 'Hãy nhập số điện thoại di động',
+      plant: 'Hãy chọn nhà máy',
     },
+    plantScopeFailed:
+      'Đã thêm người dùng nhưng chưa chỉ định được nhà máy. Hãy chỉ định lại trong phạm vi quyền ở phần chi tiết.',
     statusDefault: 'Mặc định (đang làm việc)',
     showPassword: 'Hiện mật khẩu',
     optionalMark: '(tùy chọn)',
