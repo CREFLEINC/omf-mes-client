@@ -117,7 +117,7 @@ const ITEM_LABEL_B = 'SAMPLE-ITEM-02 · 합성 품목 나';
 const ITEM_CODE = 'SAMPLE-ITEM-01';
 const ITEM_CODE_B = 'SAMPLE-ITEM-02';
 const UOM_LABEL = 'SAMPLE-EA';
-const LOCATION_LABEL = 'SAMPLE-LOC-A1 · 합성 열 가1';
+const LOCATION_LABEL = '합성 열 가1 (SAMPLE-LOC-A1)';
 
 interface RecordedRequest {
   method: string;

@@ -13,15 +13,15 @@ const location = (overrides: Partial<LocationView> = {}): LocationView => ({
 });
 
 describe('toLocationOptions — 표기(피처 007 · #267)', () => {
-  it('별칭이 없으면 「코드 · 이름」이다', () => {
+  it('별칭이 없으면 「이름 (코드)」이다', () => {
     expect(toLocationOptions([location()])).toEqual([
-      { value: '9801', label: 'SAMPLE-LOC-A · 합성 위치 가' },
+      { value: '9801', label: '합성 위치 가 (SAMPLE-LOC-A)' },
     ]);
   });
 
-  it('US2-4 별칭이 있으면 위치를 「코드 · 별칭」으로 보인다', () => {
+  it('별칭이 있으면 위치를 「별칭 (코드)」로 보인다', () => {
     expect(toLocationOptions([location({ aliasName: '합성 별칭' })])).toEqual([
-      { value: '9801', label: 'SAMPLE-LOC-A · 합성 별칭' },
+      { value: '9801', label: '합성 별칭 (SAMPLE-LOC-A)' },
     ]);
   });
 });

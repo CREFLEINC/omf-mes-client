@@ -27,7 +27,7 @@ import {
 const t = messages.stockAdjust;
 
 const source = (overrides: Partial<ReferenceSource> = {}): ReferenceSource => ({
-  entries: [{ value: '9401', label: 'SAMPLE-LOC-01 · 합성 위치 가', isActive: true }],
+  entries: [{ value: '9401', label: '합성 위치 가 (SAMPLE-LOC-01)', isActive: true }],
   isError: false,
   isLoading: false,
   truncated: false,
@@ -61,7 +61,7 @@ describe('toReference', () => {
   it('목록에 있으면 이름으로 푼다', () => {
     expect(toReference(source(), 9401)).toEqual({
       kind: 'named',
-      label: 'SAMPLE-LOC-01 · 합성 위치 가',
+      label: '합성 위치 가 (SAMPLE-LOC-01)',
     });
   });
 
@@ -101,12 +101,12 @@ describe('toSelectOptions', () => {
   it('미사용 값을 빼지 않고 표식만 붙인다', () => {
     const options = toSelectOptions(
       source({
-        entries: [{ value: '9402', label: 'SAMPLE-LOC-02 · 합성 위치 나', isActive: false }],
+        entries: [{ value: '9402', label: '합성 위치 나 (SAMPLE-LOC-02)', isActive: false }],
       }),
     );
 
     expect(options).toEqual([
-      { value: '9402', label: `SAMPLE-LOC-02 · 합성 위치 나${t.values.inactiveSuffix}` },
+      { value: '9402', label: `합성 위치 나 (SAMPLE-LOC-02)${t.values.inactiveSuffix}` },
     ]);
   });
 });
@@ -276,13 +276,13 @@ const aliasedLocationFetch = () =>
   ]);
 
 describe('useLocationLookup — 위치 이름', () => {
-  it('US2-4 별칭이 있으면 위치를 「코드 · 별칭」으로 보인다', async () => {
+  it('US2-4 별칭이 있으면 위치를 「별칭 (코드)」로 보인다', async () => {
     const { result } = renderHookWithProviders(() => useLocationLookup(9101), {
       fetch: aliasedLocationFetch(),
     });
 
     await waitFor(() => {
-      expect(result.current.entries[0]?.label).toBe('SAMPLE-LOC-91 · 합성 별칭');
+      expect(result.current.entries[0]?.label).toBe('합성 별칭 (SAMPLE-LOC-91)');
     });
   });
 });

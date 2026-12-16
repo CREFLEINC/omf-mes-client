@@ -193,7 +193,7 @@ describe('LOT 현재 조회 조건', () => {
     );
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     await pickWarehouse(user, 'SAMPLE-WH-01');
-    await choose(user, '위치 검색', 'SAMPLE-LOC-01 · 합성 위치');
+    await choose(user, '위치 검색', '합성 위치 (SAMPLE-LOC-01)');
     await user.type(screen.getByLabelText('LOT 스캔'), 'SAMPLE-LOT-001');
     expect(onSearch).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: '조회' }));

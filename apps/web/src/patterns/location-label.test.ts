@@ -30,30 +30,30 @@ describe('locationMarkerLabel', () => {
 });
 
 describe('locationOptionLabel', () => {
-  it('US2-4 별칭이 있으면 「코드 · 별칭」', () => {
+  it('별칭이 있으면 「별칭 (코드)」', () => {
     expect(
       locationOptionLabel({
         locationCode: 'Z01-R001',
         locationName: 'Z01-R001',
         aliasName: 'A열 1번 랙',
       }),
-    ).toBe('Z01-R001 · A열 1번 랙');
+    ).toBe('A열 1번 랙 (Z01-R001)');
   });
 
   it('US2-4 별칭이 이름보다 앞선다', () => {
     expect(
       locationOptionLabel({ locationCode: 'Z01', locationName: '옛 이름', aliasName: ' A동 ' }),
-    ).toBe('Z01 · A동');
+    ).toBe('A동 (Z01)');
   });
 
-  it('US2-4 별칭이 공백뿐이고 이름이 코드와 다르면 「코드 · 이름」', () => {
+  it('별칭이 공백뿐이고 이름이 코드와 다르면 「이름 (코드)」', () => {
     expect(
       locationOptionLabel({
         locationCode: 'SYS-STAGING',
         locationName: '적치 대기',
         aliasName: ' ',
       }),
-    ).toBe('SYS-STAGING · 적치 대기');
+    ).toBe('적치 대기 (SYS-STAGING)');
   });
 
   it('US2-4 별칭이 없고 이름이 코드와 같거나 비면 코드만', () => {

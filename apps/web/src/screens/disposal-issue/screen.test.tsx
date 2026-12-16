@@ -156,7 +156,7 @@ const WAREHOUSE_LABEL = 'SAMPLE-WH-01 · 합성 폐기창고 가';
 const OTHER_WAREHOUSE_LABEL = 'SAMPLE-WH-02 · 합성 자재창고 나';
 const ITEM_NAME = '합성 자재 가';
 const UOM_LABEL = 'SAMPLE-UOM-EA';
-const LOCATION_LABEL = 'SAMPLE-LOC-01 · 합성 적치 가';
+const LOCATION_LABEL = '합성 적치 가 (SAMPLE-LOC-01)';
 
 const LINES_ONLY_QTY = 7777;
 

@@ -6,17 +6,17 @@ import { destinationLocationLabel, locationLabelWithRole } from './system-locati
 const ROLES = messages.warehouseLocation.values.systemRoles;
 
 describe('locationLabelWithRole', () => {
-  it('사람이 만든 위치는 「코드 · 별칭」, 별칭이 없으면 「코드 · 이름」', () => {
+  it('사람이 만든 위치는 「별칭 (코드)」, 별칭이 없으면 「이름 (코드)」', () => {
     expect(
       locationLabelWithRole({
         locationCode: 'Z01-R001',
         locationName: 'R001',
         aliasName: 'A열 1번 랙',
       }),
-    ).toBe('Z01-R001 · A열 1번 랙');
+    ).toBe('A열 1번 랙 (Z01-R001)');
     expect(
       locationLabelWithRole({ locationCode: 'Z01-R002', locationName: '랙 R002', aliasName: null }),
-    ).toBe('Z01-R002 · 랙 R002');
+    ).toBe('랙 R002 (Z01-R002)');
   });
 
   it('서버가 둔 위치는 코드 대신 역할 이름', () => {
@@ -39,7 +39,7 @@ describe('locationLabelWithRole', () => {
 });
 
 describe('destinationLocationLabel', () => {
-  it('입고지 코드 · 별칭이 실리면 「코드 · 별칭」', () => {
+  it('입고지 코드 · 별칭이 실리면 「별칭 (코드)」', () => {
     expect(
       destinationLocationLabel({
         destinationLocationId: 501,
@@ -48,10 +48,10 @@ describe('destinationLocationLabel', () => {
         destinationLocationAliasName: '조립 1라인 투입대',
         destinationLocationSystemRoleCode: null,
       }),
-    ).toBe('Z01-R001-L01 · 조립 1라인 투입대');
+    ).toBe('조립 1라인 투입대 (Z01-R001-L01)');
   });
 
-  it('별칭을 지우면 「코드 · 이름」, 이름이 코드와 같으면 코드만', () => {
+  it('별칭을 지우면 「이름 (코드)」, 이름이 코드와 같으면 코드만', () => {
     expect(
       destinationLocationLabel({
         destinationLocationId: 501,

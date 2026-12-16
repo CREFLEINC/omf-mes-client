@@ -189,7 +189,7 @@ describe('의심자재 후보 pane', () => {
       ),
     );
 
-    expect(await screen.findByText('WH · 창고 / LOC · 위치')).toBeVisible();
+    expect(await screen.findByText('WH · 창고 / 위치 (LOC)')).toBeVisible();
     expect(screen.getByText('SYN-801002')).toBeVisible();
     expect(screen.getAllByText('상세 품목').length).toBeGreaterThan(0);
     expect(screen.getByText('25 SYN-EA')).toBeVisible();
