@@ -57,6 +57,7 @@ const renderTimeline = (overrides: Partial<WorkOrderTimelineProps> = {}) => {
       isError={false}
       isLoading={false}
       itemLabel={(id) => `SYN-ITEM-${id} · 합성 품목`}
+      lineLabel={(id) => (id === '7' ? 'SYN-LINE-7 · 합성 라인' : id)}
       shiftLabel={(id) => (id === '41' ? '주간' : id)}
       rows={[row()]}
       statusLabel={(code) => (code === 'SYN_RUN' ? '진행중' : code)}
@@ -81,7 +82,7 @@ describe('WorkOrderTimeline', () => {
     for (const text of ['SYN-ITEM-5001', '합성 품목', '합성 공정', '진행중', '65%']) {
       expect(within(line()).getByText(text)).toBeInTheDocument();
     }
-    expect(within(region).getByRole('columnheader', { name: list.columns.itemCode })).toBeVisible();
+    expect(within(region).getByRole('columnheader', { name: list.columns.itemId })).toBeVisible();
     expect(within(region).getAllByRole('columnheader')[0]).toHaveTextContent(t.rowNo);
     expect(
       within(region)
@@ -90,8 +91,8 @@ describe('WorkOrderTimeline', () => {
         .map((cell) => cell.textContent),
     ).toEqual([
       t.rowNo,
-      list.columns.itemCode,
-      list.columns.itemName,
+      list.columns.productionLine,
+      list.columns.itemId,
       list.columns.process,
       t.shift,
       list.columns.statusCode,
@@ -100,6 +101,9 @@ describe('WorkOrderTimeline', () => {
       list.columns.achievementRate,
     ]);
     const cells = within(line()).getAllByRole('cell');
+    expect(cells[1]).toHaveTextContent(/^합성 라인$/);
+    expect(cells[2]).toHaveTextContent('SYN-ITEM-5001');
+    expect(cells[2]).toHaveTextContent('합성 품목');
     expect(cells[4]).toHaveTextContent('주간');
     expect(cells[6]).toHaveTextContent('3,000');
     expect(cells[7]).toHaveTextContent('10');
@@ -114,6 +118,12 @@ describe('WorkOrderTimeline', () => {
     const { line } = renderTimeline({ rows: [row({ shiftIdText: null })] });
 
     expect(within(line()).getAllByRole('cell')[4]).toHaveTextContent(list.blank);
+  });
+
+  it('생산라인이 정해지지 않은 W/O 는 생산라인 칸이 「—」', () => {
+    const { line } = renderTimeline({ rows: [row({ productionLineIdText: null })] });
+
+    expect(within(line()).getAllByRole('cell')[1]).toHaveTextContent(list.blank);
   });
 
   it('행번호는 앞 쪽까지의 줄 수부터 잇는다', () => {
@@ -178,7 +188,7 @@ describe('WorkOrderTimeline', () => {
     const { container } = renderTimeline({
       rows: [
         row({ workOrderId: 1, isReleased: false, delay: 'onTime' }),
-        row({ workOrderId: 2, isFinished: true, delay: 'onTime' }),
+        row({ workOrderId: 2, isFinished: true, delay: 'onTime', productionLineIdText: '8' }),
       ],
     });
     const bars = [...container.querySelectorAll('.work-order-progress-tl-bar')];
@@ -238,11 +248,16 @@ describe('WorkOrderTimeline', () => {
     ];
     const shiftLabel = (id: string) => (id === '41' ? '주간' : '야간');
 
-    it('한 줄에 막대를 W/O 마다 그리고 수량 · 불량 · 달성률을 합쳐 적는다', () => {
+    it('한 줄에 이어진 막대 하나를 W/O 마다 구간으로 나눠 그리고 수량 · 불량 · 달성률을 합쳐 적는다', () => {
       const { container, line } = renderTimeline({ rows: run(), shiftLabel });
 
       expect(screen.getAllByRole('row')).toHaveLength(2);
-      expect(container.querySelectorAll('.work-order-progress-tl-bar')).toHaveLength(2);
+      const bars = [...container.querySelectorAll<HTMLElement>('.work-order-progress-tl-bar')];
+      expect(bars.map((bar) => [bar.style.left, bar.style.width])).toEqual([['0%', '50%']]);
+      const segments = [...container.querySelectorAll('.work-order-progress-tl-seg')];
+      expect(segments).toHaveLength(2);
+      expect(segments[0]).toHaveClass('is-finished');
+      expect(segments[1]).not.toHaveClass('is-finished');
       const cells = within(line()).getAllByRole('cell');
       expect(cells[4]).toHaveTextContent('주간/야간');
       expect(cells[5]).toHaveTextContent('진행중');
@@ -294,6 +309,71 @@ describe('WorkOrderTimeline', () => {
       renderTimeline({ rows: [first, { ...second, itemIdText: '5002' }], shiftLabel });
 
       expect(screen.getAllByRole('row')).toHaveLength(3);
+    });
+  });
+
+  describe('휴일', () => {
+    const restCells = (container: HTMLElement) =>
+      [...container.querySelectorAll('.work-order-progress-tl-cells > span')].map((cell) =>
+        cell.classList.contains('is-rest'),
+      );
+    const restDays = {
+      headerDays: new Set(['2026-08-02']),
+      lineDays: new Map([['7', new Set(['2026-08-03'])]]),
+    };
+
+    it('머리 줄의 휴일 날짜를 표시하고 줄에는 그 라인의 휴일 칸에 빗금을 둔다', () => {
+      const { container } = renderTimeline({ restDays });
+
+      const days = [...container.querySelectorAll('.work-order-progress-tl-day')];
+      expect(days.map((day) => day.classList.contains('is-rest'))).toEqual([
+        false,
+        true,
+        false,
+        false,
+      ]);
+      expect(restCells(container)).toEqual([false, false, true, false]);
+    });
+
+    it('생산라인이 없는 줄은 공장 휴일을 따른다', () => {
+      const { container } = renderTimeline({
+        restDays,
+        rows: [row({ productionLineIdText: null })],
+      });
+
+      expect(restCells(container)).toEqual([false, true, false, false]);
+    });
+
+    it('막대가 휴일을 지나면 그 구간만 빗금으로 덮는다', () => {
+      const { container } = renderTimeline({
+        restDays: { headerDays: new Set(), lineDays: new Map([['7', new Set(['2026-08-02'])]]) },
+        rows: [
+          row({
+            workOrderId: 7001,
+            delay: 'onTime',
+            plannedStartAt: '2026-08-01T12:00:00+07:00',
+            plannedEndAt: '2026-08-02T00:00:00+07:00',
+          }),
+          row({
+            workOrderId: 7002,
+            delay: 'onTime',
+            plannedStartAt: '2026-08-03T00:00:00+07:00',
+            plannedEndAt: '2026-08-03T12:00:00+07:00',
+          }),
+        ],
+      });
+
+      expect(container.querySelectorAll('.work-order-progress-tl-bar')).toHaveLength(1);
+      const hatch = container.querySelector<HTMLElement>('.work-order-progress-tl-bar-rest');
+      expect(hatch?.style.left).toBe('25%');
+      expect(hatch?.style.width).toBe('50%');
+    });
+
+    it('⛔ 휴일을 모르면 아무것도 표시하지 않는다', () => {
+      const { container } = renderTimeline();
+
+      expect(container.querySelector('.is-rest')).toBeNull();
+      expect(restCells(container)).toEqual([false, false, false, false]);
     });
   });
 

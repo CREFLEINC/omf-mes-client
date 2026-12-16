@@ -6,6 +6,7 @@ import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { FitLine } from '../../patterns/fit-line';
 import { splitCodeName } from '../../patterns/split-code-name';
 
+import type { TimelineRestDays } from './rest-days';
 import type { WorkOrderRow } from './row-view';
 import { StatusChip } from './status-chips';
 import {
@@ -15,6 +16,7 @@ import {
   type TimelineAxis,
   type TimelineSpan,
   toTimelineBar,
+  toTimelinePills,
 } from './timeline-model';
 import { type TimelineRun, toTimelineRuns } from './timeline-runs';
 
@@ -28,11 +30,13 @@ export interface WorkOrderTimelineProps {
   isLoading: boolean;
   isError: boolean;
   itemLabel: (itemIdText: string) => string;
+  lineLabel?: (lineIdText: string) => string;
   shiftLabel?: (shiftIdText: string) => string;
   statusLabel: (statusCode: string) => string;
   onSelect: (workOrderId: number) => void;
   selectedWorkOrderId?: number | null;
   rowOffset?: number;
+  restDays?: TimelineRestDays;
   footer?: ReactNode;
   head?: ReactNode;
 }
@@ -59,10 +63,10 @@ const runScheduleText = (run: TimelineRun): string => {
     : t.planned(first.plannedStartAtText, run.lastEndRow.plannedEndAtText);
 };
 
-const barClass = (row: WorkOrderRow): string => {
-  if (row.isFinished) return 'work-order-progress-tl-bar is-finished';
+const stateClass = (rows: readonly WorkOrderRow[]): string => {
+  if (rows.every((row) => row.isFinished)) return ' is-finished';
 
-  return row.isReleased ? 'work-order-progress-tl-bar' : 'work-order-progress-tl-bar is-waiting';
+  return rows.every((row) => !row.isFinished && !row.isReleased) ? ' is-waiting' : '';
 };
 
 const LEGEND = [
@@ -85,6 +89,8 @@ export const WorkOrderTimeline = ({
   selectedWorkOrderId = null,
   rowOffset = 0,
   shiftLabel,
+  lineLabel,
+  restDays,
   footer,
   head,
 }: WorkOrderTimelineProps) => {
@@ -159,8 +165,8 @@ export const WorkOrderTimeline = ({
             <thead>
               <tr>
                 <th scope="col">{t.rowNo}</th>
-                <th scope="col">{list.columns.itemCode}</th>
-                <th scope="col">{list.columns.itemName}</th>
+                <th scope="col">{list.columns.productionLine}</th>
+                <th scope="col">{list.columns.itemId}</th>
                 <th scope="col">{list.columns.process}</th>
                 <th scope="col">{t.shift}</th>
                 <th scope="col">{list.columns.statusCode}</th>
@@ -173,7 +179,14 @@ export const WorkOrderTimeline = ({
                     {axis.days.map((day) => {
                       const [month, date] = dayLabel(day).split('-');
                       return (
-                        <span key={day} className="work-order-progress-tl-day">
+                        <span
+                          key={day}
+                          className={
+                            restDays?.headerDays.has(day) === true
+                              ? 'work-order-progress-tl-day is-rest'
+                              : 'work-order-progress-tl-day'
+                          }
+                        >
                           <span>{month}</span>
                           <span>{date}</span>
                         </span>
@@ -189,10 +202,21 @@ export const WorkOrderTimeline = ({
                 const [first] = run.rows;
                 const text = runScheduleText(run);
                 const item = splitCodeName(itemLabel(first.itemIdText), list.blank);
-                const bars = run.rows.flatMap((row) => {
-                  const bar = toTimelineBar(row, axis, basisMs);
-                  return bar === null ? [] : [{ row, bar }];
+                const lates = run.rows.flatMap((row) => {
+                  const late = toTimelineBar(row, axis, basisMs)?.late ?? null;
+                  return late === null ? [] : [{ row, late }];
                 });
+                const line =
+                  first.productionLineIdText !== null && lineLabel
+                    ? splitCodeName(lineLabel(first.productionLineIdText), '')
+                    : null;
+                const lineText =
+                  line === null ? list.blank : line.name === '' ? line.code : line.name;
+                const rowRestDays =
+                  (first.productionLineIdText === null
+                    ? undefined
+                    : restDays?.lineDays.get(first.productionLineIdText)) ?? restDays?.headerDays;
+                const pills = toTimelinePills(run.rows, axis, rowRestDays);
                 const shiftText =
                   run.shiftIdTexts.length > 0 && shiftLabel
                     ? run.shiftIdTexts.map(shiftLabel).join('/')
@@ -204,24 +228,27 @@ export const WorkOrderTimeline = ({
                       {rowOffset + index + 1}
                     </td>
                     <td>
-                      <Button
-                        aria-current={
-                          run.rows.some((row) => row.workOrderId === selectedWorkOrderId)
-                            ? 'true'
-                            : undefined
-                        }
-                        aria-label={list.select(lead.workOrderNo)}
-                        className={ROW_PICK_CLASS}
-                        variant="text"
-                        onClick={() => {
-                          onSelect(lead.workOrderId);
-                        }}
-                      >
-                        <span className="work-order-progress-tl-text">{item.code}</span>
-                      </Button>
+                      <FitLine text={lineText} />
                     </td>
                     <td>
-                      <FitLine text={item.name} />
+                      <div className="work-order-progress-tl-item">
+                        <Button
+                          aria-current={
+                            run.rows.some((row) => row.workOrderId === selectedWorkOrderId)
+                              ? 'true'
+                              : undefined
+                          }
+                          aria-label={list.select(lead.workOrderNo)}
+                          className={ROW_PICK_CLASS}
+                          variant="text"
+                          onClick={() => {
+                            onSelect(lead.workOrderId);
+                          }}
+                        >
+                          <span className="work-order-progress-tl-text">{item.code}</span>
+                        </Button>
+                        <FitLine text={item.name} />
+                      </div>
                     </td>
                     <td data-align="center">{first.processText}</td>
                     <td data-align="center">
@@ -248,52 +275,77 @@ export const WorkOrderTimeline = ({
                       <span className="visually-hidden">
                         {run.isDelayed ? `${text} ${list.delayed}` : text}
                       </span>
-                      {bars.map(({ row, bar }) =>
-                        bar.late === null ? null : (
+                      <span aria-hidden="true" className="work-order-progress-tl-cells">
+                        {axis.days.map((day) => (
                           <span
-                            key={row.workOrderId}
-                            aria-hidden="true"
-                            className="work-order-progress-tl-late"
-                            style={spanStyle(bar.late)}
+                            key={day}
+                            className={rowRestDays?.has(day) === true ? 'is-rest' : undefined}
                           />
-                        ),
-                      )}
-                      {bars.map(({ row, bar }) => {
-                        const fill = (
-                          <span
-                            className="work-order-progress-tl-fill"
-                            style={{ width: `${String(row.achievementPercent ?? 0)}%` }}
-                          />
-                        );
+                        ))}
+                      </span>
+                      {lates.map(({ row, late }) => (
+                        <span
+                          key={row.workOrderId}
+                          aria-hidden="true"
+                          className="work-order-progress-tl-late"
+                          style={spanStyle(late)}
+                        />
+                      ))}
+                      {pills.map((pill) => (
+                        <span
+                          key={pill.segments[0]?.row.workOrderId}
+                          aria-hidden={run.isMerged ? undefined : 'true'}
+                          className={`work-order-progress-tl-bar${stateClass(
+                            pill.segments.map((segment) => segment.row),
+                          )}`}
+                          style={spanStyle(pill.span)}
+                        >
+                          {pill.segments.map(({ row, span }) => {
+                            const fill = (
+                              <span
+                                className="work-order-progress-tl-fill"
+                                style={{ width: `${String(row.achievementPercent ?? 0)}%` }}
+                              />
+                            );
+                            const className = `work-order-progress-tl-seg${stateClass([row])}`;
 
-                        return run.isMerged ? (
-                          <button
-                            key={row.workOrderId}
-                            type="button"
-                            aria-current={
-                              row.workOrderId === selectedWorkOrderId ? 'true' : undefined
-                            }
-                            aria-label={t.selectBar(row.workOrderNo, scheduleText(row))}
-                            className={barClass(row)}
-                            style={spanStyle(bar.plan)}
-                            title={`${row.workOrderNo} ${scheduleText(row)}`}
-                            onClick={() => {
-                              onSelect(row.workOrderId);
-                            }}
-                          >
-                            {fill}
-                          </button>
-                        ) : (
-                          <span
-                            key={row.workOrderId}
-                            aria-hidden="true"
-                            className={barClass(row)}
-                            style={spanStyle(bar.plan)}
-                          >
-                            {fill}
-                          </span>
-                        );
-                      })}
+                            return run.isMerged ? (
+                              <button
+                                key={row.workOrderId}
+                                type="button"
+                                aria-current={
+                                  row.workOrderId === selectedWorkOrderId ? 'true' : undefined
+                                }
+                                aria-label={t.selectBar(row.workOrderNo, scheduleText(row))}
+                                className={className}
+                                style={spanStyle(span)}
+                                title={`${row.workOrderNo} ${scheduleText(row)}`}
+                                onClick={() => {
+                                  onSelect(row.workOrderId);
+                                }}
+                              >
+                                {fill}
+                              </button>
+                            ) : (
+                              <span
+                                key={row.workOrderId}
+                                className={className}
+                                style={spanStyle(span)}
+                              >
+                                {fill}
+                              </span>
+                            );
+                          })}
+                          {pill.rests.map((rest) => (
+                            <span
+                              key={rest.left}
+                              aria-hidden="true"
+                              className="work-order-progress-tl-bar-rest"
+                              style={spanStyle(rest)}
+                            />
+                          ))}
+                        </span>
+                      ))}
                       {nowLine}
                     </td>
                   </tr>

@@ -5708,10 +5708,24 @@ dialog.routing-history-dialog {
   border-radius: var(--radius-sm);
 }
 
-.work-order-progress-legend-mark.is-plan,
-.work-order-progress-tl-bar {
+.work-order-progress-legend-mark.is-plan {
   border: 1px solid var(--semantic-info);
   background: var(--semantic-info-container);
+}
+
+.work-order-progress-tl-bar {
+  --work-order-progress-bar-edge: 1px solid var(--semantic-info);
+
+  background: var(--semantic-info-container);
+}
+
+.work-order-progress-tl-bar::after {
+  position: absolute;
+  inset: 0;
+  border: var(--work-order-progress-bar-edge);
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
 }
 
 .work-order-progress-legend-mark.is-done,
@@ -5719,9 +5733,14 @@ dialog.routing-history-dialog {
   background: var(--semantic-info);
 }
 
-.work-order-progress-legend-mark.is-waiting,
-.work-order-progress-tl-bar.is-waiting {
+.work-order-progress-legend-mark.is-waiting {
   border: 1px dashed var(--outline);
+  background: var(--surface);
+}
+
+.work-order-progress-tl-bar.is-waiting {
+  --work-order-progress-bar-edge: 1px dashed var(--outline);
+
   background: var(--surface);
 }
 
@@ -5752,8 +5771,8 @@ dialog.routing-history-dialog {
 
 .work-order-progress-tl {
   --work-order-progress-index: 2.5rem;
-  --work-order-progress-no: 8.5rem;
-  --work-order-progress-name: 13rem;
+  --work-order-progress-line: 6rem;
+  --work-order-progress-item: 15rem;
   --work-order-progress-process: 3.5rem;
   --work-order-progress-shift: 5.25rem;
   --work-order-progress-status: 4rem;
@@ -5762,15 +5781,15 @@ dialog.routing-history-dialog {
   --work-order-progress-rate: 3.75rem;
   --work-order-progress-day: 2rem;
   --work-order-progress-info: calc(
-    var(--work-order-progress-index) + var(--work-order-progress-no) +
-      var(--work-order-progress-name) + var(--work-order-progress-process) +
+    var(--work-order-progress-index) + var(--work-order-progress-line) +
+      var(--work-order-progress-item) + var(--work-order-progress-process) +
       var(--work-order-progress-shift) + var(--work-order-progress-status) +
       var(--work-order-progress-qty) + var(--work-order-progress-defect) +
       var(--work-order-progress-rate)
   );
   --wop-at-2: var(--work-order-progress-index);
-  --wop-at-3: calc(var(--wop-at-2) + var(--work-order-progress-no));
-  --wop-at-4: calc(var(--wop-at-3) + var(--work-order-progress-name));
+  --wop-at-3: calc(var(--wop-at-2) + var(--work-order-progress-line));
+  --wop-at-4: calc(var(--wop-at-3) + var(--work-order-progress-item));
   --wop-at-5: calc(var(--wop-at-4) + var(--work-order-progress-process));
   --wop-at-6: calc(var(--wop-at-5) + var(--work-order-progress-shift));
   --wop-at-7: calc(var(--wop-at-6) + var(--work-order-progress-status));
@@ -5823,12 +5842,12 @@ dialog.routing-history-dialog {
 
 .work-order-progress-tl tr > :nth-child(2) {
   left: var(--wop-at-2);
-  width: var(--work-order-progress-no);
+  width: var(--work-order-progress-line);
 }
 
 .work-order-progress-tl tr > :nth-child(3) {
   left: var(--wop-at-3);
-  width: var(--work-order-progress-name);
+  width: var(--work-order-progress-item);
 }
 
 .work-order-progress-tl tr > :nth-child(4) {
@@ -5872,18 +5891,36 @@ dialog.routing-history-dialog {
   text-overflow: ellipsis;
 }
 
+.work-order-progress-tl-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  line-height: 16px;
+}
+
+.work-order-progress-tl tbody td,
+.work-order-progress-tl tbody td :is(button, [class*='_chip_']) {
+  font-size: 12px;
+}
+
+.work-order-progress-tl-item > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
 .work-order-progress-tl tr > .work-order-progress-tl-track {
   position: relative;
   z-index: 0;
   padding: 0;
   overflow: hidden;
-  background-image: linear-gradient(to right, var(--outline-variant) 1px, transparent 1px);
-  background-size: calc(100% / var(--work-order-progress-days, 1)) 100%;
 }
 
-.work-order-progress-tl-days {
+.work-order-progress-tl-days,
+.work-order-progress-tl-cells {
   display: grid;
   grid-template-columns: repeat(var(--work-order-progress-days, 1), minmax(0, 1fr));
+}
+.work-order-progress-tl-days {
   font: var(--type-label-sm);
   letter-spacing: var(--type-label-sm-tracking);
 }
@@ -5891,6 +5928,21 @@ dialog.routing-history-dialog {
   display: grid;
   justify-items: center;
   line-height: 14px;
+}
+.work-order-progress-tl-day.is-rest {
+  color: var(--semantic-error-text);
+}
+.work-order-progress-tl-cells {
+  position: absolute;
+  inset: 0;
+}
+.work-order-progress-tl-cells > span {
+  border-left: 1px solid var(--outline-variant);
+}
+.work-order-progress-tl-cells > .is-rest {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 5px, var(--outline-variant) 5px 6px),
+    var(--surface-container-low);
 }
 .work-order-progress-tl-day > :last-child {
   min-width: 1.25rem;
@@ -5925,7 +5977,28 @@ dialog.routing-history-dialog {
   height: var(--space-4);
   min-width: var(--space-2);
   overflow: hidden;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-full);
+}
+
+.work-order-progress-tl-seg,
+.work-order-progress-tl-bar-rest {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.work-order-progress-tl-seg {
+  padding: 0;
+  border: 0;
+  background: var(--semantic-info-container);
+}
+
+.work-order-progress-tl-seg.is-waiting {
+  background: var(--surface);
+}
+
+.work-order-progress-tl-seg.is-finished {
+  background: var(--surface-container-high);
 }
 
 .work-order-progress-tl-fill {
@@ -5934,24 +6007,28 @@ dialog.routing-history-dialog {
 }
 
 .work-order-progress-tl-bar.is-finished {
-  border-color: var(--outline);
+  --work-order-progress-bar-edge: 1px solid var(--outline);
+
   background: var(--surface-container-high);
 }
 
-.work-order-progress-tl-bar.is-finished > .work-order-progress-tl-fill {
+.work-order-progress-tl-seg.is-finished > .work-order-progress-tl-fill {
   background: var(--on-surface-variant);
 }
 
-button.work-order-progress-tl-bar {
-  padding: 0;
+.work-order-progress-tl-bar-rest {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 3px, var(--outline) 3px 4px), var(--surface);
+  pointer-events: none;
+}
+
+button.work-order-progress-tl-seg {
   cursor: pointer;
 }
 
-button.work-order-progress-tl-bar:hover,
-button.work-order-progress-tl-bar[aria-current='true'] {
-  z-index: 1;
-  outline: 2px solid var(--on-surface);
-  outline-offset: 1px;
+button.work-order-progress-tl-seg:hover,
+button.work-order-progress-tl-seg[aria-current='true'] {
+  box-shadow: inset 0 0 0 2px var(--on-surface);
 }
 
 .work-order-progress-tl-late {

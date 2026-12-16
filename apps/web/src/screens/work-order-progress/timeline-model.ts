@@ -67,6 +67,108 @@ export const toTimelineBar = (
   return { plan, late: late !== null && late.width > 0 ? late : null };
 };
 
+type Interval = readonly [from: number, to: number];
+
+export interface TimelinePill<Row> {
+  span: TimelineSpan;
+  segments: { row: Row; span: TimelineSpan }[];
+  rests: TimelineSpan[];
+}
+
+const restIntervalsOf = (axis: TimelineAxis, restDays: ReadonlySet<string>): Interval[] =>
+  axis.days.flatMap((day, index) =>
+    restDays.has(day)
+      ? [[axis.startMs + index * DAY_MS, axis.startMs + (index + 1) * DAY_MS] as const]
+      : [],
+  );
+
+const workingGap = (from: number, to: number, rests: readonly Interval[]): number =>
+  to <= from
+    ? 0
+    : rests.reduce(
+        (gap, [restFrom, restTo]) =>
+          gap - Math.max(0, Math.min(to, restTo) - Math.max(from, restFrom)),
+        to - from,
+      );
+
+const cutOut = (pieces: readonly Interval[], [cutFrom, cutTo]: Interval): Interval[] =>
+  pieces.flatMap(([from, to]): Interval[] =>
+    cutTo <= from || cutFrom >= to
+      ? [[from, to]]
+      : [[from, cutFrom] as const, [cutTo, to] as const].filter(
+          ([pieceFrom, pieceTo]) => pieceTo > pieceFrom,
+        ),
+  );
+
+const spanWithin = ([outerFrom, outerTo]: Interval, [from, to]: Interval): TimelineSpan => ({
+  left: ((from - outerFrom) / (outerTo - outerFrom)) * 100,
+  width: ((to - from) / (outerTo - outerFrom)) * 100,
+});
+
+export const toTimelinePills = <Row extends Pick<WorkOrderRow, 'plannedStartAt' | 'plannedEndAt'>>(
+  rowsByPlannedStart: readonly Row[],
+  axis: TimelineAxis,
+  restDays?: ReadonlySet<string>,
+): TimelinePill<Row>[] => {
+  const rests = restDays === undefined ? [] : restIntervalsOf(axis, restDays);
+  const planned = rowsByPlannedStart.flatMap((row) => {
+    const start = parseInstant(row.plannedStartAt);
+    if (start === null) return [];
+
+    const end = parseInstant(row.plannedEndAt);
+    return [{ row, start, end: end === null ? start : Math.max(start, end) }];
+  });
+
+  const groups: (typeof planned)[] = [];
+  let reach = Number.NEGATIVE_INFINITY;
+  for (const item of planned) {
+    const open = groups[groups.length - 1];
+    if (open !== undefined && workingGap(reach, item.start, rests) < DAY_MS) {
+      open.push(item);
+      reach = Math.max(reach, item.end);
+    } else {
+      groups.push([item]);
+      reach = item.end;
+    }
+  }
+
+  return groups.flatMap((group) => {
+    const first = group[0];
+    if (first === undefined) return [];
+
+    const to = Math.max(...group.map((item) => item.end));
+    const span = spanOf(axis, first.start, to);
+    if (span === null) return [];
+
+    const shown: Interval = [Math.max(axis.startMs, first.start), Math.min(axis.endMs, to)];
+    if (shown[1] === shown[0]) {
+      return [{ span, segments: [{ row: first.row, span: { left: 0, width: 100 } }], rests: [] }];
+    }
+
+    const segments = group.flatMap((item, index) => {
+      const sameStart = group.filter((other) => other.start === item.start);
+      const nextStart = group.find((other) => other.start > item.start)?.start ?? to;
+      const from = Math.max(shown[0], item.start);
+      const share = (Math.min(shown[1], nextStart) - from) / sameStart.length;
+      if (share <= 0) return [];
+
+      const order = index - group.indexOf(sameStart[0] ?? item);
+      const pieceFrom = from + share * order;
+      return [{ row: item.row, span: spanWithin(shown, [pieceFrom, pieceFrom + share]) }];
+    });
+    const idle = group.reduce<Interval[]>(
+      (pieces, item) => cutOut(pieces, [item.start, item.end]),
+      rests.flatMap(([restFrom, restTo]): Interval[] => {
+        const from = Math.max(shown[0], restFrom);
+        const until = Math.min(shown[1], restTo);
+        return until > from ? [[from, until]] : [];
+      }),
+    );
+
+    return [{ span, segments, rests: idle.map((piece) => spanWithin(shown, piece)) }];
+  });
+};
+
 export const basisPosition = (axis: TimelineAxis, basisMs: number): number | null =>
   basisMs < axis.startMs || basisMs > axis.endMs
     ? null
