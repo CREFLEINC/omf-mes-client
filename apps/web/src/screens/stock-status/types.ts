@@ -20,6 +20,7 @@ export interface BalanceView {
   itemName: string | null;
   locationCode: string | null;
   locationName: string | null;
+  locationAliasName?: string | null;
   lotId: number | null;
   lotNo: string | null;
   qualityStatusCode: string | null;
@@ -48,6 +49,7 @@ export const toBalanceView = (data: InventoryBalanceResponse): BalanceView => ({
   itemName: data.itemName ?? null,
   locationCode: data.locationCode ?? null,
   locationName: data.locationName ?? null,
+  locationAliasName: data.locationAliasName ?? null,
   lotId: data.lotId ?? null,
   lotNo: data.lotNo ?? null,
   qualityStatusCode: data.qualityStatusCode ?? null,

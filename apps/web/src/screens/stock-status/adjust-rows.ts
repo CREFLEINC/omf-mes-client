@@ -1,4 +1,6 @@
 import type { components } from '@omf-mes/api-client';
+
+import { locationOptionLabel } from '../../patterns/location-label';
 import { messages } from '@omf-mes/i18n';
 
 const t = messages.stockStatus.adjust;
@@ -56,7 +58,13 @@ export const toAdjustRows = (balances: readonly InventoryBalance[]): AdjustRow[]
       warehouseId: balance.warehouseId ?? null,
       warehouseName: balance.warehouseName ?? null,
       locationId: balance.locationId,
-      locationLabel: balance.locationCode ?? balance.locationName ?? String(balance.locationId),
+      locationLabel:
+        balance.locationCode === null || balance.locationCode === undefined
+          ? (balance.locationName ?? String(balance.locationId))
+          : locationOptionLabel({
+              locationCode: balance.locationCode,
+              aliasName: balance.locationAliasName,
+            }),
       itemId: balance.itemId,
       itemCode: balance.itemCode ?? '',
       itemName: balance.itemName ?? '',

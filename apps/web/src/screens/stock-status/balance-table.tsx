@@ -88,7 +88,11 @@ export const locationLabelOf = (row: BalanceView, locationLookup?: ReferenceSour
   }
   return row.locationCode === null
     ? t.values.empty
-    : locationOptionLabel({ locationCode: row.locationCode, locationName: row.locationName });
+    : locationOptionLabel({
+        locationCode: row.locationCode,
+        locationName: row.locationName,
+        aliasName: row.locationAliasName,
+      });
 };
 
 const QUANTITY_KEYS: ReadonlySet<string> = new Set(['onHandQty', 'availableQty', 'blockedQty']);

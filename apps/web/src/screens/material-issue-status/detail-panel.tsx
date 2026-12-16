@@ -129,7 +129,11 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
   const locationText = useLocationAliases(
     (detail.data?.lines ?? []).flatMap((line) =>
       (line.lots ?? []).flatMap((lot) =>
-        lot.locationCode === undefined || lot.locationCode === null ? [] : [lot.locationCode],
+        lot.locationCode === undefined ||
+        lot.locationCode === null ||
+        lot.locationAliasName !== undefined
+          ? []
+          : [lot.locationCode],
       ),
     ),
   );

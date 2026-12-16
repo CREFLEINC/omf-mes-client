@@ -2,6 +2,7 @@ import { AlertBanner, Button, Chip, Dialog, SkeletonText, useToast } from '@cref
 import { messages } from '@omf-mes/i18n';
 import { useState, type JSX } from 'react';
 
+import { locationOptionLabel } from '../../patterns/location-label';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { adjustmentErrorText, formatFinalCloseQty } from './final-close-model';
 import { useCloseAdjustmentCancelMutation } from './mutations';
@@ -44,7 +45,13 @@ const DetailCell = ({
           {r.stockUnconfirmed}
         </Chip>
       );
-    const location = record.stockLocationName ?? '';
+    const location =
+      record.stockLocationCode === undefined
+        ? (record.stockLocationName ?? '')
+        : locationOptionLabel({
+            locationCode: record.stockLocationCode,
+            aliasName: record.stockLocationAliasName,
+          });
     return <>{location === '' ? r.stockPosted : r.stockPostedAt(location)}</>;
   }
   const reasonName = record.reasonName?.trim() ?? '';

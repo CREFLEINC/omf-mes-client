@@ -1,5 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 
+import { locationOptionLabel } from '../../patterns/location-label';
+
 export type ShipmentRequestDetail = components['schemas']['ShipmentRequest'];
 type RequestLine = components['schemas']['ShipmentRequestLine'];
 type RequestLot = components['schemas']['ShipmentRequestLot'];
@@ -120,7 +122,7 @@ export const portionText = (portion: RequestLot['portions'][number], stagingLabe
   const place =
     portion.locationCode === null
       ? `${portion.warehouseName} ${String(portion.qty)}`
-      : `${portion.warehouseName} ${portion.locationCode} ${String(portion.qty)}`;
+      : `${portion.warehouseName} ${locationOptionLabel({ locationCode: portion.locationCode, aliasName: portion.locationAliasName })} ${String(portion.qty)}`;
   return portion.locationSystemRoleCode === STAGING_ROLE && stagingLabel !== ''
     ? `${place} (${stagingLabel})`
     : place;

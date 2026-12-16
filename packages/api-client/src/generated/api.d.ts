@@ -57566,6 +57566,8 @@ export interface components {
       /** Format: int64 */
       locationId?: number | null;
       locationCode?: string | null;
+      /** @description 그 위치의 별칭(Location.aliasName) — 없으면 null. 화면은 「별칭 (위치코드)」로 보인다. 근거: 사용자 결정 2026-12-16 */
+      locationAliasName?: string | null;
       /** Format: int64 */
       targetRoutingOperationId?: number | null;
       targetOperationSeq?: number | null;
@@ -59744,6 +59746,8 @@ export interface components {
        * @example A-01-03
        */
       readonly locationCode?: string | null;
+      /** @description 그 위치의 별칭(Location.aliasName) — 없으면 null. 화면은 「별칭 (위치코드)」로 보인다. 근거: 사용자 결정 2026-12-16 */
+      readonly locationAliasName?: string | null;
       /**
        * @description 화면이 보이는 값. 식별자를 사람이 읽는 값으로 바꾸려 마스터를 다시 부르지 않게 한다 — ⛔ 이 값이 있으므로 GET /mdm/warehouses/{warehouseId} 를 부르지 않는다. 축이 접힌 줄에서는 비어 온다. 근거: M-01-04 §3 · W-01-07 §3
        * @example 1공장 자재창고
@@ -60563,6 +60567,8 @@ export interface components {
           locationId: number;
           /** @example FG-A-01 */
           locationCode: string;
+          /** @description 그 위치의 별칭(Location.aliasName) — 없으면 null. 화면은 「별칭 (위치코드)」로 보인다. 근거: 사용자 결정 2026-12-16 */
+          locationAliasName?: string | null;
           /** @example FG */
           warehouseCode: string;
           /** @example 제품 창고 */
@@ -61338,6 +61344,8 @@ export interface components {
       lots?: {
         lotNo: string;
         locationCode: string;
+        /** @description 그 위치의 별칭(Location.aliasName) — 없으면 null. 화면은 「별칭 (위치코드)」로 보인다. 근거: 사용자 결정 2026-12-16 */
+        locationAliasName?: string | null;
         qty: number;
         /** @description 거짓이면 「추천 LOT 외」 */
         recommended: boolean;
@@ -64806,6 +64814,8 @@ export interface components {
         locationId: number;
         code: string;
         name: string;
+        /** @description 그 위치의 별칭(Location.aliasName) — 없으면 null. 화면은 「별칭 (위치코드)」로 보인다. 근거: 사용자 결정 2026-12-16 */
+        aliasName?: string | null;
       };
       /** @description SERIAL·COMPONENT_SERIAL */
       serialNo?: string;
@@ -64928,6 +64938,8 @@ export interface components {
           locationId: number;
           code: string;
           name: string;
+          /** @description 그 위치의 별칭(Location.aliasName) — 없으면 null. 화면은 「별칭 (위치코드)」로 보인다. 근거: 사용자 결정 2026-12-16 */
+          aliasName?: string | null;
         };
         qty: number;
       }[];
@@ -73361,6 +73373,10 @@ export interface components {
       stockPosted?: boolean;
       /** @description 채움 차감이면 줄인 위치 이름(여러 행이면 첫 행) */
       stockLocationName?: string;
+      /** @description stockLocationName 과 같은 위치의 코드 — stockLocationName 이 있을 때만 키가 있다 */
+      stockLocationCode?: string;
+      /** @description stockLocationName 과 같은 위치의 별칭 — 별칭이 없으면 키가 없다 */
+      stockLocationAliasName?: string;
       /**
        * @description POP 단말이 등록했으면 POP
        * @enum {string}
@@ -77532,6 +77548,8 @@ export interface components {
       locationId: number | null;
       /** @example FG-A01 */
       locationCode: string | null;
+      /** @description 그 위치의 별칭(Location.aliasName) — 없으면 null. 화면은 「별칭 (위치코드)」로 보인다. 근거: 사용자 결정 2026-12-16 */
+      locationAliasName?: string | null;
       /**
        * Format: double
        * @example 40

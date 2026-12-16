@@ -4,6 +4,7 @@ import { useEffect, useId, type CSSProperties } from 'react';
 
 import { useFitFont } from '../fit-line';
 import { ListTable } from '../list-table';
+import { locationOptionLabel } from '../location-label';
 import { TraceText, iqcTone, lotStatusTone, shortDateTime } from './cells';
 import {
   anyExpanded,
@@ -36,11 +37,11 @@ const qtyText = (qty: number | null | undefined, uom: string | null | undefined)
 
 export const stockPlace = (
   warehouse: { name: string; code: string },
-  location: { name: string; code: string } | undefined,
+  location: { name: string; code: string; aliasName?: string | null } | undefined,
 ): string =>
   location === undefined
     ? named(warehouse.name, warehouse.code)
-    : `${named(warehouse.name, warehouse.code)} / ${named(location.name, location.code)}`;
+    : `${named(warehouse.name, warehouse.code)} / ${locationOptionLabel({ locationCode: location.code, locationName: location.name, aliasName: location.aliasName })}`;
 
 export const stageNameOf = (
   stage: LineageStage,
