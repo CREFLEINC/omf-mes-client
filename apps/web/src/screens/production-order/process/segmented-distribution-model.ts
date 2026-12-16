@@ -115,6 +115,8 @@ export const isRestDay = (date: string, day: CalendarDay | undefined) =>
   day?.statusCode === 'HOLIDAY' ||
   (day?.statusCode === 'UNDETERMINED' && new Date(`${date}T00:00:00Z`).getUTCDay() === 0);
 
+export const DEFAULT_CHANGEOVER_SECONDS = 3600;
+
 export interface LineChangeover {
   moldId: number | null;
   cavityCount: number | null;
@@ -407,6 +409,7 @@ const changeoverAt = (
   itemId: number | undefined,
   context: LineContext | undefined,
   previous: Occupant | undefined,
+  restEve: string | undefined,
 ): { change: CellChangeover; seconds: number } | undefined => {
   if (itemId === undefined || context === undefined) return undefined;
   const own = context.changeovers.get(itemId);
@@ -423,12 +426,13 @@ const changeoverAt = (
       : occupant.itemId === undefined
         ? undefined
         : context.changeovers.get(occupant.itemId)?.moldId;
-  if (prev === undefined) return undefined;
-  const prevMold = moldOf(prev);
-  const purge = (own.purgeSeconds ?? 0) > 0 && prev.itemId !== itemId;
+  const rested = restEve !== undefined && (prev === undefined || prev.date < restEve);
+  const itemChanged = prev !== undefined && prev.itemId !== itemId;
+  const prevMold = prev === undefined ? undefined : moldOf(prev);
+  const purge = (own.purgeSeconds ?? 0) > 0 && (rested || itemChanged);
   const moldChange =
     (own.moldChangeSeconds ?? 0) > 0 &&
-    prev.itemId !== itemId &&
+    itemChanged &&
     (prevMold === undefined || prevMold !== own.moldId);
   if (!purge && !moldChange) return undefined;
   const seconds =
@@ -443,6 +447,7 @@ interface Slot {
   order: number;
   takenBy: string | undefined;
   holiday: boolean;
+  restEve: string | undefined;
   availableSeconds: number | undefined;
   dayCapacity: number | undefined;
 }
@@ -460,6 +465,7 @@ const slotsOf = (
     shifts.map((shift) => {
       const shiftId = shift === undefined ? WHOLE_DAY : String(shift.id);
       const day = byDate.get(date);
+      const eve = shiftPlanDate(date, -1);
       const perShift =
         shift === undefined ? undefined : day?.shifts?.find((item) => item.shiftId === shift.id);
       return {
@@ -469,6 +475,7 @@ const slotsOf = (
         order: orderOf(shiftId),
         takenBy: lineShiftTakenBy(occupied, date, segment.lineId, shiftId),
         holiday: !segment.includeHolidays && isRestDay(date, day),
+        restEve: isRestDay(eve, byDate.get(eve)) ? eve : undefined,
         availableSeconds:
           day === undefined
             ? undefined
@@ -556,6 +563,7 @@ const cellsOf = (
   context: PreviewContext | undefined,
 ): DistributionCell[] => {
   const cells = new Map<string, DistributionCell>();
+  const resumedDays = new Set<string>();
   for (const segment of segments) {
     if (segment.applied) continue;
     const target = targets.find((item) => item.id === segment.owner);
@@ -571,6 +579,10 @@ const cellsOf = (
     for (const slot of slots) {
       const key = JSON.stringify([slot.date, segment.lineId, slot.shiftId]);
       if (cells.has(key)) continue;
+      const open = slot.takenBy === undefined && !slot.holiday;
+      const dayKey = lineDayKey(slot.date, segment.lineId);
+      const restEve = open && !resumedDays.has(dayKey) ? slot.restEve : undefined;
+      if (open) resumedDays.add(dayKey);
       const change =
         slot.availableSeconds === undefined
           ? undefined
@@ -578,6 +590,7 @@ const cellsOf = (
               target!.itemId,
               lineContext,
               timeline.before(segment.lineId, slot.date, slot.order),
+              restEve,
             );
       const capacity = slotCapacity(target!, slot, cycle, change?.seconds ?? 0);
       cells.set(key, {
@@ -728,6 +741,7 @@ export const previewSegments = (
                     target.itemId,
                     lineContext,
                     timeline.before(segment.lineId, slot.date, slot.order),
+                    slot.restEve,
                   );
             const capacity = slotCapacity(target, slot, cycle, change?.seconds ?? 0);
             if (capacity === undefined) throw new Error(t.capacityUnknown(slot.date));

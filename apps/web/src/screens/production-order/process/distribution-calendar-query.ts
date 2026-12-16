@@ -4,7 +4,12 @@ import { messages } from '@omf-mes/i18n';
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
 import { shiftPlanDate } from './plan-view-model';
-import type { CalendarDay, LineChangeover, LineContext } from './segmented-distribution-model';
+import {
+  DEFAULT_CHANGEOVER_SECONDS,
+  type CalendarDay,
+  type LineChangeover,
+  type LineContext,
+} from './segmented-distribution-model';
 
 export interface DistributionCalendarTarget {
   key: string;
@@ -14,6 +19,7 @@ export interface DistributionCalendarTarget {
   to: string;
   capacity?: { cycleTimeSec: number; decimalScale: number };
   itemIds?: readonly number[];
+  withDayBefore?: boolean;
 }
 
 export interface DistributionCalendarResult {
@@ -34,13 +40,19 @@ export const resolveDistributionCalendar = async (
       from: string;
       to: string;
       first: boolean;
+      dayBefore: boolean;
     }[] = [];
+    if (target.withDayBefore) {
+      const eve = shiftPlanDate(target.from, -1);
+      chunks.push({ target, from: eve, to: eve, first: false, dayBefore: true });
+    }
     for (let from = target.from; from <= target.to; from = shiftPlanDate(from, MAX_DAYS))
       chunks.push({
         target,
         from,
         to: [shiftPlanDate(from, MAX_DAYS - 1), target.to].sort()[0]!,
         first: from === target.from,
+        dayBefore: false,
       });
     return chunks;
   });
@@ -50,12 +62,12 @@ export const resolveDistributionCalendar = async (
     const data = await runRequest(() =>
       client.POST('/planning/working-days:resolve', {
         body: {
-          targets: batch.map(({ target, from, to, first }) => ({
+          targets: batch.map(({ target, from, to, first, dayBefore }) => ({
             plantId: target.plantId,
             productionLineId: target.productionLineId,
             from,
             to,
-            ...(target.capacity ? { capacity: target.capacity } : {}),
+            ...(target.capacity && !dayBefore ? { capacity: target.capacity } : {}),
             ...(first && target.capacity && target.itemIds?.length
               ? { itemIds: [...target.itemIds] }
               : {}),
@@ -76,8 +88,8 @@ export const resolveDistributionCalendar = async (
             moldId: changeover.moldId,
             cavityCount: changeover.cavityCount ?? null,
             activeCavityCount: changeover.activeCavityCount ?? null,
-            moldChangeSeconds: changeover.moldChangeSeconds,
-            purgeSeconds: changeover.purgeSeconds,
+            moldChangeSeconds: changeover.moldChangeSeconds ?? DEFAULT_CHANGEOVER_SECONDS,
+            purgeSeconds: changeover.purgeSeconds ?? DEFAULT_CHANGEOVER_SECONDS,
           });
         const last = item.lastPlanBefore;
         entry.line = {
