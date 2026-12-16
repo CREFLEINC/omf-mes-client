@@ -35,7 +35,7 @@ import {
   pasteInto,
   splitClipboard,
   toBatchLine,
-  withDefaultPackage,
+  splitByDefaultLot,
   withTrailingBlank,
   type BatchField,
   type BatchRow,
@@ -184,27 +184,22 @@ export const BatchEntry = ({
     [scopeItemTypes, uomCodeOf],
   );
 
-  const withPackages = useCallback(
-    (rows: readonly BatchRow[]): BatchRow[] =>
-      rows.map((row) => {
+  const splitByLot = useCallback(
+    (rows: readonly BatchRow[]): BatchRow[] => {
+      const split = rows.flatMap((row) => {
         const item = itemsRef.current.get(itemKey(row.itemCode));
-        if (item === undefined || item === null) return row;
-        return withDefaultPackage(row, {
+        if (item === undefined || item === null) return [row];
+        return splitByDefaultLot(row, {
           itemTypeCode: item.itemTypeCode,
           packageUomCode:
             item.defaultPackageUomId === null ? null : uomCodeOf(item.defaultPackageUomId),
           packageCount: item.defaultPackageCount,
+          lotSize: item.defaultLotSize,
         });
-      }),
-    [uomCodeOf],
-  );
-
-  const fillFromItems = useCallback(
-    async (codes: readonly string[]): Promise<void> => {
-      await loadItems(codes);
-      setRows(withPackages);
+      });
+      return split.length > MAX_BATCH_LINES ? [...rows] : split;
     },
-    [loadItems, setRows, withPackages],
+    [uomCodeOf],
   );
 
   const onCommitItem = useCallback(
@@ -259,10 +254,10 @@ export const BatchEntry = ({
       setRows(() => result.rows);
       forget(touched);
       showDropped(result.dropped);
-      void fillFromItems(cells.map((values) => values[0] ?? ''));
+      void loadItems(cells.map((values) => values[0] ?? ''));
       return true;
     },
-    [fillFromItems, forget, setRows, showDropped],
+    [forget, loadItems, setRows, showDropped],
   );
 
   const filled = useMemo(() => filledRows(draft.rows), [draft.rows]);
@@ -283,8 +278,10 @@ export const BatchEntry = ({
     create.reset();
     if (plantId === null) return;
     await loadItems(filled.map((row) => row.itemCode));
-    const rows = withPackages(filled);
-    setRows(withPackages);
+    const rows = splitByLot(filled);
+    if (rows.length !== filled.length || rows.some((row, index) => row !== filled[index])) {
+      setRows(() => rows);
+    }
     const body = bodyOf(rows);
     if (body === null) return;
     let checked: Awaited<ReturnType<typeof validate.mutateAsync>>;
@@ -383,7 +380,7 @@ export const BatchEntry = ({
         description: b.toast.excelLoaded(values.length - result.dropped),
       });
       showDropped(result.dropped);
-      await fillFromItems(values.map((value) => value.itemCode));
+      await loadItems(values.map((value) => value.itemCode));
     } finally {
       setReading(false);
     }

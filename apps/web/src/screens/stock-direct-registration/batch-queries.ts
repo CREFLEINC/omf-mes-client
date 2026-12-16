@@ -26,6 +26,7 @@ export interface ItemBrief {
   baseUomId: number;
   defaultPackageUomId: number | null;
   defaultPackageCount: number | null;
+  defaultLotSize: number | null;
 }
 
 const batchKeys = {
@@ -111,6 +112,7 @@ export const useItemByCode = (): ((
               baseUomId: found.baseUomId,
               defaultPackageUomId: found.defaultPackageUomId ?? null,
               defaultPackageCount: found.defaultPackageCount ?? null,
+              defaultLotSize: found.defaultProductionLotSize ?? null,
             };
       },
     });
