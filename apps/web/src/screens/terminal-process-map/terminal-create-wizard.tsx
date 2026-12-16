@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 
 import { SaveErrorBanner } from '../../patterns/master';
+import { inPlant } from '../../patterns/master-data-plant';
 import {
   addProcesses,
   removeProcess,
@@ -170,7 +171,9 @@ export const TerminalCreateWizard = ({
   const rowErrors = new Map(serverRowErrors.rows);
 
   const addableProcesses = processes.entries.filter(
-    (entry) => !grid.some((row) => String(row.processId) === entry.value),
+    (entry) =>
+      inPlant(draft.plant === '' ? null : Number(draft.plant))(entry) &&
+      !grid.some((row) => String(row.processId) === entry.value),
   );
 
   const unfinished =

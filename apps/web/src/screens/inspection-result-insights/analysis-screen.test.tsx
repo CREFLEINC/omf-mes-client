@@ -78,6 +78,8 @@ describe('불량 분석 탭', () => {
   it('주소의 조건으로 추이 · 분포를 부르고, 판정 · LOT 번호 조건은 쓰지 않는다', async () => {
     const calls: URL[] = [];
     renderWithProviders(<DefectAnalysisScreen lookups={lookups} />, {
+      withSessionProvider: true,
+      session: null,
       route:
         '/quality/defect-analysis?from=2026-08-01&to=2026-08-31&type=PQC&judgment=REJECTED&lot=LOT-1',
       fetch: createStubFetch(analysisRoutes(calls)),
@@ -112,6 +114,8 @@ describe('불량 분석 탭', () => {
     const user = userEvent.setup();
     const calls: URL[] = [];
     renderWithProviders(<DefectAnalysisScreen lookups={lookups} />, {
+      withSessionProvider: true,
+      session: null,
       route: '/quality/defect-analysis?from=2026-08-01&to=2026-08-31&type=PQC&item=101',
       fetch: createStubFetch([
         ...analysisRoutes(calls).filter(
@@ -191,6 +195,8 @@ describe('불량 분석 탭', () => {
     const user = userEvent.setup();
     const calls: URL[] = [];
     renderWithProviders(<DefectAnalysisScreen lookups={lookups} />, {
+      withSessionProvider: true,
+      session: null,
       route: '/quality/defect-analysis?from=2026-08-01&to=2026-08-31&type=PQC',
       fetch: createStubFetch([
         ...analysisRoutes(calls).filter(
@@ -242,6 +248,8 @@ describe('불량 분석 탭', () => {
     const user = userEvent.setup();
     const calls: URL[] = [];
     renderWithProviders(<DefectAnalysisScreen lookups={lookups} />, {
+      withSessionProvider: true,
+      session: null,
       route: '/quality/defect-analysis?from=2026-08-01&to=2026-08-31&type=PQC',
       fetch: createStubFetch(analysisRoutes(calls)),
     });
@@ -273,6 +281,8 @@ describe('불량 분석 탭', () => {
   it('공정으로 묶으면 경고 줄 없이 ⓘ 단추를 두고, 누르면 합계 설명이 뜬다', async () => {
     const user = userEvent.setup();
     renderWithProviders(<DefectAnalysisScreen lookups={lookups} />, {
+      withSessionProvider: true,
+      session: null,
       route: '/quality/defect-analysis?from=2026-08-01&to=2026-08-31&type=PQC',
       fetch: createStubFetch(analysisRoutes([])),
     });
@@ -285,9 +295,7 @@ describe('불량 분석 탭', () => {
     expect(screen.queryByText(/중복 계상/)).toBeNull();
 
     await user.click(info);
-    expect(screen.getByRole('tooltip')).toHaveTextContent(
-      '같은 불량이 공정마다 집계되어',
-    );
+    expect(screen.getByRole('tooltip')).toHaveTextContent('같은 불량이 공정마다 집계되어');
     await user.click(info);
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
@@ -297,6 +305,8 @@ describe('불량 분석 탭', () => {
     renderWithProviders(
       <DefectAnalysisScreen lookups={{ ...lookups, inspectionType: source('IQC', '수입검사') }} />,
       {
+        withSessionProvider: true,
+        session: null,
         route: '/quality/defect-analysis?from=2026-08-01&to=2026-08-31&type=IQC',
         fetch: createStubFetch(analysisRoutes(calls)),
       },
@@ -319,7 +329,12 @@ describe('불량 분석 탭', () => {
         <DefectAnalysisScreen lookups={lookups} />
         <LocationProbe />
       </>,
-      { route: '/quality/defect-analysis', fetch: createStubFetch(analysisRoutes([])) },
+      {
+        withSessionProvider: true,
+        session: null,
+        route: '/quality/defect-analysis',
+        fetch: createStubFetch(analysisRoutes([])),
+      },
     );
 
     await waitFor(() =>
@@ -334,6 +349,8 @@ describe('불량 분석 탭', () => {
       .slice(0, 10);
     const calls: URL[] = [];
     renderWithProviders(<InspectionResultInsightsScreen lookups={lookups} />, {
+      withSessionProvider: true,
+      session: null,
       route: `/quality/inspection-results?from=${today}&to=${today}&type=PQC`,
       fetch: createStubFetch(analysisRoutes(calls)),
     });
@@ -347,7 +364,12 @@ describe('불량 분석 탭', () => {
         <DefectAnalysisScreen lookups={lookups} />
         <LocationProbe />
       </>,
-      { route: '/quality/defect-analysis', fetch: createStubFetch(analysisRoutes(calls)) },
+      {
+        withSessionProvider: true,
+        session: null,
+        route: '/quality/defect-analysis',
+        fetch: createStubFetch(analysisRoutes(calls)),
+      },
     );
     await waitFor(() =>
       expect(screen.getByLabelText('현재 주소')).toHaveTextContent(
@@ -361,7 +383,12 @@ describe('불량 분석 탭', () => {
         <InspectionResultInsightsScreen lookups={lookups} />
         <LocationProbe />
       </>,
-      { route: '/quality/inspection-results', fetch: createStubFetch(analysisRoutes(calls)) },
+      {
+        withSessionProvider: true,
+        session: null,
+        route: '/quality/inspection-results',
+        fetch: createStubFetch(analysisRoutes(calls)),
+      },
     );
     await waitFor(() =>
       expect(screen.getByLabelText('현재 주소')).toHaveTextContent(
@@ -376,6 +403,8 @@ describe('불량 분석 탭', () => {
   ])('%s 주소는 집계 요청을 보내지 않는다', (_name, search) => {
     const calls: Request[] = [];
     renderWithProviders(<DefectAnalysisScreen lookups={lookups} />, {
+      withSessionProvider: true,
+      session: null,
       route: `/quality/defect-analysis${search}`,
       fetch: async (request) => (calls.push(request), jsonResponse({})),
     });
@@ -387,6 +416,8 @@ describe('불량 분석 탭', () => {
   it('검사 결과 탭에서 조회하던 기간 · 검사 유형을 이어받는다(판정 · LOT 번호는 빼고)', async () => {
     const calls: URL[] = [];
     renderWithProviders(<InspectionResultInsightsScreen lookups={lookups} />, {
+      withSessionProvider: true,
+      session: null,
       route: '/quality/inspection-results?from=2026-08-01&to=2026-08-31&type=PQC&judgment=REJECTED',
       fetch: createStubFetch(analysisRoutes(calls)),
     });
@@ -400,7 +431,12 @@ describe('불량 분석 탭', () => {
         <DefectAnalysisScreen lookups={lookups} />
         <LocationProbe />
       </>,
-      { route: '/quality/defect-analysis', fetch: createStubFetch(analysisRoutes(calls)) },
+      {
+        withSessionProvider: true,
+        session: null,
+        route: '/quality/defect-analysis',
+        fetch: createStubFetch(analysisRoutes(calls)),
+      },
     );
 
     await waitFor(() =>
@@ -416,7 +452,12 @@ describe('불량 분석 탭', () => {
         <InspectionResultInsightsScreen lookups={lookups} />
         <LocationProbe />
       </>,
-      { route: '/quality/inspection-results', fetch: createStubFetch(analysisRoutes(calls)) },
+      {
+        withSessionProvider: true,
+        session: null,
+        route: '/quality/inspection-results',
+        fetch: createStubFetch(analysisRoutes(calls)),
+      },
     );
     await waitFor(() =>
       expect(screen.getByLabelText('현재 주소')).toHaveTextContent(

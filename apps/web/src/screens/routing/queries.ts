@@ -258,8 +258,8 @@ export const useDependencyTypeOptions = (): UseQueryResult<DependencyTypeOption[
 
 export const processKeys = {
   all: ['routing-processes'] as const,
-  list: (filters: ProcessFilters, paging: ListPaging) =>
-    ['routing-processes', 'list', filters, paging] as const,
+  list: (filters: ProcessFilters, paging: ListPaging, plantId: string) =>
+    ['routing-processes', 'list', filters, paging, plantId] as const,
   detail: (processId: number) => ['routing-processes', 'detail', processId] as const,
   options: ['routing-processes', 'options'] as const,
   types: ['routing-processes', 'types'] as const,
@@ -276,11 +276,14 @@ export interface ProcessListResponse {
 export const useProcessList = (
   filters: ProcessFilters,
   paging: ListPaging,
+  plantId: string,
+  enabled: boolean,
 ): UseQueryResult<ProcessListResponse> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: processKeys.list(filters, paging),
+    queryKey: processKeys.list(filters, paging, plantId),
+    enabled,
     queryFn: () =>
       runRequest(() =>
         client.GET('/mdm/processes', {
@@ -291,6 +294,7 @@ export const useProcessList = (
               ...(filters.processTypeCode === ''
                 ? {}
                 : { processTypeCode: filters.processTypeCode }),
+              ...plantIdQuery(plantId),
               page: paging.page,
               size: paging.size,
             },
@@ -373,9 +377,12 @@ export const processDisplayName = (process: {
 export const processSelectOptions = (
   source: ProcessLookupResult,
   selected: string,
+  inCurrentPlant: (plantId: number | undefined) => boolean = () => true,
 ): { value: string; label: string }[] => {
   const options = source.entries
-    .filter((entry) => entry.isActive || entry.value === selected)
+    .filter(
+      (entry) => (entry.isActive && inCurrentPlant(entry.plantId)) || entry.value === selected,
+    )
     .map((entry) => ({ value: entry.value, label: entry.label }));
   return selected === '' || options.some((option) => option.value === selected)
     ? options
@@ -401,6 +408,7 @@ export const useProcessOptions = (): ProcessLookupResult => {
         value: String(process.processId),
         label: processDisplayName(process),
         isActive: process.isActive,
+        plantId: process.plantId,
       })) ?? EMPTY_ENTRIES,
     truncated: data !== undefined && isTruncated(data.page, data.items.length),
     isError: processes.isError,

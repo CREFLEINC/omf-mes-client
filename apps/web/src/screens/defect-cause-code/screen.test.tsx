@@ -198,7 +198,7 @@ const renderScreen = (
       <RoutedScreen />
       <LocationProbe />
     </>,
-    { fetch, route: `${path}${search}` },
+    { withSessionProvider: true, session: null, fetch, route: `${path}${search}` },
   );
 
   return { requests, user: userEvent.setup(), queryClient };

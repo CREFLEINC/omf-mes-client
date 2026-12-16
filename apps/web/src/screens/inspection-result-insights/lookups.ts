@@ -109,6 +109,7 @@ export const useInspectionProcessLookup = (): InspectionLookup => {
           value: String(process.processId),
           label: `${process.processCode} · ${process.processName}`,
           isActive: process.isActive,
+          plantId: process.plantId,
         })),
         page: data.page,
       };

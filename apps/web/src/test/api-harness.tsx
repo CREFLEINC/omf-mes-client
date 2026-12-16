@@ -11,7 +11,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { MemoryRouter, RouterProvider, createMemoryRouter, parsePath } from 'react-router';
 
 import { ApiClientProvider } from '../patterns/api-context';
-import { sessionKeys, type Session } from '../patterns/session';
+import { SessionProvider, sessionKeys, type Session } from '../patterns/session';
 
 const TEST_BASE_URL = 'http://api.test';
 
@@ -50,6 +50,7 @@ export interface ProviderOptions {
   route?: string;
   routeState?: unknown;
   session?: Session | null;
+  withSessionProvider?: boolean;
   dataRouter?: boolean;
 }
 
@@ -106,29 +107,33 @@ const createEnvironment = (options: ProviderOptions): TestEnvironment => {
   const route = options.route ?? '/';
   const routerRef: { current: MemoryDataRouter | null } = { current: null };
 
-  const Providers = ({ children }: { children: ReactNode }): ReactNode => (
-    <QueryClientProvider client={queryClient}>
-      <ApiClientProvider client={apiClient}>
-        <ToastProvider>
-          {options.dataRouter === true ? (
-            <DataRouterProvider route={route} routerRef={routerRef}>
-              {children}
-            </DataRouterProvider>
-          ) : (
-            <MemoryRouter
-              initialEntries={[
-                options.routeState === undefined
-                  ? route
-                  : { ...parsePath(route), state: options.routeState },
-              ]}
-            >
-              {children}
-            </MemoryRouter>
-          )}
-        </ToastProvider>
-      </ApiClientProvider>
-    </QueryClientProvider>
-  );
+  const Providers = ({ children: inner }: { children: ReactNode }): ReactNode => {
+    const children =
+      options.withSessionProvider === true ? <SessionProvider>{inner}</SessionProvider> : inner;
+    return (
+      <QueryClientProvider client={queryClient}>
+        <ApiClientProvider client={apiClient}>
+          <ToastProvider>
+            {options.dataRouter === true ? (
+              <DataRouterProvider route={route} routerRef={routerRef}>
+                {children}
+              </DataRouterProvider>
+            ) : (
+              <MemoryRouter
+                initialEntries={[
+                  options.routeState === undefined
+                    ? route
+                    : { ...parsePath(route), state: options.routeState },
+                ]}
+              >
+                {children}
+              </MemoryRouter>
+            )}
+          </ToastProvider>
+        </ApiClientProvider>
+      </QueryClientProvider>
+    );
+  };
 
   return { queryClient, apiClient, routerRef, Providers };
 };

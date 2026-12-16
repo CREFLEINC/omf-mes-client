@@ -79,7 +79,7 @@ describe('검사 결과 조회 조립', () => {
         <InspectionResultInsightsScreen lookups={lookups} />
         <LocationProbe />
       </>,
-      { fetch: () => new Promise(() => undefined) },
+      { withSessionProvider: true, session: null, fetch: () => new Promise(() => undefined) },
     );
 
     await pickDateRange(
@@ -104,7 +104,7 @@ describe('검사 결과 조회 조립', () => {
         <InspectionResultInsightsScreen lookups={lookups} />
         <LocationProbe />
       </>,
-      { fetch: () => new Promise(() => undefined) },
+      { withSessionProvider: true, session: null, fetch: () => new Promise(() => undefined) },
     );
 
     const today = plantToday();
@@ -118,6 +118,8 @@ describe('검사 결과 조회 조립', () => {
   it('기간을 비우면 모든 집계 요청을 fail-closed한다', () => {
     const calls: Request[] = [];
     renderWithProviders(<InspectionResultInsightsScreen lookups={lookups} />, {
+      withSessionProvider: true,
+      session: null,
       fetch: async (request) => (calls.push(request), jsonResponse({})),
       route: '/quality/inspection-results?from=&to=',
     });
@@ -136,6 +138,8 @@ describe('검사 결과 조회 조립', () => {
   ])('%s 주소는 모든 집계 요청을 fail-closed한다', async (_name, search) => {
     const calls: Request[] = [];
     renderWithProviders(<InspectionResultInsightsScreen lookups={lookups} />, {
+      withSessionProvider: true,
+      session: null,
       route: `/quality/inspection-results${search}`,
       fetch: async (request) => (calls.push(request), jsonResponse({})),
     });
@@ -147,13 +151,13 @@ describe('검사 결과 조회 조립', () => {
   it('option에 없는 판정 주소값은 모든 집계 요청을 fail-closed한다', async () => {
     const calls: Request[] = [];
     renderWithProviders(<InspectionResultInsightsScreen lookups={lookups} />, {
+      withSessionProvider: true,
+      session: null,
       route: '/quality/inspection-results?from=2026-08-01&to=2026-08-31&type=PQC&judgment=UNKNOWN',
       fetch: async (request) => (calls.push(request), jsonResponse({})),
     });
 
-    expect(
-      await screen.findByText('조회 조건이 올바르지 않습니다'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('조회 조건이 올바르지 않습니다')).toBeInTheDocument();
     expect(calls).toHaveLength(0);
   });
 
@@ -171,6 +175,8 @@ describe('검사 결과 조회 조립', () => {
         }}
       />,
       {
+        withSessionProvider: true,
+        session: null,
         route: '/quality/inspection-results?from=2026-08-01&to=2026-08-31&type=PQC',
         fetch: async (request) => (calls.push(request), jsonResponse({})),
       },
@@ -178,9 +184,7 @@ describe('검사 결과 조회 조립', () => {
 
     expect(screen.getByText('조회 조건을 불러오는 중입니다')).toBeInTheDocument();
     expect(screen.getByLabelText('검사 유형')).toHaveTextContent('이름 불러오는 중');
-    expect(
-      screen.queryByText('조회 조건이 올바르지 않습니다'),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText('조회 조건이 올바르지 않습니다')).not.toBeInTheDocument();
     expect(screen.queryByText('PQC')).not.toBeInTheDocument();
     expect(calls).toHaveLength(0);
   });
@@ -199,6 +203,8 @@ describe('검사 결과 조회 조립', () => {
         }}
       />,
       {
+        withSessionProvider: true,
+        session: null,
         route: '/quality/inspection-results?from=2026-08-01&to=2026-08-31&type=OQC',
         fetch: async (request) => (calls.push(request), jsonResponse({})),
       },
@@ -206,9 +212,7 @@ describe('검사 결과 조회 조립', () => {
 
     expect(screen.getByText('조회 조건을 불러오는 중입니다')).toBeInTheDocument();
     expect(screen.getByLabelText('검사 유형')).toHaveTextContent('알 수 없음');
-    expect(
-      screen.queryByText('조회 조건이 올바르지 않습니다'),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByText('조회 조건이 올바르지 않습니다')).not.toBeInTheDocument();
     expect(screen.queryByText('OQC')).not.toBeInTheDocument();
     expect(calls).toHaveLength(0);
   });
@@ -223,6 +227,8 @@ describe('검사 결과 조회 조립', () => {
         <InvalidRouteButton />
       </>,
       {
+        withSessionProvider: true,
+        session: null,
         route: '/quality/inspection-results?from=2026-08-01&to=2026-08-31&type=PQC&selected=701',
         fetch: createStubFetch([
           pathRoute('/quality/inspection-results/summary', (request) => {
@@ -276,9 +282,7 @@ describe('검사 결과 조회 조립', () => {
     const validCallCount = calls.length;
 
     await user.click(screen.getByRole('button', { name: '무효 주소로 이동' }));
-    expect(
-      await screen.findByText('조회 조건이 올바르지 않습니다'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('조회 조건이 올바르지 않습니다')).toBeInTheDocument();
     expect(screen.queryByText('SAMPLE-REQUEST-801')).not.toBeInTheDocument();
     expect(calls).toHaveLength(validCallCount);
   });
@@ -297,6 +301,8 @@ describe('검사 결과 조회 조립', () => {
         <LocationProbe />
       </>,
       {
+        withSessionProvider: true,
+        session: null,
         route: '/quality/inspection-results?from=2026-08-01&to=2026-08-31&type=PQC',
         fetch: createStubFetch([
           pathRoute('/quality/inspection-results/summary', (request) => {

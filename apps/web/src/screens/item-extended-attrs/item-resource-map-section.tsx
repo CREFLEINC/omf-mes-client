@@ -20,6 +20,7 @@ import {
   restateItemResourceMapError,
 } from './item-resource-map-validation';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
+import { inPlant } from '../../patterns/master-data-plant';
 import { usePlantOptions, useProcessOptions, type LookupResult } from './lookups';
 import { lookupLabel, selectableOptions } from './options';
 import { subsidiaryKeys, useItemResourceMaps } from './subsidiary-queries';
@@ -188,7 +189,9 @@ export const ItemResourceMapSection = ({ itemId }: ItemResourceMapSectionProps) 
             plantOptions.isError,
           )}
           rows={rows}
-          processOptions={(selected) => selectableOptions(processOptions, selected)}
+          processOptions={(selected) =>
+            selectableOptions(processOptions, selected, inPlant(plantNumber))
+          }
           fieldErrors={formWrite.fieldErrors}
           banner={
             <>

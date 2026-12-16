@@ -155,9 +155,12 @@ describe('useItemNames', () => {
   });
 });
 
+const WITH_SESSION = { withSessionProvider: true, session: null } as const;
+
 describe('useProcessLookup', () => {
   it('공정 이름을 보인다', async () => {
     const { result } = renderHookWithProviders(() => useProcessLookup(), {
+      ...WITH_SESSION,
       fetch: stub().fetch,
     });
 
@@ -171,7 +174,7 @@ describe('useProcessLookup', () => {
   it('쓰지 않게 된 공정까지 받는다', async () => {
     const stubbed = stub();
 
-    renderHookWithProviders(() => useProcessLookup(), { fetch: stubbed.fetch });
+    renderHookWithProviders(() => useProcessLookup(), { ...WITH_SESSION, fetch: stubbed.fetch });
 
     await waitFor(() => {
       expect(stubbed.urls).toHaveLength(1);
@@ -181,6 +184,7 @@ describe('useProcessLookup', () => {
 
   it('받은 것보다 전체가 많으면 잘렸다고 알린다', async () => {
     const { result } = renderHookWithProviders(() => useProcessLookup(), {
+      ...WITH_SESSION,
       fetch: stub({ total: 9000 }).fetch,
     });
 
@@ -192,6 +196,7 @@ describe('useProcessLookup', () => {
 
   it('⛔ 조회가 실패해도 숫자로 물러나지 않는다', async () => {
     const { result } = renderHookWithProviders(() => useProcessLookup(), {
+      ...WITH_SESSION,
       fetch: stub({ fail: true }).fetch,
     });
 
@@ -223,7 +228,7 @@ describe('useProductionLineLookup', () => {
         lines: useProductionLineLookup(),
         processes: useProcessLookup(),
       }),
-      { fetch: stubbed.fetch },
+      { ...WITH_SESSION, fetch: stubbed.fetch },
     );
 
     await waitFor(() => {

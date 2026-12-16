@@ -8,6 +8,7 @@ import { useSearchParams } from 'react-router';
 import { useApiClient } from '../../patterns/api-context';
 import { HUB_ACTIONS_ID } from '../../patterns/hub-actions';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
+import { inPlant } from '../../patterns/master-data-plant';
 import {
   SaveErrorBanner,
   codeLockMessage,
@@ -1944,7 +1945,11 @@ export const CommonCodeScreen = () => {
           draft={editingQualification}
           isNew={isEditingNewQualification}
           otherDrafts={qualificationDrafts}
-          processOptions={selectableOptions(processOptions, editingQualification.processId)}
+          processOptions={selectableOptions(
+            processOptions,
+            editingQualification.processId,
+            inPlant(workerDetail.data?.worker.plantId ?? null),
+          )}
           certifierOptions={selectableOptions(
             certifierOptions,
             editingQualification.certifiedBy === null

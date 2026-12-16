@@ -8,6 +8,7 @@ export interface LookupEntry {
   label: string;
   isActive: boolean;
   code?: string;
+  plantId?: number;
 }
 
 export interface SelectOption {

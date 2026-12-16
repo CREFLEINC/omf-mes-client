@@ -94,7 +94,12 @@ export const renderScreen = (options: StubOptions & { route?: string } = {}) => 
       <WorkOrderProgressScreen now={NOW} />
       <LocationProbe />
     </>,
-    { fetch: stubbed.fetch, route: route ?? WORK_ORDER_PROGRESS_PATH },
+    {
+      withSessionProvider: true,
+      session: null,
+      fetch: stubbed.fetch,
+      route: route ?? WORK_ORDER_PROGRESS_PATH,
+    },
   );
 
   return { ...rendered, urls: stubbed.urls, user: userEvent.setup() };

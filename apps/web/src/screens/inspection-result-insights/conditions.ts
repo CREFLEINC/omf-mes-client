@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { selectableLookupOptions } from '../../patterns/lookup-display';
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { plantToday } from '../../patterns/plant-time';
 import type { InspectionFilterOptions } from './filter-bar';
 import {
@@ -104,6 +105,7 @@ const carriedFor = (tab: InsightTab): InspectionInsightFilters => {
 };
 
 export const useInsightConditions = (lookups: InspectionResultLookupSources, tab: InsightTab) => {
+  const inCurrentPlant = useCurrentPlantFilter();
   const [searchParams, setSearchParams] = useSearchParams();
   useEffect(() => {
     const hasConditions =
@@ -149,7 +151,9 @@ export const useInsightConditions = (lookups: InspectionResultLookupSources, tab
           ? { ...option, label: TYPE_LABELS.get(option.value) ?? option.label }
           : option,
     ),
-    process: selectableLookupOptions(lookups.process, filters.processId),
+    process: selectableLookupOptions(lookups.process, filters.processId, (entry) =>
+      inCurrentPlant(entry.plantId),
+    ),
     judgment: selectableLookupOptions(lookups.judgment, filters.overallJudgmentCode),
   };
   const search = (next: InspectionInsightFilters): void =>

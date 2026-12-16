@@ -33,6 +33,11 @@ import { runRequest } from '../../patterns/request';
 import { PagedSelect, Select } from '../../patterns/select';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import {
+  plantIdQuery,
+  useMasterDataPlant,
+  useOnMasterDataPlantChange,
+} from '../../patterns/master-data-plant';
+import {
   emptyProcessFormValues,
   isSameProcessValues,
   processToFormValues,
@@ -104,7 +109,8 @@ export const ProcessMasterPane = () => {
   const isCreateOpen = searchParams.get('mode') === 'create';
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
-  const list = useProcessList(filters, paging);
+  const plant = useMasterDataPlant();
+  const list = useProcessList(filters, paging, plant.plantId, !plant.isChecking);
   const processes = list.data?.items ?? [];
   const detail = useProcessDetail(selectedId);
   const typeOptions = useProcessTypeOptions();
@@ -150,7 +156,7 @@ export const ProcessMasterPane = () => {
             'If-Match': requireIfMatch(headers),
           },
         },
-        body: toProcessUpdate(nextValues),
+        body: toProcessUpdate(nextValues, detail.data?.process.plantId ?? Number(plant.plantId)),
       }),
     etagPath: selectedId === null ? null : processDetailPath(selectedId),
     invalidateKeys: [processKeys.all],
@@ -214,6 +220,12 @@ export const ProcessMasterPane = () => {
       mode: null,
     });
   };
+
+  useOnMasterDataPlantChange(plant, () => {
+    if (isDirty) return;
+    setSelectedId(null);
+    updateParams({ q: null, page: null });
+  });
 
   const changeValues = (patch: Partial<ProcessFormValues>) => {
     setFormState((current) =>
@@ -376,6 +388,7 @@ export const ProcessMasterPane = () => {
       >
         <ProcessFilterBar
           filters={filters}
+          plantId={plant.plantId}
           typeOptions={typeOptions.data ?? []}
           onApplyFilters={applyFilters}
         />
@@ -451,6 +464,7 @@ export const ProcessMasterPane = () => {
 
       {isCreateOpen && (
         <ProcessCreateDialog
+          plantId={Number(plant.plantId)}
           typeOptions={typeOptions.data ?? []}
           onClose={() => updateParams({ mode: null })}
           onCreated={() => {
@@ -479,11 +493,17 @@ export const ProcessMasterPane = () => {
 
 interface ProcessFilterBarProps {
   filters: ProcessFilters;
+  plantId: string;
   typeOptions: { value: string; label: string }[];
   onApplyFilters: (filters: ProcessFilters) => void;
 }
 
-const ProcessFilterBar = ({ filters, typeOptions, onApplyFilters }: ProcessFilterBarProps) => {
+const ProcessFilterBar = ({
+  filters,
+  plantId,
+  typeOptions,
+  onApplyFilters,
+}: ProcessFilterBarProps) => {
   const { client } = useApiClient();
   const searchId = useId();
   const typeId = useId();
@@ -522,6 +542,7 @@ const ProcessFilterBar = ({ filters, typeOptions, onApplyFilters }: ProcessFilte
             'process-select',
             filters.activeState,
             filters.processTypeCode,
+            plantId,
           ]}
           fetchPage={async (q, page) => {
             const data = await runRequest(() =>
@@ -533,6 +554,7 @@ const ProcessFilterBar = ({ filters, typeOptions, onApplyFilters }: ProcessFilte
                     ...(filters.processTypeCode === ''
                       ? {}
                       : { processTypeCode: filters.processTypeCode }),
+                    ...plantIdQuery(plantId),
                     page,
                     size: PROCESS_SEARCH_PAGE_SIZE,
                   },
@@ -789,12 +811,18 @@ const ProcessEditDialog = ({
 };
 
 interface ProcessCreateDialogProps {
+  plantId: number;
   typeOptions: { value: string; label: string }[];
   onClose: () => void;
   onCreated: (saved: Process) => void;
 }
 
-const ProcessCreateDialog = ({ typeOptions, onClose, onCreated }: ProcessCreateDialogProps) => {
+const ProcessCreateDialog = ({
+  plantId,
+  typeOptions,
+  onClose,
+  onCreated,
+}: ProcessCreateDialogProps) => {
   const { client } = useApiClient();
   const codeId = useId();
   const nameId = useId();
@@ -810,7 +838,7 @@ const ProcessCreateDialog = ({ typeOptions, onClose, onCreated }: ProcessCreateD
     request: (nextValues, headers) =>
       client.POST('/mdm/processes', {
         params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
-        body: toProcessCreate(nextValues),
+        body: toProcessCreate(nextValues, plantId),
       }),
     etagPath: null,
     invalidateKeys: [processKeys.all],

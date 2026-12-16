@@ -9330,6 +9330,8 @@ export interface paths {
           isActive?: boolean;
           /** @description 공정 유형 코드(PROCESS_TYPE) — 주면 그 유형만 준다. 근거: omf-all-around#231 */
           processTypeCode?: string;
+          /** @description 공장 — 주면 그 공장 공정만 준다. 안 주면 전체. 사용자 결정 2026-12-16 */
+          plantId?: number;
           page?: number;
           size?: number;
         };
@@ -9365,7 +9367,7 @@ export interface paths {
     put?: never;
     /**
      * 공정 등록
-     * @description 공정 마스터는 MES 정본이라 여기서만 생긴다(REQ-PR-0026 — ERP 에서 오지 않는다). processCode 는 전역 유일 — 중복이면 400. 근거: W-06-01 §5-1 「공정 추가」 · 공유계약 A-1
+     * @description 공정 마스터는 MES 정본이라 여기서만 생긴다(REQ-PR-0026 — ERP 에서 오지 않는다). processCode 는 공장 안에서 유일 — 중복이면 400 UNIQUE_VIOLATION(uniqueScope = plantId · processCode). 근거: W-06-01 §5-1 「공정 추가」 · 공유계약 A-1
      */
     post: {
       parameters: {
@@ -54920,6 +54922,12 @@ export interface components {
       /** @example 사출 */
       processName: string;
       /**
+       * Format: int64
+       * @description 소속 공장. 공정은 공장 하나에 속한다. 사용자 결정 2026-12-16
+       * @example 1
+       */
+      plantId: number;
+      /**
        * @description 공정 베트남어 이름 — 베트남어 화면(POP 포함)이 processName 대신 보인다. 없으면 null 이고 화면은 processName 을 대신 보인다. 사용자 결정 2026-12-10
        * @example Ép phun
        */
@@ -54938,7 +54946,13 @@ export interface components {
     /** @description 공정 등록 요청. isActive 는 받지 않는다 — 등록은 항상 사용중으로 선다. 근거: W-06-01 §4-D·§5-1 「공정 추가」 */
     ProcessCreate: {
       /**
-       * @description uq — 전역 유일. 참조 건수가 0 일 때만 수정할 수 있다(공유계약 B-4) — 가부와 사유는 ProcessDetailResponse.editability 가 내린다
+       * Format: int64
+       * @description 등록 공장(필수). 사용자 결정 2026-12-16
+       * @example 1
+       */
+      plantId: number;
+      /**
+       * @description uq — 공장 안에서 유일(plantId · processCode). 두 공장이 같은 코드를 쓸 수 있다(사용자 결정 2026-12-16). 참조 건수가 0 일 때만 수정할 수 있다(공유계약 B-4) — 가부와 사유는 ProcessDetailResponse.editability 가 내린다
        * @example OP-INJ
        */
       processCode: string;
@@ -54958,7 +54972,13 @@ export interface components {
     /** @description 공정 수정 요청. isActive 는 별도 :deactivate·:activate. processCode 는 참조 건수 0 일 때만 바꿀 수 있다(공유계약 B-4) — 참조가 있으면 화면이 입력란을 잠그고 사유·건수를 표시한다(F-1). 낙관적 잠금은 공유계약 B-1. 근거: W-06-01 §4-D */
     ProcessUpdate: {
       /**
-       * @description uq — 전역 유일. 참조 건수가 0 일 때만 수정할 수 있다(공유계약 B-4) — 가부와 사유는 ProcessDetailResponse.editability 가 내린다
+       * Format: int64
+       * @description 공장(필수, PUT 전체 교체). 참조 0건일 때만 바꿀 수 있다 — 아니면 400 STATE_LOCKED field=plantId. 사용자 결정 2026-12-16
+       * @example 1
+       */
+      plantId: number;
+      /**
+       * @description uq — 공장 안에서 유일(plantId · processCode). 두 공장이 같은 코드를 쓸 수 있다(사용자 결정 2026-12-16). 참조 건수가 0 일 때만 수정할 수 있다(공유계약 B-4) — 가부와 사유는 ProcessDetailResponse.editability 가 내린다
        * @example OP-INJ
        */
       processCode: string;

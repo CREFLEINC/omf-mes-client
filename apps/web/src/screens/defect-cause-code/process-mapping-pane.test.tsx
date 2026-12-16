@@ -102,6 +102,8 @@ const renderMapping = (
   const { queryClient } = renderWithProviders(<DefectCauseCodeScreen tab="mapping" />, {
     fetch,
     route: `${ROUTE}${search}`,
+    session: null,
+    withSessionProvider: true,
   });
   return { requests, user: userEvent.setup(), queryClient };
 };

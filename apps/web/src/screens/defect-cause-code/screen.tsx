@@ -6,6 +6,7 @@ import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { useApiClient } from '../../patterns/api-context';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
 import { BoardFrame } from '../../patterns/board-frame';
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { PAGE_SIZES } from '../../patterns/page-nav';
 import { ListAddButton } from '../../patterns/po-board';
 import { CodeDetailEmpty, CodeDetailPane, type LinkedProcess } from './code-detail-pane';
@@ -325,16 +326,21 @@ const CodeMasterWorkspace = ({ kind }: { kind: CodeKind }) => {
     [rows, openChildren, openCode],
   );
   const linked = useLinkedProcesses(linkedIds);
-  const linkedCountOf = (id: number): number | null => linked.get(id)?.length ?? null;
   const allProcesses = useAllProcesses();
   const processById = useMemo(
     () => new Map((allProcesses.data?.items ?? []).map((process) => [process.processId, process])),
     [allProcesses.data],
   );
+  const inCurrentPlant = useCurrentPlantFilter();
+  const linkedInPlant = (id: number) =>
+    linked
+      .get(id)
+      ?.filter((mapping) => inCurrentPlant(processById.get(mapping.processId)?.plantId));
+  const linkedCountOf = (id: number): number | null => linkedInPlant(id)?.length ?? null;
   const openLinkedProcesses: LinkedProcess[] | null =
     openCode === null
       ? null
-      : (linked.get(openCode.id)?.map((mapping) => {
+      : (linkedInPlant(openCode.id)?.map((mapping) => {
           const process = processById.get(mapping.processId);
           return {
             processId: mapping.processId,

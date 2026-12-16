@@ -293,6 +293,7 @@ export const useLookupOptions = (): LookupResult => {
             value: String(item.processId),
             label: item.processName,
             isActive: item.isActive,
+            plantId: item.plantId,
           })) ?? EMPTY_ENTRIES,
         isError: processes.isError,
         isLoading: processes.isPending,

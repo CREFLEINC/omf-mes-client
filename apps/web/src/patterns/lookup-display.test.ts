@@ -50,6 +50,20 @@ describe('lookup 선택지', () => {
     ]);
   });
 
+  it('거르는 조건에서 빠진 항목은 감추되 이미 고른 값은 남긴다', () => {
+    const parts = { value: '1', label: '부품 사출', isActive: true, plantId: 11 };
+    const oa = { value: '2', label: 'OA 사출', isActive: true, plantId: 12 };
+    const inParts = (entry: { plantId?: number }) => entry.plantId === 11;
+
+    expect(selectableLookupOptions(source([parts, oa]), '', inParts)).toEqual([
+      { value: '1', label: '부품 사출' },
+    ]);
+    expect(selectableLookupOptions(source([parts, oa]), '2', inParts)).toEqual([
+      { value: '1', label: '부품 사출' },
+      { value: '2', label: 'OA 사출' },
+    ]);
+  });
+
   it.each([
     ['ready', '알 수 없음'],
     ['loading', '이름 불러오는 중'],

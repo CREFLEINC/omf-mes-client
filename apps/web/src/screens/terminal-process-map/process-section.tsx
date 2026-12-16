@@ -2,6 +2,7 @@ import { Button, Checkbox, EmptyState, Icon, Skeleton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
+import { inPlant } from '../../patterns/master-data-plant';
 import { addProcesses, removeProcess, setBundle, toggleFlag, type GridDraft } from './grid-draft';
 import { LoadErrorBanner } from './load-error-banner';
 import { lookupNote, processLabelOf, type ProcessLookupResult } from './lookups';
@@ -18,6 +19,7 @@ export interface ProcessSectionProps {
   processes: ProcessLookupResult;
   rowErrors: ReadonlyMap<number, string>;
   disabled: boolean;
+  plantId: number | null;
   required?: boolean;
   load: { isPending: boolean; error: unknown; onRetry: () => void };
 }
@@ -30,12 +32,14 @@ export const ProcessSection = ({
   processes,
   rowErrors,
   disabled,
+  plantId,
   required = false,
   load,
 }: ProcessSectionProps) => {
   const [pickerOpen, setPickerOpen] = useState(false);
   const addableProcesses = processes.entries.filter(
-    (entry) => !grid.some((row) => String(row.processId) === entry.value),
+    (entry) =>
+      inPlant(plantId)(entry) && !grid.some((row) => String(row.processId) === entry.value),
   );
   const loaded = !load.isPending && load.error === null;
   const nothingToAdd = addableProcesses.length === 0 && !processes.isLoading && !processes.isError;

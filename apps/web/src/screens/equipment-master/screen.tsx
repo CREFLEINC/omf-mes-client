@@ -7,7 +7,11 @@ import { useSearchParams } from 'react-router';
 
 import './layout.css';
 
-import { useMasterDataPlant, useOnMasterDataPlantChange } from '../../patterns/master-data-plant';
+import {
+  inPlant,
+  useMasterDataPlant,
+  useOnMasterDataPlantChange,
+} from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
@@ -1629,7 +1633,11 @@ export const EquipmentMasterScreen = () => {
           groupOptions={equipmentGroupOptions}
           processOptions={[
             { value: '', label: t.equipmentForm.processNone },
-            ...selectableOptions(lookups.sources.processes, equipmentValues.processId),
+            ...selectableOptions(
+              lookups.sources.processes,
+              equipmentValues.processId,
+              inPlant(equipmentDialog.plantId === '' ? null : Number(equipmentDialog.plantId)),
+            ),
           ]}
           hierarchy={equipmentDetail.data?.hierarchy ?? null}
           statusCode={equipmentDetail.data?.equipment.statusCode ?? null}

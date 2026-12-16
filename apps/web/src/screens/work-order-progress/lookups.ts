@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { masterName } from '../../patterns/master-name';
 import { runRequest } from '../../patterns/request';
 
@@ -18,7 +19,7 @@ export const NAME_UNKNOWN = messages.workOrderProgress.nameUnknown;
 export const LOOKUP_SIZE = 200;
 
 interface LookupPage {
-  entries: { value: string; label: string; optionLabel?: string }[];
+  entries: { value: string; label: string; optionLabel?: string; plantId?: number }[];
   total: number;
 }
 
@@ -135,6 +136,7 @@ export const useShiftLookup = (): NameLookup => {
 
 export const useProcessLookup = (): NameLookup => {
   const { client } = useApiClient();
+  const inCurrentPlant = useCurrentPlantFilter();
 
   const query = useQuery({
     queryKey: ['work-order-progress', 'processes'] as const,
@@ -149,11 +151,18 @@ export const useProcessLookup = (): NameLookup => {
         entries: data.items.map((process) => ({
           value: String(process.processId),
           label: process.processName,
+          plantId: process.plantId,
         })),
         total: data.page.total,
       };
     },
   });
 
-  return toLookup(query.data, query.isPending, query.isError);
+  const lookup = toLookup(query.data, query.isPending, query.isError);
+  return {
+    ...lookup,
+    options: (query.data?.entries ?? [])
+      .filter((entry) => inCurrentPlant(entry.plantId))
+      .map(({ value, label }) => ({ value, label })),
+  };
 };

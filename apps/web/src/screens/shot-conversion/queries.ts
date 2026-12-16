@@ -107,10 +107,17 @@ export const useProcessLookup = (): LookupResult =>
   useLookup(
     'processes',
     '/mdm/processes',
-    (row: { processId: number; processCode: string; processName: string; isActive: boolean }) => ({
+    (row: {
+      processId: number;
+      processCode: string;
+      processName: string;
+      isActive: boolean;
+      plantId?: number;
+    }) => ({
       value: String(row.processId),
       label: `${row.processCode} · ${row.processName}`,
       isActive: row.isActive,
+      plantId: row.plantId,
     }),
   );
 
