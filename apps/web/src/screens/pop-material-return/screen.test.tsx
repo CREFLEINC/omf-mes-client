@@ -30,7 +30,7 @@ const table = () => screen.getByRole('group', { name: t.pop.table.label });
 const submitButton = (lines: number) => screen.getByRole('button', { name: t.pop.submit(lines) });
 
 describe('P-01-03 반납 입고', () => {
-  it('US1-1 · SC-005 LOT 을 스캔하면 줄이 생기고 품목·LOT·반납 가능·적치 대기가 보이며, 수량은 빈칸이고 W/O 는 묻지도 보이지도 않는다', async () => {
+  it('US1-1 · SC-005 LOT 을 스캔하면 줄이 생기고 품목·LOT·반납 가능·적치 대기가 보이며, 수량 칸에는 남은 양이 들어 있고 W/O 는 묻지도 보이지도 않는다', async () => {
     const user = userEvent.setup();
     const { sent } = renderReturn();
 
@@ -45,12 +45,12 @@ describe('P-01-03 반납 입고', () => {
     expect(screen.queryByText(/생산창고의 적치 대기/)).toBeNull();
 
     expect((screen.getByRole('textbox', { name: t.pop.qtyLabel }) as HTMLInputElement).value).toBe(
-      '',
+      '100',
     );
     expect(
       screen.getByText(`${t.pop.leftHint('100 EA')}, ${t.pop.returnableHint('100 EA')}`),
     ).toBeTruthy();
-    expect(submitButton(1)).toHaveProperty('disabled', true);
+    expect(submitButton(1)).toHaveProperty('disabled', false);
 
     expect(screen.queryByText('WO-SYN-0010')).toBeNull();
     const fields = screen
@@ -222,7 +222,7 @@ describe('P-01-03 반납 입고', () => {
     expect(rows[0]?.getAttribute('aria-selected')).toBe('true');
   });
 
-  it('서버 #1361 실적으로 쓴 양을 뺀 남은 양은 칸 아래 안내로만 보이고 칸은 비어 있으며, 수량 검사는 허용 10% 를 더한 반납 가능 양으로 한다', async () => {
+  it('서버 #1361 실적으로 쓴 양을 뺀 남은 양이 칸에 기본으로 들어가고 첫 키가 덮어쓰며, 수량 검사는 허용 10% 를 더한 반납 가능 양으로 한다', async () => {
     const user = userEvent.setup();
     renderReturn({
       lookup: (lotNo) => jsonResponse(lookupOf({ lotNo, suggestedQty: 20, returnableQty: 30 })),
@@ -231,12 +231,13 @@ describe('P-01-03 반납 입고', () => {
     await scanLot(user, LOT_A);
 
     const qty = screen.getByRole('textbox', { name: t.pop.qtyLabel }) as HTMLInputElement;
-    expect(qty.value).toBe('');
+    expect(qty.value).toBe('20');
     expect(
       screen.getByText(`${t.pop.leftHint('20 EA')}, ${t.pop.returnableHint('30 EA')}`),
     ).toBeTruthy();
 
     await pressKeys(user, '25');
+    expect(qty.value).toBe('25');
     expect(screen.queryByText(t.pop.qtyOver('30 EA'))).toBeNull();
     expect(submitButton(1)).toHaveProperty('disabled', false);
 

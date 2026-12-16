@@ -14,11 +14,10 @@ import {
   PuInput,
   PuKeypad,
   PuNote,
-  applyKeypadKey,
 } from '../../patterns/pop-uniform';
 import { PuSearchBox } from '../../patterns/pop-uniform/search-box';
 import { toApiError } from '../../patterns/request';
-import { lineOf, qtyHintOf, type ReturnLine } from './lines';
+import { defaultQtyTextOf, lineOf, qtyHintOf, typeQtyKey, type ReturnLine } from './lines';
 import {
   useReturnLookup,
   useReturnWorkOrderLots,
@@ -56,6 +55,11 @@ export const processOf = (workOrder: ReturnWorkOrder): string =>
 
 type QtyProblem = 'range' | 'integer' | null;
 
+const defaultQtyOf = (lot: ReturnWorkOrderLot | undefined): string =>
+  lot === undefined
+    ? ''
+    : defaultQtyTextOf((lot.suggestedQty as number | undefined) ?? null, lot.returnableQty);
+
 const qtyProblemOf = (text: string, lot: ReturnWorkOrderLot | null): QtyProblem => {
   const qty = parseQtyInput(text);
   if (qty === null || lot === null) return null;
@@ -78,6 +82,7 @@ export const FindByWorkOrderDialog = ({
   const [lotId, setLotId] = useState<number | null>(null);
   const [autoLotId, setAutoLotId] = useState<number | null>(null);
   const [qtyText, setQtyText] = useState('');
+  const [qtyFresh, setQtyFresh] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
 
   const workOrders = useReturnWorkOrders(query, picked === null);
@@ -95,6 +100,8 @@ export const FindByWorkOrderDialog = ({
     if (initial !== null) {
       setAutoLotId(initial);
       setLotId(initial);
+      setQtyText(defaultQtyOf(lots.data.find((each) => each.lotId === initial)));
+      setQtyFresh(true);
     }
   }
 
@@ -197,7 +204,8 @@ export const FindByWorkOrderDialog = ({
                 autoLotId={autoLotId}
                 onPick={(next) => {
                   setLotId(next);
-                  setQtyText('');
+                  setQtyText(defaultQtyOf(lotList.find((each) => each.lotId === next)));
+                  setQtyFresh(true);
                   setAddError(null);
                 }}
               />
@@ -240,11 +248,15 @@ export const FindByWorkOrderDialog = ({
                       decimal={decimal}
                       disabled={lookup.isPending}
                       onKey={(key) => {
-                        setQtyText((current) => applyKeypadKey(current, key, { decimal }));
+                        setQtyText((current) =>
+                          typeQtyKey(current, key, { decimal, fresh: qtyFresh }),
+                        );
+                        setQtyFresh(false);
                         setAddError(null);
                       }}
                       onClearAll={() => {
                         setQtyText('');
+                        setQtyFresh(false);
                       }}
                     />
                   </div>

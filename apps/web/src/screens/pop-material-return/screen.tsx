@@ -23,7 +23,6 @@ import {
   PuScanField,
   PuScreen,
   PuSection,
-  applyKeypadKey,
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import { toApiError } from '../../patterns/request';
@@ -46,6 +45,7 @@ import {
   qtyProblemOf,
   removeLine,
   totalsOf,
+  typeQtyKey,
   type ReturnLine,
 } from './lines';
 import { useReceiveMaterialReturn } from './mutations';
@@ -155,6 +155,7 @@ const ReturnWork = () => {
   const scanRef = useRef<HTMLInputElement>(null);
   const [lines, setLines] = useState<ReturnLine[]>([]);
   const [selected, setSelected] = useState<number | null>(null);
+  const [freshLotId, setFreshLotId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [isFindOpen, setFindOpen] = useState(false);
@@ -212,7 +213,11 @@ const ReturnWork = () => {
     setNotice(null);
     lookup.mutate(lotNo, {
       onSuccess: (found) => {
-        putLine(lineOf(found));
+        const line = lineOf(found);
+        if (line.qtyText !== '' && !lines.some((each) => each.lotId === line.lotId)) {
+          setFreshLotId(line.lotId);
+        }
+        putLine(line);
       },
       onError: (cause) => {
         setError(lookupErrorOf(toApiError(cause), lotNo));
@@ -428,10 +433,17 @@ const ReturnWork = () => {
                 disabled={isBusy}
                 onKey={(key) => {
                   if (current === null) return;
-                  changeQty(applyKeypadKey(current.qtyText, key, { decimal }));
+                  changeQty(
+                    typeQtyKey(current.qtyText, key, {
+                      decimal,
+                      fresh: current.lotId === freshLotId,
+                    }),
+                  );
+                  setFreshLotId(null);
                 }}
                 onClearAll={() => {
                   changeQty('');
+                  setFreshLotId(null);
                 }}
               />
             </div>

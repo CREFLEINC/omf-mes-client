@@ -141,10 +141,10 @@ describe('P-01-03 W/O 로 찾기', () => {
     expect(rows[0]?.getAttribute('aria-selected')).toBe('true');
     expect(
       (within(dialog).getByRole('textbox', { name: t.findByWo.qty }) as HTMLInputElement).value,
-    ).toBe('');
+    ).toBe('300');
   });
 
-  it('서버 #1361 고른 LOT 의 수량 칸은 빈칸이고, 칸 아래에 남은 양 · 반납 가능 양이 보인다', async () => {
+  it('서버 #1361 고른 LOT 의 수량 칸에는 남은 양이 들어 있고 숫자판 첫 키가 덮어쓰며, 칸 아래에 남은 양 · 반납 가능 양이 보인다', async () => {
     const user = userEvent.setup();
     renderReturn({
       workOrders: () => WORK_ORDERS,
@@ -155,12 +155,14 @@ describe('P-01-03 W/O 로 찾기', () => {
     await user.click(await within(dialog).findByText('WO-SYN-0011'));
     await within(dialog).findByRole('group', { name: t.findByWo.lotTable.label });
 
-    expect(
-      (within(dialog).getByRole('textbox', { name: t.findByWo.qty }) as HTMLInputElement).value,
-    ).toBe('');
+    const qty = within(dialog).getByRole('textbox', { name: t.findByWo.qty }) as HTMLInputElement;
+    expect(qty.value).toBe('20');
     expect(
       within(dialog).getByText(`${t.pop.leftHint('20 EA')}, ${t.pop.returnableHint('30 EA')}`),
     ).toBeTruthy();
+
+    await pressKeys(user, '15');
+    expect(qty.value).toBe('15');
   });
 
   it('US4-3 미발행 LOT 이 여럿이면 자동으로 고르지 않는다', () => {
