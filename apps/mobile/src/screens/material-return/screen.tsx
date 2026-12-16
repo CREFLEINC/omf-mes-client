@@ -20,6 +20,7 @@ import { useWorkerSession } from '../../patterns/worker-session';
 import { FindByWorkOrder } from './find-by-wo';
 import { useLocationLookup, useReturnLookup, useSendReturn } from './queries';
 import {
+  defaultQtyInputOf,
   doneOf,
   locationLookupFailureOf,
   lookupMessageOf,
@@ -96,7 +97,7 @@ export const MaterialReturnScreen = () => {
   const toQty = (next: ReturnLot): void => {
     setLot(next);
     setLotError(null);
-    setQtyInput('');
+    setQtyInput(defaultQtyInputOf(next));
     setStep('qty');
     setPadOpen(true);
   };
@@ -467,6 +468,7 @@ export const MaterialReturnScreen = () => {
             setPadOpen(false);
           }}
           allowDecimal={lot?.uomCode !== 'EA'}
+          replaceOnFirstKey
         />
       ) : null}
     </div>

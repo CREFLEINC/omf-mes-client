@@ -62,6 +62,11 @@ export const qtyProblemOf = (text: string, lot: ReturnLot): QtyProblem | null =>
   return null;
 };
 
+export const defaultQtyInputOf = (lot: ReturnLot): string =>
+  lot.suggestedQty !== null && lot.suggestedQty > 0 && lot.suggestedQty <= lot.returnableQty
+    ? String(lot.suggestedQty)
+    : '';
+
 export const qtyReady = (text: string, lot: ReturnLot): boolean =>
   parseQty(text) !== null && qtyProblemOf(text, lot) === null;
 
