@@ -16,6 +16,7 @@ import { useItemNameSources } from './reference-options';
 import { useUomCodeOf, withUom } from './uoms';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { InfoTip } from '../../patterns/info-tip';
+import { locationOptionLabel } from '../../patterns/location-label';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { useSession } from '../../patterns/session';
@@ -502,7 +503,13 @@ const productSplitCells = (
     {
       key: 'location',
       label: ps.location,
-      value: ps.locationText(split.location.warehouseCode, split.location.locationCode),
+      value: ps.locationText(
+        split.location.warehouseCode,
+        locationOptionLabel({
+          locationCode: split.location.locationCode,
+          aliasName: split.location.locationAliasName,
+        }),
+      ),
     },
     {
       key: 'confirmed',

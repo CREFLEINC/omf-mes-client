@@ -235,7 +235,9 @@ export const useDestinationOptions = (locationId: number | null): UseQueryResult
   });
 };
 
-export const useLocationAliases = (codes: readonly string[]): ((code: string) => string) => {
+export const useLocationAliases = (
+  codes: readonly string[],
+): ((code: string, aliasName: string | null | undefined) => string) => {
   const { client } = useApiClient();
   const unique = [...new Set(codes)].sort();
   const results = useQueries({
@@ -253,7 +255,11 @@ export const useLocationAliases = (codes: readonly string[]): ((code: string) =>
     })),
   });
   const aliases = new Map(unique.map((code, index) => [code, results[index]?.data ?? '']));
-  return (code) => locationOptionLabel({ locationCode: code, aliasName: aliases.get(code) });
+  return (code, aliasName) =>
+    locationOptionLabel({
+      locationCode: code,
+      aliasName: aliasName === undefined ? aliases.get(code) : aliasName,
+    });
 };
 
 export const useUpdateRequest = (

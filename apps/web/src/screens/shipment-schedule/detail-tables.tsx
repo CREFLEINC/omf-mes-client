@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { CutHint } from '../../patterns/cut-hint';
 import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
+import { locationOptionLabel } from '../../patterns/location-label';
 import { formatQty } from '../../patterns/package-qty';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { OneLine } from '../../patterns/po-board';
@@ -200,7 +201,13 @@ export const LotsTable = ({ detail }: { detail: ShipmentRequestDetail }) => {
         <OneLine
           text={row.lot.portions
             .map((portion) => {
-              const place = portion.locationCode ?? portion.warehouseName;
+              const place =
+                portion.locationCode === null
+                  ? portion.warehouseName
+                  : locationOptionLabel({
+                      locationCode: portion.locationCode,
+                      aliasName: portion.locationAliasName,
+                    });
               return portion.locationSystemRoleCode === STAGING_ROLE
                 ? `${place} (${t.detail.staging})`
                 : place;

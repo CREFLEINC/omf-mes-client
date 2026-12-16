@@ -2,6 +2,7 @@ import { Chip } from '@crefle/web-ui';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import { locationOptionLabel } from '../../patterns/location-label';
 import { formatQty } from '../../patterns/package-qty';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import {
@@ -67,7 +68,12 @@ export const portionsText = (
         portion.warehouseName,
         stagingLabel !== undefined && portion.locationSystemRoleCode === 'PUTAWAY_STAGING'
           ? stagingLabel
-          : portion.locationCode,
+          : portion.locationCode === null
+            ? portion.locationCode
+            : locationOptionLabel({
+                locationCode: portion.locationCode,
+                aliasName: portion.locationAliasName,
+              }),
         uom === undefined || uom === ''
           ? formatQty(portion.qty)
           : `${formatQty(portion.qty)} ${uom}`,

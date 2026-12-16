@@ -719,6 +719,8 @@ export interface components {
       /** Format: int64 */
       locationId?: number | null;
       locationCode?: string | null;
+      /** @description 그 위치의 별칭(Location.aliasName) — 없으면 null. 화면은 「별칭 (위치코드)」로 보인다. 근거: 사용자 결정 2026-12-16 */
+      locationAliasName?: string | null;
       /** Format: int64 */
       targetRoutingOperationId?: number | null;
       targetOperationSeq?: number | null;

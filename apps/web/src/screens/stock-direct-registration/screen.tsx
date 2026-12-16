@@ -24,6 +24,7 @@ import {
 import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import { ItemSelect } from '../../patterns/item-select';
 import { ListTable } from '../../patterns/list-table';
+import { locationOptionLabel } from '../../patterns/location-label';
 import { useMasterDataPlant } from '../../patterns/master-data-plant';
 import { usePlantsAndOaCodes } from '../../patterns/oa-access';
 import { formatQty } from '../../patterns/package-qty';
@@ -115,7 +116,11 @@ export const oneLine = (text: string) => (
 
 export const placeOf = (row: Registration): string => {
   if (row.lotTypeCode === 'WIP') return row.targetProcessName ?? '—';
-  const parts = [row.warehouseName, row.locationCode].filter(
+  const location =
+    row.locationCode === null || row.locationCode === undefined
+      ? null
+      : locationOptionLabel({ locationCode: row.locationCode, aliasName: row.locationAliasName });
+  const parts = [row.warehouseName, location].filter(
     (part): part is string => part !== null && part !== undefined && part !== '',
   );
   return parts.length === 0 ? '—' : parts.join(' / ');

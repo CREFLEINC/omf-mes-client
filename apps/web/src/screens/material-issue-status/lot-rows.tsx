@@ -29,7 +29,7 @@ export const LotRows = ({
   picking: boolean;
   qtyColumn: number;
   columns: number;
-  locationText: (code: string) => string;
+  locationText: (code: string, aliasName: string | null | undefined) => string;
 }) => (
   <>
     {(line.lots ?? []).map((lot) => (
@@ -46,7 +46,7 @@ export const LotRows = ({
         <td>
           {lot.locationCode === undefined || lot.locationCode === null
             ? ''
-            : locationText(lot.locationCode)}
+            : locationText(lot.locationCode, lot.locationAliasName)}
         </td>
         {Array.from({ length: columns - 3 }, (_, index) => {
           const column = index + 3;
