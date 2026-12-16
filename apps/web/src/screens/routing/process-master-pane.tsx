@@ -336,7 +336,7 @@ export const ProcessMasterPane = () => {
       render: (process) => (
         <span className="defect-cause-row-actions">
           <Button
-            variant="outlined"
+            variant="text"
             size="sm"
             leadingIcon={
               <Icon name={process.isActive ? 'block' : 'restart_alt'} size={16} aria-hidden />
@@ -347,7 +347,7 @@ export const ProcessMasterPane = () => {
             {process.isActive ? messages.common.deactivate : t.actions.activateProcess}
           </Button>
           <Button
-            variant="outlined"
+            variant="text"
             size="sm"
             leadingIcon={<Icon name="edit" size={16} aria-hidden />}
             disabled={rowActionsLocked}
