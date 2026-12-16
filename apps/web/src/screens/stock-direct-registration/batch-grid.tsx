@@ -9,11 +9,31 @@ import {
   useState,
   type ClipboardEvent,
   type KeyboardEvent,
+  type MouseEvent,
 } from 'react';
 import { flushSync } from 'react-dom';
 
 import { formatQty, parseQtyInput } from '../../patterns/package-qty';
-import { BATCH_FIELDS, isBlankRow, type BatchField, type BatchRow } from './batch-rows';
+import {
+  BATCH_FIELDS,
+  cellsIn,
+  fillDownCells,
+  isBlankRow,
+  isGridPaste,
+  isSingleCell,
+  lastFilledIndex,
+  MAX_BATCH_LINES,
+  rangeHas,
+  rangeOf,
+  sameCells,
+  splitClipboard,
+  tileCells,
+  toClipboard,
+  type BatchField,
+  type BatchRow,
+  type CellPoint,
+  type CellRange,
+} from './batch-rows';
 import {
   SuggestList,
   isSuggestField,
@@ -110,12 +130,21 @@ interface RowProps {
   result: RowResult | undefined;
   lookup: RowLookup | undefined;
   suggest: RowSuggest | undefined;
+  selLeft: number;
+  selRight: number;
   onEdit: (key: string, field: BatchField, value: string) => void;
   onType: (index: number, field: SuggestField, value: string) => void;
   onFind: (index: number, field: SuggestField) => void;
   onFocusCell: (index: number, field: BatchField, value: string) => void;
   onBlurCell: (index: number, field: BatchField, value: string) => void;
   onPaste: (index: number, field: BatchField, event: ClipboardEvent<HTMLInputElement>) => void;
+  onCopy: (
+    index: number,
+    field: BatchField,
+    event: ClipboardEvent<HTMLInputElement>,
+    cut: boolean,
+  ) => void;
+  onMouseDownCell: (index: number, field: BatchField, event: MouseEvent<HTMLInputElement>) => void;
   onKeyDown: (index: number, field: BatchField, event: KeyboardEvent<HTMLInputElement>) => void;
   onRemove: (key: string) => void;
 }
@@ -127,12 +156,16 @@ const GridRow = memo(function GridRow({
   result,
   lookup,
   suggest,
+  selLeft,
+  selRight,
   onEdit,
   onType,
   onFind,
   onFocusCell,
   onBlurCell,
   onPaste,
+  onCopy,
+  onMouseDownCell,
   onKeyDown,
   onRemove,
 }: RowProps) {
@@ -143,14 +176,22 @@ const GridRow = memo(function GridRow({
   const input = (field: BatchField) => {
     const searchable = isSuggestField(field);
     const open = suggest !== undefined && suggest.field === field;
+    const column = BATCH_FIELDS.indexOf(field);
+    const selected = column >= selLeft && column <= selRight;
     return (
       <td
         key={field}
-        className={
-          errorFields.has(field) ? 'sdr-batch-cell sdr-batch-cell-error' : 'sdr-batch-cell'
-        }
+        className={[
+          'sdr-batch-cell',
+          errorFields.has(field) ? 'sdr-batch-cell-error' : '',
+          selected ? 'sdr-batch-cell-selected' : '',
+        ]
+          .filter(Boolean)
+          .join(' ')}
         data-kind={CELL_KIND[field]}
         data-searchable={searchable || undefined}
+        data-cell-row={index}
+        data-cell-field={column}
       >
         <input
           id={cellId(gridId, index, field)}
@@ -173,6 +214,9 @@ const GridRow = memo(function GridRow({
             if (searchable) onType(index, field, event.target.value);
           }}
           onPaste={(event) => onPaste(index, field, event)}
+          onCopy={(event) => onCopy(index, field, event, false)}
+          onCut={(event) => onCopy(index, field, event, true)}
+          onMouseDown={(event) => onMouseDownCell(index, field, event)}
           onKeyDown={(event) => onKeyDown(index, field, event)}
           onFocus={(event) => onFocusCell(index, field, event.target.value)}
           onBlur={(event) => onBlurCell(index, field, event.target.value)}
@@ -239,9 +283,33 @@ export interface BatchGridProps {
   warehouses: readonly Warehouse[];
   onEdit: (key: string, field: BatchField, value: string) => void;
   onCommitItem: (key: string, value: string) => void;
-  onPasteGrid: (at: { row: number; field: number }, text: string) => boolean;
+  onWriteCells: (at: CellPoint, cells: readonly (readonly string[])[]) => void;
   onRemove: (key: string) => void;
 }
+
+interface Selection {
+  anchor: CellPoint;
+  extent: CellPoint;
+}
+
+const LAST_FIELD = BATCH_FIELDS.length - 1;
+const DRAG_EDGE = 8;
+const DRAG_SCROLL_X = 60;
+const DRAG_SCROLL_MS = 50;
+
+const ARROW_STEP: Partial<Record<string, CellPoint>> = {
+  ArrowUp: { row: -1, field: 0 },
+  ArrowDown: { row: 1, field: 0 },
+  ArrowLeft: { row: 0, field: -1 },
+  ArrowRight: { row: 0, field: 1 },
+};
+
+const clampPoint = (point: CellPoint, rowCount: number): CellPoint => ({
+  row: Math.min(Math.max(point.row, 0), Math.max(0, rowCount - 1)),
+  field: Math.min(Math.max(point.field, 0), LAST_FIELD),
+});
+
+const samePoint = (a: CellPoint, b: CellPoint): boolean => a.row === b.row && a.field === b.field;
 
 const FALLBACK_ROW_HEIGHT = 28;
 const OVERSCAN_ROWS = 20;
@@ -282,7 +350,7 @@ export const BatchGrid = ({
   warehouses,
   onEdit,
   onCommitItem,
-  onPasteGrid,
+  onWriteCells,
   onRemove,
 }: BatchGridProps) => {
   const [suggest, setSuggest] = useState<OpenSuggest | null>(null);
@@ -304,8 +372,13 @@ export const BatchGrid = ({
   suggestRef.current = suggest;
   const optionsRef = useRef(result.options);
   optionsRef.current = result.options;
-  const parentRef = useRef({ onEdit, onCommitItem, onPasteGrid, onRemove });
-  parentRef.current = { onEdit, onCommitItem, onPasteGrid, onRemove };
+  const parentRef = useRef({ onEdit, onCommitItem, onWriteCells, onRemove });
+  parentRef.current = { onEdit, onCommitItem, onWriteCells, onRemove };
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const selectionRef = useRef(selection);
+  selectionRef.current = selection;
+  const extendingRef = useRef(false);
+  const stopDragRef = useRef<((finished: boolean) => void) | null>(null);
   const editRow = useCallback<BatchGridProps['onEdit']>(
     (...args) => parentRef.current.onEdit(...args),
     [],
@@ -365,6 +438,114 @@ export const BatchGrid = ({
     };
   }, [gridId, reveal]);
 
+  useEffect(() => () => stopDragRef.current?.(false), []);
+
+  const select = useCallback((anchor: CellPoint, extent: CellPoint) => {
+    setSelection((current) =>
+      current !== null && samePoint(current.anchor, anchor) && samePoint(current.extent, extent)
+        ? current
+        : { anchor, extent },
+    );
+  }, []);
+
+  const currentRange = useCallback((): CellRange | null => {
+    const current = selectionRef.current;
+    if (current === null) return null;
+    const count = rowsRef.current.length;
+    return rangeOf(clampPoint(current.anchor, count), clampPoint(current.extent, count));
+  }, []);
+
+  const rangeAt = useCallback(
+    (here: CellPoint): CellRange => {
+      const range = currentRange();
+      return range !== null && rangeHas(range, here) ? range : rangeOf(here, here);
+    },
+    [currentRange],
+  );
+
+  const focusExtent = useCallback(
+    (point: CellPoint) => {
+      const field = BATCH_FIELDS[point.field];
+      if (field === undefined) return;
+      extendingRef.current = true;
+      try {
+        focusCell(gridId, point.row, field);
+      } finally {
+        extendingRef.current = false;
+      }
+    },
+    [gridId],
+  );
+
+  const write = useCallback((at: CellPoint, cells: readonly (readonly string[])[]) => {
+    if (cells.length > 0) parentRef.current.onWriteCells(at, cells);
+  }, []);
+
+  const pointAt = useCallback((x: number, y: number): CellPoint | null => {
+    const scroller = scrollRef.current;
+    if (scroller === null || typeof document.elementFromPoint !== 'function') return null;
+    const box = scroller.getBoundingClientRect();
+    const headerHeight = scroller.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+    const left = box.left + scroller.clientLeft;
+    const top = box.top + scroller.clientTop + headerHeight;
+    const right = box.left + scroller.clientLeft + scroller.clientWidth - 1;
+    const bottom = box.top + scroller.clientTop + scroller.clientHeight - 1;
+    const cell = document
+      .elementFromPoint(Math.min(Math.max(x, left), right), Math.min(Math.max(y, top), bottom))
+      ?.closest<HTMLElement>('td[data-cell-row]');
+    if (cell === null || cell === undefined || !scroller.contains(cell)) return null;
+    return { row: Number(cell.dataset.cellRow), field: Number(cell.dataset.cellField) };
+  }, []);
+
+  const startDrag = useCallback(
+    (anchor: CellPoint) => {
+      stopDragRef.current?.(false);
+      const scroller = scrollRef.current;
+      if (scroller === null) return;
+      const pointer = { x: 0, y: 0, moved: false };
+      let extent = anchor;
+      const track = (): void => {
+        const point = pointAt(pointer.x, pointer.y);
+        if (point === null) return;
+        extent = point;
+        select(anchor, point);
+      };
+      const onMove = (event: globalThis.MouseEvent): void => {
+        pointer.x = event.clientX;
+        pointer.y = event.clientY;
+        pointer.moved = true;
+        track();
+      };
+      const timer = window.setInterval(() => {
+        if (!pointer.moved) return;
+        const box = scroller.getBoundingClientRect();
+        const headerBottom =
+          box.top + (scroller.querySelector('thead')?.getBoundingClientRect().height ?? 0);
+        const before = { top: scroller.scrollTop, left: scroller.scrollLeft };
+        if (pointer.y > box.bottom - DRAG_EDGE) scroller.scrollTop += rowHeightRef.current;
+        else if (pointer.y < headerBottom) scroller.scrollTop -= rowHeightRef.current;
+        if (pointer.x > box.right - DRAG_EDGE) scroller.scrollLeft += DRAG_SCROLL_X;
+        else if (pointer.x < box.left + DRAG_EDGE) scroller.scrollLeft -= DRAG_SCROLL_X;
+        if (scroller.scrollTop !== before.top || scroller.scrollLeft !== before.left) track();
+      }, DRAG_SCROLL_MS);
+      const stop = (finished: boolean): void => {
+        window.clearInterval(timer);
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+        stopDragRef.current = null;
+        const active = document.activeElement;
+        if (finished && !(active instanceof HTMLInputElement && scroller.contains(active))) {
+          focusExtent(extent);
+        }
+      };
+      const onUp = (): void => stop(true);
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+      stopDragRef.current = stop;
+    },
+    [focusExtent, pointAt, select],
+  );
+
   const viewRows = view.height > 0 ? Math.ceil(view.height / rowHeight) : FALLBACK_VIEW_ROWS;
   const firstVisible = Math.floor(view.top / rowHeight);
   const start = Math.max(0, Math.min(firstVisible - OVERSCAN_ROWS, rows.length - viewRows));
@@ -397,10 +578,33 @@ export const BatchGrid = ({
     [gridId, openSuggest],
   );
 
-  const handleFocus = useCallback((index: number, field: BatchField, value: string) => {
-    const row = rowsRef.current[index];
-    if (field === 'itemCode' && row !== undefined) committed.current.set(row.key, value.trim());
-  }, []);
+  const handleFocus = useCallback(
+    (index: number, field: BatchField, value: string) => {
+      const row = rowsRef.current[index];
+      if (field === 'itemCode' && row !== undefined) committed.current.set(row.key, value.trim());
+      if (extendingRef.current || stopDragRef.current !== null) return;
+      const here = { row: index, field: BATCH_FIELDS.indexOf(field) };
+      select(here, here);
+    },
+    [select],
+  );
+
+  const handleMouseDown = useCallback(
+    (index: number, field: BatchField, event: MouseEvent<HTMLInputElement>) => {
+      if (event.button !== 0) return;
+      const here = { row: index, field: BATCH_FIELDS.indexOf(field) };
+      if (event.shiftKey) {
+        event.preventDefault();
+        const current = selectionRef.current;
+        select(current === null ? here : clampPoint(current.anchor, rowsRef.current.length), here);
+        focusExtent(here);
+        return;
+      }
+      select(here, here);
+      startDrag(here);
+    },
+    [focusExtent, select, startDrag],
+  );
 
   const handleBlur = useCallback(
     (index: number, field: BatchField, value: string) => {
@@ -464,11 +668,54 @@ export const BatchGrid = ({
   const handlePaste = useCallback(
     (index: number, field: BatchField, event: ClipboardEvent<HTMLInputElement>) => {
       const text = event.clipboardData.getData('text/plain');
-      if (parentRef.current.onPasteGrid({ row: index, field: BATCH_FIELDS.indexOf(field) }, text)) {
-        event.preventDefault();
-      }
+      const range = rangeAt({ row: index, field: BATCH_FIELDS.indexOf(field) });
+      if (isSingleCell(range) && !isGridPaste(text)) return;
+      const cells = tileCells(splitClipboard(text), range);
+      if (cells.length === 0) return;
+      event.preventDefault();
+      const at = { row: range.top, field: range.left };
+      write(at, cells);
+      const width = Math.max(1, ...cells.map((values) => values.length));
+      select(at, {
+        row: Math.min(at.row + cells.length - 1, MAX_BATCH_LINES - 1),
+        field: Math.min(at.field + width - 1, LAST_FIELD),
+      });
     },
-    [],
+    [rangeAt, select, write],
+  );
+
+  const handleCopy = useCallback(
+    (index: number, field: BatchField, event: ClipboardEvent<HTMLInputElement>, cut: boolean) => {
+      const range = rangeAt({ row: index, field: BATCH_FIELDS.indexOf(field) });
+      if (isSingleCell(range)) return;
+      event.preventDefault();
+      event.clipboardData.setData('text/plain', toClipboard(cellsIn(rowsRef.current, range)));
+      if (cut) write({ row: range.top, field: range.left }, sameCells(range, ''));
+    },
+    [rangeAt, write],
+  );
+
+  const extend = useCallback(
+    (here: CellPoint, step: CellPoint, toEdge: boolean) => {
+      const current = selectionRef.current;
+      const range = currentRange();
+      const kept = current !== null && range !== null && rangeHas(range, here);
+      const count = rowsRef.current.length;
+      const anchor = kept ? clampPoint(current.anchor, count) : here;
+      const from = kept ? clampPoint(current.extent, count) : here;
+      let { row, field } = { row: from.row + step.row, field: from.field + step.field };
+      if (toEdge) {
+        const last = lastFilledIndex(rowsRef.current);
+        if (step.row > 0) row = from.row < last ? last : count - 1;
+        if (step.row < 0) row = 0;
+        if (step.field > 0) field = LAST_FIELD;
+        if (step.field < 0) field = 0;
+      }
+      const extent = clampPoint({ row, field }, count);
+      select(anchor, extent);
+      focusExtent(extent);
+    },
+    [currentRange, focusExtent, select],
   );
 
   const handleKeyDown = useCallback(
@@ -476,10 +723,45 @@ export const BatchGrid = ({
       if (event.nativeEvent.isComposing) return;
       if (handleSuggestKey(index, field, event)) return;
       const column = BATCH_FIELDS.indexOf(field);
+      const here = { row: index, field: column };
       const input = event.currentTarget;
       const atStart = input.selectionStart === 0 && input.selectionEnd === 0;
       const atEnd =
         input.selectionStart === input.value.length && input.selectionEnd === input.value.length;
+      const wholeText =
+        input.value === '' ||
+        (input.selectionStart === 0 && input.selectionEnd === input.value.length);
+      const range = rangeAt(here);
+      const multi = !isSingleCell(range);
+      const mod = event.ctrlKey || event.metaKey;
+      const step = ARROW_STEP[event.key];
+      if (step !== undefined && event.shiftKey && !event.altKey) {
+        if (step.field !== 0 && !multi && !mod && !wholeText) return;
+        event.preventDefault();
+        extend(here, step, mod);
+        return;
+      }
+      if (mod && event.key === 'Enter') {
+        event.preventDefault();
+        if (multi) write({ row: range.top, field: range.left }, sameCells(range, input.value));
+        return;
+      }
+      if (mod && !event.shiftKey && !event.altKey && event.code === 'KeyD') {
+        event.preventDefault();
+        const fill = fillDownCells(rowsRef.current, range);
+        if (fill !== null) write(fill.at, fill.cells);
+        return;
+      }
+      if (multi && event.key === 'Delete') {
+        event.preventDefault();
+        write({ row: range.top, field: range.left }, sameCells(range, ''));
+        return;
+      }
+      if (multi && event.key === 'Escape') {
+        event.preventDefault();
+        select(here, here);
+        return;
+      }
       const move = (row: number, next: number): void => {
         const nextField = BATCH_FIELDS[next];
         if (nextField === undefined) return;
@@ -505,8 +787,17 @@ export const BatchGrid = ({
           break;
       }
     },
-    [gridId, handleSuggestKey],
+    [extend, gridId, handleSuggestKey, rangeAt, select, write],
   );
+
+  const highlight = (() => {
+    if (selection === null) return null;
+    const range = rangeOf(
+      clampPoint(selection.anchor, rows.length),
+      clampPoint(selection.extent, rows.length),
+    );
+    return isSingleCell(range) ? null : range;
+  })();
 
   return (
     <div className="sdr-batch-grid-scroll" ref={scrollRef}>
@@ -553,6 +844,8 @@ export const BatchGrid = ({
           {start > 0 && <SpacerRow height={start * rowHeight} />}
           {rows.slice(start, end).map((row, offset) => {
             const index = start + offset;
+            const inRange =
+              highlight !== null && index >= highlight.top && index <= highlight.bottom;
             return (
               <GridRow
                 key={row.key}
@@ -566,12 +859,16 @@ export const BatchGrid = ({
                     ? { field: suggest.field, listId, active: suggest.active }
                     : undefined
                 }
+                selLeft={inRange ? highlight.left : -1}
+                selRight={inRange ? highlight.right : -1}
                 onEdit={editRow}
                 onType={openSuggest}
                 onFind={handleFind}
                 onFocusCell={handleFocus}
                 onBlurCell={handleBlur}
                 onPaste={handlePaste}
+                onCopy={handleCopy}
+                onMouseDownCell={handleMouseDown}
                 onKeyDown={handleKeyDown}
                 onRemove={removeRow}
               />

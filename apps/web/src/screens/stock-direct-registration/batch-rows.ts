@@ -185,6 +185,90 @@ export const pasteInto = (
   return { rows: next, dropped };
 };
 
+export interface CellPoint {
+  row: number;
+  field: number;
+}
+
+export interface CellRange {
+  top: number;
+  left: number;
+  bottom: number;
+  right: number;
+}
+
+export const rangeOf = (from: CellPoint, to: CellPoint): CellRange => ({
+  top: Math.min(from.row, to.row),
+  left: Math.min(from.field, to.field),
+  bottom: Math.max(from.row, to.row),
+  right: Math.max(from.field, to.field),
+});
+
+export const isSingleCell = (range: CellRange): boolean =>
+  range.top === range.bottom && range.left === range.right;
+
+export const rangeHas = (range: CellRange, point: CellPoint): boolean =>
+  point.row >= range.top &&
+  point.row <= range.bottom &&
+  point.field >= range.left &&
+  point.field <= range.right;
+
+export const tileCells = (cells: readonly (readonly string[])[], range: CellRange): string[][] => {
+  const blockHeight = cells.length;
+  const blockWidth = Math.max(0, ...cells.map((values) => values.length));
+  const height = range.bottom - range.top + 1;
+  const width = range.right - range.left + 1;
+  if (
+    blockHeight === 0 ||
+    blockWidth === 0 ||
+    height % blockHeight !== 0 ||
+    width % blockWidth !== 0
+  ) {
+    return cells.map((values) => [...values]);
+  }
+  return Array.from({ length: height }, (_, row) =>
+    Array.from(
+      { length: width },
+      (_, column) => cells[row % blockHeight]?.[column % blockWidth] ?? '',
+    ),
+  );
+};
+
+export const sameCells = (range: CellRange, value: string): string[][] =>
+  Array.from({ length: range.bottom - range.top + 1 }, () =>
+    Array.from({ length: range.right - range.left + 1 }, () => value),
+  );
+
+export const cellsIn = (rows: readonly BatchValues[], range: CellRange): string[][] =>
+  rows
+    .slice(range.top, range.bottom + 1)
+    .map((row) => BATCH_FIELDS.slice(range.left, range.right + 1).map((field) => row[field]));
+
+export const toClipboard = (cells: readonly (readonly string[])[]): string =>
+  cells.map((values) => values.join('\t')).join('\n');
+
+export const fillDownCells = (
+  rows: readonly BatchValues[],
+  range: CellRange,
+): { at: CellPoint; cells: string[][] } | null => {
+  const fromAbove = range.top === range.bottom;
+  const source = rows[fromAbove ? range.top - 1 : range.top];
+  if (source === undefined) return null;
+  const values = BATCH_FIELDS.slice(range.left, range.right + 1).map((field) => source[field]);
+  const first = fromAbove ? range.top : range.top + 1;
+  return {
+    at: { row: first, field: range.left },
+    cells: Array.from({ length: range.bottom - first + 1 }, () => [...values]),
+  };
+};
+
+export const lastFilledIndex = (rows: readonly BatchValues[]): number => {
+  for (let index = rows.length - 1; index >= 0; index -= 1) {
+    if (!isBlankRow(rows[index] as BatchValues)) return index;
+  }
+  return -1;
+};
+
 export const appendRows = (
   rows: readonly BatchRow[],
   values: readonly BatchValues[],

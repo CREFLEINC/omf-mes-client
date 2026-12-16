@@ -276,6 +276,102 @@ describe('재고 직접 등록 표 입력', () => {
   });
 });
 
+describe('재고 직접 등록 표 범위 입력', () => {
+  afterEach(() => globalThis.localStorage.clear());
+
+  const pasteItems = async (user: User): Promise<void> => {
+    await user.click(cell(1, b.columns.itemCode));
+    await user.paste('RM-SYN-01\r\nRM-SYN-02\r\nRM-SYN-03\r\n');
+  };
+
+  const shiftClick = async (user: User, target: HTMLElement): Promise<void> => {
+    await user.keyboard('{Shift>}');
+    await user.click(target);
+    await user.keyboard('{/Shift}');
+  };
+
+  it('여러 칸을 고르고 값 하나를 붙여 넣으면 고른 칸 모두에 들어간다', async () => {
+    const user = renderScreen();
+    await openEntry(user);
+    await pasteItems(user);
+
+    await user.click(cell(1, b.columns.warehouseCode));
+    await shiftClick(user, cell(3, b.columns.warehouseCode));
+    await user.paste('WH-RM\r\n');
+
+    expect(cell(1, b.columns.warehouseCode)).toHaveValue('WH-RM');
+    expect(cell(2, b.columns.warehouseCode)).toHaveValue('WH-RM');
+    expect(cell(3, b.columns.warehouseCode)).toHaveValue('WH-RM');
+    expect(cell(4, b.columns.warehouseCode)).toHaveValue('');
+    expect(cell(1, b.columns.itemCode)).toHaveValue('RM-SYN-01');
+  });
+
+  it('Shift+방향키로 넓힌 칸에 Ctrl+Enter 를 누르면 입력한 값을 모두 채우고, Delete 는 모두 지운다', async () => {
+    const user = renderScreen();
+    await openEntry(user);
+    await pasteItems(user);
+
+    await user.click(cell(1, b.columns.quantity));
+    await user.keyboard('{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
+    expect(cell(3, b.columns.quantity)).toHaveFocus();
+    await user.keyboard('100{Control>}{Enter}{/Control}');
+
+    expect(cell(1, b.columns.quantity)).toHaveValue('100');
+    expect(cell(2, b.columns.quantity)).toHaveValue('100');
+    expect(cell(3, b.columns.quantity)).toHaveValue('100');
+    expect(cell(3, b.columns.quantity)).toHaveFocus();
+
+    await user.keyboard('{Delete}');
+    expect(cell(1, b.columns.quantity)).toHaveValue('');
+    expect(cell(3, b.columns.quantity)).toHaveValue('');
+    expect(cell(1, b.columns.itemCode)).toHaveValue('RM-SYN-01');
+  });
+
+  it('Ctrl+D 는 고른 칸의 맨 윗줄 값을 아래로 채운다', async () => {
+    const user = renderScreen();
+    await openEntry(user);
+    await pasteItems(user);
+
+    await user.click(cell(1, b.columns.remarks));
+    await user.keyboard('기초 재고');
+    await shiftClick(user, cell(3, b.columns.remarks));
+    await user.keyboard('{Control>}d{/Control}');
+
+    expect(cell(2, b.columns.remarks)).toHaveValue('기초 재고');
+    expect(cell(3, b.columns.remarks)).toHaveValue('기초 재고');
+  });
+
+  it('고른 칸을 복사하면 엑셀에 붙일 수 있는 글로 나가고, 잘라내면 칸이 비워진다', async () => {
+    const user = renderScreen();
+    await openEntry(user);
+    await pasteItems(user);
+
+    await user.click(cell(1, b.columns.itemCode));
+    await user.keyboard('{Shift>}{ArrowDown}{/Shift}');
+    const copied = await user.copy();
+    expect(copied?.getData('text/plain')).toBe('RM-SYN-01\nRM-SYN-02');
+    expect(cell(1, b.columns.itemCode)).toHaveValue('RM-SYN-01');
+
+    const cut = await user.cut();
+    expect(cut?.getData('text/plain')).toBe('RM-SYN-01\nRM-SYN-02');
+    expect(cell(1, b.columns.itemCode)).toHaveValue('');
+    expect(cell(2, b.columns.itemCode)).toHaveValue('');
+    expect(cell(3, b.columns.itemCode)).toHaveValue('RM-SYN-03');
+  });
+
+  it('한 칸만 고른 채 값 하나를 붙여 넣으면 그 칸 글자 사이에 들어간다', async () => {
+    const user = renderScreen();
+    await openEntry(user);
+
+    const remarks = cell(1, b.columns.remarks);
+    await user.click(remarks);
+    await user.keyboard('기초');
+    await user.paste(' 재고');
+    expect(remarks).toHaveValue('기초 재고');
+    expect(cell(2, b.columns.remarks)).toHaveValue('');
+  });
+});
+
 describe('묶음 결재 창', () => {
   afterEach(() => globalThis.localStorage.clear());
 

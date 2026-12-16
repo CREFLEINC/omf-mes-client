@@ -4,8 +4,15 @@ import {
   BATCH_FIELDS,
   MAX_BATCH_LINES,
   appendRows,
+  cellsIn,
   checkRow,
+  fillDownCells,
   filledRows,
+  lastFilledIndex,
+  rangeOf,
+  sameCells,
+  tileCells,
+  toClipboard,
   isGridPaste,
   newRow,
   parseLotType,
@@ -224,5 +231,81 @@ describe('splitByDefaultLot', () => {
     const unchosen = row();
     expect(splitByDefaultLot(unchosen, semi)).toEqual([unchosen]);
     expect(splitByDefaultLot(row({ lotTypeCode: '자재' }), semi)).toHaveLength(9);
+  });
+});
+
+describe('칸 범위', () => {
+  const range = rangeOf({ row: 3, field: 2 }, { row: 0, field: 1 });
+
+  it('두 꼭짓점을 어느 쪽에서 잡아도 같은 범위다', () => {
+    expect(range).toEqual({ top: 0, left: 1, bottom: 3, right: 2 });
+  });
+
+  it('범위가 붙여 넣는 묶음의 배수면 묶음을 되풀이해 채우고, 아니면 묶음 그대로 둔다', () => {
+    expect(tileCells([['WH11']], range)).toEqual([
+      ['WH11', 'WH11'],
+      ['WH11', 'WH11'],
+      ['WH11', 'WH11'],
+      ['WH11', 'WH11'],
+    ]);
+    expect(tileCells([['A'], ['B']], range)).toEqual([
+      ['A', 'A'],
+      ['B', 'B'],
+      ['A', 'A'],
+      ['B', 'B'],
+    ]);
+    expect(tileCells([['A'], ['B'], ['C']], range)).toEqual([['A'], ['B'], ['C']]);
+    expect(tileCells([], range)).toEqual([]);
+  });
+
+  it('같은 값 채우기 · 지우기는 범위 크기만큼 만든다', () => {
+    expect(sameCells({ top: 1, left: 0, bottom: 2, right: 2 }, '')).toEqual([
+      ['', '', ''],
+      ['', '', ''],
+    ]);
+  });
+
+  it('고른 칸을 탭 · 줄바꿈으로 엮어 엑셀에 붙일 수 있게 한다', () => {
+    const rows = [
+      newRow({ itemCode: 'RM-1', warehouseCode: 'WH11' }),
+      newRow({ itemCode: 'RM-2', warehouseCode: 'WH12' }),
+    ];
+    const cells = cellsIn(rows, rangeOf({ row: 0, field: 0 }, { row: 1, field: 2 }));
+    expect(cells).toEqual([
+      ['RM-1', '', 'WH11'],
+      ['RM-2', '', 'WH12'],
+    ]);
+    expect(toClipboard(cells)).toBe('RM-1\t\tWH11\nRM-2\t\tWH12');
+  });
+
+  it('아래로 채우기는 범위 맨 윗줄을 아랫줄에 쓰고, 한 칸이면 바로 윗줄 값을 가져온다', () => {
+    const rows = [
+      newRow({ warehouseCode: 'WH11', locationCode: 'A' }),
+      newRow({ warehouseCode: 'WH12' }),
+      newRow(),
+    ];
+    const warehouse = BATCH_FIELDS.indexOf('warehouseCode');
+    expect(
+      fillDownCells(rows, rangeOf({ row: 0, field: warehouse }, { row: 2, field: warehouse + 1 })),
+    ).toEqual({
+      at: { row: 1, field: warehouse },
+      cells: [
+        ['WH11', 'A'],
+        ['WH11', 'A'],
+      ],
+    });
+    expect(
+      fillDownCells(rows, rangeOf({ row: 1, field: warehouse }, { row: 1, field: warehouse })),
+    ).toEqual({ at: { row: 1, field: warehouse }, cells: [['WH11']] });
+    expect(
+      fillDownCells(rows, rangeOf({ row: 0, field: warehouse }, { row: 0, field: warehouse })),
+    ).toBeNull();
+  });
+
+  it('마지막으로 채운 줄을 찾는다', () => {
+    expect(lastFilledIndex([newRow({ itemCode: 'A' }), newRow({ itemCode: 'B' }), newRow()])).toBe(
+      1,
+    );
+    expect(lastFilledIndex([newRow()])).toBe(-1);
   });
 });
