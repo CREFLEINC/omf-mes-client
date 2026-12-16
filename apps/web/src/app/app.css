@@ -5752,7 +5752,7 @@ dialog.routing-history-dialog {
 
 .work-order-progress-tl {
   --work-order-progress-index: 2.5rem;
-  --work-order-progress-item: 13rem;
+  --work-order-progress-item: 16rem;
   --work-order-progress-process: 3.5rem;
   --work-order-progress-shift: 5.25rem;
   --work-order-progress-status: 4rem;
@@ -5870,6 +5870,11 @@ dialog.routing-history-dialog {
   justify-items: start;
   font-size: 13px;
   line-height: 17px;
+}
+
+.work-order-progress-tl-item > * {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .work-order-progress-tl tr > .work-order-progress-tl-track {
