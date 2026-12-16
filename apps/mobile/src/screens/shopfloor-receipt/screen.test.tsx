@@ -635,7 +635,7 @@ describe('생산창고 입고 화면', () => {
       expect(screen.queryByRole('button', { name: `${ISSUE_NO} 수령` })).toBeNull();
     });
 
-    it('도착 위치 없이 작업지시로 바로 나간 출고도 함께 보이고, 다른 창고로 가는 출고는 뺀다', async () => {
+    it('이 단말 창고로 오는 출고만 묻고, 도착 위치 없이 작업지시로 바로 나간 출고는 보이지 않는다', async () => {
       token.value = tokenFor(55);
       const asked: URLSearchParams[] = [];
       mount({ extra: [terminalRoute(51), waitingRoute(asked)] });
@@ -645,8 +645,9 @@ describe('생산창고 입고 화면', () => {
         .getAllByRole('button', { name: /수령$/ })
         .map((button) => button.getAttribute('aria-label'));
 
-      expect(rows).toEqual(['GI-2026-000501 수령', `${ISSUE_NO} 수령`]);
-      expect(screen.queryByRole('button', { name: 'GI-2026-000502 수령' })).toBeNull();
+      expect(rows).toEqual([`${ISSUE_NO} 수령`]);
+      expect(asked.length).toBeGreaterThan(0);
+      expect(asked.every((query) => query.get('destinationWarehouseId') === '51')).toBe(true);
     });
 
     it('창고가 없는 단말이면 받을 출고를 묻지 않는다', async () => {
