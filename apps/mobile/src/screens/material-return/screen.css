@@ -6,12 +6,6 @@
   padding: var(--space-4);
 }
 
-.mreturn .task-header__caption dd {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .mreturn__head-lot {
   display: flex;
   align-items: center;
