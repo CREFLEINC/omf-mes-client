@@ -304,7 +304,7 @@ export const lookupKeys = {
   routingsAll: ['inspection-standard-routings'] as const,
   routings: (itemId: number) => ['inspection-standard-routings', itemId] as const,
   uoms: ['inspection-standard-uoms'] as const,
-  equipments: ['inspection-standard-equipments'] as const,
+  equipment: (equipmentId: number) => ['inspection-standard-equipment', equipmentId] as const,
   codeValues: (codeGroupCode: string) =>
     ['inspection-standard-code-values', codeGroupCode] as const,
 };
@@ -330,33 +330,6 @@ export const useUomOptions = (excludeCodes?: ReadonlySet<string>): LookupResult 
     truncated: data !== undefined && isTruncated(data.page, data.items.length),
     isError: uoms.isError,
     isLoading: uoms.isPending,
-  };
-};
-
-export const useEquipmentOptions = (typeCodes: ReadonlySet<string> | null = null): LookupResult => {
-  const { client } = useApiClient();
-
-  const equipments = useQuery({
-    queryKey: lookupKeys.equipments,
-    queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/equipments', { params: { query: { includeInactive: true } } }),
-      ),
-  });
-
-  const data = equipments.data;
-
-  return {
-    entries:
-      data?.items.map((equipment) => ({
-        value: String(equipment.equipmentId),
-        label: equipment.equipmentName,
-        isActive:
-          equipment.isActive && (typeCodes === null || typeCodes.has(equipment.equipmentTypeCode)),
-      })) ?? EMPTY_ENTRIES,
-    truncated: data !== undefined && isTruncated(data.page, data.items.length),
-    isError: equipments.isError,
-    isLoading: equipments.isPending,
   };
 };
 
@@ -399,6 +372,39 @@ const isNotFound = (error: unknown): boolean => {
   const apiError = toApiError(error);
 
   return apiError.kind === 'http' && apiError.status === 404;
+};
+
+export const useEquipmentNames = (equipmentIds: readonly number[]): LookupResult => {
+  const { client } = useApiClient();
+  const ids = [...new Set(equipmentIds)];
+
+  const results = useQueries({
+    queries: ids.map((equipmentId) => ({
+      queryKey: lookupKeys.equipment(equipmentId),
+      staleTime: 5 * 60_000,
+      queryFn: () =>
+        runRequest(() =>
+          client.GET('/mdm/equipments/{equipmentId}', { params: { path: { equipmentId } } }),
+        ),
+    })),
+  });
+
+  return {
+    entries: results.flatMap((result) =>
+      result.data === undefined
+        ? []
+        : [
+            {
+              value: String(result.data.equipment.equipmentId),
+              label: result.data.equipment.equipmentName,
+              isActive: result.data.equipment.isActive,
+            },
+          ],
+    ),
+    truncated: false,
+    isError: results.some((result) => result.isError && !isNotFound(result.error)),
+    isLoading: results.some((result) => result.isPending),
+  };
 };
 
 export const useItemOptions = (selectedItemId: number | null): LookupResult => {

@@ -75,8 +75,6 @@ export const DATA_TYPE_CODE_GROUP = 'INSPECTION_ITEM_SPEC_DATA_TYPE';
 
 export const INSPECTION_METHOD_CODE_GROUP = 'INSPECTION_ITEM_SPEC_METHOD';
 
-export const INSTRUMENT_TYPE_CODE_GROUP = 'INSTRUMENT_TYPE';
-
 export const PACKAGING_UOM_CODES: ReadonlySet<string> = new Set(['BAG', 'BOX', 'PLT']);
 
 export const inspectionTypeLabel = (code: string): string =>

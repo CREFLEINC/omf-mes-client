@@ -7,7 +7,12 @@ import { FieldLabel } from './field-label';
 import { ListEmpty } from '../../patterns/list-empty';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { resolveVersionStatus } from './plan-version-status';
-import { useInspectionItemSpecs, useInspectionPlanVersionDetail } from './queries';
+import { lookupDisplayLabel } from '../../patterns/lookup-display';
+import {
+  useEquipmentNames,
+  useInspectionItemSpecs,
+  useInspectionPlanVersionDetail,
+} from './queries';
 import type { InspectionPlanVersion } from './types';
 import {
   compareItems,
@@ -32,7 +37,7 @@ export interface VersionCompareDialogProps {
   versions: InspectionPlanVersion[];
   initialBaseId: number;
   initialTargetId: number;
-  labels: CompareLabels;
+  labels: Omit<CompareLabels, 'equipment'>;
   onClose: () => void;
 }
 
@@ -53,6 +58,17 @@ export const VersionCompareDialog = ({
   const targetDetail = useInspectionPlanVersionDetail(targetId);
   const baseItems = useInspectionItemSpecs(baseId);
   const targetItems = useInspectionItemSpecs(targetId);
+  const equipmentNames = useEquipmentNames(
+    [...(baseItems.data?.items ?? []), ...(targetItems.data?.items ?? [])].flatMap((spec) =>
+      spec.defaultInspectionEquipmentId === null || spec.defaultInspectionEquipmentId === undefined
+        ? []
+        : [spec.defaultInspectionEquipmentId],
+    ),
+  );
+  const compareLabels: CompareLabels = {
+    ...labels,
+    equipment: (equipmentId) => lookupDisplayLabel(equipmentNames, equipmentId),
+  };
 
   const options = versions.map((version) => ({
     value: String(version.inspectionPlanVersionId),
@@ -84,7 +100,8 @@ export const VersionCompareDialog = ({
       baseDetail.data === undefined ||
       targetDetail.data === undefined ||
       baseItems.data === undefined ||
-      targetItems.data === undefined
+      targetItems.data === undefined ||
+      equipmentNames.isLoading
     ) {
       return (
         <div role="status" aria-label={t.compare.loading}>
@@ -96,9 +113,9 @@ export const VersionCompareDialog = ({
     const settingRows = compareSettings(
       versionToFormValues(baseDetail.data.inspectionPlanVersion),
       versionToFormValues(targetDetail.data.inspectionPlanVersion),
-      labels,
+      compareLabels,
     );
-    const allItemRows = compareItems(baseItems.data.items, targetItems.data.items, labels);
+    const allItemRows = compareItems(baseItems.data.items, targetItems.data.items, compareLabels);
     const itemRows = hideSame ? allItemRows.filter((row) => row.status !== 'same') : allItemRows;
 
     const cell = (value: string, tone?: 'changed' | 'added' | 'removed'): ReactNode =>

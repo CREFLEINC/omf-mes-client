@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { CompareLabels } from './version-compare';
-import { toHistoryRow, type VersionAuditEvent } from './version-history';
+import { equipmentIdsOf, toHistoryRow, type VersionAuditEvent } from './version-history';
 
 const labels: CompareLabels = {
   samplingMethod: (code) => (code === 'FULL_INSPECTION' ? '전수검사' : code),
@@ -100,5 +100,21 @@ describe('toHistoryRow', () => {
       ).action,
     ).toBe('신규 버전 발행');
     expect(toHistoryRow(event({ eventTypeCode: 'DELETE' }), labels).action).toBe('작성 취소');
+  });
+});
+
+describe('equipmentIdsOf', () => {
+  it('검사 항목 저장 전후의 기본 계측기 id만 모은다', () => {
+    expect(
+      equipmentIdsOf([
+        event({
+          beforeValue: { items: [{ defaultInspectionEquipmentId: 6001 }] },
+          afterValue: {
+            items: [{ defaultInspectionEquipmentId: 7002 }, { defaultInspectionEquipmentId: null }],
+          },
+        }),
+        event({ afterValue: { aqlValue: 0.65 } }),
+      ]),
+    ).toEqual([6001, 7002]);
   });
 });

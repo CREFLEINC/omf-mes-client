@@ -50,7 +50,6 @@ import {
   FREQUENCY_INTERVAL_UOM_CODE_GROUP,
   INSPECTION_FREQUENCY_CODE_GROUP,
   INSPECTION_METHOD_CODE_GROUP,
-  INSTRUMENT_TYPE_CODE_GROUP,
   PACKAGING_UOM_CODES,
   INSPECTION_TYPE_OPTIONS,
   SAMPLING_METHOD_OPTIONS,
@@ -105,7 +104,6 @@ import {
   useInspectionPlanVersionList,
   useCodeValueOptions,
   useItemNameParts,
-  useEquipmentOptions,
   useItemOptions,
   useRoutingOptions,
   useUomOptions,
@@ -682,15 +680,6 @@ export const InspectionStandardScreen = () => {
   });
 
   const uomOptions = useUomOptions(PACKAGING_UOM_CODES);
-  const instrumentTypes = useCodeValueOptions(INSTRUMENT_TYPE_CODE_GROUP);
-  const instrumentTypeCodes = useMemo(
-    () =>
-      instrumentTypes.isLoading || instrumentTypes.isError
-        ? null
-        : new Set(instrumentTypes.entries.map((entry) => entry.value)),
-    [instrumentTypes.entries, instrumentTypes.isLoading, instrumentTypes.isError],
-  );
-  const equipmentOptions = useEquipmentOptions(instrumentTypeCodes);
   const inspectionFrequencyOptions = useCodeValueOptions(INSPECTION_FREQUENCY_CODE_GROUP);
   const frequencyIntervalUomOptions = useCodeValueOptions(FREQUENCY_INTERVAL_UOM_CODE_GROUP);
   const dataTypeQuery = useCodeValueOptions(DATA_TYPE_CODE_GROUP);
@@ -2054,7 +2043,7 @@ export const InspectionStandardScreen = () => {
     selectableOptions(lookup, value).find((option) => option.value === value)?.label ??
     lookupDisplayLabel(lookup, value);
 
-  const compareLabels: CompareLabels = {
+  const compareLabels: Omit<CompareLabels, 'equipment'> = {
     samplingMethod: (code) =>
       ensureOption(SAMPLING_METHOD_OPTIONS, code).find((option) => option.value === code)?.label ??
       code,
@@ -2063,7 +2052,6 @@ export const InspectionStandardScreen = () => {
     dataType: (code) => dataTypeLabelOf(code),
     uom: (uomId) => uomLabelOf(uomId),
     inspectionMethod: (code) => lookupLabelOf(inspectionMethodOptions, code),
-    equipment: (id) => lookupLabelOf(equipmentOptions, id),
   };
 
   const renderCompareDialog = (): ReactNode => {

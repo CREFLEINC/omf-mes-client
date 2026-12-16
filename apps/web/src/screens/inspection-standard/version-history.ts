@@ -162,6 +162,22 @@ const itemLines = (before: Fields, after: Fields, labels: CompareLabels): Histor
   return lines;
 };
 
+export const equipmentIdsOf = (events: readonly VersionAuditEvent[]): number[] =>
+  events.flatMap((event) =>
+    [event.beforeValue?.items, event.afterValue?.items].flatMap((items) =>
+      Array.isArray(items)
+        ? items.flatMap((item: unknown) =>
+            typeof item === 'object' &&
+            item !== null &&
+            'defaultInspectionEquipmentId' in item &&
+            typeof item.defaultInspectionEquipmentId === 'number'
+              ? [item.defaultInspectionEquipmentId]
+              : [],
+          )
+        : [],
+    ),
+  );
+
 export const toHistoryRow = (event: VersionAuditEvent, labels: CompareLabels): HistoryRow => {
   const before = event.beforeValue ?? {};
   const after = event.afterValue ?? {};
