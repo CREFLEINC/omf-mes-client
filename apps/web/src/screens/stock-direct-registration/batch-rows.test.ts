@@ -12,6 +12,7 @@ import {
   pasteInto,
   splitClipboard,
   toBatchLine,
+  withDefaultPackage,
   withTrailingBlank,
 } from './batch-rows';
 
@@ -164,5 +165,48 @@ describe('줄 검사', () => {
       packageCount: 40,
       remarks: '메모',
     });
+  });
+});
+
+describe('withDefaultPackage', () => {
+  const bag = { itemTypeCode: 'SUBSIDIARY_MATERIAL', packageUomCode: 'BAG', packageCount: 10 };
+  const row = (values: Partial<Record<(typeof BATCH_FIELDS)[number], string>> = {}) =>
+    newRow({ itemCode: 'AD-1', quantity: '425,000', ...values });
+
+  it('포장 칸이 둘 다 비고 수량이 나누어떨어지면 품목 기본 포장을 채운다', () => {
+    const filled = withDefaultPackage(row(), bag);
+    expect(filled.packageUomCode).toBe('BAG');
+    expect(filled.packageCount).toBe('10');
+  });
+
+  it('포장 칸 하나라도 적혀 있으면 그대로 둔다', () => {
+    const given = row({ packageCount: '5' });
+    expect(withDefaultPackage(given, bag)).toBe(given);
+  });
+
+  it('수량이 비었거나 포장 수보다 적거나 나누어떨어지지 않으면 채우지 않는다', () => {
+    const empty = row({ quantity: '' });
+    const few = row({ quantity: '7' });
+    const odd = row({ quantity: '10.000001' });
+    expect(withDefaultPackage(empty, bag)).toBe(empty);
+    expect(withDefaultPackage(few, bag)).toBe(few);
+    expect(withDefaultPackage(odd, bag)).toBe(odd);
+  });
+
+  it('기본 포장이 없는 품목은 채우지 않는다', () => {
+    const given = row();
+    expect(withDefaultPackage(given, { ...bag, packageUomCode: null })).toBe(given);
+    expect(withDefaultPackage(given, { ...bag, packageCount: null })).toBe(given);
+  });
+
+  it('생산 LOT 로 들어가는 줄은 채우지 않고, 반제품은 자재 LOT 를 고른 줄만 채운다', () => {
+    const finished = row();
+    expect(withDefaultPackage(finished, { ...bag, itemTypeCode: 'FINISHED' })).toBe(finished);
+    const semi = { ...bag, itemTypeCode: 'SEMI_FINISHED' };
+    const unchosen = row();
+    expect(withDefaultPackage(unchosen, semi)).toBe(unchosen);
+    const production = row({ lotTypeCode: '생산' });
+    expect(withDefaultPackage(production, semi)).toBe(production);
+    expect(withDefaultPackage(row({ lotTypeCode: '자재' }), semi).packageUomCode).toBe('BAG');
   });
 });

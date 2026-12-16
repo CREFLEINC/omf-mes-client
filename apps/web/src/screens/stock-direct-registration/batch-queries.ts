@@ -22,6 +22,7 @@ export interface ItemBrief {
   itemId: number;
   itemCode: string;
   itemName: string;
+  itemTypeCode: string;
   baseUomId: number;
   defaultPackageUomId: number | null;
   defaultPackageCount: number | null;
@@ -106,6 +107,7 @@ export const useItemByCode = (): ((
               itemId: found.itemId,
               itemCode: found.itemCode,
               itemName: found.itemName,
+              itemTypeCode: found.itemTypeCode,
               baseUomId: found.baseUomId,
               defaultPackageUomId: found.defaultPackageUomId ?? null,
               defaultPackageCount: found.defaultPackageCount ?? null,

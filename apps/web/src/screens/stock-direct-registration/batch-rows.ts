@@ -73,6 +73,35 @@ export const newRow = (values: Partial<BatchValues> = {}): BatchRow => {
   };
 };
 
+const MATERIAL_LOT_ITEM_TYPES: readonly string[] = [
+  'RAW_MATERIAL',
+  'SUBSIDIARY_MATERIAL',
+  'MERCHANDISE',
+];
+
+export interface DefaultPackage {
+  itemTypeCode: string;
+  packageUomCode: string | null;
+  packageCount: number | null;
+}
+
+export const withDefaultPackage = <Row extends BatchValues>(
+  row: Row,
+  pack: DefaultPackage,
+): Row => {
+  if (row.packageUomCode.trim() !== '' || row.packageCount.trim() !== '') return row;
+  const { packageUomCode, packageCount } = pack;
+  if (packageUomCode === null || packageCount === null || packageCount < 1) return row;
+  const lotType = parseLotType(row.lotTypeCode);
+  const materialLot =
+    lotType === 'MATERIAL' ||
+    (lotType === null && MATERIAL_LOT_ITEM_TYPES.includes(pack.itemTypeCode));
+  if (!materialLot) return row;
+  const quantity = parseQtyInput(row.quantity);
+  if (quantity === null || quantity < packageCount || !divides(quantity, packageCount)) return row;
+  return { ...row, packageUomCode, packageCount: String(packageCount) };
+};
+
 export const isBlankRow = (row: BatchValues): boolean =>
   BATCH_FIELDS.every((field) => row[field].trim() === '');
 
