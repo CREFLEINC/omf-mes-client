@@ -454,8 +454,7 @@ export const PlanStep = ({
     const row = rows.find((row) => row.draft.plannedLineId === group);
     return row ? plantOf(row) : plantId;
   };
-  const processIdsOf = (row: ProductionPlanEditorStateRow) =>
-    rowProcessIdsOf?.(row) ?? processIds;
+  const processIdsOf = (row: ProductionPlanEditorStateRow) => rowProcessIdsOf?.(row) ?? processIds;
   const processIdsOfGroup = (group: string) => {
     const groupRows = rows.filter((row) => row.draft.plannedLineId === group);
     return groupRows.length === 0

@@ -58,7 +58,9 @@ const useProcessTypeById = () => {
     queryFn: async () => {
       const { items } = await fetchAllPages((page, size) =>
         runRequest(() =>
-          client.GET('/mdm/processes', { params: { query: { includeInactive: true, page, size } } }),
+          client.GET('/mdm/processes', {
+            params: { query: { includeInactive: true, page, size } },
+          }),
         ),
       );
       return new Map(items.map((process) => [process.processId, process.processTypeCode]));

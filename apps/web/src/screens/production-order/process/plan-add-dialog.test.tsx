@@ -180,3 +180,67 @@ describe('수동 분배 — 한 라인 · 한 날 · 한 교대에는 계획 하
     expect(onAdd).toHaveBeenCalledWith('A', expect.objectContaining({ planDate: '2099-01-07' }));
   });
 });
+
+describe('수동 분배 — 교대는 계획 공정의 유형에 쓰는 것만(#2332)', () => {
+  const shift = (shiftId: number, shiftCode: string, start: string, end: string, type: string) => ({
+    shiftId,
+    plantId: 1,
+    shiftCode,
+    shiftName: shiftCode,
+    startTime: start,
+    endTime: end,
+    crossesMidnight: end < start,
+    processTypeCode: type,
+    isActive: true,
+  });
+  const typedServer = async (request: Request) => {
+    const url = new URL(request.url);
+    const page = (items: unknown[]) =>
+      jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+    if (request.method !== 'GET') return planningDaysResponse(request, () => 'WORKING');
+    if (url.pathname === '/mdm/shifts')
+      return page([
+        shift(1, 'S01', '06:00:00', '18:00:00', 'MACHINING'),
+        shift(3, 'S03', '08:00:00', '20:00:00', 'ASSEMBLY'),
+        shift(2, 'S02', '18:00:00', '06:00:00', 'MACHINING'),
+        shift(4, 'S04', '20:00:00', '08:00:00', 'ASSEMBLY'),
+      ]);
+    if (url.pathname === '/mdm/processes')
+      return page([
+        { processId: 8, processTypeCode: 'MACHINING' },
+        { processId: 13, processTypeCode: 'ASSEMBLY' },
+      ]);
+    if (url.pathname === '/planning/production-plans') return page([]);
+    if (url.pathname === '/production/work-orders') return page([]);
+    throw new Error(url.pathname);
+  };
+
+  it('조립 공정 계획은 조립 교대만 고를 수 있고 첫 조립 교대로 채운다', async () => {
+    const user = userEvent.setup();
+    const onAdd = vi.fn();
+    renderWithProviders(
+      <PlanAddDialog
+        targets={[{ ...target, processIds: [13] }]}
+        existing={[]}
+        orderIds={[101]}
+        onClose={() => {}}
+        onAdd={onAdd}
+      />,
+      { fetch: typedServer },
+    );
+    const dialog = screen.getByRole('dialog', { name: '수동 분배' });
+    const add = within(dialog).getByRole('button', { name: '추가' });
+    await waitFor(() => expect(add).toBeEnabled());
+
+    const shiftBox = within(dialog).getAllByRole('combobox').at(-1)!;
+    await user.click(shiftBox);
+    expect(await screen.findAllByRole('option')).toHaveLength(2);
+    expect(screen.getByRole('option', { name: 'S03' })).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'S04' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'S01' })).toBeNull();
+    await user.keyboard('{Escape}');
+
+    await user.click(add);
+    expect(onAdd).toHaveBeenCalledWith('A', expect.objectContaining({ plannedShiftId: '3' }));
+  });
+});
