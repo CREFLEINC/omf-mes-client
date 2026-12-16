@@ -233,6 +233,7 @@ const baseProps: ResultCorrectionActionProps = {
     gate: 'allowed',
     currentLotId: LOT_ID,
     itemCode: 'ITEM-SYN',
+    itemName: null,
     uomCodeOf: () => 'EA',
     printerName: 'LP-SYN',
     shellPrinterName: null,

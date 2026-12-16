@@ -411,6 +411,7 @@ const ProductionWorkScreen = () => {
       : {
           lotNo: lot.lotNo,
           itemCode: item.data?.itemCode ?? workOrder.data?.itemCode,
+          itemName: item.data?.itemName ?? workOrder.data?.itemName ?? null,
           producedAt: lot.manufacturedAt,
           qty:
             correctionReread?.lotId === lot.lotId
@@ -1504,6 +1505,7 @@ const ProductionWorkScreen = () => {
           gate: gates.print,
           currentLotId: lot?.lotId ?? null,
           itemCode: item.data?.itemCode ?? workOrder.data.itemCode,
+          itemName: item.data?.itemName ?? workOrder.data.itemName ?? null,
           uomCodeOf: uom.labelOf,
           printerName: lotPrinter?.printerName ?? null,
           shellPrinterName,

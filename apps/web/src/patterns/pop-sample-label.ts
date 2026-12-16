@@ -21,6 +21,7 @@ export const SAMPLE_LOT_LABEL: MaterialLotLabelFields = {
 
 export const SAMPLE_PRODUCTION_LABEL: ProductionSheetFields = {
   itemCode: 'TEST-000000',
+  itemName: 'TEST ITEM',
   lotNo: 'M00000020260101000001TESTSAMPLE00',
   qty: 100,
   uomCode: 'EA',

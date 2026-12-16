@@ -5,6 +5,7 @@ import { buildProductionLotLabel } from './label-tspl';
 export interface LotLabelSource {
   lotNo: string;
   itemCode: string | undefined;
+  itemName: string | null;
   producedAt: string | null | undefined;
   qty: number | null;
   uomCode: string | null;
@@ -22,13 +23,18 @@ export const lotTargetsOf = (
   issues.map((issue) => ({
     documentIssueLogId: issue.documentIssueLogId,
     label: issue.target.displayName,
-    command: buildProductionLotLabel({
-      itemCode: source.itemCode ?? '-',
-      lotNo: source.lotNo,
-      qty: source.qty,
-      uomCode: source.uomCode,
-      issueSeq: issue.issueSeq,
-      wip: source.wip,
-      producedOn: toPlantDateTimeParts(source.producedAt)?.date ?? null,
-    }),
+    command: (paper) =>
+      buildProductionLotLabel(
+        {
+          itemCode: source.itemCode ?? '-',
+          itemName: source.itemName,
+          lotNo: source.lotNo,
+          qty: source.qty,
+          uomCode: source.uomCode,
+          issueSeq: issue.issueSeq,
+          wip: source.wip,
+          producedOn: toPlantDateTimeParts(source.producedAt)?.date ?? null,
+        },
+        paper,
+      ),
   }));

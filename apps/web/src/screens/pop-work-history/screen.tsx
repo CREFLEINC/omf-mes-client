@@ -268,6 +268,7 @@ export const PopWorkHistoryScreen = () => {
       lotId: row.lotId,
       lotNo: row.lotNo,
       itemCode: selected.itemCode,
+      itemName: selected.itemName ?? null,
       uomCodeOf: uom.labelOf,
       isReissue: (issueSummary.data?.get(row.lotId)?.issueCount ?? 0) > 0,
     }));

@@ -2,6 +2,8 @@ import { createIdempotencyKey } from '@omf-mes/api-client';
 import { useCallback, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { readLabelPaper } from '../../patterns/label/label-paper';
+import type { LabelPaperSize } from '../../patterns/label/sheet';
 import {
   fetchLabelRendition,
   resolveLabelRenditionFormat,
@@ -12,7 +14,7 @@ import { ApiRequestError, runRequest } from '../../patterns/request';
 export interface PrintTarget {
   documentIssueLogId: number;
   label: string;
-  command?: string;
+  command?: (paper: LabelPaperSize | null) => Uint8Array;
 }
 
 export type PrintPhase =
@@ -30,11 +32,8 @@ export interface PrintState {
   reason: string | null;
 }
 
-const commandBytes = (command: string): ArrayBuffer => {
-  const bytes = new TextEncoder().encode(command);
-
-  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-};
+const commandBytes = (bytes: Uint8Array): ArrayBuffer =>
+  bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 
 const reasonOf = (error: unknown): string =>
   error instanceof Error && error.message.trim() !== '' ? error.message : '인쇄 실패';
@@ -147,6 +146,9 @@ export const useLabelPrintRunner = (
       let printed = alreadyPrinted;
 
       const format = await resolveLabelRenditionFormat();
+      const paper = targets.some((target) => target.command !== undefined)
+        ? await readLabelPaper(shellPrinterRef.current)
+        : null;
 
       for (const [index, target] of targets.entries()) {
         let failureReason: string | null = null;
@@ -162,7 +164,7 @@ export const useLabelPrintRunner = (
                   format,
                   'PRODUCTION_LOT_LABEL',
                 )
-              : commandBytes(target.command);
+              : commandBytes(target.command(paper));
         } catch (error) {
           failureReason = reasonOf(error);
           failurePhase = 'renditionFailed';
