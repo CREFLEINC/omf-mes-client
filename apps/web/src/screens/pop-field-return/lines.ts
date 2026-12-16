@@ -34,7 +34,7 @@ export const returnableOf = (lot: IssuedLotRow): number =>
  * 실적으로 쓴 양을 빼고 보이려는 값일 뿐 입력 상한은 `returnableOf` 그대로다 — 짐작값으로 실제 남은 자재 반납을 막지 않는다(omf-all-around#514).
  */
 export const returnGuideOf = (lot: IssuedLotRow): number =>
-  isProductionLot(lot) || lot.leftoverQty === undefined
+  isInProcessProductionLot(lot) || lot.leftoverQty === undefined
     ? returnableOf(lot)
     : Math.max(0, Math.min(returnableOf(lot), round(lot.leftoverQty)));
 
