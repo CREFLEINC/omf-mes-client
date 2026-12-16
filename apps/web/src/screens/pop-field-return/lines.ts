@@ -11,7 +11,10 @@ const round = (value: number): number => Number(value.toFixed(6));
 const heldOf = (lot: IssuedLotRow): number =>
   lot.issuedQty + lot.transferredInQty - lot.transferredOutQty;
 
-export const isProductionLot = (lot: IssuedLotRow): boolean => lot.lotTypeCode === 'PRODUCTION';
+// 재공에서 바로 투입받은 생산 LOT 만 되돌림으로 처리한다 — 서버가 그 LOT 에만 productionLotReturnableQty 를 싣는다.
+// 창고에서 출고받은 생산 LOT(반제품)은 자재 LOT 처럼 반납·폐기·이관한다(omf-all-around#513).
+export const isProductionLot = (lot: IssuedLotRow): boolean =>
+  lot.lotTypeCode === 'PRODUCTION' && lot.productionLotReturnableQty !== undefined;
 
 export const lotReturnableOf = (lot: IssuedLotRow): number =>
   Math.max(0, lot.productionLotReturnableQty ?? 0);

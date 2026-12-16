@@ -14,6 +14,7 @@ import {
   leftoverProblemOf,
   leftoverQtyTextOf,
   lotTailOf,
+  qtyLimitOf,
   targetsUnionOf,
   transferableLot,
 } from './leftover';
@@ -117,12 +118,21 @@ describe('남은 자재 — 순수 판정', () => {
   it('반제품 LOT 은 되돌릴 수 있는 양이 있고 남는 양이 0 이 아닐 때만 남은 자재로 보인다', () => {
     expect(leftoverLotsOf([semi()]).map((row) => row.lotId)).toEqual([51]);
     expect(leftoverLotsOf([semi({ leftoverQty: 0 })])).toEqual([]);
-    const filled = semi();
-    delete filled.productionLotReturnableQty;
-    expect(leftoverLotsOf([filled])).toEqual([]);
+    expect(leftoverLotsOf([semi({ productionLotReturnableQty: 0 })])).toEqual([]);
     expect(transferableLot(semi(), true)).toBe(false);
     expect(leftoverQtyTextOf(semi(), [semi()], null)).toBe('3');
     expect(leftoverQtyTextOf(semi({ leftoverQty: 20 }), [semi()], null)).toBe('13');
+  });
+
+  it('창고에서 출고받은 반제품 LOT(되돌림 칸 없음)은 자재처럼 남은 자재로 보이고 이관할 수 있다(omf-all-around#513)', () => {
+    const issued = semi({ issuedQty: 1560, remainingQty: 780, leftoverQty: 780 });
+    delete issued.productionLotReturnableQty;
+    delete issued.returnDestinationDefault;
+    delete issued.returnWarehouse;
+    expect(leftoverLotsOf([issued]).map((row) => row.lotId)).toEqual([51]);
+    expect(transferableLot(issued, true)).toBe(true);
+    expect(qtyLimitOf(issued)).toBe(780);
+    expect(leftoverQtyTextOf(issued, [issued], null)).toBe('780');
   });
 
   it('반제품 되돌림 도착지 = 서버 기본값, 원래 창고가 없으면 재공', () => {
