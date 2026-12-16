@@ -1,4 +1,4 @@
-import { STATE_LOCKED_CODE } from '@omf-mes/api-client';
+import { STATE_LOCKED_CODE, isUnauthenticated } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
@@ -16,8 +16,10 @@ const CANCELLED = 'CANCELLED';
 export const isWorkOrderLockedItem = (item: { field?: string; code: string }): boolean =>
   item.field === 'workOrderId' && item.code === STATE_LOCKED_CODE;
 
-export const isWorkOrderLockedError = (error: unknown): boolean => {
+export const shouldRecheckWorkOrder = (error: unknown): boolean => {
   const apiError = toApiError(error);
+
+  if (isUnauthenticated(apiError)) return true;
 
   return apiError.kind === 'stateLocked' && apiError.errors.some(isWorkOrderLockedItem);
 };
@@ -40,7 +42,7 @@ export const usePopWorkOrderCancelWatch = (workOrderId: number | null): void => 
 
     return queryClient.getMutationCache().subscribe((event) => {
       if (event.type !== 'updated' || event.action.type !== 'error') return;
-      if (!isWorkOrderLockedError(event.action.error)) return;
+      if (!shouldRecheckWorkOrder(event.action.error)) return;
       void queryClient.invalidateQueries({ queryKey: popWorkOrderKeys.detail(workOrderId) });
     });
   }, [queryClient, workOrderId]);

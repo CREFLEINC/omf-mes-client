@@ -37,6 +37,22 @@ const LOCKED_BODY = {
   ],
 };
 
+const TERMINAL_DENIED_BODY = {
+  errors: [
+    {
+      scope: 'screen',
+      code: 'PERMISSION_DENIED',
+      message: '이 W/O 는 취소됐습니다 — W/O 목록을 새로 고쳐 확인하세요.',
+    },
+  ],
+};
+
+const startPost = (respond: () => Response) => ({
+  match: (request: Request) =>
+    request.method === 'POST' && new URL(request.url).pathname === '/production/work-sessions',
+  respond,
+});
+
 const Where = () => {
   const location = useLocation();
   return <output aria-label="where">{location.pathname}</output>;
@@ -126,19 +142,17 @@ describe('usePopWorkOrderCancelWatch', () => {
     expect(detailRequests(requests)).toBe(2);
   });
 
-  it('서버가 작업지시 잠금(STATE_LOCKED · workOrderId)으로 거절하면 기다리지 않고 다시 읽는다', async () => {
+  it.each([
+    ['작업지시 잠금(400 STATE_LOCKED · workOrderId)', LOCKED_BODY, 400],
+    ['단말 범위 밖(401 PERMISSION_DENIED)', TERMINAL_DENIED_BODY, 401],
+  ])('서버가 %s 으로 거절하면 기다리지 않고 다시 읽는다', async (_label, body, status) => {
     const user = userEvent.setup();
-    let status = 'IN_PROGRESS';
-    const { requests } = renderWatch(WORK_ORDER_ID, () => status, [
-      {
-        match: (request) =>
-          request.method === 'POST' &&
-          new URL(request.url).pathname === '/production/work-sessions',
-        respond: () => {
-          status = 'CANCELLED';
-          return jsonResponse(LOCKED_BODY, { status: 400 });
-        },
-      },
+    let workOrderStatus = 'IN_PROGRESS';
+    const { requests } = renderWatch(WORK_ORDER_ID, () => workOrderStatus, [
+      startPost(() => {
+        workOrderStatus = 'CANCELLED';
+        return jsonResponse(body, { status });
+      }),
     ]);
     await waitFor(() => {
       expect(detailRequests(requests)).toBe(1);
@@ -148,6 +162,24 @@ describe('usePopWorkOrderCancelWatch', () => {
 
     expect(await screen.findByText(CANCELLED_TEXT)).toBeTruthy();
     expect(screen.getByLabelText('where').textContent).toBe(POP_WORK_ENTRY_PATH);
+  });
+
+  it('401 거절 뒤 다시 읽은 작업지시가 취소가 아니면 그대로 둔다', async () => {
+    const user = userEvent.setup();
+    const { requests } = renderWatch(WORK_ORDER_ID, () => 'IN_PROGRESS', [
+      startPost(() => jsonResponse(TERMINAL_DENIED_BODY, { status: 401 })),
+    ]);
+    await waitFor(() => {
+      expect(detailRequests(requests)).toBe(1);
+    });
+
+    await user.click(screen.getByRole('button', { name: 'start' }));
+
+    await waitFor(() => {
+      expect(detailRequests(requests)).toBe(2);
+    });
+    expect(screen.queryByText(CANCELLED_TEXT)).toBeNull();
+    expect(screen.getByLabelText('where').textContent).toBe('/pop/material-input');
   });
 
   it('작업지시를 고르지 않았으면 조회하지 않는다', async () => {

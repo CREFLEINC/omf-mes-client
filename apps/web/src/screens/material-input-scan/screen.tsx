@@ -16,7 +16,7 @@ import {
   popWorkOrderKeys,
   usePopWorkOrderProcess,
 } from '../../patterns/pop-process-gate';
-import { isWorkOrderLockedError } from '../../patterns/pop-work-order-cancel-watch';
+import { shouldRecheckWorkOrder } from '../../patterns/pop-work-order-cancel-watch';
 import {
   PuActionBar,
   PuBand,
@@ -534,7 +534,7 @@ export const MaterialInputScanScreen = () => {
     const rejected = fresh.map((one) => one.entry.body.lotId);
     handledRejections.current = outbox.rejections.length;
     if (rejected.length === 0) return;
-    if (workOrderId !== null && fresh.some((one) => isWorkOrderLockedError(one.error))) {
+    if (workOrderId !== null && fresh.some((one) => shouldRecheckWorkOrder(one.error))) {
       void queryClient.invalidateQueries({ queryKey: popWorkOrderKeys.detail(workOrderId) });
     }
 

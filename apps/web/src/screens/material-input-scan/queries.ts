@@ -310,7 +310,10 @@ export const useInputCheck = (
 
       return { accepted: false, reason: reason === '' ? null : reason };
     } catch (cause) {
-      return isUnauthenticated(toApiError(cause)) ? { accepted: false, reason: null } : null;
+      if (!isUnauthenticated(toApiError(cause))) return null;
+      void queryClient.invalidateQueries({ queryKey: popWorkOrderKeys.detail(workOrderId) });
+
+      return { accepted: false, reason: null };
     }
   };
 };
