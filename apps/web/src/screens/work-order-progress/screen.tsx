@@ -25,7 +25,13 @@ import {
   withSort,
   withView,
 } from './filters';
-import { useItemNames, useProcessLookup, useProductionLineLookup, useShiftLookup } from './lookups';
+import {
+  useItemNames,
+  useProcessLookup,
+  useProductionLineLookup,
+  useProductionLinePlants,
+  useShiftLookup,
+} from './lookups';
 import { PageNav } from './page-nav';
 import {
   PaneListHead,
@@ -45,6 +51,7 @@ import {
   useWorkOrderStatusCounts,
   workOrderProgressKeys,
 } from './queries';
+import { useTimelineRestDays } from './rest-days';
 import { toWorkOrderRow } from './row-view';
 import { type SortKey, type SortState } from './sort';
 import { StatusFilter } from './status-filter';
@@ -160,6 +167,12 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
     workOrders.find((workOrder) => workOrder.workOrderId === selectedWorkOrderId),
   );
   const rows = workOrders.map((workOrder) => toWorkOrderRow(workOrder, basisAt));
+  const timelineDays = periodDays(filters);
+  const restDays = useTimelineRestDays(
+    view === 'timeline' ? rows : [],
+    timelineDays,
+    useProductionLinePlants(),
+  );
 
   const items = useItemNames([
     ...workOrders.map((workOrder) => workOrder.itemId),
@@ -300,7 +313,8 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
       >
         {view === 'timeline' ? (
           <WorkOrderTimeline
-            axis={toTimelineAxis(periodDays(filters))}
+            axis={toTimelineAxis(timelineDays)}
+            restDays={restDays}
             basisAt={basisAt}
             isError={list.isError}
             isLoading={isListLoading}

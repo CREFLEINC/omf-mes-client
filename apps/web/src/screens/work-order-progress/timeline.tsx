@@ -6,6 +6,7 @@ import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { FitLine } from '../../patterns/fit-line';
 import { splitCodeName } from '../../patterns/split-code-name';
 
+import type { TimelineRestDays } from './rest-days';
 import type { WorkOrderRow } from './row-view';
 import { StatusChip } from './status-chips';
 import {
@@ -34,6 +35,7 @@ export interface WorkOrderTimelineProps {
   onSelect: (workOrderId: number) => void;
   selectedWorkOrderId?: number | null;
   rowOffset?: number;
+  restDays?: TimelineRestDays;
   footer?: ReactNode;
   head?: ReactNode;
 }
@@ -87,6 +89,7 @@ export const WorkOrderTimeline = ({
   rowOffset = 0,
   shiftLabel,
   lineLabel,
+  restDays,
   footer,
   head,
 }: WorkOrderTimelineProps) => {
@@ -175,7 +178,14 @@ export const WorkOrderTimeline = ({
                     {axis.days.map((day) => {
                       const [month, date] = dayLabel(day).split('-');
                       return (
-                        <span key={day} className="work-order-progress-tl-day">
+                        <span
+                          key={day}
+                          className={
+                            restDays?.headerDays.has(day) === true
+                              ? 'work-order-progress-tl-day is-rest'
+                              : 'work-order-progress-tl-day'
+                          }
+                        >
                           <span>{month}</span>
                           <span>{date}</span>
                         </span>
@@ -201,6 +211,10 @@ export const WorkOrderTimeline = ({
                     : null;
                 const lineText =
                   line === null ? list.blank : line.name === '' ? line.code : line.name;
+                const rowRestDays =
+                  (first.productionLineIdText === null
+                    ? undefined
+                    : restDays?.lineDays.get(first.productionLineIdText)) ?? restDays?.headerDays;
                 const shiftText =
                   run.shiftIdTexts.length > 0 && shiftLabel
                     ? run.shiftIdTexts.map(shiftLabel).join('/')
@@ -259,6 +273,20 @@ export const WorkOrderTimeline = ({
                       <span className="visually-hidden">
                         {run.isDelayed ? `${text} ${list.delayed}` : text}
                       </span>
+                      {rowRestDays !== undefined &&
+                        axis.days.map((day, dayIndex) =>
+                          rowRestDays.has(day) ? (
+                            <span
+                              key={day}
+                              aria-hidden="true"
+                              className="work-order-progress-tl-rest"
+                              style={{
+                                left: `${String((dayIndex / dayCount) * 100)}%`,
+                                width: `${String(100 / dayCount)}%`,
+                              }}
+                            />
+                          ) : null,
+                        )}
                       {bars.map(({ row, bar }) =>
                         bar.late === null ? null : (
                           <span

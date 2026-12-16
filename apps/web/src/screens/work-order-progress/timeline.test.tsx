@@ -307,6 +307,47 @@ describe('WorkOrderTimeline', () => {
     });
   });
 
+  describe('휴일', () => {
+    const restDays = {
+      headerDays: new Set(['2026-08-02']),
+      lineDays: new Map([['7', new Set(['2026-08-03'])]]),
+    };
+
+    it('머리 줄의 휴일 날짜를 표시하고 줄에는 그 라인의 휴일 칸에 빗금을 둔다', () => {
+      const { container } = renderTimeline({ restDays });
+
+      const days = [...container.querySelectorAll('.work-order-progress-tl-day')];
+      expect(days.map((day) => day.classList.contains('is-rest'))).toEqual([
+        false,
+        true,
+        false,
+        false,
+      ]);
+      const hatches = [...container.querySelectorAll<HTMLElement>('.work-order-progress-tl-rest')];
+      expect(hatches.map((hatch) => [hatch.style.left, hatch.style.width])).toEqual([
+        ['50%', '25%'],
+      ]);
+    });
+
+    it('생산라인이 없는 줄은 공장 휴일을 따른다', () => {
+      const { container } = renderTimeline({
+        restDays,
+        rows: [row({ productionLineIdText: null })],
+      });
+
+      expect(container.querySelector<HTMLElement>('.work-order-progress-tl-rest')?.style.left).toBe(
+        '25%',
+      );
+    });
+
+    it('⛔ 휴일을 모르면 아무것도 표시하지 않는다', () => {
+      const { container } = renderTimeline();
+
+      expect(container.querySelector('.is-rest')).toBeNull();
+      expect(container.querySelector('.work-order-progress-tl-rest')).toBeNull();
+    });
+  });
+
   it('범례로 막대의 뜻을 적는다', () => {
     const { region } = renderTimeline();
 

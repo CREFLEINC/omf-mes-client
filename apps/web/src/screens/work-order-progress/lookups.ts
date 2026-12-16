@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 import { useQueries, useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
@@ -83,10 +84,10 @@ export const useItemNames = (itemIds: readonly number[]): ItemNameLookup => {
   };
 };
 
-export const useProductionLineLookup = (): NameLookup => {
+const useProductionLinePage = () => {
   const { client } = useApiClient();
 
-  const query = useQuery({
+  return useQuery({
     queryKey: ['work-order-progress', 'production-lines'] as const,
     queryFn: async () => {
       const data = await runRequest(() =>
@@ -100,13 +101,32 @@ export const useProductionLineLookup = (): NameLookup => {
           value: String(line.productionLineId),
           label: `${line.lineCode} · ${line.lineName}`,
           optionLabel: line.lineName,
+          plantId: line.plantId,
         })),
         total: data.page.total,
       };
     },
   });
+};
+
+export const useProductionLineLookup = (): NameLookup => {
+  const query = useProductionLinePage();
 
   return toLookup(query.data, query.isPending, query.isError);
+};
+
+export const useProductionLinePlants = (): ReadonlyMap<string, number> => {
+  const { data } = useProductionLinePage();
+
+  return useMemo(
+    () =>
+      new Map(
+        (data?.entries ?? []).flatMap((entry) =>
+          entry.plantId === undefined ? [] : [[entry.value, entry.plantId] as const],
+        ),
+      ),
+    [data],
+  );
 };
 
 export const useShiftLookup = (): NameLookup => {

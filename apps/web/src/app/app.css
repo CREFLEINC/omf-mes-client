@@ -5909,6 +5909,19 @@ dialog.routing-history-dialog {
   justify-items: center;
   line-height: 14px;
 }
+.work-order-progress-tl-day.is-rest {
+  color: var(--semantic-error-text);
+}
+.work-order-progress-tl-rest {
+  box-sizing: border-box;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--outline-variant);
+  background:
+    repeating-linear-gradient(135deg, transparent 0 5px, var(--outline-variant) 5px 6px),
+    var(--surface-container-low);
+}
 .work-order-progress-tl-day > :last-child {
   min-width: 1.25rem;
   border-top: 1px solid var(--outline);
