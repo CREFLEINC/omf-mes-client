@@ -70,6 +70,11 @@ export const useZones = (warehouseId: number | null): UseQueryResult<Location[]>
 
 export const wholeOf = (zones: Location[]): Location | null => zones.find(isWarehouseWhole) ?? null;
 
+export const shipTargetOf = (zones: Location[]): Location | null =>
+  zones.find((zone) => zone.isActive && isWarehouseWhole(zone)) ??
+  zones.find((zone) => zone.isActive && zone.systemRoleCode === PUTAWAY_STAGING) ??
+  null;
+
 export const useLocationByCode = (
   warehouseId: number | null,
   code: string | null,

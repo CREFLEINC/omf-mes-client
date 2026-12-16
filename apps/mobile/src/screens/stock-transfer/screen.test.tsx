@@ -61,6 +61,8 @@ interface Options {
   sameWarehouse?: boolean;
   myWarehouse?: number | null;
   undividedTo?: boolean;
+  toWhole?: 'none' | 'inactive';
+  toStaging?: 'none';
   unfinished?: boolean;
   seen?: Request[];
   asked?: string[];
@@ -145,20 +147,25 @@ const routes = (options: Options = {}): StubRoute[] => [
           isActive: true,
         });
 
+        const staging = zone(
+          wholeIdOf(warehouseId) - 50,
+          `W${String(warehouseId)}-SYS-STAGING`,
+          '적치 대기',
+          'PUTAWAY_STAGING',
+        );
+        const whole = zone(
+          wholeIdOf(warehouseId),
+          `W${String(warehouseId)}-SYS-WHOLE`,
+          '창고 전체',
+          'WAREHOUSE_WHOLE',
+        );
+
         return jsonResponse({
           items: [
-            zone(
-              wholeIdOf(warehouseId) - 50,
-              `W${String(warehouseId)}-SYS-STAGING`,
-              '적치 대기',
-              'PUTAWAY_STAGING',
-            ),
-            zone(
-              wholeIdOf(warehouseId),
-              `W${String(warehouseId)}-SYS-WHOLE`,
-              '창고 전체',
-              'WAREHOUSE_WHOLE',
-            ),
+            ...(options.toStaging === 'none' ? [] : [staging]),
+            ...(options.toWhole === 'none'
+              ? []
+              : [options.toWhole === 'inactive' ? { ...whole, isActive: false } : whole]),
             ...(options.undividedTo === true ? [] : [zone(3004, 'R-01', '반품 구역', null)]),
           ],
           page,
@@ -804,6 +811,40 @@ describe('재고 이동 화면', () => {
     expect(body.toWarehouseId).toBe(1003);
     expect(body.lines[0]?.toLocationId).toBe(wholeIdOf(1003));
     expect(body.lines[0]?.requestedQty).toBe(80);
+  });
+
+  it.each([['none'], ['inactive']] as const)(
+    '도착 창고에 쓸 수 있는 「창고 전체」가 없으면(%s) 적치 대기 위치로 반출한다',
+    async (toWhole) => {
+      const user = userEvent.setup();
+      const seen: Request[] = [];
+      mount({ seen, toWhole });
+      await screen.findByLabelText(SCAN);
+
+      scanInto(SCAN, LOT_NO);
+      await screen.findByLabelText(/반출 수량/);
+      await pickDestination(user);
+      await user.click(screen.getByRole('button', { name: /^반출/ }));
+
+      await waitFor(() => {
+        expect(seen).toHaveLength(1);
+      });
+      const body = (await seen[0]?.json()) as { lines: { toLocationId: number }[] };
+      expect(body.lines[0]?.toLocationId).toBe(wholeIdOf(1003) - 50);
+    },
+  );
+
+  it('도착 창고에 받을 위치가 하나도 없으면 이유를 알리고 반출을 막는다', async () => {
+    const user = userEvent.setup();
+    mount({ toWhole: 'none', toStaging: 'none' });
+    await screen.findByLabelText(SCAN);
+
+    scanInto(SCAN, LOT_NO);
+    await screen.findByLabelText(/반출 수량/);
+    await pickDestination(user);
+
+    expect(await screen.findByText('이 창고에는 받을 위치가 없습니다')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^반출/ })).toHaveProperty('disabled', true);
   });
 
   it('위치를 나눈 창고에 도착하면 놓은 자리를 스캔해 그 위치로 받는다', async () => {

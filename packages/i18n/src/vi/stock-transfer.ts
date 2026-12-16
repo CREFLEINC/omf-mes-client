@@ -86,6 +86,8 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     otherWarehouse: (warehouse: string) => `Không phải vị trí của ${warehouse}`,
     picked: (place: string) => `Vị trí đến ${place}`,
 
+    noShipLocation: 'Kho này chưa có vị trí nhận hàng',
+    noShipLocationWhy: 'Hãy nhờ quản trị viên kiểm tra vị trí chờ xếp hàng của kho.',
     sameWarehouse: 'Không thể gửi đến kho đang chứa vật tư',
     sameWarehouseWhy: 'Trong cùng một kho, hãy chuyển ở màn hình Chuyển vị trí.',
   },
