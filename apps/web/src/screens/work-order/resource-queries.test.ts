@@ -393,7 +393,7 @@ describe('work-order resource queries', () => {
 });
 
 describe('useWorkOrderLocations — 별칭(피처 007 · #267)', () => {
-  it('US2-4 별칭을 버리지 않아 선택 칸이 「코드 · 별칭」을 보일 수 있다', async () => {
+  it('US2-4 별칭을 버리지 않아 선택 칸이 「별칭 (코드)」을 보일 수 있다', async () => {
     const { fetch } = recordingFetch([
       getRoute(WAREHOUSES_PATH, { items: [warehouse(34)], page: { page: 1, size: 200, total: 1 } }),
       getRoute(LOCATIONS_PATH, {
@@ -407,6 +407,6 @@ describe('useWorkOrderLocations — 별칭(피처 007 · #267)', () => {
 
     const [first] = result.current.items;
     expect(first?.aliasName).toBe('합성 별칭');
-    expect(first === undefined ? '' : locationOptionLabel(first)).toBe('SYN-LOC-601 · 합성 별칭');
+    expect(first === undefined ? '' : locationOptionLabel(first)).toBe('합성 별칭 (SYN-LOC-601)');
   });
 });
