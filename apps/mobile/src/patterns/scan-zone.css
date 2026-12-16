@@ -114,9 +114,7 @@
   display: none;
 }
 
-:root:not([data-docked-pad])
-  .with-bottom-action-bar:has(.scan-zone__tools)
-  > .bottom-action-bar {
+:root:not([data-docked-pad]) .with-bottom-action-bar:has(.scan-zone__tools) > .bottom-action-bar {
   order: 1;
 }
 

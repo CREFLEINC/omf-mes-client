@@ -362,9 +362,7 @@
 }
 
 .shopfloor-receipt:has(> .action-bar) {
-  --bottom-action-bar-height: calc(
-    var(--control-height-2xl) + var(--space-2) * 2 + var(--space-4)
-  );
+  --bottom-action-bar-height: calc(var(--control-height-2xl) + var(--space-2) * 2 + var(--space-4));
 }
 
 :root:not([data-docked-pad]) .shopfloor-receipt:has(.scan-zone__tools) > .action-bar {
