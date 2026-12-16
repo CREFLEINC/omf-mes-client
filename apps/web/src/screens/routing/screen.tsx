@@ -18,7 +18,11 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import { useApiClient } from '../../patterns/api-context';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { SaveErrorBanner, codeLockMessage, useMasterWrite } from '../../patterns/master';
-import { useMasterDataPlant, useOnMasterDataPlantChange } from '../../patterns/master-data-plant';
+import {
+  useCurrentPlantFilter,
+  useMasterDataPlant,
+  useOnMasterDataPlantChange,
+} from '../../patterns/master-data-plant';
 import { usePageHub } from '../../patterns/page-hub';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
 import { TAB_PAGE_SIZES } from '../../patterns/client-page';
@@ -206,6 +210,7 @@ const RoutingWorkspace = () => {
   const operationList = useRoutingOperations(selectedRoutingId);
   const dependencyList = useOperationDependencies(selectedRoutingId);
   const processOptions = useProcessOptions();
+  const inCurrentPlant = useCurrentPlantFilter();
 
   const [formState, setFormState] = useState<HeaderFormState | null>(null);
 
@@ -344,7 +349,7 @@ const RoutingWorkspace = () => {
       ?.label ?? lookupDisplayLabel(processOptions, processId);
 
   const processOptionsFor = (selectedProcessId: string): SelectOption[] =>
-    processSelectOptions(processOptions, selectedProcessId);
+    processSelectOptions(processOptions, selectedProcessId, inCurrentPlant);
 
   const [draftState, setDraftState] = useState<OperationDraftState | null>(null);
   const [operationDialog, setOperationDialog] = useState<OperationDialogState | null>(null);

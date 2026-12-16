@@ -377,9 +377,12 @@ export const processDisplayName = (process: {
 export const processSelectOptions = (
   source: ProcessLookupResult,
   selected: string,
+  inCurrentPlant: (plantId: number | undefined) => boolean = () => true,
 ): { value: string; label: string }[] => {
   const options = source.entries
-    .filter((entry) => entry.isActive || entry.value === selected)
+    .filter(
+      (entry) => (entry.isActive && inCurrentPlant(entry.plantId)) || entry.value === selected,
+    )
     .map((entry) => ({ value: entry.value, label: entry.label }));
   return selected === '' || options.some((option) => option.value === selected)
     ? options
@@ -405,6 +408,7 @@ export const useProcessOptions = (): ProcessLookupResult => {
         value: String(process.processId),
         label: processDisplayName(process),
         isActive: process.isActive,
+        plantId: process.plantId,
       })) ?? EMPTY_ENTRIES,
     truncated: data !== undefined && isTruncated(data.page, data.items.length),
     isError: processes.isError,

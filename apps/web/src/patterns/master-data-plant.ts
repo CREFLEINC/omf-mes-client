@@ -89,5 +89,10 @@ export const useCurrentPlantFilter = (): ((plantId: number | null | undefined) =
   }, [key]);
 };
 
+export const inPlant =
+  (plantId: number | null) =>
+  (entry: { plantId?: number | null }): boolean =>
+    plantId === null || entry.plantId === undefined || entry.plantId === null || entry.plantId === plantId;
+
 export const plantIdQuery = (plantId: string): { plantId?: number } =>
   plantId === '' ? {} : { plantId: Number(plantId) };

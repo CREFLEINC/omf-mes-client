@@ -70,9 +70,10 @@ export const lookupDisplayLabelWithInactive = (
 export const selectableLookupOptions = (
   source: LookupSource,
   selected: string,
+  include: (entry: LookupEntry) => boolean = () => true,
 ): { value: string; label: string }[] => {
   const options = source.entries
-    .filter((entry) => entry.isActive || entry.value === selected)
+    .filter((entry) => (entry.isActive && include(entry)) || entry.value === selected)
     .map((entry) => ({
       value: entry.value,
       label: entry.isActive ? entry.label : `${entry.label}${t.inactiveSuffix}`,

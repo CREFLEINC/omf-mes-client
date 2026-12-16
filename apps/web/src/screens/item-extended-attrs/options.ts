@@ -13,7 +13,8 @@ export const ensureOption = (options: SelectOption[], value: string): SelectOpti
 export const selectableOptions = (
   source: LookupSource<LookupEntry>,
   selected: string,
-): SelectOption[] => selectableLookupOptions(source, selected);
+  include?: (entry: LookupEntry) => boolean,
+): SelectOption[] => selectableLookupOptions(source, selected, include);
 
 export const lookupLabel = (
   entries: LookupEntry[],

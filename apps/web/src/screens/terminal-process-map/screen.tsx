@@ -868,6 +868,7 @@ export const TerminalProcessMapScreen = () => {
               processes={processes}
               rowErrors={rowErrors}
               disabled={isEditSaving}
+              plantId={terminalDraft.plant === '' ? null : Number(terminalDraft.plant)}
               required={equipmentNeedsProcess(terminalDraft) && !editAnyProcess}
               load={{
                 isPending: processRows.isPending,

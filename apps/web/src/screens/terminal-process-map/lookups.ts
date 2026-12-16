@@ -67,6 +67,7 @@ export const processLabelOf = (
 export interface ProcessEntry extends LookupEntry {
   code: string;
   name: string;
+  plantId?: number;
 }
 
 export interface ProcessLookupResult extends LookupResult {
@@ -91,6 +92,7 @@ export const useProcessOptions = (): ProcessLookupResult => {
         code: item.processCode,
         name: item.processName,
         isActive: item.isActive,
+        plantId: item.plantId,
       })) ?? EMPTY_PROCESS_ENTRIES,
     truncated: data !== undefined && isTruncated(data.page, data.items.length),
     isError: query.isError,
