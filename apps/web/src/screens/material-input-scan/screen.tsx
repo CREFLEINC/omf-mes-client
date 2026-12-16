@@ -45,6 +45,7 @@ import { IssuedLotsBlock } from './issued-lots';
 import {
   materialInputScanKeys,
   useInProcessLeft,
+  useInputCheck,
   useIssuedLots,
   useReceiptLines,
   useRecordedConsumptions,
@@ -151,6 +152,14 @@ const describeOutcome = (
       };
     case 'not-issued':
       return { tone: 'error', text: t.scan.outcomes.notIssued };
+    case 'rejected':
+      return {
+        tone: 'error',
+        text: t.scan.outcomes.rejected(
+          outcome.reason ?? t.scan.outcomes.rejectedUnknown,
+          outcome.lotNo,
+        ),
+      };
     case 'ambiguous':
       return { tone: 'warning', text: t.scan.outcomes.ambiguous(outcome.count) };
     case 'not-found':
@@ -249,6 +258,7 @@ export const MaterialInputScanScreen = () => {
         code,
         materialScanOff: isWipOnly,
         isIssuedLot,
+        checkInput,
         inProcessLeftOf,
         ...(inputPath === undefined ? {} : { inputPath }),
         ...(inProcessQty === undefined ? {} : { inProcessQty }),
@@ -629,6 +639,7 @@ export const MaterialInputScanScreen = () => {
     gate.verdict === 'allowed' && scanMode === 'on' && workOrder?.materialInputManaged !== false,
   );
   const inProcessLeftOf = useInProcessLeft(workOrderId);
+  const checkInput = useInputCheck(workOrderId);
   const issuedQtyOf = (lotId: number, uomId: number): number | null => {
     if (workOrderId === null) return null;
     const row = queryClient

@@ -11,6 +11,7 @@ import {
   toScannedMold,
   type ScanDraft,
   isInputAllowedStatus,
+  type InputCheckVerdict,
   type InputPath,
   type ScanOutcome,
   type StockLeft,
@@ -70,6 +71,26 @@ const checkIssued = async (
     : outcome;
 };
 
+const checkInput = async (
+  lot: LotItem,
+  outcome: ScanOutcome,
+  options: ScanLookupOptions,
+): Promise<ScanOutcome> => {
+  if (outcome.kind !== 'material') return outcome;
+  const verdict =
+    options.checkInput === undefined ? null : await options.checkInput(outcome.material.lotId);
+  if (verdict === null) return checkIssued(lot, outcome, options);
+
+  return verdict.accepted
+    ? outcome
+    : {
+        kind: 'rejected',
+        code: outcome.code,
+        lotNo: outcome.material.lotNo,
+        reason: verdict.reason,
+      };
+};
+
 const fillInProcessLeft = async (
   lot: LotItem,
   outcome: ScanOutcome,
@@ -98,7 +119,7 @@ const judgeLot = async (
 ): Promise<ScanOutcome> =>
   fillInProcessLeft(
     lot,
-    await checkIssued(lot, toLotOutcome(draft, code, lot, options), options),
+    await checkInput(lot, toLotOutcome(draft, code, lot, options), options),
     options,
   );
 
@@ -142,6 +163,7 @@ export interface ScanLookupOptions {
   inputPath?: InputPath;
   inProcessQty?: number;
   isIssuedLot?: (lotId: number) => Promise<boolean | null>;
+  checkInput?: (lotId: number) => Promise<InputCheckVerdict | null>;
   inProcessLeftOf?: (lotId: number) => Promise<StockLeft | null>;
 }
 

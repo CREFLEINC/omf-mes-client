@@ -104,6 +104,7 @@ export type {
   ManualInspectionRequest,
   ManualInspectionCreate,
   ManualInspectionUpdate,
+  MaterialInputCheck,
 } from './forward-contract';
 export {
   createProposalReadClient,

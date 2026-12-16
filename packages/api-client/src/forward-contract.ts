@@ -1388,6 +1388,38 @@ export interface StockDirectRegistrationBatchPaths {
   };
 }
 
+export interface MaterialInputCheck {
+  accepted: boolean;
+  code?: string;
+  field?: string;
+  message?: string;
+}
+
+type InputCheckErrors = {
+  400: Json<components['schemas']['ErrorResponse']>;
+  401: Json<components['schemas']['ErrorResponse']>;
+  403: Json<components['schemas']['ErrorResponse']>;
+  404: Json<components['schemas']['ErrorResponse']>;
+};
+
+export interface MaterialInputCheckPaths {
+  '/production/work-orders/{workOrderId}/input-check': Unused & {
+    parameters: NoParameters;
+    put?: never;
+    post?: never;
+    get: Op<
+      {
+        query: { lotId: number };
+        header?: never;
+        path: { workOrderId: number };
+        cookie?: never;
+      },
+      never,
+      InputCheckErrors & { 200: Json<MaterialInputCheck> }
+    >;
+  };
+}
+
 export type ApiPaths = Omit<
   paths,
   keyof ForwardPaths | keyof PlanningPaths | keyof MaterialPaths | keyof ManualInspectionPaths
@@ -1398,6 +1430,7 @@ export type ApiPaths = Omit<
   InternalOrderPaths &
   StockDirectRegistrationPaths &
   StockDirectRegistrationBatchPaths &
+  MaterialInputCheckPaths &
   ManualInspectionPaths;
 
 type StockDirectRegistrationSchemas = StockDirectRegistrationComponents['schemas'];

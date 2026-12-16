@@ -53,6 +53,8 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       notFound: (code: string): string =>
         `Không có LOT vật tư hoặc khuôn ứng với ${code}. Vui lòng kiểm tra mã.`,
       notIssued: 'Không thể nạp vật tư này — LOT vật tư không được xuất cho lệnh sản xuất này.',
+      rejected: (reason: string, lotNo: string): string => `${reason} (${lotNo})`,
+      rejectedUnknown: 'LOT này không thể đưa vào lệnh sản xuất này.',
       failed: 'Không tra cứu được. Vui lòng quét lại.',
       offline: 'Mất kết nối nên không tra cứu được vật tư. Vui lòng quét lại khi có kết nối.',
       recorded: (item: string, qty: string): string => `Đưa vào ${item} ${qty}`,
