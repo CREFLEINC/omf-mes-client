@@ -38,7 +38,7 @@ import {
 } from './leftover';
 import {
   canTransfer,
-  isProductionLot,
+  isInProcessProductionLot,
   lotReturnDestinationOf,
   parseReturnQty,
   type TransferTarget,
@@ -159,7 +159,7 @@ export const LeftoverMaterialStep = ({
 
   const rows = lots.map((lot) => {
     const canTransfer = transferableLot(lot, accepts(lot));
-    const choice: LeftoverChoice = isProductionLot(lot)
+    const choice: LeftoverChoice = isInProcessProductionLot(lot)
       ? 'lotReturn'
       : canTransfer
         ? (choices[lot.lotId] ?? 'transfer')

@@ -32,7 +32,7 @@ import { readWorkOrderId } from '../material-input-scan/screen-params';
 import {
   canTransfer,
   findIssuedLot,
-  isProductionLot,
+  isInProcessProductionLot,
   issuedLotsOf,
   lotReturnDestinationOf,
   parseReturnQty,
@@ -241,7 +241,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const finalized = state === 'finalized';
   const isBusy = create.isPending || lotReturn.isPending || cancel.isPending;
   const r = t.lotReturn;
-  const currentIsLotReturn = current !== null && isProductionLot(current);
+  const currentIsLotReturn = current !== null && isInProcessProductionLot(current);
   const canSubmit =
     current !== null && problem === null && workerNo !== null && isOnline && !finalized && !isBusy;
   const workOrderNo = workOrder.data?.workOrderNo ?? '';
@@ -254,7 +254,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
     !isBusy;
   const canOpenScrap =
     current !== null &&
-    !isProductionLot(current) &&
+    !isInProcessProductionLot(current) &&
     returnable > 0 &&
     workerNo !== null &&
     isOnline &&
@@ -309,7 +309,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const submit = (): void => {
     const qty = parseReturnQty(qtyText);
     if (current === null || qty === null || workerNo === null || !canSubmit) return;
-    if (isProductionLot(current)) {
+    if (isInProcessProductionLot(current)) {
       const place = lotReturnPlaceOf(current);
       lotReturn.mutate(
         {
@@ -512,14 +512,14 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                           <span className="pu-item-top">
                             <span className="no">{row.lotNo}</span>
                             <span className="pfr-returnable">
-                              {isProductionLot(row)
+                              {isInProcessProductionLot(row)
                                 ? r.returnable(withUnit(returnableOf(row), row.uomCode))
                                 : t.returnable(withUnit(returnableOf(row), row.uomCode))}
                             </span>
                           </span>
                           <span className="pu-item-sub">
                             {[
-                              isProductionLot(row)
+                              isInProcessProductionLot(row)
                                 ? r.lotLine(
                                     row.itemCode,
                                     qtyFormat.format(row.issuedQty),
