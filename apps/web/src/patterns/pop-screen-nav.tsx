@@ -26,6 +26,7 @@ import { PopVersionTag } from './pop-update';
 import { usePopTabCounts, usePopWorkCounts, type PopWorkCounts } from './pop-work-counts';
 import { PRODUCTION_TAB_PATHS, isProductionTabPath } from './pop-production-tabs';
 import { PopWorkSteps } from './pop-work-steps';
+import { usePopWorkOrderCancelWatch } from './pop-work-order-cancel-watch';
 import { setWorkerSession, useWorkerSession } from './worker-session';
 
 const isReferenceQuery = (query: Query): boolean =>
@@ -494,6 +495,15 @@ export const PopScreenNav = ({
     return { ...group, screens, count };
   }).filter((group) => group.screens.length > 0);
   const tabs = groups.find((group) => group.key === shownGroup) ?? null;
+  const selectedWorkOrderId = Number(new URLSearchParams(search).get('workOrderId') ?? '');
+  usePopWorkOrderCancelWatch(
+    inWorkFlow &&
+      current !== entryScreen &&
+      Number.isSafeInteger(selectedWorkOrderId) &&
+      selectedWorkOrderId > 0
+      ? selectedWorkOrderId
+      : null,
+  );
   const tabsKey = tabs === null ? '' : tabs.screens.map((screen) => screen.path).join('|');
 
   const resume = useRef<{

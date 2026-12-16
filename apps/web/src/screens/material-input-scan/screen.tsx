@@ -13,8 +13,10 @@ import {
   popGateProcessId,
   usePopProcessGate,
   usePopWorkOrder,
+  popWorkOrderKeys,
   usePopWorkOrderProcess,
 } from '../../patterns/pop-process-gate';
+import { isWorkOrderLockedError } from '../../patterns/pop-work-order-cancel-watch';
 import {
   PuActionBar,
   PuBand,
@@ -528,18 +530,20 @@ export const MaterialInputScanScreen = () => {
   const handledRejections = useRef(0);
   useEffect(() => {
     if (outbox.rejections.length < handledRejections.current) handledRejections.current = 0;
-    const rejected = outbox.rejections
-      .slice(handledRejections.current)
-      .map((one) => one.entry.body.lotId);
+    const fresh = outbox.rejections.slice(handledRejections.current);
+    const rejected = fresh.map((one) => one.entry.body.lotId);
     handledRejections.current = outbox.rejections.length;
     if (rejected.length === 0) return;
+    if (workOrderId !== null && fresh.some((one) => isWorkOrderLockedError(one.error))) {
+      void queryClient.invalidateQueries({ queryKey: popWorkOrderKeys.detail(workOrderId) });
+    }
 
     setDraft((prev) => ({
       ...prev,
       materials: prev.materials.filter((material) => !rejected.includes(material.lotId)),
     }));
     setArmedLotIds((prev) => prev.filter((lotId) => !rejected.includes(lotId)));
-  }, [outbox.rejections]);
+  }, [outbox.rejections, queryClient, workOrderId]);
 
   const isMounted = useRef(false);
   useEffect(() => {
