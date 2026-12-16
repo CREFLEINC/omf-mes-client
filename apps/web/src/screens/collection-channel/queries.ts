@@ -338,11 +338,13 @@ export const useObservations = (
   });
 };
 
+type ScopeEntry = CodeOption & { plantId?: number };
+
 const useScopeLookup = (
   key: string,
   path: '/mdm/processes',
-  toEntry: (row: never) => CodeOption,
-): { entries: CodeOption[]; truncated: boolean; isError: boolean } => {
+  toEntry: (row: never) => ScopeEntry,
+): { entries: ScopeEntry[]; truncated: boolean; isError: boolean } => {
   const { client } = useApiClient();
 
   const query = useQuery({
@@ -360,14 +362,15 @@ const useScopeLookup = (
   };
 };
 
-const NO_SCOPE_ENTRIES: CodeOption[] = [];
+const NO_SCOPE_ENTRIES: ScopeEntry[] = [];
 
 export const useScopeProcessLookup = () =>
   useScopeLookup(
     'processes',
     '/mdm/processes',
-    (row: { processId: number; processCode: string; processName: string }) => ({
+    (row: { processId: number; processCode: string; processName: string; plantId?: number }) => ({
       value: String(row.processId),
       label: `${row.processCode} · ${row.processName}`,
+      plantId: row.plantId,
     }),
   );

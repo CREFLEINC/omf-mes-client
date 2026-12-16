@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { useMasterDataPlant } from '../../patterns/master-data-plant';
+import { useCurrentPlantFilter, useMasterDataPlant } from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
 import { type LookupSource, selectableLookupOptions } from '../../patterns/lookup-display';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
@@ -91,6 +91,8 @@ export const ShotConversionScreen = () => {
   const toast = useToast();
 
   const plant = useMasterDataPlant();
+  const inCurrentPlant = useCurrentPlantFilter();
+  const processInPlant = (entry: { plantId?: number }) => inCurrentPlant(entry.plantId);
   const ratios = useRatioPolicies({ effectiveOn: filters.effectiveOn });
   const enabledPolicies = useEnabledPolicies();
   const tools = useToolLookup();
@@ -141,7 +143,7 @@ export const ShotConversionScreen = () => {
       : null;
 
   const scopeOptions: ScopeOptions = {
-    processId: selectableLookupOptions(processes, values.scope.processId),
+    processId: selectableLookupOptions(processes, values.scope.processId, processInPlant),
     plantId: selectableLookupOptions(plants, values.scope.plantId),
     businessUnitId: selectableLookupOptions(businessUnits, values.scope.businessUnitId),
   };
@@ -492,7 +494,7 @@ export const ShotConversionScreen = () => {
           quantity={preview.quantity}
           onChangeQuantity={(quantity) => setPreview((prev) => ({ ...prev, quantity }))}
           toolOptions={selectableLookupOptions(toolSource, preview.toolId)}
-          processOptions={selectableLookupOptions(processes, preview.processId)}
+          processOptions={selectableLookupOptions(processes, preview.processId, processInPlant)}
           tool={selectedTool}
           effective={effective.data ?? null}
           isLoading={effective.isPending}

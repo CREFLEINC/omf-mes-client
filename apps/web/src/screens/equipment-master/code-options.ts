@@ -76,7 +76,8 @@ export const ensureOption = (options: CodeOption[], value: string): CodeOption[]
 export const selectableOptions = (
   source: LookupSource<LookupEntry>,
   selected: string,
-): CodeOption[] => selectableLookupOptions(source, selected);
+  include?: (entry: LookupEntry) => boolean,
+): CodeOption[] => selectableLookupOptions(source, selected, include);
 
 export const lookupLabel = (source: LookupSource<LookupEntry>, value: string): string =>
   lookupDisplayLabel(source, value);

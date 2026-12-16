@@ -5,7 +5,11 @@ import { useState } from 'react';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
-import { useMasterDataPlant, useOnMasterDataPlantChange } from '../../patterns/master-data-plant';
+import {
+  inPlant,
+  useMasterDataPlant,
+  useOnMasterDataPlantChange,
+} from '../../patterns/master-data-plant';
 import { useApiClient } from '../../patterns/api-context';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { runRequest, toApiError } from '../../patterns/request';
@@ -439,7 +443,13 @@ export const CollectionChannelScreen = () => {
             />
           }
           unitOptions={uomLookup.uoms}
-          processOptions={scopeProcesses.entries}
+          processOptions={scopeProcesses.entries
+            .filter(
+              (entry) =>
+                inPlant(selectedEquipment.plantId)(entry) ||
+                entry.value === String(values.processId),
+            )
+            .map(({ value, label }) => ({ value, label }))}
           unitOptionsNote={unitNote}
           processOptionsNote={limitNoteOf(scopeProcesses)}
           isSaving={write.isSaving}
