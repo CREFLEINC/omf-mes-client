@@ -15,15 +15,17 @@ import { installPopScanCapture } from '../patterns/pop-scan-capture';
 import { PopRegistrationProvider, usePopRegistration } from '../patterns/pop-registration';
 import { RegistrationPanel } from '../screens/pop-home/login/registration-panel';
 import { currentTerminalToken, readTerminalToken } from '../patterns/pop-terminal-token';
+import { clearTerminalRevocation, useTerminalRevocation } from '../patterns/pop-terminal-revoked';
 import { AppProviders } from './providers';
 import { POP_ENTRY_PATH, PopChrome } from './pop-chrome';
-import { PopCrash, PopScreenError } from './pop-screen-error';
+import { PopCrash, PopScreenError, PopTerminalRevoked } from './pop-screen-error';
 import { applyVirtualLabelMedia, createVirtualLabelMedia } from './pop-virtual-label-media';
 
 const PopRegistrationGate = ({ children }: { children: ReactNode }) => {
   const registration = usePopRegistration();
-  const { phase, verify } = registration;
+  const { phase, verify, restart } = registration;
   const attempted = useRef<string | null>(null);
+  const revocation = useTerminalRevocation();
 
   useEffect(() => {
     if (phase !== 'unregistered') return;
@@ -36,6 +38,18 @@ const PopRegistrationGate = ({ children }: { children: ReactNode }) => {
 
     void verify(stored, 'stored');
   }, [phase, verify]);
+
+  if (revocation !== null) {
+    return (
+      <PopTerminalRevoked
+        message={revocation.message}
+        onRegister={() => {
+          clearTerminalRevocation();
+          restart();
+        }}
+      />
+    );
+  }
 
   if (phase !== 'ready') return <RegistrationPanel />;
 

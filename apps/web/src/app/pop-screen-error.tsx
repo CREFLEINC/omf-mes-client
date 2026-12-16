@@ -66,3 +66,25 @@ export const PopCrash = () => {
     </div>
   );
 };
+
+export const PopTerminalRevoked = ({
+  message,
+  onRegister,
+}: {
+  message: string;
+  onRegister: () => void;
+}) => {
+  const revoked = messages.popChrome.terminalRevoked;
+
+  return (
+    <div className="pop-screen-error pop-screen-error--full" role="alert">
+      <PuEmpty icon="warn" title={revoked.title} hint={message}>
+        <div className="pop-screen-error__actions">
+          <PuButton variant="primary" onClick={onRegister}>
+            {revoked.register}
+          </PuButton>
+        </div>
+      </PuEmpty>
+    </div>
+  );
+};

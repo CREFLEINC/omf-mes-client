@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode 
 import { useNavigate } from 'react-router';
 
 import { usePopIdentity } from '../../patterns/pop-identity';
+import { restartPop, staleEquipmentNoticeOf } from '../../patterns/pop-terminal-revoked';
 import type { PopScreen } from '../../patterns/pop-screen-catalog';
 import { countOf, GROUP_ICONS, navIcon, usePopNavigation } from '../../patterns/pop-screen-nav';
 import {
@@ -44,6 +45,7 @@ const isEmergencyOrder = (typeCode: string | null | undefined): boolean =>
   (typeCode ?? '').trim() === EMERGENCY_WORK_ORDER_TYPE_CODE;
 
 const t = messages.popChrome.home;
+const stale = messages.popChrome.staleEquipment;
 
 const SHORTCUT_ICONS: readonly { path: string; icon: ReactNode }[] = [
   {
@@ -177,6 +179,11 @@ const StatusCard = ({
     if (page > pages) setPage(pages);
   }, [page, pages]);
   const next = data?.next ?? null;
+  const staleNotice = status.isError
+    ? staleEquipmentNoticeOf(status.error, stale.fallback)
+    : list.isError
+      ? staleEquipmentNoticeOf(list.error, stale.fallback)
+      : null;
 
   return (
     <PuSection
@@ -210,7 +217,18 @@ const StatusCard = ({
         ) : undefined
       }
     >
-      {status.isError ? (
+      {staleNotice !== null ? (
+        <PuNote
+          tone="bad"
+          action={
+            <PuButton size="sm" onClick={restartPop}>
+              {stale.restart}
+            </PuButton>
+          }
+        >
+          {staleNotice}
+        </PuNote>
+      ) : status.isError ? (
         <PuNote tone="bad">{t.statusFailed}</PuNote>
       ) : (
         <div className="home-stats">
@@ -266,7 +284,8 @@ const StatusCard = ({
           </button>
         </div>
       )}
-      {!status.isError &&
+      {staleNotice === null &&
+        !status.isError &&
         (list.isError ? (
           <PuNote tone="bad">{t.statusFailed}</PuNote>
         ) : list.data !== undefined && list.data.items.length === 0 ? (

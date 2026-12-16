@@ -394,4 +394,12 @@ export const popChrome = {
     home: '홈으로',
     restart: '다시 시작',
   },
+  terminalRevoked: {
+    title: '단말을 다시 등록해야 합니다.',
+    register: '단말 등록',
+  },
+  staleEquipment: {
+    fallback: '이 단말의 설비가 바뀌었습니다. POP 을 다시 시작하세요.',
+    restart: '다시 시작',
+  },
 };
