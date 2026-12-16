@@ -12,6 +12,7 @@ import {
   isDividingLocation,
   useLocationByCodeAnywhere,
   useZones,
+  shipTargetOf,
   wholeOf,
 } from '../../patterns/locations';
 import { lifecycleNoticeOf, useScannedLot } from '../../patterns/lots';
@@ -134,7 +135,8 @@ export const StockTransferScreen = () => {
     shipped !== null &&
     scannedPlace !== null &&
     scannedPlace.warehouseId !== shipped.transfer.toWarehouseId;
-  const shipLocation = whole;
+  const shipLocation = shipTargetOf(toZones.data ?? []);
+  const noShipLocation = toWarehouse !== undefined && toZones.isSuccess && shipLocation === null;
   const arriveLocation = divided ? (wrongArrival ? null : scannedPlace) : whole;
   const held = heldLines(lines);
 
@@ -748,6 +750,11 @@ export const StockTransferScreen = () => {
         <FailureBanner variant="error" title={failureText(toZones.error, t.to.loadFailed)} />
       ) : null}
 
+      {noShipLocation ? (
+        <AlertBanner variant="error" title={t.to.noShipLocation}>
+          {t.to.noShipLocationWhy}
+        </AlertBanner>
+      ) : null}
       {sameWarehouse ? (
         <AlertBanner variant="error" title={t.to.sameWarehouse}>
           {t.to.sameWarehouseWhy}

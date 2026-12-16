@@ -82,6 +82,8 @@ export const stockTransfer = {
     notFound: (code: string) => `${code} 위치는 등록되어 있지 않습니다`,
     otherWarehouse: (warehouse: string) => `${warehouse}의 위치가 아닙니다`,
     picked: (place: string) => `도착 위치 ${place}`,
+    noShipLocation: '이 창고에는 받을 위치가 없습니다',
+    noShipLocationWhy: '창고에 적치 대기 위치가 등록되어 있는지 관리자에게 확인해 주세요.',
     sameWarehouse: '자재가 있는 창고로는 보낼 수 없습니다',
     sameWarehouseWhy: '같은 창고 안에서는 위치 이동을 사용해 주세요.',
   },

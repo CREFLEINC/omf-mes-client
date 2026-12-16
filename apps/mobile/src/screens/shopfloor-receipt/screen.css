@@ -360,3 +360,31 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.shopfloor-receipt:has(> .action-bar) {
+  --bottom-action-bar-height: calc(var(--control-height-2xl) + var(--space-2) * 2 + var(--space-4));
+
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.shopfloor-receipt > .action-bar {
+  order: 1;
+  margin-top: auto;
+}
+
+:root:not([data-docked-pad]) .shopfloor-receipt:has(.scan-zone__tools):has(> .action-bar)::after {
+  content: '';
+  flex: none;
+  height: calc(var(--control-height-lg) + var(--space-3));
+}
+
+.shopfloor-receipt__table .shopfloor-receipt__open {
+  flex-wrap: wrap;
+  align-content: center;
+  row-gap: 0;
+}
+
+.shopfloor-receipt__table .shopfloor-receipt__name {
+  flex-basis: 100%;
+}

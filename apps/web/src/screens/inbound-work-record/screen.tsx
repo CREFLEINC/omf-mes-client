@@ -321,7 +321,6 @@ export const InboundWorkRecordScreen = () => {
             setFinalizing(null);
             void queryClient.invalidateQueries({ queryKey: workRecordKeys.all });
             invalidateInboundSiblings(queryClient);
-            update({ view: 'final', open: String(finalized.inboundLotId) });
             toast.show({
               variant: 'success',
               description: t.finalizeDialog.done(finalized.inboundLotNo),

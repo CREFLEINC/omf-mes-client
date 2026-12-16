@@ -22,10 +22,10 @@ const row = (overrides: Partial<ReadinessRow> = {}): ReadinessRow => ({
   ...overrides,
 });
 
-const renderBanner = (notice: ReadinessNotice) =>
+const renderBanner = (notice: ReadinessNotice, autoOff = false) =>
   render(
     <MemoryRouter>
-      <ReadinessBanner notice={notice} />
+      <ReadinessBanner notice={notice} autoOff={autoOff} />
     </MemoryRouter>,
   );
 
@@ -50,6 +50,21 @@ describe('배포 결과 — 자재 준비 안내', () => {
     expect(table.getByText('20 KG')).toBeInTheDocument();
     expect(table.getByText('12-14')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: tr.hideDetail })).toBeInTheDocument();
+  });
+
+  it('자동 보충이 꺼져 있으면 자동으로 요청되지 않는다고 알리고 자동 보충 설정 링크를 둔다', () => {
+    renderBanner(
+      {
+        counts: { toReplenish: 2, unavailable: 0, semiFinishedPending: 0 },
+        passedWorkOrders: 0,
+        rows: [row()],
+      },
+      true,
+    );
+
+    expect(screen.getByText(tr.summary.toReplenishAutoOff(2))).toBeInTheDocument();
+    expect(screen.queryByText(tr.summary.toReplenish(2))).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: tr.openAutoSettings })).toBeInTheDocument();
   });
 
   it('자재 창고에도 없거나 준비 기한이 지났으면 부족 있는 출고 요청으로 가는 링크를 둔다', async () => {

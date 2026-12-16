@@ -821,6 +821,8 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
           summary: {
             toReplenish: (count: number): string =>
               `${String(count)} loại vật tư cần bổ sung vào kho sản xuất. Bổ sung tự động sẽ yêu cầu kho vật tư từ 3 ngày làm việc trước ngày sản xuất.`,
+            toReplenishAutoOff: (count: number): string =>
+              `${String(count)} loại vật tư cần bổ sung vào kho sản xuất. Bổ sung tự động đang tắt nên sẽ không tự yêu cầu. Hãy bật trong Cài đặt bổ sung tự động hoặc bấm Chạy ngay.`,
             unavailable: (count: number): string =>
               `${String(count)} loại vật tư kho vật tư cũng không có. Cần nhập kho.`,
             semiFinishedPending: (count: number): string =>

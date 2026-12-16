@@ -73,11 +73,7 @@ describe('W-01-16 최종 마감', () => {
     const post = recorded.find((call) => call.method === 'POST');
     expect(post?.url.pathname).toBe('/logistics/inbound-lots/9001:finalize');
     expect(post?.body).toEqual({ versionNo: READY.versionNo, acknowledgeUnallocated: true });
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: t.views.label })).toHaveTextContent(
-        t.views.final,
-      ),
-    );
+    expect(screen.getByRole('combobox', { name: t.views.label })).toHaveTextContent(t.views.ready);
   });
 
   it('US8-4 P/O 없음이 없으면 확인란 없이 바로 최종 마감하고 확인 값을 싣지 않는다', async () => {

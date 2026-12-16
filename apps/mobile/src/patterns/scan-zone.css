@@ -114,6 +114,17 @@
   display: none;
 }
 
+:root:not([data-docked-pad]) .with-bottom-action-bar:has(.scan-zone__tools) > .bottom-action-bar {
+  order: 1;
+}
+
+:root:not([data-docked-pad])
+  .with-bottom-action-bar:has(.scan-zone__tools):has(> .bottom-action-bar)::after {
+  content: '';
+  flex: none;
+  height: calc(var(--control-height-lg) + var(--space-3));
+}
+
 .scan-zone--standby .scan-zone__box {
   min-height: 48px;
   padding-block: 2px;

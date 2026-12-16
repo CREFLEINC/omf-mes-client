@@ -83,6 +83,9 @@ export const productionWarehouseReplenishment: Translated<
     loadBelow: 'Nạp đối tượng bổ sung',
     loadBelowNone: 'Không có mặt hàng nào đạt chuẩn bổ sung.',
     loadNoManaged: 'Chưa có mặt hàng quản lý nào được đăng ký.',
+    noManagedTitle: 'Không có mặt hàng nào để yêu cầu',
+    noManagedGuide:
+      'Hãy đăng ký mặt hàng quản lý của kho sản xuất này trong Cài đặt bổ sung tự động trước.',
     splitNote: 'Các dòng có kho xuất khác nhau sẽ được tách thành yêu cầu riêng.',
     submit: 'Yêu cầu xuất kho',
     submitBlocked: 'Hãy nhập các mục bắt buộc.',

@@ -159,6 +159,9 @@ export const RequestForm = ({
       ? (plantManaged.data ?? []).filter((row) => productionIds.has(row.productionWarehouseId))
       : warehouseRows;
   }, [productionWarehouses, warehouse, plantManaged.data, warehouseRows]);
+  const managedLoaded =
+    warehouse === '' ? plantManaged.data !== undefined : managed.data !== undefined;
+  const noManaged = managedLoaded && pickable.length === 0;
   const itemOptions = useMemo(
     () =>
       [...new Map(pickable.map((row) => [row.itemId, row])).values()].map((row) => ({
@@ -349,6 +352,11 @@ export const RequestForm = ({
             </span>
           </div>
           {errorBanner}
+          {noManaged ? (
+            <AlertBanner variant="info" title={tr.noManagedTitle}>
+              {tr.noManagedGuide}
+            </AlertBanner>
+          ) : null}
           <div className="replenishment-table-scroll replenishment-box">
             <table
               className="replenishment-table replenishment-request-lines"

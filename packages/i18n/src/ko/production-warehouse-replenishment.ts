@@ -78,6 +78,8 @@ export const productionWarehouseReplenishment = {
     loadBelow: '보충 대상 불러오기',
     loadBelowNone: '보충 기준에 해당하는 품목이 없습니다.',
     loadNoManaged: '등록된 관리 품목이 없습니다.',
+    noManagedTitle: '요청할 수 있는 품목이 없습니다',
+    noManagedGuide: '자동 보충 설정에서 이 생산 창고의 관리 품목을 먼저 등록해 주세요.',
     splitNote: '출고 창고가 다르면 요청이 창고별로 나뉩니다.',
     submit: '출고 요청',
     submitBlocked: '필수 항목을 입력해 주세요.',

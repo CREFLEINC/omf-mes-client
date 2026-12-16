@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { Button } from '../../patterns/button';
 import { FitName } from '../../patterns/fit-name';
-import { shortLotNos } from '../../patterns/lot-short-no';
+import { lotLabelOf, shortLotNos } from '../../patterns/lot-short-no';
 import { qtyText, type ItemLocation, type ItemRow, type LotRow } from './model';
 
 const t = messages.productionIssue.order;
@@ -55,7 +55,7 @@ export const ItemTable = ({ className, rows, picked, onOpenLot }: ItemTableProps
               no={index + 1}
               row={row}
               picked={picked.filter((lot) => lot.itemId === row.itemId)}
-              shortOf={(lotNo) => short.get(lotNo) ?? lotNo}
+              shortOf={(lotNo) => lotLabelOf(lotNo, short)}
               onOpenLot={onOpenLot}
             />
           ))}

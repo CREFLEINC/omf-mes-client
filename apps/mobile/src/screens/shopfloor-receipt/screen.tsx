@@ -10,6 +10,7 @@ import { ChoiceCard } from '../../patterns/choice-card';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useCodeValues } from '../../patterns/code-values';
 import { useLotNos } from '../../patterns/lot-nos';
+import { lotTail } from '../../patterns/lot-short-no';
 import { playErrorTone } from '../../patterns/error-tone';
 import { PUTAWAY_STAGING, WAREHOUSE_WHOLE, useLocation } from '../../patterns/locations';
 import { uomLabelOf, useItemCodes, useItemLabels, useUomCodes } from '../../patterns/masters';
@@ -44,6 +45,7 @@ import {
   qtyProblemOf,
   putawayCountOf,
   queuedReceiptsFor,
+  receivedQtyText,
   toReceiptDraft,
   varianceOf,
   type DraftLine,
@@ -287,7 +289,7 @@ export const ShopfloorReceiptScreen = () => {
   const lotNoOf = (line: DraftLine): string => referenceLabel(lotNo(line.lotId));
   const lotTailOf = (line: DraftLine): string | null => {
     const state = lotNo(line.lotId);
-    return state.kind === 'named' ? (state.label.split(/[|-]/u).at(-1) ?? null) : null;
+    return state.kind === 'named' ? lotTail(state.label) : null;
   };
 
   const nameOf = (line: DraftLine): string => t.lines.name(itemCodeOf(line), lotNoOf(line));
@@ -600,7 +602,7 @@ export const ShopfloorReceiptScreen = () => {
                               : 'shopfloor-receipt__num'
                           }
                         >
-                          {line.receivedQty}
+                          {receivedQtyText(line)}
                           <small>{uomOf(line.uomId)}</small>
                         </td>
                         <td className="shopfloor-receipt__mark">
