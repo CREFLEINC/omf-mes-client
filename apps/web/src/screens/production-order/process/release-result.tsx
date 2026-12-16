@@ -26,6 +26,7 @@ interface Props {
   failed: boolean;
   attempts: ReleaseAttempt[];
   readiness: ReadinessNotice | null;
+  autoReplenishOff?: boolean;
   uomLabelOf: (id: number) => string;
   lineNameOf: (id: number | null) => string;
   statusName: (code: string) => string;
@@ -38,10 +39,17 @@ const tp = messages.erpWorkOrderFlow.process.release;
 const tx = messages.erpWorkOrderFlow.process.release.result;
 const tcount = messages.erpWorkOrderFlow.process.release.count;
 
-export const ReadinessBanner = ({ notice }: { notice: ReadinessNotice }) => {
+export const ReadinessBanner = ({
+  notice,
+  autoOff = false,
+}: {
+  notice: ReadinessNotice;
+  autoOff?: boolean;
+}) => {
   const [open, setOpen] = useState(false);
   const tableId = useId();
-  const warn = notice.counts.unavailable > 0 || notice.passedWorkOrders > 0;
+  const notRequested = autoOff && notice.counts.toReplenish > 0;
+  const warn = notice.counts.unavailable > 0 || notice.passedWorkOrders > 0 || notRequested;
   return (
     <AlertBanner
       variant={warn ? 'warning' : 'info'}
@@ -49,7 +57,7 @@ export const ReadinessBanner = ({ notice }: { notice: ReadinessNotice }) => {
       action={
         warn ? (
           <>
-            {notice.passedWorkOrders > 0 && (
+            {(notice.passedWorkOrders > 0 || notRequested) && (
               <Link className="action-link-button" to={AUTO_REPLENISHMENT_SETTINGS_PATH}>
                 {tr.openAutoSettings}
               </Link>
@@ -63,7 +71,11 @@ export const ReadinessBanner = ({ notice }: { notice: ReadinessNotice }) => {
     >
       <ul className="erp-wo-release-readiness-summary">
         {READINESS_KINDS.filter((kind) => notice.counts[kind] > 0).map((kind) => (
-          <li key={kind}>{tr.summary[kind](notice.counts[kind])}</li>
+          <li key={kind}>
+            {kind === 'toReplenish' && notRequested
+              ? tr.summary.toReplenishAutoOff(notice.counts[kind])
+              : tr.summary[kind](notice.counts[kind])}
+          </li>
         ))}
         {notice.passedWorkOrders > 0 && <li>{tr.passed(notice.passedWorkOrders)}</li>}
       </ul>
@@ -306,7 +318,9 @@ export const ReleaseResult = (props: Props) => {
           </section>
         ))
       )}
-      {props.readiness !== null && <ReadinessBanner notice={props.readiness} />}
+      {props.readiness !== null && (
+        <ReadinessBanner notice={props.readiness} autoOff={props.autoReplenishOff === true} />
+      )}
       {row && (
         <SelectedNotes
           key={row.workOrderId}

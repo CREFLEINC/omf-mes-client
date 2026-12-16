@@ -25,6 +25,7 @@ import {
   useProductionLineReferenceQuery,
   useRoutingReferenceQuery,
 } from '../../production-plan/reference-queries';
+import { useSettings as useReplenishmentSettings } from '../../production-warehouse-replenishment/queries';
 import { useRoutingOperations } from '../../routing/queries';
 import { useProductionOrderCodeNames } from '../code-names';
 import { useItemCodeNames } from '../item-lookups';
@@ -376,6 +377,11 @@ export const ProcessWorkspace = ({
   const [lotSizeTexts, setLotSizeTexts] = useState<Record<number, string>>({});
   const [failures, setFailures] = useState<ReleaseFailure[]>([]);
   const [materialReadiness, setMaterialReadiness] = useState<ReadinessNotice | null>(null);
+  const replenishment = useReplenishmentSettings(order.plantId ?? null);
+  const autoReplenishOff =
+    replenishment.data !== undefined &&
+    (!replenishment.data.serverEnabled ||
+      !replenishment.data.warehouses.some((warehouse) => warehouse.autoEnabled));
   const [releasing, setReleasing] = useState(false);
   const releaseKeys = useRef(new Map<string, string>());
   const releaseLines =
@@ -1014,6 +1020,7 @@ export const ProcessWorkspace = ({
               failed={allWorkOrders.isError}
               attempts={releaseAttempts}
               readiness={materialReadiness}
+              autoReplenishOff={autoReplenishOff}
               uomLabelOf={uomLabelOf}
               lineNameOf={(id) =>
                 id === null ? tp.release.unassigned : (lineName(id) ?? `ID ${id}`)

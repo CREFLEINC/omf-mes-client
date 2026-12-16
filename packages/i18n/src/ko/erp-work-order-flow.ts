@@ -814,6 +814,8 @@ export const erpWorkOrderFlow = {
           summary: {
             toReplenish: (count: number): string =>
               `생산 창고에 보충할 자재가 ${String(count)}종 있습니다. 생산일 3근무일 전부터 자동 보충이 자재 창고에 요청합니다.`,
+            toReplenishAutoOff: (count: number): string =>
+              `생산 창고에 보충할 자재가 ${String(count)}종 있습니다. 자동 보충이 꺼져 있어 자동으로 요청되지 않습니다. 자동 보충 설정에서 켜거나 지금 실행으로 요청해 주세요.`,
             unavailable: (count: number): string =>
               `자재 창고에도 없는 자재가 ${String(count)}종 있습니다. 입고가 필요합니다.`,
             semiFinishedPending: (count: number): string =>
