@@ -279,6 +279,7 @@ describe('work-order resource queries', () => {
       ['plantId', '501'],
       ['includeInactive', 'true'],
       ['page', '2'],
+      ['size', '200'],
     ]);
     expect(result.current.data).toEqual({
       items: [

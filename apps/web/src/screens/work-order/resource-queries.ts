@@ -178,7 +178,7 @@ export const useWorkOrderProductionLines = (
       return toResourceList(
         await runRequest(() =>
           client.GET('/mdm/production-lines', {
-            params: { query: { plantId, includeInactive: true, page } },
+            params: { query: { plantId, includeInactive: true, page, size: 200 } },
           }),
         ),
         toWorkOrderProductionLineFact,
