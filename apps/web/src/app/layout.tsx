@@ -189,6 +189,7 @@ const SessionActions = ({ userName }: { userName: string }) => {
   return (
     <div className="topbar-session">
       <PlantModeToggle />
+      <LocaleSelect />
       <PopoverButton
         className="session-menu"
         trigger={
@@ -210,7 +211,6 @@ const SessionActions = ({ userName }: { userName: string }) => {
             >
               {messages.session.actions.changePassword}
             </a>
-            <LocaleSelect />
             <Button variant="text" size="sm" onClick={signOut} disabled={isSigningOut}>
               {messages.session.actions.signOut}
             </Button>
