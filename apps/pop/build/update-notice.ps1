@@ -14,9 +14,18 @@ $created = $false
 $mutex = New-Object System.Threading.Mutex($true, 'Local\OMF-MES-POP-update-notice', [ref]$created)
 if (-not $created) { exit }
 
+Add-Type -Namespace OmfPop -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDPIAware();'
+[void][OmfPop.Dpi]::SetProcessDPIAware()
+
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
+
+$probe = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
+$scale = $probe.DpiX / 96
+$probe.Dispose()
+
+function Px([int]$Value) { return [int][Math]::Round($Value * $scale) }
 
 $words = @{
   ko = @{
@@ -46,7 +55,8 @@ $face = if ($Lang -eq 'ko') { 'Malgun Gothic' } else { 'Segoe UI' }
 $ink = [System.Drawing.Color]::FromArgb(27, 27, 31)
 $muted = [System.Drawing.Color]::FromArgb(74, 73, 83)
 $red = [System.Drawing.Color]::FromArgb(201, 37, 44)
-$width = 760
+$width = Px 760
+$gap = Px 14
 
 function New-Text([float]$Size, [System.Drawing.FontStyle]$Style, [System.Drawing.Color]$Color) {
   $label = New-Object System.Windows.Forms.Label
@@ -54,7 +64,7 @@ function New-Text([float]$Size, [System.Drawing.FontStyle]$Style, [System.Drawin
   $label.MaximumSize = New-Object System.Drawing.Size($width, 0)
   $label.Font = New-Object System.Drawing.Font($face, $Size, $Style)
   $label.ForeColor = $Color
-  $label.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, 14)
+  $label.Margin = New-Object System.Windows.Forms.Padding(0, 0, 0, $gap)
   return $label
 }
 
@@ -62,18 +72,17 @@ $form = New-Object System.Windows.Forms.Form
 $form.Text = 'OMF-MES POP'
 $form.FormBorderStyle = 'FixedDialog'
 $form.ControlBox = $false
-$form.StartPosition = 'CenterScreen'
+$form.StartPosition = 'Manual'
 $form.TopMost = $true
-$form.AutoSize = $true
-$form.AutoSizeMode = 'GrowAndShrink'
 $form.BackColor = [System.Drawing.Color]::White
-$form.Padding = New-Object System.Windows.Forms.Padding(44, 32, 44, 36)
 
 $panel = New-Object System.Windows.Forms.FlowLayoutPanel
 $panel.FlowDirection = 'TopDown'
 $panel.WrapContents = $false
 $panel.AutoSize = $true
 $panel.AutoSizeMode = 'GrowAndShrink'
+$panel.Margin = New-Object System.Windows.Forms.Padding(0)
+$panel.Location = New-Object System.Drawing.Point((Px 44), (Px 32))
 $form.Controls.Add($panel)
 
 $title = New-Text 26 Bold $ink
@@ -84,8 +93,8 @@ $body.Text = Get-Word 'Body'
 $bar = New-Object System.Windows.Forms.ProgressBar
 $bar.Style = 'Marquee'
 $bar.MarqueeAnimationSpeed = 30
-$bar.Size = New-Object System.Drawing.Size($width, 14)
-$bar.Margin = New-Object System.Windows.Forms.Padding(0, 8, 0, 18)
+$bar.Size = New-Object System.Drawing.Size($width, (Px 14))
+$bar.Margin = New-Object System.Windows.Forms.Padding(0, (Px 8), 0, (Px 18))
 
 $timeRow = New-Object System.Windows.Forms.FlowLayoutPanel
 $timeRow.FlowDirection = 'LeftToRight'
@@ -103,11 +112,22 @@ $close = New-Object System.Windows.Forms.Button
 $close.Text = Get-Word 'Close' ' / '
 $close.Font = New-Object System.Drawing.Font($face, 14)
 $close.AutoSize = $true
-$close.Padding = New-Object System.Windows.Forms.Padding(18, 6, 18, 6)
+$close.Padding = New-Object System.Windows.Forms.Padding((Px 18), (Px 6), (Px 18), (Px 6))
 $close.Visible = $false
 $close.Add_Click({ $form.Close() })
 
 $panel.Controls.AddRange(@($title, $body, $bar, $timeRow, $close))
+
+function Set-FormBounds {
+  $content = $panel.GetPreferredSize([System.Drawing.Size]::Empty)
+  $form.ClientSize = New-Object System.Drawing.Size(($content.Width + (Px 88)), ($content.Height + (Px 68)))
+  $area = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+  $left = $area.X + [int](($area.Width - $form.Width) / 2)
+  $top = $area.Y + [int](($area.Height - $form.Height) / 2)
+  $form.Location = New-Object System.Drawing.Point($left, $top)
+}
+
+Set-FormBounds
 
 $appName = [System.IO.Path]::GetFileNameWithoutExtension($AppExe)
 $started = [DateTime]::Now
@@ -125,6 +145,7 @@ $timer.Add_Tick({
     $title.ForeColor = $red
     $body.Text = Get-Word 'LateBody'
     $close.Visible = $true
+    Set-FormBounds
   }
 
   if ($null -eq (Get-Process -Id $InstallerId -ErrorAction SilentlyContinue)) {
