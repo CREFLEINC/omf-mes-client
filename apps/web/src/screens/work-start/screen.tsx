@@ -30,7 +30,7 @@ import {
   useStartWork,
   toResumeBody,
 } from './mutations';
-import { plannedEquipmentText } from './row-view';
+import { isOtherEquipment, isOtherLine, plannedEquipmentText } from './row-view';
 import { isOrderQtyFulfilled } from './quantity-fulfilled';
 import { SelectionCard } from './selection-card';
 import {
@@ -45,6 +45,7 @@ import {
   useShifts,
 } from './queries';
 import { isOutsideShift, shiftOf } from './shift';
+import { ScopeWarningDialog } from './scope-warning-dialog';
 import { ShiftWarningDialog } from './shift-warning-dialog';
 import { toSessionRequest } from './session-request';
 import { assignedAtText, terminalNow } from '../../patterns/terminal-clock';
@@ -165,7 +166,13 @@ export const WorkStartScreen = () => {
   const emergencyList = useEmergencyWorkOrders(isEmergencyView ? listPage : 1, listSize, listOrder);
   const list = isEmergencyView ? emergencyList : allList;
   const listAsked = isEmergencyView || isListAsked;
-  const equipments = useEquipmentChoices(terminal.data?.plantId ?? null, isPickerOpened);
+  const equipments = useEquipmentChoices(
+    terminal.data?.plantId ?? null,
+    isPickerOpened || (equipmentId !== null && (scope !== 'default' || isEmergencyView)),
+  );
+  const equipmentLineId =
+    (equipments.data ?? []).find((equipment) => equipment.equipmentId === equipmentId)
+      ?.productionLineId ?? null;
   const otherEquipments = (equipments.data ?? []).filter(
     (equipment) => equipment.equipmentId !== equipmentId,
   );
@@ -384,6 +391,11 @@ export const WorkStartScreen = () => {
   const selectedShift = selected === null ? undefined : shiftOf(selected, shifts.data);
 
   const [shiftWarnOpen, setShiftWarnOpen] = useState(false);
+  const [scopeWarnOpen, setScopeWarnOpen] = useState(false);
+  const isOutsideScope =
+    selected !== null &&
+    (scope !== 'default' || isEmergencyView) &&
+    (isOtherEquipment(selected, equipmentId) || isOtherLine(selected, equipmentLineId));
 
   const [cancelOpen, setCancelOpen] = useState(false);
   const cancelStart = useCancelStart({
@@ -516,6 +528,16 @@ export const WorkStartScreen = () => {
     setAttempt({ at, workOrder: selected });
   };
 
+  const submitAfterShiftCheck = () => {
+    if (selected !== null && isOutsideShift(selected, selectedShift)) {
+      setShiftWarnOpen(true);
+
+      return;
+    }
+
+    submit();
+  };
+
   const startSession = (override: ControlOverride | null) => {
     const target = attempt?.workOrder ?? null;
 
@@ -616,12 +638,14 @@ export const WorkStartScreen = () => {
               }
 
               const mode = actionMode();
-              if (
-                (mode === 'start' || mode === 'restart') &&
-                selected !== null &&
-                isOutsideShift(selected, selectedShift)
-              ) {
-                setShiftWarnOpen(true);
+              if ((mode === 'start' || mode === 'restart') && isOutsideScope) {
+                setScopeWarnOpen(true);
+
+                return;
+              }
+
+              if (mode === 'start' || mode === 'restart') {
+                submitAfterShiftCheck();
 
                 return;
               }
@@ -833,6 +857,26 @@ export const WorkStartScreen = () => {
           onCleared={startSession}
           onCancel={() => {
             setAttempt(null);
+          }}
+        />
+      )}
+
+      {scopeWarnOpen && selected !== null && (
+        <ScopeWarningDialog
+          workOrderNo={selected.workOrderNo}
+          kind={isOtherEquipment(selected, equipmentId) ? 'equipment' : 'line'}
+          plannedEquipment={plannedEquipmentText(selected)}
+          terminalEquipment={
+            equipmentCode === null || equipmentCode.trim() === ''
+              ? null
+              : named(equipmentName, equipmentCode)
+          }
+          onClose={() => {
+            setScopeWarnOpen(false);
+          }}
+          onConfirm={() => {
+            setScopeWarnOpen(false);
+            submitAfterShiftCheck();
           }}
         />
       )}

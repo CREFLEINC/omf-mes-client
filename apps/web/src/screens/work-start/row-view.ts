@@ -38,6 +38,12 @@ export const isOtherEquipment = (workOrder: WorkOrder, equipmentId: number | nul
   workOrder.plannedEquipmentId !== undefined &&
   workOrder.plannedEquipmentId !== equipmentId;
 
+export const isOtherLine = (workOrder: WorkOrder, equipmentLineId: number | null): boolean =>
+  equipmentLineId !== null &&
+  workOrder.plannedEquipmentId == null &&
+  workOrder.productionLineId != null &&
+  workOrder.productionLineId !== equipmentLineId;
+
 export const hasNoAssignment = (workOrder: WorkOrder): boolean =>
   workOrder.plannedEquipmentId == null &&
   workOrder.plannedMoldId == null &&

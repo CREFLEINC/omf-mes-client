@@ -1845,3 +1845,120 @@ describe('P-02-01 작업 시작 — 시작 뒤에는 늘 생산 작업으로(202
     });
   });
 });
+
+describe('이 단말 범위 밖 작업지시를 시작할 때', () => {
+  const OWN_LINE_ID = 71;
+  const EQUIPMENTS = [
+    {
+      equipmentId: EQUIPMENT_ID,
+      equipmentCode: 'SYN-PRS-01',
+      equipmentName: '합성 프레스 1호기',
+      productionLineId: OWN_LINE_ID,
+    },
+  ];
+  const OTHER_EQUIPMENT = {
+    ...WORK_ORDER,
+    workOrderId: 8199,
+    workOrderNo: 'SYN-WO-0199',
+    plannedEquipmentId: EQUIPMENT_ID + 1,
+    plannedEquipmentCode: 'SYN-PRS-02',
+    plannedEquipmentName: '합성 프레스 2호기',
+  };
+  const { plannedEquipmentId: _planned, ...UNPLANNED } = WORK_ORDER;
+  const OTHER_LINE = {
+    ...UNPLANNED,
+    workOrderId: 8198,
+    workOrderNo: 'SYN-WO-0198',
+    productionLineId: OWN_LINE_ID + 1,
+  };
+  const SAME_LINE = {
+    ...UNPLANNED,
+    workOrderId: 8197,
+    workOrderNo: 'SYN-WO-0197',
+    productionLineId: OWN_LINE_ID,
+  };
+
+  const pressStartOn = async (
+    rendered: ReturnType<typeof renderScreen>,
+    workOrderNo: string,
+  ): Promise<void> => {
+    await enterWorkerNo(rendered.user, WORKER.workerNo);
+    await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
+    await chooseEquipment(rendered.user, t.list.allOption);
+    await rendered.user.click(await screen.findByRole('button', { name: selectName(workOrderNo) }));
+    await waitFor(() => expect(startButton()).toBeEnabled());
+    await rendered.user.click(startButton());
+  };
+
+  it('다른 설비에 계획된 작업지시는 확인 창을 거치고, 닫으면 시작하지 않는다', async () => {
+    const rendered = renderScreen({
+      allWorkOrders: [WORK_ORDER, OTHER_EQUIPMENT],
+      equipments: EQUIPMENTS,
+    });
+
+    await pressStartOn(rendered, OTHER_EQUIPMENT.workOrderNo);
+
+    const dialog = await screen.findByRole('dialog', { name: t.scopeWarning.titleEquipment });
+    expect(
+      within(dialog).getByText(t.scopeWarning.otherEquipment('합성 프레스 2호기 (SYN-PRS-02)'), {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(t.scopeWarning.question('합성 프레스 1호기 (SYN-PRS-01)')),
+    ).toBeInTheDocument();
+
+    await rendered.user.click(
+      within(dialog).getByRole('button', { name: messages.popUniform.dialog.close }),
+    );
+    expect(
+      screen.queryByRole('dialog', { name: t.scopeWarning.titleEquipment }),
+    ).not.toBeInTheDocument();
+    expect(sessionBodies(rendered.recorded.bodies)).toHaveLength(0);
+  });
+
+  it('확인 창에서 [작업 시작]을 누르면 시작한다', async () => {
+    const rendered = renderScreen({
+      allWorkOrders: [WORK_ORDER, OTHER_EQUIPMENT],
+      equipments: EQUIPMENTS,
+    });
+
+    await pressStartOn(rendered, OTHER_EQUIPMENT.workOrderNo);
+    const dialog = await screen.findByRole('dialog', { name: t.scopeWarning.titleEquipment });
+    await rendered.user.click(within(dialog).getByRole('button', { name: t.scopeWarning.confirm }));
+
+    await waitFor(() => expect(sessionBodies(rendered.recorded.bodies)).toHaveLength(1));
+    expect(sessionBodies(rendered.recorded.bodies)[0]?.body).toEqual(
+      expect.objectContaining({ workOrderId: OTHER_EQUIPMENT.workOrderId }),
+    );
+  });
+
+  it('계획 설비가 비었고 생산라인이 다른 작업지시도 확인 창을 거친다', async () => {
+    const rendered = renderScreen({
+      allWorkOrders: [WORK_ORDER, OTHER_LINE],
+      equipments: EQUIPMENTS,
+    });
+
+    await pressStartOn(rendered, OTHER_LINE.workOrderNo);
+
+    const dialog = await screen.findByRole('dialog', { name: t.scopeWarning.titleLine });
+    expect(
+      within(dialog).getByText(t.scopeWarning.otherLine, { exact: false }),
+    ).toBeInTheDocument();
+    expect(sessionBodies(rendered.recorded.bodies)).toHaveLength(0);
+  });
+
+  it('계획 설비가 비었어도 같은 생산라인이면 묻지 않고 시작한다', async () => {
+    const rendered = renderScreen({
+      allWorkOrders: [WORK_ORDER, SAME_LINE],
+      equipments: EQUIPMENTS,
+    });
+
+    await pressStartOn(rendered, SAME_LINE.workOrderNo);
+
+    await waitFor(() => expect(sessionBodies(rendered.recorded.bodies)).toHaveLength(1));
+    expect(
+      screen.queryByRole('dialog', { name: t.scopeWarning.titleLine }),
+    ).not.toBeInTheDocument();
+  });
+});
