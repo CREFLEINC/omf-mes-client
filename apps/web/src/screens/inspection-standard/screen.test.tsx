@@ -2349,6 +2349,25 @@ describe('InspectionStandardScreen — 확정과 폐기', () => {
     expect(within(dialog).getByText('변경된 검사 항목이 없습니다.')).toBeInTheDocument();
   });
 
+  it('버전 비교 창은 바뀐 기본 계측기를 설비 목록에 없어도 이름으로 보인다', async () => {
+    renderSelectedVersion([
+      versionDetailRoute(inspectionPlanVersionFixtures[1]),
+      itemListRoute(4001, [{ ...itemSpecFixture, defaultInspectionEquipmentId: 6001 }]),
+      itemListRoute(4002, [{ ...itemSpecFixture, defaultInspectionEquipmentId: 7002 }]),
+      equipmentDetailRoute(6001, '합성 계측기 A'),
+      equipmentDetailRoute(7002, '합성 계측기 B'),
+    ]);
+
+    await awaitVersionForm();
+    await clickVersionMenu('버전 비교');
+    const dialog = await screen.findByRole('dialog', { name: '버전 비교' });
+
+    const changed = await within(dialog).findByRole('row', { name: /SYN-ITEM-CODE-01/ });
+    const title = changed.querySelector('[title]')?.getAttribute('title') ?? '';
+    expect(title).toContain('합성 계측기 A');
+    expect(title).toContain('합성 계측기 B');
+  });
+
   it('버전 비교에서 반대쪽에 고른 버전은 고를 수 없다', async () => {
     const { user } = renderSelectedVersion([
       versionDetailRoute(inspectionPlanVersionFixtures[1]),
@@ -2451,27 +2470,24 @@ const uomOptionsRoute = (total = 1): StubRoute => ({
     }),
 });
 
-const equipmentOptionsRoute = (total = 1): StubRoute => ({
-  match: (request) => isGet(request, '/mdm/equipments'),
+const equipmentDetailRoute = (equipmentId: number, equipmentName: string): StubRoute => ({
+  match: (request) => isGet(request, `/mdm/equipments/${String(equipmentId)}`),
   respond: () =>
     jsonResponse({
-      items: [
-        {
-          equipmentId: 6001,
-          plantId: 1,
-          equipmentCode: 'SYN-EQ-01',
-          equipmentName: '합성 설비 A',
-          equipmentTypeCode: 'PENDING',
-          processId: null,
-          productionLineId: null,
-          statusCode: 'PENDING',
-          calibrationRequired: false,
-          lastCalibrationDate: null,
-          calibrationDueDate: null,
-          isActive: true,
-        },
-      ],
-      page: { page: 1, size: 50, total },
+      equipment: {
+        equipmentId,
+        plantId: 1,
+        equipmentCode: `SYN-EQ-${String(equipmentId)}`,
+        equipmentName,
+        equipmentTypeCode: 'PENDING',
+        processId: null,
+        productionLineId: null,
+        statusCode: 'PENDING',
+        calibrationRequired: false,
+        lastCalibrationDate: null,
+        calibrationDueDate: null,
+        isActive: true,
+      },
     }),
 });
 
@@ -2513,7 +2529,6 @@ const renderItems = (extraRoutes: StubRoute[] = [], search = '?plan=3001&ver=400
       versionDetailRoute(),
       itemListRoute(4002, itemFixtures),
       uomOptionsRoute(),
-      equipmentOptionsRoute(),
       ...lookupRoutes(),
     ],
     search,
@@ -2561,18 +2576,6 @@ describe('InspectionStandardScreen — 검사 항목 조회', () => {
         '선택 목록이 일부만 표시됩니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
       ),
     ).toBeInTheDocument();
-  });
-
-  it('설비 목록이 잘려도 고를 칸이 없으니 잘림 안내를 내지 않는다', async () => {
-    renderItems([equipmentOptionsRoute(85)]);
-
-    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
-
-    expect(
-      within(itemPane()).queryByText(
-        '선택 목록이 일부만 표시됩니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
-      ),
-    ).not.toBeInTheDocument();
   });
 
   it('선택 목록에 없는 단위 값은 알 수 없음으로 낸다', async () => {
@@ -2955,34 +2958,11 @@ describe('InspectionStandardScreen — 선택 목록 조회 실패', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('단위·설비 조회가 실패하면 검사 항목 표 위에 그 사실을 내고 잘림 안내로 덮지 않는다', async () => {
+  it('단위 조회가 실패하면 검사 항목 표 위에 그 사실을 내고 잘림 안내로 덮지 않는다', async () => {
     renderItems([
       {
         match: (request) => isGet(request, '/mdm/uoms'),
         respond: () => jsonResponse({ message: '' }, { status: 500 }),
-      },
-      {
-        match: (request) => isGet(request, '/mdm/equipments'),
-        respond: () =>
-          jsonResponse({
-            items: [
-              {
-                equipmentId: 6001,
-                plantId: 1,
-                equipmentCode: 'SYN-EQ-01',
-                equipmentName: '합성 설비 A',
-                equipmentTypeCode: 'PENDING',
-                processId: null,
-                productionLineId: null,
-                statusCode: 'PENDING',
-                calibrationRequired: false,
-                lastCalibrationDate: null,
-                calibrationDueDate: null,
-                isActive: true,
-              },
-            ],
-            page: { page: 1, size: 50, total: 120 },
-          }),
       },
     ]);
 
@@ -3028,7 +3008,6 @@ describe('InspectionStandardScreen — 선택을 옮기면 폼 편집도 비운�
         versionDetailRoute(),
         itemListRoute(),
         uomOptionsRoute(),
-        equipmentOptionsRoute(),
         ...lookupRoutes(),
       ],
       '?plan=3001&ver=4002',
