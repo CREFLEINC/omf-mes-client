@@ -41,6 +41,8 @@ export const isWipLot = (lot: Pick<LotResponse, 'lotTypeCode'>): boolean =>
 
 export type InputPath = 'LIST';
 
+export type InputCheckVerdict = { accepted: true } | { accepted: false; reason: string | null };
+
 export type StockLeft = Pick<WipLotInfo, 'remainingQty' | 'lookedUpAt'>;
 
 const wipInfoOf = (lot: LotResponse, now: Date): WipLotInfo | null =>
@@ -104,6 +106,7 @@ export type ScanOutcome =
   | { kind: 'blocked-lifecycle'; code: string; lotNo: string; lifecycle: LotLifecycleBlock }
   | { kind: 'material-scan-off'; code: string; lotNo: string; itemId: number }
   | { kind: 'not-issued'; code: string; lotNo: string }
+  | { kind: 'rejected'; code: string; lotNo: string; reason: string | null }
   | { kind: 'ambiguous'; count: number }
   | { kind: 'not-found'; code: string };
 
@@ -125,6 +128,7 @@ export const applyScan = (draft: ScanDraft, outcome: ScanOutcome): ScanDraft => 
     case 'blocked-lifecycle':
     case 'material-scan-off':
     case 'not-issued':
+    case 'rejected':
     case 'ambiguous':
     case 'not-found':
       return draft;

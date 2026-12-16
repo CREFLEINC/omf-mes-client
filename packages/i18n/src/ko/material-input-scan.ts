@@ -51,6 +51,8 @@ export const materialInputScan = {
       notFound: (code: string): string =>
         `${code}에 해당하는 자재 LOT이나 금형이 없습니다. 코드를 확인해 주세요.`,
       notIssued: '이 작업지시로 출고된 자재 LOT이 아니라 투입할 수 없습니다.',
+      rejected: (reason: string, lotNo: string): string => `${reason} (${lotNo})`,
+      rejectedUnknown: '이 작업지시에 투입할 수 없는 LOT입니다.',
       failed: '조회하지 못했습니다. 다시 스캔해 주세요.',
       offline: '연결이 끊겨 자재를 조회할 수 없습니다. 연결된 뒤 다시 스캔해 주세요.',
       recorded: (item: string, qty: string): string => `${item} ${qty} 투입`,

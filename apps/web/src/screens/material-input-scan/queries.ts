@@ -1,12 +1,17 @@
-import { createIdempotencyKey, type ApiClient, type components } from '@omf-mes/api-client';
+import {
+  createIdempotencyKey,
+  isUnauthenticated,
+  type ApiClient,
+  type components,
+} from '@omf-mes/api-client';
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { popWorkStepKeys } from '../../patterns/pop-production-tabs';
-import { runRequest } from '../../patterns/request';
-import type { StockLeft } from './scan';
+import { runRequest, toApiError } from '../../patterns/request';
+import type { InputCheckVerdict, StockLeft } from './scan';
 import { toReceiptLineView, toReceiptView, type ReceiptLineView, type ReceiptView } from './types';
 
 type Client = ApiClient['client'];
@@ -274,6 +279,29 @@ export const useInProcessLeft = (
         : { remainingQty: found.remainingQty, lookedUpAt: new Date().toISOString() };
     } catch {
       return null;
+    }
+  };
+};
+
+export const useInputCheck = (
+  workOrderId: number | null,
+): ((lotId: number) => Promise<InputCheckVerdict | null>) => {
+  const { client } = useApiClient();
+
+  return async (lotId) => {
+    if (workOrderId === null) return null;
+    try {
+      const data = await runRequest(() =>
+        client.GET('/production/work-orders/{workOrderId}/input-check', {
+          params: { path: { workOrderId }, query: { lotId } },
+        }),
+      );
+      if (data.accepted) return { accepted: true };
+      const reason = data.message?.trim() ?? '';
+
+      return { accepted: false, reason: reason === '' ? null : reason };
+    } catch (cause) {
+      return isUnauthenticated(toApiError(cause)) ? { accepted: false, reason: null } : null;
     }
   };
 };
