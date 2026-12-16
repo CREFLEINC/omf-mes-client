@@ -73,6 +73,74 @@ export const newRow = (values: Partial<BatchValues> = {}): BatchRow => {
   };
 };
 
+const MATERIAL_LOT_ITEM_TYPES: readonly string[] = [
+  'RAW_MATERIAL',
+  'SUBSIDIARY_MATERIAL',
+  'MERCHANDISE',
+];
+
+export interface DefaultPackage {
+  itemTypeCode: string;
+  packageUomCode: string | null;
+  packageCount: number | null;
+  lotSize: number | null;
+}
+
+const MICRO = 1_000_000;
+
+const toMicro = (value: number): number => Math.round(value * MICRO);
+
+const quantityText = (micro: number): string => String(micro / MICRO);
+
+const packageCountFor = (quantityMicro: number, perPackageMicro: number): number | null => {
+  const count = Math.ceil(quantityMicro / perPackageMicro);
+  return count >= 1 && divides(quantityMicro / MICRO, count) ? count : null;
+};
+
+const valuesOf = (row: BatchValues): BatchValues =>
+  Object.fromEntries(BATCH_FIELDS.map((field) => [field, row[field]])) as BatchValues;
+
+const packed = (row: BatchRow, uomCode: string, count: number | null): BatchRow =>
+  count === null ? row : { ...row, packageUomCode: uomCode, packageCount: String(count) };
+
+export const splitByDefaultLot = (row: BatchRow, pack: DefaultPackage): BatchRow[] => {
+  if (row.packageUomCode.trim() !== '' || row.packageCount.trim() !== '') return [row];
+  const { packageUomCode, packageCount, lotSize } = pack;
+  if (packageUomCode === null || packageCount === null || packageCount < 1) return [row];
+  const lotType = parseLotType(row.lotTypeCode);
+  const materialLot =
+    lotType === 'MATERIAL' ||
+    (lotType === null && MATERIAL_LOT_ITEM_TYPES.includes(pack.itemTypeCode));
+  if (!materialLot) return [row];
+  const quantity = parseQtyInput(row.quantity);
+  if (quantity === null || !(quantity > 0)) return [row];
+  const quantityMicro = toMicro(quantity);
+  if (lotSize === null || !(lotSize > 0)) {
+    const fits = quantity >= packageCount && divides(quantity, packageCount);
+    return [packed(row, packageUomCode, fits ? packageCount : null)];
+  }
+  const lotMicro = toMicro(lotSize);
+  const perPackageMicro = lotMicro / packageCount;
+  const fullLots = Math.floor(quantityMicro / lotMicro);
+  const restMicro = quantityMicro - fullLots * lotMicro;
+  const fullCount = divides(lotSize, packageCount) ? packageCount : null;
+  const quantities = [
+    ...Array.from({ length: fullLots }, () => lotMicro),
+    ...(restMicro > 0 ? [restMicro] : []),
+  ];
+  return quantities.map((micro, index) => {
+    const base: BatchRow =
+      index === 0
+        ? { ...row, quantity: quantityText(micro) }
+        : newRow({ ...valuesOf(row), quantity: quantityText(micro) });
+    return packed(
+      base,
+      packageUomCode,
+      micro === lotMicro ? fullCount : packageCountFor(micro, perPackageMicro),
+    );
+  });
+};
+
 export const isBlankRow = (row: BatchValues): boolean =>
   BATCH_FIELDS.every((field) => row[field].trim() === '');
 

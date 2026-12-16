@@ -12,6 +12,7 @@ import {
   pasteInto,
   splitClipboard,
   toBatchLine,
+  splitByDefaultLot,
   withTrailingBlank,
 } from './batch-rows';
 
@@ -164,5 +165,64 @@ describe('줄 검사', () => {
       packageCount: 40,
       remarks: '메모',
     });
+  });
+});
+
+describe('splitByDefaultLot', () => {
+  const terminal = {
+    itemTypeCode: 'SUBSIDIARY_MATERIAL',
+    packageUomCode: 'BAG',
+    packageCount: 10,
+    lotSize: 50000,
+  };
+  const row = (values: Partial<Record<(typeof BATCH_FIELDS)[number], string>> = {}) =>
+    newRow({ itemCode: 'AD-1', warehouseCode: 'WH32', quantity: '425,000', ...values });
+  const shape = (rows: ReturnType<typeof splitByDefaultLot>) =>
+    rows.map((line) => [line.quantity, line.packageUomCode, line.packageCount]);
+
+  it('LOT 기본크기로 나누고 남는 양은 짜투리 줄로 두며, 짜투리 포장 수는 포장당 수량으로 센다', () => {
+    const given = row();
+    const split = splitByDefaultLot(given, terminal);
+    expect(shape(split)).toEqual([
+      ...Array.from({ length: 8 }, () => ['50000', 'BAG', '10']),
+      ['25000', 'BAG', '5'],
+    ]);
+    expect(split[0]?.key).toBe(given.key);
+    expect(new Set(split.map((line) => line.key)).size).toBe(9);
+    expect(split.every((line) => line.warehouseCode === 'WH32')).toBe(true);
+  });
+
+  it('짜투리가 포장 하나보다 적거나 나누어떨어지지 않으면 올림한 포장 수로 고르게 나눈다', () => {
+    expect(shape(splitByDefaultLot(row({ quantity: '52,500' }), terminal))).toEqual([
+      ['50000', 'BAG', '10'],
+      ['2500', 'BAG', '1'],
+    ]);
+    expect(shape(splitByDefaultLot(row({ quantity: '7' }), terminal))).toEqual([['7', 'BAG', '1']]);
+  });
+
+  it('LOT 기본크기가 없으면 한 줄에 LOT 당 포장 수만 채운다', () => {
+    const noLot = { ...terminal, lotSize: null };
+    expect(shape(splitByDefaultLot(row(), noLot))).toEqual([['425,000', 'BAG', '10']]);
+    expect(shape(splitByDefaultLot(row({ quantity: '7' }), noLot))).toEqual([['7', '', '']]);
+  });
+
+  it('포장 칸이 적혀 있거나 기본 포장이 없거나 수량이 틀리면 그대로 둔다', () => {
+    const given = row({ packageCount: '5' });
+    expect(splitByDefaultLot(given, terminal)).toEqual([given]);
+    const plain = row();
+    expect(splitByDefaultLot(plain, { ...terminal, packageUomCode: null })).toEqual([plain]);
+    const empty = row({ quantity: '' });
+    expect(splitByDefaultLot(empty, terminal)).toEqual([empty]);
+  });
+
+  it('생산 LOT 로 들어가는 줄은 나누지 않고, 반제품은 자재 LOT 를 고른 줄만 나눈다', () => {
+    const finished = row();
+    expect(splitByDefaultLot(finished, { ...terminal, itemTypeCode: 'FINISHED' })).toEqual([
+      finished,
+    ]);
+    const semi = { ...terminal, itemTypeCode: 'SEMI_FINISHED' };
+    const unchosen = row();
+    expect(splitByDefaultLot(unchosen, semi)).toEqual([unchosen]);
+    expect(splitByDefaultLot(row({ lotTypeCode: '자재' }), semi)).toHaveLength(9);
   });
 });

@@ -161,6 +161,34 @@ describe('재고 직접 등록 표 입력', () => {
     expect(cell(1, b.columns.itemCode)).toHaveValue('');
   });
 
+  it('붙여 넣은 줄은 검사 전에도 품목명이 보이고, 검사하면 포장이 빈 줄을 LOT 기본크기로 나눠 짜투리는 따로 싣는다', async () => {
+    const user = renderScreen();
+    const entry = await openEntry(user);
+
+    await user.click(cell(1, b.columns.itemCode));
+    await user.paste('RM-SYN-01\t\tWH-RM\tRM-A-01\t2,500\r\n');
+    expect(await screen.findByText('합성 원자재')).toBeInTheDocument();
+    expect(cell(1, b.columns.packageUomCode)).toHaveValue('');
+    expect(cell(2, b.columns.itemCode)).toHaveValue('');
+
+    await user.click(within(entry).getByRole('button', { name: b.validate }));
+    await waitFor(() => expect(cell(3, b.columns.quantity)).toHaveValue('500'));
+    expect(cell(1, b.columns.quantity)).toHaveValue('1000');
+    expect(cell(1, b.columns.packageCount)).toHaveValue('10');
+    expect(cell(3, b.columns.packageCount)).toHaveValue('5');
+    const [checked] = (await bodiesSent(
+      'POST',
+      '/inventory/stock-direct-registration-batches:validate',
+    )) as { lines: { quantity: number; packageUomCode?: string; packageCount?: number }[] }[];
+    expect(
+      checked?.lines.map((line) => [line.quantity, line.packageUomCode, line.packageCount]),
+    ).toEqual([
+      [1000, 'BAG', 10],
+      [1000, 'BAG', 10],
+      [500, 'BAG', 5],
+    ]);
+  });
+
   it('품목 코드 칸에 글자를 넣으면 후보가 나오고, 방향키와 Enter로 고르면 품목명이 채워진다', async () => {
     const user = renderScreen();
     await openEntry(user);

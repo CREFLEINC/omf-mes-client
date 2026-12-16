@@ -23,6 +23,7 @@ import {
   useValidateBatch,
   type Batch,
   type BatchCreate,
+  type ItemBrief,
 } from './batch-queries';
 import {
   BATCH_FIELDS,
@@ -34,6 +35,7 @@ import {
   pasteInto,
   splitClipboard,
   toBatchLine,
+  splitByDefaultLot,
   withTrailingBlank,
   type BatchField,
   type BatchRow,
@@ -46,6 +48,10 @@ const t = messages.stockDirectRegistration;
 const b = t.batch;
 
 const NO_WAREHOUSES: readonly Warehouse[] = [];
+
+const ITEM_FETCH_PARALLEL = 8;
+
+const itemKey = (code: string): string => code.trim().toLowerCase();
 
 const fieldOf = (name: string): BatchField | null =>
   BATCH_FIELDS.find((field) => field === name) ?? null;
@@ -86,6 +92,7 @@ export const BatchEntry = ({
   const fetchAssigned = useAssignedLocationFetcher();
   const rowsRef = useRef(draft.rows);
   rowsRef.current = draft.rows;
+  const itemsRef = useRef(new Map<string, ItemBrief | null>());
 
   const create = useCreateBatch((batch) => {
     saveDraft(scope, plantId, emptyDraft());
@@ -137,38 +144,71 @@ export const BatchEntry = ({
     [toast],
   );
 
-  const onPasteGrid = useCallback(
-    (at: { row: number; field: number }, text: string): boolean => {
-      if (!isGridPaste(text)) return false;
-      const cells = splitClipboard(text);
-      const result = pasteInto(rowsRef.current, at, cells);
-      const touched = result.rows.slice(at.row, at.row + cells.length).map((row) => row.key);
-      setRows(() => result.rows);
-      forget(touched);
-      showDropped(result.dropped);
-      return true;
-    },
-    [forget, setRows, showDropped],
-  );
-
   const uomCodeOf = useCallback(
     (uomId: number): string | null =>
       lookups?.uoms.find((uom) => uom.uomId === uomId)?.uomCode ?? null,
     [lookups],
   );
 
+  const loadItems = useCallback(
+    async (codes: readonly string[]): Promise<void> => {
+      const missing = [
+        ...new Map(
+          codes
+            .map((code) => [itemKey(code), code.trim()] as const)
+            .filter(([key]) => key !== '' && !itemsRef.current.has(key)),
+        ).values(),
+      ];
+      for (let start = 0; start < missing.length; start += ITEM_FETCH_PARALLEL) {
+        await Promise.all(
+          missing.slice(start, start + ITEM_FETCH_PARALLEL).map(async (code) => {
+            try {
+              itemsRef.current.set(itemKey(code), await fetchItem(code, scopeItemTypes));
+            } catch {
+              return;
+            }
+          }),
+        );
+      }
+      setItemLookups(
+        new Map(
+          [...itemsRef.current].flatMap(([key, item]) =>
+            item === null
+              ? []
+              : [[key, { itemName: item.itemName, uomCode: uomCodeOf(item.baseUomId) }] as const],
+          ),
+        ),
+      );
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchItem 은 렌더마다 새로 만들어진다
+    [scopeItemTypes, uomCodeOf],
+  );
+
+  const splitByLot = useCallback(
+    (rows: readonly BatchRow[]): BatchRow[] => {
+      const split = rows.flatMap((row) => {
+        const item = itemsRef.current.get(itemKey(row.itemCode));
+        if (item === undefined || item === null) return [row];
+        return splitByDefaultLot(row, {
+          itemTypeCode: item.itemTypeCode,
+          packageUomCode:
+            item.defaultPackageUomId === null ? null : uomCodeOf(item.defaultPackageUomId),
+          packageCount: item.defaultPackageCount,
+          lotSize: item.defaultLotSize,
+        });
+      });
+      return split.length > MAX_BATCH_LINES ? [...rows] : split;
+    },
+    [uomCodeOf],
+  );
+
   const onCommitItem = useCallback(
     (key: string, value: string) => {
       if (value === '') return;
       void (async () => {
-        const item = await fetchItem(value, scopeItemTypes).catch(() => null);
-        if (item === null) return;
-        setItemLookups((current) =>
-          new Map(current).set(value.toLowerCase(), {
-            itemName: item.itemName,
-            uomCode: uomCodeOf(item.baseUomId),
-          }),
-        );
+        await loadItems([value]);
+        const item = itemsRef.current.get(itemKey(value));
+        if (item === undefined || item === null) return;
         const row = rowsRef.current.find((candidate) => candidate.key === key);
         if (
           row === undefined ||
@@ -202,7 +242,22 @@ export const BatchEntry = ({
         forget([key]);
       })();
     },
-    [fetchAssigned, fetchItem, forget, lookups, scopeItemTypes, setRows, uomCodeOf],
+    [fetchAssigned, forget, loadItems, lookups, setRows],
+  );
+
+  const onPasteGrid = useCallback(
+    (at: { row: number; field: number }, text: string): boolean => {
+      if (!isGridPaste(text)) return false;
+      const cells = splitClipboard(text);
+      const result = pasteInto(rowsRef.current, at, cells);
+      const touched = result.rows.slice(at.row, at.row + cells.length).map((row) => row.key);
+      setRows(() => result.rows);
+      forget(touched);
+      showDropped(result.dropped);
+      void loadItems(cells.map((values) => values[0] ?? ''));
+      return true;
+    },
+    [forget, loadItems, setRows, showDropped],
   );
 
   const filled = useMemo(() => filledRows(draft.rows), [draft.rows]);
@@ -221,7 +276,12 @@ export const BatchEntry = ({
   const runCheck = async (): Promise<void> => {
     setCheckError(null);
     create.reset();
-    const rows = filled;
+    if (plantId === null) return;
+    await loadItems(filled.map((row) => row.itemCode));
+    const rows = splitByLot(filled);
+    if (rows.length !== filled.length || rows.some((row, index) => row !== filled[index])) {
+      setRows(() => rows);
+    }
     const body = bodyOf(rows);
     if (body === null) return;
     let checked: Awaited<ReturnType<typeof validate.mutateAsync>>;
@@ -320,6 +380,7 @@ export const BatchEntry = ({
         description: b.toast.excelLoaded(values.length - result.dropped),
       });
       showDropped(result.dropped);
+      await loadItems(values.map((value) => value.itemCode));
     } finally {
       setReading(false);
     }
