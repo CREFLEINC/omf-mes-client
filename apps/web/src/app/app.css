@@ -5755,7 +5755,7 @@ dialog.routing-history-dialog {
   --work-order-progress-no: 8.5rem;
   --work-order-progress-name: 13rem;
   --work-order-progress-process: 3.5rem;
-  --work-order-progress-shift: 3.5rem;
+  --work-order-progress-shift: 5.25rem;
   --work-order-progress-status: 4rem;
   --work-order-progress-qty: 4rem;
   --work-order-progress-defect: 3.25rem;
@@ -5940,6 +5940,18 @@ dialog.routing-history-dialog {
 
 .work-order-progress-tl-bar.is-finished > .work-order-progress-tl-fill {
   background: var(--on-surface-variant);
+}
+
+button.work-order-progress-tl-bar {
+  padding: 0;
+  cursor: pointer;
+}
+
+button.work-order-progress-tl-bar:hover,
+button.work-order-progress-tl-bar[aria-current='true'] {
+  z-index: 1;
+  outline: 2px solid var(--on-surface);
+  outline-offset: 1px;
 }
 
 .work-order-progress-tl-late {

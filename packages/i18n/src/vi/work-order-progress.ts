@@ -107,6 +107,8 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     planned: (start: string, end: string): string => `Kế hoạch ${start} ~ ${end}`,
     plannedFrom: (start: string): string => `Bắt đầu kế hoạch ${start}`,
     noSchedule: 'Không có lịch kế hoạch',
+    selectBar: (workOrderNo: string, schedule: string): string =>
+      `Mở chi tiết ${workOrderNo} ${schedule}`,
   },
   page: {
     label: 'Chuyển trang',

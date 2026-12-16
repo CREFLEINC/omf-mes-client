@@ -106,6 +106,8 @@ export const workOrderProgress = {
     planned: (start: string, end: string): string => `계획 ${start} ~ ${end}`,
     plannedFrom: (start: string): string => `계획 시작 ${start}`,
     noSchedule: '계획 일정 없음',
+    selectBar: (workOrderNo: string, schedule: string): string =>
+      `${workOrderNo} ${schedule} 상세 열기`,
   },
 
   page: {
