@@ -17124,7 +17124,8 @@ button.stock-status-refresh-button.is-plain {
   margin-top: 0;
 }
 
-.split-orientation-toggle.topbar-plant-mode {
+.split-orientation-toggle.topbar-plant-mode,
+.split-orientation-toggle.topbar-locale {
   flex-direction: row;
   align-items: center;
 }

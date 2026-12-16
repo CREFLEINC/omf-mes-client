@@ -965,20 +965,38 @@ describe('AppLayout — 로그아웃', () => {
 });
 
 describe('AppLayout — 언어 선택', () => {
-  it('세션이 있으면 로그아웃과 같은 자리에 언어 선택이 선다', async () => {
+  it('세션이 있으면 머리 줄에 언어 단추 둘이 바로 보인다', async () => {
+    const { user } = renderLayout('본문 내용');
+
+    await user.click(screen.getByRole('button', { name: '세션 담기' }));
+
+    const locale = within(topbar()).getByRole('group', { name: '언어' });
+
+    expect(within(locale).getByRole('button', { name: '한국어' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(locale).getByRole('button', { name: 'Tiếng Việt' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+  });
+
+  it('사용자 이름 메뉴 안에는 언어 선택이 없다', async () => {
     const { user } = renderLayout('본문 내용');
 
     await user.click(screen.getByRole('button', { name: '세션 담기' }));
 
     const panel = await openSessionMenu(user);
 
-    expect(within(panel).getByRole('combobox', { name: '언어' })).toBeInTheDocument();
+    expect(within(panel).queryByRole('combobox', { name: '언어' })).toBeNull();
+    expect(within(panel).queryByRole('button', { name: 'Tiếng Việt' })).toBeNull();
   });
 
   it('세션이 없으면 언어 선택도 없다', () => {
     renderLayout('본문 내용');
 
-    expect(within(topbar()).queryByRole('combobox', { name: '언어' })).toBeNull();
+    expect(within(topbar()).queryByRole('group', { name: '언어' })).toBeNull();
   });
 });
 
