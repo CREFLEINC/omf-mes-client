@@ -233,7 +233,7 @@ export const stockDirectRegistration = {
       max: (count: number): string => `최대 ${count.toLocaleString('ko-KR')}행`,
       lots: (count: number): string => `만들 LOT ${count.toLocaleString('ko-KR')}`,
     },
-    hint: '품목 코드, LOT 종류, 창고, 위치는 입력하면 후보가 표시됩니다. 엑셀에서 복사한 행을 붙여 넣을 수 있고, 입력한 내용은 이 브라우저에 임시 저장됩니다',
+    hint: '품목 코드, LOT 종류, 창고, 위치는 입력하면 후보가 표시됩니다. 엑셀에서 복사한 행을 붙여 넣을 수 있고, 여러 칸을 끌어서 고르면 한꺼번에 붙여 넣거나 Ctrl+Enter로 같은 값을 채울 수 있습니다. 입력한 내용은 이 브라우저에 임시 저장됩니다', // ui-check-ignore: C-13 키보드 글쇠에 적힌 이름 그대로
     suggest: {
       find: (row: number, column: string): string => `${String(row)}행 ${column} 검색`,
       list: (column: string): string => `${column} 후보`,

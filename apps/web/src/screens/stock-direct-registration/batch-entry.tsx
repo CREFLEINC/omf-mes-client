@@ -31,14 +31,13 @@ import {
   appendRows,
   checkRow,
   filledRows,
-  isGridPaste,
   pasteInto,
-  splitClipboard,
   toBatchLine,
   splitByDefaultLot,
   withTrailingBlank,
   type BatchField,
   type BatchRow,
+  type CellPoint,
 } from './batch-rows';
 import { downloadTemplate, readBatchFile } from './batch-xlsx';
 import type { Lookups } from './queries';
@@ -245,17 +244,14 @@ export const BatchEntry = ({
     [fetchAssigned, forget, loadItems, lookups, setRows],
   );
 
-  const onPasteGrid = useCallback(
-    (at: { row: number; field: number }, text: string): boolean => {
-      if (!isGridPaste(text)) return false;
-      const cells = splitClipboard(text);
+  const onWriteCells = useCallback(
+    (at: CellPoint, cells: readonly (readonly string[])[]) => {
       const result = pasteInto(rowsRef.current, at, cells);
       const touched = result.rows.slice(at.row, at.row + cells.length).map((row) => row.key);
       setRows(() => result.rows);
       forget(touched);
       showDropped(result.dropped);
-      void loadItems(cells.map((values) => values[0] ?? ''));
-      return true;
+      if (at.field === 0) void loadItems(cells.map((values) => values[0] ?? ''));
     },
     [forget, loadItems, setRows, showDropped],
   );
@@ -507,7 +503,7 @@ export const BatchEntry = ({
         warehouses={lookups?.warehouses ?? NO_WAREHOUSES}
         onEdit={onEdit}
         onCommitItem={onCommitItem}
-        onPasteGrid={onPasteGrid}
+        onWriteCells={onWriteCells}
         onRemove={onRemove}
       />
       <div className="sdr-batch-status" id={statusId}>

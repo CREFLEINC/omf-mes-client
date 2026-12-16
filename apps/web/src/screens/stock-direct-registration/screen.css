@@ -159,6 +159,10 @@
   background: var(--surface);
 }
 
+.sdr-batch-grid td.sdr-batch-cell-selected {
+  background: var(--semantic-info-container);
+}
+
 .sdr-batch-input {
   box-sizing: border-box;
   width: 100%;

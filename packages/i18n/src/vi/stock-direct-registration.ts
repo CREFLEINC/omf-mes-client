@@ -238,7 +238,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       max: (count: number): string => `Tối đa ${count.toLocaleString('vi-VN')} dòng`,
       lots: (count: number): string => `LOT sẽ tạo ${count.toLocaleString('vi-VN')}`,
     },
-    hint: 'Nhập ký tự vào mã mặt hàng, loại LOT, kho, vị trí để xem gợi ý. Có thể dán các dòng sao chép từ Excel; các dòng đã nhập được lưu tạm trong trình duyệt này',
+    hint: 'Nhập ký tự vào mã mặt hàng, loại LOT, kho, vị trí để xem gợi ý. Có thể dán các dòng sao chép từ Excel; kéo chọn nhiều ô để dán một lần hoặc nhấn Ctrl+Enter để điền cùng một giá trị. Các dòng đã nhập được lưu tạm trong trình duyệt này',
     suggest: {
       find: (row: number, column: string): string => `Tìm ${column} dòng ${String(row)}`,
       list: (column: string): string => `Gợi ý ${column}`,
