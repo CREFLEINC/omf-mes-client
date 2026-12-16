@@ -36,10 +36,11 @@ export interface LinkButtonProps {
   row: Registration;
   kind: LinkKind;
   size?: ButtonProps['size'];
+  variant?: ButtonProps['variant'];
   onClick: () => void;
 }
 
-export const LinkButton = ({ row, kind, size, onClick }: LinkButtonProps) => {
+export const LinkButton = ({ row, kind, size, variant, onClick }: LinkButtonProps) => {
   const candidates = useLinkCandidates(kind, row);
   const reasonId = useId();
   const boxRef = useRef<HTMLSpanElement>(null);
@@ -58,7 +59,7 @@ export const LinkButton = ({ row, kind, size, onClick }: LinkButtonProps) => {
 
   if (!noCandidate) {
     return (
-      <Button size={size} onClick={onClick}>
+      <Button size={size} variant={variant} onClick={onClick}>
         {label}
       </Button>
     );
@@ -70,7 +71,7 @@ export const LinkButton = ({ row, kind, size, onClick }: LinkButtonProps) => {
       onMouseEnter={() => setIsOpen(true)}
       onMouseLeave={() => setIsOpen(false)}
     >
-      <Button size={size} disabled aria-describedby={reasonId}>
+      <Button size={size} variant={variant} disabled aria-describedby={reasonId}>
         {label}
       </Button>
       <span id={reasonId} className="visually-hidden">

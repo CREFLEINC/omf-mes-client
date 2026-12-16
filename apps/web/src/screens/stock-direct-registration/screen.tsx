@@ -229,7 +229,15 @@ export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) 
   const linkButton = (row: Registration) => {
     const kind = linkKindOf(row);
     if (kind === null) return null;
-    return <LinkButton size="sm" row={row} kind={kind} onClick={() => setLinking({ row, kind })} />;
+    return (
+      <LinkButton
+        size="sm"
+        variant="text"
+        row={row}
+        kind={kind}
+        onClick={() => setLinking({ row, kind })}
+      />
+    );
   };
 
   const columns: Column<Registration>[] = [
@@ -306,17 +314,11 @@ export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) 
       align: 'center',
       render: (row) => (
         <div className="stock-direct-registration-row-actions">
-          {row.canDecide ? (
-            <Button size="sm" onClick={() => openRow(row)}>
-              {t.actions.decide}
-            </Button>
-          ) : (
-            <Button size="sm" variant="outlined" onClick={() => openRow(row)}>
-              {t.actions.view}
-            </Button>
-          )}
+          <Button size="sm" variant="text" onClick={() => openRow(row)}>
+            {row.canDecide ? t.actions.decide : t.actions.view}
+          </Button>
           {rowStatusOf(row) === 'REJECTED' && batchIdOf(row) === null && (
-            <Button size="sm" onClick={() => setDialog({ kind: 'edit', row })}>
+            <Button size="sm" variant="text" onClick={() => setDialog({ kind: 'edit', row })}>
               {t.actions.resubmit}
             </Button>
           )}
