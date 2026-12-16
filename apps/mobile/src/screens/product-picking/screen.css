@@ -466,3 +466,7 @@
   padding: calc(var(--space-2, 8px) - 1px) calc(var(--space-3, 12px) - 1px);
   font-weight: 600;
 }
+
+:root:not([data-docked-pad]) .picking:has(.scan-zone__tools) {
+  padding-bottom: calc(var(--space-4) + var(--control-height-lg) + var(--space-3));
+}
