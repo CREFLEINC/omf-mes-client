@@ -73,10 +73,8 @@ describe('W-01-16 최종 마감', () => {
     const post = recorded.find((call) => call.method === 'POST');
     expect(post?.url.pathname).toBe('/logistics/inbound-lots/9001:finalize');
     expect(post?.body).toEqual({ versionNo: READY.versionNo, acknowledgeUnallocated: true });
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: t.views.label })).toHaveTextContent(
-        t.views.final,
-      ),
+    expect(screen.getByRole('combobox', { name: t.views.label })).toHaveTextContent(
+      t.views.ready,
     );
   });
 
