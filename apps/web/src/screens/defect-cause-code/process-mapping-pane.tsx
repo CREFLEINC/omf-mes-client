@@ -23,6 +23,7 @@ import { DetailHead } from '../../patterns/detail-head';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { ListTable } from '../../patterns/list-table';
+import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { runRequest, type ApiCallResult } from '../../patterns/request';
 import { Select } from '../../patterns/select';
@@ -152,7 +153,14 @@ export const ProcessMappingPane = () => {
         .filter((item) => item.parentId !== null && item.isActive),
     [allDefects],
   );
-  const processes = processesQuery.data?.items ?? EMPTY_PROCESSES;
+  const inCurrentPlant = useCurrentPlantFilter();
+  const processes = useMemo(
+    () =>
+      (processesQuery.data?.items ?? EMPTY_PROCESSES).filter((process) =>
+        inCurrentPlant(process.plantId),
+      ),
+    [processesQuery.data, inCurrentPlant],
+  );
 
   const mappingQueries = useQueries({
     queries: defects.map((defect) => ({

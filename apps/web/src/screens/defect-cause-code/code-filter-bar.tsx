@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { hasChangedFilters } from '../../patterns/filter-more';
+import { plantIdQuery, useMasterDataPlant } from '../../patterns/master-data-plant';
 import { runRequest } from '../../patterns/request';
 import { PagedSelect, Select } from '../../patterns/select';
 
@@ -35,6 +36,8 @@ export const CodeFilterBar = ({
   const processSelectId = useId();
   const usageSelectId = useId();
   const { client } = useApiClient();
+  const plant = useMasterDataPlant();
+  const processPlantId = plant.plantIds === null ? '' : plant.plantId;
   const processLabel = (id: string): string =>
     id === '' ? '' : (processLabelOf(Number(id)) ?? id);
   const [draft, setDraft] = useState<CodeFilters>(appliedFilters);
@@ -92,12 +95,17 @@ export const CodeFilterBar = ({
           </span>
           <PagedSelect
             id={processSelectId}
-            queryKey={['defect-cause-code', 'process-select']}
+            queryKey={['defect-cause-code', 'process-select', processPlantId]}
             fetchPage={async (q, page) => {
               const data = await runRequest(() =>
                 client.GET('/mdm/processes', {
                   params: {
-                    query: { ...(q === '' ? {} : { q }), page, size: PROCESS_SELECT_PAGE_SIZE },
+                    query: {
+                      ...(q === '' ? {} : { q }),
+                      ...plantIdQuery(processPlantId),
+                      page,
+                      size: PROCESS_SELECT_PAGE_SIZE,
+                    },
                   },
                 }),
               );
