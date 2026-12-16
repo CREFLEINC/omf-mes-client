@@ -11823,17 +11823,44 @@ a.erp-send-chips:focus-visible {
   background: var(--surface-container);
 }
 
-.password-form {
-  max-width: 24rem;
-}
-
-.password-form .field-note {
-  max-width: 12rem;
+.password-card {
+  box-sizing: border-box;
+  max-width: 26rem;
+  padding: var(--space-5);
 }
 
 .password-fields {
   display: grid;
-  gap: var(--space-4);
+  gap: var(--space-3);
+}
+
+.password-input {
+  position: relative;
+}
+
+.password-input > button {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+}
+
+.password-input input.password-input-control {
+  padding-right: var(--space-7);
+}
+
+.password-input p {
+  margin: 0;
+}
+
+.password-help-blank {
+  display: inline-block;
+}
+
+.password-caps {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--on-semantic-warning-container);
 }
 
 .login-shell {

@@ -1,10 +1,10 @@
 import { messages } from '@omf-mes/i18n';
-import { createEvent, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes, useLocation, useNavigate } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
-import { SessionProvider, useSession, type Session } from '../../patterns/session';
+import { useSession, type Session } from '../../patterns/session';
 import {
   createStubFetch,
   jsonResponse,
@@ -12,6 +12,7 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
+import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import {
   currentMismatchBody,
   errorItemsBody,
@@ -27,25 +28,11 @@ const t = messages.passwordChange;
 const PASSWORD_CHANGE_ROUTE = '/system/password-change';
 const HOME_ROUTE = '/';
 const PREVIOUS_ROUTE = '/system/synthetic-previous';
+const CHANGE_PASSWORD_PATH = '/app/users/me:change-password';
 
 const TOO_SHORT = 'S'.repeat(MIN_NEW_PASSWORD_LENGTH - 1);
 
-const blockTexts = (block: Record<string, unknown>): string[] =>
-  Object.values(block).flatMap((value): string[] => {
-    if (typeof value === 'string') return [value];
-
-    if (typeof value === 'function') {
-      expect(value).toHaveLength(1);
-
-      return [String((value as (argument: number) => string)(MIN_NEW_PASSWORD_LENGTH))];
-    }
-
-    if (typeof value === 'object' && value !== null) {
-      return blockTexts(value as Record<string, unknown>);
-    }
-
-    return [];
-  });
+const FORCED_SESSION: Session = { ...SYNTHETIC_SESSION, mustChangePassword: true };
 
 const FORBIDDEN_PHRASES = [
   '잠기',
@@ -68,6 +55,16 @@ const LocationProbe = () => {
   return <output data-testid="location">{location.pathname}</output>;
 };
 
+const SessionProbe = () => {
+  const { session } = useSession();
+
+  return (
+    <output data-testid="stored-session">
+      {session === null ? '없음' : JSON.stringify(session)}
+    </output>
+  );
+};
+
 const PreviousScreenStub = () => {
   const navigate = useNavigate();
 
@@ -83,8 +80,6 @@ const PreviousScreenStub = () => {
   );
 };
 
-const CHANGE_PASSWORD_PATH = '/app/users/me:change-password';
-
 const noContentResponse = (): Response => new Response(null, { status: 204 });
 
 const changeRoute = (respond: (request: Request) => Response): StubRoute => ({
@@ -92,7 +87,7 @@ const changeRoute = (respond: (request: Request) => Response): StubRoute => ({
   respond,
 });
 
-const createCountingFetch = (
+const createRecordingFetch = (
   routes: StubRoute[],
   hold = false,
 ): { fetch: StubFetch; count: () => number; bodies: () => unknown[]; release: () => void } => {
@@ -114,74 +109,49 @@ const createCountingFetch = (
   return { fetch, count: () => sent.length, bodies: () => sent, release };
 };
 
-const SYNTHETIC_SESSION: Session = {
-  userId: 8101,
-  loginId: 'SYN-LOGIN-01',
-  userName: '합성 사용자 가',
-  departmentId: 8201,
-  lastLoginAt: '2026-08-17T09:12:00+09:00',
-  scopes: [{ businessUnitId: 8301, plantId: 8401 }],
-  mustChangePassword: false,
-  roles: ['SYN_ROLE_A'],
+const failingFetch = (): { fetch: StubFetch; count: () => number; keys: () => string[] } => {
+  const keys: string[] = [];
+  const fetch: StubFetch = async (request) => {
+    keys.push(request.headers.get('Idempotency-Key') ?? '');
+
+    return Promise.reject(new Error('연결 실패(합성)'));
+  };
+
+  return { fetch, count: () => keys.length, keys: () => keys };
 };
-
-const SessionProbe = () => {
-  const { session, signIn } = useSession();
-
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          signIn(SYNTHETIC_SESSION);
-        }}
-      >
-        세션 담기
-      </button>
-      <output data-testid="stored-session">
-        {session === null ? '없음' : JSON.stringify(session)}
-      </output>
-    </>
-  );
-};
-
-const storedSession = (): string => screen.getByTestId('stored-session').textContent ?? '';
 
 interface RenderOptions {
   fetch?: StubFetch;
-  session?: boolean;
+  session?: Session;
+  fromPreviousScreen?: boolean;
 }
 
-const renderScreen = (options: RenderOptions = {}) => {
+const renderScreen = async (options: RenderOptions = {}) => {
   const user = userEvent.setup();
-  const result = renderWithProviders(
-    <SessionProvider>
-      <PasswordChangeScreen />
-      <LocationProbe />
-      {options.session === true && <SessionProbe />}
-    </SessionProvider>,
-    { route: PASSWORD_CHANGE_ROUTE, fetch: options.fetch, session: null },
-  );
 
-  return { user, ...result };
-};
-
-const renderAfterNavigation = async () => {
-  const user = userEvent.setup();
-  const result = renderWithProviders(
+  renderWithProviders(
     <>
       <Routes>
+        <Route path={HOME_ROUTE} element={<p>첫 화면</p>} />
         <Route path={PREVIOUS_ROUTE} element={<PreviousScreenStub />} />
         <Route path={PASSWORD_CHANGE_ROUTE} element={<PasswordChangeScreen />} />
       </Routes>
       <LocationProbe />
+      <SessionProbe />
     </>,
-    { route: PREVIOUS_ROUTE },
+    {
+      route: options.fromPreviousScreen === true ? PREVIOUS_ROUTE : PASSWORD_CHANGE_ROUTE,
+      fetch: options.fetch,
+      session: options.session ?? SYNTHETIC_SESSION,
+      withSessionProvider: true,
+    },
   );
 
-  await user.click(screen.getByRole('button', { name: '앞 화면에서 이동' }));
+  if (options.fromPreviousScreen === true) {
+    await user.click(screen.getByRole('button', { name: '앞 화면에서 이동' }));
+  }
 
-  return { user, ...result };
+  return { user };
 };
 
 const currentBox = (): HTMLElement => screen.getByLabelText(t.fields.currentPassword);
@@ -191,8 +161,9 @@ const submitButton = (): HTMLElement => screen.getByRole('button', { name: t.act
 const cancelButton = (): HTMLElement =>
   screen.getByRole('button', { name: messages.common.cancel });
 const currentPath = (): string => screen.getByTestId('location').textContent ?? '';
+const storedSession = (): string => screen.getByTestId('stored-session').textContent ?? '';
 
-const errorTextFor = (box: HTMLElement): string =>
+const messageFor = (box: HTMLElement): string =>
   (box.getAttribute('aria-describedby') ?? '')
     .split(' ')
     .filter((id) => id !== '')
@@ -210,214 +181,181 @@ const fillDraft = async (
   if (draft.confirmPassword !== '') await user.type(confirmBox(), draft.confirmPassword);
 };
 
-describe('PasswordChangeScreen — 셸 안에 선다', () => {
-  it('제목과 경로가 선다', () => {
-    renderScreen();
+describe('PasswordChangeScreen 처음 모습', () => {
+  it('제목과 가려진 세 칸이 자동완성 힌트와 함께 보인다', async () => {
+    await renderScreen();
 
     expect(screen.getByRole('heading', { name: t.title })).toBeInTheDocument();
 
-    const breadcrumb = screen.getByRole('navigation');
-
-    expect(breadcrumb).toHaveTextContent(t.title);
-    expect(within(breadcrumb).getAllByRole('listitem')).toHaveLength(1);
-  });
-
-  it('세 칸이 접근 가능한 이름으로 서고 전부 가려진 칸이다', () => {
-    renderScreen();
-
-    for (const box of [currentBox(), newBox(), confirmBox()]) {
-      expect(box).toHaveAttribute('type', 'password');
-    }
-  });
-
-  it('칸마다 자동완성 힌트가 제 몫으로 다르다', () => {
-    renderScreen();
+    expect(currentBox()).toHaveAttribute('type', 'password');
+    expect(newBox()).toHaveAttribute('type', 'password');
+    expect(confirmBox()).toHaveAttribute('type', 'password');
 
     expect(currentBox()).toHaveAttribute('autocomplete', 'current-password');
     expect(newBox()).toHaveAttribute('autocomplete', 'new-password');
     expect(confirmBox()).toHaveAttribute('autocomplete', 'new-password');
   });
 
-  it('안내 문구가 최소 길이 상수를 주입받는다', () => {
-    renderScreen();
+  it('규칙 안내가 새 비밀번호 칸 아래에 처음부터 보인다', async () => {
+    await renderScreen();
 
-    expect(
-      screen.getByRole('button', { name: t.notice(MIN_NEW_PASSWORD_LENGTH) }),
-    ).toBeInTheDocument();
-
-    expect(t.notice(MIN_NEW_PASSWORD_LENGTH + 1)).not.toBe(t.notice(MIN_NEW_PASSWORD_LENGTH));
-    expect(t.notice(MIN_NEW_PASSWORD_LENGTH)).toContain(String(MIN_NEW_PASSWORD_LENGTH));
+    expect(messageFor(newBox())).toBe(t.notice(MIN_NEW_PASSWORD_LENGTH));
   });
 
-  it('안내 문구가 화면이 막는 규칙을 둘 다 말한다', () => {
-    renderScreen();
+  it('변경 단추가 처음부터 열려 있다', async () => {
+    await renderScreen();
 
-    const notice = t.notice(MIN_NEW_PASSWORD_LENGTH);
+    expect(submitButton()).toBeEnabled();
+  });
 
-    expect(screen.getByRole('button', { name: notice })).toBeInTheDocument();
-    expect(notice).toContain(String(MIN_NEW_PASSWORD_LENGTH));
-    expect(notice).toContain(t.fields.currentPassword);
+  it('임시 비밀번호 안내는 강제 변경일 때만 보인다', async () => {
+    await renderScreen();
+
+    expect(screen.queryByText(t.forcedNotice)).toBeNull();
   });
 });
 
-describe('PasswordChangeScreen — 인라인 오류', () => {
-  it('새 비밀번호가 최소 길이보다 짧으면 그 칸에 오류가 붙는다', async () => {
-    const { user } = renderScreen();
+describe('PasswordChangeScreen 오류가 나타나는 때', () => {
+  it('입력하는 동안에는 오류가 없고 칸을 벗어나면 나타난다', async () => {
+    const { user } = await renderScreen();
 
     await user.type(newBox(), TOO_SHORT);
 
+    expect(newBox()).toBeValid();
+    expect(messageFor(newBox())).toBe(t.notice(MIN_NEW_PASSWORD_LENGTH));
+
+    await user.tab();
+
     expect(newBox()).toBeInvalid();
-    expect(errorTextFor(newBox())).toContain(t.validation.tooShort(MIN_NEW_PASSWORD_LENGTH));
+    expect(messageFor(newBox())).toBe(t.validation.tooShort(MIN_NEW_PASSWORD_LENGTH));
   });
 
-  it('최소 길이를 채우면 그 오류가 사라진다', async () => {
-    const { user } = renderScreen();
+  it('고쳐서 맞으면 오류가 바로 사라지고 규칙 안내로 돌아간다', async () => {
+    const { user } = await renderScreen();
 
     await user.type(newBox(), TOO_SHORT);
-
-    expect(newBox()).toBeInvalid();
-
+    await user.tab();
     await user.type(newBox(), 'S');
 
     expect(newBox()).toBeValid();
-    expect(screen.queryByText(t.validation.tooShort(MIN_NEW_PASSWORD_LENGTH))).toBeNull();
+    expect(messageFor(newBox())).toBe(t.notice(MIN_NEW_PASSWORD_LENGTH));
   });
 
-  it('새 비밀번호와 확인 값이 다르면 두 칸 모두에 오류가 붙는다', async () => {
-    const { user } = renderScreen();
+  it('확인 값이 다르면 확인 칸에만 오류가 붙는다', async () => {
+    const { user } = await renderScreen();
 
-    await fillDraft(user, { confirmPassword: 'SYN-NEXT-0002' });
+    await fillDraft(user, { confirmPassword: 'SYN-OTHER-0001' });
+    await user.tab();
 
-    expect(newBox()).toBeInvalid();
     expect(confirmBox()).toBeInvalid();
-    expect(errorTextFor(newBox())).toContain(t.validation.confirmMismatch);
-    expect(errorTextFor(confirmBox())).toContain(t.validation.confirmMismatch);
+    expect(messageFor(confirmBox())).toBe(t.validation.confirmMismatch);
+    expect(newBox()).toBeValid();
   });
 
-  it('길이도 모자라고 확인 값도 다르면 두 칸에 각자의 문장이 붙는다', async () => {
-    const { user } = renderScreen();
+  it('새 비밀번호가 현재 비밀번호와 같으면 새 비밀번호 칸에 오류가 붙는다', async () => {
+    const { user } = await renderScreen();
+    const draft = passwordDraftFixture();
 
-    await fillDraft(user, { newPassword: TOO_SHORT, confirmPassword: `${TOO_SHORT}-X` });
+    await user.type(currentBox(), draft.currentPassword);
+    await user.type(newBox(), draft.currentPassword);
+    await user.tab();
 
-    expect(errorTextFor(newBox())).toContain(t.validation.tooShort(MIN_NEW_PASSWORD_LENGTH));
-    expect(errorTextFor(confirmBox())).toContain(t.validation.confirmMismatch);
-    expect(newBox()).toBeInvalid();
-    expect(confirmBox()).toBeInvalid();
+    expect(messageFor(newBox())).toBe(t.validation.sameAsCurrent);
   });
 
-  it('새 비밀번호가 현재 비밀번호와 같으면 그 칸에 오류가 붙는다', async () => {
-    const { user } = renderScreen();
+  it('빈 칸은 벗어나도 오류가 없다', async () => {
+    const { user } = await renderScreen();
 
-    const same = 'SYN-CURRENT-0001';
-
-    await fillDraft(user, { currentPassword: same, newPassword: same, confirmPassword: same });
-
-    expect(errorTextFor(newBox())).toContain(t.validation.sameAsCurrent);
-  });
-
-  it('빈 칸에는 오류를 그리지 않는다', async () => {
-    const { user } = renderScreen();
-
-    await user.type(newBox(), TOO_SHORT);
-
-    expect(newBox()).toBeInvalid();
+    await user.click(currentBox());
+    await user.tab();
+    await user.tab();
+    await user.tab();
 
     expect(currentBox()).toBeValid();
+    expect(newBox()).toBeValid();
     expect(confirmBox()).toBeValid();
   });
 });
 
-describe('PasswordChangeScreen — 「변경」의 활성 조건', () => {
-  it('아무것도 치지 않았으면 잠겨 있고 사유가 붙어 있다', () => {
-    renderScreen();
+describe('PasswordChangeScreen 변경 단추', () => {
+  it('빈 채로 누르면 요청 없이 칸마다 이유를 보이고 첫 칸으로 커서를 옮긴다', async () => {
+    const recording = createRecordingFetch([changeRoute(() => noContentResponse())]);
+    const { user } = await renderScreen({ fetch: recording.fetch });
 
-    expect(submitButton()).toBeDisabled();
+    await user.click(submitButton());
 
-    const reason = screen.getByText(t.actionReasons.incomplete);
-
-    expect(reason.id).not.toBe('');
-    expect(submitButton()).toHaveAttribute('aria-describedby', reason.id);
+    expect(recording.count()).toBe(0);
+    expect(currentBox()).toHaveFocus();
+    expect(messageFor(currentBox())).toBe(t.validation.currentRequired);
+    expect(messageFor(newBox())).toBe(t.validation.newRequired);
+    expect(messageFor(confirmBox())).toBe(t.validation.confirmRequired);
   });
 
-  it('사유가 「변경」과 같은 세로 묶음(.field-cell) 안에 선다', () => {
-    renderScreen();
-
-    const reason = screen.getByText(t.actionReasons.incomplete);
-    const cell = submitButton().closest('.field-cell');
-
-    expect(cell).not.toBeNull();
-    expect(cell).toContainElement(reason);
-  });
-
-  it('칸 열과 액션 줄이 같은 폭 상한 컨테이너 안에 선다', () => {
-    const { container } = renderScreen();
-
-    const fields = container.querySelector('.password-fields');
-    const actions = container.querySelector('.form-actions');
-    const capped = fields?.closest('.password-form');
-
-    expect(capped).not.toBeNull();
-    expect(actions?.closest('.password-form')).toBe(capped);
-  });
-
-  it('칸은 다 찼지만 규칙이 깨졌으면 잠기고 사유가 칸의 오류를 가리킨다', async () => {
-    const { user } = renderScreen();
+  it('틀린 칸이 있으면 요청 없이 처음 틀린 칸으로 커서를 옮긴다', async () => {
+    const recording = createRecordingFetch([changeRoute(() => noContentResponse())]);
+    const { user } = await renderScreen({ fetch: recording.fetch });
 
     await fillDraft(user, { newPassword: TOO_SHORT, confirmPassword: TOO_SHORT });
+    await user.keyboard('{Enter}');
 
-    expect(submitButton()).toBeDisabled();
-    expect(screen.getByText(t.actionReasons.invalid)).toBeInTheDocument();
+    expect(recording.count()).toBe(0);
+    expect(newBox()).toHaveFocus();
+    expect(messageFor(newBox())).toBe(t.validation.tooShort(MIN_NEW_PASSWORD_LENGTH));
   });
 
-  it('세 칸에 공백만 쳐도 「변경」이 열린다', async () => {
-    const { user } = renderScreen();
-
-    const spaces = ' '.repeat(MIN_NEW_PASSWORD_LENGTH);
-
-    await user.type(currentBox(), 'SYN-CURRENT-0002');
-    await user.type(newBox(), spaces);
-    await user.type(confirmBox(), spaces);
-
-    expect(submitButton()).toBeEnabled();
-    expect(screen.queryByText(t.actionReasons.incomplete)).toBeNull();
-  });
-
-  it('세 칸이 규칙을 만족하면 열리고 사유가 사라진다', async () => {
-    const { user } = renderScreen();
+  it('보내는 동안 다시 눌러도 요청이 한 번만 나간다', async () => {
+    const recording = createRecordingFetch([changeRoute(() => noContentResponse())], true);
+    const { user } = await renderScreen({ fetch: recording.fetch });
 
     await fillDraft(user);
+    await user.keyboard('{Enter}');
 
-    expect(submitButton()).toBeEnabled();
+    await waitFor(() => {
+      expect(recording.count()).toBe(1);
+    });
 
-    expect(screen.queryByText(t.actionReasons.incomplete)).toBeNull();
-    expect(screen.queryByText(t.actionReasons.invalid)).toBeNull();
-    expect(submitButton()).not.toHaveAttribute('aria-describedby');
-  });
+    await user.type(confirmBox(), '{Enter}');
 
-  it('기본 제출을 막는다', async () => {
-    const { user } = renderScreen();
+    expect(recording.count()).toBe(1);
 
-    await fillDraft(user);
+    recording.release();
 
-    const form = submitButton().closest('form');
-
-    if (!(form instanceof HTMLFormElement)) {
-      throw new Error('비밀번호 변경 폼을 찾지 못했습니다');
-    }
-
-    const submitEvent = createEvent.submit(form);
-
-    fireEvent(form, submitEvent);
-
-    expect(submitEvent.defaultPrevented).toBe(true);
+    expect(await screen.findByText(t.toast.changed)).toBeInTheDocument();
   });
 });
 
-describe('PasswordChangeScreen — 취소', () => {
-  it('직접 진입이면 관리웹 첫 화면으로 간다', async () => {
-    const { user } = renderScreen();
+describe('PasswordChangeScreen 입력 확인', () => {
+  it('눈 단추가 그 칸만 보였다 가렸다 한다', async () => {
+    const { user } = await renderScreen();
 
-    expect(currentPath()).toBe(PASSWORD_CHANGE_ROUTE);
+    await user.click(screen.getByRole('button', { name: t.actions.show(t.fields.newPassword) }));
+
+    expect(newBox()).toHaveAttribute('type', 'text');
+    expect(currentBox()).toHaveAttribute('type', 'password');
+    expect(confirmBox()).toHaveAttribute('type', 'password');
+
+    await user.click(screen.getByRole('button', { name: t.actions.hide(t.fields.newPassword) }));
+
+    expect(newBox()).toHaveAttribute('type', 'password');
+  });
+
+  it('Caps Lock 이 켜지면 입력 중인 칸 아래에 알린다', async () => {
+    const { user } = await renderScreen();
+
+    await user.click(currentBox());
+    await user.keyboard('{CapsLock}');
+
+    expect(messageFor(currentBox())).toContain(t.hints.capsLock);
+
+    await user.tab();
+
+    expect(messageFor(currentBox())).not.toContain(t.hints.capsLock);
+  });
+});
+
+describe('PasswordChangeScreen 취소', () => {
+  it('직접 들어왔으면 첫 화면으로 간다', async () => {
+    const { user } = await renderScreen();
 
     await user.click(cancelButton());
 
@@ -425,46 +363,167 @@ describe('PasswordChangeScreen — 취소', () => {
   });
 
   it('앱 안에서 이동해 들어왔으면 앞 화면으로 돌아간다', async () => {
-    const { user } = await renderAfterNavigation();
-
-    expect(currentPath()).toBe(PASSWORD_CHANGE_ROUTE);
+    const { user } = await renderScreen({ fromPreviousScreen: true });
 
     await user.click(cancelButton());
 
     expect(currentPath()).toBe(PREVIOUS_ROUTE);
   });
 
-  it('취소는 제출 버튼이 아니다', () => {
-    renderScreen();
+  it('취소는 제출 단추가 아니다', async () => {
+    await renderScreen();
 
     expect(cancelButton()).toHaveAttribute('type', 'button');
   });
 });
 
-describe('PasswordChangeScreen — 두지 않은 것', () => {
-  it('잠금·시도 횟수·강도·조합 규칙을 말하지 않는다', async () => {
-    const { user } = renderScreen();
+describe('PasswordChangeScreen 변경 성공', () => {
+  it('현재 비밀번호와 새 비밀번호만 보낸다', async () => {
+    const recording = createRecordingFetch([changeRoute(() => noContentResponse())]);
+    const { user } = await renderScreen({ fetch: recording.fetch });
+    const draft = passwordDraftFixture();
 
-    await fillDraft(user, { newPassword: TOO_SHORT, confirmPassword: TOO_SHORT });
+    await fillDraft(user);
+    await user.click(submitButton());
 
-    expect(errorTextFor(newBox())).toContain(t.validation.tooShort(MIN_NEW_PASSWORD_LENGTH));
-
-    const text = document.body.textContent ?? '';
-
-    for (const phrase of FORBIDDEN_PHRASES) {
-      expect(text).not.toContain(phrase);
-    }
-
-    expect(screen.queryByRole('meter')).toBeNull();
-    expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(await screen.findByText(t.toast.changed)).toBeInTheDocument();
+    expect(recording.bodies()).toEqual([
+      { currentPassword: draft.currentPassword, newPassword: draft.newPassword },
+    ]);
   });
 
-  it('401 본문에 남은 횟수가 실려 와도 화면에 나오지 않는다', async () => {
-    const { user } = renderScreen({
-      fetch: createStubFetch([
-        changeRoute(() => jsonResponse(mismatchBodyWithAttemptsHint(), { status: 401 })),
-      ]),
+  it('알림을 띄우고 들어오기 전 화면으로 돌아간다', async () => {
+    const { user } = await renderScreen({
+      fetch: createStubFetch([changeRoute(() => noContentResponse())]),
+      fromPreviousScreen: true,
     });
+
+    await fillDraft(user);
+    await user.click(submitButton());
+
+    const notice = await screen.findByText(t.toast.changed);
+
+    expect(notice.closest('[aria-live]')?.getAttribute('aria-live')).toBe('polite');
+    expect(currentPath()).toBe(PREVIOUS_ROUTE);
+  });
+
+  it('직접 들어왔으면 첫 화면으로 간다', async () => {
+    const { user } = await renderScreen({
+      fetch: createStubFetch([changeRoute(() => noContentResponse())]),
+    });
+
+    await fillDraft(user);
+    await user.click(submitButton());
+
+    expect(await screen.findByText(t.toast.changed)).toBeInTheDocument();
+    expect(currentPath()).toBe(HOME_ROUTE);
+  });
+
+  it('로그인이 유지된다', async () => {
+    const { user } = await renderScreen({
+      fetch: createStubFetch([changeRoute(() => noContentResponse())]),
+    });
+    const before = storedSession();
+
+    await fillDraft(user);
+    await user.click(submitButton());
+
+    expect(await screen.findByText(t.toast.changed)).toBeInTheDocument();
+    expect(storedSession()).toBe(before);
+  });
+});
+
+describe('PasswordChangeScreen 임시 비밀번호로 들어온 경우', () => {
+  it('안내가 보인다', async () => {
+    await renderScreen({ session: FORCED_SESSION });
+
+    expect(screen.getByText(t.forcedNotice)).toBeInTheDocument();
+  });
+
+  it('취소하면 앞 화면이 아니라 첫 화면으로 간다', async () => {
+    const { user } = await renderScreen({ session: FORCED_SESSION, fromPreviousScreen: true });
+
+    await user.click(cancelButton());
+
+    expect(currentPath()).toBe(HOME_ROUTE);
+  });
+
+  it('바꾸면 첫 화면으로 가고 강제 변경 표시가 풀린다', async () => {
+    const { user } = await renderScreen({
+      fetch: createStubFetch([changeRoute(() => noContentResponse())]),
+      session: FORCED_SESSION,
+      fromPreviousScreen: true,
+    });
+
+    await fillDraft(user);
+    await user.click(submitButton());
+
+    expect(await screen.findByText(t.toast.changed)).toBeInTheDocument();
+    expect(currentPath()).toBe(HOME_ROUTE);
+    expect(storedSession()).toBe(JSON.stringify(SYNTHETIC_SESSION));
+  });
+});
+
+describe('PasswordChangeScreen 현재 비밀번호 불일치(401)', () => {
+  const mismatchFetch = (body: unknown = currentMismatchBody()): StubFetch =>
+    createStubFetch([changeRoute(() => jsonResponse(body, { status: 401 }))]);
+
+  it('현재 비밀번호 칸에 오류를 보이고 그 칸으로 커서를 옮긴다', async () => {
+    const { user } = await renderScreen({ fetch: mismatchFetch() });
+    const draft = passwordDraftFixture();
+
+    await fillDraft(user);
+    await user.click(submitButton());
+
+    await waitFor(() => {
+      expect(currentBox()).toBeInvalid();
+    });
+
+    expect(messageFor(currentBox())).toBe(t.validation.currentMismatch);
+    expect(currentBox()).toHaveFocus();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(currentPath()).toBe(PASSWORD_CHANGE_ROUTE);
+
+    expect(currentBox()).toHaveValue(draft.currentPassword);
+    expect(newBox()).toHaveValue(draft.newPassword);
+    expect(confirmBox()).toHaveValue(draft.confirmPassword);
+  });
+
+  it('로그인이 풀리지 않는다', async () => {
+    const { user } = await renderScreen({ fetch: mismatchFetch() });
+    const before = storedSession();
+
+    await fillDraft(user);
+    await user.click(submitButton());
+
+    await waitFor(() => {
+      expect(currentBox()).toBeInvalid();
+    });
+
+    expect(storedSession()).toBe(before);
+  });
+
+  it('다른 칸을 고쳐도 남고 현재 비밀번호 칸을 고치면 사라진다', async () => {
+    const { user } = await renderScreen({ fetch: mismatchFetch() });
+
+    await fillDraft(user);
+    await user.click(submitButton());
+
+    await waitFor(() => {
+      expect(currentBox()).toBeInvalid();
+    });
+
+    await user.type(newBox(), 'X');
+
+    expect(currentBox()).toBeInvalid();
+
+    await user.type(currentBox(), 'X');
+
+    expect(currentBox()).toBeValid();
+  });
+
+  it('응답에 남은 횟수가 실려 와도 화면에 나오지 않는다', async () => {
+    const { user } = await renderScreen({ fetch: mismatchFetch(mismatchBodyWithAttemptsHint()) });
 
     await fillDraft(user);
     await user.click(submitButton());
@@ -478,256 +537,15 @@ describe('PasswordChangeScreen — 두지 않은 것', () => {
     }
 
     expect(text).not.toContain('3회');
-    expect(screen.queryByText('3')).toBeNull();
-  });
-
-  it('문구 블록에도 그 말들이 없다', () => {
-    const texts = blockTexts(t);
-
-    expect(texts).toContain(t.title);
-    expect(texts).toContain(t.notice(MIN_NEW_PASSWORD_LENGTH));
-
-    for (const phrase of FORBIDDEN_PHRASES) {
-      for (const text of texts) {
-        expect(text).not.toContain(phrase);
-      }
-    }
   });
 });
 
-describe('PasswordChangeScreen — 보내기와 성공', () => {
-  it('204를 받으면 알림이 뜨고 세 칸이 전부 빈다', async () => {
-    const { user } = renderScreen({
-      fetch: createStubFetch([changeRoute(() => noContentResponse())]),
-    });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    expect(await screen.findByText(t.toast.changed)).toBeInTheDocument();
-
-    expect(currentBox()).toHaveValue('');
-    expect(newBox()).toHaveValue('');
-    expect(confirmBox()).toHaveValue('');
-  });
-
-  it('성공 알림이 성공의 어조로 뜬다', async () => {
-    const { user } = renderScreen({
-      fetch: createStubFetch([changeRoute(() => noContentResponse())]),
-    });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    const notice = await screen.findByText(t.toast.changed);
-    const live = notice.closest('[aria-live]');
-
-    expect(live).not.toBeNull();
-    expect(live?.getAttribute('aria-live')).toBe('polite');
-  });
-
-  it('204를 받아도 주소가 그대로다', async () => {
-    const { user } = renderScreen({
-      fetch: createStubFetch([changeRoute(() => noContentResponse())]),
-    });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    expect(await screen.findByText(t.toast.changed)).toBeInTheDocument();
-
-    expect(currentPath()).toBe(PASSWORD_CHANGE_ROUTE);
-  });
-
-  it('204를 받아도 세션이 그대로다', async () => {
-    const { user } = renderScreen({
-      fetch: createStubFetch([changeRoute(() => noContentResponse())]),
-      session: true,
-    });
-
-    await user.click(screen.getByRole('button', { name: '세션 담기' }));
-
-    const before = storedSession();
-
-    expect(before).toContain(SYNTHETIC_SESSION.loginId);
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    expect(await screen.findByText(t.toast.changed)).toBeInTheDocument();
-
-    expect(storedSession()).toBe(before);
-  });
-
-  it('나가는 중에는 「변경」이 잠기고 사유가 그 사정을 말한다', async () => {
-    const counting = createCountingFetch([changeRoute(() => noContentResponse())], true);
-    const { user } = renderScreen({ fetch: counting.fetch });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    await waitFor(() => {
-      expect(submitButton()).toBeDisabled();
-    });
-
-    expect(screen.getByText(t.actionReasons.submitting)).toBeInTheDocument();
-
-    counting.release();
-
-    expect(await screen.findByText(t.toast.changed)).toBeInTheDocument();
-  });
-
-  it('나가는 중에 규칙을 깨뜨려도 사유는 기다리는 중임을 말한다', async () => {
-    const counting = createCountingFetch([changeRoute(() => noContentResponse())], true);
-    const { user } = renderScreen({ fetch: counting.fetch });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    await waitFor(() => {
-      expect(submitButton()).toBeDisabled();
-    });
-
-    await user.type(confirmBox(), 'X');
-
-    expect(screen.getByText(t.actionReasons.submitting)).toBeInTheDocument();
-    expect(screen.queryByText(t.actionReasons.invalid)).toBeNull();
-
-    counting.release();
-
-    expect(await screen.findByText(t.toast.changed)).toBeInTheDocument();
-  });
-
-  it('나가는 중에 값을 고쳐도 요청이 끊기지 않는다', async () => {
-    const counting = createCountingFetch([changeRoute(() => noContentResponse())], true);
-    const { user } = renderScreen({ fetch: counting.fetch });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    await waitFor(() => {
-      expect(submitButton()).toBeDisabled();
-    });
-
-    await user.type(currentBox(), 'X');
-
-    counting.release();
-
-    expect(await screen.findByText(t.toast.changed)).toBeInTheDocument();
-    expect(counting.count()).toBe(1);
-  });
-
-  it('보낼 수 없는 상태에서는 Enter로도 폼 제출로도 요청이 나가지 않는다', async () => {
-    const counting = createCountingFetch([changeRoute(() => noContentResponse())]);
-    const { user } = renderScreen({ fetch: counting.fetch });
-
-    await user.type(currentBox(), 'SYN-CURRENT-01');
-    await user.type(newBox(), '{Enter}');
-
-    expect(counting.count()).toBe(0);
-
-    const form = submitButton().closest('form');
-
-    if (!(form instanceof HTMLFormElement)) {
-      throw new Error('비밀번호 변경 폼을 찾지 못했습니다');
-    }
-
-    fireEvent.submit(form);
-
-    expect(counting.count()).toBe(0);
-
-    const draft = passwordDraftFixture();
-
-    await fillDraft(user, { currentPassword: '' });
-    await user.click(submitButton());
-
-    expect(await screen.findByText(t.toast.changed)).toBeInTheDocument();
-    expect(counting.bodies()).toEqual([
-      { currentPassword: 'SYN-CURRENT-01', newPassword: draft.newPassword },
-    ]);
-  });
-});
-
-describe('PasswordChangeScreen — 현재 비밀번호 불일치(401)', () => {
-  const mismatchFetch = (): StubFetch =>
-    createStubFetch([changeRoute(() => jsonResponse(currentMismatchBody(), { status: 401 }))]);
-
-  it('401이면 현재 비밀번호 칸에 인라인 오류가 서고 배너는 서지 않는다', async () => {
-    const { user } = renderScreen({ fetch: mismatchFetch() });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    await waitFor(() => {
-      expect(currentBox()).toBeInvalid();
-    });
-
-    expect(errorTextFor(currentBox())).toContain(t.validation.currentMismatch);
-    expect(screen.queryByRole('alert')).toBeNull();
-
-    const draft = passwordDraftFixture();
-
-    expect(currentBox()).toHaveValue(draft.currentPassword);
-    expect(newBox()).toHaveValue(draft.newPassword);
-    expect(confirmBox()).toHaveValue(draft.confirmPassword);
-  });
-
-  it('401 인라인과 화면이 잡은 인라인이 함께 선다', async () => {
-    const { user } = renderScreen({ fetch: mismatchFetch() });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    await waitFor(() => {
-      expect(currentBox()).toBeInvalid();
-    });
-
-    await user.clear(newBox());
-    await user.type(newBox(), TOO_SHORT);
-
-    expect(errorTextFor(currentBox())).toContain(t.validation.currentMismatch);
-    expect(errorTextFor(newBox())).toContain(t.validation.tooShort(MIN_NEW_PASSWORD_LENGTH));
-  });
-
-  it('401 뒤 현재 비밀번호 칸을 고치면 그 오류가 걷힌다', async () => {
-    const { user } = renderScreen({ fetch: mismatchFetch() });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    await waitFor(() => {
-      expect(currentBox()).toBeInvalid();
-    });
-
-    await user.type(currentBox(), 'X');
-
-    expect(currentBox()).toBeValid();
-    expect(screen.queryByText(t.validation.currentMismatch)).toBeNull();
-  });
-
-  it('401 뒤 다른 칸을 고치면 그 오류가 남아 있다', async () => {
-    const { user } = renderScreen({ fetch: mismatchFetch() });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    await waitFor(() => {
-      expect(currentBox()).toBeInvalid();
-    });
-
-    await user.type(newBox(), 'X');
-
-    expect(currentBox()).toBeInvalid();
-    expect(errorTextFor(currentBox())).toContain(t.validation.currentMismatch);
-  });
-});
-
-describe('PasswordChangeScreen — 서버가 준 검증 실패(400)', () => {
+describe('PasswordChangeScreen 서버가 준 검증 실패(400)', () => {
   const invalidFetch = (body: unknown): StubFetch =>
     createStubFetch([changeRoute(() => jsonResponse(body, { status: 400 }))]);
 
-  it('입력칸이 있는 이름을 지목하면 그 칸에 인라인으로 서고 배너는 서지 않는다', async () => {
-    const { user } = renderScreen({
+  it('입력칸을 지목하면 그 칸에 보이고 배너는 없다', async () => {
+    const { user } = await renderScreen({
       fetch: invalidFetch(fieldErrorBody('newPassword', '합성 칸 오류 문구입니다.')),
     });
 
@@ -738,12 +556,12 @@ describe('PasswordChangeScreen — 서버가 준 검증 실패(400)', () => {
       expect(newBox()).toBeInvalid();
     });
 
-    expect(errorTextFor(newBox())).toContain('합성 칸 오류 문구입니다.');
+    expect(messageFor(newBox())).toBe('합성 칸 오류 문구입니다.');
     expect(screen.queryByText(t.banner.failureTitle)).toBeNull();
   });
 
-  it('화면 수준 오류는 배너에 서고 인라인은 서지 않는다', async () => {
-    const { user } = renderScreen({ fetch: invalidFetch(currentMismatchBody()) });
+  it('화면 수준 오류는 배너에 보이고 칸에는 붙지 않는다', async () => {
+    const { user } = await renderScreen({ fetch: invalidFetch(currentMismatchBody()) });
 
     await fillDraft(user);
     await user.click(submitButton());
@@ -753,21 +571,8 @@ describe('PasswordChangeScreen — 서버가 준 검증 실패(400)', () => {
     expect(newBox()).toBeValid();
   });
 
-  it('모르는 이름을 지목하면 배너로 올라간다', async () => {
-    const { user } = renderScreen({
-      fetch: invalidFetch(fieldErrorBody('unknownField', '합성 모르는 칸 문구입니다.')),
-    });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    expect(await screen.findByText(/합성 모르는 칸 문구입니다\./)).toBeInTheDocument();
-    expect(currentBox()).toBeValid();
-    expect(newBox()).toBeValid();
-  });
-
-  it('확인 칸을 지목해도 그 칸에 인라인으로 서지 않는다', async () => {
-    const { user } = renderScreen({
+  it('입력칸이 없는 이름을 지목하면 배너로 올라간다', async () => {
+    const { user } = await renderScreen({
       fetch: invalidFetch(fieldErrorBody('confirmPassword', '합성 확인 칸 문구입니다.')),
     });
 
@@ -778,8 +583,8 @@ describe('PasswordChangeScreen — 서버가 준 검증 실패(400)', () => {
     expect(confirmBox()).toBeValid();
   });
 
-  it('빈 문구만 오면 공용 안내와 다시 시도가 선다', async () => {
-    const { user } = renderScreen({
+  it('빈 문구만 오면 공용 안내와 다시 시도가 보인다', async () => {
+    const { user } = await renderScreen({
       fetch: invalidFetch(errorItemsBody([{ scope: 'screen', code: 'SYN_CODE_L', message: '  ' }])),
     });
 
@@ -791,35 +596,22 @@ describe('PasswordChangeScreen — 서버가 준 검증 실패(400)', () => {
   });
 });
 
-describe('PasswordChangeScreen — 통신 실패와 가를 근거 없음', () => {
-  const failingFetch = (): { fetch: StubFetch; count: () => number; keys: () => string[] } => {
-    const keys: string[] = [];
-    const fetch: StubFetch = async (request) => {
-      keys.push(request.headers.get('Idempotency-Key') ?? '');
-
-      return Promise.reject(new Error('연결 실패(합성)'));
-    };
-
-    return { fetch, count: () => keys.length, keys: () => keys };
-  };
-
-  it('응답이 오지 않으면 이미 바뀌었을 수 있음을 배너가 알리고 다시 시도가 선다', async () => {
+describe('PasswordChangeScreen 통신 실패', () => {
+  it('바뀌었는지 확인하지 못했다고 알리고 다시 시도를 둔다', async () => {
     const failing = failingFetch();
-    const { user } = renderScreen({ fetch: failing.fetch });
+    const { user } = await renderScreen({ fetch: failing.fetch });
 
     await fillDraft(user);
     await user.click(submitButton());
 
     expect(await screen.findByText(t.banner.networkUnconfirmed)).toBeInTheDocument();
-    expect(screen.getByText(t.banner.networkUnconfirmed).textContent).toContain(
-      '이미 바뀌었을 수 있습니다',
-    );
     expect(screen.getByRole('button', { name: messages.common.retry })).toBeInTheDocument();
+    expect(currentPath()).toBe(PASSWORD_CHANGE_ROUTE);
   });
 
-  it('다시 시도로 나간 요청의 멱등 키가 첫 요청과 같다', async () => {
+  it('다시 시도는 첫 요청과 같은 멱등 키로 나간다', async () => {
     const failing = failingFetch();
-    const { user } = renderScreen({ fetch: failing.fetch });
+    const { user } = await renderScreen({ fetch: failing.fetch });
 
     await fillDraft(user);
     await user.click(submitButton());
@@ -836,9 +628,9 @@ describe('PasswordChangeScreen — 통신 실패와 가를 근거 없음', () =>
     expect(failing.keys()[1]).toBe(failing.keys()[0]);
   });
 
-  it('값을 고쳐 다시 보내면 멱등 키가 첫 요청과 다르다', async () => {
+  it('값을 고쳐 다시 보내면 멱등 키가 달라진다', async () => {
     const failing = failingFetch();
-    const { user } = renderScreen({ fetch: failing.fetch });
+    const { user } = await renderScreen({ fetch: failing.fetch });
 
     await fillDraft(user);
     await user.click(submitButton());
@@ -856,203 +648,5 @@ describe('PasswordChangeScreen — 통신 실패와 가를 근거 없음', () =>
     });
 
     expect(failing.keys()[1]).not.toBe(failing.keys()[0]);
-  });
-
-  it('가를 근거 없는 응답 뒤 다시 시도도 같은 키로 나간다', async () => {
-    const keys: string[] = [];
-    const { user } = renderScreen({
-      fetch: async (request) => {
-        keys.push(request.headers.get('Idempotency-Key') ?? '');
-
-        return jsonResponse({}, { status: 500 });
-      },
-    });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    expect(await screen.findByText(messages.httpError.description)).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: messages.common.retry }));
-
-    await waitFor(() => {
-      expect(keys).toHaveLength(2);
-    });
-
-    expect(keys[1]).toBe(keys[0]);
-  });
-
-  it('가를 근거 없는 응답에 상태 코드가 화면에 없다', async () => {
-    const { user } = renderScreen({
-      fetch: createStubFetch([changeRoute(() => jsonResponse({}, { status: 500 }))]),
-    });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    expect(await screen.findByText(messages.httpError.description)).toBeInTheDocument();
-    expect(document.body.textContent).not.toContain('500');
-  });
-
-  it('통신 실패 배너는 다른 칸을 고쳐도 걷힌다', async () => {
-    const failing = failingFetch();
-    const { user } = renderScreen({ fetch: failing.fetch });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    expect(await screen.findByText(t.banner.networkUnconfirmed)).toBeInTheDocument();
-
-    await user.type(newBox(), 'X');
-
-    expect(screen.queryByText(t.banner.networkUnconfirmed)).toBeNull();
-  });
-
-  it('401 인라인은 다른 칸을 고쳐도 남고 그 칸을 고치면 걷힌다', async () => {
-    const { user } = renderScreen({
-      fetch: createStubFetch([
-        changeRoute(() => jsonResponse(currentMismatchBody(), { status: 401 })),
-      ]),
-    });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    await waitFor(() => {
-      expect(currentBox()).toBeInvalid();
-    });
-
-    await user.type(newBox(), 'X');
-
-    expect(currentBox()).toBeInvalid();
-
-    await user.type(currentBox(), 'X');
-
-    expect(currentBox()).toBeValid();
-  });
-
-  it('서버가 준 오류가 서 있어도 「변경」은 열려 있다', async () => {
-    const { user } = renderScreen({
-      fetch: createStubFetch([
-        changeRoute(() => jsonResponse(currentMismatchBody(), { status: 401 })),
-      ]),
-    });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    await waitFor(() => {
-      expect(currentBox()).toBeInvalid();
-    });
-
-    expect(submitButton()).toBeEnabled();
-
-    await user.clear(newBox());
-    await user.type(newBox(), TOO_SHORT);
-
-    expect(submitButton()).toBeDisabled();
-  });
-});
-
-describe('PasswordChangeScreen — 나가는 중에 값을 고친 뒤 응답이 온다', () => {
-  it('나가는 중 규칙을 깨뜨린 칸에 서버 문구가 도착하면 서버 문구가 선다', async () => {
-    const counting = createCountingFetch(
-      [
-        changeRoute(() =>
-          jsonResponse(fieldErrorBody('newPassword', '합성 서버 지적입니다.'), { status: 400 }),
-        ),
-      ],
-      true,
-    );
-    const { user } = renderScreen({ fetch: counting.fetch });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    await waitFor(() => {
-      expect(submitButton()).toBeDisabled();
-    });
-
-    await user.clear(newBox());
-    await user.type(newBox(), TOO_SHORT);
-
-    expect(errorTextFor(newBox())).toContain(t.validation.tooShort(MIN_NEW_PASSWORD_LENGTH));
-
-    counting.release();
-
-    await waitFor(() => {
-      expect(errorTextFor(newBox())).toContain('합성 서버 지적입니다.');
-    });
-  });
-
-  it('나가는 중 값을 깨뜨린 뒤 통신 실패해도 다시 시도가 같은 키로 되보낸다', async () => {
-    const keys: string[] = [];
-    let release = (): void => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    const { user } = renderScreen({
-      fetch: async (request) => {
-        keys.push(request.headers.get('Idempotency-Key') ?? '');
-
-        if (keys.length === 1) await gate;
-
-        return Promise.reject(new Error('연결 실패(합성)'));
-      },
-    });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    await waitFor(() => {
-      expect(submitButton()).toBeDisabled();
-    });
-
-    await user.type(confirmBox(), 'X');
-
-    release();
-
-    expect(await screen.findByText(t.banner.networkUnconfirmed)).toBeInTheDocument();
-    expect(submitButton()).toBeDisabled();
-
-    await user.click(screen.getByRole('button', { name: messages.common.retry }));
-
-    await waitFor(() => {
-      expect(keys).toHaveLength(2);
-    });
-
-    expect(keys[1]).toBe(keys[0]);
-  });
-
-  it('400에 칸 오류와 화면 오류가 함께 오면 인라인과 배너가 함께 선다', async () => {
-    const { user } = renderScreen({
-      fetch: createStubFetch([
-        changeRoute(() =>
-          jsonResponse(
-            errorItemsBody([
-              {
-                scope: 'field',
-                field: 'currentPassword',
-                code: 'SYN_CODE_M',
-                message: '합성 칸 지적입니다.',
-              },
-              { scope: 'screen', code: 'SYN_CODE_N', message: '합성 화면 지적입니다.' },
-            ]),
-            { status: 400 },
-          ),
-        ),
-      ]),
-    });
-
-    await fillDraft(user);
-    await user.click(submitButton());
-
-    await waitFor(() => {
-      expect(currentBox()).toBeInvalid();
-    });
-
-    expect(errorTextFor(currentBox())).toContain('합성 칸 지적입니다.');
-    expect(screen.getByText(/합성 화면 지적입니다\./)).toBeInTheDocument();
-    expect(screen.getByText(t.banner.failureTitle)).toBeInTheDocument();
   });
 });

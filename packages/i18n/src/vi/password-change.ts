@@ -9,9 +9,15 @@ export const passwordChange: Translated<typeof ko.passwordChange> = {
     confirmPassword: 'Xác nhận mật khẩu mới',
   },
   notice: (minLength: number): string =>
-    `Phải dài từ ${String(minLength)} ký tự trở lên và phải khác mật khẩu hiện tại. Không có quy tắc bắt buộc trộn nhiều loại ký tự.`,
+    `Từ ${String(minLength)} ký tự trở lên, khác với mật khẩu hiện tại`,
+  forcedNotice: 'Bạn đã đăng nhập bằng mật khẩu tạm thời. Hãy đổi sang mật khẩu mới.',
   actions: {
     submit: 'Đổi',
+    show: (fieldLabel: string): string => `Hiện ${fieldLabel}`,
+    hide: (fieldLabel: string): string => `Ẩn ${fieldLabel}`,
+  },
+  hints: {
+    capsLock: 'Caps Lock đang bật',
   },
   toast: {
     changed: 'Đã đổi mật khẩu. Từ lần đăng nhập sau hãy dùng mật khẩu mới.',
@@ -20,19 +26,15 @@ export const passwordChange: Translated<typeof ko.passwordChange> = {
     failureTitle: 'Không đổi được mật khẩu',
     unconfirmedTitle: 'Chưa xác nhận được mật khẩu đã đổi hay chưa',
     networkUnconfirmed:
-      'Không có phản hồi nên chưa xác nhận được là đã đổi hay chưa. Có thể đã đổi rồi — thử lại cũng là cùng một yêu cầu nên không áp dụng hai lần.',
-  },
-  actionReasons: {
-    incomplete:
-      'Đổi chỉ dùng được khi đã nhập đủ mật khẩu hiện tại, mật khẩu mới và xác nhận mật khẩu mới.',
-    submitting: 'Đổi đang chờ phản hồi. Có phản hồi rồi thì dùng lại được.',
-    invalid: 'Đổi dùng được khi đã sửa các lỗi hiện ở từng ô.',
+      'Không có phản hồi nên chưa xác nhận được là đã đổi hay chưa. Có thể đã đổi rồi. Thử lại cũng là cùng một yêu cầu nên không áp dụng hai lần.',
   },
   validation: {
-    tooShort: (minLength: number): string =>
-      `Mật khẩu mới phải dài từ ${String(minLength)} ký tự trở lên.`,
-    sameAsCurrent: 'Mật khẩu mới trùng với mật khẩu hiện tại. Hãy nhập giá trị khác.',
-    confirmMismatch: 'Mật khẩu mới và giá trị xác nhận khác nhau.',
+    currentRequired: 'Hãy nhập mật khẩu hiện tại.',
+    newRequired: 'Hãy nhập mật khẩu mới.',
+    confirmRequired: 'Hãy nhập lại mật khẩu mới.',
+    tooShort: (minLength: number): string => `Hãy nhập từ ${String(minLength)} ký tự trở lên.`,
+    sameAsCurrent: 'Hãy nhập giá trị khác với mật khẩu hiện tại.',
+    confirmMismatch: 'Khác với mật khẩu mới.',
     currentMismatch: 'Mật khẩu hiện tại không đúng.',
   },
 };
