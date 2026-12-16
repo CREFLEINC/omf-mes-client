@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { buildLineage, firstView, type LineageLine, type TreeView } from './graph-rows';
 import {
-  matchedOf,
+  matchedQtyOf,
   stageNameOf,
   stockPlace,
   TraceTreeTable,
@@ -92,7 +92,7 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     expect(screen.getByText(tt.blockedBody('SYN-WO-1', true))).toBeInTheDocument();
   });
 
-  it('Q6 최종 마감 뒤 간선은 수량 칸 「매칭 100 EA」, 매칭 방식 칸 「투입 스캔 순서 · 추정」, 최종 마감 칸 칩', () => {
+  it('Q6 최종 마감 뒤 간선은 수량 칸 「연결 100 EA」, 최종 마감 칸 칩을 보이고 연결 방식 칸은 두지 않는다', () => {
     renderTree({
       root: 'L:11',
       nodes: [productLot(11, 'SYN-P1'), workOrder(true), materialLot(1, 'SYN-A-LOT1')],
@@ -115,37 +115,34 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     const body = table.querySelector('tbody') as HTMLElement;
     expect(within(body).getByText(tt.finalizeChips.finalized)).toBeInTheDocument();
     expect(within(table).getByText('연결 100 EA')).toBeInTheDocument();
-    expect(within(table).getByText('투입 스캔 순서 · 추정')).toBeInTheDocument();
+    expect(within(table).queryByText(/추정/)).not.toBeInTheDocument();
     const headers = within(table)
       .getAllByRole('columnheader')
       .map((cell) => cell.textContent?.replace('drag_indicator', '').trim());
-    expect(headers).toContain(tt.columns.method);
+    expect(headers).not.toContain('연결 방식');
     expect(headers).toContain(tt.columns.finalize);
     const cells = within(table.querySelectorAll('tbody tr')[2] as HTMLElement).getAllByRole('cell');
     expect(cells.some((cell) => cell.textContent === '연결 100 EA')).toBe(true);
-    expect(cells.some((cell) => cell.textContent === '투입 스캔 순서 · 추정')).toBe(true);
     expect(screen.queryByText(tt.blockedTitle)).not.toBeInTheDocument();
   });
 
-  it('US6-1 SC-007 방식 이름 — 출고 순서 · 앞 공정 반제품, 매칭 양이 없는 옛 간선은 지금 그대로', () => {
+  it('US6-1 SC-007 연결 수량 — 자재 정산이 나눈 양을 보이고, 나눈 양이 없는 옛 간선은 지금 그대로', () => {
     const line = (extra: Record<string, unknown>) =>
       ({
         node: { nodeKey: 'L:1', kind: 'MATERIAL_LOT', uomCode: 'KG' },
         edge: { from: 'W:1', to: 'L:1', kind: 'CONSUMED', qty: 5, basis: 'RECORDED', ...extra },
       }) as unknown as LineageLine;
     expect(
-      matchedOf(
+      matchedQtyOf(
         line({
           materialQty: 2.5,
           materialUomCode: 'KG',
           allocationMethodCode: 'FINAL_CLOSE_ISSUE_ORDER',
         }),
       ),
-    ).toEqual({ qty: '연결 2.5 KG', method: '출고 순서 · 추정' });
-    expect(
-      matchedOf(line({ materialQty: 90, allocationMethodCode: 'FINAL_CLOSE_WIP_CHAIN' }))?.method,
-    ).toBe('앞 공정 반제품 · 추정');
-    expect(matchedOf(line({}))).toBeNull();
+    ).toBe('연결 2.5 KG');
+    expect(matchedQtyOf(line({ materialQty: 90 }))).toBe('연결 90 KG');
+    expect(matchedQtyOf(line({}))).toBeNull();
   });
 });
 

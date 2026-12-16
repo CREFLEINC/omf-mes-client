@@ -96,20 +96,16 @@ const partnerOf = (line: LineageLine): string => {
   return node.material?.supplier?.name ?? '';
 };
 
-export const matchedOf = (line: LineageLine): { qty: string; method: string } | null => {
+export const matchedQtyOf = (line: LineageLine): string | null => {
   const edge = line.edge;
   if (edge === null || edge.materialQty === null || edge.materialQty === undefined) return null;
   const uom = edge.materialUomCode ?? line.node?.uomCode ?? null;
-  const code = edge.allocationMethodCode ?? null;
-  return {
-    qty: t.matched(qtyText(edge.materialQty, uom)),
-    method: t.estimated(code === null ? t.methodUnknown : t.methods[code]),
-  };
+  return t.matched(qtyText(edge.materialQty, uom));
 };
 
 const qtyOf = (line: LineageLine): string => {
-  const matched = matchedOf(line);
-  if (matched !== null) return matched.qty;
+  const matched = matchedQtyOf(line);
+  if (matched !== null) return matched;
   const uom = line.node?.uomCode ?? line.parent?.node?.uomCode ?? null;
   const edge = line.edge;
   const value = qtyText(edge === null ? line.node?.qty : edge.qty, uom);
@@ -284,7 +280,6 @@ export const TraceTreeTable = ({
   const rows = visibleRows(lineage, view);
   const blockedId = useId();
   const tableId = useId();
-  const hasMatched = lineage.all.some((line) => matchedOf(line) !== null);
   const hasFinalize = hasFinalizeInfo(lineage);
   const hasStock = lineage.all.some((line) => line.stocks.length > 0);
   const expanded = anyExpanded(lineage, view);
@@ -448,16 +443,6 @@ export const TraceTreeTable = ({
             header: t.columns.warehouse,
             width: '96px',
             render: (row: VisibleRow) => nodeText(row, warehouseOf),
-          },
-        ]
-      : []),
-    ...(hasMatched
-      ? [
-          {
-            key: 'method',
-            header: t.columns.method,
-            width: '136px',
-            render: (row: VisibleRow) => nodeText(row, (line) => matchedOf(line)?.method ?? ''),
           },
         ]
       : []),

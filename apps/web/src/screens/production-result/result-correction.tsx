@@ -62,6 +62,7 @@ export interface ReprintContext {
   gate: FlowGateVerdict;
   currentLotId: number | null;
   itemCode: string | undefined;
+  itemName: string | null;
   uomCodeOf: (uomId: number | undefined) => string | null;
   printerName: string | null;
   shellPrinterName: string | null;
@@ -671,6 +672,7 @@ const LabelReprint = ({
       : {
           lotNo: lot.lotNo,
           itemCode: ctx.itemCode,
+          itemName: ctx.itemName,
           producedAt: lot.manufacturedAt,
           qty: lot.progress?.goodQty ?? null,
           uomCode: ctx.uomCodeOf(lot.uomId),

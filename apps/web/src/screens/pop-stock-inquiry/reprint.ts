@@ -120,7 +120,14 @@ const reprintOne = async (
   const result = await reprintProductionLotLabel(
     client,
     workerNo,
-    { lotId: lot.lotId, lotNo: lot.lotNo, itemCode: lot.itemCode, uomCodeOf, isReissue: true },
+    {
+      lotId: lot.lotId,
+      lotNo: lot.lotNo,
+      itemCode: lot.itemCode,
+      itemName: lot.itemName,
+      uomCodeOf,
+      isReissue: true,
+    },
     options,
   );
 

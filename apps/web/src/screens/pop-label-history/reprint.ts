@@ -273,6 +273,7 @@ const reprintOne = async (
         lotId: row.lotId ?? 0,
         lotNo: row.lotNo ?? row.target.displayName,
         itemCode: row.itemCode ?? undefined,
+        itemName: row.itemName ?? null,
         uomCodeOf,
         isReissue: true,
       },
