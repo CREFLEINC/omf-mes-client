@@ -64256,6 +64256,11 @@ export interface components {
       destination: {
         warehouseCode: string;
         locationCode: string;
+        /**
+         * @description 도착 위치가 서버가 만든 자리면 그 역할 — 적치 대기(PUTAWAY_STAGING) · 창고 전체(WAREHOUSE_WHOLE). 사람이 만든 위치는 null. 화면은 위치 코드 대신 역할 이름을 보인다(omf-all-around#485)
+         * @enum {string|null}
+         */
+        systemRoleCode: 'PUTAWAY_STAGING' | 'WAREHOUSE_WHOLE' | null;
       } | null;
       /** @description 자재 LOT 라벨 발행 요약 — 없으면 한 번도 안 찍음 */
       labelIssue: {

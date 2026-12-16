@@ -20,7 +20,7 @@ export const splitLot = (overrides: Partial<SplitMaterialLot> = {}): SplitMateri
     goodsIssueLineId: 7601,
     lineNo: 1,
   },
-  destination: { warehouseCode: 'WH-P1', locationCode: 'S220-WIP' },
+  destination: { warehouseCode: 'WH-P1', locationCode: 'S220-WIP', systemRoleCode: null },
   labelIssue: null,
   sourceWarehouse: { warehouseId: 31, warehouseCode: 'WH31', warehouseName: '자재 창고' },
   ...overrides,
