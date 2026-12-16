@@ -178,7 +178,6 @@ export const traceTree: Translated<typeof ko.traceTree> = {
       partner: 'Đối tác',
       qty: 'Số lượng',
       warehouse: 'Kho',
-      method: 'Cách ghép',
       at: 'Thời điểm',
       status: 'Trạng thái',
       finalize: 'Quyết toán vật tư',
@@ -237,13 +236,6 @@ export const traceTree: Translated<typeof ko.traceTree> = {
         ? nos.join(', ')
         : `${nos.slice(0, 3).join(', ')} và ${num(nos.length - 3)} lệnh khác`,
     matched: (qty: string): string => `Ghép ${qty}`,
-    methods: {
-      FINAL_CLOSE_INPUT_ORDER: 'Theo thứ tự quét nạp',
-      FINAL_CLOSE_ISSUE_ORDER: 'Theo thứ tự xuất kho',
-      FINAL_CLOSE_WIP_CHAIN: 'Bán thành phẩm công đoạn trước',
-    },
-    methodUnknown: 'Ghép khi quyết toán vật tư',
-    estimated: (method: string): string => `${method} · ước tính`,
   },
   end: {
     caption: (title: string): string => title,
