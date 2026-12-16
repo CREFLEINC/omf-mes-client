@@ -52,6 +52,8 @@ export const setCandidateTerminalToken = (value: string | null): void => {
 
 export const currentTerminalToken = (): string | null => candidate ?? cached;
 
+export const storedTerminalToken = (): string | null => cached;
+
 export const writeTerminalToken = async (
   value: string,
   options: { allowMemoryOnly?: boolean } = {},

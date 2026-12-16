@@ -25,6 +25,7 @@ import {
 } from '../../patterns/pop-uniform';
 
 const t = messages.workStart.list;
+const stale = messages.popChrome.staleEquipment;
 
 export const STATUS_CHIP: Readonly<Record<WorkOrderStatusKey, PuChipTone>> = {
   inProgress: 'info',
@@ -73,6 +74,8 @@ export interface WorkOrderListProps {
   isAsked: boolean;
   isLoading: boolean;
   isError: boolean;
+  staleNotice?: string | null;
+  onRestart?: () => void;
   total: number | undefined;
   pageMeta: PageMetaLike | undefined;
   onPageChange: (page: number) => void;
@@ -103,6 +106,8 @@ export const WorkOrderList = ({
   isAsked,
   isLoading,
   isError,
+  staleNotice = null,
+  onRestart,
   total,
   pageMeta,
   onPageChange,
@@ -221,7 +226,18 @@ export const WorkOrderList = ({
           <PuNote tone="warn">{t.equipmentUnknown}</PuNote>
         )}
 
-        {isError ? (
+        {isError && staleNotice !== null ? (
+          <PuNote
+            tone="bad"
+            action={
+              <PuButton size="sm" onClick={onRestart}>
+                {stale.restart}
+              </PuButton>
+            }
+          >
+            {staleNotice}
+          </PuNote>
+        ) : isError ? (
           <PuNote
             tone="bad"
             action={

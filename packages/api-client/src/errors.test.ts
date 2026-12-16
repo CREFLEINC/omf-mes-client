@@ -466,7 +466,31 @@ describe('normalizeApiError — 401', () => {
       errors: [{ scope: 'screen', code: 'UNAUTHENTICATED', message: '로그인이 필요합니다' }],
     });
 
-    expect(result).toEqual({ kind: 'http', status: 401, message: '로그인이 필요합니다' });
+    expect(result).toEqual({
+      kind: 'http',
+      status: 401,
+      code: 'UNAUTHENTICATED',
+      message: '로그인이 필요합니다',
+    });
+  });
+
+  it('단말 401 의 까닭 코드를 errors[0] 에서 읽는다', () => {
+    const result = normalizeApiError(401, {
+      errors: [
+        {
+          scope: 'screen',
+          code: 'TERMINAL_EQUIPMENT_STALE',
+          message: '없는 설비(#24)로 조회했습니다. POP 을 다시 시작하세요.',
+        },
+      ],
+    });
+
+    expect(result).toEqual({
+      kind: 'http',
+      status: 401,
+      code: 'TERMINAL_EQUIPMENT_STALE',
+      message: '없는 설비(#24)로 조회했습니다. POP 을 다시 시작하세요.',
+    });
   });
 
   it('본문이 평문 {code, message} 모양이어도 http로 남긴다', () => {

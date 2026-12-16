@@ -2,6 +2,7 @@ import { createApiClient, type ApiClient } from '@omf-mes/api-client';
 import { activeLocale } from '@omf-mes/i18n';
 
 import { fetchNotingServerReach } from '../patterns/pop-online';
+import { noteTerminalRevocation } from '../patterns/pop-terminal-revoked';
 import { currentTerminalToken } from '../patterns/pop-terminal-token';
 import { withViMasterNames } from '../patterns/vi-master-names';
 
@@ -15,6 +16,7 @@ const resolveBaseUrl = (): string => {
 export const fetchInChosenLanguage = async (request: Request): Promise<Response> => {
   request.headers.set('Accept-Language', activeLocale());
   const response = await fetchNotingServerReach(request);
+  await noteTerminalRevocation(request, response);
   return withViMasterNames(request, response);
 };
 

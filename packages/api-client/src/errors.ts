@@ -222,17 +222,18 @@ export const normalizeApiError = (status: number, body: unknown): ApiError => {
   }
 
   if (status === HTTP_UNAUTHORIZED) {
+    const firstError =
+      isRecord(body) && Array.isArray(body.errors) && isErrorItem(body.errors[0])
+        ? body.errors[0]
+        : undefined;
     const message =
-      isRecord(body) && typeof body.message === 'string'
-        ? body.message
-        : isRecord(body) && Array.isArray(body.errors) && isErrorItem(body.errors[0])
-          ? body.errors[0].message
-          : undefined;
+      isRecord(body) && typeof body.message === 'string' ? body.message : firstError?.message;
+    const unauthorizedCode = code ?? firstError?.code;
 
     return {
       kind: 'http',
       status,
-      ...(code === undefined ? {} : { code }),
+      ...(unauthorizedCode === undefined ? {} : { code: unauthorizedCode }),
       ...(message === undefined ? {} : { message }),
       ...(currentLotStatusCode === undefined ? {} : { currentLotStatusCode }),
     };

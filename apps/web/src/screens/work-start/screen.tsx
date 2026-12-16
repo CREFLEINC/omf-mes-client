@@ -15,6 +15,7 @@ import {
   useFitCount,
 } from '../../patterns/pop-uniform';
 import { serverReasonOf } from '../../patterns/server-reason';
+import { restartPop, staleEquipmentNoticeOf } from '../../patterns/pop-terminal-revoked';
 import { PrecheckGate } from '../work-precheck-gate/gate';
 import { setWorkerSession, useWorkerSession } from '../../patterns/worker-session';
 import { ActionBar } from './action-bar';
@@ -704,6 +705,11 @@ export const WorkStartScreen = () => {
             isAsked={listAsked}
             isLoading={listAsked && list.isPending}
             isError={list.isError}
+            staleNotice={staleEquipmentNoticeOf(
+              list.error,
+              messages.popChrome.staleEquipment.fallback,
+            )}
+            onRestart={restartPop}
             total={list.data?.page.total}
             pageMeta={list.data?.page}
             fitRef={listFitRef}

@@ -402,4 +402,12 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     home: 'Về trang chủ',
     restart: 'Khởi động lại',
   },
+  terminalRevoked: {
+    title: 'Cần đăng ký lại máy trạm.',
+    register: 'Đăng ký máy trạm',
+  },
+  staleEquipment: {
+    fallback: 'Thiết bị của máy trạm này đã thay đổi. Hãy khởi động lại POP.',
+    restart: 'Khởi động lại',
+  },
 };
