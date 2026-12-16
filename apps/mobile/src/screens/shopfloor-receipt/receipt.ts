@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
+import { formatPackQty } from '../../patterns/package-qty';
 import { plantToday } from '../../patterns/plant-time';
 
 export type GoodsIssue = components['schemas']['GoodsIssue'];
@@ -44,6 +45,12 @@ export const qtyProblemOf = (line: DraftLine): QtyProblem | null => {
 };
 
 const receivedOf = (line: DraftLine): number => Number(line.receivedQty.trim()) || 0;
+
+export const receivedQtyText = (line: DraftLine): string => {
+  const trimmed = line.receivedQty.trim();
+  const value = Number(trimmed);
+  return trimmed === '' || !Number.isFinite(value) ? line.receivedQty : formatPackQty(value);
+};
 
 export const varianceOf = (line: DraftLine): number => line.issuedQty - receivedOf(line);
 

@@ -45,6 +45,7 @@ import {
   qtyProblemOf,
   putawayCountOf,
   queuedReceiptsFor,
+  receivedQtyText,
   toReceiptDraft,
   varianceOf,
   type DraftLine,
@@ -601,7 +602,7 @@ export const ShopfloorReceiptScreen = () => {
                               : 'shopfloor-receipt__num'
                           }
                         >
-                          {line.receivedQty}
+                          {receivedQtyText(line)}
                           <small>{uomOf(line.uomId)}</small>
                         </td>
                         <td className="shopfloor-receipt__mark">

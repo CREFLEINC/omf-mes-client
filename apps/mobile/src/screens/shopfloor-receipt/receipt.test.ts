@@ -7,6 +7,7 @@ import {
   putawayCountOf,
   qtyProblemOf,
   queuedReceiptsFor,
+  receivedQtyText,
   toReceiptDraft,
   varianceOf,
   type DraftLine,
@@ -39,6 +40,18 @@ const line = (overrides: Partial<DraftLine> = {}): DraftLine => ({
   receivedQty: '',
   reasonCode: '',
   ...overrides,
+});
+
+describe('수령 수량 표기', () => {
+  it('천 단위마다 쉼표를 넣는다', () => {
+    expect(receivedQtyText(line({ receivedQty: '5000' }))).toBe('5,000');
+    expect(receivedQtyText(line({ receivedQty: '1234.5' }))).toBe('1,234.5');
+  });
+
+  it('숫자가 아니거나 비어 있으면 친 글자 그대로 둔다', () => {
+    expect(receivedQtyText(line({ receivedQty: '' }))).toBe('');
+    expect(receivedQtyText(line({ receivedQty: '12a' }))).toBe('12a');
+  });
 });
 
 describe('수령 수량 검사', () => {

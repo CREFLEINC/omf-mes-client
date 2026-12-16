@@ -2,6 +2,7 @@ import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { FitName } from '../../patterns/fit-name';
+import { formatPackQty } from '../../patterns/package-qty';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { lotTailOf } from './transfer-tally';
 import type { StockTransferLine } from './transfer';
@@ -69,7 +70,7 @@ export const ArriveLots = ({ lines, itemOf, lotNoOf, uomOf, checked }: ArriveLot
                     />
                   </td>
                   <td className="transfer-tally__num">
-                    {String(line.shippedQty)}
+                    {formatPackQty(line.shippedQty)}
                     <small>{uomOf(line.uomId)}</small>
                   </td>
                 </tr>
