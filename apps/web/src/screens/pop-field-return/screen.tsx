@@ -287,9 +287,10 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const pick = (row: IssuedLotRow): void => {
     setSelected(row);
     // 자재 LOT 은 실적 기준 남은 양을 기본값으로 채운다 — 짐작값이 없거나 0 이면 비워 둔다(omf-all-around#514).
+    const suggested = returnGuideOf(row);
     setQtyText(
-      !isProductionLot(row) && row.leftoverQty !== undefined && returnGuideOf(row) > 0
-        ? String(returnGuideOf(row))
+      !isProductionLot(row) && row.leftoverQty !== undefined && suggested > 0
+        ? String(suggested)
         : '',
     );
     setError(null);
