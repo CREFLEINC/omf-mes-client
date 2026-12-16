@@ -16,6 +16,7 @@ const filled: UserFormValues = {
   password: 'SYN-PW-0001a',
   userName: '합성 사용자 A',
   departmentId: '3001',
+  plantId: '',
   email: 'syn.user.a@example.invalid',
   phoneNumber: '',
   statusCode: 'SYN-STATUS-A',

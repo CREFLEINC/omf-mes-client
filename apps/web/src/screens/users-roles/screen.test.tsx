@@ -1311,12 +1311,19 @@ describe('UsersRolesScreen 등록', () => {
       userListRoute(),
       departmentsRoute(),
       userDetailRoute(),
+      plantsRoute(),
+      dataScopeReplaceRoute(1009),
       ...extraRoutes,
     ]);
 
     await waitForUserList(rendered.requests);
     await rendered.user.click(screen.getByRole('button', { name: '사용자' }));
     await within(userFormPane()).findByRole('textbox', { name: '로그인 아이디' });
+
+    await rendered.user.click(within(userFormPane()).getByLabelText('공장'));
+    await rendered.user.click(
+      await screen.findByRole('option', { name: 'SYN-PLT-01 · 합성 공장 A' }),
+    );
 
     await rendered.user.type(
       within(userFormPane()).getByRole('textbox', { name: '로그인 아이디' }),
@@ -1350,7 +1357,7 @@ describe('UsersRolesScreen 등록', () => {
     };
 
     it('필수 칸이 비어 있으면 사용자 추가를 누를 수 없고, 다 차면 누를 수 있다', async () => {
-      const { requests, user } = renderScreen([userListRoute(), departmentsRoute()]);
+      const { requests, user } = renderScreen([userListRoute(), departmentsRoute(), plantsRoute()]);
 
       await waitForUserList(requests);
       await user.click(screen.getByRole('button', { name: '사용자' }));
@@ -1364,7 +1371,30 @@ describe('UsersRolesScreen 등록', () => {
       );
       await user.type(within(dialog).getByRole('textbox', { name: '이름' }), '합성 사용자 Z');
 
+      expect(within(dialog).getByRole('button', { name: '사용자 추가' })).toBeDisabled();
+
+      await user.click(within(dialog).getByLabelText('공장'));
+      await user.click(await screen.findByRole('option', { name: 'SYN-PLT-01 · 합성 공장 A' }));
+
       expect(within(dialog).getByRole('button', { name: '사용자 추가' })).toBeEnabled();
+    });
+
+    it('등록한 뒤 고른 공장을 그 계정의 권한 범위로 저장한다', async () => {
+      const { requests, user } = await fillCreateForm([userCreateRoute()]);
+
+      await user.click(within(createDialog()).getByRole('button', { name: '사용자 추가' }));
+
+      await waitFor(() => {
+        expect(
+          requests.filter(
+            (request) => request.method === 'PUT' && request.url.pathname === dataScopesPath(1009),
+          ),
+        ).toHaveLength(1);
+      });
+      const put = requests.find((request) => request.url.pathname === dataScopesPath(1009));
+      expect(JSON.parse(put?.body ?? '{}')).toEqual({
+        scopes: [{ businessUnitId: null, plantId: 4001 }],
+      });
     });
 
     it('눈 아이콘으로 초기 비밀번호를 보고 숨긴다', async () => {
@@ -1641,12 +1671,18 @@ describe('UsersRolesScreen 등록 저장 실패', () => {
       userListRoute(),
       departmentsRoute(),
       userDetailRoute(),
+      plantsRoute(),
       ...extraRoutes,
     ]);
 
     await waitForUserList(rendered.requests);
     await rendered.user.click(screen.getByRole('button', { name: '사용자' }));
     await within(userFormPane()).findByRole('textbox', { name: '로그인 아이디' });
+
+    await rendered.user.click(within(userFormPane()).getByLabelText('공장'));
+    await rendered.user.click(
+      await screen.findByRole('option', { name: 'SYN-PLT-01 · 합성 공장 A' }),
+    );
 
     await rendered.user.type(
       within(userFormPane()).getByRole('textbox', { name: '로그인 아이디' }),
@@ -2278,6 +2314,7 @@ describe('UsersRolesScreen 창·오류의 수명', () => {
     const { requests, user } = renderScreen([
       userListRoute(),
       departmentsRoute(),
+      plantsRoute(),
       userCreateRoute(() =>
         jsonResponse(
           { errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: '등록이 막혔습니다.' }] },
@@ -2294,6 +2331,8 @@ describe('UsersRolesScreen 창·오류의 수명', () => {
       'SYN-LOGIN-09',
     );
     await user.type(within(userFormPane()).getByRole('textbox', { name: '이름' }), '합성 사용자 Z');
+    await user.click(within(userFormPane()).getByLabelText('공장'));
+    await user.click(await screen.findByRole('option', { name: 'SYN-PLT-01 · 합성 공장 A' }));
     await user.click(within(createDialog()).getByRole('button', { name: '사용자 추가' }));
     await within(userFormPane()).findByText('등록이 막혔습니다.');
 

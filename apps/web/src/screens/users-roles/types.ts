@@ -40,6 +40,7 @@ export interface UserFormValues {
   password: string;
   userName: string;
   departmentId: string;
+  plantId: string;
   email: string;
   phoneNumber: string;
   statusCode: string;

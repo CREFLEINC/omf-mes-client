@@ -121,6 +121,7 @@ export const usersRoles = {
       loginId: '로그인 아이디',
       userName: '이름',
       department: '소속 부서',
+      plant: '공장',
       email: '이메일',
       phoneNumber: '휴대전화번호',
       status: '재직 상태',
@@ -132,7 +133,10 @@ export const usersRoles = {
       userName: '이름을 입력하세요',
       email: '이메일을 입력하세요',
       phoneNumber: '휴대전화번호를 입력하세요',
+      plant: '공장을 선택하세요',
     },
+    plantScopeFailed:
+      '사용자는 추가했지만 공장을 지정하지 못했습니다. 상세 정보의 권한 범위에서 다시 지정해 주세요.',
     statusDefault: '기본값(재직)',
     showPassword: '비밀번호 보기',
     optionalMark: '(선택)',

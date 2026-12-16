@@ -19,6 +19,7 @@ export interface UserFormPaneProps {
   fieldErrors: Record<string, string>;
   banner: ReactNode;
   departmentOptions: SelectOption[];
+  plantOptions?: SelectOption[];
   statusOptions: SelectOption[];
   statusDisabledReason: string | null;
   isActive: boolean;
@@ -65,6 +66,7 @@ export const UserFormPane = ({
   fieldErrors,
   banner,
   departmentOptions,
+  plantOptions = [],
   statusOptions,
   statusDisabledReason,
   isActive,
@@ -207,6 +209,20 @@ export const UserFormPane = ({
           onChange={(value) => onChange({ departmentId: value })}
           error={fieldErrors.departmentId}
         />
+
+        {mode === 'create' && (
+          <SelectField
+            className={`urf-plant ${requiredEmptyClass(values.plantId)}`}
+            label={t.user.fields.plant}
+            required
+            wide
+            options={plantOptions}
+            value={values.plantId}
+            placeholder={t.user.placeholders.plant}
+            onChange={(value) => onChange({ plantId: value })}
+            error={fieldErrors.plantId}
+          />
+        )}
 
         <div className="field-cell urf-email">
           <FieldLabel

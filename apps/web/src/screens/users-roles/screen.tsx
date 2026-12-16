@@ -200,6 +200,21 @@ export const UsersRolesScreen = () => {
   const [createWorkerError, setCreateWorkerError] = useState<string | null>(null);
   const [isCheckingWorker, setIsCheckingWorker] = useState(false);
   const pendingWorkerIdRef = useRef<number | null>(null);
+  const pendingPlantIdRef = useRef<number | null>(null);
+
+  const assignCreatedPlant = async (appUserId: number, plantId: number): Promise<void> => {
+    try {
+      const saved = await runRequest(() =>
+        client.PUT('/app/users/{appUserId}/data-scopes', {
+          params: { path: { appUserId }, header: { 'Idempotency-Key': createIdempotencyKey() } },
+          body: { scopes: [{ businessUnitId: null, plantId }] },
+        }),
+      );
+      queryClient.setQueryData(userKeys.dataScopes(appUserId), saved);
+    } catch {
+      toast.show({ variant: 'error', description: t.user.plantScopeFailed });
+    }
+  };
 
   const linkCreatedWorker = async (appUserId: number, workerId: number): Promise<void> => {
     try {
@@ -349,7 +364,7 @@ export const UsersRolesScreen = () => {
 
   const dataScopeList = useUserDataScopes(selectedAppUserId);
   const businessUnitOptions = useBusinessUnitOptions(selectedAppUserId !== null);
-  const plantOptions = usePlantOptions(selectedAppUserId !== null);
+  const plantOptions = usePlantOptions(selectedAppUserId !== null || isCreatingUser);
 
   const [dataScopeState, setDataScopeState] = useState<DataScopeState | null>(null);
 
@@ -576,6 +591,9 @@ export const UsersRolesScreen = () => {
       const workerId = pendingWorkerIdRef.current;
       pendingWorkerIdRef.current = null;
       if (workerId !== null) void linkCreatedWorker(saved.appUserId, workerId);
+      const plantId = pendingPlantIdRef.current;
+      pendingPlantIdRef.current = null;
+      if (plantId !== null) void assignCreatedPlant(saved.appUserId, plantId);
     },
   });
 
@@ -922,6 +940,7 @@ export const UsersRolesScreen = () => {
       pendingWorkerIdRef.current = result.workerId;
     }
 
+    pendingPlantIdRef.current = Number(createFormState.values.plantId);
     userCreateWrite.write(createFormState.values);
   };
 
@@ -933,6 +952,7 @@ export const UsersRolesScreen = () => {
 
     if (Object.keys(errors).length > 0) return;
 
+    pendingPlantIdRef.current = Number(createFormState.values.plantId);
     userCreateWrite.write(createFormState.values);
   };
 
@@ -1193,6 +1213,7 @@ export const UsersRolesScreen = () => {
         }}
         banner={<SaveErrorBanner error={userCreateWrite.error} />}
         departmentOptions={userDepartmentOptionsFor(createFormState.values)}
+        plantOptions={selectableOptions(plantOptions, createFormState.values.plantId)}
         statusOptions={userStatusSelectOptionsFor(createFormState.values)}
         statusDisabledReason={statusDisabledReason}
         isActive
@@ -1517,6 +1538,7 @@ export const UsersRolesScreen = () => {
                   createFormState.values.loginId.trim() === '' ||
                   createFormState.values.password === '' ||
                   createFormState.values.userName.trim() === '' ||
+                  createFormState.values.plantId === '' ||
                   userCreateWrite.isSaving ||
                   isCheckingWorker
                 }
