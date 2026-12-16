@@ -168,7 +168,6 @@ export const traceTree = {
       partner: '거래처',
       qty: '수량',
       warehouse: '창고',
-      method: '연결 방식',
       at: '일시',
       status: '상태',
       finalize: '자재 정산',
@@ -227,13 +226,6 @@ export const traceTree = {
         ? nos.join(', ')
         : `${nos.slice(0, 3).join(', ')} 외 ${num(nos.length - 3)}건`,
     matched: (qty: string): string => `연결 ${qty}`,
-    methods: {
-      FINAL_CLOSE_INPUT_ORDER: '투입 스캔 순서',
-      FINAL_CLOSE_ISSUE_ORDER: '출고 순서',
-      FINAL_CLOSE_WIP_CHAIN: '앞 공정 반제품',
-    },
-    methodUnknown: '자재 정산 연결',
-    estimated: (method: string): string => `${method} · 추정`, // ui-check-ignore: C-13 승인 시안 ④ 「투입 스캔 순서 · 추정」(017 screens/W-02-13-W-02-14)
   },
   end: {
     caption: (title: string): string => title,
