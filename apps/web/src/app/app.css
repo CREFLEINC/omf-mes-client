@@ -5942,6 +5942,16 @@ dialog.routing-history-dialog {
   background: var(--on-surface-variant);
 }
 
+button.work-order-progress-tl-bar {
+  padding: 0;
+  cursor: pointer;
+}
+
+button.work-order-progress-tl-bar:hover,
+button.work-order-progress-tl-bar[aria-current='true'] {
+  box-shadow: 0 0 0 2px var(--on-surface);
+}
+
 .work-order-progress-tl-late {
   height: var(--space-3);
 }

@@ -18,8 +18,14 @@ const row = (overrides: Partial<WorkOrderRow> = {}): WorkOrderRow => ({
   workOrderNo: 'SYN-WO-0007',
   itemIdText: '5001',
   productionLineIdText: '7',
+  plannedEquipmentIdText: null,
+  processKey: 'process:31',
+  workOrderTypeCode: 'SYN_TYPE',
   processText: '합성 공정',
   shiftIdText: '41',
+  orderQty: 3000,
+  goodQty: 1950,
+  defectQty: 10,
   orderQtyText: '3,000',
   goodQtyText: '1,950',
   defectQtyText: '10',
@@ -205,6 +211,90 @@ describe('WorkOrderTimeline', () => {
       'aria-current',
       'true',
     );
+  });
+
+  describe('같은 라인 · 같은 품목으로 이어지는 W/O', () => {
+    const run = () => [
+      row({
+        workOrderId: 7001,
+        workOrderNo: 'SYN-WO-0007',
+        statusCode: 'SYN_DONE',
+        isFinished: true,
+        delay: 'onTime',
+        plannedStartAt: '2026-08-01T00:00:00+07:00',
+        plannedEndAt: '2026-08-02T00:00:00+07:00',
+        plannedStartAtText: '2026-08-01 00:00',
+        plannedEndAtText: '2026-08-02 00:00',
+      }),
+      row({
+        workOrderId: 7002,
+        workOrderNo: 'SYN-WO-0008',
+        shiftIdText: '42',
+        orderQty: 1000,
+        goodQty: 50,
+        defectQty: 5,
+        delay: 'onTime',
+      }),
+    ];
+    const shiftLabel = (id: string) => (id === '41' ? '주간' : '야간');
+
+    it('한 줄에 막대를 W/O 마다 그리고 수량 · 불량 · 달성률을 합쳐 적는다', () => {
+      const { container, line } = renderTimeline({ rows: run(), shiftLabel });
+
+      expect(screen.getAllByRole('row')).toHaveLength(2);
+      expect(container.querySelectorAll('.work-order-progress-tl-bar')).toHaveLength(2);
+      const cells = within(line()).getAllByRole('cell');
+      expect(cells[4]).toHaveTextContent('주간/야간');
+      expect(cells[5]).toHaveTextContent('진행중');
+      expect(cells[6]).toHaveTextContent('4,000');
+      expect(cells[7]).toHaveTextContent('15');
+      expect(cells[8]).toHaveTextContent('50%');
+      expect(
+        within(line()).getByText(t.planned('2026-08-01 00:00', '2026-08-03 00:00')),
+      ).toBeInTheDocument();
+    });
+
+    it('품목코드는 지금 진행할 W/O 를, 막대는 그 W/O 를 연다', async () => {
+      const { onSelect, user } = renderTimeline({ rows: run(), shiftLabel });
+
+      await user.click(screen.getByRole('button', { name: list.select('SYN-WO-0008') }));
+      expect(onSelect).toHaveBeenLastCalledWith(7002);
+
+      await user.click(
+        screen.getByRole('button', {
+          name: t.selectBar('SYN-WO-0007', t.planned('2026-08-01 00:00', '2026-08-02 00:00')),
+        }),
+      );
+      expect(onSelect).toHaveBeenLastCalledWith(7001);
+      expect(onSelect).toHaveBeenCalledTimes(2);
+    });
+
+    it('고른 W/O 의 막대와 그 줄을 알린다', () => {
+      renderTimeline({ rows: run(), shiftLabel, selectedWorkOrderId: 7001 });
+
+      expect(screen.getByRole('button', { name: list.select('SYN-WO-0008') })).toHaveAttribute(
+        'aria-current',
+        'true',
+      );
+      expect(
+        screen.getByRole('button', {
+          name: t.selectBar('SYN-WO-0007', t.planned('2026-08-01 00:00', '2026-08-02 00:00')),
+        }),
+      ).toHaveAttribute('aria-current', 'true');
+      expect(
+        screen.getByRole('button', {
+          name: t.selectBar('SYN-WO-0008', t.planned('2026-08-02 00:00', '2026-08-03 00:00')),
+        }),
+      ).not.toHaveAttribute('aria-current');
+    });
+
+    it('⛔ 품목이 다르면 줄을 합치지 않는다', () => {
+      const [first, second] = run();
+      if (first === undefined || second === undefined) throw new Error('줄이 모자랍니다.');
+      renderTimeline({ rows: [first, { ...second, itemIdText: '5002' }], shiftLabel });
+
+      expect(screen.getAllByRole('row')).toHaveLength(3);
+    });
   });
 
   it('범례로 막대의 뜻을 적는다', () => {

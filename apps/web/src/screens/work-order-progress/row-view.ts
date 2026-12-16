@@ -9,8 +9,14 @@ export interface WorkOrderRow {
   workOrderNo: string;
   itemIdText: string;
   productionLineIdText: string | null;
+  plannedEquipmentIdText: string | null;
+  processKey: string;
+  workOrderTypeCode: string;
   processText: string;
   shiftIdText?: string | null;
+  orderQty: number;
+  goodQty: number | null;
+  defectQty: number | null;
   orderQtyText: string;
   goodQtyText: string;
   defectQtyText: string;
@@ -40,10 +46,10 @@ const RATE_FORMAT = new Intl.NumberFormat('ko-KR', {
   maximumFractionDigits: 1,
 });
 
-const qtyText = (value: number | undefined): string =>
+export const qtyText = (value: number | undefined): string =>
   value === undefined ? t.blank : QTY_FORMAT.format(value);
 
-const rateText = (value: number | undefined): string =>
+export const rateText = (value: number | undefined): string =>
   value === undefined || !Number.isFinite(value) ? t.blank : RATE_FORMAT.format(value);
 
 const ratePercent = (value: number | undefined): number | null =>
@@ -69,8 +75,18 @@ export const toWorkOrderRow = (workOrder: WorkOrder, basisAt: Date): WorkOrderRo
     itemIdText: String(workOrder.itemId),
     productionLineIdText:
       workOrder.productionLineId === undefined ? null : String(workOrder.productionLineId),
+    plannedEquipmentIdText:
+      workOrder.plannedEquipmentId === undefined ? null : String(workOrder.plannedEquipmentId),
+    processKey:
+      workOrder.processId === undefined
+        ? `operation:${String(workOrder.routingOperationId)}`
+        : `process:${String(workOrder.processId)}`,
+    workOrderTypeCode: workOrder.workOrderTypeCode,
     processText: nameText(workOrder.processName ?? workOrder.routingOperationName),
     shiftIdText: workOrder.plannedShiftId == null ? null : String(workOrder.plannedShiftId),
+    orderQty: workOrder.orderQty,
+    goodQty: progress?.goodQty ?? null,
+    defectQty: progress?.defectQty ?? null,
     orderQtyText: qtyText(workOrder.orderQty),
     goodQtyText: qtyText(progress?.goodQty),
     defectQtyText: qtyText(progress?.defectQty),
