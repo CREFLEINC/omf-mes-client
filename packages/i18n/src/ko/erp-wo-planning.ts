@@ -138,6 +138,7 @@ export const erpWoPlanning = {
     stayReasons: {
       WORK_STARTED: '작업 시작',
       MATERIAL_INPUT: '투입 있음',
+      RESULT_RECORDED: '실적 있음',
     } as Readonly<Record<string, string>>,
     reason: '사유',
     reasonPlaceholder: '예: 금형 고장',
