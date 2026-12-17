@@ -159,3 +159,120 @@ describe('orderSpecs (#503)', () => {
     expect(names(orderSpecs(specs, true))).toEqual(['중량', '외관', '라벨']);
   });
 });
+
+describe('검사 결과 탭 XRF 구역', () => {
+  const xrfSpec = spec(5, 'RoHS XRF ① 핀', 1, {
+    dataTypeCode: 'XRF',
+    xrfMaterialName: 'BRASS-ZINC',
+    xrfLimits: [
+      { elementCode: 'Cr', upperLimitPpm: 700 },
+      { elementCode: 'Pb', upperLimitPpm: 700 },
+      { elementCode: 'Cd', upperLimitPpm: 70 },
+    ],
+  });
+
+  const mountXrf = () =>
+    renderWithProviders(
+      <ResultValues
+        inspectionResultId={703}
+        seqNo={1}
+        uomId={1}
+        specs={[spec(1, '합성 치수 A', 1), xrfSpec]}
+        defectCodes={[]}
+        inputOrder
+      />,
+      {
+        fetch: createStubFetch([
+          {
+            match: (request) => new URL(request.url).pathname.endsWith('/measurements'),
+            respond: () =>
+              jsonResponse({
+                items: [
+                  measured(1, 1, 6.75),
+                  {
+                    inspectionMeasurementId: 51,
+                    inspectionItemSpecId: 5,
+                    sampleNo: 1,
+                    judgmentCode: 'REJECTED',
+                    measuredAt: '2099-11-11T05:20:00Z',
+                    xrf: {
+                      sampleName: 'PIN-1',
+                      attachmentId: 3001,
+                      elements: [
+                        {
+                          elementCode: 'Cr',
+                          contentPpm: 42.85,
+                          notDetected: false,
+                          limitPpm: 700,
+                          judgmentCode: 'ACCEPTED',
+                        },
+                        {
+                          elementCode: 'Pb',
+                          contentPpm: 812,
+                          notDetected: false,
+                          limitPpm: 700,
+                          judgmentCode: 'REJECTED',
+                        },
+                        {
+                          elementCode: 'Cd',
+                          notDetected: true,
+                          limitPpm: 70,
+                          judgmentCode: 'ACCEPTED',
+                        },
+                      ],
+                    },
+                  },
+                ],
+                page: { page: 1, size: 500, totalItems: 2, totalPages: 1 },
+              }),
+          },
+          {
+            match: (request) => new URL(request.url).pathname === '/app/attachments',
+            respond: () =>
+              jsonResponse({
+                items: [{ attachmentId: 3001, fileName: 'XRF_PIN-1.pdf' }],
+                page: { page: 1, size: 20, totalItems: 1, totalPages: 1 },
+              }),
+          },
+          {
+            match: (request) => new URL(request.url).pathname === '/quality/defect-records',
+            respond: () =>
+              jsonResponse({
+                items: [],
+                page: { page: 1, size: 20, totalItems: 0, totalPages: 0 },
+              }),
+          },
+          {
+            match: (request) => new URL(request.url).pathname === '/quality/inspection-results/703',
+            respond: () => jsonResponse({ inspectionResultId: 703, remarks: '' }),
+          },
+          {
+            match: (request) => new URL(request.url).pathname === '/mdm/uoms',
+            respond: () =>
+              jsonResponse({
+                items: [{ uomId: 1, uomCode: 'EA', uomName: 'EA' }],
+                page: { page: 1, size: 200, totalItems: 1, totalPages: 1 },
+              }),
+          },
+        ]),
+      },
+    );
+
+  it('XRF 줄은 측정값 표에서 빠지고 표 아래 부위별 원소 값으로 보인다', async () => {
+    mountXrf();
+    const table = await screen.findByRole('table', { name: t.caption(1) });
+    expect(within(table).getAllByRole('row')).toHaveLength(2);
+    expect(within(table).queryByText('#5')).not.toBeInTheDocument();
+
+    const tx = messages.partsIqcInspection.xrf;
+    const pin = screen.getByRole('group', { name: 'RoHS XRF ① 핀' });
+    expect(within(pin).getByText(tx.material('BRASS-ZINC'))).toBeInTheDocument();
+    expect(within(pin).getByText('PIN-1')).toBeInTheDocument();
+    const values = within(pin).getByRole('table', { name: tx.partValues('RoHS XRF ① 핀') });
+    const pb = within(values).getByRole('row', { name: /Pb/ });
+    expect(within(pb).getByText('812')).toHaveClass('is-ng');
+    expect(within(pb).getByText(messages.partsIqcInspection.judgment.REJECTED)).toBeInTheDocument();
+    expect(within(values).getByRole('row', { name: /Cd/ })).toHaveTextContent(tx.nd);
+    expect(await within(pin).findByRole('button', { name: /XRF_PIN-1\.pdf/ })).toBeInTheDocument();
+  });
+});
