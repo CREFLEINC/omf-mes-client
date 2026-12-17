@@ -21721,6 +21721,13 @@ main:has(> .oqc-inspection-panes) {
   inset-inline-end: calc(100% - var(--tip-inset, 0px) + var(--space-2));
 }
 
+:root:not([data-theme='dark']) {
+  --surface: #ffffff;
+  --surface-container-low: #f5f6f7;
+  --surface-container: #f1f1f1;
+  --surface-container-high: #e7e7e7;
+}
+
 :root {
   --app-field-surface: #ffffff;
   --app-info: var(--semantic-info);
