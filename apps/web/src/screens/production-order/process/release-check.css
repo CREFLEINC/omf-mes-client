@@ -1,8 +1,35 @@
-.release-check {
+.erp-wo-release-workspace.release-check {
   container-type: inline-size;
   container-name: release-check;
-  gap: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-block-gap);
   padding-top: var(--space-2);
+}
+.process-page-body:has(> .release-check) {
+  display: flex;
+  flex-direction: column;
+}
+.process-page-body > .release-check {
+  flex: 1 0 auto;
+}
+.release-check > .release-check-split.is-stacked {
+  height: auto;
+}
+@media (min-width: 1440px) {
+  .release-check > .release-check-split:not(.is-stacked) {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 20rem;
+    contain: size;
+  }
+  main
+    .release-check
+    > .po-board-split.po-board-split.release-check-split:has(
+      > :first-child .po-board-list-head[data-detail-collapsed]
+    ) {
+    height: auto !important;
+  }
 }
 
 .release-effects {
@@ -50,34 +77,8 @@
   text-overflow: ellipsis;
 }
 
-.release-check-panes {
-  display: grid;
-  grid-template-columns: minmax(34rem, 50rem) minmax(20rem, 1fr);
-  gap: var(--space-4);
-  align-items: start;
-  min-width: 0;
-}
-
-.release-check .release-check-list-head {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--space-3);
-}
-.release-check-panes > .erp-wo-release-targets {
-  position: sticky;
-  top: var(--space-2);
-}
-.release-check-list-head > :last-child:not(.release-check-count) {
-  margin-left: auto;
-}
-.release-check-count {
-  font: var(--type-body-sm);
-  color: var(--on-surface-variant);
-  min-width: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.release-check-list > .po-board-list-head [class*='_chip_'] {
+  flex: none;
 }
 .release-check-operation,
 .release-check-resource {
@@ -115,16 +116,19 @@
 
 .release-check-detail {
   display: grid;
-  min-width: 0;
   align-content: start;
+  min-width: 0;
 }
-.release-check-detail-head {
+.release-check-detail > .detail-head {
+  margin-bottom: var(--space-2);
+}
+.release-check-detail-actions {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: 2rem;
-  padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--outline-variant);
+  justify-content: flex-end;
+  margin-bottom: var(--space-2);
+}
+.release-check-detail > .erp-wo-cancel-blocked {
+  margin: 0 0 var(--space-2);
 }
 
 .release-check-row {
@@ -164,8 +168,7 @@
   width: 5.25rem;
   font-weight: 500;
 }
-.release-check-row-summary,
-.release-check-detail-facts {
+.release-check-row-summary {
   display: flex;
   flex: 0 1 auto;
   gap: var(--space-4);
@@ -174,8 +177,7 @@
   font: var(--type-body-sm);
   white-space: nowrap;
 }
-.release-check-row-summary > span,
-.release-check-detail-facts > span {
+.release-check-row-summary > span {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -267,6 +269,13 @@
   margin-left: var(--space-2);
 }
 
+.release-check-detail :is(.release-check-docs, .erp-wo-terminal-table) :is(th, td) {
+  height: 24px;
+  padding-block: 0;
+  font-size: 13px;
+  line-height: 18px;
+  vertical-align: middle;
+}
 .release-check-docs {
   max-width: 100%;
   overflow-x: auto;
@@ -299,12 +308,6 @@
 }
 
 @container release-check (max-width: 64rem) {
-  .release-check-panes {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .release-check-panes > .erp-wo-release-targets {
-    position: static;
-  }
   .release-effects {
     flex-direction: column;
     align-items: stretch;
@@ -319,10 +322,6 @@
   }
 }
 
-.erp-wo-cancel-action {
-  margin-left: auto;
-  flex: none;
-}
 .erp-wo-cancel-blocked {
   margin: var(--space-2) 0 0;
   padding: var(--space-2) var(--space-3);

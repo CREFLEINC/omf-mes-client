@@ -53,6 +53,70 @@ describe('배포 대상 상세', () => {
     }
   });
 
+  it('목록과 상세를 나란히 둘 때는 고른 작업지시가 바뀌어도 본문을 굴리지 않고 상세만 맨 위로 올린다', async () => {
+    const previousScroll = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
+    const previousMatch = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+    const scroll = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scroll,
+    });
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) => ({ matches: true, media: query }),
+    });
+    try {
+      const user = userEvent.setup();
+      renderWithProviders(
+        <ReleaseStep
+          lines={toReleaseLines(workOrders, {}, new Map())}
+          uomLabelOf={() => 'EA'}
+          failures={[]}
+          revealErrors={false}
+          onLotSizeChange={() => {}}
+        />,
+      );
+      const detail = screen.getByRole('region', { name: t.view.selectedDetailLabel });
+      detail.scrollTop = 120;
+      await user.click(screen.getByRole('button', { name: 'WO-2 배포 상세' }));
+      expect(scroll).not.toHaveBeenCalled();
+      expect(detail.scrollTop).toBe(0);
+    } finally {
+      if (previousScroll)
+        Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', previousScroll);
+      else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+      if (previousMatch) Object.defineProperty(window, 'matchMedia', previousMatch);
+      else Reflect.deleteProperty(window, 'matchMedia');
+    }
+  });
+
+  it('목록 제목 줄에 배치 · 접기 단추를 두고, 고른 작업지시는 상세 격자 표로 보인다', () => {
+    renderWithProviders(
+      <ReleaseStep
+        lines={toReleaseLines(workOrders, {}, new Map())}
+        uomLabelOf={() => 'EA'}
+        failures={[]}
+        revealErrors={false}
+        onLotSizeChange={() => {}}
+        planDateOf={() => '2026-12-16'}
+      />,
+    );
+    const list = within(screen.getByRole('region', { name: t.view.targets }));
+    expect(list.getByRole('heading', { name: t.view.targets })).toBeVisible();
+    for (const name of ['좌우', '상하', '목록 접기', '상세 접기']) {
+      expect(list.getByRole('button', { name })).toBeVisible();
+    }
+    expect(screen.getByRole('separator', { name: '목록과 상세 폭 나누기' })).toBeInTheDocument();
+
+    const detail = within(screen.getByRole('region', { name: t.view.selectedDetailLabel }));
+    expect(detail.getByText(t.view.cancel.workOrder, { selector: 'dt' })).toBeVisible();
+    expect(detail.getByText('WO-1', { selector: 'dd' })).toBeVisible();
+    expect(detail.getByText('100 EA', { selector: 'dd' })).toBeVisible();
+    expect(detail.getByText(t.planDate, { selector: 'dt' })).toBeVisible();
+    expect(detail.getByText('2026-12-16', { selector: 'dd' })).toBeVisible();
+    expect(detail.queryByRole('table')).toBeNull();
+  });
+
   it('배포 완료 조회에서 안내만 반복하는 LOT 열은 표시하지 않는다', () => {
     renderWithProviders(
       <ReleaseStep
@@ -92,7 +156,7 @@ describe('배포 대상 상세', () => {
     await user.click(screen.getByRole('button', { name: 'WO-2 배포 상세' }));
     expect(within(detail).getByText('선택 자재 2')).toBeVisible();
     expect(within(detail).queryByText('선택 자재 1')).toBeNull();
-    expect(within(detail).getByRole('heading', { name: 'WO-2' })).toBeVisible();
+    expect(within(detail).getByText('WO-2', { selector: 'dd' })).toBeVisible();
     expect(screen.getByText(t.count(2))).toBeVisible();
     expect(screen.getByText(t.effects.lotsValue(6))).toBeVisible();
   });

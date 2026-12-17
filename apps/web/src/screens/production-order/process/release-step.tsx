@@ -26,6 +26,14 @@ import {
 import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
 import { CutHint } from '../../../patterns/cut-hint';
+import { DetailHead, type DetailHeadCell } from '../../../patterns/detail-head';
+import {
+  PaneListHead,
+  PaneSplitter,
+  usePaneSplit,
+  type PaneCollapse,
+} from '../../../patterns/po-board';
+import { PaneHeightSplitter, useSplitOrientation } from '../../../patterns/split-orientation';
 import { useRoutingOperations } from '../../routing/queries';
 import { useWorkOrderMold } from '../../work-order/people-tool-queries';
 import { useWorkOrderEquipment } from '../../work-order/resource-queries';
@@ -37,7 +45,7 @@ import { isPastPlanningDate } from './planning-date-policy';
 import { formatQty } from './process-model';
 import { usePlanShifts } from './plan-shifts';
 import type { OrderWorkOrder } from './queries';
-import { CheckMark, CheckRow, SummaryParts } from './release-check-row';
+import { CheckMark, CheckRow } from './release-check-row';
 import {
   CHECK_KEYS,
   needsCheck,
@@ -46,13 +54,7 @@ import {
   type SummaryPart,
 } from './release-checks';
 import { LinkedDocsRow, type ReleasedRequests } from './release-docs';
-import {
-  ReleaseFactGrid,
-  ReleaseInformationTable,
-  releaseDateTime,
-  useAssignmentValues,
-  type ReleaseReviewPlan,
-} from './release-review';
+import { releaseDateTime, useAssignmentValues, type ReleaseReviewPlan } from './release-review';
 import { RevisionDetailButton } from './revision-detail';
 import { WorkOrderCancelBlocked, WorkOrderCancelButton } from './work-order-cancel';
 import { TerminalConnections, terminalCheckOf, useTerminalDirectory } from './terminal-connections';
@@ -62,6 +64,8 @@ const t = messages.erpWorkOrderFlow.process.release;
 const pw = t.productionWarehouse;
 
 const c = t.checks;
+
+const hub = messages.common.inspectionHub;
 
 export const MATERIAL_ISSUE_SHORTAGE_PATH = '/production/material-issue-requests?short=1';
 export const AUTO_REPLENISHMENT_SETTINGS_PATH = '/production/warehouse-replenishment-settings';
@@ -422,6 +426,8 @@ const scheduleText = (fact: WorkOrderFact | undefined): string | null => {
   );
 };
 
+const WIDE_ASSIGN_CELLS = new Set<string>([t.view.equipment, t.view.mold, t.view.fgWarehouseCheck]);
+
 interface RowProps {
   open: boolean;
   onToggle: () => void;
@@ -472,46 +478,58 @@ const PlanCheckRow = ({
           ] as const,
         ]),
   ];
-  const issueLine: ReactNode[][][] =
+  const issueCells: DetailHeadCell[] =
     issue === undefined
       ? []
       : [
-          [
-            [pw.issueWorkDate, issueDate ?? '—'],
-            [pw.productionDate, issue.productionDate ?? '—'],
-          ],
+          { key: 'issueWorkDate', label: pw.issueWorkDate, value: issueDate ?? '—' },
+          { key: 'productionDate', label: pw.productionDate, value: issue.productionDate ?? '—' },
         ];
-  const lines: ReactNode[][][] =
+  const cells: DetailHeadCell[] =
     plan === undefined
       ? [
-          [[t.orderNo, orderNo ?? '—']],
-          [
-            [t.itemCode, itemCode ?? '—'],
-            [t.itemName, itemName ?? '—'],
-          ],
-          [
-            [t.planDate, planDate ?? '—'],
-            [t.line, lineNameOf?.(workOrder.productionLineId ?? null) ?? '—'],
-          ],
-          ...issueLine,
+          { key: 'orderNo', label: t.orderNo, value: orderNo ?? '—' },
+          { key: 'itemCode', label: t.itemCode, value: itemCode ?? '—' },
+          { key: 'itemName', label: t.itemName, value: itemName ?? '—' },
+          { key: 'planDate', label: t.planDate, value: planDate ?? '—' },
+          {
+            key: 'line',
+            label: t.line,
+            value: lineNameOf?.(workOrder.productionLineId ?? null) ?? '—',
+          },
+          ...issueCells,
         ]
       : [
-          [
-            [t.plan, plan.planNo],
-            [t.planDate, plan.planDate],
-          ],
-          [
-            [t.plannedQty, `${formatQty(plan.plannedQty)} ${uomLabelOf(plan.uomId)}`],
-            [
-              t.line,
+          { key: 'plan', label: t.plan, value: plan.planNo },
+          { key: 'planDate', label: t.planDate, value: plan.planDate },
+          {
+            key: 'plannedQty',
+            label: t.plannedQty,
+            value: `${formatQty(plan.plannedQty)} ${uomLabelOf(plan.uomId)}`,
+          },
+          {
+            key: 'line',
+            label: t.line,
+            value:
               lineNameOf?.(plan.plannedLineId) ??
-                (plan.plannedLineId === null ? t.unassigned : `ID ${plan.plannedLineId}`),
-            ],
-          ],
-          [
-            [
-              'BOM',
-              <span key="bom" className="erp-wo-final-revision">
+              (plan.plannedLineId === null ? t.unassigned : `ID ${plan.plannedLineId}`),
+          },
+          {
+            key: 'plannedStart',
+            label: t.plannedStart,
+            value: fact ? releaseDateTime(fact.plannedStartAt) : t.loadingValue,
+          },
+          {
+            key: 'plannedEnd',
+            label: t.plannedEnd,
+            value: fact ? releaseDateTime(fact.plannedEndAt) : t.loadingValue,
+          },
+          {
+            key: 'bom',
+            label: 'BOM',
+            size: 'row',
+            value: (
+              <span className="erp-wo-final-revision">
                 {plan.bomLabel}
                 <RevisionDetailButton
                   iconOnly
@@ -520,13 +538,15 @@ const PlanCheckRow = ({
                   content={plan.revisionContent?.bom}
                   availabilityContext={{ plantId, quantity: plan.plannedQty }}
                 />
-              </span>,
-            ],
-          ],
-          [
-            [
-              'Routing',
-              <span key="routing" className="erp-wo-final-revision">
+              </span>
+            ),
+          },
+          {
+            key: 'routing',
+            label: 'Routing',
+            size: 'row',
+            value: (
+              <span className="erp-wo-final-revision">
                 {plan.routingLabel}
                 <RevisionDetailButton
                   iconOnly
@@ -535,18 +555,14 @@ const PlanCheckRow = ({
                   value={String(plan.routingId)}
                   label={plan.routingLabel}
                 />
-              </span>,
-            ],
-          ],
-          [
-            [t.plannedStart, fact ? releaseDateTime(fact.plannedStartAt) : t.loadingValue],
-            [t.plannedEnd, fact ? releaseDateTime(fact.plannedEndAt) : t.loadingValue],
-          ],
-          ...issueLine,
+              </span>
+            ),
+          },
+          ...issueCells,
         ];
   return (
     <CheckRow title={c.plan} check={check} summary={summary} open={open} onToggle={onToggle}>
-      <ReleaseFactGrid label={t.planInfo} lines={lines} />
+      <DetailHead label={t.planInfo} cells={cells} />
     </CheckRow>
   );
 };
@@ -586,7 +602,15 @@ const AssignCheckRowLoaded = ({
       {operations.isError && (
         <AlertBanner variant="warning" title={t.view.operationSettingsFailed} />
       )}
-      <ReleaseInformationTable paired label={t.view.assignInfo} rows={values} />
+      <DetailHead
+        label={t.view.assignInfo}
+        cells={values.map(([name, value]) => ({
+          key: name ?? '',
+          label: name,
+          value,
+          ...(WIDE_ASSIGN_CELLS.has(name ?? '') ? { size: 'wide' as const } : {}),
+        }))}
+      />
     </CheckRow>
   );
 };
@@ -628,6 +652,8 @@ const MoldNameCell = ({ id }: { id: number | null | undefined }) => {
   const mold = useWorkOrderMold(id ?? null);
   return <ResourceNameCell text={resourceText(id, mold.data?.moldName, mold)} />;
 };
+
+const SIDE_BY_SIDE_QUERY = '(min-width: 1440px)';
 
 const byWorkDate = <T,>(
   items: readonly T[],
@@ -690,8 +716,11 @@ export const ReleaseStep = ({
     notifyOrder.current?.(orderKey === '' ? [] : orderKey.split(',').map(Number));
   }, [orderKey]);
   const cleared = workOrderCleared ?? localCleared;
-  const detailRef = useRef<HTMLDivElement>(null);
+  const detailRef = useRef<HTMLElement>(null);
   const lastSelection = useRef<number | null>(null);
+  const split = usePaneSplit('omf-mes:production-order:release-check:split');
+  const layout = useSplitOrientation('omf-mes:production-order:release-check:split-orientation');
+  const isStacked = layout.orientation === 'column';
   const withFacts = reviewPlans !== undefined;
   const facts = useQueries({
     queries: (lines ?? []).map((line) => ({
@@ -732,9 +761,12 @@ export const ReleaseStep = ({
     if (activeWorkOrderId === null) return;
     const changed = lastSelection.current !== null && lastSelection.current !== activeWorkOrderId;
     lastSelection.current = activeWorkOrderId;
-    if (changed)
-      detailRef.current?.scrollIntoView?.({ block: 'start', inline: 'nearest', behavior: 'auto' });
-  }, [activeWorkOrderId]);
+    const pane = detailRef.current;
+    if (!changed || pane === null) return;
+    pane.scrollTop = 0;
+    const sideBySide = !isStacked && window.matchMedia?.(SIDE_BY_SIDE_QUERY).matches === true;
+    if (!sideBySide) pane.scrollIntoView?.({ block: 'start', inline: 'nearest', behavior: 'auto' });
+  }, [activeWorkOrderId, isStacked]);
   if (lines === undefined) return <SkeletonText lines={4} />;
   if (lines.length === 0) return <p className="empty-line">{t.empty}</p>;
 
@@ -774,6 +806,15 @@ export const ReleaseStep = ({
   const attention = rows.filter((row) => needsCheck(Object.values(row.checks))).length;
   const shownChecks = CHECK_KEYS.filter((key) => rows.some((row) => row.checks[key] !== undefined));
   const hasBlocks = failures.some((failure) => failure.links.length > 0);
+  const collapse: PaneCollapse = {
+    collapsed: split.collapsed,
+    onToggle: split.toggleCollapsed,
+    collapseLabel: hub.listCollapse,
+    expandLabel: hub.listExpand,
+    count: lines.length,
+    detail: split.detail,
+    layout: layout.control,
+  };
   const resourceCell = (kind: 'equipment' | 'mold') => (row: ListRow) =>
     !withFacts ? (
       '—'
@@ -904,17 +945,19 @@ export const ReleaseStep = ({
           </ul>
         </AlertBanner>
       )}
-      <div className="release-check-panes">
-        <section className="pane erp-wo-release-targets" aria-label={t.view.targets}>
-          <div className="section-heading-row release-check-list-head">
-            <h3 className="section-title">{t.view.targets}</h3>
-            <span className="release-check-count">{t.count(lines.length)}</span>
+      <div
+        className={`po-board-split inspection-split list-detail-split release-check-split${isStacked ? ' is-stacked' : ''}`}
+        style={{ ...split.style, ...layout.style }}
+        data-left-collapsed={split.collapsed ? 'true' : undefined}
+      >
+        <section className="pane list-detail-list release-check-list" aria-label={t.view.targets}>
+          <PaneListHead title={t.view.targets} collapse={collapse}>
             {attention > 0 && (
               <Chip variant="status" status="warning" size="sm">
                 {t.needsCheck(attention)}
               </Chip>
             )}
-          </div>
+          </PaneListHead>
           <div className="erp-wo-release-selection-table">
             <ListTable
               label={t.view.targets}
@@ -933,52 +976,73 @@ export const ReleaseStep = ({
             />
           </div>
         </section>
-        <div
+        <PaneSplitter
+          label={hub.splitter}
+          ratio={split.ratio}
+          onChange={split.commit}
+          onReset={split.reset}
+          collapse={collapse}
+        />
+        {isStacked && (
+          <PaneHeightSplitter
+            label={hub.heightSplitter}
+            height={layout.listHeight}
+            onChange={layout.changeListHeight}
+            onReset={layout.resetListHeight}
+            collapse={collapse}
+          />
+        )}
+        <section
           ref={detailRef}
-          className="release-check-detail"
-          role="region"
+          className="pane list-detail-detail release-check-detail"
           aria-label={t.view.selectedDetailLabel}
         >
           {selected === undefined || wo === undefined ? (
-            <>
-              <div className="release-check-detail-head">
-                <h3 className="section-title">{t.view.selectedDetail}</h3>
-              </div>
-              <EmptyState size="sm" title={t.selectPrompt} />
-            </>
+            <EmptyState size="sm" title={t.selectPrompt} />
           ) : (
             <>
-              <div className="release-check-detail-head">
-                <h3 className="section-title">{wo.workOrderNo}</h3>
-                <span className="release-check-detail-facts">
-                  <SummaryParts
-                    parts={[
-                      ...(wo.operationName === '' ? [] : [wo.operationName]),
-                      `${formatQty(wo.orderQty)} ${uomLabelOf(wo.uomId)}`,
-                      ...(!readOnly && selected.lotCount !== null
-                        ? [[t.columns.lotCount, c.lotCount(selected.lotCount)] as const]
-                        : []),
-                    ]}
+              {onWorkOrderCancelled !== undefined && (
+                <div className="release-check-detail-actions">
+                  <WorkOrderCancelButton
+                    key={wo.workOrderId}
+                    workOrder={wo}
+                    siblingCount={
+                      lines.filter(
+                        (line) =>
+                          line.workOrder.productionPlanId === wo.productionPlanId &&
+                          line.workOrder.workOrderId !== wo.workOrderId,
+                      ).length
+                    }
+                    onDone={onWorkOrderCancelled}
                   />
-                </span>
-                {onWorkOrderCancelled !== undefined && (
-                  <span className="erp-wo-cancel-action">
-                    <WorkOrderCancelButton
-                      key={wo.workOrderId}
-                      workOrder={wo}
-                      siblingCount={
-                        lines.filter(
-                          (line) =>
-                            line.workOrder.productionPlanId === wo.productionPlanId &&
-                            line.workOrder.workOrderId !== wo.workOrderId,
-                        ).length
-                      }
-                      onDone={onWorkOrderCancelled}
-                    />
-                  </span>
-                )}
-              </div>
+                </div>
+              )}
               {onWorkOrderCancelled !== undefined && <WorkOrderCancelBlocked workOrder={wo} />}
+              <DetailHead
+                label={t.view.selectedDetail}
+                cells={[
+                  { key: 'workOrderNo', label: t.view.cancel.workOrder, value: wo.workOrderNo },
+                  {
+                    key: 'operation',
+                    label: t.view.columns.operation,
+                    value: wo.operationName === '' ? '—' : wo.operationName,
+                  },
+                  {
+                    key: 'qty',
+                    label: t.view.columns.qty,
+                    value: `${formatQty(wo.orderQty)} ${uomLabelOf(wo.uomId)}`,
+                  },
+                  ...(!readOnly && selected.lotCount !== null
+                    ? [
+                        {
+                          key: 'lotCount',
+                          label: t.columns.lotCount,
+                          value: c.lotCount(selected.lotCount),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
               <PlanCheckRow
                 {...rowProps('plan')}
                 workOrder={wo}
@@ -1038,7 +1102,7 @@ export const ReleaseStep = ({
               )}
             </>
           )}
-        </div>
+        </section>
       </div>
     </div>
   );
