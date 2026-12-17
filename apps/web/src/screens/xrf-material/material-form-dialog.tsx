@@ -80,7 +80,7 @@ export const MaterialFormDialog = ({
           <Button variant="outlined" disabled={isSaving} onClick={onClose}>
             {messages.common.cancel}
           </Button>
-          <Button disabled={isSaving} onClick={onSave}>
+          <Button loading={isSaving} disabled={isSaving} onClick={onSave}>
             {messages.common.save}
           </Button>
         </>

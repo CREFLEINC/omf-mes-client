@@ -4,7 +4,7 @@ export const xrfMaterial = {
   addTarget: '재질',
   filters: {
     searchLabel: '재질 검색',
-    searchPlaceholder: '재질 코드 · 재질명',
+    searchPlaceholder: '재질 코드 또는 재질명',
   },
   fields: {
     materialCode: '재질 코드',
@@ -41,8 +41,8 @@ export const xrfMaterial = {
     basic: '기본 정보',
     limits: '원소별 상한',
     codePlaceholder: '예: RESIN-PE',
-    namePlaceholder: '예: 수지 · PE',
-    nameViPlaceholder: '예: Nhựa · PE',
+    namePlaceholder: '예: PE 수지',
+    nameViPlaceholder: '예: Nhựa PE',
     limitAdd: '원소',
     limitsNote: '함량이 상한 이하이거나 ND면 합격입니다.',
     elementPlaceholder: '원소 선택',
@@ -55,7 +55,8 @@ export const xrfMaterial = {
     duplicateElement: '같은 원소가 이미 있습니다.',
     ppmInvalid: '0 이상의 숫자를 입력하세요.',
     elementsLoadFailed: '원소 목록을 불러오지 못했습니다.',
-    editNote: '바꾼 한도는 이후 저장·확정하는 검사부터 적용되고, 확정된 검사 결과는 그대로입니다.',
+    editNote:
+      '바꾼 한도는 이후 저장하거나 확정하는 검사부터 적용되고, 확정된 검사 결과는 그대로입니다.',
   },
   deactivate: {
     title: '재질 사용 중지',

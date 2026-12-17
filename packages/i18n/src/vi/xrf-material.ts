@@ -7,7 +7,7 @@ export const xrfMaterial: Translated<typeof ko.xrfMaterial> = {
   addTarget: 'Vật liệu',
   filters: {
     searchLabel: 'Tìm vật liệu',
-    searchPlaceholder: 'Mã vật liệu · Tên vật liệu',
+    searchPlaceholder: 'Mã hoặc tên vật liệu',
   },
   fields: {
     materialCode: 'Mã vật liệu',
@@ -44,8 +44,8 @@ export const xrfMaterial: Translated<typeof ko.xrfMaterial> = {
     basic: 'Thông tin cơ bản',
     limits: 'Giới hạn trên theo nguyên tố',
     codePlaceholder: 'VD: RESIN-PE',
-    namePlaceholder: 'VD: Nhựa · PE',
-    nameViPlaceholder: 'VD: Nhựa · PE',
+    namePlaceholder: 'VD: Nhựa PE',
+    nameViPlaceholder: 'VD: Nhựa PE',
     limitAdd: 'Nguyên tố',
     limitsNote: 'Đạt nếu hàm lượng không vượt giới hạn trên hoặc là ND.',
     elementPlaceholder: 'Chọn nguyên tố',
