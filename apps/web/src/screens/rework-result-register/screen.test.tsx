@@ -923,7 +923,10 @@ describe('ReworkResultRegisterScreen — 서버 거부', () => {
 });
 
 describe('ReworkResultRegisterScreen — OQC 불합격 재작업이 나눈 불량 LOT', () => {
-  const saveWith = async (reworkSplit: Record<string, unknown> | null) => {
+  const saveWith = async (
+    reworkSplit: Record<string, unknown> | null,
+    extra: (request: Request) => Promise<Response | null> = () => Promise.resolve(null),
+  ) => {
     globalThis.localStorage.clear();
     const user = userEvent.setup();
     renderWithProviders(
@@ -945,7 +948,7 @@ describe('ReworkResultRegisterScreen — OQC 불합격 재작업이 나눈 불�
           ) {
             return jsonResponse({ productionResultId: 1, reworkSplit }, { status: 201 });
           }
-          return stubFetch(request);
+          return (await extra(request)) ?? stubFetch(request);
         },
         route: '/pop/rework-results',
       },
@@ -960,6 +963,143 @@ describe('ReworkResultRegisterScreen — OQC 불합격 재작업이 나눈 불�
 
   afterEach(() => {
     globalThis.localStorage.clear();
+    delete window.pop;
+  });
+
+  const SPLIT = {
+    lotId: 6101,
+    lotNo: 'P00000120261217000001-S1',
+    qty: 2,
+    nonconformanceNo: 'NC-20261217-0002',
+  };
+
+  const labelRoutes = (issueStatus = 201) => {
+    const sent: { path: string; body: unknown }[] = [];
+    const handle = async (request: Request): Promise<Response | null> => {
+      const path = new URL(request.url).pathname;
+      if (path === '/app/printers') {
+        return jsonResponse({
+          items: [
+            {
+              printerName: 'syn-label-printer',
+              displayName: '합성 라벨 프린터',
+              status: 'READY',
+              statusMessage: '대기 중',
+              isDefault: true,
+            },
+          ],
+        });
+      }
+      if (path === '/mdm/code-values') {
+        return jsonResponse({
+          items: [
+            {
+              codeValueId: 1,
+              codeGroupId: 9,
+              code: 'DAMAGED',
+              codeName: '라벨 손상',
+              displayOrder: 1,
+              isActive: true,
+            },
+          ],
+          page: { page: 1, size: 50, total: 1 },
+        });
+      }
+      if (request.method === 'POST' && path === '/app/document-issues') {
+        sent.push({ path, body: await request.clone().json() });
+        return issueStatus === 201
+          ? jsonResponse(
+              {
+                items: [
+                  {
+                    documentIssueLogId: 701,
+                    documentTypeCode: 'PRODUCTION_LOT_LABEL',
+                    target: { targetTypeCode: 'LOT', targetId: WORK_ORDER.reworkSourceLotId },
+                    lotId: WORK_ORDER.reworkSourceLotId,
+                    lotNo: 'P00000120261217000001',
+                    issueSeq: 2,
+                    issuedBy: 1,
+                    issuedByName: '합성',
+                    issuedAt: '2026-12-17T10:00:00+09:00',
+                    printOutcome: 'PENDING',
+                  },
+                ],
+              },
+              { status: 201 },
+            )
+          : jsonResponse(
+              { errors: [{ scope: 'screen', code: 'FORBIDDEN', message: '권한 없음' }] },
+              { status: issueStatus },
+            );
+      }
+      if (path === '/app/document-issues/701/rendition') {
+        sent.push({ path, body: null });
+        return new Response(new Uint8Array([1, 2, 3]), { status: 200 });
+      }
+      if (path === '/app/document-issues/701:report-print') {
+        sent.push({ path, body: await request.clone().json() });
+        return jsonResponse({});
+      }
+      return null;
+    };
+    return { sent, handle };
+  };
+
+  const shellPrints = () => {
+    const saved: string[] = [];
+    window.pop = {
+      rendition: {
+        save: (_bytes: Uint8Array, label: string) => {
+          saved.push(label);
+          return Promise.resolve('/tmp/x.png');
+        },
+      },
+    } as unknown as typeof window.pop;
+    return saved;
+  };
+
+  it('나눴으면 사유를 받아 기존 LOT 라벨을 다시 발행하고 서버가 그린 라벨을 인쇄한다', async () => {
+    const saved = shellPrints();
+    const routes = labelRoutes();
+    const user = await saveWith(SPLIT, routes.handle);
+
+    await user.click(await screen.findByRole('button', { name: t.sourceLabel.reissue }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(await within(dialog).findByRole('radio', { name: '라벨 손상' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: messages.popWorkHistory.bar.reprint }),
+    );
+
+    expect(await screen.findByText(t.sourceLabel.printed)).toBeInTheDocument();
+    expect(routes.sent.find((each) => each.path === '/app/document-issues')?.body).toEqual({
+      documentTypeCode: 'PRODUCTION_LOT_LABEL',
+      targets: [
+        {
+          targetTypeCode: 'LOT',
+          targetId: WORK_ORDER.reworkSourceLotId,
+          lotId: WORK_ORDER.reworkSourceLotId,
+        },
+      ],
+      reissueReasonCode: 'DAMAGED',
+      printerName: 'syn-label-printer',
+    });
+    expect(routes.sent.map((each) => each.path)).toContain('/app/document-issues/701/rendition');
+    expect(saved).toEqual(['P00000120261217000001']);
+  });
+
+  it('단말에 라벨 권한이 없으면(403) 그렇다고 말한다', async () => {
+    shellPrints();
+    const routes = labelRoutes(403);
+    const user = await saveWith(SPLIT, routes.handle);
+
+    await user.click(await screen.findByRole('button', { name: t.sourceLabel.reissue }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(await within(dialog).findByRole('radio', { name: '라벨 손상' }));
+    await user.click(
+      within(dialog).getByRole('button', { name: messages.popWorkHistory.bar.reprint }),
+    );
+
+    expect(await screen.findByText(t.sourceLabel.forbidden)).toBeInTheDocument();
   });
 
   it('새 불량 LOT 으로 나눴으면 LOT 번호 · 수량 · 부적합 번호를 보인다', async () => {
@@ -986,6 +1126,7 @@ describe('ReworkResultRegisterScreen — OQC 불합격 재작업이 나눈 불�
 
     expect(await screen.findByText(t.split.wholeTitle)).toBeInTheDocument();
     expect(screen.queryByText(t.split.title)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.sourceLabel.reissue })).not.toBeInTheDocument();
   });
 
   it('나눈 것이 없으면 안내가 없다', async () => {
