@@ -29289,6 +29289,37 @@ dialog.layout-editor-dialog .layout-editor-body {
   border-top: 0;
 }
 
+.iqc-values-xrf.is-dense .iqc-values-table thead th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.iqc-values-xrf.is-dense .iqc-values-table tbody td {
+  height: 24px;
+  padding: 0 var(--space-3);
+  font-size: 13px;
+  line-height: 23px;
+}
+
+.iqc-values-xrf .is-ng {
+  color: var(--semantic-error);
+  font-weight: 700;
+}
+
+.iqc-values-xrf .is-ok {
+  color: var(--semantic-success);
+  font-weight: 700;
+}
+
+.iqc-values-xrf .is-missing {
+  color: var(--on-surface-muted);
+}
+
 .parts-iqc-defect-head {
   display: flex;
   align-items: center;

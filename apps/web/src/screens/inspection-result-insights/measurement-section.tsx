@@ -149,6 +149,7 @@ export const MeasurementSection = ({
               inspectionResultId={inspectionResultId}
               parts={xrfParts}
               measurements={all.data ?? []}
+              dense
             />
           </>
         )}

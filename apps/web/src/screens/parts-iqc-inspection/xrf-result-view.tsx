@@ -4,7 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
 import { formatPlantDateTime } from '../../patterns/plant-time';
-import { ACCEPTED, REJECTED } from './judgment';
+import { REJECTED } from './judgment';
 import type { XrfPart } from './xrf';
 import { useXrfReports } from './xrf-report';
 
@@ -86,9 +86,15 @@ export interface XrfResultViewProps {
   inspectionResultId: number;
   parts: readonly XrfPart[];
   measurements: readonly XrfMeasured[];
+  dense?: boolean;
 }
 
-export const XrfResultView = ({ inspectionResultId, parts, measurements }: XrfResultViewProps) => {
+export const XrfResultView = ({
+  inspectionResultId,
+  parts,
+  measurements,
+  dense = false,
+}: XrfResultViewProps) => {
   const baseId = useId();
   const [openFailed, setOpenFailed] = useState(false);
   const readings = new Map(
@@ -120,7 +126,10 @@ export const XrfResultView = ({ inspectionResultId, parts, measurements }: XrfRe
   };
 
   return (
-    <section className="iqc-values-xrf" aria-labelledby={headingId}>
+    <section
+      className={dense ? 'iqc-values-xrf is-dense' : 'iqc-values-xrf'}
+      aria-labelledby={headingId}
+    >
       <div className="iqc-values-head">
         <h4 id={headingId}>{t.xrf.heading}</h4>
         <span className="parts-iqc-muted">{t.xrf.progress(judged, parts.length, exceeded)}</span>
@@ -183,16 +192,16 @@ export const XrfResultView = ({ inspectionResultId, parts, measurements }: XrfRe
                 <tbody>
                   {rows.map((row) => (
                     <tr key={row.elementCode}>
-                      <th scope="row">{row.elementCode}</th>
+                      <td>{row.elementCode}</td>
                       <td data-align="end">
                         <span
-                          className={`iqc-values-box${
+                          className={
                             row.judgmentCode === REJECTED
-                              ? ' is-ng'
+                              ? 'is-ng'
                               : row.judgmentCode === null
-                                ? ' is-missing'
-                                : ''
-                          }`}
+                                ? 'is-missing'
+                                : undefined
+                          }
                         >
                           {contentOf(row)}
                         </span>
@@ -201,16 +210,19 @@ export const XrfResultView = ({ inspectionResultId, parts, measurements }: XrfRe
                         {row.limitPpm === null ? '-' : t.xrf.limitValue(row.limitPpm)}
                       </td>
                       <td className="is-verdict">
-                        {row.judgmentCode === REJECTED ? (
-                          <Chip size="sm" status="error">
-                            {t.judgment[REJECTED]}
-                          </Chip>
-                        ) : row.judgmentCode === ACCEPTED ? (
-                          <Chip size="sm" status="success">
-                            {t.judgment[ACCEPTED]}
-                          </Chip>
-                        ) : (
+                        {row.judgmentCode === null ? (
                           '-'
+                        ) : dense ? (
+                          <span className={row.judgmentCode === REJECTED ? 'is-ng' : 'is-ok'}>
+                            {t.judgment[row.judgmentCode]}
+                          </span>
+                        ) : (
+                          <Chip
+                            size="sm"
+                            status={row.judgmentCode === REJECTED ? 'error' : 'success'}
+                          >
+                            {t.judgment[row.judgmentCode]}
+                          </Chip>
                         )}
                       </td>
                     </tr>
