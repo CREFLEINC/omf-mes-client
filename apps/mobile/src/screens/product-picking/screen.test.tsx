@@ -758,6 +758,7 @@ describe('M-04-01 제품 피킹 — OQC 판정과 [교체]', () => {
                     resultNo: 'IRS-2',
                     round: 2,
                     resultAt: '2026-11-18T07:10:00Z',
+                    sourceCode: 'SHIPMENT',
                   },
                 }),
               ],

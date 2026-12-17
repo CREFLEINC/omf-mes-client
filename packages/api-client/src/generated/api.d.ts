@@ -77988,7 +77988,7 @@ export interface components {
         'NOT_REQUIRED' | 'SKIPPED' | 'NOT_INSPECTED' | 'ACCEPTED' | 'REJECTED' | 'HELD' | null;
       /** @description 교체된 행(REPLACED)만 — 그 밖은 null */
       replacement: components['schemas']['ShipmentLotReplacement'] | null;
-      /** @description OQC 판정을 정한 결과(이 지시서에서 그 LOT 을 매칭한 마지막 결과) — PDA 불합격 줄 「OQC 결과 n · HH:mm」. 판정이 합격·불합격·보류일 때만, 미검사·검사 불필요·생략·교체된 행은 null */
+      /** @description OQC 판정을 정한 결과(이 지시서에서 그 LOT 을 매칭한 마지막 결과. 생산 창고 OQC 합격이면 그 결과) — PDA 불합격 줄 「OQC 결과 n · HH:mm」. 판정이 합격·불합격·보류일 때만, 미검사·검사 불필요·생략·교체된 행은 null */
       oqcResult: {
         /**
          * Format: int64
@@ -78008,6 +78008,12 @@ export interface components {
          * @example 2026-11-18T07:10:00Z
          */
         resultAt: string;
+        /**
+         * @description 어디서 낸 판정인가 — SHIPMENT 이 지시서의 출하 OQC · LOT 생산 창고에서 미리 한 OQC(사용자 결정 2026-12-16)
+         * @example SHIPMENT
+         * @enum {string}
+         */
+        sourceCode: 'SHIPMENT' | 'LOT';
       } | null;
     };
     ShipmentPickingWarehouse: {
