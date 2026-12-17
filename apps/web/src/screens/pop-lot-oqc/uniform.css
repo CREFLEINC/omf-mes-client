@@ -1,3 +1,7 @@
+.pu-screen.plo-screen {
+  height: 100%;
+}
+
 .plo-screen .plo-cols {
   flex: 1;
   min-height: 0;
@@ -5,12 +9,14 @@
 }
 
 .plo-screen .plo-left {
+  display: flex;
+  flex-direction: column;
   min-height: 0;
-  grid-template-rows: auto auto auto minmax(0, 1fr);
 }
 
-.plo-screen .plo-left > .pu-note:empty {
-  display: none;
+.plo-screen .plo-history-card {
+  flex: 1;
+  min-height: 0;
 }
 
 .plo-screen .plo-lot {
