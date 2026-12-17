@@ -46,6 +46,13 @@ import { PqcWebSteps } from '../pqc-panel/web-steps';
 import { useItem } from '../production-result/flow-queries';
 import { useWorkOrder } from '../production-result/queries';
 import {
+  hasInvalidXrf,
+  xrfFormOf,
+  xrfMeasurementsOf,
+  xrfPartsOfSpecs,
+  type XrfForm,
+} from '../parts-iqc-inspection/xrf';
+import {
   type ManualInspectionType,
   createManualInspection,
   findLotByNo,
@@ -183,11 +190,14 @@ export const ManualInspectionDialog = ({
     : (plan?.inspectionPlanVersionId ?? null);
   const specs = useInspectionItemSpecs(planVersionId);
   const rows = toMeasurementRows(specs.data ?? [], sameTarget ? [...editing.measurements] : []);
+  const xrfParts = xrfPartsOfSpecs(specs.data ?? []);
   const [drafts, setDrafts] = useState<MeasurementDrafts>({});
+  const [xrf, setXrf] = useState<XrfForm>({});
   const [draftsFor, setDraftsFor] = useState<number | null>(null);
   if (specs.data !== undefined && draftsFor !== planVersionId) {
     setDraftsFor(planVersionId);
     setDrafts(toMeasurementDrafts(rows));
+    setXrf(xrfFormOf(sameTarget ? editing.measurements : []));
   }
 
   const item = useItem(target.itemId);
@@ -310,7 +320,8 @@ export const ManualInspectionDialog = ({
     uomId === null ||
     inspectedAt === '' ||
     hasQuantityError(validateQuantities(draft)) ||
-    hasValueError(rows, drafts);
+    hasValueError(rows, drafts) ||
+    hasInvalidXrf(xrf);
 
   const requestClose = (): void => {
     if (sending) return;
@@ -323,7 +334,10 @@ export const ManualInspectionDialog = ({
     setSending(true);
     setSaveError(null);
     const at = toOffset(inspectedAt);
-    const measurements = toMeasurementInputs(rows, drafts, at);
+    const measurements = [
+      ...toMeasurementInputs(rows, drafts, at),
+      ...xrfMeasurementsOf(xrfParts, xrf, at),
+    ];
     const body: ManualInspectionUpdate = {
       itemId: target.itemId,
       targetQty: inspectedQty,
@@ -646,6 +660,14 @@ export const ManualInspectionDialog = ({
               drafts={drafts}
               onValueChange={changeValue}
               onItemJudgmentChange={changeItemJudgment}
+              xrf={{
+                parts: xrfParts,
+                form: xrf,
+                onChange: (next) => {
+                  touch();
+                  setXrf(next);
+                },
+              }}
               itemJudgmentOptions={itemJudgmentOptions}
               uomCodeOf={uomCodeOf}
               itemsLoading={specs.isFetching}
