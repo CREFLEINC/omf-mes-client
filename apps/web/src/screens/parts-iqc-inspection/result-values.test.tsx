@@ -271,7 +271,7 @@ describe('검사 결과 탭 XRF 구역', () => {
     const values = within(pin).getByRole('table', { name: tx.partValues('RoHS XRF ① 핀') });
     const pb = within(values).getByRole('row', { name: /Pb/ });
     expect(within(pb).getByText('812')).toHaveClass('is-ng');
-    expect(within(pb).getByText(messages.partsIqcInspection.judgment.REJECTED)).toBeInTheDocument();
+    expect(within(pb).getByText('불합격')).toBeInTheDocument();
     expect(within(values).getByRole('row', { name: /Cd/ })).toHaveTextContent(tx.nd);
     expect(await within(pin).findByRole('button', { name: /XRF_PIN-1\.pdf/ })).toBeInTheDocument();
   });
