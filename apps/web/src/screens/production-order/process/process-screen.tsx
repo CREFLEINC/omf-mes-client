@@ -451,16 +451,19 @@ export const ProcessWorkspace = ({
   const startedWorkOrderCount = liveWorkOrders.filter((work) =>
     STARTED_WORK_ORDER_STATUSES.has(work.statusCode),
   ).length;
+  const unconfirmBlockedReason =
+    cancellation.data?.unconfirmPlansBlock?.message ??
+    (startedWorkOrderCount > 0
+      ? messages.erpWoPlanning.unconfirm.blockedByStarted(startedWorkOrderCount)
+      : null);
   const unconfirmBlockedAction =
     !canUnconfirm &&
     confirmedPlans.length > 0 &&
     cancellation.isSuccess &&
     cancellation.data.canUnconfirmPlans === false &&
-    startedWorkOrderCount > 0 ? (
+    unconfirmBlockedReason !== null ? (
       <span className="erp-wo-unconfirm-blocked">
-        <span role="note">
-          {messages.erpWoPlanning.unconfirm.blockedByStarted(startedWorkOrderCount)}
-        </span>
+        <span role="note">{unconfirmBlockedReason}</span>
         <Button variant="outlined" disabled>
           {messages.erpWoPlanning.unconfirm.button}
         </Button>

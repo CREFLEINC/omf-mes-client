@@ -59,6 +59,7 @@ interface World {
   receipts?: { workOrderId: number; workOrderNo: string; closedAt: string; status: string }[];
   isMesInternal?: boolean;
   canUnconfirmPlans?: boolean;
+  unconfirmPlansBlock?: { code: string; message: string } | null;
   routingDraft?: boolean;
   forbidden?: string;
   equipmentRequired?: boolean;
@@ -110,6 +111,7 @@ const orderBody = (state: World) => ({
   productionOrderNo: ORDER_NO,
   isMesInternal: state.isMesInternal,
   canUnconfirmPlans: state.canUnconfirmPlans,
+  unconfirmPlansBlock: state.unconfirmPlansBlock ?? null,
   erpOrderNo: state.erpOrderNo === undefined ? 'ERP-701' : state.erpOrderNo,
   plantId: 1,
   itemId: 7101,
@@ -621,6 +623,30 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
       expect(head.getByRole('button', { name: /^ERP W\/O 연결$/ })).toBeVisible();
     },
   );
+
+  it('편성 수정이 막히면 서버가 준 까닭 문장과 흐린 단추를 보인다', async () => {
+    const user = userEvent.setup();
+    renderAt(
+      `${WORKLIST}/${ORDER_NO}`,
+      world({
+        isMesInternal: true,
+        erpOrderNo: null,
+        canUnconfirmPlans: false,
+        unconfirmPlansBlock: {
+          code: 'RESULT_RECORDED',
+          message: '실적이 있는 작업지시가 있어 편성을 수정할 수 없습니다.',
+        },
+        plans: [CONFIRMED_PLAN],
+      }),
+    );
+    await user.click(await screen.findByRole('tab', { name: tp.steps.plan }));
+    await currentStep(tp.steps.plan);
+    const tools = within(await screen.findByRole('region', { name: '계획 편성 도구' }));
+    expect(
+      await tools.findByText('실적이 있는 작업지시가 있어 편성을 수정할 수 없습니다.'),
+    ).toBeVisible();
+    expect(tools.getByRole('button', { name: '편성 수정' })).toBeDisabled();
+  });
 
   it.each([
     [null, '미연결'],
