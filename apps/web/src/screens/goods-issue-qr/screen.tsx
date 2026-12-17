@@ -29,7 +29,7 @@ import {
 } from '../../patterns/pop-uniform';
 import { formatBaseQty, formatQty } from '../../patterns/package-qty';
 import { useLabelPaper } from '../../patterns/label/label-paper';
-import { layoutRemainingSheet } from '../../patterns/label/remaining-sheet';
+import { layoutIssueSheet, layoutRemainingSheet } from '../../patterns/label/split-sheet';
 import { SheetPreview } from '../../patterns/label/sheet-preview';
 import { materialLotLabelFieldsOf } from '../../patterns/material-lot-label-print';
 import { terminalPrinterName } from '../../patterns/pop-printer-choice';
@@ -59,8 +59,10 @@ import {
   nextIssueSeq,
   siblingIds,
   sortForPrint,
+  toIssueFields,
   toLabelLot,
   toRemainingFields,
+  usesIssueSheet,
   usesRemainingSheet,
   useSplitMaterialLots,
   type LabelState,
@@ -893,6 +895,12 @@ const PreviewDialog = ({
           {usesRemainingSheet(lot, paper) ? (
             <SheetPreview
               sheet={layoutRemainingSheet(toRemainingFields(lot, nextIssueSeq(lot)), paper)}
+              label={lot.lotNo}
+              className="giq-label-svg"
+            />
+          ) : usesIssueSheet(lot, paper) ? (
+            <SheetPreview
+              sheet={layoutIssueSheet(toIssueFields(lot, nextIssueSeq(lot)), paper)}
               label={lot.lotNo}
               className="giq-label-svg"
             />

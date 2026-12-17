@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  ISSUE_TITLE,
   REMAINING_TITLE,
+  buildIssueLabelBytes,
   buildRemainingLabelBytes,
   isSmallLabelPaper,
+  layoutIssueSheet,
   layoutRemainingSheet,
+  type IssueSheetFields,
   type RemainingSheetFields,
-} from './remaining-sheet';
+} from './split-sheet';
 import {
   LabelOverflowError,
   PAPER_100X100,
@@ -133,5 +137,44 @@ describe('잔량 라벨 50×30 판', () => {
     expect(isSmallLabelPaper(PAPER_100X50)).toBe(false);
     expect(isSmallLabelPaper(PAPER_100X100)).toBe(false);
     expect(isSmallLabelPaper(null)).toBe(false);
+  });
+});
+
+const BAG: IssueSheetFields = {
+  itemCode: 'SYN0303-00001',
+  lotNo: 'SYN0303-00001|1000|261215|100330|0001-S12',
+  qty: 25,
+  uomCode: 'KG',
+  issuedOn: '2026-12-17',
+  issueSeq: 1,
+};
+
+describe('분할 LOT 라벨 50×30 판', () => {
+  it('품목코드 · 수량 · 출고일 · 회차 · LOT 번호와 LOT 번호 QR 을 찍는다', () => {
+    const sheet = layoutIssueSheet(BAG);
+
+    expect(sheet.overflow).toEqual([]);
+    expect(sheet.qr.content).toBe(BAG.lotNo);
+
+    const commands = latin1(buildIssueLabelBytes(BAG));
+
+    expect(commands).toContain('SIZE 50 mm,30 mm');
+    expect(commands).toContain(`"${ISSUE_TITLE}"`);
+    expect(commands).toContain('"SYN0303-00001"');
+    expect(commands).toContain('"25 KG"');
+    expect(commands).toContain('"2026-12-17"');
+    expect(commands).toContain('"#1"');
+    expect(commands).toContain(`QRCODE`);
+    expect(commands).toContain(`"${BAG.lotNo}"`);
+  });
+
+  it('LOT 번호가 42자를 넘으면 QR 이 안 들어 인쇄하지 않는다', () => {
+    const fits = { ...BAG, lotNo: 'SYN0303-00001|125000|261215|100330|0001-S1' };
+    const long = { ...BAG, lotNo: 'SYN0303-00001|125000|261215|100330|0001-S12' };
+
+    expect(fits.lotNo).toHaveLength(42);
+    expect(layoutIssueSheet(fits).overflow).toEqual([]);
+    expect(long.lotNo).toHaveLength(43);
+    expect(() => buildIssueLabelBytes(long)).toThrow(LabelOverflowError);
   });
 });

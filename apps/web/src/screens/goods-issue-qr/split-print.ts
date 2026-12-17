@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { buildRemainingLabelBytes } from '../../patterns/label/remaining-sheet';
+import { buildIssueLabelBytes, buildRemainingLabelBytes } from '../../patterns/label/split-sheet';
 import {
   createMaterialLotLabelIssue,
   drawMaterialLotLabel,
@@ -16,8 +16,10 @@ import { serverReasonOf } from '../../patterns/server-reason';
 import {
   needsReissueReason,
   splitLotKeys,
+  toIssueFields,
   toLabelLot,
   toRemainingFields,
+  usesIssueSheet,
   usesRemainingSheet,
   type SplitMaterialLot,
 } from './split-lots';
@@ -128,15 +130,16 @@ const printOne = async (
   const failureReason = await printMaterialLotLabel(
     renditionShell(),
     (paper) => {
+      const lotNo = issue.lotNo ?? lot.lotNo;
+
+      if (usesIssueSheet(lot, paper))
+        return buildIssueLabelBytes(toIssueFields(lot, issue.issueSeq, lotNo), paper);
       if (!usesRemainingSheet(lot, paper))
         return drawMaterialLotLabel({ lot: toLabelLot(lot), issue }, paper);
 
       isRemainingSheet = true;
 
-      return buildRemainingLabelBytes(
-        toRemainingFields(lot, issue.issueSeq, issue.lotNo ?? lot.lotNo),
-        paper,
-      );
+      return buildRemainingLabelBytes(toRemainingFields(lot, issue.issueSeq, lotNo), paper);
     },
     `lot-${String(issue.documentIssueLogId)}`,
     options.shellPrinterName,

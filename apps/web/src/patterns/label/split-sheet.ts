@@ -1,4 +1,4 @@
-import { lotSheetKindOf } from './production-sheet';
+import { layoutSmallLotSheet, lotSheetKindOf } from './production-sheet';
 import {
   PAPER_50X30,
   RULE,
@@ -11,6 +11,7 @@ import {
   safeAreaOf,
   sheetBytes,
   type LabelPaperSize,
+  type LabelSheet,
   type SheetMeasure,
   type TextSheet,
 } from './sheet';
@@ -25,6 +26,42 @@ export interface RemainingSheetFields {
 }
 
 export const REMAINING_TITLE = 'REMAINING QTY';
+
+export const ISSUE_TITLE = 'MATERIAL ISSUE';
+
+export interface IssueSheetFields {
+  itemCode: string;
+  lotNo: string;
+  qty: number;
+  uomCode: string | null;
+  issuedOn: string | null;
+  issueSeq: number;
+}
+
+export const layoutIssueSheet = (
+  fields: IssueSheetFields,
+  paper: LabelPaperSize = PAPER_50X30,
+  measure: SheetMeasure = measureAscii,
+): LabelSheet =>
+  layoutSmallLotSheet(
+    {
+      title: ISSUE_TITLE,
+      itemCode: fields.itemCode,
+      itemName: null,
+      qty: fields.qty,
+      uomCode: fields.uomCode,
+      date: fields.issuedOn,
+      mark: `#${String(fields.issueSeq)}`,
+      lotNo: fields.lotNo,
+    },
+    paper,
+    measure,
+  );
+
+export const buildIssueLabelBytes = (
+  fields: IssueSheetFields,
+  paper: LabelPaperSize = PAPER_50X30,
+): Uint8Array => sheetBytes(assertSheetFits(layoutIssueSheet(fields, paper)));
 
 export const isSmallLabelPaper = (paper: LabelPaperSize | null): paper is LabelPaperSize =>
   paper !== null && lotSheetKindOf(paper) === 'S';
