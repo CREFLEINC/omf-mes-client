@@ -7,6 +7,7 @@ import { SessionProvider } from '../../patterns/session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import type { MeasurementRow } from '../pqc-inspection/measurement-rows';
 import type { InspectionRequestDetail } from '../pqc-inspection/types';
+import type { XrfPart } from '../parts-iqc-inspection/xrf';
 
 import { PqcWebResultDrawer, type SaveIntent } from './web-result-drawer';
 
@@ -48,8 +49,19 @@ const OPTIONS = [
   { value: 'HELD', label: '보류' },
 ];
 
-const renderDrawer = (canConfirm = true) => {
-  const sent: { intent: SaveIntent; judgment: string | undefined }[] = [];
+const XRF_PART: XrfPart = {
+  itemId: 2,
+  name: 'RoHS XRF ① 몸체',
+  materialName: '수지 · PE',
+  elements: [{ elementCode: 'Cd', upperLimitPpm: 70 }],
+};
+
+const renderDrawer = (canConfirm = true, xrfParts: readonly XrfPart[] = []) => {
+  const sent: {
+    intent: SaveIntent;
+    judgment: string | undefined;
+    measurements?: unknown[];
+  }[] = [];
   const fetch = createStubFetch([
     {
       match: (request) => request.method === 'GET' && request.url.includes('/app/attachments'),
@@ -65,6 +77,8 @@ const renderDrawer = (canConfirm = true) => {
         editing={null}
         round={1}
         rows={[ROW]}
+        xrfParts={xrfParts}
+        savedXrf={{}}
         itemsLoading={false}
         itemJudgmentOptions={[
           { value: 'ACCEPTED', label: 'OK' },
@@ -77,7 +91,13 @@ const renderDrawer = (canConfirm = true) => {
         saveError={null}
         canConfirm={canConfirm}
         draftSavedSeq={0}
-        onSubmit={(body, intent) => sent.push({ intent, judgment: body.overallJudgmentCode })}
+        onSubmit={(body, intent) =>
+          sent.push({
+            intent,
+            judgment: body.overallJudgmentCode,
+            ...(xrfParts.length > 0 ? { measurements: body.measurements } : {}),
+          })
+        }
         onDirtyChange={() => undefined}
         onClose={() => undefined}
       />
@@ -120,5 +140,31 @@ describe('PQC 결과 창 — IQC 와 같은 단추(#493)', () => {
 
     expect(dialog.queryByRole('button', { name: messages.iqcInboundLot.confirm.open })).toBeNull();
     expect(dialog.getByRole('button', { name: messages.iqcInboundLot.drawer.save })).toBeVisible();
+  });
+
+  it('XRF 항목이 있으면 XRF 구역이 서고, 한도를 넘으면 자동 판정이 불합격 · 부위 측정값을 함께 보낸다', async () => {
+    const user = userEvent.setup();
+    const sent = renderDrawer(true, [XRF_PART]);
+    const dialog = within(await screen.findByRole('dialog'));
+    const tXrf = messages.partsIqcInspection.xrf;
+
+    await user.click(dialog.getByRole('button', { name: 'OK' }));
+    await user.type(dialog.getByRole('textbox', { name: tXrf.cell(XRF_PART.name, 'Cd') }), '80');
+    expect(
+      within(dialog.getByRole('group', { name: tPqc.judgmentBox })).getByRole('button', {
+        name: '불합격',
+      }),
+    ).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(dialog.getByRole('button', { name: messages.iqcInspection.result.save }));
+    expect(sent[0]?.measurements).toEqual([
+      expect.objectContaining({ inspectionItemSpecId: 1, judgmentCode: 'ACCEPTED' }),
+      expect.objectContaining({
+        inspectionItemSpecId: 2,
+        sampleNo: 1,
+        judgmentCode: 'REJECTED',
+        xrf: { elements: [{ elementCode: 'Cd', contentPpm: 80 }] },
+      }),
+    ]);
   });
 });

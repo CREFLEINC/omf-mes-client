@@ -387,7 +387,7 @@ const ShipmentResultForm = ({
 
   const measurementsOf = (measuredAt: string): MeasurementInput[] => [
     ...sharedMeasurementsOf(form, { dimensions, checkItems }, measuredAt),
-    ...xrfMeasurementsOf(xrfParts, form.xrf, measuredAt, toOffset),
+    ...xrfMeasurementsOf(xrfParts, form.xrf, measuredAt),
   ];
 
   const blocked =

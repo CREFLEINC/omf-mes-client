@@ -62,6 +62,7 @@ import { PqcSkippedOverview } from './skipped-overview';
 import { PanelTargetHeader } from './target-header';
 import { WebActions } from './web-actions';
 import { PqcWebResultDrawer, type SaveIntent } from './web-result-drawer';
+import { xrfFormOf, xrfPartsOfSpecs } from '../parts-iqc-inspection/xrf';
 import { PqcWebResults } from './web-results';
 import { WebSummary } from './web-summary';
 
@@ -119,6 +120,7 @@ export const PqcPanel = ({
   const savedMeasurements = useRoundMeasurements(savedRound?.inspectionResultId ?? null);
   const rows = toMeasurementRows(itemSpecs.data ?? [], savedMeasurements.data ?? []);
   const blankRows = toMeasurementRows(itemSpecs.data ?? [], []);
+  const xrfParts = xrfPartsOfSpecs(itemSpecs.data ?? []);
   const workOrder = useWorkOrder(detail.data?.workOrderId ?? null);
   const overallOptions = toCodeOptions(useCodeValues(CODE_GROUPS.overallJudgment).data ?? []);
   const itemJudgmentOptions = toCodeOptions(
@@ -564,6 +566,8 @@ export const PqcPanel = ({
             editing={webDrawer.editing}
             round={webDrawer.round}
             rows={webDrawer.editing === null ? blankRows : rows}
+            xrfParts={xrfParts}
+            savedXrf={webDrawer.editing === null ? {} : xrfFormOf(savedMeasurements.data ?? [])}
             itemsLoading={itemSpecs.isLoading}
             itemJudgmentOptions={itemJudgmentOptions}
             judgmentOptions={overallOptions}

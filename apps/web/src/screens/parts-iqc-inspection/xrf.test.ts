@@ -163,8 +163,6 @@ describe('xrfPartOf', () => {
 });
 
 describe('XRF 측정값 보내기 · 되살리기', () => {
-  const toOffset = (local: string) => `${local}:00+07:00`;
-
   it('부위마다 측정값 한 줄 — 채운 원소만 · ND 는 notDetected · 시험일시는 measuredAt 으로 보낸다', () => {
     const form = withXrfPart(
       filled([
@@ -178,7 +176,7 @@ describe('XRF 측정값 보내기 · 되살리기', () => {
       },
     );
 
-    expect(xrfMeasurementsOf([pin, body], form, '2026-12-08T16:00:00+07:00', toOffset)).toEqual([
+    expect(xrfMeasurementsOf([pin, body], form, '2026-12-08T16:00:00+07:00')).toEqual([
       {
         inspectionItemSpecId: 1,
         sampleNo: 1,
@@ -196,7 +194,7 @@ describe('XRF 측정값 보내기 · 되살리기', () => {
   });
 
   it('덜 채운 부위도 임시 저장용으로 보내고, 한도를 넘은 원소가 있으면 불합격으로 보낸다', () => {
-    const [row] = xrfMeasurementsOf([body], filled([[2, 'Cl', '950']]), 'AT', toOffset);
+    const [row] = xrfMeasurementsOf([body], filled([[2, 'Cl', '950']]), 'AT');
 
     expect(row?.judgmentCode).toBe('REJECTED');
     expect(row?.measuredAt).toBe('AT');
@@ -206,7 +204,7 @@ describe('XRF 측정값 보내기 · 되살리기', () => {
   it('숫자가 아닌 함량은 보내지 않고 hasInvalidXrf 로 막는다', () => {
     const form = filled([[2, 'Cl', '9OO']]);
 
-    expect(xrfMeasurementsOf([body], form, 'AT', toOffset)).toEqual([]);
+    expect(xrfMeasurementsOf([body], form, 'AT')).toEqual([]);
     expect(hasInvalidXrf(form)).toBe(true);
     expect(hasInvalidXrf(filled([[2, 'Cl', '900']]))).toBe(false);
   });

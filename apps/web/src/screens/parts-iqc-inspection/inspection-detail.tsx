@@ -638,7 +638,7 @@ const InspectionForm = (props: FormProps) => {
       toOffset(form.inspectedAt),
       (item, judgment) => checkRowCount(judgment, defectsOf(form, item), aqlPlan !== null),
     ),
-    ...xrfMeasurementsOf(xrfParts, form.xrf, toOffset(form.inspectedAt), toOffset),
+    ...xrfMeasurementsOf(xrfParts, form.xrf, toOffset(form.inspectedAt)),
   ];
   const xrfInvalid = hasInvalidXrf(form.xrf);
 

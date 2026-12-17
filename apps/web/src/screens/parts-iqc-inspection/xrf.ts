@@ -4,7 +4,7 @@ import type {
   XrfMeasurementInputForward,
 } from '@omf-mes/api-client';
 
-import { toPlantDateTimeParts } from '../../patterns/plant-time';
+import { PLANT_UTC_OFFSET, toPlantDateTimeParts } from '../../patterns/plant-time';
 import { ACCEPTED, REJECTED, type ItemJudgment } from './judgment';
 
 export interface XrfElementLimit {
@@ -32,6 +32,16 @@ export const xrfPartOf = (item: XrfItemFields): XrfPart => ({
   materialName: item.xrfMaterialName ?? '',
   elements: item.xrfLimits ?? [],
 });
+
+export const XRF_DATA_TYPE = 'XRF';
+
+export const xrfPartsOfSpecs = (
+  specs: readonly (XrfItemFields & { dataTypeCode: string; sequenceNo: number })[],
+): XrfPart[] =>
+  specs
+    .filter((spec) => spec.dataTypeCode === XRF_DATA_TYPE)
+    .sort((a, b) => a.sequenceNo - b.sequenceNo)
+    .map(xrfPartOf);
 
 export interface XrfReading {
   text: string;
@@ -156,11 +166,12 @@ const elementValuesOf = (
     return ppm === null ? [] : [{ elementCode: element.elementCode, contentPpm: ppm }];
   });
 
+const toOffset = (local: string): string => `${local}:00${PLANT_UTC_OFFSET}`;
+
 export const xrfMeasurementsOf = (
   parts: readonly XrfPart[],
   form: XrfForm,
   fallbackMeasuredAt: string,
-  toOffset: (local: string) => string,
 ): InspectionMeasurementInputForward[] =>
   parts.flatMap((part) => {
     const input = form[part.itemId];
@@ -209,3 +220,27 @@ export const xrfPartInputOf = (
 
 export const hasInvalidXrf = (form: XrfForm): boolean =>
   Object.values(form).some((part) => Object.values(part.readings).some(isXrfTextInvalid));
+
+export const xrfFormOf = (
+  measurements: readonly {
+    inspectionItemSpecId: number;
+    measuredAt?: string | null;
+    xrf?: XrfMeasurementForward | null;
+  }[],
+): XrfForm =>
+  Object.fromEntries(
+    measurements.flatMap((row) =>
+      row.xrf === null || row.xrf === undefined
+        ? []
+        : [[row.inspectionItemSpecId, xrfPartInputOf(row.xrf, row.measuredAt)] as const],
+    ),
+  );
+
+export const xrfExceededPartCount = (parts: readonly XrfPart[], form: XrfForm): number =>
+  parts.filter((part) => judgmentsOf(part, form[part.itemId]).includes(REJECTED)).length;
+
+export interface XrfInput {
+  parts: readonly XrfPart[];
+  form: XrfForm;
+  onChange: (next: XrfForm) => void;
+}
