@@ -275,7 +275,8 @@ export const MaterialInputScanScreen = () => {
           setDraft((prev) => applyScan(prev, outcome));
           if (outcome.kind === 'material') {
             setSelectedLotId(outcome.material.lotId);
-            live.current.beginInput(outcome.material);
+            const reason = live.current.beginInput(outcome.material);
+            if (reason === 'unknown') refreshIssuedLots();
           }
           if (outcome.kind === 'duplicate') {
             const scanned = draft.materials.find((material) => material.lotNo === outcome.lotNo);
@@ -283,6 +284,8 @@ export const MaterialInputScanScreen = () => {
               setSelectedLotId(scanned.lotId);
               if (!live.current.armedLotIds.includes(scanned.lotId)) {
                 live.current.beginInput(scanned);
+              } else if (isAwaitingIssuedQty(scanned.lotId)) {
+                refreshIssuedLots();
               }
             }
           }
@@ -643,6 +646,20 @@ export const MaterialInputScanScreen = () => {
     workOrderId,
     gate.verdict === 'allowed' && scanMode === 'on' && workOrder?.materialInputManaged !== false,
   );
+  const isAwaitingIssuedQty = (lotId: number): boolean =>
+    manualReasons[lotId] === 'unknown' &&
+    armedLotIds.includes(lotId) &&
+    readQty(qtyDrafts, lotId) === '';
+  const refreshIssuedLots = (): void => {
+    if (issuedLots.isEnabled) void issuedLots.refetch();
+  };
+  useEffect(() => {
+    if (issuedLots.data === undefined || selectedLotId === null || pendingInput !== null) return;
+    if (!isAwaitingIssuedQty(selectedLotId)) return;
+    const material = draft.materials.find((candidate) => candidate.lotId === selectedLotId);
+    if (material !== undefined) live.current.beginInput(material);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 출고 LOT 목록이 새로 들어올 때만 다시 채운다
+  }, [issuedLots.data]);
   const inProcessLeftOf = useInProcessLeft(workOrderId);
   const checkInput = useInputCheck(workOrderId);
   const issuedQtyOf = (lotId: number, uomId: number): number | null => {

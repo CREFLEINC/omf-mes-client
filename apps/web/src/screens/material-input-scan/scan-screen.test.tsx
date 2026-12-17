@@ -1435,6 +1435,86 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
     expect(screen.queryByText(t.scan.outcomes.notIssued)).toBeNull();
   });
 
+  const issuedLater = (): { route: StubRoute; open: () => void } => {
+    let isOpen = false;
+    return {
+      route: {
+        match: (request) => isGet(request, ISSUED_PATH),
+        respond: () =>
+          jsonResponse({
+            items: isOpen
+              ? [
+                  issuedRow({
+                    lotId: 7399,
+                    lotNo: 'SAMPLE-LOT-0099',
+                    itemId: 7201,
+                    uomId: 7401,
+                    lotTypeCode: 'MATERIAL',
+                    remainingQty: 80,
+                    inputState: 'NONE',
+                  }),
+                ]
+              : [],
+          }),
+      },
+      open: () => {
+        isOpen = true;
+      },
+    };
+  };
+
+  it('#2394 출고 목록에 아직 없는 LOT 을 스캔하면 목록을 다시 읽어 남은 양을 채운다', async () => {
+    const user = userEvent.setup();
+    const issued = issuedLater();
+    renderScreen(
+      [
+        lotsRoute([lot({ lotId: 7399, lotNo: 'SAMPLE-LOT-0099', lotTypeCode: 'MATERIAL' })]),
+        gateRoute(true),
+        scanWorkOrder,
+        issued.route,
+        inputCheckRoute(() => jsonResponse({ accepted: true })),
+      ],
+      GATED,
+    );
+    await screen.findByText(t.issuedLots.emptyTitle).catch(() => undefined);
+    issued.open();
+
+    await scanCode(user, 'SAMPLE-LOT-0099');
+
+    const field = await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'));
+    await waitFor(() => {
+      expect(field).toHaveProperty('value', '80');
+    });
+  });
+
+  it('#2394 남은 양을 몰라 빈 LOT 을 다시 스캔하면 남은 양을 채운다', async () => {
+    const user = userEvent.setup();
+    const issued = issuedLater();
+    renderScreen(
+      [
+        lotsRoute([lot({ lotId: 7399, lotNo: 'SAMPLE-LOT-0099', lotTypeCode: 'MATERIAL' })]),
+        gateRoute(true),
+        scanWorkOrder,
+        issued.route,
+        inputCheckRoute(() => jsonResponse({ accepted: true })),
+      ],
+      GATED,
+    );
+    await screen.findByText(t.issuedLots.emptyTitle).catch(() => undefined);
+
+    await scanCode(user, 'SAMPLE-LOT-0099');
+    const field = await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(field).toHaveProperty('value', '');
+
+    issued.open();
+    await scanCode(user, 'SAMPLE-LOT-0099');
+
+    await waitFor(() => {
+      expect(field).toHaveProperty('value', '80');
+    });
+  });
+
   it('#2312 미리 판정이 401(다른 공장 LOT 등)이면 거절로 보고 담지 않는다', async () => {
     const user = userEvent.setup();
     renderScreen(
