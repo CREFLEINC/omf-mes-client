@@ -72,6 +72,17 @@ export const reworkResultRegister = {
     value: (lotNo: string, qty: string, uom: string, nonconformanceNo: string): string =>
       `LOT ${lotNo}, ${uom === '' ? qty : `${qty} ${uom}`}, 부적합 ${nonconformanceNo}`,
   },
+  sourceLabel: {
+    reissue: '기존 LOT 라벨 다시 발행',
+    printing: '기존 LOT 라벨을 인쇄하는 중입니다.',
+    printed: '기존 LOT 라벨을 다시 발행했습니다. 줄어든 수량으로 바꿔 붙여 주세요.',
+    printFailed: '라벨을 인쇄하지 못했습니다. 프린터를 확인한 뒤 다시 발행해 주세요.',
+    shellUnavailable: '이 단말에서 인쇄할 수 없습니다.',
+    reportFailed: '라벨은 인쇄되었지만 인쇄 결과를 전송하지 못했습니다. 연결을 확인해 주세요.',
+    retryReport: '다시 전송',
+    issueFailed: '라벨을 다시 발행하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
+    forbidden: '이 단말에는 라벨 출력 권한이 없습니다. 관리자에게 문의해 주세요.',
+  },
   helpConfirm: '확인',
   defectCode: '불량 코드',
   defectCodePlaceholder: '불량 코드를 선택하세요',

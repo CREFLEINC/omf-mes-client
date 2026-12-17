@@ -76,6 +76,17 @@ export const reworkResultRegister: Translated<typeof ko.reworkResultRegister> = 
     value: (lotNo: string, qty: string, uom: string, nonconformanceNo: string): string =>
       `LOT ${lotNo}, ${uom === '' ? qty : `${qty} ${uom}`}, không phù hợp ${nonconformanceNo}`,
   },
+  sourceLabel: {
+    reissue: 'In lại nhãn LOT hiện có',
+    printing: 'Đang in nhãn LOT hiện có.',
+    printed: 'Đã in lại nhãn LOT hiện có. Hãy dán nhãn mới với số lượng đã giảm.',
+    printFailed: 'Không in được nhãn. Hãy kiểm tra máy in rồi in lại.',
+    shellUnavailable: 'Không thể in trên máy trạm này.',
+    reportFailed: 'Nhãn đã in nhưng chưa gửi được kết quả in. Hãy kiểm tra kết nối.',
+    retryReport: 'Gửi lại',
+    issueFailed: 'Không in lại được nhãn. Hãy kiểm tra kết nối rồi thử lại.',
+    forbidden: 'Thiết bị này không có quyền in nhãn. Hãy báo quản lý.',
+  },
   helpConfirm: 'Xác nhận',
   defectCode: 'Mã lỗi',
   defectCodePlaceholder: 'Hãy chọn mã lỗi',
