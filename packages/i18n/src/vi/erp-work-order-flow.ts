@@ -112,6 +112,71 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
     allItems: 'Tất cả',
   },
 
+  orderImport: {
+    button: 'Tải lên Excel ERP W/O',
+    title: 'Tải lên Excel ERP W/O',
+    chooseFile: 'Chọn Excel',
+    plant: 'Nhà máy',
+    choosePlant: 'Chọn nhà máy',
+    warehouse: 'Kho nhập',
+    chooseWarehouse: 'Chọn kho',
+    search: 'Tìm dòng ERP W/O',
+    searchPlaceholder: 'Nhập số ERP W/O, mặt hàng',
+    lines: 'Dòng ERP W/O',
+    reading: 'Đang đọc Excel',
+    summary: (read: number, chosen: number): string =>
+      `Đã đọc ${read.toLocaleString('vi-VN')} dòng, đã chọn ${chosen.toLocaleString('vi-VN')} dòng`,
+    columns: {
+      rowNo: 'Dòng',
+      productionOrderNo: 'Số ERP W/O',
+      itemCode: 'Mã hàng',
+      itemName: 'Tên hàng',
+      orderQty: 'Số lượng lệnh',
+      uomCode: 'Đơn vị lệnh',
+      plannedStartDate: 'Ngày dự kiến bắt đầu',
+      dueDate: 'Ngày dự kiến hoàn thành',
+      operationNo: 'Công đoạn',
+      orderStatus: 'Trạng thái lệnh',
+      producedQty: 'Số lượng đã sản xuất',
+      result: 'Kết quả',
+    },
+    checkAll: 'Chọn tất cả dòng đang hiển thị',
+    checkRow: (orderNo: string): string => `Chọn ${orderNo}`,
+    validate: 'Kiểm tra',
+    register: 'Đăng ký',
+    close: 'Đóng',
+    cancel: 'Hủy',
+    result: {
+      passed: 'Đạt',
+      registered: 'Đã đăng ký',
+      unreadable: (titles: string): string => `Ô không đọc được: ${titles}`,
+    },
+    reasons: {
+      noPlant: 'Hãy chọn nhà máy.',
+      noRows: 'Hãy chọn dòng cần đăng ký.',
+      noWarehouse: 'Hãy chọn kho nhập.',
+      tooMany: (max: number): string => `Mỗi lần đăng ký được tối đa ${String(max)} dòng.`,
+    },
+    readError:
+      'Không tìm thấy dòng ERP W/O trong Excel. Hãy kiểm tra tệp có các tiêu đề 제조오더번호, 품목, 오더수량 không.',
+    emptySheet: 'Excel không có dòng nào để đăng ký.',
+    noFile: 'Hãy chọn tệp Excel',
+    noMatch: 'Không có dòng nào phù hợp điều kiện',
+    checked: (errorLines: number): string =>
+      errorLines === 0
+        ? 'Tất cả dòng đã chọn đều đạt kiểm tra.'
+        : `Có ${errorLines.toLocaleString('vi-VN')} dòng bị lỗi.`,
+    registered: (done: number, skipped: number): string =>
+      skipped === 0
+        ? `Đã đăng ký ${done.toLocaleString('vi-VN')} dòng.`
+        : `Đã đăng ký ${done.toLocaleString('vi-VN')} dòng. ${skipped.toLocaleString('vi-VN')} dòng bị lỗi nên không đăng ký.`,
+    confirmTitle: 'Đăng ký ERP W/O',
+    confirmLead: (count: number): string =>
+      `Đăng ký ${count.toLocaleString('vi-VN')} dòng đã chọn thành ERP W/O. Dòng bị lỗi sẽ không được đăng ký.`,
+    autoReleaseNote:
+      'Ở nhà máy W/O tự động, W/O sẽ được phát hành tự động trong vài phút sau khi đăng ký.',
+  },
+
   internalOrder: {
     mesDirect: 'Đăng ký trực tiếp MES',
     checkPlanAndMaster: 'Hãy kiểm tra kế hoạch sản xuất và dữ liệu gốc.',

@@ -19,6 +19,7 @@ export interface WorklistFilterBarProps {
   plantLocked: boolean;
   itemPlantId?: string;
   onCreateInternal: () => void;
+  onImportOrders: () => void;
   onSearch: (draft: Draft) => void;
   onReset: () => void;
 }
@@ -38,6 +39,7 @@ export const WorklistFilterBar = ({
   plantLocked,
   itemPlantId = '',
   onCreateInternal,
+  onImportOrders,
   onSearch,
   onReset,
 }: WorklistFilterBarProps) => {
@@ -127,6 +129,9 @@ export const WorklistFilterBar = ({
             <Button type="submit">{messages.common.search}</Button>
             <Button type="button" variant="outlined" onClick={onCreateInternal}>
               {messages.erpWorkOrderFlow.internalOrder.createButton}
+            </Button>
+            <Button type="button" variant="outlined" onClick={onImportOrders}>
+              {messages.erpWorkOrderFlow.orderImport.button}
             </Button>
           </div>
         </div>

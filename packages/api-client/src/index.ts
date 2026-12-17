@@ -105,6 +105,10 @@ export type {
   ManualInspectionCreate,
   ManualInspectionUpdate,
   MaterialInputCheck,
+  ProductionOrderImport,
+  ProductionOrderImportLine,
+  ProductionOrderImportLineInput,
+  ProductionOrderImportResult,
 } from './forward-contract';
 export {
   createProposalReadClient,

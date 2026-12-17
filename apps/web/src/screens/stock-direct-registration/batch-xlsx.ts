@@ -1,6 +1,12 @@
 import { LOCALES, messages } from '@omf-mes/i18n';
 import type { Cell, Workbook } from 'exceljs';
 
+import {
+  cellValueText,
+  isoDateOfSerialDay,
+  loadWorkbook,
+  newWorkbook,
+} from '../../patterns/xlsx-cell';
 import { BATCH_FIELDS, isBlankRow, type BatchField, type BatchValues } from './batch-rows';
 
 const XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
@@ -17,39 +23,13 @@ const HEADER_FIELDS = new Map<string, BatchField>(
   ]),
 );
 
-const pad = (value: number): string => String(value).padStart(2, '0');
-
-const dateText = (date: Date): string =>
-  `${String(date.getUTCFullYear())}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
-
-const valueText = (value: unknown): string => {
-  if (value === null || value === undefined) return '';
-  if (value instanceof Date) return dateText(value);
-  if (typeof value === 'number') return String(value);
-  if (typeof value === 'string') return value.trim();
-  if (typeof value !== 'object') return '';
-  if ('richText' in value && Array.isArray(value.richText)) {
-    return value.richText
-      .map((part: unknown) =>
-        typeof part === 'object' && part !== null && 'text' in part ? String(part.text) : '',
-      )
-      .join('')
-      .trim();
-  }
-  if ('result' in value) return valueText(value.result);
-  if ('text' in value) return valueText(value.text);
-  return '';
-};
-
-const EXCEL_EPOCH = Date.UTC(1899, 11, 30);
-const DAY_MS = 86_400_000;
-
 const cellText = (cell: Cell, field: BatchField): string => {
   const { value } = cell;
-  if (field === 'manufacturedOn' && typeof value === 'number' && value > 0 && value < 2_958_466) {
-    return dateText(new Date(EXCEL_EPOCH + Math.round(value) * DAY_MS));
+  if (field === 'manufacturedOn' && typeof value === 'number') {
+    const date = isoDateOfSerialDay(Math.round(value));
+    if (date !== null) return date;
   }
-  return valueText(value);
+  return cellValueText(value);
 };
 
 export const fillTemplate = (workbook: Workbook): Workbook => {
@@ -72,7 +52,7 @@ export const readBatchRows = (workbook: Workbook): BatchValues[] | null => {
   if (sheet === undefined) return null;
   const columns = new Map<number, BatchField>();
   sheet.getRow(1).eachCell((cell, column) => {
-    const field = HEADER_FIELDS.get(normalize(valueText(cell.value)));
+    const field = HEADER_FIELDS.get(normalize(cellValueText(cell.value)));
     if (field !== undefined && ![...columns.values()].includes(field)) columns.set(column, field);
   });
   if (![...columns.values()].includes('itemCode')) return null;
@@ -86,19 +66,9 @@ export const readBatchRows = (workbook: Workbook): BatchValues[] | null => {
   return rows;
 };
 
-const newWorkbook = async (): Promise<Workbook> => {
-  const { default: ExcelJS } = await import('exceljs');
-  return new ExcelJS.Workbook();
-};
-
 export const readBatchFile = async (file: Blob): Promise<BatchValues[] | null> => {
-  const workbook = await newWorkbook();
-  try {
-    await workbook.xlsx.load(await file.arrayBuffer());
-  } catch {
-    return null;
-  }
-  return readBatchRows(workbook);
+  const workbook = await loadWorkbook(file);
+  return workbook === null ? null : readBatchRows(workbook);
 };
 
 export const downloadTemplate = async (): Promise<void> => {
