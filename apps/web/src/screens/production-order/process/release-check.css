@@ -362,11 +362,20 @@
 .erp-wo-cancel-content .field-cell {
   display: grid;
   gap: 5px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: start;
+  justify-items: start;
+  text-align: left;
+}
+.erp-wo-cancel-content .field-cell > :last-child {
+  width: min(18rem, 100%);
 }
 .erp-wo-unconfirm-blocked {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
+  flex: none;
+  white-space: nowrap;
 }
 .erp-wo-unconfirm-blocked > [role='note'] {
   padding: var(--space-1) var(--space-3);
