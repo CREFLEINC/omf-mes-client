@@ -68,7 +68,14 @@ export const reworkResultRegister: Translated<typeof ko.reworkResultRegister> = 
       : `Kết quả một phần. Còn ${remaining} ${uom} chưa xử lý.`,
   helpTitle: 'Hướng dẫn nhập kết quả làm lại',
   reworkHint: 'Chỉ nhập số lượng vẫn còn lỗi sau khi làm lại.',
-  lotHint: 'Kết quả làm lại được ghi vào LOT hiện có, không tạo LOT mới.',
+  lotHint:
+    'Kết quả làm lại được ghi vào LOT hiện có. Nếu làm lại do OQC không đạt, chỉ số lượng lỗi, tạm giữ và hủy bỏ được tách sang LOT lỗi mới.',
+  split: {
+    title: 'Đã tách số lượng lỗi sang LOT mới.',
+    wholeTitle: 'Toàn bộ LOT hiện có đã thành lỗi.',
+    value: (lotNo: string, qty: string, uom: string, nonconformanceNo: string): string =>
+      `LOT ${lotNo}, ${uom === '' ? qty : `${qty} ${uom}`}, không phù hợp ${nonconformanceNo}`,
+  },
   helpConfirm: 'Xác nhận',
   defectCode: 'Mã lỗi',
   defectCodePlaceholder: 'Hãy chọn mã lỗi',

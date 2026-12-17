@@ -43,6 +43,7 @@ import {
   drainReworkResults,
   enqueueReworkResult,
   pendingReworkResultCount,
+  type AcceptedSplit,
   type DrainResult,
 } from './outbox';
 import {
@@ -145,6 +146,7 @@ export const ReworkResultRegisterScreen = () => {
   const [queued, setQueued] = useState(false);
   const [queueError, setQueueError] = useState(false);
   const [rejection, setRejection] = useState<ApiError | null>(null);
+  const [acceptedSplit, setAcceptedSplit] = useState<AcceptedSplit | null>(null);
   const [pendingCount, setPendingCount] = useState(pendingReworkResultCount);
   const [isOnline, setIsOnline] = useState(() => globalThis.navigator.onLine);
 
@@ -181,6 +183,7 @@ export const ReworkResultRegisterScreen = () => {
     setQueued(false);
     setQueueError(false);
     setRejection(null);
+    setAcceptedSplit(null);
     setStep('input');
     setActiveKey('goodQty');
   }, [selectedId]);
@@ -191,6 +194,7 @@ export const ReworkResultRegisterScreen = () => {
         .then((result) => {
           setPendingCount(pendingReworkResultCount());
           setRejection(result.lastRejection);
+          if (result.lastSplit !== null) setAcceptedSplit(result.lastSplit);
           if (result.rejected > 0) setQueued(false);
           refreshAfterDrain(queryClient, result);
         })
@@ -261,6 +265,7 @@ export const ReworkResultRegisterScreen = () => {
         .then((result) => {
           setPendingCount(pendingReworkResultCount());
           setRejection(result.lastRejection);
+          if (result.lastSplit !== null) setAcceptedSplit(result.lastSplit);
           if (result.rejected > 0) setQueued(false);
           refreshAfterDrain(queryClient, result);
         })
@@ -269,7 +274,11 @@ export const ReworkResultRegisterScreen = () => {
   };
   const hasSomethingToReset =
     selected !== null &&
-    (quantityKeys.some((key) => drafts[key] !== '') || queued || queueError || rejection !== null);
+    (quantityKeys.some((key) => drafts[key] !== '') ||
+      queued ||
+      queueError ||
+      rejection !== null ||
+      acceptedSplit !== null);
 
   const goStep = (next: Step) => {
     setStep(next);
@@ -282,6 +291,7 @@ export const ReworkResultRegisterScreen = () => {
     setQueued(false);
     setQueueError(false);
     setRejection(null);
+    setAcceptedSplit(null);
     goStep('input');
     void queryClient.refetchQueries({
       queryKey: reworkResultKeys.dispositionsAll,
@@ -439,6 +449,11 @@ export const ReworkResultRegisterScreen = () => {
     </PuSection>
   );
 
+  const splitShown =
+    selected !== null && acceptedSplit?.workOrderId === selected.workOrderId
+      ? acceptedSplit.split
+      : null;
+
   const verdictNote =
     selected === null || !dispositions.isSuccess
       ? null
@@ -568,6 +583,23 @@ export const ReworkResultRegisterScreen = () => {
         {verdictNote !== null && <PuNote tone={verdictNote.tone}>{verdictNote.text}</PuNote>}
         {gateReason !== null && <PuNote tone="warn">{gateReason}</PuNote>}
         {queueError && <PuNote tone="bad">{t.queueError}</PuNote>}
+        {splitShown !== null && (
+          <PuNote tone="warn">
+            <b>
+              {splitShown.lotId === selected?.reworkSourceLotId
+                ? t.split.wholeTitle
+                : t.split.title}
+            </b>{' '}
+            <span>
+              {t.split.value(
+                splitShown.lotNo,
+                String(splitShown.qty),
+                uomLabel,
+                splitShown.nonconformanceNo,
+              )}
+            </span>
+          </PuNote>
+        )}
         {rejection !== null && (
           <PuNote tone="bad">
             <b>{t.rejected}</b> <span>{serverReasonOf(rejection) ?? t.rejectedHint}</span>

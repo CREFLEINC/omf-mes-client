@@ -64,7 +64,14 @@ export const reworkResultRegister = {
       : `부분 실적입니다. 미처리 수량은 ${remaining} ${uom}입니다.`,
   helpTitle: '재작업 실적 입력 안내',
   reworkHint: '재작업 후에도 불량인 수량만 입력해 주세요.',
-  lotHint: '재작업 결과는 기존 LOT에 기록되며, 새로운 LOT는 생성되지 않습니다.',
+  lotHint:
+    '재작업 결과는 기존 LOT에 기록됩니다. OQC 불합격 재작업이면 불량·보류·폐기 수량만 새 불량 LOT으로 나뉩니다.',
+  split: {
+    title: '불량 수량을 새 LOT으로 나눴습니다.',
+    wholeTitle: '기존 LOT 전체가 불량이 됐습니다.',
+    value: (lotNo: string, qty: string, uom: string, nonconformanceNo: string): string =>
+      `LOT ${lotNo}, ${uom === '' ? qty : `${qty} ${uom}`}, 부적합 ${nonconformanceNo}`,
+  },
   helpConfirm: '확인',
   defectCode: '불량 코드',
   defectCodePlaceholder: '불량 코드를 선택하세요',

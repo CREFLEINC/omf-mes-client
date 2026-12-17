@@ -24,6 +24,7 @@ const BLOCKED_CODES: readonly LotOqcBlockedCode[] = [
   'NOT_PRODUCTION_LOT',
   'LOT_ALREADY_PICKED',
   'LOT_DEFECTIVE',
+  'REWORK_NOT_DONE',
   'LOT_ON_HOLD',
   'PQC_PENDING',
   'NO_STOCK',

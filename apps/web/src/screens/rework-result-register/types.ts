@@ -4,6 +4,7 @@ export type WorkOrder = components['schemas']['WorkOrder'];
 export type Nonconformance = components['schemas']['Nonconformance'];
 export type ProductionResultCreate = components['schemas']['ProductionResultCreate'];
 export type ProductionResult = components['schemas']['ProductionResult'];
+export type ReworkSplit = NonNullable<ProductionResult['reworkSplit']>;
 export type WorkOrderList =
   paths['/production/work-orders']['get']['responses']['200']['content']['application/json'];
 export type DispositionList =

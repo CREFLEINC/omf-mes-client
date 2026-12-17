@@ -33,6 +33,10 @@ export const popLotOqc = {
       title: 'LOT đang xử lý lỗi',
       detail: 'Có thể xem lại sau khi xử lý xong.',
     },
+    REWORK_NOT_DONE: {
+      title: 'LOT chưa làm lại xong',
+      detail: 'Có thể đánh giá sau khi đăng ký đủ kết quả làm lại theo số lượng xử lý.',
+    },
     LOT_ON_HOLD: {
       title: 'LOT đang bị giữ',
       detail: 'Có thể đánh giá sau khi gỡ giữ.',
