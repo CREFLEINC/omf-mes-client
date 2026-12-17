@@ -80,7 +80,8 @@
   > tbody.erp-wo-week-line
   > tr
   > td:is(.erp-wo-holiday-day, .erp-wo-past-day) {
-  background: var(--surface-container);
+  background-color: var(--surface-container);
+  background-image: none;
 }
 
 .erp-wo-plan-workspace
@@ -88,7 +89,38 @@
   > tbody.erp-wo-week-line
   > tr
   > td:is(.erp-wo-holiday-day, .erp-wo-past-day).is-today {
-  background: var(--semantic-info-container);
+  background-color: var(--semantic-info-container);
+}
+
+.erp-wo-plan-workspace
+  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
+  > tbody.erp-wo-week-line
+  > tr
+  > td.erp-wo-holiday-day {
+  background-color: var(--surface-container-low);
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 7px,
+    var(--outline-variant) 7px 8px
+  );
+}
+
+.erp-wo-plan-workspace
+  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
+  > tbody.erp-wo-week-line
+  > tr
+  + tr
+  > td.erp-wo-holiday-day {
+  background-image:
+    repeating-linear-gradient(to right, var(--outline) 0 4px, transparent 4px 10px),
+    repeating-linear-gradient(135deg, transparent 0 7px, var(--outline-variant) 7px 8px);
+  background-position:
+    left top,
+    0 0;
+  background-repeat: no-repeat, repeat;
+  background-size:
+    100% 1px,
+    auto;
 }
 
 .erp-wo-plan-workspace
