@@ -7,6 +7,7 @@ export interface FlowGates {
   print: FlowGateVerdict;
   complete: FlowGateVerdict;
   close: FlowGateVerdict;
+  material: FlowGateVerdict;
   retry: () => void;
 }
 
@@ -15,12 +16,14 @@ export const useFlowGates = (terminalId: number | null, processId: number | null
   const print = usePopProcessGate({ terminalId, processId, flag: 'canPrintLabel' });
   const complete = usePopProcessGate({ terminalId, processId, flag: 'canCompleteWork' });
   const close = usePopProcessGate({ terminalId, processId, flag: 'canCloseWorkOrder' });
+  const material = usePopProcessGate({ terminalId, processId, flag: 'canInputMaterial' });
 
   return {
     input: input.verdict,
     print: print.verdict,
     complete: complete.verdict,
     close: close.verdict,
+    material: material.verdict,
     retry: input.retry,
   };
 };

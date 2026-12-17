@@ -12,6 +12,7 @@ export interface RoundRow {
   plannedQty: number;
   goodQty: number | null;
   defectQty: number | null;
+  enteredAt: string | null;
   state: RoundState;
 }
 
@@ -38,12 +39,20 @@ export const buildRoundSummary = (
     .sort((a, b) => a.lotId - b.lotId);
   const good = new Map<number, number>();
   const defect = new Map<number, number>();
+  const enteredAt = new Map<number, string>();
   let unassigned = 0;
+
+  const noteEntered = (lotId: number, at: string): void => {
+    const previous = enteredAt.get(lotId);
+    if (previous === undefined || Date.parse(at) > Date.parse(previous)) enteredAt.set(lotId, at);
+  };
 
   for (const result of results ?? []) {
     const allocations = result.lotAllocations ?? [];
+    const at = result.recordedAt ?? result.occurredAt;
     for (const allocation of allocations) {
       good.set(allocation.lotId, (good.get(allocation.lotId) ?? 0) + allocation.allocatedQty);
+      noteEntered(allocation.lotId, at);
     }
     const defectQty = (result.defects ?? []).reduce((sum, row) => sum + row.qty, 0);
     if (defectQty === 0) continue;
@@ -59,6 +68,7 @@ export const buildRoundSummary = (
     plannedQty: lot.initialQty,
     goodQty: results === null ? null : (good.get(lot.lotId) ?? 0),
     defectQty: results === null ? null : (defect.get(lot.lotId) ?? 0),
+    enteredAt: enteredAt.get(lot.lotId) ?? null,
     state: stateOf(lot, currentLotId),
   }));
 

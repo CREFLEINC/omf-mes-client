@@ -137,6 +137,11 @@ export const materialInputScan = {
     failed: '투입을 등록하지 못했습니다.',
   },
 
+  inputOnly: {
+    title: '자재 투입 완료',
+    body: '이 단말은 자재 투입 스캔만 합니다. 실적 입력은 실적 입력 단말에서 합니다.',
+  },
+
   inputScanOff: {
     title: '이 공정은 자재 투입 스캔을 사용하지 않습니다. 출고된 자재로 연결됩니다.',
     body: '자재 투입을 하지 않아도 됩니다. 출고된 자재는 자재 정산 때 출고 순서대로 생산 LOT에 연결됩니다.',

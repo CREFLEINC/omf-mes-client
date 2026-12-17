@@ -990,6 +990,50 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     expect(within(row).getByText(qtyPart('100 / 100 EA'))).toBeTruthy();
   });
 
+  it('실적 입력 기능이 없는 단말은 투입을 모두 마치면 투입 스캔만 하는 단말이라고 알린다', async () => {
+    renderScreen([lot()], okRoute([consumption(7301)]), [
+      recordedRoute([
+        consumption(7301, { inputQty: 100 }),
+        consumption(7302, { itemId: 7202, inputQty: 180 }),
+        consumption(7303, { itemId: 7203, inputQty: 50 }),
+      ]),
+    ]);
+
+    expect(await screen.findByText(t.inputOnly.title)).toBeTruthy();
+    expect(screen.getByText(t.inputOnly.body)).toBeTruthy();
+  });
+
+  it('투입이 남았으면 투입 전용 안내를 두지 않는다', async () => {
+    renderScreen([lot()], okRoute([consumption(7301)]), [
+      recordedRoute([consumption(7301, { inputQty: 12 })]),
+    ]);
+
+    const list = await screen.findByRole('list', { name: t.scanned.materialsLabel });
+    await within(list).findByText('SAMPLE-LOT-0001');
+    expect(screen.queryByText(t.inputOnly.title)).toBeNull();
+  });
+
+  it('실적 입력도 하는 단말은 투입을 마쳐도 투입 전용 안내를 두지 않는다', async () => {
+    renderScreen([lot()], okRoute([consumption(7301)]), [
+      {
+        match: (request) => isGet(request, TERMINAL_PROCESSES_PATH),
+        respond: () =>
+          jsonResponse({
+            items: [{ processId: PROCESS_ID, canInputMaterial: true, canInputResult: true }],
+          }),
+      },
+      recordedRoute([consumption(7301, { inputQty: 100 })]),
+    ]);
+
+    const row = (
+      await within(await screen.findByRole('list', { name: t.scanned.materialsLabel })).findByText(
+        'SAMPLE-LOT-0001',
+      )
+    ).closest('li') as HTMLElement;
+    await within(row).findByText(t.scanned.completeMark);
+    expect(screen.queryByText(t.inputOnly.title)).toBeNull();
+  });
+
   it('할 일이 남은 줄을 위에 두고, 방금 끝낸 줄은 다음 스캔까지 제자리에 둔다', async () => {
     const user = userEvent.setup();
     renderScreen(
