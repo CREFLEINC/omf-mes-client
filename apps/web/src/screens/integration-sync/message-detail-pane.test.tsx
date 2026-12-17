@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
+import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { messageRow } from './fixtures';
 import { MessageDetailPane } from './message-detail-pane';
 import type { MessageDetailView } from './types';
@@ -157,5 +158,81 @@ describe('MessageDetailPane — 불러오는 중과 실패', () => {
     expect(screen.getByText('불러오지 못했습니다')).toBeInTheDocument();
     expect(screen.queryByText('방향')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '전송 내용 보기' })).not.toBeInTheDocument();
+  });
+});
+
+describe('MessageDetailPane — 보내는 내용', () => {
+  const SEND_CONTENT = {
+    stateCode: 'SENT',
+    blockedReason: null,
+    isCancellation: false,
+    erpOrderNo: 'SAMPLE-PD-0001',
+    itemCode: null,
+    itemName: null,
+    goodQty: null,
+    defectQty: null,
+    movementTypeCode: 'I01',
+    storageLocationCodes: ['WH22'],
+    reportDate: '2026-12-16',
+    lineCount: 1,
+    lines: [
+      {
+        itemCode: 'SAMPLE-MAT-01',
+        itemName: '견본 자재 1',
+        qty: 672,
+        uomCode: 'EA',
+        storageLocationCode: 'WH22',
+      },
+    ],
+  };
+
+  const renderWithContent = (interfaceCode: string) => {
+    const requested: string[] = [];
+    const stub = createStubFetch([
+      {
+        match: (request) =>
+          request.method === 'GET' &&
+          new URL(request.url).pathname === '/integration/messages/9001/send-content',
+        respond: () => jsonResponse(SEND_CONTENT),
+      },
+    ]);
+    renderWithProviders(
+      <MessageDetailPane
+        view={messageRow({ interfaceCode })}
+        isLoading={false}
+        loadError={null}
+        now={NOW}
+      />,
+      {
+        fetch: (request) => {
+          requested.push(new URL(request.url).pathname);
+          return stub(request);
+        },
+      },
+    );
+    return requested;
+  };
+
+  it('자재 소모 송신 건이면 ERP 로 보낸 내용과 자재별 수량을 함께 보인다', async () => {
+    renderWithContent('IF-OTHER-ISSUE-SEND');
+
+    const content = within(await screen.findByRole('region', { name: '보내는 내용' }));
+    const lines = await content.findByRole('table', { name: '자재별 수량' });
+    const valueOf = (label: string): string =>
+      content.getByText(label, { selector: 'dt' }).parentElement?.querySelector('dd')
+        ?.textContent ?? '';
+    expect(valueOf('송신 내용')).toBe('보냄');
+    expect(valueOf('ERP W/O 번호')).toBe('SAMPLE-PD-0001');
+    expect(valueOf('수불유형')).toBe('I01');
+    expect(valueOf('자재 수')).toBe('1종');
+    expect(within(lines).getByText('SAMPLE-MAT-01')).toBeInTheDocument();
+    expect(within(lines).getByText('672')).toBeInTheDocument();
+  });
+
+  it('생산입고 · 자재 소모가 아닌 연동 항목은 보내는 내용을 조회하지 않는다', () => {
+    const requested = renderWithContent('IF-GR-SEND');
+
+    expect(screen.queryByRole('region', { name: '보내는 내용' })).toBeNull();
+    expect(requested).toEqual([]);
   });
 });

@@ -26,11 +26,19 @@ import { Segmented } from '../../patterns/segmented/segmented';
 import { Select } from '../../patterns/select';
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
 import { documentNoOf } from '../integration-sync/message-labels';
+import {
+  SEND_CONTENT_PAGE_MAX,
+  SEND_CONTENT_PAGE_SIZES,
+  sendContentKindOf,
+  sendStateText,
+  type MessageRowWithContent,
+  type SendContentKind,
+} from '../integration-sync/send-content';
+import { SendContentSection } from '../integration-sync/send-content-section';
 import { formatDateTime } from '../integration-sync/message-status';
 import { toPageView } from '../integration-sync/pagination';
 import { toPeriodQuery, type PeriodInput } from '../integration-sync/period';
 import { ERP_LINK_ORIENTATION_KEY } from '../integration-sync/erp-link-layout';
-import type { IntegrationMessageRow } from '../integration-sync/types';
 import { CreatedFilter } from './created-filter';
 import { formatDate, readCreatedPeriod } from './created-period';
 import { MESSAGE_STATUS, type CountedStatus, type OutboundItem } from './outbound-items';
@@ -46,6 +54,7 @@ import './layout.css';
 
 const t = messages.erpOutbound;
 const ts = messages.integrationSync;
+const tc = messages.integrationSync.sendContent;
 
 const PENDING_FROM = '2000-01-01';
 
@@ -175,28 +184,55 @@ const ItemTable = ({ items, counts, selectedCode, onSelect, onUnselect }: ItemTa
   );
 };
 
-const PendingTable = ({
-  rows,
-  failedView,
-}: {
-  rows: IntegrationMessageRow[];
+type ContentColumn = Column<MessageRowWithContent>;
+
+const contentText = (
+  row: MessageRowWithContent,
+  read: (content: NonNullable<MessageRowWithContent['sendContent']>) => string | null,
+): string => {
+  const content = row.sendContent;
+  const text = content === null || content === undefined ? null : read(content);
+  return text === null || text === '' ? t.values.empty : text;
+};
+
+const cutCell = (text: string) => (
+  <CutHint className="cut-hint-text" text={text}>
+    {text}
+  </CutHint>
+);
+
+const CONTENT_COLUMNS: ContentColumn[] = [
+  {
+    key: 'sendState',
+    header: tc.state,
+    width: '120px',
+    render: (row) => cutCell(contentText(row, sendStateText)),
+  },
+  {
+    key: 'erpOrderNo',
+    header: tc.fields.erpOrderNo,
+    width: '148px',
+    render: (row) => cutCell(contentText(row, (content) => content.erpOrderNo)),
+  },
+];
+
+interface PendingTableProps {
+  rows: MessageRowWithContent[];
   failedView: boolean;
-}) => {
-  const [pickedId, setPickedId] = useState<string | null>(null);
-  const columns: Column<IntegrationMessageRow>[] = [
+  kind: SendContentKind | null;
+  pickedId: string | null;
+  onPick: (id: string | null) => void;
+}
+
+const PendingTable = ({ rows, failedView, kind, pickedId, onPick }: PendingTableProps) => {
+  const columns: ContentColumn[] = [
     {
       key: 'messageKey',
       header: t.table.messageKey,
       width: '184px',
-      render: (row) => {
-        const documentNo = documentNoOf(row);
-        return (
-          <CutHint className="cut-hint-text" text={documentNo}>
-            {documentNo}
-          </CutHint>
-        );
-      },
+      render: (row) => cutCell(documentNoOf(row)),
     },
+    ...(kind === null ? [] : CONTENT_COLUMNS),
     {
       key: 'createdAt',
       header: t.table.createdAt,
@@ -221,22 +257,19 @@ const PendingTable = ({
     {
       key: 'lastErrorMessage',
       header: t.table.lastErrorMessage,
-      render: (row) => {
-        const message = row.lastErrorMessage ?? t.values.empty;
-        return (
-          <CutHint className="cut-hint-text" text={message}>
-            {message}
-          </CutHint>
-        );
-      },
+      render: (row) => cutCell(row.lastErrorMessage ?? t.values.empty),
     },
   ];
 
   return (
     <ListTable
       label={failedView ? t.panes.failed : t.panes.pending}
-      storageKey="omf-mes:erp-outbound:columns:pending"
-      minWidth="44rem"
+      storageKey={
+        kind === null
+          ? 'omf-mes:erp-outbound:columns:pending'
+          : 'omf-mes:erp-outbound:columns:pending:send-content'
+      }
+      minWidth={kind === null ? '44rem' : '61rem'}
       columns={columns}
       rows={rows}
       getRowId={(row) => String(row.integrationMessageId)}
@@ -248,10 +281,10 @@ const PendingTable = ({
         label: (row) => t.pickRow(documentNoOf(row)),
         currentId: pickedId,
         onPick: (row) => {
-          setPickedId(String(row.integrationMessageId));
+          onPick(String(row.integrationMessageId));
         },
         onUnpick: () => {
-          setPickedId(null);
+          onPick(null);
         },
       }}
     />
@@ -288,14 +321,27 @@ export const ErpOutboundScreen = () => {
   const failedView =
     statusParam === 'failed' || (statusParam === null && applied.state === 'failed');
   const listStatus = failedView ? MESSAGE_STATUS.failed : MESSAGE_STATUS.pending;
+  const contentKind = sendContentKindOf(selected?.interfaceCode);
+  const listSize =
+    contentKind === null
+      ? (size ?? PENDING_PAGE_SIZE)
+      : Math.min(size ?? SEND_CONTENT_PAGE_MAX, SEND_CONTENT_PAGE_MAX);
   const pending = usePendingMessages(
     selected?.interfaceCode ?? null,
     page,
     pendingPeriod,
-    size ?? PENDING_PAGE_SIZE,
+    listSize,
     listStatus,
+    contentKind !== null,
   );
-  const pendingRows = pending.data?.items ?? [];
+  const pendingRows: MessageRowWithContent[] = pending.data?.items ?? [];
+  const listScope = `${selected?.outboundItemCode ?? ''}:${listStatus}:${String(page)}`;
+  const [picked, setPicked] = useState<{ scope: string; id: string } | null>(null);
+  const pickedId = picked?.scope === listScope ? picked.id : null;
+  const pickedRow =
+    pickedId === null
+      ? undefined
+      : pendingRows.find((row) => String(row.integrationMessageId) === pickedId);
   const pageView = toPageView(
     pending.data?.page ?? { page, size: 0, total: 0 },
     pendingRows.length,
@@ -357,6 +403,7 @@ export const ErpOutboundScreen = () => {
         buttonSize="md"
         onChangePage={changePage}
         onChangeSize={changeSize}
+        {...(contentKind === null ? {} : { sizes: SEND_CONTENT_PAGE_SIZES })}
       />
     );
 
@@ -399,8 +446,24 @@ export const ErpOutboundScreen = () => {
     }
     return (
       <>
-        <PendingTable rows={pendingRows} failedView={failedView} />
+        <PendingTable
+          rows={pendingRows}
+          failedView={failedView}
+          kind={contentKind}
+          pickedId={pickedId}
+          onPick={(id) => {
+            setPicked(id === null ? null : { scope: listScope, id });
+          }}
+        />
         {pendingNav}
+        {contentKind !== null && pickedRow !== undefined && (
+          <SendContentSection
+            key={pickedRow.integrationMessageId}
+            integrationMessageId={pickedRow.integrationMessageId}
+            kind={contentKind}
+            revealWhenLoaded
+          />
+        )}
       </>
     );
   };
