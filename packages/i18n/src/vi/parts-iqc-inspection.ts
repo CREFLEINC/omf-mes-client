@@ -123,6 +123,7 @@ export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
   },
   xrf: {
     heading: 'Kiểm tra XRF',
+    confirmMissing: 'Cần nhập đủ giá trị nguyên tố XRF mới xác nhận được.',
     onWeb: (count: number) => `${String(count)} hạng mục XRF được nhập trên web quản lý.`,
     progress: (done: number, total: number, exceeded: number) =>
       `${String(done)}/${String(total)} vị trí · vượt ${String(exceeded)}`, // ui-check-ignore: C-13 시안 확인 표기

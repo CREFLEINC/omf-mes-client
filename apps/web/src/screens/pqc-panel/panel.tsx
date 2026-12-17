@@ -64,6 +64,7 @@ import { WebActions } from './web-actions';
 import { PqcWebResultDrawer, type SaveIntent } from './web-result-drawer';
 import {
   xrfFormOf,
+  xrfJudgmentOf,
   xrfMeasurementsOf,
   xrfPartsOfSpecs,
   xrfSummaryOf,
@@ -460,7 +461,10 @@ export const PqcPanel = ({
               isAllJudged(rows, savedDrafts) && xrfSummaryOf(xrfParts, savedXrf).missing === 0,
             hasFile: !requestFiles.isPending && requestFiles.rows.length > 0,
           });
-    const confirmWeb = (): void => {
+    const needsChangeReason =
+      savedJudgment === 'ACCEPTED' &&
+      xrfJudgmentOf(xrfSummaryOf(xrfParts, savedXrf)) === 'REJECTED';
+    const confirmWeb = (changeReason: string): void => {
       if (draftRound === null || lockedReason !== null || webConfirmBlocked !== null) return;
       if (awaiting !== null) return;
       setIsJustConfirmed(false);
@@ -482,6 +486,7 @@ export const PqcPanel = ({
             ...toMeasurementInputs(rows, savedDrafts, draftRound.inspectedAt),
             ...xrfMeasurementsOf(xrfParts, savedXrf, draftRound.inspectedAt),
           ],
+          ...(needsChangeReason ? { judgmentChangeReason: changeReason } : {}),
         }),
       );
       waitFor(RESULT_STATUS.confirmed);
@@ -566,6 +571,7 @@ export const PqcPanel = ({
           confirmBlockedReason={webConfirmBlocked}
           isSending={awaiting !== null}
           askSignal={askConfirm}
+          needsChangeReason={needsChangeReason}
           onConfirm={confirmWeb}
         />
 

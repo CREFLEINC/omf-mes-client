@@ -121,6 +121,7 @@ export const partsIqcInspection = {
   },
   xrf: {
     heading: 'XRF 검사',
+    confirmMissing: 'XRF 원소 값을 모두 넣어야 확정합니다.',
     onWeb: (count: number) => `XRF 항목 ${String(count)}개는 관리웹에서 입력합니다.`,
     progress: (done: number, total: number, exceeded: number) =>
       `${String(done)}/${String(total)} 부위 · 이탈 ${String(exceeded)}`, // ui-check-ignore: C-13 시안 확인 표기

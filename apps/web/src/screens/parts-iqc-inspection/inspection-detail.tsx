@@ -702,6 +702,7 @@ const InspectionForm = (props: FormProps) => {
   };
   const onSaveResult = (thenConfirm = false) => {
     if (drawerBlocked || inspectedQty === null || overall === null) return;
+    if (thenConfirm && xrfSummary.missing > 0) return;
     if (!props.drawer.validate()) return;
     draftInDrawer.current = false;
     confirmAfterSave.current = thenConfirm;
@@ -1188,7 +1189,8 @@ const InspectionForm = (props: FormProps) => {
             variant="filled"
             className="iqc-result-confirm"
             loading={busy && savingToConfirm}
-            disabled={drawerBlocked}
+            disabled={drawerBlocked || xrfSummary.missing > 0}
+            title={xrfSummary.missing > 0 ? t.xrf.confirmMissing : undefined}
             onClick={() => onSaveResult(true)}
           >
             {messages.iqcInboundLot.confirm.open}

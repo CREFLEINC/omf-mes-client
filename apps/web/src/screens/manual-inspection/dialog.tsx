@@ -50,6 +50,7 @@ import {
   xrfFormOf,
   xrfMeasurementsOf,
   xrfPartsOfSpecs,
+  xrfSummaryOf,
   type XrfForm,
 } from '../parts-iqc-inspection/xrf';
 import {
@@ -304,8 +305,10 @@ export const ManualInspectionDialog = ({
           : problem === 'workOrder'
             ? t.workOrderNotFound
             : null;
+  const xrfMissing = xrfSummaryOf(xrfParts, xrf).missing > 0;
   const blockedReason =
     problemText ??
+    (xrfMissing ? messages.partsIqcInspection.xrf.confirmMissing : null) ??
     toConfirmBlockedReason({
       isConfirmed: false,
       canInputInspection: true,
