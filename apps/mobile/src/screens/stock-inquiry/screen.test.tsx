@@ -23,7 +23,13 @@ vi.mock('../../patterns/device-token', async (importOriginal) => {
 const tokenFor = (terminalId: number): string =>
   `x.${btoa(JSON.stringify({ sub: String(terminalId) })).replaceAll('=', '')}.y`;
 
-const page = (total: number) => ({ page: 1, size: 200, total, totalElements: total, totalPages: 1 });
+const page = (total: number) => ({
+  page: 1,
+  size: 200,
+  total,
+  totalElements: total,
+  totalPages: 1,
+});
 
 const balance = (over: Record<string, unknown>) => ({
   groupBy: 'ITEM',
@@ -153,7 +159,8 @@ describe('재고 조회', () => {
     mount();
     await user.click(await screen.findByRole('button', { name: /B-200 고무 패킹 LOT 보기/ }));
 
-    expect(await screen.findByText('A1.1 (WH21-A-01)')).toBeTruthy();
+    const place = await screen.findByText('A1.1');
+    expect(place.closest('td')?.textContent).toBe('A1.1(WH21-A-01)');
     expect(screen.getByText('WH21-A-02')).toBeTruthy();
   });
 

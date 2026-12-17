@@ -112,14 +112,16 @@
 
 .material-location__place-line {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-2, 8px);
+  column-gap: var(--space-2, 8px);
   min-width: 0;
 }
 
 .material-location__place-main {
   flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   font: var(--type-title-sm);
@@ -132,8 +134,9 @@
 }
 
 .material-location__place-line small {
-  flex: 1 1 0;
+  flex: 0 1 auto;
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--on-surface-muted);

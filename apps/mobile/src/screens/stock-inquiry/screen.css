@@ -117,6 +117,26 @@
   font-family: var(--font-mono);
 }
 
+.stock-table__place-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-1, 4px);
+  min-width: 0;
+}
+
+.stock-table__place-name,
+.stock-table__place-code {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stock-table__place-code {
+  color: var(--on-surface-muted);
+  font: var(--type-label-sm);
+}
+
 .stock-table__open {
   display: flex;
   flex-direction: column;
