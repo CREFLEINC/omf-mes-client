@@ -89,6 +89,7 @@ export const popLotOqc = {
     judgment: '판정을 골라 주세요',
     reason: '재검사 사유를 골라 주세요',
     defects: '불합격 사유는 불량 코드와 개수를 함께 넣어 주세요',
+    xrf: 'XRF 검사가 있는 기준이라 관리웹 출하 OQC에서 검사합니다',
     ready: '판정을 저장할 수 있습니다',
     saving: '저장 중입니다',
     reset: '비우기',
