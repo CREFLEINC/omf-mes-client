@@ -8,6 +8,10 @@ import { ResultValues, distributionOf, orderSpecs } from './result-values';
 const t = messages.iqcInboundLot.results.values;
 
 const spec = (id: number, name: string, count: number, over: Record<string, unknown> = {}) => ({
+  xrfMaterialId: null,
+  xrfMaterialCode: null,
+  xrfMaterialName: null,
+  xrfLimits: null,
   inspectionItemSpecId: id,
   inspectionPlanVersionId: 9,
   sequenceNo: id,

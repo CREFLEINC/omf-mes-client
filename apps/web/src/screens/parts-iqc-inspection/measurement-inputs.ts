@@ -1,4 +1,4 @@
-import type { components, XrfMeasurementForward } from '@omf-mes/api-client';
+import type { components } from '@omf-mes/api-client';
 
 import { defectsFromMeasured, denseRow, numberOf, type PartsIqcForm } from './form-state';
 import { judgeDimension, kindOf, type ItemJudgment, type JudgmentInput } from './judgment';
@@ -16,7 +16,7 @@ export interface MeasuredRow {
   textValue?: string | null;
   judgmentCode?: string | null;
   measuredAt?: string | null;
-  xrf?: XrfMeasurementForward | null;
+  xrf?: components['schemas']['XrfReading'] | null;
 }
 
 export interface FormItems {

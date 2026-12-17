@@ -1,14 +1,10 @@
-import type {
-  components,
-  InspectionItemSpecForward,
-  InspectionPlanVersionForward,
-} from '@omf-mes/api-client';
+import type { components, InspectionPlanVersionForward } from '@omf-mes/api-client';
 
 type InspectionPlanForward = components['schemas']['InspectionPlan'];
 
 export type InspectionPlan = InspectionPlanForward;
 export type InspectionPlanVersion = InspectionPlanVersionForward;
-export type InspectionItemSpec = InspectionItemSpecForward;
+export type InspectionItemSpec = components['schemas']['InspectionItemSpec'];
 export type PageMeta = components['schemas']['PageMeta'];
 
 export interface PlanFilters {

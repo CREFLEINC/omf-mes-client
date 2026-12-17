@@ -13,7 +13,6 @@ import {
   type components,
   type FourMChangeForward,
   type InspectionAqlPlanForward,
-  type XrfMeasurementForward,
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
@@ -435,7 +434,7 @@ interface FormProps {
       textValue?: string | null;
       judgmentCode?: string | null;
       measuredAt?: string | null;
-      xrf?: XrfMeasurementForward | null;
+      xrf?: components['schemas']['XrfReading'] | null;
     }[];
   } | null;
   onDirtyChange: (dirty: boolean) => void;

@@ -1,11 +1,11 @@
-import type {
-  InspectionMeasurementInputForward,
-  XrfMeasurementForward,
-  XrfMeasurementInputForward,
-} from '@omf-mes/api-client';
+import type { components } from '@omf-mes/api-client';
 
 import { PLANT_UTC_OFFSET, toPlantDateTimeParts } from '../../patterns/plant-time';
 import { ACCEPTED, REJECTED, type ItemJudgment } from './judgment';
+
+type MeasurementInput = components['schemas']['InspectionMeasurementInput'];
+type XrfReadingInput = components['schemas']['XrfReadingInput'];
+type SavedXrfReading = components['schemas']['XrfReading'];
 
 export interface XrfElementLimit {
   elementCode: string;
@@ -158,8 +158,8 @@ export const withXrfJudgment = (
 const elementValuesOf = (
   part: XrfPart,
   input: XrfPartInput | undefined,
-): XrfMeasurementInputForward['elements'] =>
-  part.elements.flatMap((element): XrfMeasurementInputForward['elements'] => {
+): XrfReadingInput['elements'] =>
+  part.elements.flatMap((element): XrfReadingInput['elements'] => {
     const reading = input?.readings[element.elementCode];
     if (reading?.nd === true) return [{ elementCode: element.elementCode, notDetected: true }];
     const ppm = reading === undefined ? null : ppmOf(reading.text);
@@ -172,7 +172,7 @@ export const xrfMeasurementsOf = (
   parts: readonly XrfPart[],
   form: XrfForm,
   fallbackMeasuredAt: string,
-): InspectionMeasurementInputForward[] =>
+): MeasurementInput[] =>
   parts.flatMap((part) => {
     const input = form[part.itemId];
     const elements = elementValuesOf(part, input);
@@ -194,7 +194,7 @@ export const xrfMeasurementsOf = (
   });
 
 export const xrfPartInputOf = (
-  xrf: XrfMeasurementForward,
+  xrf: SavedXrfReading,
   measuredAt: string | null | undefined,
 ): XrfPartInput => {
   const parts = toPlantDateTimeParts(measuredAt);
@@ -225,7 +225,7 @@ export const xrfFormOf = (
   measurements: readonly {
     inspectionItemSpecId: number;
     measuredAt?: string | null;
-    xrf?: XrfMeasurementForward | null;
+    xrf?: SavedXrfReading | null;
   }[],
 ): XrfForm =>
   Object.fromEntries(

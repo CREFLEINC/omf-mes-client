@@ -215,8 +215,14 @@ describe('XRF 측정값 보내기 · 되살리기', () => {
         {
           sampleName: 'PIN-1',
           elements: [
-            { elementCode: 'Cr', contentPpm: 42.85, limitPpm: 700, judgmentCode: 'ACCEPTED' },
-            { elementCode: 'Cd', notDetected: true },
+            {
+              elementCode: 'Cr',
+              contentPpm: 42.85,
+              notDetected: false,
+              limitPpm: 700,
+              judgmentCode: 'ACCEPTED',
+            },
+            { elementCode: 'Cd', notDetected: true, limitPpm: 70, judgmentCode: 'ACCEPTED' },
           ],
         },
         '2026-12-08T08:25:00Z',
@@ -250,7 +256,9 @@ describe('XRF 측정값 보내기 · 되살리기', () => {
           sampleNo: 1,
           judgmentCode: 'ACCEPTED',
           measuredAt: '2026-12-08T15:25:00+07:00',
-          xrf: { elements: [{ elementCode: 'Cr', contentPpm: 12 }] },
+          xrf: {
+            elements: [{ elementCode: 'Cr', contentPpm: 12, notDetected: false, limitPpm: 700 }],
+          },
         },
       ],
       { aqlDefects: false, keepRejected: false },
