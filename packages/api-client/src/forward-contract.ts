@@ -1420,6 +1420,72 @@ export interface MaterialInputCheckPaths {
   };
 }
 
+export interface ProductionOrderImportLineInput {
+  productionOrderNo?: string | null;
+  itemCode?: string | null;
+  orderQty?: number | null;
+  uomCode?: string | null;
+  plannedStartDate?: string | null;
+  dueDate?: string | null;
+  operationNo?: string | null;
+  storageLocationCode?: string | null;
+  orderStatus?: string | null;
+  producedQty?: number | null;
+}
+
+export interface ProductionOrderImport {
+  plantId: number;
+  lines: ProductionOrderImportLineInput[];
+}
+
+export interface ProductionOrderImportLine {
+  index: number;
+  productionOrderNo: string | null;
+  itemId: number | null;
+  itemName: string | null;
+  warehouseName: string | null;
+  productionOrderId: number | null;
+  errors: components['schemas']['ErrorItem'][];
+}
+
+export interface ProductionOrderImportResult {
+  lineCount: number;
+  errorLineCount: number;
+  lines: ProductionOrderImportLine[];
+}
+
+type ProductionOrderImportErrors = {
+  400: Json<components['schemas']['ErrorResponse']>;
+  401: Json<components['schemas']['ErrorResponse']>;
+  403: Json<components['schemas']['ErrorResponse']>;
+};
+
+export interface ProductionOrderImportPaths {
+  '/planning/production-order-imports:validate': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      NoParameters,
+      { content: { 'application/json': ProductionOrderImport } },
+      ProductionOrderImportErrors & { 200: Json<ProductionOrderImportResult> }
+    >;
+  };
+  '/planning/production-order-imports': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      { query?: never; header: IdemHeader; path?: never; cookie?: never },
+      { content: { 'application/json': ProductionOrderImport } },
+      ProductionOrderImportErrors & {
+        200: Json<ProductionOrderImportResult>;
+        409: Json<components['schemas']['ErrorResponse']>;
+      }
+    >;
+  };
+}
+
 export type ApiPaths = Omit<
   paths,
   keyof ForwardPaths | keyof PlanningPaths | keyof MaterialPaths | keyof ManualInspectionPaths
@@ -1431,6 +1497,7 @@ export type ApiPaths = Omit<
   StockDirectRegistrationPaths &
   StockDirectRegistrationBatchPaths &
   MaterialInputCheckPaths &
+  ProductionOrderImportPaths &
   ManualInspectionPaths;
 
 type StockDirectRegistrationSchemas = StockDirectRegistrationComponents['schemas'];

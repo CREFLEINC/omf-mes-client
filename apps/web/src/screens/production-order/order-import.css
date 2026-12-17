@@ -1,0 +1,72 @@
+dialog.order-import-dialog {
+  width: min(76rem, calc(100vw - var(--space-8)));
+  max-width: min(76rem, calc(100vw - var(--space-8)));
+}
+
+.order-import-body {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.order-import-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+}
+
+.order-import-controls > .field-cell {
+  min-width: 14rem;
+}
+
+.order-import-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-right: auto;
+}
+
+.order-import-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.order-import-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.order-import-summary {
+  margin: 0;
+}
+
+.order-import-search {
+  width: 20rem;
+  max-width: 100%;
+}
+
+.order-import-table {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: min(52vh, 30rem);
+}
+
+.order-import-result[data-tone='error'] {
+  color: var(--semantic-error-text);
+}
+
+.order-import-result[data-tone='ok'],
+.order-import-result[data-tone='done'] {
+  color: var(--semantic-success-text);
+}
+
+.order-import-confirm {
+  display: grid;
+  gap: var(--space-3);
+}
