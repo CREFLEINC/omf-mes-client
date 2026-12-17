@@ -29,6 +29,27 @@
   border-top: 1px solid var(--outline);
 }
 
+.erp-wo-plan-workspace
+  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
+  > tbody.erp-wo-week-line
+  > tr:not(:last-child)
+  > :is(td:not([rowspan]), th.erp-wo-week-shift) {
+  border-bottom: none;
+}
+
+.erp-wo-plan-workspace
+  .erp-wo-week-table.is-sheet.is-sheet.is-sheet
+  > tbody.erp-wo-week-line
+  > tr
+  + tr
+  > :is(td, th.erp-wo-week-shift) {
+  border-top: none;
+  background-image: repeating-linear-gradient(to right, var(--outline) 0 4px, transparent 4px 10px);
+  background-position: left top;
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+}
+
 .erp-wo-plan-workspace .erp-wo-week-table.is-sheet.is-sheet.is-sheet > tfoot > tr > * {
   border-top: 1px solid var(--outline);
 }
