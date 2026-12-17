@@ -1,21 +1,23 @@
 import { encodeQr } from '@omf-mes/ui';
 import { useMemo } from 'react';
 
-import { lineHeight, type LabelSheet } from './sheet';
+import { lineHeight, type AnySheet } from './sheet';
 
-const STRONG = new Set(['itemCode', 'qty', 'aliasName']);
+const STRONG = new Set(['itemCode', 'qty', 'qtyUnit', 'aliasName']);
 
 export const SheetPreview = ({
   sheet,
   label,
   className,
 }: {
-  sheet: LabelSheet;
+  sheet: AnySheet;
   label: string;
   className?: string;
 }) => {
-  const qr = useMemo(() => encodeQr(sheet.qr.content), [sheet.qr.content]);
-  const cell = sheet.qr.side / qr.size;
+  const content = sheet.qr?.content ?? null;
+  const qr = useMemo(() => (content === null ? null : encodeQr(content)), [content]);
+  const origin = sheet.qr ?? { x: 0, y: 0, side: 0 };
+  const cell = qr === null ? 0 : origin.side / qr.size;
 
   return (
     <svg
@@ -36,13 +38,13 @@ export const SheetPreview = ({
         />
       ))}
       <g fill="#000">
-        {qr.modules.flatMap((row, y) =>
+        {(qr?.modules ?? []).flatMap((row, y) =>
           row.map((isDark, x) =>
             isDark ? (
               <rect
                 key={`${String(x)}-${String(y)}`}
-                x={sheet.qr.x + x * cell}
-                y={sheet.qr.y + y * cell}
+                x={origin.x + x * cell}
+                y={origin.y + y * cell}
                 width={cell + 0.3}
                 height={cell + 0.3}
               />

@@ -4,8 +4,10 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { isSmallLabelPaper, type RemainingSheetFields } from '../../patterns/label/remaining-sheet';
+import type { LabelPaperSize } from '../../patterns/label/sheet';
 import type { MaterialLotLabelLot } from '../../patterns/material-lot-label-print';
-import { plantToday } from '../../patterns/plant-time';
+import { formatPlantDateTime, plantToday } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 
 export type SplitMaterialLot = components['schemas']['SplitMaterialLot'];
@@ -175,6 +177,25 @@ export const matchesSplitLot = (lot: SplitMaterialLot, query: string): boolean =
     lot.item.itemName,
   ].some((value) => value.toLocaleLowerCase('en-US').includes(needle));
 };
+
+export const usesRemainingSheet = (
+  lot: SplitMaterialLot,
+  paper: LabelPaperSize | null,
+): paper is LabelPaperSize => isRemainingParent(lot) && isSmallLabelPaper(paper);
+
+export const toRemainingFields = (
+  lot: SplitMaterialLot,
+  issueSeq: number,
+  lotNo: string = lot.lotNo,
+  now: Date = new Date(),
+): RemainingSheetFields => ({
+  itemCode: lot.item.itemCode,
+  lotNo,
+  qty: lot.qty,
+  uomCode: lot.uomCode,
+  issuedAt: formatPlantDateTime(now.toISOString())?.slice(5) ?? null,
+  issueSeq,
+});
 
 export const toLabelLot = (lot: SplitMaterialLot): MaterialLotLabelLot => ({
   itemCode: lot.item.itemCode,

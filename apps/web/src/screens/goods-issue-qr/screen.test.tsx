@@ -179,11 +179,20 @@ const render = (
   return { sent };
 };
 
-const shellPrints = (fail = false) => {
+const shellPrints = (fail = false, paper?: { widthMm: number; heightMm: number }) => {
   window.pop = {
     rendition: {
       save: () => (fail ? Promise.reject(new Error('용지 없음')) : Promise.resolve('/tmp/x.tspl')),
     },
+    ...(paper === undefined
+      ? {}
+      : {
+          labelMedia: {
+            read: () => Promise.resolve({ media: paper }),
+            save: () => Promise.resolve({ media: paper }),
+            calibrate: () => Promise.resolve(),
+          },
+        }),
   } as unknown as typeof window.pop;
 };
 
@@ -482,5 +491,32 @@ describe('P-01-02 체크박스', () => {
     expect(checkbox(NEW.lotNo).getAttribute('aria-checked')).toBe('false');
     expect(checkbox(REMAIN.lotNo).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('button', { name: t.bar.print(1) })).toBeTruthy();
+  });
+
+  it('50×30 라벨지에서 남은 원래 LOT 을 찍으면 미리보기가 잔량 판이고, LOT 라벨 옆에 붙이라고 알린다', async () => {
+    shellPrints(false, { widthMm: 50, heightMm: 30 });
+    const user = userEvent.setup();
+    const REMAIN = splitLot({
+      rowKind: 'REMAINING_PARENT',
+      lotId: 7100,
+      lotNo: 'SYN-ITEM-A|1000|261117|100330|0001',
+      qty: 700,
+      parentLot: null,
+      destination: null,
+      splitAt: NEW.splitAt,
+      labelIssue: { ...PRINTED_ISSUE, lastIssuedAt: '2026-11-10T00:00:00Z' },
+    });
+    render({ unprinted: [REMAIN] });
+
+    await user.click(await screen.findByRole('checkbox', { name: t.table.choose(REMAIN.lotNo) }));
+    await user.click(screen.getByRole('button', { name: t.bar.print(1) }));
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('REMAINING QTY')).toBeTruthy();
+    expect(within(dialog).getByText('700')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: t.preview.print(1) }));
+
+    expect(
+      await screen.findByText(t.result.printed(1) + t.result.remainingBesideHint(1)),
+    ).toBeTruthy();
   });
 });

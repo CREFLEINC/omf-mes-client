@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  REMAINING_TITLE,
+  buildRemainingLabelBytes,
+  isSmallLabelPaper,
+  layoutRemainingSheet,
+  type RemainingSheetFields,
+} from './remaining-sheet';
+import {
+  LabelOverflowError,
+  PAPER_100X100,
+  PAPER_100X50,
+  PAPER_50X30,
+  lineHeight,
+  safeAreaOf,
+} from './sheet';
+
+const NORMAL: RemainingSheetFields = {
+  itemCode: 'SYN0303-00001',
+  lotNo: 'SYN0303-00001|1000|261215|100330|0001',
+  qty: 625,
+  uomCode: 'KG',
+  issuedAt: '12-17 14:32',
+  issueSeq: 2,
+};
+
+const LONG: RemainingSheetFields = {
+  itemCode: 'SYN0509-00054',
+  lotNo: 'SYN0509-00054|12500|261215|100330|0012-S1',
+  qty: 8750,
+  uomCode: 'EA',
+  issuedAt: '12-17 14:32',
+  issueSeq: 13,
+};
+
+const FRACTION: RemainingSheetFields = { ...NORMAL, qty: 612.375, issueSeq: 3 };
+
+const latin1 = (bytes: Uint8Array): string =>
+  Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
+
+const pointOf = (fields: RemainingSheetFields, field: string): number =>
+  layoutRemainingSheet(fields).texts.find((text) => text.field === field)?.point ?? 0;
+
+describe('잔량 라벨 50×30 판', () => {
+  it.each([
+    ['보통 값', NORMAL],
+    ['40자 LOT 번호', LONG],
+    ['소수 수량', FRACTION],
+  ])('%s 은 인쇄 영역 안에 겹치지 않고 든다', (_name, fields) => {
+    const sheet = layoutRemainingSheet(fields);
+    const area = safeAreaOf(PAPER_50X30);
+
+    expect(sheet.overflow).toEqual([]);
+    for (const text of sheet.texts) {
+      expect(text.x).toBeGreaterThanOrEqual(area.left);
+      expect(text.x + text.width).toBeLessThanOrEqual(area.right);
+      expect(text.y).toBeGreaterThanOrEqual(area.top);
+      expect(text.y + lineHeight(text.point)).toBeLessThanOrEqual(area.bottom);
+    }
+
+    const boxes = sheet.texts.map((text) => ({
+      field: text.field,
+      left: text.x,
+      right: text.x + text.width,
+      top: text.y,
+      bottom: text.y + lineHeight(text.point),
+    }));
+    for (const [index, one] of boxes.entries())
+      for (const other of boxes.slice(index + 1)) {
+        const apart =
+          one.right <= other.left ||
+          other.right <= one.left ||
+          one.bottom <= other.top ||
+          other.bottom <= one.top;
+
+        expect(apart, `${one.field} · ${other.field}`).toBe(true);
+      }
+  });
+
+  it('수량을 가장 크게, LOT 번호를 가장 작게 찍고 QR 은 찍지 않는다', () => {
+    const sheet = layoutRemainingSheet(NORMAL);
+    const points = sheet.texts.map((text) => text.point);
+
+    expect(pointOf(NORMAL, 'qty')).toBe(Math.max(...points));
+    expect(pointOf(NORMAL, 'qty')).toBeGreaterThanOrEqual(27);
+    expect(pointOf(NORMAL, 'lotNo')).toBe(Math.min(...points));
+    expect(sheet.qr).toBeNull();
+
+    const commands = latin1(buildRemainingLabelBytes(NORMAL));
+
+    expect(commands).toContain('SIZE 50 mm,30 mm');
+    expect(commands).toContain(`"${REMAINING_TITLE}"`);
+    expect(commands).toContain('"625"');
+    expect(commands).toContain('"KG"');
+    expect(commands).toContain('"SYN0303-00001"');
+    expect(commands).toContain('"12-17 14:32"');
+    expect(commands).toContain('"#2"');
+    expect(commands).toContain(`"${NORMAL.lotNo}"`);
+    expect(commands).not.toContain('QRCODE');
+  });
+
+  it('자릿수가 많으면 수량 글자를 줄여 한 줄에 넣는다', () => {
+    const wide = { ...NORMAL, qty: 1234567.125 };
+
+    expect(layoutRemainingSheet(wide).overflow).toEqual([]);
+    expect(pointOf(wide, 'qty')).toBeLessThan(pointOf(NORMAL, 'qty'));
+  });
+
+  it('단위나 발행 일시가 없으면 그 글자를 빼고 찍는다', () => {
+    const sheet = layoutRemainingSheet({ ...NORMAL, uomCode: null, issuedAt: null });
+
+    expect(sheet.overflow).toEqual([]);
+    expect(sheet.texts.map((text) => text.field)).toEqual([
+      'lotNo',
+      'title',
+      'issueSeq',
+      'itemCode',
+      'qty',
+    ]);
+  });
+
+  it('LOT 번호가 한 줄에 안 들면 인쇄하지 않는다', () => {
+    const fields = { ...NORMAL, lotNo: `${NORMAL.lotNo}-S1-S1-S1-S1-S1-S1` };
+
+    expect(layoutRemainingSheet(fields).overflow).toEqual(['식별번호가 한 줄에 안 듦']);
+    expect(() => buildRemainingLabelBytes(fields)).toThrow(LabelOverflowError);
+  });
+
+  it('가로 90mm 미만 라벨지에서만 작은 판을 쓴다', () => {
+    expect(isSmallLabelPaper(PAPER_50X30)).toBe(true);
+    expect(isSmallLabelPaper({ widthMm: 80, heightMm: 40 })).toBe(true);
+    expect(isSmallLabelPaper(PAPER_100X50)).toBe(false);
+    expect(isSmallLabelPaper(PAPER_100X100)).toBe(false);
+    expect(isSmallLabelPaper(null)).toBe(false);
+  });
+});

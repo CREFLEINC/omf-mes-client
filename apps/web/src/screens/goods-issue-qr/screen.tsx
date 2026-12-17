@@ -29,6 +29,8 @@ import {
 } from '../../patterns/pop-uniform';
 import { formatBaseQty, formatQty } from '../../patterns/package-qty';
 import { useLabelPaper } from '../../patterns/label/label-paper';
+import { layoutRemainingSheet } from '../../patterns/label/remaining-sheet';
+import { SheetPreview } from '../../patterns/label/sheet-preview';
 import { materialLotLabelFieldsOf } from '../../patterns/material-lot-label-print';
 import { terminalPrinterName } from '../../patterns/pop-printer-choice';
 import { LabelPreview } from '../pop-material-lot-label/label-preview';
@@ -58,6 +60,8 @@ import {
   siblingIds,
   sortForPrint,
   toLabelLot,
+  toRemainingFields,
+  usesRemainingSheet,
   useSplitMaterialLots,
   type LabelState,
   type PrintedPeriod,
@@ -273,12 +277,19 @@ export const GoodsIssueQrScreen = () => {
       (each) =>
         each.outcome === 'printed' &&
         lots.some((lot) => lot.lotId === each.lotId && isRemainingParent(lot)),
-    ).length;
+    );
+    const besideCount = remainingPrinted.filter((each) => each.isRemainingSheet === true).length;
+    const replaceCount = remainingPrinted.length - besideCount;
     const result = toResultView(results, isReprint);
-    const view =
-      remainingPrinted > 0 && !isReprint
-        ? { ...result, text: result.text + t.result.remainingHint(remainingPrinted) }
-        : result;
+    const view = isReprint
+      ? result
+      : {
+          ...result,
+          text:
+            result.text +
+            (replaceCount > 0 ? t.result.remainingHint(replaceCount) : '') +
+            (besideCount > 0 ? t.result.remainingBesideHint(besideCount) : ''),
+        };
 
     if (view.tone === 'ok' && !isReprint) setPrintedNote(view.text);
     else {
@@ -879,11 +890,19 @@ const PreviewDialog = ({
       <div className="giq-preview">
         <figure className="giq-label">
           <b>{isRemainingParent(lot) ? t.preview.kindRemaining : t.preview.kind}</b>
-          <LabelPreview
-            fields={materialLotLabelFieldsOf(label, nextIssueSeq(lot))}
-            paper={paper}
-            className="giq-label-svg"
-          />
+          {usesRemainingSheet(lot, paper) ? (
+            <SheetPreview
+              sheet={layoutRemainingSheet(toRemainingFields(lot, nextIssueSeq(lot)), paper)}
+              label={lot.lotNo}
+              className="giq-label-svg"
+            />
+          ) : (
+            <LabelPreview
+              fields={materialLotLabelFieldsOf(label, nextIssueSeq(lot))}
+              paper={paper}
+              className="giq-label-svg"
+            />
+          )}
           {isReprint || isServerReasoned(lot) ? (
             <span className="giq-label-reissue">
               {isServerReasoned(lot)

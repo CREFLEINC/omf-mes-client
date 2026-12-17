@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { buildRemainingLabelBytes } from '../../patterns/label/remaining-sheet';
 import {
   createMaterialLotLabelIssue,
   drawMaterialLotLabel,
@@ -12,7 +13,14 @@ import {
 import { renditionShell } from '../../patterns/pop-print';
 import { toApiError } from '../../patterns/request';
 import { serverReasonOf } from '../../patterns/server-reason';
-import { needsReissueReason, splitLotKeys, toLabelLot, type SplitMaterialLot } from './split-lots';
+import {
+  needsReissueReason,
+  splitLotKeys,
+  toLabelLot,
+  toRemainingFields,
+  usesRemainingSheet,
+  type SplitMaterialLot,
+} from './split-lots';
 
 export type SplitPrintOutcome =
   'printed' | 'printFailed' | 'issueFailed' | 'issueForbidden' | 'notSent';
@@ -21,6 +29,7 @@ export interface SplitPrintResult {
   lotId: number;
   outcome: SplitPrintOutcome;
   message: string | null;
+  isRemainingSheet?: boolean;
 }
 
 export interface SplitPrintOptions {
@@ -115,9 +124,20 @@ const printOne = async (
     };
   }
 
+  let isRemainingSheet = false;
   const failureReason = await printMaterialLotLabel(
     renditionShell(),
-    (paper) => drawMaterialLotLabel({ lot: toLabelLot(lot), issue }, paper),
+    (paper) => {
+      if (!usesRemainingSheet(lot, paper))
+        return drawMaterialLotLabel({ lot: toLabelLot(lot), issue }, paper);
+
+      isRemainingSheet = true;
+
+      return buildRemainingLabelBytes(
+        toRemainingFields(lot, issue.issueSeq, issue.lotNo ?? lot.lotNo),
+        paper,
+      );
+    },
     `lot-${String(issue.documentIssueLogId)}`,
     options.shellPrinterName,
   );
@@ -127,6 +147,11 @@ const printOne = async (
   } catch {}
 
   return failureReason === null
-    ? { lotId: lot.lotId, outcome: 'printed', message: null }
+    ? {
+        lotId: lot.lotId,
+        outcome: 'printed',
+        message: null,
+        ...(isRemainingSheet ? { isRemainingSheet } : {}),
+      }
     : { lotId: lot.lotId, outcome: 'printFailed', message: failureReason };
 };

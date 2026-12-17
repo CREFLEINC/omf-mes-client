@@ -61,7 +61,10 @@ const mount = (options: { issueStatus?: number } = {}) => {
   return { ...view, sent };
 };
 
-const withShell = (save: (bytes: Uint8Array) => Promise<string>) => {
+const withShell = (
+  save: (bytes: Uint8Array) => Promise<string>,
+  paper?: { widthMm: number; heightMm: number },
+) => {
   const calls: Uint8Array[] = [];
 
   window.pop = {
@@ -72,6 +75,15 @@ const withShell = (save: (bytes: Uint8Array) => Promise<string>) => {
         return save(bytes);
       },
     },
+    ...(paper === undefined
+      ? {}
+      : {
+          labelMedia: {
+            read: () => Promise.resolve({ media: paper }),
+            save: () => Promise.resolve({ media: paper }),
+            calibrate: () => Promise.resolve(),
+          },
+        }),
   } as unknown as typeof window.pop;
 
   return calls;
@@ -163,6 +175,59 @@ describe('useSplitLabelPrint', () => {
 
     expect(results.map((each) => each.outcome)).toEqual(['issueForbidden', 'notSent']);
     expect(sent.issues).toHaveLength(1);
+  });
+
+  it('50×30 라벨지에서 남은 원래 LOT 은 QR 없는 잔량 판으로 찍고, 분할 LOT 은 자재 LOT 판 그대로 보낸다', async () => {
+    const shell = withShell(() => Promise.resolve('/tmp/x.tspl'), { widthMm: 50, heightMm: 30 });
+    const { result } = mount();
+    const remain = splitLot({
+      rowKind: 'REMAINING_PARENT',
+      lotId: 7100,
+      lotNo: 'SYN-ITEM-A|1000|261117|100330|0001',
+      qty: 700,
+      parentLot: null,
+    });
+    let results: SplitPrintResult[] = [];
+
+    await act(async () => {
+      results = await result.current.run([remain], OPTIONS);
+    });
+
+    expect(results).toEqual([
+      { lotId: 7100, outcome: 'printed', message: null, isRemainingSheet: true },
+    ]);
+    const text = latin1(shell[0] ?? new Uint8Array());
+    expect(text).toContain('SIZE 50 mm,30 mm');
+    expect(text).toContain('"REMAINING QTY"');
+    expect(text).toContain('"700"');
+    expect(text).toContain('"SYN-ITEM-A|1000|261117|100330|0001"');
+    expect(text).not.toContain('QRCODE');
+
+    await act(async () => {
+      results = await result.current.run([splitLot()], OPTIONS);
+    });
+
+    expect(results[0]?.isRemainingSheet).toBeUndefined();
+    expect(results[0]?.outcome).toBe('printFailed');
+  });
+
+  it('100×50 라벨지에서는 남은 원래 LOT 도 자재 LOT 판으로 찍는다', async () => {
+    const shell = withShell(() => Promise.resolve('/tmp/x.tspl'), { widthMm: 100, heightMm: 50 });
+    const { result } = mount();
+    let results: SplitPrintResult[] = [];
+
+    await act(async () => {
+      results = await result.current.run(
+        [splitLot({ rowKind: 'REMAINING_PARENT', lotId: 7100, qty: 700, parentLot: null })],
+        OPTIONS,
+      );
+    });
+
+    expect(results).toEqual([{ lotId: 7100, outcome: 'printed', message: null }]);
+    const text = latin1(shell[0] ?? new Uint8Array());
+    expect(text).toContain('SIZE 100 mm,50 mm');
+    expect(text).toContain('QRCODE');
+    expect(text).not.toContain('REMAINING QTY');
   });
 
   it('⛔ 사번을 모르면 아무것도 부르지 않는다', async () => {
