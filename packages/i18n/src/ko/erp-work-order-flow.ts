@@ -130,7 +130,7 @@ export const erpWorkOrderFlow = {
     lines: 'ERP W/O 줄',
     reading: '엑셀을 읽는 중',
     summary: (read: number, chosen: number): string =>
-      `읽은 줄 ${read.toLocaleString('ko-KR')} · 선택 ${chosen.toLocaleString('ko-KR')}`,
+      `읽은 줄 ${read.toLocaleString('ko-KR')}건, 선택 ${chosen.toLocaleString('ko-KR')}건`,
     columns: {
       rowNo: '행',
       productionOrderNo: 'ERP W/O 번호',

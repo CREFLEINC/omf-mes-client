@@ -113,8 +113,36 @@ describe('ERP W/O 엑셀 읽기', () => {
   it('「공정」이 두 번 나오면 값이 있는 앞쪽 열을 쓴다', async () => {
     const workbook = new ExcelJS.Workbook();
     const sheet = erpSheet(workbook);
-    sheet.getRow(11).values = ['', 'PD-1', 'ITEM-A', '', 1, 0, 1, '', 'EA', 'Release', '010', 'Y', '020'];
-    sheet.getRow(12).values = ['', 'PD-2', 'ITEM-A', '', 1, 0, 1, '', 'EA', 'Release', '', 'Y', '030'];
+    sheet.getRow(11).values = [
+      '',
+      'PD-1',
+      'ITEM-A',
+      '',
+      1,
+      0,
+      1,
+      '',
+      'EA',
+      'Release',
+      '010',
+      'Y',
+      '020',
+    ];
+    sheet.getRow(12).values = [
+      '',
+      'PD-2',
+      'ITEM-A',
+      '',
+      1,
+      0,
+      1,
+      '',
+      'EA',
+      'Release',
+      '',
+      'Y',
+      '030',
+    ];
 
     const rows = readImportSheet(await reload(workbook))?.rows ?? [];
 
@@ -124,7 +152,17 @@ describe('ERP W/O 엑셀 읽기', () => {
   it('읽지 못한 수량 · 날짜는 그 칸을 표시하고, 번호와 품목이 모두 빈 줄은 건너뛴다', async () => {
     const workbook = new ExcelJS.Workbook();
     const sheet = erpSheet(workbook);
-    sheet.getRow(11).values = ['7월 13일', 'PD-1', 'ITEM-A', '', '백 개', 0, '', '2026-02-30', 'EA'];
+    sheet.getRow(11).values = [
+      '7월 13일',
+      'PD-1',
+      'ITEM-A',
+      '',
+      '백 개',
+      0,
+      '',
+      '2026-02-30',
+      'EA',
+    ];
     sheet.getRow(12).values = ['', '', '', '합계', 87];
     sheet.getRow(13).values = ['', 'PD-2', '', '', 5];
 

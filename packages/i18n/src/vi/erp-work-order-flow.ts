@@ -125,7 +125,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
     lines: 'Dòng ERP W/O',
     reading: 'Đang đọc Excel',
     summary: (read: number, chosen: number): string =>
-      `Đã đọc ${read.toLocaleString('vi-VN')} dòng · Đã chọn ${chosen.toLocaleString('vi-VN')}`,
+      `Đã đọc ${read.toLocaleString('vi-VN')} dòng, đã chọn ${chosen.toLocaleString('vi-VN')} dòng`,
     columns: {
       rowNo: 'Dòng',
       productionOrderNo: 'Số ERP W/O',

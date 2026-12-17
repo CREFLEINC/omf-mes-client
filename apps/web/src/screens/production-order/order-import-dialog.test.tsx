@@ -109,7 +109,7 @@ const upload = async (user: ReturnType<typeof userEvent.setup>, file: File): Pro
 
 const chooseWarehouse = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.click(screen.getByRole('combobox', { name: '입고 창고' }));
-  await user.click(await screen.findByRole('option', { name: '제품 창고 (WH40)' }));
+  await user.click(await screen.findByRole('option', { name: 'WH40 제품 창고' }));
 };
 
 it('엑셀을 읽어 줄을 보여 주고, 고른 줄만 입고 창고와 함께 검사한다', async () => {
@@ -146,13 +146,13 @@ it('엑셀을 읽어 줄을 보여 주고, 고른 줄만 입고 창고와 함께
 
   const table = await screen.findByRole('table', { name: 'ERP W/O 줄' });
   expect(within(table).getAllByRole('row')).toHaveLength(4);
-  expect(screen.getByRole('status')).toHaveTextContent('읽은 줄 3 · 선택 0');
+  expect(screen.getByRole('status')).toHaveTextContent('읽은 줄 3건, 선택 0건');
   expect(screen.getByRole('button', { name: '검사' })).toBeDisabled();
   expect(screen.getByText('등록할 줄을 선택하세요.')).toBeVisible();
 
   await user.click(screen.getByRole('checkbox', { name: 'PD-0002 선택' }));
   expect(screen.getByText('입고 창고를 선택하세요.')).toBeVisible();
-  expect(screen.queryByRole('option', { name: '생산 창고 (WH21)' })).toBeNull();
+  expect(screen.queryByRole('option', { name: 'WH21 생산 창고' })).toBeNull();
   await chooseWarehouse(user);
   await user.click(screen.getByRole('button', { name: '검사' }));
 
@@ -210,7 +210,7 @@ it('검색으로 줄을 좁혀 모두 고르고, 확인 창을 거쳐 등록한 
   await user.type(screen.getByRole('searchbox', { name: 'ERP W/O 줄 검색' }), 'item-b');
   expect(screen.queryByRole('checkbox', { name: 'PD-0001 선택' })).toBeNull();
   await user.click(screen.getByRole('checkbox', { name: '보이는 줄 모두 선택' }));
-  expect(screen.getByRole('status')).toHaveTextContent('읽은 줄 3 · 선택 2');
+  expect(screen.getByRole('status')).toHaveTextContent('읽은 줄 3건, 선택 2건');
   await chooseWarehouse(user);
 
   await user.click(screen.getByRole('button', { name: '등록' }));
@@ -234,7 +234,7 @@ it('검색으로 줄을 좁혀 모두 고르고, 확인 창을 거쳐 등록한 
   expect(screen.getByText('없는 품목입니다.')).toBeVisible();
   expect(screen.getByRole('checkbox', { name: 'PD-0002 선택' })).toBeDisabled();
   expect(screen.getByRole('checkbox', { name: 'PD-0003 선택' })).toBeChecked();
-  expect(screen.getByRole('status')).toHaveTextContent('읽은 줄 3 · 선택 1');
+  expect(screen.getByRole('status')).toHaveTextContent('읽은 줄 3건, 선택 1건');
   await waitFor(() => expect(queryClient.getQueryState(worklistKey)?.isInvalidated).toBe(true));
 });
 

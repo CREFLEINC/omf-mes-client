@@ -21,7 +21,9 @@ export const useImportWarehouses = (
     queryKey: ['production-order-import', 'warehouses', plantId],
     enabled: plantId !== undefined,
     queryFn: () =>
-      runRequest(() => client.GET('/mdm/warehouses', { params: { query: { plantId, size: 100 } } })),
+      runRequest(() =>
+        client.GET('/mdm/warehouses', { params: { query: { plantId, size: 100 } } }),
+      ),
     select: (data) =>
       data.items
         .filter(
@@ -33,7 +35,7 @@ export const useImportWarehouses = (
         )
         .map((row) => ({
           value: row.warehouseCode,
-          label: `${row.warehouseName} (${row.warehouseCode})`,
+          label: `${row.warehouseCode} ${row.warehouseName}`,
         })),
   });
 };

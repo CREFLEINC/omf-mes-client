@@ -265,9 +265,7 @@ export const OrderImportDialog = ({
       <Checkbox
         aria-label={t.checkAll}
         checked={allShownChecked}
-        indeterminate={
-          !allShownChecked && shownChoosable.some((rowNo) => checked.includes(rowNo))
-        }
+        indeterminate={!allShownChecked && shownChoosable.some((rowNo) => checked.includes(rowNo))}
         disabled={busy || shownChoosable.length === 0}
         onChange={() => {
           setChecked(
@@ -332,14 +330,14 @@ export const OrderImportDialog = ({
     {
       key: 'plannedStartDate',
       header: t.columns.plannedStartDate,
-      width: '96px',
+      width: '108px',
       align: 'center',
       render: (row) => row.values.plannedStartDate,
     },
     {
       key: 'dueDate',
       header: t.columns.dueDate,
-      width: '96px',
+      width: '108px',
       align: 'center',
       render: (row) => row.values.dueDate,
     },
@@ -443,9 +441,12 @@ export const OrderImportDialog = ({
           </div>
           {plants.length > 1 && (
             <div className="field-cell">
-              <label className="field-label" htmlFor={`${fieldId}-plant`}>
-                {t.plant}
-              </label>
+              <span className="field-label">
+                <label htmlFor={`${fieldId}-plant`}>{t.plant}</label>
+                <span className="required-mark" aria-hidden="true">
+                  {' *'}
+                </span>
+              </span>
               <Select
                 id={`${fieldId}-plant`}
                 value={chosenPlant}
@@ -460,9 +461,12 @@ export const OrderImportDialog = ({
             </div>
           )}
           <div className="field-cell">
-            <label className="field-label" htmlFor={`${fieldId}-warehouse`}>
-              {t.warehouse}
-            </label>
+            <span className="field-label">
+              <label htmlFor={`${fieldId}-warehouse`}>{t.warehouse}</label>
+              <span className="required-mark" aria-hidden="true">
+                {' *'}
+              </span>
+            </span>
             <Select
               id={`${fieldId}-warehouse`}
               value={storageLocationCode}
