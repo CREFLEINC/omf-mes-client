@@ -106,6 +106,31 @@ describe('검사 기준 도면 탭 추가·수정·제거 후 저장 (omf-all-ar
     ).toBeNull();
   });
 
+  it('도면을 누르면 팝업에 크게 띄우고, 넘긴 도면 차례가 상세와 같다', async () => {
+    const user = userEvent.setup();
+    const { fetch } = drawingServer([1, 2]);
+    renderWithProviders(<Harness isEditable={false} />, { fetch, session: null });
+    await screen.findByRole('img', { name: t.drawingAlt(1) });
+
+    await user.click(screen.getByRole('button', { name: t.drawingEnlarge }));
+    const dialog = await screen.findByRole('dialog', { name: t.rowDrawings });
+    expect(within(dialog).getByRole('img', { name: t.drawingAlt(1) })).toBeVisible();
+
+    await user.click(within(dialog).getByRole('button', { name: t.drawingNext }));
+    expect(within(dialog).getByRole('img', { name: t.drawingAlt(2) })).toBeVisible();
+
+    await user.click(within(dialog).getByRole('button', { name: messages.common.close }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('img', { name: t.drawingAlt(2) })).toBeVisible();
+  });
+
+  it('작성 중인 버전의 도면 칸에는 크게 보기 단추가 없다', async () => {
+    const { fetch } = drawingServer([1]);
+    renderWithProviders(<Harness isEditable />, { fetch, session: null });
+    await screen.findByRole('img', { name: t.drawingAlt(1) });
+    expect(screen.queryByRole('button', { name: t.drawingEnlarge })).toBeNull();
+  });
+
   it('추가는 [저장]을 눌러야 보낸다 — 그 전에는 화면에만 붙고, 저장 단추는 변경이 있어야 눌린다', async () => {
     const user = userEvent.setup();
     const { fetch, writes } = drawingServer([]);

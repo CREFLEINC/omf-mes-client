@@ -262,6 +262,7 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     drawingAlt: (index: number): string => `Bản vẽ ${String(index)}`,
     drawingPrev: 'Bản vẽ trước',
     drawingNext: 'Bản vẽ sau',
+    drawingEnlarge: 'Xem bản vẽ lớn',
     drawingAdd: 'Thêm bản vẽ',
     drawingRemove: 'Xóa bản vẽ',
     drawingRemoveOf: (index: number): string => `Xóa bản vẽ ${String(index)}`,

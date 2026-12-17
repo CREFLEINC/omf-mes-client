@@ -29356,7 +29356,7 @@ dialog.layout-editor-dialog .layout-editor-body {
   outline-offset: 2px;
 }
 
-.inspection-drawings-stage > img {
+.inspection-drawings-stage img {
   max-width: 100%;
   max-height: 100%;
   object-fit: contain;
@@ -29387,11 +29387,61 @@ dialog.layout-editor-dialog .layout-editor-body {
   overflow: hidden;
 }
 
-.inspection-standard-drawing-view .inspection-drawings-stage > img {
+.inspection-standard-drawing-view .inspection-drawings-stage img {
   display: block;
   width: 100%;
   height: auto;
   max-height: none;
+}
+
+.inspection-drawings-open {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+}
+
+.inspection-drawings-open:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.inspection-drawings-enlarge {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: inline-flex;
+  padding: var(--space-1);
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+}
+
+.inspection-standard-drawing-view .inspection-drawings-open {
+  display: block;
+  width: 100%;
+  max-height: none;
+}
+
+dialog.inspection-drawing-zoom-dialog {
+  width: min(96rem, calc(100vw - var(--space-8)));
+  max-width: min(96rem, calc(100vw - var(--space-8)));
+}
+
+.inspection-drawing-zoom .inspection-drawings-stage {
+  height: calc(100vh - 17rem);
+}
+
+.inspection-drawing-zoom .inspection-drawings-stage > img {
+  width: 100%;
+  height: 100%;
 }
 
 .inspection-drawings-dots {
