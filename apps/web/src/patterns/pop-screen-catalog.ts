@@ -237,14 +237,6 @@ export const POP_SCREENS: readonly PopScreen[] = [
       return messages.popInspectionHistory.title;
     },
   },
-  {
-    path: '/pop/lot-oqc',
-    code: 'P-04-11',
-    group: 'quality',
-    get name(): string {
-      return messages.popLotOqc.title;
-    },
-  },
 ];
 
 export const POP_ENTRY_SCREEN_PATH = '/pop/home';

@@ -70,9 +70,6 @@ export const missingRequiredCount = (
   rows.filter((row) => row.required && (drafts[row.key] ?? EMPTY_MEASUREMENT_DRAFT).judgment === '')
     .length;
 
-export const stockTotalOf = (lookup: LotOqcLookup): number =>
-  lookup.stocks.reduce((sum, stock) => sum + stock.qty, 0);
-
 export interface LotOqcDraft {
   judgment: LotOqcJudgmentCode;
   reasonCode: string | null;
@@ -97,16 +94,11 @@ export const toLotOqcBody = (lookup: LotOqcLookup, draft: LotOqcDraft): LotOqcIn
   };
 };
 
-export interface JudgedLot {
-  key: string;
-  itemName: string;
-  lotNo: string;
-  qty: number;
-  uomCode: string;
-  judgment: string;
+export interface PickedRequest {
+  inspectionRequestId: number;
+  inspectionRequestNo: string;
+  statusCode: string;
 }
 
-export const HISTORY_LIMIT = 50;
-
-export const withJudgedLot = (list: readonly JudgedLot[], next: JudgedLot): JudgedLot[] =>
-  [next, ...list].slice(0, HISTORY_LIMIT);
+export const requestToOpen = (requests: readonly PickedRequest[]): PickedRequest | null =>
+  requests.find((request) => request.statusCode !== 'COMPLETED') ?? requests[0] ?? null;

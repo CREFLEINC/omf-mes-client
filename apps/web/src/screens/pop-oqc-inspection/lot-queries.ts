@@ -4,7 +4,7 @@ import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { ApiRequestError, runRequest, toApiError } from '../../patterns/request';
-import type { LotOqcInspectionCreate, LotOqcInspectionResult, LotOqcLookup } from './model';
+import type { LotOqcInspectionCreate, LotOqcInspectionResult, LotOqcLookup } from './lot-model';
 
 const HTTP_NOT_FOUND = 404;
 

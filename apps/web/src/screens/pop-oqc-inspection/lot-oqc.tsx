@@ -1,4 +1,5 @@
 import { messages } from '@omf-mes/i18n';
+import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import {
@@ -10,7 +11,6 @@ import {
 import { flattenGroups } from '../../patterns/defect-code-groups';
 import { SaveErrorBanner } from '../../patterns/master';
 import { formatQty } from '../../patterns/package-qty';
-import { usePopIdentity } from '../../patterns/pop-identity';
 import { usePopOnline } from '../../patterns/pop-online';
 import { PopSelect } from '../../patterns/pop-select';
 import {
@@ -18,7 +18,6 @@ import {
   PuButton,
   PuChip,
   PuConfirm,
-  PuCols,
   PuEmpty,
   PuField,
   PuInput,
@@ -26,22 +25,20 @@ import {
   PuNote,
   PuRemoveButton,
   PuScanField,
-  PuScreen,
   PuSection,
-  PuStack,
   PuTiles,
   puCx,
   puToast,
 } from '../../patterns/pop-uniform';
 import { toApiError } from '../../patterns/request';
-import { useWorkerSession } from '../../patterns/worker-session';
 import {
   ShipmentMeasurementSection,
   useShipmentMeasurements,
 } from '../oqc-inspection/shipment-measurements';
 import { formatDateTime } from '../oqc-inspection/types';
 import { useReinspectionReasons } from '../parts-iqc-inspection/reinspection-reason-field';
-import { judgeOf, judgmentFromItems, judgmentTone } from '../pop-oqc-inspection/judgment';
+import { oqcInspectionKeys, useLotLookup } from '../oqc-inspection/queries';
+import { judgeOf, judgmentFromItems, judgmentTone } from './judgment';
 import {
   LOT_OQC_JUDGMENTS,
   REINSPECTION_REASON_REQUIRED,
@@ -51,17 +48,13 @@ import {
   missingRequiredCount,
   needsConfirm,
   needsReinspectionReason,
-  stockTotalOf,
+  requestToOpen,
   toLotOqcBody,
-  withJudgedLot,
-  type JudgedLot,
   type LotOqcJudgmentCode,
   type LotOqcLookup,
   judgmentCodeOf,
-} from './model';
-import { useLotOqcLookup, useSaveLotOqc } from './queries';
-
-import './uniform.css';
+} from './lot-model';
+import { useLotOqcLookup, useSaveLotOqc } from './lot-queries';
 
 const t = messages.popLotOqc;
 const judgmentNames = messages.oqcInspection.shipment.judgments;
@@ -116,26 +109,6 @@ const LotCard = ({ lookup }: { lookup: LotOqcLookup }) => {
     </div>
   );
 };
-
-const HistoryList = ({ list }: { list: readonly JudgedLot[] }) =>
-  list.length === 0 ? (
-    <PuEmpty icon="list" title={t.history.empty} />
-  ) : (
-    <ul className="plo-history" aria-label={t.history.section}>
-      {list.map((row) => (
-        <li key={row.key} className="plo-history__row">
-          <span className="plo-history__main">
-            <b>{row.itemName}</b>
-            <span className="plo-history__sub">
-              <span>{row.lotNo}</span>
-              <span>{`${formatQty(row.qty)} ${row.uomCode}`}</span>
-            </span>
-          </span>
-          <PuChip tone={judgmentTone(row.judgment)}>{judgmentName(row.judgment)}</PuChip>
-        </li>
-      ))}
-    </ul>
-  );
 
 const DefectRows = ({
   planVersionId,
@@ -210,13 +183,18 @@ const DefectRows = ({
   );
 };
 
-export const PopLotOqcScreen = () => {
-  const titleId = useId();
-  const reasonId = useId();
-  const identity = usePopIdentity();
-  const workerSession = useWorkerSession();
-  const workerNo = identity.workerNo?.trim() || workerSession?.worker.workerNo?.trim() || null;
+export const usePopLotOqc = ({
+  workerNo,
+  onScan,
+  onOpenRequest,
+}: {
+  workerNo: string | null;
+  onScan: () => void;
+  onOpenRequest: (inspectionRequestId: number) => void;
+}) => {
   const online = usePopOnline();
+  const queryClient = useQueryClient();
+  const findPicked = useLotLookup();
 
   const [lotNoDraft, setLotNoDraft] = useState('');
   const [lotNo, setLotNo] = useState<string | null>(null);
@@ -225,7 +203,6 @@ export const PopLotOqcScreen = () => {
   const [reason, setReason] = useState<string | null>(null);
   const [defectRows, setDefectRows] = useState<DefectRowDraft[]>([]);
   const [confirming, setConfirming] = useState(false);
-  const [history, setHistory] = useState<JudgedLot[]>([]);
   const [saved, setSaved] = useState<SavedNotice | null>(null);
   const scanRef = useRef<HTMLInputElement>(null);
 
@@ -254,7 +231,7 @@ export const PopLotOqcScreen = () => {
       autoJudgmentRef.current = false;
       setJudgment(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 항목 입력이 바뀐 때만 판정을 다시 정한다
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [measurements.drafts]);
   const itemForm = {
     ...measurements,
@@ -281,16 +258,6 @@ export const PopLotOqcScreen = () => {
 
   const save = useSaveLotOqc((result) => {
     if (lookup !== null) {
-      setHistory((list) =>
-        withJudgedLot(list, {
-          key: `${String(result.inspectionResultId)}`,
-          itemName: lookup.itemName,
-          lotNo: lookup.lotNo,
-          qty: stockTotalOf(lookup),
-          uomCode: lookup.uomCode,
-          judgment: result.overallJudgmentCode,
-        }),
-      );
       const savedJudgment = judgmentCodeOf(result.overallJudgmentCode);
       setSaved({
         judgment: savedJudgment,
@@ -302,6 +269,7 @@ export const PopLotOqcScreen = () => {
         savedJudgment === 'ACCEPTED' ? 'ok' : 'warn',
       );
     }
+    void queryClient.invalidateQueries({ queryKey: oqcInspectionKeys.queues() });
     clearEntry();
     setLotNoDraft('');
     setLotNo(null);
@@ -315,7 +283,7 @@ export const PopLotOqcScreen = () => {
     if (conflictBlocked !== null) void refetchLookup();
   }, [conflictBlocked, refetchLookup]);
 
-  const find = (raw: string): void => {
+  const reset = (raw: string): void => {
     const next = raw.trim();
     setLotNoDraft(next);
     setSaved(null);
@@ -325,9 +293,39 @@ export const PopLotOqcScreen = () => {
     setLotNo(next === '' ? null : next);
   };
 
+  const find = (raw: string): void => {
+    if (raw.trim() !== '') onScan();
+    reset(raw);
+  };
+
+  const close = (): void => {
+    if (lotNo === null && saved === null) return;
+    reset('');
+  };
+
   useEffect(() => {
     if (lotMissing) setLotNoDraft('');
   }, [lotMissing]);
+
+  const onOpenRequestRef = useRef(onOpenRequest);
+  onOpenRequestRef.current = onOpenRequest;
+  const pickedLotNo = lookup?.blockedCode === 'LOT_ALREADY_PICKED' ? lookup.lotNo : null;
+  useEffect(() => {
+    if (pickedLotNo === null) return;
+    let live = true;
+    void findPicked(pickedLotNo).then((result) => {
+      const request = result.kind === 'found' ? requestToOpen(result.scan.pickedRequests) : null;
+      if (!live || request === null) return;
+      puToast(t.scan.openedRequest(request.inspectionRequestNo));
+      setLotNoDraft('');
+      setLotNo(null);
+      onOpenRequestRef.current(request.inspectionRequestId);
+    });
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pickedLotNo, scanGen]);
 
   const missing = missingRequiredCount(measurements.rows, measurements.drafts);
   const defectIncomplete = judgment === 'REJECTED' && hasIncompleteDefectRow(defectRows);
@@ -374,8 +372,6 @@ export const PopLotOqcScreen = () => {
     else send();
   };
 
-  const hasInput = lotNoDraft !== '' || lotNo !== null;
-  const lastJudgmentCode = lookup?.lastJudgment?.judgmentCode ?? null;
   const saveError =
     save.error === null ||
     conflictBlocked !== null ||
@@ -383,163 +379,194 @@ export const PopLotOqcScreen = () => {
       ? null
       : save.error;
 
-  const lead = (
-    <p
-      className={puCx('plo-next', blockedReason === null && !busy && 'is-ready')}
-      aria-live="polite"
-    >
-      {busy ? t.bar.saving : (blockedReason ?? t.bar.ready)}
-    </p>
-  );
+  return {
+    active: lotNo !== null,
+    online,
+    busy,
+    canSave,
+    blockedReason,
+    lotNoDraft,
+    setLotNoDraft,
+    scanRef,
+    lotMissing,
+    lookupFailed: found.isError,
+    lookupLoading: found.isLoading,
+    lookup,
+    open,
+    planVersionId,
+    itemForm,
+    judgment,
+    pickJudgment: (code: LotOqcJudgmentCode) => {
+      autoJudgmentRef.current = false;
+      setJudgment(code);
+    },
+    needsReason,
+    reasons,
+    reason,
+    setReason,
+    defectRows,
+    setDefectRows,
+    saveCodes,
+    conflictBlocked,
+    saveError,
+    saved,
+    confirming,
+    cancelConfirm: () => {
+      setConfirming(false);
+    },
+    find,
+    close,
+    submit,
+    send,
+  };
+};
+
+export type PopLotOqcForm = ReturnType<typeof usePopLotOqc>;
+
+export const PopLotScan = ({ form, disabled }: { form: PopLotOqcForm; disabled: boolean }) => (
+  <>
+    <PuSection grow={false}>
+      <PuScanField
+        label={t.scan.label}
+        ariaLabel={t.scan.label}
+        value={form.lotNoDraft}
+        onChange={form.setLotNoDraft}
+        onSubmit={form.find}
+        done={form.lookup !== null}
+        autoFocus
+        disabled={!form.online || form.busy || disabled}
+        inputRef={form.scanRef}
+        error={
+          form.lotMissing ? t.scan.notFound : form.lookupFailed ? t.scan.loadFailed : undefined
+        }
+        manual={{ label: t.scan.label }}
+      />
+    </PuSection>
+    {form.saved === null ? null : (
+      <PuNote
+        tone={
+          form.saved.judgment === 'ACCEPTED'
+            ? 'ok'
+            : form.saved.judgment === 'HELD'
+              ? 'warn'
+              : 'bad'
+        }
+        live
+      >
+        <b>{t.saved[form.saved.judgment](form.saved.itemName)}</b>
+        {form.saved.nonconformanceNo === null ? null : (
+          <> {t.saved.nonconformance(form.saved.nonconformanceNo)}</>
+        )}
+      </PuNote>
+    )}
+  </>
+);
+
+export const PopLotOqcDetail = ({ form }: { form: PopLotOqcForm }) => {
+  const reasonId = useId();
+  const lookup = form.lookup;
+  const lastJudgmentCode = lookup?.lastJudgment?.judgmentCode ?? null;
+
+  if (lookup === null) {
+    return form.lookupLoading ? (
+      <PuNote>{t.bar.loading}</PuNote>
+    ) : (
+      <PuEmpty icon="box" title={t.lot.empty} />
+    );
+  }
 
   return (
-    <PuScreen
-      className="plo-screen"
-      labelledBy={titleId}
-      actionBar={
-        <PuActionBar label={t.title} lead={lead}>
-          <PuButton
-            icon="reset"
-            disabled={!hasInput || busy}
-            onClick={() => {
-              find('');
-            }}
-          >
-            {t.bar.reset}
-          </PuButton>
-          <PuButton variant="primary" disabled={!canSave} onClick={submit}>
-            {t.bar.submit}
-          </PuButton>
-        </PuActionBar>
-      }
-    >
-      <h1 id={titleId} className="visually-hidden">
-        {t.title}
-      </h1>
-      <PuCols variant="list" className="plo-cols">
-        <PuStack className="plo-left">
-          <PuSection grow={false}>
-            <PuScanField
-              label={t.scan.label}
-              ariaLabel={t.scan.label}
-              required
-              value={lotNoDraft}
-              onChange={setLotNoDraft}
-              onSubmit={find}
-              done={lookup !== null}
-              autoFocus
-              disabled={!online || busy}
-              inputRef={scanRef}
-              error={lotMissing ? t.scan.notFound : found.isError ? t.scan.loadFailed : undefined}
-              manual={{ label: t.scan.label }}
+    <div className="plo-entry__body">
+      <LotCard lookup={lookup} />
+      {!form.open ? null : (
+        <>
+          {form.conflictBlocked === null ? null : <PuNote tone="bad">{t.errors.changed}</PuNote>}
+          {form.itemForm.xrfPartCount === 0 ? null : <PuNote tone="warn">{t.bar.xrf}</PuNote>}
+          <div className="plo-entry__items">
+            <ShipmentMeasurementSection form={form.itemForm} locked={form.busy} />
+          </div>
+          <PuField label={t.entry.judgment} required>
+            <PuTiles
+              label={t.entry.judgment}
+              cols={3}
+              value={form.judgment}
+              disabled={form.busy}
+              options={LOT_OQC_JUDGMENTS.map((code) => ({
+                value: code,
+                label: judgmentName(code),
+                judge: judgeOf(code),
+              }))}
+              onChange={form.pickJudgment}
             />
-          </PuSection>
-          {saved === null ? null : (
-            <PuNote
-              tone={
-                saved.judgment === 'ACCEPTED' ? 'ok' : saved.judgment === 'HELD' ? 'warn' : 'bad'
-              }
-              live
+          </PuField>
+          {form.needsReason && lastJudgmentCode !== null ? (
+            <PuField
+              label={t.entry.reason}
+              required
+              htmlFor={reasonId}
+              aside={t.entry.reasonHelp(judgmentName(lastJudgmentCode))}
             >
-              <b>{t.saved[saved.judgment](saved.itemName)}</b>
-              {saved.nonconformanceNo === null ? null : (
-                <> {t.saved.nonconformance(saved.nonconformanceNo)}</>
-              )}
-            </PuNote>
-          )}
-          <PuSection title={t.lot.section} grow={false}>
-            {lookup === null ? (
-              <PuEmpty icon="box" title={t.lot.empty} />
-            ) : (
-              <LotCard lookup={lookup} />
-            )}
-          </PuSection>
-          <PuSection
-            title={t.history.section}
-            meta={history.length === 0 ? undefined : t.history.count(history.length)}
-            className="plo-history-card"
-          >
-            <HistoryList list={history} />
-          </PuSection>
-        </PuStack>
-
-        <PuSection title={t.entry.section} disabled={!open} className="plo-entry">
-          {!open ? (
-            <PuEmpty icon="list" title={lookup === null ? t.lot.empty : t.entry.empty} />
-          ) : (
-            <div className="plo-entry__body">
-              {conflictBlocked === null ? null : <PuNote tone="bad">{t.errors.changed}</PuNote>}
-              {measurements.xrfPartCount === 0 ? null : <PuNote tone="warn">{t.bar.xrf}</PuNote>}
-              <div className="plo-entry__items">
-                <ShipmentMeasurementSection form={itemForm} locked={busy} />
-              </div>
-              <PuField label={t.entry.judgment} required>
-                <PuTiles
-                  label={t.entry.judgment}
-                  cols={3}
-                  value={judgment}
-                  disabled={busy}
-                  options={LOT_OQC_JUDGMENTS.map((code) => ({
-                    value: code,
-                    label: judgmentName(code),
-                    judge: judgeOf(code),
-                  }))}
-                  onChange={(code) => {
-                    autoJudgmentRef.current = false;
-                    setJudgment(code);
-                  }}
-                />
-              </PuField>
-              {needsReason && lastJudgmentCode !== null ? (
-                <PuField
-                  label={t.entry.reason}
-                  required
-                  htmlFor={reasonId}
-                  aside={t.entry.reasonHelp(judgmentName(lastJudgmentCode))}
-                >
-                  <PopSelect
-                    id={reasonId}
-                    aria-label={t.entry.reason}
-                    placeholder={t.entry.reasonPlaceholder}
-                    options={reasons.data ?? []}
-                    value={reason}
-                    disabled={busy || reasons.data === undefined}
-                    invalid={reason === null}
-                    onChange={setReason}
-                  />
-                  {reasons.isError ? <PuNote tone="bad">{t.entry.reasonLoadFailed}</PuNote> : null}
-                  {saveCodes.includes(REINSPECTION_REASON_REQUIRED) ? (
-                    <PuNote tone="bad">{t.errors.reasonRequired}</PuNote>
-                  ) : null}
-                </PuField>
+              <PopSelect
+                id={reasonId}
+                aria-label={t.entry.reason}
+                placeholder={t.entry.reasonPlaceholder}
+                options={form.reasons.data ?? []}
+                value={form.reason}
+                disabled={form.busy || form.reasons.data === undefined}
+                invalid={form.reason === null}
+                onChange={form.setReason}
+              />
+              {form.reasons.isError ? <PuNote tone="bad">{t.entry.reasonLoadFailed}</PuNote> : null}
+              {form.saveCodes.includes(REINSPECTION_REASON_REQUIRED) ? (
+                <PuNote tone="bad">{t.errors.reasonRequired}</PuNote>
               ) : null}
-              {judgment === 'REJECTED' ? (
-                <DefectRows
-                  planVersionId={planVersionId}
-                  rows={defectRows}
-                  onChange={setDefectRows}
-                  disabled={busy}
-                />
-              ) : null}
-              <SaveErrorBanner error={saveError === null ? null : toApiError(saveError)} />
-            </div>
-          )}
-        </PuSection>
-      </PuCols>
-
-      {confirming && judgment !== null && (judgment === 'REJECTED' || judgment === 'HELD') ? (
-        <PuConfirm
-          title={t.confirm[judgment].title}
-          confirmLabel={t.confirm.submit}
-          busy={busy}
-          onConfirm={send}
-          onCancel={() => {
-            setConfirming(false);
-          }}
-        >
-          {t.confirm[judgment].body}
-        </PuConfirm>
-      ) : null}
-    </PuScreen>
+            </PuField>
+          ) : null}
+          {form.judgment === 'REJECTED' ? (
+            <DefectRows
+              planVersionId={form.planVersionId}
+              rows={form.defectRows}
+              onChange={form.setDefectRows}
+              disabled={form.busy}
+            />
+          ) : null}
+          <SaveErrorBanner error={form.saveError === null ? null : toApiError(form.saveError)} />
+        </>
+      )}
+    </div>
   );
 };
+
+export const PopLotOqcBar = ({ form }: { form: PopLotOqcForm }) => (
+  <PuActionBar
+    label={t.title}
+    lead={
+      <p
+        className={puCx('plo-next', form.blockedReason === null && !form.busy && 'is-ready')}
+        aria-live="polite"
+      >
+        {form.busy ? t.bar.saving : (form.blockedReason ?? t.bar.ready)}
+      </p>
+    }
+  >
+    <PuButton icon="reset" disabled={form.busy} onClick={form.close}>
+      {t.bar.reset}
+    </PuButton>
+    <PuButton variant="primary" disabled={!form.canSave} onClick={form.submit}>
+      {t.bar.submit}
+    </PuButton>
+  </PuActionBar>
+);
+
+export const PopLotOqcConfirm = ({ form }: { form: PopLotOqcForm }) =>
+  form.confirming && (form.judgment === 'REJECTED' || form.judgment === 'HELD') ? (
+    <PuConfirm
+      title={t.confirm[form.judgment].title}
+      confirmLabel={t.confirm.submit}
+      busy={form.busy}
+      onConfirm={form.send}
+      onCancel={form.cancelConfirm}
+    >
+      {t.confirm[form.judgment].body}
+    </PuConfirm>
+  ) : null;

@@ -6,9 +6,14 @@ import { describe, expect, it } from 'vitest';
 import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from '../../patterns/pop-identity';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
-import { codeValuesResponse, overallJudgmentCodeValues, pageOf } from '../oqc-inspection/fixtures';
-import type { LotOqcLookup } from './model';
-import { PopLotOqcScreen } from './screen';
+import {
+  codeValuesResponse,
+  overallJudgmentCodeValues,
+  pageOf,
+  queueItems,
+} from '../oqc-inspection/fixtures';
+import type { LotOqcLookup } from './lot-model';
+import { PopOqcInspectionScreen } from './screen';
 
 const t = messages.popLotOqc;
 const items = messages.pqcInspectionRegister.web.items;
@@ -80,10 +85,16 @@ interface Options {
   withItems?: boolean;
   withXrf?: boolean;
   saves?: (() => Response)[];
+  pickedRequests?: {
+    inspectionRequestId: number;
+    inspectionRequestNo: string;
+    statusCode: string;
+  }[];
 }
 
 const renderScreen = (options: Options = {}) => {
   const writes: Request[] = [];
+  const openedRequests: number[] = [];
   const lookups = [...(options.lookups ?? [LOOKUP])];
   let lastLookup: LotOqcLookup | null = lookups[0] ?? null;
 
@@ -108,6 +119,20 @@ const renderScreen = (options: Options = {}) => {
       writes.push(request.clone());
       const next = options.saves?.shift();
       return next?.() ?? jsonResponse(savedResult('ACCEPTED'), { status: 201 });
+    }
+    if (path.startsWith('/quality/oqc-lots/')) {
+      return jsonResponse({
+        lotNo: decodeURIComponent(path.split('/').at(-1) ?? ''),
+        pickedRequests: (options.pickedRequests ?? []).map((request) => ({
+          ...request,
+          shipmentRequestId: 801,
+        })),
+      });
+    }
+    if (/^\/quality\/inspection-requests\/\d+$/.test(path)) {
+      const id = Number(path.split('/').at(-1));
+      openedRequests.push(id);
+      return jsonResponse(queueItems[0]);
     }
     if (path === '/quality/inspection-plan-versions/3101/items') {
       const list = [
@@ -159,13 +184,13 @@ const renderScreen = (options: Options = {}) => {
 
   renderWithProviders(
     <PopIdentityProvider value={{ ...UNKNOWN_POP_IDENTITY, workerNo: '900028' }}>
-      <PopLotOqcScreen />
+      <PopOqcInspectionScreen />
       <PuToastHost />
     </PopIdentityProvider>,
-    { route: '/pop/lot-oqc', fetch: stubFetch },
+    { route: '/pop/oqc-inspection', fetch: stubFetch },
   );
 
-  return { writes };
+  return { writes, openedRequests };
 };
 
 const scan = async (user: ReturnType<typeof userEvent.setup>, lotNo = LOOKUP.lotNo) => {
@@ -177,8 +202,8 @@ const submitButton = () => screen.getByRole('button', { name: t.bar.submit });
 const judgmentTile = (name: string) =>
   within(screen.getByRole('radiogroup', { name: t.entry.judgment })).getByRole('radio', { name });
 
-describe('P-04-11 생산 창고 OQC', () => {
-  it('스캔한 LOT 을 항목 OK 로 합격 판정해 사번 · 멱등 키와 함께 저장하고 방금 판정한 LOT 에 쌓는다', async () => {
+describe('OQC 검사 LOT 스캔 판정', () => {
+  it('스캔한 LOT 을 항목 OK 로 합격 판정해 사번 · 멱등 키와 함께 저장하고 스캔 칸을 비운다', async () => {
     const user = userEvent.setup();
     const { writes } = renderScreen({ withItems: true });
 
@@ -222,11 +247,11 @@ describe('P-04-11 생산 창고 OQC', () => {
     expect(body).not.toHaveProperty('reinspectionReasonCode');
     expect(body).not.toHaveProperty('defects');
 
-    const history = await screen.findByRole('list', { name: t.history.section });
-    expect(within(history).getByText(LOOKUP.itemName)).toBeInTheDocument();
-    expect(within(history).getByText(LOOKUP.lotNo)).toBeInTheDocument();
+    expect(
+      await screen.findByText(t.saved.ACCEPTED(LOOKUP.itemName), { selector: 'b' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: t.scan.label })).toHaveValue('');
-    expect(screen.getByText(t.bar.scan)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.bar.submit })).not.toBeInTheDocument();
   });
 
   it('XRF 항목이 있는 기준이면 관리웹 출하 OQC 로 안내하고 판정 저장을 막는다', async () => {
@@ -244,16 +269,35 @@ describe('P-04-11 생산 창고 OQC', () => {
   it('판정할 수 없는 LOT 은 까닭을 보이고 판정 칸을 열지 않는다', async () => {
     const user = userEvent.setup();
     const { writes } = renderScreen({
-      lookups: [{ ...LOOKUP, blockedCode: 'LOT_ALREADY_PICKED' }],
+      lookups: [{ ...LOOKUP, blockedCode: 'PQC_PENDING' }],
     });
 
     await scan(user);
 
-    expect(await screen.findByText(t.blocked.LOT_ALREADY_PICKED.title)).toBeInTheDocument();
+    expect(await screen.findByText(t.blocked.PQC_PENDING.title)).toBeInTheDocument();
     expect(screen.getByText(t.bar.blocked)).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup', { name: t.entry.judgment })).not.toBeInTheDocument();
     expect(submitButton()).toBeDisabled();
     expect(writes).toHaveLength(0);
+  });
+
+  it('출하 피킹된 LOT 은 그 LOT 의 출하 OQC 의뢰를 연다', async () => {
+    const user = userEvent.setup();
+    const { openedRequests } = renderScreen({
+      lookups: [{ ...LOOKUP, blockedCode: 'LOT_ALREADY_PICKED' }],
+      pickedRequests: [
+        { inspectionRequestId: 7001, inspectionRequestNo: 'IR-OQC-DONE', statusCode: 'COMPLETED' },
+        { inspectionRequestId: 7002, inspectionRequestNo: 'IR-OQC-OPEN', statusCode: 'REQUESTED' },
+      ],
+    });
+
+    await scan(user);
+
+    await waitFor(() => {
+      expect(openedRequests).toContain(7002);
+    });
+    expect(await screen.findByText(t.scan.openedRequest('IR-OQC-OPEN'))).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.bar.submit })).not.toBeInTheDocument();
   });
 
   it('이 공장에 없는 LOT 번호는 라벨을 다시 확인하라고 알린다', async () => {
