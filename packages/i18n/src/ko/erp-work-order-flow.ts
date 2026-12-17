@@ -162,8 +162,8 @@ export const erpWorkOrderFlow = {
       noWarehouse: '입고 창고를 선택하세요.',
       tooMany: (max: number): string => `한 번에 ${String(max)}줄까지 등록할 수 있습니다.`,
     },
-    readError:
-      '엑셀에서 ERP W/O 줄을 찾지 못했습니다. 제조오더번호, 품목, 오더수량 제목이 있는 파일인지 확인해 주세요.',
+    readError: (titles: string): string =>
+      `엑셀에서 ERP W/O 줄을 찾지 못했습니다. ${titles} 제목이 있는 파일인지 확인해 주세요.`,
     emptySheet: '엑셀에 등록할 줄이 없습니다.',
     noFile: '엑셀 파일을 선택하세요',
     noMatch: '조건에 맞는 줄이 없습니다',
