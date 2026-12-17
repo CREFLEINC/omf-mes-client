@@ -19,7 +19,7 @@ import { ListTable } from '../../patterns/list-table';
 import { Select } from '../../patterns/select';
 
 import { BOOLEAN_DATA_TYPE } from './code-options';
-import { NUMERIC_DATA_TYPE } from './item-validation';
+import { NUMERIC_DATA_TYPE, XRF_DATA_TYPE } from './item-validation';
 import type { ItemDraft, SelectOption } from './types';
 
 const t = messages.inspectionStandard;
@@ -28,6 +28,7 @@ export interface ItemPaneProps {
   drafts: ItemDraft[];
   uomLabel: (uomId: string) => string;
   dataTypeLabel: (dataTypeCode: string) => string;
+  xrfMaterialLabel: (xrfMaterialId: string) => string;
   isLoading: boolean;
   isVersionSelected: boolean;
   loadError: ReactNode;
@@ -49,6 +50,7 @@ export interface InlineEdit {
     dataType: (value: string) => SelectOption[];
     uom: (value: string) => SelectOption[];
     method: (value: string) => SelectOption[];
+    xrfMaterial: (value: string) => SelectOption[];
   };
 }
 
@@ -156,6 +158,7 @@ export const ItemPane = ({
   drafts,
   uomLabel,
   dataTypeLabel,
+  xrfMaterialLabel,
   isLoading,
   isVersionSelected,
   loadError,
@@ -209,6 +212,13 @@ export const ItemPane = ({
       align: 'end',
       width: '170px',
       render: (row) => {
+        if (row.dataTypeCode === XRF_DATA_TYPE) {
+          return (
+            <span className="inspection-standard-spec">
+              {t.values.xrfSpec(xrfMaterialLabel(row.xrfMaterialId))}
+            </span>
+          );
+        }
         if (row.dataTypeCode !== '' && row.dataTypeCode !== 'NUMERIC') {
           return (
             <span className="inspection-standard-spec-muted">
@@ -274,6 +284,7 @@ export const ItemPane = ({
             inlineEdit.showErrors ? inlineEdit.errorsOf(row) : {};
           const isNumeric = (row: ItemDraft): boolean =>
             row.dataTypeCode === '' || row.dataTypeCode === NUMERIC_DATA_TYPE;
+          const isXrf = (row: ItemDraft): boolean => row.dataTypeCode === XRF_DATA_TYPE;
           const box = (changed: boolean, error: string | undefined, warning?: string): string =>
             `inspection-standard-cell-input${error !== undefined ? ' is-invalid' : warning !== undefined ? ' is-warning' : changed ? ' is-changed' : ''}`;
           const warningsOf = (row: ItemDraft): Record<string, string> =>
@@ -352,14 +363,22 @@ export const ItemPane = ({
             );
           };
           const noSpec = (row: ItemDraft): string =>
-            ti.noSpec(
-              row.dataTypeCode === BOOLEAN_DATA_TYPE ? ti.okNg : dataTypeLabel(row.dataTypeCode),
-            );
+            isXrf(row)
+              ? ti.xrfSpec
+              : ti.noSpec(
+                  row.dataTypeCode === BOOLEAN_DATA_TYPE
+                    ? ti.okNg
+                    : dataTypeLabel(row.dataTypeCode),
+                );
           const select = (
             row: ItemDraft,
             rowIndex: number,
             field:
-              'dataTypeCode' | 'uomId' | 'inspectionMethodCode' | 'defaultInspectionEquipmentId',
+              | 'dataTypeCode'
+              | 'xrfMaterialId'
+              | 'uomId'
+              | 'inspectionMethodCode'
+              | 'defaultInspectionEquipmentId',
             header: string,
             options: SelectOption[],
             onPick: (value: string) => Partial<ItemDraft>,
@@ -379,10 +398,48 @@ export const ItemPane = ({
               </span>
             );
           };
-          const pickDataType = (dataTypeCode: string): Partial<ItemDraft> =>
-            dataTypeCode !== '' && dataTypeCode !== NUMERIC_DATA_TYPE
-              ? { dataTypeCode, uomId: '', targetValue: '', lowerLimit: '', upperLimit: '' }
-              : { dataTypeCode };
+          const pickDataType = (dataTypeCode: string): Partial<ItemDraft> => {
+            if (dataTypeCode === XRF_DATA_TYPE) {
+              return {
+                dataTypeCode,
+                uomId: '',
+                targetValue: '',
+                lowerLimit: '',
+                upperLimit: '',
+                measurementCount: '1',
+              };
+            }
+            return dataTypeCode !== '' && dataTypeCode !== NUMERIC_DATA_TYPE
+              ? {
+                  dataTypeCode,
+                  xrfMaterialId: '',
+                  uomId: '',
+                  targetValue: '',
+                  lowerLimit: '',
+                  upperLimit: '',
+                }
+              : { dataTypeCode, xrfMaterialId: '' };
+          };
+          const xrfColumn: Column<ItemDraft>[] = drafts.some(isXrf)
+            ? [
+                {
+                  key: 'xrfMaterialId',
+                  header: ti.xrfMaterial,
+                  width: '160px',
+                  render: (row, rowIndex) =>
+                    isXrf(row)
+                      ? select(
+                          row,
+                          rowIndex,
+                          'xrfMaterialId',
+                          ti.xrfMaterial,
+                          opts.xrfMaterial(row.xrfMaterialId),
+                          (xrfMaterialId) => ({ xrfMaterialId }),
+                        )
+                      : null,
+                },
+              ]
+            : [];
           const opts = inlineEdit.options;
           return [
             {
@@ -422,6 +479,7 @@ export const ItemPane = ({
                   pickDataType,
                 ),
             },
+            ...xrfColumn,
             {
               key: 'targetValue',
               header: t.fields.targetValue,
@@ -476,7 +534,12 @@ export const ItemPane = ({
               key: 'measurementCount',
               header: ti.count,
               width: '56px',
-              render: (row, rowIndex) => input(row, rowIndex, 'measurementCount', ti.count, true),
+              render: (row, rowIndex) =>
+                isXrf(row) ? (
+                  <span className="inspection-standard-limit-text">{row.measurementCount}</span>
+                ) : (
+                  input(row, rowIndex, 'measurementCount', ti.count, true)
+                ),
             },
             {
               key: 'judgment',

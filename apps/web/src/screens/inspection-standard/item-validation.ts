@@ -8,6 +8,7 @@ export const ITEM_FORM_FIELDS: readonly string[] = [
   'inspectionItemCode',
   'inspectionItemName',
   'dataTypeCode',
+  'xrfMaterialId',
   'uomId',
   'targetValue',
   'lowerLimit',
@@ -22,6 +23,8 @@ const isBlank = (value: string): boolean => value === '';
 const POSITIVE_INTEGER = /^\d+$/;
 
 export const NUMERIC_DATA_TYPE = 'NUMERIC';
+
+export const XRF_DATA_TYPE = 'XRF';
 
 export const validateItemDraft = (
   draft: ItemDraft,
@@ -50,6 +53,10 @@ export const validateItemDraft = (
 
   if (draft.dataTypeCode === NUMERIC_DATA_TYPE && isBlank(draft.uomId)) {
     errors.uomId = t.required;
+  }
+
+  if (draft.dataTypeCode === XRF_DATA_TYPE && isBlank(draft.xrfMaterialId)) {
+    errors.xrfMaterialId = t.required;
   }
 
   if (!isBlank(draft.lowerLimit) && !isBlank(draft.upperLimit)) {

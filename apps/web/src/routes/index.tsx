@@ -33,6 +33,7 @@ import { InboundScheduleScreen } from '../screens/inbound-schedule/screen';
 import { MaterialLotIssueScreen } from '../screens/material-lot-issue/screen';
 import { InboundWorkRecordScreen } from '../screens/inbound-work-record/screen';
 import { ShiftManagementScreen } from '../screens/shift-management/screen';
+import { XrfMaterialScreen } from '../screens/xrf-material/screen';
 import { InspectionSheetScreen } from '../screens/inspection-sheet/screen';
 import { InspectionStandardRoute } from '../screens/inspection-standard/sheet-type';
 import { ErpInboundScreen } from '../screens/erp-inbound/screen';
@@ -150,6 +151,7 @@ export const appRouter = createBrowserRouter([
       { path: 'master-data/warehouse-location', element: <WarehouseLocationScreen /> },
       { path: 'master-data/warehouse-layout', element: <WarehouseLayoutScreen /> },
       { path: 'master-data/shifts', element: <ShiftManagementScreen /> },
+      { path: 'master-data/xrf-materials', element: <XrfMaterialScreen /> },
       {
         path: 'master-data/putaway-rule',
         element: <Navigate to="/master-data/warehouse-location" replace />,

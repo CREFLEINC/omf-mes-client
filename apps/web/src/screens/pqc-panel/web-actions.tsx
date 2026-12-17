@@ -6,6 +6,7 @@ import {
   JudgmentConfirmDialog,
   type JudgmentConfirmDirection,
 } from '../../patterns/judgment-confirm-dialog';
+import { JudgmentChange } from '../oqc-inspection/judgment-change';
 
 const t = messages.pqcInspectionRegister.web.actions;
 
@@ -29,7 +30,8 @@ export interface WebActionsProps {
   isSending: boolean;
   /** 결과 창 [판정 확정] — 값이 바뀌면 바로 확정한다(#493). */
   askSignal?: number;
-  onConfirm: () => void;
+  needsChangeReason?: boolean;
+  onConfirm: (changeReason: string) => void;
 }
 
 export const WebActions = ({
@@ -40,16 +42,23 @@ export const WebActions = ({
   confirmBlockedReason,
   isSending,
   askSignal = 0,
+  needsChangeReason = false,
   onConfirm,
 }: WebActionsProps) => {
   const [asking, setAsking] = useState(false);
+  const [changeReason, setChangeReason] = useState('');
+  const reasonMissing = needsChangeReason && changeReason.trim() === '';
   const canAsk = lockedReason === null && confirmBlockedReason === null && !isSending;
   // 결과 창 [판정 확정]은 확인 창 없이 바로 확정한다 — IQC 와 같다(#493).
   const toast = useToast();
   useEffect(() => {
     if (askSignal === 0) return;
+    if (canAsk && needsChangeReason) {
+      setAsking(true);
+      return;
+    }
     if (canAsk) {
-      onConfirm();
+      onConfirm('');
       return;
     }
     // 저장은 됐지만 확정이 막혔으면 그 사유를 알린다 — 확정된 줄 알지 않게(#493 리뷰).
@@ -106,10 +115,22 @@ export const WebActions = ({
           quantities={confirmInfo.quantities}
           lotStates={messages.judgmentConfirm.pqcLotState}
           isSaving={false}
+          confirmDisabled={reasonMissing}
+          banner={
+            needsChangeReason ? (
+              <JudgmentChange
+                needsReason
+                reason={changeReason}
+                onReasonChange={setChangeReason}
+                disabled={false}
+              />
+            ) : undefined
+          }
           onClose={() => setAsking(false)}
           onConfirm={() => {
+            if (reasonMissing) return;
             setAsking(false);
-            onConfirm();
+            onConfirm(needsChangeReason ? changeReason.trim() : '');
           }}
         />
       )}

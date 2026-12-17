@@ -103,6 +103,10 @@ export const roundsResponse = (
 });
 
 export const dimensionSpec: InspectionItemSpecResponse = {
+  xrfMaterialId: null,
+  xrfMaterialCode: null,
+  xrfMaterialName: null,
+  xrfLimits: null,
   inspectionItemSpecId: 7001,
   inspectionPlanVersionId: PLAN_VERSION_ID,
   sequenceNo: 10,
@@ -119,6 +123,10 @@ export const dimensionSpec: InspectionItemSpecResponse = {
 };
 
 export const appearanceSpec: InspectionItemSpecResponse = {
+  xrfMaterialId: null,
+  xrfMaterialCode: null,
+  xrfMaterialName: null,
+  xrfLimits: null,
   inspectionItemSpecId: 7002,
   inspectionPlanVersionId: PLAN_VERSION_ID,
   sequenceNo: 20,
@@ -131,6 +139,10 @@ export const appearanceSpec: InspectionItemSpecResponse = {
 };
 
 export const optionalSpec: InspectionItemSpecResponse = {
+  xrfMaterialId: null,
+  xrfMaterialCode: null,
+  xrfMaterialName: null,
+  xrfLimits: null,
   inspectionItemSpecId: 7003,
   inspectionPlanVersionId: PLAN_VERSION_ID,
   sequenceNo: 5,

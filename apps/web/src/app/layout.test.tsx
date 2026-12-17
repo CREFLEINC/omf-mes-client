@@ -408,6 +408,7 @@ describe('AppLayout', () => {
     const qualityOrder = [
       '/logistics/iqc-inspection',
       '/master-data/inspection-standard',
+      '/master-data/xrf-materials',
       '/master-data/defect-cause-code',
       '/quality/inspection-results',
       '/quality/lot-status',
@@ -728,6 +729,7 @@ describe('AppLayout', () => {
       '/logistics/document-progress',
       '/logistics/iqc-inspection',
       '/master-data/inspection-standard',
+      '/master-data/xrf-materials',
       '/master-data/defect-cause-code',
       '/quality/inspection-results',
       '/quality/lot-status',

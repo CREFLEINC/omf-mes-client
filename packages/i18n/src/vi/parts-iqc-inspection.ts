@@ -121,6 +121,28 @@ export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
     state: { err: 'Ngoài quy cách', empty: 'Chưa nhập', wait: 'Nhập chưa đủ', done: 'Hoàn thành' },
     none: 'Không có hạng mục kiểm tra',
   },
+  xrf: {
+    heading: 'Kiểm tra XRF',
+    confirmMissing: 'Cần nhập đủ giá trị nguyên tố XRF mới xác nhận được.',
+    onWeb: (count: number) => `${String(count)} hạng mục XRF được nhập trên web quản lý.`,
+    progress: (done: number, total: number, exceeded: number) =>
+      `${String(done)}/${String(total)} vị trí · vượt ${String(exceeded)}`, // ui-check-ignore: C-13 시안 확인 표기
+    note: 'Đơn vị hàm lượng là ppm. ND là dưới giới hạn phát hiện và được đánh giá đạt.',
+    material: (name: string) => `Vật liệu ${name}`,
+    sampleName: 'Tên mẫu',
+    testedAt: 'Thời gian thử',
+    element: 'Nguyên tố',
+    content: 'Hàm lượng (ppm)',
+    limit: 'Giới hạn',
+    judgment: 'Đánh giá',
+    limitValue: (ppm: number) => `≤ ${String(ppm)}`,
+    nd: 'ND',
+    ndLabel: (part: string, element: string) => `${part} ${element} ND`,
+    cell: (part: string, element: string) => `Hàm lượng ${element} ${part}`,
+    invalid: 'Hãy nhập số từ 0 trở lên.',
+    summary: (exceeded: number, missing: number) =>
+      `Kiểm tra XRF: vượt ${String(exceeded)} · chưa nhập ${String(missing)}`, // ui-check-ignore: C-13 시안 확인 표기
+  },
 
   drawing: {
     heading: 'Bản vẽ tiêu chuẩn',

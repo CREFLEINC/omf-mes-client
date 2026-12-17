@@ -70,6 +70,7 @@ const renderPop = (
   options: {
     withItems?: boolean;
     noItems?: boolean;
+    xrfOnly?: boolean;
     before?: InspectionRequestResponse[];
     serials?: unknown[];
   } = {},
@@ -104,6 +105,23 @@ const renderPop = (
     }
     if (options.withItems === true && path === '/quality/inspection-plan-versions/3101/items') {
       return jsonResponse({ items: [lengthSpec], page: pageOf(1) });
+    }
+    if (options.xrfOnly === true && path === '/quality/inspection-plan-versions/3101/items') {
+      const xrf = {
+        inspectionItemSpecId: 7912,
+        inspectionPlanVersionId: 3101,
+        sequenceNo: 20,
+        inspectionItemCode: 'XRF1',
+        inspectionItemName: 'RoHS XRF ① 몸체',
+        dataTypeCode: 'XRF',
+        measurementCount: 1,
+        requiredFlag: true,
+        automaticJudgment: true,
+        xrfMaterialId: 1,
+        xrfMaterialName: '수지 · PE',
+        xrfLimits: [{ elementCode: 'Cd', upperLimitPpm: 70 }],
+      };
+      return jsonResponse({ items: [xrf], page: pageOf(1) });
     }
     if (options.noItems === true && path === '/quality/inspection-plan-versions/3101/items') {
       return jsonResponse({ items: [], page: pageOf(0) });
@@ -316,6 +334,21 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
         judgmentCode: 'ACCEPTED',
       }),
     ]);
+  });
+
+  it('XRF 항목은 POP 에서 받지 않고 관리웹에서 입력하라고 알린다 — 판정만 작성중으로 저장된다', async () => {
+    const user = userEvent.setup();
+    const { saves } = renderPop('900028', shipmentOqcRequest(), { xrfOnly: true });
+
+    await openRequest(user);
+    expect(await screen.findByText(messages.partsIqcInspection.xrf.onWeb(1))).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: s.judgments.ACCEPTED }));
+    await user.click(screen.getByRole('button', { name: ps.bar.save }));
+
+    await waitFor(() => expect(saves).toHaveLength(1));
+    const body = (await saves[0]?.json()) as Record<string, unknown>;
+    expect(body).toMatchObject({ overallJudgmentCode: 'ACCEPTED', statusCode: 'DRAFT' });
+    expect(body).not.toHaveProperty('measurements');
   });
 
   it('FR-009·T052 수치 항목에 숫자가 아닌 값을 넣으면 저장이 잠기고 바닥 띠가 이유를 말한다', async () => {

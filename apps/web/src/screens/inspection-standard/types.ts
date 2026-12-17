@@ -47,6 +47,7 @@ export interface ItemDraft {
   inspectionItemCode: string;
   inspectionItemName: string;
   dataTypeCode: string;
+  xrfMaterialId: string;
   uomId: string;
   targetValue: string;
   lowerLimit: string;

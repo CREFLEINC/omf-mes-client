@@ -100,6 +100,16 @@ import { toMeasurementRows } from '../pqc-inspection/measurement-rows';
 import { useInspectionItemSpecs } from '../pqc-inspection/queries';
 import { useRoundMeasurements } from '../pqc-panel/queries';
 import { WebItemTable } from '../pqc-panel/web-item-table';
+import {
+  hasInvalidXrf,
+  xrfFormOf,
+  xrfJudgmentOf,
+  xrfMeasurementsOf,
+  xrfPartsOfSpecs,
+  xrfSummaryOf,
+  type XrfForm,
+} from '../parts-iqc-inspection/xrf';
+import { XrfSection } from '../parts-iqc-inspection/xrf-section';
 
 const t = messages.oqcInspection;
 const hubText = messages.common.inspectionHub;
@@ -140,6 +150,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
   const savingKind = useRef<'DRAFT' | 'CONFIRMED'>('CONFIRMED');
   const [edited, setEdited] = useState(false);
   const [itemDrafts, setItemDrafts] = useState<MeasurementDrafts>({});
+  const [xrfDrafts, setXrfDrafts] = useState<XrfForm>({});
 
   const [draft, setDraft] = useState<QuantityDraft>(EMPTY_QUANTITY_DRAFT);
 
@@ -354,8 +365,6 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
   const editingDraft = !isReinspectingNow && round?.statusCode === DRAFT;
   const isEditable = isOpenRound || editingDraft;
   const activeSerialRows = editingDraft ? [] : serialRows;
-  const expectedJudgment = isEditable ? expectedJudgmentOf(draft, acceptanceNumber) : null;
-  const needsChangeReason = needsJudgmentChangeReason(judgment, expectedJudgment);
   const [prefilledAccepted, setPrefilledAccepted] = useState('');
   const isTargetLoaded =
     detail.data?.inspectionRequestId === selectedId &&
@@ -381,6 +390,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
     itemSpecs.data ?? [],
     measurementRoundId === null ? [] : (savedMeasurements.data ?? []),
   );
+  const xrfParts = xrfPartsOfSpecs(itemSpecs.data ?? []);
   const itemJudgmentOptions = toItemCodeOptions(
     useCodeValues(PQC_CODE_GROUPS.measurementJudgment).data ?? [],
   );
@@ -393,18 +403,28 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
     if (itemsKey === null || restoredItemsKey.current === itemsKey) return;
     restoredItemsKey.current = itemsKey;
     setItemDrafts(toMeasurementDrafts(itemRows));
+    setXrfDrafts(xrfFormOf(measurementRoundId === null ? [] : (savedMeasurements.data ?? [])));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [itemsKey]);
-  const itemRejectedIn = (drafts: MeasurementDrafts): boolean =>
-    itemRows.some((row) => drafts[row.key]?.judgment === REJECTED);
+  const itemRejectedIn = (drafts: MeasurementDrafts, xrf: XrfForm): boolean =>
+    itemRows.some((row) => drafts[row.key]?.judgment === REJECTED) ||
+    xrfJudgmentOf(xrfSummaryOf(xrfParts, xrf)) === REJECTED;
 
-  const autoJudgmentOf = (nextDraft: QuantityDraft, nextItems: MeasurementDrafts): string | null =>
-    itemRejectedIn(nextItems)
+  const autoJudgmentOf = (
+    nextDraft: QuantityDraft,
+    nextItems: MeasurementDrafts,
+    nextXrf: XrfForm = xrfDrafts,
+  ): string | null =>
+    itemRejectedIn(nextItems, nextXrf)
       ? REJECTED
       : autoFillJudgmentOf(nextDraft, acceptanceNumber, inspectedQty);
-  const applyAuto = (nextDraft: QuantityDraft, nextItems: MeasurementDrafts): void => {
+  const applyAuto = (
+    nextDraft: QuantityDraft,
+    nextItems: MeasurementDrafts,
+    nextXrf: XrfForm = xrfDrafts,
+  ): void => {
     if (!isEditable) return;
-    const expected = autoJudgmentOf(nextDraft, nextItems);
+    const expected = autoJudgmentOf(nextDraft, nextItems, nextXrf);
     if (expected !== null) {
       autoFilledJudgment.current = expected;
       setJudgment(expected);
@@ -418,6 +438,16 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
     setItemDrafts(next);
     applyAuto(draft, next);
   };
+  const changeXrf = (next: XrfForm): void => {
+    setEdited(true);
+    setXrfDrafts(next);
+    applyAuto(draft, itemDrafts, next);
+  };
+  const xrfMissing = xrfSummaryOf(xrfParts, xrfDrafts).missing > 0;
+  const xrfExceeded = xrfJudgmentOf(xrfSummaryOf(xrfParts, xrfDrafts)) === REJECTED;
+  const quantityExpected = isEditable ? expectedJudgmentOf(draft, acceptanceNumber) : null;
+  const expectedJudgment = quantityExpected !== null && xrfExceeded ? REJECTED : quantityExpected;
+  const needsChangeReason = needsJudgmentChangeReason(judgment, expectedJudgment);
 
   const changeDraftAndJudge = (typed: QuantityDraft): void => {
     const lossChanged = typed.rejected !== draft.rejected || typed.held !== draft.held;
@@ -511,7 +541,10 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
         : {}),
       ...(isConfirm ? { serials: toSerialInputs(activeSerialRows) } : {}),
       statusCode,
-      measurements: toMeasurementInputs(itemRows, itemDrafts, inspectedAt),
+      measurements: [
+        ...toMeasurementInputs(itemRows, itemDrafts, inspectedAt),
+        ...xrfMeasurementsOf(xrfParts, xrfDrafts, inspectedAt),
+      ],
       draftRound:
         editingDraft && round !== null
           ? { inspectionResultId: round.inspectionResultId, versionNo: round.versionNo }
@@ -679,11 +712,11 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
             itemsBlockedReason={
               planVersionId !== null && itemSpecs.isPending
                 ? t.result.loading
-                : isAllJudged(itemRows, itemDrafts)
+                : isAllJudged(itemRows, itemDrafts) && !xrfMissing
                   ? null
                   : t.result.confirmBlockedByItems
             }
-            hasInputError={hasValueError(itemRows, itemDrafts)}
+            hasInputError={hasValueError(itemRows, itemDrafts) || hasInvalidXrf(xrfDrafts)}
             autoResultLabel={((): string | null => {
               const auto = isEditable ? autoJudgmentOf(draft, itemDrafts) : null;
               return auto === null ? null : labelOfCode(judgmentOptions, auto);
@@ -691,36 +724,46 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
             justSavedDraft={justSavedDraft}
             itemSection={
               planVersionId === null ? undefined : (
-                <WebItemTable
-                  inStep
-                  rows={itemRows}
-                  drafts={itemDrafts}
-                  onValueChange={(key, value) =>
-                    changeItems({
-                      ...itemDrafts,
-                      [key]: withMeasuredValue(
-                        itemRows.find((row) => row.key === key),
-                        itemDrafts[key] ?? EMPTY_MEASUREMENT_DRAFT,
-                        value,
-                      ),
-                    })
-                  }
-                  onJudgmentChange={(key, next) =>
-                    changeItems({
-                      ...itemDrafts,
-                      [key]: withJudgment(
-                        itemRows.find((row) => row.key === key),
-                        itemDrafts[key] ?? EMPTY_MEASUREMENT_DRAFT,
-                        next,
-                      ),
-                    })
-                  }
-                  judgmentOptions={itemJudgmentOptions}
-                  uomCodeOf={(uomId) => uoms.codeOf(uomId ?? undefined)}
-                  isLoading={itemSpecs.isLoading}
-                  isLocked={!isEditable || save.isSaving || isInputLocked}
-                  footer={null}
-                />
+                <>
+                  {(itemRows.length > 0 || xrfParts.length === 0) && (
+                    <WebItemTable
+                      inStep
+                      rows={itemRows}
+                      drafts={itemDrafts}
+                      onValueChange={(key, value) =>
+                        changeItems({
+                          ...itemDrafts,
+                          [key]: withMeasuredValue(
+                            itemRows.find((row) => row.key === key),
+                            itemDrafts[key] ?? EMPTY_MEASUREMENT_DRAFT,
+                            value,
+                          ),
+                        })
+                      }
+                      onJudgmentChange={(key, next) =>
+                        changeItems({
+                          ...itemDrafts,
+                          [key]: withJudgment(
+                            itemRows.find((row) => row.key === key),
+                            itemDrafts[key] ?? EMPTY_MEASUREMENT_DRAFT,
+                            next,
+                          ),
+                        })
+                      }
+                      judgmentOptions={itemJudgmentOptions}
+                      uomCodeOf={(uomId) => uoms.codeOf(uomId ?? undefined)}
+                      isLoading={itemSpecs.isLoading}
+                      isLocked={!isEditable || save.isSaving || isInputLocked}
+                      footer={null}
+                    />
+                  )}
+                  <XrfSection
+                    parts={xrfParts}
+                    form={xrfDrafts}
+                    disabled={!isEditable || save.isSaving || isInputLocked}
+                    onChange={changeXrf}
+                  />
+                </>
               )
             }
             isSaving={save.isSaving}

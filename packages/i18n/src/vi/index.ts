@@ -154,6 +154,7 @@ import { temporaryPutaway } from './temporary-putaway';
 import { putawayHistory } from './putaway-history';
 import { terminalProcessMap } from './terminal-process-map';
 import { toolMaster } from './tool-master';
+import { xrfMaterial } from './xrf-material';
 import { toolPmOrder } from './tool-pm-order';
 import { toolPmResult } from './tool-pm-result';
 import { toolUsage } from './tool-usage';
@@ -353,6 +354,7 @@ export const vi: Translated<Messages> = {
   putawayHistory,
   terminalProcessMap,
   toolMaster,
+  xrfMaterial,
   toolPmOrder,
   toolPmResult,
   toolUsage,

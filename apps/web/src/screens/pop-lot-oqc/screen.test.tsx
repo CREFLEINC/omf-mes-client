@@ -39,6 +39,21 @@ const appearanceSpec = {
   automaticJudgment: false,
 };
 
+const xrfSpec = {
+  inspectionItemSpecId: 7903,
+  inspectionPlanVersionId: 3101,
+  sequenceNo: 20,
+  inspectionItemCode: 'XRF1',
+  inspectionItemName: 'RoHS XRF ① 몸체',
+  dataTypeCode: 'XRF',
+  measurementCount: 1,
+  requiredFlag: true,
+  automaticJudgment: true,
+  xrfMaterialId: 1,
+  xrfMaterialName: '수지 · PE',
+  xrfLimits: [{ elementCode: 'Cd', upperLimitPpm: 70 }],
+};
+
 const reasonValues = [
   {
     codeValueId: 9901,
@@ -63,6 +78,7 @@ const savedResult = (judgment: string, nonconformanceNo: string | null = null) =
 interface Options {
   lookups?: (LotOqcLookup | null)[];
   withItems?: boolean;
+  withXrf?: boolean;
   saves?: (() => Response)[];
 }
 
@@ -94,7 +110,10 @@ const renderScreen = (options: Options = {}) => {
       return next?.() ?? jsonResponse(savedResult('ACCEPTED'), { status: 201 });
     }
     if (path === '/quality/inspection-plan-versions/3101/items') {
-      const list = options.withItems === true ? [appearanceSpec] : [];
+      const list = [
+        ...(options.withItems === true ? [appearanceSpec] : []),
+        ...(options.withXrf === true ? [xrfSpec] : []),
+      ];
       return jsonResponse({ items: list, page: pageOf(list.length) });
     }
     if (path === '/quality/inspection-plan-versions/3101') {
@@ -208,6 +227,18 @@ describe('P-04-11 생산 창고 OQC', () => {
     expect(within(history).getByText(LOOKUP.lotNo)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: t.scan.label })).toHaveValue('');
     expect(screen.getByText(t.bar.scan)).toBeInTheDocument();
+  });
+
+  it('XRF 항목이 있는 기준이면 관리웹 출하 OQC 로 안내하고 판정 저장을 막는다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderScreen({ withItems: true, withXrf: true });
+
+    await scan(user);
+    expect(await screen.findAllByText(t.bar.xrf)).toHaveLength(2);
+    expect(screen.queryByRole('textbox', { name: /RoHS XRF/u })).toBeNull();
+    await user.click(judgmentTile(messages.oqcInspection.shipment.judgments.ACCEPTED));
+    expect(submitButton()).toBeDisabled();
+    expect(writes).toHaveLength(0);
   });
 
   it('판정할 수 없는 LOT 은 까닭을 보이고 판정 칸을 열지 않는다', async () => {

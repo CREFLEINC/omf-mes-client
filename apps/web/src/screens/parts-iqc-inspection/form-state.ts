@@ -1,4 +1,5 @@
 import type { ItemJudgment } from './judgment';
+import { xrfKeyOf, type XrfForm } from './xrf';
 
 export interface PartsIqcForm {
   inspectedAt: string;
@@ -8,6 +9,7 @@ export interface PartsIqcForm {
   defects: Record<number, string>;
   visualInspectedQty: string;
   remarks: string;
+  xrf: XrfForm;
 }
 
 export const emptyForm = (inspectedAt: string): PartsIqcForm => ({
@@ -18,6 +20,7 @@ export const emptyForm = (inspectedAt: string): PartsIqcForm => ({
   defects: {},
   visualInspectedQty: '',
   remarks: '',
+  xrf: {},
 });
 
 export interface FormHistory<T = PartsIqcForm> {
@@ -125,6 +128,7 @@ export const sameForm = (a: PartsIqcForm, b: PartsIqcForm): boolean => {
       ),
       visualInspectedQty: form.visualInspectedQty.trim(),
       remarks: form.remarks.trim(),
+      xrf: xrfKeyOf(form.xrf),
     });
   return key(a) === key(b);
 };

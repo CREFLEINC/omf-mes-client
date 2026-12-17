@@ -47,6 +47,7 @@ interface ScreenOptions {
   acceptanceNumber?: number | null;
   samplingRatio?: number | null;
   samplingQty?: number | null;
+  items?: unknown[];
 }
 
 interface SaveBody {
@@ -107,6 +108,14 @@ const renderScreen = (options: ScreenOptions = {}) => {
       return found === undefined
         ? jsonResponse({ message: '없는 의뢰' }, { status: 404 })
         : jsonResponse(found);
+    }
+
+    if (path.startsWith('/quality/inspection-plan-versions/') && path.endsWith('/items')) {
+      const items = options.items ?? [];
+      return jsonResponse({
+        items,
+        page: { page: 1, size: 200, totalItems: items.length, totalPages: 1 },
+      });
     }
 
     if (path.startsWith('/quality/inspection-plan-versions/')) {
@@ -758,5 +767,53 @@ describe('OqcInspectionScreen — 합격판정개수 기준 자동 판정(#126)'
     await waitFor(() => expect(saves).toHaveLength(1));
     const body = (await (saves[0] as Request).json()) as Record<string, unknown>;
     expect(body).not.toHaveProperty('judgmentChangeReason');
+  });
+
+  it('XRF 원소가 한도를 넘으면 자동 판정이 불합격 — 합격을 고르면 사유 칸이 서고 부위 측정값 · 사유가 함께 실린다', async () => {
+    const user = userEvent.setup();
+    const part = 'RoHS XRF ① 몸체';
+    const { saves } = renderScreen({
+      route: `/?ir=${String(waitingRequest.inspectionRequestId)}`,
+      acceptanceNumber: 5,
+      items: [
+        {
+          inspectionItemSpecId: 7701,
+          inspectionPlanVersionId: 3101,
+          sequenceNo: 10,
+          inspectionItemCode: 'XRF1',
+          inspectionItemName: part,
+          dataTypeCode: 'XRF',
+          measurementCount: 1,
+          requiredFlag: true,
+          automaticJudgment: true,
+          xrfMaterialId: 1,
+          xrfMaterialName: '수지 · PE',
+          xrfLimits: [{ elementCode: 'Cd', upperLimitPpm: 70 }],
+        },
+      ],
+    });
+    const tXrf = messages.partsIqcInspection.xrf;
+
+    await screen.findByLabelText(t.result.fields.accepted);
+    await user.type(await screen.findByRole('textbox', { name: tXrf.cell(part, 'Cd') }), '80');
+    expect(screen.getByRole('combobox', { name: t.result.judgment })).toHaveTextContent('불합격');
+
+    await user.click(screen.getByRole('combobox', { name: t.result.judgment }));
+    await user.click(screen.getByRole('option', { name: '합격' }));
+    await user.type(await screen.findByLabelText(new RegExp(change.reason)), '고객 승인');
+    await user.click(screen.getByRole('button', { name: t.result.save }));
+    await pressSaveInDialog(user);
+
+    await waitFor(() => expect(saves).toHaveLength(1));
+    const body = (await (saves[0] as Request).json()) as Record<string, unknown>;
+    expect(body.judgmentChangeReason).toBe('고객 승인');
+    expect(body.measurements).toEqual([
+      expect.objectContaining({
+        inspectionItemSpecId: 7701,
+        sampleNo: 1,
+        judgmentCode: 'REJECTED',
+        xrf: { elements: [{ elementCode: 'Cd', contentPpm: 80 }] },
+      }),
+    ]);
   });
 });

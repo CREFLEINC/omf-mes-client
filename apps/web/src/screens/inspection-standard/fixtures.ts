@@ -85,6 +85,10 @@ export const inspectionPlanVersionFixtures: InspectionPlanVersion[] = [
 
 export const inspectionItemSpecFixtures: InspectionItemSpec[] = [
   {
+    xrfMaterialId: null,
+    xrfMaterialCode: null,
+    xrfMaterialName: null,
+    xrfLimits: null,
     inspectionItemSpecId: 5101,
     inspectionPlanVersionId: 4002,
     sequenceNo: 10,
@@ -102,6 +106,10 @@ export const inspectionItemSpecFixtures: InspectionItemSpec[] = [
     automaticJudgment: true,
   },
   {
+    xrfMaterialId: null,
+    xrfMaterialCode: null,
+    xrfMaterialName: null,
+    xrfLimits: null,
     inspectionItemSpecId: 5102,
     inspectionPlanVersionId: 4002,
     sequenceNo: 20,

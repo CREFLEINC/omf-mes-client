@@ -89,6 +89,7 @@ export const popLotOqc = {
     judgment: 'Hãy chọn đánh giá',
     reason: 'Hãy chọn lý do kiểm tra lại',
     defects: 'Lý do không đạt cần nhập cả mã lỗi và số lượng',
+    xrf: 'Tiêu chuẩn có kiểm tra XRF nên kiểm tra tại OQC xuất hàng trên web quản lý',
     ready: 'Có thể lưu đánh giá',
     saving: 'Đang lưu',
     reset: 'Xóa trắng',

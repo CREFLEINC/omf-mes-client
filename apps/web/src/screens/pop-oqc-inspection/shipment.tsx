@@ -78,6 +78,7 @@ import { PopSerialDialog } from './serial-step';
 
 const pop = messages.popOqcInspection;
 const ps = messages.popOqcInspection.shipment;
+const tXrf = messages.partsIqcInspection.xrf;
 const s = messages.oqcInspection.shipment;
 const serialText = messages.oqcInspection.serials;
 type OqcSerialRecord = components['schemas']['OqcSerialRecord'];
@@ -760,6 +761,9 @@ export const PopShipmentDetail = ({
             ) : undefined
           }
         >
+          {form.measurements.xrfPartCount === 0 ? null : (
+            <PuNote>{tXrf.onWeb(form.measurements.xrfPartCount)}</PuNote>
+          )}
           {seg === 'items' ? (
             <PopMeasurements
               form={form.measurements}

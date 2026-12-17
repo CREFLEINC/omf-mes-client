@@ -340,6 +340,7 @@ export const PopLotOqcScreen = () => {
     if (lookup === null) return t.bar.scan;
     if (lookup.blockedCode !== null) return t.bar.blocked;
     if (measurements.isLoading) return t.bar.loading;
+    if (measurements.xrfPartCount > 0) return t.bar.xrf;
     if (measurements.hasError) return t.bar.measurement;
     if (missing > 0) return t.bar.items(missing);
     if (judgment === null) return t.bar.judgment;
@@ -468,6 +469,7 @@ export const PopLotOqcScreen = () => {
           ) : (
             <div className="plo-entry__body">
               {conflictBlocked === null ? null : <PuNote tone="bad">{t.errors.changed}</PuNote>}
+              {measurements.xrfPartCount === 0 ? null : <PuNote tone="warn">{t.bar.xrf}</PuNote>}
               <div className="plo-entry__items">
                 <ShipmentMeasurementSection form={itemForm} locked={busy} />
               </div>

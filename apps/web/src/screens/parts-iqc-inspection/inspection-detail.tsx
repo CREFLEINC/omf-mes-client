@@ -109,6 +109,16 @@ import {
   useSubmitInspection,
   type SubmitVariables,
 } from './queries';
+import {
+  hasInvalidXrf,
+  withXrfJudgment,
+  xrfExceededPartCount,
+  xrfJudgmentOf,
+  xrfMeasurementsOf,
+  xrfPartOf,
+  xrfSummaryOf,
+} from './xrf';
+import { XrfSection } from './xrf-section';
 
 type ItemSpec = components['schemas']['InspectionItemSpec'];
 type DefectCode = {
@@ -424,6 +434,8 @@ interface FormProps {
       booleanValue?: boolean | null;
       textValue?: string | null;
       judgmentCode?: string | null;
+      measuredAt?: string | null;
+      xrf?: components['schemas']['XrfReading'] | null;
     }[];
   } | null;
   onDirtyChange: (dirty: boolean) => void;
@@ -454,6 +466,7 @@ const InspectionForm = (props: FormProps) => {
   const judgmentAcceptance = aqlPlan?.acceptanceNumber ?? versionAcceptance;
   const dimensions = specs.filter((s) => kindOf(s) === 'dimension');
   const checkItems = specs.filter((s) => kindOf(s) === 'check');
+  const xrfParts = specs.filter((s) => kindOf(s) === 'xrf').map(xrfPartOf);
   const planSampleQty = sampleQtyOf(
     request.targetQty,
     version === null
@@ -571,7 +584,11 @@ const InspectionForm = (props: FormProps) => {
 
   const input = judgmentInputOf(form);
   const { inspectedQty, dimensions: dimensionResults } = input;
-  const suggested = noPlan ? null : suggestedJudgmentOf(input);
+  const xrfSummary = xrfSummaryOf(xrfParts, form.xrf);
+  const xrfJudgment = xrfJudgmentOf(xrfSummary);
+  const suggested = noPlan
+    ? null
+    : withXrfJudgment(suggestedJudgmentOf(input), xrfJudgment, inspectedQty);
   const rejectedQty = rejectedQtyOf(input);
   const manualUnjudged = dimensions.filter(
     (item) =>
@@ -602,7 +619,7 @@ const InspectionForm = (props: FormProps) => {
     rejectedQty,
     judgmentAcceptance,
     heldQtyOf(overall),
-    aqlPlan !== null && dimensionRejectedForServer,
+    (aqlPlan !== null && dimensionRejectedForServer) || xrfJudgment === 'REJECTED',
   );
   const defectsMissing =
     aqlPlan !== null &&
@@ -614,13 +631,16 @@ const InspectionForm = (props: FormProps) => {
   const sampleN =
     aqlPlan === null ? planSampleQty : Math.max(0, ...dimensions.map((d) => d.measurementCount));
 
-  const measurementsOf = (): SubmitVariables['measurements'] =>
-    sharedMeasurementsOf(
+  const measurementsOf = (): SubmitVariables['measurements'] => [
+    ...sharedMeasurementsOf(
       form,
       { dimensions, checkItems },
       toOffset(form.inspectedAt),
       (item, judgment) => checkRowCount(judgment, defectsOf(form, item), aqlPlan !== null),
-    );
+    ),
+    ...xrfMeasurementsOf(xrfParts, form.xrf, toOffset(form.inspectedAt)),
+  ];
+  const xrfInvalid = hasInvalidXrf(form.xrf);
 
   const variablesOf = (judgment: string, qty: number): SubmitVariables => ({
     inspectionRequestId: request.inspectionRequestId,
@@ -644,6 +664,7 @@ const InspectionForm = (props: FormProps) => {
     if (inspectedQty === null || inspectedQty <= 0) return tResult.draftBlocked.inspectedQty;
     if (fourMBlocked) return tResult.fourMChange.blocked;
     if (manualUnjudged.length > 0) return messages.iqcInspection.measurements.blockedIncomplete;
+    if (xrfInvalid) return t.xrf.invalid;
     if (defectsMissing) return t.visual.defectsRequired;
     // 매칭 없는 임시 저장은 받는다(#493) — 매칭이 있는데 재검 사유가 빠진 것만 막는다.
     if (!props.drawer.ready && props.drawer.matchedLotIds.length > 0)
@@ -666,6 +687,7 @@ const InspectionForm = (props: FormProps) => {
     overall === null ||
     fourMBlocked ||
     manualUnjudged.length > 0 ||
+    xrfInvalid ||
     defectsMissing ||
     defectsIncomplete ||
     (needsReason && reason.trim() === '') ||
@@ -680,6 +702,7 @@ const InspectionForm = (props: FormProps) => {
   };
   const onSaveResult = (thenConfirm = false) => {
     if (drawerBlocked || inspectedQty === null || overall === null) return;
+    if (thenConfirm && xrfSummary.missing > 0) return;
     if (!props.drawer.validate()) return;
     draftInDrawer.current = false;
     confirmAfterSave.current = thenConfirm;
@@ -940,7 +963,13 @@ const InspectionForm = (props: FormProps) => {
       : []),
     ...(noPlan
       ? []
-      : [{ key: 'count', label: t.target.dimensionCount, value: String(specs.length) }]),
+      : [
+          {
+            key: 'count',
+            label: t.target.dimensionCount,
+            value: String(specs.filter((s) => kindOf(s) !== 'xrf').length),
+          },
+        ]),
     ...(props.oa !== null
       ? [
           {
@@ -1041,6 +1070,17 @@ const InspectionForm = (props: FormProps) => {
           <InspectionGuideNotice inspectionRequestId={request.inspectionRequestId} />
         </section>
 
+        {xrfParts.length > 0 && (
+          <section className="iqc-result-card" aria-label={t.xrf.heading}>
+            <XrfSection
+              parts={xrfParts}
+              form={form.xrf}
+              disabled={submit.isSaving}
+              onChange={(xrf) => change({ ...form, xrf })}
+            />
+          </section>
+        )}
+
         <section className="iqc-result-card" aria-labelledby="parts-iqc-verdict">
           <div className="iqc-result-verdict">
             <h3 id="parts-iqc-verdict" className="parts-iqc-sub-title">
@@ -1062,11 +1102,18 @@ const InspectionForm = (props: FormProps) => {
                   {t.judgment[suggested] ?? suggested}
                 </Chip>
                 <span className="parts-iqc-muted">
-                  {t.verdict.defectItems(defectItemCountOf(input))}
+                  {t.verdict.defectItems(
+                    defectItemCountOf(input) + xrfExceededPartCount(xrfParts, form.xrf),
+                  )}
                 </span>
               </span>
             )}
           </div>
+          {xrfSummary.parts > 0 && (
+            <p className="parts-iqc-muted">
+              {t.xrf.summary(xrfSummary.exceeded, xrfSummary.missing)}
+            </p>
+          )}
           {itemsPending ? (
             <p
               className="iqc-inspection-action-note attach-confirm-note"
@@ -1150,7 +1197,8 @@ const InspectionForm = (props: FormProps) => {
             variant="filled"
             className="iqc-result-confirm"
             loading={busy && savingToConfirm}
-            disabled={drawerBlocked}
+            disabled={drawerBlocked || xrfSummary.missing > 0}
+            title={xrfSummary.missing > 0 ? t.xrf.confirmMissing : undefined}
             onClick={() => onSaveResult(true)}
           >
             {messages.iqcInboundLot.confirm.open}

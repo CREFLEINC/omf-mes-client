@@ -53,6 +53,13 @@ import { useItem } from '../production-result/flow-queries';
 import { useWorkOrder } from '../production-result/queries';
 import type { InspectionResultResponse } from './queries';
 import { PqcWebSteps } from './web-steps';
+import {
+  hasInvalidXrf,
+  xrfMeasurementsOf,
+  xrfSummaryOf,
+  type XrfForm,
+  type XrfPart,
+} from '../parts-iqc-inspection/xrf';
 
 type InspectionResultCreate = components['schemas']['InspectionResultCreate'];
 
@@ -77,6 +84,7 @@ interface DrawerForm {
   inspectedAt: string;
   draft: QuantityDraft;
   drafts: MeasurementDrafts;
+  xrf: XrfForm;
   judgment: string;
   remarks: string;
 }
@@ -99,6 +107,8 @@ export interface PqcWebResultDrawerProps {
   editing: InspectionResultResponse | null;
   round: number;
   rows: MeasurementRow[];
+  xrfParts: readonly XrfPart[];
+  savedXrf: XrfForm;
   itemsLoading: boolean;
   itemJudgmentOptions: CodeOption[];
   judgmentOptions: CodeOption[];
@@ -122,6 +132,8 @@ export const PqcWebResultDrawer = ({
   editing,
   round,
   rows,
+  xrfParts,
+  savedXrf,
   itemsLoading,
   itemJudgmentOptions,
   judgmentOptions,
@@ -147,6 +159,7 @@ export const PqcWebResultDrawer = ({
         inspectedAt: plantNowLocal(),
         draft: newDraftOf(target.targetQty),
         drafts: toMeasurementDrafts(rows),
+        xrf: savedXrf,
         judgment: '',
         remarks: '',
       };
@@ -157,6 +170,7 @@ export const PqcWebResultDrawer = ({
       inspectedAt: saved === null ? plantNowLocal() : `${saved.date}T${saved.time}`,
       draft: { accepted: String(editing.acceptedQty), rejected, held: String(editing.heldQty) },
       drafts: toMeasurementDrafts(rows),
+      xrf: savedXrf,
       judgment: editing.overallJudgmentCode ?? '',
       remarks: editing.remarks ?? '',
     };
@@ -240,6 +254,7 @@ export const PqcWebResultDrawer = ({
       inspectedAt: current.inspectedAt,
       draft: newDraftOf(inspectedQty),
       drafts: toMeasurementDrafts(blankRowsOf(rows)),
+      xrf: {},
       judgment: '',
       remarks: '',
     }));
@@ -247,7 +262,8 @@ export const PqcWebResultDrawer = ({
   const requestFiles = useLotAttachments(target.inspectionRequestId, NO_LOTS);
   const hasFile =
     (!requestFiles.isPending && requestFiles.rows.length > 0) || staged.files.length > 0;
-  const allJudged = isAllJudged(rows, form.drafts);
+  const allJudged =
+    isAllJudged(rows, form.drafts) && xrfSummaryOf(xrfParts, form.xrf).missing === 0;
   const blockedReason = toConfirmBlockedReason({
     isConfirmed: false,
     canInputInspection: true,
@@ -261,7 +277,8 @@ export const PqcWebResultDrawer = ({
     staged.uploading ||
     form.inspectedAt === '' ||
     hasQuantityError(validateQuantities(form.draft)) ||
-    hasValueError(rows, form.drafts);
+    hasValueError(rows, form.drafts) ||
+    hasInvalidXrf(form.xrf);
   const submitBlocked = draftBlocked || blockedReason !== null;
   const [intent, setIntent] = useState<SaveIntent>('submit');
 
@@ -283,7 +300,10 @@ export const PqcWebResultDrawer = ({
         remarks: form.remarks,
         statusCode: RESULT_STATUS.draft,
         coverage: EMPTY_COVERAGE_DRAFT,
-        measurements: toMeasurementInputs(rows, form.drafts, inspectedAt),
+        measurements: [
+          ...toMeasurementInputs(rows, form.drafts, inspectedAt),
+          ...xrfMeasurementsOf(xrfParts, form.xrf, inspectedAt),
+        ],
       }),
       next,
     );
@@ -430,6 +450,11 @@ export const PqcWebResultDrawer = ({
               judgment={form.judgment}
               onJudgmentChange={(code) => change((current) => ({ ...current, judgment: code }))}
               isLocked={false}
+              xrf={{
+                parts: xrfParts,
+                form: form.xrf,
+                onChange: (xrf) => change((current) => ({ ...current, xrf })),
+              }}
               infoTop={
                 <>
                   <h3 id={infoId} className="parts-iqc-sub-title">

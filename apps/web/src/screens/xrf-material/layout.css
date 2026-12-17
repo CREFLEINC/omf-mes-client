@@ -1,0 +1,85 @@
+.filter-bar.xrf-material-filter {
+  align-items: flex-end;
+  margin-bottom: 0;
+}
+
+.xrf-material-filter > :first-child {
+  width: 16rem;
+}
+
+.xrf-material-filter > .checkbox,
+.xrf-material-filter > label {
+  min-height: 36px;
+  align-self: flex-end;
+}
+
+.xrf-material-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  align-content: start;
+}
+
+.xrf-material-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.xrf-material-limits {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.xrf-material-limits-title,
+.xrf-material-form-title {
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
+}
+
+.xrf-material-form-section {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.xrf-material-form-section + .xrf-material-form-section {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--outline-variant);
+}
+
+.form-grid.xrf-material-form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3) var(--space-4);
+}
+
+.xrf-material-form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.xrf-material-form .field-note,
+.xrf-material-form .field-error {
+  margin: 0;
+}
+
+.xrf-material-limit-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.xrf-material-limit-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 9rem) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+}

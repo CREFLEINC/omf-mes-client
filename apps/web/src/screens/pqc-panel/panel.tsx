@@ -62,6 +62,13 @@ import { PqcSkippedOverview } from './skipped-overview';
 import { PanelTargetHeader } from './target-header';
 import { WebActions } from './web-actions';
 import { PqcWebResultDrawer, type SaveIntent } from './web-result-drawer';
+import {
+  xrfFormOf,
+  xrfJudgmentOf,
+  xrfMeasurementsOf,
+  xrfPartsOfSpecs,
+  xrfSummaryOf,
+} from '../parts-iqc-inspection/xrf';
 import { PqcWebResults } from './web-results';
 import { WebSummary } from './web-summary';
 
@@ -119,6 +126,8 @@ export const PqcPanel = ({
   const savedMeasurements = useRoundMeasurements(savedRound?.inspectionResultId ?? null);
   const rows = toMeasurementRows(itemSpecs.data ?? [], savedMeasurements.data ?? []);
   const blankRows = toMeasurementRows(itemSpecs.data ?? [], []);
+  const xrfParts = xrfPartsOfSpecs(itemSpecs.data ?? []);
+  const savedXrf = xrfFormOf(savedMeasurements.data ?? []);
   const workOrder = useWorkOrder(detail.data?.workOrderId ?? null);
   const overallOptions = toCodeOptions(useCodeValues(CODE_GROUPS.overallJudgment).data ?? []);
   const itemJudgmentOptions = toCodeOptions(
@@ -448,10 +457,14 @@ export const PqcPanel = ({
             canInputInspection: true,
             totals: toTotals(savedQty, draftRound?.inspectedQty ?? 0),
             judgment: savedJudgment,
-            isAllJudged: isAllJudged(rows, savedDrafts),
+            isAllJudged:
+              isAllJudged(rows, savedDrafts) && xrfSummaryOf(xrfParts, savedXrf).missing === 0,
             hasFile: !requestFiles.isPending && requestFiles.rows.length > 0,
           });
-    const confirmWeb = (): void => {
+    const needsChangeReason =
+      savedJudgment === 'ACCEPTED' &&
+      xrfJudgmentOf(xrfSummaryOf(xrfParts, savedXrf)) === 'REJECTED';
+    const confirmWeb = (changeReason: string): void => {
       if (draftRound === null || lockedReason !== null || webConfirmBlocked !== null) return;
       if (awaiting !== null) return;
       setIsJustConfirmed(false);
@@ -469,7 +482,11 @@ export const PqcPanel = ({
           remarks: draftRound.remarks ?? '',
           statusCode: RESULT_STATUS.confirmed,
           coverage: EMPTY_COVERAGE_DRAFT,
-          measurements: toMeasurementInputs(rows, savedDrafts, draftRound.inspectedAt),
+          measurements: [
+            ...toMeasurementInputs(rows, savedDrafts, draftRound.inspectedAt),
+            ...xrfMeasurementsOf(xrfParts, savedXrf, draftRound.inspectedAt),
+          ],
+          ...(needsChangeReason ? { judgmentChangeReason: changeReason } : {}),
         }),
       );
       waitFor(RESULT_STATUS.confirmed);
@@ -554,6 +571,7 @@ export const PqcPanel = ({
           confirmBlockedReason={webConfirmBlocked}
           isSending={awaiting !== null}
           askSignal={askConfirm}
+          needsChangeReason={needsChangeReason}
           onConfirm={confirmWeb}
         />
 
@@ -564,6 +582,8 @@ export const PqcPanel = ({
             editing={webDrawer.editing}
             round={webDrawer.round}
             rows={webDrawer.editing === null ? blankRows : rows}
+            xrfParts={xrfParts}
+            savedXrf={webDrawer.editing === null ? {} : savedXrf}
             itemsLoading={itemSpecs.isLoading}
             itemJudgmentOptions={itemJudgmentOptions}
             judgmentOptions={overallOptions}

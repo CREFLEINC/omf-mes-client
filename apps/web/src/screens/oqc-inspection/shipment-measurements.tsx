@@ -18,6 +18,7 @@ import {
 } from '../pqc-inspection/measurement-draft';
 import { toMeasurementRows } from '../pqc-inspection/measurement-rows';
 import { useInspectionItemSpecs } from '../pqc-inspection/queries';
+import { xrfFormOf, xrfMeasurementsOf, xrfPartsOfSpecs } from '../parts-iqc-inspection/xrf';
 import { useCodeValues } from './queries';
 import { useUomLookup } from './uom-lookup';
 
@@ -36,6 +37,8 @@ export const useShipmentMeasurements = ({
   const specs = useInspectionItemSpecs(versionId);
   const saved = useRoundMeasurements(resultId);
   const rows = toMeasurementRows(specs.data ?? [], resultId === null ? [] : (saved.data ?? []));
+  const xrfParts = xrfPartsOfSpecs(specs.data ?? []);
+  const savedXrf = xrfFormOf(resultId === null ? [] : (saved.data ?? []));
   const judgmentOptions = toItemCodeOptions(
     useCodeValues(PQC_CODE_GROUPS.measurementJudgment).data ?? [],
   );
@@ -58,6 +61,7 @@ export const useShipmentMeasurements = ({
   return {
     hasPlan: versionId !== null,
     rows,
+    xrfPartCount: xrfParts.length,
     drafts,
     judgmentOptions,
     isLoading: specs.isLoading,
@@ -80,10 +84,12 @@ export const useShipmentMeasurements = ({
         ...current,
         [rowKey]: withJudgment(rowOf(rowKey), current[rowKey] ?? EMPTY_MEASUREMENT_DRAFT, judgment),
       })),
-    inputs: (measuredAt: string): MeasurementInput[] | undefined =>
-      versionId === null || !specs.isSuccess || !ready || rows.length === 0
-        ? undefined
-        : toMeasurementInputs(rows, drafts, measuredAt),
+    inputs: (measuredAt: string): MeasurementInput[] | undefined => {
+      if (versionId === null || !specs.isSuccess || !ready) return undefined;
+      const kept = xrfMeasurementsOf(xrfParts, savedXrf, measuredAt);
+      if (rows.length === 0 && kept.length === 0) return undefined;
+      return [...toMeasurementInputs(rows, drafts, measuredAt), ...kept];
+    },
   };
 };
 
@@ -100,6 +106,7 @@ export const ShipmentMeasurementSection = ({
 }) => {
   const uoms = useUomLookup();
   if (!form.hasPlan) return null;
+  if (form.rows.length === 0 && form.xrfPartCount > 0 && !form.isLoading) return null;
 
   return (
     <div className="oqc-shipment-measurements">
