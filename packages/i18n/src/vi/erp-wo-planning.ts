@@ -97,6 +97,8 @@ export const erpWoPlanning: Translated<typeof ko.erpWoPlanning> = {
     empty: 'Không có lịch sử thay đổi.',
   },
   unconfirm: {
+    blockedByStarted: (count: number): string =>
+      `Có ${String(count)} lệnh đã bắt đầu sản xuất nên không thể sửa lập kế hoạch.`,
     button: 'Sửa lập kế hoạch',
     confirm: 'Sửa',
     body: 'Đưa kế hoạch đã lập xong về trạng thái có thể sửa lại và hủy các W/O. W/O đã phát hành cũng bị hủy nếu chưa nạp liệu. Bạn có muốn sửa không?',
