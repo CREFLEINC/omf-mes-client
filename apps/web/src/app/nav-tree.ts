@@ -169,6 +169,13 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         sidebarLabelVi: 'Tiêu chuẩn kiểm tra',
       },
       {
+        to: '/master-data/xrf-materials',
+        icon: 'science',
+        label: 'XRF 재질별 한도',
+        labelVi: 'Giới hạn XRF theo vật liệu',
+        sidebarLabelVi: 'Giới hạn XRF',
+      },
+      {
         to: '/master-data/defect-cause-code',
         icon: 'report',
         label: '품질 코드 관리',
