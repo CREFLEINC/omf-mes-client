@@ -1,8 +1,9 @@
-import type { components } from '@omf-mes/api-client';
+import type { components, XrfMeasurementForward } from '@omf-mes/api-client';
 
 import { defectsFromMeasured, denseRow, numberOf, type PartsIqcForm } from './form-state';
 import { judgeDimension, kindOf, type ItemJudgment, type JudgmentInput } from './judgment';
 import { isManualDimension } from './measurement-table';
+import { xrfPartInputOf } from './xrf';
 
 type ItemSpec = components['schemas']['InspectionItemSpec'];
 type MeasurementInput = components['schemas']['InspectionMeasurementInput'];
@@ -14,6 +15,8 @@ export interface MeasuredRow {
   booleanValue?: boolean | null;
   textValue?: string | null;
   judgmentCode?: string | null;
+  measuredAt?: string | null;
+  xrf?: XrfMeasurementForward | null;
 }
 
 export interface FormItems {
@@ -40,7 +43,12 @@ export const restoreMeasured = (
     const spec = specs.find((each) => each.inspectionItemSpecId === m.inspectionItemSpecId);
     if (spec === undefined) continue;
     const id = spec.inspectionItemSpecId;
-    if (kindOf(spec) === 'xrf') continue;
+    if (kindOf(spec) === 'xrf') {
+      if (m.xrf !== null && m.xrf !== undefined) {
+        form.xrf = { ...form.xrf, [id]: xrfPartInputOf(m.xrf, m.measuredAt) };
+      }
+      continue;
+    }
     const picked: ItemJudgment =
       m.judgmentCode === 'ACCEPTED' || m.judgmentCode === 'REJECTED' ? m.judgmentCode : null;
     if (kindOf(spec) === 'dimension') {

@@ -1,3 +1,10 @@
+import type {
+  InspectionMeasurementInputForward,
+  XrfMeasurementForward,
+  XrfMeasurementInputForward,
+} from '@omf-mes/api-client';
+
+import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import { ACCEPTED, REJECTED, type ItemJudgment } from './judgment';
 
 export interface XrfElementLimit {
@@ -137,3 +144,68 @@ export const withXrfJudgment = (
   if (xrf === REJECTED || base === REJECTED) return REJECTED;
   return xrf === null ? null : base;
 };
+
+const elementValuesOf = (
+  part: XrfPart,
+  input: XrfPartInput | undefined,
+): XrfMeasurementInputForward['elements'] =>
+  part.elements.flatMap((element): XrfMeasurementInputForward['elements'] => {
+    const reading = input?.readings[element.elementCode];
+    if (reading?.nd === true) return [{ elementCode: element.elementCode, notDetected: true }];
+    const ppm = reading === undefined ? null : ppmOf(reading.text);
+    return ppm === null ? [] : [{ elementCode: element.elementCode, contentPpm: ppm }];
+  });
+
+export const xrfMeasurementsOf = (
+  parts: readonly XrfPart[],
+  form: XrfForm,
+  fallbackMeasuredAt: string,
+  toOffset: (local: string) => string,
+): InspectionMeasurementInputForward[] =>
+  parts.flatMap((part) => {
+    const input = form[part.itemId];
+    const elements = elementValuesOf(part, input);
+    const sampleName = input?.sampleName.trim() ?? '';
+    if (elements.length === 0 && sampleName === '') return [];
+    const exceeded = judgmentsOf(part, input).includes(REJECTED);
+    return [
+      {
+        inspectionItemSpecId: part.itemId,
+        sampleNo: 1,
+        judgmentCode: exceeded ? REJECTED : ACCEPTED,
+        measuredAt:
+          input === undefined || input.testedAt === ''
+            ? fallbackMeasuredAt
+            : toOffset(input.testedAt),
+        xrf: { ...(sampleName === '' ? {} : { sampleName }), elements },
+      },
+    ];
+  });
+
+export const xrfPartInputOf = (
+  xrf: XrfMeasurementForward,
+  measuredAt: string | null | undefined,
+): XrfPartInput => {
+  const parts = toPlantDateTimeParts(measuredAt);
+  return {
+    sampleName: xrf.sampleName ?? '',
+    testedAt: parts === null ? '' : `${parts.date}T${parts.time}`,
+    readings: Object.fromEntries(
+      xrf.elements.map((element) => [
+        element.elementCode,
+        element.notDetected === true
+          ? { text: '', nd: true }
+          : {
+              text:
+                element.contentPpm === null || element.contentPpm === undefined
+                  ? ''
+                  : String(element.contentPpm),
+              nd: false,
+            },
+      ]),
+    ),
+  };
+};
+
+export const hasInvalidXrf = (form: XrfForm): boolean =>
+  Object.values(form).some((part) => Object.values(part.readings).some(isXrfTextInvalid));

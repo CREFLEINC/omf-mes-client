@@ -2,13 +2,17 @@ import { describe, expect, it } from 'vitest';
 
 import { emptyForm, sameForm } from './form-state';
 import { kindOf } from './judgment';
+import { restoreMeasured } from './measurement-inputs';
 import {
+  hasInvalidXrf,
   judgeXrf,
   ppmOf,
   withXrfJudgment,
   withXrfPart,
   withXrfReading,
   xrfJudgmentOf,
+  xrfMeasurementsOf,
+  xrfPartInputOf,
   xrfPartOf,
   xrfSummaryOf,
   type XrfForm,
@@ -155,5 +159,107 @@ describe('xrfPartOf', () => {
     expect(kindOf({ dataTypeCode: 'XRF' })).toBe('xrf');
     expect(kindOf({ dataTypeCode: 'NUMERIC' })).toBe('dimension');
     expect(kindOf({ dataTypeCode: 'BOOLEAN' })).toBe('check');
+  });
+});
+
+describe('XRF 측정값 보내기 · 되살리기', () => {
+  const toOffset = (local: string) => `${local}:00+07:00`;
+
+  it('부위마다 측정값 한 줄 — 채운 원소만 · ND 는 notDetected · 시험일시는 measuredAt 으로 보낸다', () => {
+    const form = withXrfPart(
+      filled([
+        [1, 'Cr', '42.85'],
+        [1, 'Cd', 'ND'],
+      ]),
+      1,
+      {
+        sampleName: ' PIN-1 ',
+        testedAt: '2026-12-08T15:25',
+      },
+    );
+
+    expect(xrfMeasurementsOf([pin, body], form, '2026-12-08T16:00:00+07:00', toOffset)).toEqual([
+      {
+        inspectionItemSpecId: 1,
+        sampleNo: 1,
+        judgmentCode: 'ACCEPTED',
+        measuredAt: '2026-12-08T15:25:00+07:00',
+        xrf: {
+          sampleName: 'PIN-1',
+          elements: [
+            { elementCode: 'Cr', contentPpm: 42.85 },
+            { elementCode: 'Cd', notDetected: true },
+          ],
+        },
+      },
+    ]);
+  });
+
+  it('덜 채운 부위도 임시 저장용으로 보내고, 한도를 넘은 원소가 있으면 불합격으로 보낸다', () => {
+    const [row] = xrfMeasurementsOf([body], filled([[2, 'Cl', '950']]), 'AT', toOffset);
+
+    expect(row?.judgmentCode).toBe('REJECTED');
+    expect(row?.measuredAt).toBe('AT');
+    expect(row?.xrf).toEqual({ elements: [{ elementCode: 'Cl', contentPpm: 950 }] });
+  });
+
+  it('숫자가 아닌 함량은 보내지 않고 hasInvalidXrf 로 막는다', () => {
+    const form = filled([[2, 'Cl', '9OO']]);
+
+    expect(xrfMeasurementsOf([body], form, 'AT', toOffset)).toEqual([]);
+    expect(hasInvalidXrf(form)).toBe(true);
+    expect(hasInvalidXrf(filled([[2, 'Cl', '900']]))).toBe(false);
+  });
+
+  it('서버 측정값의 xrf 를 시료명 · 시험일시(공장 시각) · 함량 · ND 로 되살린다', () => {
+    expect(
+      xrfPartInputOf(
+        {
+          sampleName: 'PIN-1',
+          elements: [
+            { elementCode: 'Cr', contentPpm: 42.85, limitPpm: 700, judgmentCode: 'ACCEPTED' },
+            { elementCode: 'Cd', notDetected: true },
+          ],
+        },
+        '2026-12-08T08:25:00Z',
+      ),
+    ).toEqual({
+      sampleName: 'PIN-1',
+      testedAt: '2026-12-08T15:25',
+      readings: { Cr: { text: '42.85', nd: false }, Cd: { text: '', nd: true } },
+    });
+  });
+
+  it('임시 저장을 다시 열면 XRF 항목의 측정값을 XRF 입력으로 되살린다', () => {
+    const spec = {
+      inspectionItemSpecId: 1,
+      inspectionPlanVersionId: 1,
+      sequenceNo: 1,
+      inspectionItemCode: 'X1',
+      inspectionItemName: 'RoHS XRF ① 핀',
+      dataTypeCode: 'XRF',
+      measurementCount: 1,
+      requiredFlag: true,
+      automaticJudgment: true,
+    } as Parameters<typeof restoreMeasured>[1][number];
+
+    const form = restoreMeasured(
+      emptyForm('2026-12-08T16:00'),
+      [spec],
+      [
+        {
+          inspectionItemSpecId: 1,
+          sampleNo: 1,
+          judgmentCode: 'ACCEPTED',
+          measuredAt: '2026-12-08T15:25:00+07:00',
+          xrf: { elements: [{ elementCode: 'Cr', contentPpm: 12 }] },
+        },
+      ],
+      { aqlDefects: false, keepRejected: false },
+    );
+
+    expect(form.xrf[1]?.readings.Cr).toEqual({ text: '12', nd: false });
+    expect(form.xrf[1]?.testedAt).toBe('2026-12-08T15:25');
+    expect(form.checks[1]).toBeUndefined();
   });
 });

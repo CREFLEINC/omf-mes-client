@@ -625,6 +625,34 @@ export interface XrfItemSpecForward {
 export type InspectionItemSpecForward = components['schemas']['InspectionItemSpec'] &
   XrfItemSpecForward;
 
+export interface XrfElementValueInputForward {
+  elementCode: string;
+  contentPpm?: number | null;
+  notDetected?: boolean | null;
+}
+
+export interface XrfMeasurementInputForward {
+  sampleName?: string | null;
+  curveName?: string | null;
+  attachmentId?: number | null;
+  elements: XrfElementValueInputForward[];
+}
+
+export type InspectionMeasurementInputForward =
+  components['schemas']['InspectionMeasurementInput'] & { xrf?: XrfMeasurementInputForward };
+
+export interface XrfElementValueForward extends XrfElementValueInputForward {
+  limitPpm?: number | null;
+  judgmentCode?: string | null;
+}
+
+export interface XrfMeasurementForward {
+  sampleName?: string | null;
+  curveName?: string | null;
+  attachmentId?: number | null;
+  elements: XrfElementValueForward[];
+}
+
 export type InspectionItemSpecUpsertForward = Omit<
   components['schemas']['InspectionItemSpecUpsert'],
   'inspectionItemCode'

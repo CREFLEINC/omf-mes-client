@@ -13,6 +13,7 @@ import {
   type components,
   type FourMChangeForward,
   type InspectionAqlPlanForward,
+  type XrfMeasurementForward,
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
@@ -109,7 +110,14 @@ import {
   useSubmitInspection,
   type SubmitVariables,
 } from './queries';
-import { withXrfJudgment, xrfJudgmentOf, xrfPartOf, xrfSummaryOf } from './xrf';
+import {
+  hasInvalidXrf,
+  withXrfJudgment,
+  xrfJudgmentOf,
+  xrfMeasurementsOf,
+  xrfPartOf,
+  xrfSummaryOf,
+} from './xrf';
 import { XrfSection } from './xrf-section';
 
 type ItemSpec = components['schemas']['InspectionItemSpec'];
@@ -426,6 +434,8 @@ interface FormProps {
       booleanValue?: boolean | null;
       textValue?: string | null;
       judgmentCode?: string | null;
+      measuredAt?: string | null;
+      xrf?: XrfMeasurementForward | null;
     }[];
   } | null;
   onDirtyChange: (dirty: boolean) => void;
@@ -621,13 +631,16 @@ const InspectionForm = (props: FormProps) => {
   const sampleN =
     aqlPlan === null ? planSampleQty : Math.max(0, ...dimensions.map((d) => d.measurementCount));
 
-  const measurementsOf = (): SubmitVariables['measurements'] =>
-    sharedMeasurementsOf(
+  const measurementsOf = (): SubmitVariables['measurements'] => [
+    ...sharedMeasurementsOf(
       form,
       { dimensions, checkItems },
       toOffset(form.inspectedAt),
       (item, judgment) => checkRowCount(judgment, defectsOf(form, item), aqlPlan !== null),
-    );
+    ),
+    ...xrfMeasurementsOf(xrfParts, form.xrf, toOffset(form.inspectedAt), toOffset),
+  ];
+  const xrfInvalid = hasInvalidXrf(form.xrf);
 
   const variablesOf = (judgment: string, qty: number): SubmitVariables => ({
     inspectionRequestId: request.inspectionRequestId,
@@ -639,7 +652,6 @@ const InspectionForm = (props: FormProps) => {
     inspectedQty: qty,
     rejectedQty: judgment === 'ACCEPTED' ? Math.min(rejectedQty, qty) : rejectedQty,
     overallJudgmentCode: judgment,
-    // TODO 서버에 XRF 저장 계약이 생기면 form.xrf 를 함께 보낸다
     measurements: measurementsOf(),
     defects: judgment === 'REJECTED' ? toDefectInputs(defectRows) : [],
     ...(needsReason ? { judgmentChangeReason: reason.trim() } : {}),
@@ -652,6 +664,7 @@ const InspectionForm = (props: FormProps) => {
     if (inspectedQty === null || inspectedQty <= 0) return tResult.draftBlocked.inspectedQty;
     if (fourMBlocked) return tResult.fourMChange.blocked;
     if (manualUnjudged.length > 0) return messages.iqcInspection.measurements.blockedIncomplete;
+    if (xrfInvalid) return t.xrf.invalid;
     if (defectsMissing) return t.visual.defectsRequired;
     // 매칭 없는 임시 저장은 받는다(#493) — 매칭이 있는데 재검 사유가 빠진 것만 막는다.
     if (!props.drawer.ready && props.drawer.matchedLotIds.length > 0)
@@ -674,6 +687,7 @@ const InspectionForm = (props: FormProps) => {
     overall === null ||
     fourMBlocked ||
     manualUnjudged.length > 0 ||
+    xrfInvalid ||
     defectsMissing ||
     defectsIncomplete ||
     (needsReason && reason.trim() === '') ||
