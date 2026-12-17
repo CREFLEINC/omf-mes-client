@@ -213,7 +213,12 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     issuedAt: (at: string): string => `xuất ${at}`,
     remaining: (qtyWithUnit: string): string => `còn ${qtyWithUnit}`,
     note: 'Quét LOT trong danh sách để đưa vào. LOT không xuất cho lệnh này sẽ bị từ chối.',
-    emptyTitle: 'Đã đưa vào xong tất cả vật tư.',
+    emptyTitle: 'Đã đưa vào xong vật tư đã xuất.',
+    waitingCount: (count: number): string => `Chờ xuất ${String(count)}`,
+    waitingStatus: { WAITING: 'Chờ xuất', REGISTERED: 'Đang lấy hàng' },
+    waitingWorkDate: (date: string): string => `ngày xuất ${date}`,
+    waitingRemaining: (qtyWithUnit: string): string => `chưa xuất ${qtyWithUnit}`,
+    waitingNote: 'Sau khi kho xuất hàng, quét LOT để đưa vào.',
     loadFailed: 'Không tải được LOT đã xuất.',
   },
 };

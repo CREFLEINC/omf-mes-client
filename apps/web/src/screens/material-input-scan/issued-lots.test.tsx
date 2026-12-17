@@ -3,13 +3,29 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { IssuedLotsBlock, isAdminHandled, pendingIssuedLots } from './issued-lots';
-import type { IssuedLotRow } from './queries';
+import type { IssuedLotRow, PendingIssueRow } from './queries';
 
 const withoutIssuedAt = (value: IssuedLotRow): IssuedLotRow => {
   const copy = { ...value };
   delete copy.lastIssuedAt;
   return copy;
 };
+
+const waiting = (extra: Partial<PendingIssueRow> = {}): PendingIssueRow => ({
+  materialIssueRequestId: 61,
+  materialIssueRequestNo: 'MIR-20261216-0061',
+  statusCode: 'WAITING',
+  issueWorkDate: '2026-12-18',
+  itemId: 9,
+  itemCode: 'SYN-SUB',
+  itemName: '합성 부자재',
+  requestedQty: 300,
+  issuedQty: 0,
+  remainingQty: 300,
+  uomId: 1,
+  uomCode: 'EA',
+  ...extra,
+});
 
 const row = (extra: Partial<IssuedLotRow> = {}): IssuedLotRow => ({
   lotId: 1,
@@ -79,5 +95,53 @@ describe('투입 대기 LOT 구획', () => {
     );
 
     expect(screen.getByText(t.emptyTitle)).toBeTruthy();
+  });
+
+  it('출고된 LOT 을 다 넣었어도 출고 대기 자재가 남으면 완료라고 말하지 않는다', () => {
+    render(
+      <IssuedLotsBlock
+        rows={[row({ inputState: 'SCANNED' })]}
+        pendingIssues={[waiting()]}
+        isError={false}
+        describeItem={describeItem}
+      />,
+    );
+
+    expect(screen.queryByText(t.emptyTitle)).toBeNull();
+    expect(screen.getByText(t.item('SYN-SUB', '합성 부자재'))).toBeTruthy();
+    expect(screen.getByText(t.waitingStatus.WAITING)).toBeTruthy();
+    expect(screen.getByText(t.waitingRemaining('300 EA'))).toBeTruthy();
+    expect(screen.getByText(`MIR-20261216-0061 ${t.waitingWorkDate('12-18')}`)).toBeTruthy();
+    expect(screen.getByText(t.waitingNote)).toBeTruthy();
+  });
+
+  it('출고된 LOT 이 없어도 출고 대기 자재를 보인다', () => {
+    render(
+      <IssuedLotsBlock
+        rows={[]}
+        pendingIssues={[waiting({ statusCode: 'REGISTERED', issueWorkDate: null })]}
+        isError={false}
+        describeItem={describeItem}
+      />,
+    );
+
+    expect(screen.getByText(t.waitingStatus.REGISTERED)).toBeTruthy();
+    expect(screen.getByText('MIR-20261216-0061')).toBeTruthy();
+    expect(screen.queryByText(t.emptyTitle)).toBeNull();
+  });
+
+  it('투입 대기 LOT 과 출고 대기 자재가 같이 있으면 LOT 스캔 안내를 보인다', () => {
+    render(
+      <IssuedLotsBlock
+        rows={[row()]}
+        pendingIssues={[waiting()]}
+        isError={false}
+        describeItem={describeItem}
+      />,
+    );
+
+    expect(screen.getByText('SYN-A-LOT1')).toBeTruthy();
+    expect(screen.getByText(t.waitingStatus.WAITING)).toBeTruthy();
+    expect(screen.getByText(t.note)).toBeTruthy();
   });
 });

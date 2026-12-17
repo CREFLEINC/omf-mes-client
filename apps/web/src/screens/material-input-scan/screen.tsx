@@ -49,11 +49,12 @@ import {
   useInProcessLeft,
   useInputCheck,
   useIssuedLots,
+  usePendingIssues,
   useReceiptLines,
   useRecordedConsumptions,
   useRecordedLotLabels,
   useWipCandidates,
-  type IssuedLotRow,
+  type IssuedLotsView,
   type RecordedItem,
 } from './queries';
 import { CancelInputDialog } from './cancel-input-dialog';
@@ -642,10 +643,10 @@ export const MaterialInputScanScreen = () => {
     isNotStarted,
   });
   const scanOff = scanMode === 'off';
-  const issuedLots = useIssuedLots(
-    workOrderId,
-    gate.verdict === 'allowed' && scanMode === 'on' && workOrder?.materialInputManaged !== false,
-  );
+  const isIssuedLotsShown =
+    gate.verdict === 'allowed' && scanMode === 'on' && workOrder?.materialInputManaged !== false;
+  const issuedLots = useIssuedLots(workOrderId, isIssuedLotsShown);
+  const pendingIssues = usePendingIssues(workOrderId, isIssuedLotsShown);
   const isAwaitingIssuedQty = (lotId: number): boolean =>
     manualReasons[lotId] === 'unknown' &&
     armedLotIds.includes(lotId) &&
@@ -665,8 +666,8 @@ export const MaterialInputScanScreen = () => {
   const issuedQtyOf = (lotId: number, uomId: number): number | null => {
     if (workOrderId === null) return null;
     const row = queryClient
-      .getQueryData<IssuedLotRow[]>(materialInputScanKeys.issuedLots(workOrderId))
-      ?.find((one) => one.lotId === lotId);
+      .getQueryData<IssuedLotsView>(materialInputScanKeys.issuedLots(workOrderId))
+      ?.items?.find((one) => one.lotId === lotId);
 
     return row !== undefined && row.lotTypeCode === 'MATERIAL' && row.uomId === uomId
       ? row.remainingQty
@@ -1318,6 +1319,7 @@ export const MaterialInputScanScreen = () => {
             {workOrderId !== null && scanMode === 'on' && gate.verdict === 'allowed' && (
               <IssuedLotsBlock
                 rows={issuedLots.data}
+                pendingIssues={pendingIssues.data ?? []}
                 isError={issuedLots.isError}
                 describeItem={labels.describeItem}
               />
