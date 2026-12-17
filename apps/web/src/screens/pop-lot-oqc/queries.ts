@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
-import { runRequest, toApiError } from '../../patterns/request';
+import { ApiRequestError, runRequest, toApiError } from '../../patterns/request';
 import type { LotOqcInspectionCreate, LotOqcInspectionResult, LotOqcLookup } from './model';
 
 const HTTP_NOT_FOUND = 404;
@@ -14,10 +14,8 @@ export const lotOqcKeys = {
   lookup: (lotNo: string) => ['pop-lot-oqc', 'lookup', lotNo] as const,
 };
 
-export const isNotFound = (error: unknown): boolean => {
-  const apiError = toApiError(error);
-  return apiError.kind === 'http' && apiError.status === HTTP_NOT_FOUND;
-};
+export const isNotFound = (error: unknown): boolean =>
+  error instanceof ApiRequestError && error.httpStatus === HTTP_NOT_FOUND;
 
 export const useLotOqcLookup = (lotNo: string | null) => {
   const { client } = useApiClient();

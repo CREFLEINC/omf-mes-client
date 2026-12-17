@@ -78,7 +78,14 @@ const renderScreen = (options: Options = {}) => {
     if (path === '/quality/lot-oqc-inspections:lookup') {
       if (lookups.length > 0) lastLookup = lookups.shift() ?? null;
       return lastLookup === null
-        ? jsonResponse({ message: '없음' }, { status: 404 })
+        ? jsonResponse(
+            {
+              errors: [
+                { scope: 'screen', code: 'NOT_FOUND', message: '이 공장의 LOT 이 아닙니다.' },
+              ],
+            },
+            { status: 404 },
+          )
         : jsonResponse(lastLookup);
     }
     if (request.method === 'POST' && path === '/quality/lot-oqc-inspections') {
@@ -315,7 +322,11 @@ describe('P-04-11 생산 창고 OQC', () => {
       saves: [
         () =>
           jsonResponse(
-            { code: 'NO_STOCK', message: '제품 창고에 재고가 없습니다' },
+            {
+              conflictCause: 'user',
+              message: '제품 창고에 이 LOT 의 재고가 없습니다.',
+              code: 'NO_STOCK',
+            },
             { status: 409 },
           ),
       ],
