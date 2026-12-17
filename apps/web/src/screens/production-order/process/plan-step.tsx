@@ -24,6 +24,8 @@ import { durationLabel } from './duration-label';
 import { MissingNotice } from './master-details';
 import { PlanCreationTools } from './plan-creation-tools';
 import { planQuantities } from './plan-quantities';
+import { PlanPostponeButton } from './plan-postpone-dialog';
+import { canOfferPostpone } from './plan-postpone';
 import { PlanSplitDialog } from './plan-split-dialog';
 import { PlanViewSwitch } from './plan-view-switch';
 import { isPastPlanningDate, pastPlanningDateMessage } from './planning-date-policy';
@@ -137,6 +139,8 @@ export interface PlanStepProps {
   distributionCycleTimeUnavailable?: boolean;
   onDistributionDirtyChange?: (dirty: boolean) => void;
   onSplit?: (row: ProductionPlanEditorStateRow, parts: PlanSplitPart[]) => void;
+  onPostponed?: (count: number) => Promise<void>;
+  postponeDisabled?: boolean;
   onChange: (key: string, field: ProductionPlanDraftField, value: string) => void;
   onRemove: (row: ProductionPlanEditorStateRow) => void;
   slotConflictOf?: (row: ProductionPlanEditorStateRow) => string | undefined;
@@ -228,6 +232,8 @@ export const PlanStep = ({
   distributionCycleTimeUnavailable,
   onDistributionDirtyChange,
   onSplit,
+  onPostponed,
+  postponeDisabled = false,
   hideEditorIdentity = false,
   boardItem,
   hideTotals = false,
@@ -775,6 +781,15 @@ export const PlanStep = ({
     );
   };
   const editDisabled = disabled || selected?.confirmed === true;
+  const postponeButtonOf = (row: ProductionPlanEditorStateRow) =>
+    onPostponed !== undefined && row.productionPlanId !== null && canOfferPostpone(row) ? (
+      <PlanPostponeButton
+        planId={row.productionPlanId}
+        planNo={row.planNo ?? nameOf(row)}
+        disabled={postponeDisabled || row.isPending}
+        onDone={onPostponed}
+      />
+    ) : null;
   const editorTitle = contextPlan || selected?.confirmed ? p.planDetail : ui.editor;
 
   const pastDrafts = disabled
@@ -1724,8 +1739,12 @@ export const PlanStep = ({
                   </div>
                 </>
               )}
+              {selected.confirmed && postponeButtonOf(selected) !== null && (
+                <div className="erp-wo-plan-editor-actions">{postponeButtonOf(selected)}</div>
+              )}
               {!selected.confirmed && (
                 <div className="erp-wo-plan-editor-actions">
+                  {postponeButtonOf(selected)}
                   {onSplit && (
                     <Button
                       size="md"

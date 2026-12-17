@@ -467,6 +467,13 @@ export const ProcessWorkspace = ({
       }}
     />
   ) : null;
+  const afterPostpone = async (count: number) => {
+    await invalidateFlow(queryClient);
+    await queryClient.invalidateQueries({
+      queryKey: ['production-order-proposal-audit', String(order.productionOrderId)],
+    });
+    toast.show({ variant: 'success', description: messages.erpWoPlanning.postpone.done(count) });
+  };
   const alreadyReleased =
     !loading &&
     plan.complete &&
@@ -852,6 +859,10 @@ export const ProcessWorkspace = ({
             <PlanStep
               processIds={planProcessIds}
               confirmedAction={confirmedPlans.length > 0 ? unconfirmAction : undefined}
+              onPostponed={afterPostpone}
+              postponeDisabled={
+                planBusy || planDirty || distributionDirty || assignDirty || lotDirty
+              }
               onAddAt={(slot) =>
                 editor.add({
                   ...manualPlanDefaults(

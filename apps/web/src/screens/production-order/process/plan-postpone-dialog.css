@@ -1,0 +1,38 @@
+.erp-wo-postpone-dialog {
+  width: min(960px, calc(100vw - 2rem));
+  max-width: 960px;
+}
+.erp-wo-postpone-intro,
+.erp-wo-postpone-hint {
+  margin: 0;
+}
+.erp-wo-postpone-hint {
+  color: var(--on-surface-muted);
+}
+.erp-wo-postpone-conditions {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.erp-wo-postpone-conditions input {
+  max-width: 10rem;
+}
+.erp-wo-postpone-table {
+  min-width: 760px;
+}
+.erp-wo-postpone-table .is-number {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.erp-wo-postpone-table thead .is-number {
+  text-align: center;
+}
+.erp-wo-postpone-cut {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.erp-wo-postpone-blockers {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
