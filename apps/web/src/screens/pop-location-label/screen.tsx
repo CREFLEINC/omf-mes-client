@@ -49,6 +49,14 @@ import './uniform.css';
 
 const t = messages.popLocationLabel;
 
+const shownNameOf = (location: Location): string | null => {
+  const alias = location.aliasName?.trim() ?? '';
+  if (alias !== '') return alias;
+  const name = location.locationName.trim();
+
+  return name === '' || name === location.locationCode ? null : name;
+};
+
 const announce = (reports: readonly PrintReport[]): void => {
   if (reports.length === 0 || reports.every((each) => each.attempt.kind === 'noBridge')) return;
 
@@ -423,13 +431,13 @@ export const PopLocationLabelScreen = () => {
                   <th className="fit mid">{t.location.columnSelect}</th>
                   <th className="fit">{t.location.columnCode}</th>
                   <th>{t.location.columnName}</th>
-                  <th>{t.location.columnAlias}</th>
                   <th className="fit mid">{t.location.columnState}</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleItems.map((row) => {
                   const isSelected = selectedIds.includes(row.locationId);
+                  const shownName = shownNameOf(row);
 
                   return (
                     <tr
@@ -457,10 +465,7 @@ export const PopLocationLabelScreen = () => {
                       <td className="fit pu-mono ll-code" title={row.locationCode}>
                         {row.locationCode}
                       </td>
-                      <td title={row.locationName}>{row.locationName}</td>
-                      <td className="ll-alias" title={row.aliasName ?? undefined}>
-                        {row.aliasName ?? '–'}
-                      </td>
+                      <td title={shownName ?? undefined}>{shownName ?? '–'}</td>
                       <td className="fit mid">
                         {row.isActive ? (
                           <PuChip tone="ok">{t.location.active}</PuChip>

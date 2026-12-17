@@ -25,7 +25,6 @@ export const popLocationLabel = {
     columnSelect: '선택',
     columnCode: '위치 코드',
     columnName: '위치명',
-    columnAlias: '별칭',
     columnState: '상태',
     active: '사용',
     inactive: '미사용',

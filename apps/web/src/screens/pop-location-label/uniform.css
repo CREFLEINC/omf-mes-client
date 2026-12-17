@@ -74,10 +74,6 @@
   max-width: 280px;
 }
 
-.ll-table .pu-table td.ll-alias {
-  color: var(--pu-text-2);
-}
-
 .ll-table .ll-box.ll-box {
   display: inline-flex;
   min-width: 0;

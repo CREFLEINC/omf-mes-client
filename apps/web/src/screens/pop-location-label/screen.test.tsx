@@ -464,7 +464,7 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
 
     const stateOf = (locationCode: string): string | undefined => {
       const row = screen.getByText(locationCode).closest('tr');
-      return row?.querySelectorAll('td')[4]?.textContent ?? undefined;
+      return row?.querySelectorAll('td')[3]?.textContent ?? undefined;
     };
 
     expect(stateOf('S230-01')).toBe('사용');
@@ -519,21 +519,22 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(await screen.findByText(t.location.emptyInactive)).toBeInTheDocument();
   });
 
-  it('별칭 열에 위치 별칭을 적는다', async () => {
+  it('위치명 열에 별칭을 적고, 별칭이 없으면 코드와 다른 위치명만 적는다', async () => {
     const user = userEvent.setup();
     renderScreen();
 
     await chooseWarehouse(user);
 
     expect(
-      await screen.findByRole('columnheader', { name: t.location.columnAlias }),
+      await screen.findByRole('columnheader', { name: t.location.columnName }),
     ).toBeInTheDocument();
-    const aliasOf = (locationCode: string): string | undefined =>
-      screen.getByText(locationCode).closest('tr')?.querySelectorAll('td')[3]?.textContent ??
+    expect(screen.getAllByRole('columnheader')).toHaveLength(4);
+    const nameOf = (locationCode: string): string | undefined =>
+      screen.getByText(locationCode).closest('tr')?.querySelectorAll('td')[2]?.textContent ??
       undefined;
 
-    expect(aliasOf('S230-01')).toBe('입구 선반');
-    expect(aliasOf('S230-02')).toBe('–');
+    expect(nameOf('S230-01')).toBe('입구 선반');
+    expect(nameOf('S230-02')).toBe('S230-02 NAME');
   });
 
   it('프린터가 없으면 맨 위 줄 프린터 칩이 미연결이라 말하고, 본문에 프린터 칸은 없다', async () => {
