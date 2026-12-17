@@ -7,6 +7,7 @@ import {
   hasMaterial,
   isInputAllowedStatus,
   isShotCountExceeded,
+  needsMoldScan,
   normalizeScanCode,
   toScannedMaterial,
   toScannedMold,
@@ -125,6 +126,25 @@ describe('isShotCountExceeded', () => {
         toScannedMold(mold({ guaranteedShotCount: null, availableShotCount: null })),
       ),
     ).toBe(false);
+  });
+});
+
+describe('needsMoldScan', () => {
+  it('계획 금형이 없으면 스캔을 묻지 않는다', () => {
+    expect(needsMoldScan({ previousMoldId: 7 })).toBe(false);
+  });
+
+  it('앞 작업 금형이 계획 금형과 같으면 그대로 걸려 있어 스캔을 묻지 않는다', () => {
+    expect(needsMoldScan({ plannedMoldId: 7, previousMoldId: 7 })).toBe(false);
+  });
+
+  it('앞 작업 금형이 다르면 스캔을 묻는다', () => {
+    expect(needsMoldScan({ plannedMoldId: 7, previousMoldId: 8 })).toBe(true);
+  });
+
+  it('앞 작업 금형을 모르면 스캔을 묻는다', () => {
+    expect(needsMoldScan({ plannedMoldId: 7, previousMoldId: null })).toBe(true);
+    expect(needsMoldScan({ plannedMoldId: 7 })).toBe(true);
   });
 });
 

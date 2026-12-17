@@ -65,6 +65,7 @@ import {
   applyScan,
   EMPTY_SCAN_DRAFT,
   isShotCountExceeded,
+  needsMoldScan,
   type ScanDraft,
   type ScannedMaterial,
   type InputPath,
@@ -1074,7 +1075,7 @@ export const MaterialInputScanScreen = () => {
               },
               ...(draft.mold !== null
                 ? [{ label: t.band.mold, value: named(draft.mold.moldName, draft.mold.moldCode) }]
-                : workOrder?.plannedMoldId != null
+                : workOrder !== undefined && needsMoldScan(workOrder)
                   ? [
                       {
                         label: t.band.mold,
