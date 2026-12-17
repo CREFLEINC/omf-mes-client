@@ -140,6 +140,17 @@ export const partsIqcInspection = {
     invalid: '0 이상의 숫자로 입력하세요.',
     summary: (exceeded: number, missing: number) =>
       `XRF 검사: 이탈 ${String(exceeded)} · 미입력 ${String(missing)}`, // ui-check-ignore: C-13 시안 확인 표기
+    report: '성적서',
+    reportUpload: '성적서 올리기',
+    reportChange: '바꾸기',
+    reportPick: (part: string) => `${part} 성적서 파일`,
+    reportRemove: (part: string) => `${part} 성적서 빼기`,
+    reportAfterDraft: '임시 저장한 뒤 올릴 수 있습니다.',
+    reportFailed: '성적서를 올리지 못했습니다. 다시 시도하세요.',
+    reportOpenFailed: '성적서를 열지 못했습니다.',
+    within: '기준 이내',
+    partValues: (part: string) => `${part} 원소 값`,
+    exceededValue: (element: string, ppm: number) => `${element} ${String(ppm)}`,
   },
 
   drawing: {

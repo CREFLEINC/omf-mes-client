@@ -1,5 +1,6 @@
-import { Chip, TextField } from '@crefle/web-ui';
+import { Button, Chip, Field, Icon, IconButton, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useRef, useState } from 'react';
 
 import { DateTimeField } from '../../patterns/date-time-field';
 import { withLeadingZero } from './form-state';
@@ -13,6 +14,7 @@ import {
   type XrfForm,
   type XrfPart,
 } from './xrf';
+import type { XrfReports } from './xrf-report';
 
 const t = messages.partsIqcInspection;
 
@@ -21,16 +23,112 @@ export interface XrfSectionProps {
   form: XrfForm;
   disabled: boolean;
   onChange: (next: XrfForm) => void;
+  reports?: XrfReports;
 }
+
+interface ReportFieldProps {
+  title: string;
+  attachmentId: number | null;
+  reports: XrfReports;
+  disabled: boolean;
+  onPick: (attachmentId: number | null) => void;
+}
+
+const XrfReportField = ({ title, attachmentId, reports, disabled, onPick }: ReportFieldProps) => {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const choose = () => fileInput.current?.click();
+  const upload = async (file: File) => {
+    setBusy(true);
+    setError(null);
+    const uploaded = await reports.upload(file);
+    setBusy(false);
+    if (uploaded === null) setError(t.xrf.reportFailed);
+    else onPick(uploaded);
+  };
+  const open = async (id: number) => {
+    setError(null);
+    if (!(await reports.open(id))) setError(t.xrf.reportOpenFailed);
+  };
+  return (
+    <Field
+      label={t.xrf.report}
+      labelAs="span"
+      helperText={reports.ready ? undefined : t.xrf.reportAfterDraft}
+      error={error ?? undefined}
+    >
+      <div className="parts-iqc-xrf-report">
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/pdf,image/*"
+          hidden
+          aria-label={t.xrf.reportPick(title)}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            event.target.value = '';
+            if (file !== undefined) void upload(file);
+          }}
+        />
+        {attachmentId === null ? (
+          <Button
+            type="button"
+            variant="outlined"
+            size="sm"
+            leadingIcon={<Icon name="upload" size={18} />}
+            disabled={disabled || !reports.ready}
+            loading={busy}
+            onClick={choose}
+          >
+            {t.xrf.reportUpload}
+          </Button>
+        ) : (
+          <>
+            <Button
+              type="button"
+              variant="text"
+              size="sm"
+              leadingIcon={<Icon name="attach_file" size={18} />}
+              onClick={() => void open(attachmentId)}
+            >
+              {reports.fileNameOf(attachmentId) ?? t.xrf.report}
+            </Button>
+            <Button
+              type="button"
+              variant="outlined"
+              size="sm"
+              disabled={disabled}
+              loading={busy}
+              onClick={choose}
+            >
+              {t.xrf.reportChange}
+            </Button>
+            <IconButton
+              type="button"
+              icon="close"
+              size="sm"
+              aria-label={t.xrf.reportRemove(title)}
+              disabled={disabled || busy}
+              onClick={() => onPick(null)}
+            />
+          </>
+        )}
+      </div>
+    </Field>
+  );
+};
 
 interface PartProps {
   part: XrfPart;
   form: XrfForm;
   disabled: boolean;
   onChange: (next: XrfForm) => void;
+  reports?: XrfReports;
+  latest: () => { form: XrfForm; onChange: (next: XrfForm) => void };
 }
 
-const XrfPartBlock = ({ part, form, disabled, onChange }: PartProps) => {
+const XrfPartBlock = ({ part, form, disabled, onChange, reports, latest }: PartProps) => {
   const input = form[part.itemId];
   const title = part.name;
   const headingId = `parts-iqc-xrf-part-${String(part.itemId)}`;
@@ -61,6 +159,18 @@ const XrfPartBlock = ({ part, form, disabled, onChange }: PartProps) => {
           onChange={(testedAt) => onChange(withXrfPart(form, part.itemId, { testedAt }))}
         />
       </div>
+      {reports === undefined ? null : (
+        <XrfReportField
+          title={title}
+          attachmentId={input?.attachmentId ?? null}
+          reports={reports}
+          disabled={disabled}
+          onPick={(attachmentId) => {
+            const now = latest();
+            now.onChange(withXrfPart(now.form, part.itemId, { attachmentId }));
+          }}
+        />
+      )}
       <table className="parts-iqc-grid parts-iqc-xrf-grid">
         <thead>
           <tr>
@@ -147,7 +257,9 @@ const XrfPartBlock = ({ part, form, disabled, onChange }: PartProps) => {
   );
 };
 
-export const XrfSection = ({ parts, form, disabled, onChange }: XrfSectionProps) => {
+export const XrfSection = ({ parts, form, disabled, onChange, reports }: XrfSectionProps) => {
+  const current = useRef({ form, onChange });
+  current.current = { form, onChange };
   if (parts.length === 0) return null;
   const summary = xrfSummaryOf(parts, form);
   return (
@@ -167,6 +279,8 @@ export const XrfSection = ({ parts, form, disabled, onChange }: XrfSectionProps)
             form={form}
             disabled={disabled}
             onChange={onChange}
+            reports={reports}
+            latest={() => current.current}
           />
         ))}
       </div>

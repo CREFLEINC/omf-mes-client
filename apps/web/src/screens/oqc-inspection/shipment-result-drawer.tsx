@@ -77,6 +77,7 @@ import {
   xrfPartOf,
   xrfSummaryOf,
 } from '../parts-iqc-inspection/xrf';
+import { useXrfReports } from '../parts-iqc-inspection/xrf-report';
 import { XrfSection } from '../parts-iqc-inspection/xrf-section';
 import { SerialJudgments } from './serial-judgments';
 import { toSerialInputs, type SerialRow } from './serials';
@@ -263,6 +264,7 @@ const ShipmentResultForm = ({
   const dimensions = specs.filter((spec) => kindOf(spec) === 'dimension');
   const checkItems = specs.filter((spec) => kindOf(spec) === 'check');
   const xrfParts = specs.filter((spec) => kindOf(spec) === 'xrf').map(xrfPartOf);
+  const xrfReports = useXrfReports(resultId);
   const maxN = Math.max(0, ...dimensions.map((item) => item.measurementCount));
 
   const lots: InspectionLotForward[] = views.map((view) => view.lot);
@@ -641,6 +643,7 @@ const ShipmentResultForm = ({
               form={form.xrf}
               disabled={save.isSaving}
               onChange={(xrf) => change({ ...form, xrf })}
+              reports={xrfReports}
             />
           </section>
         )}

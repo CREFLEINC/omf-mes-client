@@ -60,6 +60,7 @@ import {
   type XrfForm,
   type XrfPart,
 } from '../parts-iqc-inspection/xrf';
+import { useXrfReports } from '../parts-iqc-inspection/xrf-report';
 
 type InspectionResultCreate = components['schemas']['InspectionResultCreate'];
 
@@ -176,6 +177,7 @@ export const PqcWebResultDrawer = ({
     };
   });
   const inspectedQty = editing === null ? target.targetQty : editing.inspectedQty;
+  const xrfReports = useXrfReports(editing?.inspectionResultId ?? null);
 
   const [history, setHistory] = useState<FormHistory<DrawerForm>>(() => startHistory(initial));
   const form = history.present;
@@ -454,6 +456,7 @@ export const PqcWebResultDrawer = ({
                 parts: xrfParts,
                 form: form.xrf,
                 onChange: (xrf) => change((current) => ({ ...current, xrf })),
+                reports: xrfReports,
               }}
               infoTop={
                 <>

@@ -15,6 +15,7 @@ import {
   xrfPartInputOf,
   xrfPartOf,
   xrfSummaryOf,
+  xrfValueSummaryOf,
   type XrfForm,
   type XrfPart,
 } from './xrf';
@@ -136,6 +137,13 @@ describe('XRF input in the form history', () => {
       false,
     );
   });
+
+  it('notices a report attached to a part', () => {
+    const base = emptyForm('2026-12-08T15:25');
+    expect(sameForm(base, { ...base, xrf: withXrfPart(base.xrf, 1, { attachmentId: 3001 }) })).toBe(
+      false,
+    );
+  });
 });
 
 describe('xrfPartOf', () => {
@@ -201,6 +209,12 @@ describe('XRF 측정값 보내기 · 되살리기', () => {
     expect(row?.xrf).toEqual({ elements: [{ elementCode: 'Cl', contentPpm: 950 }] });
   });
 
+  it('성적서만 붙인 부위도 attachmentId 를 실어 보낸다', () => {
+    const [row] = xrfMeasurementsOf([pin], withXrfPart({}, 1, { attachmentId: 3001 }), 'AT');
+
+    expect(row?.xrf).toEqual({ attachmentId: 3001, elements: [] });
+  });
+
   it('숫자가 아닌 함량은 보내지 않고 hasInvalidXrf 로 막는다', () => {
     const form = filled([[2, 'Cl', '9OO']]);
 
@@ -214,6 +228,7 @@ describe('XRF 측정값 보내기 · 되살리기', () => {
       xrfPartInputOf(
         {
           sampleName: 'PIN-1',
+          attachmentId: 3001,
           elements: [
             {
               elementCode: 'Cr',
@@ -230,6 +245,7 @@ describe('XRF 측정값 보내기 · 되살리기', () => {
     ).toEqual({
       sampleName: 'PIN-1',
       testedAt: '2026-12-08T15:25',
+      attachmentId: 3001,
       readings: { Cr: { text: '42.85', nd: false }, Cd: { text: '', nd: true } },
     });
   });
@@ -267,5 +283,36 @@ describe('XRF 측정값 보내기 · 되살리기', () => {
     expect(form.xrf[1]?.readings.Cr).toEqual({ text: '12', nd: false });
     expect(form.xrf[1]?.testedAt).toBe('2026-12-08T15:25');
     expect(form.checks[1]).toBeUndefined();
+  });
+});
+
+describe('xrfValueSummaryOf', () => {
+  const element = (code: string, judgmentCode?: string, contentPpm?: number) => ({
+    elementCode: code,
+    notDetected: contentPpm === undefined,
+    limitPpm: 700,
+    ...(contentPpm === undefined ? {} : { contentPpm }),
+    ...(judgmentCode === undefined ? {} : { judgmentCode }),
+  });
+
+  it('names the elements over the limit', () => {
+    expect(
+      xrfValueSummaryOf({
+        elements: [element('Cr', 'ACCEPTED', 42), element('Pb', 'REJECTED', 812)],
+      }),
+    ).toEqual({ kind: 'exceeded', elements: [{ elementCode: 'Pb', contentPpm: 812 }] });
+  });
+
+  it('is within the limits when every element is judged and none exceeds', () => {
+    expect(
+      xrfValueSummaryOf({ elements: [element('Cr', 'ACCEPTED', 42), element('Cd', 'ACCEPTED')] }),
+    ).toEqual({ kind: 'within' });
+  });
+
+  it('is missing when an element is not judged yet or nothing was entered', () => {
+    expect(xrfValueSummaryOf({ elements: [element('Cr', undefined, 42)] })).toEqual({
+      kind: 'missing',
+    });
+    expect(xrfValueSummaryOf({ elements: [] })).toEqual({ kind: 'missing' });
   });
 });

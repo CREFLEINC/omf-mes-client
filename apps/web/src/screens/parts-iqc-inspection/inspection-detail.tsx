@@ -118,6 +118,7 @@ import {
   xrfPartOf,
   xrfSummaryOf,
 } from './xrf';
+import { useXrfReports } from './xrf-report';
 import { XrfSection } from './xrf-section';
 
 type ItemSpec = components['schemas']['InspectionItemSpec'];
@@ -467,6 +468,7 @@ const InspectionForm = (props: FormProps) => {
   const dimensions = specs.filter((s) => kindOf(s) === 'dimension');
   const checkItems = specs.filter((s) => kindOf(s) === 'check');
   const xrfParts = specs.filter((s) => kindOf(s) === 'xrf').map(xrfPartOf);
+  const xrfReports = useXrfReports(draft?.inspectionResultId ?? null);
   const planSampleQty = sampleQtyOf(
     request.targetQty,
     version === null
@@ -1077,6 +1079,7 @@ const InspectionForm = (props: FormProps) => {
               form={form.xrf}
               disabled={submit.isSaving}
               onChange={(xrf) => change({ ...form, xrf })}
+              reports={xrfReports}
             />
           </section>
         )}

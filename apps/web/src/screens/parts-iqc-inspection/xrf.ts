@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 
 import { PLANT_UTC_OFFSET, toPlantDateTimeParts } from '../../patterns/plant-time';
 import { ACCEPTED, REJECTED, type ItemJudgment } from './judgment';
+import type { XrfReports } from './xrf-report';
 
 type MeasurementInput = components['schemas']['InspectionMeasurementInput'];
 type XrfReadingInput = components['schemas']['XrfReadingInput'];
@@ -51,6 +52,7 @@ export interface XrfReading {
 export interface XrfPartInput {
   sampleName: string;
   testedAt: string;
+  attachmentId: number | null;
   readings: Record<string, XrfReading>;
 }
 
@@ -65,7 +67,12 @@ export interface XrfSummary {
 
 const EMPTY_READING: XrfReading = { text: '', nd: false };
 
-export const emptyXrfPart = (): XrfPartInput => ({ sampleName: '', testedAt: '', readings: {} });
+export const emptyXrfPart = (): XrfPartInput => ({
+  sampleName: '',
+  testedAt: '',
+  attachmentId: null,
+  readings: {},
+});
 
 export const ppmOf = (text: string): number | null => {
   const trimmed = text.trim();
@@ -136,10 +143,17 @@ export const xrfKeyOf = (form: XrfForm): string =>
           .map(([code, r]) => [code, r.nd ? 'ND' : r.text.trim()] as const)
           .filter(([, value]) => value !== '')
           .sort(([a], [b]) => a.localeCompare(b));
-        return [itemId, part.sampleName.trim(), part.testedAt, readings] as const;
+        return [
+          itemId,
+          part.sampleName.trim(),
+          part.testedAt,
+          part.attachmentId,
+          readings,
+        ] as const;
       })
       .filter(
-        ([, sample, testedAt, readings]) => sample !== '' || testedAt !== '' || readings.length > 0,
+        ([, sample, testedAt, attachmentId, readings]) =>
+          sample !== '' || testedAt !== '' || attachmentId !== null || readings.length > 0,
       )
       .sort(([a], [b]) => Number(a) - Number(b)),
   );
@@ -177,7 +191,8 @@ export const xrfMeasurementsOf = (
     const input = form[part.itemId];
     const elements = elementValuesOf(part, input);
     const sampleName = input?.sampleName.trim() ?? '';
-    if (elements.length === 0 && sampleName === '') return [];
+    const attachmentId = input?.attachmentId ?? null;
+    if (elements.length === 0 && sampleName === '' && attachmentId === null) return [];
     const exceeded = judgmentsOf(part, input).includes(REJECTED);
     return [
       {
@@ -188,7 +203,11 @@ export const xrfMeasurementsOf = (
           input === undefined || input.testedAt === ''
             ? fallbackMeasuredAt
             : toOffset(input.testedAt),
-        xrf: { ...(sampleName === '' ? {} : { sampleName }), elements },
+        xrf: {
+          ...(sampleName === '' ? {} : { sampleName }),
+          ...(attachmentId === null ? {} : { attachmentId }),
+          elements,
+        },
       },
     ];
   });
@@ -201,6 +220,7 @@ export const xrfPartInputOf = (
   return {
     sampleName: xrf.sampleName ?? '',
     testedAt: parts === null ? '' : `${parts.date}T${parts.time}`,
+    attachmentId: xrf.attachmentId ?? null,
     readings: Object.fromEntries(
       xrf.elements.map((element) => [
         element.elementCode,
@@ -243,4 +263,21 @@ export interface XrfInput {
   parts: readonly XrfPart[];
   form: XrfForm;
   onChange: (next: XrfForm) => void;
+  reports?: XrfReports;
 }
+
+export type XrfValueSummary =
+  | { kind: 'exceeded'; elements: readonly { elementCode: string; contentPpm: number }[] }
+  | { kind: 'within' }
+  | { kind: 'missing' };
+
+export const xrfValueSummaryOf = (xrf: SavedXrfReading): XrfValueSummary => {
+  const exceeded = xrf.elements.flatMap((element) =>
+    element.judgmentCode === REJECTED && element.contentPpm !== undefined
+      ? [{ elementCode: element.elementCode, contentPpm: element.contentPpm }]
+      : [],
+  );
+  if (exceeded.length > 0) return { kind: 'exceeded', elements: exceeded };
+  const judged = xrf.elements.length > 0 && xrf.elements.every((e) => e.judgmentCode !== undefined);
+  return judged ? { kind: 'within' } : { kind: 'missing' };
+};
