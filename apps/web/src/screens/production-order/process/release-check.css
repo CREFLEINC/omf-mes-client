@@ -386,3 +386,9 @@
   color: var(--on-semantic-warning-container);
   font: var(--type-body-sm);
 }
+.process-page-body:has(> .erp-wo-release-result + .release-check) {
+  gap: var(--space-2);
+}
+.process-page-body > .erp-wo-release-result + .release-check {
+  padding-top: 0;
+}

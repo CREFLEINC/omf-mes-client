@@ -1,3 +1,4 @@
+import './assign-grid.css';
 import { Button, Chip, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';

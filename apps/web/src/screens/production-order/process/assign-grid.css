@@ -1,0 +1,63 @@
+.erp-wo-assign-grid-pane .erp-wo-assign-grid.erp-wo-assign-grid thead th,
+.erp-wo-assign-grid-pane .erp-wo-assign-grid.erp-wo-assign-grid .erp-wo-assign-row > :is(th, td) {
+  box-sizing: border-box;
+  height: 24px;
+  padding-block: 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.erp-wo-assign-grid-pane
+  .erp-wo-assign-grid.erp-wo-assign-grid
+  .erp-wo-assign-row
+  :is(
+    button,
+    button span,
+    [role='combobox'],
+    [role='combobox'] span,
+    .erp-wo-assign-datetime,
+    .erp-wo-assign-none
+  ) {
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.erp-wo-assign-grid-pane
+  .erp-wo-assign-grid.erp-wo-assign-grid
+  .erp-wo-assign-row
+  :is([role='combobox'], .erp-wo-assign-datetime, .assign-recommend button) {
+  box-sizing: border-box;
+  height: 20px;
+  min-height: 20px;
+  padding-block: 0;
+}
+
+.erp-wo-assign-grid-pane .erp-wo-assign-grid.erp-wo-assign-grid .assign-recommend button {
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+
+.erp-wo-assign-grid-pane
+  .erp-wo-assign-grid.erp-wo-assign-grid
+  .erp-wo-assign-row
+  > td
+  [class*='_chip_'] {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.erp-wo-assign-grid-pane
+  .erp-wo-assign-grid.erp-wo-assign-grid
+  .erp-wo-assign-row
+  > td
+  [class*='_chip_']
+  > span {
+  font-size: inherit;
+  line-height: inherit;
+}
