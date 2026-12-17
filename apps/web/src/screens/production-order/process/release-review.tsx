@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AlertBanner, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueries } from '@tanstack/react-query';
@@ -19,54 +19,16 @@ import './release-review.css';
 export const ReleaseInformationTable = ({
   rows,
   label,
-  paired = false,
 }: {
   rows: readonly (readonly ReactNode[])[];
   label: string;
-  paired?: boolean;
-}) => {
-  const count = paired ? 2 : 1;
-  const groups = Array.from({ length: Math.ceil(rows.length / count) }, (_, at) =>
-    rows.slice(at * count, (at + 1) * count),
-  );
-  return (
-    <table
-      className={`erp-release-information-table${paired ? ' is-paired' : ''}`}
-      aria-label={label}
-    >
-      <tbody>
-        {groups.map((group, at) => (
-          <tr key={at}>
-            {group.map(([name, value]) => (
-              <Fragment key={String(name)}>
-                <th scope="row">{name}</th>
-                <td>{value}</td>
-              </Fragment>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-};
-
-export const ReleaseFactGrid = ({
-  lines,
-  label,
-}: {
-  lines: readonly (readonly (readonly ReactNode[])[])[];
-  label: string;
 }) => (
-  <table className="erp-release-information-table is-paired" aria-label={label}>
+  <table className="erp-release-information-table" aria-label={label}>
     <tbody>
-      {lines.map((line, at) => (
-        <tr key={at}>
-          {line.map(([name, value]) => (
-            <Fragment key={String(name)}>
-              <th scope="row">{name}</th>
-              <td colSpan={line.length === 1 ? 3 : undefined}>{value}</td>
-            </Fragment>
-          ))}
+      {rows.map(([name, value]) => (
+        <tr key={String(name)}>
+          <th scope="row">{name}</th>
+          <td>{value}</td>
         </tr>
       ))}
     </tbody>

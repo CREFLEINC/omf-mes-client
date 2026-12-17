@@ -1,3 +1,4 @@
+import './week-sheet.css';
 import { AlertBanner, Button, Chip, Icon, TextField, type Column } from '@crefle/web-ui';
 import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -1093,7 +1094,10 @@ export const PlanStep = ({
               )}
               {weekShiftHours && <span className="erp-wo-week-shifts">{weekShiftHours}</span>}
               {showAll && (
-                <div className="erp-wo-week-legend" aria-label={p.legend}>
+                <div
+                  className={boardItem ? 'erp-wo-week-legend is-sheet' : 'erp-wo-week-legend'}
+                  aria-label={p.legend}
+                >
                   <span>{p.currentPlans}</span>
                   <span className="is-other">{c.otherWo}</span>
                 </div>
@@ -1234,7 +1238,7 @@ export const PlanStep = ({
                 <div ref={weekScrollRef} className="erp-wo-week-scroll">
                   <AdjustableNativeTable
                     storageKey="omf-mes:work-planning:week-columns:v8"
-                    className="erp-wo-week-table"
+                    className={boardItem ? 'erp-wo-week-table is-sheet' : 'erp-wo-week-table'}
                     widths={[
                       WEEK_LINE_COL,
                       WEEK_SHIFT_COL,

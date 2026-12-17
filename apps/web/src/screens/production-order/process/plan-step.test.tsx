@@ -204,6 +204,7 @@ describe('생산계획 보기와 선택 편집', () => {
       /품목코드\s*ITEM-9\s*품목명\s*케이스 하판/,
     );
     const table = document.querySelector('.erp-wo-week-table') as HTMLElement;
+    expect(table).toHaveClass('is-sheet');
     expect(within(table).getByRole('rowheader', { name: '라인 A' })).toHaveAttribute(
       'rowspan',
       '2',
@@ -311,6 +312,7 @@ describe('생산계획 보기와 선택 편집', () => {
       { fetch },
     );
     const table = document.querySelector('.erp-wo-week-table') as HTMLElement;
+    expect(table).not.toHaveClass('is-sheet');
     await waitFor(() =>
       expect(table.querySelector('.erp-wo-slot-taken')).toHaveTextContent('ITEM-1120'),
     );

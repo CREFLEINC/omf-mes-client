@@ -187,7 +187,7 @@ export const ReleaseResult = (props: Props) => {
   );
   return (
     <section className="pane erp-wo-step-pane erp-wo-release-result" aria-label={tx.titleNow}>
-      <div className="erp-wo-release-result-bar">
+      <div className="erp-wo-release-result-bar view-tools-row">
         <h2 className="section-title">{immediate ? tx.titleNow : tx.titleDone}</h2>
         <dl className="erp-wo-release-result-summary" role="status">
           <div>
