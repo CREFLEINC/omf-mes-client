@@ -119,6 +119,27 @@ export const partsIqcInspection = {
     state: { err: '규격 이탈', empty: '미입력', wait: '입력 중', done: '완료' },
     none: '검사 항목 없음',
   },
+  xrf: {
+    heading: 'XRF 검사',
+    progress: (done: number, total: number, exceeded: number) =>
+      `${String(done)}/${String(total)} 부위 · 이탈 ${String(exceeded)}`, // ui-check-ignore: C-13 시안 확인 표기
+    note: '함량 단위는 ppm입니다. ND는 검출 한계 이하이며 합격으로 판정합니다.',
+    part: (no: number, name: string) => `${String(no)}. ${name}`,
+    material: (name: string) => `재질 ${name}`,
+    sampleName: '시료명',
+    testedAt: '시험일시',
+    element: '원소',
+    content: '함량(ppm)',
+    limit: '한도',
+    judgment: '판정',
+    limitValue: (ppm: number) => `≤ ${String(ppm)}`,
+    nd: 'ND',
+    ndLabel: (part: string, element: string) => `${part} ${element} ND`,
+    cell: (part: string, element: string) => `${part} ${element} 함량`,
+    invalid: '0 이상의 숫자로 입력하세요.',
+    summary: (exceeded: number, missing: number) =>
+      `XRF 검사: 이탈 ${String(exceeded)} · 미입력 ${String(missing)}`, // ui-check-ignore: C-13 시안 확인 표기
+  },
 
   drawing: {
     heading: '기준서 도면',

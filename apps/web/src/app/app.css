@@ -29221,6 +29221,54 @@ dialog.layout-editor-dialog .layout-editor-body {
   background: var(--semantic-error-container);
 }
 
+.parts-iqc-xrf-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.parts-iqc-xrf-part {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.parts-iqc-xrf-part-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.parts-iqc-xrf-part-head > h4 {
+  margin: 0;
+  font: var(--type-label-lg);
+  letter-spacing: var(--type-label-lg-tracking);
+}
+
+.parts-iqc-xrf-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.parts-iqc-xrf-value {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.parts-iqc-xrf-grid th.parts-iqc-xrf-element {
+  width: 4rem;
+}
+
+.parts-iqc-xrf-grid .parts-iqc-xrf-limit {
+  width: 6rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .parts-iqc-defect-head {
   display: flex;
   align-items: center;

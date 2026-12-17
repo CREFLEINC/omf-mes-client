@@ -109,6 +109,8 @@ import {
   useSubmitInspection,
   type SubmitVariables,
 } from './queries';
+import { withXrfJudgment, xrfJudgmentOf, xrfSummaryOf, type XrfPart } from './xrf';
+import { XrfSection } from './xrf-section';
 
 type ItemSpec = components['schemas']['InspectionItemSpec'];
 type DefectCode = {
@@ -428,6 +430,7 @@ interface FormProps {
   } | null;
   onDirtyChange: (dirty: boolean) => void;
   drawer: InspectionFormDrawer;
+  xrfParts?: readonly XrfPart[];
   oa: {
     hasLot: boolean;
     fourMStored: FourMChangeForward | null;
@@ -438,6 +441,8 @@ interface FormProps {
   } | null;
 }
 
+const NO_XRF_PARTS: readonly XrfPart[] = [];
+
 export const PlanNote = ({ text }: { text: string }) => (
   <p className="iqc-inspection-action-note parts-iqc-plan-note" data-tone="info" role="status">
     <Icon name="info" size={16} aria-hidden />
@@ -447,7 +452,7 @@ export const PlanNote = ({ text }: { text: string }) => (
 
 const InspectionForm = (props: FormProps) => {
   const uoms = useUomLookup();
-  const { request, version, specs, draft } = props;
+  const { request, version, specs, draft, xrfParts = NO_XRF_PARTS } = props;
   const noPlan = version === null;
   const versionAcceptance = version?.acceptanceNumber ?? null;
   const { aqlPlan } = request;
@@ -571,7 +576,11 @@ const InspectionForm = (props: FormProps) => {
 
   const input = judgmentInputOf(form);
   const { inspectedQty, dimensions: dimensionResults } = input;
-  const suggested = noPlan ? null : suggestedJudgmentOf(input);
+  const xrfSummary = xrfSummaryOf(xrfParts, form.xrf);
+  const xrfJudgment = xrfJudgmentOf(xrfSummary);
+  const suggested = noPlan
+    ? null
+    : withXrfJudgment(suggestedJudgmentOf(input), xrfJudgment, inspectedQty);
   const rejectedQty = rejectedQtyOf(input);
   const manualUnjudged = dimensions.filter(
     (item) =>
@@ -602,7 +611,7 @@ const InspectionForm = (props: FormProps) => {
     rejectedQty,
     judgmentAcceptance,
     heldQtyOf(overall),
-    aqlPlan !== null && dimensionRejectedForServer,
+    (aqlPlan !== null && dimensionRejectedForServer) || xrfJudgment === 'REJECTED',
   );
   const defectsMissing =
     aqlPlan !== null &&
@@ -632,6 +641,7 @@ const InspectionForm = (props: FormProps) => {
     inspectedQty: qty,
     rejectedQty: judgment === 'ACCEPTED' ? Math.min(rejectedQty, qty) : rejectedQty,
     overallJudgmentCode: judgment,
+    // TODO 서버에 XRF 저장 계약이 생기면 form.xrf 를 함께 보낸다
     measurements: measurementsOf(),
     defects: judgment === 'REJECTED' ? toDefectInputs(defectRows) : [],
     ...(needsReason ? { judgmentChangeReason: reason.trim() } : {}),
@@ -1041,6 +1051,17 @@ const InspectionForm = (props: FormProps) => {
           <InspectionGuideNotice inspectionRequestId={request.inspectionRequestId} />
         </section>
 
+        {xrfParts.length > 0 && (
+          <section className="iqc-result-card" aria-label={t.xrf.heading}>
+            <XrfSection
+              parts={xrfParts}
+              form={form.xrf}
+              disabled={submit.isSaving}
+              onChange={(xrf) => change({ ...form, xrf })}
+            />
+          </section>
+        )}
+
         <section className="iqc-result-card" aria-labelledby="parts-iqc-verdict">
           <div className="iqc-result-verdict">
             <h3 id="parts-iqc-verdict" className="parts-iqc-sub-title">
@@ -1067,6 +1088,11 @@ const InspectionForm = (props: FormProps) => {
               </span>
             )}
           </div>
+          {xrfSummary.parts > 0 && (
+            <p className="parts-iqc-muted">
+              {t.xrf.summary(xrfSummary.exceeded, xrfSummary.missing)}
+            </p>
+          )}
           {itemsPending ? (
             <p
               className="iqc-inspection-action-note attach-confirm-note"
