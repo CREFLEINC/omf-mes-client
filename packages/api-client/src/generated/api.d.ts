@@ -75996,6 +75996,11 @@ export interface components {
       reinspectionReasonCode: string | null;
       /** @description 그 재검 사유 이름, 없으면 null */
       reinspectionReasonName: string | null;
+      /**
+       * @description 출하 OQC 만 — 이 의뢰의 결과가 없고 생산 창고 OQC(P-04-11) 합격을 인정한 판정일 때 LOT. 이때 resultId 는 그 생산 창고 OQC 결과이고(results[] 에 없다) resultSeqNo 는 null 이다. 그 밖은 싣지 않는다
+       * @enum {string}
+       */
+      sourceCode?: "LOT";
     };
     /** @description 검사 이력의 변경 이력 한 줄(피처 005 R-11). */
     InspectionRequestEvent: {

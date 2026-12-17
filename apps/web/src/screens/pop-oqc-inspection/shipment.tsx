@@ -413,11 +413,13 @@ const LotLine = ({
       <span className="pop-oqc-shipment-lot__judgment">
         <LotJudgmentChip code={view.judgmentCode} size="md" />
         <span className="pop-oqc-shipment-muted">
-          {view.appliedSeqNo !== null
-            ? s.lots.applied(view.appliedSeqNo)
-            : view.judgmentCode === 'SKIPPED'
-              ? ''
-              : ps.appliedNone}
+          {view.acceptedByLotOqc
+            ? s.lots.appliedLotOqc
+            : view.appliedSeqNo !== null
+              ? s.lots.applied(view.appliedSeqNo)
+              : view.judgmentCode === 'SKIPPED'
+                ? ''
+                : ps.appliedNone}
         </span>
         {view.judgmentCode === 'REJECTED' ? (
           <span className="pop-oqc-shipment-muted">{s.lots.replaceHint}</span>

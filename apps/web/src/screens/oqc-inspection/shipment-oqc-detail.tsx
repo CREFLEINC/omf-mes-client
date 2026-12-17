@@ -265,11 +265,13 @@ export const ShipmentOqcDetail = ({
       render: (row) =>
         row.kind === 'replaced'
           ? '—'
-          : row.view.appliedSeqNo !== null
-            ? s.lots.applied(row.view.appliedSeqNo)
-            : row.view.judgmentCode === 'SKIPPED'
-              ? '—'
-              : s.lots.appliedNone,
+          : row.view.acceptedByLotOqc
+            ? s.lots.appliedLotOqc
+            : row.view.appliedSeqNo !== null
+              ? s.lots.applied(row.view.appliedSeqNo)
+              : row.view.judgmentCode === 'SKIPPED'
+                ? '—'
+                : s.lots.appliedNone,
     },
   ];
 

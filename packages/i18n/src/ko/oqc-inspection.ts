@@ -317,6 +317,7 @@ export const oqcInspection = {
       },
       applied: (seqNo: number): string => `${String(seqNo)}차`,
       appliedNone: '없음',
+      appliedLotOqc: '생산 창고 OQC',
       replaceHint: 'PDA 에서 교체 가능',
       replaced: '교체됨',
       replacedLine: (
