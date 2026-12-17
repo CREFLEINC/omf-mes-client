@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import type { LookupEntry, PageMeta } from './types';
 
@@ -66,10 +67,12 @@ export const useEquipmentGroupOptions = (plantId: number | undefined): LookupRes
   const query = useQuery({
     queryKey: lookupKeys.equipmentGroups(plantId),
     queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/equipment-groups', {
-          params: { query: plantId === undefined ? {} : { plantId } },
-        }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/equipment-groups', {
+            params: { query: { ...(plantId === undefined ? {} : { plantId }), page, size } },
+          }),
+        ),
       ),
   });
 
@@ -82,7 +85,7 @@ export const useEquipmentGroupOptions = (plantId: number | undefined): LookupRes
         label: `${item.groupCode} · ${item.groupName}`,
         isActive: item.isActive,
       })) ?? EMPTY_ENTRIES,
-    truncated: data !== undefined && isTruncated(data.page, data.items.length),
+    truncated: data?.truncated ?? false,
     isError: query.isError,
     isLoading: query.isPending,
     refetch: () => {
