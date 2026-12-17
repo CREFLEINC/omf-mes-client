@@ -12433,6 +12433,436 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/quality/xrf-materials': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * XRF 재질(한도 묶음) 목록
+     * @description 재질마다 원소별 상한(ppm)을 함께 내린다. 검사 기준 편집에서 XRF 항목의 재질을 고를 때도 읽는다 — 로그인만 본다. 재질 코드 순. 근거: 사용자 결정 2026-12-17(XRF 원소별 값 · W-06-27 「XRF 재질별 한도」)
+     */
+    get: {
+      parameters: {
+        query?: {
+          /** @description 재질 코드 · 이름 검색 */
+          q?: string;
+          includeInactive?: boolean;
+          page?: number;
+          size?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 목록 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: components['schemas']['XrfMaterial'][];
+              page: components['schemas']['PageMeta'];
+            };
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    /**
+     * XRF 재질 등록
+     * @description 한도는 1줄 이상. 근거: 사용자 결정 2026-12-17(XRF 원소별 값 · W-06-27 「XRF 재질별 한도」)
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['XrfMaterialWrite'];
+        };
+      };
+      responses: {
+        /** @description 등록됨 */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['XrfMaterial'];
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-06-27 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/quality/xrf-materials/{xrfMaterialId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        xrfMaterialId: number;
+      };
+      cookie?: never;
+    };
+    /**
+     * XRF 재질 상세
+     * @description 근거: 사용자 결정 2026-12-17(XRF 원소별 값 · W-06-27 「XRF 재질별 한도」)
+     */
+    get: {
+      parameters: {
+        query?: never;
+        header?: never;
+        path: {
+          xrfMaterialId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 상세 */
+        200: {
+          headers: {
+            /** @description 낙관적 잠금 토큰 — 이 행의 version_no. 다음 쓰기의 If-Match 에 그대로 담는다 */
+            ETag?: string;
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['XrfMaterial'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 XRF 재질 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    /**
+     * XRF 재질 수정
+     * @description 한도는 보낸 줄로 통째로 바꾼다. 바뀐 한도는 그 뒤 저장 · 확정하는 검사부터 쓰고, 이미 확정된 검사 결과의 원소 값은 그때 한도를 그대로 둔다. 근거: 사용자 결정 2026-12-17(XRF 원소별 값 · W-06-27 「XRF 재질별 한도」)
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 낙관적 잠금용 version_no. 값은 그 쓰기가 «잠그는 대상»의 조회가 내려주는 ETag 응답 헤더에서 받는다 — 보통은 같은 리소스의 상세 GET 200 이고, 하위 자원이 자기 판 번호를 갖지 않으면 부모 마스터의 상세 GET 200 이다. 어느 쪽인지는 그 오퍼레이션의 설명이 밝힌다 — version_no 는 공유계약 A-4 에 따라 본문 필드로 노출하지 않는다. 근거: 공유계약 B-1 · B-1-1 */
+          'If-Match': components['parameters']['IfMatchVersion'];
+        };
+        path: {
+          xrfMaterialId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['XrfMaterialWrite'];
+        };
+      };
+      responses: {
+        /** @description 수정됨 */
+        200: {
+          headers: {
+            /** @description 낙관적 잠금 토큰 — 이 행의 version_no. 다음 쓰기의 If-Match 에 그대로 담는다 */
+            ETag?: string;
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['XrfMaterial'];
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-06-27 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 XRF 재질 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 낙관적 잠금 충돌 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ConflictResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/quality/xrf-materials/{xrfMaterialId}:deactivate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        xrfMaterialId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * XRF 재질 사용 안 함
+     * @description 쓰고 있는 검사 기준이 있어도 바꿀 수 있다. 사용 안 함인 재질은 새로 저장하는 검사 기준의 XRF 항목에서 고를 수 없다. 이미 저장된 기준과 검사는 그대로 이 재질의 한도를 쓴다. 근거: 사용자 결정 2026-12-17(XRF 원소별 값 · W-06-27 「XRF 재질별 한도」)
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 낙관적 잠금용 version_no. 값은 그 쓰기가 «잠그는 대상»의 조회가 내려주는 ETag 응답 헤더에서 받는다 — 보통은 같은 리소스의 상세 GET 200 이고, 하위 자원이 자기 판 번호를 갖지 않으면 부모 마스터의 상세 GET 200 이다. 어느 쪽인지는 그 오퍼레이션의 설명이 밝힌다 — version_no 는 공유계약 A-4 에 따라 본문 필드로 노출하지 않는다. 근거: 공유계약 B-1 · B-1-1 */
+          'If-Match': components['parameters']['IfMatchVersion'];
+        };
+        path: {
+          xrfMaterialId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 바뀐 재질 */
+        200: {
+          headers: {
+            /** @description 낙관적 잠금 토큰 — 이 행의 version_no. 다음 쓰기의 If-Match 에 그대로 담는다 */
+            ETag?: string;
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['XrfMaterial'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-06-27 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 XRF 재질 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 낙관적 잠금 충돌 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/quality/xrf-materials/{xrfMaterialId}:activate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        xrfMaterialId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * XRF 재질 다시 사용
+     * @description 물리 삭제를 두지 않으므로 되돌리는 경로가 이 하나다. 근거: 사용자 결정 2026-12-17(XRF 원소별 값 · W-06-27 「XRF 재질별 한도」)
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 낙관적 잠금용 version_no. 값은 그 쓰기가 «잠그는 대상»의 조회가 내려주는 ETag 응답 헤더에서 받는다 — 보통은 같은 리소스의 상세 GET 200 이고, 하위 자원이 자기 판 번호를 갖지 않으면 부모 마스터의 상세 GET 200 이다. 어느 쪽인지는 그 오퍼레이션의 설명이 밝힌다 — version_no 는 공유계약 A-4 에 따라 본문 필드로 노출하지 않는다. 근거: 공유계약 B-1 · B-1-1 */
+          'If-Match': components['parameters']['IfMatchVersion'];
+        };
+        path: {
+          xrfMaterialId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 바뀐 재질 */
+        200: {
+          headers: {
+            /** @description 낙관적 잠금 토큰 — 이 행의 version_no. 다음 쓰기의 If-Match 에 그대로 담는다 */
+            ETag?: string;
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['XrfMaterial'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-06-27 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 XRF 재질 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 낙관적 잠금 충돌 */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/mdm/molds/{moldId}': {
     parameters: {
       query?: never;
@@ -56412,6 +56842,43 @@ export interface components {
        * @example 1001
        */
       resolvedFromGroupId?: number | null;
+    };
+    /** @description 재질의 원소별 상한. 그 재질에서 재지 않는 원소는 줄이 없다 */
+    XrfMaterialLimit: {
+      /**
+       * @description 원소 — 공통코드 `XRF_ELEMENT`(`GET /mdm/code-values?codeGroupCode=XRF_ELEMENT`)
+       * @example Cd
+       */
+      elementCode: string;
+      /**
+       * @description 상한(ppm). 이 값 이하이거나 ND 면 합격
+       * @example 70
+       */
+      upperLimitPpm: number;
+    };
+    /** @description XRF 재질(한도 묶음) — 전사 공통. 고객별로 더 엄격한 한도는 재질을 따로 만든다 */
+    XrfMaterial: {
+      /** Format: int64 */
+      xrfMaterialId: number;
+      /** @example RESIN-PE */
+      materialCode: string;
+      /** @example 수지 · PE */
+      materialName: string;
+      /** @example Nhựa · PE */
+      nameVi: string | null;
+      isActive: boolean;
+      /** @description 원소 코드의 공통코드 표시 순서 */
+      limits: components['schemas']['XrfMaterialLimit'][];
+    };
+    /** @description XRF 재질 등록 · 수정. ⛔ 재질 코드가 겹치면 400 UNIQUE_VIOLATION(field: materialCode). 한도가 0줄 · 같은 원소 두 번 · 없는 원소 코드는 400(field: limits[i].elementCode) */
+    XrfMaterialWrite: {
+      /** @example RESIN-PE */
+      materialCode: string;
+      /** @example 수지 · PE */
+      materialName: string;
+      /** @description 생략하면 등록은 비우고 수정은 그대로 둔다. null 이면 비운다 */
+      nameVi?: string | null;
+      limits: components['schemas']['XrfMaterialLimit'][];
     };
     /** @description 툴·금형·지그 마스터. 테이블 이름은 금형이지만 담는 것은 모든 도구이며 toolTypeCode 가 가른다. 근거: W-05-13 §3-3 */
     Mold: {
