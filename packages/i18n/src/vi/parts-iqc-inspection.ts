@@ -142,6 +142,17 @@ export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
     invalid: 'Hãy nhập số từ 0 trở lên.',
     summary: (exceeded: number, missing: number) =>
       `Kiểm tra XRF: vượt ${String(exceeded)} · chưa nhập ${String(missing)}`, // ui-check-ignore: C-13 시안 확인 표기
+    report: 'Phiếu kết quả',
+    reportUpload: 'Tải lên phiếu kết quả',
+    reportChange: 'Đổi tệp',
+    reportPick: (part: string) => `Tệp phiếu kết quả ${part}`,
+    reportRemove: (part: string) => `Bỏ phiếu kết quả ${part}`,
+    reportAfterDraft: 'Lưu tạm trước rồi mới tải lên được.',
+    reportFailed: 'Không tải lên được phiếu kết quả. Hãy thử lại.',
+    reportOpenFailed: 'Không mở được phiếu kết quả.',
+    within: 'Trong giới hạn',
+    partValues: (part: string) => `Giá trị nguyên tố ${part}`,
+    exceededValue: (element: string, ppm: number) => `${element} ${String(ppm)}`,
   },
 
   drawing: {

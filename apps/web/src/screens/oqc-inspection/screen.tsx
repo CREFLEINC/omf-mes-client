@@ -109,6 +109,7 @@ import {
   xrfSummaryOf,
   type XrfForm,
 } from '../parts-iqc-inspection/xrf';
+import { useXrfReports } from '../parts-iqc-inspection/xrf-report';
 import { XrfSection } from '../parts-iqc-inspection/xrf-section';
 
 const t = messages.oqcInspection;
@@ -364,6 +365,9 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
   const isOpenRound = isReinspectingNow || round === null;
   const editingDraft = !isReinspectingNow && round?.statusCode === DRAFT;
   const isEditable = isOpenRound || editingDraft;
+  const xrfReports = useXrfReports(
+    editingDraft && round !== null ? round.inspectionResultId : null,
+  );
   const activeSerialRows = editingDraft ? [] : serialRows;
   const [prefilledAccepted, setPrefilledAccepted] = useState('');
   const isTargetLoaded =
@@ -762,6 +766,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
                     form={xrfDrafts}
                     disabled={!isEditable || save.isSaving || isInputLocked}
                     onChange={changeXrf}
+                    reports={xrfReports}
                   />
                 </>
               )

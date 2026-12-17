@@ -9,6 +9,8 @@ import { useDraftRejectionRecords, useMeasurements } from '../iqc-inspection/que
 import { useUomLookup } from '../iqc-inspection/uom-lookup';
 import { kindOf } from './judgment';
 import { specLines } from './measurement-table';
+import { xrfPartsOfSpecs } from './xrf';
+import { XrfResultView, xrfViewPartsOf } from './xrf-result-view';
 
 type ItemSpec = components['schemas']['InspectionItemSpec'];
 type Measurement = components['schemas']['InspectionMeasurement'];
@@ -194,11 +196,18 @@ export const ResultValues = ({
     );
   }
 
+  const xrfParts = xrfViewPartsOf(
+    xrfPartsOfSpecs(specs),
+    measurements.data,
+    (id) => `#${String(id)}`,
+  );
+  const xrfIds = new Set(xrfParts.map((part) => part.itemId));
+  const tableMeasurements = measurements.data.filter((m) => !xrfIds.has(m.inspectionItemSpecId));
   const byItem = new Map<number, Measurement[]>();
-  for (const m of measurements.data) {
+  for (const m of tableMeasurements) {
     byItem.set(m.inspectionItemSpecId, [...(byItem.get(m.inspectionItemSpecId) ?? []), m]);
   }
-  const ordered = orderSpecs(specs, inputOrder);
+  const ordered = orderSpecs(specs, inputOrder).filter((spec) => kindOf(spec) !== 'xrf');
   const known = new Set(ordered.map((spec) => spec.inspectionItemSpecId));
   const extraIds = [...byItem.keys()].filter((id) => !known.has(id));
   const rows: ValueRow[] = [
@@ -223,7 +232,7 @@ export const ResultValues = ({
   const columns = Math.max(
     1,
     ...rows.map((row) => row.count),
-    ...measurements.data.map((m) => m.sampleNo),
+    ...tableMeasurements.map((m) => m.sampleNo),
   );
   const states = rows.map(stateOf);
   const summary = SUMMARY.map(({ state }) => ({
@@ -242,7 +251,9 @@ export const ResultValues = ({
     <div className="iqc-values">
       {head(summary)}
       {rows.length === 0 ? (
-        <p className="field-note">{t.none}</p>
+        xrfParts.length > 0 ? null : (
+          <p className="field-note">{t.none}</p>
+        )
       ) : (
         <div className="iqc-values-scroll">
           <table className="iqc-values-table" aria-label={t.caption(seqNo)}>
@@ -345,6 +356,11 @@ export const ResultValues = ({
           </table>
         </div>
       )}
+      <XrfResultView
+        inspectionResultId={inspectionResultId}
+        parts={xrfParts}
+        measurements={measurements.data}
+      />
       {defectRows.length === 0 && remarks === '' ? null : (
         <dl className="iqc-values-foot">
           {defectRows.length === 0 ? null : (

@@ -7,11 +7,25 @@ import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabelWithInactive, type LookupSource } from '../../patterns/lookup-display';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
+import { useMeasurements } from '../iqc-inspection/queries';
+import { xrfValueSummaryOf } from '../parts-iqc-inspection/xrf';
+import { XrfResultView, xrfViewPartsOf } from '../parts-iqc-inspection/xrf-result-view';
 import { useInspectionMeasurements, type InspectionMeasurement } from './queries';
 
 const t = messages.inspectionResultInsights.measurement;
+const tXrf = messages.partsIqcInspection.xrf;
+
+const xrfValueOf = (xrf: NonNullable<InspectionMeasurement['xrf']>): string => {
+  const summary = xrfValueSummaryOf(xrf);
+  if (summary.kind === 'within') return tXrf.within;
+  if (summary.kind === 'missing') return t.unmeasured;
+  return summary.elements
+    .map((element) => tXrf.exceededValue(element.elementCode, element.contentPpm))
+    .join(', ');
+};
 
 const measuredValue = (row: InspectionMeasurement): string => {
+  if (row.xrf !== undefined) return xrfValueOf(row.xrf);
   if (row.numericValue !== undefined) return String(row.numericValue);
   if (row.textValue !== undefined) return row.textValue;
   if (row.booleanValue !== undefined) return row.booleanValue ? t.booleanTrue : t.booleanFalse;
@@ -31,6 +45,12 @@ export const MeasurementSection = ({
 }: MeasurementSectionProps) => {
   const [page, setPage] = useState(1);
   const measurements = useInspectionMeasurements(inspectionResultId, page, '');
+  const all = useMeasurements(inspectionResultId);
+  const xrfParts = xrfViewPartsOf(
+    [],
+    all.data ?? [],
+    (id) => itemNames.get(id) ?? t.itemNameUnknown,
+  );
   const columns: Column<InspectionMeasurement>[] = [
     {
       key: 'item',
@@ -125,6 +145,11 @@ export const MeasurementSection = ({
                 onChangePage={setPage}
               />
             </div>
+            <XrfResultView
+              inspectionResultId={inspectionResultId}
+              parts={xrfParts}
+              measurements={all.data ?? []}
+            />
           </>
         )}
     </section>

@@ -245,7 +245,13 @@ export const PqcWebSteps = ({
       )}
       {xrf !== undefined && xrfParts.length > 0 && (
         <section className="iqc-result-card" aria-label={tXrf.heading}>
-          <XrfSection parts={xrfParts} form={xrfForm} disabled={isLocked} onChange={xrf.onChange} />
+          <XrfSection
+            parts={xrfParts}
+            form={xrfForm}
+            disabled={isLocked}
+            onChange={xrf.onChange}
+            reports={xrf.reports}
+          />
         </section>
       )}
       <section className="iqc-result-card" aria-label={t.judgmentBox}>
