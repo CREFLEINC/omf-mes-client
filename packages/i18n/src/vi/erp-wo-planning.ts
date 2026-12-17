@@ -139,6 +139,7 @@ export const erpWoPlanning: Translated<typeof ko.erpWoPlanning> = {
     stayReasons: {
       WORK_STARTED: 'Đã bắt đầu',
       MATERIAL_INPUT: 'Đã nạp liệu',
+      RESULT_RECORDED: 'Đã có sản lượng',
     } as Readonly<Record<string, string>>,
     reason: 'Lý do',
     reasonPlaceholder: 'VD: Hỏng khuôn',
