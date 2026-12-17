@@ -33,6 +33,8 @@ const TITLES: Record<ReadField, string> = {
 
 const REQUIRED_TITLES: readonly ReadField[] = ['productionOrderNo', 'itemCode', 'orderQty'];
 
+export const REQUIRED_TITLE_TEXT = REQUIRED_TITLES.map((field) => TITLES[field]).join(', ');
+
 const TITLE_SEARCH_ROWS = 50;
 
 const normalize = (text: string): string => text.replace(/\s+/g, '').toLowerCase();

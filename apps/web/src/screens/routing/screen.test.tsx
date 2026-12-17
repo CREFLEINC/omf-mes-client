@@ -1385,7 +1385,7 @@ describe('RoutingScreen — 작성 취소', () => {
 
     expect(await screen.findByText('작성을 취소했습니다.')).toBeInTheDocument();
     await waitFor(() => expect(router?.state.location.search).not.toContain('rev='));
-    expect(screen.queryByText('1차 사출')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('1차 사출')).not.toBeInTheDocument());
   });
 
   it('확정 Rev 에는 작성 취소 단추가 없다', async () => {

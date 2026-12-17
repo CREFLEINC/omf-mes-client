@@ -157,8 +157,8 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
       noWarehouse: 'Hãy chọn kho nhập.',
       tooMany: (max: number): string => `Mỗi lần đăng ký được tối đa ${String(max)} dòng.`,
     },
-    readError:
-      'Không tìm thấy dòng ERP W/O trong Excel. Hãy kiểm tra tệp có các tiêu đề 제조오더번호, 품목, 오더수량 không.',
+    readError: (titles: string): string =>
+      `Không tìm thấy dòng ERP W/O trong Excel. Hãy kiểm tra tệp có các tiêu đề ${titles} không.`,
     emptySheet: 'Excel không có dòng nào để đăng ký.',
     noFile: 'Hãy chọn tệp Excel',
     noMatch: 'Không có dòng nào phù hợp điều kiện',

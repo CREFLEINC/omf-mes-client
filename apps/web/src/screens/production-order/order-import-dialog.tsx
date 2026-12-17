@@ -24,7 +24,7 @@ import {
   type ImportRow,
   type ImportSheet,
 } from './order-import-rows';
-import { readImportFile } from './order-import-xlsx';
+import { REQUIRED_TITLE_TEXT, readImportFile } from './order-import-xlsx';
 import './order-import.css';
 
 const t = messages.erpWorkOrderFlow.orderImport;
@@ -479,7 +479,9 @@ export const OrderImportDialog = ({
             />
           </div>
         </div>
-        {readFailed && <AlertBanner variant="error">{t.readError}</AlertBanner>}
+        {readFailed && (
+          <AlertBanner variant="error">{t.readError(REQUIRED_TITLE_TEXT)}</AlertBanner>
+        )}
         {warehouses.isError && <SaveErrorBanner error={toApiError(warehouses.error)} />}
         {validate.isError && <SaveErrorBanner error={toApiError(validate.error)} />}
         <SaveErrorBanner error={register.error} />
