@@ -2,6 +2,7 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { runRequest } from '../../patterns/request';
 import { nextCalendarCode } from './calendar-code';
 import type { CalendarFilters, WorkCalendar } from './types';
@@ -249,10 +250,19 @@ export const useEquipmentGroupTargets = (
     queryKey: ['lookups', 'production-lines', plantId] as const,
     enabled,
     queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/production-lines', {
-          params: { query: { ...(plantId === null ? {} : { plantId }), includeInactive: true } },
-        }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/production-lines', {
+            params: {
+              query: {
+                ...(plantId === null ? {} : { plantId }),
+                includeInactive: true,
+                page,
+                size,
+              },
+            },
+          }),
+        ),
       ),
   });
 

@@ -4,6 +4,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useApiClient } from '../../patterns/api-context';
 import { IN_SERVICE_STATUS_CODE, type CodeValue } from './code-options';
 import { runRequest } from '../../patterns/request';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import type { LookupSource } from '../../patterns/lookup-display';
 import type {
   EquipmentFilters,
@@ -122,16 +123,18 @@ export const useGroupOptions = (plantId: string): GroupOptionsResult => {
     queryKey: ['equipment-groups', 'options', plantId] as const,
     enabled: 'plantId' in query,
     queryFn: () =>
-      runRequest(() =>
-        client.GET('/mdm/equipment-groups', {
-          params: { query: { ...query, includeInactive: true } },
-        }),
+      fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/mdm/equipment-groups', {
+            params: { query: { ...query, includeInactive: true, page, size } },
+          }),
+        ),
       ),
   });
 
   return {
     groups: result.data?.items ?? NO_GROUPS,
-    truncated: isListTruncated(result.data),
+    truncated: result.data?.truncated ?? false,
     isError: result.isError,
     isLoading: result.isPending,
   };
