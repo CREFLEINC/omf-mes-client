@@ -1,6 +1,6 @@
 .erp-wo-postpone-dialog {
-  width: min(960px, calc(100vw - 2rem));
-  max-width: 960px;
+  width: min(1040px, calc(100vw - 2rem));
+  max-width: 1040px;
 }
 .erp-wo-postpone-intro,
 .erp-wo-postpone-hint {
@@ -18,7 +18,11 @@
   max-width: 10rem;
 }
 .erp-wo-postpone-table {
-  min-width: 760px;
+  min-width: 900px;
+}
+.erp-wo-postpone-table th,
+.erp-wo-postpone-table td {
+  white-space: nowrap;
 }
 .erp-wo-postpone-table .is-number {
   text-align: end;

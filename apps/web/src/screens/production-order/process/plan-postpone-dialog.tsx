@@ -125,7 +125,7 @@ export const PlanPostponeDialog = ({
     <Dialog
       open
       title={t.title(planNo)}
-      className="dialog-icon-edit erp-wo-plan-split-dialog erp-wo-postpone-dialog"
+      className="dialog-icon-edit erp-wo-postpone-dialog"
       closeOnBackdropClick={false}
       onClose={close}
       footer={
@@ -204,7 +204,6 @@ export const PlanPostponeDialog = ({
               id={reasonId}
               placeholder={t.reasonPlaceholder}
               value={reason}
-              required
               fullWidth
               rows={2}
               maxLength={POSTPONE_REASON_MAX}
@@ -243,13 +242,13 @@ const PreviewSections = ({ preview }: { preview: PlanPostponePreview }) => {
           <div className="erp-wo-split-table-scroll">
             <table className="erp-wo-split-table erp-wo-postpone-table">
               <colgroup>
-                <col style={{ width: '150px' }} />
-                <col style={{ width: '140px' }} />
-                <col style={{ width: '110px' }} />
+                <col style={{ width: '165px' }} />
+                <col style={{ width: '145px' }} />
+                <col style={{ width: '125px' }} />
                 <col />
-                <col style={{ width: '140px' }} />
+                <col style={{ width: '165px' }} />
                 <col style={{ width: '80px' }} />
-                <col style={{ width: '130px' }} />
+                <col style={{ width: '125px' }} />
               </colgroup>
               <thead>
                 <tr>
@@ -296,8 +295,8 @@ const PreviewSections = ({ preview }: { preview: PlanPostponePreview }) => {
           <div className="erp-wo-split-table-scroll">
             <table className="erp-wo-split-table erp-wo-postpone-table">
               <colgroup>
-                <col style={{ width: '150px' }} />
-                <col style={{ width: '140px' }} />
+                <col style={{ width: '165px' }} />
+                <col style={{ width: '165px' }} />
                 <col />
               </colgroup>
               <thead>
