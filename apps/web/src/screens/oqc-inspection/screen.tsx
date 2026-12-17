@@ -365,8 +365,6 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
   const editingDraft = !isReinspectingNow && round?.statusCode === DRAFT;
   const isEditable = isOpenRound || editingDraft;
   const activeSerialRows = editingDraft ? [] : serialRows;
-  const expectedJudgment = isEditable ? expectedJudgmentOf(draft, acceptanceNumber) : null;
-  const needsChangeReason = needsJudgmentChangeReason(judgment, expectedJudgment);
   const [prefilledAccepted, setPrefilledAccepted] = useState('');
   const isTargetLoaded =
     detail.data?.inspectionRequestId === selectedId &&
@@ -446,6 +444,10 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
     applyAuto(draft, itemDrafts, next);
   };
   const xrfMissing = xrfSummaryOf(xrfParts, xrfDrafts).missing > 0;
+  const xrfExceeded = xrfJudgmentOf(xrfSummaryOf(xrfParts, xrfDrafts)) === REJECTED;
+  const quantityExpected = isEditable ? expectedJudgmentOf(draft, acceptanceNumber) : null;
+  const expectedJudgment = quantityExpected !== null && xrfExceeded ? REJECTED : quantityExpected;
+  const needsChangeReason = needsJudgmentChangeReason(judgment, expectedJudgment);
 
   const changeDraftAndJudge = (typed: QuantityDraft): void => {
     const lossChanged = typed.rejected !== draft.rejected || typed.held !== draft.held;
