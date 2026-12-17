@@ -1532,6 +1532,48 @@ export interface SendContentPaths {
   };
 }
 
+export interface ErpPlantSetting {
+  plantId: number;
+  plantCode: string;
+  plantName: string;
+  receiveEnabled: boolean;
+  sendEnabled: boolean;
+  heldMessageCount: number;
+}
+
+export interface ErpPlantSettingList {
+  serverReceiveEnabled: boolean;
+  serverSendEnabled: boolean;
+  items: ErpPlantSetting[];
+}
+
+export interface ErpPlantSettingInput {
+  plantId: number;
+  receiveEnabled: boolean;
+  sendEnabled: boolean;
+}
+
+type ErpPlantSettingErrors = {
+  401: Json<components['schemas']['ErrorResponse']>;
+  403: Json<components['schemas']['ErrorResponse']>;
+};
+
+export interface ErpPlantSettingPaths {
+  '/integration/erp-plant-settings': Unused & {
+    parameters: NoParameters;
+    post?: never;
+    get: Op<NoParameters, never, ErpPlantSettingErrors & { 200: Json<ErpPlantSettingList> }>;
+    put: Op<
+      { query?: never; header: IdemHeader; path?: never; cookie?: never },
+      { content: { 'application/json': { items: ErpPlantSettingInput[] } } },
+      ErpPlantSettingErrors & {
+        200: Json<ErpPlantSettingList>;
+        400: Json<components['schemas']['ErrorResponse']>;
+      }
+    >;
+  };
+}
+
 export type ApiPaths = Omit<
   paths,
   keyof ForwardPaths | keyof PlanningPaths | keyof MaterialPaths | keyof ManualInspectionPaths
@@ -1545,6 +1587,7 @@ export type ApiPaths = Omit<
   MaterialInputCheckPaths &
   ProductionOrderImportPaths &
   SendContentPaths &
+  ErpPlantSettingPaths &
   ManualInspectionPaths;
 
 type StockDirectRegistrationSchemas = StockDirectRegistrationComponents['schemas'];

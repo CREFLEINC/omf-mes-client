@@ -815,3 +815,63 @@ describe('ErpOutboundScreen — 보내는 내용', () => {
     ).toEqual(['10건', '20건']);
   });
 });
+
+describe('ErpOutboundScreen — 공장별 송신 상태', () => {
+  const plantRoute: StubRoute = {
+    match: (request) =>
+      request.method === 'GET' &&
+      new URL(request.url).pathname === '/integration/erp-plant-settings',
+    respond: () =>
+      jsonResponse({
+        serverReceiveEnabled: true,
+        serverSendEnabled: true,
+        items: [
+          {
+            plantId: 3,
+            plantCode: 'PL11',
+            plantName: 'Parts Plant',
+            receiveEnabled: true,
+            sendEnabled: true,
+            heldMessageCount: 0,
+          },
+          {
+            plantId: 4,
+            plantCode: 'PL13',
+            plantName: 'OA Plant',
+            receiveEnabled: true,
+            sendEnabled: false,
+            heldMessageCount: 1,
+          },
+        ],
+      }),
+  };
+  const heldRoute: StubRoute = {
+    match: (request) => {
+      const url = new URL(request.url);
+      return (
+        url.pathname === MESSAGES_PATH &&
+        url.searchParams.get('interfaceCode') === 'IF-GR-SEND' &&
+        url.searchParams.get('statusCode') === 'PENDING'
+      );
+    },
+    respond: () =>
+      jsonResponse({
+        items: [{ ...GR_PENDING[0], heldPlantCodes: ['PL13'] }, GR_PENDING[1]],
+        page: { page: 1, size: 50, total: 2 },
+      }),
+  };
+
+  it('스위치 없이 공장별 상태만 보이고, 공장 송신이 꺼져 기다리는 줄은 송신 예정 일시 대신 그 공장을 적는다', async () => {
+    renderScreen([plantRoute, heldRoute, settingsRoute, messagesRoute()], '?item=GOODS_RECEIPT');
+
+    const hub = within(screen.getByTestId('hub-actions'));
+    expect(await hub.findByText('PL13 송신 OFF (대기 1건)')).toBeInTheDocument();
+    expect(hub.getByText('PL11 송수신 ON')).toBeInTheDocument();
+    expect(hub.queryByRole('button', { name: '공장별 송수신' })).toBeNull();
+
+    const held = (await pendingPane().findByText('SAMPLE-GR-0001')).closest('tr');
+    const other = pendingPane().getByText('SAMPLE-GR-0002').closest('tr');
+    expect(within(held as HTMLElement).getByText('PL13 송신 OFF')).toBeInTheDocument();
+    expect(within(other as HTMLElement).queryByText(/송신 OFF/)).toBeNull();
+  });
+});
