@@ -51,3 +51,43 @@ describe('drainReworkResults — 기다리면 풀리는 실패에서 항목을 �
     expect(pendingReworkResultCount()).toBe(0);
   });
 });
+
+describe('drainReworkResults — 나눈 불량 LOT', () => {
+  const SPLIT = { lotId: 6101, lotNo: 'LOT-0001-S1', qty: 2, nonconformanceNo: 'NC-1' };
+
+  it('서버가 나눈 불량 LOT 을 W/O 와 함께 돌려준다', async () => {
+    enqueueReworkResult('900123', BODY);
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      fetch: createStubFetch([
+        {
+          match: (request) => new URL(request.url).pathname === PATH,
+          respond: () =>
+            jsonResponse({ productionResultId: 1, reworkSplit: SPLIT }, { status: 201 }),
+        },
+      ]),
+    }).client;
+
+    const result = await drainReworkResults(client);
+
+    expect(result.lastSplit).toEqual({ workOrderId: BODY.workOrderId, split: SPLIT });
+  });
+
+  it('나눈 것이 없으면 null 이다', async () => {
+    enqueueReworkResult('900123', BODY);
+    const client = createApiClient({
+      baseUrl: 'http://api.test',
+      fetch: createStubFetch([
+        {
+          match: (request) => new URL(request.url).pathname === PATH,
+          respond: () =>
+            jsonResponse({ productionResultId: 1, reworkSplit: null }, { status: 201 }),
+        },
+      ]),
+    }).client;
+
+    const result = await drainReworkResults(client);
+
+    expect(result.lastSplit).toBeNull();
+  });
+});

@@ -921,3 +921,78 @@ describe('ReworkResultRegisterScreen — 서버 거부', () => {
     expect(screen.getByText(t.loadError)).toBeInTheDocument();
   });
 });
+
+describe('ReworkResultRegisterScreen — OQC 불합격 재작업이 나눈 불량 LOT', () => {
+  const saveWith = async (reworkSplit: Record<string, unknown> | null) => {
+    globalThis.localStorage.clear();
+    const user = userEvent.setup();
+    renderWithProviders(
+      <PopIdentityProvider
+        value={{
+          terminalId: TERMINAL_ID,
+          processes: [{ processId: PROCESS_ID }],
+          equipment: null,
+          workerNo: '100027',
+        }}
+      >
+        <ReworkResultRegisterScreen />
+      </PopIdentityProvider>,
+      {
+        fetch: async (request) => {
+          if (
+            request.method === 'POST' &&
+            new URL(request.url).pathname === '/production/production-results'
+          ) {
+            return jsonResponse({ productionResultId: 1, reworkSplit }, { status: 201 });
+          }
+          return stubFetch(request);
+        },
+        route: '/pop/rework-results',
+      },
+    );
+    await pickWorkOrder(user);
+    await user.type(await screen.findByLabelText(t.quantities.goodQty), '3');
+    await goDefectStep(user);
+    await waitFor(() => expect(screen.getByRole('button', { name: t.save })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: t.save }));
+    return user;
+  };
+
+  afterEach(() => {
+    globalThis.localStorage.clear();
+  });
+
+  it('새 불량 LOT 으로 나눴으면 LOT 번호 · 수량 · 부적합 번호를 보인다', async () => {
+    await saveWith({
+      lotId: 6101,
+      lotNo: 'P00000120261217000001-S1',
+      qty: 2,
+      nonconformanceNo: 'NC-20261217-0002',
+    });
+
+    expect(await screen.findByText(t.split.title)).toBeInTheDocument();
+    expect(
+      screen.getByText(t.split.value('P00000120261217000001-S1', '2', 'EA', 'NC-20261217-0002')),
+    ).toBeInTheDocument();
+  });
+
+  it('기존 LOT 이 통째로 불량이 됐으면 그렇다고 말한다', async () => {
+    await saveWith({
+      lotId: WORK_ORDER.reworkSourceLotId,
+      lotNo: 'P00000120261217000001',
+      qty: 3,
+      nonconformanceNo: 'NC-20261217-0003',
+    });
+
+    expect(await screen.findByText(t.split.wholeTitle)).toBeInTheDocument();
+    expect(screen.queryByText(t.split.title)).not.toBeInTheDocument();
+  });
+
+  it('나눈 것이 없으면 안내가 없다', async () => {
+    await saveWith(null);
+
+    await waitFor(() => expect(screen.getByRole('button', { name: t.save })).toBeDisabled());
+    expect(screen.queryByText(t.split.title)).not.toBeInTheDocument();
+    expect(screen.queryByText(t.split.wholeTitle)).not.toBeInTheDocument();
+  });
+});
