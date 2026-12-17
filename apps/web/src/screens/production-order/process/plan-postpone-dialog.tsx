@@ -11,6 +11,7 @@ import { apiErrorText } from '../release-runner';
 import {
   canPostpone,
   isVersionConflict,
+  keepsIdempotencyKey,
   moveChecks,
   parseWorkingDays,
   POSTPONE_REASON_MAX,
@@ -84,6 +85,7 @@ export const PlanPostponeDialog = ({
       ),
     onSuccess: (data, count) => {
       setPreview(data);
+      setKey(createIdempotencyKey());
       setPreviewedDays(count);
     },
   });
@@ -100,7 +102,7 @@ export const PlanPostponeDialog = ({
       await onDone(result.plans.length);
     },
     onError: (error) => {
-      setKey(createIdempotencyKey());
+      if (!keepsIdempotencyKey(toApiError(error))) setKey(createIdempotencyKey());
       if (isVersionConflict(toApiError(error)) && previewedDays !== null) {
         setNotice(t.versionChanged);
         push.reset();
@@ -208,7 +210,10 @@ export const PlanPostponeDialog = ({
               rows={2}
               maxLength={POSTPONE_REASON_MAX}
               disabled={push.isPending}
-              onChange={(event) => setReason(event.target.value)}
+              onChange={(event) => {
+                setReason(event.target.value);
+                setKey(createIdempotencyKey());
+              }}
             />
           </section>
         )}

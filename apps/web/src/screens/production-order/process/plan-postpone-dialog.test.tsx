@@ -4,7 +4,7 @@ import type { PlanPostponePreview } from '@omf-mes/api-client';
 import { expect, it, vi } from 'vitest';
 
 import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
-import { canOfferPostpone, canPostpone } from './plan-postpone';
+import { canOfferPostpone, canPostpone, keepsIdempotencyKey } from './plan-postpone';
 import { PlanPostponeButton } from './plan-postpone-dialog';
 
 const move = (
@@ -191,4 +191,20 @@ it('라인 · 교대가 있는 저장된 작성중 · 확정 계획에만 단추
   expect(canOfferPostpone({ ...row, draft: { plannedLineId: '3', plannedShiftId: '' } })).toBe(
     false,
   );
+});
+
+it('처리 중이거나 연결이 끊긴 요청만 같은 Idempotency-Key 로 다시 보낸다', () => {
+  expect(keepsIdempotencyKey({ kind: 'network' })).toBe(true);
+  expect(
+    keepsIdempotencyKey({
+      kind: 'conflict',
+      cause: 'workerLease',
+      code: 'INVALID_STATE',
+      message: '',
+    }),
+  ).toBe(true);
+  expect(
+    keepsIdempotencyKey({ kind: 'conflict', cause: 'user', code: 'VERSION_CONFLICT', message: '' }),
+  ).toBe(false);
+  expect(keepsIdempotencyKey({ kind: 'validation', errors: [] })).toBe(false);
 });

@@ -41,6 +41,9 @@ export const postponeBody = (preview: PlanPostponePreview, reason: string) => ({
 export const isVersionConflict = (error: ApiError): boolean =>
   error.kind === 'conflict' && error.code === 'VERSION_CONFLICT';
 
+export const keepsIdempotencyKey = (error: ApiError): boolean =>
+  error.kind === 'network' || (error.kind === 'conflict' && error.cause === 'workerLease');
+
 export const canOfferPostpone = (row: {
   productionPlanId: number | null;
   statusCode: string;
