@@ -68706,7 +68706,7 @@ export interface components {
        * @example SCAN
        * @enum {string}
        */
-      inputPathCode?: 'SCAN' | 'LIST' | 'ADMIN_CONFIRM';
+      inputPathCode?: 'SCAN' | 'LIST' | 'ADMIN_CONFIRM' | 'TRANSFER';
       /**
        * Format: int64
        * @example 1001
@@ -72404,6 +72404,12 @@ export interface components {
        * @example 1001
        */
       plannedMoldId?: number;
+      /**
+       * Format: int64
+       * @description 같은 설비 앞 작업 금형 — 계획 설비(plannedEquipmentId)에서 이 W/O 가 아닌 가장 최근 작업 세션의 금형(사용자 결정 2026-12-17). plannedMoldId 와 같으면 금형이 그대로 걸려 있으니 POP 이 금형 스캔을 건너뛴다. 계획 설비가 없거나 · 그 설비의 다른 세션이 없거나 · 그 세션에 금형이 없으면 null. 상세(GET /production/work-orders/{workOrderId})에만 싣는다 — 목록·쓰기 응답에는 키가 없다
+       * @example 1001
+       */
+      previousMoldId?: number | null;
       /**
        * Format: int64
        * @example 1001

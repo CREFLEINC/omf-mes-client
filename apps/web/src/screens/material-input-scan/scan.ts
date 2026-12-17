@@ -140,3 +140,9 @@ export const hasMaterial = (draft: ScanDraft, lotId: number): boolean =>
 
 export const isShotCountExceeded = (mold: ScannedMold): boolean =>
   mold.availableShotCount !== null && mold.availableShotCount <= 0;
+
+export const needsMoldScan = (workOrder: {
+  plannedMoldId?: number | null;
+  previousMoldId?: number | null;
+}): boolean =>
+  workOrder.plannedMoldId != null && workOrder.previousMoldId !== workOrder.plannedMoldId;
