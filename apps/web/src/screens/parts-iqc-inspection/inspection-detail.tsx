@@ -109,7 +109,7 @@ import {
   useSubmitInspection,
   type SubmitVariables,
 } from './queries';
-import { withXrfJudgment, xrfJudgmentOf, xrfSummaryOf, type XrfPart } from './xrf';
+import { withXrfJudgment, xrfJudgmentOf, xrfPartOf, xrfSummaryOf } from './xrf';
 import { XrfSection } from './xrf-section';
 
 type ItemSpec = components['schemas']['InspectionItemSpec'];
@@ -430,7 +430,6 @@ interface FormProps {
   } | null;
   onDirtyChange: (dirty: boolean) => void;
   drawer: InspectionFormDrawer;
-  xrfParts?: readonly XrfPart[];
   oa: {
     hasLot: boolean;
     fourMStored: FourMChangeForward | null;
@@ -441,8 +440,6 @@ interface FormProps {
   } | null;
 }
 
-const NO_XRF_PARTS: readonly XrfPart[] = [];
-
 export const PlanNote = ({ text }: { text: string }) => (
   <p className="iqc-inspection-action-note parts-iqc-plan-note" data-tone="info" role="status">
     <Icon name="info" size={16} aria-hidden />
@@ -452,13 +449,14 @@ export const PlanNote = ({ text }: { text: string }) => (
 
 const InspectionForm = (props: FormProps) => {
   const uoms = useUomLookup();
-  const { request, version, specs, draft, xrfParts = NO_XRF_PARTS } = props;
+  const { request, version, specs, draft } = props;
   const noPlan = version === null;
   const versionAcceptance = version?.acceptanceNumber ?? null;
   const { aqlPlan } = request;
   const judgmentAcceptance = aqlPlan?.acceptanceNumber ?? versionAcceptance;
   const dimensions = specs.filter((s) => kindOf(s) === 'dimension');
   const checkItems = specs.filter((s) => kindOf(s) === 'check');
+  const xrfParts = specs.filter((s) => kindOf(s) === 'xrf').map(xrfPartOf);
   const planSampleQty = sampleQtyOf(
     request.targetQty,
     version === null

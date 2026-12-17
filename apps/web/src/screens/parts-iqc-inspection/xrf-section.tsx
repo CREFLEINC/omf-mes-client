@@ -31,9 +31,9 @@ interface PartProps {
 }
 
 const XrfPartBlock = ({ part, form, disabled, onChange }: PartProps) => {
-  const input = form[part.partNo];
-  const title = t.xrf.part(part.partNo, part.partName);
-  const headingId = `parts-iqc-xrf-part-${String(part.partNo)}`;
+  const input = form[part.itemId];
+  const title = part.name;
+  const headingId = `parts-iqc-xrf-part-${String(part.itemId)}`;
   const anyInvalid = part.elements.some((element) =>
     isXrfTextInvalid(input?.readings[element.elementCode]),
   );
@@ -51,14 +51,14 @@ const XrfPartBlock = ({ part, form, disabled, onChange }: PartProps) => {
           maxLength={100}
           disabled={disabled}
           onChange={(event) =>
-            onChange(withXrfPart(form, part.partNo, { sampleName: event.target.value }))
+            onChange(withXrfPart(form, part.itemId, { sampleName: event.target.value }))
           }
         />
         <DateTimeField
           label={t.xrf.testedAt}
           value={input?.testedAt ?? ''}
           disabled={disabled}
-          onChange={(testedAt) => onChange(withXrfPart(form, part.partNo, { testedAt }))}
+          onChange={(testedAt) => onChange(withXrfPart(form, part.itemId, { testedAt }))}
         />
       </div>
       <table className="parts-iqc-grid parts-iqc-xrf-grid">
@@ -98,7 +98,7 @@ const XrfPartBlock = ({ part, form, disabled, onChange }: PartProps) => {
                       onFocus={(event) => event.currentTarget.select()}
                       onChange={(event) =>
                         onChange(
-                          withXrfReading(form, part.partNo, code, {
+                          withXrfReading(form, part.itemId, code, {
                             text: withLeadingZero(event.target.value),
                           }),
                         )
@@ -111,7 +111,7 @@ const XrfPartBlock = ({ part, form, disabled, onChange }: PartProps) => {
                       selected={nd}
                       disabled={disabled}
                       onSelectedChange={(on) =>
-                        onChange(withXrfReading(form, part.partNo, code, { nd: on, text: '' }))
+                        onChange(withXrfReading(form, part.itemId, code, { nd: on, text: '' }))
                       }
                     >
                       {t.xrf.nd}
@@ -162,7 +162,7 @@ export const XrfSection = ({ parts, form, disabled, onChange }: XrfSectionProps)
       <div className="parts-iqc-xrf-parts">
         {parts.map((part) => (
           <XrfPartBlock
-            key={part.partNo}
+            key={part.itemId}
             part={part}
             form={form}
             disabled={disabled}

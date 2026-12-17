@@ -8,10 +8,10 @@ export const HELD = 'HELD';
 
 export type ItemJudgment = 'ACCEPTED' | 'REJECTED' | null;
 
-export type ItemKind = 'dimension' | 'check';
+export type ItemKind = 'dimension' | 'check' | 'xrf';
 
-export const kindOf = (item: ItemSpec): ItemKind =>
-  item.dataTypeCode === 'NUMERIC' ? 'dimension' : 'check';
+export const kindOf = (item: Pick<ItemSpec, 'dataTypeCode'>): ItemKind =>
+  item.dataTypeCode === 'NUMERIC' ? 'dimension' : item.dataTypeCode === 'XRF' ? 'xrf' : 'check';
 
 export const judgeValue = (
   value: number | null,

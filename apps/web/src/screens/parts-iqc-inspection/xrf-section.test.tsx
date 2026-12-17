@@ -11,8 +11,8 @@ const t = messages.partsIqcInspection.xrf;
 
 const parts: XrfPart[] = [
   {
-    partNo: 1,
-    partName: '핀',
+    itemId: 1,
+    name: 'RoHS XRF ① 핀',
     materialName: 'BRASS-ZINC',
     elements: [
       { elementCode: 'Cr', upperLimitPpm: 700 },
@@ -20,8 +20,8 @@ const parts: XrfPart[] = [
     ],
   },
   {
-    partNo: 2,
-    partName: '몸체',
+    itemId: 2,
+    name: 'RoHS XRF ② 몸체',
     materialName: 'PE',
     elements: [{ elementCode: 'Cl', upperLimitPpm: 900 }],
   },
@@ -32,7 +32,7 @@ const Harness = ({ initial = {} }: { initial?: XrfForm }) => {
   return <XrfSection parts={parts} form={form} disabled={false} onChange={setForm} />;
 };
 
-const pinTitle = t.part(1, '핀');
+const pinTitle = 'RoHS XRF ① 핀';
 
 describe('XrfSection', () => {
   it('draws nothing when the plan has no XRF parts', () => {
@@ -48,7 +48,7 @@ describe('XrfSection', () => {
     expect(within(pin).getByText(t.material('BRASS-ZINC'))).toBeInTheDocument();
     expect(within(pin).getByRole('rowheader', { name: 'Cr' })).toBeInTheDocument();
     expect(within(pin).getByText(t.limitValue(70))).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: t.part(2, '몸체') })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'RoHS XRF ② 몸체' })).toBeInTheDocument();
     expect(screen.getByText(t.progress(0, 2, 0))).toBeInTheDocument();
   });
 

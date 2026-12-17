@@ -6,11 +6,25 @@ export interface XrfElementLimit {
 }
 
 export interface XrfPart {
-  partNo: number;
-  partName: string;
+  itemId: number;
+  name: string;
   materialName: string;
   elements: readonly XrfElementLimit[];
 }
+
+export interface XrfItemFields {
+  inspectionItemSpecId: number;
+  inspectionItemName: string;
+  xrfMaterialName?: string | null;
+  xrfLimits?: readonly XrfElementLimit[] | null;
+}
+
+export const xrfPartOf = (item: XrfItemFields): XrfPart => ({
+  itemId: item.inspectionItemSpecId,
+  name: item.inspectionItemName,
+  materialName: item.xrfMaterialName ?? '',
+  elements: item.xrfLimits ?? [],
+});
 
 export interface XrfReading {
   text: string;
@@ -61,7 +75,7 @@ const judgmentsOf = (part: XrfPart, input: XrfPartInput | undefined): ItemJudgme
   );
 
 export const xrfSummaryOf = (parts: readonly XrfPart[], form: XrfForm): XrfSummary => {
-  const judged = parts.map((part) => judgmentsOf(part, form[part.partNo]));
+  const judged = parts.map((part) => judgmentsOf(part, form[part.itemId]));
   const all = judged.flat();
   return {
     parts: parts.length,
@@ -79,33 +93,33 @@ export const xrfJudgmentOf = (summary: XrfSummary): ItemJudgment | 'NONE' => {
 
 export const withXrfPart = (
   form: XrfForm,
-  partNo: number,
+  itemId: number,
   patch: Partial<Omit<XrfPartInput, 'readings'>>,
-): XrfForm => ({ ...form, [partNo]: { ...(form[partNo] ?? emptyXrfPart()), ...patch } });
+): XrfForm => ({ ...form, [itemId]: { ...(form[itemId] ?? emptyXrfPart()), ...patch } });
 
 export const withXrfReading = (
   form: XrfForm,
-  partNo: number,
+  itemId: number,
   elementCode: string,
   patch: Partial<XrfReading>,
 ): XrfForm => {
-  const part = form[partNo] ?? emptyXrfPart();
+  const part = form[itemId] ?? emptyXrfPart();
   const reading = { ...(part.readings[elementCode] ?? EMPTY_READING), ...patch };
   return {
     ...form,
-    [partNo]: { ...part, readings: { ...part.readings, [elementCode]: reading } },
+    [itemId]: { ...part, readings: { ...part.readings, [elementCode]: reading } },
   };
 };
 
 export const xrfKeyOf = (form: XrfForm): string =>
   JSON.stringify(
     Object.entries(form)
-      .map(([partNo, part]) => {
+      .map(([itemId, part]) => {
         const readings = Object.entries(part.readings)
           .map(([code, r]) => [code, r.nd ? 'ND' : r.text.trim()] as const)
           .filter(([, value]) => value !== '')
           .sort(([a], [b]) => a.localeCompare(b));
-        return [partNo, part.sampleName.trim(), part.testedAt, readings] as const;
+        return [itemId, part.sampleName.trim(), part.testedAt, readings] as const;
       })
       .filter(
         ([, sample, testedAt, readings]) => sample !== '' || testedAt !== '' || readings.length > 0,

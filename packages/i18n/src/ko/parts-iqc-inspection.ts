@@ -124,7 +124,6 @@ export const partsIqcInspection = {
     progress: (done: number, total: number, exceeded: number) =>
       `${String(done)}/${String(total)} 부위 · 이탈 ${String(exceeded)}`, // ui-check-ignore: C-13 시안 확인 표기
     note: '함량 단위는 ppm입니다. ND는 검출 한계 이하이며 합격으로 판정합니다.',
-    part: (no: number, name: string) => `${String(no)}. ${name}`,
     material: (name: string) => `재질 ${name}`,
     sampleName: '시료명',
     testedAt: '시험일시',

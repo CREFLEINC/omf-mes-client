@@ -126,7 +126,6 @@ export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
     progress: (done: number, total: number, exceeded: number) =>
       `${String(done)}/${String(total)} vị trí · vượt ${String(exceeded)}`, // ui-check-ignore: C-13 시안 확인 표기
     note: 'Đơn vị hàm lượng là ppm. ND là dưới giới hạn phát hiện và được đánh giá đạt.',
-    part: (no: number, name: string) => `${String(no)}. ${name}`,
     material: (name: string) => `Vật liệu ${name}`,
     sampleName: 'Tên mẫu',
     testedAt: 'Thời gian thử',

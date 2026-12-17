@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { emptyForm, sameForm } from './form-state';
+import { kindOf } from './judgment';
 import {
   judgeXrf,
   ppmOf,
@@ -8,14 +9,15 @@ import {
   withXrfPart,
   withXrfReading,
   xrfJudgmentOf,
+  xrfPartOf,
   xrfSummaryOf,
   type XrfForm,
   type XrfPart,
 } from './xrf';
 
 const pin: XrfPart = {
-  partNo: 1,
-  partName: '핀',
+  itemId: 1,
+  name: 'RoHS XRF ① 핀',
   materialName: 'BRASS-ZINC',
   elements: [
     { elementCode: 'Cr', upperLimitPpm: 700 },
@@ -24,8 +26,8 @@ const pin: XrfPart = {
 };
 
 const body: XrfPart = {
-  partNo: 2,
-  partName: '몸체',
+  itemId: 2,
+  name: 'RoHS XRF ② 몸체',
   materialName: 'PE',
   elements: [
     { elementCode: 'Cl', upperLimitPpm: 900 },
@@ -35,8 +37,8 @@ const body: XrfPart = {
 
 const filled = (entries: [number, string, string | 'ND'][]): XrfForm =>
   entries.reduce<XrfForm>(
-    (form, [partNo, code, value]) =>
-      withXrfReading(form, partNo, code, value === 'ND' ? { nd: true } : { text: value }),
+    (form, [itemId, code, value]) =>
+      withXrfReading(form, itemId, code, value === 'ND' ? { nd: true } : { text: value }),
     {},
   );
 
@@ -129,5 +131,29 @@ describe('XRF input in the form history', () => {
     expect(sameForm(base, { ...base, xrf: withXrfReading(base.xrf, 2, 'Cl', { nd: true }) })).toBe(
       false,
     );
+  });
+});
+
+describe('xrfPartOf', () => {
+  it('reads the part from an XRF inspection item and its current limits', () => {
+    expect(
+      xrfPartOf({
+        inspectionItemSpecId: 41,
+        inspectionItemName: 'RoHS XRF ① 핀',
+        xrfMaterialName: '금속 · BRASS-ZINC',
+        xrfLimits: [{ elementCode: 'Cd', upperLimitPpm: 70 }],
+      }),
+    ).toEqual({
+      itemId: 41,
+      name: 'RoHS XRF ① 핀',
+      materialName: '금속 · BRASS-ZINC',
+      elements: [{ elementCode: 'Cd', upperLimitPpm: 70 }],
+    });
+  });
+
+  it('keeps XRF items out of the dimension and OK/NG lists', () => {
+    expect(kindOf({ dataTypeCode: 'XRF' })).toBe('xrf');
+    expect(kindOf({ dataTypeCode: 'NUMERIC' })).toBe('dimension');
+    expect(kindOf({ dataTypeCode: 'BOOLEAN' })).toBe('check');
   });
 });

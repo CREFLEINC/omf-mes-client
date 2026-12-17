@@ -40,6 +40,7 @@ export const restoreMeasured = (
     const spec = specs.find((each) => each.inspectionItemSpecId === m.inspectionItemSpecId);
     if (spec === undefined) continue;
     const id = spec.inspectionItemSpecId;
+    if (kindOf(spec) === 'xrf') continue;
     const picked: ItemJudgment =
       m.judgmentCode === 'ACCEPTED' || m.judgmentCode === 'REJECTED' ? m.judgmentCode : null;
     if (kindOf(spec) === 'dimension') {
