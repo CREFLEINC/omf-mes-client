@@ -3696,6 +3696,16 @@ describe('InspectionStandardScreen — 불량코드 목록', () => {
     expect(within(section).getByText('미성형')).toBeInTheDocument();
   });
 
+  it('불량코드는 검사 지시문 바로 아래에 있다', async () => {
+    renderSelectedVersion([detailWithDefects([planDefect(101, 'APP-01', '스크래치', APP)])]);
+
+    const section = await screen.findByRole('region', { name: '불량코드' });
+    const guideRow = (await screen.findByText(t.versionSection.rowGuide)).closest(
+      '.inspection-standard-setting-row',
+    );
+    expect(guideRow?.nextElementSibling).toBe(section);
+  });
+
   it('목록이 비면 결과 입력에서 전체가 보인다고 알린다', async () => {
     renderSelectedVersion([detailWithDefects([])]);
 

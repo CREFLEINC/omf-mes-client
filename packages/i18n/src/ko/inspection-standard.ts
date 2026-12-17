@@ -247,6 +247,7 @@ export const inspectionStandard = {
     drawingAlt: (index: number): string => `도면 ${String(index)}`,
     drawingPrev: '이전 도면',
     drawingNext: '다음 도면',
+    drawingEnlarge: '도면 크게 보기',
     drawingAdd: '도면 추가',
     drawingRemove: '도면 제거',
     drawingRemoveOf: (index: number): string => `도면 ${String(index)} 제거`,

@@ -1680,14 +1680,15 @@ export const InspectionStandardScreen = () => {
           )}
         />
         {renderOperatingConditions()}
-        <PlanDefectCodes
-          plan={planDetail.data.inspectionPlan}
-          defectCodes={planDetail.data.defectCodes}
-          canEdit={!isEditing}
-        />
 
         <div className={`inspection-standard-version-card${isEditing ? ' is-editing' : ''}`}>
-          {renderVersionBody()}
+          {renderVersionBody(
+            <PlanDefectCodes
+              plan={planDetail.data.inspectionPlan}
+              defectCodes={planDetail.data.defectCodes}
+              canEdit={!isEditing}
+            />,
+          )}
         </div>
 
         {isLevelHistoryOpen && historyLevelItemId !== null && (
@@ -1859,31 +1860,46 @@ export const InspectionStandardScreen = () => {
     );
   };
 
-  const renderVersionBody = (): ReactNode => {
-    if (versionCreateValues !== null) return renderVersionFormPane();
+  const renderVersionBody = (defectCodes: ReactNode): ReactNode => {
+    if (versionCreateValues !== null) {
+      return (
+        <>
+          {renderVersionFormPane()}
+          {defectCodes}
+        </>
+      );
+    }
 
     if (selectedVersionId === null) {
       return (
-        <EmptyState
-          size="sm"
-          icon={
-            <span className="inspection-standard-empty-icon">
-              <Icon name="layers" size={20} />
-            </span>
-          }
-          title={t.empty.versionNotSelected}
-          description={t.empty.versionNotSelectedDescription}
-        />
+        <>
+          {defectCodes}
+          <EmptyState
+            size="sm"
+            icon={
+              <span className="inspection-standard-empty-icon">
+                <Icon name="layers" size={20} />
+              </span>
+            }
+            title={t.empty.versionNotSelected}
+            description={t.empty.versionNotSelectedDescription}
+          />
+        </>
       );
     }
 
     if (versionDetail.data === undefined || versionFormState === null || versionStatus === null) {
-      return renderVersionFormPane();
+      return (
+        <>
+          {renderVersionFormPane()}
+          {defectCodes}
+        </>
+      );
     }
 
     return (
       <>
-        {renderVersionSettings()}
+        {renderVersionSettings(defectCodes)}
 
         <div className="inspection-standard-version-actions inspection-standard-version-footer">
           {renderVersionTransitionActions()}
@@ -1894,7 +1910,7 @@ export const InspectionStandardScreen = () => {
     );
   };
 
-  const renderVersionSettings = (): ReactNode => {
+  const renderVersionSettings = (defectCodes: ReactNode): ReactNode => {
     if (versionStatus === null || versionFormState === null) return null;
     const isEditable = versionStatus.isEditable && isEditing;
     const baselineGuide = versionFormState.baseline.guideText;
@@ -1946,6 +1962,7 @@ export const InspectionStandardScreen = () => {
                 }
               : {})}
           />
+          {defectCodes}
           {selectedVersionId !== null && (
             <VersionFiles
               key={selectedVersionId}

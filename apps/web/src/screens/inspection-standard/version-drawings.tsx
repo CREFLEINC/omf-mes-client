@@ -224,6 +224,7 @@ export const VersionDrawings = ({
   const [current, setCurrent] = useState(0);
   const [pick, setPick] = useState<Pick>({ kind: 'add' });
   const [removing, setRemoving] = useState<number | null>(null);
+  const [isEnlarged, setIsEnlarged] = useState(false);
   const [problems, setProblems] = useState<{ name: string; problem: DrawingProblem }[]>([]);
 
   const { list } = draft;
@@ -374,8 +375,35 @@ export const VersionDrawings = ({
             labels={{ prev: t.drawingPrev, next: t.drawingNext }}
             current={shown}
             onCurrentChange={setCurrent}
+            enlarge={{ label: t.drawingEnlarge, onOpen: () => setIsEnlarged(true) }}
           />
         </div>
+      )}
+
+      {isEnlarged && !isEditable && list.length > 0 && (
+        <Dialog
+          open
+          size="lg"
+          className="inspection-drawing-zoom-dialog"
+          title={t.rowDrawings}
+          showCloseButton={false}
+          onClose={() => setIsEnlarged(false)}
+          footer={
+            <Button variant="outlined" onClick={() => setIsEnlarged(false)}>
+              {messages.common.close}
+            </Button>
+          }
+        >
+          <div className="inspection-drawing-zoom">
+            <InspectionDrawingImages
+              drawings={images}
+              altOf={t.drawingAlt}
+              labels={{ prev: t.drawingPrev, next: t.drawingNext }}
+              current={shown}
+              onCurrentChange={setCurrent}
+            />
+          </div>
+        </Dialog>
       )}
 
       {removing !== null && (
