@@ -67,6 +67,8 @@ const t = messages.stockTransfer;
 
 type Outcome = 'held' | 'sent' | 'rejected';
 
+const LOT_OQC_NOT_PASSED = 'LOT_OQC_NOT_PASSED';
+
 const TYPES: { value: TransferType; label: string }[] = [
   { value: NORMAL, label: t.type.normal },
   { value: DEFECT_RETURN, label: t.type.defect },
@@ -76,7 +78,7 @@ export const StockTransferScreen = () => {
   useScreenTitle(t.title);
   const failureText = useLoadFailure();
 
-  const { enqueue, flush, isRejected, loaded, pendingOf } = useOutbox();
+  const { enqueue, flush, isRejected, dismissRejected, loaded, pendingOf } = useOutbox();
   const { worker } = useWorkerSession();
   const online = useOnlineStatus();
 
@@ -104,6 +106,7 @@ export const StockTransferScreen = () => {
   const [notInTransfer, setNotInTransfer] = useState(false);
   const [shipNotice, setShipNotice] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [oqcBlocked, setOqcBlocked] = useState<string | null>(null);
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
   const inFlight = useRef(false);
   const linesRef = useRef<DraftLine[]>([]);
@@ -349,6 +352,7 @@ export const StockTransferScreen = () => {
     setNotInTransfer(false);
     setOutcome(null);
     setSaveFailed(false);
+    setOqcBlocked(null);
     setAddedLotId(null);
     setDuplicateLotId(null);
     setViewLotId(null);
@@ -368,6 +372,19 @@ export const StockTransferScreen = () => {
 
     const result = await flush().catch(() => null);
     const mine = (each: { idempotencyKey: string }) => each.idempotencyKey === draft.idempotencyKey;
+    const blocked = result?.rejected.find(
+      (each) =>
+        mine(each.entry) &&
+        each.error.kind === 'conflict' &&
+        each.error.code === LOT_OQC_NOT_PASSED,
+    );
+
+    if (blocked !== undefined && blocked.error.kind === 'conflict') {
+      await dismissRejected(blocked.entry.id).catch(() => undefined);
+      playErrorTone();
+      setOqcBlocked(blocked.error.message);
+      return null;
+    }
 
     if (
       (result !== null && result.rejected.some((each) => mine(each.entry))) ||
@@ -386,6 +403,7 @@ export const StockTransferScreen = () => {
 
     inFlight.current = true;
     setSaveFailed(false);
+    setOqcBlocked(null);
     setShipNotice(false);
 
     try {
@@ -871,6 +889,17 @@ export const StockTransferScreen = () => {
           dismissLabel={t.scan.close}
         >
           {t.saveFailed.description}
+        </AlertBanner>
+      ) : null}
+      {oqcBlocked !== null ? (
+        <AlertBanner
+          variant="error"
+          title={t.oqcBlocked.title}
+          onDismiss={() => setOqcBlocked(null)}
+          dismissLabel={t.scan.close}
+        >
+          <p>{oqcBlocked}</p>
+          <p>{t.oqcBlocked.description}</p>
         </AlertBanner>
       ) : null}
 
