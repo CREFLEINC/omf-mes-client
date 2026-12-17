@@ -9,6 +9,7 @@ import { playErrorTone } from '../../patterns/error-tone';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { locationLabel } from '../../patterns/location-label';
 import { findLot } from '../../patterns/lots';
 import { shortLotNos } from '../../patterns/lot-short-no';
 import { useUomCodes } from '../../patterns/masters';
@@ -30,6 +31,15 @@ const byItemCode = (left: Balance, right: Balance): number =>
 const byPlace = (left: Balance, right: Balance): number =>
   (left.locationCode ?? '').localeCompare(right.locationCode ?? '') ||
   (left.lotNo ?? '').localeCompare(right.lotNo ?? '');
+
+const placeLabelOf = (balance: Balance): string =>
+  balance.locationCode === null || balance.locationCode === undefined
+    ? ''
+    : locationLabel({
+        locationCode: balance.locationCode,
+        locationName: balance.locationName,
+        aliasName: balance.locationAliasName,
+      });
 
 const matches = (balance: Balance, query: string): boolean => {
   const needle = query.trim().toUpperCase();
@@ -145,7 +155,7 @@ const LotTable = ({
                   : (shorts.get(row.lotNo) ?? row.lotNo)}
               </td>
               <td className="stock-table__place">
-                <FitName text={row.locationCode ?? ''} min={10} lines={1} plain />
+                <FitName text={placeLabelOf(row)} min={10} lines={1} plain />
               </td>
               <td className="stock-table__num">
                 <span>{qtyText(row.onHandQty)}</span>
