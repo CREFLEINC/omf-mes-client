@@ -1,0 +1,122 @@
+export const popLotOqc = {
+  title: '생산 창고 OQC',
+
+  scan: {
+    label: 'LOT 라벨',
+    hint: 'LOT 라벨을 스캔해 주세요',
+    notFound: '이 공장의 LOT이 아닙니다. 라벨을 다시 확인해 주세요.',
+    loadFailed: 'LOT을 불러오지 못했습니다.',
+  },
+
+  lot: {
+    section: '스캔한 LOT',
+    empty: 'LOT 라벨을 스캔하면 검사할 LOT이 나타납니다',
+    lotNo: 'LOT',
+    stock: '재고',
+    stockLine: (warehouse: string, qty: string, uom: string): string =>
+      `${warehouse} ${qty} ${uom}`,
+    noStock: '없음',
+    lastInspected: '마지막 검사',
+    lastJudgment: (round: number, judgment: string): string => `${String(round)}차 ${judgment}`,
+  },
+
+  blocked: {
+    NOT_PRODUCTION_LOT: {
+      title: '제품 LOT이 아닙니다',
+      detail: '자재와 공정 반제품 LOT은 판정하지 않습니다.',
+    },
+    LOT_ALREADY_PICKED: {
+      title: '출하 피킹된 LOT입니다',
+      detail: '출하 OQC 화면에서 판정할 수 있습니다.',
+    },
+    LOT_DEFECTIVE: {
+      title: '불량 처리 중인 LOT입니다',
+      detail: '처분이 끝난 뒤 다시 볼 수 있습니다.',
+    },
+    LOT_ON_HOLD: {
+      title: '보류 중인 LOT입니다',
+      detail: '보류를 푼 뒤 판정할 수 있습니다.',
+    },
+    PQC_PENDING: {
+      title: 'PQC 판정 전인 LOT입니다',
+      detail: 'PQC 판정 뒤 검사할 수 있습니다.',
+    },
+    NO_STOCK: {
+      title: '제품 창고에 재고가 없습니다',
+      detail: '이동 중이면 받은 뒤 검사할 수 있습니다.',
+    },
+    PLAN_NOT_FOUND: {
+      title: '이 품목의 OQC 기준이 없습니다',
+      detail: '관리자에게 알려 주세요.',
+    },
+    other: {
+      title: '이 LOT은 판정할 수 없습니다',
+      detail: '관리자에게 알려 주세요.',
+    },
+  },
+
+  entry: {
+    section: '검사 항목',
+    empty: '다른 LOT을 스캔해 주세요',
+    judgment: '판정',
+    reason: '재검사 사유',
+    reasonHelp: (judgment: string): string => `직전 판정이 ${judgment}라 필요합니다`,
+    reasonPlaceholder: '사유 선택',
+    reasonLoadFailed: '재검사 사유를 불러오지 못했습니다.',
+    defects: '불합격 사유',
+    defectsOptional: '선택',
+    defectCode: '불량 코드',
+    defectQty: '개수',
+    defectAdd: '사유 추가',
+    defectRemove: '사유 빼기',
+    defectsLoadFailed: '불량 코드를 불러오지 못했습니다.',
+  },
+
+  history: {
+    section: '방금 판정한 LOT',
+    count: (count: number): string => `${String(count)}건`,
+    empty: '이 화면에서 판정한 LOT이 여기에 쌓입니다',
+  },
+
+  bar: {
+    worker: '사번이 확인되지 않았습니다. 사번을 먼저 입력해 주세요.',
+    offline: '연결이 끊겨 판정할 수 없습니다. 연결된 뒤 다시 스캔해 주세요.',
+    scan: 'LOT 라벨을 스캔해 주세요',
+    loading: 'LOT을 불러오는 중입니다',
+    blocked: '이 LOT은 여기서 판정할 수 없습니다',
+    items: (count: number): string => `항목 ${String(count)}개를 더 입력해 주세요`,
+    measurement: '검사 항목 값을 확인해 주세요',
+    judgment: '판정을 골라 주세요',
+    reason: '재검사 사유를 골라 주세요',
+    defects: '불합격 사유는 불량 코드와 개수를 함께 넣어 주세요',
+    ready: '판정을 저장할 수 있습니다',
+    saving: '저장 중입니다',
+    reset: '비우기',
+    submit: '판정 저장',
+  },
+
+  confirm: {
+    REJECTED: {
+      title: '불합격으로 저장할까요?',
+      body: '저장하면 바로 확정됩니다. LOT이 불량으로 바뀌고 부적합이 함께 만들어집니다.',
+    },
+    HELD: {
+      title: '보류로 저장할까요?',
+      body: '저장하면 바로 확정됩니다. LOT이 검사 대기로 바뀝니다.',
+    },
+    submit: '저장',
+  },
+
+  saved: {
+    ACCEPTED: (item: string): string => `${item} 합격으로 저장했습니다`,
+    REJECTED: (item: string): string => `${item} 불합격으로 저장했습니다`,
+    HELD: (item: string): string => `${item} 보류로 저장했습니다`,
+    nonconformance: (no: string): string =>
+      `부적합 번호 ${no}. 관리웹에서 재작업 W/O를 낼 수 있습니다.`,
+  },
+
+  errors: {
+    reasonRequired: '직전 판정이 보류나 불합격이라 재검사 사유가 필요합니다.',
+    changed: '그사이 LOT 상태가 바뀌었습니다. 아래 안내를 확인해 주세요.',
+  },
+};

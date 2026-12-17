@@ -7062,6 +7062,170 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/quality/lot-oqc-inspections:lookup': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 생산 창고 OQC 스캔 조회(POP)
+     * @description POP P-04-11 — 출하작업지시가 나오기 전에 제품 창고의 LOT 을 검사한다(사용자 결정 2026-12-16). LOT 번호(정확 일치)로 품목 · 제품 창고 재고 · OQC 기준 · 마지막 판정 · 지금 판정할 수 있는지를 낸다. 판정 저장이 같은 규칙으로 다시 검사한다.
+     */
+    get: {
+      parameters: {
+        query: {
+          lotNo: string;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 스캔 조회 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LotOqcLookup'];
+          };
+        };
+        /** @description REQUIRED — lotNo 가 없다 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 · POP 단말이 아니다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 계정 세션 — 단말 전용 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 이 공장에 없는 LOT 번호 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/quality/lot-oqc-inspections': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 생산 창고 OQC 판정 저장(POP)
+     * @description POP P-04-11 — 출하작업지시가 나오기 전에 제품 창고의 LOT 을 판정한다(사용자 결정 2026-12-16). 저장하면 바로 확정된다: LOT 마다 검사 의뢰 하나(OQC · 대상 LOT)를 세우거나 다시 쓰고 회차를 하나 더한다. 합격이면 LOT 을 정상(NORMAL), 보류면 검사 대기(INSPECTION_PENDING), 불합격이면 불량(DEFECTIVE)으로 옮긴다. 불합격이면 처분 대기 부적합 하나를 함께 세우고 LOT 을 만든 W/O(나눈 LOT 이면 원래 LOT 의 W/O)를 이어 재작업 W/O 를 발행할 수 있게 한다. 검사 수량은 서버가 단말 공장 제품 창고 재고로 채운다(보류 LOT 을 다시 판정할 때는 불량창고 재고도 든다). 스캔 조회와 같은 규칙으로 다시 검사해 판정할 수 없으면 409 이고 code 는 조회의 blockedCode 와 같다. 마지막 판정이 보류 · 불합격이면 reinspectionReasonCode 가 필수다(400 REINSPECTION_REASON_REQUIRED).
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. 같은 키로 다시 보내면 새 전표를 만들지 않는다. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /**
+           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['LotOqcInspectionCreate'];
+        };
+      };
+      responses: {
+        /** @description 판정 확정됨 */
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LotOqcInspectionResult'];
+          };
+        };
+        /** @description 검증 실패 · REINSPECTION_REASON_REQUIRED */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 · POP 단말이 아니다 · 단말 공장의 작업자나 LOT 이 아니다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 계정 세션 — 단말 전용 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 판정할 수 없는 LOT — NOT_PRODUCTION_LOT · LOT_ALREADY_PICKED · LOT_DEFECTIVE · LOT_ON_HOLD · PQC_PENDING · NO_STOCK · PLAN_NOT_FOUND · DUPLICATE_KEY */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['QualityConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/quality/inspection-plan-versions/{inspectionPlanVersionId}/items': {
     parameters: {
       query?: never;
@@ -51698,6 +51862,153 @@ export interface components {
        * @example 3
        */
       referenceCount?: number | null;
+    };
+    /** @description 생산 창고 OQC 판정(P-04-11). 수량 · 단위 · 공장 · 검사자는 서버가 정한다. */
+    LotOqcInspectionCreate: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      lotId: number;
+      /**
+       * @description 합격 · 불합격 · 보류.
+       * @example ACCEPTED
+       * @enum {string}
+       */
+      overallJudgmentCode: 'ACCEPTED' | 'REJECTED' | 'HELD';
+      /**
+       * Format: date-time
+       * @description 검사 시각 — 이 시각의 공장 현지 날짜에 유효한 OQC 기준을 쓴다.
+       * @example 2026-12-16T10:22:00+07:00
+       */
+      inspectedAt: string;
+      /**
+       * @description 재검사 사유(공통코드 REINSPECTION_REASON) — 마지막 판정이 보류 · 불합격이면 필수다.
+       * @example REMEASURE
+       */
+      reinspectionReasonCode?: string;
+      /** @description 항목별 측정치 — 그 OQC 기준 버전의 항목만. */
+      measurements?: components['schemas']['InspectionMeasurementInput'][];
+      /** @description 불합격 사유 — 선택이다. 불합격일 때만 받는다(아니면 400 defects INVALID). defectCodeId 는 사용 중인 상세 코드, defectQty 는 발견한 불량 개수(0 초과)라 합계를 검사 수량과 맞추지 않는다. 불량 기록(원천 OQC · 출하검사 공정)으로 남고 부적합 설명에 이어 적힌다. */
+      defects?: components['schemas']['InspectionDefectInput'][];
+      /** @example 값 */
+      remarks?: string;
+    };
+    /** @description 생산 창고 OQC 판정 저장의 답. */
+    LotOqcInspectionResult: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      inspectionRequestId: number;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      inspectionResultId: number;
+      /** @example IRS-20261216-0001 */
+      resultNo: string;
+      /** @example 1 */
+      round: number;
+      /** @example ACCEPTED */
+      overallJudgmentCode: string;
+      /**
+       * @description 판정 뒤 LOT 품질 상태(공통코드 LOT_STATUS)
+       * @example NORMAL
+       */
+      lotStatusCode: string;
+      /**
+       * @description 불합격이 만든 부적합 번호. 불합격이 아니거나 그 LOT 에 열린 부적합이 이미 있으면 null.
+       * @example NC-20261217-0001
+       */
+      nonconformanceNo: string | null;
+    };
+    /** @description 생산 창고 OQC(LOT 대상) 판정 하나. */
+    LotOqcJudgment: {
+      /**
+       * @example ACCEPTED
+       * @enum {string}
+       */
+      judgmentCode: 'ACCEPTED' | 'REJECTED' | 'HELD';
+      /** @example IRS-20261216-0001 */
+      resultNo: string;
+      /**
+       * @description 그 LOT 의 몇 번째 판정인가
+       * @example 1
+       */
+      round: number;
+      /**
+       * Format: date-time
+       * @example 2026-12-16T03:00:00Z
+       */
+      inspectedAt: string;
+      /**
+       * @description 판정한 LOT — 나눈 LOT 이 원래 LOT 의 판정을 이어받았으면 원래 LOT 번호다.
+       * @example P00000120261216000012
+       */
+      lotNo: string;
+    };
+    /** @description 생산 창고 OQC 스캔 한 번의 답(P-04-11). */
+    LotOqcLookup: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      lotId: number;
+      /** @example P00000120261216000012 */
+      lotNo: string;
+      /**
+       * @description LOT 품질 상태(공통코드 LOT_STATUS)
+       * @example NORMAL
+       */
+      lotStatusCode: string;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      itemId: number;
+      /** @example SMHAADTTA25001 */
+      itemCode: string;
+      /** @example CASE LOWER ASSY */
+      itemName: string;
+      /** @example EA */
+      uomCode: string;
+      /** @description 단말 공장의 제품 창고(불량창고 제외) 재고 — 창고마다 한 줄. 마지막 판정이 보류면 불량창고 재고도 든다(사용자 결정 2026-12-17). 창고 이동 중인 재고는 뺀다. */
+      stocks: {
+        /**
+         * Format: int64
+         * @example 1001
+         */
+        warehouseId: number;
+        /** @example WH20 */
+        warehouseCode: string;
+        /** @example MFG WH */
+        warehouseName: string;
+        /** @example 100 */
+        qty: number;
+      }[];
+      /**
+       * Format: int64
+       * @description 오늘(공장 현지 날짜) 유효한 품목 전용 OQC 기준 버전. 없거나 여럿이면 null(blockedCode=PLAN_NOT_FOUND).
+       * @example 1001
+       */
+      inspectionPlanVersionId: number | null;
+      /** @description 마지막 판정. 한 번도 판정하지 않았으면 null. 판정 뒤에 나눈 LOT 은 원래 LOT 의 판정을 이어받는다. */
+      lastJudgment: components['schemas']['LotOqcJudgment'] | null;
+      /**
+       * @description 판정할 수 없는 이유 — null 이면 판정할 수 있다. 위에서부터 처음 맞는 값이다: NOT_PRODUCTION_LOT(자재 · 공정 반제품 LOT) · LOT_ALREADY_PICKED(출하 피킹됨 — 출하 OQC 에서 판정한다) · LOT_DEFECTIVE(불량 · 폐기거나 불합격 뒤 처리 중) · LOT_ON_HOLD(열린 보류가 있다) · PQC_PENDING(PQC 판정 전) · NO_STOCK(제품 창고에 재고가 없거나 이동 중) · PLAN_NOT_FOUND(OQC 기준이 없거나 여럿).
+       * @example null
+       * @enum {string|null}
+       */
+      blockedCode:
+        | 'NOT_PRODUCTION_LOT'
+        | 'LOT_ALREADY_PICKED'
+        | 'LOT_DEFECTIVE'
+        | 'LOT_ON_HOLD'
+        | 'PQC_PENDING'
+        | 'NO_STOCK'
+        | 'PLAN_NOT_FOUND'
+        | null;
     };
     PageMeta: {
       /** @example 1 */
