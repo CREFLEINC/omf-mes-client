@@ -40846,6 +40846,8 @@ export interface paths {
           content: {
             'application/json': {
               items: components['schemas']['IssuedLotRow'][];
+              /** @description 아직 출고되지 않은 출고 요청 줄(사용자 결정 2026-12-17) — 이 W/O 의 출고 요청 중 대기(WAITING)·배포(REGISTERED)이고 닫히거나 취소되지 않은 요청에서, 출고 양이 요청 양보다 적은 줄. 요청 순 · 줄 순. 비어 있으면 []. POP 투입 화면은 이것이 비어 있지 않으면 「모든 자재 투입 완료」를 띄우지 않는다 */
+              pendingIssues: components['schemas']['PendingIssueRow'][];
             };
           };
         };
@@ -73964,6 +73966,51 @@ export interface components {
        */
       occurredAt: string;
       remarks?: string;
+    };
+    PendingIssueRow: {
+      /**
+       * Format: int64
+       * @example 501
+       */
+      materialIssueRequestId: number;
+      /** @example MIR-20261216-0061 */
+      materialIssueRequestNo: string;
+      /**
+       * @description WAITING 출고 작업일 전 대기 · REGISTERED 배포돼 피킹 중
+       * @enum {string}
+       */
+      statusCode: 'WAITING' | 'REGISTERED';
+      /**
+       * Format: date
+       * @description 출고 작업일(공장 로컬). 없으면 null
+       * @example 2026-12-17
+       */
+      issueWorkDate: string | null;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      itemId: number;
+      /** @example AD9001-00102 */
+      itemCode: string;
+      /** @example PIN PIPE */
+      itemName: string;
+      /** @example 300 */
+      requestedQty: number;
+      /** @example 0 */
+      issuedQty: number;
+      /**
+       * @description 요청 − 출고
+       * @example 300
+       */
+      remainingQty: number;
+      /**
+       * Format: int64
+       * @example 1
+       */
+      uomId: number;
+      /** @example EA */
+      uomCode: string;
     };
     IssuedLotRow: {
       /**

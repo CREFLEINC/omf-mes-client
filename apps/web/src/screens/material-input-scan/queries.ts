@@ -203,23 +203,44 @@ export const useRecordedLotLabels = (lotIds: readonly number[]): RecordedLotLabe
   });
 };
 
-export const useIssuedLots = (workOrderId: number | null, enabled: boolean) => {
+export type PendingIssueRow = components['schemas']['PendingIssueRow'];
+
+export interface IssuedLotsView {
+  items: IssuedLotRow[];
+  pendingIssues: PendingIssueRow[];
+}
+
+const useIssuedLotsView = <T>(
+  workOrderId: number | null,
+  enabled: boolean,
+  select: (view: IssuedLotsView) => T,
+) => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: materialInputScanKeys.issuedLots(workOrderId ?? 0),
     enabled: enabled && workOrderId !== null,
-    queryFn: async (): Promise<IssuedLotRow[]> => {
+    select,
+    queryFn: async (): Promise<IssuedLotsView> => {
       if (workOrderId === null) throw new Error('작업지시 없이는 출고 LOT 을 조회하지 않습니다.');
       const data = await runRequest(() =>
         client.GET('/production/work-orders/{workOrderId}/issued-lots', {
           params: { path: { workOrderId } },
         }),
       );
-      return data.items;
+      return { items: data.items, pendingIssues: data.pendingIssues ?? [] };
     },
   });
 };
+
+const selectItems = (view: IssuedLotsView): IssuedLotRow[] => view.items;
+const selectPendingIssues = (view: IssuedLotsView): PendingIssueRow[] => view.pendingIssues;
+
+export const useIssuedLots = (workOrderId: number | null, enabled: boolean) =>
+  useIssuedLotsView(workOrderId, enabled, selectItems);
+
+export const usePendingIssues = (workOrderId: number | null, enabled: boolean) =>
+  useIssuedLotsView(workOrderId, enabled, selectPendingIssues);
 
 export type WipCandidateListResponse = components['schemas']['WipCandidateListResponse'];
 export type WipCandidate = components['schemas']['WipCandidate'];
