@@ -374,7 +374,7 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(command).toMatch(/QRCODE [^\r\n]*,"S230-02"\r\n/u);
   });
 
-  it('별칭이 있으면 별칭을 첫 줄에 크게, 위치 코드는 그 아래 작게 찍는다', async () => {
+  it('별칭이 있으면 별칭과 창고를 같은 크기로 찍고 위치 코드 글은 싣지 않는다', async () => {
     const user = userEvent.setup();
     const save = vi.fn().mockResolvedValue('/tmp/label.tspl');
     installPrintBridge(save);
@@ -395,12 +395,13 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     ].map((match) => ({ point: Number(match[1]), content: match[2] }));
 
     const alias = lines.find((line) => line.content === '?? ??');
-    const code = lines.find((line) => line.content === 'S230-01');
+    const warehouse = lines.find((line) => line.content === 'WH S230');
 
     expect(lines.map((line) => line.content)).toEqual(
-      expect.arrayContaining(['LOCATION', '?? ??', 'S230-01', 'WH S230', '#1']),
+      expect.arrayContaining(['LOCATION', '?? ??', 'WH S230', '#1']),
     );
-    expect(alias?.point).toBeGreaterThan(code?.point ?? 0);
+    expect(lines.map((line) => line.content)).not.toContain('S230-01');
+    expect(alias?.point).toBe(warehouse?.point);
   });
 
   it('발행 이력을 못 물으면 사유와 다시 시도를 보이고, 발행을 열지 않는다', async () => {

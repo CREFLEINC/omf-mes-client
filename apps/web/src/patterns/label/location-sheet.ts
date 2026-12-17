@@ -1,6 +1,7 @@
 import {
   PAPER_50X30,
   createSheetDraft,
+  CAPTION_HEIGHT,
   captionBlockHeight,
   drawCaptionCell,
   fitId,
@@ -8,6 +9,7 @@ import {
   fittedHeight,
   lineHeight,
   measureAscii,
+  MIN_POINT,
   qrModulesOf,
   RULE,
   safeAreaOf,
@@ -53,6 +55,19 @@ const sheetOf = (
   overflow: draft.overflow,
 });
 
+const pointFor = (height: number, cap: number): number => {
+  let point = cap;
+  while (point > MIN_POINT && lineHeight(point) > height) point -= 1;
+
+  return point;
+};
+
+const halvesOf = (total: number): [number, number] => {
+  const first = Math.floor((total - RULE) / 2);
+
+  return [first, total - RULE - first];
+};
+
 const layoutS = (
   fields: LocationSheetFields,
   paper: LabelPaperSize,
@@ -69,28 +84,12 @@ const layoutS = (
   const fullWidth = x1 - x0;
   const alias = aliasOf(fields);
 
-  let upperBottom = y1;
-  if (alias !== null) {
-    const codeFit = draft.check(
-      fitId(fields.locationCode, 8, fullWidth - 2 * pad, measure, {
-        shrinkTo: 6,
-        maxLines: 1,
-        minPoint: 6,
-      }),
-      '위치 코드가 한 줄에 안 듦',
-    );
-    const rowHeight = lineHeight(codeFit.point) + 4;
-    draft.text('locationCode', x0 + pad, y1 - rowHeight + 2, codeFit.point, fields.locationCode);
-    draft.hline(x0, x1, y1 - rowHeight - RULE);
-    upperBottom = y1 - rowHeight - RULE;
-  }
-
   const cell = 4;
   const modules = qrModulesOf(fields.locationCode);
   const side = modules * cell;
   const quiet = 4 * cell;
   const qrWidth = side + 2 * quiet;
-  const upperHeight = upperBottom - y0;
+  const upperHeight = y1 - y0;
   if (qrWidth > upperHeight) draft.overflow.push(`QR 칸 ${String(qrWidth - upperHeight)}점 부족`);
   const qr = {
     x: x1 - qrWidth + quiet,
@@ -104,48 +103,38 @@ const layoutS = (
   const textWidth = leftWidth - 2 * pad;
   const titleHeight = lineHeight(8) + 6;
   draft.text('title', x0 + pad, y0 + 3, 8, 'LOCATION');
+  draft.text('issueSeq', x0 + leftWidth - pad, y0 + 3, 8, `#${String(fields.issueSeq)}`, 'right');
   draft.hline(x0, x0 + leftWidth, y0 + titleHeight);
 
-  const big =
+  const bodyTop = y0 + titleHeight + RULE;
+  const [upperRow, lowerRow] = halvesOf(y1 - bodyTop);
+  const fitBig = (point: number): FittedText =>
     alias === null
       ? draft.check(
-          fitId(fields.locationCode, 16, textWidth, measure, { shrinkTo: 10 }),
+          fitId(fields.locationCode, point, textWidth, measure, { shrinkTo: Math.min(point, 10) }),
           '위치 코드',
         )
-      : fitName(alias, 16, textWidth, measure, { floor: 10 });
-  const mark = `#${String(fields.issueSeq)}`;
-  const warehouse = fitId(
-    `WH ${fields.warehouseCode}`,
-    7,
-    textWidth - measure(mark, 8) - 8,
-    measure,
-    {
+      : fitName(alias, point, textWidth, measure, { floor: Math.min(point, 10) });
+  const fitWarehouse = (point: number): FittedText =>
+    fitId(`WH ${fields.warehouseCode}`, point, textWidth, measure, {
+      shrinkTo: Math.min(point, 10),
       maxLines: 1,
-    },
-  );
-  const rows: { fitted: FittedText; field: string; mark?: string }[] = [
-    { fitted: big, field: alias === null ? 'locationCode' : 'aliasName' },
-    { fitted: warehouse, field: 'warehouseCode', mark },
-  ];
-  const bodyTop = y0 + titleHeight + RULE;
-  const bodyHeight = upperBottom - bodyTop;
-  const used = rows.reduce((sum, row) => sum + fittedHeight(row.fitted), 0);
-  const gap = Math.floor((bodyHeight - used) / (rows.length + 1));
-  if (gap < 1) draft.overflow.push('왼쪽 칸 부족');
-  let y = bodyTop + Math.max(1, gap);
-  for (const row of rows) {
-    draft.lines(row.field, x0 + pad, y, row.fitted);
-    if (row.mark !== undefined)
-      draft.text(
-        'issueSeq',
-        x0 + leftWidth - pad,
-        y + lineHeight(row.fitted.point) - lineHeight(8),
-        8,
-        row.mark,
-        'right',
-      );
-    y += fittedHeight(row.fitted) + Math.max(1, gap);
-  }
+    });
+  const firstBig = fitBig(pointFor(Math.min(upperRow, lowerRow) - 4, 20));
+  const warehouse = fitWarehouse(firstBig.point);
+  const big = warehouse.point < firstBig.point ? fitBig(warehouse.point) : firstBig;
+
+  const placeRow = (top: number, height: number, fitted: FittedText, field: string): void => {
+    const used = fittedHeight(fitted);
+    if (used > height) draft.overflow.push('왼쪽 칸 부족');
+    const y = top + Math.max(0, Math.floor((height - used) / 2));
+    draft.lines(field, x0 + pad, y, fitted);
+  };
+
+  placeRow(bodyTop, upperRow, big, alias === null ? 'locationCode' : 'aliasName');
+  const lowerTop = bodyTop + upperRow + RULE;
+  draft.hline(x0, x0 + leftWidth, bodyTop + upperRow);
+  placeRow(lowerTop, lowerRow, warehouse, 'warehouseCode');
 
   return sheetOf(paper, area, draft, qr);
 };
@@ -192,73 +181,42 @@ const layoutB = (
   const tableX = x0 + columnWidth + RULE;
   const textWidth = x1 - tableX - 2 * pad;
   const alias = aliasOf(fields);
-  const cells: { caption: string; parts: CaptionPart[] }[] = [];
-  if (alias !== null) {
-    cells.push({
-      caption: both('ALIAS', 'Tên gọi'),
-      parts: [
-        { fitted: fitName(alias, 24, textWidth, measure, { floor: 16 }), field: 'aliasName' },
-      ],
+  const [upperCell, lowerCell] = halvesOf(innerHeight);
+  const start = pointFor(Math.min(upperCell, lowerCell) - CAPTION_HEIGHT - 2 * pad, 40);
+  const fitUpper = (point: number): FittedText =>
+    alias === null
+      ? draft.check(
+          fitId(fields.locationCode, point, textWidth, measure, { shrinkTo: Math.min(point, 16) }),
+          '위치 코드',
+        )
+      : fitName(alias, point, textWidth, measure, { floor: Math.min(point, 16) });
+  const fitWarehouse = (point: number): FittedText =>
+    fitId(fields.warehouseCode, point, textWidth, measure, {
+      shrinkTo: Math.min(point, 16),
+      maxLines: 1,
     });
-    cells.push({
-      caption: both('LOCATION CODE', 'Mã vị trí'),
-      parts: [
-        {
-          fitted: draft.check(
-            fitId(fields.locationCode, 12, textWidth, measure, { shrinkTo: 9 }),
-            '위치 코드',
-          ),
-          field: 'locationCode',
-        },
-      ],
-    });
-  } else {
-    cells.push({
-      caption: both('LOCATION CODE', 'Mã vị trí'),
-      parts: [
-        {
-          fitted: draft.check(
-            fitId(fields.locationCode, 24, textWidth, measure, { shrinkTo: 16 }),
-            '위치 코드',
-          ),
-          field: 'locationCode',
-        },
-      ],
-    });
-  }
-  cells.push({
+  const firstUpper = fitUpper(start);
+  const warehouse = fitWarehouse(firstUpper.point);
+  const upperFitted = warehouse.point < firstUpper.point ? fitUpper(warehouse.point) : firstUpper;
+  const upper: { caption: string; parts: CaptionPart[] } = {
+    caption: alias === null ? both('LOCATION CODE', 'Mã vị trí') : both('ALIAS', 'Tên gọi'),
+    parts: [{ fitted: upperFitted, field: alias === null ? 'locationCode' : 'aliasName' }],
+  };
+  const lower = {
     caption: both('WAREHOUSE', 'Kho'),
-    parts: [
-      {
-        fitted: fitId(fields.warehouseCode, 10, textWidth, measure, { maxLines: 1 }),
-        field: 'warehouseCode',
-      },
-    ],
-  });
+    parts: [{ fitted: warehouse, field: 'warehouseCode' }],
+  };
 
-  const natural =
-    cells.reduce((sum, each) => sum + captionBlockHeight(each.parts) + 2 * pad, 0) +
-    (cells.length - 1) * RULE;
-  if (natural > innerHeight) draft.overflow.push(`세로 ${String(natural - innerHeight)}점 넘침`);
-  const extra = Math.max(0, innerHeight - natural);
-  const shares = cells.map((_, index) => (index === 0 ? 2 : 1));
-  const total = shares.reduce((sum, share) => sum + share, 0);
-  let given = 0;
-  let y = y0;
-  cells.forEach((each, index) => {
-    const add =
-      index === cells.length - 1
-        ? extra - given
-        : Math.floor((extra * (shares[index] ?? 1)) / total);
-    given += add;
-    const height = captionBlockHeight(each.parts) + 2 * pad + add;
-    drawCaptionCell(draft, tableX, y, height, each.caption, each.parts, pad);
-    y += height;
-    if (index < cells.length - 1) {
-      draft.hline(tableX, x1, y);
-      y += RULE;
-    }
-  });
+  const cells = [
+    { ...upper, top: y0, height: upperCell },
+    { ...lower, top: y0 + upperCell + RULE, height: lowerCell },
+  ];
+  for (const each of cells) {
+    const need = captionBlockHeight(each.parts) + 2 * pad;
+    if (need > each.height) draft.overflow.push(`세로 ${String(need - each.height)}점 넘침`);
+    drawCaptionCell(draft, tableX, each.top, each.height, each.caption, each.parts, pad);
+  }
+  draft.hline(tableX, x1, y0 + upperCell);
 
   return sheetOf(paper, area, draft, qr);
 };
