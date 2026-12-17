@@ -54,6 +54,7 @@ import {
   type ReleaseReviewPlan,
 } from './release-review';
 import { RevisionDetailButton } from './revision-detail';
+import { WorkOrderCancelBlocked, WorkOrderCancelButton } from './work-order-cancel';
 import { TerminalConnections, terminalCheckOf, useTerminalDirectory } from './terminal-connections';
 
 const t = messages.erpWorkOrderFlow.process.release;
@@ -304,6 +305,8 @@ export interface ReleaseStepProps {
   onLotSizeChange: (workOrderId: number, value: string) => void;
   linkedDocs?: boolean;
   releasedRequestsOf?: (workOrderId: number) => ReleasedRequests;
+  workOrderStatusName?: (statusCode: string) => string;
+  onWorkOrderCancelled?: (workOrderNo: string) => Promise<void>;
 }
 
 const monthDay = (iso: string | null | undefined): string => (iso == null ? '' : iso.slice(5));
@@ -663,6 +666,8 @@ export const ReleaseStep = ({
   issueDates,
   linkedDocs = false,
   releasedRequestsOf,
+  workOrderStatusName,
+  onWorkOrderCancelled,
 }: ReleaseStepProps) => {
   const { client } = useApiClient();
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -838,6 +843,18 @@ export const ReleaseStep = ({
         </span>
       ),
     },
+    ...(workOrderStatusName === undefined
+      ? []
+      : [
+          {
+            key: 'progress',
+            header: t.view.columns.progress,
+            width: '64px',
+            render: ({ line }: ListRow) => (
+              <span className="nowrap-cell">{workOrderStatusName(line.workOrder.statusCode)}</span>
+            ),
+          } satisfies Column<ListRow>,
+        ]),
     ...shownChecks.map((key): Column<ListRow> => ({
       key,
       header: c.columns[key],
@@ -944,7 +961,24 @@ export const ReleaseStep = ({
                     ]}
                   />
                 </span>
+                {onWorkOrderCancelled !== undefined && (
+                  <span className="erp-wo-cancel-action">
+                    <WorkOrderCancelButton
+                      key={wo.workOrderId}
+                      workOrder={wo}
+                      siblingCount={
+                        lines.filter(
+                          (line) =>
+                            line.workOrder.productionPlanId === wo.productionPlanId &&
+                            line.workOrder.workOrderId !== wo.workOrderId,
+                        ).length
+                      }
+                      onDone={onWorkOrderCancelled}
+                    />
+                  </span>
+                )}
               </div>
+              {onWorkOrderCancelled !== undefined && <WorkOrderCancelBlocked workOrder={wo} />}
               <PlanCheckRow
                 {...rowProps('plan')}
                 workOrder={wo}

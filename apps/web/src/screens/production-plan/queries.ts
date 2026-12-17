@@ -47,6 +47,7 @@ export const toProductionPlanFact = (plan: ProductionPlan): ProductionPlanFact =
   confirmedAt: plan.confirmedAt ?? null,
   remarks: plan.remarks ?? null,
   versionNo: plan.versionNo ?? null,
+  ...(plan.allWorkOrdersCancelled === true ? { allWorkOrdersCancelled: true } : {}),
   ...(plan.standardCycleTimeSec !== undefined
     ? {
         standardCycle:
@@ -147,6 +148,16 @@ export const useProductionPlanList = (
   });
 };
 
+const isCancelledPlan = (plan: ProductionPlanFact): boolean =>
+  plan.allWorkOrdersCancelled === true && plan.statusCode !== 'DRAFT';
+
+export const withoutCancelledPlans = (
+  response: ProductionPlanAllResponse,
+): ProductionPlanAllResponse => {
+  const items = response.items.filter((plan) => !isCancelledPlan(plan));
+  return items.length === response.items.length ? response : { items, total: items.length };
+};
+
 export const useAllProductionPlans = (
   productionOrderId: number | null,
 ): UseQueryResult<ProductionPlanAllResponse> => {
@@ -155,6 +166,7 @@ export const useAllProductionPlans = (
   return useQuery({
     queryKey: productionPlanKeys.allForOrder(productionOrderId),
     enabled: productionOrderId !== null,
+    select: withoutCancelledPlans,
     queryFn: () => {
       if (productionOrderId === null) {
         throw new Error('생산 P/O를 고르기 전에는 전체 계획 목록을 조회하지 않습니다.');

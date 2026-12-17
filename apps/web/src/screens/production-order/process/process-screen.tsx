@@ -100,6 +100,7 @@ const MASTER_FIELD_KIND: Partial<Record<ProductionPlanDraftField, 'bom' | 'routi
   bomId: 'bom',
   routingId: 'routing',
 };
+const STARTED_WORK_ORDER_STATUSES = new Set(['IN_PROGRESS', 'SUSPENDED', 'COMPLETED', 'CLOSED']);
 const masterUnsetText = (kind: 'bom' | 'routing', plan: string): string =>
   kind === 'bom' ? tp.remaining.planBomMissing(plan) : tp.remaining.planRoutingMissing(plan);
 
@@ -447,6 +448,24 @@ export const ProcessWorkspace = ({
     !distributionDirty &&
     !assignDirty &&
     !lotDirty;
+  const startedWorkOrderCount = liveWorkOrders.filter((work) =>
+    STARTED_WORK_ORDER_STATUSES.has(work.statusCode),
+  ).length;
+  const unconfirmBlockedAction =
+    !canUnconfirm &&
+    confirmedPlans.length > 0 &&
+    cancellation.isSuccess &&
+    cancellation.data.canUnconfirmPlans === false &&
+    startedWorkOrderCount > 0 ? (
+      <span className="erp-wo-unconfirm-blocked">
+        <span role="note">
+          {messages.erpWoPlanning.unconfirm.blockedByStarted(startedWorkOrderCount)}
+        </span>
+        <Button variant="outlined" disabled>
+          {messages.erpWoPlanning.unconfirm.button}
+        </Button>
+      </span>
+    ) : null;
   const unconfirmAction = canUnconfirm ? (
     <OrderPlanUnconfirm
       orderId={order.productionOrderId}
@@ -807,6 +826,18 @@ export const ProcessWorkspace = ({
         setLotSizeTexts((current) => ({ ...current, [workOrderId]: value }))
       }
       linkedDocs={readOnly}
+      {...(readOnly
+        ? {
+            workOrderStatusName: codeNames.workOrderStatus,
+            onWorkOrderCancelled: async (workOrderNo: string) => {
+              await invalidateFlow(queryClient);
+              toast.show({
+                variant: 'success',
+                description: tp.release.view.cancel.done(workOrderNo),
+              });
+            },
+          }
+        : {})}
       releasedRequestsOf={(workOrderId) =>
         releaseAttempts.find((attempt) => attempt.workOrderId === workOrderId)
           ?.materialIssueRequests
@@ -858,7 +889,9 @@ export const ProcessWorkspace = ({
             />
             <PlanStep
               processIds={planProcessIds}
-              confirmedAction={confirmedPlans.length > 0 ? unconfirmAction : undefined}
+              confirmedAction={
+                confirmedPlans.length > 0 ? (unconfirmAction ?? unconfirmBlockedAction) : undefined
+              }
               onPostponed={afterPostpone}
               postponeDisabled={
                 planBusy || planDirty || distributionDirty || assignDirty || lotDirty

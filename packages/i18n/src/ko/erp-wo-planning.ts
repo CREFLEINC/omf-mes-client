@@ -96,6 +96,8 @@ export const erpWoPlanning = {
     empty: '변경 이력이 없습니다.',
   },
   unconfirm: {
+    blockedByStarted: (count: number): string =>
+      `작업을 시작한 작업지시 ${String(count)}건이 있어 편성을 수정할 수 없습니다.`,
     button: '편성 수정',
     confirm: '수정',
     body: '편성을 마친 계획을 수정할 수 있는 상태로 되돌리고 작업지시를 취소합니다. 배포한 작업지시도 투입 전이면 함께 취소합니다. 편성을 수정하시겠습니까?',

@@ -695,8 +695,32 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
           equipment: 'Thiết bị',
           mold: 'Khuôn',
           qty: 'Số lượng',
+          progress: 'Tiến độ',
         },
         targets: 'W/O phát hành',
+        cancel: {
+          workOrder: 'Lệnh sản xuất',
+          button: 'Hủy lệnh sản xuất',
+          title: 'Hủy lệnh sản xuất',
+          onlyThis: 'Chỉ hủy lệnh sản xuất này. Các lệnh khác của cùng ERP W/O vẫn giữ nguyên.',
+          lots: (count: number): string =>
+            `${String(count)} LOT sản xuất đã phát hành trước sẽ bị hủy số.`,
+          lotsUnknown: 'Mọi LOT sản xuất đã phát hành trước sẽ bị hủy số.',
+          issued:
+            'Yêu cầu xuất chưa lấy hàng sẽ bị hủy. Vật tư đã xuất không tự trả lại, hãy làm nhập trả.',
+          planStays: (count: number): string =>
+            `Còn ${String(count)} lệnh của công đoạn khác trong cùng kế hoạch nên số lượng kế hoạch giữ nguyên.`,
+          planFrees:
+            'Đây là lệnh cuối của kế hoạch nên khi hủy, số lượng kế hoạch trở về số lượng còn lại.',
+          irreversible: 'Lệnh đã hủy không thể khôi phục.',
+          reason: 'Lý do hủy',
+          reasonPlaceholder: 'Chọn',
+          confirm: 'Hủy lệnh sản xuất',
+          close: 'Đóng',
+          done: (workOrderNo: string): string => `Đã hủy lệnh sản xuất ${workOrderNo}.`,
+          startedBlocked: 'Lệnh đã bắt đầu sản xuất không thể hủy tại màn hình này.',
+          finishedBlocked: 'Lệnh đã hoàn thành hoặc đã chốt không thể hủy.',
+        },
         targetDetail: (workOrderNo: string): string => `Chi tiết phát hành ${workOrderNo}`,
         selectedDetailLabel: 'Chi tiết phát hành W/O đã chọn',
         selectedDetail: 'Chi tiết W/O đã chọn',

@@ -14,6 +14,7 @@ import {
   useAllProductionPlans,
   useProductionPlanDetail,
   useProductionPlanList,
+  withoutCancelledPlans,
 } from './queries';
 
 const LIST_PATH = '/planning/production-plans';
@@ -400,5 +401,24 @@ describe('useProductionPlanDetail', () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.data).toBeUndefined();
+  });
+});
+
+describe('withoutCancelledPlans', () => {
+  it('W/O 가 모두 취소된 확정 계획은 편성 목록에서 빼고 초안은 남긴다', () => {
+    const confirmed = { ...toProductionPlanFact(productionPlan(1)), statusCode: 'CONFIRMED' };
+    const cancelled = {
+      ...toProductionPlanFact({ ...productionPlan(2), allWorkOrdersCancelled: true }),
+      statusCode: 'CONFIRMED',
+    };
+    const draft = toProductionPlanFact({ ...productionPlan(3), allWorkOrdersCancelled: true });
+
+    expect(cancelled.allWorkOrdersCancelled).toBe(true);
+    expect(withoutCancelledPlans({ items: [confirmed, cancelled, draft], total: 3 })).toEqual({
+      items: [confirmed, draft],
+      total: 2,
+    });
+    const untouched = { items: [confirmed], total: 1 };
+    expect(withoutCancelledPlans(untouched)).toBe(untouched);
   });
 });
