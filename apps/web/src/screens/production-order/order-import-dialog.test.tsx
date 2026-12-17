@@ -34,7 +34,10 @@ const line = (orderNo: string, itemCode: string, itemName: string, qty: number |
   '010',
 ];
 
-const excelFile = async (lines: unknown[][], titles: string[] = TITLES): Promise<File> => {
+const excelFile = async (
+  lines: ExcelJS.CellValue[][],
+  titles: string[] = TITLES,
+): Promise<File> => {
   const workbook = new ExcelJS.Workbook();
   const sheet = workbook.addWorksheet('생산오더');
   sheet.getRow(3).values = titles;
