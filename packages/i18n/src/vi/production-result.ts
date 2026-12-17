@@ -43,7 +43,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       printerUnknown: 'Không xác định máy in',
       closed: 'Đã hoàn tất đóng lệnh sản xuất.',
       resultOnly: {
-        title: 'Thiết bị chỉ nhập kết quả',
+        title: 'Đã nhập xong kết quả',
         body: 'Thiết bị này chỉ nhập kết quả. Quét nạp vật tư được thực hiện ở thiết bị nạp vật tư.',
       },
     },

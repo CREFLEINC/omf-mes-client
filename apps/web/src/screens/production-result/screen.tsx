@@ -1823,14 +1823,20 @@ const ProductionWorkScreen = () => {
     </PuNote>
   );
 
+  const areResultsDone =
+    currentLot.data !== undefined && (isPlanAchieved || (lot === null && isWorkFinished));
   const resultOnlyNote =
     entry.workOrderId !== null &&
     !isWorkOrderClosed &&
+    !isScanView &&
+    areResultsDone &&
     gates.input === 'allowed' &&
     gates.material === 'denied' ? (
-      <PuNote>
-        <b>{t.flow.work.resultOnly.title}</b> <span>{t.flow.work.resultOnly.body}</span>
-      </PuNote>
+      <div className="pr-role-done">
+        <PuNote tone="ok">
+          <b>{t.flow.work.resultOnly.title}</b> <span>{t.flow.work.resultOnly.body}</span>
+        </PuNote>
+      </div>
     ) : null;
 
   const stepTitle = workerEntry.isMissing

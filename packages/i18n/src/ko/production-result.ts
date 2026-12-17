@@ -41,7 +41,7 @@ export const productionResult = {
       printerUnknown: '프린터 확인 불가',
       closed: '작업지시 마감이 완료되었습니다.',
       resultOnly: {
-        title: '실적 입력 전용 단말',
+        title: '실적 입력 완료',
         body: '이 단말은 실적 입력만 합니다. 자재 투입 스캔은 투입 단말에서 합니다.',
       },
     },

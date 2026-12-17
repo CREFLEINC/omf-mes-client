@@ -4341,18 +4341,48 @@ describe('ProductionFlowScreen — 단말 역할 안내', () => {
       }),
   });
 
-  it('자재 투입 기능이 없는 단말은 실적 입력 전용이라고 알린다', async () => {
-    renderScreen([], [processesRoute(false)]);
+  const finishedLotsRoute: StubRoute = {
+    match: (request) => pathOf(request) === '/trace/lots',
+    respond: (request) => {
+      const query = new URL(request.url).searchParams;
+      const done = {
+        lotId: LOT_ID,
+        lotNo: LOT_NO,
+        itemId: 101,
+        lotTypeCode: 'PRODUCTION',
+        plantId: 1,
+        initialQty: 12,
+        uomId: 1,
+        sourceTypeCode: 'WORK_ORDER',
+        sourceId: WORK_ORDER_ID,
+        statusCode: 'NORMAL',
+        lifecycleStatusCode: 'ACTIVE',
+        completedAt: '2026-12-18T09:00:00+07:00',
+      };
+      const items = query.get('currentOnly') === 'true' ? [] : [done];
+      return jsonResponse({ items, page: { page: 1, size: 20, total: items.length } });
+    },
+  };
+
+  it('자재 투입 기능이 없는 단말은 실적 입력이 끝나면 실적 입력만 하는 단말이라고 크게 알린다', async () => {
+    renderScreen([], [processesRoute(false), finishedLotsRoute]);
 
     const step = await screen.findByRole('region', { name: t.flow.work.steps.input });
     expect(await within(step).findByText(t.flow.work.resultOnly.title)).toBeInTheDocument();
     expect(within(step).getByText(t.flow.work.resultOnly.body)).toBeInTheDocument();
   });
 
-  it('자재 투입도 하는 단말은 역할 안내를 두지 않는다', async () => {
-    renderScreen([], [processesRoute(true)]);
+  it('입력할 LOT 이 남았으면 실적 전용 안내를 두지 않는다', async () => {
+    renderScreen([], [processesRoute(false)]);
 
     await screen.findByLabelText(t.flow.quantity.actual);
+    expect(screen.queryByText(t.flow.work.resultOnly.title)).toBeNull();
+  });
+
+  it('자재 투입도 하는 단말은 실적 입력이 끝나도 역할 안내를 두지 않는다', async () => {
+    renderScreen([], [processesRoute(true), finishedLotsRoute]);
+
+    await screen.findByText(t.flow.work.finishedNoLot);
     expect(screen.queryByText(t.flow.work.resultOnly.title)).toBeNull();
   });
 });

@@ -640,3 +640,21 @@
   color: var(--pu-text-2);
   white-space: nowrap;
 }
+
+.pr-uniform .pr-role-done > .pu-note {
+  padding: 16px 20px;
+  align-items: flex-start;
+}
+
+.pr-uniform .pr-role-done > .pu-note > .text {
+  display: grid;
+  gap: 6px;
+}
+
+.pr-uniform .pr-role-done > .pu-note > .text > b {
+  font-size: 22px;
+}
+
+.pr-uniform .pr-role-done > .pu-note > .text > span {
+  font-size: 18px;
+}
