@@ -33,6 +33,10 @@ export const popLotOqc = {
       title: '불량 처리 중인 LOT입니다',
       detail: '처분이 끝난 뒤 다시 볼 수 있습니다.',
     },
+    REWORK_NOT_DONE: {
+      title: '재작업이 끝나지 않은 LOT입니다',
+      detail: '재작업 실적을 처분 수량만큼 모두 등록한 뒤 판정할 수 있습니다.',
+    },
     LOT_ON_HOLD: {
       title: '보류 중인 LOT입니다',
       detail: '보류를 푼 뒤 판정할 수 있습니다.',

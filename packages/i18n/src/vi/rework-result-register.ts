@@ -68,7 +68,25 @@ export const reworkResultRegister: Translated<typeof ko.reworkResultRegister> = 
       : `Kết quả một phần. Còn ${remaining} ${uom} chưa xử lý.`,
   helpTitle: 'Hướng dẫn nhập kết quả làm lại',
   reworkHint: 'Chỉ nhập số lượng vẫn còn lỗi sau khi làm lại.',
-  lotHint: 'Kết quả làm lại được ghi vào LOT hiện có, không tạo LOT mới.',
+  lotHint:
+    'Kết quả làm lại được ghi vào LOT hiện có. Nếu làm lại do OQC không đạt, chỉ số lượng lỗi, tạm giữ và hủy bỏ được tách sang LOT lỗi mới.',
+  split: {
+    title: 'Đã tách số lượng lỗi sang LOT mới.',
+    wholeTitle: 'Toàn bộ LOT hiện có đã thành lỗi.',
+    value: (lotNo: string, qty: string, uom: string, nonconformanceNo: string): string =>
+      `LOT ${lotNo}, ${uom === '' ? qty : `${qty} ${uom}`}, không phù hợp ${nonconformanceNo}`,
+  },
+  sourceLabel: {
+    reissue: 'In lại nhãn LOT hiện có',
+    printing: 'Đang in nhãn LOT hiện có.',
+    printed: 'Đã in lại nhãn LOT hiện có. Hãy dán nhãn mới với số lượng đã giảm.',
+    printFailed: 'Không in được nhãn. Hãy kiểm tra máy in rồi in lại.',
+    shellUnavailable: 'Không thể in trên máy trạm này.',
+    reportFailed: 'Nhãn đã in nhưng chưa gửi được kết quả in. Hãy kiểm tra kết nối.',
+    retryReport: 'Gửi lại',
+    issueFailed: 'Không in lại được nhãn. Hãy kiểm tra kết nối rồi thử lại.',
+    forbidden: 'Thiết bị này không có quyền in nhãn. Hãy báo quản lý.',
+  },
   helpConfirm: 'Xác nhận',
   defectCode: 'Mã lỗi',
   defectCodePlaceholder: 'Hãy chọn mã lỗi',

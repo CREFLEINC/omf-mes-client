@@ -64,7 +64,25 @@ export const reworkResultRegister = {
       : `부분 실적입니다. 미처리 수량은 ${remaining} ${uom}입니다.`,
   helpTitle: '재작업 실적 입력 안내',
   reworkHint: '재작업 후에도 불량인 수량만 입력해 주세요.',
-  lotHint: '재작업 결과는 기존 LOT에 기록되며, 새로운 LOT는 생성되지 않습니다.',
+  lotHint:
+    '재작업 결과는 기존 LOT에 기록됩니다. OQC 불합격 재작업이면 불량, 보류, 폐기 수량만 새 불량 LOT으로 나뉩니다.',
+  split: {
+    title: '불량 수량을 새 LOT으로 나눴습니다.',
+    wholeTitle: '기존 LOT 전체가 불량이 됐습니다.',
+    value: (lotNo: string, qty: string, uom: string, nonconformanceNo: string): string =>
+      `LOT ${lotNo}, ${uom === '' ? qty : `${qty} ${uom}`}, 부적합 ${nonconformanceNo}`,
+  },
+  sourceLabel: {
+    reissue: '기존 LOT 라벨 다시 발행',
+    printing: '기존 LOT 라벨을 인쇄하는 중입니다.',
+    printed: '기존 LOT 라벨을 다시 발행했습니다. 줄어든 수량으로 바꿔 붙여 주세요.',
+    printFailed: '라벨을 인쇄하지 못했습니다. 프린터를 확인한 뒤 다시 발행해 주세요.',
+    shellUnavailable: '이 단말에서 인쇄할 수 없습니다.',
+    reportFailed: '라벨은 인쇄되었지만 인쇄 결과를 전송하지 못했습니다. 연결을 확인해 주세요.',
+    retryReport: '다시 전송',
+    issueFailed: '라벨을 다시 발행하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
+    forbidden: '이 단말에는 라벨 출력 권한이 없습니다. 관리자에게 문의해 주세요.',
+  },
   helpConfirm: '확인',
   defectCode: '불량 코드',
   defectCodePlaceholder: '불량 코드를 선택하세요',

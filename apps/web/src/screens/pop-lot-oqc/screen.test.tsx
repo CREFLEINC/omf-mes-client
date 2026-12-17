@@ -225,6 +225,17 @@ describe('P-04-11 생산 창고 OQC', () => {
     expect(writes).toHaveLength(0);
   });
 
+  it('재작업 실적이 덜 끝난 LOT 은 재작업을 마치라고 알린다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ lookups: [{ ...LOOKUP, blockedCode: 'REWORK_NOT_DONE' }] });
+
+    await scan(user);
+
+    expect(await screen.findByText(t.blocked.REWORK_NOT_DONE.title)).toBeInTheDocument();
+    expect(screen.getByText(t.blocked.REWORK_NOT_DONE.detail)).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+  });
+
   it('이 공장에 없는 LOT 번호는 라벨을 다시 확인하라고 알린다', async () => {
     const user = userEvent.setup();
     renderScreen({ lookups: [null] });
