@@ -28,7 +28,10 @@ export interface PickedLotView {
   lot: InspectionLotForward;
   judgmentCode: PickedLotJudgment;
   appliedSeqNo: number | null;
+  acceptedByLotOqc: boolean;
 }
+
+const LOT_OQC_SOURCE = 'LOT';
 
 const toJudgment = (code: string | null): PickedLotJudgment =>
   code === 'ACCEPTED' || code === 'REJECTED' || code === 'HELD' ? code : 'NOT_INSPECTED';
@@ -48,13 +51,27 @@ export const pickedLotViewsOf = (request: {
       .filter((lot) => lot.pickStatusCode !== 'REPLACED')
       .map((lot) => {
         const judgment = judgments.find((each) => each.lotId === lot.lotId) ?? null;
+        if (judgment !== null && judgment.sourceCode === LOT_OQC_SOURCE) {
+          return {
+            lot,
+            judgmentCode: toJudgment(judgment.judgmentCode),
+            appliedSeqNo: null,
+            acceptedByLotOqc: true,
+          };
+        }
         if (judgment === null || judgment.resultSeqNo === null) {
-          return { lot, judgmentCode: skipped ? 'SKIPPED' : 'NOT_INSPECTED', appliedSeqNo: null };
+          return {
+            lot,
+            judgmentCode: skipped ? 'SKIPPED' : 'NOT_INSPECTED',
+            appliedSeqNo: null,
+            acceptedByLotOqc: false,
+          };
         }
         return {
           lot,
           judgmentCode: toJudgment(judgment.judgmentCode),
           appliedSeqNo: judgment.resultSeqNo,
+          acceptedByLotOqc: false,
         };
       }),
     replaced: lots.filter((lot) => lot.pickStatusCode === 'REPLACED'),

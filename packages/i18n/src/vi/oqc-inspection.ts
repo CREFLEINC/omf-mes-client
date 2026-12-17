@@ -329,6 +329,7 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
       },
       applied: (seqNo: number): string => `Lần ${String(seqNo)}`,
       appliedNone: 'Không có',
+      appliedLotOqc: 'OQC kho sản xuất',
       replaceHint: 'Có thể [Thay thế] trên PDA',
       replaced: 'Đã thay thế',
       replacedLine: (

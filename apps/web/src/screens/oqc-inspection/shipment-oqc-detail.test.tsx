@@ -237,6 +237,31 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     expect(screen.getAllByText('SR-261118-001').length).toBeGreaterThan(0);
   });
 
+  it('생산 창고 OQC 로 미리 합격한 LOT 은 합격 · 「생산 창고 OQC」로 보인다', async () => {
+    const base = shipmentOqcRequest();
+    renderShipmentOqc({
+      request: shipmentOqcRequest({
+        lotJudgments: (base.lotJudgments ?? []).map((each) =>
+          each.lotId === 7004
+            ? {
+                ...each,
+                judgmentCode: 'ACCEPTED',
+                resultId: 9901,
+                resultSeqNo: null,
+                sourceCode: 'LOT' as const,
+              }
+            : each,
+        ),
+      }),
+    });
+    const lots = await lotsTable();
+
+    const row4 = within(lots.getByText('P2611-0004').closest('tr') as HTMLElement);
+    expect(row4.getByText(s.judgments.ACCEPTED)).toBeInTheDocument();
+    expect(row4.getByText(s.lots.appliedLotOqc)).toBeInTheDocument();
+    expect(row4.queryByText(s.judgments.NOT_INSPECTED)).not.toBeInTheDocument();
+  });
+
   it('US3-4 결과 표에 검사 수량 · 불량 칸이 없고 확정 · 임시 저장 단추가 없다', async () => {
     renderShipmentOqc();
     const results = within(await screen.findByRole('table', { name: s.results.heading(2) }));

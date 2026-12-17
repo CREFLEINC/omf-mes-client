@@ -65,6 +65,34 @@ describe('피킹 LOT 판정 — LOT 마다 그 LOT 을 매칭한 마지막 결�
   it('새 결과를 열면 미검사 LOT 만 미리 고른다', () => {
     expect(defaultMatchOf(pickedLotViewsOf(shipmentOqcRequest()).active)).toEqual([7004]);
   });
+
+  it('생산 창고 OQC 로 미리 합격한 LOT 은 합격이고 미리 고르지 않는다', () => {
+    const base = shipmentOqcRequest();
+    const request = shipmentOqcRequest({
+      lotJudgments: (base.lotJudgments ?? []).map((each) =>
+        each.lotId === 7004
+          ? {
+              ...each,
+              judgmentCode: 'ACCEPTED',
+              resultId: 9901,
+              resultSeqNo: null,
+              sourceCode: 'LOT' as const,
+            }
+          : each,
+      ),
+    });
+    const { active } = pickedLotViewsOf(request);
+    const preAccepted = active.find((view) => view.lot.lotId === 7004);
+
+    expect(preAccepted).toMatchObject({
+      judgmentCode: 'ACCEPTED',
+      appliedSeqNo: null,
+      acceptedByLotOqc: true,
+    });
+    expect(active.filter((view) => view.acceptedByLotOqc)).toHaveLength(1);
+    expect(defaultMatchOf(active)).toEqual([]);
+    expect(overviewOfViews(request.statusCode, active)).toEqual({ kind: 'rejected', count: 1 });
+  });
 });
 
 describe('LOT 판정 요약 — 목록 칩', () => {
