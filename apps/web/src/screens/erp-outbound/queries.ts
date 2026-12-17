@@ -26,6 +26,7 @@ export const erpOutboundKeys = {
     period: PeriodQuery | null,
     size: number = PENDING_PAGE_SIZE,
     status: CountedStatus = MESSAGE_STATUS.pending,
+    withSendContent = false,
   ) =>
     [
       'integration-messages',
@@ -35,6 +36,7 @@ export const erpOutboundKeys = {
       period,
       size,
       status,
+      withSendContent,
     ] as const,
 };
 
@@ -117,13 +119,14 @@ export const usePendingMessages = (
   period: PeriodQuery | null = null,
   size: number = PENDING_PAGE_SIZE,
   status: CountedStatus = MESSAGE_STATUS.pending,
+  withSendContent = false,
 ): UseQueryResult<MessageListResult> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: erpOutboundKeys.pending(interfaceCode, page, period, size, status),
+    queryKey: erpOutboundKeys.pending(interfaceCode, page, period, size, status, withSendContent),
     enabled: interfaceCode !== null,
-    refetchInterval: REFRESH_MS,
+    refetchInterval: withSendContent ? false : REFRESH_MS,
     retry: retryUnlessForbidden,
     queryFn: () => {
       if (interfaceCode === null) {
@@ -137,6 +140,7 @@ export const usePendingMessages = (
         interfaceCode,
         ...(page > 1 ? { page } : {}),
         size,
+        ...(withSendContent ? { includeSendContent: true } : {}),
       } as MessageListQuery;
 
       return runRequest(() => client.GET('/integration/messages', { params: { query } }));

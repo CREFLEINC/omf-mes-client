@@ -109,6 +109,10 @@ export type {
   ProductionOrderImportLine,
   ProductionOrderImportLineInput,
   ProductionOrderImportResult,
+  SendContent,
+  SendContentLine,
+  SendContentStateCode,
+  SendContentSummary,
 } from './forward-contract';
 export {
   createProposalReadClient,

@@ -1486,6 +1486,52 @@ export interface ProductionOrderImportPaths {
   };
 }
 
+export type SendContentStateCode = 'SENT' | 'READY' | 'NOTHING' | 'BLOCKED';
+
+export interface SendContentSummary {
+  stateCode: SendContentStateCode;
+  blockedReason: string | null;
+  isCancellation: boolean;
+  erpOrderNo: string | null;
+  itemCode: string | null;
+  itemName: string | null;
+  goodQty: number | null;
+  defectQty: number | null;
+  movementTypeCode: string | null;
+  storageLocationCodes: string[];
+  reportDate: string | null;
+  lineCount: number;
+}
+
+export interface SendContentLine {
+  itemCode: string;
+  itemName: string | null;
+  qty: number;
+  uomCode: string | null;
+  storageLocationCode: string;
+}
+
+export type SendContent = SendContentSummary & { lines: SendContentLine[] };
+
+export interface SendContentPaths {
+  '/integration/messages/{integrationMessageId}/send-content': Unused & {
+    parameters: NoParameters;
+    put?: never;
+    post?: never;
+    get: Op<
+      { query?: never; header?: never; path: { integrationMessageId: number }; cookie?: never },
+      never,
+      {
+        200: Json<SendContent>;
+        400: Json<components['schemas']['ErrorResponse']>;
+        401: Json<components['schemas']['ErrorResponse']>;
+        403: Json<components['schemas']['ErrorResponse']>;
+        404: Json<components['schemas']['ErrorResponse']>;
+      }
+    >;
+  };
+}
+
 export type ApiPaths = Omit<
   paths,
   keyof ForwardPaths | keyof PlanningPaths | keyof MaterialPaths | keyof ManualInspectionPaths
@@ -1498,6 +1544,7 @@ export type ApiPaths = Omit<
   StockDirectRegistrationBatchPaths &
   MaterialInputCheckPaths &
   ProductionOrderImportPaths &
+  SendContentPaths &
   ManualInspectionPaths;
 
 type StockDirectRegistrationSchemas = StockDirectRegistrationComponents['schemas'];
