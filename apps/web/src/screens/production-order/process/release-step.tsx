@@ -399,7 +399,7 @@ const effectCells = (
 const ReleaseEffects = ({ cells }: { cells: EffectCell[] }) => {
   const title = messages.screenPatterns.effectList.title(t.task);
   return (
-    <section className="pane release-effects" role="region" aria-label={title}>
+    <section className="pane release-effects view-tools-row" role="region" aria-label={title}>
       <h3 className="section-title">{title}</h3>
       <dl>
         {cells.map((cell) => (

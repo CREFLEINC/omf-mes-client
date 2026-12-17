@@ -239,7 +239,7 @@ export const PaneListTools = ({ collapse }: { collapse: PaneCollapse }) => {
 
 const FOLDABLE_SPLIT = '.po-board-split, .list-collapsible, .erp-wo-adjustable-grid.is-side';
 const FILTER_ROW =
-  '.filter-bar, .warehouse-location-filter-row, .iqc-inspection-search, .pqc-web-search, .oqc-inspection-search';
+  '.filter-bar, .warehouse-location-filter-row, .iqc-inspection-search, .pqc-web-search, .oqc-inspection-search, .view-tools-row';
 const DETAIL_PANE = '.list-detail-detail, .board-frame-split > .po-board-pane:last-child';
 const SLOT_BOUNDARY = '[role="dialog"], main, body';
 

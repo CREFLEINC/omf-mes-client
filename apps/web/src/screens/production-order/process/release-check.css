@@ -32,6 +32,9 @@
   }
 }
 
+.view-tools-row > .filter-view-tools {
+  align-self: center;
+}
 .release-effects {
   display: flex;
   align-items: center;

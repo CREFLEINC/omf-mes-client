@@ -225,7 +225,11 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     expect(effects.getByText(t.effects.materialsValue)).toBeInTheDocument();
     expect(effects.getByText(t.effects.pickingValue)).toBeInTheDocument();
     expect(`${t.effects.materials} ${t.effects.materialsValue}`).toBe('출고 요청 발행');
-    expect(effects.queryByRole('button')).not.toBeInTheDocument();
+    expect(
+      effects
+        .queryAllByRole('button')
+        .filter((button) => button.closest('.po-board-list-tools') === null),
+    ).toHaveLength(0);
     expect(screen.queryByText(pw.productionDate)).not.toBeInTheDocument();
   });
 

@@ -90,7 +90,7 @@ describe('배포 대상 상세', () => {
     }
   });
 
-  it('목록 제목 줄에 배치 · 접기 단추를 두고, 고른 작업지시는 상세 격자 표로 보인다', () => {
+  it('보기 방식 단추는 위 카드 오른쪽에 두고, 고른 작업지시는 상세 격자 표로 보인다', () => {
     renderWithProviders(
       <ReleaseStep
         lines={toReleaseLines(workOrders, {}, new Map())}
@@ -103,8 +103,12 @@ describe('배포 대상 상세', () => {
     );
     const list = within(screen.getByRole('region', { name: t.view.targets }));
     expect(list.getByRole('heading', { name: t.view.targets })).toBeVisible();
+    const effects = within(
+      screen.getByRole('region', { name: messages.screenPatterns.effectList.title(t.task) }),
+    );
     for (const name of ['좌우', '상하', '목록 접기', '상세 접기']) {
-      expect(list.getByRole('button', { name })).toBeVisible();
+      expect(effects.getByRole('button', { name })).toBeVisible();
+      expect(list.queryByRole('button', { name })).toBeNull();
     }
     expect(screen.getByRole('separator', { name: '목록과 상세 폭 나누기' })).toBeInTheDocument();
 
