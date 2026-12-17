@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildDefaultPrinterScript,
   buildPrintScript,
+  buildSetDefaultPrinterScript,
   parseDefaultPrinterName,
   printScriptArgs,
   psQuote,
@@ -159,5 +160,28 @@ describe('그림 인쇄 — 그리는 자리의 실패', () => {
 
   it('그린 장수를 실제로 센다 — 세지 않으면 위 판정이 늘 참이 된다', () => {
     expect(script()).toContain('$script:pagesDrawn = $script:pagesDrawn + 1');
+  });
+});
+
+describe('기본 프린터 바꾸기', () => {
+  it('고른 프린터를 Windows 기본 프린터로 정한다', () => {
+    expect(buildSetDefaultPrinterScript("Kim's TSC")).toContain(
+      "(New-Object -ComObject WScript.Network).SetDefaultPrinter('Kim''s TSC')",
+    );
+  });
+
+  it('Windows 가 기본 프린터를 알아서 바꾸지 않게 끈다', () => {
+    const script = buildSetDefaultPrinterScript('TSC');
+
+    expect(script).toContain("-Name 'LegacyDefaultPrinterMode' -Value 1");
+    expect(script.indexOf('LegacyDefaultPrinterMode')).toBeLessThan(
+      script.indexOf('SetDefaultPrinter'),
+    );
+  });
+
+  it('실패하면 사유를 남기고 종료 코드를 세운다', () => {
+    expect(buildSetDefaultPrinterScript('TSC')).toContain(
+      '} catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }',
+    );
   });
 });

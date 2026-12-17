@@ -103,7 +103,7 @@ export const PrinterChip = ({
             setIsOpen(false);
           }}
           onSelect={(name) => {
-            chooseTerminalPrinter(name);
+            void chooseTerminalPrinter(name);
             onSelect(name);
             setIsOpen(false);
           }}

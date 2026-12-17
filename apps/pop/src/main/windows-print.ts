@@ -72,3 +72,13 @@ export const parseDefaultPrinterName = (stdout: string): string | null => {
 
   return name === '' ? null : name;
 };
+
+export const buildSetDefaultPrinterScript = (deviceName: string): string =>
+  [
+    '$ErrorActionPreference = ' + psQuote('Stop'),
+    'try {',
+    "  $windowsKey = 'HKCU:\\Software\\Microsoft\\Windows NT\\CurrentVersion\\Windows'",
+    "  Set-ItemProperty -Path $windowsKey -Name 'LegacyDefaultPrinterMode' -Value 1 -Type DWord",
+    `  (New-Object -ComObject WScript.Network).SetDefaultPrinter(${psQuote(deviceName)})`,
+    '} catch { [Console]::Error.WriteLine($_.Exception.Message); exit 1 }',
+  ].join('\n');

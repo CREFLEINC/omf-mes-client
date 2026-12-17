@@ -324,6 +324,8 @@ export const popChrome = {
       loading: '프린터를 찾는 중입니다.',
       loadFailed: '프린터 목록을 불러오지 못했습니다.',
       chosen: (name: string): string => `${name} 프린터로 변경했습니다.`,
+      osDefaultFailed: (name: string): string =>
+        `${name} 프린터로 인쇄합니다. Windows 기본 프린터는 변경하지 못했습니다.`,
     },
     terminal: {
       infoTitle: '단말 정보',

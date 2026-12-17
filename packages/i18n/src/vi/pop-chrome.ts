@@ -332,6 +332,8 @@ export const popChrome: Translated<typeof ko.popChrome> = {
       loading: 'Đang tìm máy in.',
       loadFailed: 'Không tải được danh sách máy in.',
       chosen: (name: string): string => `Đã đổi máy in sang ${name}.`,
+      osDefaultFailed: (name: string): string =>
+        `Sẽ in bằng ${name}. Không đổi được máy in mặc định của Windows.`,
     },
     terminal: {
       infoTitle: 'Thông tin máy trạm',
