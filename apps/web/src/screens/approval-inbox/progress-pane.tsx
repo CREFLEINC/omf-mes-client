@@ -1,6 +1,8 @@
-import { Chip, type ChipStatus } from '@crefle/web-ui';
+import { Chip, type ChipStatus, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { DetailHead } from '../../patterns/detail-head';
+import { ListTable } from '../../patterns/list-table';
 import { requestStatusLabelOf } from './code-options';
 import type { RequestProgressView, StepProgressView } from './progress';
 
@@ -18,75 +20,83 @@ const STEP_TONE: Record<StepProgressView['status'], ChipStatus> = {
   rejected: 'error',
 };
 
+const STEP_COLUMNS: Column<StepProgressView>[] = [
+  {
+    key: 'step',
+    header: t.progress.columns.step,
+    align: 'center',
+    width: '72px',
+    render: (step) => (
+      <span data-status={step.status} aria-current={step.status === 'current' ? 'step' : undefined}>
+        {t.progress.stepNo(step.stepNo)}
+      </span>
+    ),
+  },
+  {
+    key: 'approver',
+    header: t.progress.columns.approver,
+    render: (step) => step.approverLabel,
+  },
+  {
+    key: 'status',
+    header: t.progress.columns.status,
+    width: '120px',
+    render: (step) => (
+      <Chip size="sm" status={STEP_TONE[step.status]}>
+        {step.decisionCode === null ? step.waitingText : requestStatusLabelOf(step.decisionCode)}
+      </Chip>
+    ),
+  },
+  {
+    key: 'decidedAt',
+    header: t.progress.columns.decidedAt,
+    align: 'center',
+    width: '152px',
+    render: (step) => step.decisionAtText ?? '-',
+  },
+];
+
 export const ProgressPane = ({ view, isMyTurn = false }: ProgressPaneProps) => {
   const commented = view.steps.filter((step) => step.decisionComment !== null);
 
   return (
-    <div className="approval-inbox-detail-section" role="group" aria-label={t.panes.progress}>
-      <h3 className="approval-inbox-progress-head">
-        {t.panes.progress}
+    <div className="detail-section" role="group" aria-label={t.panes.progress}>
+      <div className="detail-section-head">
+        <h3>{t.panes.progress}</h3>
+        {view.isMultiStep && view.steps.length > 0 && (
+          <span className="detail-section-count">{view.positionText}</span>
+        )}
         {isMyTurn && (
           <Chip size="sm" status="info">
             {t.progress.myTurnBadge}
           </Chip>
         )}
-      </h3>
+      </div>
 
       {view.steps.length === 0 ? (
         <p className="field-note">{t.progress.noSteps}</p>
       ) : (
         <>
-          {view.isMultiStep && (
-            <dl className="approval-inbox-info-list">
-              <div>
-                <dt className="field-label">{t.progress.positionLabel}</dt>
-                <dd>{view.positionText}</dd>
-              </div>
-            </dl>
-          )}
-          <table className="approval-inbox-progress-table">
-            <thead>
-              <tr>
-                <th scope="col">{t.progress.columns.step}</th>
-                <th scope="col">{t.progress.columns.approver}</th>
-                <th scope="col">{t.progress.columns.status}</th>
-                <th scope="col">{t.progress.columns.decidedAt}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {view.steps.map((step) => (
-                <tr
-                  key={step.stepNo}
-                  data-status={step.status}
-                  aria-current={step.status === 'current' ? 'step' : undefined}
-                >
-                  <td data-align="end">{t.progress.stepNo(step.stepNo)}</td>
-                  <td>{step.approverLabel}</td>
-                  <td>
-                    <Chip size="sm" status={STEP_TONE[step.status]}>
-                      {step.decisionCode === null
-                        ? step.waitingText
-                        : requestStatusLabelOf(step.decisionCode)}
-                    </Chip>
-                  </td>
-                  <td data-align="center">{step.decisionAtText ?? '-'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ListTable
+            label={t.panes.progress}
+            storageKey="omf-mes:approval-inbox:columns:progress"
+            scrollX={false}
+            columns={STEP_COLUMNS}
+            rows={view.steps}
+            getRowId={(step) => String(step.stepNo)}
+          />
           {commented.length > 0 && (
-            <dl className="approval-inbox-info-list">
-              {commented.map((step) => (
-                <div key={step.stepNo}>
-                  <dt className="field-label">
-                    {view.isMultiStep
-                      ? t.progress.stepCommentLabel(step.stepNo)
-                      : t.progress.commentLabel}
-                  </dt>
-                  <dd>{step.decisionComment}</dd>
-                </div>
-              ))}
-            </dl>
+            <DetailHead
+              label={t.progress.commentLabel}
+              cells={commented.map((step) => ({
+                key: String(step.stepNo),
+                label: view.isMultiStep
+                  ? t.progress.stepCommentLabel(step.stepNo)
+                  : t.progress.commentLabel,
+                value: step.decisionComment,
+                size: 'row',
+              }))}
+            />
           )}
         </>
       )}

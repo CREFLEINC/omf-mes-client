@@ -14,7 +14,7 @@ export interface TargetPaneProps {
 export const TargetPane = ({ name, openState, onOpen }: TargetPaneProps) => {
   return (
     <div className="approval-inbox-target-row" role="group" aria-label={t.panes.target}>
-      <span className="approval-inbox-target-name">{name}</span>
+      <span>{name}</span>
       {openState.kind === 'open' && (
         <Button
           variant="outlined"

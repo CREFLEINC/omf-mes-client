@@ -39,11 +39,13 @@ export const DecisionPane = ({
   const turnNoteId = useId();
 
   return (
-    <div className="approval-inbox-detail-section" role="group" aria-label={t.panes.decision}>
-      <h3 className="info-label">
-        {t.panes.decision}
-        <InfoTip text={t.decision.lockNote} />
-      </h3>
+    <div className="detail-section" role="group" aria-label={t.panes.decision}>
+      <div className="detail-section-head">
+        <h3>
+          {t.panes.decision}
+          <InfoTip text={t.decision.lockNote} />
+        </h3>
+      </div>
       {banner}
 
       <div className="approval-inbox-decision-row">

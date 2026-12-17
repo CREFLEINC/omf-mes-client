@@ -2,6 +2,7 @@ import { Chip } from '@crefle/web-ui';
 import type { ReactNode } from 'react';
 import { messages } from '@omf-mes/i18n';
 
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { approvalTypeLabelOf, requestStatusLabelOf, requestStatusToneOf } from './code-options';
 import type { RequestDetailView } from './types';
 
@@ -22,55 +23,57 @@ export interface RequestDetailPaneProps {
   target?: ReactNode;
 }
 
-export const RequestDetailPane = ({ view, target }: RequestDetailPaneProps) => (
-  <div className="approval-inbox-detail-request" role="group" aria-label={t.panes.request}>
-    <dl className="parts-iqc-facts iqc-inbound-facts approval-inbox-detail-facts">
-      <div className="parts-iqc-fact">
-        <dt className="field-label">{t.fields.approvalRequestNo}</dt>
-        <dd className="parts-iqc-fact-key">{view.approvalRequestNo}</dd>
-      </div>
-      <div className="parts-iqc-fact">
-        <dt className="field-label">{t.fields.approvalTypeCode}</dt>
-        <dd className="parts-iqc-fact-key">{approvalTypeLabelOf(view.approvalTypeCode)}</dd>
-      </div>
-      <div className="parts-iqc-fact">
-        <dt className="field-label">{t.fields.requestedByName}</dt>
-        <dd className="parts-iqc-fact-key">{view.requesterName}</dd>
-      </div>
-      <div className="parts-iqc-fact">
-        <dt className="field-label">{t.fields.requestedAt}</dt>
-        <dd className="parts-iqc-fact-key">{view.requestedAtText}</dd>
-      </div>
-      <div className="parts-iqc-fact">
-        <dt className="field-label">{t.fields.status}</dt>
-        <dd className="parts-iqc-fact-key">
-          <Chip variant="status" size="sm" status={requestStatusToneOf(view.statusCode)}>
-            {requestStatusLabelOf(view.statusCode)}
-          </Chip>
-        </dd>
-      </div>
-    </dl>
-
-    <section className="approval-inbox-detail-section">
-      <h3>{t.panes.request}</h3>
-      <dl className="approval-inbox-info-list">
-        {target !== undefined && (
-          <div>
-            <dt className="field-label">{t.fields.targetDocument}</dt>
-            <dd>{target}</dd>
-          </div>
-        )}
-        <div>
-          <dt className="field-label">{t.panes.reason}</dt>
-          <dd>
-            <div role="group" aria-label={t.panes.reason}>
-              {view.reasonLines.map((line, index) => (
-                <p key={`${String(index)}:${line}`}>{toVisibleLine(line)}</p>
-              ))}
-            </div>
-          </dd>
+export const RequestDetailPane = ({ view, target }: RequestDetailPaneProps) => {
+  const cells: DetailHeadCell[] = [
+    {
+      key: 'approvalRequestNo',
+      label: t.fields.approvalRequestNo,
+      value: view.approvalRequestNo,
+      size: 'wide',
+    },
+    {
+      key: 'approvalTypeCode',
+      label: t.fields.approvalTypeCode,
+      value: approvalTypeLabelOf(view.approvalTypeCode),
+    },
+    {
+      key: 'status',
+      label: t.fields.status,
+      value: (
+        <Chip variant="status" size="sm" status={requestStatusToneOf(view.statusCode)}>
+          {requestStatusLabelOf(view.statusCode)}
+        </Chip>
+      ),
+    },
+    { key: 'requester', label: t.fields.requestedByName, value: view.requesterName },
+    { key: 'requestedAt', label: t.fields.requestedAt, value: view.requestedAtText },
+    ...(target === undefined
+      ? []
+      : [
+          {
+            key: 'target',
+            label: t.fields.targetDocument,
+            value: target,
+            size: 'row' as const,
+          },
+        ]),
+    {
+      key: 'reason',
+      label: t.panes.reason,
+      size: 'row',
+      value: (
+        <div className="approval-inbox-reason" role="group" aria-label={t.panes.reason}>
+          {view.reasonLines.map((line, index) => (
+            <p key={`${String(index)}:${line}`}>{toVisibleLine(line)}</p>
+          ))}
         </div>
-      </dl>
-    </section>
-  </div>
-);
+      ),
+    },
+  ];
+
+  return (
+    <div role="group" aria-label={t.panes.request}>
+      <DetailHead label={t.panes.request} cells={cells} />
+    </div>
+  );
+};

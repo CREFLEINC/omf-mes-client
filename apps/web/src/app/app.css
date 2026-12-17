@@ -9893,8 +9893,7 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 
 .approval-inbox-pane,
 .approval-inbox-table,
-.approval-inbox-filter > *,
-.approval-inbox-detail-section {
+.approval-inbox-filter > * {
   min-width: 0;
 }
 
@@ -9972,58 +9971,37 @@ button.work-order-progress-tl-seg[aria-current='true'] {
   border: 0;
 }
 
-.approval-inbox-detail-request {
-  display: grid;
-  gap: var(--space-3);
-}
-
-.approval-inbox-detail-section {
-  display: grid;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-}
-
-.approval-inbox-detail-section > h3 {
-  margin: 0;
-  color: var(--on-surface);
-  font: var(--type-title-sm);
-  letter-spacing: var(--type-title-sm-tracking);
-}
-
-.approval-inbox-detail-facts dd,
-.approval-inbox-target-facts dd {
-  margin: 0;
-}
-
 .approval-inbox-target-row {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.approval-inbox-target-facts {
+  gap: var(--space-1) var(--space-2);
   min-width: 0;
-  margin: 0;
 }
 
-.approval-inbox-target-facts > .parts-iqc-fact {
+.approval-inbox-target-row > button {
+  flex: none;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  margin-inline-start: auto;
   padding: 0;
-  margin: 0;
-  border-left: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
-.approval-inbox-detail-section > .field-note,
-.approval-inbox-detail-section > .form-actions,
-.approval-inbox-detail-section > p {
-  margin: 0;
+.approval-inbox-pane .bom-parent-box {
+  margin-bottom: 0;
 }
 
-.approval-inbox-detail-section > .field-cell {
-  max-width: 44rem;
+.approval-inbox-reason {
+  min-width: 0;
+}
+
+.approval-inbox-reason > p {
+  margin: 0;
 }
 
 @media (max-width: 1100px) {
@@ -10162,84 +10140,35 @@ button.work-order-progress-tl-seg[aria-current='true'] {
   margin-top: 0;
 }
 
-.notice-detail-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.notice-detail-head > .notice-detail-actions {
-  margin: 0 0 0 auto;
-}
-
-.notice-detail-head > .pane-title {
-  margin: 0;
-  color: var(--on-surface);
-  font: var(--type-title-lg);
-  letter-spacing: var(--type-title-lg-tracking);
-}
-
-.notice-detail-summary {
+.notice-detail {
   display: grid;
-  gap: var(--space-3);
-  padding: var(--space-3) 0;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  background: var(--surface-container);
-  overflow: hidden;
-}
-
-.notice-detail-summary-row {
-  display: grid;
-  grid-auto-columns: minmax(0, 1fr);
-  grid-auto-flow: column;
-  margin: 0;
-}
-
-.notice-detail-summary-row > div {
-  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--space-1);
+  gap: var(--space-3);
   min-width: 0;
-  margin-left: -1px;
-  padding: 0 var(--space-4);
-  border-left: 1px solid var(--outline-variant);
-  overflow-wrap: anywhere;
 }
 
-.notice-detail-summary-row .notice-date {
-  white-space: nowrap;
-}
-
-.notice-detail-summary-row:not(.notice-detail-summary-key) {
-  grid-auto-flow: row;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-  row-gap: var(--space-3);
-}
-
-.notice-detail-summary-row dd {
+.notice-detail > .notice-detail-actions {
+  justify-content: flex-end;
   margin: 0;
-  color: var(--on-surface);
-  font: var(--type-body-lg);
 }
 
-.notice-detail-summary-key dd {
-  font: var(--type-title-lg);
-  letter-spacing: var(--type-title-lg-tracking);
+.notice-detail > .bom-parent-box {
+  margin-bottom: 0;
 }
 
-.notice-detail-body {
-  display: grid;
-  gap: var(--space-1);
+.notice-detail .notice-date {
+  white-space: nowrap;
 }
 
 .notice-detail .notice-body {
   max-width: none;
   margin: 0;
-  padding: var(--space-3) var(--space-4);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
+  font: var(--type-body-sm);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .notice-table {
@@ -30081,7 +30010,8 @@ dialog.layout-editor-dialog .layout-editor-body {
       [data-nav-group='구매 / 자재 관리'],
       [data-nav-group='품질 관리'],
       [data-nav-group='생산 관리'],
-      [data-nav-group='영업 / 출하 관리']
+      [data-nav-group='영업 / 출하 관리'],
+      [data-nav-group='업무함']
     )
   )
   .bom-parent-grid:where(:not(dialog *))
@@ -30097,7 +30027,8 @@ dialog.layout-editor-dialog .layout-editor-body {
       [data-nav-group='구매 / 자재 관리'],
       [data-nav-group='품질 관리'],
       [data-nav-group='생산 관리'],
-      [data-nav-group='영업 / 출하 관리']
+      [data-nav-group='영업 / 출하 관리'],
+      [data-nav-group='업무함']
     )
   )
   .stock-status-info-table:where(:not(dialog *))
@@ -30113,7 +30044,8 @@ dialog.layout-editor-dialog .layout-editor-body {
       [data-nav-group='구매 / 자재 관리'],
       [data-nav-group='품질 관리'],
       [data-nav-group='생산 관리'],
-      [data-nav-group='영업 / 출하 관리']
+      [data-nav-group='영업 / 출하 관리'],
+      [data-nav-group='업무함']
     )
   )
   :is(.bom-parent-grid dd, .stock-status-info-table td):where(:not(dialog *))
@@ -42038,100 +41970,8 @@ main > .pane.notification-center-pane {
   letter-spacing: var(--type-title-sm-tracking);
 }
 
-.notice-ack-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-}
-
-.notice-ack-head > .pane-title {
-  margin: 0;
-}
-
-.approval-inbox-detail-section p {
-  margin: 0;
-}
-
-.approval-inbox-info-list {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  gap: var(--space-2) var(--space-4);
-  margin: 0;
-}
-
-.approval-inbox-info-list > div {
-  display: contents;
-}
-
-.approval-inbox-info-list dt {
-  align-self: center;
-}
-
-.approval-inbox-info-list dd {
-  margin: 0;
-}
-
-.approval-inbox-target-row {
-  justify-content: flex-start;
-}
-
-.approval-inbox-target-name {
-  font: var(--type-title-sm);
-  letter-spacing: var(--type-title-sm-tracking);
-}
-
-.approval-inbox-progress-head {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.approval-inbox-detail-section > h3.info-label {
-  position: relative;
-}
-
-.approval-inbox-detail-section > h3 .info-tip-anchor {
-  position: static;
-}
-
-.approval-inbox-detail-section > h3 .info-tip-anchor > [role='tooltip'] {
-  top: calc(100% + var(--space-1));
-  right: auto;
-  left: 0;
-  width: max-content;
-  max-width: none;
-  white-space: nowrap;
-  transform: none;
-}
-
 [role='dialog'] table[class*='_grid_'] > tbody > tr:not(:has(> td:not([class*='_cellEmpty_']))) {
   display: none;
-}
-
-.approval-inbox-progress-table {
-  width: 100%;
-  border-collapse: collapse;
-  font: var(--type-body-sm);
-}
-
-.approval-inbox-progress-table th {
-  padding: var(--space-2) var(--space-3);
-  border-bottom: 1px solid var(--outline-variant);
-  color: var(--on-surface-muted);
-  font: var(--type-label-lg);
-  text-align: center;
-}
-
-.approval-inbox-progress-table td {
-  padding: var(--space-2) var(--space-3);
-  text-align: center;
-  white-space: nowrap;
-}
-
-.approval-inbox-progress-table tbody tr + tr > td {
-  border-top: 1px solid var(--outline-variant);
 }
 
 .notice-required-empty > div:has(input),
