@@ -13,6 +13,7 @@ const draft = (overrides: Partial<ItemDraft> = {}): ItemDraft => ({
   inspectionItemCode: 'SYN-ITEM-CODE-09',
   inspectionItemName: '합성 항목 Z',
   dataTypeCode: 'PENDING',
+  xrfMaterialId: '',
   uomId: '',
   targetValue: '',
   lowerLimit: '',
@@ -47,6 +48,13 @@ describe('validateItemDraft — 필수', () => {
       '필수 입력 항목입니다.',
     );
     expect(validateItemDraft(draft({ dataTypeCode: 'NUMERIC', uomId: '41' }), [])).toEqual({});
+  });
+
+  it('XRF 항목은 재질이 없으면 막는다', () => {
+    expect(validateItemDraft(draft({ dataTypeCode: 'XRF' }), []).xrfMaterialId).toBe(
+      '필수 입력 항목입니다.',
+    );
+    expect(validateItemDraft(draft({ dataTypeCode: 'XRF', xrfMaterialId: '2' }), [])).toEqual({});
   });
 
   it.each(['TEXT', 'BOOLEAN'])('%s 항목은 단위가 비어도 통과한다', (dataTypeCode) => {

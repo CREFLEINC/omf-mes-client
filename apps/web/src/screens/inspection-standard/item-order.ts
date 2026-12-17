@@ -1,5 +1,6 @@
 import type { components, InspectionItemSpecUpsertForward } from '@omf-mes/api-client';
 
+import { XRF_DATA_TYPE } from './item-validation';
 import type { InspectionItemSpec, ItemDraft } from './types';
 
 type InspectionItemSpecUpsert = InspectionItemSpecUpsertForward;
@@ -19,6 +20,7 @@ export const toItemDrafts = (items: InspectionItemSpec[]): ItemDraft[] =>
     inspectionItemCode: item.inspectionItemCode,
     inspectionItemName: item.inspectionItemName,
     dataTypeCode: item.dataTypeCode,
+    xrfMaterialId: optionalNumberToText(item.xrfMaterialId),
     uomId: optionalNumberToText(item.uomId),
     targetValue: optionalNumberToText(item.targetValue),
     lowerLimit: optionalNumberToText(item.lowerLimit),
@@ -41,6 +43,7 @@ export const createItemDraft = (): ItemDraft => {
     inspectionItemCode: '',
     inspectionItemName: '',
     dataTypeCode: '',
+    xrfMaterialId: '',
     uomId: '',
     targetValue: '',
     lowerLimit: '',
@@ -98,6 +101,9 @@ export const toItemsPayload = (
       : { inspectionItemCode: draft.inspectionItemCode.trim() }),
     inspectionItemName: draft.inspectionItemName.trim(),
     dataTypeCode: draft.dataTypeCode,
+    ...(draft.dataTypeCode === XRF_DATA_TYPE
+      ? { xrfMaterialId: textToOptionalNumber(draft.xrfMaterialId) }
+      : {}),
     uomId: textToOptionalNumber(draft.uomId),
     targetValue: textToOptionalNumber(draft.targetValue),
     lowerLimit: textToOptionalNumber(draft.lowerLimit),

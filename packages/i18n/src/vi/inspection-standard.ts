@@ -367,6 +367,8 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     upper: 'Trên',
     okNg: 'OK / NG',
     noSpec: (kind: string) => `Hạng mục ${kind}, không có quy cách`,
+    xrfMaterial: 'Vật liệu',
+    xrfSpec: 'Đánh giá theo giới hạn vật liệu',
   },
   versionBar: {
     label: 'Phiên bản',
@@ -466,6 +468,7 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
   },
   values: {
     booleanDataType: 'Đạt / Không đạt',
+    xrfSpec: (material: string) => `Vật liệu ${material}`,
     notSelected: 'Không chọn',
     codeInUseLocked: 'Không thể thay đổi mã đang được sử dụng.',
     empty: '—',

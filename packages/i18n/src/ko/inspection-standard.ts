@@ -352,6 +352,8 @@ export const inspectionStandard = {
     upper: '상한',
     okNg: 'OK / NG',
     noSpec: (kind: string) => `${kind} 항목은 규격 없음`,
+    xrfMaterial: '재질',
+    xrfSpec: '재질 한도로 판정',
   },
   versionBar: {
     label: '버전',
@@ -449,6 +451,7 @@ export const inspectionStandard = {
   },
   values: {
     booleanDataType: '양불',
+    xrfSpec: (material: string) => `재질 ${material}`,
     notSelected: '선택 안 함',
     codeInUseLocked: '사용 중인 코드는 변경할 수 없습니다.',
     empty: '—',

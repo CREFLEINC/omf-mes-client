@@ -83,6 +83,8 @@ export type {
   InspectionPlanCopy,
   InspectionPlanCreateForward,
   InspectionItemSpecUpsertForward,
+  InspectionItemSpecForward,
+  XrfItemSpecForward,
   InspectionPlanCopyResult,
   InspectionSheetStepWrite,
   InspectionSheetTemplate,

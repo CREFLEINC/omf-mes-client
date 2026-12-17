@@ -52,6 +52,21 @@ describe('compareItems', () => {
     expect(rows[0]?.changes).toEqual(['기준값: 10 → 12', '필수 검사 항목 여부: 예 → 아니요']);
   });
 
+  it('XRF 항목은 재질 이름으로 요약하고 재질이 바뀌면 바뀜으로 적는다', () => {
+    const xrf = (name: string) => ({
+      ...specB!,
+      dataTypeCode: 'XRF',
+      xrfMaterialId: 1,
+      xrfMaterialName: name,
+    });
+
+    const [row] = compareItems([xrf('수지 · PE')], [xrf('금속 · BRASS-ZINC')], labels);
+
+    expect(row?.baseValue).toBe('수지 · PE');
+    expect(row?.targetValue).toBe('금속 · BRASS-ZINC');
+    expect(row?.changes).toEqual(['재질: 수지 · PE → 금속 · BRASS-ZINC']);
+  });
+
   it('순서만 달라도 같은 항목은 같음이다', () => {
     const rows = compareItems([specA!, specB!], [{ ...specB!, sequenceNo: 5 }, specA!], labels);
 

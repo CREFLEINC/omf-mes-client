@@ -33,11 +33,13 @@ const LIST_SIZE = 200;
 
 export const useXrfMaterialList = (
   filters: XrfMaterialFilters,
+  enabled = true,
 ): UseQueryResult<XrfMaterialListResponse> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: xrfMaterialKeys.list(filters),
+    enabled,
     placeholderData: keepPreviousData,
     queryFn: () =>
       runRequest(() =>

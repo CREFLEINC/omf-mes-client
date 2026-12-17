@@ -615,10 +615,20 @@ export type InspectionPlanCreateForward = Omit<
   'inspectionPlanCode'
 > & { inspectionPlanCode?: string };
 
+export interface XrfItemSpecForward {
+  xrfMaterialId?: number | null;
+  xrfMaterialCode?: string | null;
+  xrfMaterialName?: string | null;
+  xrfLimits?: components['schemas']['XrfMaterialLimit'][] | null;
+}
+
+export type InspectionItemSpecForward = components['schemas']['InspectionItemSpec'] &
+  XrfItemSpecForward;
+
 export type InspectionItemSpecUpsertForward = Omit<
   components['schemas']['InspectionItemSpecUpsert'],
   'inspectionItemCode'
-> & { inspectionItemCode?: string };
+> & { inspectionItemCode?: string; xrfMaterialId?: number | null };
 
 export type InspectionPlanCopy = InspectionPlanCreateForward & {
   sourceVersionId: number;

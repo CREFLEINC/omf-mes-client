@@ -67,7 +67,12 @@ import {
   toItemsPayload,
 } from './item-order';
 import { ItemPane, tolMinusOf, tolPlusOf } from './item-pane';
-import { hasInvalidItemDraft, validateItemDraft, warnItemDraft } from './item-validation';
+import {
+  XRF_DATA_TYPE,
+  hasInvalidItemDraft,
+  validateItemDraft,
+  warnItemDraft,
+} from './item-validation';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { toPageView } from './pagination';
 import { PlanActionBanner } from './plan-action-banner';
@@ -111,6 +116,7 @@ import {
   versionKeys,
   type InspectionItemSpecListResponse,
   type LookupResult,
+  useXrfMaterialOptions,
 } from './queries';
 import type {
   InspectionPlan,
@@ -693,6 +699,9 @@ export const InspectionStandardScreen = () => {
     [dataTypeQuery],
   );
   const inspectionMethodOptions = useCodeValueOptions(INSPECTION_METHOD_CODE_GROUP);
+  const xrfMaterialOptions = useXrfMaterialOptions(
+    isEditing || (itemSource?.items ?? []).some((item) => item.dataTypeCode === XRF_DATA_TYPE),
+  );
 
   const resetVersionEditing = () => {
     versionCreateWrite.reset();
@@ -1242,6 +1251,7 @@ export const InspectionStandardScreen = () => {
       'inspectionItemCode',
       'inspectionItemName',
       'dataTypeCode',
+      'xrfMaterialId',
       'uomId',
       'targetValue',
       'lowerLimit',
@@ -2109,6 +2119,7 @@ export const InspectionStandardScreen = () => {
         drafts={itemDrafts}
         uomLabel={uomLabelOf}
         dataTypeLabel={dataTypeLabelOf}
+        xrfMaterialLabel={(xrfMaterialId) => lookupLabelOf(xrfMaterialOptions, xrfMaterialId)}
         isLoading={itemSpecs.isPending}
         isVersionSelected={selectedVersionId !== null}
         loadError={
@@ -2147,6 +2158,7 @@ export const InspectionStandardScreen = () => {
                       label: displayUom(option.label.split(' · ')[0] ?? option.label),
                     })),
                   method: (value: string) => optionsFor(inspectionMethodOptions, value),
+                  xrfMaterial: (value: string) => optionsFor(xrfMaterialOptions, value),
                 },
               },
             }
