@@ -213,15 +213,15 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     ).toBeInTheDocument();
   });
 
-  it('배지는 중립색이다 — 빨강은 「이어서 하기」 전용', async () => {
+  it('배지는 브랜드 빨강이다', async () => {
     setup({ path: '/screens/warehouse' });
 
     const picking = await screen.findByRole('link', {
       name: t.workCount.label(messages.materialPicking.title, 3),
     });
     const badge = within(picking).getByText('3');
-    expect(badge.className).toMatch(/neutral/);
-    expect(badge.className).not.toMatch(/error|primary/);
+    expect(badge.className).toMatch(/primary/);
+    expect(badge.className).not.toMatch(/neutral|error/);
   });
 
   it('SC-002 US3-4 홈에 머무는 동안 60초마다, 홈에 다시 들어오면 곧바로 다시 센다', async () => {

@@ -24,7 +24,7 @@ const t = messages.shellHome;
 
 const CountBadge = ({ count }: { count: number | undefined }) =>
   count === undefined || count <= 0 ? null : (
-    <Badge count={count} max={9} tone="neutral" className="shell-home__badge" aria-hidden="true" />
+    <Badge count={count} max={9} tone="primary" className="shell-home__badge" aria-hidden="true" />
   );
 
 const countLabel = (label: string, count: number | undefined): string | undefined =>
