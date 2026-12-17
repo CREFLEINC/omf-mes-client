@@ -1,0 +1,364 @@
+import { messages } from '@omf-mes/i18n';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+
+import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from '../../patterns/pop-identity';
+import { PuToastHost } from '../../patterns/pop-uniform';
+import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
+import { codeValuesResponse, overallJudgmentCodeValues, pageOf } from '../oqc-inspection/fixtures';
+import type { LotOqcLookup } from './model';
+import { PopLotOqcScreen } from './screen';
+
+const t = messages.popLotOqc;
+const items = messages.pqcInspectionRegister.web.items;
+
+const LOOKUP: LotOqcLookup = {
+  lotId: 9101,
+  lotNo: 'P00000120261216000012',
+  lotStatusCode: 'NORMAL',
+  itemId: 2101,
+  itemCode: 'SMHAADTTA25001',
+  itemName: 'CASE LOWER ASSY',
+  uomCode: 'EA',
+  stocks: [{ warehouseId: 20, warehouseCode: 'WH20', warehouseName: 'MFG WH', qty: 100 }],
+  inspectionPlanVersionId: 3101,
+  lastJudgment: null,
+  blockedCode: null,
+};
+
+const appearanceSpec = {
+  inspectionItemSpecId: 7902,
+  inspectionPlanVersionId: 3101,
+  sequenceNo: 10,
+  inspectionItemCode: 'APPEAR',
+  inspectionItemName: '외관',
+  dataTypeCode: 'TEXT',
+  measurementCount: 1,
+  requiredFlag: true,
+  automaticJudgment: false,
+};
+
+const reasonValues = [
+  {
+    codeValueId: 9901,
+    codeGroupId: 990,
+    code: 'REMEASURE',
+    codeName: '재측정',
+    displayOrder: 1,
+    isActive: true,
+  },
+];
+
+const savedResult = (judgment: string, nonconformanceNo: string | null = null) => ({
+  inspectionRequestId: 5101,
+  inspectionResultId: 6101,
+  resultNo: 'IRS-20261217-0001',
+  round: 1,
+  overallJudgmentCode: judgment,
+  lotStatusCode: judgment === 'ACCEPTED' ? 'NORMAL' : 'DEFECTIVE',
+  nonconformanceNo,
+});
+
+interface Options {
+  lookups?: (LotOqcLookup | null)[];
+  withItems?: boolean;
+  saves?: (() => Response)[];
+}
+
+const renderScreen = (options: Options = {}) => {
+  const writes: Request[] = [];
+  const lookups = [...(options.lookups ?? [LOOKUP])];
+  let lastLookup: LotOqcLookup | null = lookups[0] ?? null;
+
+  const stubFetch: StubFetch = async (request) => {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (path === '/quality/lot-oqc-inspections:lookup') {
+      if (lookups.length > 0) lastLookup = lookups.shift() ?? null;
+      return lastLookup === null
+        ? jsonResponse({ message: '없음' }, { status: 404 })
+        : jsonResponse(lastLookup);
+    }
+    if (request.method === 'POST' && path === '/quality/lot-oqc-inspections') {
+      writes.push(request.clone());
+      const next = options.saves?.shift();
+      return next?.() ?? jsonResponse(savedResult('ACCEPTED'), { status: 201 });
+    }
+    if (path === '/quality/inspection-plan-versions/3101/items') {
+      const list = options.withItems === true ? [appearanceSpec] : [];
+      return jsonResponse({ items: list, page: pageOf(list.length) });
+    }
+    if (path === '/quality/inspection-plan-versions/3101') {
+      return jsonResponse({
+        inspectionPlanVersion: { inspectionPlanVersionId: 3101, inspectionPlanId: 3001 },
+        defectCodes: [],
+      });
+    }
+    if (path === '/quality/defect-codes') {
+      return jsonResponse({
+        items: [
+          {
+            defectCodeId: 1,
+            defectCode: 'APP',
+            defectName: '외관',
+            parentDefectCodeId: null,
+            isActive: true,
+          },
+          {
+            defectCodeId: 11,
+            defectCode: 'SCR',
+            defectName: '긁힘',
+            parentDefectCodeId: 1,
+            isActive: true,
+          },
+        ],
+        page: pageOf(2),
+      });
+    }
+    if (path === '/mdm/code-values') {
+      return jsonResponse(
+        codeValuesResponse(
+          url.searchParams.get('codeGroupCode') === 'REINSPECTION_REASON'
+            ? reasonValues
+            : overallJudgmentCodeValues,
+        ),
+      );
+    }
+    if (request.method === 'GET') return jsonResponse({ items: [], page: pageOf(0) });
+
+    throw new Error(`스텁에 없는 요청입니다: ${request.method} ${request.url}`);
+  };
+
+  renderWithProviders(
+    <PopIdentityProvider value={{ ...UNKNOWN_POP_IDENTITY, workerNo: '900028' }}>
+      <PopLotOqcScreen />
+      <PuToastHost />
+    </PopIdentityProvider>,
+    { route: '/pop/lot-oqc', fetch: stubFetch },
+  );
+
+  return { writes };
+};
+
+const scan = async (user: ReturnType<typeof userEvent.setup>, lotNo = LOOKUP.lotNo) => {
+  await user.type(screen.getByRole('textbox', { name: t.scan.label }), `${lotNo}{Enter}`);
+};
+
+const submitButton = () => screen.getByRole('button', { name: t.bar.submit });
+
+const judgmentTile = (name: string) =>
+  within(screen.getByRole('radiogroup', { name: t.entry.judgment })).getByRole('radio', { name });
+
+describe('P-04-11 생산 창고 OQC', () => {
+  it('스캔한 LOT 을 항목 OK 로 합격 판정해 사번 · 멱등 키와 함께 저장하고 방금 판정한 LOT 에 쌓는다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderScreen({ withItems: true });
+
+    await scan(user);
+    expect(await screen.findByText(`${LOOKUP.itemName} (${LOOKUP.itemCode})`)).toBeInTheDocument();
+    expect(screen.getByText(t.lot.stockLine('MFG WH', '100', 'EA'))).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+    expect(screen.getByText(t.bar.items(1))).toBeInTheDocument();
+
+    await user.type(
+      await screen.findByRole('textbox', { name: items.valueLabel('외관', 1) }),
+      '이상 없음',
+    );
+    await user.click(
+      within(screen.getByRole('group', { name: items.judgmentLabel('외관', 1) })).getByRole(
+        'button',
+        { name: 'OK' },
+      ),
+    );
+    await waitFor(() => {
+      expect(judgmentTile(messages.oqcInspection.shipment.judgments.ACCEPTED)).toHaveAttribute(
+        'aria-checked',
+        'true',
+      );
+    });
+    expect(screen.getByText(t.bar.ready)).toBeInTheDocument();
+
+    await user.click(submitButton());
+
+    await waitFor(() => {
+      expect(writes).toHaveLength(1);
+    });
+    const [write] = writes;
+    expect(write?.headers.get('X-Worker-No')).toBe('900028');
+    expect(write?.headers.get('Idempotency-Key')).toBeTruthy();
+    const body = (await write?.json()) as Record<string, unknown>;
+    expect(body).toMatchObject({ lotId: 9101, overallJudgmentCode: 'ACCEPTED' });
+    expect(body.measurements).toEqual([
+      expect.objectContaining({ inspectionItemSpecId: 7902, judgmentCode: 'ACCEPTED' }),
+    ]);
+    expect(body).not.toHaveProperty('reinspectionReasonCode');
+    expect(body).not.toHaveProperty('defects');
+
+    const history = await screen.findByRole('list', { name: t.history.section });
+    expect(within(history).getByText(LOOKUP.itemName)).toBeInTheDocument();
+    expect(within(history).getByText(LOOKUP.lotNo)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: t.scan.label })).toHaveValue('');
+    expect(screen.getByText(t.bar.scan)).toBeInTheDocument();
+  });
+
+  it('판정할 수 없는 LOT 은 까닭을 보이고 판정 칸을 열지 않는다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderScreen({
+      lookups: [{ ...LOOKUP, blockedCode: 'LOT_ALREADY_PICKED' }],
+    });
+
+    await scan(user);
+
+    expect(await screen.findByText(t.blocked.LOT_ALREADY_PICKED.title)).toBeInTheDocument();
+    expect(screen.getByText(t.bar.blocked)).toBeInTheDocument();
+    expect(screen.queryByRole('radiogroup', { name: t.entry.judgment })).not.toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+    expect(writes).toHaveLength(0);
+  });
+
+  it('이 공장에 없는 LOT 번호는 라벨을 다시 확인하라고 알린다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ lookups: [null] });
+
+    await scan(user, 'P-UNKNOWN');
+
+    expect(await screen.findByText(t.scan.notFound)).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+  });
+
+  it('직전 판정이 보류면 재검사 사유를 골라야 저장되고 사유를 함께 보낸다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderScreen({
+      lookups: [
+        {
+          ...LOOKUP,
+          lastJudgment: {
+            judgmentCode: 'HELD',
+            resultNo: 'IRS-20261216-0001',
+            round: 1,
+            inspectedAt: '2026-12-16T03:22:00Z',
+            lotNo: LOOKUP.lotNo,
+          },
+        },
+      ],
+    });
+
+    await scan(user);
+    expect(
+      await screen.findByText(
+        t.lot.lastJudgment(1, messages.oqcInspection.shipment.judgments.HELD),
+      ),
+    ).toBeInTheDocument();
+    await user.click(judgmentTile(messages.oqcInspection.shipment.judgments.ACCEPTED));
+    expect(screen.getByText(t.bar.reason)).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+
+    await user.click(screen.getByRole('combobox', { name: t.entry.reason }));
+    await user.click(await screen.findByRole('option', { name: '재측정' }));
+    await user.click(submitButton());
+
+    await waitFor(() => {
+      expect(writes).toHaveLength(1);
+    });
+    expect(await writes[0]?.json()).toMatchObject({
+      overallJudgmentCode: 'ACCEPTED',
+      reinspectionReasonCode: 'REMEASURE',
+    });
+  });
+
+  it('불합격은 확인 창을 거쳐 저장하고 부적합 번호를 알린다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderScreen({
+      saves: [() => jsonResponse(savedResult('REJECTED', 'NC-20261217-0001'), { status: 201 })],
+    });
+
+    await scan(user);
+    await user.click(
+      await screen.findByRole('radio', {
+        name: messages.oqcInspection.shipment.judgments.REJECTED,
+      }),
+    );
+    await user.click(screen.getByRole('button', { name: t.entry.defectAdd }));
+    await user.click(screen.getByRole('combobox', { name: t.entry.defectCode }));
+    await user.click(await screen.findByRole('option', { name: '외관 > 긁힘' }));
+    expect(screen.getByText(t.bar.defects)).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: t.entry.defectQty }), '3');
+
+    await user.click(submitButton());
+    const dialog = await screen.findByRole('dialog', { name: t.confirm.REJECTED.title });
+    await user.click(
+      within(dialog).getByRole('button', { name: messages.popUniform.dialog.cancel }),
+    );
+    expect(writes).toHaveLength(0);
+
+    await user.click(submitButton());
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: t.confirm.submit }),
+    );
+
+    await waitFor(() => {
+      expect(writes).toHaveLength(1);
+    });
+    expect(await writes[0]?.json()).toMatchObject({
+      overallJudgmentCode: 'REJECTED',
+      defects: [{ defectCodeId: 11, defectQty: 3 }],
+    });
+    expect(await screen.findByText(t.saved.nonconformance('NC-20261217-0001'))).toBeInTheDocument();
+  });
+
+  it('저장이 판정 불가로 거절되면 LOT 을 다시 읽어 까닭을 보인다', async () => {
+    const user = userEvent.setup();
+    renderScreen({
+      lookups: [LOOKUP, { ...LOOKUP, blockedCode: 'NO_STOCK' }],
+      saves: [
+        () =>
+          jsonResponse(
+            { code: 'NO_STOCK', message: '제품 창고에 재고가 없습니다' },
+            { status: 409 },
+          ),
+      ],
+    });
+
+    await scan(user);
+    await user.click(
+      await screen.findByRole('radio', {
+        name: messages.oqcInspection.shipment.judgments.ACCEPTED,
+      }),
+    );
+    await user.click(submitButton());
+
+    expect(await screen.findByText(t.blocked.NO_STOCK.title)).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+  });
+
+  it('응답을 못 받아 다시 저장하면 같은 멱등 키 · 같은 본문으로 보낸다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderScreen({
+      saves: [() => jsonResponse({ message: '서버 오류' }, { status: 500 })],
+    });
+
+    await scan(user);
+    await user.click(
+      await screen.findByRole('radio', {
+        name: messages.oqcInspection.shipment.judgments.ACCEPTED,
+      }),
+    );
+    await user.click(submitButton());
+    await waitFor(() => {
+      expect(writes).toHaveLength(1);
+    });
+    await waitFor(() => {
+      expect(submitButton()).toBeEnabled();
+    });
+    await user.click(submitButton());
+    await waitFor(() => {
+      expect(writes).toHaveLength(2);
+    });
+
+    const [first, second] = writes;
+    expect(second?.headers.get('Idempotency-Key')).toBe(first?.headers.get('Idempotency-Key'));
+    expect(await second?.json()).toEqual(await first?.json());
+  });
+});

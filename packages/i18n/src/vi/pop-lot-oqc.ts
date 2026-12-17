@@ -1,0 +1,122 @@
+export const popLotOqc = {
+  title: 'OQC tại kho sản xuất',
+
+  scan: {
+    label: 'Nhãn LOT',
+    hint: 'Hãy quét nhãn LOT',
+    notFound: 'LOT không thuộc nhà máy này. Hãy kiểm tra lại nhãn.',
+    loadFailed: 'Không tải được LOT.',
+  },
+
+  lot: {
+    section: 'LOT đã quét',
+    empty: 'Quét nhãn LOT thì LOT cần kiểm tra sẽ hiện ở đây',
+    lotNo: 'LOT',
+    stock: 'Tồn kho',
+    stockLine: (warehouse: string, qty: string, uom: string): string =>
+      `${warehouse} ${qty} ${uom}`,
+    noStock: 'Không có',
+    lastInspected: 'Kiểm tra gần nhất',
+    lastJudgment: (round: number, judgment: string): string => `Lần ${String(round)} ${judgment}`,
+  },
+
+  blocked: {
+    NOT_PRODUCTION_LOT: {
+      title: 'Không phải LOT thành phẩm',
+      detail: 'Không đánh giá LOT vật tư và LOT bán thành phẩm công đoạn.',
+    },
+    LOT_ALREADY_PICKED: {
+      title: 'LOT đã được lấy để xuất hàng',
+      detail: 'Có thể đánh giá ở màn hình OQC xuất hàng.',
+    },
+    LOT_DEFECTIVE: {
+      title: 'LOT đang xử lý lỗi',
+      detail: 'Có thể xem lại sau khi xử lý xong.',
+    },
+    LOT_ON_HOLD: {
+      title: 'LOT đang bị giữ',
+      detail: 'Có thể đánh giá sau khi gỡ giữ.',
+    },
+    PQC_PENDING: {
+      title: 'LOT chưa có đánh giá PQC',
+      detail: 'Có thể kiểm tra sau khi đánh giá PQC.',
+    },
+    NO_STOCK: {
+      title: 'Kho thành phẩm không có tồn',
+      detail: 'Nếu đang chuyển kho thì kiểm tra sau khi nhận.',
+    },
+    PLAN_NOT_FOUND: {
+      title: 'Mặt hàng này không có tiêu chuẩn OQC',
+      detail: 'Hãy báo cho quản lý.',
+    },
+    other: {
+      title: 'Không thể đánh giá LOT này',
+      detail: 'Hãy báo cho quản lý.',
+    },
+  },
+
+  entry: {
+    section: 'Hạng mục kiểm tra',
+    empty: 'Hãy quét LOT khác',
+    judgment: 'Đánh giá',
+    reason: 'Lý do kiểm tra lại',
+    reasonHelp: (judgment: string): string => `Cần vì đánh giá trước là ${judgment}`,
+    reasonPlaceholder: 'Chọn lý do',
+    reasonLoadFailed: 'Không tải được lý do kiểm tra lại.',
+    defects: 'Lý do không đạt',
+    defectsOptional: 'Tùy chọn',
+    defectCode: 'Mã lỗi',
+    defectQty: 'Số lượng',
+    defectAdd: 'Thêm lý do',
+    defectRemove: 'Bỏ lý do',
+    defectsLoadFailed: 'Không tải được mã lỗi.',
+  },
+
+  history: {
+    section: 'LOT vừa đánh giá',
+    count: (count: number): string => `${String(count)} LOT`,
+    empty: 'LOT đánh giá ở màn hình này sẽ hiện ở đây',
+  },
+
+  bar: {
+    worker: 'Chưa xác nhận mã nhân viên. Hãy nhập mã nhân viên trước.',
+    offline: 'Mất kết nối nên không thể đánh giá. Hãy quét lại khi có kết nối.',
+    scan: 'Hãy quét nhãn LOT',
+    loading: 'Đang tải LOT',
+    blocked: 'Không thể đánh giá LOT này ở đây',
+    items: (count: number): string => `Hãy nhập thêm ${String(count)} hạng mục`,
+    measurement: 'Hãy kiểm tra giá trị hạng mục kiểm tra',
+    judgment: 'Hãy chọn đánh giá',
+    reason: 'Hãy chọn lý do kiểm tra lại',
+    defects: 'Lý do không đạt cần nhập cả mã lỗi và số lượng',
+    ready: 'Có thể lưu đánh giá',
+    saving: 'Đang lưu',
+    reset: 'Xóa trắng',
+    submit: 'Lưu đánh giá',
+  },
+
+  confirm: {
+    REJECTED: {
+      title: 'Lưu là không đạt?',
+      body: 'Lưu là xác nhận ngay. LOT chuyển sang lỗi và phiếu không phù hợp được tạo cùng lúc.',
+    },
+    HELD: {
+      title: 'Lưu là giữ lại?',
+      body: 'Lưu là xác nhận ngay. LOT chuyển sang chờ kiểm tra.',
+    },
+    submit: 'Lưu',
+  },
+
+  saved: {
+    ACCEPTED: (item: string): string => `Đã lưu ${item} là đạt`,
+    REJECTED: (item: string): string => `Đã lưu ${item} là không đạt`,
+    HELD: (item: string): string => `Đã lưu ${item} là giữ lại`,
+    nonconformance: (no: string): string =>
+      `Số không phù hợp ${no}. Có thể phát hành W/O làm lại trên web quản lý.`,
+  },
+
+  errors: {
+    reasonRequired: 'Đánh giá trước là giữ lại hoặc không đạt nên cần lý do kiểm tra lại.',
+    changed: 'Trạng thái LOT đã thay đổi. Hãy xem thông báo bên dưới.',
+  },
+};

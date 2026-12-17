@@ -7,6 +7,7 @@ import { PopLocationLabelScreen } from '../screens/pop-location-label/screen';
 import { PopDirectLotLabelScreen } from '../screens/pop-direct-lot-label/screen';
 import { PopInspectionHistoryScreen } from '../screens/pop-inspection-history/screen';
 import { PopLabelHistoryScreen } from '../screens/pop-label-history/screen';
+import { PopLotOqcScreen } from '../screens/pop-lot-oqc/screen';
 import { PopShipmentHistoryScreen } from '../screens/pop-shipment-history/screen';
 import { PopStockInquiryScreen } from '../screens/pop-stock-inquiry/screen';
 import { PopToolLabelScreen } from '../screens/pop-tool-label/screen';
@@ -62,5 +63,6 @@ export const popRoutes: RouteObject[] = [
   { path: '/pop/shipment-history', element: <PopShipmentHistoryScreen /> },
   { path: '/pop/inspection-history', element: <PopInspectionHistoryScreen /> },
   { path: '/pop/oqc-inspection', element: <PopOqcInspectionScreen /> },
+  { path: '/pop/lot-oqc', element: <PopLotOqcScreen /> },
   { path: '/pop/shipment-complete', element: <PopShipmentCompleteScreen /> },
 ];

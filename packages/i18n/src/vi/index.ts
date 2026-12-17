@@ -84,6 +84,7 @@ import { poChangeReview } from './po-change-review';
 import { popLocationLabel } from './pop-location-label';
 import { popLabelHistory } from './pop-label-history';
 import { popInspectionHistory } from './pop-inspection-history';
+import { popLotOqc } from './pop-lot-oqc';
 import { popShipmentHistory } from './pop-shipment-history';
 import { popStockInquiry } from './pop-stock-inquiry';
 import { popWorkHistory } from './pop-work-history';
@@ -282,6 +283,7 @@ export const vi: Translated<Messages> = {
   popLocationLabel,
   popLabelHistory,
   popInspectionHistory,
+  popLotOqc,
   popShipmentHistory,
   popStockInquiry,
   popWorkHistory,
