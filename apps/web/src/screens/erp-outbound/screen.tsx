@@ -245,7 +245,10 @@ const PendingTable = ({ rows, failedView, kind, pickedId, onPick }: PendingTable
       header: t.table.availableAt,
       align: 'center',
       width: '156px',
-      render: (row) => formatDateTime(row.availableAt) ?? t.values.empty,
+      render: (row) =>
+        (row.heldPlantCodes ?? []).length > 0
+          ? t.plants.heldRow((row.heldPlantCodes ?? []).join(', '))
+          : (formatDateTime(row.availableAt) ?? t.values.empty),
     },
     {
       key: 'retryCount',

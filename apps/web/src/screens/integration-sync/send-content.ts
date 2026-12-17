@@ -18,6 +18,7 @@ export const SEND_CONTENT_PAGE_MAX: SendContentPageSize = 20;
 
 export type MessageRowWithContent = IntegrationMessageRow & {
   sendContent?: SendContentSummary | null;
+  heldPlantCodes?: string[];
 };
 
 export const sendContentKindOf = (

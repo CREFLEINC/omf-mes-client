@@ -1,7 +1,8 @@
-import type { paths } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import type { ErpPlantSettingInput, ErpPlantSettingList, paths } from '@omf-mes/api-client';
+import { useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { ApiRequestError, runRequest } from '../../patterns/request';
 import type { PeriodQuery } from '../integration-sync/period';
 import type { MessageListResult } from '../integration-sync/types';
@@ -20,6 +21,7 @@ export const PENDING_PAGE_SIZE = 50;
 
 export const erpOutboundKeys = {
   items: ['erp-outbound', 'items'] as const,
+  plants: ['erp-outbound', 'plants'] as const,
   pending: (
     interfaceCode: string | null,
     page: number,
@@ -144,6 +146,40 @@ export const usePendingMessages = (
       } as MessageListQuery;
 
       return runRequest(() => client.GET('/integration/messages', { params: { query } }));
+    },
+  });
+};
+
+export const usePlantSettings = (enabled = true): UseQueryResult<ErpPlantSettingList> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: erpOutboundKeys.plants,
+    enabled,
+    refetchInterval: REFRESH_MS,
+    retry: retryUnlessForbidden,
+    queryFn: () => runRequest(() => client.GET('/integration/erp-plant-settings')),
+  });
+};
+
+export const useSavePlantSetting = (
+  onSuccess: (saved: ErpPlantSettingList) => void,
+): MasterWriteResult<ErpPlantSettingInput> => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  return useMasterWrite<ErpPlantSettingInput, ErpPlantSettingList>({
+    request: (input, headers) =>
+      client.PUT('/integration/erp-plant-settings', {
+        params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
+        body: { items: [input] },
+      }),
+    etagPath: null,
+    invalidateKeys: [erpOutboundKeys.items, ['integration-messages']],
+    knownFields: [],
+    onSuccess: (saved) => {
+      queryClient.setQueryData(erpOutboundKeys.plants, saved);
+      onSuccess(saved);
     },
   });
 };

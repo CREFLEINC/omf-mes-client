@@ -243,7 +243,7 @@ export const IntegrationSyncScreen = () => {
         storageKey="omf-mes:integration-sync"
         orientationKey={ERP_LINK_ORIENTATION_KEY}
         initialRatio={0.65}
-        toolbar={<ErpSendState />}
+        toolbar={<ErpSendState canEditPlants />}
         filter={{
           label: t.panes.filter,
           content: (

@@ -10,3 +10,17 @@
 .erp-send-created > .field-cell-unlabeled {
   margin-left: auto;
 }
+
+.hub-actions > .erp-plant-open {
+  order: 1;
+}
+
+.erp-plant-settings {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.erp-plant-settings > .field-note {
+  margin: 0;
+}
