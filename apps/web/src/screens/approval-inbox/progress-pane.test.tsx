@@ -55,9 +55,12 @@ const renderPane = (
   return screen.getByRole('group', { name: t.panes.progress });
 };
 
-const stepLines = (pane: HTMLElement): HTMLElement[] => [
-  ...pane.querySelectorAll<HTMLElement>('tbody tr[data-status]'),
+const stepMarks = (pane: HTMLElement): HTMLElement[] => [
+  ...pane.querySelectorAll<HTMLElement>('tbody tr [data-status]'),
 ];
+
+const stepLines = (pane: HTMLElement): HTMLElement[] =>
+  stepMarks(pane).map((mark) => mark.closest('tr') ?? mark);
 
 describe('ProgressPane — 배치(#361 · 단계 · 결재자 · 상태 · 처리 일시 표)', () => {
   it('표 머리는 단계 · 결재자 · 상태 · 처리 일시다', () => {
@@ -66,7 +69,7 @@ describe('ProgressPane — 배치(#361 · 단계 · 결재자 · 상태 · 처�
     expect(
       within(pane)
         .getAllByRole('columnheader')
-        .map((th) => th.textContent),
+        .map((th) => th.textContent?.replace(/drag_indicator$/, '')),
     ).toEqual(['단계', '결재자', '상태', '처리 일시']);
   });
 
@@ -192,7 +195,7 @@ describe('ProgressPane — 단계', () => {
       step({ stepNo: 3 }),
     ]);
 
-    expect(stepLines(pane).map((line) => line.getAttribute('aria-current'))).toEqual([
+    expect(stepMarks(pane).map((mark) => mark.getAttribute('aria-current'))).toEqual([
       null,
       'step',
       null,
@@ -207,7 +210,7 @@ describe('ProgressPane — 반려 자리표시', () => {
       step({ stepNo: 2, decisionCode: 'APPROVED' }),
     ]);
 
-    expect(stepLines(pane).map((line) => line.dataset.status)).toEqual(['rejected', 'complete']);
+    expect(stepMarks(pane).map((mark) => mark.dataset.status)).toEqual(['rejected', 'complete']);
   });
 
   it('자리표시를 채우면 그 코드의 단계가 반려로 그려지고 결과는 글자로도 남는다', () => {
@@ -220,7 +223,7 @@ describe('ProgressPane — 반려 자리표시', () => {
       [SYNTHETIC_REJECTION_CODE],
     );
 
-    expect(stepLines(pane).map((line) => line.dataset.status)).toEqual(['rejected', 'complete']);
+    expect(stepMarks(pane).map((mark) => mark.dataset.status)).toEqual(['rejected', 'complete']);
     expect(within(pane).getByText('반려')).toBeVisible();
   });
 });

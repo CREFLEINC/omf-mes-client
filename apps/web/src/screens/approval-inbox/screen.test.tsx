@@ -255,7 +255,7 @@ const currentLocation = (): string => screen.getByTestId('location').textContent
 const requestTable = (): HTMLElement => {
   const table = screen
     .getAllByRole('table')
-    .find((element) => element.closest('.approval-inbox-detail-section') === null);
+    .find((element) => element.closest('.detail-section') === null);
   if (table === undefined) throw new Error('승인 요청 목록 표가 없다');
   return table;
 };
@@ -1163,7 +1163,7 @@ describe('고른 요청 — 순차 판정은 서버 값이다', () => {
     await renderDetail(finishedDetail, '?rq=9002');
 
     const progress = screen.getByRole('group', { name: t.panes.progress });
-    const items = [...progress.querySelectorAll('tbody tr[data-status]')];
+    const items = [...progress.querySelectorAll('tbody tr [data-status]')];
 
     expect(items).toHaveLength(2);
     expect(items.map((item) => item.getAttribute('data-status'))).toEqual(['complete', 'complete']);

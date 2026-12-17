@@ -15,6 +15,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { DatePicker } from '../../patterns/date-picker';
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
@@ -401,13 +402,43 @@ export const NoticeScreen = () => {
 
     if (detail.isPending || selected === null) return <Skeleton variant="rect" height="10rem" />;
 
-    return (
-      <>
-        <div className="notice-detail-head">
-          <h2 className="pane-title">{t.panes.detail}</h2>
+    const hasActions =
+      editable || isClosable(selected.statusCode) || isPublishable(selected.statusCode);
+    const scopeText = `${scopeLabel(selected.scopeCode)}${
+      needsWorkOrder(selected.scopeCode) && selected.targetWorkOrderNo !== null
+        ? ` · ${selected.targetWorkOrderNo}`
+        : ''
+    }`;
+    const cells: DetailHeadCell[] = [
+      { key: 'title', label: t.list.title, value: selected.title, size: 'row' },
+      {
+        key: 'status',
+        label: t.list.status,
+        value: (
           <Chip variant="status" size="sm" status={statusTone(selected.statusCode)}>
             {statusLabel(selected.statusCode)}
           </Chip>
+        ),
+      },
+      { key: 'scope', label: t.list.scope, value: scopeText },
+      {
+        key: 'period',
+        label: t.detail.period,
+        value: <span>{detailPeriod(selected)}</span>,
+        size: 'wide',
+      },
+      {
+        key: 'publishedAt',
+        label: t.detail.publishedAt,
+        value:
+          selected.publishedAt === null ? t.list.notAvailable : formatMoment(selected.publishedAt),
+      },
+      { key: 'ack', label: t.list.ack, value: ackSummary(selected) },
+    ];
+
+    return (
+      <div className="notice-detail">
+        {hasActions && (
           <div className="form-actions notice-detail-actions">
             {editable && (
               <Button size="sm" variant="outlined" onClick={openEdit}>
@@ -439,52 +470,46 @@ export const NoticeScreen = () => {
               </Button>
             )}
           </div>
-        </div>
+        )}
 
         <SaveErrorBanner error={publish.error ?? close.error} />
         <SaveErrorBanner error={acknowledge.error} />
 
-        <div className="notice-detail-summary">
-          <dl className="notice-detail-summary-row notice-detail-summary-key">
-            <div>
-              <dt className="field-label">{t.list.title}</dt>
-              <dd>{selected.title}</dd>
-            </div>
-            <div>
-              <dt className="field-label">{t.list.scope}</dt>
-              <dd>
-                {scopeLabel(selected.scopeCode)}
-                {needsWorkOrder(selected.scopeCode) && selected.targetWorkOrderNo !== null
-                  ? ` · ${selected.targetWorkOrderNo}`
-                  : ''}
-              </dd>
-            </div>
-          </dl>
-          <dl className="notice-detail-summary-row">
-            <div>
-              <dt className="field-label">{t.detail.period}</dt>
-              <dd>{detailPeriod(selected)}</dd>
-            </div>
-            <div>
-              <dt className="field-label">{t.detail.publishedAt}</dt>
-              <dd>
-                {selected.publishedAt === null
-                  ? t.list.notAvailable
-                  : formatMoment(selected.publishedAt)}
-              </dd>
-            </div>
-            <div>
-              <dt className="field-label">{t.list.ack}</dt>
-              <dd>{ackSummary(selected)}</dd>
-            </div>
-          </dl>
-        </div>
+        <DetailHead label={t.panes.detail} cells={cells} />
 
-        <div className="notice-detail-body">
-          <span className="field-label">{t.form.body}</span>
+        <section className="detail-section" aria-label={t.form.body}>
+          <div className="detail-section-head">
+            <h3>{t.form.body}</h3>
+          </div>
           <p className="notice-body">{selected.body}</p>
-        </div>
-      </>
+        </section>
+
+        {selected.acknowledgeRequired && (
+          <section className="detail-section" aria-label={t.panes.ack}>
+            <div className="detail-section-head">
+              <h3>
+                {t.ack.title}
+                <InfoTip text={t.ack.workerNote} />
+                {selected.targetCount === null && <InfoTip text={t.ack.noDenominator} />}
+              </h3>
+              <span className="detail-section-end">
+                <AckStateChips rows={acks.data?.items} value={ackState} onChange={setAckState} />
+              </span>
+            </div>
+            <AckPanel
+              required={selected.acknowledgeRequired}
+              stateFilter={ackState}
+              isPending={acks.isPending}
+              isError={acks.isError}
+              error={acks.error}
+              data={acks.data}
+              onRetry={() => {
+                void acks.refetch();
+              }}
+            />
+          </section>
+        )}
+      </div>
     );
   };
 
@@ -605,53 +630,21 @@ export const NoticeScreen = () => {
         }}
         detail={{
           label: t.panes.detail,
-          bare: true,
+          className: 'notice-pane',
           content: (
             <>
               {flash !== null && (
-                <div className="banner-slot">
-                  <AlertBanner
-                    variant="success"
-                    onDismiss={() => {
-                      setFlash(null);
-                    }}
-                    dismissLabel={messages.common.close}
-                  >
-                    {flash}
-                  </AlertBanner>
-                </div>
+                <AlertBanner
+                  variant="success"
+                  onDismiss={() => {
+                    setFlash(null);
+                  }}
+                  dismissLabel={messages.common.close}
+                >
+                  {flash}
+                </AlertBanner>
               )}
-              <section className="pane notice-pane notice-detail">{detailContent()}</section>
-
-              {selected !== null && selected.acknowledgeRequired && (
-                <section className="pane notice-pane" aria-label={t.panes.ack}>
-                  <div className="notice-ack-head">
-                    <h2 className="pane-title info-label">
-                      {t.ack.title}
-                      {selected.acknowledgeRequired && <InfoTip text={t.ack.workerNote} />}
-                      {selected.acknowledgeRequired && selected.targetCount === null && (
-                        <InfoTip text={t.ack.noDenominator} />
-                      )}
-                    </h2>
-                    <AckStateChips
-                      rows={acks.data?.items}
-                      value={ackState}
-                      onChange={setAckState}
-                    />
-                  </div>
-                  <AckPanel
-                    required={selected.acknowledgeRequired}
-                    stateFilter={ackState}
-                    isPending={acks.isPending}
-                    isError={acks.isError}
-                    error={acks.error}
-                    data={acks.data}
-                    onRetry={() => {
-                      void acks.refetch();
-                    }}
-                  />
-                </section>
-              )}
+              {detailContent()}
             </>
           ),
         }}

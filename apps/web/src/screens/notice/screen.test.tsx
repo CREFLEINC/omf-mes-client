@@ -270,14 +270,15 @@ describe('NoticeScreen — 고르기 · 확인 기록', () => {
     return { acknowledges, user: userEvent.setup() };
   };
 
-  it('줄의 아무 칸을 눌러도 고르고, 상세 제목은 「공지 상세」에 상태 라벨이 붙는다', async () => {
+  it('줄의 아무 칸을 눌러도 고르고, 상세 표에 상태 라벨이 붙는다', async () => {
     const { user } = setupWith([]);
 
     await user.click(await screen.findByText(t.list.ackNotRequired));
 
     const detail = screen.getByRole('region', { name: t.panes.detail });
-    expect(await within(detail).findByRole('heading', { name: t.panes.detail })).toBeVisible();
-    expect(within(detail).getByText(t.status.PUBLISHED)).toBeVisible();
+    const head = await within(detail).findByLabelText(t.panes.detail);
+    expect(within(head).getByText(t.list.status)).toBeVisible();
+    expect(within(head).getByText(t.status.PUBLISHED)).toBeVisible();
     expect(within(detail).queryByRole('button', { name: '확인했습니다' })).toBeNull();
   });
 
@@ -295,7 +296,7 @@ describe('NoticeScreen — 고르기 · 확인 기록', () => {
     const { acknowledges, user } = setupWith([]);
 
     await user.click(await screen.findByText('합성 공지 1'));
-    await screen.findByRole('heading', { name: t.panes.detail });
+    await screen.findByRole('region', { name: t.form.body });
 
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(acknowledges).toEqual([]);
