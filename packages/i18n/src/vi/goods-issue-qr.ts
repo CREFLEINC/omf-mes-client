@@ -129,5 +129,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     showPrinted: 'Xem phát hành lại',
     remainingHint: (count: number) =>
       ` ${String(count)} nhãn LOT gốc còn lại: hãy bóc nhãn cũ và dán nhãn mới.`,
+    remainingBesideHint: (count: number) =>
+      ` ${String(count)} nhãn LOT gốc còn lại: hãy dán bên cạnh nhãn LOT. Nếu đã có nhãn số lượng còn lại cũ thì dán đè lên.`,
   },
 };

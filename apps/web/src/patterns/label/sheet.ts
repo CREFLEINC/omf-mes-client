@@ -223,6 +223,10 @@ export interface LabelSheet {
   overflow: string[];
 }
 
+export type TextSheet = Omit<LabelSheet, 'qr'> & { qr: null };
+
+export type AnySheet = LabelSheet | TextSheet;
+
 export class LabelOverflowError extends Error {
   constructor(reasons: readonly string[]) {
     super(`라벨 칸에 들지 않아 인쇄하지 않았습니다: ${reasons.join(', ')}`);
@@ -235,7 +239,7 @@ export const isSpecPaper = (paper: LabelPaperSize): boolean =>
     (spec) => spec.widthMm === paper.widthMm && spec.heightMm === paper.heightMm,
   );
 
-export const assertSheetFits = (sheet: LabelSheet): LabelSheet => {
+export const assertSheetFits = <Sheet extends AnySheet>(sheet: Sheet): Sheet => {
   if (sheet.overflow.length > 0 && isSpecPaper(sheet.paper))
     throw new LabelOverflowError(sheet.overflow);
 
@@ -386,12 +390,14 @@ const concatBytes = (parts: readonly Uint8Array[]): Uint8Array => {
   return bytes;
 };
 
-export const sheetCommands = (sheet: LabelSheet): string =>
+const qrCommands = (qr: SheetQr | null): string[] => (qr === null ? [] : [qrCommand(qr)]);
+
+export const sheetCommands = (sheet: AnySheet): string =>
   [
     ...headerOf(sheet.paper),
     ...sheet.texts.map(textCommand),
     ...sheet.bars.map(barCommand),
-    qrCommand(sheet.qr),
+    ...qrCommands(sheet.qr),
     'PRINT 1,1',
     '',
   ].join('\r\n');
@@ -424,7 +430,7 @@ export const sheetMeasure = (rasterize: LotLabelRasterizer | undefined): SheetMe
   };
 };
 
-export const sheetBytes = (sheet: LabelSheet, rasterize?: LotLabelRasterizer): Uint8Array => {
+export const sheetBytes = (sheet: AnySheet, rasterize?: LotLabelRasterizer): Uint8Array => {
   if (rasterize === undefined) return encodeAscii(sheetCommands(sheet));
 
   const draw = drawOnce(rasterize);
@@ -442,7 +448,9 @@ export const sheetBytes = (sheet: LabelSheet, rasterize?: LotLabelRasterizer): U
     );
   }
   parts.push(
-    encodeAscii([...sheet.bars.map(barCommand), qrCommand(sheet.qr), 'PRINT 1,1', ''].join('\r\n')),
+    encodeAscii(
+      [...sheet.bars.map(barCommand), ...qrCommands(sheet.qr), 'PRINT 1,1', ''].join('\r\n'),
+    ),
   );
 
   return concatBytes(parts);

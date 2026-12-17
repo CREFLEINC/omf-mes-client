@@ -125,5 +125,7 @@ export const goodsIssueQr = {
     showPrinted: '재발행 보기',
     remainingHint: (count: number) =>
       ` 기존 LOT 잔량 라벨 ${String(count)}장은 이전 라벨을 제거하고 새 라벨을 부착해 주세요.`,
+    remainingBesideHint: (count: number) =>
+      ` 기존 LOT 잔량 라벨 ${String(count)}장은 LOT 라벨 옆에 부착해 주세요. 이전 잔량 라벨이 있으면 그 위에 부착해 주세요.`,
   },
 } as const;
