@@ -112,6 +112,7 @@ import {
 import {
   hasInvalidXrf,
   withXrfJudgment,
+  xrfExceededPartCount,
   xrfJudgmentOf,
   xrfMeasurementsOf,
   xrfPartOf,
@@ -962,7 +963,13 @@ const InspectionForm = (props: FormProps) => {
       : []),
     ...(noPlan
       ? []
-      : [{ key: 'count', label: t.target.dimensionCount, value: String(specs.length) }]),
+      : [
+          {
+            key: 'count',
+            label: t.target.dimensionCount,
+            value: String(specs.filter((s) => kindOf(s) !== 'xrf').length),
+          },
+        ]),
     ...(props.oa !== null
       ? [
           {
@@ -1095,7 +1102,9 @@ const InspectionForm = (props: FormProps) => {
                   {t.judgment[suggested] ?? suggested}
                 </Chip>
                 <span className="parts-iqc-muted">
-                  {t.verdict.defectItems(defectItemCountOf(input))}
+                  {t.verdict.defectItems(
+                    defectItemCountOf(input) + xrfExceededPartCount(xrfParts, form.xrf),
+                  )}
                 </span>
               </span>
             )}
