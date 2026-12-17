@@ -84,6 +84,30 @@ describe('buildRoundSummary', () => {
     expect(summary.unassignedDefectQty).toBeNull();
   });
 
+  it('LOT 마다 가장 늦게 입력한 실적 시각을 입력 일시로 두고, 입력 시각이 없으면 발생 시각을 쓴다', () => {
+    const summary = buildRoundSummary(
+      [lot(1), lot(2), lot(3)],
+      [
+        {
+          ...result(1, [{ lotId: 1, allocatedQty: 4 }], []),
+          recordedAt: '2026-12-09T08:10:00+07:00',
+        },
+        {
+          ...result(2, [{ lotId: 1, allocatedQty: 6 }], []),
+          recordedAt: '2026-12-09T09:30:00+07:00',
+        },
+        result(3, [{ lotId: 2, allocatedQty: 5 }], []),
+      ],
+      null,
+    );
+
+    expect(summary.rows.map((row) => row.enteredAt)).toEqual([
+      '2026-12-09T09:30:00+07:00',
+      '2026-12-09T08:00:00+07:00',
+      null,
+    ]);
+  });
+
   it('마감 때 폐번된 슬롯은 폐번으로 보인다', () => {
     const summary = buildRoundSummary([lot(1, { lifecycleStatusCode: 'VOIDED' })], [], null);
     expect(summary.rows[0]?.state).toBe('voided');

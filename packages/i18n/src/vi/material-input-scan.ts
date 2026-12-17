@@ -137,6 +137,11 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     goToProductionResult: 'Sang công việc sản xuất',
     failed: 'Không đăng ký được việc đưa vào.',
   },
+  inputOnly: {
+    title: 'Đã nạp đủ vật tư',
+    body: 'Thiết bị này chỉ quét nạp vật tư. Kết quả được nhập ở thiết bị nhập kết quả.',
+  },
+
   inputScanOff: {
     title:
       'Công đoạn này không dùng quét nạp vật tư — vật tư đã xuất kho sẽ được ghép khi quyết toán vật tư.',

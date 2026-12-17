@@ -499,3 +499,21 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
   background: var(--pu-ok-bg);
   color: var(--pu-ok);
 }
+
+.mi-role-done > .pu-note {
+  padding: 16px 20px;
+  align-items: flex-start;
+}
+
+.mi-role-done > .pu-note > .text {
+  display: grid;
+  gap: 6px;
+}
+
+.mi-role-done > .pu-note > .text > b {
+  font-size: 22px;
+}
+
+.mi-role-done > .pu-note > .text > span {
+  font-size: 18px;
+}

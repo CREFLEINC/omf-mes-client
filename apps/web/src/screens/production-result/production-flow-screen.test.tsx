@@ -1306,7 +1306,7 @@ describe('ProductionFlowScreen', () => {
     expect(complete?.headers.get('If-Match')).not.toBeNull();
   });
 
-  it('LOT별 현황은 No. 와 LOT 마다 기준 · 양품 · 불량 · 상태, 합계를 보인다', async () => {
+  it('LOT별 현황은 No. 와 LOT 마다 기준 · 양품 · 불량 · 상태 · 입력 일시, 합계를 보인다', async () => {
     const lotOf = (lotId: number, extra: Record<string, unknown>) => ({
       lotId,
       lotNo: `LOT-R-${String(lotId)}`,
@@ -1395,9 +1395,9 @@ describe('ProductionFlowScreen', () => {
         );
     await waitFor(() =>
       expect(rows()).toEqual([
-        ['1', '12', '12', '2', t.flow.rounds.states.done],
-        ['2', '12', '0', '0', t.flow.rounds.states.current],
-        ['3', '12', '-', '-', t.flow.rounds.states.waiting],
+        ['1', '12', '12', '2', t.flow.rounds.states.done, '26.12.09 08:00'],
+        ['2', '12', '0', '0', t.flow.rounds.states.current, '-'],
+        ['3', '12', '-', '-', t.flow.rounds.states.waiting, '-'],
       ]),
     );
     expect(within(rounds).getAllByRole('row')[2]).toHaveAttribute('aria-current', 'step');
@@ -4182,9 +4182,7 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
 
   const bar = () => screen.getByRole('region', { name: messages.screenPatterns.actionBar.region });
   const findLotPane = async (): Promise<HTMLElement> =>
-    (await screen.findByRole('region', { name: t.flow.rounds.title })).parentElement?.closest(
-      'section',
-    ) as HTMLElement;
+    (await screen.findByText('WO-SYN-001')).closest('section') as HTMLElement;
 
   it('[작업 중단]은 머리줄에 없고, 현재 LOT 구획에 [부품 교체]가 없고(맨 위 [러닝체인지]와 같은 일), 실적 전에는 이른 마감을 두지 않는다', async () => {
     renderScreen([]);
@@ -4323,5 +4321,38 @@ describe('ProductionFlowScreen — [추가 투입]은 투입 탭으로', () => {
 
     await within(bar()).findByRole('button', { name: CONFIRM });
     expect(within(bar()).queryByRole('button', { name: t.flow.work.extraInput.action })).toBeNull();
+  });
+});
+
+describe('ProductionFlowScreen — 단말 역할 안내', () => {
+  const processesRoute = (canInputMaterial: boolean): StubRoute => ({
+    match: (request) => pathOf(request) === '/mdm/terminals/10/processes',
+    respond: () =>
+      jsonResponse({
+        items: [
+          {
+            processId: 20,
+            canInputResult: true,
+            canPrintLabel: true,
+            canCompleteWork: true,
+            canInputMaterial,
+          },
+        ],
+      }),
+  });
+
+  it('자재 투입 기능이 없는 단말은 실적 입력 전용이라고 알린다', async () => {
+    renderScreen([], [processesRoute(false)]);
+
+    const step = await screen.findByRole('region', { name: t.flow.work.steps.input });
+    expect(await within(step).findByText(t.flow.work.resultOnly.title)).toBeInTheDocument();
+    expect(within(step).getByText(t.flow.work.resultOnly.body)).toBeInTheDocument();
+  });
+
+  it('자재 투입도 하는 단말은 역할 안내를 두지 않는다', async () => {
+    renderScreen([], [processesRoute(true)]);
+
+    await screen.findByLabelText(t.flow.quantity.actual);
+    expect(screen.queryByText(t.flow.work.resultOnly.title)).toBeNull();
   });
 });

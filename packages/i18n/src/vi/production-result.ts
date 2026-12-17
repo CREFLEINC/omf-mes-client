@@ -42,6 +42,10 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       printerNone: 'Chưa kết nối máy in',
       printerUnknown: 'Không xác định máy in',
       closed: 'Đã hoàn tất đóng lệnh sản xuất.',
+      resultOnly: {
+        title: 'Thiết bị chỉ nhập kết quả',
+        body: 'Thiết bị này chỉ nhập kết quả. Quét nạp vật tư được thực hiện ở thiết bị nạp vật tư.',
+      },
     },
     next: {
       noWorkOrder:
@@ -73,6 +77,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       good: 'Đạt',
       defect: 'Lỗi',
       state: 'Trạng thái',
+      enteredAt: 'Thời điểm nhập',
       states: { done: 'Đã đóng', current: 'Đang làm', waiting: 'Chờ', voided: 'Hủy số' },
       unassigned: 'Lỗi đăng ký không có LOT',
       total: 'Tổng',

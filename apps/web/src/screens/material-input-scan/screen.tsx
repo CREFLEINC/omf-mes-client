@@ -218,6 +218,12 @@ export const MaterialInputScanScreen = () => {
     workOrder: workOrderProcess,
     flag: 'canInputMaterial',
   });
+  const resultGate = usePopProcessGate({
+    terminalId,
+    processId: popGateProcessId(workOrderProcess.processId, processes),
+    workOrder: workOrderProcess,
+    flag: 'canInputResult',
+  });
   const [cancelLotId, setCancelLotId] = useState<number | null>(null);
   const [cancelledIds, setCancelledIds] = useState<readonly number[]>([]);
   const scanMode = inputScanModeOf(gate, workOrder);
@@ -977,6 +983,16 @@ export const MaterialInputScanScreen = () => {
           .filter((part) => part !== undefined && part !== '')
           .join(', ');
 
+  const isInputOnlyDone =
+    workOrderId !== null &&
+    gate.verdict === 'allowed' &&
+    resultGate.verdict === 'denied' &&
+    scanMode === 'on' &&
+    isListReady &&
+    rows.length > 0 &&
+    todoCount === 0 &&
+    armedLotIds.length === 0;
+
   const isGateBlocked =
     gate.verdict === 'denied' || gate.verdict === 'unavailable' || gate.verdict === 'unidentified';
   const blockNote =
@@ -1128,6 +1144,13 @@ export const MaterialInputScanScreen = () => {
                 ) : undefined
               }
             >
+              {isInputOnlyDone && (
+                <div className="mi-role-done">
+                  <PuNote tone="ok">
+                    <b>{t.inputOnly.title}</b> <span>{t.inputOnly.body}</span>
+                  </PuNote>
+                </div>
+              )}
               {scanOff && (
                 <PuNote id={blockReason === undefined ? remainingId : undefined}>
                   <b>{t.inputScanOff.title}</b> <span>{t.inputScanOff.body}</span>
