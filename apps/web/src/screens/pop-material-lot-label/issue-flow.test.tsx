@@ -3,6 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { PC_PRINTER_KEY } from '../../patterns/pop-printer-choice';
 import { ISSUE_UNIT_STORAGE_KEY } from './issue-unit';
 import { PRINTER_STORAGE_KEY } from './printer-choice';
 import {
@@ -29,6 +30,7 @@ afterEach(() => {
   delete window.pop;
   try {
     window.localStorage.removeItem(PRINTER_STORAGE_KEY);
+    window.localStorage.removeItem(PC_PRINTER_KEY);
     window.localStorage.removeItem(ISSUE_UNIT_STORAGE_KEY);
   } catch {}
 });
