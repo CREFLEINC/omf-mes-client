@@ -191,6 +191,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
   const countSummary = filters.statusCode === '' ? list.data?.summary : statusCounts.data;
 
   const itemLabel = (itemIdText: string): string => items.labelOf(itemIdText);
+  const itemSpec = (itemIdText: string): string | null => items.specOf(itemIdText);
   const statusLabel = (statusCode: string): string => statuses.labelOf(statusCode);
   const lineLabel = (lineIdText: string): string => lines.labelOf(lineIdText);
   const select = (workOrderId: number): void => {
@@ -334,6 +335,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
             isError={list.isError}
             isLoading={isListLoading}
             itemLabel={itemLabel}
+            itemSpec={itemSpec}
             lineLabel={lineLabel}
             period={filters}
             rows={rows}

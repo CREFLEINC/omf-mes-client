@@ -83,6 +83,40 @@ describe('toWorkOrderRow', () => {
     expect(row.defectQtyText).not.toBe('12');
   });
 
+  describe('불량률 — 불량 ÷ 생산 수량', () => {
+    it('양품 · 불량 · 보류 · 스크랩 · 재작업을 모두 생산 수량으로 본다', () => {
+      const row = rowOf({
+        progress: progress({
+          goodQty: 900,
+          defectQty: 50,
+          holdQty: 20,
+          scrapQty: 20,
+          reworkQty: 10,
+        }),
+      });
+
+      expect(row.defectRateText).toBe('5%');
+    });
+
+    it('소수 한 자리까지 보인다', () => {
+      const row = rowOf({ progress: progress({ goodQty: 2850, defectQty: 10 }) });
+
+      expect(row.defectRateText).toBe('0.3%');
+    });
+
+    it('불량이 0 이면 0% 다', () => {
+      expect(rowOf({ progress: progress({ defectQty: 0 }) }).defectRateText).toBe('0%');
+    });
+
+    it('생산 수량이 0 이거나 불량을 받지 못했으면 「—」다', () => {
+      expect(rowOf({ progress: progress({ goodQty: 0, defectQty: 0 }) }).defectRateText).toBe(
+        t.blank,
+      );
+      expect(rowOf({ progress: progress() }).defectRateText).toBe(t.blank);
+      expect(rowOf().defectRateText).toBe(t.blank);
+    });
+  });
+
   describe('달성률 — 서버가 계산한 값을 모양만 바꾼다', () => {
     it('비율로 보인다', () => {
       expect(rowOf({ progress: progress({ achievementRate: 0.95 }) }).achievementRateText).toBe(

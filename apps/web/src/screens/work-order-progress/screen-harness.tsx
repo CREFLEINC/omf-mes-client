@@ -61,7 +61,13 @@ const stub = (options: StubOptions = {}): { urls: string[]; fetch: StubFetch } =
 
     if (url.pathname === '/mdm/items/5001') {
       return jsonResponse({
-        item: { itemId: 5001, itemCode: 'SYN-ITEM-0001', itemName: '합성 품목', isActive: true },
+        item: {
+          itemId: 5001,
+          itemCode: 'SYN-ITEM-0001',
+          itemName: '합성 품목',
+          isActive: true,
+          erpSpec: 'SYN-MODEL EU,BLACK',
+        },
         editability: {},
       });
     }

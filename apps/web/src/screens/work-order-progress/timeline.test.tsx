@@ -29,6 +29,7 @@ const row = (overrides: Partial<WorkOrderRow> = {}): WorkOrderRow => ({
   orderQtyText: '3,000',
   goodQtyText: '1,950',
   defectQtyText: '10',
+  defectRateText: '0.5%',
   holdQtyText: '0',
   scrapQtyText: '0',
   reworkQtyText: '0',

@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
+import { defectRateOf } from './row-view';
 import type { WorkOrderListSummary } from './types';
 
 const t = messages.workOrderProgress.summary;
@@ -30,6 +31,7 @@ export const SummaryBar = ({ summary }: SummaryBarProps) => {
   const rate = summary.achievementRate;
   const delayed = summary.delayedCount;
   const undeterminable = summary.undeterminableDelayCount;
+  const defectRate = defectRateOf(summary);
 
   const tiles: Tile[] = [
     { label: t.total, value: COUNT_FORMAT.format(summary.totalCount), unit: t.countUnit },
@@ -38,6 +40,9 @@ export const SummaryBar = ({ summary }: SummaryBarProps) => {
       : [{ label: t.achievementRate, value: RATE_FORMAT.format(rate * 100), unit: t.rateUnit }]),
     ...qtyTile(t.goodQty, summary.goodQty),
     ...qtyTile(t.defectQty, summary.defectQty),
+    ...(defectRate === undefined
+      ? []
+      : [{ label: t.defectRate, value: RATE_FORMAT.format(defectRate * 100), unit: t.rateUnit }]),
     ...extraTile(t.holdQty, summary.holdQty),
     ...extraTile(t.scrapQty, summary.scrapQty),
     ...extraTile(t.reworkQty, summary.reworkQty),

@@ -24,6 +24,7 @@ export interface WorkOrderTableProps {
   isLoading: boolean;
   isError: boolean;
   itemLabel: (itemIdText: string) => string;
+  itemSpec?: (itemIdText: string) => string | null;
   lineLabel: (lineIdText: string) => string;
   statusLabel: (statusCode: string) => string;
   shiftLabel?: (shiftIdText: string) => string;
@@ -41,7 +42,7 @@ const toTableSort = (sort: SortState): TableSortState => ({
 });
 
 const COMPACT_HIDDEN = new Set([
-  'itemName',
+  'itemSpec',
   'process',
   'shift',
   'goodQty',
@@ -65,6 +66,7 @@ export const WorkOrderTable = ({
   isLoading,
   isError,
   itemLabel,
+  itemSpec = () => null,
   lineLabel,
   statusLabel,
   shiftLabel = (shiftIdText) => shiftIdText,
@@ -115,12 +117,12 @@ export const WorkOrderTable = ({
       render: (row) => splitCodeName(itemLabel(row.itemIdText), t.blank).code,
     },
     {
-      key: 'itemName',
-      header: t.columns.itemName,
+      key: 'itemSpec',
+      header: t.columns.itemSpec,
       render: (row) => (
         <FitLine
           className="work-order-progress-item-name"
-          text={splitCodeName(itemLabel(row.itemIdText), t.blank).name}
+          text={itemSpec(row.itemIdText) ?? t.blank}
         />
       ),
     },
@@ -158,6 +160,13 @@ export const WorkOrderTable = ({
       width: '56px',
       align: 'end',
       render: (row) => qtyCell(row.defectQtyText),
+    },
+    {
+      key: 'defectRate',
+      header: t.columns.defectRate,
+      width: '72px',
+      align: 'end',
+      render: (row) => row.defectRateText,
     },
     ...(rows.some((row) => row.hasHoldQty)
       ? [
