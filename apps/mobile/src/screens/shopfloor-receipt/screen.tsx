@@ -583,7 +583,7 @@ export const ShopfloorReceiptScreen = () => {
                           >
                             <span className="shopfloor-receipt__code">{itemCodeOf(line)}</span>
                             {lotTailOf(line) === null ? null : (
-                              <span className="shopfloor-receipt__lot">{lotTailOf(line)}</span>
+                              <span data-full-lot={lotNoOf(line)} className="shopfloor-receipt__lot">{lotTailOf(line)}</span>
                             )}
                             {label === undefined ? null : (
                               <FitName
@@ -749,10 +749,10 @@ const SelectedLine = ({
     <section className="shopfloor-receipt__edit" aria-label={name}>
       <p className="shopfloor-receipt__edit-head">
         <strong>{itemCode}</strong>
-        <span>{lotNo}</span>
+        <span data-full-lot={lotNo}>{lotNo}</span>
       </p>
       {splitFrom === null ? null : (
-        <p className="shopfloor-receipt__split-from">{t.issue.splitFrom(splitFrom)}</p>
+        <p data-full-lot={splitFrom} className="shopfloor-receipt__split-from">{t.issue.splitFrom(splitFrom)}</p>
       )}
       <div className="shopfloor-receipt__stock-figures">
         <span className="shopfloor-receipt__issued">{t.lines.issued(`${unit} ${uom}`.trim())}</span>
@@ -820,7 +820,7 @@ const IssuePicker = ({
     <strong className="shopfloor-receipt__pick-title">
       {t.issue.pick.title(candidates.length)}
     </strong>
-    <p className="shopfloor-receipt__pick-lot">{lotNo}</p>
+    <p data-full-lot={lotNo} className="shopfloor-receipt__pick-lot">{lotNo}</p>
     <p className="shopfloor-receipt__note">{t.issue.pick.description}</p>
     {candidates.map((each, index) => (
       <CandidateCard

@@ -33,7 +33,7 @@ export const UnpickDialog = ({ lot, line, uom, onCancel, onProceed }: UnpickDial
   return (
     <ConfirmDialog
       open
-      title={t.unpick.confirmTitle(lot.lotNo)}
+      title={<span data-full-lot={lot.lotNo}>{t.unpick.confirmTitle(lot.lotNo)}</span>}
       cancelLabel={t.unpick.cancel}
       proceedLabel={t.unpick.proceed}
       proceedDisabled={problem !== null}

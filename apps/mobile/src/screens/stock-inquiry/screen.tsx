@@ -158,7 +158,7 @@ const LotTable = ({
               data-current={row.lotId != null && row.lotId === highlightLotId}
             >
               <td className="stock-table__no">{index + 1}</td>
-              <td className="stock-table__lot">
+              <td data-full-lot={row.lotNo} className="stock-table__lot">
                 {row.lotNo === null || row.lotNo === undefined
                   ? t.lots.noLot
                   : (shorts.get(row.lotNo) ?? row.lotNo)}

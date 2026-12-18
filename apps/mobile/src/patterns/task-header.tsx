@@ -133,7 +133,7 @@ export const TaskHeader = ({
                 <dt className="task-header__hidden">{field.label}</dt>
                 <dd>
                   <Icon name="qr_code_2" size={16} />
-                  <span>{field.value}</span>
+                  <span data-full-lot={field.value}>{field.value}</span>
                 </dd>
               </div>
             ))}

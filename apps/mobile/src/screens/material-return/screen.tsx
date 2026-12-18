@@ -317,7 +317,7 @@ export const MaterialReturnScreen = () => {
           <p className="mreturn__head-lot">
             <Icon name="qr_code_2" size={16} />
             <span className="mreturn__hidden">{t.pda.lotCard}</span>
-            <FitName text={lot.lotNo} min={9} lines={1} whole plain />
+            <FitName lotNo={lot.lotNo} text={lot.lotNo} min={9} lines={1} whole plain />
           </p>
         </TaskHeader>
       ) : null}
@@ -504,7 +504,7 @@ const DoneCard = ({ done }: { done: Done }) => {
         </dd>
         <dt>{f.lot}</dt>
         <dd className="mreturn__done-lot">
-          <FitName text={done.lot.lotNo} min={9} lines={1} whole plain />
+          <FitName lotNo={done.lot.lotNo} text={done.lot.lotNo} min={9} lines={1} whole plain />
         </dd>
         <dt>{f.qty}</dt>
         <dd>{qtyText(done.qty, done.lot.uomCode)}</dd>

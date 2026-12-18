@@ -60,7 +60,7 @@ export const CloseSheet = ({
           <tbody>
             {target.lots.map((lot) => (
               <tr key={lot.lotId}>
-                <td className="lot-table__no">{shortNos.get(lot.lotNo) ?? lot.lotNo}</td>
+                <td data-full-lot={lot.lotNo} className="lot-table__no">{shortNos.get(lot.lotNo) ?? lot.lotNo}</td>
                 <td>
                   {formatQty(lot.lotQty, target.uomCode)}
                   {lot.package === null

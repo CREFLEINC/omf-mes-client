@@ -121,7 +121,7 @@ export const PendingLotPick = ({
                     }}
                   />
                 </td>
-                <td className="lot-table__no putaway-pick__no">{tailOf(lot.lotNo)}</td>
+                <td data-full-lot={lot.lotNo} className="lot-table__no putaway-pick__no">{tailOf(lot.lotNo)}</td>
                 <td className="putaway-pick__qty">{qtyText(lot)}</td>
                 <td className="putaway-pick__status">
                   {lot.lotStatusCode === 'DEFECTIVE' ? (

@@ -502,7 +502,7 @@ export const ProductReceiptScreen = () => {
         </p>
         <div className="last-scan__body">
           <p className="last-scan__why">{t.result.duplicateRow(duplicateAt + 1)}</p>
-          <p className="last-scan__lot">
+          <p data-full-lot={lines[duplicateAt] === undefined ? undefined : lotNoText(lines[duplicateAt])} className="last-scan__lot">
             {lines[duplicateAt] === undefined ? '' : lotNoText(lines[duplicateAt])}
           </p>
         </div>
@@ -519,7 +519,7 @@ export const ProductReceiptScreen = () => {
             <FitName text={itemOf(added).itemName} min={13} />
           </p>
           <p className="last-scan__qty">{added.qty}</p>
-          <p className="last-scan__lot">{lotNoText(added)}</p>
+          <p data-full-lot={lotNoText(added)} className="last-scan__lot">{lotNoText(added)}</p>
         </div>
       </section>
     );

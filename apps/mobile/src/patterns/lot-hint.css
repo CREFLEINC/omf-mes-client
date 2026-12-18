@@ -1,0 +1,21 @@
+[data-full-lot] {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.lot-hint {
+  position: fixed;
+  z-index: 2147483647;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #202124;
+  color: #fff;
+  box-shadow: 0 4px 16px #0004;
+  font: 500 14px/1.5 var(--font-mono, monospace);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  pointer-events: none;
+}
