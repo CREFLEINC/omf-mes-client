@@ -419,7 +419,7 @@ const prepareClose = async (judgment: Exclude<Judgment, null>, mode: CloseMode =
   const api = makeApi();
   api.setJudgment(judgment);
   api.setCloseMode(mode);
-  const rendered = renderWithProviders(<View />, { fetch: api.fetch });
+  const rendered = renderWithProviders(<View />, { withSessionProvider: true, session: null, fetch: api.fetch });
   return { ...rendered, user, api, action: await selectCloseTarget(user) };
 };
 const stale = {
@@ -622,7 +622,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setJudgment('NORMAL');
-    renderWithProviders(<View />, { fetch: api.fetch });
+    renderWithProviders(<View />, { withSessionProvider: true, session: null, fetch: api.fetch });
     expect(screen.queryByRole('region', { name: t.dailyResults.pane })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     const daily = await screen.findByRole('region', { name: t.dailyResults.pane });
@@ -638,7 +638,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
       const user = userEvent.setup();
       const api = makeApi();
       api.setDailyMode(mode);
-      renderWithProviders(<View />, { fetch: api.fetch });
+      renderWithProviders(<View />, { withSessionProvider: true, session: null, fetch: api.fetch });
       await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
       const daily = await screen.findByRole('region', { name: t.dailyResults.pane });
       expect(await within(daily).findByText(messages.httpError.forbidden)).toBeVisible();
@@ -650,7 +650,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setWithClosed(true);
-    renderWithProviders(<View />, { fetch: api.fetch });
+    renderWithProviders(<View />, { withSessionProvider: true, session: null, fetch: api.fetch });
     await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
     await user.click(screen.getByRole('checkbox', { name: '진행' }));
     await user.click(screen.getByRole('button', { name: t.filter.search }));
@@ -670,7 +670,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setJudgment('NORMAL');
-    renderWithProviders(<View />, { fetch: api.fetch });
+    renderWithProviders(<View />, { withSessionProvider: true, session: null, fetch: api.fetch });
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     await waitFor(() =>
       expect(screen.getByRole('button', { name: t.confirm.confirm })).toBeEnabled(),
@@ -685,7 +685,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setDetailMode('pending-ready');
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
+    renderWithProviders(<WorkOrderCloseCandidateScreen />, { withSessionProvider: true, session: null, fetch: api.fetch });
     expect(screen.getByText('마감할 MES W/O를 선택해 주세요.')).toBeVisible();
     expect(screen.getByText('목록에서 MES W/O를 선택하면 마감 내용이 표시됩니다.')).toBeVisible();
     const row = await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
@@ -719,7 +719,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
       items: [],
       page: { page: 1, size: 20, total: 0 },
     });
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
+    renderWithProviders(<WorkOrderCloseCandidateScreen />, { withSessionProvider: true, session: null, fetch: api.fetch });
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     const pane = screen.getByRole('region', { name: t.detailSummary.pane });
     expect(
@@ -731,7 +731,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
   it('hides stale detail through refetch failure and retries only its endpoint', async () => {
     const user = userEvent.setup();
     const api = makeApi();
-    const { queryClient } = renderWithProviders(<View />, { fetch: api.fetch });
+    const { queryClient } = renderWithProviders(<View />, { withSessionProvider: true, session: null, fetch: api.fetch });
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     await screen.findByText('SYN-WO-DETAIL-701');
     api.setDetailMode('pending-error');
@@ -754,7 +754,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const api = makeApi();
     api.setJudgment('NORMAL');
     api.setSessionMode('pending-ready');
-    const { queryClient } = renderWithProviders(<View />, { fetch: api.fetch });
+    const { queryClient } = renderWithProviders(<View />, { withSessionProvider: true, session: null, fetch: api.fetch });
     expect(detailUrls(api.urls)).toHaveLength(0);
     expect(sessionUrls(api.urls)).toHaveLength(0);
     expect(screen.queryByRole('region', { name: t.todo.pane })).not.toBeInTheDocument();
@@ -801,7 +801,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
       ],
       page: { page: 1, size: 100, total: 2 },
     });
-    renderWithProviders(<View />, { fetch: api.fetch });
+    renderWithProviders(<View />, { withSessionProvider: true, session: null, fetch: api.fetch });
     const action = await selectCloseTarget(user);
     const input = await todoRegion();
     await user.click(dispositionField(input));
@@ -841,7 +841,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const api = makeApi();
     api.setJudgment('NORMAL');
     api.setOpenLots('pending');
-    renderWithProviders(<View />, { fetch: api.fetch });
+    renderWithProviders(<View />, { withSessionProvider: true, session: null, fetch: api.fetch });
     const action = await selectCloseTarget(user);
 
     expect(await screen.findByText(t.actionBar.checking)).toBeVisible();
@@ -853,7 +853,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const api = makeApi();
     api.setJudgment('NORMAL');
     api.setHasOpenSession(true);
-    renderWithProviders(<View />, { fetch: api.fetch });
+    renderWithProviders(<View />, { withSessionProvider: true, session: null, fetch: api.fetch });
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     const status = await todoRegion();
     await waitFor(() => expect(blocks(status)).toEqual([t.todo.session.title]));
@@ -877,7 +877,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const api = makeApi();
     api.setJudgment('UNDER');
     api.setDetailExtra({ completionVarianceReasonCode: 'SYN-SECOND' });
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
+    renderWithProviders(<WorkOrderCloseCandidateScreen />, { withSessionProvider: true, session: null, fetch: api.fetch });
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
 
     const input = await todoRegion();
@@ -896,7 +896,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const api = makeApi();
     api.setJudgment('UNDER');
     api.setDetailExtra({ completionVarianceReasonCode: 'SYN-INACTIVE' });
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
+    renderWithProviders(<WorkOrderCloseCandidateScreen />, { withSessionProvider: true, session: null, fetch: api.fetch });
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
 
     const input = await todoRegion();
@@ -911,7 +911,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     api.setJudgment('UNDER');
     api.setHasOpenSession(true);
     const { queryClient } = renderWithProviders(<WorkOrderCloseCandidateScreen />, {
-      fetch: api.fetch,
+      withSessionProvider: true, fetch: api.fetch,
     });
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     const input = await todoRegion();
@@ -992,7 +992,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const api = makeApi();
     api.setJudgment(judgment);
     api.setReasonMode(mode);
-    renderWithProviders(<View />, { fetch: api.fetch });
+    renderWithProviders(<View />, { withSessionProvider: true, session: null, fetch: api.fetch });
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     if (judgment === 'NORMAL') {
       const todo = await todoRegion();
@@ -1017,7 +1017,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
   it('계획 시작 오래된순으로 처음 읽고, 머리를 누르면 최신순으로 다시 읽는다(사용자 결정 2026-12-10)', async () => {
     const user = userEvent.setup();
     const api = makeApi();
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
+    renderWithProviders(<WorkOrderCloseCandidateScreen />, { withSessionProvider: true, session: null, fetch: api.fetch });
     expect(await screen.findByRole('button', { name: 'SYN-WO-701 선택' })).toBeVisible();
     expect(candidateUrls(api.urls).at(-1)?.searchParams.get('sort')).toBe('plannedStartAt,asc');
     await user.click(screen.getByRole('button', { name: t.candidateList.fields.plannedStart }));
@@ -1033,7 +1033,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
 
   it('holds candidates until exact IN_PROGRESS is ready and resolves only current-page references', async () => {
     const api = makeApi('pending');
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
+    renderWithProviders(<WorkOrderCloseCandidateScreen />, { withSessionProvider: true, session: null, fetch: api.fetch });
     const status = screen.getByRole('group', { name: t.filter.status });
     expect(within(status).queryAllByRole('checkbox')).toHaveLength(0);
     expect(candidateUrls(api.urls)).toHaveLength(0);
@@ -1064,7 +1064,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     ['orders', 'truncated', null],
   ] as const)('locks the %s field in %s lookup state', async (kind, mode, reason) => {
     const api = makeApi(kind === 'status' ? mode : 'ready', kind === 'orders' ? mode : 'ready');
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
+    renderWithProviders(<WorkOrderCloseCandidateScreen />, { withSessionProvider: true, session: null, fetch: api.fetch });
     const select = await screen.findByRole(kind === 'status' ? 'group' : 'combobox', {
       name: kind === 'status' ? t.filter.status : t.filter.productionOrder,
     });
@@ -1098,7 +1098,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
   it('applies search, page, selection and reset through recorded candidate requests', async () => {
     const user = userEvent.setup();
     const api = makeApi();
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
+    renderWithProviders(<WorkOrderCloseCandidateScreen />, { withSessionProvider: true, session: null, fetch: api.fetch });
     let row = await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
     await user.click(row);
     expect(row).toHaveAttribute('aria-current', 'true');
@@ -1135,7 +1135,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
   it('고른 줄을 한 번 더 누르면 선택이 풀린다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
-    renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch });
+    renderWithProviders(<WorkOrderCloseCandidateScreen />, { withSessionProvider: true, session: null, fetch: api.fetch });
     const row = await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
     await user.click(row);
     expect(row).toHaveAttribute('aria-current', 'true');
@@ -1151,7 +1151,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     const user = userEvent.setup();
     const api = makeApi();
     const { queryClient } = renderWithProviders(<WorkOrderCloseCandidateScreen />, {
-      fetch: api.fetch,
+      withSessionProvider: true, fetch: api.fetch,
     });
     const row = await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
     await user.click(row);
@@ -1184,7 +1184,7 @@ describe('WorkOrderCloseCandidateScreen', () => {
     window.localStorage.removeItem(storageKey);
     const user = userEvent.setup();
     const api = makeApi();
-    renderWithProviders(<View />, { fetch: api.fetch });
+    renderWithProviders(<View />, { withSessionProvider: true, session: null, fetch: api.fetch });
     await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
     const reason = await screen.findByRole('combobox', { name: t.input.reason.label });
     await user.click(reason);
