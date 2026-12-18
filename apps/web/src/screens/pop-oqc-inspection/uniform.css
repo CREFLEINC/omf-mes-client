@@ -634,3 +634,16 @@
 .oqc-u .plo-next.is-ready {
   color: var(--pu-ok);
 }
+
+.oqc-u .pu-cols.lk:has(> .oqc-pad-text) {
+  grid-template-columns: 380px minmax(0, 1fr) 440px;
+}
+
+.oqc-u .pu-cols.lk:has(> .is-folded:first-child):has(> .oqc-pad-text) {
+  grid-template-columns: 56px minmax(0, 1fr) 440px;
+}
+
+.oqc-u input.is-pad-target {
+  outline: 2px solid var(--pu-info);
+  outline-offset: 1px;
+}

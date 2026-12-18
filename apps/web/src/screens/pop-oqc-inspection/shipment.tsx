@@ -74,6 +74,7 @@ import { usePlanVersion } from '../parts-iqc-inspection/queries';
 import { describeSpec } from '../pqc-panel/web-item-table';
 import { useUomLookup } from '../oqc-inspection/uom-lookup';
 import { bandLabel, PopPlanDialog } from './request-summary';
+import { hasPadRows, measurementPadTarget } from './pad';
 import { PopSerialDialog } from './serial-step';
 
 const pop = messages.popOqcInspection;
@@ -100,6 +101,7 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
   const [savedSeq, setSavedSeq] = useState<number | null>(null);
   const [reinspecting, setReinspecting] = useState(false);
   const [draftGen, setDraftGen] = useState(0);
+  const [padKey, setPadKey] = useState<string | null>(null);
 
   const resetKey =
     request === undefined
@@ -115,6 +117,7 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
     setJudgment(null);
     setReason(null);
     setSerialRows([]);
+    setPadKey(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
   useEffect(() => {
@@ -243,6 +246,10 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
       setDraftGen((gen) => gen + 1);
     },
     measurements: popMeasurements,
+    padOpen: entryOpen && hasPadRows(popMeasurements),
+    padKey,
+    padTarget: entryOpen ? measurementPadTarget(popMeasurements, padKey) : null,
+    pickPad: setPadKey,
     overridden,
     needsReason,
     blockedReason,
@@ -507,10 +514,15 @@ export const PopShipmentDetail = ({
   const { request, views } = form;
   const [tab, setTab] = useState<'lots' | 'results'>('lots');
   const requestId = request?.inspectionRequestId ?? null;
-  const [entrySeg, setEntrySeg] = useState<'match' | 'items'>('match');
+  const [entrySeg, setEntrySegState] = useState<'match' | 'items'>('match');
+  const pickPad = form.pickPad;
+  const setEntrySeg = (next: 'match' | 'items'): void => {
+    setEntrySegState(next);
+    if (next !== 'items') pickPad(null);
+  };
   useEffect(() => {
     setTab('lots');
-    setEntrySeg('match');
+    setEntrySegState('match');
   }, [requestId]);
   const hasResults = form.results.length > 0;
   useEffect(() => {
@@ -522,9 +534,10 @@ export const PopShipmentDetail = ({
       savedRuleCode === 'MATCHED_LOT_REQUIRED' ||
       savedRuleCode === 'REINSPECTION_REASON_REQUIRED'
     ) {
-      setEntrySeg('match');
+      setEntrySegState('match');
+      pickPad(null);
     }
-  }, [savedRuleCode]);
+  }, [savedRuleCode, pickPad]);
   const lotsFit = useFitPage(views?.active ?? [], false, requestId);
   const resultsFit = useFitPage(
     [...form.results].sort((a, b) => a.seqNo - b.seqNo),
@@ -770,6 +783,8 @@ export const PopShipmentDetail = ({
               locked={form.save.isSaving}
               page={itemsFit.items}
               fitRef={itemsFit.fitRef}
+              padKey={form.padKey}
+              onPadPick={form.pickPad}
             />
           ) : (
             <div className="pop-oqc-entry">
@@ -1036,16 +1051,26 @@ const PopMeasurements = ({
   locked,
   page,
   fitRef,
+  padKey,
+  onPadPick,
 }: {
   form: ShipmentMeasurements;
   locked: boolean;
   page: ShipmentMeasurements['rows'];
   fitRef: PuFitRef;
+  padKey: string | null;
+  onPadPick: (key: string) => void;
 }) => {
   if (form.rows.length > 0) {
     return (
       <div ref={fitRef} className="pu-fit pop-oqc-items">
-        <ShipmentMeasurementSection form={form} locked={locked} visibleRows={page} />
+        <ShipmentMeasurementSection
+          form={form}
+          locked={locked}
+          visibleRows={page}
+          targetKey={padKey}
+          onValueFocus={onPadPick}
+        />
       </div>
     );
   }

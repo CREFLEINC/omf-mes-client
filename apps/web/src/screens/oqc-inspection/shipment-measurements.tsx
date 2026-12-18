@@ -99,10 +99,14 @@ export const ShipmentMeasurementSection = ({
   form,
   locked,
   visibleRows,
+  onValueFocus,
+  targetKey,
 }: {
   form: ShipmentMeasurements;
   locked: boolean;
   visibleRows?: ShipmentMeasurements['rows'];
+  onValueFocus?: (key: string) => void;
+  targetKey?: string | null;
 }) => {
   const uoms = useUomLookup();
   if (!form.hasPlan) return null;
@@ -120,6 +124,8 @@ export const ShipmentMeasurementSection = ({
         isLoading={form.isLoading}
         isLocked={locked}
         visibleRows={visibleRows}
+        onValueFocus={onValueFocus}
+        targetKey={targetKey}
       />
     </div>
   );

@@ -63,6 +63,7 @@ import {
   PopLotScan,
   usePopLotOqc,
 } from './lot-oqc';
+import { PopOqcPad } from './pad';
 import { isUnjudgeable, PopQueueList } from './queue-list';
 import { PopRequestBand } from './request-summary';
 import { PopSerialDialog, PopSerialSummary } from './serial-step';
@@ -599,6 +600,13 @@ export const PopOqcInspectionScreen = () => {
   );
 
   const lotMode = lot.active && selectedId === null;
+  const formPad = lotMode
+    ? lot.open
+      ? { target: lot.padTarget, disabled: lot.busy }
+      : null
+    : isNewFlow && shipmentForm.padOpen
+      ? { target: shipmentForm.padTarget, disabled: shipmentForm.save.isSaving }
+      : null;
 
   return (
     <PuScreen
@@ -613,7 +621,7 @@ export const PopOqcInspectionScreen = () => {
         )
       }
     >
-      <PuCols variant={showKeypad ? 'lk' : 'list'}>
+      <PuCols variant={showKeypad || formPad !== null ? 'lk' : 'list'}>
         <PuStack className="oqc-left">
           <PopLotScan form={lot} disabled={save.isSaving} />
           <PuSection
@@ -705,6 +713,8 @@ export const PopOqcInspectionScreen = () => {
             {workBody}
           </PuSection>
         )}
+
+        {formPad !== null && <PopOqcPad target={formPad.target} disabled={formPad.disabled} />}
 
         {showKeypad && (
           <PuSection title={t.result.keypadTitle}>
