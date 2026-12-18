@@ -142,6 +142,22 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     expect(last?.url.searchParams.get('inspectionTypeCode')).toBe('PQC');
   });
 
+  it('XRF 필터는 접기 안에 기본 해제로 있고 체크·조건 해제가 서버 조회에 반영된다', async () => {
+    const { requests, user } = renderScreen([planListRoute()]);
+    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
+    const checkbox = screen.getByLabelText(t.filters.hasXrf);
+    expect(checkbox).not.toBeChecked();
+    expect(checkbox).not.toBeVisible();
+    expect(planRequests(requests)[0]?.url.searchParams.has('hasXrf')).toBe(false);
+    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+    expect(checkbox).toBeVisible();
+    await user.click(checkbox);
+    await waitFor(() => expect(planRequests(requests).at(-1)?.url.searchParams.get('hasXrf')).toBe('true'));
+    await user.click(screen.getByRole('button', { name: messages.common.filterMore.close }));
+    await user.click(screen.getByRole('button', { name: t.filters.chipRemoveXrf }));
+    await waitFor(() => expect(planRequests(requests).at(-1)?.url.searchParams.has('hasXrf')).toBe(false));
+  });
+
   it('미사용 포함이 꺼져 있으면 includeInactive를 싣지 않는다', async () => {
     const { requests } = renderScreen([planListRoute()]);
     await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });

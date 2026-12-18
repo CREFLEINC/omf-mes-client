@@ -1,5 +1,6 @@
+import { WebItemTable } from './web-item-table';
 import { messages } from '@omf-mes/i18n';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
@@ -147,4 +148,16 @@ describe('PqcWebSteps 자동 판정 옆 「불량 항목」 (#504)', () => {
       screen.getByText(messages.partsIqcInspection.verdict.defectItems(1)),
     ).toBeInTheDocument();
   });
+});
+
+
+it('공정·출하 검사 표에서도 엑셀 여러 행의 값을 한 번에 전달한다', () => {
+  let pasted: MeasurementDrafts = {};
+  render(<WebItemTable rows={[{ ...row('a', 1, 1, '외경'), dataTypeCode: 'NUMERIC' }, { ...row('b', 2, 1, '내경'), dataTypeCode: 'NUMERIC' }]}
+    drafts={{}} onValueChange={() => undefined} onJudgmentChange={() => undefined}
+    onPasteDrafts={(next) => { pasted = next; }} judgmentOptions={[]} uomCodeOf={() => null}
+    isLoading={false} isLocked={false} />);
+  fireEvent.paste(screen.getByRole('textbox', { name: t.items.valueLabel('외경', 1) }), { clipboardData: { getData: () => '1\n2\n' } });
+  expect(pasted['a']?.value).toBe('1');
+  expect(pasted['b']?.value).toBe('2');
 });

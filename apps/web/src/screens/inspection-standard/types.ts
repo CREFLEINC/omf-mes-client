@@ -8,6 +8,7 @@ export type InspectionItemSpec = components['schemas']['InspectionItemSpec'];
 export type PageMeta = components['schemas']['PageMeta'];
 
 export interface PlanFilters {
+  hasXrf?: boolean;
   q: string;
   inspectionTypeCode: string;
   itemId: string;

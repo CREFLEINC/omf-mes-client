@@ -1,6 +1,13 @@
 import type { ItemJudgment } from './judgment';
 import { xrfKeyOf, type XrfForm } from './xrf';
 
+export interface MeasurementEdit { itemId: number; sample: number | null; text: string }
+
+export const withMeasurementEdits = (form: PartsIqcForm, edits: readonly MeasurementEdit[]): PartsIqcForm =>
+  edits.reduce((next, edit) => edit.sample === null
+    ? { ...next, texts: { ...next.texts, [edit.itemId]: edit.text } }
+    : withValue(next, edit.itemId, edit.sample, edit.text), form);
+
 export interface PartsIqcForm {
   inspectedAt: string;
   values: Record<number, string[]>;

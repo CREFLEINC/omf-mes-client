@@ -1,3 +1,4 @@
+import { PlanUpdateNotice } from './plan-update-notice';
 import {
   AlertBanner,
   Button,
@@ -84,6 +85,7 @@ import {
   startHistory,
   stepTarget,
   withValue,
+  withMeasurementEdits,
   type FormSnapshot,
   type PartsIqcForm,
 } from './form-state';
@@ -170,6 +172,8 @@ export const InspectionDetail = ({
   const drawings = useDrawings(versionId);
   const [skippedPlanOpen, setSkippedPlanOpen] = useState(false);
   const [inboundPlanOpen, setInboundPlanOpen] = useState(false);
+  const [formDirty, setFormDirty] = useState(false);
+  useEffect(() => setFormDirty(false), [inspectionRequestId]);
   const inbound = useInboundInfo(inspectionRequestId);
   const defectCodes = useDefectCodes(true);
   const items = useItemNames([detail.data?.itemId]);
@@ -236,7 +240,7 @@ export const InspectionDetail = ({
     }
     return (
       <InspectionForm
-        key={formKey}
+        key={`${formKey}/${String(versionId)}`}
         request={detail.data}
         version={version.data ?? null}
         specs={sortedSpecs()}
@@ -256,7 +260,7 @@ export const InspectionDetail = ({
         inspector={session?.worker ?? null}
         appUserId={session?.userId ?? null}
         draft={draft}
-        onDirtyChange={formDirtyChange}
+        onDirtyChange={(dirty) => { setFormDirty(dirty); formDirtyChange(dirty); }}
         drawer={drawer}
         oa={oaOf(detail.data)}
       />
@@ -274,6 +278,7 @@ export const InspectionDetail = ({
     );
     return (
       <>
+        <PlanUpdateNotice requestId={inspectionRequestId} dirty={formDirty} enabled={['REQUESTED', 'IN_PROGRESS'].includes(detail.data.statusCode)} />
         <InboundDetail
           inspectionRequestId={inspectionRequestId}
           itemParts={items.partsOf(detail.data.itemId)}
@@ -746,8 +751,10 @@ const InspectionForm = (props: FormProps) => {
   const onDrawerJudgment = props.drawer.onJudgmentChange;
   useEffect(() => onDrawerJudgment(overall), [overall, onDrawerJudgment]);
 
-  const { onDirtyChange } = props;
-  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+  const dirtyCallback = useRef(props.onDirtyChange);
+  dirtyCallback.current = props.onDirtyChange;
+  useEffect(() => { dirtyCallback.current(dirty); }, [dirty]);
+  useEffect(() => () => dirtyCallback.current(false), []);
 
   const clearForm = (): void => {
     const cleared = emptyForm(form.inspectedAt);
@@ -806,6 +813,7 @@ const InspectionForm = (props: FormProps) => {
           versionAcceptance={versionAcceptance}
           judgments={form.checks}
           disabled={submit.isSaving}
+          onPasteValues={(edits) => change(withMeasurementEdits(form, edits))}
           onChange={(itemId, index, text) => change(withValue(form, itemId, index, text))}
           onJudge={(itemId, judgment) =>
             change({ ...form, checks: { ...form.checks, [itemId]: judgment } })

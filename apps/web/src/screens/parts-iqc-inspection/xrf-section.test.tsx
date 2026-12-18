@@ -1,3 +1,4 @@
+import { dragInspectionCells } from '../../test/inspection-grid-pointer';
 import { messages } from '@omf-mes/i18n';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -120,4 +121,53 @@ describe('XrfSection', () => {
       expect(within(pin).getByRole('button', { name: t.reportUpload })).toBeEnabled();
     });
   });
+});
+
+
+describe('XRF 키보드 이동', () => {
+  it('방향키와 Enter 로 다음 원소·다음 부위로 이동하고 ND 입력칸은 건너뛴다', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    const cr = screen.getByRole('textbox', { name: t.cell(pinTitle, 'Cr') });
+    const cd = screen.getByRole('textbox', { name: t.cell(pinTitle, 'Cd') });
+    const cl = screen.getByRole('textbox', { name: t.cell('RoHS XRF ② 몸체', 'Cl') });
+    await user.click(cr);
+    await user.keyboard('{ArrowDown}');
+    expect(cd).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(cl).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(cl).toHaveFocus();
+    await user.keyboard('{ArrowUp}');
+    expect(cd).toHaveFocus();
+    await user.click(screen.getByRole('button', { name: t.ndLabel(pinTitle, 'Cd') }));
+    expect(cd).toBeDisabled();
+    await user.click(cr);
+    await user.keyboard('{Enter}');
+    expect(cl).toHaveFocus();
+  });
+});
+
+
+it('XRF 에 엑셀 여러 행을 붙여넣으면 다음 부위까지 반영하고 ND 도 판정한다', () => {
+  render(<Harness />);
+  const cr = screen.getByRole('textbox', { name: t.cell(pinTitle, 'Cr') });
+  fireEvent.paste(cr, { clipboardData: { getData: () => '10\r\nND\r\n20\r\n' } });
+  expect(cr).toHaveValue('10');
+  expect(screen.getByRole('textbox', { name: t.cell(pinTitle, 'Cd') })).toHaveValue('ND');
+  expect(screen.getByRole('textbox', { name: t.cell('RoHS XRF ② 몸체', 'Cl') })).toHaveValue('20');
+});
+
+
+it('XRF 입력칸을 드래그하고 바로 입력하면 선택한 셀에만 적용한다', () => {
+  render(<Harness />);
+  const cr = screen.getByRole('textbox', { name: t.cell(pinTitle, 'Cr') });
+  const cd = screen.getByRole('textbox', { name: t.cell(pinTitle, 'Cd') });
+  dragInspectionCells(cr, cd);
+  fireEvent.change(cr, { target: { value: 'ND' } });
+  expect(cr).toHaveValue('ND');
+  expect(cd).toHaveValue('ND');
+  expect(screen.getByRole('textbox', { name: t.cell('RoHS XRF ② 몸체', 'Cl') })).toHaveValue('');
+  expect(screen.queryByRole('checkbox')).toBeNull();
+  expect(screen.queryByRole('textbox', { name: '일괄 입력값' })).toBeNull();
 });

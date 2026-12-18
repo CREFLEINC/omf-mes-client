@@ -130,6 +130,8 @@ export const inspectionStandard = {
     discarded: '버전 작성을 취소했습니다.',
   },
   filters: {
+    hasXrf: 'XRF 포함',
+    chipRemoveXrf: 'XRF 조건 제거',
     versionStatus: '상태 선택',
     versionStatusAll: '전체',
     versionStatuses: { draft: '작성중', confirmed: '확정', obsolete: '사용 중지' },

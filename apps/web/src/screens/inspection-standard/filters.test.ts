@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   hasAnyFilter,
+  clearFilter,
   readFilters,
   readPage,
   toFilterChips,
@@ -14,6 +15,7 @@ const params = (search: string): URLSearchParams => new URLSearchParams(search);
 describe('readFilters', () => {
   it('없는 조건은 빈 값으로 읽는다', () => {
     expect(readFilters(params(''))).toEqual({
+      hasXrf: false,
       q: '',
       inspectionTypeCode: '',
       itemId: '',
@@ -25,6 +27,7 @@ describe('readFilters', () => {
 
   it('주소의 조건을 그대로 읽는다', () => {
     expect(readFilters(params('q=SYN&type=IQC&inactive=1'))).toEqual({
+      hasXrf: false,
       q: 'SYN',
       inspectionTypeCode: 'IQC',
       itemId: '',
@@ -316,4 +319,17 @@ describe('hasAnyFilter', () => {
       }),
     ).toBe(true);
   });
+});
+
+
+it('XRF 조건은 주소·조회에 유지되고 조건 해제 시 boolean false 로 돌아간다', () => {
+  const selected = readFilters(params('xrf=1'));
+  expect(selected.hasXrf).toBe(true);
+  expect(toSearchParams(selected, 1).get('xrf')).toBe('1');
+  expect(toListQuery(selected, 1)).toMatchObject({ hasXrf: true });
+  expect(hasAnyFilter(selected)).toBe(true);
+  expect(toFilterChips(selected).some((chip) => chip.key === 'hasXrf')).toBe(true);
+  const cleared = clearFilter(selected, 'hasXrf');
+  expect(cleared.hasXrf).toBe(false);
+  expect(toListQuery(cleared, 1)).not.toHaveProperty('hasXrf');
 });

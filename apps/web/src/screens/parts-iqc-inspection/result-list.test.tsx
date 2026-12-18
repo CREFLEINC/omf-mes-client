@@ -342,6 +342,7 @@ describe('W-01-01 새 흐름 결과 목록', () => {
 
   it('US3-6 이력 유형은 공통코드 INSPECTION_REQUEST_EVENT_TYPE 값 그대로 — 열 값과 서버가 첫 줄로 싣는 REQUESTED(G2 L1) 모두 이름이 있다', () => {
     const codes = [
+      'PLAN_VERSION_UPDATED',
       'REQUESTED',
       'RESULT_ADDED',
       'RESULT_UPDATED',

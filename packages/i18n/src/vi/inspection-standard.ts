@@ -143,6 +143,8 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     discarded: 'Đã hủy phiên bản đang soạn.',
   },
   filters: {
+    hasXrf: 'Có XRF',
+    chipRemoveXrf: 'Bỏ điều kiện XRF',
     versionStatus: 'Chọn trạng thái',
     versionStatusAll: 'Tất cả',
     versionStatuses: { draft: 'Đang soạn', confirmed: 'Đã xác nhận', obsolete: 'Ngừng dùng' },

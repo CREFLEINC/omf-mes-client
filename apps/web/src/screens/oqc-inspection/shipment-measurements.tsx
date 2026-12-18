@@ -63,6 +63,7 @@ export const useShipmentMeasurements = ({
     rows,
     xrfPartCount: xrfParts.length,
     drafts,
+    pasteDrafts: (next: MeasurementDrafts) => setDrafts(next),
     judgmentOptions,
     isLoading: specs.isLoading,
     loadError: specs.isError ? specs.error : null,
@@ -120,6 +121,7 @@ export const ShipmentMeasurementSection = ({
         rows={form.rows}
         drafts={form.drafts}
         onValueChange={form.changeValue}
+        onPasteDrafts={form.pasteDrafts}
         onJudgmentChange={form.changeJudgment}
         judgmentOptions={form.judgmentOptions}
         uomCodeOf={(uomId) => uoms.codeOf(uomId ?? undefined)}
