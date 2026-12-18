@@ -39742,7 +39742,7 @@ export interface paths {
           successorOfWorkOrderId?: number;
           /** @description 공정으로 거른다. 진행현황 조회의 「공정」 필터가 이 축으로 선다 — 선택 목록은 GET /mdm/processes 의 processId·processName 이다. work_order 에 직접 컬럼이 아니라 routingOperationId → routing_operation.process_id 1단 조인이므로 잇는 것은 서버 몫이다(같은 목록의 productionOrderId 도 같은 방식이다). ⛔ 응답의 routingOperationId 를 화면이 거르는 것으로는 성립하지 않는다 — 목록이 쪽 단위라 쪽 안에서만 걸러진다 */
           processId?: number;
-          /** @description 공장으로 거른다 — 생산계획의 P/O 공장, 계획이 없으면 생산라인의 공장. 목록·쪽·요약 집계에 모두 적용한다 */
+          /** @description W/O 의 공장으로 거른다 — 생산라인이 있으면 라인의 공장, 없으면 계획의 ERP W/O 공장이다(단말 목록의 공장 범위와 같은 기준). 쪽 수·요약(withSummary)·달성률 정렬도 같은 조건이다. 없는 공장이면 빈 목록이고, 주지 않으면 모든 공장을 낸다. 라인도 계획도 없는 W/O 는 공장을 알 수 없어 빠진다. W/O 진행현황 조회의 사업부 전환(사용자 결정 2026-12-18 · omf-mes-client#2436) */
           plantId?: number;
           productionLineId?: number;
           /** @description 계획 설비 또는 EQUIPMENT 추가 자원 배정으로 거른다. POP 작업 시작 화면(P-02-01 §4 ②)의 기본 목록 「이 설비 · 배포됨」이 이 축으로 선다 — 응답의 plannedEquipmentId 를 클라이언트가 거르는 것으로는 성립하지 않는다(목록이 페이지 단위라 페이지 안에서만 걸러진다). 저장 자리가 실재하므로 필터를 둔다(공유계약 L-11 의 반대쪽). 근거: P-02-01 §4·§5-5 · omf-mes#247 */
