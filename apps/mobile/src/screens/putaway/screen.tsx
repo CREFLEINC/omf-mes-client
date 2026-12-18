@@ -504,7 +504,7 @@ export const PutawayScreen = () => {
         size={20}
         className="putaway__done-icon"
       />
-      <span className="putaway__scanned">
+      <span data-full-lot={each.lotNo} className="putaway__scanned">
         {t.done.row(each.lotNo, each.locationCode, each.qty)}
         {each.note === null || each.mode !== undefined ? null : (
           <span className="putaway__moved-note">{each.note}</span>
@@ -657,7 +657,7 @@ export const PutawayScreen = () => {
                 </Button>
               }
             >
-              <span className="putaway__scanned">{lookup.lotNo}</span>
+              <span data-full-lot={lookup.lotNo} className="putaway__scanned">{lookup.lotNo}</span>
             </AlertBanner>
           ) : null}
 
@@ -799,7 +799,7 @@ export const PutawayScreen = () => {
                 </span>
                 {t.lotScan.legend}
               </h2>
-              <AlertBanner className={verdictClass(false)} variant="success" title={scannedLot}>
+              <AlertBanner className={verdictClass(false)} variant="success" title={<span data-full-lot={scannedLot}>{scannedLot}</span>}>
                 {t.lotScan.fromList}
               </AlertBanner>
             </section>
@@ -956,7 +956,7 @@ export const PutawayScreen = () => {
                 <AlertBanner
                   className={verdictClass(true)}
                   variant="success"
-                  title={scannedLot}
+                  title={<span data-full-lot={scannedLot}>{scannedLot}</span>}
                   action={
                     <Button
                       variant="outlined"
@@ -972,7 +972,7 @@ export const PutawayScreen = () => {
                   {t.lot.matched}
                 </AlertBanner>
               ) : (
-                <AlertBanner className={verdictClass(false)} variant="error" title={scannedLot}>
+                <AlertBanner className={verdictClass(false)} variant="error" title={<span data-full-lot={scannedLot}>{scannedLot}</span>}>
                   {t.lot.mismatch}
                 </AlertBanner>
               )}

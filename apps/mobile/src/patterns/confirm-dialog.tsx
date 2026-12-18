@@ -6,7 +6,7 @@ import './confirm-dialog.css';
 
 export interface ConfirmDialogProps {
   open: boolean;
-  title: string;
+  title: ReactNode;
   children?: ReactNode;
   cancelLabel: string;
   proceedLabel: string;

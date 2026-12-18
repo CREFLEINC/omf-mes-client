@@ -58,7 +58,7 @@ export const ArriveLots = ({ lines, itemOf, lotNoOf, uomOf, checked }: ArriveLot
                     <span className="transfer-tally__code">
                       <span className="transfer-tally__code-text">{item.itemCode}</span>
                       {lotNo === null ? null : (
-                        <span className="transfer-tally__lot">{lotTailOf(lotNo)}</span>
+                        <span data-full-lot={lotNo} className="transfer-tally__lot">{lotTailOf(lotNo)}</span>
                       )}
                     </span>
                     <FitName

@@ -73,7 +73,7 @@ export const ItemLots = ({
             {lots.map((lot, index) => (
               <tr key={lot.lotId}>
                 <td className="item-lots__no">{index + 1}</td>
-                <td className="lot-table__no">{shortNos.get(lot.lotNo) ?? lot.lotNo}</td>
+                <td data-full-lot={lot.lotNo} className="lot-table__no">{shortNos.get(lot.lotNo) ?? lot.lotNo}</td>
                 <td>
                   {qtyNumber(lot.lotQty)}
                   <small className="item-lots__uom">{detail.uomCode}</small>
@@ -91,7 +91,7 @@ export const ItemLots = ({
                       onEditSupplierLot(lot);
                     }}
                   >
-                    <span className="item-lots__supplier-text">
+                    <span data-full-lot={lot.supplierLotNo} className="item-lots__supplier-text">
                       {lot.supplierLotNo ?? t.lots.noSupplierLot}
                     </span>
                     {editable ? <Icon name="edit" size={14} /> : null}

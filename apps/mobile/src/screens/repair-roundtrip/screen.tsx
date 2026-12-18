@@ -244,7 +244,7 @@ export const RepairRoundtripScreen = () => {
   const defectCard = (record: DefectRecord) => (
     <Card bordered>
       <Card.Body className="card-body repair__card">
-        <strong>{lot.data?.lotNo}</strong>
+        <strong data-full-lot={lot.data?.lotNo}>{lot.data?.lotNo}</strong>
         <p className="repair__note">{item.data?.itemCode ?? ''}</p>
         <p>{t.defect.qty(String(record.defectQty), uomLabelOf(uoms.data, record.uomId))}</p>
         {codeLabel(defectCodes, record) === '' ? null : <p>{codeLabel(defectCodes, record)}</p>}
@@ -393,7 +393,7 @@ export const RepairRoundtripScreen = () => {
         <>
           <Card bordered>
             <Card.Body className="card-body repair__card">
-              <strong>{lot.data?.lotNo}</strong>
+              <strong data-full-lot={lot.data?.lotNo}>{lot.data?.lotNo}</strong>
               <p>{`${String(execution.repairQty)} ${uomLabelOf(uoms.data, execution.uomId)}`}</p>
               <p className="repair__note">{t.dispatch.alreadyAt(stamp(execution.startedAt))}</p>
             </Card.Body>

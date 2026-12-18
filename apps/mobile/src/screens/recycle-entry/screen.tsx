@@ -157,7 +157,7 @@ export const RecycleEntryScreen = () => {
       <div className="recycle">
         {outcome === 'sent' ? (
           <AlertBanner variant="success" title={t.sent.title}>
-            {lotNo === null ? null : <p>{t.sent.lotNo(lotNo)}</p>}
+            {lotNo === null ? null : <p data-full-lot={lotNo}>{t.sent.lotNo(lotNo)}</p>}
           </AlertBanner>
         ) : null}
         {outcome === 'queued' ? (

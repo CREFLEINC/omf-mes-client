@@ -83,7 +83,7 @@ export const ReceiptLines = ({
                       lines={1}
                       whole
                     />
-                    <span className="receipt-lines__lot">{lotNo}</span>
+                    <span data-full-lot={lotNo} className="receipt-lines__lot">{lotNo}</span>
                   </button>
                   {problem === null ? null : (
                     <p className="receipt-lines__note receipt-lines__note--error" role="alert">

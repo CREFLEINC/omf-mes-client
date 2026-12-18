@@ -325,7 +325,7 @@ export const MaterialLocationScreen = () => {
             <p className="material-location__lot">
               <Icon name="qr_code_2" size={16} />
               <span className="material-location__hidden">{t.head.lotNo}</span>
-              <FitName text={found.lotNo} min={9} lines={1} whole plain />
+              <FitName lotNo={found.lotNo} text={found.lotNo} min={9} lines={1} whole plain />
             </p>
           </TaskHeader>
           {lifecycleNotice === null ? null : (

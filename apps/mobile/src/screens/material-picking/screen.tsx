@@ -564,8 +564,8 @@ export const MaterialPickingScreen = () => {
                       <strong>{each.itemCode}</strong>
                       <strong>{each.qty}</strong>
                     </p>
-                    <span className="picking-out__split-from">{each.splitFromLotNo}</span>
-                    <span className="picking-out__split-to">{each.lotNo}</span>
+                    <span data-full-lot={each.splitFromLotNo} className="picking-out__split-from">{each.splitFromLotNo}</span>
+                    <span data-full-lot={each.lotNo} className="picking-out__split-to">{each.lotNo}</span>
                   </div>
                 ))}
               </div>
@@ -958,7 +958,7 @@ export const MaterialPickingScreen = () => {
             ),
           )}
           {!matched ? (
-            <p className="pick-card__lot">{line.lotNo ?? ''}</p>
+            <p data-full-lot={line.lotNo} className="pick-card__lot">{line.lotNo ?? ''}</p>
           ) : (
             <>
               {packageUnit === null ? null : (

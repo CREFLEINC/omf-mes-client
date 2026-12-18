@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 
 import { loadLocaleChoice } from '../patterns/locale-choice';
+import { LotHint } from '../patterns/lot-hint';
 import { loadServerAddress } from '../patterns/server-address';
 import { createAppApiClient } from './api';
 import { AppProviders } from './providers';
@@ -28,6 +29,7 @@ const apiClient = createAppApiClient(await loadServerAddress());
 createRoot(container).render(
   <StrictMode>
     <AppProviders apiClient={apiClient}>
+      <LotHint />
       <RouterProvider router={appRouter} />
     </AppProviders>
   </StrictMode>,

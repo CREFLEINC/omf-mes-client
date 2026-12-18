@@ -254,13 +254,13 @@ const NoticeView = ({ notice }: { notice: Notice }) => {
     case 'wrong':
       return (
         <AlertBanner variant="error" title={n.wrongTitle}>
-          {n.wrong(notice.lotNo)}
+          <span data-full-lot={notice.lotNo}>{n.wrong(notice.lotNo)}</span>
         </AlertBanner>
       );
     case 'none':
       return (
         <AlertBanner variant="error" title={n.noneTitle}>
-          {n.none(notice.lotNo)}
+          <span data-full-lot={notice.lotNo}>{n.none(notice.lotNo)}</span>
         </AlertBanner>
       );
     case 'offline':
@@ -333,7 +333,7 @@ const PairTable = ({
                 </td>
                 <td>{label}</td>
                 <td className="split-confirm__no">
-                  <FitName text={lot.lotNo} min={9} lines={1} whole plain />
+                  <FitName lotNo={lot.lotNo} text={lot.lotNo} min={9} lines={1} whole plain />
                 </td>
                 <td className="split-confirm__num">{qtyText(lot.qty, uom)}</td>
               </tr>

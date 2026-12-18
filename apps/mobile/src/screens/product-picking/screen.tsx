@@ -519,7 +519,7 @@ export const ProductPickingScreen = () => {
       />
 
       <div role="status" className="picking__status">
-        {pick.isPending ? <p>{t.scan.pending(pick.variables.lotNo)}</p> : null}
+        {pick.isPending ? <p data-full-lot={pick.variables.lotNo}>{t.scan.pending(pick.variables.lotNo)}</p> : null}
         {notice === null ? null : (
           <PickResult
             notice={notice}
@@ -603,7 +603,7 @@ export const ProductPickingScreen = () => {
       {replaceTarget === null ? null : (
         <ConfirmDialog
           open
-          title={t.replace.confirmTitle(replaceTarget.lot.lotNo)}
+          title={<span data-full-lot={replaceTarget.lot.lotNo}>{t.replace.confirmTitle(replaceTarget.lot.lotNo)}</span>}
           cancelLabel={t.replace.cancel}
           proceedLabel={t.replace.proceed}
           onCancel={() => {

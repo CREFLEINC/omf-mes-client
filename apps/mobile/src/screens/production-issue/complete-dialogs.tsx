@@ -154,7 +154,7 @@ export const UnpickedSheet = ({
                     className="pissue__lot"
                   >
                     <span className="pissue__lot-main">
-                      <span className="pissue__lotno">{lot.lotNo}</span>
+                      <span data-full-lot={lot.lotNo} className="pissue__lotno">{lot.lotNo}</span>
                       <span className="pissue__muted">{lot.locationCode}</span>
                     </span>
                     <span className="pissue__qty">{qtyText(lot.qty, lot.uomCode)}</span>
@@ -166,7 +166,7 @@ export const UnpickedSheet = ({
         );
       })}
       {dropped.map((lotNo) => (
-        <p key={lotNo} className="pissue__muted">
+        <p key={lotNo} data-full-lot={lotNo} className="pissue__muted">
           {t.dropped(lotNo)}
         </p>
       ))}
@@ -215,7 +215,7 @@ export const PickedSheet = ({
         </p>
       ))}
       {dropped.map((lotNo) => (
-        <p key={lotNo} className="pissue__muted">
+        <p key={lotNo} data-full-lot={lotNo} className="pissue__muted">
           {t.dropped(lotNo)}
         </p>
       ))}
@@ -297,7 +297,7 @@ export const HeldSheet = ({ blockers, onClose }: { blockers: Blocker[]; onClose:
         {blockers
           .filter((each) => each.code === 'LOT_HELD')
           .map((each) => (
-            <span key={each.lotNo ?? ''} className="pissue__block">
+            <span key={each.lotNo ?? ''} data-full-lot={each.lotNo} className="pissue__block">
               {t.heldLot(each.lotNo ?? '', reasonOf(each.reasonCode))}
             </span>
           ))}

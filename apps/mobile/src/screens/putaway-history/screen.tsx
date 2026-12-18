@@ -123,7 +123,7 @@ const RecordSheet = ({ record, onClose }: { record: PutawayRecord; onClose: () =
         <dt>{s.itemName}</dt>
         <dd>{record.item.itemName}</dd>
         <dt>{s.lot}</dt>
-        <dd className="putaway-history__lot">{record.lot.lotNo}</dd>
+        <dd data-full-lot={record.lot.lotNo} className="putaway-history__lot">{record.lot.lotNo}</dd>
         <dt>{s.location}</dt>
         <dd>
           <span className="sheet-facts__code">{record.location.locationCode}</span>

@@ -47,7 +47,7 @@ export const CodeSheet = ({
       <AlertBanner variant="warning" title={t.qr.blockedTitle}>
         <ul className="picking__blockers">
           {request.completionBlockers.map((blocker) => (
-            <li key={`${blocker.code}-${String(blocker.lineNo)}-${String(blocker.lotNo)}`}>
+            <li data-full-lot={blocker.lotNo} key={`${blocker.code}-${String(blocker.lineNo)}-${String(blocker.lotNo)}`}>
               {blockerText(blocker)}
             </li>
           ))}
