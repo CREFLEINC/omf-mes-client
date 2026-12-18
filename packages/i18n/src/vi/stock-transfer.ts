@@ -153,6 +153,7 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
     scanPrompt: 'Quét lần lượt tất cả nhãn LOT vật tư đã đến',
     notInTransfer: 'LOT này không thuộc lần chuyển này',
     needAll: (left: number) => `Còn ${String(left)} LOT chưa xác nhận`,
+    needLocation: 'Hãy quét mã QR của vị trí đến',
   },
   summary: {
     count: (count: number) => `${String(count)} LOT`,
