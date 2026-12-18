@@ -473,6 +473,27 @@ textarea.pu-input {
   color: var(--pu-text-3);
 }
 
+.pu-scan-clear {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  margin: 0 -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pu-text-3);
+  cursor: pointer;
+}
+
+.pu-scan-clear:active {
+  background: var(--pu-line-2);
+  color: var(--pu-text);
+}
+
 .pu-scan .ready {
   font-size: 12px;
   color: var(--pu-primary);

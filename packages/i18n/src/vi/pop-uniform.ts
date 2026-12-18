@@ -7,6 +7,7 @@ export const popUniform: Translated<typeof ko.popUniform> = {
     done: 'Đã quét',
     manual: 'Nhập tay',
     search: 'Tìm',
+    clear: 'Xóa giá trị quét',
     manualTitle: (label: string): string => `Nhập ${label}`,
     manualPlaceholder: (label: string): string => `Hãy nhập ${label}`,
   },

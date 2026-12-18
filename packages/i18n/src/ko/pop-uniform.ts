@@ -9,6 +9,7 @@ export const popUniform = {
     done: '스캔 완료',
     manual: '직접 입력',
     search: '검색',
+    clear: '스캔 값 지우기',
     manualTitle: (label: string): string => `${label} 입력`,
     manualPlaceholder: (label: string): string =>
       `${label}${finalOf(label) === 0 ? '를' : '을'} 입력하세요`,
