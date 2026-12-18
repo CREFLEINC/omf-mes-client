@@ -40,6 +40,7 @@ export const workOrderProgress = {
       itemId: '품목',
       itemCode: '품목코드',
       itemName: '품목명',
+      itemSpec: '모델명',
       process: '공정',
       shift: '교대',
       orderQty: '지시',

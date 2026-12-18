@@ -43,6 +43,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
       itemId: 'Mặt hàng',
       itemCode: 'Mã mặt hàng',
       itemName: 'Tên mặt hàng',
+      itemSpec: 'Model',
       process: 'Công đoạn',
       shift: 'Ca',
       orderQty: 'Lệnh',

@@ -127,6 +127,29 @@ describe('WorkOrderTable', () => {
     expect(within(region).getByText('10')).not.toHaveClass('work-order-progress-zero');
   });
 
+  describe('모델명', () => {
+    it('품목명 자리에 ERP 규격을 보인다', () => {
+      const { region } = renderTable({
+        itemSpec: (id) => (id === '5001' ? 'TA5610 EU,BLACK' : null),
+      });
+      const headers = within(region).getAllByRole('columnheader').map(headerText);
+
+      expect(headers).not.toContain(t.columns.itemName);
+      expect(headers[headers.indexOf(t.columns.itemCode) + 1]).toBe(t.columns.itemSpec);
+      expect(within(region).getByText('TA5610 EU,BLACK')).toBeInTheDocument();
+    });
+
+    it('규격이 없는 품목은 「—」다', () => {
+      const { region } = renderTable({ itemSpec: () => null });
+      const headers = within(region).getAllByRole('columnheader').map(headerText);
+      const cells = within(within(region).getByRole('row', { name: /SYN-WO-0007/ })).getAllByRole(
+        'cell',
+      );
+
+      expect(cells[headers.indexOf(t.columns.itemSpec)]).toHaveTextContent(t.blank);
+    });
+  });
+
   describe('불량률', () => {
     it('불량 바로 뒤 열에 오른쪽 맞춤으로 보인다', () => {
       const { region } = renderTable();
@@ -312,7 +335,7 @@ describe('WorkOrderTable', () => {
 
     it.each([
       ['품목코드', t.columns.itemCode],
-      ['품목명', t.columns.itemName],
+      ['모델명', t.columns.itemSpec],
       ['지시', t.columns.orderQty],
       ['양품', t.columns.goodQty],
       ['계획 종료', t.columns.plannedEndAt],

@@ -63,10 +63,10 @@ describe('WorkOrderProgressScreen', () => {
       expect(await screen.findByText(/SYN-WO-0007/)).toBeInTheDocument();
     });
 
-    it('⛔ 품목 식별자 대신 이름을 보인다', async () => {
+    it('⛔ 품목 식별자 대신 품목코드를 보인다', async () => {
       renderScreen();
 
-      expect(await screen.findByRole('cell', { name: /합성 품목/ })).toBeInTheDocument();
+      expect(await screen.findByRole('cell', { name: 'SYN-ITEM-0001' })).toBeInTheDocument();
     });
 
     it('상태를 마스터의 표시명으로 보인다', async () => {
@@ -115,13 +115,13 @@ describe('WorkOrderProgressScreen', () => {
         window.localStorage.setItem(ORIENTATION_KEY, 'row');
       });
 
-      it('품목명 · 공정 · 교대 · 양품 · 불량 · 계획 종료 열을 걷는다 — 그 값은 옆 상세 머리 표에 있다', async () => {
+      it('모델명 · 공정 · 교대 · 양품 · 불량 · 계획 종료 열을 걷는다 — 그 값은 옆 상세 머리 표에 있다', async () => {
         renderScreen();
         await screen.findByText(/SYN-WO-0007/);
         const headers = screen.getAllByRole('columnheader').map(headerText);
 
         for (const name of [
-          t.list.columns.itemName,
+          t.list.columns.itemSpec,
           t.list.columns.process,
           t.list.columns.shift,
           t.list.columns.goodQty,
@@ -150,8 +150,9 @@ describe('WorkOrderProgressScreen', () => {
         );
 
         expect(
-          await screen.findByRole('columnheader', { name: t.list.columns.itemName }),
+          await screen.findByRole('columnheader', { name: t.list.columns.itemSpec }),
         ).toBeInTheDocument();
+        expect(await screen.findByText('SYN-MODEL EU,BLACK')).toBeInTheDocument();
       });
     });
   });
