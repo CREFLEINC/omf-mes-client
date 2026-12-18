@@ -5640,10 +5640,6 @@ dialog.routing-history-dialog {
   max-width: 8rem;
 }
 
-.work-order-progress-table .work-order-progress-item-name {
-  max-width: 13rem;
-}
-
 [data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group][data-nav-group]
   main
   .work-order-progress-table

@@ -231,6 +231,7 @@ describe('useProcessLookup', () => {
 describe('useProductionLineLookup', () => {
   it('라인 코드와 이름을 함께 보인다', async () => {
     const { result } = renderHookWithProviders(() => useProductionLineLookup(), {
+      ...WITH_SESSION,
       fetch: stub().fetch,
     });
 

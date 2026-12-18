@@ -127,8 +127,15 @@ const useProductionLinePage = () => {
 
 export const useProductionLineLookup = (): NameLookup => {
   const query = useProductionLinePage();
+  const inCurrentPlant = useCurrentPlantFilter();
 
-  return toLookup(query.data, query.isPending, query.isError);
+  const lookup = toLookup(query.data, query.isPending, query.isError);
+  return {
+    ...lookup,
+    options: (query.data?.entries ?? [])
+      .filter((entry) => inCurrentPlant(entry.plantId))
+      .map(({ value, label, optionLabel }) => ({ value, label: optionLabel ?? label })),
+  };
 };
 
 export const useProductionLinePlants = (): ReadonlyMap<string, number> => {

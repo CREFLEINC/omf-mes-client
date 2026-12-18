@@ -85,7 +85,7 @@ export const WorkOrderTable = ({
     {
       key: 'plannedStartAt',
       header: t.columns.plannedStartAt,
-      width: '128px',
+      width: '116px',
       align: 'center',
       sortable: sortable('plannedStartAt'),
       render: (row) => formatPlantShortDateTime(row.plannedStartAt) ?? row.plannedStartAtText,
@@ -93,14 +93,14 @@ export const WorkOrderTable = ({
     {
       key: 'workOrderNo',
       header: t.columns.workOrderNo,
-      width: '160px',
+      width: '152px',
       sortable: sortable('workOrderNo'),
       render: (row) => row.workOrderNo,
     },
     {
       key: 'productionLine',
       header: t.columns.productionLine,
-      width: '144px',
+      width: '112px',
       render: (row) => {
         if (row.productionLineIdText === null) return t.blank;
 
@@ -113,7 +113,7 @@ export const WorkOrderTable = ({
     {
       key: 'itemId',
       header: t.columns.itemCode,
-      width: '152px',
+      width: '140px',
       render: (row) => splitCodeName(itemLabel(row.itemIdText), t.blank).code,
     },
     {
@@ -129,14 +129,14 @@ export const WorkOrderTable = ({
     {
       key: 'process',
       header: t.columns.process,
-      width: '56px',
+      width: '76px',
       align: 'center',
       render: (row) => row.processText,
     },
     {
       key: 'shift',
       header: t.columns.shift,
-      width: '72px',
+      width: '64px',
       align: 'center',
       render: (row) => (row.shiftIdText == null ? t.blank : shiftLabel(row.shiftIdText)),
     },
@@ -204,7 +204,7 @@ export const WorkOrderTable = ({
     {
       key: 'achievementRate',
       header: t.columns.achievementRate,
-      width: '96px',
+      width: '80px',
       align: 'end',
       sortable: sortable('achievementRate'),
       render: (row) => row.achievementRateText,
@@ -212,7 +212,7 @@ export const WorkOrderTable = ({
     {
       key: 'statusCode',
       header: t.columns.statusCode,
-      width: compact ? '176px' : '136px',
+      width: compact ? '176px' : '104px',
       sortable: sortable('statusCode'),
       render: (row) =>
         compact ? (
@@ -227,7 +227,7 @@ export const WorkOrderTable = ({
     {
       key: 'plannedEndAt',
       header: t.columns.plannedEndAt,
-      width: '128px',
+      width: '116px',
       align: 'center',
       render: (row) => {
         const text = formatPlantShortDateTime(row.plannedEndAt) ?? row.plannedEndAtText;
