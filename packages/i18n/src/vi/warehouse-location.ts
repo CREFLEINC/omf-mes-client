@@ -103,7 +103,7 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     failed: 'Không tạo được tệp Excel. Vui lòng thử lại',
     sheet: 'Location',
     fileName: (warehouseCode: string, stamp: string): string =>
-      `Location_${warehouseCode}_${stamp}.xlsx`,
+      `ViTri_${warehouseCode}_${stamp}.xlsx`,
     headers: {
       warehouseCode: 'Mã kho',
       warehouseName: 'Tên kho',

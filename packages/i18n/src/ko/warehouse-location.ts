@@ -104,7 +104,7 @@ export const warehouseLocation = {
     failed: '엑셀 파일을 만들지 못했습니다. 다시 시도해 주세요',
     sheet: 'Location',
     fileName: (warehouseCode: string, stamp: string): string =>
-      `Location_${warehouseCode}_${stamp}.xlsx`,
+      `위치_${warehouseCode}_${stamp}.xlsx`,
     headers: {
       warehouseCode: '창고 코드',
       warehouseName: '창고명',
