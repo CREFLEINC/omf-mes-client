@@ -1708,12 +1708,12 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     const tree = screen.getByRole('tree', { name: messages.putaway.direct.designatedLabel });
     await waitFor(() =>
       expect(treeLines(tree)).toEqual([
-        '1 WH01원자재창고',
+        '1 원자재창고WH01',
         '2 A구역',
         '3 랙 01',
-        '4 WH01-A01-033단',
-        '1 WH05외부창고',
-        '2 WH05-SYS-WHOLE창고 전체',
+        '4 3단WH01-A01-03',
+        '1 외부창고WH05',
+        '2 창고 전체WH05-SYS-WHOLE',
       ]),
     );
     expect(screen.queryByText(/공장 안 모든 창고/u)).toBeNull();
@@ -1747,7 +1747,7 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     const tree = await screen.findByRole('tree', {
       name: messages.putaway.direct.designatedLabel,
     });
-    await waitFor(() => expect(treeLines(tree)).toEqual(['1 WH01원자재창고', '2 지정 위치 없음']));
+    await waitFor(() => expect(treeLines(tree)).toEqual(['1 원자재창고WH01', '2 지정 위치 없음']));
   });
 
   it('불량 LOT 은 지정 위치가 없어도 이 PDA 창고를 보이지 않고 「지정 위치 없음」', async () => {
