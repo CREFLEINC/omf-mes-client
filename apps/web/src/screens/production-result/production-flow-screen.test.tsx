@@ -1272,6 +1272,110 @@ describe('ProductionFlowScreen', () => {
     ).toHaveLength(0);
   });
 
+  it('다른 라벨을 스캔하면 안내를 남기고 칸을 비워, 이어서 맞는 라벨을 스캔하면 마감한다', async () => {
+    const writes: Request[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes);
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+    const scan = await screen.findByLabelText(t.flow.scan.label);
+    await waitFor(() => expect(scan).toBeEnabled());
+
+    await user.type(scan, 'LOT-OTHER-9{Enter}');
+    expect(scan).toHaveValue('');
+    expect(screen.getByText(t.flow.scan.mismatch(LOT_NO))).toBeInTheDocument();
+
+    await user.type(scan, `${LOT_NO}{Enter}`);
+    await waitFor(() =>
+      expect(writes.filter((write) => pathOf(write).endsWith(':complete'))).toHaveLength(1),
+    );
+  });
+
+  describe('라벨까지 출력한 LOT 을 다시 열 때', () => {
+    const printedIssue: StubRoute = {
+      match: (request) => request.method === 'GET' && pathOf(request) === '/app/document-issues',
+      respond: () =>
+        jsonResponse({
+          items: [
+            {
+              documentIssueLogId: 44001,
+              documentTypeCode: 'PRODUCTION_LOT_LABEL',
+              target: { targetTypeCode: 'LOT', targetId: LOT_ID, displayName: LOT_NO },
+              lotId: LOT_ID,
+              lotNo: LOT_NO,
+              issueSeq: 1,
+              issuedBy: 1001,
+              issuedByName: '합성 작업자',
+              issuedAt: '2026-09-08T09:00:00+09:00',
+              printOutcome: 'SUCCEEDED',
+            },
+          ],
+          page: { page: 1, size: 100, total: 1 },
+        }),
+    };
+    const appliedDetail = (): Response =>
+      jsonResponse(
+        {
+          lot: { lotId: LOT_ID, lotNo: LOT_NO, progress: { goodQty: 12, varianceQty: 0 } },
+          externalReferences: [],
+        },
+        { headers: { ETag: LOT_ETAG } },
+      );
+    const isDetail = (request: Request): boolean =>
+      pathOf(request) === `/trace/lots/${String(LOT_ID)}`;
+
+    it('발행 이력이 LOT 상세보다 먼저 닿아도 스캔으로 마감한다', async () => {
+      const writes: Request[] = [];
+      let releaseDetail = (): void => {};
+      const detailArrived = new Promise<void>((resolve) => {
+        releaseDetail = resolve;
+      });
+      const user = userEvent.setup();
+      renderScreen(writes, [
+        printedIssue,
+        {
+          match: isDetail,
+          respond: async () => {
+            await detailArrived;
+            return appliedDetail();
+          },
+        },
+      ]);
+
+      expect(await screen.findByLabelText(t.flow.scan.label)).toBeDisabled();
+      expect(screen.queryByText(t.flow.output.legacyMismatch)).not.toBeInTheDocument();
+      releaseDetail();
+
+      const scan = screen.getByLabelText(t.flow.scan.label);
+      await waitFor(() => expect(scan).toBeEnabled());
+      await user.type(scan, LOT_NO);
+      await waitFor(() =>
+        expect(writes.filter((write) => pathOf(write).endsWith(':complete'))).toHaveLength(1),
+      );
+    });
+
+    it('LOT 상세를 받지 못하면 실패와 다시 시도를 보이고, 다시 받으면 스캔이 열린다', async () => {
+      let isBroken = true;
+      const user = userEvent.setup();
+      renderScreen(
+        [],
+        [
+          printedIssue,
+          {
+            match: isDetail,
+            respond: () => (isBroken ? jsonResponse({}, { status: 500 }) : appliedDetail()),
+          },
+        ],
+      );
+
+      expect(await screen.findByText(t.flow.currentLot.loadFailed)).toBeVisible();
+      isBroken = false;
+      await user.click(screen.getByRole('button', { name: t.flow.retry }));
+      await waitFor(() => expect(screen.getByLabelText(t.flow.scan.label)).toBeEnabled());
+    });
+  });
+
   it('인쇄가 끝나면 스캔이 열리고 라벨을 읽는 즉시 LOT 마감이 나간다', async () => {
     const writes: Request[] = [];
     let attempts = 0;

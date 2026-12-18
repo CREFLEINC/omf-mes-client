@@ -172,6 +172,7 @@ export const PuScanField = ({
   latest.current = value;
   const scanner = useScannerSubmit(
     (scanned) => {
+      if (scanned !== latest.current) onChange(scanned);
       const trimmed = scanned.trim();
       if (trimmed !== '') onSubmit(trimmed);
     },
@@ -204,8 +205,13 @@ export const PuScanField = ({
             aria-invalid={error !== undefined && error !== null ? true : undefined}
             aria-describedby={error !== undefined && error !== null ? errorId : undefined}
             onChange={(event) => {
-              onChange(event.target.value);
-              scanner.noteInput(event.target.value);
+              const { value: after, selectionEnd } = event.target;
+              scanner.noteInput(after, {
+                before: value,
+                after,
+                caret: selectionEnd ?? after.length,
+              });
+              onChange(after);
             }}
             onKeyDown={scanner.onKeyDown}
           />
@@ -247,6 +253,7 @@ export const PuScanField = ({
           }}
           onSubmit={(entered) => {
             setManualOpen(false);
+            scanner.noteSubmitted();
             if (onManualSubmit !== undefined) {
               onManualSubmit(entered);
               return;

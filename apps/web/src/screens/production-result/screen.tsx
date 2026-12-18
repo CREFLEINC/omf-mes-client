@@ -795,7 +795,9 @@ const ProductionWorkScreen = () => {
     if (lot === null || lotIssues.data === undefined || outputPhase !== 'idle') return;
 
     if (serverAppliedQty === null) {
-      if (currentIssue !== null) setOutputPhase('legacyMismatch');
+      if (currentIssue !== null && lotDetail.isSuccess && !lotDetail.isFetching) {
+        setOutputPhase('legacyMismatch');
+      }
       return;
     }
 
@@ -807,7 +809,15 @@ const ProductionWorkScreen = () => {
     } else {
       setOutputPhase('printFailed');
     }
-  }, [currentIssue, lot, lotIssues.data, outputPhase, serverAppliedQty]);
+  }, [
+    currentIssue,
+    lot,
+    lotDetail.isFetching,
+    lotDetail.isSuccess,
+    lotIssues.data,
+    outputPhase,
+    serverAppliedQty,
+  ]);
 
   useEffect(() => {
     if (
@@ -1111,6 +1121,10 @@ const ProductionWorkScreen = () => {
     complete.write(buildLotComplete(new Date()));
   };
 
+  const clearMismatchedScan = (value: string): void => {
+    if (lot !== null && judgeLotScan(value, lot.lotNo) === 'mismatch') setScanValue('');
+  };
+
   const completeUnder = (reasonCode: string): void => {
     setUnderReasonOpen(false);
     setReasonError(null);
@@ -1161,7 +1175,13 @@ const ProductionWorkScreen = () => {
     }
   }, [outputPhase]);
 
+  const isLotDetailMissing =
+    outputPhase === 'idle' && currentIssue !== null && lotDetail.isError && !lotDetail.isFetching;
+
   const retryAction = ((): { label: string; run: () => void; disabled?: boolean } | null => {
+    if (isLotDetailMissing) {
+      return { label: t.flow.retry, run: () => void lotDetail.refetch() };
+    }
     switch (outputPhase) {
       case 'issueFailed':
         return {
@@ -1184,6 +1204,7 @@ const ProductionWorkScreen = () => {
   })();
 
   const outputResult = ((): { tone: 'info' | 'success' | 'error'; text: string } | null => {
+    if (isLotDetailMissing) return { tone: 'error', text: t.flow.currentLot.loadFailed };
     switch (outputPhase) {
       case 'scanReady':
         return { tone: 'info', text: t.flow.output.printed };
@@ -1896,7 +1917,7 @@ const ProductionWorkScreen = () => {
             disabled={!canScan || gates.complete !== 'allowed'}
             error={scanMismatch && lot !== null ? t.flow.scan.mismatch(lot.lotNo) : undefined}
             onChange={changeScan}
-            onSubmit={() => undefined}
+            onSubmit={clearMismatchedScan}
           />
           {completeFailure !== null && !scanMismatch && (
             <PuNote tone="bad">{completeFailure}</PuNote>
