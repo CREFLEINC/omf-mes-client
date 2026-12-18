@@ -46,7 +46,7 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     summary: {
       heading: 'Vật tư · LOT',
       item: 'Vật tư · LOT',
-      requested: 'Yêu cầu',
+      minimumMove: 'Tối thiểu',
       picked: 'Đã lấy',
       remaining: 'Còn lại',
       fullyPicked: 'Lấy đủ',

@@ -37,7 +37,7 @@ export const productionIssue = {
     summary: {
       heading: '자재 · LOT',
       item: '자재 · LOT',
-      requested: '요청',
+      minimumMove: '최소 이동',
       picked: '피킹',
       remaining: '잔량',
       fullyPicked: '피킹 완료',

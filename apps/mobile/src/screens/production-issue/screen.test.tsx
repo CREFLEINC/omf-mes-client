@@ -558,11 +558,11 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     ).toEqual([
       'No',
       t.order.summary.item,
-      t.order.summary.requested,
+      t.order.summary.minimumMove,
       t.order.summary.picked,
       t.order.summary.remaining,
     ]);
-    expect(summaryRow('RM-1020')).toEqual(['RM-1020', '150', '0', '150', '']);
+    expect(summaryRow('RM-1020')).toEqual(['RM-1020', '200', '0', '200', '']);
     expect(guideLine('L1-03')).toHaveTextContent('100');
     expect(screen.queryByRole('button', { name: t.order.lotSheet.open('ML-A') })).toBeNull();
     expect(screen.queryByRole('spinbutton')).toBeNull();
@@ -570,7 +570,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     await scan(user, 'ML-A');
 
     expect(await screen.findByText(t.order.pickedTitle('ML-A', '100 EA'))).toBeTruthy();
-    expect(summaryRow('RM-1020')).toEqual(['RM-1020', '150', '100', '50', '']);
+    expect(summaryRow('RM-1020')).toEqual(['RM-1020', '200', '100', '100', '']);
     expect(lotLine('ML-A')?.getAttribute('data-picked')).toBe('true');
     expect(sent[0]?.path).toBe('/logistics/picking-orders/45:pick-lot');
     expect(Object.keys(sent[0]?.body ?? {}).sort()).toEqual([
@@ -595,7 +595,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
     expect(lotLine('ML-C')?.getAttribute('data-picked')).toBe('true');
     expect(summaryRow('RM-1020')).toEqual([
       'RM-1020',
-      '150',
+      '180',
       '180',
       '0',
       t.order.summary.fullyPicked,
@@ -676,7 +676,7 @@ describe('M-01-16 생산창고 출고 — 피킹', () => {
       path: '/logistics/picking-orders/45:unpick-lot',
       body: { lotId: 101 },
     });
-    expect(summaryRow('RM-1020')[3]).toBe('150');
+    expect(summaryRow('RM-1020')[3]).toBe('200');
     expect(screen.queryByRole('button', { name: t.order.lotSheet.open('ML-A') })).toBeNull();
     expect(guideLine('L1-03')).not.toBeNull();
   });

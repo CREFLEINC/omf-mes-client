@@ -38,26 +38,34 @@ export interface ItemRow {
   remaining: number;
   planned: number;
   excess: number;
+  minimumMove: number;
+  moveLeft: number;
   fullyPicked: boolean;
   noLotLeft: boolean;
   locations: ItemLocation[];
 }
 
 export const itemRowsOf = (items: readonly WholeLotItem[]): ItemRow[] =>
-  items.map((each) => ({
-    itemId: each.itemId,
-    itemCode: each.itemCode,
-    itemName: each.itemName,
-    uomCode: each.uomCode,
-    requested: each.requestedQty,
-    picked: each.pickedQty,
-    remaining: Math.max(0, each.remainingQty),
-    planned: each.plannedIssueQty,
-    excess: each.excessQty,
-    fullyPicked: each.fullyPicked,
-    noLotLeft: each.noLotLeft,
-    locations: each.fullyPicked ? [] : each.locations,
-  }));
+  items.map((each) => {
+    const locations = each.fullyPicked ? [] : each.locations;
+    const moveLeft = locations.reduce((sum, location) => sum + location.qty, 0);
+    return {
+      itemId: each.itemId,
+      itemCode: each.itemCode,
+      itemName: each.itemName,
+      uomCode: each.uomCode,
+      requested: each.requestedQty,
+      picked: each.pickedQty,
+      remaining: Math.max(0, each.remainingQty),
+      planned: each.plannedIssueQty,
+      excess: each.excessQty,
+      minimumMove: each.pickedQty + moveLeft,
+      moveLeft,
+      fullyPicked: each.fullyPicked,
+      noLotLeft: each.noLotLeft,
+      locations,
+    };
+  });
 
 export const nextLocationOf = (
   items: readonly WholeLotItem[],
