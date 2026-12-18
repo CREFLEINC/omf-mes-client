@@ -1,6 +1,14 @@
 import { messages } from '@omf-mes/i18n';
 
-import { PuKeypad, PuSection, PuTextKeyboard, applyKeypadKey } from '../../patterns/pop-uniform';
+import { useEffect } from 'react';
+
+import {
+  PuEnterKey,
+  PuKeypad,
+  PuSection,
+  PuTextKeyboard,
+  applyKeypadKey,
+} from '../../patterns/pop-uniform';
 import type { ShipmentMeasurements } from '../oqc-inspection/shipment-measurements';
 import { DATA_TYPES } from '../pqc-inspection/measurement-draft';
 
@@ -18,8 +26,34 @@ export interface PadTarget {
   set: (next: string) => void;
 }
 
-export const hasPadRows = (form: ShipmentMeasurements): boolean =>
-  form.rows.some((row) => row.dataTypeCode !== DATA_TYPES.boolean);
+export interface PadFocusRequest {
+  key: string;
+  seq: number;
+}
+
+export const padKeysOf = (form: ShipmentMeasurements): string[] =>
+  form.rows.filter((row) => row.dataTypeCode !== DATA_TYPES.boolean).map((row) => row.key);
+
+export const hasPadRows = (form: ShipmentMeasurements): boolean => padKeysOf(form).length > 0;
+
+export const nextPadKey = (keys: readonly string[], current: string | null): string | null => {
+  if (current === null) return null;
+  const index = keys.indexOf(current);
+  return index < 0 ? null : (keys[index + 1] ?? null);
+};
+
+export const focusPadInput = (key: string): boolean => {
+  const input = document.querySelector<HTMLInputElement>(`[data-pad-key="${CSS.escape(key)}"]`);
+  if (input === null || input.disabled) return false;
+  input.focus();
+  return true;
+};
+
+export const usePadFocus = (request: PadFocusRequest | null): void => {
+  useEffect(() => {
+    if (request !== null) focusPadInput(request.key);
+  }, [request]);
+};
 
 export const measurementPadTarget = (
   form: ShipmentMeasurements,
@@ -43,9 +77,11 @@ export const isTextPad = (target: PadTarget | null): boolean => target !== null 
 export const PopOqcPad = ({
   target,
   disabled,
+  onEnter,
 }: {
   target: PadTarget | null;
   disabled: boolean;
+  onEnter: () => void;
 }) => (
   <PuSection
     title={isTextPad(target) ? tu.textKeyboard.region : t.result.keypadTitle}
@@ -64,6 +100,9 @@ export const PopOqcPad = ({
           disabled={disabled}
           onChange={target.set}
         />
+        <div className="pu-keypad">
+          <PuEnterKey onEnter={onEnter} disabled={disabled} />
+        </div>
       </div>
     ) : (
       <PuKeypad
@@ -76,6 +115,7 @@ export const PopOqcPad = ({
         onClearAll={() => {
           target?.set('');
         }}
+        onEnter={onEnter}
       />
     )}
   </PuSection>

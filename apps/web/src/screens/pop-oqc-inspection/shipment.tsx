@@ -74,7 +74,14 @@ import { usePlanVersion } from '../parts-iqc-inspection/queries';
 import { describeSpec } from '../pqc-panel/web-item-table';
 import { useUomLookup } from '../oqc-inspection/uom-lookup';
 import { bandLabel, PopPlanDialog } from './request-summary';
-import { hasPadRows, measurementPadTarget } from './pad';
+import {
+  focusPadInput,
+  hasPadRows,
+  measurementPadTarget,
+  nextPadKey,
+  padKeysOf,
+  type PadFocusRequest,
+} from './pad';
 import { PopSerialDialog } from './serial-step';
 
 const pop = messages.popOqcInspection;
@@ -102,6 +109,7 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
   const [reinspecting, setReinspecting] = useState(false);
   const [draftGen, setDraftGen] = useState(0);
   const [padKey, setPadKey] = useState<string | null>(null);
+  const [focusRequest, setFocusRequest] = useState<PadFocusRequest | null>(null);
 
   const resetKey =
     request === undefined
@@ -250,6 +258,16 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
     padKey,
     padTarget: entryOpen ? measurementPadTarget(popMeasurements, padKey) : null,
     pickPad: setPadKey,
+    focusRequest,
+    goNextPad: (from: string | null) => {
+      const next = nextPadKey(padKeysOf(popMeasurements), from);
+      setPadKey(next);
+      if (next === null) {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        return;
+      }
+      setFocusRequest((current) => ({ key: next, seq: (current?.seq ?? 0) + 1 }));
+    },
     overridden,
     needsReason,
     blockedReason,
@@ -546,6 +564,28 @@ export const PopShipmentDetail = ({
   );
   const matchFit = useFitPage(views?.active ?? [], false, requestId);
   const itemsFit = useFitPage(form.measurements.rows, true, requestId);
+  const focusedSeq = useRef(0);
+  const focusRequest = form.focusRequest;
+  useEffect(() => {
+    if (focusRequest === null || focusedSeq.current === focusRequest.seq) return;
+    if (entrySeg !== 'items') return;
+    const rows = form.measurements.rows;
+    const visible = itemsFit.items;
+    if (visible.some((row) => row.key === focusRequest.key)) {
+      if (focusPadInput(focusRequest.key)) focusedSeq.current = focusRequest.seq;
+      return;
+    }
+    const wanted = rows.findIndex((row) => row.key === focusRequest.key);
+    const first = visible[0] === undefined ? -1 : rows.indexOf(visible[0]);
+    if (wanted < 0 || first < 0) return;
+    const step = wanted > first ? 1 : -1;
+    const page = itemsFit.page + step;
+    if (page < 1 || page > itemsFit.pages) {
+      focusedSeq.current = focusRequest.seq;
+      return;
+    }
+    itemsFit.setPage(page);
+  });
   const serialRecords = useOqcSerialRecords(requestId, true).data ?? [];
   if (request === undefined || views === null) {
     return <p className="field-note">{pop.detail.loading}</p>;
@@ -785,6 +825,7 @@ export const PopShipmentDetail = ({
               fitRef={itemsFit.fitRef}
               padKey={form.padKey}
               onPadPick={form.pickPad}
+              onPadEnter={form.goNextPad}
             />
           ) : (
             <div className="pop-oqc-entry">
@@ -915,6 +956,9 @@ const useFitPage = <T,>(list: readonly T[], table: boolean, resetKey: unknown) =
   return {
     fitRef: fit.fitRef,
     items: fit.items,
+    page: fit.page,
+    pages: fit.pages,
+    setPage: fit.setPage,
     pager: (label: string) => (
       <PuPager
         total={fit.total}
@@ -1053,6 +1097,7 @@ const PopMeasurements = ({
   fitRef,
   padKey,
   onPadPick,
+  onPadEnter,
 }: {
   form: ShipmentMeasurements;
   locked: boolean;
@@ -1060,6 +1105,7 @@ const PopMeasurements = ({
   fitRef: PuFitRef;
   padKey: string | null;
   onPadPick: (key: string) => void;
+  onPadEnter: (key: string) => void;
 }) => {
   if (form.rows.length > 0) {
     return (
@@ -1070,6 +1116,7 @@ const PopMeasurements = ({
           visibleRows={page}
           targetKey={padKey}
           onValueFocus={onPadPick}
+          onValueEnter={onPadEnter}
         />
       </div>
     );

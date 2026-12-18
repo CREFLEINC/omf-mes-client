@@ -296,6 +296,36 @@ describe('OQC 검사 LOT 스캔 판정', () => {
     expect(screen.getByRole('group', { name: '외관' })).toBeInTheDocument();
   });
 
+  it('패드의 Enter 를 누르면 다음 항목으로 포커스가 옮겨 가고, 마지막 항목에서는 대상을 푼다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ withItems: true, withNumeric: true });
+
+    await scan(user);
+    const appearance = await screen.findByRole('textbox', { name: items.valueLabel('외관', 1) });
+    const length = screen.getByRole('textbox', { name: items.valueLabel('길이', 1) });
+    const enter = () => screen.getByRole('button', { name: messages.popUniform.keypad.enterLabel });
+
+    await user.click(appearance);
+    await user.click(enter());
+    await waitFor(() => {
+      expect(length).toHaveFocus();
+    });
+    const pad = screen.getByRole('group', { name: messages.popUniform.keypad.region });
+    expect(within(pad).getByText('길이')).toBeInTheDocument();
+    await user.click(within(pad).getByRole('button', { name: '7' }));
+    expect(length).toHaveValue('7');
+
+    await user.click(enter());
+    expect(screen.getByText(messages.popUniform.keypad.noTarget)).toBeInTheDocument();
+    expect(length).not.toHaveFocus();
+
+    await user.type(appearance, '양호{Enter}');
+    await waitFor(() => {
+      expect(length).toHaveFocus();
+    });
+    expect(appearance).toHaveValue('양호');
+  });
+
   it('XRF 항목이 있는 기준이면 관리웹 출하 OQC 로 안내하고 판정 저장을 막는다', async () => {
     const user = userEvent.setup();
     const { writes } = renderScreen({ withItems: true, withXrf: true });

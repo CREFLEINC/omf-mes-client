@@ -438,10 +438,27 @@ export const applyKeypadKey = (
 const KEYS: readonly PuKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'];
 const PAD_KEYS: readonly PuKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0'];
 
+export const PuEnterKey = ({ onEnter, disabled }: { onEnter: () => void; disabled: boolean }) => (
+  <button
+    type="button"
+    className="fn pu-keypad-enter"
+    aria-label={t.keypad.enterLabel}
+    title={t.keypad.enterLabel}
+    disabled={disabled}
+    onMouseDown={(event) => {
+      event.preventDefault();
+    }}
+    onClick={onEnter}
+  >
+    {t.keypad.enter} ↵
+  </button>
+);
+
 export const PuKeypad = ({
   targetLabel,
   onKey,
   onClearAll,
+  onEnter,
   decimal = true,
   disabled = false,
   clearInPad = false,
@@ -450,6 +467,7 @@ export const PuKeypad = ({
   targetLabel: ReactNode | null;
   onKey: (key: PuKey) => void;
   onClearAll: () => void;
+  onEnter?: () => void;
   decimal?: boolean;
   disabled?: boolean;
   clearInPad?: boolean;
@@ -493,6 +511,9 @@ export const PuKeypad = ({
           {t.keypad.clearAll}
         </button>
       ) : null}
+      {onEnter === undefined ? null : (
+        <PuEnterKey onEnter={onEnter} disabled={disabled || targetLabel === null} />
+      )}
     </div>
   </div>
 );

@@ -55,7 +55,13 @@ import {
   judgmentCodeOf,
 } from './lot-model';
 import { useLotOqcLookup, useSaveLotOqc } from './lot-queries';
-import { measurementPadTarget, type PadTarget } from './pad';
+import {
+  measurementPadTarget,
+  padKeysOf,
+  usePadFocus,
+  type PadFocusRequest,
+  type PadTarget,
+} from './pad';
 
 const t = messages.popLotOqc;
 const judgmentNames = messages.oqcInspection.shipment.judgments;
@@ -113,6 +119,11 @@ const LotCard = ({ lookup }: { lookup: LotOqcLookup }) => {
 
 type PadPick = { kind: 'item' | 'defect'; key: string };
 
+const DEFECT_PAD_PREFIX = 'defect:';
+
+const domKeyOf = (pick: PadPick): string =>
+  pick.kind === 'item' ? pick.key : `${DEFECT_PAD_PREFIX}${pick.key}`;
+
 const defectPadLabel = (rows: readonly DefectRowDraft[], key: string): string => {
   const index = rows.findIndex((row) => row.key === key);
   return rows.length > 1 ? `${t.entry.defectQty} ${String(index + 1)}` : t.entry.defectQty;
@@ -125,6 +136,7 @@ const DefectRows = ({
   disabled,
   targetKey,
   onQtyFocus,
+  onQtyEnter,
 }: {
   planVersionId: number | null;
   rows: readonly DefectRowDraft[];
@@ -132,6 +144,7 @@ const DefectRows = ({
   disabled: boolean;
   targetKey: string | null;
   onQtyFocus: (key: string) => void;
+  onQtyEnter: (key: string) => void;
 }) => {
   const choices = useDefectChoices(planVersionId);
   const options = flattenGroups(choices.groups ?? []).map((choice) => ({
@@ -165,6 +178,12 @@ const DefectRows = ({
               inputMode="decimal"
               autoComplete="off"
               target={targetKey === row.key}
+              data-pad-key={`${DEFECT_PAD_PREFIX}${row.key}`}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                onQtyEnter(row.key);
+              }}
               value={row.qty}
               disabled={disabled}
               onFocus={() => {
@@ -221,6 +240,7 @@ export const usePopLotOqc = ({
   const [confirming, setConfirming] = useState(false);
   const [saved, setSaved] = useState<SavedNotice | null>(null);
   const [padPick, setPadPick] = useState<PadPick | null>(null);
+  const [focusRequest, setFocusRequest] = useState<PadFocusRequest | null>(null);
   const scanRef = useRef<HTMLInputElement>(null);
 
   const found = useLotOqcLookup(lotNo);
@@ -361,6 +381,28 @@ export const usePopLotOqc = ({
       },
     };
   };
+  const padOrder: PadPick[] = open
+    ? [
+        ...padKeysOf(itemForm).map((key): PadPick => ({ kind: 'item', key })),
+        ...(judgment === 'REJECTED'
+          ? defectRows.map((row): PadPick => ({ kind: 'defect', key: row.key }))
+          : []),
+      ]
+    : [];
+  const goNextPad = (from: PadPick | null): void => {
+    const index =
+      from === null
+        ? -1
+        : padOrder.findIndex((pick) => pick.kind === from.kind && pick.key === from.key);
+    const next = index < 0 ? undefined : padOrder[index + 1];
+    if (next === undefined) {
+      setPadPick(null);
+      if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+      return;
+    }
+    setPadPick(next);
+    setFocusRequest((current) => ({ key: domKeyOf(next), seq: (current?.seq ?? 0) + 1 }));
+  };
   const padTarget: PadTarget | null =
     !open || padPick === null
       ? null
@@ -456,6 +498,16 @@ export const usePopLotOqc = ({
     pickDefectPad: (key: string) => {
       setPadPick({ kind: 'defect', key });
     },
+    padEnter: () => {
+      goNextPad(padPick);
+    },
+    itemEnter: (key: string) => {
+      goNextPad({ kind: 'item', key });
+    },
+    defectEnter: (key: string) => {
+      goNextPad({ kind: 'defect', key });
+    },
+    focusRequest,
     saveCodes,
     conflictBlocked,
     saveError,
@@ -514,6 +566,7 @@ export const PopLotScan = ({ form, disabled }: { form: PopLotOqcForm; disabled: 
 
 export const PopLotOqcDetail = ({ form }: { form: PopLotOqcForm }) => {
   const reasonId = useId();
+  usePadFocus(form.focusRequest);
   const lookup = form.lookup;
   const lastJudgmentCode = lookup?.lastJudgment?.judgmentCode ?? null;
 
@@ -538,6 +591,7 @@ export const PopLotOqcDetail = ({ form }: { form: PopLotOqcForm }) => {
               locked={form.busy}
               targetKey={form.itemPadKey}
               onValueFocus={form.pickItemPad}
+              onValueEnter={form.itemEnter}
             />
           </div>
           <PuField label={t.entry.judgment} required>
@@ -585,6 +639,7 @@ export const PopLotOqcDetail = ({ form }: { form: PopLotOqcForm }) => {
               disabled={form.busy}
               targetKey={form.defectPadKey}
               onQtyFocus={form.pickDefectPad}
+              onQtyEnter={form.defectEnter}
             />
           ) : null}
           <SaveErrorBanner error={form.saveError === null ? null : toApiError(form.saveError)} />

@@ -602,10 +602,16 @@ export const PopOqcInspectionScreen = () => {
   const lotMode = lot.active && selectedId === null;
   const formPad = lotMode
     ? lot.open
-      ? { target: lot.padTarget, disabled: lot.busy }
+      ? { target: lot.padTarget, disabled: lot.busy, onEnter: lot.padEnter }
       : null
     : isNewFlow && shipmentForm.padOpen
-      ? { target: shipmentForm.padTarget, disabled: shipmentForm.save.isSaving }
+      ? {
+          target: shipmentForm.padTarget,
+          disabled: shipmentForm.save.isSaving,
+          onEnter: () => {
+            shipmentForm.goNextPad(shipmentForm.padKey);
+          },
+        }
       : null;
 
   return (
@@ -714,7 +720,13 @@ export const PopOqcInspectionScreen = () => {
           </PuSection>
         )}
 
-        {formPad !== null && <PopOqcPad target={formPad.target} disabled={formPad.disabled} />}
+        {formPad !== null && (
+          <PopOqcPad
+            target={formPad.target}
+            disabled={formPad.disabled}
+            onEnter={formPad.onEnter}
+          />
+        )}
 
         {showKeypad && (
           <PuSection title={t.result.keypadTitle}>

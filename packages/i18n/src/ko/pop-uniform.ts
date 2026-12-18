@@ -19,6 +19,8 @@ export const popUniform = {
     clearAll: '전체 삭제',
     backspace: '한 글자 삭제',
     region: '숫자 키패드',
+    enter: 'Enter',
+    enterLabel: '다음 칸으로',
   },
   textKeyboard: {
     region: '글자판',

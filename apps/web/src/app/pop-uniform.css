@@ -829,6 +829,14 @@ textarea.pu-input {
   color: var(--pu-text-2);
 }
 
+.pu-keypad button.pu-keypad-enter {
+  grid-column: 1 / -1;
+  background: var(--pu-primary-soft);
+  color: var(--pu-primary);
+  font-size: 17px;
+  font-weight: 700;
+}
+
 .pu-keypad button:disabled {
   opacity: 0.4;
   cursor: not-allowed;

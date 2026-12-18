@@ -16,6 +16,8 @@ export const popUniform: Translated<typeof ko.popUniform> = {
     clearAll: 'Xóa hết',
     backspace: 'Xóa một ký tự',
     region: 'Bàn phím số',
+    enter: 'Enter',
+    enterLabel: 'Sang ô tiếp theo',
   },
   textKeyboard: {
     region: 'Bàn phím chữ',
