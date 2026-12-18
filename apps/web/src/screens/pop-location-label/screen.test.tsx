@@ -73,6 +73,7 @@ interface Options {
   summaryFails?: boolean;
   locations?: ReturnType<typeof location>[];
   locationCalls?: URLSearchParams[];
+  countsGrowOnWrite?: boolean;
 }
 
 const routes = (options: Options): StubRoute[] => [
@@ -137,7 +138,10 @@ const routes = (options: Options): StubRoute[] => [
         return jsonResponse({ message: '조회 실패' }, { status: 500 });
       }
 
-      const targetIds = new URL(request.url).searchParams.getAll('targetIds').map(Number);
+      const targetIds = new URL(request.url).searchParams
+        .getAll('targetIds')
+        .flatMap((each) => each.split(','))
+        .map(Number);
 
       return jsonResponse({
         items: targetIds.map((targetId) => ({
@@ -154,20 +158,22 @@ const routes = (options: Options): StubRoute[] => [
     respond: async (request) => {
       options.writes?.push(request.clone());
       const body = (await request.clone().json()) as { targets: { targetId: number }[] };
-
-      return jsonResponse(
-        {
-          items: body.targets.map((target, index) =>
-            issuedRecord(
-              7000 + index,
-              target.targetId,
-              (options.issueCounts?.[target.targetId] ?? 0) + 1,
-            ),
-          ),
-          issuedCount: body.targets.length,
-        },
-        { status: 201 },
+      const items = body.targets.map((target, index) =>
+        issuedRecord(
+          7000 + index,
+          target.targetId,
+          (options.issueCounts?.[target.targetId] ?? 0) + 1,
+        ),
       );
+
+      if (options.countsGrowOnWrite === true) {
+        const counts = (options.issueCounts ??= {});
+        for (const target of body.targets) {
+          counts[target.targetId] = (counts[target.targetId] ?? 0) + 1;
+        }
+      }
+
+      return jsonResponse({ items, issuedCount: body.targets.length }, { status: 201 });
     },
   },
   {
@@ -268,6 +274,62 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     });
     await expect(reports[0]?.clone().json()).resolves.toEqual({ outcome: 'SUCCEEDED' });
     expect(await screen.findByText(t.print.printed(1))).toBeInTheDocument();
+  });
+
+  it('목록에 위치마다 출력 횟수를 보이고, 방금 찍은 줄은 표시를 달고 선택을 푼다', async () => {
+    const user = userEvent.setup();
+    installPrintBridge(vi.fn().mockResolvedValue('/tmp/label.tspl'));
+
+    renderScreen({ issueCounts: { 42: 2 }, countsGrowOnWrite: true });
+
+    await chooseWarehouse(user);
+
+    expect(await screen.findByRole('columnheader', { name: t.location.columnCount })).toBeVisible();
+    const rowOf = (locationCode: string) =>
+      screen.getByRole('checkbox', { name: t.location.choose(locationCode) }).closest('tr')!;
+
+    await waitFor(() => {
+      expect(within(rowOf('S230-02')).getByText('2')).toBeInTheDocument();
+    });
+    expect(within(rowOf('S230-01')).getByText('0')).toBeInTheDocument();
+    expect(screen.queryByText(t.location.justPrinted)).not.toBeInTheDocument();
+
+    await chooseLocation(user, 'S230-01');
+    await clickIssue(user);
+
+    expect(await screen.findByText(t.print.printed(1))).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(rowOf('S230-01')).getByText('1')).toBeInTheDocument();
+    });
+    expect(within(rowOf('S230-01')).getByText(t.location.justPrinted)).toBeInTheDocument();
+    expect(rowOf('S230-01')).toHaveClass('ll-just-printed');
+    expect(within(rowOf('S230-02')).queryByText(t.location.justPrinted)).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: t.location.choose('S230-01') })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+
+    await chooseLocation(user, 'S230-02');
+
+    expect(within(rowOf('S230-01')).getByText(t.location.justPrinted)).toBeInTheDocument();
+  });
+
+  it('인쇄에 실패한 줄은 실패 표시를 달고 선택을 남긴다', async () => {
+    const user = userEvent.setup();
+    installPrintBridge(vi.fn().mockRejectedValue(new Error('프린터를 찾을 수 없습니다')));
+
+    renderScreen();
+
+    await chooseWarehouse(user);
+    await chooseLocation(user, 'S230-01');
+    await clickIssue(user);
+
+    const row = (await screen.findByText(t.location.justFailed)).closest('tr')!;
+
+    expect(row).toHaveClass('ll-just-failed');
+    expect(
+      within(row).getByRole('checkbox', { name: t.location.choose('S230-01') }),
+    ).toHaveAttribute('aria-checked', 'true');
   });
 
   it('이미 찍은 자리가 섞이면 사유를 받은 뒤에야 발행한다', async () => {
@@ -528,7 +590,7 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(
       await screen.findByRole('columnheader', { name: t.location.columnName }),
     ).toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader')).toHaveLength(4);
+    expect(screen.getAllByRole('columnheader')).toHaveLength(5);
     const nameOf = (locationCode: string): string | undefined =>
       screen.getByText(locationCode).closest('tr')?.querySelectorAll('td')[2]?.textContent ??
       undefined;
