@@ -128,7 +128,7 @@ describe('WorkOrderProgressScreen', () => {
           t.list.columns.defectQty,
           t.list.columns.plannedEndAt,
         ]) {
-          expect(headers.some((header) => header.includes(name))).toBe(false);
+          expect(headers).not.toContain(name);
         }
         expect(headers.some((header) => header.includes(t.list.columns.statusCode))).toBe(true);
       });

@@ -28,6 +28,7 @@ const row = (overrides: Partial<WorkOrderRow> = {}): WorkOrderRow => ({
   orderQtyText: '3,000',
   goodQtyText: '2,850',
   defectQtyText: '10',
+  defectRateText: '0.3%',
   holdQtyText: '5',
   scrapQtyText: '3',
   reworkQtyText: '2',
@@ -124,6 +125,32 @@ describe('WorkOrderTable', () => {
 
     expect(within(region).getByText('0')).toHaveClass('work-order-progress-zero');
     expect(within(region).getByText('10')).not.toHaveClass('work-order-progress-zero');
+  });
+
+  describe('불량률', () => {
+    it('불량 바로 뒤 열에 오른쪽 맞춤으로 보인다', () => {
+      const { region } = renderTable();
+      const headers = within(region).getAllByRole('columnheader').map(headerText);
+      const rateIndex = headers.findIndex((header) => header?.startsWith(t.columns.defectRate));
+      const cells = within(within(region).getByRole('row', { name: /SYN-WO-0007/ })).getAllByRole(
+        'cell',
+      );
+
+      expect(headers[rateIndex - 1]).toBe(t.columns.defectQty);
+      expect(cells[rateIndex]).toHaveTextContent('0.3%');
+      expect(cells[rateIndex]).toHaveAttribute('data-align', 'end');
+    });
+
+    it('상세를 연 좁은 목록에서도 달성률 앞에 남긴다', () => {
+      const { region } = renderTable({ compact: true });
+      const headers = within(region).getAllByRole('columnheader').map(headerText);
+      const rateIndex = headers.findIndex((header) => header?.startsWith(t.columns.defectRate));
+
+      expect(headers[rateIndex + 1]).toMatch(new RegExp(`^${t.columns.achievementRate}`));
+      expect(
+        within(region).queryByRole('columnheader', { name: t.columns.defectQty }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   describe('달성률', () => {

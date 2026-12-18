@@ -159,6 +159,13 @@ export const WorkOrderTable = ({
       align: 'end',
       render: (row) => qtyCell(row.defectQtyText),
     },
+    {
+      key: 'defectRate',
+      header: t.columns.defectRate,
+      width: '72px',
+      align: 'end',
+      render: (row) => row.defectRateText,
+    },
     ...(rows.some((row) => row.hasHoldQty)
       ? [
           {
