@@ -832,7 +832,7 @@ const openNotFinalized = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 const render = (api: Api, session = withFinal) =>
-  renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch, session });
+  renderWithProviders(<WorkOrderCloseCandidateScreen />, { withSessionProvider: true, fetch: api.fetch, session });
 
 const planPreview = (): WorkOrderFinalClosePreview =>
   previewOf({
