@@ -9,6 +9,7 @@ export const popUniform = {
     done: '스캔 완료',
     manual: '직접 입력',
     search: '검색',
+    clear: '스캔 값 지우기',
     manualTitle: (label: string): string => `${label} 입력`,
     manualPlaceholder: (label: string): string =>
       `${label}${finalOf(label) === 0 ? '를' : '을'} 입력하세요`,
@@ -18,6 +19,8 @@ export const popUniform = {
     clearAll: '전체 삭제',
     backspace: '한 글자 삭제',
     region: '숫자 키패드',
+    enter: 'Enter',
+    enterLabel: '다음 칸으로',
   },
   textKeyboard: {
     region: '글자판',

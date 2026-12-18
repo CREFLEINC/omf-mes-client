@@ -45,7 +45,8 @@ export const workerAssignment: Translated<typeof ko.workerAssignment> = {
         'Mã đăng ký này không còn dùng được. Hãy xin cấp lại mã đăng ký của máy trạm này trên Web quản trị.',
       unreachable:
         'Không kết nối được máy chủ nên chưa kiểm tra được. Hãy kiểm tra kết nối rồi thử lại.',
-      foreign: 'Đây là mã đăng ký của máy trạm khác. Hãy xin quản trị viên mã đăng ký đúng của máy trạm này.',
+      foreign:
+        'Đây là mã đăng ký của máy trạm khác. Hãy xin quản trị viên mã đăng ký đúng của máy trạm này.',
       wrongType:
         'Không phải mã đăng ký dành cho máy trạm POP. Hãy xin lại mã đăng ký từ quản trị viên.',
       offline: 'Chỉ đăng ký máy trạm được khi đang kết nối. Hãy kiểm tra kết nối rồi thử lại.',

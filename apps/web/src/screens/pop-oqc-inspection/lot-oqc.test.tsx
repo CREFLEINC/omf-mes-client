@@ -44,6 +44,18 @@ const appearanceSpec = {
   automaticJudgment: false,
 };
 
+const lengthSpec = {
+  inspectionItemSpecId: 7904,
+  inspectionPlanVersionId: 3101,
+  sequenceNo: 30,
+  inspectionItemCode: 'LEN',
+  inspectionItemName: '길이',
+  dataTypeCode: 'NUMERIC',
+  measurementCount: 1,
+  requiredFlag: true,
+  automaticJudgment: false,
+};
+
 const xrfSpec = {
   inspectionItemSpecId: 7903,
   inspectionPlanVersionId: 3101,
@@ -84,6 +96,7 @@ interface Options {
   lookups?: (LotOqcLookup | null)[];
   withItems?: boolean;
   withXrf?: boolean;
+  withNumeric?: boolean;
   saves?: (() => Response)[];
   pickedRequests?: {
     inspectionRequestId: number;
@@ -138,6 +151,7 @@ const renderScreen = (options: Options = {}) => {
       const list = [
         ...(options.withItems === true ? [appearanceSpec] : []),
         ...(options.withXrf === true ? [xrfSpec] : []),
+        ...(options.withNumeric === true ? [lengthSpec] : []),
       ];
       return jsonResponse({ items: list, page: pageOf(list.length) });
     }
@@ -252,6 +266,64 @@ describe('OQC 검사 LOT 스캔 판정', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: t.scan.label })).toHaveValue('');
     expect(screen.queryByRole('button', { name: t.bar.submit })).not.toBeInTheDocument();
+  });
+
+  it('측정값 칸을 누르면 오른쪽 입력 패드로 숫자를 넣고, 글자 항목은 글자판으로 바뀐다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ withItems: true, withNumeric: true });
+
+    await scan(user);
+    const pad = () => screen.getByRole('group', { name: messages.popUniform.keypad.region });
+    expect(await screen.findByText(messages.popUniform.keypad.noTarget)).toBeInTheDocument();
+    expect(within(pad()).getByRole('button', { name: '1' })).toBeDisabled();
+
+    const length = await screen.findByRole('textbox', { name: items.valueLabel('길이', 1) });
+    await user.click(length);
+    expect(within(pad()).getByText('길이')).toBeInTheDocument();
+    for (const key of ['1', '2', '.', '5']) {
+      await user.click(within(pad()).getByRole('button', { name: key }));
+    }
+    expect(length).toHaveValue('12.5');
+    await user.click(
+      within(pad()).getByRole('button', { name: messages.popUniform.keypad.backspace }),
+    );
+    expect(length).toHaveValue('12.');
+
+    await user.click(screen.getByRole('textbox', { name: items.valueLabel('외관', 1) }));
+    expect(
+      screen.queryByRole('group', { name: messages.popUniform.keypad.region }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '외관' })).toBeInTheDocument();
+  });
+
+  it('패드의 Enter 를 누르면 다음 항목으로 포커스가 옮겨 가고, 마지막 항목에서는 대상을 푼다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ withItems: true, withNumeric: true });
+
+    await scan(user);
+    const appearance = await screen.findByRole('textbox', { name: items.valueLabel('외관', 1) });
+    const length = screen.getByRole('textbox', { name: items.valueLabel('길이', 1) });
+    const enter = () => screen.getByRole('button', { name: messages.popUniform.keypad.enterLabel });
+
+    await user.click(appearance);
+    await user.click(enter());
+    await waitFor(() => {
+      expect(length).toHaveFocus();
+    });
+    const pad = screen.getByRole('group', { name: messages.popUniform.keypad.region });
+    expect(within(pad).getByText('길이')).toBeInTheDocument();
+    await user.click(within(pad).getByRole('button', { name: '7' }));
+    expect(length).toHaveValue('7');
+
+    await user.click(enter());
+    expect(screen.getByText(messages.popUniform.keypad.noTarget)).toBeInTheDocument();
+    expect(length).not.toHaveFocus();
+
+    await user.type(appearance, '양호{Enter}');
+    await waitFor(() => {
+      expect(length).toHaveFocus();
+    });
+    expect(appearance).toHaveValue('양호');
   });
 
   it('XRF 항목이 있는 기준이면 관리웹 출하 OQC 로 안내하고 판정 저장을 막는다', async () => {

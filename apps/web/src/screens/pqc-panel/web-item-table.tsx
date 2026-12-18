@@ -33,6 +33,9 @@ export interface WebItemTableProps {
   inStep?: boolean;
   footer?: ReactNode;
   visibleRows?: MeasurementRow[];
+  onValueFocus?: (key: string) => void;
+  onValueEnter?: (key: string) => void;
+  targetKey?: string | null;
 }
 
 const tidy = (value: number): number => Number(value.toFixed(6));
@@ -83,6 +86,9 @@ export const WebItemTable = ({
   inStep = false,
   footer = null,
   visibleRows,
+  onValueFocus,
+  onValueEnter,
+  targetKey = null,
 }: WebItemTableProps) => {
   const multiSample = rows.some((row) => row.sampleCount > 1);
   const columns: Column<MeasurementRow>[] = [
@@ -145,7 +151,19 @@ export const WebItemTable = ({
               aria-label={t.valueLabel(row.itemName, row.sampleNo)}
               inputMode={row.dataTypeCode === DATA_TYPES.numeric ? 'decimal' : 'text'}
               value={draft.value}
+              className={targetKey === row.key && !isLocked ? 'is-pad-target' : undefined}
               disabled={isLocked}
+              data-pad-key={onValueFocus === undefined ? undefined : row.key}
+              onFocus={onValueFocus === undefined ? undefined : () => onValueFocus(row.key)}
+              onKeyDown={
+                onValueEnter === undefined
+                  ? undefined
+                  : (event) => {
+                      if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                      event.preventDefault();
+                      onValueEnter(row.key);
+                    }
+              }
               error={isValueInvalid(row, draft) ? tMeasure.valueInvalid : undefined}
               onChange={(event) => onValueChange(row.key, event.target.value)}
             />

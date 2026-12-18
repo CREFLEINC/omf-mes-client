@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PuScanField } from './field';
@@ -48,6 +49,50 @@ describe('PuScanField [직접 입력] 창', () => {
         .getByRole('textbox', { name: '자재 관리 LOT 번호 또는 품목의 코드나 이름' })
         .getAttribute('placeholder'),
     ).toBe('자재 관리 LOT 번호 또는 품목의 코드나 이름을 입력하세요');
+  });
+});
+
+describe('PuScanField 지우기 단추', () => {
+  it('값이 있을 때만 ×가 보이고, 누르면 값을 비운 뒤 스캔 칸에 다시 커서를 둔다', async () => {
+    const user = userEvent.setup();
+    const Harness = () => {
+      const [value, setValue] = useState('');
+      return (
+        <PuScanField
+          label="LOT 번호"
+          value={value}
+          onChange={setValue}
+          onSubmit={() => undefined}
+        />
+      );
+    };
+    render(<Harness />);
+
+    const clearName = messages.popUniform.scan.clear;
+    expect(screen.queryByRole('button', { name: clearName })).not.toBeInTheDocument();
+
+    const input = screen.getByRole('textbox', { name: 'LOT 번호' });
+    await user.type(input, 'P0000WRONG');
+    await user.click(screen.getByRole('button', { name: clearName }));
+
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole('button', { name: clearName })).not.toBeInTheDocument();
+  });
+
+  it('잠긴 칸에는 ×를 보이지 않는다', () => {
+    render(
+      <PuScanField
+        label="LOT 번호"
+        value="P0000WRONG"
+        disabled
+        onChange={() => undefined}
+        onSubmit={() => undefined}
+      />,
+    );
+    expect(
+      screen.queryByRole('button', { name: messages.popUniform.scan.clear }),
+    ).not.toBeInTheDocument();
   });
 });
 

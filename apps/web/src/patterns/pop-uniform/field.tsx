@@ -1,10 +1,12 @@
 import { messages } from '@omf-mes/i18n';
 import {
   forwardRef,
+  useCallback,
   useId,
   useRef,
   useState,
   type CSSProperties,
+  type MutableRefObject,
   type InputHTMLAttributes,
   type ReactNode,
   type Ref,
@@ -97,6 +99,21 @@ export const PuUnit = ({ children }: { children: ReactNode }) => (
   <span className="pu-unit">{children}</span>
 );
 
+export const PuScanClear = ({ onClear, label }: { onClear: () => void; label?: string }) => (
+  <button
+    type="button"
+    className="pu-scan-clear"
+    aria-label={label ?? t.scan.clear}
+    title={label ?? t.scan.clear}
+    onMouseDown={(event) => {
+      event.preventDefault();
+    }}
+    onClick={onClear}
+  >
+    <PuIcon name="x" />
+  </button>
+);
+
 export interface PuScanFieldProps {
   label: ReactNode;
   required?: boolean;
@@ -140,6 +157,17 @@ export const PuScanField = ({
   const id = inputId ?? fallbackId;
   const errorId = useId();
   const [manualOpen, setManualOpen] = useState(false);
+  const ownInputRef = useRef<HTMLInputElement | null>(null);
+  const setInput = useCallback(
+    (node: HTMLInputElement | null) => {
+      ownInputRef.current = node;
+      if (typeof inputRef === 'function') inputRef(node);
+      else if (inputRef !== undefined && inputRef !== null) {
+        (inputRef as MutableRefObject<HTMLInputElement | null>).current = node;
+      }
+    },
+    [inputRef],
+  );
   const latest = useRef(value);
   latest.current = value;
   const scanner = useScannerSubmit(
@@ -165,7 +193,7 @@ export const PuScanField = ({
         <div className={puCx('pu-scan', done && 'is-done', disabled && 'is-off')}>
           <PuIcon name="scan" />
           <input
-            ref={inputRef}
+            ref={setInput}
             id={id}
             value={value}
             disabled={disabled}
@@ -181,6 +209,15 @@ export const PuScanField = ({
             }}
             onKeyDown={scanner.onKeyDown}
           />
+          {value !== '' && !disabled && (
+            <PuScanClear
+              onClear={() => {
+                onChange('');
+                scanner.noteInput('');
+                ownInputRef.current?.focus();
+              }}
+            />
+          )}
           <span className="ready">{done ? (doneText ?? t.scan.done) : t.scan.ready}</span>
         </div>
         {manual !== false && (
@@ -401,10 +438,27 @@ export const applyKeypadKey = (
 const KEYS: readonly PuKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'];
 const PAD_KEYS: readonly PuKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0'];
 
+export const PuEnterKey = ({ onEnter, disabled }: { onEnter: () => void; disabled: boolean }) => (
+  <button
+    type="button"
+    className="fn pu-keypad-enter"
+    aria-label={t.keypad.enterLabel}
+    title={t.keypad.enterLabel}
+    disabled={disabled}
+    onMouseDown={(event) => {
+      event.preventDefault();
+    }}
+    onClick={onEnter}
+  >
+    {t.keypad.enter} ↵
+  </button>
+);
+
 export const PuKeypad = ({
   targetLabel,
   onKey,
   onClearAll,
+  onEnter,
   decimal = true,
   disabled = false,
   clearInPad = false,
@@ -413,6 +467,7 @@ export const PuKeypad = ({
   targetLabel: ReactNode | null;
   onKey: (key: PuKey) => void;
   onClearAll: () => void;
+  onEnter?: () => void;
   decimal?: boolean;
   disabled?: boolean;
   clearInPad?: boolean;
@@ -456,6 +511,9 @@ export const PuKeypad = ({
           {t.keypad.clearAll}
         </button>
       ) : null}
+      {onEnter === undefined ? null : (
+        <PuEnterKey onEnter={onEnter} disabled={disabled || targetLabel === null} />
+      )}
     </div>
   </div>
 );

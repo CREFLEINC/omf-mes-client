@@ -49,16 +49,14 @@ export const goodsReceipt = {
     postNeedsLocation: '적치 위치를 선택해 주세요.',
     postNeedsCodes: '필수 항목을 모두 선택해 주세요.',
     postNeedsReceiptDatetime: '입고 일자와 시각을 입력해 주세요.',
-    sourceDocumentUnavailable:
-      '원천 문서를 열 수 없습니다. 유형과 입하번호만 보입니다.',
+    sourceDocumentUnavailable: '원천 문서를 열 수 없습니다. 유형과 입하번호만 보입니다.',
   },
   errors: {
     codeTooLong: (max: number): string => `코드는 ${String(max)}자를 넘을 수 없습니다.`,
   },
   reasons: {
     referencesFailed: '공급사 이름을 불러오지 못했습니다.',
-    lineReferencesFailed:
-      '품목·단위·자재 LOT·공장 이름을 불러오지 못했습니다.',
+    lineReferencesFailed: '품목·단위·자재 LOT·공장 이름을 불러오지 못했습니다.',
     lineReferencesTruncated:
       '확인되지 않은 정보는 「알 수 없음」으로 표시될 수 있으며, 실제 값의 오류는 아닙니다.',
     postOptionsFailed: '입고 창고·적치 위치 선택지를 불러오지 못했습니다.',

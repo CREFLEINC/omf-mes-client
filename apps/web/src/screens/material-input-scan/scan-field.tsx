@@ -2,7 +2,14 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 import { useScannerSubmit } from '../../patterns/pop-scanner-submit';
-import { PuButton, PuIcon, PuManualDialog, PuNote, puCx } from '../../patterns/pop-uniform';
+import {
+  PuButton,
+  PuIcon,
+  PuManualDialog,
+  PuNote,
+  PuScanClear,
+  puCx,
+} from '../../patterns/pop-uniform';
 import { normalizeScanCode } from './scan';
 
 const t = messages.materialInputScan;
@@ -106,6 +113,15 @@ export const ScanField = ({
               scanner.noteInput(event.target.value);
             }}
           />
+          {value !== '' && !isLocked && lockedText === undefined && (
+            <PuScanClear
+              onClear={() => {
+                setValue('');
+                scanner.noteInput('');
+                inputRef.current?.focus();
+              }}
+            />
+          )}
           {lockedText === undefined && (
             <span className="ready">{isDone ? u.scan.done : u.scan.ready}</span>
           )}

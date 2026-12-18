@@ -7,6 +7,7 @@ export const popUniform: Translated<typeof ko.popUniform> = {
     done: 'Đã quét',
     manual: 'Nhập tay',
     search: 'Tìm',
+    clear: 'Xóa giá trị quét',
     manualTitle: (label: string): string => `Nhập ${label}`,
     manualPlaceholder: (label: string): string => `Hãy nhập ${label}`,
   },
@@ -15,6 +16,8 @@ export const popUniform: Translated<typeof ko.popUniform> = {
     clearAll: 'Xóa hết',
     backspace: 'Xóa một ký tự',
     region: 'Bàn phím số',
+    enter: 'Enter',
+    enterLabel: 'Sang ô tiếp theo',
   },
   textKeyboard: {
     region: 'Bàn phím chữ',
