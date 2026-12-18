@@ -149,6 +149,7 @@ export const stockTransfer = {
     scanPrompt: '도착한 자재 LOT 라벨을 하나씩 모두 스캔해 주세요',
     notInTransfer: '이 이동에 없는 LOT 입니다',
     needAll: (left: number) => `확인할 LOT ${String(left)}건이 남았습니다`,
+    needLocation: '도착 위치 QR을 스캔해 주세요',
   },
   summary: {
     count: (count: number) => `${String(count)}개`,

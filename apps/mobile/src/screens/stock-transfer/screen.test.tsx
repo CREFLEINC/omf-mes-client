@@ -864,11 +864,15 @@ describe('재고 이동 화면', () => {
     mount({ unfinished: true, seen });
     await openReceive(user);
     await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
-    scanInto(await findArriveLotField(), LOT_NO);
+    const lotInput = screen.getByLabelText(await findArriveLotField());
+    scanInto(ARRIVE_LOT, LOT_NO);
 
-    await screen.findByLabelText('도착 위치 스캔');
+    expect(await screen.findByLabelText('도착 위치 스캔')).toBe(lotInput);
+    expect(document.activeElement).toBe(lotInput);
+    expect(screen.getByText('도착 위치 QR을 스캔해 주세요')).toBeTruthy();
     scanInto('도착 위치 스캔', TO_CODE);
     expect(await screen.findByText(`도착 위치 ${TO_CODE}`)).toBeTruthy();
+    expect(screen.queryByText('도착 위치 QR을 스캔해 주세요')).toBeNull();
     await user.click(screen.getByRole('button', { name: '이동 완료' }));
 
     await waitFor(() => {
