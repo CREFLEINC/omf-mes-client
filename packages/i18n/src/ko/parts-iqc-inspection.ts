@@ -1,4 +1,17 @@
 export const partsIqcInspection = {
+  planUpdate: {
+    checkFailed: '최신 검사 기준을 확인하지 못했습니다.',
+    retry: '다시 확인',
+    title: '새 검사 기준이 있습니다',
+    versions: (current: number | null, latest: number | null) => `현재 ${current === null ? '기준 없음' : `${String(current)}판`} → 최신 ${String(latest)}판`,
+    apply: '최신 기준 적용',
+    confirmTitle: '최신 검사 기준을 적용할까요?',
+    description: '검사 항목·규격·XRF 재질 한도를 최신 유효 확정 기준으로 다시 불러옵니다.',
+    keep: '현재 기준 유지',
+    unsaved: '입력 중인 결과가 있습니다. 입력을 취소한 뒤 기준을 변경하세요.',
+    resultsExist: '저장된 검사 결과가 있어 기준을 변경할 수 없습니다.',
+    failed: '기준을 적용하지 못했습니다. 의뢰와 최신 버전을 다시 확인하세요.',
+  },
   title: 'IQC (수입검사) 조회·판정',
   breadcrumbRoot: '품질 관리',
   plant: '공장',

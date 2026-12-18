@@ -2,6 +2,19 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
+  planUpdate: {
+    checkFailed: 'Không thể kiểm tra tiêu chuẩn mới nhất.',
+    retry: 'Kiểm tra lại',
+    title: 'Có tiêu chuẩn kiểm tra mới',
+    versions: (current: number | null, latest: number | null) => `Hiện tại ${current === null ? 'chưa có' : String(current)} → mới nhất ${String(latest)}`,
+    apply: 'Áp dụng tiêu chuẩn mới',
+    confirmTitle: 'Áp dụng tiêu chuẩn kiểm tra mới nhất?',
+    description: 'Tải lại hạng mục, quy cách và giới hạn vật liệu XRF theo phiên bản đã xác nhận có hiệu lực.',
+    keep: 'Giữ tiêu chuẩn hiện tại',
+    unsaved: 'Có kết quả chưa lưu. Hủy nhập trước khi đổi tiêu chuẩn.',
+    resultsExist: 'Đã có kết quả kiểm tra được lưu nên không thể đổi tiêu chuẩn.',
+    failed: 'Không thể áp dụng. Hãy kiểm tra lại yêu cầu và phiên bản mới nhất.',
+  },
   title: 'IQC (kiểm tra đầu vào) tra cứu · đánh giá',
   breadcrumbRoot: 'Chất lượng',
   plant: 'Nhà máy',

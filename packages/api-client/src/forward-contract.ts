@@ -1,3 +1,4 @@
+import type { paths as InspectionPlanUpdatePaths } from './generated/inspection-plan-update';
 import type {
   components as ManualInspectionComponents,
   paths as ManualInspectionPaths,
@@ -723,7 +724,12 @@ export interface PopRelease {
 }
 
 export interface ForwardPaths {
-  '/quality/inspection-plans': Omit<PlansPath, 'post'> & {
+  '/quality/inspection-plans': Omit<PlansPath, 'post' | 'get'> & {
+    get: Omit<PlansPath['get'], 'parameters'> & {
+      parameters: Omit<PlansPath['get']['parameters'], 'query'> & {
+        query?: NonNullable<PlansPath['get']['parameters']['query']> & { hasXrf?: boolean };
+      };
+    };
     post: Omit<PlansPath['post'], 'requestBody'> & {
       requestBody: { content: { 'application/json': InspectionPlanCreateForward } };
     };
@@ -1689,7 +1695,7 @@ export type ApiPaths = Omit<
   SendContentPaths &
   ErpPlantSettingPaths &
   PlanPostponePaths &
-  ManualInspectionPaths;
+  ManualInspectionPaths & InspectionPlanUpdatePaths;
 
 type StockDirectRegistrationSchemas = StockDirectRegistrationComponents['schemas'];
 export type StockDirectRegistration = StockDirectRegistrationSchemas['StockDirectRegistration'];

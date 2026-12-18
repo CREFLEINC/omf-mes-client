@@ -1,4 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { dragInspectionCells } from '../../test/inspection-grid-pointer';
+import { useState } from 'react';
+import { emptyForm, withMeasurementEdits } from './form-state';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -160,7 +163,7 @@ describe('치수 측정 표', () => {
     expect(onJudge).toHaveBeenCalledWith(11, 'REJECTED');
   });
 
-  it('Enter 는 같은 시료의 아래 칸으로, 열의 마지막 칸에서는 다음 시료 열의 첫 칸으로 간다', async () => {
+  it('Enter 는 현재 열과 관계없이 다음 행의 첫 입력칸으로 가고 마지막 행에서는 머문다', async () => {
     const user = userEvent.setup();
     render(
       <MeasurementTable
@@ -173,11 +176,11 @@ describe('치수 측정 표', () => {
         onJudge={() => undefined}
       />,
     );
-    await user.click(screen.getByRole('textbox', { name: '항목 1 n1 측정값' }));
+    await user.click(screen.getByRole('textbox', { name: '항목 1 n2 측정값' }));
     await user.keyboard('{Enter}');
     expect(screen.getByRole('textbox', { name: '항목 2 n1 측정값' })).toHaveFocus();
     await user.keyboard('{Enter}');
-    expect(screen.getByRole('textbox', { name: '항목 1 n2 측정값' })).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: '항목 2 n1 측정값' })).toHaveFocus();
   });
 
   it('⭐ 방향키로 칸을 옮긴다 — ↑↓ 같은 시료, ←→ 같은 줄, 시료 칸이 없는 줄은 건너뛰고 텍스트 항목 줄은 들어간다(2026-12-11)', async () => {
@@ -224,7 +227,7 @@ describe('치수 측정 표', () => {
     expect(cell(1, 1)).toHaveFocus();
   });
 
-  it('←→ 는 글 중간이면 커서만 움직인다 — 글 끝에 닿아야 칸을 옮긴다', async () => {
+  it('←→ 는 입력 중인 커서 위치와 관계없이 옆 측정칸으로 이동한다', async () => {
     const user = userEvent.setup();
     render(
       <MeasurementTable
@@ -241,11 +244,44 @@ describe('치수 측정 표', () => {
     await user.click(first);
     (first as HTMLInputElement).setSelectionRange(1, 1);
     await user.keyboard('{ArrowRight}');
-    expect(first).toHaveFocus();
-    (first as HTMLInputElement).setSelectionRange(3, 3);
-    await user.keyboard('{ArrowRight}');
     expect(screen.getByRole('textbox', { name: '항목 1 n2 측정값' })).toHaveFocus();
+    await user.keyboard('{ArrowLeft}');
+    expect(first).toHaveFocus();
   });
+  it('엑셀의 2행·3열을 붙여넣으면 모든 측정값을 한 번에 유지한다', () => {
+    const Grid = () => {
+      const [form, setForm] = useState(emptyForm('2026-12-18T00:00:00Z'));
+      return <MeasurementTable items={[item({}), item({ inspectionItemSpecId: 12, sequenceNo: 2 })]}
+        values={form.values} judgments={{}} versionAcceptance={0} disabled={false}
+        onChange={() => undefined} onJudge={() => undefined}
+        onPasteValues={(edits) => setForm(withMeasurementEdits(form, edits))} />;
+    };
+    render(<Grid />);
+    fireEvent.paste(screen.getByRole('textbox', { name: '항목 1 n1 측정값' }), {
+      clipboardData: { getData: () => '1\t2\t3\r\n4\t5\t6\r\n' },
+    });
+    for (let row = 1; row <= 2; row += 1) for (let col = 1; col <= 3; col += 1) {
+      expect(screen.getByRole('textbox', { name: `항목 ${row} n${col} 측정값` })).toHaveValue(String((row - 1) * 3 + col));
+    }
+  });
+
+  it('체크박스 없이 입력칸을 드래그해 선택한 사각형의 셀만 일괄 입력한다', () => {
+    const apply = vi.fn();
+    render(<MeasurementTable items={[item({ inspectionItemName: '외경' }), item({ inspectionItemSpecId: 12, inspectionItemName: '내경', sequenceNo: 2 })]}
+      values={{}} judgments={{}} versionAcceptance={0} disabled={false}
+      onChange={() => undefined} onJudge={() => undefined} onPasteValues={apply} />);
+    const cell = (row: number, col: number) => screen.getByRole('textbox', { name: `항목 ${row} n${col} 측정값` });
+    dragInspectionCells(cell(1, 2), cell(2, 3));
+    fireEvent.change(cell(1, 2), { target: { value: '6.76' } });
+    expect(apply).toHaveBeenLastCalledWith([
+      { itemId: 11, sample: 1, text: '6.76' }, { itemId: 11, sample: 2, text: '6.76' },
+      { itemId: 12, sample: 1, text: '6.76' }, { itemId: 12, sample: 2, text: '6.76' },
+    ]);
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: '선택 행에 적용' })).toBeNull();
+    expect(screen.queryByRole('textbox', { name: '일괄 입력값' })).toBeNull();
+  });
+
 });
 
 describe('오늘 입고 — 공장 하루', () => {

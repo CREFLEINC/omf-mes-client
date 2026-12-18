@@ -2,7 +2,10 @@ import { Button, Chip, Field, Icon, IconButton, TextField } from '@crefle/web-ui
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 
+import { useInspectionCellSelection } from '../../patterns/inspection-cell-selection';
 import { DateTimeField } from '../../patterns/date-time-field';
+import { inspectionPasteOf } from '../../patterns/inspection-grid-paste';
+import { navigateInspectionGrid } from '../../patterns/inspection-grid-navigation';
 import { withLeadingZero } from './form-state';
 import { ACCEPTED, REJECTED } from './judgment';
 import {
@@ -120,6 +123,7 @@ const XrfReportField = ({ title, attachmentId, reports, disabled, onPick }: Repo
 };
 
 interface PartProps {
+  onReading: (itemId: number, code: string, text: string) => void;
   part: XrfPart;
   form: XrfForm;
   disabled: boolean;
@@ -128,7 +132,7 @@ interface PartProps {
   latest: () => { form: XrfForm; onChange: (next: XrfForm) => void };
 }
 
-const XrfPartBlock = ({ part, form, disabled, onChange, reports, latest }: PartProps) => {
+const XrfPartBlock = ({ part, form, disabled, onChange, reports, latest, onReading }: PartProps) => {
   const input = form[part.itemId];
   const title = part.name;
   const headingId = `parts-iqc-xrf-part-${String(part.itemId)}`;
@@ -199,6 +203,10 @@ const XrfPartBlock = ({ part, form, disabled, onChange, reports, latest }: PartP
                 <td>
                   <div className="parts-iqc-xrf-value">
                     <input
+                      data-inspection-cell
+                      data-batch-cell={`${part.itemId}/${code}`}
+                      data-xrf-item={part.itemId}
+                      data-xrf-element={code}
                       className={bad ? 'parts-iqc-cell parts-iqc-cell-ng' : 'parts-iqc-cell'}
                       inputMode="decimal"
                       aria-label={t.xrf.cell(title, code)}
@@ -206,13 +214,7 @@ const XrfPartBlock = ({ part, form, disabled, onChange, reports, latest }: PartP
                       value={nd ? t.xrf.nd : (reading?.text ?? '')}
                       disabled={disabled || nd}
                       onFocus={(event) => event.currentTarget.select()}
-                      onChange={(event) =>
-                        onChange(
-                          withXrfReading(form, part.itemId, code, {
-                            text: withLeadingZero(event.target.value),
-                          }),
-                        )
-                      }
+                      onChange={(event) => onReading(part.itemId, code, event.target.value)}
                     />
                     <Chip
                       variant="filter"
@@ -260,10 +262,25 @@ const XrfPartBlock = ({ part, form, disabled, onChange, reports, latest }: PartP
 export const XrfSection = ({ parts, form, disabled, onChange, reports }: XrfSectionProps) => {
   const current = useRef({ form, onChange });
   current.current = { form, onChange };
+  const batch = useInspectionCellSelection(parts.flatMap((part) => part.elements.map((element) => `${part.itemId}/${element.elementCode}`)), disabled);
   if (parts.length === 0) return null;
   const summary = xrfSummaryOf(parts, form);
   return (
-    <section className="parts-iqc-card" aria-labelledby="parts-iqc-xrf">
+    <section
+      {...batch.bind}
+      className="parts-iqc-card"
+      aria-labelledby="parts-iqc-xrf"
+      onKeyDown={navigateInspectionGrid}
+      onPaste={(event) => {
+        const edits = inspectionPasteOf(event, 'input[data-inspection-cell]');
+        if (edits === null) return;
+        const next = edits.reduce((value, { input, text }) => withXrfReading(
+          value, Number(input.dataset.xrfItem), input.dataset.xrfElement!,
+          text.toUpperCase() === 'ND' ? { nd: true, text: '' } : { nd: false, text: withLeadingZero(text) },
+        ), form);
+        onChange(next);
+      }}
+    >
       <div className="parts-iqc-block-head">
         <h3 id="parts-iqc-xrf">{t.xrf.heading}</h3>
         <span className="parts-iqc-muted">
@@ -276,6 +293,15 @@ export const XrfSection = ({ parts, form, disabled, onChange, reports }: XrfSect
           <XrfPartBlock
             key={part.itemId}
             part={part}
+            onReading={(itemId, code, text) => {
+              const patch = text.trim().toUpperCase() === 'ND' ? { nd: true, text: '' } : { nd: false, text: withLeadingZero(text) };
+              if (batch.selected.size < 2) { onChange(withXrfReading(form, itemId, code, patch)); return; }
+              let next = form;
+              for (const target of parts) for (const element of target.elements) {
+                if (batch.selected.has(`${target.itemId}/${element.elementCode}`)) next = withXrfReading(next, target.itemId, element.elementCode, patch);
+              }
+              onChange(next);
+            }}
             form={form}
             disabled={disabled}
             onChange={onChange}

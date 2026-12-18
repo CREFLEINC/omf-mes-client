@@ -66,6 +66,7 @@ const FIELD_OF: Record<string, keyof QuantityDraft> = {
 export interface PqcWebStepsProps {
   rows: MeasurementRow[];
   drafts: MeasurementDrafts;
+  onPasteDrafts?: (next: MeasurementDrafts) => void;
   onValueChange: (key: string, value: string) => void;
   onItemJudgmentChange: (key: string, judgment: string) => void;
   itemJudgmentOptions: CodeOption[];
@@ -93,6 +94,7 @@ export const PqcWebSteps = ({
   rows,
   drafts,
   onValueChange,
+  onPasteDrafts,
   onItemJudgmentChange,
   itemJudgmentOptions,
   uomCodeOf,
@@ -234,6 +236,7 @@ export const PqcWebSteps = ({
             rows={rows}
             drafts={drafts}
             onValueChange={onValueChange}
+            onPasteDrafts={onPasteDrafts}
             onJudgmentChange={onItemJudgmentChange}
             judgmentOptions={itemJudgmentOptions}
             uomCodeOf={uomCodeOf}

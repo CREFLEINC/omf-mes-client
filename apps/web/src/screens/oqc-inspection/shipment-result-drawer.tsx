@@ -39,6 +39,7 @@ import {
   sameForm,
   startHistory,
   withValue,
+  withMeasurementEdits,
   type FormSnapshot,
   type PartsIqcForm,
 } from '../parts-iqc-inspection/form-state';
@@ -611,7 +612,8 @@ const ShipmentResultForm = ({
               versionAcceptance={versionAcceptance}
               judgments={form.checks}
               disabled={save.isSaving}
-              onChange={(id, index, text) => change(withValue(form, id, index, text))}
+              onPasteValues={(edits) => change(withMeasurementEdits(form, edits))}
+          onChange={(id, index, text) => change(withValue(form, id, index, text))}
               onJudge={(id, judgment) =>
                 change({ ...form, checks: { ...form.checks, [id]: judgment } })
               }

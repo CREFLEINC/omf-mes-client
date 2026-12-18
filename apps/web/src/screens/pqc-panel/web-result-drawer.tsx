@@ -436,6 +436,7 @@ export const PqcWebResultDrawer = ({
               rows={rows}
               drafts={form.drafts}
               onValueChange={changeValue}
+              onPasteDrafts={(drafts) => change((current) => ({ ...current, drafts }))}
               onItemJudgmentChange={changeItemJudgment}
               itemJudgmentOptions={itemJudgmentOptions}
               uomCodeOf={uomCodeOf}

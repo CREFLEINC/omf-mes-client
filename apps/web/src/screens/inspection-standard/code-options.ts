@@ -4,6 +4,7 @@ import { type LookupSource, selectableLookupOptions } from '../../patterns/looku
 import type { LookupEntry, PlanFilters, SelectOption } from './types';
 
 export const DEFAULT_PLAN_FILTERS: PlanFilters = {
+  hasXrf: false,
   q: '',
   inspectionTypeCode: '',
   itemId: '',

@@ -733,6 +733,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
                     <WebItemTable
                       inStep
                       rows={itemRows}
+                      onPasteDrafts={changeItems}
                       drafts={itemDrafts}
                       onValueChange={(key, value) =>
                         changeItems({

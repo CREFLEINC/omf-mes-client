@@ -1,0 +1,11 @@
+input[data-batch-cell] {
+  cursor: cell;
+}
+input[data-batch-selected='true'] {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+[data-cell-dragging='true'] {
+  user-select: none;
+  cursor: cell;
+}

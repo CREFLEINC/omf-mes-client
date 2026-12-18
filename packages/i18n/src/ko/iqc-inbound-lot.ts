@@ -198,6 +198,7 @@ export const iqcInboundLot = {
     columns: { when: '일시', who: '작업자', what: '작업 유형', detail: '상세 내용' },
     events: {
       REQUESTED: '검사 의뢰 생성',
+      PLAN_VERSION_UPDATED: '검사 기준 최신판 적용',
       RESULT_ADDED: '검사 결과 등록',
       RESULT_UPDATED: '검사 결과 수정',
       RESULT_DELETED: '검사 결과 삭제',
