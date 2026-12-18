@@ -13,6 +13,42 @@ const isPadField = (element: Element | null): element is HTMLInputElement =>
   element.inputMode === 'none' &&
   !element.hasAttribute(SCAN_FIELD_MARK);
 
+const OPEN_OVERLAY = 'dialog[open], [aria-modal="true"], [role="listbox"], [role="menu"]';
+
+const RECLAIM_CHECK_MS = 500;
+
+let latestScanField: HTMLInputElement | null = null;
+
+const isTypingElement = (element: Element | null): boolean =>
+  element instanceof HTMLInputElement ||
+  element instanceof HTMLTextAreaElement ||
+  element instanceof HTMLSelectElement ||
+  (element instanceof HTMLElement && element.isContentEditable);
+
+const shouldReclaim = (field: HTMLInputElement): boolean => {
+  if (document.hidden || !field.isConnected || field.inputMode !== 'none') {
+    return false;
+  }
+
+  if (latestScanField !== null && latestScanField !== field && latestScanField.isConnected) {
+    return false;
+  }
+
+  const active = document.activeElement;
+
+  if (active === field || isTypingElement(active)) {
+    return false;
+  }
+
+  if (active instanceof HTMLElement && active.getAttribute('aria-expanded') === 'true') {
+    return false;
+  }
+
+  return !Array.from(document.querySelectorAll(OPEN_OVERLAY)).some(
+    (overlay) => !overlay.contains(field),
+  );
+};
+
 const setFieldValue = (field: HTMLInputElement, value: string) => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, value);
   field.dispatchEvent(new Event('input', { bubbles: true }));
@@ -136,6 +172,12 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
     }
   }, [setKeyboard, take]);
 
+  const markLatest = useCallback((event: FocusEvent) => {
+    if (event.currentTarget instanceof HTMLInputElement) {
+      latestScanField = event.currentTarget;
+    }
+  }, []);
+
   const handleBlur = useCallback((event: FocusEvent) => {
     if (document.hidden || event.relatedTarget !== null || restoreSuspended.current) {
       return;
@@ -209,12 +251,7 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
           carried = run.typed;
           setFieldValue(active, run.before);
         }
-      } else if (
-        active instanceof HTMLInputElement ||
-        active instanceof HTMLTextAreaElement ||
-        active instanceof HTMLSelectElement ||
-        (active instanceof HTMLElement && active.isContentEditable)
-      ) {
+      } else if (isTypingElement(active)) {
         return;
       }
 
@@ -236,6 +273,10 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
       detachRef.current?.();
       detachRef.current = null;
       fieldRef.current?.removeEventListener('blur', handleBlur);
+      fieldRef.current?.removeEventListener('focus', markLatest);
+      if (latestScanField === fieldRef.current) {
+        latestScanField = null;
+      }
       fieldRef.current = node;
 
       if (node === null) {
@@ -245,6 +286,8 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
       node.inputMode = 'none';
       node.setAttribute(SCAN_FIELD_MARK, '');
       node.addEventListener('blur', handleBlur);
+      node.addEventListener('focus', markLatest);
+      latestScanField = node;
       detachRef.current =
         adapterRef.current?.attach(node, (value) => {
           setManual(false);
@@ -253,8 +296,47 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
         }) ?? null;
       node.focus();
     },
-    [handleBlur, take],
+    [handleBlur, markLatest, take],
   );
+
+  useEffect(() => {
+    if (manual) {
+      return;
+    }
+
+    const reclaim = () => {
+      const field = fieldRef.current;
+
+      if (field !== null && !restoreSuspended.current && shouldReclaim(field)) {
+        field.focus({ preventScroll: true });
+      }
+    };
+    const reclaimAfterTap = () => {
+      window.setTimeout(reclaim, 0);
+    };
+    const reclaimWhenDropped = (event: FocusEvent) => {
+      if (event.relatedTarget === null) {
+        window.setTimeout(reclaim, 0);
+      }
+    };
+    const reclaimWhenNowhere = () => {
+      const active = document.activeElement;
+
+      if (active === null || active === document.body) {
+        reclaim();
+      }
+    };
+
+    document.addEventListener('click', reclaimAfterTap);
+    document.addEventListener('focusout', reclaimWhenDropped, true);
+    const watch = window.setInterval(reclaimWhenNowhere, RECLAIM_CHECK_MS);
+
+    return () => {
+      document.removeEventListener('click', reclaimAfterTap);
+      document.removeEventListener('focusout', reclaimWhenDropped, true);
+      window.clearInterval(watch);
+    };
+  }, [manual]);
 
   useEffect(() => {
     return () => {
