@@ -27,6 +27,7 @@ export const PAGE_SIZE = 50;
 export interface ProgressListQuery {
   plannedStartFrom: string;
   plannedStartTo: string;
+  plantId?: number;
   productionLineId?: number;
   statusCode?: string;
   processId?: number;
@@ -44,6 +45,7 @@ export interface ProgressListQuery {
 export interface StatusCountQuery {
   plannedStartFrom: string;
   plannedStartTo: string;
+  plantId?: number;
   productionLineId?: number;
   processId?: number;
   q?: string;
