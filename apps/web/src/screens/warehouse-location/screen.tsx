@@ -86,6 +86,7 @@ import {
   parentPathOf,
   readLocationViewMode,
 } from './leaf-rows';
+import { buildLocationExportRows, downloadLocationExport } from './location-export';
 import { WarehouseEditDialog } from './warehouse-edit-dialog';
 import { WarehouseHeader } from './warehouse-header';
 import { WarehouseCreateDialog } from './warehouse-create-dialog';
@@ -462,6 +463,24 @@ export const WarehouseLocationScreen = () => {
         : buildLocationRows(locationItems, expandedIds),
     [locationItems, expandedIds, locationViewMode],
   );
+
+  const leafLocationCount = useMemo(
+    () => buildLeafLocationRows(locationItems).length,
+    [locationItems],
+  );
+  const [isExporting, setIsExporting] = useState(false);
+  const [exportFailed, setExportFailed] = useState(false);
+  const handleExport = (): void => {
+    if (selectedWarehouse === null) return;
+    const rows = buildLocationExportRows(selectedWarehouse, locationItems, (location) =>
+      parentPathOf(location, hierarchyById),
+    );
+    setIsExporting(true);
+    setExportFailed(false);
+    downloadLocationExport(selectedWarehouse.warehouseCode, rows)
+      .catch(() => setExportFailed(true))
+      .finally(() => setIsExporting(false));
+  };
 
   const allLocationRows = useMemo(
     () => buildLocationRows(hierarchyItems, new Set(hierarchyItems.map((item) => item.locationId))),
@@ -1120,8 +1139,16 @@ export const WarehouseLocationScreen = () => {
           canEditAlias={canWriteLocations}
           canBulkCreate={canWriteLocations}
           onBulkCreate={() => setBulkCreateOpen(true)}
+          exportCount={leafLocationCount}
+          isExporting={isExporting}
+          onExport={handleExport}
           actionBanner={
             <>
+              {exportFailed && (
+                <div className="banner-slot">
+                  <AlertBanner variant="error">{t.excel.failed}</AlertBanner>
+                </div>
+              )}
               {locations.data !== undefined &&
                 isTruncated(locations.data.page, locationItems.length) && (
                   <div className="banner-slot">

@@ -57,6 +57,9 @@ export interface LocationPaneProps {
   layoutHrefOf?: (location: Location) => string | null;
   parentPathOf?: (location: Location) => string;
   pageResetKey?: string;
+  exportCount?: number;
+  isExporting?: boolean;
+  onExport?: () => void;
 }
 
 export const LOCATION_PAGE_SIZES = [100, 500, 1000] as const;
@@ -102,8 +105,12 @@ export const LocationPane = ({
   parentPathOf,
   layoutHrefOf,
   pageResetKey = '',
+  exportCount = 0,
+  isExporting = false,
+  onExport,
 }: LocationPaneProps) => {
   const addRootNoteId = useId();
+  const exportNoteId = useId();
   const viewLabelId = useId();
   const viewName = useId();
   const isLeafView = viewMode === 'leaf';
@@ -308,6 +315,25 @@ export const LocationPane = ({
               <Radio value="tree">{t.view.tree}</Radio>
               <Radio value="leaf">{t.view.leaf}</Radio>
             </RadioGroup>
+          </div>
+        )}
+        {onExport !== undefined && (
+          <div className="warehouse-location-export">
+            <Button
+              variant="outlined"
+              leadingIcon={<Icon name="download" size={18} />}
+              disabled={isLoading || exportCount === 0 || isExporting}
+              loading={isExporting}
+              aria-describedby={!isLoading && exportCount === 0 ? exportNoteId : undefined}
+              onClick={onExport}
+            >
+              {t.excel.button}
+            </Button>
+            {!isLoading && exportCount === 0 && (
+              <span id={exportNoteId} className="visually-hidden">
+                {t.excel.emptyReason}
+              </span>
+            )}
           </div>
         )}
         {canBulkCreate && (
