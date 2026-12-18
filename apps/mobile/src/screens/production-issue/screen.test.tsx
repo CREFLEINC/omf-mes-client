@@ -88,8 +88,8 @@ const order = (overrides: Partial<PickingOrder> = {}): PickingOrder => ({
     shiftId: 1,
     shiftCode: 'S01',
     shiftName: 'DAY',
-    startTime: '06:00',
-    endTime: '18:00',
+    startTime: '06:00:00',
+    endTime: '18:00:00',
   },
   productionLine: {
     productionLineId: 11,
@@ -548,8 +548,8 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
       shiftId: 2,
       shiftCode: 'S02',
       shiftName: 'NIGHT',
-      startTime: '18:00',
-      endTime: '06:00',
+      startTime: '18:00:00',
+      endTime: '06:00:00',
     };
     mount({
       terminal: { warehouseId: 31, warehouseName: '1라인 생산창고' },
