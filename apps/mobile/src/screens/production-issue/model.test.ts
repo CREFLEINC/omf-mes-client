@@ -125,6 +125,11 @@ const order = (overrides: Partial<PickingOrder> = {}): PickingOrder => ({
   leadItem: null,
   requestedQty: null,
   uomCode: null,
+  plannedStartAt: null,
+  planDate: null,
+  plannedShift: null,
+  productionLine: null,
+  workOrderItem: null,
   ...overrides,
 });
 

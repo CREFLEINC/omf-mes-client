@@ -62522,6 +62522,32 @@ export interface components {
        * @example EA
        */
       uomCode: string | null;
+      /** Format: date-time */
+      plannedStartAt: string | null;
+      /** Format: date */
+      planDate: string | null;
+      plannedShift: {
+        /** Format: int64 */
+        shiftId: number;
+        shiftCode: string;
+        shiftName: string;
+        startTime: string;
+        endTime: string;
+      } | null;
+      productionLine: {
+        /** Format: int64 */
+        productionLineId: number;
+        lineCode: string;
+        lineName: string;
+        nameVi: string | null;
+      } | null;
+      workOrderItem: {
+        /** Format: int64 */
+        itemId: number;
+        itemCode: string;
+        itemName: string;
+        nameVi: string | null;
+      } | null;
     };
     PickingOrderDetailResponse: {
       pickingOrder: components['schemas']['PickingOrder'];

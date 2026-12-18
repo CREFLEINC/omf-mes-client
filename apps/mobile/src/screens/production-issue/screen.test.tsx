@@ -82,6 +82,27 @@ const order = (overrides: Partial<PickingOrder> = {}): PickingOrder => ({
   leadItem: null,
   requestedQty: null,
   uomCode: null,
+  plannedStartAt: '2026-12-02T06:00:00+07:00',
+  planDate: '2026-12-02',
+  plannedShift: {
+    shiftId: 1,
+    shiftCode: 'S01',
+    shiftName: 'DAY',
+    startTime: '06:00',
+    endTime: '18:00',
+  },
+  productionLine: {
+    productionLineId: 11,
+    lineCode: 'INJ-01',
+    lineName: '사출 1호기',
+    nameVi: 'Máy số 1',
+  },
+  workOrderItem: {
+    itemId: 500,
+    itemCode: 'AD9001-00041',
+    itemName: 'CASE LOWER ASSY',
+    nameVi: null,
+  },
   ...overrides,
 });
 
@@ -428,10 +449,13 @@ const lotLine = (lotNo: string) =>
 const guideLine = (locationCode: string) =>
   screen.queryByRole('row', { name: t.order.guide.label(locationCode) });
 
+const orderTr = async (orderNo: RegExp) =>
+  (await screen.findByRole('button', { name: orderNo })).closest('tr') as HTMLElement;
+
 const orderRow = async (orderNo: RegExp) =>
-  within((await screen.findByRole('button', { name: orderNo })).closest('tr') as HTMLElement)
+  within(await orderTr(orderNo))
     .getAllByRole('cell')
-    .map((each) => each.textContent?.replace('chevron_right', ''));
+    .map((each) => each.textContent);
 
 const setOnline = (value: boolean): void => {
   Object.defineProperty(globalThis.navigator, 'onLine', { value, configurable: true });
@@ -454,7 +478,7 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
       terminal: { warehouseId: 31, warehouseName: '1라인 생산창고' },
     });
 
-    expect(await orderRow(/PK-45/)).toEqual(['1', 'WO-31', '12-02', '2', '0']);
+    expect(await orderRow(/PK-45/)).toEqual(['사출 1호기', 'AD9001-00041', 'WO-31']);
     expect(screen.getByRole('heading', { name: `${t.list.heading}1` })).toBeTruthy();
     const query = Object.fromEntries(listQueries.at(-1) ?? []);
     expect(query).toMatchObject({ wholeLot: 'true', statusCode: 'REGISTERED', warehouseId: '31' });
@@ -482,7 +506,9 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
     expect(screen.getByText(t.list.noDeviceWarehouse)).toBeTruthy();
     expect(screen.getByRole('heading', { name: '1라인 생산창고' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: '2라인 생산창고' })).toBeTruthy();
-    expect((await orderRow(/PK-46/)).at(-1)).toBe('2');
+    expect(await orderTr(/PK-46/)).toHaveAttribute('data-picked', 'true');
+    expect(await orderTr(/PK-45/)).not.toHaveAttribute('data-picked');
+    expect((await orderRow(/PK-46/))[0]).toBe(`사출 1호기${t.list.picking}`);
 
     await user.click(
       screen.getByRole('button', { name: t.list.warehouseChip('2라인 생산창고', 1) }),
@@ -503,7 +529,7 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
       ],
     });
 
-    expect(await orderRow(/PK-45/)).toEqual(['1', 'WO-31', '12-02', '2', '0']);
+    expect(await orderRow(/PK-45/)).toEqual(['사출 1호기', 'AD9001-00041', 'WO-31']);
     expect(screen.getByRole('heading', { name: `${t.list.heading}1` })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /PK-46/ })).toBeNull();
 
@@ -514,7 +540,65 @@ describe('M-01-16 생산창고 출고 — 목록 범위', () => {
       'aria-expanded',
       'true',
     );
-    expect((await orderRow(/PK-47/))[0]).toBe('3');
+    expect(await screen.findByRole('button', { name: /PK-47/ })).toBeTruthy();
+  });
+
+  it('계획 날짜 · 교대로 묶고 묶음 안은 계획 시작 이른 차례, 계획이 없으면 맨 아래', async () => {
+    const NIGHT = {
+      shiftId: 2,
+      shiftCode: 'S02',
+      shiftName: 'NIGHT',
+      startTime: '18:00',
+      endTime: '06:00',
+    };
+    mount({
+      terminal: { warehouseId: 31, warehouseName: '1라인 생산창고' },
+      orders: [
+        order({
+          pickingOrderId: 61,
+          pickingOrderNo: 'PK-61',
+          workOrderNo: 'WO-61',
+          plannedStartAt: '2026-12-03T02:00:00+07:00',
+          plannedShift: NIGHT,
+        }),
+        order({
+          pickingOrderId: 62,
+          pickingOrderNo: 'PK-62',
+          workOrderNo: 'WO-62',
+          plannedStartAt: '2026-12-02T10:30:00+07:00',
+        }),
+        order({
+          pickingOrderId: 63,
+          pickingOrderNo: 'PK-63',
+          workOrderNo: 'WO-63',
+          plannedStartAt: null,
+          planDate: null,
+          plannedShift: null,
+          productionLine: null,
+          workOrderItem: null,
+        }),
+        order({ pickingOrderId: 64, pickingOrderNo: 'PK-64', workOrderNo: 'WO-64' }),
+      ],
+    });
+
+    await screen.findByRole('button', { name: /PK-64/ });
+    const table = screen.getByRole('table');
+    const lines = within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map(
+        (row) => row.querySelector('th')?.textContent ?? row.querySelector('button')?.textContent,
+      );
+    expect(lines).toEqual([
+      `${t.list.planDay('12-02', '수')} DAY${t.list.shiftSpan('06:00', '18:00')}${t.list.planCount(2)}`,
+      'WO-64',
+      'WO-62',
+      `${t.list.planDay('12-02', '수')} NIGHT${t.list.shiftSpan('18:00', '06:00')}${t.list.planCount(1)}`,
+      'WO-61',
+      `${t.list.noPlan}${t.list.planCount(1)}`,
+      'WO-63',
+    ]);
+    expect(await orderRow(/PK-63/)).toEqual(['', '', 'WO-63']);
   });
 
   it('FR-020a 기기에 기억된 창고로 다시 연다', async () => {

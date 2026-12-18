@@ -7,8 +7,14 @@ import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
-import { rowNumberStyle } from '../../patterns/row-number';
-import { groupOrdersByWarehouse, issueDayText, type ListScope, type PickingOrder } from './model';
+import { masterName } from '../../patterns/master-name';
+import {
+  groupOrdersByPlan,
+  groupOrdersByWarehouse,
+  planHeadOf,
+  type ListScope,
+  type PickingOrder,
+} from './model';
 
 const t = messages.productionIssue.list;
 
@@ -148,88 +154,100 @@ const GroupOrders = ({
           {t.noStockToggle(noStock.length, open)}
         </button>
       ) : null}
-      {open && noStock.length > 0 ? (
-        <OrderTable orders={noStock} firstNo={workable.length + 1} onOpen={onOpen} />
-      ) : null}
+      {open && noStock.length > 0 ? <OrderTable orders={noStock} onOpen={onOpen} /> : null}
     </>
   );
 };
 
 const OrderTable = ({
   orders,
-  firstNo = 1,
   onOpen,
 }: {
   orders: PickingOrder[];
-  firstNo?: number;
   onOpen: (pickingOrderId: number) => void;
 }) => (
   <div className="pissue-table__box">
-    <table className="pissue-table" style={rowNumberStyle(firstNo + orders.length - 1)}>
+    <table className="pissue-table pissue-table--orders">
       <colgroup>
-        <col className="pissue-table__col-no" />
+        <col className="pissue-table__col-line" />
+        <col className="pissue-table__col-product" />
         <col />
-        <col className="pissue-table__col-date" />
-        <col className="pissue-table__col-count" />
-        <col className="pissue-table__col-picked" />
       </colgroup>
       <thead>
         <tr>
-          <th scope="col" className="pissue-table__mark">
-            {t.columns.no}
-          </th>
+          <th scope="col">{t.columns.line}</th>
+          <th scope="col">{t.columns.product}</th>
           <th scope="col">{t.columns.workOrder}</th>
-          <th scope="col" className="pissue-table__mark">
-            {t.columns.issueDate}
-          </th>
-          <th scope="col" className="pissue-table__num">
-            {t.columns.items}
-          </th>
-          <th scope="col" className="pissue-table__num">
-            {t.columns.picked}
-          </th>
         </tr>
       </thead>
-      <tbody>
-        {orders.map((order, index) => (
-          <tr
-            key={order.pickingOrderId}
-            className="pissue-table__order"
-            data-state={order.stockAvailable ? undefined : 'noStock'}
-            onClick={() => {
-              onOpen(order.pickingOrderId);
-            }}
-          >
-            <td className="pissue-table__mark">{firstNo + index}</td>
-            <td className="pissue-table__name">
-              <button
-                type="button"
-                className="pissue-table__open"
-                aria-label={t.open(order.pickingOrderNo, order.workOrderNo ?? '')}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onOpen(order.pickingOrderId);
-                }}
-              >
-                <FitName
-                  className="pissue-table__wo"
-                  text={order.workOrderNo ?? order.pickingOrderNo}
-                  min={11}
-                  lines={1}
-                  whole
-                  plain
-                />
-              </button>
-            </td>
-            <td className="pissue-table__mark">{issueDayText(order.issueWorkDate)}</td>
-            <td className="pissue-table__num">{order.itemCount ?? ''}</td>
-            <td className="pissue-table__num pissue-table__go">
-              <span>{order.stockAvailable ? (order.pickedLotCount ?? 0) : t.noStock}</span>
-              <Icon name="chevron_right" size={20} />
-            </td>
-          </tr>
-        ))}
-      </tbody>
+      {groupOrdersByPlan(orders).map((group) => {
+        const head = planHeadOf(group);
+        return (
+          <tbody key={group.key}>
+            <tr className="pissue-table__plan">
+              <th scope="rowgroup" colSpan={3}>
+                <span className="pissue-table__plan-head">
+                  <span>{head.title}</span>
+                  <span className="pissue-table__plan-meta">
+                    {head.span === null ? null : <span>{head.span}</span>}
+                    <span>{t.planCount(group.orders.length)}</span>
+                  </span>
+                </span>
+              </th>
+            </tr>
+            {group.orders.map((order) => (
+              <OrderRow key={order.pickingOrderId} order={order} onOpen={onOpen} />
+            ))}
+          </tbody>
+        );
+      })}
     </table>
   </div>
 );
+
+const OrderRow = ({
+  order,
+  onOpen,
+}: {
+  order: PickingOrder;
+  onOpen: (pickingOrderId: number) => void;
+}) => {
+  const picking = (order.pickedLotCount ?? 0) > 0;
+  const line = order.productionLine;
+  return (
+    <tr
+      className="pissue-table__order"
+      data-state={order.stockAvailable ? undefined : 'noStock'}
+      data-picked={picking ? 'true' : undefined}
+      onClick={() => {
+        onOpen(order.pickingOrderId);
+      }}
+    >
+      <td className="pissue-table__line">
+        {line === null ? '' : masterName({ nameVi: line.nameVi }, line.lineName)}
+        {picking ? <span className="pissue-table__hidden">{t.picking}</span> : null}
+      </td>
+      <td>{order.workOrderItem?.itemCode ?? ''}</td>
+      <td className="pissue-table__name">
+        <button
+          type="button"
+          className="pissue-table__open"
+          aria-label={t.open(order.pickingOrderNo, order.workOrderNo ?? '')}
+          onClick={(event) => {
+            event.stopPropagation();
+            onOpen(order.pickingOrderId);
+          }}
+        >
+          <FitName
+            className="pissue-table__wo"
+            text={order.workOrderNo ?? order.pickingOrderNo}
+            min={11}
+            lines={1}
+            whole
+            plain
+          />
+        </button>
+      </td>
+    </tr>
+  );
+};
