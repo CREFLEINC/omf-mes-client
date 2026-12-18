@@ -11638,6 +11638,14 @@ a.erp-send-chips:focus-visible {
   margin-left: auto;
 }
 
+.warehouse-location-export {
+  margin-left: auto;
+}
+
+.warehouse-location-export + .warehouse-location-location-create {
+  margin-left: 0;
+}
+
 .warehouse-location-location-table tbody td[colspan] {
   padding-block: var(--space-4);
 }

@@ -97,6 +97,23 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     parentPath: 'Vị trí cấp trên',
     emptyLeaf: 'Chưa có vị trí cất hàng',
   },
+  excel: {
+    button: 'Tải Excel',
+    emptyReason: 'Không có vị trí cất hàng để tải về',
+    failed: 'Không tạo được tệp Excel. Vui lòng thử lại',
+    sheet: 'Location',
+    fileName: (warehouseCode: string, stamp: string): string =>
+      `ViTri_${warehouseCode}_${stamp}.xlsx`,
+    headers: {
+      warehouseCode: 'Mã kho',
+      warehouseName: 'Tên kho',
+      locationCode: 'Mã vị trí',
+      aliasName: 'Tên gọi khác',
+      parentPath: 'Vị trí cấp trên',
+      locationLevel: 'Phân loại',
+      isActive: 'Trạng thái sử dụng',
+    },
+  },
   filters: {
     searchLabel: 'Tìm kho',
     searchPlaceholder: 'Mã kho hoặc tên kho',
