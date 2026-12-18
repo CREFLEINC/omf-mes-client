@@ -17,6 +17,8 @@ const row = (overrides: Partial<ItemRow>): ItemRow => ({
   remaining: 150,
   planned: 0,
   excess: 0,
+  minimumMove: 150,
+  moveLeft: 150,
   fullyPicked: false,
   noLotLeft: false,
   locations: [],

@@ -62522,6 +62522,51 @@ export interface components {
        * @example EA
        */
       uomCode: string | null;
+      /**
+       * Format: date-time
+       * @description W/O 계획 시작 시각. 원천 출고 요청의 W/O 에서 읽는다. 출하 피킹이거나 W/O 가 없으면 null. 값이 없어도 null. 근거: 클라이언트 요청 omf-mes-client#2414 (사용자 승인 2026-12-18)
+       * @example 2026-12-15T23:00:00Z
+       */
+      plannedStartAt: string | null;
+      /**
+       * Format: date
+       * @description W/O 가 속한 생산계획의 계획 날짜 — 야간 교대의 새벽 W/O 도 계획 날짜로 묶을 수 있다. 원천 출고 요청의 W/O 에서 읽는다. 출하 피킹이거나 W/O 가 없으면 null. 계획 없는 W/O 도 null. 근거: 클라이언트 요청 omf-mes-client#2414 (사용자 승인 2026-12-18)
+       * @example 2026-12-16
+       */
+      planDate: string | null;
+      /** @description W/O 계획 교대. 원천 출고 요청의 W/O 에서 읽는다. 출하 피킹이거나 W/O 가 없으면 null. 교대가 비어도 null. 근거: 클라이언트 요청 omf-mes-client#2414 (사용자 승인 2026-12-18) */
+      plannedShift: {
+        /** Format: int64 */
+        shiftId: number;
+        shiftCode: string;
+        shiftName: string;
+        /**
+         * @description 공장 현지 시각 HH:MM:SS
+         * @example 06:00:00
+         */
+        startTime: string;
+        /**
+         * @description 공장 현지 시각 HH:MM:SS
+         * @example 18:00:00
+         */
+        endTime: string;
+      } | null;
+      /** @description W/O 생산라인. nameVi 는 베트남어 이름(없으면 null). 원천 출고 요청의 W/O 에서 읽는다. 출하 피킹이거나 W/O 가 없으면 null. 라인이 비어도 null. 근거: 클라이언트 요청 omf-mes-client#2414 (사용자 승인 2026-12-18) */
+      productionLine: {
+        /** Format: int64 */
+        productionLineId: number;
+        lineCode: string;
+        lineName: string;
+        nameVi: string | null;
+      } | null;
+      /** @description W/O 생산품목. nameVi 는 베트남어 이름(없으면 null). 원천 출고 요청의 W/O 에서 읽는다. 출하 피킹이거나 W/O 가 없으면 null. 근거: 클라이언트 요청 omf-mes-client#2414 (사용자 승인 2026-12-18) */
+      workOrderItem: {
+        /** Format: int64 */
+        itemId: number;
+        itemCode: string;
+        itemName: string;
+        nameVi: string | null;
+      } | null;
     };
     PickingOrderDetailResponse: {
       pickingOrder: components['schemas']['PickingOrder'];

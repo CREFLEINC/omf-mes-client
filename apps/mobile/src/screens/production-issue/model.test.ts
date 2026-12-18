@@ -125,6 +125,11 @@ const order = (overrides: Partial<PickingOrder> = {}): PickingOrder => ({
   leadItem: null,
   requestedQty: null,
   uomCode: null,
+  plannedStartAt: null,
+  planDate: null,
+  plannedShift: null,
+  productionLine: null,
+  workOrderItem: null,
   ...overrides,
 });
 
@@ -202,6 +207,23 @@ describe('M-01-16 자재 요약', () => {
     expect(itemRowsOf([item({ fullyPicked: true, locations: LOC })])[0]?.locations).toEqual([]);
     expect(nextLocationOf([item({ locations: LOC }), PAD], 10)?.locationCode).toBe('L1-03');
     expect(nextLocationOf([item({ locations: LOC }), PAD], 20)).toBeUndefined();
+  });
+
+  it('최소 이동은 피킹한 양 + 위치 안내 양(LOT 통째), 잔량은 위치 안내 양', () => {
+    const FIRST = { locationId: 7, locationCode: 'L1-03', qty: 100 };
+    const SECOND = { locationId: 8, locationCode: 'L2-01', qty: 60 };
+    const LOC = [FIRST, SECOND];
+    expect(
+      itemRowsOf([
+        item({ pickedQty: 0, locations: LOC }),
+        item({ itemId: 30, pickedQty: 100, locations: [SECOND] }),
+        item({ itemId: 40, pickedQty: 180, fullyPicked: true, locations: LOC }),
+      ]).map((row) => [row.minimumMove, row.moveLeft]),
+    ).toEqual([
+      [160, 160],
+      [160, 60],
+      [180, 0],
+    ]);
   });
 
   it('#469 피킹할 LOT 없음은 서버 값 그대로', () => {

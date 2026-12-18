@@ -1,6 +1,7 @@
 import type { ApiError, components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import { toPlantParts } from '../../patterns/plant-time';
 import { ApiRequestError } from '../../patterns/request';
 
 export type PickingOrder = components['schemas']['PickingOrder'];
@@ -38,26 +39,34 @@ export interface ItemRow {
   remaining: number;
   planned: number;
   excess: number;
+  minimumMove: number;
+  moveLeft: number;
   fullyPicked: boolean;
   noLotLeft: boolean;
   locations: ItemLocation[];
 }
 
 export const itemRowsOf = (items: readonly WholeLotItem[]): ItemRow[] =>
-  items.map((each) => ({
-    itemId: each.itemId,
-    itemCode: each.itemCode,
-    itemName: each.itemName,
-    uomCode: each.uomCode,
-    requested: each.requestedQty,
-    picked: each.pickedQty,
-    remaining: Math.max(0, each.remainingQty),
-    planned: each.plannedIssueQty,
-    excess: each.excessQty,
-    fullyPicked: each.fullyPicked,
-    noLotLeft: each.noLotLeft,
-    locations: each.fullyPicked ? [] : each.locations,
-  }));
+  items.map((each) => {
+    const locations = each.fullyPicked ? [] : each.locations;
+    const moveLeft = locations.reduce((sum, location) => sum + location.qty, 0);
+    return {
+      itemId: each.itemId,
+      itemCode: each.itemCode,
+      itemName: each.itemName,
+      uomCode: each.uomCode,
+      requested: each.requestedQty,
+      picked: each.pickedQty,
+      remaining: Math.max(0, each.remainingQty),
+      planned: each.plannedIssueQty,
+      excess: each.excessQty,
+      minimumMove: each.pickedQty + moveLeft,
+      moveLeft,
+      fullyPicked: each.fullyPicked,
+      noLotLeft: each.noLotLeft,
+      locations,
+    };
+  });
 
 export const nextLocationOf = (
   items: readonly WholeLotItem[],
@@ -406,8 +415,63 @@ const byIssueWorkDate = (a: PickingOrder, b: PickingOrder): number => {
   return a.issueWorkDate < b.issueWorkDate ? -1 : 1;
 };
 
-export const issueDayText = (issueWorkDate: string | null): string =>
-  issueWorkDate === null ? '' : issueWorkDate.slice(5);
+export type PlannedShift = NonNullable<PickingOrder['plannedShift']>;
+
+export interface PlanGroup {
+  key: string;
+  day: string | null;
+  shift: PlannedShift | null;
+  orders: PickingOrder[];
+}
+
+const planDayOf = (order: PickingOrder): string | null =>
+  order.planDate ?? toPlantParts(order.plannedStartAt)?.date ?? null;
+
+const nullsLast = (a: string | null | undefined, b: string | null | undefined): number => {
+  if (a === b) return 0;
+  if (a === null || a === undefined) return 1;
+  if (b === null || b === undefined) return -1;
+  return a < b ? -1 : 1;
+};
+
+const byPlannedStart = (a: PickingOrder, b: PickingOrder): number =>
+  nullsLast(a.plannedStartAt, b.plannedStartAt) ||
+  nullsLast(a.workOrderNo, b.workOrderNo) ||
+  a.pickingOrderId - b.pickingOrderId;
+
+const byPlanGroup = (a: PlanGroup, b: PlanGroup): number =>
+  nullsLast(a.day, b.day) || nullsLast(a.shift?.startTime, b.shift?.startTime);
+
+export const groupOrdersByPlan = (orders: readonly PickingOrder[]): PlanGroup[] => {
+  const groups = new Map<string, PlanGroup>();
+  for (const order of [...orders].sort(byPlannedStart)) {
+    const day = planDayOf(order);
+    const shift = order.plannedShift;
+    const key = `${day ?? ''}|${shift === null ? '' : String(shift.shiftId)}`;
+    const found = groups.get(key);
+    if (found === undefined) groups.set(key, { key, day, shift, orders: [order] });
+    else found.orders.push(order);
+  }
+  return [...groups.values()].sort(byPlanGroup);
+};
+
+const hourMinute = (time: string): string => time.slice(0, 5);
+
+export const planHeadOf = (
+  group: Pick<PlanGroup, 'day' | 'shift'>,
+): { title: string; span: string | null } => {
+  const l = messages.productionIssue.list;
+  if (group.day === null) return { title: l.noPlan, span: null };
+  const weekday = l.weekdays[new Date(`${group.day}T00:00:00Z`).getUTCDay()] ?? '';
+  const day = l.planDay(group.day.slice(5), weekday);
+  const { shift } = group;
+  return shift === null
+    ? { title: day, span: null }
+    : {
+        title: `${day} ${shift.shiftName}`,
+        span: l.shiftSpan(hourMinute(shift.startTime), hourMinute(shift.endTime)),
+      };
+};
 
 export const isBlockedOffline = (online: boolean, lastSendLost: boolean): boolean =>
   !online || lastSendLost;

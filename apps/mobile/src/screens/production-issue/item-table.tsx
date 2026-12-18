@@ -38,7 +38,7 @@ export const ItemTable = ({ className, rows, picked, onOpenLot }: ItemTableProps
             </th>
             <th scope="col">{s.item}</th>
             <th scope="col" className="pissue-table__num">
-              {s.requested}
+              {s.minimumMove}
             </th>
             <th scope="col" className="pissue-table__num">
               {s.picked}
@@ -100,9 +100,9 @@ const ItemRows = ({
         <td className="pissue-table__name">
           <FitName className="pissue-table__code" text={row.itemCode} min={10} lines={1} plain />
         </td>
-        <td className="pissue-table__num">{qtyText(row.requested)}</td>
+        <td className="pissue-table__num">{qtyText(row.minimumMove)}</td>
         <td className="pissue-table__num">{qtyText(row.picked)}</td>
-        <td className="pissue-table__num">{qtyText(row.remaining)}</td>
+        <td className="pissue-table__num">{qtyText(row.moveLeft)}</td>
       </tr>
       {picked.map((lot) => (
         <LotLine key={lot.lotId} lot={lot} label={shortOf(lot.lotNo)} picked onOpen={onOpenLot} />
