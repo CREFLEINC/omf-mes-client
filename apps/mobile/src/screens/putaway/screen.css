@@ -488,23 +488,27 @@
   display: flex;
   flex: 1 1 auto;
   align-items: center;
-  gap: var(--space-2, 8px);
+  column-gap: 0;
   min-width: 0;
   padding-inline-start: var(--space-1, 4px);
   font: var(--type-body-sm);
 }
 
 .loc-tree__code {
-  flex: 0 1 auto;
+  flex: 0 100000 auto;
+  margin-inline-start: var(--space-2, 8px);
   min-width: 0;
   overflow: hidden;
   font-family: var(--font-mono);
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--on-surface-muted);
   white-space: nowrap;
 }
 
 .loc-tree__name {
   flex: 0 1 auto;
+  font-weight: 700;
   min-width: 0;
   overflow: hidden;
   color: var(--on-surface-variant);

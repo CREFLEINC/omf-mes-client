@@ -1,7 +1,6 @@
 import { Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { FitName } from '../../patterns/fit-name';
 import type { PendingLotLookup } from './direct';
 import type { TerminalWarehouse } from './queries';
 
@@ -149,15 +148,15 @@ export const DesignatedTree = ({
             </span>
           )}
           <span className="loc-tree__label">
-            {node.code === null ? null : (
-              <FitName className="loc-tree__code" text={node.code} min={10} lines={1} whole />
-            )}
             {node.name === '' ? null : (
               <span
                 className={node.note === true ? 'loc-tree__name loc-tree__note' : 'loc-tree__name'}
               >
                 {node.name}
               </span>
+            )}
+            {node.code === null ? null : (
+              <span className="loc-tree__code" title={node.code}>{node.code}</span>
             )}
           </span>
         </li>
