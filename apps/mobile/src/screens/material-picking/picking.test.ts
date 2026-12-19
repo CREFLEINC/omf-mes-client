@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 
 import {
   SOURCE_DOCUMENT_TYPE,
+  scanTargetOf,
+  matchesScannedItem,
   bagSplitOf,
   packageNotesOf,
   pickedQtyOf,
@@ -635,5 +637,32 @@ describe('서버 기출고량으로 PDA 간 이어서 출고', () => {
     const totals = issuedTotalsOf([picked], new Map([[41, 50]]), [pending], 7);
     expect(totals.get(41)).toBe(50);
     expect(issuableQtyOf(picked, [], totals)).toBe(20);
+  });
+});
+
+describe('resolved alternative LOT', () => {
+  const target = { lotId: 99, lotNo: 'B', itemId: line().itemId, uomId: line().uomId };
+  it('sends scanned LOT with cumulative quantity and persists the split barrier', () => {
+    const draft = toPickDraft(
+      order(),
+      line({ pickedQty: 4 }),
+      '3',
+      'batch',
+      new Date(),
+      'worker',
+      4,
+      target,
+    );
+    expect(draft.body).toMatchObject({ lotId: 99, pickedQty: 7, expectedPickedQty: 4 });
+    expect(draft.requiresLineResolution).toBe(true);
+  });
+  it('rejects different items and units', () => {
+    expect(matchesScannedItem(line(), { ...target, itemId: -1 })).toBe(false);
+    expect(matchesScannedItem(line(), { ...target, uomId: -1 })).toBe(false);
+  });
+  it('does not choose arbitrarily among multiple eligible lines', () => {
+    const lot = target as Parameters<typeof scanTargetOf>[1];
+    expect(scanTargetOf([line(), line({ pickingLineId: 42 })], lot, null)).toBeNull();
+    expect(scanTargetOf([line(), line({ pickingLineId: 42 })], lot, 42)?.pickingLineId).toBe(42);
   });
 });

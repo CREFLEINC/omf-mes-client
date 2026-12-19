@@ -1,3 +1,4 @@
+import type { LotForward } from '@omf-mes/api-client';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
@@ -123,6 +124,25 @@ export const qtyProblemOf = (
 export const isScannedLotOf = (line: PickingLine, scanned: string): boolean =>
   line.lotNo !== undefined && line.lotNo === scanned;
 
+export const matchesScannedItem = (
+  line: PickingLine,
+  lot: Pick<LotForward, 'itemId' | 'uomId'>,
+): boolean => line.itemId === lot.itemId && line.uomId === lot.uomId;
+
+export const scanTargetOf = (
+  lines: PickingLine[],
+  lot: LotForward,
+  selectedId: number | null,
+): PickingLine | null => {
+  const selected = lines.find((line) => line.pickingLineId === selectedId);
+  if (selected !== undefined) return matchesScannedItem(selected, lot) ? selected : null;
+  const candidates = lines.filter(
+    (line) => matchesScannedItem(line, lot) && line.pickedQty < line.plannedQty,
+  );
+  const exact = candidates.filter((line) => line.lotId === lot.lotId);
+  return exact.length === 1 ? exact[0]! : candidates.length === 1 ? candidates[0]! : null;
+};
+
 export const isOutOfSequence = (
   line: PickingLine,
   lines: PickingLine[],
@@ -150,12 +170,19 @@ export const canPick = (
   qty: string,
   hasWorker: boolean,
   queued: QueuedPick[] = [],
+  lot?: LotForward | null,
 ): boolean => {
   if (!hasWorker || line === null || scanned === null) {
     return false;
   }
 
-  if (lineProblemOf(line, queued) !== null || !isScannedLotOf(line, scanned)) {
+  const alternative = lot != null && lot.lotId !== line.lotId;
+  if (
+    (alternative ? remainingQtyOf(line, queued) <= 0 : lineProblemOf(line, queued) !== null) ||
+    (lot === undefined
+      ? !isScannedLotOf(line, scanned)
+      : lot === null || lot.lotNo !== scanned || !matchesScannedItem(line, lot))
+  ) {
     return false;
   }
 
@@ -241,24 +268,26 @@ export const toPickDraft = (
   now: Date,
   workerNo: string,
   alreadyPickedQty = 0,
+  scannedLot: Pick<LotForward, 'lotId' | 'lotNo'> = { lotId: line.lotId, lotNo: line.lotNo ?? '' },
 ): OutboxDraft => {
   const occurredAt = now.toISOString();
   const body: PickingLinePick = {
     pickedQty: alreadyPickedQty + Number(qty.trim()),
     expectedPickedQty: alreadyPickedQty,
-    lotId: line.lotId,
+    lotId: scannedLot.lotId,
     businessDate: businessDateOf(now),
     occurredAt,
   };
 
   return {
     label: messages.materialPicking.record.picked,
-    summary: joinSummary(line.lotNo ?? line.itemCode, qty),
+    summary: joinSummary(scannedLot.lotNo, qty),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',
     path: `/logistics/picking-orders/${String(order.pickingOrderId)}/lines/${String(line.pickingLineId)}:pick`,
     body,
+    ...(scannedLot.lotId !== line.lotId ? { requiresLineResolution: true } : {}),
     batchId,
     occurredAt,
     confirmation: 'pending',
