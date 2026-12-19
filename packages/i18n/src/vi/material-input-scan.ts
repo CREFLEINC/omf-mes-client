@@ -99,6 +99,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
           : `Chỉ nhập tối đa ${String(scale)} chữ số thập phân.`,
     },
     keypadSubmit: 'Đăng ký đưa vào',
+    toWorkOrders: 'Lệnh sản xuất',
     summaryWaiting: (count: number): string => `Chờ đưa vào ${String(count)}`,
     summaryDone: (count: number): string => `Đã xong ${String(count)}`,
     completeMark: 'Đã đưa vào xong',
@@ -225,5 +226,14 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     waitingRemaining: (qtyWithUnit: string): string => `chưa xuất ${qtyWithUnit}`,
     waitingNote: 'Sau khi kho xuất hàng, quét LOT để đưa vào.',
     loadFailed: 'Không tải được LOT đã xuất.',
+  },
+  groups: {
+    lotCount: (count: number): string => `${String(count)} LOT`,
+    toggle: (item: string, count: number): string => `${item} ${String(count)} LOT`,
+    mixedUnit: 'Đơn vị khác nhau',
+    itemLabel: 'Mặt hàng',
+    lotsLabel: 'LOT',
+    issuedAtLabel: 'Thời gian xuất',
+    remainingLabel: 'Còn lại',
   },
 };

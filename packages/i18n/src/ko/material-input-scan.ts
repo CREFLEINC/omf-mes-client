@@ -98,6 +98,7 @@ export const materialInputScan = {
           : `소수점 아래 ${String(scale)}자리까지 입력해 주세요.`,
     },
     keypadSubmit: '투입 등록',
+    toWorkOrders: '작업지시',
     summaryWaiting: (count: number): string => `투입 대기 ${String(count)}건`,
     summaryDone: (count: number): string => `투입 완료 ${String(count)}건`,
     completeMark: '투입 완료',
@@ -222,5 +223,14 @@ export const materialInputScan = {
     waitingRemaining: (qtyWithUnit: string): string => `남은 출고 ${qtyWithUnit}`,
     waitingNote: '창고에서 출고되면 LOT을 스캔해 투입할 수 있습니다.',
     loadFailed: '출고된 LOT 을 불러오지 못했습니다.',
+  },
+  groups: {
+    lotCount: (count: number): string => `LOT ${String(count)}개`,
+    toggle: (item: string, count: number): string => `${item} LOT ${String(count)}개`,
+    mixedUnit: '단위 섞임',
+    itemLabel: '품목',
+    lotsLabel: 'LOT',
+    issuedAtLabel: '출고일시',
+    remainingLabel: '잔량',
   },
 } as const;

@@ -16,6 +16,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { pickDate } from '../../test/date-picker';
+import { expandItemGroups } from '../../test/item-groups';
 import { lot, WORK_ORDER_ID } from './fixtures';
 import { MaterialInputScanScreen } from './screen';
 
@@ -330,6 +331,7 @@ describe('P-02-03 「자재 투입 스캔」 끔 공정 — 반제품 대조 대
       expect(posts).toHaveLength(1);
     });
     const list = screen.getByRole('list', { name: t.scanned.materialsLabel });
+    expandItemGroups(list);
     const row = within(list)
       .getAllByRole('listitem')
       .find((item) => within(item).queryByText(WIP_S1) !== null);

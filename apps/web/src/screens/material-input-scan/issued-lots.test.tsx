@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { IssuedLotsBlock, isAdminHandled, pendingIssuedLots } from './issued-lots';
@@ -143,5 +144,57 @@ describe('투입 대기 LOT 구획', () => {
     expect(screen.getByText('SYN-A-LOT1')).toBeTruthy();
     expect(screen.getByText(t.waitingStatus.WAITING)).toBeTruthy();
     expect(screen.getByText(t.note)).toBeTruthy();
+  });
+});
+
+describe('투입 대기 LOT 품목 묶음', () => {
+  const g = messages.materialInputScan.groups;
+  const it2 = messages.materialInputScan.issuedLots;
+  const a1 = row({ lotId: 11, lotNo: 'SYN-A-LOT11', remainingQty: 120 });
+  const a2 = row({ lotId: 12, lotNo: 'SYN-A-LOT12', remainingQty: 100 });
+  const a3 = row({ lotId: 13, lotNo: 'SYN-A-LOT13', remainingQty: 80 });
+  const b1 = row({
+    lotId: 21,
+    lotNo: 'SYN-B-LOT21',
+    itemId: 2,
+    itemCode: 'SYN-B',
+    itemName: '합성 자재 B',
+  });
+  const toggleName = g.toggle(it2.item('SYN-A', '합성 자재 A'), 3);
+
+  it('같은 품목 LOT 은 접힌 한 줄로 보이고 잔량을 더한다', () => {
+    render(<IssuedLotsBlock rows={[a1, a2, a3, b1]} isError={false} describeItem={String} />);
+    const toggle = screen.getByRole('button', { name: toggleName });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toContain(it2.remaining('300 EA'));
+    expect(toggle.textContent).toContain(g.lotCount(3));
+    expect(screen.queryByText('SYN-A-LOT11')).toBeNull();
+    expect(screen.getByText('SYN-B-LOT21')).toBeTruthy();
+  });
+
+  it('품목 줄을 누르면 LOT 줄이 펼쳐지고 다시 누르면 접힌다', async () => {
+    const user = userEvent.setup();
+    render(<IssuedLotsBlock rows={[a1, a2, a3]} isError={false} describeItem={String} />);
+    const toggle = screen.getByRole('button', { name: toggleName });
+    await user.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('SYN-A-LOT11')).toBeTruthy();
+    expect(screen.getByText('SYN-A-LOT13')).toBeTruthy();
+    await user.click(toggle);
+    expect(screen.queryByText('SYN-A-LOT11')).toBeNull();
+  });
+
+  it('단위가 섞인 묶음은 단위 섞임', () => {
+    render(
+      <IssuedLotsBlock
+        rows={[a1, row({ lotId: 14, lotNo: 'SYN-A-LOT14', uomCode: 'KG' })]}
+        isError={false}
+        describeItem={String}
+      />,
+    );
+    const toggle = screen.getByRole('button', {
+      name: g.toggle(it2.item('SYN-A', '합성 자재 A'), 2),
+    });
+    expect(toggle.textContent).toContain(g.mixedUnit);
   });
 });

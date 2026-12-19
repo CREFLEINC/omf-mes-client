@@ -63,8 +63,43 @@
 }
 
 .mi-item.pu-item {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
   padding: 6px 14px;
-  gap: 2px;
+}
+
+.mi-item.pu-item > .mi-recs {
+  grid-column: 1 / -1;
+}
+
+.mi-group.is-open {
+  display: contents;
+}
+
+.mi-rows .mi-group-lots {
+  max-height: 168px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.mi-row.is-grouped .mi-item .pu-item-top {
+  order: 2;
+}
+
+.mi-row.is-grouped .mi-item .pu-item-top .no {
+  display: none;
+}
+
+.mi-row.is-grouped .mi-item .mi-pair {
+  justify-content: flex-start;
+}
+
+.mi-group-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .mi-item .pu-item-top .no {
@@ -244,6 +279,90 @@
   font-weight: 700;
 }
 
+.mi-issued-row.mi-lot-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 0.7fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.mi-group-lots .mi-issued-row.mi-lot-line {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.7fr) auto;
+}
+
+.mi-lot-item,
+.mi-lot-line .mi-lot-no {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mi-lot-item {
+  font-weight: 700;
+}
+
+.mi-lot-line .mi-lot-no {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.mi-lot-at {
+  color: var(--pu-text-3);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.mi-group {
+  display: grid;
+  gap: 4px;
+}
+
+.mi-group-toggle {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--pu-line);
+  border-radius: 8px;
+  background: var(--pu-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mi-group-toggle.is-open {
+  border-color: var(--pu-info);
+}
+
+.mi-group-toggle.is-selected {
+  border-color: var(--pu-info);
+  box-shadow: inset 4px 0 0 var(--pu-info);
+  background: var(--pu-field);
+}
+
+.mi-group-mark {
+  color: var(--pu-text-3);
+  text-align: center;
+}
+
+.mi-group-count {
+  color: var(--pu-text-3);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.mi-group-lots {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0 0 0 32px;
+  list-style: none;
+}
+
 .mi-issued-note {
   margin: 0;
   color: var(--pu-text-3);
@@ -402,14 +521,16 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
 
 .mi-pair.pu-item-sub {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px 20px;
+  margin: 0;
 }
 
 .mi-field {
-  display: grid;
-  gap: 2px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -430,9 +551,14 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
 }
 
 .mi-field-qty {
+  align-items: center;
   margin-left: auto;
   justify-items: end;
   text-align: right;
+}
+
+.mi-group-side .mi-prog {
+  width: 220px;
 }
 
 .mi-field-qty .mi-prog-text {
@@ -445,7 +571,7 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
 }
 
 .mi-pair > .mi-wip-basis {
-  flex-basis: 100%;
+  flex: none;
 }
 
 .mi-item.is-done {
