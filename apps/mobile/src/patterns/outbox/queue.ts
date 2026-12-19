@@ -26,6 +26,8 @@ export interface OutboxEntry {
   body: unknown;
   occurredAt: string;
   confirmation: OutboxConfirmation;
+  // A substituted LOT may return a new picking line ID.
+  requiresLineResolution?: boolean;
   batchId?: string;
   workerNo?: string;
   file?: OutboxFile;
