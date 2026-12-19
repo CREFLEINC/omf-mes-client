@@ -1,7 +1,7 @@
 import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useRef, useState, type JSX } from 'react';
 
-import { groupByItem, sumByUnit } from './item-groups';
+import { groupByItem, sumByUnit, type ItemGroup } from './item-groups';
 import type { ScannedMaterial, WipLotInfo } from './scan';
 import type { ReceiptLineStatus, ReceiptLineView } from './types';
 
@@ -20,6 +20,10 @@ import { ListOrderFoot, listDateTimeText, type ListOrder } from '../../patterns/
 
 const t = messages.materialInputScan;
 const g = t.groups;
+
+type ListLine =
+  | { kind: 'group'; group: ItemGroup<MaterialRow> }
+  | { kind: 'lot'; row: MaterialRow; grouped: boolean };
 
 const reference = messages.common.reference;
 
@@ -226,11 +230,26 @@ export const MaterialList = ({
 }: MaterialListProps) => {
   const fitRef = useRef<HTMLUListElement>(null);
   const fitCount = useFitCount(fitRef, { fallback: 0 });
+  const [openItems, setOpenItems] = useState<ReadonlySet<number>>(new Set());
   const groups = groupByItem(rows);
-  const size = fitCount > 0 ? fitCount : Math.max(1, groups.length);
-  const paged = useClientPage(groups, size);
+  const lines: ListLine[] = groups.flatMap((group): ListLine[] => {
+    const first = group.rows[0] as MaterialRow;
+    if (group.rows.length === 1) return [{ kind: 'lot', row: first, grouped: false }];
+    return [
+      { kind: 'group', group },
+      ...(openItems.has(group.itemId)
+        ? group.rows.map((row): ListLine => ({ kind: 'lot', row, grouped: true }))
+        : []),
+    ];
+  });
+  const size = fitCount > 0 ? fitCount : Math.max(1, lines.length);
+  const paged = useClientPage(lines, size);
   const groupIndexOf = (lotId: number | null): number =>
-    groups.findIndex((group) => group.rows.some((row) => row.lotId === lotId));
+    lines.findIndex((line) =>
+      line.kind === 'group'
+        ? line.group.rows.some((row) => row.lotId === lotId)
+        : line.row.lotId === lotId,
+    );
   const { showIndex } = paged;
 
   const selectedIndex = groupIndexOf(selectedLotId);
@@ -246,7 +265,6 @@ export const MaterialList = ({
     /* eslint-disable-next-line react-hooks/exhaustive-deps -- 방금 투입한 LOT이 바뀔 때만 넘긴다. */
   }, [revealLot]);
 
-  const [openItems, setOpenItems] = useState<ReadonlySet<number>>(new Set());
   const toggleItem = (itemId: number): void => {
     setOpenItems((current) => {
       const next = new Set(current);
@@ -309,7 +327,7 @@ export const MaterialList = ({
     };
   };
 
-  const lotItem = (row: MaterialRow): JSX.Element => {
+  const lotItem = (row: MaterialRow, grouped = false): JSX.Element => {
     const { material, receipt } = row;
     const isPending = material !== undefined && pendingLotIds.includes(row.lotId);
     const done = recordedQtyOf(row.lotId);
@@ -426,7 +444,7 @@ export const MaterialList = ({
     );
 
     return (
-      <li key={row.key} data-lot-id={row.lotId} className="mi-row">
+      <li key={row.key} data-lot-id={row.lotId} className={puCx('mi-row', grouped && 'is-grouped')}>
         {isDone ? (
           <div className="pu-item mi-item is-done">{body}</div>
         ) : (
@@ -465,9 +483,9 @@ export const MaterialList = ({
           aria-label={t.scanned.materialsLabel}
           style={hasRows ? undefined : { display: 'none' }}
         >
-          {paged.items.map((group) => {
-            const first = group.rows[0] as MaterialRow;
-            if (group.rows.length === 1) return lotItem(first);
+          {paged.items.map((line) => {
+            if (line.kind === 'lot') return lotItem(line.row, line.grouped);
+            const { group } = line;
             const isOpen = openItems.has(group.itemId);
             const summary = groupSummaryOf(group.rows);
             const isSelected = group.rows.some((row) => row.lotId === selectedLotId);
@@ -504,7 +522,6 @@ export const MaterialList = ({
                     )}
                   </span>
                 </button>
-                {isOpen && <ul className="mi-group-lots">{group.rows.map(lotItem)}</ul>}
               </li>
             );
           })}

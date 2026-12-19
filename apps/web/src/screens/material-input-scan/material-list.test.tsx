@@ -1,13 +1,15 @@
 import { messages } from '@omf-mes/i18n';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { MaterialList, type MaterialListProps, type MaterialRow } from './material-list';
 
+const fit = vi.hoisted(() => ({ count: 1 }));
+
 vi.mock('../../patterns/pop-uniform', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../patterns/pop-uniform')>()),
-  useFitCount: () => 1,
+  useFitCount: () => fit.count,
 }));
 
 const t = messages.materialInputScan;
@@ -70,6 +72,9 @@ describe('투입 목록 쪽 이동', () => {
 });
 
 describe('투입한 자재 품목 묶음', () => {
+  afterEach(() => {
+    fit.count = 1;
+  });
   const g = messages.materialInputScan.groups;
   const lotRow = (
     lotId: number,
@@ -105,12 +110,26 @@ describe('투입한 자재 품목 묶음', () => {
   });
 
   it('묶음 줄을 누르면 LOT 줄이 펼쳐진다', async () => {
+    fit.count = 10;
     const user = userEvent.setup();
     render(<MaterialList {...props({ rows: grouped })} />);
     await user.click(toggleOf());
     expect(toggleOf().getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByText('LOT-11')).toBeTruthy();
     expect(screen.getByText('LOT-13')).toBeTruthy();
+  });
+
+  it('펼친 묶음의 LOT 줄도 한 줄씩 쪽에 든다', async () => {
+    const user = userEvent.setup();
+    render(<MaterialList {...props({ rows: grouped })} />);
+    expect(screen.getByText(messages.popUniform.pager.position(1, 2))).toBeTruthy();
+
+    await user.click(toggleOf());
+    expect(screen.getByText(messages.popUniform.pager.position(1, 5))).toBeTruthy();
+    expect(screen.queryByText('LOT-11')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: messages.popUniform.pager.next }));
+    expect(screen.getByText('LOT-11')).toBeTruthy();
   });
 
   it('방금 투입한 LOT 의 묶음이 있는 쪽을 보인다', () => {
@@ -139,6 +158,7 @@ describe('투입한 자재 품목 묶음', () => {
   });
 
   it('펼친 LOT 줄에서 투입 취소를 누를 수 있다', async () => {
+    fit.count = 10;
     const user = userEvent.setup();
     const onCancelInput = vi.fn();
     render(

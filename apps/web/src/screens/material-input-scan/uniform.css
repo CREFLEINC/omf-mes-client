@@ -74,12 +74,20 @@
   grid-column: 1 / -1;
 }
 
-.mi-group-lots .mi-item .pu-item-top .no {
+.mi-row.is-grouped {
+  padding-left: 32px;
+}
+
+.mi-row.is-grouped .mi-item .pu-item-top {
+  order: 2;
+}
+
+.mi-row.is-grouped .mi-item .pu-item-top .no {
   display: none;
 }
 
-.mi-group-lots .mi-item .pu-item-top .chips {
-  margin-left: 0;
+.mi-row.is-grouped .mi-item .mi-pair {
+  justify-content: flex-start;
 }
 
 .mi-group-side {
