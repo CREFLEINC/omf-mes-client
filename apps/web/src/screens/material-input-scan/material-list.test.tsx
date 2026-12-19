@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -119,17 +119,72 @@ describe('투입한 자재 품목 묶음', () => {
     expect(screen.getByText('LOT-13')).toBeTruthy();
   });
 
-  it('펼친 묶음의 LOT 줄도 한 줄씩 쪽에 든다', async () => {
+  it('펼친 묶음의 LOT 은 다음 쪽으로 넘어가지 않고 묶음 아래 상자에 함께 보인다', async () => {
     const user = userEvent.setup();
     render(<MaterialList {...props({ rows: grouped })} />);
     expect(screen.getByText(messages.popUniform.pager.position(1, 2))).toBeTruthy();
 
     await user.click(toggleOf());
-    expect(screen.getByText(messages.popUniform.pager.position(1, 5))).toBeTruthy();
-    expect(screen.queryByText('LOT-11')).toBeNull();
+    expect(screen.getByText(messages.popUniform.pager.position(1, 2))).toBeTruthy();
+    const box = screen.getByRole('list', { name: g.toggle('ITEM-7', 3) });
+    expect(within(box).getByText('LOT-11')).toBeTruthy();
+    expect(within(box).getByText('LOT-13')).toBeTruthy();
+  });
 
+  it('다른 묶음을 펼치면 앞서 펼친 묶음은 접힌다', async () => {
+    fit.count = 10;
+    const user = userEvent.setup();
+    const rows = [lotRow(11, 7), lotRow(12, 7), lotRow(21, 8), lotRow(22, 8)];
+    render(<MaterialList {...props({ rows })} />);
+    const first = screen.getByRole('button', { name: g.toggle('ITEM-7', 2) });
+    const second = screen.getByRole('button', { name: g.toggle('ITEM-8', 2) });
+
+    await user.click(first);
+    await user.click(second);
+    expect(first.getAttribute('aria-expanded')).toBe('false');
+    expect(second.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.queryByText('LOT-11')).toBeNull();
+  });
+
+  it('펼친 묶음 안 LOT 을 골라도 그 묶음이 있는 쪽에 머문다', async () => {
+    const user = userEvent.setup();
+    const rows = [lotRow(21, 8), lotRow(11, 7), lotRow(12, 7)];
+    const view = render(<MaterialList {...props({ rows })} />);
     await user.click(screen.getByRole('button', { name: messages.popUniform.pager.next }));
-    expect(screen.getByText('LOT-11')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: g.toggle('ITEM-7', 2) }));
+
+    view.rerender(<MaterialList {...props({ rows, selectedLotId: 12 })} />);
+    expect(screen.getByText('LOT-12')).toBeTruthy();
+    expect(shownItem()).toContain('ITEM-7');
+  });
+
+  it('받은 양을 모르는 LOT 이 섞인 묶음은 초과 막대 없이 투입 합계만 보인다', () => {
+    const withReceipt = lotRow(11, 7, {
+      receipt: {
+        shopfloorReceiptLineId: 1,
+        itemId: 7,
+        lotId: 11,
+        issuedQty: 100,
+        receivedQty: 100,
+        varianceQty: 0,
+        uomId: 1,
+        status: 'matched',
+      },
+    });
+    const recorded = { 11: 100, 12: 10 } as Record<number, number>;
+    render(
+      <MaterialList
+        {...props({
+          rows: [withReceipt, lotRow(12, 7)],
+          recordedQtyOf: (lotId: number) =>
+            recorded[lotId] === undefined ? null : { qty: recorded[lotId], uomId: 1 },
+        })}
+      />,
+    );
+    const toggle = screen.getByRole('button', { name: g.toggle('ITEM-7', 2) });
+    expect(within(toggle).queryByRole('progressbar')).toBeNull();
+    expect(toggle.textContent).not.toContain(t.scanned.overMark('10 EA'));
+    expect(toggle.textContent).toContain(t.pairs.progress('110', null, 'EA'));
   });
 
   it('방금 투입한 LOT 의 묶음이 있는 쪽을 보인다', () => {

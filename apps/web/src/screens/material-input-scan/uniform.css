@@ -74,8 +74,14 @@
   grid-column: 1 / -1;
 }
 
-.mi-row.is-grouped {
-  padding-left: 32px;
+.mi-group.is-open {
+  display: contents;
+}
+
+.mi-rows .mi-group-lots {
+  max-height: 168px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .mi-row.is-grouped .mi-item .pu-item-top {

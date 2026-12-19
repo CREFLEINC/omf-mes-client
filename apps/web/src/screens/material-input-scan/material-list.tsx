@@ -1,7 +1,7 @@
 import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useRef, useState, type JSX } from 'react';
 
-import { groupByItem, sumByUnit, type ItemGroup } from './item-groups';
+import { groupByItem, sumByUnit } from './item-groups';
 import type { ScannedMaterial, WipLotInfo } from './scan';
 import type { ReceiptLineStatus, ReceiptLineView } from './types';
 
@@ -21,9 +21,7 @@ import { ListOrderFoot, listDateTimeText, type ListOrder } from '../../patterns/
 const t = messages.materialInputScan;
 const g = t.groups;
 
-type ListLine =
-  | { kind: 'group'; group: ItemGroup<MaterialRow> }
-  | { kind: 'lot'; row: MaterialRow; grouped: boolean };
+const OPEN_LOT_LINES = 4;
 
 const reference = messages.common.reference;
 
@@ -230,26 +228,14 @@ export const MaterialList = ({
 }: MaterialListProps) => {
   const fitRef = useRef<HTMLUListElement>(null);
   const fitCount = useFitCount(fitRef, { fallback: 0 });
-  const [openItems, setOpenItems] = useState<ReadonlySet<number>>(new Set());
+  const [openItem, setOpenItem] = useState<number | null>(null);
   const groups = groupByItem(rows);
-  const lines: ListLine[] = groups.flatMap((group): ListLine[] => {
-    const first = group.rows[0] as MaterialRow;
-    if (group.rows.length === 1) return [{ kind: 'lot', row: first, grouped: false }];
-    return [
-      { kind: 'group', group },
-      ...(openItems.has(group.itemId)
-        ? group.rows.map((row): ListLine => ({ kind: 'lot', row, grouped: true }))
-        : []),
-    ];
-  });
-  const size = fitCount > 0 ? fitCount : Math.max(1, lines.length);
-  const paged = useClientPage(lines, size);
+  const openGroup = groups.find((group) => group.itemId === openItem && group.rows.length > 1);
+  const reserved = openGroup === undefined ? 0 : Math.min(openGroup.rows.length, OPEN_LOT_LINES);
+  const size = fitCount > 0 ? Math.max(1, fitCount - reserved) : Math.max(1, groups.length);
+  const paged = useClientPage(groups, size);
   const groupIndexOf = (lotId: number | null): number =>
-    lines.findIndex((line) =>
-      line.kind === 'group'
-        ? line.group.rows.some((row) => row.lotId === lotId)
-        : line.row.lotId === lotId,
-    );
+    groups.findIndex((group) => group.rows.some((row) => row.lotId === lotId));
   const { showIndex } = paged;
 
   const selectedIndex = groupIndexOf(selectedLotId);
@@ -265,13 +251,9 @@ export const MaterialList = ({
     /* eslint-disable-next-line react-hooks/exhaustive-deps -- 방금 투입한 LOT이 바뀔 때만 넘긴다. */
   }, [revealLot]);
 
-  const toggleItem = (itemId: number): void => {
-    setOpenItems((current) => {
-      const next = new Set(current);
-      if (next.has(itemId)) next.delete(itemId);
-      else next.add(itemId);
-      return next;
-    });
+  const toggleItem = (itemId: number, index: number): void => {
+    setOpenItem((current) => (current === itemId ? null : itemId));
+    showIndex(index);
   };
 
   const uomOfRow = (row: MaterialRow): string => {
@@ -305,8 +287,12 @@ export const MaterialList = ({
       first.receipt?.itemCode ?? describeItem(first.itemId),
     );
     const warnings = [...new Set(grouped.flatMap(warningsOf))];
+    const knowsReceived = grouped.every((row) => row.receipt !== undefined);
     const received = sumByUnit(
-      grouped.map((row) => ({ qty: row.receipt?.receivedQty ?? null, uom: uomOfRow(row) })),
+      grouped.map((row) => ({
+        qty: knowsReceived ? (row.receipt?.receivedQty ?? null) : null,
+        uom: uomOfRow(row),
+      })),
     );
     const recorded = sumByUnit(
       grouped.map((row) => ({ qty: recordedQtyOf(row.lotId)?.qty ?? 0, uom: uomOfRow(row) })),
@@ -483,14 +469,17 @@ export const MaterialList = ({
           aria-label={t.scanned.materialsLabel}
           style={hasRows ? undefined : { display: 'none' }}
         >
-          {paged.items.map((line) => {
-            if (line.kind === 'lot') return lotItem(line.row, line.grouped);
-            const { group } = line;
-            const isOpen = openItems.has(group.itemId);
+          {paged.items.map((group) => {
+            const first = group.rows[0] as MaterialRow;
+            if (group.rows.length === 1) return lotItem(first);
+            const isOpen = group === openGroup;
             const summary = groupSummaryOf(group.rows);
             const isSelected = group.rows.some((row) => row.lotId === selectedLotId);
             return (
-              <li key={`item-${String(group.itemId)}`} className="mi-row mi-group">
+              <li
+                key={`item-${String(group.itemId)}`}
+                className={puCx('mi-row mi-group', isOpen && 'is-open')}
+              >
                 <button
                   type="button"
                   className={puCx(
@@ -501,7 +490,7 @@ export const MaterialList = ({
                   aria-expanded={isOpen}
                   aria-label={g.toggle(summary.item, group.rows.length)}
                   onClick={() => {
-                    toggleItem(group.itemId);
+                    toggleItem(group.itemId, groups.indexOf(group));
                   }}
                 >
                   <span className="mi-group-mark" aria-hidden="true">
@@ -522,6 +511,14 @@ export const MaterialList = ({
                     )}
                   </span>
                 </button>
+                {isOpen && (
+                  <ul
+                    className="mi-group-lots"
+                    aria-label={g.toggle(summary.item, group.rows.length)}
+                  >
+                    {group.rows.map((row) => lotItem(row, true))}
+                  </ul>
+                )}
               </li>
             );
           })}

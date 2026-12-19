@@ -740,7 +740,7 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
       });
 
     const list = await screen.findByRole('list', { name: t.scanned.materialsLabel });
-    expect(await within(list).findByText(qtyPart('40 / 100 EA'))).toBeTruthy();
+    expect(await within(list).findByText(qtyPart(t.pairs.progress('40', null, 'EA')))).toBeTruthy();
     expect(group().getAttribute('aria-expanded')).toBe('false');
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0099{Enter}');
@@ -749,7 +749,9 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     await user.type(field, '5');
     await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
 
-    expect(await within(group()).findByText(qtyPart('45 / 100 EA'))).toBeTruthy();
+    expect(
+      await within(group()).findByText(qtyPart(t.pairs.progress('45', null, 'EA'))),
+    ).toBeTruthy();
     expect(group().getAttribute('aria-expanded')).toBe('false');
     expect(within(scannedList()).queryByText('SAMPLE-LOT-0099')).toBeNull();
   });
