@@ -2,7 +2,7 @@ import { isForbidden } from '@omf-mes/api-client';
 import { messages, named } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import { josa } from '../../patterns/josa';
 import { describeLoadError } from '../../patterns/load-error-banner';
@@ -16,6 +16,7 @@ import {
   popWorkOrderKeys,
   usePopWorkOrderProcess,
 } from '../../patterns/pop-process-gate';
+import { POP_WORK_ENTRY_PATH } from '../../patterns/pop-screen-catalog';
 import { shouldRecheckWorkOrder } from '../../patterns/pop-work-order-cancel-watch';
 import {
   PuActionBar,
@@ -189,6 +190,7 @@ interface LocalRecord {
 
 export const MaterialInputScanScreen = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const workOrderId = readWorkOrderId(searchParams);
   const identity = usePopIdentity();
   const { terminalId, processes, equipment } = identity;
@@ -843,6 +845,7 @@ export const MaterialInputScanScreen = () => {
     (row) => rankOf(row) >= 2 || (row.receipt === undefined && isDoneLot(row.lotId)),
   ).length;
   const todoCount = rows.length - doneCount;
+  const hasInput = rows.some((row) => (recordedQtyOf(row.lotId)?.qty ?? 0) > 0);
 
   const hasRecorded =
     isAutoSendable ||
@@ -1066,6 +1069,14 @@ export const MaterialInputScanScreen = () => {
               ) : undefined
             }
           >
+            <PuButton
+              disabled={!hasInput}
+              onClick={() => {
+                void navigate(POP_WORK_ENTRY_PATH);
+              }}
+            >
+              {t.scanned.toWorkOrders}
+            </PuButton>
             <PuButton
               variant="primary"
               disabled={!canSubmit}

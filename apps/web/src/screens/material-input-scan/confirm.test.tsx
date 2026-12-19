@@ -12,6 +12,7 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
+import { POP_WORK_ENTRY_PATH } from '../../patterns/pop-screen-catalog';
 import { expandItemGroups } from '../../test/item-groups';
 import { lot, receipt, receiptLineFixtures, WORK_ORDER_ID } from './fixtures';
 import { MaterialInputScanScreen } from './screen';
@@ -572,6 +573,36 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
 
     expect(screen.getByText(t.remaining.done)).toBeTruthy();
     expect(sent).toHaveLength(1);
+  });
+
+  it('「작업지시」 단추는 투입 전에는 꺼져 있다', async () => {
+    renderScreen([lot()], okRoute([consumption(7301)]), [recordedRoute([])]);
+
+    expect(await screen.findByText(t.remaining.scan)).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.scanned.toWorkOrders })).toBeDisabled();
+  });
+
+  it('투입 등록을 하면 「작업지시」 단추가 켜지고 누르면 작업지시 목록으로 간다', async () => {
+    const user = userEvent.setup();
+    renderScreen([lot()], okRoute([consumption(7301)]), [recordedRoute([])]);
+
+    await prepare(user, [['SAMPLE-LOT-0001', '12']]);
+    await within(scannedList()).findByText(RECORDED);
+    const button = screen.getByRole('button', { name: t.scanned.toWorkOrders });
+    expect(button).toBeEnabled();
+
+    await user.click(button);
+    expect(await screen.findByText(`지금: ${POP_WORK_ENTRY_PATH}`)).toBeTruthy();
+  });
+
+  it('이미 투입한 기록이 있는 작업지시는 처음부터 「작업지시」 단추가 켜져 있다', async () => {
+    renderScreen([lot()], okRoute([consumption(7301)]), [
+      recordedRoute([consumption(7301, { inputQty: 30 })]),
+    ]);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: t.scanned.toWorkOrders })).toBeEnabled();
+    });
   });
 
   it('미전송 투입은 다음 작업을 막지 않고 「다음 스캔 때 전송합니다」라고 말한다', async () => {

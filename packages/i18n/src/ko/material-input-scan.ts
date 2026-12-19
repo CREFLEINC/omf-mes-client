@@ -98,6 +98,7 @@ export const materialInputScan = {
           : `소수점 아래 ${String(scale)}자리까지 입력해 주세요.`,
     },
     keypadSubmit: '투입 등록',
+    toWorkOrders: '작업지시',
     summaryWaiting: (count: number): string => `투입 대기 ${String(count)}건`,
     summaryDone: (count: number): string => `투입 완료 ${String(count)}건`,
     completeMark: '투입 완료',

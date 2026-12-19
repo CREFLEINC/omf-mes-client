@@ -99,6 +99,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
           : `Chỉ nhập tối đa ${String(scale)} chữ số thập phân.`,
     },
     keypadSubmit: 'Đăng ký đưa vào',
+    toWorkOrders: 'Lệnh sản xuất',
     summaryWaiting: (count: number): string => `Chờ đưa vào ${String(count)}`,
     summaryDone: (count: number): string => `Đã xong ${String(count)}`,
     completeMark: 'Đã đưa vào xong',
