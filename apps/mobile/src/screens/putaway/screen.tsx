@@ -126,6 +126,20 @@ export const PutawayScreen = () => {
       group.inboundLotId === undefined ? [] : [group.inboundLotId],
     ),
   );
+  const pendingMembership = pendingLots.data?.items
+    .map((lot) => lot.lotId)
+    .sort((a, b) => a - b)
+    .join(',');
+  const previousMembership = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (pendingMembership === undefined) return;
+    const previous = previousMembership.current;
+    previousMembership.current = pendingMembership;
+    if (previous !== undefined && previous !== pendingMembership) {
+      void queryClient.invalidateQueries({ queryKey: putawayKeys.inboundLots });
+    }
+  }, [pendingMembership, queryClient]);
+
   const locations = useLocations(task?.warehouseId ?? null);
   const byCode = useLocationByCode(task?.warehouseId ?? null, scanned);
   const uoms = useUomCodes(true);
@@ -657,7 +671,9 @@ export const PutawayScreen = () => {
                 </Button>
               }
             >
-              <span data-full-lot={lookup.lotNo} className="putaway__scanned">{lookup.lotNo}</span>
+              <span data-full-lot={lookup.lotNo} className="putaway__scanned">
+                {lookup.lotNo}
+              </span>
             </AlertBanner>
           ) : null}
 
@@ -799,7 +815,11 @@ export const PutawayScreen = () => {
                 </span>
                 {t.lotScan.legend}
               </h2>
-              <AlertBanner className={verdictClass(false)} variant="success" title={<span data-full-lot={scannedLot}>{scannedLot}</span>}>
+              <AlertBanner
+                className={verdictClass(false)}
+                variant="success"
+                title={<span data-full-lot={scannedLot}>{scannedLot}</span>}
+              >
                 {t.lotScan.fromList}
               </AlertBanner>
             </section>
@@ -972,7 +992,11 @@ export const PutawayScreen = () => {
                   {t.lot.matched}
                 </AlertBanner>
               ) : (
-                <AlertBanner className={verdictClass(false)} variant="error" title={<span data-full-lot={scannedLot}>{scannedLot}</span>}>
+                <AlertBanner
+                  className={verdictClass(false)}
+                  variant="error"
+                  title={<span data-full-lot={scannedLot}>{scannedLot}</span>}
+                >
                   {t.lot.mismatch}
                 </AlertBanner>
               )}

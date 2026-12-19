@@ -108,6 +108,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   },
   outOfSequence: 'Còn LOT có thứ tự xuất trước sớm hơn. Vẫn lấy hàng được.',
   pick: 'Ghi lấy hàng',
+  reviewChanged: 'Danh sách xuất kho đã thay đổi',
+  reviewFailed: 'Không thể kiểm tra dữ liệu xuất kho mới nhất. Kiểm tra kết nối rồi xác nhận lại.',
+  reviewAgain: 'Kiểm tra vật tư và số lượng đã thay đổi rồi nhấn xác nhận xuất kho lần nữa.',
   submit: 'Xác nhận xuất kho',
   partialNote:
     'Lấy hàng ít hơn yêu cầu thì phần thiếu vẫn còn. Vật tư thay thế không xử lý ở màn hình này.',

@@ -1,3 +1,4 @@
+import { issueErrorsOf } from './issue-errors';
 import { AlertBanner, IconButton, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
@@ -69,6 +70,7 @@ import {
   queuedQtyOf,
   packageNotesOf,
   remainingQtyOf,
+  issuedTotalsOf,
   unpickedLineCount,
   toIssueDraft,
   toPickDraft,
@@ -131,6 +133,8 @@ export const MaterialPickingScreen = () => {
   const [issueTypeCode, setIssueTypeCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [review, setReview] = useState<{ title: string; lines: string[] } | null>(null);
+  const [issueErrors, setIssueErrors] = useState<string[]>([]);
   const [pickSaveFailed, setPickSaveFailed] = useState(false);
   const inFlight = useRef(false);
   const [issuedRecords, setIssuedRecords] = useState<IssuedRecord[]>([]);
@@ -148,6 +152,12 @@ export const MaterialPickingScreen = () => {
       dropped = true;
     };
   }, []);
+
+  const issueState = useRef({ pendingOf, issuedRecords, rejected });
+  issueState.current = { pendingOf, issuedRecords, rejected };
+  useEffect(() => {
+    setReview(null);
+  }, [orderId]);
 
   const qtySection = useRef<HTMLElement | null>(null);
 
@@ -190,8 +200,13 @@ export const MaterialPickingScreen = () => {
   const held = lines.filter((each) => lineProblemOf(each, queued) === 'held').length;
   const returned = rejected.filter((record) => isOfOrder(record.entry, orderId ?? -1));
 
-  const alreadyIssued = issuedQtyByLine(issuedRecords, orderId ?? -1, (key) =>
-    rejected.some((each) => each.entry.idempotencyKey === key),
+  const alreadyIssued = issuedTotalsOf(
+    lines,
+    issuedQtyByLine(issuedRecords, orderId ?? -1, (key) =>
+      rejected.some((each) => each.entry.idempotencyKey === key),
+    ),
+    pendingOf(t.record.issued),
+    orderId ?? -1,
   );
   const unpickedLines = unpickedLineCount(lines, queued);
 
@@ -461,7 +476,7 @@ export const MaterialPickingScreen = () => {
     setSaveFailed(false);
 
     try {
-      const draft = toIssueDraft(
+      const displayed = toIssueDraft(
         order,
         lines,
         queued,
@@ -471,6 +486,67 @@ export const MaterialPickingScreen = () => {
         worker.workerNo,
         alreadyIssued,
       );
+      setReview(null);
+      setIssueErrors([]);
+      const refreshed = await detail.refetch();
+      if (refreshed.isError || refreshed.data === undefined) {
+        setReview({ title: t.reviewFailed, lines: [] });
+        return;
+      }
+      const latest = refreshed.data;
+      const state = issueState.current;
+      const pendingPicks = queuedPicksOf(state.pendingOf(t.record.picked), order.pickingOrderId);
+      const issued = issuedTotalsOf(
+        latest.lines,
+        issuedQtyByLine(state.issuedRecords, order.pickingOrderId, (key) =>
+          state.rejected.some((each) => each.entry.idempotencyKey === key),
+        ),
+        state.pendingOf(t.record.issued),
+        order.pickingOrderId,
+      );
+      const draft = toIssueDraft(
+        latest.order,
+        latest.lines,
+        pendingPicks,
+        issueTypeCode,
+        batchIdOf(order.pickingOrderId),
+        new Date(),
+        worker.workerNo,
+        issued,
+      );
+      const before = issuedLinesOf(displayed);
+      const after = issuedLinesOf(draft);
+      const changed =
+        JSON.stringify(before) !== JSON.stringify(after) ||
+        latest.order.warehouseId !== order.warehouseId ||
+        latest.lines.some(
+          (each) => each.held && after.some((sent) => sent.pickingLineId === each.pickingLineId),
+        );
+      if (!isOpenOrder(latest.order) || after.length === 0 || changed) {
+        const changes = [
+          ...new Set([...before, ...after].map((each) => each.pickingLineId)),
+        ].flatMap((id) => {
+          const oldQty = before.find((each) => each.pickingLineId === id)?.issueQty ?? 0;
+          const newQty = after.find((each) => each.pickingLineId === id)?.issueQty ?? 0;
+          const line =
+            latest.lines.find((each) => each.pickingLineId === id) ??
+            lines.find((each) => each.pickingLineId === id);
+          return oldQty === newQty || line === undefined
+            ? []
+            : [
+                `${line.itemCode ?? line.itemId} · ${line.lotNo ?? line.lotId}: ${oldQty} → ${newQty}`,
+              ];
+        });
+        setReview({
+          title: !isOpenOrder(latest.order)
+            ? t.orders.closed
+            : after.length === 0
+              ? t.allIssued
+              : t.reviewChanged,
+          lines: [...changes, t.reviewAgain],
+        });
+        return;
+      }
 
       try {
         await enqueue(draft);
@@ -495,6 +571,11 @@ export const MaterialPickingScreen = () => {
         (result !== null && result.rejected.some((each) => mine(each.entry))) ||
         isRejected(draft.idempotencyKey)
       ) {
+        const failure =
+          result?.rejected.find((each) => mine(each.entry)) ??
+          issueState.current.rejected.find((each) => mine(each.entry));
+        if (failure !== undefined)
+          setIssueErrors(issueErrorsOf(failure.error, issuedLinesOf(draft), latest.lines));
         setOutcome('rejected');
         return;
       }
@@ -564,8 +645,12 @@ export const MaterialPickingScreen = () => {
                       <strong>{each.itemCode}</strong>
                       <strong>{each.qty}</strong>
                     </p>
-                    <span data-full-lot={each.splitFromLotNo} className="picking-out__split-from">{each.splitFromLotNo}</span>
-                    <span data-full-lot={each.lotNo} className="picking-out__split-to">{each.lotNo}</span>
+                    <span data-full-lot={each.splitFromLotNo} className="picking-out__split-from">
+                      {each.splitFromLotNo}
+                    </span>
+                    <span data-full-lot={each.lotNo} className="picking-out__split-to">
+                      {each.lotNo}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -581,6 +666,13 @@ export const MaterialPickingScreen = () => {
         {outcome === 'rejected' ? (
           <AlertBanner variant="error" title={t.rejected.title}>
             {t.rejected.description}
+            {issueErrors.length === 0 ? null : (
+              <ul>
+                {issueErrors.map((text, index) => (
+                  <li key={index}>{text}</li>
+                ))}
+              </ul>
+            )}
             <Link to="/rejections">{t.rejected.action}</Link>
           </AlertBanner>
         ) : null}
@@ -781,8 +873,7 @@ export const MaterialPickingScreen = () => {
           {destination.data === undefined ? null : (
             <span className="pick-order__fact">
               {t.orders.destination(
-                warehouseFacts(destination.data.warehouseId)?.code ??
-                  destination.data.locationCode,
+                warehouseFacts(destination.data.warehouseId)?.code ?? destination.data.locationCode,
               )}
             </span>
           )}
@@ -814,9 +905,32 @@ export const MaterialPickingScreen = () => {
         <AlertBanner variant="error" title={t.orders.closed} />
       ) : null}
 
+      {review === null ? null : (
+        <AlertBanner variant="warning" title={review.title}>
+          {review.lines.length === 0 ? null : (
+            <ul>
+              {review.lines.map((text, index) => (
+                <li key={index}>{text}</li>
+              ))}
+            </ul>
+          )}
+        </AlertBanner>
+      )}
       {returned.length === 0 ? null : (
         <AlertBanner variant="error" title={t.returned.title(String(returned.length))}>
           {t.returned.description}
+          <ul>
+            {returned
+              .flatMap((record) => {
+                const body = record.entry.body as { lines?: GoodsIssueLineUpsert[] };
+                return Array.isArray(body?.lines)
+                  ? issueErrorsOf(record.error, body.lines, lines)
+                  : [];
+              })
+              .map((text, index) => (
+                <li key={index}>{text}</li>
+              ))}
+          </ul>
           <Link to="/rejections">{t.rejected.action}</Link>
         </AlertBanner>
       )}
@@ -958,7 +1072,9 @@ export const MaterialPickingScreen = () => {
             ),
           )}
           {!matched ? (
-            <p data-full-lot={line.lotNo} className="pick-card__lot">{line.lotNo ?? ''}</p>
+            <p data-full-lot={line.lotNo} className="pick-card__lot">
+              {line.lotNo ?? ''}
+            </p>
           ) : (
             <>
               {packageUnit === null ? null : (

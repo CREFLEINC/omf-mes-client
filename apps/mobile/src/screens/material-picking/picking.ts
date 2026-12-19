@@ -162,6 +162,28 @@ export const canPick = (
   return qtyProblemOf(qty, line, queued) === null;
 };
 
+export const issuedTotalsOf = (
+  lines: PickingLine[],
+  localIssued: ReadonlyMap<number, number>,
+  pendingIssues: QueuedEntry[],
+  pickingOrderId: number,
+): ReadonlyMap<number, number> => {
+  const totals = new Map(localIssued);
+  for (const line of lines) {
+    if (line.issuedQty !== undefined) totals.set(line.pickingLineId, line.issuedQty);
+  }
+  for (const pending of pendingIssues.filter((entry) => isIssueOf(entry, pickingOrderId))) {
+    for (const issued of (pending.body as GoodsIssueCreate).lines) {
+      const line = lines.find((each) => each.pickingLineId === issued.pickingLineId);
+      // 서버 합계가 없는 이전 API에서는 기존 로컬 차감을 유지한다.
+      if (line?.issuedQty !== undefined) {
+        totals.set(line.pickingLineId, (totals.get(line.pickingLineId) ?? 0) + issued.issueQty);
+      }
+    }
+  }
+  return totals;
+};
+
 export const issuableQtyOf = (
   line: PickingLine,
   queued: QueuedPick[] = [],
@@ -223,6 +245,7 @@ export const toPickDraft = (
   const occurredAt = now.toISOString();
   const body: PickingLinePick = {
     pickedQty: alreadyPickedQty + Number(qty.trim()),
+    expectedPickedQty: alreadyPickedQty,
     lotId: line.lotId,
     businessDate: businessDateOf(now),
     occurredAt,
