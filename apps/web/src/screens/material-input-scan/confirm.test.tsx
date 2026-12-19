@@ -12,6 +12,7 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
+import { expandItemGroups } from '../../test/item-groups';
 import { lot, receipt, receiptLineFixtures, WORK_ORDER_ID } from './fixtures';
 import { MaterialInputScanScreen } from './screen';
 import { PuToastHost } from '../../patterns/pop-uniform';
@@ -634,10 +635,14 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     respond: () => jsonResponse({ lot: lot({ lotId: 7399, lotNo: 'SAMPLE-LOT-0099' }) }),
   };
 
-  const recordedRow = async (): Promise<HTMLElement> =>
-    within(await screen.findByRole('list', { name: t.scanned.materialsLabel })).findByText(
-      'SAMPLE-LOT-0099',
-    );
+  const recordedRow = async (): Promise<HTMLElement> => {
+    const list = await screen.findByRole('list', { name: t.scanned.materialsLabel });
+    await waitFor(() => {
+      expandItemGroups(list);
+      expect(within(list).getByText('SAMPLE-LOT-0099')).toBeTruthy();
+    });
+    return within(list).getByText('SAMPLE-LOT-0099');
+  };
 
   it('수령 기록이 없는 자재 LOT은 출고 잔량을 미리 채운다', async () => {
     const user = userEvent.setup();
@@ -709,11 +714,44 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     ]);
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0099{Enter}');
+    await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'));
+    expandItemGroups(scannedList());
     const row = (await within(scannedList()).findByText('SAMPLE-LOT-0099')).closest(
       'li',
     ) as HTMLElement;
 
     expect(await within(row).findByText('합성 품목 (SAMPLE-ITEM-7201)')).toBeTruthy();
+  });
+
+  it('같은 품목 두 번째 LOT 을 스캔해 투입하면 묶음은 접힌 채 수량 합계만 바뀐다', async () => {
+    const user = userEvent.setup();
+    renderScreen(
+      [lot(), lot({ lotId: 7399, lotNo: 'SAMPLE-LOT-0099' })],
+      okRoute([consumption(7399, { inputQty: 5 })]),
+      [
+        recordedRoute([consumption(7301, { inputQty: 30 }), consumption(7399, { inputQty: 10 })]),
+        issuedRoute([{ inputState: 'SCANNED' }]),
+        recordedLotRoute,
+      ],
+    );
+    const group = (): HTMLElement =>
+      within(scannedList()).getByRole('button', {
+        name: (name) => name.endsWith(t.groups.lotCount(2)),
+      });
+
+    const list = await screen.findByRole('list', { name: t.scanned.materialsLabel });
+    expect(await within(list).findByText(qtyPart('40 / 100 EA'))).toBeTruthy();
+    expect(group().getAttribute('aria-expanded')).toBe('false');
+
+    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0099{Enter}');
+    const field = await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'));
+    await user.clear(field);
+    await user.type(field, '5');
+    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+
+    expect(await within(group()).findByText(qtyPart('45 / 100 EA'))).toBeTruthy();
+    expect(group().getAttribute('aria-expanded')).toBe('false');
+    expect(within(scannedList()).queryByText('SAMPLE-LOT-0099')).toBeNull();
   });
 
   it('이미 기록된 투입을 줄에 보이고, 스캔하면 남은 수령 양을 미리 채운다', async () => {

@@ -18,6 +18,7 @@ import {
   UNKNOWN_POP_IDENTITY,
   type PopIdentity,
 } from '../../patterns/pop-identity';
+import { expandItemGroups } from '../../test/item-groups';
 import { lot, mold, receipt, receiptLineFixtures, WORK_ORDER_ID } from './fixtures';
 import { MaterialInputScanScreen } from './screen';
 import { PuToastHost } from '../../patterns/pop-uniform';
@@ -38,9 +39,11 @@ const scannedHas = (lotNo: string): boolean => {
   const list = screen.queryByRole('list', { name: t.scanned.materialsLabel });
   if (list === null) return false;
 
+  expandItemGroups(list);
   const row = within(list)
     .queryAllByRole('listitem')
-    .find((item) => within(item).queryByText(lotNo) !== null);
+    .filter((item) => within(item).queryByText(lotNo) !== null)
+    .at(-1);
 
   return row !== undefined && within(row).queryByText(t.scanned.pendingMark) !== null;
 };
@@ -1246,6 +1249,7 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
           issuedRow({
             lotId: 3,
             lotNo: 'SYN-B-LOT2',
+            itemId: 2,
             itemCode: 'SYN-B',
             itemName: '합성 자재 B',
             remainingQty: 30,
