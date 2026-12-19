@@ -37,6 +37,7 @@ const PICK_PATH = /\/logistics\/picking-orders\/(\d+)\/lines\/(\d+):pick$/;
 const ISSUE_PATH = '/logistics/goods-issues';
 
 export interface QueuedEntry {
+  requiresLineResolution?: boolean;
   path: string;
   body: unknown;
 }
@@ -70,7 +71,7 @@ export const queuedPicksOf = (entries: QueuedEntry[], pickingOrderId: number): Q
   entries.flatMap((entry) => {
     const matched = PICK_PATH.exec(entry.path);
 
-    if (matched === null || Number(matched[1]) !== pickingOrderId) {
+    if (entry.requiresLineResolution || matched === null || Number(matched[1]) !== pickingOrderId) {
       return [];
     }
 
@@ -216,6 +217,19 @@ export const issuableQtyOf = (
   queued: QueuedPick[] = [],
   alreadyIssued: ReadonlyMap<number, number> = new Map(),
 ): number => pickedQtyOf(line, queued) - (alreadyIssued.get(line.pickingLineId) ?? 0);
+
+export const unissuedQtyAt = (
+  lines: PickingLine[],
+  lotId: number,
+  locationId: number | null,
+  queued: QueuedPick[],
+  alreadyIssued: ReadonlyMap<number, number>,
+): number =>
+  lines
+    .filter(
+      (line) => line.lotId === lotId && (locationId === null || line.locationId === locationId),
+    )
+    .reduce((sum, line) => sum + issuableQtyOf(line, queued, alreadyIssued), 0);
 
 export const unpickedLineCount = (lines: PickingLine[], queued: QueuedPick[] = []): number =>
   lines.filter((line) => remainingQtyOf(line, queued) > 0).length;

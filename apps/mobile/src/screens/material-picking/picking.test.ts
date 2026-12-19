@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   SOURCE_DOCUMENT_TYPE,
+  unissuedQtyAt,
   scanTargetOf,
   matchesScannedItem,
   bagSplitOf,
@@ -665,4 +666,27 @@ describe('resolved alternative LOT', () => {
     expect(scanTargetOf([line(), line({ pickingLineId: 42 })], lot, null)).toBeNull();
     expect(scanTargetOf([line(), line({ pickingLineId: 42 })], lot, 42)?.pickingLineId).toBe(42);
   });
+});
+
+it('subtracts unissued picks only at the resolved stock location', () => {
+  const lines = [
+    line({ lotId: 5, locationId: 21, pickedQty: 4 }),
+    line({ pickingLineId: 42, lotId: 5, locationId: 22, pickedQty: 8 }),
+  ];
+  expect(unissuedQtyAt(lines, 5, 21, [], new Map())).toBe(4);
+  expect(unissuedQtyAt(lines, 5, 22, [], new Map([[42, 3]]))).toBe(5);
+});
+
+it('does not attribute an unresolved split quantity to its source LOT', () => {
+  const draft = toPickDraft(
+    order(),
+    line({ pickedQty: 4 }),
+    '3',
+    'batch',
+    new Date(),
+    'worker',
+    4,
+    { lotId: 99, lotNo: 'B' },
+  );
+  expect(queuedPicksOf([draft], order().pickingOrderId)).toEqual([]);
 });

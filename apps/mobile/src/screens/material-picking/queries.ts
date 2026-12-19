@@ -112,7 +112,7 @@ export const useIssueRequest = (
 export const useLotStock = (
   lotId: number | null,
   place: { warehouseId: number; locationId?: number } | null = null,
-): UseQueryResult<number | null> => {
+): UseQueryResult<{ qty: number; locationId: number | null } | null> => {
   const { client } = useApiClient();
 
   return useQuery({
@@ -151,7 +151,12 @@ export const useLotStock = (
         throw new Error('Ambiguous stock location');
       }
 
-      return rows.length === 0 ? null : rows.reduce((total, row) => total + row.onHandQty, 0);
+      return rows.length === 0
+        ? null
+        : {
+            qty: rows.reduce((total, row) => total + row.onHandQty, 0),
+            locationId: rows[0]?.locationId ?? null,
+          };
     },
   });
 };

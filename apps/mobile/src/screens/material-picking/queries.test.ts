@@ -66,7 +66,7 @@ describe('scanned LOT stock location', () => {
   };
   it('uses the actual LOT in its unique location when the planned location has no stock', async () => {
     const { result, urls } = mount([{ locationId: 22, onHandQty: 12 }]);
-    await waitFor(() => expect(result.current.data).toBe(12));
+    await waitFor(() => expect(result.current.data).toEqual({ qty: 12, locationId: 22 }));
     expect(urls[0]?.searchParams.get('lotId')).toBe('5');
     expect(urls[0]?.searchParams.get('warehouseId')).toBe('11');
     expect(urls[0]?.searchParams.has('locationId')).toBe(false);
@@ -76,7 +76,7 @@ describe('scanned LOT stock location', () => {
       { locationId: 21, onHandQty: 4 },
       { locationId: 22, onHandQty: 12 },
     ]);
-    await waitFor(() => expect(result.current.data).toBe(4));
+    await waitFor(() => expect(result.current.data).toEqual({ qty: 4, locationId: 21 }));
   });
   it('blocks ambiguous locations instead of inventing a source', async () => {
     const { result } = mount([

@@ -2146,6 +2146,32 @@ describe('동일 품목 대체 LOT', () => {
       ],
     });
   });
+  it('대체 LOT 큐가 온라인 복구로 비워지면 분할 상세를 다시 읽는다', async () => {
+    const user = userEvent.setup();
+    const sent = mount({
+      pick: 'offline',
+      lines: [line({ plannedQty: 10, pickedQty: 4 })],
+      scannedLots: [lotB],
+      splitLot: true,
+    });
+    await chooseOrder(user);
+    await scanB(user, '3');
+    await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
+    expect(screen.getByText('4/10')).toBeTruthy();
+    expect(screen.queryByText('7/10')).toBeNull();
+    sent.set({ pick: 'ok' });
+    window.dispatchEvent(new Event('online'));
+    await screen.findByText('3/6');
+    await waitFor(() => expect(screen.getByRole('button', { name: '출고 확정' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: '출고 확정' }));
+    await waitFor(() => expect(sent.issues).toHaveLength(1));
+    expect(await sent.issues[0]?.clone().json()).toMatchObject({
+      lines: [
+        { pickingLineId: 41, lotId: 4, issueQty: 4 },
+        { pickingLineId: 42, lotId: 5, sourceLocationId: 22, issueQty: 3 },
+      ],
+    });
+  });
   it('다른 품목과 단위의 LOT은 입력을 열지 않는다', async () => {
     const user = userEvent.setup();
     const sent = mount({ scannedLots: [{ ...lotB, itemId: 99 }] });

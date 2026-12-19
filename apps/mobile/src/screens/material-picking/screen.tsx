@@ -60,6 +60,7 @@ import {
   pickQtyText,
   issuedLinesOf,
   issuableQtyOf,
+  unissuedQtyAt,
   matchesScannedItem,
   scanTargetOf,
   lineProblemOf,
@@ -241,10 +242,14 @@ export const MaterialPickingScreen = () => {
   const stockNow =
     line === null || lotStock.data === null || lotStock.data === undefined
       ? null
-      : lotStock.data -
-        lines
-          .filter((each) => each.lotId === foundLot?.lotId)
-          .reduce((sum, each) => sum + issuableQtyOf(each, queued, alreadyIssued), 0);
+      : lotStock.data.qty -
+        unissuedQtyAt(
+          lines,
+          foundLot?.lotId ?? -1,
+          lotStock.data.locationId,
+          queued,
+          alreadyIssued,
+        );
   const entry: PackageQtyCheck | null =
     line === null
       ? null
@@ -257,7 +262,9 @@ export const MaterialPickingScreen = () => {
         });
   const sendQty = pickQtyText(qty, byPackage ? PACKAGE_UNIT : BASE_UNIT, packageUnit);
 
-  const queuedCount = queued.length + queuedIssues;
+  const queuedCount =
+    pendingOf(t.record.picked).filter((entry) => isOfOrder(entry, orderId ?? -1)).length +
+    queuedIssues;
   const lastQueued = useRef({ orderId, count: queuedCount });
 
   const defaultIssueType = defaultIssueTypeOf(issueTypes.data ?? []);
@@ -480,7 +487,7 @@ export const MaterialPickingScreen = () => {
           ? null
           : qtyText(stockNow - entry.baseQty, baseUom, packageUnit);
       // A queued split has no authoritative line ID yet. Do not attach local totals to its source.
-      if (queuedPick) {
+      if (queuedPick && alternative) {
         setScanned(null);
         setLineId(null);
         setQty('');
@@ -488,7 +495,13 @@ export const MaterialPickingScreen = () => {
       }
       const response = result?.responses.get(draft.idempotencyKey) as
         { pickingLineId?: number } | undefined;
-      const pickedLineId = response?.pickingLineId ?? line.pickingLineId;
+      const pickedLineId = response?.pickingLineId ?? (alternative ? null : line.pickingLineId);
+      if (pickedLineId === null) {
+        setLineId(null);
+        setScanned(null);
+        setQty('');
+        return;
+      }
 
       setSessionPicks((prev) => {
         const next = new Map(prev);
