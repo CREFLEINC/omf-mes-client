@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -182,6 +182,23 @@ describe('투입 대기 LOT 품목 묶음', () => {
     expect(screen.getByText('SYN-A-LOT13')).toBeTruthy();
     await user.click(toggle);
     expect(screen.queryByText('SYN-A-LOT11')).toBeNull();
+  });
+
+  it('투입 대기 LOT 목록은 끌어서 위아래로 움직인다', () => {
+    const { container } = render(
+      <IssuedLotsBlock rows={[a1, b1]} isError={false} describeItem={String} />,
+    );
+    const list = container.querySelector('.mi-issued-list') as HTMLElement;
+    list.scrollTop = 0;
+
+    fireEvent(
+      screen.getByText('SYN-B-LOT21'),
+      new MouseEvent('pointerdown', { bubbles: true, button: 0, clientY: 300 }),
+    );
+    fireEvent(window, new MouseEvent('pointermove', { clientY: 250 }));
+    fireEvent(window, new MouseEvent('pointerup'));
+
+    expect(list.scrollTop).toBe(50);
   });
 
   it('단위가 섞인 묶음은 단위 섞임', () => {

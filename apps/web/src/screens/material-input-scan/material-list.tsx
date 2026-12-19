@@ -17,6 +17,7 @@ import {
   type PuChipTone,
 } from '../../patterns/pop-uniform';
 import { ListOrderFoot, listDateTimeText, type ListOrder } from '../../patterns/pop-list-order';
+import { useDragScroll } from '../../patterns/use-drag-scroll';
 
 const t = messages.materialInputScan;
 const g = t.groups;
@@ -229,6 +230,7 @@ export const MaterialList = ({
   const fitRef = useRef<HTMLUListElement>(null);
   const fitCount = useFitCount(fitRef, { fallback: 0 });
   const [openItem, setOpenItem] = useState<number | null>(null);
+  const dragLots = useDragScroll<HTMLUListElement>();
   const groups = groupByItem(rows);
   const openGroup = groups.find((group) => group.itemId === openItem && group.rows.length > 1);
   const reserved = openGroup === undefined ? 0 : Math.min(openGroup.rows.length, OPEN_LOT_LINES);
@@ -513,6 +515,7 @@ export const MaterialList = ({
                 </button>
                 {isOpen && (
                   <ul
+                    ref={dragLots}
                     className="mi-group-lots"
                     aria-label={g.toggle(summary.item, group.rows.length)}
                   >
