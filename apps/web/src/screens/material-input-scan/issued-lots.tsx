@@ -3,6 +3,7 @@ import { useState, type JSX } from 'react';
 
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { PuChip, PuEmpty, PuNote } from '../../patterns/pop-uniform';
+import { useDragScroll } from '../../patterns/use-drag-scroll';
 import { groupByItem, sumByUnit } from './item-groups';
 import type { IssuedLotRow, PendingIssueRow } from './queries';
 
@@ -69,6 +70,7 @@ export const IssuedLotsBlock = ({
   describeUom,
 }: IssuedLotsBlockProps): JSX.Element | null => {
   const [openItems, setOpenItems] = useState<ReadonlySet<number>>(new Set());
+  const dragList = useDragScroll<HTMLUListElement>();
   const toggle = (itemId: number): void => {
     setOpenItems((current) => {
       const next = new Set(current);
@@ -95,7 +97,7 @@ export const IssuedLotsBlock = ({
         <PuEmpty icon="check" title={t.emptyTitle} />
       ) : (
         <>
-          <ul className="mi-issued-list">
+          <ul ref={dragList} className="mi-issued-list">
             {groupByItem(pending).map((group) => {
               const first = group.rows[0] as IssuedLotRow;
               const item = t.item(
