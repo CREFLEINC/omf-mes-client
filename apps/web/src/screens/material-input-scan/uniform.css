@@ -63,8 +63,29 @@
 }
 
 .mi-item.pu-item {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 2px;
   padding: 6px 14px;
-  gap: 2px;
+}
+
+.mi-item.pu-item > .mi-recs {
+  grid-column: 1 / -1;
+}
+
+.mi-group-lots .mi-item .pu-item-top .no {
+  display: none;
+}
+
+.mi-group-lots .mi-item .pu-item-top .chips {
+  margin-left: 0;
+}
+
+.mi-group-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .mi-item .pu-item-top .no {
@@ -486,14 +507,16 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
 
 .mi-pair.pu-item-sub {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px 20px;
+  margin: 0;
 }
 
 .mi-field {
-  display: grid;
-  gap: 2px;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
   min-width: 0;
 }
 
@@ -514,9 +537,14 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
 }
 
 .mi-field-qty {
+  align-items: center;
   margin-left: auto;
   justify-items: end;
   text-align: right;
+}
+
+.mi-group-side .mi-prog {
+  width: 220px;
 }
 
 .mi-field-qty .mi-prog-text {
@@ -529,7 +557,7 @@ body:has(.mi-wip-pick [aria-haspopup='dialog'][aria-expanded='true'])
 }
 
 .mi-pair > .mi-wip-basis {
-  flex-basis: 100%;
+  flex: none;
 }
 
 .mi-item.is-done {
