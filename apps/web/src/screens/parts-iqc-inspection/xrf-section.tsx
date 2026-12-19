@@ -287,7 +287,6 @@ export const XrfSection = ({ parts, form, disabled, onChange, reports }: XrfSect
           {t.xrf.progress(summary.filledParts, summary.parts, summary.exceeded)}
         </span>
       </div>
-      <p className="parts-iqc-muted">{t.xrf.note}</p>
       <div className="parts-iqc-xrf-parts">
         {parts.map((part) => (
           <XrfPartBlock
