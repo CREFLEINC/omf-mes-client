@@ -1,11 +1,13 @@
 import { messages } from '@omf-mes/i18n';
-import type { JSX } from 'react';
+import { useState, type JSX } from 'react';
 
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { PuChip, PuEmpty, PuNote } from '../../patterns/pop-uniform';
+import { groupByItem, sumByUnit } from './item-groups';
 import type { IssuedLotRow, PendingIssueRow } from './queries';
 
 const t = messages.materialInputScan.issuedLots;
+const g = messages.materialInputScan.groups;
 const qtyFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
 
 export const pendingIssuedLots = (rows: readonly IssuedLotRow[]): IssuedLotRow[] =>
@@ -24,6 +26,31 @@ export const pendingIssuedLots = (rows: readonly IssuedLotRow[]): IssuedLotRow[]
 export const isAdminHandled = (row: IssuedLotRow): boolean =>
   row.inputState === 'CONFIRMED' || row.inputState === 'FILLED';
 
+const withUom = (qty: number, uom: string): string => {
+  const text = qtyFormat.format(qty);
+  return uom === '' ? text : `${text} ${uom}`;
+};
+
+const IssuedLotCells = ({
+  row,
+  uomOf,
+}: {
+  row: IssuedLotRow;
+  uomOf: (row: IssuedLotRow) => string;
+}): JSX.Element => {
+  const at = formatPlantDateTime(row.lastIssuedAt)?.slice(5) ?? null;
+  return (
+    <>
+      <b className="mi-lot-no">{row.lotNo}</b>
+      <span className="mi-lot-at">{at === null ? '' : t.issuedAt(at)}</span>
+      <span className="mi-issued-side">
+        {isAdminHandled(row) && <PuChip tone="info">{t.adminConfirmed}</PuChip>}
+        <span className="mi-issued-qty">{t.remaining(withUom(row.remainingQty, uomOf(row)))}</span>
+      </span>
+    </>
+  );
+};
+
 const WAITING_TONE = { WAITING: 'warn', REGISTERED: 'info' } as const;
 
 export interface IssuedLotsBlockProps {
@@ -41,6 +68,16 @@ export const IssuedLotsBlock = ({
   describeItem,
   describeUom,
 }: IssuedLotsBlockProps): JSX.Element | null => {
+  const [openItems, setOpenItems] = useState<ReadonlySet<number>>(new Set());
+  const toggle = (itemId: number): void => {
+    setOpenItems((current) => {
+      const next = new Set(current);
+      if (next.has(itemId)) next.delete(itemId);
+      else next.add(itemId);
+      return next;
+    });
+  };
+  const uomOf = (row: IssuedLotRow): string => row.uomCode ?? describeUom?.(row) ?? '';
   if (rows === undefined) return isError ? <PuNote tone="warn">{t.loadFailed}</PuNote> : null;
   if (rows.length === 0 && pendingIssues.length === 0) return null;
   const pending = pendingIssuedLots(rows);
@@ -59,25 +96,62 @@ export const IssuedLotsBlock = ({
       ) : (
         <>
           <ul className="mi-issued-list">
-            {pending.map((row) => {
-              const uom = row.uomCode ?? describeUom?.(row) ?? '';
-              const qty = qtyFormat.format(row.remainingQty);
-              const at = formatPlantDateTime(row.lastIssuedAt)?.slice(5) ?? null;
+            {groupByItem(pending).map((group) => {
+              const first = group.rows[0] as IssuedLotRow;
+              const item = t.item(
+                first.itemCode ?? describeItem(first.itemId),
+                first.itemName ?? '',
+              );
+              if (group.rows.length === 1) {
+                return (
+                  <li key={first.lotId} className="mi-issued-row mi-lot-line">
+                    <span className="mi-lot-item">{item}</span>
+                    <IssuedLotCells row={first} uomOf={uomOf} />
+                  </li>
+                );
+              }
+              const isOpen = openItems.has(group.itemId);
+              const total = sumByUnit(
+                group.rows.map((lot) => ({ qty: lot.remainingQty, uom: uomOf(lot) })),
+              );
               return (
-                <li key={row.lotId} className="mi-issued-row">
-                  <span className="mi-issued-main">
-                    <b>{row.lotNo}</b>
-                    <small>
-                      {t.item(row.itemCode ?? describeItem(row.itemId), row.itemName ?? '')}
-                      {at === null ? '' : ` ${t.issuedAt(at)}`}
-                    </small>
-                  </span>
-                  <span className="mi-issued-side">
-                    {isAdminHandled(row) && <PuChip tone="info">{t.adminConfirmed}</PuChip>}
-                    <span className="mi-issued-qty">
-                      {t.remaining(uom === '' ? qty : `${qty} ${uom}`)}
+                <li key={`item-${String(group.itemId)}`} className="mi-group">
+                  <button
+                    type="button"
+                    className={isOpen ? 'mi-group-toggle is-open' : 'mi-group-toggle'}
+                    aria-expanded={isOpen}
+                    aria-label={g.toggle(item, group.rows.length)}
+                    onClick={() => {
+                      toggle(group.itemId);
+                    }}
+                  >
+                    <span className="mi-group-mark" aria-hidden="true">
+                      {isOpen ? '▾' : '▸'}
                     </span>
-                  </span>
+                    <span className="mi-lot-item">{item}</span>
+                    <span className="mi-group-count">{g.lotCount(group.rows.length)}</span>
+                    <span className="mi-issued-side">
+                      {group.rows.some(isAdminHandled) && (
+                        <PuChip tone="info">{t.adminConfirmed}</PuChip>
+                      )}
+                      <span className="mi-issued-qty">
+                        {total.kind === 'mixed'
+                          ? g.mixedUnit
+                          : total.kind === 'sum'
+                            ? t.remaining(withUom(total.qty, total.uom))
+                            : null}
+                      </span>
+                    </span>
+                  </button>
+                  {isOpen && (
+                    <ul className="mi-group-lots">
+                      {group.rows.map((lot) => (
+                        <li key={lot.lotId} className="mi-issued-row mi-lot-line">
+                          <IssuedLotCells row={lot} uomOf={uomOf} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               );
             })}

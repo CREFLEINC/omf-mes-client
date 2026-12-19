@@ -14,9 +14,7 @@ export const groupByItem = <T extends { itemId: number }>(rows: readonly T[]): I
 };
 
 export type UnitTotal =
-  | { kind: 'sum'; qty: number; uom: string }
-  | { kind: 'mixed' }
-  | { kind: 'none' };
+  { kind: 'sum'; qty: number; uom: string } | { kind: 'mixed' } | { kind: 'none' };
 
 export const sumByUnit = (entries: readonly { qty: number | null; uom: string }[]): UnitTotal => {
   const known = entries.filter(
