@@ -113,6 +113,8 @@ const secondLine = () =>
 type Behaviour = 'ok' | 'offline' | 'rejected';
 
 interface Options {
+  detailFails?: boolean;
+  issueErrors?: { scope: string; field: string; code: string; message: string }[];
   lines?: ReturnType<typeof line>[];
   pick?: Behaviour;
   issue?: Behaviour;
@@ -161,13 +163,15 @@ const rest = (options: Options, serverPicked: Map<number, number>): StubRoute[] 
   {
     match: (req) => new URL(req.url).pathname === '/logistics/picking-orders/7',
     respond: () =>
-      jsonResponse({
-        pickingOrder: options.order ?? order(),
-        lines: (options.lines ?? [line()]).map((each) => ({
-          ...each,
-          pickedQty: serverPicked.get(each.pickingLineId) ?? each.pickedQty,
-        })),
-      }),
+      options.detailFails
+        ? jsonResponse({ errors: [] }, { status: 500 })
+        : jsonResponse({
+            pickingOrder: options.order ?? order(),
+            lines: (options.lines ?? [line()]).map((each) => ({
+              ...each,
+              pickedQty: serverPicked.get(each.pickingLineId) ?? each.pickedQty,
+            })),
+          }),
   },
   {
     match: (req) => new URL(req.url).pathname === '/logistics/material-issue-requests/3',
@@ -358,6 +362,10 @@ const mount = (options: Options = {}): Mounted => {
           await waiting;
         }
 
+        if (options.issueErrors !== undefined) {
+          issues.push(req.clone());
+          return jsonResponse({ errors: options.issueErrors }, { status: 400 });
+        }
         return respondWith(
           current.issue,
           {
@@ -1957,5 +1965,96 @@ describe('포커스가 스캔 칸에 없을 때의 스캔', () => {
     const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
     expect(within(card).getByText('ABC-124')).toBeTruthy();
     expect(await screen.findByLabelText(/출고 수량/)).toHaveValue('');
+  });
+});
+
+describe('확정 직전 최신 출고 대상 확인', () => {
+  it('다른 PDA의 기출고를 반영하고 변경 내용을 확인한 뒤 새 수량만 보낸다', async () => {
+    const user = userEvent.setup();
+    const options: Options = {
+      lines: [
+        line({ pickedQty: 50, issuedQty: 0 }),
+        line({ ...secondLine(), pickedQty: 40, issuedQty: 0 }),
+      ],
+    };
+    const sent = mount(options);
+    await chooseOrder(user);
+    options.lines = [
+      line({ pickedQty: 50, issuedQty: 50 }),
+      line({ ...secondLine(), pickedQty: 40, issuedQty: 10 }),
+    ];
+    await user.click(screen.getByRole('button', { name: '출고 확정' }));
+    expect(await screen.findByText('출고 대상이 변경되었습니다')).toBeTruthy();
+    expect(screen.getByText(/50 → 0/)).toBeTruthy();
+    expect(screen.getByText(/40 → 30/)).toBeTruthy();
+    expect(sent.issues).toHaveLength(0);
+    await user.click(screen.getByRole('button', { name: '출고 확정' }));
+    await screen.findByText('출고를 확정했습니다');
+    expect((await sent.issues[0]!.json()).lines).toEqual([
+      expect.objectContaining({ pickingLineId: 42, issueQty: 30 }),
+    ]);
+  });
+
+  it('재확인 중 다시 바뀌면 다시 멈추고 최신 수량을 보여준다', async () => {
+    const user = userEvent.setup();
+    const options: Options = { lines: [line({ pickedQty: 50, issuedQty: 0 })] };
+    const sent = mount(options);
+    await chooseOrder(user);
+    options.lines = [line({ pickedQty: 50, issuedQty: 30 })];
+    await user.click(screen.getByRole('button', { name: '출고 확정' }));
+    await screen.findByText(/50 → 20/);
+    options.lines = [line({ pickedQty: 50, issuedQty: 40 })];
+    await user.click(screen.getByRole('button', { name: '출고 확정' }));
+    await screen.findByText(/20 → 10/);
+    expect(sent.issues).toHaveLength(0);
+  });
+
+  it('재조회 결과 모두 출고됐으면 빈 출고 요청을 보내지 않는다', async () => {
+    const user = userEvent.setup();
+    const options: Options = { lines: [line({ pickedQty: 50, issuedQty: 0 })] };
+    const sent = mount(options);
+    await chooseOrder(user);
+    options.lines = [line({ pickedQty: 50, issuedQty: 50 })];
+    await user.click(screen.getByRole('button', { name: '출고 확정' }));
+    expect(
+      (await screen.findAllByText('이 요청에는 더 출고할 자재가 없습니다.')).length,
+    ).toBeGreaterThan(0);
+    expect(sent.issues).toHaveLength(0);
+  });
+
+  it('재조회에 실패하면 이전 수량으로 출고하지 않는다', async () => {
+    const user = userEvent.setup();
+    const options: Options = { lines: [line({ pickedQty: 50, issuedQty: 0 })] };
+    const sent = mount(options);
+    await chooseOrder(user);
+    options.detailFails = true;
+    await user.click(screen.getByRole('button', { name: '출고 확정' }));
+    expect(
+      await screen.findByText(
+        '최신 출고 대상을 확인하지 못했습니다. 연결을 확인한 뒤 다시 확정해 주세요.',
+      ),
+    ).toBeTruthy();
+    expect(sent.issues).toHaveLength(0);
+  });
+
+  it('확인 후 생긴 충돌은 서버의 줄 번호를 품목과 LOT으로 바꿔 표시한다', async () => {
+    const user = userEvent.setup();
+    mount({
+      lines: [line({ pickedQty: 50, issuedQty: 0 })],
+      issueErrors: [
+        {
+          scope: 'field',
+          field: 'lines[0].issueQty',
+          code: 'RANGE',
+          message: '이미 출고한 수량을 제외한 피킹 잔량을 넘습니다.',
+        },
+      ],
+    });
+    await chooseOrder(user);
+    await user.click(screen.getByRole('button', { name: '출고 확정' }));
+    await screen.findByText('출고를 전송하지 못했습니다');
+    expect(
+      screen.getByText(`ABC-123 · ${LOT_NO}: 이미 출고한 수량을 제외한 피킹 잔량을 넘습니다.`),
+    ).toBeTruthy();
   });
 });

@@ -11,6 +11,7 @@ import type { LocationCheck, PendingLot, PendingLotLookup, WarehouseFacts } from
 import type { PutawayTask } from './putaway';
 
 const PENDING = 'PENDING';
+const PUTAWAY_REFRESH_MS = 5_000;
 
 export const putawayKeys = {
   tasks: (workerId: number | null) => ['putaway-tasks', workerId] as const,
@@ -81,6 +82,7 @@ export const useInboundLotDetails = (
   const results = useQueries({
     queries: ids.map((inboundLotId) => ({
       queryKey: putawayKeys.inboundLot(inboundLotId),
+      refetchOnWindowFocus: 'always',
       queryFn: () =>
         runRequest(() =>
           client.GET('/logistics/inbound-lots/{inboundLotId}', {
@@ -98,6 +100,8 @@ export const usePutawayTasks = (workerId: number | null): UseQueryResult<Putaway
 
   return useQuery({
     queryKey: putawayKeys.tasks(workerId),
+    refetchInterval: PUTAWAY_REFRESH_MS,
+    refetchOnWindowFocus: 'always',
     enabled: workerId !== null,
     queryFn: async () => {
       if (workerId === null) {
@@ -194,6 +198,8 @@ export const usePendingLots = (workerId: number | null): UseQueryResult<PendingL
 
   return useQuery({
     queryKey: putawayKeys.pendingLots(workerId),
+    refetchInterval: PUTAWAY_REFRESH_MS,
+    refetchOnWindowFocus: 'always',
     enabled: workerId !== null,
     queryFn: async () => {
       if (workerId === null) {

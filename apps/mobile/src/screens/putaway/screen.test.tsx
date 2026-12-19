@@ -368,6 +368,19 @@ describe('적치 화면', () => {
     expect(screen.getByText(/120 EA/)).toBeTruthy();
   });
 
+  it('다른 PDA가 완료한 지시는 화면을 유지해도 목록에서 사라진다', async () => {
+    const options: Options = { tasks: [task()] };
+    mount([], options);
+    await screen.findByRole('button', { name: /RM-1001/ });
+    options.tasks = [];
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('button', { name: /RM-1001/ })).toBeNull();
+      },
+      { timeout: 6500 },
+    );
+  }, 10000);
+
   it('사번의 작업자를 찾지 못하면 목록을 열지 않는다', async () => {
     mount([], { workers: [] });
 

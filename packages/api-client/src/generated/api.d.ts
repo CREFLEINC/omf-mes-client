@@ -62331,6 +62331,8 @@ export interface components {
       packageQty?: number | null;
       /** @example 0 */
       pickedQty: number;
+      /** 전기된 미취소 출고 수량 합계. */
+      readonly issuedQty?: number;
       /**
        * Format: int64
        * @example 1001
@@ -62408,6 +62410,8 @@ export interface components {
        * @example 100
        */
       pickedQty: number;
+      /** PDA 추가 피킹 계산 기준. 저장값과 다르면 409 VERSION_CONFLICT. */
+      expectedPickedQty?: number;
       /**
        * Format: int64
        * @description 스캔한 LOT. 계획과 다르면 400
