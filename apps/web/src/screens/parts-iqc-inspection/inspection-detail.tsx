@@ -260,7 +260,10 @@ export const InspectionDetail = ({
         inspector={session?.worker ?? null}
         appUserId={session?.userId ?? null}
         draft={draft}
-        onDirtyChange={(dirty) => { setFormDirty(dirty); formDirtyChange(dirty); }}
+        onDirtyChange={(dirty) => {
+          setFormDirty(dirty);
+          formDirtyChange(dirty);
+        }}
         drawer={drawer}
         oa={oaOf(detail.data)}
       />
@@ -278,7 +281,11 @@ export const InspectionDetail = ({
     );
     return (
       <>
-        <PlanUpdateNotice requestId={inspectionRequestId} dirty={formDirty} enabled={['REQUESTED', 'IN_PROGRESS'].includes(detail.data.statusCode)} />
+        <PlanUpdateNotice
+          requestId={inspectionRequestId}
+          dirty={formDirty}
+          enabled={['REQUESTED', 'IN_PROGRESS'].includes(detail.data.statusCode)}
+        />
         <InboundDetail
           inspectionRequestId={inspectionRequestId}
           itemParts={items.partsOf(detail.data.itemId)}
@@ -587,7 +594,7 @@ const InspectionForm = (props: FormProps) => {
     } else {
       props.drawer.onSaved();
     }
-  });
+  }, xrfReports.resolveAttachments);
 
   const input = judgmentInputOf(form);
   const { inspectedQty, dimensions: dimensionResults } = input;
@@ -753,7 +760,9 @@ const InspectionForm = (props: FormProps) => {
 
   const dirtyCallback = useRef(props.onDirtyChange);
   dirtyCallback.current = props.onDirtyChange;
-  useEffect(() => { dirtyCallback.current(dirty); }, [dirty]);
+  useEffect(() => {
+    dirtyCallback.current(dirty);
+  }, [dirty]);
   useEffect(() => () => dirtyCallback.current(false), []);
 
   const clearForm = (): void => {
@@ -1172,13 +1181,7 @@ const InspectionForm = (props: FormProps) => {
           disabled={history.future.length === 0 || submit.isSaving}
           onClick={() => step('redo')}
         />
-        <span className="parts-iqc-footer-gap">
-          {props.drawer.onSavedAndConfirm === undefined ? null : (
-            <span className="parts-iqc-footer-hint">
-              {messages.iqcInboundLot.drawer.submitHint}
-            </span>
-          )}
-        </span>
+        <span className="parts-iqc-footer-gap" />
         <Button variant="text" disabled={submit.isSaving} onClick={clearForm}>
           {t.footer.clear}
         </Button>
