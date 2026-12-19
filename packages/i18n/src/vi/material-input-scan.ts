@@ -226,4 +226,13 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     waitingNote: 'Sau khi kho xuất hàng, quét LOT để đưa vào.',
     loadFailed: 'Không tải được LOT đã xuất.',
   },
+  groups: {
+    lotCount: (count: number): string => `${String(count)} LOT`,
+    toggle: (item: string, count: number): string => `${item} ${String(count)} LOT`,
+    mixedUnit: 'Đơn vị khác nhau',
+    itemLabel: 'Mặt hàng',
+    lotsLabel: 'LOT',
+    issuedAtLabel: 'Thời gian xuất',
+    remainingLabel: 'Còn lại',
+  },
 };
