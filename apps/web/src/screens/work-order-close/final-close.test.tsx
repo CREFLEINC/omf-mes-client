@@ -11,6 +11,7 @@ import { canFilterByJudgment } from './filter-initialization';
 import {
   autoFinalizeBlockedText,
   autoFinalizeText,
+  CANCELLED_CONSUMPTION_MISMATCH_STATUS_FILTER,
   CONSUMPTION_MISMATCH_STATUS_FILTER,
   fieldReturnAvailableOf,
   fillQtyOf,
@@ -25,6 +26,7 @@ import {
   toFinalCloseBlockers,
   toFinalCloseSummary,
   toReconcileBlockerBanners,
+  toStatusQuery,
 } from './final-close-model';
 import type {
   IssuedLotRow,
@@ -461,6 +463,7 @@ interface Api {
   urls: URL[];
   finalizeRequests: { etag: string | null; key: string | null; body: unknown }[];
   setFinalized: (value: boolean) => void;
+  setCancelled: () => void;
   setFinalizeMode: (mode: FinalizeMode) => void;
   setPreview: (preview: WorkOrderFinalClosePreview) => void;
   setHasOpenSession: (value: boolean) => void;
@@ -479,6 +482,7 @@ const makeApi = (): Api => {
   const urls: URL[] = [];
   const finalizeRequests: Api['finalizeRequests'] = [];
   let finalized = false;
+  let settledStatus = 'CLOSED';
   let finalizeMode: FinalizeMode = 'success';
   let preview = previewOf();
   let hasOpenSession = false;
@@ -522,7 +526,11 @@ const makeApi = (): Api => {
           finalizedByName: finalized ? '합성 관리자' : null,
           finalizeMethodCode: finalized ? 'MANUAL' : null,
         }
-      : { finalizedAt: null, finalizedByName: null, finalizeMethodCode: null }),
+      : {
+          finalizedAt: finalized ? '2026-12-20T10:14:00+07:00' : null,
+          finalizedByName: finalized ? '합성 관리자' : null,
+          finalizeMethodCode: finalized ? 'MANUAL' : null,
+        }),
   });
 
   const fetch: StubFetch = async (request) => {
@@ -544,7 +552,7 @@ const makeApi = (): Api => {
     if (path === '/planning/production-orders')
       return jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } });
     if (path === '/production/work-orders') {
-      const closed = url.searchParams.get('statusCode') === 'CLOSED';
+      const closed = url.searchParams.get('statusCode') === settledStatus;
       const mismatch = url.searchParams.get('consumptionMismatch') === 'true';
       return jsonResponse({
         items: mismatch
@@ -561,7 +569,7 @@ const makeApi = (): Api => {
                 consumptionBlockCode: 'WIP_INPUT_SHORTAGE',
               },
             ]
-          : [closed ? workOrder(801, 'CLOSED') : workOrder(701, 'IN_PROGRESS')],
+          : [closed ? workOrder(801, settledStatus) : workOrder(701, 'IN_PROGRESS')],
         page: { page: 1, size: 50, total: mismatch ? 3 : 1 },
       });
     }
@@ -713,7 +721,7 @@ const makeApi = (): Api => {
         );
       finalized = true;
       preview = { ...preview, finalized: true };
-      return jsonResponse({ ...workOrder(801, 'CLOSED'), matchedRelationCount: 6 });
+      return jsonResponse({ ...workOrder(801, settledStatus), matchedRelationCount: 6 });
     }
     if (/\/production\/work-orders\/\d+\/final-close-preview$/.test(path))
       return jsonResponse(preview);
@@ -735,7 +743,7 @@ const makeApi = (): Api => {
       });
     if (/^\/production\/work-orders\/\d+$/.test(path)) {
       const id = Number(path.split('/').at(-1));
-      return jsonResponse(workOrder(id, id === 801 ? 'CLOSED' : 'IN_PROGRESS'), {
+      return jsonResponse(workOrder(id, id === 801 ? settledStatus : 'IN_PROGRESS'), {
         headers: { ETag: etag },
       });
     }
@@ -790,6 +798,9 @@ const makeApi = (): Api => {
     fetch,
     urls,
     finalizeRequests,
+    setCancelled: () => {
+      settledStatus = 'CANCELLED';
+    },
     setFinalized: (value) => {
       finalized = value;
       preview = { ...preview, finalized: value };
@@ -826,6 +837,18 @@ const pickSettlement = async (user: ReturnType<typeof userEvent.setup>, label: s
 const openNotFinalized = async (user: ReturnType<typeof userEvent.setup>) => {
   await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
   await pickSettlement(user, f.chips.notFinalized);
+  await user.click(screen.getByRole('button', { name: t.filter.search }));
+  await user.click(await screen.findByRole('button', { name: 'SYN-WO-801 선택' }));
+  return screen.findByRole('region', { name: f.pane });
+};
+
+const openCancelled = async (user: ReturnType<typeof userEvent.setup>) => {
+  await screen.findByRole('button', { name: 'SYN-WO-701 선택' });
+  const group = screen.getByRole('group', { name: t.filter.status });
+  const cancelled = within(group).getByRole('checkbox', { name: '취소' });
+  for (const box of within(group).getAllByRole('checkbox')) {
+    if ((box as HTMLInputElement).checked !== (box === cancelled)) await user.click(box);
+  }
   await user.click(screen.getByRole('button', { name: t.filter.search }));
   await user.click(await screen.findByRole('button', { name: 'SYN-WO-801 선택' }));
   return screen.findByRole('region', { name: f.pane });
@@ -1705,5 +1728,137 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(t.candidateList.consumptionChips.WIP_INPUT_SHORTAGE).toBe('반제품 투입 부족');
     await user.click(within(list).getByRole('button', { name: 'SYN-WO-801 선택' }));
     expect(await screen.findByRole('region', { name: f.pane })).toBeVisible();
+  });
+});
+
+describe('창고에서 받지 않은 반납', () => {
+  const waiting = () => lot({ fieldReturnQty: 20, warehouseReturnQty: 5, remainingQty: 100 });
+
+  it.each([true, false])(
+    '대조 대상 여부(%s)와 상관없이 막고 받지 않은 LOT 만 알려 준다',
+    (reconcileTarget) => {
+      const banners = toReconcileBlockerBanners(
+        previewOf({
+          reconcileTarget,
+          blockers: ['RETURN_NOT_RECEIVED'],
+          lots: [
+            waiting(),
+            lot({ lotNo: 'SYN-A-LOT2', fieldReturnQty: 10, warehouseReturnQty: 10 }),
+          ],
+        }),
+      );
+      expect(banners).toEqual([
+        {
+          code: 'RETURN_NOT_RECEIVED',
+          title: f.reconcileBlockers.returnTitle,
+          lines: [f.reconcileBlockers.returnDetail('SYN-A-LOT1')],
+        },
+      ]);
+    },
+  );
+
+  it('정산 단추를 누를 수 없고 사유가 보인다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(previewOf({ blockers: ['RETURN_NOT_RECEIVED'], lots: [waiting()] }));
+    render(api);
+    const pane = await openNotFinalized(user);
+    expect(await within(pane).findByText(f.reconcileBlockers.returnTitle)).toBeVisible();
+    expect(screen.getByRole('button', { name: f.action })).toBeDisabled();
+  });
+});
+
+describe('취소된 작업지시 자재 정산', () => {
+  const cancelledPreview = (extra: Partial<WorkOrderFinalClosePreview> = {}) =>
+    previewOf({
+      closed: false,
+      productionLots: [],
+      materials: [material({ expectedQty: 0, issuedQty: 120, actualQty: 120, diffQty: 120 })],
+      lots: [lot()],
+      ...extra,
+    });
+
+  it('소모 불일치 조건은 상태를 그대로 보내고 finalized=false 를 붙인다', () => {
+    expect(toStatusQuery(CANCELLED_CONSUMPTION_MISMATCH_STATUS_FILTER)).toEqual({
+      statusCode: 'CANCELLED',
+      finalized: false,
+      consumptionMismatch: true,
+    });
+    expect(
+      toStatusQuery(
+        `${CONSUMPTION_MISMATCH_STATUS_FILTER},${CANCELLED_CONSUMPTION_MISMATCH_STATUS_FILTER}`,
+      ),
+    ).toEqual({ statusCode: 'CLOSED,CANCELLED', finalized: false, consumptionMismatch: true });
+  });
+
+  it('남은 자재가 있으면 정산을 막고 반납과 폐기를 할 수 있다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setCancelled();
+    api.setPreview(cancelledPreview());
+    render(api);
+    const pane = await openCancelled(user);
+    expect(await within(pane).findByText(f.cancelled.leftoverTitle)).toBeVisible();
+    expect(within(pane).queryByText(f.reconcileBlockers.mismatchTitle)).toBeNull();
+    expect(screen.getByRole('button', { name: f.action })).toBeDisabled();
+    expect(
+      within(pane).getByRole('button', {
+        name: f.rowActions.on(f.rowActions.fieldReturn, 'SYN-A-LOT1'),
+      }),
+    ).toBeEnabled();
+    expect(
+      within(pane).getByRole('button', {
+        name: f.rowActions.on(f.rowActions.scrap, 'SYN-A-LOT1'),
+      }),
+    ).toBeEnabled();
+    expect(screen.getByRole('region', { name: t.detailSummary.cancelledPane })).toBeVisible();
+    expect(screen.queryByText(t.todo.pane)).toBeNull();
+    expect(screen.queryByRole('region', { name: t.closeResult.pane })).toBeNull();
+  });
+
+  it('모두 처리했으면 정산하고 결과를 보여 준다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setCancelled();
+    api.setPreview(
+      cancelledPreview({
+        blockers: [],
+        materials: [
+          material({
+            expectedQty: 0,
+            issuedQty: 120,
+            scrappedQty: 120,
+            actualQty: 0,
+            diffQty: 0,
+            judgement: 'MATCH',
+          }),
+        ],
+        lots: [lot({ scrappedQty: 120, remainingQty: 0 })],
+      }),
+    );
+    render(api);
+    const pane = await openCancelled(user);
+    await within(pane).findByText('SYN-A');
+    await user.click(screen.getByRole('button', { name: f.action }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText(f.cancelled.lead)).toBeVisible();
+    expect(within(dialog).queryByText(f.dialog.noProductionLots)).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: f.dialog.confirm }));
+    await waitFor(() => expect(api.finalizeRequests).toHaveLength(1));
+    expect(await within(pane).findByText(f.done.finalizedAt)).toBeVisible();
+  });
+
+  it('출고된 자재가 없으면 정산 단추를 보이지 않는다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setCancelled();
+    api.setPreview(
+      cancelledPreview({ blockers: [], materials: [], lots: [], autoFinalizeOn: null }),
+    );
+    render(api);
+    const pane = await openCancelled(user);
+    expect(await within(pane).findByText(f.cancelled.nothing)).toBeVisible();
+    expect(screen.queryByRole('button', { name: f.action })).toBeNull();
+    expect(within(pane).queryByText(f.chips.notFinalized)).toBeNull();
   });
 });

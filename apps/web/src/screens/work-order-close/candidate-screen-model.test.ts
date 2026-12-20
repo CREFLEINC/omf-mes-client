@@ -413,4 +413,32 @@ describe('work-order close candidate projections', () => {
       undefined,
     ]);
   });
+
+  it('취소된 줄은 정산을 마쳤거나 남은 자재가 있을 때만 칩을 붙인다', () => {
+    const source = { entries: [], isLoading: false, isError: false, truncated: false };
+    const rows = toWorkOrderCloseCandidateRows(
+      [
+        { ...fact(801), statusCode: 'CANCELLED' },
+        {
+          ...fact(802),
+          statusCode: 'CANCELLED',
+          consumptionBlockCode: 'CONSUMPTION_MISMATCH' as const,
+        },
+        {
+          ...fact(803),
+          statusCode: 'CANCELLED',
+          consumptionBlockCode: 'RETURN_NOT_RECEIVED' as const,
+        },
+        { ...fact(804), statusCode: 'CANCELLED', finalizedAt: '2026-12-20T10:14:00+07:00' },
+      ],
+      [],
+      source,
+    );
+    expect(rows.map((row) => [row.finalizeChip, row.consumptionChip])).toEqual([
+      [undefined, undefined],
+      ['NOT_FINALIZED', 'CONSUMPTION_MISMATCH'],
+      ['NOT_FINALIZED', 'RETURN_NOT_RECEIVED'],
+      ['FINALIZED', undefined],
+    ]);
+  });
 });

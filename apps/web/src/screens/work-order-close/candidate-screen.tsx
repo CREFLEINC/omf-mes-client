@@ -78,8 +78,9 @@ import {
 } from './daily-results-pane';
 import { WorkOrderCloseResultPane } from './close-result-pane';
 import {
-  CONSUMPTION_MISMATCH_STATUS_FILTER,
   isClosedStatusView,
+  isConsumptionMismatchView,
+  isSettledStatusView,
   NOT_FINALIZED_STATUS_FILTER,
 } from './final-close-model';
 import { WorkOrderFinalClosePane } from './final-close-pane';
@@ -295,7 +296,9 @@ export const WorkOrderCloseCandidateScreen = () => {
   const filters = toWorkOrderCloseCandidateFilters(state, -new Date().getTimezoneOffset());
   const closedView = isClosedStatusView(state.appliedFilters.statusCode);
   const notFinalizedView = state.appliedFilters.statusCode === NOT_FINALIZED_STATUS_FILTER;
-  const mismatchView = state.appliedFilters.statusCode === CONSUMPTION_MISMATCH_STATUS_FILTER;
+  const mismatchView = isConsumptionMismatchView(state.appliedFilters.statusCode);
+  const settledView =
+    state.appliedFilters.statusCode !== '' && isSettledStatusView(state.appliedFilters.statusCode);
   const canFinalize = useCanFinalizeWorkOrder();
   const [closedActionSlot, setClosedActionSlot] = useState<HTMLDivElement | null>(null);
   const mixedView = isMixedStatusView(state.appliedFilters.statusCode);
@@ -307,8 +310,9 @@ export const WorkOrderCloseCandidateScreen = () => {
   const selectedStatusCode = candidates.find(
     (item) => item.workOrderId === state.selectedWorkOrderId,
   )?.statusCode;
-  const closedDetail = closedView || selectedStatusCode === 'CLOSED';
-  const closeSelectedWorkOrderId = closedDetail ? null : state.selectedWorkOrderId;
+  const cancelledDetail = selectedStatusCode === 'CANCELLED';
+  const settledDetail = settledView || selectedStatusCode === 'CLOSED' || cancelledDetail;
+  const closeSelectedWorkOrderId = settledDetail ? null : state.selectedWorkOrderId;
   const [checked, setChecked] = useState<ReadonlyMap<number, BatchCloseTarget>>(() => new Map());
   const [batchOpen, setBatchOpen] = useState(false);
   const filtersKey = JSON.stringify(filters);
@@ -409,6 +413,19 @@ export const WorkOrderCloseCandidateScreen = () => {
             content: <LoadErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />,
           }
         : detailState;
+  const cancelledSummaryState: WorkOrderCloseDetailSummaryState =
+    detail.data !== undefined
+      ? {
+          kind: 'RESOLVED',
+          detail: detail.data,
+          unitLabel: detailUom?.kind === 'named' ? detailUom.label : null,
+        }
+      : detail.isError
+        ? {
+            kind: 'UNAVAILABLE',
+            content: <LoadErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />,
+          }
+        : { kind: 'CHECKING' };
   const reasonOptions = useMemo(
     () =>
       (reasons.data?.items ?? [])
@@ -534,7 +551,7 @@ export const WorkOrderCloseCandidateScreen = () => {
       <WorkOrderCloseDailyResultsPane
         key={`daily-${String(state.selectedWorkOrderId)}`}
         unitLabel={dailyUom?.kind === 'named' ? dailyUom.label : null}
-        hideOrderFacts={!closedDetail}
+        hideOrderFacts={!settledDetail || cancelledDetail}
         state={
           dailyResults.data !== undefined
             ? {
@@ -673,9 +690,13 @@ export const WorkOrderCloseCandidateScreen = () => {
             collapse={listCollapse}
           />
         )}
-        {closedDetail ? (
+        {settledDetail ? (
           <section
-            aria-label={messages.workOrderClose.detailSummary.closedPane}
+            aria-label={
+              cancelledDetail
+                ? messages.workOrderClose.detailSummary.cancelledPane
+                : messages.workOrderClose.detailSummary.closedPane
+            }
             className="pane po-board-pane work-order-close-sheet"
           >
             {state.selectedWorkOrderId === null ? (
@@ -683,6 +704,13 @@ export const WorkOrderCloseCandidateScreen = () => {
                 size="sm"
                 title={messages.workOrderClose.detailSummary.selection.closedTitle}
                 description={messages.workOrderClose.detailSummary.selection.closedDescription}
+              />
+            ) : cancelledDetail ? (
+              <WorkOrderCloseDetailSummaryPane
+                state={cancelledSummaryState}
+                statusLabel={statusLabel}
+                lineLabel={(lineId) => lines.labelOf(lineId)}
+                itemLabel={selectedItemLabel}
               />
             ) : (
               <WorkOrderCloseResultPane
@@ -704,7 +732,8 @@ export const WorkOrderCloseCandidateScreen = () => {
             )}
             {detail.data === undefined ||
             detail.data.workOrderId !== state.selectedWorkOrderId ||
-            detail.data.statusCode !== 'CLOSED' ? null : (
+            (detail.data.statusCode !== 'CLOSED' &&
+              detail.data.statusCode !== 'CANCELLED') ? null : (
               <WorkOrderFinalClosePane
                 key={`final-${String(detail.data.workOrderId)}`}
                 detail={detail.data}

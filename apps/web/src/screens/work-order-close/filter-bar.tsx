@@ -17,6 +17,7 @@ import {
 import {
   canFilterByJudgment,
   canPickConsumptionMismatch,
+  canPickNotFinalized,
   canPickSettlement,
   joinStatusFilter,
   splitStatusFilter,
@@ -274,7 +275,9 @@ export const WorkOrderCloseFilterBar = ({
               id={settlementId}
               options={[
                 { value: '', label: t.all },
-                { value: NOT_FINALIZED_STATUS_FILTER, label: t.notFinalized },
+                ...(canPickNotFinalized(checkedCodes)
+                  ? [{ value: NOT_FINALIZED_STATUS_FILTER, label: t.notFinalized }]
+                  : []),
                 ...(canPickConsumptionMismatch(checkedCodes)
                   ? [{ value: CONSUMPTION_MISMATCH_STATUS_FILTER, label: t.consumptionMismatch }]
                   : []),

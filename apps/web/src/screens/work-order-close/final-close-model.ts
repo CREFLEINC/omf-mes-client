@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
 import type {
+  ConsumptionBlockCode,
   IssuedLotRow,
   WorkOrderCloseAdjustmentKind,
   WorkOrderCloseFact,
@@ -17,6 +18,22 @@ export const NOT_FINALIZED_STATUS_FILTER = 'CLOSED:NOT_FINALIZED';
 
 export const CONSUMPTION_MISMATCH_STATUS_FILTER = 'CLOSED:CONSUMPTION_MISMATCH';
 
+export const CANCELLED_CONSUMPTION_MISMATCH_STATUS_FILTER = 'CANCELLED:CONSUMPTION_MISMATCH';
+
+const SETTLED_STATUS_CODES: readonly string[] = ['CLOSED', 'CANCELLED'];
+
+const statusCodeOf = (token: string): string => token.split(':')[0] ?? token;
+
+export const isConsumptionMismatchToken = (token: string): boolean =>
+  token === CONSUMPTION_MISMATCH_STATUS_FILTER ||
+  token === CANCELLED_CONSUMPTION_MISMATCH_STATUS_FILTER;
+
+export const isConsumptionMismatchView = (statusCode: string): boolean =>
+  statusCode.split(',').some(isConsumptionMismatchToken);
+
+export const isSettledStatusView = (statusCode: string): boolean =>
+  statusCode.split(',').every((token) => SETTLED_STATUS_CODES.includes(statusCodeOf(token)));
+
 export const isClosedStatusView = (statusCode: string): boolean =>
   statusCode === 'CLOSED' ||
   statusCode === NOT_FINALIZED_STATUS_FILTER ||
@@ -26,14 +43,8 @@ export const toStatusQuery = (
   statusCode: string,
 ): { statusCode: string; finalized?: boolean; consumptionMismatch?: boolean } => {
   const tokens = statusCode.split(',');
-  const codes = tokens
-    .map((token) =>
-      token === NOT_FINALIZED_STATUS_FILTER || token === CONSUMPTION_MISMATCH_STATUS_FILTER
-        ? 'CLOSED'
-        : token,
-    )
-    .join(',');
-  if (tokens.includes(CONSUMPTION_MISMATCH_STATUS_FILTER))
+  const codes = tokens.map(statusCodeOf).join(',');
+  if (tokens.some(isConsumptionMismatchToken))
     return { statusCode: codes, finalized: false, consumptionMismatch: true };
   if (tokens.includes(NOT_FINALIZED_STATUS_FILTER)) return { statusCode: codes, finalized: false };
   return { statusCode };
@@ -141,7 +152,7 @@ export const lotReturnQtyTextOf = (lot: IssuedLotRow): string => {
 };
 
 export interface ReconcileBlockerBanner {
-  code: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'WIP_INPUT_SHORTAGE';
+  code: ConsumptionBlockCode;
   title: string;
   lines: string[];
 }
@@ -180,18 +191,40 @@ const toWipBlockerBanner = (preview: WorkOrderFinalClosePreview): ReconcileBlock
   };
 };
 
+export const isReturnNotReceived = (lot: IssuedLotRow): boolean =>
+  lot.fieldReturnQty - lot.warehouseReturnQty > 1e-9;
+
+const toReturnBlockerBanner = (
+  preview: WorkOrderFinalClosePreview,
+): ReconcileBlockerBanner | null => {
+  if (!preview.blockers.includes('RETURN_NOT_RECEIVED')) return null;
+  const lotNos = preview.lots.filter(isReturnNotReceived).map((lot) => lot.lotNo);
+
+  return {
+    code: 'RETURN_NOT_RECEIVED',
+    title: t.reconcileBlockers.returnTitle,
+    lines: [t.reconcileBlockers.returnDetail(lotNos.join(', '))],
+  };
+};
+
+export const hasMaterialToSettle = (preview: WorkOrderFinalClosePreview): boolean =>
+  !preview.trackingSystem && preview.lots.length > 0;
+
 export const toReconcileBlockerBanners = (
   preview: WorkOrderFinalClosePreview,
+  cancelled = false,
 ): ReconcileBlockerBanner[] => {
   const wipBanner = toWipBlockerBanner(preview);
-  if (!preview.reconcileTarget) return wipBanner === null ? [] : [wipBanner];
+  const returnBanner = toReturnBlockerBanner(preview);
+  if (!preview.reconcileTarget)
+    return [returnBanner, wipBanner].filter((banner) => banner !== null);
   const banners: ReconcileBlockerBanner[] = [];
   if (preview.blockers.includes('CONSUMPTION_MISMATCH')) {
     banners.push({
       code: 'CONSUMPTION_MISMATCH',
-      title: t.reconcileBlockers.mismatchTitle,
+      title: cancelled ? t.cancelled.leftoverTitle : t.reconcileBlockers.mismatchTitle,
       lines: [
-        t.reconcileBlockers.mismatchDetail,
+        cancelled ? t.cancelled.leftoverDetail : t.reconcileBlockers.mismatchDetail,
         ...preview.materials
           .filter((material) => material.judgement === 'UOM_UNCONVERTIBLE')
           .map((material) => t.reconcileBlockers.unconvertible(material.itemCode)),
@@ -206,6 +239,7 @@ export const toReconcileBlockerBanners = (
       lines: [t.reconcileBlockers.inputDetail(lotNos.join(', '))],
     });
   }
+  if (returnBanner !== null) banners.push(returnBanner);
   if (wipBanner !== null) banners.push(wipBanner);
   return banners;
 };

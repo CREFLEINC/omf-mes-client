@@ -8,6 +8,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
   detailSummary: {
     pane: 'Tóm tắt chi tiết đóng lệnh sản xuất',
     closedPane: 'Chi tiết lệnh sản xuất đã đóng',
+    cancelledPane: 'Chi tiết lệnh sản xuất đã hủy',
     loading: 'Đang tải chi tiết đóng lệnh sản xuất.',
     selection: {
       title: 'Hãy chọn MES W/O để đóng.',
@@ -62,6 +63,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     consumptionChips: {
       CONSUMPTION_MISMATCH: 'Lệch tiêu hao',
       INPUT_UNCONFIRMED: 'Chưa xác nhận nạp',
+      RETURN_NOT_RECEIVED: 'Kho chưa nhận trả',
       WIP_INPUT_SHORTAGE: 'Thiếu nạp bán thành phẩm',
     },
     values: { missingItem: 'Không có tên hiển thị mặt hàng', unknown: '' },
@@ -443,11 +445,23 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         'Hãy nhập trả tại kho, trả tại xưởng hoặc hủy sau sử dụng phần dư, bổ sung phần thiếu rồi quyết toán vật tư.',
       unconvertible: (item: string): string =>
         `${item}: Không quy đổi được đơn vị BOM sang đơn vị tồn kho. Hãy đăng ký quy đổi đơn vị mặt hàng rồi quyết toán vật tư.`,
+      returnTitle: 'Có vật tư trả lại mà kho chưa nhận',
+      returnDetail: (lotNos: string): string =>
+        lotNos === ''
+          ? 'Hãy nhập trả tại kho hoặc hủy bản ghi trả tại xưởng.'
+          : `Hãy nhập trả tại kho hoặc hủy bản ghi trả tại xưởng. (${lotNos})`,
       inputTitle: 'Có LOT vật tư chưa xác nhận nạp liệu',
       inputDetail: (lotNos: string): string =>
         lotNos === ''
           ? 'Nếu không dùng hãy trả lại/hủy, nếu đã dùng hãy xác nhận nạp liệu.'
           : `Nếu không dùng hãy trả lại/hủy, nếu đã dùng hãy xác nhận nạp liệu. (${lotNos})`,
+    },
+    cancelled: {
+      nothing: 'Không có vật tư nào được xuất cho lệnh sản xuất này nên không cần quyết toán.',
+      leftoverTitle: 'Lệnh sản xuất đã hủy vẫn còn vật tư',
+      leftoverDetail:
+        'Hãy xử lý hết vật tư đã xuất bằng cách nhập trả tại kho, trả tại xưởng hoặc hủy sau sử dụng.',
+      lead: 'Sau khi quyết toán vật tư, số lượng trả lại và hủy được chốt và không thể sửa lệnh sản xuất này nữa. Lệnh sản xuất vẫn ở trạng thái đã hủy.',
     },
     notTarget: {
       legacy: 'Lệnh sản xuất này được triển khai theo cách cũ nên không đối chiếu tiêu hao.',
@@ -761,7 +775,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       ALREADY_FINALIZED: 'Lệnh sản xuất này đã được quyết toán vật tư.',
       OPEN_SESSION_EXISTS: 'Còn phiên làm việc đang mở nên không thể quyết toán vật tư.',
       FINAL_CLOSE_BLOCKED:
-        'Số lượng vật tư không khớp với sản lượng hoặc còn LOT vật tư chưa xác nhận nạp liệu nên không thể quyết toán vật tư.',
+        'Số lượng vật tư không khớp, còn LOT vật tư chưa xác nhận nạp liệu hoặc kho chưa nhận vật tư trả lại nên không thể quyết toán vật tư.',
       failed: 'Không quyết toán vật tư được. Hãy thử lại.',
     },
   },
