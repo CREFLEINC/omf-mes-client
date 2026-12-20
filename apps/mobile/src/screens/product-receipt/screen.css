@@ -283,3 +283,7 @@
 .receipt-sheet__lot {
   overflow-wrap: anywhere;
 }
+
+.product-receipt__reason {
+  margin: 0;
+}
