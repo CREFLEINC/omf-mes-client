@@ -2,6 +2,7 @@ import { Button, Checkbox, Chip, type Column, EmptyState, Table, TextField } fro
 import { messages } from '@omf-mes/i18n';
 import { useId, type ReactNode } from 'react';
 
+import { itemNameColumn, itemSpecColumn } from '../../patterns/item-spec';
 import { splitCodeName } from '../../patterns/split-code-name';
 import {
   describeReference,
@@ -26,6 +27,8 @@ export interface GrLineColumnsInput {
   onToggleSelect: (goodsReceiptLineId: number) => void;
   onChangeQty: (goodsReceiptLineId: number, text: string) => void;
 }
+
+export const LINE_TABLE_MIN_WIDTH_PX = 1288;
 
 export const buildGrLineColumns = ({
   itemNames,
@@ -71,6 +74,8 @@ export const buildGrLineColumns = ({
       width: '120px',
       render: (row) => itemCodeOf(row.line.itemId),
     },
+    itemNameColumn((row) => ({ itemId: row.line.itemId })),
+    itemSpecColumn((row) => ({ itemId: row.line.itemId })),
     {
       key: 'receiptQty',
       header: t.lineTable.receiptQty,

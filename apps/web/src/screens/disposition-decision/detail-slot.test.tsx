@@ -7,6 +7,8 @@ import { ApiRequestError } from '../../patterns/request';
 import { DetailSlot, type DetailSlotProps } from './detail-slot';
 import type { DispositionLookup } from './lookups';
 
+vi.mock('../../patterns/item-text');
+
 const t = messages.dispositionDecision;
 
 const lookup = (): DispositionLookup => ({

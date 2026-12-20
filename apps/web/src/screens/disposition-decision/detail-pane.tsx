@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { InfoTip } from '../../patterns/info-tip';
+import { ItemSpec } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { PaneEmptyIcon } from '../../patterns/pane-empty-icon';
@@ -151,6 +152,7 @@ export const DetailPane = ({
     ],
     [t.fields.itemCode, itemParts.code, true],
     [t.fields.itemName, itemParts.name, true],
+    [messages.common.itemSpec, <ItemSpec of={{ itemId: view.itemId }} />, true],
     [t.detail.affectedQty, `${view.affectedQtyText}${unit}`, true],
     ...(isInbound && remainingText !== undefined
       ? [[t.fields.remainingQty, remainingText, true] as [string, ReactNode, boolean]]

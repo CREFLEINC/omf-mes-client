@@ -5,6 +5,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { CutHint } from '../../patterns/cut-hint';
 import { FilterField } from '../../patterns/filter-field';
 import { ItemSelect } from '../../patterns/item-select';
+import { ItemSpec } from '../../patterns/item-spec';
 import { ListEmptyRow } from '../../patterns/list-empty';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { PageNav } from '../../patterns/page-nav';
@@ -175,6 +176,7 @@ export const ManagedItemsSection = ({
               <col style={{ width: '2.75rem' }} />
               <col style={{ width: '7.5rem' }} />
               <col />
+              <col style={{ width: '9rem' }} />
               <col style={{ width: '4.5rem' }} />
               <col style={{ width: '4.5rem' }} />
               <col style={{ width: '2.75rem' }} />
@@ -191,7 +193,7 @@ export const ManagedItemsSection = ({
                 <th scope="col" rowSpan={2}>
                   {ti.columns.no}
                 </th>
-                <th scope="colgroup" colSpan={2}>
+                <th scope="colgroup" colSpan={3}>
                   {ti.groups.item}
                 </th>
                 <th scope="colgroup" colSpan={3}>
@@ -211,6 +213,7 @@ export const ManagedItemsSection = ({
               <tr>
                 <th scope="col">{ti.columns.itemCode}</th>
                 <th scope="col">{ti.columns.itemName}</th>
+                <th scope="col">{messages.common.itemSpec}</th>
                 <th scope="col">{ti.columns.point}</th>
                 <th scope="col">{ti.columns.target}</th>
                 <th scope="col">{ti.columns.uom}</th>
@@ -224,7 +227,7 @@ export const ManagedItemsSection = ({
             <tbody>
               {list.data.items.length === 0 ? (
                 <ListEmptyRow
-                  colSpan={13}
+                  colSpan={14}
                   title={filtered ? ti.emptyFiltered : ti.empty}
                   description={filtered ? messages.common.listEmptyHint : ti.emptyHint}
                 />
@@ -237,6 +240,9 @@ export const ManagedItemsSection = ({
                     <CutHint className="cut-hint-text" text={row.itemName}>
                       {row.itemName}
                     </CutHint>
+                  </td>
+                  <td>
+                    <ItemSpec of={{ itemId: row.itemId }} />
                   </td>
                   <td data-align="center">{formatQty(row.reorderPointQty)}</td>
                   <td data-align="center">{formatQty(row.targetQty)}</td>

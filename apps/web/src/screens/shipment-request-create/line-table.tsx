@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { CutHint } from '../../patterns/cut-hint';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSelect } from '../../patterns/item-select';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { Select } from '../../patterns/select';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { shortageQtyOf } from './shortage-banner';
@@ -173,6 +174,9 @@ export const LineTable = ({
         );
       },
     },
+    itemSpecColumn((row) =>
+      row.splitOf !== null ? null : { itemId: row.itemId === '' ? null : Number(row.itemId) },
+    ),
     {
       key: 'shippingInspectionRequired',
       header: (

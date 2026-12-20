@@ -7,6 +7,8 @@ import type { DispositionLookup } from './lookups';
 import { NonconformanceList, type NonconformanceListProps } from './nonconformance-list';
 import type { NonconformanceRow } from './types';
 
+vi.mock('../../patterns/item-text');
+
 const t = messages.dispositionDecision;
 
 const items = (): DispositionLookup => ({

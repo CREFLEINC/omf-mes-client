@@ -118,7 +118,7 @@ describe('LineTable — 지시서 경유', () => {
 
     const heads = screen.getAllByRole('columnheader').map((head) => head.textContent ?? '');
     const at = (text: string) => heads.findIndex((head) => head.includes(text));
-    expect(at(t.lineTable.inspection)).toBe(at(t.lineTable.itemName) + 1);
+    expect(at(t.lineTable.inspection)).toBe(at(messages.common.itemSpec) + 1);
     expect(at(t.lineTable.warehouse)).toBe(at(t.lineTable.inspection) + 1);
     expect(at(t.lineTable.requestedQtyShort)).toBeGreaterThan(at(t.lineTable.warehouse));
   });

@@ -27,6 +27,7 @@ import { useApiClient } from '../../../patterns/api-context';
 import { runRequest } from '../../../patterns/request';
 import { CutHint } from '../../../patterns/cut-hint';
 import { DetailHead, type DetailHeadCell } from '../../../patterns/detail-head';
+import { itemSpecCell } from '../../../patterns/item-spec';
 import {
   PaneListHead,
   PaneSplitter,
@@ -491,6 +492,7 @@ const PlanCheckRow = ({
           { key: 'orderNo', label: t.orderNo, value: orderNo ?? '—' },
           { key: 'itemCode', label: t.itemCode, value: itemCode ?? '—' },
           { key: 'itemName', label: t.itemName, value: itemName ?? '—' },
+          itemSpecCell({ itemCode: itemCode }),
           { key: 'planDate', label: t.planDate, value: planDate ?? '—' },
           {
             key: 'line',

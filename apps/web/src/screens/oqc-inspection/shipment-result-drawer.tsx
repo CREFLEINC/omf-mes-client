@@ -25,6 +25,7 @@ import { FitLine } from '../../patterns/fit-line';
 import { runRequest } from '../../patterns/request';
 import { InfoTip } from '../../patterns/info-tip';
 import { InspectionGuideNotice } from '../../patterns/inspection-guide';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { SaveErrorBanner } from '../../patterns/master';
 import { formatQty } from '../../patterns/package-qty';
 import { plantNowLocal, PLANT_UTC_OFFSET, toPlantDateTimeParts } from '../../patterns/plant-time';
@@ -451,6 +452,7 @@ const ShipmentResultForm = ({
       size: 'wide',
       value: <FitLine text={itemParts?.name ?? '-'} />,
     },
+    itemSpecCell({ itemCode: itemParts?.code }),
     {
       key: 'plan',
       label: t.target.plan,
@@ -613,7 +615,7 @@ const ShipmentResultForm = ({
               judgments={form.checks}
               disabled={save.isSaving}
               onPasteValues={(edits) => change(withMeasurementEdits(form, edits))}
-          onChange={(id, index, text) => change(withValue(form, id, index, text))}
+              onChange={(id, index, text) => change(withValue(form, id, index, text))}
               onJudge={(id, judgment) =>
                 change({ ...form, checks: { ...form.checks, [id]: judgment } })
               }

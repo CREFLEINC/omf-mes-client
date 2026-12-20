@@ -13,6 +13,8 @@ export const common: Translated<typeof ko.common> = {
   confirm: 'Xác nhận',
   close: 'Đóng',
   clear: 'Xóa',
+  itemName: 'Tên mặt hàng',
+  itemSpec: 'Quy cách',
   selectSearch: 'Tìm kiếm',
   selectNoMatch: 'Không có mục phù hợp',
   selectLoading: 'Đang tải…',

@@ -115,13 +115,14 @@ describe('WorkOrderProgressScreen', () => {
         window.localStorage.setItem(ORIENTATION_KEY, 'row');
       });
 
-      it('모델명 · 공정 · 교대 · 양품 · 불량 · 계획 종료 열을 걷는다 — 그 값은 옆 상세 머리 표에 있다', async () => {
+      it('공정 · 교대 · 양품 · 불량 · 계획 종료 열을 걷는다 — 그 값은 옆 상세 머리 표에 있다', async () => {
         renderScreen();
         await screen.findByText(/SYN-WO-0007/);
         const headers = screen.getAllByRole('columnheader').map(headerText);
 
+        expect(headers).toContain(t.list.columns.itemName);
+        expect(headers).toContain(t.list.columns.itemSpec);
         for (const name of [
-          t.list.columns.itemSpec,
           t.list.columns.process,
           t.list.columns.shift,
           t.list.columns.goodQty,

@@ -8,6 +8,7 @@ import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { DialogWidthGrip } from '../../patterns/dialog-width-grip';
 import { FitLine } from '../../patterns/fit-line';
 import { InfoTip } from '../../patterns/info-tip';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { SaveErrorBanner } from '../../patterns/master';
 import {
   formatPlantDateTime,
@@ -335,6 +336,7 @@ export const PqcWebResultDrawer = ({
       size: 'wide',
       value: <FitLine text={itemName ?? empty} />,
     },
+    itemSpecCell({ itemId: target.itemId }),
     {
       key: 'plan',
       label: tIqc.target.plan,

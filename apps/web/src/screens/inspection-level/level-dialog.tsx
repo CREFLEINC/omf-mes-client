@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useId, useState } from 'react';
 
 import type { ItemRow } from '../../patterns/item-picker';
+import { ItemSpec } from '../../patterns/item-spec';
 import { Select } from '../../patterns/select';
 
 type InspectionLevelCode = components['schemas']['ItemInspectionLevel']['inspectionLevelCode'];
@@ -83,6 +84,12 @@ export const LevelDialog = ({
         <div className="field-cell">
           <span className="field-label">{t.dialog.itemName}</span>
           <p className="inspection-level-form-item">{item.itemName}</p>
+        </div>
+        <div className="field-cell">
+          <span className="field-label">{messages.common.itemSpec}</span>
+          <div className="inspection-level-form-item">
+            <ItemSpec of={{ itemId: item.itemId }} />
+          </div>
         </div>
 
         <div className="field-cell">

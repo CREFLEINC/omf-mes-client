@@ -12,6 +12,7 @@ import {
 import { messages } from '@omf-mes/i18n';
 import { useId, useRef, useState } from 'react';
 
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { toApiError } from '../../patterns/request';
@@ -313,6 +314,7 @@ export const OrderImportDialog = ({
       width: '120px',
       render: (row) => row.itemName || (outcomes.get(row.rowNo)?.itemName ?? ''),
     },
+    itemSpecColumn((row) => ({ itemCode: row.values.itemCode })),
     {
       key: 'orderQty',
       header: t.columns.orderQty,

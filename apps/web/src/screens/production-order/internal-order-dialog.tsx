@@ -9,6 +9,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { DatePicker } from '../../patterns/date-picker';
 import { Select } from '../../patterns/select';
 import { ItemPickerDialog } from '../../patterns/item-picker';
+import { ItemSpecEntry } from '../../patterns/item-spec';
 import { runRequest, toApiError } from '../../patterns/request';
 import { productionOrderKeys, toProductionOrderFact } from './queries';
 import { receiptWarehouseLabel } from './process/work-order-overview';
@@ -394,6 +395,7 @@ export function InternalOrderLinkDialog({
           <dt>{ti.link.itemName}</dt>
           <dd>{item?.itemName ?? '—'}</dd>
         </div>
+        <ItemSpecEntry of={{ itemCode: item?.itemCode }} />
         <div>
           <dt>{ti.link.orderQty}</dt>
           <dd>{format(current.orderQty)}</dd>

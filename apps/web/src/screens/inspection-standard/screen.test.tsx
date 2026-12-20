@@ -152,10 +152,14 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
     expect(checkbox).toBeVisible();
     await user.click(checkbox);
-    await waitFor(() => expect(planRequests(requests).at(-1)?.url.searchParams.get('hasXrf')).toBe('true'));
+    await waitFor(() =>
+      expect(planRequests(requests).at(-1)?.url.searchParams.get('hasXrf')).toBe('true'),
+    );
     await user.click(screen.getByRole('button', { name: messages.common.filterMore.close }));
     await user.click(screen.getByRole('button', { name: t.filters.chipRemoveXrf }));
-    await waitFor(() => expect(planRequests(requests).at(-1)?.url.searchParams.has('hasXrf')).toBe(false));
+    await waitFor(() =>
+      expect(planRequests(requests).at(-1)?.url.searchParams.has('hasXrf')).toBe(false),
+    );
   });
 
   it('미사용 포함이 꺼져 있으면 includeInactive를 싣지 않는다', async () => {
@@ -1126,7 +1130,7 @@ describe('InspectionStandardScreen — 라우팅 선택의 품목 의존', () =>
       expect(screen.getAllByText('SYN-ITEM-99').length).toBeGreaterThan(0);
     });
     expect(screen.getAllByText('합성 품목 Z').length).toBeGreaterThan(0);
-    expect(requestsTo(requests, '/mdm/items/5099')).toHaveLength(1);
+    expect(requestsTo(requests, '/mdm/items/5099')).toHaveLength(2);
   });
 
   it('지정된 품목이 없으면(404) 알 수 없음으로 낸다', async () => {
@@ -3331,15 +3335,16 @@ describe('InspectionStandardScreen — 상세 표시 순서(#256)', () => {
     return Array.from(box?.querySelectorAll('dt') ?? []).map((dt) => dt.textContent ?? '');
   };
 
-  it('기본 정보는 검사 유형 · 기준코드 · 품목코드 · 품목명 · 기준명 순서다', async () => {
+  it('기본 정보는 검사 유형 · 기준코드 · 품목코드 · 품목명 · 규격 · 기준명 순서다', async () => {
     renderSelectedVersion();
     await awaitVersionForm();
 
-    expect(labelsIn('.inspection-standard-plan-facts').slice(0, 5)).toEqual([
+    expect(labelsIn('.inspection-standard-plan-facts').slice(0, 6)).toEqual([
       t.fields.inspectionType,
       t.fields.inspectionPlanCode,
       t.listColumns.itemCode,
       t.listColumns.itemName,
+      messages.common.itemSpec,
       t.fields.inspectionPlanName,
     ]);
   });

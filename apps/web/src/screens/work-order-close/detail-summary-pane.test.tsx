@@ -1,12 +1,14 @@
 import { messages } from '@omf-mes/i18n';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   WorkOrderCloseDetailSummaryPane,
   type WorkOrderCloseDetailSummaryPaneProps,
 } from './detail-summary-pane';
 import type { WorkOrderCloseDetailFact } from './queries';
+
+vi.mock('../../patterns/item-text');
 
 const t = messages.workOrderClose.detailSummary;
 

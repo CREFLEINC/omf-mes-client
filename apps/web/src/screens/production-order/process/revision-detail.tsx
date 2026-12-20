@@ -14,6 +14,7 @@ import {
   type ChipStatus,
 } from '@crefle/web-ui';
 import { useApiClient } from '../../../patterns/api-context';
+import { ItemSpec, ItemSpecSuffix } from '../../../patterns/item-spec';
 import { runRequest } from '../../../patterns/request';
 import { useItemCodeNames, useProductionOrderItemNames } from '../item-lookups';
 import { AdjustableNativeTable } from './adjustable-table';
@@ -223,6 +224,7 @@ export const BomContents = ({
                 <tr>
                   <th>{t.itemCode}</th>
                   <th>{t.itemName}</th>
+                  <th>{messages.common.itemSpec}</th>
                   <th>{t.neededQty}</th>
                   <th>{t.mandatory}</th>
                 </tr>
@@ -237,6 +239,9 @@ export const BomContents = ({
                       </td>
                       <td data-label={t.itemName}>
                         {items.get(row.componentItemId)?.itemName ?? '—'}
+                      </td>
+                      <td data-label={messages.common.itemSpec}>
+                        <ItemSpec of={{ itemId: row.componentItemId }} />
                       </td>
                       <td data-label={t.neededQty} data-align="end">
                         <strong>
@@ -350,7 +355,10 @@ export const BomContents = ({
             {parent ? (
               <>
                 {parent.itemName}
-                <span className="parts-iqc-fact-sub">{parent.itemCode}</span>
+                <span className="parts-iqc-fact-sub">
+                  {parent.itemCode}
+                  <ItemSpecSuffix of={{ itemCode: parent.itemCode }} />
+                </span>
               </>
             ) : (
               parentFallback
@@ -405,7 +413,10 @@ export const BomContents = ({
                       {item ? (
                         <>
                           <strong>{item.itemName}</strong>
-                          <span>{item.itemCode}</span>
+                          <span>
+                            {item.itemCode}
+                            <ItemSpecSuffix of={{ itemId: row.componentItemId }} />
+                          </span>
                         </>
                       ) : (
                         (name?.label ??

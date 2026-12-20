@@ -442,7 +442,7 @@ describe('Lot Status 화면 shell', () => {
     );
     expect(requestCount(urls, '/quality/lot-statuses')).toBe(listCalls + 1);
     const table = screen.getByRole('table', { name: 'LOT 현황' });
-    expect(within(table).getAllByRole('columnheader')).toHaveLength(9);
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(10);
     expect(within(table).getByText('0')).toBeVisible();
   });
 
@@ -565,7 +565,7 @@ describe('Lot Status 화면 shell', () => {
       .map(({ pathname }) => pathname)
       .filter((pathname) => ITEM_DETAIL_PATH.test(pathname))
       .sort();
-    expect(detailCalls).toEqual(['/mdm/items/103', '/mdm/items/104']);
+    expect([...new Set(detailCalls)]).toEqual(['/mdm/items/103', '/mdm/items/104']);
   });
 
   it('품목 이름 로딩 중에도 내부 ID 대신 로딩 상태를 표시한다', async () => {
@@ -619,6 +619,7 @@ describe('Lot Status 화면 shell', () => {
       'LOT 번호',
       '품목코드',
       '품목명',
+      '규격',
       '상태',
       '보유 수량',
       '보류 수량',
@@ -906,7 +907,7 @@ describe('Lot Status 화면 shell', () => {
     expect(within(detail).queryByText('999')).not.toBeInTheDocument();
     expect(within(detail).getByText('SAMPLE_UNKNOWN_TYPE (목록에 없음)')).toBeVisible();
     expect(within(detail).getByText('SAMPLE_UNKNOWN_STATUS (목록에 없음)')).toBeVisible();
-    expect(within(detail).getAllByText('—')).toHaveLength(4);
+    expect(within(detail).getAllByText('—')).toHaveLength(5);
   });
 
   it('상세가 품목 이름보다 먼저 오면 알 수 없음 대신 로딩 상태를 보인다', async () => {

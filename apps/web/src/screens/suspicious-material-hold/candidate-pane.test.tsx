@@ -109,7 +109,7 @@ const renderPane = (respond: LotResponder) => {
 const lotUrls = (urls: URL[]): URL[] => urls.filter((url) => url.pathname === LOTS);
 
 describe('의심자재 후보 pane', () => {
-  it('6열 이름과 다중 선택을 제공하고 전량 보류·raw ID 노출을 막는다', async () => {
+  it('7열 이름과 다중 선택을 제공하고 전량 보류·raw ID 노출을 막는다', async () => {
     const { user } = renderPane(() =>
       jsonResponse(page([lot(701), lot(702), lot(703, { fullyHeld: true })])),
     );
@@ -118,7 +118,7 @@ describe('의심자재 후보 pane', () => {
       (await screen.findAllByRole('columnheader'))
         .map((cell) => cell.textContent?.replaceAll('drag_indicator', ''))
         .join('|'),
-    ).toBe('|LOT 번호|품목코드|품목명|위치|보유 수량|상태|최근 상태 변경일');
+    ).toBe('|LOT 번호|품목코드|품목명|규격|위치|보유 수량|상태|최근 상태 변경일');
     expect(screen.getByRole('checkbox', { name: '이 쪽 LOT 전체 선택' })).toBeVisible();
     expect(screen.getByRole('heading', { level: 2, name: '의심자재 후보' })).toBeVisible();
     expect(screen.getByRole('table', { name: '의심자재 후보' })).toBeVisible();
@@ -193,7 +193,7 @@ describe('의심자재 후보 pane', () => {
     expect(screen.getByText('SYN-801002')).toBeVisible();
     expect(screen.getAllByText('상세 품목').length).toBeGreaterThan(0);
     expect(screen.getByText('25 SYN-EA')).toBeVisible();
-    expect(screen.getAllByText('—')).toHaveLength(2);
+    expect(screen.getAllByText('—')).toHaveLength(4);
     for (const unknown of [
       '품목 이름 미확인',
       '창고 이름 미확인',

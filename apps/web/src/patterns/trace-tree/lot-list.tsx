@@ -13,6 +13,7 @@ import type { ReactNode } from 'react';
 import { ListTable } from '../list-table';
 import { PaneListHead, type PaneCollapse } from '../po-board';
 import { ApiRequestError } from '../request';
+import { itemSpecColumn } from '../item-spec';
 import { LIST_PAGE_SIZE } from './queries';
 import { SCAN_CAP, type ListEntry, type ListMode } from './lot-list-state';
 import { TraceText, lotStatusTone, shortDateTime } from './cells';
@@ -95,6 +96,7 @@ export const TraceLotList = ({
       width: '260px',
       render: (entry) => <TraceText text={entry.row.item.name} />,
     },
+    itemSpecColumn((entry) => ({ itemCode: entry.row.item.code })),
     {
       key: 'partner',
       header: words.partner,

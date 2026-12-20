@@ -111,7 +111,7 @@ describe('재고 직접 등록 표 입력', () => {
     const lotCells = within(entry)
       .getAllByRole('row')
       .slice(1, 3)
-      .map((row) => row.querySelectorAll('td')[12]?.textContent);
+      .map((row) => row.querySelectorAll('td')[13]?.textContent);
     expect(lotCells).toEqual(['40', '']);
   });
 

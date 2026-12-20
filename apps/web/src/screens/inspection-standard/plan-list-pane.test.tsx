@@ -9,6 +9,8 @@ import { inspectionPlanFixtures } from './fixtures';
 import { PlanListPane } from './plan-list-pane';
 import type { PlanFilters } from './types';
 
+vi.mock('../../patterns/item-text');
+
 const renderPane = (overrides: Partial<Parameters<typeof PlanListPane>[0]> = {}) => {
   const onApplyFilters = vi.fn<(next: PlanFilters) => void>();
   const onSelect = vi.fn<(id: number) => void>();
@@ -44,7 +46,7 @@ describe('PlanListPane — 목록 표시', () => {
     renderPane();
 
     const headers = screen.getAllByRole('columnheader').map(headerText);
-    expect(headers).toEqual(['검사 유형', '품목코드', '품목명', '상태', '사용 유무']);
+    expect(headers).toEqual(['검사 유형', '품목코드', '품목명', '규격', '상태', '사용 유무']);
   });
 
   it('고른 기준의 행에 선택 표식이 붙는다', () => {

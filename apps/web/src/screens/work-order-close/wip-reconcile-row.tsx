@@ -1,6 +1,7 @@
 import { AlertBanner, Button, Chip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { JSX } from 'react';
+import { ItemSpecSuffix } from '../../patterns/item-spec';
 
 import { formatQtyNumber, wipDiffOf } from './final-close-model';
 import type { WorkOrderWipReconcile } from './queries';
@@ -71,6 +72,7 @@ export const WipReconcileTable = ({
                   <span>{wip.itemCode}</span>
                   <span className="field-note">
                     {w.sourceDetail(wip.itemName, wipOperationText(wip), wip.uomCode)}
+                    <ItemSpecSuffix of={{ itemCode: wip.itemCode }} />
                   </span>
                 </span>
               </td>

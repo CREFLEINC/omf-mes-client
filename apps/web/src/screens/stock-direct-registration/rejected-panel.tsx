@@ -3,6 +3,7 @@ import type { Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { useMasterDataPlant } from '../../patterns/master-data-plant';
 import { usePlantsAndOaCodes } from '../../patterns/oa-access';
 import { ListTable } from '../../patterns/list-table';
@@ -64,6 +65,7 @@ export const RejectedRegistrationsPanel = () => {
       width: '180px',
       render: (row) => oneLine(row.itemName),
     },
+    itemSpecColumn((row) => ({ itemCode: row.itemCode })),
     {
       key: 'quantity',
       header: t.columns.quantity,

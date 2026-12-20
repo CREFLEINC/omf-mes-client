@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { runRequest, toApiError } from '../../patterns/request';
 import { SaveErrorBanner } from '../../patterns/master';
@@ -164,6 +165,7 @@ export const ManualInspectionDetail = ({
       value: item.data?.itemName ?? data.itemName ?? '-',
       size: 'wide',
     },
+    itemSpecCell({ itemId: data.itemId }),
     ...(inspectionTypeCode === PQC_TYPE
       ? [
           { key: 'process', label: t.process, value: data.processName ?? none },

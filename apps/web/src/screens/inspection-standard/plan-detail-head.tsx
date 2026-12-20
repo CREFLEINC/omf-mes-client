@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { inspectionTypeLabel } from './code-options';
 import { RoutingSummary } from './plan-pane';
 import type { ItemNameParts, RoutingRevision } from './queries';
@@ -46,6 +47,7 @@ export const PlanDetailHead = ({ plan, itemParts, routingRevision }: PlanDetailH
       size: 'wide',
       value: <OneLine text={itemParts?.name ?? t.detail.itemUnset} />,
     },
+    itemSpecCell({ itemId: plan.itemId }),
     {
       key: 'name',
       label: t.fields.inspectionPlanName,

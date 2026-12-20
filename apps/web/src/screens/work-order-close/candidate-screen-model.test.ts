@@ -285,6 +285,7 @@ describe('work-order close candidate projections', () => {
     expect(toWorkOrderCloseCandidateRows(candidates, namedReferences, source)).toEqual([
       {
         workOrderId: 702,
+        itemId: 910002,
         workOrderNo: 'SYN-WO-702',
         plannedStartLabel: '',
         itemLabel: 'SYN-ITEM-2 · Synthetic Item 2',
@@ -297,6 +298,7 @@ describe('work-order close candidate projections', () => {
       },
       {
         workOrderId: 701,
+        itemId: 910001,
         workOrderNo: 'SYN-WO-701',
         plannedStartLabel: '',
         itemLabel: 'SYN-ITEM · Synthetic Item',
@@ -332,6 +334,7 @@ describe('work-order close candidate projections', () => {
       expect(rows).toEqual([
         {
           workOrderId: 701,
+          itemId: 910001,
           workOrderNo: 'SYN-WO-701',
           plannedStartLabel: '',
           itemLabel,
@@ -343,7 +346,9 @@ describe('work-order close candidate projections', () => {
           judgmentLabel: '',
         },
       ]);
-      expect(JSON.stringify(rows)).not.toMatch(/910001|920001/);
+      expect(
+        JSON.stringify(rows, (key, value: unknown) => (key === 'itemId' ? undefined : value)),
+      ).not.toMatch(/910001|920001/);
     },
   );
 

@@ -381,7 +381,7 @@ describe('StockStatusScreen — 창고를 고르기 전', () => {
 });
 
 describe('StockStatusScreen — 품목 이름', () => {
-  it('표의 품목 이름은 응답 값이라 품목 상세를 부르지 않는다', async () => {
+  it('표의 품목 이름은 응답 값이고 품목 상세는 규격을 채우려고 품목마다 한 번만 부른다', async () => {
     const { requests } = renderScreen(
       [
         balanceRoute(),
@@ -398,9 +398,10 @@ describe('StockStatusScreen — 품목 이름', () => {
 
     expect(await screen.findByText('합성 품목 나')).toBeInTheDocument();
     expect(screen.getByText('SAMPLE-ITEM-02')).toBeInTheDocument();
-    expect(requests.filter((each) => /^\/mdm\/items\/\d+$/.test(each.url.pathname))).toHaveLength(
-      0,
-    );
+    const detailPaths = requests
+      .map((each) => each.url.pathname)
+      .filter((path) => /^\/mdm\/items\/\d+$/.test(path));
+    expect(detailPaths).toHaveLength(new Set(detailPaths).size);
   });
 
   it('참조 목록에 없는 품목도 「알 수 없음」이 아니다', async () => {

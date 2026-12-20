@@ -6,6 +6,7 @@ import { TAB_PAGE_SIZES, type TabPageSize } from '../../patterns/client-page';
 import { useApiClient } from '../../patterns/api-context';
 import { CutHint } from '../../patterns/cut-hint';
 import { hasChangedFilters } from '../../patterns/filter-more';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { type MasterDataPlant, plantIdQuery } from '../../patterns/master-data-plant';
 import { PageNav, type PageNavMeta } from '../../patterns/page-nav';
@@ -245,6 +246,7 @@ export const ItemPane = ({
         </CutHint>
       ),
     },
+    itemSpecColumn((row) => ({ itemSpec: row.erpSpec })),
     {
       key: 'latestRevision',
       header: t.fields.latestRevision,

@@ -2,6 +2,7 @@ import { Chip, type Column, type SortState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { toStatusBadge } from '../oqc-inspection/status-badge';
@@ -115,6 +116,7 @@ export const PqcQueueTable = ({
       width: '200px',
       render: (row) => <ItemCell itemId={row.itemId} part="name" />,
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'workOrder',
       header: t.columns.workOrder,

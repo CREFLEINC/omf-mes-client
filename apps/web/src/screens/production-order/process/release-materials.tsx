@@ -6,6 +6,7 @@ import { useQueries } from '@tanstack/react-query';
 import { useState } from 'react';
 import { messages } from '@omf-mes/i18n';
 import { useApiClient } from '../../../patterns/api-context';
+import { ItemSpec } from '../../../patterns/item-spec';
 import { runRequest } from '../../../patterns/request';
 import type { ReleaseTarget } from '../release-runner';
 import type { SectionCheck } from './release-checks';
@@ -214,11 +215,12 @@ export const ReleaseMaterials = ({
               <AvailabilityError availability={review.availability} />
               <div className="erp-wo-table-scroll">
                 <AdjustableNativeTable
-                  storageKey="omf-release-materials-availability-v2"
+                  storageKey="omf-release-materials-availability-v3"
                   className="erp-wo-final-table"
                   labels={[
                     m.columns.itemCode,
                     m.columns.itemName,
+                    messages.common.itemSpec,
                     m.columns.bomQty,
                     m.columns.stockQty,
                     m.columns.availableQty,
@@ -235,13 +237,16 @@ export const ReleaseMaterials = ({
                       m.columns.rate
                     ),
                   ]}
-                  widths={[135, 195, 110, 135, 130, 110, 90, 260]}
+                  widths={[135, 195, 160, 110, 135, 130, 110, 90, 260]}
                 >
                   <tbody>
                     {rows.map(({ row, choice, rate, set }) => (
                       <tr key={row.bomComponentId}>
                         <td>{row.itemCode}</td>
                         <td>{row.itemName}</td>
+                        <td>
+                          <ItemSpec of={{ itemCode: row.itemCode }} />
+                        </td>
                         <td data-align="end">
                           {quantityText(row.bomQty)} {row.bomUomCode}
                         </td>

@@ -2,6 +2,7 @@ import { Chip, type Column, EmptyState, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { CutHint } from '../../patterns/cut-hint';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { displayOr, formatQty, reworkLabel } from './format';
@@ -66,6 +67,7 @@ export const ErpProductionOrderListPane = ({
       width: '320px',
       render: (row) => oneLine(splitCodeName(names.itemNameOf(row.itemId), t.values.missing).name),
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'orderQty',
       header: t.fields.orderQty,

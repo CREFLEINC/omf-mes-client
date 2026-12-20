@@ -17,6 +17,7 @@ import { Fragment, useId, useRef, useState } from 'react';
 import { DatePicker } from '../../patterns/date-picker';
 import { DetailHead } from '../../patterns/detail-head';
 import { InfoTip } from '../../patterns/info-tip';
+import { ItemSpec } from '../../patterns/item-spec';
 import { SaveErrorBanner } from '../../patterns/master';
 import { QtyWithPackageFit } from '../../patterns/package-fit-tip';
 import { plantToday } from '../../patterns/plant-time';
@@ -489,6 +490,7 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                           <tr>
                             <th scope="col">{t.detail.lines.itemCode}</th>
                             <th scope="col">{t.detail.lines.itemName}</th>
+                            <th scope="col">{messages.common.itemSpec}</th>
                             {showLocation ? <th scope="col">{t.detail.lines.location}</th> : null}
                             <th scope="col">
                               {t.detail.lines.requested}
@@ -532,6 +534,9 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
                                   </span>
                                 </td>
                                 <td>{line.itemName}</td>
+                                <td>
+                                  <ItemSpec of={{ itemCode: line.itemCode }} />
+                                </td>
                                 {showLocation ? <td /> : null}
                                 <td data-align="end">
                                   {scope === 'none' || qtyLocked ? (

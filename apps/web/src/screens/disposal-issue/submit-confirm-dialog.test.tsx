@@ -11,6 +11,8 @@ import {
   type SubmitSummary,
 } from './submit-confirm-dialog';
 
+vi.mock('../../patterns/item-text');
+
 const t = messages.disposalIssue;
 
 const SUMMARY: SubmitSummary = {

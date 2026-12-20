@@ -1,10 +1,12 @@
 import { messages } from '@omf-mes/i18n';
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { DetailPane, type DetailPaneProps } from './detail-pane';
 import type { DispositionLookup } from './lookups';
 import type { NonconformanceDetailView } from './types';
+
+vi.mock('../../patterns/item-text');
 
 const t = messages.dispositionDecision;
 

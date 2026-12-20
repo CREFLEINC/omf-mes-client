@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel, toLookupDisplayState } from '../../patterns/lookup-display';
 import { PageNav as ListPageNav, type PageNavMeta } from '../../patterns/page-nav';
@@ -114,6 +115,7 @@ export const NonconformanceList = ({
         );
       },
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'qty',
       width: '110px',

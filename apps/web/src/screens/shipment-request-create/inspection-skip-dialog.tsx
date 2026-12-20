@@ -1,5 +1,6 @@
 import { Button, Dialog, Icon, Table, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { itemSpecColumn } from '../../patterns/item-spec';
 
 const t = messages.shipmentRequestCreate.inspectionSkip;
 
@@ -20,6 +21,7 @@ export interface InspectionSkipDialogProps {
 const COLUMNS: Column<SkippedItemRow>[] = [
   { key: 'itemCode', header: t.itemCode, width: '160px', render: (row) => row.itemCode },
   { key: 'itemName', header: t.itemName, render: (row) => row.itemName },
+  itemSpecColumn((row) => ({ itemCode: row.itemCode })),
   {
     key: 'allocatedQty',
     header: t.allocatedQty,

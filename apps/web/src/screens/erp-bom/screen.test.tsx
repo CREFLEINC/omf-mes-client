@@ -342,6 +342,7 @@ describe('ErpBomScreen', () => {
 
     expect(tree().getAllByRole('columnheader').map(headerText)).toEqual([
       t.tree.item,
+      messages.common.itemSpec,
       t.componentTable.requiredQty,
       t.componentTable.scrapRate,
       t.componentTable.isMandatory,

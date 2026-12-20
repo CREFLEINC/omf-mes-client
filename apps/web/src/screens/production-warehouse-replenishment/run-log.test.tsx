@@ -149,6 +149,7 @@ describe('자동 보충 설정 — 자동 보충 실행', () => {
     expect(shortRow.getAllByRole('cell').map((cell) => cell.textContent)).toEqual([
       'SYN-IT-2',
       '합성 품목 2',
+      '—',
       tl.basis.BOTH,
       tl.results.SHORTAGE,
       '140',

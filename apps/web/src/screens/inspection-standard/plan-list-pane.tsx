@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 
 import { DEFAULT_PLAN_FILTERS, inspectionTypeLabel } from './code-options';
@@ -85,6 +86,7 @@ export const PlanListPane = ({
         );
       },
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'versionStatus',
       header: t.listColumns.versionStatus,

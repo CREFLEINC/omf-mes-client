@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router';
 import { ActionBar } from '../../../patterns/action-bar';
 import { useApiClient } from '../../../patterns/api-context';
 import { CutHint } from '../../../patterns/cut-hint';
+import { ItemSpecEntry, itemSpecColumn } from '../../../patterns/item-spec';
 import { ListTable } from '../../../patterns/list-table';
 import { localName } from '../../../patterns/master-name';
 import { plantToday } from '../../../patterns/plant-time';
@@ -165,6 +166,7 @@ const ErpWorkOrderList = ({
       width: '220px',
       render: (entry) => oneLine(entry.itemName),
     },
+    itemSpecColumn((row) => ({ itemId: row.order.itemId })),
     ...(entries.some((entry) => entry.itemGroupCode)
       ? [
           {
@@ -742,6 +744,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
       width: '240px',
       render: (entry) => oneLine(entry.itemName),
     },
+    itemSpecColumn((row) => ({ itemId: row.order.itemId })),
     {
       key: 'orderQty',
       header: m.orderQty,
@@ -1174,6 +1177,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                       <dt>{c.itemName}</dt>
                       <dd>{entry.itemName}</dd>
                     </div>
+                    <ItemSpecEntry of={{ itemCode: entry.itemCode }} />
                     <div>
                       <dt>BOM</dt>
                       <dd>

@@ -33,6 +33,8 @@ import type {
 import type { BalanceSource, ItemBalance } from './on-hand';
 import { toBalanceView, type ReceiptLineView } from './types';
 
+vi.mock('../../patterns/item-text');
+
 const t = messages.disposalIssue;
 
 const LINE_A = 9401;
@@ -185,10 +187,12 @@ const selectBox = (ordinal: number): HTMLElement =>
 describe('buildGrLineColumns — 열 폭', () => {
   const columns = buildGrLineColumns(columnInput());
 
-  it('열이 일곱이다(품목명 없음 · 수량 세 열이 품목코드 뒤)', () => {
+  it('열이 아홉이다(품목명 · 규격이 품목코드 뒤, 수량 세 열은 그다음)', () => {
     expect(columns.map((column) => column.key)).toEqual([
       'select',
       'item',
+      'itemName',
+      'itemSpec',
       'receiptQty',
       'onHandQty',
       'disposalQty',
@@ -207,7 +211,7 @@ describe('buildGrLineColumns — 열 폭', () => {
       0,
     );
 
-    expect(fixed).toBe(672);
+    expect(fixed).toBe(1032);
     expect(LINE_TABLE_MIN_WIDTH_PX - fixed).toBe(256);
   });
 });

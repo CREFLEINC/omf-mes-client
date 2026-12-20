@@ -2,6 +2,7 @@ import { Chip, type Column, EmptyState, SkeletonText, Table } from '@crefle/web-
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { ItemSpec } from '../../patterns/item-spec';
 import { STOCK_SCOPE_ITEM_TYPES, type StockScope } from '../../patterns/stock-scope';
 import type { StockCodeNames } from './code-names';
 import { qualityTone } from './code-tone';
@@ -143,6 +144,12 @@ export const RowDetailPane = ({
               wide: true,
             },
             { key: 'itemName', label: t.table.itemName, value: itemName, wide: true },
+            {
+              key: 'itemSpec',
+              label: messages.common.itemSpec,
+              value: <ItemSpec of={{ itemId: row.itemId }} />,
+              wide: true,
+            },
             ...(locationName === null
               ? []
               : [{ key: 'location', label: t.table.location, value: locationName, wide: true }]),

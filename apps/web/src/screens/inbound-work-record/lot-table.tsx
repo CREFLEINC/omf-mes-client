@@ -2,6 +2,7 @@ import { Chip, type Column, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
 import { OneLine } from '../../patterns/po-board';
@@ -102,6 +103,7 @@ export const LotTable = ({
         </span>
       ),
     },
+    itemSpecColumn((row) => ({ itemCode: row.itemCode })),
     {
       key: 'lotCount',
       header: tl.columns.lotCount,

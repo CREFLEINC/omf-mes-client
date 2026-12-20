@@ -1,9 +1,11 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import type { LocationStockRow } from './location-stock';
 import { StockTable } from './stock-table';
+
+vi.mock('../../patterns/item-text');
 
 const rowsOf = (count: number): LocationStockRow[] =>
   Array.from({ length: count }, (_, index) => ({

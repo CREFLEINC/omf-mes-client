@@ -1,8 +1,9 @@
 import { messages } from '@omf-mes/i18n';
-import { useId, useState } from 'react';
+import { type ReactNode, useId, useState } from 'react';
 import { Button, Chip, Dialog, TextField } from '@crefle/web-ui';
 import { useApiClient } from '../../../patterns/api-context';
 import { DatePicker } from '../../../patterns/date-picker';
+import { ItemSpec } from '../../../patterns/item-spec';
 import { plantToday } from '../../../patterns/plant-time';
 import { Select } from '../../../patterns/select';
 import type { ProductionPlanEditorStateRow } from '../../production-plan/editor-state';
@@ -224,9 +225,11 @@ export const PlanSplitDialog = ({
     ...item,
     sequence: Number(item.part.plannedQty) > 0 ? ++sequence : null,
   }));
-  const facts = [
+  const facts: [string, ReactNode][] = [
     [t.facts.plan, planName],
+    [c.itemCode, identity?.itemCode ?? '—'],
     [c.itemName, identity?.itemName ?? '—'],
+    [messages.common.itemSpec, <ItemSpec of={{ itemCode: identity?.itemCode }} />],
     [t.facts.qty, `${formatQty(total)} ${unit}`],
     [c.erpWo, identity?.orderNo ?? '—'],
     [c.planDate, row.draft.planDate],

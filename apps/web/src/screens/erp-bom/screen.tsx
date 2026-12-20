@@ -20,6 +20,7 @@ import {
   FIT_PLACEHOLDER_CLASS,
   useFitPlaceholderWidth,
 } from '../../patterns/fit-placeholder-width';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { ListTable } from '../../patterns/list-table';
 import { PAGE_SIZES, PageNav, type PageSize } from '../../patterns/page-nav';
@@ -229,6 +230,7 @@ const BomTreePane = ({ root, uomNameOf }: BomTreePaneProps) => {
         );
       },
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'requiredQty',
       header: t.componentTable.requiredQty,

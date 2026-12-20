@@ -14,6 +14,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { formatShortDate } from '../../patterns/date-display';
 import { FitLine } from '../../patterns/fit-line';
 import { BulkResult, type BulkResultFilter } from '../../patterns/bulk-result';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
@@ -234,6 +235,7 @@ export const ProductionOrderScreen = ({
       header: t.list.columns.itemName,
       render: (row) => <FitLine className="erp-wo-item-name" text={row.itemName} />,
     },
+    itemSpecColumn((row) => ({ itemCode: row.itemCode })),
     {
       key: 'itemType',
       header: t.list.columns.itemType,
