@@ -54,11 +54,13 @@ export const receivedQtyText = (line: DraftLine): string => {
 
 export const varianceOf = (line: DraftLine): number => line.issuedQty - receivedOf(line);
 
-const filled = (lines: DraftLine[]): DraftLine[] =>
-  lines.filter((line) => line.receivedQty.trim() !== '');
+export const isBlank = (line: DraftLine): boolean => line.receivedQty.trim() === '';
+
+export const blankLineNumbers = (lines: DraftLine[]): number[] =>
+  lines.flatMap((line, index) => (isBlank(line) ? [index + 1] : []));
 
 export const isShort = (line: DraftLine): boolean =>
-  line.receivedQty.trim() !== '' && qtyProblemOf(line) === null && varianceOf(line) > 0;
+  !isBlank(line) && qtyProblemOf(line) === null && varianceOf(line) > 0;
 
 export const needsReason = (line: DraftLine, hasReasonOptions: boolean): boolean =>
   hasReasonOptions && isShort(line) && line.reasonCode === '';
@@ -75,11 +77,12 @@ export const canConfirm = (
     return false;
   }
 
-  const entered = filled(lines);
-
   return (
-    entered.length > 0 &&
-    entered.every((line) => qtyProblemOf(line) === null && !needsReason(line, hasReasonOptions))
+    lines.length > 0 &&
+    lines.every(
+      (line) =>
+        !isBlank(line) && qtyProblemOf(line) === null && !needsReason(line, hasReasonOptions),
+    )
   );
 };
 
@@ -103,7 +106,7 @@ export const toReceiptDraft = (
     receivedAt: now.toISOString(),
     businessDate: plantToday(now),
     occurredAt: now.toISOString(),
-    lines: filled(lines).map((line): ShopfloorReceiptLineCreate => ({
+    lines: lines.map((line): ShopfloorReceiptLineCreate => ({
       goodsIssueLineId: line.goodsIssueLineId,
       itemId: line.itemId,
       lotId: line.lotId,

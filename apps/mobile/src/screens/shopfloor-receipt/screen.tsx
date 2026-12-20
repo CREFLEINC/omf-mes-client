@@ -39,7 +39,9 @@ import {
 import { parseScannedCode } from './qr-payload';
 import {
   RECEIPT_LABEL,
+  blankLineNumbers,
   canConfirm,
+  isBlank,
   isShort,
   needsReason,
   qtyProblemOf,
@@ -96,8 +98,9 @@ export const ShopfloorReceiptScreen = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [notice, setNotice] = useState<{ kind: 'ok' | 'again'; lineId: number } | null>(null);
   const [replaceWith, setReplaceWith] = useState<string | null>(null);
-  const resolved = (line: { goodsIssueLineId: number }): boolean =>
+  const touched = (line: DraftLine): boolean =>
     confirmedIds.has(line.goodsIssueLineId) || editedIds.has(line.goodsIssueLineId);
+  const resolved = (line: DraftLine): boolean => touched(line) && !isBlank(line);
 
   const [chosenIssueId, setChosenIssueId] = useState<number | null>(null);
   const terminalWarehouseId = useTerminalWarehouseId();
@@ -200,7 +203,7 @@ export const ShopfloorReceiptScreen = () => {
     setConfirmedIds((current) => new Set([...current, line.goodsIssueLineId]));
     setCurrentId(line.goodsIssueLineId);
     setNotice({ kind: again ? 'again' : 'ok', lineId: line.goodsIssueLineId });
-    signal(again ? 'warn' : 'confirm');
+    signal(again || isBlank(line) ? 'warn' : 'confirm');
   };
 
   const scanField = useScanField({
@@ -272,7 +275,7 @@ export const ShopfloorReceiptScreen = () => {
     setNotice(null);
   };
   // 이미 입고된 전표는 받을 수 없어 지울 작업이 없다 — 나갈 때 확인 창을 띄우지 않는다(omf-all-around#500).
-  const unsaved = outcome === null && received !== 'received' && lines.some(resolved);
+  const unsaved = outcome === null && received !== 'received' && lines.some(touched);
   useBackStep((issue !== null || lookup?.kind === 'pick') && !unsaved, dropIssue);
   const unsavedGuard = useUnsavedGuard(unsaved, dropIssue);
 
@@ -394,6 +397,7 @@ export const ShopfloorReceiptScreen = () => {
   const noticeLine =
     notice === null ? undefined : lines.find((line) => line.goodsIssueLineId === notice.lineId);
   const selected = lines.find((line) => line.goodsIssueLineId === selectedId);
+  const blankNumbers = blankLineNumbers(lines);
 
   return (
     <div className={linePad === null ? 'shopfloor-receipt' : 'shopfloor-receipt docked-pad-open'}>
@@ -422,7 +426,10 @@ export const ShopfloorReceiptScreen = () => {
         <WaitingIssueList warehouseId={terminalWarehouseId} onOpen={open} />
       ) : null}
 
-      {notice === null || noticeLine === undefined || received === 'received' ? null : (
+      {notice === null ||
+      noticeLine === undefined ||
+      isBlank(noticeLine) ||
+      received === 'received' ? null : (
         <AlertBanner
           variant={notice.kind === 'ok' ? 'success' : 'info'}
           title={
@@ -655,6 +662,9 @@ export const ShopfloorReceiptScreen = () => {
             <AlertBanner variant="error" title={t.saveFailed.title}>
               {t.saveFailed.description}
             </AlertBanner>
+          ) : null}
+          {blankNumbers.length > 0 ? (
+            <p className="shopfloor-receipt__note">{t.lines.blank(blankNumbers.join(', '))}</p>
           ) : null}
           {lines.some((line) => needsReason(line, hasReasonOptions)) ? (
             <p className="shopfloor-receipt__note">{t.lines.reasonRequired}</p>
