@@ -1,0 +1,83 @@
+import type { MovementResolutionCode, WarehouseMovementDocument } from '@omf-mes/api-client';
+import { Button, Radio, RadioGroup, useToast } from '@crefle/web-ui';
+import { messages } from '@omf-mes/i18n';
+import { useId, useState } from 'react';
+
+import { SaveErrorBanner } from '../../patterns/master';
+import { formatBaseQty } from '../../patterns/package-qty';
+import { useResolveDifference } from './queries';
+
+const t = messages.warehouseMovement.resolve;
+
+const CHOICES: readonly MovementResolutionCode[] = ['LOST', 'RETURN_TO_SENDER'];
+
+export interface DifferenceFormProps {
+  document: WarehouseMovementDocument;
+  uomCode: string;
+}
+
+export const DifferenceForm = ({ document, uomCode }: DifferenceFormProps) => {
+  const toast = useToast();
+  const name = useId();
+  const [choice, setChoice] = useState<MovementResolutionCode>('LOST');
+  const resolve = useResolveDifference((result) =>
+    toast.show({
+      variant: 'success',
+      description:
+        result.approvalRequestNo === null
+          ? t.doneWithoutApproval
+          : t.done(result.approvalRequestNo),
+    }),
+  );
+
+  return (
+    <section className="movement-resolve">
+      <h3 className="subsection-title">
+        {t.title(formatBaseQty(document.openDifferenceQty, uomCode))}
+      </h3>
+      <p className="field-note movement-note">
+        {document.differenceReasonName === null
+          ? t.sourceNoReason(document.documentNo)
+          : t.source(document.documentNo, document.differenceReasonName)}
+      </p>
+      {document.approvalPending ? (
+        <p>{t.pending}</p>
+      ) : (
+        <>
+          {resolve.error !== null && <SaveErrorBanner error={resolve.error} />}
+          <RadioGroup
+            name={name}
+            aria-label={t.label}
+            value={choice}
+            onChange={(value) =>
+              setChoice(CHOICES.find((candidate) => candidate === value) ?? 'LOST')
+            }
+          >
+            {CHOICES.map((value) => (
+              <Radio key={value} value={value}>
+                {t[value]}
+              </Radio>
+            ))}
+          </RadioGroup>
+          <div className="movement-resolve-actions">
+            <Button
+              size="sm"
+              loading={resolve.isSaving}
+              onClick={() =>
+                resolve.write({
+                  documentTypeCode: document.documentTypeCode,
+                  documentLineId: document.documentLineId,
+                  versionNo: document.versionNo,
+                  resolutionCode: choice,
+                  qty: document.openDifferenceQty,
+                })
+              }
+            >
+              {t.submit}
+            </Button>
+          </div>
+        </>
+      )}
+    </section>
+  );
+};

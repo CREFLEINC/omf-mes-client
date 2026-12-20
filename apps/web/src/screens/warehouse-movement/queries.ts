@@ -1,0 +1,97 @@
+import type {
+  MovementDifferenceResolve,
+  MovementDifferenceResolved,
+  WarehouseMovementDetail,
+  WarehouseMovementPage,
+  WarehouseMovementQuery,
+  WarehouseMovementRange,
+} from '@omf-mes/api-client';
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  type UseMutationResult,
+  type UseQueryResult,
+} from '@tanstack/react-query';
+
+import { useApiClient } from '../../patterns/api-context';
+import { saveCsv } from '../../patterns/csv';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
+import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
+import { runRequest } from '../../patterns/request';
+import { movementCsv } from './model';
+
+export const movementKeys = {
+  all: ['warehouse-movement'] as const,
+  list: (query: WarehouseMovementQuery | null) => ['warehouse-movement', 'list', query] as const,
+  detail: (itemId: number | null, range: WarehouseMovementRange) =>
+    ['warehouse-movement', 'detail', itemId, range] as const,
+};
+
+export const useMovements = (
+  query: WarehouseMovementQuery | null,
+): UseQueryResult<WarehouseMovementPage> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: movementKeys.list(query),
+    enabled: query !== null,
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/logistics/warehouse-movements', {
+          params: { query: query as WarehouseMovementQuery },
+        }),
+      ),
+  });
+};
+
+export const useMovementDetail = (
+  itemId: number,
+  range: WarehouseMovementRange,
+): UseQueryResult<WarehouseMovementDetail> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: movementKeys.detail(itemId, range),
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/logistics/warehouse-movements/{itemId}', {
+          params: { path: { itemId }, query: range },
+        }),
+      ),
+  });
+};
+
+export const useDownloadMovements = (
+  fileName: string,
+): UseMutationResult<void, Error, WarehouseMovementQuery> => {
+  const { client } = useApiClient();
+  return useMutation({
+    mutationFn: async (query) => {
+      const all = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/logistics/warehouse-movements', {
+            params: { query: { ...query, page, size } },
+          }),
+        ),
+      );
+      saveCsv(fileName, movementCsv(all.items));
+    },
+  });
+};
+
+export const useResolveDifference = (
+  onSuccess: (result: MovementDifferenceResolved) => void,
+): MasterWriteResult<MovementDifferenceResolve> => {
+  const { client } = useApiClient();
+  return useMasterWrite({
+    request: (body, headers) =>
+      client.POST('/logistics/warehouse-movements/differences:resolve', {
+        params: { header: { 'Idempotency-Key': headers['Idempotency-Key'] } },
+        body,
+      }),
+    etagPath: null,
+    invalidateKeys: [movementKeys.all],
+    knownFields: [],
+    onSuccess,
+  });
+};

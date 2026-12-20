@@ -1,0 +1,206 @@
+import type {
+  WarehouseMovementDetail,
+  WarehouseMovementDocument,
+  WarehouseMovementItem,
+} from '@omf-mes/api-client';
+import { messages } from '@omf-mes/i18n';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+
+import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { PLANT, SETTINGS, WAREHOUSES } from '../production-warehouse-replenishment/test-fixtures';
+import { movementCsv } from './model';
+import { WarehouseMovementScreen } from './screen';
+
+const t = messages.warehouseMovement;
+
+const ITEM: WarehouseMovementItem = {
+  itemId: 601,
+  itemCode: 'SYN-IT-1',
+  itemName: '합성 커버',
+  uomCode: 'EA',
+  issuedQty: 180,
+  receivedQty: 164,
+  issueInTransitQty: 12,
+  differenceQty: 4,
+  returnedQty: 0,
+  returnReceivedQty: 0,
+  resultCode: 'QTY_DIFFERENCE',
+};
+
+const document = (
+  id: number,
+  overrides: Partial<WarehouseMovementDocument>,
+): WarehouseMovementDocument => ({
+  documentTypeCode: 'GOODS_ISSUE',
+  documentLineId: id,
+  documentNo: `SYN-GI-${String(id)}`,
+  businessDate: '2026-12-17',
+  directionCode: 'ISSUE',
+  carryUnitName: '대차',
+  carryUnitCount: 5,
+  sentQty: 60,
+  receivedQty: 60,
+  openDifferenceQty: 0,
+  differenceReasonName: null,
+  statusCode: 'RECEIVED',
+  lateDays: 0,
+  approvalPending: false,
+  versionNo: 1,
+  ...overrides,
+});
+
+const DETAIL: WarehouseMovementDetail = {
+  item: ITEM,
+  stock: {
+    openingQty: 40,
+    receivedQty: 164,
+    productionIssuedQty: 168,
+    returnedQty: 0,
+    otherQty: 0,
+    calculatedQty: 36,
+    systemQty: 36,
+    differenceQty: 0,
+    inTransitQty: 16,
+  },
+  documents: [
+    document(11, {}),
+    document(12, {
+      receivedQty: 56,
+      openDifferenceQty: 4,
+      differenceReasonName: '합성 파손',
+      statusCode: 'DIFFERENCE',
+      versionNo: 3,
+    }),
+    document(13, { receivedQty: null, sentQty: 12, statusCode: 'LATE', lateDays: 2 }),
+    document(14, {
+      documentTypeCode: 'STOCK_TRANSFER',
+      directionCode: 'RETURN',
+      receivedQty: null,
+      statusCode: 'LATE',
+      lateDays: 3,
+    }),
+  ],
+};
+
+const setup = (
+  route = '/production/warehouse-movements',
+  detail: WarehouseMovementDetail = DETAIL,
+) => {
+  const posted: unknown[] = [];
+  const at = (request: Request, method: string, path: string): boolean =>
+    request.method === method && new URL(request.url).pathname === path;
+  const fetch = createStubFetch([
+    {
+      match: (r) => at(r, 'GET', '/mdm/plants'),
+      respond: () => jsonResponse({ items: [PLANT], page: { page: 1, size: 200, total: 1 } }),
+    },
+    {
+      match: (r) => at(r, 'GET', '/mdm/warehouses'),
+      respond: () =>
+        jsonResponse({ items: WAREHOUSES, page: { page: 1, size: 200, total: WAREHOUSES.length } }),
+    },
+    {
+      match: (r) => at(r, 'GET', '/logistics/replenishment-settings'),
+      respond: () => jsonResponse(SETTINGS),
+    },
+    {
+      match: (r) => at(r, 'GET', '/logistics/warehouse-movements'),
+      respond: () =>
+        jsonResponse({
+          items: [ITEM],
+          page: { page: 1, size: 50, total: 1 },
+          resultCounts: {
+            MATCHED: 0,
+            IN_TRANSIT: 0,
+            RECEIPT_LATE: 0,
+            RETURN_LATE: 0,
+            QTY_DIFFERENCE: 1,
+          },
+        }),
+    },
+    {
+      match: (r) => at(r, 'GET', '/logistics/warehouse-movements/601'),
+      respond: () => jsonResponse(detail),
+    },
+    {
+      match: (r) => at(r, 'POST', '/logistics/warehouse-movements/differences:resolve'),
+      respond: async (r) => {
+        posted.push(await r.json());
+        return jsonResponse({ approvalRequestNo: 'SYN-APR-1' }, { status: 201 });
+      },
+    },
+    {
+      match: () => true,
+      respond: () => jsonResponse({ items: [], page: { page: 1, size: 50, total: 0 } }),
+    },
+  ]);
+  renderWithProviders(<WarehouseMovementScreen />, {
+    fetch,
+    route,
+    withSessionProvider: true,
+    session: null,
+  });
+  return { posted, user: userEvent.setup() };
+};
+
+describe('창고 간 수불 확인', () => {
+  it('품목마다 출고 · 수령 · 이동 중 · 차이를 보이고, 고르면 재고 확인과 전표 내역을 연다', async () => {
+    const { user } = setup();
+
+    const list = await screen.findByRole('table', { name: t.list.label });
+    expect(within(list).getAllByText(t.result.QTY_DIFFERENCE)).toHaveLength(2);
+    await user.click(within(list).getByRole('button', { name: t.list.pick('합성 커버') }));
+
+    const stock = await screen.findByRole('table', { name: t.detail.stockTitle('EA') });
+    expect(within(stock).getAllByText('36')).toHaveLength(2);
+    expect(within(stock).getByText('16')).toBeInTheDocument();
+    expect(screen.getByText(t.detail.stockMatched)).toBeInTheDocument();
+    const documents = screen.getByRole('table', { name: t.detail.documentsTitle });
+    expect(within(documents).getByText(t.detail.late.ISSUE(2))).toBeInTheDocument();
+    expect(within(documents).getByText(t.detail.late.RETURN(3))).toBeInTheDocument();
+  });
+
+  it('덜 받은 전표만 처리 방법을 골라 결재를 요청한다', async () => {
+    const { posted, user } = setup('/production/warehouse-movements?id=601');
+
+    expect(await screen.findByText(t.resolve.title('4 EA'))).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: t.resolve.submit })).toHaveLength(1);
+    await user.click(screen.getByRole('radio', { name: t.resolve.RETURN_TO_SENDER }));
+    await user.click(screen.getByRole('button', { name: t.resolve.submit }));
+
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toEqual({
+      documentTypeCode: 'GOODS_ISSUE',
+      documentLineId: 12,
+      versionNo: 3,
+      resolutionCode: 'RETURN_TO_SENDER',
+      qty: 4,
+    });
+    expect(await screen.findByText(t.resolve.done('SYN-APR-1'))).toBeInTheDocument();
+  });
+
+  it('결재 중이면 다시 요청하지 못한다', async () => {
+    setup('/production/warehouse-movements?id=601', {
+      ...DETAIL,
+      documents: [
+        document(12, {
+          receivedQty: 56,
+          openDifferenceQty: 4,
+          statusCode: 'DIFFERENCE',
+          approvalPending: true,
+        }),
+      ],
+    });
+
+    expect(await screen.findByText(t.resolve.pending)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.resolve.submit })).toBeNull();
+  });
+
+  it('내려받는 표는 화면과 같은 열을 담는다', () => {
+    const [header, row] = movementCsv([ITEM]).split('\r\n');
+    expect(header?.split(',')).toEqual(Object.values(t.list.columns));
+    expect(row).toBe('SYN-IT-1,합성 커버,EA,180,164,12,4,0,0,수량 차이');
+  });
+});

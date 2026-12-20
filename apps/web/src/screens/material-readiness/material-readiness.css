@@ -1,0 +1,46 @@
+.filter-bar.readiness-filter {
+  row-gap: var(--space-3);
+}
+
+.readiness-list td {
+  white-space: nowrap;
+}
+
+.readiness-short {
+  color: var(--semantic-error-text);
+}
+
+.readiness-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+
+.readiness-count > output {
+  min-width: 4.5rem;
+  text-align: center;
+}
+
+.readiness-count > button {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--on-surface);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.readiness-count > button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.readiness-note {
+  max-width: none;
+  margin: 0;
+}

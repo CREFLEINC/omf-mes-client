@@ -107,9 +107,14 @@ export const NAV_GROUPS: readonly NavGroup[] = [
             labelVi: 'Xuất kho vật tư',
           },
           {
-            to: '/production/warehouse-replenishment-settings',
-            label: '자동 보충 설정',
-            labelVi: 'Cài đặt bổ sung tự động',
+            to: '/production/material-readiness',
+            label: '자재 준비 현황',
+            labelVi: 'Tình trạng chuẩn bị vật tư',
+          },
+          {
+            to: '/production/warehouse-movements',
+            label: '창고 간 수불 확인',
+            labelVi: 'Đối chiếu xuất nhập giữa các kho',
           },
           {
             to: '/logistics/supplier-return',
@@ -120,6 +125,11 @@ export const NAV_GROUPS: readonly NavGroup[] = [
             to: '/logistics/disposal-issue',
             label: '폐기 및 기타출고',
             labelVi: 'Xuất hủy và xuất khác',
+          },
+          {
+            to: '/production/warehouse-replenishment-settings',
+            label: '자동 보충 설정',
+            labelVi: 'Cài đặt bổ sung tự động',
           },
         ],
       },

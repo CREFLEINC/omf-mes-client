@@ -21,6 +21,8 @@ import { WorkCalendarScreen } from '../screens/work-calendar/screen';
 import { WorkOrderCloseScreen } from '../screens/work-order-close/screen';
 import { EmergencyWorkOrderScreen } from '../screens/emergency-work-order/screen';
 import { MaterialIssueRoute } from '../screens/material-issue-status/route';
+import { MaterialReadinessScreen } from '../screens/material-readiness/screen';
+import { WarehouseMovementScreen } from '../screens/warehouse-movement/screen';
 import { ProductionWarehouseReplenishmentScreen } from '../screens/production-warehouse-replenishment/screen';
 import { AutoReplenishmentSettingsScreen } from '../screens/production-warehouse-replenishment/auto-settings-screen';
 import { WorkOrderProgressScreen } from '../screens/work-order-progress/screen';
@@ -239,6 +241,8 @@ export const appRouter = createBrowserRouter([
         path: 'production/warehouse-replenishment-settings',
         element: <AutoReplenishmentSettingsScreen />,
       },
+      { path: 'production/material-readiness', element: <MaterialReadinessScreen /> },
+      { path: 'production/warehouse-movements', element: <WarehouseMovementScreen /> },
       { path: 'production/work-order-progress', element: <WorkOrderProgressScreen /> },
       { path: 'production/material-trace', element: <MaterialTraceScreen /> },
       { path: 'production/product-trace', element: <ProductTraceScreen /> },

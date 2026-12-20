@@ -55,6 +55,8 @@ import { plantWorkingDays } from './plant-working-days';
 import { materialIssueStatus } from './material-issue-status';
 import { packageFit } from './package-fit';
 import { productionWarehouseReplenishment } from './production-warehouse-replenishment';
+import { materialReadiness } from './material-readiness';
+import { warehouseMovement } from './warehouse-movement';
 import { materialLotIssue } from './material-lot-issue';
 import { inboundWorkRecord } from './inbound-work-record';
 import { shiftManagement } from './shift-management';
@@ -241,6 +243,8 @@ export const ko = {
   materialIssueStatus,
   packageFit,
   productionWarehouseReplenishment,
+  materialReadiness,
+  warehouseMovement,
   materialLotIssue,
   inboundWorkRecord,
   shiftManagement,
