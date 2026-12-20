@@ -457,7 +457,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
           : `Nếu không dùng hãy trả lại/hủy, nếu đã dùng hãy xác nhận nạp liệu. (${lotNos})`,
     },
     cancelled: {
-      nothing: 'Không có vật tư nào được xuất cho lệnh sản xuất này nên không cần quyết toán.',
+      nothing: 'Không có vật tư cần quyết toán.',
       leftoverTitle: 'Lệnh sản xuất đã hủy vẫn còn vật tư',
       leftoverDetail:
         'Hãy xử lý hết vật tư đã xuất bằng cách nhập trả tại kho, trả tại xưởng hoặc hủy sau sử dụng.',
@@ -472,6 +472,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     autoDateOnly: (date: string): string => `Tự động quyết toán vào ${date}.`,
     autoBlocked: (date: string): string =>
       `Nếu chưa khớp số lượng, lệnh này bị bỏ qua khi tự động quyết toán ngày ${date}.`,
+    autoBlockedReturn: (date: string): string =>
+      `Nếu kho chưa nhận vật tư trả lại, lệnh này bị bỏ qua khi tự động quyết toán ngày ${date}.`,
     autoBlockedWip: (date: string): string =>
       `Nếu chưa khớp số lượng hoặc thiếu nạp bán thành phẩm, lệnh này bị bỏ qua khi tự động quyết toán ngày ${date}.`,
     blockers: {

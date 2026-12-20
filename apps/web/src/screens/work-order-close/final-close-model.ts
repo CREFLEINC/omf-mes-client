@@ -302,6 +302,17 @@ export const autoFinalizeBlockedText = (
       ? t.autoBlockedWip(autoFinalizeOn.slice(5))
       : t.autoBlocked(autoFinalizeOn.slice(5));
 
+export const autoFinalizeBlockedByText = (
+  autoFinalizeOn: string | null,
+  banners: readonly ReconcileBlockerBanner[],
+): string | null =>
+  autoFinalizeOn !== null && banners.every((banner) => banner.code === 'RETURN_NOT_RECEIVED')
+    ? t.autoBlockedReturn(autoFinalizeOn.slice(5))
+    : autoFinalizeBlockedText(
+        autoFinalizeOn,
+        banners.some((banner) => banner.code === 'WIP_INPUT_SHORTAGE'),
+      );
+
 export const finalizedByText = (fact: WorkOrderCloseFact): string => {
   const method = fact.finalizeMethodCode ?? null;
   const name = fact.finalizedByName ?? null;

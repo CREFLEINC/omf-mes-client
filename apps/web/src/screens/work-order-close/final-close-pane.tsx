@@ -12,7 +12,7 @@ import { AdjustmentPlan } from './adjustment-plan';
 import { hasPlan, planSignatureOf } from './adjustment-plan-model';
 import { WorkOrderFinalCloseDialog } from './final-close-dialog';
 import {
-  autoFinalizeBlockedText,
+  autoFinalizeBlockedByText,
   autoFinalizeText,
   finalizeErrorText,
   finalizedByText,
@@ -136,11 +136,15 @@ export const WorkOrderFinalClosePane = ({
               label: t.done.method,
               value: method === null ? t.done.unknown : t.done.byMethod[method],
             },
-            {
-              key: 'linkMethod',
-              label: t.done.linkMethod,
-              value: preview.data.trackingSystem ? t.methods.INPUT : t.methods.ISSUE,
-            },
+            ...(cancelled
+              ? []
+              : [
+                  {
+                    key: 'linkMethod',
+                    label: t.done.linkMethod,
+                    value: preview.data.trackingSystem ? t.methods.INPUT : t.methods.ISSUE,
+                  },
+                ]),
           ]}
         />
         <ReconcileTable preview={preview.data} canWrite={false} onAction={() => undefined} />
@@ -162,10 +166,7 @@ export const WorkOrderFinalClosePane = ({
     const blocked = blockers.length > 0 || reconcileBanners.length > 0;
     const auto =
       reconcileBanners.length > 0
-        ? autoFinalizeBlockedText(
-            data.autoFinalizeOn,
-            reconcileBanners.some((banner) => banner.code === 'WIP_INPUT_SHORTAGE'),
-          )
+        ? autoFinalizeBlockedByText(data.autoFinalizeOn, reconcileBanners)
         : autoFinalizeText(detail.closedAt, data.autoFinalizeOn);
     const wip = cancelled ? null : wipReconcileOf(data);
     const notTarget = notTargetTextOf(data);

@@ -448,7 +448,7 @@ export const workOrderClose = {
           : `사용하지 않은 LOT 은 반납하거나 폐기하고, 사용한 LOT 은 투입 확인해 주세요. (${lotNos})`, // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
     },
     cancelled: {
-      nothing: '이 작업지시로 출고된 자재가 없어 정산할 내용이 없습니다.',
+      nothing: '정산할 자재가 없습니다.',
       leftoverTitle: '취소된 작업지시에 남은 자재가 있습니다',
       leftoverDetail:
         '출고된 자재를 창고 반납 입고, 현장 반납 또는 사용 후 폐기로 모두 처리해 주세요.',
@@ -462,6 +462,8 @@ export const workOrderClose = {
       `마감 후 ${String(days)}일이 지나 ${date}에 자동으로 정산됩니다.`,
     autoDateOnly: (date: string): string => `${date}에 자동으로 정산됩니다.`,
     autoBlocked: (date: string): string => `수량을 맞추지 않으면 ${date} 자동 정산에서 제외됩니다.`,
+    autoBlockedReturn: (date: string): string =>
+      `창고에서 반납을 받지 않으면 ${date} 자동 정산에서 제외됩니다.`,
     autoBlockedWip: (date: string): string =>
       `수량을 맞추지 않거나 반제품 투입이 부족하면 ${date} 자동 정산에서 제외됩니다.`,
     blockers: {

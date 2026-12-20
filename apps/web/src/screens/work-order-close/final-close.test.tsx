@@ -1764,6 +1764,7 @@ describe('창고에서 받지 않은 반납', () => {
     render(api);
     const pane = await openNotFinalized(user);
     expect(await within(pane).findByText(f.reconcileBlockers.returnTitle)).toBeVisible();
+    expect(screen.getByText(f.autoBlockedReturn('12-03'))).toBeVisible();
     expect(screen.getByRole('button', { name: f.action })).toBeDisabled();
   });
 });
