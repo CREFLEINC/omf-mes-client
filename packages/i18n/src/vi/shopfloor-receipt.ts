@@ -101,6 +101,8 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     reasonLabel: (item: string) => `Lý do chênh lệch của ${item}`,
     reasonPlaceholder: 'Hãy chọn lý do',
     reasonRequired: 'Mặt hàng bị thiếu thì phải chọn lý do',
+    blank: (lineNos: string) =>
+      `Hãy ghi số lượng nhận của dòng ${lineNos}. Nếu không nhận được thì ghi 0.`,
     overIssuedTitle: 'Không nhận được nhiều hơn số lượng xuất kho',
     overIssuedGuide:
       'Nếu hàng thực tế đến nhiều hơn số lượng xuất kho thì phải đính chính phiếu xuất kho trước. Hãy yêu cầu hủy phiếu xuất kho đó tại màn hình Tra cứu · hủy chứng từ logistics trên Web quản trị, hoặc nếu chỉ xử lý riêng phần vượt thì phát hành thêm phiếu xuất bằng Yêu cầu xuất kho bổ sung.',

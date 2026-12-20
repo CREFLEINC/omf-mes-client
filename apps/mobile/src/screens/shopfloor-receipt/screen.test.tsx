@@ -1018,6 +1018,83 @@ describe('생산창고 입고 화면', () => {
     expect(body.lines[0]?.receivedQty).toBe(500);
   });
 
+  describe('여러 줄 중 한 줄의 수량을 지웠을 때', () => {
+    const twoLines = [1000, 1001].map((lotId, index) => ({
+      goodsIssueLineId: index + 1,
+      goodsIssueId: 500,
+      lineNo: index + 1,
+      itemId: 100,
+      lotId,
+      issueQty: 500,
+      uomId: 9,
+    }));
+
+    const openWithSecondCleared = async (
+      user: ReturnType<typeof userEvent.setup>,
+      options: Options = {},
+    ): Promise<HTMLElement> => {
+      mount({ linesById: { 500: twoLines }, ...options });
+      await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+      scan(ISSUE_NO);
+      await confirmByLabel('FLOT-2026-01000');
+      scan('FLOT-2026-01001');
+      expect(await screen.findByText('확인 2/2')).toBeTruthy();
+
+      await user.click(screen.getByRole('button', { name: /FLOT-2026-01001 수량 수정/ }));
+      const field = await screen.findByLabelText(/FLOT-2026-01001 수령 수량/);
+      await user.clear(field);
+      return field;
+    };
+
+    it('확정을 막고 빈 줄의 번호를 알리며, 확인한 줄로 세지 않는다', async () => {
+      const user = userEvent.setup();
+      await openWithSecondCleared(user);
+
+      expect(
+        screen.getByText('2번 줄의 수령 수량을 입력해 주세요. 받지 못했으면 0을 입력해 주세요.'),
+      ).toBeTruthy();
+      expect(screen.getByText('확인 1/2')).toBeTruthy();
+      expect(screen.queryByText(/확인했습니다$/)).toBeNull();
+      expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
+    });
+
+    it('빈 줄의 라벨을 스캔해도 확인한 것으로 알리지 않는다', async () => {
+      const user = userEvent.setup();
+      await openWithSecondCleared(user);
+      vi.mocked(signal).mockClear();
+
+      scan('FLOT-2026-01001');
+
+      await waitFor(() => {
+        expect(signals()).toEqual(['warn']);
+      });
+      expect(screen.getByText('확인 1/2')).toBeTruthy();
+      expect(screen.queryByText(/확인했습니다$/)).toBeNull();
+      expect(screen.getByRole('button', { name: '입고 확정' })).toBeDisabled();
+    });
+
+    it('0 과 차이 사유를 넣으면 두 줄을 모두 보낸다', async () => {
+      const user = userEvent.setup();
+      const seen: Request[] = [];
+      const field = await openWithSecondCleared(user, { seen });
+
+      await user.type(field, '0');
+      expect(screen.queryByText(/번 줄의 수령 수량을 입력해 주세요/)).toBeNull();
+      await user.click(screen.getByRole('combobox', { name: /차이 사유/ }));
+      await user.click(screen.getByRole('option', { name: '운반 중 파손' }));
+      await user.click(screen.getByRole('button', { name: '입고 확정' }));
+
+      expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
+      expect(seen).toHaveLength(1);
+      expect(await seen[0]?.json()).toMatchObject({
+        lines: [
+          { goodsIssueLineId: 1, receivedQty: 500, varianceReasonCode: null },
+          { goodsIssueLineId: 2, receivedQty: 0 },
+        ],
+      });
+    });
+  });
+
   it('연타해도 한 건만 담는다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];

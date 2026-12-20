@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  blankLineNumbers,
   canConfirm,
   isShort,
   needsReason,
@@ -151,6 +152,25 @@ describe('확정 가능 여부', () => {
     expect(canConfirm(issue(), [line()], true, false, 0, true)).toBe(false);
   });
 
+  it('여러 라인 중 하나라도 비면 확정할 수 없다', () => {
+    const partial = [line({ receivedQty: '500' }), line({ goodsIssueLineId: 2 })];
+
+    expect(canConfirm(issue(), partial, true, false, 0, true)).toBe(false);
+  });
+
+  it('못 받은 라인은 0 과 사유로 확정한다', () => {
+    const none = [
+      line({ receivedQty: '500' }),
+      line({ goodsIssueLineId: 2, receivedQty: '0', reasonCode: 'DAMAGED' }),
+    ];
+
+    expect(canConfirm(issue(), none, true, false, 0, true)).toBe(true);
+  });
+
+  it('라인이 없으면 확정할 수 없다', () => {
+    expect(canConfirm(issue(), [], true, false, 0, true)).toBe(false);
+  });
+
   it('수량이 잘못된 라인이 있으면 확정할 수 없다', () => {
     expect(canConfirm(issue(), [line({ receivedQty: '501' })], true, false, 0, true)).toBe(false);
   });
@@ -167,6 +187,18 @@ describe('확정 가능 여부', () => {
 
   it('전량 받으면 확정한다', () => {
     expect(canConfirm(issue(), lines, true, false, 0, true)).toBe(true);
+  });
+});
+
+describe('빈 라인 번호', () => {
+  it('수량이 빈 라인의 번호를 화면 순서대로 낸다', () => {
+    const lines = [line(), line({ receivedQty: '0' }), line({ receivedQty: ' ' })];
+
+    expect(blankLineNumbers(lines)).toEqual([1, 3]);
+  });
+
+  it('모두 적었으면 비어 있다', () => {
+    expect(blankLineNumbers([line({ receivedQty: '500' })])).toEqual([]);
   });
 });
 
@@ -200,19 +232,25 @@ describe('이미 받은 출고 전표', () => {
 describe('보낼 것', () => {
   const now = new Date('2026-09-07T09:12:00+09:00');
 
-  it('적은 라인만 싣는다', () => {
+  it('못 받은 라인도 0 으로 빠짐없이 싣는다', () => {
     const draft = toReceiptDraft(
       issue(),
       700,
       42,
-      [line({ receivedQty: '500' }), line({ goodsIssueLineId: 2, lotId: 1001 })],
+      [
+        line({ receivedQty: '500' }),
+        line({ goodsIssueLineId: 2, lotId: 1001, receivedQty: '0', reasonCode: 'DAMAGED' }),
+      ],
       now,
       '900028',
     );
-    const body = draft.body as { lines: { goodsIssueLineId: number }[] };
 
-    expect(body.lines).toHaveLength(1);
-    expect(body.lines[0]?.goodsIssueLineId).toBe(1);
+    expect(draft.body).toMatchObject({
+      lines: [
+        { goodsIssueLineId: 1, receivedQty: 500, varianceReasonCode: null },
+        { goodsIssueLineId: 2, receivedQty: 0, varianceReasonCode: 'DAMAGED' },
+      ],
+    });
   });
 
   it('작업지시와 도착 위치를 함께 싣는다', () => {
