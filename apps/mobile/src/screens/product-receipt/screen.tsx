@@ -25,6 +25,7 @@ import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure, useQueryErrorOf } from '../../patterns/load-failure';
+import { reasonOf } from '../outbox-rejections/record';
 import { useTerminalWarehouse } from '../putaway/queries';
 import {
   CHOSEN_WAREHOUSE_KEY,
@@ -76,7 +77,7 @@ export const ProductReceiptScreen = () => {
   const failureText = useLoadFailure();
   const stockedError = useQueryErrorOf('product-receipt-stocked');
 
-  const { enqueue, flush, isRejected, loaded, pendingOf } = useOutbox();
+  const { enqueue, flush, isRejected, loaded, pendingOf, rejected } = useOutbox();
   const { worker } = useWorkerSession();
   const online = useOnlineStatus();
 
@@ -87,6 +88,7 @@ export const ProductReceiptScreen = () => {
   const [restrictedRejection, setRestrictedRejection] = useState(false);
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [rejectedKey, setRejectedKey] = useState<string | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
   const [keypadFor, setKeypadFor] = useState<string | null>(null);
   const [scanSeq, setScanSeq] = useState(0);
@@ -312,6 +314,7 @@ export const ProductReceiptScreen = () => {
     setRestrictedRejection(false);
     setLines([]);
     setOutcome(null);
+    setRejectedKey(null);
     setSaveFailed(false);
     setKeypadFor(null);
     setAddedKey(null);
@@ -367,6 +370,7 @@ export const ProductReceiptScreen = () => {
         setRestrictedRejection(
           isRestrictedRejection(result?.rejected.find((each) => mine(each.entry))?.error),
         );
+        setRejectedKey(draft.idempotencyKey);
         setOutcome('rejected');
         return;
       }
@@ -415,6 +419,10 @@ export const ProductReceiptScreen = () => {
   };
 
   if (outcome !== null) {
+    const rejection = rejected.find((record) => record.entry.idempotencyKey === rejectedKey);
+    const rejectedReason =
+      rejection === undefined || restrictedRejection ? null : reasonOf(rejection.error);
+
     return (
       <div className="product-receipt">
         {outcome === 'sent' ? <AlertBanner variant="success" title={t.sent.title} /> : null}
@@ -438,7 +446,11 @@ export const ProductReceiptScreen = () => {
         ) : null}
         {outcome === 'rejected' ? (
           <AlertBanner variant="error" title={t.rejected.title}>
-            {t.rejected.description}
+            {rejectedReason === null ? (
+              t.rejected.description
+            ) : (
+              <p className="product-receipt__reason">{rejectedReason}</p>
+            )}
             <Link to="/rejections">{t.rejected.action}</Link>
           </AlertBanner>
         ) : null}

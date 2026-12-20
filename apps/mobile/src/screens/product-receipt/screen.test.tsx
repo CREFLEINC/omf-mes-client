@@ -72,6 +72,7 @@ interface Options {
   lotFailed?: boolean;
   noPutawayTask?: boolean;
   putawayRejected?: boolean;
+  receiptRejectedMessage?: string;
   seen?: Request[];
   asked?: string[];
   designated?: number[];
@@ -257,6 +258,22 @@ const routes = (options: Options = {}): StubRoute[] => [
     match: (req) => new URL(req.url).pathname === '/logistics/goods-receipts',
     respond: (req) => {
       options.seen?.push(req.clone());
+
+      if (options.receiptRejectedMessage !== undefined) {
+        return jsonResponse(
+          {
+            errors: [
+              {
+                scope: 'field',
+                field: 'lines[0].receiptQty',
+                code: 'INVALID',
+                message: options.receiptRejectedMessage,
+              },
+            ],
+          },
+          { status: 400 },
+        );
+      }
 
       return jsonResponse(
         {
@@ -543,6 +560,24 @@ describe('제품 입고 화면', () => {
 
     expect(paths).toContain('/logistics/goods-receipts');
     expect(paths).toContain('/logistics/putaway-tasks/7701:complete');
+  });
+
+  it('입고가 거절되면 서버가 준 사유를 바로 보여 준다', async () => {
+    const user = userEvent.setup();
+    const message = '이 LOT 은 5 까지 입고할 수 있습니다(양품 15 · 이미 입고 10).';
+    mount({ receiptRejectedMessage: message });
+    await openUnit(user);
+    await pickLocation(user);
+    await readyToSubmit();
+
+    await user.click(screen.getByRole('button', { name: '입고 및 적치 완료' }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(screen.getByText('입고를 전송하지 못했습니다')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '전송 실패한 기록 보기' })).toHaveAttribute(
+      'href',
+      '/rejections',
+    );
   });
 
   it('적치가 되돌아오면 입고만 섰다고 말한다', async () => {
