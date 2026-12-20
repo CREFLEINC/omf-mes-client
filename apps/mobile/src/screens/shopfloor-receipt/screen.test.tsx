@@ -1051,7 +1051,7 @@ describe('생산창고 입고 화면', () => {
       await openWithSecondCleared(user);
 
       expect(
-        screen.getByText('2번 줄의 수령 수량을 입력해 주세요. 받지 못했으면 0을 입력해 주세요.'),
+        screen.getByText('2번 라인의 수령 수량을 입력해 주세요. 받지 못했으면 0을 입력해 주세요.'),
       ).toBeTruthy();
       expect(screen.getByText('확인 1/2')).toBeTruthy();
       expect(screen.queryByText(/확인했습니다$/)).toBeNull();
@@ -1079,7 +1079,7 @@ describe('생산창고 입고 화면', () => {
       const field = await openWithSecondCleared(user, { seen });
 
       await user.type(field, '0');
-      expect(screen.queryByText(/번 줄의 수령 수량을 입력해 주세요/)).toBeNull();
+      expect(screen.queryByText(/번 라인의 수령 수량을 입력해 주세요/)).toBeNull();
       await user.click(screen.getByRole('combobox', { name: /차이 사유/ }));
       await user.click(screen.getByRole('option', { name: '운반 중 파손' }));
       await user.click(screen.getByRole('button', { name: '입고 확정' }));
