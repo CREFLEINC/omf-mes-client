@@ -527,7 +527,7 @@ export const InboundReceiptScreen = () => {
           <ul>
             {pendingLotNos.map((lotNo) => (
               <li key={lotNo}>
-                <span className="receive__pending-no">{lotNo}</span>
+                <span data-full-lot={lotNo} className="receive__pending-no">{lotNo}</span>
               </li>
             ))}
           </ul>

@@ -11,6 +11,7 @@ import type { WorkOrder, WorkOrderProgressFact } from './types';
 import { FourMInputsPanel, useFourMInputs } from '../four-m-inputs/panel';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { InfoEmpty } from '../../patterns/info-facts';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { splitCodeName } from '../../patterns/split-code-name';
 
@@ -138,6 +139,7 @@ const DetailSpec = ({
       value: item.name === '' || item.name === blank ? <InfoEmpty /> : item.name,
       size: 'wide',
     },
+    itemSpecCell({ itemId: workOrder.itemId }),
     {
       key: 'productionOrder',
       label: t.productionOrder,

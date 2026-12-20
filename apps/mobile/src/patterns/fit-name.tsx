@@ -102,6 +102,7 @@ export const FitName = ({
   whole = false,
   plain = false,
   className,
+  lotNo,
 }: {
   text: string;
   min: number;
@@ -109,6 +110,7 @@ export const FitName = ({
   whole?: boolean;
   plain?: boolean;
   className?: string;
+  lotNo?: string;
 }) => {
   const ref = useRef<HTMLSpanElement>(null);
 
@@ -124,7 +126,7 @@ export const FitName = ({
   }, [text, min, lines, whole]);
 
   return (
-    <span ref={ref} className={className}>
+    <span ref={ref} className={className} data-full-lot={lotNo}>
       {plain ? text : <Words text={text} />}
     </span>
   );

@@ -74,10 +74,19 @@ import { usePlanVersion } from '../parts-iqc-inspection/queries';
 import { describeSpec } from '../pqc-panel/web-item-table';
 import { useUomLookup } from '../oqc-inspection/uom-lookup';
 import { bandLabel, PopPlanDialog } from './request-summary';
+import {
+  focusPadInput,
+  hasPadRows,
+  measurementPadTarget,
+  nextPadKey,
+  padKeysOf,
+  type PadFocusRequest,
+} from './pad';
 import { PopSerialDialog } from './serial-step';
 
 const pop = messages.popOqcInspection;
 const ps = messages.popOqcInspection.shipment;
+const tXrf = messages.partsIqcInspection.xrf;
 const s = messages.oqcInspection.shipment;
 const serialText = messages.oqcInspection.serials;
 type OqcSerialRecord = components['schemas']['OqcSerialRecord'];
@@ -99,6 +108,8 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
   const [savedSeq, setSavedSeq] = useState<number | null>(null);
   const [reinspecting, setReinspecting] = useState(false);
   const [draftGen, setDraftGen] = useState(0);
+  const [padKey, setPadKey] = useState<string | null>(null);
+  const [focusRequest, setFocusRequest] = useState<PadFocusRequest | null>(null);
 
   const resetKey =
     request === undefined
@@ -114,6 +125,7 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
     setJudgment(null);
     setReason(null);
     setSerialRows([]);
+    setPadKey(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey]);
   useEffect(() => {
@@ -242,6 +254,20 @@ export const usePopShipmentForm = (inspectionRequestId: number | null, workerNo:
       setDraftGen((gen) => gen + 1);
     },
     measurements: popMeasurements,
+    padOpen: entryOpen && hasPadRows(popMeasurements),
+    padKey,
+    padTarget: entryOpen ? measurementPadTarget(popMeasurements, padKey) : null,
+    pickPad: setPadKey,
+    focusRequest,
+    goNextPad: (from: string | null) => {
+      const next = nextPadKey(padKeysOf(popMeasurements), from);
+      setPadKey(next);
+      if (next === null) {
+        if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+        return;
+      }
+      setFocusRequest((current) => ({ key: next, seq: (current?.seq ?? 0) + 1 }));
+    },
     overridden,
     needsReason,
     blockedReason,
@@ -506,10 +532,15 @@ export const PopShipmentDetail = ({
   const { request, views } = form;
   const [tab, setTab] = useState<'lots' | 'results'>('lots');
   const requestId = request?.inspectionRequestId ?? null;
-  const [entrySeg, setEntrySeg] = useState<'match' | 'items'>('match');
+  const [entrySeg, setEntrySegState] = useState<'match' | 'items'>('match');
+  const pickPad = form.pickPad;
+  const setEntrySeg = (next: 'match' | 'items'): void => {
+    setEntrySegState(next);
+    if (next !== 'items') pickPad(null);
+  };
   useEffect(() => {
     setTab('lots');
-    setEntrySeg('match');
+    setEntrySegState('match');
   }, [requestId]);
   const hasResults = form.results.length > 0;
   useEffect(() => {
@@ -521,9 +552,10 @@ export const PopShipmentDetail = ({
       savedRuleCode === 'MATCHED_LOT_REQUIRED' ||
       savedRuleCode === 'REINSPECTION_REASON_REQUIRED'
     ) {
-      setEntrySeg('match');
+      setEntrySegState('match');
+      pickPad(null);
     }
-  }, [savedRuleCode]);
+  }, [savedRuleCode, pickPad]);
   const lotsFit = useFitPage(views?.active ?? [], false, requestId);
   const resultsFit = useFitPage(
     [...form.results].sort((a, b) => a.seqNo - b.seqNo),
@@ -532,6 +564,28 @@ export const PopShipmentDetail = ({
   );
   const matchFit = useFitPage(views?.active ?? [], false, requestId);
   const itemsFit = useFitPage(form.measurements.rows, true, requestId);
+  const focusedSeq = useRef(0);
+  const focusRequest = form.focusRequest;
+  useEffect(() => {
+    if (focusRequest === null || focusedSeq.current === focusRequest.seq) return;
+    if (entrySeg !== 'items') return;
+    const rows = form.measurements.rows;
+    const visible = itemsFit.items;
+    if (visible.some((row) => row.key === focusRequest.key)) {
+      if (focusPadInput(focusRequest.key)) focusedSeq.current = focusRequest.seq;
+      return;
+    }
+    const wanted = rows.findIndex((row) => row.key === focusRequest.key);
+    const first = visible[0] === undefined ? -1 : rows.indexOf(visible[0]);
+    if (wanted < 0 || first < 0) return;
+    const step = wanted > first ? 1 : -1;
+    const page = itemsFit.page + step;
+    if (page < 1 || page > itemsFit.pages) {
+      focusedSeq.current = focusRequest.seq;
+      return;
+    }
+    itemsFit.setPage(page);
+  });
   const serialRecords = useOqcSerialRecords(requestId, true).data ?? [];
   if (request === undefined || views === null) {
     return <p className="field-note">{pop.detail.loading}</p>;
@@ -760,12 +814,18 @@ export const PopShipmentDetail = ({
             ) : undefined
           }
         >
+          {form.measurements.xrfPartCount === 0 ? null : (
+            <PuNote>{tXrf.onWeb(form.measurements.xrfPartCount)}</PuNote>
+          )}
           {seg === 'items' ? (
             <PopMeasurements
               form={form.measurements}
               locked={form.save.isSaving}
               page={itemsFit.items}
               fitRef={itemsFit.fitRef}
+              padKey={form.padKey}
+              onPadPick={form.pickPad}
+              onPadEnter={form.goNextPad}
             />
           ) : (
             <div className="pop-oqc-entry">
@@ -896,6 +956,9 @@ const useFitPage = <T,>(list: readonly T[], table: boolean, resetKey: unknown) =
   return {
     fitRef: fit.fitRef,
     items: fit.items,
+    page: fit.page,
+    pages: fit.pages,
+    setPage: fit.setPage,
     pager: (label: string) => (
       <PuPager
         total={fit.total}
@@ -1032,16 +1095,29 @@ const PopMeasurements = ({
   locked,
   page,
   fitRef,
+  padKey,
+  onPadPick,
+  onPadEnter,
 }: {
   form: ShipmentMeasurements;
   locked: boolean;
   page: ShipmentMeasurements['rows'];
   fitRef: PuFitRef;
+  padKey: string | null;
+  onPadPick: (key: string) => void;
+  onPadEnter: (key: string) => void;
 }) => {
   if (form.rows.length > 0) {
     return (
       <div ref={fitRef} className="pu-fit pop-oqc-items">
-        <ShipmentMeasurementSection form={form} locked={locked} visibleRows={page} />
+        <ShipmentMeasurementSection
+          form={form}
+          locked={locked}
+          visibleRows={page}
+          targetKey={padKey}
+          onValueFocus={onPadPick}
+          onValueEnter={onPadEnter}
+        />
       </div>
     );
   }

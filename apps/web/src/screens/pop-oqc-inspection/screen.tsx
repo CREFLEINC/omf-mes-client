@@ -15,6 +15,7 @@ import {
   PuScreen,
   PuSection,
   PuSeg,
+  PuStack,
   PuCount,
   applyKeypadKey,
   pageOf,
@@ -55,6 +56,14 @@ import {
   judgmentTone,
   usePopJudgment,
 } from './judgment';
+import {
+  PopLotOqcBar,
+  PopLotOqcConfirm,
+  PopLotOqcDetail,
+  PopLotScan,
+  usePopLotOqc,
+} from './lot-oqc';
+import { PopOqcPad } from './pad';
 import { isUnjudgeable, PopQueueList } from './queue-list';
 import { PopRequestBand } from './request-summary';
 import { PopSerialDialog, PopSerialSummary } from './serial-step';
@@ -78,6 +87,13 @@ export const PopOqcInspectionScreen = () => {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [folded, setFolded] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
+  const lot = usePopLotOqc({
+    workerNo,
+    onScan: () => {
+      setSelectedId(null);
+    },
+    onOpenRequest: setSelectedId,
+  });
   const pageSize = useFitCount(listRef, { fallback: 5 });
 
   const [view, setView] = useState<'pending' | 'done'>('pending');
@@ -583,74 +599,107 @@ export const PopOqcInspectionScreen = () => {
     </PuActionBar>
   );
 
+  const lotMode = lot.active && selectedId === null;
+  const formPad = lotMode
+    ? lot.open
+      ? { target: lot.padTarget, disabled: lot.busy, onEnter: lot.padEnter }
+      : null
+    : isNewFlow && shipmentForm.padOpen
+      ? {
+          target: shipmentForm.padTarget,
+          disabled: shipmentForm.save.isSaving,
+          onEnter: () => {
+            shipmentForm.goNextPad(shipmentForm.padKey);
+          },
+        }
+      : null;
+
   return (
     <PuScreen
       className="oqc-u"
-      actionBar={isNewFlow ? <PopShipmentBar form={shipmentForm} /> : actionBar}
+      actionBar={
+        lotMode ? (
+          <PopLotOqcBar form={lot} />
+        ) : isNewFlow ? (
+          <PopShipmentBar form={shipmentForm} />
+        ) : (
+          actionBar
+        )
+      }
     >
-      <PuCols variant={showKeypad ? 'lk' : 'list'}>
-        <PuSection
-          className="oqc-list-card"
-          head={
-            <PuSeg
-              label={t.queue.viewLabel}
-              value={view}
-              onChange={(key) => {
-                if (view === key || save.isSaving) return;
+      <PuCols variant={showKeypad || formPad !== null ? 'lk' : 'list'}>
+        <PuStack className="oqc-left">
+          <PopLotScan form={lot} disabled={save.isSaving} />
+          <PuSection
+            className="oqc-list-card"
+            head={
+              <PuSeg
+                label={t.queue.viewLabel}
+                value={view}
+                onChange={(key) => {
+                  if (view === key || save.isSaving || lot.busy) return;
+                  setSelectedId(null);
+                  setPage(1);
+                  setView(key);
+                }}
+                options={[
+                  {
+                    value: 'pending',
+                    label: (
+                      <>
+                        {t.queue.heading} <PuCount>{viewCount.pending}</PuCount>
+                      </>
+                    ),
+                  },
+                  {
+                    value: 'done',
+                    label: (
+                      <>
+                        {t.queue.doneHeading} <PuCount>{viewCount.done}</PuCount>
+                      </>
+                    ),
+                  },
+                ]}
+              />
+            }
+            fold={{ label: t.queue.listName, folded, onChange: setFolded }}
+            split
+          >
+            {rows.length === 0 ? (
+              listEmpty
+            ) : (
+              <PopQueueList
+                rows={rows}
+                selectedId={selectedId}
+                listRef={listRef}
+                uomOf={uoms.codeOf}
+                onSelect={(id) => {
+                  if (save.isSaving || lot.busy) return;
+                  lot.close();
+                  setSelectedId((current) => (current === id ? null : id));
+                }}
+              />
+            )}
+            <PuPager
+              total={listPager.total}
+              page={view === 'pending' ? pendingPage.page : page}
+              pages={listPager.pages}
+              label={t.queue.pageNav}
+              onPage={(next) => {
+                if (save.isSaving) return;
                 setSelectedId(null);
-                setPage(1);
-                setView(key);
-              }}
-              options={[
-                {
-                  value: 'pending',
-                  label: (
-                    <>
-                      {t.queue.heading} <PuCount>{viewCount.pending}</PuCount>
-                    </>
-                  ),
-                },
-                {
-                  value: 'done',
-                  label: (
-                    <>
-                      {t.queue.doneHeading} <PuCount>{viewCount.done}</PuCount>
-                    </>
-                  ),
-                },
-              ]}
-            />
-          }
-          fold={{ label: t.queue.listName, folded, onChange: setFolded }}
-          split
-        >
-          {rows.length === 0 ? (
-            listEmpty
-          ) : (
-            <PopQueueList
-              rows={rows}
-              selectedId={selectedId}
-              listRef={listRef}
-              uomOf={uoms.codeOf}
-              onSelect={(id) => {
-                if (!save.isSaving) setSelectedId((current) => (current === id ? null : id));
+                setPage(next);
               }}
             />
-          )}
-          <PuPager
-            total={listPager.total}
-            page={view === 'pending' ? pendingPage.page : page}
-            pages={listPager.pages}
-            label={t.queue.pageNav}
-            onPage={(next) => {
-              if (save.isSaving) return;
-              setSelectedId(null);
-              setPage(next);
-            }}
-          />
-        </PuSection>
+          </PuSection>
+        </PuStack>
 
-        {isNewFlow ? (
+        {lotMode ? (
+          <PuSection title={messages.popLotOqc.title} className="oqc-work oqc-lot-work">
+            <PopWorkerMissingBanner workerNo={workerNo} />
+            <PopLotOqcDetail form={lot} />
+          </PuSection>
+        ) : isNewFlow ? (
           <PuSection label={t.detail.bandLabel} className="oqc-work">
             <PopWorkerMissingBanner workerNo={workerNo} />
             <PopShipmentDetail form={shipmentForm} uomCode={uomCode} />
@@ -671,6 +720,14 @@ export const PopOqcInspectionScreen = () => {
           </PuSection>
         )}
 
+        {formPad !== null && (
+          <PopOqcPad
+            target={formPad.target}
+            disabled={formPad.disabled}
+            onEnter={formPad.onEnter}
+          />
+        )}
+
         {showKeypad && (
           <PuSection title={t.result.keypadTitle}>
             <PuKeypad
@@ -689,6 +746,8 @@ export const PopOqcInspectionScreen = () => {
           </PuSection>
         )}
       </PuCols>
+
+      {lotMode && <PopLotOqcConfirm form={lot} />}
 
       {!isNewFlow && serialOpen && selectedId !== null && detail.data !== undefined && (
         <PopSerialDialog

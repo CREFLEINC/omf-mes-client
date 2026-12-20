@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { PlanViewLauncher } from '../iqc-inspection/plan-view-launcher';
 import type { PlanVersionView } from '../pqc-inspection/queries';
@@ -50,6 +51,7 @@ export const WebSummary = ({ detail, planVersion, uomCode }: WebSummaryProps) =>
     { key: 'type', label: t.inspectionType, value: t.inspectionTypeName },
     { key: 'item', label: t.itemCode, value: itemCode ?? empty, code: true },
     { key: 'itemName', label: t.itemName, value: itemName ?? empty, size: 'wide' },
+    itemSpecCell({ itemId: detail.itemId }),
     { key: 'qty', label: t.targetQty, value: targetQty },
     { key: 'lot', label: t.lot, value: lotValue },
     {

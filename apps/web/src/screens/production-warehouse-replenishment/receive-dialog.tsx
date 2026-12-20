@@ -2,6 +2,7 @@ import { AlertBanner, Button, Checkbox, Dialog, TextField, useToast } from '@cre
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
+import { ItemSpec } from '../../patterns/item-spec';
 import { SaveErrorBanner } from '../../patterns/master';
 import { plantToday } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
@@ -171,6 +172,7 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
               <tr>
                 <th scope="col">{tr.columns.itemCode}</th>
                 <th scope="col">{tr.columns.itemName}</th>
+                <th scope="col">{messages.common.itemSpec}</th>
                 <th scope="col">{tr.columns.lot}</th>
                 <th scope="col" className="is-number">
                   {tr.columns.issued}
@@ -208,6 +210,9 @@ export const ReceiveDialog = ({ arrival, onClose, onStale }: ReceiveDialogProps)
                   <tr>
                     <td className="replenishment-code">{line.itemCode}</td>
                     <td className="is-wrap">{line.itemName}</td>
+                    <td className="is-wrap">
+                      <ItemSpec of={{ itemId: line.itemId }} />
+                    </td>
                     <td className="replenishment-code">{line.lotNo}</td>
                     <td data-align="center">{qtyWithUom(line.issueQty, line.uomCode)}</td>
                     <td>

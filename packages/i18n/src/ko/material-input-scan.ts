@@ -98,6 +98,7 @@ export const materialInputScan = {
           : `소수점 아래 ${String(scale)}자리까지 입력해 주세요.`,
     },
     keypadSubmit: '투입 등록',
+    toWorkOrders: '작업지시',
     summaryWaiting: (count: number): string => `투입 대기 ${String(count)}건`,
     summaryDone: (count: number): string => `투입 완료 ${String(count)}건`,
     completeMark: '투입 완료',
@@ -135,6 +136,11 @@ export const materialInputScan = {
     retry: '투입 권한 다시 조회',
     goToProductionResult: '생산 작업으로',
     failed: '투입을 등록하지 못했습니다.',
+  },
+
+  inputOnly: {
+    title: '자재 투입 완료',
+    body: '이 단말은 자재 투입 스캔만 합니다. 실적 입력은 실적 입력 단말에서 합니다.',
   },
 
   inputScanOff: {
@@ -210,7 +216,21 @@ export const materialInputScan = {
     issuedAt: (at: string): string => `출고 ${at}`,
     remaining: (qtyWithUnit: string): string => `잔량 ${qtyWithUnit}`,
     note: '목록의 LOT을 스캔해 투입해 주세요. 이 작업지시로 출고되지 않은 LOT은 투입할 수 없습니다.',
-    emptyTitle: '모든 자재 투입이 완료되었습니다.',
+    emptyTitle: '출고 자재 투입이 완료되었습니다.',
+    waitingCount: (count: number): string => `출고 대기 ${String(count)}건`,
+    waitingStatus: { WAITING: '출고 대기', REGISTERED: '피킹 중' },
+    waitingWorkDate: (date: string): string => `출고일 ${date}`,
+    waitingRemaining: (qtyWithUnit: string): string => `남은 출고 ${qtyWithUnit}`,
+    waitingNote: '창고에서 출고되면 LOT을 스캔해 투입할 수 있습니다.',
     loadFailed: '출고된 LOT 을 불러오지 못했습니다.',
+  },
+  groups: {
+    lotCount: (count: number): string => `LOT ${String(count)}개`,
+    toggle: (item: string, count: number): string => `${item} LOT ${String(count)}개`,
+    mixedUnit: '단위 섞임',
+    itemLabel: '품목',
+    lotsLabel: 'LOT',
+    issuedAtLabel: '출고일시',
+    remainingLabel: '잔량',
   },
 } as const;

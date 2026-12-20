@@ -304,16 +304,15 @@ export const StockTransferScreen = () => {
     },
   });
 
-  const locationField = useScanField({
+  const arriveField = useScanField({
     onScan: (value) => {
-      setScannedLocation(value.trim());
-    },
-  });
+      if (leftToCheck > 0) {
+        setNotInTransfer(false);
+        setArrivalLot(value.trim());
+        return;
+      }
 
-  const arriveLotField = useScanField({
-    onScan: (value) => {
-      setNotInTransfer(false);
-      setArrivalLot(value.trim());
+      setScannedLocation(value.trim());
     },
   });
 
@@ -630,39 +629,36 @@ export const StockTransferScreen = () => {
         {toZones.isError ? (
           <FailureBanner variant="error" title={failureText(toZones.error, t.to.loadFailed)} />
         ) : null}
-        {leftToCheck > 0 ? (
+        {leftToCheck > 0 || divided ? (
           <ScanZone
-            field={arriveLotField}
-            label={t.arrive.scanLabel}
-            prompt={t.arrive.scanPrompt}
+            field={arriveField}
+            label={leftToCheck > 0 ? t.arrive.scanLabel : t.to.arrivedScanLabel}
+            prompt={leftToCheck > 0 ? t.arrive.scanPrompt : t.to.scanPlaceholder}
             error={
-              arrivalLot !== null && arrivalFound.data === null
-                ? t.scan.unknown
-                : notInTransfer
-                  ? t.arrive.notInTransfer
-                  : undefined
+              leftToCheck > 0
+                ? arrivalLot !== null && arrivalFound.data === null
+                  ? t.scan.unknown
+                  : notInTransfer
+                    ? t.arrive.notInTransfer
+                    : undefined
+                : scannedLocation !== null && destination.data === null
+                  ? t.to.notFound(scannedLocation)
+                  : wrongArrival
+                    ? t.to.otherWarehouse(warehouseNameOf(shipped.transfer.toWarehouseId) ?? '')
+                    : undefined
             }
-            tools={manualTool(arriveLotField, t.scan.manualLabel, t.scan.manualSubmit)}
+            tools={
+              leftToCheck > 0
+                ? manualTool(arriveField, t.scan.manualLabel, t.scan.manualSubmit)
+                : manualTool(arriveField, t.to.manualLabel, t.to.manualSubmit)
+            }
             standby
           />
         ) : null}
         {leftToCheck > 0 ? (
           <p className="stock-transfer__note">{t.arrive.needAll(leftToCheck)}</p>
-        ) : divided ? (
-          <ScanZone
-            field={locationField}
-            label={t.to.arrivedScanLabel}
-            prompt={t.to.scanPlaceholder}
-            error={
-              scannedLocation !== null && destination.data === null
-                ? t.to.notFound(scannedLocation)
-                : wrongArrival
-                  ? t.to.otherWarehouse(warehouseNameOf(shipped.transfer.toWarehouseId) ?? '')
-                  : undefined
-            }
-            tools={manualTool(locationField, t.to.manualLabel, t.to.manualSubmit)}
-            standby
-          />
+        ) : divided && arriveLocation === null ? (
+          <p className="stock-transfer__note">{t.arrive.needLocation}</p>
         ) : null}
         {scannedLocation !== null && destination.isPending ? (
           <p role="status">{t.to.loading}</p>

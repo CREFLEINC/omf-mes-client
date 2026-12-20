@@ -226,6 +226,7 @@ export const toWorkOrderCloseCandidateRows = (
       workOrderId: candidate.workOrderId,
       workOrderNo: candidate.workOrderNo,
       plannedStartLabel: formatPlantDateTime(candidate.plannedStartAt) ?? '',
+      itemId: candidate.itemId,
       itemLabel,
       statusLabel: statusLabel(candidate.statusCode),
       ...(candidate.statusCode !== 'CLOSED'

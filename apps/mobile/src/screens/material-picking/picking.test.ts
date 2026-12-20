@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   SOURCE_DOCUMENT_TYPE,
+  unissuedQtyAt,
+  scanTargetOf,
+  matchesScannedItem,
   bagSplitOf,
   packageNotesOf,
   pickedQtyOf,
@@ -14,6 +17,7 @@ import {
   isOutOfSequence,
   isOfOrder,
   issuableQtyOf,
+  issuedTotalsOf,
   isScannedLotOf,
   lineProblemOf,
   qtyProblemOf,
@@ -26,6 +30,8 @@ import {
   type PickingLine,
   type PickingOrder,
 } from './picking';
+
+import { issuedQtyByLine } from './issued-record';
 
 const LOT_NO = '0001234500000012002607310001230007';
 
@@ -197,6 +203,7 @@ describe('보낼 것', () => {
     expect(draft.path).toBe('/logistics/picking-orders/7/lines/41:pick');
     expect(draft.body).toEqual({
       pickedQty: 120,
+      expectedPickedQty: 0,
       lotId: 4,
       businessDate: '2026-09-02',
       occurredAt: now.toISOString(),
@@ -549,4 +556,137 @@ describe('소포장 안내', () => {
       packageNotesOf({ plannedQty: 300, requiredQty: 300, packageQty: 100 }, 100, 'EA', format),
     ).toHaveLength(1);
   });
+});
+
+// 동일 스냅샷에서 만드는 요청과 서버 기출고량 도입 전후의 차이를 검증한다.
+describe('다중 PDA 출고 위험 재현', () => {
+  const now = new Date('2026-12-19T01:00:00Z');
+
+  it('같은 초기 라인을 본 두 PDA는 각자의 누적값과 동일한 계산 기준을 전송한다', () => {
+    const initial = line();
+    const a = toPickDraft(order(), initial, '30', 'a', now, '100001', 0);
+    const b = toPickDraft(order(), initial, '20', 'b', now, '100002', 0);
+
+    expect(a.body).toMatchObject({ pickedQty: 30, expectedPickedQty: 0 });
+    expect(b.body).toMatchObject({ pickedQty: 20, expectedPickedQty: 0 });
+    expect(a.path).toBe(b.path);
+    expect(a.idempotencyKey).not.toBe(b.idempotencyKey);
+    // 서버는 expectedPickedQty를 잠금 안에서 대조해 뒤 요청을 거절한다.
+    expect((b.body as { pickedQty: number }).pickedQty).toBeLessThan(
+      (a.body as { pickedQty: number }).pickedQty,
+    );
+  });
+
+  it('서버 기출고량 없는 이전 API는 기기 로컬 이력에 따라 요청 수량이 달라진다', () => {
+    const picked = line({ pickedQty: 50 });
+    const localA = issuedQtyByLine(
+      [
+        {
+          idempotencyKey: 'previous',
+          pickingOrderId: 7,
+          lines: [
+            {
+              pickingLineId: 41,
+              itemId: 31,
+              lotId: 4,
+              sourceLocationId: 21,
+              uomId: 9,
+              issueQty: 30,
+            },
+          ],
+        },
+      ],
+      7,
+      () => false,
+    );
+    const localB = issuedQtyByLine([], 7, () => false);
+    const a = toIssueDraft(order(), [picked], [], 'PRODUCTION', 'a', now, '100001', localA);
+    const b = toIssueDraft(order(), [picked], [], 'PRODUCTION', 'b', now, '100002', localB);
+
+    expect(a.body).toMatchObject({ lines: [{ issueQty: 20 }] });
+    expect(b.body).toMatchObject({ lines: [{ issueQty: 50 }] });
+  });
+
+  it('동일 스냅샷에서 동시 확정하면 별도 키로 동일한 출고 수량을 요청한다', () => {
+    const picked = line({ pickedQty: 30 });
+    const a = toIssueDraft(order(), [picked], [], 'PRODUCTION', 'a', now, '100001');
+    const b = toIssueDraft(order(), [picked], [], 'PRODUCTION', 'b', now, '100002');
+
+    expect(a.body).toEqual(b.body);
+    expect(a.idempotencyKey).not.toBe(b.idempotencyKey);
+  });
+});
+
+describe('서버 기출고량으로 PDA 간 이어서 출고', () => {
+  it('로컬 이력이 없어도 서버의 기출고를 차감한다', () => {
+    const picked = line({ pickedQty: 50, issuedQty: 30 });
+    const totals = issuedTotalsOf([picked], new Map(), [], 7);
+    expect(issuableQtyOf(picked, [], totals)).toBe(20);
+  });
+  it('서버 반영 수량과 로컬 이력을 중복 차감하지 않고 전송 대기분만 더한다', () => {
+    const picked = line({ pickedQty: 70, issuedQty: 30 });
+    const pending = toIssueDraft(
+      order(),
+      [picked],
+      [],
+      'PRODUCTION',
+      'a',
+      new Date(),
+      '100001',
+      new Map([[41, 50]]),
+    );
+    const totals = issuedTotalsOf([picked], new Map([[41, 50]]), [pending], 7);
+    expect(totals.get(41)).toBe(50);
+    expect(issuableQtyOf(picked, [], totals)).toBe(20);
+  });
+});
+
+describe('resolved alternative LOT', () => {
+  const target = { lotId: 99, lotNo: 'B', itemId: line().itemId, uomId: line().uomId };
+  it('sends scanned LOT with cumulative quantity and persists the split barrier', () => {
+    const draft = toPickDraft(
+      order(),
+      line({ pickedQty: 4 }),
+      '3',
+      'batch',
+      new Date(),
+      'worker',
+      4,
+      target,
+    );
+    expect(draft.body).toMatchObject({ lotId: 99, pickedQty: 7, expectedPickedQty: 4 });
+    expect(draft.requiresLineResolution).toBe(true);
+  });
+  it('rejects different items and units', () => {
+    expect(matchesScannedItem(line(), { ...target, itemId: -1 })).toBe(false);
+    expect(matchesScannedItem(line(), { ...target, uomId: -1 })).toBe(false);
+  });
+  it('does not choose arbitrarily among multiple eligible lines', () => {
+    const lot = target as Parameters<typeof scanTargetOf>[1];
+    expect(scanTargetOf([line(), line({ pickingLineId: 42 })], lot, null)).toBeNull();
+    expect(scanTargetOf([line(), line({ pickingLineId: 42 })], lot, 42)?.pickingLineId).toBe(42);
+  });
+});
+
+it('subtracts unissued picks only at the resolved stock location', () => {
+  const lines = [
+    line({ lotId: 5, locationId: 21, pickedQty: 4 }),
+    line({ pickingLineId: 42, lotId: 5, locationId: 22, pickedQty: 8 }),
+  ];
+  expect(unissuedQtyAt(lines, 5, 21, [], new Map())).toBe(4);
+  expect(unissuedQtyAt(lines, 5, 22, [], new Map([[42, 3]]))).toBe(5);
+});
+
+it('does not attribute an unresolved split quantity to its source LOT', () => {
+  const draft = toPickDraft(
+    order(),
+    line({ pickedQty: 4 }),
+    '3',
+    'batch',
+    new Date(),
+    'worker',
+    4,
+    { lotId: 99, lotNo: 'B' },
+  );
+  expect(queuedPicksOf([draft], order().pickingOrderId)).toEqual([]);
 });

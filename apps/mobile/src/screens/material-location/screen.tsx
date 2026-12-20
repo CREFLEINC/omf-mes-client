@@ -76,15 +76,22 @@ const byWarehouse = (
 const placeTextOf = (
   balance: InventoryBalance,
   names: ReferenceNames,
-): { main: string; sub: string | null } => {
+): { main: string; sub: string | null; named: boolean } => {
   const place =
     balance.locationCode === null || balance.locationCode === undefined
       ? { main: referenceLabel(names.location(balance.locationId)), sub: null }
-      : placeOf(balance.locationCode, balance.locationName);
+      : placeOf({
+          locationCode: balance.locationCode,
+          locationName: balance.locationName,
+          aliasName: balance.locationAliasName,
+        });
+  const code = place.sub === null ? null : `(${place.sub})`;
+  const sub =
+    balance.lotId === null || balance.lotId === undefined
+      ? [code, t.lot.noLot].filter((each) => each !== null).join(' ')
+      : code;
 
-  return balance.lotId === null || balance.lotId === undefined
-    ? { main: place.main, sub: [place.sub, t.lot.noLot].filter((each) => each !== null).join(' ') }
-    : place;
+  return { main: place.main, sub, named: place.sub !== null };
 };
 
 const LocationTable = ({
@@ -133,9 +140,9 @@ const LocationTable = ({
                       <div className="material-location__place-line">
                         <FitName
                           className={
-                            place.sub === null || place.sub === t.lot.noLot
-                              ? 'material-location__place-main'
-                              : 'material-location__place-main material-location__place-main--name'
+                            place.named
+                              ? 'material-location__place-main material-location__place-main--name'
+                              : 'material-location__place-main'
                           }
                           text={place.main}
                           min={11}
@@ -318,7 +325,7 @@ export const MaterialLocationScreen = () => {
             <p className="material-location__lot">
               <Icon name="qr_code_2" size={16} />
               <span className="material-location__hidden">{t.head.lotNo}</span>
-              <FitName text={found.lotNo} min={9} lines={1} whole plain />
+              <FitName lotNo={found.lotNo} text={found.lotNo} min={9} lines={1} whole plain />
             </p>
           </TaskHeader>
           {lifecycleNotice === null ? null : (

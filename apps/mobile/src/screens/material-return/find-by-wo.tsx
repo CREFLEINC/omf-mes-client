@@ -175,7 +175,7 @@ export const FindByWorkOrder = ({
                       </span>
                     ) : null}
                   </span>
-                  <span className="mreturn__lotno">{lot.lotNo}</span>
+                  <span data-full-lot={lot.lotNo} className="mreturn__lotno">{lot.lotNo}</span>
                   <span className="mreturn__sub">
                     {`${t.findByWo.lotTable.issued} ${plantShortDateTime(lot.issuedAt)} · ${qtyText(lot.issueQty, lot.uom.uomCode)}`}
                   </span>

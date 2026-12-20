@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueries } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { ItemSpec } from '../../patterns/item-spec';
 import { runRequest } from '../../patterns/request';
 import { splitCodeName } from '../../patterns/split-code-name';
 
@@ -110,6 +111,7 @@ export const PlannedStockDialog = ({
             <tr>
               <th scope="col">{t.override.columns.itemCode}</th>
               <th scope="col">{t.override.columns.itemName}</th>
+              <th scope="col">{messages.common.itemSpec}</th>
               <th scope="col">{t.override.columns.warehouse}</th>
               <th scope="col">{t.override.columns.requested}</th>
               <th scope="col">{t.override.columns.free}</th>
@@ -122,6 +124,9 @@ export const PlannedStockDialog = ({
               <tr key={`${String(detail.itemId)}-${String(detail.sourceWarehouseId ?? 0)}`}>
                 <td>{codeNameOf(detail.itemId).code}</td>
                 <td>{codeNameOf(detail.itemId).name}</td>
+                <td>
+                  <ItemSpec of={{ itemId: detail.itemId }} />
+                </td>
                 <td>
                   {detail.noStockedWarehouse === true
                     ? t.override.noStockedRow

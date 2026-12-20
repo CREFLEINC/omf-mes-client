@@ -74,10 +74,6 @@
   max-width: 280px;
 }
 
-.ll-table .pu-table td.ll-alias {
-  color: var(--pu-text-2);
-}
-
 .ll-table .ll-box.ll-box {
   display: inline-flex;
   min-width: 0;
@@ -109,4 +105,24 @@
 .ll-reissue {
   display: grid;
   gap: 12px;
+}
+
+.ll-table .pu-table tbody tr.ll-just-printed td {
+  background: var(--pu-ok-bg);
+}
+
+.ll-table .pu-table tbody tr.ll-just-failed td {
+  background: var(--pu-bad-bg);
+}
+
+.ll-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ll-count-value {
+  min-width: 2ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }

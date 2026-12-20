@@ -5,6 +5,7 @@ import { expect } from 'vitest';
 
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
 import { WORK_ORDER_PROGRESS_PATH } from './filters';
+import type { Session } from '../../patterns/session';
 import { WorkOrderProgressScreen } from './screen';
 
 export const NOW = new Date('2026-07-15T09:00:00+09:00');
@@ -26,6 +27,8 @@ export interface StubOptions {
   total?: number;
   listStatus?: number;
   summary?: Record<string, unknown>;
+  session?: Session;
+  masters?: Record<string, Record<string, unknown>[]>;
 }
 
 const stub = (options: StubOptions = {}): { urls: string[]; fetch: StubFetch } => {
@@ -61,7 +64,13 @@ const stub = (options: StubOptions = {}): { urls: string[]; fetch: StubFetch } =
 
     if (url.pathname === '/mdm/items/5001') {
       return jsonResponse({
-        item: { itemId: 5001, itemCode: 'SYN-ITEM-0001', itemName: '합성 품목', isActive: true },
+        item: {
+          itemId: 5001,
+          itemCode: 'SYN-ITEM-0001',
+          itemName: '합성 품목',
+          isActive: true,
+          erpSpec: 'SYN-MODEL EU,BLACK',
+        },
         editability: {},
       });
     }
@@ -76,7 +85,9 @@ const stub = (options: StubOptions = {}): { urls: string[]; fetch: StubFetch } =
         isActive: true,
       },
     };
-    const items = named[url.pathname] === undefined ? [] : [named[url.pathname]];
+    const items =
+      options.masters?.[url.pathname] ??
+      (named[url.pathname] === undefined ? [] : [named[url.pathname]]);
 
     return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
   };
@@ -96,7 +107,7 @@ export const renderScreen = (options: StubOptions & { route?: string } = {}) => 
     </>,
     {
       withSessionProvider: true,
-      session: null,
+      session: options.session ?? null,
       fetch: stubbed.fetch,
       route: route ?? WORK_ORDER_PROGRESS_PATH,
     },

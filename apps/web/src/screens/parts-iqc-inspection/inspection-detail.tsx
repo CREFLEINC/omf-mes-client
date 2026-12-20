@@ -1,3 +1,4 @@
+import { PlanUpdateNotice } from './plan-update-notice';
 import {
   AlertBanner,
   Button,
@@ -32,6 +33,7 @@ import { FitLine } from '../../patterns/fit-line';
 import { InfoTip } from '../../patterns/info-tip';
 import { formatQty } from '../../patterns/package-qty';
 import { InspectionGuideNotice } from '../../patterns/inspection-guide';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { SaveErrorBanner } from '../../patterns/master';
 import { FieldLabel } from '../iqc-inspection/field-label';
 import {
@@ -84,6 +86,7 @@ import {
   startHistory,
   stepTarget,
   withValue,
+  withMeasurementEdits,
   type FormSnapshot,
   type PartsIqcForm,
 } from './form-state';
@@ -109,6 +112,17 @@ import {
   useSubmitInspection,
   type SubmitVariables,
 } from './queries';
+import {
+  hasInvalidXrf,
+  withXrfJudgment,
+  xrfExceededPartCount,
+  xrfJudgmentOf,
+  xrfMeasurementsOf,
+  xrfPartOf,
+  xrfSummaryOf,
+} from './xrf';
+import { useXrfReports } from './xrf-report';
+import { XrfSection } from './xrf-section';
 
 type ItemSpec = components['schemas']['InspectionItemSpec'];
 type DefectCode = {
@@ -159,6 +173,8 @@ export const InspectionDetail = ({
   const drawings = useDrawings(versionId);
   const [skippedPlanOpen, setSkippedPlanOpen] = useState(false);
   const [inboundPlanOpen, setInboundPlanOpen] = useState(false);
+  const [formDirty, setFormDirty] = useState(false);
+  useEffect(() => setFormDirty(false), [inspectionRequestId]);
   const inbound = useInboundInfo(inspectionRequestId);
   const defectCodes = useDefectCodes(true);
   const items = useItemNames([detail.data?.itemId]);
@@ -225,7 +241,7 @@ export const InspectionDetail = ({
     }
     return (
       <InspectionForm
-        key={formKey}
+        key={`${formKey}/${String(versionId)}`}
         request={detail.data}
         version={version.data ?? null}
         specs={sortedSpecs()}
@@ -245,7 +261,10 @@ export const InspectionDetail = ({
         inspector={session?.worker ?? null}
         appUserId={session?.userId ?? null}
         draft={draft}
-        onDirtyChange={formDirtyChange}
+        onDirtyChange={(dirty) => {
+          setFormDirty(dirty);
+          formDirtyChange(dirty);
+        }}
         drawer={drawer}
         oa={oaOf(detail.data)}
       />
@@ -263,6 +282,11 @@ export const InspectionDetail = ({
     );
     return (
       <>
+        <PlanUpdateNotice
+          requestId={inspectionRequestId}
+          dirty={formDirty}
+          enabled={['REQUESTED', 'IN_PROGRESS'].includes(detail.data.statusCode)}
+        />
         <InboundDetail
           inspectionRequestId={inspectionRequestId}
           itemParts={items.partsOf(detail.data.itemId)}
@@ -424,6 +448,8 @@ interface FormProps {
       booleanValue?: boolean | null;
       textValue?: string | null;
       judgmentCode?: string | null;
+      measuredAt?: string | null;
+      xrf?: components['schemas']['XrfReading'] | null;
     }[];
   } | null;
   onDirtyChange: (dirty: boolean) => void;
@@ -454,6 +480,8 @@ const InspectionForm = (props: FormProps) => {
   const judgmentAcceptance = aqlPlan?.acceptanceNumber ?? versionAcceptance;
   const dimensions = specs.filter((s) => kindOf(s) === 'dimension');
   const checkItems = specs.filter((s) => kindOf(s) === 'check');
+  const xrfParts = specs.filter((s) => kindOf(s) === 'xrf').map(xrfPartOf);
+  const xrfReports = useXrfReports(draft?.inspectionResultId ?? null);
   const planSampleQty = sampleQtyOf(
     request.targetQty,
     version === null
@@ -567,11 +595,15 @@ const InspectionForm = (props: FormProps) => {
     } else {
       props.drawer.onSaved();
     }
-  });
+  }, xrfReports.resolveAttachments);
 
   const input = judgmentInputOf(form);
   const { inspectedQty, dimensions: dimensionResults } = input;
-  const suggested = noPlan ? null : suggestedJudgmentOf(input);
+  const xrfSummary = xrfSummaryOf(xrfParts, form.xrf);
+  const xrfJudgment = xrfJudgmentOf(xrfSummary);
+  const suggested = noPlan
+    ? null
+    : withXrfJudgment(suggestedJudgmentOf(input), xrfJudgment, inspectedQty);
   const rejectedQty = rejectedQtyOf(input);
   const manualUnjudged = dimensions.filter(
     (item) =>
@@ -602,7 +634,7 @@ const InspectionForm = (props: FormProps) => {
     rejectedQty,
     judgmentAcceptance,
     heldQtyOf(overall),
-    aqlPlan !== null && dimensionRejectedForServer,
+    (aqlPlan !== null && dimensionRejectedForServer) || xrfJudgment === 'REJECTED',
   );
   const defectsMissing =
     aqlPlan !== null &&
@@ -614,13 +646,16 @@ const InspectionForm = (props: FormProps) => {
   const sampleN =
     aqlPlan === null ? planSampleQty : Math.max(0, ...dimensions.map((d) => d.measurementCount));
 
-  const measurementsOf = (): SubmitVariables['measurements'] =>
-    sharedMeasurementsOf(
+  const measurementsOf = (): SubmitVariables['measurements'] => [
+    ...sharedMeasurementsOf(
       form,
       { dimensions, checkItems },
       toOffset(form.inspectedAt),
       (item, judgment) => checkRowCount(judgment, defectsOf(form, item), aqlPlan !== null),
-    );
+    ),
+    ...xrfMeasurementsOf(xrfParts, form.xrf, toOffset(form.inspectedAt)),
+  ];
+  const xrfInvalid = hasInvalidXrf(form.xrf);
 
   const variablesOf = (judgment: string, qty: number): SubmitVariables => ({
     inspectionRequestId: request.inspectionRequestId,
@@ -644,6 +679,7 @@ const InspectionForm = (props: FormProps) => {
     if (inspectedQty === null || inspectedQty <= 0) return tResult.draftBlocked.inspectedQty;
     if (fourMBlocked) return tResult.fourMChange.blocked;
     if (manualUnjudged.length > 0) return messages.iqcInspection.measurements.blockedIncomplete;
+    if (xrfInvalid) return t.xrf.invalid;
     if (defectsMissing) return t.visual.defectsRequired;
     // 매칭 없는 임시 저장은 받는다(#493) — 매칭이 있는데 재검 사유가 빠진 것만 막는다.
     if (!props.drawer.ready && props.drawer.matchedLotIds.length > 0)
@@ -666,6 +702,7 @@ const InspectionForm = (props: FormProps) => {
     overall === null ||
     fourMBlocked ||
     manualUnjudged.length > 0 ||
+    xrfInvalid ||
     defectsMissing ||
     defectsIncomplete ||
     (needsReason && reason.trim() === '') ||
@@ -680,6 +717,7 @@ const InspectionForm = (props: FormProps) => {
   };
   const onSaveResult = (thenConfirm = false) => {
     if (drawerBlocked || inspectedQty === null || overall === null) return;
+    if (thenConfirm && xrfSummary.missing > 0) return;
     if (!props.drawer.validate()) return;
     draftInDrawer.current = false;
     confirmAfterSave.current = thenConfirm;
@@ -721,8 +759,12 @@ const InspectionForm = (props: FormProps) => {
   const onDrawerJudgment = props.drawer.onJudgmentChange;
   useEffect(() => onDrawerJudgment(overall), [overall, onDrawerJudgment]);
 
-  const { onDirtyChange } = props;
-  useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
+  const dirtyCallback = useRef(props.onDirtyChange);
+  dirtyCallback.current = props.onDirtyChange;
+  useEffect(() => {
+    dirtyCallback.current(dirty);
+  }, [dirty]);
+  useEffect(() => () => dirtyCallback.current(false), []);
 
   const clearForm = (): void => {
     const cleared = emptyForm(form.inspectedAt);
@@ -781,6 +823,7 @@ const InspectionForm = (props: FormProps) => {
           versionAcceptance={versionAcceptance}
           judgments={form.checks}
           disabled={submit.isSaving}
+          onPasteValues={(edits) => change(withMeasurementEdits(form, edits))}
           onChange={(itemId, index, text) => change(withValue(form, itemId, index, text))}
           onJudge={(itemId, judgment) =>
             change({ ...form, checks: { ...form.checks, [itemId]: judgment } })
@@ -913,6 +956,7 @@ const InspectionForm = (props: FormProps) => {
       size: 'wide',
       value: <FitLine text={props.itemParts?.name ?? '-'} />,
     },
+    itemSpecCell({ itemCode: props.itemParts?.code }),
     {
       key: 'plan',
       label: t.target.plan,
@@ -940,7 +984,13 @@ const InspectionForm = (props: FormProps) => {
       : []),
     ...(noPlan
       ? []
-      : [{ key: 'count', label: t.target.dimensionCount, value: String(specs.length) }]),
+      : [
+          {
+            key: 'count',
+            label: t.target.dimensionCount,
+            value: String(specs.filter((s) => kindOf(s) !== 'xrf').length),
+          },
+        ]),
     ...(props.oa !== null
       ? [
           {
@@ -1041,6 +1091,18 @@ const InspectionForm = (props: FormProps) => {
           <InspectionGuideNotice inspectionRequestId={request.inspectionRequestId} />
         </section>
 
+        {xrfParts.length > 0 && (
+          <section className="iqc-result-card" aria-label={t.xrf.heading}>
+            <XrfSection
+              parts={xrfParts}
+              form={form.xrf}
+              disabled={submit.isSaving}
+              onChange={(xrf) => change({ ...form, xrf })}
+              reports={xrfReports}
+            />
+          </section>
+        )}
+
         <section className="iqc-result-card" aria-labelledby="parts-iqc-verdict">
           <div className="iqc-result-verdict">
             <h3 id="parts-iqc-verdict" className="parts-iqc-sub-title">
@@ -1062,11 +1124,18 @@ const InspectionForm = (props: FormProps) => {
                   {t.judgment[suggested] ?? suggested}
                 </Chip>
                 <span className="parts-iqc-muted">
-                  {t.verdict.defectItems(defectItemCountOf(input))}
+                  {t.verdict.defectItems(
+                    defectItemCountOf(input) + xrfExceededPartCount(xrfParts, form.xrf),
+                  )}
                 </span>
               </span>
             )}
           </div>
+          {xrfSummary.parts > 0 && (
+            <p className="parts-iqc-muted">
+              {t.xrf.summary(xrfSummary.exceeded, xrfSummary.missing)}
+            </p>
+          )}
           {itemsPending ? (
             <p
               className="iqc-inspection-action-note attach-confirm-note"
@@ -1114,13 +1183,7 @@ const InspectionForm = (props: FormProps) => {
           disabled={history.future.length === 0 || submit.isSaving}
           onClick={() => step('redo')}
         />
-        <span className="parts-iqc-footer-gap">
-          {props.drawer.onSavedAndConfirm === undefined ? null : (
-            <span className="parts-iqc-footer-hint">
-              {messages.iqcInboundLot.drawer.submitHint}
-            </span>
-          )}
-        </span>
+        <span className="parts-iqc-footer-gap" />
         <Button variant="text" disabled={submit.isSaving} onClick={clearForm}>
           {t.footer.clear}
         </Button>
@@ -1150,7 +1213,8 @@ const InspectionForm = (props: FormProps) => {
             variant="filled"
             className="iqc-result-confirm"
             loading={busy && savingToConfirm}
-            disabled={drawerBlocked}
+            disabled={drawerBlocked || xrfSummary.missing > 0}
+            title={xrfSummary.missing > 0 ? t.xrf.confirmMissing : undefined}
             onClick={() => onSaveResult(true)}
           >
             {messages.iqcInboundLot.confirm.open}

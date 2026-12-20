@@ -105,6 +105,12 @@
   text-align: right;
 }
 
+.purge-u .purge-qty .pu-unit {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--pu-text);
+}
+
 .purge-u .purge-sub {
   font-size: 14px;
   color: var(--pu-text-3);

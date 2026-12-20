@@ -1,6 +1,7 @@
 import { EmptyState, Table, type Column } from '@crefle/web-ui';
 import { useState } from 'react';
 
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { PageNav } from '../../patterns/page-nav';
 import { messages } from '@omf-mes/i18n';
 
@@ -45,6 +46,7 @@ export const StockTable = ({ label, rows, uomLookup, qualityStatusName }: StockT
       header: t.stock.itemName,
       render: (row) => <span className="layout-stock-item-name">{row.itemName}</span>,
     },
+    itemSpecColumn((row) => ({ itemCode: row.itemCode })),
     {
       key: 'lot',
       header: t.stock.lot,

@@ -23,6 +23,7 @@ export interface ProductionPlanFact {
   remarks: string | null;
   versionNo: number | null;
   standardCycle?: { seconds: number; qty: number } | null;
+  allWorkOrdersCancelled?: boolean;
 }
 
 export interface ProductionPlanListResponse {

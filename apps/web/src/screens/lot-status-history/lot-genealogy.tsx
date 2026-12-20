@@ -6,6 +6,7 @@ import { useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { CutHint } from '../../patterns/cut-hint';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { LOT_PAGE_SIZES, type LotPageSize } from './filters';
@@ -80,6 +81,7 @@ export const ProductionLotInputs = ({
       header: t.inputs.columns.itemName,
       render: (row) => <OneLine text={row.itemName} />,
     },
+    itemSpecColumn((row) => ({ itemCode: row.itemCode })),
     {
       key: 'lot',
       header: t.inputs.columns.lot,

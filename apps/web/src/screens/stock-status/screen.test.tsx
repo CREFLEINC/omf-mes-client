@@ -381,7 +381,7 @@ describe('StockStatusScreen — 창고를 고르기 전', () => {
 });
 
 describe('StockStatusScreen — 품목 이름', () => {
-  it('표의 품목 이름은 응답 값이라 품목 상세를 부르지 않는다', async () => {
+  it('표의 품목 이름은 응답 값이고 품목 상세는 규격을 채우려고 품목마다 한 번만 부른다', async () => {
     const { requests } = renderScreen(
       [
         balanceRoute(),
@@ -398,9 +398,10 @@ describe('StockStatusScreen — 품목 이름', () => {
 
     expect(await screen.findByText('합성 품목 나')).toBeInTheDocument();
     expect(screen.getByText('SAMPLE-ITEM-02')).toBeInTheDocument();
-    expect(requests.filter((each) => /^\/mdm\/items\/\d+$/.test(each.url.pathname))).toHaveLength(
-      0,
-    );
+    const detailPaths = requests
+      .map((each) => each.url.pathname)
+      .filter((path) => /^\/mdm\/items\/\d+$/.test(path));
+    expect(detailPaths).toHaveLength(new Set(detailPaths).size);
   });
 
   it('참조 목록에 없는 품목도 「알 수 없음」이 아니다', async () => {
@@ -575,6 +576,76 @@ describe('StockStatusScreen — 창고를 고른 뒤', () => {
     await waitFor(() => {
       expect(currentLocation()).toBe(ROUTE);
     });
+  });
+});
+
+describe('StockStatusScreen — 위치 조건의 사용 중지된 위치', () => {
+  const INACTIVE_LOCATION = {
+    locationId: 9208,
+    locationCode: 'SAMPLE-LOC-08',
+    locationName: '합성 중지 위치',
+    isActive: false,
+  };
+  const routes = (): StubRoute[] => [
+    balanceRoute(),
+    lookupRoute(LOCATIONS_PATH, [...locationFixtures, INACTIVE_LOCATION]),
+    ...lookupRoutes(),
+  ];
+  const locationField = async (user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> => {
+    await user.click(
+      screen.getByRole('button', { name: new RegExp(`^${messages.common.filterMore.open}`) }),
+    );
+    return screen.getByLabelText(t.filterLabels.location);
+  };
+
+  it('고를 수 없다', async () => {
+    const { user } = renderScreen(routes(), WITH_WAREHOUSE);
+    await screen.findByText(ITEM_NAME);
+
+    await user.click(await locationField(user));
+
+    expect(await screen.findByRole('option', { name: /SAMPLE-LOC-01/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /SAMPLE-LOC-08/ })).toBeNull();
+  });
+
+  it('이미 적용된 조건이면 표시를 붙여 남긴다', async () => {
+    const { user } = renderScreen(routes(), `${WITH_WAREHOUSE}&loc=9208`);
+    await screen.findAllByText(ITEM_NAME);
+
+    const field = await locationField(user);
+
+    await waitFor(() => {
+      expect(field).toHaveTextContent(
+        `합성 중지 위치 (SAMPLE-LOC-08)${messages.common.reference.inactiveSuffix}`,
+      );
+    });
+  });
+
+  it('다른 창고로 바꾸면 앞 창고에 적용된 위치를 선택지에 섞지 않는다', async () => {
+    const { user } = renderScreen(
+      [
+        balanceRoute(),
+        {
+          match: (request) =>
+            isGet(request, LOCATIONS_PATH) &&
+            new URL(request.url).searchParams.get('warehouseId') === '9102',
+          respond: () =>
+            jsonResponse(
+              listBody([{ ...locationFixtures[0], locationId: 9301, locationCode: 'OTHER-LOC' }]),
+            ),
+        },
+        ...lookupRoutes(),
+      ],
+      `${WITH_WAREHOUSE}&loc=9201`,
+    );
+    await screen.findAllByText(ITEM_NAME);
+
+    await user.click(screen.getByLabelText(new RegExp(`^${t.filterLabels.warehouse}`)));
+    await user.click(await screen.findByRole('option', { name: /SAMPLE-WH-02/ }));
+    await user.click(await locationField(user));
+
+    expect(await screen.findByRole('option', { name: /OTHER-LOC/ })).toBeInTheDocument();
+    expect(screen.getAllByRole('option')).toHaveLength(2);
   });
 });
 

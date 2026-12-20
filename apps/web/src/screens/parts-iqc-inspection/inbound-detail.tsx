@@ -15,6 +15,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { DispositionBox } from '../disposition-decision/disposition-box';
 import { iqcInspectionKeys } from '../iqc-inspection/queries';
 import { formatPackage, formatQty } from '../../patterns/package-qty';
@@ -384,6 +385,7 @@ export const InboundDetail = ({
   const headCells: DetailHeadCell[] = [
     { key: 'itemCode', label: t.facts.itemCode, value: itemParts?.code ?? '-', code: true },
     { key: 'itemName', label: t.facts.itemName, value: itemParts?.name ?? '-', size: 'wide' },
+    itemSpecCell({ itemCode: itemParts?.code }),
     { key: 'supplier', label: t.facts.supplier, value: inspection.supplierName ?? '-' },
     { key: 'qty', label: t.facts.inspectedQty, value: qty(inspection.targetQty) },
     { key: 'inboundLot', label: t.facts.inboundLot, value: inboundLotNo },

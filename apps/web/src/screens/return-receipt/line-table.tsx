@@ -2,6 +2,7 @@ import { Button, type Column, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { CutHint } from '../../patterns/cut-hint';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { splitCodeName } from '../../patterns/split-code-name';
@@ -94,6 +95,7 @@ export const LineTable = ({
         );
       },
     },
+    itemSpecColumn((row) => ({ itemId: row.source.itemId })),
     {
       key: 'lotNo',
       header: t.fields.lotNo,

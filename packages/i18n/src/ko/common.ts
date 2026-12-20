@@ -10,6 +10,8 @@ export const common = {
   confirm: '확인',
   close: '닫기',
   clear: '지우기',
+  itemName: '품목명',
+  itemSpec: '규격',
   selectSearch: '검색',
   selectNoMatch: '맞는 항목이 없습니다',
   selectLoading: '불러오는 중…',

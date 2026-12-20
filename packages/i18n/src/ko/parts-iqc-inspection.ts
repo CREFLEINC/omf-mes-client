@@ -1,4 +1,17 @@
 export const partsIqcInspection = {
+  planUpdate: {
+    checkFailed: '최신 검사 기준을 확인하지 못했습니다.',
+    retry: '다시 확인',
+    title: '새 검사 기준이 있습니다',
+    versions: (current: number | null, latest: number | null) => `현재 ${current === null ? '기준 없음' : `${String(current)}판`} → 최신 ${String(latest)}판`,
+    apply: '최신 기준 적용',
+    confirmTitle: '최신 검사 기준을 적용할까요?',
+    description: '검사 항목·규격·XRF 재질 한도를 최신 유효 확정 기준으로 다시 불러옵니다.',
+    keep: '현재 기준 유지',
+    unsaved: '입력 중인 결과가 있습니다. 입력을 취소한 뒤 기준을 변경하세요.',
+    resultsExist: '저장된 검사 결과가 있어 기준을 변경할 수 없습니다.',
+    failed: '기준을 적용하지 못했습니다. 의뢰와 최신 버전을 다시 확인하세요.',
+  },
   title: 'IQC (수입검사) 조회·판정',
   breadcrumbRoot: '품질 관리',
   plant: '공장',
@@ -118,6 +131,39 @@ export const partsIqcInspection = {
     cell: (seq: number, n: number) => `항목 ${String(seq)} n${String(n)} 측정값`,
     state: { err: '규격 이탈', empty: '미입력', wait: '입력 중', done: '완료' },
     none: '검사 항목 없음',
+  },
+  xrf: {
+    heading: 'XRF 검사',
+    confirmMissing: 'XRF 원소 값을 모두 넣어야 확정합니다.',
+    onWeb: (count: number) => `XRF 항목 ${String(count)}개는 관리웹에서 입력합니다.`,
+    progress: (done: number, total: number, exceeded: number) =>
+      `${String(done)}/${String(total)} 부위 · 이탈 ${String(exceeded)}`, // ui-check-ignore: C-13 시안 확인 표기
+    note: '함량 단위는 ppm입니다. ND는 검출 한계 이하이며 합격으로 판정합니다.',
+    material: (name: string) => `재질 ${name}`,
+    sampleName: '시료명',
+    testedAt: '시험일시',
+    element: '원소',
+    content: '함량(ppm)',
+    limit: '한도',
+    judgment: '판정',
+    limitValue: (ppm: number) => `≤ ${String(ppm)}`,
+    nd: 'ND',
+    ndLabel: (part: string, element: string) => `${part} ${element} ND`,
+    cell: (part: string, element: string) => `${part} ${element} 함량`,
+    invalid: '0 이상의 숫자로 입력하세요.',
+    summary: (exceeded: number, missing: number) =>
+      `XRF 검사: 이탈 ${String(exceeded)} · 미입력 ${String(missing)}`, // ui-check-ignore: C-13 시안 확인 표기
+    report: '성적서',
+    reportUpload: '성적서 올리기',
+    reportChange: '바꾸기',
+    reportPick: (part: string) => `${part} 성적서 파일`,
+    reportRemove: (part: string) => `${part} 성적서 빼기`,
+    reportAfterDraft: '임시 저장한 뒤 올릴 수 있습니다.',
+    reportFailed: '성적서를 올리지 못했습니다. 다시 시도하세요.',
+    reportOpenFailed: '성적서를 열지 못했습니다.',
+    within: '기준 이내',
+    partValues: (part: string) => `${part} 원소 값`,
+    exceededValue: (element: string, ppm: number) => `${element} ${String(ppm)}`,
   },
 
   drawing: {

@@ -46,12 +46,12 @@ const codesOf = (error: unknown): string[] => {
   ];
 };
 
-const describePurgeError = (error: unknown): string => {
+const describePurgeError = (error: unknown, uomCode: string): string => {
   const api = toApiError(error);
   const codes = codesOf(error);
   if (codes.includes('QTY_EXCEEDED')) {
     const qty = purgeAvailableOf(error);
-    return t.errors.exceeded(qty === null ? '' : formatQty(qty));
+    return t.errors.exceeded(qty === null ? '' : `${formatQty(qty)} ${uomCode}`);
   }
   if (
     codes.includes('STATE_LOCKED') ||
@@ -68,6 +68,11 @@ const describePurgeError = (error: unknown): string => {
     return reason;
   }
   return describeError(api);
+};
+
+const sharedUomCodeOf = (rows: readonly { uomCode: string }[]): string => {
+  const codes = new Set(rows.map((row) => row.uomCode));
+  return codes.size === 1 ? (rows[0]?.uomCode ?? '') : '';
 };
 
 export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
@@ -91,6 +96,7 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
 
   const lotRows = lots.data ?? [];
   const lot = lotRows.find((row) => row.lotId === lotId) ?? null;
+  const entryUomCode = lot?.uomCode ?? sharedUomCodeOf(lotRows);
   const qty = qtyText === '' ? null : Number(qtyText);
   const isOver = lot !== null && qty !== null && qty > lot.remainingQty;
   const canSubmit =
@@ -120,7 +126,7 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
           setQtyText('');
         },
         onError: (error) => {
-          puToast(describePurgeError(error), 'bad');
+          puToast(describePurgeError(error, lot.uomCode), 'bad');
         },
       },
     );
@@ -134,7 +140,7 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
         setCancelTarget(null);
       },
       onError: (error) => {
-        puToast(describePurgeError(error), 'bad');
+        puToast(describePurgeError(error, cancelTarget.uomCode), 'bad');
         setCancelTarget(null);
       },
     });
@@ -238,7 +244,7 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
                   placeholder="0"
                   aria-invalid={isOver || undefined}
                 />
-                <span className="pu-unit">{lot?.uomCode ?? ''}</span>
+                <span className="pu-unit">{entryUomCode}</span>
               </div>
               <span className={isOver ? 'purge-err' : 'purge-sub'}>
                 {lot === null

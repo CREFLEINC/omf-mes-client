@@ -181,9 +181,9 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
 
     const plan = screen.getByRole('button', { name: new RegExp(c.plan) });
     expect(plan).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('rowheader', { name: pw.issueWorkDate })).toBeInTheDocument();
-    expect(screen.getByRole('rowheader', { name: pw.productionDate })).toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: addDays(later, 1) })).toBeInTheDocument();
+    expect(screen.getByText(pw.issueWorkDate, { selector: 'dt' })).toBeInTheDocument();
+    expect(screen.getByText(pw.productionDate, { selector: 'dt' })).toBeInTheDocument();
+    expect(screen.getByText(addDays(later, 1), { selector: 'dd' })).toBeInTheDocument();
     await user.click(plan);
     expect(plan).toHaveTextContent(`${pw.issueWorkDate} ${later.slice(5)}`);
 
@@ -225,7 +225,11 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     expect(effects.getByText(t.effects.materialsValue)).toBeInTheDocument();
     expect(effects.getByText(t.effects.pickingValue)).toBeInTheDocument();
     expect(`${t.effects.materials} ${t.effects.materialsValue}`).toBe('출고 요청 발행');
-    expect(effects.queryByRole('button')).not.toBeInTheDocument();
+    expect(
+      effects
+        .queryAllByRole('button')
+        .filter((button) => button.closest('.po-board-list-tools') === null),
+    ).toHaveLength(0);
     expect(screen.queryByText(pw.productionDate)).not.toBeInTheDocument();
   });
 
@@ -320,8 +324,8 @@ describe('배포 확인 단계 — 생산 창고 공장', () => {
     expect(screen.getByText(pw.cells.materialsUndetermined)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: pw.materialsUndetermined })).toBeInTheDocument();
     const plan = screen.getByRole('button', { name: new RegExp(c.plan) });
-    expect(screen.getByRole('cell', { name: pw.decidedAtRelease })).toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: '2026-11-23' })).toBeInTheDocument();
+    expect(screen.getByText(pw.decidedAtRelease, { selector: 'dd' })).toBeInTheDocument();
+    expect(screen.getByText('2026-11-23', { selector: 'dd' })).toBeInTheDocument();
     await user.click(plan);
     expect(plan).toHaveTextContent(`${pw.issueWorkDate} ${pw.decidedAtRelease}`);
   });

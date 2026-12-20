@@ -161,6 +161,10 @@ export interface SubmitVariables {
 
 export const useSubmitInspection = (
   onDone: (result: InspectionResult) => void,
+  resolveAttachments?: (
+    resultId: number,
+    measurements: MeasurementInput[],
+  ) => Promise<MeasurementInput[]>,
 ): MasterWriteResult<SubmitVariables> => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
@@ -180,7 +184,11 @@ export const useSubmitInspection = (
         heldQty: held ? good : 0,
         inspectedAt: v.inspectedAt,
         ...(v.overallJudgmentCode === '' ? {} : { overallJudgmentCode: v.overallJudgmentCode }),
-        measurements: v.measurements,
+        measurements: v.measurements.map((m) => {
+          if ((m.xrf?.attachmentId ?? 0) >= 0) return m;
+          const { attachmentId: _pending, ...xrf } = m.xrf!;
+          return { ...m, xrf };
+        }),
         remarks: v.remarks.trim(),
         ...(v.fourMChange === undefined ? {} : { fourMChange: v.fourMChange }),
         defects: v.defects,
@@ -204,7 +212,7 @@ export const useSubmitInspection = (
                 ).versionNo ??
                 0,
             });
-      const draft =
+      let draft =
         existing === null
           ? await client.POST('/quality/inspection-results', {
               params: { header: { 'Idempotency-Key': createIdempotencyKey() } },
@@ -251,13 +259,33 @@ export const useSubmitInspection = (
               },
             });
       if (draft.error !== undefined) return draft;
-      const result = draft.data;
+      let result = draft.data;
       const current = {
         requestId: v.inspectionRequestId,
         resultId: result.inspectionResultId,
         versionNo: result.versionNo ?? 0,
       };
       saved.current = current;
+      if (
+        resolveAttachments !== undefined &&
+        v.measurements.some((m) => (m.xrf?.attachmentId ?? 0) < 0)
+      ) {
+        const measurements = await resolveAttachments(current.resultId, v.measurements);
+        draft = await client.PUT('/quality/inspection-results/{inspectionResultId}', {
+          params: {
+            path: { inspectionResultId: current.resultId },
+            header: {
+              'Idempotency-Key': createIdempotencyKey(),
+              'If-Match': String(current.versionNo),
+            },
+          },
+          body: { inspectedQty: v.inspectedQty, ...quantities, measurements },
+        });
+        if (draft.error !== undefined) return draft;
+        result = draft.data;
+        current.versionNo = result.versionNo ?? 0;
+        saved.current = current;
+      }
       if (v.draftOnly === true) return draft;
 
       const remarks = v.remarks.trim();

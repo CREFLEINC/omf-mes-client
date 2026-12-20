@@ -9,6 +9,7 @@ import {
   groupDeactivateImpact,
   groupTypeLabel,
   lineLocationLabel,
+  lineLocationOptions,
   lookupLabel,
   selectableOptions,
   statusLabel,
@@ -207,5 +208,45 @@ describe('lineLocationLabel — 라인 기본 위치 선택지(피처 007 · #26
     expect(lineLocationLabel({ ...location, warehouseName: null, aliasName: null })).toBe(
       '[WH20] MFG',
     );
+  });
+});
+
+describe('lineLocationOptions — 라인 기본 입고 위치 선택지', () => {
+  const location = (locationId: number, overrides = {}) => ({
+    locationId,
+    warehouseId: 20,
+    warehouseCode: 'WH20',
+    warehouseTypeCode: 'PRODUCT',
+    warehouseName: '합성 창고',
+    locationCode: `LOC-${String(locationId)}`,
+    locationName: `위치 ${String(locationId)}`,
+    aliasName: null,
+    isActive: true,
+    ...overrides,
+  });
+  const lookup = {
+    items: [
+      location(1),
+      location(2, { isActive: false }),
+      location(3, { isActive: false }),
+      location(4, { warehouseTypeCode: 'GENERAL' }),
+    ],
+    truncated: false,
+    isPending: false,
+    isError: false,
+  };
+
+  it('사용 중지된 위치와 다른 창고 유형의 위치는 내지 않는다', () => {
+    expect(lineLocationOptions(lookup, 'PRODUCT', '').map((option) => option.value)).toEqual(['1']);
+  });
+
+  it('이미 저장된 위치가 사용 중지됐으면 표시를 붙여 그 값만 남긴다', () => {
+    expect(lineLocationOptions(lookup, 'PRODUCT', '2')).toEqual([
+      { value: '1', label: '[합성 창고] 위치 1' },
+      {
+        value: '2',
+        label: `[합성 창고] 위치 2${messages.common.reference.inactiveSuffix}`,
+      },
+    ]);
   });
 });

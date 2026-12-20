@@ -2,6 +2,7 @@ import { AlertBanner, Button, Dialog, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { InfoEmpty, InfoGroupTitle } from '../../patterns/info-facts';
+import { ItemSpecSuffix } from '../../patterns/item-spec';
 import { toVisibleLine } from './approval-progress-pane';
 import { toReasonLines } from './types';
 
@@ -111,7 +112,10 @@ export const SubmitConfirmDialog = ({ summary, onConfirm, onClose }: SubmitConfi
                   <div className="di-confirm-line-item">
                     <span className="di-confirm-line-name">{line.itemName}</span>
                     {line.itemCode !== '' && (
-                      <span className="di-confirm-line-code">{line.itemCode}</span>
+                      <span className="di-confirm-line-code">
+                        {line.itemCode}
+                        <ItemSpecSuffix of={{ itemCode: line.itemCode }} />
+                      </span>
                     )}
                   </div>
                   <div className="di-confirm-line-lot" title={line.lot}>

@@ -6,6 +6,8 @@ import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 
 import { directionName, documentNoOf, interfaceName } from './message-labels';
 import { formatDateTime, toStatusView } from './message-status';
+import { sendContentKindOf } from './send-content';
+import { SendContentSection } from './send-content-section';
 import type { MessageDetailView } from './types';
 import './layout.css';
 
@@ -60,6 +62,7 @@ export const MessageDetailPane = ({ view, isLoading, loadError, now }: MessageDe
 
   const status = toStatusView(view, now);
   const errorMessage = view.lastErrorMessage ?? '';
+  const contentKind = sendContentKindOf(view.interfaceCode);
 
   const cells: DetailHeadCell[] = [
     { key: 'documentNo', label: t.table.messageKey, value: documentNoOf(view) },
@@ -94,6 +97,14 @@ export const MessageDetailPane = ({ view, isLoading, loadError, now }: MessageDe
           <span className="field-label">{t.table.lastErrorMessage}</span>
           <p>{errorMessage}</p>
         </div>
+      )}
+
+      {contentKind !== null && (
+        <SendContentSection
+          key={view.integrationMessageId}
+          integrationMessageId={view.integrationMessageId}
+          kind={contentKind}
+        />
       )}
     </div>
   );

@@ -225,8 +225,8 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
     await pickSource(user, 1, 'SYN-MW-1 합성 자재창고 1');
     const row = await rowOf(0);
     await user.type(row.getByRole('textbox', { name: tr.qtyLabel(1) }), '5');
-    await waitFor(() => expect(row.getAllByRole('cell')[5]).toHaveTextContent('0'));
-    expect(row.getAllByRole('cell')[4]).toHaveTextContent('10');
+    await waitFor(() => expect(row.getAllByRole('cell')[6]).toHaveTextContent('0'));
+    expect(row.getAllByRole('cell')[5]).toHaveTextContent('10');
     expect(screen.getByText(tr.noFree)).toHaveAttribute('data-tone', 'info');
 
     const stockQueries = gets.filter(

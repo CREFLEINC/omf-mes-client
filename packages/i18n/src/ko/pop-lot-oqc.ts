@@ -1,11 +1,12 @@
 export const popLotOqc = {
-  title: '생산 창고 OQC',
+  title: 'LOT 판정',
 
   scan: {
     label: 'LOT 라벨',
     hint: 'LOT 라벨을 스캔해 주세요',
     notFound: '이 공장의 LOT이 아닙니다. 라벨을 다시 확인해 주세요.',
     loadFailed: 'LOT을 불러오지 못했습니다.',
+    openedRequest: (no: string): string => `출하 피킹된 LOT이라 출하 OQC 의뢰 ${no}를 열었습니다`,
   },
 
   lot: {
@@ -27,7 +28,7 @@ export const popLotOqc = {
     },
     LOT_ALREADY_PICKED: {
       title: '출하 피킹된 LOT입니다',
-      detail: '출하 OQC 화면에서 판정할 수 있습니다.',
+      detail: '출하작업지시의 OQC 의뢰에서 판정합니다.',
     },
     LOT_DEFECTIVE: {
       title: '불량 처리 중인 LOT입니다',
@@ -76,12 +77,6 @@ export const popLotOqc = {
     defectsLoadFailed: '불량 코드를 불러오지 못했습니다.',
   },
 
-  history: {
-    section: '방금 판정한 LOT',
-    count: (count: number): string => `${String(count)}건`,
-    empty: '이 화면에서 판정한 LOT이 여기에 쌓입니다',
-  },
-
   bar: {
     worker: '사번이 확인되지 않았습니다. 사번을 먼저 입력해 주세요.',
     offline: '연결이 끊겨 판정할 수 없습니다. 연결된 뒤 다시 스캔해 주세요.',
@@ -93,6 +88,7 @@ export const popLotOqc = {
     judgment: '판정을 골라 주세요',
     reason: '재검사 사유를 골라 주세요',
     defects: '불합격 사유는 불량 코드와 개수를 함께 넣어 주세요',
+    xrf: 'XRF 검사가 있는 기준이라 관리웹 출하 OQC에서 검사합니다',
     ready: '판정을 저장할 수 있습니다',
     saving: '저장 중입니다',
     reset: '비우기',

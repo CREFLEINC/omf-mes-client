@@ -99,6 +99,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
           : `Chỉ nhập tối đa ${String(scale)} chữ số thập phân.`,
     },
     keypadSubmit: 'Đăng ký đưa vào',
+    toWorkOrders: 'Lệnh sản xuất',
     summaryWaiting: (count: number): string => `Chờ đưa vào ${String(count)}`,
     summaryDone: (count: number): string => `Đã xong ${String(count)}`,
     completeMark: 'Đã đưa vào xong',
@@ -137,6 +138,11 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     goToProductionResult: 'Sang công việc sản xuất',
     failed: 'Không đăng ký được việc đưa vào.',
   },
+  inputOnly: {
+    title: 'Đã nạp đủ vật tư',
+    body: 'Thiết bị này chỉ quét nạp vật tư. Kết quả được nhập ở thiết bị nhập kết quả.',
+  },
+
   inputScanOff: {
     title:
       'Công đoạn này không dùng quét nạp vật tư — vật tư đã xuất kho sẽ được ghép khi quyết toán vật tư.',
@@ -213,7 +219,21 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     issuedAt: (at: string): string => `xuất ${at}`,
     remaining: (qtyWithUnit: string): string => `còn ${qtyWithUnit}`,
     note: 'Quét LOT trong danh sách để đưa vào. LOT không xuất cho lệnh này sẽ bị từ chối.',
-    emptyTitle: 'Đã đưa vào xong tất cả vật tư.',
+    emptyTitle: 'Đã đưa vào xong vật tư đã xuất.',
+    waitingCount: (count: number): string => `Chờ xuất ${String(count)}`,
+    waitingStatus: { WAITING: 'Chờ xuất', REGISTERED: 'Đang lấy hàng' },
+    waitingWorkDate: (date: string): string => `ngày xuất ${date}`,
+    waitingRemaining: (qtyWithUnit: string): string => `chưa xuất ${qtyWithUnit}`,
+    waitingNote: 'Sau khi kho xuất hàng, quét LOT để đưa vào.',
     loadFailed: 'Không tải được LOT đã xuất.',
+  },
+  groups: {
+    lotCount: (count: number): string => `${String(count)} LOT`,
+    toggle: (item: string, count: number): string => `${item} ${String(count)} LOT`,
+    mixedUnit: 'Đơn vị khác nhau',
+    itemLabel: 'Mặt hàng',
+    lotsLabel: 'LOT',
+    issuedAtLabel: 'Thời gian xuất',
+    remainingLabel: 'Còn lại',
   },
 };

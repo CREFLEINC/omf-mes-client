@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
+import { ItemSpecSuffix } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { Select } from '../../patterns/select';
 import { codePlaceholder } from '../stocktaking/code-options';
@@ -308,7 +309,12 @@ export const CountInputTable = ({
         : locationLabelOf(first.line.locationId);
 
     if (isBlind || list.every((row) => row.line.systemQty === null))
-      return <strong>{label}</strong>;
+      return (
+        <strong>
+          {label}
+          {groupAxis === 'item' && <ItemSpecSuffix of={{ itemId: first.line.itemId }} />}
+        </strong>
+      );
 
     const withQty = list.flatMap((row) => {
       const book = bookOf(row);

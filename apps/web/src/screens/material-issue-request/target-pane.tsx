@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
 import { DatePicker } from '../../patterns/date-picker';
+import { ItemName, ItemSpecEntry } from '../../patterns/item-spec';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { FieldLabel } from './field-label';
 import type { LookupResult } from './lookups';
@@ -155,6 +156,13 @@ export const WorkOrderHead = ({ workOrder, uomLookup }: WorkOrderHeadProps) => (
         <dt>{t.columns.itemCode}</dt>
         <dd>{workOrder.itemCode ?? t.values.empty}</dd>
       </div>
+      <div>
+        <dt>{messages.common.itemName}</dt>
+        <dd>
+          <ItemName of={{ itemCode: workOrder.itemCode }} />
+        </dd>
+      </div>
+      <ItemSpecEntry of={{ itemCode: workOrder.itemCode }} />
       <div>
         <dt>{t.columns.operation}</dt>
         <dd>{workOrder.routingOperationName ?? t.values.empty}</dd>

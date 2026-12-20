@@ -12,6 +12,7 @@ export const WEB_SCREENS: readonly WebScreen[] = [
   { path: '/master-data/shifts', code: 'W-06-26', name: '교대 관리' },
   { path: '/master-data/routing', code: 'W-06-01', name: 'Routing(공정) 등록·관리' },
   { path: '/master-data/inspection-standard', code: 'W-06-02', name: '검사기준 등록(IQC/PQC/OQC)' },
+  { path: '/master-data/xrf-materials', code: 'W-06-27', name: 'XRF 재질별 한도' },
   {
     path: '/master-data/defect-cause-code',
     code: 'W-06-03',

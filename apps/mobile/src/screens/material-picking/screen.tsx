@@ -1,3 +1,4 @@
+import { issueErrorsOf } from './issue-errors';
 import { AlertBanner, IconButton, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
@@ -51,7 +52,6 @@ import {
   ISSUE_TYPE,
   PICKING_TYPE,
   canConfirmIssue,
-  canPick,
   defaultIssueTypeOf,
   isOpenOrder,
   isOutOfSequence,
@@ -60,7 +60,9 @@ import {
   pickQtyText,
   issuedLinesOf,
   issuableQtyOf,
-  isScannedLotOf,
+  unissuedQtyAt,
+  matchesScannedItem,
+  scanTargetOf,
   lineProblemOf,
   pickedQtyOf,
   qtyProblemOf,
@@ -69,6 +71,7 @@ import {
   queuedQtyOf,
   packageNotesOf,
   remainingQtyOf,
+  issuedTotalsOf,
   unpickedLineCount,
   toIssueDraft,
   toPickDraft,
@@ -131,6 +134,8 @@ export const MaterialPickingScreen = () => {
   const [issueTypeCode, setIssueTypeCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [review, setReview] = useState<{ title: string; lines: string[] } | null>(null);
+  const [issueErrors, setIssueErrors] = useState<string[]>([]);
   const [pickSaveFailed, setPickSaveFailed] = useState(false);
   const inFlight = useRef(false);
   const [issuedRecords, setIssuedRecords] = useState<IssuedRecord[]>([]);
@@ -148,6 +153,12 @@ export const MaterialPickingScreen = () => {
       dropped = true;
     };
   }, []);
+
+  const issueState = useRef({ pendingOf, issuedRecords, rejected });
+  issueState.current = { pendingOf, issuedRecords, rejected };
+  useEffect(() => {
+    setReview(null);
+  }, [orderId]);
 
   const qtySection = useRef<HTMLElement | null>(null);
 
@@ -181,29 +192,49 @@ export const MaterialPickingScreen = () => {
   const destination = useLocation(request.data?.destinationLocationId ?? null);
   const warehouseFacts = useWarehouseFacts();
   const line = lines.find((each) => each.pickingLineId === lineId) ?? null;
-  const scannedLot = useScannedLot(line === null ? null : scanned);
+  const scannedLot = useScannedLot(scanned, { alwaysFresh: true, unique: true });
   const foundLot = scannedLot.data ?? null;
   const lifecycleNotice = lifecycleNoticeOf(foundLot);
   const queued = queuedPicksOf(pendingOf(t.record.picked), orderId ?? -1);
+  const pendingAlternative = pendingOf(t.record.picked).some((entry) => {
+    if (!isOfOrder(entry, orderId ?? -1)) return false;
+    if (entry.requiresLineResolution) return true;
+    const id = Number(/lines\/(\d+):pick$/.exec(entry.path)?.[1]);
+    const original = lines.find((each) => each.pickingLineId === id);
+    const body = entry.body as { lotId?: number };
+    return original === undefined || (body.lotId !== undefined && body.lotId !== original.lotId);
+  });
+  const alternative = line !== null && foundLot !== null && foundLot.lotId !== line.lotId;
+  const waitingForSplit = pendingAlternative || (alternative && queued.length > 0);
   const queuedIssues = queuedIssueCountOf(pendingOf(t.record.issued), orderId ?? -1);
   const done = lines.filter((each) => lineProblemOf(each, queued) === 'done').length;
   const held = lines.filter((each) => lineProblemOf(each, queued) === 'held').length;
   const returned = rejected.filter((record) => isOfOrder(record.entry, orderId ?? -1));
 
-  const alreadyIssued = issuedQtyByLine(issuedRecords, orderId ?? -1, (key) =>
-    rejected.some((each) => each.entry.idempotencyKey === key),
+  const alreadyIssued = issuedTotalsOf(
+    lines,
+    issuedQtyByLine(issuedRecords, orderId ?? -1, (key) =>
+      rejected.some((each) => each.entry.idempotencyKey === key),
+    ),
+    pendingOf(t.record.issued),
+    orderId ?? -1,
   );
   const unpickedLines = unpickedLineCount(lines, queued);
 
   const lotMatched =
-    line !== null && scanned !== null && isScannedLotOf(line, scanned) && lifecycleNotice === null;
+    line !== null &&
+    foundLot !== null &&
+    !scannedLot.isFetching &&
+    !scannedLot.isError &&
+    matchesScannedItem(line, foundLot) &&
+    lifecycleNotice === null;
   const packageUnit = lotMatched ? packageUnitOf(foundLot?.package) : null;
   const byPackage = packageUnit !== null && entryUnit === PACKAGE_UNIT;
   const uoms = useUomCodes(foundLot !== null || lines.length > 0);
   const linePackages = useLinePackages(lines);
   const baseUom = uomLabelOf(uoms.data, line?.uomId);
   const lotStock = useLotStock(
-    lotMatched ? line.lotId : null,
+    lotMatched ? foundLot.lotId : null,
     lotMatched && order !== null
       ? { warehouseId: order.warehouseId, locationId: line.locationId }
       : null,
@@ -211,7 +242,14 @@ export const MaterialPickingScreen = () => {
   const stockNow =
     line === null || lotStock.data === null || lotStock.data === undefined
       ? null
-      : lotStock.data - issuableQtyOf(line, queued, alreadyIssued);
+      : lotStock.data.qty -
+        unissuedQtyAt(
+          lines,
+          foundLot?.lotId ?? -1,
+          lotStock.data.locationId,
+          queued,
+          alreadyIssued,
+        );
   const entry: PackageQtyCheck | null =
     line === null
       ? null
@@ -224,7 +262,9 @@ export const MaterialPickingScreen = () => {
         });
   const sendQty = pickQtyText(qty, byPackage ? PACKAGE_UNIT : BASE_UNIT, packageUnit);
 
-  const queuedCount = queued.length + queuedIssues;
+  const queuedCount =
+    pendingOf(t.record.picked).filter((entry) => isOfOrder(entry, orderId ?? -1)).length +
+    queuedIssues;
   const lastQueued = useRef({ orderId, count: queuedCount });
 
   const defaultIssueType = defaultIssueTypeOf(issueTypes.data ?? []);
@@ -250,18 +290,9 @@ export const MaterialPickingScreen = () => {
   const scanField = useScanField({
     onScan: (value) => {
       const code = value.trim();
-      const current = lines.find((each) => each.pickingLineId === lineId);
-      const target =
-        current !== undefined && isScannedLotOf(current, code)
-          ? current
-          : lines.find(
-              (each) => isScannedLotOf(each, code) && lineProblemOf(each, queued) === null,
-            );
-      if (target !== undefined && target.pickingLineId !== lineId) {
-        setLineId(target.pickingLineId);
-        setQty('');
-        setEntryUnit(BASE_UNIT);
-      }
+      if (busy || inFlight.current) return;
+      setQty('');
+      setEntryUnit(BASE_UNIT);
       setPickOutcome(null);
       setPickedLabel(null);
       setPickLog(null);
@@ -270,11 +301,16 @@ export const MaterialPickingScreen = () => {
     },
   });
 
+  useEffect(() => {
+    if (foundLot === null || scannedLot.isFetching || scannedLot.isError || lineId !== null) return;
+    const target = scanTargetOf(lines, foundLot, null);
+    if (target !== null) setLineId(target.pickingLineId);
+  }, [foundLot, scannedLot.isFetching, scannedLot.isError, lines, lineId]);
+
   const scanMissed =
     scanned !== null &&
-    (line === null
-      ? orderId !== null && lines.length > 0
-      : !isScannedLotOf(line, scanned) || lifecycleNotice !== null);
+    !scannedLot.isFetching &&
+    (foundLot === null || line === null || !lotMatched);
 
   useEffect(() => {
     if (scanMissed) {
@@ -348,7 +384,25 @@ export const MaterialPickingScreen = () => {
   const pick = async () => {
     const order = detail.data?.order;
 
-    if (order === undefined || line === null || worker === null || busy || inFlight.current) {
+    if (
+      order === undefined ||
+      line === null ||
+      worker === null ||
+      busy ||
+      inFlight.current ||
+      !lotMatched ||
+      !isOpenOrder(order) ||
+      foundLot === null ||
+      waitingForSplit ||
+      queuedIssues > 0 ||
+      detail.isFetching ||
+      detail.isError ||
+      lotStock.isFetching ||
+      lotStock.isError ||
+      stockNow === null ||
+      Number(sendQty) > stockNow ||
+      qtyProblemOf(sendQty, line) !== null
+    ) {
       return;
     }
 
@@ -357,6 +411,20 @@ export const MaterialPickingScreen = () => {
     setPickSaveFailed(false);
 
     try {
+      const refreshed = await detail.refetch();
+      const latestLine = refreshed.data?.lines.find(
+        (each) => each.pickingLineId === line.pickingLineId,
+      );
+      if (
+        refreshed.isError ||
+        latestLine === undefined ||
+        latestLine.pickedQty !== line.pickedQty ||
+        latestLine.lotId !== line.lotId ||
+        latestLine.plannedQty !== line.plannedQty
+      ) {
+        setPickSaveFailed(true);
+        return;
+      }
       const draft = toPickDraft(
         order,
         line,
@@ -365,6 +433,7 @@ export const MaterialPickingScreen = () => {
         new Date(),
         worker.workerNo,
         pickedQtyOf(line, queued),
+        foundLot,
       );
 
       try {
@@ -417,7 +486,22 @@ export const MaterialPickingScreen = () => {
         stockNow === null || entry === null
           ? null
           : qtyText(stockNow - entry.baseQty, baseUom, packageUnit);
-      const pickedLineId = line.pickingLineId;
+      // A queued split has no authoritative line ID yet. Do not attach local totals to its source.
+      if (queuedPick && alternative) {
+        setScanned(null);
+        setLineId(null);
+        setQty('');
+        return;
+      }
+      const response = result?.responses.get(draft.idempotencyKey) as
+        { pickingLineId?: number } | undefined;
+      const pickedLineId = response?.pickingLineId ?? (alternative ? null : line.pickingLineId);
+      if (pickedLineId === null) {
+        setLineId(null);
+        setScanned(null);
+        setQty('');
+        return;
+      }
 
       setSessionPicks((prev) => {
         const next = new Map(prev);
@@ -451,7 +535,10 @@ export const MaterialPickingScreen = () => {
       worker === null ||
       issueTypeCode === null ||
       busy ||
-      inFlight.current
+      inFlight.current ||
+      pendingAlternative ||
+      detail.isFetching ||
+      detail.isError
     ) {
       return;
     }
@@ -461,7 +548,7 @@ export const MaterialPickingScreen = () => {
     setSaveFailed(false);
 
     try {
-      const draft = toIssueDraft(
+      const displayed = toIssueDraft(
         order,
         lines,
         queued,
@@ -471,6 +558,68 @@ export const MaterialPickingScreen = () => {
         worker.workerNo,
         alreadyIssued,
       );
+      setReview(null);
+      setIssueErrors([]);
+      const refreshed = await detail.refetch();
+      if (refreshed.isError || refreshed.data === undefined) {
+        setReview({ title: t.reviewFailed, lines: [] });
+        return;
+      }
+      const latest = refreshed.data;
+      const state = issueState.current;
+      const pendingPicks = queuedPicksOf(state.pendingOf(t.record.picked), order.pickingOrderId);
+      if (pendingAlternative) return;
+      const issued = issuedTotalsOf(
+        latest.lines,
+        issuedQtyByLine(state.issuedRecords, order.pickingOrderId, (key) =>
+          state.rejected.some((each) => each.entry.idempotencyKey === key),
+        ),
+        state.pendingOf(t.record.issued),
+        order.pickingOrderId,
+      );
+      const draft = toIssueDraft(
+        latest.order,
+        latest.lines,
+        pendingPicks,
+        issueTypeCode,
+        batchIdOf(order.pickingOrderId),
+        new Date(),
+        worker.workerNo,
+        issued,
+      );
+      const before = issuedLinesOf(displayed);
+      const after = issuedLinesOf(draft);
+      const changed =
+        JSON.stringify(before) !== JSON.stringify(after) ||
+        latest.order.warehouseId !== order.warehouseId ||
+        latest.lines.some(
+          (each) => each.held && after.some((sent) => sent.pickingLineId === each.pickingLineId),
+        );
+      if (!isOpenOrder(latest.order) || after.length === 0 || changed) {
+        const changes = [
+          ...new Set([...before, ...after].map((each) => each.pickingLineId)),
+        ].flatMap((id) => {
+          const oldQty = before.find((each) => each.pickingLineId === id)?.issueQty ?? 0;
+          const newQty = after.find((each) => each.pickingLineId === id)?.issueQty ?? 0;
+          const line =
+            latest.lines.find((each) => each.pickingLineId === id) ??
+            lines.find((each) => each.pickingLineId === id);
+          return oldQty === newQty || line === undefined
+            ? []
+            : [
+                `${line.itemCode ?? line.itemId} · ${line.lotNo ?? line.lotId}: ${oldQty} → ${newQty}`,
+              ];
+        });
+        setReview({
+          title: !isOpenOrder(latest.order)
+            ? t.orders.closed
+            : after.length === 0
+              ? t.allIssued
+              : t.reviewChanged,
+          lines: [...changes, t.reviewAgain],
+        });
+        return;
+      }
 
       try {
         await enqueue(draft);
@@ -495,6 +644,11 @@ export const MaterialPickingScreen = () => {
         (result !== null && result.rejected.some((each) => mine(each.entry))) ||
         isRejected(draft.idempotencyKey)
       ) {
+        const failure =
+          result?.rejected.find((each) => mine(each.entry)) ??
+          issueState.current.rejected.find((each) => mine(each.entry));
+        if (failure !== undefined)
+          setIssueErrors(issueErrorsOf(failure.error, issuedLinesOf(draft), latest.lines));
         setOutcome('rejected');
         return;
       }
@@ -564,8 +718,12 @@ export const MaterialPickingScreen = () => {
                       <strong>{each.itemCode}</strong>
                       <strong>{each.qty}</strong>
                     </p>
-                    <span className="picking-out__split-from">{each.splitFromLotNo}</span>
-                    <span className="picking-out__split-to">{each.lotNo}</span>
+                    <span data-full-lot={each.splitFromLotNo} className="picking-out__split-from">
+                      {each.splitFromLotNo}
+                    </span>
+                    <span data-full-lot={each.lotNo} className="picking-out__split-to">
+                      {each.lotNo}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -581,6 +739,13 @@ export const MaterialPickingScreen = () => {
         {outcome === 'rejected' ? (
           <AlertBanner variant="error" title={t.rejected.title}>
             {t.rejected.description}
+            {issueErrors.length === 0 ? null : (
+              <ul>
+                {issueErrors.map((text, index) => (
+                  <li key={index}>{text}</li>
+                ))}
+              </ul>
+            )}
             <Link to="/rejections">{t.rejected.action}</Link>
           </AlertBanner>
         ) : null}
@@ -618,7 +783,14 @@ export const MaterialPickingScreen = () => {
     );
   }
 
-  const problem = line === null ? null : lineProblemOf(line, queued);
+  const problem =
+    line === null
+      ? null
+      : remainingQtyOf(line, queued) <= 0
+        ? 'done'
+        : lotMatched && foundLot?.lotId !== line.lotId
+          ? null
+          : lineProblemOf(line, queued);
   const matched = lotMatched;
 
   const padOpen = keypadOpen && line !== null && matched;
@@ -692,17 +864,16 @@ export const MaterialPickingScreen = () => {
     lines.findIndex((one) => one.pickingLineId === each.pickingLineId) + 1;
 
   const scanNotice =
-    scanned === null
+    scanned === null || scannedLot.isFetching
       ? null
-      : line === null
-        ? lines.length > 0
-          ? t.scan.notInOrder
-          : null
-        : lifecycleNotice !== null
-          ? lifecycleNotice
-          : !isScannedLotOf(line, scanned)
-            ? t.scan.mismatch(line.lotNo ?? '')
-            : null;
+      : (lifecycleNotice ??
+        (scannedLot.isError || foundLot === null
+          ? t.scan.lookupFailed
+          : line === null
+            ? t.scan.chooseLine
+            : !lotMatched
+              ? t.scan.mismatch(line.itemCode ?? '')
+              : null));
 
   return (
     <div
@@ -781,8 +952,7 @@ export const MaterialPickingScreen = () => {
           {destination.data === undefined ? null : (
             <span className="pick-order__fact">
               {t.orders.destination(
-                warehouseFacts(destination.data.warehouseId)?.code ??
-                  destination.data.locationCode,
+                warehouseFacts(destination.data.warehouseId)?.code ?? destination.data.locationCode,
               )}
             </span>
           )}
@@ -814,9 +984,33 @@ export const MaterialPickingScreen = () => {
         <AlertBanner variant="error" title={t.orders.closed} />
       ) : null}
 
+      {pendingAlternative ? <AlertBanner variant="warning" title={t.scan.pending} /> : null}
+      {review === null ? null : (
+        <AlertBanner variant="warning" title={review.title}>
+          {review.lines.length === 0 ? null : (
+            <ul>
+              {review.lines.map((text, index) => (
+                <li key={index}>{text}</li>
+              ))}
+            </ul>
+          )}
+        </AlertBanner>
+      )}
       {returned.length === 0 ? null : (
         <AlertBanner variant="error" title={t.returned.title(String(returned.length))}>
           {t.returned.description}
+          <ul>
+            {returned
+              .flatMap((record) => {
+                const body = record.entry.body as { lines?: GoodsIssueLineUpsert[] };
+                return Array.isArray(body?.lines)
+                  ? issueErrorsOf(record.error, body.lines, lines)
+                  : [];
+              })
+              .map((text, index) => (
+                <li key={index}>{text}</li>
+              ))}
+          </ul>
           <Link to="/rejections">{t.rejected.action}</Link>
         </AlertBanner>
       )}
@@ -881,7 +1075,7 @@ export const MaterialPickingScreen = () => {
                           className="pick-table__open"
                           aria-label={t.lines.open(lineItemLabel(each))}
                           aria-pressed={each.pickingLineId === lineId}
-                          disabled={trouble !== null}
+                          disabled={trouble === 'done' || busy}
                           onClick={() => {
                             chooseLine(each);
                           }}
@@ -941,7 +1135,9 @@ export const MaterialPickingScreen = () => {
         <section className="pick-card" aria-label={t.card.label} ref={qtySection}>
           <p className="pick-card__head">
             <strong>{line.itemCode ?? lineItemLabel(line)}</strong>
-            {line.locationCode === undefined ? null : <span>{line.locationCode}</span>}
+            {alternative || line.locationCode === undefined ? null : (
+              <span>{line.locationCode}</span>
+            )}
           </p>
           {cardFacts.length === 0 ? null : (
             <p className="pick-card__facts">
@@ -950,6 +1146,10 @@ export const MaterialPickingScreen = () => {
               ))}
             </p>
           )}
+          {lotMatched ? <p className="pick-card__lot">{foundLot.lotNo}</p> : null}
+          {lotMatched && lotStock.isError ? (
+            <AlertBanner variant="error" title={t.scan.stockFailed} />
+          ) : null}
           {packageNotesOf(line, packageUnit?.qtyPerPackage ?? null, baseUom, formatPackQty).map(
             (note) => (
               <p key={note} className="pick-card__note">
@@ -958,7 +1158,9 @@ export const MaterialPickingScreen = () => {
             ),
           )}
           {!matched ? (
-            <p className="pick-card__lot">{line.lotNo ?? ''}</p>
+            <p data-full-lot={line.lotNo} className="pick-card__lot">
+              {line.lotNo ?? ''}
+            </p>
           ) : (
             <>
               {packageUnit === null ? null : (
@@ -1110,7 +1312,20 @@ export const MaterialPickingScreen = () => {
               busy ||
               !loaded ||
               (byPackage && entry?.problem !== null) ||
-              !canPick(line, scanned, sendQty, worker !== null, queued),
+              !lotMatched ||
+              order === null ||
+              !isOpenOrder(order) ||
+              worker === null ||
+              waitingForSplit ||
+              queuedIssues > 0 ||
+              detail.isFetching ||
+              detail.isError ||
+              lotStock.isFetching ||
+              lotStock.isError ||
+              stockNow === null ||
+              Number(sendQty) > stockNow ||
+              line === null ||
+              qtyProblemOf(sendQty, line) !== null,
             onClick: () => void pick(),
           }}
         />
@@ -1122,6 +1337,9 @@ export const MaterialPickingScreen = () => {
             disabled:
               busy ||
               !loaded ||
+              pendingAlternative ||
+              detail.isFetching ||
+              detail.isError ||
               !canConfirmIssue(
                 order,
                 lines,

@@ -23,6 +23,7 @@ import {
   hasChangedFilters,
   useFilterMore,
 } from '../../patterns/filter-more';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { OaOnlyGate } from '../../patterns/oa-only-gate';
 import { PageNav } from '../../patterns/page-nav';
@@ -268,6 +269,7 @@ const InspectionSheetTemplateScreenBody = ({
         </CutHint>
       ),
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'layout',
       align: 'center',

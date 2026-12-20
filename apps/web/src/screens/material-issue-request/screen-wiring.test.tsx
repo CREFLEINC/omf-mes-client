@@ -275,6 +275,46 @@ describe('발행 배선 — 같은 제출을 두 번 시도하면 같은 멱등 
   });
 });
 
+describe('도착 위치 선택지', () => {
+  it('사용 중지된 위치는 고를 수 없다', async () => {
+    const locations = [
+      ...locationFixtures,
+      {
+        locationId: 7308,
+        warehouseId: 7201,
+        locationCode: 'SAMPLE-LOC-08',
+        locationName: '합성 중지 위치',
+        isActive: false,
+      },
+    ];
+    const user = userEvent.setup();
+
+    renderWithProviders(
+      <SessionProvider>
+        <FormUnderTest />
+      </SessionProvider>,
+      {
+        session: null,
+        fetch: createStubFetch([
+          {
+            match: (request) => new URL(request.url).pathname === '/mdm/locations',
+            respond: () => jsonResponse({ items: locations, page: pageOf(locations) }),
+          },
+          ...routesFor({ keys: [] }),
+        ]),
+      },
+    );
+
+    await pickWorkOrder(user, WORK_ORDER_LABEL);
+    await user.click(screen.getByLabelText(t.formFields.warehouse));
+    await user.click(await screen.findByRole('option', { name: /SAMPLE-WH-01/ }));
+    await user.click(screen.getByLabelText(t.formFields.destinationLocation));
+
+    expect(await screen.findByRole('option', { name: /SAMPLE-LOC-01/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /SAMPLE-LOC-08/ })).toBeNull();
+  });
+});
+
 describe('거부가 침묵하지 않는다 — 아는 이름마다 문구가 선다 (M-1)', () => {
   useFrozenClock();
 

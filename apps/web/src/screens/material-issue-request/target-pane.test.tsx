@@ -7,6 +7,8 @@ import { TargetPane, WorkOrderHead } from './target-pane';
 import { toWorkOrderView } from './types';
 import { workOrderFixtures } from './fixtures';
 
+vi.mock('../../patterns/item-text');
+
 const t = messages.materialIssueRequest;
 
 const uomLookup: LookupResult = {

@@ -1,5 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 
+import { XRF_DATA_TYPE } from '../parts-iqc-inspection/xrf';
+
 export type InspectionItemSpecResponse = components['schemas']['InspectionItemSpec'];
 export type InspectionMeasurementResponse = components['schemas']['InspectionMeasurement'];
 
@@ -64,33 +66,36 @@ export const toMeasurementRows = (
 ): MeasurementRow[] => {
   const index = indexOf(measurements);
 
-  return [...specs].sort(bySequence).flatMap((spec, position) => {
-    const sampleCount = spec.measurementCount > 0 ? spec.measurementCount : 1;
+  return [...specs]
+    .filter((spec) => spec.dataTypeCode !== XRF_DATA_TYPE)
+    .sort(bySequence)
+    .flatMap((spec, position) => {
+      const sampleCount = spec.measurementCount > 0 ? spec.measurementCount : 1;
 
-    return Array.from({ length: sampleCount }, (_unused, offset) => {
-      const sampleNo = offset + 1;
+      return Array.from({ length: sampleCount }, (_unused, offset) => {
+        const sampleNo = offset + 1;
 
-      return {
-        key: `${spec.inspectionItemSpecId}-${sampleNo}`,
-        inspectionItemSpecId: spec.inspectionItemSpecId,
-        displayNo: position + 1,
-        itemName: spec.inspectionItemName,
-        itemCode: spec.inspectionItemCode,
-        dataTypeCode: spec.dataTypeCode,
-        automaticJudgment: spec.automaticJudgment ?? true,
-        sampleNo,
-        sampleCount,
-        required: spec.requiredFlag,
-        spec: {
-          target: spec.targetValue ?? null,
-          lower: spec.lowerLimit ?? null,
-          upper: spec.upperLimit ?? null,
-          uomId: spec.uomId ?? null,
-        },
-        measured: index.get(`${spec.inspectionItemSpecId}-${sampleNo}`) ?? null,
-      };
+        return {
+          key: `${spec.inspectionItemSpecId}-${sampleNo}`,
+          inspectionItemSpecId: spec.inspectionItemSpecId,
+          displayNo: position + 1,
+          itemName: spec.inspectionItemName,
+          itemCode: spec.inspectionItemCode,
+          dataTypeCode: spec.dataTypeCode,
+          automaticJudgment: spec.automaticJudgment ?? true,
+          sampleNo,
+          sampleCount,
+          required: spec.requiredFlag,
+          spec: {
+            target: spec.targetValue ?? null,
+            lower: spec.lowerLimit ?? null,
+            upper: spec.upperLimit ?? null,
+            uomId: spec.uomId ?? null,
+          },
+          measured: index.get(`${spec.inspectionItemSpecId}-${sampleNo}`) ?? null,
+        };
+      });
     });
-  });
 };
 
 export const isOutOfSpec = (row: MeasurementRow): boolean => {

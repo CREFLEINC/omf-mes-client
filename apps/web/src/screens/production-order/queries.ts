@@ -3,10 +3,11 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
-import type { ProductionOrderFact } from './types';
+import type { ProductionOrderFact, UnconfirmPlansBlock } from './types';
 
 type ProductionOrder = components['schemas']['ProductionOrder'] & {
   canUnconfirmPlans?: boolean;
+  unconfirmPlansBlock?: unknown;
   plannedStartDate?: string;
   confirmedPlanQty?: number;
   draftPlanQty?: number;
@@ -29,6 +30,17 @@ const readErpWarehouse = (order: object): Pick<ProductionOrderFact, 'erpStorageW
   return {};
 };
 
+const readUnconfirmPlansBlock = (value: unknown): { unconfirmPlansBlock?: UnconfirmPlansBlock } =>
+  value !== null &&
+  typeof value === 'object' &&
+  'code' in value &&
+  typeof value.code === 'string' &&
+  'message' in value &&
+  typeof value.message === 'string' &&
+  value.message.trim() !== ''
+    ? { unconfirmPlansBlock: { code: value.code, message: value.message } }
+    : {};
+
 export const productionOrderKeys = {
   all: ['production-orders'] as const,
   detail: (productionOrderId: number | null) =>
@@ -40,6 +52,7 @@ export const toProductionOrderFact = (order: ProductionOrder): ProductionOrderFa
   ...(typeof order.canUnconfirmPlans === 'boolean'
     ? { canUnconfirmPlans: order.canUnconfirmPlans }
     : {}),
+  ...readUnconfirmPlansBlock(order.unconfirmPlansBlock),
   productionOrderNo: order.productionOrderNo,
   erpOrderNo: order.erpOrderNo ?? null,
   ...('isMesInternal' in order && order.isMesInternal === true ? { isMesInternal: true } : {}),

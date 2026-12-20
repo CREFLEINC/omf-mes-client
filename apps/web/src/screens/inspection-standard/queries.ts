@@ -12,6 +12,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { codeValueName, masterName } from '../../patterns/master-name';
 import { runRequest, toApiError } from '../../patterns/request';
 import { plantIdQuery } from '../../patterns/master-data-plant';
+import { useXrfMaterialList, type XrfMaterialFilters } from '../xrf-material/queries';
 import { DEFAULT_PAGE_SIZE, type PlanListQuery, toListQuery } from './filters';
 import { resolveVersionStatus, type VersionScreenStatus } from './plan-version-status';
 import type { VersionAuditEvent } from './version-history';
@@ -25,6 +26,9 @@ import type {
 } from './types';
 
 type InspectionPlanDetailResponse = components['schemas']['InspectionPlanDetailResponse'];
+
+const ALL_XRF_MATERIALS: XrfMaterialFilters = { q: '', includeInactive: true };
+const NO_XRF_MATERIALS: components['schemas']['XrfMaterial'][] = [];
 type InspectionPlanVersionDetailResponse =
   components['schemas']['InspectionPlanVersionDetailResponse'];
 
@@ -295,6 +299,22 @@ export interface LookupResult {
   isError: boolean;
   isLoading: boolean;
 }
+
+export const useXrfMaterialOptions = (enabled: boolean): LookupResult => {
+  const materials = useXrfMaterialList(ALL_XRF_MATERIALS, enabled);
+  const items = materials.data?.items ?? NO_XRF_MATERIALS;
+
+  return {
+    entries: items.map((material) => ({
+      value: String(material.xrfMaterialId),
+      label: masterName({ nameVi: material.nameVi }, material.materialName),
+      isActive: material.isActive,
+    })),
+    truncated: materials.data !== undefined && materials.data.page.total > items.length,
+    isError: materials.isError,
+    isLoading: materials.isPending,
+  };
+};
 
 const EMPTY_ENTRIES: LookupEntry[] = [];
 

@@ -560,3 +560,318 @@ describe('ErpOutboundScreen — 조회 상자 · 배치(#358)', () => {
     ).not.toBeNull();
   });
 });
+
+const SEND_CONTENT_EMPTY = {
+  stateCode: 'READY',
+  blockedReason: null,
+  isCancellation: false,
+  erpOrderNo: null,
+  itemCode: null,
+  itemName: null,
+  goodQty: null,
+  defectQty: null,
+  movementTypeCode: null,
+  storageLocationCodes: [],
+  reportDate: null,
+  lineCount: 0,
+};
+
+const RECEIPT_CONTENT = {
+  ...SEND_CONTENT_EMPTY,
+  erpOrderNo: 'SAMPLE-PD-0001',
+  itemCode: 'SAMPLE-ITEM-01',
+  itemName: '견본 제품',
+  goodQty: 1200,
+  defectQty: 3,
+  storageLocationCodes: ['WH40'],
+  reportDate: '2026-12-16',
+};
+
+const ISSUE_CONTENT = {
+  ...SEND_CONTENT_EMPTY,
+  isCancellation: true,
+  erpOrderNo: 'SAMPLE-PD-0002',
+  movementTypeCode: 'I01',
+  storageLocationCodes: ['WH21', 'WH22'],
+  reportDate: '2026-12-16',
+  lineCount: 2,
+};
+
+const BLOCKED_CONTENT = {
+  ...SEND_CONTENT_EMPTY,
+  stateCode: 'BLOCKED',
+  blockedReason: '입고 창고를 찾지 못했습니다.',
+};
+
+const ISSUE_LINES = [
+  {
+    itemCode: 'SAMPLE-MAT-01',
+    itemName: '견본 자재 1',
+    qty: 672,
+    uomCode: 'EA',
+    storageLocationCode: 'WH21',
+  },
+  {
+    itemCode: 'SAMPLE-MAT-02',
+    itemName: null,
+    qty: 12.5,
+    uomCode: 'KG',
+    storageLocationCode: 'WH22',
+  },
+];
+
+const contentRow = (
+  integrationMessageId: number,
+  interfaceCode: string,
+  documentNo: string,
+  sendContent: unknown,
+) => ({
+  ...messageRow({
+    integrationMessageId,
+    messageKey: `${interfaceCode}:${documentNo}`,
+    interfaceCode,
+    directionCode: 'OUTBOUND',
+    statusCode: 'PENDING',
+    retryCount: 0,
+    lastErrorMessage: null,
+  }),
+  sendContent,
+});
+
+const CONTENT_ROWS: Record<string, unknown[]> = {
+  'IF-WO-CLOSE-SEND': [
+    contentRow(9201, 'IF-WO-CLOSE-SEND', 'SAMPLE-WO-0001', RECEIPT_CONTENT),
+    contentRow(9202, 'IF-WO-CLOSE-SEND', 'SAMPLE-WO-0002', BLOCKED_CONTENT),
+  ],
+  'IF-OTHER-ISSUE-SEND': [contentRow(9301, 'IF-OTHER-ISSUE-SEND', 'SAMPLE-WO-0003', ISSUE_CONTENT)],
+};
+
+const SEND_CONTENT_DETAIL: Record<string, unknown> = {
+  '9201': { ...RECEIPT_CONTENT, lines: [] },
+  '9202': { ...BLOCKED_CONTENT, lines: [] },
+  '9301': { ...ISSUE_CONTENT, lines: ISSUE_LINES },
+};
+
+const contentListRoute: StubRoute = {
+  match: (request) => {
+    const url = new URL(request.url);
+    return (
+      request.method === 'GET' &&
+      url.pathname === MESSAGES_PATH &&
+      url.searchParams.get('statusCode') === 'PENDING' &&
+      (url.searchParams.get('interfaceCode') ?? '') in CONTENT_ROWS
+    );
+  },
+  respond: (request) => {
+    const items = CONTENT_ROWS[new URL(request.url).searchParams.get('interfaceCode') ?? ''] ?? [];
+    return jsonResponse({ items, page: { page: 1, size: 20, total: items.length } });
+  },
+};
+
+const DETAIL_PATH = /^\/integration\/messages\/(\d+)\/send-content$/;
+
+const contentDetailRoute: StubRoute = {
+  match: (request) => request.method === 'GET' && DETAIL_PATH.test(new URL(request.url).pathname),
+  respond: (request) => {
+    const id = DETAIL_PATH.exec(new URL(request.url).pathname)?.[1] ?? '';
+    return jsonResponse(SEND_CONTENT_DETAIL[id]);
+  },
+};
+
+const settingsWithIssueRoute: StubRoute = {
+  match: settingsRoute.match,
+  respond: () =>
+    jsonResponse({
+      ...SETTINGS,
+      items: [
+        ...SETTINGS.items,
+        {
+          outboundItemCode: 'OTHER_ISSUE',
+          outboundItemName: '자재 소모',
+          enabled: true,
+          locked: false,
+          interfaceCode: 'IF-OTHER-ISSUE-SEND',
+          pendingMessageCount: 1,
+          failedMessageCount: 0,
+        },
+      ],
+    }),
+};
+
+const contentRoutes = [
+  contentDetailRoute,
+  contentListRoute,
+  settingsWithIssueRoute,
+  messagesRoute(),
+];
+
+const contentPane = () => within(pendingPane().getByRole('region', { name: '보내는 내용' }));
+const contentValue = (label: string): string =>
+  contentPane().getByText(label, { selector: 'dt' }).parentElement?.querySelector('dd')
+    ?.textContent ?? '';
+const headersOf = (table: HTMLElement): string[] =>
+  within(table)
+    .getAllByRole('columnheader')
+    .map((cell) => (cell.textContent ?? '').replace('drag_indicator', ''));
+
+describe('ErpOutboundScreen — 보내는 내용', () => {
+  it('생산 실적은 보내는 내용을 20건씩 함께 조회하고, 줄을 고르면 생산입고로 보내는 내용을 보인다', async () => {
+    const { requests, user } = renderScreen(contentRoutes);
+
+    expect(await pendingPane().findByText('SAMPLE-WO-0001')).toBeInTheDocument();
+    const list = pendingListRequests(requests).at(-1);
+    expect(list?.searchParams.get('includeSendContent')).toBe('true');
+    expect(list?.searchParams.get('size')).toBe('20');
+
+    const table = pendingPane().getByRole('table', { name: '송신 대기 목록' });
+    expect(headersOf(table).slice(0, 3)).toEqual(['문서 번호', '송신 내용', 'ERP W/O 번호']);
+    expect(within(table).getByText('이대로 보냄')).toBeInTheDocument();
+    expect(within(table).getByText('SAMPLE-PD-0001')).toBeInTheDocument();
+    expect(within(table).getByText('보낼 수 없음')).toBeInTheDocument();
+    expect(pendingPane().queryByRole('region', { name: '보내는 내용' })).toBeNull();
+
+    await user.click(pendingPane().getByRole('button', { name: 'SAMPLE-WO-0001 선택' }));
+
+    await waitFor(() => {
+      expect(contentValue('품목코드')).toBe('SAMPLE-ITEM-01');
+    });
+    expect(contentValue('송신 내용')).toBe('이대로 보냄');
+    expect(contentValue('ERP W/O 번호')).toBe('SAMPLE-PD-0001');
+    expect(contentValue('품목명')).toBe('견본 제품');
+    expect(contentValue('양품 수량')).toBe('1,200');
+    expect(contentValue('불량 수량')).toBe('3');
+    expect(contentValue('입고 창고')).toBe('WH40');
+    expect(contentValue('실적일')).toBe('2026-12-16');
+    expect(contentPane().queryByRole('table')).toBeNull();
+    expect(requests.some((url) => url.pathname === '/integration/messages/9201/send-content')).toBe(
+      true,
+    );
+  });
+
+  it('보낼 수 없는 건은 사유만 보이고 빈 칸은 내지 않는다', async () => {
+    const { user } = renderScreen(contentRoutes);
+
+    await user.click(await pendingPane().findByRole('button', { name: 'SAMPLE-WO-0002 선택' }));
+
+    await waitFor(() => {
+      expect(contentValue('보낼 수 없는 사유')).toBe('입고 창고를 찾지 못했습니다.');
+    });
+    expect(contentValue('송신 내용')).toBe('보낼 수 없음');
+    expect(contentPane().queryByText('품목코드', { selector: 'dt' })).toBeNull();
+    expect(contentPane().queryByText('양품 수량', { selector: 'dt' })).toBeNull();
+  });
+
+  it('자재 소모는 수불유형 · 출고 창고 · 자재 수와 자재별 수량을 보인다 — 취소 송신은 상태 옆에 적는다', async () => {
+    const { user } = renderScreen(contentRoutes, '?item=OTHER_ISSUE');
+
+    await user.click(await pendingPane().findByRole('button', { name: 'SAMPLE-WO-0003 선택' }));
+
+    await waitFor(() => {
+      expect(contentValue('수불유형')).toBe('I01');
+    });
+    expect(contentValue('송신 내용')).toBe('이대로 보냄 (취소 송신)');
+    expect(contentValue('출고 창고')).toBe('WH21, WH22');
+    expect(contentValue('자재 수')).toBe('2종');
+    expect(contentValue('출고일')).toBe('2026-12-16');
+
+    const lines = contentPane().getByRole('table', { name: '자재별 수량' });
+    expect(headersOf(lines)).toEqual(['품목코드', '품목명', '수량', '단위', '출고 창고']);
+    const cellsOf = (code: string) =>
+      within(within(lines).getByText(code).closest('tr') as HTMLElement)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent);
+    expect(cellsOf('SAMPLE-MAT-01')).toEqual(['SAMPLE-MAT-01', '견본 자재 1', '672', 'EA', 'WH21']);
+    expect(cellsOf('SAMPLE-MAT-02')).toEqual(['SAMPLE-MAT-02', '—', '12.5', 'KG', 'WH22']);
+  });
+
+  it('보내는 내용을 다루지 않는 항목은 예전처럼 50건씩 조회하고 열을 더하지 않는다', async () => {
+    const { requests } = renderScreen(contentRoutes, '?item=GOODS_RECEIPT');
+
+    await pendingPane().findByText('SAMPLE-GR-0001');
+    const list = pendingListRequests(requests).at(-1);
+    expect(list?.searchParams.has('includeSendContent')).toBe(false);
+    expect(list?.searchParams.get('size')).toBe('50');
+    expect(headersOf(pendingPane().getByRole('table', { name: '송신 대기 목록' }))).toEqual([
+      '문서 번호',
+      '등록 일시',
+      '송신 예정 일시',
+      '재전송 횟수',
+      '실패 사유',
+    ]);
+  });
+
+  it('주소의 쪽 크기가 20건을 넘어도 보내는 내용은 20건까지만 조회하고, 쪽 크기 선택지도 20건까지다', async () => {
+    const { requests, user } = renderScreen(contentRoutes, '?item=PRODUCTION_RESULT&size=50');
+
+    await pendingPane().findByText('SAMPLE-WO-0001');
+    expect(pendingListRequests(requests).at(-1)?.searchParams.get('size')).toBe('20');
+
+    const nav = within(pendingPane().getByRole('navigation', { name: '쪽 이동' }));
+    await user.click(nav.getByRole('combobox', { name: '페이지 크기' }));
+    expect(
+      within(screen.getByRole('listbox'))
+        .getAllByRole('option')
+        .map((option) => (option.textContent ?? '').replace('check', '')),
+    ).toEqual(['10건', '20건']);
+  });
+});
+
+describe('ErpOutboundScreen — 공장별 송신 상태', () => {
+  const plantRoute: StubRoute = {
+    match: (request) =>
+      request.method === 'GET' &&
+      new URL(request.url).pathname === '/integration/erp-plant-settings',
+    respond: () =>
+      jsonResponse({
+        serverReceiveEnabled: true,
+        serverSendEnabled: true,
+        items: [
+          {
+            plantId: 3,
+            plantCode: 'PL11',
+            plantName: 'Parts Plant',
+            receiveEnabled: true,
+            sendEnabled: true,
+            heldMessageCount: 0,
+          },
+          {
+            plantId: 4,
+            plantCode: 'PL13',
+            plantName: 'OA Plant',
+            receiveEnabled: true,
+            sendEnabled: false,
+            heldMessageCount: 1,
+          },
+        ],
+      }),
+  };
+  const heldRoute: StubRoute = {
+    match: (request) => {
+      const url = new URL(request.url);
+      return (
+        url.pathname === MESSAGES_PATH &&
+        url.searchParams.get('interfaceCode') === 'IF-GR-SEND' &&
+        url.searchParams.get('statusCode') === 'PENDING'
+      );
+    },
+    respond: () =>
+      jsonResponse({
+        items: [{ ...GR_PENDING[0], heldPlantCodes: ['PL13'] }, GR_PENDING[1]],
+        page: { page: 1, size: 50, total: 2 },
+      }),
+  };
+
+  it('스위치 없이 공장별 상태만 보이고, 공장 송신이 꺼져 기다리는 줄은 송신 예정 일시 대신 그 공장을 적는다', async () => {
+    renderScreen([plantRoute, heldRoute, settingsRoute, messagesRoute()], '?item=GOODS_RECEIPT');
+
+    const hub = within(screen.getByTestId('hub-actions'));
+    expect(await hub.findByText('PL13 송신 OFF (대기 1건)')).toBeInTheDocument();
+    expect(hub.getByText('PL11 송수신 ON')).toBeInTheDocument();
+    expect(hub.queryByRole('button', { name: '공장별 송수신' })).toBeNull();
+
+    const held = (await pendingPane().findByText('SAMPLE-GR-0001')).closest('tr');
+    const other = pendingPane().getByText('SAMPLE-GR-0002').closest('tr');
+    expect(within(held as HTMLElement).getByText('PL13 송신 OFF')).toBeInTheDocument();
+    expect(within(other as HTMLElement).queryByText(/송신 OFF/)).toBeNull();
+  });
+});

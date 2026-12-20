@@ -1,6 +1,7 @@
 import { AlertBanner, Button, Checkbox, Chip, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState, type JSX } from 'react';
+import { ItemName, ItemSpec } from '../../patterns/item-spec';
 
 import {
   batchBodyOf,
@@ -100,6 +101,8 @@ export const AdjustmentPlan = ({ workOrderId, preview }: AdjustmentPlanProps): J
                 </th>
                 <th scope="col">{p.columns.kind}</th>
                 <th scope="col">{p.columns.itemCode}</th>
+                <th scope="col">{messages.common.itemName}</th>
+                <th scope="col">{messages.common.itemSpec}</th>
                 <th scope="col">{p.columns.lot}</th>
                 <th scope="col" className="is-number">
                   {p.columns.qty}
@@ -120,6 +123,12 @@ export const AdjustmentPlan = ({ workOrderId, preview }: AdjustmentPlanProps): J
                   </td>
                   <td data-align="center">{p.kinds[row.kind]}</td>
                   <td>{itemCodeOf(row.itemId)}</td>
+                  <td className="work-order-final-close-name">
+                    <ItemName of={{ itemId: row.itemId }} />
+                  </td>
+                  <td className="work-order-final-close-name">
+                    <ItemSpec of={{ itemId: row.itemId }} />
+                  </td>
                   <td className="is-mono">{row.lotNo}</td>
                   <td className="is-number" data-align="end">
                     {row.qty === null ? '—' : `${formatQtyNumber(row.qty)} ${unitOf(row.itemId)}`}

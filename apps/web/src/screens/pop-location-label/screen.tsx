@@ -49,6 +49,16 @@ import './uniform.css';
 
 const t = messages.popLocationLabel;
 
+const shownNameOf = (location: Location): string | null => {
+  const alias = location.aliasName?.trim() ?? '';
+  if (alias !== '') return alias;
+  const name = location.locationName.trim();
+
+  return name === '' || name === location.locationCode ? null : name;
+};
+
+type LastRunMark = 'printed' | 'failed';
+
 const announce = (reports: readonly PrintReport[]): void => {
   if (reports.length === 0 || reports.every((each) => each.attempt.kind === 'noBridge')) return;
 
@@ -73,6 +83,7 @@ export const PopLocationLabelScreen = () => {
   const [reissueAsked, setReissueAsked] = useState(false);
   const [reports, setReports] = useState<PrintReport[] | null>(null);
   const [folded, setFolded] = useState(false);
+  const [lastRun, setLastRun] = useState<ReadonlyMap<number, LastRunMark>>(new Map());
 
   const tableFitRef = useRef<HTMLDivElement>(null);
   const pageSize = useFitTableRows(tableFitRef, { fallback: 5 });
@@ -89,6 +100,12 @@ export const PopLocationLabelScreen = () => {
   const currentWarehouse = warehouses.data?.find((each) => each.warehouseId === warehouseId);
 
   const locationItems = useMemo(() => locations.data?.items ?? [], [locations.data]);
+  const locationIds = useMemo(() => locationItems.map((each) => each.locationId), [locationItems]);
+  const listSummary = useIssueSummary(locationIds, locationIds.length > 0);
+  const issueCountOf = useMemo(
+    () => new Map((listSummary.data ?? []).map((each) => [each.targetId, each.issueCount])),
+    [listSummary.data],
+  );
 
   const reissueCount = useMemo(
     () => (summary.data ?? []).filter((each) => each.issueCount > 0).length,
@@ -133,6 +150,7 @@ export const PopLocationLabelScreen = () => {
         .mutateAsync(issued)
         .then((result) => {
           setReports(result.reports);
+          markLastRun(result.reports);
           announce(result.reports);
         })
         .catch((cause: unknown) => {
@@ -147,10 +165,23 @@ export const PopLocationLabelScreen = () => {
           }));
 
           setReports(failed);
+          markLastRun(failed);
           announce(failed);
         });
     },
   });
+
+  function markLastRun(runReports: readonly PrintReport[]): void {
+    const marks = new Map<number, LastRunMark>();
+
+    for (const each of runReports) {
+      if (each.attempt.kind === 'printed') marks.set(each.targetId, 'printed');
+      else if (each.attempt.kind === 'failed') marks.set(each.targetId, 'failed');
+    }
+
+    setLastRun(marks);
+    setSelectedIds((current) => current.filter((id) => marks.get(id) !== 'printed'));
+  }
 
   const issue = (reissueReasonCode: string | null): void => {
     write.write({
@@ -272,6 +303,7 @@ export const PopLocationLabelScreen = () => {
                   setBatchPage(1);
                   setFirstRow(0);
                   setReports(null);
+                  setLastRun(new Map());
                 }}
               >
                 <span className="ll-warehouse-name">
@@ -324,6 +356,7 @@ export const PopLocationLabelScreen = () => {
                 setBatchPage(1);
                 setFirstRow(0);
                 setReports(null);
+                setLastRun(new Map());
               }}
               options={[
                 { value: 'active', label: t.location.usage.active, disabled: isBusy },
@@ -423,18 +456,25 @@ export const PopLocationLabelScreen = () => {
                   <th className="fit mid">{t.location.columnSelect}</th>
                   <th className="fit">{t.location.columnCode}</th>
                   <th>{t.location.columnName}</th>
-                  <th>{t.location.columnAlias}</th>
                   <th className="fit mid">{t.location.columnState}</th>
+                  <th className="fit mid">{t.location.columnCount}</th>
                 </tr>
               </thead>
               <tbody>
                 {visibleItems.map((row) => {
                   const isSelected = selectedIds.includes(row.locationId);
+                  const shownName = shownNameOf(row);
+                  const issueCount = issueCountOf.get(row.locationId);
+                  const mark = lastRun.get(row.locationId);
 
                   return (
                     <tr
                       key={row.locationId}
-                      className={isSelected ? 'is-on' : undefined}
+                      className={puCx(
+                        isSelected && 'is-on',
+                        mark === 'printed' && 'll-just-printed',
+                        mark === 'failed' && 'll-just-failed',
+                      )}
                       onClick={() => {
                         toggle(row.locationId);
                       }}
@@ -457,16 +497,25 @@ export const PopLocationLabelScreen = () => {
                       <td className="fit pu-mono ll-code" title={row.locationCode}>
                         {row.locationCode}
                       </td>
-                      <td title={row.locationName}>{row.locationName}</td>
-                      <td className="ll-alias" title={row.aliasName ?? undefined}>
-                        {row.aliasName ?? '–'}
-                      </td>
+                      <td title={shownName ?? undefined}>{shownName ?? '–'}</td>
                       <td className="fit mid">
                         {row.isActive ? (
                           <PuChip tone="ok">{t.location.active}</PuChip>
                         ) : (
                           <PuChip tone="bad">{t.location.inactive}</PuChip>
                         )}
+                      </td>
+                      <td className="fit mid">
+                        <span className="ll-count">
+                          <span className="ll-count-value">
+                            {issueCount === undefined ? '–' : String(issueCount)}
+                          </span>
+                          {mark === 'printed' ? (
+                            <PuChip tone="ok">{t.location.justPrinted}</PuChip>
+                          ) : mark === 'failed' ? (
+                            <PuChip tone="bad">{t.location.justFailed}</PuChip>
+                          ) : null}
+                        </span>
                       </td>
                     </tr>
                   );

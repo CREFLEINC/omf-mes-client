@@ -23,6 +23,7 @@ import {
 } from '../../patterns/fit-placeholder-width';
 import { HubActions, useHubActionsTarget } from '../../patterns/hub-actions';
 import { ItemSelect } from '../../patterns/item-select';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { useMasterDataPlant } from '../../patterns/master-data-plant';
@@ -278,6 +279,7 @@ export const StockDirectRegistrationScreen = ({ scope }: { scope: StockScope }) 
       width: '180px',
       render: (row) => oneLine(row.itemName),
     },
+    itemSpecColumn((row) => ({ itemCode: row.itemCode })),
     {
       key: 'quantity',
       header: t.columns.quantity,

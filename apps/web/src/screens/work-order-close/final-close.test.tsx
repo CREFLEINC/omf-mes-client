@@ -832,7 +832,11 @@ const openNotFinalized = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 const render = (api: Api, session = withFinal) =>
-  renderWithProviders(<WorkOrderCloseCandidateScreen />, { fetch: api.fetch, session });
+  renderWithProviders(<WorkOrderCloseCandidateScreen />, {
+    withSessionProvider: true,
+    fetch: api.fetch,
+    session,
+  });
 
 const planPreview = (): WorkOrderFinalClosePreview =>
   previewOf({
@@ -1666,7 +1670,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     expect(await within(pane).findByText(f.judgements.NOT_RECONCILED)).toBeVisible();
     const row = within(pane).getByText('SYN-D').closest('tr');
     expect(row).not.toBeNull();
-    expect(within(row as HTMLElement).getByText('—')).toBeVisible();
+    expect(within(row as HTMLElement).getAllByText('—')).toHaveLength(2);
     expect(within(row as HTMLElement).getByText(f.judgements.UOM_UNCONVERTIBLE)).toBeVisible();
     expect(
       within(pane).getByText(/품목 SYN-D의 BOM 단위를 재고 단위로 환산할 수 없습니다/),

@@ -1,4 +1,4 @@
-import { IconButton } from '@crefle/web-ui';
+import { Icon, IconButton } from '@crefle/web-ui';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
@@ -46,12 +46,14 @@ export const InspectionDrawingImages = ({
   labels,
   current: controlled,
   onCurrentChange,
+  enlarge,
 }: {
   drawings: readonly InspectionDrawing[];
   altOf: (index: number) => string;
   labels: { prev: string; next: string };
   current?: number;
   onCurrentChange?: (index: number) => void;
+  enlarge?: { label: string; onOpen: () => void };
 }) => {
   const [urls, setUrls] = useState<string[]>([]);
   const [own, setOwn] = useState(0);
@@ -90,7 +92,23 @@ export const InspectionDrawingImages = ({
             onClick={() => go(shown - 1)}
           />
         )}
-        {url !== undefined && <img key={url} src={url} alt={altOf(shown + 1)} />}
+        {url !== undefined &&
+          (enlarge === undefined ? (
+            <img key={url} src={url} alt={altOf(shown + 1)} />
+          ) : (
+            <button
+              key={url}
+              type="button"
+              className="inspection-drawings-open"
+              aria-label={enlarge.label}
+              onClick={enlarge.onOpen}
+            >
+              <img src={url} alt={altOf(shown + 1)} />
+              <span className="inspection-drawings-enlarge" aria-hidden="true">
+                <Icon name="open_in_full" size={18} />
+              </span>
+            </button>
+          ))}
         {count > 1 && (
           <IconButton
             icon="chevron_right"

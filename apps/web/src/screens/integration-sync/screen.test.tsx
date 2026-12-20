@@ -1435,3 +1435,59 @@ describe('IntegrationSyncScreen — 조회를 기다리는 동안의 선택', ()
     });
   });
 });
+
+describe('IntegrationSyncScreen — 공장별 ERP 송수신', () => {
+  const PLANT_SETTINGS = {
+    serverReceiveEnabled: true,
+    serverSendEnabled: false,
+    items: [
+      {
+        plantId: 3,
+        plantCode: 'PL11',
+        plantName: 'Parts Plant',
+        receiveEnabled: true,
+        sendEnabled: true,
+        heldMessageCount: 0,
+      },
+      {
+        plantId: 4,
+        plantCode: 'PL13',
+        plantName: 'OA Plant',
+        receiveEnabled: false,
+        sendEnabled: false,
+        heldMessageCount: 2,
+      },
+    ],
+  };
+
+  it('탭 막대에 공장별 상태를 보이고, [공장별 송수신]으로 스위치 창을 연다', async () => {
+    const { fetch } = createRecordingFetch([
+      {
+        match: (request) => isGet(request, '/integration/erp-plant-settings'),
+        respond: () => jsonResponse(PLANT_SETTINGS),
+      },
+      listRoute(),
+      fallbackDetailRoute,
+    ]);
+    renderWithProviders(
+      <>
+        <div id="hub-actions" data-testid="hub-actions" />
+        <IntegrationSyncScreen />
+      </>,
+      { fetch, route: ROUTE },
+    );
+
+    const hub = within(screen.getByTestId('hub-actions'));
+    expect(await hub.findByText('PL11 송수신 ON')).toBeInTheDocument();
+    expect(hub.getByText('PL13 송수신 OFF (대기 2건)')).toBeInTheDocument();
+
+    await userEvent.setup().click(hub.getByRole('button', { name: '공장별 송수신' }));
+
+    const dialog = within(await screen.findByRole('dialog', { name: '공장별 ERP 송수신' }));
+    expect(
+      dialog.getByText('이 서버는 ERP 송신이 꺼져 있어 공장 설정과 상관없이 보내지 않습니다.'),
+    ).toBeInTheDocument();
+    expect(dialog.getByRole('switch', { name: 'PL13 송신' })).not.toBeChecked();
+    expect(dialog.getByRole('switch', { name: 'PL11 송신' })).toBeChecked();
+  });
+});

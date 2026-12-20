@@ -93,7 +93,7 @@ export const TemporaryLotMode = ({ found }: TemporaryLotModeProps) => {
         {outcome.kind === 'rejected' ? null : (
           <p className="temporary__chosen">
             <Icon name="check_circle" size={20} />
-            <span>
+            <span data-full-lot={lot.lotNo}>
               {l.row(lot.lotNo, chosen.warehouseName, qty)}
               {outcome.receiptNo === null ? null : (
                 <span className="temporary__receipt">{l.receipt(outcome.receiptNo)}</span>

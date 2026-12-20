@@ -72,6 +72,7 @@ import { erpPartner } from './erp-partner';
 import { erpCommonCode } from './erp-common-code';
 import { gaugeMaster } from './gauge-master';
 import { toolMaster } from './tool-master';
+import { xrfMaterial } from './xrf-material';
 import { workCalendar } from './work-calendar';
 import { collectionChannel } from './collection-channel';
 import { shotConversion } from './shot-conversion';
@@ -257,6 +258,7 @@ export const ko = {
   erpCommonCode,
   gaugeMaster,
   toolMaster,
+  xrfMaterial,
   workCalendar,
   collectionChannel,
   shotConversion,

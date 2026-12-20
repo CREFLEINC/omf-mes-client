@@ -50,6 +50,7 @@ const toLookup = (
 
 export interface ItemNameLookup {
   labelOf: (id: number | string | undefined) => string;
+  specOf: (id: number | string | undefined) => string | null;
   isPending: boolean;
   isError: boolean;
 }
@@ -73,12 +74,27 @@ export const useItemNames = (itemIds: readonly number[]): ItemNameLookup => {
 
       return itemId === undefined || item === undefined
         ? []
-        : [[String(itemId), `${item.itemCode} · ${masterName(item, item.itemName)}`] as const];
+        : [
+            [
+              String(itemId),
+              {
+                label: `${item.itemCode} · ${masterName(item, item.itemName)}`,
+                spec: item.erpSpec?.trim() ?? '',
+              },
+            ] as const,
+          ];
     }),
   );
 
   return {
-    labelOf: (id) => (id === undefined ? NAME_UNKNOWN : (byId.get(String(id)) ?? NAME_UNKNOWN)),
+    labelOf: (id) =>
+      id === undefined ? NAME_UNKNOWN : (byId.get(String(id))?.label ?? NAME_UNKNOWN),
+    specOf: (id) => {
+      const spec = id === undefined ? undefined : byId.get(String(id))?.spec;
+      if (spec === undefined) return NAME_UNKNOWN;
+
+      return spec === '' ? null : spec;
+    },
     isPending: results.some((result) => result.isPending),
     isError: results.some((result) => result.isError),
   };
@@ -111,8 +127,15 @@ const useProductionLinePage = () => {
 
 export const useProductionLineLookup = (): NameLookup => {
   const query = useProductionLinePage();
+  const inCurrentPlant = useCurrentPlantFilter();
 
-  return toLookup(query.data, query.isPending, query.isError);
+  const lookup = toLookup(query.data, query.isPending, query.isError);
+  return {
+    ...lookup,
+    options: (query.data?.entries ?? [])
+      .filter((entry) => inCurrentPlant(entry.plantId))
+      .map(({ value, label, optionLabel }) => ({ value, label: optionLabel ?? label })),
+  };
 };
 
 export const useProductionLinePlants = (): ReadonlyMap<string, number> => {

@@ -19,6 +19,7 @@ import { BoardFrame } from '../../patterns/board-frame';
 import { pickBom, useBomTree, type BomTreeRow } from '../../patterns/bom-tree';
 import { BomTreeCell } from '../../patterns/bom-tree-cell';
 import { hasChangedFilters } from '../../patterns/filter-more';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import {
@@ -388,6 +389,7 @@ const BomTreeTable = ({ bom, plantId, uoms, onEdit }: BomTreeTableProps) => {
         return item.code === null ? t.values.empty : <OneLine text={item.name} />;
       },
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'requiredQty',
       header: tb.columns.requiredQty,
@@ -720,6 +722,7 @@ export const ItemBomScreen = () => {
       header: t.origin.fields.itemName,
       render: (row) => <OneLine text={row.itemName} />,
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'itemTypeCode',
       header: t.origin.fields.itemType,

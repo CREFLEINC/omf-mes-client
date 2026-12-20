@@ -74,6 +74,7 @@ import {
 } from './raw-print';
 import {
   buildDefaultPrinterScript,
+  buildSetDefaultPrinterScript,
   buildPrintScript,
   parseDefaultPrinterName,
   printScriptArgs,
@@ -594,6 +595,26 @@ async function main(): Promise<void> {
       printers: available,
       target: choice.kind === 'named' ? choice.deviceName : null,
     };
+  });
+
+  ipcMain.handle('printers:set-default', async (_event, value: unknown) => {
+    const name = requestedPrinterName(value);
+    if (name === undefined) throw new Error('프린터 이름이 없다');
+    if (MOCK_PRINTER || process.platform !== 'win32') return { applied: false };
+
+    const { available } = await resolvePrinter(undefined, true);
+    if (!available.some((printer) => printer.name === name)) {
+      throw new Error(`이 단말에 없는 프린터다: ${name}`);
+    }
+
+    await runPrintScript(
+      join(stagingDir, 'set-default-printer.ps1'),
+      buildSetDefaultPrinterScript(name),
+      printScriptArgs,
+    );
+    forgetPrinters();
+
+    return { applied: true };
   });
 
   ipcMain.handle('printers:capabilities', () => ({

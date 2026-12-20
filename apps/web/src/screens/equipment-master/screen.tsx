@@ -22,7 +22,7 @@ import {
   type CodeOption,
   defaultEquipmentFilters,
   groupDeactivateImpact,
-  lineLocationLabel,
+  lineLocationOptions,
   lookupLabel,
   selectableOptions,
   statusLabel,
@@ -381,12 +381,7 @@ export const EquipmentMasterScreen = () => {
   const lineLocations = useWorkOrderLocations(formPlantId);
   const locationOptions = (field: LocationField): CodeOption[] => [
     { value: '', label: t.form.locationNone },
-    ...lineLocations.items
-      .filter((item) => item.warehouseTypeCode === LINE_LOCATION_WAREHOUSE_TYPES[field])
-      .map((item) => ({
-        value: String(item.locationId),
-        label: lineLocationLabel(item),
-      })),
+    ...lineLocationOptions(lineLocations, LINE_LOCATION_WAREHOUSE_TYPES[field], formValues[field]),
   ];
   const locationNote =
     formPlantId !== null && lineLocations.truncated ? t.optionsTruncated : undefined;

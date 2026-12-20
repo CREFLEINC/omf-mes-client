@@ -23,7 +23,13 @@ vi.mock('../../patterns/device-token', async (importOriginal) => {
 const tokenFor = (terminalId: number): string =>
   `x.${btoa(JSON.stringify({ sub: String(terminalId) })).replaceAll('=', '')}.y`;
 
-const page = (total: number) => ({ page: 1, size: 200, total, totalElements: total, totalPages: 1 });
+const page = (total: number) => ({
+  page: 1,
+  size: 200,
+  total,
+  totalElements: total,
+  totalPages: 1,
+});
 
 const balance = (over: Record<string, unknown>) => ({
   groupBy: 'ITEM',
@@ -91,6 +97,8 @@ const routes = (options: Options = {}): StubRoute[] => [
           lotNo: 'LOT-B-1',
           locationId: 5,
           locationCode: 'WH21-A-01',
+          locationName: 'WH21-A-01',
+          locationAliasName: 'A1.1',
           onHandQty: 10,
         }),
         balance({
@@ -146,12 +154,13 @@ describe('재고 조회', () => {
     expect(rows[0]?.textContent).toContain('B-200');
   });
 
-  it('품목을 누르면 LOT · 위치 표로 들어간다', async () => {
+  it('품목을 누르면 LOT · 위치 표로 들어가고, 위치는 별칭 (위치코드)로 보인다', async () => {
     const user = userEvent.setup();
     mount();
     await user.click(await screen.findByRole('button', { name: /B-200 고무 패킹 LOT 보기/ }));
 
-    expect(await screen.findByText('WH21-A-01')).toBeTruthy();
+    const place = await screen.findByText('A1.1');
+    expect(place.closest('td')?.textContent).toBe('A1.1(WH21-A-01)');
     expect(screen.getByText('WH21-A-02')).toBeTruthy();
   });
 

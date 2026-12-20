@@ -1956,9 +1956,9 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     const image = await within(dialog).findByRole('img', { name: 'B-01 라벨 2차' });
     expect(drawnLines(image.getAttribute('src'))).toEqual([
       'text:LOCATION',
+      'text:#2',
       'text:B-01',
       'text:WH WH-01',
-      'text:#2',
       'qr:B-01',
     ]);
     expect(within(dialog).getByRole('link', { name: '이미지 다운로드' })).toHaveAttribute(

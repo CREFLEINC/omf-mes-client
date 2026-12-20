@@ -130,6 +130,8 @@ export const inspectionStandard = {
     discarded: '버전 작성을 취소했습니다.',
   },
   filters: {
+    hasXrf: 'XRF 포함',
+    chipRemoveXrf: 'XRF 조건 제거',
     versionStatus: '상태 선택',
     versionStatusAll: '전체',
     versionStatuses: { draft: '작성중', confirmed: '확정', obsolete: '사용 중지' },
@@ -247,6 +249,7 @@ export const inspectionStandard = {
     drawingAlt: (index: number): string => `도면 ${String(index)}`,
     drawingPrev: '이전 도면',
     drawingNext: '다음 도면',
+    drawingEnlarge: '도면 크게 보기',
     drawingAdd: '도면 추가',
     drawingRemove: '도면 제거',
     drawingRemoveOf: (index: number): string => `도면 ${String(index)} 제거`,
@@ -352,6 +355,8 @@ export const inspectionStandard = {
     upper: '상한',
     okNg: 'OK / NG',
     noSpec: (kind: string) => `${kind} 항목은 규격 없음`,
+    xrfMaterial: '재질',
+    xrfSpec: '재질 한도로 판정',
   },
   versionBar: {
     label: '버전',
@@ -449,6 +454,7 @@ export const inspectionStandard = {
   },
   values: {
     booleanDataType: '양불',
+    xrfSpec: (material: string) => `재질 ${material}`,
     notSelected: '선택 안 함',
     codeInUseLocked: '사용 중인 코드는 변경할 수 없습니다.',
     empty: '—',

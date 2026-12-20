@@ -201,6 +201,7 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     },
     events: {
       REQUESTED: 'Tạo yêu cầu kiểm tra',
+      PLAN_VERSION_UPDATED: 'Áp dụng tiêu chuẩn mới',
       RESULT_ADDED: 'Ghi kết quả',
       RESULT_UPDATED: 'Sửa kết quả',
       RESULT_DELETED: 'Xóa kết quả',

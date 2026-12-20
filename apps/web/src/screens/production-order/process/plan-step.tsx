@@ -1,3 +1,4 @@
+import './week-sheet.css';
 import { AlertBanner, Button, Chip, Icon, TextField, type Column } from '@crefle/web-ui';
 import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -24,6 +25,8 @@ import { durationLabel } from './duration-label';
 import { MissingNotice } from './master-details';
 import { PlanCreationTools } from './plan-creation-tools';
 import { planQuantities } from './plan-quantities';
+import { PlanPostponeButton } from './plan-postpone-dialog';
+import { canOfferPostpone } from './plan-postpone';
 import { PlanSplitDialog } from './plan-split-dialog';
 import { PlanViewSwitch } from './plan-view-switch';
 import { isPastPlanningDate, pastPlanningDateMessage } from './planning-date-policy';
@@ -49,6 +52,7 @@ import { PlanSlotEditor, type PlanSlot } from './plan-slot-editor';
 import type { LineScope } from './process-lines';
 import { WHOLE_DAY, lineDayKey, lineShiftTakenBy, useTakenLineSlots } from './line-day-plans';
 import { formatShortDate } from '../../../patterns/date-display';
+import { ItemSpec, ItemSpecEntry } from '../../../patterns/item-spec';
 import { firstShiftId, shiftHoursText, shiftOptionsKeeping, usePlanShifts } from './plan-shifts';
 import {
   isRestDay,
@@ -137,6 +141,8 @@ export interface PlanStepProps {
   distributionCycleTimeUnavailable?: boolean;
   onDistributionDirtyChange?: (dirty: boolean) => void;
   onSplit?: (row: ProductionPlanEditorStateRow, parts: PlanSplitPart[]) => void;
+  onPostponed?: (count: number) => Promise<void>;
+  postponeDisabled?: boolean;
   onChange: (key: string, field: ProductionPlanDraftField, value: string) => void;
   onRemove: (row: ProductionPlanEditorStateRow) => void;
   slotConflictOf?: (row: ProductionPlanEditorStateRow) => string | undefined;
@@ -156,7 +162,7 @@ const PlanFactsTable = ({
   rows,
 }: {
   label: string;
-  rows: readonly (readonly [string, string])[];
+  rows: readonly (readonly [string, ReactNode])[];
 }) => (
   <table className="erp-wo-plan-facts-table" aria-label={label}>
     <tbody>
@@ -228,6 +234,8 @@ export const PlanStep = ({
   distributionCycleTimeUnavailable,
   onDistributionDirtyChange,
   onSplit,
+  onPostponed,
+  postponeDisabled = false,
   hideEditorIdentity = false,
   boardItem,
   hideTotals = false,
@@ -775,6 +783,15 @@ export const PlanStep = ({
     );
   };
   const editDisabled = disabled || selected?.confirmed === true;
+  const postponeButtonOf = (row: ProductionPlanEditorStateRow) =>
+    onPostponed !== undefined && row.productionPlanId !== null && canOfferPostpone(row) ? (
+      <PlanPostponeButton
+        planId={row.productionPlanId}
+        planNo={row.planNo ?? nameOf(row)}
+        disabled={postponeDisabled || row.isPending}
+        onDone={onPostponed}
+      />
+    ) : null;
   const editorTitle = contextPlan || selected?.confirmed ? p.planDetail : ui.editor;
 
   const pastDrafts = disabled
@@ -1074,11 +1091,15 @@ export const PlanStep = ({
                     <dt>{c.itemName}</dt>
                     <dd>{boardItem.name}</dd>
                   </div>
+                  <ItemSpecEntry of={{ itemCode: boardItem.code }} />
                 </dl>
               )}
               {weekShiftHours && <span className="erp-wo-week-shifts">{weekShiftHours}</span>}
               {showAll && (
-                <div className="erp-wo-week-legend" aria-label={p.legend}>
+                <div
+                  className={boardItem ? 'erp-wo-week-legend is-sheet' : 'erp-wo-week-legend'}
+                  aria-label={p.legend}
+                >
                   <span>{p.currentPlans}</span>
                   <span className="is-other">{c.otherWo}</span>
                 </div>
@@ -1134,6 +1155,7 @@ export const PlanStep = ({
                           <dt>{c.itemName}</dt>
                           <dd>{group.itemName}</dd>
                         </div>
+                        <ItemSpecEntry of={{ itemCode: group.itemCode }} />
                       </dl>
                       {group.summary}
                       {expanded && (
@@ -1219,7 +1241,7 @@ export const PlanStep = ({
                 <div ref={weekScrollRef} className="erp-wo-week-scroll">
                   <AdjustableNativeTable
                     storageKey="omf-mes:work-planning:week-columns:v8"
-                    className="erp-wo-week-table"
+                    className={boardItem ? 'erp-wo-week-table is-sheet' : 'erp-wo-week-table'}
                     widths={[
                       WEEK_LINE_COL,
                       WEEK_SHIFT_COL,
@@ -1512,6 +1534,7 @@ export const PlanStep = ({
                   [c.erpWo, contextPlan.orderNo],
                   [c.itemCode, contextPlan.itemCode],
                   [c.itemName, contextPlan.itemName],
+                  [messages.common.itemSpec, <ItemSpec of={{ itemCode: contextPlan.itemCode }} />],
                   [t.columns.planDate, formatShortDate(contextPlan.planDate)],
                   [
                     t.columns.line,
@@ -1541,11 +1564,17 @@ export const PlanStep = ({
                 orderContextOf(selected)
               ) : rowIdentityOf ? (
                 <dl className="erp-wo-context-plan-facts">
-                  {[
-                    [c.erpWo, rowIdentityOf(selected).orderNo],
-                    [c.itemCode, rowIdentityOf(selected).itemCode],
-                    [c.itemName, rowIdentityOf(selected).itemName],
-                  ].map(([label, value]) => (
+                  {(
+                    [
+                      [c.erpWo, rowIdentityOf(selected).orderNo],
+                      [c.itemCode, rowIdentityOf(selected).itemCode],
+                      [c.itemName, rowIdentityOf(selected).itemName],
+                      [
+                        messages.common.itemSpec,
+                        <ItemSpec of={{ itemCode: rowIdentityOf(selected).itemCode }} />,
+                      ],
+                    ] as [string, ReactNode][]
+                  ).map(([label, value]) => (
                     <div key={label}>
                       <dt>{label}</dt>
                       <dd>{value}</dd>
@@ -1724,8 +1753,12 @@ export const PlanStep = ({
                   </div>
                 </>
               )}
+              {selected.confirmed && postponeButtonOf(selected) !== null && (
+                <div className="erp-wo-plan-editor-actions">{postponeButtonOf(selected)}</div>
+              )}
               {!selected.confirmed && (
                 <div className="erp-wo-plan-editor-actions">
+                  {postponeButtonOf(selected)}
                   {onSplit && (
                     <Button
                       size="md"

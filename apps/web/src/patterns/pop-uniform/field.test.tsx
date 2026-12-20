@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PuScanField } from './field';
@@ -51,6 +52,50 @@ describe('PuScanField [직접 입력] 창', () => {
   });
 });
 
+describe('PuScanField 지우기 단추', () => {
+  it('값이 있을 때만 ×가 보이고, 누르면 값을 비운 뒤 스캔 칸에 다시 커서를 둔다', async () => {
+    const user = userEvent.setup();
+    const Harness = () => {
+      const [value, setValue] = useState('');
+      return (
+        <PuScanField
+          label="LOT 번호"
+          value={value}
+          onChange={setValue}
+          onSubmit={() => undefined}
+        />
+      );
+    };
+    render(<Harness />);
+
+    const clearName = messages.popUniform.scan.clear;
+    expect(screen.queryByRole('button', { name: clearName })).not.toBeInTheDocument();
+
+    const input = screen.getByRole('textbox', { name: 'LOT 번호' });
+    await user.type(input, 'P0000WRONG');
+    await user.click(screen.getByRole('button', { name: clearName }));
+
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+    expect(screen.queryByRole('button', { name: clearName })).not.toBeInTheDocument();
+  });
+
+  it('잠긴 칸에는 ×를 보이지 않는다', () => {
+    render(
+      <PuScanField
+        label="LOT 번호"
+        value="P0000WRONG"
+        disabled
+        onChange={() => undefined}
+        onSubmit={() => undefined}
+      />,
+    );
+    expect(
+      screen.queryByRole('button', { name: messages.popUniform.scan.clear }),
+    ).not.toBeInTheDocument();
+  });
+});
+
 describe('PuSearchBox', () => {
   it('넣을 값의 이름이 칸 위에 서고, 창 안 칸 안내는 「… 을/를 입력하세요」다', async () => {
     render(
@@ -71,5 +116,84 @@ describe('PuSearchBox', () => {
     expect(screen.getByRole('textbox', { name: '찾기' }).getAttribute('placeholder')).toBe(
       '공급사 또는 품목의 코드나 이름을 입력하세요',
     );
+  });
+});
+
+describe('PuScanField 이어서 스캔', () => {
+  const FIRST = 'M0000032026-A1';
+  const SECOND = 'M0000032026-B2';
+
+  const renderKeeping = (onSubmit: (value: string) => void) => {
+    const Harness = () => {
+      const [value, setValue] = useState('');
+      return <PuScanField label="LOT 번호" value={value} onChange={setValue} onSubmit={onSubmit} />;
+    };
+    render(<Harness />);
+
+    return screen.getByRole<HTMLInputElement>('textbox', { name: 'LOT 번호' });
+  };
+
+  it.each([
+    ['끝', undefined],
+    ['가운데', 5],
+    ['처음', 0],
+  ])('조회한 값이 남은 칸의 %s에 커서가 있어도 새 스캔이 앞 값을 대체한다', async (_, caret) => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    const input = renderKeeping(onSubmit);
+
+    await user.type(input, `${FIRST}{Enter}`);
+    await user.type(input, `${SECOND}{Enter}`, {
+      initialSelectionStart: caret,
+      initialSelectionEnd: caret,
+    });
+
+    expect(onSubmit.mock.calls).toEqual([[FIRST], [SECOND]]);
+    expect(input).toHaveValue(SECOND);
+  });
+
+  it('Enter 를 보내지 않는 스캐너로 값 가운데에 스캔해도 앞 값을 대체한다', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    const input = renderKeeping(onSubmit);
+
+    await user.type(input, `${FIRST}{Enter}`);
+    await user.type(input, SECOND, { initialSelectionStart: 5, initialSelectionEnd: 5 });
+
+    await waitFor(() => expect(onSubmit.mock.calls).toEqual([[FIRST], [SECOND]]));
+  });
+
+  it('같은 라벨을 다시 스캔해도 번호가 두 번 붙지 않는다', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    const input = renderKeeping(onSubmit);
+
+    await user.type(input, `${FIRST}{Enter}`);
+    await user.type(input, `${FIRST}{Enter}`);
+
+    expect(onSubmit.mock.calls).toEqual([[FIRST], [FIRST]]);
+  });
+
+  it('[직접 입력]으로 넣은 값도 다음 스캔이 대체한다', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    const input = renderKeeping(onSubmit);
+
+    await user.click(screen.getByRole('button', { name: t.scan.manual }));
+    await user.type(within(screen.getByRole('dialog')).getByRole('textbox'), `${FIRST}{Enter}`);
+    await user.type(input, `${SECOND}{Enter}`);
+
+    expect(onSubmit.mock.calls).toEqual([[FIRST], [SECOND]]);
+  });
+
+  it('조회한 값 뒤에 손으로 몇 글자를 더하면 고친 값 그대로 보낸다', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    const input = renderKeeping(onSubmit);
+
+    await user.type(input, `${FIRST}{Enter}`);
+    await user.type(input, '-07{Enter}');
+
+    expect(onSubmit.mock.calls).toEqual([[FIRST], [`${FIRST}-07`]]);
   });
 });

@@ -73,6 +73,7 @@ interface Options {
   summaryFails?: boolean;
   locations?: ReturnType<typeof location>[];
   locationCalls?: URLSearchParams[];
+  countsGrowOnWrite?: boolean;
 }
 
 const routes = (options: Options): StubRoute[] => [
@@ -137,7 +138,10 @@ const routes = (options: Options): StubRoute[] => [
         return jsonResponse({ message: '조회 실패' }, { status: 500 });
       }
 
-      const targetIds = new URL(request.url).searchParams.getAll('targetIds').map(Number);
+      const targetIds = new URL(request.url).searchParams
+        .getAll('targetIds')
+        .flatMap((each) => each.split(','))
+        .map(Number);
 
       return jsonResponse({
         items: targetIds.map((targetId) => ({
@@ -154,20 +158,22 @@ const routes = (options: Options): StubRoute[] => [
     respond: async (request) => {
       options.writes?.push(request.clone());
       const body = (await request.clone().json()) as { targets: { targetId: number }[] };
-
-      return jsonResponse(
-        {
-          items: body.targets.map((target, index) =>
-            issuedRecord(
-              7000 + index,
-              target.targetId,
-              (options.issueCounts?.[target.targetId] ?? 0) + 1,
-            ),
-          ),
-          issuedCount: body.targets.length,
-        },
-        { status: 201 },
+      const items = body.targets.map((target, index) =>
+        issuedRecord(
+          7000 + index,
+          target.targetId,
+          (options.issueCounts?.[target.targetId] ?? 0) + 1,
+        ),
       );
+
+      if (options.countsGrowOnWrite === true) {
+        const counts = (options.issueCounts ??= {});
+        for (const target of body.targets) {
+          counts[target.targetId] = (counts[target.targetId] ?? 0) + 1;
+        }
+      }
+
+      return jsonResponse({ items, issuedCount: body.targets.length }, { status: 201 });
     },
   },
   {
@@ -268,6 +274,62 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     });
     await expect(reports[0]?.clone().json()).resolves.toEqual({ outcome: 'SUCCEEDED' });
     expect(await screen.findByText(t.print.printed(1))).toBeInTheDocument();
+  });
+
+  it('목록에 위치마다 출력 횟수를 보이고, 방금 찍은 줄은 표시를 달고 선택을 푼다', async () => {
+    const user = userEvent.setup();
+    installPrintBridge(vi.fn().mockResolvedValue('/tmp/label.tspl'));
+
+    renderScreen({ issueCounts: { 42: 2 }, countsGrowOnWrite: true });
+
+    await chooseWarehouse(user);
+
+    expect(await screen.findByRole('columnheader', { name: t.location.columnCount })).toBeVisible();
+    const rowOf = (locationCode: string) =>
+      screen.getByRole('checkbox', { name: t.location.choose(locationCode) }).closest('tr')!;
+
+    await waitFor(() => {
+      expect(within(rowOf('S230-02')).getByText('2')).toBeInTheDocument();
+    });
+    expect(within(rowOf('S230-01')).getByText('0')).toBeInTheDocument();
+    expect(screen.queryByText(t.location.justPrinted)).not.toBeInTheDocument();
+
+    await chooseLocation(user, 'S230-01');
+    await clickIssue(user);
+
+    expect(await screen.findByText(t.print.printed(1))).toBeInTheDocument();
+    await waitFor(() => {
+      expect(within(rowOf('S230-01')).getByText('1')).toBeInTheDocument();
+    });
+    expect(within(rowOf('S230-01')).getByText(t.location.justPrinted)).toBeInTheDocument();
+    expect(rowOf('S230-01')).toHaveClass('ll-just-printed');
+    expect(within(rowOf('S230-02')).queryByText(t.location.justPrinted)).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: t.location.choose('S230-01') })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    );
+
+    await chooseLocation(user, 'S230-02');
+
+    expect(within(rowOf('S230-01')).getByText(t.location.justPrinted)).toBeInTheDocument();
+  });
+
+  it('인쇄에 실패한 줄은 실패 표시를 달고 선택을 남긴다', async () => {
+    const user = userEvent.setup();
+    installPrintBridge(vi.fn().mockRejectedValue(new Error('프린터를 찾을 수 없습니다')));
+
+    renderScreen();
+
+    await chooseWarehouse(user);
+    await chooseLocation(user, 'S230-01');
+    await clickIssue(user);
+
+    const row = (await screen.findByText(t.location.justFailed)).closest('tr')!;
+
+    expect(row).toHaveClass('ll-just-failed');
+    expect(
+      within(row).getByRole('checkbox', { name: t.location.choose('S230-01') }),
+    ).toHaveAttribute('aria-checked', 'true');
   });
 
   it('이미 찍은 자리가 섞이면 사유를 받은 뒤에야 발행한다', async () => {
@@ -374,7 +436,7 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(command).toMatch(/QRCODE [^\r\n]*,"S230-02"\r\n/u);
   });
 
-  it('별칭이 있으면 별칭을 첫 줄에 크게, 위치 코드는 그 아래 작게 찍는다', async () => {
+  it('별칭이 있으면 별칭과 창고를 같은 크기로 찍고 위치 코드 글은 싣지 않는다', async () => {
     const user = userEvent.setup();
     const save = vi.fn().mockResolvedValue('/tmp/label.tspl');
     installPrintBridge(save);
@@ -395,12 +457,13 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     ].map((match) => ({ point: Number(match[1]), content: match[2] }));
 
     const alias = lines.find((line) => line.content === '?? ??');
-    const code = lines.find((line) => line.content === 'S230-01');
+    const warehouse = lines.find((line) => line.content === 'WH S230');
 
     expect(lines.map((line) => line.content)).toEqual(
-      expect.arrayContaining(['LOCATION', '?? ??', 'S230-01', 'WH S230', '#1']),
+      expect.arrayContaining(['LOCATION', '?? ??', 'WH S230', '#1']),
     );
-    expect(alias?.point).toBeGreaterThan(code?.point ?? 0);
+    expect(lines.map((line) => line.content)).not.toContain('S230-01');
+    expect(alias?.point).toBe(warehouse?.point);
   });
 
   it('발행 이력을 못 물으면 사유와 다시 시도를 보이고, 발행을 열지 않는다', async () => {
@@ -463,7 +526,7 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
 
     const stateOf = (locationCode: string): string | undefined => {
       const row = screen.getByText(locationCode).closest('tr');
-      return row?.querySelectorAll('td')[4]?.textContent ?? undefined;
+      return row?.querySelectorAll('td')[3]?.textContent ?? undefined;
     };
 
     expect(stateOf('S230-01')).toBe('사용');
@@ -518,21 +581,22 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(await screen.findByText(t.location.emptyInactive)).toBeInTheDocument();
   });
 
-  it('별칭 열에 위치 별칭을 적는다', async () => {
+  it('위치명 열에 별칭을 적고, 별칭이 없으면 코드와 다른 위치명만 적는다', async () => {
     const user = userEvent.setup();
     renderScreen();
 
     await chooseWarehouse(user);
 
     expect(
-      await screen.findByRole('columnheader', { name: t.location.columnAlias }),
+      await screen.findByRole('columnheader', { name: t.location.columnName }),
     ).toBeInTheDocument();
-    const aliasOf = (locationCode: string): string | undefined =>
-      screen.getByText(locationCode).closest('tr')?.querySelectorAll('td')[3]?.textContent ??
+    expect(screen.getAllByRole('columnheader')).toHaveLength(5);
+    const nameOf = (locationCode: string): string | undefined =>
+      screen.getByText(locationCode).closest('tr')?.querySelectorAll('td')[2]?.textContent ??
       undefined;
 
-    expect(aliasOf('S230-01')).toBe('입구 선반');
-    expect(aliasOf('S230-02')).toBe('–');
+    expect(nameOf('S230-01')).toBe('입구 선반');
+    expect(nameOf('S230-02')).toBe('S230-02 NAME');
   });
 
   it('프린터가 없으면 맨 위 줄 프린터 칩이 미연결이라 말하고, 본문에 프린터 칸은 없다', async () => {

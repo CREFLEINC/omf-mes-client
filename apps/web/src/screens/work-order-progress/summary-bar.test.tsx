@@ -44,6 +44,18 @@ describe('SummaryBar', () => {
     expect(valueOf(t.delayed)).toHaveTextContent('4');
   });
 
+  it('전체 불량률을 불량 ÷ 생산 수량으로 보인다', () => {
+    renderBar(summary({ goodQty: 900, defectQty: 50, holdQty: 20, scrapQty: 20, reworkQty: 10 }));
+
+    expect(valueOf(t.defectRate)).toHaveTextContent('5%');
+  });
+
+  it('생산 수량이 0 이면 불량률 칸을 열지 않는다', () => {
+    renderBar(summary({ goodQty: 0, defectQty: 0 }));
+
+    expect(screen.queryByText(t.defectRate)).not.toBeInTheDocument();
+  });
+
   it('달성률을 막대 없이 숫자로 보인다', () => {
     renderBar();
 

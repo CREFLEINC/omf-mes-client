@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
+import { XRF_DATA_TYPE } from './item-validation';
 import type { InspectionItemSpec, VersionFormValues } from './types';
 
 const t = messages.inspectionStandard;
@@ -90,6 +91,7 @@ const itemFields = (
 ): { label: string; value: string }[] => [
   { label: t.fields.inspectionItemName, value: spec.inspectionItemName },
   { label: t.fields.dataType, value: labelOrEmpty(spec.dataTypeCode, labels.dataType) },
+  { label: t.inline.xrfMaterial, value: spec.xrfMaterialName ?? EMPTY },
   { label: t.fields.uom, value: labelOrEmpty(idText(spec.uomId), labels.uom) },
   { label: t.fields.targetValue, value: numberText(spec.targetValue) },
   { label: t.fields.lowerLimit, value: numberText(spec.lowerLimit) },
@@ -109,6 +111,7 @@ const itemFields = (
 
 const summaryOf = (spec: InspectionItemSpec | undefined, labels: CompareLabels): string => {
   if (spec === undefined) return EMPTY;
+  if (spec.dataTypeCode === XRF_DATA_TYPE) return spec.xrfMaterialName ?? EMPTY;
   if (spec.targetValue !== null && spec.targetValue !== undefined) return String(spec.targetValue);
   if (
     (spec.lowerLimit !== null && spec.lowerLimit !== undefined) ||

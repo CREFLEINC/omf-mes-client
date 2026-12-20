@@ -16,6 +16,7 @@ import { useSearchParams } from 'react-router';
 
 import { BoardFrame } from '../../patterns/board-frame';
 import { InfoCodeName, InfoFacts, InfoLines } from '../../patterns/info-facts';
+import { ItemSpecEntry, itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
@@ -258,6 +259,7 @@ export const InboundExcessScreen = () => {
       header: t.table.itemName,
       render: (row) => <OneLine text={row.itemName} />,
     },
+    itemSpecColumn((row) => ({ itemCode: row.itemCode })),
     {
       key: 'excessQty',
       header: t.table.excessQty,
@@ -517,6 +519,10 @@ export const InboundExcessScreen = () => {
               <dt>{t.table.itemName}</dt>
               <dd>{selectedExcess.itemName}</dd>
             </div>
+            <ItemSpecEntry
+              of={{ itemCode: selectedExcess.itemCode }}
+              className="inbound-head-full"
+            />
             <div>
               <dt>{t.table.excessQty}</dt>
               <dd>

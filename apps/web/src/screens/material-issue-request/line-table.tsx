@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { ItemSelect } from '../../patterns/item-select';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { Select } from '../../patterns/select';
 import { isOutsideBom } from './bom-origin';
 import type { ItemLookupResult, LookupResult } from './lookups';
@@ -99,6 +100,7 @@ export const LineTable = ({
         </div>
       ),
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId === '' ? null : Number(row.itemId) })),
     {
       key: 'requiredQty',
       header: t.lineTable.requiredQty,

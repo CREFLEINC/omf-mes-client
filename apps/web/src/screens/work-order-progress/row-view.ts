@@ -26,6 +26,7 @@ export interface WorkOrderRow {
   hasHoldQty: boolean;
   hasScrapQty: boolean;
   hasReworkQty: boolean;
+  defectRateText: string;
   achievementRateText: string;
   achievementPercent: number | null;
   statusCode: string;
@@ -54,6 +55,26 @@ export const rateText = (value: number | undefined): string =>
 
 const ratePercent = (value: number | undefined): number | null =>
   value === undefined || !Number.isFinite(value) ? null : Math.min(100, Math.max(0, value * 100));
+
+interface ProducedQty {
+  goodQty?: number;
+  defectQty?: number;
+  holdQty?: number;
+  scrapQty?: number;
+  reworkQty?: number;
+}
+
+export const defectRateOf = (qty: ProducedQty | undefined): number | undefined => {
+  if (qty?.defectQty === undefined) return undefined;
+
+  const producedQty =
+    (qty.goodQty ?? 0) +
+    qty.defectQty +
+    (qty.holdQty ?? 0) +
+    (qty.scrapQty ?? 0) +
+    (qty.reworkQty ?? 0);
+  return producedQty > 0 ? qty.defectQty / producedQty : undefined;
+};
 
 const hasQty = (value: number | undefined): boolean => value !== undefined && value !== 0;
 
@@ -96,6 +117,7 @@ export const toWorkOrderRow = (workOrder: WorkOrder, basisAt: Date): WorkOrderRo
     hasHoldQty: hasQty(progress?.holdQty),
     hasScrapQty: hasQty(progress?.scrapQty),
     hasReworkQty: hasQty(progress?.reworkQty),
+    defectRateText: rateText(defectRateOf(progress)),
     achievementRateText: rateText(progress?.achievementRate),
     achievementPercent: ratePercent(progress?.achievementRate),
     statusCode: workOrder.statusCode,

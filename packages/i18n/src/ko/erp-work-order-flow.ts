@@ -117,6 +117,70 @@ export const erpWorkOrderFlow = {
     allItems: '전체',
   },
 
+  orderImport: {
+    button: 'ERP W/O 엑셀 업로드',
+    title: 'ERP W/O 엑셀 업로드',
+    chooseFile: '엑셀 선택',
+    plant: '공장',
+    choosePlant: '공장 선택',
+    warehouse: '입고 창고',
+    chooseWarehouse: '창고 선택',
+    search: 'ERP W/O 줄 검색',
+    searchPlaceholder: 'ERP W/O 번호, 품목을 입력하세요',
+    lines: 'ERP W/O 줄',
+    reading: '엑셀을 읽는 중',
+    summary: (read: number, chosen: number): string =>
+      `읽은 줄 ${read.toLocaleString('ko-KR')}건, 선택 ${chosen.toLocaleString('ko-KR')}건`,
+    columns: {
+      rowNo: '행',
+      productionOrderNo: 'ERP W/O 번호',
+      itemCode: '품목코드',
+      itemName: '품목명',
+      orderQty: '오더수량',
+      uomCode: '오더단위',
+      plannedStartDate: '착수예정일',
+      dueDate: '완료예정일',
+      operationNo: '공정',
+      orderStatus: '오더상태',
+      producedQty: '생산수량',
+      result: '결과',
+    },
+    checkAll: '보이는 줄 모두 선택',
+    checkRow: (orderNo: string): string => `${orderNo} 선택`,
+    validate: '검사',
+    register: '등록',
+    close: '닫기',
+    cancel: '취소',
+    result: {
+      passed: '통과',
+      registered: '등록 완료',
+      unreadable: (titles: string): string => `읽지 못한 칸: ${titles}`,
+    },
+    reasons: {
+      noPlant: '공장을 선택하세요.',
+      noRows: '등록할 줄을 선택하세요.',
+      noWarehouse: '입고 창고를 선택하세요.',
+      tooMany: (max: number): string => `한 번에 ${String(max)}줄까지 등록할 수 있습니다.`,
+    },
+    readError: (titles: string): string =>
+      `엑셀에서 ERP W/O 줄을 찾지 못했습니다. ${titles} 제목이 있는 파일인지 확인해 주세요.`,
+    emptySheet: '엑셀에 등록할 줄이 없습니다.',
+    noFile: '엑셀 파일을 선택하세요',
+    noMatch: '조건에 맞는 줄이 없습니다',
+    checked: (errorLines: number): string =>
+      errorLines === 0
+        ? '선택한 줄이 모두 검사를 통과했습니다.'
+        : `오류가 있는 줄이 ${errorLines.toLocaleString('ko-KR')}건 있습니다.`,
+    registered: (done: number, skipped: number): string =>
+      skipped === 0
+        ? `${done.toLocaleString('ko-KR')}건을 등록했습니다.`
+        : `${done.toLocaleString('ko-KR')}건을 등록했습니다. ${skipped.toLocaleString('ko-KR')}건은 오류가 있어 등록하지 않았습니다.`,
+    confirmTitle: 'ERP W/O 등록',
+    confirmLead: (count: number): string =>
+      `선택한 ${count.toLocaleString('ko-KR')}줄을 ERP W/O 로 등록합니다. 오류가 있는 줄은 등록되지 않습니다.`,
+    autoReleaseNote: '자동 W/O 공장은 등록 뒤 몇 분 안에 W/O 가 자동으로 배포됩니다.',
+  },
+
   internalOrder: {
     mesDirect: 'MES 직접 등록',
     checkPlanAndMaster: '생산계획과 기준정보를 확인해 주세요.',
@@ -624,8 +688,30 @@ export const erpWorkOrderFlow = {
           equipment: '설비',
           mold: '금형',
           qty: '수량',
+          progress: '진행',
         },
         targets: '배포 작업지시',
+        cancel: {
+          workOrder: '작업지시',
+          button: '작업지시 취소',
+          title: '작업지시 취소',
+          onlyThis: '이 작업지시 하나만 취소합니다. 같은 ERP W/O 의 다른 작업지시는 그대로 둡니다.',
+          lots: (count: number): string => `미리 발행한 생산 LOT ${String(count)}장이 폐번됩니다.`,
+          lotsUnknown: '미리 발행한 생산 LOT 이 있으면 모두 폐번됩니다.',
+          issued:
+            '피킹 전 출고 요청은 취소됩니다. 이미 출고된 자재는 돌아오지 않으니 반납 입고로 처리하세요.',
+          planStays: (count: number): string =>
+            `같은 계획의 다른 공정 작업지시 ${String(count)}건이 남아 있어 계획 수량은 그대로입니다.`,
+          planFrees: '이 계획의 마지막 작업지시라 취소하면 계획 수량이 남은 수량으로 돌아갑니다.',
+          irreversible: '취소한 작업지시는 되돌릴 수 없습니다.',
+          reason: '취소 사유',
+          reasonPlaceholder: '선택',
+          confirm: '작업지시 취소',
+          close: '닫기',
+          done: (workOrderNo: string): string => `${workOrderNo} 작업지시를 취소했습니다.`,
+          startedBlocked: '작업을 시작한 작업지시는 이 화면에서 취소할 수 없습니다.',
+          finishedBlocked: '완료되거나 마감된 작업지시는 취소할 수 없습니다.',
+        },
         targetDetail: (workOrderNo: string): string => `${workOrderNo} 배포 상세`,
         selectedDetailLabel: '선택 작업지시 배포 상세',
         selectedDetail: '선택 작업지시 상세',

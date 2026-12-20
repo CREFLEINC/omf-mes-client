@@ -426,3 +426,38 @@ describe('MaterialInputScanScreen — 긴급 표식', () => {
     ).not.toBeInTheDocument();
   });
 });
+
+describe('MaterialInputScanScreen — 금형 스캔 필요', () => {
+  const workOrderRoute = (previousMoldId: number | null): StubRoute => ({
+    match: (request) => isGet(request, `/production/work-orders/${String(WORK_ORDER_ID)}`),
+    respond: () =>
+      jsonResponse({
+        workOrderId: WORK_ORDER_ID,
+        workOrderNo: 'SAMPLE-WO-0001',
+        workOrderTypeCode: 'NORMAL',
+        plannedMoldId: 7,
+        previousMoldId,
+      }),
+  });
+
+  const header = (): HTMLElement => screen.getByRole('group', { name: t.band.title });
+
+  it('앞 작업 금형이 계획 금형과 다르면 금형 스캔을 요구한다', async () => {
+    renderScreen([listRoute([]), workOrderRoute(8)]);
+
+    expect(
+      await within(header()).findByText(messages.popChrome.header.moldMissing),
+    ).toBeInTheDocument();
+  });
+
+  it('앞 작업 금형이 계획 금형 그대로면 금형 스캔을 요구하지 않는다', async () => {
+    renderScreen([listRoute([]), workOrderRoute(7)]);
+
+    expect(await within(header()).findByText('SAMPLE-WO-0001', { exact: false })).toBeTruthy();
+    await flush();
+
+    expect(
+      within(header()).queryByText(messages.popChrome.header.moldMissing),
+    ).not.toBeInTheDocument();
+  });
+});

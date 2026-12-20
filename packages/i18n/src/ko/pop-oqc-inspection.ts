@@ -17,7 +17,7 @@ export const popOqcInspection = {
   },
 
   detail: {
-    nothingSelectedTitle: '의뢰를 선택하세요',
+    nothingSelectedTitle: '의뢰를 고르거나 LOT 라벨을 스캔하세요',
     loading: '의뢰 정보를 불러오는 중입니다.',
     bandLabel: '의뢰 정보',
     fields: {

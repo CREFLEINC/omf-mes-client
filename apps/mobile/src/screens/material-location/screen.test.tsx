@@ -201,7 +201,17 @@ describe('자재 위치 확인 화면', () => {
     await scan();
 
     expect(await screen.findByText('1공장 자재창고')).toBeInTheDocument();
-    expect(placeRows()[0]?.[0]).toBe('3단 선반A-01-03');
+    expect(placeRows()[0]?.[0]).toBe('3단 선반(A-01-03)');
+  });
+
+  it('별칭이 있으면 이름 대신 별칭 (위치코드)로 보인다', async () => {
+    renderWithProviders(<MaterialLocationScreen />, {
+      fetch: stub({ balances: [balanceRow({ locationAliasName: 'A1.1' })] }),
+    });
+    await scan();
+    await screen.findByText('1공장 자재창고');
+
+    expect(placeRows()[0]?.[0]).toBe('A1.1(A-01-03)');
   });
 
   it('위치 이름이 코드와 같으면 한 번만 적는다', async () => {
@@ -226,7 +236,7 @@ describe('자재 위치 확인 화면', () => {
     await screen.findByText('1공장 자재창고');
 
     expect(screen.getByRole('columnheader', { name: '예약' })).toBeInTheDocument();
-    expect(placeRows()).toEqual([['3단 선반A-01-03', '45,000EA', '44,000', '1,000']]);
+    expect(placeRows()).toEqual([['3단 선반(A-01-03)', '45,000EA', '44,000', '1,000']]);
   });
 
   it('예약된 수량이 없으면 예약 칸을 두지 않는다', async () => {
@@ -237,7 +247,7 @@ describe('자재 위치 확인 화면', () => {
     await screen.findByText('1공장 자재창고');
 
     expect(screen.queryByRole('columnheader', { name: '예약' })).toBeNull();
-    expect(placeRows()).toEqual([['3단 선반A-01-03', '120EA', '120']]);
+    expect(placeRows()).toEqual([['3단 선반(A-01-03)', '120EA', '120']]);
   });
 
   it('품목명을 품목 코드 아래에 보인다', async () => {
@@ -297,7 +307,7 @@ describe('자재 위치 확인 화면', () => {
     await scan();
 
     expect(await screen.findByRole('heading', { name: '위치 2곳' })).toBeInTheDocument();
-    expect(placeRows().map((cells) => cells[0])).toEqual(['3단 선반A-01-03', '평치장B-02-01']);
+    expect(placeRows().map((cells) => cells[0])).toEqual(['3단 선반(A-01-03)', '평치장(B-02-01)']);
   });
 
   it('LOT 단위로 나뉘지 않는 잔액은 LOT 무관으로 표시한다', async () => {
@@ -307,7 +317,7 @@ describe('자재 위치 확인 화면', () => {
     await scan();
 
     await screen.findByText('1공장 자재창고');
-    expect(placeRows()[0]?.[0]).toBe('3단 선반A-01-03 (LOT 없음)');
+    expect(placeRows()[0]?.[0]).toBe('3단 선반(A-01-03) (LOT 없음)');
   });
 
   it('보류가 걸려 있으면 경고로 알린다', async () => {

@@ -143,6 +143,8 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     discarded: 'Đã hủy phiên bản đang soạn.',
   },
   filters: {
+    hasXrf: 'Có XRF',
+    chipRemoveXrf: 'Bỏ điều kiện XRF',
     versionStatus: 'Chọn trạng thái',
     versionStatusAll: 'Tất cả',
     versionStatuses: { draft: 'Đang soạn', confirmed: 'Đã xác nhận', obsolete: 'Ngừng dùng' },
@@ -262,6 +264,7 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     drawingAlt: (index: number): string => `Bản vẽ ${String(index)}`,
     drawingPrev: 'Bản vẽ trước',
     drawingNext: 'Bản vẽ sau',
+    drawingEnlarge: 'Xem bản vẽ lớn',
     drawingAdd: 'Thêm bản vẽ',
     drawingRemove: 'Xóa bản vẽ',
     drawingRemoveOf: (index: number): string => `Xóa bản vẽ ${String(index)}`,
@@ -367,6 +370,8 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     upper: 'Trên',
     okNg: 'OK / NG',
     noSpec: (kind: string) => `Hạng mục ${kind}, không có quy cách`,
+    xrfMaterial: 'Vật liệu',
+    xrfSpec: 'Đánh giá theo giới hạn vật liệu',
   },
   versionBar: {
     label: 'Phiên bản',
@@ -466,6 +471,7 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
   },
   values: {
     booleanDataType: 'Đạt / Không đạt',
+    xrfSpec: (material: string) => `Vật liệu ${material}`,
     notSelected: 'Không chọn',
     codeInUseLocked: 'Không thể thay đổi mã đang được sử dụng.',
     empty: '—',

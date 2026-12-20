@@ -14,6 +14,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { formatShortDate } from '../../patterns/date-display';
 import { FitLine } from '../../patterns/fit-line';
 import { BulkResult, type BulkResultFilter } from '../../patterns/bulk-result';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { Select } from '../../patterns/select';
@@ -27,6 +28,7 @@ import { WorklistBulkDialog } from './bulk-dialog';
 import { useItemTypeNameOf } from './code-names';
 import { CreateInternalOrderDialog } from './internal-order-dialog';
 import { useItemCodeNames } from './item-lookups';
+import { OrderImportDialog } from './order-import-dialog';
 import { useUomReferenceLookup } from './reference-lookups';
 import type { ProductionOrderFact } from './types';
 import { displayErpOrderNo } from './types';
@@ -120,6 +122,7 @@ export const ProductionOrderScreen = ({
   const [checked, setChecked] = useState<string[]>([]);
   const [dialog, setDialog] = useState<{ kind: BulkKind; targets: BulkTarget[] } | null>(null);
   const [createInternalOpen, setCreateInternalOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [resultFilter, setResultFilter] = useState<BulkResultFilter>(null);
   const [runRows, setRunRows] = useState<WorklistRow[]>([]);
   const bulkReasonId = useId();
@@ -232,6 +235,7 @@ export const ProductionOrderScreen = ({
       header: t.list.columns.itemName,
       render: (row) => <FitLine className="erp-wo-item-name" text={row.itemName} />,
     },
+    itemSpecColumn((row) => ({ itemCode: row.itemCode })),
     {
       key: 'itemType',
       header: t.list.columns.itemType,
@@ -358,6 +362,20 @@ export const ProductionOrderScreen = ({
     },
   };
 
+  const writablePlants =
+    session?.scopes.length && !plants.truncated
+      ? plants.entries.filter(
+          (entry) =>
+            entry.isActive !== false &&
+            (unitPlant.plantIds === null || unitPlant.plantIds.has(Number(entry.value))),
+        )
+      : [];
+  const plantUnavailableMessage = plants.isLoading
+    ? t.internalOrder.plantLoading
+    : plants.isError
+      ? t.internalOrder.plantFailed
+      : t.internalOrder.plantMissing;
+
   return (
     <>
       <div className="section-heading-row production-order-heading">
@@ -369,27 +387,20 @@ export const ProductionOrderScreen = ({
       </div>
       {createInternalOpen && (
         <CreateInternalOrderDialog
-          plants={
-            session?.scopes.length && !plants.truncated
-              ? plants.entries.filter(
-                  (entry) =>
-                    entry.isActive !== false &&
-                    (unitPlant.plantIds === null || unitPlant.plantIds.has(Number(entry.value))),
-                )
-              : []
-          }
-          plantUnavailableMessage={
-            plants.isLoading
-              ? t.internalOrder.plantLoading
-              : plants.isError
-                ? t.internalOrder.plantFailed
-                : t.internalOrder.plantMissing
-          }
+          plants={writablePlants}
+          plantUnavailableMessage={plantUnavailableMessage}
           onClose={() => setCreateInternalOpen(false)}
           onCreated={(orderNo) => {
             rememberWorklistSearch(searchParams);
             void navigate(processPath(orderNo));
           }}
+        />
+      )}
+      {importOpen && (
+        <OrderImportDialog
+          plants={writablePlants}
+          plantUnavailableMessage={plantUnavailableMessage}
+          onClose={() => setImportOpen(false)}
         />
       )}
       <section
@@ -403,6 +414,7 @@ export const ProductionOrderScreen = ({
           plantLocked={lockedPlant !== undefined}
           itemPlantId={unitPlant.plantIds === null ? '' : unitPlant.plantId}
           onCreateInternal={() => setCreateInternalOpen(true)}
+          onImportOrders={() => setImportOpen(true)}
           onSearch={(draft) => apply({ ...filters, ...draft, page: 1 })}
           onReset={() => apply({ ...DEFAULT_WORKLIST_FILTERS, order: filters.order })}
         />

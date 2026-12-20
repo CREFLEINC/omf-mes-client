@@ -42,6 +42,24 @@ const appearanceSpec = {
   requiredFlag: true,
   automaticJudgment: false,
 };
+const xrfSpec = {
+  inspectionItemSpecId: 7903,
+  inspectionPlanVersionId: 3101,
+  sequenceNo: 20,
+  inspectionItemCode: 'XRF1',
+  inspectionItemName: 'RoHS XRF ① 핀',
+  dataTypeCode: 'XRF',
+  measurementCount: 1,
+  requiredFlag: true,
+  automaticJudgment: true,
+  xrfMaterialId: 2,
+  xrfMaterialCode: 'METAL-BRASS-ZINC',
+  xrfMaterialName: '금속 · BRASS-ZINC',
+  xrfLimits: [
+    { elementCode: 'Cr', upperLimitPpm: 700 },
+    { elementCode: 'Cd', upperLimitPpm: 70 },
+  ],
+};
 const iq = messages.partsIqcInspection;
 
 const planVersion = {
@@ -59,6 +77,7 @@ const inspectionPlan = {
 interface Options {
   request?: InspectionRequestResponse;
   withItems?: boolean;
+  withXrf?: boolean;
   savedMeasurements?: Record<number, unknown[]>;
   save?: (request: Request) => Response | undefined;
   lotFiles?: readonly number[];
@@ -106,7 +125,10 @@ const renderShipmentOqc = (options: Options = {}) => {
       return jsonResponse({ ...shipmentResult(1, 'REJECTED', [7001]), inspectionRound: 1 });
     }
     if (path === '/quality/inspection-plan-versions/3101/items') {
-      const items = options.withItems === true ? [appearanceSpec] : [];
+      const items = [
+        ...(options.withItems === true ? [appearanceSpec] : []),
+        ...(options.withXrf === true ? [xrfSpec] : []),
+      ];
       return jsonResponse({ items, page: pageOf(items.length) });
     }
     if (path === '/quality/inspection-plan-versions/3101') {
@@ -526,6 +548,48 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
         judgmentCode: 'ACCEPTED',
       }),
     ]);
+  });
+
+  it('XRF 항목이 있으면 XRF 구역이 서고, 원소 함량 · ND 를 부위 측정값 한 줄로 싣는다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderShipmentOqc({ withXrf: true });
+    const part = xrfSpec.inspectionItemName;
+
+    const drawer = await openAddDrawer(user);
+    await user.type(await drawer.findByRole('textbox', { name: iq.xrf.cell(part, 'Cr') }), '42.85');
+    await user.click(drawer.getByRole('button', { name: iq.xrf.ndLabel(part, 'Cd') }));
+    expect(drawer.getByText(iq.xrf.summary(0, 0))).toBeInTheDocument();
+    expect(overallButton(drawer, 'ACCEPTED')).toHaveAttribute('aria-pressed', 'true');
+    await user.click(drawer.getByRole('button', { name: s.drawer.save }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    const body = (await writes[0]?.json()) as { measurements?: Record<string, unknown>[] };
+    expect(body.measurements).toEqual([
+      expect.objectContaining({
+        inspectionItemSpecId: 7903,
+        sampleNo: 1,
+        judgmentCode: 'ACCEPTED',
+        xrf: {
+          elements: [
+            { elementCode: 'Cr', contentPpm: 42.85 },
+            { elementCode: 'Cd', notDetected: true },
+          ],
+        },
+      }),
+    ]);
+  });
+
+  it('XRF 함량이 한도를 넘으면 자동 판정이 불합격이다', async () => {
+    const user = userEvent.setup();
+    renderShipmentOqc({ withXrf: true });
+    const part = xrfSpec.inspectionItemName;
+
+    const drawer = await openAddDrawer(user);
+    await user.type(await drawer.findByRole('textbox', { name: iq.xrf.cell(part, 'Cr') }), '10');
+    await user.type(drawer.getByRole('textbox', { name: iq.xrf.cell(part, 'Cd') }), '70.5');
+
+    expect(drawer.getByText(iq.xrf.summary(1, 0))).toBeInTheDocument();
+    expect(overallButton(drawer, 'REJECTED')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('FR-009·T052 판정 안 고른 마지막 결과를 [검사 결과 추가]로 고치면 저장된 측정치가 칸에 되살아나고 PUT 에 그대로 실린다', async () => {

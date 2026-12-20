@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
 import { InfoLabel } from '../../patterns/info-tip';
+import { ItemSpecEntry } from '../../patterns/item-spec';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { Select } from '../../patterns/select';
 import { splitCodeName } from '../../patterns/split-code-name';
@@ -118,6 +119,11 @@ export const LotPane = ({
               <dt className="field-label">{t.lot.fields.itemName}</dt>
               <dd>{selectedItem?.name}</dd>
             </div>
+            <ItemSpecEntry
+              of={{ itemId: selected.itemId }}
+              className="field-cell"
+              labelClassName="field-label"
+            />
             <div className="field-cell">
               <dt className="field-label">{t.lot.fields.qty}</dt>
               <dd>

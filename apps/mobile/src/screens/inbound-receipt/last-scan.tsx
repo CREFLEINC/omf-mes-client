@@ -71,7 +71,7 @@ export const LastScan = ({ line, detail, canUndo, onUndo, onDismiss }: LastScanP
               <small>{uom}</small>
             </p>
           )}
-          <p className="last-scan__lot">{line.lotNo}</p>
+          <p data-full-lot={line.lotNo} className="last-scan__lot">{line.lotNo}</p>
           {line.autoClosed ? <p className="last-scan__note">{t.last.autoClosed}</p> : null}
         </div>
       </section>
@@ -87,7 +87,7 @@ export const LastScan = ({ line, detail, canUndo, onUndo, onDismiss }: LastScanP
           {close}
         </p>
         <div className="last-scan__body">
-          <p className="last-scan__why">
+          <p data-full-lot={line.lotNo} className="last-scan__why">
             {detail === undefined ? line.lotNo : `${detail.itemCode} ${detail.itemName}`}
           </p>
         </div>
@@ -112,7 +112,7 @@ export const LastScan = ({ line, detail, canUndo, onUndo, onDismiss }: LastScanP
       <div className="last-scan__body">
         <p className="last-scan__why">{reason}</p>
         {body === null ? null : <p className="last-scan__sub">{body}</p>}
-        <p className="last-scan__lot">{line.lotNo}</p>
+        <p data-full-lot={line.lotNo} className="last-scan__lot">{line.lotNo}</p>
       </div>
     </section>
   );

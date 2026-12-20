@@ -4,7 +4,12 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { SessionProvider } from '../../patterns/session';
-import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import {
+  createStubFetch,
+  jsonResponse,
+  renderWithProviders,
+  type StubRoute,
+} from '../../test/api-harness';
 import {
   codeValuesResponse,
   departmentsResponse,
@@ -52,6 +57,7 @@ interface RenderOptions {
   respondEquipmentDeactivate?: (request: Request) => Response;
   respondCodeValues?: () => Response;
   respondDispose?: (request: Request) => Response;
+  extraRoutes?: StubRoute[];
 }
 
 const renderScreen = (options: RenderOptions = {}) => {
@@ -89,6 +95,7 @@ const renderScreen = (options: RenderOptions = {}) => {
       session: null,
       route: options.route ?? '/',
       fetch: createStubFetch([
+        ...(options.extraRoutes ?? []),
         {
           match: (request) => request.method === 'GET' && isPath(request, '/mdm/equipment-groups'),
           respond: (request) => {
@@ -810,6 +817,63 @@ describe('EquipmentMasterScreen — 그룹 등록·수정', () => {
     await user.click(form('create').getByRole('combobox', { name: t.fields.plant }));
     await user.click(await screen.findByRole('option', { name: /제1공장/ }));
     expect(register).toBeEnabled();
+  });
+
+  it('라인 기본 입고 위치에서 사용 중지된 위치는 고를 수 없고, 이미 저장된 값만 표시를 붙여 남긴다', async () => {
+    const location = (locationId: number, isActive: boolean) => ({
+      locationId,
+      warehouseId: 70,
+      locationCode: `LOC-${String(locationId)}`,
+      locationName: `위치 ${String(locationId)}`,
+      aliasName: null,
+      isActive,
+    });
+    const user = userEvent.setup();
+    renderScreen({
+      respondDetail: () =>
+        jsonResponse(groupDetail(makeGroup(101, 'GRP-A', { defaultFgLocationId: 702 })), {
+          headers: { ETag: '7' },
+        }),
+      extraRoutes: [
+        {
+          match: (request) => isPath(request, '/mdm/warehouses'),
+          respond: () =>
+            jsonResponse({
+              items: [
+                {
+                  warehouseId: 70,
+                  plantId: 11,
+                  warehouseCode: 'WH70',
+                  warehouseName: '합성 창고',
+                  warehouseTypeCode: 'PRODUCT',
+                  isActive: true,
+                },
+              ],
+              page: { page: 1, size: 200, total: 1 },
+            }),
+        },
+        {
+          match: (request) => isPath(request, '/mdm/locations'),
+          respond: () =>
+            jsonResponse({
+              items: [location(701, true), location(702, false), location(703, false)],
+              page: { page: 1, size: 200, total: 3 },
+            }),
+        },
+      ],
+    });
+
+    await openGroup(user);
+    const field = await screen.findByRole('combobox', { name: t.fields.defaultFgLocation });
+    await waitFor(() => {
+      expect(field).toHaveTextContent(
+        `[합성 창고] 위치 702${messages.common.reference.inactiveSuffix}`,
+      );
+    });
+
+    await user.click(field);
+    expect(await screen.findByRole('option', { name: /위치 701/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /위치 703/ })).toBeNull();
   });
 
   it('등록 팝업을 연 동안과 닫은 뒤에도 목록에서 고른 그룹이 그대로다', async () => {

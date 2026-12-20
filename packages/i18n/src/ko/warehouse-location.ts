@@ -98,6 +98,23 @@ export const warehouseLocation = {
     parentPath: '상위 위치',
     emptyLeaf: '적치 위치가 없습니다',
   },
+  excel: {
+    button: '엑셀 다운로드',
+    emptyReason: '내려받을 적치 위치가 없습니다',
+    failed: '엑셀 파일을 만들지 못했습니다. 다시 시도해 주세요',
+    sheet: 'Location',
+    fileName: (warehouseCode: string, stamp: string): string =>
+      `위치_${warehouseCode}_${stamp}.xlsx`,
+    headers: {
+      warehouseCode: '창고 코드',
+      warehouseName: '창고명',
+      locationCode: '위치 코드',
+      aliasName: '별칭',
+      parentPath: '상위 위치',
+      locationLevel: '구분',
+      isActive: '사용 유무',
+    },
+  },
   filters: {
     searchLabel: '창고 검색',
     searchPlaceholder: '창고 코드 또는 창고명',

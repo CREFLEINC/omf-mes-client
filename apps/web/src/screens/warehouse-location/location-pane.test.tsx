@@ -331,3 +331,28 @@ describe('LocationPane', () => {
     });
   });
 });
+
+describe('말단 위치 엑셀 단추', () => {
+  it('누르면 내려받기를 부른다', async () => {
+    const onExport = vi.fn();
+    renderPane({ onExport, exportCount: 3 });
+
+    await userEvent.click(screen.getByRole('button', { name: '엑셀 다운로드' }));
+
+    expect(onExport).toHaveBeenCalledTimes(1);
+  });
+
+  it('말단 위치가 없으면 막고 까닭을 알린다', () => {
+    renderPane({ onExport: vi.fn(), exportCount: 0 });
+
+    const button = screen.getByRole('button', { name: '엑셀 다운로드' });
+    expect(button).toBeDisabled();
+    expect(button).toHaveAccessibleDescription('내려받을 적치 위치가 없습니다');
+  });
+
+  it('내려받기를 넘기지 않으면 단추를 두지 않는다', () => {
+    renderPane();
+
+    expect(screen.queryByRole('button', { name: '엑셀 다운로드' })).not.toBeInTheDocument();
+  });
+});

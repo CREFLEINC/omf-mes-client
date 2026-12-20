@@ -40,6 +40,10 @@ export const productionResult = {
       printerNone: '프린터 미연결',
       printerUnknown: '프린터 확인 불가',
       closed: '작업지시 마감이 완료되었습니다.',
+      resultOnly: {
+        title: '실적 입력 완료',
+        body: '이 단말은 실적 입력만 합니다. 자재 투입 스캔은 투입 단말에서 합니다.',
+      },
     },
     next: {
       noWorkOrder: '작업지시가 지정되지 않았습니다. 작업지시 목록에서 작업지시를 선택해 주세요',
@@ -67,6 +71,7 @@ export const productionResult = {
       good: '양품',
       defect: '불량',
       state: '상태',
+      enteredAt: '입력 일시',
       states: { done: '마감', current: '진행 중', waiting: '대기', voided: '폐번' },
       unassigned: 'LOT 없이 등록한 불량',
       total: '합계',

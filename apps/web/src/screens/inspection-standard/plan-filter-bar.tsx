@@ -22,7 +22,7 @@ const t = messages.inspectionStandard;
 
 const ALL = [{ value: '', label: t.filters.all }];
 
-const FOLDED_KEYS: readonly (keyof PlanFilters)[] = ['q', 'versionStatus'];
+const FOLDED_KEYS: readonly (keyof PlanFilters)[] = ['q', 'versionStatus', 'hasXrf'];
 
 export interface PlanFilterBarProps {
   appliedFilters: PlanFilters;
@@ -51,6 +51,7 @@ export const PlanFilterBar = ({
     onApplyFilters(next);
   };
   const {
+    hasXrf: appliedHasXrf,
     q: appliedQ,
     inspectionTypeCode: appliedInspectionTypeCode,
     itemId: appliedItemId,
@@ -61,6 +62,7 @@ export const PlanFilterBar = ({
 
   useEffect(() => {
     setDraft({
+      hasXrf: appliedHasXrf ?? false,
       q: appliedQ,
       inspectionTypeCode: appliedInspectionTypeCode,
       itemId: appliedItemId,
@@ -69,6 +71,7 @@ export const PlanFilterBar = ({
       versionStatus: appliedVersionStatus,
     });
   }, [
+    appliedHasXrf,
     appliedQ,
     appliedInspectionTypeCode,
     appliedItemId,
@@ -163,6 +166,11 @@ export const PlanFilterBar = ({
 
       <div id={more.id} className="inspection-standard-filter-more" hidden={!more.isOpen}>
         <div className="filter-bar">
+          <div className="field-cell field-cell-unlabeled">
+            <Checkbox checked={draft.hasXrf ?? false} onChange={(event) => applyNow({ hasXrf: event.target.checked })}>
+              {t.filters.hasXrf}
+            </Checkbox>
+          </div>
           <div className="field-cell inspection-standard-status-filter">
             <FieldLabel htmlFor={statusSelectId} label={t.filters.versionStatus} />
             <Select

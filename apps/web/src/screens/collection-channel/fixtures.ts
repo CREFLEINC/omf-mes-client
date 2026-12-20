@@ -130,6 +130,10 @@ export const makeSpec = (
   inspectionItemName: string,
   overrides: Partial<InspectionItemSpec> = {},
 ): InspectionItemSpec => ({
+  xrfMaterialId: null,
+  xrfMaterialCode: null,
+  xrfMaterialName: null,
+  xrfLimits: null,
   inspectionItemSpecId,
   inspectionPlanVersionId: 4101,
   sequenceNo: 1,

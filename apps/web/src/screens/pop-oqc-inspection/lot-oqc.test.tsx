@@ -6,9 +6,14 @@ import { describe, expect, it } from 'vitest';
 import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from '../../patterns/pop-identity';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
-import { codeValuesResponse, overallJudgmentCodeValues, pageOf } from '../oqc-inspection/fixtures';
-import type { LotOqcLookup } from './model';
-import { PopLotOqcScreen } from './screen';
+import {
+  codeValuesResponse,
+  overallJudgmentCodeValues,
+  pageOf,
+  queueItems,
+} from '../oqc-inspection/fixtures';
+import type { LotOqcLookup } from './lot-model';
+import { PopOqcInspectionScreen } from './screen';
 
 const t = messages.popLotOqc;
 const items = messages.pqcInspectionRegister.web.items;
@@ -39,6 +44,33 @@ const appearanceSpec = {
   automaticJudgment: false,
 };
 
+const lengthSpec = {
+  inspectionItemSpecId: 7904,
+  inspectionPlanVersionId: 3101,
+  sequenceNo: 30,
+  inspectionItemCode: 'LEN',
+  inspectionItemName: '길이',
+  dataTypeCode: 'NUMERIC',
+  measurementCount: 1,
+  requiredFlag: true,
+  automaticJudgment: false,
+};
+
+const xrfSpec = {
+  inspectionItemSpecId: 7903,
+  inspectionPlanVersionId: 3101,
+  sequenceNo: 20,
+  inspectionItemCode: 'XRF1',
+  inspectionItemName: 'RoHS XRF ① 몸체',
+  dataTypeCode: 'XRF',
+  measurementCount: 1,
+  requiredFlag: true,
+  automaticJudgment: true,
+  xrfMaterialId: 1,
+  xrfMaterialName: '수지 · PE',
+  xrfLimits: [{ elementCode: 'Cd', upperLimitPpm: 70 }],
+};
+
 const reasonValues = [
   {
     codeValueId: 9901,
@@ -63,11 +95,19 @@ const savedResult = (judgment: string, nonconformanceNo: string | null = null) =
 interface Options {
   lookups?: (LotOqcLookup | null)[];
   withItems?: boolean;
+  withXrf?: boolean;
+  withNumeric?: boolean;
   saves?: (() => Response)[];
+  pickedRequests?: {
+    inspectionRequestId: number;
+    inspectionRequestNo: string;
+    statusCode: string;
+  }[];
 }
 
 const renderScreen = (options: Options = {}) => {
   const writes: Request[] = [];
+  const openedRequests: number[] = [];
   const lookups = [...(options.lookups ?? [LOOKUP])];
   let lastLookup: LotOqcLookup | null = lookups[0] ?? null;
 
@@ -93,8 +133,26 @@ const renderScreen = (options: Options = {}) => {
       const next = options.saves?.shift();
       return next?.() ?? jsonResponse(savedResult('ACCEPTED'), { status: 201 });
     }
+    if (path.startsWith('/quality/oqc-lots/')) {
+      return jsonResponse({
+        lotNo: decodeURIComponent(path.split('/').at(-1) ?? ''),
+        pickedRequests: (options.pickedRequests ?? []).map((request) => ({
+          ...request,
+          shipmentRequestId: 801,
+        })),
+      });
+    }
+    if (/^\/quality\/inspection-requests\/\d+$/.test(path)) {
+      const id = Number(path.split('/').at(-1));
+      openedRequests.push(id);
+      return jsonResponse(queueItems[0]);
+    }
     if (path === '/quality/inspection-plan-versions/3101/items') {
-      const list = options.withItems === true ? [appearanceSpec] : [];
+      const list = [
+        ...(options.withItems === true ? [appearanceSpec] : []),
+        ...(options.withXrf === true ? [xrfSpec] : []),
+        ...(options.withNumeric === true ? [lengthSpec] : []),
+      ];
       return jsonResponse({ items: list, page: pageOf(list.length) });
     }
     if (path === '/quality/inspection-plan-versions/3101') {
@@ -140,13 +198,13 @@ const renderScreen = (options: Options = {}) => {
 
   renderWithProviders(
     <PopIdentityProvider value={{ ...UNKNOWN_POP_IDENTITY, workerNo: '900028' }}>
-      <PopLotOqcScreen />
+      <PopOqcInspectionScreen />
       <PuToastHost />
     </PopIdentityProvider>,
-    { route: '/pop/lot-oqc', fetch: stubFetch },
+    { route: '/pop/oqc-inspection', fetch: stubFetch },
   );
 
-  return { writes };
+  return { writes, openedRequests };
 };
 
 const scan = async (user: ReturnType<typeof userEvent.setup>, lotNo = LOOKUP.lotNo) => {
@@ -158,8 +216,8 @@ const submitButton = () => screen.getByRole('button', { name: t.bar.submit });
 const judgmentTile = (name: string) =>
   within(screen.getByRole('radiogroup', { name: t.entry.judgment })).getByRole('radio', { name });
 
-describe('P-04-11 생산 창고 OQC', () => {
-  it('스캔한 LOT 을 항목 OK 로 합격 판정해 사번 · 멱등 키와 함께 저장하고 방금 판정한 LOT 에 쌓는다', async () => {
+describe('OQC 검사 LOT 스캔 판정', () => {
+  it('스캔한 LOT 을 항목 OK 로 합격 판정해 사번 · 멱등 키와 함께 저장하고 스캔 칸을 비운다', async () => {
     const user = userEvent.setup();
     const { writes } = renderScreen({ withItems: true });
 
@@ -203,22 +261,92 @@ describe('P-04-11 생산 창고 OQC', () => {
     expect(body).not.toHaveProperty('reinspectionReasonCode');
     expect(body).not.toHaveProperty('defects');
 
-    const history = await screen.findByRole('list', { name: t.history.section });
-    expect(within(history).getByText(LOOKUP.itemName)).toBeInTheDocument();
-    expect(within(history).getByText(LOOKUP.lotNo)).toBeInTheDocument();
+    expect(
+      await screen.findByText(t.saved.ACCEPTED(LOOKUP.itemName), { selector: 'b' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: t.scan.label })).toHaveValue('');
-    expect(screen.getByText(t.bar.scan)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.bar.submit })).not.toBeInTheDocument();
+  });
+
+  it('측정값 칸을 누르면 오른쪽 입력 패드로 숫자를 넣고, 글자 항목은 글자판으로 바뀐다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ withItems: true, withNumeric: true });
+
+    await scan(user);
+    const pad = () => screen.getByRole('group', { name: messages.popUniform.keypad.region });
+    expect(await screen.findByText(messages.popUniform.keypad.noTarget)).toBeInTheDocument();
+    expect(within(pad()).getByRole('button', { name: '1' })).toBeDisabled();
+
+    const length = await screen.findByRole('textbox', { name: items.valueLabel('길이', 1) });
+    await user.click(length);
+    expect(within(pad()).getByText('길이')).toBeInTheDocument();
+    for (const key of ['1', '2', '.', '5']) {
+      await user.click(within(pad()).getByRole('button', { name: key }));
+    }
+    expect(length).toHaveValue('12.5');
+    await user.click(
+      within(pad()).getByRole('button', { name: messages.popUniform.keypad.backspace }),
+    );
+    expect(length).toHaveValue('12.');
+
+    await user.click(screen.getByRole('textbox', { name: items.valueLabel('외관', 1) }));
+    expect(
+      screen.queryByRole('group', { name: messages.popUniform.keypad.region }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '외관' })).toBeInTheDocument();
+  });
+
+  it('패드의 Enter 를 누르면 다음 항목으로 포커스가 옮겨 가고, 마지막 항목에서는 대상을 푼다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ withItems: true, withNumeric: true });
+
+    await scan(user);
+    const appearance = await screen.findByRole('textbox', { name: items.valueLabel('외관', 1) });
+    const length = screen.getByRole('textbox', { name: items.valueLabel('길이', 1) });
+    const enter = () => screen.getByRole('button', { name: messages.popUniform.keypad.enterLabel });
+
+    await user.click(appearance);
+    await user.click(enter());
+    await waitFor(() => {
+      expect(length).toHaveFocus();
+    });
+    const pad = screen.getByRole('group', { name: messages.popUniform.keypad.region });
+    expect(within(pad).getByText('길이')).toBeInTheDocument();
+    await user.click(within(pad).getByRole('button', { name: '7' }));
+    expect(length).toHaveValue('7');
+
+    await user.click(enter());
+    expect(screen.getByText(messages.popUniform.keypad.noTarget)).toBeInTheDocument();
+    expect(length).not.toHaveFocus();
+
+    await user.type(appearance, '양호{Enter}');
+    await waitFor(() => {
+      expect(length).toHaveFocus();
+    });
+    expect(appearance).toHaveValue('양호');
+  });
+
+  it('XRF 항목이 있는 기준이면 관리웹 출하 OQC 로 안내하고 판정 저장을 막는다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderScreen({ withItems: true, withXrf: true });
+
+    await scan(user);
+    expect(await screen.findAllByText(t.bar.xrf)).toHaveLength(2);
+    expect(screen.queryByRole('textbox', { name: /RoHS XRF/u })).toBeNull();
+    await user.click(judgmentTile(messages.oqcInspection.shipment.judgments.ACCEPTED));
+    expect(submitButton()).toBeDisabled();
+    expect(writes).toHaveLength(0);
   });
 
   it('판정할 수 없는 LOT 은 까닭을 보이고 판정 칸을 열지 않는다', async () => {
     const user = userEvent.setup();
     const { writes } = renderScreen({
-      lookups: [{ ...LOOKUP, blockedCode: 'LOT_ALREADY_PICKED' }],
+      lookups: [{ ...LOOKUP, blockedCode: 'PQC_PENDING' }],
     });
 
     await scan(user);
 
-    expect(await screen.findByText(t.blocked.LOT_ALREADY_PICKED.title)).toBeInTheDocument();
+    expect(await screen.findByText(t.blocked.PQC_PENDING.title)).toBeInTheDocument();
     expect(screen.getByText(t.bar.blocked)).toBeInTheDocument();
     expect(screen.queryByRole('radiogroup', { name: t.entry.judgment })).not.toBeInTheDocument();
     expect(submitButton()).toBeDisabled();
@@ -234,6 +362,25 @@ describe('P-04-11 생산 창고 OQC', () => {
     expect(await screen.findByText(t.blocked.REWORK_NOT_DONE.title)).toBeInTheDocument();
     expect(screen.getByText(t.blocked.REWORK_NOT_DONE.detail)).toBeInTheDocument();
     expect(submitButton()).toBeDisabled();
+  });
+
+  it('출하 피킹된 LOT 은 그 LOT 의 출하 OQC 의뢰를 연다', async () => {
+    const user = userEvent.setup();
+    const { openedRequests } = renderScreen({
+      lookups: [{ ...LOOKUP, blockedCode: 'LOT_ALREADY_PICKED' }],
+      pickedRequests: [
+        { inspectionRequestId: 7001, inspectionRequestNo: 'IR-OQC-DONE', statusCode: 'COMPLETED' },
+        { inspectionRequestId: 7002, inspectionRequestNo: 'IR-OQC-OPEN', statusCode: 'REQUESTED' },
+      ],
+    });
+
+    await scan(user);
+
+    await waitFor(() => {
+      expect(openedRequests).toContain(7002);
+    });
+    expect(await screen.findByText(t.scan.openedRequest('IR-OQC-OPEN'))).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.bar.submit })).not.toBeInTheDocument();
   });
 
   it('이 공장에 없는 LOT 번호는 라벨을 다시 확인하라고 알린다', async () => {

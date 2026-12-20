@@ -11,8 +11,14 @@ import { type PagedOption, PagedSelect, type PagedSelectProps } from './select';
 
 export const ITEM_SELECT_PAGE_SIZE = 50;
 
-export const itemOptionLabel = (item: { itemCode: string; itemName: string }): string =>
-  `${item.itemCode} · ${item.itemName}`;
+export const itemOptionLabel = (item: {
+  itemCode: string;
+  itemName: string;
+  erpSpec?: string | null;
+}): string =>
+  [item.itemCode, item.itemName, item.erpSpec?.trim() ?? '']
+    .filter((part) => part !== '')
+    .join(' · ');
 
 const optionLabel = (item: Item): string =>
   item.isActive

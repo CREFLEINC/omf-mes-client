@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
 import { ItemSelect } from '../../patterns/item-select';
+import { ItemSpecSuffix } from '../../patterns/item-spec';
 import type { LocationItem } from './types';
 
 const t = messages.warehouseLocation.itemsSection;
@@ -128,7 +129,10 @@ export const LocationItemsSection = ({
           {draft.items.map((item) => (
             <li key={item.itemId} className="location-items-row">
               <span className="location-items-code">{item.itemCode}</span>
-              <span className="location-items-name">{item.itemName}</span>
+              <span className="location-items-name">
+                {item.itemName}
+                <ItemSpecSuffix of={{ itemId: item.itemId }} />
+              </span>
               <IconButton
                 size="sm"
                 icon="close"

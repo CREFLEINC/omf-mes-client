@@ -78,7 +78,9 @@ export const PopPrinterPicker = ({
             >
               <span className="prn-pick__name">{printer.displayName}</span>
               <span className="tail prn-pick__tail">
-                {printer.isDefault && <PuChip tone="info">{t.defaultMark}</PuChip>}
+                {printer.printerName === selectedName && (
+                  <PuChip tone="info">{t.defaultMark}</PuChip>
+                )}
                 {isKnownStatus(printer.status) && (
                   <PuChip tone={toneOf(printer.status)}>{t.status[printer.status]}</PuChip>
                 )}

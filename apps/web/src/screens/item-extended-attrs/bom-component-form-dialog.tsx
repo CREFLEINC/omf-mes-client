@@ -1,6 +1,7 @@
 import { AlertBanner, Button, Dialog, SkeletonText, Switch } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
+import { ItemSpecSuffix } from '../../patterns/item-spec';
 
 import type { BomComponentFormValues } from './bom-component-mappers';
 import { SelectField } from './select-field';
@@ -98,7 +99,10 @@ export const BomComponentFormDialog = ({
           <span>{t.dialog.title}</span>
           <span className="bom-component-dialog__item">
             {itemCode === null ? null : <b>{itemCode}</b>}
-            <span>{itemName}</span>
+            <span>
+              {itemName}
+              <ItemSpecSuffix of={{ itemCode }} />
+            </span>
           </span>
         </span>
       }

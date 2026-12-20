@@ -1,11 +1,13 @@
 export const popLotOqc = {
-  title: 'OQC tại kho sản xuất',
+  title: 'Đánh giá LOT',
 
   scan: {
     label: 'Nhãn LOT',
     hint: 'Hãy quét nhãn LOT',
     notFound: 'LOT không thuộc nhà máy này. Hãy kiểm tra lại nhãn.',
     loadFailed: 'Không tải được LOT.',
+    openedRequest: (no: string): string =>
+      `LOT đã được lấy để xuất hàng nên đã mở yêu cầu OQC xuất hàng ${no}`,
   },
 
   lot: {
@@ -27,7 +29,7 @@ export const popLotOqc = {
     },
     LOT_ALREADY_PICKED: {
       title: 'LOT đã được lấy để xuất hàng',
-      detail: 'Có thể đánh giá ở màn hình OQC xuất hàng.',
+      detail: 'Đánh giá trong yêu cầu OQC của lệnh xuất hàng.',
     },
     LOT_DEFECTIVE: {
       title: 'LOT đang xử lý lỗi',
@@ -76,12 +78,6 @@ export const popLotOqc = {
     defectsLoadFailed: 'Không tải được mã lỗi.',
   },
 
-  history: {
-    section: 'LOT vừa đánh giá',
-    count: (count: number): string => `${String(count)} LOT`,
-    empty: 'LOT đánh giá ở màn hình này sẽ hiện ở đây',
-  },
-
   bar: {
     worker: 'Chưa xác nhận mã nhân viên. Hãy nhập mã nhân viên trước.',
     offline: 'Mất kết nối nên không thể đánh giá. Hãy quét lại khi có kết nối.',
@@ -93,6 +89,7 @@ export const popLotOqc = {
     judgment: 'Hãy chọn đánh giá',
     reason: 'Hãy chọn lý do kiểm tra lại',
     defects: 'Lý do không đạt cần nhập cả mã lỗi và số lượng',
+    xrf: 'Tiêu chuẩn có kiểm tra XRF nên kiểm tra tại OQC xuất hàng trên web quản lý',
     ready: 'Có thể lưu đánh giá',
     saving: 'Đang lưu',
     reset: 'Xóa trắng',

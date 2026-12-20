@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { JSX, ReactNode } from 'react';
 
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { splitCodeName } from '../../patterns/split-code-name';
 import type { WorkOrderCloseCompletionJudgment } from './close-readiness';
@@ -137,6 +138,7 @@ export const WorkOrderCloseDetailSummaryPane = ({
       value: blankOr(detail.itemName ?? fallbackItem.name),
       size: 'wide',
     },
+    itemSpecCell({ itemId: detail.itemId }),
     {
       key: 'productionLine',
       label: t.fields.productionLine,

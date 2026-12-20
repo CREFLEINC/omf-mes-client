@@ -36,22 +36,32 @@ export const lotKeys = {
   scanned: (code: string | null) => ['scanned-lot', code] as const,
 };
 
-export const findLot = async (client: Client, code: string): Promise<ScannedLot> => {
+export const findLot = async (
+  client: Client,
+  code: string,
+  unique = false,
+): Promise<ScannedLot> => {
   const data = await runRequest(() =>
     client.GET('/trace/lots', { params: { query: { lotNo: code } } }),
   );
 
+  if (
+    unique &&
+    (data.items.filter((lot) => lot.lotNo === code).length !== 1 ||
+      data.page.total > data.items.length)
+  )
+    return null;
   return data.items.find((lot) => lot.lotNo === code) ?? null;
 };
 
 export const useScannedLot = (
   code: string | null,
-  options: { alwaysFresh?: boolean } = {},
+  options: { alwaysFresh?: boolean; unique?: boolean } = {},
 ): UseQueryResult<ScannedLot> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: lotKeys.scanned(code),
+    queryKey: [...lotKeys.scanned(code), ...(options.unique ? ['unique'] : [])],
     enabled: code !== null,
     ...(options.alwaysFresh === true ? { staleTime: 0 } : {}),
     queryFn: () => {
@@ -59,7 +69,7 @@ export const useScannedLot = (
         throw new Error('스캔하기 전에는 LOT을 조회하지 않습니다.');
       }
 
-      return findLot(client, code);
+      return findLot(client, code, options.unique);
     },
   });
 };

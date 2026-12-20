@@ -2,12 +2,16 @@ import { Button, Chip, Table, TextField, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { useInspectionCellSelection } from '../../patterns/inspection-cell-selection';
+import { inspectionPasteOf } from '../../patterns/inspection-grid-paste';
+import { navigateInspectionGrid } from '../../patterns/inspection-grid-navigation';
 import { lacksLimits, standsAutomatically } from '../pqc-inspection/auto-judgment';
 import { isKnownCode, type CodeOption } from '../pqc-inspection/code-options';
 import {
   DATA_TYPES,
   EMPTY_MEASUREMENT_DRAFT,
   isValueInvalid,
+  withMeasuredValue,
   judgedCount,
   type MeasurementDrafts,
 } from '../pqc-inspection/measurement-draft';
@@ -24,6 +28,7 @@ const empty = messages.pqcInspection.emptyValue;
 export interface WebItemTableProps {
   rows: MeasurementRow[];
   drafts: MeasurementDrafts;
+  onPasteDrafts?: (next: MeasurementDrafts) => void;
   onValueChange: (key: string, value: string) => void;
   onJudgmentChange: (key: string, judgment: string) => void;
   judgmentOptions: CodeOption[];
@@ -33,6 +38,9 @@ export interface WebItemTableProps {
   inStep?: boolean;
   footer?: ReactNode;
   visibleRows?: MeasurementRow[];
+  onValueFocus?: (key: string) => void;
+  onValueEnter?: (key: string) => void;
+  targetKey?: string | null;
 }
 
 const tidy = (value: number): number => Number(value.toFixed(6));
@@ -74,6 +82,7 @@ export const describeSpec = (spec: SpecRange, unit: string | null): string => {
 export const WebItemTable = ({
   rows,
   drafts,
+  onPasteDrafts,
   onValueChange,
   onJudgmentChange,
   judgmentOptions,
@@ -83,7 +92,10 @@ export const WebItemTable = ({
   inStep = false,
   footer = null,
   visibleRows,
+  onValueFocus,
+  targetKey = null,
 }: WebItemTableProps) => {
+  const batch = useInspectionCellSelection(rows.filter((row) => row.dataTypeCode !== DATA_TYPES.boolean).map((row) => row.key), isLocked);
   const multiSample = rows.some((row) => row.sampleCount > 1);
   const columns: Column<MeasurementRow>[] = [
     {
@@ -141,13 +153,25 @@ export const WebItemTable = ({
           <span className="pqc-web-value-cell">
             {multiSample && <span className="parts-iqc-muted">{t.sampleTag(row.sampleNo)}</span>}
             <TextField
+              data-inspection-cell
+              data-batch-cell={row.key}
+              data-measurement-key={row.key}
               size="sm"
               aria-label={t.valueLabel(row.itemName, row.sampleNo)}
               inputMode={row.dataTypeCode === DATA_TYPES.numeric ? 'decimal' : 'text'}
               value={draft.value}
+              className={targetKey === row.key && !isLocked ? 'is-pad-target' : undefined}
               disabled={isLocked}
+              data-pad-key={onValueFocus === undefined ? undefined : row.key}
+              onFocus={onValueFocus === undefined ? undefined : () => onValueFocus(row.key)}
               error={isValueInvalid(row, draft) ? tMeasure.valueInvalid : undefined}
-              onChange={(event) => onValueChange(row.key, event.target.value)}
+              onChange={(event) => {
+                const text = event.target.value;
+                if (onPasteDrafts === undefined || batch.selected.size < 2) { onValueChange(row.key, text); return; }
+                const next = { ...drafts };
+                for (const target of rows) if (batch.selected.has(target.key)) next[target.key] = withMeasuredValue(target, next[target.key] ?? EMPTY_MEASUREMENT_DRAFT, text);
+                onPasteDrafts(next);
+              }}
             />
             {isOutOfSpec(row) && (
               <Chip variant="status" size="sm" status="error">
@@ -212,7 +236,23 @@ export const WebItemTable = ({
   ];
 
   return (
-    <section className={inStep ? 'pqc-web-step-items' : 'pqc-web-section'} aria-label={t.heading}>
+    <section
+      {...batch.bind}
+      className={inStep ? 'pqc-web-step-items' : 'pqc-web-section'}
+      aria-label={t.heading}
+      onPaste={onPasteDrafts === undefined ? undefined : (event) => {
+        const edits = inspectionPasteOf(event, 'input[data-inspection-cell]');
+        if (edits === null) return;
+        const next = edits.reduce((value, { input, text }) => {
+          const key = input.dataset.measurementKey!;
+          return { ...value, [key]: withMeasuredValue(rows.find((row) => row.key === key), value[key] ?? EMPTY_MEASUREMENT_DRAFT, text) };
+        }, drafts);
+        onPasteDrafts(next);
+      }}
+      onKeyDown={(event) => {
+        if (!event.defaultPrevented) navigateInspectionGrid(event);
+      }}
+    >
       <div className="pqc-web-section-head">
         <h3>{t.heading}</h3>
         {rows.length > 0 && (

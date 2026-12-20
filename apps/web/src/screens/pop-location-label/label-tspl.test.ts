@@ -57,16 +57,15 @@ describe.each([
     }
   });
 
-  it('별칭을 가장 크게 찍고, 위치 코드 · 창고 · 회차를 싣는다', () => {
+  it('별칭과 창고를 같은 크기로 크게 찍고, 별칭이 있으면 위치 코드 글은 싣지 않는다', () => {
     const texts = textLines(buildLocationLabel(fields, paper));
     const alias = texts.find((text) => text.content === 'RACK A1');
+    const warehouse = texts.find((text) => text.content.endsWith('S230'));
 
     expect(alias).toBeDefined();
+    expect(warehouse?.point).toBe(alias?.point);
     expect(Math.max(...texts.map((text) => text.point))).toBe(alias?.point);
-    expect(texts.some((text) => text.content === 'S230-A-01-02')).toBe(true);
-    expect(
-      texts.some((text) => text.content.includes('S230') && text.content !== 'S230-A-01-02'),
-    ).toBe(true);
+    expect(texts.some((text) => text.content === 'S230-A-01-02')).toBe(false);
     expect(texts.some((text) => text.content === '#3')).toBe(true);
   });
 
@@ -80,8 +79,8 @@ describe.each([
     }
   });
 
-  it('긴 위치 코드(셀까지 간 21자)도 자르지 않는다', () => {
-    const long = { ...fields, locationCode: 'S230-Z01-R001-L01-C01' };
+  it('별칭이 없을 때 긴 위치 코드(셀까지 간 21자)도 자르지 않는다', () => {
+    const long = { ...fields, aliasName: null, locationCode: 'S230-Z01-R001-L01-C01' };
 
     expect(
       textLines(buildLocationLabel(long, paper))
@@ -103,7 +102,7 @@ describe.each([
 
     expect(drawn).toContain('BITMAP ');
     expect(drawn).not.toContain('"A?? 01?"');
-    expect(drawn).toContain('"S230-A-01-02"');
+    expect(drawn).toMatch(/QRCODE [^\r]*"S230-A-01-02"/u);
     expect(plain).toContain('"A?? 01?"');
     expect(plain).not.toContain('BITMAP ');
   });
@@ -114,9 +113,10 @@ describe('라벨지가 판을 고른다', () => {
     expect(buildLocationLabel(fields)).toContain('SIZE 50 mm,30 mm');
   });
 
-  it('100 × 50 판은 이름표(ALIAS · LOCATION CODE · WAREHOUSE)를 칸 위에 단다', () => {
+  it('100 × 50 판은 이름표(ALIAS · WAREHOUSE) 두 칸을 단다', () => {
     const texts = textLines(buildLocationLabel(fields, PAPER_100X50)).map((text) => text.content);
 
-    expect(texts).toEqual(expect.arrayContaining(['ALIAS', 'LOCATION CODE', 'WAREHOUSE']));
+    expect(texts).toEqual(expect.arrayContaining(['ALIAS', 'WAREHOUSE']));
+    expect(texts).not.toContain('LOCATION CODE');
   });
 });

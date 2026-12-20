@@ -25,6 +25,7 @@ import { FitLine } from '../../patterns/fit-line';
 import { runRequest } from '../../patterns/request';
 import { InfoTip } from '../../patterns/info-tip';
 import { InspectionGuideNotice } from '../../patterns/inspection-guide';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { SaveErrorBanner } from '../../patterns/master';
 import { formatQty } from '../../patterns/package-qty';
 import { plantNowLocal, PLANT_UTC_OFFSET, toPlantDateTimeParts } from '../../patterns/plant-time';
@@ -39,6 +40,7 @@ import {
   sameForm,
   startHistory,
   withValue,
+  withMeasurementEdits,
   type FormSnapshot,
   type PartsIqcForm,
 } from '../parts-iqc-inspection/form-state';
@@ -68,6 +70,17 @@ import { DrawingImages, PlanDialog } from '../parts-iqc-inspection/plan-dialog';
 import { useDrawings, useInspectionPlan, usePlanVersion } from '../parts-iqc-inspection/queries';
 import { ReinspectionReasonField } from '../parts-iqc-inspection/reinspection-reason-field';
 import { VerdictButtons } from '../parts-iqc-inspection/verdict-buttons';
+import {
+  hasInvalidXrf,
+  withXrfJudgment,
+  xrfExceededPartCount,
+  xrfJudgmentOf,
+  xrfMeasurementsOf,
+  xrfPartOf,
+  xrfSummaryOf,
+} from '../parts-iqc-inspection/xrf';
+import { useXrfReports } from '../parts-iqc-inspection/xrf-report';
+import { XrfSection } from '../parts-iqc-inspection/xrf-section';
 import { SerialJudgments } from './serial-judgments';
 import { toSerialInputs, type SerialRow } from './serials';
 import { ruleCodeOf, type PickedLotView } from './shipment-oqc';
@@ -252,6 +265,8 @@ const ShipmentResultForm = ({
   const versionAcceptance = version?.acceptanceNumber ?? null;
   const dimensions = specs.filter((spec) => kindOf(spec) === 'dimension');
   const checkItems = specs.filter((spec) => kindOf(spec) === 'check');
+  const xrfParts = specs.filter((spec) => kindOf(spec) === 'xrf').map(xrfPartOf);
+  const xrfReports = useXrfReports(resultId);
   const maxN = Math.max(0, ...dimensions.map((item) => item.measurementCount));
 
   const lots: InspectionLotForward[] = views.map((view) => view.lot);
@@ -281,6 +296,13 @@ const ShipmentResultForm = ({
       aqlAcceptance: null,
     });
 
+  const suggestedOf = (f: PartsIqcForm, qty: number): ReturnType<typeof suggestedJudgmentOf> =>
+    withXrfJudgment(
+      suggestedJudgmentOf(judgmentInputOf(f, qty)),
+      xrfJudgmentOf(xrfSummaryOf(xrfParts, f.xrf)),
+      qty > 0 ? qty : null,
+    );
+
   const [initial] = useState((): PartsIqcForm => {
     const saved = toPlantDateTimeParts(editing?.inspectedAt ?? null);
     return restoreMeasured(
@@ -308,14 +330,14 @@ const ShipmentResultForm = ({
   const [initialChosen] = useState<string | null>(() => {
     const stored = editing?.overallJudgmentCode ?? '';
     if (stored === '') return null;
-    return noPlan || stored !== suggestedJudgmentOf(judgmentInputOf(initial, qtyOf(initialMatch)))
-      ? stored
-      : null;
+    return noPlan || stored !== suggestedOf(initial, qtyOf(initialMatch)) ? stored : null;
   });
   const [chosen, setChosen] = useState<string | null>(initialChosen);
 
   const input = judgmentInputOf(form, inspectedQty);
-  const suggested = noPlan ? null : suggestedJudgmentOf(input);
+  const suggested = noPlan ? null : suggestedOf(form, inspectedQty);
+  const xrfSummary = xrfSummaryOf(xrfParts, form.xrf);
+  const xrfInvalid = hasInvalidXrf(form.xrf);
   const attachmentList = useLotAttachments(inspectionRequestId, lots);
   const staged = useStagedAttachments(inspectionRequestId, lots);
   const fileUnlock =
@@ -368,8 +390,10 @@ const ShipmentResultForm = ({
     staged.files.length > 0;
   useEffect(() => onDirtyChange(dirty), [dirty, onDirtyChange]);
 
-  const measurementsOf = (measuredAt: string): MeasurementInput[] =>
-    sharedMeasurementsOf(form, { dimensions, checkItems }, measuredAt);
+  const measurementsOf = (measuredAt: string): MeasurementInput[] => [
+    ...sharedMeasurementsOf(form, { dimensions, checkItems }, measuredAt),
+    ...xrfMeasurementsOf(xrfParts, form.xrf, measuredAt),
+  ];
 
   const blocked =
     save.isSaving ||
@@ -380,6 +404,7 @@ const ShipmentResultForm = ({
     overall === null ||
     (itemsPending && !verdictOpen) ||
     manualUnjudged.length > 0 ||
+    xrfInvalid ||
     (rejected && hasIncompleteDefectRow(defectRows)) ||
     (needsReason && reason === null);
 
@@ -427,6 +452,7 @@ const ShipmentResultForm = ({
       size: 'wide',
       value: <FitLine text={itemParts?.name ?? '-'} />,
     },
+    itemSpecCell({ itemCode: itemParts?.code }),
     {
       key: 'plan',
       label: t.target.plan,
@@ -588,6 +614,7 @@ const ShipmentResultForm = ({
               versionAcceptance={versionAcceptance}
               judgments={form.checks}
               disabled={save.isSaving}
+              onPasteValues={(edits) => change(withMeasurementEdits(form, edits))}
               onChange={(id, index, text) => change(withValue(form, id, index, text))}
               onJudge={(id, judgment) =>
                 change({ ...form, checks: { ...form.checks, [id]: judgment } })
@@ -613,6 +640,18 @@ const ShipmentResultForm = ({
           <InspectionGuideNotice inspectionRequestId={inspectionRequestId} />
         </section>
 
+        {!noPlan && xrfParts.length > 0 && (
+          <section className="iqc-result-card" aria-label={t.xrf.heading}>
+            <XrfSection
+              parts={xrfParts}
+              form={form.xrf}
+              disabled={save.isSaving}
+              onChange={(xrf) => change({ ...form, xrf })}
+              reports={xrfReports}
+            />
+          </section>
+        )}
+
         <section className="iqc-result-card" aria-labelledby={verdictId}>
           <div className="iqc-result-verdict">
             <h3 id={verdictId} className="parts-iqc-sub-title">
@@ -634,11 +673,18 @@ const ShipmentResultForm = ({
                   {t.judgment[suggested] ?? suggested}
                 </Chip>
                 <span className="parts-iqc-muted">
-                  {t.verdict.defectItems(defectItemCountOf(input))}
+                  {t.verdict.defectItems(
+                    defectItemCountOf(input) + xrfExceededPartCount(xrfParts, form.xrf),
+                  )}
                 </span>
               </span>
             )}
           </div>
+          {xrfSummary.parts > 0 && (
+            <p className="parts-iqc-muted">
+              {t.xrf.summary(xrfSummary.exceeded, xrfSummary.missing)}
+            </p>
+          )}
           {itemsPending && (fileUnlock || !judgedBefore) ? (
             <p
               className="iqc-inspection-action-note attach-confirm-note"

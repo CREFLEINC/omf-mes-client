@@ -409,5 +409,15 @@ describe('설정 › 프린터', () => {
       'aria-selected',
       'true',
     );
+    expect(
+      within(within(list).getByRole('option', { name: /합성 프린터 B/u })).getByText(
+        messages.popChrome.printerPicker.defaultMark,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(within(list).getByRole('option', { name: /합성 프린터 A/u })).queryByText(
+        messages.popChrome.printerPicker.defaultMark,
+      ),
+    ).toBeNull();
   });
 });

@@ -1385,7 +1385,7 @@ describe('RoutingScreen — 작성 취소', () => {
 
     expect(await screen.findByText('작성을 취소했습니다.')).toBeInTheDocument();
     await waitFor(() => expect(router?.state.location.search).not.toContain('rev='));
-    expect(screen.queryByText('1차 사출')).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('1차 사출')).not.toBeInTheDocument());
   });
 
   it('확정 Rev 에는 작성 취소 단추가 없다', async () => {
@@ -1863,7 +1863,7 @@ describe('RoutingScreen — 공정 선후행 설정', () => {
 
     const dialog = await openDependencies(user);
     expect(within(dialog).getByText('공정 연결 (Rev 3)')).toBeInTheDocument();
-    expect(within(dialog).getByText('품목코드 ITM-001')).toBeInTheDocument();
+    expect(within(dialog).getByText(/^품목코드 ITM-001/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: '연결 추가' }));
 
     expect(within(dialog).getByText('선행 공정과 후행 공정을 선택해 주세요.')).toBeInTheDocument();

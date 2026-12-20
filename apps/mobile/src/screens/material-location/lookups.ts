@@ -1,6 +1,11 @@
 import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import {
+  locationLabel,
+  locationShownName,
+  type LocationLabelSource,
+} from '../../patterns/location-label';
 import { runRequest } from '../../patterns/request';
 import type { InventoryBalance } from './queries';
 
@@ -23,19 +28,12 @@ export interface ReferenceNames {
   uom: ReferenceResolver;
 }
 
-export const locationLabelOf = (code: string, name: string | null | undefined): string => {
-  const place = placeOf(code, name);
+export const placeOf = (location: LocationLabelSource): { main: string; sub: string | null } => {
+  const shown = locationShownName(location);
 
-  return place.sub === null ? place.main : `${place.main} (${place.sub})`;
-};
-
-export const placeOf = (
-  code: string,
-  name: string | null | undefined,
-): { main: string; sub: string | null } => {
-  const named = name?.trim() ?? '';
-
-  return named === '' || named === code ? { main: code, sub: null } : { main: named, sub: code };
+  return shown === ''
+    ? { main: location.locationCode, sub: null }
+    : { main: shown, sub: location.locationCode };
 };
 
 export const lookupKeys = {
@@ -172,7 +170,11 @@ export const useReferenceNames = (
     ) {
       locationLabels.set(
         balance.locationId,
-        locationLabelOf(balance.locationCode, balance.locationName),
+        locationLabel({
+          locationCode: balance.locationCode,
+          locationName: balance.locationName,
+          aliasName: balance.locationAliasName,
+        }),
       );
     }
 

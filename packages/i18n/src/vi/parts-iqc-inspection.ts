@@ -2,6 +2,19 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
+  planUpdate: {
+    checkFailed: 'Không thể kiểm tra tiêu chuẩn mới nhất.',
+    retry: 'Kiểm tra lại',
+    title: 'Có tiêu chuẩn kiểm tra mới',
+    versions: (current: number | null, latest: number | null) => `Hiện tại ${current === null ? 'chưa có' : String(current)} → mới nhất ${String(latest)}`,
+    apply: 'Áp dụng tiêu chuẩn mới',
+    confirmTitle: 'Áp dụng tiêu chuẩn kiểm tra mới nhất?',
+    description: 'Tải lại hạng mục, quy cách và giới hạn vật liệu XRF theo phiên bản đã xác nhận có hiệu lực.',
+    keep: 'Giữ tiêu chuẩn hiện tại',
+    unsaved: 'Có kết quả chưa lưu. Hủy nhập trước khi đổi tiêu chuẩn.',
+    resultsExist: 'Đã có kết quả kiểm tra được lưu nên không thể đổi tiêu chuẩn.',
+    failed: 'Không thể áp dụng. Hãy kiểm tra lại yêu cầu và phiên bản mới nhất.',
+  },
   title: 'IQC (kiểm tra đầu vào) tra cứu · đánh giá',
   breadcrumbRoot: 'Chất lượng',
   plant: 'Nhà máy',
@@ -120,6 +133,39 @@ export const partsIqcInspection: Translated<typeof ko.partsIqcInspection> = {
     cell: (seq: number, n: number) => `Giá trị đo hạng mục ${String(seq)} n${String(n)}`,
     state: { err: 'Ngoài quy cách', empty: 'Chưa nhập', wait: 'Nhập chưa đủ', done: 'Hoàn thành' },
     none: 'Không có hạng mục kiểm tra',
+  },
+  xrf: {
+    heading: 'Kiểm tra XRF',
+    confirmMissing: 'Cần nhập đủ giá trị nguyên tố XRF mới xác nhận được.',
+    onWeb: (count: number) => `${String(count)} hạng mục XRF được nhập trên web quản lý.`,
+    progress: (done: number, total: number, exceeded: number) =>
+      `${String(done)}/${String(total)} vị trí · vượt ${String(exceeded)}`, // ui-check-ignore: C-13 시안 확인 표기
+    note: 'Đơn vị hàm lượng là ppm. ND là dưới giới hạn phát hiện và được đánh giá đạt.',
+    material: (name: string) => `Vật liệu ${name}`,
+    sampleName: 'Tên mẫu',
+    testedAt: 'Thời gian thử',
+    element: 'Nguyên tố',
+    content: 'Hàm lượng (ppm)',
+    limit: 'Giới hạn',
+    judgment: 'Đánh giá',
+    limitValue: (ppm: number) => `≤ ${String(ppm)}`,
+    nd: 'ND',
+    ndLabel: (part: string, element: string) => `${part} ${element} ND`,
+    cell: (part: string, element: string) => `Hàm lượng ${element} ${part}`,
+    invalid: 'Hãy nhập số từ 0 trở lên.',
+    summary: (exceeded: number, missing: number) =>
+      `Kiểm tra XRF: vượt ${String(exceeded)} · chưa nhập ${String(missing)}`, // ui-check-ignore: C-13 시안 확인 표기
+    report: 'Phiếu kết quả',
+    reportUpload: 'Tải lên phiếu kết quả',
+    reportChange: 'Đổi tệp',
+    reportPick: (part: string) => `Tệp phiếu kết quả ${part}`,
+    reportRemove: (part: string) => `Bỏ phiếu kết quả ${part}`,
+    reportAfterDraft: 'Lưu tạm trước rồi mới tải lên được.',
+    reportFailed: 'Không tải lên được phiếu kết quả. Hãy thử lại.',
+    reportOpenFailed: 'Không mở được phiếu kết quả.',
+    within: 'Trong giới hạn',
+    partValues: (part: string) => `Giá trị nguyên tố ${part}`,
+    exceededValue: (element: string, ppm: number) => `${element} ${String(ppm)}`,
   },
 
   drawing: {

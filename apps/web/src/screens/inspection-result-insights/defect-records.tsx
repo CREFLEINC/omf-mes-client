@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 
 import { CutHint } from '../../patterns/cut-hint';
 import { DetailHead } from '../../patterns/detail-head';
+import { itemNameColumn, itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { formatPlantShortDateTime } from '../../patterns/plant-time';
 import type { DistributionRow } from './distribution-rows';
@@ -74,6 +75,8 @@ export const DefectRecordsDetail = ({
       width: '130px',
       render: (record) => oneLine(record.itemCode ?? EMPTY),
     },
+    itemNameColumn((record) => ({ itemCode: record.itemCode })),
+    itemSpecColumn((record) => ({ itemCode: record.itemCode })),
     {
       key: 'lotNo',
       header: t.records.columns.lotNo,

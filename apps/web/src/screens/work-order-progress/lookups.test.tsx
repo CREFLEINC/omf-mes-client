@@ -22,6 +22,7 @@ const ITEM = {
   fifoPolicyCode: 'SYN_FIFO',
   negativeStockAllowed: false,
   isActive: true,
+  erpSpec: 'TA5610 EU,BLACK',
 };
 
 const LINE = {
@@ -113,6 +114,26 @@ describe('useItemNames', () => {
     });
     expect(result.current.labelOf(5001)).toBe(NAME_UNKNOWN);
     expect(result.current.labelOf(5001)).not.toContain('5001');
+  });
+
+  describe('모델명은 ERP 규격이다', () => {
+    it('받은 규격을 그대로 낸다', async () => {
+      const { result } = renderHookWithProviders(() => useItemNames(ITEM_IDS), {
+        fetch: stub().fetch,
+      });
+
+      await waitFor(() => {
+        expect(result.current.specOf(5001)).toBe('TA5610 EU,BLACK');
+      });
+    });
+
+    it('받기 전이거나 못 받았으면 확인 중이라고 적는다', () => {
+      const { result } = renderHookWithProviders(() => useItemNames(ITEM_IDS), {
+        fetch: stub().fetch,
+      });
+
+      expect(result.current.specOf(5001)).toBe(NAME_UNKNOWN);
+    });
   });
 
   it('받기 전에도 숫자를 보이지 않는다', () => {
@@ -210,6 +231,7 @@ describe('useProcessLookup', () => {
 describe('useProductionLineLookup', () => {
   it('라인 코드와 이름을 함께 보인다', async () => {
     const { result } = renderHookWithProviders(() => useProductionLineLookup(), {
+      ...WITH_SESSION,
       fetch: stub().fetch,
     });
 

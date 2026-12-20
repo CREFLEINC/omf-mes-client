@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { useClientPage, type TabPageSize } from '../../patterns/client-page';
 import { CutHint } from '../../patterns/cut-hint';
 import { FitLine } from '../../patterns/fit-line';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -130,6 +131,7 @@ export const ErpSalesOrderDetailPane = ({
       width: '256px',
       render: (row) => <FitLine text={splitCodeName(itemNameOf(row.itemId)).name} />,
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'orderedQty',
       header: t.fields.orderedQty,

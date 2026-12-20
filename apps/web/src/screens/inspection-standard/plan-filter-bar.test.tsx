@@ -40,6 +40,7 @@ describe('PlanFilterBar — 조건', () => {
     await user.click(screen.getByRole('option', { name: 'PQC' }));
 
     expect(onApplyFilters).toHaveBeenCalledWith({
+      hasXrf: false,
       q: 'SYN',
       inspectionTypeCode: 'PQC',
       itemId: '',

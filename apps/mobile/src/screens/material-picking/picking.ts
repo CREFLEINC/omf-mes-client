@@ -1,3 +1,4 @@
+import type { LotForward } from '@omf-mes/api-client';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
@@ -36,6 +37,7 @@ const PICK_PATH = /\/logistics\/picking-orders\/(\d+)\/lines\/(\d+):pick$/;
 const ISSUE_PATH = '/logistics/goods-issues';
 
 export interface QueuedEntry {
+  requiresLineResolution?: boolean;
   path: string;
   body: unknown;
 }
@@ -69,7 +71,7 @@ export const queuedPicksOf = (entries: QueuedEntry[], pickingOrderId: number): Q
   entries.flatMap((entry) => {
     const matched = PICK_PATH.exec(entry.path);
 
-    if (matched === null || Number(matched[1]) !== pickingOrderId) {
+    if (entry.requiresLineResolution || matched === null || Number(matched[1]) !== pickingOrderId) {
       return [];
     }
 
@@ -123,6 +125,25 @@ export const qtyProblemOf = (
 export const isScannedLotOf = (line: PickingLine, scanned: string): boolean =>
   line.lotNo !== undefined && line.lotNo === scanned;
 
+export const matchesScannedItem = (
+  line: PickingLine,
+  lot: Pick<LotForward, 'itemId' | 'uomId'>,
+): boolean => line.itemId === lot.itemId && line.uomId === lot.uomId;
+
+export const scanTargetOf = (
+  lines: PickingLine[],
+  lot: LotForward,
+  selectedId: number | null,
+): PickingLine | null => {
+  const selected = lines.find((line) => line.pickingLineId === selectedId);
+  if (selected !== undefined) return matchesScannedItem(selected, lot) ? selected : null;
+  const candidates = lines.filter(
+    (line) => matchesScannedItem(line, lot) && line.pickedQty < line.plannedQty,
+  );
+  const exact = candidates.filter((line) => line.lotId === lot.lotId);
+  return exact.length === 1 ? exact[0]! : candidates.length === 1 ? candidates[0]! : null;
+};
+
 export const isOutOfSequence = (
   line: PickingLine,
   lines: PickingLine[],
@@ -150,16 +171,45 @@ export const canPick = (
   qty: string,
   hasWorker: boolean,
   queued: QueuedPick[] = [],
+  lot?: LotForward | null,
 ): boolean => {
   if (!hasWorker || line === null || scanned === null) {
     return false;
   }
 
-  if (lineProblemOf(line, queued) !== null || !isScannedLotOf(line, scanned)) {
+  const alternative = lot != null && lot.lotId !== line.lotId;
+  if (
+    (alternative ? remainingQtyOf(line, queued) <= 0 : lineProblemOf(line, queued) !== null) ||
+    (lot === undefined
+      ? !isScannedLotOf(line, scanned)
+      : lot === null || lot.lotNo !== scanned || !matchesScannedItem(line, lot))
+  ) {
     return false;
   }
 
   return qtyProblemOf(qty, line, queued) === null;
+};
+
+export const issuedTotalsOf = (
+  lines: PickingLine[],
+  localIssued: ReadonlyMap<number, number>,
+  pendingIssues: QueuedEntry[],
+  pickingOrderId: number,
+): ReadonlyMap<number, number> => {
+  const totals = new Map(localIssued);
+  for (const line of lines) {
+    if (line.issuedQty !== undefined) totals.set(line.pickingLineId, line.issuedQty);
+  }
+  for (const pending of pendingIssues.filter((entry) => isIssueOf(entry, pickingOrderId))) {
+    for (const issued of (pending.body as GoodsIssueCreate).lines) {
+      const line = lines.find((each) => each.pickingLineId === issued.pickingLineId);
+      // 서버 합계가 없는 이전 API에서는 기존 로컬 차감을 유지한다.
+      if (line?.issuedQty !== undefined) {
+        totals.set(line.pickingLineId, (totals.get(line.pickingLineId) ?? 0) + issued.issueQty);
+      }
+    }
+  }
+  return totals;
 };
 
 export const issuableQtyOf = (
@@ -167,6 +217,19 @@ export const issuableQtyOf = (
   queued: QueuedPick[] = [],
   alreadyIssued: ReadonlyMap<number, number> = new Map(),
 ): number => pickedQtyOf(line, queued) - (alreadyIssued.get(line.pickingLineId) ?? 0);
+
+export const unissuedQtyAt = (
+  lines: PickingLine[],
+  lotId: number,
+  locationId: number | null,
+  queued: QueuedPick[],
+  alreadyIssued: ReadonlyMap<number, number>,
+): number =>
+  lines
+    .filter(
+      (line) => line.lotId === lotId && (locationId === null || line.locationId === locationId),
+    )
+    .reduce((sum, line) => sum + issuableQtyOf(line, queued, alreadyIssued), 0);
 
 export const unpickedLineCount = (lines: PickingLine[], queued: QueuedPick[] = []): number =>
   lines.filter((line) => remainingQtyOf(line, queued) > 0).length;
@@ -219,23 +282,26 @@ export const toPickDraft = (
   now: Date,
   workerNo: string,
   alreadyPickedQty = 0,
+  scannedLot: Pick<LotForward, 'lotId' | 'lotNo'> = { lotId: line.lotId, lotNo: line.lotNo ?? '' },
 ): OutboxDraft => {
   const occurredAt = now.toISOString();
   const body: PickingLinePick = {
     pickedQty: alreadyPickedQty + Number(qty.trim()),
-    lotId: line.lotId,
+    expectedPickedQty: alreadyPickedQty,
+    lotId: scannedLot.lotId,
     businessDate: businessDateOf(now),
     occurredAt,
   };
 
   return {
     label: messages.materialPicking.record.picked,
-    summary: joinSummary(line.lotNo ?? line.itemCode, qty),
+    summary: joinSummary(scannedLot.lotNo, qty),
     workerNo,
     idempotencyKey: createIdempotencyKey(),
     method: 'POST',
     path: `/logistics/picking-orders/${String(order.pickingOrderId)}/lines/${String(line.pickingLineId)}:pick`,
     body,
+    ...(scannedLot.lotId !== line.lotId ? { requiresLineResolution: true } : {}),
     batchId,
     occurredAt,
     confirmation: 'pending',

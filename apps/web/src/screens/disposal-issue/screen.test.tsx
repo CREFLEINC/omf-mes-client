@@ -601,6 +601,7 @@ const requestsTo = (requests: RecordedRequest[], pathname: string): RecordedRequ
   requests.filter((request) => request.url.pathname === pathname);
 
 const KNOWN_PATHS = [
+  '/mdm/items',
   LIST_PATH,
   WAREHOUSES_PATH,
   DETAIL_PATH,
@@ -1290,7 +1291,7 @@ describe('DisposalIssueScreen — 고른 전표의 상세 조회', () => {
 
     expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(1);
     for (const path of ITEM_PATHS) {
-      expect(requestsTo(requests, path)).toHaveLength(1);
+      expect(requestsTo(requests, path)).toHaveLength(2);
     }
     expect(requestsTo(requests, UOMS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, LOCATIONS_PATH)).toHaveLength(1);
@@ -1377,7 +1378,7 @@ describe('DisposalIssueScreen — 고른 전표의 상세 조회', () => {
     });
 
     for (const path of ITEM_PATHS) {
-      expect(requestsTo(requests, path)).toHaveLength(1);
+      expect(requestsTo(requests, path)).toHaveLength(2);
     }
     expect(requestsTo(requests, WAREHOUSES_PATH)).toHaveLength(1);
   });
@@ -1528,7 +1529,7 @@ describe('DisposalIssueScreen — 라인 표와 폐기 수량', () => {
 
     expect(within(pane).getByText('GR-2026-900001')).toBeInTheDocument();
     expect(within(pane).getAllByText('SAMPLE-ITEM-01').length).toBeGreaterThan(0);
-    expect(within(pane).queryByText(ITEM_NAME)).not.toBeInTheDocument();
+    expect((await within(pane).findAllByText(ITEM_NAME)).length).toBeGreaterThan(0);
     expect(within(pane).getByText('SAMPLE-LOT-0001')).toBeInTheDocument();
     expect(within(pane).getAllByText(LOCATION_LABEL).length).toBeGreaterThan(0);
     expect(within(pane).getByText(t.lineTable.receiptQtyPair(100, UOM_LABEL))).toBeInTheDocument();

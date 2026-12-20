@@ -8,6 +8,7 @@ export type InspectionItemSpec = components['schemas']['InspectionItemSpec'];
 export type PageMeta = components['schemas']['PageMeta'];
 
 export interface PlanFilters {
+  hasXrf?: boolean;
   q: string;
   inspectionTypeCode: string;
   itemId: string;
@@ -47,6 +48,7 @@ export interface ItemDraft {
   inspectionItemCode: string;
   inspectionItemName: string;
   dataTypeCode: string;
+  xrfMaterialId: string;
   uomId: string;
   targetValue: string;
   lowerLimit: string;

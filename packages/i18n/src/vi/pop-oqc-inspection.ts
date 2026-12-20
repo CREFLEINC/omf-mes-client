@@ -17,7 +17,7 @@ export const popOqcInspection = {
   },
 
   detail: {
-    nothingSelectedTitle: 'Hãy chọn yêu cầu',
+    nothingSelectedTitle: 'Hãy chọn yêu cầu hoặc quét nhãn LOT',
     loading: 'Đang tải thông tin yêu cầu.',
     bandLabel: 'Thông tin yêu cầu',
     fields: {

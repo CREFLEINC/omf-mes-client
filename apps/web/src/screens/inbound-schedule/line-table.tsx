@@ -9,6 +9,7 @@ import {
   type RefObject,
 } from 'react';
 
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { formatCustomsClearance } from '../erp-purchase-order/customs-clearance';
 import type { ExcessEntry } from './excess-entry';
@@ -124,7 +125,7 @@ const NO_COLLAPSED: ReadonlySet<number> = new Set();
 
 const MERGED_LOT_CELLS = [
   ['lineNo', 'itemCode'],
-  ['itemName', 'orderedQty'],
+  ['itemName', 'itemSpec'],
 ] as const;
 
 const te = messages.inboundSchedule.excess;
@@ -320,6 +321,7 @@ export const LineTable = ({
           <LotDetailCell lot={row.lot} canOpenWorkRecord={canOpenWorkRecord} />
         ),
     },
+    itemSpecColumn((row) => (row.kind === 'line' ? { itemCode: row.line.itemCode } : null)),
     {
       key: 'orderedQty',
       sortable: true,

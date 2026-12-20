@@ -34,6 +34,11 @@ import {
 } from './lookups';
 import { PageNav } from './page-nav';
 import {
+  plantIdQuery,
+  useMasterDataPlant,
+  useOnMasterDataPlantChange,
+} from '../../patterns/master-data-plant';
+import {
   PaneListHead,
   PaneSplitter,
   useFitToViewport,
@@ -126,18 +131,33 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
     : statuses.isUnavailable
       ? []
       : statuses.options.map((option) => option.value);
+  const plant = useMasterDataPlant();
+  const inPlantScope = <T extends object>(query: T | null): (T & { plantId?: number }) | null =>
+    query === null || plant.isChecking ? null : { ...query, ...plantIdQuery(plant.plantId) };
+  useOnMasterDataPlantChange(plant, () => {
+    setSearchParams(
+      (current) =>
+        withSelectedWorkOrder(
+          toAppliedSearchParams(current, { ...filters, productionLineId: '', processId: '' }, 1),
+          null,
+        ),
+      { replace: true },
+    );
+  });
   const list = useWorkOrderProgressList(
-    toProgressListQuery(
-      filters,
-      view === 'timeline' ? TIMELINE_SORT : sort,
-      page,
-      offsetMinutes,
-      pageSize,
-      statusCodes,
+    inPlantScope(
+      toProgressListQuery(
+        filters,
+        view === 'timeline' ? TIMELINE_SORT : sort,
+        page,
+        offsetMinutes,
+        pageSize,
+        statusCodes,
+      ),
     ),
   );
   const statusCounts = useWorkOrderStatusCounts(
-    toStatusCountQuery(filters, offsetMinutes, statusCodes),
+    inPlantScope(toStatusCountQuery(filters, offsetMinutes, statusCodes)),
   );
   const crew = useWorkOrderCrew(selectedWorkOrderId);
   const split = view === 'timeline' ? timelineSplit : tableSplit;
@@ -191,6 +211,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
   const countSummary = filters.statusCode === '' ? list.data?.summary : statusCounts.data;
 
   const itemLabel = (itemIdText: string): string => items.labelOf(itemIdText);
+  const itemSpec = (itemIdText: string): string | null => items.specOf(itemIdText);
   const statusLabel = (statusCode: string): string => statuses.labelOf(statusCode);
   const lineLabel = (lineIdText: string): string => lines.labelOf(lineIdText);
   const select = (workOrderId: number): void => {
@@ -218,7 +239,8 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
     />
   );
   const isCompactList = !isStacked && !split.detailCollapsed && !split.collapsed;
-  const isListLoading = (list.isPending && list.fetchStatus !== 'idle') || statusCodes === null;
+  const isListLoading =
+    (list.isPending && list.fetchStatus !== 'idle') || statusCodes === null || plant.isChecking;
 
   const pageNavRow =
     list.data === undefined ? null : (
@@ -334,6 +356,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
             isError={list.isError}
             isLoading={isListLoading}
             itemLabel={itemLabel}
+            itemSpec={itemSpec}
             lineLabel={lineLabel}
             period={filters}
             rows={rows}

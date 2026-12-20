@@ -1,4 +1,12 @@
 import type { ItemJudgment } from './judgment';
+import { xrfKeyOf, type XrfForm } from './xrf';
+
+export interface MeasurementEdit { itemId: number; sample: number | null; text: string }
+
+export const withMeasurementEdits = (form: PartsIqcForm, edits: readonly MeasurementEdit[]): PartsIqcForm =>
+  edits.reduce((next, edit) => edit.sample === null
+    ? { ...next, texts: { ...next.texts, [edit.itemId]: edit.text } }
+    : withValue(next, edit.itemId, edit.sample, edit.text), form);
 
 export interface PartsIqcForm {
   inspectedAt: string;
@@ -8,6 +16,7 @@ export interface PartsIqcForm {
   defects: Record<number, string>;
   visualInspectedQty: string;
   remarks: string;
+  xrf: XrfForm;
 }
 
 export const emptyForm = (inspectedAt: string): PartsIqcForm => ({
@@ -18,6 +27,7 @@ export const emptyForm = (inspectedAt: string): PartsIqcForm => ({
   defects: {},
   visualInspectedQty: '',
   remarks: '',
+  xrf: {},
 });
 
 export interface FormHistory<T = PartsIqcForm> {
@@ -125,6 +135,7 @@ export const sameForm = (a: PartsIqcForm, b: PartsIqcForm): boolean => {
       ),
       visualInspectedQty: form.visualInspectedQty.trim(),
       remarks: form.remarks.trim(),
+      xrf: xrfKeyOf(form.xrf),
     });
   return key(a) === key(b);
 };

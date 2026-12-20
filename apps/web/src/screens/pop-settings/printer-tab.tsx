@@ -83,13 +83,18 @@ export const PrinterTab = () => {
                   aria-selected={on}
                   onClick={() => {
                     if (on) return;
-                    chooseTerminalPrinter(printer.printerName);
-                    puToast(t.chosen(printer.displayName));
+                    void chooseTerminalPrinter(printer.printerName).then((result) => {
+                      if (result === 'failed') {
+                        puToast(t.osDefaultFailed(printer.displayName), 'warn');
+                      } else {
+                        puToast(t.chosen(printer.displayName));
+                      }
+                    });
                   }}
                 >
                   <span className="prn-pick__name">{printer.displayName}</span>
                   <span className="tail prn-pick__tail">
-                    {printer.isDefault && <PuChip tone="info">{pickerText.defaultMark}</PuChip>}
+                    {on && <PuChip tone="info">{pickerText.defaultMark}</PuChip>}
                     <PuChip tone={toneOf(printer.status)}>
                       {pickerText.status[printer.status]}
                     </PuChip>

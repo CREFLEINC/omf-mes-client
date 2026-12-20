@@ -24,6 +24,7 @@ export interface WorkOrderTableProps {
   isLoading: boolean;
   isError: boolean;
   itemLabel: (itemIdText: string) => string;
+  itemSpec?: (itemIdText: string) => string | null;
   lineLabel: (lineIdText: string) => string;
   statusLabel: (statusCode: string) => string;
   shiftLabel?: (shiftIdText: string) => string;
@@ -41,7 +42,6 @@ const toTableSort = (sort: SortState): TableSortState => ({
 });
 
 const COMPACT_HIDDEN = new Set([
-  'itemName',
   'process',
   'shift',
   'goodQty',
@@ -65,6 +65,7 @@ export const WorkOrderTable = ({
   isLoading,
   isError,
   itemLabel,
+  itemSpec = () => null,
   lineLabel,
   statusLabel,
   shiftLabel = (shiftIdText) => shiftIdText,
@@ -83,7 +84,7 @@ export const WorkOrderTable = ({
     {
       key: 'plannedStartAt',
       header: t.columns.plannedStartAt,
-      width: '128px',
+      width: '116px',
       align: 'center',
       sortable: sortable('plannedStartAt'),
       render: (row) => formatPlantShortDateTime(row.plannedStartAt) ?? row.plannedStartAtText,
@@ -91,14 +92,14 @@ export const WorkOrderTable = ({
     {
       key: 'workOrderNo',
       header: t.columns.workOrderNo,
-      width: '160px',
+      width: '152px',
       sortable: sortable('workOrderNo'),
       render: (row) => row.workOrderNo,
     },
     {
       key: 'productionLine',
       header: t.columns.productionLine,
-      width: '144px',
+      width: '112px',
       render: (row) => {
         if (row.productionLineIdText === null) return t.blank;
 
@@ -111,30 +112,35 @@ export const WorkOrderTable = ({
     {
       key: 'itemId',
       header: t.columns.itemCode,
-      width: '152px',
+      width: '140px',
       render: (row) => splitCodeName(itemLabel(row.itemIdText), t.blank).code,
     },
     {
       key: 'itemName',
       header: t.columns.itemName,
+      render: (row) => <FitLine text={splitCodeName(itemLabel(row.itemIdText), t.blank).name} />,
+    },
+    {
+      key: 'itemSpec',
+      header: t.columns.itemSpec,
       render: (row) => (
         <FitLine
           className="work-order-progress-item-name"
-          text={splitCodeName(itemLabel(row.itemIdText), t.blank).name}
+          text={itemSpec(row.itemIdText) ?? t.blank}
         />
       ),
     },
     {
       key: 'process',
       header: t.columns.process,
-      width: '56px',
+      width: '76px',
       align: 'center',
       render: (row) => row.processText,
     },
     {
       key: 'shift',
       header: t.columns.shift,
-      width: '72px',
+      width: '64px',
       align: 'center',
       render: (row) => (row.shiftIdText == null ? t.blank : shiftLabel(row.shiftIdText)),
     },
@@ -158,6 +164,13 @@ export const WorkOrderTable = ({
       width: '56px',
       align: 'end',
       render: (row) => qtyCell(row.defectQtyText),
+    },
+    {
+      key: 'defectRate',
+      header: t.columns.defectRate,
+      width: '72px',
+      align: 'end',
+      render: (row) => row.defectRateText,
     },
     ...(rows.some((row) => row.hasHoldQty)
       ? [
@@ -195,7 +208,7 @@ export const WorkOrderTable = ({
     {
       key: 'achievementRate',
       header: t.columns.achievementRate,
-      width: '96px',
+      width: '80px',
       align: 'end',
       sortable: sortable('achievementRate'),
       render: (row) => row.achievementRateText,
@@ -203,7 +216,7 @@ export const WorkOrderTable = ({
     {
       key: 'statusCode',
       header: t.columns.statusCode,
-      width: compact ? '176px' : '136px',
+      width: compact ? '176px' : '104px',
       sortable: sortable('statusCode'),
       render: (row) =>
         compact ? (
@@ -218,7 +231,7 @@ export const WorkOrderTable = ({
     {
       key: 'plannedEndAt',
       header: t.columns.plannedEndAt,
-      width: '128px',
+      width: '116px',
       align: 'center',
       render: (row) => {
         const text = formatPlantShortDateTime(row.plannedEndAt) ?? row.plannedEndAtText;

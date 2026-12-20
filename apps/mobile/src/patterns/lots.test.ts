@@ -183,3 +183,17 @@ describe('US1-6 대기 · 폐기 LOT 안내', () => {
     expect(lifecycleNoticeOf(result.current.data)).toBe('아직 입하되지 않은 LOT');
   });
 });
+
+it('대체 LOT 조회는 정확 일치가 여러 개면 선택하지 않는다', async () => {
+  const fetch = createStubFetch([
+    route('/trace/lots', {
+      items: [lotRow(4, SCANNED), lotRow(5, SCANNED)],
+      page: { page: 1, size: 20, total: 2 },
+    }),
+  ]);
+  const { result } = renderHookWithProviders(() => useScannedLot(SCANNED, { unique: true }), {
+    fetch,
+  });
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  expect(result.current.data).toBeNull();
+});

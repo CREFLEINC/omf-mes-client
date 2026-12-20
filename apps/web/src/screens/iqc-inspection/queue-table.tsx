@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 
 import { manualKindColumn } from '../manual-inspection/entry';
 import { CutHint } from '../../patterns/cut-hint';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { toStatusBadge } from '../oqc-inspection/status-badge';
@@ -211,6 +212,7 @@ const columnsOf = (
       );
     },
   },
+  itemSpecColumn((row) => ({ itemId: row.itemId })),
   {
     key: 'supplier',
     header: t.columns.supplier,

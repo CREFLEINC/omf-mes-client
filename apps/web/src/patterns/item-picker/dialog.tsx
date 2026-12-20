@@ -15,6 +15,7 @@ import { ListEmpty } from '../list-empty';
 import { Select } from '../select';
 import { type TabPageSize, TAB_PAGE_SIZES } from '../client-page';
 import { PageNav } from '../page-nav';
+import { itemSpecColumn } from '../item-spec';
 import {
   ITEM_PAGE_SIZE,
   useItemAvailability,
@@ -171,6 +172,7 @@ export const ItemPickerDialog = ({
         </span>
       ),
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     ...(showAvailability
       ? [
           {

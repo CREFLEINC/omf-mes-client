@@ -1,3 +1,4 @@
+import type { paths as InspectionPlanUpdatePaths } from './generated/inspection-plan-update';
 import type {
   components as ManualInspectionComponents,
   paths as ManualInspectionPaths,
@@ -723,7 +724,12 @@ export interface PopRelease {
 }
 
 export interface ForwardPaths {
-  '/quality/inspection-plans': Omit<PlansPath, 'post'> & {
+  '/quality/inspection-plans': Omit<PlansPath, 'post' | 'get'> & {
+    get: Omit<PlansPath['get'], 'parameters'> & {
+      parameters: Omit<PlansPath['get']['parameters'], 'query'> & {
+        query?: NonNullable<PlansPath['get']['parameters']['query']> & { hasXrf?: boolean };
+      };
+    };
     post: Omit<PlansPath['post'], 'requestBody'> & {
       requestBody: { content: { 'application/json': InspectionPlanCreateForward } };
     };
@@ -1420,6 +1426,260 @@ export interface MaterialInputCheckPaths {
   };
 }
 
+export interface ProductionOrderImportLineInput {
+  productionOrderNo?: string | null;
+  itemCode?: string | null;
+  orderQty?: number | null;
+  uomCode?: string | null;
+  plannedStartDate?: string | null;
+  dueDate?: string | null;
+  operationNo?: string | null;
+  storageLocationCode?: string | null;
+  orderStatus?: string | null;
+  producedQty?: number | null;
+}
+
+export interface ProductionOrderImport {
+  plantId: number;
+  lines: ProductionOrderImportLineInput[];
+}
+
+export interface ProductionOrderImportLine {
+  index: number;
+  productionOrderNo: string | null;
+  itemId: number | null;
+  itemName: string | null;
+  warehouseName: string | null;
+  productionOrderId: number | null;
+  errors: components['schemas']['ErrorItem'][];
+}
+
+export interface ProductionOrderImportResult {
+  lineCount: number;
+  errorLineCount: number;
+  lines: ProductionOrderImportLine[];
+}
+
+type ProductionOrderImportErrors = {
+  400: Json<components['schemas']['ErrorResponse']>;
+  401: Json<components['schemas']['ErrorResponse']>;
+  403: Json<components['schemas']['ErrorResponse']>;
+};
+
+export interface ProductionOrderImportPaths {
+  '/planning/production-order-imports:validate': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      NoParameters,
+      { content: { 'application/json': ProductionOrderImport } },
+      ProductionOrderImportErrors & { 200: Json<ProductionOrderImportResult> }
+    >;
+  };
+  '/planning/production-order-imports': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      { query?: never; header: IdemHeader; path?: never; cookie?: never },
+      { content: { 'application/json': ProductionOrderImport } },
+      ProductionOrderImportErrors & {
+        200: Json<ProductionOrderImportResult>;
+        409: Json<components['schemas']['ErrorResponse']>;
+      }
+    >;
+  };
+}
+
+export type SendContentStateCode = 'SENT' | 'READY' | 'NOTHING' | 'BLOCKED';
+
+export interface SendContentSummary {
+  stateCode: SendContentStateCode;
+  blockedReason: string | null;
+  isCancellation: boolean;
+  erpOrderNo: string | null;
+  itemCode: string | null;
+  itemName: string | null;
+  goodQty: number | null;
+  defectQty: number | null;
+  movementTypeCode: string | null;
+  storageLocationCodes: string[];
+  reportDate: string | null;
+  lineCount: number;
+}
+
+export interface SendContentLine {
+  itemCode: string;
+  itemName: string | null;
+  qty: number;
+  uomCode: string | null;
+  storageLocationCode: string;
+}
+
+export type SendContent = SendContentSummary & { lines: SendContentLine[] };
+
+export interface SendContentPaths {
+  '/integration/messages/{integrationMessageId}/send-content': Unused & {
+    parameters: NoParameters;
+    put?: never;
+    post?: never;
+    get: Op<
+      { query?: never; header?: never; path: { integrationMessageId: number }; cookie?: never },
+      never,
+      {
+        200: Json<SendContent>;
+        400: Json<components['schemas']['ErrorResponse']>;
+        401: Json<components['schemas']['ErrorResponse']>;
+        403: Json<components['schemas']['ErrorResponse']>;
+        404: Json<components['schemas']['ErrorResponse']>;
+      }
+    >;
+  };
+}
+
+export interface ErpPlantSetting {
+  plantId: number;
+  plantCode: string;
+  plantName: string;
+  receiveEnabled: boolean;
+  sendEnabled: boolean;
+  heldMessageCount: number;
+}
+
+export interface ErpPlantSettingList {
+  serverReceiveEnabled: boolean;
+  serverSendEnabled: boolean;
+  items: ErpPlantSetting[];
+}
+
+export interface ErpPlantSettingInput {
+  plantId: number;
+  receiveEnabled: boolean;
+  sendEnabled: boolean;
+}
+
+type ErpPlantSettingErrors = {
+  401: Json<components['schemas']['ErrorResponse']>;
+  403: Json<components['schemas']['ErrorResponse']>;
+};
+
+export interface ErpPlantSettingPaths {
+  '/integration/erp-plant-settings': Unused & {
+    parameters: NoParameters;
+    post?: never;
+    get: Op<NoParameters, never, ErpPlantSettingErrors & { 200: Json<ErpPlantSettingList> }>;
+    put: Op<
+      { query?: never; header: IdemHeader; path?: never; cookie?: never },
+      { content: { 'application/json': { items: ErpPlantSettingInput[] } } },
+      ErpPlantSettingErrors & {
+        200: Json<ErpPlantSettingList>;
+        400: Json<components['schemas']['ErrorResponse']>;
+      }
+    >;
+  };
+}
+
+export interface PlanPostponeMove {
+  productionPlanId: number;
+  versionNo: number;
+  planNo: string;
+  statusCode: 'DRAFT' | 'CONFIRMED';
+  productionOrderId: number;
+  productionOrderNo: string;
+  erpOrderNo: string | null;
+  itemId: number;
+  itemCode: string;
+  itemName: string;
+  plannedShiftId: number | null;
+  fromDate: string;
+  toDate: string | null;
+  workOrderCount: number;
+  releasedWorkOrderCount: number;
+  materialIssued: boolean;
+  dueDate: string | null;
+  dueDateExceeded: boolean;
+}
+
+export interface PlanPostponeStay {
+  productionPlanId: number;
+  planNo: string;
+  planDate: string;
+  plannedShiftId: number | null;
+  reasonCode: 'WORK_STARTED' | 'MATERIAL_INPUT';
+}
+
+export interface PlanPostponeBlocker {
+  productionPlanId: number | null;
+  code:
+    | 'STATE_LOCKED'
+    | 'RANGE'
+    | 'PLAN_DATE_UNDETERMINED'
+    | 'LINE_SHIFT_OCCUPIED'
+    | 'EQUIPMENT_DOUBLE_BOOKED'
+    | 'MOLD_DOUBLE_BOOKED';
+  message: string;
+}
+
+export interface PlanPostponePreview {
+  productionLineId: number | null;
+  workingDays: number;
+  plans: PlanPostponeMove[];
+  stayed: PlanPostponeStay[];
+  blockers: PlanPostponeBlocker[];
+}
+
+export interface PlanPostponeRequest {
+  workingDays: number;
+  reason: string;
+  plans: { productionPlanId: number; versionNo: number }[];
+}
+
+export interface PlanPostponeResult {
+  plans: {
+    productionPlanId: number;
+    planNo: string;
+    fromDate: string;
+    toDate: string;
+    versionNo: number;
+  }[];
+}
+
+type PlanPostponeErrors = {
+  400: Json<components['schemas']['ErrorResponse']>;
+  401: Json<components['schemas']['ErrorResponse']>;
+  403: Json<components['schemas']['ErrorResponse']>;
+  404: Json<components['schemas']['ErrorResponse']>;
+};
+
+type PlanIdPath = { productionPlanId: number };
+
+export interface PlanPostponePaths {
+  '/planning/production-plans/{productionPlanId}:preview-postpone': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      { query?: never; header?: never; path: PlanIdPath; cookie?: never },
+      { content: { 'application/json': { workingDays: number } } },
+      PlanPostponeErrors & { 200: Json<PlanPostponePreview> }
+    >;
+  };
+  '/planning/production-plans/{productionPlanId}:postpone': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      { query?: never; header: IdemHeader; path: PlanIdPath; cookie?: never },
+      { content: { 'application/json': PlanPostponeRequest } },
+      PlanPostponeErrors & {
+        200: Json<PlanPostponeResult>;
+        409: Json<components['schemas']['ErrorResponse']>;
+      }
+    >;
+  };
+}
+
 export type ApiPaths = Omit<
   paths,
   keyof ForwardPaths | keyof PlanningPaths | keyof MaterialPaths | keyof ManualInspectionPaths
@@ -1431,7 +1691,11 @@ export type ApiPaths = Omit<
   StockDirectRegistrationPaths &
   StockDirectRegistrationBatchPaths &
   MaterialInputCheckPaths &
-  ManualInspectionPaths;
+  ProductionOrderImportPaths &
+  SendContentPaths &
+  ErpPlantSettingPaths &
+  PlanPostponePaths &
+  ManualInspectionPaths & InspectionPlanUpdatePaths;
 
 type StockDirectRegistrationSchemas = StockDirectRegistrationComponents['schemas'];
 export type StockDirectRegistration = StockDirectRegistrationSchemas['StockDirectRegistration'];

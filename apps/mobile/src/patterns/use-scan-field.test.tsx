@@ -146,14 +146,61 @@ describe('스캔 필드 결선', () => {
     });
   });
 
-  it('다른 컨트롤로 옮겨 간 포커스는 뺏지 않는다', async () => {
+  it('단추를 누른 뒤에는 스캔 칸이 포커스를 되찾는다', async () => {
     const user = userEvent.setup();
     render(<Probe onScan={vi.fn()} />);
 
-    const elsewhere = screen.getByRole('button', { name: '다른 곳' });
-    await user.click(elsewhere);
+    await user.click(screen.getByRole('button', { name: '다른 곳' }));
 
-    expect(elsewhere).toHaveFocus();
+    await waitFor(() => {
+      expect(screen.getByLabelText('스캔')).toHaveFocus();
+    });
+  });
+
+  it('글자를 넣는 칸으로 옮겨 간 포커스는 뺏지 않는다', async () => {
+    const user = userEvent.setup();
+    render(<Probe onScan={vi.fn()} />);
+
+    await user.click(screen.getByLabelText('수량'));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+
+    expect(screen.getByLabelText('수량')).toHaveFocus();
+  });
+
+  it('포커스가 어디에도 없으면 스캔 칸이 되찾는다', async () => {
+    render(<Probe onScan={vi.fn()} />);
+    const leaving = document.createElement('button');
+    document.body.append(leaving);
+    leaving.focus();
+    leaving.remove();
+
+    await waitFor(
+      () => {
+        expect(screen.getByLabelText('스캔')).toHaveFocus();
+      },
+      { timeout: 1500 },
+    );
+  });
+
+  it('대화창이 열려 있는 동안에는 포커스를 되찾지 않는다', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Probe onScan={vi.fn()} />
+        <dialog open aria-label="확인">
+          <button type="button">확인</button>
+        </dialog>
+      </>,
+    );
+
+    await user.click(screen.getByRole('button', { name: '확인' }));
+    await new Promise((resolve) => {
+      setTimeout(resolve, 20);
+    });
+
+    expect(screen.getByRole('button', { name: '확인' })).toHaveFocus();
   });
 
   it('Tab 으로 다음 컨트롤에 닿는다', async () => {
@@ -227,7 +274,7 @@ describe('스캔 필드 결선', () => {
     const onScan = vi.fn();
     render(<Probe onScan={onScan} />);
 
-    await user.click(screen.getByRole('button', { name: '다른 곳' }));
+    screen.getByRole('button', { name: '다른 곳' }).focus();
     expect(screen.getByRole('button', { name: '다른 곳' })).toHaveFocus();
 
     await user.keyboard('SYN-LOT-0042{Enter}');
@@ -377,6 +424,7 @@ const TwoScanProbe = ({
     <>
       <input aria-label="LOT 스캔" ref={lot.ref} />
       <input aria-label="위치 스캔" ref={location.ref} />
+      <button type="button">다른 곳</button>
     </>
   );
 };
@@ -437,5 +485,17 @@ describe('숫자판 칸에 포커스가 있을 때의 스캔', () => {
 
     expect(onLocation).toHaveBeenCalledWith('77HK-Z01');
     expect(onLot).not.toHaveBeenCalled();
+  });
+
+  it('스캔 칸이 둘이면 단추를 누른 뒤 마지막에 쓴 스캔 칸이 포커스를 되찾는다', async () => {
+    const user = userEvent.setup();
+    render(<TwoScanProbe onLot={vi.fn()} onLocation={vi.fn()} />);
+
+    await user.click(screen.getByLabelText('LOT 스캔'));
+    await user.click(screen.getByRole('button', { name: '다른 곳' }));
+
+    await waitFor(() => {
+      expect(screen.getByLabelText('LOT 스캔')).toHaveFocus();
+    });
   });
 });

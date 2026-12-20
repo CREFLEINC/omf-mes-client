@@ -77,6 +77,17 @@ describe('참조 이름 해석', () => {
     expect(result.current.location(21)).toEqual({ kind: 'named', label: 'A-01-03' });
   });
 
+  it('별칭이 있으면 별칭 (위치코드)로 보인다', () => {
+    const fetch = createStubFetch(allRoutes());
+
+    const { result } = renderHookWithProviders(
+      () => useReferenceNames([balance({ locationAliasName: 'A1.1' })]),
+      { fetch },
+    );
+
+    expect(result.current.location(21)).toEqual({ kind: 'named', label: 'A1.1 (A-01-03)' });
+  });
+
   it('위치 이름이 코드와 같으면 한 번만 적는다', () => {
     const fetch = createStubFetch(allRoutes());
 

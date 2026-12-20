@@ -471,7 +471,7 @@ describe('ReturnReceiptScreen — 원 출하 없이 등록', () => {
     await screen.findByRole('table', { name: t.panes.lines });
     expect(lotInput).toHaveValue('');
     expect(linesTable().getByText('LOT-TEST-0199')).toBeInTheDocument();
-    expect(linesTable().getByText(t.values.notAvailable)).toBeInTheDocument();
+    expect((await linesTable().findAllByText(t.values.notAvailable)).length).toBeGreaterThan(0);
     await user.type(qtyOf(1), '40');
     await waitFor(() => {
       expect(receiptPane().getByLabelText(new RegExp(`^${t.fields.warehouse}`))).toHaveTextContent(

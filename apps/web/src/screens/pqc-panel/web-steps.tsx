@@ -4,6 +4,13 @@ import { useEffect, useRef, type ReactNode } from 'react';
 
 import { InspectionQtyLine, type InspectionQtyStatus } from '../../patterns/inspection-qty-line';
 import { VerdictButtons } from '../parts-iqc-inspection/verdict-buttons';
+import {
+  xrfExceededPartCount,
+  xrfJudgmentOf,
+  xrfSummaryOf,
+  type XrfInput,
+} from '../parts-iqc-inspection/xrf';
+import { XrfSection } from '../parts-iqc-inspection/xrf-section';
 import { isKnownCode, type CodeOption } from '../pqc-inspection/code-options';
 import {
   isAllJudged,
@@ -25,6 +32,7 @@ import { WebItemTable } from './web-item-table';
 const t = messages.pqcInspectionRegister.web;
 const tResult = messages.pqcInspection.result;
 const tVerdict = messages.partsIqcInspection.verdict;
+const tXrf = messages.partsIqcInspection.xrf;
 
 const ACCEPTED = 'ACCEPTED';
 const REJECTED = 'REJECTED';
@@ -58,6 +66,7 @@ const FIELD_OF: Record<string, keyof QuantityDraft> = {
 export interface PqcWebStepsProps {
   rows: MeasurementRow[];
   drafts: MeasurementDrafts;
+  onPasteDrafts?: (next: MeasurementDrafts) => void;
   onValueChange: (key: string, value: string) => void;
   onItemJudgmentChange: (key: string, judgment: string) => void;
   itemJudgmentOptions: CodeOption[];
@@ -78,12 +87,14 @@ export interface PqcWebStepsProps {
   isLocked: boolean;
   judgmentBelow?: ReactNode;
   infoTop?: ReactNode;
+  xrf?: XrfInput;
 }
 
 export const PqcWebSteps = ({
   rows,
   drafts,
   onValueChange,
+  onPasteDrafts,
   onItemJudgmentChange,
   itemJudgmentOptions,
   uomCodeOf,
@@ -103,7 +114,11 @@ export const PqcWebSteps = ({
   isLocked,
   judgmentBelow,
   infoTop,
+  xrf,
 }: PqcWebStepsProps) => {
+  const xrfParts = xrf?.parts ?? [];
+  const xrfForm = xrf?.form ?? {};
+  const xrfVerdict = xrfJudgmentOf(xrfSummaryOf(xrfParts, xrfForm));
   const withUnit = (value: string): string => (uomCode === null ? value : `${value} ${uomCode}`);
   const errors = validateQuantities(draft);
   const totals = toTotals(draft, inspectedQty);
@@ -118,9 +133,10 @@ export const PqcWebSteps = ({
   };
   const expectedOf = (next: QuantityDraft): string | null => {
     const judgments = rows.map((row) => drafts[row.key]?.judgment ?? '');
-    if (judgments.includes(REJECTED)) return REJECTED;
+    if (judgments.includes(REJECTED) || xrfVerdict === REJECTED) return REJECTED;
     const fromQty = autoJudgmentOf(next, inspectedQty);
     if (fromQty !== ACCEPTED) return fromQty;
+    if (xrfVerdict === null) return null;
     const required = rows.filter((row) => row.required);
     const targets = required.length > 0 ? required : rows;
     return targets.every((row) => drafts[row.key]?.judgment === ACCEPTED) ? ACCEPTED : null;
@@ -137,7 +153,7 @@ export const PqcWebSteps = ({
     }
   };
 
-  const judgmentsKey = rows.map((row) => drafts[row.key]?.judgment ?? '').join('|');
+  const judgmentsKey = `${rows.map((row) => drafts[row.key]?.judgment ?? '').join('|')}#${String(xrfVerdict)}`;
   const lastJudgmentsKey = useRef(judgmentsKey);
   useEffect(() => {
     if (lastJudgmentsKey.current === judgmentsKey) return;
@@ -159,11 +175,12 @@ export const PqcWebSteps = ({
         };
   const expected = expectedOf(draft);
   // 「(불량 항목 N)」 — NG 시료가 하나라도 있는 검사 항목 수(표시만 · 판정·수량은 그대로 · omf-all-around#504)
-  const ngItemCount = new Set(
-    rows
-      .filter((row) => drafts[row.key]?.judgment === REJECTED)
-      .map((row) => row.inspectionItemSpecId),
-  ).size;
+  const ngItemCount =
+    new Set(
+      rows
+        .filter((row) => drafts[row.key]?.judgment === REJECTED)
+        .map((row) => row.inspectionItemSpecId),
+    ).size + xrfExceededPartCount(xrfParts, xrfForm);
   const expectedText =
     expected === null
       ? null
@@ -212,19 +229,31 @@ export const PqcWebSteps = ({
         )}
         {errorBanner}
       </section>
-      {inspectionPlanVersionId !== null && (
+      {inspectionPlanVersionId !== null && (rows.length > 0 || xrfParts.length === 0) && (
         <section className="iqc-result-card" aria-label={t.items.heading}>
           <WebItemTable
             inStep
             rows={rows}
             drafts={drafts}
             onValueChange={onValueChange}
+            onPasteDrafts={onPasteDrafts}
             onJudgmentChange={onItemJudgmentChange}
             judgmentOptions={itemJudgmentOptions}
             uomCodeOf={uomCodeOf}
             isLoading={itemsLoading}
             isLocked={isLocked}
             footer={null}
+          />
+        </section>
+      )}
+      {xrf !== undefined && xrfParts.length > 0 && (
+        <section className="iqc-result-card" aria-label={tXrf.heading}>
+          <XrfSection
+            parts={xrfParts}
+            form={xrfForm}
+            disabled={isLocked}
+            onChange={xrf.onChange}
+            reports={xrf.reports}
           />
         </section>
       )}

@@ -6,6 +6,7 @@ import type { PlanFilters } from './types';
 const t = messages.inspectionStandard;
 
 const URL_KEYS = {
+  hasXrf: 'xrf',
   q: 'q',
   inspectionTypeCode: 'type',
   itemId: 'item',
@@ -25,6 +26,7 @@ const OFF = 'off';
 const POSITIVE_INTEGER = /^\d+$/;
 
 export const readFilters = (params: URLSearchParams): PlanFilters => ({
+  hasXrf: params.get(URL_KEYS.hasXrf) === ON,
   q: params.get(URL_KEYS.q) ?? '',
   inspectionTypeCode: params.get(URL_KEYS.inspectionTypeCode) ?? '',
   itemId: POSITIVE_INTEGER.test(params.get(URL_KEYS.itemId) ?? '')
@@ -59,6 +61,7 @@ export const toSearchParams = (
 ): URLSearchParams => {
   const next = new URLSearchParams();
 
+  if (filters.hasXrf) next.set(URL_KEYS.hasXrf, ON);
   if (filters.q !== '') next.set(URL_KEYS.q, filters.q);
   if (filters.inspectionTypeCode !== '') {
     next.set(URL_KEYS.inspectionTypeCode, filters.inspectionTypeCode);
@@ -74,6 +77,7 @@ export const toSearchParams = (
 };
 
 export interface PlanListQuery {
+  hasXrf?: boolean;
   q?: string;
   inspectionTypeCode?: string;
   itemId?: number;
@@ -87,6 +91,7 @@ export const toListQuery = (
   page: number,
   size: number = DEFAULT_PAGE_SIZE,
 ): PlanListQuery => ({
+  ...(filters.hasXrf ? { hasXrf: true } : {}),
   ...(filters.q === '' ? {} : { q: filters.q }),
   ...(filters.inspectionTypeCode === '' ? {} : { inspectionTypeCode: filters.inspectionTypeCode }),
   ...(filters.itemId === '' ? {} : { itemId: Number(filters.itemId) }),
@@ -103,6 +108,7 @@ export interface FilterChip {
 
 export const toFilterChips = (filters: PlanFilters, itemLabel = ''): FilterChip[] => {
   const chips: FilterChip[] = [];
+  if (filters.hasXrf) chips.push({ key: 'hasXrf', label: t.filters.hasXrf, removeLabel: t.filters.chipRemoveXrf });
 
   if (filters.q !== '') {
     chips.push({
@@ -140,6 +146,7 @@ export const toFilterChips = (filters: PlanFilters, itemLabel = ''): FilterChip[
 };
 
 export const hasAnyFilter = (filters: PlanFilters): boolean =>
+  filters.hasXrf === true ||
   filters.q !== '' ||
   filters.inspectionTypeCode !== '' ||
   filters.itemId !== '' ||
@@ -148,6 +155,6 @@ export const hasAnyFilter = (filters: PlanFilters): boolean =>
   filters.versionStatus !== '';
 
 export const clearFilter = (filters: PlanFilters, key: keyof PlanFilters): PlanFilters =>
-  key === 'includeInactive' || key === 'inactiveOnly'
+  key === 'hasXrf' || key === 'includeInactive' || key === 'inactiveOnly'
     ? { ...filters, [key]: false }
     : { ...filters, [key]: '' };

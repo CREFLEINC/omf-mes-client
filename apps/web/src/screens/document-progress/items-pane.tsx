@@ -2,6 +2,7 @@ import { type Column, EmptyState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { FitLine } from '../../patterns/fit-line';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import type { DocumentProgressItemView } from './types';
 
@@ -15,6 +16,7 @@ export const itemColumns: Column<DocumentProgressItemView>[] = [
     render: (item) => <FitLine text={item.itemCode} />,
   },
   { key: 'itemName', header: t.items.itemName, render: (item) => <FitLine text={item.itemName} /> },
+  itemSpecColumn((row) => ({ itemCode: row.itemCode })),
   {
     key: 'plannedQty',
     header: t.items.plannedQty,

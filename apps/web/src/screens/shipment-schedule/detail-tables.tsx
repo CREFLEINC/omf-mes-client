@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
 import { locationOptionLabel } from '../../patterns/location-label';
@@ -122,6 +123,7 @@ export const LinesTable = ({
       header: t.detail.lineColumns.itemName,
       render: (line) => <OneLine text={itemLabel(line.itemId)?.name ?? t.values.empty} />,
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     ...(showsRequested(lines)
       ? [
           {

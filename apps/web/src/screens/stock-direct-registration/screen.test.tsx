@@ -200,7 +200,9 @@ describe('StockDirectRegistrationScreen', () => {
     expect(screen.queryByRole('option', { name: '합성 세척' })).toBeNull();
     await user.keyboard('{Escape}');
     const itemQuery = requestsSent().find(
-      (request) => new URL(request.url).pathname === '/mdm/items',
+      (request) =>
+        new URL(request.url).pathname === '/mdm/items' &&
+        new URL(request.url).searchParams.has('itemTypeCode'),
     );
     expect(
       new URL(itemQuery?.url ?? 'http://api.test').searchParams.getAll('itemTypeCode'),

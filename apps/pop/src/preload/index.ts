@@ -71,6 +71,8 @@ const api = {
     }> => ipcRenderer.invoke('printers:list'),
     capabilities: (): Promise<{ raw: boolean; selectable?: boolean }> =>
       ipcRenderer.invoke('printers:capabilities'),
+    setDefault: (name: string): Promise<{ applied: boolean }> =>
+      ipcRenderer.invoke('printers:set-default', name),
   },
   rendition: {
     save: (

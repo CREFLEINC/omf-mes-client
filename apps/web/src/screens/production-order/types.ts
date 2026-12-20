@@ -15,8 +15,14 @@ export interface PageMeta {
   total: number;
 }
 
+export interface UnconfirmPlansBlock {
+  code: string;
+  message: string;
+}
+
 export interface ProductionOrderFact {
   canUnconfirmPlans?: boolean;
+  unconfirmPlansBlock?: UnconfirmPlansBlock;
   productionOrderId: number;
   productionOrderNo: string;
   erpOrderNo: string | null;

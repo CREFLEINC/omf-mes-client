@@ -30,6 +30,7 @@ export interface JudgmentConfirmDialogProps {
   banner?: ReactNode;
   className?: string;
   isSaving: boolean;
+  confirmDisabled?: boolean;
   onClose: () => void;
   onConfirm: () => void;
 }
@@ -46,6 +47,7 @@ export const JudgmentConfirmDialog = ({
   banner,
   className,
   isSaving,
+  confirmDisabled = false,
   onClose,
   onConfirm,
 }: JudgmentConfirmDialogProps) => (
@@ -61,7 +63,7 @@ export const JudgmentConfirmDialog = ({
         <Button disabled={isSaving} variant="outlined" onClick={onClose}>
           {t.back}
         </Button>
-        <Button loading={isSaving} variant="filled" onClick={onConfirm}>
+        <Button loading={isSaving} disabled={confirmDisabled} variant="filled" onClick={onConfirm}>
           {t.confirm}
         </Button>
       </>

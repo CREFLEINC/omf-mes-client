@@ -24,6 +24,8 @@ import type {
   ReferenceState,
 } from './lookups';
 
+vi.mock('../../patterns/item-text');
+
 const t = messages.disposalIssue;
 
 const ITEM_CODE = 'SAMPLE-ITEM-01';
@@ -131,15 +133,16 @@ describe('buildIssueLineColumns — 열 폭 예산', () => {
       0,
     );
 
-    expect(fixed).toBe(656);
+    expect(fixed).toBe(836);
     expect(ISSUE_LINE_TABLE_MIN_WIDTH_PX - fixed).toBe(272);
     expect(ISSUE_LINE_TABLE_MIN_WIDTH_PX - fixed).toBeGreaterThanOrEqual(200);
   });
 
-  it('열이 여섯이다', () => {
+  it('열이 일곱이다', () => {
     expect(columns.map((column) => column.key)).toEqual([
       'item',
       'itemName',
+      'itemSpec',
       'lot',
       'location',
       'issueQty',

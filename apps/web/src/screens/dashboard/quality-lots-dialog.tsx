@@ -7,6 +7,7 @@ import type {
 import { messages } from '@omf-mes/i18n';
 import { useContext } from 'react';
 
+import { ItemSpecSuffix } from '../../patterns/item-spec';
 import { formatPlantDateTime, toPlantDateTimeParts } from '../../patterns/plant-time';
 import { FilterQueryContext } from './period';
 import { useDashboardQualityLots } from './queries';
@@ -108,6 +109,7 @@ export const QualityLotsDialog = ({
                   </span>
                   <span className="dash-lots-item">
                     {item.itemCode} {item.itemName}
+                    <ItemSpecSuffix of={{ itemCode: item.itemCode }} />
                   </span>
                 </span>
                 <span className="dash-lots-info">{lotInfoOf(item)}</span>
@@ -218,7 +220,10 @@ export const RepeatedItemsDialog = ({
                 <li key={row.itemId} className="dash-lots-row">
                   <span className="dash-lots-name">
                     <span className="dash-lots-lot">{row.itemCode}</span>
-                    <span className="dash-lots-item">{row.itemName}</span>
+                    <span className="dash-lots-item">
+                      {row.itemName}
+                      <ItemSpecSuffix of={{ itemId: row.itemId }} />
+                    </span>
                   </span>
                   <span className="dash-lots-info" />
                   <span className="dash-lots-qty">

@@ -67,7 +67,12 @@ import {
   toItemsPayload,
 } from './item-order';
 import { ItemPane, tolMinusOf, tolPlusOf } from './item-pane';
-import { hasInvalidItemDraft, validateItemDraft, warnItemDraft } from './item-validation';
+import {
+  XRF_DATA_TYPE,
+  hasInvalidItemDraft,
+  validateItemDraft,
+  warnItemDraft,
+} from './item-validation';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { toPageView } from './pagination';
 import { PlanActionBanner } from './plan-action-banner';
@@ -111,6 +116,7 @@ import {
   versionKeys,
   type InspectionItemSpecListResponse,
   type LookupResult,
+  useXrfMaterialOptions,
 } from './queries';
 import type {
   InspectionPlan,
@@ -693,6 +699,9 @@ export const InspectionStandardScreen = () => {
     [dataTypeQuery],
   );
   const inspectionMethodOptions = useCodeValueOptions(INSPECTION_METHOD_CODE_GROUP);
+  const xrfMaterialOptions = useXrfMaterialOptions(
+    isEditing || (itemSource?.items ?? []).some((item) => item.dataTypeCode === XRF_DATA_TYPE),
+  );
 
   const resetVersionEditing = () => {
     versionCreateWrite.reset();
@@ -1242,6 +1251,7 @@ export const InspectionStandardScreen = () => {
       'inspectionItemCode',
       'inspectionItemName',
       'dataTypeCode',
+      'xrfMaterialId',
       'uomId',
       'targetValue',
       'lowerLimit',
@@ -1670,14 +1680,15 @@ export const InspectionStandardScreen = () => {
           )}
         />
         {renderOperatingConditions()}
-        <PlanDefectCodes
-          plan={planDetail.data.inspectionPlan}
-          defectCodes={planDetail.data.defectCodes}
-          canEdit={!isEditing}
-        />
 
         <div className={`inspection-standard-version-card${isEditing ? ' is-editing' : ''}`}>
-          {renderVersionBody()}
+          {renderVersionBody(
+            <PlanDefectCodes
+              plan={planDetail.data.inspectionPlan}
+              defectCodes={planDetail.data.defectCodes}
+              canEdit={!isEditing}
+            />,
+          )}
         </div>
 
         {isLevelHistoryOpen && historyLevelItemId !== null && (
@@ -1849,31 +1860,46 @@ export const InspectionStandardScreen = () => {
     );
   };
 
-  const renderVersionBody = (): ReactNode => {
-    if (versionCreateValues !== null) return renderVersionFormPane();
+  const renderVersionBody = (defectCodes: ReactNode): ReactNode => {
+    if (versionCreateValues !== null) {
+      return (
+        <>
+          {renderVersionFormPane()}
+          {defectCodes}
+        </>
+      );
+    }
 
     if (selectedVersionId === null) {
       return (
-        <EmptyState
-          size="sm"
-          icon={
-            <span className="inspection-standard-empty-icon">
-              <Icon name="layers" size={20} />
-            </span>
-          }
-          title={t.empty.versionNotSelected}
-          description={t.empty.versionNotSelectedDescription}
-        />
+        <>
+          {defectCodes}
+          <EmptyState
+            size="sm"
+            icon={
+              <span className="inspection-standard-empty-icon">
+                <Icon name="layers" size={20} />
+              </span>
+            }
+            title={t.empty.versionNotSelected}
+            description={t.empty.versionNotSelectedDescription}
+          />
+        </>
       );
     }
 
     if (versionDetail.data === undefined || versionFormState === null || versionStatus === null) {
-      return renderVersionFormPane();
+      return (
+        <>
+          {renderVersionFormPane()}
+          {defectCodes}
+        </>
+      );
     }
 
     return (
       <>
-        {renderVersionSettings()}
+        {renderVersionSettings(defectCodes)}
 
         <div className="inspection-standard-version-actions inspection-standard-version-footer">
           {renderVersionTransitionActions()}
@@ -1884,7 +1910,7 @@ export const InspectionStandardScreen = () => {
     );
   };
 
-  const renderVersionSettings = (): ReactNode => {
+  const renderVersionSettings = (defectCodes: ReactNode): ReactNode => {
     if (versionStatus === null || versionFormState === null) return null;
     const isEditable = versionStatus.isEditable && isEditing;
     const baselineGuide = versionFormState.baseline.guideText;
@@ -1936,6 +1962,7 @@ export const InspectionStandardScreen = () => {
                 }
               : {})}
           />
+          {defectCodes}
           {selectedVersionId !== null && (
             <VersionFiles
               key={selectedVersionId}
@@ -2109,6 +2136,7 @@ export const InspectionStandardScreen = () => {
         drafts={itemDrafts}
         uomLabel={uomLabelOf}
         dataTypeLabel={dataTypeLabelOf}
+        xrfMaterialLabel={(xrfMaterialId) => lookupLabelOf(xrfMaterialOptions, xrfMaterialId)}
         isLoading={itemSpecs.isPending}
         isVersionSelected={selectedVersionId !== null}
         loadError={
@@ -2147,6 +2175,7 @@ export const InspectionStandardScreen = () => {
                       label: displayUom(option.label.split(' · ')[0] ?? option.label),
                     })),
                   method: (value: string) => optionsFor(inspectionMethodOptions, value),
+                  xrfMaterial: (value: string) => optionsFor(xrfMaterialOptions, value),
                 },
               },
             }

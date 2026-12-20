@@ -111,8 +111,8 @@ export const useIssueRequest = (
 
 export const useLotStock = (
   lotId: number | null,
-  place: { warehouseId: number; locationId: number } | null = null,
-): UseQueryResult<number | null> => {
+  place: { warehouseId: number; locationId?: number } | null = null,
+): UseQueryResult<{ qty: number; locationId: number | null } | null> => {
   const { client } = useApiClient();
 
   return useQuery({
@@ -135,23 +135,28 @@ export const useLotStock = (
                     lotId,
                     groupBy: 'LOCATION',
                     warehouseId: place.warehouseId,
-                    locationId: place.locationId,
                     size: PAGE_SIZE,
                   },
           },
         }),
       );
 
-      const rows = data.items.filter(
-        (balance) =>
-          balance.lotId === lotId &&
-          (place === null ||
-            balance.locationId === undefined ||
-            balance.locationId === null ||
-            balance.locationId === place.locationId),
+      if (data.page.total > data.items.length) throw new Error('Incomplete stock locations');
+      const matching = data.items.filter(
+        (balance) => balance.lotId === lotId && balance.onHandQty > 0,
       );
+      const preferred = matching.filter((balance) => balance.locationId === place?.locationId);
+      const rows = preferred.length > 0 ? preferred : matching;
+      if (place !== null && new Set(rows.map((row) => row.locationId)).size > 1) {
+        throw new Error('Ambiguous stock location');
+      }
 
-      return rows.length === 0 ? null : rows.reduce((total, row) => total + row.onHandQty, 0);
+      return rows.length === 0
+        ? null
+        : {
+            qty: rows.reduce((total, row) => total + row.onHandQty, 0),
+            locationId: rows[0]?.locationId ?? null,
+          };
     },
   });
 };

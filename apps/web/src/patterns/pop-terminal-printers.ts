@@ -8,6 +8,7 @@ interface PrinterShell {
     target: string | null;
   }>;
   capabilities?: () => Promise<{ raw: boolean; selectable?: boolean }>;
+  setDefault?: (name: string) => Promise<{ applied: boolean }>;
 }
 
 interface ShellCarrier {

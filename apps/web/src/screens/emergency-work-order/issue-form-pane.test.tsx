@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { EMPTY_ISSUE_FORM, type IssueFormValue } from './issue-form';
 import { IssueFormPane, type IssueFormPaneProps } from './issue-form-pane';
 
+vi.mock('../../patterns/item-text');
+
 const t = messages.emergencyWorkOrder.form;
 const ITEM = { itemId: 5001, itemCode: 'SYN-ITEM-0001', itemName: '합성 품목', baseUomId: 11 };
 

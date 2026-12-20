@@ -11,6 +11,7 @@ import { serverReasonOf } from '../../patterns/server-reason';
 import { masterName } from '../../patterns/master-name';
 import { OutboxStallBanner } from '../../patterns/outbox-stall-banner';
 import { FitLine } from '../../patterns/fit-line';
+import { formatPlantShortDateTime } from '../../patterns/plant-time';
 import { PopHeader } from '../../patterns/pop-header';
 import { soleProcessIdOf, usePopIdentity } from '../../patterns/pop-identity';
 import { PopSelect as Select } from '../../patterns/pop-select';
@@ -199,11 +200,12 @@ const rejectionText = (rejection: SplitError): string | null => {
 
 const RoundCols = () => (
   <colgroup>
-    <col style={{ width: '13%' }} />
+    <col style={{ width: '9%' }} />
+    <col style={{ width: '14%' }} />
+    <col style={{ width: '14%' }} />
+    <col style={{ width: '12%' }} />
     <col style={{ width: '20%' }} />
-    <col style={{ width: '20%' }} />
-    <col style={{ width: '18%' }} />
-    <col style={{ width: '29%' }} />
+    <col style={{ width: '31%' }} />
   </colgroup>
 );
 
@@ -239,6 +241,7 @@ const ProductionWorkScreen = () => {
   const lotTitleId = useId();
   const stepTitleId = useId();
   const keypadTitleId = useId();
+  const roundsTitleId = useId();
   const scanInputRef = useRef<HTMLInputElement>(null);
 
   const entry = useResultEntry();
@@ -792,7 +795,9 @@ const ProductionWorkScreen = () => {
     if (lot === null || lotIssues.data === undefined || outputPhase !== 'idle') return;
 
     if (serverAppliedQty === null) {
-      if (currentIssue !== null) setOutputPhase('legacyMismatch');
+      if (currentIssue !== null && lotDetail.isSuccess && !lotDetail.isFetching) {
+        setOutputPhase('legacyMismatch');
+      }
       return;
     }
 
@@ -804,7 +809,15 @@ const ProductionWorkScreen = () => {
     } else {
       setOutputPhase('printFailed');
     }
-  }, [currentIssue, lot, lotIssues.data, outputPhase, serverAppliedQty]);
+  }, [
+    currentIssue,
+    lot,
+    lotDetail.isFetching,
+    lotDetail.isSuccess,
+    lotIssues.data,
+    outputPhase,
+    serverAppliedQty,
+  ]);
 
   useEffect(() => {
     if (
@@ -1108,6 +1121,10 @@ const ProductionWorkScreen = () => {
     complete.write(buildLotComplete(new Date()));
   };
 
+  const clearMismatchedScan = (value: string): void => {
+    if (lot !== null && judgeLotScan(value, lot.lotNo) === 'mismatch') setScanValue('');
+  };
+
   const completeUnder = (reasonCode: string): void => {
     setUnderReasonOpen(false);
     setReasonError(null);
@@ -1158,7 +1175,13 @@ const ProductionWorkScreen = () => {
     }
   }, [outputPhase]);
 
+  const isLotDetailMissing =
+    outputPhase === 'idle' && currentIssue !== null && lotDetail.isError && !lotDetail.isFetching;
+
   const retryAction = ((): { label: string; run: () => void; disabled?: boolean } | null => {
+    if (isLotDetailMissing) {
+      return { label: t.flow.retry, run: () => void lotDetail.refetch() };
+    }
     switch (outputPhase) {
       case 'issueFailed':
         return {
@@ -1181,6 +1204,7 @@ const ProductionWorkScreen = () => {
   })();
 
   const outputResult = ((): { tone: 'info' | 'success' | 'error'; text: string } | null => {
+    if (isLotDetailMissing) return { tone: 'error', text: t.flow.currentLot.loadFailed };
     switch (outputPhase) {
       case 'scanReady':
         return { tone: 'info', text: t.flow.output.printed };
@@ -1820,6 +1844,22 @@ const ProductionWorkScreen = () => {
     </PuNote>
   );
 
+  const areResultsDone =
+    currentLot.data !== undefined && (isPlanAchieved || (lot === null && isWorkFinished));
+  const resultOnlyNote =
+    entry.workOrderId !== null &&
+    !isWorkOrderClosed &&
+    !isScanView &&
+    areResultsDone &&
+    gates.input === 'allowed' &&
+    gates.material === 'denied' ? (
+      <div className="pr-role-done">
+        <PuNote tone="ok">
+          <b>{t.flow.work.resultOnly.title}</b> <span>{t.flow.work.resultOnly.body}</span>
+        </PuNote>
+      </div>
+    ) : null;
+
   const stepTitle = workerEntry.isMissing
     ? t.flow.work.steps.input
     : isScanView && !isWorkOrderClosed
@@ -1877,7 +1917,7 @@ const ProductionWorkScreen = () => {
             disabled={!canScan || gates.complete !== 'allowed'}
             error={scanMismatch && lot !== null ? t.flow.scan.mismatch(lot.lotNo) : undefined}
             onChange={changeScan}
-            onSubmit={() => undefined}
+            onSubmit={clearMismatchedScan}
           />
           {completeFailure !== null && !scanMismatch && (
             <PuNote tone="bad">{completeFailure}</PuNote>
@@ -2219,128 +2259,6 @@ const ProductionWorkScreen = () => {
                   </PuNote>
                 )}
 
-                <hr className="pu-sep" />
-
-                <section className="pr-rounds" aria-label={t.flow.rounds.title}>
-                  <div className="pr-sub">
-                    <h3>{t.flow.rounds.title}</h3>
-                    {roundRows.length > 0 && roundSummary !== null && (
-                      <span className="pr-rounds-progress">
-                        {t.flow.rounds.progress(roundSummary.doneCount, roundRows.length)}
-                      </span>
-                    )}
-                  </div>
-                  {workOrderLots.isError ? (
-                    <PuNote tone="bad">{t.flow.rounds.loadFailed}</PuNote>
-                  ) : roundSummary === null ? null : roundRows.length === 0 ? (
-                    <PuEmpty icon="box" title={t.flow.rounds.empty} />
-                  ) : (
-                    <>
-                      <div ref={roundTableRef} className="pu-table-wrap pu-fit pr-round-wrap">
-                        <table className="pu-table pr-round-table">
-                          <RoundCols />
-                          <thead>
-                            <tr>
-                              <th className="mid" data-align="center">
-                                {t.flow.rounds.round}
-                              </th>
-                              <th className="num" data-align="center">
-                                {t.flow.rounds.planned}
-                              </th>
-                              <th className="num" data-align="center">
-                                {t.flow.rounds.good}
-                              </th>
-                              <th className="num" data-align="center">
-                                {t.flow.rounds.defect}
-                              </th>
-                              <th className="mid" data-align="center">
-                                {t.flow.rounds.state}
-                              </th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {roundPage.items.map((row) => (
-                              <tr
-                                key={row.lotId}
-                                className={row.state === 'current' ? 'is-current' : undefined}
-                                aria-current={row.state === 'current' ? 'step' : undefined}
-                              >
-                                <td className="mid" data-align="center">
-                                  {row.round}
-                                </td>
-                                <td className="num" data-align="end">
-                                  {formatQty(row.plannedQty)}
-                                </td>
-                                <td className="num" data-align="end">
-                                  {row.state === 'waiting' ? '-' : qtyOrDash(row.goodQty)}
-                                </td>
-                                <td
-                                  className={
-                                    row.defectQty !== null && row.defectQty > 0
-                                      ? 'num pr-bad'
-                                      : 'num'
-                                  }
-                                  data-align="end"
-                                >
-                                  {row.state === 'waiting' ? '-' : qtyOrDash(row.defectQty)}
-                                </td>
-                                <td className="mid" data-align="center">
-                                  <PuChip tone={roundStateTone[row.state]}>
-                                    {row.lotId === justCompletedLotId
-                                      ? t.flow.currentLot.justCompleted
-                                      : t.flow.rounds.states[row.state]}
-                                  </PuChip>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                      <table className="pu-table pr-round-table pr-round-foot">
-                        <RoundCols />
-                        <tbody>
-                          {roundSummary.unassignedDefectQty !== null &&
-                            roundSummary.unassignedDefectQty > 0 && (
-                              <tr>
-                                <th colSpan={3} scope="row" data-align="start">
-                                  {t.flow.rounds.unassigned}
-                                </th>
-                                <td className="num pr-bad" data-align="end">
-                                  {formatQty(roundSummary.unassignedDefectQty)}
-                                </td>
-                                <td data-align="center" />
-                              </tr>
-                            )}
-                          <tr className="pr-round-total">
-                            <th scope="row" data-align="start">
-                              {t.flow.rounds.total}
-                            </th>
-                            <td className="num" data-align="end">
-                              {formatQty(roundTotals.planned)}
-                            </td>
-                            <td className="num" data-align="end">
-                              {qtyOrDash(roundTotals.good)}
-                            </td>
-                            <td className="num" data-align="end">
-                              {qtyOrDash(roundTotals.defect)}
-                            </td>
-                            <td className="mid" data-align="center">
-                              {uomLabel}
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </>
-                  )}
-                  <PuPager
-                    label={t.flow.rounds.pageNav}
-                    total={roundRows.length}
-                    page={roundPage.page}
-                    pages={roundPage.pages}
-                    onPage={roundPage.setPage}
-                  />
-                </section>
-
                 {isTagTarget === true && (
                   <div className="pu-stack">
                     <h3 className="pr-sub">{t.flow.tag.title}</h3>
@@ -2464,11 +2382,145 @@ const ProductionWorkScreen = () => {
           </PuSection>
 
           <PuSection
+            title={t.flow.rounds.title}
+            meta={
+              roundRows.length > 0 && roundSummary !== null ? (
+                <span className="pr-rounds-progress">
+                  {t.flow.rounds.progress(roundSummary.doneCount, roundRows.length)}
+                </span>
+              ) : undefined
+            }
+            className="pr-rounds-card"
+            labelId={roundsTitleId}
+            bodyClassName="pr-col-body"
+          >
+            {entry.workOrderId === null ? null : (
+              <div className="pr-rounds">
+                {workOrderLots.isError ? (
+                  <PuNote tone="bad">{t.flow.rounds.loadFailed}</PuNote>
+                ) : roundSummary === null ? null : roundRows.length === 0 ? (
+                  <PuEmpty icon="box" title={t.flow.rounds.empty} />
+                ) : (
+                  <>
+                    <div ref={roundTableRef} className="pu-table-wrap pu-fit pr-round-wrap">
+                      <table className="pu-table pr-round-table">
+                        <RoundCols />
+                        <thead>
+                          <tr>
+                            <th className="mid" data-align="center">
+                              {t.flow.rounds.round}
+                            </th>
+                            <th className="num" data-align="center">
+                              {t.flow.rounds.planned}
+                            </th>
+                            <th className="num" data-align="center">
+                              {t.flow.rounds.good}
+                            </th>
+                            <th className="num" data-align="center">
+                              {t.flow.rounds.defect}
+                            </th>
+                            <th className="mid" data-align="center">
+                              {t.flow.rounds.state}
+                            </th>
+                            <th className="mid" data-align="center">
+                              {t.flow.rounds.enteredAt}
+                            </th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {roundPage.items.map((row) => (
+                            <tr
+                              key={row.lotId}
+                              className={row.state === 'current' ? 'is-current' : undefined}
+                              aria-current={row.state === 'current' ? 'step' : undefined}
+                            >
+                              <td className="mid" data-align="center">
+                                {row.round}
+                              </td>
+                              <td className="num" data-align="end">
+                                {formatQty(row.plannedQty)}
+                              </td>
+                              <td className="num" data-align="end">
+                                {row.state === 'waiting' ? '-' : qtyOrDash(row.goodQty)}
+                              </td>
+                              <td
+                                className={
+                                  row.defectQty !== null && row.defectQty > 0 ? 'num pr-bad' : 'num'
+                                }
+                                data-align="end"
+                              >
+                                {row.state === 'waiting' ? '-' : qtyOrDash(row.defectQty)}
+                              </td>
+                              <td className="mid" data-align="center">
+                                <PuChip tone={roundStateTone[row.state]}>
+                                  {row.lotId === justCompletedLotId
+                                    ? t.flow.currentLot.justCompleted
+                                    : t.flow.rounds.states[row.state]}
+                                </PuChip>
+                              </td>
+                              <td className="mid pr-round-at" data-align="center">
+                                {formatPlantShortDateTime(row.enteredAt) ?? '-'}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    <table className="pu-table pr-round-table pr-round-foot">
+                      <RoundCols />
+                      <tbody>
+                        {roundSummary.unassignedDefectQty !== null &&
+                          roundSummary.unassignedDefectQty > 0 && (
+                            <tr>
+                              <th colSpan={3} scope="row" data-align="start">
+                                {t.flow.rounds.unassigned}
+                              </th>
+                              <td className="num pr-bad" data-align="end">
+                                {formatQty(roundSummary.unassignedDefectQty)}
+                              </td>
+                              <td colSpan={2} data-align="center" />
+                            </tr>
+                          )}
+                        <tr className="pr-round-total">
+                          <th scope="row" data-align="start">
+                            {t.flow.rounds.total}
+                          </th>
+                          <td className="num" data-align="end">
+                            {formatQty(roundTotals.planned)}
+                          </td>
+                          <td className="num" data-align="end">
+                            {qtyOrDash(roundTotals.good)}
+                          </td>
+                          <td className="num" data-align="end">
+                            {qtyOrDash(roundTotals.defect)}
+                          </td>
+                          <td className="mid" data-align="center">
+                            {uomLabel}
+                          </td>
+                          <td data-align="center" />
+                        </tr>
+                      </tbody>
+                    </table>
+                  </>
+                )}
+                <PuPager
+                  label={t.flow.rounds.pageNav}
+                  total={roundRows.length}
+                  page={roundPage.page}
+                  pages={roundPage.pages}
+                  onPage={roundPage.setPage}
+                />
+              </div>
+            )}
+          </PuSection>
+
+          <PuSection
             title={stepTitle}
             className="pr-step"
             labelId={stepTitleId}
             bodyClassName="pr-col-body"
           >
+            {resultOnlyNote}
             {stepBody}
           </PuSection>
 

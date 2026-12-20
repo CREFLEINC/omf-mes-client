@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
+  PC_PRINTER_KEY,
   preferPrinter,
   setPrinterTerminal,
   terminalPrinterKey,
@@ -68,7 +69,7 @@ describe('맨 위 줄 프린터 칩 — 「프린터 선택」 창(사용자 지
     expect(within(dialog).getByRole('button', { name: picker.cancel })).toBeInTheDocument();
   });
 
-  it('다른 줄을 누르고 [선택]하면 이 단말 코드로 기억하고 화면에 알린다', async () => {
+  it('다른 줄을 누르고 [선택]하면 이 PC 프린터로 기억하고 화면에 알린다', async () => {
     const user = userEvent.setup();
     const onSelect = renderChip([A, B], A);
 
@@ -78,9 +79,22 @@ describe('맨 위 줄 프린터 칩 — 「프린터 선택」 창(사용자 지
     await user.click(screen.getByRole('button', { name: picker.select }));
 
     expect(onSelect).toHaveBeenCalledWith('PRN-B');
-    expect(globalThis.localStorage.getItem(terminalPrinterKey('T-1'))).toBe('PRN-B');
+    expect(globalThis.localStorage.getItem(PC_PRINTER_KEY)).toBe('PRN-B');
     expect(terminalPrinterName()).toBe('PRN-B');
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('「기본」 표시는 지금 고른 프린터에 붙는다', async () => {
+    const user = userEvent.setup();
+    renderChip([A, B], B);
+
+    await user.click(screen.getByRole('button', { name: `${t.choose}: ${B.displayName}` }));
+
+    const dialog = screen.getByRole('dialog', { name: picker.title });
+    const rowA = within(dialog).getByRole('option', { name: new RegExp(A.displayName, 'u') });
+    const rowB = within(dialog).getByRole('option', { name: new RegExp(B.displayName, 'u') });
+    expect(within(rowA).queryByText(picker.defaultMark)).toBeNull();
+    expect(within(rowB).getByText(picker.defaultMark)).toBeInTheDocument();
   });
 
   it('[취소]는 아무것도 바꾸지 않는다', async () => {
@@ -119,14 +133,23 @@ describe('preferPrinter — 고른 것 → 기본 → 첫 대', () => {
     expect(preferPrinter([], 'PRN-B')).toBeNull();
   });
 
-  it('단말 코드마다 따로 기억하고, 단말을 모르면 기억한 것이 없는 것으로 본다', () => {
+  it('이 PC 에 기억한 프린터는 단말 코드와 상관없이 따른다', () => {
+    globalThis.localStorage.setItem(PC_PRINTER_KEY, 'PRN-B');
+
+    setPrinterTerminal('T-1');
+    expect(preferPrinter([A, B])?.printerName).toBe('PRN-B');
+    setPrinterTerminal('T-2');
+    expect(preferPrinter([A, B])?.printerName).toBe('PRN-B');
+    setPrinterTerminal(null);
+    expect(preferPrinter([A, B])?.printerName).toBe('PRN-B');
+  });
+
+  it('PC 에 기억한 것이 없으면 예전에 단말 코드로 기억한 프린터를 따른다', () => {
     globalThis.localStorage.setItem(terminalPrinterKey('T-1'), 'PRN-B');
 
     setPrinterTerminal('T-1');
     expect(preferPrinter([A, B])?.printerName).toBe('PRN-B');
     setPrinterTerminal('T-2');
-    expect(preferPrinter([A, B])?.printerName).toBe('PRN-A');
-    setPrinterTerminal(null);
     expect(preferPrinter([A, B])?.printerName).toBe('PRN-A');
   });
 });

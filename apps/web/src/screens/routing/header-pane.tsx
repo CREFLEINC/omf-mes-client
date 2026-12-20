@@ -1,6 +1,7 @@
 import { AlertBanner, Button, Chip, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useId } from 'react';
+import { ItemSpecEntry } from '../../patterns/item-spec';
 
 import { FieldLabel } from './field-label';
 import { RoutingActions } from './routing-actions';
@@ -129,6 +130,7 @@ export const HeaderPane = ({
                     </span>
                   </dd>
                 </div>
+                <ItemSpecEntry of={{ itemCode: itemParts?.code }} data-wide="" />
               </>
             )}
             <div className="routing-fact-full">

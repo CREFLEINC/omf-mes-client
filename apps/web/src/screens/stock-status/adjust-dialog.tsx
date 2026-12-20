@@ -14,6 +14,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId, useMemo, useState } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { describeLoadError } from '../../patterns/load-error-banner';
 import { SaveErrorBanner } from '../../patterns/master';
@@ -343,6 +344,7 @@ export const AdjustDialog = ({
       width: '260px',
       render: (row) => oneLine(row.itemName === '' ? EMPTY : row.itemName),
     },
+    itemSpecColumn((row) => ({ itemCode: row.itemCode })),
     ...(target.kind === 'location'
       ? []
       : [

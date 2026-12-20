@@ -38,7 +38,7 @@ export const ItemTable = ({ className, rows, picked, onOpenLot }: ItemTableProps
             </th>
             <th scope="col">{s.item}</th>
             <th scope="col" className="pissue-table__num">
-              {s.requested}
+              {s.minimumMove}
             </th>
             <th scope="col" className="pissue-table__num">
               {s.picked}
@@ -100,9 +100,9 @@ const ItemRows = ({
         <td className="pissue-table__name">
           <FitName className="pissue-table__code" text={row.itemCode} min={10} lines={1} plain />
         </td>
-        <td className="pissue-table__num">{qtyText(row.requested)}</td>
+        <td className="pissue-table__num">{qtyText(row.minimumMove)}</td>
         <td className="pissue-table__num">{qtyText(row.picked)}</td>
-        <td className="pissue-table__num">{qtyText(row.remaining)}</td>
+        <td className="pissue-table__num">{qtyText(row.moveLeft)}</td>
       </tr>
       {picked.map((lot) => (
         <LotLine key={lot.lotId} lot={lot} label={shortOf(lot.lotNo)} picked onOpen={onOpenLot} />
@@ -166,7 +166,7 @@ const LotLine = ({
           onOpen(lot);
         }}
       >
-        <span className="pissue-table__lotno">{label}</span>
+        <span data-full-lot={lot.lotNo} className="pissue-table__lotno">{label}</span>
       </button>
     </td>
     <td className="pissue-table__place" colSpan={2}>
@@ -201,7 +201,7 @@ export const LotSheet = ({
       <div className="pissue-sheet__body">
         <dl className="sheet-facts">
           <dt>{s.lotNo}</dt>
-          <dd className="pissue-sheet__lotno">{lot.lotNo}</dd>
+          <dd data-full-lot={lot.lotNo} className="pissue-sheet__lotno">{lot.lotNo}</dd>
           <dt>{s.item}</dt>
           <dd>{item}</dd>
           <dt>{s.location}</dt>

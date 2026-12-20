@@ -2,7 +2,7 @@ import { isForbidden } from '@omf-mes/api-client';
 import { messages, named } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
 import { josa } from '../../patterns/josa';
 import { describeLoadError } from '../../patterns/load-error-banner';
@@ -16,6 +16,7 @@ import {
   popWorkOrderKeys,
   usePopWorkOrderProcess,
 } from '../../patterns/pop-process-gate';
+import { POP_WORK_ENTRY_PATH } from '../../patterns/pop-screen-catalog';
 import { shouldRecheckWorkOrder } from '../../patterns/pop-work-order-cancel-watch';
 import {
   PuActionBar,
@@ -49,11 +50,12 @@ import {
   useInProcessLeft,
   useInputCheck,
   useIssuedLots,
+  usePendingIssues,
   useReceiptLines,
   useRecordedConsumptions,
   useRecordedLotLabels,
   useWipCandidates,
-  type IssuedLotRow,
+  type IssuedLotsView,
   type RecordedItem,
 } from './queries';
 import { CancelInputDialog } from './cancel-input-dialog';
@@ -65,6 +67,7 @@ import {
   applyScan,
   EMPTY_SCAN_DRAFT,
   isShotCountExceeded,
+  needsMoldScan,
   type ScanDraft,
   type ScannedMaterial,
   type InputPath,
@@ -187,6 +190,7 @@ interface LocalRecord {
 
 export const MaterialInputScanScreen = () => {
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   const workOrderId = readWorkOrderId(searchParams);
   const identity = usePopIdentity();
   const { terminalId, processes, equipment } = identity;
@@ -215,6 +219,12 @@ export const MaterialInputScanScreen = () => {
     processId: popGateProcessId(workOrderProcess.processId, processes),
     workOrder: workOrderProcess,
     flag: 'canInputMaterial',
+  });
+  const resultGate = usePopProcessGate({
+    terminalId,
+    processId: popGateProcessId(workOrderProcess.processId, processes),
+    workOrder: workOrderProcess,
+    flag: 'canInputResult',
   });
   const [cancelLotId, setCancelLotId] = useState<number | null>(null);
   const [cancelledIds, setCancelledIds] = useState<readonly number[]>([]);
@@ -274,7 +284,8 @@ export const MaterialInputScanScreen = () => {
           setDraft((prev) => applyScan(prev, outcome));
           if (outcome.kind === 'material') {
             setSelectedLotId(outcome.material.lotId);
-            live.current.beginInput(outcome.material);
+            const reason = live.current.beginInput(outcome.material);
+            if (reason === 'unknown') refreshIssuedLots();
           }
           if (outcome.kind === 'duplicate') {
             const scanned = draft.materials.find((material) => material.lotNo === outcome.lotNo);
@@ -282,6 +293,8 @@ export const MaterialInputScanScreen = () => {
               setSelectedLotId(scanned.lotId);
               if (!live.current.armedLotIds.includes(scanned.lotId)) {
                 live.current.beginInput(scanned);
+              } else if (isAwaitingIssuedQty(scanned.lotId)) {
+                refreshIssuedLots();
               }
             }
           }
@@ -638,17 +651,31 @@ export const MaterialInputScanScreen = () => {
     isNotStarted,
   });
   const scanOff = scanMode === 'off';
-  const issuedLots = useIssuedLots(
-    workOrderId,
-    gate.verdict === 'allowed' && scanMode === 'on' && workOrder?.materialInputManaged !== false,
-  );
+  const isIssuedLotsShown =
+    gate.verdict === 'allowed' && scanMode === 'on' && workOrder?.materialInputManaged !== false;
+  const issuedLots = useIssuedLots(workOrderId, isIssuedLotsShown);
+  const pendingIssues = usePendingIssues(workOrderId, isIssuedLotsShown);
+  const isAwaitingIssuedQty = (lotId: number): boolean =>
+    manualReasons[lotId] === 'unknown' &&
+    armedLotIds.includes(lotId) &&
+    readQty(qtyDrafts, lotId) === '';
+  const refreshIssuedLots = (): void => {
+    if (issuedLots.isEnabled) void issuedLots.refetch();
+  };
+  useEffect(() => {
+    if (issuedLots.data === undefined || selectedLotId === null || pendingInput !== null) return;
+    if (!isAwaitingIssuedQty(selectedLotId)) return;
+    const material = draft.materials.find((candidate) => candidate.lotId === selectedLotId);
+    if (material !== undefined) live.current.beginInput(material);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 출고 LOT 목록이 새로 들어올 때만 다시 채운다
+  }, [issuedLots.data]);
   const inProcessLeftOf = useInProcessLeft(workOrderId);
   const checkInput = useInputCheck(workOrderId);
   const issuedQtyOf = (lotId: number, uomId: number): number | null => {
     if (workOrderId === null) return null;
     const row = queryClient
-      .getQueryData<IssuedLotRow[]>(materialInputScanKeys.issuedLots(workOrderId))
-      ?.find((one) => one.lotId === lotId);
+      .getQueryData<IssuedLotsView>(materialInputScanKeys.issuedLots(workOrderId))
+      ?.items?.find((one) => one.lotId === lotId);
 
     return row !== undefined && row.lotTypeCode === 'MATERIAL' && row.uomId === uomId
       ? row.remainingQty
@@ -818,6 +845,7 @@ export const MaterialInputScanScreen = () => {
     (row) => rankOf(row) >= 2 || (row.receipt === undefined && isDoneLot(row.lotId)),
   ).length;
   const todoCount = rows.length - doneCount;
+  const hasInput = rows.some((row) => (recordedQtyOf(row.lotId)?.qty ?? 0) > 0);
 
   const hasRecorded =
     isAutoSendable ||
@@ -958,6 +986,16 @@ export const MaterialInputScanScreen = () => {
           .filter((part) => part !== undefined && part !== '')
           .join(', ');
 
+  const isInputOnlyDone =
+    workOrderId !== null &&
+    gate.verdict === 'allowed' &&
+    resultGate.verdict === 'denied' &&
+    scanMode === 'on' &&
+    isListReady &&
+    rows.length > 0 &&
+    todoCount === 0 &&
+    armedLotIds.length === 0;
+
   const isGateBlocked =
     gate.verdict === 'denied' || gate.verdict === 'unavailable' || gate.verdict === 'unidentified';
   const blockNote =
@@ -1032,6 +1070,14 @@ export const MaterialInputScanScreen = () => {
             }
           >
             <PuButton
+              disabled={!hasInput}
+              onClick={() => {
+                void navigate(POP_WORK_ENTRY_PATH);
+              }}
+            >
+              {t.scanned.toWorkOrders}
+            </PuButton>
+            <PuButton
               variant="primary"
               disabled={!canSubmit}
               aria-describedby={canSubmit ? undefined : remainingId}
@@ -1074,7 +1120,7 @@ export const MaterialInputScanScreen = () => {
               },
               ...(draft.mold !== null
                 ? [{ label: t.band.mold, value: named(draft.mold.moldName, draft.mold.moldCode) }]
-                : workOrder?.plannedMoldId != null
+                : workOrder !== undefined && needsMoldScan(workOrder)
                   ? [
                       {
                         label: t.band.mold,
@@ -1109,6 +1155,13 @@ export const MaterialInputScanScreen = () => {
                 ) : undefined
               }
             >
+              {isInputOnlyDone && (
+                <div className="mi-role-done">
+                  <PuNote tone="ok">
+                    <b>{t.inputOnly.title}</b> <span>{t.inputOnly.body}</span>
+                  </PuNote>
+                </div>
+              )}
               {scanOff && (
                 <PuNote id={blockReason === undefined ? remainingId : undefined}>
                   <b>{t.inputScanOff.title}</b> <span>{t.inputScanOff.body}</span>
@@ -1300,6 +1353,7 @@ export const MaterialInputScanScreen = () => {
             {workOrderId !== null && scanMode === 'on' && gate.verdict === 'allowed' && (
               <IssuedLotsBlock
                 rows={issuedLots.data}
+                pendingIssues={pendingIssues.data ?? []}
                 isError={issuedLots.isError}
                 describeItem={labels.describeItem}
               />

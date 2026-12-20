@@ -2,6 +2,7 @@ import { AlertBanner, Button, Chip, SkeletonText } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 import { Link } from 'react-router';
+import { ItemSpec } from '../../../patterns/item-spec';
 import { toPlantDateTimeParts } from '../../../patterns/plant-time';
 import type { ProductionPlanFact } from '../../production-plan/types';
 import type { ReleaseAttempt } from '../release-runner';
@@ -97,6 +98,7 @@ export const ReadinessBanner = ({
                 <th scope="col">{tr.columns.kind}</th>
                 <th scope="col">{tr.columns.itemCode}</th>
                 <th scope="col">{tr.columns.itemName}</th>
+                <th scope="col">{messages.common.itemSpec}</th>
                 <th scope="col">{tr.columns.qty}</th>
                 <th scope="col">{tr.columns.readyBy}</th>
               </tr>
@@ -108,6 +110,9 @@ export const ReadinessBanner = ({
                   <td data-align="center">{tr.kinds[row.kind]}</td>
                   <td>{row.itemCode}</td>
                   <td>{row.itemName}</td>
+                  <td>
+                    <ItemSpec of={{ itemCode: row.itemCode }} />
+                  </td>
                   <td data-align="end">{`${formatQty(row.qty)} ${row.uomCode}`}</td>
                   <td data-align="center">
                     {row.readyByDate === '' ? (
@@ -187,7 +192,7 @@ export const ReleaseResult = (props: Props) => {
   );
   return (
     <section className="pane erp-wo-step-pane erp-wo-release-result" aria-label={tx.titleNow}>
-      <div className="erp-wo-release-result-bar">
+      <div className="erp-wo-release-result-bar view-tools-row">
         <h2 className="section-title">{immediate ? tx.titleNow : tx.titleDone}</h2>
         <dl className="erp-wo-release-result-summary" role="status">
           <div>

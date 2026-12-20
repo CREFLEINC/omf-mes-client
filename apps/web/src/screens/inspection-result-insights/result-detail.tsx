@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { lookupDisplayLabelWithInactive } from '../../patterns/lookup-display';
 import {
   useInspectionRequestDetail,
@@ -117,6 +118,7 @@ export const ResultDetail = ({ inspectionResultId, labels }: ResultDetailProps) 
               itemName?.name ?? lookupDisplayLabelWithInactive(labels.item, detail.data.itemId),
             size: 'wide',
           },
+          itemSpecCell({ itemId: detail.data.itemId }),
           {
             key: 'inspectedQty',
             label: t.qty.inspected,

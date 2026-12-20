@@ -106,13 +106,14 @@ describe('검사 결과 요약·목록', () => {
 
     expect(await screen.findByText('SAMPLE-REQ-B')).toBeInTheDocument();
     const table = screen.getByRole('table', { name: '검사 결과 목록' });
-    expect(within(table).getAllByRole('columnheader')).toHaveLength(9);
+    expect(within(table).getAllByRole('columnheader')).toHaveLength(10);
     expect(within(table).getAllByRole('columnheader').map(headerText)).toEqual([
       '종합 판정',
       '검사 유형',
       '의뢰번호',
       '품목코드',
       '품목명',
+      '규격',
       '검사/판정 수량',
       'LOT 번호',
       '검사자',
@@ -135,9 +136,7 @@ describe('검사 결과 요약·목록', () => {
     expect(screen.queryByText(/^기준 /)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '갱신' })).toBeInTheDocument();
     expect(screen.queryByText('최종 검사만 집계합니다.')).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/검교정 만료 장비로 측정한 결과 2건이 포함/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/검교정 만료 장비로 측정한 결과 2건이 포함/)).toBeInTheDocument();
     expect(screen.queryByText(/검교정 만료 결과 2건/)).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '검교정 만료만 보기' }));
     expect(onViewExpiredCalibration).toHaveBeenCalledOnce();
