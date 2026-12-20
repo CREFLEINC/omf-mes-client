@@ -68,8 +68,14 @@ const locationFetch = createStubFetch([
             locationName: '합성 위치',
             isActive: true,
           },
+          {
+            locationId: 108,
+            locationCode: 'SAMPLE-LOC-08',
+            locationName: '합성 중지 위치',
+            isActive: false,
+          },
         ],
-        page: { page: 1, size: 50, total: 1 },
+        page: { page: 1, size: 50, total: 2 },
       });
     },
   },
@@ -278,6 +284,30 @@ describe('LOT 현재 조회 조건', () => {
     await pickWarehouse(user, 'SAMPLE-WH-01');
     expect(screen.getByLabelText(/^위치/)).toBeEnabled();
     expect(screen.getByLabelText(/^위치/)).not.toHaveTextContent('창고를 먼저 선택하세요');
+  });
+
+  it('사용 중지된 위치는 고를 수 없다', async () => {
+    const { user } = renderBar({ appliedFilters: filters({ warehouse: '101' }) });
+
+    await user.click(screen.getByRole('button', { name: /^조건 더보기/ }));
+    await user.click(screen.getByLabelText('위치 검색'));
+
+    expect(await screen.findByRole('option', { name: /SAMPLE-LOC-01/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /SAMPLE-LOC-08/ })).toBeNull();
+  });
+
+  it('이미 적용된 위치가 사용 중지됐으면 표시를 붙여 남긴다', async () => {
+    const { user } = renderBar({
+      appliedFilters: filters({ warehouse: '101', location: '108' }),
+    });
+
+    await user.click(screen.getByRole('button', { name: /^조건 더보기/ }));
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('위치 검색')).toHaveTextContent(
+        `합성 중지 위치 (SAMPLE-LOC-08)${messages.common.reference.inactiveSuffix}`,
+      ),
+    );
   });
 
   it('창고를 바꾸면 앞 창고의 위치 초안을 제거한다', async () => {

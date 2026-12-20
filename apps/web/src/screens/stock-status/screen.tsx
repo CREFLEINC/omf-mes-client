@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { useDeselectConfirm } from '../../patterns/deselect-confirm';
+import { selectableLookupOptions } from '../../patterns/lookup-display';
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import {
   STOCK_SCOPE_ITEM_TYPES,
@@ -1191,7 +1192,10 @@ const StockStatusBody = ({
           appliedFilters={filters}
           warehouseOptions={plantWarehouseOptions}
           lotOptions={toSelectOptions(lots)}
-          locationOptions={toSelectOptions(draftLocations)}
+          locationOptions={selectableLookupOptions(
+            draftLocations,
+            draftWarehouse === filters.warehouse ? filters.location : '',
+          )}
           qualityStatusOptions={toCodeOptions(
             PLACEHOLDER_QUALITY_STATUS_CODES,
             rows,

@@ -10,6 +10,7 @@ import {
   useFilterMore,
   type HiddenFilterChip,
 } from '../../patterns/filter-more';
+import { selectableLookupOptions } from '../../patterns/lookup-display';
 import { PagedSelect, Select } from '../../patterns/select';
 import {
   ALL_LOT_TYPES,
@@ -209,11 +210,14 @@ export const LotFilterBar = ({
   const more = useFilterMore();
 
   const locations = useLocationReferenceOptions(toIdentifier(filters.warehouse));
-  const locationOptions =
-    locations.data?.entries.map((entry) => ({
-      value: entry.value,
-      label: entry.isActive ? entry.label : t.values.inactive(entry.label),
-    })) ?? [];
+  const locationOptions = selectableLookupOptions(
+    {
+      entries: locations.data?.entries ?? [],
+      isError: locations.isError,
+      isLoading: locations.isPending,
+    },
+    filters.location,
+  );
   const warehouseFieldId = useId();
   const isLocationLocked = filters.warehouse === '';
 
