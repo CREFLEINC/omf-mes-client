@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { PlanViewLauncher } from '../iqc-inspection/plan-view-launcher';
 import { useSamplingRule } from '../iqc-inspection/queries';
 import type { ItemNameLookup, NameLookup } from './reference-lookup';
@@ -60,6 +61,7 @@ export const RequestDetailPane = ({
       value: itemParts === null ? queueT.emptyValue : itemParts.name,
       size: 'wide',
     },
+    itemSpecCell({ itemId: detail.itemId }),
     {
       key: 'lot',
       label: unitFact?.kind === 'serial' ? t.serialNo : t.fields.lotId,

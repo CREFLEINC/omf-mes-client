@@ -289,6 +289,7 @@ describe('InboundExcessScreen — 초과분 발주 연결 탭', () => {
       te.table.supplier,
       te.table.itemCode,
       te.table.itemName,
+      messages.common.itemSpec,
       te.table.excessQty,
     ]);
     expect(await within(detailPane()).findByText('SAMPLE-IR-0001')).toBeInTheDocument();

@@ -13,6 +13,7 @@ import { useId, useState } from 'react';
 
 import { DetailHead } from '../../patterns/detail-head';
 import { InfoTip } from '../../patterns/info-tip';
+import { ItemSpec } from '../../patterns/item-spec';
 import { SaveErrorBanner } from '../../patterns/master';
 import { QtyWithPackageFit } from '../../patterns/package-fit-tip';
 import { toPlantDateTimeParts } from '../../patterns/plant-time';
@@ -343,6 +344,7 @@ const DetailBody = ({
                         <tr>
                           <th scope="col">{td.lines.itemCode}</th>
                           <th scope="col">{td.lines.itemName}</th>
+                          <th scope="col">{messages.common.itemSpec}</th>
                           <th scope="col" className="is-number">
                             {td.lines.requested}
                           </th>
@@ -367,6 +369,9 @@ const DetailBody = ({
                             <tr key={line.id}>
                               <td className="replenishment-code">{line.itemCode}</td>
                               <td>{line.itemName}</td>
+                              <td>
+                                <ItemSpec of={{ itemCode: line.itemCode }} />
+                              </td>
                               <td data-align="center">
                                 <QtyWithPackageFit
                                   qty={qtyWithUom(line.requested, line.uomCode)}

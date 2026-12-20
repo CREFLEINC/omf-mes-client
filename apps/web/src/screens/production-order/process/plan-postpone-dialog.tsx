@@ -6,6 +6,7 @@ import { useId, useState } from 'react';
 
 import { useApiClient } from '../../../patterns/api-context';
 import { formatShortDate } from '../../../patterns/date-display';
+import { ItemSpec } from '../../../patterns/item-spec';
 import { runRequest, toApiError } from '../../../patterns/request';
 import { apiErrorText } from '../release-runner';
 import {
@@ -251,6 +252,7 @@ const PreviewSections = ({ preview }: { preview: PlanPostponePreview }) => {
                 <col style={{ width: '145px' }} />
                 <col style={{ width: '125px' }} />
                 <col />
+                <col style={{ width: '150px' }} />
                 <col style={{ width: '165px' }} />
                 <col style={{ width: '80px' }} />
                 <col style={{ width: '125px' }} />
@@ -261,6 +263,7 @@ const PreviewSections = ({ preview }: { preview: PlanPostponePreview }) => {
                   <th scope="col">{t.columns.erpWo}</th>
                   <th scope="col">{t.columns.itemCode}</th>
                   <th scope="col">{t.columns.itemName}</th>
+                  <th scope="col">{messages.common.itemSpec}</th>
                   <th scope="col">{t.columns.planDate}</th>
                   <th scope="col" className="is-number">
                     {t.columns.released}
@@ -275,6 +278,9 @@ const PreviewSections = ({ preview }: { preview: PlanPostponePreview }) => {
                     <td className="mono-cell">{plan.erpOrderNo ?? plan.productionOrderNo}</td>
                     <td className="mono-cell">{plan.itemCode}</td>
                     <td className="erp-wo-postpone-cut">{plan.itemName}</td>
+                    <td className="erp-wo-postpone-cut">
+                      <ItemSpec of={{ itemCode: plan.itemCode }} />
+                    </td>
                     <td>
                       {t.dateChange(
                         formatShortDate(plan.fromDate),

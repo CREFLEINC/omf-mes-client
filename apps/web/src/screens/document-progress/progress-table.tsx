@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { FitLine } from '../../patterns/fit-line';
+import { itemNameColumn, itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { readCancelAvailability } from './cancel-availability';
 import type { CodeNameOf } from './queries';
@@ -32,6 +33,8 @@ export const buildProgressColumns = ({
       );
     },
   },
+  itemNameColumn((row) => ({ itemCode: row.itemCode })),
+  itemSpecColumn((row) => ({ itemCode: row.itemCode })),
   {
     key: 'documentSubTypeCode',
     header: t.table.subType,

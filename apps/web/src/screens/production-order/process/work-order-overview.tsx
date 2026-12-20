@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { messages } from '@omf-mes/i18n';
+import { ItemSpecEntry } from '../../../patterns/item-spec';
 import type { ProductionOrderFact } from '../types';
 import { displayErpOrderNo } from '../types';
 import { formatQty } from './process-model';
@@ -71,6 +72,7 @@ export const WorkOrderOverview = ({
             <dt>{t.list.columns.itemName}</dt>
             <dd>{item?.itemName ?? '—'}</dd>
           </div>
+          <ItemSpecEntry of={{ itemCode: item?.itemCode }} className="is-item-name" />
         </dl>
       </section>
       {!identityOnly && (

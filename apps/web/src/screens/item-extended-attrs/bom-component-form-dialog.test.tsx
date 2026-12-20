@@ -6,6 +6,8 @@ import { BomComponentFormDialog } from './bom-component-form-dialog';
 import type { BomComponentFormValues } from './bom-component-mappers';
 import type { SelectOption } from './types';
 
+vi.mock('../../patterns/item-text');
+
 const ROUTING_OPERATIONS: SelectOption[] = [
   { value: '8001', label: 'Rev 2 · 1. 합성 공정 A' },
   { value: '8002', label: 'Rev 2 · 2. 합성 공정 B' },

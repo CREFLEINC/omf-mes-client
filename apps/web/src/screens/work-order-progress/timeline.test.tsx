@@ -7,6 +7,8 @@ import type { WorkOrderRow } from './row-view';
 import { WorkOrderTimeline, type WorkOrderTimelineProps } from './timeline';
 import { toTimelineAxis } from './timeline-model';
 
+vi.mock('../../patterns/item-text');
+
 const t = messages.workOrderProgress.timeline;
 const list = messages.workOrderProgress.list;
 

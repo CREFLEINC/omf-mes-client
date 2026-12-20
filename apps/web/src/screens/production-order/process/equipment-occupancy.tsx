@@ -13,6 +13,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { CutHint } from '../../../patterns/cut-hint';
+import { ItemSpecEntry } from '../../../patterns/item-spec';
 import { formatPlantDateTime } from '../../../patterns/plant-time';
 import { ListEmpty } from '../../../patterns/list-empty';
 import { ListTable } from '../../../patterns/list-table';
@@ -66,6 +67,7 @@ const AllocationDetail = ({ row }: { row: EquipmentAllocation }) => {
           <dt>{o.itemName}</dt>
           <dd>{itemName}</dd>
         </div>
+        <ItemSpecEntry of={{ itemId: row.itemId }} className="wide" />
         <div>
           <dt>{o.operation}</dt>
           <dd>{row.routingOperationName ?? row.processName ?? '—'}</dd>

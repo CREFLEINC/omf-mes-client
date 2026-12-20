@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 
+import { ItemSpec } from '../../patterns/item-spec';
 import { formatQty, parseQtyInput } from '../../patterns/package-qty';
 import {
   BATCH_FIELDS,
@@ -243,6 +244,9 @@ const GridRow = memo(function GridRow({
       </td>
       {input('itemCode')}
       <td className="sdr-batch-ro">{blank ? '' : (itemName ?? '—')}</td>
+      <td className="sdr-batch-ro">
+        {itemName === null ? blank ? '' : '—' : <ItemSpec of={{ itemCode: row.itemCode }} />}
+      </td>
       {input('lotTypeCode')}
       {input('warehouseCode')}
       {input('locationCode')}
@@ -806,6 +810,7 @@ export const BatchGrid = ({
           <col style={{ width: '44px' }} />
           <col style={{ width: '130px' }} />
           <col style={{ width: '170px' }} />
+          <col style={{ width: '160px' }} />
           <col style={{ width: '84px' }} />
           <col style={{ width: '96px' }} />
           <col style={{ width: '140px' }} />
@@ -824,6 +829,7 @@ export const BatchGrid = ({
             <th scope="col">{t.columns.index}</th>
             <th scope="col">{t.columns.itemCode}</th>
             <th scope="col">{t.columns.itemName}</th>
+            <th scope="col">{messages.common.itemSpec}</th>
             <th scope="col">{t.columns.lotTypeCode}</th>
             <th scope="col">{t.columns.warehouseCode}</th>
             <th scope="col">{t.columns.locationCode}</th>

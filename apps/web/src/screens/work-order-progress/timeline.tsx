@@ -4,6 +4,7 @@ import { type CSSProperties, type ReactNode, useLayoutEffect, useRef } from 'rea
 
 import { ROW_PICK_CLASS, rowPickHandlers } from '../../patterns/row-pick';
 import { FitLine } from '../../patterns/fit-line';
+import { ItemNameSpec } from '../../patterns/item-spec';
 import { splitCodeName } from '../../patterns/split-code-name';
 
 import type { TimelineRestDays } from './rest-days';
@@ -247,7 +248,7 @@ export const WorkOrderTimeline = ({
                         >
                           <span className="work-order-progress-tl-text">{item.code}</span>
                         </Button>
-                        <FitLine text={item.name} />
+                        <ItemNameSpec name={item.name} of={{ itemId: Number(first.itemIdText) }} />
                       </div>
                     </td>
                     <td data-align="center">{first.processText}</td>

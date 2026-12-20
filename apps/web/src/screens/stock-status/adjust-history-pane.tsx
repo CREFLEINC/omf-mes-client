@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { CutHint } from '../../patterns/cut-hint';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import {
@@ -452,6 +453,7 @@ export const AdjustmentDetail = ({
       width: '200px',
       render: (line) => oneLine(itemPartsOf(line.itemId)[1]),
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'location',
       header: t.lines.location,

@@ -26,6 +26,7 @@ import {
 import { DatePicker } from '../../patterns/date-picker';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSelect } from '../../patterns/item-select';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { SaveErrorBanner } from '../../patterns/master';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -348,6 +349,7 @@ const InspectionSheetScreenBody = () => {
       width: '160px',
       render: (row) => <Ellipsis text={row.itemName} />,
     },
+    itemSpecColumn((row) => ({ itemCode: row.itemCode })),
     {
       key: 'lot',
       header: t.columns.lotNo,

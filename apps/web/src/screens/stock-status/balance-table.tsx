@@ -11,6 +11,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { ROW_PICK_CLASS } from '../../patterns/row-pick';
@@ -157,6 +158,8 @@ export const buildBalanceColumns = ({
     },
   };
 
+  const specColumn = itemSpecColumn<BalanceView>((row) => ({ itemId: row.itemId }));
+
   const lotColumn: Column<BalanceView> = {
     key: 'lotNo',
     header: t.table.lot,
@@ -228,9 +231,9 @@ export const buildBalanceColumns = ({
         ];
 
   const axisColumns: Column<BalanceView>[] = {
-    item: [itemColumn, itemNameColumn, ...countColumn],
-    lot: [itemColumn, itemNameColumn, lotColumn, ...countColumn, inboundLotColumn],
-    location: [locationColumn, itemColumn, itemNameColumn, ...countColumn],
+    item: [itemColumn, itemNameColumn, specColumn, ...countColumn],
+    lot: [itemColumn, itemNameColumn, specColumn, lotColumn, ...countColumn, inboundLotColumn],
+    location: [locationColumn, itemColumn, itemNameColumn, specColumn, ...countColumn],
   }[view];
 
   const columns: Column<BalanceView>[] = [

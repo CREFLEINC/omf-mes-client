@@ -2,6 +2,7 @@ import { AlertBanner, Button, Chip, EmptyState, Icon, Skeleton } from '@crefle/w
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useId, useState } from 'react';
 
+import { ItemSpecEntry } from '../../patterns/item-spec';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { AllocationSection } from './allocation-editor';
 import type { WorkRecordDetail } from './forward-contract';
@@ -64,6 +65,7 @@ const Head = ({ detail }: { detail: WorkRecordDetail }) => {
           <dt>{td.itemName}</dt>
           <dd>{detail.itemName}</dd>
         </div>
+        <ItemSpecEntry of={{ itemCode: detail.itemCode }} data-wide className="inbound-head-full" />
         <div>
           <dt>{td.receivingDate}</dt>
           <dd>{detail.receivingDate}</dd>

@@ -5,6 +5,7 @@ import { useId, useState, type ReactNode } from 'react';
 
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { InfoTip } from '../../patterns/info-tip';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { formatQty } from '../../patterns/package-qty';
 import { toApiError } from '../../patterns/request';
 import { PlanViewLauncher } from '../iqc-inspection/plan-view-launcher';
@@ -163,6 +164,7 @@ export const ShipmentOqcDetail = ({
       value: itemParts === null ? '—' : itemParts.name,
       size: 'wide',
     },
+    itemSpecCell({ itemCode: itemParts?.code }),
     { key: 'customer', label: s.facts.customer, value: refData?.customerName ?? '—' },
     {
       key: 'tp',

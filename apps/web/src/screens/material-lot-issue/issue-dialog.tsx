@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
 import { InfoLabel, InfoTip } from '../../patterns/info-tip';
+import { ItemSpecSuffix } from '../../patterns/item-spec';
 import { SaveErrorBanner } from '../../patterns/master';
 import {
   checkBatch,
@@ -217,7 +218,10 @@ export const IssueDialog = ({ plantId, groups, fixed, onClose, onIssued }: Issue
             <dt>{td.supplier}</dt>
             <dd>{fixed.supplierName}</dd>
             <dt>{td.item}</dt>
-            <dd>{td.itemWithUnit(fixed.itemCode, fixed.itemName, fixed.uomCode)}</dd>
+            <dd>
+              {td.itemWithUnit(fixed.itemCode, fixed.itemName, fixed.uomCode)}
+              <ItemSpecSuffix of={{ itemCode: fixed.itemCode }} />
+            </dd>
           </dl>
         ) : (
           <Select

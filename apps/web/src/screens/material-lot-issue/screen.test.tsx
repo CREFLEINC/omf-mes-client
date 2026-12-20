@@ -447,12 +447,12 @@ describe('W-01-14 자재 관리 LOT 발행 — 목록(피처 014 · 서버 쪽)'
     expect(cells[1]).toBe('합성 공급사 가');
     expect(cells[2]).toBe('SYN-CAP');
     expect(cells[3]).toBe('합성 캡');
-    expect(cells[4]).toBe('EA');
-    expect(cells[5]).toBe('1,000');
-    expect(cells[6]).toBe('10 BAG');
-    expect(cells[7]).toBe('1');
-    expect(cells[8]).toBe('37');
-    expect(cells[9]).toBe(formatAt('2026-11-23T01:00:00Z'));
+    expect(cells[5]).toBe('EA');
+    expect(cells[6]).toBe('1,000');
+    expect(cells[7]).toBe('10 BAG');
+    expect(cells[8]).toBe('1');
+    expect(cells[9]).toBe('37');
+    expect(cells[10]).toBe(formatAt('2026-11-23T01:00:00Z'));
     expect(
       screen.getByRole('columnheader', { name: t.list.columns.lastIssued }),
     ).toBeInTheDocument();

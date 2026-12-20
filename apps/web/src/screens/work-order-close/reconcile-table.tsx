@@ -11,11 +11,12 @@ import {
   lotsOfMaterial,
 } from './final-close-model';
 import { CutHint } from '../../patterns/cut-hint';
+import { ItemSpec } from '../../patterns/item-spec';
 import { LotReviewTable } from './lot-review-table';
 import type { WorkOrderFinalClosePreview, WorkOrderFinalClosePreviewMaterial } from './queries';
 
 const t = messages.workOrderClose.finalClose;
-const BASE_COLUMN_COUNT = 10;
+const BASE_COLUMN_COUNT = 11;
 
 const qty = (value: number | null): string => (value === null ? '—' : formatQtyNumber(value));
 
@@ -57,6 +58,7 @@ export const ReconcileTable = ({
             {showActions && <th scope="col">{t.lotColumns.actions}</th>}
             <th scope="col">{t.columns.itemCode}</th>
             <th scope="col">{t.columns.itemName}</th>
+            <th scope="col">{messages.common.itemSpec}</th>
             <th scope="col">{t.columns.unit}</th>
             <th scope="col" className="is-number">
               {t.columns.expected}
@@ -104,8 +106,11 @@ export const ReconcileTable = ({
                       {material.itemName}
                     </CutHint>
                   </td>
+                  <td className="work-order-final-close-name">
+                    <ItemSpec of={{ itemId: material.itemId }} />
+                  </td>
                   <td>{material.uomCode}</td>
-                  <td colSpan={columnCount - 3 - (showActions ? 1 : 0)} data-align="center">
+                  <td colSpan={columnCount - 4 - (showActions ? 1 : 0)} data-align="center">
                     <Chip variant="status" size="sm" status="idle">
                       {t.judgements.NOT_RECONCILED}
                     </Chip>
@@ -159,6 +164,9 @@ export const ReconcileTable = ({
                     <CutHint className="cut-hint-text" text={material.itemName}>
                       {material.itemName}
                     </CutHint>
+                  </td>
+                  <td className="work-order-final-close-name">
+                    <ItemSpec of={{ itemId: material.itemId }} />
                   </td>
                   <td>{material.uomCode}</td>
                   <td className="is-number" data-align="end">

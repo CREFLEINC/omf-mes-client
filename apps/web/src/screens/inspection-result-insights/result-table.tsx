@@ -1,6 +1,7 @@
 import { type Column, EmptyState, type SortState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { lookupDisplayLabelWithInactive, type LookupSource } from '../../patterns/lookup-display';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -95,6 +96,7 @@ export const ResultTable = ({
       width: '150px',
       render: (row) => itemPartsOf(row).name,
     },
+    itemSpecColumn((row) => ({ itemId: row.result.itemId })),
     {
       key: 'rejectedQty',
       header: t.columns.quantities,

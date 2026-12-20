@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 
 import { InfoLabel } from '../../patterns/info-tip';
 import { ItemSelect } from '../../patterns/item-select';
+import { ItemSpec } from '../../patterns/item-spec';
 import { useUomOptions } from '../../patterns/material-lot-batch';
 import { SaveErrorBanner } from '../../patterns/master';
 import { Select } from '../../patterns/select';
@@ -237,6 +238,10 @@ export const ItemDialog = ({
               <dd>{item.itemCode}</dd>
               <dt>{ti.itemName}</dt>
               <dd>{`${item.itemName} (${item.uomCode})`}</dd>
+              <dt>{messages.common.itemSpec}</dt>
+              <dd>
+                <ItemSpec of={{ itemId: item.itemId }} />
+              </dd>
             </dl>
           )}
           <div className="replenishment-item-form-pair">

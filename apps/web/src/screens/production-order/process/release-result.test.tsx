@@ -2,10 +2,12 @@ import { messages } from '@omf-mes/i18n';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { ReadinessBanner } from './release-result';
 import type { ReadinessNotice, ReadinessRow } from './release-step';
+
+vi.mock('../../../patterns/item-text');
 
 const tr = messages.erpWorkOrderFlow.process.release.productionWarehouse.readiness;
 

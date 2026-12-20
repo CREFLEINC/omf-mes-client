@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { PageNav } from '../work-order/page-nav';
@@ -15,6 +16,7 @@ export interface WorkOrderCloseCandidateRow {
   workOrderId: number;
   workOrderNo: string;
   plannedStartLabel: string;
+  itemId?: number;
   itemLabel: string | null;
   statusLabel: string;
   quantityLabel: string;
@@ -138,6 +140,7 @@ export const WorkOrderCloseCandidateListPane = ({
         );
       },
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'statusLabel',
       header: t.fields.status,

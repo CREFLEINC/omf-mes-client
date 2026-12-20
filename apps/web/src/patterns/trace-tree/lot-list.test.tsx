@@ -8,6 +8,8 @@ import { TraceLotList, type TraceLotListProps } from './lot-list';
 import type { ListEntry } from './lot-list-state';
 import type { TraceLotRow } from './types';
 
+vi.mock('../item-text');
+
 const t = messages.traceTree;
 const thisYear = new Date().getFullYear();
 

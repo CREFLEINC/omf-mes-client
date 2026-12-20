@@ -25,6 +25,7 @@ import { WHOLE_DAY, lineDayKey, useTakenLineSlots, type TakenLineShifts } from '
 import { firstShiftId, usePlanShifts, type PlanShift } from './plan-shifts';
 import { plantToday } from '../../../patterns/plant-time';
 import { shortenDatesIn } from '../../../patterns/date-display';
+import { ItemSpecSuffix } from '../../../patterns/item-spec';
 import { recommendedPlanDate } from './manual-plan-defaults';
 import { shiftPlanDate } from './plan-view-model';
 import { limitLabel, overLimits, segmentQuantity, shortageMessage } from './distribution-summary';
@@ -748,7 +749,12 @@ export const DistributionControls = ({
               <span>{singleOrder.orderNo ?? singleOrder.label}</span>
               <p className="dist-summary-item">
                 {singleOrder.itemCode && <span>{singleOrder.itemCode}</span>}
-                {singleOrder.itemName && <strong>{singleOrder.itemName}</strong>}
+                {singleOrder.itemName && (
+                  <strong>
+                    {singleOrder.itemName}
+                    <ItemSpecSuffix of={{ itemCode: singleOrder.itemCode }} />
+                  </strong>
+                )}
               </p>
             </div>
             <div className="dist-summary-figures">

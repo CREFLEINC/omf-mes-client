@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { messages } from '@omf-mes/i18n';
 import { useColumnWidths } from '../../../patterns/column-resize';
 import { useApiClient } from '../../../patterns/api-context';
+import { ItemSpec } from '../../../patterns/item-spec';
 import { runRequest } from '../../../patterns/request';
 import { useItemCodeNames, useProductionOrderItemNames } from '../item-lookups';
 import { useUomReferenceLookup } from '../reference-lookups';
@@ -312,12 +313,13 @@ export const BomTable = ({
       {rows.length ? (
         <Grid
           label={t.bomComposition}
-          storageName={withAvailability ? 'BOM 구성 가용 수량 v4' : 'BOM 구성 v3'}
+          storageName={withAvailability ? 'BOM 구성 가용 수량 v5' : 'BOM 구성 v4'}
           compact
           className="erp-wo-bom-table"
           columns={[
             t.itemCode,
             t.itemName,
+            messages.common.itemSpec,
             t.requiredQty,
             t.unit,
             ...(withAvailability
@@ -333,6 +335,7 @@ export const BomTable = ({
           widths={[
             96,
             180,
+            160,
             60,
             44,
             ...(withAvailability ? [84, 84, 84, 64] : []),
@@ -354,6 +357,9 @@ export const BomTable = ({
                 </td>
                 <td className="fixed-name">
                   {item?.itemName ?? itemFallback(row.componentItemId)}
+                </td>
+                <td>
+                  <ItemSpec of={{ itemId: row.componentItemId }} />
                 </td>
                 <td className="numeric" data-align="end">
                   {row.requiredQty}

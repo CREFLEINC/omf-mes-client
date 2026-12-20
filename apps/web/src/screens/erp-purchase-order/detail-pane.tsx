@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 
 import { useClientPage, type TabPageSize } from '../../patterns/client-page';
 import { CutHint } from '../../patterns/cut-hint';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -144,6 +145,7 @@ export const ErpPurchaseOrderDetailPane = ({
       width: '160px',
       render: (row) => oneLine(splitCodeName(itemNameOf(row.itemId)).name),
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'orderedQty',
       header: t.fields.orderedQty,

@@ -10,6 +10,8 @@ import type { BalanceView } from './types';
 import type { ReferenceSource } from './lookups';
 import { VIEW_AXES, type ViewAxis } from './view-axis';
 
+vi.mock('../../patterns/item-text');
+
 const t = messages.stockStatus;
 
 const WIDE_TABLE_MIN_PX = 928;
@@ -94,10 +96,10 @@ const sortedHeaderNames = (): string[] =>
 const SELECTION = { selectedLotId: null, onToggleSelect: (): void => undefined };
 
 describe('buildBalanceColumns — 보기마다의 열 구성', () => {
-  it('품목별은 열 열, 위치별은 열한 열, LOT별은 열두 열이다', () => {
-    expect(buildBalanceColumns({ view: 'item', ...LOOKUPS, ...SELECTION })).toHaveLength(10);
-    expect(buildBalanceColumns({ view: 'location', ...LOOKUPS, ...SELECTION })).toHaveLength(11);
-    expect(buildBalanceColumns({ view: 'lot', ...LOOKUPS, ...SELECTION })).toHaveLength(12);
+  it('품목별은 열한 열, 위치별은 열두 열, LOT별은 열세 열이다', () => {
+    expect(buildBalanceColumns({ view: 'item', ...LOOKUPS, ...SELECTION })).toHaveLength(11);
+    expect(buildBalanceColumns({ view: 'location', ...LOOKUPS, ...SELECTION })).toHaveLength(12);
+    expect(buildBalanceColumns({ view: 'lot', ...LOOKUPS, ...SELECTION })).toHaveLength(13);
   });
 
   it('모든 열이 폭을 지정한다 — 미지정 열은 잔여분을 받아 선언과 실렌더가 어긋난다', () => {
@@ -376,7 +378,7 @@ describe('BalanceTable — null이 뜻을 갖는 자리', () => {
 
     expect(within(table()).getByText('SAMPLE_OWN_A')).toBeInTheDocument();
     expect(within(table()).queryByText(t.values.ownedBySelf)).not.toBeInTheDocument();
-    expect(within(table()).queryByText(t.values.empty)).not.toBeInTheDocument();
+    expect(within(table()).getAllByText(t.values.empty)).toHaveLength(1);
   });
 
   it('소유처가 있는 줄은 거래처 이름으로 보인다', () => {

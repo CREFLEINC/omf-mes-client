@@ -2,6 +2,7 @@ import { Checkbox, type Column, EmptyState, SkeletonText, Table } from '@crefle/
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { lookupDisplayLabel, type LookupSource } from '../../patterns/lookup-display';
 import { splitCodeName } from '../../patterns/split-code-name';
 import type { ItemNameLookup } from './lookups';
@@ -77,6 +78,7 @@ export const TargetList = ({
       header: t.targets.fields.itemName,
       render: (row) => itemCodeNameOf(row).name,
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'qty',
       header: t.targets.fields.qty,

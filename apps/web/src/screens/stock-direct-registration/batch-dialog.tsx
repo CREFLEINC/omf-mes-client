@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
 import { InfoFacts } from '../../patterns/info-facts';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { formatQty } from '../../patterns/package-qty';
 import { PageNav } from '../../patterns/page-nav';
@@ -70,6 +71,7 @@ export const BatchDialog = ({
     { key: 'registrationNo', header: t.columns.registrationNo, width: '150px' },
     { key: 'itemCode', header: t.columns.itemCode, width: '130px' },
     { key: 'itemName', header: t.columns.itemName, width: '180px' },
+    itemSpecColumn((row) => ({ itemCode: row.itemCode })),
     {
       key: 'quantity',
       header: t.columns.quantity,

@@ -16,6 +16,7 @@ import { useId, useMemo, useState } from 'react';
 
 import { itemOptionLabel } from '../../patterns/item-select';
 import { InfoTip } from '../../patterns/info-tip';
+import { ItemSpec } from '../../patterns/item-spec';
 import { SaveErrorBanner } from '../../patterns/master';
 import { PackageFitItems } from '../../patterns/package-fit-tip';
 import { plantToday } from '../../patterns/plant-time';
@@ -370,6 +371,7 @@ export const RequestForm = ({
                       {' *'}
                     </span>
                   </th>
+                  <th scope="col">{messages.common.itemSpec}</th>
                   <th scope="col">
                     {tr.columns.source}
                     <span className="required-mark" aria-hidden="true">
@@ -424,6 +426,11 @@ export const RequestForm = ({
                           options={itemOptions}
                           onChange={(value) => pickItem(line.key, value)}
                         />
+                      </td>
+                      <td>
+                        {line.itemId === '' ? null : (
+                          <ItemSpec of={{ itemId: Number(line.itemId) }} />
+                        )}
                       </td>
                       <td
                         className={`replenishment-source-cell${line.source === '' ? ' replenishment-required-empty' : ''}`}
@@ -480,7 +487,7 @@ export const RequestForm = ({
                     </tr>
                     {qtyError === null && check.cap?.tone === 'warning' && (
                       <tr className="replenishment-cap-row">
-                        <td colSpan={2} />
+                        <td colSpan={3} />
                         <td colSpan={5}>
                           <span className={`replenishment-cap is-${check.cap.tone}`}>
                             {check.cap.text}

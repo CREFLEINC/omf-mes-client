@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { CutHint } from '../../patterns/cut-hint';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
 import { splitCodeName } from '../../patterns/split-code-name';
@@ -80,6 +81,7 @@ export const TargetList = ({
       header: t.fields.itemName,
       render: (row) => oneLine(splitCodeName(row.itemText, dash).name),
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'lotNo',
       header: t.fields.lotNo,

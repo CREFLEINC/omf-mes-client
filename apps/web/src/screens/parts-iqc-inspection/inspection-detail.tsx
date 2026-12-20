@@ -33,6 +33,7 @@ import { FitLine } from '../../patterns/fit-line';
 import { InfoTip } from '../../patterns/info-tip';
 import { formatQty } from '../../patterns/package-qty';
 import { InspectionGuideNotice } from '../../patterns/inspection-guide';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { SaveErrorBanner } from '../../patterns/master';
 import { FieldLabel } from '../iqc-inspection/field-label';
 import {
@@ -955,6 +956,7 @@ const InspectionForm = (props: FormProps) => {
       size: 'wide',
       value: <FitLine text={props.itemParts?.name ?? '-'} />,
     },
+    itemSpecCell({ itemCode: props.itemParts?.code }),
     {
       key: 'plan',
       label: t.target.plan,

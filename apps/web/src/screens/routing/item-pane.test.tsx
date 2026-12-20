@@ -98,9 +98,9 @@ describe('ItemPane', () => {
       Array.from(
         screen.getByRole('button', { name: code }).closest('tr')?.querySelectorAll('td') ?? [],
       ).map((cell) => cell.textContent);
-    expect(cells('ITM-001').slice(2)).toEqual(['Rev 3', '작성중', '3', 'Rev 2']);
-    expect(cells('ITM-002').slice(2)).toEqual(['—', '미등록', '0', '—']);
-    expect(cells('ITM-003').slice(2)).toEqual(['', '', '', '']);
+    expect(cells('ITM-001').slice(3)).toEqual(['Rev 3', '작성중', '3', 'Rev 2']);
+    expect(cells('ITM-002').slice(3)).toEqual(['—', '미등록', '0', '—']);
+    expect(cells('ITM-003').slice(3)).toEqual(['', '', '', '']);
   });
 
   it('품목 코드를 누르면 선택을 알린다', async () => {

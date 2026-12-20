@@ -10,6 +10,7 @@ import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useEffect, useId, useState } from 'react';
 
 import { hasChangedFilters } from '../../patterns/filter-more';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { OneLine } from '../../patterns/po-board';
 import { Select } from '../../patterns/select';
@@ -182,6 +183,7 @@ export const ItemListPane = ({
         </UsageName>
       ),
     },
+    itemSpecColumn((row) => ({ itemSpec: row.erpSpec })),
     {
       key: 'itemTypeCode',
       header: t.origin.fields.itemType,

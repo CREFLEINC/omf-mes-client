@@ -10230,6 +10230,14 @@ button.work-order-progress-tl-seg[aria-current='true'] {
   min-width: 58rem;
 }
 
+.wide-table.gr-line-pick-table table {
+  min-width: 80.5rem;
+}
+
+.wide-table.disposal-issue-line-table table {
+  min-width: 69.25rem;
+}
+
 .wide-table th {
   white-space: nowrap;
 }
@@ -33723,10 +33731,10 @@ body:has(
   width: 22%;
 }
 .erp-wo-plain-materials.erp-wo-split-item th:nth-child(2) {
-  width: 28%;
+  width: 26%;
 }
 .erp-wo-plain-materials.erp-wo-split-item th:nth-child(3) {
-  width: 27%;
+  width: 22%;
 }
 .erp-wo-origin-summary + .erp-wo-revision-table.erp-wo-split-item th:first-child {
   width: 18%;
@@ -43705,7 +43713,7 @@ form.form-actions:has(> .scan-keyboard-warning) {
   vertical-align: middle;
 }
 
-.material-issue-request-conflict td:nth-child(n + 4):nth-child(-n + 6) {
+.material-issue-request-conflict td:nth-child(n + 5):nth-child(-n + 7) {
   text-align: end;
   white-space: nowrap;
 }
@@ -45408,27 +45416,31 @@ dialog [class*='_inputWrap_']:not(.pop-ui *):focus-within {
 }
 
 .replenishment-request-lines th:nth-child(1) {
-  width: 24%;
+  width: 21%;
 }
 
 .replenishment-request-lines th:nth-child(2) {
-  width: 17%;
+  width: 13%;
 }
 
 .replenishment-request-lines th:nth-child(3) {
-  width: 20%;
+  width: 15%;
 }
 
 .replenishment-request-lines th:nth-child(4) {
-  width: 7%;
+  width: 17%;
 }
 
-.replenishment-request-lines th:nth-child(5),
-.replenishment-request-lines th:nth-child(6) {
-  width: 9.5%;
+.replenishment-request-lines th:nth-child(5) {
+  width: 6%;
 }
 
+.replenishment-request-lines th:nth-child(6),
 .replenishment-request-lines th:nth-child(7) {
+  width: 8.5%;
+}
+
+.replenishment-request-lines th:nth-child(8) {
   width: 3rem;
 }
 
@@ -45722,7 +45734,7 @@ tr.row-drag-drop-after > td {
 }
 
 .replenishment-auto-detail .replenishment-items-table {
-  min-width: 65rem;
+  min-width: 74rem;
 }
 
 .replenishment-auto-detail .replenishment-items-table :is(th, td) {

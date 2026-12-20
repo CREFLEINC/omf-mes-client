@@ -27,6 +27,7 @@ import { useUomCodeOf, withUom } from './uoms';
 import { useLotStatusList, useLotStatusSummary } from './queries';
 import { useItemNameSources } from './reference-options';
 import { lotStatusRowKey, type LotStatusRow } from './types';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { PageNav } from '../../patterns/page-nav';
 import { PaneListHead, type PaneCollapse } from '../../patterns/po-board';
@@ -146,6 +147,7 @@ export const CurrentResults = ({
       width: '200px',
       render: (row) => <OneLine text={itemNameText(row.itemId)} />,
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'lotStatusCode',
       header: t.current.columns.status,

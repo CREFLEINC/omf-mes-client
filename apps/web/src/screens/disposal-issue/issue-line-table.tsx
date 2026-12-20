@@ -1,6 +1,7 @@
 import { Button, type Column, EmptyState, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { isLinePosted } from './approval-progress';
 import {
@@ -15,7 +16,7 @@ import type { IssueLineView } from './types';
 
 const t = messages.disposalIssue;
 
-export const ISSUE_LINE_TABLE_MIN_WIDTH_PX = 928;
+export const ISSUE_LINE_TABLE_MIN_WIDTH_PX = 1108;
 
 export interface IssueLineColumnsInput {
   itemNames: ItemNameLookup;
@@ -47,6 +48,7 @@ export const buildIssueLineColumns = ({
     header: t.issueLineTable.itemName,
     render: (row) => itemCodeNameOf(itemNames, row.itemId).name,
   },
+  itemSpecColumn((row) => ({ itemId: row.itemId })),
   {
     key: 'lot',
     header: t.issueLineTable.lot,
@@ -102,7 +104,7 @@ export const IssueLineTable = ({
 
   return (
     <>
-      <div className="wide-table">
+      <div className="wide-table disposal-issue-line-table">
         <Table
           density="compact"
           columns={columns}

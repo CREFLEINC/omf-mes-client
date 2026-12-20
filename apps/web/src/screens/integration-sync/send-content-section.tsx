@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { useClientPage } from '../../patterns/client-page';
 import { CutHint } from '../../patterns/cut-hint';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+import { itemSpecCell, itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { PageNav } from '../../patterns/page-nav';
@@ -32,6 +33,7 @@ const cellsOf = (content: SendContent, kind: SendContentKind): DetailHeadCell[] 
       ? [
           { key: 'itemCode', label: t.fields.itemCode, value: orEmpty(content.itemCode) },
           { key: 'itemName', label: t.fields.itemName, value: orEmpty(content.itemName) },
+          itemSpecCell({ itemCode: content.itemCode }),
           { key: 'goodQty', label: t.fields.goodQty, value: quantityOrEmpty(content.goodQty) },
           {
             key: 'defectQty',
@@ -87,6 +89,7 @@ const LINE_COLUMNS: Column<SendContentLine>[] = [
       );
     },
   },
+  itemSpecColumn((row) => ({ itemCode: row.itemCode })),
   {
     key: 'qty',
     header: t.lines.qty,

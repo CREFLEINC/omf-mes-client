@@ -18,6 +18,7 @@ import {
 } from '../../patterns/fit-placeholder-width';
 import { BoardFrame } from '../../patterns/board-frame';
 import { CutHint } from '../../patterns/cut-hint';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
 import { LoadErrorAlert } from '../../patterns/load-error-banner';
@@ -203,6 +204,7 @@ export const MaterialLotIssueScreen = () => {
       header: tl.columns.item,
       render: (pair) => cut(pair.item.name),
     },
+    itemSpecColumn((row) => ({ itemCode: row.item.code })),
     {
       key: 'uomCode',
       header: tl.columns.baseUom,

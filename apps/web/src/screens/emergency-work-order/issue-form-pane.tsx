@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useId, useState } from 'react';
 
 import { DatePicker } from '../../patterns/date-picker';
+import { ItemSpec } from '../../patterns/item-spec';
 import type { IssueFormErrors, IssueFormValue } from './issue-form';
 import type { SelectedItem } from './types';
 
@@ -75,6 +76,12 @@ export const IssueFormPane = ({
         >
           <span className="field-label">{t.itemName}</span>
           <strong>{item === null ? '—' : item.itemName}</strong>
+        </div>
+        <div className="field-cell emergency-work-order-form-item" data-empty={item === null}>
+          <span className="field-label">{messages.common.itemSpec}</span>
+          <strong>
+            <ItemSpec of={{ itemId: item?.itemId }} />
+          </strong>
         </div>
 
         <TextField

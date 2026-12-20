@@ -8,6 +8,8 @@ import { ItemFilterBar, ItemListPane } from './item-list-pane';
 import { toPageView } from './pagination';
 import type { ItemFilters } from './types';
 
+vi.mock('../../patterns/item-text');
+
 const pageView = (page = 1, total = itemFixtures.length, shown = itemFixtures.length) =>
   toPageView({ page, size: 50, total }, shown);
 
@@ -54,7 +56,7 @@ describe('ItemListPane — 목록', () => {
     const headers = screen
       .getAllByRole('columnheader')
       .map((cell) => cell.textContent?.replace(/drag_indicator$/, ''));
-    expect(headers).toEqual(['품목코드', '품목명', '품목유형', 'IQC 대상']);
+    expect(headers).toEqual(['품목코드', '품목명', '규격', '품목유형', 'IQC 대상']);
   });
 
   it('IQC 대상 여부를 Y / N 으로 낸다', () => {

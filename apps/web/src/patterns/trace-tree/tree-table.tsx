@@ -1,6 +1,7 @@
 import { AlertBanner, Button, Chip, Icon, type Column } from '@crefle/web-ui';
 import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useId, type CSSProperties } from 'react';
+import { itemSpecColumn } from '../item-spec';
 
 import { useFitFont } from '../fit-line';
 import { ListTable } from '../list-table';
@@ -415,6 +416,11 @@ export const TraceTreeTable = ({
       width: '260px',
       render: (row) => nodeText(row, (line) => line.node?.item?.name ?? ''),
     },
+    itemSpecColumn((row) =>
+      row.type === 'node' && row.line.node?.item != null
+        ? { itemCode: row.line.node.item.code }
+        : null,
+    ),
     {
       key: 'partner',
       header: t.columns.partner,

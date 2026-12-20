@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router';
 import { CutHint } from '../../patterns/cut-hint';
 import { InfoTip } from '../../patterns/info-tip';
 import { InfoFacts, InfoTable } from '../../patterns/info-facts';
+import { ItemSpec, itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { masterName } from '../../patterns/master-name';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -110,14 +111,14 @@ const FactsBox = ({
   facts,
   even = false,
 }: {
-  facts: readonly (readonly [string, string])[];
+  facts: readonly (readonly [string, ReactNode])[];
   even?: boolean;
 }) => (
   <dl className={even ? 'inspection-sheet-grid is-even' : 'inspection-sheet-grid'}>
     {facts.map(([label, value]) => (
       <div key={label}>
         <dt className="field-label">{label}</dt>
-        <dd title={value}>{value}</dd>
+        <dd title={typeof value === 'string' ? value : undefined}>{value}</dd>
       </div>
     ))}
   </dl>
@@ -268,6 +269,7 @@ export const SheetDetail = ({
       header: d.fourMColumns.itemName,
       render: (change) => oneLine(change.itemName),
     },
+    itemSpecColumn((row) => ({ itemCode: row.itemCode })),
     {
       key: 'lot',
       header: d.fourMColumns.lot,
@@ -369,6 +371,7 @@ export const SheetDetail = ({
               [d.serialNo, sheet.serialNo],
               [d.modelCode, sheet.itemCode],
               [d.modelName, sheet.itemName],
+              [messages.common.itemSpec, <ItemSpec of={{ itemCode: sheet.itemCode }} />],
               [d.lot, sheet.lotNo],
               [d.workOrder, sheet.workOrderNo ?? d.none],
               [

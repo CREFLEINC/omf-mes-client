@@ -13,6 +13,7 @@ import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { ItemSpecEntry } from '../../patterns/item-spec';
 import { ListEmpty } from '../../patterns/list-empty';
 import { SaveErrorBanner } from '../../patterns/master';
 import {
@@ -338,6 +339,11 @@ export const DetailPane = ({
             <dt>{tl.columns.item}</dt>
             <dd>{group.itemName}</dd>
           </div>
+          <ItemSpecEntry
+            of={{ itemCode: group.itemCode }}
+            data-wide
+            className="inbound-head-full"
+          />
           <div className="inbound-head-row">
             <dt>{td.packageUnit}</dt>
             <dd>{pair === null ? '—' : <PairDefaultsText pair={pair} withPackageQty />}</dd>

@@ -42,7 +42,6 @@ const toTableSort = (sort: SortState): TableSortState => ({
 });
 
 const COMPACT_HIDDEN = new Set([
-  'itemSpec',
   'process',
   'shift',
   'goodQty',
@@ -115,6 +114,11 @@ export const WorkOrderTable = ({
       header: t.columns.itemCode,
       width: '140px',
       render: (row) => splitCodeName(itemLabel(row.itemIdText), t.blank).code,
+    },
+    {
+      key: 'itemName',
+      header: t.columns.itemName,
+      render: (row) => <FitLine text={splitCodeName(itemLabel(row.itemIdText), t.blank).name} />,
     },
     {
       key: 'itemSpec',

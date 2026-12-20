@@ -2,6 +2,7 @@ import { Button, type Column, EmptyState, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import type { TransactionLineView } from './types';
@@ -75,6 +76,7 @@ export const buildLineColumns = ({
       width: WIDTH.itemName,
       render: (line) => itemCodeNameOf(line).name,
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'lot',
       header: t.history.lines.lot,

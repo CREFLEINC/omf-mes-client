@@ -1863,7 +1863,7 @@ describe('RoutingScreen — 공정 선후행 설정', () => {
 
     const dialog = await openDependencies(user);
     expect(within(dialog).getByText('공정 연결 (Rev 3)')).toBeInTheDocument();
-    expect(within(dialog).getByText('품목코드 ITM-001')).toBeInTheDocument();
+    expect(within(dialog).getByText(/^품목코드 ITM-001/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: '연결 추가' }));
 
     expect(within(dialog).getByText('선행 공정과 후행 공정을 선택해 주세요.')).toBeInTheDocument();

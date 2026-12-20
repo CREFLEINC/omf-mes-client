@@ -2,6 +2,7 @@ import { Chip, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { lotOverviewOf } from './shipment-oqc';
 import { OverviewChip } from './shipment-oqc-parts';
@@ -56,6 +57,7 @@ const columnsOf = (
       );
     },
   },
+  itemSpecColumn((row) => ({ itemId: row.itemId })),
   {
     key: 'inspectionRequestNo',
     header: t.columns.inspectionRequestNo,

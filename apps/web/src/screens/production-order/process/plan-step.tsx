@@ -52,6 +52,7 @@ import { PlanSlotEditor, type PlanSlot } from './plan-slot-editor';
 import type { LineScope } from './process-lines';
 import { WHOLE_DAY, lineDayKey, lineShiftTakenBy, useTakenLineSlots } from './line-day-plans';
 import { formatShortDate } from '../../../patterns/date-display';
+import { ItemSpec, ItemSpecEntry } from '../../../patterns/item-spec';
 import { firstShiftId, shiftHoursText, shiftOptionsKeeping, usePlanShifts } from './plan-shifts';
 import {
   isRestDay,
@@ -161,7 +162,7 @@ const PlanFactsTable = ({
   rows,
 }: {
   label: string;
-  rows: readonly (readonly [string, string])[];
+  rows: readonly (readonly [string, ReactNode])[];
 }) => (
   <table className="erp-wo-plan-facts-table" aria-label={label}>
     <tbody>
@@ -1090,6 +1091,7 @@ export const PlanStep = ({
                     <dt>{c.itemName}</dt>
                     <dd>{boardItem.name}</dd>
                   </div>
+                  <ItemSpecEntry of={{ itemCode: boardItem.code }} />
                 </dl>
               )}
               {weekShiftHours && <span className="erp-wo-week-shifts">{weekShiftHours}</span>}
@@ -1153,6 +1155,7 @@ export const PlanStep = ({
                           <dt>{c.itemName}</dt>
                           <dd>{group.itemName}</dd>
                         </div>
+                        <ItemSpecEntry of={{ itemCode: group.itemCode }} />
                       </dl>
                       {group.summary}
                       {expanded && (
@@ -1531,6 +1534,7 @@ export const PlanStep = ({
                   [c.erpWo, contextPlan.orderNo],
                   [c.itemCode, contextPlan.itemCode],
                   [c.itemName, contextPlan.itemName],
+                  [messages.common.itemSpec, <ItemSpec of={{ itemCode: contextPlan.itemCode }} />],
                   [t.columns.planDate, formatShortDate(contextPlan.planDate)],
                   [
                     t.columns.line,
@@ -1560,11 +1564,17 @@ export const PlanStep = ({
                 orderContextOf(selected)
               ) : rowIdentityOf ? (
                 <dl className="erp-wo-context-plan-facts">
-                  {[
-                    [c.erpWo, rowIdentityOf(selected).orderNo],
-                    [c.itemCode, rowIdentityOf(selected).itemCode],
-                    [c.itemName, rowIdentityOf(selected).itemName],
-                  ].map(([label, value]) => (
+                  {(
+                    [
+                      [c.erpWo, rowIdentityOf(selected).orderNo],
+                      [c.itemCode, rowIdentityOf(selected).itemCode],
+                      [c.itemName, rowIdentityOf(selected).itemName],
+                      [
+                        messages.common.itemSpec,
+                        <ItemSpec of={{ itemCode: rowIdentityOf(selected).itemCode }} />,
+                      ],
+                    ] as [string, ReactNode][]
+                  ).map(([label, value]) => (
                     <div key={label}>
                       <dt>{label}</dt>
                       <dd>{value}</dd>

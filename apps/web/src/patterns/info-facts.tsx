@@ -1,6 +1,7 @@
 import type { Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
+import { ItemSpecSuffix } from './item-spec';
 
 import { ListEmpty } from './list-empty';
 import { ListTable } from './list-table';
@@ -26,7 +27,10 @@ export const InfoCodeName = ({ code, name }: { code: string; name?: string | nul
   <>
     {code}
     {name !== undefined && name !== null && name !== '' && (
-      <span className="parts-iqc-fact-sub">{name}</span>
+      <span className="parts-iqc-fact-sub">
+        {name}
+        <ItemSpecSuffix of={{ itemCode: code }} />
+      </span>
     )}
   </>
 );

@@ -13,6 +13,8 @@ import {
 } from './transaction-line-table';
 import type { TransactionLineView } from './types';
 
+vi.mock('../../patterns/item-text');
+
 const t = messages.stockStatus;
 
 const WIDE_TABLE_MIN_PX = 928;
@@ -88,6 +90,7 @@ describe('TransactionLineTable — 열 구성', () => {
     expect(headerNames()).toEqual([
       t.history.lines.itemCode,
       t.history.lines.itemName,
+      messages.common.itemSpec,
       t.history.lines.lot,
       t.history.lines.qty,
       t.history.lines.uom,
@@ -130,7 +133,7 @@ describe('TransactionLineTable — 값 표기', () => {
     const receipt = rowCells(0);
 
     expect(receipt).toContain('SAMPLE-WH-01 · 합성 자재창고 가');
-    expect(receipt.filter((cell) => cell === t.values.empty)).toHaveLength(2);
+    expect(receipt.filter((cell) => cell === t.values.empty)).toHaveLength(3);
   });
 
   it('LOT이 없는 라인은 「(LOT 무관)」이고 「알 수 없음」이 아니다', () => {

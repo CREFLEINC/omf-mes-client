@@ -16,6 +16,7 @@ import { useItemNameSources } from './reference-options';
 import { useUomCodeOf, withUom } from './uoms';
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { InfoTip } from '../../patterns/info-tip';
+import { ItemSpec } from '../../patterns/item-spec';
 import { locationOptionLabel } from '../../patterns/location-label';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { splitCodeName } from '../../patterns/split-code-name';
@@ -199,6 +200,7 @@ export const LotDetailPane = ({
               ],
               ['short', t.detail.fields.itemCode, itemParts.code],
               ['wide', t.detail.fields.itemName, itemParts.name],
+              ['wide', messages.common.itemSpec, <ItemSpec of={{ itemId: detail.data.itemId }} />],
               [
                 'short',
                 t.detail.fields.status,

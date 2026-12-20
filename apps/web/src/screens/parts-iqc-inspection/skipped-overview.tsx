@@ -3,6 +3,7 @@ import { Icon } from '@crefle/web-ui';
 import type { ReactNode } from 'react';
 
 import { DetailHead } from '../../patterns/detail-head';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { useInspectionPlan, usePlanVersion } from './queries';
 
 const t = messages.partsIqcInspection;
@@ -63,6 +64,7 @@ const SkippedCards = (props: SkippedOverviewProps) => (
         value: props.itemParts?.name ?? '-',
         size: 'wide',
       },
+      itemSpecCell({ itemCode: props.itemParts?.code }),
       { key: 'lotNo', label: t.lot.lotNo, value: props.lotNo, size: 'row' },
       { key: 'requestNo', label: t.skipped.requestNo, value: props.requestNo },
       ...props.lotFacts.map((fact) => ({ key: fact.key, label: fact.label, value: fact.value })),

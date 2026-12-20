@@ -128,14 +128,14 @@ describe('WorkOrderTable', () => {
   });
 
   describe('모델명', () => {
-    it('품목명 자리에 ERP 규격을 보인다', () => {
+    it('품목명 바로 뒤에 ERP 규격을 보인다', () => {
       const { region } = renderTable({
         itemSpec: (id) => (id === '5001' ? 'TA5610 EU,BLACK' : null),
       });
       const headers = within(region).getAllByRole('columnheader').map(headerText);
 
-      expect(headers).not.toContain(t.columns.itemName);
-      expect(headers[headers.indexOf(t.columns.itemCode) + 1]).toBe(t.columns.itemSpec);
+      expect(headers[headers.indexOf(t.columns.itemCode) + 1]).toBe(t.columns.itemName);
+      expect(headers[headers.indexOf(t.columns.itemCode) + 2]).toBe(t.columns.itemSpec);
       expect(within(region).getByText('TA5610 EU,BLACK')).toBeInTheDocument();
     });
 

@@ -23,6 +23,7 @@ import {
   useFilterMore,
   type HiddenFilterChip,
 } from '../../patterns/filter-more';
+import { itemSpecColumn } from '../../patterns/item-spec';
 import {
   PaneListHead,
   PaneSplitter,
@@ -331,6 +332,7 @@ export const SuspiciousMaterialCandidatePane = ({
       width: '200px',
       render: (row) => <OneLine text={itemParts(row.itemId).name} />,
     },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     {
       key: 'location',
       header: t.fields.location,

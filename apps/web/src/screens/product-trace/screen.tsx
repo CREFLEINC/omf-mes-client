@@ -1,6 +1,7 @@
 import { Chip, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
+import { itemSpecCell, itemSpecColumn } from '../../patterns/item-spec';
 import { TraceText, iqcTone, shortDateTime } from '../../patterns/trace-tree/cells';
 import { TraceEndTable } from '../../patterns/trace-tree/end-table';
 import { hasNotFinalized } from '../../patterns/trace-tree/graph-rows';
@@ -38,6 +39,7 @@ const Summary = ({ tree, names, entry, stageOf }: TraceDetailContext) => {
             value: lotNode.item.name,
             size: 'wide' as const,
           },
+          itemSpecCell({ itemCode: lotNode.item.code }),
         ]),
     ...(lotNode.qty === undefined
       ? []
@@ -114,6 +116,7 @@ const columns = (iqcName: (code: string) => string): Column<BackwardEndRow>[] =>
       width: '260px',
       render: (row) => <TraceText text={row.item.name} />,
     },
+    itemSpecColumn((row) => ({ itemCode: row.item.code })),
     {
       key: 'supplier',
       header: c.supplier,

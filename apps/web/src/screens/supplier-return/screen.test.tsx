@@ -2415,7 +2415,7 @@ describe('SupplierReturnScreen — 처리 성공', () => {
     expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(4);
 
     for (const path of ITEM_PATHS) {
-      expect(requestsTo(requests, path)).toHaveLength(1);
+      expect(requestsTo(requests, path)).toHaveLength(2);
     }
     expect(requestsTo(requests, UOMS_PATH)).toHaveLength(1);
     expect(requestsTo(requests, LOCATIONS_PATH)).toHaveLength(1);

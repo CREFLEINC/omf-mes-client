@@ -12,6 +12,8 @@ import {
   type ProgressTableProps,
 } from './progress-table';
 
+vi.mock('../../patterns/item-text');
+
 const t = messages.documentProgress;
 
 const baseProps = (overrides: Partial<ProgressTableProps> = {}): ProgressTableProps => ({
@@ -36,10 +38,11 @@ const renderTable = (overrides: Partial<ProgressTableProps> = {}) => {
   return { ...props, ...result, user: userEvent.setup() };
 };
 
-const PLANNED_QTY_CELL = 4;
-const PROCESSED_QTY_CELL = 5;
-const REMAINING_QTY_CELL = 6;
-const SUCCESSOR_COUNT_CELL = 7;
+const SUB_TYPE_CELL = 4;
+const PLANNED_QTY_CELL = 6;
+const PROCESSED_QTY_CELL = 7;
+const REMAINING_QTY_CELL = 8;
+const SUCCESSOR_COUNT_CELL = 9;
 
 const rowOf = (documentNo: string): HTMLElement =>
   screen
@@ -55,10 +58,12 @@ describe('buildProgressColumns — 열 구성과 폭 예산', () => {
     subTypeName: (code) => code,
   });
 
-  it('아홉 열이고 문서번호 · 유형 · 선택 열이 없다', () => {
+  it('열한 열이고 문서번호 · 유형 · 선택 열이 없다', () => {
     expect(columns.map((column) => column.key)).toEqual([
       'documentDate',
       'itemCode',
+      'itemName',
+      'itemSpec',
       'documentSubTypeCode',
       'statusCode',
       'plannedQty',
@@ -142,7 +147,7 @@ describe('ProgressTable — 행 그리기', () => {
   it('세부구분이 없으면 값 없음 표식을 낸다', () => {
     renderTable({ rows: [documentProgress({ documentSubTypeCode: null })] });
 
-    expect(within(rowOf('SYN-GR-2026-0001')).getByText(t.values.empty)).toBeInTheDocument();
+    expect(cellTextsOf('SYN-GR-2026-0001')[SUB_TYPE_CELL]).toBe(t.values.empty);
   });
 });
 
@@ -169,7 +174,7 @@ describe('ProgressTable — 품목코드 열', () => {
 });
 
 describe('ProgressTable — 취소 가능 열', () => {
-  const CANCEL_CELL = 8;
+  const CANCEL_CELL = 10;
 
   it('취소할 수 있으면 Y 다', () => {
     renderTable({ rows: [documentProgress({ cancellable: true })] });

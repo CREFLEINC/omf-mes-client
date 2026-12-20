@@ -7,6 +7,8 @@ import { DetailPane } from './detail-pane';
 import { documentProgress, documentProgressDetail } from './fixtures';
 import { SCREEN_ROUTES, type ScreenRouteTable } from './screen-routes';
 
+vi.mock('../../patterns/item-text');
+
 const t = messages.documentProgress;
 
 const filledRoutes: ScreenRouteTable = { 'SYN-SCREEN-01': '/logistics/synthetic-document' };
@@ -182,6 +184,7 @@ describe('DetailPane — 품목', () => {
     expect([...rows[1]!.querySelectorAll('td')].map((cell) => cell.textContent)).toEqual([
       'SYN-ITEM-002',
       '합성 품목 B',
+      '—',
       '200',
       '150',
       'KG',

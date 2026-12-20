@@ -15,6 +15,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
+import { ItemNameSuffix, ItemSpecSuffix } from '../../patterns/item-spec';
 import { SaveErrorBanner, useMasterWrite } from '../../patterns/master';
 import { Select } from '../../patterns/select';
 import {
@@ -363,7 +364,11 @@ export const DependencyDialog = ({
           )
         }
       >
-        <p className="routing-dependency-subtitle">{td.itemCode(itemCode)}</p>
+        <p className="routing-dependency-subtitle">
+          {td.itemCode(itemCode)}
+          <ItemNameSuffix of={{ itemCode }} />
+          <ItemSpecSuffix of={{ itemCode }} />
+        </p>
 
         {isStateLocked ? (
           <div className="banner-slot">

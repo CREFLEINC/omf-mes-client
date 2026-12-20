@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 
 import type { DetailHeadCell } from '../../patterns/detail-head';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { lookupDisplayLabel } from '../../patterns/lookup-display';
 import { OneLine } from '../../patterns/po-board';
 import { splitCodeName } from '../../patterns/split-code-name';
@@ -27,6 +28,7 @@ export const targetCells = (row: TargetRow, uoms: RequestLookup): DetailHeadCell
       value: <OneLine text={item.name} />,
       size: 'wide',
     },
+    itemSpecCell({ itemId: row.itemId }),
     { key: 'source', label: t.fields.sourceCode, value: sourceCodeLabel(row.sourceCode) },
   ];
 

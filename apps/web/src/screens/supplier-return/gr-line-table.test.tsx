@@ -14,8 +14,12 @@ import {
   ON_HAND_9601,
   uomFixtures,
 } from './fixtures';
-import { TABLE_MIN_WIDTH_PX } from './gr-table';
-import { buildGrLineColumns, GrLineTable, type GrLineTableProps } from './gr-line-table';
+import {
+  buildGrLineColumns,
+  LINE_TABLE_MIN_WIDTH_PX,
+  GrLineTable,
+  type GrLineTableProps,
+} from './gr-line-table';
 import { EMPTY_LINE_DRAFT, setDraftQty, toggleLineSelection, type LineDraft } from './line-draft';
 import type {
   ItemNameLookup,
@@ -26,6 +30,8 @@ import type {
 import type { BalanceSource, ItemBalance } from './on-hand';
 import { describeReturnSelection, toReturnLineRows, type ReturnLineRow } from './return-selection';
 import { toBalanceView } from './types';
+
+vi.mock('../../patterns/item-text');
 
 const t = messages.supplierReturn;
 
@@ -180,14 +186,16 @@ describe('buildGrLineColumns — 열 폭 예산', () => {
       0,
     );
 
-    expect(fixed).toBe(672);
-    expect(TABLE_MIN_WIDTH_PX - fixed).toBe(256);
+    expect(fixed).toBe(1032);
+    expect(LINE_TABLE_MIN_WIDTH_PX - fixed).toBe(256);
   });
 
-  it('열이 일곱이고 차례가 정해져 있다', () => {
+  it('열이 아홉이고 차례가 정해져 있다', () => {
     expect(columns.map((column) => column.key)).toEqual([
       'select',
       'item',
+      'itemName',
+      'itemSpec',
       'receiptQty',
       'onHandQty',
       'returnQty',
@@ -221,7 +229,7 @@ describe('GrLineTable — 참조 표기', () => {
 
     if (row === undefined) throw new Error('9403의 줄이 없다');
 
-    expect(within(row).getAllByRole('cell')[2]?.textContent).toBe(
+    expect(within(row).getAllByRole('cell')[4]?.textContent).toBe(
       t.lineTable.receiptQtyPair(0, t.values.unknown),
     );
   });

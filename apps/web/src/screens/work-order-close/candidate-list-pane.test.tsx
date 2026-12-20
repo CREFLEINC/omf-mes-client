@@ -11,6 +11,8 @@ import {
   type WorkOrderCloseCandidateRow,
 } from './candidate-list-pane';
 
+vi.mock('../../patterns/item-text');
+
 const t = messages.workOrderClose.candidateList;
 const nav = messages.screenPatterns.pageNav;
 
@@ -82,6 +84,7 @@ describe('WorkOrderCloseCandidateListPane', () => {
       'MES W/O 번호',
       '품목코드',
       '품목명',
+      '규격',
       '상태',
       '지시 수량',
       '양품',

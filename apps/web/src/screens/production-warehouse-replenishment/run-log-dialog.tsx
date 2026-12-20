@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReplenishmentHistoryRow, ReplenishmentRun } from './api-types';
 import { useWarehouseHistory } from './queries';
 import { DialogWidthGrip } from '../../patterns/dialog-width-grip';
+import { ItemSpec } from '../../patterns/item-spec';
 import { formatDay, formatQty, plantMinute } from './types';
 
 const t = messages.productionWarehouseReplenishment;
@@ -133,6 +134,7 @@ export const RunLogDialog = ({ warehouseId, warehouseName, runs, onClose }: RunL
                     <tr>
                       <th scope="col">{tl.columns.itemCode}</th>
                       <th scope="col">{tl.columns.itemName}</th>
+                      <th scope="col">{messages.common.itemSpec}</th>
                       <th scope="col">{tl.columns.basis}</th>
                       <th scope="col">{tl.columns.result}</th>
                       <th scope="col" className="is-number">
@@ -155,6 +157,9 @@ export const RunLogDialog = ({ warehouseId, warehouseName, runs, onClose }: RunL
                       <tr key={line.itemId}>
                         <td className="replenishment-code">{line.itemCode}</td>
                         <td className="is-wrap">{line.itemName}</td>
+                        <td className="is-wrap">
+                          <ItemSpec of={{ itemId: line.itemId }} />
+                        </td>
                         <td data-align="center">{tl.basis[line.basisCode]}</td>
                         <td>{tl.results[line.resultCode]}</td>
                         <td data-align="center">
