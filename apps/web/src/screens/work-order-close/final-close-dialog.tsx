@@ -10,6 +10,7 @@ const t = messages.workOrderClose.finalClose;
 export interface WorkOrderFinalCloseDialogProps {
   workOrderId: number;
   workOrderNo: string;
+  cancelled?: boolean;
   banner?: ReactNode;
   isSubmitting: boolean;
   onClose: () => void;
@@ -19,6 +20,7 @@ export interface WorkOrderFinalCloseDialogProps {
 export const WorkOrderFinalCloseDialog = ({
   workOrderId,
   workOrderNo,
+  cancelled = false,
   banner,
   isSubmitting,
   onClose,
@@ -47,9 +49,9 @@ export const WorkOrderFinalCloseDialog = ({
     >
       <div className="work-order-final-close-dialog-body">
         <AlertBanner variant="warning">
-          <p>{t.lead}</p>
+          <p>{cancelled ? t.cancelled.lead : t.lead}</p>
         </AlertBanner>
-        {summary !== null ? (
+        {cancelled ? null : summary !== null ? (
           <ul className="work-order-final-close-summary">
             {summary.map((line) => (
               <li key={line}>{line}</li>

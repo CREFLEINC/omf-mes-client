@@ -72563,7 +72563,8 @@ export interface components {
        * @description W/O 목록만 — 최종 마감 대기(POP 마감 ∧ 최종 마감 안 됨) 대조 대상 W/O 가 최종 마감에 막힌 까닭 하나. 자재 불일치(환산 불가 포함) → 투입 확인 안 된 LOT → 반제품 투입 부족(피처 018) 순서로 첫 하나. 막힘이 없거나 대상이 아니면 키가 없다(피처 020 FR-018 · 018 FR-005). consumptionMismatch=true 필터도 반제품 투입 부족 W/O 를 낸다
        * @enum {string}
        */
-      consumptionBlockCode?: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'WIP_INPUT_SHORTAGE';
+      consumptionBlockCode?:
+        'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'RETURN_NOT_RECEIVED' | 'WIP_INPUT_SHORTAGE';
       /**
        * @description 최종 마감 소모 대조 대상(읽기 전용) — 피처 020 배포 뒤 배포(릴리스)된 W/O 는 true, 그 전 W/O 는 false(대조 없이 최종 마감). 추적 시스템 연동 W/O 는 true 여도 대조하지 않는다. 근거: 피처 020 FR-017a
        * @example true
@@ -73437,7 +73438,11 @@ export interface components {
         /** @description FINAL_CLOSE_BLOCKED 일 때 막힘 사유 — 여럿이면 모두(피처 020 contracts §2 · 018 §5 — WIP_INPUT_SHORTAGE 반제품 투입 부족은 producedQty·wipInputQty·shortageQty) */
         reasons?: {
           /** @enum {string} */
-          code: 'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'WIP_INPUT_SHORTAGE';
+          code:
+            | 'CONSUMPTION_MISMATCH'
+            | 'INPUT_UNCONFIRMED'
+            | 'RETURN_NOT_RECEIVED'
+            | 'WIP_INPUT_SHORTAGE';
           /** @description WIP_INPUT_SHORTAGE — W/O 실적 합(양품 + 불량·보류·폐기·재작업, W/O 단위) */
           producedQty?: number;
           /** @description WIP_INPUT_SHORTAGE — 그 W/O 의 반제품 투입 합(길 상관없음) */
@@ -73516,7 +73521,12 @@ export interface components {
       /** @description 추적 시스템 연동 W/O — 대조하지 않고, 자재 매칭은 백플러시 투입이다(FR-017) */
       trackingSystem: boolean;
       /** @description 지금 최종 마감을 막는 사유 — 대조 대상일 때만. CONSUMPTION_MISMATCH(불일치·환산 불가 품목) · INPUT_UNCONFIRMED(투입 확인 안 된 LOT) · WIP_INPUT_SHORTAGE(반제품 투입 합 < 실적 합 — 반제품 대조 대상 W/O · 피처 018). 서버는 :finalize 순간 다시 센다 */
-      blockers: ('CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'WIP_INPUT_SHORTAGE')[];
+      blockers: (
+        | 'CONSUMPTION_MISMATCH'
+        | 'INPUT_UNCONFIRMED'
+        | 'RETURN_NOT_RECEIVED'
+        | 'WIP_INPUT_SHORTAGE'
+      )[];
       /** @description 생산 LOT(생산 순서) — 생산 수량 = 배분 양품 + 불량 몫 */
       productionLots: {
         /** Format: int64 */

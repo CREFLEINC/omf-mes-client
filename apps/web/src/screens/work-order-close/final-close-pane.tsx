@@ -12,10 +12,11 @@ import { AdjustmentPlan } from './adjustment-plan';
 import { hasPlan, planSignatureOf } from './adjustment-plan-model';
 import { WorkOrderFinalCloseDialog } from './final-close-dialog';
 import {
-  autoFinalizeBlockedText,
+  autoFinalizeBlockedByText,
   autoFinalizeText,
   finalizeErrorText,
   finalizedByText,
+  hasMaterialToSettle,
   isFinalizeConflict,
   notTargetTextOf,
   toFinalCloseBlockers,
@@ -64,6 +65,9 @@ export const WorkOrderFinalClosePane = ({
     },
   });
   const finalized = isWorkOrderFinalized(detail);
+  const cancelled = detail.statusCode === 'CANCELLED';
+  const nothingToSettle =
+    cancelled && !finalized && preview.data !== undefined && !hasMaterialToSettle(preview.data);
   const failure = finalize.error;
   const { reset } = finalize;
   useEffect(() => {
@@ -77,15 +81,17 @@ export const WorkOrderFinalClosePane = ({
   const head = (
     <div className="work-order-close-title-row">
       <h2 className="pane-title">{t.pane}</h2>
-      <Chip variant="status" size="sm" status={finalized ? 'idle' : 'warning'}>
-        {finalized ? t.chips.finalized : t.chips.notFinalized}
-      </Chip>
-      {preview.data !== undefined && !preview.data.reconcileTarget && (
+      {!nothingToSettle && (
+        <Chip variant="status" size="sm" status={finalized ? 'idle' : 'warning'}>
+          {finalized ? t.chips.finalized : t.chips.notFinalized}
+        </Chip>
+      )}
+      {preview.data !== undefined && !preview.data.reconcileTarget && !nothingToSettle && (
         <Chip variant="status" size="sm" status="idle">
           {t.chips.notReconciled}
         </Chip>
       )}
-      {preview.data !== undefined && preview.data.materialInputScan && (
+      {preview.data !== undefined && preview.data.materialInputScan && !cancelled && (
         <Chip variant="status" size="sm" status="idle">
           {t.chips.scanProcess}
         </Chip>
@@ -108,9 +114,11 @@ export const WorkOrderFinalClosePane = ({
         <SkeletonText lines={4} />
       </div>
     );
+  } else if (nothingToSettle) {
+    body = <p className="field-note">{t.cancelled.nothing}</p>;
   } else if (finalized) {
     const method = detail.finalizeMethodCode ?? null;
-    const doneWip = wipReconcileOf(preview.data);
+    const doneWip = cancelled ? null : wipReconcileOf(preview.data);
     body = (
       <>
         <DetailHead
@@ -128,11 +136,15 @@ export const WorkOrderFinalClosePane = ({
               label: t.done.method,
               value: method === null ? t.done.unknown : t.done.byMethod[method],
             },
-            {
-              key: 'linkMethod',
-              label: t.done.linkMethod,
-              value: preview.data.trackingSystem ? t.methods.INPUT : t.methods.ISSUE,
-            },
+            ...(cancelled
+              ? []
+              : [
+                  {
+                    key: 'linkMethod',
+                    label: t.done.linkMethod,
+                    value: preview.data.trackingSystem ? t.methods.INPUT : t.methods.ISSUE,
+                  },
+                ]),
           ]}
         />
         <ReconcileTable preview={preview.data} canWrite={false} onAction={() => undefined} />
@@ -150,16 +162,13 @@ export const WorkOrderFinalClosePane = ({
   } else {
     const data = preview.data;
     const blockers = toFinalCloseBlockers(data);
-    const reconcileBanners = toReconcileBlockerBanners(data);
+    const reconcileBanners = toReconcileBlockerBanners(data, cancelled);
     const blocked = blockers.length > 0 || reconcileBanners.length > 0;
     const auto =
       reconcileBanners.length > 0
-        ? autoFinalizeBlockedText(
-            data.autoFinalizeOn,
-            reconcileBanners.some((banner) => banner.code === 'WIP_INPUT_SHORTAGE'),
-          )
+        ? autoFinalizeBlockedByText(data.autoFinalizeOn, reconcileBanners)
         : autoFinalizeText(detail.closedAt, data.autoFinalizeOn);
-    const wip = wipReconcileOf(data);
+    const wip = cancelled ? null : wipReconcileOf(data);
     const notTarget = notTargetTextOf(data);
     const canWrite = canFinalize && data.reconcileTarget;
     const note = canFinalize ? auto : t.noPermission;
@@ -277,6 +286,7 @@ export const WorkOrderFinalClosePane = ({
         <WorkOrderFinalCloseDialog
           workOrderId={detail.workOrderId}
           workOrderNo={detail.workOrderNo}
+          cancelled={cancelled}
           isSubmitting={finalize.isSaving}
           banner={
             failure === null || isFinalizeConflict(failure) ? null : (

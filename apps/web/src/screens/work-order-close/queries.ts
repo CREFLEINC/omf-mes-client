@@ -40,7 +40,7 @@ export interface WorkOrderCloseFact extends WorkOrderFact {
 
 export type WorkOrderFinalizeMethodCode = 'MANUAL' | 'AUTO' | 'TRACKING' | 'LEGACY';
 export type ConsumptionBlockCode =
-  'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'WIP_INPUT_SHORTAGE';
+  'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'RETURN_NOT_RECEIVED' | 'WIP_INPUT_SHORTAGE';
 export type WorkOrderFinalClosePreview = components['schemas']['WorkOrderFinalClosePreview'];
 export type WorkOrderFinalClosePreviewMaterial =
   components['schemas']['WorkOrderFinalClosePreviewMaterial'];

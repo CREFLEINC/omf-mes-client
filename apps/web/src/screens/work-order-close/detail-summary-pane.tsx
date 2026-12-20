@@ -154,7 +154,7 @@ export const WorkOrderCloseDetailSummaryPane = ({
       size: 'wide',
     },
     ...progressCells(detail),
-    ...(voided === 0
+    ...(voided === 0 || detail.statusCode === 'CANCELLED'
       ? []
       : [
           {

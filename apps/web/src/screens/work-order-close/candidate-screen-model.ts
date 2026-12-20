@@ -221,6 +221,7 @@ export const toWorkOrderCloseCandidateRows = (
     const uom = resolveWorkOrderCloseUomReference(uomSource, candidate.uomId);
 
     const finalized = candidate.finalizedAt !== undefined && candidate.finalizedAt !== null;
+    const blockCode = candidate.consumptionBlockCode ?? null;
 
     return {
       workOrderId: candidate.workOrderId,
@@ -229,15 +230,15 @@ export const toWorkOrderCloseCandidateRows = (
       itemId: candidate.itemId,
       itemLabel,
       statusLabel: statusLabel(candidate.statusCode),
-      ...(candidate.statusCode !== 'CLOSED'
-        ? {}
-        : { finalizeChip: finalized ? ('FINALIZED' as const) : ('NOT_FINALIZED' as const) }),
-      ...(candidate.statusCode !== 'CLOSED' ||
-      finalized ||
-      candidate.consumptionBlockCode === undefined ||
-      candidate.consumptionBlockCode === null
-        ? {}
-        : { consumptionChip: candidate.consumptionBlockCode }),
+      ...(candidate.statusCode === 'CLOSED' ||
+      (candidate.statusCode === 'CANCELLED' && (finalized || blockCode !== null))
+        ? { finalizeChip: finalized ? ('FINALIZED' as const) : ('NOT_FINALIZED' as const) }
+        : {}),
+      ...((candidate.statusCode === 'CLOSED' || candidate.statusCode === 'CANCELLED') &&
+      !finalized &&
+      blockCode !== null
+        ? { consumptionChip: blockCode }
+        : {}),
       quantityLabel: toWorkOrderCloseQuantityLabel(candidate.orderQty, uom),
       goodQtyLabel:
         candidate.progress === null

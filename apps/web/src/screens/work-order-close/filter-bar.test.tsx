@@ -377,4 +377,41 @@ describe('WorkOrderCloseFilterBar', () => {
       expect.objectContaining({ statusCode: 'HOLD,CLOSED' }),
     );
   });
+
+  it('「소모 불일치」는 취소만 고르거나 마감과 취소를 함께 골라도 선택할 수 있고, 「정산 전」은 마감이 있을 때만 보인다', async () => {
+    const user = userEvent.setup();
+    const options = [
+      ...statusOptions,
+      { value: 'CLOSED', label: 'Closed' },
+      { value: 'CANCELLED', label: 'Cancelled' },
+    ];
+    const { onSearch } = renderBar({ statusOptions: options });
+    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+    const settlement = screen.getByRole('combobox', { name: t.settlement });
+    await user.click(screen.getByRole('checkbox', { name: 'Ready' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Cancelled' }));
+    expect(settlement).toBeEnabled();
+    await user.click(settlement);
+    expect(screen.queryByRole('option', { name: t.notFinalized })).toBeNull();
+    await user.click(screen.getByRole('option', { name: t.consumptionMismatch }));
+    await user.click(screen.getByRole('button', { name: t.search }));
+    expect(onSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ statusCode: 'CANCELLED:CONSUMPTION_MISMATCH' }),
+    );
+
+    await user.click(screen.getByRole('checkbox', { name: 'Closed' }));
+    expect(settlement).toHaveTextContent(t.consumptionMismatch);
+    await user.click(screen.getByRole('button', { name: t.search }));
+    expect(onSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        statusCode: 'CLOSED:CONSUMPTION_MISMATCH,CANCELLED:CONSUMPTION_MISMATCH',
+      }),
+    );
+
+    await user.click(screen.getByRole('checkbox', { name: 'Hold' }));
+    await user.click(screen.getByRole('button', { name: t.search }));
+    expect(onSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ statusCode: 'HOLD,CLOSED,CANCELLED' }),
+    );
+  });
 });

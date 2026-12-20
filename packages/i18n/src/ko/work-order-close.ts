@@ -15,6 +15,7 @@ export const workOrderClose = {
   detailSummary: {
     pane: '작업지시 마감 상세 요약',
     closedPane: '마감된 작업지시 상세',
+    cancelledPane: '취소된 작업지시 상세',
     loading: '작업지시 마감 상세를 불러오는 중입니다.',
     selection: {
       title: '마감할 MES W/O를 선택해 주세요.',
@@ -68,6 +69,7 @@ export const workOrderClose = {
     consumptionChips: {
       CONSUMPTION_MISMATCH: '소모 불일치',
       INPUT_UNCONFIRMED: '투입 미확인',
+      RETURN_NOT_RECEIVED: '반납 미수령',
       WIP_INPUT_SHORTAGE: '반제품 투입 부족',
     },
     values: { missingItem: '품목명 없음', unknown: '' },
@@ -434,11 +436,23 @@ export const workOrderClose = {
         '남은 자재는 창고 반납 입고, 현장 반납 또는 사용 후 폐기로, 부족한 자재는 채움으로 수량을 맞춰 주세요.',
       unconvertible: (item: string): string =>
         `품목 ${item}의 BOM 단위를 재고 단위로 환산할 수 없습니다. 품목 단위 환산을 먼저 등록해 주세요.`,
+      returnTitle: '창고에서 아직 받지 않은 반납이 있습니다',
+      returnDetail: (lotNos: string): string =>
+        lotNos === ''
+          ? '창고에서 반납 입고를 하거나 현장 반납 기록을 취소해 주세요.'
+          : `창고에서 반납 입고를 하거나 현장 반납 기록을 취소해 주세요. (${lotNos})`,
       inputTitle: '투입 미확인 자재 LOT 이 있습니다',
       inputDetail: (lotNos: string): string =>
         lotNos === ''
           ? '사용하지 않은 LOT 은 반납하거나 폐기하고, 사용한 LOT 은 투입 확인해 주세요.' // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
           : `사용하지 않은 LOT 은 반납하거나 폐기하고, 사용한 LOT 은 투입 확인해 주세요. (${lotNos})`, // ui-check-ignore: C-13 승인 시안 문구(020 mockups ②)
+    },
+    cancelled: {
+      nothing: '정산할 자재가 없습니다.',
+      leftoverTitle: '취소된 작업지시에 남은 자재가 있습니다',
+      leftoverDetail:
+        '출고된 자재를 창고 반납 입고, 현장 반납 또는 사용 후 폐기로 모두 처리해 주세요.',
+      lead: '자재 정산을 하면 반납과 폐기 수량이 확정되고, 이 작업지시는 더 이상 수정할 수 없습니다. 작업지시는 취소 상태로 유지됩니다.',
     },
     notTarget: {
       legacy: '이전 방식으로 배포된 작업지시라 소모를 대조하지 않습니다.',
@@ -448,6 +462,8 @@ export const workOrderClose = {
       `마감 후 ${String(days)}일이 지나 ${date}에 자동으로 정산됩니다.`,
     autoDateOnly: (date: string): string => `${date}에 자동으로 정산됩니다.`,
     autoBlocked: (date: string): string => `수량을 맞추지 않으면 ${date} 자동 정산에서 제외됩니다.`,
+    autoBlockedReturn: (date: string): string =>
+      `창고에서 반납을 받지 않으면 ${date} 자동 정산에서 제외됩니다.`,
     autoBlockedWip: (date: string): string =>
       `수량을 맞추지 않거나 반제품 투입이 부족하면 ${date} 자동 정산에서 제외됩니다.`,
     blockers: {
@@ -744,7 +760,7 @@ export const workOrderClose = {
       ALREADY_FINALIZED: '이미 자재 정산을 마친 작업지시입니다.',
       OPEN_SESSION_EXISTS: '종료되지 않은 작업이 있어 자재 정산을 할 수 없습니다.',
       FINAL_CLOSE_BLOCKED:
-        '자재 수량이 실적과 맞지 않거나 투입 미확인 자재 LOT 이 있어 자재 정산을 할 수 없습니다.',
+        '자재 수량이 맞지 않거나 투입 미확인 자재 LOT 또는 창고에서 받지 않은 반납이 있어 자재 정산을 할 수 없습니다.',
       failed: '자재 정산을 하지 못했습니다. 다시 시도해 주세요.',
     },
   },
