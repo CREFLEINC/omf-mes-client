@@ -2,6 +2,7 @@ import { AlertBanner, Button, EmptyState } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
+import { selectableLookupOptions } from '../../patterns/lookup-display';
 import { SaveErrorBanner } from '../../patterns/master';
 import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
 import { resolveLineOrigins } from './bom-origin';
@@ -478,7 +479,7 @@ export const MaterialIssueRequestForm = ({
                 'destinationLocationId',
               ]);
             }}
-            locationOptions={toSelectOptions(locations)}
+            locationOptions={selectableLookupOptions(locations, form.destinationLocationId)}
             locationNote={failureNote(locations)}
             destinationLocationId={form.destinationLocationId}
             onChangeDestination={(value) => {

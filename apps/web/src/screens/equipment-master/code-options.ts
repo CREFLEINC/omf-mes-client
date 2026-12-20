@@ -2,6 +2,7 @@ import { messages } from '@omf-mes/i18n';
 
 import type { components } from '@omf-mes/api-client';
 
+import type { WorkOrderLocationLookup } from '../work-order/resource-queries';
 import { locationMarkerLabel, type LocationLabelSource } from '../../patterns/location-label';
 import {
   lookupDisplayLabel,
@@ -93,3 +94,23 @@ export const lineLocationLabel = (
   const warehouse = location.warehouseName?.trim() || location.warehouseCode?.trim() || '';
   return `[${warehouse}] ${locationMarkerLabel(location)}`;
 };
+
+export const lineLocationOptions = (
+  lookup: WorkOrderLocationLookup,
+  warehouseTypeCode: string,
+  selected: string,
+): CodeOption[] =>
+  selectableOptions(
+    {
+      entries: lookup.items
+        .filter((item) => item.warehouseTypeCode === warehouseTypeCode)
+        .map((item) => ({
+          value: String(item.locationId),
+          label: lineLocationLabel(item),
+          isActive: item.isActive,
+        })),
+      isError: lookup.isError,
+      isLoading: lookup.isPending,
+    },
+    selected,
+  );
