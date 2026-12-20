@@ -353,6 +353,17 @@ describe('OQC 검사 LOT 스캔 판정', () => {
     expect(writes).toHaveLength(0);
   });
 
+  it('재작업 실적이 덜 끝난 LOT 은 재작업을 마치라고 알린다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ lookups: [{ ...LOOKUP, blockedCode: 'REWORK_NOT_DONE' }] });
+
+    await scan(user);
+
+    expect(await screen.findByText(t.blocked.REWORK_NOT_DONE.title)).toBeInTheDocument();
+    expect(screen.getByText(t.blocked.REWORK_NOT_DONE.detail)).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+  });
+
   it('출하 피킹된 LOT 은 그 LOT 의 출하 OQC 의뢰를 연다', async () => {
     const user = userEvent.setup();
     const { openedRequests } = renderScreen({

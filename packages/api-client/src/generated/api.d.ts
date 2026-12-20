@@ -52430,7 +52430,7 @@ export interface components {
       /** @description 마지막 판정. 한 번도 판정하지 않았으면 null. 판정 뒤에 나눈 LOT 은 원래 LOT 의 판정을 이어받는다. */
       lastJudgment: components['schemas']['LotOqcJudgment'] | null;
       /**
-       * @description 판정할 수 없는 이유 — null 이면 판정할 수 있다. 위에서부터 처음 맞는 값이다: NOT_PRODUCTION_LOT(자재 · 공정 반제품 LOT) · LOT_ALREADY_PICKED(출하 피킹됨 — 출하 OQC 에서 판정한다) · LOT_DEFECTIVE(불량 · 폐기거나 불합격 뒤 처리 중) · LOT_ON_HOLD(열린 보류가 있다) · PQC_PENDING(PQC 판정 전) · NO_STOCK(제품 창고에 재고가 없거나 이동 중) · PLAN_NOT_FOUND(OQC 기준이 없거나 여럿).
+       * @description 판정할 수 없는 이유 — null 이면 판정할 수 있다. 위에서부터 처음 맞는 값이다: NOT_PRODUCTION_LOT(자재 · 공정 반제품 LOT) · LOT_ALREADY_PICKED(출하 피킹됨 — 출하 OQC 에서 판정한다) · LOT_DEFECTIVE(불량 · 폐기거나 불합격 뒤 처리 중) · REWORK_NOT_DONE(재작업으로 처분됐는데 재작업 W/O 의 실적이 재작업 판정 수량을 채우지 못함 — 채우면 다시 판정할 수 있다) · LOT_ON_HOLD(열린 보류가 있다) · PQC_PENDING(PQC 판정 전) · NO_STOCK(제품 창고에 재고가 없거나 이동 중) · PLAN_NOT_FOUND(OQC 기준이 없거나 여럿).
        * @example null
        * @enum {string|null}
        */
@@ -52438,6 +52438,7 @@ export interface components {
         | 'NOT_PRODUCTION_LOT'
         | 'LOT_ALREADY_PICKED'
         | 'LOT_DEFECTIVE'
+        | 'REWORK_NOT_DONE'
         | 'LOT_ON_HOLD'
         | 'PQC_PENDING'
         | 'NO_STOCK'
@@ -71763,6 +71764,14 @@ export interface components {
       remarks?: string;
       /** @description 실적 등록 · 정정 응답에만 실린다 — 이 실적을 쓴 뒤의 작업지시 진척(W/O 상세 progress 와 같은 모양). 목록 · 단건 조회에는 없다 */
       workOrderProgress?: components['schemas']['WorkOrderProgress'];
+      /** @description OQC 불합격에서 난 재작업 W/O 의 실적이 나눈 불량 LOT — 등록·정정(:correct) 201 응답에만 실리고, 나눈 것이 없으면 null 이다. 불량·보류·폐기 수량의 합을 원래 LOT 에서 새 불량 LOT 으로 나누고 처분 대기 부적합을 함께 만든다. 원래 LOT 에 남은 전량이 불량이면 나누지 않고 원래 LOT 이 불량이 되며 lotId 가 원래 LOT 이다. */
+      reworkSplit?: {
+        /** Format: int64 */
+        lotId: number;
+        lotNo: string;
+        qty: number;
+        nonconformanceNo: string;
+      } | null;
     };
     ProductionResultDefectInput: {
       /**
@@ -76222,7 +76231,15 @@ export interface components {
         | 'DUPLICATE_HOLD'
         | 'HOLD_QTY_EXCEEDED'
         | 'DISPOSITION_QTY_EXCEEDED'
-        | 'CONFIRMED_BY_SHIPMENT_COMPLETION';
+        | 'CONFIRMED_BY_SHIPMENT_COMPLETION'
+        | 'NOT_PRODUCTION_LOT'
+        | 'LOT_ALREADY_PICKED'
+        | 'LOT_DEFECTIVE'
+        | 'REWORK_NOT_DONE'
+        | 'LOT_ON_HOLD'
+        | 'PQC_PENDING'
+        | 'NO_STOCK'
+        | 'PLAN_NOT_FOUND';
       /** @example 값 */
       message: string;
       /**

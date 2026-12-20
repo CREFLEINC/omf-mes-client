@@ -43,6 +43,7 @@ import {
   drainReworkResults,
   enqueueReworkResult,
   pendingReworkResultCount,
+  type AcceptedSplit,
   type DrainResult,
 } from './outbox';
 import {
@@ -67,7 +68,26 @@ import {
 } from './result';
 import { useFitCardCount } from './fit-cards';
 import { useUomLookup } from './uom-lookup';
-import { PopTopStatus } from '../../patterns/pop-top-status';
+import { PopTopPrinter, PopTopStatus } from '../../patterns/pop-top-status';
+import { PrinterChip } from '../pop-material-lot-label/printer-chip';
+import {
+  choosePrinter,
+  rememberPrinterName,
+  storedPrinterName,
+} from '../pop-material-lot-label/printer-choice';
+import {
+  usePrinters,
+  useReissueReasons,
+  useShellSelectsPrinter,
+} from '../pop-material-lot-label/queries';
+import { useLabelPrintRunner } from '../production-result/flow-print';
+import { ReprintReasonDialog } from '../pop-work-history/reprint-dialog';
+import {
+  issueFailureNoteOf,
+  printNoteOf,
+  useIssueSourceLotLabel,
+  type SourceLabelNote,
+} from './source-label';
 import { ListOrderFoot, listDateTimeText, type ListOrder } from '../../patterns/pop-list-order';
 import './uniform.css';
 
@@ -145,6 +165,24 @@ export const ReworkResultRegisterScreen = () => {
   const [queued, setQueued] = useState(false);
   const [queueError, setQueueError] = useState(false);
   const [rejection, setRejection] = useState<ApiError | null>(null);
+  const [acceptedSplit, setAcceptedSplit] = useState<AcceptedSplit | null>(null);
+  const printers = usePrinters();
+  const printerSelectable = useShellSelectsPrinter();
+  const isPrinterSelectable = printerSelectable.data === true;
+  const [pickedPrinter, setPickedPrinter] = useState<string | null>(null);
+  const [rememberedPrinter] = useState(storedPrinterName);
+  const headPrinter = choosePrinter(
+    printers.data ?? [],
+    pickedPrinter,
+    isPrinterSelectable ? rememberedPrinter : null,
+  ).printer;
+  const shellPrinterName = isPrinterSelectable ? (headPrinter?.printerName ?? null) : null;
+  const labelRunner = useLabelPrintRunner(identity.workerNo, shellPrinterName);
+  const issueLabel = useIssueSourceLotLabel();
+  const [isLabelDialogOpen, setLabelDialogOpen] = useState(false);
+  const reissueReasons = useReissueReasons(isLabelDialogOpen);
+  const [labelFailure, setLabelFailure] = useState<SourceLabelNote | null>(null);
+  const isLabelBusy = issueLabel.isPending || labelRunner.state.phase === 'sending';
   const [pendingCount, setPendingCount] = useState(pendingReworkResultCount);
   const [isOnline, setIsOnline] = useState(() => globalThis.navigator.onLine);
 
@@ -181,6 +219,9 @@ export const ReworkResultRegisterScreen = () => {
     setQueued(false);
     setQueueError(false);
     setRejection(null);
+    setAcceptedSplit(null);
+    setLabelFailure(null);
+    labelRunner.reset();
     setStep('input');
     setActiveKey('goodQty');
   }, [selectedId]);
@@ -191,6 +232,7 @@ export const ReworkResultRegisterScreen = () => {
         .then((result) => {
           setPendingCount(pendingReworkResultCount());
           setRejection(result.lastRejection);
+          if (result.lastSplit !== null) setAcceptedSplit(result.lastSplit);
           if (result.rejected > 0) setQueued(false);
           refreshAfterDrain(queryClient, result);
         })
@@ -261,6 +303,7 @@ export const ReworkResultRegisterScreen = () => {
         .then((result) => {
           setPendingCount(pendingReworkResultCount());
           setRejection(result.lastRejection);
+          if (result.lastSplit !== null) setAcceptedSplit(result.lastSplit);
           if (result.rejected > 0) setQueued(false);
           refreshAfterDrain(queryClient, result);
         })
@@ -269,7 +312,11 @@ export const ReworkResultRegisterScreen = () => {
   };
   const hasSomethingToReset =
     selected !== null &&
-    (quantityKeys.some((key) => drafts[key] !== '') || queued || queueError || rejection !== null);
+    (quantityKeys.some((key) => drafts[key] !== '') ||
+      queued ||
+      queueError ||
+      rejection !== null ||
+      acceptedSplit !== null);
 
   const goStep = (next: Step) => {
     setStep(next);
@@ -282,6 +329,9 @@ export const ReworkResultRegisterScreen = () => {
     setQueued(false);
     setQueueError(false);
     setRejection(null);
+    setAcceptedSplit(null);
+    setLabelFailure(null);
+    labelRunner.reset();
     goStep('input');
     void queryClient.refetchQueries({
       queryKey: reworkResultKeys.dispositionsAll,
@@ -439,6 +489,46 @@ export const ReworkResultRegisterScreen = () => {
     </PuSection>
   );
 
+  const splitShown =
+    selected !== null && acceptedSplit?.workOrderId === selected.workOrderId
+      ? acceptedSplit.split
+      : null;
+
+  const isSourceSplit =
+    splitShown !== null && selected !== null && splitShown.lotId !== selected.reworkSourceLotId;
+  const sourceLotNo = sourceLot.data?.lot.lotNo ?? null;
+  const labelNote = labelFailure ?? printNoteOf(labelRunner.state);
+
+  const reissueSourceLabel = (reasonCode: string) => {
+    const sourceLotId = selected?.reworkSourceLotId ?? null;
+    if (sourceLotId === null || identity.workerNo === null) return;
+    setLabelFailure(null);
+    labelRunner.reset();
+    issueLabel.mutate(
+      {
+        lotId: sourceLotId,
+        reasonCode,
+        printerName: headPrinter?.printerName ?? null,
+        workerNo: identity.workerNo,
+      },
+      {
+        onSuccess: (issue) => {
+          setLabelDialogOpen(false);
+          void labelRunner.run([
+            {
+              documentIssueLogId: issue.documentIssueLogId,
+              label: issue.lotNo ?? sourceLotNo ?? '',
+            },
+          ]);
+        },
+        onError: (cause) => {
+          setLabelDialogOpen(false);
+          setLabelFailure(issueFailureNoteOf(cause));
+        },
+      },
+    );
+  };
+
   const verdictNote =
     selected === null || !dispositions.isSuccess
       ? null
@@ -568,6 +658,52 @@ export const ReworkResultRegisterScreen = () => {
         {verdictNote !== null && <PuNote tone={verdictNote.tone}>{verdictNote.text}</PuNote>}
         {gateReason !== null && <PuNote tone="warn">{gateReason}</PuNote>}
         {queueError && <PuNote tone="bad">{t.queueError}</PuNote>}
+        {splitShown !== null && (
+          <PuNote
+            tone="warn"
+            action={
+              isSourceSplit ? (
+                <PuButton
+                  size="sm"
+                  icon="print"
+                  disabled={identity.workerNo === null || isLabelBusy}
+                  onClick={() => setLabelDialogOpen(true)}
+                >
+                  {t.sourceLabel.reissue}
+                </PuButton>
+              ) : undefined
+            }
+          >
+            <b>
+              {splitShown.lotId === selected?.reworkSourceLotId
+                ? t.split.wholeTitle
+                : t.split.title}
+            </b>{' '}
+            <span>
+              {t.split.value(
+                splitShown.lotNo,
+                String(splitShown.qty),
+                uomLabel,
+                splitShown.nonconformanceNo,
+              )}
+            </span>
+          </PuNote>
+        )}
+        {labelNote !== null && (
+          <PuNote
+            tone={labelNote.tone}
+            live
+            action={
+              labelNote.canRetryReport ? (
+                <PuButton size="sm" onClick={() => void labelRunner.retryReport()}>
+                  {t.sourceLabel.retryReport}
+                </PuButton>
+              ) : undefined
+            }
+          >
+            {labelNote.text}
+          </PuNote>
+        )}
         {rejection !== null && (
           <PuNote tone="bad">
             <b>{t.rejected}</b> <span>{serverReasonOf(rejection) ?? t.rejectedHint}</span>
@@ -641,6 +777,22 @@ export const ReworkResultRegisterScreen = () => {
           </Chip>
         )}
       </PopTopStatus>
+      <PopTopPrinter>
+        <PrinterChip
+          printers={printers.data}
+          selected={headPrinter}
+          isLoading={printers.isPending}
+          isError={printers.isError}
+          isLocked={isLabelBusy}
+          onRetry={() => {
+            void printers.refetch();
+          }}
+          onSelect={(name) => {
+            setPickedPrinter(name);
+            rememberPrinterName(name);
+          }}
+        />
+      </PopTopPrinter>
 
       <PopWorkerMissingBanner workerNo={identity.workerNo} />
 
@@ -673,6 +825,15 @@ export const ReworkResultRegisterScreen = () => {
           {keypadSection}
         </PuCols>
       </PuScreen>
+      {isLabelDialogOpen && (
+        <ReprintReasonDialog
+          reasons={reissueReasons}
+          target={sourceLotNo ?? t.unknown}
+          printerName={headPrinter?.printerName ?? null}
+          onCancel={() => setLabelDialogOpen(false)}
+          onConfirm={reissueSourceLabel}
+        />
+      )}
     </main>
   );
 };

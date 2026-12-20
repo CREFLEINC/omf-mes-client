@@ -3,7 +3,7 @@ import { createIdempotencyKey } from '@omf-mes/api-client';
 
 import { isRejected } from '../../patterns/outbox-policy';
 import { runRequest, toApiError } from '../../patterns/request';
-import type { ProductionResult, ProductionResultCreate } from './types';
+import type { ProductionResult, ProductionResultCreate, ReworkSplit } from './types';
 
 type Client = ApiClient['client'];
 
@@ -14,10 +14,16 @@ export interface ReworkResultOutboxEntry {
 }
 
 const STORAGE_KEY = 'omf-mes.rework-result-register.outbox';
+export interface AcceptedSplit {
+  workOrderId: number;
+  split: ReworkSplit;
+}
+
 export interface DrainResult {
   accepted: number;
   rejected: number;
   lastRejection: ApiError | null;
+  lastSplit: AcceptedSplit | null;
 }
 
 let drainInFlight: Promise<DrainResult> | null = null;
@@ -94,10 +100,14 @@ export const drainReworkResults = (client: Client): Promise<DrainResult> => {
     let accepted = 0;
     let rejected = 0;
     let lastRejection: ApiError | null = null;
+    let lastSplit: AcceptedSplit | null = null;
     for (const entry of entries) {
       try {
-        await postReworkResult(client, entry);
+        const result = await postReworkResult(client, entry);
         accepted += 1;
+        if (result.reworkSplit) {
+          lastSplit = { workOrderId: entry.body.workOrderId, split: result.reworkSplit };
+        }
       } catch (error) {
         if (!isRejected(error)) throw error;
         rejected += 1;
@@ -105,7 +115,7 @@ export const drainReworkResults = (client: Client): Promise<DrainResult> => {
       }
       removeEntry(entry.idempotencyKey);
     }
-    return { accepted, rejected, lastRejection };
+    return { accepted, rejected, lastRejection, lastSplit };
   })().finally(() => {
     drainInFlight = null;
   });
