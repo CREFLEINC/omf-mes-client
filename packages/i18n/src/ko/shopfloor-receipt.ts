@@ -99,7 +99,7 @@ export const shopfloorReceipt = {
     reasonPlaceholder: '사유를 선택해 주세요',
     reasonRequired: '부족한 품목은 사유를 선택해 주세요',
     blank: (lineNos: string) =>
-      `${lineNos}번 줄의 수령 수량을 입력해 주세요. 받지 못했으면 0을 입력해 주세요.`,
+      `${lineNos}번 라인의 수령 수량을 입력해 주세요. 받지 못했으면 0을 입력해 주세요.`,
     overIssuedTitle: '출고 수량보다 많이 수령할 수 없습니다',
     overIssuedGuide:
       // ui-check-ignore: C-13 메뉴 이름 「물류 전표 조회·취소」 그대로
