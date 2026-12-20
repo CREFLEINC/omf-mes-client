@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  productionLotsOf,
   quantityTotal,
   quantityVerdict,
   reworkDispositionProgress,
   toProductionResult,
   type QuantityDrafts,
 } from './result';
-import type { WorkOrder } from './types';
+import type { Lot, WorkOrder } from './types';
 
 const workOrder = {
   workOrderId: 1501,
@@ -84,5 +85,41 @@ describe('재작업 실적 수량', () => {
     const result = toProductionResult(workOrder, drafts(), new Date('2026-09-02T06:00:00.000Z'));
 
     expect(result.resultSourceCode).toBe('MANUAL');
+  });
+
+  it('고른 생산 LOT 에 양품 수량을 모두 담고, 양품이 없거나 고르지 않았으면 싣지 않는다', () => {
+    const at = new Date('2026-09-02T06:00:00.000Z');
+
+    expect(
+      toProductionResult(workOrder, drafts({ goodQty: '6', defectQty: '2' }), at, 71)
+        .lotAllocations,
+    ).toEqual([{ lotId: 71, allocatedQty: 6 }]);
+    expect(
+      toProductionResult(workOrder, drafts({ defectQty: '2' }), at, 71).lotAllocations,
+    ).toBeUndefined();
+    expect(
+      toProductionResult(workOrder, drafts({ goodQty: '6' }), at).lotAllocations,
+    ).toBeUndefined();
+  });
+
+  it('이 작업지시가 만든 LOT 만 남기고 폐번과 다른 원천의 LOT 은 뺀다', () => {
+    const lot = (lotId: number, over: Partial<Lot> = {}) =>
+      ({
+        lotId,
+        sourceTypeCode: 'WORK_ORDER',
+        sourceId: 1501,
+        lifecycleStatusCode: 'WAITING',
+        ...over,
+      }) as Lot;
+
+    expect(
+      productionLotsOf(1501, [
+        lot(1),
+        lot(2, { lifecycleStatusCode: 'VOIDED' }),
+        lot(3, { sourceId: 1500 }),
+        lot(4, { sourceTypeCode: 'REWORK_DEFECT_SPLIT' }),
+        lot(5, { lifecycleStatusCode: null }),
+      ]).map((one) => one.lotId),
+    ).toEqual([1, 5]);
   });
 });

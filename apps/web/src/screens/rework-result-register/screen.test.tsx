@@ -37,6 +37,19 @@ let plannedRows: (typeof WORK_ORDER)[] = [];
 
 let releasedTotal = 1;
 
+const productionLot = (lotId: number, lotNo: string) => ({
+  lotId,
+  lotNo,
+  initialQty: 80,
+  uomId: 11,
+  sourceTypeCode: 'WORK_ORDER',
+  sourceId: WORK_ORDER.workOrderId,
+  lifecycleStatusCode: 'WAITING',
+});
+
+let productionLots: ReturnType<typeof productionLot>[] = [];
+let productionLotsFail = false;
+
 const stubFetch: StubFetch = async (request) => {
   const url = new URL(request.url);
 
@@ -84,6 +97,15 @@ const stubFetch: StubFetch = async (request) => {
         },
       ],
       page: { page: 1, size: 20, total: 1 },
+    });
+  }
+
+  if (url.pathname === '/trace/lots') {
+    if (productionLotsFail) return jsonResponse({}, { status: 500 });
+
+    return jsonResponse({
+      items: productionLots,
+      page: { page: 1, size: 200, total: productionLots.length },
     });
   }
 
@@ -1135,5 +1157,109 @@ describe('ReworkResultRegisterScreen — OQC 불합격 재작업이 나눈 불�
     await waitFor(() => expect(screen.getByRole('button', { name: t.save })).toBeDisabled());
     expect(screen.queryByText(t.split.title)).not.toBeInTheDocument();
     expect(screen.queryByText(t.split.wholeTitle)).not.toBeInTheDocument();
+  });
+});
+
+describe('ReworkResultRegisterScreen — 양품을 담을 생산 LOT (#2474)', () => {
+  afterEach(() => {
+    productionLots = [];
+    productionLotsFail = false;
+    globalThis.localStorage.clear();
+  });
+
+  const renderCapturing = () => {
+    const posts: Record<string, unknown>[] = [];
+    renderWithProviders(
+      <PopIdentityProvider
+        value={{
+          terminalId: TERMINAL_ID,
+          processes: [{ processId: PROCESS_ID }],
+          equipment: null,
+          workerNo: '100027',
+        }}
+      >
+        <ReworkResultRegisterScreen />
+      </PopIdentityProvider>,
+      {
+        fetch: async (request) => {
+          if (request.method === 'POST') {
+            posts.push((await request.clone().json()) as Record<string, unknown>);
+            return jsonResponse({ productionResultId: 1 }, { status: 201 });
+          }
+          return stubFetch(request);
+        },
+        route: '/pop/rework-results',
+      },
+    );
+
+    return { posts, user: userEvent.setup() };
+  };
+
+  const lotField = () => screen.findByLabelText(new RegExp(`^${t.goodLot.label}`));
+
+  it('여럿이면 골라야 넘어가고, 고른 LOT 에 양품을 담아 보낸다', async () => {
+    productionLots = [productionLot(71, 'SYN-P-0001'), productionLot(72, 'SYN-P-0002')];
+    const { posts, user } = renderCapturing();
+    await pickWorkOrder(user);
+    const field = await lotField();
+
+    await user.type(screen.getByLabelText(t.quantities.goodQty), '5');
+    expect(screen.getByRole('button', { name: t.confirm })).toBeDisabled();
+
+    await user.click(field);
+    await user.click(
+      await screen.findByRole('option', { name: t.goodLot.option('SYN-P-0002', '80', 'EA') }),
+    );
+    await goDefectStep(user);
+    await user.click(screen.getByRole('button', { name: t.save }));
+
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toMatchObject({
+      goodQty: 5,
+      lotAllocations: [{ lotId: 72, allocatedQty: 5 }],
+    });
+  });
+
+  it('여럿이어도 양품이 없으면 고르지 않고 넘어간다', async () => {
+    productionLots = [productionLot(71, 'SYN-P-0001'), productionLot(72, 'SYN-P-0002')];
+    const { posts, user } = renderCapturing();
+    await pickWorkOrder(user);
+    await lotField();
+
+    await user.type(screen.getByLabelText(t.quantities.scrapQty), '2');
+    await goDefectStep(user);
+    await user.click(screen.getByRole('button', { name: t.save }));
+
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).not.toHaveProperty('lotAllocations');
+  });
+
+  it.each([
+    ['하나면', [productionLot(71, 'SYN-P-0001')]],
+    ['없으면(OQC 불합격 재작업)', []],
+  ])('%s 묻지 않고 LOT 을 싣지 않는다', async (_, lots) => {
+    productionLots = lots;
+    const { posts, user } = renderCapturing();
+    await pickWorkOrder(user);
+
+    await user.type(screen.getByLabelText(t.quantities.goodQty), '5');
+    await goDefectStep(user);
+    await user.click(screen.getByRole('button', { name: t.prev }));
+    expect(screen.queryByLabelText(new RegExp(`^${t.goodLot.label}`))).toBeNull();
+    await goDefectStep(user);
+    await user.click(screen.getByRole('button', { name: t.save }));
+
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).not.toHaveProperty('lotAllocations');
+  });
+
+  it('불러오지 못하면 사정을 말하고 저장은 막지 않는다', async () => {
+    productionLotsFail = true;
+    const { user } = renderCapturing();
+    await pickWorkOrder(user);
+
+    expect(await screen.findByText(t.goodLot.loadFailed)).toBeInTheDocument();
+    await user.type(screen.getByLabelText(t.quantities.goodQty), '5');
+    await waitFor(() => expect(screen.getByRole('button', { name: t.confirm })).toBeEnabled());
   });
 });

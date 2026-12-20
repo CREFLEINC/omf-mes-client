@@ -83,6 +83,14 @@ export const reworkResultRegister = {
     issueFailed: '라벨을 다시 발행하지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
     forbidden: '이 단말에는 라벨 출력 권한이 없습니다. 관리자에게 문의해 주세요.',
   },
+  goodLot: {
+    label: '양품을 담을 생산 LOT',
+    placeholder: '생산 LOT을 선택하세요',
+    option: (lotNo: string, qty: string, uom: string): string =>
+      `${lotNo} (${uom === '' ? qty : `${qty} ${uom}`})`,
+    loadFailed: '생산 LOT을 불러오지 못했습니다. LOT이 여러 개면 실적이 등록되지 않습니다.',
+    retry: '다시 불러오기',
+  },
   helpConfirm: '확인',
   defectCode: '불량 코드',
   defectCodePlaceholder: '불량 코드를 선택하세요',

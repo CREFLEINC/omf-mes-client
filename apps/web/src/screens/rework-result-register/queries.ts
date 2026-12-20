@@ -1,9 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import type { ListOrder } from '../../patterns/pop-list-order';
 import { runRequest } from '../../patterns/request';
-import { REWORK_WORK_ORDER_TYPE_CODE } from './result';
+import { REWORK_WORK_ORDER_TYPE_CODE, productionLotsOf } from './result';
 
 export const reworkResultKeys = {
   list: ['rework-result-register', 'work-orders'] as const,
@@ -11,6 +12,7 @@ export const reworkResultKeys = {
   dispositions: (id: number) => ['rework-result-register', 'dispositions', id] as const,
   dispositionsAll: ['rework-result-register', 'dispositions'] as const,
   sourceLot: (id: number) => ['rework-result-register', 'source-lot', id] as const,
+  productionLots: (id: number) => ['rework-result-register', 'production-lots', id] as const,
   defectCodes: ['rework-result-register', 'defect-codes'] as const,
 };
 
@@ -86,6 +88,23 @@ export const useReworkSourceLot = (lotId: number | null) => {
     queryFn: () => {
       if (lotId === null) throw new Error('원 LOT 이 없습니다.');
       return runRequest(() => client.GET('/trace/lots/{lotId}', { params: { path: { lotId } } }));
+    },
+  });
+};
+
+export const useReworkProductionLots = (workOrderId: number | null) => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: reworkResultKeys.productionLots(workOrderId ?? 0),
+    enabled: workOrderId !== null,
+    queryFn: async () => {
+      if (workOrderId === null) throw new Error('작업지시가 없습니다.');
+      const { items } = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/trace/lots', { params: { query: { workOrderId, page, size } } }),
+        ),
+      );
+      return productionLotsOf(workOrderId, items);
     },
   });
 };

@@ -1,4 +1,4 @@
-import type { DispositionList, ProductionResultCreate, WorkOrder } from './types';
+import type { DispositionList, Lot, ProductionResultCreate, WorkOrder } from './types';
 
 export const REWORK_WORK_ORDER_TYPE_CODE = 'REWORK';
 
@@ -50,6 +50,14 @@ export const reworkDispositionProgress = (items: DispositionList['items']) =>
       { target: 0, completed: 0, remaining: 0 },
     );
 
+export const productionLotsOf = (workOrderId: number, lots: readonly Lot[]): Lot[] =>
+  lots.filter(
+    (lot) =>
+      lot.sourceTypeCode === 'WORK_ORDER' &&
+      lot.sourceId === workOrderId &&
+      lot.lifecycleStatusCode !== 'VOIDED',
+  );
+
 const DECIDED_ON_PATTERN = /^\d{4}-(\d{2}-\d{2})/u;
 
 export const decidedOnText = (value: string): string =>
@@ -68,6 +76,7 @@ export const toProductionResult = (
   workOrder: WorkOrder,
   drafts: QuantityDrafts,
   occurredAt: Date,
+  goodLotId: number | null = null,
 ): ProductionResultCreate => ({
   workOrderId: workOrder.workOrderId,
   goodQty: readQuantity(drafts.goodQty),
@@ -77,5 +86,8 @@ export const toProductionResult = (
   reworkQty: 0,
   uomId: workOrder.uomId,
   occurredAt: toOffsetDateTime(occurredAt),
+  ...(goodLotId === null || readQuantity(drafts.goodQty) <= 0
+    ? {}
+    : { lotAllocations: [{ lotId: goodLotId, allocatedQty: readQuantity(drafts.goodQty) }] }),
   resultSourceCode: 'MANUAL',
 });

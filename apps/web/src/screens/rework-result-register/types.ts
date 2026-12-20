@@ -1,6 +1,7 @@
 import type { components, paths } from '@omf-mes/api-client';
 
 export type WorkOrder = components['schemas']['WorkOrder'];
+export type Lot = components['schemas']['Lot'];
 export type Nonconformance = components['schemas']['Nonconformance'];
 export type ProductionResultCreate = components['schemas']['ProductionResultCreate'];
 export type ProductionResult = components['schemas']['ProductionResult'];

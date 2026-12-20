@@ -50,6 +50,7 @@ import {
   reworkResultKeys,
   useDispositionDecisions,
   useReworkDefectCodes,
+  useReworkProductionLots,
   useReworkSource,
   useReworkSourceLot,
   useReworkWorkOrders,
@@ -152,6 +153,7 @@ export const ReworkResultRegisterScreen = () => {
     if (isListLoaded && listPage > listPages) setListPage(listPages);
   }, [isListLoaded, listPage, listPages]);
   const defectCodeId = useId();
+  const goodLotFieldId = useId();
   const [searchParams] = useSearchParams();
   const [selectedId, setSelectedId] = useState<number | null>(() => {
     const id = Number(searchParams.get('workOrderId'));
@@ -161,6 +163,7 @@ export const ReworkResultRegisterScreen = () => {
   const [activeKey, setActiveKey] = useState<QuantityKey>('goodQty');
   const [drafts, setDrafts] = useState<QuantityDrafts>(EMPTY_QUANTITIES);
   const [defectCode, setDefectCode] = useState<string | null>(null);
+  const [goodLotId, setGoodLotId] = useState<string | null>(null);
   const defectCodes = useReworkDefectCodes();
   const [queued, setQueued] = useState(false);
   const [queueError, setQueueError] = useState(false);
@@ -197,6 +200,7 @@ export const ReworkResultRegisterScreen = () => {
   const source = useReworkSource(nonconformanceId);
   const dispositions = useDispositionDecisions(nonconformanceId);
   const sourceLot = useReworkSourceLot(selected?.reworkSourceLotId ?? null);
+  const productionLots = useReworkProductionLots(selected?.workOrderId ?? null);
   const selectedWorkOrder: WorkOrder | null = selected;
   const gate = usePopProcessGate({
     terminalId: identity.terminalId,
@@ -216,6 +220,7 @@ export const ReworkResultRegisterScreen = () => {
   useEffect(() => {
     setDrafts(EMPTY_QUANTITIES);
     setDefectCode(null);
+    setGoodLotId(null);
     setQueued(false);
     setQueueError(false);
     setRejection(null);
@@ -267,6 +272,11 @@ export const ReworkResultRegisterScreen = () => {
     defectCodes.isError || (defectCodes.isSuccess && defectCodeOptions.length === 0);
   const defectCodeRequired = readQuantity(drafts.defectQty) > 0 && !defectCodesUnavailable;
   const defectCodeMissing = defectCodeRequired && defectCode === null;
+  const goodLotOptions = productionLots.data ?? [];
+  const asksGoodLot = goodLotOptions.length > 1;
+  const hasGoodQty = readQuantity(drafts.goodQty) > 0;
+  const goodLotMissing = asksGoodLot && hasGoodQty && goodLotId === null;
+  const goodLotUnsettled = hasGoodQty && (productionLots.isPending || goodLotMissing);
   const canSave =
     selected !== null &&
     source.isSuccess &&
@@ -274,6 +284,7 @@ export const ReworkResultRegisterScreen = () => {
     progress.remaining > 0 &&
     (verdict === 'partial' || verdict === 'complete') &&
     !defectCodeMissing &&
+    !goodLotUnsettled &&
     gateReason === null &&
     identity.workerNo !== null &&
     !queued;
@@ -283,13 +294,22 @@ export const ReworkResultRegisterScreen = () => {
     dispositions.isSuccess &&
     progress.remaining > 0 &&
     verdict !== 'exceeded' &&
+    !goodLotUnsettled &&
     gateReason === null &&
     identity.workerNo !== null &&
     !queued;
   const save = () => {
     if (!canSave || selected === null || identity.workerNo === null) return;
     try {
-      enqueueReworkResult(identity.workerNo, toProductionResult(selected, drafts, new Date()));
+      enqueueReworkResult(
+        identity.workerNo,
+        toProductionResult(
+          selected,
+          drafts,
+          new Date(),
+          asksGoodLot && goodLotId !== null ? Number(goodLotId) : null,
+        ),
+      );
     } catch {
       setQueueError(true);
       return;
@@ -313,6 +333,7 @@ export const ReworkResultRegisterScreen = () => {
   const hasSomethingToReset =
     selected !== null &&
     (quantityKeys.some((key) => drafts[key] !== '') ||
+      goodLotId !== null ||
       queued ||
       queueError ||
       rejection !== null ||
@@ -326,6 +347,7 @@ export const ReworkResultRegisterScreen = () => {
   const reset = () => {
     setDrafts(EMPTY_QUANTITIES);
     setDefectCode(null);
+    setGoodLotId(null);
     setQueued(false);
     setQueueError(false);
     setRejection(null);
@@ -744,6 +766,37 @@ export const ReworkResultRegisterScreen = () => {
             </PuField>
           )}
         </div>
+        {step === 'input' && asksGoodLot && (
+          <PuField label={t.goodLot.label} htmlFor={goodLotFieldId} required={hasGoodQty}>
+            <Select
+              id={goodLotFieldId}
+              options={goodLotOptions.map((lot) => ({
+                value: String(lot.lotId),
+                label: t.goodLot.option(
+                  lot.lotNo,
+                  String(lot.initialQty),
+                  uom.labelOf(lot.uomId) ?? '',
+                ),
+              }))}
+              value={goodLotId}
+              onChange={setGoodLotId}
+              invalid={goodLotMissing}
+              placeholder={t.goodLot.placeholder}
+            />
+          </PuField>
+        )}
+        {step === 'input' && productionLots.isError && (
+          <PuNote
+            tone="warn"
+            action={
+              <PuButton size="sm" onClick={() => void productionLots.refetch()}>
+                {t.goodLot.retry}
+              </PuButton>
+            }
+          >
+            {t.goodLot.loadFailed}
+          </PuNote>
+        )}
       </PuSection>
     );
 

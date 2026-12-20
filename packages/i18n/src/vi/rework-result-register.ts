@@ -87,6 +87,14 @@ export const reworkResultRegister: Translated<typeof ko.reworkResultRegister> = 
     issueFailed: 'Không in lại được nhãn. Hãy kiểm tra kết nối rồi thử lại.',
     forbidden: 'Thiết bị này không có quyền in nhãn. Hãy báo quản lý.',
   },
+  goodLot: {
+    label: 'LOT sản xuất chứa hàng đạt',
+    placeholder: 'Hãy chọn LOT sản xuất',
+    option: (lotNo: string, qty: string, uom: string): string =>
+      `${lotNo} (${uom === '' ? qty : `${qty} ${uom}`})`,
+    loadFailed: 'Không tải được LOT sản xuất. Nếu có nhiều LOT, kết quả sẽ không được đăng ký.',
+    retry: 'Tải lại',
+  },
   helpConfirm: 'Xác nhận',
   defectCode: 'Mã lỗi',
   defectCodePlaceholder: 'Hãy chọn mã lỗi',
