@@ -7062,6 +7062,131 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/quality/item-oqc-settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 공장별 품목 OQC 자동 의뢰 지정 목록
+     * @description 공장 하나의 지정 목록 — 품목 코드 순. 저장한 적 없는 품목은 줄이 없고 꺼짐이다.
+     */
+    get: {
+      parameters: {
+        query: {
+          plantId: number;
+          enabled?: boolean;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 지정 목록 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ItemOqcSettingList'];
+          };
+        };
+        /** @description 없는 공장 · 없거나 사용 중지된 품목 · 완제품이 아닌 품목 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-04-03 · 또는 계정 데이터 범위 밖 공장 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    /**
+     * 공장별 품목 OQC 자동 의뢰 지정 저장
+     * @description 한 (공장, 품목)을 켜거나 끈다. 완제품 품목만 지정할 수 있다(아니면 400 itemId).
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header: {
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ItemOqcSettingUpdate'];
+        };
+      };
+      responses: {
+        /** @description 저장됨 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ItemOqcSetting'];
+          };
+        };
+        /** @description 없는 공장 · 없거나 사용 중지된 품목 · 완제품이 아닌 품목 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-04-03 · 또는 계정 데이터 범위 밖 공장 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/quality/lot-oqc-inspections:lookup': {
     parameters: {
       query?: never;
@@ -52557,6 +52682,27 @@ export interface components {
       referenceCount?: number | null;
     };
     /** @description 생산 창고 OQC 판정(P-04-11). 수량 · 단위 · 공장 · 검사자는 서버가 정한다. */
+    ItemOqcSetting: {
+      /** Format: int64 */
+      plantId: number;
+      /** Format: int64 */
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      enabled: boolean;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    ItemOqcSettingList: {
+      items: components['schemas']['ItemOqcSetting'][];
+    };
+    ItemOqcSettingUpdate: {
+      /** Format: int64 */
+      plantId: number;
+      /** Format: int64 */
+      itemId: number;
+      enabled: boolean;
+    };
     LotOqcInspectionCreate: {
       /**
        * Format: int64

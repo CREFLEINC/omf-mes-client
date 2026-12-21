@@ -267,6 +267,14 @@ export const inspectionStandard = {
     drawingRejectedFile: (name: string): string => `${name} 파일은 추가할 수 없습니다.`,
     notSet: '미설정',
   },
+  autoRequest: {
+    column: '자동 의뢰',
+    info: '켠 품목은 생산 LOT 이 완료될 때 OQC 의뢰가 자동으로 만들어집니다. 오늘 유효한 확정 버전이 하나뿐이고 기본 생략이 아닐 때만 만들어집니다. 이미 만들어진 의뢰는 바뀌지 않습니다.',
+    defaultSkip: '기본 생략',
+    checkLabel: (item: string): string => `${item} OQC 자동 의뢰`,
+    turnedOn: (item: string): string => `${item} OQC 자동 의뢰를 켰습니다.`,
+    turnedOff: (item: string): string => `${item} OQC 자동 의뢰를 껐습니다.`,
+  },
   listColumns: {
     versionStatus: '상태',
     item: '품목',

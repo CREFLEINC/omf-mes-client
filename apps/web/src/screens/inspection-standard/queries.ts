@@ -545,6 +545,7 @@ export const useRoutingOptions = (
 export interface ItemNameParts {
   name: string;
   code: string | null;
+  typeCode?: string;
 }
 
 export const useItemNameLabels = (
@@ -573,6 +574,7 @@ export const useItemNameParts = (
       select: (data: components['schemas']['ItemDetailResponse']) => ({
         name: masterName(data.item, data.item.itemName),
         code: data.item.itemCode,
+        typeCode: data.item.itemTypeCode,
       }),
       retry: false,
       staleTime: Infinity,
