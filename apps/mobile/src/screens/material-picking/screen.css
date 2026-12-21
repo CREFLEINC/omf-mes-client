@@ -134,7 +134,7 @@
 }
 
 .pick-table__box {
-  overflow: hidden;
+  overflow: clip;
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -168,9 +168,13 @@
 }
 
 .pick-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   height: 28px;
   padding: 0 var(--space-1, 4px);
-  border-bottom: 1px solid var(--outline-variant);
+  border-bottom: 0;
+  box-shadow: inset 0 -1px 0 var(--outline-variant);
   background: var(--surface-container-low);
   color: var(--on-surface-muted);
   font: var(--type-label-sm);

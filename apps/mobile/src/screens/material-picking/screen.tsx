@@ -5,7 +5,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
-import { useAdvanceTo } from '../../patterns/advance-to';
 import { Button } from '../../patterns/button';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
@@ -334,7 +333,33 @@ export const MaterialPickingScreen = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- LOT 이 맞았을 때만 돈다
   }, [lotMatched, packageUnit?.qtyPerPackage, scanSeq]);
-  useAdvanceTo(scanned !== null, qtySection, 'end');
+  const screenTop = useRef<HTMLDivElement | null>(null);
+  const advancedSeq = useRef(scanSeq);
+
+  useEffect(() => {
+    const scannedNow = advancedSeq.current !== scanSeq;
+    advancedSeq.current = scanSeq;
+
+    if (!scannedNow && lineId === null) {
+      return;
+    }
+
+    const card = qtySection.current;
+    const target = card ?? screenTop.current;
+
+    if (target === null || typeof target.scrollIntoView !== 'function') {
+      return;
+    }
+
+    const reduced =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    target.scrollIntoView({
+      block: card === null ? 'start' : 'end',
+      behavior: reduced ? 'auto' : 'smooth',
+    });
+  }, [scanSeq, lineId]);
 
   useBackStep(orderId !== null && lineId !== null, () => {
     setLineId(null);
@@ -877,6 +902,7 @@ export const MaterialPickingScreen = () => {
 
   return (
     <div
+      ref={screenTop}
       className={
         padOpen
           ? 'picking-out with-bottom-action-bar docked-pad-open'
@@ -932,6 +958,143 @@ export const MaterialPickingScreen = () => {
       {line !== null && matched && isOutOfSequence(line, lines, queued) ? (
         <AlertBanner variant="warning" title={t.outOfSequence} />
       ) : null}
+      {pendingAlternative ? <AlertBanner variant="warning" title={t.scan.pending} /> : null}
+      {line === null || problem !== null ? null : (
+        <section className="pick-card" aria-label={t.card.label} ref={qtySection}>
+          <p className="pick-card__head">
+            <strong>{line.itemCode ?? lineItemLabel(line)}</strong>
+            {alternative || line.locationCode === undefined ? null : (
+              <span>{line.locationCode}</span>
+            )}
+          </p>
+          {cardFacts.length === 0 ? null : (
+            <p className="pick-card__facts">
+              {cardFacts.map((fact) => (
+                <span key={fact}>{fact}</span>
+              ))}
+            </p>
+          )}
+          {lotMatched ? <p className="pick-card__lot">{foundLot.lotNo}</p> : null}
+          {lotMatched && lotStock.isError ? (
+            <AlertBanner variant="error" title={t.scan.stockFailed} />
+          ) : null}
+          {packageNotesOf(line, packageUnit?.qtyPerPackage ?? null, baseUom, formatPackQty).map(
+            (note) => (
+              <p key={note} className="pick-card__note">
+                {note}
+              </p>
+            ),
+          )}
+          {!matched ? (
+            <p data-full-lot={line.lotNo} className="pick-card__lot">
+              {line.lotNo ?? ''}
+            </p>
+          ) : (
+            <>
+              {packageUnit === null ? null : (
+                <div className="pick-card__unit" role="group" aria-label={t.pack.unitLegend}>
+                  {(
+                    [
+                      [BASE_UNIT, baseUom],
+                      [
+                        PACKAGE_UNIT,
+                        t.pack.unitPackage(
+                          packageUnit.unitName,
+                          formatPackQty(packageUnit.qtyPerPackage),
+                          baseUom,
+                        ),
+                      ],
+                    ] as const
+                  ).map(([unit, label]) => (
+                    <Button
+                      key={unit}
+                      variant={entryUnit === unit ? 'filled' : 'outlined'}
+                      size="lg"
+                      aria-pressed={entryUnit === unit}
+                      onClick={() => {
+                        if (entryUnit !== unit) {
+                          setEntryUnit(unit);
+                          setQty('');
+                        }
+                      }}
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </div>
+              )}
+              <div className="pick-card__stepper">
+                <IconButton
+                  icon="remove"
+                  size="xl"
+                  aria-label={t.card.minus}
+                  disabled={busy || Number(qty.trim() || '0') <= 0}
+                  onClick={() => {
+                    stepQty(-1);
+                  }}
+                />
+                <label className="pick-card__value">
+                  <input
+                    id={QTY_FIELD_ID}
+                    className="pick-card__input"
+                    aria-label={required(t.qty.label)}
+                    aria-invalid={qtyMessage() === undefined ? undefined : true}
+                    aria-describedby={
+                      qtyMessage() === undefined ? undefined : `${QTY_FIELD_ID}-error`
+                    }
+                    inputMode="none"
+                    autoComplete="off"
+                    placeholder="0"
+                    value={qty}
+                    onChange={(event) => {
+                      setQty(event.target.value);
+                    }}
+                    onFocus={() => {
+                      setKeypadOpen(true);
+                    }}
+                  />
+                  <span className="pick-card__unit-name">{unitText}</span>
+                </label>
+                <IconButton
+                  icon="add"
+                  size="xl"
+                  aria-label={t.card.plus}
+                  disabled={busy || Number(qty.trim() || '0') >= stepLimit}
+                  onClick={() => {
+                    stepQty(1);
+                  }}
+                />
+              </div>
+              {qtyMessage() === undefined ? null : (
+                <p id={`${QTY_FIELD_ID}-error`} className="pick-card__error" role="alert">
+                  {qtyMessage()}
+                </p>
+              )}
+              {byPackage && packageUnit !== null && entry !== null && entry.problem === null ? (
+                <p className="pick-card__conversion">
+                  {t.card.conversion(
+                    t.pack.qty(formatPackQty(entry.baseQty), baseUom),
+                    t.pack.qty(formatPackQty(packageUnit.qtyPerPackage), baseUom),
+                    formatPackQty(Number(qty.trim())),
+                  )}
+                </p>
+              ) : null}
+              {stockNow === null ? null : (
+                <p className="picking-out__stock">
+                  <span>{t.pack.stockLabel}</span>
+                  <strong>{qtyText(stockNow, baseUom, packageUnit)}</strong>
+                </p>
+              )}
+              {stockNow !== null && entry !== null && entry.problem === null ? (
+                <p className="picking-out__note">
+                  {t.pack.after(qtyText(stockNow - entry.baseQty, baseUom, packageUnit))}
+                </p>
+              ) : null}
+            </>
+          )}
+          {pickSaveFailed ? <AlertBanner variant="error" title={t.saveFailed} /> : null}
+        </section>
+      )}
 
       <section className="pick-order" aria-label={t.orders.legend}>
         <div className="pick-order__main">
@@ -984,7 +1147,6 @@ export const MaterialPickingScreen = () => {
         <AlertBanner variant="error" title={t.orders.closed} />
       ) : null}
 
-      {pendingAlternative ? <AlertBanner variant="warning" title={t.scan.pending} /> : null}
       {review === null ? null : (
         <AlertBanner variant="warning" title={review.title}>
           {review.lines.length === 0 ? null : (
@@ -1130,143 +1292,6 @@ export const MaterialPickingScreen = () => {
           </ul>
         )}
       </section>
-
-      {line === null || problem !== null ? null : (
-        <section className="pick-card" aria-label={t.card.label} ref={qtySection}>
-          <p className="pick-card__head">
-            <strong>{line.itemCode ?? lineItemLabel(line)}</strong>
-            {alternative || line.locationCode === undefined ? null : (
-              <span>{line.locationCode}</span>
-            )}
-          </p>
-          {cardFacts.length === 0 ? null : (
-            <p className="pick-card__facts">
-              {cardFacts.map((fact) => (
-                <span key={fact}>{fact}</span>
-              ))}
-            </p>
-          )}
-          {lotMatched ? <p className="pick-card__lot">{foundLot.lotNo}</p> : null}
-          {lotMatched && lotStock.isError ? (
-            <AlertBanner variant="error" title={t.scan.stockFailed} />
-          ) : null}
-          {packageNotesOf(line, packageUnit?.qtyPerPackage ?? null, baseUom, formatPackQty).map(
-            (note) => (
-              <p key={note} className="pick-card__note">
-                {note}
-              </p>
-            ),
-          )}
-          {!matched ? (
-            <p data-full-lot={line.lotNo} className="pick-card__lot">
-              {line.lotNo ?? ''}
-            </p>
-          ) : (
-            <>
-              {packageUnit === null ? null : (
-                <div className="pick-card__unit" role="group" aria-label={t.pack.unitLegend}>
-                  {(
-                    [
-                      [BASE_UNIT, baseUom],
-                      [
-                        PACKAGE_UNIT,
-                        t.pack.unitPackage(
-                          packageUnit.unitName,
-                          formatPackQty(packageUnit.qtyPerPackage),
-                          baseUom,
-                        ),
-                      ],
-                    ] as const
-                  ).map(([unit, label]) => (
-                    <Button
-                      key={unit}
-                      variant={entryUnit === unit ? 'filled' : 'outlined'}
-                      size="lg"
-                      aria-pressed={entryUnit === unit}
-                      onClick={() => {
-                        if (entryUnit !== unit) {
-                          setEntryUnit(unit);
-                          setQty('');
-                        }
-                      }}
-                    >
-                      {label}
-                    </Button>
-                  ))}
-                </div>
-              )}
-              <div className="pick-card__stepper">
-                <IconButton
-                  icon="remove"
-                  size="xl"
-                  aria-label={t.card.minus}
-                  disabled={busy || Number(qty.trim() || '0') <= 0}
-                  onClick={() => {
-                    stepQty(-1);
-                  }}
-                />
-                <label className="pick-card__value">
-                  <input
-                    id={QTY_FIELD_ID}
-                    className="pick-card__input"
-                    aria-label={required(t.qty.label)}
-                    aria-invalid={qtyMessage() === undefined ? undefined : true}
-                    aria-describedby={
-                      qtyMessage() === undefined ? undefined : `${QTY_FIELD_ID}-error`
-                    }
-                    inputMode="none"
-                    autoComplete="off"
-                    placeholder="0"
-                    value={qty}
-                    onChange={(event) => {
-                      setQty(event.target.value);
-                    }}
-                    onFocus={() => {
-                      setKeypadOpen(true);
-                    }}
-                  />
-                  <span className="pick-card__unit-name">{unitText}</span>
-                </label>
-                <IconButton
-                  icon="add"
-                  size="xl"
-                  aria-label={t.card.plus}
-                  disabled={busy || Number(qty.trim() || '0') >= stepLimit}
-                  onClick={() => {
-                    stepQty(1);
-                  }}
-                />
-              </div>
-              {qtyMessage() === undefined ? null : (
-                <p id={`${QTY_FIELD_ID}-error`} className="pick-card__error" role="alert">
-                  {qtyMessage()}
-                </p>
-              )}
-              {byPackage && packageUnit !== null && entry !== null && entry.problem === null ? (
-                <p className="pick-card__conversion">
-                  {t.card.conversion(
-                    t.pack.qty(formatPackQty(entry.baseQty), baseUom),
-                    t.pack.qty(formatPackQty(packageUnit.qtyPerPackage), baseUom),
-                    formatPackQty(Number(qty.trim())),
-                  )}
-                </p>
-              ) : null}
-              {stockNow === null ? null : (
-                <p className="picking-out__stock">
-                  <span>{t.pack.stockLabel}</span>
-                  <strong>{qtyText(stockNow, baseUom, packageUnit)}</strong>
-                </p>
-              )}
-              {stockNow !== null && entry !== null && entry.problem === null ? (
-                <p className="picking-out__note">
-                  {t.pack.after(qtyText(stockNow - entry.baseQty, baseUom, packageUnit))}
-                </p>
-              ) : null}
-            </>
-          )}
-          {pickSaveFailed ? <AlertBanner variant="error" title={t.saveFailed} /> : null}
-        </section>
-      )}
 
       <section className="picking-out__section">
         {issueTypes.isError ? <AlertBanner variant="error" title={t.issueTypeLoadFailed} /> : null}
