@@ -247,6 +247,8 @@
 .pick-table__code {
   overflow: hidden;
   font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -257,8 +259,8 @@
   min-width: 0;
   color: var(--on-surface-variant);
   font: var(--type-label-sm);
-  font-size: 11px;
-  line-height: 14px;
+  font-size: 10px;
+  line-height: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -432,17 +434,18 @@
 }
 
 .pick-card__unit-switch {
+  display: inline-flex;
   flex: none;
+  align-items: center;
+  gap: 2px;
   min-height: 30px;
   padding: 0 var(--space-1, 4px);
   border: 0;
   background: transparent;
-  color: var(--semantic-info);
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 18px;
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  color: var(--on-surface-muted);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
 }
 
 .pick-card__stepper {
