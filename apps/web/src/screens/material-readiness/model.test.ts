@@ -53,7 +53,7 @@ describe('운반 단위', () => {
     expect(unitQty(plan, plan.suggested)).toBe(12.5);
   });
 
-  it('운반 단위가 없는 자재는 요청에 운반 개수를 싣지 않는다', () => {
+  it('운반 단위가 없는 자재는 운반 개수를 null 로 보낸다', () => {
     const [request] = itemRequestLines([
       {
         ...line({ carryUnit: null, shortageQty: 12.5 }),
@@ -66,6 +66,7 @@ describe('운반 단위', () => {
       productionWarehouseId: 1,
       itemId: 2,
       requestedQty: 12.5,
+      carryUnitCount: null,
       workOrderId: null,
     });
   });
