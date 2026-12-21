@@ -39490,6 +39490,90 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/production/production-results/{productionResultId}:cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** 실적 취소 */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          productionResultId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ProductionResultCancel'];
+        };
+      };
+      responses: {
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProductionResult'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProductionConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/production/production-results/{productionResultId}:correct': {
     parameters: {
       query?: never;
@@ -40597,6 +40681,78 @@ export interface paths {
           };
         };
         /** @description 없는 W/O — 문구가 W/O 목록을 새로 고쳐 다시 고르라고 안내한다 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/production/work-orders/{workOrderId}/result-check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 실적 저장 전 초과 확인 */
+    get: {
+      parameters: {
+        query: {
+          goodQty: number;
+          productionResultId?: number;
+        };
+        header?: never;
+        path: {
+          workOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkOrderResultCheck'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
         404: {
           headers: {
             [name: string]: unknown;
@@ -71814,6 +71970,8 @@ export interface components {
        * @example 1001
        */
       correctsProductionResultId?: number;
+      /** @description 취소 행인가 — 실적 취소(:cancel)가 덧붙인, 다섯 수량이 모두 0 인 정정 행이면 true */
+      cancelled?: boolean;
       /**
        * Format: double
        * @example 120
@@ -72045,6 +72203,12 @@ export interface components {
        * @example 10
        */
       reworkQty: number;
+    };
+    ProductionResultCancel: {
+      /** @description 취소 사유 — 정정 사유 코드 PRODUCTION_RESULT_CORRECT_REASON. OTHER 면 note 가 필수다. */
+      reasonCode: string;
+      /** @description 취소 내용 — reasonCode=OTHER 면 필수 */
+      note?: string;
     };
     ProductionResultCorrect: {
       /**
@@ -74683,6 +74847,14 @@ export interface components {
       correctedCount: number;
     };
     /** @description 실적 누계 — 이 W/O 의 생산 실적 «전체» 합계다. 쪽(page)과 무관하며 정정(상쇄) 실적이 반영된 값이다. withProgress=true 일 때만 채워진다. 근거: W-02-05 §4-B · W-02-08 §4-A */
+    WorkOrderResultCheck: {
+      orderQty: number;
+      goodQty: number;
+      projectedGoodQty: number;
+      overQty: number;
+      /** @enum {string} */
+      completionJudgmentCode: 'UNDER' | 'NORMAL' | 'OVER';
+    };
     WorkOrderProgress: {
       /**
        * Format: double

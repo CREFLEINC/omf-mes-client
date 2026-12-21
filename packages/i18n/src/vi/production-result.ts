@@ -179,18 +179,26 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       workOrderClosed:
         'Lệnh sản xuất này đã đóng nên không đóng LOT thiếu được. Lệnh đã đóng không mở lại được và cũng không sửa số lượng được, vui lòng báo quản trị viên.',
     },
+    overCheck: {
+      title: 'Vượt số lượng chỉ thị',
+      lead: (order: string, projected: string, over: string): string =>
+        `Nếu lưu, lũy kế sẽ là ${projected}, nhiều hơn số lượng chỉ thị ${order} là ${over}. Có lưu không?`,
+      save: 'Lưu',
+      cancel: 'Hủy',
+    },
     correction: {
       button: 'Sửa số lượng',
       title: (workOrderNo: string): string => `Sửa số lượng ${workOrderNo}`,
       lead: 'Kết quả gốc được giữ nguyên và thêm kết quả sửa. LOT đã nhập kho, đóng gói, xuất hàng hoặc tách sản phẩm thì hủy xử lý đó rồi mới sửa.',
       pickLabel: 'Kết quả cần sửa',
-      pickHint: 'Hãy chạm vào kết quả cần sửa.',
+      pickHint: 'Hãy chạm vào kết quả cần sửa hoặc hủy.',
       truncated: (count: number): string => `Chỉ hiển thị ${String(count)} kết quả gần nhất.`,
       loading: 'Đang tải kết quả.',
       loadFailed: 'Không tải được kết quả. Kiểm tra kết nối rồi bấm «Thử lại».',
       empty: 'Không có kết quả để sửa.',
       columns: { sequence: 'STT', occurredAt: 'Giờ nhập', goodQty: 'Đạt', defectQty: 'Lỗi' },
       correctedChip: 'Bản sửa',
+      cancelledChip: 'Đã hủy',
       pick: (sequence: number): string => `Chọn kết quả STT ${String(sequence)}`,
       selected: (sequence: number, occurredAt: string): string =>
         `STT ${String(sequence)}, ${occurredAt}`,
@@ -239,6 +247,16 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       close: 'Đóng',
       done: 'Đã sửa số lượng.',
       doneDetail: (good: string, defect: string): string => `Đạt ${good}, Lỗi ${defect}`,
+      cancelResult: {
+        button: 'Hủy kết quả',
+        lead: 'Hủy kết quả này? Kết quả đã hủy không khôi phục được, nếu cần hãy nhập kết quả mới.',
+        reason: 'Lý do hủy',
+        notePlaceholder: 'Ghi lại lý do hủy',
+        noteRequiredHint: 'Chọn «Khác» thì phải ghi nội dung mới hủy được.',
+        submit: 'Hủy kết quả',
+        failTitle: 'Không hủy được.',
+        done: 'Đã hủy kết quả.',
+      },
       blocked: {
         denied: (terminalMenu: string): string =>
           `Thiết bị này không được phép nhập kết quả nên không sửa số lượng được. Vui lòng nhờ quản trị viên bật «Nhập kết quả» ở ${terminalMenu}.`,

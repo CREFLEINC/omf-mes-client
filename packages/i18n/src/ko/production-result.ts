@@ -172,18 +172,26 @@ export const productionResult = {
       workOrderClosed:
         '이 작업지시는 이미 마감되어 LOT을 미달로 마감할 수 없습니다. 마감된 작업지시는 다시 열거나 수량을 정정할 수 없습니다. 관리자에게 알려 주세요.',
     },
+    overCheck: {
+      title: '지시 수량 초과',
+      lead: (order: string, projected: string, over: string): string =>
+        `저장하면 누계가 ${projected}로 지시 수량 ${order}보다 ${over} 많아집니다. 저장할까요?`,
+      save: '저장',
+      cancel: '취소',
+    },
     correction: {
       button: '수량 정정',
       title: (workOrderNo: string): string => `수량 정정 ${workOrderNo}`,
       lead: '원본 실적은 그대로 두고 정정 실적을 추가합니다. 입고, 포장, 출하, 제품 분리된 LOT은 해당 처리를 취소한 뒤 정정해 주세요.',
       pickLabel: '정정할 실적',
-      pickHint: '정정할 실적을 선택해 주세요.',
+      pickHint: '정정하거나 취소할 실적을 선택해 주세요.',
       truncated: (count: number): string => `최근 ${String(count)}건만 보입니다.`,
       loading: '실적을 불러오는 중입니다.',
       loadFailed: '실적을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
       empty: '정정할 실적이 없습니다.',
       columns: { sequence: '순번', occurredAt: '입력 시각', goodQty: '양품', defectQty: '불량' },
       correctedChip: '정정본',
+      cancelledChip: '취소됨',
       pick: (sequence: number): string => `순번 ${String(sequence)} 실적 선택`,
       selected: (sequence: number, occurredAt: string): string =>
         `순번 ${String(sequence)}, ${occurredAt}`,
@@ -233,6 +241,16 @@ export const productionResult = {
       close: '닫기',
       done: '수량을 정정했습니다.',
       doneDetail: (good: string, defect: string): string => `양품 ${good}, 불량 ${defect}`,
+      cancelResult: {
+        button: '실적 취소',
+        lead: '이 실적을 취소할까요? 취소한 실적은 되살릴 수 없으니 필요하면 새로 입력해 주세요.',
+        reason: '취소 사유',
+        notePlaceholder: '취소 내용을 입력하세요',
+        noteRequiredHint: '사유가 기타이면 내용을 입력해야 취소할 수 있습니다.',
+        submit: '실적 취소',
+        failTitle: '취소하지 못했습니다.',
+        done: '실적을 취소했습니다.',
+      },
       blocked: {
         denied: (terminalMenu: string): string =>
           `이 단말은 실적 입력이 허용되지 않아 수량을 정정할 수 없습니다. 관리자에게 ${terminalMenu}에서 실적 입력 기능을 켜 달라고 요청해 주세요.`,

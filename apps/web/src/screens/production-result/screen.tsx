@@ -76,6 +76,7 @@ import {
 } from './defect-draft';
 import { useResultEntry } from './entry-context';
 import { UnderReasonDialog } from './under-reason-dialog';
+import { isOverOrder, OverOrderConfirm, useResultOverCheck, type ResultCheck } from './over-check';
 import { ResultCorrectionAction } from './result-correction';
 import type { ProductionResult } from './result-correction-model';
 import { useHasResultRows, useWorkOrderResults } from './result-correction-queries';
@@ -322,6 +323,9 @@ const ProductionWorkScreen = () => {
   const [scanMismatch, setScanMismatch] = useState(false);
   const [isUnderReasonOpen, setUnderReasonOpen] = useState(false);
   const [isDefectConfirmOpen, setIsDefectConfirmOpen] = useState(false);
+  const [overOrder, setOverOrder] = useState<ResultCheck | null>(null);
+  const [isCheckingOver, setIsCheckingOver] = useState(false);
+  const checkOverOrder = useResultOverCheck();
   const navigate = useNavigate();
   const [appliedLotId, setAppliedLotId] = useState<number | null>(null);
   const [confirmedResultLotId, setConfirmedResultLotId] = useState<number | null>(null);
@@ -999,6 +1003,23 @@ const ProductionWorkScreen = () => {
       );
     }
   };
+  const queueOutputRef = useRef(queueOutput);
+  queueOutputRef.current = queueOutput;
+
+  const requestOutput = (): void => {
+    if (!canOutput || isCheckingOver || parsedQty === null || entry.workOrderId === null) return;
+    if (!outbox.isOnline) {
+      queueOutput();
+      return;
+    }
+
+    setIsCheckingOver(true);
+    void checkOverOrder({ workOrderId: entry.workOrderId, goodQty: parsedQty }).then((check) => {
+      setIsCheckingOver(false);
+      if (isOverOrder(check)) setOverOrder(check);
+      else queueOutputRef.current();
+    });
+  };
 
   const issueTags = (): void => {
     if (IDENTIFICATION_TAG_ISSUE_LOCKED) return;
@@ -1463,7 +1484,8 @@ const ProductionWorkScreen = () => {
         }}
       />
     );
-  const hasResults = progressQty > 0 || resultRows.data === true;
+  const hasResults =
+    progressQty > 0 || resultRows.data === true || (workOrderResults.data?.items.length ?? 0) > 0;
   const rereadAfterCorrection = (lotId: number): void => {
     const since = Date.now();
     setCorrectionReread({ lotId, phase: 'checking' });
@@ -1575,9 +1597,10 @@ const ProductionWorkScreen = () => {
     return (
       <PuButton
         variant={look}
-        disabled={!canOutput}
+        disabled={!canOutput || isCheckingOver}
+        aria-busy={isCheckingOver || undefined}
         aria-describedby={remainingId}
-        onClick={queueOutput}
+        onClick={requestOutput}
       >
         {step === 'scan' ? t.flow.output.issue : messages.common.confirm}
       </PuButton>
@@ -1653,7 +1676,7 @@ const ProductionWorkScreen = () => {
           ? activeDefectRow
           : null;
   const padDecimal = uom.decimalScaleOf(lot?.uomId ?? workOrder.data?.uomId) > 0;
-  const padLocked = padTarget === 'good' ? isQuantityLocked : areDefectsLocked;
+  const padLocked = isCheckingOver || (padTarget === 'good' ? isQuantityLocked : areDefectsLocked);
   const padLabel =
     padTarget === null
       ? null
@@ -1977,7 +2000,7 @@ const ProductionWorkScreen = () => {
               aria-label={t.flow.quantity.actual}
               numeric
               value={actualQty}
-              disabled={isQuantityLocked}
+              disabled={isQuantityLocked || isCheckingOver}
               inputMode="decimal"
               autoComplete="off"
               placeholder="0"
@@ -2557,6 +2580,18 @@ const ProductionWorkScreen = () => {
         onPick={completeUnder}
         onCancel={cancelUnder}
       />
+
+      {overOrder !== null && (
+        <OverOrderConfirm
+          check={overOrder}
+          uomLabel={uomLabel}
+          onCancel={() => setOverOrder(null)}
+          onSave={() => {
+            setOverOrder(null);
+            queueOutputRef.current();
+          }}
+        />
+      )}
 
       {isDefectConfirmOpen && (
         <PuConfirm

@@ -34,10 +34,13 @@ import { buildLotIssue } from './flow-state';
 import { lotTargetsOf, type LotLabelSource } from './lot-label-targets';
 import { formatQty, GOOD_QTY_MAX_LENGTH } from './quantity-draft';
 import { useProcessDefectCodes, useTargetLots } from './queries';
+import { isOverOrder, OverOrderConfirm, useResultOverCheck, type ResultCheck } from './over-check';
 import {
   areDefectsChanged,
+  buildCancelBody,
   buildCorrectBody,
   changedLots,
+  isCancelledResult,
   isLotNeeded,
   newestFirst,
   type LotRule,
@@ -47,11 +50,13 @@ import {
   type CorrectionDraft,
   type CorrectionDraftErrors,
   type ProductionResult,
+  type ProductionResultCorrect,
 } from './result-correction-model';
 import {
   RESULT_PAGE_SIZE,
   useCorrectReasons,
   useFreshLotDetails,
+  useResultCancel,
   useResultCorrect,
   useWorkOrderResults,
 } from './result-correction-queries';
@@ -114,13 +119,23 @@ interface PickProps {
   initialId: number | null;
   onCancel: () => void;
   onPick: (result: ProductionResult) => void;
+  onCancelResult: (result: ProductionResult) => void;
 }
 
-const PickStep = ({ workOrderId, title, uomLabel, initialId, onCancel, onPick }: PickProps) => {
+const PickStep = ({
+  workOrderId,
+  title,
+  uomLabel,
+  initialId,
+  onCancel,
+  onPick,
+  onCancelResult,
+}: PickProps) => {
   const results = useWorkOrderResults(workOrderId, true);
   const [selectedId, setSelectedId] = useState<number | null>(initialId);
   const rows = newestFirst(results.data?.items ?? []);
-  const selected = rows.find((row) => row.productionResultId === selectedId) ?? null;
+  const selected =
+    rows.find((row) => row.productionResultId === selectedId && !isCancelledResult(row)) ?? null;
 
   return (
     <PuDialog
@@ -129,7 +144,15 @@ const PickStep = ({ workOrderId, title, uomLabel, initialId, onCancel, onPick }:
       onClose={onCancel}
       footer={
         <>
-          <PuButton onClick={onCancel}>{t.cancel}</PuButton>
+          <PuButton onClick={onCancel}>{t.close}</PuButton>
+          <PuButton
+            disabled={selected === null}
+            onClick={() => {
+              if (selected !== null) onCancelResult(selected);
+            }}
+          >
+            {t.cancelResult.button}
+          </PuButton>
           <PuButton
             variant="primary"
             disabled={selected === null}
@@ -184,12 +207,15 @@ const PickStep = ({ workOrderId, title, uomLabel, initialId, onCancel, onPick }:
               </thead>
               <tbody>
                 {rows.map((row) => {
-                  const isOn = row.productionResultId === selectedId;
-                  const choose = () => setSelectedId(row.productionResultId);
+                  const isCancelled = isCancelledResult(row);
+                  const isOn = !isCancelled && row.productionResultId === selectedId;
+                  const choose = () => {
+                    if (!isCancelled) setSelectedId(row.productionResultId);
+                  };
                   return (
                     <tr
                       key={row.productionResultId}
-                      className={isOn ? 'is-pick is-selected' : 'is-pick'}
+                      className={isCancelled ? undefined : isOn ? 'is-pick is-selected' : 'is-pick'}
                       aria-selected={isOn}
                       onClick={choose}
                     >
@@ -200,6 +226,7 @@ const PickStep = ({ workOrderId, title, uomLabel, initialId, onCancel, onPick }:
                           className="pr-corr-pick"
                           aria-checked={isOn}
                           aria-label={t.pick(row.resultSequence)}
+                          disabled={isCancelled}
                           onClick={(event) => {
                             event.stopPropagation();
                             choose();
@@ -210,11 +237,18 @@ const PickStep = ({ workOrderId, title, uomLabel, initialId, onCancel, onPick }:
                       </td>
                       <td>
                         {atText(row.occurredAt)}
-                        {(row.correctsProductionResultId ?? null) !== null && (
+                        {isCancelled ? (
                           <>
                             {' '}
-                            <PuChip tone="info">{t.correctedChip}</PuChip>
+                            <PuChip>{t.cancelledChip}</PuChip>
                           </>
+                        ) : (
+                          (row.correctsProductionResultId ?? null) !== null && (
+                            <>
+                              {' '}
+                              <PuChip tone="info">{t.correctedChip}</PuChip>
+                            </>
+                          )
                         )}
                       </td>
                       <td className="num">{withUnit(row.goodQty, uomLabel)}</td>
@@ -290,6 +324,13 @@ const EditStep = ({
     workerNo,
     onSuccess: onDone,
   });
+  const checkOverOrder = useResultOverCheck();
+  const [isCheckingOver, setIsCheckingOver] = useState(false);
+  const [overOrder, setOverOrder] = useState<{
+    check: ResultCheck;
+    body: ProductionResultCorrect;
+  } | null>(null);
+  const isBusy = write.isSaving || isCheckingOver;
   const [lotRule, setLotRule] = useState<LotRule>('auto');
   const serverErrors =
     write.error?.kind === 'validation' || write.error?.kind === 'stateLocked'
@@ -386,9 +427,26 @@ const EditStep = ({
   const needsNote = draft.reasonCode === OTHER_CORRECT_REASON && draft.note.trim() === '';
   const reasonList = reasons.data ?? [];
   const submit = (): void => {
+    if (isBusy) return;
     const built = buildCorrectBody(result, { ...draft, lotId }, lotRule);
     setErrors(built.errors);
-    if (built.body !== null) write.write(built.body);
+    const body = built.body;
+    if (body === null) return;
+    if (body.goodQty === undefined || body.goodQty <= result.goodQty) {
+      write.write(body);
+      return;
+    }
+
+    setIsCheckingOver(true);
+    void checkOverOrder({
+      workOrderId,
+      goodQty: body.goodQty,
+      productionResultId: result.productionResultId,
+    }).then((check) => {
+      setIsCheckingOver(false);
+      if (isOverOrder(check)) setOverOrder({ check, body });
+      else write.write(body);
+    });
   };
 
   return (
@@ -396,7 +454,7 @@ const EditStep = ({
       title={title}
       wide
       onClose={() => {
-        if (!write.isSaving) onCancel();
+        if (!isBusy) onCancel();
       }}
       keyboard={
         active.kind === 'note' ? (
@@ -420,13 +478,13 @@ const EditStep = ({
       }
       footer={
         <>
-          <PuButton disabled={write.isSaving} onClick={onBack}>
+          <PuButton disabled={isBusy} onClick={onBack}>
             {t.back}
           </PuButton>
           <PuButton
             variant="primary"
-            disabled={write.isSaving || draft.reasonCode === null || needsNote}
-            aria-busy={write.isSaving || undefined}
+            disabled={isBusy || draft.reasonCode === null || needsNote}
+            aria-busy={isBusy || undefined}
             onClick={submit}
           >
             {t.submit}
@@ -434,6 +492,17 @@ const EditStep = ({
         </>
       }
     >
+      {overOrder !== null && (
+        <OverOrderConfirm
+          check={overOrder.check}
+          uomLabel={uomLabel}
+          onCancel={() => setOverOrder(null)}
+          onSave={() => {
+            write.write(overOrder.body);
+            setOverOrder(null);
+          }}
+        />
+      )}
       <p className="pu-dialog-text">
         {t.selected(result.resultSequence, atText(result.occurredAt))}
       </p>
@@ -612,6 +681,145 @@ const EditStep = ({
         ) : (
           needsNote && <p className="field-note">{t.noteRequiredHint}</p>
         )}
+      </PuField>
+    </PuDialog>
+  );
+};
+
+interface CancelProps {
+  title: string;
+  result: ProductionResult;
+  workerNo: string;
+  uomLabel: string;
+  onBack: () => void;
+  onCancel: () => void;
+  onDone: (cancelled: ProductionResult) => void;
+}
+
+const CancelStep = ({
+  title,
+  result,
+  workerNo,
+  uomLabel,
+  onBack,
+  onCancel,
+  onDone,
+}: CancelProps) => {
+  const noteId = useId();
+  const reasonTitleId = useId();
+  const reasons = useCorrectReasons(true);
+  const [reasonCode, setReasonCode] = useState<string | null>(null);
+  const [note, setNote] = useState('');
+  const write = useResultCancel({
+    productionResultId: result.productionResultId,
+    workerNo,
+    onSuccess: onDone,
+  });
+  const body = buildCancelBody(reasonCode, note);
+  const needsNote = reasonCode === OTHER_CORRECT_REASON && note.trim() === '';
+  const reasonList = reasons.data ?? [];
+
+  return (
+    <PuDialog
+      title={title}
+      wide
+      onClose={() => {
+        if (!write.isSaving) onCancel();
+      }}
+      keyboard={
+        reasonCode === OTHER_CORRECT_REASON ? (
+          <div className="pu-stack" role="group" aria-label={t.fields.note}>
+            <div className="pu-keypad-head">
+              <span className="pu-keypad-target">
+                <b>{t.fields.note}</b>
+              </span>
+            </div>
+            <PuTextKeyboard
+              value={note}
+              onChange={(value) => {
+                setNote(value);
+                write.clearFieldError('note');
+              }}
+            />
+          </div>
+        ) : undefined
+      }
+      footer={
+        <>
+          <PuButton disabled={write.isSaving} onClick={onBack}>
+            {t.back}
+          </PuButton>
+          <PuButton
+            variant="danger"
+            disabled={write.isSaving || body === null}
+            aria-busy={write.isSaving || undefined}
+            onClick={() => {
+              if (body !== null) write.write(body);
+            }}
+          >
+            {t.cancelResult.submit}
+          </PuButton>
+        </>
+      }
+    >
+      <p className="pu-dialog-text">
+        {t.selected(result.resultSequence, atText(result.occurredAt))}
+        {', '}
+        {t.columns.goodQty} {withUnit(result.goodQty, uomLabel)}
+        {', '}
+        {t.columns.defectQty} {withUnit(result.defectQty, uomLabel)}
+      </p>
+      <PuNote tone="warn">{t.cancelResult.lead}</PuNote>
+      {write.error !== null && (
+        <PuNote tone="bad">
+          <b>{t.cancelResult.failTitle}</b> {writeErrorText(write.error)}
+        </PuNote>
+      )}
+      <PuField label={t.cancelResult.reason} required labelId={reasonTitleId}>
+        {reasons.isPending ? (
+          <p role="status" className="pu-dialog-text">
+            {t.reasonsLoading}
+          </p>
+        ) : reasons.isError ? (
+          <PuNote tone="bad">{t.reasonsFailed}</PuNote>
+        ) : reasonList.length === 0 ? (
+          <p className="pu-dialog-text">{t.reasonsEmpty}</p>
+        ) : (
+          <PopSelect
+            aria-labelledby={reasonTitleId}
+            placeholder={t.reasonPlaceholder}
+            options={reasonList.map((item) => ({
+              value: item.code,
+              label: masterName(item, item.codeName),
+            }))}
+            value={reasonCode}
+            disabled={write.isSaving}
+            onChange={(value) => {
+              setReasonCode(value);
+              write.clearFieldError('reasonCode');
+            }}
+          />
+        )}
+      </PuField>
+      <PuField
+        label={t.fields.note}
+        required={reasonCode === OTHER_CORRECT_REASON}
+        htmlFor={noteId}
+      >
+        <PuInput
+          id={noteId}
+          value={note}
+          autoComplete="off"
+          placeholder={t.cancelResult.notePlaceholder}
+          target={reasonCode === OTHER_CORRECT_REASON}
+          need={needsNote}
+          disabled={write.isSaving}
+          onChange={(event) => {
+            setNote(event.target.value);
+            write.clearFieldError('note');
+          }}
+        />
+        {needsNote && <p className="field-note">{t.cancelResult.noteRequiredHint}</p>}
       </PuField>
     </PuDialog>
   );
@@ -821,7 +1029,14 @@ const LabelReprint = ({
 type Step =
   | { kind: 'pick'; selectedId: number | null }
   | { kind: 'edit'; result: ProductionResult }
-  | { kind: 'done'; original: ProductionResult; result: ProductionResult; correctedAt: number };
+  | { kind: 'cancel'; result: ProductionResult }
+  | {
+      kind: 'done';
+      original: ProductionResult;
+      result: ProductionResult;
+      correctedAt: number;
+      cancelled: boolean;
+    };
 
 export const ResultCorrectionAction = (props: ResultCorrectionActionProps) => {
   const { workOrderId, workOrderNo, uomLabel } = props;
@@ -855,6 +1070,28 @@ export const ResultCorrectionAction = (props: ResultCorrectionActionProps) => {
           initialId={step.selectedId}
           onCancel={close}
           onPick={(result) => setStep({ kind: 'edit', result })}
+          onCancelResult={(result) => setStep({ kind: 'cancel', result })}
+        />
+      )}
+      {step?.kind === 'cancel' && props.workerNo !== null && (
+        <CancelStep
+          key={step.result.productionResultId}
+          title={title}
+          result={step.result}
+          workerNo={props.workerNo}
+          uomLabel={uomLabel}
+          onBack={() => setStep({ kind: 'pick', selectedId: step.result.productionResultId })}
+          onCancel={close}
+          onDone={(cancelled) => {
+            props.onCorrected?.(cancelled);
+            setStep({
+              kind: 'done',
+              original: step.result,
+              result: cancelled,
+              correctedAt: Date.now(),
+              cancelled: true,
+            });
+          }}
         />
       )}
       {step?.kind === 'edit' && props.workerNo !== null && (
@@ -877,6 +1114,7 @@ export const ResultCorrectionAction = (props: ResultCorrectionActionProps) => {
               original: step.result,
               result: corrected,
               correctedAt: Date.now(),
+              cancelled: false,
             });
           }}
         />
@@ -889,10 +1127,16 @@ export const ResultCorrectionAction = (props: ResultCorrectionActionProps) => {
           footer={<PuButton onClick={close}>{t.close}</PuButton>}
         >
           <PuNote tone="ok">
-            <b>{t.done}</b>{' '}
-            {t.doneDetail(
-              withUnit(step.result.goodQty, uomLabel),
-              withUnit(step.result.defectQty, uomLabel),
+            {step.cancelled ? (
+              <b>{t.cancelResult.done}</b>
+            ) : (
+              <>
+                <b>{t.done}</b>{' '}
+                {t.doneDetail(
+                  withUnit(step.result.goodQty, uomLabel),
+                  withUnit(step.result.defectQty, uomLabel),
+                )}
+              </>
             )}
           </PuNote>
           <LabelReprint

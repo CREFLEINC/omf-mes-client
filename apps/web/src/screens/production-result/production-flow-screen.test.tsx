@@ -641,6 +641,112 @@ describe('ProductionFlowScreen', () => {
     expect(screen.getByText(`${t.flow.work.untypedDefect} 2 EA`)).toBeInTheDocument();
   });
 
+  it('실적을 취소해 작업지시 누계가 0 이 되어도 「취소했습니다」 창을 닫지 않는다', async () => {
+    const writes: Request[] = [];
+    const user = userEvent.setup();
+    const row = {
+      productionResultId: 5003,
+      productionResultNo: 'PR-SYN-5003',
+      workOrderId: WORK_ORDER_ID,
+      resultSequence: 1,
+      goodQty: 12,
+      defectQty: 0,
+      holdQty: 0,
+      scrapQty: 0,
+      reworkQty: 0,
+      uomId: 1,
+      resultSourceCode: 'MANUAL',
+      occurredAt: '2026-12-03T08:00:00+07:00',
+      workerId: 1,
+      statusCode: 'RECORDED',
+      defects: [],
+      lotAllocations: [{ lotId: LOT_ID, lotNo: LOT_NO, allocatedQty: 12 }],
+    };
+    const cancelRow = {
+      ...row,
+      productionResultId: 5004,
+      resultSequence: 2,
+      correctsProductionResultId: 5003,
+      cancelled: true,
+      goodQty: 0,
+      lotAllocations: [{ lotId: LOT_ID, lotNo: LOT_NO, allocatedQty: 0 }],
+    };
+    const isCancelled = () => writes.some((write) => pathOf(write).endsWith(':cancel'));
+    renderScreen(writes, [
+      {
+        match: (request) => pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}`,
+        respond: () =>
+          jsonResponse({
+            workOrderId: WORK_ORDER_ID,
+            workOrderNo: 'WO-SYN-001',
+            productionOrderId: 1,
+            productionOrderNo: 'ERP-SYN-001',
+            productionPlanId: 1,
+            routingOperationId: 1,
+            itemId: 101,
+            itemCode: 'ITEM-SYN-01',
+            orderQty: 12,
+            uomId: 1,
+            workOrderTypeCode: 'NORMAL',
+            statusCode: 'IN_PROGRESS',
+            priorityNo: 1,
+            progress: isCancelled()
+              ? { goodQty: 0, varianceQty: 12 }
+              : { goodQty: 12, varianceQty: 0 },
+          }),
+      },
+      {
+        match: (request) =>
+          request.method === 'GET' && pathOf(request) === '/production/production-results',
+        respond: () => {
+          const items = isCancelled() ? [cancelRow] : [row];
+          return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+        },
+      },
+      {
+        match: (request) =>
+          pathOf(request) === '/mdm/code-values' &&
+          new URL(request.url).searchParams.get('codeGroupCode') ===
+            'PRODUCTION_RESULT_CORRECT_REASON',
+        respond: () =>
+          jsonResponse({
+            items: [
+              { code: 'DUPLICATE_ENTRY', codeName: '중복 입력', displayOrder: 1, isActive: true },
+            ],
+            page: { page: 1, size: 100, total: 1 },
+          }),
+      },
+      {
+        match: (request) => request.method === 'POST' && pathOf(request).endsWith(':cancel'),
+        respond: (request) => {
+          writes.push(request.clone());
+          return jsonResponse(
+            { ...cancelRow, workOrderProgress: { goodQty: 0, varianceQty: 12 } },
+            { status: 201 },
+          );
+        },
+      },
+    ]);
+
+    const c = t.flow.correction;
+    const open = await within(await actionBar()).findByRole('button', { name: c.button });
+    await waitFor(() => expect(open).toBeEnabled());
+    await user.click(open);
+    const pick = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+    await user.click(await within(pick).findByRole('radio', { name: c.pick(1) }));
+    await user.click(within(pick).getByRole('button', { name: c.cancelResult.button }));
+    const cancel = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+    await user.click(
+      await within(cancel).findByRole('combobox', { name: new RegExp(c.cancelResult.reason) }),
+    );
+    await user.click(await screen.findByRole('option', { name: '중복 입력' }));
+    await user.click(within(cancel).getByRole('button', { name: c.cancelResult.submit }));
+
+    expect(await screen.findByText(c.cancelResult.done)).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(screen.getByText(c.cancelResult.done)).toBeInTheDocument();
+  });
+
   it('정정 뒤 LOT 누계를 다시 읽지 못하면 옛 누계를 남기지 않고 실패와 다시 시도를 보인다', async () => {
     const save = vi.fn().mockResolvedValue('/tmp/lot.prn');
     Object.defineProperty(window, 'pop', { configurable: true, value: { rendition: { save } } });
@@ -1982,6 +2088,87 @@ describe('ProductionFlowScreen — 잔여수량 초과', () => {
 
     expect(savedCount(writes)).toBe(1);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  const resultCheck = (
+    seen: URL[],
+    body: { orderQty: number; goodQty: number; projectedGoodQty: number; overQty: number },
+  ): StubRoute => ({
+    match: (request) =>
+      pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}/result-check`,
+    respond: (request) => {
+      seen.push(new URL(request.url));
+      return jsonResponse({
+        ...body,
+        completionJudgmentCode: body.overQty > 0 ? 'OVER' : 'NORMAL',
+      });
+    },
+  });
+
+  it('저장 전 확인이 지시 수량 초과를 알리면 묻고, [취소]면 저장하지 않고 [저장]이면 저장한다', async () => {
+    const writes: Request[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, [
+      resultCheck(seen, { orderQty: 12, goodQty: 10, projectedGoodQty: 22, overQty: 10 }),
+    ]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+
+    const ask = await screen.findByRole('dialog', { name: t.flow.overCheck.title });
+    expect(ask).toHaveTextContent(t.flow.overCheck.lead('12 EA', '22 EA', '10 EA'));
+    expect(seen[0]?.searchParams.get('goodQty')).toBe('12');
+    expect(seen[0]?.searchParams.has('productionResultId')).toBe(false);
+
+    await user.click(within(ask).getByRole('button', { name: t.flow.overCheck.cancel }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: t.flow.overCheck.title })).toBeNull();
+    });
+    expect(savedCount(writes)).toBe(0);
+
+    await user.click(outputNow());
+    const again = await screen.findByRole('dialog', { name: t.flow.overCheck.title });
+    await user.click(within(again).getByRole('button', { name: t.flow.overCheck.save }));
+
+    await waitFor(() => expect(savedCount(writes)).toBe(1));
+  });
+
+  it('저장 전 확인이 초과 0 이면 묻지 않고 저장한다', async () => {
+    const writes: Request[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, [
+      resultCheck(seen, { orderQty: 12, goodQty: 0, projectedGoodQty: 12, overQty: 0 }),
+    ]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+
+    await waitFor(() => expect(savedCount(writes)).toBe(1));
+    expect(seen).toHaveLength(1);
+    expect(screen.queryByRole('dialog', { name: t.flow.overCheck.title })).toBeNull();
+  });
+
+  it('저장 전 확인이 실패하면 묻지 않고 저장한다', async () => {
+    const writes: Request[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, [
+      {
+        match: (request) =>
+          pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}/result-check`,
+        respond: () => Promise.reject(new TypeError('Failed to fetch')),
+      },
+    ]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+
+    await waitFor(() => expect(savedCount(writes)).toBe(1));
+    expect(screen.queryByRole('dialog', { name: t.flow.overCheck.title })).toBeNull();
   });
 
   it('잔여와 같은 수량에는 아무 말도 하지 않는다', async () => {
