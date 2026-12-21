@@ -229,6 +229,8 @@
   min-width: 0;
   color: var(--on-surface-variant);
   font: var(--type-label-sm);
+  font-size: 11px;
+  line-height: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -336,23 +338,11 @@
 }
 
 .pick-card__place {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0 var(--space-1, 4px);
   min-width: 0;
-  color: var(--on-surface-variant);
-  font: var(--type-body-sm);
-  text-align: end;
-}
-
-.pick-card__place-name {
   color: var(--on-surface);
+  font: var(--type-body-sm);
   font-weight: 700;
-}
-
-.pick-card__place-code {
-  font-family: var(--font-mono);
+  text-align: end;
 }
 
 .pick-card__facts {

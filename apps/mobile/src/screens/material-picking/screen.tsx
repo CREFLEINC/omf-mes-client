@@ -953,12 +953,7 @@ export const MaterialPickingScreen = () => {
             <strong>{line.itemCode ?? lineItemLabel(line)}</strong>
             {alternative || line.locationCode === undefined ? null : (
               <span className="pick-card__place">
-                {lineLocationName === '' ? null : (
-                  <span className="pick-card__place-name">{lineLocationName}</span>
-                )}
-                <span className="pick-card__place-code">
-                  {lineLocationName === '' ? line.locationCode : `(${line.locationCode})`}
-                </span>
+                {lineLocationName === '' ? line.locationCode : lineLocationName}
               </span>
             )}
           </p>

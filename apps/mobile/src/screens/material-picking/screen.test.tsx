@@ -1608,7 +1608,7 @@ describe('자재 출고·피킹 화면', () => {
     }
   });
 
-  it('카드의 위치는 별칭 (위치코드)로 보이고 별칭이 없으면 위치코드만 보인다', async () => {
+  it('카드의 위치는 별칭만 보이고 별칭이 없으면 위치코드를 보인다', async () => {
     const user = userEvent.setup();
     mount({ lineLocationAlias: '사출 원료 랙 1단' });
     await chooseOrder(user);
@@ -1617,7 +1617,7 @@ describe('자재 출고·피킹 화면', () => {
     const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
 
     expect(await within(card).findByText('사출 원료 랙 1단')).toBeTruthy();
-    expect(within(card).getByText('(A-01-03)')).toBeTruthy();
+    expect(within(card).queryByText(/A-01-03/)).toBeNull();
 
     cleanup();
     mount();
