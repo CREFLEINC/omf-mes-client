@@ -22,6 +22,7 @@ const baseLot = {
 };
 
 const LOT_TYPES = [
+  { value: 'MATERIAL', label: '자재' },
   { value: 'PRODUCTION', label: '생산' },
   { value: 'WIP', label: '반제품' },
 ];
@@ -35,8 +36,9 @@ const render = (lot: Record<string, unknown>) => {
     {
       session: SYNTHETIC_SESSION,
       fetch: (request) => {
-        const path = new URL(request.url).pathname;
-        paths.push(path);
+        const url = new URL(request.url);
+        const path = url.pathname;
+        paths.push(`${path}${url.search}`);
         if (path === '/trace/lots/9101') {
           return Promise.resolve(
             jsonResponse({ lot: { ...baseLot, ...lot }, externalIdentifiers: [], holds: [] }),
@@ -44,6 +46,24 @@ const render = (lot: Record<string, unknown>) => {
         }
         if (path === '/production/work-orders/9401') {
           return Promise.resolve(jsonResponse({ workOrderId: 9401, workOrderNo: 'WO-SYN-0001' }));
+        }
+        if (path === '/mdm/code-values') {
+          const group = url.searchParams.get('codeGroupCode');
+          if (group === 'WORK_ORDER_COMPLETION_VARIANCE_REASON') {
+            return Promise.resolve(
+              jsonResponse({
+                items: [
+                  {
+                    code: 'MATERIAL_SHORTAGE',
+                    codeName: '자재 결품',
+                    isActive: false,
+                    displayOrder: 1,
+                  },
+                ],
+                page: { page: 1, size: 100, total: 1 },
+              }),
+            );
+          }
         }
         if (path === '/mdm/uoms') {
           return Promise.resolve(
@@ -61,6 +81,9 @@ const render = (lot: Record<string, unknown>) => {
 };
 
 const fields = async () => screen.findByLabelText(t.detail.attributes);
+
+const valueOf = (list: HTMLElement, label: string) =>
+  within(list).getByText(label, { selector: 'dt' }).nextElementSibling;
 
 describe('W-03-01 LOT 상세 — 공정 반제품(피처 016)', () => {
   it('US1-1 반제품 LOT 은 유형 칩 「반제품」과 생산 공정 · 투입 가능 수량 두 줄을 보인다', async () => {
@@ -91,5 +114,50 @@ describe('W-03-01 LOT 상세 — 공정 반제품(피처 016)', () => {
     expect(within(list).queryByText(t.detail.wip.operation)).toBeNull();
     expect(within(list).queryByText(t.detail.wip.remaining)).toBeNull();
     expect(paths).not.toContain('/production/work-orders/9401');
+  });
+});
+
+describe('W-03-01 LOT 상세 — 완료 시각 · 미달 사유', () => {
+  it('미달로 완료한 생산 LOT 은 완료 시각과 사유 이름을 보인다', async () => {
+    render({
+      lotTypeCode: 'PRODUCTION',
+      completedAt: '2026-12-21T17:40:00+09:00',
+      completionVarianceReasonCode: 'MATERIAL_SHORTAGE',
+    });
+
+    const list = await fields();
+    expect(valueOf(list, t.detail.fields.completedAt)).toHaveTextContent(/2026-12-21/u);
+    expect(await within(list).findByText('자재 결품')).toBeInTheDocument();
+  });
+
+  it('사유 키가 없는 생산 LOT 은 미달 사유를 「—」로 두고 코드값을 부르지 않는다', async () => {
+    const paths = render({ lotTypeCode: 'PRODUCTION', completedAt: '2026-12-21T17:40:00+09:00' });
+
+    const list = await fields();
+    expect(valueOf(list, t.detail.fields.completedAt)).toHaveTextContent(/2026-12-21/u);
+    expect(valueOf(list, t.detail.fields.completionVarianceReason)).toHaveTextContent(/^—$/u);
+    expect(paths.filter((path) => path.includes('WORK_ORDER_COMPLETION_VARIANCE_REASON'))).toEqual(
+      [],
+    );
+  });
+
+  it('직접 등록한 생산 LOT 도 완료 시각을 보인다', async () => {
+    render({
+      lotTypeCode: 'PRODUCTION',
+      sourceTypeCode: 'STOCK_DIRECT_REGISTRATION',
+      sourceId: 1,
+      completedAt: '2026-12-21T17:40:00+09:00',
+    });
+
+    const list = await fields();
+    expect(valueOf(list, t.detail.fields.completedAt)).toHaveTextContent(/2026-12-21/u);
+  });
+
+  it('자재 LOT 은 두 칸을 보이지 않는다', async () => {
+    render({ lotTypeCode: 'MATERIAL', sourceTypeCode: 'INBOUND_RECEIPT_LINE', sourceId: 1 });
+
+    const list = await fields();
+    expect(within(list).queryByText(t.detail.fields.completedAt)).toBeNull();
+    expect(within(list).queryByText(t.detail.fields.completionVarianceReason)).toBeNull();
   });
 });

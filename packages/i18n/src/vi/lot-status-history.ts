@@ -316,6 +316,8 @@ export const lotStatusHistory: Translated<typeof ko.lotStatusHistory> = {
       initialQty: 'Số lượng ban đầu',
       expiryDate: 'Hạn sử dụng',
       manufacturedAt: 'Thời điểm sản xuất',
+      completedAt: 'Thời điểm hoàn thành',
+      completionVarianceReason: 'Lý do thiếu',
       fourMChange: 'Hàng thay đổi 4M',
     },
   },

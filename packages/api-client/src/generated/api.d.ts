@@ -61716,6 +61716,11 @@ export interface components {
        */
       completedAt?: string | null;
       /**
+       * @description 미달로 완료한 생산 LOT 의 사유(LOT 완료 :complete 의 completionVarianceReasonCode). 정상 완료·미완료·자재·제품 LOT 은 null. W/O 마감이 W/O 의 사유 칸을 다시 써도(정상 마감은 빈칸) 이 칸은 남는다. 실적 정정으로 완료가 풀리거나 계획 수량을 채우면 지운다(결함 14 · 사용자 결정 2026-12-21). 값 목록은 GET /mdm/code-values?codeGroupCode=WORK_ORDER_COMPLETION_VARIANCE_REASON
+       * @example MATERIAL_SHORTAGE
+       */
+      completionVarianceReasonCode?: string | null;
+      /**
        * @description 생산LOT 선발행(W-02-04) 확정 시점의 BOM을 굳혀 둔 것 — 러닝체인지로 LOT마다 다른 BOM 버전을 쓸 수 있다(R42 「W/O 무분할 · 생산LOT만 BOM 스냅샷별 분할」). 서버가 선발행 시점에 자동으로 채운다 — 화면·클라이언트가 값을 만들어 보내지 않는다(LotCreate 에 없다). 자재·제품 LOT 은 null. 이 값이 있으면 투입 오투입 판정(P-02-03)이 해당 LOT의 BOM 기준으로 선다(R43) — 없으면 W/O BOM 기준으로 물러난다(공유계약 A-11). 2026-08-30 되살림. 근거: 공유계약 A-11 · §I-16 · P-02-11 §5-3 · W-02-04 §5-2
        * @example {
        *       "bomId": 1001,
