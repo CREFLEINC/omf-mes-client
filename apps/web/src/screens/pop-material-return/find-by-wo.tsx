@@ -14,6 +14,8 @@ import {
   PuInput,
   PuKeypad,
   PuNote,
+  puPadInputProps,
+  type PuKey,
 } from '../../patterns/pop-uniform';
 import { PuSearchBox } from '../../patterns/pop-uniform/search-box';
 import { toApiError } from '../../patterns/request';
@@ -140,6 +142,15 @@ export const FindByWorkOrderDialog = ({
   };
 
   const decimal = lot === null ? true : !isCountUom(lot.uom.uomCode);
+  const pressQtyKey = (key: PuKey): void => {
+    setQtyText((current) => typeQtyKey(current, key, { decimal, fresh: qtyFresh }));
+    setQtyFresh(false);
+    setAddError(null);
+  };
+  const clearQty = (): void => {
+    setQtyText('');
+    setQtyFresh(false);
+  };
 
   return (
     <PuDialog
@@ -219,8 +230,11 @@ export const FindByWorkOrderDialog = ({
                         numeric
                         target
                         need={qtyText === ''}
-                        inputMode="none"
-                        readOnly
+                        {...puPadInputProps({
+                          onKey: pressQtyKey,
+                          onClearAll: clearQty,
+                          disabled: lookup.isPending,
+                        })}
                       />
                       <span className="pu-unit">{lot.uom.uomCode}</span>
                     </div>
@@ -247,17 +261,8 @@ export const FindByWorkOrderDialog = ({
                       showTarget={false}
                       decimal={decimal}
                       disabled={lookup.isPending}
-                      onKey={(key) => {
-                        setQtyText((current) =>
-                          typeQtyKey(current, key, { decimal, fresh: qtyFresh }),
-                        );
-                        setQtyFresh(false);
-                        setAddError(null);
-                      }}
-                      onClearAll={() => {
-                        setQtyText('');
-                        setQtyFresh(false);
-                      }}
+                      onKey={pressQtyKey}
+                      onClearAll={clearQty}
                     />
                   </div>
                 </div>

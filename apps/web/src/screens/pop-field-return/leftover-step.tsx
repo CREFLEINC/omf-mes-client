@@ -19,7 +19,9 @@ import {
   PuScreen,
   PuSection,
   applyKeypadKey,
+  puPadInputProps,
   puToast,
+  type PuKey,
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import {
@@ -392,6 +394,19 @@ export const LeftoverMaterialStep = ({
         ? t.cannotTransfer.noTarget
         : t.cannotTransfer.notInTarget;
 
+  const pressLotQtyKey = (lotId: number, qtyText: string, key: PuKey): void => {
+    setTyped((all) => ({
+      ...all,
+      [lotId]: applyKeypadKey(all[lotId] ?? (key === 'back' ? qtyText : ''), key, {
+        decimal: true,
+      }),
+    }));
+    setError(null);
+  };
+  const clearLotQty = (lotId: number): void => {
+    setTyped((all) => ({ ...all, [lotId]: '' }));
+  };
+
   return (
     <>
       <PopWorkerMissingBanner workerNo={workerNo} />
@@ -515,8 +530,14 @@ export const LeftoverMaterialStep = ({
                               numeric
                               target={isCurrent}
                               need={row.qtyText === ''}
-                              inputMode="none"
-                              readOnly
+                              {...puPadInputProps({
+                                onKey: (key) => {
+                                  pressLotQtyKey(row.lot.lotId, row.qtyText, key);
+                                },
+                                onClearAll: () => {
+                                  clearLotQty(row.lot.lotId);
+                                },
+                              })}
                               disabled={busy}
                               onFocus={() => {
                                 setSelected(row.lot.lotId);
@@ -590,22 +611,10 @@ export const LeftoverMaterialStep = ({
                 decimal
                 disabled={busy}
                 onKey={(key) => {
-                  if (current === null) return;
-                  const lotId = current.lot.lotId;
-                  setTyped((all) => ({
-                    ...all,
-                    [lotId]: applyKeypadKey(
-                      all[lotId] ?? (key === 'back' ? current.qtyText : ''),
-                      key,
-                      { decimal: true },
-                    ),
-                  }));
-                  setError(null);
+                  if (current !== null) pressLotQtyKey(current.lot.lotId, current.qtyText, key);
                 }}
                 onClearAll={() => {
-                  if (current === null) return;
-                  const lotId = current.lot.lotId;
-                  setTyped((all) => ({ ...all, [lotId]: '' }));
+                  if (current !== null) clearLotQty(current.lot.lotId);
                 }}
               />
             </div>

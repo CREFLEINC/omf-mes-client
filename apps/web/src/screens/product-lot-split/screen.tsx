@@ -34,8 +34,10 @@ import {
   PuSection,
   PuTiles,
   applyKeypadKey,
+  puPadInputProps,
   useClientPage,
   useFitTableRows,
+  type PuKey,
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import { toApiError } from '../../patterns/request';
@@ -569,6 +571,12 @@ const SplitInputs = ({
   const decimal = !isCountUom(lot.uomCode);
   const showsPreview = location !== null && qty !== null && qtyProblem === null;
   const selectableCount = selectableLocations(locations).length;
+  const pressQtyKey = (key: PuKey): void => {
+    onQty(applyKeypadKey(qtyText, key, { decimal }));
+  };
+  const clearQty = (): void => {
+    onQty('');
+  };
 
   return (
     <>
@@ -626,8 +634,11 @@ const SplitInputs = ({
                   numeric
                   target
                   need={qtyText === ''}
-                  inputMode="none"
-                  readOnly
+                  {...puPadInputProps({
+                    onKey: pressQtyKey,
+                    onClearAll: clearQty,
+                    disabled: isLocked,
+                  })}
                 />
                 <span className="pu-unit">{lot.uomCode}</span>
               </div>
@@ -661,12 +672,8 @@ const SplitInputs = ({
             showTarget={false}
             decimal={decimal}
             disabled={isLocked}
-            onKey={(key) => {
-              onQty(applyKeypadKey(qtyText, key, { decimal }));
-            }}
-            onClearAll={() => {
-              onQty('');
-            }}
+            onKey={pressQtyKey}
+            onClearAll={clearQty}
           />
         </div>
       )}
