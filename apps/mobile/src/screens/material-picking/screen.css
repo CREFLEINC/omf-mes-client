@@ -157,11 +157,11 @@
 }
 
 .pick-table__col-place {
-  width: 84px;
+  width: 78px;
 }
 
 .pick-table__col-pack {
-  width: 64px;
+  width: 60px;
 }
 
 .pick-table__col-qty {
@@ -169,7 +169,7 @@
 }
 
 .pick-table__col-req {
-  width: 60px;
+  width: 58px;
 }
 
 .pick-table__col-to {

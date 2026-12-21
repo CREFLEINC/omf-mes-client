@@ -1285,10 +1285,7 @@ export const MaterialPickingScreen = () => {
                         each.pickingLineId ? null : requested === undefined ? (
                           '—'
                         ) : (
-                          <>
-                            <span>{formatPackQty(requested)}</span>
-                            <small>{uom}</small>
-                          </>
+                          <span>{formatPackQty(requested)}</span>
                         )}
                       </td>
                     </tr>
