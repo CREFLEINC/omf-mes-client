@@ -51,7 +51,19 @@ const STOCK_COLUMNS: Column<WarehouseMovementStock>[] = [
   stockQty('inTransit', td.stock.inTransit, '68px', (row) => row.inTransitQty, 'movement-transit'),
 ];
 
+const firstRowsOfReceipts = (rows: readonly WarehouseMovementDocument[]): Set<string> => {
+  const seen = new Set<number>();
+  const firsts = new Set<string>();
+  for (const row of rows) {
+    if (row.shopfloorReceiptId === null || seen.has(row.shopfloorReceiptId)) continue;
+    seen.add(row.shopfloorReceiptId);
+    firsts.add(documentKey(row));
+  }
+  return firsts;
+};
+
 const documentColumns = (
+  cancellable: Set<string>,
   onCancel: (row: WarehouseMovementDocument) => void,
 ): Column<WarehouseMovementDocument>[] => [
   {
@@ -64,7 +76,7 @@ const documentColumns = (
   {
     key: 'direction',
     header: td.columns.direction,
-    width: '56px',
+    width: '48px',
     align: 'center',
     render: (row) => td.direction[row.directionCode],
   },
@@ -72,21 +84,21 @@ const documentColumns = (
   {
     key: 'sent',
     header: td.columns.sent,
-    width: '84px',
+    width: '76px',
     align: 'end',
     render: (row) => formatQty(row.sentQty),
   },
   {
     key: 'received',
     header: td.columns.received,
-    width: '84px',
+    width: '76px',
     align: 'end',
     render: (row) => (row.receivedQty === null ? t.none : formatQty(row.receivedQty)),
   },
   {
     key: 'status',
     header: td.columns.status,
-    width: '104px',
+    width: '96px',
     render: (row) => (
       <Chip size="sm" status={DOCUMENT_TONE[row.statusCode]}>
         {documentStatusText(row)}
@@ -96,10 +108,10 @@ const documentColumns = (
   {
     key: 'action',
     header: td.columns.action,
-    width: '100px',
+    width: '80px',
     align: 'center',
     render: (row) =>
-      row.shopfloorReceiptId === null ? null : (
+      !cancellable.has(documentKey(row)) ? null : (
         <Button
           size="sm"
           variant="text"
@@ -156,7 +168,7 @@ export const MovementDetail = ({ itemId, range, endsToday }: MovementDetailProps
       <ListTable
         label={td.documentsTitle}
         storageKey="omf-mes:warehouse-movement:columns:documents"
-        columns={documentColumns(setCancelling)}
+        columns={documentColumns(firstRowsOfReceipts(documents), setCancelling)}
         rows={documents}
         getRowId={documentKey}
         empty={<ListEmpty title={td.documentsEmpty} />}
