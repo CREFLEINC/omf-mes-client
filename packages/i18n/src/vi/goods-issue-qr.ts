@@ -104,7 +104,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     kindRemaining: 'LOT gốc còn lại',
     reissue: (seq: number) => `In lại lượt ${String(seq)}`,
     close: 'Đóng',
-    bag: 'Túi cần dán',
+    bag: 'Gói nhỏ cần dán',
     source: {
       issue: (issueNo: string, lineNo: number) => `phiếu xuất ${issueNo} dòng ${String(lineNo)}`,
       picking: (pickingNo: string, lineNo: number) =>
@@ -124,7 +124,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     reprint: (count: number) => `In lại ${String(count)} nhãn`,
   },
   result: {
-    printed: (count: number) => `Đã phát hành ${String(count)} nhãn. Hãy dán lên túi.`,
+    printed: (count: number) => `Đã phát hành ${String(count)} nhãn. Hãy dán lên gói nhỏ.`,
     reprinted: (count: number) =>
       `Đã in lại ${String(count)} nhãn. Hãy bóc nhãn cũ và dán nhãn mới.`,
     partial: (total: number, printed: number, failed: number) =>

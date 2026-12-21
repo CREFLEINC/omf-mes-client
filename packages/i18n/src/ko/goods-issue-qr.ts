@@ -99,7 +99,7 @@ export const goodsIssueQr = {
     kindRemaining: '기존 LOT 잔량',
     reissue: (seq: number) => `재인쇄 ${String(seq)}회`,
     close: '닫기',
-    bag: '부착할 봉지',
+    bag: '부착할 소포장',
     source: {
       issue: (issueNo: string, lineNo: number) => `출고 ${issueNo} 라인 ${String(lineNo)}`,
       picking: (pickingNo: string, lineNo: number) => `피킹 ${pickingNo} 라인 ${String(lineNo)}`,
@@ -118,7 +118,7 @@ export const goodsIssueQr = {
     reprint: (count: number) => `${String(count)}장 재인쇄`,
   },
   result: {
-    printed: (count: number) => `라벨 ${String(count)}장을 발행했습니다. 봉지에 부착해 주세요.`,
+    printed: (count: number) => `라벨 ${String(count)}장을 발행했습니다. 소포장에 부착해 주세요.`,
     reprinted: (count: number) =>
       `라벨 ${String(count)}장을 재인쇄했습니다. 기존 라벨을 제거하고 새 라벨을 부착해 주세요.`,
     partial: (total: number, printed: number, failed: number) =>
