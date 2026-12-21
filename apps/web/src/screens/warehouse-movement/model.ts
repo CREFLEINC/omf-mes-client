@@ -152,6 +152,46 @@ export const documentKey = (
   row: Pick<WarehouseMovementDocument, 'documentTypeCode' | 'documentLineId'>,
 ): string => `${row.documentTypeCode}-${String(row.documentLineId)}`;
 
+const STATUS_WEIGHT: Record<WarehouseMovementDocument['statusCode'], number> = {
+  DIFFERENCE: 3,
+  LATE: 2,
+  IN_TRANSIT: 1,
+  RECEIVED: 0,
+};
+
+const mergeLine = (
+  into: WarehouseMovementDocument,
+  line: WarehouseMovementDocument,
+): WarehouseMovementDocument => ({
+  ...into,
+  sentQty: into.sentQty + line.sentQty,
+  receivedQty:
+    into.receivedQty === null && line.receivedQty === null
+      ? null
+      : (into.receivedQty ?? 0) + (line.receivedQty ?? 0),
+  openDifferenceQty: into.openDifferenceQty + line.openDifferenceQty,
+  statusCode:
+    STATUS_WEIGHT[line.statusCode] > STATUS_WEIGHT[into.statusCode]
+      ? line.statusCode
+      : into.statusCode,
+  lateDays: Math.max(into.lateDays, line.lateDays),
+  approvalPending: into.approvalPending || line.approvalPending,
+  shopfloorReceiptId: into.shopfloorReceiptId ?? line.shopfloorReceiptId,
+  shopfloorReceiptVersionNo: into.shopfloorReceiptVersionNo ?? line.shopfloorReceiptVersionNo,
+});
+
+export const documentRows = (
+  lines: readonly WarehouseMovementDocument[],
+): WarehouseMovementDocument[] => {
+  const merged = new Map<string, WarehouseMovementDocument>();
+  for (const line of lines) {
+    const key = `${line.documentTypeCode}-${line.directionCode}-${line.documentNo}`;
+    const current = merged.get(key);
+    merged.set(key, current === undefined ? line : mergeLine(current, line));
+  }
+  return [...merged.values()];
+};
+
 export const movementCsv = (rows: readonly WarehouseMovementItem[]): string => {
   const c = t.list.columns;
   return toCsvText(

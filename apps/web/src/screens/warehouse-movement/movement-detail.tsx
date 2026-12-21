@@ -13,7 +13,7 @@ import { LoadErrorAlert } from '../../patterns/load-error-banner';
 import { formatBaseQty, formatQty } from '../../patterns/package-qty';
 import { formatDay } from '../production-warehouse-replenishment/types';
 import { DifferenceForm } from './difference-form';
-import { DOCUMENT_TONE, documentKey, documentStatusText } from './model';
+import { DOCUMENT_TONE, documentKey, documentRows, documentStatusText } from './model';
 import { useMovementDetail } from './queries';
 import { ReceiptCancelDialog } from './receipt-cancel-dialog';
 
@@ -51,19 +51,7 @@ const STOCK_COLUMNS: Column<WarehouseMovementStock>[] = [
   stockQty('inTransit', td.stock.inTransit, '68px', (row) => row.inTransitQty, 'movement-transit'),
 ];
 
-const firstRowsOfReceipts = (rows: readonly WarehouseMovementDocument[]): Set<string> => {
-  const seen = new Set<number>();
-  const firsts = new Set<string>();
-  for (const row of rows) {
-    if (row.shopfloorReceiptId === null || seen.has(row.shopfloorReceiptId)) continue;
-    seen.add(row.shopfloorReceiptId);
-    firsts.add(documentKey(row));
-  }
-  return firsts;
-};
-
 const documentColumns = (
-  cancellable: Set<string>,
   onCancel: (row: WarehouseMovementDocument) => void,
 ): Column<WarehouseMovementDocument>[] => [
   {
@@ -111,7 +99,7 @@ const documentColumns = (
     width: '80px',
     align: 'center',
     render: (row) =>
-      !cancellable.has(documentKey(row)) ? null : (
+      row.shopfloorReceiptId === null ? null : (
         <Button
           size="sm"
           variant="text"
@@ -168,8 +156,8 @@ export const MovementDetail = ({ itemId, range, endsToday }: MovementDetailProps
       <ListTable
         label={td.documentsTitle}
         storageKey="omf-mes:warehouse-movement:columns:documents"
-        columns={documentColumns(firstRowsOfReceipts(documents), setCancelling)}
-        rows={documents}
+        columns={documentColumns(setCancelling)}
+        rows={documentRows(documents)}
         getRowId={documentKey}
         empty={<ListEmpty title={td.documentsEmpty} />}
       />

@@ -219,7 +219,7 @@ describe('창고 간 수불 확인', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('한 수령에 LOT 줄이 여럿이어도 수령 취소 단추는 첫 줄에만 띄운다', async () => {
+  it('한 전표의 LOT 줄은 수량을 더해 한 줄로 보이고 수령 취소 단추도 하나다', async () => {
     const receipt = {
       shopfloorReceiptId: 91,
       shopfloorReceiptVersionNo: 2,
@@ -231,7 +231,8 @@ describe('창고 간 수불 확인', () => {
     });
 
     const documents = await screen.findByRole('table', { name: t.detail.documentsTitle });
-    expect(within(documents).getAllByText('SYN-GI-11')).toHaveLength(3);
+    expect(within(documents).getAllByText('SYN-GI-11')).toHaveLength(1);
+    expect(within(documents).getAllByText('180')).toHaveLength(2);
     expect(within(documents).getAllByRole('button', { name: /수령 취소/ })).toHaveLength(1);
   });
 
