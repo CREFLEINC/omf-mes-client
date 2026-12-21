@@ -73657,6 +73657,10 @@ export interface components {
         | 'RETURN_NOT_RECEIVED'
         | 'WIP_INPUT_SHORTAGE'
       )[];
+      /** @description blockers 의 ISSUE_CANCEL_PENDING 에 걸린 LOT 번호(:finalize 409 meta.reasons 와 같은 값) — 그 사유가 없으면 빈 배열 */
+      issueCancelPendingLotNos: string[];
+      /** @description blockers 의 RETURN_NOT_RECEIVED 에 걸린 LOT 번호(:finalize 409 meta.reasons 와 같은 값) — 그 사유가 없으면 빈 배열 */
+      returnNotReceivedLotNos: string[];
       /** @description 생산 LOT(생산 순서) — 생산 수량 = 배분 양품 + 불량 몫 */
       productionLots: {
         /** Format: int64 */

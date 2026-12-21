@@ -433,8 +433,10 @@ export const workOrderClose = {
     },
     reconcileBlockers: {
       issueCancelTitle: '취소를 기다리는 출고가 있습니다',
-      issueCancelDetail:
-        '물류 전표 조회·취소에서 출고 취소를 실행하거나 취소 요청을 회수한 뒤 자재 정산을 해 주세요.', // ui-check-ignore: C-13 메뉴 이름 「물류 전표 조회·취소」 그대로
+      issueCancelDetail: (lotNos: string): string =>
+        lotNos === ''
+          ? '물류 전표 조회·취소에서 출고 취소를 실행하거나 취소 요청을 회수한 뒤 자재 정산을 해 주세요.' // ui-check-ignore: C-13 메뉴 이름 「물류 전표 조회·취소」 그대로
+          : `물류 전표 조회·취소에서 출고 취소를 실행하거나 취소 요청을 회수한 뒤 자재 정산을 해 주세요. (${lotNos})`, // ui-check-ignore: C-13 메뉴 이름 「물류 전표 조회·취소」 그대로
       mismatchTitle: '자재 수량이 실적과 맞지 않습니다',
       mismatchDetail:
         '남은 자재는 창고 반납 입고, 현장 반납 또는 사용 후 폐기로, 부족한 자재는 채움으로 수량을 맞춰 주세요.',

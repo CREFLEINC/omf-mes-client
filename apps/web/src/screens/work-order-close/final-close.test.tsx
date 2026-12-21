@@ -164,6 +164,8 @@ const previewOf = (
   reconcileTarget: true,
   trackingSystem: false,
   blockers: ['CONSUMPTION_MISMATCH'],
+  issueCancelPendingLotNos: [],
+  returnNotReceivedLotNos: [],
   productionLots: [
     { lotId: 11, lotNo: 'SYN-P1', producedQty: 50 },
     { lotId: 12, lotNo: 'SYN-P2', producedQty: 50 },
@@ -1735,12 +1737,13 @@ describe('창고에서 받지 않은 반납', () => {
   const waiting = () => lot({ fieldReturnQty: 20, warehouseReturnQty: 5, remainingQty: 100 });
 
   it.each([true, false])(
-    '대조 대상 여부(%s)와 상관없이 막고 받지 않은 LOT 만 알려 준다',
+    '대조 대상 여부(%s)와 상관없이 막고 서버가 준 LOT 번호를 알려 준다',
     (reconcileTarget) => {
       const banners = toReconcileBlockerBanners(
         previewOf({
           reconcileTarget,
           blockers: ['RETURN_NOT_RECEIVED'],
+          returnNotReceivedLotNos: ['SYN-A-LOT1', 'SYN-A-LOT7'],
           lots: [
             waiting(),
             lot({ lotNo: 'SYN-A-LOT2', fieldReturnQty: 10, warehouseReturnQty: 10 }),
@@ -1751,11 +1754,20 @@ describe('창고에서 받지 않은 반납', () => {
         {
           code: 'RETURN_NOT_RECEIVED',
           title: f.reconcileBlockers.returnTitle,
-          lines: [f.reconcileBlockers.returnDetail('SYN-A-LOT1')],
+          lines: [f.reconcileBlockers.returnDetail('SYN-A-LOT1, SYN-A-LOT7')],
         },
       ]);
     },
   );
+
+  it('서버가 LOT 번호 칸을 주지 않으면 출고 LOT 줄에서 받지 않은 LOT 을 찾는다', () => {
+    const { returnNotReceivedLotNos: _omitted, ...older } = previewOf({
+      blockers: ['RETURN_NOT_RECEIVED'],
+      lots: [waiting(), lot({ lotNo: 'SYN-A-LOT2', fieldReturnQty: 10, warehouseReturnQty: 10 })],
+    });
+    const banners = toReconcileBlockerBanners(older as WorkOrderFinalClosePreview);
+    expect(banners[0]?.lines).toEqual([f.reconcileBlockers.returnDetail('SYN-A-LOT1')]);
+  });
 
   it('정산 단추를 누를 수 없고 사유가 보인다', async () => {
     const user = userEvent.setup();
@@ -1773,7 +1785,7 @@ describe('취소를 기다리는 출고', () => {
   const issueCancelBanner = {
     code: 'ISSUE_CANCEL_PENDING',
     title: f.reconcileBlockers.issueCancelTitle,
-    lines: [f.reconcileBlockers.issueCancelDetail],
+    lines: [f.reconcileBlockers.issueCancelDetail('SYN-A-LOT3, SYN-A-LOT4')],
   };
 
   it.each([true, false])(
@@ -1783,6 +1795,8 @@ describe('취소를 기다리는 출고', () => {
         previewOf({
           reconcileTarget,
           blockers: ['ISSUE_CANCEL_PENDING', 'RETURN_NOT_RECEIVED'],
+          issueCancelPendingLotNos: ['SYN-A-LOT3', 'SYN-A-LOT4'],
+          returnNotReceivedLotNos: ['SYN-A-LOT1'],
           lots: [lot({ fieldReturnQty: 20, warehouseReturnQty: 5, remainingQty: 100 })],
         }),
       );
@@ -1797,13 +1811,25 @@ describe('취소를 기다리는 출고', () => {
   it('정산 단추를 누를 수 없고 사유와 자동 정산 제외 안내가 보인다', async () => {
     const user = userEvent.setup();
     const api = makeApi();
-    api.setPreview(previewOf({ blockers: ['ISSUE_CANCEL_PENDING'] }));
+    api.setPreview(
+      previewOf({ blockers: ['ISSUE_CANCEL_PENDING'], issueCancelPendingLotNos: ['SYN-A-LOT3'] }),
+    );
     render(api);
     const pane = await openNotFinalized(user);
     expect(await within(pane).findByText(f.reconcileBlockers.issueCancelTitle)).toBeVisible();
-    expect(within(pane).getByText(f.reconcileBlockers.issueCancelDetail)).toBeVisible();
+    expect(
+      within(pane).getByText(f.reconcileBlockers.issueCancelDetail('SYN-A-LOT3')),
+    ).toBeVisible();
     expect(screen.getByText(f.autoBlockedIssueCancel('12-03'))).toBeVisible();
     expect(screen.getByRole('button', { name: f.action })).toBeDisabled();
+  });
+
+  it('서버가 LOT 번호 칸을 주지 않으면 LOT 번호 없이 알린다', () => {
+    const { issueCancelPendingLotNos: _omitted, ...older } = previewOf({
+      blockers: ['ISSUE_CANCEL_PENDING'],
+    });
+    const banners = toReconcileBlockerBanners(older as WorkOrderFinalClosePreview);
+    expect(banners[0]?.lines).toEqual([f.reconcileBlockers.issueCancelDetail('')]);
   });
 });
 

@@ -442,8 +442,10 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     reconcileBlockers: {
       issueCancelTitle: 'Có phiếu xuất đang chờ hủy',
-      issueCancelDetail:
-        'Hãy thực hiện hủy hoặc rút lại yêu cầu hủy phiếu xuất tại Tra cứu · hủy chứng từ logistics rồi quyết toán vật tư.', // ui-check-ignore: C-13 메뉴 이름 그대로
+      issueCancelDetail: (lotNos: string): string =>
+        lotNos === ''
+          ? 'Hãy thực hiện hủy hoặc rút lại yêu cầu hủy phiếu xuất tại Tra cứu · hủy chứng từ logistics rồi quyết toán vật tư.' // ui-check-ignore: C-13 메뉴 이름 그대로
+          : `Hãy thực hiện hủy hoặc rút lại yêu cầu hủy phiếu xuất tại Tra cứu · hủy chứng từ logistics rồi quyết toán vật tư. (${lotNos})`, // ui-check-ignore: C-13 메뉴 이름 그대로
       mismatchTitle: 'Số lượng vật tư không khớp với sản lượng',
       mismatchDetail:
         'Hãy nhập trả tại kho, trả tại xưởng hoặc hủy sau sử dụng phần dư, bổ sung phần thiếu rồi quyết toán vật tư.',
