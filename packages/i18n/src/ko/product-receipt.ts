@@ -40,7 +40,7 @@ export const productReceipt = {
     expectedGood: (qty: string) => `양품 실적 ${qty}`,
     manufactured: (at: string) => `제조 ${at}`,
     expiry: (date: string) => `유효기간 ${date}`,
-    differsGood: '양품 실적과 다릅니다. 실물 수량으로 입고합니다.',
+    differsReceivable: '받을 수 있는 양과 다릅니다. 실물 수량으로 입고합니다.',
     problem: {
       notNumber: '수량을 숫자로 입력해 주세요',
       negative: '수량은 0보다 작을 수 없습니다',

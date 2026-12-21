@@ -938,7 +938,7 @@ describe('제품 입고 화면', () => {
       await user.type(field, '470');
       await pickLocation(user);
 
-      expect(await screen.findByText(/양품 실적과 다릅니다/)).toBeTruthy();
+      expect(await screen.findByText(/받을 수 있는 양과 다릅니다/)).toBeTruthy();
       await readyToSubmit();
     });
 

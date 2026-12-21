@@ -43,7 +43,7 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
     expectedGood: (qty: string) => `Sản lượng đạt ${qty}`,
     manufactured: (at: string) => `Ngày sản xuất ${at}`,
     expiry: (date: string) => `Hạn dùng ${date}`,
-    differsGood: 'Khác với sản lượng đạt. Nhận theo thực tế.',
+    differsReceivable: 'Khác với số lượng có thể nhập kho. Nhận theo thực tế.',
     problem: {
       notNumber: 'Hãy ghi số lượng bằng chữ số',
       negative: 'Số lượng không được nhỏ hơn 0',
