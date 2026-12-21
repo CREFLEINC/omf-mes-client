@@ -6,13 +6,18 @@ import { toProductionOrderFact } from './queries';
 import type { ProductionOrderListResponse } from './types';
 import type { WorklistFilter } from './worklist-model';
 
-export type WorklistOrder = 'received' | 'newest' | 'oldest';
+export type WorklistOrder = 'received' | 'newest' | 'oldest' | 'itemCodeAsc' | 'itemCodeDesc';
 
 const SORT_OF = {
   received: 'receivedAt,desc',
   newest: 'plannedStartDate,desc',
   oldest: 'plannedStartDate,asc',
+  itemCodeAsc: 'receivedAt,desc',
+  itemCodeDesc: 'receivedAt,desc',
 } as const satisfies Record<WorklistOrder, string>;
+
+export const isWorklistOrder = (value: string | null): value is WorklistOrder =>
+  value !== null && Object.hasOwn(SORT_OF, value);
 
 const sortQuery = (order: WorklistOrder) => ({ sort: SORT_OF[order] });
 

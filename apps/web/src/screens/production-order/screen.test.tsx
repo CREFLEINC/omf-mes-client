@@ -160,11 +160,12 @@ const stub = ({
         statusCode: 'RELEASED',
       });
     }
-    if (path(request) === '/mdm/items/7101') {
+    const itemId = Number(/^\/mdm\/items\/(710[12])$/.exec(path(request))?.[1]);
+    if (itemId > 0) {
       return jsonResponse({
         item: {
-          itemId: 7101,
-          itemCode: 'SYN-ITEM',
+          itemId,
+          itemCode: itemId === 7101 ? 'SYN-ITEM' : 'ABC-ITEM',
           itemName: '합성 품목',
           itemTypeCode: 'SEMI_FINISHED',
           baseUomId: 8101,
@@ -464,6 +465,47 @@ describe('작업지시 목록 작업함', () => {
     await user.click(within(header()).getByRole('button'));
     await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('order='));
     await waitFor(() => expect(sorts().at(-1)).toBe('receivedAt,desc'));
+  });
+
+  it('「품목코드」 열 머리를 누르면 불러온 줄을 품목코드 오름차순 → 내림차순 → 다시 수신순으로 보인다', async () => {
+    const user = userEvent.setup();
+    const OTHER_ITEM = { ...order(704, 'SYN-PO-704', null), itemId: 7102 };
+    const { requests } = render({ orders: [REVIEW, OTHER_ITEM] });
+    const sorts = () =>
+      requests
+        .filter((request) => path(request) === '/planning/production-orders')
+        .map((request) => new URL(request.url).searchParams)
+        .filter((query) => query.get('size') === '50')
+        .map((query) => query.get('sort'));
+    const header = () => screen.getByRole('columnheader', { name: t.list.columns.itemCode });
+    const orderNos = () =>
+      screen
+        .getAllByRole('link', { name: /SYN-PO-70[14]/ })
+        .map((link) => link.getAttribute('aria-label'));
+    const ascending = [t.list.openRow('SYN-PO-704'), t.list.openRow('SYN-PO-701')];
+
+    await screen.findAllByText('ABC-ITEM');
+    expect(header()).toHaveAttribute('aria-sort', 'none');
+    expect(orderNos()).toEqual([...ascending].reverse());
+
+    await user.click(within(header()).getByRole('button'));
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent('order=itemCodeAsc'),
+    );
+    expect(header()).toHaveAttribute('aria-sort', 'ascending');
+    expect(orderNos()).toEqual(ascending);
+
+    await user.click(within(header()).getByRole('button'));
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent('order=itemCodeDesc'),
+    );
+    expect(header()).toHaveAttribute('aria-sort', 'descending');
+    expect(orderNos()).toEqual([...ascending].reverse());
+
+    await user.click(within(header()).getByRole('button'));
+    await waitFor(() => expect(screen.getByTestId('location')).not.toHaveTextContent('order='));
+    expect(header()).toHaveAttribute('aria-sort', 'none');
+    expect(new Set(sorts())).toEqual(new Set(['receivedAt,desc']));
   });
 
   it('행 상태 칩은 서버 판정(worklistState) 그대로다', async () => {
