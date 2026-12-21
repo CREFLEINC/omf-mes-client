@@ -74,7 +74,7 @@ export const materialReadiness: Translated<typeof ko.materialReadiness> = {
     date: 'Ngày sản xuất',
     due: 'Hạn đến kho',
     materials: 'Vật tư cần dùng',
-    note: 'Tồn kho, đang chuyển và chờ xuất kho là lượng có thể dùng cho lệnh này. Vật tư dùng chung được phân bổ cho lệnh có ngày sản xuất sớm trước; vật tư yêu cầu cho lệnh này được ưu tiên cho lệnh này.',
+    note: 'Tồn kho, đang chuyển và chờ xuất kho là lượng có thể dùng cho lệnh này. Vật tư dùng chung luôn được phân bổ cho lệnh có ngày sản xuất sớm trước, kể cả khi yêu cầu cho lệnh này.',
     requestTitle: 'Yêu cầu vật tư thiếu',
     request: 'Chỉ yêu cầu cho lệnh này',
     columns: {

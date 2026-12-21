@@ -71,7 +71,7 @@ export const materialReadiness = {
     date: '생산일',
     due: '도착 기한',
     materials: '필요 자재',
-    note: '재고, 이동 중, 출고 대기는 이 W/O에 쓸 수 있는 양입니다. 같은 자재는 생산일이 빠른 W/O부터 배정하고, 이 W/O로 요청한 자재는 여기에 먼저 배정합니다.',
+    note: '재고, 이동 중, 출고 대기는 이 W/O에 쓸 수 있는 양입니다. 같은 자재는 이 W/O로 요청했더라도 생산일이 빠른 W/O부터 배정합니다.',
     requestTitle: '부족 자재 요청',
     request: '이 W/O만 요청',
     columns: {
