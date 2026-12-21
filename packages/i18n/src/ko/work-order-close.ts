@@ -67,6 +67,7 @@ export const workOrderClose = {
     actions: { select: (workOrderNo: string): string => `${workOrderNo} 선택` },
     finalizeChips: { finalized: '정산 완료', notFinalized: '정산 전' },
     consumptionChips: {
+      ISSUE_CANCEL_PENDING: '출고 취소 대기',
       CONSUMPTION_MISMATCH: '소모 불일치',
       INPUT_UNCONFIRMED: '투입 미확인',
       RETURN_NOT_RECEIVED: '반납 미수령',
@@ -431,6 +432,9 @@ export const workOrderClose = {
       qty: (qty: string, uom: string): string => `${qty} ${uom}`,
     },
     reconcileBlockers: {
+      issueCancelTitle: '취소를 기다리는 출고가 있습니다',
+      issueCancelDetail:
+        '물류 전표 조회·취소에서 출고 취소를 실행하거나 취소 요청을 회수한 뒤 자재 정산을 해 주세요.', // ui-check-ignore: C-13 메뉴 이름 「물류 전표 조회·취소」 그대로
       mismatchTitle: '자재 수량이 실적과 맞지 않습니다',
       mismatchDetail:
         '남은 자재는 창고 반납 입고, 현장 반납 또는 사용 후 폐기로, 부족한 자재는 채움으로 수량을 맞춰 주세요.',
@@ -464,6 +468,8 @@ export const workOrderClose = {
     autoBlocked: (date: string): string => `수량을 맞추지 않으면 ${date} 자동 정산에서 제외됩니다.`,
     autoBlockedReturn: (date: string): string =>
       `창고에서 반납을 받지 않으면 ${date} 자동 정산에서 제외됩니다.`,
+    autoBlockedIssueCancel: (date: string): string =>
+      `출고 취소가 끝나지 않으면 ${date} 자동 정산에서 제외됩니다.`,
     autoBlockedWip: (date: string): string =>
       `수량을 맞추지 않거나 반제품 투입이 부족하면 ${date} 자동 정산에서 제외됩니다.`,
     blockers: {

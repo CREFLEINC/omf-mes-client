@@ -207,6 +207,17 @@ const toReturnBlockerBanner = (
   };
 };
 
+const toIssueCancelBlockerBanner = (
+  preview: WorkOrderFinalClosePreview,
+): ReconcileBlockerBanner | null =>
+  preview.blockers.includes('ISSUE_CANCEL_PENDING')
+    ? {
+        code: 'ISSUE_CANCEL_PENDING',
+        title: t.reconcileBlockers.issueCancelTitle,
+        lines: [t.reconcileBlockers.issueCancelDetail],
+      }
+    : null;
+
 export const hasMaterialToSettle = (preview: WorkOrderFinalClosePreview): boolean =>
   !preview.trackingSystem && preview.lots.length > 0;
 
@@ -214,11 +225,12 @@ export const toReconcileBlockerBanners = (
   preview: WorkOrderFinalClosePreview,
   cancelled = false,
 ): ReconcileBlockerBanner[] => {
+  const issueCancelBanner = toIssueCancelBlockerBanner(preview);
   const wipBanner = toWipBlockerBanner(preview);
   const returnBanner = toReturnBlockerBanner(preview);
   if (!preview.reconcileTarget)
-    return [returnBanner, wipBanner].filter((banner) => banner !== null);
-  const banners: ReconcileBlockerBanner[] = [];
+    return [issueCancelBanner, returnBanner, wipBanner].filter((banner) => banner !== null);
+  const banners: ReconcileBlockerBanner[] = issueCancelBanner === null ? [] : [issueCancelBanner];
   if (preview.blockers.includes('CONSUMPTION_MISMATCH')) {
     banners.push({
       code: 'CONSUMPTION_MISMATCH',
@@ -308,10 +320,12 @@ export const autoFinalizeBlockedByText = (
 ): string | null =>
   autoFinalizeOn !== null && banners.every((banner) => banner.code === 'RETURN_NOT_RECEIVED')
     ? t.autoBlockedReturn(autoFinalizeOn.slice(5))
-    : autoFinalizeBlockedText(
-        autoFinalizeOn,
-        banners.some((banner) => banner.code === 'WIP_INPUT_SHORTAGE'),
-      );
+    : autoFinalizeOn !== null && banners.every((banner) => banner.code === 'ISSUE_CANCEL_PENDING')
+      ? t.autoBlockedIssueCancel(autoFinalizeOn.slice(5))
+      : autoFinalizeBlockedText(
+          autoFinalizeOn,
+          banners.some((banner) => banner.code === 'WIP_INPUT_SHORTAGE'),
+        );
 
 export const finalizedByText = (fact: WorkOrderCloseFact): string => {
   const method = fact.finalizeMethodCode ?? null;

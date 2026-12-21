@@ -1769,6 +1769,44 @@ describe('창고에서 받지 않은 반납', () => {
   });
 });
 
+describe('취소를 기다리는 출고', () => {
+  const issueCancelBanner = {
+    code: 'ISSUE_CANCEL_PENDING',
+    title: f.reconcileBlockers.issueCancelTitle,
+    lines: [f.reconcileBlockers.issueCancelDetail],
+  };
+
+  it.each([true, false])(
+    '대조 대상 여부(%s)와 상관없이 다른 사유보다 먼저 알린다',
+    (reconcileTarget) => {
+      const banners = toReconcileBlockerBanners(
+        previewOf({
+          reconcileTarget,
+          blockers: ['ISSUE_CANCEL_PENDING', 'RETURN_NOT_RECEIVED'],
+          lots: [lot({ fieldReturnQty: 20, warehouseReturnQty: 5, remainingQty: 100 })],
+        }),
+      );
+      expect(banners.map((banner) => banner.code)).toEqual([
+        'ISSUE_CANCEL_PENDING',
+        'RETURN_NOT_RECEIVED',
+      ]);
+      expect(banners[0]).toEqual(issueCancelBanner);
+    },
+  );
+
+  it('정산 단추를 누를 수 없고 사유와 자동 정산 제외 안내가 보인다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(previewOf({ blockers: ['ISSUE_CANCEL_PENDING'] }));
+    render(api);
+    const pane = await openNotFinalized(user);
+    expect(await within(pane).findByText(f.reconcileBlockers.issueCancelTitle)).toBeVisible();
+    expect(within(pane).getByText(f.reconcileBlockers.issueCancelDetail)).toBeVisible();
+    expect(screen.getByText(f.autoBlockedIssueCancel('12-03'))).toBeVisible();
+    expect(screen.getByRole('button', { name: f.action })).toBeDisabled();
+  });
+});
+
 describe('취소된 작업지시 자재 정산', () => {
   const cancelledPreview = (extra: Partial<WorkOrderFinalClosePreview> = {}) =>
     previewOf({
