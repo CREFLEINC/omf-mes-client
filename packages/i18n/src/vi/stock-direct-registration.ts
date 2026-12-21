@@ -253,6 +253,31 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     errorsTitle: (count: number): string =>
       `${count.toLocaleString('vi-VN')} lỗi. Sửa xong mới có thể trình duyệt`,
     errorColumns: { row: 'Dòng', field: 'Ô', message: 'Nội dung' },
+    defaults: {
+      title: (count: number): string =>
+        `Mặt hàng thiếu thông tin chuẩn ${count.toLocaleString('vi-VN')}`,
+      apply: 'Lưu thông tin chuẩn',
+      columns: {
+        itemCode: 'Mã mặt hàng',
+        itemName: 'Tên mặt hàng',
+        uom: 'Đơn vị',
+        lotSize: 'Cỡ LOT chuẩn',
+        packageUom: 'Đơn vị đóng gói',
+        packageCount: 'Số kiện mỗi LOT',
+        message: 'Nội dung',
+      },
+      cellLabel: (itemCode: string, column: string): string => `${itemCode} ${column}`,
+      issues: {
+        LOT_SIZE: 'Hãy nhập số lớn hơn 0',
+        PAIR: 'Hãy nhập cả đơn vị đóng gói và số kiện mỗi LOT',
+        COUNT: 'Số kiện mỗi LOT phải là số nguyên từ 1 trở lên',
+        INDIVISIBLE: 'Cỡ LOT chuẩn chia cho số kiện phải ra số có tối đa một chữ số thập phân',
+      },
+      saveFailed: 'Không lưu được',
+      forbidden: 'Không có quyền thông tin mặt hàng nên không lưu được',
+      saved: (count: number): string =>
+        `Đã lưu thông tin chuẩn của ${count.toLocaleString('vi-VN')} mặt hàng và kiểm tra lại`,
+    },
     issues: {
       REQUIRED: 'Hãy nhập giá trị',
       NUMBER: 'Hãy nhập số lớn hơn 0',

@@ -210,6 +210,80 @@ describe('재고 직접 등록 표 입력', () => {
     ]);
   });
 
+  it('검사 뒤 기준정보 없는 품목을 표 아래에 모으고, 채워 반영하면 품목에 저장하고 다시 나눈다', async () => {
+    const user = renderScreen();
+    const entry = await openEntry(user);
+
+    await user.click(cell(1, b.columns.itemCode));
+    await user.paste('RM-RAW-09\t\tWH-RM\tRM-A-01\t2,500\r\nRM-SYN-01\t\tWH-RM\tRM-A-01\t5\r\n');
+    await user.click(within(entry).getByRole('button', { name: b.validate }));
+
+    const panel = await screen.findByRole('region', { name: b.defaults.title(1) });
+    expect(within(panel).getByText('RM-RAW-09')).toBeInTheDocument();
+    expect(within(panel).queryByText('RM-SYN-01')).toBeNull();
+    const apply = within(panel).getByRole('button', { name: b.defaults.apply });
+    expect(apply).toBeDisabled();
+
+    const label = (column: string) => b.defaults.cellLabel('RM-RAW-09', column);
+    await user.type(within(panel).getByLabelText(label(b.defaults.columns.lotSize)), '1000');
+    await user.type(within(panel).getByLabelText(label(b.defaults.columns.packageCount)), '3');
+    expect(within(panel).getByText(b.defaults.issues.PAIR)).toBeInTheDocument();
+    await user.click(within(panel).getByLabelText(label(b.defaults.columns.packageUom)));
+    await user.click(await screen.findByRole('option', { name: 'BAG' }));
+    expect(within(panel).getByText(b.defaults.issues.INDIVISIBLE)).toBeInTheDocument();
+    expect(apply).toBeDisabled();
+    await user.clear(within(panel).getByLabelText(label(b.defaults.columns.packageCount)));
+    await user.type(within(panel).getByLabelText(label(b.defaults.columns.packageCount)), '10');
+    await user.click(apply);
+
+    expect(await screen.findByText(b.defaults.saved(1))).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: b.defaults.title(1) })).toBeNull(),
+    );
+    const updates = requestsSent().filter(
+      (request) => request.method === 'PUT' && new URL(request.url).pathname === '/mdm/items/9102',
+    );
+    expect(updates).toHaveLength(1);
+    expect(updates[0]?.headers.get('If-Match')).toBe('"5"');
+    const [update] = (await bodiesSent('PUT', '/mdm/items/9102')) as Record<string, unknown>[];
+    expect(update).toMatchObject({
+      defaultLotStorageUomId: 7101,
+      defaultProductionLotSize: 1000,
+      defaultPackageUomId: 7102,
+      defaultPackageCount: 10,
+      fifoPolicyCode: 'FIFO',
+      shelfLifeDays: null,
+    });
+    expect(cell(1, b.columns.quantity)).toHaveValue('2000');
+    expect(cell(1, b.columns.packageCount)).toHaveValue('20');
+    expect(cell(2, b.columns.quantity)).toHaveValue('500');
+    expect(cell(3, b.columns.itemCode)).toHaveValue('RM-SYN-01');
+  });
+
+  it('품목 정보 권한이 없으면 그 품목 줄에 저장하지 못한 까닭을 보인다', async () => {
+    const user = renderScreen({
+      itemUpdateResponse: () =>
+        new Response(JSON.stringify({ code: 'FORBIDDEN', message: '권한이 없습니다' }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+    });
+    const entry = await openEntry(user);
+
+    await user.click(cell(1, b.columns.itemCode));
+    await user.paste('RM-RAW-09\t\tWH-RM\tRM-A-01\t2,500\r\n');
+    await user.click(within(entry).getByRole('button', { name: b.validate }));
+    const panel = await screen.findByRole('region', { name: b.defaults.title(1) });
+    await user.type(
+      within(panel).getByLabelText(b.defaults.cellLabel('RM-RAW-09', b.defaults.columns.lotSize)),
+      '1000',
+    );
+    await user.click(within(panel).getByRole('button', { name: b.defaults.apply }));
+
+    expect(await within(panel).findByText(b.defaults.forbidden)).toBeInTheDocument();
+    expect(cell(1, b.columns.quantity)).toHaveValue('2,500');
+  });
+
   it('품목 코드 칸에 글자를 넣으면 후보가 나오고, 방향키와 Enter로 고르면 품목명이 채워진다', async () => {
     const user = renderScreen();
     await openEntry(user);

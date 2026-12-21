@@ -248,6 +248,30 @@ export const stockDirectRegistration = {
     errorsTitle: (count: number): string =>
       `오류 ${count.toLocaleString('ko-KR')}건. 수정하면 상신할 수 있습니다`,
     errorColumns: { row: '행', field: '항목', message: '내용' },
+    defaults: {
+      title: (count: number): string => `기준정보 없는 품목 ${count.toLocaleString('ko-KR')}`,
+      apply: '기준정보 반영',
+      columns: {
+        itemCode: '품목 코드',
+        itemName: '품목명',
+        uom: '단위',
+        lotSize: '기준 LOT 크기',
+        packageUom: '포장 단위',
+        packageCount: 'LOT 당 포장 수',
+        message: '내용',
+      },
+      cellLabel: (itemCode: string, column: string): string => `${itemCode} ${column}`,
+      issues: {
+        LOT_SIZE: '0보다 큰 숫자를 입력해 주세요',
+        PAIR: '포장 단위와 LOT 당 포장 수를 함께 입력해 주세요',
+        COUNT: 'LOT 당 포장 수는 1 이상 정수로 입력해 주세요',
+        INDIVISIBLE: '기준 LOT 크기를 포장 수로 나누면 소수 첫째 자리까지 떨어져야 합니다',
+      },
+      saveFailed: '저장하지 못했습니다',
+      forbidden: '품목 정보 권한이 없어 저장하지 못했습니다',
+      saved: (count: number): string =>
+        `품목 ${count.toLocaleString('ko-KR')}개 기준정보를 저장하고 다시 검증했습니다`,
+    },
     issues: {
       REQUIRED: '값을 입력해 주세요',
       NUMBER: '0보다 큰 숫자를 입력해 주세요',

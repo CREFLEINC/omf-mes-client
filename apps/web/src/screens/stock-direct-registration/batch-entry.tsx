@@ -1,4 +1,5 @@
 import { AlertBanner, Button, Dialog, Icon, TextField, useToast } from '@crefle/web-ui';
+import type { ApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
@@ -20,6 +21,7 @@ import {
   useAssignedLocationFetcher,
   useCreateBatch,
   useItemByCode,
+  useSaveItemDefaults,
   useValidateBatch,
   type Batch,
   type BatchCreate,
@@ -41,6 +43,12 @@ import {
   type CellPoint,
 } from './batch-rows';
 import { downloadTemplate, readBatchFile } from './batch-xlsx';
+import {
+  clearPackageFilledWithout,
+  missingDefaultItems,
+  type DefaultsPatch,
+} from './item-defaults';
+import { ItemDefaultsPanel } from './item-defaults-panel';
 import type { Lookups } from './queries';
 import type { Warehouse } from './types';
 
@@ -52,6 +60,22 @@ const NO_WAREHOUSES: readonly Warehouse[] = [];
 const ITEM_FETCH_PARALLEL = 8;
 
 const PRODUCTION_WAREHOUSE = 'PRODUCTION';
+
+const HTTP_FORBIDDEN = 403;
+
+const defaultsFailureText = (error: ApiError): string => {
+  switch (error.kind) {
+    case 'validation':
+    case 'stateLocked':
+      return error.errors[0]?.message ?? b.defaults.saveFailed;
+    case 'conflict':
+      return error.message;
+    case 'http':
+      return error.status === HTTP_FORBIDDEN ? b.defaults.forbidden : b.defaults.saveFailed;
+    default:
+      return b.defaults.saveFailed;
+  }
+};
 
 const itemKey = (code: string): string => code.trim().toLowerCase();
 
@@ -89,7 +113,10 @@ export const BatchEntry = ({
   const [checkError, setCheckError] = useState<ReturnType<typeof toApiError> | null>(null);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [reading, setReading] = useState(false);
+  const [missingDefaults, setMissingDefaults] = useState<readonly ItemBrief[]>([]);
+  const [defaultsFailures, setDefaultsFailures] = useState<ReadonlyMap<number, string>>(new Map());
   const validate = useValidateBatch();
+  const saveDefaults = useSaveItemDefaults();
   const fetchItem = useItemByCode();
   const fetchAssigned = useAssignedLocationFetcher();
   const rowsRef = useRef(draft.rows);
@@ -285,15 +312,19 @@ export const BatchEntry = ({
           lines: rows.map(toBatchLine),
         };
 
-  const runCheck = async (): Promise<void> => {
+  const runCheck = async (
+    source: readonly BatchRow[] = filled,
+    done: string = b.toast.checked,
+  ): Promise<void> => {
     setCheckError(null);
     create.reset();
     if (plantId === null) return;
-    await loadItems(filled.map((row) => row.itemCode));
-    const rows = splitByLot(filled);
-    if (rows.length !== filled.length || rows.some((row, index) => row !== filled[index])) {
+    await loadItems(source.map((row) => row.itemCode));
+    const rows = splitByLot(source);
+    if (rows.length !== source.length || rows.some((row, index) => row !== source[index])) {
       setRows(() => rows);
     }
+    setMissingDefaults(missingDefaultItems(rows, (code) => itemsRef.current.get(itemKey(code))));
     const body = bodyOf(rows);
     if (body === null) return;
     let checked: Awaited<ReturnType<typeof validate.mutateAsync>>;
@@ -319,7 +350,33 @@ export const BatchEntry = ({
       });
     });
     setResults(next);
-    toast.show({ variant: 'success', description: b.toast.checked });
+    toast.show({ variant: 'success', description: done });
+  };
+
+  const applyDefaults = async (patches: readonly DefaultsPatch[]): Promise<void> => {
+    const before = new Map(missingDefaults.map((item) => [item.itemId, item]));
+    const result = await saveDefaults.mutateAsync(patches);
+    setDefaultsFailures(
+      new Map(result.failed.map((failure) => [failure.itemId, defaultsFailureText(failure.error)])),
+    );
+    if (result.saved.length === 0) return;
+    const saved = result.saved.flatMap((itemId) => {
+      const item = before.get(itemId);
+      return item === undefined ? [] : [item];
+    });
+    for (const item of saved) itemsRef.current.delete(itemKey(item.itemCode));
+    const rows = filledRows(rowsRef.current).map((row) => {
+      const item = saved.find((candidate) => itemKey(candidate.itemCode) === itemKey(row.itemCode));
+      return item === undefined
+        ? row
+        : clearPackageFilledWithout(
+            row,
+            item,
+            item.defaultPackageUomId === null ? null : uomCodeOf(item.defaultPackageUomId),
+          );
+    });
+    setRows(() => rows);
+    await runCheck(rows, b.defaults.saved(result.saved.length));
   };
 
   const submit = (): void => {
@@ -373,7 +430,7 @@ export const BatchEntry = ({
     }));
   });
 
-  const isBusy = validate.isPending || create.isSaving || reading;
+  const isBusy = validate.isPending || create.isSaving || reading || saveDefaults.isPending;
   const canSubmit = plantId !== null && filled.length > 0 && counts.ok === filled.length && !isBusy;
 
   const onFile = async (file: File): Promise<void> => {
@@ -533,6 +590,18 @@ export const BatchEntry = ({
         <span>{b.summary.max(MAX_BATCH_LINES)}</span>
         <span className="sdr-batch-hint">{b.hint}</span>
       </div>
+      {missingDefaults.length > 0 && (
+        <ItemDefaultsPanel
+          items={missingDefaults}
+          uoms={lookups?.uoms ?? []}
+          uomCodeOf={uomCodeOf}
+          failures={defaultsFailures}
+          saving={isBusy}
+          onApply={(patches) => {
+            void applyDefaults(patches);
+          }}
+        />
+      )}
       {errorList.length > 0 && (
         <div
           className="sdr-batch-errors"
@@ -589,6 +658,7 @@ export const BatchEntry = ({
                 onClick={() => {
                   setDraft((current) => ({ ...current, rows: withTrailingBlank([]) }));
                   setResults(new Map());
+                  setMissingDefaults([]);
                   create.reset();
                   setConfirmingClear(false);
                 }}
