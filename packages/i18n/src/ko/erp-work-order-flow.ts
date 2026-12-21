@@ -753,6 +753,8 @@ export const erpWorkOrderFlow = {
           columns: ['단말기', '유형', '연결 설비', '공정 설정', '상태'],
           pop: '고정 단말 (POP)',
           mobile: '모바일',
+          tracking: '연동 시스템',
+          plantWide: '공장 전체 작업지시',
           codeUnknown: '코드 미확인',
           equipmentUnknown: '설비 정보 확인 필요',
           canStartWork: '작업 시작',

@@ -763,6 +763,8 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
           columns: ['Máy quét', 'Loại', 'Thiết bị kết nối', 'Thiết lập công đoạn', 'Trạng thái'],
           pop: 'Máy cố định (POP)',
           mobile: 'Di động',
+          tracking: 'Hệ thống liên kết',
+          plantWide: 'Tất cả lệnh sản xuất của nhà máy',
           codeUnknown: 'Chưa rõ mã',
           equipmentUnknown: 'Cần kiểm tra thông tin thiết bị',
           canStartWork: 'Bắt đầu công việc',

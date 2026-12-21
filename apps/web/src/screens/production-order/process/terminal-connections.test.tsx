@@ -226,4 +226,47 @@ describe('배포 연결 단말기 조회', () => {
     expect(await screen.findByText('공정 연결 정보 확인 필요')).toBeVisible();
     expect(screen.queryByText('설비 또는 공정에 연결된 단말기가 없습니다.')).toBeNull();
   });
+  it('연동 단말은 공정 · 설비와 상관없이 같은 공장 모든 작업지시에 연결로 센다', async () => {
+    const tracking = (isActive: boolean) => ({
+      ...terminal(7, 1, null),
+      terminalCode: 'FT-1',
+      terminalTypeCode: 'TRACKING_SYSTEM',
+      isActive,
+    });
+    const otherWorkOrder = { ...workOrder, plannedEquipmentId: null, processId: 99 };
+    const Check = ({ label }: { label: string }) => {
+      const directory = useTerminalDirectory(1);
+      return (
+        <>
+          <TerminalConnections plain plantId={1} workOrder={otherWorkOrder} />
+          <output aria-label={label}>
+            {JSON.stringify(terminalCheckOf(directory, otherWorkOrder))}
+          </output>
+        </>
+      );
+    };
+    const fetchFor = (items: ReturnType<typeof tracking>[]) =>
+      vi.fn(async (request: Request) => {
+        expect(new URL(request.url).pathname).toBe('/mdm/terminals');
+        return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+      });
+    const view = renderWithProviders(<Check label="켜짐" />, { fetch: fetchFor([tracking(true)]) });
+    const table = await screen.findByRole('table');
+    expect(table).toHaveTextContent('FT-1');
+    expect(table).toHaveTextContent('연동 시스템');
+    expect(table).toHaveTextContent('공장 전체 작업지시');
+    expect(JSON.parse(screen.getByLabelText('켜짐').textContent ?? '')).toEqual({
+      state: 'ok',
+      summary: [c.terminalCount(1), 'FT-1 가동 중'],
+    });
+    view.unmount();
+
+    renderWithProviders(<Check label="꺼짐" />, { fetch: fetchFor([tracking(false)]) });
+    await screen.findByRole('table');
+    expect(JSON.parse(screen.getByLabelText('꺼짐').textContent ?? '')).toEqual({
+      state: 'warn',
+      summary: [],
+      alerts: [c.terminalInactiveOnly(1)],
+    });
+  });
 });
