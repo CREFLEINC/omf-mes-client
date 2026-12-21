@@ -253,6 +253,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     },
     errorsTitle: (count: number): string =>
       `${count.toLocaleString('vi-VN')} lỗi. Sửa xong mới có thể trình duyệt`,
+    heightSplitter: 'Điều chỉnh chiều cao bảng đăng ký',
     errorColumns: { row: 'Dòng', field: 'Ô', message: 'Nội dung' },
     defaults: {
       title: (count: number): string =>
@@ -267,6 +268,8 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
         packageCount: 'Số kiện mỗi LOT',
         message: 'Nội dung',
       },
+      openUomList: (itemCode: string): string => `Mở danh sách đơn vị đóng gói ${itemCode}`,
+      uomEmpty: 'Không có đơn vị phù hợp',
       cellLabel: (itemCode: string, column: string): string => `${itemCode} ${column}`,
       issues: {
         LOT_SIZE: 'Hãy nhập số lớn hơn 0',

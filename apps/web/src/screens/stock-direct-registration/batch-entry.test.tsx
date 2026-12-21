@@ -256,7 +256,14 @@ describe('재고 직접 등록 표 입력', () => {
     await user.type(packageUom, 'XX');
     expect(within(panel).getByText(b.defaults.issues.UOM)).toBeInTheDocument();
     await user.clear(packageUom);
-    await user.type(packageUom, 'bag');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('listbox')).toBeNull();
+    await user.click(
+      within(panel).getByRole('button', { name: b.defaults.openUomList('RM-RAW-09') }),
+    );
+    await user.click(await screen.findByRole('option', { name: /^BAG/ }));
+    expect(packageUom).toHaveValue('BAG');
+    expect(screen.queryByRole('listbox')).toBeNull();
     expect(within(panel).getByText(b.defaults.issues.INDIVISIBLE)).toBeInTheDocument();
     expect(apply).toBeDisabled();
     await user.clear(within(panel).getByLabelText(label(b.defaults.columns.packageCount)));

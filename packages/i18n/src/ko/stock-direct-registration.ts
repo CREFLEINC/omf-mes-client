@@ -248,6 +248,7 @@ export const stockDirectRegistration = {
     },
     errorsTitle: (count: number): string =>
       `오류 ${count.toLocaleString('ko-KR')}건. 수정하면 상신할 수 있습니다`,
+    heightSplitter: '등록 표 높이 조정',
     errorColumns: { row: '행', field: '항목', message: '내용' },
     defaults: {
       title: (count: number): string => `기준정보 없는 품목 ${count.toLocaleString('ko-KR')}`,
@@ -261,6 +262,8 @@ export const stockDirectRegistration = {
         packageCount: 'LOT 당 포장 수',
         message: '내용',
       },
+      openUomList: (itemCode: string): string => `${itemCode} 포장 단위 목록 열기`,
+      uomEmpty: '일치하는 단위가 없습니다',
       cellLabel: (itemCode: string, column: string): string => `${itemCode} ${column}`,
       issues: {
         LOT_SIZE: '0보다 큰 숫자를 입력해 주세요',
