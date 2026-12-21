@@ -32,11 +32,11 @@ import { toApiError } from '../../patterns/request';
 import { describeRecordError } from '../material-input-scan/record-error';
 import { readWorkOrderId } from '../material-input-scan/screen-params';
 import {
+  POP_LOT_RETURN_DESTINATION,
   canTransfer,
   findIssuedLot,
   isInProcessProductionLot,
   issuedLotsOf,
-  lotReturnDestinationOf,
   parseReturnQty,
   returnQtyProblemOf,
   returnableOf,
@@ -200,13 +200,6 @@ interface Registered {
   scrapReason?: string;
 }
 
-const lotReturnPlaceOf = (lot: IssuedLotRow): string => {
-  const r = words().lotReturn;
-  return lotReturnDestinationOf(lot) === 'WAREHOUSE' && lot.returnWarehouse !== undefined
-    ? r.warehouse(lot.returnWarehouse.warehouseName)
-    : r.inProcess;
-};
-
 const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: () => void }) => {
   const t = words();
   const tt = t.transfer;
@@ -320,13 +313,13 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
     const qty = parseReturnQty(qtyText);
     if (current === null || qty === null || workerNo === null || !canSubmit) return;
     if (isInProcessProductionLot(current)) {
-      const place = lotReturnPlaceOf(current);
+      const place = r.inProcess;
       lotReturn.mutate(
         {
           workOrderId,
           lotId: current.lotId,
           qty,
-          destination: lotReturnDestinationOf(current),
+          destination: POP_LOT_RETURN_DESTINATION,
           workerNo,
         },
         {
@@ -664,7 +657,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                 </PuField>
                 <span className="pfr-hint">
                   {currentIsLotReturn
-                    ? r.qtyHint(withUnit(returnable, current.uomCode), lotReturnPlaceOf(current))
+                    ? r.qtyHint(withUnit(returnable, current.uomCode), r.inProcess)
                     : t.qtyHint(withUnit(guide, current.uomCode))}
                 </span>
                 {problem === 'over' && (

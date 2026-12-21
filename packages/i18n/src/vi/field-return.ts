@@ -75,9 +75,7 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   lotReturn: {
     action: 'Hoàn lại',
     toInProcess: 'Về kho BTP',
-    toWarehouse: 'Về kho ban đầu',
     inProcess: 'Kho bán thành phẩm',
-    warehouse: (name: string): string => `Kho ban đầu (${name})`,
     returnable: (qtyWithUnit: string): string => `Có thể hoàn lại ${qtyWithUnit}`,
     lotLine: (item: string, input: string, returned: string): string =>
       `${item} Nạp từ kho BTP ${input} Hoàn lại ${returned}`,

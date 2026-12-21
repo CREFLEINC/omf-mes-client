@@ -28,6 +28,7 @@ import {
   afterScrap,
   defaultTargetIdOf,
   leftQtyOf,
+  leftoverChoiceOf,
   leftoverLotsOf,
   leftoverProblemOf,
   leftoverQtyTextOf,
@@ -40,8 +41,8 @@ import {
 } from './leftover';
 import {
   canTransfer,
+  POP_LOT_RETURN_DESTINATION,
   isInProcessProductionLot,
-  lotReturnDestinationOf,
   parseReturnQty,
   type TransferTarget,
 } from './lines';
@@ -79,13 +80,6 @@ interface Done {
 interface LotReturned extends Done {
   place: string;
 }
-
-const lotReturnPlaceOf = (lot: LeftoverLot): string => {
-  const r = words().lotReturn;
-  return lotReturnDestinationOf(lot) === 'WAREHOUSE' && lot.returnWarehouse !== undefined
-    ? r.warehouse(lot.returnWarehouse.warehouseName)
-    : r.inProcess;
-};
 
 export const LeftoverMaterialStep = ({
   workOrderId,
@@ -161,11 +155,7 @@ export const LeftoverMaterialStep = ({
 
   const rows = lots.map((lot) => {
     const canTransfer = transferableLot(lot, accepts(lot));
-    const choice: LeftoverChoice = isInProcessProductionLot(lot)
-      ? 'lotReturn'
-      : canTransfer
-        ? (choices[lot.lotId] ?? 'transfer')
-        : 'return';
+    const choice = leftoverChoiceOf(lot, canTransfer, choices[lot.lotId]);
     const qtyText =
       typed[lot.lotId] ?? leftoverQtyTextOf(lot, lots, targetsByLot.get(lot.lotId)?.surplusQty);
     return { lot, canTransfer, choice, qtyText, spent: scrappedAll(lot) };
@@ -250,7 +240,7 @@ export const LeftoverMaterialStep = ({
           workOrderId,
           lotId: row.lot.lotId,
           qty,
-          destination: lotReturnDestinationOf(row.lot),
+          destination: POP_LOT_RETURN_DESTINATION,
           workerNo,
         });
         doneRef.current.set(row.lot.lotId, {
@@ -301,7 +291,7 @@ export const LeftoverMaterialStep = ({
       returned: returnRows.map((row) => row.lot),
       lotReturned: lotReturnRows.flatMap((row) => {
         const done = doneRef.current.get(row.lot.lotId);
-        return done === undefined ? [] : [{ ...done, place: lotReturnPlaceOf(row.lot) }];
+        return done === undefined ? [] : [{ ...done, place: words().lotReturn.inProcess }];
       }),
     });
     setBusy(false);
@@ -436,6 +426,9 @@ export const LeftoverMaterialStep = ({
                   const tail = lotTailOf(row.lot.lotNo);
                   const isTransfer = row.choice === 'transfer' && !row.spent;
                   const isLotReturn = row.choice === 'lotReturn';
+                  const returnChoice: LeftoverChoice = isInProcessProductionLot(row.lot)
+                    ? 'lotReturn'
+                    : 'return';
                   const typesQty = row.choice !== 'return' && !row.spent;
                   const lotScraps = scraps.filter((record) => record.lotId === row.lot.lotId);
                   return (
@@ -460,53 +453,40 @@ export const LeftoverMaterialStep = ({
                         role="radiogroup"
                         aria-label={t.actionLabel(row.lot.lotNo)}
                       >
-                        {isLotReturn ? (
-                          <button
-                            type="button"
-                            role="radio"
-                            aria-checked
-                            className="is-on"
-                            disabled={busy}
-                          >
-                            {words().lotReturn.action}
-                            <small>
-                              {lotReturnDestinationOf(row.lot) === 'WAREHOUSE'
-                                ? words().lotReturn.toWarehouse
-                                : words().lotReturn.toInProcess}
-                            </small>
-                          </button>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              role="radio"
-                              aria-checked={isTransfer}
-                              className={isTransfer ? 'is-on' : undefined}
-                              disabled={busy || row.spent || !row.canTransfer}
-                              onClick={() => {
-                                setChoice(row.lot.lotId, 'transfer');
-                              }}
-                            >
-                              {t.actions.transfer}
-                              <small>
-                                {row.canTransfer ? t.actions.transferTo : whyNoTransfer(row.lot)}
-                              </small>
-                            </button>
-                            <button
-                              type="button"
-                              role="radio"
-                              aria-checked={!isTransfer && !row.spent}
-                              className={isTransfer || row.spent ? undefined : 'is-on'}
-                              disabled={busy || row.spent}
-                              onClick={() => {
-                                setChoice(row.lot.lotId, 'return');
-                              }}
-                            >
-                              {t.actions.return}
-                              <small>{t.actions.returnTo}</small>
-                            </button>
-                          </>
-                        )}
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={isTransfer}
+                          className={isTransfer ? 'is-on' : undefined}
+                          disabled={busy || row.spent || !row.canTransfer}
+                          onClick={() => {
+                            setChoice(row.lot.lotId, 'transfer');
+                          }}
+                        >
+                          {t.actions.transfer}
+                          <small>
+                            {row.canTransfer ? t.actions.transferTo : whyNoTransfer(row.lot)}
+                          </small>
+                        </button>
+                        <button
+                          type="button"
+                          role="radio"
+                          aria-checked={!isTransfer && !row.spent}
+                          className={isTransfer || row.spent ? undefined : 'is-on'}
+                          disabled={busy || row.spent}
+                          onClick={() => {
+                            setChoice(row.lot.lotId, returnChoice);
+                          }}
+                        >
+                          {returnChoice === 'lotReturn'
+                            ? words().lotReturn.action
+                            : t.actions.return}
+                          <small>
+                            {returnChoice === 'lotReturn'
+                              ? words().lotReturn.toInProcess
+                              : t.actions.returnTo}
+                          </small>
+                        </button>
                       </div>
                       <div className="plm-qty">
                         <span>
@@ -552,7 +532,7 @@ export const LeftoverMaterialStep = ({
                           <span className="plm-whole">{row.spent ? t.noneLeft : t.wholeLot}</span>
                         )}
                       </div>
-                      {isLotReturn ? (
+                      {returnChoice === 'lotReturn' ? (
                         <span aria-hidden="true" />
                       ) : (
                         <button

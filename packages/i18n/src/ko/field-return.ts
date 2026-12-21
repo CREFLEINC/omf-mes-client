@@ -73,9 +73,7 @@ export const fieldReturn = {
   lotReturn: {
     action: '되돌림',
     toInProcess: '재공창고로',
-    toWarehouse: '원래 창고로',
     inProcess: '재공창고',
-    warehouse: (name: string): string => `원래 창고 (${name})`,
     returnable: (qtyWithUnit: string): string => `되돌림 가능 ${qtyWithUnit}`,
     lotLine: (item: string, input: string, returned: string): string =>
       `${item} 재공 투입 ${input} 되돌림 ${returned}`,

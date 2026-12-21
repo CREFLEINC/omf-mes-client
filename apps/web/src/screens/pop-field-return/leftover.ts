@@ -39,8 +39,18 @@ export const afterScrap = (lot: LeftoverLot, scrappedQty: number): LeftoverLot =
 export const scrappedAll = (lot: LeftoverLot): boolean =>
   !isInProcessProductionLot(lot) && leftQtyOf(lot) <= 0;
 
-export const qtyLimitOf = (lot: LeftoverLot): number =>
-  isInProcessProductionLot(lot) ? lotReturnableOf(lot) : lot.remainingQty;
+export const qtyLimitOf = (lot: LeftoverLot, choice: LeftoverChoice): number =>
+  choice === 'lotReturn' ? lotReturnableOf(lot) : lot.remainingQty;
+
+export const leftoverChoiceOf = (
+  lot: LeftoverLot,
+  transferable: boolean,
+  picked: LeftoverChoice | undefined,
+): LeftoverChoice => {
+  const fallback: LeftoverChoice = isInProcessProductionLot(lot) ? 'lotReturn' : 'return';
+  if (!transferable) return fallback;
+  return picked === 'transfer' || picked === fallback ? picked : 'transfer';
+};
 
 export const transferableLot = (lot: LeftoverLot, targetAccepts: boolean): boolean =>
   targetAccepts && canTransfer(lot);
@@ -95,7 +105,11 @@ export const leftoverProblemOf = (
   for (const row of rows) {
     if (row.choice === 'return') continue;
     const qty = parseReturnQty(row.qtyText);
-    const base = { choice: row.choice, lotNo: row.lot.lotNo, limitQty: qtyLimitOf(row.lot) };
+    const base = {
+      choice: row.choice,
+      lotNo: row.lot.lotNo,
+      limitQty: qtyLimitOf(row.lot, row.choice),
+    };
     if (qty === null) return { kind: 'empty', ...base };
     if (qty > base.limitQty) return { kind: 'over', ...base };
   }
