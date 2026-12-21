@@ -1612,6 +1612,37 @@ describe('자재 출고·피킹 화면', () => {
     }
   });
 
+  it('스캔한 LOT 카드와 경고는 목록보다 위, 스캔 칸 바로 아래에 나온다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await chooseOrder(user);
+
+    await user.click(screen.getByRole('button', { name: /ABC-123/ }));
+    await openManualEntry(user);
+    await user.type(await screen.findByLabelText(/LOT 번호/), '0001234500000012002607310001230099');
+    await user.click(await screen.findByRole('button', { name: '입력' }));
+
+    const list = screen.getByRole('table');
+    const notice = (await screen.findAllByRole('alert'))[0]!;
+
+    expect(
+      notice.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+      '경고가 목록 위',
+    ).toBeTruthy();
+
+    await openManualEntry(user);
+    await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
+    await user.click(await screen.findByRole('button', { name: '입력' }));
+    await screen.findByLabelText(/출고 수량/);
+
+    const card = screen.getByRole('region', { name: '지금 피킹하는 라인' });
+
+    expect(
+      card.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING,
+      '카드가 목록 위',
+    ).toBeTruthy();
+  });
+
   it('보낼 출고 유형이 없으면 그 사실을 말한다', async () => {
     const user = userEvent.setup();
     mount({ issueTypes: [], lines: [line({ pickedQty: 120 })] });
