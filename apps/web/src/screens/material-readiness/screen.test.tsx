@@ -75,7 +75,7 @@ const ITEMS: MaterialReadinessItem[] = [
         itemCode: 'SYN-FG-1',
         itemName: '합성 제품',
         requiredQty: 80,
-        remainingQty: -64,
+        remainingQty: 64,
       },
     ],
   },
@@ -205,6 +205,6 @@ describe('자재 준비 현황', () => {
 
     const usages = await screen.findByRole('table', { name: t.itemDetail.usages });
     expect(within(usages).getByText('SYN-WO-1')).toBeInTheDocument();
-    expect(within(usages).getByText('-64')).toBeInTheDocument();
+    expect(within(usages).getByText('64')).toBeInTheDocument();
   });
 });

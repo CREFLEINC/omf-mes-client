@@ -99,7 +99,7 @@ export const materialReadiness = {
       no: 'W/O',
       name: '품목명',
       required: '필요량',
-      remaining: '생산 후 재고',
+      remaining: '부족',
       due: '도착 기한',
     },
   },

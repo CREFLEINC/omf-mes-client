@@ -42,7 +42,7 @@ const COLUMNS: Column<MaterialReadinessUsage>[] = [
     width: '100px',
     align: 'end',
     render: (row) => (
-      <span className={row.remainingQty < 0 ? 'readiness-short' : undefined}>
+      <span className={row.remainingQty > 0 ? 'readiness-short' : undefined}>
         {formatQty(row.remainingQty)}
       </span>
     ),

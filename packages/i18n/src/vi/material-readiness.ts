@@ -102,7 +102,7 @@ export const materialReadiness: Translated<typeof ko.materialReadiness> = {
       no: 'W/O',
       name: 'Tên hàng',
       required: 'Cần dùng',
-      remaining: 'Tồn sau sản xuất',
+      remaining: 'Thiếu',
       due: 'Hạn đến kho',
     },
   },
