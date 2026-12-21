@@ -100,8 +100,29 @@ export const isServerReasoned = (lot: SplitMaterialLot): boolean =>
 export const needsReissueReason = (lot: SplitMaterialLot): boolean =>
   lot.labelIssue !== null && !isServerReasoned(lot);
 
+export interface SplitSource {
+  kind: 'issue' | 'picking';
+  no: string;
+  lineNo: number;
+}
+
+export const sourceOf = (lot: SplitMaterialLot): SplitSource | null =>
+  lot.goodsIssue !== null
+    ? { kind: 'issue', no: lot.goodsIssue.goodsIssueNo, lineNo: lot.goodsIssue.lineNo }
+    : lot.pickingOrder === null || lot.pickingOrder === undefined
+      ? null
+      : { kind: 'picking', no: lot.pickingOrder.pickingOrderNo, lineNo: lot.pickingOrder.lineNo };
+
+const sourceKeyOf = (lot: SplitMaterialLot): string =>
+  lot.goodsIssue !== null
+    ? `issue-${String(lot.goodsIssue.goodsIssueId)}`
+    : `picking-${String(lot.pickingOrder?.pickingOrderId ?? 0)}`;
+
+const sourceLineOf = (lot: SplitMaterialLot): number =>
+  lot.goodsIssue?.goodsIssueLineId ?? lot.pickingOrder?.pickingLineId ?? 0;
+
 export const familyKey = (lot: SplitMaterialLot): string =>
-  `${String(lot.goodsIssue.goodsIssueId)}:${String(isRemainingParent(lot) ? lot.lotId : (lot.parentLot?.lotId ?? lot.lotId))}`;
+  `${sourceKeyOf(lot)}:${String(isRemainingParent(lot) ? lot.lotId : (lot.parentLot?.lotId ?? lot.lotId))}`;
 
 export const siblingIds = (lots: readonly SplitMaterialLot[], lot: SplitMaterialLot): number[] =>
   isRemainingParent(lot)
@@ -149,7 +170,7 @@ export const packageGroupNotes = (
 
 export const comparePrintOrder = (left: SplitMaterialLot, right: SplitMaterialLot): number =>
   left.splitAt.localeCompare(right.splitAt) ||
-  left.goodsIssue.goodsIssueLineId - right.goodsIssue.goodsIssueLineId ||
+  sourceLineOf(left) - sourceLineOf(right) ||
   Number(isRemainingParent(left)) - Number(isRemainingParent(right));
 
 export const sortForPrint = (lots: readonly SplitMaterialLot[]): SplitMaterialLot[] => {
@@ -176,7 +197,7 @@ export const matchesSplitLot = (lot: SplitMaterialLot, query: string): boolean =
   return [
     lot.lotNo,
     lot.parentLot?.lotNo ?? '',
-    lot.goodsIssue.goodsIssueNo,
+    sourceOf(lot)?.no ?? '',
     lot.item.itemCode,
     lot.item.itemName,
   ].some((value) => value.toLocaleLowerCase('en-US').includes(needle));
@@ -199,6 +220,7 @@ export const toRemainingFields = (
   uomCode: lot.uomCode,
   issuedAt: formatPlantDateTime(now.toISOString())?.slice(5) ?? null,
   issueSeq,
+  locationCode: lot.location?.locationCode ?? null,
 });
 
 export const usesIssueSheet = (

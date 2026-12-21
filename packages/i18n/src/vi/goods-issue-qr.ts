@@ -47,11 +47,13 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     parentLot: 'Số LOT gốc',
     item: 'Mặt hàng',
     qty: 'SL trên nhãn',
-    issue: 'Số phiếu xuất',
+    issue: 'Số phiếu xuất/lấy hàng',
     destination: 'Kho đến',
     splitAt: 'Thời điểm tách',
     labelColumn: 'Trạng thái in',
     issueLine: (issueNo: string, lineNo: number) => `${issueNo} · dòng ${String(lineNo)}`,
+    pickingLine: (pickingNo: string, lineNo: number) =>
+      `lấy hàng ${pickingNo} · dòng ${String(lineNo)}`,
     choose: (lotNo: string) => `Chọn ${lotNo}`,
     kindSplit: 'Tách',
     kindRemaining: 'Gốc còn lại',
@@ -103,12 +105,17 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     reissue: (seq: number) => `In lại lượt ${String(seq)}`,
     close: 'Đóng',
     bag: 'Túi cần dán',
-    bagValue: (qty: string, issueNo: string, lineNo: number, destination: string) =>
-      `${qty} · phiếu xuất ${issueNo} dòng ${String(lineNo)}${destination === '' ? '' : ` · nơi đến ${destination}`}`,
+    source: {
+      issue: (issueNo: string, lineNo: number) => `phiếu xuất ${issueNo} dòng ${String(lineNo)}`,
+      picking: (pickingNo: string, lineNo: number) =>
+        `phiếu lấy hàng ${pickingNo} dòng ${String(lineNo)}`,
+    },
+    bagValue: (qty: string, source: string, destination: string) =>
+      `${qty}${source === '' ? '' : ` · ${source}`}${destination === '' ? '' : ` · nơi đến ${destination}`}`,
     parent: 'LOT gốc',
     remainBag: 'Nơi dán',
-    remainValue: (qty: string, issueNo: string, lineNo: number) =>
-      `LOT gốc còn lại trong kho ${qty} (đã tách một phần theo phiếu xuất ${issueNo} dòng ${String(lineNo)})`,
+    remainValue: (qty: string, source: string, location: string) =>
+      `LOT gốc còn lại ${location === '' ? 'trong kho' : `tại vị trí ${location}`} ${qty}${source === '' ? '' : ` (đã tách một phần theo ${source})`}`,
     lotSplitReason: 'Lý do: tách LOT',
     prev: '◀ Trước',
     next: 'Sau ▶',

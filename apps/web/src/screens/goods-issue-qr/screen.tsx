@@ -59,6 +59,7 @@ import {
   nextIssueSeq,
   siblingIds,
   sortForPrint,
+  sourceOf,
   toIssueFields,
   toLabelLot,
   toRemainingFields,
@@ -81,6 +82,22 @@ const DEFAULT_ORDER: Record<LabelState, Order> = { UNPRINTED: 'newest', PRINTED:
 const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
 
 const SYSTEM_ROLE_NAMES = messages.warehouseLocation.values.systemRoles;
+
+const sourceLineText = (lot: SplitMaterialLot): string => {
+  const source = sourceOf(lot);
+  if (source === null) return '—';
+  return source.kind === 'issue'
+    ? t.table.issueLine(source.no, source.lineNo)
+    : t.table.pickingLine(source.no, source.lineNo);
+};
+
+const sourceText = (lot: SplitMaterialLot): string => {
+  const source = sourceOf(lot);
+  if (source === null) return '';
+  return source.kind === 'issue'
+    ? t.preview.source.issue(source.no, source.lineNo)
+    : t.preview.source.picking(source.no, source.lineNo);
+};
 
 /* 서버가 만든 자리(창고 전체·적치 대기)는 위치 코드 대신 이름을 보인다(omf-all-around#485). */
 const destinationOf = (lot: SplitMaterialLot): string => {
@@ -725,9 +742,7 @@ const SplitTable = ({
                     </span>
                   </td>
                   <td className="num fit">{formatBaseQty(lot.qty, lot.uomCode)}</td>
-                  <td className="fit giq-issuecol">
-                    {t.table.issueLine(lot.goodsIssue.goodsIssueNo, lot.goodsIssue.lineNo)}
-                  </td>
+                  <td className="fit giq-issuecol">{sourceLineText(lot)}</td>
                   <td className="giq-destcol" title={destinationOf(lot)}>
                     <span className="giq-one">
                       {destinationOf(lot) === '' ? '—' : destinationOf(lot)}
@@ -926,8 +941,8 @@ const PreviewDialog = ({
               <dd>
                 {t.preview.remainValue(
                   formatBaseQty(lot.qty, lot.uomCode),
-                  lot.goodsIssue.goodsIssueNo,
-                  lot.goodsIssue.lineNo,
+                  sourceText(lot),
+                  lot.location?.locationCode ?? '',
                 )}
               </dd>
             </>
@@ -937,8 +952,7 @@ const PreviewDialog = ({
               <dd>
                 {t.preview.bagValue(
                   formatBaseQty(lot.qty, lot.uomCode),
-                  lot.goodsIssue.goodsIssueNo,
-                  lot.goodsIssue.lineNo,
+                  sourceText(lot),
                   destinationOf(lot),
                 )}
               </dd>

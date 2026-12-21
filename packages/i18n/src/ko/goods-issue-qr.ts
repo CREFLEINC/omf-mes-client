@@ -41,11 +41,13 @@ export const goodsIssueQr = {
     parentLot: '기존 LOT 번호',
     item: '품목',
     qty: '라벨 수량',
-    issue: '출고번호',
+    issue: '출고/피킹 번호',
     destination: '도착 창고',
     splitAt: '분할일시',
     labelColumn: '출력 유무',
     issueLine: (issueNo: string, lineNo: number) => `${issueNo} · 라인 ${String(lineNo)}`,
+    pickingLine: (pickingNo: string, lineNo: number) =>
+      `피킹 ${pickingNo} · 라인 ${String(lineNo)}`,
     choose: (lotNo: string) => `${lotNo} 선택`,
     kindSplit: '분할',
     kindRemaining: '기존 LOT 잔량',
@@ -99,12 +101,16 @@ export const goodsIssueQr = {
     reissue: (seq: number) => `재인쇄 ${String(seq)}회`,
     close: '닫기',
     bag: '부착할 봉지',
-    bagValue: (qty: string, issueNo: string, lineNo: number, destination: string) =>
-      `${qty} · 출고 ${issueNo} 라인 ${String(lineNo)}${destination === '' ? '' : ` · 도착 창고 ${destination}`}`,
+    source: {
+      issue: (issueNo: string, lineNo: number) => `출고 ${issueNo} 라인 ${String(lineNo)}`,
+      picking: (pickingNo: string, lineNo: number) => `피킹 ${pickingNo} 라인 ${String(lineNo)}`,
+    },
+    bagValue: (qty: string, source: string, destination: string) =>
+      `${qty}${source === '' ? '' : ` · ${source}`}${destination === '' ? '' : ` · 도착 창고 ${destination}`}`,
     parent: '기존 LOT 번호',
     remainBag: '부착할 곳',
-    remainValue: (qty: string, issueNo: string, lineNo: number) =>
-      `창고에 남은 기존 LOT ${qty} (출고 ${issueNo} 라인 ${String(lineNo)}에서 일부 분할)`,
+    remainValue: (qty: string, source: string, location: string) =>
+      `${location === '' ? '창고' : `${location} 위치`}에 남은 기존 LOT ${qty}${source === '' ? '' : ` (${source}에서 일부 분할)`}`,
     lotSplitReason: '사유: LOT 분리',
     prev: '◀ 이전',
     next: '다음 ▶',

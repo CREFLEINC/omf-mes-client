@@ -14,7 +14,9 @@ import {
   packageGroupNotes,
   siblingIds,
   sortForPrint,
+  sourceOf,
   toLabelLot,
+  toRemainingFields,
 } from './split-lots';
 
 describe('분할 LOT 판정 (008 P-01-02)', () => {
@@ -112,7 +114,12 @@ describe('분할 LOT 판정 (008 P-01-02)', () => {
       const other = splitLot({
         lotId: 9,
         parentLot: { lotId: 7099, lotNo: 'SYN-ITEM-B|500|261117|100330|0001' },
-        goodsIssue: { ...split.goodsIssue, goodsIssueLineId: 7602 },
+        goodsIssue: {
+          goodsIssueId: 7501,
+          goodsIssueNo: 'GI-SYN-0003',
+          goodsIssueLineId: 7602,
+          lineNo: 1,
+        },
       });
 
       expect(siblingIds([split, remain, other], remain)).toEqual([remain.lotId]);
@@ -224,5 +231,70 @@ describe('소포장 묶음', () => {
   it('소포장 크기가 아닌 조각이 둘 이상이면 봉지 크기를 지어내지 않고 안내하지 않는다', () => {
     expect(packageGroupNotes([piece(1, 100), piece(2, 60), piece(3, 40)], String).size).toBe(0);
     expect(packageGroupNotes([piece(1, 300), piece(2, 200)], String).size).toBe(0);
+  });
+});
+
+describe('피킹 때 나눈 봉지', () => {
+  const picking = (lineId: number, lineNo: number) => ({
+    pickingOrderId: 8801,
+    pickingOrderNo: 'PK-SYN-0012',
+    pickingLineId: lineId,
+    lineNo,
+  });
+  const bag = (lotId: number, parentId: number, lineId: number, splitAt: string) =>
+    splitLot({
+      lotId,
+      lotNo: `SYN-ITEM-A|25|261218|100330|${String(parentId)}-S${String(lotId)}`,
+      parentLot: { lotId: parentId, lotNo: `SYN-ITEM-A|1000|261218|100330|${String(parentId)}` },
+      goodsIssue: null,
+      pickingOrder: picking(lineId, lineId - 8900),
+      splitAt,
+      qty: 25,
+    });
+  const rest = (parentId: number, lineId: number, splitAt: string) =>
+    splitLot({
+      rowKind: 'REMAINING_PARENT',
+      lotId: parentId,
+      lotNo: `SYN-ITEM-A|1000|261218|100330|${String(parentId)}`,
+      parentLot: null,
+      goodsIssue: null,
+      destination: null,
+      pickingOrder: picking(lineId, lineId - 8900),
+      location: { locationId: 41, locationCode: 'A-01-04', aliasName: null },
+      splitAt,
+      qty: 800,
+    });
+
+  it('출고 전 봉지는 피킹 지시 번호와 라인으로 보이고, 찾기도 된다', () => {
+    const one = bag(1, 7001, 8901, '2026-12-21T05:00:00Z');
+
+    expect(sourceOf(one)).toEqual({ kind: 'picking', no: 'PK-SYN-0012', lineNo: 1 });
+    expect(sourceOf(splitLot())).toEqual({ kind: 'issue', no: 'GI-SYN-0003', lineNo: 1 });
+    expect(sourceOf(splitLot({ goodsIssue: null, pickingOrder: null }))).toBeNull();
+    expect(matchesSplitLot(one, 'pk-syn-0012')).toBe(true);
+  });
+
+  it('같은 박스의 봉지는 함께 골라지고, 출력은 박스마다 봉지 다음 잔량이다', () => {
+    const boxA = [
+      bag(1, 7001, 8901, '2026-12-21T05:00:00Z'),
+      bag(2, 7001, 8901, '2026-12-21T05:00:00Z'),
+    ];
+    const boxB = [
+      bag(3, 7002, 8902, '2026-12-21T05:03:00Z'),
+      bag(4, 7002, 8902, '2026-12-21T05:03:00Z'),
+    ];
+    const restB = rest(7002, 8902, '2026-12-21T05:03:00Z');
+    const all = [restB, ...boxB, ...boxA];
+
+    expect(siblingIds(all, boxA[0]!)).toEqual([1, 2]);
+    expect(familyKey(boxA[0]!)).not.toBe(familyKey(boxB[0]!));
+    expect(sortForPrint(all).map((lot) => lot.lotId)).toEqual([1, 2, 3, 4, 7002]);
+  });
+
+  it('잔량 라벨에 선반 위치를 넘긴다', () => {
+    const restB = rest(7002, 8902, '2026-12-21T05:03:00Z');
+
+    expect(toRemainingFields(restB, 1).locationCode).toBe('A-01-04');
+    expect(toRemainingFields(splitLot({ rowKind: 'REMAINING_PARENT' }), 1).locationCode).toBeNull();
   });
 });

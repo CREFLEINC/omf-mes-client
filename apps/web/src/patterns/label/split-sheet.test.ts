@@ -40,6 +40,8 @@ const LONG: RemainingSheetFields = {
 
 const FRACTION: RemainingSheetFields = { ...NORMAL, qty: 612.375, issueSeq: 3 };
 
+const AT_SHELF: RemainingSheetFields = { ...LONG, locationCode: 'WH32-A-01-04-03' };
+
 const latin1 = (bytes: Uint8Array): string =>
   Array.from(bytes, (byte) => String.fromCharCode(byte)).join('');
 
@@ -47,10 +49,20 @@ const pointOf = (fields: RemainingSheetFields, field: string): number =>
   layoutRemainingSheet(fields).texts.find((text) => text.field === field)?.point ?? 0;
 
 describe('잔량 라벨 50×30 판', () => {
+  it('선반 위치가 있으면 위치를 찍고, 없으면 찍지 않는다', () => {
+    expect(
+      layoutRemainingSheet(AT_SHELF).texts.find((text) => text.field === 'location')?.content,
+    ).toBe('WH32-A-01-04-03');
+    expect(layoutRemainingSheet(NORMAL).texts.some((text) => text.field === 'location')).toBe(
+      false,
+    );
+  });
+
   it.each([
     ['보통 값', NORMAL],
     ['40자 LOT 번호', LONG],
     ['소수 수량', FRACTION],
+    ['선반 위치', AT_SHELF],
   ])('%s 은 인쇄 영역 안에 겹치지 않고 든다', (_name, fields) => {
     const sheet = layoutRemainingSheet(fields);
     const area = safeAreaOf(PAPER_50X30);
