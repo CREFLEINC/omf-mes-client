@@ -6,6 +6,7 @@ import type {
 import type { paths as InternalOrderPaths } from './generated/mes-internal-order';
 import type { components, paths } from './generated/api';
 import type { paths as MaterialPaths } from './generated/release-materials';
+import type { MaterialReadinessPaths } from './material-readiness';
 import type { paths as PlanningPaths } from './generated/planning-calendar';
 import type {
   components as StockDirectRegistrationComponents,
@@ -1730,6 +1731,7 @@ export type ApiPaths = Omit<
   SendContentPaths &
   ErpPlantSettingPaths &
   PlanPostponePaths &
+  MaterialReadinessPaths &
   ManualInspectionPaths &
   InspectionPlanUpdatePaths;
 
