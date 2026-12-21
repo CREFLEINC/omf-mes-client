@@ -605,6 +605,7 @@ export const workOrderClose = {
         noBalance: '이 LOT 의 재고가 없습니다. 등록할 때 재고 확인 창이 한 번 더 표시됩니다.',
         qty: (uom: string): string => `채움 수량 (${uom})`,
         qtyHint: (qty: string): string => `부족 수량 ${qty}까지`,
+        over: (qty: string): string => `모자란 양(${qty})보다 많이 채울 수 없습니다`,
       },
       lotReturn: {
         title: '생산 LOT 되돌림 등록',
