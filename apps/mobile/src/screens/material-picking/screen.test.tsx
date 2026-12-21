@@ -694,6 +694,16 @@ describe('자재 출고·피킹 화면', () => {
     expect(screen.queryByText(/피킹했습니다$/)).toBeNull();
   });
 
+  it('피킹이 거부되면 서버가 준 사유 문구를 그대로 보인다', async () => {
+    const user = userEvent.setup();
+    mount({ pick: 'rejected' });
+    await chooseOrder(user);
+    await pickLine(user, '50');
+
+    expect(await screen.findByText('보류')).toBeTruthy();
+    expect(screen.queryByText('전송했지만 등록되지 않았습니다.')).toBeNull();
+  });
+
   it('피킹이 거부되면 딸린 출고도 함께 되돌아간다', async () => {
     const user = userEvent.setup();
     const sent = mount({ pick: 'offline' });

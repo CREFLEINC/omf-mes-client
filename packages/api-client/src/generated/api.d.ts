@@ -62624,12 +62624,12 @@ export interface components {
        */
       pickable?: boolean;
       /** @description 이 라인이 집은 LOT 들 — PDA 봉지 확인 화면이 스캔한 라벨과 맞춰 본다. 뺀 봉지(:unpick-lots)는 없다. 집은 것이 없으면 빈 배열. 출고 확정은 이 중 스캔한 것만 낸다(여러 번에 나눠 낸다). 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할) */
-      readonly pickedLots?: components['schemas']['PickedLot'][];
+      readonly pickedLots: components['schemas']['PickedLot'][];
       /**
        * @description 라인 lotId(원래 상자 LOT)가 라인 위치에 남긴 양 — 보유 − 집힘. 봉지를 꺼내고 상자에 남아 선반에 둘 양이다. 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할)
        * @example 75
        */
-      readonly lotRemainingQty?: number;
+      readonly lotRemainingQty: number;
     };
     /** @description 라인에서 뺄 집은 LOT — pickedLots 중 아직 출고하지 않은 것. 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할) */
     PickingLineLotUnpick: {
@@ -65482,7 +65482,7 @@ export interface components {
         warehouseName: string;
       };
       /** @description 분할이 난 피킹 지시·라인 — 피킹 때 나눈 봉지는 그 라인, 출고 분할은 출고 줄의 피킹 라인(없으면 null). 잔량 줄은 마지막 분할의 것. 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할) */
-      pickingOrder?: {
+      pickingOrder: {
         /** Format: int64 */
         pickingOrderId: number;
         pickingOrderNo: string;
@@ -65491,7 +65491,7 @@ export interface components {
         lineNo: number;
       } | null;
       /** @description 라벨에 크게 찍는 자재창고 위치. 잔량 줄 = 원래 LOT 재고가 남은 위치 · 분할 줄 = 출고 전 봉지가 있는 위치, 출고 뒤엔 null. 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할) */
-      location?: {
+      location: {
         /** Format: int64 */
         locationId: number;
         locationCode: string;

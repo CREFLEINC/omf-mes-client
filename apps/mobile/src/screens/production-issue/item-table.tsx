@@ -166,7 +166,9 @@ const LotLine = ({
           onOpen(lot);
         }}
       >
-        <span data-full-lot={lot.lotNo} className="pissue-table__lotno">{label}</span>
+        <span data-full-lot={lot.lotNo} className="pissue-table__lotno">
+          {label}
+        </span>
       </button>
     </td>
     <td className="pissue-table__place" colSpan={2}>
@@ -201,7 +203,9 @@ export const LotSheet = ({
       <div className="pissue-sheet__body">
         <dl className="sheet-facts">
           <dt>{s.lotNo}</dt>
-          <dd data-full-lot={lot.lotNo} className="pissue-sheet__lotno">{lot.lotNo}</dd>
+          <dd data-full-lot={lot.lotNo} className="pissue-sheet__lotno">
+            {lot.lotNo}
+          </dd>
           <dt>{s.item}</dt>
           <dd>{item}</dd>
           <dt>{s.location}</dt>

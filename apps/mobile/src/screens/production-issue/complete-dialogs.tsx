@@ -154,7 +154,9 @@ export const UnpickedSheet = ({
                     className="pissue__lot"
                   >
                     <span className="pissue__lot-main">
-                      <span data-full-lot={lot.lotNo} className="pissue__lotno">{lot.lotNo}</span>
+                      <span data-full-lot={lot.lotNo} className="pissue__lotno">
+                        {lot.lotNo}
+                      </span>
                       <span className="pissue__muted">{lot.locationCode}</span>
                     </span>
                     <span className="pissue__qty">{qtyText(lot.qty, lot.uomCode)}</span>

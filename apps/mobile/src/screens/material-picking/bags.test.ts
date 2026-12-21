@@ -25,7 +25,7 @@ const lot = (lotId: number, overrides: Partial<PickedLot> = {}): PickedLot => ({
   ...overrides,
 });
 
-const line = (pickingLineId: number, pickedLots?: PickedLot[]): PickingLine => ({
+const line = (pickingLineId: number, pickedLots: PickedLot[] = []): PickingLine => ({
   pickingLineId,
   pickingOrderId: 7,
   lineNo: pickingLineId,
@@ -37,15 +37,21 @@ const line = (pickingLineId: number, pickedLots?: PickedLot[]): PickingLine => (
   uomId: 9,
   statusCode: 'ASSIGNED',
   recommended: true,
-  ...(pickedLots === undefined ? {} : { pickedLots }),
+  pickedLots,
+  lotRemainingQty: 925,
 });
+
+const oldServerLine = (pickingLineId: number): PickingLine => {
+  const { pickedLots: _dropped, ...rest } = line(pickingLineId);
+  return rest as PickingLine;
+};
 
 const order = { pickingOrderId: 7, pickingOrderNo: 'PK-7', warehouseId: 11 } as PickingOrder;
 
 describe('봉지', () => {
   it('모든 라인이 집은 LOT 목록을 받아야 봉지 확인으로 간다', () => {
     expect(isBagMode([line(41, [])])).toBe(true);
-    expect(isBagMode([line(41, []), line(42)])).toBe(false);
+    expect(isBagMode([line(41, []), oldServerLine(42)])).toBe(false);
     expect(isBagMode([])).toBe(false);
   });
 

@@ -107,6 +107,8 @@ const order = (overrides: Partial<PickingOrder> = {}): PickingOrder => ({
 });
 
 const baseLine = (overrides: Partial<PickingLine>): PickingLine => ({
+  pickedLots: [],
+  lotRemainingQty: 0,
   pickingLineId: 1,
   pickingOrderId: 45,
   lineNo: 1,

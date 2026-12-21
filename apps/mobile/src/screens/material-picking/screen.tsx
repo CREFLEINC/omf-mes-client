@@ -1,4 +1,4 @@
-import { issueErrorsOf } from './issue-errors';
+import { issueErrorsOf, reasonsOf } from './issue-errors';
 import { AlertBanner, Icon, IconButton, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
@@ -134,6 +134,7 @@ export const MaterialPickingScreen = () => {
     { lotNo: string; splitFromLotNo: string; itemCode: string; qty: string }[]
   >([]);
   const [pickOutcome, setPickOutcome] = useState<Outcome | null>(null);
+  const [pickReasons, setPickReasons] = useState<string[]>([]);
   const [pickedLabel, setPickedLabel] = useState<{ item: string; qty: string } | null>(null);
   const [issueTypeCode, setIssueTypeCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -697,7 +698,13 @@ export const MaterialPickingScreen = () => {
         (result !== null && result.rejected.some((each) => mine(each.entry))) ||
         drafts.some((draft) => isRejected(draft.idempotencyKey))
       ) {
-        setBagNotice({ variant: 'error', title: t.bags.fixRejected });
+        const reasons = [...(result?.rejected ?? []), ...issueState.current.rejected].flatMap(
+          (each) => (mine(each.entry) ? reasonsOf(each.error) : []),
+        );
+        setBagNotice({
+          variant: 'error',
+          title: reasons.length === 0 ? t.bags.fixRejected : [...new Set(reasons)].join(' '),
+        });
         playErrorTone();
         return;
       }
@@ -801,6 +808,10 @@ export const MaterialPickingScreen = () => {
         (result !== null && result.rejected.some((each) => mine(each.entry))) ||
         isRejected(draft.idempotencyKey)
       ) {
+        const failure =
+          result?.rejected.find((each) => mine(each.entry)) ??
+          issueState.current.rejected.find((each) => mine(each.entry));
+        setPickReasons(failure === undefined ? [] : reasonsOf(failure.error));
         setPickOutcome('rejected');
         playErrorTone();
         return;
@@ -1435,7 +1446,11 @@ export const MaterialPickingScreen = () => {
           }}
           dismissLabel={t.pickDone.close}
         >
-          {pickOutcome === 'rejected' ? t.pickOutcome.rejected.description : pickLog}
+          {pickOutcome !== 'rejected'
+            ? pickLog
+            : pickReasons.length === 0
+              ? t.pickOutcome.rejected.description
+              : pickReasons.join(' ')}
           {pickOutcome === 'sent' && bagMode ? (
             <span className="picking-out__print-hint">{t.bags.printHint}</span>
           ) : null}
