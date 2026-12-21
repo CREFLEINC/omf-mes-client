@@ -56743,6 +56743,8 @@ export interface components {
        * @example 생산1팀
        */
       departmentName?: string | null;
+      /** @description 이 라인에 이어진 사용 중 품목 수(응답 전용). 품목은 GET /mdm/item-production-lines?productionLineId= 로 받는다. 근거: 클라이언트 요청 item-production-line-link · 사용자 결정 2026-12-21 · W-05-12 「생산 품목」 탭 */
+      itemCount: number;
     };
     EquipmentGroupCreate: {
       /**

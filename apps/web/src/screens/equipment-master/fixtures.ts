@@ -93,6 +93,7 @@ export const makeGroup = (
   groupTypeCode: 'LINE',
   parentGroupId: null,
   isActive: true,
+  itemCount: 0,
   ...overrides,
 });
 
