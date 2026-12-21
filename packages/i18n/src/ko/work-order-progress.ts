@@ -52,8 +52,8 @@ export const workOrderProgress = {
       reworkQty: '재작업',
       achievementRate: '달성률',
       statusCode: '상태',
-      plannedStartAt: '계획 시작',
-      plannedEndAt: '계획 종료',
+      plannedStartAt: '계획일',
+      closedAt: '마감 시각',
     },
 
     blank: '—',

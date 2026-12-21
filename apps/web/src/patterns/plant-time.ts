@@ -60,6 +60,14 @@ export const formatPlantShortDateTime = (value: string | null | undefined): stri
   return `${year.slice(-2)}.${month}.${day} ${parts.time}`;
 };
 
+export const formatPlantShortDate = (value: string | null | undefined): string | null => {
+  const parts = toPlantDateTimeParts(value);
+  if (parts === null) return null;
+  const [year = '', month = '', day = ''] = parts.date.split('-');
+
+  return `${year.slice(-2)}.${month}.${day}`;
+};
+
 export const plantToday = (now: Date = new Date()): string =>
   toPlantDateTimeParts(now.toISOString())?.date ?? now.toISOString().slice(0, 10);
 

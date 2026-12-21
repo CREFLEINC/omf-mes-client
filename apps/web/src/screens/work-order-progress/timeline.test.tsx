@@ -45,6 +45,7 @@ const row = (overrides: Partial<WorkOrderRow> = {}): WorkOrderRow => ({
   plannedEndAt: '2026-08-03T00:00:00+07:00',
   plannedStartAtText: '2026-08-02 00:00',
   plannedEndAtText: '2026-08-03 00:00',
+  closedAt: undefined,
   isReleased: true,
   isFinished: false,
   delay: 'delayed',
