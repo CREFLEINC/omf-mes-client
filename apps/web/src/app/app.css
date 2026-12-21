@@ -19353,7 +19353,7 @@ main:has(> .notification-center-pane) > .page-crumb-bar {
 
 .iqc-inspection-item-cell {
   display: grid;
-  grid-template-columns: minmax(2.75rem, 1fr) minmax(0, auto) minmax(2.75rem, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(0, 1fr);
   align-items: center;
   column-gap: var(--space-2);
 }
@@ -24772,7 +24772,7 @@ dialog.reference-picker-wide {
 
 .pqc-web-item-cell {
   display: grid;
-  grid-template-columns: minmax(2.75rem, 1fr) minmax(0, auto) minmax(2.75rem, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(0, 1fr);
   align-items: center;
   column-gap: var(--space-2);
 }
