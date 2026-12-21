@@ -1319,6 +1319,198 @@ describe('ProductionFlowScreen', () => {
     expect(writes.some((request) => pathOf(request).endsWith(':complete'))).toBe(false);
   });
 
+  describe('실적을 취소해 양품이 0 인 LOT', () => {
+    const issuedLabel = {
+      documentIssueLogId: 44001,
+      documentTypeCode: 'PRODUCTION_LOT_LABEL',
+      target: { targetTypeCode: 'LOT', targetId: LOT_ID, displayName: LOT_NO },
+      lotId: LOT_ID,
+      lotNo: LOT_NO,
+      issueSeq: 1,
+      issuedBy: 1001,
+      issuedByName: '합성 작업자',
+      issuedAt: '2026-09-08T09:00:00+09:00',
+      printOutcome: 'SUCCEEDED',
+    };
+    const savedRow = {
+      productionResultId: 5003,
+      productionResultNo: 'PR-SYN-5003',
+      workOrderId: WORK_ORDER_ID,
+      resultSequence: 1,
+      goodQty: 12,
+      defectQty: 0,
+      holdQty: 0,
+      scrapQty: 0,
+      reworkQty: 0,
+      uomId: 1,
+      resultSourceCode: 'MANUAL',
+      occurredAt: '2026-12-03T08:00:00+07:00',
+      workerId: 1,
+      statusCode: 'RECORDED',
+      defects: [],
+      lotAllocations: [{ lotId: LOT_ID, lotNo: LOT_NO, allocatedQty: 12 }],
+    };
+    const cancelRow = {
+      ...savedRow,
+      productionResultId: 5004,
+      resultSequence: 2,
+      correctsProductionResultId: 5003,
+      cancelled: true,
+      goodQty: 0,
+      lotAllocations: [{ lotId: LOT_ID, lotNo: LOT_NO, allocatedQty: 0 }],
+    };
+    const issueWrites = (writes: Request[]): Request[] =>
+      writes.filter(
+        (request) => request.method === 'POST' && pathOf(request) === '/app/document-issues',
+      );
+
+    it('라벨 이력이 있어도 막지 않고 실적을 다시 받아 재발행 사유로 라벨을 새로 발행한다', async () => {
+      const writes: Request[] = [];
+      const user = userEvent.setup();
+      renderScreen(writes, [
+        {
+          match: (request) =>
+            request.method === 'GET' && pathOf(request) === '/app/document-issues',
+          respond: () =>
+            jsonResponse({ items: [issuedLabel], page: { page: 1, size: 100, total: 1 } }),
+        },
+        {
+          match: (request) =>
+            request.method === 'GET' && pathOf(request) === '/production/production-results',
+          respond: () =>
+            jsonResponse({ items: [cancelRow], page: { page: 1, size: 200, total: 1 } }),
+        },
+      ]);
+
+      const output = await findOutput();
+      await waitFor(() => expect(output).toBeEnabled());
+      expect(screen.queryByText(t.flow.output.legacyMismatch)).not.toBeInTheDocument();
+      await user.click(output);
+
+      await waitFor(() => expect(issueWrites(writes)).toHaveLength(1));
+      const [issue] = issueWrites(writes);
+      expect(await issue?.json()).toMatchObject({
+        documentTypeCode: 'PRODUCTION_LOT_LABEL',
+        reissueReasonCode: 'RESULT_CORRECTION',
+      });
+      await waitFor(() => expect(screen.getByLabelText(t.flow.scan.label)).toBeEnabled());
+    });
+
+    it('실적이 하나도 없는 LOT 의 라벨 이력은 그대로 막는다', async () => {
+      const writes: Request[] = [];
+      renderScreen(writes, [
+        {
+          match: (request) =>
+            request.method === 'GET' && pathOf(request) === '/app/document-issues',
+          respond: () =>
+            jsonResponse({ items: [issuedLabel], page: { page: 1, size: 100, total: 1 } }),
+        },
+        {
+          match: (request) =>
+            request.method === 'GET' && pathOf(request) === '/production/production-results',
+          respond: () => jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } }),
+        },
+      ]);
+
+      expect(await screen.findByText(t.flow.output.legacyMismatch)).toBeVisible();
+      expect(screen.getByRole('button', { name: t.flow.output.issue })).toBeDisabled();
+    });
+
+    it('스캔 단계에서 실적을 취소하면 실적 입력으로 돌아가 다시 저장할 수 있다', async () => {
+      const writes: Request[] = [];
+      const user = userEvent.setup();
+      const isSaved = (): boolean =>
+        writes.some(
+          (write) => write.method === 'POST' && pathOf(write) === '/production/production-results',
+        );
+      const isCancelled = (): boolean => writes.some((write) => pathOf(write).endsWith(':cancel'));
+      renderScreen(writes, [
+        {
+          match: (request) =>
+            request.method === 'GET' && pathOf(request) === '/app/document-issues',
+          respond: () => {
+            const items = issueWrites(writes).length > 0 ? [issuedLabel] : [];
+            return jsonResponse({ items, page: { page: 1, size: 100, total: items.length } });
+          },
+        },
+        {
+          match: (request) =>
+            request.method === 'GET' && pathOf(request) === '/production/production-results',
+          respond: () => {
+            const items = isCancelled() ? [cancelRow] : isSaved() ? [savedRow] : [];
+            return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+          },
+        },
+        {
+          match: (request) =>
+            request.method === 'GET' && pathOf(request) === `/trace/lots/${String(LOT_ID)}`,
+          respond: () =>
+            jsonResponse(
+              {
+                lot: {
+                  lotId: LOT_ID,
+                  lotNo: LOT_NO,
+                  ...(isSaved() ? { progress: { goodQty: isCancelled() ? 0 : 12 } } : {}),
+                },
+                externalReferences: [],
+              },
+              { headers: { ETag: LOT_ETAG } },
+            ),
+        },
+        {
+          match: (request) =>
+            pathOf(request) === '/mdm/code-values' &&
+            new URL(request.url).searchParams.get('codeGroupCode') ===
+              'PRODUCTION_RESULT_CORRECT_REASON',
+          respond: () =>
+            jsonResponse({
+              items: [
+                { code: 'DUPLICATE_ENTRY', codeName: '중복 입력', displayOrder: 1, isActive: true },
+              ],
+              page: { page: 1, size: 100, total: 1 },
+            }),
+        },
+        {
+          match: (request) => request.method === 'POST' && pathOf(request).endsWith(':cancel'),
+          respond: (request) => {
+            writes.push(request.clone());
+            return jsonResponse(cancelRow, { status: 201 });
+          },
+        },
+      ]);
+
+      const output = await findOutput();
+      await waitFor(() => expect(output).toBeEnabled());
+      await user.click(output);
+      await waitFor(() => expect(screen.getByLabelText(t.flow.scan.label)).toBeEnabled());
+
+      const c = t.flow.correction;
+      await user.click(within(actionBarNow()).getByRole('button', { name: c.button }));
+      const pick = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+      await user.click(await within(pick).findByRole('radio', { name: c.pick(1) }));
+      await user.click(within(pick).getByRole('button', { name: c.cancelResult.button }));
+      const cancel = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+      await user.click(
+        await within(cancel).findByRole('combobox', { name: new RegExp(c.cancelResult.reason) }),
+      );
+      await user.click(await screen.findByRole('option', { name: '중복 입력' }));
+      await user.click(within(cancel).getByRole('button', { name: c.cancelResult.submit }));
+      const done = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+      await within(done).findByText(c.cancelResult.done);
+      await user.click(within(done).getByRole('button', { name: c.close }));
+
+      const again = await findOutput();
+      await waitFor(() => expect(again).toBeEnabled());
+      expect(screen.queryByText(t.flow.output.legacyMismatch)).not.toBeInTheDocument();
+      await user.click(again);
+
+      await waitFor(() => expect(issueWrites(writes)).toHaveLength(2));
+      expect(await issueWrites(writes)[1]?.json()).toMatchObject({
+        reissueReasonCode: 'RESULT_CORRECTION',
+      });
+    });
+  });
+
   it('구 라벨 이력과 대기 실적이 함께 있으면 서버 적용 뒤 기존 이력만 재인쇄한다', async () => {
     const writes: Request[] = [];
     globalThis.localStorage.setItem(
