@@ -27,6 +27,13 @@ describe('작업함 주소 조건', () => {
     ).toEqual(DEFAULT_WORKLIST_FILTERS);
   });
 
+  it('품목코드 정렬은 주소에 남고 모르는 정렬 값은 기본 수신순으로 읽는다', () => {
+    const params = toWorklistSearchParams({ ...DEFAULT_WORKLIST_FILTERS, order: 'itemCodeDesc' });
+    expect(params.toString()).toBe('order=itemCodeDesc');
+    expect(readWorklistFilters(params).order).toBe('itemCodeDesc');
+    expect(readWorklistFilters(new URLSearchParams('order=toString')).order).toBe('received');
+  });
+
   it('기간은 계획 시작일 — 옛 주소의 납기 기간은 읽지 않는다(사용자 지시 2026-12-02)', () => {
     const params = toWorklistSearchParams({
       ...DEFAULT_WORKLIST_FILTERS,

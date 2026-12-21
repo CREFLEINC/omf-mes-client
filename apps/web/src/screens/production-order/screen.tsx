@@ -49,6 +49,7 @@ import {
   type WorklistFilters,
 } from './worklist-queries';
 import { ProcessStateChip } from './worklist-chips';
+import { sortRowsByItemCode, sortStateOf, worklistOrderOf } from './worklist-sort';
 
 const t = messages.erpWorkOrderFlow;
 
@@ -149,7 +150,7 @@ export const ProductionOrderScreen = ({
     `${String(multiSelect)}-${String(checked.length > 0)}-${String(showingResultRows)}`,
   );
   const activeResultFilter = resultFilter;
-  const rows =
+  const unsortedRows =
     resultFilter === null
       ? liveRows
       : runRows
@@ -161,6 +162,7 @@ export const ProductionOrderScreen = ({
               liveRows.find((live) => live.fact.productionOrderId === row.fact.productionOrderId) ??
               row,
           );
+  const rows = sortRowsByItemCode(unsortedRows, filters.order);
 
   const apply = (next: WorklistFilters) => {
     bulk.clear();
@@ -228,6 +230,7 @@ export const ProductionOrderScreen = ({
       key: 'itemCode',
       header: t.list.columns.itemCode,
       width: '144px',
+      sortable: true,
       render: (row) => <FitLine className="erp-wo-item-code" text={row.itemCode} />,
     },
     {
@@ -539,26 +542,8 @@ export const ProductionOrderScreen = ({
                 role: 'link',
               }}
               lead={multiSelect ? { column: checkColumn } : undefined}
-              sort={
-                filters.order === 'received'
-                  ? null
-                  : {
-                      key: 'plannedStartDate',
-                      direction: filters.order === 'newest' ? 'descending' : 'ascending',
-                    }
-              }
-              onSortChange={(next) =>
-                apply({
-                  ...filters,
-                  order:
-                    next === null
-                      ? 'received'
-                      : next.direction === 'descending'
-                        ? 'newest'
-                        : 'oldest',
-                  page: 1,
-                })
-              }
+              sort={sortStateOf(filters.order)}
+              onSortChange={(next) => apply({ ...filters, order: worklistOrderOf(next), page: 1 })}
               empty={
                 hasSearchConditions(filters) ? (
                   <EmptyState
