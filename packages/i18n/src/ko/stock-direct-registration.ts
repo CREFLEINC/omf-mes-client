@@ -212,9 +212,9 @@ export const stockDirectRegistration = {
       warehouseCode: '창고 코드',
       locationCode: '위치 코드',
       quantity: '수량',
-      manufacturedOn: '제조일',
       packageUomCode: '포장 단위',
       packageCount: '포장 수',
+      manufacturedOn: '제조일',
       remarks: '비고',
     },
     lotTypeValues: {

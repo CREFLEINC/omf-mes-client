@@ -103,7 +103,7 @@ describe('재고 직접 등록 표 입력', () => {
 
     await user.click(cell(1, b.columns.itemCode));
     await user.paste(
-      'RM-SYN-01\t자재\tWH-RM\tRM-A-01\t1,000\t\tBAG\t40\r\nRM-SYN-01\t자재\tWH-RM\tRM-A-01\t5\r\n',
+      'RM-SYN-01\t자재\tWH-RM\tRM-A-01\t1,000\tBAG\t40\r\nRM-SYN-01\t자재\tWH-RM\tRM-A-01\t5\r\n',
     );
     await user.click(within(entry).getByRole('button', { name: b.validate }));
 
@@ -111,7 +111,7 @@ describe('재고 직접 등록 표 입력', () => {
     const lotCells = within(entry)
       .getAllByRole('row')
       .slice(1, 3)
-      .map((row) => row.querySelectorAll('td')[13]?.textContent);
+      .map((row) => row.querySelectorAll('td')[12]?.textContent);
     expect(lotCells).toEqual(['40', '1']);
   });
 

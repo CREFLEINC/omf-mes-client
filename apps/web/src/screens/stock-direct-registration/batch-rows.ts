@@ -9,9 +9,9 @@ export const BATCH_FIELDS = [
   'warehouseCode',
   'locationCode',
   'quantity',
-  'manufacturedOn',
   'packageUomCode',
   'packageCount',
+  'manufacturedOn',
   'remarks',
 ] as const;
 
