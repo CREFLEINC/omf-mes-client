@@ -80,7 +80,6 @@ export const materialReadiness: Translated<typeof ko.materialReadiness> = {
     columns: {
       name: 'Tên hàng',
       shortage: 'Thiếu',
-      unit: 'Đơn vị vận chuyển',
       count: 'Số kiện yêu cầu',
       qty: 'Số lượng yêu cầu',
       rest: 'Còn lại sau sản xuất',
@@ -96,7 +95,6 @@ export const materialReadiness: Translated<typeof ko.materialReadiness> = {
     pickTitle: 'Chọn vật tư để xem các W/O sử dụng vật tư này.',
     code: 'Mã hàng',
     warehouse: 'Kho sản xuất',
-    unit: 'Đơn vị vận chuyển',
     materialStock: 'Tồn kho vật tư',
     usages: 'W/O dùng vật tư này',
     columns: {
@@ -109,7 +107,6 @@ export const materialReadiness: Translated<typeof ko.materialReadiness> = {
     },
   },
   requestLock: 'Không có vật tư thiếu để yêu cầu.',
-  unitText: (unit: string, qty: string): string => `1 ${unit} = ${qty}`,
   requested: (count: number): string =>
     `Đã yêu cầu ${String(count)} vật tư. Yêu cầu hiển thị trong danh sách lấy hàng của kho vật tư.`,
 };

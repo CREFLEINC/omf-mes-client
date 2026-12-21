@@ -71,17 +71,6 @@ export const ItemDetail = ({ item }: { item: MaterialReadinessItem }) => (
           value: warehouseText(item.productionWarehouseCode, item.productionWarehouseName),
         },
         {
-          key: 'unit',
-          label: td.unit,
-          value:
-            item.carryUnit === null
-              ? t.none
-              : t.unitText(
-                  item.carryUnit.unitName,
-                  formatBaseQty(item.carryUnit.qtyPerUnit, item.uomCode),
-                ),
-        },
-        {
           key: 'materialStock',
           label: td.materialStock,
           value: formatBaseQty(item.materialWarehouseQty, item.uomCode),

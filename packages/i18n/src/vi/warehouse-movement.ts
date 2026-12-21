@@ -71,7 +71,6 @@ export const warehouseMovement: Translated<typeof ko.warehouseMovement> = {
       date: 'Ngày',
       direction: 'Loại',
       no: 'Số chứng từ',
-      carry: 'Vận chuyển',
       sent: 'Số lượng gửi',
       received: 'Số lượng nhận',
       status: 'Trạng thái',

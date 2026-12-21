@@ -70,16 +70,6 @@ const documentColumns = (
   },
   { key: 'no', header: td.columns.no, render: (row) => row.documentNo },
   {
-    key: 'carry',
-    header: td.columns.carry,
-    width: '84px',
-    align: 'end',
-    render: (row) =>
-      row.carryUnitName === null || row.carryUnitCount === null
-        ? t.none
-        : `${formatQty(row.carryUnitCount)} ${row.carryUnitName}`,
-  },
-  {
     key: 'sent',
     header: td.columns.sent,
     width: '84px',

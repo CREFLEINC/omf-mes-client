@@ -77,7 +77,6 @@ export const materialReadiness = {
     columns: {
       name: '품목명',
       shortage: '부족',
-      unit: '운반 단위',
       count: '요청 개수',
       qty: '요청 수량',
       rest: '생산 후 남는 양',
@@ -93,7 +92,6 @@ export const materialReadiness = {
     pickTitle: '자재를 선택하면 이 자재를 쓰는 W/O가 표시됩니다.',
     code: '품목코드',
     warehouse: '생산 창고',
-    unit: '운반 단위',
     materialStock: '자재 창고 재고',
     usages: '이 자재를 쓰는 W/O',
     columns: {
@@ -106,7 +104,6 @@ export const materialReadiness = {
     },
   },
   requestLock: '요청할 부족 자재가 없습니다.',
-  unitText: (unit: string, qty: string): string => `1 ${unit} = ${qty}`,
   requested: (count: number): string =>
     `자재 ${String(count)}건을 요청했습니다. 자재 창고 피킹 목록에 표시됩니다.`,
 };

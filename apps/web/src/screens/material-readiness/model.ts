@@ -10,8 +10,6 @@ import type {
 import type { ChipStatus } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
-import { formatQty } from '../../patterns/package-qty';
-
 const t = messages.materialReadiness;
 
 export type ReadinessView = 'ORDER' | 'ITEM';
@@ -179,11 +177,6 @@ export const unitPlan = (
 };
 
 export const unitQty = (plan: UnitPlan, count: number): number => exact(count * plan.qtyPerUnit);
-
-export const unitLabel = (line: Pick<MaterialReadinessLine, 'carryUnit' | 'uomCode'>): string =>
-  line.carryUnit === null
-    ? line.uomCode
-    : `${line.carryUnit.unitName} (${formatQty(line.carryUnit.qtyPerUnit)} ${line.uomCode})`;
 
 const toRequestLine = (
   line: MaterialReadinessLine,

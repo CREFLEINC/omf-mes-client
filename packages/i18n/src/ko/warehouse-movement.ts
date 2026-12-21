@@ -68,7 +68,6 @@ export const warehouseMovement = {
       date: '일자',
       direction: '구분',
       no: '전표번호',
-      carry: '운반',
       sent: '보낸 수량',
       received: '받은 수량',
       status: '상태',

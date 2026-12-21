@@ -18,7 +18,6 @@ import {
   orderRequestLines,
   shortLines,
   STATUS_TONE,
-  unitLabel,
   unitPlan,
   unitQty,
 } from './model';
@@ -85,13 +84,6 @@ export const OrderDetail = ({ order, isSaving, onRequest }: OrderDetailProps) =>
       width: '100px',
       align: 'end',
       render: (line) => formatBaseQty(line.shortageQty, line.uomCode),
-    },
-    {
-      key: 'unit',
-      header: td.columns.unit,
-      width: '136px',
-      align: 'center',
-      render: unitLabel,
     },
     {
       key: 'count',
