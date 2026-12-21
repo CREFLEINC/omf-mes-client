@@ -50,6 +50,8 @@ const NO_WAREHOUSES: readonly Warehouse[] = [];
 
 const ITEM_FETCH_PARALLEL = 8;
 
+const PRODUCTION_WAREHOUSE = 'PRODUCTION';
+
 const itemKey = (code: string): string => code.trim().toLowerCase();
 
 const fieldOf = (name: string): BatchField | null =>
@@ -188,17 +190,24 @@ export const BatchEntry = ({
       const split = rows.flatMap((row) => {
         const item = itemsRef.current.get(itemKey(row.itemCode));
         if (item === undefined || item === null) return [row];
-        return splitByDefaultLot(row, {
-          itemTypeCode: item.itemTypeCode,
-          packageUomCode:
-            item.defaultPackageUomId === null ? null : uomCodeOf(item.defaultPackageUomId),
-          packageCount: item.defaultPackageCount,
-          lotSize: item.defaultLotSize,
-        });
+        const warehouse = lookups?.warehouses.find(
+          (candidate) => candidate.warehouseCode === row.warehouseCode.trim(),
+        );
+        return splitByDefaultLot(
+          row,
+          {
+            itemTypeCode: item.itemTypeCode,
+            packageUomCode:
+              item.defaultPackageUomId === null ? null : uomCodeOf(item.defaultPackageUomId),
+            packageCount: item.defaultPackageCount,
+            lotSize: item.defaultLotSize,
+          },
+          warehouse?.warehouseTypeCode === PRODUCTION_WAREHOUSE,
+        );
       });
       return split.length > MAX_BATCH_LINES ? [...rows] : split;
     },
-    [uomCodeOf],
+    [lookups, uomCodeOf],
   );
 
   const onCommitItem = useCallback(

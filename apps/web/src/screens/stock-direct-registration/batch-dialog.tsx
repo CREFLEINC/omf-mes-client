@@ -17,7 +17,7 @@ import {
 } from './approval-decision';
 import { useBatch } from './batch-queries';
 import { useRegistrations } from './queries';
-import { STATUS_TONE, type Registration } from './types';
+import { lotNoText, STATUS_TONE, type Registration } from './types';
 
 const t = messages.stockDirectRegistration;
 const d = t.batch.dialog;
@@ -81,7 +81,12 @@ export const BatchDialog = ({
     },
     { key: 'uomCode', header: t.columns.uom, width: '64px' },
     { key: 'place', header: t.columns.place, width: '200px', render: (row) => placeOf(row) },
-    { key: 'lotNo', header: t.columns.lotNo, width: '170px', render: (row) => row.lotNo ?? '—' },
+    {
+      key: 'lotNo',
+      header: t.columns.lotNo,
+      width: '170px',
+      render: (row) => lotNoText(row) ?? '—',
+    },
   ];
 
   const info = batch.data;

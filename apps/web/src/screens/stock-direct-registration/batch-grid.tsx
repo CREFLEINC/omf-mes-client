@@ -259,9 +259,9 @@ const GridRow = memo(function GridRow({
         {qtyPerPackageText(row)}
       </td>
       <td className="sdr-batch-ro" data-align="end">
-        {result?.lotCount !== null && result?.lotCount !== undefined && result.lotCount > 1
-          ? formatQty(result.lotCount)
-          : ''}
+        {result?.lotCount === null || result?.lotCount === undefined
+          ? ''
+          : formatQty(result.lotCount)}
       </td>
       {input('remarks')}
       <td data-align="center">
