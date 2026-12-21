@@ -190,6 +190,12 @@ export const oqcInspection = {
     toFirstPage: '첫 쪽으로',
   },
 
+  lotJudgment: {
+    workerMissing:
+      '이 계정에 현장 작업자가 연결되지 않아 판정을 저장할 수 없습니다. 사용자 관리에서 작업자를 연결해 주세요.',
+    reasonRequired: '재검사 사유를 선택해 주세요.',
+  },
+
   save: {
     duplicateRound: '같은 차수의 검사 결과가 이미 저장되어 있습니다. 다시 불러온 뒤 확인해 주세요.',
     invalidState: '확정된 판정은 수정할 수 없습니다. 재검사로 진행해 주세요.',

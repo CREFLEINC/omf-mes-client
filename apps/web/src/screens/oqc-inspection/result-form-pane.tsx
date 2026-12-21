@@ -62,6 +62,8 @@ export interface ResultFormPaneProps {
   serialSection?: ReactNode;
   serialBlockedReason?: string | null;
   isInputLocked?: boolean;
+  isQuantityLocked?: boolean;
+  judgmentExtra?: ReactNode;
   editsDraft?: boolean;
   itemSection?: ReactNode;
   onSaveDraft?: () => void;
@@ -108,6 +110,8 @@ export const ResultFormPane = ({
   serialSection,
   serialBlockedReason = null,
   isInputLocked = false,
+  isQuantityLocked = false,
+  judgmentExtra,
   editsDraft = false,
   itemSection,
   onSaveDraft,
@@ -230,7 +234,7 @@ export const ResultFormPane = ({
     <div className="iqc-inspection-qty-body">
       <InspectionQtyLine
         uomCode={uomCode}
-        disabled={isLocked || isSaving || isInputLocked}
+        disabled={isLocked || isSaving || isInputLocked || isQuantityLocked}
         status={qtyStatus}
         describedBy={isLocked ? lockNoteId : undefined}
         fields={(
@@ -265,7 +269,8 @@ export const ResultFormPane = ({
 
   const judgmentFields = (
     <>
-      {acceptanceNumber !== null && !isLocked && (
+      {!isLocked && judgmentExtra}
+      {(acceptanceNumber !== null || needsChangeReason) && !isLocked && (
         <JudgmentChange
           needsReason={needsChangeReason}
           reason={changeReason}

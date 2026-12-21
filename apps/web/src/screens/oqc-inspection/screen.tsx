@@ -61,6 +61,14 @@ import { plantTodayRange } from '../parts-iqc-inspection/today';
 import { JudgmentFilter } from './judgment-filter';
 import { QueueDetailFilters } from './queue-detail-filters';
 import { QueueListTable } from './queue-list-table';
+import {
+  LOT_TARGET,
+  lotQuantityDraft,
+  needsLotReinspectionReason,
+  toLotJudgment,
+  useSaveLotOqc,
+} from './lot-oqc-save';
+import { LotReinspectionReason } from './lot-reinspection-reason';
 import { RequestDetailPane } from './request-detail-pane';
 import { ResultFormPane } from './result-form-pane';
 import { RoundHistory } from './round-history';
@@ -137,6 +145,10 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
   });
   const detail = useInspectionRequestDetail(selectedId);
   const rounds = useInspectionRounds(selectedId);
+  const lotTargetId =
+    detail.data?.inspectionRequestId === selectedId && detail.data.targetTypeCode === LOT_TARGET
+      ? (detail.data.lotId ?? null)
+      : null;
 
   const round = latestRound(rounds.data ?? []);
 
@@ -163,6 +175,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
 
   const [changeReason, setChangeReason] = useState('');
   const [rejectionReason, setRejectionReason] = useState('');
+  const [reinspectionReason, setReinspectionReason] = useState('');
 
   const [scannedSerial, setScannedSerial] = useState<{
     serialNo: string;
@@ -187,7 +200,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
 
   const writeTarget = selectedId === null ? null : targetSignatureOf(selectedId, previousResultId);
 
-  const save = useSaveInspectionResult(selectedId, () => {
+  const markSaved = (): void => {
     if (writeTargetRef.current === null || writeTargetRef.current !== writeTarget) return;
 
     writeTargetRef.current = null;
@@ -196,7 +209,10 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
     setIsJustSaved(true);
     setEdited(false);
     setSerialDraft({ inspectionRequestId: null, rows: [] });
-  });
+  };
+  const save = useSaveInspectionResult(selectedId, markSaved);
+  const lotSave = useSaveLotOqc(selectedId, markSaved);
+  const activeSave = lotTargetId === null ? save : lotSave;
 
   const roundId = round?.inspectionResultId ?? null;
   const { acceptedQty, rejectedQty, heldQty } = round ?? {
@@ -227,6 +243,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
     if (!keepsReason) setChangeReason('');
     lastSelectedId.current = selectedId;
     setRejectionReason(storedJudgment === REJECTED ? storedDraftRemarks : '');
+    setReinspectionReason('');
     setDraft(draftOf(roundId === null ? null : { acceptedQty, rejectedQty, heldQty }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, roundId, acceptedQty, rejectedQty, heldQty, storedJudgment, storedDraftRemarks]);
@@ -359,7 +376,10 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
     />
   );
 
-  const newRoundQty = sampleQtyOf(detail.data?.targetQty ?? 0, samplingRule.data ?? null);
+  const newRoundQty =
+    lotTargetId === null
+      ? sampleQtyOf(detail.data?.targetQty ?? 0, samplingRule.data ?? null)
+      : (detail.data?.targetQty ?? 0);
   const inspectedQty = isReinspectingNow ? newRoundQty : (round?.inspectedQty ?? newRoundQty);
 
   const isOpenRound = isReinspectingNow || round === null;
@@ -421,7 +441,9 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
   ): string | null =>
     itemRejectedIn(nextItems, nextXrf)
       ? REJECTED
-      : autoFillJudgmentOf(nextDraft, acceptanceNumber, inspectedQty);
+      : lotTargetId !== null
+        ? null
+        : autoFillJudgmentOf(nextDraft, acceptanceNumber, inspectedQty);
   const applyAuto = (
     nextDraft: QuantityDraft,
     nextItems: MeasurementDrafts,
@@ -449,8 +471,18 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
   };
   const xrfMissing = xrfSummaryOf(xrfParts, xrfDrafts).missing > 0;
   const xrfExceeded = xrfJudgmentOf(xrfSummaryOf(xrfParts, xrfDrafts)) === REJECTED;
-  const quantityExpected = isEditable ? expectedJudgmentOf(draft, acceptanceNumber) : null;
-  const expectedJudgment = quantityExpected !== null && xrfExceeded ? REJECTED : quantityExpected;
+  const quantityExpected =
+    isEditable && lotTargetId === null ? expectedJudgmentOf(draft, acceptanceNumber) : null;
+  const expectedJudgment =
+    xrfExceeded && (quantityExpected !== null || (isEditable && lotTargetId !== null))
+      ? REJECTED
+      : quantityExpected;
+  const shownDraft =
+    lotTargetId !== null && isEditable ? lotQuantityDraft(judgment, inspectedQty) : draft;
+  const lotNeedsReason =
+    lotTargetId !== null &&
+    isReinspectingNow &&
+    needsLotReinspectionReason(round?.overallJudgmentCode);
   const needsChangeReason = needsJudgmentChangeReason(judgment, expectedJudgment);
 
   const changeDraftAndJudge = (typed: QuantityDraft): void => {
@@ -473,6 +505,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
         draft.held !== '' ||
         judgment !== '' ||
         changeReason.trim() !== '' ||
+        reinspectionReason !== '' ||
         activeSerialRows.length > 0));
 
   const itemNames = useItemNames([...rows.map((row) => row.itemId), detail.data?.itemId]);
@@ -528,6 +561,26 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
     savingKind.current = statusCode;
     const isConfirm = statusCode === 'CONFIRMED';
     writeTargetRef.current = writeTarget;
+
+    const lotJudgment = toLotJudgment(judgment);
+    if (lotTargetId !== null) {
+      if (lotJudgment === null) return;
+      lotSave.write({
+        lotId: lotTargetId,
+        overallJudgmentCode: lotJudgment,
+        inspectedAt,
+        ...(lotNeedsReason ? { reinspectionReasonCode: reinspectionReason } : {}),
+        ...(needsChangeReason ? { judgmentChangeReason: changeReason.trim() } : {}),
+        ...(judgment === REJECTED && rejectionReason.trim() !== ''
+          ? { remarks: rejectionReason.trim() }
+          : {}),
+        measurements: [
+          ...toMeasurementInputs(itemRows, itemDrafts, inspectedAt),
+          ...xrfMeasurementsOf(xrfParts, xrfDrafts, inspectedAt),
+        ],
+      });
+      return;
+    }
 
     save.write({
       inspectionRequestId,
@@ -658,7 +711,8 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
             inspectedQty={inspectedQty}
             uomCode={uomCode}
             hasLot={detail.data.lotId !== null}
-            draft={draft}
+            draft={shownDraft}
+            isQuantityLocked={lotTargetId !== null}
             onChange={changeDraftAndJudge}
             judgmentOptions={judgmentOptions}
             judgment={judgment}
@@ -707,18 +761,38 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
               saveResult(selectedId, detail.data.uomId, inspectedAt, 'CONFIRMED');
             }}
             editsDraft
-            onSaveDraft={() => {
-              const at = draftAttemptAt.current ?? new Date().toISOString();
-              draftAttemptAt.current = at;
-              saveResult(selectedId, detail.data.uomId, at, DRAFT);
-            }}
+            onSaveDraft={
+              lotTargetId !== null
+                ? undefined
+                : () => {
+                    const at = draftAttemptAt.current ?? new Date().toISOString();
+                    draftAttemptAt.current = at;
+                    saveResult(selectedId, detail.data.uomId, at, DRAFT);
+                  }
+            }
+            judgmentExtra={
+              lotNeedsReason ? (
+                <LotReinspectionReason
+                  lastJudgmentLabel={labelOfCode(judgmentOptions, round?.overallJudgmentCode ?? '')}
+                  value={reinspectionReason}
+                  onChange={(code) => {
+                    setEdited(true);
+                    setReinspectionReason(code);
+                  }}
+                  disabled={activeSave.isSaving}
+                  error={lotSave.fieldErrors.reinspectionReasonCode}
+                />
+              ) : undefined
+            }
             draftBlockedReason={activeSerialRows.length > 0 ? t.result.draftBlockedBySerials : null}
             itemsBlockedReason={
-              planVersionId !== null && itemSpecs.isPending
-                ? t.result.loading
-                : isAllJudged(itemRows, itemDrafts) && !xrfMissing
-                  ? null
-                  : t.result.confirmBlockedByItems
+              lotNeedsReason && reinspectionReason === ''
+                ? t.lotJudgment.reasonRequired
+                : planVersionId !== null && itemSpecs.isPending
+                  ? t.result.loading
+                  : isAllJudged(itemRows, itemDrafts) && !xrfMissing
+                    ? null
+                    : t.result.confirmBlockedByItems
             }
             hasInputError={hasValueError(itemRows, itemDrafts) || hasInvalidXrf(xrfDrafts)}
             autoResultLabel={((): string | null => {
@@ -758,24 +832,24 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
                       judgmentOptions={itemJudgmentOptions}
                       uomCodeOf={(uomId) => uoms.codeOf(uomId ?? undefined)}
                       isLoading={itemSpecs.isLoading}
-                      isLocked={!isEditable || save.isSaving || isInputLocked}
+                      isLocked={!isEditable || activeSave.isSaving || isInputLocked}
                       footer={null}
                     />
                   )}
                   <XrfSection
                     parts={xrfParts}
                     form={xrfDrafts}
-                    disabled={!isEditable || save.isSaving || isInputLocked}
+                    disabled={!isEditable || activeSave.isSaving || isInputLocked}
                     onChange={changeXrf}
                     reports={xrfReports}
                   />
                 </>
               )
             }
-            isSaving={save.isSaving}
+            isSaving={activeSave.isSaving}
             isJustSaved={isJustSaved}
-            fieldErrors={save.fieldErrors}
-            saveError={save.error}
+            fieldErrors={activeSave.fieldErrors}
+            saveError={activeSave.error}
             onReload={() => void rounds.refetch()}
             isReinspecting={isReinspectingNow}
             onStartReinspection={() => {
@@ -784,6 +858,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
               setJudgment('');
               setChangeReason('');
               setRejectionReason('');
+              setReinspectionReason('');
               setIsReinspecting(true);
             }}
             onCancelReinspection={() => {
@@ -792,6 +867,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
               setJudgment(storedJudgment);
               setChangeReason('');
               setRejectionReason('');
+              setReinspectionReason('');
               setSerialDraft({ inspectionRequestId: null, rows: [] });
             }}
           />
@@ -922,7 +998,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
             <PageNav
               meta={queue.data.page}
               buttonSize="md"
-              disabled={save.isSaving}
+              disabled={activeSave.isSaving}
               onChangePage={goToPage}
               sizes={LIST_PAGE_SIZES}
               onChangeSize={(size) => setSearchParams(toPageSizeParams(searchParams, size))}

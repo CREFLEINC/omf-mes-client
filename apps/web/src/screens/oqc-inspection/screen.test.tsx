@@ -17,7 +17,7 @@ import {
   waitingRequest,
 } from './fixtures';
 import { OqcInspectionScreen } from './screen';
-import type { InspectionResultResponse } from './types';
+import type { InspectionRequestResponse, InspectionResultResponse } from './types';
 
 const t = messages.oqcInspection;
 const reselectWaiting = async (user: ReturnType<typeof userEvent.setup>) => {
@@ -48,6 +48,8 @@ interface ScreenOptions {
   samplingRatio?: number | null;
   samplingQty?: number | null;
   items?: unknown[];
+  extraRequests?: InspectionRequestResponse[];
+  lotSave?: (attempt: number) => Response | undefined;
 }
 
 interface SaveBody {
@@ -75,6 +77,7 @@ const appendedRound = (body: SaveBody, existing: number): InspectionResultRespon
 
 const renderScreen = (options: ScreenOptions = {}) => {
   const saves: Request[] = [];
+  const lotSaves: Request[] = [];
   const rounds = new Map<number, InspectionResultResponse[]>(
     Object.entries(options.rounds ?? {}).map(([id, list]) => [Number(id), list]),
   );
@@ -103,7 +106,9 @@ const renderScreen = (options: ScreenOptions = {}) => {
       if (options.detailGate !== undefined) await options.detailGate.opened;
 
       const id = Number(path.split('/').at(-1));
-      const found = queueItems.find((item) => item.inspectionRequestId === id);
+      const found = [...queueItems, ...(options.extraRequests ?? [])].find(
+        (item) => item.inspectionRequestId === id,
+      );
 
       return found === undefined
         ? jsonResponse({ message: '없는 의뢰' }, { status: 404 })
@@ -142,6 +147,44 @@ const renderScreen = (options: ScreenOptions = {}) => {
       return jsonResponse(roundsResponse(rounds.get(id) ?? []));
     }
 
+    if (path === '/quality/lot-oqc-inspections' && request.method === 'POST') {
+      lotSaves.push(request.clone());
+      const response = options.lotSave?.(lotSaves.length);
+      if (response !== undefined) return response;
+
+      const body = (await request.clone().json()) as { lotId: number; overallJudgmentCode: string };
+      const target = options.extraRequests?.find((item) => item.lotId === body.lotId);
+      const requestId = target?.inspectionRequestId ?? 0;
+      const existing = rounds.get(requestId) ?? [];
+      const qty = target?.targetQty ?? 0;
+      rounds.set(requestId, [
+        ...existing,
+        appendedRound(
+          {
+            inspectionRequestId: requestId,
+            acceptedQty: body.overallJudgmentCode === 'ACCEPTED' ? qty : 0,
+            rejectedQty: body.overallJudgmentCode === 'REJECTED' ? qty : 0,
+            heldQty: body.overallJudgmentCode === 'HELD' ? qty : 0,
+            overallJudgmentCode: body.overallJudgmentCode,
+          },
+          existing.length,
+        ),
+      ]);
+
+      return jsonResponse(
+        {
+          inspectionRequestId: requestId,
+          inspectionResultId: 9300 + existing.length,
+          resultNo: 'IRS-LOT-0001',
+          round: existing.length + 1,
+          overallJudgmentCode: body.overallJudgmentCode,
+          lotStatusCode: 'NORMAL',
+          nonconformanceNo: null,
+        },
+        { status: 201 },
+      );
+    }
+
     if (isSave) {
       saves.push(request.clone());
       if (options.saveGate !== undefined) await options.saveGate.opened;
@@ -175,6 +218,7 @@ const renderScreen = (options: ScreenOptions = {}) => {
   return {
     ...view,
     saves,
+    lotSaves,
     rounds,
     codeValueCallsAt: () => codeValueCalls,
     queueCallsAt: () => queueCalls,
@@ -815,5 +859,141 @@ describe('OqcInspectionScreen — 합격판정개수 기준 자동 판정(#126)'
         xrf: { elements: [{ elementCode: 'Cd', contentPpm: 80 }] },
       }),
     ]);
+  });
+});
+
+const lotRequest: InspectionRequestResponse = {
+  ...waitingRequest,
+  inspectionRequestId: 4201,
+  inspectionRequestNo: 'IR-OQC-LOT-0001',
+  targetTypeCode: 'LOT',
+  targetId: 5201,
+  lotId: 5201,
+  targetQty: 120,
+};
+
+const heldLotRound: InspectionResultResponse = {
+  ...confirmedRound,
+  inspectionResultId: 9401,
+  inspectionRequestId: lotRequest.inspectionRequestId,
+  inspectedQty: 120,
+  acceptedQty: 0,
+  rejectedQty: 0,
+  heldQty: 120,
+  overallJudgmentCode: 'HELD',
+};
+
+const pickJudgment = async (user: ReturnType<typeof userEvent.setup>, label: string) => {
+  await user.click(screen.getByRole('combobox', { name: t.result.judgment }));
+  await user.click(screen.getByRole('option', { name: label }));
+};
+
+describe('OqcInspectionScreen — LOT 대상 의뢰', () => {
+  it('목록 줄에 LOT 번호가 보인다', async () => {
+    renderScreen({
+      extraRequests: [lotRequest],
+      queue: () => jsonResponse(queueResponse([{ ...lotRequest, lotNo: 'L-20261221-0007' }])),
+    });
+
+    expect(await screen.findByText('L-20261221-0007')).toBeInTheDocument();
+  });
+
+  it('수량 칸은 LOT 수량으로 잠기고 판정을 LOT 판정 경로로 저장한다', async () => {
+    const user = userEvent.setup();
+    const { lotSaves, saves } = renderScreen({
+      route: `/?ir=${String(lotRequest.inspectionRequestId)}`,
+      extraRequests: [lotRequest],
+    });
+
+    await screen.findByLabelText(t.result.fields.accepted);
+    await waitFor(() => expect(acceptedField()).toHaveValue('120'));
+    expect(acceptedField()).toBeDisabled();
+    expect(screen.queryByRole('button', { name: t.result.draftSave })).toBeNull();
+
+    await pickJudgment(user, '불합격');
+    expect(screen.getByLabelText(t.result.fields.rejected)).toHaveValue('120');
+    await user.click(screen.getByRole('button', { name: t.result.save }));
+    await pressSaveInDialog(user);
+
+    await waitFor(() => expect(lotSaves).toHaveLength(1));
+    expect(saves).toHaveLength(0);
+    const sent = lotSaves[0];
+    expect(sent?.headers.get('Idempotency-Key')).toBeTruthy();
+    expect(sent?.headers.has('X-Worker-No')).toBe(false);
+    await expect(sent?.clone().json()).resolves.toMatchObject({
+      lotId: lotRequest.lotId,
+      overallJudgmentCode: 'REJECTED',
+    });
+    expect(await screen.findByText(t.result.saved)).toBeInTheDocument();
+  });
+
+  it('판정할 수 없는 LOT 이면 막힌 까닭을 알린다', async () => {
+    const user = userEvent.setup();
+    renderScreen({
+      route: `/?ir=${String(lotRequest.inspectionRequestId)}`,
+      extraRequests: [lotRequest],
+      lotSave: () =>
+        jsonResponse({ code: 'LOT_ON_HOLD', message: 'LOT 이 보류 중입니다.' }, { status: 409 }),
+    });
+
+    await screen.findByLabelText(t.result.fields.accepted);
+    await pickJudgment(user, '합격');
+    await user.click(screen.getByRole('button', { name: t.result.save }));
+    await pressSaveInDialog(user);
+
+    const held = messages.popLotOqc.blocked.LOT_ON_HOLD;
+    expect((await screen.findAllByText(`${held.title}. ${held.detail}`)).length).toBeGreaterThan(0);
+  });
+
+  it('계정에 작업자가 없으면 작업자를 연결하라고 알린다', async () => {
+    const user = userEvent.setup();
+    renderScreen({
+      route: `/?ir=${String(lotRequest.inspectionRequestId)}`,
+      extraRequests: [lotRequest],
+      lotSave: () =>
+        jsonResponse(
+          {
+            errors: [
+              {
+                scope: 'field',
+                field: 'X-Worker-No',
+                code: 'REQUIRED',
+                message: '검사자를 풀 수 없습니다.',
+              },
+            ],
+          },
+          { status: 400 },
+        ),
+    });
+
+    await screen.findByLabelText(t.result.fields.accepted);
+    await pickJudgment(user, '합격');
+    await user.click(screen.getByRole('button', { name: t.result.save }));
+    await pressSaveInDialog(user);
+
+    expect((await screen.findAllByText(t.lotJudgment.workerMissing)).length).toBeGreaterThan(0);
+  });
+
+  it('직전 판정이 보류면 재검사 사유를 골라야 저장되고 사유를 함께 보낸다', async () => {
+    const user = userEvent.setup();
+    const { lotSaves } = renderScreen({
+      route: `/?ir=${String(lotRequest.inspectionRequestId)}`,
+      extraRequests: [lotRequest],
+      rounds: { [lotRequest.inspectionRequestId]: [heldLotRound] },
+    });
+
+    await user.click(await screen.findByRole('button', { name: t.result.reinspect }));
+    await pickJudgment(user, '합격');
+    expect(screen.getByRole('button', { name: t.result.save })).toBeDisabled();
+
+    await user.click(screen.getByRole('combobox', { name: messages.popLotOqc.entry.reason }));
+    await user.click(screen.getAllByRole('option')[0]!);
+    await user.click(screen.getByRole('button', { name: t.result.save }));
+    await pressSaveInDialog(user);
+
+    await waitFor(() => expect(lotSaves).toHaveLength(1));
+    const body = (await lotSaves[0]?.clone().json()) as Record<string, unknown>;
+    expect(body.overallJudgmentCode).toBe('ACCEPTED');
+    expect(typeof body.reinspectionReasonCode).toBe('string');
   });
 });
