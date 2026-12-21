@@ -1061,6 +1061,7 @@ export const MaterialPickingScreen = () => {
                 <IconButton
                   icon="remove"
                   size="lg"
+                  className="pick-card__step"
                   aria-label={t.card.minus}
                   disabled={busy || Number(qty.trim() || '0') <= 0}
                   onClick={() => {
@@ -1092,6 +1093,7 @@ export const MaterialPickingScreen = () => {
                 <IconButton
                   icon="add"
                   size="lg"
+                  className="pick-card__step"
                   aria-label={t.card.plus}
                   disabled={busy || Number(qty.trim() || '0') >= stepLimit}
                   onClick={() => {
