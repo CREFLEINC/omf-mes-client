@@ -52,6 +52,7 @@ export const relayToApi = async (
     headers: relayHeaders(request.headers),
     body: hasBody ? await request.arrayBuffer() : undefined,
     redirect: 'manual',
+    cache: 'no-store',
   });
 
   return withNoStore(relayed);

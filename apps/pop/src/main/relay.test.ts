@@ -74,6 +74,20 @@ describe('POP API 중계 — 넘기는 방식', () => {
     );
   });
 
+  it('백엔드에 물을 때 저장해 둔 응답을 쓰지 않는다 — ETag 재검증 304 로 옛 본문을 받지 않게', async () => {
+    const fetchImpl = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+
+    await relayToApi(
+      fetchImpl,
+      TARGET,
+      new Request('pop://app/api/production/work-orders/52?withProgress=true'),
+      '/api/production/work-orders/52',
+      '?withProgress=true',
+    );
+
+    expect(fetchImpl.mock.calls[0]?.[1]).toMatchObject({ cache: 'no-store' });
+  });
+
   it('GET 에는 본문을 싣지 않는다', async () => {
     const fetchImpl = vi.fn().mockResolvedValue(new Response('{}'));
 
