@@ -1,3 +1,10 @@
+const roAfter = (word: string): string => {
+  const code = word.charCodeAt(word.length - 1) - 0xac00;
+  const final = code >= 0 && code < 11172 ? code % 28 : 0;
+
+  return final === 0 || final === 8 ? '로' : '으로';
+};
+
 export const materialPicking = {
   title: '자재 출고·피킹',
   record: {
@@ -50,6 +57,9 @@ export const materialPicking = {
     minus: '수량 1 감소',
     plus: '수량 1 증가',
     conversion: (base: string, per: string, count: string) => `= ${base} (${per} × ${count})`,
+    progress: (picked: string, planned: string, unit: string) =>
+      `피킹 ${picked} / ${planned} ${unit}`,
+    requested: (qty: string) => `요청 ${qty}`,
   },
   pickDone: {
     sent: (item: string, qty: string) => `${item} ${qty} 피킹했습니다`,
@@ -92,8 +102,9 @@ export const materialPicking = {
     qty: (qty: string, uom: string) => `${qty} ${uom}`,
     qtyWithPackages: (qty: string, uom: string, packages: string) => `${qty} ${uom} (${packages})`,
     stockLabel: 'LOT 재고',
-    unitLegend: '입력 단위',
-    unitPackage: (unit: string, per: string, uom: string) => `${unit} (${per} ${uom})`,
+    enterInBase: (uom: string) => `낱개(${uom})로 입력`,
+    enterInPackage: (unit: string) => `${unit}${roAfter(unit)} 입력`,
+    perPackage: (unit: string, per: string, uom: string) => `1 ${unit} = ${per} ${uom}`,
     conversion: (packages: string, qty: string, uom: string) => `⇄ ${packages} = ${qty} ${uom}`,
     after: (stock: string) => `피킹 후 재고 ${stock}`,
     log: (entered: string, stock: string) => `피킹 ${entered} → 잔여 재고 ${stock}`,

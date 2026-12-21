@@ -2,18 +2,11 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
-import {
-  OPEN_ORDER_STATUS,
-  type MaterialIssueRequest,
-  type PickingLine,
-  type PickingOrder,
-} from './picking';
+import { OPEN_ORDER_STATUS, type PickingLine, type PickingOrder } from './picking';
 
 export const pickingKeys = {
   orders: () => ['picking-orders'] as const,
   order: (pickingOrderId: number | null) => ['picking-order', pickingOrderId] as const,
-  request: (materialIssueRequestId: number | null) =>
-    ['picking-issue-request', materialIssueRequestId] as const,
   stocks: () => ['picking-lot-stock'] as const,
   stock: (lotId: number | null, warehouseId: number | null, locationId: number | null) =>
     ['picking-lot-stock', lotId, warehouseId, locationId] as const,
@@ -81,30 +74,6 @@ export const usePickingOrder = (
       );
 
       return { order: data.pickingOrder, lines: data.lines };
-    },
-  });
-};
-
-export const useIssueRequest = (
-  materialIssueRequestId: number | null,
-): UseQueryResult<MaterialIssueRequest> => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: pickingKeys.request(materialIssueRequestId),
-    enabled: materialIssueRequestId !== null,
-    queryFn: async () => {
-      if (materialIssueRequestId === null) {
-        throw new Error('요청을 고르기 전에는 출고 요청을 조회하지 않습니다.');
-      }
-
-      const data = await runRequest(() =>
-        client.GET('/logistics/material-issue-requests/{materialIssueRequestId}', {
-          params: { path: { materialIssueRequestId } },
-        }),
-      );
-
-      return data.materialIssueRequest;
     },
   });
 };

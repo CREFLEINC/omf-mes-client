@@ -54,6 +54,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     minus: 'Giảm một',
     plus: 'Tăng một',
     conversion: (base: string, per: string, count: string) => `= ${base} (${per} × ${count})`,
+    progress: (picked: string, planned: string, unit: string) =>
+      `Đã lấy ${picked} / ${planned} ${unit}`,
+    requested: (qty: string) => `Yêu cầu ${qty}`,
   },
   pickDone: {
     sent: (item: string, qty: string) => `Đã lấy ${item} ${qty}`,
@@ -96,8 +99,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     qty: (qty: string, uom: string) => `${qty} ${uom}`,
     qtyWithPackages: (qty: string, uom: string, packages: string) => `${qty} ${uom} (${packages})`,
     stockLabel: 'Tồn kho LOT',
-    unitLegend: 'Đơn vị nhập',
-    unitPackage: (unit: string, per: string, uom: string) => `${unit} (${per} ${uom})`,
+    enterInBase: (uom: string) => `Nhập theo ${uom}`,
+    enterInPackage: (unit: string) => `Nhập theo ${unit}`,
+    perPackage: (unit: string, per: string, uom: string) => `1 ${unit} = ${per} ${uom}`,
     conversion: (packages: string, qty: string, uom: string) => `⇄ ${packages} = ${qty} ${uom}`,
     after: (stock: string) => `Tồn kho còn lại sau khi lấy hàng ${stock}`,
     log: (entered: string, stock: string) => `Lấy hàng ${entered} → tồn kho còn lại ${stock}`,

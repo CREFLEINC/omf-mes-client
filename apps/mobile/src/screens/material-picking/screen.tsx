@@ -2,16 +2,18 @@ import { issueErrorsOf } from './issue-errors';
 import { AlertBanner, IconButton, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { Button } from '../../patterns/button';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
+import { fillAboveBarRef } from '../../patterns/fill-height';
 import { useBackStep } from '../../patterns/back-step';
-import { LOT_HOLD_REASON, displayNameOf, useCodeValues } from '../../patterns/code-values';
+import { LOT_HOLD_REASON, useCodeValues } from '../../patterns/code-values';
 import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
+import { locationShownName } from '../../patterns/location-label';
 import { useLocation } from '../../patterns/locations';
 import { lifecycleNoticeOf, useScannedLot } from '../../patterns/lots';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
@@ -30,7 +32,6 @@ import { useOutbox } from '../../patterns/outbox';
 import { referenceLabel } from '../../patterns/reference';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { ScanZone } from '../../patterns/scan-zone';
-import { toApiError } from '../../patterns/request';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession } from '../../patterns/worker-session';
@@ -44,12 +45,10 @@ import {
   goodsIssueNoOf,
   splitLinesOf,
 } from './issued-record';
-import { useWarehouseFacts } from '../putaway/queries';
 import { useLinePackages } from './line-packages';
 import { PickingOrderList } from './order-list';
 import {
   ISSUE_TYPE,
-  PICKING_TYPE,
   canConfirmIssue,
   defaultIssueTypeOf,
   isOpenOrder,
@@ -77,14 +76,7 @@ import {
   type GoodsIssueLineUpsert,
   type PickingLine,
 } from './picking';
-import {
-  MATERIAL_ISSUE_REQUEST,
-  pickingKeys,
-  usePickingOrders,
-  useIssueRequest,
-  usePickingOrder,
-  useLotStock,
-} from './queries';
+import { pickingKeys, usePickingOrders, usePickingOrder, useLotStock } from './queries';
 import './screen.css';
 
 const t = messages.materialPicking;
@@ -164,7 +156,6 @@ export const MaterialPickingScreen = () => {
   const orders = usePickingOrders();
   const detail = usePickingOrder(orderId);
   const issueTypes = useCodeValues(ISSUE_TYPE);
-  const pickingTypes = useCodeValues(PICKING_TYPE);
   const holdReasons = useCodeValues(LOT_HOLD_REASON);
 
   const heldReasonTextOf = (code: string): string => {
@@ -183,14 +174,12 @@ export const MaterialPickingScreen = () => {
 
   const order = detail.data?.order ?? null;
   const lines = detail.data?.lines ?? [];
-  const request = useIssueRequest(
-    order !== null && order.sourceDocumentTypeCode === MATERIAL_ISSUE_REQUEST
-      ? order.sourceDocumentId
-      : null,
-  );
-  const destination = useLocation(request.data?.destinationLocationId ?? null);
-  const warehouseFacts = useWarehouseFacts();
   const line = lines.find((each) => each.pickingLineId === lineId) ?? null;
+  const lineLocation = useLocation(line?.locationId ?? null);
+  const lineLocationName =
+    line === null || lineLocation.data?.locationId !== line.locationId
+      ? ''
+      : locationShownName(lineLocation.data);
   const scannedLot = useScannedLot(scanned, { alwaysFresh: true, unique: true });
   const foundLot = scannedLot.data ?? null;
   const lifecycleNotice = lifecycleNoticeOf(foundLot);
@@ -334,6 +323,46 @@ export const MaterialPickingScreen = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- LOT 이 맞았을 때만 돈다
   }, [lotMatched, packageUnit?.qtyPerPackage, scanSeq]);
   const screenTop = useRef<HTMLDivElement | null>(null);
+  const lineList = useRef<HTMLDivElement | null>(null);
+  const lineListRef = useCallback((box: HTMLDivElement | null) => {
+    lineList.current = box;
+
+    return fillAboveBarRef(box);
+  }, []);
+
+  useEffect(() => {
+    const box = lineList.current;
+
+    if (box === null || lineId === null) {
+      return;
+    }
+
+    const reveal = () => {
+      const row = box.querySelector<HTMLElement>('tbody tr[data-current="true"]');
+
+      if (row === null) {
+        return;
+      }
+
+      const head = box.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+      const rowTop = row.offsetTop - head;
+      const rowBottom = row.offsetTop + row.offsetHeight;
+
+      if (rowTop < box.scrollTop) {
+        box.scrollTop = rowTop;
+      } else if (rowBottom > box.scrollTop + box.clientHeight) {
+        box.scrollTop = rowBottom - box.clientHeight;
+      }
+    };
+
+    reveal();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal);
+    observer?.observe(box);
+
+    return () => {
+      observer?.disconnect();
+    };
+  }, [lineId, lines.length]);
   const advancedSeq = useRef(scanSeq);
 
   useEffect(() => {
@@ -817,6 +846,9 @@ export const MaterialPickingScreen = () => {
           ? null
           : lineProblemOf(line, queued);
   const matched = lotMatched;
+  const unitPickable = matched && packageUnit !== null;
+  const lineUnit = line === null ? null : (linePackages.get(line.pickingLineId) ?? null);
+  const linePicked = line === null ? 0 : pickedQtyOf(line, queued);
 
   const padOpen = keypadOpen && line !== null && matched;
 
@@ -964,17 +996,55 @@ export const MaterialPickingScreen = () => {
           <p className="pick-card__head">
             <strong>{line.itemCode ?? lineItemLabel(line)}</strong>
             {alternative || line.locationCode === undefined ? null : (
-              <span>{line.locationCode}</span>
+              <span className="pick-card__place">
+                {lineLocationName === '' ? line.locationCode : lineLocationName}
+              </span>
             )}
           </p>
-          {cardFacts.length === 0 ? null : (
-            <p className="pick-card__facts">
-              {cardFacts.map((fact) => (
-                <span key={fact}>{fact}</span>
-              ))}
+          <div className="pick-card__progress">
+            <p className="pick-card__amounts">
+              <strong>
+                {lineUnit === null
+                  ? t.card.progress(
+                      formatPackQty(linePicked),
+                      formatPackQty(line.plannedQty),
+                      baseUom,
+                    )
+                  : t.card.progress(
+                      formatPackQty(wholePackagesOf(linePicked, lineUnit)),
+                      formatPackQty(Math.ceil(line.plannedQty / lineUnit.qtyPerPackage)),
+                      lineUnit.unitName,
+                    )}
+              </strong>
+              {lineUnit === null ? null : (
+                <span>{t.card.requested(t.pack.qty(formatPackQty(line.plannedQty), baseUom))}</span>
+              )}
             </p>
-          )}
-          {lotMatched ? <p className="pick-card__lot">{foundLot.lotNo}</p> : null}
+            {!unitPickable || packageUnit === null ? null : (
+              <button
+                type="button"
+                className="pick-card__unit-switch"
+                onClick={() => {
+                  setEntryUnit(entryUnit === PACKAGE_UNIT ? BASE_UNIT : PACKAGE_UNIT);
+                  setQty('');
+                }}
+              >
+                {entryUnit === PACKAGE_UNIT
+                  ? t.pack.enterInBase(baseUom)
+                  : t.pack.enterInPackage(packageUnit.unitName)}
+              </button>
+            )}
+          </div>
+          <p className="pick-card__lot-row">
+            {cardFacts.map((fact) => (
+              <span key={fact} className="pick-card__fact">
+                {fact}
+              </span>
+            ))}
+            <span data-full-lot={matched ? undefined : line.lotNo} className="pick-card__lot">
+              {matched ? foundLot.lotNo : (line.lotNo ?? '')}
+            </span>
+          </p>
           {lotMatched && lotStock.isError ? (
             <AlertBanner variant="error" title={t.scan.stockFailed} />
           ) : null}
@@ -985,48 +1055,13 @@ export const MaterialPickingScreen = () => {
               </p>
             ),
           )}
-          {!matched ? (
-            <p data-full-lot={line.lotNo} className="pick-card__lot">
-              {line.lotNo ?? ''}
-            </p>
-          ) : (
+          {!matched ? null : (
             <>
-              {packageUnit === null ? null : (
-                <div className="pick-card__unit" role="group" aria-label={t.pack.unitLegend}>
-                  {(
-                    [
-                      [BASE_UNIT, baseUom],
-                      [
-                        PACKAGE_UNIT,
-                        t.pack.unitPackage(
-                          packageUnit.unitName,
-                          formatPackQty(packageUnit.qtyPerPackage),
-                          baseUom,
-                        ),
-                      ],
-                    ] as const
-                  ).map(([unit, label]) => (
-                    <Button
-                      key={unit}
-                      variant={entryUnit === unit ? 'filled' : 'outlined'}
-                      size="lg"
-                      aria-pressed={entryUnit === unit}
-                      onClick={() => {
-                        if (entryUnit !== unit) {
-                          setEntryUnit(unit);
-                          setQty('');
-                        }
-                      }}
-                    >
-                      {label}
-                    </Button>
-                  ))}
-                </div>
-              )}
               <div className="pick-card__stepper">
                 <IconButton
                   icon="remove"
-                  size="xl"
+                  size="lg"
+                  className="pick-card__step"
                   aria-label={t.card.minus}
                   disabled={busy || Number(qty.trim() || '0') <= 0}
                   onClick={() => {
@@ -1057,28 +1092,37 @@ export const MaterialPickingScreen = () => {
                 </label>
                 <IconButton
                   icon="add"
-                  size="xl"
+                  size="lg"
+                  className="pick-card__step"
                   aria-label={t.card.plus}
                   disabled={busy || Number(qty.trim() || '0') >= stepLimit}
                   onClick={() => {
                     stepQty(1);
                   }}
                 />
+                {byPackage && packageUnit !== null && entry !== null && entry.problem === null ? (
+                  <p className="pick-card__conversion">
+                    {t.card.conversion(
+                      t.pack.qty(formatPackQty(entry.baseQty), baseUom),
+                      t.pack.qty(formatPackQty(packageUnit.qtyPerPackage), baseUom),
+                      formatPackQty(Number(qty.trim())),
+                    )}
+                  </p>
+                ) : packageUnit === null ? null : (
+                  <p className="pick-card__conversion">
+                    {t.pack.perPackage(
+                      packageUnit.unitName,
+                      formatPackQty(packageUnit.qtyPerPackage),
+                      baseUom,
+                    )}
+                  </p>
+                )}
               </div>
               {qtyMessage() === undefined ? null : (
                 <p id={`${QTY_FIELD_ID}-error`} className="pick-card__error" role="alert">
                   {qtyMessage()}
                 </p>
               )}
-              {byPackage && packageUnit !== null && entry !== null && entry.problem === null ? (
-                <p className="pick-card__conversion">
-                  {t.card.conversion(
-                    t.pack.qty(formatPackQty(entry.baseQty), baseUom),
-                    t.pack.qty(formatPackQty(packageUnit.qtyPerPackage), baseUom),
-                    formatPackQty(Number(qty.trim())),
-                  )}
-                </p>
-              ) : null}
               {stockNow === null ? null : (
                 <p className="picking-out__stock">
                   <span>{t.pack.stockLabel}</span>
@@ -1096,53 +1140,6 @@ export const MaterialPickingScreen = () => {
         </section>
       )}
 
-      <section className="pick-order" aria-label={t.orders.legend}>
-        <div className="pick-order__main">
-          <strong className="pick-order__no">{detail.data?.order.pickingOrderNo ?? ''}</strong>
-          <span className="pick-order__fact">
-            {t.orders.type(
-              displayNameOf(pickingTypes.data ?? [], detail.data?.order.pickingTypeCode ?? ''),
-            )}
-          </span>
-          {destination.isPending && request.data?.destinationLocationId != null ? (
-            <span className="pick-order__fact" role="status">
-              {t.orders.destinationLoading}
-            </span>
-          ) : null}
-          {request.data?.destinationLocationId === null ? (
-            <span className="pick-order__fact">{t.orders.directIssue}</span>
-          ) : null}
-          {destination.data === undefined ? null : (
-            <span className="pick-order__fact">
-              {t.orders.destination(
-                warehouseFacts(destination.data.warehouseId)?.code ?? destination.data.locationCode,
-              )}
-            </span>
-          )}
-        </div>
-        <IconButton
-          icon="list"
-          size="lg"
-          aria-label={t.orders.change}
-          onClick={() => {
-            setOrderId(null);
-            setLineId(null);
-          }}
-        />
-      </section>
-      {request.isError || destination.isError ? (
-        <p className="picking-out__note">
-          {failureText(
-            [request.error, destination.error].find(
-              (error) => error !== null && toApiError(error).kind === 'network',
-            ) ??
-              request.error ??
-              destination.error,
-            t.orders.destinationOffline,
-            { other: t.orders.destinationUnknown },
-          )}
-        </p>
-      ) : null}
       {order !== null && !isOpenOrder(order) ? (
         <AlertBanner variant="error" title={t.orders.closed} />
       ) : null}
@@ -1178,13 +1175,7 @@ export const MaterialPickingScreen = () => {
       )}
 
       <section className="picking-out__section" aria-label={t.lines.legend}>
-        <h2 className="picking-out__title">
-          {t.lines.legend}
-          <span className="picking-out__count">{t.lines.progress(done, lines.length)}</span>
-          {held === 0 ? null : (
-            <span className="picking-out__count">{t.lines.heldCount(String(held))}</span>
-          )}
-        </h2>
+        <h2 className="picking-out__title picking-out__title--hidden">{t.lines.legend}</h2>
         {detail.isPending ? <p role="status">{t.lines.loading}</p> : null}
         {detail.isError ? (
           <FailureBanner variant="error" title={failureText(detail.error, t.lines.loadFailed)} />
@@ -1194,7 +1185,7 @@ export const MaterialPickingScreen = () => {
         ) : null}
 
         {lines.length === 0 ? null : (
-          <div className="pick-table__box">
+          <div className="pick-table__box pick-table__box--fill" ref={lineListRef}>
             <table className="pick-table" style={rowNumberStyle(lines.length)}>
               <colgroup>
                 <col className="pick-table__col-no" />
@@ -1207,7 +1198,15 @@ export const MaterialPickingScreen = () => {
                   <th scope="col" className="pick-table__no">
                     {t.lines.columns.no}
                   </th>
-                  <th scope="col">{t.lines.columns.item}</th>
+                  <th scope="col">
+                    {t.lines.columns.item}
+                    <span className="picking-out__count">
+                      {t.lines.progress(done, lines.length)}
+                    </span>
+                    {held === 0 ? null : (
+                      <span className="picking-out__count">{t.lines.heldCount(String(held))}</span>
+                    )}
+                  </th>
                   <th scope="col" className="pick-table__num">
                     {t.lines.columns.pack}
                   </th>
