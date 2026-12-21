@@ -29,6 +29,7 @@ const MINIMAL: InventoryBalanceResponse = {
   reservedQty: 2,
   pickedQty: 1,
   blockedQty: 0,
+  inTransitQty: 0,
   availableQty: 7,
   uomId: 9501,
 };

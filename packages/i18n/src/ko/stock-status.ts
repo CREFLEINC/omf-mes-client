@@ -131,6 +131,7 @@ export const stockStatus = {
     onHandQty: '보유',
     availableQty: '가용',
     blockedQty: '보류',
+    inTransitQty: '이동 중',
     uom: '단위',
     qualityStatus: '품질 상태',
     inventoryStatus: '재고 상태',

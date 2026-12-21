@@ -135,6 +135,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     onHandQty: 'Hiện có',
     availableQty: 'Khả dụng',
     blockedQty: 'Tạm giữ',
+    inTransitQty: 'Đang chuyển',
     uom: 'Đơn vị',
     qualityStatus: 'Trạng thái chất lượng',
     inventoryStatus: 'Trạng thái tồn kho',

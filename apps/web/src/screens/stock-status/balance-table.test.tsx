@@ -96,10 +96,10 @@ const sortedHeaderNames = (): string[] =>
 const SELECTION = { selectedLotId: null, onToggleSelect: (): void => undefined };
 
 describe('buildBalanceColumns — 보기마다의 열 구성', () => {
-  it('품목별은 열한 열, 위치별은 열두 열, LOT별은 열세 열이다', () => {
-    expect(buildBalanceColumns({ view: 'item', ...LOOKUPS, ...SELECTION })).toHaveLength(11);
-    expect(buildBalanceColumns({ view: 'location', ...LOOKUPS, ...SELECTION })).toHaveLength(12);
-    expect(buildBalanceColumns({ view: 'lot', ...LOOKUPS, ...SELECTION })).toHaveLength(13);
+  it('품목별은 열두 열, 위치별은 열세 열, LOT별은 열네 열이다', () => {
+    expect(buildBalanceColumns({ view: 'item', ...LOOKUPS, ...SELECTION })).toHaveLength(12);
+    expect(buildBalanceColumns({ view: 'location', ...LOOKUPS, ...SELECTION })).toHaveLength(13);
+    expect(buildBalanceColumns({ view: 'lot', ...LOOKUPS, ...SELECTION })).toHaveLength(14);
   });
 
   it('모든 열이 폭을 지정한다 — 미지정 열은 잔여분을 받아 선언과 실렌더가 어긋난다', () => {
@@ -374,7 +374,7 @@ describe('BalanceTable — null이 뜻을 갖는 자리', () => {
   });
 
   it('소유처가 없는 줄은 소유 구분 라벨만 보인다', () => {
-    renderTable({ view: 'item', rows: [balance({ ownerPartnerId: null })] });
+    renderTable({ view: 'item', rows: [balance({ ownerPartnerId: null, inTransitQty: 6 })] });
 
     expect(within(table()).getByText('SAMPLE_OWN_A')).toBeInTheDocument();
     expect(within(table()).queryByText(t.values.ownedBySelf)).not.toBeInTheDocument();
@@ -395,6 +395,25 @@ describe('BalanceTable — 수량 표시', () => {
 
     expect(within(table()).getByText('77')).toBeInTheDocument();
     expect(within(table()).queryByText('85')).not.toBeInTheDocument();
+  });
+
+  it('이동 중 수량은 보류 다음 칸에 따로 보이고 없으면 비운다', () => {
+    renderTable({
+      view: 'item',
+      rows: [
+        balance({ itemId: 9301, inTransitQty: 12 }),
+        balance({ itemId: 9302, inTransitQty: 0 }),
+      ],
+    });
+
+    const headers = headerNames();
+    expect(headers.indexOf(t.table.inTransitQty)).toBe(headers.indexOf(t.table.blockedQty) + 1);
+    const [first, second] = within(table()).getAllByRole('row').slice(1);
+    const transitIndex = headers.indexOf(t.table.inTransitQty);
+    expect(within(first as HTMLElement).getAllByRole('cell')[transitIndex]).toHaveTextContent('12');
+    expect(within(second as HTMLElement).getAllByRole('cell')[transitIndex]).toHaveTextContent(
+      t.values.empty,
+    );
   });
 
   it('보유가 음수인 줄에 표식이 붙는다', () => {

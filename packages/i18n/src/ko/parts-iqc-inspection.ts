@@ -3,7 +3,8 @@ export const partsIqcInspection = {
     checkFailed: '최신 검사 기준을 확인하지 못했습니다.',
     retry: '다시 확인',
     title: '새 검사 기준이 있습니다',
-    versions: (current: number | null, latest: number | null) => `현재 ${current === null ? '기준 없음' : `${String(current)}판`} → 최신 ${String(latest)}판`,
+    versions: (current: number | null, latest: number | null) =>
+      `현재 ${current === null ? '기준 없음' : `${String(current)}판`} → 최신 ${String(latest)}판`,
     apply: '최신 기준 적용',
     confirmTitle: '최신 검사 기준을 적용할까요?',
     description: '검사 항목·규격·XRF 재질 한도를 최신 유효 확정 기준으로 다시 불러옵니다.',

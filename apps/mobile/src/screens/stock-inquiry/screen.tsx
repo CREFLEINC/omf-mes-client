@@ -76,6 +76,7 @@ const ItemTable = memo(function ItemTable({
           <col className="stock-table__col-no" />
           <col />
           <col className="stock-table__col-qty" />
+          <col className="stock-table__col-transit" />
         </colgroup>
         <thead>
           <tr>
@@ -85,6 +86,9 @@ const ItemTable = memo(function ItemTable({
             <th scope="col">{t.items.columns.item}</th>
             <th scope="col" className="stock-table__num">
               {t.items.columns.qty}
+            </th>
+            <th scope="col" className="stock-table__num">
+              {t.items.columns.inTransit}
             </th>
           </tr>
         </thead>
@@ -109,6 +113,11 @@ const ItemTable = memo(function ItemTable({
                 <span>{qtyText(row.onHandQty)}</span>
                 <small>{uom(row.uomId)}</small>
               </td>
+              {row.inTransitQty ? (
+                <td className="stock-table__num">{qtyText(row.inTransitQty)}</td>
+              ) : (
+                <td className="stock-table__num stock-table__none">{t.items.noTransit}</td>
+              )}
             </tr>
           ))}
         </tbody>
