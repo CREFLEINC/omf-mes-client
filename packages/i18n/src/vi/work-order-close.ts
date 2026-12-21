@@ -616,6 +616,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         noBalance: 'LOT này không có tồn kho. Khi đăng ký sẽ hỏi xác nhận tồn kho thêm một lần.',
         qty: (uom: string): string => `Số lượng bổ sung (${uom})`,
         qtyHint: (qty: string): string => `Tối đa phần thiếu ${qty}`,
+        over: (qty: string): string => `Không thể bổ sung nhiều hơn phần thiếu (${qty})`,
       },
       lotReturn: {
         title: 'Đăng ký trả lại LOT sản xuất',
