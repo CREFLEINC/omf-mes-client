@@ -1,5 +1,5 @@
 import type { MovementResolutionCode, WarehouseMovementDocument } from '@omf-mes/api-client';
-import { Button, Radio, RadioGroup, useToast } from '@crefle/web-ui';
+import { Button, Radio, RadioGroup, TextArea, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
@@ -8,6 +8,8 @@ import { formatBaseQty } from '../../patterns/package-qty';
 import { useResolveDifference } from './queries';
 
 const t = messages.warehouseMovement.resolve;
+
+const REASON_MAX = 500;
 
 const CHOICES: readonly MovementResolutionCode[] = ['LOST', 'RETURN_TO_SENDER'];
 
@@ -19,7 +21,11 @@ export interface DifferenceFormProps {
 export const DifferenceForm = ({ document, uomCode }: DifferenceFormProps) => {
   const toast = useToast();
   const name = useId();
+  const reasonId = useId();
   const [choice, setChoice] = useState<MovementResolutionCode>('LOST');
+  const [reason, setReason] = useState('');
+  const [tried, setTried] = useState(false);
+  const trimmed = reason.trim();
   const resolve = useResolveDifference((result) =>
     toast.show({
       variant: 'success',
@@ -59,19 +65,36 @@ export const DifferenceForm = ({ document, uomCode }: DifferenceFormProps) => {
               </Radio>
             ))}
           </RadioGroup>
+          <label htmlFor={reasonId} className="movement-reason-label">
+            {t.reason}
+          </label>
+          <TextArea
+            id={reasonId}
+            placeholder={t.reasonPlaceholder}
+            value={reason}
+            required
+            fullWidth
+            rows={2}
+            maxLength={REASON_MAX}
+            error={tried && trimmed === '' ? t.reasonRequired : undefined}
+            onChange={(event) => setReason(event.target.value)}
+          />
           <div className="movement-resolve-actions">
             <Button
               size="sm"
               loading={resolve.isSaving}
-              onClick={() =>
+              onClick={() => {
+                setTried(true);
+                if (trimmed === '') return;
                 resolve.write({
                   documentTypeCode: document.documentTypeCode,
                   documentLineId: document.documentLineId,
                   versionNo: document.versionNo,
                   resolutionCode: choice,
                   qty: document.openDifferenceQty,
-                })
-              }
+                  reason: trimmed,
+                });
+              }}
             >
               {t.submit}
             </Button>

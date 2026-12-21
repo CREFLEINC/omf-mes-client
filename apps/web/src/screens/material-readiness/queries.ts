@@ -1,6 +1,6 @@
 import type {
   MaterialReadinessItem,
-  MaterialReadinessOrder,
+  MaterialReadinessWorkOrder,
   MaterialReadinessPage,
   MaterialReadinessQuery,
   MaterialReadinessRequest,
@@ -22,7 +22,7 @@ export const readinessKeys = {
 
 export const useReadinessOrders = (
   query: MaterialReadinessQuery | null,
-): UseQueryResult<MaterialReadinessPage<MaterialReadinessOrder>> => {
+): UseQueryResult<MaterialReadinessPage<MaterialReadinessWorkOrder>> => {
   const { client } = useApiClient();
   return useQuery({
     queryKey: readinessKeys.orders(query),
@@ -30,7 +30,7 @@ export const useReadinessOrders = (
     placeholderData: keepPreviousData,
     queryFn: () =>
       runRequest(() =>
-        client.GET('/logistics/material-readiness/production-orders', {
+        client.GET('/logistics/material-readiness/work-orders', {
           params: { query: query as MaterialReadinessQuery },
         }),
       ),

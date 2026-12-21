@@ -73,6 +73,14 @@ describe('주소', () => {
     expect(state.id).toBe('7-3');
   });
 
+  it('생산일 기간은 31일을 넘기지 않는다', () => {
+    const { filters } = readState(
+      new URLSearchParams('from=2026-12-01&to=2027-03-01'),
+      '2026-12-21',
+    );
+    expect(filters.to).toBe('2026-12-31');
+  });
+
   it('조건이 없으면 오늘부터 7일을 본다', () => {
     const { filters } = readState(new URLSearchParams(), '2026-12-28');
     expect([filters.from, filters.to]).toEqual(['2026-12-28', '2027-01-03']);

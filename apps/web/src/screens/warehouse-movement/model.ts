@@ -59,6 +59,14 @@ export const defaultFilters = (today: string): MovementFilters => ({
   item: '',
 });
 
+const MAX_DAYS = 92;
+
+const earliestFrom = (to: string): string => {
+  const date = new Date(`${to}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - (MAX_DAYS - 1));
+  return date.toISOString().slice(0, 10);
+};
+
 export const readState = (params: URLSearchParams, today: string): MovementState => {
   const base = defaultFilters(today);
   const to = readMatch(params.get('to'), DATE) || base.to;
@@ -69,7 +77,7 @@ export const readState = (params: URLSearchParams, today: string): MovementState
   return {
     plant: readMatch(params.get('plant'), ID),
     filters: {
-      from: from > to ? to : from,
+      from: from > to ? to : from < earliestFrom(to) ? earliestFrom(to) : from,
       to,
       materialWarehouse: readMatch(params.get('mw'), ID),
       productionWarehouse: readMatch(params.get('pw'), ID),

@@ -59,6 +59,8 @@ export const warehouseMovement: Translated<typeof ko.warehouseMovement> = {
       difference: 'Chênh lệch',
       inTransit: 'Đang chuyển',
     },
+    systemIsNow:
+      'Tồn hệ thống là tồn hiện tại. Nếu ngày cuối kỳ không phải hôm nay, có thể khác tồn tính toán.',
     stockMatched: 'Tồn tính toán và tồn hệ thống bằng nhau.',
     stockDifferent: (qty: string): string =>
       `Tồn tính toán và tồn hệ thống lệch ${qty}. Hãy kiểm tra lịch sử tồn kho.`,
@@ -92,6 +94,9 @@ export const warehouseMovement: Translated<typeof ko.warehouseMovement> = {
     submit: 'Yêu cầu phê duyệt',
     pending: 'Đang chờ phê duyệt. Sau khi duyệt sẽ cập nhật số lượng đang chuyển.',
     done: (no: string): string => `Đã gửi yêu cầu phê duyệt. (${no})`,
+    reason: 'Lý do xử lý',
+    reasonPlaceholder: 'Ví dụ: hỏng khi vận chuyển',
+    reasonRequired: 'Hãy nhập lý do xử lý.',
     doneWithoutApproval: 'Đã xử lý chênh lệch số lượng.',
   },
 };

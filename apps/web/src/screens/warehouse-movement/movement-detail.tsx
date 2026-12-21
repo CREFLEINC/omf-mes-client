@@ -104,9 +104,10 @@ const DOCUMENT_COLUMNS: Column<WarehouseMovementDocument>[] = [
 export interface MovementDetailProps {
   itemId: number;
   range: WarehouseMovementRange;
+  endsToday: boolean;
 }
 
-export const MovementDetail = ({ itemId, range }: MovementDetailProps) => {
+export const MovementDetail = ({ itemId, range, endsToday }: MovementDetailProps) => {
   const detail = useMovementDetail(itemId, range);
   if (detail.isError) {
     return <LoadErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />;
@@ -138,6 +139,7 @@ export const MovementDetail = ({ itemId, range }: MovementDetailProps) => {
           ? td.stockMatched
           : td.stockDifferent(formatBaseQty(Math.abs(stock.differenceQty), item.uomCode))}
       </p>
+      {!endsToday && <p className="field-note movement-note">{td.systemIsNow}</p>}
       <h3 className="subsection-title">{td.documentsTitle}</h3>
       <ListTable
         label={td.documentsTitle}

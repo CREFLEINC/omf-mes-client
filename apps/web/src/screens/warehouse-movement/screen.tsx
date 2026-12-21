@@ -176,6 +176,7 @@ export const WarehouseMovementScreen = () => {
                 key={state.id}
                 itemId={state.id}
                 range={toRange(plantId, state.filters)}
+                endsToday={state.filters.to === today}
               />
             ),
           openKey: state.id === null ? null : String(state.id),

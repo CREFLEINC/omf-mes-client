@@ -1,7 +1,7 @@
 import type {
   MaterialReadinessItem,
   MaterialReadinessLine,
-  MaterialReadinessOrder,
+  MaterialReadinessWorkOrder,
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -33,9 +33,12 @@ const line = (overrides: Partial<MaterialReadinessLine>): MaterialReadinessLine 
   ...overrides,
 });
 
-const order = (id: number, overrides: Partial<MaterialReadinessOrder>): MaterialReadinessOrder => ({
-  productionOrderId: id,
-  productionOrderNo: `SYN-MO-${String(id)}`,
+const order = (
+  id: number,
+  overrides: Partial<MaterialReadinessWorkOrder>,
+): MaterialReadinessWorkOrder => ({
+  workOrderId: id,
+  workOrderNo: `SYN-WO-${String(id)}`,
   productionDate: '2026-12-23',
   arrivalDueDate: '2026-12-21',
   dueCode: 'TODAY',
@@ -65,8 +68,8 @@ const ITEMS: MaterialReadinessItem[] = [
     dueCode: 'TODAY',
     usages: [
       {
-        productionOrderId: 1,
-        productionOrderNo: 'SYN-MO-1',
+        workOrderId: 1,
+        workOrderNo: 'SYN-WO-1',
         productionDate: '2026-12-23',
         arrivalDueDate: '2026-12-21',
         itemCode: 'SYN-FG-1',
@@ -94,7 +97,7 @@ const setup = (route = '/production/material-readiness') => {
       respond: () => jsonResponse(SETTINGS),
     },
     {
-      match: (r) => at(r, 'GET', '/logistics/material-readiness/production-orders'),
+      match: (r) => at(r, 'GET', '/logistics/material-readiness/work-orders'),
       respond: (r) => {
         requested.push(new URL(r.url));
         return jsonResponse({
@@ -134,18 +137,18 @@ const setup = (route = '/production/material-readiness') => {
 };
 
 describe('자재 준비 현황', () => {
-  it('제조오더마다 준비된 자재 수와 상태를 보이고, 부족한 제조오더만 요청 대상으로 잡는다', async () => {
+  it('W/O마다 준비된 자재 수와 상태를 보이고, 부족한 W/O만 요청 대상으로 잡는다', async () => {
     setup();
 
     const list = await screen.findByRole('table', { name: t.orders.label });
     expect(within(list).getByText(t.due.TODAY)).toBeInTheDocument();
     expect(within(list).getByText('1 / 1')).toBeInTheDocument();
-    expect(within(list).getByRole('checkbox', { name: t.orders.check('SYN-MO-1') })).toBeChecked();
-    expect(within(list).getByRole('checkbox', { name: t.orders.check('SYN-MO-3') })).toBeDisabled();
+    expect(within(list).getByRole('checkbox', { name: t.orders.check('SYN-WO-1') })).toBeChecked();
+    expect(within(list).getByRole('checkbox', { name: t.orders.check('SYN-WO-3') })).toBeDisabled();
     expect(screen.getByRole('button', { name: t.orders.request(2) })).toBeEnabled();
   });
 
-  it('여러 제조오더의 같은 자재는 부족을 합친 뒤 운반 단위로 한 번만 올림해 요청한다', async () => {
+  it('여러 W/O의 같은 자재는 부족을 합친 뒤 운반 단위로 한 번만 올림해 요청한다', async () => {
     const { posted, user } = setup();
 
     await user.click(await screen.findByRole('button', { name: t.orders.request(2) }));
@@ -159,14 +162,14 @@ describe('자재 준비 현황', () => {
           itemId: 601,
           requestedQty: 144,
           carryUnitCount: 12,
-          productionOrderId: null,
+          workOrderId: null,
         },
       ],
     });
     expect(await screen.findByText(t.requested(1))).toBeInTheDocument();
   });
 
-  it('제조오더 하나만 요청하면 고친 개수와 제조오더를 함께 보낸다', async () => {
+  it('W/O 하나만 요청하면 고친 개수와 W/O를 함께 보낸다', async () => {
     const { posted, user } = setup('/production/material-readiness?id=1');
 
     const detail = within(await screen.findByRole('region', { name: t.orderDetail.label }));
@@ -178,7 +181,7 @@ describe('자재 준비 현황', () => {
 
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toMatchObject({
-      lines: [{ itemId: 601, requestedQty: 84, carryUnitCount: 7, productionOrderId: 1 }],
+      lines: [{ itemId: 601, requestedQty: 84, carryUnitCount: 7, workOrderId: 1 }],
     });
   });
 
@@ -191,7 +194,7 @@ describe('자재 준비 현황', () => {
     await waitFor(() => expect(requested.at(-1)?.searchParams.get('statusCode')).toBe('READY'));
   });
 
-  it('자재별 보기는 이동 중 수량을 따로 보이고, 고르면 쓰는 제조오더를 보인다', async () => {
+  it('자재별 보기는 이동 중 수량을 따로 보이고, 고르면 쓰는 W/O를 보인다', async () => {
     const { user } = setup();
 
     await screen.findByRole('table', { name: t.orders.label });
@@ -201,7 +204,7 @@ describe('자재 준비 현황', () => {
     await user.click(await within(list).findByRole('button', { name: t.items.pick('합성 커버') }));
 
     const usages = await screen.findByRole('table', { name: t.itemDetail.usages });
-    expect(within(usages).getByText('SYN-MO-1')).toBeInTheDocument();
+    expect(within(usages).getByText('SYN-WO-1')).toBeInTheDocument();
     expect(within(usages).getByText('-64')).toBeInTheDocument();
   });
 });

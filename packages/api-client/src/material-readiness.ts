@@ -27,9 +27,9 @@ export interface MaterialReadinessLine {
   statusCode: ReadinessStatusCode;
 }
 
-export interface MaterialReadinessOrder {
-  productionOrderId: number;
-  productionOrderNo: string;
+export interface MaterialReadinessWorkOrder {
+  workOrderId: number;
+  workOrderNo: string;
   productionDate: string;
   arrivalDueDate: string;
   dueCode: ReadinessDueCode;
@@ -43,8 +43,8 @@ export interface MaterialReadinessOrder {
 }
 
 export interface MaterialReadinessUsage {
-  productionOrderId: number;
-  productionOrderNo: string;
+  workOrderId: number;
+  workOrderNo: string;
   productionDate: string;
   arrivalDueDate: string;
   itemCode: string;
@@ -70,7 +70,7 @@ export interface MaterialReadinessQuery {
   productionDateFrom: string;
   productionDateTo: string;
   productionWarehouseId?: number;
-  productionOrderNo?: string;
+  workOrderNo?: string;
   itemId?: number;
   statusCode?: ReadinessStatusCode;
   page: number;
@@ -82,7 +82,7 @@ export interface MaterialReadinessRequestLine {
   itemId: number;
   requestedQty: number;
   carryUnitCount: number | null;
-  productionOrderId: number | null;
+  workOrderId: number | null;
 }
 
 export interface MaterialReadinessRequest {
@@ -180,9 +180,11 @@ export interface MovementDifferenceResolve {
   versionNo: number;
   resolutionCode: MovementResolutionCode;
   qty: number;
+  reason: string;
 }
 
 export interface MovementDifferenceResolved {
+  resolutionId: number;
   approvalRequestNo: string | null;
 }
 
@@ -224,10 +226,10 @@ type WritePath<Body, Result> = {
 };
 
 export interface MaterialReadinessPaths {
-  '/logistics/material-readiness/production-orders': ReadPath<
+  '/logistics/material-readiness/work-orders': ReadPath<
     MaterialReadinessQuery,
     NoPath,
-    MaterialReadinessPage<MaterialReadinessOrder>
+    MaterialReadinessPage<MaterialReadinessWorkOrder>
   >;
   '/logistics/material-readiness/items': ReadPath<
     MaterialReadinessQuery,

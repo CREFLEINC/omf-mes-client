@@ -21,6 +21,10 @@
   margin: 0;
 }
 
+.movement-reason-label {
+  font: var(--type-label-sm);
+}
+
 .movement-resolve-actions {
   display: flex;
   justify-content: flex-end;

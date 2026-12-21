@@ -56,6 +56,8 @@ export const warehouseMovement = {
       difference: '차이',
       inTransit: '이동 중',
     },
+    systemIsNow:
+      '시스템 재고는 지금 재고입니다. 기간 끝이 오늘이 아니면 계산 재고와 다를 수 있습니다.',
     stockMatched: '계산 재고와 시스템 재고가 같습니다.',
     stockDifferent: (qty: string): string =>
       `계산 재고와 시스템 재고가 ${qty} 다릅니다. 재고 이력을 확인해 주세요.`,
@@ -89,6 +91,9 @@ export const warehouseMovement = {
     submit: '결재 요청',
     pending: '결재 중입니다. 승인되면 이동 중 수량에 반영됩니다.',
     done: (no: string): string => `결재를 요청했습니다. (${no})`,
+    reason: '처리 사유',
+    reasonPlaceholder: '예: 운반 중 파손',
+    reasonRequired: '처리 사유를 입력하세요.',
     doneWithoutApproval: '수량 차이를 처리했습니다.',
   },
 };

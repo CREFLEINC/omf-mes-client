@@ -1,4 +1,4 @@
-import type { MaterialReadinessOrder } from '@omf-mes/api-client';
+import type { MaterialReadinessWorkOrder } from '@omf-mes/api-client';
 import { Chip, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
@@ -13,13 +13,13 @@ import { requestCheckColumn } from './request-check';
 const t = messages.materialReadiness;
 const tl = t.orders;
 
-export const orderId = (order: MaterialReadinessOrder): string => String(order.productionOrderId);
+export const orderId = (order: MaterialReadinessWorkOrder): string => String(order.workOrderId);
 
-export const canRequestOrder = (order: MaterialReadinessOrder): boolean =>
+export const canRequestOrder = (order: MaterialReadinessWorkOrder): boolean =>
   shortLines(order).length > 0;
 
 export interface OrderListProps {
-  rows: MaterialReadinessOrder[];
+  rows: MaterialReadinessWorkOrder[];
   busy: boolean;
   selectedId: string;
   excluded: ReadonlySet<string>;
@@ -35,12 +35,12 @@ export const OrderList = ({
   onToggle,
   onPick,
 }: OrderListProps) => {
-  const columns: Column<MaterialReadinessOrder>[] = [
+  const columns: Column<MaterialReadinessWorkOrder>[] = [
     {
       key: 'no',
       header: tl.columns.no,
       width: '132px',
-      render: (row) => row.productionOrderNo,
+      render: (row) => row.workOrderNo,
     },
     {
       key: 'date',
@@ -106,7 +106,7 @@ export const OrderList = ({
         column: requestCheckColumn({
           header: tl.columns.check,
           getId: orderId,
-          getLabel: (row) => tl.check(row.productionOrderNo),
+          getLabel: (row) => tl.check(row.workOrderNo),
           canRequest: canRequestOrder,
           excluded,
           onToggle,
@@ -114,7 +114,7 @@ export const OrderList = ({
       }}
       pick={{
         columnKey: 'no',
-        label: (row) => tl.pick(row.productionOrderNo),
+        label: (row) => tl.pick(row.workOrderNo),
         currentId: selectedId === '' ? null : selectedId,
         onPick: (row) => onPick(orderId(row)),
         onUnpick: () => onPick(''),

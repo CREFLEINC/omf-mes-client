@@ -12,7 +12,7 @@ const t = messages.materialReadiness;
 const td = t.itemDetail;
 
 const COLUMNS: Column<MaterialReadinessUsage>[] = [
-  { key: 'no', header: td.columns.no, width: '140px', render: (row) => row.productionOrderNo },
+  { key: 'no', header: td.columns.no, width: '140px', render: (row) => row.workOrderNo },
   {
     key: 'date',
     header: td.columns.date,
@@ -94,7 +94,7 @@ export const ItemDetail = ({ item }: { item: MaterialReadinessItem }) => (
       storageKey="omf-mes:material-readiness:columns:usages"
       columns={COLUMNS}
       rows={item.usages}
-      getRowId={(row) => String(row.productionOrderId)}
+      getRowId={(row) => String(row.workOrderId)}
     />
   </div>
 );

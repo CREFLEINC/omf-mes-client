@@ -1,6 +1,6 @@
 import type {
   MaterialReadinessLine,
-  MaterialReadinessOrder,
+  MaterialReadinessWorkOrder,
   MaterialReadinessRequestLine,
 } from '@omf-mes/api-client';
 import { Button, Chip, type Column } from '@crefle/web-ui';
@@ -28,7 +28,7 @@ const td = t.orderDetail;
 const tc = t.items.columns;
 
 export interface OrderDetailProps {
-  order: MaterialReadinessOrder;
+  order: MaterialReadinessWorkOrder;
   isSaving: boolean;
   onRequest: (lines: MaterialReadinessRequestLine[]) => void;
 }
@@ -164,7 +164,7 @@ export const OrderDetail = ({ order, isSaving, onRequest }: OrderDetailProps) =>
       <DetailHead
         label={td.label}
         cells={[
-          { key: 'no', label: td.no, value: order.productionOrderNo },
+          { key: 'no', label: td.no, value: order.workOrderNo },
           { key: 'qty', label: td.qty, value: formatBaseQty(order.orderQty, order.uomCode) },
           { key: 'date', label: td.date, value: formatDay(order.productionDate) },
           { key: 'due', label: td.due, value: formatDay(order.arrivalDueDate) },

@@ -1,7 +1,7 @@
 import type {
   MaterialReadinessItem,
   MaterialReadinessLine,
-  MaterialReadinessOrder,
+  MaterialReadinessWorkOrder,
   MaterialReadinessQuery,
   MaterialReadinessRequestLine,
   ReadinessDueCode,
@@ -44,6 +44,7 @@ export interface ReadinessState {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const MAX_DAYS = 31;
 const ID = /^[1-9]\d*$/;
 const ITEM_KEY = /^[1-9]\d*-[1-9]\d*$/;
 
@@ -77,7 +78,7 @@ export const readState = (params: URLSearchParams, today: string): ReadinessStat
     filters: {
       warehouse: readMatch(params.get('pw'), ID),
       from,
-      to: to < from ? from : to,
+      to: to < from ? from : to > addDays(from, MAX_DAYS - 1) ? addDays(from, MAX_DAYS - 1) : to,
       orderNo: params.get('no')?.trim() ?? '',
       item: readMatch(params.get('item'), ID),
     },
@@ -114,7 +115,7 @@ export const toQuery = (
   ...(state.filters.warehouse === ''
     ? {}
     : { productionWarehouseId: Number(state.filters.warehouse) }),
-  ...(state.filters.orderNo === '' ? {} : { productionOrderNo: state.filters.orderNo }),
+  ...(state.filters.orderNo === '' ? {} : { workOrderNo: state.filters.orderNo }),
   ...(state.filters.item === '' ? {} : { itemId: Number(state.filters.item) }),
   ...(state.status === null ? {} : { statusCode: state.status }),
   page: state.page,
@@ -188,30 +189,30 @@ const toRequestLine = (
   line: MaterialReadinessLine,
   plan: UnitPlan,
   count: number,
-  productionOrderId: number | null,
+  workOrderId: number | null,
 ): MaterialReadinessRequestLine => ({
   productionWarehouseId: line.productionWarehouseId,
   itemId: line.itemId,
   requestedQty: unitQty(plan, count),
   carryUnitCount: line.carryUnit === null ? null : count,
-  productionOrderId,
+  workOrderId,
 });
 
-export const shortLines = (order: MaterialReadinessOrder): MaterialReadinessLine[] =>
+export const shortLines = (order: MaterialReadinessWorkOrder): MaterialReadinessLine[] =>
   order.lines.filter((line) => line.shortageQty > 0);
 
 export const orderRequestLines = (
-  order: MaterialReadinessOrder,
+  order: MaterialReadinessWorkOrder,
   counts: Readonly<Record<string, number>>,
 ): MaterialReadinessRequestLine[] =>
   shortLines(order).flatMap((line) => {
     const plan = unitPlan(line, line.shortageQty);
     const count = counts[lineKey(line)] ?? plan.suggested;
-    return count > 0 ? [toRequestLine(line, plan, count, order.productionOrderId)] : [];
+    return count > 0 ? [toRequestLine(line, plan, count, order.workOrderId)] : [];
   });
 
 export const combinedRequestLines = (
-  orders: readonly MaterialReadinessOrder[],
+  orders: readonly MaterialReadinessWorkOrder[],
 ): MaterialReadinessRequestLine[] => {
   const only = orders.length === 1 ? orders[0] : undefined;
   if (only !== undefined) return orderRequestLines(only, {});
@@ -239,5 +240,5 @@ export const itemRequestLines = (
     return plan.suggested > 0 ? [toRequestLine(item, plan, plan.suggested, null)] : [];
   });
 
-export const readyCount = (order: MaterialReadinessOrder): number =>
+export const readyCount = (order: MaterialReadinessWorkOrder): number =>
   order.lines.filter((line) => line.stockQty >= line.requiredQty).length;

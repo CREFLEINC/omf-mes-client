@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { PLANT, SETTINGS, WAREHOUSES } from '../production-warehouse-replenishment/test-fixtures';
-import { movementCsv } from './model';
+import { movementCsv, readState } from './model';
 import { WarehouseMovementScreen } from './screen';
 
 const t = messages.warehouseMovement;
@@ -128,7 +128,7 @@ const setup = (
       match: (r) => at(r, 'POST', '/logistics/warehouse-movements/differences:resolve'),
       respond: async (r) => {
         posted.push(await r.json());
-        return jsonResponse({ approvalRequestNo: 'SYN-APR-1' }, { status: 201 });
+        return jsonResponse({ resolutionId: 1, approvalRequestNo: 'SYN-APR-1' }, { status: 201 });
       },
     },
     {
@@ -169,6 +169,10 @@ describe('창고 간 수불 확인', () => {
     expect(screen.getAllByRole('button', { name: t.resolve.submit })).toHaveLength(1);
     await user.click(screen.getByRole('radio', { name: t.resolve.RETURN_TO_SENDER }));
     await user.click(screen.getByRole('button', { name: t.resolve.submit }));
+    expect(await screen.findByText(t.resolve.reasonRequired)).toBeInTheDocument();
+    expect(posted).toHaveLength(0);
+    await user.type(screen.getByLabelText(t.resolve.reason), '  자재 창고에서 찾음 ');
+    await user.click(screen.getByRole('button', { name: t.resolve.submit }));
 
     await waitFor(() => expect(posted).toHaveLength(1));
     expect(posted[0]).toEqual({
@@ -177,6 +181,7 @@ describe('창고 간 수불 확인', () => {
       versionNo: 3,
       resolutionCode: 'RETURN_TO_SENDER',
       qty: 4,
+      reason: '자재 창고에서 찾음',
     });
     expect(await screen.findByText(t.resolve.done('SYN-APR-1'))).toBeInTheDocument();
   });
@@ -196,6 +201,20 @@ describe('창고 간 수불 확인', () => {
 
     expect(await screen.findByText(t.resolve.pending)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.resolve.submit })).toBeNull();
+  });
+
+  it('기간 끝이 오늘이 아니면 시스템 재고가 지금 재고라고 알린다', async () => {
+    setup('/production/warehouse-movements?id=601&from=2026-11-01&to=2026-11-30');
+
+    expect(await screen.findByText(t.detail.systemIsNow)).toBeInTheDocument();
+  });
+
+  it('조회 기간은 92일을 넘기지 않는다', () => {
+    const { filters } = readState(
+      new URLSearchParams('from=2026-01-01&to=2026-12-21'),
+      '2026-12-21',
+    );
+    expect(filters.from).toBe('2026-09-21');
   });
 
   it('내려받는 표는 화면과 같은 열을 담는다', () => {
