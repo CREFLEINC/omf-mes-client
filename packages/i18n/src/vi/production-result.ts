@@ -182,10 +182,9 @@ export const productionResult: Translated<typeof ko.productionResult> = {
     overCheck: {
       title: 'Vượt số lượng chỉ thị',
       lead: (order: string, projected: string, over: string): string =>
-        `Chỉ thị ${order}, lũy kế ${projected}, vượt ${over}. Có lưu không?`,
+        `Nếu lưu, lũy kế sẽ là ${projected}, nhiều hơn số lượng chỉ thị ${order} là ${over}. Có lưu không?`,
       save: 'Lưu',
       cancel: 'Hủy',
-      checking: 'Đang kiểm tra số lượng chỉ thị.',
     },
     correction: {
       button: 'Sửa số lượng',
@@ -250,7 +249,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       doneDetail: (good: string, defect: string): string => `Đạt ${good}, Lỗi ${defect}`,
       cancelResult: {
         button: 'Hủy kết quả',
-        lead: 'Hủy kết quả này? Không thể khôi phục lại. Nếu cần thì hãy nhập kết quả mới.',
+        lead: 'Hủy kết quả này? Kết quả đã hủy không khôi phục được, nếu cần hãy nhập kết quả mới.',
         reason: 'Lý do hủy',
         notePlaceholder: 'Ghi lại lý do hủy',
         noteRequiredHint: 'Chọn «Khác» thì phải ghi nội dung mới hủy được.',

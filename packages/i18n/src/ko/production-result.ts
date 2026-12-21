@@ -175,10 +175,9 @@ export const productionResult = {
     overCheck: {
       title: '지시 수량 초과',
       lead: (order: string, projected: string, over: string): string =>
-        `지시 ${order}에 누계 ${projected}, ${over} 초과입니다. 저장할까요?`,
+        `저장하면 누계가 ${projected}로 지시 수량 ${order}보다 ${over} 많아집니다. 저장할까요?`,
       save: '저장',
       cancel: '취소',
-      checking: '지시 수량을 확인하는 중입니다.',
     },
     correction: {
       button: '수량 정정',
@@ -244,7 +243,7 @@ export const productionResult = {
       doneDetail: (good: string, defect: string): string => `양품 ${good}, 불량 ${defect}`,
       cancelResult: {
         button: '실적 취소',
-        lead: '이 실적을 취소할까요? 다시 살릴 수 없습니다. 다시 필요하면 실적을 새로 입력해 주세요.',
+        lead: '이 실적을 취소할까요? 취소한 실적은 되살릴 수 없으니 필요하면 새로 입력해 주세요.',
         reason: '취소 사유',
         notePlaceholder: '취소 내용을 입력하세요',
         noteRequiredHint: '사유가 기타이면 내용을 입력해야 취소할 수 있습니다.',
