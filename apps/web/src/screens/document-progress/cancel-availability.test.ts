@@ -10,7 +10,7 @@ import {
 const t = messages.documentProgress;
 
 describe('KNOWN_BLOCK_REASON_CODES', () => {
-  it('계약이 열거한 다섯 값이다', () => {
+  it('계약이 열거한 일곱 값이다', () => {
     expect(KNOWN_BLOCK_REASON_CODES).toEqual([
       'SUCCESSOR_EXISTS',
       'ALREADY_CANCELLED',
@@ -18,6 +18,7 @@ describe('KNOWN_BLOCK_REASON_CODES', () => {
       'STATE_LOCKED',
       'TYPE_NOT_CANCELABLE',
       'INBOUND_LOT_FINALIZED',
+      'USE_INBOUND_REOPEN',
     ]);
   });
 });
@@ -55,7 +56,7 @@ describe('describeCancelBlockReason', () => {
     expect(describeCancelBlockReason({ kind: 'available' })).toBe('');
   });
 
-  it('아는 다섯 코드는 우리말 문면을 낸다', () => {
+  it('아는 코드는 모두 우리말 문면을 낸다', () => {
     const texts = KNOWN_BLOCK_REASON_CODES.map((code) =>
       describeCancelBlockReason({ kind: 'blocked', reasonCode: code, known: true }),
     );
@@ -67,8 +68,9 @@ describe('describeCancelBlockReason', () => {
       t.blockReasons.STATE_LOCKED,
       t.blockReasons.TYPE_NOT_CANCELABLE,
       t.blockReasons.INBOUND_LOT_FINALIZED,
+      t.blockReasons.USE_INBOUND_REOPEN,
     ]);
-    expect(new Set(texts).size).toBe(6);
+    expect(new Set(texts).size).toBe(7);
   });
 
   it('모르는 코드는 코드 문자열을 그대로 낸다', () => {

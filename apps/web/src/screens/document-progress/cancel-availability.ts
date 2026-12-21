@@ -11,6 +11,7 @@ export const KNOWN_BLOCK_REASON_CODES: readonly string[] = [
   'STATE_LOCKED',
   'TYPE_NOT_CANCELABLE',
   'INBOUND_LOT_FINALIZED',
+  'USE_INBOUND_REOPEN',
 ];
 
 export type CancelAvailability =
@@ -33,6 +34,7 @@ const BLOCK_REASON_TEXTS: Readonly<Record<string, string>> = {
   STATE_LOCKED: t.blockReasons.STATE_LOCKED,
   TYPE_NOT_CANCELABLE: t.blockReasons.TYPE_NOT_CANCELABLE,
   INBOUND_LOT_FINALIZED: t.blockReasons.INBOUND_LOT_FINALIZED,
+  USE_INBOUND_REOPEN: t.blockReasons.USE_INBOUND_REOPEN,
 };
 
 export const describeCancelBlockReason = (availability: CancelAvailability): string => {

@@ -42,14 +42,6 @@ vi.mock('./screen-routes', async (importOriginal) => {
   return { ...actual, SCREEN_ROUTES: screenRoutes };
 });
 
-const approvedStatusCodes: string[] = [];
-
-vi.mock('./approval-progress', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('./approval-progress')>();
-
-  return { ...actual, APPROVED_APPROVAL_STATUS_CODES: approvedStatusCodes };
-});
-
 const { DocumentProgressScreen } = await import('./screen');
 
 const ROUTE = '/logistics/document-progress';
@@ -61,7 +53,6 @@ const DISABLED_TYPE = 'INBOUND_RECEIPT';
 beforeEach(() => {
   documentTypes.length = 0;
   locationLog.length = 0;
-  approvedStatusCodes.length = 0;
 
   for (const key of Object.keys(screenRoutes)) delete screenRoutes[key];
 });
@@ -1371,7 +1362,7 @@ describe('사유는 필수다 — C3-5', () => {
 });
 
 describe('확인 창이 뜬다 — C3-6', () => {
-  it('대상 문서번호와 철회할 수 없다는 사실을 함께 말한다', async () => {
+  it('대상 문서번호와 처리 안내를 말하고 철회 제한은 말하지 않는다', async () => {
     fillDocumentTypes();
     const { user } = renderScreen(cancelRoutes(), selectCancelTarget);
 
@@ -1384,7 +1375,7 @@ describe('확인 창이 뜬다 — C3-6', () => {
 
     expect(within(dialog).getByText('SYN-GR-2026-0001')).toBeInTheDocument();
     expect(within(dialog).getByText(t.cancelDialog.lead)).toBeInTheDocument();
-    expect(within(dialog).getByText(t.cancelDialog.noWithdraw)).toBeInTheDocument();
+    expect(within(dialog).queryByText(/철회할 수 없습니다/u)).not.toBeInTheDocument();
   });
 
   it('창을 열기만 해서는 요청이 나가지 않는다', async () => {
@@ -1807,7 +1798,9 @@ const APPROVAL_PATH = `/app/approval-requests/${String(CANCEL_APPROVAL_REQUEST_I
 
 const EXECUTE_CANCEL_PATH = `${LIST_PATH}/${CANCEL_TYPE}/9001:cancel`;
 
-const approvalRoute = (detail = approvalRequestDetail()): StubRoute => ({
+const approvedApprovalDetail = () => approvalRequestDetail({ statusCode: 'APPROVED' });
+
+const approvalRoute = (detail = approvedApprovalDetail()): StubRoute => ({
   match: (request) => isGet(request, APPROVAL_PATH),
   respond: () => jsonResponse(detail),
 });
@@ -1981,27 +1974,26 @@ describe('승인 진행 구획이 선다 — C4-3 · C4-4 · C4-5 · C4-6', () =
     expect(executeButton()).toBeInTheDocument();
   });
 
-  it('승인 완료 자리표시가 비어 있으면 판정하지 못한다고 말한다', async () => {
+  it('결재 대기면 승인 완료 문면이 서지 않고 판정을 미룬다는 안내도 없다', async () => {
     fillDocumentTypes();
     renderScreen(
-      executeRoutes([approvalRoute(approvalRequestDetail({ statusCode: 'SYN_APPROVED' }))]),
+      executeRoutes([approvalRoute(approvalRequestDetail({ statusCode: 'PENDING' }))]),
       selectCancelTarget,
     );
 
-    expect(await screen.findByText(t.approval.unjudgeableNote)).toBeInTheDocument();
+    await within(await screen.findByRole('region', { name: t.approval.label })).findByText(
+      'SYN-AP-2026-0001',
+    );
+
     expect(screen.queryByText(t.approval.approvedNote)).not.toBeInTheDocument();
+    expect(screen.queryByText(/확인하지 못했습니다/u)).not.toBeInTheDocument();
   });
 
-  it('자리표시를 채우면 승인 문면이 선다', async () => {
+  it('승인되면 승인 문면이 선다', async () => {
     fillDocumentTypes();
-    approvedStatusCodes.push('SYN_APPROVED');
-    renderScreen(
-      executeRoutes([approvalRoute(approvalRequestDetail({ statusCode: 'SYN_APPROVED' }))]),
-      selectCancelTarget,
-    );
+    renderScreen(executeRoutes(), selectCancelTarget);
 
     expect(await screen.findByText(t.approval.approvedNote)).toBeInTheDocument();
-    expect(screen.queryByText(t.approval.unjudgeableNote)).not.toBeInTheDocument();
   });
 });
 
@@ -2038,35 +2030,41 @@ describe('실행 버튼의 근거 — C4-7 · C4-8', () => {
     expect(screen.queryByRole('button', { name: t.executeCancel.label })).not.toBeInTheDocument();
   });
 
-  it('승인 완료를 판정하지 못해도 실행 버튼이 잠기지 않는다', async () => {
+  it('결재 대기 중이면 실행 버튼이 잠기고 승인 뒤에 실행할 수 있다고 말한다', async () => {
     fillDocumentTypes();
-    renderScreen(executeRoutes(), selectCancelTarget);
+    const { requests } = renderScreen(
+      executeRoutes([approvalRoute(approvalRequestDetail({ statusCode: 'PENDING' }))]),
+      selectCancelTarget,
+    );
 
-    await screen.findByText(t.approval.unjudgeableNote);
+    await within(await screen.findByRole('region', { name: t.approval.label })).findByText(
+      'SYN-AP-2026-0001',
+    );
 
-    expect(executeButton()).toBeEnabled();
+    expect(executeButton()).toBeDisabled();
+    expect(within(executePane()).getByText(t.executeCancel.waitingApproval)).toBeInTheDocument();
+    expect(writesTo(requests, EXECUTE_CANCEL_PATH)).toHaveLength(0);
   });
 
-  it('승인 상태가 아니어도 실행 버튼이 잠기지 않는다', async () => {
+  it('승인되면 실행 버튼이 열린다', async () => {
     fillDocumentTypes();
-    approvedStatusCodes.push('SYN_APPROVED');
     renderScreen(executeRoutes(), selectCancelTarget);
 
-    await screen.findByRole('region', { name: t.approval.label });
+    await screen.findByText(t.approval.approvedNote);
 
-    expect(screen.queryByText(t.approval.approvedNote)).not.toBeInTheDocument();
     await waitFor(() => {
       expect(executeButton()).toBeEnabled();
     });
+    expect(screen.queryByText(t.executeCancel.waitingApproval)).not.toBeInTheDocument();
   });
 
-  it('승인 진행을 못 읽어도 실행 버튼이 잠기지 않는다', async () => {
+  it('승인 진행을 못 읽으면 실행 버튼이 잠긴다', async () => {
     fillDocumentTypes();
     renderScreen(executeRoutes([failingApprovalRoute(403)]), selectCancelTarget);
 
     await screen.findByText(t.approval.forbiddenTitle);
 
-    expect(executeButton()).toBeEnabled();
+    expect(executeButton()).toBeDisabled();
   });
 
   it('취소 경로가 없는 유형에는 두 구획이 서지 않는다', async () => {
@@ -2134,7 +2132,7 @@ describe('실행 확인 창 — C4-9 · C4-10 · C4-11', () => {
       CANCEL_RESOURCE_PATH,
     ]);
 
-    await screen.findByRole('region', { name: t.executeCancel.label });
+    await screen.findByText(t.approval.approvedNote);
 
     expect(executeButton()).toBeDisabled();
     expect(screen.getByText(t.executeCancel.preparing)).toBeInTheDocument();
@@ -2619,5 +2617,193 @@ describe('실행의 대상 매임과 잠금 — C4-16', () => {
 
     expect(await screen.findByText('합성 실행 서버 오류')).toBeInTheDocument();
     expect(within(executePane()).getByRole('alert')).toBeInTheDocument();
+  });
+});
+
+const WITHDRAW_CANCEL_PATH = `${LIST_PATH}/${CANCEL_TYPE}/9001:withdraw-cancel`;
+
+const withdrawCancelRoute = (): StubRoute => ({
+  match: (request) => isPost(request, WITHDRAW_CANCEL_PATH),
+  respond: () =>
+    jsonResponse({ documentTypeCode: CANCEL_TYPE, documentId: 9001, statusCode: 'POSTED' }),
+});
+
+const failingWithdrawCancelRoute = (status: number, body: unknown): StubRoute => ({
+  match: (request) => isPost(request, WITHDRAW_CANCEL_PATH),
+  respond: () => jsonResponse(body, { status }),
+});
+
+const cancelRequestedDetail = (
+  cancelApprovalRequestId: number | null = CANCEL_APPROVAL_REQUEST_ID,
+) =>
+  requestedDetail(cancelApprovalRequestId, {
+    statusCode: 'CANCEL_REQUESTED',
+    cancellable: false,
+    cancelBlockedReasonCode: 'CANCEL_IN_PROGRESS',
+  });
+
+const withdrawRoutes = (
+  overrides: StubRoute[] = [],
+  detail = cancelRequestedDetail(),
+): StubRoute[] => [...overrides, withdrawCancelRoute(), ...executeRoutes([], detail)];
+
+const withdrawButton = (): HTMLElement =>
+  within(cancelPane()).getByRole('button', { name: t.withdrawCancel.label });
+
+const confirmWithdraw = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+  await waitFor(() => {
+    expect(withdrawButton()).toBeEnabled();
+  });
+  await user.click(withdrawButton());
+  await user.click(screen.getByRole('button', { name: t.withdrawDialog.confirm }));
+};
+
+describe('취소 요청 회수', () => {
+  it('취소 요청 중인 전표에는 막힘 안내 아래에 회수 버튼이 선다', async () => {
+    fillDocumentTypes();
+    renderScreen(withdrawRoutes(), selectCancelTarget);
+
+    await waitFor(() => {
+      expect(withdrawButton()).toBeEnabled();
+    });
+    expect(
+      within(cancelPane()).getByText(t.cancelRequest.blocked(t.blockReasons.CANCEL_IN_PROGRESS)),
+    ).toBeInTheDocument();
+  });
+
+  it('결재 번호가 없는 옛 취소 요청 전표에도 회수 버튼이 선다', async () => {
+    fillDocumentTypes();
+    renderScreen(
+      withdrawRoutes([anyApprovalRoute], cancelRequestedDetail(null)),
+      selectCancelTarget,
+    );
+
+    await waitFor(() => {
+      expect(withdrawButton()).toBeEnabled();
+    });
+    expect(screen.queryByRole('region', { name: t.executeCancel.label })).not.toBeInTheDocument();
+  });
+
+  it('취소 요청 중이 아니면 회수 버튼이 없다', async () => {
+    fillDocumentTypes();
+    renderScreen(
+      executeRoutes(
+        [],
+        requestedDetail(CANCEL_APPROVAL_REQUEST_ID, {
+          statusCode: 'POSTED',
+          cancellable: false,
+          cancelBlockedReasonCode: 'SUCCESSOR_EXISTS',
+        }),
+      ),
+      selectCancelTarget,
+    );
+
+    await within(await screen.findByRole('region', { name: t.cancelRequest.label })).findByText(
+      t.cancelRequest.blocked(t.blockReasons.SUCCESSOR_EXISTS),
+    );
+
+    expect(
+      within(cancelPane()).queryByRole('button', { name: t.withdrawCancel.label }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('창을 열기만 해서는 회수가 나가지 않고 창이 문서번호를 말한다', async () => {
+    fillDocumentTypes();
+    const { requests, user } = renderScreen(withdrawRoutes(), selectCancelTarget);
+
+    await waitFor(() => {
+      expect(withdrawButton()).toBeEnabled();
+    });
+    await user.click(withdrawButton());
+
+    const dialog = screen.getByRole('dialog', { name: t.withdrawDialog.title });
+    expect(within(dialog).getByText('SYN-GR-2026-0001')).toBeInTheDocument();
+    expect(within(dialog).getByText(t.withdrawDialog.lead)).toBeInTheDocument();
+    expect(writesTo(requests, WITHDRAW_CANCEL_PATH)).toHaveLength(0);
+  });
+
+  it('멱등 키와 리소스 상세가 준 If-Match가 실리고 본문이 없다', async () => {
+    fillDocumentTypes();
+    const { requests, user } = renderScreen(withdrawRoutes(), selectCancelTarget);
+
+    await confirmWithdraw(user);
+
+    await waitFor(() => {
+      expect(writesTo(requests, WITHDRAW_CANCEL_PATH)).toHaveLength(1);
+    });
+
+    const sent = writesTo(requests, WITHDRAW_CANCEL_PATH)[0];
+
+    expect(sent?.headers.get('Idempotency-Key')).not.toBeNull();
+    expect(sent?.headers.get('If-Match')).toBe(CANCEL_RESOURCE_ETAG);
+    expect(sent?.rawBody).toBe('');
+  });
+
+  it('성공하면 창이 닫히고 안내가 뜨며 상세·목록·리소스 상세를 다시 부른다', async () => {
+    fillDocumentTypes();
+    const { requests, user } = renderScreen(withdrawRoutes(), selectCancelTarget);
+
+    await waitFor(() => {
+      expect(withdrawButton()).toBeEnabled();
+    });
+
+    const before = {
+      list: listRequests(requests).length,
+      detail: requestsTo(requests, CANCEL_DETAIL_PATH).length,
+      resource: requestsTo(requests, CANCEL_RESOURCE_PATH).length,
+    };
+
+    await confirmWithdraw(user);
+
+    expect(await screen.findByText(t.withdrawCancel.withdrawn)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(listRequests(requests).length).toBeGreaterThan(before.list);
+    });
+    await waitFor(() => {
+      expect(requestsTo(requests, CANCEL_DETAIL_PATH).length).toBeGreaterThan(before.detail);
+    });
+    await waitFor(() => {
+      expect(requestsTo(requests, CANCEL_RESOURCE_PATH).length).toBeGreaterThan(before.resource);
+    });
+  });
+
+  it('실패하면 창이 닫히지 않고 서버 문구가 보인다', async () => {
+    fillDocumentTypes();
+    const { user } = renderScreen(
+      withdrawRoutes([
+        failingWithdrawCancelRoute(400, {
+          message: '합성 회수 거절',
+          errors: [{ code: 'STATE_LOCKED', message: '합성 회수 거절' }],
+        }),
+      ]),
+      selectCancelTarget,
+    );
+
+    await confirmWithdraw(user);
+
+    const dialog = screen.getByRole('dialog', { name: t.withdrawDialog.title });
+    expect(await within(dialog).findByText(/합성 회수 거절/u)).toBeInTheDocument();
+  });
+
+  it('회수가 나가는 중에는 다른 행을 고를 수 없다', async () => {
+    fillDocumentTypes();
+    const { release, user } = renderScreen(withdrawRoutes(), selectCancelTarget, '', [
+      WITHDRAW_CANCEL_PATH,
+    ]);
+
+    await confirmWithdraw(user);
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: t.withdrawDialog.confirm })).toBeDisabled();
+    });
+
+    expect(executeButton()).toBeDisabled();
+
+    release();
+
+    expect(await screen.findByText(t.withdrawCancel.withdrawn)).toBeInTheDocument();
   });
 });

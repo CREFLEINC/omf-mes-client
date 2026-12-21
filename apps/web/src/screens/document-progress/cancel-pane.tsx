@@ -13,6 +13,12 @@ const t = messages.documentProgress;
 export type CancelLock =
   { kind: 'preparing' } | { kind: 'ready' } | { kind: 'failed'; error: unknown };
 
+export interface CancelWithdrawAction {
+  isSaving: boolean;
+  banner: ReactNode;
+  onOpenConfirm: () => void;
+}
+
 export interface CancelPaneProps {
   hasCancelResource: boolean;
   availability: CancelAvailability;
@@ -22,6 +28,7 @@ export interface CancelPaneProps {
   isSaving: boolean;
   isLocked: boolean;
   banner: ReactNode;
+  withdraw: CancelWithdrawAction | null;
   onChangeReason: (value: string) => void;
   onOpenConfirm: () => void;
   onRetryLock: () => void;
@@ -31,6 +38,46 @@ interface LockFailureProps {
   error: unknown;
   onRetry: () => void;
 }
+
+interface WithdrawActionProps {
+  withdraw: CancelWithdrawAction;
+  lock: CancelLock;
+  isLocked: boolean;
+}
+
+const WithdrawAction = ({ withdraw, lock, isLocked }: WithdrawActionProps) => {
+  const noteId = useId();
+
+  const note = ((): string | null => {
+    if (lock.kind === 'preparing') return t.withdrawCancel.preparing;
+
+    return lock.kind === 'failed' ? t.withdrawCancel.lockFailedNote : null;
+  })();
+
+  return (
+    <>
+      {withdraw.banner}
+      <div className="form-actions">
+        <div className="field-cell">
+          <Button
+            variant="outlined"
+            disabled={lock.kind !== 'ready' || isLocked}
+            loading={withdraw.isSaving}
+            aria-describedby={note === null ? undefined : noteId}
+            onClick={withdraw.onOpenConfirm}
+          >
+            {t.withdrawCancel.label}
+          </Button>
+          {note !== null && (
+            <span id={noteId} className="field-note">
+              {note}
+            </span>
+          )}
+        </div>
+      </div>
+    </>
+  );
+};
 
 const LockFailure = ({ error, onRetry }: LockFailureProps) => {
   const forbidden = isCancelResourceForbidden(error);
@@ -78,6 +125,7 @@ export const CancelPane = ({
   isSaving,
   isLocked,
   banner,
+  withdraw,
   onChangeReason,
   onOpenConfirm,
   onRetryLock,
@@ -114,6 +162,9 @@ export const CancelPane = ({
         </div>
         {banner}
         <p className="field-note">{blockNote}</p>
+        {withdraw !== null && (
+          <WithdrawAction withdraw={withdraw} lock={lock} isLocked={isLocked} />
+        )}
       </section>
     );
   }

@@ -29,7 +29,6 @@ export type ApprovalProgressState =
 
 export interface ApprovalProgressPaneProps {
   state: ApprovalProgressState;
-  isJudgePending: boolean;
   onRetry: () => void;
 }
 
@@ -41,11 +40,7 @@ const describeStep = (step: StepProgressView): ReactNode => (
   </>
 );
 
-export const ApprovalProgressPane = ({
-  state,
-  isJudgePending,
-  onRetry,
-}: ApprovalProgressPaneProps) => (
+export const ApprovalProgressPane = ({ state, onRetry }: ApprovalProgressPaneProps) => (
   <section className="detail-section" aria-label={t.approval.label}>
     <div className="detail-section-head">
       <h3>{t.approval.label}</h3>
@@ -72,7 +67,7 @@ export const ApprovalProgressPane = ({
 
     {state.kind === 'failed' && <FailedProgress error={state.error} onRetry={onRetry} />}
 
-    {state.kind === 'ready' && <ReadyProgress view={state.view} isJudgePending={isJudgePending} />}
+    {state.kind === 'ready' && <ReadyProgress view={state.view} />}
   </section>
 );
 
@@ -118,10 +113,9 @@ const FailedProgress = ({ error, onRetry }: FailedProgressProps) => {
 
 interface ReadyProgressProps {
   view: RequestProgressView;
-  isJudgePending: boolean;
 }
 
-const ReadyProgress = ({ view, isJudgePending }: ReadyProgressProps) => {
+const ReadyProgress = ({ view }: ReadyProgressProps) => {
   const items: StepperItem[] = view.steps.map((step) => ({
     label: step.approverLabel,
     status: step.status,
@@ -159,10 +153,7 @@ const ReadyProgress = ({ view, isJudgePending }: ReadyProgressProps) => {
         <Stepper orientation="vertical" size="sm" steps={items} />
       )}
 
-      {isJudgePending && <p className="field-note">{t.approval.unjudgeableNote}</p>}
-      {!isJudgePending && view.isApproved && (
-        <p className="field-note">{t.approval.approvedNote}</p>
-      )}
+      {view.isApproved && <p className="field-note">{t.approval.approvedNote}</p>}
     </>
   );
 };

@@ -11,6 +11,7 @@ const t = messages.documentProgress;
 const renderPane = (overrides: Partial<ExecuteCancelPaneProps> = {}) => {
   const props: ExecuteCancelPaneProps = {
     hasCancelRequest: true,
+    isApproved: true,
     lock: { kind: 'ready' },
     isSaving: false,
     isLocked: false,
@@ -45,6 +46,29 @@ describe('ExecuteCancelPane — 요청이 없으면 · C4-7의 짝', () => {
     renderPane();
 
     expect(executeButton()).toBeInTheDocument();
+  });
+});
+
+describe('ExecuteCancelPane — 승인이 버튼을 연다 · C4-7', () => {
+  it('승인 전이면 잠기고 승인 뒤에 실행할 수 있다고 말한다', () => {
+    renderPane({ isApproved: false });
+
+    expect(executeButton()).toBeDisabled();
+    expect(screen.getByText(t.executeCancel.waitingApproval)).toBeInTheDocument();
+  });
+
+  it('승인 전이면 토큰이 있어도 열리지 않는다', () => {
+    renderPane({ isApproved: false, lock: { kind: 'ready' } });
+
+    expect(executeButton()).toBeDisabled();
+    expect(executeButton().getAttribute('aria-describedby')).not.toBeNull();
+  });
+
+  it('승인되면 열리고 승인 안내가 없다', () => {
+    renderPane({ isApproved: true });
+
+    expect(executeButton()).toBeEnabled();
+    expect(screen.queryByText(t.executeCancel.waitingApproval)).not.toBeInTheDocument();
   });
 });
 

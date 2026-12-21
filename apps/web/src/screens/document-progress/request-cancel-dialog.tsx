@@ -1,4 +1,4 @@
-import { Button, Dialog, Icon } from '@crefle/web-ui';
+import { Button, Dialog } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
@@ -49,10 +49,6 @@ export const RequestCancelDialog = ({
     <div className="document-cancel-request-body">
       <InfoFacts rows={[[{ label: t.cancelDialog.targetLabel, value: documentNo, isKey: true }]]} />
       <p>{t.cancelDialog.lead}</p>
-      <p className="iqc-inspection-action-note" data-tone="warning">
-        <Icon name="warning" size={14} aria-hidden />
-        {t.cancelDialog.noWithdraw}
-      </p>
     </div>
   </Dialog>
 );

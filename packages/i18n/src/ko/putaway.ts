@@ -151,6 +151,7 @@ export const putaway = {
       DISPOSED: '처분된 자재입니다',
       OTHER_PLANT: '다른 공장의 자재입니다',
       NOT_INBOUND: '구매 입하된 자재가 아닙니다',
+      INBOUND_CANCELLED: '입하가 취소된 자재입니다',
     },
     putAwayAt: (code: string, warehouse: string) => `${warehouse} ${code}에 있습니다`,
     mode: {

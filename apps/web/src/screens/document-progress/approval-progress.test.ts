@@ -5,7 +5,7 @@ import {
   APPROVED_APPROVAL_STATUS_CODES,
   hasCancelRequest,
   isApproved,
-  isApprovalJudgePending,
+  isCancelRequested,
   readSubmission,
   REJECTION_DECISION_CODES,
   toReasonLines,
@@ -16,9 +16,9 @@ import { approvalRequestDetail, approvalStep, approvalStepFixtures } from './fix
 
 const t = messages.documentProgress;
 
-describe('자리표시 두 벌', () => {
-  it('승인 완료 코드가 비어 있다', () => {
-    expect(APPROVED_APPROVAL_STATUS_CODES).toEqual([]);
+describe('결재 코드 두 벌', () => {
+  it('승인 완료 코드는 APPROVED 하나다', () => {
+    expect(APPROVED_APPROVAL_STATUS_CODES).toEqual(['APPROVED']);
   });
 
   it('고정 OpenAPI의 반려 결과 코드를 쓴다', () => {
@@ -56,21 +56,20 @@ describe('hasCancelRequest — 실행 버튼의 근거 · C4-7', () => {
 });
 
 describe('승인 완료 판정 — C4-6', () => {
-  it('자리표시가 비어 있으면 판정할 수 없다', () => {
-    expect(isApprovalJudgePending([])).toBe(true);
+  it('APPROVED만 승인이다', () => {
+    expect(isApproved('APPROVED', APPROVED_APPROVAL_STATUS_CODES)).toBe(true);
+    expect(isApproved('PENDING', APPROVED_APPROVAL_STATUS_CODES)).toBe(false);
+    expect(isApproved('REJECTED', APPROVED_APPROVAL_STATUS_CODES)).toBe(false);
+    expect(isApproved('WITHDRAWN', APPROVED_APPROVAL_STATUS_CODES)).toBe(false);
   });
+});
 
-  it('자리표시가 차면 판정할 수 있다', () => {
-    expect(isApprovalJudgePending(['SYN_APPROVED'])).toBe(false);
-  });
-
-  it('자리표시가 비어 있으면 어떤 코드도 승인이 아니다', () => {
-    expect(isApproved('SYN_APPROVED', [])).toBe(false);
-  });
-
-  it('자리표시에 든 코드만 승인이다', () => {
-    expect(isApproved('SYN_APPROVED', ['SYN_APPROVED'])).toBe(true);
-    expect(isApproved('REJECTED', ['SYN_APPROVED'])).toBe(false);
+describe('취소 요청 상태 판정', () => {
+  it('전표 상태가 CANCEL_REQUESTED일 때만 취소 요청 중이다', () => {
+    expect(isCancelRequested('CANCEL_REQUESTED')).toBe(true);
+    expect(isCancelRequested('POSTED')).toBe(false);
+    expect(isCancelRequested('REGISTERED')).toBe(false);
+    expect(isCancelRequested('CANCELLED')).toBe(false);
   });
 });
 

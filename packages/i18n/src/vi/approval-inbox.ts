@@ -140,6 +140,7 @@ export const approvalInbox: Translated<typeof ko.approvalInbox> = {
     PENDING: 'Chờ phê duyệt',
     APPROVED: 'Đã duyệt',
     REJECTED: 'Từ chối',
+    WITHDRAWN: 'Đã rút lại',
   } as Record<string, string>,
   values: {
     unknownRequester: 'Không xác nhận được người trình',

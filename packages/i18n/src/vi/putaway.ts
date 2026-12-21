@@ -155,6 +155,7 @@ export const putaway: Translated<typeof ko.putaway> = {
       DISPOSED: 'Đã xử lý',
       OTHER_PLANT: 'LOT của nhà máy khác',
       NOT_INBOUND: 'Không phải LOT nhập mua hàng',
+      INBOUND_CANCELLED: 'Phiếu nhập hàng đã bị hủy',
     },
     putAwayAt: (code: string, warehouse: string) => `Đang ở ${code}, ${warehouse}`,
     mode: {

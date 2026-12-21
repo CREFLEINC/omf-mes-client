@@ -11,6 +11,7 @@ const t = messages.documentProgress;
 
 export interface ExecuteCancelPaneProps {
   hasCancelRequest: boolean;
+  isApproved: boolean;
   lock: CancelLock;
   isSaving: boolean;
   isLocked: boolean;
@@ -22,6 +23,7 @@ export interface ExecuteCancelPaneProps {
 
 export const ExecuteCancelPane = ({
   hasCancelRequest,
+  isApproved,
   lock,
   isSaving,
   isLocked,
@@ -34,6 +36,7 @@ export const ExecuteCancelPane = ({
 
   const blockNote = ((): string | null => {
     if (!hasCancelRequest) return null;
+    if (!isApproved) return t.executeCancel.waitingApproval;
     if (lock.kind === 'preparing') return t.executeCancel.preparing;
 
     return lock.kind === 'failed' ? t.executeCancel.lockFailedNote : null;
@@ -55,7 +58,7 @@ export const ExecuteCancelPane = ({
         <div className="form-actions">
           <div className="field-cell">
             <Button
-              disabled={lock.kind !== 'ready' || isLocked}
+              disabled={!isApproved || lock.kind !== 'ready' || isLocked}
               loading={isSaving}
               aria-describedby={blockNote === null ? undefined : noteId}
               onClick={onOpenConfirm}

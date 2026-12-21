@@ -76,6 +76,7 @@ export const useCodeOptions = (group: string): SelectOption[] => {
 type ApprovalRequestCreate = components['schemas']['ApprovalRequestCreate'];
 export type ApprovalRequestRef = components['schemas']['ApprovalRequestRef'];
 type CancelResultResponse = components['schemas']['CancelResult'];
+type CancelWithdrawResultResponse = components['schemas']['CancelWithdrawResult'];
 
 const ALL_KEY = ['document-progress'] as const;
 
@@ -266,6 +267,21 @@ const executeDocumentCancel = (
     },
   });
 
+const withdrawDocumentCancel = (
+  client: Client,
+  target: CancelTarget,
+  headers: WriteHeaders,
+): Promise<ApiCallResult<CancelWithdrawResultResponse>> =>
+  client.POST('/logistics/document-progress/{documentTypeCode}/{documentId}:withdraw-cancel', {
+    params: {
+      path: {
+        documentTypeCode: target.documentTypeCode,
+        documentId: target.documentId,
+      },
+      header: cancelHeaders(headers),
+    },
+  });
+
 export type CancelResourceLock = CancelTarget;
 
 const fetchCancelResourceLock = async (
@@ -408,6 +424,39 @@ export const useExecuteDocumentCancel = (
     knownFields: [],
     onSuccess: (data) => {
       options.onSuccess(toCancelExecutionView(data));
+    },
+  });
+};
+
+export interface WithdrawDocumentCancelOptions {
+  target: CancelTarget | null;
+  onSuccess: () => void;
+}
+
+export const useWithdrawDocumentCancel = (
+  options: WithdrawDocumentCancelOptions,
+): MasterWriteResult<void> => {
+  const { client } = useApiClient();
+  const { target } = options;
+
+  return useMasterWrite<void, CancelWithdrawResultResponse>({
+    request: (_variables, headers) => {
+      if (target === null) {
+        throw new Error('취소 요청을 회수할 문서를 고르기 전에는 회수하지 않습니다.');
+      }
+
+      return withdrawDocumentCancel(client, target, headers);
+    },
+    etagPath: target === null ? null : cancelResourceDetailPath(target.resource, target.documentId),
+    invalidateKeys: [
+      documentProgressKeys.all,
+      cancelResourceKeys.all,
+      approvalKeys.all,
+      APPROVAL_INBOX_KEY,
+    ],
+    knownFields: [],
+    onSuccess: () => {
+      options.onSuccess();
     },
   });
 };
