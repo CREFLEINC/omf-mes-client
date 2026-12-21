@@ -455,6 +455,12 @@ describe('부분 출고 뒤의 안내 판정', () => {
     expect(hasIssuedAllPicked([partlyIssued], issuedTen)).toBe(true);
   });
 
+  it('서버가 출고 0 을 실어 줘도 아직 피킹 전이면 다 내보냈다고 하지 않는다', () => {
+    const fresh = line({ pickingLineId: 41, plannedQty: 75, pickedQty: 0 });
+
+    expect(hasIssuedAllPicked([fresh], new Map([[41, 0]]))).toBe(false);
+  });
+
   it('⛔ 그것을 「지시가 끝났다」로 세지 않는다 — 덜 피킹한 라인이 남아 있다', () => {
     expect(unpickedLineCount([partlyIssued])).toBe(1);
   });

@@ -3,9 +3,16 @@ import { messages } from '@omf-mes/i18n';
 import { locationLabel } from '../../patterns/location-label';
 import { lotTail } from '../../patterns/lot-short-no';
 import { formatPackQty } from '../../patterns/package-qty';
-import type { BagGroup } from './bags';
+import type { BagGroup, PickedLot } from './bags';
 
 const t = messages.materialPicking.bags;
+
+const chipTextOf = (lot: PickedLot): string => {
+  const parent = lot.splitFromLot?.lotNo;
+  return parent !== undefined && lot.lotNo.startsWith(`${parent}-`)
+    ? lot.lotNo.slice(parent.length + 1)
+    : lotTail(lot.lotNo);
+};
 
 interface BagCheckProps {
   groups: readonly BagGroup[];
@@ -86,7 +93,7 @@ export const BagCheck = ({ groups, scanned, fixing, chosen, uomOf, onChoose }: B
                       onChoose(bag.key);
                     }}
                   >
-                    {tail}
+                    {chipTextOf(bag.lot)}
                   </button>
                 );
               })}

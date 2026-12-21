@@ -211,7 +211,7 @@ export const materialPicking = {
     fixDone: (count: number) => `소포장 ${String(count)}개를 뺐습니다`,
     fixQueued: '소포장 빼기를 전송 대기에 저장했습니다. 전송된 뒤 소포장을 확인할 수 있습니다.',
     fixRejected: '소포장 빼기를 전송하지 못했습니다. 전송 실패 기록에서 사유를 확인해 주세요.',
-    sent: (count: number) => `소포장 ${String(count)}개를 출고했습니다`,
+    sent: (count: number) => `소포장 ${String(count)}개를 출고했습니다.`,
     leftAfter: (count: number) => `남은 소포장 ${String(count)}개는 다음에 스캔해서 출고해 주세요.`,
   },
   another: '다음 요청',

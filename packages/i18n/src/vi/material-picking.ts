@@ -209,7 +209,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     fixDone: (count: number) => `Đã bớt ${String(count)} gói nhỏ`,
     fixQueued: 'Đã lưu lần bớt gói nhỏ vào hàng chờ gửi. Sau khi gửi mới kiểm gói nhỏ được.',
     fixRejected: 'Không gửi được lần bớt gói nhỏ. Hãy xem lý do trong nhật ký gửi lỗi.',
-    sent: (count: number) => `Đã xuất ${String(count)} gói nhỏ`,
+    sent: (count: number) => `Đã xuất ${String(count)} gói nhỏ.`,
     leftAfter: (count: number) => `Còn ${String(count)} gói nhỏ, lần sau quét rồi xuất.`,
   },
   another: 'Lệnh tiếp theo',
