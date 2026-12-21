@@ -15,6 +15,8 @@ const tt = messages.erpWorkOrderFlow.process.release.view.terminals;
 
 type TerminalDirectory = ReturnType<typeof useTerminalDirectory>;
 
+const TRACKING_SYSTEM = 'TRACKING_SYSTEM';
+
 export const useTerminalDirectory = (plantId: number | null | undefined) => {
   const { client } = useApiClient();
   const known = plantId != null;
@@ -31,8 +33,9 @@ export const useTerminalDirectory = (plantId: number | null | undefined) => {
       ),
   });
   const candidates = (terminals.data?.items ?? []).filter((row) => row.plantId === plantId);
+  const processTerminals = candidates.filter((row) => row.terminalTypeCode !== TRACKING_SYSTEM);
   const configs = useQueries({
-    queries: candidates.map((terminal) => ({
+    queries: processTerminals.map((terminal) => ({
       queryKey: ['release-terminal-processes', terminal.terminalId],
       queryFn: () =>
         runRequest(() =>
@@ -50,16 +53,18 @@ export const useTerminalDirectory = (plantId: number | null | undefined) => {
       configs.some((query) => query.isError) ||
       terminals.data?.truncated === true,
     configFailedOf: (terminalId: number): boolean =>
-      configs[candidates.findIndex((row) => row.terminalId === terminalId)]?.isError === true,
+      configs[processTerminals.findIndex((row) => row.terminalId === terminalId)]?.isError === true,
     refresh: () => {
       void terminals.refetch();
       configs.forEach((query) => void query.refetch());
     },
     linksOf: (workOrder: OrderWorkOrder) =>
-      candidates.flatMap((terminal, index) => {
-        const process = configs[index]?.data?.items.find(
-          (row) => row.processId === workOrder.processId,
-        );
+      candidates.flatMap((terminal) => {
+        if (terminal.terminalTypeCode === TRACKING_SYSTEM)
+          return [{ terminal, process: undefined, sameEquipment: false }];
+        const process = configs[
+          processTerminals.findIndex((row) => row.terminalId === terminal.terminalId)
+        ]?.data?.items.find((row) => row.processId === workOrder.processId);
         const sameEquipment =
           workOrder.plannedEquipmentId != null &&
           terminal.equipmentId === workOrder.plannedEquipmentId;
@@ -193,7 +198,9 @@ export const TerminalConnections = ({
                           ? tt.pop
                           : terminal.terminalTypeCode === 'MOBILE'
                             ? tt.mobile
-                            : terminal.terminalTypeCode}
+                            : terminal.terminalTypeCode === TRACKING_SYSTEM
+                              ? tt.tracking
+                              : terminal.terminalTypeCode}
                       </td>
                       <td>
                         {terminal.equipmentId == null
@@ -203,7 +210,9 @@ export const TerminalConnections = ({
                             : tt.equipmentUnknown}
                       </td>
                       <td>
-                        {process ? (
+                        {terminal.terminalTypeCode === TRACKING_SYSTEM ? (
+                          tt.plantWide
+                        ) : process ? (
                           <>
                             <span>{process.processName || workOrder.operationName}</span>
                             <small>
