@@ -62,6 +62,11 @@ const fitTo =
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(fit);
     observer?.observe(scroller);
     if (box.parentElement !== null) observer?.observe(box.parentElement);
+    let content: HTMLElement = box;
+    while (content.parentElement !== null && content.parentElement !== scroller) {
+      content = content.parentElement;
+    }
+    observer?.observe(content);
 
     return () => {
       window.removeEventListener('resize', fit);

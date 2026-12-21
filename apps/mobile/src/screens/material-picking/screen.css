@@ -117,6 +117,11 @@
   background: var(--surface);
 }
 
+.pick-table__box--fill {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .pick-table {
   width: 100%;
   border-collapse: collapse;

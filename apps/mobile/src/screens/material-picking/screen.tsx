@@ -2,12 +2,13 @@ import { issueErrorsOf } from './issue-errors';
 import { AlertBanner, IconButton, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 
 import { Button } from '../../patterns/button';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
+import { fillAboveBarRef } from '../../patterns/fill-height';
 import { useBackStep } from '../../patterns/back-step';
 import { LOT_HOLD_REASON, useCodeValues } from '../../patterns/code-values';
 import { playErrorTone } from '../../patterns/error-tone';
@@ -322,6 +323,46 @@ export const MaterialPickingScreen = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- LOT 이 맞았을 때만 돈다
   }, [lotMatched, packageUnit?.qtyPerPackage, scanSeq]);
   const screenTop = useRef<HTMLDivElement | null>(null);
+  const lineList = useRef<HTMLDivElement | null>(null);
+  const lineListRef = useCallback((box: HTMLDivElement | null) => {
+    lineList.current = box;
+
+    return fillAboveBarRef(box);
+  }, []);
+
+  useEffect(() => {
+    const box = lineList.current;
+
+    if (box === null || lineId === null) {
+      return;
+    }
+
+    const reveal = () => {
+      const row = box.querySelector<HTMLElement>('tbody tr[data-current="true"]');
+
+      if (row === null) {
+        return;
+      }
+
+      const head = box.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+      const rowTop = row.offsetTop - head;
+      const rowBottom = row.offsetTop + row.offsetHeight;
+
+      if (rowTop < box.scrollTop) {
+        box.scrollTop = rowTop;
+      } else if (rowBottom > box.scrollTop + box.clientHeight) {
+        box.scrollTop = rowBottom - box.clientHeight;
+      }
+    };
+
+    reveal();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal);
+    observer?.observe(box);
+
+    return () => {
+      observer?.disconnect();
+    };
+  }, [lineId, lines.length]);
   const advancedSeq = useRef(scanSeq);
 
   useEffect(() => {
@@ -1161,7 +1202,7 @@ export const MaterialPickingScreen = () => {
         ) : null}
 
         {lines.length === 0 ? null : (
-          <div className="pick-table__box">
+          <div className="pick-table__box pick-table__box--fill" ref={lineListRef}>
             <table className="pick-table" style={rowNumberStyle(lines.length)}>
               <colgroup>
                 <col className="pick-table__col-no" />
