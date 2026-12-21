@@ -80,6 +80,23 @@ describe('재고 직접 등록 표 입력', () => {
     expect(cell(1, b.columns.itemCode)).toHaveValue('');
   });
 
+  it('임시 저장된 줄로 다시 열면 품목 정보를 불러와 품목명과 기준정보 없는 품목을 보인다', async () => {
+    globalThis.localStorage.setItem(
+      `omf-mes:stock-direct-registration:batch:v1:material:${String(PLANT_ID)}`,
+      JSON.stringify({
+        rows: [{ itemCode: 'RM-RAW-09' }, { itemCode: 'RM-SYN-01' }],
+        reasonCode: 'OPENING_STOCK',
+        remarks: '',
+      }),
+    );
+    const user = renderScreen();
+    await openEntry(user);
+
+    expect(await screen.findByText('합성 원자재')).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: b.defaults.title(1) })).toBeInTheDocument();
+    expect(summaryCount(b.summary.missingDefaults)).toBe('1');
+  });
+
   it('줄이 많으면 보이는 줄만 그리고, [+ 줄]은 끝 줄로 가서 포커스한다', async () => {
     globalThis.localStorage.setItem(
       `omf-mes:stock-direct-registration:batch:v1:material:${String(PLANT_ID)}`,

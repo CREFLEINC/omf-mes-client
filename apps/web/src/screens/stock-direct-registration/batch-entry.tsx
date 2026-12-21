@@ -234,6 +234,10 @@ export const BatchEntry = ({
     [scopeItemTypes, uomCodeOf],
   );
 
+  useEffect(() => {
+    void loadItems(filledRows(rowsRef.current).map((row) => row.itemCode));
+  }, [loadItems]);
+
   const splitByLot = useCallback(
     (rows: readonly BatchRow[]): BatchRow[] => {
       const typed = rows.map((row) => {
