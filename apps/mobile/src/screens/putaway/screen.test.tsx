@@ -1541,6 +1541,22 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     itemName: '수지B',
   });
 
+  it('적치 대기 줄은 품목 칸 밖을 눌러도 연다', async () => {
+    const user = userEvent.setup();
+    mount([lotsLookup([pendingLot(), SECOND])], { pendingLots: [pendingLot(), SECOND] });
+
+    const open = await screen.findByRole('button', {
+      name: messages.putaway.direct.open('RM-1001', '수지A'),
+    });
+    const qtyCell = open.closest('tr')?.querySelector('.putaway-table__num');
+    expect(qtyCell).toBeTruthy();
+    await user.click(qtyCell as HTMLElement);
+
+    expect(
+      await screen.findByRole('dialog', { name: messages.putaway.direct.pick.title }),
+    ).toBeTruthy();
+  });
+
   it('그 줄의 LOT 이 여럿이면 고르는 시트를 띄우고, 체크한 LOT 을 담은 채 연다', async () => {
     const user = userEvent.setup();
     const asked: string[] = [];

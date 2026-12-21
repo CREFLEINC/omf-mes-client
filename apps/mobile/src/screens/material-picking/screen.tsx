@@ -1217,6 +1217,7 @@ export const MaterialPickingScreen = () => {
                   const unit = linePackages.get(each.pickingLineId) ?? null;
                   const uom = uomLabelOf(uoms.data, each.uomId);
                   const picked = pickedQtyOf(each, queued);
+                  const choosable = trouble !== 'done' && !busy;
 
                   return (
                     <tr
@@ -1224,6 +1225,10 @@ export const MaterialPickingScreen = () => {
                       data-done={trouble === 'done'}
                       data-held={trouble === 'held'}
                       data-current={each.pickingLineId === lineId}
+                      data-choosable={choosable}
+                      onClick={() => {
+                        if (choosable) chooseLine(each);
+                      }}
                     >
                       <td className="pick-table__no">{index + 1}</td>
                       <td className="pick-table__item">
@@ -1232,8 +1237,9 @@ export const MaterialPickingScreen = () => {
                           className="pick-table__open"
                           aria-label={t.lines.open(lineItemLabel(each))}
                           aria-pressed={each.pickingLineId === lineId}
-                          disabled={trouble === 'done' || busy}
-                          onClick={() => {
+                          disabled={!choosable}
+                          onClick={(event) => {
+                            event.stopPropagation();
                             chooseLine(each);
                           }}
                         >
