@@ -52680,6 +52680,8 @@ export interface components {
         /** @example 100 */
         qty: number;
       }[];
+      /** @description 제품 입고 전 수량 — 라인에서 나온 뒤 아직 제품 창고에 넣지 않은 양. W/O 가 만든 생산 LOT 만 값이 있고 아니면 0. 검사 수량 = stocks 합 + receivableQty. */
+      receivableQty: number;
       /**
        * Format: int64
        * @description 오늘(공장 현지 날짜) 유효한 품목 전용 OQC 기준 버전. 없거나 여럿이면 null(blockedCode=PLAN_NOT_FOUND).

@@ -103,6 +103,14 @@ const LotCard = ({ lookup }: { lookup: LotOqcLookup }) => {
         items={[
           { label: t.lot.lotNo, value: lookup.lotNo },
           { label: t.lot.stock, value: stocks },
+          ...(lookup.receivableQty > 0
+            ? [
+                {
+                  label: t.lot.receivable,
+                  value: t.lot.qtyLine(formatQty(lookup.receivableQty), lookup.uomCode),
+                },
+              ]
+            : []),
           ...(last === null
             ? []
             : [{ label: t.lot.lastInspected, value: formatDateTime(last.inspectedAt) }]),

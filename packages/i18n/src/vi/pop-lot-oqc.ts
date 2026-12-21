@@ -18,6 +18,8 @@ export const popLotOqc = {
     stockLine: (warehouse: string, qty: string, uom: string): string =>
       `${warehouse} ${qty} ${uom}`,
     noStock: 'Không có',
+    receivable: 'Chưa nhập kho',
+    qtyLine: (qty: string, uom: string): string => `${qty} ${uom}`,
     lastInspected: 'Kiểm tra gần nhất',
     lastJudgment: (round: number, judgment: string): string => `Lần ${String(round)} ${judgment}`,
   },
@@ -48,7 +50,7 @@ export const popLotOqc = {
       detail: 'Có thể kiểm tra sau khi đánh giá PQC.',
     },
     NO_STOCK: {
-      title: 'Kho thành phẩm không có tồn',
+      title: 'Kho thành phẩm không có tồn và không có số lượng chưa nhập kho',
       detail: 'Nếu đang chuyển kho thì kiểm tra sau khi nhận.',
     },
     PLAN_NOT_FOUND: {

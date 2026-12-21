@@ -27,6 +27,7 @@ const LOOKUP: LotOqcLookup = {
   itemName: 'CASE LOWER ASSY',
   uomCode: 'EA',
   stocks: [{ warehouseId: 20, warehouseCode: 'WH20', warehouseName: 'MFG WH', qty: 100 }],
+  receivableQty: 0,
   inspectionPlanVersionId: 3101,
   lastJudgment: null,
   blockedCode: null,
@@ -217,6 +218,17 @@ const judgmentTile = (name: string) =>
   within(screen.getByRole('radiogroup', { name: t.entry.judgment })).getByRole('radio', { name });
 
 describe('OQC 검사 LOT 스캔 판정', () => {
+  it('제품 창고 재고가 없어도 입고 전 수량이 있으면 함께 보이고 판정할 수 있다', async () => {
+    const user = userEvent.setup();
+    renderScreen({ lookups: [{ ...LOOKUP, stocks: [], receivableQty: 40 }] });
+
+    await scan(user);
+    expect(await screen.findByText(t.lot.receivable)).toBeInTheDocument();
+    expect(screen.getByText(t.lot.qtyLine('40', 'EA'))).toBeInTheDocument();
+    expect(screen.getByText(t.lot.noStock)).toBeInTheDocument();
+    expect(screen.queryByText(t.blocked.NO_STOCK.title)).not.toBeInTheDocument();
+  });
+
   it('스캔한 LOT 을 항목 OK 로 합격 판정해 사번 · 멱등 키와 함께 저장하고 스캔 칸을 비운다', async () => {
     const user = userEvent.setup();
     const { writes } = renderScreen({ withItems: true });
@@ -224,6 +236,7 @@ describe('OQC 검사 LOT 스캔 판정', () => {
     await scan(user);
     expect(await screen.findByText(`${LOOKUP.itemName} (${LOOKUP.itemCode})`)).toBeInTheDocument();
     expect(screen.getByText(t.lot.stockLine('MFG WH', '100', 'EA'))).toBeInTheDocument();
+    expect(screen.queryByText(t.lot.receivable)).not.toBeInTheDocument();
     expect(submitButton()).toBeDisabled();
     expect(screen.getByText(t.bar.items(1))).toBeInTheDocument();
 
