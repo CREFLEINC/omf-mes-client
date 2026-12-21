@@ -26,6 +26,7 @@ export const productReceipt = {
       voided: (lotNo: string) => `폐번된 LOT입니다 (${lotNo})`,
       noGood: (lotNo: string) => `양품 실적이 없는 LOT입니다 (${lotNo})`,
       stocked: (lotNo: string) => `이미 입고한 LOT입니다 (${lotNo})`,
+      nothingLeft: (lotNo: string) => `입고할 수량이 남지 않은 LOT입니다 (${lotNo})`,
     },
     semiFinishedHint: (lotNo: string, operationSeq: number | null) =>
       `${lotNo}${operationSeq === null ? '' : ` · 공정 ${String(operationSeq)}`} 반제품입니다. 다음 공정 POP에서 자재 투입해 주세요.`, // ui-check-ignore: C-13 승인 시안 2판 표기(016 screens/M-04-04)

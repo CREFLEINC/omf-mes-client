@@ -36,7 +36,7 @@ export const ReceiptSheet = ({
         <dt>{t.sheet.fields.lot}</dt>
         <dd data-full-lot={lotNo} className="sheet-facts__code receipt-sheet__lot">{lotNo}</dd>
         <dt>{t.sheet.fields.expectedGood}</dt>
-        <dd>{String(line.expectedQty)}</dd>
+        <dd>{String(line.goodQty)}</dd>
         {manufacturedAt === null ? null : (
           <>
             <dt>{t.sheet.fields.manufactured}</dt>

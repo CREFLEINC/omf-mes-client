@@ -60,6 +60,8 @@ const line = (overrides: Partial<DraftLine> = {}): DraftLine => ({
   itemId: 2101,
   lotId: 8201,
   uomId: 1001,
+  goodQty: 500,
+  receivableQty: null,
   expectedQty: 500,
   qty: '500',
   ...overrides,
@@ -472,9 +474,41 @@ describe('생산 LOT 라벨 입고 (omf-all-around#293)', () => {
       itemId: 2101,
       lotId: 8201,
       uomId: 1001,
+      goodQty: 480,
+      receivableQty: null,
       expectedQty: 480,
       qty: '480',
     });
+  });
+
+  it('서버가 입고 가능 수량을 주면 그 양으로 채운다', () => {
+    const partly = { ...lot, progress: { ...lot.progress, receivableQty: 5, receivedQty: 475 } };
+
+    expect(lotLineOf(partly)).toEqual(
+      expect.objectContaining({ goodQty: 480, receivableQty: 5, expectedQty: 5, qty: '5' }),
+    );
+    expect(lotRefusalOf(partly)).toBeNull();
+  });
+
+  it('입고 가능 수량이 0 이면 이미 입고한 LOT 으로 거절한다', () => {
+    const done = { ...lot, progress: { ...lot.progress, receivableQty: 0, receivedQty: 480 } };
+
+    expect(lotRefusalOf(done)).toBe('stocked');
+  });
+
+  it('입고를 다 하지 않았는데 입고 가능 수량이 0 이면 남은 수량이 없다고 거절한다', () => {
+    const drained = { ...lot, progress: { ...lot.progress, receivableQty: 0, receivedQty: 100 } };
+
+    expect(lotRefusalOf(drained)).toBe('nothingLeft');
+  });
+
+  it('양품이 없으면 입고 가능 수량보다 먼저 실적 없음으로 거절한다', () => {
+    const empty = {
+      ...lot,
+      progress: { ...lot.progress, goodQty: 0, receivableQty: 0, receivedQty: 0 },
+    };
+
+    expect(lotRefusalOf(empty)).toBe('noGood');
   });
 
   it('LOT 줄은 이어 붙이고 같은 LOT 은 한 번만', () => {
