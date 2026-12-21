@@ -30,7 +30,7 @@ import type {
 import { MATERIAL_ITEM_TYPES } from './items-dialog';
 import { useCreateRequest } from './mutations';
 import {
-  sourceOptions,
+  materialSourceOptions,
   stockOf,
   useDetail,
   useManagedItems,
@@ -164,10 +164,7 @@ export const RequestForm = ({
       : warehouseRows;
   }, [productionWarehouses, warehouse, plantManaged.data, warehouseRows]);
   const uoms = useUomOptions();
-  const sources = useMemo(
-    () => sourceOptions(warehouses.data ?? [], warehouse),
-    [warehouses.data, warehouse],
-  );
+  const sources = useMemo(() => materialSourceOptions(warehouses.data ?? []), [warehouses.data]);
 
   const create = useCreateRequest((result) => {
     setCreated(result);

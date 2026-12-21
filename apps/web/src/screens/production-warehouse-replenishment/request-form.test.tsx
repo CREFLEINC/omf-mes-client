@@ -57,28 +57,21 @@ const pickSource = async (user: User, row: number, label: string) => {
 };
 
 describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)', () => {
-  it('US1-2 관리 품목을 고르면 출고 창고가 관리 품목 값으로 채워지고, 관리 품목에는 보조 글을 두지 않는다(#472)', async () => {
+  it('US1-2 관리 품목을 고르면 출고 창고가 관리 품목 값으로 채워지고, 출고 창고는 불량이 아닌 자재 창고만 코드로 보인다(#472)', async () => {
     const { user } = setupScreen({ route: NEW });
 
     await pickItem(user, 1, 'SYN-IT-1 · 합성 동선');
 
     const row = await rowOf(0);
     await waitFor(() =>
-      expect(row.getByRole('combobox', { name: tr.sourceLabel(1) })).toHaveTextContent(
-        'SYN-MW-1 합성 자재창고 1',
-      ),
+      expect(row.getByRole('combobox', { name: tr.sourceLabel(1) })).toHaveTextContent('SYN-MW-1'),
     );
-    expect(row.getByRole('combobox', { name: tr.sourceLabel(1) })).toHaveTextContent(
-      'SYN-MW-1 합성 자재창고 1',
-    );
+    expect(row.getByRole('combobox', { name: tr.sourceLabel(1) })).toHaveTextContent('SYN-MW-1');
     await user.click(row.getByRole('combobox', { name: tr.sourceLabel(1) }));
-    expect(
-      await screen.findByRole('option', { name: 'SYN-MW-2 합성 자재창고 2' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('option', { name: 'SYN-PW-A 합성 생산창고 A' }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'SYN-NG 합성 불량창고' })).not.toBeInTheDocument();
+    expect(await screen.findByRole('option', { name: 'SYN-MW-2' })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'SYN-PW-A' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'SYN-PW-B' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'SYN-NG' })).not.toBeInTheDocument();
   });
 
   it('관리 품목이 아닌 자재도 품목 칸에서 고를 수 있다', async () => {
@@ -186,9 +179,7 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
     expect(form().getByRole('combobox', { name: tr.productionWarehouse })).toHaveTextContent(
       'SYN-PW-B 합성 생산창고 B',
     );
-    expect(screen.getByRole('combobox', { name: tr.sourceLabel(1) })).toHaveTextContent(
-      'SYN-MW-2 합성 자재창고 2',
-    );
+    expect(screen.getByRole('combobox', { name: tr.sourceLabel(1) })).toHaveTextContent('SYN-MW-2');
   });
 
   it('#474 생산 창고를 고른 뒤에는 창고 고르기 창이 뜨지 않고 그 창고의 출고 창고를 채운다', async () => {
@@ -242,7 +233,7 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
     const { user, gets } = setupScreen({ route: NEW, managed: [...MANAGED, TAPE_A] });
 
     await pickItem(user, 1, 'SYN-IT-3 · 합성 테이프');
-    await pickSource(user, 1, 'SYN-MW-1 합성 자재창고 1');
+    await pickSource(user, 1, 'SYN-MW-1');
     const row = await rowOf(0);
     await user.type(row.getByRole('textbox', { name: tr.qtyLabel(1) }), '5');
     await waitFor(() => expect(row.getAllByRole('cell')[6]).toHaveTextContent('0'));
@@ -275,7 +266,7 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
     const { user } = setupScreen({ route: NEW, managed: [...MANAGED, TAPE_A] });
 
     await pickItem(user, 1, 'SYN-IT-3 · 합성 테이프');
-    await pickSource(user, 1, 'SYN-MW-2 합성 자재창고 2');
+    await pickSource(user, 1, 'SYN-MW-2');
     const row = await rowOf(0);
     await user.type(row.getByRole('textbox', { name: tr.qtyLabel(1) }), '20');
 
@@ -297,9 +288,7 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
 
     const row = await rowOf(0);
     expect(await row.findByRole('textbox', { name: tr.qtyLabel(1) })).toHaveValue('880');
-    expect(row.getByRole('combobox', { name: tr.sourceLabel(1) })).toHaveTextContent(
-      'SYN-MW-2 합성 자재창고 2',
-    );
+    expect(row.getByRole('combobox', { name: tr.sourceLabel(1) })).toHaveTextContent('SYN-MW-2');
     expect((await table()).getAllByRole('rowgroup')).toHaveLength(2);
   });
 
@@ -332,7 +321,7 @@ describe('W-02-12 생산 창고 보충 — 보충 요청 작성(오른쪽 칸)',
     await user.type((await rowOf(0)).getByRole('textbox', { name: tr.qtyLabel(1) }), '300');
     await user.click(screen.getByRole('button', { name: tr.addLine }));
     await pickItem(user, 2, 'SYN-IT-3 · 합성 테이프');
-    await pickSource(user, 2, 'SYN-MW-2 합성 자재창고 2');
+    await pickSource(user, 2, 'SYN-MW-2');
     await user.type((await rowOf(1)).getByRole('textbox', { name: tr.qtyLabel(2) }), '20');
     await user.click(form().getByRole('button', { name: tr.submit }));
 
