@@ -18,7 +18,9 @@ import {
   PuScreen,
   PuSection,
   applyKeypadKey,
+  puPadInputProps,
   type PuChipTone,
+  type PuKey,
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import {
@@ -127,6 +129,16 @@ export const TransferTo = ({
     </PuActionBar>
   );
 
+  const pressQtyKey = (key: PuKey): void => {
+    setTyped((text) =>
+      applyKeypadKey(text ?? (key === 'back' ? qtyText : ''), key, { decimal: true }),
+    );
+    setError(null);
+  };
+  const clearQty = (): void => {
+    setTyped('');
+  };
+
   return (
     <>
       <PopWorkerMissingBanner workerNo={workerNo} />
@@ -183,8 +195,11 @@ export const TransferTo = ({
                     numeric
                     target
                     need={qtyText === ''}
-                    inputMode="none"
-                    readOnly
+                    {...puPadInputProps({
+                      onKey: pressQtyKey,
+                      onClearAll: clearQty,
+                      disabled: create.isPending,
+                    })}
                   />
                   <span className="pu-unit">{lot.uomCode}</span>
                 </div>
@@ -206,15 +221,8 @@ export const TransferTo = ({
                 showTarget={false}
                 decimal
                 disabled={create.isPending}
-                onKey={(key) => {
-                  setTyped((text) =>
-                    applyKeypadKey(text ?? (key === 'back' ? qtyText : ''), key, { decimal: true }),
-                  );
-                  setError(null);
-                }}
-                onClearAll={() => {
-                  setTyped('');
-                }}
+                onKey={pressQtyKey}
+                onClearAll={clearQty}
               />
             </div>
           </PuSection>

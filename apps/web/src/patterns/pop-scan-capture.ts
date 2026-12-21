@@ -1,3 +1,5 @@
+import { PU_PAD_INPUT_ATTR, puKeyOf } from './pop-uniform/field';
+
 export const POP_SCAN_ATTR = 'data-pop-scan';
 
 const NON_TEXT_INPUT = new Set([
@@ -12,7 +14,10 @@ const NON_TEXT_INPUT = new Set([
   'submit',
 ]);
 
-const isTyping = (active: Element | null): boolean => {
+const isTyping = (active: Element | null, event: KeyboardEvent): boolean => {
+  if (active instanceof HTMLElement && active.hasAttribute(PU_PAD_INPUT_ATTR)) {
+    return puKeyOf(event) !== null;
+  }
   if (active instanceof HTMLInputElement) {
     return !active.readOnly && !active.disabled && !NON_TEXT_INPUT.has(active.type);
   }
@@ -43,7 +48,7 @@ export const installPopScanCapture = (doc: Document = document): (() => void) =>
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (!startsText(event) || isTyping(doc.activeElement)) return;
+    if (!startsText(event) || isTyping(doc.activeElement, event)) return;
     findScanInput(doc, true)?.focus({ preventScroll: true });
   };
 

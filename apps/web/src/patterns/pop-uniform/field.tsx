@@ -8,6 +8,7 @@ import {
   type CSSProperties,
   type MutableRefObject,
   type InputHTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
   type Ref,
   type TextareaHTMLAttributes,
@@ -441,6 +442,52 @@ export const applyKeypadKey = (
   }
   return value === '0' ? key : value + key;
 };
+
+export const PU_PAD_INPUT_ATTR = 'data-pop-pad';
+
+interface PuKeyEventLike {
+  key: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+}
+
+export const puKeyOf = (event: PuKeyEventLike): PuKey | null => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return null;
+  if (/^[0-9]$/.test(event.key)) return event.key as PuKey;
+  if (event.key === '.' || event.key === 'Decimal') return '.';
+  if (event.key === 'Backspace') return 'back';
+  return null;
+};
+
+export const puPadInputProps = ({
+  onKey,
+  onClearAll,
+  disabled = false,
+}: {
+  onKey: (key: PuKey) => void;
+  onClearAll?: () => void;
+  disabled?: boolean;
+}) => ({
+  inputMode: 'none' as const,
+  [PU_PAD_INPUT_ATTR]: '',
+  onChange: () => undefined,
+  onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const key = puKeyOf(event);
+    if (key !== null) {
+      event.preventDefault();
+      if (!disabled) onKey(key);
+      return;
+    }
+    if (event.key === 'Delete') {
+      event.preventDefault();
+      if (!disabled) onClearAll?.();
+      return;
+    }
+    if (event.key.length === 1) event.preventDefault();
+  },
+});
 
 const KEYS: readonly PuKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'];
 const PAD_KEYS: readonly PuKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0'];

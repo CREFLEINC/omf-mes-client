@@ -14,7 +14,9 @@ import {
   PuScreen,
   PuSection,
   applyKeypadKey,
+  puPadInputProps,
   puToast,
+  type PuKey,
 } from '../../../patterns/pop-uniform';
 import { toApiError } from '../../../patterns/request';
 import { serverReasonOf } from '../../../patterns/server-reason';
@@ -153,6 +155,13 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
   const totalUom = live[0]?.uomCode ?? '';
   const total = live.reduce((sum, row) => sum + row.purgeQty, 0);
 
+  const pressQtyKey = (key: PuKey): void => {
+    setQtyText((prev) => applyKeypadKey(prev, key, { maxDecimals: MAX_DECIMALS }));
+  };
+  const clearQty = (): void => {
+    setQtyText('');
+  };
+
   return (
     <PuScreen
       className="purge-u"
@@ -238,8 +247,11 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
                 <input
                   id={qtyId}
                   className="pu-input num is-target purge-qty__input"
-                  inputMode="none"
-                  readOnly
+                  {...puPadInputProps({
+                    onKey: pressQtyKey,
+                    onClearAll: clearQty,
+                    disabled: lot === null,
+                  })}
                   value={qtyText}
                   placeholder="0"
                   aria-invalid={isOver || undefined}
@@ -323,12 +335,8 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
           <PuKeypad
             targetLabel={t.keypadTarget}
             disabled={lot === null}
-            onKey={(key) => {
-              setQtyText((prev) => applyKeypadKey(prev, key, { maxDecimals: MAX_DECIMALS }));
-            }}
-            onClearAll={() => {
-              setQtyText('');
-            }}
+            onKey={pressQtyKey}
+            onClearAll={clearQty}
           />
         </PuSection>
       </PuCols>

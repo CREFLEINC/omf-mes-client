@@ -8,6 +8,8 @@ import {
   PuKeypad,
   PuNote,
   applyKeypadKey,
+  puPadInputProps,
+  type PuKey,
 } from '../../patterns/pop-uniform';
 import { lotTailOf, type LeftoverLot } from './leftover';
 import { parseReturnQty } from './lines';
@@ -98,6 +100,14 @@ export const ScrapDialog = ({
     }
   };
 
+  const pressQtyKey = (key: PuKey): void => {
+    setQtyText((text) => applyKeypadKey(text, key, { decimal: true }));
+    setError(null);
+  };
+  const clearQty = (): void => {
+    setQtyText('');
+  };
+
   return (
     <PuDialog
       title={s.title}
@@ -115,13 +125,8 @@ export const ScrapDialog = ({
             targetLabel={s.qty}
             decimal
             disabled={busy}
-            onKey={(key) => {
-              setQtyText((text) => applyKeypadKey(text, key, { decimal: true }));
-              setError(null);
-            }}
-            onClearAll={() => {
-              setQtyText('');
-            }}
+            onKey={pressQtyKey}
+            onClearAll={clearQty}
           />
         </div>
       }
@@ -196,8 +201,7 @@ export const ScrapDialog = ({
             numeric
             target
             need={qtyText === ''}
-            inputMode="none"
-            readOnly
+            {...puPadInputProps({ onKey: pressQtyKey, onClearAll: clearQty })}
             disabled={busy}
           />
           <span className="pu-unit">{lot.uomCode}</span>

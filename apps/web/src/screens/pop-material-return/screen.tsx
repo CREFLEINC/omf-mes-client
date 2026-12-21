@@ -23,6 +23,8 @@ import {
   PuScanField,
   PuScreen,
   PuSection,
+  puPadInputProps,
+  type PuKey,
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import { toApiError } from '../../patterns/request';
@@ -293,6 +295,20 @@ const ReturnWork = () => {
   };
 
   const decimal = current === null ? true : !isCountUom(current.uomCode);
+  const pressQtyKey = (key: PuKey): void => {
+    if (current === null) return;
+    changeQty(
+      typeQtyKey(current.qtyText, key, {
+        decimal,
+        fresh: current.lotId === freshLotId,
+      }),
+    );
+    setFreshLotId(null);
+  };
+  const clearQty = (): void => {
+    changeQty('');
+    setFreshLotId(null);
+  };
 
   const actionBar = (
     <PuActionBar
@@ -403,8 +419,11 @@ const ReturnWork = () => {
                       numeric
                       target
                       need={current.qtyText === ''}
-                      inputMode="none"
-                      readOnly
+                      {...puPadInputProps({
+                        onKey: pressQtyKey,
+                        onClearAll: clearQty,
+                        disabled: isBusy,
+                      })}
                     />
                     <span className="pu-unit">{current.uomCode}</span>
                   </div>
@@ -431,20 +450,8 @@ const ReturnWork = () => {
                 showTarget={false}
                 decimal={decimal}
                 disabled={isBusy}
-                onKey={(key) => {
-                  if (current === null) return;
-                  changeQty(
-                    typeQtyKey(current.qtyText, key, {
-                      decimal,
-                      fresh: current.lotId === freshLotId,
-                    }),
-                  );
-                  setFreshLotId(null);
-                }}
-                onClearAll={() => {
-                  changeQty('');
-                  setFreshLotId(null);
-                }}
+                onKey={pressQtyKey}
+                onClearAll={clearQty}
               />
             </div>
           </PuSection>

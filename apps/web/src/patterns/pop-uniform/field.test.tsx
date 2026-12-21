@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { PuScanField } from './field';
+import { PuInput, PuScanField, applyKeypadKey, puPadInputProps } from './field';
 import { PuSearchBox } from './search-box';
 
 const t = messages.popUniform;
@@ -195,5 +195,53 @@ describe('PuScanField 이어서 스캔', () => {
     await user.type(input, '-07{Enter}');
 
     expect(onSubmit.mock.calls).toEqual([[FIRST], [`${FIRST}-07`]]);
+  });
+});
+
+describe('패드 수량 칸 키보드 입력', () => {
+  const PadQty = ({ disabled = false }: { disabled?: boolean }) => {
+    const [text, setText] = useState('');
+    return (
+      <PuInput
+        aria-label="수량"
+        value={text}
+        {...puPadInputProps({
+          onKey: (key) => {
+            setText((prev) => applyKeypadKey(prev, key, { decimal: false }));
+          },
+          onClearAll: () => {
+            setText('');
+          },
+          disabled,
+        })}
+      />
+    );
+  };
+
+  it('숫자 · 지움 키는 패드와 같은 규칙으로 들어가고 글자는 들어가지 않는다', async () => {
+    const user = userEvent.setup();
+    render(<PadQty />);
+    const input = screen.getByRole('textbox', { name: '수량' });
+
+    await user.click(input);
+    await user.keyboard('1a2.3');
+    expect(input).toHaveValue('123');
+
+    await user.keyboard('{Backspace}');
+    expect(input).toHaveValue('12');
+
+    await user.keyboard('{Delete}');
+    expect(input).toHaveValue('');
+    expect(input).toHaveAttribute('inputmode', 'none');
+  });
+
+  it('패드가 잠겨 있으면 키보드도 받지 않는다', async () => {
+    const user = userEvent.setup();
+    render(<PadQty disabled />);
+    const input = screen.getByRole('textbox', { name: '수량' });
+
+    await user.click(input);
+    await user.keyboard('5');
+    expect(input).toHaveValue('');
   });
 });

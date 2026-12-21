@@ -23,6 +23,8 @@ import {
   PuScreen,
   PuSection,
   applyKeypadKey,
+  puPadInputProps,
+  type PuKey,
 } from '../../patterns/pop-uniform';
 import { PuSearchBox } from '../../patterns/pop-uniform/search-box';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
@@ -453,6 +455,13 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
       />
     );
 
+  const pressQtyKey = (key: PuKey): void => {
+    setQtyText((text) => applyKeypadKey(text, key, { decimal: true }));
+  };
+  const clearQty = (): void => {
+    setQtyText('');
+  };
+
   return (
     <>
       <PopWorkerMissingBanner workerNo={workerNo} />
@@ -644,8 +653,11 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                       numeric
                       target
                       need={qtyText === ''}
-                      inputMode="none"
-                      readOnly
+                      {...puPadInputProps({
+                        onKey: pressQtyKey,
+                        onClearAll: clearQty,
+                        disabled: isBusy || finalized,
+                      })}
                     />
                     <span className="pu-unit">{current.uomCode ?? ''}</span>
                   </div>
@@ -674,12 +686,8 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                 showTarget={false}
                 decimal
                 disabled={current === null || isBusy || finalized}
-                onKey={(key) => {
-                  setQtyText((text) => applyKeypadKey(text, key, { decimal: true }));
-                }}
-                onClearAll={() => {
-                  setQtyText('');
-                }}
+                onKey={pressQtyKey}
+                onClearAll={clearQty}
               />
             </div>
           </PuSection>
