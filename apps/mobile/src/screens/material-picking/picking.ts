@@ -9,14 +9,11 @@ export type PickingOrder = components['schemas']['PickingOrder'];
 export type PickingLine = components['schemas']['PickingLine'];
 export type PickingLinePick = components['schemas']['PickingLinePick'];
 export type GoodsIssueCreate = components['schemas']['GoodsIssueCreate'];
-export type MaterialIssueRequest = components['schemas']['MaterialIssueRequest'];
 export type GoodsIssueLineUpsert = components['schemas']['GoodsIssueLineUpsert'];
 
 export const SOURCE_DOCUMENT_TYPE = 'PICKING_ORDER';
 
 export const ISSUE_TYPE = 'ISSUE_TYPE';
-
-export const PICKING_TYPE = 'PICKING_TYPE';
 
 export const PRODUCTION_ISSUE_TYPE = 'PRODUCTION';
 

@@ -9,9 +9,10 @@ import { Button } from '../../patterns/button';
 import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useBackStep } from '../../patterns/back-step';
-import { LOT_HOLD_REASON, displayNameOf, useCodeValues } from '../../patterns/code-values';
+import { LOT_HOLD_REASON, useCodeValues } from '../../patterns/code-values';
 import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
+import { locationShownName } from '../../patterns/location-label';
 import { useLocation } from '../../patterns/locations';
 import { lifecycleNoticeOf, useScannedLot } from '../../patterns/lots';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
@@ -30,7 +31,6 @@ import { useOutbox } from '../../patterns/outbox';
 import { referenceLabel } from '../../patterns/reference';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { ScanZone } from '../../patterns/scan-zone';
-import { toApiError } from '../../patterns/request';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession } from '../../patterns/worker-session';
@@ -44,12 +44,10 @@ import {
   goodsIssueNoOf,
   splitLinesOf,
 } from './issued-record';
-import { useWarehouseFacts } from '../putaway/queries';
 import { useLinePackages } from './line-packages';
 import { PickingOrderList } from './order-list';
 import {
   ISSUE_TYPE,
-  PICKING_TYPE,
   canConfirmIssue,
   defaultIssueTypeOf,
   isOpenOrder,
@@ -77,14 +75,7 @@ import {
   type GoodsIssueLineUpsert,
   type PickingLine,
 } from './picking';
-import {
-  MATERIAL_ISSUE_REQUEST,
-  pickingKeys,
-  usePickingOrders,
-  useIssueRequest,
-  usePickingOrder,
-  useLotStock,
-} from './queries';
+import { pickingKeys, usePickingOrders, usePickingOrder, useLotStock } from './queries';
 import './screen.css';
 
 const t = messages.materialPicking;
@@ -164,7 +155,6 @@ export const MaterialPickingScreen = () => {
   const orders = usePickingOrders();
   const detail = usePickingOrder(orderId);
   const issueTypes = useCodeValues(ISSUE_TYPE);
-  const pickingTypes = useCodeValues(PICKING_TYPE);
   const holdReasons = useCodeValues(LOT_HOLD_REASON);
 
   const heldReasonTextOf = (code: string): string => {
@@ -183,14 +173,12 @@ export const MaterialPickingScreen = () => {
 
   const order = detail.data?.order ?? null;
   const lines = detail.data?.lines ?? [];
-  const request = useIssueRequest(
-    order !== null && order.sourceDocumentTypeCode === MATERIAL_ISSUE_REQUEST
-      ? order.sourceDocumentId
-      : null,
-  );
-  const destination = useLocation(request.data?.destinationLocationId ?? null);
-  const warehouseFacts = useWarehouseFacts();
   const line = lines.find((each) => each.pickingLineId === lineId) ?? null;
+  const lineLocation = useLocation(line?.locationId ?? null);
+  const lineLocationName =
+    line === null || lineLocation.data?.locationId !== line.locationId
+      ? ''
+      : locationShownName(lineLocation.data);
   const scannedLot = useScannedLot(scanned, { alwaysFresh: true, unique: true });
   const foundLot = scannedLot.data ?? null;
   const lifecycleNotice = lifecycleNoticeOf(foundLot);
@@ -964,7 +952,14 @@ export const MaterialPickingScreen = () => {
           <p className="pick-card__head">
             <strong>{line.itemCode ?? lineItemLabel(line)}</strong>
             {alternative || line.locationCode === undefined ? null : (
-              <span>{line.locationCode}</span>
+              <span className="pick-card__place">
+                {lineLocationName === '' ? null : (
+                  <span className="pick-card__place-name">{lineLocationName}</span>
+                )}
+                <span className="pick-card__place-code">
+                  {lineLocationName === '' ? line.locationCode : `(${line.locationCode})`}
+                </span>
+              </span>
             )}
           </p>
           {cardFacts.length === 0 ? null : (
@@ -1096,53 +1091,6 @@ export const MaterialPickingScreen = () => {
         </section>
       )}
 
-      <section className="pick-order" aria-label={t.orders.legend}>
-        <div className="pick-order__main">
-          <strong className="pick-order__no">{detail.data?.order.pickingOrderNo ?? ''}</strong>
-          <span className="pick-order__fact">
-            {t.orders.type(
-              displayNameOf(pickingTypes.data ?? [], detail.data?.order.pickingTypeCode ?? ''),
-            )}
-          </span>
-          {destination.isPending && request.data?.destinationLocationId != null ? (
-            <span className="pick-order__fact" role="status">
-              {t.orders.destinationLoading}
-            </span>
-          ) : null}
-          {request.data?.destinationLocationId === null ? (
-            <span className="pick-order__fact">{t.orders.directIssue}</span>
-          ) : null}
-          {destination.data === undefined ? null : (
-            <span className="pick-order__fact">
-              {t.orders.destination(
-                warehouseFacts(destination.data.warehouseId)?.code ?? destination.data.locationCode,
-              )}
-            </span>
-          )}
-        </div>
-        <IconButton
-          icon="list"
-          size="lg"
-          aria-label={t.orders.change}
-          onClick={() => {
-            setOrderId(null);
-            setLineId(null);
-          }}
-        />
-      </section>
-      {request.isError || destination.isError ? (
-        <p className="picking-out__note">
-          {failureText(
-            [request.error, destination.error].find(
-              (error) => error !== null && toApiError(error).kind === 'network',
-            ) ??
-              request.error ??
-              destination.error,
-            t.orders.destinationOffline,
-            { other: t.orders.destinationUnknown },
-          )}
-        </p>
-      ) : null}
       {order !== null && !isOpenOrder(order) ? (
         <AlertBanner variant="error" title={t.orders.closed} />
       ) : null}
