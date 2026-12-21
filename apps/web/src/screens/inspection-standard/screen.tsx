@@ -86,6 +86,7 @@ import { PlanFilterBar } from './plan-filter-bar';
 import type { TemplateBasics } from '../inspection-sheet-template/basic-dialog';
 import { SheetBasicsFields } from './sheet-basics-fields';
 import { SHEET_TYPE, useSheetForPqc } from './type-options';
+import { showsAutoRequestColumn, useAutoRequestCells } from './oqc-auto-request';
 import { PlanListPane } from './plan-list-pane';
 import {
   emptyPlanFormValues,
@@ -1189,6 +1190,8 @@ export const InspectionStandardScreen = () => {
 
   const itemIds = [...plans.map((plan) => plan.itemId), planDetail.data?.inspectionPlan.itemId];
   const itemPartsOf = useItemNameParts(itemIds);
+  const autoRequestPlantId = plant.plantId === '' ? null : Number(plant.plantId);
+  const autoRequestOf = useAutoRequestCells(autoRequestPlantId, itemPartsOf);
   const routingDisabledReason = activeItemId === null ? t.actionReasons.routingNeedsItem : null;
 
   const optionsFor = (lookup: LookupResult, selected: string) =>
@@ -2243,6 +2246,11 @@ export const InspectionStandardScreen = () => {
           }
           itemPartsOf={itemPartsOf}
           versionStatusOf={latestVersionStatusOf}
+          autoRequestOf={
+            autoRequestPlantId !== null && showsAutoRequestColumn(filters.inspectionTypeCode)
+              ? autoRequestOf
+              : null
+          }
           plans={plans}
           isLoading={planList.isPending}
           appliedFilters={filters}

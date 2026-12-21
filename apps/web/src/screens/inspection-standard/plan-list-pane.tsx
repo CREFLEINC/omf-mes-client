@@ -8,6 +8,7 @@ import { ListTable } from '../../patterns/list-table';
 
 import { DEFAULT_PLAN_FILTERS, inspectionTypeLabel } from './code-options';
 import { hasAnyFilter } from './filters';
+import { AutoRequestHeader } from './oqc-auto-request';
 import { resolveVersionStatus } from './plan-version-status';
 import { PageNav, type PageNavMeta, type PageSize } from '../../patterns/page-nav';
 import type { PageView } from './pagination';
@@ -32,6 +33,7 @@ export interface PlanListPaneProps {
   loadError: ReactNode;
   itemPartsOf: (itemId: number | null | undefined) => ItemNameParts | null;
   versionStatusOf?: (inspectionPlanId: number) => string | null | undefined;
+  autoRequestOf?: ((row: InspectionPlan) => ReactNode) | null;
 }
 
 export const PlanListPane = ({
@@ -48,6 +50,7 @@ export const PlanListPane = ({
   loadError,
   itemPartsOf,
   versionStatusOf,
+  autoRequestOf,
   head,
 }: PlanListPaneProps) => {
   const columns: Column<InspectionPlan>[] = [
@@ -113,6 +116,17 @@ export const PlanListPane = ({
         </Chip>
       ),
     },
+    ...(autoRequestOf === undefined || autoRequestOf === null
+      ? []
+      : [
+          {
+            key: 'oqcAutoRequest',
+            align: 'center' as const,
+            header: <AutoRequestHeader />,
+            width: '120px',
+            render: autoRequestOf,
+          },
+        ]),
   ];
 
   const emptySlot = ((): ReactNode => {

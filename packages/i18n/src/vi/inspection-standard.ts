@@ -282,6 +282,14 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     drawingRejectedFile: (name: string): string => `Không thể thêm tệp ${name}.`,
     notSet: 'Chưa thiết lập',
   },
+  autoRequest: {
+    column: 'Tự động yêu cầu',
+    info: 'Mặt hàng đã bật sẽ tự động tạo yêu cầu OQC khi LOT sản xuất hoàn thành. Chỉ tạo khi có đúng một phiên bản đã xác nhận còn hiệu lực hôm nay và không bỏ qua mặc định. Yêu cầu đã tạo không thay đổi.',
+    defaultSkip: 'Bỏ qua mặc định',
+    checkLabel: (item: string): string => `Tự động yêu cầu OQC cho ${item}`,
+    turnedOn: (item: string): string => `Đã bật tự động yêu cầu OQC cho ${item}.`,
+    turnedOff: (item: string): string => `Đã tắt tự động yêu cầu OQC cho ${item}.`,
+  },
   listColumns: {
     versionStatus: 'Trạng thái',
     item: 'Mặt hàng',
