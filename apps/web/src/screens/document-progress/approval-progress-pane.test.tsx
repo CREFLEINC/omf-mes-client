@@ -132,10 +132,13 @@ describe('ApprovalProgressPane — 단계 그림 · C4-5', () => {
     }
   });
 
-  it('결재 결과 코드가 그대로 보인다', () => {
+  it('결재 결과를 코드 대신 이름으로 보여 준다', () => {
     renderPane();
 
-    expect(screen.getByText('APPROVED')).toBeInTheDocument();
+    expect(
+      screen.getByText(messages.approvalInbox.requestStatusNames.APPROVED ?? ''),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('APPROVED')).not.toBeInTheDocument();
   });
 
   it('결재 전 단계가 무엇을 기다리는지 글자로 말한다', () => {
@@ -176,6 +179,23 @@ describe('ApprovalProgressPane — 요청 정보와 사유 전문', () => {
 
     expect(pane.textContent).toContain('수량 오기입으로 취소합니다');
     expect(pane.textContent).toContain('실사 차이표 대조 완료');
+  });
+
+  it('승인 유형과 상태를 코드 대신 이름으로 보여 준다', () => {
+    renderPane({
+      state: readyState({ approvalTypeCode: 'GOODS_ISSUE_CANCEL', statusCode: 'PENDING' }),
+    });
+
+    expect(screen.getByText('출고 취소')).toBeInTheDocument();
+    expect(screen.getByText('결재 대기')).toBeInTheDocument();
+    expect(screen.queryByText('GOODS_ISSUE_CANCEL')).not.toBeInTheDocument();
+    expect(screen.queryByText('PENDING')).not.toBeInTheDocument();
+  });
+
+  it('이름을 모르는 상태 코드는 그대로 보여 준다', () => {
+    renderPane();
+
+    expect(screen.getByText('SYN_APPROVAL_IN_PROGRESS')).toBeInTheDocument();
   });
 
   it('위치가 서버가 준 두 수로 보인다', () => {

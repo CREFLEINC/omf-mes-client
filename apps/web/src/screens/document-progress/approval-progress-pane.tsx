@@ -32,9 +32,17 @@ export interface ApprovalProgressPaneProps {
   onRetry: () => void;
 }
 
+const approvalTypeLabelOf = (code: string): string =>
+  messages.approvalInbox.approvalTypeNames[code] ?? code;
+
+const approvalStatusLabelOf = (code: string): string =>
+  messages.approvalInbox.requestStatusNames[code] ?? code;
+
 const describeStep = (step: StepProgressView): ReactNode => (
   <>
-    <span className="field-note">{step.decisionCode ?? step.waitingText}</span>
+    <span className="field-note">
+      {step.decisionCode === null ? step.waitingText : approvalStatusLabelOf(step.decisionCode)}
+    </span>
     {step.decisionAtText !== null && <span className="field-note">{step.decisionAtText}</span>}
     {step.decisionComment !== null && <span className="field-note">{step.decisionComment}</span>}
   </>
@@ -129,8 +137,16 @@ const ReadyProgress = ({ view }: ReadyProgressProps) => {
         label={t.approval.label}
         cells={[
           { key: 'requestNo', label: t.approval.requestNo, value: view.requestNo },
-          { key: 'approvalType', label: t.approval.approvalType, value: view.approvalTypeCode },
-          { key: 'status', label: t.approval.status, value: view.statusCode },
+          {
+            key: 'approvalType',
+            label: t.approval.approvalType,
+            value: approvalTypeLabelOf(view.approvalTypeCode),
+          },
+          {
+            key: 'status',
+            label: t.approval.status,
+            value: approvalStatusLabelOf(view.statusCode),
+          },
           { key: 'requester', label: t.approval.requester, value: view.requesterLabel },
           { key: 'requestedAt', label: t.approval.requestedAt, value: view.requestedAtText },
         ]}

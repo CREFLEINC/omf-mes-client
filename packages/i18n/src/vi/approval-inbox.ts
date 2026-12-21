@@ -59,6 +59,7 @@ export const approvalInbox: Translated<typeof ko.approvalInbox> = {
     position: (current: number, total: number): string =>
       `Bước ${String(current)} / ${String(total)}`,
     finished: (total: number): string => `Đã kết thúc phê duyệt · tổng ${String(total)} bước`,
+    withdrawn: (total: number): string => `Đã rút lại (tổng ${String(total)} bước)`,
     myTurn: 'Đang đến lượt bạn phê duyệt yêu cầu này',
     notMyTurn: 'Hiện chưa đến lượt bạn phê duyệt yêu cầu này',
     waitingCurrent: 'Đây là bước đang chờ phê duyệt',
