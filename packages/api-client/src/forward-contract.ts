@@ -1493,6 +1493,149 @@ export interface ProductionOrderImportPaths {
   };
 }
 
+export type AttachmentUpload =
+  paths['/app/attachments']['post']['requestBody']['content']['multipart/form-data'];
+
+export interface ItemProductionLine {
+  itemProductionLineId: number;
+  plantId: number;
+  itemId: number;
+  itemCode: string;
+  itemName: string;
+  productionLineId: number;
+  lineCode: string;
+  lineName: string;
+  nameVi: string | null;
+  isDefault: boolean;
+  priorityNo: number;
+  isActive: boolean;
+  remarks: string | null;
+  versionNo: number;
+}
+
+export interface ItemProductionLineList {
+  items: ItemProductionLine[];
+  page: components['schemas']['PageMeta'];
+}
+
+export interface ItemProductionLineCreate {
+  plantId: number;
+  itemId: number;
+  productionLineId: number;
+  isDefault?: boolean;
+  priorityNo?: number;
+  remarks?: string | null;
+}
+
+export interface ItemProductionLineUpdate {
+  productionLineId?: number;
+  isDefault?: boolean;
+  priorityNo?: number;
+  isActive?: boolean;
+  remarks?: string | null;
+}
+
+export interface ItemProductionLineImportLineInput {
+  lineCode?: string | null;
+  itemCode?: string | null;
+  isDefault?: boolean | null;
+  priorityNo?: number | null;
+  isActive?: boolean | null;
+  remarks?: string | null;
+}
+
+export interface ItemProductionLineImport {
+  plantId: number;
+  lines: ItemProductionLineImportLineInput[];
+}
+
+export interface ItemProductionLineImportLine {
+  index: number;
+  itemId: number | null;
+  itemName: string | null;
+  productionLineId: number | null;
+  action: 'CREATE' | 'UPDATE' | null;
+  itemProductionLineId: number | null;
+  errors: components['schemas']['ErrorItem'][];
+}
+
+export interface ItemProductionLineImportResult {
+  lineCount: number;
+  errorLineCount: number;
+  lines: ItemProductionLineImportLine[];
+}
+
+type ItemProductionLineErrors = {
+  400: Json<components['schemas']['ErrorResponse']>;
+  401: Json<components['schemas']['ErrorResponse']>;
+  403: Json<components['schemas']['ErrorResponse']>;
+};
+
+export interface ItemProductionLineQuery {
+  plantId?: number;
+  productionLineId?: number;
+  itemId?: number;
+  includeInactive?: boolean;
+  page?: number;
+  size?: number;
+}
+
+export interface ItemProductionLinePaths {
+  '/mdm/item-production-lines': Unused & {
+    parameters: NoParameters;
+    put?: never;
+    get: Op<
+      { query?: ItemProductionLineQuery; header?: never; path?: never; cookie?: never },
+      never,
+      { 200: Json<ItemProductionLineList>; 401: Json<components['schemas']['ErrorResponse']> }
+    >;
+    post: Op<
+      { query?: never; header: IdemHeader; path?: never; cookie?: never },
+      { content: { 'application/json': ItemProductionLineCreate } },
+      ItemProductionLineErrors & { 201: Json<ItemProductionLine> }
+    >;
+  };
+  '/mdm/item-production-lines/{itemProductionLineId}': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    post?: never;
+    put: Op<
+      {
+        query?: never;
+        header: LockHeader;
+        path: { itemProductionLineId: number };
+        cookie?: never;
+      },
+      { content: { 'application/json': ItemProductionLineUpdate } },
+      ItemProductionLineErrors & {
+        200: Json<ItemProductionLine>;
+        404: Json<components['schemas']['ErrorResponse']>;
+        409: Json<components['schemas']['ErrorResponse']>;
+      }
+    >;
+  };
+  '/mdm/item-production-line-imports:validate': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      NoParameters,
+      { content: { 'application/json': ItemProductionLineImport } },
+      ItemProductionLineErrors & { 200: Json<ItemProductionLineImportResult> }
+    >;
+  };
+  '/mdm/item-production-line-imports': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      { query?: never; header: IdemHeader; path?: never; cookie?: never },
+      { content: { 'application/json': ItemProductionLineImport } },
+      ItemProductionLineErrors & { 200: Json<ItemProductionLineImportResult> }
+    >;
+  };
+}
+
 export type SendContentStateCode = 'SENT' | 'READY' | 'NOTHING' | 'BLOCKED';
 
 export interface SendContentSummary {
@@ -1728,6 +1871,7 @@ export type ApiPaths = Omit<
   StockDirectRegistrationBatchPaths &
   MaterialInputCheckPaths &
   ProductionOrderImportPaths &
+  ItemProductionLinePaths &
   SendContentPaths &
   ErpPlantSettingPaths &
   PlanPostponePaths &

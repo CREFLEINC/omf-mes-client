@@ -7,7 +7,12 @@ import {
   SearchInput,
   type Column,
 } from '@crefle/web-ui';
-import { createIdempotencyKey, type components, type paths } from '@omf-mes/api-client';
+import {
+  createIdempotencyKey,
+  type AttachmentUpload,
+  type components,
+  type paths,
+} from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
@@ -27,9 +32,6 @@ type Attachment = components['schemas']['Attachment'];
 type AttachmentTargetType = NonNullable<
   NonNullable<paths['/app/attachments']['get']['parameters']['query']>['targetTypeCode']
 >;
-type AttachmentUpload = NonNullable<
-  Parameters<ReturnType<typeof useApiClient>['client']['POST']>[1]
->['body'];
 
 const t = messages.inspectionDocuments;
 const MAX_BYTES = 10 * 1024 * 1024;

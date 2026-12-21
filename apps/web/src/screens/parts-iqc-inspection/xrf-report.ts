@@ -1,13 +1,10 @@
 import { messages } from '@omf-mes/i18n';
-import { createIdempotencyKey, type ApiClient } from '@omf-mes/api-client';
+import { createIdempotencyKey, type AttachmentUpload } from '@omf-mes/api-client';
 import { useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
-
-type Client = ApiClient['client'];
-type AttachmentUpload = NonNullable<Parameters<Client['POST']>[1]>['body'];
 
 const RESULT_TARGET = 'INSPECTION_RESULT';
 
