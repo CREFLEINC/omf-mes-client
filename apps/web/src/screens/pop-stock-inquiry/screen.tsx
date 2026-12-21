@@ -400,6 +400,7 @@ export const PopStockInquiryScreen = () => {
                 <th className="num fit">{t.itemTable.onHand}</th>
                 <th className="num fit">{t.itemTable.available}</th>
                 <th className="num fit">{t.itemTable.blocked}</th>
+                <th className="num fit">{t.itemTable.inTransit}</th>
                 <th className="fit">{t.itemTable.uom}</th>
               </tr>
             </thead>
@@ -443,6 +444,7 @@ export const PopStockInquiryScreen = () => {
                     <td className="num fit">
                       {row.blockedQty === 0 ? t.none : qty(row.blockedQty)}
                     </td>
+                    <td className="num fit">{row.inTransitQty ? qty(row.inTransitQty) : t.none}</td>
                     <td className="fit">{uomOf(row.uomId)}</td>
                   </tr>
                 );
@@ -547,6 +549,11 @@ export const PopStockInquiryScreen = () => {
             <span>
               {t.summary.blocked} <b>{qty(summary.blockedQty)}</b>
             </span>
+            {summary.inTransitQty ? (
+              <span>
+                {t.summary.inTransit} <b>{qty(summary.inTransitQty)}</b>
+              </span>
+            ) : null}
           </>
         ) : (
           <span>{t.summary.items(summary.itemCount)}</span>

@@ -104,6 +104,7 @@ const BASE_BALANCE: InventoryBalanceResponse = {
   reservedQty: 0,
   pickedQty: 0,
   blockedQty: 0,
+  inTransitQty: 0,
   availableQty: 120,
   uomId: 9601,
 };

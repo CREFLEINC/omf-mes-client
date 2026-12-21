@@ -33,6 +33,7 @@ const WIDTH = {
   onHandQty: '120px',
   availableQty: '88px',
   blocked: '136px',
+  inTransit: '88px',
   uom: '96px',
   code: '120px',
   ownership: '128px',
@@ -276,6 +277,13 @@ export const buildBalanceColumns = ({
           )}
         </div>
       ),
+    },
+    {
+      key: 'inTransitQty',
+      header: t.table.inTransitQty,
+      width: WIDTH.inTransit,
+      align: 'end',
+      render: (row) => (row.inTransitQty === 0 ? t.values.empty : row.inTransitQty),
     },
     {
       key: 'uom',

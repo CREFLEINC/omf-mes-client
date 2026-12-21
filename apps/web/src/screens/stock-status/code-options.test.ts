@@ -19,6 +19,7 @@ const row = (overrides: Partial<BalanceView> = {}): BalanceView => ({
     reservedQty: 0,
     pickedQty: 0,
     blockedQty: 0,
+    inTransitQty: 0,
     availableQty: 10,
     uomId: 9501,
   }),

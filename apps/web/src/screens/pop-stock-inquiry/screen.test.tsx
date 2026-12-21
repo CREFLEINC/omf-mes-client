@@ -88,6 +88,7 @@ const ITEM_ROWS = [
     onHandQty: 500,
     availableQty: 500,
     blockedQty: 0,
+    inTransitQty: 120,
   }),
 ];
 
@@ -374,8 +375,12 @@ describe('P-06-02 재고 조회', () => {
     expect(first?.get('includeZero')).toBe('false');
     const rowB = screen.getByText('합성 품목 B').closest('tr');
     expect(rowB).not.toBeNull();
-    expect(within(rowB as HTMLElement).getByText(t.none)).toBeInTheDocument();
-    expect(within(rowB as HTMLElement).getByText('EA')).toBeInTheDocument();
+    const cellsOfB = within(rowB as HTMLElement)
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent);
+    expect(cellsOfB.slice(2)).toEqual(['500', '500', t.none, '120', 'EA']);
+    const rowA = screen.getByText('합성 품목 A').closest('tr');
+    expect(within(rowA as HTMLElement).getAllByRole('cell')[5]).toHaveTextContent(t.none);
   });
 
   it('품목을 누르면 오른쪽에 그 품목의 LOT 과 위치, 품질 상태가 나온다', async () => {

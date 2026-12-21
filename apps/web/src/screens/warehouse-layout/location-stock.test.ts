@@ -48,6 +48,7 @@ const balance = (
   reservedQty: 0,
   pickedQty: 0,
   blockedQty: 0,
+  inTransitQty: 0,
   availableQty: onHandQty,
   uomId: 7,
   qualityStatusCode: 'NORMAL',

@@ -60712,6 +60712,8 @@ export interface components {
        * @example 0
        */
       blockedQty: number;
+      /** @description 이동 중 수량. 보유 · 가용 · 묶인 수량에는 넣지 않는다 */
+      inTransitQty: number;
       /**
        * @description 보유 − 예약 − 피킹 − 보류. 보류에 집을 수 없는 잔액이 들어가므로 출고 할당(정상 품질 · 가용 상태 · LOT 보류 아님)과 같은 기준이다(omf-all-around#285). LOT 이 있는 잔액의 정상 품질은 LOT 판정이 정상이고 행 품질이 정상 또는 검사 대기인 것이다 — 검사 대기로 입고된 재고는 PQC 합격으로 가용이 되고, 정상 LOT 이 검사 대기 · 불량으로 바뀌면 보류가 된다(omf-all-around#302). 서버가 계산해 내려보내며 화면도 서버도 다시 빼지 않는다
        * @example 80
@@ -60805,6 +60807,8 @@ export interface components {
        * @example 7200
        */
       blockedQty: number;
+      /** @description 이동 중 합계. 보유 합계에 넣지 않는다 */
+      inTransitQty: number;
       /**
        * Format: date-time
        * @description 서버 집계 기준 시각 — 화면이 「기준 HH:MM」 으로 보인다. 브라우저 수신 시각이 아니다. 근거: W-01-07 §3·§5-3 · 공유계약 L-5

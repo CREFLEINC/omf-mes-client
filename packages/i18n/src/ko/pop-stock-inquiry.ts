@@ -37,6 +37,7 @@ export const popStockInquiry = {
     onHand: '보유',
     available: '가용',
     blocked: '보류',
+    inTransit: '이동 중',
     uom: '단위',
   },
 
@@ -69,6 +70,7 @@ export const popStockInquiry = {
     onHand: '보유',
     available: '가용',
     blocked: '보류',
+    inTransit: '이동 중',
     items: (count: number): string => `품목 ${String(count)}개`,
     lots: (count: number): string => `LOT ${String(count)}개`,
   },

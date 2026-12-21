@@ -37,6 +37,7 @@ export const popStockInquiry = {
     onHand: 'Tồn',
     available: 'Khả dụng',
     blocked: 'Tạm giữ',
+    inTransit: 'Đang chuyển',
     uom: 'Đơn vị',
   },
 
@@ -69,6 +70,7 @@ export const popStockInquiry = {
     onHand: 'Tồn',
     available: 'Khả dụng',
     blocked: 'Tạm giữ',
+    inTransit: 'Đang chuyển',
     items: (count: number): string => `${String(count)} mặt hàng`,
     lots: (count: number): string => `${String(count)} LOT`,
   },
