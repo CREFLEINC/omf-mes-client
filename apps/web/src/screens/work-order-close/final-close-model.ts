@@ -198,7 +198,8 @@ const toReturnBlockerBanner = (
   preview: WorkOrderFinalClosePreview,
 ): ReconcileBlockerBanner | null => {
   if (!preview.blockers.includes('RETURN_NOT_RECEIVED')) return null;
-  const lotNos = preview.lots.filter(isReturnNotReceived).map((lot) => lot.lotNo);
+  const serverLotNos: readonly string[] | undefined = preview.returnNotReceivedLotNos;
+  const lotNos = serverLotNos ?? preview.lots.filter(isReturnNotReceived).map((lot) => lot.lotNo);
 
   return {
     code: 'RETURN_NOT_RECEIVED',
@@ -209,14 +210,16 @@ const toReturnBlockerBanner = (
 
 const toIssueCancelBlockerBanner = (
   preview: WorkOrderFinalClosePreview,
-): ReconcileBlockerBanner | null =>
-  preview.blockers.includes('ISSUE_CANCEL_PENDING')
-    ? {
-        code: 'ISSUE_CANCEL_PENDING',
-        title: t.reconcileBlockers.issueCancelTitle,
-        lines: [t.reconcileBlockers.issueCancelDetail],
-      }
-    : null;
+): ReconcileBlockerBanner | null => {
+  if (!preview.blockers.includes('ISSUE_CANCEL_PENDING')) return null;
+  const lotNos: readonly string[] | undefined = preview.issueCancelPendingLotNos;
+
+  return {
+    code: 'ISSUE_CANCEL_PENDING',
+    title: t.reconcileBlockers.issueCancelTitle,
+    lines: [t.reconcileBlockers.issueCancelDetail((lotNos ?? []).join(', '))],
+  };
+};
 
 export const hasMaterialToSettle = (preview: WorkOrderFinalClosePreview): boolean =>
   !preview.trackingSystem && preview.lots.length > 0;

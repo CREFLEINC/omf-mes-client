@@ -50,6 +50,8 @@ const previewOf = (
   reconcileTarget: true,
   trackingSystem: false,
   blockers: ['WIP_INPUT_SHORTAGE'],
+  issueCancelPendingLotNos: [],
+  returnNotReceivedLotNos: [],
   productionLots: [{ lotId: 11, lotNo: 'SYN-P1', producedQty: 75 }],
   materials: [],
   lots: [],
