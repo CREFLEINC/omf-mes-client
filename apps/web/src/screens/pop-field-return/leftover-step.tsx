@@ -40,7 +40,7 @@ import {
   type LeftoverLot,
 } from './leftover';
 import {
-  canTransfer,
+  hasUntransferredQty,
   POP_LOT_RETURN_DESTINATION,
   isInProcessProductionLot,
   parseReturnQty,
@@ -378,11 +378,13 @@ export const LeftoverMaterialStep = ({
   };
 
   const whyNoTransfer = (lot: LeftoverLot): string =>
-    !canTransfer(lot)
+    !hasUntransferredQty(lot)
       ? t.cannotTransfer.transferred
-      : target === null
-        ? t.cannotTransfer.noTarget
-        : t.cannotTransfer.notInTarget;
+      : lot.transferBlockedReason !== undefined
+        ? words().transferBlocked[lot.transferBlockedReason]
+        : target === null
+          ? t.cannotTransfer.noTarget
+          : t.cannotTransfer.notInTarget;
 
   const pressLotQtyKey = (lotId: number, qtyText: string, key: PuKey): void => {
     setTyped((all) => ({

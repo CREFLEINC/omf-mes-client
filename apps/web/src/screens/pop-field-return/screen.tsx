@@ -71,7 +71,7 @@ export const fieldReturnErrorText = (cause: unknown, fallback: string): string =
     const message = error.message ?? '';
     if (message.trim() !== '') return message;
   }
-  const text = describeRecordError(error);
+  const text = describeRecordError(cause);
   return text === '' ? fallback : text;
 };
 
@@ -546,6 +546,9 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                               row.transferredOutQty > 0
                                 ? t.lotTransferred(qtyFormat.format(row.transferredOutQty))
                                 : null,
+                              row.transferBlockedReason === undefined
+                                ? null
+                                : t.transferBlocked[row.transferBlockedReason],
                             ]
                               .filter((part) => part !== null)
                               .join(' ')}

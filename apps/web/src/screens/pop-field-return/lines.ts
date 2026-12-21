@@ -69,8 +69,11 @@ export const workOrderStateOf = (workOrder: WorkOrder): FieldReturnWorkOrderStat
   return workOrder.statusCode === 'CLOSED' ? 'notFinalized' : 'open';
 };
 
-export const canTransfer = (lot: IssuedLotRow): boolean =>
+export const hasUntransferredQty = (lot: IssuedLotRow): boolean =>
   lot.remainingQty > 0 && lot.transferredOutQty === 0;
+
+export const canTransfer = (lot: IssuedLotRow): boolean =>
+  hasUntransferredQty(lot) && lot.transferBlockedReason === undefined;
 
 export const defaultTransferQtyText = (surplusQty: number | null, remainingQty: number): string => {
   if (surplusQty === null || surplusQty <= 0) return '';

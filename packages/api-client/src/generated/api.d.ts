@@ -74654,6 +74654,12 @@ export interface components {
        */
       leftoverQty?: number;
       /** @description 이 W/O 에서 이 LOT 품목으로 나가는 살아 있는 이관 예정(C안 · 사용자 결정 2026-12-10) — 있을 때만 키가 있다. 화면은 처리 「이관」 · 받을 W/O · 이관 수량(leftoverQty)의 기본값으로 쓴다. 예정은 출고 요청 배포 때 같은 라인 바로 앞 W/O 의 남길 양으로 잡히고, [마침](transfer-plans:settle)·받는 W/O 작업 시작 등에서 닫히면 키가 빠진다. LOT 단위가 예정 단위와 다르면 키가 없다 */
+      /**
+       * @description 이관할 수 없는 까닭(사용자 결정 2026-12-21) — 정상이 아닌 LOT 에만 키가 있다. 풀리지 않은 보류가 있으면 HELD, 아니면 LOT 판정(DEFECTIVE 불량 · INSPECTION_PENDING 검사 대기 · SCRAPPED 폐기). 화면은 이 LOT 의 [이관]을 끄고 까닭을 보인다 — 보내면 400 STATE_LOCKED(field lotId). 현장 반납·폐기는 그대로 받는다
+       * @example DEFECTIVE
+       * @enum {string}
+       */
+      transferBlockedReason?: 'HELD' | 'DEFECTIVE' | 'INSPECTION_PENDING' | 'SCRAPPED';
       transferPlan?: {
         /**
          * Format: int64

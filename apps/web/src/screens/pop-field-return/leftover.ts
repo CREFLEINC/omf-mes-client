@@ -1,6 +1,7 @@
 import {
   canTransfer,
   defaultTransferQtyText,
+  hasUntransferredQty,
   isInProcessProductionLot,
   issuedLotsOf,
   lotReturnableOf,
@@ -17,7 +18,7 @@ export const leftoverLotsOf = (rows: readonly LeftoverLot[]): LeftoverLot[] =>
     if (isInProcessProductionLot(row))
       return lotReturnableOf(row) > 0 && (row.leftoverQty === undefined || row.leftoverQty > 0);
     return row.leftoverQty === undefined
-      ? canTransfer(row)
+      ? hasUntransferredQty(row)
       : row.leftoverQty > 0 && row.remainingQty > 0;
   });
 
