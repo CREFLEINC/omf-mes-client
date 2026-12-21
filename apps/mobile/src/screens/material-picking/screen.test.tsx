@@ -131,6 +131,7 @@ interface Options {
   orderCount?: number;
   issueLines?: unknown[];
   lineLocationAlias?: string;
+  requestLines?: { itemId: number; requestedQty: number }[];
 }
 
 const rest = (options: Options, serverPicked: Map<number, number>): StubRoute[] => [
@@ -217,7 +218,7 @@ const rest = (options: Options, serverPicked: Map<number, number>): StubRoute[] 
           destinationLocationId: 55,
           statusCode: 'REGISTERED',
         },
-        lines: [],
+        lines: options.requestLines ?? [],
       });
     },
   },
@@ -1588,6 +1589,49 @@ describe('자재 출고·피킹 화면', () => {
         Object.defineProperty(Element.prototype, 'scrollIntoView', original);
       }
     }
+  });
+
+  it('피킹 라인 줄마다 보관 위치를 별칭으로 보이고 별칭이 없으면 위치 코드를 보인다', async () => {
+    const user = userEvent.setup();
+    mount({
+      lineLocationAlias: 'K-42-2-07',
+      lines: [line(), secondLine()].map((each, index) =>
+        index === 1 ? { ...each, locationId: 22, locationCode: 'B-02-01' } : each,
+      ),
+    });
+    await chooseOrder(user);
+
+    const places = () =>
+      [...document.querySelectorAll('.pick-table td.pick-table__place')].map(
+        (cell) => cell.textContent,
+      );
+    await waitFor(() => {
+      expect(places()).toEqual(['K-42-2-07', 'B-02-01']);
+    });
+  });
+
+  it('생산 요청 수량은 품목의 첫 줄에만 보이고 요청서에 없으면 줄표를 보인다', async () => {
+    const user = userEvent.setup();
+    mount({
+      requestLines: [
+        { itemId: 31, requestedQty: 150 },
+        { itemId: 31, requestedQty: 100 },
+      ],
+      lines: [line(), line({ pickingLineId: 43, lineNo: 2, lotNo: 'LOT-B' }), secondLine()].map(
+        (each) => (each.pickingLineId === 42 ? { ...each, itemId: 32 } : each),
+      ),
+    });
+    await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
+
+    const requested = () =>
+      [...document.querySelectorAll('.pick-table tbody tr')].map(
+        (row) =>
+          row.querySelector('td:last-child span')?.textContent ??
+          row.querySelector('td:last-child')?.textContent,
+      );
+    await waitFor(() => {
+      expect(requested()).toEqual(['250', '', '—']);
+    });
   });
 
   it('피킹 라인은 품목 칸 밖을 눌러도 그 줄을 고른다', async () => {

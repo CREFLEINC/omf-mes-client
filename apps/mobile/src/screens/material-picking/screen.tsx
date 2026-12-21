@@ -76,7 +76,14 @@ import {
   type GoodsIssueLineUpsert,
   type PickingLine,
 } from './picking';
-import { pickingKeys, usePickingOrders, usePickingOrder, useLotStock } from './queries';
+import {
+  pickingKeys,
+  useLineLocationNames,
+  usePickingOrders,
+  usePickingOrder,
+  useLotStock,
+  useRequestedQtyByItem,
+} from './queries';
 import './screen.css';
 
 const t = messages.materialPicking;
@@ -220,6 +227,12 @@ export const MaterialPickingScreen = () => {
   const byPackage = packageUnit !== null && entryUnit === PACKAGE_UNIT;
   const uoms = useUomCodes(foundLot !== null || lines.length > 0);
   const linePackages = useLinePackages(lines);
+  const locationNames = useLineLocationNames(lines);
+  const requestedByItem = useRequestedQtyByItem(order);
+  const firstLineOfItem = new Map<number, number>();
+  for (const each of lines) {
+    if (!firstLineOfItem.has(each.itemId)) firstLineOfItem.set(each.itemId, each.pickingLineId);
+  }
   const baseUom = uomLabelOf(uoms.data, line?.uomId);
   const lotStock = useLotStock(
     lotMatched ? foundLot.lotId : null,
@@ -1186,8 +1199,9 @@ export const MaterialPickingScreen = () => {
               <colgroup>
                 <col className="pick-table__col-no" />
                 <col />
+                <col className="pick-table__col-place" />
                 <col className="pick-table__col-pack" />
-                <col className="pick-table__col-qty" />
+                <col className="pick-table__col-req" />
               </colgroup>
               <thead>
                 <tr>
@@ -1203,6 +1217,7 @@ export const MaterialPickingScreen = () => {
                       <span className="picking-out__count">{t.lines.heldCount(String(held))}</span>
                     )}
                   </th>
+                  <th scope="col">{t.lines.columns.place}</th>
                   <th scope="col" className="pick-table__num">
                     {t.lines.columns.pack}
                   </th>
@@ -1218,6 +1233,7 @@ export const MaterialPickingScreen = () => {
                   const uom = uomLabelOf(uoms.data, each.uomId);
                   const picked = pickedQtyOf(each, queued);
                   const choosable = trouble !== 'done' && !busy;
+                  const requested = requestedByItem?.get(each.itemId);
 
                   return (
                     <tr
@@ -1247,6 +1263,9 @@ export const MaterialPickingScreen = () => {
                           <span className="pick-table__name">{each.itemName ?? ''}</span>
                         </button>
                       </td>
+                      <td className="pick-table__place">
+                        {locationNames.get(each.locationId) ?? each.locationCode ?? ''}
+                      </td>
                       <td className="pick-table__num">
                         <span>
                           {unit === null
@@ -1262,8 +1281,12 @@ export const MaterialPickingScreen = () => {
                         <small>{unit === null ? uom : unit.unitName}</small>
                       </td>
                       <td className="pick-table__num">
-                        <span>{formatPackQty(each.plannedQty)}</span>
-                        <small>{uom}</small>
+                        {firstLineOfItem.get(each.itemId) !==
+                        each.pickingLineId ? null : requested === undefined ? (
+                          '—'
+                        ) : (
+                          <span>{formatPackQty(requested)}</span>
+                        )}
                       </td>
                     </tr>
                   );
