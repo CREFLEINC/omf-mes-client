@@ -11,6 +11,7 @@ import { toStatusBadge } from './status-badge';
 import { formatDateTime, type InspectionQueueRow } from './types';
 import { manualKindColumn } from '../manual-inspection/entry';
 import { isManualTarget } from '../manual-inspection/queries';
+import { LOT_TARGET } from './lot-oqc-save';
 
 const t = messages.oqcInspection.queue;
 const shipmentT = messages.oqcInspection.shipment.queue;
@@ -67,6 +68,7 @@ const columnsOf = (
         <span className="oqc-inspection-queue-no">{row.inspectionRequestNo}</span>
         <span className="oqc-inspection-queue-sub">
           {row.shipmentRequestNo ??
+            (row.targetTypeCode === LOT_TARGET ? row.lotNo : null) ??
             (isManualTarget(row.targetTypeCode)
               ? null
               : t.target(t.targetTypes[row.targetTypeCode] ?? row.targetTypeCode, row.targetId))}

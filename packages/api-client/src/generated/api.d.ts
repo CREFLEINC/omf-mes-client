@@ -7274,7 +7274,7 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * 생산 창고 OQC 판정 저장(POP)
+     * 생산 창고 OQC 판정 저장(POP · 관리웹)
      * @description POP P-04-11 — 출하작업지시가 나오기 전에 제품 창고의 LOT 을 판정한다(사용자 결정 2026-12-16). 저장하면 바로 확정된다: LOT 마다 검사 의뢰 하나(OQC · 대상 LOT)를 세우거나 다시 쓰고 회차를 하나 더한다. 합격이면 LOT 을 정상(NORMAL), 보류면 검사 대기(INSPECTION_PENDING), 불합격이면 불량(DEFECTIVE)으로 옮긴다. 불합격이면 처분 대기 부적합 하나를 함께 세우고 LOT 을 만든 W/O(나눈 LOT 이면 원래 LOT 의 W/O)를 이어 재작업 W/O 를 발행할 수 있게 한다. 검사 수량은 서버가 단말 공장 제품 창고 재고로 채운다(보류 LOT 을 다시 판정할 때는 불량창고 재고도 든다). 스캔 조회와 같은 규칙으로 다시 검사해 판정할 수 없으면 409 이고 code 는 조회의 blockedCode 와 같다. 마지막 판정이 보류 · 불합격이면 reinspectionReasonCode 가 필수다(400 REINSPECTION_REASON_REQUIRED).
      */
     post: {
@@ -7287,7 +7287,7 @@ export interface paths {
            * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
            * @example 100027
            */
-          'X-Worker-No': components['parameters']['WorkerNo'];
+          'X-Worker-No'?: components['parameters']['WorkerNo'];
         };
         path?: never;
         cookie?: never;

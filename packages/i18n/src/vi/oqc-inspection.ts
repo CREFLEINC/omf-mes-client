@@ -201,6 +201,13 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
     toFirstPage: 'Về trang đầu',
   },
 
+  lotJudgment: {
+    reasonHelp: (judgment: string): string => `Cần khi đánh giá trước là ${judgment}`,
+    workerMissing:
+      'Tài khoản này chưa liên kết công nhân hiện trường nên không thể lưu phán định. Hãy liên kết công nhân tại mục Người dùng.',
+    reasonRequired: 'Hãy chọn lý do kiểm tra lại.',
+  },
+
   save: {
     duplicateRound: 'Cùng lượt đó đã được lưu rồi. Hãy tải nội dung mới nhất rồi kiểm tra.',
     invalidState: 'Đánh giá không sửa được — hãy tiến hành bằng kiểm tra lại.',
