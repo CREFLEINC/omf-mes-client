@@ -775,13 +775,20 @@ describe('ErpOutboundScreen — 보내는 내용', () => {
     expect(contentValue('출고일')).toBe('2026-12-16');
 
     const lines = contentPane().getByRole('table', { name: '자재별 수량' });
-    expect(headersOf(lines)).toEqual(['품목코드', '품목명', '수량', '단위', '출고 창고']);
+    expect(headersOf(lines)).toEqual(['품목코드', '품목명', '규격', '수량', '단위', '출고 창고']);
     const cellsOf = (code: string) =>
       within(within(lines).getByText(code).closest('tr') as HTMLElement)
         .getAllByRole('cell')
         .map((cell) => cell.textContent);
-    expect(cellsOf('SAMPLE-MAT-01')).toEqual(['SAMPLE-MAT-01', '견본 자재 1', '672', 'EA', 'WH21']);
-    expect(cellsOf('SAMPLE-MAT-02')).toEqual(['SAMPLE-MAT-02', '—', '12.5', 'KG', 'WH22']);
+    expect(cellsOf('SAMPLE-MAT-01')).toEqual([
+      'SAMPLE-MAT-01',
+      '견본 자재 1',
+      '—',
+      '672',
+      'EA',
+      'WH21',
+    ]);
+    expect(cellsOf('SAMPLE-MAT-02')).toEqual(['SAMPLE-MAT-02', '—', '—', '12.5', 'KG', 'WH22']);
   });
 
   it('보내는 내용을 다루지 않는 항목은 예전처럼 50건씩 조회하고 열을 더하지 않는다', async () => {
