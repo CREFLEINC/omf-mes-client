@@ -496,6 +496,21 @@ describe('생산 LOT 라벨 입고 (omf-all-around#293)', () => {
     expect(lotRefusalOf(done)).toBe('stocked');
   });
 
+  it('입고를 다 하지 않았는데 입고 가능 수량이 0 이면 남은 수량이 없다고 거절한다', () => {
+    const drained = { ...lot, progress: { ...lot.progress, receivableQty: 0, receivedQty: 100 } };
+
+    expect(lotRefusalOf(drained)).toBe('nothingLeft');
+  });
+
+  it('양품이 없으면 입고 가능 수량보다 먼저 실적 없음으로 거절한다', () => {
+    const empty = {
+      ...lot,
+      progress: { ...lot.progress, goodQty: 0, receivableQty: 0, receivedQty: 0 },
+    };
+
+    expect(lotRefusalOf(empty)).toBe('noGood');
+  });
+
   it('LOT 줄은 이어 붙이고 같은 LOT 은 한 번만', () => {
     const first = lotLineOf(lot);
     const second = lotLineOf({ ...lot, lotId: 8202 });

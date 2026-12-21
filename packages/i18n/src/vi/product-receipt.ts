@@ -29,6 +29,7 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
       voided: (lotNo: string) => `${lotNo} là LOT đã hủy số`,
       noGood: (lotNo: string) => `${lotNo} chưa có sản lượng đạt`,
       stocked: (lotNo: string) => `${lotNo} là LOT đã nhập kho`,
+      nothingLeft: (lotNo: string) => `${lotNo} không còn số lượng để nhập kho`,
     },
     semiFinishedHint: (lotNo: string, operationSeq: number | null) =>
       `${lotNo}${operationSeq === null ? '' : ` · CĐ ${String(operationSeq)}`} bán thành phẩm — hãy đưa vào ở công đoạn sau bằng màn hình đưa vật tư vào trên POP.`, // ui-check-ignore: C-13 승인 시안 2판 표기(016 screens/M-04-04)

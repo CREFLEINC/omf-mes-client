@@ -39,7 +39,8 @@ const PRODUCT_LOT_TYPES: readonly string[] = ['PRODUCTION', 'PRODUCT'];
 
 export const WIP_LOT_TYPE = 'WIP';
 
-export type LotRefusal = 'semiFinished' | 'notProduct' | 'voided' | 'noGood' | 'stocked';
+export type LotRefusal =
+  'semiFinished' | 'notProduct' | 'voided' | 'noGood' | 'stocked' | 'nothingLeft';
 
 export const goodQtyOf = (lot: Pick<Lot, 'progress'>): number => lot.progress?.goodQty ?? 0;
 
@@ -65,7 +66,11 @@ export const lotRefusalOf = (
     return 'noGood';
   }
 
-  return receivableQtyOf(lot) === 0 ? 'stocked' : null;
+  if (receivableQtyOf(lot) !== 0) {
+    return null;
+  }
+
+  return (lot.progress?.receivedQty ?? 0) >= goodQtyOf(lot) ? 'stocked' : 'nothingLeft';
 };
 
 export const lotLineOf = (lot: Pick<Lot, 'lotId' | 'itemId' | 'uomId' | 'progress'>): DraftLine => {
