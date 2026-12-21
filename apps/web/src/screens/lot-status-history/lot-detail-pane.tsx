@@ -23,6 +23,7 @@ import { splitCodeName } from '../../patterns/split-code-name';
 import { useSession } from '../../patterns/session';
 import { toWebAccess } from '../../patterns/web-access';
 import { directionOfLotType, lotTraceHref, tracePathOf } from '../../patterns/trace-tree/href';
+import { useCodeNames } from '../../patterns/trace-tree/queries';
 import { WipAdjustDialog } from './wip-adjust-dialog';
 import { WipHistory } from './wip-history';
 import { WipQuantityBox } from './wip-quantity-box';
@@ -35,6 +36,14 @@ type HistoryTab = 'usage' | 'timeline' | 'holds' | 'wipQty';
 export const WIP_ADJUST_PERMISSION = 'W-03-01-WIP-ADJ';
 const LOT_STATUS_CHANGE_PATH = '/quality/lot-status-transition';
 const EMPTY = '—';
+
+const COMPLETION_VARIANCE_REASON_GROUP = 'WORK_ORDER_COMPLETION_VARIANCE_REASON';
+const PRODUCED_LOT_TYPES: readonly string[] = ['PRODUCTION', 'WIP'];
+
+const CompletionVarianceReason = ({ code }: { code: string }) => {
+  const reasonName = useCodeNames(COMPLETION_VARIANCE_REASON_GROUP);
+  return <>{reasonName(code)}</>;
+};
 
 const formatDateTime = (value: string | null): string => {
   if (value === null) return EMPTY;
@@ -215,6 +224,20 @@ export const LotDetailPane = ({
               ],
               ['short', t.detail.fields.expiryDate, detail.data.expiryDate ?? EMPTY],
               ['short', t.detail.fields.manufacturedAt, formatDateTime(detail.data.manufacturedAt)],
+              ...(PRODUCED_LOT_TYPES.includes(detail.data.lotTypeCode)
+                ? ([
+                    ['short', t.detail.fields.completedAt, formatDateTime(detail.data.completedAt)],
+                    [
+                      'short',
+                      t.detail.fields.completionVarianceReason,
+                      detail.data.completionVarianceReasonCode === null ? (
+                        EMPTY
+                      ) : (
+                        <CompletionVarianceReason code={detail.data.completionVarianceReasonCode} />
+                      ),
+                    ],
+                  ] as const)
+                : []),
               [
                 'short',
                 t.detail.fields.fourMChange,

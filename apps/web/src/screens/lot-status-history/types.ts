@@ -64,6 +64,8 @@ export interface LotDetailView {
   initialQty: number;
   uomId: number | null;
   manufacturedAt: string | null;
+  completedAt: string | null;
+  completionVarianceReasonCode: string | null;
   expiryDate: string | null;
   sourceTypeCode: string;
   sourceId: number;
@@ -151,6 +153,8 @@ export const toLotDetailView = ({ lot }: LotDetailResponse): LotDetailView => ({
   initialQty: lot.initialQty,
   uomId: lot.uomId ?? null,
   manufacturedAt: lot.manufacturedAt ?? null,
+  completedAt: lot.completedAt ?? null,
+  completionVarianceReasonCode: lot.completionVarianceReasonCode ?? null,
   expiryDate: lot.expiryDate ?? null,
   sourceTypeCode: lot.sourceTypeCode,
   sourceId: lot.sourceId,

@@ -314,6 +314,8 @@ export const lotStatusHistory = {
       initialQty: '초기 수량',
       expiryDate: '유효기한',
       manufacturedAt: '제조일시',
+      completedAt: '완료 시각',
+      completionVarianceReason: '미달 사유',
       fourMChange: '4M 변경품',
     },
   },
