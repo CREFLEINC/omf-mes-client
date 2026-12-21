@@ -247,8 +247,8 @@
 .pick-table__code {
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
