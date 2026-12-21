@@ -236,7 +236,8 @@ export const hasIssuedAllPicked = (
   alreadyIssued: ReadonlyMap<number, number>,
   queued: QueuedPick[] = [],
 ): boolean =>
-  alreadyIssued.size > 0 && !lines.some((line) => issuableQtyOf(line, queued, alreadyIssued) > 0);
+  [...alreadyIssued.values()].some((qty) => qty > 0) &&
+  !lines.some((line) => issuableQtyOf(line, queued, alreadyIssued) > 0);
 
 export const canConfirmIssue = (
   order: PickingOrder | null,

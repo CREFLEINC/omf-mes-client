@@ -470,6 +470,21 @@ describe('부분 출고 뒤의 안내 판정', () => {
     expect(hasIssuedAllPicked([partlyIssued], new Map())).toBe(false);
   });
 
+  it('서버가 줄마다 출고 합계 0 을 내려 줘도 내보낸 적이 없으면 안내하지 않는다', () => {
+    const untouched = line({ pickingLineId: 41, plannedQty: 600, pickedQty: 0, issuedQty: 0 });
+    const other = line({ pickingLineId: 42, plannedQty: 300, pickedQty: 0, issuedQty: 0 });
+
+    expect(
+      hasIssuedAllPicked(
+        [untouched, other],
+        new Map([
+          [41, 0],
+          [42, 0],
+        ]),
+      ),
+    ).toBe(false);
+  });
+
   it('담아 둔 것이 있으면 아직 다 내보낸 것이 아니다', () => {
     expect(
       hasIssuedAllPicked([partlyIssued], issuedTen, [{ pickingLineId: 41, pickedQty: 20 }]),
