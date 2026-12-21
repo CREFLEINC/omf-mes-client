@@ -68,7 +68,8 @@ export const productionWarehouseReplenishment = {
     removeLabel: (row: number): string => `${String(row)}행 삭제`,
     itemPlaceholder: '품목을 선택하세요',
     sourcePlaceholder: '창고를 선택하세요',
-    sourceRequired: '출고 창고를 선택해 주세요.',
+    sourceAuto: '비우면 자동 선택',
+    warehouseFirst: '생산 창고를 먼저 선택해 주세요.',
     qtyInvalid: '0보다 큰 수량을 입력해 주세요.',
     duplicate: '같은 품목과 출고 창고로 입력한 행이 이미 있습니다.',
     capped: (free: string, short: string): string =>
@@ -78,8 +79,6 @@ export const productionWarehouseReplenishment = {
     loadBelow: '보충 대상 불러오기',
     loadBelowNone: '보충 기준에 해당하는 품목이 없습니다.',
     loadNoManaged: '등록된 관리 품목이 없습니다.',
-    noManagedTitle: '요청할 수 있는 품목이 없습니다',
-    noManagedGuide: '자동 보충 설정에서 이 생산 창고의 관리 품목을 먼저 등록해 주세요.',
     splitNote: '출고 창고가 다르면 요청이 창고별로 나뉩니다.',
     submit: '출고 요청',
     submitBlocked: '필수 항목을 입력해 주세요.',
