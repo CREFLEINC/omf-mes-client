@@ -105,6 +105,29 @@
   font: var(--type-title-sm);
 }
 
+.picking-out__title--hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pick-table thead .picking-out__count {
+  margin-inline-start: 6px;
+  color: var(--on-surface);
+  font-weight: 700;
+}
+
+.picking-out .bottom-action-bar {
+  padding-block: var(--space-2, 8px);
+}
+
+.picking-out .bottom-action-bar__button.pda-button--2xl {
+  min-height: 44px;
+}
+
 .picking-out__count {
   font-weight: 900;
   font-variant-numeric: tabular-nums;
@@ -165,7 +188,7 @@
 }
 
 .pick-table td {
-  height: 40px;
+  height: 34px;
   padding: 0 var(--space-1, 4px);
   border-bottom: 1px solid var(--surface-container-high);
   white-space: nowrap;
@@ -318,8 +341,8 @@
 .pick-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1, 4px);
-  padding: var(--space-2, 8px) var(--space-3, 12px);
+  gap: 2px;
+  padding: 6px 10px;
   border: 1px solid var(--outline-variant);
   border-radius: var(--radius-lg);
   background: var(--surface);
@@ -340,6 +363,8 @@
 .pick-card__head > strong {
   flex: none;
   font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .pick-card__place {
@@ -350,20 +375,26 @@
   text-align: end;
 }
 
-.pick-card__facts {
+.pick-card__lot-row {
   display: flex;
-  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
   min-width: 0;
-  gap: 0 var(--space-3, 12px);
+}
+
+.pick-card__fact {
+  flex: none;
   color: var(--on-surface-variant);
-  font: var(--type-label-sm);
+  font-size: 11px;
+  line-height: 16px;
 }
 
 .pick-card__lot {
   overflow: hidden;
+  min-width: 0;
   color: var(--on-surface-muted);
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11px;
   line-height: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -371,65 +402,59 @@
 
 .pick-card__progress {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-2, 8px);
-  color: var(--on-surface-variant);
-  font: var(--type-body-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.pick-card__progress > strong {
-  color: var(--on-surface);
-  font: var(--type-title-sm);
-  font-weight: 700;
-}
-
-.pick-card__facts-row {
-  display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2, 8px);
+  min-height: 30px;
 }
 
-.pick-card__unit {
+.pick-card__amounts {
   display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  color: var(--on-surface-variant);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-card__amounts > strong {
   flex: none;
-  height: 32px;
-  overflow: hidden;
-  border: 1.5px solid var(--outline);
-  border-radius: var(--radius-sm, 8px);
-}
-
-.pick-card__unit-option {
-  min-width: 52px;
-  padding: 0 var(--space-3, 12px);
-  border: 0;
-  background: var(--surface);
   color: var(--on-surface);
-  font: var(--type-label-lg, 500 14px/20px var(--font-sans));
-}
-
-.pick-card__unit-option + .pick-card__unit-option {
-  border-inline-start: 1.5px solid var(--outline);
-}
-
-.pick-card__unit-option[aria-pressed='true'] {
-  background: var(--primary);
-  color: var(--on-primary);
+  font-size: 14px;
+  line-height: 20px;
   font-weight: 700;
+}
+
+.pick-card__amounts > span::before {
+  content: '· ';
+}
+
+.pick-card__unit-switch {
+  flex: none;
+  min-height: 30px;
+  padding: 0 var(--space-1, 4px);
+  border: 0;
+  background: transparent;
+  color: var(--semantic-info);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 18px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .pick-card__stepper {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2, 8px);
+  gap: var(--space-1, 4px);
+  min-height: 40px;
 }
 
 .pick-card__value {
   display: flex;
-  flex: 1 1 auto;
+  flex: none;
   align-items: baseline;
   justify-content: center;
   gap: var(--space-1, 4px);
@@ -444,7 +469,8 @@
   border-bottom: 2px solid var(--outline-variant);
   background: transparent;
   color: var(--on-surface);
-  font: var(--type-display-sm, 700 36px/1.1 sans-serif);
+  font-size: 24px;
+  line-height: 32px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -456,13 +482,19 @@
 }
 
 .pick-card__unit-name {
-  color: var(--on-surface-variant);
-  font: var(--type-title-sm);
+  color: var(--on-surface);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
 }
 
 .pick-card__conversion {
+  min-width: 0;
+  margin-inline-start: auto;
   color: var(--on-surface-variant);
-  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: end;
   font-variant-numeric: tabular-nums;
 }
 

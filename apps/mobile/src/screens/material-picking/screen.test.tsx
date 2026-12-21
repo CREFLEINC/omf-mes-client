@@ -723,7 +723,7 @@ describe('자재 출고·피킹 화면', () => {
     });
     await chooseOrder(user);
 
-    const heading = await screen.findByRole('heading', { name: /피킹 라인/ });
+    const heading = await screen.findByRole('columnheader', { name: /품목/ });
     await waitFor(() => {
       expect(heading).toHaveTextContent('0 / 3');
     });
@@ -769,7 +769,7 @@ describe('자재 출고·피킹 화면', () => {
     mount({ lines: [line(), secondLine()] });
     await chooseOrder(user);
 
-    const heading = await screen.findByRole('heading', { name: /피킹 라인/ });
+    const heading = await screen.findByRole('columnheader', { name: /품목/ });
     await waitFor(() => {
       expect(heading).toHaveTextContent('0 / 2');
     });
@@ -1831,15 +1831,8 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await scanLot(user);
 
     expect(await screen.findByText('1,000 EA (10봉지)')).toBeTruthy();
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: '봉지' })).toHaveAttribute('aria-pressed', 'true');
-    });
-    expect(screen.getByRole('button', { name: 'EA' })).toHaveAttribute('aria-pressed', 'false');
-    expect(
-      within(screen.getByRole('group', { name: '입력 단위' }))
-        .getAllByRole('button')
-        .map((each) => each.textContent),
-    ).toEqual(['봉지', 'EA']);
+    expect(await screen.findByRole('button', { name: '낱개(EA)로 입력' })).toBeTruthy();
+    expect(screen.getByText('봉지', { selector: '.pick-card__unit-name' })).toBeTruthy();
     expect(screen.getByText('1 봉지 = 100 EA')).toBeTruthy();
     expect(screen.getByText('피킹 0 / 4 봉지')).toBeTruthy();
     expect(screen.getByText(/^요청 \d[\d,]* EA$/)).toBeTruthy();
@@ -1864,7 +1857,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     const { picks } = mountPackaged(scannedLot());
     await scanLot(user);
 
-    await user.click(await screen.findByRole('button', { name: '봉지' }));
+    await screen.findByRole('button', { name: '낱개(EA)로 입력' });
     await user.type(await screen.findByLabelText(/출고 수량/), '3');
 
     expect(await screen.findByText('= 300 EA (100 EA × 3)')).toBeTruthy();
@@ -1889,7 +1882,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     mountPackaged(scannedLot());
     await scanLot(user);
 
-    await user.click(await screen.findByRole('button', { name: '봉지' }));
+    await screen.findByRole('button', { name: '낱개(EA)로 입력' });
     await user.type(await screen.findByLabelText(/출고 수량/), '3');
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
     await screen.findByText('피킹 3봉지 → 잔여 재고 700 EA (7봉지)');
@@ -1899,9 +1892,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
     await user.click(await screen.findByRole('button', { name: '입력' }));
 
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: '봉지' })).toHaveAttribute('aria-pressed', 'true');
-    });
+    expect(await screen.findByRole('button', { name: '낱개(EA)로 입력' })).toBeTruthy();
     expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('');
   });
 
@@ -1910,7 +1901,8 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     mountPackaged(scannedLot(), 700);
     await scanLot(user);
 
-    await user.click(await screen.findByRole('button', { name: 'EA' }));
+    await user.click(await screen.findByRole('button', { name: '낱개(EA)로 입력' }));
+    expect(screen.getByRole('button', { name: '봉지로 입력' })).toBeTruthy();
     await user.type(await screen.findByLabelText(/출고 수량/), '50');
 
     expect(await screen.findByText('피킹 후 재고 650 EA (6봉지 + 50)')).toBeTruthy();
@@ -1922,7 +1914,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await scanLot(user);
 
     expect(await screen.findByText('25 EA')).toBeTruthy();
-    expect(screen.queryByRole('group', { name: '입력 단위' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /로 입력$/ })).toBeNull();
     expect(screen.queryByText(/봉지/)).toBeNull();
   });
 
@@ -1931,7 +1923,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     mountPackaged(scannedLot(), 250);
     await scanLot(user);
 
-    await user.click(await screen.findByRole('button', { name: '봉지' }));
+    await screen.findByRole('button', { name: '낱개(EA)로 입력' });
     await user.type(await screen.findByLabelText(/출고 수량/), '3');
 
     expect(await screen.findByText('잔여 봉지 2까지 입력할 수 있습니다')).toBeTruthy();
@@ -1943,7 +1935,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     mountPackaged(scannedLot());
     await scanLot(user);
 
-    await user.click(await screen.findByRole('button', { name: '봉지' }));
+    await screen.findByRole('button', { name: '낱개(EA)로 입력' });
     await user.type(await screen.findByLabelText(/출고 수량/), '5');
 
     expect(await screen.findByText('요청 잔량 400 EA (4봉지)까지 입력할 수 있습니다')).toBeTruthy();
@@ -1968,7 +1960,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     mountPackaged(scannedLot());
     await scanLot(user);
 
-    await user.click(await screen.findByRole('button', { name: '봉지' }));
+    await screen.findByRole('button', { name: '낱개(EA)로 입력' });
     await user.type(await screen.findByLabelText(/출고 수량/), '3');
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
     await screen.findByText('피킹 3봉지 → 잔여 재고 700 EA (7봉지)');
