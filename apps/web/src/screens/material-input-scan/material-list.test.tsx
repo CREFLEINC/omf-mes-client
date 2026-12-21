@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -129,6 +129,23 @@ describe('투입한 자재 품목 묶음', () => {
     const box = screen.getByRole('list', { name: g.toggle('ITEM-7', 3) });
     expect(within(box).getByText('LOT-11')).toBeTruthy();
     expect(within(box).getByText('LOT-13')).toBeTruthy();
+  });
+
+  it('펼친 묶음 상자는 끌어서 위아래로 움직인다', async () => {
+    const user = userEvent.setup();
+    render(<MaterialList {...props({ rows: grouped })} />);
+    await user.click(toggleOf());
+    const box = screen.getByRole('list', { name: g.toggle('ITEM-7', 3) });
+    box.scrollTop = 0;
+
+    fireEvent(
+      within(box).getByText('LOT-12'),
+      new MouseEvent('pointerdown', { bubbles: true, button: 0, clientY: 300 }),
+    );
+    fireEvent(window, new MouseEvent('pointermove', { clientY: 240 }));
+    fireEvent(window, new MouseEvent('pointerup'));
+
+    expect(box.scrollTop).toBe(60);
   });
 
   it('다른 묶음을 펼치면 앞서 펼친 묶음은 접힌다', async () => {
