@@ -53,7 +53,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     labelColumn: 'Trạng thái in',
     issueLine: (issueNo: string, lineNo: number) => `${issueNo} · dòng ${String(lineNo)}`,
     pickingLine: (pickingNo: string, lineNo: number) =>
-      `lấy hàng ${pickingNo} · dòng ${String(lineNo)}`,
+      `lấy hàng ${pickingNo} dòng ${String(lineNo)}`,
     choose: (lotNo: string) => `Chọn ${lotNo}`,
     kindSplit: 'Tách',
     kindRemaining: 'Gốc còn lại',

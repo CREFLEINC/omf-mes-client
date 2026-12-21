@@ -46,8 +46,7 @@ export const goodsIssueQr = {
     splitAt: '분할일시',
     labelColumn: '출력 유무',
     issueLine: (issueNo: string, lineNo: number) => `${issueNo} · 라인 ${String(lineNo)}`,
-    pickingLine: (pickingNo: string, lineNo: number) =>
-      `피킹 ${pickingNo} · 라인 ${String(lineNo)}`,
+    pickingLine: (pickingNo: string, lineNo: number) => `피킹 ${pickingNo} 라인 ${String(lineNo)}`,
     choose: (lotNo: string) => `${lotNo} 선택`,
     kindSplit: '분할',
     kindRemaining: '기존 LOT 잔량',
