@@ -196,7 +196,7 @@ export const ItemLinesView = ({
     {
       key: 'itemCode',
       header: t.fields.itemCode,
-      width: '128px',
+      width: '120px',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.itemCode}>
           <span className="bom-tree-code">{row.itemCode}</span>
@@ -206,14 +206,14 @@ export const ItemLinesView = ({
     {
       key: 'itemName',
       header: t.fields.itemName,
-      width: '180px',
+      width: '160px',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.itemName}>
           {row.itemName}
         </CutHint>
       ),
     },
-    itemSpecColumn((row) => ({ itemId: row.itemId }), '160px'),
+    itemSpecColumn((row) => ({ itemId: row.itemId }), '140px'),
     {
       key: 'lineCode',
       header: t.fields.lineCode,
@@ -244,14 +244,14 @@ export const ItemLinesView = ({
     {
       key: 'priorityNo',
       header: t.fields.priorityNo,
-      width: '80px',
+      width: '72px',
       align: 'end',
       render: (row) => String(row.priorityNo),
     },
     {
       key: 'isActive',
       header: t.fields.isActive,
-      width: '72px',
+      width: '64px',
       render: (row) => <UsageChip isActive={row.isActive} />,
     },
   ];

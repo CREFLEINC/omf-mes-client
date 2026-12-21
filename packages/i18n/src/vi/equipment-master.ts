@@ -378,7 +378,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
       emptySheet: 'Tệp không có hàng nào để đăng ký',
       readError: (titles: string): string =>
         `Không đọc được tệp Excel. Hãy kiểm tra hàng đầu tiên có tiêu đề ${titles}.`,
-      summary: (count: number): string => `${count} hàng`,
+      summary: (count: number): string => `Tổng ${count} hàng`,
       lines: 'Mặt hàng sản xuất sẽ tải lên',
       validate: 'Kiểm tra',
       register: 'Đăng ký',

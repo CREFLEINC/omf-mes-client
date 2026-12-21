@@ -367,7 +367,7 @@ export const equipmentMaster = {
       emptySheet: '파일에 등록할 행이 없습니다',
       readError: (titles: string): string =>
         `엑셀 파일을 읽지 못했습니다. 첫 행에 ${titles} 제목이 있는지 확인해 주세요.`,
-      summary: (count: number): string => `${count}행`,
+      summary: (count: number): string => `총 ${count}행`,
       lines: '업로드할 생산 품목',
       validate: '검사',
       register: '등록',
@@ -375,11 +375,11 @@ export const equipmentMaster = {
       checked: (errorCount: number): string =>
         errorCount === 0
           ? '모든 행이 검사를 통과했습니다.'
-          : `${errorCount}행에 오류가 있습니다. 오류 행은 등록되지 않습니다.`,
+          : `오류가 있는 행이 ${errorCount}개입니다. 오류가 있는 행은 등록되지 않습니다.`,
       registered: (created: number, updated: number, skipped: number): string =>
         skipped === 0
           ? `${created}건을 새로 등록하고 ${updated}건을 수정했습니다.`
-          : `${created}건을 새로 등록하고 ${updated}건을 수정했습니다. 오류가 있는 ${skipped}행은 등록하지 않았습니다.`,
+          : `${created}건을 새로 등록하고 ${updated}건을 수정했습니다. 오류가 있는 행 ${skipped}개는 등록하지 않았습니다.`,
       reasons: {
         noPlant: '공장을 확인할 수 없어 업로드할 수 없습니다.',
         noRows: '등록할 행이 없습니다.',

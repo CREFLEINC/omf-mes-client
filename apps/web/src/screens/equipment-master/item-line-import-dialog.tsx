@@ -101,7 +101,7 @@ export const ItemLineImportDialog = ({
     const done = result.lines.filter((line) => line.itemProductionLineId !== null);
     const created = done.filter((line) => line.action === 'CREATE').length;
     const updated = done.length - created;
-    const skipped = result.lineCount - done.length;
+    const skipped = result.lineCount - done.length + unreadableCount;
     setNotice({
       variant: skipped === 0 ? 'success' : 'warning',
       text: t.registered(created, updated, skipped),
@@ -110,6 +110,7 @@ export const ItemLineImportDialog = ({
   const busy = reading || validate.isPending || register.isSaving;
 
   const readable = (rows ?? []).filter((row) => row.unreadable.length === 0);
+  const unreadableCount = (rows ?? []).length - readable.length;
   const blockedReason =
     rows === null || rows.length === 0
       ? null
@@ -150,9 +151,10 @@ export const ItemLineImportDialog = ({
     validate.mutate(bodyOf(targets), {
       onSuccess: (result) => {
         applyResult(result, targets, false);
+        const errorCount = result.errorLineCount + unreadableCount;
         setNotice({
-          variant: result.errorLineCount === 0 ? 'success' : 'warning',
-          text: t.checked(result.errorLineCount),
+          variant: errorCount === 0 ? 'success' : 'warning',
+          text: t.checked(errorCount),
         });
       },
     });

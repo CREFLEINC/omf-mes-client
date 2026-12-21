@@ -277,12 +277,22 @@ export const EquipmentMasterScreen = () => {
       })),
     [plantLines.groups],
   );
-  const activePlantLineOptions = useMemo<CodeOption[]>(
+  const itemLineOptions = useMemo<CodeOption[]>(
     () =>
-      plantLines.groups
-        .filter((group) => group.isActive)
-        .map((group) => ({ value: String(group.equipmentGroupId), label: group.groupName })),
+      plantLines.groups.map((group) => ({
+        value: String(group.equipmentGroupId),
+        label: `${group.groupCode} ${group.groupName}${group.isActive ? '' : t.values.inactiveSuffix}`,
+      })),
     [plantLines.groups],
+  );
+  const activeItemLineOptions = useMemo<CodeOption[]>(
+    () =>
+      itemLineOptions.filter((option) =>
+        plantLines.groups.some(
+          (group) => group.isActive && String(group.equipmentGroupId) === option.value,
+        ),
+      ),
+    [itemLineOptions, plantLines.groups],
   );
   const statusValues = useCodeValues(CODE_GROUPS.equipmentStatus);
   const statusOptions = useMemo(() => toCodeLabels(statusValues.data ?? []), [statusValues.data]);
@@ -1610,8 +1620,8 @@ export const EquipmentMasterScreen = () => {
                   plantId={plant.plantId}
                   plantName={lookupLabel(lookups.sources.plants, plant.plantId)}
                   enabled={!plant.isChecking}
-                  lineOptions={plantLineOptions}
-                  activeLineOptions={activePlantLineOptions}
+                  lineOptions={itemLineOptions}
+                  activeLineOptions={activeItemLineOptions}
                   splitter={splitterLabels}
                 />
               ) : null,

@@ -166,6 +166,7 @@ export const ItemLineDialog = ({
           <TextField
             label={t.fields.remarks}
             placeholder={t.placeholders.remarks}
+            fullWidth
             value={values.remarks}
             onChange={(event) => onChange({ remarks: event.target.value })}
             error={fieldErrors.remarks}
