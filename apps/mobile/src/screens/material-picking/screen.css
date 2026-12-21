@@ -456,17 +456,14 @@
   flex: none;
   width: 44px;
   height: 40px;
-  border: 1.5px solid var(--outline);
   border-radius: var(--radius-md, 10px);
-  background: var(--surface);
   color: var(--on-surface);
 }
 
 .pick-card__stepper .pick-card__step:disabled {
-  border-color: transparent;
   background: var(--surface-container-high);
   color: var(--on-surface);
-  opacity: 0.3;
+  opacity: 0.15;
 }
 
 .pick-card__value {
