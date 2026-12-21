@@ -2,7 +2,14 @@ import type { MaterialReadinessLine } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
-import { lineStatusText, readState, toSearchParams, unitPlan, unitQty } from './model';
+import {
+  itemRequestLines,
+  lineStatusText,
+  readState,
+  toSearchParams,
+  unitPlan,
+  unitQty,
+} from './model';
 
 const t = messages.materialReadiness;
 
@@ -44,6 +51,23 @@ describe('운반 단위', () => {
   it('운반 단위가 없으면 부족한 양을 그대로 요청한다', () => {
     const plan = unitPlan(line({ carryUnit: null }), 12.5);
     expect(unitQty(plan, plan.suggested)).toBe(12.5);
+  });
+
+  it('운반 단위가 없는 자재는 요청에 운반 개수를 싣지 않는다', () => {
+    const [request] = itemRequestLines([
+      {
+        ...line({ carryUnit: null, shortageQty: 12.5 }),
+        arrivalDueDate: null,
+        dueCode: null,
+        usages: [],
+      },
+    ]);
+    expect(request).toEqual({
+      productionWarehouseId: 1,
+      itemId: 2,
+      requestedQty: 12.5,
+      workOrderId: null,
+    });
   });
 });
 

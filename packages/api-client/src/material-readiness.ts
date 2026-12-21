@@ -81,7 +81,7 @@ export interface MaterialReadinessRequestLine {
   productionWarehouseId: number;
   itemId: number;
   requestedQty: number;
-  carryUnitCount: number | null;
+  carryUnitCount?: number;
   workOrderId: number | null;
 }
 
