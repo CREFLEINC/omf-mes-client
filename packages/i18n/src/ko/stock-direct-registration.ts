@@ -180,7 +180,7 @@ export const stockDirectRegistration = {
   batch: {
     addTarget: '재고',
     wipSingle: '반제품 공정 투입',
-    title: '새 묶음 등록',
+    title: '재고 일괄 등록',
     backToHistory: '처리 이력',
     reason: '사유',
     remarks: '비고',
@@ -226,12 +226,13 @@ export const stockDirectRegistration = {
     cellLabel: (row: number, column: string): string => `${String(row)}행 ${column}`,
     removeRow: (row: number): string => `${String(row)}행 삭제`,
     summary: {
-      rows: (count: number): string => `${count.toLocaleString('ko-KR')}행`,
-      ok: (count: number): string => `통과 ${count.toLocaleString('ko-KR')}`,
-      errors: (count: number): string => `오류 ${count.toLocaleString('ko-KR')}`,
-      pending: (count: number): string => `검증 전 ${count.toLocaleString('ko-KR')}`,
+      rows: '전체 행',
+      ok: '통과',
+      errors: '오류',
+      pending: '검증 전',
+      missingDefaults: '기준정보 없는 품목',
+      lots: '만들 LOT',
       max: (count: number): string => `최대 ${count.toLocaleString('ko-KR')}행`,
-      lots: (count: number): string => `만들 LOT ${count.toLocaleString('ko-KR')}`,
     },
     hint: '품목 코드, LOT 종류, 창고, 위치는 입력하면 후보가 표시됩니다. 엑셀에서 복사한 행을 붙여 넣을 수 있고, 여러 칸을 끌어서 고르면 한꺼번에 붙여 넣거나 Ctrl+Enter로 같은 값을 채울 수 있습니다. 입력한 내용은 이 브라우저에 임시 저장됩니다', // ui-check-ignore: C-13 키보드 글쇠에 적힌 이름 그대로
     suggest: {
@@ -247,7 +248,35 @@ export const stockDirectRegistration = {
     },
     errorsTitle: (count: number): string =>
       `오류 ${count.toLocaleString('ko-KR')}건. 수정하면 상신할 수 있습니다`,
+    heightSplitter: '등록 표 높이 조정',
     errorColumns: { row: '행', field: '항목', message: '내용' },
+    defaults: {
+      title: (count: number): string => `기준정보 없는 품목 ${count.toLocaleString('ko-KR')}`,
+      apply: '기준정보 반영',
+      columns: {
+        itemCode: '품목 코드',
+        itemName: '품목명',
+        uom: '단위',
+        lotSize: '기준 LOT 크기',
+        packageUom: '포장 단위',
+        packageCount: 'LOT 당 포장 수',
+        message: '내용',
+      },
+      openUomList: (itemCode: string): string => `${itemCode} 포장 단위 목록 열기`,
+      uomEmpty: '일치하는 단위가 없습니다',
+      cellLabel: (itemCode: string, column: string): string => `${itemCode} ${column}`,
+      issues: {
+        LOT_SIZE: '0보다 큰 숫자를 입력해 주세요',
+        UOM: '등록되지 않은 단위입니다',
+        PAIR: '포장 단위와 LOT 당 포장 수를 함께 입력해 주세요',
+        COUNT: 'LOT 당 포장 수는 1 이상 정수로 입력해 주세요',
+        INDIVISIBLE: '기준 LOT 크기를 포장 수로 나누면 소수 첫째 자리까지 떨어져야 합니다',
+      },
+      saveFailed: '저장하지 못했습니다',
+      forbidden: '품목 정보 권한이 없어 저장하지 못했습니다',
+      saved: (count: number): string =>
+        `품목 ${count.toLocaleString('ko-KR')}개 기준정보를 저장하고 다시 검증했습니다`,
+    },
     issues: {
       REQUIRED: '값을 입력해 주세요',
       NUMBER: '0보다 큰 숫자를 입력해 주세요',

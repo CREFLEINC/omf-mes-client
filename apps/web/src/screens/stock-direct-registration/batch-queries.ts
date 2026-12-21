@@ -1,16 +1,19 @@
-import type {
-  ApiError,
-  ErrorItem,
-  StockDirectRegistrationBatch,
-  StockDirectRegistrationBatchCreate,
-  StockDirectRegistrationBatchValidation,
+import {
+  createIdempotencyKey,
+  type ApiError,
+  type ErrorItem,
+  type components,
+  type StockDirectRegistrationBatch,
+  type StockDirectRegistrationBatchCreate,
+  type StockDirectRegistrationBatchValidation,
 } from '@omf-mes/api-client';
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
-import { runRequest } from '../../patterns/request';
+import { runRequest, toApiError } from '../../patterns/request';
 import { BATCH_FIELDS, type BatchField } from './batch-rows';
+import type { DefaultsPatch } from './item-defaults';
 import { registrationKeys } from './queries';
 import type { Location } from './types';
 
@@ -24,6 +27,7 @@ export interface ItemBrief {
   itemName: string;
   itemTypeCode: string;
   baseUomId: number;
+  defaultLotStorageUomId: number | null;
   defaultPackageUomId: number | null;
   defaultPackageCount: number | null;
   defaultLotSize: number | null;
@@ -31,6 +35,7 @@ export interface ItemBrief {
 
 const batchKeys = {
   detail: (id: number) => ['stock-direct-registration-batch', 'detail', id] as const,
+  items: ['stock-direct-registration-batch', 'item-by-code'] as const,
   itemByCode: (code: string, types: readonly string[]) =>
     ['stock-direct-registration-batch', 'item-by-code', code, types] as const,
 };
@@ -110,12 +115,69 @@ export const useItemByCode = (): ((
               itemName: found.itemName,
               itemTypeCode: found.itemTypeCode,
               baseUomId: found.baseUomId,
+              defaultLotStorageUomId: found.defaultLotStorageUomId ?? null,
               defaultPackageUomId: found.defaultPackageUomId ?? null,
               defaultPackageCount: found.defaultPackageCount ?? null,
               defaultLotSize: found.defaultProductionLotSize ?? null,
             };
       },
     });
+};
+
+type ItemUpdate = components['schemas']['ItemUpdate'];
+
+export interface ItemDefaultsFailure {
+  itemId: number;
+  error: ApiError;
+}
+
+export interface ItemDefaultsResult {
+  saved: number[];
+  failed: ItemDefaultsFailure[];
+}
+
+export const useSaveItemDefaults = () => {
+  const { client, etags } = useApiClient();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (patches: readonly DefaultsPatch[]): Promise<ItemDefaultsResult> => {
+      const result: ItemDefaultsResult = { saved: [], failed: [] };
+      for (const { itemId, ...defaults } of patches) {
+        try {
+          const { item } = await runRequest(() =>
+            client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
+          );
+          const body: ItemUpdate = {
+            lotControlled: item.lotControlled,
+            serialControlTypeCode: item.serialControlTypeCode,
+            inspectionRequired: item.inspectionRequired,
+            fifoPolicyCode: item.fifoPolicyCode,
+            negativeStockAllowed: item.negativeStockAllowed,
+            isActive: item.isActive,
+            shelfLifeDays: item.shelfLifeDays ?? null,
+            ...defaults,
+          };
+          await runRequest(() =>
+            client.PUT('/mdm/items/{itemId}', {
+              params: {
+                path: { itemId },
+                header: {
+                  'Idempotency-Key': createIdempotencyKey(),
+                  'If-Match': etags.ifMatch(`/mdm/items/${String(itemId)}`) ?? '',
+                },
+              },
+              body,
+            }),
+          );
+          result.saved.push(itemId);
+        } catch (error) {
+          result.failed.push({ itemId, error: toApiError(error) });
+        }
+      }
+      return result;
+    },
+    onSettled: () => queryClient.removeQueries({ queryKey: batchKeys.items }),
+  });
 };
 
 const LINE_FIELD = /^lines\[(\d+)\]\.(\w+)$/;
