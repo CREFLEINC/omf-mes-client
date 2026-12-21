@@ -32,6 +32,8 @@ const full = item({
   defaultPackageCount: 40,
 });
 
+const uomIdOf = (code: string): number | null => (code.trim().toUpperCase() === 'BAG' ? 20 : null);
+
 const draft = (values: Partial<typeof EMPTY_DEFAULTS_DRAFT>) => ({
   ...EMPTY_DEFAULTS_DRAFT,
   ...values,
@@ -74,27 +76,60 @@ describe('missingDefaultItems', () => {
 
 describe('defaultsIssues', () => {
   it('LOT 크기는 0보다 큰 수여야 한다', () => {
-    expect(defaultsIssues(item(), draft({ lotSize: '0' }))).toEqual({ lotSize: 'LOT_SIZE' });
-    expect(defaultsIssues(item(), draft({ lotSize: '1,000' }))).toEqual({});
+    expect(defaultsIssues(item(), draft({ lotSize: '0' }), uomIdOf)).toEqual({
+      lotSize: 'LOT_SIZE',
+    });
+    expect(defaultsIssues(item(), draft({ lotSize: '1,000' }), uomIdOf)).toEqual({});
   });
 
   it('포장 단위와 포장 수는 함께 넣고, 포장 수는 1 이상 정수다', () => {
-    expect(defaultsIssues(item(), draft({ packageUomId: '20' }))).toEqual({ packageCount: 'PAIR' });
-    expect(defaultsIssues(item(), draft({ packageCount: '4' }))).toEqual({ packageUomId: 'PAIR' });
-    expect(defaultsIssues(item(), draft({ packageUomId: '20', packageCount: '1.5' }))).toEqual({
+    expect(defaultsIssues(item(), draft({ packageUomCode: 'BAG' }), uomIdOf)).toEqual({
+      packageCount: 'PAIR',
+    });
+    expect(defaultsIssues(item(), draft({ packageCount: '4' }), uomIdOf)).toEqual({
+      packageUomCode: 'PAIR',
+    });
+    expect(
+      defaultsIssues(item(), draft({ packageUomCode: 'BAG', packageCount: '1.5' }), uomIdOf),
+    ).toEqual({
       packageCount: 'COUNT',
+    });
+  });
+
+  it('포장 단위는 등록된 단위 코드여야 하고, 대소문자는 가리지 않는다', () => {
+    expect(
+      defaultsIssues(item(), draft({ packageUomCode: 'XX', packageCount: '4' }), uomIdOf),
+    ).toEqual({
+      packageUomCode: 'UOM',
+    });
+    expect(
+      defaultsPatchOf(item(), draft({ packageUomCode: 'bag', packageCount: '4' }), uomIdOf),
+    ).toEqual({
+      itemId: 1,
+      defaultPackageUomId: 20,
+      defaultPackageCount: 4,
     });
   });
 
   it('LOT 크기를 포장 수로 나누면 소수 첫째 자리까지 떨어져야 한다', () => {
     expect(
-      defaultsIssues(item(), draft({ lotSize: '1000', packageUomId: '20', packageCount: '3' })),
+      defaultsIssues(
+        item(),
+        draft({ lotSize: '1000', packageUomCode: 'BAG', packageCount: '3' }),
+        uomIdOf,
+      ),
     ).toEqual({ packageCount: 'INDIVISIBLE' });
     expect(
-      defaultsIssues(item(), draft({ lotSize: '25', packageUomId: '20', packageCount: '50' })),
+      defaultsIssues(
+        item(),
+        draft({ lotSize: '25', packageUomCode: 'BAG', packageCount: '50' }),
+        uomIdOf,
+      ),
     ).toEqual({});
     const sized = item({ defaultLotStorageUomId: 10, defaultLotSize: 1000 });
-    expect(defaultsIssues(sized, draft({ packageUomId: '20', packageCount: '3' }))).toEqual({
+    expect(
+      defaultsIssues(sized, draft({ packageUomCode: 'BAG', packageCount: '3' }), uomIdOf),
+    ).toEqual({
       packageCount: 'INDIVISIBLE',
     });
   });
@@ -103,7 +138,11 @@ describe('defaultsIssues', () => {
 describe('defaultsPatchOf', () => {
   it('빈 기준만 채우고, LOT 보관 단위가 없으면 기본 단위로 둔다', () => {
     expect(
-      defaultsPatchOf(item(), draft({ lotSize: '1,000', packageUomId: '20', packageCount: '40' })),
+      defaultsPatchOf(
+        item(),
+        draft({ lotSize: '1,000', packageUomCode: 'BAG', packageCount: '40' }),
+        uomIdOf,
+      ),
     ).toEqual({
       itemId: 1,
       defaultLotStorageUomId: 10,
@@ -112,7 +151,9 @@ describe('defaultsPatchOf', () => {
       defaultPackageCount: 40,
     });
     const sized = item({ defaultLotStorageUomId: 11, defaultLotSize: 500 });
-    expect(defaultsPatchOf(sized, draft({ packageUomId: '20', packageCount: '5' }))).toEqual({
+    expect(
+      defaultsPatchOf(sized, draft({ packageUomCode: 'BAG', packageCount: '5' }), uomIdOf),
+    ).toEqual({
       itemId: 1,
       defaultPackageUomId: 20,
       defaultPackageCount: 5,
@@ -120,8 +161,10 @@ describe('defaultsPatchOf', () => {
   });
 
   it('아무것도 넣지 않았거나 틀린 값이 있으면 저장하지 않는다', () => {
-    expect(defaultsPatchOf(item(), EMPTY_DEFAULTS_DRAFT)).toBeNull();
-    expect(defaultsPatchOf(item(), draft({ lotSize: '1000', packageUomId: '20' }))).toBeNull();
+    expect(defaultsPatchOf(item(), EMPTY_DEFAULTS_DRAFT, uomIdOf)).toBeNull();
+    expect(
+      defaultsPatchOf(item(), draft({ lotSize: '1000', packageUomCode: 'BAG' }), uomIdOf),
+    ).toBeNull();
   });
 });
 

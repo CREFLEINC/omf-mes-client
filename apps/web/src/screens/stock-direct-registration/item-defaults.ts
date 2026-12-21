@@ -4,19 +4,21 @@ import { masterLotTypeOf, parseLotType, type BatchRow } from './batch-rows';
 
 export interface DefaultsDraft {
   lotSize: string;
-  packageUomId: string;
+  packageUomCode: string;
   packageCount: string;
 }
 
 export const EMPTY_DEFAULTS_DRAFT: DefaultsDraft = {
   lotSize: '',
-  packageUomId: '',
+  packageUomCode: '',
   packageCount: '',
 };
 
 export type DefaultsField = keyof DefaultsDraft;
 
-export type DefaultsIssue = 'LOT_SIZE' | 'PAIR' | 'COUNT' | 'INDIVISIBLE';
+export type DefaultsIssue = 'LOT_SIZE' | 'UOM' | 'PAIR' | 'COUNT' | 'INDIVISIBLE';
+
+export type UomIdOf = (uomCode: string) => number | null;
 
 export interface DefaultsPatch {
   itemId: number;
@@ -49,13 +51,13 @@ export const missingDefaultItems = (
 
 export const draftOf = (item: ItemBrief): DefaultsDraft => ({
   lotSize: lacksLotSize(item) && item.defaultLotSize !== null ? String(item.defaultLotSize) : '',
-  packageUomId: '',
+  packageUomCode: '',
   packageCount: '',
 });
 
 const isDraftBlank = (draft: DefaultsDraft): boolean =>
   draft.lotSize.trim() === '' &&
-  draft.packageUomId.trim() === '' &&
+  draft.packageUomCode.trim() === '' &&
   draft.packageCount.trim() === '';
 
 const splitsToTenths = (size: number, count: number): boolean => {
@@ -67,6 +69,7 @@ const splitsToTenths = (size: number, count: number): boolean => {
 export const defaultsIssues = (
   item: ItemBrief,
   draft: DefaultsDraft,
+  uomIdOf: UomIdOf,
 ): Partial<Record<DefaultsField, DefaultsIssue>> => {
   const issues: Partial<Record<DefaultsField, DefaultsIssue>> = {};
   let lotSize = lacksLotSize(item) ? null : item.defaultLotSize;
@@ -76,10 +79,11 @@ export const defaultsIssues = (
     else lotSize = entered;
   }
   if (!lacksPackage(item)) return issues;
-  const hasUom = draft.packageUomId.trim() !== '';
+  const hasUom = draft.packageUomCode.trim() !== '';
   const hasCount = draft.packageCount.trim() !== '';
+  if (hasUom && uomIdOf(draft.packageUomCode) === null) issues.packageUomCode = 'UOM';
   if (hasUom !== hasCount) {
-    issues[hasUom ? 'packageCount' : 'packageUomId'] = 'PAIR';
+    issues[hasUom ? 'packageCount' : 'packageUomCode'] = 'PAIR';
     return issues;
   }
   if (!hasCount) return issues;
@@ -92,8 +96,14 @@ export const defaultsIssues = (
   return issues;
 };
 
-export const defaultsPatchOf = (item: ItemBrief, draft: DefaultsDraft): DefaultsPatch | null => {
-  if (isDraftBlank(draft) || Object.keys(defaultsIssues(item, draft)).length > 0) return null;
+export const defaultsPatchOf = (
+  item: ItemBrief,
+  draft: DefaultsDraft,
+  uomIdOf: UomIdOf,
+): DefaultsPatch | null => {
+  if (isDraftBlank(draft) || Object.keys(defaultsIssues(item, draft, uomIdOf)).length > 0) {
+    return null;
+  }
   const patch: DefaultsPatch = { itemId: item.itemId };
   const lotSize = parseQtyInput(draft.lotSize);
   if (lacksLotSize(item) && lotSize !== null) {
@@ -101,8 +111,9 @@ export const defaultsPatchOf = (item: ItemBrief, draft: DefaultsDraft): Defaults
     patch.defaultLotStorageUomId = item.defaultLotStorageUomId ?? item.baseUomId;
   }
   const count = parseQtyInput(draft.packageCount);
-  if (lacksPackage(item) && draft.packageUomId.trim() !== '' && count !== null) {
-    patch.defaultPackageUomId = Number(draft.packageUomId);
+  const packageUomId = uomIdOf(draft.packageUomCode);
+  if (lacksPackage(item) && packageUomId !== null && count !== null) {
+    patch.defaultPackageUomId = packageUomId;
     patch.defaultPackageCount = count;
   }
   return Object.keys(patch).length > 1 ? patch : null;

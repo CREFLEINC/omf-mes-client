@@ -231,12 +231,13 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     cellLabel: (row: number, column: string): string => `Dòng ${String(row)} ${column}`,
     removeRow: (row: number): string => `Xóa dòng ${String(row)}`,
     summary: {
-      rows: (count: number): string => `${count.toLocaleString('vi-VN')} dòng`,
-      ok: (count: number): string => `Đạt ${count.toLocaleString('vi-VN')}`,
-      errors: (count: number): string => `Lỗi ${count.toLocaleString('vi-VN')}`,
-      pending: (count: number): string => `Chưa kiểm tra ${count.toLocaleString('vi-VN')}`,
+      rows: 'Tổng số dòng',
+      ok: 'Đạt',
+      errors: 'Lỗi',
+      pending: 'Chưa kiểm tra',
+      missingDefaults: 'Mặt hàng thiếu thông tin chuẩn',
+      lots: 'LOT sẽ tạo',
       max: (count: number): string => `Tối đa ${count.toLocaleString('vi-VN')} dòng`,
-      lots: (count: number): string => `LOT sẽ tạo ${count.toLocaleString('vi-VN')}`,
     },
     hint: 'Nhập ký tự vào mã mặt hàng, loại LOT, kho, vị trí để xem gợi ý. Có thể dán các dòng sao chép từ Excel; kéo chọn nhiều ô để dán một lần hoặc nhấn Ctrl+Enter để điền cùng một giá trị. Các dòng đã nhập được lưu tạm trong trình duyệt này',
     suggest: {
@@ -269,6 +270,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       cellLabel: (itemCode: string, column: string): string => `${itemCode} ${column}`,
       issues: {
         LOT_SIZE: 'Hãy nhập số lớn hơn 0',
+        UOM: 'Đơn vị chưa được đăng ký',
         PAIR: 'Hãy nhập cả đơn vị đóng gói và số kiện mỗi LOT',
         COUNT: 'Số kiện mỗi LOT phải là số nguyên từ 1 trở lên',
         INDIVISIBLE: 'Cỡ LOT chuẩn chia cho số kiện phải ra số có tối đa một chữ số thập phân',

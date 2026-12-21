@@ -198,14 +198,55 @@
 
 .sdr-batch-status {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
+  flex-direction: column;
+  gap: var(--space-1);
   color: var(--on-surface-variant);
   font-size: 13px;
 }
 
+.sdr-batch-counts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-5);
+}
+
+.sdr-batch-count {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.sdr-batch-count-label {
+  color: var(--on-surface-variant);
+  font-size: 14px;
+}
+
+.sdr-batch-count-value {
+  color: var(--on-surface);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.sdr-batch-count[data-tone='success'] .sdr-batch-count-value {
+  color: var(--semantic-success-text);
+}
+
+.sdr-batch-count[data-tone='error'] .sdr-batch-count-value {
+  color: var(--semantic-error-text);
+}
+
+.sdr-batch-count[data-tone='warning'] .sdr-batch-count-value {
+  color: var(--semantic-warning);
+}
+
+.sdr-batch-max {
+  color: var(--on-surface-muted);
+}
+
 .sdr-batch-hint {
-  margin-left: auto;
+  margin: 0;
   color: var(--on-surface-muted);
 }
 
@@ -375,12 +416,10 @@ dialog.sdr-batch-dialog {
 }
 
 .sdr-batch-defaults {
+  display: flex;
   flex: 0 0 auto;
-  max-height: 200px;
-  overflow: auto;
-  border-radius: var(--radius-sm);
-  background: var(--surface-container-low);
-  font-size: 13px;
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
 .sdr-batch-defaults-head {
@@ -388,53 +427,22 @@ dialog.sdr-batch-dialog {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-1) var(--space-2);
 }
 
 .sdr-batch-defaults-title {
   margin: 0;
   color: var(--on-surface);
+  font-size: 14px;
   font-weight: 500;
 }
 
-.sdr-batch-defaults table {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
+.sdr-batch-defaults-scroll {
+  max-height: 200px;
+  overflow: auto;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
 }
 
-.sdr-batch-defaults th,
-.sdr-batch-defaults td {
-  padding: 2px var(--space-2);
-  border-top: 1px solid var(--outline-variant);
-  text-align: start;
-}
-
-.sdr-batch-defaults th {
-  color: var(--on-surface-variant);
-  font-weight: 500;
-}
-
-.sdr-batch-defaults td[data-align='end'] {
-  text-align: end;
-}
-
-.sdr-batch-defaults td.sdr-batch-cell {
-  padding: 0;
-  background: var(--surface);
-}
-
-.sdr-batch-defaults-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.sdr-batch-defaults-message {
+.sdr-batch-grid td.sdr-batch-ro.sdr-batch-result-error {
   color: var(--semantic-error-text);
-}
-
-.sdr-batch-defaults-select {
-  display: flex;
-  flex-direction: column;
 }

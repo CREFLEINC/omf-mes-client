@@ -226,12 +226,13 @@ export const stockDirectRegistration = {
     cellLabel: (row: number, column: string): string => `${String(row)}행 ${column}`,
     removeRow: (row: number): string => `${String(row)}행 삭제`,
     summary: {
-      rows: (count: number): string => `${count.toLocaleString('ko-KR')}행`,
-      ok: (count: number): string => `통과 ${count.toLocaleString('ko-KR')}`,
-      errors: (count: number): string => `오류 ${count.toLocaleString('ko-KR')}`,
-      pending: (count: number): string => `검증 전 ${count.toLocaleString('ko-KR')}`,
+      rows: '전체 행',
+      ok: '통과',
+      errors: '오류',
+      pending: '검증 전',
+      missingDefaults: '기준정보 없는 품목',
+      lots: '만들 LOT',
       max: (count: number): string => `최대 ${count.toLocaleString('ko-KR')}행`,
-      lots: (count: number): string => `만들 LOT ${count.toLocaleString('ko-KR')}`,
     },
     hint: '품목 코드, LOT 종류, 창고, 위치는 입력하면 후보가 표시됩니다. 엑셀에서 복사한 행을 붙여 넣을 수 있고, 여러 칸을 끌어서 고르면 한꺼번에 붙여 넣거나 Ctrl+Enter로 같은 값을 채울 수 있습니다. 입력한 내용은 이 브라우저에 임시 저장됩니다', // ui-check-ignore: C-13 키보드 글쇠에 적힌 이름 그대로
     suggest: {
@@ -263,6 +264,7 @@ export const stockDirectRegistration = {
       cellLabel: (itemCode: string, column: string): string => `${itemCode} ${column}`,
       issues: {
         LOT_SIZE: '0보다 큰 숫자를 입력해 주세요',
+        UOM: '등록되지 않은 단위입니다',
         PAIR: '포장 단위와 LOT 당 포장 수를 함께 입력해 주세요',
         COUNT: 'LOT 당 포장 수는 1 이상 정수로 입력해 주세요',
         INDIVISIBLE: '기준 LOT 크기를 포장 수로 나누면 소수 첫째 자리까지 떨어져야 합니다',

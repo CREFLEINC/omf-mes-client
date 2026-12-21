@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { SaveErrorBanner } from '../../patterns/master';
+import { formatQty } from '../../patterns/package-qty';
 import { toApiError } from '../../patterns/request';
 import { Select } from '../../patterns/select';
 import type { StockScope } from '../../patterns/stock-scope';
@@ -63,6 +64,19 @@ const PRODUCTION_WAREHOUSE = 'PRODUCTION';
 
 const HTTP_FORBIDDEN = 403;
 
+interface SummaryCountProps {
+  label: string;
+  value: number;
+  tone?: 'success' | 'error' | 'warning' | undefined;
+}
+
+const SummaryCount = ({ label, value, tone }: SummaryCountProps) => (
+  <span className="sdr-batch-count" data-tone={tone}>
+    <span className="sdr-batch-count-label">{label}</span>{' '}
+    <strong className="sdr-batch-count-value">{formatQty(value)}</strong>
+  </span>
+);
+
 const defaultsFailureText = (error: ApiError): string => {
   switch (error.kind) {
     case 'validation':
@@ -113,7 +127,6 @@ export const BatchEntry = ({
   const [checkError, setCheckError] = useState<ReturnType<typeof toApiError> | null>(null);
   const [confirmingClear, setConfirmingClear] = useState(false);
   const [reading, setReading] = useState(false);
-  const [missingDefaults, setMissingDefaults] = useState<readonly ItemBrief[]>([]);
   const [defaultsFailures, setDefaultsFailures] = useState<ReadonlyMap<number, string>>(new Map());
   const validate = useValidateBatch();
   const saveDefaults = useSaveItemDefaults();
@@ -176,6 +189,14 @@ export const BatchEntry = ({
   const uomCodeOf = useCallback(
     (uomId: number): string | null =>
       lookups?.uoms.find((uom) => uom.uomId === uomId)?.uomCode ?? null,
+    [lookups],
+  );
+
+  const uomIdOf = useCallback(
+    (uomCode: string): number | null => {
+      const code = uomCode.trim().toUpperCase();
+      return lookups?.uoms.find((uom) => uom.uomCode.toUpperCase() === code)?.uomId ?? null;
+    },
     [lookups],
   );
 
@@ -301,6 +322,12 @@ export const BatchEntry = ({
 
   const filled = useMemo(() => filledRows(draft.rows), [draft.rows]);
 
+  const missingDefaults = useMemo(
+    () => missingDefaultItems(filled, (code) => itemsRef.current.get(itemKey(code))),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- itemLookups 가 바뀔 때 품목 정보가 새로 들어온다
+    [filled, itemLookups],
+  );
+
   const bodyOf = (rows: readonly BatchRow[]): BatchCreate | null =>
     plantId === null
       ? null
@@ -324,7 +351,6 @@ export const BatchEntry = ({
     if (rows.length !== source.length || rows.some((row, index) => row !== source[index])) {
       setRows(() => rows);
     }
-    setMissingDefaults(missingDefaultItems(rows, (code) => itemsRef.current.get(itemKey(code))));
     const body = bodyOf(rows);
     if (body === null) return;
     let checked: Awaited<ReturnType<typeof validate.mutateAsync>>;
@@ -580,20 +606,33 @@ export const BatchEntry = ({
         onRemove={onRemove}
       />
       <div className="sdr-batch-status" id={statusId}>
-        <span>{b.summary.rows(filled.length)}</span>
-        <span>{b.summary.ok(counts.ok)}</span>
-        <span className={counts.errors > 0 ? 'sdr-batch-result-error' : undefined}>
-          {b.summary.errors(counts.errors)}
-        </span>
-        <span>{b.summary.pending(counts.pending)}</span>
-        {counts.lots > 0 && <span>{b.summary.lots(counts.lots)}</span>}
-        <span>{b.summary.max(MAX_BATCH_LINES)}</span>
-        <span className="sdr-batch-hint">{b.hint}</span>
+        <div className="sdr-batch-counts">
+          <SummaryCount label={b.summary.rows} value={filled.length} />
+          <SummaryCount
+            label={b.summary.ok}
+            value={counts.ok}
+            tone={counts.ok > 0 ? 'success' : undefined}
+          />
+          <SummaryCount
+            label={b.summary.errors}
+            value={counts.errors}
+            tone={counts.errors > 0 ? 'error' : undefined}
+          />
+          <SummaryCount label={b.summary.pending} value={counts.pending} />
+          <SummaryCount
+            label={b.summary.missingDefaults}
+            value={missingDefaults.length}
+            tone={missingDefaults.length > 0 ? 'warning' : undefined}
+          />
+          {counts.lots > 0 && <SummaryCount label={b.summary.lots} value={counts.lots} />}
+          <span className="sdr-batch-max">{b.summary.max(MAX_BATCH_LINES)}</span>
+        </div>
+        <p className="sdr-batch-hint">{b.hint}</p>
       </div>
       {missingDefaults.length > 0 && (
         <ItemDefaultsPanel
           items={missingDefaults}
-          uoms={lookups?.uoms ?? []}
+          uomIdOf={uomIdOf}
           uomCodeOf={uomCodeOf}
           failures={defaultsFailures}
           saving={isBusy}
@@ -658,7 +697,6 @@ export const BatchEntry = ({
                 onClick={() => {
                   setDraft((current) => ({ ...current, rows: withTrailingBlank([]) }));
                   setResults(new Map());
-                  setMissingDefaults([]);
                   create.reset();
                   setConfirmingClear(false);
                 }}

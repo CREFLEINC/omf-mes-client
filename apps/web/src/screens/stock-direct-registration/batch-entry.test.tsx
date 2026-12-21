@@ -40,6 +40,11 @@ const openEntry = async (user: User): Promise<HTMLElement> => {
   return screen.findByRole('region', { name: b.title });
 };
 
+const summaryCount = (label: string): string | null | undefined =>
+  screen
+    .getByText(label, { selector: '.sdr-batch-count-label' })
+    .parentElement?.querySelector('strong')?.textContent;
+
 const cell = (row: number, column: string): HTMLInputElement =>
   screen.getByLabelText(b.cellLabel(row, column));
 
@@ -107,7 +112,7 @@ describe('재고 직접 등록 표 입력', () => {
     );
     await user.click(within(entry).getByRole('button', { name: b.validate }));
 
-    expect(await screen.findByText(b.summary.lots(41))).toBeInTheDocument();
+    await waitFor(() => expect(summaryCount(b.summary.lots)).toBe('41'));
     const lotCells = within(entry)
       .getAllByRole('row')
       .slice(1, 3)
@@ -129,7 +134,8 @@ describe('재고 직접 등록 표 입력', () => {
     await user.click(within(entry).getByRole('button', { name: b.validate }));
     const errors = await screen.findByRole('region', { name: b.errorsTitle(1) });
     expect(within(errors).getByText('품목 코드 NOPE를 찾지 못했습니다')).toBeInTheDocument();
-    expect(screen.getByText(b.summary.ok(1))).toBeInTheDocument();
+    expect(summaryCount(b.summary.ok)).toBe('1');
+    expect(summaryCount(b.summary.errors)).toBe('1');
     expect(screen.getByText('합성 원자재')).toBeInTheDocument();
     expect(submit).toBeDisabled();
 
@@ -210,15 +216,16 @@ describe('재고 직접 등록 표 입력', () => {
     ]);
   });
 
-  it('검사 뒤 기준정보 없는 품목을 표 아래에 모으고, 채워 반영하면 품목에 저장하고 다시 나눈다', async () => {
+  it('기준정보 없는 품목은 붙여 넣자마자 요약에 세고 표 아래에 모으며, 채워 반영하면 품목에 저장하고 다시 나눈다', async () => {
     const user = renderScreen();
-    const entry = await openEntry(user);
+    await openEntry(user);
 
     await user.click(cell(1, b.columns.itemCode));
     await user.paste('RM-RAW-09\t\tWH-RM\tRM-A-01\t2,500\r\nRM-SYN-01\t\tWH-RM\tRM-A-01\t5\r\n');
-    await user.click(within(entry).getByRole('button', { name: b.validate }));
 
     const panel = await screen.findByRole('region', { name: b.defaults.title(1) });
+    expect(summaryCount(b.summary.missingDefaults)).toBe('1');
+    expect(summaryCount(b.summary.pending)).toBe('2');
     expect(within(panel).getByText('RM-RAW-09')).toBeInTheDocument();
     expect(within(panel).queryByText('RM-SYN-01')).toBeNull();
     const apply = within(panel).getByRole('button', { name: b.defaults.apply });
@@ -228,8 +235,11 @@ describe('재고 직접 등록 표 입력', () => {
     await user.type(within(panel).getByLabelText(label(b.defaults.columns.lotSize)), '1000');
     await user.type(within(panel).getByLabelText(label(b.defaults.columns.packageCount)), '3');
     expect(within(panel).getByText(b.defaults.issues.PAIR)).toBeInTheDocument();
-    await user.click(within(panel).getByLabelText(label(b.defaults.columns.packageUom)));
-    await user.click(await screen.findByRole('option', { name: 'BAG' }));
+    const packageUom = within(panel).getByLabelText(label(b.defaults.columns.packageUom));
+    await user.type(packageUom, 'XX');
+    expect(within(panel).getByText(b.defaults.issues.UOM)).toBeInTheDocument();
+    await user.clear(packageUom);
+    await user.type(packageUom, 'bag');
     expect(within(panel).getByText(b.defaults.issues.INDIVISIBLE)).toBeInTheDocument();
     expect(apply).toBeDisabled();
     await user.clear(within(panel).getByLabelText(label(b.defaults.columns.packageCount)));
@@ -237,6 +247,7 @@ describe('재고 직접 등록 표 입력', () => {
     await user.click(apply);
 
     expect(await screen.findByText(b.defaults.saved(1))).toBeInTheDocument();
+    expect(summaryCount(b.summary.missingDefaults)).toBe('0');
     await waitFor(() =>
       expect(screen.queryByRole('region', { name: b.defaults.title(1) })).toBeNull(),
     );
