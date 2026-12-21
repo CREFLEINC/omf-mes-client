@@ -1,3 +1,4 @@
+import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -21,6 +22,7 @@ import {
   splitClipboard,
   toBatchLine,
   splitByDefaultLot,
+  withMasterLotType,
   withTrailingBlank,
 } from './batch-rows';
 
@@ -252,6 +254,23 @@ describe('splitByDefaultLot', () => {
     const unchosen = row();
     expect(splitByDefaultLot(unchosen, semi)).toEqual([unchosen]);
     expect(splitByDefaultLot(row({ lotTypeCode: '자재' }), semi)).toHaveLength(2);
+  });
+});
+
+describe('withMasterLotType', () => {
+  const lotTypes = messages.stockDirectRegistration.batch.lotTypeValues;
+  const blank = newRow({ itemCode: 'X-1', quantity: '10' });
+
+  it('LOT 종류가 비면 품목 유형으로 하나로 정해지는 LOT 종류를 채운다', () => {
+    expect(withMasterLotType(blank, 'RAW_MATERIAL').lotTypeCode).toBe(lotTypes.MATERIAL);
+    expect(withMasterLotType(blank, 'MERCHANDISE').lotTypeCode).toBe(lotTypes.MATERIAL);
+    expect(withMasterLotType(blank, 'FINISHED').lotTypeCode).toBe(lotTypes.PRODUCTION);
+  });
+
+  it('반제품처럼 고를 수 있는 품목이나 이미 적힌 LOT 종류는 그대로 둔다', () => {
+    expect(withMasterLotType(blank, 'SEMI_FINISHED')).toBe(blank);
+    const given = newRow({ itemCode: 'X-1', lotTypeCode: '생산' });
+    expect(withMasterLotType(given, 'RAW_MATERIAL')).toBe(given);
   });
 });
 

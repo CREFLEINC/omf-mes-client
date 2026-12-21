@@ -179,7 +179,7 @@ describe('재고 직접 등록 표 입력', () => {
     expect(cell(1, b.columns.itemCode)).toHaveValue('');
   });
 
-  it('붙여 넣은 줄은 검사 전에도 품목명이 보이고, 검사하면 포장이 빈 줄을 기준 LOT 크기 묶음 한 줄과 잔량 한 줄로 싣는다', async () => {
+  it('붙여 넣은 줄은 검사 전에도 품목명이 보이고, 검사하면 빈 LOT 종류 · 포장을 기준정보로 채우고 기준 LOT 크기 묶음 한 줄과 잔량 한 줄로 싣는다', async () => {
     const user = renderScreen();
     const entry = await openEntry(user);
 
@@ -192,6 +192,9 @@ describe('재고 직접 등록 표 입력', () => {
     await user.click(within(entry).getByRole('button', { name: b.validate }));
     await waitFor(() => expect(cell(2, b.columns.quantity)).toHaveValue('500'));
     expect(cell(1, b.columns.quantity)).toHaveValue('2000');
+    expect(cell(1, b.columns.lotTypeCode)).toHaveValue(b.lotTypeValues.MATERIAL);
+    expect(cell(2, b.columns.lotTypeCode)).toHaveValue(b.lotTypeValues.MATERIAL);
+    expect(cell(1, b.columns.packageUomCode)).toHaveValue('BAG');
     expect(cell(1, b.columns.packageCount)).toHaveValue('20');
     expect(cell(2, b.columns.packageCount)).toHaveValue('5');
     expect(cell(3, b.columns.itemCode)).toHaveValue('');
@@ -272,7 +275,9 @@ describe('재고 직접 등록 표 입력', () => {
       'POST',
       '/inventory/stock-direct-registration-batches:validate',
     )) as { lines: Record<string, unknown>[] }[];
-    expect(checked?.lines).toEqual([{ itemCode: 'RM-SYN-01', warehouseCode: 'WH-RM' }]);
+    expect(checked?.lines).toEqual([
+      { itemCode: 'RM-SYN-01', lotTypeCode: 'MATERIAL', warehouseCode: 'WH-RM' },
+    ]);
   });
 });
 

@@ -34,6 +34,7 @@ import {
   pasteInto,
   toBatchLine,
   splitByDefaultLot,
+  withMasterLotType,
   withTrailingBlank,
   type BatchField,
   type BatchRow,
@@ -187,7 +188,13 @@ export const BatchEntry = ({
 
   const splitByLot = useCallback(
     (rows: readonly BatchRow[]): BatchRow[] => {
-      const split = rows.flatMap((row) => {
+      const typed = rows.map((row) => {
+        const item = itemsRef.current.get(itemKey(row.itemCode));
+        return item === undefined || item === null
+          ? row
+          : withMasterLotType(row, item.itemTypeCode);
+      });
+      const split = typed.flatMap((row) => {
         const item = itemsRef.current.get(itemKey(row.itemCode));
         if (item === undefined || item === null) return [row];
         const warehouse = lookups?.warehouses.find(
@@ -205,7 +212,7 @@ export const BatchEntry = ({
           warehouse?.warehouseTypeCode === PRODUCTION_WAREHOUSE,
         );
       });
-      return split.length > MAX_BATCH_LINES ? [...rows] : split;
+      return split.length > MAX_BATCH_LINES ? typed : split;
     },
     [lookups, uomCodeOf],
   );

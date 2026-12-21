@@ -1,7 +1,8 @@
-import { LOCALES } from '@omf-mes/i18n';
+import { LOCALES, messages } from '@omf-mes/i18n';
 
 import { parseQtyInput } from '../../patterns/package-qty';
 import { divides, REMARKS_MAX } from './form';
+import { ITEM_TYPES_BY_LOT_TYPE } from './types';
 
 export const BATCH_FIELDS = [
   'itemCode',
@@ -47,6 +48,21 @@ const LOT_TYPE_WORDS = new Map<string, BatchLotType>(
 export const parseLotType = (text: string): BatchLotType | null | undefined => {
   if (text.trim() === '') return null;
   return LOT_TYPE_WORDS.get(lotTypeKey(text));
+};
+
+export const masterLotTypeOf = (itemTypeCode: string): BatchLotType | null => {
+  const allowed = BATCH_LOT_TYPES.filter((code) =>
+    ITEM_TYPES_BY_LOT_TYPE[code].includes(itemTypeCode),
+  );
+  return allowed.length === 1 ? (allowed[0] ?? null) : null;
+};
+
+export const withMasterLotType = (row: BatchRow, itemTypeCode: string): BatchRow => {
+  if (row.lotTypeCode.trim() !== '') return row;
+  const code = masterLotTypeOf(itemTypeCode);
+  return code === null
+    ? row
+    : { ...row, lotTypeCode: messages.stockDirectRegistration.batch.lotTypeValues[code] };
 };
 
 export interface FieldIssue {
