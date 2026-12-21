@@ -187,7 +187,7 @@ const toRequestLine = (
   productionWarehouseId: line.productionWarehouseId,
   itemId: line.itemId,
   requestedQty: unitQty(plan, count),
-  ...(line.carryUnit === null ? {} : { carryUnitCount: count }),
+  carryUnitCount: line.carryUnit === null ? null : count,
   workOrderId,
 });
 
