@@ -4,11 +4,13 @@ import { useEffect, useState, type ReactNode } from 'react';
 
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { loadLocaleChoice, saveLocaleChoice } from '../../patterns/locale-choice';
+import { keepWorkerThroughReload } from '../../patterns/worker-session';
 import './language.css';
 
 const t = messages.shellHome.settings.language;
 
 const restartApp = () => {
+  keepWorkerThroughReload();
   window.location.reload();
 };
 
