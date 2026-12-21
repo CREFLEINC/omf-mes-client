@@ -156,12 +156,20 @@
   width: calc(var(--row-no-digits, 2) * 1ch + 16px);
 }
 
+.pick-table__col-place {
+  width: 84px;
+}
+
 .pick-table__col-pack {
-  width: 76px;
+  width: 64px;
 }
 
 .pick-table__col-qty {
   width: 72px;
+}
+
+.pick-table__col-req {
+  width: 60px;
 }
 
 .pick-table__col-to {
@@ -217,6 +225,12 @@
 
 .pick-table td.pick-table__item {
   overflow: hidden;
+}
+
+.pick-table td.pick-table__place {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: var(--type-label-sm);
 }
 
 .pick-table__open {

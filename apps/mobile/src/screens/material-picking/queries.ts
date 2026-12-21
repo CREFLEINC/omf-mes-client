@@ -1,6 +1,8 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import { locationShownName } from '../../patterns/location-label';
+import { locationKeys } from '../../patterns/locations';
 import { runRequest } from '../../patterns/request';
 import { OPEN_ORDER_STATUS, type PickingLine, type PickingOrder } from './picking';
 
@@ -10,6 +12,8 @@ export const pickingKeys = {
   stocks: () => ['picking-lot-stock'] as const,
   stock: (lotId: number | null, warehouseId: number | null, locationId: number | null) =>
     ['picking-lot-stock', lotId, warehouseId, locationId] as const,
+  requested: (materialIssueRequestId: number | null) =>
+    ['picking-requested-qty', materialIssueRequestId] as const,
 };
 
 export const MATERIAL_ISSUE_REQUEST = 'MATERIAL_ISSUE_REQUEST';
@@ -126,6 +130,73 @@ export const useLotStock = (
             qty: rows.reduce((total, row) => total + row.onHandQty, 0),
             locationId: rows[0]?.locationId ?? null,
           };
+    },
+  });
+};
+
+export const useRequestedQtyByItem = (
+  order: PickingOrder | null,
+): ReadonlyMap<number, number> | null => {
+  const { client } = useApiClient();
+  const requestId =
+    order !== null && order.sourceDocumentTypeCode === MATERIAL_ISSUE_REQUEST
+      ? order.sourceDocumentId
+      : null;
+
+  const query = useQuery({
+    queryKey: pickingKeys.requested(requestId),
+    enabled: requestId !== null,
+    retry: false,
+    queryFn: async () => {
+      if (requestId === null) {
+        throw new Error('출고 요청을 알기 전에는 요청 수량을 조회하지 않습니다.');
+      }
+
+      const data = await runRequest(() =>
+        client.GET('/logistics/material-issue-requests/{materialIssueRequestId}', {
+          params: { path: { materialIssueRequestId: requestId } },
+        }),
+      );
+      const byItem = new Map<number, number>();
+
+      for (const each of data.lines) {
+        byItem.set(each.itemId, (byItem.get(each.itemId) ?? 0) + each.requestedQty);
+      }
+
+      return byItem;
+    },
+  });
+
+  return query.data ?? null;
+};
+
+export const useLineLocationNames = (lines: PickingLine[]): ReadonlyMap<number, string> => {
+  const { client } = useApiClient();
+  const locationIds = [...new Set(lines.map((each) => each.locationId))];
+
+  return useQueries({
+    queries: locationIds.map((locationId) => ({
+      queryKey: locationKeys.byId(locationId),
+      queryFn: async () =>
+        (
+          await runRequest(() =>
+            client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } } }),
+          )
+        ).location,
+    })),
+    combine: (results) => {
+      const names = new Map<number, string>();
+
+      results.forEach((result, index) => {
+        const locationId = locationIds[index];
+        const shown = result.data === undefined ? '' : locationShownName(result.data);
+
+        if (locationId !== undefined && shown !== '') {
+          names.set(locationId, shown);
+        }
+      });
+
+      return names;
     },
   });
 };
