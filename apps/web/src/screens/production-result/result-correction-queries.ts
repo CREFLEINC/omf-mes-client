@@ -7,7 +7,11 @@ import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import { productionFlowKeys } from './flow-queries';
 import { applyResultProgress, productionResultKeys } from './queries';
-import type { ProductionResult, ProductionResultCorrect } from './result-correction-model';
+import type {
+  ProductionResult,
+  ProductionResultCancel,
+  ProductionResultCorrect,
+} from './result-correction-model';
 
 type CodeValue = components['schemas']['CodeValue'];
 
@@ -180,6 +184,40 @@ export const useResultCorrect = ({
     etagPath: null,
     invalidateKeys: [resultCorrectionKeys.all, productionFlowKeys.all, productionResultKeys.all],
     knownFields: CORRECT_FIELDS,
+    keyLifetime: 'until-applied',
+    onSuccess: (result) => {
+      applyResultProgress(queryClient, result);
+      onSuccess(result);
+    },
+  });
+};
+
+const CANCEL_FIELDS = ['reasonCode', 'note'] as const;
+
+export const useResultCancel = ({
+  productionResultId,
+  workerNo,
+  onSuccess,
+}: {
+  productionResultId: number;
+  workerNo: string;
+  onSuccess: (result: ProductionResult) => void;
+}): MasterWriteResult<ProductionResultCancel> => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  return useMasterWrite<ProductionResultCancel, ProductionResult>({
+    request: (body, headers) =>
+      client.POST('/production/production-results/{productionResultId}:cancel', {
+        params: {
+          path: { productionResultId },
+          header: { 'Idempotency-Key': headers['Idempotency-Key'], 'X-Worker-No': workerNo },
+        },
+        body,
+      }),
+    etagPath: null,
+    invalidateKeys: [resultCorrectionKeys.all, productionFlowKeys.all, productionResultKeys.all],
+    knownFields: CANCEL_FIELDS,
     keyLifetime: 'until-applied',
     onSuccess: (result) => {
       applyResultProgress(queryClient, result);

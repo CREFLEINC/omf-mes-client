@@ -5,6 +5,20 @@ import { GOOD_QTY_MAX_LENGTH } from './quantity-draft';
 
 export type ProductionResult = components['schemas']['ProductionResult'];
 export type ProductionResultCorrect = components['schemas']['ProductionResultCorrect'];
+export type ProductionResultCancel = components['schemas']['ProductionResultCancel'];
+
+export const isCancelledResult = (result: ProductionResult): boolean => result.cancelled === true;
+
+export const buildCancelBody = (
+  reasonCode: string | null,
+  noteText: string,
+): ProductionResultCancel | null => {
+  const note = noteText.trim();
+  if (reasonCode === null || reasonCode === '') return null;
+  if (reasonCode === OTHER_CORRECT_REASON && note === '') return null;
+
+  return note === '' ? { reasonCode } : { reasonCode, note };
+};
 
 export const OTHER_CORRECT_REASON = 'OTHER';
 

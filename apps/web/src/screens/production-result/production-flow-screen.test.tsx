@@ -1984,6 +1984,87 @@ describe('ProductionFlowScreen — 잔여수량 초과', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  const resultCheck = (
+    seen: URL[],
+    body: { orderQty: number; goodQty: number; projectedGoodQty: number; overQty: number },
+  ): StubRoute => ({
+    match: (request) =>
+      pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}/result-check`,
+    respond: (request) => {
+      seen.push(new URL(request.url));
+      return jsonResponse({
+        ...body,
+        completionJudgmentCode: body.overQty > 0 ? 'OVER' : 'NORMAL',
+      });
+    },
+  });
+
+  it('저장 전 확인이 지시 수량 초과를 알리면 묻고, [취소]면 저장하지 않고 [저장]이면 저장한다', async () => {
+    const writes: Request[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, [
+      resultCheck(seen, { orderQty: 12, goodQty: 10, projectedGoodQty: 22, overQty: 10 }),
+    ]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+
+    const ask = await screen.findByRole('dialog', { name: t.flow.overCheck.title });
+    expect(ask).toHaveTextContent(t.flow.overCheck.lead('12 EA', '22 EA', '10 EA'));
+    expect(seen[0]?.searchParams.get('goodQty')).toBe('12');
+    expect(seen[0]?.searchParams.has('productionResultId')).toBe(false);
+
+    await user.click(within(ask).getByRole('button', { name: t.flow.overCheck.cancel }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: t.flow.overCheck.title })).toBeNull();
+    });
+    expect(savedCount(writes)).toBe(0);
+
+    await user.click(outputNow());
+    const again = await screen.findByRole('dialog', { name: t.flow.overCheck.title });
+    await user.click(within(again).getByRole('button', { name: t.flow.overCheck.save }));
+
+    await waitFor(() => expect(savedCount(writes)).toBe(1));
+  });
+
+  it('저장 전 확인이 초과 0 이면 묻지 않고 저장한다', async () => {
+    const writes: Request[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, [
+      resultCheck(seen, { orderQty: 12, goodQty: 0, projectedGoodQty: 12, overQty: 0 }),
+    ]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+
+    await waitFor(() => expect(savedCount(writes)).toBe(1));
+    expect(seen).toHaveLength(1);
+    expect(screen.queryByRole('dialog', { name: t.flow.overCheck.title })).toBeNull();
+  });
+
+  it('저장 전 확인이 실패하면 묻지 않고 저장한다', async () => {
+    const writes: Request[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, [
+      {
+        match: (request) =>
+          pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}/result-check`,
+        respond: () => Promise.reject(new TypeError('Failed to fetch')),
+      },
+    ]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+
+    await waitFor(() => expect(savedCount(writes)).toBe(1));
+    expect(screen.queryByRole('dialog', { name: t.flow.overCheck.title })).toBeNull();
+  });
+
   it('잔여와 같은 수량에는 아무 말도 하지 않는다', async () => {
     const writes: Request[] = [];
     const user = userEvent.setup();
