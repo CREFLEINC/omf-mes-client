@@ -202,6 +202,7 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
   },
 
   lotJudgment: {
+    reasonHelp: (judgment: string): string => `Cần khi đánh giá trước là ${judgment}`,
     workerMissing:
       'Tài khoản này chưa liên kết công nhân hiện trường nên không thể lưu phán định. Hãy liên kết công nhân tại mục Người dùng.',
     reasonRequired: 'Hãy chọn lý do kiểm tra lại.',

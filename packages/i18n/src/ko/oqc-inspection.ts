@@ -191,6 +191,7 @@ export const oqcInspection = {
   },
 
   lotJudgment: {
+    reasonHelp: (judgment: string): string => `직전 판정이 ${judgment}일 때 필요합니다`,
     workerMissing:
       '이 계정에 현장 작업자가 연결되지 않아 판정을 저장할 수 없습니다. 사용자 관리에서 작업자를 연결해 주세요.',
     reasonRequired: '재검사 사유를 선택해 주세요.',

@@ -6,6 +6,7 @@ import { useReinspectionReasons } from '../parts-iqc-inspection/reinspection-rea
 import { FieldLabel } from './field-label';
 
 const t = messages.popLotOqc.entry;
+const help = messages.oqcInspection.lotJudgment.reasonHelp;
 
 export interface LotReinspectionReasonProps {
   lastJudgmentLabel: string;
@@ -27,12 +28,7 @@ export const LotReinspectionReason = ({
 
   return (
     <div className="field-cell oqc-inspection-judgment-field">
-      <FieldLabel
-        htmlFor={fieldId}
-        label={t.reason}
-        required
-        hint={t.reasonHelp(lastJudgmentLabel)}
-      />
+      <FieldLabel htmlFor={fieldId} label={t.reason} required hint={help(lastJudgmentLabel)} />
       <Select
         id={fieldId}
         aria-required

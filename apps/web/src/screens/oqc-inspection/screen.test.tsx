@@ -974,6 +974,40 @@ describe('OqcInspectionScreen — LOT 대상 의뢰', () => {
     expect((await screen.findAllByText(t.lotJudgment.workerMissing)).length).toBeGreaterThan(0);
   });
 
+  it('검사 항목이 모두 OK 면 판정이 합격으로 채워지고, NG 가 하나라도 있으면 불합격이 된다', async () => {
+    const user = userEvent.setup();
+    renderScreen({
+      route: `/?ir=${String(lotRequest.inspectionRequestId)}`,
+      extraRequests: [lotRequest],
+      items: [
+        {
+          inspectionItemSpecId: 7801,
+          inspectionPlanVersionId: 3101,
+          sequenceNo: 10,
+          inspectionItemCode: 'APPEARANCE',
+          inspectionItemName: '외관',
+          dataTypeCode: 'BOOLEAN',
+          measurementCount: 1,
+          requiredFlag: true,
+          automaticJudgment: false,
+        },
+      ],
+    });
+
+    await screen.findByLabelText(t.result.fields.accepted);
+    const judgment = screen.getByRole('combobox', { name: t.result.judgment });
+    expect(judgment).not.toHaveTextContent('합격');
+
+    await user.click(await screen.findByRole('button', { name: 'OK' }));
+    expect(judgment).toHaveTextContent('합격');
+    expect(judgment).not.toHaveTextContent('불합격');
+    expect(acceptedField()).toHaveValue('120');
+
+    await user.click(screen.getByRole('button', { name: 'NG' }));
+    expect(judgment).toHaveTextContent('불합격');
+    expect(screen.getByLabelText(t.result.fields.rejected)).toHaveValue('120');
+  });
+
   it('직전 판정이 보류면 재검사 사유를 골라야 저장되고 사유를 함께 보낸다', async () => {
     const user = userEvent.setup();
     const { lotSaves } = renderScreen({

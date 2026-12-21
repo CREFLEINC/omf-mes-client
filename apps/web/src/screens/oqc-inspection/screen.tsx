@@ -125,6 +125,7 @@ const hubText = messages.common.inspectionHub;
 const todayText = messages.partsIqcInspection;
 const TODAY_KEY = 'td';
 const REJECTED = 'REJECTED';
+const ACCEPTED = 'ACCEPTED';
 const DRAFT = 'DRAFT';
 const referenceT = messages.common.reference;
 
@@ -434,6 +435,12 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
     itemRows.some((row) => drafts[row.key]?.judgment === REJECTED) ||
     xrfJudgmentOf(xrfSummaryOf(xrfParts, xrf)) === REJECTED;
 
+  const lotAutoJudgmentOf = (items: MeasurementDrafts, xrf: XrfForm): string | null =>
+    itemRows.length + xrfParts.length > 0 &&
+    isAllJudged(itemRows, items) &&
+    xrfSummaryOf(xrfParts, xrf).missing === 0
+      ? ACCEPTED
+      : null;
   const autoJudgmentOf = (
     nextDraft: QuantityDraft,
     nextItems: MeasurementDrafts,
@@ -442,7 +449,7 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
     itemRejectedIn(nextItems, nextXrf)
       ? REJECTED
       : lotTargetId !== null
-        ? null
+        ? lotAutoJudgmentOf(nextItems, nextXrf)
         : autoFillJudgmentOf(nextDraft, acceptanceNumber, inspectedQty);
   const applyAuto = (
     nextDraft: QuantityDraft,
