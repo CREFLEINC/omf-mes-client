@@ -78,7 +78,7 @@ import { useResultEntry } from './entry-context';
 import { UnderReasonDialog } from './under-reason-dialog';
 import { isOverOrder, OverOrderConfirm, useResultOverCheck, type ResultCheck } from './over-check';
 import { ResultCorrectionAction } from './result-correction';
-import type { ProductionResult } from './result-correction-model';
+import { RESULT_CORRECTION_REISSUE_REASON, type ProductionResult } from './result-correction-model';
 import { useHasResultRows, useWorkOrderResults } from './result-correction-queries';
 import { blockedReason as closeBlockedReason, WorkOrderCloseAction } from './wo-close-action';
 import { CLOSABLE_STATUSES } from './wo-close';
@@ -118,6 +118,7 @@ import {
   buildTagIssue,
   appliedGoodQty,
   canMatchIdentificationCount,
+  hasResultOnLot,
   chunkTargets,
   hasSucceededIdentificationPrint,
   judgeLotScan,
@@ -329,6 +330,7 @@ const ProductionWorkScreen = () => {
   const navigate = useNavigate();
   const [appliedLotId, setAppliedLotId] = useState<number | null>(null);
   const [confirmedResultLotId, setConfirmedResultLotId] = useState<number | null>(null);
+  const [reissueLotId, setReissueLotId] = useState<number | null>(null);
   const [appliedLabelQty, setAppliedLabelQty] = useState<{ lotId: number; qty: number } | null>(
     null,
   );
@@ -411,6 +413,16 @@ const ProductionWorkScreen = () => {
   const lotJudgment = lotDetail.data?.lot.progress?.completionJudgmentCode ?? null;
   const hasAppliedResult =
     lot !== null && (serverAppliedQty !== null || confirmedResultLotId === lot.lotId);
+  const isReopenedLot =
+    lot !== null &&
+    serverAppliedQty === null &&
+    currentIssue !== null &&
+    hasResultOnLot(workOrderResults.data?.items, lot.lotId);
+  const inputIssue = isReopenedLot ? null : currentIssue;
+  const lotIssueBody = (lotId: number): DocumentIssueCreate => ({
+    ...buildLotIssue(lotId, lotPrinter?.printerName ?? null),
+    ...(reissueLotId === lotId ? { reissueReasonCode: RESULT_CORRECTION_REISSUE_REASON } : {}),
+  });
 
   const lotLabelSource: LotLabelSource | null =
     lot === null
@@ -693,7 +705,7 @@ const ProductionWorkScreen = () => {
     }
 
     setAppliedLotId(null);
-    if (currentIssue !== null && lotLabelSource !== null) {
+    if (currentIssue !== null && reissueLotId !== lot.lotId && lotLabelSource !== null) {
       const targets = lotTargetsOf([currentIssue], lotLabelSource);
       setLotPrintTargets(targets);
       setOutputPhase('printing');
@@ -701,7 +713,7 @@ const ProductionWorkScreen = () => {
       return;
     }
 
-    lotIssue.write(buildLotIssue(lot.lotId, lotPrinter?.printerName ?? null));
+    lotIssue.write(lotIssueBody(lot.lotId));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     appliedLotId,
@@ -799,7 +811,14 @@ const ProductionWorkScreen = () => {
     if (lot === null || lotIssues.data === undefined || outputPhase !== 'idle') return;
 
     if (serverAppliedQty === null) {
-      if (currentIssue !== null && lotDetail.isSuccess && !lotDetail.isFetching) {
+      if (
+        currentIssue !== null &&
+        !isReopenedLot &&
+        lotDetail.isSuccess &&
+        !lotDetail.isFetching &&
+        workOrderResults.isFetched &&
+        !workOrderResults.isFetching
+      ) {
         setOutputPhase('legacyMismatch');
       }
       return;
@@ -815,12 +834,15 @@ const ProductionWorkScreen = () => {
     }
   }, [
     currentIssue,
+    isReopenedLot,
     lot,
     lotDetail.isFetching,
     lotDetail.isSuccess,
     lotIssues.data,
     outputPhase,
     serverAppliedQty,
+    workOrderResults.isFetched,
+    workOrderResults.isFetching,
   ]);
 
   useEffect(() => {
@@ -905,7 +927,7 @@ const ProductionWorkScreen = () => {
     areDefectsReady &&
     outputPhase === 'idle' &&
     !outbox.isPendingForLot(lot.lotId) &&
-    currentIssue === null &&
+    inputIssue === null &&
     !hasAppliedResult &&
     !isNotStarted;
 
@@ -975,6 +997,7 @@ const ProductionWorkScreen = () => {
     if (entry.workerNo === null) return;
 
     setOutputPhase('queued');
+    setReissueLotId(isReopenedLot ? lot.lotId : null);
     setIsScanBack(false);
     const sentRows = filledDefectRows.map((row) => ({
       label: defectLabelOf(defectMajors, row.defectCodeId) ?? '',
@@ -1048,7 +1071,7 @@ const ProductionWorkScreen = () => {
   const retryLotIssue = (): void => {
     if (lot === null || entry.workerNo === null) return;
 
-    lotIssue.write(buildLotIssue(lot.lotId, lotPrinter?.printerName ?? null));
+    lotIssue.write(lotIssueBody(lot.lotId));
     setOutputPhase('issuing');
   };
 
@@ -1182,7 +1205,7 @@ const ProductionWorkScreen = () => {
     lot === null
       ? null
       : outputPhase === 'idle' &&
-          currentIssue === null &&
+          inputIssue === null &&
           !hasAppliedResult &&
           !outbox.isPendingForLot(lot.lotId)
         ? 'input'
@@ -1216,9 +1239,7 @@ const ProductionWorkScreen = () => {
       case 'printFailed':
         return { label: t.flow.output.retryPrint, run: retryLotPrint };
       case 'idle':
-        return currentIssue === null
-          ? null
-          : { label: t.flow.output.retryPrint, run: retryLotPrint };
+        return inputIssue === null ? null : { label: t.flow.output.retryPrint, run: retryLotPrint };
       default:
         return null;
     }
@@ -1486,6 +1507,22 @@ const ProductionWorkScreen = () => {
     );
   const hasResults =
     progressQty > 0 || resultRows.data === true || (workOrderResults.data?.items.length ?? 0) > 0;
+  const reopenLot = (lotId: number): void => {
+    lotPrint.reset();
+    setCorrectionReread(null);
+    setAppliedLabelQty(null);
+    setConfirmedResultLotId(null);
+    setReissueLotId(null);
+    setSentDefects(null);
+    forgetSentDefects(lotId);
+    isLotLabelPrinted.current = false;
+    setIsLabelInHand(false);
+    setIsScanBack(false);
+    setScanValue('');
+    setActualQty(lot === null ? '' : String(lot.initialQty));
+    setActualQtyIsPrefill(lot !== null);
+    setOutputPhase('idle');
+  };
   const rereadAfterCorrection = (lotId: number): void => {
     const since = Date.now();
     setCorrectionReread({ lotId, phase: 'checking' });
@@ -1496,6 +1533,10 @@ const ProductionWorkScreen = () => {
           : undefined;
       if (total === undefined) {
         setCorrectionReread({ lotId, phase: 'failed' });
+        return;
+      }
+      if (total === 0) {
+        reopenLot(lotId);
         return;
       }
       setActualQty(String(total));

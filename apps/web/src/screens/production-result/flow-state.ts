@@ -29,6 +29,14 @@ export const chunkTargets = <T>(items: readonly T[]): T[][] =>
     items.slice(index * CONTRACT_BATCH_SIZE, (index + 1) * CONTRACT_BATCH_SIZE),
   );
 
+export const hasResultOnLot = (
+  results: readonly { lotAllocations?: readonly { lotId: number }[] }[] | undefined,
+  lotId: number,
+): boolean =>
+  (results ?? []).some((result) =>
+    (result.lotAllocations ?? []).some((allocation) => allocation.lotId === lotId),
+  );
+
 export const appliedGoodQty = (
   lot: { progress?: { goodQty: number } | null } | null | undefined,
 ): number | null => {
