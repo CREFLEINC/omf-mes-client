@@ -20,7 +20,7 @@ export const LineItemsPane = ({ productionLineId }: { productionLineId: number }
     {
       key: 'itemCode',
       header: t.fields.itemCode,
-      width: '128px',
+      width: '112px',
       render: (row) => (
         <CutHint className="cut-hint-text" text={row.itemCode}>
           <span className="bom-tree-code">{row.itemCode}</span>
@@ -36,7 +36,7 @@ export const LineItemsPane = ({ productionLineId }: { productionLineId: number }
         </CutHint>
       ),
     },
-    itemSpecColumn((row) => ({ itemId: row.itemId }), '160px'),
+    itemSpecColumn((row) => ({ itemId: row.itemId }), '88px'),
     {
       key: 'isDefault',
       header: t.fields.isDefault,
@@ -47,7 +47,7 @@ export const LineItemsPane = ({ productionLineId }: { productionLineId: number }
     {
       key: 'priorityNo',
       header: t.fields.priorityNo,
-      width: '80px',
+      width: '72px',
       align: 'end',
       render: (row) => String(row.priorityNo),
     },
