@@ -55,8 +55,8 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
       reworkQty: 'Làm lại',
       achievementRate: 'Tỷ lệ đạt',
       statusCode: 'Trạng thái',
-      plannedStartAt: 'Bắt đầu kế hoạch',
-      plannedEndAt: 'Kết thúc kế hoạch',
+      plannedStartAt: 'Ngày kế hoạch',
+      closedAt: 'Thời điểm đóng',
     },
 
     blank: '—',

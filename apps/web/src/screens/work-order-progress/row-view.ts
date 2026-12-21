@@ -34,6 +34,7 @@ export interface WorkOrderRow {
   plannedEndAt: string | undefined;
   plannedStartAtText: string;
   plannedEndAtText: string;
+  closedAt: string | undefined;
   isReleased: boolean;
   isFinished: boolean;
   delay: DelayState;
@@ -126,6 +127,7 @@ export const toWorkOrderRow = (workOrder: WorkOrder, basisAt: Date): WorkOrderRo
     plannedStartAtText: dateTimeText(workOrder.plannedStartAt),
     plannedEndAtText: dateTimeText(workOrder.plannedEndAt),
     isReleased: workOrder.releasedAt !== undefined,
+    closedAt: workOrder.closedAt,
     isFinished: workOrder.completedAt !== undefined || workOrder.closedAt !== undefined,
     delay: resolveDelay(workOrder, basisAt),
   };

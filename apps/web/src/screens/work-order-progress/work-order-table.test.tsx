@@ -45,6 +45,7 @@ const row = (overrides: Partial<WorkOrderRow> = {}): WorkOrderRow => ({
   isReleased: true,
   isFinished: false,
   delay: 'delayed' as DelayState,
+  closedAt: undefined,
   ...overrides,
 });
 
@@ -164,6 +165,13 @@ describe('WorkOrderTable', () => {
       expect(cells[rateIndex]).toHaveAttribute('data-align', 'end');
     });
 
+    it('좁은 목록에서도 교대는 둘째 칸에 남는다', () => {
+      const { region } = renderTable({ compact: true });
+      const headers = within(region).getAllByRole('columnheader').map(headerText);
+
+      expect(headers[1]).toBe(t.columns.shift);
+    });
+
     it('상세를 연 좁은 목록에서도 달성률 앞에 남긴다', () => {
       const { region } = renderTable({ compact: true });
       const headers = within(region).getAllByRole('columnheader').map(headerText);
@@ -213,46 +221,93 @@ describe('WorkOrderTable', () => {
     expect(onSelect).toHaveBeenCalledWith(7001);
   });
 
-  describe('계획 종료 · 지연', () => {
-    it('계획 종료는 「YY.MM.DD HH:mm」 가운데이고, 넘겼으면 빨강으로 짚는다', () => {
-      const { region } = renderTable({ rows: [row({ delay: 'delayed' })] });
-      const line = within(region).getByRole('row', { name: /SYN-WO-0007/ });
-      const end = within(line).getByText('26.08.04 18:00');
+  describe('마감 시각', () => {
+    it('마감한 W/O 는 맨 끝 칸에 공장 현지 「YY.MM.DD HH:mm」, 마감 전이면 「—」', () => {
+      const { region } = renderTable({
+        rows: [
+          row({ closedAt: '2026-08-04T10:40:00Z' }),
+          row({ workOrderId: 7002, workOrderNo: 'SYN-WO-0008' }),
+        ],
+      });
+      const headers = within(region).getAllByRole('columnheader').map(headerText);
+      const last = headers.length - 1;
+      const cellOf = (no: RegExp) =>
+        within(within(region).getByRole('row', { name: no })).getAllByRole('cell')[last];
 
-      expect(end).toHaveClass('work-order-progress-late');
-      expect(end.closest('td')).toHaveAttribute('data-align', 'center');
-      expect(within(region).queryByRole('columnheader', { name: '지연' })).toBeNull();
-      expect(within(line).queryByText(t.delayed)).not.toBeInTheDocument();
+      expect(headers[last]).toBe(t.columns.closedAt);
+      expect(cellOf(/SYN-WO-0007/)).toHaveTextContent('26.08.04 17:40');
+      expect(cellOf(/SYN-WO-0007/)).toHaveAttribute('data-align', 'center');
+      expect(cellOf(/SYN-WO-0008/)).toHaveTextContent(t.blank);
     });
 
-    it('넘기지 않은 계획 종료는 빨강이 아니다', () => {
-      const { region } = renderTable({ rows: [row({ delay: 'onTime' })] });
-      const line = within(region).getByRole('row', { name: /SYN-WO-0007/ });
+    it('좁은 목록에서는 마감 시각 칸을 걷는다', () => {
+      const { region } = renderTable({ compact: true });
 
-      expect(within(line).getByText('26.08.04 18:00')).not.toHaveClass('work-order-progress-late');
+      expect(
+        within(region).queryByRole('columnheader', { name: t.columns.closedAt }),
+      ).not.toBeInTheDocument();
     });
   });
 
-  it('계획 시작은 첫 열 「YY.MM.DD HH:mm」 가운데이고, 기본 순서로 오름차순이 걸려 있다', () => {
+  describe('지연', () => {
+    it('늦은 줄은 상태 칸에 지연 칩을 두고, 계획 종료 칸은 없다', () => {
+      const { region } = renderTable({ rows: [row({ delay: 'delayed' })] });
+      const line = within(region).getByRole('row', { name: /SYN-WO-0007/ });
+
+      expect(within(line).getByText(t.delayed)).toBeInTheDocument();
+      expect(within(line).queryByText('26.08.04 18:00')).toBeNull();
+      expect(within(region).queryByRole('columnheader', { name: '계획 종료' })).toBeNull();
+    });
+
+    it('늦지 않은 줄에는 지연 칩이 없다', () => {
+      const { region } = renderTable({ rows: [row({ delay: 'onTime' })] });
+      const line = within(region).getByRole('row', { name: /SYN-WO-0007/ });
+
+      expect(within(line).queryByText(t.delayed)).not.toBeInTheDocument();
+    });
+  });
+
+  it('계획일은 첫 열 「YY.MM.DD」 가운데이고, 계획 시작 순서로 오름차순이 걸려 있다', () => {
     const { region } = renderTable();
     const headers = within(region).getAllByRole('columnheader');
 
     expect(headers[0]).toHaveTextContent(t.columns.plannedStartAt);
     expect(headers[0]).toHaveAttribute('aria-sort', 'ascending');
-    const start = within(within(region).getByRole('row', { name: /SYN-WO-0007/ })).getByText(
-      '26.08.04 08:00',
+    const day = within(within(region).getByRole('row', { name: /SYN-WO-0007/ })).getByText(
+      '26.08.04',
     );
-    expect(start.closest('td')).toHaveAttribute('data-align', 'center');
+    expect(day.closest('td')).toHaveAttribute('data-align', 'center');
+    expect(within(region).queryByRole('columnheader', { name: '계획 시작' })).toBeNull();
+  });
+
+  it('계획일은 공장 현지 날짜다 — 야간조 시작(UTC 로는 전날)도 그날로 보인다', () => {
+    const { region } = renderTable({
+      rows: [
+        row({ plannedStartAt: '2026-08-04T13:00:00Z' }),
+        row({
+          workOrderId: 7002,
+          workOrderNo: 'SYN-WO-0008',
+          plannedStartAt: '2026-08-03T20:00:00Z',
+        }),
+      ],
+    });
+
+    expect(
+      within(within(region).getByRole('row', { name: /SYN-WO-0007/ })).getByText('26.08.04'),
+    ).toBeInTheDocument();
+    expect(
+      within(within(region).getByRole('row', { name: /SYN-WO-0008/ })).getByText('26.08.04'),
+    ).toBeInTheDocument();
   });
 
   describe('교대 · 정렬', () => {
-    it('교대는 공정 뒤에 이름으로 가운데, 교대가 없으면 「—」 · 번호 머리는 「MES W/O 번호」', () => {
+    it('교대는 계획일 바로 뒤 둘째 칸에 이름으로 가운데, 교대가 없으면 「—」 · 번호 머리는 「MES W/O 번호」', () => {
       const { region } = renderTable({
         rows: [row(), row({ workOrderId: 7002, workOrderNo: 'SYN-WO-0008', shiftIdText: '36' })],
         shiftLabel: (id) => (id === '36' ? '주간' : id),
       });
       const headers = within(region).getAllByRole('columnheader').map(headerText);
-      expect(headers.indexOf(t.columns.shift)).toBe(headers.indexOf(t.columns.process) + 1);
+      expect(headers.indexOf(t.columns.shift)).toBe(1);
       expect(headers).toContain('생산라인');
 
       const shiftCell = (no: RegExp) =>
@@ -338,7 +393,7 @@ describe('WorkOrderTable', () => {
       ['모델명', t.columns.itemSpec],
       ['지시', t.columns.orderQty],
       ['양품', t.columns.goodQty],
-      ['계획 종료', t.columns.plannedEndAt],
+      ['교대', t.columns.shift],
     ])('⛔ 지정되지 않은 열(%s)의 머리는 누를 수 없다', (_name, header) => {
       const { region } = renderTable();
 
@@ -408,13 +463,13 @@ describe('WorkOrderTable', () => {
 
 describe('상태 열', () => {
   it('마스터의 표시명으로 바꾼다', () => {
-    renderTable({ rows: [row({ statusCode: 'SYN_RUN' })] });
+    renderTable({ rows: [row({ statusCode: 'SYN_RUN', delay: 'onTime' })] });
 
     expect(screen.getByRole('cell', { name: '진행중' })).toBeInTheDocument();
   });
 
   it('표시명을 모르는 코드는 받은 값을 그대로 보인다', () => {
-    renderTable({ rows: [row({ statusCode: 'SYN_UNSEEN' })] });
+    renderTable({ rows: [row({ statusCode: 'SYN_UNSEEN', delay: 'onTime' })] });
 
     expect(screen.getByRole('cell', { name: 'SYN_UNSEEN' })).toBeInTheDocument();
   });

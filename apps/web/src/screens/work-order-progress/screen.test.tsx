@@ -72,23 +72,23 @@ describe('WorkOrderProgressScreen', () => {
     it('상태를 마스터의 표시명으로 보인다', async () => {
       renderScreen();
 
-      expect(await screen.findByRole('cell', { name: '진행중' })).toBeInTheDocument();
+      expect(await screen.findByText('진행중')).toBeInTheDocument();
     });
 
     it('⛔ 계획 종료가 지난 W/O 를 지연으로 판정한다', async () => {
-      const { container } = renderScreen();
+      renderScreen();
 
-      await screen.findByText(/SYN-WO-0007/);
-      expect(container.ownerDocument.querySelector('.work-order-progress-late')).not.toBeNull();
+      const line = await screen.findByRole('row', { name: /SYN-WO-0007/ });
+      expect(within(line).getByText(t.list.delayed)).toBeInTheDocument();
     });
 
     it('아직 계획 종료가 오지 않았으면 지연이 아니다', async () => {
-      const { container } = renderScreen({
+      renderScreen({
         workOrders: [{ ...WORK_ORDER, plannedEndAt: '2026-12-31T18:00:00+09:00' }],
       });
 
-      await screen.findByText(/SYN-WO-0007/);
-      expect(container.ownerDocument.querySelector('.work-order-progress-late')).toBeNull();
+      const line = await screen.findByRole('row', { name: /SYN-WO-0007/ });
+      expect(within(line).queryByText(t.list.delayed)).not.toBeInTheDocument();
     });
 
     it('목록을 받지 못하면 그 사실을 알린다', async () => {
@@ -115,7 +115,7 @@ describe('WorkOrderProgressScreen', () => {
         window.localStorage.setItem(ORIENTATION_KEY, 'row');
       });
 
-      it('공정 · 교대 · 양품 · 불량 · 계획 종료 열을 걷는다 — 그 값은 옆 상세 머리 표에 있다', async () => {
+      it('공정 · 양품 · 불량 열을 걷고 교대는 남긴다 — 걷은 값은 옆 상세 머리 표에 있다', async () => {
         renderScreen();
         await screen.findByText(/SYN-WO-0007/);
         const headers = screen.getAllByRole('columnheader').map(headerText);
@@ -124,13 +124,12 @@ describe('WorkOrderProgressScreen', () => {
         expect(headers).toContain(t.list.columns.itemSpec);
         for (const name of [
           t.list.columns.process,
-          t.list.columns.shift,
           t.list.columns.goodQty,
           t.list.columns.defectQty,
-          t.list.columns.plannedEndAt,
         ]) {
           expect(headers).not.toContain(name);
         }
+        expect(headers[1]).toBe(t.list.columns.shift);
         expect(headers.some((header) => header.includes(t.list.columns.statusCode))).toBe(true);
       });
 
