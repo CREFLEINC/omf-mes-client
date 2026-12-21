@@ -458,7 +458,7 @@ describe('P-02-16 반납 처리 화면', () => {
     expect(posts[0]?.body).toEqual({ kind: 'FIELD_RETURN', lotId: 32, qty: 3560 });
   });
 
-  it('반제품 생산 LOT — 「되돌림 가능」을 보이고, 고르면 이관은 꺼지고 [되돌림] 이 서버 기본 도착지로 되돌린다', async () => {
+  it('반제품 생산 LOT — 「되돌림 가능」을 보이고, 이관도 열리며 [되돌림] 은 서버 기본값과 상관없이 재공으로 되돌린다', async () => {
     const user = userEvent.setup();
     const semi = lot({
       lotId: 51,
@@ -475,10 +475,8 @@ describe('P-02-16 반납 처리 화면', () => {
     const list = await screen.findByRole('list', { name: t.lotsTitle });
     expect(await within(list).findByText('되돌림 가능 13 EA')).toBeTruthy();
     await scan(user, 'SYN-S-LOT1');
-    expect(
-      await screen.findByText('되돌림 가능 13 EA. 원래 창고 (합성 제품창고)로 되돌립니다.'),
-    ).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.transfer.open })).toBeDisabled();
+    expect(await screen.findByText('되돌림 가능 13 EA. 재공창고로 되돌립니다.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.transfer.open })).toBeEnabled();
     await press(user, '3');
     await user.click(screen.getByRole('button', { name: t.lotReturn.submit }));
     await waitFor(() => expect(posts).toHaveLength(1));
@@ -486,12 +484,10 @@ describe('P-02-16 반납 처리 화면', () => {
       kind: 'PRODUCTION_LOT_RETURN',
       lotId: 51,
       qty: 3,
-      destination: 'WAREHOUSE',
+      destination: 'IN_PROCESS',
     });
     expect(posts[0]?.headers.get('X-Worker-No')).toBe(WORKER);
-    expect(
-      await screen.findByText('원래 창고 (합성 제품창고)로 되돌렸습니다. SYN-S-LOT1 3 EA'),
-    ).toBeTruthy();
+    expect(await screen.findByText('재공창고로 되돌렸습니다. SYN-S-LOT1 3 EA')).toBeTruthy();
   });
 
   it('US4-3 이 W/O 로 출고 안 된 LOT 스캔 → 「이 W/O 로 출고된 자재 LOT 이 아닙니다.」, 수량 칸 꺼짐', async () => {
