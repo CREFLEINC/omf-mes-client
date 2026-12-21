@@ -1,5 +1,5 @@
 import { issueErrorsOf } from './issue-errors';
-import { AlertBanner, IconButton, Select } from '@crefle/web-ui';
+import { AlertBanner, Icon, IconButton, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -1016,14 +1016,18 @@ export const MaterialPickingScreen = () => {
               <button
                 type="button"
                 className="pick-card__unit-switch"
+                aria-label={
+                  entryUnit === PACKAGE_UNIT
+                    ? t.pack.enterInBase(baseUom)
+                    : t.pack.enterInPackage(packageUnit.unitName)
+                }
                 onClick={() => {
                   setEntryUnit(entryUnit === PACKAGE_UNIT ? BASE_UNIT : PACKAGE_UNIT);
                   setQty('');
                 }}
               >
-                {entryUnit === PACKAGE_UNIT
-                  ? t.pack.enterInBase(baseUom)
-                  : t.pack.enterInPackage(packageUnit.unitName)}
+                <Icon name="swap_horiz" size={14} />
+                {entryUnit === PACKAGE_UNIT ? baseUom : packageUnit.unitName}
               </button>
             )}
           </div>
