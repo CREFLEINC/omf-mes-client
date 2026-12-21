@@ -61,6 +61,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     actions: { select: (workOrderNo: string) => `Chọn ${workOrderNo}` },
     finalizeChips: { finalized: 'Đã quyết toán vật tư', notFinalized: 'Chưa quyết toán vật tư' },
     consumptionChips: {
+      ISSUE_CANCEL_PENDING: 'Chờ hủy xuất',
       CONSUMPTION_MISMATCH: 'Lệch tiêu hao',
       INPUT_UNCONFIRMED: 'Chưa xác nhận nạp',
       RETURN_NOT_RECEIVED: 'Kho chưa nhận trả',
@@ -440,6 +441,9 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       qty: (qty: string, uom: string): string => `${qty} ${uom}`,
     },
     reconcileBlockers: {
+      issueCancelTitle: 'Có phiếu xuất đang chờ hủy',
+      issueCancelDetail:
+        'Hãy thực hiện hủy hoặc rút lại yêu cầu hủy phiếu xuất tại Tra cứu · hủy chứng từ logistics rồi quyết toán vật tư.', // ui-check-ignore: C-13 메뉴 이름 그대로
       mismatchTitle: 'Số lượng vật tư không khớp với sản lượng',
       mismatchDetail:
         'Hãy nhập trả tại kho, trả tại xưởng hoặc hủy sau sử dụng phần dư, bổ sung phần thiếu rồi quyết toán vật tư.',
@@ -474,6 +478,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       `Nếu chưa khớp số lượng, lệnh này bị bỏ qua khi tự động quyết toán ngày ${date}.`,
     autoBlockedReturn: (date: string): string =>
       `Nếu kho chưa nhận vật tư trả lại, lệnh này bị bỏ qua khi tự động quyết toán ngày ${date}.`,
+    autoBlockedIssueCancel: (date: string): string =>
+      `Nếu chưa hoàn tất hủy phiếu xuất, lệnh này bị bỏ qua khi tự động quyết toán ngày ${date}.`,
     autoBlockedWip: (date: string): string =>
       `Nếu chưa khớp số lượng hoặc thiếu nạp bán thành phẩm, lệnh này bị bỏ qua khi tự động quyết toán ngày ${date}.`,
     blockers: {

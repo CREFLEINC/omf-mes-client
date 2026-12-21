@@ -430,6 +430,11 @@ describe('work-order close candidate projections', () => {
           consumptionBlockCode: 'RETURN_NOT_RECEIVED' as const,
         },
         { ...fact(804), statusCode: 'CANCELLED', finalizedAt: '2026-12-20T10:14:00+07:00' },
+        {
+          ...fact(805),
+          statusCode: 'CANCELLED',
+          consumptionBlockCode: 'ISSUE_CANCEL_PENDING' as const,
+        },
       ],
       [],
       source,
@@ -439,6 +444,7 @@ describe('work-order close candidate projections', () => {
       ['NOT_FINALIZED', 'CONSUMPTION_MISMATCH'],
       ['NOT_FINALIZED', 'RETURN_NOT_RECEIVED'],
       ['FINALIZED', undefined],
+      ['NOT_FINALIZED', 'ISSUE_CANCEL_PENDING'],
     ]);
   });
 });

@@ -72688,7 +72688,11 @@ export interface components {
        * @enum {string}
        */
       consumptionBlockCode?:
-        'CONSUMPTION_MISMATCH' | 'INPUT_UNCONFIRMED' | 'RETURN_NOT_RECEIVED' | 'WIP_INPUT_SHORTAGE';
+        | 'ISSUE_CANCEL_PENDING'
+        | 'CONSUMPTION_MISMATCH'
+        | 'INPUT_UNCONFIRMED'
+        | 'RETURN_NOT_RECEIVED'
+        | 'WIP_INPUT_SHORTAGE';
       /**
        * @description 최종 마감 소모 대조 대상(읽기 전용) — 피처 020 배포 뒤 배포(릴리스)된 W/O 는 true, 그 전 W/O 는 false(대조 없이 최종 마감). 추적 시스템 연동 W/O 는 true 여도 대조하지 않는다. 근거: 피처 020 FR-017a
        * @example true
@@ -73563,6 +73567,7 @@ export interface components {
         reasons?: {
           /** @enum {string} */
           code:
+            | 'ISSUE_CANCEL_PENDING'
             | 'CONSUMPTION_MISMATCH'
             | 'INPUT_UNCONFIRMED'
             | 'RETURN_NOT_RECEIVED'
@@ -73646,6 +73651,7 @@ export interface components {
       trackingSystem: boolean;
       /** @description 지금 최종 마감을 막는 사유 — 대조 대상일 때만. CONSUMPTION_MISMATCH(불일치·환산 불가 품목) · INPUT_UNCONFIRMED(투입 확인 안 된 LOT) · WIP_INPUT_SHORTAGE(반제품 투입 합 < 실적 합 — 반제품 대조 대상 W/O · 피처 018). 서버는 :finalize 순간 다시 센다 */
       blockers: (
+        | 'ISSUE_CANCEL_PENDING'
         | 'CONSUMPTION_MISMATCH'
         | 'INPUT_UNCONFIRMED'
         | 'RETURN_NOT_RECEIVED'

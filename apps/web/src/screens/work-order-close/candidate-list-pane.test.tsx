@@ -209,6 +209,15 @@ describe('WorkOrderCloseCandidateListPane', () => {
     expect(props.onChangePage).toHaveBeenNthCalledWith(3, 5);
   });
 
+  it('출고 취소 대기 칩을 이름으로 보여 준다', () => {
+    renderPane({
+      rows: [row({ finalizeChip: 'NOT_FINALIZED', consumptionChip: 'ISSUE_CANCEL_PENDING' })],
+    });
+
+    expect(screen.getByText('출고 취소 대기')).toBeVisible();
+    expect(screen.queryByText('ISSUE_CANCEL_PENDING')).toBeNull();
+  });
+
   it('does not add filter or input controls', () => {
     renderPane();
 
