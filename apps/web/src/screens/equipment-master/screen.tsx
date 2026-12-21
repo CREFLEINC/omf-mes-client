@@ -38,7 +38,9 @@ import {
 import { DiscardConfirmDialog } from './discard-confirm-dialog';
 import { EquipmentFormDialog } from './equipment-form-dialog';
 import { EquipmentPickDialog } from './equipment-pick-dialog';
+import { ItemLinesView } from './item-lines-view';
 import { LineEquipmentPane } from './line-equipment-pane';
+import { LineItemsPane } from './line-items-pane';
 import { useEquipmentListPane } from './equipment-list-pane';
 import { EQUIPMENT_FORM_FIELDS, validateEquipment } from './equipment-validation';
 import {
@@ -194,9 +196,14 @@ export const EquipmentMasterScreen = () => {
 
   const viewParam = searchParams.get('view');
   const activeView =
-    viewParam === 'inspection-items' || viewParam === 'equipment' ? viewParam : 'assets';
+    viewParam === 'inspection-items' || viewParam === 'equipment' || viewParam === 'items'
+      ? viewParam
+      : 'assets';
   const tabParam = searchParams.get('tab');
-  const activeTab = tabParam === 'inspection' || tabParam === 'equipment' ? tabParam : 'group';
+  const activeTab =
+    tabParam === 'inspection' || tabParam === 'equipment' || tabParam === 'items'
+      ? tabParam
+      : 'group';
 
   const equipmentFilters = useMemo<EquipmentFilters>(
     () => ({
@@ -259,13 +266,22 @@ export const EquipmentMasterScreen = () => {
     equipmentTypeValues.data !== undefined,
     activeView === 'assets' && activeTab === 'equipment' && selectedGroupId !== null,
   );
-  const plantLines = useGroupOptions(activeView === 'equipment' ? plant.plantId : '');
+  const plantLines = useGroupOptions(
+    activeView === 'equipment' || activeView === 'items' ? plant.plantId : '',
+  );
   const plantLineOptions = useMemo<CodeOption[]>(
     () =>
       plantLines.groups.map((group) => ({
         value: String(group.equipmentGroupId),
         label: group.isActive ? group.groupName : `${group.groupName}${t.values.inactiveSuffix}`,
       })),
+    [plantLines.groups],
+  );
+  const activePlantLineOptions = useMemo<CodeOption[]>(
+    () =>
+      plantLines.groups
+        .filter((group) => group.isActive)
+        .map((group) => ({ value: String(group.equipmentGroupId), label: group.groupName })),
     [plantLines.groups],
   );
   const statusValues = useCodeValues(CODE_GROUPS.equipmentStatus);
@@ -1235,6 +1251,14 @@ export const EquipmentMasterScreen = () => {
               ),
             },
             {
+              value: 'items',
+              label: t.tabs.items,
+              content:
+                activeTab === 'items' ? (
+                  <LineItemsPane productionLineId={group.equipmentGroupId} />
+                ) : null,
+            },
+            {
               value: 'inspection',
               label: t.tabs.inspection,
               content: (
@@ -1576,6 +1600,21 @@ export const EquipmentMasterScreen = () => {
             value: 'equipment',
             label: t.views.equipment,
             content: activeView === 'equipment' ? renderEquipmentView() : null,
+          },
+          {
+            value: 'items',
+            label: t.itemLines.tabLabel,
+            content:
+              activeView === 'items' ? (
+                <ItemLinesView
+                  plantId={plant.plantId}
+                  plantName={lookupLabel(lookups.sources.plants, plant.plantId)}
+                  enabled={!plant.isChecking}
+                  lineOptions={plantLineOptions}
+                  activeLineOptions={activePlantLineOptions}
+                  splitter={splitterLabels}
+                />
+              ) : null,
           },
           {
             value: 'inspection-items',

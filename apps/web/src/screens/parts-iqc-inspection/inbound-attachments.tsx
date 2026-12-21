@@ -11,6 +11,7 @@ import {
 } from '@crefle/web-ui';
 import {
   createIdempotencyKey,
+  type AttachmentUpload,
   type components,
   type InspectionLotForward,
   type paths,
@@ -33,9 +34,6 @@ import {
 import { LotMatchField, LotNo } from './lot-match-field';
 
 type Attachment = components['schemas']['Attachment'];
-type AttachmentUpload = NonNullable<
-  Parameters<ReturnType<typeof useApiClient>['client']['POST']>[1]
->['body'];
 
 const t = messages.iqcInboundLot.attachments;
 const td = messages.inspectionDocuments;
