@@ -97,6 +97,7 @@ export const warehouseMovement = {
   },
   resolve: {
     title: (qty: string): string => `수량 차이 ${qty} 처리`,
+    pendingTitle: '수량 차이 결재 대기',
     source: (no: string, reason: string): string => `${no}, 기록 사유: ${reason}`,
     sourceNoReason: (no: string): string => `${no}, 기록 사유 없음`,
     label: '처리 방법',

@@ -172,7 +172,7 @@ export const MovementDetail = ({ itemId, range, endsToday }: MovementDetailProps
         empty={<ListEmpty title={td.documentsEmpty} />}
       />
       {documents
-        .filter((row) => row.openDifferenceQty > 0)
+        .filter((row) => row.openDifferenceQty > 0 || row.approvalPending)
         .map((row) => (
           <DifferenceForm key={documentKey(row)} document={row} uomCode={item.uomCode} />
         ))}

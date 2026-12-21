@@ -100,6 +100,7 @@ export const warehouseMovement: Translated<typeof ko.warehouseMovement> = {
   },
   resolve: {
     title: (qty: string): string => `Xử lý chênh lệch ${qty}`,
+    pendingTitle: 'Chênh lệch số lượng chờ phê duyệt',
     source: (no: string, reason: string): string => `${no}, lý do đã ghi: ${reason}`,
     sourceNoReason: (no: string): string => `${no}, chưa ghi lý do`,
     label: 'Cách xử lý',

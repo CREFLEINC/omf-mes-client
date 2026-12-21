@@ -43,7 +43,9 @@ export const DifferenceForm = ({ document, uomCode }: DifferenceFormProps) => {
   return (
     <section className="movement-resolve">
       <h3 className="subsection-title">
-        {t.title(formatBaseQty(document.openDifferenceQty, uomCode))}
+        {document.openDifferenceQty > 0
+          ? t.title(formatBaseQty(document.openDifferenceQty, uomCode))
+          : t.pendingTitle}
       </h3>
       <p className="field-note movement-note">
         {document.differenceReasonName === null

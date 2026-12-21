@@ -236,6 +236,24 @@ describe('창고 간 수불 확인', () => {
     expect(screen.queryByRole('button', { name: t.resolve.submit })).toBeNull();
   });
 
+  it('남은 양을 모두 분실로 올려 결재 중인 전표도 결재 대기를 알린다', async () => {
+    setup('/production/warehouse-movements?id=601', {
+      ...DETAIL,
+      documents: [
+        document(12, {
+          receivedQty: 0,
+          openDifferenceQty: 0,
+          statusCode: 'DIFFERENCE',
+          approvalPending: true,
+        }),
+      ],
+    });
+
+    expect(await screen.findByText(t.resolve.pendingTitle)).toBeInTheDocument();
+    expect(screen.getByText(t.resolve.pending)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: t.resolve.submit })).toBeNull();
+  });
+
   it('기간 끝이 오늘이 아니면 시스템 재고가 지금 재고라고 알린다', async () => {
     setup('/production/warehouse-movements?id=601&from=2026-11-01&to=2026-11-30');
 
