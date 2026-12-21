@@ -348,6 +348,7 @@
 .pick-card__facts {
   display: flex;
   flex-wrap: wrap;
+  min-width: 0;
   gap: 0 var(--space-3, 12px);
   color: var(--on-surface-variant);
   font: var(--type-label-sm);
@@ -363,13 +364,39 @@
   white-space: nowrap;
 }
 
-.pick-card__unit {
+.pick-card__facts-row {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-2, 8px);
 }
 
-.pick-card__unit > * {
-  flex: 1 1 0;
+.pick-card__unit {
+  display: flex;
+  flex: none;
+  height: 32px;
+  overflow: hidden;
+  border: 1.5px solid var(--outline);
+  border-radius: var(--radius-sm, 8px);
+}
+
+.pick-card__unit-option {
+  min-width: 52px;
+  padding: 0 var(--space-3, 12px);
+  border: 0;
+  background: var(--surface);
+  color: var(--on-surface);
+  font: var(--type-label-lg, 500 14px/20px var(--font-sans));
+}
+
+.pick-card__unit-option + .pick-card__unit-option {
+  border-inline-start: 1.5px solid var(--outline);
+}
+
+.pick-card__unit-option[aria-pressed='true'] {
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 700;
 }
 
 .pick-card__stepper {

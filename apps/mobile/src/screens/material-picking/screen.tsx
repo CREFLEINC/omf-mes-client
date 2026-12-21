@@ -805,6 +805,7 @@ export const MaterialPickingScreen = () => {
           ? null
           : lineProblemOf(line, queued);
   const matched = lotMatched;
+  const unitPickable = matched && packageUnit !== null;
 
   const padOpen = keypadOpen && line !== null && matched;
 
@@ -957,12 +958,39 @@ export const MaterialPickingScreen = () => {
               </span>
             )}
           </p>
-          {cardFacts.length === 0 ? null : (
-            <p className="pick-card__facts">
-              {cardFacts.map((fact) => (
-                <span key={fact}>{fact}</span>
-              ))}
-            </p>
+          {cardFacts.length === 0 && !unitPickable ? null : (
+            <div className="pick-card__facts-row">
+              <p className="pick-card__facts">
+                {cardFacts.map((fact) => (
+                  <span key={fact}>{fact}</span>
+                ))}
+              </p>
+              {!unitPickable || packageUnit === null ? null : (
+                <div className="pick-card__unit" role="group" aria-label={t.pack.unitLegend}>
+                  {(
+                    [
+                      [PACKAGE_UNIT, packageUnit.unitName],
+                      [BASE_UNIT, baseUom],
+                    ] as const
+                  ).map(([unit, label]) => (
+                    <button
+                      key={unit}
+                      type="button"
+                      className="pick-card__unit-option"
+                      aria-pressed={entryUnit === unit}
+                      onClick={() => {
+                        if (entryUnit !== unit) {
+                          setEntryUnit(unit);
+                          setQty('');
+                        }
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           )}
           {lotMatched ? <p className="pick-card__lot">{foundLot.lotNo}</p> : null}
           {lotMatched && lotStock.isError ? (
@@ -981,38 +1009,6 @@ export const MaterialPickingScreen = () => {
             </p>
           ) : (
             <>
-              {packageUnit === null ? null : (
-                <div className="pick-card__unit" role="group" aria-label={t.pack.unitLegend}>
-                  {(
-                    [
-                      [BASE_UNIT, baseUom],
-                      [
-                        PACKAGE_UNIT,
-                        t.pack.unitPackage(
-                          packageUnit.unitName,
-                          formatPackQty(packageUnit.qtyPerPackage),
-                          baseUom,
-                        ),
-                      ],
-                    ] as const
-                  ).map(([unit, label]) => (
-                    <Button
-                      key={unit}
-                      variant={entryUnit === unit ? 'filled' : 'outlined'}
-                      size="lg"
-                      aria-pressed={entryUnit === unit}
-                      onClick={() => {
-                        if (entryUnit !== unit) {
-                          setEntryUnit(unit);
-                          setQty('');
-                        }
-                      }}
-                    >
-                      {label}
-                    </Button>
-                  ))}
-                </div>
-              )}
               <div className="pick-card__stepper">
                 <IconButton
                   icon="remove"
@@ -1068,7 +1064,15 @@ export const MaterialPickingScreen = () => {
                     formatPackQty(Number(qty.trim())),
                   )}
                 </p>
-              ) : null}
+              ) : packageUnit === null ? null : (
+                <p className="pick-card__conversion">
+                  {t.pack.perPackage(
+                    packageUnit.unitName,
+                    formatPackQty(packageUnit.qtyPerPackage),
+                    baseUom,
+                  )}
+                </p>
+              )}
               {stockNow === null ? null : (
                 <p className="picking-out__stock">
                   <span>{t.pack.stockLabel}</span>

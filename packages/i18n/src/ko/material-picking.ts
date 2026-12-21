@@ -93,7 +93,7 @@ export const materialPicking = {
     qtyWithPackages: (qty: string, uom: string, packages: string) => `${qty} ${uom} (${packages})`,
     stockLabel: 'LOT 재고',
     unitLegend: '입력 단위',
-    unitPackage: (unit: string, per: string, uom: string) => `${unit} (${per} ${uom})`,
+    perPackage: (unit: string, per: string, uom: string) => `1 ${unit} = ${per} ${uom}`,
     conversion: (packages: string, qty: string, uom: string) => `⇄ ${packages} = ${qty} ${uom}`,
     after: (stock: string) => `피킹 후 재고 ${stock}`,
     log: (entered: string, stock: string) => `피킹 ${entered} → 잔여 재고 ${stock}`,
