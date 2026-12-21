@@ -25510,6 +25510,109 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/logistics/document-progress/{documentTypeCode}/{documentId}:withdraw-cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description 취소할 수 있는 문서 유형만 받는다 — 입하·입고·출고 3종. ⛔ 조회 축(DocumentProgress)의 9종 중 취소 실행 경로가 있는 것만 닫았다 — 값 목록 자체가 「어느 유형이 취소를 받는가」를 말한다(공유계약 A-10 보강 · omf-mes#352). */
+        documentTypeCode: 'INBOUND_RECEIPT' | 'GOODS_RECEIPT' | 'GOODS_ISSUE';
+        documentId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 물류 문서 취소 요청 거두기
+     * @description 취소 요청을 거두고 문서를 요청 전 상태로 돌린다 — 재고에 전기된 문서는 전기(POSTED), 아니면 등록(REGISTERED)이다(사용자 결정 2026-12-20). 거둔 뒤 다시 취소를 요청할 수 있다.
+     *
+     *     결재 대기 중이든 승인이 끝났든 취소를 실행하기 전이면 거둘 수 있다. 승인을 기다리는 사이 후속이 생겨 취소할 수 없게 된 문서를 이 경로로 푼다. 승인 요청은 회수(WITHDRAWN)로 끝나고 결재함의 내 차례에서 빠진다.
+     *
+     *     취소 요청 중인 문서가 아니면 400(code=STATE_LOCKED)이다. 본문은 없다.
+     *
+     *     ⚠ If-Match 토큰은 :request-cancel 과 같이 대상 문서 상세 GET 이 내려주는 ETag 다.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 낙관적 잠금용 version_no. 값은 그 쓰기가 «잠그는 대상»의 조회가 내려주는 ETag 응답 헤더에서 받는다 — 보통은 같은 리소스의 상세 GET 200 이고, 하위 자원이 자기 판 번호를 갖지 않으면 부모 마스터의 상세 GET 200 이다. 어느 쪽인지는 그 오퍼레이션의 설명이 밝힌다 — version_no 는 공유계약 A-4 에 따라 본문 필드로 노출하지 않는다. 근거: 공유계약 B-1 · B-1-1 */
+          'If-Match': components['parameters']['IfMatchVersion'];
+        };
+        path: {
+          /** @description 취소할 수 있는 문서 유형만 받는다 — 입하·입고·출고 3종. ⛔ 조회 축(DocumentProgress)의 9종 중 취소 실행 경로가 있는 것만 닫았다 — 값 목록 자체가 「어느 유형이 취소를 받는가」를 말한다(공유계약 A-10 보강 · omf-mes#352). */
+          documentTypeCode: 'INBOUND_RECEIPT' | 'GOODS_RECEIPT' | 'GOODS_ISSUE';
+          documentId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 거둠 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['CancelWithdrawResult'];
+          };
+        };
+        /** @description 검증 실패 — 취소 요청 중인 문서가 아니면 code=STATE_LOCKED */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 대상 없음 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 저장 충돌(다시 읽어 오면 풀린다) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/logistics/replenishment-items': {
     parameters: {
       query?: never;
@@ -58700,6 +58803,25 @@ export interface components {
     AsnLineListResponse: {
       items: components['schemas']['AsnLine'][];
     };
+    /** @description 취소 요청을 거둔 결과. */
+    CancelWithdrawResult: {
+      /**
+       * @description 취소 요청을 거둔 문서의 종류.
+       * @example GOODS_RECEIPT
+       * @enum {string}
+       */
+      documentTypeCode: 'INBOUND_RECEIPT' | 'GOODS_RECEIPT' | 'GOODS_ISSUE';
+      /**
+       * Format: int64
+       * @example 4412
+       */
+      documentId: number;
+      /**
+       * @description 거둔 뒤 그 전표가 놓인 상태 — 등록(REGISTERED) · 전기(POSTED).
+       * @example POSTED
+       */
+      statusCode: string;
+    };
     /** @description 취소 실행 결과. 전기된 문서였으면 역트랜잭션이 생기고, 전기 전이었으면 상태만 바뀐다. */
     CancelResult: {
       /**
@@ -58815,6 +58937,7 @@ export interface components {
         | 'STATE_LOCKED'
         | 'TYPE_NOT_CANCELABLE'
         | 'INBOUND_LOT_FINALIZED'
+        | 'USE_INBOUND_REOPEN'
         | null;
       /**
        * Format: int64
@@ -65245,7 +65368,8 @@ export interface components {
       | 'HAS_TASK'
       | 'DISPOSED'
       | 'OTHER_PLANT'
-      | 'NOT_INBOUND';
+      | 'NOT_INBOUND'
+      | 'INBOUND_CANCELLED';
     /** @description 스캔한 자재 관리 LOT 번호로 찾은 결과. 적치 대기면 지정 위치·임시 적치 창고를 함께 준다. 근거: 피처 009 적치 지시 없는 구매 입고 적치 · omf-all-around#294 */
     PutawayPendingLotLookup: {
       /** Format: int64 */

@@ -38,19 +38,17 @@ describe('RequestCancelDialog — 창이 말하는 것', () => {
     expect(screen.queryByText(DOCUMENT_NO)).not.toBeInTheDocument();
   });
 
-  it('철회할 수 없다고 말한다', () => {
+  it('회수할 수 없다는 경고가 없다', () => {
     renderDialog();
 
-    expect(screen.getByText(t.cancelDialog.noWithdraw)).toBeInTheDocument();
+    expect(screen.queryByText(/철회할 수 없습니다/u)).not.toBeInTheDocument();
   });
 
-  it('대상 문서 · 처리 안내 · 철회 제한 차례로 선다', () => {
+  it('대상 문서 · 처리 안내 차례로 선다', () => {
     renderDialog();
 
     const text = screen.getByRole('dialog').textContent ?? '';
-    const at = [DOCUMENT_NO, t.cancelDialog.lead, t.cancelDialog.noWithdraw].map((line) =>
-      text.indexOf(line),
-    );
+    const at = [DOCUMENT_NO, t.cancelDialog.lead].map((line) => text.indexOf(line));
 
     expect(at.every((index) => index >= 0)).toBe(true);
     expect([...at].sort((a, b) => a - b)).toEqual(at);

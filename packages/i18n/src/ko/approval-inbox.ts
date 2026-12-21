@@ -126,10 +126,12 @@ export const approvalInbox = {
     PRODUCTION_RESULT_CORRECT: '생산 실적 정정',
     STOCK_DIRECT_REGISTRATION: '재고 직접 등록',
   } as Record<string, string | undefined>,
-  requestStatusNames: { PENDING: '결재 대기', APPROVED: '승인', REJECTED: '반려' } as Record<
-    string,
-    string
-  >,
+  requestStatusNames: {
+    PENDING: '결재 대기',
+    APPROVED: '승인',
+    REJECTED: '반려',
+    WITHDRAWN: '회수',
+  } as Record<string, string>,
   values: {
     unknownRequester: '상신자 정보 없음',
     emptyReason: '입력된 사유 없음',

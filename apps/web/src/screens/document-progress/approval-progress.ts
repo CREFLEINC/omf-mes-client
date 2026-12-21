@@ -6,7 +6,7 @@ import type { ApprovalRequestDetailResponse, ApprovalStepResponse } from './type
 
 const t = messages.documentProgress;
 
-export const APPROVED_APPROVAL_STATUS_CODES: readonly string[] = [];
+export const APPROVED_APPROVAL_STATUS_CODES: readonly string[] = ['APPROVED'];
 
 export const REJECTION_DECISION_CODES = ['REJECTED'] as const;
 
@@ -30,8 +30,10 @@ export const readSubmission = (approvalRequestId: number | null | undefined): Su
 export const hasCancelRequest = (submission: Submission): boolean =>
   submission.kind !== 'notSubmitted';
 
-export const isApprovalJudgePending = (approvedCodes: readonly string[]): boolean =>
-  approvedCodes.length === 0;
+export const CANCEL_REQUESTED_STATUS_CODE = 'CANCEL_REQUESTED';
+
+export const isCancelRequested = (documentStatusCode: string): boolean =>
+  documentStatusCode === CANCEL_REQUESTED_STATUS_CODE;
 
 export const isApproved = (code: string, approvedCodes: readonly string[]): boolean =>
   approvedCodes.includes(code);

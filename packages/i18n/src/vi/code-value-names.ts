@@ -761,6 +761,7 @@ export const codeValueNames: Translated<typeof ko.codeValueNames> = {
     PENDING: 'Chờ',
     APPROVED: 'Phê duyệt',
     REJECTED: 'Từ chối',
+    WITHDRAWN: 'Đã rút lại',
   },
   INTEGRATION_MESSAGE_STATUS: {
     PENDING: 'Chờ',

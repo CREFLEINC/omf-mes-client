@@ -30,7 +30,6 @@ const httpError = (status: number, message?: string): unknown =>
 const renderPane = (overrides: Partial<ApprovalProgressPaneProps> = {}) => {
   const props: ApprovalProgressPaneProps = {
     state: readyState(),
-    isJudgePending: true,
     onRetry: vi.fn(),
     ...overrides,
   };
@@ -186,32 +185,23 @@ describe('ApprovalProgressPane — 요청 정보와 사유 전문', () => {
   });
 });
 
-describe('ApprovalProgressPane — 자리표시가 안내를 가른다 · C4-6', () => {
-  it('빈 자리표시에서는 판정하지 못한다고 말한다', () => {
-    renderPane({ state: readyState({ statusCode: 'SYN_APPROVED' }, []), isJudgePending: true });
-
-    expect(screen.getByText(t.approval.unjudgeableNote)).toBeInTheDocument();
-    expect(screen.queryByText(t.approval.approvedNote)).not.toBeInTheDocument();
-  });
-
-  it('자리표시를 채우면 승인 문면이 선다', () => {
-    renderPane({
-      state: readyState({ statusCode: 'SYN_APPROVED' }, ['SYN_APPROVED']),
-      isJudgePending: false,
-    });
+describe('ApprovalProgressPane — 승인 상태가 안내를 가른다 · C4-6', () => {
+  it('승인이면 승인 완료 문면이 선다', () => {
+    renderPane({ state: readyState({ statusCode: 'APPROVED' }, ['APPROVED']) });
 
     expect(screen.getByText(t.approval.approvedNote)).toBeInTheDocument();
-    expect(screen.queryByText(t.approval.unjudgeableNote)).not.toBeInTheDocument();
   });
 
-  it('자리표시가 찼어도 승인이 아니면 승인 문면이 서지 않는다', () => {
-    renderPane({
-      state: readyState({ statusCode: 'SYN_APPROVAL_IN_PROGRESS' }, ['SYN_APPROVED']),
-      isJudgePending: false,
-    });
+  it('결재 대기면 승인 완료 문면이 서지 않는다', () => {
+    renderPane({ state: readyState({ statusCode: 'PENDING' }, ['APPROVED']) });
 
     expect(screen.queryByText(t.approval.approvedNote)).not.toBeInTheDocument();
-    expect(screen.queryByText(t.approval.unjudgeableNote)).not.toBeInTheDocument();
+  });
+
+  it('승인 판정을 미룬다는 안내가 없다', () => {
+    renderPane({ state: readyState({ statusCode: 'PENDING' }, ['APPROVED']) });
+
+    expect(screen.queryByText(/확인하지 못했습니다/u)).not.toBeInTheDocument();
   });
 
   it('다시 눌러야 한다는 안내 줄이 없다', () => {

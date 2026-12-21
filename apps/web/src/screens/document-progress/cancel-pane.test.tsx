@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { readCancelAvailability } from './cancel-availability';
-import { CancelPane, type CancelPaneProps } from './cancel-pane';
+import { CancelPane, type CancelPaneProps, type CancelWithdrawAction } from './cancel-pane';
 import { ApiRequestError } from '../../patterns/request';
 
 const t = messages.documentProgress;
@@ -26,6 +26,7 @@ const renderPane = (overrides: Partial<CancelPaneProps> = {}) => {
     isSaving: false,
     isLocked: false,
     banner: null,
+    withdraw: null,
     onChangeReason: vi.fn(),
     onOpenConfirm: vi.fn(),
     onRetryLock: vi.fn(),
@@ -191,6 +192,80 @@ describe('서버가 막은 상태 — C3-2', () => {
       screen.getByText(t.cancelRequest.blocked(t.blockReasons.SUCCESSOR_EXISTS)),
     ).toBeInTheDocument();
     expect(screen.queryByText(t.cancelRequest.lockFailedTitle)).not.toBeInTheDocument();
+  });
+});
+
+const withdrawAction = (overrides: Partial<CancelWithdrawAction> = {}): CancelWithdrawAction => ({
+  isSaving: false,
+  banner: null,
+  onOpenConfirm: vi.fn(),
+  ...overrides,
+});
+
+const withdrawButton = (): HTMLElement =>
+  screen.getByRole('button', { name: t.withdrawCancel.label });
+
+describe('취소 요청 회수', () => {
+  it('회수할 수 없는 전표에는 회수 버튼이 없다', () => {
+    renderPane({ availability: blockedBy('CANCEL_IN_PROGRESS') });
+
+    expect(screen.queryByRole('button', { name: t.withdrawCancel.label })).not.toBeInTheDocument();
+  });
+
+  it('취소 요청 중이면 막힘 안내 아래에 회수 버튼이 선다', async () => {
+    const user = userEvent.setup();
+    const withdraw = withdrawAction();
+    renderPane({ availability: blockedBy('CANCEL_IN_PROGRESS'), withdraw });
+
+    expect(
+      screen.getByText(t.cancelRequest.blocked(t.blockReasons.CANCEL_IN_PROGRESS)),
+    ).toBeInTheDocument();
+    expect(withdrawButton()).toBeEnabled();
+
+    await user.click(withdrawButton());
+
+    expect(withdraw.onOpenConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it('토큰을 기다리는 동안 잠기고 그 사실을 말한다', () => {
+    renderPane({
+      availability: blockedBy('CANCEL_IN_PROGRESS'),
+      lock: { kind: 'preparing' },
+      withdraw: withdrawAction(),
+    });
+
+    expect(withdrawButton()).toBeDisabled();
+    expect(screen.getByText(t.withdrawCancel.preparing)).toBeInTheDocument();
+  });
+
+  it('토큰을 못 읽었으면 잠기고 그 사실을 말한다', () => {
+    renderPane({
+      availability: blockedBy('CANCEL_IN_PROGRESS'),
+      lock: { kind: 'failed', error: httpError(500) },
+      withdraw: withdrawAction(),
+    });
+
+    expect(withdrawButton()).toBeDisabled();
+    expect(screen.getByText(t.withdrawCancel.lockFailedNote)).toBeInTheDocument();
+  });
+
+  it('다른 쓰기가 나가는 중이면 잠긴다', () => {
+    renderPane({
+      availability: blockedBy('CANCEL_IN_PROGRESS'),
+      isLocked: true,
+      withdraw: withdrawAction(),
+    });
+
+    expect(withdrawButton()).toBeDisabled();
+  });
+
+  it('실패 배너를 회수 버튼 위에 낸다', () => {
+    renderPane({
+      availability: blockedBy('CANCEL_IN_PROGRESS'),
+      withdraw: withdrawAction({ banner: <div role="alert">합성 회수 실패</div> }),
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('합성 회수 실패');
   });
 });
 

@@ -8,7 +8,7 @@ import { useNavigate } from 'react-router';
 import {
   APPROVED_APPROVAL_STATUS_CODES,
   hasCancelRequest,
-  isApprovalJudgePending,
+  isCancelRequested,
   readSubmission,
   REJECTION_DECISION_CODES,
   toRequestProgressView,
@@ -62,11 +62,13 @@ import {
   useDocumentProgressList,
   useExecuteDocumentCancel,
   useRequestDocumentCancel,
+  useWithdrawDocumentCancel,
   type CancelTarget,
 } from './queries';
 import { RequestCancelDialog } from './request-cancel-dialog';
 import { SCREEN_ROUTES } from './screen-routes';
 import type { CancelExecutionView } from './types';
+import { WithdrawCancelDialog } from './withdraw-cancel-dialog';
 import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { SaveErrorBanner } from '../../patterns/master';
 
@@ -172,7 +174,20 @@ export const DocumentProgressScreen = () => {
     },
   });
 
-  const isCancelLocked = cancelWrite.isSaving || executeWrite.isSaving;
+  const sentWithdrawTargetKeyRef = useRef<string | null>(null);
+
+  const [withdrawDialogDocumentNo, setWithdrawDialogDocumentNo] = useState<string | null>(null);
+
+  const withdrawWrite = useWithdrawDocumentCancel({
+    target: cancelTarget,
+    onSuccess: () => {
+      toast.show({ variant: 'success', description: t.withdrawCancel.withdrawn });
+
+      setWithdrawDialogDocumentNo(null);
+    },
+  });
+
+  const isCancelLocked = cancelWrite.isSaving || executeWrite.isSaving || withdrawWrite.isSaving;
 
   const isCancelResultMine = sentCancelTargetKeyRef.current === cancelTargetKey;
 
@@ -186,6 +201,10 @@ export const DocumentProgressScreen = () => {
       : null;
 
   const isCancelSavingMine = cancelWrite.isSaving && isCancelResultMine;
+
+  const isWithdrawResultMine = sentWithdrawTargetKeyRef.current === cancelTargetKey;
+
+  const isWithdrawSavingMine = withdrawWrite.isSaving && isWithdrawResultMine;
 
   const cancelReasonFieldError =
     cancelReasonError ??
@@ -243,10 +262,12 @@ export const DocumentProgressScreen = () => {
   const resetCancelEditing = (): void => {
     resetIfIdle(cancelWrite);
     resetIfIdle(executeWrite);
+    resetIfIdle(withdrawWrite);
     setCancelDialog(null);
     setCancelReason('');
     setCancelReasonError(null);
     setExecuteDialogDocumentNo(null);
+    setWithdrawDialogDocumentNo(null);
     setExecutionState(null);
   };
 
@@ -319,6 +340,38 @@ export const DocumentProgressScreen = () => {
   const submitExecuteCancel = (): void => {
     sentExecuteTargetKeyRef.current = cancelTargetKey;
     executeWrite.write();
+  };
+
+  const openWithdrawDialog = (documentNo: string): void => {
+    if (isCancelLocked) return;
+
+    resetIfIdle(withdrawWrite);
+    setWithdrawDialogDocumentNo(documentNo);
+  };
+
+  const closeWithdrawDialog = (): void => {
+    resetIfIdle(withdrawWrite);
+    setWithdrawDialogDocumentNo(null);
+  };
+
+  const submitWithdrawCancel = (): void => {
+    sentWithdrawTargetKeyRef.current = cancelTargetKey;
+    withdrawWrite.write();
+  };
+
+  const withdrawFailureSlot = (): ReactNode => {
+    const error = isWithdrawResultMine ? withdrawWrite.error : null;
+
+    if (error === null) return null;
+
+    return (
+      <SaveErrorBanner
+        error={error}
+        onReload={() => {
+          void cancelLockQuery.refetch();
+        }}
+      />
+    );
   };
 
   const cancelFailureSlot = (): ReactNode => {
@@ -410,6 +463,8 @@ export const DocumentProgressScreen = () => {
 
     const { progress } = detail.data;
 
+    const isApproved = approvalState.kind === 'ready' && approvalState.view.isApproved;
+
     return (
       <DetailPane
         detail={detail.data}
@@ -427,6 +482,17 @@ export const DocumentProgressScreen = () => {
           isSaving={isCancelSavingMine}
           isLocked={isCancelLocked}
           banner={cancelDialog === null ? cancelFailureSlot() : null}
+          withdraw={
+            isCancelRequested(progress.statusCode)
+              ? {
+                  isSaving: isWithdrawSavingMine,
+                  banner: withdrawDialogDocumentNo === null ? withdrawFailureSlot() : null,
+                  onOpenConfirm: () => {
+                    openWithdrawDialog(progress.documentNo);
+                  },
+                }
+              : null
+          }
           onChangeReason={(value) => {
             setCancelReason(value);
             setCancelReasonError(null);
@@ -444,7 +510,6 @@ export const DocumentProgressScreen = () => {
             {submission.kind !== 'notSubmitted' && (
               <ApprovalProgressPane
                 state={approvalState}
-                isJudgePending={isApprovalJudgePending(APPROVED_APPROVAL_STATUS_CODES)}
                 onRetry={() => {
                   void approvalRequest.refetch();
                 }}
@@ -453,6 +518,7 @@ export const DocumentProgressScreen = () => {
 
             <ExecuteCancelPane
               hasCancelRequest={hasCancelRequest(submission)}
+              isApproved={isApproved}
               lock={cancelLock}
               isSaving={isExecuteSavingMine}
               isLocked={isCancelLocked}
@@ -545,6 +611,16 @@ export const DocumentProgressScreen = () => {
           onConfirm={() => {
             submitCancelRequest(cancelDialog.body);
           }}
+        />
+      )}
+
+      {withdrawDialogDocumentNo !== null && (
+        <WithdrawCancelDialog
+          documentNo={withdrawDialogDocumentNo}
+          isSaving={isWithdrawSavingMine}
+          banner={withdrawFailureSlot()}
+          onClose={closeWithdrawDialog}
+          onConfirm={submitWithdrawCancel}
         />
       )}
 
