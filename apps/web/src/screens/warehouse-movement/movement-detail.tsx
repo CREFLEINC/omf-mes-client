@@ -156,6 +156,7 @@ export const MovementDetail = ({ itemId, range, endsToday }: MovementDetailProps
       <ListTable
         label={td.documentsTitle}
         storageKey="omf-mes:warehouse-movement:columns:documents"
+        className="movement-documents"
         columns={documentColumns(setCancelling)}
         rows={documentRows(documents)}
         getRowId={documentKey}

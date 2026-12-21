@@ -2,6 +2,17 @@
   white-space: nowrap;
 }
 
+.movement-documents th:last-child,
+.movement-documents td:last-child {
+  position: sticky;
+  inset-inline-end: 0;
+  background: var(--surface);
+}
+
+.movement-documents thead th:last-child {
+  background: var(--surface-container);
+}
+
 .movement-short {
   color: var(--semantic-error-text);
 }
