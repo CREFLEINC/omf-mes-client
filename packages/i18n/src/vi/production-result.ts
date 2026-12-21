@@ -316,6 +316,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       reasonsLoading: 'Đang tải lý do.',
       reasonsFailed: 'Không tải được lý do. Vui lòng kiểm tra kết nối rồi mở lại cửa sổ.',
       reasonsEmpty: 'Không có lý do nào để chọn. Vui lòng nhờ quản trị viên đăng ký lý do.',
+      reasonSuggested: 'Đã tự chọn theo số lượng và ngày. Nếu không đúng, hãy chọn lại.',
       voidedTitle: 'LOT sẽ bị hủy số',
       openTitle: 'LOT chưa đóng',
       lotCount: (count: number): string => `${String(count)} mục`,

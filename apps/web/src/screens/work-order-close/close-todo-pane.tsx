@@ -18,6 +18,7 @@ import { formatPlantDateTime } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
 import type {
   WorkOrderCloseInputDraft,
+  WorkOrderCloseReasonPrefillKind,
   WorkOrderCloseRemainderDisposition,
 } from './close-input-draft';
 import type { WorkOrderCloseBlocker, WorkOrderCloseCompletionJudgment } from './close-readiness';
@@ -37,7 +38,7 @@ export interface WorkOrderCloseTodoPaneProps {
   completionJudgment: WorkOrderCloseCompletionJudgment | null;
   draft: WorkOrderCloseInputDraft;
   reasonOptions: SelectItems;
-  isReasonPrefilled: boolean;
+  reasonPrefill: WorkOrderCloseReasonPrefillKind | null;
   openSessions?: readonly WorkOrderCloseOpenSessionView[];
   onRecheckSessions?: () => void;
   onForceEnd?: (session: WorkOrderCloseOpenSessionView) => void;
@@ -93,7 +94,7 @@ export const WorkOrderCloseTodoPane = ({
   completionJudgment,
   draft,
   reasonOptions,
-  isReasonPrefilled,
+  reasonPrefill,
   openSessions = [],
   onRecheckSessions,
   onForceEnd,
@@ -266,7 +267,13 @@ export const WorkOrderCloseTodoPane = ({
                 <span className="work-order-close-todo-label">
                   <label htmlFor={reasonId}>{input.reason.label}</label>
                   <Required />
-                  {isReasonPrefilled ? <InfoTip text={input.reason.prefilled} /> : null}
+                  {reasonPrefill === null ? null : (
+                    <InfoTip
+                      text={
+                        reasonPrefill === 'SAVED' ? input.reason.prefilled : input.reason.suggested
+                      }
+                    />
+                  )}
                 </span>
               }
             >

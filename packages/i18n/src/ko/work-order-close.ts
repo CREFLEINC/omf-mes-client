@@ -291,6 +291,7 @@ export const workOrderClose = {
       empty:
         '선택할 수 있는 변동 사유가 없어 마감할 수 없습니다. 시스템 관리자에게 사유 등록을 요청해 주세요.',
       prefilled: 'LOT 마감 때 선택한 사유입니다. 변경할 수 있습니다.',
+      suggested: '수량과 날짜로 고른 사유입니다. 변경할 수 있습니다.',
     },
     remarks: {
       label: '소멸 사유(비고)',

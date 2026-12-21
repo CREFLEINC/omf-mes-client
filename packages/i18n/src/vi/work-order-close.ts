@@ -296,6 +296,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       empty:
         'Không có lý do chênh lệch nào để chọn nên chưa đóng được. Hãy nhờ quản trị hệ thống đăng ký lý do.',
       prefilled: 'Đây là lý do đã chọn khi đóng LOT. Có thể đổi.',
+      suggested: 'Lý do được chọn theo số lượng và ngày. Có thể đổi.',
     },
     remarks: {
       label: 'Lý do xóa bỏ (ghi chú)',

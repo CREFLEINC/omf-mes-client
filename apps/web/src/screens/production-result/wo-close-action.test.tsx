@@ -32,13 +32,19 @@ interface Recorded {
   body: unknown;
 }
 
-const detail = (judgment: Judgment) => ({
+interface Reasons {
+  savedReason?: string | null;
+  suggestedReason?: string;
+}
+
+const detail = (judgment: Judgment, reasons: Reasons = {}) => ({
   workOrderId: WORK_ORDER_ID,
   workOrderNo: 'WO-SYN-1',
   orderQty: 10,
   uomId: 1,
   statusCode: 'IN_PROGRESS',
-  completionVarianceReasonCode: 'EQUIPMENT_FAILURE',
+  completionVarianceReasonCode:
+    reasons.savedReason === undefined ? 'EQUIPMENT_FAILURE' : reasons.savedReason,
   ...(judgment === null
     ? {}
     : {
@@ -47,6 +53,9 @@ const detail = (judgment: Judgment) => ({
           achievementRate: judgment === 'UNDER' ? 0.4 : 1,
           varianceQty: judgment === 'UNDER' ? 6 : 0,
           completionJudgmentCode: judgment,
+          ...(reasons.suggestedReason === undefined
+            ? {}
+            : { suggestedVarianceReasonCode: reasons.suggestedReason }),
         },
       }),
   preIssuedLots: { slotCount: 3, withResultCount: 1, withoutResultCount: 2 },
@@ -66,7 +75,7 @@ const session = (workSessionId: number, terminalId: number, statusCode: string) 
   versionNo: 1,
 });
 
-interface Scenario {
+interface Scenario extends Reasons {
   judgment?: Judgment;
   sessions?: () => unknown[];
   end?: (attempt: number) => Response;
@@ -86,7 +95,7 @@ const routes = (writes: Recorded[], scenario: Scenario): StubRoute[] => {
   return [
     {
       match: (request) => request.method === 'GET' && new URL(request.url).pathname === DETAIL,
-      respond: () => jsonResponse(detail(judgment), { headers: { ETag: '"5"' } }),
+      respond: () => jsonResponse(detail(judgment, scenario), { headers: { ETag: '"5"' } }),
     },
     {
       match: (request) => new URL(request.url).pathname === '/trace/lots',
@@ -119,8 +128,9 @@ const routes = (writes: Recorded[], scenario: Scenario): StubRoute[] => {
           items: [
             { code: 'MATERIAL_SHORTAGE', codeName: '자재 부족', displayOrder: 1, isActive: true },
             { code: 'EQUIPMENT_FAILURE', codeName: '설비 고장', displayOrder: 2, isActive: true },
+            { code: 'OVER_PRODUCTION', codeName: '초과 생산', displayOrder: 3, isActive: true },
           ],
-          page: { page: 1, size: 100, total: 2 },
+          page: { page: 1, size: 100, total: 3 },
         }),
     },
     {
@@ -300,6 +310,58 @@ describe('WorkOrderCloseAction — 보내는 순서', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toMatchObject({ path: CLOSE, body: { reasonCode: 'MATERIAL_SHORTAGE' } });
+  });
+
+  it('저장된 사유가 없으면 서버가 수량과 날짜로 고른 사유를 미리 골라 두고, 그대로 마감하면 그 사유를 보낸다 (사용자 결정 2026-12-21)', async () => {
+    const writes: Recorded[] = [];
+    const user = userEvent.setup();
+    renderAction(
+      routes(writes, { judgment: 'OVER', savedReason: null, suggestedReason: 'OVER_PRODUCTION' }),
+    );
+
+    const dialog = await openDialog(user);
+    const reason = await within(dialog).findByRole('combobox', {
+      name: new RegExp(t.fields.reason),
+    });
+    await waitFor(() => expect(reason).toHaveTextContent('초과 생산'));
+    expect(within(dialog).getByText(t.reasonSuggested)).toBeVisible();
+    await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
+    await user.click(confirmOf(dialog));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({ path: CLOSE, body: { reasonCode: 'OVER_PRODUCTION' } });
+  });
+
+  it('저장된 사유가 있으면 서버 추천보다 먼저 고르고 추천 안내를 띄우지 않는다', async () => {
+    const writes: Recorded[] = [];
+    const user = userEvent.setup();
+    renderAction(routes(writes, { judgment: 'OVER', suggestedReason: 'OVER_PRODUCTION' }));
+
+    const dialog = await openDialog(user);
+    const reason = await within(dialog).findByRole('combobox', {
+      name: new RegExp(t.fields.reason),
+    });
+    await waitFor(() => expect(reason).toHaveTextContent('설비 고장'));
+    expect(within(dialog).queryByText(t.reasonSuggested)).toBeNull();
+  });
+
+  it('작업자가 사유를 바꾸면 추천 안내를 내린다', async () => {
+    const writes: Recorded[] = [];
+    const user = userEvent.setup();
+    renderAction(
+      routes(writes, { judgment: 'OVER', savedReason: null, suggestedReason: 'OVER_PRODUCTION' }),
+    );
+
+    const dialog = await openDialog(user);
+    const reason = await within(dialog).findByRole('combobox', {
+      name: new RegExp(t.fields.reason),
+    });
+    await waitFor(() => expect(reason).toHaveTextContent('초과 생산'));
+    await user.click(reason);
+    await user.click(await screen.findByRole('option', { name: '설비 고장' }));
+
+    expect(reason).toHaveTextContent('설비 고장');
+    expect(within(dialog).queryByText(t.reasonSuggested)).toBeNull();
   });
 });
 
