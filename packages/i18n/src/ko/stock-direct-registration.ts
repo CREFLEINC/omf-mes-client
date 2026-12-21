@@ -180,7 +180,7 @@ export const stockDirectRegistration = {
   batch: {
     addTarget: '재고',
     wipSingle: '반제품 공정 투입',
-    title: '새 묶음 등록',
+    title: '재고 일괄 등록',
     backToHistory: '처리 이력',
     reason: '사유',
     remarks: '비고',

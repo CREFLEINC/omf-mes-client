@@ -185,7 +185,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
   batch: {
     addTarget: 'Tồn kho',
     wipSingle: 'Bán thành phẩm vào công đoạn',
-    title: 'Đăng ký lô mới',
+    title: 'Đăng ký tồn kho hàng loạt',
     backToHistory: 'Lịch sử xử lý',
     reason: 'Lý do',
     remarks: 'Ghi chú',
