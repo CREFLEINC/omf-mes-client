@@ -945,14 +945,6 @@ export const MaterialPickingScreen = () => {
         field={scanField}
         label={required(t.scan.label)}
         prompt={t.scan.placeholder}
-        tools={
-          <IconButton
-            icon={scanField.manual ? 'keyboard_return' : 'keyboard'}
-            size="lg"
-            aria-label={scanField.manual ? t.scan.manualSubmit : t.scan.manualLabel}
-            onClick={scanField.manual ? scanField.submitManual : scanField.openManual}
-          />
-        }
         standby
       />
 
