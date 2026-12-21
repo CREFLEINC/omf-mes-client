@@ -50,6 +50,9 @@ export const materialPicking = {
     minus: '수량 1 감소',
     plus: '수량 1 증가',
     conversion: (base: string, per: string, count: string) => `= ${base} (${per} × ${count})`,
+    progress: (picked: string, planned: string, unit: string) =>
+      `피킹 ${picked} / ${planned} ${unit}`,
+    requested: (qty: string) => `요청 ${qty}`,
   },
   pickDone: {
     sent: (item: string, qty: string) => `${item} ${qty} 피킹했습니다`,

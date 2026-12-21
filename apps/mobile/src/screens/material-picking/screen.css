@@ -364,6 +364,22 @@
   white-space: nowrap;
 }
 
+.pick-card__progress {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-card__progress > strong {
+  color: var(--on-surface);
+  font: var(--type-title-sm);
+  font-weight: 700;
+}
+
 .pick-card__facts-row {
   display: flex;
   align-items: center;

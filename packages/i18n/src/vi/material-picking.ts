@@ -54,6 +54,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     minus: 'Giảm một',
     plus: 'Tăng một',
     conversion: (base: string, per: string, count: string) => `= ${base} (${per} × ${count})`,
+    progress: (picked: string, planned: string, unit: string) =>
+      `Đã lấy ${picked} / ${planned} ${unit}`,
+    requested: (qty: string) => `Yêu cầu ${qty}`,
   },
   pickDone: {
     sent: (item: string, qty: string) => `Đã lấy ${item} ${qty}`,

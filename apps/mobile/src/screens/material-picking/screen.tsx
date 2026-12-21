@@ -806,6 +806,8 @@ export const MaterialPickingScreen = () => {
           : lineProblemOf(line, queued);
   const matched = lotMatched;
   const unitPickable = matched && packageUnit !== null;
+  const lineUnit = line === null ? null : (linePackages.get(line.pickingLineId) ?? null);
+  const linePicked = line === null ? 0 : pickedQtyOf(line, queued);
 
   const padOpen = keypadOpen && line !== null && matched;
 
@@ -956,6 +958,24 @@ export const MaterialPickingScreen = () => {
               <span className="pick-card__place">
                 {lineLocationName === '' ? line.locationCode : lineLocationName}
               </span>
+            )}
+          </p>
+          <p className="pick-card__progress">
+            <strong>
+              {lineUnit === null
+                ? t.card.progress(
+                    formatPackQty(linePicked),
+                    formatPackQty(line.plannedQty),
+                    baseUom,
+                  )
+                : t.card.progress(
+                    formatPackQty(wholePackagesOf(linePicked, lineUnit)),
+                    formatPackQty(Math.ceil(line.plannedQty / lineUnit.qtyPerPackage)),
+                    lineUnit.unitName,
+                  )}
+            </strong>
+            {lineUnit === null ? null : (
+              <span>{t.card.requested(t.pack.qty(formatPackQty(line.plannedQty), baseUom))}</span>
             )}
           </p>
           {cardFacts.length === 0 && !unitPickable ? null : (

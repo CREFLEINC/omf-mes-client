@@ -1608,6 +1608,23 @@ describe('자재 출고·피킹 화면', () => {
     }
   });
 
+  it('줄을 고르면 카드 맨 위에 가져갈 수량과 이미 피킹한 수량을 보인다', async () => {
+    const user = userEvent.setup();
+    mount({ pick: 'offline' });
+    await chooseOrder(user);
+    await user.click(screen.getByRole('button', { name: /ABC-123/ }));
+
+    const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
+    expect(await within(card).findByText(/^피킹 0 \/ 200 /)).toBeTruthy();
+
+    await pickLine(user, '50');
+    await screen.findByText('50 전송 대기 (미반영)');
+    await user.click(screen.getByRole('button', { name: /ABC-123/ }));
+
+    const again = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
+    expect(await within(again).findByText(/^피킹 50 \/ 200 /)).toBeTruthy();
+  });
+
   it('카드의 위치는 별칭만 보이고 별칭이 없으면 위치코드를 보인다', async () => {
     const user = userEvent.setup();
     mount({ lineLocationAlias: '사출 원료 랙 1단' });
@@ -1824,6 +1841,8 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
         .map((each) => each.textContent),
     ).toEqual(['봉지', 'EA']);
     expect(screen.getByText('1 봉지 = 100 EA')).toBeTruthy();
+    expect(screen.getByText('피킹 0 / 4 봉지')).toBeTruthy();
+    expect(screen.getByText(/^요청 \d[\d,]* EA$/)).toBeTruthy();
     expect(screen.getByText('0/4')).toBeTruthy();
   });
 
