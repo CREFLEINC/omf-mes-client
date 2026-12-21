@@ -88,6 +88,16 @@ describe('봉지', () => {
     expect(scanBagOf('NOPE', lines, open, scanned).kind).toBe('other');
   });
 
+  it('봉지로 나누지 않고 집힌 양이 있으면 박스 라벨로 그만큼 낸다', () => {
+    const box = 'BOX|1000|261218|100019|0001';
+    const lines = [line(41, [lot(1, { lotNo: box, qty: 40, splitFromLot: null }), lot(2)])];
+    const open = openBagsOf(lines);
+    const found = scanBagOf(box, lines, open, new Set());
+
+    expect(found.kind).toBe('ok');
+    expect(found.kind === 'ok' ? found.bag.qty : 0).toBe(40);
+  });
+
   it('출고 줄은 봉지 하나에 한 줄, 봉지 수량 전량과 봉지 위치를 싣는다', () => {
     const bags = openBagsOf([line(41, [lot(1), lot(2, { qty: 10, locationId: 22 })])]);
     const draft = toBagIssueDraft(order, bags, 'PRODUCTION', 'b', new Date(), '100027');
