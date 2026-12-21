@@ -3,8 +3,9 @@ import type {
   WarehouseMovementRange,
   WarehouseMovementStock,
 } from '@omf-mes/api-client';
-import { Chip, type Column, Skeleton } from '@crefle/web-ui';
+import { Button, Chip, type Column, Skeleton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
+import { useState } from 'react';
 
 import { ListEmpty } from '../../patterns/list-empty';
 import { ListTable } from '../../patterns/list-table';
@@ -14,6 +15,7 @@ import { formatDay } from '../production-warehouse-replenishment/types';
 import { DifferenceForm } from './difference-form';
 import { DOCUMENT_TONE, documentKey, documentStatusText } from './model';
 import { useMovementDetail } from './queries';
+import { ReceiptCancelDialog } from './receipt-cancel-dialog';
 
 const t = messages.warehouseMovement;
 const td = t.detail;
@@ -49,7 +51,9 @@ const STOCK_COLUMNS: Column<WarehouseMovementStock>[] = [
   stockQty('inTransit', td.stock.inTransit, '68px', (row) => row.inTransitQty, 'movement-transit'),
 ];
 
-const DOCUMENT_COLUMNS: Column<WarehouseMovementDocument>[] = [
+const documentColumns = (
+  onCancel: (row: WarehouseMovementDocument) => void,
+): Column<WarehouseMovementDocument>[] => [
   {
     key: 'date',
     header: td.columns.date,
@@ -92,12 +96,29 @@ const DOCUMENT_COLUMNS: Column<WarehouseMovementDocument>[] = [
   {
     key: 'status',
     header: td.columns.status,
-    width: '112px',
+    width: '104px',
     render: (row) => (
       <Chip size="sm" status={DOCUMENT_TONE[row.statusCode]}>
         {documentStatusText(row)}
       </Chip>
     ),
+  },
+  {
+    key: 'action',
+    header: td.columns.action,
+    width: '100px',
+    align: 'center',
+    render: (row) =>
+      row.shopfloorReceiptId === null ? null : (
+        <Button
+          size="sm"
+          variant="text"
+          aria-label={td.cancelReceipt(row.documentNo)}
+          onClick={() => onCancel(row)}
+        >
+          {t.receiptCancel.action}
+        </Button>
+      ),
   },
 ];
 
@@ -109,6 +130,7 @@ export interface MovementDetailProps {
 
 export const MovementDetail = ({ itemId, range, endsToday }: MovementDetailProps) => {
   const detail = useMovementDetail(itemId, range);
+  const [cancelling, setCancelling] = useState<WarehouseMovementDocument | null>(null);
   if (detail.isError) {
     return <LoadErrorAlert error={detail.error} onRetry={() => void detail.refetch()} />;
   }
@@ -144,7 +166,7 @@ export const MovementDetail = ({ itemId, range, endsToday }: MovementDetailProps
       <ListTable
         label={td.documentsTitle}
         storageKey="omf-mes:warehouse-movement:columns:documents"
-        columns={DOCUMENT_COLUMNS}
+        columns={documentColumns(setCancelling)}
         rows={documents}
         getRowId={documentKey}
         empty={<ListEmpty title={td.documentsEmpty} />}
@@ -154,6 +176,16 @@ export const MovementDetail = ({ itemId, range, endsToday }: MovementDetailProps
         .map((row) => (
           <DifferenceForm key={documentKey(row)} document={row} uomCode={item.uomCode} />
         ))}
+      {cancelling !== null &&
+        cancelling.shopfloorReceiptId !== null &&
+        cancelling.shopfloorReceiptVersionNo !== null && (
+          <ReceiptCancelDialog
+            document={cancelling}
+            shopfloorReceiptId={cancelling.shopfloorReceiptId}
+            versionNo={cancelling.shopfloorReceiptVersionNo}
+            onClose={() => setCancelling(null)}
+          />
+        )}
     </div>
   );
 };

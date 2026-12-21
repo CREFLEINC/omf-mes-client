@@ -34,3 +34,9 @@
   max-width: none;
   margin: 0;
 }
+
+.movement-receipt-cancel-reason {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}

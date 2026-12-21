@@ -61,6 +61,7 @@ export const warehouseMovement: Translated<typeof ko.warehouseMovement> = {
     },
     systemIsNow:
       'Tồn hệ thống là tồn hiện tại. Nếu ngày cuối kỳ không phải hôm nay, có thể khác tồn tính toán.',
+    cancelReceipt: (no: string): string => `Hủy nhận ${no}`,
     stockMatched: 'Tồn tính toán và tồn hệ thống bằng nhau.',
     stockDifferent: (qty: string): string =>
       `Tồn tính toán và tồn hệ thống lệch ${qty}. Hãy kiểm tra lịch sử tồn kho.`,
@@ -74,6 +75,7 @@ export const warehouseMovement: Translated<typeof ko.warehouseMovement> = {
       sent: 'Số lượng gửi',
       received: 'Số lượng nhận',
       status: 'Trạng thái',
+      action: '',
     },
     direction: { ISSUE: 'Xuất', RETURN: 'Trả' },
     received: { ISSUE: 'Đã nhận', RETURN: 'Đã nhập' },
@@ -83,6 +85,18 @@ export const warehouseMovement: Translated<typeof ko.warehouseMovement> = {
       RETURN: (days: number): string => `Nhập trễ ${String(days)} ngày`,
     },
     difference: (qty: string): string => `Lệch ${qty}`,
+  },
+  receiptCancel: {
+    action: 'Hủy nhận',
+    title: 'Hủy lần nhận này?',
+    wholeDocument: (no: string): string =>
+      `Sẽ hủy nhận toàn bộ phiếu xuất ${no}. Các mặt hàng khác của phiếu này cũng trở về trạng thái chưa nhận.`,
+    reason: 'Lý do hủy',
+    reasonPlaceholder: 'Ví dụ: nhập sai số lượng',
+    reasonRequired: 'Hãy nhập lý do hủy.',
+    close: 'Đóng',
+    submit: 'Hủy nhận',
+    done: (no: string): string => `Đã hủy nhận ${no}.`,
   },
   resolve: {
     title: (qty: string): string => `Xử lý chênh lệch ${qty}`,

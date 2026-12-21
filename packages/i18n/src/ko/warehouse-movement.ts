@@ -58,6 +58,7 @@ export const warehouseMovement = {
     },
     systemIsNow:
       '시스템 재고는 지금 재고입니다. 기간 끝이 오늘이 아니면 계산 재고와 다를 수 있습니다.',
+    cancelReceipt: (no: string): string => `${no} 수령 취소`,
     stockMatched: '계산 재고와 시스템 재고가 같습니다.',
     stockDifferent: (qty: string): string =>
       `계산 재고와 시스템 재고가 ${qty} 다릅니다. 재고 이력을 확인해 주세요.`,
@@ -71,6 +72,7 @@ export const warehouseMovement = {
       sent: '보낸 수량',
       received: '받은 수량',
       status: '상태',
+      action: '',
     },
     direction: { ISSUE: '출고', RETURN: '반납' },
     received: { ISSUE: '수령', RETURN: '입고' },
@@ -80,6 +82,18 @@ export const warehouseMovement = {
       RETURN: (days: number): string => `입고 지연 ${String(days)}일`,
     },
     difference: (qty: string): string => `차이 ${qty}`,
+  },
+  receiptCancel: {
+    action: '수령 취소',
+    title: '수령을 취소할까요?',
+    wholeDocument: (no: string): string =>
+      `출고 전표 ${no} 전체의 수령이 취소됩니다. 이 전표의 다른 품목도 받기 전으로 돌아갑니다.`,
+    reason: '취소 사유',
+    reasonPlaceholder: '예: 수량을 잘못 입력함',
+    reasonRequired: '취소 사유를 입력하세요.',
+    close: '닫기',
+    submit: '수령 취소',
+    done: (no: string): string => `${no} 수령을 취소했습니다.`,
   },
   resolve: {
     title: (qty: string): string => `수량 차이 ${qty} 처리`,

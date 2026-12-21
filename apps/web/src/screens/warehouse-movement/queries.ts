@@ -1,4 +1,5 @@
 import type {
+  ShopfloorReceiptCancel,
   MovementDifferenceResolve,
   MovementDifferenceResolved,
   WarehouseMovementDetail,
@@ -76,6 +77,28 @@ export const useDownloadMovements = (
       );
       saveCsv(fileName, movementCsv(all.items));
     },
+  });
+};
+
+export interface ReceiptCancelInput extends ShopfloorReceiptCancel {
+  shopfloorReceiptId: number;
+}
+
+export const useCancelReceipt = (onSuccess: () => void): MasterWriteResult<ReceiptCancelInput> => {
+  const { client } = useApiClient();
+  return useMasterWrite({
+    request: ({ shopfloorReceiptId, ...body }, headers) =>
+      client.POST('/logistics/shopfloor-receipts/{shopfloorReceiptId}:cancel', {
+        params: {
+          path: { shopfloorReceiptId },
+          header: { 'Idempotency-Key': headers['Idempotency-Key'] },
+        },
+        body,
+      }),
+    etagPath: null,
+    invalidateKeys: [movementKeys.all],
+    knownFields: [],
+    onSuccess,
   });
 };
 

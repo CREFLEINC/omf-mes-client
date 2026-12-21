@@ -48,6 +48,8 @@ const document = (
   lateDays: 0,
   approvalPending: false,
   versionNo: 1,
+  shopfloorReceiptId: null,
+  shopfloorReceiptVersionNo: null,
   ...overrides,
 });
 
@@ -65,7 +67,7 @@ const DETAIL: WarehouseMovementDetail = {
     inTransitQty: 16,
   },
   documents: [
-    document(11, {}),
+    document(11, { shopfloorReceiptId: 91, shopfloorReceiptVersionNo: 2 }),
     document(12, {
       receivedQty: 56,
       openDifferenceQty: 4,
@@ -132,6 +134,13 @@ const setup = (
       },
     },
     {
+      match: (r) => at(r, 'POST', '/logistics/shopfloor-receipts/91:cancel'),
+      respond: async (r) => {
+        posted.push(await r.json());
+        return jsonResponse({}, { status: 200 });
+      },
+    },
+    {
       match: () => true,
       respond: () => jsonResponse({ items: [], page: { page: 1, size: 50, total: 0 } }),
     },
@@ -184,6 +193,28 @@ describe('창고 간 수불 확인', () => {
       reason: '자재 창고에서 찾음',
     });
     expect(await screen.findByText(t.resolve.done('SYN-APR-1'))).toBeInTheDocument();
+  });
+
+  it('받은 전표만 수령 취소를 띄우고, 전표 전체가 취소된다고 알린 뒤 사유와 함께 보낸다', async () => {
+    const { posted, user } = setup('/production/warehouse-movements?id=601');
+
+    const documents = await screen.findByRole('table', { name: t.detail.documentsTitle });
+    expect(within(documents).getAllByRole('button', { name: /수령 취소/ })).toHaveLength(1);
+    await user.click(
+      within(documents).getByRole('button', { name: t.detail.cancelReceipt('SYN-GI-11') }),
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(
+      within(dialog).getByText(t.receiptCancel.wholeDocument('SYN-GI-11')),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: t.receiptCancel.submit }));
+    expect(await within(dialog).findByText(t.receiptCancel.reasonRequired)).toBeInTheDocument();
+    await user.type(within(dialog).getByLabelText(t.receiptCancel.reason), '수량 잘못 입력');
+    await user.click(within(dialog).getByRole('button', { name: t.receiptCancel.submit }));
+
+    await waitFor(() => expect(posted).toEqual([{ versionNo: 2, cancelReason: '수량 잘못 입력' }]));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it('결재 중이면 다시 요청하지 못한다', async () => {

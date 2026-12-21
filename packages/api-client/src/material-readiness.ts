@@ -145,6 +145,8 @@ export interface WarehouseMovementDocument {
   lateDays: number;
   approvalPending: boolean;
   versionNo: number;
+  shopfloorReceiptId: number | null;
+  shopfloorReceiptVersionNo: number | null;
 }
 
 export interface WarehouseMovementDetail {
@@ -188,6 +190,11 @@ export interface MovementDifferenceResolved {
   approvalRequestNo: string | null;
 }
 
+export interface ShopfloorReceiptCancel {
+  versionNo: number;
+  cancelReason: string;
+}
+
 type ErrorBody = Json<components['schemas']['ErrorResponse']>;
 type ReadErrors = { 400: ErrorBody; 401: ErrorBody; 403: ErrorBody; 404: ErrorBody };
 type NoPath = { path?: never };
@@ -209,14 +216,14 @@ type ReadPath<Query, PathParameter, Result> = {
   trace?: never;
 };
 
-type WritePath<Body, Result> = {
+type WritePath<Body, Result, PathParameter = NoPath, Created = 201> = {
   parameters: NoParameters;
   get?: never;
   put?: never;
   post: Op<
-    { query?: never; header: WriteHeader; path?: never; cookie?: never },
+    { query?: never; header: WriteHeader; cookie?: never } & PathParameter,
     { content: { 'application/json': Body } },
-    ReadErrors & { 201: Json<Result>; 409: ErrorBody }
+    ReadErrors & { [Status in Created & number]: Json<Result> } & { 409: ErrorBody }
   >;
   delete?: never;
   options?: never;
@@ -249,5 +256,11 @@ export interface MaterialReadinessPaths {
   '/logistics/warehouse-movements/differences:resolve': WritePath<
     MovementDifferenceResolve,
     MovementDifferenceResolved
+  >;
+  '/logistics/shopfloor-receipts/{shopfloorReceiptId}:cancel': WritePath<
+    ShopfloorReceiptCancel,
+    components['schemas']['ShopfloorReceiptDetailResponse'],
+    { path: { shopfloorReceiptId: number } },
+    200
   >;
 }
