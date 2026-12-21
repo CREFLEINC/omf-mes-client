@@ -5,6 +5,10 @@ import { useId, useState } from 'react';
 
 import { SaveErrorBanner } from '../../patterns/master';
 import { formatBaseQty } from '../../patterns/package-qty';
+import {
+  toBusinessDate,
+  toOccurredAt,
+} from '../material-issue-request/material-issue-request-body';
 import { useResolveDifference } from './queries';
 
 const t = messages.warehouseMovement.resolve;
@@ -86,6 +90,7 @@ export const DifferenceForm = ({ document, uomCode }: DifferenceFormProps) => {
               onClick={() => {
                 setTried(true);
                 if (trimmed === '') return;
+                const now = new Date();
                 resolve.write({
                   documentTypeCode: document.documentTypeCode,
                   documentLineId: document.documentLineId,
@@ -93,6 +98,8 @@ export const DifferenceForm = ({ document, uomCode }: DifferenceFormProps) => {
                   resolutionCode: choice,
                   qty: document.openDifferenceQty,
                   reason: trimmed,
+                  businessDate: toBusinessDate(now),
+                  occurredAt: toOccurredAt(now),
                 });
               }}
             >

@@ -183,6 +183,8 @@ export interface MovementDifferenceResolve {
   resolutionCode: MovementResolutionCode;
   qty: number;
   reason: string;
+  businessDate: string;
+  occurredAt: string;
 }
 
 export interface MovementDifferenceResolved {

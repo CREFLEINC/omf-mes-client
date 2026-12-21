@@ -184,7 +184,9 @@ describe('창고 간 수불 확인', () => {
     await user.click(screen.getByRole('button', { name: t.resolve.submit }));
 
     await waitFor(() => expect(posted).toHaveLength(1));
-    expect(posted[0]).toEqual({
+    expect(posted[0]).toMatchObject({
+      businessDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      occurredAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}$/),
       documentTypeCode: 'GOODS_ISSUE',
       documentLineId: 12,
       versionNo: 3,
