@@ -91,7 +91,7 @@ export const ReceiptLines = ({
                     </p>
                   )}
                   {differsFromExpected(line) ? (
-                    <p className="receipt-lines__note">{t.contents.differsGood}</p>
+                    <p className="receipt-lines__note">{t.contents.differsReceivable}</p>
                   ) : null}
                   {statusOf(line) === INSPECTION_PENDING ? (
                     <p className="receipt-lines__note">{t.notReleased}</p>
