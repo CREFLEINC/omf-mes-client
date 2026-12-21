@@ -51,6 +51,7 @@ export const approvalInbox = {
     position: (current: number, total: number): string =>
       `${String(current)} / ${String(total)} 단계`,
     finished: (total: number): string => `결재 완료 (전체 ${String(total)}단계)`,
+    withdrawn: (total: number): string => `회수 (전체 ${String(total)}단계)`,
     myTurn: '내가 결재할 차례입니다',
     notMyTurn: '지금은 내 결재 차례가 아닙니다',
     waitingCurrent: '결재 대기 중',

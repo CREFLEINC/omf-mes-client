@@ -177,6 +177,35 @@ describe('단계 보조 값', () => {
     expect(pending?.waitingText).toBe(t.progress.waitingPending);
   });
 
+  it('회수된 결재의 결재 전 단계는 대기가 아니라 회수라고 말한다', () => {
+    const view = toRequestProgressView(
+      {
+        request: request({ statusCode: 'WITHDRAWN', currentStepNo: null, totalStepNo: 2 }),
+        steps: [step({ stepNo: 1 }), step({ stepNo: 2 })],
+      },
+      REJECTION_DECISION_CODES,
+    );
+
+    expect(view.steps.map((each) => each.waitingText)).toEqual(['회수', '회수']);
+    expect(view.positionText).toBe('회수 (전체 2단계)');
+    expect(view.positionText).not.toBe(t.progress.finished(2));
+  });
+
+  it('회수 전에 결재한 단계는 결과를 그대로 둔다', () => {
+    const view = toRequestProgressView(
+      {
+        request: request({ statusCode: 'WITHDRAWN', currentStepNo: null, totalStepNo: 2 }),
+        steps: [step({ stepNo: 1, decisionCode: 'APPROVED' }), step({ stepNo: 2 })],
+      },
+      REJECTION_DECISION_CODES,
+    );
+
+    expect(view.steps.map((each) => [each.decisionCode, each.waitingText])).toEqual([
+      ['APPROVED', null],
+      [null, '회수'],
+    ]);
+  });
+
   it('결재된 단계는 결과 코드가 말하므로 대기 글자를 두지 않는다', () => {
     const [view] = toStepProgressViews(
       [step({ decisionCode: 'APPROVED' })],
