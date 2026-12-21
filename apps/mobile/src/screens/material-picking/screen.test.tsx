@@ -841,6 +841,51 @@ describe('자재 출고·피킹 화면', () => {
     expect(row.querySelector('.pick-table__num')?.textContent).toBe('250EA');
   });
 
+  it('받을 생산라인이 있으면 도착에 창고 · 작업지시 대신 라인 코드를 보인다', async () => {
+    mount({
+      orders: [
+        order({
+          pickingOrderId: 7,
+          itemCount: 1,
+          leadItem: { itemId: 20, itemCode: 'RM-2210', itemName: '실리콘 패드' },
+          toWarehouse: { warehouseId: 53, warehouseCode: 'S530', warehouseName: '생산창고' },
+          productionLine: {
+            productionLineId: 90,
+            lineCode: 'OP3',
+            lineName: 'SD-51x',
+            nameVi: null,
+          },
+          requestedQty: 250,
+          uomCode: 'EA',
+        }),
+        order({
+          pickingOrderId: 8,
+          pickingOrderNo: 'PK-2026-000078',
+          itemCount: 1,
+          leadItem: { itemId: 21, itemCode: 'RM-2211', itemName: '실리콘 캡' },
+          toWarehouse: null,
+          workOrderNo: 'WO-20261215-0002',
+          productionLine: {
+            productionLineId: 12,
+            lineCode: 'INJ-07',
+            lineName: '사출 7호',
+            nameVi: null,
+          },
+          requestedQty: 100,
+          uomCode: 'EA',
+        }),
+      ],
+    });
+
+    const toOf = async (orderNo: string) =>
+      (await screen.findByRole('button', { name: new RegExp(orderNo) }))
+        .closest('tr')
+        ?.querySelector('.pick-table__to')?.textContent;
+
+    expect(await toOf('PK-2026-000077')).toBe('OP3');
+    expect(await toOf('PK-2026-000078')).toBe('INJ-07');
+  });
+
   it('수량을 숫자판으로 넣는다', async () => {
     const user = userEvent.setup();
     mount();
