@@ -168,6 +168,16 @@ describe('남은 자재 — 순수 판정', () => {
     expect(transferableLot(lot({ leftoverQty: 16.9 }), false)).toBe(false);
   });
 
+  it('불량 · 보류로 막힌 LOT 도 남은 자재로 보이지만 이관할 수 없고 반납이 기본이다', () => {
+    const held = lot({ transferBlockedReason: 'HELD' });
+    expect(leftoverLotsOf([held]).map((row) => row.lotId)).toEqual([32]);
+    expect(
+      leftoverLotsOf([pin({ transferBlockedReason: 'DEFECTIVE' })]).map((row) => row.lotId),
+    ).toEqual([41]);
+    expect(transferableLot(held, true)).toBe(false);
+    expect(leftoverChoiceOf(held, transferableLot(held, true), undefined)).toBe('return');
+  });
+
   it('이관 수량 처음 값 = LOT 별 남는 양, 없으면 품목 LOT 이 하나뿐일 때만 품목 남는 양', () => {
     expect(leftoverQtyTextOf(lot({ leftoverQty: 16.9 }), [lot()], null)).toBe('16.9');
     expect(leftoverQtyTextOf(lot(), [lot()], 16.9)).toBe('16.9');
@@ -544,6 +554,21 @@ describe('남은 자재 단계', () => {
       'true',
     );
     expect(within(lots).getByText(t.wholeLot)).toBeInTheDocument();
+  });
+
+  it('불량 판정 LOT 은 이관 단추를 끄고 까닭을 적은 채 반납으로 둔다', async () => {
+    render({ lots: [lot({ leftoverQty: 16.9, transferBlockedReason: 'DEFECTIVE' })] });
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    const choice = await within(lots).findByRole('radiogroup', {
+      name: t.actionLabel('SYN-R|25|261209|1|0001-S1'),
+    });
+    const transfer = within(choice).getByRole('radio', { name: /이관/u });
+    expect(transfer).toBeDisabled();
+    expect(transfer).toHaveTextContent(messages.fieldReturn.transferBlocked.DEFECTIVE);
+    expect(within(choice).getByRole('radio', { name: /반납/u })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
   });
 
   it('남은 자재가 없으면 이 단계를 건너뛰고 작업지시 목록으로 간다', async () => {

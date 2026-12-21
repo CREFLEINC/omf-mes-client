@@ -579,6 +579,11 @@ describe('이관 — 순수 판정', () => {
     expect(canTransfer(lot({ remainingQty: 0 }))).toBe(false);
   });
 
+  it('불량 · 보류 · 검사 대기 · 폐기로 막힌 LOT 은 이관할 수 없다', () => {
+    for (const reason of ['HELD', 'DEFECTIVE', 'INSPECTION_PENDING', 'SCRAPPED'] as const)
+      expect(canTransfer(lot({ transferBlockedReason: reason }))).toBe(false);
+  });
+
   it('이관할 수량의 처음 값 — 계산상 남는 양, LOT 의 남은 양이 더 적으면 그 값, 모르면 빈칸', () => {
     expect(defaultTransferQtyText(20, 100)).toBe('20');
     expect(defaultTransferQtyText(2.184, 8)).toBe('2.184');
@@ -720,6 +725,45 @@ describe('P-02-16 반납 처리 화면 — 다음 작업지시로 이관', () =>
     expect(within(list).getByText(/이관 보냄 20/)).toBeTruthy();
     await scan(user, 'SYN-A-LOT2');
     expect(screen.getByRole('button', { name: tt.open })).toBeDisabled();
+  });
+
+  it('불량 판정 LOT 은 [이관] 이 꺼지고 줄에 까닭이 보이며, 반납은 그대로 된다', async () => {
+    const user = userEvent.setup();
+    render({ lots: [lot({ transferBlockedReason: 'DEFECTIVE' })] });
+    const list = await screen.findByRole('list', { name: t.lotsTitle });
+    expect(within(list).getByText(new RegExp(t.transferBlocked.DEFECTIVE, 'u'))).toBeTruthy();
+    await scan(user, 'SYN-A-LOT2');
+    expect(screen.getByRole('button', { name: tt.open })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: t.qtyLabel })).toBeEnabled();
+  });
+
+  it('그사이 판정이 바뀌어 서버가 400 STATE_LOCKED 로 막으면 서버 문구를 그대로 보인다', async () => {
+    const user = userEvent.setup();
+    render({
+      targets: { surplusQty: 20, uomCode: 'EA', items: [target()] },
+      reject: {
+        status: 400,
+        body: {
+          errors: [
+            {
+              scope: 'field',
+              field: 'lotId',
+              code: 'STATE_LOCKED',
+              message:
+                '불량·보류·검사 대기 중인 LOT 은 다른 W/O 로 이관할 수 없습니다. 반납하거나 폐기하세요.',
+            },
+          ],
+        },
+      },
+    });
+    await screen.findByRole('list', { name: t.lotsTitle });
+    await scan(user, 'SYN-A-LOT2');
+    await user.click(screen.getByRole('button', { name: tt.open }));
+    await screen.findByRole('list', { name: tt.title });
+    await user.click(screen.getByRole('button', { name: tt.submit }));
+    expect(
+      await screen.findByText(/다른 W\/O 로 이관할 수 없습니다\. 반납하거나 폐기하세요\./u),
+    ).toBeTruthy();
   });
 
   it('이관 목록 — 이관한 것과 이관 받은 것을 함께 보이고, 이 단말이 이관한 줄만 취소한다', async () => {
