@@ -127,12 +127,15 @@ export const WorkOrderCloseAction = (props: WorkOrderCloseActionProps) => {
   const progress = workOrder?.progress;
   const judgment = progress?.completionJudgmentCode ?? null;
   const savedReason = workOrder?.completionVarianceReasonCode ?? null;
+  const suggestedReason = progress?.suggestedVarianceReasonCode ?? null;
   const reasonList = reasons.data ?? [];
+  const isListed = (code: string | null): code is string =>
+    code !== null && reasonList.some((item) => item.code === code);
+  const isReasonSuggested =
+    reasonCode === null && !isListed(savedReason) && isListed(suggestedReason);
   const effectiveReason =
     reasonCode ??
-    (savedReason !== null && reasonList.some((item) => item.code === savedReason)
-      ? savedReason
-      : null);
+    (isListed(savedReason) ? savedReason : isReasonSuggested ? suggestedReason : null);
   const wipReconcile = workOrder?.wipReconcileResult ?? null;
   const wipShortage =
     wipReconcile !== null && wipReconcile.target && wipReconcile.shortageQty > 0
@@ -445,7 +448,12 @@ export const WorkOrderCloseAction = (props: WorkOrderCloseActionProps) => {
                   )}
 
                   {needsReason && (
-                    <PuField label={t.fields.reason} required labelId={reasonTitleId}>
+                    <PuField
+                      label={t.fields.reason}
+                      required
+                      labelId={reasonTitleId}
+                      aside={isReasonSuggested ? t.reasonSuggested : undefined}
+                    >
                       {reasons.isLoading ? (
                         <p role="status" className="pu-dialog-text">
                           {t.reasonsLoading}

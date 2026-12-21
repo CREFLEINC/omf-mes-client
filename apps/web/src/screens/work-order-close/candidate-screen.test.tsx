@@ -915,6 +915,47 @@ describe('WorkOrderCloseCandidateScreen', () => {
     expect(within(input).queryByRole('button', { name: t.input.reason.prefilled })).toBeNull();
   });
 
+  it('W/O 에 실린 사유가 없으면 서버가 수량과 날짜로 고른 사유를 미리 골라 두고, 실린 사유가 있으면 그것이 먼저다 (사용자 결정 2026-12-21)', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setJudgment('UNDER');
+    const progress = { goodQty: 1, achievementRate: 0.01, completionJudgmentCode: 'UNDER' };
+    api.setDetailExtra({ progress: { ...progress, suggestedVarianceReasonCode: 'SYN-SECOND' } });
+    renderWithProviders(<WorkOrderCloseCandidateScreen />, {
+      withSessionProvider: true,
+      session: null,
+      fetch: api.fetch,
+    });
+    await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
+
+    const input = await todoRegion();
+    await waitFor(() => expect(reasonField(input)).toHaveTextContent('Synthetic second reason'));
+    expect(within(input).getByRole('button', { name: t.input.reason.suggested })).toBeVisible();
+    expect(within(input).queryByRole('button', { name: t.input.reason.prefilled })).toBeNull();
+  });
+
+  it('W/O 에 실린 사유가 있으면 서버 추천보다 먼저 고른다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setJudgment('UNDER');
+    const progress = { goodQty: 1, achievementRate: 0.01, completionJudgmentCode: 'UNDER' };
+    api.setDetailExtra({
+      completionVarianceReasonCode: 'SYN-FIRST',
+      progress: { ...progress, suggestedVarianceReasonCode: 'SYN-SECOND' },
+    });
+    renderWithProviders(<WorkOrderCloseCandidateScreen />, {
+      withSessionProvider: true,
+      session: null,
+      fetch: api.fetch,
+    });
+    await user.click(await screen.findByRole('button', { name: 'SYN-WO-701 선택' }));
+
+    const input = await todoRegion();
+    await waitFor(() => expect(reasonField(input)).toHaveTextContent('Synthetic first reason'));
+    expect(within(input).getByRole('button', { name: t.input.reason.prefilled })).toBeVisible();
+    expect(within(input).queryByRole('button', { name: t.input.reason.suggested })).toBeNull();
+  });
+
   it('목록에 없는 사유가 실려 있으면 미리 고르지 않는다', async () => {
     const user = userEvent.setup();
     const api = makeApi();

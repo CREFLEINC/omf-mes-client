@@ -311,6 +311,7 @@ export const productionResult = {
       reasonsLoading: '사유를 불러오는 중입니다.',
       reasonsFailed: '사유를 불러오지 못했습니다. 연결을 확인하고 창을 다시 열어 주세요.',
       reasonsEmpty: '선택할 수 있는 사유가 없습니다. 관리자에게 사유 등록을 요청해 주세요.',
+      reasonSuggested: '수량과 날짜로 골랐습니다. 다르면 바꿔 주세요.',
       voidedTitle: '폐번될 LOT',
       openTitle: '마감되지 않은 LOT',
       lotCount: (count: number): string => `${String(count)}건`,

@@ -74910,6 +74910,12 @@ export interface components {
        * @enum {string}
        */
       delayStatusCode?: 'ON_TIME' | 'DELAYED' | 'UNDETERMINABLE';
+      /**
+       * @description 마감 창이 미리 골라 둘 미달·초과 사유 — 서버가 판정과 날짜로 고른다. 초과 → OVER_PRODUCTION(초과 생산) · 미달이고 오늘(공장 날짜)이 계획 종료일(공장 날짜) 전 → PLAN_CHANGE(생산계획 변경) · 그 밖의 미달(계획 종료일 당일·이후 · 계획 종료 시각 없음) → OTHER(기타). 정상이면 키가 없다. ⭐ W/O 단건 조회(withProgress)만 싣는다 — 목록·실적 응답의 progress 에는 없다. 화면은 WORK_ORDER_COMPLETION_VARIANCE_REASON 의 사용 중인 코드에 이 값이 있을 때만 미리 고르고, 작업자가 바꿀 수 있다. 이미 저장된 completionVarianceReasonCode 가 있으면 그것이 먼저다. ⛔ 서버는 마감 본문을 이 값으로 검증하지 않는다. 근거: 사용자 결정 2026-12-21
+       * @example OVER_PRODUCTION
+       * @enum {string}
+       */
+      suggestedVarianceReasonCode?: 'OVER_PRODUCTION' | 'PLAN_CHANGE' | 'OTHER';
     };
     /** @description 선발행 생산LOT 슬롯 집계 — 건수만 내린다. 목록은 넣지 않는다. 「그 슬롯들을 보여 달라」는 GET /trace/lots?workOrderId=… 로 간다. withPreIssuedLots=true 일 때만 채워진다. 근거: W-02-05 §3·§5-3 */
     PreIssuedLotSummary: {
