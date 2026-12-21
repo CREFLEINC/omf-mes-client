@@ -66,14 +66,21 @@ export const PendingLotTable = ({
               const uom = detail?.uomCode ?? group.lots[0]?.uomCode ?? '';
 
               return (
-                <tr key={group.key}>
+                <tr
+                  key={group.key}
+                  className="putaway-table__row"
+                  onClick={() => {
+                    onOpen(group);
+                  }}
+                >
                   <td className="putaway-table__no">{no}</td>
                   <td className="putaway-table__item">
                     <button
                       type="button"
                       className="putaway-table__open"
                       aria-label={d.open(group.itemCode, group.itemName)}
-                      onClick={() => {
+                      onClick={(event) => {
+                        event.stopPropagation();
                         onOpen(group);
                       }}
                     >

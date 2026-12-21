@@ -1590,6 +1590,20 @@ describe('자재 출고·피킹 화면', () => {
     }
   });
 
+  it('피킹 라인은 품목 칸 밖을 눌러도 그 줄을 고른다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await chooseOrder(user);
+
+    const open = screen.getByRole('button', { name: /ABC-123/ });
+    const qtyCell = open.closest('tr')?.querySelector('.pick-table__num');
+    expect(qtyCell).toBeTruthy();
+    await user.click(qtyCell as HTMLElement);
+
+    expect(await screen.findByRole('region', { name: '지금 피킹하는 라인' })).toBeTruthy();
+    expect(open.getAttribute('aria-pressed')).toBe('true');
+  });
+
   it('줄을 고르면 카드 맨 위에 가져갈 수량과 이미 피킹한 수량을 보인다', async () => {
     const user = userEvent.setup();
     mount({ pick: 'offline' });

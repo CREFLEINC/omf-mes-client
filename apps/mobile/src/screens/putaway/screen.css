@@ -306,6 +306,10 @@
   white-space: nowrap;
 }
 
+.putaway-table__row {
+  cursor: pointer;
+}
+
 .putaway-table .putaway-table__open {
   display: flex;
   flex-direction: column;

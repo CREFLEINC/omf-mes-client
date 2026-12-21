@@ -294,6 +294,10 @@
   vertical-align: middle;
 }
 
+.pick-table tbody tr[data-choosable='true'] {
+  cursor: pointer;
+}
+
 .pick-table tr[data-done='true'] > td {
   background: var(--semantic-success-container);
 }
