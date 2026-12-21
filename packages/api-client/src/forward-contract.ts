@@ -1515,6 +1515,7 @@ export interface SendContentLine {
   qty: number;
   uomCode: string | null;
   storageLocationCode: string;
+  toStorageLocationCode?: string | null;
 }
 
 export type SendContent = SendContentSummary & { lines: SendContentLine[] };
@@ -1536,6 +1537,40 @@ export interface SendContentPaths {
       }
     >;
   };
+  '/integration/messages/{integrationMessageId}/move-receipts': Unused & {
+    parameters: NoParameters;
+    put?: never;
+    post?: never;
+    get: Op<
+      { query?: never; header?: never; path: { integrationMessageId: number }; cookie?: never },
+      never,
+      {
+        200: Json<MoveReceiptList>;
+        400: Json<components['schemas']['ErrorResponse']>;
+        401: Json<components['schemas']['ErrorResponse']>;
+        403: Json<components['schemas']['ErrorResponse']>;
+        404: Json<components['schemas']['ErrorResponse']>;
+      }
+    >;
+  };
+}
+
+export interface MoveReceipt {
+  documentTypeCode: 'SHOPFLOOR_RECEIPT' | 'STOCK_TRANSFER';
+  documentId: number;
+  documentNo: string;
+  sourceDocumentNo: string;
+  businessDate: string;
+  receivedAt: string;
+  itemCode: string;
+  itemName: string | null;
+  qty: number;
+  uomCode: string | null;
+  isCancellation: boolean;
+}
+
+export interface MoveReceiptList {
+  items: MoveReceipt[];
 }
 
 export interface ErpPlantSetting {
@@ -1695,7 +1730,8 @@ export type ApiPaths = Omit<
   SendContentPaths &
   ErpPlantSettingPaths &
   PlanPostponePaths &
-  ManualInspectionPaths & InspectionPlanUpdatePaths;
+  ManualInspectionPaths &
+  InspectionPlanUpdatePaths;
 
 type StockDirectRegistrationSchemas = StockDirectRegistrationComponents['schemas'];
 export type StockDirectRegistration = StockDirectRegistrationSchemas['StockDirectRegistration'];

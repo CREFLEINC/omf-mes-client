@@ -118,6 +118,8 @@ export type {
   PlanPostponeRequest,
   PlanPostponeResult,
   PlanPostponeStay,
+  MoveReceipt,
+  MoveReceiptList,
   SendContent,
   SendContentLine,
   SendContentStateCode,

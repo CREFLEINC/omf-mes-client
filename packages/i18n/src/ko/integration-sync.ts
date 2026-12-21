@@ -126,6 +126,10 @@ export const integrationSync = {
       movementType: '수불유형',
       lineCount: '자재 수',
       blockedReason: '보낼 수 없는 사유',
+      fromWarehouse: '보낸 창고',
+      toWarehouse: '받은 창고',
+      itemCount: '품목 수',
+      moveDate: '이동일',
     },
     lineCount: (count: number): string => `${count.toLocaleString('ko-KR')}종`,
     lines: {
@@ -136,6 +140,16 @@ export const integrationSync = {
       uom: '단위',
       warehouse: '출고 창고',
       empty: '보내는 자재가 없습니다',
+    },
+    receipts: {
+      title: '합쳐진 수령 전표',
+      loading: '수령 전표를 불러오는 중',
+      receivedAt: '받은 일시',
+      type: '구분',
+      types: { SHOPFLOOR_RECEIPT: '보충 출고 수령', STOCK_TRANSFER: '재고 이동 도착' },
+      cancelled: (type: string): string => `${type} 취소`,
+      sourceDocumentNo: '출고 번호',
+      empty: '합쳐진 수령 전표가 없습니다',
     },
   },
   detail: {
