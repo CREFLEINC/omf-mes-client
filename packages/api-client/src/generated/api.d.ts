@@ -61988,6 +61988,16 @@ export interface components {
        * @enum {string}
        */
       completionJudgmentCode: 'UNDER' | 'NORMAL' | 'OVER';
+      /**
+       * @description 지금 제품 입고(receiptTypeCode PRODUCT) 한 줄로 넣을 수 있는 수량. 재공을 쓰지 않는 W/O 의 생산 LOT 은 max(양품 − receivedQty, 0), 재공을 쓰는 W/O 의 생산 LOT 은 재공에 남은 양(품질 상태별로 나뉘면 먼저 생긴 잔고 행 하나), 생산 LOT 이 아니거나 나눈 LOT 은 0. withProgress=true 단건 조회에만 실린다
+       * @example 5
+       */
+      receivableQty?: number;
+      /**
+       * @description 이 LOT 을 이미 제품 입고한 수량 합. 취소를 요청한 입고는 넣고 취소가 끝난 입고는 뺀다. 다른 입고 유형은 세지 않는다
+       * @example 10
+       */
+      receivedQty?: number;
     };
     /** @description LOT 수정. 이미 재고가 움직인 LOT 은 수량을 바꿀 수 없다 — 400 STATE_LOCKED. */
     LotUpdate: {

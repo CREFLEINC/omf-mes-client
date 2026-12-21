@@ -42,6 +42,7 @@ import {
   UNDESIGNATED,
   RECEIPT_LABEL,
   canSubmit,
+  linesToProbe,
   destinationOf,
   lotLineOf,
   lotRefusalOf,
@@ -186,10 +187,11 @@ export const ProductReceiptScreen = () => {
   const verdict = designated.isError
     ? ANYWHERE
     : verdictOf(designated.data, itemIds, atLocation.data?.itemRestricted ?? false);
-  const stocked = useStockedLots(lines.map((line) => line.lotId));
-  const alreadyStocked = stockedLines(lines, stocked);
+  const probed = linesToProbe(lines);
+  const stocked = useStockedLots(probed.map((line) => line.lotId));
+  const alreadyStocked = stockedLines(probed, stocked);
   const stockedLotIds = alreadyStocked.map((line) => line.lotId).join(',');
-  const unverified = unverifiedLines(lines, stocked);
+  const unverified = unverifiedLines(probed, stocked);
 
   const queuedForLots = loaded
     ? queuedForLotsOf(

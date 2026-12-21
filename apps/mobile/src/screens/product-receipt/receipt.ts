@@ -29,6 +29,8 @@ export interface DraftLine {
   itemId: number;
   lotId: number;
   uomId: number;
+  goodQty: number;
+  receivableQty: number | null;
   expectedQty: number;
   qty: string;
 }
@@ -37,9 +39,12 @@ const PRODUCT_LOT_TYPES: readonly string[] = ['PRODUCTION', 'PRODUCT'];
 
 export const WIP_LOT_TYPE = 'WIP';
 
-export type LotRefusal = 'semiFinished' | 'notProduct' | 'voided' | 'noGood';
+export type LotRefusal = 'semiFinished' | 'notProduct' | 'voided' | 'noGood' | 'stocked';
 
 export const goodQtyOf = (lot: Pick<Lot, 'progress'>): number => lot.progress?.goodQty ?? 0;
+
+export const receivableQtyOf = (lot: Pick<Lot, 'progress'>): number | null =>
+  lot.progress?.receivableQty ?? null;
 
 export const lotRefusalOf = (
   lot: Pick<Lot, 'lotTypeCode' | 'lifecycleStatusCode' | 'progress'>,
@@ -56,19 +61,27 @@ export const lotRefusalOf = (
     return 'voided';
   }
 
-  return goodQtyOf(lot) > 0 ? null : 'noGood';
+  if (goodQtyOf(lot) <= 0) {
+    return 'noGood';
+  }
+
+  return receivableQtyOf(lot) === 0 ? 'stocked' : null;
 };
 
 export const lotLineOf = (lot: Pick<Lot, 'lotId' | 'itemId' | 'uomId' | 'progress'>): DraftLine => {
   const goodQty = goodQtyOf(lot);
+  const receivableQty = receivableQtyOf(lot);
+  const expectedQty = receivableQty ?? goodQty;
 
   return {
     key: `lot-${String(lot.lotId)}`,
     itemId: lot.itemId,
     lotId: lot.lotId,
     uomId: lot.uomId,
-    expectedQty: goodQty,
-    qty: String(goodQty),
+    goodQty,
+    receivableQty,
+    expectedQty,
+    qty: String(expectedQty),
   };
 };
 
@@ -171,6 +184,9 @@ export const isStocked = (
 
   return !inProcess && held.length > 0;
 };
+
+export const linesToProbe = (lines: DraftLine[]): DraftLine[] =>
+  lines.filter((line) => line.receivableQty === null);
 
 export const stockedLines = (
   lines: DraftLine[],
