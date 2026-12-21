@@ -172,6 +172,7 @@ export const equipmentMaster = {
     department: '담당 부서',
     isActive: '사용',
     memberCount: '소속 설비',
+    itemCount: '품목 수',
   },
   groupTypes: {
     LINE: '생산라인',

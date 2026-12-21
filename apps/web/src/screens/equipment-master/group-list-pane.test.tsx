@@ -73,6 +73,16 @@ describe('GroupListPane', () => {
     expect(codeCells).toEqual(['GRP-A', 'GRP-A-01', 'GRP-A-02', 'GRP-B']);
   });
 
+  it('라인마다 이어진 품목 수를 보인다', () => {
+    renderPane({
+      rows: buildGroupRows([makeGroup(401, 'OP2', { itemCount: 4 })], new Set()),
+    });
+
+    const row = screen.getByRole('button', { name: 'OP2' }).closest('tr');
+    expect(screen.getByRole('columnheader', { name: t.fields.itemCount })).toBeInTheDocument();
+    expect(row).toHaveTextContent('4');
+  });
+
   it('하위 그룹은 깊이만큼 들여쓴다', () => {
     renderPane();
 

@@ -181,6 +181,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     department: 'Phòng ban phụ trách',
     isActive: 'Sử dụng',
     memberCount: 'Thiết bị trực thuộc',
+    itemCount: 'Số sản phẩm',
   },
   groupTypes: {
     LINE: 'Chuyền sản xuất',

@@ -156,6 +156,13 @@ export const useGroupListPane = ({
       },
     },
     {
+      key: 'itemCount',
+      header: t.fields.itemCount,
+      align: 'end',
+      width: '80px',
+      render: (row) => String(row.group.itemCount),
+    },
+    {
       key: 'isActive',
       header: t.fields.isActive,
       width: '72px',
