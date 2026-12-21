@@ -103,6 +103,23 @@ describe('숫자 칸 묶음', () => {
   });
 });
 
+describe('숫자 칸 묶음 키보드', () => {
+  it('키보드 숫자 · 지움 · Delete 가 패드 키와 같이 고른 칸에 들어간다', () => {
+    render(<Harness />);
+
+    fireEvent.keyDown(document.body, { key: '0' });
+    fireEvent.keyDown(document.body, { key: '3' });
+    expect(cell('월').textContent).toBe('03');
+    expect(screen.getByLabelText('칸 이름').textContent).toBe('일');
+
+    fireEvent.keyDown(document.body, { key: 'Backspace' });
+    expect(cell('일').textContent).toBe('0');
+
+    fireEvent.keyDown(document.body, { key: 'Delete' });
+    expect(cell('일').textContent?.trim()).toBe('');
+  });
+});
+
 describe('칸을 날짜 · 시각으로', () => {
   it('월 · 일이 한 자리면 앞에 0 을 붙인다', () => {
     expect(dateOfDigits('2026', '3', '9')).toBe('2026-03-09');
