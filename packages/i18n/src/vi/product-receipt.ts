@@ -32,7 +32,7 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
       nothingLeft: (lotNo: string) => `${lotNo} không còn số lượng để nhập kho`,
     },
     semiFinishedHint: (lotNo: string, operationSeq: number | null) =>
-      `${lotNo}${operationSeq === null ? '' : ` · CĐ ${String(operationSeq)}`} bán thành phẩm — hãy đưa vào ở công đoạn sau bằng màn hình đưa vật tư vào trên POP.`, // ui-check-ignore: C-13 승인 시안 2판 표기(016 screens/M-04-04)
+      `${lotNo}${operationSeq === null ? '' : ` · CĐ ${String(operationSeq)}`} là bán thành phẩm. Hãy đưa vào ở công đoạn sau bằng màn hình đưa vật tư vào trên POP.`, // ui-check-ignore: C-13 승인 시안 2판 표기(016 screens/M-04-04)
   },
   contents: {
     legend: 'Hàng cần tiếp nhận',
@@ -51,7 +51,7 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
     },
   },
   notReleased: 'LOT này còn chờ kiểm tra. Nhập kho được nhưng lấy hàng và xuất hàng sẽ bị chặn.',
-  releaseUnknown: 'Đang ngoại tuyến. Không xác nhận được trạng thái kiểm tra.',
+  releaseUnknown: 'Mất kết nối nên không xác nhận được trạng thái kiểm tra.',
   location: {
     legend: 'Vị trí cất hàng',
     scanLabel: 'Quét vị trí',
@@ -73,12 +73,12 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
     itemsLoadFailed: 'Không xác nhận được mặt hàng bảo quản của vị trí này',
   },
   stocked: {
-    title: 'LOT thành phẩm này đã được nhập kho',
+    title: 'LOT này đã nhập kho',
     description: 'Máy khác đã nhập kho trước. Hãy kiểm tra tồn kho.',
   },
   unverified: {
     title: 'Không xác nhận được đã nhập kho hay chưa',
-    description: 'Không có kết nối nên không hỏi được. Hãy kiểm tra tồn kho rồi mới làm tiếp.',
+    description: 'Mất kết nối. Hãy kiểm tra tồn kho rồi mới làm tiếp.',
     caution: 'Hãy kiểm tra tồn kho rồi mới làm tiếp.',
   },
   submit: 'Xong nhập kho và cất hàng',
@@ -93,7 +93,7 @@ export const productReceipt: Translated<typeof ko.productReceipt> = {
   },
   receivedOnly: {
     title: 'Đã nhập kho. Còn lại việc cất hàng',
-    description: 'Hoàn tất cất hàng ở màn hình cất hàng và hoàn tất nhập kho.',
+    description: 'Hãy hoàn tất cất hàng ở màn hình cất hàng.',
     action: 'Đến màn hình cất hàng',
   },
   putawayRejected: {

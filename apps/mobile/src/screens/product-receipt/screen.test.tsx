@@ -1006,7 +1006,7 @@ describe('제품 입고 화면', () => {
       mount({ scanLot: { lotTypeCode: 'WIP', operationSeq: 10 } });
       await scanLotLabel(user);
 
-      expect(await screen.findByText('반제품 LOT 은 제품 입고할 수 없습니다')).toBeTruthy();
+      expect(await screen.findByText('반제품 LOT은 제품 입고할 수 없습니다')).toBeTruthy();
       expect(
         screen.getByText(`${LOT_NO} · 공정 10 반제품입니다. 다음 공정 POP에서 자재 투입해 주세요.`),
       ).toBeTruthy();
