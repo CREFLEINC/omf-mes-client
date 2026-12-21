@@ -217,9 +217,9 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       warehouseCode: 'Mã kho',
       locationCode: 'Mã vị trí',
       quantity: 'Số lượng',
-      manufacturedOn: 'Ngày sản xuất',
       packageUomCode: 'Đơn vị đóng gói',
       packageCount: 'Số kiện',
+      manufacturedOn: 'Ngày sản xuất',
       remarks: 'Ghi chú',
     },
     lotTypeValues: {

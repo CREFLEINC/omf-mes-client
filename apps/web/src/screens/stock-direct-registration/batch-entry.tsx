@@ -34,6 +34,7 @@ import {
   pasteInto,
   toBatchLine,
   splitByDefaultLot,
+  withMasterLotType,
   withTrailingBlank,
   type BatchField,
   type BatchRow,
@@ -49,6 +50,8 @@ const b = t.batch;
 const NO_WAREHOUSES: readonly Warehouse[] = [];
 
 const ITEM_FETCH_PARALLEL = 8;
+
+const PRODUCTION_WAREHOUSE = 'PRODUCTION';
 
 const itemKey = (code: string): string => code.trim().toLowerCase();
 
@@ -185,20 +188,33 @@ export const BatchEntry = ({
 
   const splitByLot = useCallback(
     (rows: readonly BatchRow[]): BatchRow[] => {
-      const split = rows.flatMap((row) => {
+      const typed = rows.map((row) => {
+        const item = itemsRef.current.get(itemKey(row.itemCode));
+        return item === undefined || item === null
+          ? row
+          : withMasterLotType(row, item.itemTypeCode);
+      });
+      const split = typed.flatMap((row) => {
         const item = itemsRef.current.get(itemKey(row.itemCode));
         if (item === undefined || item === null) return [row];
-        return splitByDefaultLot(row, {
-          itemTypeCode: item.itemTypeCode,
-          packageUomCode:
-            item.defaultPackageUomId === null ? null : uomCodeOf(item.defaultPackageUomId),
-          packageCount: item.defaultPackageCount,
-          lotSize: item.defaultLotSize,
-        });
+        const warehouse = lookups?.warehouses.find(
+          (candidate) => candidate.warehouseCode === row.warehouseCode.trim(),
+        );
+        return splitByDefaultLot(
+          row,
+          {
+            itemTypeCode: item.itemTypeCode,
+            packageUomCode:
+              item.defaultPackageUomId === null ? null : uomCodeOf(item.defaultPackageUomId),
+            packageCount: item.defaultPackageCount,
+            lotSize: item.defaultLotSize,
+          },
+          warehouse?.warehouseTypeCode === PRODUCTION_WAREHOUSE,
+        );
       });
-      return split.length > MAX_BATCH_LINES ? [...rows] : split;
+      return split.length > MAX_BATCH_LINES ? typed : split;
     },
-    [uomCodeOf],
+    [lookups, uomCodeOf],
   );
 
   const onCommitItem = useCallback(
