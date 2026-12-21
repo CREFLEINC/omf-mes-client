@@ -5,7 +5,10 @@ import type { IntegrationMessageRow } from './types';
 
 const t = messages.integrationSync.sendContent;
 
-export type SendContentKind = 'receipt' | 'issue';
+export type SendContentKind = 'receipt' | 'issue' | 'move';
+
+const MOVE_INTERFACE = 'IF-MAT-MOVE-SEND';
+const MOVE_DAY_TARGET = 'MOVE_DAY';
 
 const KIND_OF_INTERFACE: Readonly<Record<string, SendContentKind>> = {
   'IF-WO-CLOSE-SEND': 'receipt',
@@ -23,8 +26,11 @@ export type MessageRowWithContent = IntegrationMessageRow & {
 
 export const sendContentKindOf = (
   interfaceCode: string | null | undefined,
-): SendContentKind | null =>
-  (interfaceCode == null ? undefined : KIND_OF_INTERFACE[interfaceCode]) ?? null;
+  targetTypeCode?: string | null,
+): SendContentKind | null => {
+  if (interfaceCode === MOVE_INTERFACE) return targetTypeCode === MOVE_DAY_TARGET ? 'move' : null;
+  return (interfaceCode == null ? undefined : KIND_OF_INTERFACE[interfaceCode]) ?? null;
+};
 
 export const sendStateText = (content: SendContentSummary): string => {
   const state = t.states[content.stateCode];

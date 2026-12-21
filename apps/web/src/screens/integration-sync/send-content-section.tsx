@@ -1,4 +1,4 @@
-import type { SendContent, SendContentLine } from '@omf-mes/api-client';
+import type { MoveReceipt, SendContent, SendContentLine } from '@omf-mes/api-client';
 import { EmptyState, SkeletonText, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef } from 'react';
@@ -11,7 +11,8 @@ import { ListTable } from '../../patterns/list-table';
 import { LoadErrorBanner } from '../../patterns/load-error-banner';
 import { PageNav } from '../../patterns/page-nav';
 import { quantityText, sendStateText, warehousesText, type SendContentKind } from './send-content';
-import { useSendContent } from './send-content-queries';
+import { formatDateTime } from './message-status';
+import { useMoveReceipts, useSendContent } from './send-content-queries';
 import './layout.css';
 
 const t = messages.integrationSync.sendContent;
@@ -19,44 +20,82 @@ const EMPTY = messages.integrationSync.values.empty;
 
 const orEmpty = (value: string | null): string => (value === null || value === '' ? EMPTY : value);
 
+const receivingText = (lines: readonly SendContentLine[]): string =>
+  orEmpty(
+    warehousesText([
+      ...new Set(
+        lines.flatMap((line) =>
+          line.toStorageLocationCode == null ? [] : [line.toStorageLocationCode],
+        ),
+      ),
+    ]),
+  );
+
 const quantityOrEmpty = (value: number | null): string =>
   value === null ? EMPTY : quantityText(value);
 
+const bodyCells = (
+  content: SendContent,
+  kind: SendContentKind,
+  warehouses: string,
+): DetailHeadCell[] => {
+  if (kind === 'move')
+    return [
+      {
+        key: 'movementType',
+        label: t.fields.movementType,
+        value: orEmpty(content.movementTypeCode),
+      },
+      { key: 'fromWarehouse', label: t.fields.fromWarehouse, value: warehouses },
+      { key: 'toWarehouse', label: t.fields.toWarehouse, value: receivingText(content.lines) },
+      {
+        key: 'lineCount',
+        label: t.fields.itemCount,
+        value: content.lineCount === 0 ? EMPTY : t.lineCount(content.lineCount),
+      },
+      { key: 'reportDate', label: t.fields.moveDate, value: orEmpty(content.reportDate) },
+    ];
+  return kind === 'receipt'
+    ? [
+        { key: 'itemCode', label: t.fields.itemCode, value: orEmpty(content.itemCode) },
+        { key: 'itemName', label: t.fields.itemName, value: orEmpty(content.itemName) },
+        itemSpecCell({ itemCode: content.itemCode }),
+        { key: 'goodQty', label: t.fields.goodQty, value: quantityOrEmpty(content.goodQty) },
+        {
+          key: 'defectQty',
+          label: t.fields.defectQty,
+          value: quantityOrEmpty(content.defectQty),
+        },
+        { key: 'warehouse', label: t.fields.receiptWarehouse, value: warehouses },
+        { key: 'reportDate', label: t.fields.reportDate, value: orEmpty(content.reportDate) },
+      ]
+    : [
+        {
+          key: 'movementType',
+          label: t.fields.movementType,
+          value: orEmpty(content.movementTypeCode),
+        },
+        { key: 'warehouse', label: t.fields.issueWarehouse, value: warehouses },
+        {
+          key: 'lineCount',
+          label: t.fields.lineCount,
+          value: content.lineCount === 0 ? EMPTY : t.lineCount(content.lineCount),
+        },
+        { key: 'reportDate', label: t.fields.issueDate, value: orEmpty(content.reportDate) },
+      ];
+};
+
 const cellsOf = (content: SendContent, kind: SendContentKind): DetailHeadCell[] => {
-  const head: DetailHeadCell[] = [
-    { key: 'state', label: t.state, value: sendStateText(content) },
-    { key: 'erpOrderNo', label: t.fields.erpOrderNo, value: orEmpty(content.erpOrderNo) },
-  ];
-  const warehouses = orEmpty(warehousesText(content.storageLocationCodes));
-  const body: DetailHeadCell[] =
-    kind === 'receipt'
-      ? [
-          { key: 'itemCode', label: t.fields.itemCode, value: orEmpty(content.itemCode) },
-          { key: 'itemName', label: t.fields.itemName, value: orEmpty(content.itemName) },
-          itemSpecCell({ itemCode: content.itemCode }),
-          { key: 'goodQty', label: t.fields.goodQty, value: quantityOrEmpty(content.goodQty) },
-          {
-            key: 'defectQty',
-            label: t.fields.defectQty,
-            value: quantityOrEmpty(content.defectQty),
-          },
-          { key: 'warehouse', label: t.fields.receiptWarehouse, value: warehouses },
-          { key: 'reportDate', label: t.fields.reportDate, value: orEmpty(content.reportDate) },
-        ]
+  const state: DetailHeadCell = { key: 'state', label: t.state, value: sendStateText(content) };
+  const head: DetailHeadCell[] =
+    kind === 'move'
+      ? [state]
       : [
-          {
-            key: 'movementType',
-            label: t.fields.movementType,
-            value: orEmpty(content.movementTypeCode),
-          },
-          { key: 'warehouse', label: t.fields.issueWarehouse, value: warehouses },
-          {
-            key: 'lineCount',
-            label: t.fields.lineCount,
-            value: content.lineCount === 0 ? EMPTY : t.lineCount(content.lineCount),
-          },
-          { key: 'reportDate', label: t.fields.issueDate, value: orEmpty(content.reportDate) },
+          state,
+          { key: 'erpOrderNo', label: t.fields.erpOrderNo, value: orEmpty(content.erpOrderNo) },
         ];
+  const warehouses = orEmpty(warehousesText(content.storageLocationCodes));
+  const body: DetailHeadCell[] = bodyCells(content, kind, warehouses);
   const reason: DetailHeadCell[] =
     content.blockedReason === null || content.blockedReason === ''
       ? []
@@ -107,7 +146,96 @@ const LINE_COLUMNS: Column<SendContentLine>[] = [
   { key: 'storageLocationCode', header: t.lines.warehouse, width: '88px', align: 'center' },
 ];
 
-const Lines = ({ lines }: { lines: readonly SendContentLine[] }) => {
+const MOVE_LINE_COLUMNS: Column<SendContentLine>[] = LINE_COLUMNS.filter(
+  (column) => column.key !== 'storageLocationCode',
+);
+
+const RECEIPT_COLUMNS: Column<MoveReceipt>[] = [
+  {
+    key: 'receivedAt',
+    header: t.receipts.receivedAt,
+    width: '140px',
+    align: 'center',
+    render: (row) => orEmpty(formatDateTime(row.receivedAt)),
+  },
+  {
+    key: 'type',
+    header: t.receipts.type,
+    width: '104px',
+    render: (row) =>
+      row.isCancellation
+        ? t.receipts.cancelled(t.receipts.types[row.documentTypeCode])
+        : t.receipts.types[row.documentTypeCode],
+  },
+  { key: 'sourceDocumentNo', header: t.receipts.sourceDocumentNo, width: '120px' },
+  {
+    key: 'itemName',
+    header: t.lines.itemName,
+    render: (row) => {
+      const name = orEmpty(row.itemName);
+      return (
+        <CutHint className="cut-hint-text" text={name}>
+          {name}
+        </CutHint>
+      );
+    },
+  },
+  {
+    key: 'qty',
+    header: t.lines.qty,
+    width: '88px',
+    align: 'end',
+    render: (row) => quantityText(row.qty),
+  },
+  {
+    key: 'uomCode',
+    header: t.lines.uom,
+    width: '56px',
+    align: 'center',
+    render: (row) => orEmpty(row.uomCode),
+  },
+];
+
+const MoveReceipts = ({ integrationMessageId }: { integrationMessageId: number }) => {
+  const receipts = useMoveReceipts(integrationMessageId, true);
+  const page = useClientPage(receipts.data?.items ?? []);
+
+  return (
+    <>
+      <h3 className="pane-title send-content-lines-title">{t.receipts.title}</h3>
+      {receipts.isError ? (
+        <LoadErrorBanner error={receipts.error} onRetry={() => void receipts.refetch()} />
+      ) : receipts.data === undefined ? (
+        <div role="status" aria-label={t.receipts.loading}>
+          <SkeletonText lines={2} />
+        </div>
+      ) : (
+        <>
+          <ListTable
+            label={t.receipts.title}
+            storageKey="omf-mes:integration-sync:move-receipts:columns:v1"
+            minWidth="34rem"
+            columns={RECEIPT_COLUMNS}
+            rows={page.rows}
+            getRowId={(row) =>
+              `${row.documentTypeCode}:${String(row.documentId)}:${row.itemCode}:${String(row.isCancellation)}`
+            }
+            empty={<EmptyState size="sm" live title={t.receipts.empty} />}
+          />
+          <PageNav {...page.nav} buttonSize="md" />
+        </>
+      )}
+    </>
+  );
+};
+
+const Lines = ({
+  lines,
+  columns = LINE_COLUMNS,
+}: {
+  lines: readonly SendContentLine[];
+  columns?: Column<SendContentLine>[];
+}) => {
   const page = useClientPage(lines);
 
   return (
@@ -117,7 +245,7 @@ const Lines = ({ lines }: { lines: readonly SendContentLine[] }) => {
         label={t.lines.title}
         storageKey="omf-mes:integration-sync:send-content-lines:columns:v1"
         minWidth="28rem"
-        columns={LINE_COLUMNS}
+        columns={columns}
         rows={page.rows}
         getRowId={(line) => `${line.itemCode}:${line.storageLocationCode}`}
         empty={<EmptyState size="sm" live title={t.lines.empty} />}
@@ -164,6 +292,12 @@ export const SendContentSection = ({
           />
           {kind === 'issue' && content.data.lines.length > 0 && (
             <Lines lines={content.data.lines} />
+          )}
+          {kind === 'move' && (
+            <>
+              <Lines lines={content.data.lines} columns={MOVE_LINE_COLUMNS} />
+              <MoveReceipts integrationMessageId={integrationMessageId} />
+            </>
           )}
         </>
       )}

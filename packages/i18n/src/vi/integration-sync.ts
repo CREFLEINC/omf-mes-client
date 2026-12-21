@@ -132,6 +132,10 @@ export const integrationSync: Translated<typeof ko.integrationSync> = {
       movementType: 'Loại xuất nhập',
       lineCount: 'Số vật tư',
       blockedReason: 'Lý do không gửi được',
+      fromWarehouse: 'Kho gửi',
+      toWarehouse: 'Kho nhận',
+      itemCount: 'Số mặt hàng',
+      moveDate: 'Ngày chuyển',
     },
     lineCount: (count: number): string => `${count.toLocaleString('vi-VN')} loại`,
     lines: {
@@ -142,6 +146,16 @@ export const integrationSync: Translated<typeof ko.integrationSync> = {
       uom: 'Đơn vị',
       warehouse: 'Kho xuất',
       empty: 'Không có vật tư nào được gửi',
+    },
+    receipts: {
+      title: 'Phiếu nhận được gộp',
+      loading: 'Đang tải phiếu nhận',
+      receivedAt: 'Thời điểm nhận',
+      type: 'Loại',
+      types: { SHOPFLOOR_RECEIPT: 'Nhận xuất bổ sung', STOCK_TRANSFER: 'Đến chuyển kho' },
+      cancelled: (type: string): string => `Hủy ${type}`,
+      sourceDocumentNo: 'Số phiếu xuất',
+      empty: 'Không có phiếu nhận được gộp',
     },
   },
   detail: {
