@@ -1484,7 +1484,8 @@ const ProductionWorkScreen = () => {
         }}
       />
     );
-  const hasResults = progressQty > 0 || resultRows.data === true;
+  const hasResults =
+    progressQty > 0 || resultRows.data === true || (workOrderResults.data?.items.length ?? 0) > 0;
   const rereadAfterCorrection = (lotId: number): void => {
     const since = Date.now();
     setCorrectionReread({ lotId, phase: 'checking' });

@@ -641,6 +641,112 @@ describe('ProductionFlowScreen', () => {
     expect(screen.getByText(`${t.flow.work.untypedDefect} 2 EA`)).toBeInTheDocument();
   });
 
+  it('실적을 취소해 작업지시 누계가 0 이 되어도 「취소했습니다」 창을 닫지 않는다', async () => {
+    const writes: Request[] = [];
+    const user = userEvent.setup();
+    const row = {
+      productionResultId: 5003,
+      productionResultNo: 'PR-SYN-5003',
+      workOrderId: WORK_ORDER_ID,
+      resultSequence: 1,
+      goodQty: 12,
+      defectQty: 0,
+      holdQty: 0,
+      scrapQty: 0,
+      reworkQty: 0,
+      uomId: 1,
+      resultSourceCode: 'MANUAL',
+      occurredAt: '2026-12-03T08:00:00+07:00',
+      workerId: 1,
+      statusCode: 'RECORDED',
+      defects: [],
+      lotAllocations: [{ lotId: LOT_ID, lotNo: LOT_NO, allocatedQty: 12 }],
+    };
+    const cancelRow = {
+      ...row,
+      productionResultId: 5004,
+      resultSequence: 2,
+      correctsProductionResultId: 5003,
+      cancelled: true,
+      goodQty: 0,
+      lotAllocations: [{ lotId: LOT_ID, lotNo: LOT_NO, allocatedQty: 0 }],
+    };
+    const isCancelled = () => writes.some((write) => pathOf(write).endsWith(':cancel'));
+    renderScreen(writes, [
+      {
+        match: (request) => pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}`,
+        respond: () =>
+          jsonResponse({
+            workOrderId: WORK_ORDER_ID,
+            workOrderNo: 'WO-SYN-001',
+            productionOrderId: 1,
+            productionOrderNo: 'ERP-SYN-001',
+            productionPlanId: 1,
+            routingOperationId: 1,
+            itemId: 101,
+            itemCode: 'ITEM-SYN-01',
+            orderQty: 12,
+            uomId: 1,
+            workOrderTypeCode: 'NORMAL',
+            statusCode: 'IN_PROGRESS',
+            priorityNo: 1,
+            progress: isCancelled()
+              ? { goodQty: 0, varianceQty: 12 }
+              : { goodQty: 12, varianceQty: 0 },
+          }),
+      },
+      {
+        match: (request) =>
+          request.method === 'GET' && pathOf(request) === '/production/production-results',
+        respond: () => {
+          const items = isCancelled() ? [cancelRow] : [row];
+          return jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+        },
+      },
+      {
+        match: (request) =>
+          pathOf(request) === '/mdm/code-values' &&
+          new URL(request.url).searchParams.get('codeGroupCode') ===
+            'PRODUCTION_RESULT_CORRECT_REASON',
+        respond: () =>
+          jsonResponse({
+            items: [
+              { code: 'DUPLICATE_ENTRY', codeName: '중복 입력', displayOrder: 1, isActive: true },
+            ],
+            page: { page: 1, size: 100, total: 1 },
+          }),
+      },
+      {
+        match: (request) => request.method === 'POST' && pathOf(request).endsWith(':cancel'),
+        respond: (request) => {
+          writes.push(request.clone());
+          return jsonResponse(
+            { ...cancelRow, workOrderProgress: { goodQty: 0, varianceQty: 12 } },
+            { status: 201 },
+          );
+        },
+      },
+    ]);
+
+    const c = t.flow.correction;
+    const open = await within(await actionBar()).findByRole('button', { name: c.button });
+    await waitFor(() => expect(open).toBeEnabled());
+    await user.click(open);
+    const pick = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+    await user.click(await within(pick).findByRole('radio', { name: c.pick(1) }));
+    await user.click(within(pick).getByRole('button', { name: c.cancelResult.button }));
+    const cancel = await screen.findByRole('dialog', { name: c.title('WO-SYN-001') });
+    await user.click(
+      await within(cancel).findByRole('combobox', { name: new RegExp(c.cancelResult.reason) }),
+    );
+    await user.click(await screen.findByRole('option', { name: '중복 입력' }));
+    await user.click(within(cancel).getByRole('button', { name: c.cancelResult.submit }));
+
+    expect(await screen.findByText(c.cancelResult.done)).toBeInTheDocument();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(screen.getByText(c.cancelResult.done)).toBeInTheDocument();
+  });
+
   it('정정 뒤 LOT 누계를 다시 읽지 못하면 옛 누계를 남기지 않고 실패와 다시 시도를 보인다', async () => {
     const save = vi.fn().mockResolvedValue('/tmp/lot.prn');
     Object.defineProperty(window, 'pop', { configurable: true, value: { rendition: { save } } });
