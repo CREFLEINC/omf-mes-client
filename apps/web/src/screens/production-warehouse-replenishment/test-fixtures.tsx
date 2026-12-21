@@ -28,21 +28,27 @@ export const PLANT = {
   isActive: true,
 };
 
-const warehouse = (id: number, code: string, name: string, isDefect = false) => ({
+const warehouse = (
+  id: number,
+  code: string,
+  name: string,
+  isDefect = false,
+  warehouseTypeCode = 'MATERIAL',
+) => ({
   warehouseId: id,
   plantId: 8401,
   businessUnitId: 8301,
   warehouseCode: code,
   warehouseName: name,
-  warehouseTypeCode: 'MATERIAL',
+  warehouseTypeCode,
   isExternal: false,
   isDefect,
   isActive: true,
 });
 
 export const WAREHOUSES = [
-  warehouse(7001, 'SYN-PW-A', '합성 생산창고 A'),
-  warehouse(7002, 'SYN-PW-B', '합성 생산창고 B'),
+  warehouse(7001, 'SYN-PW-A', '합성 생산창고 A', false, 'PRODUCTION'),
+  warehouse(7002, 'SYN-PW-B', '합성 생산창고 B', false, 'PRODUCTION'),
   warehouse(7101, 'SYN-MW-1', '합성 자재창고 1'),
   warehouse(7102, 'SYN-MW-2', '합성 자재창고 2'),
   warehouse(7199, 'SYN-NG', '합성 불량창고', true),
