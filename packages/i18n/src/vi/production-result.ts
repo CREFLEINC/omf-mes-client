@@ -100,6 +100,8 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       add: 'Thêm lỗi',
       row: (index: number): string => `Lỗi ${String(index)}`,
       type: 'Loại lỗi',
+      major: 'Nhóm lỗi',
+      search: 'Tìm loại lỗi',
       qty: 'Số lượng',
       cumulative: (qty: string): string => `Lũy kế ${qty}`,
       remove: (label: string): string => `Xóa ${label}`,

@@ -90,10 +90,13 @@ export const productionResult = {
     },
     defects: {
       title: '불량 수량',
-      padTitle: (name: string): string => `${name} 불량 수량`,
+      padTitle: (name: string): string =>
+        name.endsWith('불량') ? `${name} 수량` : `${name} 불량 수량`,
       add: '불량 추가',
       row: (index: number): string => `불량 ${String(index)}`,
       type: '불량 유형',
+      major: '불량 분류',
+      search: '불량 유형 검색',
       qty: '수량',
       cumulative: (qty: string): string => `누적 ${qty}`,
       remove: (label: string): string => `${label} 삭제`,

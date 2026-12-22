@@ -60,10 +60,12 @@ import {
   sumDefectsByCode,
   presetDefectCodes,
   toDefectInputs,
+  withoutDefectCodes,
   withPresetLines,
   type DefectLine,
   type DefectRowDraft,
 } from './defect-draft';
+import { DefectTypeSelect } from './defect-type-select';
 import { useResultEntry } from './entry-context';
 import { UnderReasonDialog } from './under-reason-dialog';
 import {
@@ -1687,12 +1689,6 @@ const ProductionWorkScreen = () => {
     return outputButton(variant);
   };
 
-  const defectOptions = defectMajors.flatMap((major) =>
-    major.minors.map((code) => ({
-      value: String(code.defectCodeId),
-      label: `${major.name} › ${masterName(code, code.defectName)}`,
-    })),
-  );
   const isLotLoading = currentLot.data === undefined && !currentLot.isError;
   const isWorkFinished =
     isPlanAchieved ||
@@ -1763,9 +1759,7 @@ const ProductionWorkScreen = () => {
   };
 
   const shownDefectIds = new Set(defectLines.map((line) => line.defectCodeId));
-  const addableDefectOptions = defectOptions.filter(
-    (option) => !shownDefectIds.has(Number(option.value)),
-  );
+  const addableMajors = withoutDefectCodes(defectMajors, shownDefectIds);
   const defectTotal = defectInputs.reduce((sum, input) => sum + input.qty, 0);
 
   const defectSection = (
@@ -1777,18 +1771,13 @@ const ProductionWorkScreen = () => {
           <span className="pr-dcum">{t.flow.defects.cumulative(withUnit(workOrderDefectQty))}</span>
         )}
         <div className="pr-dadd">
-          <Select
-            aria-label={t.flow.defects.type}
-            value={null}
-            options={addableDefectOptions}
-            hideValue
-            actionLabel={t.flow.defects.add}
-            leadingIcon={<PuIcon name="plus" />}
-            disabled={areDefectsLocked || addableDefectOptions.length === 0}
-            aria-describedby={defectFallback !== null ? noProcessId : undefined}
-            onChange={(value) => {
-              if (value !== null) addDefectType(Number(value));
-            }}
+          <DefectTypeSelect
+            label={t.flow.defects.type}
+            majors={addableMajors}
+            addLabel={t.flow.defects.add}
+            disabled={areDefectsLocked || addableMajors.length === 0}
+            describedBy={defectFallback !== null ? noProcessId : undefined}
+            onChange={addDefectType}
           />
         </div>
       </div>

@@ -3562,7 +3562,7 @@ describe('ProductionFlowScreen 불량', () => {
     expect(
       within(dialog)
         .getAllByRole('option')
-        .map((option) => option.textContent),
+        .map((option) => option.getAttribute('aria-label')),
     ).toEqual([defectName('흑점'), defectName('기포')]);
     await user.click(within(dialog).getByRole('option', { name: defectName('흑점') }));
 

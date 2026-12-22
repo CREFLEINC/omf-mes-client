@@ -579,3 +579,65 @@
 :lang(vi) .pr-round-cols > col:nth-child(5) {
   width: 21%;
 }
+
+.pu-dialog:has(> .pu-dialog-body > .pr-dpick) {
+  width: 1120px;
+}
+
+.pu-dialog-body:has(> .pr-dpick) {
+  overflow: hidden;
+}
+
+.pr-dpick {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px 16px;
+  height: min(540px, calc(var(--pop-vh, 100vh) * 0.86 - 160px));
+}
+
+.pr-dpick.has-majors {
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+
+.pr-dpick > .pu-field {
+  grid-column: 1 / -1;
+}
+
+.pr-dpick > .pu-field > .pu-label {
+  display: none;
+}
+
+.pr-dpick .pr-dpick-search > input {
+  height: 100%;
+}
+
+.pr-dpick-majors [role='group'] {
+  display: grid;
+  gap: 8px;
+}
+
+.pr-dpick-types [role='listbox'] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pr-dpick .pu-scroll-box .pu-opt {
+  min-height: 60px;
+  overflow-wrap: anywhere;
+}
+
+.pr-dpick-types .pu-opt {
+  font-weight: 600;
+}
+
+.pr-dpick-majors .pu-opt.is-on {
+  border-color: var(--pu-text);
+  background: var(--pu-text);
+  color: var(--pu-field);
+}
+
+.pr-dpick-majors .pu-opt.is-on .tail {
+  color: inherit;
+}

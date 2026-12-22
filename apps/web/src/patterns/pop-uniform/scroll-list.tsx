@@ -196,18 +196,20 @@ export const PuScrollList = ({
     };
   }, [measure]);
 
-  const seen = useRef<string | number | null>(null);
+  const isLong = view.canUp || view.canDown;
+  const seen = useRef<string | null>(null);
   useLayoutEffect(() => {
     const box = boxRef.current;
     if (revealKey === null) {
       seen.current = null;
       return;
     }
-    if (box === null || seen.current === revealKey) return;
+    const token = `${String(revealKey)}|${String(isLong)}`;
+    if (box === null || seen.current === token) return;
     const index = rowsOf(box).findIndex((row) => row.dataset.scrollRow === String(revealKey));
     const span = spansOf(box)[index];
     if (span === undefined) return;
-    seen.current = revealKey;
+    seen.current = token;
     const room = roomOf(box);
     if (span.top < 0) box.scrollTop += span.top;
     else if (span.bottom > room) box.scrollTop += Math.min(span.bottom - room, span.top);
@@ -227,7 +229,6 @@ export const PuScrollList = ({
   });
 
   const drag = useMouseDrag(() => boxRef.current);
-  const isLong = view.canUp || view.canDown;
 
   const controls = isLong && (
     <nav className="pu-scroll-bar" aria-label={t.region(label)}>
