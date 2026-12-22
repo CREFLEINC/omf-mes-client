@@ -3428,6 +3428,89 @@ describe('ProductionFlowScreen 불량', () => {
     expect(defectQty('찍힘')).toHaveValue('');
   });
 
+  const savedResults = (writes: Request[]): number =>
+    writes.filter((request) => pathOf(request) === '/production/production-results').length;
+
+  const defectOnlyCheck = (
+    seen: URL[],
+    wipReconcile: {
+      wipInputQty: number;
+      producedQty: number;
+      projectedProducedQty: number;
+      shortageQty: number;
+    } | null,
+  ): StubRoute => ({
+    match: (request) =>
+      pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}/result-check`,
+    respond: (request) => {
+      seen.push(new URL(request.url));
+      return jsonResponse({
+        orderQty: 12,
+        goodQty: 0,
+        projectedGoodQty: 0,
+        overQty: 0,
+        completionJudgmentCode: 'UNDER',
+        wipReconcile,
+      });
+    },
+  });
+
+  const saveDefectsOnly = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    await waitFor(() => expect(good).toBeEnabled());
+    await user.clear(good);
+    await user.type(good, '0');
+    await user.type(defectQty('찍힘'), '2');
+    const saveOnly = outputNow();
+    await waitFor(() => expect(saveOnly).toBeEnabled());
+    await user.click(saveOnly);
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', {
+        name: t.flow.defects.confirmSave,
+      }),
+    );
+  };
+
+  it('불량만 저장도 반제품이 모자라면 막는 창을 띄우고 불량 줄을 남긴다', async () => {
+    const writes: Request[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, [
+      defectOnlyCheck(seen, {
+        wipInputQty: 10,
+        producedQty: 10,
+        projectedProducedQty: 12,
+        shortageQty: 2,
+      }),
+      ...defectRoutes,
+    ]);
+    await saveDefectsOnly(user);
+
+    const notice = await screen.findByRole('dialog', { name: t.flow.wipShortageCheck.title });
+    expect(notice).toHaveTextContent(t.flow.wipShortageCheck.lead('10 EA', '12 EA', '2 EA'));
+    expect(seen[0]?.searchParams.get('goodQty')).toBe('0');
+    expect(seen[0]?.searchParams.get('defectQty')).toBe('2');
+
+    await user.click(within(notice).getByRole('button', { name: t.flow.wipShortageCheck.ok }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: t.flow.wipShortageCheck.title })).toBeNull();
+    });
+    expect(savedResults(writes)).toBe(0);
+    expect(defectQty('찍힘')).toHaveValue('2');
+  });
+
+  it('불량만 저장은 반제품 셈이 null 이면 지금처럼 저장한다', async () => {
+    const writes: Request[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, [defectOnlyCheck(seen, null), ...defectRoutes]);
+    await saveDefectsOnly(user);
+
+    expect(await screen.findByText(t.flow.defects.saved)).toBeInTheDocument();
+    expect(seen).toHaveLength(1);
+    expect(savedResults(writes)).toBe(1);
+  });
+
   it('다른 화면에 다녀와도 보내지 않은 양품 · 불량 수량이 남는다', async () => {
     const user = userEvent.setup();
     const first = renderScreen([], defectRoutes);

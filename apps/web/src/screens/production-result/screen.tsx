@@ -977,6 +977,29 @@ const ProductionWorkScreen = () => {
     puToast(outbox.isOnline ? t.flow.defects.saved : t.flow.defects.queued);
   };
 
+  const queueDefectsOnlyRef = useRef(queueDefectsOnly);
+  queueDefectsOnlyRef.current = queueDefectsOnly;
+
+  const requestDefectsOnly = (): void => {
+    if (!canSaveDefectsOnly || isCheckingOver || entry.workOrderId === null) return;
+    if (!outbox.isOnline) {
+      queueDefectsOnly();
+      return;
+    }
+
+    setIsCheckingOver(true);
+    void checkOverOrder({
+      workOrderId: entry.workOrderId,
+      goodQty: 0,
+      defectQty: sumDefectQty(defectInputs),
+    }).then((check) => {
+      setIsCheckingOver(false);
+      const shortage = wipShortageOf(check);
+      if (shortage !== null) setWipShortage(shortage);
+      else queueDefectsOnlyRef.current();
+    });
+  };
+
   const addDefectType = (defectCodeId: number): void => {
     if (defectLines.some((line) => line.defectCodeId === defectCodeId)) return;
     const key = `defect-${String(nextDefectKey.current)}`;
@@ -2667,7 +2690,7 @@ const ProductionWorkScreen = () => {
           onCancel={() => setIsDefectConfirmOpen(false)}
           onConfirm={() => {
             setIsDefectConfirmOpen(false);
-            queueDefectsOnly();
+            requestDefectsOnly();
           }}
         >
           <p className="pu-dialog-text">{t.flow.defects.confirmLead}</p>
