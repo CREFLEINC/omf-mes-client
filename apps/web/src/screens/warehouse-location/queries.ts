@@ -1,5 +1,5 @@
 import type { components } from '@omf-mes/api-client';
-import { skipToken, useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type QueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -448,7 +448,7 @@ export const useLatestLocationLabel = (
 const LOCATION_WRITE_PERMISSION = 'W-06-07';
 
 export const useCanWriteLocations = (): boolean => {
-  const session = useQuery<Session | null>({ queryKey: sessionKeys.current, queryFn: skipToken });
+  const session = useQuery<Session | null>({ queryKey: sessionKeys.current, enabled: false });
   const permissions = session.data?.permissions;
   return permissions === undefined || permissions.includes(LOCATION_WRITE_PERMISSION);
 };
@@ -456,7 +456,7 @@ export const useCanWriteLocations = (): boolean => {
 const LAYOUT_EDIT_PERMISSION = 'W-CO-08';
 
 export const useCanEditLayout = (): boolean => {
-  const session = useQuery<Session | null>({ queryKey: sessionKeys.current, queryFn: skipToken });
+  const session = useQuery<Session | null>({ queryKey: sessionKeys.current, enabled: false });
   const permissions = session.data?.permissions;
   return permissions === undefined || permissions.includes(LAYOUT_EDIT_PERMISSION);
 };

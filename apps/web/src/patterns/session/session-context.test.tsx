@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 
 import { renderWithProviders } from '../../test/api-harness';
@@ -14,7 +15,7 @@ import {
 import { useApiClient } from '../api-context';
 import { runRequest } from '../request';
 
-import { SessionProvider, useSession, type Session } from './session-context';
+import { SessionProvider, sessionKeys, useSession, type Session } from './session-context';
 
 const sessionFixture = (overrides: Partial<Session> = {}): Session => ({
   ...SYNTHETIC_SESSION,
@@ -361,5 +362,68 @@ describe('SessionProvider — 만료 뒤 다른 사람이 로그인한다', () =
 describe('useSession', () => {
   it('프로바이더 밖에서 부르면 오류를 던진다', () => {
     expect(() => render(<SessionProbe />)).toThrow(/SessionProvider/);
+  });
+});
+
+const RecheckProbe = () => {
+  const queryClient = useQueryClient();
+  const [done, setDone] = useState(false);
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        void queryClient
+          .invalidateQueries({ queryKey: sessionKeys.current })
+          .then(() => setDone(true));
+      }}
+    >
+      {done ? '확인 끝' : '세션 다시 확인'}
+    </button>
+  );
+};
+
+describe('로그인한 뒤 세션을 다시 확인할 때', () => {
+  it('다시 확인하지 못해도 보던 화면을 유지한다', async () => {
+    const user = userEvent.setup();
+    let route = signedInRoute();
+    renderWithProviders(
+      <SessionProvider>
+        <SessionProbe />
+        <RecheckProbe />
+      </SessionProvider>,
+      { fetch: withSessionStub({ ...route, respond: (request) => route.respond(request) }) },
+    );
+    await waitFor(() => {
+      expect(status()).toBe('authenticated');
+    });
+
+    route = sessionUnavailableRoute();
+    await user.click(screen.getByRole('button', { name: '세션 다시 확인' }));
+
+    await screen.findByRole('button', { name: '확인 끝' });
+    expect(status()).toBe('authenticated');
+  });
+
+  it('다시 확인했을 때 만료됐으면 미인증으로 돌아간다', async () => {
+    const user = userEvent.setup();
+    let route = signedInRoute();
+    renderWithProviders(
+      <SessionProvider>
+        <SessionProbe />
+        <RecheckProbe />
+      </SessionProvider>,
+      { fetch: withSessionStub({ ...route, respond: (request) => route.respond(request) }) },
+    );
+    await waitFor(() => {
+      expect(status()).toBe('authenticated');
+    });
+
+    route = signedOutRoute();
+    await user.click(screen.getByRole('button', { name: '세션 다시 확인' }));
+
+    await waitFor(() => {
+      expect(status()).toBe('anonymous');
+    });
   });
 });
