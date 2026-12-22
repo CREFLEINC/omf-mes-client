@@ -11,7 +11,8 @@ export const productPicking = {
     loadFailed: '오늘 출하 요청서를 확인할 수 없습니다',
     dropped: '선택한 요청서가 오늘 출하 요청서에서 제외되었습니다',
     none: '오늘 이 기기에서 피킹할 출하 요청서가 없습니다',
-    scopeHidden: '출하 완료된 요청서와 이 기기 공장 창고 라인이 없는 요청서는 표시되지 않습니다',
+    scopeHidden:
+      '출하 완료된 요청서, OQC 합격 전이라 피킹할 LOT 이 없는 요청서, 이 기기 공장 창고 라인이 없는 요청서는 표시되지 않습니다',
     lineSummaryAt: (
       lineNo: number,
       item: string,
@@ -21,7 +22,7 @@ export const productPicking = {
     ) => `${String(lineNo)}. ${item} ${warehouse} 피킹 ${picked} / 목표 ${target}`,
     otherPlantLines: (count: number) => `다른 공장 창고 라인 ${String(count)}`,
     otherWarehouseLines: (count: number) => `다른 창고 라인 ${String(count)}`,
-    completedHidden: '출하 완료된 요청서는 목록에서 제외됩니다',
+    completedHidden: '출하 완료된 요청서와 OQC 합격 전인 요청서는 목록에서 제외됩니다',
     noSalesOrder: '수주 없음',
     salesOrder: (salesOrderNo: string) => `수주 ${salesOrderNo}`,
     shipDate: (date: string) => `출하 예정 ${date}`,

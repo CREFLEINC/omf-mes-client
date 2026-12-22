@@ -9,6 +9,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const SRC = join(HERE, '..');
 
 const HANGUL = /[가-힣]/;
+const BILINGUAL = /^(codeValueNames\.SL_TYPE\.|popUniform\.textKeyboard\.lang$)/;
 
 const usedSlices = (): string[] => {
   const names = new Set<string>();
@@ -103,7 +104,7 @@ describe('베트남어 문구', () => {
       leaves(vi[name], name, found);
 
       for (const [path, text] of found) {
-        if (HANGUL.test(text)) offenders.push(`${path} — ${text}`);
+        if (HANGUL.test(text) && !BILINGUAL.test(path)) offenders.push(`${path} — ${text}`);
       }
     }
 

@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { messages } from '@omf-mes/i18n';
@@ -1417,6 +1418,72 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     expect(screen.getByText(/사업부 X의 POP 출하 완료 화면에서 진행해 주세요/)).toBeTruthy();
   });
 
+  it('화면을 다시 열면 앞서 받은 빈 목록을 쓰지 않고 새로 받는다 — 받는 동안 「없음」으로 말하지 않는다', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: 0, staleTime: 30_000 } },
+    });
+    let items: ShipmentRequest[] = [];
+    let release = () => undefined as void;
+    let gate: Promise<void> = Promise.resolve();
+    const fetch = createStubFetch([
+      {
+        match: (req) => new URL(req.url).pathname === '/logistics/shipment-requests',
+        respond: async () => {
+          await gate;
+          return jsonResponse({ items, page });
+        },
+      },
+      ...routes(),
+    ]);
+    const open = () =>
+      renderWithProviders(
+        <MemoryRouter>
+          <SignedIn>
+            <ProductPickingScreen />
+          </SignedIn>
+        </MemoryRouter>,
+        { fetch, queryClient },
+      );
+
+    const first = open();
+    expect(await screen.findByText(messages.productPicking.requests.none)).toBeTruthy();
+    first.unmount();
+
+    items = [request()];
+    gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    open();
+    expect(await screen.findByText(messages.productPicking.requests.loading)).toBeTruthy();
+    expect(screen.queryByText(messages.productPicking.requests.none)).toBeNull();
+    release();
+    expect(await screen.findByRole('button', { name: /SR-261118-001/ })).toBeTruthy();
+  });
+
+  it('피킹한 LOT 중 OQC 전인 것이 있을 때만 완료 안내가 OQC 검사를 먼저 하라고 한다', async () => {
+    const user = userEvent.setup();
+    const lots = [pickedLot({ oqcLotStatus: 'NOT_INSPECTED' })];
+    mount([], {
+      requests: [
+        scopedRequest({
+          lines: [
+            line({
+              warehouse: WH_A,
+              inTerminalScope: true,
+              outOfScopeReason: null,
+              allocatedQty: 40,
+              pickedQty: 40,
+              lots,
+            }),
+          ],
+        }),
+      ],
+    });
+    await openRequest(user);
+
+    expect(screen.getByText(messages.productPicking.done.nextWithOqc)).toBeTruthy();
+  });
+
   it('모든 줄이 이 기기 몫이고 목표를 다 채우면 「피킹 완료」와 다음 할 일을 보이고, 끝 단추로 목록에 돌아간다', async () => {
     const user = userEvent.setup();
     const done = scopedRequest({
@@ -1435,7 +1502,7 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     await openRequest(user);
 
     expect(screen.getByText(messages.productPicking.done.title)).toBeTruthy();
-    expect(screen.getByText(messages.productPicking.done.nextWithOqc)).toBeTruthy();
+    expect(screen.getByText(messages.productPicking.done.nextShip)).toBeTruthy();
     expect(screen.queryByText('이 기기 피킹 완료')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: messages.productPicking.done.finish }));

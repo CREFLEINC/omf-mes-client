@@ -360,9 +360,11 @@ export const ProductPickingScreen = () => {
           {chosenId !== null && requests.isSuccess ? (
             <AlertBanner variant="warning" title={t.requests.dropped} />
           ) : null}
-          {requests.isPending ? <p role="status">{t.requests.loading}</p> : null}
+          {requests.isPending || (requests.isFetching && requests.data?.length === 0) ? (
+            <p role="status">{t.requests.loading}</p>
+          ) : null}
           {requests.isError ? <AlertBanner variant="error" title={t.requests.loadFailed} /> : null}
-          {requests.isSuccess && requests.data.length === 0 ? (
+          {requests.isSuccess && !requests.isFetching && requests.data.length === 0 ? (
             <AlertBanner variant="info" title={t.requests.none}>
               {t.requests.scopeHidden}
             </AlertBanner>
@@ -532,7 +534,9 @@ export const ProductPickingScreen = () => {
 
       {allPicked(lines) ? (
         <AlertBanner variant="success" title={t.done.title}>
-          {lines.some((line) => line.shippingInspectionRequired)
+          {lines.some((line) =>
+            activeLots(line).some((lot) => lot.oqcLotStatus === 'NOT_INSPECTED'),
+          )
             ? t.done.nextWithOqc
             : t.done.nextShip}
         </AlertBanner>
