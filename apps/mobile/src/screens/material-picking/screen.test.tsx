@@ -138,6 +138,8 @@ interface Options {
   stockByLot?: Record<number, number>;
   /** 서버의 대체 LOT 규칙을 흉내 낸다 — 안 집은 줄은 LOT 을 바꾸고, 집은 줄은 남은 양을 새 줄로 나눈다. */
   bagLots?: boolean;
+  /** 이 약속이 풀릴 때까지 재고 조회 응답을 붙잡는다 — 자동 입력 전에 다음 봉지를 찍는 경우. */
+  stockGate?: Promise<void>;
 }
 
 const rest = (options: Options, serverPicked: Map<number, number>): StubRoute[] => [
@@ -156,8 +158,9 @@ const rest = (options: Options, serverPicked: Map<number, number>): StubRoute[] 
   },
   {
     match: (req) => new URL(req.url).pathname === '/inventory/balances',
-    respond: (req) =>
-      jsonResponse({
+    respond: async (req) => {
+      await options.stockGate;
+      return jsonResponse({
         items: [
           {
             lotId: Number(new URL(req.url).searchParams.get('lotId')),
@@ -166,7 +169,8 @@ const rest = (options: Options, serverPicked: Map<number, number>): StubRoute[] 
           },
         ],
         page,
-      }),
+      });
+    },
   },
   {
     match: (req) => new URL(req.url).pathname === '/logistics/picking-orders',
@@ -546,7 +550,10 @@ const mount = (options: Options = {}): Mounted => {
 /** 스캔하면 자동 값이 먼저 들어온다(#2594) — 그 값이 들어온 뒤 지우고 넣는다. */
 const typeQty = async (user: ReturnType<typeof userEvent.setup>, value: string) => {
   const field = (await screen.findByLabelText(/출고 수량/)) as HTMLInputElement;
-  await waitFor(() => expect(field.value).not.toBe(''));
+  // 자동 값이 들어오거나, 이미 찍은 LOT 이라 채우지 않는다는 알림이 뜰 때까지 기다린다(#2594).
+  await waitFor(() =>
+    expect(field.value !== '' || screen.queryByText(/이미 찍은 봉지입니다/) !== null).toBe(true),
+  );
   await user.clear(field);
   await user.type(field, value);
 };
@@ -2039,10 +2046,9 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await user.keyboard('{Enter}');
 
     expect(await screen.findByRole('button', { name: '낱개(EA)로 입력' })).toBeTruthy();
-    // 다시 찍으면 남은 1봉지가 자동으로 들어온다(#2594).
-    await waitFor(() =>
-      expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('1'),
-    );
+    // 이번에 집은 LOT 을 다시 찍으면 알리기만 하고 칸은 비워 둔다 — 더 집을 양은 손으로 넣는다(#2594).
+    expect(await screen.findByText(t.bag.duplicate(LOT_NO))).toBeTruthy();
+    expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('');
   });
 
   it('US6-2 EA 50 → 남는 재고 「650 EA (6봉지 + 50)」', async () => {
@@ -2527,6 +2533,69 @@ describe('봉지 연속 스캔(#2594)', () => {
       await waitFor(() => expect(sent.picks).toHaveLength(2));
       expect(await screen.findByText(t.bag.duplicate('LOT-B'))).toBeTruthy();
       expect(sent.picks).toHaveLength(2);
+    });
+
+    it('수량이 채워지기 전에 다음 봉지를 찍으면 넘어가지 않고 알린다(검토 1)', async () => {
+      const user = userEvent.setup();
+      let open = () => {};
+      const stockGate = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      const sent = mountBags({ stockGate });
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await screen.findByLabelText(/출고 수량/);
+      await scanCode(user, 'LOT-C');
+      expect(await screen.findByText(t.bag.loading)).toBeTruthy();
+      open();
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      const card = screen.getByRole('region', { name: '지금 피킹하는 라인' });
+      expect(within(card).queryByText(/LOT-C/)).toBeNull();
+      expect(sent.picks).toHaveLength(0);
+    });
+
+    it('앞 봉지를 저장하는 동안 찍은 봉지는 다시 찍으라고 알린다(검토 2)', async () => {
+      const user = userEvent.setup();
+      const sent = mountBags();
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      sent.holdNextPick();
+      await scanCode(user, 'LOT-C');
+      await scanCode(user, 'LOT-B');
+      expect(await screen.findByText(t.bag.saving)).toBeTruthy();
+      sent.releasePick();
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+    });
+
+    it('자동 값이 든 칸은 숫자판 첫 숫자로 바꿔 쓴다(검토 3)', async () => {
+      const user = userEvent.setup();
+      mountBags();
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await user.click(qtyField());
+      await user.click(await screen.findByRole('button', { name: '2' }));
+      await user.click(screen.getByRole('button', { name: '5' }));
+      expect(qtyField().value).toBe('25');
+    });
+
+    it('이미 저장한 봉지를 다시 찍으면 알리고 수량을 채우지 않는다(검토 4)', async () => {
+      const user = userEvent.setup();
+      const sent = mountBags();
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await user.clear(qtyField());
+      await user.type(qtyField(), '50');
+      await scanCode(user, 'LOT-C');
+      await waitFor(() => expect(sent.picks).toHaveLength(1));
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(sent.picks).toHaveLength(2));
+      expect(await screen.findByText(t.bag.duplicate('LOT-B'))).toBeTruthy();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(qtyField().value).toBe('');
     });
 
     it('총 피킹 수량은 저장된 양과 지금 칸의 양을 더해 보인다', async () => {
