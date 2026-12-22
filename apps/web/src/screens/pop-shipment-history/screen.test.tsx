@@ -130,6 +130,8 @@ describe('P-04-09 출하 이력', () => {
     expect((to - from) / (24 * 60 * 60 * 1000)).toBe(6);
     expect(search?.get('sort')).toBe('shippedAtDesc');
     expect(search?.has('q')).toBe(false);
+    expect(search?.get('page')).toBe('1');
+    expect(search?.get('size')).toBe('30');
   });
 
   it('출하를 고르면 요약과 품목 줄 차례의 출하 LOT 을 보인다', async () => {

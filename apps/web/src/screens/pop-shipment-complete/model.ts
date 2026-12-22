@@ -1,5 +1,7 @@
 import type { ApiError, components } from '@omf-mes/api-client';
 
+import { formatQty } from '../../patterns/package-qty';
+
 export type Completion = components['schemas']['ShipmentRequestCompletion'];
 export type CompletionResult = components['schemas']['ShipmentCompletionResult'];
 export type CompletionBlocker = components['schemas']['ShipmentCompletionBlocker'];
@@ -96,9 +98,6 @@ export const totalsOf = (completion: Completion): CompletionTotals => ({
   lineCount: completion.lines.length,
   lotCount: completion.lots.length,
 });
-
-export const formatQty = (value: number): string =>
-  Number.isInteger(value) ? String(value) : String(Math.round(value * 1000) / 1000);
 
 export const overText = (overQty: number, uom = ''): string =>
   overQty > 0 ? `+${qtyWithUom(overQty, uom)}` : qtyWithUom(0, uom);

@@ -31,7 +31,7 @@ export const ResultView = ({ result, workerNo }: ResultViewProps) => {
   const items = [
     {
       label: t.result.shipmentNo,
-      value: <b className="pu-mono">{result.shipmentNo}</b>,
+      value: result.shipmentNo,
     },
     { label: t.result.request, value: requestLine(result.completion) },
     { label: t.result.completedAt, value: formatPlantDateTime(result.completedAt) ?? '' },
@@ -83,7 +83,7 @@ export const ResultView = ({ result, workerNo }: ResultViewProps) => {
   ];
 
   return (
-    <PuSection grow={false} label={t.result.title}>
+    <PuSection className="psc-outcome" grow={false} label={t.result.title}>
       <PuNote tone="ok">{t.result.title}</PuNote>
       <PuKv items={items} />
     </PuSection>
@@ -95,12 +95,12 @@ export const AlreadyView = ({ completion }: { completion: Completion }) => {
   const completedBy = completedByOf(completion);
 
   return (
-    <PuSection grow={false} label={t.already.heading}>
+    <PuSection className="psc-outcome" grow={false} label={t.already.heading}>
       <PuNote tone="warn">{t.already.title}</PuNote>
       {done !== null && (
         <PuKv
           items={[
-            { label: t.already.shipmentNo, value: <b className="pu-mono">{done.shipmentNo}</b> },
+            { label: t.already.shipmentNo, value: done.shipmentNo },
             { label: t.already.request, value: requestLine(completion) },
             { label: t.already.completedAt, value: formatPlantDateTime(done.completedAt) ?? '' },
             ...(completedBy !== null ? [{ label: t.result.completedBy, value: completedBy }] : []),

@@ -1,5 +1,11 @@
 import { createIdempotencyKey } from '@omf-mes/api-client';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -7,10 +13,13 @@ import { plantToday } from '../../patterns/plant-time';
 import { popWorkCountKeys } from '../../patterns/pop-work-counts';
 import { runRequest } from '../../patterns/request';
 import {
+  orderSearchRows,
   searchQueryOf,
+  toSearchRow,
   type Completion,
   type CompletionResult,
   type SearchCriteria,
+  type SearchRowView,
 } from './model';
 
 export const useLookupShipmentRequest = () => {
@@ -108,18 +117,37 @@ export const useCompleteShipment = () => {
   };
 };
 
-export const useShipmentRequestSearch = (criteria: SearchCriteria, enabled: boolean) => {
+export interface ShipmentRequestList {
+  rows: SearchRowView[];
+  total: number;
+}
+
+export const useShipmentRequestSearch = ({ q, readyOnly }: Omit<SearchCriteria, 'page'>) => {
   const { client } = useApiClient();
 
-  return useQuery({
-    queryKey: [...shipmentRequestSearchKey, criteria],
-    enabled,
+  return useInfiniteQuery({
+    queryKey: [...shipmentRequestSearchKey, q, readyOnly],
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
       runRequest(() =>
         client.GET('/logistics/shipment-requests', {
-          params: { query: searchQueryOf(criteria, plantToday()) },
+          params: { query: searchQueryOf({ q, readyOnly, page: pageParam }, plantToday()) },
         }),
       ),
+    getNextPageParam: (last) =>
+      last.items.length > 0 && last.page.page * last.page.size < last.page.total
+        ? last.page.page + 1
+        : undefined,
+    select: ({ pages }): ShipmentRequestList => ({
+      rows: [
+        ...new Map(
+          pages
+            .flatMap((page) => orderSearchRows(page.items.map(toSearchRow)))
+            .map((row) => [row.shipmentRequestId, row] as const),
+        ).values(),
+      ],
+      total: pages.at(-1)?.page.total ?? 0,
+    }),
   });
 };

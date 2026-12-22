@@ -33,8 +33,7 @@ export const popShipmentHistory = {
   lots: {
     label: 'LOT xuất hàng',
     no: 'No.',
-    itemCode: 'Mã hàng',
-    itemName: 'Tên hàng',
+    item: 'Mặt hàng',
     lotNo: 'LOT No.',
     qty: 'Số lượng',
     inspection: 'Kiểm tra',

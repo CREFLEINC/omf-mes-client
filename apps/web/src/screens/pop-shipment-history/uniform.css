@@ -1,0 +1,125 @@
+.psh-title {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  margin: 0;
+}
+
+.psh-filter {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.psh-filter > .pu-seg {
+  flex: none;
+}
+
+.psh-filter > .pu-seg button {
+  flex: none;
+  white-space: nowrap;
+}
+
+.psh-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.psh-cols {
+  display: grid;
+  grid-template-columns: 440px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 12px;
+  min-height: 0;
+}
+
+.psh-body.pu-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.psh-body > .pu-empty {
+  flex: 1;
+}
+
+.psh-body > .pu-note {
+  flex: none;
+  font-size: 16px;
+}
+
+.pu-item.psh-item {
+  gap: 3px;
+  padding: 10px 14px;
+}
+
+.psh-item > .top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.psh-item > .top > b {
+  flex: 1;
+  overflow: hidden;
+  font-size: 17.6px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.psh-item > .sub {
+  display: flex;
+  gap: 14px;
+  overflow: hidden;
+  color: var(--pu-text-2);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.psh-summary {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1.1fr 1.5fr 1fr;
+  gap: 12px 24px;
+  margin: 0;
+}
+
+.psh-summary > div {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-width: 0;
+}
+
+.psh-summary dt {
+  color: var(--pu-text-2);
+  font-size: 14.4px;
+}
+
+.psh-summary dd {
+  margin: 0;
+  font-size: 17.6px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.psh-col-no {
+  width: 64px;
+}
+
+.psh-col-lot {
+  width: 300px;
+}
+
+.psh-col-qty {
+  width: 140px;
+}
+
+.psh-col-inspection {
+  width: 110px;
+}

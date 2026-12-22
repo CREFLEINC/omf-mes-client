@@ -10,7 +10,6 @@ import {
   PuNote,
   PuScanField,
   PuScreen,
-  PuSection,
   PuStack,
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
@@ -266,7 +265,7 @@ export const PopShipmentCompleteScreen = () => {
   );
 
   return (
-    <main className="pop-ui" aria-labelledby={titleId}>
+    <main className="pop-ui pu-wh" aria-labelledby={titleId}>
       <h1 id={titleId} className="psc-title">
         {t.title}
       </h1>
@@ -275,8 +274,9 @@ export const PopShipmentCompleteScreen = () => {
 
       <PuScreen actionBar={actionBar}>
         <PuStack fill>
-          <PuSection className="psc-top" grow={false} label={t.scan.label}>
+          <div className="psc-top" role="group" aria-label={t.scan.label}>
             <PuScanField
+              bare
               label={t.scan.label}
               inputRef={inputRef}
               value={draft}
@@ -303,7 +303,7 @@ export const PopShipmentCompleteScreen = () => {
             >
               {t.scan.search}
             </PuButton>
-          </PuSection>
+          </div>
           <div className="psc-content">
             {lookup.isPending && <PuNote live>{t.scan.looking}</PuNote>}
             {failure !== null && <PuNote tone="bad">{failure}</PuNote>}

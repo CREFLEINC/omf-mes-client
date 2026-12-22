@@ -1,22 +1,21 @@
 import { messages } from '@omf-mes/i18n';
-import { useRef, useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import { formatBaseQty } from '../../patterns/package-qty';
 import { listDateTimeText } from '../../patterns/pop-list-order';
 import {
   PuButton,
   PuChip,
-  PuCols,
   PuEmpty,
+  PuItemName,
+  PuLotNo,
   PuNote,
-  PuPager,
   PuScreen,
+  PuScrollList,
   PuSection,
   PuSeg,
+  PuStack,
   puCx,
-  useClientPage,
-  useFitCount,
-  useFitTableRows,
   type PuChipTone,
 } from '../../patterns/pop-uniform';
 import { PuSearchBox } from '../../patterns/pop-uniform/search-box';
@@ -37,12 +36,10 @@ import {
   type Shipment,
   type ShipmentLotRow,
 } from './queries';
-import '../pop-work-history/uniform.css';
+import './uniform.css';
 
 const t = messages.popShipmentHistory;
 const period = messages.popWorkHistory.period;
-
-const LIST_FALLBACK = 6;
 
 const STATUS_NAMES: Record<string, string> = t.status;
 
@@ -66,7 +63,6 @@ export const PopShipmentHistoryScreen = () => {
   const [customPeriod, setCustomPeriod] = useState<Period | null>(null);
   const [isPeriodOpen, setPeriodOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const chosenPeriod =
@@ -77,21 +73,12 @@ export const PopShipmentHistoryScreen = () => {
         : weekPeriod();
   const q = search.trim();
 
-  const listFitRef = useRef<HTMLDivElement>(null);
-  const size = useFitCount(listFitRef, { fallback: LIST_FALLBACK });
-  const list = useShipmentHistory(chosenPeriod, q, page, size);
+  const list = useShipmentHistory(chosenPeriod, q);
   const rows = list.data?.items ?? [];
-  const total = list.data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / size));
   const selected = rows.find((row) => row.shipmentId === selectedId) ?? null;
 
   const detail = useShipmentDetail(selected?.shipmentId ?? null);
   const uom = useUomLookup();
-
-  const resetList = (): void => {
-    setPage(1);
-    setSelectedId(null);
-  };
 
   const choosePeriod = (next: PeriodKind): void => {
     if (next === 'custom') {
@@ -99,49 +86,47 @@ export const PopShipmentHistoryScreen = () => {
       return;
     }
     setPeriodKind(next);
-    resetList();
+    setSelectedId(null);
   };
 
   return (
-    <main className="pop-shell pop-ui pwh-root" aria-label={t.title}>
-      <h1 className="pwh-title">{t.title}</h1>
+    <main className="pop-ui pu-wh" aria-label={t.title}>
+      <h1 className="psh-title">{t.title}</h1>
 
       <PuScreen>
-        <PuCols variant="list">
-          <PuSection
-            className="pwh-list"
-            bodyClassName="pwh-list-body"
-            label={t.list.label}
-            head={
-              <PuSeg<PeriodKind>
-                label={period.label}
-                value={periodKind}
-                onChange={choosePeriod}
-                options={[
-                  { value: 'today', label: period.today },
-                  { value: 'week', label: period.week },
-                  {
-                    value: 'custom',
-                    label:
-                      periodKind === 'custom' && customPeriod !== null
-                        ? period.range(shortDate(customPeriod.from), shortDate(customPeriod.to))
-                        : period.custom,
-                  },
-                ]}
-              />
-            }
-          >
-            <PuSearchBox
-              className="pwh-search"
-              label={t.search}
-              value={search}
-              onChange={(value) => {
-                setSearch(value);
-                resetList();
-              }}
+        <PuStack fill>
+          <div className="psh-filter">
+            <PuSeg<PeriodKind>
+              label={period.label}
+              value={periodKind}
+              onChange={choosePeriod}
+              options={[
+                { value: 'today', label: period.today },
+                { value: 'week', label: period.week },
+                {
+                  value: 'custom',
+                  label:
+                    periodKind === 'custom' && customPeriod !== null
+                      ? period.range(shortDate(customPeriod.from), shortDate(customPeriod.to))
+                      : period.custom,
+                },
+              ]}
             />
+            <div className="psh-search">
+              <PuSearchBox
+                bare
+                label={t.search}
+                value={search}
+                onChange={(value) => {
+                  setSearch(value);
+                  setSelectedId(null);
+                }}
+              />
+            </div>
+          </div>
 
-            <div className="pwh-list-area">
+          <div className="psh-cols">
+            <PuSection bodyClassName="psh-body" title={t.list.label} label={t.list.label}>
               {list.isError ? (
                 <PuNote
                   tone="bad"
@@ -149,7 +134,7 @@ export const PopShipmentHistoryScreen = () => {
                     <PuButton
                       size="sm"
                       onClick={() => {
-                        void list.refetch();
+                        void (list.isFetchNextPageError ? list.fetchNextPage() : list.refetch());
                       }}
                     >
                       {t.list.retry}
@@ -166,62 +151,54 @@ export const PopShipmentHistoryScreen = () => {
                 />
               ) : null}
 
-              <div
-                ref={listFitRef}
-                className="pu-list pu-fit pwh-list-rows"
-                role="list"
-                aria-label={t.list.label}
-                style={rows.length > 0 ? undefined : { display: 'none' }}
+              {rows.length > 0 && (
+                <PuScrollList
+                  key={`${chosenPeriod.from}|${chosenPeriod.to}|${q}`}
+                  label={t.list.label}
+                  total={list.data?.total ?? 0}
+                  onNearEnd={() => {
+                    if (list.hasNextPage && !list.isFetching && !list.isError)
+                      void list.fetchNextPage();
+                  }}
+                >
+                  <div className="pu-list" role="list" aria-label={t.list.label}>
+                    {rows.map((row) => (
+                      <ShipmentCard
+                        key={row.shipmentId}
+                        shipment={row}
+                        isSelected={row.shipmentId === selectedId}
+                        onSelect={() => {
+                          setSelectedId(row.shipmentId);
+                        }}
+                      />
+                    ))}
+                  </div>
+                </PuScrollList>
+              )}
+            </PuSection>
+
+            {selected === null ? (
+              <PuSection bodyClassName="psh-body">
+                <PuEmpty icon="list" title={t.detail.awaiting} />
+              </PuSection>
+            ) : (
+              <PuSection
+                bodyClassName="psh-body"
+                title={customerText(selected)}
+                meta={<PuChip tone={statusOf(selected).tone}>{statusOf(selected).text}</PuChip>}
               >
-                {rows.map((row) => (
-                  <ShipmentCard
-                    key={row.shipmentId}
-                    shipment={row}
-                    isSelected={row.shipmentId === selectedId}
-                    onSelect={() => {
-                      setSelectedId(row.shipmentId);
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="pwh-foot">
-              <PuPager
-                label={t.list.label}
-                total={total}
-                page={page}
-                pages={pages}
-                onPage={(next) => {
-                  setPage(next);
-                  setSelectedId(null);
-                }}
-              />
-            </div>
-          </PuSection>
-
-          {selected === null ? (
-            <PuSection className="pwh-side">
-              <PuEmpty icon="list" title={t.detail.awaiting} />
-            </PuSection>
-          ) : (
-            <PuSection
-              className="pwh-side"
-              bodyClassName="pwh-body"
-              title={customerText(selected)}
-              meta={<PuChip tone={statusOf(selected).tone}>{statusOf(selected).text}</PuChip>}
-            >
-              <ShipmentSummary shipment={detail.data ?? selected} />
-              <LotTable
-                key={selected.shipmentId}
-                rows={lotRowsOf(detail.data)}
-                isPending={detail.isPending}
-                isError={detail.isError}
-                uomCodeOf={uom.labelOf}
-              />
-            </PuSection>
-          )}
-        </PuCols>
+                <ShipmentSummary shipment={detail.data ?? selected} />
+                <LotTable
+                  key={selected.shipmentId}
+                  rows={lotRowsOf(detail.data)}
+                  isPending={detail.isPending}
+                  isError={detail.isError}
+                  uomCodeOf={uom.labelOf}
+                />
+              </PuSection>
+            )}
+          </div>
+        </PuStack>
       </PuScreen>
 
       {isPeriodOpen ? (
@@ -234,7 +211,7 @@ export const PopShipmentHistoryScreen = () => {
             setPeriodOpen(false);
             setCustomPeriod(next);
             setPeriodKind('custom');
-            resetList();
+            setSelectedId(null);
           }}
         />
       ) : null}
@@ -252,57 +229,56 @@ const ShipmentCard = ({
   onSelect: () => void;
 }) => {
   const status = statusOf(shipment);
-  const customer = customerText(shipment);
 
   return (
-    <div role="listitem" className="pwh-cell">
+    <div role="listitem" data-scroll-row={shipment.shipmentId}>
       <button
         type="button"
-        className={puCx('pu-item pwh-item', isSelected && 'is-selected')}
+        className={puCx('pu-item psh-item', isSelected && 'is-selected')}
         aria-pressed={isSelected}
         onClick={onSelect}
       >
-        <span className="pu-item-top">
-          <span className="no">{shipment.shipmentNo}</span>
-          <span className="chips">
-            <PuChip tone={status.tone}>{status.text}</PuChip>
-          </span>
+        <span className="top">
+          <b>{customerText(shipment)}</b>
+          <PuChip tone={status.tone}>{status.text}</PuChip>
         </span>
-        <span className="pu-item-sub pwh-item-sub">
-          <span className="pwh-line">
-            <b title={customer}>{customer}</b>
-          </span>
-          <span className="pwh-line">
-            <span>{t.list.shippedAt}</span> <b>{at(shipment.shippedAt)}</b>
-            <span>{t.list.request}</span> <b>{shipment.shipmentRequestNo ?? t.none}</b>
-          </span>
+        <span className="sub">
+          <span>{shipment.shipmentNo}</span>
+          <span>{at(shipment.shippedAt)}</span>
+        </span>
+        <span className="sub">
+          <span>{t.list.request}</span>
+          <span>{shipment.shipmentRequestNo ?? t.none}</span>
         </span>
       </button>
     </div>
   );
 };
 
+const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div>
+    <dt>{label}</dt>
+    <dd>{children}</dd>
+  </div>
+);
+
 const ShipmentSummary = ({ shipment }: { shipment: Shipment }) => {
   const worker = workerText(
     shipment.completedWorker?.workerName,
     shipment.completedWorker?.workerNo,
   );
-  const shipTo = shipment.shipTo?.partnerName ?? shipment.shipTo?.partnerCode ?? null;
 
   return (
-    <dl className="pu-kv pwh-summary">
-      <dt>{t.detail.shipmentNo}</dt>
-      <dd className="pu-mono">{shipment.shipmentNo}</dd>
-      <dt>{t.detail.requestNo}</dt>
-      <dd className="pu-mono">{shipment.shipmentRequestNo ?? t.none}</dd>
-      <dt className="pwh-wide">{t.detail.salesOrderNo}</dt>
-      <dd className="pu-mono pwh-wide">{shipment.salesOrderNo ?? t.none}</dd>
-      <dt className="pwh-wide">{t.detail.shipTo}</dt>
-      <dd className="pwh-wide">{shipTo ?? t.none}</dd>
-      <dt>{t.detail.shippedAt}</dt>
-      <dd className="pwh-span">
+    <dl className="psh-summary">
+      <Fact label={t.detail.shipTo}>
+        {shipment.shipTo?.partnerName ?? shipment.shipTo?.partnerCode ?? t.none}
+      </Fact>
+      <Fact label={t.detail.shippedAt}>
         {worker === null ? at(shipment.shippedAt) : `${at(shipment.shippedAt)} ${worker}`}
-      </dd>
+      </Fact>
+      <Fact label={t.detail.salesOrderNo}>{shipment.salesOrderNo ?? t.none}</Fact>
+      <Fact label={t.detail.shipmentNo}>{shipment.shipmentNo}</Fact>
+      <Fact label={t.detail.requestNo}>{shipment.shipmentRequestNo ?? t.none}</Fact>
     </dl>
   );
 };
@@ -318,69 +294,46 @@ const LotTable = ({
   isError: boolean;
   uomCodeOf: (uomId: number | undefined) => string | null;
 }) => {
-  const fitRef = useRef<HTMLDivElement>(null);
-  const size = useFitTableRows(fitRef, { fallback: 6, resetKey: 'lots' });
-  const page = useClientPage(rows, size);
-
-  if (isError || isPending || rows.length === 0) {
-    return (
-      <div className="pwh-table">
-        {isError ? (
-          <PuEmpty icon="bad" title={t.detail.loadFailed} />
-        ) : isPending ? null : (
-          <PuEmpty icon="list" title={t.lots.empty} />
-        )}
-      </div>
-    );
-  }
+  if (isError) return <PuEmpty icon="bad" title={t.detail.loadFailed} />;
+  if (rows.length === 0) return isPending ? null : <PuEmpty icon="list" title={t.lots.empty} />;
 
   return (
-    <>
-      <div ref={fitRef} className="pwh-table" role="group" aria-label={t.lots.label}>
-        <div className="pu-table-wrap">
-          <table className="pu-table">
-            <thead>
-              <tr>
-                <th className="fit mid">{t.lots.no}</th>
-                <th className="fit mid">{t.lots.itemCode}</th>
-                <th className="mid pwh-wide">{t.lots.itemName}</th>
-                <th className="mid">{t.lots.lotNo}</th>
-                <th className="fit mid">{t.lots.qty}</th>
-                <th className="fit mid">{t.lots.inspection}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.items.map((row) => (
-                <tr key={row.key}>
-                  <td className="fit mid">{row.no}</td>
-                  <td className="fit">
-                    <span className="pu-mono">{row.itemCode}</span>
-                  </td>
-                  <td className="pwh-wide" title={row.itemName}>
-                    <b>{row.itemName}</b>
-                  </td>
-                  <td className="pwh-lotcol">
-                    <span className="pwh-lotno">{row.lotNo ?? t.none}</span>
-                  </td>
-                  <td className="fit num">{formatBaseQty(row.qty, uomCodeOf(row.uomId))}</td>
-                  <td className="fit mid">
-                    {row.oqcPassed ? <PuChip tone="ok">{t.lots.passed}</PuChip> : t.none}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div className="pwh-foot">
-        <PuPager
-          label={t.lots.label}
-          total={page.total}
-          page={page.page}
-          pages={page.pages}
-          onPage={page.setPage}
-        />
-      </div>
-    </>
+    <PuScrollList className="table" label={t.lots.label} total={rows.length}>
+      <table className="pu-table lg" aria-label={t.lots.label}>
+        <colgroup>
+          <col className="psh-col-no" />
+          <col />
+          <col className="psh-col-lot" />
+          <col className="psh-col-qty" />
+          <col className="psh-col-inspection" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">{t.lots.no}</th>
+            <th scope="col">{t.lots.item}</th>
+            <th scope="col">{t.lots.lotNo}</th>
+            <th scope="col">{t.lots.qty}</th>
+            <th scope="col">{t.lots.inspection}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.key} data-scroll-row={row.key}>
+              <td className="mid">{row.no}</td>
+              <td>
+                <PuItemName code={row.itemCode} name={row.itemName} />
+              </td>
+              <td>{row.lotNo === null ? t.none : <PuLotNo lotNo={row.lotNo} />}</td>
+              <td className="num">
+                <b>{formatBaseQty(row.qty, uomCodeOf(row.uomId))}</b>
+              </td>
+              <td className="mid">
+                {row.oqcPassed ? <PuChip tone="ok">{t.lots.passed}</PuChip> : t.none}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </PuScrollList>
   );
 };

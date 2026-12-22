@@ -129,6 +129,23 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     expect(screen.queryByRole('region', { name: t.search.waitingTitle })).toBeNull();
   });
 
+  it('요청서 목록을 받지 못하면 알리고, 다시 시도하면 목록을 보인다', async () => {
+    const user = userEvent.setup();
+    const { listCalls } = renderScreen({ list: [errorEnvelope('SYN-FAILED', 500)] });
+
+    const waiting = within(await screen.findByRole('region', { name: t.search.waitingTitle }));
+    expect(await waiting.findByText(t.search.failed)).toBeInTheDocument();
+    expect(waiting.getByRole('heading', { name: t.search.waitingTitle })).toBeInTheDocument();
+
+    await user.click(waiting.getByRole('button', { name: t.search.retry }));
+
+    expect(
+      await waiting.findByRole('button', { name: t.search.select('SR-261118-001') }),
+    ).toBeInTheDocument();
+    expect(waiting.queryByText(t.search.failed)).toBeNull();
+    expect(listCalls()).toHaveLength(2);
+  });
+
   it('주소에 요청서 번호가 오면(OQC 의 「출하로 가기」) 그 요청서를 바로 연다', async () => {
     const { lookupCalls } = renderScreen({}, '100027', '/pop/shipment-complete?no=SR-261118-001');
 
@@ -214,12 +231,12 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     ).toBeNull();
   });
 
-  it('스캔 대기 — 칸 이름은 「출하 지시서 조회」(칸 안 흐린 안내 없음), [직접 입력]·[지시서 검색], [출하 완료]는 잠겨 있다', () => {
+  it('스캔 대기 — 칸 안에 「출하 요청서 조회」, [직접 입력]·[지시서 검색], [출하 완료]는 잠겨 있다', () => {
     renderScreen();
 
     expect(screen.getByRole('heading', { name: t.title })).toBeInTheDocument();
     const field = screen.getByRole('textbox', { name: t.scan.label });
-    expect(field).not.toHaveAttribute('placeholder');
+    expect(field).toHaveAttribute('placeholder', t.scan.label);
     expect(screen.getByRole('button', { name: u.scan.manual })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.scan.search })).toBeInTheDocument();
     expect(completeButton()).toBeDisabled();
@@ -722,8 +739,9 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     const firstQuery = new URL(listCalls()[1]?.url ?? '').searchParams;
     expect(firstQuery.get('completionReadyOnly')).toBe('true');
     expect(firstQuery.get('shipDateFrom')).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
-    expect(await within(dialog).findByText(u.pager.total(1))).toBeInTheDocument();
-    expect(within(dialog).getByRole('navigation', { name: t.search.pageNav })).toBeInTheDocument();
+    expect(
+      await within(dialog).findByRole('button', { name: t.search.select('SR-261118-001') }),
+    ).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('searchbox', { name: t.search.queryLabel }));
     const keyboard = await screen.findByRole('dialog', {
@@ -744,12 +762,10 @@ describe('PopShipmentCompleteScreen (P-04-07)', () => {
     });
     expect(within(row).getByText(t.search.ready)).toBeInTheDocument();
     expect(within(row).getByText('가나전자(행)')).toBeInTheDocument();
-    expect(
-      within(row).getByText(t.search.summaryValue(2, 4, '160 EA', '150 EA')),
-    ).toBeInTheDocument();
-    expect(
-      within(row).getByText(t.search.itemsValue('FG-A100', '센서 모듈 A', 1)),
-    ).toBeInTheDocument();
+    expect(within(row).getByText(t.search.summaryValue(2, 4))).toBeInTheDocument();
+    expect(within(row).getByText(t.search.qtyValue('160 EA', '150 EA'))).toBeInTheDocument();
+    expect(within(row).getByText(t.search.itemsValue('센서 모듈 A', 1))).toBeInTheDocument();
+    expect(within(row).getByText('FG-A100')).toBeInTheDocument();
     await user.click(row);
 
     expect(await screen.findByText(t.head.ready)).toBeInTheDocument();
