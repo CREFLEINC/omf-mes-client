@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
+import { renderWithProviders } from '../../test/api-harness';
 import { OTHER_SLICE_KEY, roundShares, toDonutSlices } from './defect-types-panel';
 import { expectFooterCloseOnly } from './expect-footer-close';
 import { quality, qualityBlock } from './quality.fixture';
@@ -55,7 +56,7 @@ describe('품질 탭', () => {
   it('#251 — 품질 종합 「반복 부적합 품목」 줄을 누르면 그 품목 목록 창(품목 · 부적합 건수 · 최근 발생일), 전체가 더 많으면 「상위 n개 / 전체 m개」', async () => {
     const user = userEvent.setup();
     const base = quality();
-    render(
+    renderWithProviders(
       <QualityOverviewTab
         quality={{
           ...base,
