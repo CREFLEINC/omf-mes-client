@@ -193,12 +193,10 @@
 .ws-sel-item {
   min-width: 0;
   margin: 0;
-  overflow: hidden;
   font-size: 36px;
   font-weight: 700;
   line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .ws-sel-top .chips {

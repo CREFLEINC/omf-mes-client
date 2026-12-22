@@ -161,19 +161,18 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 52px;
+  min-height: 52px;
   flex: none;
   padding: 12px 16px 0;
   min-width: 0;
 }
 
 .pu-card-head h2 {
+  min-width: 0;
   margin: 0;
   font-size: 17px;
   font-weight: 700;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .pu-card-head .meta {
@@ -965,9 +964,8 @@ textarea.pu-input {
 
 .pu-item-top > :first-child {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .pu-item-top .no {
@@ -2197,16 +2195,14 @@ textarea.pu-input {
 .pu-itemname > .code {
   color: var(--pu-text-2);
   font-size: 14.4px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .pu-itemname > b {
   font-size: 16px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .pu-placename {

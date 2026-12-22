@@ -58,7 +58,7 @@
 
 .giq-group > header {
   display: grid;
-  grid-template-columns: minmax(0, 350px) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 540px) auto;
   align-items: center;
   gap: 14px;
 }
