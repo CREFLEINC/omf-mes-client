@@ -370,7 +370,7 @@ export const PopConfirmDialog = ({
     if (!isSaving) onClose();
   };
   const facts = [
-    { label: t.confirm.request, value: <span className="pu-mono">{inspectionRequestNo}</span> },
+    { label: t.confirm.request, value: inspectionRequestNo },
     {
       label: t.confirm.judgment,
       value: (
@@ -417,7 +417,7 @@ export const PopConfirmDialog = ({
         </div>
       )}
       <PuNote tone="warn">
-        <b>{t.confirm.caution}</b> — {t.warning.noAmendment} {t.warning.dispositionPath}
+        <b>{t.confirm.caution}</b> {t.warning.noAmendment} {t.warning.dispositionPath}
       </PuNote>
     </PuDialog>
   );

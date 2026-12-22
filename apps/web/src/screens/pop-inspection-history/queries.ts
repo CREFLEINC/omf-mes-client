@@ -1,4 +1,9 @@
-import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -14,27 +19,23 @@ const ALL_KEY = ['pop-inspection-history'] as const;
 
 export const inspectionHistoryKeys = {
   all: ALL_KEY,
-  list: (period: Period, q: string, page: number, size: number) =>
-    [...ALL_KEY, 'list', period.from, period.to, q, page, size] as const,
+  list: (period: Period, q: string) => [...ALL_KEY, 'list', period.from, period.to, q] as const,
   detail: (inspectionRequestId: number) => [...ALL_KEY, 'detail', inspectionRequestId] as const,
   rounds: (inspectionRequestId: number) => [...ALL_KEY, 'rounds', inspectionRequestId] as const,
 };
 
+export const LIST_SIZE = 30;
 const ROUNDS_SIZE = 200;
 
-export const useInspectionHistory = (
-  period: Period,
-  q: string,
-  page: number,
-  size: number,
-): UseQueryResult<InspectionPage> => {
+export const useInspectionHistory = (period: Period, q: string) => {
   const { client } = useApiClient();
   const range = periodRange(period);
 
-  return useQuery({
-    queryKey: inspectionHistoryKeys.list(period, q, page, size),
+  return useInfiniteQuery({
+    queryKey: inspectionHistoryKeys.list(period, q),
     placeholderData: keepPreviousData,
-    queryFn: async () => {
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }): Promise<InspectionPage> => {
       const data = await runRequest(() =>
         client.GET('/quality/inspection-requests', {
           params: {
@@ -44,8 +45,8 @@ export const useInspectionHistory = (
               inspectedFrom: range.from,
               inspectedTo: range.to,
               ...(q === '' ? {} : { q }),
-              page,
-              size,
+              page: pageParam,
+              size: LIST_SIZE,
             },
           },
         }),
@@ -53,6 +54,16 @@ export const useInspectionHistory = (
 
       return { items: data.items, total: data.page.total };
     },
+    getNextPageParam: (last, pages) =>
+      last.items.length > 0 && pages.length * LIST_SIZE < last.total ? pages.length + 1 : undefined,
+    select: ({ pages }): InspectionPage => ({
+      items: [
+        ...new Map(
+          pages.flatMap((page) => page.items).map((row) => [row.inspectionRequestId, row] as const),
+        ).values(),
+      ],
+      total: pages.at(-1)?.total ?? 0,
+    }),
   });
 };
 

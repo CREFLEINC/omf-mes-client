@@ -1,14 +1,17 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 
 import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from '../../patterns/pop-identity';
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
+import { showEveryScrollRow } from '../../test/scroll-layout';
 import {
   codeValuesResponse,
+  completedRequest,
   confirmedRound,
   overallJudgmentCodeValues,
+  pageOf,
   queueItems,
   queueResponse,
   roundsResponse,
@@ -18,7 +21,7 @@ import { PopOqcInspectionScreen } from './screen';
 
 const pop = messages.popOqcInspection;
 
-const renderScreen = (workerNo: string | null) => {
+const renderScreen = (workerNo: string | null, doneTotal?: number) => {
   const saves: Request[] = [];
   const queueQueries: URLSearchParams[] = [];
 
@@ -28,6 +31,18 @@ const renderScreen = (workerNo: string | null) => {
 
     if (path === '/quality/inspection-requests') {
       queueQueries.push(url.searchParams);
+      if (doneTotal !== undefined && url.searchParams.get('pendingOnly') === 'false') {
+        const page = Number(url.searchParams.get('page'));
+        const size = Number(url.searchParams.get('size'));
+        const first = (page - 1) * size;
+        const items = Array.from({ length: Math.min(size, doneTotal - first) }, (_, index) => ({
+          ...completedRequest,
+          inspectionRequestId: 8000 + first + index,
+          inspectionRequestNo: `SYN-DONE-${String(first + index)}`,
+        }));
+
+        return jsonResponse({ items, page: pageOf(doneTotal, page, size) });
+      }
       return jsonResponse(queueResponse());
     }
 
@@ -99,6 +114,27 @@ describe('PopOqcInspectionScreen (P-04-06)', () => {
     expect(
       queueQueries.find((query) => query.get('pendingOnly') === 'false')?.get('statusCode'),
     ).toBe('COMPLETED');
+  });
+
+  it('판정 완료 목록은 끝에 가까워지면 다음 묶음을 이어 받는다', async () => {
+    const user = userEvent.setup();
+    onTestFinished(showEveryScrollRow());
+    const { queueQueries } = renderScreen('900028', 31);
+
+    await user.click(
+      await screen.findByRole('tab', { name: new RegExp(pop.queue.doneHeading, 'u') }),
+    );
+    expect(
+      await screen.findByRole('button', { name: pop.queue.selectRow('SYN-DONE-30') }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: pop.queue.selectRow('SYN-DONE-0') }),
+    ).toBeInTheDocument();
+    expect(
+      queueQueries
+        .filter((query) => query.get('pendingOnly') === 'false')
+        .map((query) => query.get('page')),
+    ).toEqual(['1', '2']);
   });
 
   it('고른 의뢰를 한 번 더 누르면 선택이 풀리고 오른쪽이 안내로 돌아간다', async () => {

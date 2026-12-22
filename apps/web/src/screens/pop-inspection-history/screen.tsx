@@ -1,22 +1,20 @@
 import { messages } from '@omf-mes/i18n';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 
 import { formatBaseQty } from '../../patterns/package-qty';
 import { listDateTimeText } from '../../patterns/pop-list-order';
 import {
   PuButton,
   PuChip,
-  PuCols,
   PuEmpty,
+  PuLotNo,
   PuNote,
-  PuPager,
   PuScreen,
+  PuScrollList,
   PuSection,
   PuSeg,
+  PuStack,
   puCx,
-  useClientPage,
-  useFitCount,
-  useFitTableRows,
   type PuChipTone,
 } from '../../patterns/pop-uniform';
 import { PuSearchBox } from '../../patterns/pop-uniform/search-box';
@@ -39,12 +37,10 @@ import {
   type JudgmentCode,
 } from './history-rows';
 import { useInspectionDetail, useInspectionHistory, useInspectionRounds } from './queries';
-import '../pop-work-history/uniform.css';
+import './uniform.css';
 
 const t = messages.popInspectionHistory;
 const period = messages.popWorkHistory.period;
-
-const LIST_FALLBACK = 6;
 
 const JUDGMENT_TONE: Record<JudgmentCode, PuChipTone> = {
   ACCEPTED: 'ok',
@@ -75,7 +71,6 @@ export const PopInspectionHistoryScreen = () => {
   const [customPeriod, setCustomPeriod] = useState<Period | null>(null);
   const [isPeriodOpen, setPeriodOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
 
   const chosenPeriod =
@@ -86,12 +81,8 @@ export const PopInspectionHistoryScreen = () => {
         : weekPeriod();
   const q = search.trim();
 
-  const listFitRef = useRef<HTMLDivElement>(null);
-  const size = useFitCount(listFitRef, { fallback: LIST_FALLBACK });
-  const list = useInspectionHistory(chosenPeriod, q, page, size);
+  const list = useInspectionHistory(chosenPeriod, q);
   const rows = list.data?.items ?? [];
-  const total = list.data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / size));
   const selected = rows.find((row) => row.inspectionRequestId === selectedId) ?? null;
 
   const detail = useInspectionDetail(selected?.inspectionRequestId ?? null);
@@ -102,11 +93,7 @@ export const PopInspectionHistoryScreen = () => {
     [detail.data, rounds.data],
   );
   const uom = useUomLookup();
-
-  const resetList = (): void => {
-    setPage(1);
-    setSelectedId(null);
-  };
+  const shown = detail.data ?? selected;
 
   const choosePeriod = (next: PeriodKind): void => {
     if (next === 'custom') {
@@ -114,49 +101,47 @@ export const PopInspectionHistoryScreen = () => {
       return;
     }
     setPeriodKind(next);
-    resetList();
+    setSelectedId(null);
   };
 
   return (
-    <main className="pop-shell pop-ui pwh-root" aria-label={t.title}>
-      <h1 className="pwh-title">{t.title}</h1>
+    <main className="pop-ui pu-wh" aria-label={t.title}>
+      <h1 className="pih-title">{t.title}</h1>
 
       <PuScreen>
-        <PuCols variant="list">
-          <PuSection
-            className="pwh-list"
-            bodyClassName="pwh-list-body"
-            label={t.list.label}
-            head={
-              <PuSeg<PeriodKind>
-                label={period.label}
-                value={periodKind}
-                onChange={choosePeriod}
-                options={[
-                  { value: 'today', label: period.today },
-                  { value: 'week', label: period.week },
-                  {
-                    value: 'custom',
-                    label:
-                      periodKind === 'custom' && customPeriod !== null
-                        ? period.range(shortDate(customPeriod.from), shortDate(customPeriod.to))
-                        : period.custom,
-                  },
-                ]}
-              />
-            }
-          >
-            <PuSearchBox
-              className="pwh-search"
-              label={t.search}
-              value={search}
-              onChange={(value) => {
-                setSearch(value);
-                resetList();
-              }}
+        <PuStack fill>
+          <div className="pih-filter">
+            <PuSeg<PeriodKind>
+              label={period.label}
+              value={periodKind}
+              onChange={choosePeriod}
+              options={[
+                { value: 'today', label: period.today },
+                { value: 'week', label: period.week },
+                {
+                  value: 'custom',
+                  label:
+                    periodKind === 'custom' && customPeriod !== null
+                      ? period.range(shortDate(customPeriod.from), shortDate(customPeriod.to))
+                      : period.custom,
+                },
+              ]}
             />
+            <div className="pih-search">
+              <PuSearchBox
+                bare
+                label={t.search}
+                value={search}
+                onChange={(value) => {
+                  setSearch(value);
+                  setSelectedId(null);
+                }}
+              />
+            </div>
+          </div>
 
-            <div className="pwh-list-area">
+          <div className="pih-cols">
+            <PuSection bodyClassName="pih-body" title={t.list.label} label={t.list.label}>
               {list.isError ? (
                 <PuNote
                   tone="bad"
@@ -164,7 +149,7 @@ export const PopInspectionHistoryScreen = () => {
                     <PuButton
                       size="sm"
                       onClick={() => {
-                        void list.refetch();
+                        void (list.isFetchNextPageError ? list.fetchNextPage() : list.refetch());
                       }}
                     >
                       {t.list.retry}
@@ -181,75 +166,63 @@ export const PopInspectionHistoryScreen = () => {
                 />
               ) : null}
 
-              <div
-                ref={listFitRef}
-                className="pu-list pu-fit pwh-list-rows"
-                role="list"
-                aria-label={t.list.label}
-                style={rows.length > 0 ? undefined : { display: 'none' }}
-              >
-                {rows.map((row) => (
-                  <InspectionCard
-                    key={row.inspectionRequestId}
-                    request={row}
-                    isSelected={row.inspectionRequestId === selectedId}
-                    onSelect={() => {
-                      setSelectedId(row.inspectionRequestId);
-                    }}
+              {rows.length > 0 && (
+                <PuScrollList
+                  key={`${chosenPeriod.from}|${chosenPeriod.to}|${q}`}
+                  label={t.list.label}
+                  total={list.data?.total ?? 0}
+                  onNearEnd={() => {
+                    if (list.hasNextPage && !list.isFetching && !list.isError)
+                      void list.fetchNextPage();
+                  }}
+                >
+                  <div className="pu-list" role="list" aria-label={t.list.label}>
+                    {rows.map((row) => (
+                      <InspectionCard
+                        key={row.inspectionRequestId}
+                        request={row}
+                        isSelected={row.inspectionRequestId === selectedId}
+                        onSelect={() => {
+                          setSelectedId(row.inspectionRequestId);
+                        }}
+                      />
+                    ))}
+                  </div>
+                </PuScrollList>
+              )}
+            </PuSection>
+
+            {shown === null ? (
+              <PuSection bodyClassName="pih-body">
+                <PuEmpty icon="list" title={t.detail.awaiting} />
+              </PuSection>
+            ) : (
+              <PuSection
+                bodyClassName="pih-body"
+                title={itemText(shown)}
+                meta={
+                  <JudgmentChip
+                    judgment={requestJudgmentOf(shown)}
+                    pending={t.judgment.inProgress}
                   />
-                ))}
-              </div>
-            </div>
-
-            <div className="pwh-foot">
-              <PuPager
-                label={t.list.label}
-                total={total}
-                page={page}
-                pages={pages}
-                onPage={(next) => {
-                  setPage(next);
-                  setSelectedId(null);
-                }}
-              />
-            </div>
-          </PuSection>
-
-          {selected === null ? (
-            <PuSection className="pwh-side">
-              <PuEmpty icon="list" title={t.detail.awaiting} />
-            </PuSection>
-          ) : (
-            <PuSection
-              className="pwh-side"
-              bodyClassName="pwh-body"
-              title={itemText(detail.data ?? selected)}
-              meta={
-                <JudgmentChip
-                  judgment={requestJudgmentOf(detail.data ?? selected)}
-                  pending={t.judgment.inProgress}
+                }
+              >
+                <InspectionSummary
+                  request={shown}
+                  last={lastInspectionOf(lotRows)}
+                  uomCode={shown.uomCode ?? uom.labelOf(shown.uomId)}
                 />
-              }
-            >
-              <InspectionSummary
-                request={detail.data ?? selected}
-                last={lastInspectionOf(lotRows)}
-                uomCode={
-                  (detail.data ?? selected).uomCode ?? uom.labelOf((detail.data ?? selected).uomId)
-                }
-              />
-              <LotTable
-                key={selected.inspectionRequestId}
-                rows={lotRows}
-                isPending={detail.isPending || (needsRounds && rounds.isPending)}
-                isError={detail.isError || rounds.isError}
-                uomCode={
-                  (detail.data ?? selected).uomCode ?? uom.labelOf((detail.data ?? selected).uomId)
-                }
-              />
-            </PuSection>
-          )}
-        </PuCols>
+                <LotTable
+                  key={shown.inspectionRequestId}
+                  rows={lotRows}
+                  isPending={detail.isPending || (needsRounds && rounds.isPending)}
+                  isError={detail.isError || rounds.isError}
+                  uomCode={shown.uomCode ?? uom.labelOf(shown.uomId)}
+                />
+              </PuSection>
+            )}
+          </div>
+        </PuStack>
       </PuScreen>
 
       {isPeriodOpen ? (
@@ -262,7 +235,7 @@ export const PopInspectionHistoryScreen = () => {
             setPeriodOpen(false);
             setCustomPeriod(next);
             setPeriodKind('custom');
-            resetList();
+            setSelectedId(null);
           }}
         />
       ) : null}
@@ -280,40 +253,40 @@ const InspectionCard = ({
   onSelect: () => void;
 }) => {
   const item = itemText(request);
-  const no = request.shipmentRequestNo ?? request.inspectionRequestNo;
 
   return (
-    <div role="listitem" className="pwh-cell">
+    <div role="listitem" data-scroll-row={request.inspectionRequestId}>
       <button
         type="button"
-        className={puCx('pu-item pwh-item', isSelected && 'is-selected')}
+        className={puCx('pu-item pih-item', isSelected && 'is-selected')}
         aria-pressed={isSelected}
         onClick={onSelect}
       >
-        <span className="pu-item-top">
-          <span className="no">{no}</span>
-          <span className="chips">
-            <JudgmentChip judgment={requestJudgmentOf(request)} pending={t.judgment.inProgress} />
-          </span>
+        <span className="top">
+          <b title={item}>{item}</b>
+          <JudgmentChip judgment={requestJudgmentOf(request)} pending={t.judgment.inProgress} />
         </span>
-        <span className="pu-item-sub pwh-item-sub">
-          <span className="pwh-line">
-            <b title={item}>{item}</b>
-          </span>
-          <span className="pwh-line">
-            <span>{t.list.inspectedAt}</span>{' '}
-            <b>{at(request.lastInspectedAt ?? request.confirmedAt)}</b>
-            {request.pickedLotCount === undefined ? null : (
-              <>
-                <span>{t.list.lots}</span> <b>{t.list.lotCount(request.pickedLotCount)}</b>
-              </>
-            )}
-          </span>
+        <span className="sub">
+          <span>{request.shipmentRequestNo ?? request.inspectionRequestNo}</span>
+          <span>{at(request.lastInspectedAt ?? request.confirmedAt)}</span>
         </span>
+        {request.pickedLotCount === undefined ? null : (
+          <span className="sub">
+            <span>{t.list.lots}</span>
+            <span>{t.list.lotCount(request.pickedLotCount)}</span>
+          </span>
+        )}
       </button>
     </div>
   );
 };
+
+const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div>
+    <dt>{label}</dt>
+    <dd>{children}</dd>
+  </div>
+);
 
 const InspectionSummary = ({
   request,
@@ -328,19 +301,16 @@ const InspectionSummary = ({
   const inspector = last?.inspectorName ?? null;
 
   return (
-    <dl className="pu-kv pwh-summary">
-      <dt>{t.detail.shipmentRequestNo}</dt>
-      <dd className="pu-mono">{request.shipmentRequestNo ?? t.none}</dd>
-      <dt>{t.detail.requestNo}</dt>
-      <dd className="pu-mono">{request.inspectionRequestNo}</dd>
-      <dt className="pwh-wide">{t.detail.itemCode}</dt>
-      <dd className="pu-mono pwh-wide">{request.itemCode ?? t.none}</dd>
-      <dt className="pwh-wide">{t.detail.qty}</dt>
-      <dd className="pwh-wide">{formatBaseQty(request.pickedQty ?? request.targetQty, uomCode)}</dd>
-      <dt>{t.detail.inspectedAt}</dt>
-      <dd className="pwh-span">
+    <dl className="pih-summary">
+      <Fact label={t.detail.itemCode}>{request.itemCode ?? t.none}</Fact>
+      <Fact label={t.detail.qty}>
+        {formatBaseQty(request.pickedQty ?? request.targetQty, uomCode)}
+      </Fact>
+      <Fact label={t.detail.inspectedAt}>
         {inspector === null ? at(inspectedAt) : `${at(inspectedAt)} ${inspector}`}
-      </dd>
+      </Fact>
+      <Fact label={t.detail.shipmentRequestNo}>{request.shipmentRequestNo ?? t.none}</Fact>
+      <Fact label={t.detail.requestNo}>{request.inspectionRequestNo}</Fact>
     </dl>
   );
 };
@@ -356,77 +326,53 @@ const LotTable = ({
   isError: boolean;
   uomCode: string | null;
 }) => {
-  const fitRef = useRef<HTMLDivElement>(null);
-  const size = useFitTableRows(fitRef, { fallback: 6, resetKey: 'lots' });
-  const page = useClientPage(rows, size);
-
-  if (isError || isPending || rows.length === 0) {
-    return (
-      <div className="pwh-table">
-        {isError ? (
-          <PuEmpty icon="bad" title={t.detail.loadFailed} />
-        ) : isPending ? null : (
-          <PuEmpty icon="list" title={t.lots.empty} />
-        )}
-      </div>
-    );
-  }
+  if (isError) return <PuEmpty icon="bad" title={t.detail.loadFailed} />;
+  if (isPending) return null;
+  if (rows.length === 0) return <PuEmpty icon="list" title={t.lots.empty} />;
 
   return (
-    <>
-      <div ref={fitRef} className="pwh-table" role="group" aria-label={t.lots.label}>
-        <div className="pu-table-wrap">
-          <table className="pu-table">
-            <thead>
-              <tr>
-                <th className="fit mid">{t.lots.no}</th>
-                <th className="mid">{t.lots.lotNo}</th>
-                <th className="fit mid">{t.lots.qty}</th>
-                <th className="fit mid">{t.lots.judgment}</th>
-                <th className="fit mid">{t.lots.inspectedAt}</th>
-                <th className="mid pwh-wide">{t.lots.inspector}</th>
-                <th className="mid pwh-wide">{t.lots.defects}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.items.map((row) => {
-                const defects = row.defects.length === 0 ? t.none : row.defects.join(', ');
-
-                return (
-                  <tr key={row.key}>
-                    <td className="fit mid">{row.no}</td>
-                    <td className="pwh-lotcol">
-                      <span className="pwh-lotno">{row.lotNo ?? t.none}</span>
-                    </td>
-                    <td className="fit num">
-                      {row.qty === null ? t.none : formatBaseQty(row.qty, uomCode)}
-                    </td>
-                    <td className="fit mid">
-                      <JudgmentChip judgment={row.judgment} />
-                    </td>
-                    <td className="fit mid">{at(row.inspectedAt)}</td>
-                    <td className="pwh-wide" title={row.inspectorName ?? ''}>
-                      {row.inspectorName ?? t.none}
-                    </td>
-                    <td className="pwh-wide" title={defects}>
-                      {defects}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div className="pwh-foot">
-        <PuPager
-          label={t.lots.label}
-          total={page.total}
-          page={page.page}
-          pages={page.pages}
-          onPage={page.setPage}
-        />
-      </div>
-    </>
+    <PuScrollList className="table" label={t.lots.label} total={rows.length}>
+      <table className="pu-table lg" aria-label={t.lots.label}>
+        <colgroup>
+          <col className="pih-col-no" />
+          <col className="pih-col-lot" />
+          <col className="pih-col-qty" />
+          <col className="pih-col-judgment" />
+          <col className="pih-col-at" />
+          <col className="pih-col-inspector" />
+          <col />
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">{t.lots.no}</th>
+            <th scope="col">{t.lots.lotNo}</th>
+            <th scope="col">{t.lots.qty}</th>
+            <th scope="col">{t.lots.judgment}</th>
+            <th scope="col">{t.lots.inspectedAt}</th>
+            <th scope="col">{t.lots.inspector}</th>
+            <th scope="col">{t.lots.defects}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr key={row.key} data-scroll-row={row.key}>
+              <td className="mid">{row.no}</td>
+              <td>{row.lotNo === null ? t.none : <PuLotNo lotNo={row.lotNo} />}</td>
+              <td className="num">
+                <b>{row.qty === null ? t.none : formatBaseQty(row.qty, uomCode)}</b>
+              </td>
+              <td className="mid">
+                <JudgmentChip judgment={row.judgment} />
+              </td>
+              <td className="mid">{at(row.inspectedAt)}</td>
+              <td title={row.inspectorName ?? undefined}>{row.inspectorName ?? t.none}</td>
+              <td className="pih-defects">
+                {row.defects.length === 0 ? t.none : row.defects.join(', ')}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </PuScrollList>
   );
 };

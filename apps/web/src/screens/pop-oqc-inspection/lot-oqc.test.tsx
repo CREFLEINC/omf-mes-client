@@ -262,7 +262,9 @@ describe('OQC 검사 LOT 스캔 판정', () => {
     const { writes } = renderScreen({ withItems: true });
 
     await scan(user);
-    expect(await screen.findByText(`${LOOKUP.itemName} (${LOOKUP.itemCode})`)).toBeInTheDocument();
+    const head = await screen.findByRole('group', { name: t.lot.section });
+    expect(within(head).getByText(LOOKUP.itemName)).toBeInTheDocument();
+    expect(within(head).getByText(LOOKUP.itemCode)).toBeInTheDocument();
     expect(screen.getByText(t.lot.stockLine('MFG WH', '100', 'EA'))).toBeInTheDocument();
     expect(screen.queryByText(t.lot.receivable)).not.toBeInTheDocument();
     expect(submitButton()).toBeDisabled();

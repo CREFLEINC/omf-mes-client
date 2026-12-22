@@ -1,8 +1,7 @@
 import { messages } from '@omf-mes/i18n';
-import type { Ref } from 'react';
 
 import { formatQty } from '../../patterns/package-qty';
-import { PuChip, puCx, type PuChipTone } from '../../patterns/pop-uniform';
+import { PuChip, PuScrollList, puCx, type PuChipTone } from '../../patterns/pop-uniform';
 import {
   lotOverviewOf,
   OPEN_STATUSES,
@@ -42,72 +41,86 @@ export const isUnjudgeable = (row: InspectionQueueRow): boolean => {
 
 export interface PopQueueListProps {
   rows: InspectionQueueRow[];
+  total: number;
   selectedId: number | null;
   onSelect: (inspectionRequestId: number) => void;
-  listRef: Ref<HTMLDivElement>;
+  onNearEnd?: () => void;
   uomOf: UomLookup['codeOf'];
 }
 
-export const PopQueueList = ({ rows, selectedId, onSelect, listRef, uomOf }: PopQueueListProps) => (
-  <div ref={listRef} className="pu-list pu-fit" role="group" aria-label={t.caption}>
-    {rows.map((row) => {
-      const selected = row.inspectionRequestId === selectedId;
-      const badge = toStatusBadge(row.statusCode);
-
-      const overview = lotOverviewOf(row);
-      const lotNo = lotNoOfRequest(row);
-      const itemLabel = row.itemCode ?? detail.idValue(row.itemId);
-      const state = overview === null ? null : shipmentStateChip(row.statusCode, overview);
-
-      return (
-        <button
+export const PopQueueList = ({
+  rows,
+  total,
+  selectedId,
+  onSelect,
+  onNearEnd,
+  uomOf,
+}: PopQueueListProps) => (
+  <PuScrollList label={t.listName} total={total} revealKey={selectedId} onNearEnd={onNearEnd}>
+    <div className="pu-list" role="group" aria-label={t.caption}>
+      {rows.map((row) => (
+        <QueueCard
           key={row.inspectionRequestId}
-          type="button"
-          className={puCx('pu-item', 'oqc-item', selected && 'is-selected')}
-          aria-pressed={selected}
-          aria-label={t.selectRow(row.inspectionRequestNo)}
-          onClick={() => {
-            onSelect(row.inspectionRequestId);
-          }}
-        >
-          <span className="pu-item-top">
-            <span className="no">{row.shipmentRequestNo ?? row.inspectionRequestNo}</span>
-            <span className="chips">
-              {state === null ? (
-                <PuChip tone={CHIP_TONE[badge.tone]}>{badge.label}</PuChip>
-              ) : (
-                <>
-                  <PuChip tone="idle">{ps.cardStatus(badge.label)}</PuChip>
-                  <PuChip tone={state.tone}>{state.text}</PuChip>
-                </>
-              )}
-            </span>
-          </span>
-          {overview === null ? (
-            <span className="pu-item-sub">
-              <span>
-                {t.columns.item} <b>{itemLabel}</b>
-              </span>
-              <span>
-                {t.columns.qty} <b>{withUom(String(row.targetQty), uomOf(row.uomId))}</b>
-              </span>
-              {lotNo !== null && <b className="oqc-item-lot">{lotNo}</b>}
-            </span>
-          ) : (
-            <span className="pu-item-sub">
-              <b className="oqc-item-code">{itemLabel}</b>
-              {(row.pickedLotCount ?? 0) > 0 && (
-                <span>
-                  {ps.cardLots(
-                    row.pickedLotCount ?? 0,
-                    withUom(formatQty(row.pickedQty ?? 0), row.uomCode || null),
-                  )}
-                </span>
-              )}
-            </span>
-          )}
-        </button>
-      );
-    })}
-  </div>
+          row={row}
+          isSelected={row.inspectionRequestId === selectedId}
+          onSelect={onSelect}
+          uomCode={row.uomCode ?? uomOf(row.uomId)}
+        />
+      ))}
+    </div>
+  </PuScrollList>
 );
+
+const QueueCard = ({
+  row,
+  isSelected,
+  onSelect,
+  uomCode,
+}: {
+  row: InspectionQueueRow;
+  isSelected: boolean;
+  onSelect: (inspectionRequestId: number) => void;
+  uomCode: string | null;
+}) => {
+  const badge = toStatusBadge(row.statusCode);
+  const overview = lotOverviewOf(row);
+  const state = overview === null ? null : shipmentStateChip(row.statusCode, overview);
+  const itemCode = row.itemCode ?? detail.idValue(row.itemId);
+  const pickedLots = row.pickedLotCount ?? 0;
+
+  return (
+    <button
+      type="button"
+      data-scroll-row={row.inspectionRequestId}
+      className={puCx('pu-item', 'oqc-item', isSelected && 'is-selected')}
+      aria-pressed={isSelected}
+      aria-label={t.selectRow(row.inspectionRequestNo)}
+      onClick={() => {
+        onSelect(row.inspectionRequestId);
+      }}
+    >
+      <span className="top">
+        <b>{row.itemName ?? itemCode}</b>
+        {state === null ? (
+          <PuChip tone={CHIP_TONE[badge.tone]}>{badge.label}</PuChip>
+        ) : (
+          <PuChip tone={state.tone}>{state.text}</PuChip>
+        )}
+      </span>
+      <span className="sub">
+        {row.itemName !== undefined && <span>{itemCode}</span>}
+        {overview === null ? (
+          <span>{withUom(formatQty(row.targetQty), uomCode)}</span>
+        ) : (
+          pickedLots > 0 && (
+            <span>{ps.cardLots(pickedLots, withUom(formatQty(row.pickedQty ?? 0), uomCode))}</span>
+          )
+        )}
+      </span>
+      <span className="sub">
+        <span>{row.shipmentRequestNo ?? lotNoOfRequest(row) ?? row.inspectionRequestNo}</span>
+        {overview !== null && <span>{ps.cardStatus(badge.label)}</span>}
+      </span>
+    </button>
+  );
+};

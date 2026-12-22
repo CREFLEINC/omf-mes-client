@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 
 import {
   createStubFetch,
@@ -9,6 +9,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { showEveryScrollRow } from '../../test/scroll-layout';
 import { PopInspectionHistoryScreen } from './screen';
 
 const t = messages.popInspectionHistory;
@@ -87,16 +88,25 @@ const DETAIL = {
   ],
 };
 
-const renderScreen = () => {
+const renderScreen = (total = 1) => {
   const calls: URLSearchParams[] = [];
   const pathOf = (request: Request): string => new URL(request.url).pathname;
   const routes: StubRoute[] = [
     {
       match: (request) => pathOf(request) === '/quality/inspection-requests',
       respond: (request) => {
-        calls.push(new URL(request.url).searchParams);
+        const search = new URL(request.url).searchParams;
+        calls.push(search);
+        const page = Number(search.get('page'));
+        const size = Number(search.get('size'));
+        const first = (page - 1) * size;
+        const items = Array.from({ length: Math.min(size, total - first) }, (_, index) => ({
+          ...REQUEST,
+          inspectionRequestId: REQUEST.inspectionRequestId + first + index,
+          shipmentRequestNo: `SYN-SR-${String(11 + first + index)}`,
+        }));
 
-        return jsonResponse({ items: [REQUEST], page: { page: 1, size: 6, total: 1 } });
+        return jsonResponse({ items, page: { page, size, total } });
       },
     },
     {
@@ -159,5 +169,14 @@ describe('P-04-10 검사 이력', () => {
     expect(within(second).getByText(t.judgment.REJECTED)).toBeTruthy();
     expect(within(second).getByText('합성 불량')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /판정|재검사/u })).toBeNull();
+  });
+
+  it('목록 끝에 가까워지면 다음 묶음을 이어 받는다', async () => {
+    onTestFinished(showEveryScrollRow());
+    const { calls } = renderScreen(31);
+
+    expect(await screen.findByRole('button', { name: /SYN-SR-41/u })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /SYN-SR-11/u })).toBeTruthy();
+    expect(calls.map((search) => search.get('page'))).toEqual(['1', '2']);
   });
 });
