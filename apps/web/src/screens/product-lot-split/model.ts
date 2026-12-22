@@ -116,8 +116,5 @@ export const locationNameOf = (
     ? messages.warehouseLocation.values.systemRoles.PUTAWAY_STAGING
     : location.locationCode;
 
-export const lotTail = (lotNo: string): string =>
-  lotNo.length <= 7 ? lotNo : `…${lotNo.slice(-7)}`;
-
 export const subtractQty = (total: number, part: number): number =>
   Math.round((total - part) * 1_000_000) / 1_000_000;

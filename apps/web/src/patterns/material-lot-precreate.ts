@@ -23,8 +23,6 @@ export const TAB_ORDER: readonly MaterialLotTab[] = ['UNPRINTED', 'PRINTED', 'RE
 
 export const materialLotKeys = {
   all: ['material-lot-precreate'] as const,
-  suppliers: (plantId: number, q: string, page: number, size: number) =>
-    ['material-lot-precreate', 'suppliers', plantId, q, page, size] as const,
   pairs: (plantId: number, supplierId: number | null, q: string, page: number, size: number) =>
     ['material-lot-precreate', 'pairs', plantId, supplierId, q, page, size] as const,
   lots: (
@@ -47,8 +45,6 @@ export const materialLotKeys = {
       size,
       purchaseOrderLineId,
     ] as const,
-  purchaseOrders: (plantId: number, q: string, page: number, size: number) =>
-    ['material-lot-precreate', 'purchase-orders', plantId, q, page, size] as const,
   purchaseOrderLines: (plantId: number, purchaseOrderId: number) =>
     ['material-lot-precreate', 'purchase-order-lines', plantId, purchaseOrderId] as const,
 };
@@ -155,24 +151,6 @@ export const fetchMaterialLotSuppliers = async (
   return { items: data.items, total: data.page.total };
 };
 
-export const useMaterialLotSuppliers = (query: SuppliersQuery | null) => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey:
-      query === null
-        ? [...materialLotKeys.all, 'suppliers', 'none']
-        : materialLotKeys.suppliers(query.plantId, query.q.trim(), query.page, query.size),
-    enabled: query !== null,
-    placeholderData: (previous) => previous,
-    queryFn: () => {
-      if (query === null) throw new Error('공장 없음');
-
-      return fetchMaterialLotSuppliers(client, query);
-    },
-  });
-};
-
 export interface LotsTarget {
   plantId: number;
   supplierId: number;
@@ -276,25 +254,6 @@ export const fetchMaterialLotPurchaseOrders = async (
   );
 
   return { items: data.items, total: data.page.total };
-};
-
-export const useMaterialLotPurchaseOrders = (query: PurchaseOrdersQuery | null) => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey:
-      query === null
-        ? [...materialLotKeys.all, 'purchase-orders', 'none']
-        : materialLotKeys.purchaseOrders(query.plantId, query.q.trim(), query.page, query.size),
-    enabled: query !== null,
-    placeholderData: (previous) => previous,
-    retry: (count, error) => !isMissingRoute(error) && count < 2,
-    queryFn: () => {
-      if (query === null) throw new Error('공장 없음');
-
-      return fetchMaterialLotPurchaseOrders(client, query);
-    },
-  });
 };
 
 export const useMaterialLotPurchaseOrderLines = (

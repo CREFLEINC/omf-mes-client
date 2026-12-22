@@ -24,7 +24,7 @@
 .psi-cols {
   display: grid;
   flex: 1 1 0;
-  grid-template-columns: minmax(0, 760px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 736px) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   gap: 12px;
   min-height: 0;
@@ -162,7 +162,7 @@
 }
 
 .psi-col-state {
-  width: 104px;
+  width: 128px;
 }
 
 .pu-table.pick tr.psi-idle td {
