@@ -34,13 +34,14 @@ export const NeedTable = ({
   isEmptyKnown: boolean;
 }) => {
   const openCount = rows.filter((row) => row.isOpen).length;
+  const hasSummary = openCount > 0 || rows.some((row) => row.given.kind !== 'none');
 
   return (
     <PuSection
       title={n.title}
       className="mi-needs"
       bodyClassName="mi-table-body"
-      meta={rows.length === 0 ? undefined : n.summary(rows.length, openCount)}
+      meta={hasSummary ? n.summary(rows.length, openCount) : undefined}
     >
       {rows.length === 0 ? (
         isEmptyKnown && <p className="mi-none">{t.empty.receiptTitle}</p>
