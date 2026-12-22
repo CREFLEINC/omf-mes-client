@@ -11,21 +11,18 @@ import {
   PuFlow,
   PuKeypad,
   PuNote,
-  PuPager,
   PuScreen,
+  PuScrollList,
   PuSection,
   PuSeg,
   PuStack,
   PuCount,
   applyKeypadKey,
-  pageOf,
   puToast,
-  useFitCount,
-  useFitTableRows,
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
-import { ListOrderFoot, type ListOrder } from '../../patterns/pop-list-order';
 import { SaveErrorBanner } from '../../patterns/master';
+import { formatQty } from '../../patterns/package-qty';
 import { toApiError } from '../../patterns/request';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { CODE_GROUPS, labelOfCode, toCodeOptions } from '../oqc-inspection/code-options';
@@ -65,6 +62,7 @@ import {
   usePopLotOqc,
 } from './lot-oqc';
 import { PopOqcPad } from './pad';
+import { useDoneQueue } from './queries';
 import { isUnjudgeable, PopQueueList } from './queue-list';
 import { PopRequestBand } from './request-summary';
 import { PopSerialDialog, PopSerialSummary } from './serial-step';
@@ -84,10 +82,8 @@ export const PopOqcInspectionScreen = () => {
   const workerSession = useWorkerSession();
   const workerNo = identity.workerNo?.trim() || workerSession?.worker.workerNo?.trim() || null;
 
-  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [folded, setFolded] = useState(false);
-  const listRef = useRef<HTMLDivElement>(null);
   const lot = usePopLotOqc({
     workerNo,
     onScan: () => {
@@ -95,7 +91,6 @@ export const PopOqcInspectionScreen = () => {
     },
     onOpenRequest: setSelectedId,
   });
-  const pageSize = useFitCount(listRef, { fallback: 5 });
 
   const [view, setView] = useState<'pending' | 'done'>('pending');
   const pendingQueue = useInspectionQueue({
@@ -104,15 +99,7 @@ export const PopOqcInspectionScreen = () => {
     page: 1,
     size: PENDING_SIZE,
   });
-  const judgedOpenRows = (pendingQueue.data?.rows ?? []).filter(isJudgedOpen);
-  const judgedPages = Math.ceil(judgedOpenRows.length / Math.max(1, pageSize));
-  const doneQueue = useInspectionQueue({
-    inspectionTypeCode: FIXED_AXES.inspectionTypeCode,
-    pendingOnly: false,
-    statusCode: 'COMPLETED',
-    page: view === 'done' ? Math.max(1, page - judgedPages) : 1,
-    size: pageSize,
-  });
+  const doneQueue = useDoneQueue(FIXED_AXES.inspectionTypeCode);
   const queue = view === 'pending' ? pendingQueue : doneQueue;
   const pendingRows = pendingQueue.data?.rows ?? [];
   const unsortedWaiting = pendingRows.filter((row) => !isJudgedOpen(row));
@@ -120,10 +107,10 @@ export const PopOqcInspectionScreen = () => {
     ...unsortedWaiting.filter((row) => !isUnjudgeable(row)),
     ...unsortedWaiting.filter(isUnjudgeable),
   ];
-  const judgedRows = judgedOpenRows;
+  const judgedRows = pendingRows.filter(isJudgedOpen);
   const viewCount = {
     pending: waitingRows.length,
-    done: judgedRows.length + (doneQueue.data?.page.total ?? 0),
+    done: judgedRows.length + (doneQueue.data?.total ?? 0),
   };
   const detail = useInspectionRequestDetail(selectedId);
   const isNewFlow = detail.data !== undefined && isShipmentOqc(detail.data);
@@ -132,10 +119,6 @@ export const PopOqcInspectionScreen = () => {
   const uomCode = uoms.codeOf(detail.data?.uomId);
   const rounds = useInspectionRounds(selectedId);
   const round = latestRound(rounds.data ?? []);
-
-  useEffect(() => {
-    setPage(1);
-  }, [pageSize]);
 
   const [isReinspecting, setIsReinspecting] = useState(false);
   const previousResultId = isReinspecting ? (round?.inspectionResultId ?? null) : null;
@@ -220,31 +203,7 @@ export const PopOqcInspectionScreen = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draft.accepted]);
 
-  const pendingPage = pageOf(waitingRows, page, pageSize);
-  const rows =
-    view === 'pending'
-      ? pendingPage.items
-      : page <= judgedPages
-        ? pageOf(judgedRows, page, pageSize).items
-        : (doneQueue.data?.rows ?? []);
-  const listPager =
-    view === 'pending'
-      ? { total: pendingPage.total, pages: pendingPage.pages }
-      : {
-          total:
-            doneQueue.data === undefined
-              ? judgedRows.length > 0
-                ? judgedRows.length
-                : null
-              : judgedRows.length + doneQueue.data.page.total,
-          pages: Math.max(
-            1,
-            judgedPages +
-              Math.ceil(
-                (doneQueue.data?.page.total ?? 0) / Math.max(1, doneQueue.data?.page.size ?? 1),
-              ),
-          ),
-        };
+  const rows = view === 'pending' ? waitingRows : [...judgedRows, ...(doneQueue.data?.rows ?? [])];
 
   const inspectedQty = isReinspectingNow
     ? (detail.data?.targetQty ?? 0)
@@ -340,19 +299,7 @@ export const PopOqcInspectionScreen = () => {
   const isShipment = detail.data?.targetTypeCode === 'SHIPMENT_REQUEST';
   const ngSerials = serialRows.filter((row) => row.judgment === 'NG').length;
 
-  const resultRef = useRef<HTMLDivElement>(null);
-  const resultSize = useFitTableRows(resultRef, { fallback: 5 });
-  const [resultPage, setResultPage] = useState(1);
-  useEffect(() => {
-    setResultPage(1);
-  }, [selectedId]);
-  const [resultOrder, setResultOrder] = useState<ListOrder>('newest');
-  const ordered = orderedRounds(rounds.data ?? []);
-  const results = pageOf(
-    resultOrder === 'newest' ? ordered.reverse() : ordered,
-    resultPage,
-    resultSize,
-  );
+  const results = orderedRounds(rounds.data ?? []).reverse();
 
   const title = showResult
     ? t.result.resultTitle
@@ -412,9 +359,9 @@ export const PopOqcInspectionScreen = () => {
     const band = (
       <PopRequestBand
         detail={detail.data}
+        itemName={rows.find((row) => row.inspectionRequestId === selectedId)?.itemName}
         history={isReinspectingNow ? (rounds.data ?? []) : undefined}
         judgmentOptions={judgmentOptions}
-        wide={!inQuantity}
         uom={uomCode}
       />
     );
@@ -444,60 +391,52 @@ export const PopOqcInspectionScreen = () => {
         <>
           {band}
           {!judgmentState.isConfirmed && <PuNote tone="warn">{t.result.draftElsewhere}</PuNote>}
-          <div ref={resultRef} className="oqc-res-table pu-fit">
-            <div className="pu-table-wrap">
-              <table className="pu-table">
-                <thead>
-                  <tr>
-                    <th className="mid">{t.result.columns.round}</th>
-                    <th className="mid">{t.result.columns.judgment}</th>
-                    <th className="mid">{t.result.summary.inspectedQty}</th>
-                    <th className="mid">{t.result.summary.accepted}</th>
-                    <th className="mid">{t.result.summary.rejected}</th>
-                    <th className="mid">{t.result.summary.held}</th>
-                    <th className="fit mid">{t.result.columns.confirmedAt}</th>
+          <PuScrollList className="table" label={t.result.resultTitle}>
+            <table className="pu-table lg oqc-rounds" aria-label={t.result.resultTitle}>
+              <colgroup>
+                <col className="oqc-col-round" />
+                <col className="oqc-col-state" />
+                <col />
+                <col />
+                <col />
+                <col />
+                <col className="oqc-col-at" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">{t.result.columns.round}</th>
+                  <th scope="col">{t.result.columns.judgment}</th>
+                  <th scope="col">{t.result.summary.inspectedQty}</th>
+                  <th scope="col">{t.result.summary.accepted}</th>
+                  <th scope="col">{t.result.summary.rejected}</th>
+                  <th scope="col">{t.result.summary.held}</th>
+                  <th scope="col">{t.result.columns.confirmedAt}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {results.map((item) => (
+                  <tr key={item.inspectionResultId} data-scroll-row={item.inspectionResultId}>
+                    <td className="mid">{t.result.round(item.inspectionRound)}</td>
+                    <td className="mid">
+                      <PuChip tone={judgmentTone(item.overallJudgmentCode)}>
+                        {labelOfCode(judgmentOptions, item.overallJudgmentCode)}
+                      </PuChip>
+                    </td>
+                    {[item.inspectedQty, item.acceptedQty, item.rejectedQty, item.heldQty].map(
+                      (qty, index) => (
+                        <td key={index} className="num">
+                          {withUom(formatQty(qty), uomCode)}
+                        </td>
+                      ),
+                    )}
+                    <td className="mid">
+                      {item.confirmedAt === null ? '-' : formatDateTime(item.confirmedAt)}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {results.items.map((item) => (
-                    <tr key={item.inspectionResultId}>
-                      <td className="mid">{t.result.round(item.inspectionRound)}</td>
-                      <td className="mid">
-                        <PuChip tone={judgmentTone(item.overallJudgmentCode)}>
-                          {labelOfCode(judgmentOptions, item.overallJudgmentCode)}
-                        </PuChip>
-                      </td>
-                      <td className="mid">{withUom(String(item.inspectedQty), uomCode)}</td>
-                      <td className="mid oqc-q-ok">{withUom(String(item.acceptedQty), uomCode)}</td>
-                      <td className="mid oqc-q-bad">
-                        {withUom(String(item.rejectedQty), uomCode)}
-                      </td>
-                      <td className="mid oqc-q-warn">{withUom(String(item.heldQty), uomCode)}</td>
-                      <td className="fit mid">
-                        {item.confirmedAt === null ? '—' : formatDateTime(item.confirmedAt)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <ListOrderFoot
-            order={resultOrder}
-            onOrder={(next) => {
-              setResultOrder(next);
-              setResultPage(1);
-            }}
-          >
-            <PuPager
-              total={results.total}
-              page={results.page}
-              pages={results.pages}
-              label={t.result.resultTitle}
-              showTotal={false}
-              onPage={setResultPage}
-            />
-          </ListOrderFoot>
+                ))}
+              </tbody>
+            </table>
+          </PuScrollList>
         </>
       );
     }
@@ -549,9 +488,7 @@ export const PopOqcInspectionScreen = () => {
     );
   })();
 
-  const listEmpty = queue.isError ? (
-    <QueueLoadErrorBanner error={toApiError(queue.error)} onRetry={() => void queue.refetch()} />
-  ) : queue.isPending ? (
+  const listEmpty = queue.isError ? null : queue.isPending ? (
     <PuNote>{t.queue.loading}</PuNote>
   ) : (
     <PuEmpty icon="list" title={view === 'pending' ? t.queue.empty : t.queue.doneEmpty} />
@@ -625,7 +562,7 @@ export const PopOqcInspectionScreen = () => {
 
   return (
     <PuScreen
-      className="oqc-u"
+      className="oqc-u pu-wh"
       actionBar={
         lotMode ? (
           <PopLotOqcBar form={lot} />
@@ -648,7 +585,6 @@ export const PopOqcInspectionScreen = () => {
                 onChange={(key) => {
                   if (view === key || save.isSaving || lot.busy) return;
                   setSelectedId(null);
-                  setPage(1);
                   setView(key);
                 }}
                 options={[
@@ -672,15 +608,30 @@ export const PopOqcInspectionScreen = () => {
               />
             }
             fold={{ label: t.queue.listName, folded, onChange: setFolded }}
-            split
           >
+            {queue.isError && (
+              <QueueLoadErrorBanner
+                error={toApiError(queue.error)}
+                onRetry={() =>
+                  void (view === 'done' && doneQueue.isFetchNextPageError
+                    ? doneQueue.fetchNextPage()
+                    : queue.refetch())
+                }
+              />
+            )}
             {rows.length === 0 ? (
               listEmpty
             ) : (
               <PopQueueList
+                key={view}
                 rows={rows}
+                total={viewCount[view]}
                 selectedId={selectedId ?? lotRowId}
-                listRef={listRef}
+                onNearEnd={() => {
+                  if (view !== 'done') return;
+                  if (doneQueue.hasNextPage && !doneQueue.isFetching && !doneQueue.isError)
+                    void doneQueue.fetchNextPage();
+                }}
                 uomOf={uoms.codeOf}
                 onSelect={(id) => {
                   if (save.isSaving || lot.busy) return;
@@ -697,22 +648,11 @@ export const PopOqcInspectionScreen = () => {
                 }}
               />
             )}
-            <PuPager
-              total={listPager.total}
-              page={view === 'pending' ? pendingPage.page : page}
-              pages={listPager.pages}
-              label={t.queue.pageNav}
-              onPage={(next) => {
-                if (save.isSaving) return;
-                setSelectedId(null);
-                setPage(next);
-              }}
-            />
           </PuSection>
         </PuStack>
 
         {lotMode ? (
-          <PuSection title={messages.popLotOqc.title} className="oqc-work oqc-lot-work">
+          <PuSection label={messages.popLotOqc.title} className="oqc-work">
             <PopWorkerMissingBanner workerNo={workerNo} />
             <PopLotOqcDetail form={lot} />
           </PuSection>

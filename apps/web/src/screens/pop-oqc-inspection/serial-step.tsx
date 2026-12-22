@@ -5,10 +5,9 @@ import {
   PuButton,
   PuDialog,
   PuEmpty,
-  PuPager,
   PuRemoveButton,
   PuScanField,
-  pageOf,
+  PuScrollList,
   puCx,
 } from '../../patterns/pop-uniform';
 import { useSerialLookup } from '../oqc-inspection/queries';
@@ -23,8 +22,6 @@ import {
 const shared = messages.oqcInspection.serials;
 const t = messages.popOqcInspection.serial;
 const dialog = messages.popUniform.dialog;
-
-const SERIAL_PAGE_SIZE = 3;
 
 const ngCount = (rows: readonly SerialRow[]): number =>
   rows.filter((row) => row.judgment === 'NG').length;
@@ -75,7 +72,6 @@ export const PopSerialDialog = ({
   const [isScanning, setIsScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const [lastOk, setLastOk] = useState(false);
-  const [page, setPage] = useState(() => Math.max(1, Math.ceil(rows.length / SERIAL_PAGE_SIZE)));
 
   const send = (raw: string): void => {
     const serialNo = raw.trim();
@@ -90,10 +86,8 @@ export const PopSerialDialog = ({
         const blocked = checkScannedSerial(found.scan, { inspectionRequestId, itemId, rows });
         setScanError(blocked);
         if (blocked === null) {
-          const next = [...rows, toSerialRow(found.scan)];
-          onChange(next);
+          onChange([...rows, toSerialRow(found.scan)]);
           setLastOk(true);
-          setPage(Math.ceil(next.length / SERIAL_PAGE_SIZE));
         }
       })
       .finally(() => {
@@ -107,8 +101,6 @@ export const PopSerialDialog = ({
       rows.map((row) => (row.serialNumberId === serialNumberId ? { ...row, judgment } : row)),
     );
   };
-
-  const shown = pageOf(rows, page, SERIAL_PAGE_SIZE);
 
   return (
     <PuDialog
@@ -156,18 +148,26 @@ export const PopSerialDialog = ({
           inputRef={inputRef}
           autoFocus
         />
-        <div className="oqc-ser-list">
-          {rows.length === 0 ? (
-            <PuEmpty icon="scan" title={t.emptyTitle} hint={t.emptyHint} />
-          ) : (
-            shown.items.map((row) => (
-              <div key={row.serialNumberId} className="oqc-serial">
+        {rows.length === 0 ? (
+          <PuEmpty icon="scan" title={t.emptyTitle} hint={t.emptyHint} />
+        ) : (
+          <PuScrollList
+            className="table"
+            label={t.open}
+            revealKey={rows.at(-1)?.serialNumberId ?? null}
+          >
+            {rows.map((row) => (
+              <div
+                key={row.serialNumberId}
+                data-scroll-row={row.serialNumberId}
+                className="oqc-serial"
+              >
                 <div className="n">
                   <b>{row.serialNo}</b>
                   <span>
                     {row.lotNo}
                     {row.previous !== undefined &&
-                      ` · ${shared.previous(row.previous.firstJudgmentCode, row.previous.finalJudgmentCode)}`}
+                      ` ${shared.previous(row.previous.firstJudgmentCode, row.previous.finalJudgmentCode)}`}
                   </span>
                 </div>
                 <span className="pu-judge-pair" role="group" aria-label={shared.columns.judgment}>
@@ -199,16 +199,9 @@ export const PopSerialDialog = ({
                   }}
                 />
               </div>
-            ))
-          )}
-        </div>
-        <PuPager
-          total={shown.total}
-          page={shown.page}
-          pages={shown.pages}
-          label={t.pageNav}
-          onPage={setPage}
-        />
+            ))}
+          </PuScrollList>
+        )}
       </div>
     </PuDialog>
   );

@@ -69,6 +69,7 @@ const renderPop = (
   request = shipmentOqcRequest(),
   options: {
     withItems?: boolean;
+    twoSamples?: boolean;
     noItems?: boolean;
     xrfOnly?: boolean;
     before?: InspectionRequestResponse[];
@@ -104,7 +105,10 @@ const renderPop = (
       );
     }
     if (options.withItems === true && path === '/quality/inspection-plan-versions/3101/items') {
-      return jsonResponse({ items: [lengthSpec], page: pageOf(1) });
+      return jsonResponse({
+        items: [{ ...lengthSpec, measurementCount: options.twoSamples === true ? 2 : 1 }],
+        page: pageOf(1),
+      });
     }
     if (options.xrfOnly === true && path === '/quality/inspection-plan-versions/3101/items') {
       const xrf = {
@@ -177,7 +181,6 @@ const judgmentSteps = (
       if (value !== '') await user.type(box, value);
     },
     checked: async (): Promise<string | null> => {
-      await toTab(new RegExp(s.drawer.judgmentHeading, 'u'));
       await panel.findByRole('radio', { name: s.judgments.ACCEPTED });
       const names = [s.judgments.ACCEPTED, s.judgments.REJECTED, s.judgments.HELD];
       return (
@@ -264,10 +267,11 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
 
     expect(await screen.findByText(partnerNames[501] as string)).toBeInTheDocument();
     expect(screen.getByText(partnerNames[502] as string)).toBeInTheDocument();
-    expect(screen.getByText(ps.itemValue('FG-A100', '센서 모듈 A'))).toBeInTheDocument();
     expect(screen.getByText('100 EA')).toBeInTheDocument();
     expect(screen.getByText('140 EA')).toBeInTheDocument();
     const band = screen.getByRole('group', { name: ps.bandLabel });
+    expect(within(band).getByText('센서 모듈 A')).toBeInTheDocument();
+    expect(within(band).getByText('FG-A100')).toBeInTheDocument();
     expect(within(band).getByText(ps.target)).toBeInTheDocument();
     expect(within(band).getByText(ps.picked)).toBeInTheDocument();
     expect(within(band).getByText(ps.over)).toBeInTheDocument();
@@ -309,6 +313,39 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
       statusCode: 'DRAFT',
     });
     expect(await screen.findByText(ps.bar.saved(3))).toBeInTheDocument();
+  });
+
+  it('전체 선택은 피킹 LOT 을 모두 체크하고 한 번 더 누르면 모두 푼다', async () => {
+    const user = userEvent.setup();
+    renderPop();
+
+    const match = await openRequest(user);
+    const all = match.getByRole('checkbox', { name: ps.form.match.selectAll });
+    const lots = () => match.getAllByRole('checkbox', { name: /^P2611-/u });
+    expect(all).not.toBeChecked();
+
+    await user.click(all);
+    expect(all).toBeChecked();
+    for (const lot of lots()) expect(lot).toBeChecked();
+
+    await user.click(all);
+    for (const lot of lots()) expect(lot).not.toBeChecked();
+  });
+
+  it('측정값을 넣고 Enter 를 누르면 다음 시료 칸으로 옮긴다', async () => {
+    const user = userEvent.setup();
+    renderPop('900028', shipmentOqcRequest(), { withItems: true, twoSamples: true });
+
+    await openRequest(user);
+    await user.click(await screen.findByRole('tab', { name: new RegExp(pr.heading, 'u') }));
+    const first = await screen.findByRole('textbox', { name: pr.valueLabel('길이', 1) });
+    const second = screen.getByRole('textbox', { name: pr.valueLabel('길이', 2) });
+    await user.type(first, '10.02{Enter}');
+
+    await waitFor(() => {
+      expect(second).toHaveFocus();
+    });
+    expect(first).toHaveValue('10.02');
   });
 
   it('FR-009·T052 검사 기준 항목이 있으면 측정 칸이 서고, 잰 값(자동 판정)을 측정치로 함께 보낸다', async () => {
@@ -447,7 +484,7 @@ describe('P-04-06 출하 OQC 새 흐름', () => {
     expect(screen.getByText(ps.lotsReplacedHeading)).toBeInTheDocument();
     expect(await screen.findByText(/NC-261118-0003/)).toBeInTheDocument();
     expect(
-      screen.getByText(/^2차 불합격 · PDA 교체 .* 작업자A · 부적합 NC-261118-0003$/u),
+      screen.getByText(/^2차 불합격, PDA 교체 .* 작업자A, 부적합 NC-261118-0003$/u),
     ).toBeInTheDocument();
   });
 

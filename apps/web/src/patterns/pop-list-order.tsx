@@ -1,9 +1,7 @@
 import { messages } from '@omf-mes/i18n';
-import type { ReactNode } from 'react';
 
 import { toPlantDateTimeParts } from './plant-time';
 import { PuButton, PuSeg } from './pop-uniform';
-import './pop-list-order.css';
 
 export type ListOrder = 'newest' | 'oldest';
 
@@ -68,23 +66,4 @@ export const ListOrderButton = ({
   >
     {t[value]}
   </PuButton>
-);
-
-export const ListOrderFoot = ({
-  order,
-  onOrder,
-  showOrder = true,
-  className,
-  children,
-}: {
-  order: ListOrder;
-  onOrder: (next: ListOrder) => void;
-  showOrder?: boolean;
-  className?: string;
-  children?: ReactNode;
-}) => (
-  <div className={className === undefined ? 'lo-foot' : `lo-foot ${className}`}>
-    {showOrder && <ListOrderSeg value={order} onChange={onOrder} />}
-    {children}
-  </div>
 );
