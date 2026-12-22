@@ -1,5 +1,5 @@
 import type { components } from '@omf-mes/api-client';
-import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -32,7 +32,7 @@ const ALL_KEY = ['pop-label-history'] as const;
 
 export const labelHistoryKeys = {
   all: ALL_KEY,
-  list: (filter: LabelHistoryFilter, page: number, size: number) =>
+  list: (filter: LabelHistoryFilter) =>
     [
       ...ALL_KEY,
       'list',
@@ -41,40 +41,78 @@ export const labelHistoryKeys = {
       filter.type,
       filter.failedOnly,
       filter.q,
-      page,
-      size,
+    ] as const,
+  failedCount: (filter: Omit<LabelHistoryFilter, 'failedOnly'>) =>
+    [
+      ...ALL_KEY,
+      'failed-count',
+      filter.period.from,
+      filter.period.to,
+      filter.type,
+      filter.q,
     ] as const,
 };
 
-export const useLabelHistory = (
+type Client = ReturnType<typeof useApiClient>['client'];
+
+const LIST_SIZE = 50;
+
+const fetchPage = async (
+  client: Client,
   filter: LabelHistoryFilter,
   page: number,
   size: number,
-): UseQueryResult<LabelHistoryPage> => {
-  const { client } = useApiClient();
+): Promise<LabelHistoryPage> => {
   const range = periodRange(filter.period);
+  const data = await runRequest(() =>
+    client.GET('/app/document-issues', {
+      params: {
+        query: {
+          issuedFrom: range.from,
+          issuedTo: range.to,
+          ...(filter.type === null ? {} : { documentTypeCode: filter.type }),
+          ...(filter.failedOnly ? { printOutcome: 'FAILED' as const } : {}),
+          ...(filter.q === '' ? {} : { q: filter.q }),
+          page,
+          size,
+        },
+      },
+    }),
+  );
 
-  return useQuery({
-    queryKey: labelHistoryKeys.list(filter, page, size),
+  return { items: data.items, total: data.page.total };
+};
+
+export const useLabelHistory = (filter: LabelHistoryFilter) => {
+  const { client } = useApiClient();
+
+  return useInfiniteQuery({
+    queryKey: labelHistoryKeys.list(filter),
     placeholderData: keepPreviousData,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/app/document-issues', {
-          params: {
-            query: {
-              issuedFrom: range.from,
-              issuedTo: range.to,
-              ...(filter.type === null ? {} : { documentTypeCode: filter.type }),
-              ...(filter.failedOnly ? { printOutcome: 'FAILED' as const } : {}),
-              ...(filter.q === '' ? {} : { q: filter.q }),
-              page,
-              size,
-            },
-          },
-        }),
-      );
-
-      return { items: data.items, total: data.page.total };
-    },
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => fetchPage(client, filter, pageParam, LIST_SIZE),
+    getNextPageParam: (last, pages) =>
+      last.items.length > 0 && pages.length * LIST_SIZE < last.total ? pages.length + 1 : undefined,
+    select: ({ pages }): LabelHistoryPage => ({
+      items: [
+        ...new Map(
+          pages.flatMap((page) => page.items).map((row) => [row.documentIssueLogId, row] as const),
+        ).values(),
+      ],
+      total: pages.at(-1)?.total ?? 0,
+    }),
   });
+};
+
+export const useFailedLabelCount = (
+  filter: Omit<LabelHistoryFilter, 'failedOnly'>,
+): number | null => {
+  const { client } = useApiClient();
+  const query = useQuery({
+    queryKey: labelHistoryKeys.failedCount(filter),
+    placeholderData: keepPreviousData,
+    queryFn: () => fetchPage(client, { ...filter, failedOnly: true }, 1, 1),
+  });
+
+  return query.data?.total ?? null;
 };

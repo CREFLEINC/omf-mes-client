@@ -42,8 +42,8 @@ export const popUniform = {
   },
   scrollList: {
     region: (label: string): string => `${label} 이동`,
-    position: (first: number, last: number, total: number): string =>
-      `${String(first)}~${String(last)} / ${String(total)}건`,
+    position: (first: number, last: number, total: number, unit = '건'): string =>
+      `${String(first)}~${String(last)} / ${String(total)}${unit}`,
     up: '위로',
     down: '아래로',
   },

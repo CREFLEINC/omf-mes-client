@@ -3,7 +3,7 @@ export const popStockInquiry = {
 
   warehouse: {
     label: '창고',
-    placeholder: '창고를 선택하세요',
+    placeholder: '창고를 선택해 주세요',
     loadFailed: '창고 목록을 불러오지 못했습니다.',
   },
 
@@ -32,13 +32,11 @@ export const popStockInquiry = {
 
   itemTable: {
     label: '품목별 재고',
-    itemCode: '품목코드',
-    itemName: '품목명',
+    item: '품목',
     onHand: '보유',
     available: '가용',
     blocked: '보류',
     inTransit: '이동 중',
-    uom: '단위',
   },
 
   locationTable: {
@@ -48,13 +46,12 @@ export const popStockInquiry = {
   },
 
   detail: {
-    itemCode: '품목코드',
-    itemName: '품목명',
+    label: 'LOT별 재고',
+    item: '품목',
     lotNo: 'LOT 번호',
     location: '위치',
     onHand: '보유',
-    available: '가용',
-    quality: '품질 상태',
+    quality: '상태',
     noLot: '(LOT 관계없음)',
     select: (lotNo: string): string => `${lotNo} 선택`,
     selectAll: '전체 선택',
@@ -62,8 +59,13 @@ export const popStockInquiry = {
 
   bar: {
     label: '재고 조회 작업',
-    selected: '선택',
     target: (count: number): string => `LOT 라벨 ${String(count)}장`,
+    worker: '작업자 사번을 확인해 주세요.',
+    awaiting: '라벨을 다시 출력할 LOT을 선택해 주세요.',
+    picked: (itemName: string, others: number, count: number): string =>
+      `${itemName}${others === 0 ? '' : ` 외 ${String(others)}품목`} ${String(count)}장 선택`,
+    clear: '선택 해제',
+    reprint: (count: number): string => `라벨 ${String(count)}장 재출력`,
   },
 
   summary: {

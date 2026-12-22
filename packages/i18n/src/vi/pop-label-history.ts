@@ -5,9 +5,8 @@ export const popLabelHistory = {
     label: 'Điều kiện tra cứu',
     period: 'Thời gian',
     type: 'Nhãn',
-    outcome: 'Kết quả',
     all: 'Tất cả',
-    failedOnly: 'Lỗi',
+    failedOnly: 'Chỉ nhãn in lỗi',
     search: 'Số LOT, mã vị trí',
   },
 
@@ -23,20 +22,23 @@ export const popLabelHistory = {
     label: 'Danh sách phát hành nhãn',
     issuedAt: 'Thời điểm phát hành',
     type: 'Nhãn',
-    target: 'Đối tượng',
-    itemCode: 'Mã hàng',
-    itemName: 'Tên hàng',
-    issueSeq: 'Lần phát hành',
+    target: 'Mặt hàng hoặc vị trí',
+    lotNo: 'Số LOT',
+    issueSeq: 'Số lần in',
     issueSeqValue: (seq: number): string => `Lần ${String(seq)}`,
-    reason: 'Lý do in lại',
     worker: 'Công nhân',
     outcome: 'Kết quả',
   },
 
   bar: {
     label: 'Thao tác lịch sử phát hành nhãn',
-    selected: 'Đã chọn',
     target: (count: number): string => `${String(count)} nhãn`,
+    worker: 'Hãy xác nhận mã nhân viên.',
+    awaiting: 'Hãy chọn bản ghi cần in lại nhãn.',
+    picked: (name: string, count: number): string =>
+      `Đã chọn ${name}${count === 1 ? '' : ` và ${String(count - 1)} nhãn khác`}`,
+    clear: 'Bỏ chọn',
+    reprint: (count: number): string => `In lại ${String(count)} nhãn`,
   },
 
   outcome: {

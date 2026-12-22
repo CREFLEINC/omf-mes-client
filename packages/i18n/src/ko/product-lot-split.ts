@@ -3,7 +3,7 @@ export const productLotSplit = {
 
   work: {
     title: '분리하기',
-    scanLabel: '생산 LOT 라벨',
+    scanLabel: '생산 LOT 스캔',
     manualLabel: 'LOT 번호',
     looking: 'LOT을 조회하는 중입니다.',
     notFound: (lotNo: string) => `이 공장에 없는 LOT입니다 (${lotNo}). 라벨을 확인해 주세요.`,
@@ -29,8 +29,8 @@ export const productLotSplit = {
   },
 
   location: {
-    label: '분리할 위치',
-    tile: (warehouseCode: string, qty: string) => `${warehouseCode} 창고 ${qty}`,
+    label: '분리할 제품이 있는 위치',
+    warehouse: (warehouseCode: string) => `${warehouseCode} 창고`,
     many: (count: number, total: string) =>
       `이 LOT이 이송되어 ${String(count)}개 위치에 있습니다. 실물을 분리할 위치를 선택해 주세요. 원래 LOT 라벨에는 ${total}에서 분리한 수량을 뺀 값이 인쇄됩니다.`,
     blocked: {
@@ -42,6 +42,9 @@ export const productLotSplit = {
   },
 
   qty: {
+    title: '분리할 수량',
+    here: (qty: string) => `이 위치 수량 ${qty}`,
+    awaiting: '생산 LOT을 스캔하고 위치를 선택하면 수량을 입력할 수 있습니다.',
     label: '분리할 수량(새 LOT)',
     badTitle: '수량을 확인해 주세요',
     bad: (max: string) => `1 이상, 이 위치 수량(${max})보다 작게 입력해 주세요.`,
@@ -49,10 +52,11 @@ export const productLotSplit = {
   },
 
   preview: {
-    label: '분리 후',
-    parent: '원래 LOT 잔량',
+    label: '분리 후 라벨 2장',
+    parent: '원래 LOT',
+    parentAction: '원래 라벨을 떼고 새로 부착',
     child: '새 LOT',
-    childNo: '번호는 분리할 때 부여됩니다',
+    childAction: '분리한 제품에 부착',
   },
 
   blocked: {
@@ -113,22 +117,12 @@ export const productLotSplit = {
 
   queue: {
     title: '확인 대기',
-    hint: 'PDA의 LOT 분리 확인에서 두 라벨을 스캔하면 목록에서 제외됩니다.',
     label: '확인 대기 분리',
-    cols: {
-      lots: '원래 LOT, 새 LOT',
-      qty: '수량(잔량/새)',
-      location: '위치',
-      splitAt: '분리 일시',
-      label: '라벨',
-    },
+    waiting: (count: number) => `PDA 확인 전 ${String(count)}건`,
+    failedLabel: (which: string) => `${which} 인쇄 실패`,
+    parentQty: '원래',
     choose: (lotNo: string) => `${lotNo} 분리 선택`,
     newTag: '신규',
-    parentChip: (outcome: string) => `원래 ${outcome}`,
-    childChip: (outcome: string) => `새 ${outcome}`,
-    printed: '출력 완료',
-    failed: '인쇄 실패',
-    notPrinted: '출력 전',
     emptyTitle: '확인 대기 분리가 없습니다',
     emptyBody: '분리한 LOT은 PDA 확인 전까지 여기에 표시됩니다.',
     loadFailedTitle: '확인 대기 목록을 불러오지 못했습니다',
@@ -139,6 +133,17 @@ export const productLotSplit = {
   bar: {
     label: '분리 작업',
     split: '분리하고 라벨 2장 출력',
+    splitQty: (qty: string) => `${qty} 분리하고 라벨 2장 출력`,
+    lead: {
+      worker: '작업자 사번을 확인해 주세요.',
+      scan: '분리할 생산 LOT을 스캔해 주세요.',
+      blocked: '이 LOT은 분리할 수 없습니다.',
+      location: '분리할 제품이 있는 위치를 선택해 주세요.',
+      qty: '분리할 수량을 입력해 주세요.',
+      badQty: '분리할 수량을 확인해 주세요.',
+      ready: '위치와 수량을 확인해 주세요.',
+      reprint: (itemName: string) => `${itemName} 분리 라벨 선택`,
+    },
     reprint: '선택한 분리 라벨 2장 다시 출력',
     splitting: '분리 중',
   },

@@ -248,7 +248,7 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
     expect(screen.getByText(t.lotType.PRODUCTION)).toBeTruthy();
     expect(screen.getByText(t.lotType.WIP)).toBeTruthy();
     expect(screen.getByText('OP20 조립')).toBeTruthy();
-    expect(screen.queryByRole('columnheader', { name: t.table.issueCount })).toBeNull();
+    expect(screen.queryByRole('columnheader', { name: t.table.lastIssuedAt })).toBeNull();
     const list = sent.find((each) => each.search.get('labelState') === 'UNPRINTED');
     expect(list?.search.get('plantId')).toBe(String(PLANT_ID));
   });
@@ -289,7 +289,6 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
     await user.click(screen.getByRole('tab', { name: t.tabs.printed }));
 
     expect(await screen.findByRole('checkbox', { name: t.table.choose(DONE.lotNo) })).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: t.table.issueCount })).toBeTruthy();
     expect(screen.getByRole('columnheader', { name: t.table.lastIssuedAt })).toBeTruthy();
     expect(screen.getByText(t.table.issueCountValue(2))).toBeTruthy();
     expect(screen.queryByRole('button', { name: t.bar.selectAll(1) })).toBeNull();
@@ -489,8 +488,9 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
     it('위치 칸에는 지금 재고가 있는 창고와 위치 별칭을 보인다', async () => {
       render({ unprinted: [atZone, atOther] });
 
-      expect(await screen.findByText('WH-SYN / K-50-1-03')).toBeInTheDocument();
-      expect(screen.getByText('WH-SYN / WH-SYN-A01')).toBeInTheDocument();
+      expect(await screen.findByText('K-50-1-03')).toBeInTheDocument();
+      expect(screen.getByTitle('WH-SYN / K-50-1-03')).toBeInTheDocument();
+      expect(screen.getByTitle('WH-SYN / WH-SYN-A01')).toHaveTextContent('WH-SYN-A01');
     });
 
     it('위치 라벨을 스캔하면 그 위치와 하위 위치의 LOT 만 서버에서 받고, 해제하면 돌아온다', async () => {
@@ -523,7 +523,7 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
 
       expect(await screen.findByText(t.search.batchFiltered('SDB-SYN-0001'))).toBeInTheDocument();
       await waitFor(() => {
-        expect(lotsOf()).toEqual([atOther.lotNo, atProduct.lotNo]);
+        expect(lotsOf()).toEqual([atProduct.lotNo, atOther.lotNo]);
       });
       expect(sent.some((each) => each.search.get('batchNo') === 'SDB-SYN-0001')).toBe(true);
     });

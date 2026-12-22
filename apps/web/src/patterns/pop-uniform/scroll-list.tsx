@@ -152,6 +152,7 @@ export const PuScrollList = ({
   aside,
   heading,
   className,
+  unit,
 }: {
   label: string;
   children: ReactNode;
@@ -161,6 +162,7 @@ export const PuScrollList = ({
   aside?: ReactNode;
   heading?: ReactNode;
   className?: string;
+  unit?: string;
 }) => {
   const boxRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<ScrollView>(EMPTY_VIEW);
@@ -233,7 +235,7 @@ export const PuScrollList = ({
   const controls = isLong && (
     <nav className="pu-scroll-bar" aria-label={t.region(label)}>
       <span className="pu-scroll-pos" aria-live="polite">
-        {t.position(view.first, view.last, total ?? view.total)}
+        {t.position(view.first, view.last, total ?? view.total, unit)}
       </span>
       {aside}
       <button

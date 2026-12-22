@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { useMemo, useRef, useState, type RefObject } from 'react';
+import { useMemo, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { formatBaseQty } from '../../patterns/package-qty';
@@ -15,17 +15,18 @@ import {
   PuCount,
   PuDialog,
   PuEmpty,
-  PuIcon,
+  PuItemName,
+  PuLotNo,
   PuNote,
-  PuPager,
+  PuPlaceName,
   PuScanField,
   PuScreen,
+  PuScrollList,
   PuSection,
   PuSeg,
   PuStack,
+  PuTick,
   puToast,
-  useClientPage,
-  useFitTableRows,
   type PuToastTone,
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
@@ -45,6 +46,7 @@ import { useWarehouses } from '../pop-stock-inquiry/queries';
 import {
   byLocation,
   currentPlaceOf,
+  placeViewOf,
   findDirectLot,
   findLocation,
   hasBatch,
@@ -114,7 +116,7 @@ export const PopDirectLotLabelScreen = () => {
   const printing = useDirectLabelPrint(workerNo);
 
   const [tab, setTab] = useState<LabelState>('UNPRINTED');
-  const [order, setOrder] = useState<DirectOrder>(() => defaultOrderOf('UNPRINTED'));
+  const [order, setOrder] = useState<DirectOrder>('location');
   const [chosenWarehouseId, setChosenWarehouseId] = useState<number | null>(null);
   const [scanFilter, setScanFilter] = useState<ScanFilter | null>(null);
   const [query, setQuery] = useState('');
@@ -187,12 +189,7 @@ export const PopDirectLotLabelScreen = () => {
   const canPrint = chosen.length > 0 && workerNo !== null && !isBusy;
   const allOn = rows.length > 0 && rows.every((lot) => selected.has(lot.lotId));
 
-  const tableFitRef = useRef<HTMLDivElement>(null);
-  const pageSize = useFitTableRows(tableFitRef, {
-    fallback: 5,
-    resetKey: `${tab}|${order}|${query}|${JSON.stringify(filter)}|${String(printing.isRunning)}`,
-  });
-  const page = useClientPage(rows, pageSize);
+  const [revealId, setRevealId] = useState<number | null>(null);
 
   const chooseTab = (next: LabelState): void => {
     setTab(next);
@@ -200,7 +197,6 @@ export const PopDirectLotLabelScreen = () => {
     setSelected(new Set());
     setScanError(null);
     setQuery('');
-    page.setPage(1);
   };
 
   const toggle = (lotId: number): void => {
@@ -232,7 +228,6 @@ export const PopDirectLotLabelScreen = () => {
       setSelected(new Set());
       setQuery('');
       setScanError(null);
-      page.setPage(1);
     };
 
     if (inView !== undefined) {
@@ -241,7 +236,7 @@ export const PopDirectLotLabelScreen = () => {
       );
       setQuery('');
       setScanError(null);
-      page.showIndex(ordered.indexOf(inView));
+      setRevealId(inView.lotId);
       return;
     }
 
@@ -287,7 +282,6 @@ export const PopDirectLotLabelScreen = () => {
     setSelected(new Set([found.lot.lotId]));
     setScanError(null);
     setQuery(found.lot.lotNo);
-    page.setPage(1);
   };
 
   const startPrint = async (reasonCode: string | null): Promise<void> => {
@@ -304,7 +298,24 @@ export const PopDirectLotLabelScreen = () => {
   };
 
   const actionBar = (
-    <PuActionBar label={t.bar.label}>
+    <PuActionBar
+      label={t.bar.label}
+      lead={
+        <span className="pu-lead">
+          {printing.progress !== null
+            ? t.bar.running(printing.progress.done + 1, printing.progress.total)
+            : chosen[0] === undefined
+              ? isPrintedTab
+                ? t.bar.awaitingReprint
+                : t.bar.awaiting
+              : t.bar.picked(
+                  chosen[0].item.itemName,
+                  new Set(chosen.map((lot) => lot.item.itemId)).size - 1,
+                  chosen.length,
+                )}
+        </span>
+      }
+    >
       <PuButton
         variant="primary"
         icon="print"
@@ -334,14 +345,19 @@ export const PopDirectLotLabelScreen = () => {
       </PuButton>
     </PuEmpty>
   ) : current.isPending && plantId !== null ? null : rows.length > 0 ? (
-    <DirectLotTable
-      lots={page.items}
-      isPrinted={isPrintedTab}
-      selected={selected}
-      isLocked={isBusy}
-      onToggle={toggle}
-      fitRef={tableFitRef}
-    />
+    <PuScrollList
+      key={`${tab}|${order}|${query}|${JSON.stringify(filter)}`}
+      label={t.table.label}
+      revealKey={revealId}
+    >
+      <DirectLotTable
+        lots={rows}
+        isPrinted={isPrintedTab}
+        selected={selected}
+        isLocked={isBusy}
+        onToggle={toggle}
+      />
+    </PuScrollList>
   ) : query.trim() !== '' || scanFilter !== null || chosenWarehouseId !== null ? (
     <PuEmpty
       icon="search"
@@ -355,7 +371,7 @@ export const PopDirectLotLabelScreen = () => {
   );
 
   return (
-    <main className="pop-ui pdl-screen" aria-label={t.title}>
+    <main className="pop-ui pu-wh pdl-screen" aria-label={t.title}>
       <h1 className="pdl-title">{t.title}</h1>
       <PopTopPrinter>
         <PrinterChip
@@ -378,14 +394,11 @@ export const PopDirectLotLabelScreen = () => {
 
       <PuScreen className="pdl-body" actionBar={actionBar}>
         <PuStack fill>
-          <PuSection className="pdl-top" grow={false}>
+          <div className="pdl-top">
             {isWarehouseTerminal ? null : (
               <div className="pdl-wh">
-                <span className="pu-label" id="pdl-wh-label">
-                  {t.warehouse.label}
-                </span>
                 <PopSelect
-                  aria-labelledby="pdl-wh-label"
+                  aria-label={t.warehouse.label}
                   placeholder={t.warehouse.all}
                   value={chosenWarehouseId === null ? null : String(chosenWarehouseId)}
                   disabled={isBusy || warehouses.isError}
@@ -400,13 +413,13 @@ export const PopDirectLotLabelScreen = () => {
                     setChosenWarehouseId(value === null || value === '' ? null : Number(value));
                     setScanFilter(null);
                     setSelected(new Set());
-                    page.setPage(1);
                   }}
                 />
               </div>
             )}
             <div className="pdl-scan">
               <PuScanField
+                bare
                 label={t.search.label}
                 value={query}
                 disabled={isBusy}
@@ -415,7 +428,6 @@ export const PopDirectLotLabelScreen = () => {
                 onChange={(value) => {
                   setQuery(value);
                   setScanError(null);
-                  page.setPage(1);
                 }}
                 onSubmit={(value) => {
                   void submitScan(value);
@@ -429,7 +441,6 @@ export const PopDirectLotLabelScreen = () => {
                         onClick={() => {
                           setScanFilter(null);
                           setSelected(new Set());
-                          page.setPage(1);
                         }}
                       >
                         {t.search.clearFilter}
@@ -448,7 +459,6 @@ export const PopDirectLotLabelScreen = () => {
                         size="sm"
                         onClick={() => {
                           setQuery('');
-                          page.setPage(1);
                         }}
                       >
                         {t.search.clearFilter}
@@ -460,7 +470,7 @@ export const PopDirectLotLabelScreen = () => {
                 )}
               </PuScanField>
             </div>
-          </PuSection>
+          </div>
 
           <PuSection
             className="pdl-list"
@@ -488,6 +498,15 @@ export const PopDirectLotLabelScreen = () => {
             }
             meta={
               <>
+                <PuSeg<DirectOrder>
+                  label={orderText.label}
+                  value={order}
+                  options={(['location', 'oldest', 'newest'] as const).map((each) => ({
+                    value: each,
+                    label: each === 'location' ? t.order.location : orderText[each],
+                  }))}
+                  onChange={setOrder}
+                />
                 {isPrintedTab ? null : (
                   <PuButton
                     size="sm"
@@ -511,38 +530,10 @@ export const PopDirectLotLabelScreen = () => {
               </>
             }
           >
-            {printing.progress === null ? null : (
-              <PuNote live>
-                {t.bar.running(printing.progress.done + 1, printing.progress.total)}
-              </PuNote>
-            )}
             {isPrintedTab && printed.data?.truncated === true ? (
               <PuNote>{t.search.recentOnly(PRINTED_RECENT)}</PuNote>
             ) : null}
             {list}
-            <div className="lo-foot pdl-foot">
-              {rows.length > 0 ? (
-                <PuSeg<DirectOrder>
-                  label={orderText.label}
-                  value={order}
-                  options={(['newest', 'oldest', 'location'] as const).map((each) => ({
-                    value: each,
-                    label: each === 'location' ? t.order.location : orderText[each],
-                  }))}
-                  onChange={(next) => {
-                    setOrder(next);
-                    page.setPage(1);
-                  }}
-                />
-              ) : null}
-              <PuPager
-                label={t.table.label}
-                total={page.total}
-                page={page.page}
-                pages={page.pages}
-                onPage={page.setPage}
-              />
-            </div>
           </PuSection>
         </PuStack>
       </PuScreen>
@@ -572,111 +563,101 @@ const DirectLotTable = ({
   selected,
   isLocked,
   onToggle,
-  fitRef,
 }: {
   lots: readonly DirectRegistrationLot[];
   isPrinted: boolean;
   selected: ReadonlySet<number>;
   isLocked: boolean;
   onToggle: (lotId: number) => void;
-  fitRef: RefObject<HTMLDivElement | null>;
 }) => (
-  <div ref={fitRef} className="pdl-table" role="group" aria-label={t.table.label}>
-    <div className="pu-table-wrap">
-      <table className="pu-table">
-        <thead>
-          <tr>
-            <th className="fit mid">{t.table.select}</th>
-            <th className="fit">{t.table.lotNo}</th>
-            <th className="fit mid">{t.table.lotType}</th>
-            <th className="fit">{t.table.itemCode}</th>
-            <th>{t.table.itemName}</th>
-            <th className="fit mid">{t.table.qty}</th>
-            <th>{t.table.place}</th>
-            <th className="fit mid">{t.table.postedAt}</th>
-            {isPrinted ? (
-              <>
-                <th className="fit mid">{t.table.issueCount}</th>
-                <th className="fit mid">{t.table.lastIssuedAt}</th>
-              </>
-            ) : null}
-          </tr>
-        </thead>
-        <tbody>
-          {lots.map((lot) => {
-            const isChecked = selected.has(lot.lotId);
+  <div role="group" aria-label={t.table.label}>
+    <table className="pu-table lg pick pdl-table">
+      <colgroup>
+        <col className="pdl-col-pick" />
+        <col className="pdl-col-place" />
+        <col />
+        <col className="pdl-col-lot" />
+        <col className="pdl-col-type" />
+        <col className="pdl-col-qty" />
+        <col className="pdl-col-time" />
+        {isPrinted ? <col className="pdl-col-time" /> : null}
+      </colgroup>
+      <thead>
+        <tr>
+          <th>{t.table.select}</th>
+          <th>{t.table.place}</th>
+          <th>{t.table.item}</th>
+          <th>{t.table.lotNo}</th>
+          <th>{t.table.lotType}</th>
+          <th>{t.table.qty}</th>
+          <th>{t.table.postedAt}</th>
+          {isPrinted ? <th>{t.table.lastIssuedAt}</th> : null}
+        </tr>
+      </thead>
+      <tbody>
+        {lots.map((lot) => {
+          const isChecked = selected.has(lot.lotId);
+          const place = placeViewOf(lot);
 
-            return (
-              <tr
-                key={lot.lotId}
-                className={isChecked ? 'is-on' : undefined}
-                onClick={
-                  isLocked
-                    ? undefined
-                    : () => {
-                        onToggle(lot.lotId);
-                      }
-                }
-              >
-                <td className="fit mid">
-                  <button
-                    type="button"
-                    role="checkbox"
-                    className="pdl-box"
-                    aria-checked={isChecked}
-                    aria-label={t.table.choose(lot.lotNo)}
-                    disabled={isLocked}
-                    onClick={(event) => {
-                      event.stopPropagation();
+          return (
+            <tr
+              key={lot.lotId}
+              data-scroll-row={lot.lotId}
+              className={isChecked ? 'is-on' : undefined}
+              onClick={
+                isLocked
+                  ? undefined
+                  : () => {
                       onToggle(lot.lotId);
-                    }}
-                  >
-                    {isChecked ? <PuIcon name="check" /> : null}
-                  </button>
-                </td>
-                <td className="fit pdl-lotcol">
-                  <span className="pu-mono pdl-lotno" title={lot.lotNo}>
-                    {lot.lotNo}
-                  </span>
-                  {lot.labelQtyChanged ? (
-                    <>
-                      {' '}
-                      <PuChip tone="warn">{t.qtyChanged}</PuChip>
-                    </>
-                  ) : null}
-                </td>
-                <td className="fit mid">
-                  <PuChip>{t.lotType[lot.lotTypeCode]}</PuChip>
-                </td>
-                <td className="fit">
-                  <b className="pu-mono">{lot.item.itemCode}</b>
-                </td>
-                <td title={lot.item.itemName}>
-                  <span className="pdl-one">{lot.item.itemName}</span>
-                </td>
-                <td className="fit mid">{formatBaseQty(lot.labelQty, lot.uomCode)}</td>
-                <td title={currentPlaceOf(lot) ?? ''}>
-                  <span className="pdl-one">{currentPlaceOf(lot) ?? '—'}</span>
-                </td>
-                <td className="fit mid">{shortAt(lot.postedAt)}</td>
-                {isPrinted ? (
-                  <>
-                    <td className="fit mid">
-                      {lot.labelIssue === null
-                        ? '—'
-                        : t.table.issueCountValue(lot.labelIssue.issueCount)}
-                    </td>
-                    <td className="fit mid">
-                      {lot.labelIssue === null ? '—' : shortAt(lot.labelIssue.lastIssuedAt)}
-                    </td>
-                  </>
+                    }
+              }
+            >
+              <td className="mid">
+                <PuTick
+                  checked={isChecked}
+                  label={t.table.choose(lot.lotNo)}
+                  disabled={isLocked}
+                  onToggle={() => {
+                    onToggle(lot.lotId);
+                  }}
+                />
+              </td>
+              <td title={currentPlaceOf(lot) ?? ''}>
+                {place === null ? '–' : <PuPlaceName name={place.name} code={place.code} />}
+              </td>
+              <td>
+                <PuItemName code={lot.item.itemCode} name={lot.item.itemName} />
+              </td>
+              <td>
+                <PuLotNo lotNo={lot.lotNo} />
+              </td>
+              <td className="mid">{t.lotType[lot.lotTypeCode]}</td>
+              <td className="num big">
+                {formatBaseQty(lot.labelQty, lot.uomCode)}
+                {lot.labelQtyChanged ? (
+                  <div>
+                    <PuChip tone="warn">{t.qtyChanged}</PuChip>
+                  </div>
                 ) : null}
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+              </td>
+              <td className="mid sub">{shortAt(lot.postedAt)}</td>
+              {isPrinted ? (
+                <td className="mid sub">
+                  {lot.labelIssue === null ? (
+                    '–'
+                  ) : (
+                    <>
+                      {shortAt(lot.labelIssue.lastIssuedAt)}
+                      <div>{t.table.issueCountValue(lot.labelIssue.issueCount)}</div>
+                    </>
+                  )}
+                </td>
+              ) : null}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
   </div>
 );
 

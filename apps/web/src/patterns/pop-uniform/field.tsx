@@ -154,6 +154,7 @@ export interface PuScanFieldProps {
   children?: ReactNode;
   ariaLabel?: string;
   className?: string;
+  bare?: boolean;
 }
 
 export const PuScanField = ({
@@ -174,6 +175,7 @@ export const PuScanField = ({
   children,
   ariaLabel,
   className,
+  bare = false,
 }: PuScanFieldProps) => {
   const fallbackId = useId();
   const id = inputId ?? fallbackId;
@@ -203,7 +205,7 @@ export const PuScanField = ({
   const labelText = typeof label === 'string' ? label : (ariaLabel ?? '');
 
   return (
-    <div className={puCx('pu-field', className)}>
+    <div className={puCx('pu-field', bare && 'is-bare', className)}>
       <label className="pu-label" htmlFor={id}>
         {label}
         {required && (
@@ -223,6 +225,7 @@ export const PuScanField = ({
             autoFocus={autoFocus}
             autoComplete="off"
             data-pop-scan=""
+            placeholder={bare ? labelText : undefined}
             aria-label={ariaLabel}
             aria-invalid={error !== undefined && error !== null ? true : undefined}
             aria-describedby={error !== undefined && error !== null ? errorId : undefined}

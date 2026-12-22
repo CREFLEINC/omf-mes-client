@@ -59,47 +59,78 @@
   line-height: 18px;
 }
 
-.pmr-sum {
+.pmr-work-body > .pu-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+.pmr-list-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pmr-list-head > h2 {
   margin: 0;
-  font-size: 13px;
+  font-size: 18.4px;
+}
+
+.pmr-list-head > span {
   color: var(--pu-text-2);
+  font-size: 15px;
 }
 
-.pmr-sum {
-  font-weight: 600;
-  color: var(--pu-text);
+.pmr-col-lot {
+  width: 240px;
 }
 
-.pmr-table .pu-table td.pmr-two,
-.pmr-table .pu-table td.pmr-lotcol,
+.pmr-col-dest {
+  width: 200px;
+}
+
+.pmr-col-qty {
+  width: 150px;
+}
+
+.pmr-col-remove {
+  width: 88px;
+}
+
+.pmr-table td.pmr-dest {
+  font-size: 15px;
+  white-space: normal;
+}
+
+.pmr-table td.pmr-need {
+  color: var(--pu-bad);
+}
+
 .pmr-wo-lots .pu-table td.pmr-lotcol {
   white-space: normal;
 }
 
 .pmr-sub {
   display: block;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--pu-text-3);
+  font-size: 14.4px;
+  line-height: 1.35;
+  color: var(--pu-text-2);
   white-space: normal;
   overflow-wrap: anywhere;
 }
 
-.pmr-table .pu-table td.pmr-two,
 .pmr-wo-lots .pu-table td.pmr-two {
   min-width: 11em;
   white-space: normal;
 }
 
-.pmr-table .pu-table td.pmr-lotcol,
 .pmr-wo-lots .pu-table td.pmr-lotcol {
   min-width: 180px;
 }
 
 .pmr-lotno {
   display: block;
-  font-weight: 700;
-  font-size: 13px;
+  font-size: 14.4px;
   word-break: break-all;
 }
 
@@ -108,22 +139,14 @@
   margin-right: 4px;
 }
 
-.pmr-table .pu-table tbody tr.is-selected td:first-child {
-  box-shadow: inset 4px 0 0 var(--pu-primary);
-}
-
-.pmr-qtycell b {
-  font-size: 15px;
-}
-
 .pmr-qty-main {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
 }
 
 .pmr-hint {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--pu-text-2);
 }
 

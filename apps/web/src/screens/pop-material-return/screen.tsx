@@ -11,18 +11,21 @@ import { POP_HOME_PATH } from '../../patterns/pop-screen-catalog';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
 import {
   PuActionBar,
+  PuBigQty,
   PuButton,
   PuChip,
   PuCols,
   PuEmpty,
-  PuField,
-  PuInput,
+  PuItemName,
   PuKeypad,
+  PuLotNo,
   PuNote,
   PuRemoveButton,
   PuScanField,
   PuScreen,
+  PuScrollList,
   PuSection,
+  puCx,
   puPadInputProps,
   type PuKey,
 } from '../../patterns/pop-uniform';
@@ -40,7 +43,10 @@ import { ReturnLabelDialog, type LabelOutcome } from './label-dialog';
 import {
   addLine,
   canSubmit,
+  blockedReasonOf,
+  defaultQtyTextOf,
   destinationOf,
+  isReady,
   lineIndexOfField,
   lineOf,
   qtyHintOf,
@@ -294,6 +300,8 @@ const ReturnWork = () => {
     }
   };
 
+  const leftQtyText =
+    current === null ? '' : defaultQtyTextOf(current.suggestedQty, current.returnableQty);
   const decimal = current === null ? true : !isCountUom(current.uomCode);
   const pressQtyKey = (key: PuKey): void => {
     if (current === null) return;
@@ -314,11 +322,14 @@ const ReturnWork = () => {
     <PuActionBar
       label={t.barLabel}
       lead={
-        <PuButton icon="reset" disabled={lines.length === 0 || isBusy} onClick={clearAll}>
-          {t.clear}
-        </PuButton>
+        <span className="pu-lead">
+          {workerNo === null ? t.block.worker : t.block[blockedReasonOf(lines)]}
+        </span>
       }
     >
+      <PuButton icon="reset" disabled={lines.length === 0 || isBusy} onClick={clearAll}>
+        {t.clear}
+      </PuButton>
       <PuButton variant="primary" icon="check" disabled={!isSubmittable} onClick={submit}>
         {receive.isPending ? t.submitting : t.submit(lines.length)}
       </PuButton>
@@ -326,7 +337,7 @@ const ReturnWork = () => {
   );
 
   return (
-    <main className="pop-ui pmr-screen" aria-label={words().title}>
+    <main className="pop-ui pu-wh pmr-screen" aria-label={words().title}>
       <h1 className="pmr-title">{words().title}</h1>
       <PopTopPrinter>
         <PrinterChip
@@ -352,6 +363,7 @@ const ReturnWork = () => {
           <PuSection label={words().title} className="pmr-work" bodyClassName="pmr-work-body">
             <div className="pmr-scan-row">
               <PuScanField
+                bare
                 className="pmr-scan"
                 label={t.scanLabel}
                 value={scanText}
@@ -389,6 +401,10 @@ const ReturnWork = () => {
               <PuEmpty icon="scan" title={t.emptyTitle} hint={t.emptyHint} />
             ) : (
               <>
+                <div className="pmr-list-head">
+                  <h2>{t.listTitle}</h2>
+                  <span>{t.sum(lines.length, totalsOf(lines))}</span>
+                </div>
                 <LineTable
                   lines={lines}
                   selected={selected}
@@ -401,7 +417,6 @@ const ReturnWork = () => {
                     setSelected(next.selected);
                   }}
                 />
-                <p className="pmr-sum">{t.sum(lines.length, totalsOf(lines))}</p>
               </>
             )}
           </PuSection>
@@ -411,26 +426,36 @@ const ReturnWork = () => {
               <PuNote>{t.noLine}</PuNote>
             ) : (
               <div className="pmr-qty-main">
-                <PuField label={t.qtyLabel} required>
-                  <div className="pu-row">
-                    <PuInput
-                      value={current.qtyText}
-                      aria-label={t.qtyLabel}
-                      numeric
-                      target
-                      need={current.qtyText === ''}
-                      {...puPadInputProps({
-                        onKey: pressQtyKey,
-                        onClearAll: clearQty,
-                        disabled: isBusy,
-                      })}
-                    />
-                    <span className="pu-unit">{current.uomCode}</span>
-                  </div>
-                </PuField>
+                <PuItemName code={current.itemCode} name={current.itemName} />
+                <PuBigQty
+                  unit={current.uomCode}
+                  value={current.qtyText}
+                  aria-label={t.qtyLabel}
+                  target
+                  need={current.qtyText === '' || currentProblem !== null}
+                  {...puPadInputProps({
+                    onKey: pressQtyKey,
+                    onClearAll: clearQty,
+                    disabled: isBusy,
+                  })}
+                />
                 <span className="pmr-hint">
                   {qtyHintOf(current.suggestedQty, current.returnableQty, current.uomCode)}
                 </span>
+                {leftQtyText === '' ? null : (
+                  <PuButton
+                    disabled={isBusy || current.qtyText === leftQtyText}
+                    onMouseDown={(event) => {
+                      event.preventDefault();
+                    }}
+                    onClick={() => {
+                      changeQty(leftQtyText);
+                      setFreshLotId(current.lotId);
+                    }}
+                  >
+                    {t.fillLeft(formatBaseQty(Number(leftQtyText), current.uomCode))}
+                  </PuButton>
+                )}
                 {currentProblem === null ? null : (
                   <PuNote tone="bad">
                     {currentProblem === 'integer'
@@ -505,75 +530,87 @@ const LineTable = ({
   const t = words().pop;
 
   return (
-    <div className="pu-table-wrap pmr-table" role="group" aria-label={t.table.label}>
-      <table className="pu-table">
-        <thead>
-          <tr>
-            <th className="fit num">{t.table.no}</th>
-            <th>{t.table.item}</th>
-            <th>{t.table.lotNo}</th>
-            <th className="fit num">{t.table.returnable}</th>
-            <th className="fit num">{t.table.qty}</th>
-            <th className="fit">{t.table.destination}</th>
-            <th className="fit mid" />
-          </tr>
-        </thead>
-        <tbody>
-          {lines.map((line, index) => {
-            const destination = destinationOf(line, terminalWarehouseId);
+    <PuScrollList
+      label={t.table.label}
+      revealKey={selected === null ? null : (lines[selected]?.lotId ?? null)}
+    >
+      <div role="group" aria-label={t.table.label}>
+        <table className="pu-table lg pick pmr-table">
+          <colgroup>
+            <col />
+            <col className="pmr-col-lot" />
+            <col className="pmr-col-dest" />
+            <col className="pmr-col-qty" />
+            <col className="pmr-col-remove" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>{t.table.item}</th>
+              <th>{t.table.lotNo}</th>
+              <th>{t.table.destination}</th>
+              <th>{t.table.qty}</th>
+              <th>{t.table.removeColumn}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {lines.map((line, index) => {
+              const destination = destinationOf(line, terminalWarehouseId);
 
-            return (
-              <tr
-                key={line.lotId}
-                className={index === selected ? 'is-pick is-selected' : 'is-pick'}
-                aria-selected={index === selected}
-                onClick={
-                  isLocked
-                    ? undefined
-                    : () => {
-                        onSelect(index);
-                      }
-                }
-              >
-                <td className="fit num">{index + 1}</td>
-                <td className="pmr-two" title={`${line.itemCode} ${line.itemName}`}>
-                  <b className="pu-mono">{line.itemCode}</b>
-                  <span className="pmr-sub">{line.itemName}</span>
-                </td>
-                <td className="pmr-lotcol">
-                  <span className="pu-mono pmr-lotno">{line.lotNo}</span>
-                  {line.pickedWorkOrderId === null ? null : (
-                    <PuChip tone="info">{t.byWorkOrderChip}</PuChip>
-                  )}
-                </td>
-                <td className="fit num">{formatBaseQty(line.returnableQty, line.uomCode)}</td>
-                <td className="fit num pmr-qtycell">
-                  <b>{line.qtyText === '' ? '' : line.qtyText}</b>
-                </td>
-                <td className="fit">
-                  {destination.kind === 'staging' ? (
-                    <PuChip>{t.staging}</PuChip>
-                  ) : destination.kind === 'other' ? (
-                    <PuChip tone="warn">{t.otherWarehouse(destination.warehouseName)}</PuChip>
-                  ) : (
-                    <PuChip>{t.stagingOf(destination.warehouseName)}</PuChip>
-                  )}
-                </td>
-                <td className="fit mid">
-                  <PuRemoveButton
-                    label={t.table.remove(line.lotNo)}
-                    disabled={isLocked}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onRemove(index);
-                    }}
-                  />
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+              return (
+                <tr
+                  key={line.lotId}
+                  data-scroll-row={line.lotId}
+                  className={index === selected ? 'is-open' : undefined}
+                  aria-selected={index === selected}
+                  onClick={
+                    isLocked
+                      ? undefined
+                      : () => {
+                          onSelect(index);
+                        }
+                  }
+                >
+                  <td>
+                    <PuItemName code={line.itemCode} name={line.itemName} />
+                  </td>
+                  <td>
+                    <PuLotNo lotNo={line.lotNo} />
+                    {line.pickedWorkOrderId === null ? null : (
+                      <div>
+                        <PuChip tone="info">{t.byWorkOrderChip}</PuChip>
+                      </div>
+                    )}
+                  </td>
+                  <td className="pmr-dest">
+                    {destination.kind === 'staging' ? (
+                      t.staging
+                    ) : destination.kind === 'other' ? (
+                      <PuChip tone="warn">{t.otherWarehouse(destination.warehouseName)}</PuChip>
+                    ) : (
+                      t.stagingOf(destination.warehouseName)
+                    )}
+                  </td>
+                  <td className={puCx('num big', !isReady(line) && 'pmr-need')}>
+                    {line.qtyText === ''
+                      ? t.table.noQty
+                      : formatBaseQty(Number(line.qtyText), line.uomCode)}
+                  </td>
+                  <td className="mid">
+                    <PuRemoveButton
+                      label={t.table.remove(line.lotNo)}
+                      disabled={isLocked}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onRemove(index);
+                      }}
+                    />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </PuScrollList>
   );
 };
