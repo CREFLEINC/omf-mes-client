@@ -56,6 +56,7 @@ export const PopRequestBand = ({
   const [planOpen, setPlanOpen] = useState(false);
   const guides = useInspectionGuide(detail.inspectionRequestId).data ?? [];
   const lotNo = lotNoOfRequest(detail);
+  const lotFallback = detail.lotId === null ? emptyValue : t.idValue(detail.lotId);
   const typeLabel = t.targetTypes[detail.targetTypeCode] ?? detail.targetTypeCode;
   const planId = detail.inspectionPlanVersionId;
   const planVersion = usePlanVersion(planId).data;
@@ -82,14 +83,7 @@ export const PopRequestBand = ({
     },
     {
       label: label('list', t.fields.lot),
-      value:
-        lotNo !== null ? (
-          <span className="oqc-band-lot">{lotNo}</span>
-        ) : detail.lotId === null ? (
-          emptyValue
-        ) : (
-          t.idValue(detail.lotId)
-        ),
+      value: <span className="oqc-band-lot">{lotNo ?? lotFallback}</span>,
     },
     {
       label: label('file', t.fields.plan),

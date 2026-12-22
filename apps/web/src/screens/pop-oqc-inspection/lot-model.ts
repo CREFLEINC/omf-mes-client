@@ -3,13 +3,13 @@ import { messages } from '@omf-mes/i18n';
 
 import type { DefectRowDraft } from '../../patterns/defect-reason-rows';
 import { toDefectInputs } from '../../patterns/defect-reason-rows';
+import { LOT_TARGET } from '../oqc-inspection/lot-oqc-save';
 import {
   EMPTY_MEASUREMENT_DRAFT,
   type InspectionMeasurementInput,
   type MeasurementDrafts,
 } from '../pqc-inspection/measurement-draft';
 import type { MeasurementRow } from '../pqc-inspection/measurement-rows';
-import { LOT_TARGET } from '../oqc-inspection/lot-oqc-save';
 
 export type LotOqcLookup = components['schemas']['LotOqcLookup'];
 export type LotOqcInspectionCreate = components['schemas']['LotOqcInspectionCreate'];
