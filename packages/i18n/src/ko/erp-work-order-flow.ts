@@ -279,6 +279,11 @@ export const erpWorkOrderFlow = {
     },
     pendingWorkOrders: (pending: number, total: number): string =>
       `${String(pending)} / ${String(total)}`,
+    autoRelease: {
+      running: '자동 배포 중',
+      failed: '자동 배포 실패',
+      retryLater: '10분 뒤 자동으로 다시 시도합니다',
+    },
     openRow: (orderNo: string): string => `${orderNo} 처리 화면 열기`,
     checkRow: (orderNo: string): string => `${orderNo} 선택`,
     checkAll: '전체 선택',

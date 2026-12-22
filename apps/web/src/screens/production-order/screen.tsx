@@ -43,12 +43,14 @@ import { useFitToViewport } from '../../patterns/po-board';
 import { WorklistFilterBar } from './worklist-filter-bar';
 import { deriveWorklistState, type WorklistDerived } from './worklist-model';
 import {
+  isAutoReleasing,
+  useRecountWhenAutoReleaseEnds,
   useWorklist,
   useWorklistCount,
   worklistKeys,
   type WorklistFilters,
 } from './worklist-queries';
-import { ProcessStateChip } from './worklist-chips';
+import { AutoReleaseMark, ProcessStateChip } from './worklist-chips';
 import { sortRowsByItemCode, sortStateOf, worklistOrderOf } from './worklist-sort';
 
 const t = messages.erpWorkOrderFlow;
@@ -129,6 +131,7 @@ export const ProductionOrderScreen = ({
   const bulkReasonId = useId();
 
   const facts = list.data?.items ?? [];
+  useRecountWhenAutoReleaseEnds(facts.some(isAutoReleasing));
   const itemTypeNameOf = useItemTypeNameOf();
   const itemNames = useItemCodeNames(facts.map((fact) => fact.itemId));
   const outcomes = new Map((bulk.run?.outcomes ?? []).map((item) => [item.id, item]));
@@ -321,7 +324,15 @@ export const ProductionOrderScreen = ({
       key: 'status',
       header: t.list.columns.status,
       width: '152px',
-      render: (row) => <ProcessStateChip state={row.derived.state} />,
+      render: (row) =>
+        row.fact.autoWorkOrderStateCode === undefined ? (
+          <ProcessStateChip state={row.derived.state} />
+        ) : (
+          <AutoReleaseMark
+            state={row.fact.autoWorkOrderStateCode}
+            errorText={row.fact.autoWorkOrderErrorText}
+          />
+        ),
     },
     {
       key: 'open',

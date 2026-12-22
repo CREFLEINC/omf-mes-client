@@ -76,6 +76,23 @@ describe('toProductionOrderFact', () => {
       plannedWorkOrderCount: 3,
     });
   });
+  it('자동 배포 상태는 RUNNING · FAILED 만 옮기고, 까닭은 FAILED 일 때만 둔다', () => {
+    const fact = (extra: object) => toProductionOrderFact({ ...productionOrder(101), ...extra });
+
+    expect(fact({ autoWorkOrderStateCode: 'RUNNING' })).toMatchObject({
+      autoWorkOrderStateCode: 'RUNNING',
+    });
+    expect(fact({ autoWorkOrderStateCode: 'RUNNING' })).not.toHaveProperty(
+      'autoWorkOrderErrorText',
+    );
+    expect(
+      fact({ autoWorkOrderStateCode: 'FAILED', autoWorkOrderErrorText: 'BOM 없음' }),
+    ).toMatchObject({ autoWorkOrderStateCode: 'FAILED', autoWorkOrderErrorText: 'BOM 없음' });
+    expect(fact({ autoWorkOrderStateCode: 'SOMETHING_NEW' })).not.toHaveProperty(
+      'autoWorkOrderStateCode',
+    );
+    expect(fact({})).not.toHaveProperty('autoWorkOrderStateCode');
+  });
 });
 
 describe('서버 생산계획 집계 보존', () => {

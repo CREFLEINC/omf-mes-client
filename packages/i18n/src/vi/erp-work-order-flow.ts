@@ -277,6 +277,11 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
     },
     pendingWorkOrders: (pending: number, total: number): string =>
       `${String(pending)} / ${String(total)}`,
+    autoRelease: {
+      running: 'Đang tự động phát hành',
+      failed: 'Tự động phát hành thất bại',
+      retryLater: 'Sẽ tự động thử lại sau 10 phút',
+    },
     openRow: (orderNo: string): string => `Mở màn hình xử lý ${orderNo}`,
     checkRow: (orderNo: string): string => `Chọn ${orderNo}`,
     checkAll: 'Chọn tất cả',

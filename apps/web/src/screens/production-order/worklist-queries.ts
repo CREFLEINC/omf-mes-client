@@ -1,9 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import { toProductionOrderFact } from './queries';
-import type { ProductionOrderListResponse } from './types';
+import type { ProductionOrderFact, ProductionOrderListResponse } from './types';
 import type { WorklistFilter } from './worklist-model';
 
 export type WorklistOrder = 'received' | 'newest' | 'oldest' | 'itemCodeAsc' | 'itemCodeDesc';
@@ -41,6 +42,22 @@ export const worklistKeys = {
   byNumber: (orderNo: string) => ['production-orders', 'by-number', orderNo] as const,
 };
 
+export const AUTO_RELEASE_POLL_MS = 3000;
+
+export const isAutoReleasing = (fact: Pick<ProductionOrderFact, 'autoWorkOrderStateCode'>) =>
+  fact.autoWorkOrderStateCode === 'RUNNING';
+
+export const useRecountWhenAutoReleaseEnds = (releasing: boolean) => {
+  const queryClient = useQueryClient();
+  const wasReleasing = useRef(releasing);
+  useEffect(() => {
+    if (wasReleasing.current && !releasing) {
+      void queryClient.invalidateQueries({ queryKey: [...worklistKeys.all, 'worklist-count'] });
+    }
+    wasReleasing.current = releasing;
+  }, [releasing, queryClient]);
+};
+
 const stateQuery = (state: WorklistFilter) => (state === 'ALL' ? {} : { worklistState: state });
 
 const plantQuery = (plant: string) => (plant === '' ? {} : { plantId: Number(plant) });
@@ -50,6 +67,8 @@ export const useWorklist = (filters: WorklistFilters, enabled = true) => {
   return useQuery({
     queryKey: worklistKeys.list(filters),
     enabled,
+    refetchInterval: (query) =>
+      query.state.data?.items.some(isAutoReleasing) === true ? AUTO_RELEASE_POLL_MS : false,
     queryFn: async (): Promise<ProductionOrderListResponse> => {
       const data = await runRequest(() =>
         client.GET('/planning/production-orders', {

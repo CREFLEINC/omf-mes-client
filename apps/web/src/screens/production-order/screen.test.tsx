@@ -540,6 +540,56 @@ describe('작업지시 목록 작업함', () => {
     expect(within(row).queryByText(/\d+ \/ \d+/)).toBeNull();
   });
 
+  it('자동 배포 중인 행은 상태 칩 대신 「자동 배포 중」을 보이고, 끝날 때까지 3초마다 목록을 다시 읽는다', async () => {
+    const running = {
+      ...order(751, 'SYN-PO-751', null, 0, 'BEFORE_PLAN'),
+      autoWorkOrderStateCode: 'RUNNING',
+    };
+    const orders: unknown[] = [running];
+    const { requests } = render({ orders }, '/production/production-orders?state=ALL');
+
+    const link = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-751') });
+    const row = () =>
+      screen.getByRole('link', { name: t.list.openRow('SYN-PO-751') }).closest('tr')!;
+    expect(within(link.closest('tr')!).getByText(t.list.autoRelease.running)).toBeVisible();
+    expect(within(row()).queryByText(t.status.BEFORE_PLAN)).toBeNull();
+    const firstReads = listQueries(requests, '50').length;
+
+    orders[0] = order(751, 'SYN-PO-751', { status: 'DONE', reasons: [] }, 1, 'RELEASED');
+    await waitFor(
+      () => expect(within(row()).getByText(t.status.RELEASED, { exact: true })).toBeVisible(),
+      { timeout: 4500 },
+    );
+    expect(listQueries(requests, '50').length).toBe(firstReads + 1);
+    expect(within(row()).queryByText(t.list.autoRelease.running)).toBeNull();
+
+    await new Promise((resolve) => setTimeout(resolve, 3500));
+    expect(listQueries(requests, '50').length).toBe(firstReads + 1);
+  }, 12000);
+
+  it('자동 배포 실패 행은 「자동 배포 실패」를 보이고, 마우스를 올리면 까닭과 다시 시도 안내를 보인다', async () => {
+    const failed = {
+      ...order(752, 'SYN-PO-752', null, 0, 'BEFORE_PLAN'),
+      autoWorkOrderStateCode: 'FAILED',
+      autoWorkOrderErrorText: '품목의 ERP 기본 BOM 이 없습니다.',
+    };
+    const user = userEvent.setup();
+    const { requests } = render({ orders: [failed] }, '/production/production-orders?state=ALL');
+
+    const link = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-752') });
+    const mark = within(link.closest('tr')!).getByRole('button', {
+      name: t.list.autoRelease.failed,
+    });
+    await user.hover(mark);
+    const bubble = await screen.findByRole('tooltip');
+    expect(bubble).toHaveTextContent('품목의 ERP 기본 BOM 이 없습니다.');
+    expect(bubble).toHaveTextContent(t.list.autoRelease.retryLater);
+
+    const reads = listQueries(requests, '50').length;
+    await new Promise((resolve) => setTimeout(resolve, 3500));
+    expect(listQueries(requests, '50').length).toBe(reads);
+  }, 10000);
+
   it('「배포 전 W/O」 열은 서버가 센 배포 전 수와 전체 수를 보인다', async () => {
     const counts = (base: object, pending: number, live: number) => ({
       ...base,

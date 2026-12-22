@@ -15,6 +15,8 @@ export interface PageMeta {
   total: number;
 }
 
+export type AutoWorkOrderStateCode = 'RUNNING' | 'FAILED';
+
 export interface UnconfirmPlansBlock {
   code: string;
   message: string;
@@ -51,6 +53,8 @@ export interface ProductionOrderFact {
   worklistReasons: WorklistReasonEntry[];
   releasePendingWorkOrderCount: number | null;
   liveWorkOrderCount: number | null;
+  autoWorkOrderStateCode?: AutoWorkOrderStateCode;
+  autoWorkOrderErrorText?: string;
 }
 
 export function displayErpOrderNo(order: {
