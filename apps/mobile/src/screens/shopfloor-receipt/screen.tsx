@@ -25,7 +25,7 @@ import { ScanZone } from '../../patterns/scan-zone';
 import { FitName } from '../../patterns/fit-name';
 import { useScanField, type ScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
-import { useTerminalWarehouseId } from '../../patterns/this-terminal';
+import { useTerminalWarehouseScope } from '../../patterns/this-terminal';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
@@ -103,7 +103,7 @@ export const ShopfloorReceiptScreen = () => {
   const resolved = (line: DraftLine): boolean => touched(line) && !isBlank(line);
 
   const [chosenIssueId, setChosenIssueId] = useState<number | null>(null);
-  const terminalWarehouseId = useTerminalWarehouseId();
+  const terminalWarehouseId = useTerminalWarehouseScope();
   const found = useScannedGoodsIssue(scanned, chosenIssueId);
   const lookup = found.data ?? null;
   const issue = lookup?.kind === 'issue' ? lookup.found : null;
@@ -422,7 +422,7 @@ export const ShopfloorReceiptScreen = () => {
         standby
       />
 
-      {scanned === null && typeof terminalWarehouseId === 'number' ? (
+      {scanned === null && terminalWarehouseId !== null && terminalWarehouseId !== undefined ? (
         <WaitingIssueList warehouseId={terminalWarehouseId} onOpen={open} />
       ) : null}
 
@@ -590,7 +590,12 @@ export const ShopfloorReceiptScreen = () => {
                           >
                             <span className="shopfloor-receipt__code">{itemCodeOf(line)}</span>
                             {lotTailOf(line) === null ? null : (
-                              <span data-full-lot={lotNoOf(line)} className="shopfloor-receipt__lot">{lotTailOf(line)}</span>
+                              <span
+                                data-full-lot={lotNoOf(line)}
+                                className="shopfloor-receipt__lot"
+                              >
+                                {lotTailOf(line)}
+                              </span>
                             )}
                             {label === undefined ? null : (
                               <FitName
@@ -762,7 +767,9 @@ const SelectedLine = ({
         <span data-full-lot={lotNo}>{lotNo}</span>
       </p>
       {splitFrom === null ? null : (
-        <p data-full-lot={splitFrom} className="shopfloor-receipt__split-from">{t.issue.splitFrom(splitFrom)}</p>
+        <p data-full-lot={splitFrom} className="shopfloor-receipt__split-from">
+          {t.issue.splitFrom(splitFrom)}
+        </p>
       )}
       <div className="shopfloor-receipt__stock-figures">
         <span className="shopfloor-receipt__issued">{t.lines.issued(`${unit} ${uom}`.trim())}</span>
@@ -830,7 +837,9 @@ const IssuePicker = ({
     <strong className="shopfloor-receipt__pick-title">
       {t.issue.pick.title(candidates.length)}
     </strong>
-    <p data-full-lot={lotNo} className="shopfloor-receipt__pick-lot">{lotNo}</p>
+    <p data-full-lot={lotNo} className="shopfloor-receipt__pick-lot">
+      {lotNo}
+    </p>
     <p className="shopfloor-receipt__note">{t.issue.pick.description}</p>
     {candidates.map((each, index) => (
       <CandidateCard

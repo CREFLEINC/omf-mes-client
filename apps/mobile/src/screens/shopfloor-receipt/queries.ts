@@ -226,19 +226,20 @@ export const WAITING_SIZE = 200;
 
 export const waitingIssueKeys = {
   all: ['shopfloor-receipt-waiting'] as const,
-  list: (warehouseId: number) => ['shopfloor-receipt-waiting', warehouseId] as const,
+  list: (scope: number | 'plant') => ['shopfloor-receipt-waiting', scope] as const,
 };
 
-export const useWaitingIssues = (warehouseId: number | null): UseQueryResult<GoodsIssue[]> => {
+/** `scope` — 단말 창고, 또는 `'plant'`(창고 미지정 단말: 서버가 단말 공장으로 거른다 · #2600). */
+export const useWaitingIssues = (scope: number | 'plant' | null): UseQueryResult<GoodsIssue[]> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: waitingIssueKeys.list(warehouseId ?? 0),
-    enabled: warehouseId !== null,
+    queryKey: waitingIssueKeys.list(scope ?? 0),
+    enabled: scope !== null,
     staleTime: 0,
     refetchOnMount: 'always',
     queryFn: async () => {
-      if (warehouseId === null) {
+      if (scope === null) {
         throw new Error('단말 창고를 알기 전에는 받을 출고를 조회하지 않습니다.');
       }
 
@@ -247,7 +248,7 @@ export const useWaitingIssues = (warehouseId: number | null): UseQueryResult<Goo
           params: {
             query: {
               awaitingShopfloorReceiptOnly: true,
-              destinationWarehouseId: warehouseId,
+              ...(scope === 'plant' ? {} : { destinationWarehouseId: scope }),
               sort: 'issuedAt,desc',
               size: WAITING_SIZE,
             },
