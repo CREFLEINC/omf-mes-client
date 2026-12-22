@@ -110,6 +110,14 @@ describe('WorkOrderProgressScreen', () => {
       expect(await screen.findByRole('navigation', { name: t.page.label })).toBeInTheDocument();
     });
 
+    it('저장한 배치가 없으면 위아래로 연다', async () => {
+      window.localStorage.removeItem(ORIENTATION_KEY);
+      renderScreen();
+      await screen.findByText(/SYN-WO-0007/);
+
+      expect(screen.getAllByRole('columnheader').map(headerText)).toContain(t.list.columns.process);
+    });
+
     describe('좁은 목록 — 좌우 배치 · 상세 열림(사용자 결정 2026-12-08 안 A)', () => {
       beforeEach(() => {
         window.localStorage.setItem(ORIENTATION_KEY, 'row');
@@ -120,7 +128,7 @@ describe('WorkOrderProgressScreen', () => {
         await screen.findByText(/SYN-WO-0007/);
         const headers = screen.getAllByRole('columnheader').map(headerText);
 
-        expect(headers).toContain(t.list.columns.itemName);
+        expect(headers).not.toContain(t.list.columns.itemName);
         expect(headers).toContain(t.list.columns.itemSpec);
         for (const name of [
           t.list.columns.process,

@@ -1,6 +1,7 @@
 import { type Column, type SortState, type SummaryCell, Table } from '@crefle/web-ui';
 import { type CSSProperties, type MouseEvent, type ReactNode, type Ref, useCallback } from 'react';
 
+import { useContentWidths } from '../column-content';
 import { useFitColumns } from '../column-fit';
 import { useColumnOrder } from '../column-grip-order';
 import { useColumnWidths } from '../column-resize';
@@ -137,10 +138,9 @@ export const ListTable = <T,>({
     withPick(columns, getRowId, pick),
   );
   const resized = useColumnWidths(storageKey, ordered, { freeGrow, fitContent });
-  const fit = useFitColumns(resized.columns, {
-    scrollX,
-    reserve: (check === undefined ? 0 : CHECK_COLUMN_WIDTH) + widthOf(lead?.column),
-  });
+  const reserve = (check === undefined ? 0 : CHECK_COLUMN_WIDTH) + widthOf(lead?.column);
+  const content = useContentWidths(resized.columns, resized.overrides, reserve);
+  const fit = useFitColumns(resized.columns, { scrollX, reserve, content });
   const fitRef = fit.ref;
   const setBox = useCallback(
     (element: HTMLDivElement | null) => {

@@ -414,7 +414,7 @@ export const TraceWorkspace = ({ direction, renderSummary, renderEnd }: TraceWor
     tracePathOf(direction === 'FORWARD' ? 'BACKWARD' : 'FORWARD'),
   );
   const split = usePaneSplit(`omf-mes:trace-tree:${direction}:split`);
-  const layout = useSplitOrientation(`omf-mes:trace-tree:${direction}:split-orientation`);
+  const layout = useSplitOrientation(`omf-mes:trace-tree:${direction}:split-orientation`, 'column');
   const { splitRef, aboveRef } = useFitToViewport();
 
   const reset = () => {

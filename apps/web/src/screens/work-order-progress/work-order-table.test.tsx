@@ -129,14 +129,14 @@ describe('WorkOrderTable', () => {
   });
 
   describe('모델명', () => {
-    it('품목명 바로 뒤에 ERP 규격을 보인다', () => {
+    it('품목코드 바로 뒤에 ERP 규격을 보이고 품목명은 두지 않는다', () => {
       const { region } = renderTable({
         itemSpec: (id) => (id === '5001' ? 'TA5610 EU,BLACK' : null),
       });
       const headers = within(region).getAllByRole('columnheader').map(headerText);
 
-      expect(headers[headers.indexOf(t.columns.itemCode) + 1]).toBe(t.columns.itemName);
-      expect(headers[headers.indexOf(t.columns.itemCode) + 2]).toBe(t.columns.itemSpec);
+      expect(headers).not.toContain(t.columns.itemName);
+      expect(headers[headers.indexOf(t.columns.itemCode) + 1]).toBe(t.columns.itemSpec);
       expect(within(region).getByText('TA5610 EU,BLACK')).toBeInTheDocument();
     });
 
@@ -301,7 +301,7 @@ describe('WorkOrderTable', () => {
   });
 
   describe('교대 · 정렬', () => {
-    it('교대는 계획일 바로 뒤 둘째 칸에 이름으로 가운데, 교대가 없으면 「—」 · 번호 머리는 「MES W/O 번호」', () => {
+    it('교대는 계획일 바로 뒤 둘째 칸에 이름으로 왼쪽, 교대가 없으면 「—」 · 번호 머리는 「MES W/O 번호」', () => {
       const { region } = renderTable({
         rows: [row(), row({ workOrderId: 7002, workOrderNo: 'SYN-WO-0008', shiftIdText: '36' })],
         shiftLabel: (id) => (id === '36' ? '주간' : id),
@@ -315,7 +315,7 @@ describe('WorkOrderTable', () => {
           headers.indexOf(t.columns.shift)
         ];
       expect(shiftCell(/SYN-WO-0008/)).toHaveTextContent('주간');
-      expect(shiftCell(/SYN-WO-0008/)).toHaveAttribute('data-align', 'center');
+      expect(shiftCell(/SYN-WO-0008/)).not.toHaveAttribute('data-align', 'center');
       expect(headers).toContain('MES W/O 번호');
       expect(shiftCell(/SYN-WO-0007/)).toHaveTextContent(t.blank);
     });

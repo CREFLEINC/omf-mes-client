@@ -223,7 +223,6 @@ export const WorkOrderCloseDailyResultsPane = ({
     {
       key: 'shift',
       header: t.fields.shift,
-      align: 'center',
       render: (row) =>
         row.kind === 'shift'
           ? row.shiftName

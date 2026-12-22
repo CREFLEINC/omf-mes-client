@@ -5,6 +5,21 @@
   overflow: auto;
 }
 
+.list-table::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.list-table::-webkit-scrollbar-track,
+.list-table::-webkit-scrollbar-corner {
+  background: var(--surface-container);
+}
+
+.list-table::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-full);
+  background: var(--outline);
+}
+
 .list-table > div {
   overflow: visible;
 }
@@ -12,15 +27,18 @@
 .list-table table {
   table-layout: fixed;
   width: 100%;
-  min-width: max(
-    var(--list-table-min, 0px) + var(--col-grow, 0px),
-    var(--col-fixed, 0px) + var(--list-table-flex, 0px),
-    var(--col-floor, 0px)
+  min-width: var(
+    --list-table-content,
+    max(
+      var(--list-table-min, 0px) + var(--col-grow, 0px),
+      var(--col-fixed, 0px) + var(--list-table-flex, 0px),
+      var(--col-floor, 0px)
+    )
   );
 }
 
 .list-table.fits-box table {
-  min-width: 0;
+  min-width: var(--list-table-content, 0);
 }
 
 .list-table thead th,

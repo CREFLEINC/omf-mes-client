@@ -92,7 +92,6 @@ export const WorkOrderTable = ({
       key: 'shift',
       header: t.columns.shift,
       width: '96px',
-      align: 'center',
       render: (row) => (row.shiftIdText == null ? t.blank : shiftLabel(row.shiftIdText)),
     },
     {
@@ -120,11 +119,6 @@ export const WorkOrderTable = ({
       header: t.columns.itemCode,
       width: '140px',
       render: (row) => splitCodeName(itemLabel(row.itemIdText), t.blank).code,
-    },
-    {
-      key: 'itemName',
-      header: t.columns.itemName,
-      render: (row) => <FitLine text={splitCodeName(itemLabel(row.itemIdText), t.blank).name} />,
     },
     {
       key: 'itemSpec',

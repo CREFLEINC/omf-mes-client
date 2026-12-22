@@ -102,7 +102,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
     'omf-mes:work-order-progress:timeline-split',
     TIMELINE_SPLIT_RATIO,
   );
-  const layout = useSplitOrientation('omf-mes:work-order-progress:split-orientation');
+  const layout = useSplitOrientation('omf-mes:work-order-progress:split-orientation', 'column');
 
   const today = now ?? new Date();
   const offsetMinutes = -today.getTimezoneOffset();

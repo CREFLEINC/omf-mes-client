@@ -252,9 +252,7 @@ export const WorkOrderTimeline = ({
                       </div>
                     </td>
                     <td data-align="center">{first.processText}</td>
-                    <td data-align="center">
-                      {run.isMerged ? <FitLine text={shiftText} /> : shiftText}
-                    </td>
+                    <td>{run.isMerged ? <FitLine text={shiftText} /> : shiftText}</td>
                     <td>
                       <StatusChip
                         label={statusLabel(lead.statusCode)}

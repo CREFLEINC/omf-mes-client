@@ -72,7 +72,6 @@ export interface WorklistRow {
   derived: WorklistDerived;
   uom: string;
   itemCode: string;
-  itemName: string;
   itemType: string;
 }
 
@@ -143,7 +142,6 @@ export const ProductionOrderScreen = ({
       derived: deriveWorklistState(fact),
       uom,
       itemCode: item?.itemCode ?? '',
-      itemName: item?.itemName ?? '',
       itemType: item === undefined ? '' : itemTypeNameOf(item.itemTypeCode),
     };
   };
@@ -236,12 +234,7 @@ export const ProductionOrderScreen = ({
       sortable: true,
       render: (row) => <FitLine className="erp-wo-item-code" text={row.itemCode} />,
     },
-    {
-      key: 'itemName',
-      header: t.list.columns.itemName,
-      render: (row) => <FitLine className="erp-wo-item-name" text={row.itemName} />,
-    },
-    itemSpecColumn((row) => ({ itemCode: row.itemCode })),
+    { ...itemSpecColumn<WorklistRow>((row) => ({ itemCode: row.itemCode })), width: undefined },
     {
       key: 'itemType',
       header: t.list.columns.itemType,
