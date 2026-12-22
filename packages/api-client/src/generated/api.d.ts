@@ -41237,6 +41237,8 @@ export interface paths {
               items: components['schemas']['IssuedLotRow'][];
               /** @description 아직 출고되지 않은 출고 요청 줄(사용자 결정 2026-12-17) — 이 W/O 의 출고 요청 중 대기(WAITING)·배포(REGISTERED)이고 닫히거나 취소되지 않은 요청에서, 출고 양이 요청 양보다 적은 줄. 요청 순 · 줄 순. 비어 있으면 []. POP 투입 화면은 이것이 비어 있지 않으면 「모든 자재 투입 완료」를 띄우지 않는다 */
               pendingIssues: components['schemas']['PendingIssueRow'][];
+              /** @description 품목별 W/O 소요(사용자 결정 2026-12-22 · POP 투입 「투입할 자재」) — BOM 구성 소요량 × W/O 지시 수량 ÷ BOM 기준수량을 재고 단위(품목 기본 단위)로 바꿔 품목으로 합친다. 재생재를 가진 W/O 는 신재 소요를 그 W/O 가 가진 신재:재생재 비율로 나눈다. BOM 순. 긴급·재작업 W/O 와 계획(BOM)이 없는 W/O 는 []. 실적·투입·출고와 상관없이 지시 수량만 따른다 */
+              requirements: components['schemas']['WorkOrderItemRequirement'][];
             };
           };
         };
@@ -74506,6 +74508,31 @@ export interface components {
        */
       occurredAt: string;
       remarks?: string;
+    };
+    /** @description 품목 하나의 W/O 소요(issued-lots 의 requirements) */
+    WorkOrderItemRequirement: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      itemId: number;
+      /** @example AD9001-00102 */
+      itemCode: string;
+      /** @example PIN PIPE */
+      itemName: string;
+      /**
+       * @description W/O 소요(재고 단위). BOM 단위에서 재고 단위로 바꿀 환산이 없으면 null
+       * @example 20
+       */
+      requiredQty: number | null;
+      /**
+       * Format: int64
+       * @description 재고 단위(품목 기본 단위)
+       * @example 3
+       */
+      uomId: number;
+      /** @example KG */
+      uomCode: string;
     };
     PendingIssueRow: {
       /**

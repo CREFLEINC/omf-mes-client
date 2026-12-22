@@ -336,6 +336,41 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(await within(tabs).findByText(steps.tabs.inputDone)).toBeInTheDocument();
   });
 
+  it('투입 탭은 출고된 LOT 을 다 넣어도 소요보다 적으면 완료를 보이지 않는다', async () => {
+    let inputQty = 15;
+    setup({
+      session: { ...SESSION, permissions: ['P-02-01', 'P-02-03', 'P-02-04'] },
+      route: '/pop/production-result?workOrderId=7801',
+      extra: [
+        {
+          match: (request) =>
+            new URL(request.url).pathname === '/production/work-orders/7801/issued-lots',
+          respond: () =>
+            jsonResponse({
+              items: [{ lotId: 1, itemId: 1, inputState: 'SCANNED', remainingQty: 15 }],
+              pendingIssues: [],
+              requirements: [{ itemId: 1, requiredQty: 20, uomId: 1 }],
+            }),
+        },
+        {
+          match: (request) => new URL(request.url).pathname === '/production/material-consumptions',
+          respond: () =>
+            jsonResponse({
+              items: [{ materialConsumptionId: 1, itemId: 1, inputQty, uomId: 1 }],
+              page: { page: 1, size: 200, total: 1 },
+            }),
+        },
+      ],
+    });
+
+    const tabs = await screen.findByRole('tablist', { name: steps.tabs.label });
+    expect(await within(tabs).findByText(steps.tabs.inputOpen(1))).toBeInTheDocument();
+
+    inputQty = 20;
+    await userEvent.click(screen.getByRole('button', { name: messages.popChrome.refresh }));
+    expect(await within(tabs).findByText(steps.tabs.inputDone)).toBeInTheDocument();
+  });
+
   it('작업지시를 고르기 전(작업지시 목록)에는 작업 줄과 작업 중 화면 버튼을 두지 않는다', async () => {
     setup({
       session: { ...SESSION, permissions: ['P-02-01', 'P-02-03', 'P-02-04', 'P-02-10'] },

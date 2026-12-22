@@ -15,6 +15,8 @@ export const materialInputScan = {
         ? `${String(items)}품목 투입 완료`
         : `${String(items)}품목 중 미완료 ${String(open)}`,
     given: '출고',
+    required: '소요',
+    issuedOnly: (qty: string): string => `출고 ${qty}`,
     used: '투입',
   },
   entered: {
