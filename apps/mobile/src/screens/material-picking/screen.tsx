@@ -52,6 +52,7 @@ import {
   canConfirmIssue,
   defaultIssueTypeOf,
   isOpenOrder,
+  autoFillOf,
   isOutOfSequence,
   isOfOrder,
   hasIssuedAllPicked,
@@ -335,6 +336,27 @@ export const MaterialPickingScreen = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- LOT 이 맞았을 때만 돈다
   }, [lotMatched, packageUnit?.qtyPerPackage, scanSeq]);
+
+  // 봉지 스캔마다 한 번 — min(봉지 재고, 남은 요청)을 채운다(#2594). 사람이 비운 칸은 다시 채우지 않는다.
+  const filledSeq = useRef(-1);
+  useEffect(() => {
+    if (
+      filledSeq.current === scanSeq ||
+      line === null ||
+      !lotMatched ||
+      lotStock.isFetching ||
+      stockNow === null ||
+      qty !== ''
+    ) {
+      return;
+    }
+    filledSeq.current = scanSeq;
+    const fill = autoFillOf(stockNow, remainingQtyOf(line, queued), packageUnit);
+    if (fill === null) return;
+    setEntryUnit(fill.entryUnit);
+    setQty(fill.qty);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 스캔 · 재고 도착 때만 돈다
+  }, [scanSeq, lotMatched, lotStock.isFetching, stockNow, line?.pickingLineId]);
   const screenTop = useRef<HTMLDivElement | null>(null);
   const lineList = useRef<HTMLDivElement | null>(null);
   const lineListRef = useCallback((box: HTMLDivElement | null) => {

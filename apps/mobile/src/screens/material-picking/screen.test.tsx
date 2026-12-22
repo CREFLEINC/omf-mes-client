@@ -132,6 +132,7 @@ interface Options {
   issueLines?: unknown[];
   lineLocationAlias?: string;
   requestLines?: { itemId: number; requestedQty: number }[];
+  stockByLot?: Record<number, number>;
 }
 
 const rest = (options: Options, serverPicked: Map<number, number>): StubRoute[] => [
@@ -152,7 +153,13 @@ const rest = (options: Options, serverPicked: Map<number, number>): StubRoute[] 
     match: (req) => new URL(req.url).pathname === '/inventory/balances',
     respond: (req) =>
       jsonResponse({
-        items: [{ lotId: Number(new URL(req.url).searchParams.get('lotId')), onHandQty: 10000 }],
+        items: [
+          {
+            lotId: Number(new URL(req.url).searchParams.get('lotId')),
+            onHandQty:
+              options.stockByLot?.[Number(new URL(req.url).searchParams.get('lotId'))] ?? 10000,
+          },
+        ],
         page,
       }),
   },
@@ -496,6 +503,14 @@ const mount = (options: Options = {}): Mounted => {
   };
 };
 
+/** 스캔하면 자동 값이 먼저 들어온다(#2594) — 그 값이 들어온 뒤 지우고 넣는다. */
+const typeQty = async (user: ReturnType<typeof userEvent.setup>, value: string) => {
+  const field = (await screen.findByLabelText(/출고 수량/)) as HTMLInputElement;
+  await waitFor(() => expect(field.value).not.toBe(''));
+  await user.clear(field);
+  await user.type(field, value);
+};
+
 const chooseOrder = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
   await screen.findByRole('button', { name: /ABC-123/ });
@@ -520,7 +535,7 @@ const pickLine = async (user: ReturnType<typeof userEvent.setup>, qty: string) =
   await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
   await user.keyboard('{Enter}');
   await screen.findByLabelText(/출고 수량/);
-  await user.type(await screen.findByLabelText(/출고 수량/), qty);
+  await typeQty(user, qty);
   await user.click(screen.getByRole('button', { name: '피킹 기록' }));
 };
 
@@ -895,7 +910,10 @@ describe('자재 출고·피킹 화면', () => {
     await user.keyboard('{Enter}');
     await screen.findByLabelText(/출고 수량/);
 
-    await user.click(await screen.findByLabelText(/출고 수량/));
+    const field = (await screen.findByLabelText(/출고 수량/)) as HTMLInputElement;
+    await waitFor(() => expect(field.value).toBe('200'));
+    await user.clear(field);
+    await user.click(field);
     await user.click(await screen.findByRole('button', { name: '5' }));
     await user.click(screen.getByRole('button', { name: '0' }));
 
@@ -1019,7 +1037,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
     await user.keyboard('{Enter}');
     await screen.findByLabelText(/출고 수량/);
-    await user.type(screen.getByLabelText(/출고 수량/), '30');
+    await typeQty(user, '30');
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
 
     sent.releasePick();
@@ -1062,7 +1080,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
     await user.keyboard('{Enter}');
     await screen.findByLabelText(/출고 수량/);
-    await user.type(screen.getByLabelText(/출고 수량/), '50');
+    await typeQty(user, '50');
 
     expect(screen.getByRole('button', { name: '피킹 기록' }).hasAttribute('disabled')).toBe(true);
 
@@ -1084,7 +1102,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
     await user.keyboard('{Enter}');
     await screen.findByLabelText(/출고 수량/);
-    await user.type(screen.getByLabelText(/출고 수량/), '50');
+    await typeQty(user, '50');
 
     sent.holdNextPick();
 
@@ -1513,7 +1531,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
     await user.keyboard('{Enter}');
     await screen.findByLabelText(/출고 수량/);
-    await user.type(screen.getByLabelText(/출고 수량/), '50');
+    await typeQty(user, '50');
 
     const button = screen.getByRole('button', { name: '피킹 기록' });
 
@@ -1549,7 +1567,7 @@ describe('자재 출고·피킹 화면', () => {
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
     await user.keyboard('{Enter}');
     await screen.findByLabelText(/출고 수량/);
-    await user.type(screen.getByLabelText(/출고 수량/), '50');
+    await typeQty(user, '50');
 
     held.failWrite = 'outbox';
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
@@ -1915,7 +1933,11 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     expect(await screen.findByText('1,000 EA (10봉지)')).toBeTruthy();
     expect(await screen.findByRole('button', { name: '낱개(EA)로 입력' })).toBeTruthy();
     expect(screen.getByText('봉지', { selector: '.pick-card__unit-name' })).toBeTruthy();
-    expect(screen.getByText('1 봉지 = 100 EA')).toBeTruthy();
+    // 스캔하면 남은 요청 4봉지가 자동으로 들어온다(#2594).
+    await waitFor(() =>
+      expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('4'),
+    );
+    expect(screen.getByText('= 400 EA (100 EA × 4)')).toBeTruthy();
     expect(screen.getByText('피킹 0 / 4 봉지')).toBeTruthy();
     expect(screen.getByText(/^요청 \d[\d,]* EA$/)).toBeTruthy();
     expect(screen.getByText('0/4')).toBeTruthy();
@@ -1925,6 +1947,9 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     const user = userEvent.setup();
     mountPackaged(scannedLot());
     await scanLot(user);
+    const field = screen.getByLabelText(/출고 수량/) as HTMLInputElement;
+    await waitFor(() => expect(field.value).toBe('4'));
+    await user.clear(field);
 
     await user.click(await screen.findByRole('button', { name: '수량 1 증가' }));
     await user.click(screen.getByRole('button', { name: '수량 1 증가' }));
@@ -1940,7 +1965,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await scanLot(user);
 
     await screen.findByRole('button', { name: '낱개(EA)로 입력' });
-    await user.type(await screen.findByLabelText(/출고 수량/), '3');
+    await typeQty(user, '3');
 
     expect(await screen.findByText('= 300 EA (100 EA × 3)')).toBeTruthy();
     expect(screen.getByText('피킹 후 재고 700 EA (7봉지)')).toBeTruthy();
@@ -1965,7 +1990,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await scanLot(user);
 
     await screen.findByRole('button', { name: '낱개(EA)로 입력' });
-    await user.type(await screen.findByLabelText(/출고 수량/), '3');
+    await typeQty(user, '3');
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
     await screen.findByText('피킹 3봉지 → 잔여 재고 700 EA (7봉지)');
 
@@ -1974,7 +1999,10 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await user.keyboard('{Enter}');
 
     expect(await screen.findByRole('button', { name: '낱개(EA)로 입력' })).toBeTruthy();
-    expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('');
+    // 다시 찍으면 남은 1봉지가 자동으로 들어온다(#2594).
+    await waitFor(() =>
+      expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('1'),
+    );
   });
 
   it('US6-2 EA 50 → 남는 재고 「650 EA (6봉지 + 50)」', async () => {
@@ -1984,7 +2012,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
 
     await user.click(await screen.findByRole('button', { name: '낱개(EA)로 입력' }));
     expect(screen.getByRole('button', { name: '봉지로 입력' })).toBeTruthy();
-    await user.type(await screen.findByLabelText(/출고 수량/), '50');
+    await user.type(screen.getByLabelText(/출고 수량/), '50');
 
     expect(await screen.findByText('피킹 후 재고 650 EA (6봉지 + 50)')).toBeTruthy();
   });
@@ -2004,8 +2032,9 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     mountPackaged(scannedLot(), 250);
     await scanLot(user);
 
-    await screen.findByRole('button', { name: '낱개(EA)로 입력' });
-    await user.type(await screen.findByLabelText(/출고 수량/), '3');
+    // 250 EA 는 봉지로 나누어떨어지지 않아 낱개로 채워진다 — 봉지로 바꿔 넣는다(#2594).
+    await user.click(await screen.findByRole('button', { name: '봉지로 입력' }));
+    await user.type(screen.getByLabelText(/출고 수량/), '3');
 
     expect(await screen.findByText('잔여 봉지 2까지 입력할 수 있습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled();
@@ -2017,7 +2046,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await scanLot(user);
 
     await screen.findByRole('button', { name: '낱개(EA)로 입력' });
-    await user.type(await screen.findByLabelText(/출고 수량/), '5');
+    await typeQty(user, '5');
 
     expect(await screen.findByText('요청 잔량 400 EA (4봉지)까지 입력할 수 있습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled();
@@ -2041,7 +2070,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await scanLot(user);
 
     await screen.findByRole('button', { name: '낱개(EA)로 입력' });
-    await user.type(await screen.findByLabelText(/출고 수량/), '3');
+    await typeQty(user, '3');
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
     await screen.findByText('피킹 3봉지 → 잔여 재고 700 EA (7봉지)');
 
@@ -2088,7 +2117,9 @@ describe('포커스가 스캔 칸에 없을 때의 스캔', () => {
   const scanFirst = async (user: ReturnType<typeof userEvent.setup>) => {
     await chooseOrder(user);
     await user.keyboard(`${LOT_A}{Enter}`);
-    const qty = await screen.findByLabelText(/출고 수량/);
+    const qty = (await screen.findByLabelText(/출고 수량/)) as HTMLInputElement;
+    await waitFor(() => expect(qty.value).toBe('200'));
+    await user.clear(qty);
     await user.click(qty);
     await user.click(pad().getByRole('button', { name: '5' }));
     expect(qty).toHaveValue('5');
@@ -2109,7 +2140,7 @@ describe('포커스가 스캔 칸에 없을 때의 스캔', () => {
     await waitFor(() => {
       expect(within(card).getByText('ABC-123')).toBeTruthy();
     });
-    expect(await screen.findByLabelText(/출고 수량/)).toHaveValue('');
+    await waitFor(async () => expect(await screen.findByLabelText(/출고 수량/)).toHaveValue('200'));
     expect(screen.queryByText(/이 라인의 LOT이 아닙니다/)).toBeNull();
   });
 
@@ -2148,7 +2179,7 @@ describe('포커스가 스캔 칸에 없을 때의 스캔', () => {
 
     const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
     expect(within(card).getByText('ABC-124')).toBeTruthy();
-    expect(await screen.findByLabelText(/출고 수량/)).toHaveValue('');
+    await waitFor(async () => expect(await screen.findByLabelText(/출고 수량/)).toHaveValue('200'));
   });
 });
 
@@ -2248,7 +2279,7 @@ describe('동일 품목 대체 LOT', () => {
   const scanB = async (user: ReturnType<typeof userEvent.setup>, qty: string) => {
     await user.type(screen.getByLabelText(/LOT 번호/), 'LOT-B');
     await user.keyboard('{Enter}');
-    await user.type(await screen.findByLabelText(/출고 수량/), qty);
+    await typeQty(user, qty);
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
   };
   it('A 4개 뒤 B 3개를 분할하고 후속 B 피킹과 출고는 새 라인 ID를 쓴다', async () => {
@@ -2334,5 +2365,42 @@ describe('동일 품목 대체 LOT', () => {
       1,
     );
     expect(sent.issues).toHaveLength(0);
+  });
+});
+
+describe('봉지 연속 스캔(#2594)', () => {
+  const bagB = { lotId: 5, lotNo: 'LOT-B', itemId: 31, uomId: 9, statusCode: 'NORMAL' };
+  const scanCode = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
+    await user.type(screen.getByLabelText(/LOT 번호/), code);
+    await user.keyboard('{Enter}');
+  };
+  const qtyField = () => screen.getByLabelText(/출고 수량/) as HTMLInputElement;
+
+  it('봉지를 찍으면 남은 요청과 봉지 재고 중 작은 값이 수량 칸에 들어간다', async () => {
+    const user = userEvent.setup();
+    mount({
+      lines: [line({ plannedQty: 30, lotNo: 'LOT-A' })],
+      scannedLots: [bagB],
+      stockByLot: { 5: 100 },
+    });
+    await chooseOrder(user);
+    await scanCode(user, 'LOT-B');
+    await screen.findByLabelText(/출고 수량/);
+    await waitFor(() => expect(qtyField().value).toBe('30'));
+  });
+
+  it('자동 값을 지운 뒤에는 다시 채우지 않는다', async () => {
+    const user = userEvent.setup();
+    mount({
+      lines: [line({ plannedQty: 30, lotNo: 'LOT-A' })],
+      scannedLots: [bagB],
+      stockByLot: { 5: 100 },
+    });
+    await chooseOrder(user);
+    await scanCode(user, 'LOT-B');
+    await waitFor(() => expect(qtyField().value).toBe('30'));
+    await user.clear(qtyField());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(qtyField().value).toBe('');
   });
 });
