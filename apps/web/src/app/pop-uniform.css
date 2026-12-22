@@ -976,6 +976,10 @@ textarea.pu-input {
   font-size: 15px;
 }
 
+.pu-item-top .name {
+  font-size: 18px;
+}
+
 .pu-item-top .chips {
   margin-left: auto;
   display: flex;
@@ -1357,6 +1361,10 @@ textarea.pu-input {
   border-collapse: separate;
   border-spacing: 0;
   font-size: 16px;
+}
+
+.pu-table.lg.is-auto {
+  table-layout: auto;
 }
 
 .pu-table.lg th {
@@ -2077,6 +2085,67 @@ textarea.pu-input {
 
 .pu-kbd-dock .pu-tkbd button:disabled {
   pointer-events: none;
+}
+
+.pu-dialog.wide:has(> .pu-dialog-body > .pop-select__list) {
+  width: 880px;
+}
+
+.pu-dialog-body:has(> .pop-select__list) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.pu-dialog-body:has(> .pop-select__list) > * {
+  flex: none;
+}
+
+.pu-dialog-body > .pu-scroll.pop-select__list {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.pu-picks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pu-pick {
+  min-height: 84px;
+  padding: 8px 12px;
+  border: 1px solid var(--pu-line-2);
+  border-radius: 12px;
+  background: var(--pu-field);
+  color: var(--pu-text);
+  font: inherit;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.pu-pick[aria-pressed='true'] {
+  border-color: var(--pu-info);
+  box-shadow: inset 0 0 0 2px var(--pu-info);
+  background: color-mix(in srgb, var(--pu-info) 7%, var(--pu-field));
+}
+
+.pu-pick:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.pop-select__list .pu-list.is-two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pop-select__list .pu-opt {
+  min-height: 60px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
 }
 
 .pu-dialog.has-keyboard:has(> .pu-dialog-body > .pu-list) {

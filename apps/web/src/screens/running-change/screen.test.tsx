@@ -460,7 +460,9 @@ describe('러닝체인지 화면 — 교체 대상 모집단', () => {
     expect(lots()[0]).toContain('09-03 10:30');
     expect(lots()[1]).toContain(OLD_LOT_NO);
 
-    await user.click(screen.getByRole('tab', { name: messages.popUniform.order.oldest }));
+    await user.click(
+      screen.getByRole('button', { name: new RegExp(messages.popUniform.order.newest) }),
+    );
 
     expect(lots()[0]).toContain(OLD_LOT_NO);
     expect(lots()[0]).toContain('09-02 09:12');

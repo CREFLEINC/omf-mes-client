@@ -2,7 +2,7 @@ import type { ApiError, components } from '@omf-mes/api-client';
 import { Chip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { PopSelect as Select } from '../../patterns/pop-select';
@@ -29,8 +29,8 @@ import {
   PuInput,
   PuKeypad,
   PuNote,
-  PuPager,
   PuScreen,
+  PuScrollList,
   PuSection,
   PuUnit,
   applyKeypadKey,
@@ -67,7 +67,6 @@ import {
   type QuantityDrafts,
   type QuantityKey,
 } from './result';
-import { useFitCardCount } from './fit-cards';
 import { useUomLookup } from './uom-lookup';
 import { PopTopPrinter, PopTopStatus } from '../../patterns/pop-top-status';
 import { PrinterChip } from '../pop-material-lot-label/printer-chip';
@@ -89,7 +88,7 @@ import {
   useIssueSourceLotLabel,
   type SourceLabelNote,
 } from './source-label';
-import { ListOrderFoot, listDateTimeText, type ListOrder } from '../../patterns/pop-list-order';
+import { ListOrderButton, listDateTimeText, type ListOrder } from '../../patterns/pop-list-order';
 import './uniform.css';
 
 type WorkOrder = components['schemas']['WorkOrder'];
@@ -118,40 +117,14 @@ export const ReworkResultRegisterScreen = () => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   const identity = usePopIdentity();
-  const [listPage, setListPage] = useState(1);
   const [folded, setFolded] = useState(false);
-  const listRef = useRef<HTMLDivElement>(null);
-  const [listTotals, setListTotals] = useState({ releasedTotal: 0, plannedTotal: 0 });
-  const pageSize = useFitCardCount(listRef, listTotals, { fallback: 4 });
   const [listOrder, setListOrder] = useState<ListOrder>('newest');
-  const { open: releasedOrders, planned: plannedOrders } = useReworkWorkOrders(
-    listPage,
-    pageSize,
-    listOrder,
-  );
-  const releasedItems = releasedOrders.data?.items ?? [];
-  const releasedTotal = releasedOrders.data?.page.total ?? 0;
+  const { open: releasedOrders, planned: plannedOrders } = useReworkWorkOrders(listOrder);
   const plannedAll = plannedOrders.data?.items ?? [];
-  const plannedStart = Math.max(0, (listPage - 1) * pageSize - releasedTotal);
-  const plannedRows =
-    releasedOrders.isSuccess && listPage * pageSize > releasedTotal
-      ? plannedAll.slice(plannedStart, plannedStart + Math.max(0, pageSize - releasedItems.length))
-      : [];
+  const plannedRows = releasedOrders.isSuccess && !releasedOrders.hasNextPage ? plannedAll : [];
   const plannedIds = new Set(plannedRows.map((row) => row.workOrderId));
-  const rows = [...releasedItems, ...plannedRows];
-  const listTotal = releasedTotal + plannedAll.length;
-  useEffect(() => {
-    setListTotals((prev) =>
-      prev.releasedTotal === releasedTotal && prev.plannedTotal === plannedAll.length
-        ? prev
-        : { releasedTotal, plannedTotal: plannedAll.length },
-    );
-  }, [releasedTotal, plannedAll.length]);
-  const listPages = Math.max(1, Math.ceil(listTotal / Math.max(1, pageSize)));
-  const isListLoaded = releasedOrders.isSuccess && plannedOrders.isSuccess;
-  useEffect(() => {
-    if (isListLoaded && listPage > listPages) setListPage(listPages);
-  }, [isListLoaded, listPage, listPages]);
+  const rows = [...(releasedOrders.data?.items ?? []), ...plannedRows];
+  const listTotal = (releasedOrders.data?.total ?? 0) + plannedAll.length;
   const defectCodeId = useId();
   const goodLotFieldId = useId();
   const [searchParams] = useSearchParams();
@@ -381,133 +354,155 @@ export const ReworkResultRegisterScreen = () => {
     <PuSection
       title={t.workOrders}
       fold={{ label: t.workOrders, folded, onChange: setFolded }}
-      split
+      bodyClassName="rwu-list-body"
+      meta={
+        listTotal > 1 ? (
+          <ListOrderButton
+            value={listOrder}
+            onChange={(next) => {
+              setSelectedId(null);
+              setListOrder(next);
+            }}
+          />
+        ) : undefined
+      }
     >
-      <div ref={listRef} className="pu-list pu-fit rwu-list">
-        {(releasedOrders.isError || plannedOrders.isError) && (
-          <PuNote tone="bad">
-            <b>{t.loadError}</b>{' '}
-            <span>{serverReasonOf(toApiError(releasedOrders.error ?? plannedOrders.error))}</span>
-          </PuNote>
-        )}
-        {releasedOrders.isSuccess && plannedOrders.isSuccess && listTotal === 0 && (
-          <PuEmpty icon="list" title={t.empty} />
-        )}
-        {rows.map((row) => {
-          const qty = t.qtyWithUom(String(row.orderQty), uom.labelOf(row.uomId) ?? '');
-
-          if (plannedIds.has(row.workOrderId)) {
-            return (
-              <div key={`p-${String(row.workOrderId)}`} className="pu-item rwu-item is-dim">
-                <div className="pu-item-top">
-                  <span className="no">{row.workOrderNo}</span>
-                  <span className="chips">
-                    <PuChip>{t.list.plannedChip}</PuChip>
-                  </span>
-                </div>
-                <div className="pu-item-sub rwu-sub">
-                  <span>{t.list.item}</span>
-                  <b>{row.itemCode ?? `#${String(row.itemId)}`}</b>
-                  <span>{t.list.qty}</span>
-                  <b>{qty}</b>
-                  {plannedStartOf(row)}
-                  <span>{t.list.status}</span>
-                  <span className="w">{t.notReleased}</span>
-                </div>
-              </div>
-            );
-          }
-
-          const isSelected = row.workOrderId === selectedId;
-          const current = Math.min(total, progress.remaining);
-          const over = verdict === 'exceeded';
-          const done = progress.completed + current;
-          const pct = Math.min(100, (done / Math.max(progress.target, 1)) * 100);
-
-          return (
-            <button
-              key={row.workOrderId}
-              type="button"
-              className={`pu-item rwu-item${isSelected ? ' is-selected' : ''}`}
-              aria-pressed={isSelected}
-              onClick={() =>
-                setSelectedId((current) => (current === row.workOrderId ? null : row.workOrderId))
-              }
-            >
-              <div className="pu-item-top">
-                <span className="no">{row.workOrderNo}</span>
-                <span className="chips">
-                  <PuChip tone="info">{t.list.reworkChip}</PuChip>
-                </span>
-              </div>
-              <div className="pu-item-sub rwu-sub">
-                <span>{t.list.item}</span>
-                <b>{row.itemCode ?? `#${String(row.itemId)}`}</b>
-                {isSelected && reworkDecision !== null ? (
-                  <>
-                    <span>{t.list.disposition}</span>
-                    <b>
-                      {t.qtyWithUom(
-                        String(reworkDecision.decisionQty),
-                        uom.labelOf(reworkDecision.uomId) ?? '',
-                      )}
-                    </b>
-                  </>
-                ) : (
-                  <>
-                    <span>{t.list.qty}</span>
-                    <b>{qty}</b>
-                  </>
-                )}
-                {plannedStartOf(row)}
-                {isSelected && sourceLot.data !== undefined && (
-                  <>
-                    <span>{t.list.sourceLot}</span>
-                    <b className="w">{sourceLot.data.lot.lotNo}</b>
-                  </>
-                )}
-                {isSelected && source.data !== undefined && (
-                  <>
-                    <span>{t.list.nonconformance}</span>
-                    <b className="w">{source.data.description}</b>
-                  </>
-                )}
-                {isSelected && dispositions.isSuccess && (
-                  <>
-                    <span>{t.list.progress}</span>
-                    <span className="w rwu-prog">
-                      <b>{t.progressValue(String(done), String(progress.target), uomLabel)}</b>
-                      <span className="pu-progress">
-                        <i className={over ? 'is-over' : undefined} style={{ width: `${pct}%` }} />
-                      </span>
-                    </span>
-                  </>
-                )}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-      <ListOrderFoot
-        order={listOrder}
-        onOrder={(next) => {
-          setSelectedId(null);
-          setListPage(1);
-          setListOrder(next);
-        }}
-        showOrder={listTotal > 0}
-      >
-        <PuPager
+      {(releasedOrders.isError || plannedOrders.isError) && (
+        <PuNote tone="bad">
+          <b>{t.loadError}</b>{' '}
+          <span>{serverReasonOf(toApiError(releasedOrders.error ?? plannedOrders.error))}</span>
+        </PuNote>
+      )}
+      {releasedOrders.isSuccess && plannedOrders.isSuccess && listTotal === 0 && (
+        <PuEmpty icon="list" title={t.empty} />
+      )}
+      {rows.length > 0 && (
+        <PuScrollList
+          key={listOrder}
+          label={t.workOrders}
           total={listTotal}
-          page={listPage}
-          pages={listPages}
-          label={t.pageNav}
-          onPage={(page) => {
-            setSelectedId(null);
-            setListPage(page);
+          revealKey={selectedId}
+          onNearEnd={() => {
+            if (releasedOrders.hasNextPage && !releasedOrders.isFetching)
+              void releasedOrders.fetchNextPage();
           }}
-        />
-      </ListOrderFoot>
+        >
+          <div className="pu-list">
+            {rows.map((row) => {
+              const qty = t.qtyWithUom(String(row.orderQty), uom.labelOf(row.uomId) ?? '');
+
+              if (plannedIds.has(row.workOrderId)) {
+                return (
+                  <div
+                    key={`p-${String(row.workOrderId)}`}
+                    data-scroll-row={row.workOrderId}
+                    className="pu-item rwu-item is-dim"
+                  >
+                    <div className="pu-item-top">
+                      <b className="name">
+                        {row.itemName ?? row.itemCode ?? `#${String(row.itemId)}`}
+                      </b>
+                      <span className="chips">
+                        <PuChip>{t.list.plannedChip}</PuChip>
+                      </span>
+                    </div>
+                    <div className="pu-item-sub rwu-sub">
+                      <span className="rwu-ids">
+                        <span>{row.itemCode ?? `#${String(row.itemId)}`}</span>
+                        <span>{row.workOrderNo}</span>
+                      </span>
+                      <span>{t.list.qty}</span>
+                      <b className="w">{qty}</b>
+                      {plannedStartOf(row)}
+                      <span>{t.list.status}</span>
+                      <span className="w">{t.notReleased}</span>
+                    </div>
+                  </div>
+                );
+              }
+
+              const isSelected = row.workOrderId === selectedId;
+              const current = Math.min(total, progress.remaining);
+              const over = verdict === 'exceeded';
+              const done = progress.completed + current;
+              const pct = Math.min(100, (done / Math.max(progress.target, 1)) * 100);
+
+              return (
+                <button
+                  key={row.workOrderId}
+                  type="button"
+                  data-scroll-row={row.workOrderId}
+                  className={`pu-item rwu-item${isSelected ? ' is-selected' : ''}`}
+                  aria-pressed={isSelected}
+                  onClick={() =>
+                    setSelectedId((current) =>
+                      current === row.workOrderId ? null : row.workOrderId,
+                    )
+                  }
+                >
+                  <div className="pu-item-top">
+                    <b className="name">
+                      {row.itemName ?? row.itemCode ?? `#${String(row.itemId)}`}
+                    </b>
+                    <span className="chips">
+                      <PuChip tone="info">{t.list.reworkChip}</PuChip>
+                    </span>
+                  </div>
+                  <div className="pu-item-sub rwu-sub">
+                    <span className="rwu-ids">
+                      <span>{row.itemCode ?? `#${String(row.itemId)}`}</span>
+                      <span>{row.workOrderNo}</span>
+                    </span>
+                    {isSelected && reworkDecision !== null ? (
+                      <>
+                        <span>{t.list.disposition}</span>
+                        <b className="w">
+                          {t.qtyWithUom(
+                            String(reworkDecision.decisionQty),
+                            uom.labelOf(reworkDecision.uomId) ?? '',
+                          )}
+                        </b>
+                      </>
+                    ) : (
+                      <>
+                        <span>{t.list.qty}</span>
+                        <b className="w">{qty}</b>
+                      </>
+                    )}
+                    {plannedStartOf(row)}
+                    {isSelected && sourceLot.data !== undefined && (
+                      <>
+                        <span>{t.list.sourceLot}</span>
+                        <b className="w">{sourceLot.data.lot.lotNo}</b>
+                      </>
+                    )}
+                    {isSelected && source.data !== undefined && (
+                      <>
+                        <span>{t.list.nonconformance}</span>
+                        <b className="w">{source.data.description}</b>
+                      </>
+                    )}
+                    {isSelected && dispositions.isSuccess && (
+                      <>
+                        <span>{t.list.progress}</span>
+                        <span className="w rwu-prog">
+                          <b>{t.progressValue(String(done), String(progress.target), uomLabel)}</b>
+                          <span className="pu-progress">
+                            <i
+                              className={over ? 'is-over' : undefined}
+                              style={{ width: `${pct}%` }}
+                            />
+                          </span>
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </PuScrollList>
+      )}
     </PuSection>
   );
 

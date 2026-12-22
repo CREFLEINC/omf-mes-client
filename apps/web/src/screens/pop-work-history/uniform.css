@@ -9,7 +9,7 @@
 }
 
 .pwh-list-body.pu-card-body {
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   align-content: stretch;
   gap: 10px;
   padding-bottom: 10px;
@@ -38,12 +38,8 @@
   padding: 14px 16px;
 }
 
-.pwh-list-area > .pwh-list-rows {
-  flex: 1 1 0;
-  min-height: 0;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
+.pwh-list-area > .pu-scroll {
+  flex: 0 1 auto;
 }
 
 .pwh-cell {
@@ -56,11 +52,12 @@
   gap: 4px;
 }
 
-.pwh-item .pu-item-top .no {
-  white-space: nowrap;
+.pwh-line > b.no {
+  flex: 0 1 auto;
 }
 
 .pwh-item-sub.pu-item-sub {
+  font-size: 14px;
   display: grid;
   gap: 2px;
 }
@@ -68,7 +65,8 @@
 .pwh-line {
   display: flex;
   align-items: center;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 0 6px;
   min-width: 0;
   white-space: nowrap;
   overflow: hidden;
@@ -88,13 +86,6 @@
 }
 
 .pwh-line:first-child > b:first-of-type {
-  flex: none;
-}
-
-.pwh-foot {
-  display: flex;
-  justify-content: flex-end;
-  min-height: 36px;
   flex: none;
 }
 
@@ -138,8 +129,9 @@
 
 .pwh-tabs > .pu-seg button {
   flex: none;
-  height: 38px;
+  height: 48px;
   padding: 0 18px;
+  font-size: 16px;
 }
 
 .pwh-picked {
@@ -156,11 +148,12 @@
 .pwh-body > .pwh-table {
   flex: 1 1 0;
   min-height: 0;
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
-.pwh-table > .pu-table-wrap {
-  max-height: 100%;
+.pwh-table > .pu-scroll {
+  flex: 0 1 auto;
 }
 
 .pwh-table > .pu-empty {
@@ -173,15 +166,15 @@
 
 .pwh-lotno {
   font-family: var(--pu-mono);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .pwh-table .pwh-box.pwh-box {
   display: inline-flex;
   min-width: 0;
   min-height: 0;
-  width: 24px;
-  height: 24px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border: 2px solid var(--pu-line);
   border-radius: 6px;

@@ -126,10 +126,11 @@ describe('ToolUsageScreen — 안내', () => {
     expect(screen.queryByText('누계는 저장 시 서버가 계산합니다.')).not.toBeInTheDocument();
   });
 
-  it('본문 맨 위에 작업지시 띠를 세우고, W/O 내부 id 는 적지 않는다', async () => {
+  it('위쪽 작업 줄과 겹치는 작업지시 띠를 두지 않고, W/O 내부 id 는 적지 않는다', async () => {
     renderScreen();
 
-    expect(await screen.findByRole('group', { name: t.band.title })).toBeInTheDocument();
+    expect(await screen.findByText(t.shot.sectionLabel)).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: t.band.title })).toBeNull();
     expect(screen.queryByText('W/O 1001')).toBeNull();
   });
 

@@ -66,11 +66,15 @@ describe('POP 공통 조작 문구 — 베트남어', () => {
     expect(
       screen.getByRole('searchbox', { name: viMessages.popChrome.selectDialog.searchLabel }),
     ).toBeInTheDocument();
+    expect(screen.getAllByRole('option')).toHaveLength(OPTIONS.length);
+
+    await user.click(
+      screen.getByRole('searchbox', { name: viMessages.popChrome.selectDialog.searchLabel }),
+    );
     expect(
-      screen.getByRole('button', { name: viMessages.popUniform.pager.next }),
+      screen.getByRole('button', { name: viMessages.popChrome.selectDialog.hideKeyboard }),
     ).toBeInTheDocument();
-    expect(screen.getByText(viMessages.popUniform.pager.total(7))).toBeInTheDocument();
-    expect(screen.queryByText(/다음|총 7건/u)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '글자판 닫기' })).not.toBeInTheDocument();
 
     await user.type(
       screen.getByRole('searchbox', { name: viMessages.popChrome.selectDialog.searchLabel }),

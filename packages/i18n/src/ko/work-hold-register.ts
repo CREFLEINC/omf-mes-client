@@ -49,7 +49,7 @@ export const workHoldRegister = {
       '연결이 끊겨 이전에 불러온 사유 목록을 표시하고 있습니다. 최신 목록이 아닐 수 있습니다.',
     remarksLabel: '비고',
     optional: '(선택)',
-    reasonPlaceholder: '중단 사유를 선택하세요',
+    reasonPlaceholder: '중단 사유를 선택해 주세요',
     reset: '입력 초기화',
     stopAction: '중단 등록',
     resumeAction: '재개',

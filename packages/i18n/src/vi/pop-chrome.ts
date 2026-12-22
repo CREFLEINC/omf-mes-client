@@ -318,6 +318,7 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     scanLabel: 'Quét hoặc tìm trong danh sách',
     scanPlaceholder: 'Quét hoặc tìm trong danh sách',
     clearSearch: 'Xóa',
+    hideKeyboard: 'Đóng bàn phím',
     empty: 'Không có mục nào để hiển thị.',
   },
   settingsScreen: {

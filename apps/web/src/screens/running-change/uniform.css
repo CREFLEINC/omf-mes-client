@@ -1,4 +1,5 @@
 .rc-screen {
+  --pu-key: 61px;
   height: 100%;
 }
 
@@ -25,12 +26,23 @@
 }
 
 .rc-row {
-  display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 8px;
+  gap: 2px 10px;
   align-items: center;
 }
 
+.rc-row > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rc-row .name {
+  font-size: 18px;
+}
+
+.rc-row .code,
 .rc-row .lot {
   grid-column: 1;
   color: var(--pu-text-2);
@@ -41,17 +53,16 @@
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
+  font-size: 18px;
   font-weight: 700;
-  white-space: nowrap;
 }
 
 .rc-row .at {
   grid-column: 2;
   grid-row: 2;
   justify-self: end;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--pu-text-3);
-  white-space: nowrap;
 }
 
 .rc-fig {

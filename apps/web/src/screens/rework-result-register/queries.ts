@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -27,21 +27,42 @@ export const useReworkDefectCodes = () => {
 
 export const PLANNED_STATUS_CODE = 'PLANNED';
 
-export const useReworkWorkOrders = (page = 1, size = 20, order: ListOrder = 'newest') => {
+const LIST_SIZE = 50;
+
+export const useReworkWorkOrders = (order: ListOrder = 'newest') => {
   const { client } = useApiClient();
   const sort =
     order === 'newest' ? ('plannedStartAt,desc' as const) : ('plannedStartAt,asc' as const);
-  const open = useQuery({
-    queryKey: [...reworkResultKeys.list, 'open', page, size, order],
+  const open = useInfiniteQuery({
+    queryKey: [...reworkResultKeys.list, 'open', order],
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
       runRequest(() =>
         client.GET('/production/work-orders', {
           params: {
-            query: { workOrderTypeCode: REWORK_WORK_ORDER_TYPE_CODE, open: true, sort, page, size },
+            query: {
+              workOrderTypeCode: REWORK_WORK_ORDER_TYPE_CODE,
+              open: true,
+              sort,
+              page: pageParam,
+              size: LIST_SIZE,
+            },
           },
         }),
       ),
+    getNextPageParam: (last, pages) =>
+      last.items.length > 0 && pages.length * LIST_SIZE < last.page.total
+        ? pages.length + 1
+        : undefined,
+    select: ({ pages }) => ({
+      items: [
+        ...new Map(
+          pages.flatMap((page) => page.items).map((row) => [row.workOrderId, row] as const),
+        ).values(),
+      ],
+      total: pages.at(-1)?.page.total ?? 0,
+    }),
   });
   const planned = useQuery({
     queryKey: [...reworkResultKeys.list, 'planned', order],

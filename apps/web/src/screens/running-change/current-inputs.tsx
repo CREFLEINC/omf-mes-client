@@ -1,19 +1,17 @@
 import { messages } from '@omf-mes/i18n';
-import { useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import {
   PuChip,
   PuCount,
   PuEmpty,
   PuNote,
-  PuPager,
+  PuScrollList,
   PuSection,
-  useClientPage,
-  useFitCount,
   type PuFold,
 } from '../../patterns/pop-uniform';
 import {
-  ListOrderFoot,
+  ListOrderButton,
   listDateTimeText,
   sortByTime,
   type ListOrder,
@@ -30,6 +28,8 @@ export interface CurrentInputsProps {
   hasWorkOrder: boolean;
   error: ReactNode;
   labels: ReferenceLabels;
+  selectedId: number | null;
+  onSelect: (materialConsumptionId: number) => void;
   fold: PuFold;
 }
 
@@ -39,15 +39,12 @@ export const CurrentInputs = ({
   hasWorkOrder,
   error,
   labels,
+  selectedId,
+  onSelect,
   fold,
 }: CurrentInputsProps) => {
-  const listRef = useRef<HTMLDivElement>(null);
-  const per = useFitCount(listRef, { fallback: 4 });
   const [order, setOrder] = useState<ListOrder>('newest');
-  const page = useClientPage(
-    sortByTime(rows, order, (row) => row.occurredAt),
-    per,
-  );
+  const sorted = sortByTime(rows, order, (row) => row.occurredAt);
   const hasError = error !== null && error !== undefined && error !== false;
   const showList = hasWorkOrder && !hasError && !isPending && rows.length > 0;
 
@@ -55,8 +52,14 @@ export const CurrentInputs = ({
     <PuSection
       title={t.panes.current}
       fold={fold}
-      meta={showList ? <PuCount>{rows.length}</PuCount> : undefined}
-      split={showList}
+      meta={
+        showList ? (
+          <>
+            {rows.length > 1 && <ListOrderButton value={order} onChange={setOrder} />}
+            <PuCount>{rows.length}</PuCount>
+          </>
+        ) : undefined
+      }
     >
       <div className="rc-cur">
         {!hasWorkOrder && (
@@ -68,45 +71,45 @@ export const CurrentInputs = ({
           <PuEmpty title={t.current.empty} />
         )}
         {showList && (
-          <div
-            ref={listRef}
-            className="pu-list pu-fit rc-list"
-            role="list"
-            aria-label={t.panes.current}
-          >
-            {page.items.map((row) => (
-              <div key={row.materialConsumptionId} className="pu-item rc-row" role="listitem">
-                <span className="no">{labels.describeItem(row.itemId)}</span>
-                <span className="lot pu-mono">{labels.describeLot(row.lotId)}</span>
-                {row.isFourMChange && <PuChip tone="warn">{t.current.fourMChangeMark}</PuChip>}
-                <span className="qty">
-                  {row.inputQty.toLocaleString('ko-KR')} {labels.describeUom(row.uomId)}
-                </span>
-                <span className="at" title={t.current.occurredAt}>
-                  {listDateTimeText(row.occurredAt) ?? ''}
-                </span>
-              </div>
-            ))}
-          </div>
+          <PuScrollList key={order} label={t.panes.current} revealKey={selectedId}>
+            <div className="pu-list" role="list" aria-label={t.panes.current}>
+              {sorted.map((row) => {
+                const isSelected = row.materialConsumptionId === selectedId;
+                return (
+                  <div key={row.materialConsumptionId} role="listitem">
+                    <button
+                      type="button"
+                      className={isSelected ? 'pu-item rc-row is-selected' : 'pu-item rc-row'}
+                      data-scroll-row={row.materialConsumptionId}
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        onSelect(row.materialConsumptionId);
+                      }}
+                    >
+                      <b className="name">
+                        {labels.describeItemName(row.itemId) || labels.describeItem(row.itemId)}
+                      </b>
+                      {labels.describeItemName(row.itemId) !== '' && (
+                        <span className="code">{labels.describeItem(row.itemId)}</span>
+                      )}
+                      <span className="lot">{labels.describeLot(row.lotId)}</span>
+                      {row.isFourMChange && (
+                        <PuChip tone="warn">{t.current.fourMChangeMark}</PuChip>
+                      )}
+                      <span className="qty">
+                        {row.inputQty.toLocaleString('ko-KR')} {labels.describeUom(row.uomId)}
+                      </span>
+                      <span className="at" title={t.current.occurredAt}>
+                        {listDateTimeText(row.occurredAt) ?? ''}
+                      </span>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </PuScrollList>
         )}
       </div>
-      {showList && (
-        <ListOrderFoot
-          order={order}
-          onOrder={(next) => {
-            setOrder(next);
-            page.setPage(1);
-          }}
-        >
-          <PuPager
-            label={t.panes.current}
-            total={rows.length}
-            page={page.page}
-            pages={page.pages}
-            onPage={page.setPage}
-          />
-        </ListOrderFoot>
-      )}
     </PuSection>
   );
 };

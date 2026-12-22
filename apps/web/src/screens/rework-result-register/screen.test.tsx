@@ -284,21 +284,27 @@ describe('ReworkResultRegisterScreen — 본문 통일 시안(#295)', () => {
     expect(screen.getByText(t.pickTitle)).toBeInTheDocument();
   });
 
-  it('배포 전 줄은 배포된 줄 다음 쪽에 이어 선다', async () => {
-    releasedTotal = 5;
+  it('배포 전 줄은 배포된 줄을 모두 불러온 뒤 맨 끝에 이어 보인다', async () => {
+    releasedTotal = 1;
     plannedRows = [
       { ...WORK_ORDER, workOrderId: 8802, workOrderNo: 'SYN-WO-R013', statusCode: 'PLANNED' },
     ];
-    const { user } = renderScreen();
+    renderScreen();
+
+    const planned = await screen.findByText('SYN-WO-R013');
+    const released = screen.getByText(WORK_ORDER.workOrderNo);
+    expect(released.compareDocumentPosition(planned)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('배포된 줄이 더 남아 있으면 배포 전 줄을 아직 섞지 않는다', async () => {
+    releasedTotal = 120;
+    plannedRows = [
+      { ...WORK_ORDER, workOrderId: 8802, workOrderNo: 'SYN-WO-R013', statusCode: 'PLANNED' },
+    ];
+    renderScreen();
 
     expect(await screen.findByText(WORK_ORDER.workOrderNo)).toBeInTheDocument();
     expect(screen.queryByText('SYN-WO-R013')).toBeNull();
-    expect(screen.getByText(messages.popUniform.pager.total(6))).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: messages.popUniform.pager.next }));
-
-    expect(await screen.findByText('SYN-WO-R099')).toBeInTheDocument();
-    expect(screen.getByText('SYN-WO-R013')).toBeInTheDocument();
   });
 
   it('사번을 모르면 맨 위 공용 띠로 말하고 저장이 잠긴다', async () => {

@@ -1,4 +1,5 @@
 .tu-screen {
+  --pu-key: 61px;
   height: 100%;
 }
 
@@ -43,13 +44,13 @@
 .tu-fig > div {
   border: 1px solid var(--pu-line-2);
   border-radius: var(--radius-md, 12px);
-  padding: 5px 8px;
+  padding: 10px 14px;
   background: var(--pu-field);
   min-width: 0;
 }
 
 .tu-fig dt {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--pu-text-3);
 }
 
@@ -57,7 +58,7 @@
   margin: 2px 0 0;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  font-size: 14px;
+  font-size: 20px;
   overflow-wrap: anywhere;
 }
 
@@ -120,4 +121,9 @@
   .tu-screen .tu-mid {
     gap: 6px;
   }
+}
+
+.tu-screen .pu-kv {
+  font-size: 17px;
+  gap: 12px 16px;
 }

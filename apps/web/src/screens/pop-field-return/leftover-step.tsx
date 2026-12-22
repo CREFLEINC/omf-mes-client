@@ -17,6 +17,7 @@ import {
   PuKeypad,
   PuNote,
   PuScreen,
+  PuScrollList,
   PuSection,
   applyKeypadKey,
   puPadInputProps,
@@ -421,157 +422,165 @@ export const LeftoverMaterialStep = ({
             ) : lotsAtOpen === null ? (
               <PuNote tone="bad">{fieldReturnErrorText(lotsQuery.error, t.loadFailed)}</PuNote>
             ) : (
-              <ul className="plm-lots" aria-label={t.lotsTitle}>
-                {rows.map((row) => {
-                  const isCurrent = current?.lot.lotId === row.lot.lotId;
-                  const left = leftQtyOf(row.lot);
-                  const tail = lotTailOf(row.lot.lotNo);
-                  const isTransfer = row.choice === 'transfer' && !row.spent;
-                  const isLotReturn = row.choice === 'lotReturn';
-                  const returnChoice: LeftoverChoice = isInProcessProductionLot(row.lot)
-                    ? 'lotReturn'
-                    : 'return';
-                  const typesQty = row.choice !== 'return' && !row.spent;
-                  const lotScraps = scraps.filter((record) => record.lotId === row.lot.lotId);
-                  return (
-                    <li key={row.lot.lotId} className={`plm-card${isCurrent ? ' is-current' : ''}`}>
-                      <div className="plm-name">
-                        <b>{row.lot.itemName}</b>
-                        <span className="plm-lot" title={row.lot.lotNo}>
-                          <span className="plm-lot-head">
-                            {row.lot.lotNo.slice(0, -tail.length)}
-                          </span>
-                          <span className="plm-lot-end">{tail}</span>
-                        </span>
-                      </div>
-                      <div className="plm-left">
-                        <span>{t.left}</span>
-                        <b>
-                          {qtyFormat.format(left)} <small>{row.lot.uomCode}</small>
-                        </b>
-                      </div>
-                      <div
-                        className="plm-choice"
-                        role="radiogroup"
-                        aria-label={t.actionLabel(row.lot.lotNo)}
+              <PuScrollList label={t.lotsTitle} revealKey={current?.lot.lotId ?? null}>
+                <ul className="plm-lots" aria-label={t.lotsTitle}>
+                  {rows.map((row) => {
+                    const isCurrent = current?.lot.lotId === row.lot.lotId;
+                    const left = leftQtyOf(row.lot);
+                    const tail = lotTailOf(row.lot.lotNo);
+                    const isTransfer = row.choice === 'transfer' && !row.spent;
+                    const isLotReturn = row.choice === 'lotReturn';
+                    const returnChoice: LeftoverChoice = isInProcessProductionLot(row.lot)
+                      ? 'lotReturn'
+                      : 'return';
+                    const typesQty = row.choice !== 'return' && !row.spent;
+                    const lotScraps = scraps.filter((record) => record.lotId === row.lot.lotId);
+                    return (
+                      <li
+                        key={row.lot.lotId}
+                        data-scroll-row={row.lot.lotId}
+                        className={`plm-card${isCurrent ? ' is-current' : ''}`}
                       >
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={isTransfer}
-                          className={isTransfer ? 'is-on' : undefined}
-                          disabled={busy || row.spent || !row.canTransfer}
-                          onClick={() => {
-                            setChoice(row.lot.lotId, 'transfer');
-                          }}
-                        >
-                          {t.actions.transfer}
-                          <small>
-                            {row.canTransfer ? t.actions.transferTo : whyNoTransfer(row.lot)}
-                          </small>
-                        </button>
-                        <button
-                          type="button"
-                          role="radio"
-                          aria-checked={!isTransfer && !row.spent}
-                          className={isTransfer || row.spent ? undefined : 'is-on'}
-                          disabled={busy || row.spent}
-                          onClick={() => {
-                            setChoice(row.lot.lotId, returnChoice);
-                          }}
-                        >
-                          {returnChoice === 'lotReturn'
-                            ? words().lotReturn.action
-                            : t.actions.return}
-                          <small>
-                            {returnChoice === 'lotReturn'
-                              ? words().lotReturn.toInProcess
-                              : t.actions.returnTo}
-                          </small>
-                        </button>
-                      </div>
-                      <div className="plm-qty">
-                        <span>
-                          {row.spent
-                            ? words().scrap.recorded
-                            : isLotReturn
-                              ? words().lotReturn.qtyLabel
-                              : isTransfer
-                                ? t.qty
-                                : t.returnQty}
-                        </span>
-                        {typesQty ? (
-                          <span className="plm-cell">
-                            <PuInput
-                              value={row.qtyText}
-                              aria-label={
-                                isLotReturn
-                                  ? words().lotReturn.qtyOf(row.lot.itemName)
-                                  : t.qtyOf(row.lot.itemName)
-                              }
-                              numeric
-                              target={isCurrent}
-                              need={row.qtyText === ''}
-                              {...puPadInputProps({
-                                onKey: (key) => {
-                                  pressLotQtyKey(row.lot.lotId, row.qtyText, key);
-                                },
-                                onClearAll: () => {
-                                  clearLotQty(row.lot.lotId);
-                                },
-                              })}
-                              disabled={busy}
-                              onFocus={() => {
-                                setSelected(row.lot.lotId);
-                              }}
-                              onClick={() => {
-                                setSelected(row.lot.lotId);
-                              }}
-                            />
-                            <span className="pu-unit">{row.lot.uomCode}</span>
+                        <div className="plm-name">
+                          <b>{row.lot.itemName}</b>
+                          <span className="plm-lot" title={row.lot.lotNo}>
+                            <span className="plm-lot-head">
+                              {row.lot.lotNo.slice(0, -tail.length)}
+                            </span>
+                            <span className="plm-lot-end">{tail}</span>
                           </span>
-                        ) : (
-                          <span className="plm-whole">{row.spent ? t.noneLeft : t.wholeLot}</span>
-                        )}
-                      </div>
-                      {returnChoice === 'lotReturn' ? (
-                        <span aria-hidden="true" />
-                      ) : (
-                        <button
-                          type="button"
-                          className="plm-scrap-open"
-                          aria-label={words().scrap.openOf(row.lot.lotNo)}
-                          disabled={busy || row.spent || workerNo === null || !isOnline}
-                          onClick={() => {
-                            setScrapLotId(row.lot.lotId);
-                            setError(null);
-                          }}
+                        </div>
+                        <div className="plm-left">
+                          <span>{t.left}</span>
+                          <b>
+                            {qtyFormat.format(left)} <small>{row.lot.uomCode}</small>
+                          </b>
+                        </div>
+                        <div
+                          className="plm-choice"
+                          role="radiogroup"
+                          aria-label={t.actionLabel(row.lot.lotNo)}
                         >
-                          {words().scrap.open}
-                        </button>
-                      )}
-                      {lotScraps.map((record) => (
-                        <div key={record.adjustmentId} className="plm-scrapped">
-                          <span className="plm-scrapped-tag">{words().scrap.recorded}</span>
-                          <b>{withUnit(record.qty, row.lot.uomCode)}</b>
-                          <span>{reasonNameOf(record, scrapReasons.data)}</span>
-                          <PuButton
-                            size="sm"
-                            className="plm-scrapped-undo"
-                            aria-label={words().scrap.undoOf(row.lot.lotNo)}
-                            disabled={busy || undoScrap.isPending || workerNo === null || !isOnline}
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={isTransfer}
+                            className={isTransfer ? 'is-on' : undefined}
+                            disabled={busy || row.spent || !row.canTransfer}
                             onClick={() => {
-                              void cancelScrap(record, row.lot.lotNo);
+                              setChoice(row.lot.lotId, 'transfer');
                             }}
                           >
-                            {words().scrap.undo}
-                          </PuButton>
+                            {t.actions.transfer}
+                            <small>
+                              {row.canTransfer ? t.actions.transferTo : whyNoTransfer(row.lot)}
+                            </small>
+                          </button>
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={!isTransfer && !row.spent}
+                            className={isTransfer || row.spent ? undefined : 'is-on'}
+                            disabled={busy || row.spent}
+                            onClick={() => {
+                              setChoice(row.lot.lotId, returnChoice);
+                            }}
+                          >
+                            {returnChoice === 'lotReturn'
+                              ? words().lotReturn.action
+                              : t.actions.return}
+                            <small>
+                              {returnChoice === 'lotReturn'
+                                ? words().lotReturn.toInProcess
+                                : t.actions.returnTo}
+                            </small>
+                          </button>
                         </div>
-                      ))}
-                    </li>
-                  );
-                })}
-              </ul>
+                        <div className="plm-qty">
+                          <span>
+                            {row.spent
+                              ? words().scrap.recorded
+                              : isLotReturn
+                                ? words().lotReturn.qtyLabel
+                                : isTransfer
+                                  ? t.qty
+                                  : t.returnQty}
+                          </span>
+                          {typesQty ? (
+                            <span className="plm-cell">
+                              <PuInput
+                                value={row.qtyText}
+                                aria-label={
+                                  isLotReturn
+                                    ? words().lotReturn.qtyOf(row.lot.itemName)
+                                    : t.qtyOf(row.lot.itemName)
+                                }
+                                numeric
+                                target={isCurrent}
+                                need={row.qtyText === ''}
+                                {...puPadInputProps({
+                                  onKey: (key) => {
+                                    pressLotQtyKey(row.lot.lotId, row.qtyText, key);
+                                  },
+                                  onClearAll: () => {
+                                    clearLotQty(row.lot.lotId);
+                                  },
+                                })}
+                                disabled={busy}
+                                onFocus={() => {
+                                  setSelected(row.lot.lotId);
+                                }}
+                                onClick={() => {
+                                  setSelected(row.lot.lotId);
+                                }}
+                              />
+                              <span className="pu-unit">{row.lot.uomCode}</span>
+                            </span>
+                          ) : (
+                            <span className="plm-whole">{row.spent ? t.noneLeft : t.wholeLot}</span>
+                          )}
+                        </div>
+                        {returnChoice === 'lotReturn' ? (
+                          <span aria-hidden="true" />
+                        ) : (
+                          <button
+                            type="button"
+                            className="plm-scrap-open"
+                            aria-label={words().scrap.openOf(row.lot.lotNo)}
+                            disabled={busy || row.spent || workerNo === null || !isOnline}
+                            onClick={() => {
+                              setScrapLotId(row.lot.lotId);
+                              setError(null);
+                            }}
+                          >
+                            {words().scrap.open}
+                          </button>
+                        )}
+                        {lotScraps.map((record) => (
+                          <div key={record.adjustmentId} className="plm-scrapped">
+                            <span className="plm-scrapped-tag">{words().scrap.recorded}</span>
+                            <b>{withUnit(record.qty, row.lot.uomCode)}</b>
+                            <span>{reasonNameOf(record, scrapReasons.data)}</span>
+                            <PuButton
+                              size="sm"
+                              className="plm-scrapped-undo"
+                              aria-label={words().scrap.undoOf(row.lot.lotNo)}
+                              disabled={
+                                busy || undoScrap.isPending || workerNo === null || !isOnline
+                              }
+                              onClick={() => {
+                                void cancelScrap(record, row.lot.lotNo);
+                              }}
+                            >
+                              {words().scrap.undo}
+                            </PuButton>
+                          </div>
+                        ))}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </PuScrollList>
             )}
           </section>
           <PuSection
@@ -633,23 +642,29 @@ export const LeftoverMaterialStep = ({
             setPickerOpen(false);
           }}
         >
-          <ul className="pu-list pfr-list" aria-label={t.pickTarget}>
-            {union.map((item) => (
-              <li key={item.workOrderId}>
-                <TargetRow
-                  item={item}
-                  uomCode={uomCode}
-                  selected={item.workOrderId === target?.workOrderId}
-                  disabled={false}
-                  onPick={() => {
-                    setPickedTarget(item.workOrderId);
-                    setPickerOpen(false);
-                    setError(null);
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
+          <PuScrollList
+            label={t.pickTarget}
+            className="pfr-pick"
+            revealKey={target?.workOrderId ?? null}
+          >
+            <ul className="pu-list pfr-list" aria-label={t.pickTarget}>
+              {union.map((item) => (
+                <li key={item.workOrderId} data-scroll-row={item.workOrderId}>
+                  <TargetRow
+                    item={item}
+                    uomCode={uomCode}
+                    selected={item.workOrderId === target?.workOrderId}
+                    disabled={false}
+                    onPick={() => {
+                      setPickedTarget(item.workOrderId);
+                      setPickerOpen(false);
+                      setError(null);
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          </PuScrollList>
         </PuDialog>
       )}
     </>

@@ -310,6 +310,7 @@ export const popChrome = {
     scanLabel: '스캔 또는 목록 검색',
     scanPlaceholder: '스캔하거나 목록에서 검색',
     clearSearch: '검색어 지우기',
+    hideKeyboard: '글자판 닫기',
     empty: '표시할 항목이 없습니다.',
   },
   settingsScreen: {

@@ -7,9 +7,6 @@ export const runningChange = {
   },
 
   band: {
-    title: '작업지시 (W/O)',
-    process: '공정',
-    item: '품목',
     currentLot: '현재 생산 LOT 번호',
     progress: '양품 수량',
     progressValue: (goodQty: number, targetQty: number) => `${goodQty}/${targetQty}`,
