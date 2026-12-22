@@ -13,6 +13,7 @@ export const PuSearchBox = ({
   onChange,
   label,
   heading,
+  placeholder,
   disabled = false,
   className,
 }: {
@@ -20,6 +21,7 @@ export const PuSearchBox = ({
   onChange: (value: string) => void;
   label: string;
   heading?: string;
+  placeholder?: string;
   disabled?: boolean;
   className?: string;
 }) => {
@@ -42,6 +44,7 @@ export const PuSearchBox = ({
           readOnly
           value={value}
           aria-label={label}
+          placeholder={placeholder}
           aria-haspopup="dialog"
           disabled={disabled}
           autoComplete="off"

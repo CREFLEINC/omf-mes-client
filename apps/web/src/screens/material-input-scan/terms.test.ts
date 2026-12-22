@@ -17,23 +17,14 @@ const allTexts = (node: unknown): string[] => {
 
 describe('자재 투입 문구와 화면 용어집', () => {
   it('정한 용어를 쓴다', () => {
-    expect(t.pairs.progressLabel).toBe('투입 수량');
-    expect(t.pairs.progress('30', '100', 'KG')).toBe('30 / 100 KG');
     expect(t.scanned.overMark('5 KG')).toBe('과투입 5 KG');
-    expect(t.scanned.pendingMark).toBe('투입 중');
-    expect(t.scanned.completeMark).toBe('투입 완료');
-    expect(t.scanned.pendingState).toBe('미전송');
-    expect(t.scanned.sentState).toBe('전송 완료');
+    expect(t.entered.pending).toBe('등록 전');
+    expect(t.entered.sent).toBe('등록 완료');
     expect(t.scanned.keypadSubmit).toBe('투입 등록');
+    expect(t.scanned.submitQty('25 KG')).toBe('25 KG 투입 등록');
     expect(t.scanned.undo).toBe('취소');
     expect(t.scanned.extraInput).toBe('추가 투입');
-    expect(t.scanned.remove).toBe('스캔 취소');
-    expect(t.scanned.recordsTitle).toBe('투입 내역');
-    expect(t.scanned.summaryWaiting(3)).toBe('투입 대기 3건');
-    expect(t.scanned.summaryDone(2)).toBe('투입 완료 2건');
-    expect(t.remaining.sending('착색 안료', '1 KG')).toBe(
-      '착색 안료 1 KG 투입을 다음 스캔 때 전송합니다',
-    );
+    expect(t.needs.summary(2, 1)).toBe('2품목 중 미완료 1');
   });
 
   it('US2-1 공정 반제품 문구는 승인 시안 2판 그대로다', () => {

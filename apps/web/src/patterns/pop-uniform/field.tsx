@@ -100,6 +100,27 @@ export const PuUnit = ({ children }: { children: ReactNode }) => (
   <span className="pu-unit">{children}</span>
 );
 
+export const PuBigQty = ({
+  unit,
+  size = 'pad',
+  className,
+  ...input
+}: Omit<PuInputProps, 'size'> & { unit: string; size?: 'pad' | 'main' | 'row' }) => (
+  <span
+    className={puCx(
+      'pu-big-qty',
+      size,
+      input.target === true && input.disabled !== true && 'is-target',
+      input.need === true && input.disabled !== true && 'is-need',
+      input.disabled === true && 'is-off',
+      className,
+    )}
+  >
+    <PuInput numeric {...input} />
+    {unit !== '' && <span className="unit">{unit}</span>}
+  </span>
+);
+
 export const PuScanClear = ({ onClear, label }: { onClear: () => void; label?: string }) => (
   <button
     type="button"

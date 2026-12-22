@@ -26,6 +26,7 @@ import {
   groupDefectCodes,
   type DefectRowDraft,
 } from './defect-draft';
+import { DefectTypeSelect } from './defect-type-select';
 import type { FlowGateVerdict } from './flow-gating';
 import { useDocumentIssue } from './flow-mutations';
 import { useLabelPrintRunner, type PrintTarget } from './flow-print';
@@ -318,12 +319,6 @@ const EditStep = ({
     [defectCodes.data],
   );
   const defectFallback = defectCodes.data?.fallback ?? null;
-  const defectOptions = defectMajors.flatMap((major) =>
-    major.minors.map((code) => ({
-      value: String(code.defectCodeId),
-      label: `${major.name} › ${masterName(code, code.defectName)}`,
-    })),
-  );
   const [draft, setDraft] = useState<CorrectionDraft>(() => createCorrectionDraft(result));
   const [errors, setErrors] = useState<CorrectionDraftErrors>({});
   const [active, setActive] = useState<ActiveField>({ kind: 'good' });
@@ -610,17 +605,15 @@ const EditStep = ({
               const check = defectChecks.get(row.key);
               return (
                 <li key={row.key} className="pr-drow" aria-label={rowName(row)}>
-                  <PopSelect
-                    aria-label={t.defects.type}
-                    value={row.defectCodeId === null ? null : String(row.defectCodeId)}
+                  <DefectTypeSelect
+                    label={t.defects.type}
+                    majors={defectMajors}
+                    value={row.defectCodeId}
                     placeholder={t.defects.choose}
-                    options={defectOptions}
                     invalid={row.defectCodeId === null || check?.duplicate === true}
                     disabled={write.isSaving}
-                    onClick={() => setActive({ kind: 'defect', key: row.key })}
-                    onChange={(value) => {
-                      if (value !== null) updateDefect(row.key, { defectCodeId: Number(value) });
-                    }}
+                    onOpen={() => setActive({ kind: 'defect', key: row.key })}
+                    onChange={(defectCodeId) => updateDefect(row.key, { defectCodeId })}
                   />
                   <div className="pu-row">
                     <PuInput

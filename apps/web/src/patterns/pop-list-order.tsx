@@ -2,7 +2,7 @@ import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
 import { toPlantDateTimeParts } from './plant-time';
-import { PuSeg } from './pop-uniform';
+import { PuButton, PuSeg } from './pop-uniform';
 import './pop-list-order.css';
 
 export type ListOrder = 'newest' | 'oldest';
@@ -51,6 +51,23 @@ export const ListOrderSeg = ({
     options={(['newest', 'oldest'] as const).map((each) => ({ value: each, label: t[each] }))}
     onChange={onChange}
   />
+);
+
+export const ListOrderButton = ({
+  value,
+  onChange,
+}: {
+  value: ListOrder;
+  onChange: (next: ListOrder) => void;
+}) => (
+  <PuButton
+    aria-label={`${t.label} ${t[value]}`}
+    onClick={() => {
+      onChange(value === 'newest' ? 'oldest' : 'newest');
+    }}
+  >
+    {t[value]}
+  </PuButton>
 );
 
 export const ListOrderFoot = ({

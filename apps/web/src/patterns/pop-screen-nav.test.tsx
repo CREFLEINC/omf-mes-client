@@ -16,6 +16,7 @@ type TerminalWorkCounts = components['schemas']['TerminalWorkCounts'];
 const nav = messages.popChrome.nav;
 const remaining = messages.popChrome.remaining;
 const header = messages.popChrome.header;
+const steps = messages.popChrome.workSteps;
 const settingsText = messages.popChrome.settingsScreen;
 
 const SESSION = {
@@ -74,7 +75,15 @@ const setup = (
         },
         {
           match: (request) => new URL(request.url).pathname === '/production/work-orders/7801',
-          respond: () => jsonResponse({ workOrderId: 7801, workOrderNo: 'WO-SYN-7801' }),
+          respond: () =>
+            jsonResponse({
+              workOrderId: 7801,
+              workOrderNo: 'WO-SYN-7801',
+              itemCode: 'SYN-CASE',
+              itemName: '합성 케이스',
+              processName: '합성 사출',
+              workOrderTypeCode: 'EMERGENCY',
+            }),
         },
         {
           match: (request) => new URL(request.url).pathname === '/production/work-orders/7803',
@@ -100,6 +109,8 @@ const setup = (
   );
   return { counted };
 };
+
+const workBar = () => screen.findByRole('region', { name: steps.label });
 
 const groupsNav = () => screen.getByRole('navigation', { name: nav.groupsLabel });
 
@@ -138,7 +149,7 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(onLogin).toHaveBeenCalledOnce();
   });
 
-  it('갈 수 있는 화면이 있는 묶음만 서고, 단계 화면에서는 작업 지시 목록 탭과 단계 줄이 지금 자리를 표시한다', async () => {
+  it('갈 수 있는 화면이 있는 묶음만 서고, 작업지시를 고르기 전에는 작업지시 목록 탭이 지금 자리를 표시한다', async () => {
     setup();
 
     const tabs = await screen.findByRole('navigation', { name: nav.screensLabel('생산') });
@@ -156,11 +167,7 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
       'aria-current',
       'page',
     );
-    const steps = screen.getByRole('list', { name: messages.popChrome.workSteps.label });
-    expect(within(steps).getByRole('button', { name: /자재 투입/u })).toHaveAttribute(
-      'aria-current',
-      'step',
-    );
+    expect(screen.queryByRole('region', { name: steps.label })).toBeNull();
     expect(groupButton('생산')).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -194,7 +201,7 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
       session: { ...SESSION, permissions: [...SESSION.permissions, 'P-02-04'] },
       route: '/pop/production-result?workOrderId=7801',
     });
-    await screen.findByRole('navigation', { name: nav.screensLabel('생산') });
+    await workBar();
 
     await user.click(groupButton('출하'));
     expect(screen.getByText('지금: /pop/shipment-complete')).toBeInTheDocument();
@@ -209,9 +216,7 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
       session: { ...SESSION, permissions: [...SESSION.permissions, 'P-02-04'] },
       route: '/pop/production-result?workOrderId=7801',
     });
-    const tabs = await screen.findByRole('navigation', { name: nav.screensLabel('생산') });
-
-    await user.click(within(tabs).getByRole('button', { name: /^작업지시 목록/u }));
+    await user.click(within(await workBar()).getByRole('button', { name: steps.toList }));
     expect(screen.getByText('지금: /pop/work-start')).toBeInTheDocument();
     await user.click(groupButton('출하'));
     await user.click(groupButton('생산'));
@@ -240,35 +245,47 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(screen.getByText('지금: /pop/home')).toBeInTheDocument();
   });
 
-  it('단계 줄은 고른 W/O 를 다음 단계로 실어 주며(번호는 박스에 보이는 자재 투입·생산 작업에선 숨긴다), 작업지시를 받지 않는 탭에는 싣지 않는다', async () => {
+  it('작업 화면에서는 화면 탭 대신 작업 줄이 서고, 탭은 고른 W/O 를 실어 간다', async () => {
     const user = userEvent.setup();
     setup({
       session: { ...SESSION, permissions: ['P-02-01', 'P-02-03', 'P-02-04'] },
       route: '/pop/material-input?workOrderId=7801',
     });
 
-    const steps = await screen.findByRole('list', { name: messages.popChrome.workSteps.label });
-    expect(screen.queryByText('WO-SYN-7801')).toBeNull();
-    const tabs = within(steps).getByRole('tablist', {
-      name: messages.popChrome.workSteps.tabs.label,
+    const bar = await workBar();
+    expect(await within(bar).findByText('합성 케이스')).toBeInTheDocument();
+    ['SYN-CASE', 'WO-SYN-7801', '합성 사출', header.emergency].forEach((text) => {
+      expect(within(bar).getByText(text)).toBeInTheDocument();
     });
+    expect(screen.queryByRole('navigation', { name: nav.screensLabel('생산') })).toBeNull();
+
+    const tabs = within(bar).getByRole('tablist', { name: steps.tabs.label });
+    expect(
+      within(tabs)
+        .getAllByRole('tab')
+        .map((tab) => tab.textContent),
+    ).toEqual([
+      expect.stringMatching(/^투입/u),
+      expect.stringMatching(/^실적/u),
+      expect.stringMatching(/^퍼지/u),
+    ]);
     expect(within(tabs).getByRole('tab', { name: /^투입/u })).toHaveAttribute(
       'aria-selected',
       'true',
     );
     await user.click(within(tabs).getByRole('tab', { name: /^실적/u }));
     expect(screen.getByText('지금: /pop/production-result?workOrderId=7801')).toBeInTheDocument();
-
-    await user.click(
-      within(screen.getByRole('navigation', { name: nav.screensLabel('생산') })).getByRole(
-        'button',
-        { name: /^작업지시 목록/u },
-      ),
-    );
-    expect(screen.getByText('지금: /pop/work-start')).toBeInTheDocument();
   });
 
-  it('실적 탭 칩은 W/O 진척을 받아 양품 누계를 보인다', async () => {
+  it('품목을 못 받은 W/O 도 작업 줄에 W/O 번호를 보이고, 일반 W/O 에는 긴급을 달지 않는다', async () => {
+    setup({ route: '/pop/material-input?workOrderId=7802' });
+
+    const bar = await workBar();
+    expect(await within(bar).findByText('WO-SYN-7802')).toBeInTheDocument();
+    expect(within(bar).queryByText(header.emergency)).toBeNull();
+  });
+
+  it('실적 탭은 W/O 진척을 받아 양품과 지시 수량을 보인다', async () => {
     setup({
       session: { ...SESSION, permissions: ['P-02-01', 'P-02-03', 'P-02-04'] },
       route: '/pop/production-result?workOrderId=7804',
@@ -279,7 +296,7 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
             jsonResponse({
               workOrderId: 7804,
               workOrderNo: 'WO-SYN-7804',
-              orderQty: 250,
+              orderQty: 1250,
               ...(new URL(request.url).searchParams.get('withProgress') === 'true'
                 ? { progress: { goodQty: 250 } }
                 : {}),
@@ -288,34 +305,53 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
       ],
     });
 
-    const tabs = await screen.findByRole('tablist', {
-      name: messages.popChrome.workSteps.tabs.label,
-    });
-    expect(await within(tabs).findByRole('tab', { name: /250\/250/u })).toBeInTheDocument();
+    const tabs = await screen.findByRole('tablist', { name: steps.tabs.label });
+    expect(await within(tabs).findByRole('tab', { name: /250 \/ 1,250/u })).toBeInTheDocument();
   });
 
-  it('작업지시를 고르기 전(작업 지시 목록)에는 다음 단계와 작업 중 화면 버튼이 잠긴다', async () => {
+  it('투입 탭은 덜 투입한 품목 수를 보이고, 다 넣으면 완료를 보인다', async () => {
+    const lots = (state: string) => [
+      { lotId: 1, itemId: 1, inputState: 'SCANNED', remainingQty: 5 },
+      { lotId: 2, itemId: 2, inputState: state, remainingQty: 5 },
+      { lotId: 3, itemId: 2, inputState: state, remainingQty: 5 },
+    ];
+    let state = 'NONE';
+    setup({
+      session: { ...SESSION, permissions: ['P-02-01', 'P-02-03', 'P-02-04'] },
+      route: '/pop/production-result?workOrderId=7801',
+      extra: [
+        {
+          match: (request) =>
+            new URL(request.url).pathname === '/production/work-orders/7801/issued-lots',
+          respond: () => jsonResponse({ items: lots(state) }),
+        },
+      ],
+    });
+
+    const tabs = await screen.findByRole('tablist', { name: steps.tabs.label });
+    expect(await within(tabs).findByText(steps.tabs.inputOpen(1))).toBeInTheDocument();
+
+    state = 'SCANNED';
+    await userEvent.click(screen.getByRole('button', { name: messages.popChrome.refresh }));
+    expect(await within(tabs).findByText(steps.tabs.inputDone)).toBeInTheDocument();
+  });
+
+  it('작업지시를 고르기 전(작업지시 목록)에는 작업 줄과 작업 중 화면 버튼을 두지 않는다', async () => {
     setup({
       session: { ...SESSION, permissions: ['P-02-01', 'P-02-03', 'P-02-04', 'P-02-10'] },
       route: '/pop/work-start',
     });
 
-    const steps = await screen.findByRole('list', { name: messages.popChrome.workSteps.label });
-    expect(
-      within(steps).getByRole('button', {
-        name: new RegExp(messages.popChrome.workSteps.pickWorkOrder, 'u'),
-      }),
-    ).toHaveAttribute('aria-current', 'step');
-    expect(within(steps).queryByRole('button', { name: /자재 투입/u })).toBeNull();
-    expect(within(steps).getByRole('button', { name: /생산 작업/u })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '작업 중단' })).toBeDisabled();
+    await screen.findByRole('navigation', { name: nav.screensLabel('생산') });
+    expect(screen.queryByRole('region', { name: steps.label })).toBeNull();
+    expect(screen.queryByRole('button', { name: '작업 중단' })).toBeNull();
   });
 
   it('마감된 W/O 에서는 작업 중 화면 버튼이 잠긴다', async () => {
     const permissions = ['P-02-01', 'P-02-03', 'P-02-10', 'P-02-11'];
-    setup({ session: { ...SESSION, permissions }, route: '/pop/work-start?workOrderId=7802' });
-    await waitFor(() => expect(screen.getByRole('button', { name: '작업 중단' })).toBeDisabled());
+    setup({ session: { ...SESSION, permissions }, route: '/pop/material-input?workOrderId=7802' });
     expect(await screen.findByText('WO-SYN-7802')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '작업 중단' })).toBeDisabled();
   });
 
   it('서버가 열린 W/O 로 보이지 않는(401) W/O 에서도 작업 중 화면 버튼이 잠긴다', async () => {
@@ -326,7 +362,7 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
 
   it('열린 W/O 에서는 작업 중 화면 버튼이 열린다', async () => {
     const permissions = ['P-02-01', 'P-02-03', 'P-02-10', 'P-02-11'];
-    setup({ session: { ...SESSION, permissions }, route: '/pop/work-start?workOrderId=7801' });
+    setup({ session: { ...SESSION, permissions }, route: '/pop/material-input?workOrderId=7801' });
     expect(await screen.findByText('WO-SYN-7801')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '작업 중단' })).toBeEnabled();
   });

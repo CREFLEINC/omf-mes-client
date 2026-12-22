@@ -16,18 +16,16 @@ import {
   popWorkOrderKeys,
   usePopWorkOrderProcess,
 } from '../../patterns/pop-process-gate';
-import { POP_WORK_ENTRY_PATH } from '../../patterns/pop-screen-catalog';
 import { shouldRecheckWorkOrder } from '../../patterns/pop-work-order-cancel-watch';
 import {
   PuActionBar,
-  PuBand,
   PuButton,
-  PuChip,
-  PuCols,
+  PuEmpty,
   PuNote,
   PuScreen,
   PuSection,
   puToast,
+  type PuChipTone,
 } from '../../patterns/pop-uniform';
 import { usePopWorkerEntry } from '../../patterns/pop-worker-entry';
 import { toApiError } from '../../patterns/request';
@@ -35,15 +33,20 @@ import { useWorkerSession } from '../../patterns/worker-session';
 
 import { confirmBlockReason, inputScanModeOf, remainingText } from './block-reason';
 import { useFourMChangeTypeLabels, useLotStatusLabels } from './lot-status-labels';
+import { InputTable, type InputEntry } from './input-table';
 import {
-  MaterialList,
-  progressBaselineOf,
-  progressStateOf,
+  RECEIPT_STATUS_LABEL,
+  RECEIPT_STATUS_TONE,
   timeOf,
   toMaterialRows,
+  wipBasisText,
   type InputRecordView,
   type MaterialRow,
-} from './material-list';
+} from './material-rows';
+import { MoldSection } from './mold-section';
+import { NeedTable } from './need-table';
+import { toNeedRows } from './needs';
+import { qtyDisplay } from './qty-display';
 import { IssuedLotsBlock } from './issued-lots';
 import {
   materialInputScanKeys,
@@ -59,7 +62,6 @@ import {
   type RecordedItem,
 } from './queries';
 import { CancelInputDialog } from './cancel-input-dialog';
-import { byTime, type ListOrder } from '../../patterns/pop-list-order';
 import { QtySection } from './qty-editor';
 import { describeRecordError } from './record-error';
 import { useReferenceLabels } from './reference-labels';
@@ -174,12 +176,8 @@ const describeOutcome = (
 
 type ManualReason = 'unknown' | 'none' | 'unit' | 'wipUnknown';
 
-const manualReasonText = (reason: ManualReason | null): string =>
-  reason === null
-    ? t.scanned.manualDefault
-    : reason === 'wipUnknown'
-      ? t.wip.unknown
-      : t.scanned.manualReasons[reason];
+const manualReasonText = (reason: ManualReason): string =>
+  reason === 'wipUnknown' ? t.wip.unknown : t.scanned.manualReasons[reason];
 
 interface LocalRecord {
   lotId: number;
@@ -229,6 +227,10 @@ export const MaterialInputScanScreen = () => {
   const [cancelLotId, setCancelLotId] = useState<number | null>(null);
   const [cancelledIds, setCancelledIds] = useState<readonly number[]>([]);
   const scanMode = inputScanModeOf(gate, workOrder);
+  const isIssuedLotsShown =
+    gate.verdict === 'allowed' && scanMode === 'on' && workOrder?.materialInputManaged !== false;
+  const issuedLots = useIssuedLots(workOrderId, isIssuedLotsShown);
+  const pendingIssues = usePendingIssues(workOrderId, isIssuedLotsShown);
   const isWipOnly = scanMode === 'wipOnly';
   const [isWipPickOpen, setWipPickOpen] = useState(false);
   const { workSessionId, isNotStarted } = useOpenWorkSession(workOrderId);
@@ -247,9 +249,7 @@ export const MaterialInputScanScreen = () => {
   const [scanFocusRequest, setScanFocusRequest] = useState(0);
 
   const [pendingInput, setPendingInput] = useState<PendingInput | null>(null);
-  const [rowOrder, setRowOrder] = useState<readonly string[]>([]);
-  const [resortTick, setResortTick] = useState(0);
-  const [inputReveal, setInputReveal] = useState<{ lotId: number; tick: number } | null>(null);
+  const [lastInputLotId, setLastInputLotId] = useState<number | null>(null);
   const autoLotId = pendingInput?.material.lotId ?? null;
   const [manualReasons, setManualReasons] = useState<Readonly<Record<number, ManualReason>>>({});
 
@@ -277,9 +277,6 @@ export const MaterialInputScanScreen = () => {
       },
       {
         onSuccess: (outcome) => {
-          if (outcome.kind === 'material' || outcome.kind === 'duplicate') {
-            setResortTick((prev) => prev + 1);
-          }
           if (outcome.kind === 'material' || outcome.kind === 'mold') setToastOutcome(outcome);
           setDraft((prev) => applyScan(prev, outcome));
           if (outcome.kind === 'material') {
@@ -524,7 +521,7 @@ export const MaterialInputScanScreen = () => {
     scan.reset();
     const next = pendingMaterials.find((candidate) => candidate.lotId !== lotId);
     if (next !== undefined) setSelectedLotId(next.lotId);
-    setInputReveal((prev) => ({ lotId, tick: (prev?.tick ?? 0) + 1 }));
+    setLastInputLotId(lotId);
     setScanFocusRequest((prev) => prev + 1);
   };
 
@@ -651,10 +648,6 @@ export const MaterialInputScanScreen = () => {
     isNotStarted,
   });
   const scanOff = scanMode === 'off';
-  const isIssuedLotsShown =
-    gate.verdict === 'allowed' && scanMode === 'on' && workOrder?.materialInputManaged !== false;
-  const issuedLots = useIssuedLots(workOrderId, isIssuedLotsShown);
-  const pendingIssues = usePendingIssues(workOrderId, isIssuedLotsShown);
   const isAwaitingIssuedQty = (lotId: number): boolean =>
     manualReasons[lotId] === 'unknown' &&
     armedLotIds.includes(lotId) &&
@@ -803,49 +796,39 @@ export const MaterialInputScanScreen = () => {
     return givenQty - (done?.qty ?? 0);
   }
 
-  const rankOf = (row: MaterialRow): number => {
-    if (row.material !== undefined && armedLotIds.includes(row.lotId)) return 0;
-    const recordedQty = recordedQtyOf(row.lotId)?.qty ?? 0;
-    const wip = row.material?.wip ?? null;
-    const state = progressStateOf(
-      progressBaselineOf(
-        row.receipt?.receivedQty ?? null,
-        recordedQty,
-        wip === null ? null : wipLeftOf(row.lotId, wip),
-      ),
-      recordedQty,
-    ).kind;
-
-    return state === 'over' ? 2 : state === 'done' ? 3 : 1;
-  };
   const isListReady = !receipt.isPending && !recorded.isPending;
-  const [listOrder, setListOrder] = useState<ListOrder>('newest');
-  useEffect(() => {
-    if (!isListReady) return;
-    const byReceived = byTime<MaterialRow>(listOrder, (row) => row.receipt?.receivedAt);
-    setRowOrder(
-      rows
-        .map((row, index) => ({ row, rank: rankOf(row), index }))
-        .sort((a, b) => a.rank - b.rank || byReceived(a.row, b.row) || a.index - b.index)
-        .map((one) => one.row.key),
-    );
-    /* eslint-disable-next-line react-hooks/exhaustive-deps -- 화면을 열 때, 스캔할 때, 정렬을 바꿀 때만 다시 정렬한다. */
-  }, [isListReady, resortTick, listOrder]);
-  const orderedRows = [...rows].sort((a, b) => {
-    const ai = rowOrder.indexOf(a.key);
-    const bi = rowOrder.indexOf(b.key);
+  const isRecordedLot = (lotId: number): boolean => {
+    const qty = recordedQtyOf(lotId)?.qty ?? 0;
+    const received = receipt.lines.find((line) => line.lotId === lotId)?.receivedQty ?? 0;
 
-    return (ai === -1 ? Number.MAX_SAFE_INTEGER : ai) - (bi === -1 ? Number.MAX_SAFE_INTEGER : bi);
-  });
-  const isDoneLot = (lotId: number): boolean =>
-    !armedLotIds.includes(lotId) &&
-    autoLotId !== lotId &&
-    recordsOf(lotId).some((record) => record.state === 'sent');
-  const doneCount = rows.filter(
-    (row) => rankOf(row) >= 2 || (row.receipt === undefined && isDoneLot(row.lotId)),
-  ).length;
-  const todoCount = rows.length - doneCount;
-  const hasInput = rows.some((row) => (recordedQtyOf(row.lotId)?.qty ?? 0) > 0);
+    return qty > 0 && qty >= received;
+  };
+  const issuedRowOf = (lotId: number) => issuedLots.data?.find((lot) => lot.lotId === lotId);
+  const labelOfRow = (row: MaterialRow): { code: string; name: string } => {
+    const issued = issuedRowOf(row.lotId);
+
+    return {
+      code: row.receipt?.itemCode ?? issued?.itemCode ?? labels.describeItem(row.itemId),
+      name: row.receipt?.itemName ?? issued?.itemName ?? labels.nameOfItem(row.itemId) ?? '',
+    };
+  };
+  const isReceiptRead = !receipt.isPending && !receipt.isError;
+  const needRows = receipt.isError
+    ? []
+    : toNeedRows({
+        issuedLots: issuedLots.data ?? [],
+        pendingIssues: pendingIssues.data ?? [],
+        rows,
+        isRecorded: isRecordedLot,
+        recordedOf: (lotId) => {
+          const done = recordedQtyOf(lotId);
+
+          return done === null ? null : { qty: done.qty, uom: labels.describeUom(done.uomId) };
+        },
+        uomOf: labels.describeUom,
+        labelOf: labelOfRow,
+      });
+  const isAllInput = needRows.length > 0 && needRows.every((row) => !row.isOpen);
 
   const hasRecorded =
     isAutoSendable ||
@@ -862,7 +845,12 @@ export const MaterialInputScanScreen = () => {
   function itemNameOf(lotId: number, itemId: number): string {
     const line = receipt.lines.find((candidate) => candidate.lotId === lotId);
 
-    return line?.itemName ?? line?.itemCode ?? labels.describeItem(itemId);
+    return (
+      line?.itemName ??
+      issuedLots.data?.find((lot) => lot.lotId === lotId)?.itemName ??
+      line?.itemCode ??
+      labels.describeItem(itemId)
+    );
   }
 
   const remainingRaw = remainingText({
@@ -872,18 +860,8 @@ export const MaterialInputScanScreen = () => {
       .sort((a, b) => Number(b.lotId === editingRow?.lotId) - Number(a.lotId === editingRow?.lotId))
       .map((material) => itemNameOf(material.lotId, material.itemId)),
     hasRecorded,
-    autoSending: ((): { item: string; qty: string } | null => {
-      if (!isAutoSendable) return null;
-      const material = draft.materials.find((candidate) => candidate.lotId === autoLotId);
-      if (material === undefined) return null;
-      const unit = labels.describeUom(material.uomId);
-      const qty = readQty(qtyDrafts, material.lotId);
-
-      return {
-        item: itemNameOf(material.lotId, material.itemId),
-        qty: unit === '' ? qty : `${qty} ${unit}`,
-      };
-    })(),
+    isAllInput,
+    isAutoSending: isAutoSendable,
   });
   const remaining =
     scanOff && blockReason === undefined
@@ -992,8 +970,8 @@ export const MaterialInputScanScreen = () => {
     resultGate.verdict === 'denied' &&
     scanMode === 'on' &&
     isListReady &&
-    rows.length > 0 &&
-    todoCount === 0 &&
+    isAllInput &&
+    hasRecorded &&
     armedLotIds.length === 0;
 
   const isGateBlocked =
@@ -1014,6 +992,128 @@ export const MaterialInputScanScreen = () => {
 
     return left === null ? null : qtyWithUnit(String(left), pendingInput.material.uomId);
   })();
+
+  const notesOf = (row: MaterialRow): { text: string; tone: PuChipTone }[] => {
+    const { material, receipt: line } = row;
+    const done = recordedQtyOf(row.lotId);
+    const over = line === undefined || done === null ? 0 : done.qty - line.receivedQty;
+    const wip = material?.wip ?? null;
+
+    return [
+      wip === null
+        ? null
+        : { text: t.wip.chip(wip.operationSeq, wip.processName), tone: 'idle' as const },
+      material?.inputPath === 'LIST' ? { text: t.wipPick.listMark, tone: 'idle' as const } : null,
+      line === undefined || line.status === 'matched'
+        ? null
+        : { text: RECEIPT_STATUS_LABEL[line.status], tone: RECEIPT_STATUS_TONE[line.status] },
+      material !== undefined && line !== undefined && material.uomId !== line.uomId
+        ? { text: t.scanned.unitMismatch, tone: 'warn' as const }
+        : null,
+      material?.isHeld === true ? { text: t.scanned.heldMark, tone: 'warn' as const } : null,
+      material != null && material.fourMChange !== null
+        ? { text: t.scanned.fourMChangeMark, tone: 'warn' as const }
+        : null,
+      over > 0 && line !== undefined
+        ? {
+            text: t.scanned.overMark(
+              qtyDisplay(Number(over.toFixed(6)), labels.describeUom(line.uomId)),
+            ),
+            tone: 'warn' as const,
+          }
+        : null,
+    ].filter((note) => note !== null);
+  };
+  const lastInputAt = (lotId: number): number =>
+    Math.max(
+      0,
+      ...recordsOf(lotId)
+        .filter((record) => record.state === 'sent')
+        .map((record) => Date.parse(record.occurredAt)),
+    );
+  const isPendingRow = (row: MaterialRow): boolean =>
+    row.material !== undefined && (armedLotIds.includes(row.lotId) || row.lotId === autoLotId);
+  const entryBaseOf = (row: MaterialRow) => {
+    const { code, name } = labelOfRow(row);
+
+    return {
+      lotId: row.lotId,
+      lotNo: row.lotNo,
+      itemCode: code,
+      itemName: name,
+      notes: notesOf(row),
+    };
+  };
+  const entries: InputEntry[] = [
+    ...rows
+      .filter(isPendingRow)
+      .reverse()
+      .map((row): InputEntry => {
+        const qty = readQty(qtyDrafts, row.lotId);
+        const uomId = row.material?.uomId ?? 0;
+
+        return {
+          ...entryBaseOf(row),
+          key: `pending-${String(row.lotId)}`,
+          state: 'pending',
+          qtyText: qty === '' ? null : qtyWithUnit(qty, uomId),
+          cancelLabel:
+            row.lotId === autoLotId
+              ? t.scanned.undoMaterial(row.lotNo)
+              : t.scanned.removeMaterial(row.lotNo),
+        };
+      }),
+    ...rows
+      .flatMap((row) => {
+        const done = recordedQtyOf(row.lotId);
+        return done === null ? [] : [{ row, done, at: lastInputAt(row.lotId) }];
+      })
+      .sort((a, b) => b.at - a.at)
+      .map(({ row, done }): InputEntry => ({
+        ...entryBaseOf(row),
+        key: `sent-${String(row.lotId)}`,
+        state: 'sent',
+        qtyText: qtyDisplay(done.qty, labels.describeUom(done.uomId)),
+        cancelLabel: canCancelOf(row.lotId) ? t.cancelInput.openLabel(row.lotNo) : null,
+      })),
+  ];
+  const revealEntryKey =
+    inputLot !== null
+      ? `pending-${String(inputLot.lotId)}`
+      : lastInputLotId === null
+        ? null
+        : `sent-${String(lastInputLotId)}`;
+  const cancelEntry = (entry: InputEntry): void => {
+    if (entry.state === 'sent') {
+      scan.reset();
+      setCancelLotId(entry.lotId);
+    } else if (entry.lotId === autoLotId) undoAuto();
+    else removeMaterial(entry.lotId);
+  };
+  const selectEntry = (lotId: number): void => {
+    scan.reset();
+    if (isWorkerMissing) {
+      openWorkerDialog();
+
+      return;
+    }
+    if (lotId !== autoLotId && !flushAuto()) return;
+    setSelectedLotId(lotId);
+    setScanFocusRequest((prev) => prev + 1);
+  };
+  const isWaitingLot = (lotId: number): boolean =>
+    !armedLotIds.includes(lotId) && lotId !== autoLotId && !isRecordedLot(lotId);
+  const wipBasis =
+    editingRow === null || editingWip === null
+      ? null
+      : wipBasisText(
+          editingWip,
+          wipLeftOf(editingRow.lotId, editingWip),
+          labels.describeUom(editingMaterial?.uomId ?? 0),
+        );
+  const moldId = draft.mold?.moldId ?? workOrder?.plannedMoldId ?? null;
+  const isMoldMounted =
+    draft.mold !== null || (workOrder !== undefined && !needsMoldScan(workOrder));
 
   const wipSource = workOrder?.wipSourceOperation ?? null;
   const inProcessProbe = useWipCandidates(
@@ -1059,24 +1159,22 @@ export const MaterialInputScanScreen = () => {
       />
 
       <PuScreen
-        band={workOrderId !== null}
         actionBar={
           <PuActionBar
             label={messages.screenPatterns.actionBar.region}
             lead={
-              gate.verdict === 'unavailable' ? (
-                <PuButton onClick={gate.retry}>{t.confirm.retry}</PuButton>
-              ) : undefined
+              <>
+                {gate.verdict === 'unavailable' && (
+                  <PuButton onClick={gate.retry}>{t.confirm.retry}</PuButton>
+                )}
+                {!isRemainingShown && !(scanOff && blockReason === undefined) && (
+                  <span id={remainingId} className="pu-lead">
+                    {remaining}
+                  </span>
+                )}
+              </>
             }
           >
-            <PuButton
-              disabled={!hasInput}
-              onClick={() => {
-                void navigate(POP_WORK_ENTRY_PATH);
-              }}
-            >
-              {t.scanned.toWorkOrders}
-            </PuButton>
             <PuButton
               variant="primary"
               disabled={!canSubmit}
@@ -1085,54 +1183,29 @@ export const MaterialInputScanScreen = () => {
                 if (inputLot !== null) recordMaterial(inputLot.lotId);
               }}
             >
-              {t.scanned.keypadSubmit}
+              {canSubmit
+                ? t.scanned.submitQty(
+                    editingUomId === undefined ? editingQty : qtyWithUnit(editingQty, editingUomId),
+                  )
+                : t.scanned.keypadSubmit}
             </PuButton>
           </PuActionBar>
         }
       >
-        {workOrderId !== null && (
-          <PuBand
-            title={t.band.title}
-            label={t.band.title}
-            no={
-              <>
-                {workOrder?.workOrderNo ?? DASH}
-                {isEmergency && (
-                  <>
-                    {' '}
-                    <PuChip tone="bad">{messages.popChrome.header.emergency}</PuChip>
-                  </>
-                )}
-              </>
-            }
-            items={[
-              {
-                label: t.band.process,
-                value: workOrder?.processName ?? workOrderProcess.processName ?? DASH,
-              },
-              { label: t.band.item, value: workOrder?.itemCode ?? DASH },
-              {
-                label: t.band.planQty,
-                value:
-                  workOrder === undefined
-                    ? DASH
-                    : qtyWithUnit(QTY_FORMAT.format(workOrder.orderQty), workOrder.uomId),
-              },
-              ...(draft.mold !== null
-                ? [{ label: t.band.mold, value: named(draft.mold.moldName, draft.mold.moldCode) }]
-                : workOrder !== undefined && needsMoldScan(workOrder)
-                  ? [
-                      {
-                        label: t.band.mold,
-                        value: <PuChip tone="warn">{messages.popChrome.header.moldMissing}</PuChip>,
-                      },
-                    ]
-                  : []),
-            ]}
-          />
-        )}
+        <div className="pu-cols mi-cols">
+          <div className="mi-side">
+            <NeedTable
+              rows={needRows}
+              isEmptyKnown={
+                workOrderId !== null &&
+                scanMode === 'on' &&
+                isReceiptRead &&
+                (!issuedLots.isEnabled || issuedLots.isSuccess)
+              }
+            />
+            {moldId !== null && <MoldSection moldId={moldId} isMounted={isMoldMounted} />}
+          </div>
 
-        <PuCols variant="k2">
           <PuSection
             className="mi-list"
             bodyClassName="mi-list-body"
@@ -1230,57 +1303,9 @@ export const MaterialInputScanScreen = () => {
                   {t.scanned.shotCountExceeded(draft.mold.moldName || draft.mold.moldCode)}
                 </PuNote>
               )}
-              {editingRow !== null && editingRow.lotId === autoLotId && pendingInput !== null ? (
-                <PuNote
-                  live
-                  action={
-                    <PuButton
-                      size="sm"
-                      aria-label={t.scanned.undoMaterial(editingRow.lotNo)}
-                      onClick={undoAuto}
-                    >
-                      {t.scanned.undo}
-                    </PuButton>
-                  }
-                >
-                  {pendingWipFilled === null ? (
-                    <>
-                      <b>
-                        {t.scanned.pendingItem(
-                          editingName,
-                          qtyWithUnit(editingQty, pendingInput.material.uomId),
-                        )}
-                      </b>{' '}
-                      <span>{t.scanned.pendingHint}</span>
-                    </>
-                  ) : (
-                    <b>
-                      {t.scanned.pendingItem(
-                        editingName,
-                        qtyWithUnit(editingQty, pendingInput.material.uomId),
-                      )}
-                    </b>
-                  )}
-                </PuNote>
-              ) : isEditingPending && editingRow !== null ? (
-                <PuNote
-                  action={
-                    <PuButton
-                      size="sm"
-                      aria-label={t.scanned.removeMaterial(editingRow.lotNo)}
-                      onClick={() => {
-                        removeMaterial(editingRow.lotId);
-                      }}
-                    >
-                      {t.scanned.remove}
-                    </PuButton>
-                  }
-                >
-                  <span className="mi-note-text">
-                    <b>{t.scanned.manualTitle}</b>
-                    <span>{manualReasonText(editingReason)}</span>
-                  </span>
-                </PuNote>
+              {wipBasis !== null && <PuNote>{wipBasis}</PuNote>}
+              {isEditingPending && editingReason !== null ? (
+                <PuNote tone="warn">{manualReasonText(editingReason)}</PuNote>
               ) : editingRow !== null &&
                 editingMaterial !== undefined &&
                 editingReason === 'none' ? (
@@ -1307,75 +1332,51 @@ export const MaterialInputScanScreen = () => {
               )}
             </ScanField>
 
-            <MaterialList
-              rows={
-                receipt.isError
-                  ? orderedRows.filter((row) => row.material !== undefined)
-                  : orderedRows
-              }
-              isLoading={receipt.isPending && workOrderId !== null}
-              hasWorkOrder={workOrderId !== null}
-              isError={receipt.isError}
-              hideEmpty={scanMode !== 'on'}
-              describeItem={labels.describeItem}
-              nameOfItem={labels.nameOfItem}
-              describeUom={labels.describeUom}
-              pendingLotIds={armedLotIds}
-              recordedQtyOf={recordedQtyOf}
-              wipLeftOf={wipLeftOf}
-              selectedLotId={editingRow?.lotId ?? null}
-              selectedRecords={editingRow === null ? [] : recordsOf(editingRow.lotId)}
-              revealKey={resortTick}
-              revealLot={inputReveal}
-              summary={
-                rows.length > 0 && !isWipOnly ? { waiting: todoCount, done: doneCount } : null
-              }
-              order={listOrder}
-              onOrderChange={setListOrder}
-              canCancelOf={canCancelOf}
-              isDoneOf={isDoneLot}
-              onCancelInput={(lotId) => {
-                scan.reset();
-                setCancelLotId(lotId);
-              }}
-              onSelect={(lotId) => {
-                scan.reset();
-                if (isWorkerMissing) {
-                  openWorkerDialog();
-
-                  return;
-                }
-                if (lotId !== autoLotId && !flushAuto()) return;
-                setSelectedLotId(lotId);
-                setScanFocusRequest((prev) => prev + 1);
-              }}
-            />
-            {workOrderId !== null && scanMode === 'on' && gate.verdict === 'allowed' && (
-              <IssuedLotsBlock
-                rows={issuedLots.data}
-                pendingIssues={pendingIssues.data ?? []}
-                isError={issuedLots.isError}
-                describeItem={labels.describeItem}
-              />
+            {workOrderId === null ? (
+              <PuEmpty icon="list" title={t.empty.notQueriedTitle} hint={t.empty.notQueriedHint} />
+            ) : receipt.isError ? null : receipt.isPending && rows.length === 0 ? (
+              <PuEmpty icon="clock" title={t.loading.receipt} />
+            ) : (
+              <>
+                {(scanMode === 'on' || entries.length > 0) && (
+                  <InputTable
+                    entries={entries}
+                    selectedLotId={inputLot?.lotId ?? null}
+                    revealKey={revealEntryKey}
+                    onSelect={selectEntry}
+                    onCancel={cancelEntry}
+                  />
+                )}
+                <IssuedLotsBlock
+                  rows={issuedLots.data?.filter((lot) => isWaitingLot(lot.lotId))}
+                  hasIssued={(issuedLots.data ?? []).length > 0}
+                  pendingIssues={pendingIssues.data ?? []}
+                  receiptRows={rows.filter(
+                    (row) =>
+                      row.receipt !== undefined &&
+                      issuedRowOf(row.lotId) === undefined &&
+                      isWaitingLot(row.lotId),
+                  )}
+                  isError={issuedLots.isError}
+                  inputQtyOf={(lotId) => recordedQtyOf(lotId)?.qty ?? 0}
+                  describeItem={labels.describeItem}
+                  describeUom={labels.describeUom}
+                />
+              </>
             )}
           </PuSection>
 
           <QtySection
             lot={inputLot}
+            itemName={editingName}
             qty={editingQty}
             uom={qtyUom}
             decimalScale={qtyDecimalScale ?? 0}
             onQtyChange={changeQty}
             extraError={editingOver ?? editingScaleError}
           />
-        </PuCols>
+        </div>
       </PuScreen>
-
-      {!isRemainingShown && !(scanOff && blockReason === undefined) && (
-        <span id={remainingId} className="mi-visually-hidden">
-          {remaining}
-        </span>
-      )}
 
       {workerEntry.dialog}
       {cancelLotId !== null &&

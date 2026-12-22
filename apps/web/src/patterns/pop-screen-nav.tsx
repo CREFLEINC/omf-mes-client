@@ -25,7 +25,7 @@ import { PopLocaleSwitch } from './pop-locale-switch';
 import { PopVersionTag } from './pop-update';
 import { usePopTabCounts, usePopWorkCounts, type PopWorkCounts } from './pop-work-counts';
 import { PRODUCTION_TAB_PATHS, isProductionTabPath } from './pop-production-tabs';
-import { PopWorkSteps } from './pop-work-steps';
+import { PopWorkBar, workOrderIdOf } from './pop-work-steps';
 import { usePopWorkOrderCancelWatch } from './pop-work-order-cancel-watch';
 import { setWorkerSession, useWorkerSession } from './worker-session';
 
@@ -495,15 +495,8 @@ export const PopScreenNav = ({
     return { ...group, screens, count };
   }).filter((group) => group.screens.length > 0);
   const tabs = groups.find((group) => group.key === shownGroup) ?? null;
-  const selectedWorkOrderId = Number(new URLSearchParams(search).get('workOrderId') ?? '');
-  usePopWorkOrderCancelWatch(
-    inWorkFlow &&
-      current !== entryScreen &&
-      Number.isSafeInteger(selectedWorkOrderId) &&
-      selectedWorkOrderId > 0
-      ? selectedWorkOrderId
-      : null,
-  );
+  const workBarOrderId = inWorkFlow && current !== entryScreen ? workOrderIdOf(search) : null;
+  usePopWorkOrderCancelWatch(workBarOrderId);
   const tabsKey = tabs === null ? '' : tabs.screens.map((screen) => screen.path).join('|');
 
   const resume = useRef<{
@@ -551,7 +544,7 @@ export const PopScreenNav = ({
       row.removeEventListener('scroll', measure);
       observer?.disconnect();
     };
-  }, [tabsKey]);
+  }, [tabsKey, workBarOrderId]);
   const reason =
     access.state === 'unknown' ? nav.unknown : access.state === 'empty' ? nav.empty : null;
 
@@ -699,7 +692,7 @@ export const PopScreenNav = ({
         </div>
       </div>
       {isSettings && <SettingsTabs search={search} />}
-      {tabs !== null && (
+      {tabs !== null && workBarOrderId === null && (
         <nav
           ref={tabsRow}
           className="pop-nav-tabs"
@@ -730,17 +723,23 @@ export const PopScreenNav = ({
           })}
         </nav>
       )}
-      {inWorkFlow && (
-        <PopWorkSteps
+      {workBarOrderId !== null && (
+        <PopWorkBar
+          workOrderId={workBarOrderId}
           entry={entryScreen}
-          steps={access.screens.filter((screen) => screen.workFlow === 'step')}
           tabs={access.screens.filter(
-            (screen) => screen.workFlow === 'tab' || screen.path === PRODUCTION_TAB_PATHS.downtime,
+            (screen) =>
+              screen.path === PRODUCTION_TAB_PATHS.result ||
+              screen.workFlow === 'tab' ||
+              screen.path === PRODUCTION_TAB_PATHS.downtime,
           )}
           during={access.screens.filter((screen) => screen.workFlow === 'during')}
           pathname={pathname}
           search={search}
           go={go}
+          onLeave={() => {
+            void navigate(POP_WORK_ENTRY_PATH);
+          }}
         />
       )}
     </div>

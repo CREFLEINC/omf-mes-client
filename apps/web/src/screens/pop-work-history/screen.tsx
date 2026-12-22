@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 
 import { formatBaseQty, formatQty } from '../../patterns/package-qty';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -15,15 +15,12 @@ import {
   PuIcon,
   PuKv,
   PuNote,
-  PuPager,
   PuScreen,
+  PuScrollList,
   PuSection,
   PuSeg,
   puCx,
   puToast,
-  useClientPage,
-  useFitCount,
-  useFitTableRows,
   type PuChipTone,
   type PuToastTone,
 } from '../../patterns/pop-uniform';
@@ -76,8 +73,6 @@ import { localName } from '../../patterns/master-name';
 const t = messages.popWorkHistory;
 
 type HistoryTab = 'lots' | 'results' | 'inputs' | 'tools' | 'returns' | 'events';
-
-const LIST_FALLBACK = 6;
 
 const canReprint = (row: RoundRow): boolean =>
   (row.state === 'done' || row.state === 'current') && (row.goodQty ?? 0) > 0;
@@ -153,7 +148,6 @@ export const PopWorkHistoryScreen = () => {
   const [customPeriod, setCustomPeriod] = useState<Period | null>(null);
   const [isPeriodOpen, setPeriodOpen] = useState(false);
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [tab, setTab] = useState<HistoryTab>('lots');
   const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
@@ -167,14 +161,10 @@ export const PopWorkHistoryScreen = () => {
         : weekPeriod();
   const q = search.trim();
 
-  const listFitRef = useRef<HTMLDivElement>(null);
-  const fitCount = useFitCount(listFitRef, { fallback: 0 });
-  const listSize = fitCount > 0 ? fitCount : LIST_FALLBACK;
-  const list = useHistoryWorkOrders(period, q, page, listSize);
+  const list = useHistoryWorkOrders(period, q);
 
   const rows = list.data?.items ?? [];
   const total = list.data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / listSize));
   const selected = rows.find((row) => row.workOrderId === selectedId) ?? null;
   const workOrderId = selected?.workOrderId ?? null;
 
@@ -235,7 +225,6 @@ export const PopWorkHistoryScreen = () => {
   };
 
   const resetList = (): void => {
-    setPage(1);
     setSelectedId(null);
     setPicked(new Set());
   };
@@ -385,36 +374,32 @@ export const PopWorkHistoryScreen = () => {
                 />
               ) : null}
 
-              <div
-                ref={listFitRef}
-                className="pu-list pu-fit pwh-list-rows"
-                role="list"
-                aria-label={t.list.label}
-                style={rows.length > 0 ? undefined : { display: 'none' }}
-              >
-                {rows.map((row) => (
-                  <WorkOrderCard
-                    key={row.workOrderId}
-                    workOrder={row}
-                    uomCode={uom.labelOf(row.uomId)}
-                    isSelected={row.workOrderId === selectedId}
-                    isLocked={isBusy}
-                    onSelect={() => {
-                      choose(row);
-                    }}
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="pwh-foot">
-              <PuPager
-                label={t.list.label}
-                total={total}
-                page={page}
-                pages={pages}
-                onPage={setPage}
-              />
+              {rows.length > 0 && (
+                <PuScrollList
+                  key={`${period.from}-${period.to}-${q}`}
+                  label={t.list.label}
+                  total={total}
+                  revealKey={selectedId}
+                  onNearEnd={() => {
+                    if (list.hasNextPage && !list.isFetching) void list.fetchNextPage();
+                  }}
+                >
+                  <div className="pu-list" role="list" aria-label={t.list.label}>
+                    {rows.map((row) => (
+                      <WorkOrderCard
+                        key={row.workOrderId}
+                        workOrder={row}
+                        uomCode={uom.labelOf(row.uomId)}
+                        isSelected={row.workOrderId === selectedId}
+                        isLocked={isBusy}
+                        onSelect={() => {
+                          choose(row);
+                        }}
+                      />
+                    ))}
+                  </div>
+                </PuScrollList>
+              )}
             </div>
           </PuSection>
 
@@ -565,7 +550,7 @@ const WorkOrderCard = ({
   const good = workOrder.progress?.goodQty;
 
   return (
-    <div role="listitem" className="pwh-cell">
+    <div role="listitem" className="pwh-cell" data-scroll-row={workOrder.workOrderId}>
       <button
         type="button"
         className={puCx('pu-item pwh-item', isSelected && 'is-selected')}
@@ -574,20 +559,23 @@ const WorkOrderCard = ({
         onClick={onSelect}
       >
         <span className="pu-item-top">
-          <span className="no">{workOrder.workOrderNo}</span>
+          <b className="name">
+            {workOrder.itemName ?? workOrder.itemCode ?? workOrder.workOrderNo}
+          </b>
           <span className="chips">
             <PuChip tone={status.tone}>{status.text}</PuChip>
           </span>
         </span>
         <span className="pu-item-sub pwh-item-sub">
           <span className="pwh-line">
-            <span>{t.list.item}</span> <b>{workOrder.itemCode ?? t.none}</b>
-            {equipment === null ? null : (
-              <>
-                <span>{t.list.equipment}</span> <b title={equipment}>{equipment}</b>
-              </>
-            )}
+            <b>{workOrder.itemCode ?? t.none}</b>
+            <b className="no">{workOrder.workOrderNo}</b>
           </span>
+          {equipment === null ? null : (
+            <span className="pwh-line">
+              <span>{t.list.equipment}</span> <b title={equipment}>{equipment}</b>
+            </span>
+          )}
           <span className="pwh-line">
             <span>{isClosed ? t.list.closedAt : t.list.startedAt}</span>{' '}
             <b>{at(isClosed ? workOrder.closedAt : workOrder.plannedStartAt)}</b>
@@ -654,13 +642,21 @@ const WorkOrderSummary = ({
   );
 };
 
-const useTablePage = <T,>(rows: readonly T[], resetKey: string) => {
-  const fitRef = useRef<HTMLDivElement>(null);
-  const size = useFitTableRows(fitRef, { fallback: 6, resetKey });
-  const page = useClientPage(rows, size);
-
-  return { fitRef, page };
-};
+const HistoryTable = ({
+  label,
+  className,
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) => (
+  <div className="pwh-table" role="group" aria-label={label}>
+    <PuScrollList label={label} className="table">
+      <table className={puCx('pu-table lg is-auto', className)}>{children}</table>
+    </PuScrollList>
+  </div>
+);
 
 const TableState = ({
   isPending,
@@ -707,7 +703,6 @@ const LotTable = ({
   onToggle: (lotId: number) => void;
   onToggleAll: (on: boolean) => void;
 }) => {
-  const { fitRef, page } = useTablePage(rows, 'lots');
   const pickable = rows.filter(canReprint);
   const allOn = pickable.length > 0 && pickable.every((row) => picked.has(row.lotId));
 
@@ -725,110 +720,96 @@ const LotTable = ({
   }
 
   return (
-    <>
-      <div ref={fitRef} className="pwh-table" role="group" aria-label={t.lots.label}>
-        <div className="pu-table-wrap">
-          <table className="pu-table pwh-lots">
-            <thead>
-              <tr>
-                <th className="fit mid">
+    <HistoryTable label={t.lots.label} className="pwh-lots">
+      <thead>
+        <tr>
+          <th className="fit mid">
+            <button
+              type="button"
+              role="checkbox"
+              className="pwh-box"
+              aria-checked={allOn}
+              aria-label={t.lots.selectAll}
+              disabled={isLocked || pickable.length === 0}
+              onClick={() => {
+                onToggleAll(!allOn);
+              }}
+            >
+              {allOn ? <PuIcon name="check" /> : null}
+            </button>
+          </th>
+          <th className="fit mid">{t.lots.no}</th>
+          <th className="mid">{t.lots.lotNo}</th>
+          <th className="fit mid pwh-wide">{t.lots.plannedQty}</th>
+          <th className="fit mid">{t.lots.goodQty}</th>
+          <th className="fit mid">{t.lots.defectQty}</th>
+          <th className="fit mid">{t.lots.issueCount}</th>
+          <th className="fit mid">{t.lots.lastIssuedAt}</th>
+          <th className="fit mid pwh-wide">{t.lots.state}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const isPickable = canReprint(row);
+          const isChecked = picked.has(row.lotId);
+          const issue = issueOf(row.lotId);
+
+          return (
+            <tr
+              key={row.lotId}
+              data-scroll-row={row.lotId}
+              className={puCx(
+                isPickable && 'is-pick',
+                isChecked && 'is-selected',
+                row.state === 'voided' && 'is-dim',
+              )}
+              onClick={
+                isLocked || !isPickable
+                  ? undefined
+                  : () => {
+                      onToggle(row.lotId);
+                    }
+              }
+            >
+              <td className="fit mid">
+                {isPickable ? (
                   <button
                     type="button"
                     role="checkbox"
                     className="pwh-box"
-                    aria-checked={allOn}
-                    aria-label={t.lots.selectAll}
-                    disabled={isLocked || pickable.length === 0}
-                    onClick={() => {
-                      onToggleAll(!allOn);
+                    aria-checked={isChecked}
+                    aria-label={t.lots.select(row.lotNo)}
+                    disabled={isLocked}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      onToggle(row.lotId);
                     }}
                   >
-                    {allOn ? <PuIcon name="check" /> : null}
+                    {isChecked ? <PuIcon name="check" /> : null}
                   </button>
-                </th>
-                <th className="fit mid">{t.lots.no}</th>
-                <th className="mid">{t.lots.lotNo}</th>
-                <th className="fit mid pwh-wide">{t.lots.plannedQty}</th>
-                <th className="fit mid">{t.lots.goodQty}</th>
-                <th className="fit mid">{t.lots.defectQty}</th>
-                <th className="fit mid">{t.lots.issueCount}</th>
-                <th className="fit mid">{t.lots.lastIssuedAt}</th>
-                <th className="fit mid pwh-wide">{t.lots.state}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.items.map((row) => {
-                const isPickable = canReprint(row);
-                const isChecked = picked.has(row.lotId);
-                const issue = issueOf(row.lotId);
-
-                return (
-                  <tr
-                    key={row.lotId}
-                    className={puCx(
-                      isPickable && 'is-pick',
-                      isChecked && 'is-selected',
-                      row.state === 'voided' && 'is-dim',
-                    )}
-                    onClick={
-                      isLocked || !isPickable
-                        ? undefined
-                        : () => {
-                            onToggle(row.lotId);
-                          }
-                    }
-                  >
-                    <td className="fit mid">
-                      {isPickable ? (
-                        <button
-                          type="button"
-                          role="checkbox"
-                          className="pwh-box"
-                          aria-checked={isChecked}
-                          aria-label={t.lots.select(row.lotNo)}
-                          disabled={isLocked}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onToggle(row.lotId);
-                          }}
-                        >
-                          {isChecked ? <PuIcon name="check" /> : null}
-                        </button>
-                      ) : null}
-                    </td>
-                    <td className="fit mid">{row.round}</td>
-                    <td className="pwh-lotcol">
-                      <LotNoText lotNo={row.lotNo} />
-                    </td>
-                    <td className="fit num pwh-wide">{formatQty(row.plannedQty)}</td>
-                    <td className="fit num">{qty(row.goodQty)}</td>
-                    <td className="fit num">{qty(row.defectQty)}</td>
-                    <td className="fit mid">
-                      {issue === null ? t.none : t.lots.issueCountValue(issue.issueCount)}
-                    </td>
-                    <td className="fit mid">{at(issue?.lastIssuedAt)}</td>
-                    <td className="fit mid pwh-wide">
-                      <PuChip tone={row.state === 'current' ? 'info' : 'idle'}>
-                        {stateText[row.state]}
-                      </PuChip>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div className="pwh-foot">
-        <PuPager
-          label={t.lots.label}
-          total={page.total}
-          page={page.page}
-          pages={page.pages}
-          onPage={page.setPage}
-        />
-      </div>
-    </>
+                ) : null}
+              </td>
+              <td className="fit mid">{row.round}</td>
+              <td className="pwh-lotcol">
+                <LotNoText lotNo={row.lotNo} />
+              </td>
+              <td className="fit num pwh-wide">{formatQty(row.plannedQty)}</td>
+              <td className="fit num">{qty(row.goodQty)}</td>
+              <td className="fit num">{qty(row.defectQty)}</td>
+              <td className="fit mid">
+                {issue === null ? t.none : t.lots.issueCountValue(issue.issueCount)}
+              </td>
+              <td className="fit mid">{at(issue?.lastIssuedAt)}</td>
+              <td className="fit mid pwh-wide">
+                <PuChip tone={row.state === 'current' ? 'info' : 'idle'}>
+                  {stateText[row.state]}
+                </PuChip>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </HistoryTable>
   );
 };
 
@@ -841,8 +822,6 @@ const ResultTable = ({
   isPending: boolean;
   isError: boolean;
 }) => {
-  const { fitRef, page } = useTablePage(rows, 'results');
-
   if (isError || isPending || rows.length === 0) {
     return (
       <div className="pwh-table">
@@ -857,73 +836,55 @@ const ResultTable = ({
   }
 
   return (
-    <>
-      <div ref={fitRef} className="pwh-table" role="group" aria-label={t.results.label}>
-        <div className="pu-table-wrap">
-          <table className="pu-table">
-            <thead>
-              <tr>
-                <th className="fit mid">{t.results.no}</th>
-                <th className="fit mid">{t.results.occurredAt}</th>
-                <th className="mid">{t.results.lotNo}</th>
-                <th className="fit mid">{t.results.goodQty}</th>
-                <th className="fit mid">{t.results.defectQty}</th>
-                <th className="mid pwh-wide">{t.results.defects}</th>
-                <th className="mid">{t.results.worker}</th>
-                <th className="fit mid">{t.results.kind}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.items.map((row) => {
-                const defects = row.defects
-                  .map((defect) => `${defect.label} ${formatQty(defect.qty)}`)
-                  .join(', ');
-                const workers = row.workers.join(', ');
+    <HistoryTable label={t.results.label} className="pwh-results">
+      <thead>
+        <tr>
+          <th className="fit mid">{t.results.no}</th>
+          <th className="fit mid">{t.results.occurredAt}</th>
+          <th className="mid">{t.results.lotNo}</th>
+          <th className="fit mid">{t.results.goodQty}</th>
+          <th className="fit mid">{t.results.defectQty}</th>
+          <th className="mid pwh-wide">{t.results.defects}</th>
+          <th className="mid">{t.results.worker}</th>
+          <th className="fit mid">{t.results.kind}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const defects = row.defects
+            .map((defect) => `${defect.label} ${formatQty(defect.qty)}`)
+            .join(', ');
+          const workers = row.workers.join(', ');
 
-                return (
-                  <tr
-                    key={row.productionResultId}
-                    className={row.kind === 'corrected' ? 'is-dim' : undefined}
-                  >
-                    <td className="fit mid">{row.no}</td>
-                    <td className="fit mid">{at(row.occurredAt)}</td>
-                    <td className="pwh-lotcol">
-                      {row.lotNos.length === 0 ? (
-                        t.none
-                      ) : (
-                        <LotNoText lotNo={row.lotNos.join(', ')} />
-                      )}
-                    </td>
-                    <td className="fit num">{formatQty(row.goodQty)}</td>
-                    <td className="fit num">{formatQty(row.defectQty)}</td>
-                    <td className="pwh-wide" title={defects}>
-                      {defects}
-                    </td>
-                    <td title={workers}>{workers === '' ? t.none : workers}</td>
-                    <td className="fit mid">
-                      {row.kind === 'corrected' ? (
-                        <PuChip>{t.results.corrected}</PuChip>
-                      ) : row.kind === 'correction' ? (
-                        <PuChip tone="info">{t.results.correction}</PuChip>
-                      ) : null}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div className="pwh-foot">
-        <PuPager
-          label={t.results.label}
-          total={page.total}
-          page={page.page}
-          pages={page.pages}
-          onPage={page.setPage}
-        />
-      </div>
-    </>
+          return (
+            <tr
+              key={row.productionResultId}
+              data-scroll-row={row.productionResultId}
+              className={row.kind === 'corrected' ? 'is-dim' : undefined}
+            >
+              <td className="fit mid">{row.no}</td>
+              <td className="fit mid">{at(row.occurredAt)}</td>
+              <td className="pwh-lotcol">
+                {row.lotNos.length === 0 ? t.none : <LotNoText lotNo={row.lotNos.join(', ')} />}
+              </td>
+              <td className="fit num">{formatQty(row.goodQty)}</td>
+              <td className="fit num">{formatQty(row.defectQty)}</td>
+              <td className="pwh-wide" title={defects}>
+                {defects}
+              </td>
+              <td title={workers}>{workers === '' ? t.none : workers}</td>
+              <td className="fit mid">
+                {row.kind === 'corrected' ? (
+                  <PuChip>{t.results.corrected}</PuChip>
+                ) : row.kind === 'correction' ? (
+                  <PuChip tone="info">{t.results.correction}</PuChip>
+                ) : null}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </HistoryTable>
   );
 };
 
@@ -943,7 +904,6 @@ const InputTable = ({
         .map((row, index) => ({ ...row, no: index + 1 })),
     [rows],
   );
-  const { fitRef, page } = useTablePage(sorted, 'inputs');
 
   if (isError || isPending || rows.length === 0) {
     return (
@@ -959,61 +919,47 @@ const InputTable = ({
   }
 
   return (
-    <>
-      <div ref={fitRef} className="pwh-table" role="group" aria-label={t.inputs.label}>
-        <div className="pu-table-wrap">
-          <table className="pu-table">
-            <thead>
-              <tr>
-                <th className="fit mid">{t.inputs.no}</th>
-                <th className="fit mid">{t.inputs.occurredAt}</th>
-                <th className="fit mid">{t.inputs.itemCode}</th>
-                <th className="mid pwh-wide">{t.inputs.itemName}</th>
-                <th className="mid">{t.inputs.lotNo}</th>
-                <th className="fit mid">{t.inputs.qty}</th>
-                <th className="mid">{t.inputs.worker}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.items.map((row) => {
-                const worker = workerText(row.workerName, row.workerNo) ?? t.none;
-                const isCancelled = row.statusCode === 'CANCELLED';
+    <HistoryTable label={t.inputs.label} className="pwh-inputs">
+      <thead>
+        <tr>
+          <th className="fit mid">{t.inputs.no}</th>
+          <th className="fit mid">{t.inputs.occurredAt}</th>
+          <th className="fit mid">{t.inputs.itemCode}</th>
+          <th className="mid pwh-wide">{t.inputs.itemName}</th>
+          <th className="mid">{t.inputs.lotNo}</th>
+          <th className="fit mid">{t.inputs.qty}</th>
+          <th className="mid">{t.inputs.worker}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {sorted.map((row) => {
+          const worker = workerText(row.workerName, row.workerNo) ?? t.none;
+          const isCancelled = row.statusCode === 'CANCELLED';
 
-                return (
-                  <tr
-                    key={row.materialConsumptionId}
-                    className={isCancelled ? 'is-dim' : undefined}
-                  >
-                    <td className="fit mid">{row.no}</td>
-                    <td className="fit mid">{at(row.occurredAt)}</td>
-                    <td className="fit">
-                      <span className="pu-mono">{row.itemCode ?? t.none}</span>
-                    </td>
-                    <td className="pwh-wide" title={row.itemName ?? ''}>
-                      <b>{row.itemName ?? t.none}</b>
-                    </td>
-                    <td className="pwh-lotcol">
-                      {row.lotNo === undefined ? t.none : <LotNoText lotNo={row.lotNo} />}
-                    </td>
-                    <td className="fit num">{formatBaseQty(row.inputQty, row.uomCode ?? null)}</td>
-                    <td title={worker}>{worker}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div className="pwh-foot">
-        <PuPager
-          label={t.inputs.label}
-          total={page.total}
-          page={page.page}
-          pages={page.pages}
-          onPage={page.setPage}
-        />
-      </div>
-    </>
+          return (
+            <tr
+              key={row.materialConsumptionId}
+              data-scroll-row={row.materialConsumptionId}
+              className={isCancelled ? 'is-dim' : undefined}
+            >
+              <td className="fit mid">{row.no}</td>
+              <td className="fit mid">{at(row.occurredAt)}</td>
+              <td className="fit">
+                <span className="pu-mono">{row.itemCode ?? t.none}</span>
+              </td>
+              <td className="pwh-wide" title={row.itemName ?? ''}>
+                <b>{row.itemName ?? t.none}</b>
+              </td>
+              <td className="pwh-lotcol">
+                {row.lotNo === undefined ? t.none : <LotNoText lotNo={row.lotNo} />}
+              </td>
+              <td className="fit num">{formatBaseQty(row.inputQty, row.uomCode ?? null)}</td>
+              <td title={worker}>{worker}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </HistoryTable>
   );
 };
 
@@ -1045,7 +991,6 @@ const ToolTable = ({
         .map((row, index) => ({ ...row, no: index + 1 })),
     [rows],
   );
-  const { fitRef, page } = useTablePage(sorted, 'tools');
 
   if (isError || isPending || rows.length === 0) {
     return (
@@ -1061,50 +1006,34 @@ const ToolTable = ({
   }
 
   return (
-    <>
-      <div ref={fitRef} className="pwh-table" role="group" aria-label={t.tools.label}>
-        <div className="pu-table-wrap">
-          <table className="pu-table">
-            <thead>
-              <tr>
-                <th className="fit mid">{t.tools.no}</th>
-                <th className="fit mid">{t.tools.occurredAt}</th>
-                <th className="mid">{t.tools.moldCode}</th>
-                <th className="fit mid">{t.tools.shotCount}</th>
-                <th className="mid">{t.tools.worker}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.items.map((row) => {
-                const worker =
-                  workerText(row.recordedByWorkerName, row.recordedByWorkerNo) ?? t.none;
+    <HistoryTable label={t.tools.label} className="pwh-tools">
+      <thead>
+        <tr>
+          <th className="fit mid">{t.tools.no}</th>
+          <th className="fit mid">{t.tools.occurredAt}</th>
+          <th className="mid">{t.tools.moldCode}</th>
+          <th className="fit mid">{t.tools.shotCount}</th>
+          <th className="mid">{t.tools.worker}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {sorted.map((row) => {
+          const worker = workerText(row.recordedByWorkerName, row.recordedByWorkerNo) ?? t.none;
 
-                return (
-                  <tr key={row.toolUsageId}>
-                    <td className="fit mid">{row.no}</td>
-                    <td className="fit mid">{at(row.occurredAt)}</td>
-                    <td>
-                      <span className="pu-mono">{row.moldCode ?? t.none}</span>
-                    </td>
-                    <td className="fit num">{formatQty(row.shotCount)}</td>
-                    <td title={worker}>{worker}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div className="pwh-foot">
-        <PuPager
-          label={t.tools.label}
-          total={page.total}
-          page={page.page}
-          pages={page.pages}
-          onPage={page.setPage}
-        />
-      </div>
-    </>
+          return (
+            <tr key={row.toolUsageId} data-scroll-row={row.toolUsageId}>
+              <td className="fit mid">{row.no}</td>
+              <td className="fit mid">{at(row.occurredAt)}</td>
+              <td>
+                <span className="pu-mono">{row.moldCode ?? t.none}</span>
+              </td>
+              <td className="fit num">{formatQty(row.shotCount)}</td>
+              <td title={worker}>{worker}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </HistoryTable>
   );
 };
 
@@ -1124,7 +1053,6 @@ const ReturnTable = ({
         .map((row, index) => ({ ...row, no: index + 1 })),
     [rows],
   );
-  const { fitRef, page } = useTablePage(sorted, 'returns');
 
   if (isError || isPending || rows.length === 0) {
     return (
@@ -1140,62 +1068,48 @@ const ReturnTable = ({
   }
 
   return (
-    <>
-      <div ref={fitRef} className="pwh-table" role="group" aria-label={t.returns.label}>
-        <div className="pu-table-wrap">
-          <table className="pu-table">
-            <thead>
-              <tr>
-                <th className="fit mid">{t.returns.no}</th>
-                <th className="fit mid">{t.returns.createdAt}</th>
-                <th className="fit mid">{t.returns.itemCode}</th>
-                <th className="mid pwh-wide">{t.returns.itemName}</th>
-                <th className="mid">{t.returns.lotNo}</th>
-                <th className="fit mid">{t.returns.qty}</th>
-                <th className="mid">{t.returns.worker}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.items.map((row) => {
-                const worker = row.workerName ?? row.createdByName ?? t.none;
+    <HistoryTable label={t.returns.label} className="pwh-returns">
+      <thead>
+        <tr>
+          <th className="fit mid">{t.returns.no}</th>
+          <th className="fit mid">{t.returns.createdAt}</th>
+          <th className="fit mid">{t.returns.itemCode}</th>
+          <th className="mid pwh-wide">{t.returns.itemName}</th>
+          <th className="mid">{t.returns.lotNo}</th>
+          <th className="fit mid">{t.returns.qty}</th>
+          <th className="mid">{t.returns.worker}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {sorted.map((row) => {
+          const worker = row.workerName ?? row.createdByName ?? t.none;
 
-                return (
-                  <tr
-                    key={row.adjustmentId}
-                    className={row.cancelledAt === undefined ? undefined : 'is-dim'}
-                  >
-                    <td className="fit mid">{row.no}</td>
-                    <td className="fit mid">{at(row.createdAt)}</td>
-                    <td className="fit">
-                      <span className="pu-mono">{row.itemCode}</span>
-                    </td>
-                    <td className="pwh-wide" title={row.itemName}>
-                      <b>{row.itemName}</b>
-                    </td>
-                    <td className="pwh-lotcol">
-                      <LotNoText lotNo={row.lotNo} />
-                    </td>
-                    <td className="fit num">
-                      {row.qty === undefined ? t.none : formatBaseQty(row.qty, row.uomCode ?? null)}
-                    </td>
-                    <td title={worker}>{worker}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div className="pwh-foot">
-        <PuPager
-          label={t.returns.label}
-          total={page.total}
-          page={page.page}
-          pages={page.pages}
-          onPage={page.setPage}
-        />
-      </div>
-    </>
+          return (
+            <tr
+              key={row.adjustmentId}
+              data-scroll-row={row.adjustmentId}
+              className={row.cancelledAt === undefined ? undefined : 'is-dim'}
+            >
+              <td className="fit mid">{row.no}</td>
+              <td className="fit mid">{at(row.createdAt)}</td>
+              <td className="fit">
+                <span className="pu-mono">{row.itemCode}</span>
+              </td>
+              <td className="pwh-wide" title={row.itemName}>
+                <b>{row.itemName}</b>
+              </td>
+              <td className="pwh-lotcol">
+                <LotNoText lotNo={row.lotNo} />
+              </td>
+              <td className="fit num">
+                {row.qty === undefined ? t.none : formatBaseQty(row.qty, row.uomCode ?? null)}
+              </td>
+              <td title={worker}>{worker}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </HistoryTable>
   );
 };
 
@@ -1208,8 +1122,6 @@ const EventTable = ({
   isPending: boolean;
   isError: boolean;
 }) => {
-  const { fitRef, page } = useTablePage(rows, 'events');
-
   if (isError || isPending || rows.length === 0) {
     return (
       <div className="pwh-table">
@@ -1224,46 +1136,31 @@ const EventTable = ({
   }
 
   return (
-    <>
-      <div ref={fitRef} className="pwh-table" role="group" aria-label={t.events.label}>
-        <div className="pu-table-wrap">
-          <table className="pu-table">
-            <thead>
-              <tr>
-                <th className="fit mid">{t.events.no}</th>
-                <th className="fit mid">{t.events.at}</th>
-                <th className="fit mid">{t.events.kind}</th>
-                <th className="mid">{t.events.note}</th>
-                <th className="fit mid">{t.events.worker}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {page.items.map((row) => (
-                <tr key={row.key}>
-                  <td className="fit mid">{row.no}</td>
-                  <td className="fit mid">{at(row.at)}</td>
-                  <td className="fit mid">
-                    <PuChip tone={eventToneOf(row.typeCode)}>{eventNameOf(row.typeCode)}</PuChip>
-                  </td>
-                  <td className="pwh-notecol" title={row.note ?? ''}>
-                    {row.note ?? ''}
-                  </td>
-                  <td className="fit">{row.worker ?? t.none}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div className="pwh-foot">
-        <PuPager
-          label={t.events.label}
-          total={page.total}
-          page={page.page}
-          pages={page.pages}
-          onPage={page.setPage}
-        />
-      </div>
-    </>
+    <HistoryTable label={t.events.label} className="pwh-events">
+      <thead>
+        <tr>
+          <th className="fit mid">{t.events.no}</th>
+          <th className="fit mid">{t.events.at}</th>
+          <th className="fit mid">{t.events.kind}</th>
+          <th className="mid">{t.events.note}</th>
+          <th className="fit mid">{t.events.worker}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.key} data-scroll-row={row.key}>
+            <td className="fit mid">{row.no}</td>
+            <td className="fit mid">{at(row.at)}</td>
+            <td className="fit mid">
+              <PuChip tone={eventToneOf(row.typeCode)}>{eventNameOf(row.typeCode)}</PuChip>
+            </td>
+            <td className="pwh-notecol" title={row.note ?? ''}>
+              {row.note ?? ''}
+            </td>
+            <td className="fit">{row.worker ?? t.none}</td>
+          </tr>
+        ))}
+      </tbody>
+    </HistoryTable>
   );
 };

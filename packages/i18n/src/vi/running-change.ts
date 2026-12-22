@@ -10,9 +10,6 @@ export const runningChange: Translated<typeof ko.runningChange> = {
   },
 
   band: {
-    title: 'Lệnh sản xuất (W/O)',
-    process: 'Công đoạn',
-    item: 'Sản phẩm',
     currentLot: 'LOT sản xuất hiện tại',
     progress: 'Tiến độ',
     progressValue: (goodQty: number, targetQty: number) => `${goodQty}/${targetQty}`,

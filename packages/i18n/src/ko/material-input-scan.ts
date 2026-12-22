@@ -1,34 +1,45 @@
 export const materialInputScan = {
   title: '자재 투입',
-  band: {
-    title: '작업지시 (W/O)',
-    process: '공정',
-    item: '품목',
-    planQty: '계획 수량',
-    mold: '금형',
-  },
   qty: {
     title: '투입 수량',
-    unit: (uom: string): string => `단위 ${uom}`,
-  },
-  pairs: {
-    lotLabel: 'LOT 번호',
-    progressLabel: '투입 수량',
-    receivedAtLabel: '수령일시',
-    progress: (recorded: string, issued: string | null, uom: string): string =>
-      `${recorded}${issued === null ? '' : ` / ${issued}`}${uom === '' ? '' : ` ${uom}`}`,
   },
   receiptStatus: {
     matched: '수령 완료',
     short: '수령 부족',
     none: '미수령',
   },
+  needs: {
+    title: '투입할 자재',
+    summary: (items: number, open: number): string =>
+      open === 0
+        ? `${String(items)}품목 투입 완료`
+        : `${String(items)}품목 중 미완료 ${String(open)}`,
+    given: '출고',
+    used: '투입',
+  },
+  entered: {
+    title: '투입된 자재',
+    pendingCount: (count: number): string => `등록 전 ${String(count)}건`,
+    sentCount: (count: number): string => `등록 완료 ${String(count)}건`,
+    empty: '투입된 자재가 없습니다.',
+    state: '상태',
+    qty: '수량',
+    pending: '등록 전',
+    sent: '등록 완료',
+  },
+  mold: {
+    title: '투입할 금형',
+    name: '금형',
+    cavity: '캐비티',
+    state: '상태',
+    mounted: '장착 완료',
+    toScan: '스캔 필요',
+  },
   loading: {
     receipt: '출고 자재를 불러오는 중',
   },
   empty: {
     receiptTitle: '출고된 자재가 없습니다.',
-    receiptHint: '자재 LOT을 스캔하면 목록에 추가됩니다.',
     notQueriedTitle: '작업지시가 지정되지 않았습니다.',
     notQueriedHint: '작업지시 목록에서 작업지시를 선택해 주세요.',
   },
@@ -67,15 +78,8 @@ export const materialInputScan = {
 
   scanned: {
     materialsLabel: '자재 목록',
-    remove: '스캔 취소',
     removeMaterial: (lotNo: string): string => `${lotNo} 스캔 취소`,
     removed: (item: string): string => `${item} 스캔을 취소했습니다.`,
-    pendingItem: (item: string, qty: string): string => `${item} ${qty}`,
-    pendingHint: '다음 스캔이나 생산 작업으로 이동할 때 전송됩니다.',
-    recordsTitle: '투입 내역',
-    recordsMore: (count: number): string => `외 ${String(count)}건`,
-    pendingState: '미전송',
-    sentState: '전송 완료',
     extraInput: '추가 투입',
     undo: '취소',
     undoMaterial: (lotNo: string): string => `${lotNo} 미전송 투입 취소`,
@@ -84,8 +88,6 @@ export const materialInputScan = {
       none: '출고 수량을 모두 투입했습니다. 추가로 투입하려면 투입 수량을 직접 입력해 주세요.',
       unit: '단위가 달라 투입 수량을 직접 입력해 주세요.',
     },
-    manualDefault: '투입 수량을 직접 입력해 주세요.',
-    manualTitle: '투입 수량 직접 입력',
     qtyLabel: (lotNo: string): string => `${lotNo} 투입 수량`,
     qtyProblems: {
       empty: '투입 수량을 입력해 주세요.',
@@ -98,12 +100,8 @@ export const materialInputScan = {
           : `소수점 아래 ${String(scale)}자리까지 입력해 주세요.`,
     },
     keypadSubmit: '투입 등록',
-    toWorkOrders: '작업지시',
-    summaryWaiting: (count: number): string => `투입 대기 ${String(count)}건`,
-    summaryDone: (count: number): string => `투입 완료 ${String(count)}건`,
-    completeMark: '투입 완료',
+    submitQty: (qtyWithUnit: string): string => `${qtyWithUnit} 투입 등록`,
     overMark: (qty: string): string => `과투입 ${qty}`,
-    pendingMark: '투입 중',
     heldMark: '보류 확인 필요',
     fourMChangeMark: '4M 변경품',
     fourMChangeLine: (detail: string): string => `4M 변경: ${detail}`,
@@ -113,12 +111,13 @@ export const materialInputScan = {
   },
 
   remaining: {
+    done: '투입할 자재를 모두 등록했습니다',
+    next: '다음 자재 LOT을 스캔해 주세요',
+    sending: '다음 자재를 스캔하면 이 자재는 자동으로 등록됩니다',
     workOrderMissing: '작업지시가 지정되지 않았습니다. 작업지시 목록에서 작업지시를 선택해 주세요',
     scan: '자재 LOT을 스캔해 주세요',
     record: (item: string): string => `${item}의 투입을 등록해 주세요`,
     recordMany: (count: number): string => `스캔한 자재 ${String(count)}건의 투입을 등록해 주세요`,
-    done: '투입이 완료되면 생산 작업으로 이동할 수 있습니다',
-    sending: (item: string, qty: string): string => `${item} ${qty} 투입을 다음 스캔 때 전송합니다`,
     wip: '앞 공정 반제품을 투입해 주세요',
   },
 
@@ -209,28 +208,20 @@ export const materialInputScan = {
     offline: '연결이 끊겨 취소할 수 없습니다. 연결된 뒤 다시 시도해 주세요.',
   },
   issuedLots: {
+    transferred: '이관',
     title: '투입 대기 LOT',
     count: (count: number): string => `${String(count)}건`,
     adminConfirmed: '관리자 확인',
-    item: (code: string, name: string): string => (name === '' ? code : `${code} ${name}`),
-    issuedAt: (at: string): string => `출고 ${at}`,
-    remaining: (qtyWithUnit: string): string => `잔량 ${qtyWithUnit}`,
-    note: '목록의 LOT을 스캔해 투입해 주세요. 이 작업지시로 출고되지 않은 LOT은 투입할 수 없습니다.',
     emptyTitle: '출고 자재 투입이 완료되었습니다.',
     waitingCount: (count: number): string => `출고 대기 ${String(count)}건`,
     waitingStatus: { WAITING: '출고 대기', REGISTERED: '피킹 중' },
     waitingWorkDate: (date: string): string => `출고일 ${date}`,
-    waitingRemaining: (qtyWithUnit: string): string => `남은 출고 ${qtyWithUnit}`,
-    waitingNote: '창고에서 출고되면 LOT을 스캔해 투입할 수 있습니다.',
     loadFailed: '출고된 LOT 을 불러오지 못했습니다.',
   },
   groups: {
-    lotCount: (count: number): string => `LOT ${String(count)}개`,
-    toggle: (item: string, count: number): string => `${item} LOT ${String(count)}개`,
     mixedUnit: '단위 섞임',
     itemLabel: '품목',
     lotsLabel: 'LOT',
-    issuedAtLabel: '출고일시',
     remainingLabel: '잔량',
   },
 } as const;

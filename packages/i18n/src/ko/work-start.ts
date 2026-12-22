@@ -45,8 +45,8 @@ export const workStart = {
   list: {
     title: '작업지시',
     kindLabel: '작업지시 보기',
-    kindAll: '전체 작업지시',
-    kindEmergency: '긴급 작업지시',
+    kindAll: '전체',
+    kindEmergency: '긴급',
     emergencyScope: '모든 설비의 긴급 작업지시입니다.',
     emergencyEmpty: '긴급 작업지시가 없습니다.',
     emergencyEmptyHint: '긴급 작업지시는 관리웹 긴급 작업지시 발행 메뉴에서 발행합니다.',
@@ -60,7 +60,7 @@ export const workStart = {
     caption: '진행할 수 있는 작업지시',
 
     status: {
-      released: '미착수',
+      released: '대기',
       inProgress: '진행',
       suspended: '중단',
     },
@@ -83,8 +83,6 @@ export const workStart = {
     loadError: '작업지시를 불러오지 못했습니다. 다시 시도해 주세요.',
     retry: '다시 시도',
 
-    pageNav: '작업지시 목록 페이지 이동',
-
     equipmentUnknown:
       '이 단말의 설비를 확인하지 못했습니다. 설비에서 전체 설비를 선택하면 진행할 수 있습니다.',
   },
@@ -95,7 +93,8 @@ export const workStart = {
 
   selection: {
     title: '선택한 작업지시',
-    item: '품목',
+    workOrder: '작업지시',
+    remaining: '잔량',
     process: '공정',
     plannedStart: '계획 시작일시',
     equipment: '설비',

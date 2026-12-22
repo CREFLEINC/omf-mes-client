@@ -68,15 +68,11 @@ describe('PopSelect — 항목 뒤 표시·맨 위 묶음(D-10)', () => {
     expect(trigger).toHaveTextContent(/^선택$/);
     await user.click(trigger);
     const options = screen.getAllByRole('option');
-    expect(options.map((option) => option.textContent)).toEqual([
-      '항목 1',
-      '항목 2',
-      '항목 3',
-      '항목 4',
-    ]);
-    const list = screen.getByRole('listbox');
-    expect(list.previousElementSibling).toHaveClass('pu-search');
-    expect(list.parentElement?.lastElementChild).toHaveClass('pu-pager');
-    expect(list.closest('.pu-dialog')?.querySelector('.pu-kbd-dock .pu-tkbd')).not.toBeNull();
+    expect(options.map((option) => option.textContent)).toEqual(
+      OPTIONS.map((option) => option.label),
+    );
+    const dialog = screen.getByRole('listbox').closest('.pu-dialog');
+    expect(dialog?.querySelector('.pu-search')).not.toBeNull();
+    expect(dialog?.querySelector('.pu-kbd-dock .pu-tkbd') ?? null).toBeNull();
   });
 });

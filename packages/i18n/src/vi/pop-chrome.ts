@@ -35,8 +35,8 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     count: (name: string, count: number): string => `${name}, còn ${String(count)} việc`,
   },
   workSteps: {
-    label: 'Các bước công việc',
-    pickWorkOrder: 'Chọn lệnh sản xuất',
+    label: 'Lệnh sản xuất đang làm',
+    toList: 'Danh sách lệnh',
     leftover: 'Vật tư còn lại',
     tabs: {
       label: 'Nhập liệu sản xuất',
@@ -44,7 +44,8 @@ export const popChrome: Translated<typeof ko.popChrome> = {
       input: 'Nạp liệu',
       purge: 'Xả nhựa',
       downtime: 'Dừng máy',
-      inputDone: (done: number, total: number): string => `${String(done)}/${String(total)}`,
+      inputDone: 'Hoàn tất',
+      inputOpen: (count: number): string => `Chưa xong ${String(count)}`,
       downtimeRunning: (minutes: number): string => `Đang dừng ${String(minutes)} phút`,
     },
     during: {
@@ -317,6 +318,7 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     scanLabel: 'Quét hoặc tìm trong danh sách',
     scanPlaceholder: 'Quét hoặc tìm trong danh sách',
     clearSearch: 'Xóa',
+    hideKeyboard: 'Đóng bàn phím',
     empty: 'Không có mục nào để hiển thị.',
   },
   settingsScreen: {

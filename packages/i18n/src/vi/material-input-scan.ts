@@ -3,35 +3,46 @@ import type { Translated } from './translated';
 
 export const materialInputScan: Translated<typeof ko.materialInputScan> = {
   title: 'Đưa vật tư vào',
-  band: {
-    title: 'Lệnh sản xuất (W/O)',
-    process: 'Công đoạn',
-    item: 'Sản phẩm',
-    planQty: 'SL kế hoạch',
-    mold: 'Khuôn',
-  },
   qty: {
-    title: 'Số lượng đưa vào',
-    unit: (uom: string): string => `Đơn vị ${uom}`,
-  },
-  pairs: {
-    lotLabel: 'LOT',
-    progressLabel: 'Số lượng đưa vào',
-    receivedAtLabel: 'Nhận lúc',
-    progress: (recorded: string, issued: string | null, uom: string): string =>
-      `${recorded}${issued === null ? '' : ` / ${issued}`}${uom === '' ? '' : ` ${uom}`}`,
+    title: 'Số lượng nạp',
   },
   receiptStatus: {
     matched: 'Đã nhận',
     short: 'Nhận thiếu',
     none: 'Chưa nhận',
   },
+  needs: {
+    title: 'Vật tư cần nạp',
+    summary: (items: number, open: number): string =>
+      open === 0
+        ? `Đã nạp xong ${String(items)} mã`
+        : `Chưa xong ${String(open)} / ${String(items)} mã`,
+    given: 'Đã xuất',
+    used: 'Đã nạp',
+  },
+  entered: {
+    title: 'Vật tư đã nạp',
+    pendingCount: (count: number): string => `Chưa đăng ký ${String(count)}`,
+    sentCount: (count: number): string => `Đã đăng ký ${String(count)}`,
+    empty: 'Chưa có vật tư đã nạp.',
+    state: 'Trạng thái',
+    qty: 'Số lượng',
+    pending: 'Chưa đăng ký',
+    sent: 'Đã đăng ký',
+  },
+  mold: {
+    title: 'Khuôn cần lắp',
+    name: 'Khuôn',
+    cavity: 'Cavity',
+    state: 'Trạng thái',
+    mounted: 'Đã lắp',
+    toScan: 'Cần quét',
+  },
   loading: {
     receipt: 'Đang tải vật tư cấp phát',
   },
   empty: {
     receiptTitle: 'Không có vật tư cấp phát.',
-    receiptHint: 'Quét LOT vật tư để thêm vào danh sách.',
     notQueriedTitle: 'Chưa chỉ định lệnh sản xuất.',
     notQueriedHint: 'Vui lòng chọn lệnh sản xuất trong danh sách lệnh sản xuất.',
   },
@@ -68,15 +79,8 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
   },
   scanned: {
     materialsLabel: 'Danh sách vật tư',
-    remove: 'Hủy quét',
     removeMaterial: (lotNo: string): string => `Hủy quét ${lotNo}`,
     removed: (item: string): string => `Đã hủy quét ${item}.`,
-    pendingItem: (item: string, qty: string): string => `${item} ${qty}`,
-    pendingHint: 'Đã thêm · Sẽ gửi khi quét tiếp hoặc chuyển sang công việc sản xuất.',
-    recordsTitle: 'Lịch sử đưa vào',
-    recordsMore: (count: number): string => `và ${String(count)} mục khác`,
-    pendingState: 'Chưa gửi',
-    sentState: 'Đã gửi',
     extraInput: 'Đưa thêm',
     undo: 'Hủy',
     undoMaterial: (lotNo: string): string => `Hủy đưa vào chưa gửi ${lotNo}`,
@@ -85,8 +89,6 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       none: 'Đã đưa vào hết lượng cấp phát. Muốn đưa thêm vui lòng tự nhập lượng đưa vào.',
       unit: 'Khác đơn vị nên vui lòng tự nhập lượng đưa vào.',
     },
-    manualDefault: 'Vui lòng tự nhập lượng đưa vào.',
-    manualTitle: 'Tự nhập số lượng đưa vào',
     qtyLabel: (lotNo: string): string => `Số lượng đưa vào ${lotNo}`,
     qtyProblems: {
       empty: 'Vui lòng nhập số lượng đưa vào.',
@@ -99,12 +101,8 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
           : `Chỉ nhập tối đa ${String(scale)} chữ số thập phân.`,
     },
     keypadSubmit: 'Đăng ký đưa vào',
-    toWorkOrders: 'Lệnh sản xuất',
-    summaryWaiting: (count: number): string => `Chờ đưa vào ${String(count)}`,
-    summaryDone: (count: number): string => `Đã xong ${String(count)}`,
-    completeMark: 'Đã đưa vào xong',
+    submitQty: (qtyWithUnit: string): string => `Đăng ký ${qtyWithUnit}`,
     overMark: (qty: string): string => `Đưa vào quá ${qty}`,
-    pendingMark: 'Đang đưa vào',
     heldMark: 'Cần kiểm tra tạm giữ',
     fourMChangeMark: 'Hàng thay đổi 4M',
     fourMChangeLine: (detail: string): string => `Thay đổi 4M: ${detail}`,
@@ -113,14 +111,15 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
       `Khuôn ${mold} đã vượt số nhát dập đảm bảo. Vẫn đưa vào được, nhưng vui lòng xem xét thay khuôn.`,
   },
   remaining: {
+    done: 'Đã đăng ký xong toàn bộ vật tư',
+    next: 'Vui lòng quét LOT vật tư tiếp theo',
+    sending: 'Khi quét vật tư tiếp theo, vật tư này sẽ tự động được đăng ký',
     workOrderMissing:
       'Chưa chỉ định lệnh sản xuất. Vui lòng chọn lệnh sản xuất ở màn hình danh sách lệnh sản xuất',
     scan: 'Vui lòng quét LOT vật tư',
     record: (item: string): string => `Vui lòng đăng ký đưa vào ${item}`,
     recordMany: (count: number): string =>
       `Vui lòng đăng ký đưa vào ${String(count)} vật tư đã quét`,
-    done: 'Nếu đã đưa vào xong, có thể chuyển sang công việc sản xuất',
-    sending: (item: string, qty: string): string => `Sẽ gửi đưa vào ${item} ${qty} khi quét tiếp`,
     wip: 'Vui lòng đưa vào bán thành phẩm của công đoạn trước',
   },
   confirm: {
@@ -212,28 +211,20 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     offline: 'Mất kết nối nên không thể hủy. Hãy thử lại khi có kết nối.',
   },
   issuedLots: {
+    transferred: 'Chuyển sang',
     title: 'LOT chờ đưa vào',
     count: (count: number): string => `${String(count)}`,
     adminConfirmed: 'QL đã xác nhận',
-    item: (code: string, name: string): string => (name === '' ? code : `${code} ${name}`),
-    issuedAt: (at: string): string => `xuất ${at}`,
-    remaining: (qtyWithUnit: string): string => `còn ${qtyWithUnit}`,
-    note: 'Quét LOT trong danh sách để đưa vào. LOT không xuất cho lệnh này sẽ bị từ chối.',
     emptyTitle: 'Đã đưa vào xong vật tư đã xuất.',
     waitingCount: (count: number): string => `Chờ xuất ${String(count)}`,
     waitingStatus: { WAITING: 'Chờ xuất', REGISTERED: 'Đang lấy hàng' },
     waitingWorkDate: (date: string): string => `ngày xuất ${date}`,
-    waitingRemaining: (qtyWithUnit: string): string => `chưa xuất ${qtyWithUnit}`,
-    waitingNote: 'Sau khi kho xuất hàng, quét LOT để đưa vào.',
     loadFailed: 'Không tải được LOT đã xuất.',
   },
   groups: {
-    lotCount: (count: number): string => `${String(count)} LOT`,
-    toggle: (item: string, count: number): string => `${item} ${String(count)} LOT`,
     mixedUnit: 'Đơn vị khác nhau',
     itemLabel: 'Mặt hàng',
     lotsLabel: 'LOT',
-    issuedAtLabel: 'Thời gian xuất',
     remainingLabel: 'Còn lại',
   },
 };

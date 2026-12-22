@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { useMemo, useRef, useState, type RefObject } from 'react';
+import { useMemo, useState } from 'react';
 
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -13,15 +13,13 @@ import {
   PuEmpty,
   PuIcon,
   PuNote,
-  PuPager,
   PuScanField,
   PuScreen,
+  PuScrollList,
   PuSection,
   PuSeg,
   PuStack,
   puToast,
-  useClientPage,
-  useFitTableRows,
   type PuToastTone,
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
@@ -121,19 +119,13 @@ export const PopToolLabelScreen = () => {
   const canPrint = chosen.length > 0 && workerNo !== null && !isBusy;
   const allOn = rows.length > 0 && rows.every((row) => selected.has(row.moldId));
 
-  const tableFitRef = useRef<HTMLDivElement>(null);
-  const pageSize = useFitTableRows(tableFitRef, {
-    fallback: 5,
-    resetKey: `${tab}|${query}|${String(printing.isRunning)}`,
-  });
-  const page = useClientPage(rows, pageSize);
+  const [revealId, setRevealId] = useState<number | null>(null);
 
   const chooseTab = (next: LabelState): void => {
     setTab(next);
     setSelected(new Set());
     setScanError(null);
     setQuery('');
-    page.setPage(1);
   };
 
   const toggle = (moldId: number): void => {
@@ -169,14 +161,13 @@ export const PopToolLabelScreen = () => {
     if (found.state === tab) {
       setSelected((previous) => new Set([...previous, found.moldId]));
       setQuery('');
-      page.showIndex(inTab.indexOf(found));
+      setRevealId(found.moldId);
       return;
     }
 
     setTab(found.state);
     setSelected(new Set([found.moldId]));
     setQuery(found.toolCode);
-    page.setPage(1);
   };
 
   const startPrint = async (reasonCode: string | null): Promise<void> => {
@@ -226,12 +217,13 @@ export const PopToolLabelScreen = () => {
     </PuEmpty>
   ) : list.isPending ? null : rows.length > 0 ? (
     <ToolTable
-      rows={page.items}
+      rows={rows}
       isPrinted={isPrintedTab}
       selected={selected}
       isLocked={isBusy}
       onToggle={toggle}
-      fitRef={tableFitRef}
+      listKey={`${tab}|${query}`}
+      revealId={revealId}
     />
   ) : query.trim() !== '' ? (
     <PuEmpty
@@ -280,7 +272,6 @@ export const PopToolLabelScreen = () => {
                 onChange={(value) => {
                   setQuery(value);
                   setScanError(null);
-                  page.setPage(1);
                 }}
                 onSubmit={submitScan}
               >
@@ -291,7 +282,6 @@ export const PopToolLabelScreen = () => {
                         size="sm"
                         onClick={() => {
                           setQuery('');
-                          page.setPage(1);
                         }}
                       >
                         {t.search.clearFilter}
@@ -358,13 +348,6 @@ export const PopToolLabelScreen = () => {
               </PuNote>
             )}
             {body}
-            <PuPager
-              label={t.table.label}
-              total={page.total}
-              page={page.page}
-              pages={page.pages}
-              onPage={page.setPage}
-            />
           </PuSection>
         </PuStack>
       </PuScreen>
@@ -392,18 +375,20 @@ const ToolTable = ({
   selected,
   isLocked,
   onToggle,
-  fitRef,
+  listKey,
+  revealId,
 }: {
   rows: readonly ToolLabelRow[];
   isPrinted: boolean;
   selected: ReadonlySet<number>;
   isLocked: boolean;
   onToggle: (moldId: number) => void;
-  fitRef: RefObject<HTMLDivElement | null>;
+  listKey: string;
+  revealId: number | null;
 }) => (
-  <div ref={fitRef} className="ptl-table" role="group" aria-label={t.table.label}>
-    <div className="pu-table-wrap">
-      <table className="pu-table">
+  <div className="ptl-table" role="group" aria-label={t.table.label}>
+    <PuScrollList key={listKey} label={t.table.label} className="table" revealKey={revealId}>
+      <table className="pu-table lg is-auto">
         <thead>
           <tr>
             <th className="fit mid">{t.table.select}</th>
@@ -426,6 +411,7 @@ const ToolTable = ({
             return (
               <tr
                 key={row.moldId}
+                data-scroll-row={row.moldId}
                 className={isChecked ? 'is-on' : undefined}
                 onClick={
                   isLocked
@@ -486,7 +472,7 @@ const ToolTable = ({
           })}
         </tbody>
       </table>
-    </div>
+    </PuScrollList>
   </div>
 );
 

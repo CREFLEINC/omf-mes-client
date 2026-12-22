@@ -49,6 +49,17 @@ export const groupDefectCodes = (codes: readonly ProcessDefectCode[]): DefectMaj
   return [...majors.values()].filter((major) => major.minors.length > 0);
 };
 
+export const withoutDefectCodes = (
+  majors: readonly DefectMajor[],
+  hidden: ReadonlySet<number | null>,
+): DefectMajor[] =>
+  majors
+    .map((major) => ({
+      ...major,
+      minors: major.minors.filter((code) => !hidden.has(code.defectCodeId)),
+    }))
+    .filter((major) => major.minors.length > 0);
+
 export const PRESET_DEFECT_COUNT = 6;
 
 export const presetDefectCodes = (majors: readonly DefectMajor[]): ProcessDefectCode[] =>

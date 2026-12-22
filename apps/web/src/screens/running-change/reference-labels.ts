@@ -12,12 +12,17 @@ export const referenceLabelKeys = {
   uoms: ['running-change', 'uoms'] as const,
 };
 
-const fetchItemCode = async (client: Client, itemId: number): Promise<string> => {
+interface ItemLabel {
+  code: string;
+  name: string;
+}
+
+const fetchItemLabel = async (client: Client, itemId: number): Promise<ItemLabel> => {
   const data = await runRequest(() =>
     client.GET('/mdm/items/{itemId}', { params: { path: { itemId } } }),
   );
 
-  return data.item.itemCode;
+  return { code: data.item.itemCode, name: data.item.itemName };
 };
 
 const fetchLotNo = async (client: Client, lotId: number): Promise<string> => {
@@ -45,6 +50,7 @@ const fetchUoms = async (client: Client): Promise<Map<number, UomView>> => {
 
 export interface ReferenceLabels {
   describeItem: (itemId: number) => string;
+  describeItemName: (itemId: number) => string;
   describeLot: (lotId: number) => string;
   describeUom: (uomId: number) => string;
   allowsDecimal: (uomId: number | null) => boolean;
@@ -62,7 +68,7 @@ export const useReferenceLabels = (
   const itemQueries = useQueries({
     queries: distinctItems.map((itemId) => ({
       queryKey: referenceLabelKeys.item(itemId),
-      queryFn: () => fetchItemCode(client, itemId),
+      queryFn: () => fetchItemLabel(client, itemId),
     })),
   });
 
@@ -78,11 +84,11 @@ export const useReferenceLabels = (
     queryFn: () => fetchUoms(client),
   });
 
-  const itemCodes = new Map(
+  const items = new Map(
     distinctItems.flatMap((itemId, index) => {
-      const code = itemQueries[index]?.data;
+      const item = itemQueries[index]?.data;
 
-      return code === undefined ? [] : [[itemId, code] as const];
+      return item === undefined ? [] : [[itemId, item] as const];
     }),
   );
 
@@ -95,7 +101,8 @@ export const useReferenceLabels = (
   );
 
   return {
-    describeItem: (itemId) => itemCodes.get(itemId) ?? String(itemId),
+    describeItem: (itemId) => items.get(itemId)?.code ?? String(itemId),
+    describeItemName: (itemId) => items.get(itemId)?.name ?? '',
     describeLot: (lotId) => lotNos.get(lotId) ?? String(lotId),
     describeUom: (uomId) => uoms.data?.get(uomId)?.code ?? '',
     allowsDecimal: (uomId) =>

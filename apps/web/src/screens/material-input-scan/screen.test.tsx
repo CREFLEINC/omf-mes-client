@@ -1,6 +1,5 @@
 import { messages } from '@omf-mes/i18n';
 import { act, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { setWorkerSession } from '../../patterns/worker-session';
@@ -14,6 +13,7 @@ import {
 } from '../../test/api-harness';
 import { receipt, receiptLineFixtures, WORK_ORDER_ID } from './fixtures';
 import { MaterialInputScanScreen } from './screen';
+import { waitingPart, waitingRow } from './test-helpers';
 import { PuToastHost } from '../../patterns/pop-uniform';
 
 const t = messages.materialInputScan;
@@ -93,13 +93,7 @@ const flush = async (): Promise<void> => {
   });
 };
 
-const bodyRows = (): HTMLElement[] =>
-  within(screen.getByRole('list', { name: t.scanned.materialsLabel })).getAllByRole('listitem');
-
-const editor = (): HTMLElement =>
-  within(screen.getByRole('list', { name: t.scanned.materialsLabel })).getByRole('button', {
-    pressed: true,
-  });
+const bodyRows = (): HTMLElement[] => within(waitingPart()).getAllByRole('row').slice(1);
 
 beforeEach(() => {
   setWorkerSession({
@@ -135,7 +129,6 @@ describe('MaterialInputScanScreen — 계획 대비 수령', () => {
   });
 
   it('덜 받음과 못 받음만 줄에 칩으로 보이고, 받음은 어디에도 두지 않는다', async () => {
-    const user = userEvent.setup();
     renderScreen([listRoute(), detailRoute(7001, receiptLineFixtures)]);
 
     await waitFor(() => {
@@ -146,11 +139,6 @@ describe('MaterialInputScanScreen — 계획 대비 수령', () => {
     expect(within(rows[0] as HTMLElement).queryByText(t.receiptStatus.matched)).toBeNull();
     expect(within(rows[1] as HTMLElement).getByText(t.receiptStatus.short)).toBeTruthy();
     expect(within(rows[2] as HTMLElement).getByText(t.receiptStatus.none)).toBeTruthy();
-
-    await user.click(within(rows[0] as HTMLElement).getByRole('button'));
-    expect(within(editor()).getByText(t.pairs.progressLabel)).toBeTruthy();
-    expect(within(editor()).queryByText(t.receiptStatus.matched)).toBeNull();
-    expect(within(editor()).queryByText(/출고|차이/)).toBeNull();
   });
 
   it('LOT 열에 응답이 준 LOT 번호를 낸다', async () => {
@@ -209,7 +197,7 @@ describe('MaterialInputScanScreen — 계획 대비 수령', () => {
     ]);
 
     expect(await screen.findByText(messages.httpError.loadTitle)).toBeTruthy();
-    expect(screen.queryByRole('list', { name: t.scanned.materialsLabel })).toBeNull();
+    expect(screen.queryByText('SAMPLE-LOT-0001')).toBeNull();
     expect(screen.queryByText(t.empty.receiptTitle)).toBeNull();
   });
 
@@ -362,16 +350,21 @@ describe('MaterialInputScanScreen — 품목 이름 풀이', () => {
     return bare;
   })();
 
-  it('수령 줄에 품목 코드가 없으면 번호 대신 조회한 품목 코드를 「이름 (코드)」로 보인다', async () => {
+  it('수령 줄에 품목 코드가 없으면 번호 대신 조회한 품목 코드를 보인다', async () => {
     renderScreen([listRoute(), detailRoute(7001, [lineWithoutItemCode]), itemRoute()]);
 
-    expect(await screen.findByText('예시 자재 A (SAMPLE-ITEM-7201)')).toBeTruthy();
+    await waitFor(() => {
+      expect(within(waitingRow('SAMPLE-LOT-0001')).getByText('SAMPLE-ITEM-7201')).toBeTruthy();
+    });
+    expect(within(waitingRow('SAMPLE-LOT-0001')).getByText('예시 자재 A')).toBeTruthy();
   });
 
   it('수령 줄이 실은 품목 코드를 그대로 보인다', async () => {
     renderScreen([listRoute(), detailRoute(7001, receiptLineFixtures), itemRoute()]);
 
-    expect(await screen.findByText('예시 자재 B (SAMPLE-MAT-B)')).toBeTruthy();
+    await waitFor(() => {
+      expect(within(waitingRow('SAMPLE-LOT-0002')).getByText('SAMPLE-MAT-B')).toBeTruthy();
+    });
   });
 
   it('품목 조회가 실패해도 번호를 그대로 보이고 표는 선다', async () => {
@@ -385,45 +378,10 @@ describe('MaterialInputScanScreen — 품목 이름 풀이', () => {
       },
     ]);
 
-    expect(await screen.findByText('예시 자재 A (7201)')).toBeTruthy();
-    expect(screen.getByText(t.receiptStatus.short)).toBeTruthy();
-  });
-});
-
-describe('MaterialInputScanScreen — 긴급 표식', () => {
-  const workOrderRoute = (workOrderTypeCode: string): StubRoute => ({
-    match: (request) => isGet(request, `/production/work-orders/${String(WORK_ORDER_ID)}`),
-    respond: () =>
-      jsonResponse({
-        workOrderId: WORK_ORDER_ID,
-        workOrderNo: 'SAMPLE-WO-0001',
-        workOrderTypeCode,
-      }),
-  });
-
-  const header = (): HTMLElement => screen.getByRole('group', { name: t.band.title });
-
-  it('긴급 작업지시면 머리줄에 긴급을 세운다', async () => {
-    renderScreen([listRoute([]), workOrderRoute('EMERGENCY')]);
-
-    expect(
-      await within(header()).findByText(messages.popChrome.header.emergency),
-    ).toBeInTheDocument();
-  });
-
-  it('긴급이 아니면 세우지 않는다', async () => {
-    const { requests } = renderScreen([listRoute([]), workOrderRoute('NORMAL')]);
-
     await waitFor(() => {
-      expect(requests.some((request) => request.url.pathname.startsWith('/production/'))).toBe(
-        true,
-      );
+      expect(within(waitingRow('SAMPLE-LOT-0001')).getByText('7201')).toBeTruthy();
     });
-    await flush();
-
-    expect(
-      within(header()).queryByText(messages.popChrome.header.emergency),
-    ).not.toBeInTheDocument();
+    expect(screen.getByText(t.receiptStatus.short)).toBeTruthy();
   });
 });
 
@@ -440,24 +398,17 @@ describe('MaterialInputScanScreen — 금형 스캔 필요', () => {
       }),
   });
 
-  const header = (): HTMLElement => screen.getByRole('group', { name: t.band.title });
+  const moldTable = (): Promise<HTMLElement> => screen.findByRole('table', { name: t.mold.title });
 
   it('앞 작업 금형이 계획 금형과 다르면 금형 스캔을 요구한다', async () => {
     renderScreen([listRoute([]), workOrderRoute(8)]);
 
-    expect(
-      await within(header()).findByText(messages.popChrome.header.moldMissing),
-    ).toBeInTheDocument();
+    expect(within(await moldTable()).getByText(t.mold.toScan)).toBeInTheDocument();
   });
 
   it('앞 작업 금형이 계획 금형 그대로면 금형 스캔을 요구하지 않는다', async () => {
     renderScreen([listRoute([]), workOrderRoute(7)]);
 
-    expect(await within(header()).findByText('SAMPLE-WO-0001', { exact: false })).toBeTruthy();
-    await flush();
-
-    expect(
-      within(header()).queryByText(messages.popChrome.header.moldMissing),
-    ).not.toBeInTheDocument();
+    expect(within(await moldTable()).getByText(t.mold.mounted)).toBeInTheDocument();
   });
 });

@@ -1,13 +1,10 @@
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import {
-  PRODUCTION_TAB_PATHS,
-  PopProductionTabs,
-  isProductionTabPath,
-  useStepWorkOrderQuery,
-} from './pop-production-tabs';
+import { localName } from './master-name';
+import { PopProductionTabs, useStepWorkOrderQuery } from './pop-production-tabs';
 import type { PopScreen } from './pop-screen-catalog';
+import { PuButton, PuChip } from './pop-uniform';
 import { ApiRequestError } from './request';
 
 const t = messages.popChrome.workSteps;
@@ -26,164 +23,97 @@ export const isLeftoverStep = (pathname: string, search: string): boolean =>
 export const leftoverStepUrl = (workOrderId: number): string =>
   `${LEFTOVER_STEP_PATH}?workOrderId=${String(workOrderId)}&step=leftover`;
 
-const WO_IN_PANE: ReadonlySet<string> = new Set([
-  '/pop/material-input',
-  '/pop/production-result',
-  '/pop/work-hold',
-  '/pop/running-change',
-  '/pop/tool-usage',
-]);
-
 const ENDED_STATUSES: ReadonlySet<string> = new Set(['CLOSED', 'CANCELLED']);
 
 const NOT_OPEN_HTTP: ReadonlySet<number> = new Set([401, 403, 404]);
 
-interface StepWorkOrder {
-  workOrderNo: string | null;
-  isEnded: boolean;
-}
+const EMERGENCY_TYPE = 'EMERGENCY';
 
-const useStepWorkOrder = (workOrderId: number | null): StepWorkOrder => {
-  const query = useStepWorkOrderQuery(workOrderId);
-  return {
-    workOrderNo: query.data?.workOrderNo ?? null,
-    isEnded:
-      ENDED_STATUSES.has(query.data?.statusCode ?? '') ||
-      (query.error instanceof ApiRequestError && NOT_OPEN_HTTP.has(query.error.httpStatus ?? 0)),
-  };
-};
-
-export const PopWorkSteps = ({
+export const PopWorkBar = ({
+  workOrderId,
   entry,
-  steps,
-  tabs = [],
+  tabs,
   during,
   pathname,
   search,
   go,
+  onLeave,
 }: {
+  workOrderId: number;
   entry: PopScreen | null;
-  steps: readonly PopScreen[];
-  tabs?: readonly PopScreen[];
+  tabs: readonly PopScreen[];
   during: readonly PopScreen[];
   pathname: string;
   search: string;
   go: (screen: PopScreen) => void;
+  onLeave: () => void;
 }): ReactNode => {
-  const workOrderId = workOrderIdOf(search);
-  const showWorkOrder = workOrderId !== null && !WO_IN_PANE.has(pathname);
-  const { workOrderNo, isEnded } = useStepWorkOrder(workOrderId);
-  const tabAnchor =
-    steps.find((screen) => screen.path === PRODUCTION_TAB_PATHS.result) ?? tabs[0] ?? null;
-  const stepScreens =
-    tabAnchor !== null && !steps.includes(tabAnchor) ? [...steps, tabAnchor] : steps;
-  const tabScreens =
-    tabAnchor === null ? tabs : [tabAnchor, ...tabs.filter((screen) => screen !== tabAnchor)];
-  const all = entry === null ? stepScreens : [entry, ...stepScreens];
-  const hasWorkOrder = workOrderId !== null;
+  const query = useStepWorkOrderQuery(workOrderId);
+  const workOrder = query.data;
+  const isEnded =
+    ENDED_STATUSES.has(workOrder?.statusCode ?? '') ||
+    (query.error instanceof ApiRequestError && NOT_OPEN_HTTP.has(query.error.httpStatus ?? 0));
   const leftover = isLeftoverStep(pathname, search);
-  const stepPath =
-    !leftover && tabAnchor !== null && isProductionTabPath(pathname, search)
-      ? tabAnchor.path
-      : pathname;
-  const nowIndex = leftover ? -1 : all.findIndex((screen) => screen.path === stepPath);
-  const isDuring = during.some((screen) => screen.path === pathname);
-  const doneBefore = leftover
-    ? all.length
-    : nowIndex >= 0
-      ? nowIndex
-      : isDuring
-        ? Math.min(2, all.length)
-        : 0;
+  const itemName = (workOrder?.itemName ?? '').trim();
+  const itemCode = (workOrder?.itemCode ?? '').trim();
+  const processName = (localName(workOrder?.processName, workOrder?.processNameVi) ?? '').trim();
+  const details = [
+    ...(itemName === '' ? [] : [itemCode]),
+    workOrder?.workOrderNo ?? `#${String(workOrderId)}`,
+    processName,
+  ].filter((text) => text !== '');
 
   return (
-    <div className="pop-work-steps">
-      <ol className="pop-work-steps__list" aria-label={t.label}>
-        {all.map((screen, index) => {
-          const on = !leftover && screen.path === stepPath;
-          const isEntry = screen === entry;
-          const locked = !isEntry && !hasWorkOrder;
-          if (on && workOrderId !== null && screen === tabAnchor) {
-            return (
-              <li key={screen.path} className="pop-work-steps__item">
-                {index > 0 && (
-                  <span className="pop-work-steps__sep" aria-hidden="true">
-                    ›
-                  </span>
-                )}
-                <span className="pop-work-step__no pop-work-step__no--on" aria-hidden="true">
-                  {index + 1}
-                </span>
-                <PopProductionTabs
-                  workOrderId={workOrderId}
-                  screens={tabScreens}
-                  pathname={pathname}
-                  search={search}
-                  go={go}
-                />
-              </li>
-            );
-          }
-          return (
-            <li key={screen.path} className="pop-work-steps__item">
-              {index > 0 && (
-                <span className="pop-work-steps__sep" aria-hidden="true">
-                  ›
-                </span>
-              )}
-              <button
-                type="button"
-                className="pop-work-step"
-                aria-current={on ? 'step' : undefined}
-                data-on={on ? 'true' : undefined}
-                data-done={index < doneBefore ? 'true' : undefined}
-                disabled={locked}
-                onClick={() => {
-                  if (!on) go(screen);
-                }}
-              >
-                <span className="pop-work-step__no" aria-hidden="true">
-                  {index < doneBefore ? '✓' : index + 1}
-                </span>
-                {isEntry ? t.pickWorkOrder : screen.name}
-              </button>
-            </li>
-          );
-        })}
-        {leftover && (
-          <li className="pop-work-steps__item">
-            <span className="pop-work-steps__sep" aria-hidden="true">
-              ›
-            </span>
-            <button type="button" className="pop-work-step" aria-current="step" data-on="true">
-              <span className="pop-work-step__no" aria-hidden="true">
-                {all.length + 1}
-              </span>
-              {t.leftover}
-            </button>
-          </li>
-        )}
-      </ol>
-      <div className="pop-work-steps__side">
-        {showWorkOrder && (
-          <span className="pop-work-steps__wo">{workOrderNo ?? `#${String(workOrderId)}`}</span>
-        )}
-        {during.map((screen) => (
-          <button
-            key={screen.path}
-            type="button"
-            className="pop-work-steps__during"
-            aria-current={screen.path === pathname ? 'page' : undefined}
-            data-on={screen.path === pathname ? 'true' : undefined}
-            disabled={!hasWorkOrder || isEnded}
-            onClick={() => {
-              go(screen);
-            }}
-          >
-            {t.during[screen.path] ?? screen.name}
-          </button>
-        ))}
+    <section className="pop-work-bar" aria-label={t.label}>
+      {entry !== null && (
+        <PuButton icon="back" className="pop-work-bar__back" onClick={onLeave}>
+          {t.toList}
+        </PuButton>
+      )}
+      <div className="pop-work-bar__work">
+        <span className="pop-work-bar__item">
+          <strong>{itemName === '' ? itemCode : itemName}</strong>
+          {workOrder?.workOrderTypeCode === EMERGENCY_TYPE && (
+            <PuChip tone="bad">{messages.popChrome.header.emergency}</PuChip>
+          )}
+        </span>
+        <span className="pop-work-bar__sub">
+          {details.map((text) => (
+            <span key={text}>{text}</span>
+          ))}
+        </span>
       </div>
-    </div>
+      <PopProductionTabs
+        workOrderId={workOrderId}
+        screens={tabs}
+        pathname={pathname}
+        search={search}
+        go={go}
+        trailing={
+          leftover ? (
+            <button type="button" role="tab" aria-selected data-on="true" className="pop-prod-tab">
+              <span className="pop-prod-tab__name">{t.leftover}</span>
+            </button>
+          ) : undefined
+        }
+      />
+      {during.length > 0 && (
+        <div className="pop-work-bar__during">
+          {during.map((screen) => (
+            <PuButton
+              key={screen.path}
+              aria-current={screen.path === pathname ? 'page' : undefined}
+              data-on={screen.path === pathname ? 'true' : undefined}
+              disabled={isEnded}
+              onClick={() => {
+                go(screen);
+              }}
+            >
+              {t.during[screen.path] ?? screen.name}
+            </PuButton>
+          ))}
+        </div>
+      )}
+    </section>
   );
 };

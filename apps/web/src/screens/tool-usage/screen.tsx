@@ -34,7 +34,7 @@ import {
 } from './shot-figures';
 import { useToolUsageWrite } from './mutations';
 import { useOnline } from './use-online';
-import { WorkOrderBand, useWorkOrderUom } from './wo-band';
+import { useWorkOrderUom } from './work-order-uom';
 import {
   canSave,
   decimalOnly,
@@ -231,7 +231,6 @@ export const ToolUsageScreen = () => {
     <PuScreen
       className="tu-screen"
       labelledBy={titleId}
-      band={entry.workOrderId !== null}
       actionBar={
         <PuActionBar label={t.title}>
           <PuButton icon="reset" disabled={!hasInput(draft)} onClick={resetDraft}>
@@ -246,7 +245,6 @@ export const ToolUsageScreen = () => {
       <h1 id={titleId} className="visually-hidden">
         {t.title}
       </h1>
-      {entry.workOrderId !== null && <WorkOrderBand workOrderId={entry.workOrderId} />}
 
       <PuCols variant="lk">
         <PuSection title={t.scan.sectionLabel}>

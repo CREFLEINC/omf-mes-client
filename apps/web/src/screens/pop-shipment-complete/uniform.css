@@ -205,11 +205,11 @@
 }
 
 .pu-dialog:has(.psc-search) {
-  max-height: calc(100vh - 24px);
+  max-height: calc(var(--pop-vh, 100vh) - 24px);
 }
 
 .pu-dialog:has(.psc-search.is-paged) {
-  height: calc(100vh - 24px);
+  height: calc(var(--pop-vh, 100vh) - 24px);
 }
 
 .pu-dialog:has(.psc-search.is-paged) > .pu-dialog-body {
