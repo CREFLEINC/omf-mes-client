@@ -88,14 +88,10 @@ export const PopQueueList = ({ rows, selectedId, onSelect, listRef, uomOf }: Pop
               <span>
                 {t.columns.item} <b>{itemLabel}</b>
               </span>
-              {lotNo !== null && (
-                <span className="oqc-item-lot">
-                  {detail.fields.lot} <b>{lotNo}</b>
-                </span>
-              )}
               <span>
                 {t.columns.qty} <b>{withUom(String(row.targetQty), uomOf(row.uomId))}</b>
               </span>
+              {lotNo !== null && <b className="oqc-item-lot">{lotNo}</b>}
             </span>
           ) : (
             <span className="pu-item-sub">
