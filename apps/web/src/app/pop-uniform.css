@@ -2234,10 +2234,10 @@ textarea.pu-input {
   justify-content: center;
   width: 27px;
   height: 27px;
-  border: 2px solid #8d8b96;
+  border: 2px solid var(--pu-text-3);
   border-radius: 6px;
   background: var(--pu-field);
-  color: #fff;
+  color: var(--pu-field);
 }
 
 .pu-tick.is-on {
