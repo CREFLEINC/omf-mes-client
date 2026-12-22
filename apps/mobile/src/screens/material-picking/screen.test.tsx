@@ -1,6 +1,7 @@
 import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
+import { messages } from '@omf-mes/i18n';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -14,6 +15,8 @@ import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { signal } from '../../patterns/scan-feedback';
 import { MaterialPickingScreen } from './screen';
+
+const t = messages.materialPicking;
 
 vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
@@ -133,6 +136,8 @@ interface Options {
   lineLocationAlias?: string;
   requestLines?: { itemId: number; requestedQty: number }[];
   stockByLot?: Record<number, number>;
+  /** 서버의 대체 LOT 규칙을 흉내 낸다 — 안 집은 줄은 LOT 을 바꾸고, 집은 줄은 남은 양을 새 줄로 나눈다. */
+  bagLots?: boolean;
 }
 
 const rest = (options: Options, serverPicked: Map<number, number>): StubRoute[] => [
@@ -403,6 +408,39 @@ const mount = (options: Options = {}): Mounted => {
       });
       options.lines = [line({ plannedQty: 4, pickedQty: 4 }), target];
       return respondWith('ok', target, picks, req);
+    }
+    if (behaviour === 'ok' && options.bagLots) {
+      const all = options.lines ?? [line()];
+      const source = all.find((each) => each.pickingLineId === lineId);
+      const picked = serverPicked.get(lineId) ?? source?.pickedQty ?? 0;
+      const lotNo = String(
+        (options.scannedLots ?? []).find((each) => each.lotId === body.lotId)?.lotNo ?? '',
+      );
+      if (source !== undefined && body.lotId !== source.lotId) {
+        if (picked === 0) {
+          const swapped = { ...source, lotId: body.lotId, lotNo, pickedQty: body.pickedQty };
+          options.lines = all.map((each) => (each.pickingLineId === lineId ? swapped : each));
+          serverPicked.set(lineId, body.pickedQty);
+          return respondWith('ok', swapped, picks, req);
+        }
+        const nextId = Math.max(...all.map((each) => each.pickingLineId)) + 1;
+        const split = line({
+          ...source,
+          pickingLineId: nextId,
+          lotId: body.lotId,
+          lotNo,
+          plannedQty: source.plannedQty - picked,
+          pickedQty: body.pickedQty - picked,
+        });
+        options.lines = [
+          ...all.map((each) =>
+            each.pickingLineId === lineId ? { ...each, plannedQty: picked, pickedQty: picked } : each,
+          ),
+          split,
+        ];
+        serverPicked.delete(lineId);
+        return respondWith('ok', split, picks, req);
+      }
     }
     if (behaviour === 'ok') {
       serverPicked.set(lineId, body.pickedQty);
@@ -2127,20 +2165,22 @@ describe('포커스가 스캔 칸에 없을 때의 스캔', () => {
     return qty;
   };
 
-  it('선택 라인은 같은 품목의 다음 LOT 스캔에도 유지한다', async () => {
+  it('칸에 값이 있으면 다음 LOT 스캔이 앞 줄을 저장하고 새 LOT 의 줄로 넘어간다(#2594)', async () => {
     const user = userEvent.setup();
-    mountTwo();
+    const sent = mountTwo();
     const qty = await scanFirst(user);
 
     await user.click(qty);
     expect(qty).toHaveFocus();
     await user.keyboard(`${LOT_B}{Enter}`);
 
+    await waitFor(() => expect(sent.picks).toHaveLength(1));
+    expect(sent.picks[0]?.url).toContain('/lines/41:pick');
+    expect(await sent.picks[0]?.clone().json()).toMatchObject({ pickedQty: 5 });
     const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
     await waitFor(() => {
-      expect(within(card).getByText('ABC-123')).toBeTruthy();
+      expect(within(card).getByText('ABC-124')).toBeTruthy();
     });
-    await waitFor(async () => expect(await screen.findByLabelText(/출고 수량/)).toHaveValue('200'));
     expect(screen.queryByText(/이 라인의 LOT이 아닙니다/)).toBeNull();
   });
 
@@ -2402,5 +2442,100 @@ describe('봉지 연속 스캔(#2594)', () => {
     await user.clear(qtyField());
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(qtyField().value).toBe('');
+  });
+
+  describe('다음 봉지로 넘어가기', () => {
+    const bagC = { lotId: 6, lotNo: 'LOT-C', itemId: 31, uomId: 9, statusCode: 'NORMAL' };
+    const mountBags = (overrides: Options = {}) =>
+      mount({
+        lines: [line({ plannedQty: 300, lotNo: 'LOT-A' })],
+        scannedLots: [bagB, bagC],
+        stockByLot: { 5: 100, 6: 100 },
+        bagLots: true,
+        ...overrides,
+      });
+    const bodyOf = async (request: Request | undefined) =>
+      (await request?.clone().json()) as { lotId: number; pickedQty: number };
+
+    it('다음 봉지를 찍으면 앞 봉지를 자동 값으로 저장하고 새 봉지 값을 채운다', async () => {
+      const user = userEvent.setup();
+      const sent = mountBags();
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await scanCode(user, 'LOT-C');
+      await waitFor(() => expect(sent.picks).toHaveLength(1));
+      expect(await bodyOf(sent.picks[0])).toMatchObject({ lotId: 5, pickedQty: 100 });
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+    });
+
+    it('고친 값으로 앞 봉지를 저장한다', async () => {
+      const user = userEvent.setup();
+      const sent = mountBags();
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await user.clear(qtyField());
+      await user.type(qtyField(), '80');
+      await scanCode(user, 'LOT-C');
+      await waitFor(() => expect(sent.picks).toHaveLength(1));
+      expect(await bodyOf(sent.picks[0])).toMatchObject({ lotId: 5, pickedQty: 80 });
+    });
+
+    it('앞 봉지 수량이 남은 요청보다 많으면 저장하지 않고 앞 봉지에 머문다', async () => {
+      const user = userEvent.setup();
+      const sent = mountBags();
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await user.clear(qtyField());
+      await user.type(qtyField(), '999');
+      await scanCode(user, 'LOT-C');
+      expect(await screen.findByText(t.bag.heldBack)).toBeTruthy();
+      expect(sent.picks).toHaveLength(0);
+      expect(qtyField().value).toBe('999');
+    });
+
+    it('앞 봉지 저장이 거부되면 새 봉지로 넘어가지 않는다', async () => {
+      const user = userEvent.setup();
+      const sent = mountBags({ pick: 'rejected' });
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await scanCode(user, 'LOT-C');
+      expect(await screen.findByText(t.bag.heldBack)).toBeTruthy();
+      expect(sent.picks).toHaveLength(1);
+      expect(qtyField().value).toBe('100');
+      expect(screen.queryByText(t.bag.duplicate('LOT-C'))).toBeNull();
+    });
+
+    it('같은 봉지를 다시 찍으면 더하지 않고 알린다', async () => {
+      const user = userEvent.setup();
+      const sent = mountBags();
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await scanCode(user, 'LOT-B');
+      expect(await screen.findByText(t.bag.duplicate('LOT-B'))).toBeTruthy();
+      expect(sent.picks).toHaveLength(0);
+      await scanCode(user, 'LOT-C');
+      await waitFor(() => expect(sent.picks).toHaveLength(1));
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(sent.picks).toHaveLength(2));
+      expect(await screen.findByText(t.bag.duplicate('LOT-B'))).toBeTruthy();
+      expect(sent.picks).toHaveLength(2);
+    });
+
+    it('앞 봉지가 전송 대기로 가면 새 봉지는 적용되지만 피킹 기록은 막힌다', async () => {
+      const user = userEvent.setup();
+      mountBags({ pick: 'offline' });
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await scanCode(user, 'LOT-C');
+      await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
+      expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled();
+    });
   });
 });

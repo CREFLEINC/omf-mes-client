@@ -728,16 +728,11 @@ describe('봉지 연속 스캔 규칙', () => {
     expect(autoFillOf(50, 0, null)).toBeNull();
   });
 
-  it('이번에 찍은 봉지거나 이미 집은 LOT 이면 이미 찍은 봉지다', () => {
-    expect(
-      isBagAlreadyPicked(
-        'LOT-B',
-        [line({ lotNo: 'LOT-A' })],
-        [{ lotNo: 'LOT-B', itemId: 31, qtyText: '100 EA' }],
-      ),
-    ).toBe(true);
-    expect(isBagAlreadyPicked('LOT-A', [line({ lotNo: 'LOT-A', pickedQty: 0 })], [])).toBe(false);
-    expect(isBagAlreadyPicked('LOT-A', [line({ lotNo: 'LOT-A', pickedQty: 5 })], [])).toBe(true);
+  it('이번에 찍어 저장한 봉지만 이미 찍은 봉지로 본다', () => {
+    const bags = [{ lotNo: 'LOT-B', itemId: 31, qtyText: '100 EA' }];
+    expect(isBagAlreadyPicked('LOT-B', bags)).toBe(true);
+    expect(isBagAlreadyPicked('LOT-A', bags)).toBe(false);
+    expect(isBagAlreadyPicked('LOT-A', [])).toBe(false);
   });
 
   it('품목 총 피킹은 분할된 줄까지 더한다', () => {

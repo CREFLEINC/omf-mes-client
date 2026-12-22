@@ -153,15 +153,12 @@ export interface SessionBag {
   qtyText: string;
 }
 
-/** 같은 봉지를 두 번 더하지 않는다 — 이번에 찍은 봉지이거나 이미 집은 LOT 이면 참. */
-export const isBagAlreadyPicked = (
-  lotNo: string,
-  lines: PickingLine[],
-  bags: readonly SessionBag[],
-  queued: QueuedPick[] = [],
-): boolean =>
-  bags.some((bag) => bag.lotNo === lotNo) ||
-  lines.some((line) => line.lotNo === lotNo && pickedQtyOf(line, queued) > 0);
+/**
+ * 이번에 찍어 저장한 봉지인가. 줄의 피킹 수량으로는 가르지 않는다 — 봉지 여럿이 든 큰 LOT 은 같은 라벨을 다시 찍어
+ * 나머지를 집는다. 「이미 찍은 봉지」 안내는 이 값과 «남은 재고 없음»을 함께 본다(#2594).
+ */
+export const isBagAlreadyPicked = (lotNo: string, bags: readonly SessionBag[]): boolean =>
+  bags.some((bag) => bag.lotNo === lotNo);
 
 /** 대체 LOT 분할로 줄이 갈려도 한 품목의 총 피킹 수량. */
 export const itemPickedTotalOf = (

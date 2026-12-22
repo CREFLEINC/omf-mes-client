@@ -118,6 +118,10 @@ export const materialPicking = {
     lotLeft: 'LOT 잔여 재고',
   },
   outOfSequence: '선출 순서가 앞선 LOT 이 있습니다. 그대로 피킹할 수 있습니다.',
+  bag: {
+    duplicate: (lotNo: string): string => `이미 찍은 봉지입니다: ${lotNo}`,
+    heldBack: '앞 봉지를 저장하지 못해 새 봉지로 넘어가지 않았습니다. 수량을 확인해 주세요.',
+  },
   pick: '피킹 기록',
   reviewChanged: '출고 대상이 변경되었습니다',
   reviewFailed: '최신 출고 대상을 확인하지 못했습니다. 연결을 확인한 뒤 다시 확정해 주세요.',

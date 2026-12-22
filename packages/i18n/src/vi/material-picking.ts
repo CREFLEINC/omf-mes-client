@@ -115,6 +115,10 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     lotLeft: 'Tồn kho còn lại của LOT',
   },
   outOfSequence: 'Còn LOT có thứ tự xuất trước sớm hơn. Vẫn lấy hàng được.',
+  bag: {
+    duplicate: (lotNo: string): string => `Túi này đã được quét: ${lotNo}`,
+    heldBack: 'Chưa lưu được túi trước nên chưa chuyển sang túi mới. Vui lòng kiểm tra số lượng.',
+  },
   pick: 'Ghi lấy hàng',
   reviewChanged: 'Danh sách xuất kho đã thay đổi',
   reviewFailed: 'Không thể kiểm tra dữ liệu xuất kho mới nhất. Kiểm tra kết nối rồi xác nhận lại.',
