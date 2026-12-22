@@ -17,7 +17,7 @@ import { useSearchParams } from 'react-router';
 
 import { useDeselectConfirm } from '../../patterns/deselect-confirm';
 import { selectableLookupOptions } from '../../patterns/lookup-display';
-import { useCurrentPlantFilter } from '../../patterns/master-data-plant';
+import { useCurrentPlantFilter, useMasterDataPlant } from '../../patterns/master-data-plant';
 import {
   STOCK_SCOPE_ITEM_TYPES,
   StockScopeContext,
@@ -232,16 +232,16 @@ const StockStatusBody = ({
   const page = readPage(searchParams);
   const pageSize = readPageSize(searchParams);
 
-  const selectedLotId =
-    view === 'lot' && warehouseId !== null ? readSelectedLotId(searchParams) : null;
-
+  const currentPlantId = toLookupId(useMasterDataPlant().plantId);
   const filterQuery = toBalanceFilterQuery(filters);
   const scopeQuery =
     warehouseId !== null
       ? { warehouseId }
       : filterQuery.inboundLotNo !== undefined
         ? { inboundLotNo: filterQuery.inboundLotNo }
-        : null;
+        : filters.plantWide && currentPlantId !== null
+          ? { plantId: currentPlantId }
+          : null;
   const listQuery: BalanceListQuery | null =
     scopeQuery === null
       ? null
@@ -254,6 +254,9 @@ const StockStatusBody = ({
           ...(pageSize === PAGE_SIZE ? {} : { size: pageSize }),
           ...(scope === undefined ? {} : { itemTypeCode: [...STOCK_SCOPE_ITEM_TYPES[scope]] }),
         };
+
+  const selectedLotId =
+    view === 'lot' && listQuery !== null ? readSelectedLotId(searchParams) : null;
 
   const list = useBalanceList(listQuery);
   const rows = list.data?.items ?? EMPTY_ROWS;
@@ -289,6 +292,7 @@ const StockStatusBody = ({
   const pageView = toPageView(list.data?.page ?? { page, size: 0, total: 0 }, rows.length);
 
   const selectedRow = rows.find((row) => row.lotId === selectedLotId) ?? null;
+  const lotWarehouseId = warehouseId ?? selectedRow?.warehouseId ?? null;
 
   const lotDetail = useLotDetail(selectedLotId);
 
@@ -336,7 +340,9 @@ const StockStatusBody = ({
   const resolvedPeriod = resolveBusinessPeriod(historyPeriod);
 
   const historyScope =
-    selectedLotId !== null && warehouseId !== null ? { lotId: selectedLotId, warehouseId } : null;
+    selectedLotId !== null && lotWarehouseId !== null
+      ? { lotId: selectedLotId, warehouseId: lotWarehouseId }
+      : null;
 
   const historyQuery: TransactionListQuery | null =
     historyScope === null || resolvedPeriod.kind === 'blocked'
@@ -625,7 +631,7 @@ const StockStatusBody = ({
 
       return {
         kind: 'lot',
-        warehouseId,
+        warehouseId: lotWarehouseId,
         lotId: selectedLotId,
         label: selectedRow.lotNo ?? t.values.unknown,
       };
@@ -653,7 +659,10 @@ const StockStatusBody = ({
     view === 'lot'
       ? selectedLotId === null
         ? null
-        : { lotId: selectedLotId, ...(warehouseId === null ? {} : { warehouseId }) }
+        : {
+            lotId: selectedLotId,
+            ...(lotWarehouseId === null ? {} : { warehouseId: lotWarehouseId }),
+          }
       : pickedRow === null
         ? null
         : view === 'location' && pickedRow.locationId !== null

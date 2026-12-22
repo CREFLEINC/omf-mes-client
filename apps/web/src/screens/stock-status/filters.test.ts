@@ -12,11 +12,13 @@ import {
   SELECTION_KEYS,
   toBalanceFilterQuery,
   toFilterChips,
+  toSearchedFilters,
   toSearchParams,
   toTransactionParam,
   type BalanceFilters,
   type FilterChipNames,
 } from './filters';
+import { DEFAULT_VIEW } from './view-axis';
 
 const params = (search: string): URLSearchParams => new URLSearchParams(search);
 
@@ -51,7 +53,27 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
       includeZero: true,
       pendingOnly: true,
       inboundLotNo: '',
+      plantWide: false,
     });
+  });
+
+  it('창고 자리의 all 은 공장 전체 조회다', () => {
+    expect(readFilters(params('wh=all'))).toEqual({ ...EMPTY_FILTERS, plantWide: true });
+  });
+
+  it('공장 전체 조회를 주소에 all 로 남긴다', () => {
+    const next = toSearchParams(DEFAULT_VIEW, { ...EMPTY_FILTERS, plantWide: true }, null, 1);
+
+    expect(next.toString()).toBe('wh=all');
+    expect(readFilters(next).plantWide).toBe(true);
+  });
+
+  it('창고를 고르고 조회하면 공장 전체 조회가 아니다', () => {
+    expect(toSearchedFilters({ ...EMPTY_FILTERS, warehouse: '9101', plantWide: true })).toEqual({
+      ...EMPTY_FILTERS,
+      warehouse: '9101',
+    });
+    expect(toSearchedFilters(EMPTY_FILTERS)).toEqual({ ...EMPTY_FILTERS, plantWide: true });
   });
 
   it('키가 하나도 없으면 빈 조건이다', () => {

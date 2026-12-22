@@ -17800,6 +17800,8 @@ export interface paths {
           warehouseId?: number;
           /** @description 묶는 축 */
           groupBy?: 'ITEM' | 'LOT' | 'LOCATION';
+          /** @description 공장으로 거른다. 범위 조건으로 인정한다(이것 하나로 조회할 수 있다) */
+          plantId?: number;
           itemId?: number;
           lotId?: number;
           locationId?: number;

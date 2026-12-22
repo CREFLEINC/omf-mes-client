@@ -19,6 +19,7 @@ export interface BalanceFilters {
   includeZero: boolean;
   pendingOnly: boolean;
   inboundLotNo: string;
+  plantWide: boolean;
 }
 
 export const EMPTY_FILTERS: BalanceFilters = {
@@ -32,6 +33,7 @@ export const EMPTY_FILTERS: BalanceFilters = {
   includeZero: false,
   pendingOnly: false,
   inboundLotNo: '',
+  plantWide: false,
 };
 
 const URL_KEYS = {
@@ -45,7 +47,9 @@ const URL_KEYS = {
   includeZero: 'zero',
   pendingOnly: 'pending',
   inboundLotNo: 'ilno',
-} as const satisfies Record<keyof BalanceFilters, string>;
+} as const satisfies Record<Exclude<keyof BalanceFilters, 'plantWide'>, string>;
+
+const PLANT_WIDE_WAREHOUSE = 'all';
 
 const VIEW_KEY = 'view';
 const SORT_KEY = 'sort';
@@ -68,21 +72,28 @@ const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
 const readNumberFilter = (raw: string): string => (POSITIVE_INTEGER.test(raw) ? raw : '');
 
-export const readFilters = (params: URLSearchParams): BalanceFilters => ({
-  warehouse: readNumberFilter(params.get(URL_KEYS.warehouse) ?? ''),
-  item: readNumberFilter(params.get(URL_KEYS.item) ?? ''),
-  lot: readNumberFilter(params.get(URL_KEYS.lot) ?? ''),
-  location: readNumberFilter(params.get(URL_KEYS.location) ?? ''),
-  qualityStatus: params.get(URL_KEYS.qualityStatus) ?? '',
-  inventoryStatus: params.get(URL_KEYS.inventoryStatus) ?? '',
-  ownership: params.get(URL_KEYS.ownership) ?? '',
-  includeZero: params.get(URL_KEYS.includeZero) === 'true',
-  pendingOnly: params.get(URL_KEYS.pendingOnly) === 'true',
-  inboundLotNo: (params.get(URL_KEYS.inboundLotNo) ?? '').trim(),
-});
+export const readFilters = (params: URLSearchParams): BalanceFilters => {
+  const warehouse = readNumberFilter(params.get(URL_KEYS.warehouse) ?? '');
 
-export const hasScopeCondition = (filters: BalanceFilters): boolean =>
-  readNumberFilter(filters.warehouse) !== '' || filters.inboundLotNo.trim() !== '';
+  return {
+    warehouse,
+    item: readNumberFilter(params.get(URL_KEYS.item) ?? ''),
+    lot: readNumberFilter(params.get(URL_KEYS.lot) ?? ''),
+    location: readNumberFilter(params.get(URL_KEYS.location) ?? ''),
+    qualityStatus: params.get(URL_KEYS.qualityStatus) ?? '',
+    inventoryStatus: params.get(URL_KEYS.inventoryStatus) ?? '',
+    ownership: params.get(URL_KEYS.ownership) ?? '',
+    includeZero: params.get(URL_KEYS.includeZero) === 'true',
+    pendingOnly: params.get(URL_KEYS.pendingOnly) === 'true',
+    inboundLotNo: (params.get(URL_KEYS.inboundLotNo) ?? '').trim(),
+    plantWide: warehouse === '' && params.get(URL_KEYS.warehouse) === PLANT_WIDE_WAREHOUSE,
+  };
+};
+
+export const toSearchedFilters = (filters: BalanceFilters): BalanceFilters => ({
+  ...filters,
+  plantWide: readNumberFilter(filters.warehouse) === '',
+});
 
 export const resolveFilters = (filters: BalanceFilters): BalanceFilters => ({
   ...filters,
@@ -167,7 +178,10 @@ export const toSearchParams = (
   const next = new URLSearchParams();
 
   const entries: [string, string][] = [
-    [URL_KEYS.warehouse, readNumberFilter(filters.warehouse)],
+    [
+      URL_KEYS.warehouse,
+      readNumberFilter(filters.warehouse) || (filters.plantWide ? PLANT_WIDE_WAREHOUSE : ''),
+    ],
     [URL_KEYS.item, readNumberFilter(filters.item)],
     [URL_KEYS.lot, readNumberFilter(filters.lot)],
     [URL_KEYS.location, readNumberFilter(filters.location)],
