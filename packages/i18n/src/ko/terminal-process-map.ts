@@ -30,6 +30,7 @@ export const terminalProcessMap = {
     registrationPending: '미등록',
     registrationComplete: '등록',
     registrationUnknown: '확인 전',
+    registrationNotApplicable: '해당 없음',
     yes: 'Y',
     no: 'N',
     equipment: '설치 설비',

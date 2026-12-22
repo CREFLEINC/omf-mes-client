@@ -13,7 +13,7 @@ import type {
   paths as StockDirectRegistrationPaths,
 } from './generated/stock-direct-registration';
 
-export type TerminalRegistrationStatusCode = 'UNREGISTERED' | 'REGISTERED';
+export type TerminalRegistrationStatusCode = 'UNREGISTERED' | 'REGISTERED' | 'NOT_APPLICABLE';
 
 export interface TerminalRegistrationConfirmation {
   terminalId: number;

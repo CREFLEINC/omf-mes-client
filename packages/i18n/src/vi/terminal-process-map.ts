@@ -33,6 +33,7 @@ export const terminalProcessMap: Translated<typeof ko.terminalProcessMap> = {
     registrationPending: 'Chưa đăng ký',
     registrationComplete: 'Đã đăng ký',
     registrationUnknown: 'Chưa xác nhận',
+    registrationNotApplicable: 'Không áp dụng',
     yes: 'Y',
     no: 'N',
     equipment: 'Thiết bị lắp đặt',
