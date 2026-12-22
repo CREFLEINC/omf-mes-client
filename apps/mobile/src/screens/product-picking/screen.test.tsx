@@ -12,7 +12,6 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
-import { appQueryDefaults } from '../../app/providers';
 import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
 import type { ShipmentRequest, ShipmentRequestLine, ShipmentRequestLot } from './picking';
@@ -1420,7 +1419,9 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
   });
 
   it('화면을 다시 열면 앞서 받은 빈 목록을 쓰지 않고 새로 받는다 — 받는 동안 「없음」으로 말하지 않는다', async () => {
-    const queryClient = new QueryClient({ defaultOptions: appQueryDefaults });
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: 0, staleTime: 30_000 } },
+    });
     let items: ShipmentRequest[] = [];
     let release = () => undefined as void;
     let gate: Promise<void> = Promise.resolve();
