@@ -130,6 +130,7 @@ const emptyInitialFilters = (): WorkOrderCloseInitialFilters<''> => ({
   plannedStartTo: '',
   statusCode: '',
   judgmentCode: '',
+  autoSettle: '',
 });
 
 const unavailable = (statusUnavailableReason: string): WorkOrderCloseFilterInitialization => ({

@@ -40052,6 +40052,20 @@ export interface paths {
           fieldReturn?: boolean;
           /** @description 「최종 마감 대기 · 소모 불일치」(피처 020 FR-018) — true 면 POP 마감됐고 최종 마감 안 됐고 대조 대상(consumptionReconcile ∧ 연동 아님)인 W/O 중 최종 마감이 막히는 것(자재 수량 불일치·환산 불가·투입 확인 안 된 LOT)만, false 면 그 나머지. 판정은 :finalize 와 같은 대조다 */
           consumptionMismatch?: boolean;
+          /** @description 자동 최종 마감 상태로 거른다(사용자 결정 2026-12-22) — 최종 마감 대기 W/O 만 남는다. 판정은 목록 행의 autoFinalize.stateCode 와 같다 */
+          autoFinalizeStateCode?: 'OFF' | 'BLOCKED' | 'ERROR' | 'SCHEDULED' | 'NEXT_RUN';
+          /** @description 자동 최종 마감이 막힌 이유로 거른다(사용자 결정 2026-12-22) — 그 이유가 autoFinalize.reasons 에 있는 최종 마감 대기 W/O 만 남는다. autoFinalizeStateCode 와 함께 주면 둘 다 맞는 것 */
+          autoFinalizeReasonCode?:
+            | 'ISSUE_CANCEL_PENDING'
+            | 'CONSUMPTION_SURPLUS'
+            | 'CONSUMPTION_SHORTAGE'
+            | 'UOM_UNCONVERTIBLE'
+            | 'INPUT_UNCONFIRMED'
+            | 'RETURN_NOT_RECEIVED'
+            | 'WIP_INPUT_SHORTAGE'
+            | 'OPEN_SESSION';
+          /** @description 자동 최종 마감 합계(autoFinalizeSummary)를 함께 받는다(사용자 결정 2026-12-22) — 생략하면 false. 다른 조건으로 좁힌 최종 마감 대기 W/O 를 모두 대조하므로 필요한 화면만 켠다. 범위는 autoFinalizeStateCode·autoFinalizeReasonCode «앞»이다 — 그 둘을 바꿔도 합계는 같다 */
+          withAutoFinalizeSummary?: boolean;
           /** @description 이 W/O 의 후속 W/O 만 낸다 — 서버가 공정 의존을 푼다. WIP 공정 이동 스캔의 「다음 공정」 선택지가 이 축으로 선다. ⭐ 후속이 여럿이면 여럿을 낸다 — 외주·재작업 분기가 있어 화면이 고른다. 후속이 없으면 빈 목록이고 화면은 「다음 공정이 없습니다」를 그린다. 후속의 statusCode 를 함께 받아 화면이 「후속 W/O 미시작 → 경고 + 진행 가능」을 추가 호출 없이 판정한다 */
           successorOfWorkOrderId?: number;
           /** @description 공정으로 거른다. 진행현황 조회의 「공정」 필터가 이 축으로 선다 — 선택 목록은 GET /mdm/processes 의 processId·processName 이다. work_order 에 직접 컬럼이 아니라 routingOperationId → routing_operation.process_id 1단 조인이므로 잇는 것은 서버 몫이다(같은 목록의 productionOrderId 도 같은 방식이다). ⛔ 응답의 routingOperationId 를 화면이 거르는 것으로는 성립하지 않는다 — 목록이 쪽 단위라 쪽 안에서만 걸러진다 */
@@ -73031,6 +73045,8 @@ export interface components {
         | 'INPUT_UNCONFIRMED'
         | 'RETURN_NOT_RECEIVED'
         | 'WIP_INPUT_SHORTAGE';
+      /** @description W/O 목록만 — 최종 마감 대기 W/O 의 자동 최종 마감 상태와 막힌 이유 전부(사용자 결정 2026-12-22). 대기가 아니면 키가 없다 */
+      autoFinalize?: components['schemas']['WorkOrderAutoFinalize'];
       /**
        * @description 최종 마감 소모 대조 대상(읽기 전용) — 피처 020 배포 뒤 배포(릴리스)된 W/O 는 true, 그 전 W/O 는 false(대조 없이 최종 마감). 추적 시스템 연동 W/O 는 true 여도 대조하지 않는다. 근거: 피처 020 FR-017a
        * @example true
@@ -73957,6 +73973,74 @@ export interface components {
       items: components['schemas']['WorkOrderDailyResult'][];
       totals: components['schemas']['WorkOrderDailyResultTotals'];
     };
+    /** @description 자동 최종 마감 상태(사용자 결정 2026-12-22) — 최종 마감 대기 W/O(POP 마감 또는 자재가 나간 채 취소 ∧ 최종 마감 안 됨)만. 이유는 조회할 때마다 최종 마감과 같은 대조로 다시 센다 */
+    WorkOrderAutoFinalize: {
+      /**
+       * @description 앞에서부터 첫 하나 — OFF 공장 정책 일수 0(자동 최종 마감 안 함) · BLOCKED 지금 막힌 이유가 있음(reasons) · ERROR 막힌 이유는 없는데 마지막 자동 시도가 오류(lastAttempt) · SCHEDULED 자동 최종 마감 날짜 전 · NEXT_RUN 날짜가 지났고 막힘이 없음 — 다음 공장 현지 자정 회차에 처리
+       * @example BLOCKED
+       * @enum {string}
+       */
+      stateCode: 'OFF' | 'BLOCKED' | 'ERROR' | 'SCHEDULED' | 'NEXT_RUN';
+      /**
+       * Format: date
+       * @description 자동 최종 마감 날짜(공장 현지) = POP 마감일(취소면 취소일) + 공장 정책 일수 + 1. OFF 면 키가 없다
+       * @example 2026-12-24
+       */
+      dueOn?: string;
+      /** @description 지금 막힌 이유 전부 — 없으면 빈 배열 */
+      reasons: components['schemas']['WorkOrderAutoFinalizeReason'][];
+      lastAttempt?: components['schemas']['WorkOrderAutoFinalizeAttempt'];
+    };
+    /** @description 자동 최종 마감이 막힌 이유 하나 — 코드에 따라 품목·LOT·수량·단말 중 해당하는 것만 싣는다 */
+    WorkOrderAutoFinalizeReason: {
+      /** @enum {string} */
+      reasonCode:
+        | 'ISSUE_CANCEL_PENDING'
+        | 'CONSUMPTION_SURPLUS'
+        | 'CONSUMPTION_SHORTAGE'
+        | 'UOM_UNCONVERTIBLE'
+        | 'INPUT_UNCONFIRMED'
+        | 'RETURN_NOT_RECEIVED'
+        | 'WIP_INPUT_SHORTAGE'
+        | 'OPEN_SESSION';
+      items?: components['schemas']['WorkOrderAutoFinalizeReasonItem'][];
+      lotNos?: string[];
+      /** @description WIP_INPUT_SHORTAGE 의 모자란 양(W/O 단위 · 양수) */
+      qty?: number;
+      uomCode?: string;
+      terminalCodes?: string[];
+    };
+    WorkOrderAutoFinalizeReasonItem: {
+      /** Format: int64 */
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      /** @description 남은 양 또는 모자란 양(재고 단위 · 양수). UOM_UNCONVERTIBLE 은 키가 없다 */
+      qty?: number;
+      uomCode: string;
+    };
+    /** @description 마지막 자동 최종 마감 시도 — 러너가 건너뛴 W/O 에만 있다(회차마다 덮어씀). 그 시도 «때»의 결과라 지금 이유(reasons)와 다를 수 있다 */
+    WorkOrderAutoFinalizeAttempt: {
+      /** Format: date-time */
+      attemptedAt: string;
+      /**
+       * @description BLOCKED 막힌 이유가 있었음(reasonCodes) · LOCKED 다른 작업이 W/O 를 잡고 있어 건너뜀 · ERROR 예상 못 한 오류(errorMessage)
+       * @enum {string}
+       */
+      resultCode: 'BLOCKED' | 'LOCKED' | 'ERROR';
+      reasonCodes: (
+        | 'ISSUE_CANCEL_PENDING'
+        | 'CONSUMPTION_SURPLUS'
+        | 'CONSUMPTION_SHORTAGE'
+        | 'UOM_UNCONVERTIBLE'
+        | 'INPUT_UNCONFIRMED'
+        | 'RETURN_NOT_RECEIVED'
+        | 'WIP_INPUT_SHORTAGE'
+        | 'OPEN_SESSION'
+      )[];
+      /** @description ERROR 만 — 500자까지 */
+      errorMessage?: string;
+    };
     /** @description W/O 최종 마감 미리보기(피처 017 contracts §2 · 피처 020 contracts §1 — 소모 대조) */
     WorkOrderFinalClosePreview: {
       /**
@@ -73979,6 +74063,8 @@ export interface components {
        * @example 2026-11-30
        */
       autoFinalizeOn: string | null;
+      /** @description 마지막 자동 최종 마감 시도(사용자 결정 2026-12-22) — 러너가 건너뛴 적 없거나 최종 마감됐으면 키가 없다 */
+      lastAutoFinalizeAttempt?: components['schemas']['WorkOrderAutoFinalizeAttempt'];
       /** @description 그 W/O 공정 줄의 「자재 투입 스캔」(피처 018 FR-014 — 옛 이름 「투입 스캔 사용」) */
       materialInputScan: boolean;
       /** @description 반제품 대조 줄(피처 018 FR-008a) — 앞 공정이 없으면 null. 대상(target)이면 반제품은 materials[] 에 없고 이 줄로만 보인다(매칭은 투입 기록 순서, 관리자 확인은 뒤 — FR-006) */

@@ -8,6 +8,7 @@ import { ListTable } from '../../patterns/list-table';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { PageNav } from '../work-order/page-nav';
 import type { WorkOrderPageView } from '../work-order/pagination';
+import type { AutoSettleCell } from './auto-settle-model';
 import type { ConsumptionBlockCode } from './queries';
 
 const t = messages.workOrderClose.candidateList;
@@ -26,6 +27,7 @@ export interface WorkOrderCloseCandidateRow {
   judgmentCode?: 'NORMAL' | 'UNDER' | 'OVER' | null;
   finalizeChip?: 'FINALIZED' | 'NOT_FINALIZED';
   consumptionChip?: ConsumptionBlockCode;
+  autoSettle?: AutoSettleCell;
 }
 
 export interface WorkOrderCloseCandidateListPaneProps {
@@ -173,6 +175,25 @@ export const WorkOrderCloseCandidateListPane = ({
           </span>
         ),
     },
+    ...(rows.some((row) => row.autoSettle !== undefined)
+      ? [
+          {
+            key: 'autoSettle',
+            header: t.fields.autoSettle,
+            width: '168px',
+            render: (row: WorkOrderCloseCandidateRow) =>
+              row.autoSettle === undefined ? null : (
+                <CutHint
+                  always={row.autoSettle.hint !== null}
+                  className={`cut-hint-text work-order-close-auto-settle is-${row.autoSettle.tone}`}
+                  text={row.autoSettle.hint ?? row.autoSettle.text}
+                >
+                  {row.autoSettle.text}
+                </CutHint>
+              ),
+          },
+        ]
+      : []),
     { key: 'quantityLabel', header: t.fields.quantity, width: '104px', align: 'end' },
     { key: 'goodQtyLabel', header: t.fields.goodQty, width: '96px', align: 'end' },
     { key: 'achievementLabel', header: t.fields.achievementRate, width: '72px', align: 'end' },

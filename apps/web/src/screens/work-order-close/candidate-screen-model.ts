@@ -11,6 +11,7 @@ import {
   type WorkOrderCloseUomReferenceSource,
 } from './candidate-references';
 import type { WorkOrderCloseFilterValues } from './filter-bar';
+import { autoSettleCellOf, canFilterByAutoSettle, toAutoSettleQuery } from './auto-settle-model';
 import { toStatusQuery } from './final-close-model';
 import {
   canFilterByJudgment,
@@ -59,6 +60,7 @@ const initialFilters = (statusCode = ''): WorkOrderCloseFilterValues => ({
   plannedStartTo: '',
   statusCode,
   judgmentCode: '',
+  autoSettle: '',
 });
 
 const stateForInitialization = (
@@ -186,6 +188,9 @@ export const toWorkOrderCloseCandidateFilters = (
     ...(statusQuery.consumptionMismatch === undefined
       ? {}
       : { consumptionMismatch: statusQuery.consumptionMismatch }),
+    ...(canFilterByAutoSettle(state.appliedFilters.statusCode)
+      ? toAutoSettleQuery(state.appliedFilters.autoSettle)
+      : {}),
     plannedStartSort: state.plannedStartSort ?? 'asc',
     completionJudgmentCode: canFilterByJudgment(state.appliedFilters.statusCode)
       ? optionalFilter(state.appliedFilters.judgmentCode)
@@ -231,10 +236,15 @@ export const toWorkOrderCloseCandidateRows = (
       itemLabel,
       statusLabel: statusLabel(candidate.statusCode),
       ...(candidate.statusCode === 'CLOSED' ||
-      (candidate.statusCode === 'CANCELLED' && (finalized || blockCode !== null))
+      (candidate.statusCode === 'CANCELLED' &&
+        (finalized || blockCode !== null || candidate.autoFinalize !== undefined))
         ? { finalizeChip: finalized ? ('FINALIZED' as const) : ('NOT_FINALIZED' as const) }
         : {}),
-      ...((candidate.statusCode === 'CLOSED' || candidate.statusCode === 'CANCELLED') &&
+      ...(candidate.autoFinalize === undefined
+        ? {}
+        : { autoSettle: autoSettleCellOf(candidate.autoFinalize) }),
+      ...(candidate.autoFinalize === undefined &&
+      (candidate.statusCode === 'CLOSED' || candidate.statusCode === 'CANCELLED') &&
       !finalized &&
       blockCode !== null
         ? { consumptionChip: blockCode }
