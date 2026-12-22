@@ -251,7 +251,7 @@ const renderScreen = (
   });
 };
 
-const CONFIRM = messages.common.confirm;
+const CONFIRM = new RegExp(`^(${t.flow.output.saveAndIssue}|${messages.common.confirm})$`, 'u');
 const actionBarNow = (): HTMLElement =>
   screen.getByRole('region', { name: messages.screenPatterns.actionBar.region });
 const actionBar = async (): Promise<HTMLElement> =>
@@ -360,18 +360,6 @@ describe('ProductionFlowScreen', () => {
       await waitFor(() => expect(output).toBeEnabled());
       expect(screen.queryByText(t.flow.next.notStarted)).not.toBeInTheDocument();
     });
-
-    it('시작한 적 없는 작업지시는 작업 줄에 시작 전으로 적는다', async () => {
-      renderScreen([], [workOrderIn('RELEASED'), openSessions([])]);
-
-      expect(await screen.findByText(messages.popUniform.workState.notStarted)).toBeInTheDocument();
-    });
-
-    it('다른 단말이 시작한 작업지시는 작업 줄에 작업 중으로 적는다', async () => {
-      renderScreen([], [workOrderIn('IN_PROGRESS'), openSessions([99])]);
-
-      expect(await screen.findByText(messages.popUniform.workState.running)).toBeInTheDocument();
-    });
   });
 
   it('실적을 한 번 저장한 뒤 발행·인쇄까지 이어지고 스캔 칸이 열린다', async () => {
@@ -422,7 +410,7 @@ describe('ProductionFlowScreen', () => {
     ]);
     expect(within(steps).queryAllByRole('button')).toHaveLength(0);
     expect(within(actionBarNow()).queryByRole('button', { name: t.flow.work.toGood })).toBeNull();
-    expect(screen.getByLabelText(t.flow.quantity.actual)).toHaveValue('12');
+    expect(screen.getByLabelText(t.flow.quantity.actual, { selector: 'input' })).toHaveValue('12');
     const defects = screen.getByRole('region', { name: t.flow.defects.title });
     expect(within(defects).queryAllByRole('listitem')).toHaveLength(0);
     expect(writes).toHaveLength(0);
@@ -457,7 +445,7 @@ describe('ProductionFlowScreen', () => {
 
     await user.click(within(actionBarNow()).getByRole('button', { name: t.flow.work.toGood }));
     expect(screen.queryByLabelText(t.flow.scan.label)).not.toBeInTheDocument();
-    const good = screen.getByLabelText(t.flow.quantity.actual);
+    const good = screen.getByLabelText(t.flow.quantity.actual, { selector: 'input' });
     expect(good).toHaveValue('12');
     expect(good).toBeDisabled();
     const defects = screen.getByRole('region', { name: t.flow.defects.title });
@@ -1162,11 +1150,13 @@ describe('ProductionFlowScreen', () => {
     };
     renderScreen(writes, [slowDetail]);
 
-    await screen.findByLabelText(t.flow.quantity.actual);
+    await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     releaseDetail();
 
     await waitFor(() => {
-      expect(screen.queryByLabelText(t.flow.quantity.actual)).not.toBeInTheDocument();
+      expect(
+        screen.queryByLabelText(t.flow.quantity.actual, { selector: 'input' }),
+      ).not.toBeInTheDocument();
     });
   });
 
@@ -1266,7 +1256,9 @@ describe('ProductionFlowScreen', () => {
     renderScreen(writes, [appliedLot, appliedLotDetail]);
 
     expect(await screen.findByText(t.flow.work.enteredGood('8', 'EA'))).toBeInTheDocument();
-    expect(screen.queryByLabelText(t.flow.quantity.actual)).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(t.flow.quantity.actual, { selector: 'input' }),
+    ).not.toBeInTheDocument();
 
     const retryIssue = await screen.findByRole('button', { name: t.flow.output.retryIssue });
     await user.click(retryIssue);
@@ -1789,7 +1781,7 @@ describe('ProductionFlowScreen', () => {
     const rows = () =>
       within(within(rounds).getAllByRole('table')[0] as HTMLElement)
         .getAllByRole('row')
-        .slice(1)
+        .slice(1, 4)
         .map((row) =>
           within(row)
             .getAllByRole('cell')
@@ -1803,12 +1795,11 @@ describe('ProductionFlowScreen', () => {
       ]),
     );
     expect(within(rounds).getAllByRole('row')[2]).toHaveAttribute('aria-current', 'step');
-    const foot = within(rounds).getAllByRole('table')[1] as HTMLElement;
     expect(
-      within(foot).getByRole('rowheader', { name: t.flow.rounds.unassigned }).closest('tr'),
+      within(rounds).getByRole('rowheader', { name: t.flow.rounds.unassigned }).closest('tr'),
     ).toHaveTextContent('3');
     expect(
-      within(foot).getByRole('rowheader', { name: t.flow.rounds.total }).closest('tr'),
+      within(rounds).getByRole('rowheader', { name: t.flow.rounds.total }).closest('tr'),
     ).toHaveTextContent(/36\s*12\s*5/u);
   });
 
@@ -2479,10 +2470,11 @@ describe('ProductionFlowScreen — 잔여수량 초과', () => {
     const go = await within(await actionBar()).findByRole('button', { name: CONFIRM });
     await waitFor(() => expect(go).toBeEnabled());
 
-    expect(
-      screen.getByText(t.flow.work.workOrderProgressText('16', '12', 'EA')),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/잔량 /u)).not.toBeInTheDocument();
+    const progress = await screen.findByRole('progressbar', {
+      name: t.flow.work.workOrderProgress,
+    });
+    expect(progress).toHaveAttribute('aria-valuenow', '12');
+    expect(screen.getByText('16 EA')).toBeInTheDocument();
     expect(await screen.findByText(t.overrun.noticeNoRemaining)).toBeInTheDocument();
     expect(screen.queryByText(/-4/u)).not.toBeInTheDocument();
   });
@@ -2512,53 +2504,9 @@ describe('ProductionFlowScreen — 잔여수량 초과', () => {
   it('작업지시를 받고 들어오면 그 안내를 세우지 않는다', async () => {
     renderScreen([]);
 
-    await screen.findByText(/WO-SYN-001/u);
+    expect(await findOutput()).toBeInTheDocument();
 
     expect(screen.queryByText(t.flow.next.noWorkOrder)).not.toBeInTheDocument();
-  });
-});
-
-describe('ProductionFlowScreen — 긴급 표식', () => {
-  const emergencyWorkOrder: StubRoute = {
-    match: (request) => pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}`,
-    respond: () =>
-      jsonResponse({
-        workOrderId: WORK_ORDER_ID,
-        workOrderNo: 'WO-SYN-001',
-        productionOrderId: 1,
-        productionOrderNo: 'ERP-SYN-001',
-        productionPlanId: 1,
-        routingOperationId: 1,
-        itemId: 101,
-        itemCode: 'ITEM-SYN-01',
-        orderQty: 12,
-        uomId: 1,
-        workOrderTypeCode: 'EMERGENCY',
-        statusCode: 'IN_PROGRESS',
-        priorityNo: 1,
-        progress: { goodQty: 0, varianceQty: 12 },
-      }),
-  };
-
-  const header = async (): Promise<HTMLElement> =>
-    (await screen.findByText(/WO-SYN-001/)).closest('dd') as HTMLElement;
-
-  it('긴급 작업지시면 상자 제목에 긴급을 세운다', async () => {
-    renderScreen([], [emergencyWorkOrder]);
-
-    expect(
-      await within(await header()).findByText(messages.popChrome.header.emergency),
-    ).toBeInTheDocument();
-  });
-
-  it('긴급이 아니면 세우지 않는다', async () => {
-    renderScreen([]);
-
-    await header();
-
-    expect(
-      within(await header()).queryByText(messages.popChrome.header.emergency),
-    ).not.toBeInTheDocument();
   });
 });
 
@@ -3032,7 +2980,9 @@ describe('ProductionFlowScreen · 자동 종료는 한 번만 나간다', () => 
 
     await screen.findByText(NO_LOT_TEXT);
 
-    expect(screen.queryByLabelText(t.flow.quantity.actual)).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(t.flow.quantity.actual, { selector: 'input' }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText(t.flow.quantity.invalid)).not.toBeInTheDocument();
     expect(screen.getByText(t.flow.work.noLot)).toBeInTheDocument();
     expect(
@@ -3228,7 +3178,9 @@ describe('ProductionFlowScreen — PQC 를 띄우지 않는다', () => {
       ],
     );
 
-    expect(await screen.findByLabelText(t.flow.quantity.actual)).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' }),
+    ).toBeInTheDocument();
     expect(screen.queryByText('PQC')).not.toBeInTheDocument();
     expect(screen.queryByText(/PQC 제품 검사/u)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^검사/u })).not.toBeInTheDocument();
@@ -3318,7 +3270,9 @@ describe('ProductionFlowScreen 불량', () => {
     await user.click(within(dialog).getByRole('option', { name: defectName(minor) }));
   };
   const openDefectStep = async () => {
-    await screen.findByRole('region', { name: t.flow.defects.title });
+    await within(await screen.findByRole('region', { name: t.flow.defects.title })).findAllByRole(
+      'listitem',
+    );
   };
   const defectSection = () => screen.getByRole('region', { name: t.flow.defects.title });
   const savedBody = async (writes: Request[]) => {
@@ -3338,7 +3292,7 @@ describe('ProductionFlowScreen 불량', () => {
     await user.click(defectRow('긁힘'));
     await user.click(screen.getByRole('button', { name: '3' }));
     expect(defectQty('긁힘')).toHaveValue('3');
-    expect(within(defectSection()).getByText(t.flow.defects.total('3 EA'))).toBeInTheDocument();
+    expect(within(defectSection()).getByText('3 EA')).toBeInTheDocument();
 
     const output = outputNow();
     await waitFor(() => expect(output).toBeEnabled());
@@ -3399,7 +3353,7 @@ describe('ProductionFlowScreen 불량', () => {
     const writes: Request[] = [];
     const user = userEvent.setup();
     renderScreen(writes, defectRoutes);
-    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '0');
@@ -3456,7 +3410,7 @@ describe('ProductionFlowScreen 불량', () => {
   });
 
   const saveDefectsOnly = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
-    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '0');
@@ -3514,7 +3468,7 @@ describe('ProductionFlowScreen 불량', () => {
   it('다른 화면에 다녀와도 보내지 않은 양품 · 불량 수량이 남는다', async () => {
     const user = userEvent.setup();
     const first = renderScreen([], defectRoutes);
-    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '7');
@@ -3523,14 +3477,16 @@ describe('ProductionFlowScreen 불량', () => {
 
     renderScreen([], defectRoutes);
     await openDefectStep();
-    await waitFor(() => expect(screen.getByLabelText(t.flow.quantity.actual)).toHaveValue('7'));
+    await waitFor(() =>
+      expect(screen.getByLabelText(t.flow.quantity.actual, { selector: 'input' })).toHaveValue('7'),
+    );
     expect(defectQty('찍힘')).toHaveValue('2');
   });
 
   it('다른 작업자로 들어오면 앞사람이 치던 값을 되살리지 않는다', async () => {
     const user = userEvent.setup();
     const first = renderScreen([], defectRoutes);
-    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '7');
@@ -3538,14 +3494,18 @@ describe('ProductionFlowScreen 불량', () => {
 
     renderScreen([], defectRoutes, { workerNo: '100030' });
     await openDefectStep();
-    await waitFor(() => expect(screen.getByLabelText(t.flow.quantity.actual)).toHaveValue('12'));
+    await waitFor(() =>
+      expect(screen.getByLabelText(t.flow.quantity.actual, { selector: 'input' })).toHaveValue(
+        '12',
+      ),
+    );
   });
 
   it('보낸 입력은 다녀와도 다시 서지 않는다', async () => {
     const writes: Request[] = [];
     const user = userEvent.setup();
     const first = renderScreen(writes, defectRoutes);
-    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '0');
@@ -3569,7 +3529,7 @@ describe('ProductionFlowScreen 불량', () => {
     const writes: Request[] = [];
     const user = userEvent.setup();
     renderScreen(writes, defectRoutes);
-    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '0');
@@ -3700,8 +3660,8 @@ describe('ProductionFlowScreen 불량', () => {
     expect(await within(defects).findAllByRole('listitem')).toHaveLength(6);
     await waitFor(() =>
       expect(
-        screen.getByRole('group', { name: messages.popUniform.keypad.region }),
-      ).toHaveTextContent(defectName('긁힘')),
+        screen.getByRole('region', { name: t.flow.defects.padTitle('긁힘') }),
+      ).toBeInTheDocument(),
     );
     expect(
       within(actionBarNow()).getByRole('button', { name: t.flow.woClose.button }),
@@ -3718,7 +3678,9 @@ describe('ProductionFlowScreen 불량', () => {
     renderScreen(writes, [emptyLots, ...defectRoutes]);
     await screen.findByText(NO_LOT_TEXT);
 
-    expect(screen.queryByLabelText(t.flow.quantity.actual)).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(t.flow.quantity.actual, { selector: 'input' }),
+    ).not.toBeInTheDocument();
     await user.click(defectRow('찍힘'));
     await user.click(screen.getByRole('button', { name: '2' }));
 
@@ -3744,7 +3706,7 @@ describe('ProductionFlowScreen 불량', () => {
     const writes: Request[] = [];
     const user = userEvent.setup();
     renderScreen(writes, defectRoutes);
-    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     await waitFor(() => expect(good).toBeEnabled());
 
     await user.clear(good);
@@ -3770,17 +3732,20 @@ describe('ProductionFlowScreen 불량', () => {
   it('키패드는 고른 칸에 치고, 그 칸을 이름으로 말한다. 미리 채운 양품은 첫 키로 바뀐다', async () => {
     const user = userEvent.setup();
     renderScreen([], defectRoutes);
-    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     await waitFor(() => expect(good).toBeEnabled());
 
     await user.click(defectRow('긁힘'));
-    const keypad = () => screen.getByRole('group', { name: messages.popUniform.keypad.region });
-    expect(keypad()).toHaveTextContent('외관 › 긁힘');
+    const expectPadFor = (name: string) =>
+      expect(screen.getByRole('region', { name })).toContainElement(
+        screen.getByRole('group', { name: messages.popUniform.keypad.region }),
+      );
+    expectPadFor(t.flow.defects.padTitle('긁힘'));
     await user.click(screen.getByRole('button', { name: '5' }));
     expect(defectQty('긁힘')).toHaveValue('5');
 
     await user.click(good);
-    expect(keypad()).toHaveTextContent(t.flow.quantity.actual);
+    expectPadFor(t.flow.quantity.actual);
     expect(screen.getByRole('button', { name: '.' })).toBeDisabled();
     expect(good).toHaveValue('12');
     await user.click(screen.getByRole('button', { name: '1' }));
@@ -3791,7 +3756,7 @@ describe('ProductionFlowScreen 불량', () => {
     expect(defectQty('긁힘')).toHaveValue('5');
 
     await user.click(defectQty('긁힘'));
-    expect(keypad()).toHaveTextContent('외관 › 긁힘');
+    expectPadFor(t.flow.defects.padTitle('긁힘'));
     await user.click(screen.getByRole('button', { name: '3' }));
     expect(defectQty('긁힘')).toHaveValue('53');
     expect(good).toHaveValue('121');
@@ -3888,7 +3853,7 @@ describe('ProductionFlowScreen 불량', () => {
         ...defectRoutes,
       ],
     );
-    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '0');
@@ -3961,7 +3926,7 @@ describe('ProductionFlowScreen 불량', () => {
         ...defectRoutes,
       ],
     );
-    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '0');
@@ -3997,7 +3962,7 @@ describe('ProductionFlowScreen 불량', () => {
       }),
   };
   const enterDefectOnly = async (user: ReturnType<typeof userEvent.setup>) => {
-    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '0');
@@ -4008,7 +3973,7 @@ describe('ProductionFlowScreen 불량', () => {
     const writes: Request[] = [];
     const user = userEvent.setup();
     renderScreen(writes, defectRoutes);
-    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     await waitFor(() => expect(good).toBeEnabled());
     await user.clear(good);
     await user.type(good, '0');
@@ -4074,7 +4039,7 @@ describe('ProductionFlowScreen 불량', () => {
       ],
     );
 
-    const good = await screen.findByLabelText(t.flow.quantity.actual);
+    const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     await user.clear(good);
     await user.type(good, '0');
     const confirm = outputNow();
@@ -4230,7 +4195,9 @@ describe('ProductionFlowScreen 미달 LOT 마감', () => {
     await waitFor(async () => expect(await completeBodies(writes)).toHaveLength(1));
 
     expect(await screen.findByText(t.flow.scan.completed)).toBeInTheDocument();
-    expect(screen.queryByLabelText(t.flow.quantity.actual)).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(t.flow.quantity.actual, { selector: 'input' }),
+    ).not.toBeInTheDocument();
   });
 
   it('정상 LOT 은 사유 없이 바로 마감한다', async () => {
@@ -4553,7 +4520,9 @@ describe('ProductionFlowScreen 현재 LOT', () => {
     await waitFor(() => expect(scan).toBeEnabled());
     await user.type(scan, LOT_NO);
 
-    expect(await screen.findByLabelText(t.flow.quantity.actual)).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' }),
+    ).toBeInTheDocument();
     expect(screen.queryByText(NO_LOT_TEXT)).toBeNull();
     expect(currentOnly.every((value) => value === 'true')).toBe(true);
   });
@@ -4678,7 +4647,7 @@ describe('ProductionFlowScreen 현재 LOT', () => {
       const user = userEvent.setup();
       renderScreen(writes, stub.routes);
 
-      const good = await screen.findByLabelText(t.flow.quantity.actual);
+      const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
       await waitFor(() => expect(good).toBeEnabled());
       await user.clear(good);
       await user.type(good, String(ORDER_QTY));
@@ -4705,7 +4674,7 @@ describe('ProductionFlowScreen 현재 LOT', () => {
       const user = userEvent.setup();
       renderScreen(writes, stub.routes);
 
-      const good = await screen.findByLabelText(t.flow.quantity.actual);
+      const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
       await waitFor(() => expect(good).toBeEnabled());
       await user.clear(good);
       await user.type(good, '20');
@@ -4721,7 +4690,7 @@ describe('ProductionFlowScreen 현재 LOT', () => {
       const user = userEvent.setup();
       renderScreen(writes, stub.routes);
 
-      const good = await screen.findByLabelText(t.flow.quantity.actual);
+      const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
       await waitFor(() => expect(good).toBeEnabled());
       await user.clear(good);
       await user.type(good, '30');
@@ -4766,7 +4735,9 @@ describe('ProductionFlowScreen 현재 LOT', () => {
 
     const lotNos = items.map((item) => item.lotNo).join(', ');
     expect(await screen.findByText(t.flow.currentLot.unreliable(lotNos))).toBeInTheDocument();
-    expect(screen.queryByLabelText(t.flow.quantity.actual)).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(t.flow.quantity.actual, { selector: 'input' }),
+    ).not.toBeInTheDocument();
     expect(outputNow()).toBeDisabled();
   });
 
@@ -4783,7 +4754,9 @@ describe('ProductionFlowScreen 현재 LOT', () => {
         },
       ],
     );
-    expect(await screen.findByLabelText(t.flow.quantity.actual)).toBeInTheDocument();
+    expect(
+      await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' }),
+    ).toBeInTheDocument();
 
     items = [lotRow(LOT_ID, LOT_NO), lotRow(NEXT_LOT_ID, NEXT_LOT_NO)];
     await queryClient.invalidateQueries({ queryKey: productionFlowKeys.currentLot(WORK_ORDER_ID) });
@@ -4792,7 +4765,9 @@ describe('ProductionFlowScreen 현재 LOT', () => {
       await screen.findByText(t.flow.currentLot.unreliable(`${LOT_NO}, ${NEXT_LOT_NO}`)),
     ).toBeInTheDocument();
     expect(screen.queryByText(LOT_NO)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(t.flow.quantity.actual)).not.toBeInTheDocument();
+    expect(
+      screen.queryByLabelText(t.flow.quantity.actual, { selector: 'input' }),
+    ).not.toBeInTheDocument();
     expect(outputNow()).toBeDisabled();
   });
 
@@ -4842,15 +4817,15 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
   });
 
   const bar = () => screen.getByRole('region', { name: messages.screenPatterns.actionBar.region });
-  const findLotPane = async (): Promise<HTMLElement> =>
-    (await screen.findByText('WO-SYN-001')).closest('section') as HTMLElement;
+  const findLotPane = (): Promise<HTMLElement> =>
+    screen.findByRole('region', { name: t.flow.rounds.title });
 
   it('[작업 중단]은 머리줄에 없고, 현재 LOT 구획에 [부품 교체]가 없고(맨 위 [러닝체인지]와 같은 일), 실적 전에는 이른 마감을 두지 않는다', async () => {
     renderScreen([]);
 
     const header = screen.getAllByRole('banner')[0] as HTMLElement;
     const lotPane = await findLotPane();
-    await within(bar()).findByRole('button', { name: CONFIRM });
+    await within(bar()).findByRole('button', { name: messages.workStart.actions.cancelStart });
     expect(screen.queryByRole('button', { name: '부품 교체' })).toBeNull();
     expect(within(lotPane).queryByRole('button', { name: t.flow.woClose.button })).toBeNull();
     expect(within(bar()).queryByRole('button', { name: t.flow.woClose.button })).toBeNull();
@@ -4859,7 +4834,7 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
       within(bar())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual([messages.workStart.actions.cancelStart, CONFIRM]);
+    ).toEqual([messages.workStart.actions.cancelStart, t.flow.output.saveAndIssue]);
     const output = await findOutput();
     await waitFor(() => expect(output).toBeEnabled());
     expect(output).not.toHaveAccessibleDescription();
@@ -4897,7 +4872,7 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
       within(bar())
         .getAllByRole('button')
         .map((button) => button.textContent),
-    ).toEqual([t.flow.correction.button, t.flow.woClose.button, CONFIRM]);
+    ).toEqual([t.flow.correction.button, t.flow.woClose.button, t.flow.output.saveAndIssue]);
     const lotPane = await findLotPane();
     expect(within(lotPane).queryByRole('button', { name: t.flow.woClose.button })).toBeNull();
   });
@@ -4941,7 +4916,7 @@ describe('ProductionFlowScreen — 보조 동작 자리', () => {
   it('마감된 작업지시에는 [수량 정정]을 두지 않는다', async () => {
     renderScreen([], [workOrderWith('CLOSED', { goodQty: 5, defectQty: 1 })]);
 
-    await screen.findByText('WO-SYN-001');
+    await screen.findByText(t.flow.work.closed);
     expect(screen.queryByRole('button', { name: t.flow.correction.button })).toBeNull();
   });
 
@@ -5028,15 +5003,14 @@ describe('ProductionFlowScreen — 단말 역할 안내', () => {
   it('자재 투입 기능이 없는 단말은 실적 입력이 끝나면 실적 입력만 하는 단말이라고 크게 알린다', async () => {
     renderScreen([], [processesRoute(false), finishedLotsRoute]);
 
-    const step = await screen.findByRole('region', { name: t.flow.work.steps.input });
-    expect(await within(step).findByText(t.flow.work.resultOnly.title)).toBeInTheDocument();
-    expect(within(step).getByText(t.flow.work.resultOnly.body)).toBeInTheDocument();
+    expect(await screen.findByText(t.flow.work.resultOnly.title)).toBeInTheDocument();
+    expect(screen.getByText(t.flow.work.resultOnly.body)).toBeInTheDocument();
   });
 
   it('입력할 LOT 이 남았으면 실적 전용 안내를 두지 않는다', async () => {
     renderScreen([], [processesRoute(false)]);
 
-    await screen.findByLabelText(t.flow.quantity.actual);
+    await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
     expect(screen.queryByText(t.flow.work.resultOnly.title)).toBeNull();
   });
 

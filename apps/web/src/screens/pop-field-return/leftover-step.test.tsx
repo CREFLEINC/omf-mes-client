@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
 import { POP_SCREENS } from '../../patterns/pop-screen-catalog';
-import { PopWorkSteps, isLeftoverStep, leftoverStepUrl } from '../../patterns/pop-work-steps';
+import { PopWorkBar, isLeftoverStep, leftoverStepUrl } from '../../patterns/pop-work-steps';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import {
@@ -579,8 +579,8 @@ describe('남은 자재 단계', () => {
   });
 });
 
-describe('작업 단계 줄 — ④ 남은 자재', () => {
-  it('생산 작업 주소에 step=leftover 가 붙으면 ③ 까지 지난 단계, ④ 남은 자재가 지금 단계', async () => {
+describe('작업 줄 — 남은 자재', () => {
+  it('생산 작업 주소에 step=leftover 가 붙으면 남은 자재 탭이 서고 실적 탭은 고른 상태가 아니다', async () => {
     const url = leftoverStepUrl(WO);
     expect(url).toBe(`/pop/production-result?workOrderId=${String(WO)}&step=leftover`);
     const [pathname = '', query = ''] = url.split('?');
@@ -595,22 +595,24 @@ describe('작업 단계 줄 — ④ 남은 자재', () => {
       },
     ]);
     renderWithProviders(
-      <PopWorkSteps
+      <PopWorkBar
         entry={null}
-        steps={POP_SCREENS.filter((item) => item.workFlow === 'step')}
+        workOrderId={WO}
+        tabs={POP_SCREENS.filter((item) => item.path === pathname)}
         during={[]}
         pathname={pathname}
         search={`?${query}`}
         go={vi.fn()}
+        onLeave={vi.fn()}
       />,
       { fetch, route: url },
     );
-    const steps = screen.getByRole('list', { name: messages.popChrome.workSteps.label });
-    const current = within(steps).getByRole('button', { current: 'step' });
-    expect(current).toHaveTextContent(messages.popChrome.workSteps.leftover);
-    expect(
-      within(steps).getByRole('button', { name: new RegExp(messages.productionResult.title, 'u') }),
-    ).toHaveAttribute('data-done', 'true');
+    const w = messages.popChrome.workSteps;
+    expect(screen.getByRole('tab', { name: w.leftover })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: new RegExp(`^${w.tabs.result}`, 'u') })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    );
   });
 });
 

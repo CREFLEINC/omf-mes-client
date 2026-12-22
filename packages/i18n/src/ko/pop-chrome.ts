@@ -28,8 +28,8 @@ export const popChrome = {
     count: (name: string, count: number): string => `${name}, 남은 작업 ${String(count)}건`,
   },
   workSteps: {
-    label: '작업 단계',
-    pickWorkOrder: '작업지시 선택',
+    label: '진행 중인 작업지시',
+    toList: '작업지시 목록',
     leftover: '남은 자재',
     tabs: {
       label: '생산 작업 입력',
@@ -37,7 +37,8 @@ export const popChrome = {
       input: '투입',
       purge: '퍼지',
       downtime: '비가동',
-      inputDone: (done: number, total: number): string => `${String(done)}/${String(total)}`,
+      inputDone: '완료',
+      inputOpen: (count: number): string => `미완료 ${String(count)}`,
       downtimeRunning: (minutes: number): string => `진행 ${String(minutes)}분`,
     },
     during: {

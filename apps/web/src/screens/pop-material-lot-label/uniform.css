@@ -536,7 +536,7 @@
 }
 
 .pu-dialog:has(.mll-batch-wrap) {
-  width: min(800px, calc(100vw - 32px));
+  width: min(800px, calc(var(--pop-vw, 100vw) - 32px));
 }
 
 .pu-dialog:has(.mll-batch-wrap) {
@@ -606,7 +606,7 @@
 }
 
 .mll-table .pu-table th.mll-lotcol {
-  width: clamp(112px, calc(100vw - 1170px), 260px);
+  width: clamp(112px, calc(var(--pop-vw, 100vw) - 1170px), 260px);
 }
 
 .mll-table.mll-table .pu-table th,
@@ -813,7 +813,7 @@
   display: block;
   width: min(100%, 720px);
   height: auto;
-  max-height: 60vh;
+  max-height: calc(var(--pop-vh, 100vh) * 0.6);
   font-family: var(--pu-font, sans-serif);
 }
 

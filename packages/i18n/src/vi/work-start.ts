@@ -56,7 +56,7 @@ export const workStart: Translated<typeof ko.workStart> = {
     caption: 'Lệnh sản xuất có thể thực hiện',
 
     status: {
-      released: 'Chưa bắt đầu',
+      released: 'Chờ',
       inProgress: 'Đang làm',
       suspended: 'Tạm dừng',
     },
@@ -80,11 +80,9 @@ export const workStart: Translated<typeof ko.workStart> = {
     loadError: 'Không tải được lệnh sản xuất. Vui lòng thử lại.',
     retry: 'Thử lại',
 
-    pageNav: 'Chuyển trang danh sách lệnh sản xuất',
-
     kindLabel: 'Xem lệnh sản xuất',
-    kindAll: 'Tất cả lệnh',
-    kindEmergency: 'Lệnh khẩn',
+    kindAll: 'Tất cả',
+    kindEmergency: 'Khẩn',
     emergencyScope: 'Lệnh khẩn của mọi thiết bị.',
     emergencyEmpty: 'Không có lệnh sản xuất khẩn.',
     emergencyEmptyHint:
@@ -100,7 +98,8 @@ export const workStart: Translated<typeof ko.workStart> = {
 
   selection: {
     title: 'Lệnh sản xuất đã chọn',
-    item: 'Mặt hàng',
+    workOrder: 'Lệnh sản xuất',
+    remaining: 'Còn lại',
     process: 'Công đoạn',
     plannedStart: 'Bắt đầu theo kế hoạch',
     equipment: 'Thiết bị',

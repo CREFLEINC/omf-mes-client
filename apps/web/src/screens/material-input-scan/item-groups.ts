@@ -1,18 +1,3 @@
-export interface ItemGroup<T> {
-  itemId: number;
-  rows: T[];
-}
-
-export const groupByItem = <T extends { itemId: number }>(rows: readonly T[]): ItemGroup<T>[] => {
-  const groups = new Map<number, T[]>();
-  for (const row of rows) {
-    const found = groups.get(row.itemId);
-    if (found === undefined) groups.set(row.itemId, [row]);
-    else found.push(row);
-  }
-  return [...groups].map(([itemId, grouped]) => ({ itemId, rows: grouped }));
-};
-
 export type UnitTotal =
   { kind: 'sum'; qty: number; uom: string } | { kind: 'mixed' } | { kind: 'none' };
 

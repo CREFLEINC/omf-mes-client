@@ -3,14 +3,14 @@ const DESIGN_HEIGHT = 768;
 
 const MIN_SCALE = 0.6;
 
-const HEADROOM = 1;
+const MAX_SCALE = 1.25;
 
 export const fitScale = (width: number, height: number): number => {
   if (width <= 0 || height <= 0) return 1;
 
-  const scale = Math.min(width / DESIGN_WIDTH, height / DESIGN_HEIGHT) * HEADROOM;
+  const scale = Math.min(width / DESIGN_WIDTH, height / DESIGN_HEIGHT);
 
-  return Math.min(1, Math.max(MIN_SCALE, scale));
+  return Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale));
 };
 
 export const applyPopFit = (): (() => void) => {
@@ -22,6 +22,8 @@ export const applyPopFit = (): (() => void) => {
     const scale = fitScale(window.innerWidth, window.innerHeight);
 
     root.style.zoom = scale === 1 ? '' : String(scale);
+    root.style.setProperty('--pop-vw', `${String(window.innerWidth / scale)}px`);
+    root.style.setProperty('--pop-vh', `${String(window.innerHeight / scale)}px`);
   };
 
   apply();
@@ -30,5 +32,7 @@ export const applyPopFit = (): (() => void) => {
   return () => {
     window.removeEventListener('resize', apply);
     root.style.zoom = '';
+    root.style.removeProperty('--pop-vw');
+    root.style.removeProperty('--pop-vh');
   };
 };

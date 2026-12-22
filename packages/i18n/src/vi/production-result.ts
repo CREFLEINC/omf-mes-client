@@ -22,15 +22,12 @@ export const productionResult: Translated<typeof ko.productionResult> = {
         cancel: 'Hủy',
       },
       workOrderProgress: 'Tiến độ toàn lệnh',
-      itemCode: 'Mã hàng',
-      workOrder: 'Lệnh sản xuất',
-      process: 'Công đoạn',
-      workOrderProgressText: (good: string, target: string, uom: string): string =>
-        `Đạt ${good} / Số lượng lệnh ${target}${uom === '' ? '' : ` ${uom}`}`,
       stepsLabel: 'Các bước làm LOT',
-      steps: { input: 'Nhập kết quả', defect: 'Đăng ký lỗi', scan: 'Quét nhãn' },
+      inputTitle: 'Nhập kết quả',
+      lotStep: (round: number, label: string): string => `LOT ${String(round)} ${label}`,
+      steps: { input: 'Nhập số lượng', defect: 'Đăng ký lỗi', scan: 'Quét nhãn' },
       toGood: 'Quay lại',
-      remaining: (qty: string): string => `Còn lại ${qty}`,
+      remainingLabel: 'Còn lại',
       noLot: 'Không có LOT có thể sản xuất nên chỉ có thể đăng ký lỗi.',
       planReachedNoLot:
         'Đã đạt số lượng lệnh và không còn LOT có thể sản xuất. Chỉ có thể đóng lệnh sản xuất hoặc đăng ký lỗi.',
@@ -69,7 +66,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       defectDuplicate: 'Cùng một loại lỗi nằm ở hai dòng. Vui lòng xóa một dòng',
     },
     rounds: {
-      title: 'Tình hình theo LOT',
+      title: 'Theo LOT',
       progress: (done: number, total: number): string =>
         `Đã đóng ${String(done)} / ${String(total)}`,
       round: 'No.',
@@ -82,8 +79,8 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       unassigned: 'Lỗi đăng ký không có LOT',
       total: 'Tổng',
       empty: 'Không có LOT.',
-      pageNav: 'Chuyển trang LOT',
       loadFailed: 'Không tải được danh sách LOT.',
+      left: (count: number): string => `Còn ${String(count)} LOT`,
     },
     currentLot: {
       current: 'LOT hiện tại',
@@ -94,21 +91,21 @@ export const productionResult: Translated<typeof ko.productionResult> = {
     },
     quantity: {
       actual: 'Số lượng đạt',
+      planned: (qty: string): string => `Tiêu chuẩn ${qty}`,
       invalid: 'Vui lòng nhập số lượng lớn hơn 0.',
     },
     defects: {
-      title: 'Nhập lỗi',
+      title: 'Số lượng lỗi',
+      padTitle: (name: string): string => `Số lượng lỗi ${name}`,
       add: 'Thêm lỗi',
       row: (index: number): string => `Lỗi ${String(index)}`,
       type: 'Loại lỗi',
       qty: 'Số lượng',
-      total: (qty: string): string => `Lần này ${qty}`,
       cumulative: (qty: string): string => `Lũy kế ${qty}`,
       remove: (label: string): string => `Xóa ${label}`,
       noProcess: 'W/O không có công đoạn nên hiển thị toàn bộ loại lỗi.',
       unlinked: 'Công đoạn này chưa liên kết loại lỗi nên hiển thị toàn bộ loại lỗi.',
       emptyRows: 'Chưa đăng ký lỗi',
-      pageNav: 'Chuyển trang dòng lỗi',
       cancel: 'Hủy',
       loading: 'Đang tải loại lỗi.',
       loadFailed: 'Không tải được loại lỗi.',
@@ -154,6 +151,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
     output: {
       template: 'Nhãn LOT sản xuất',
       issue: 'In nhãn LOT',
+      saveAndIssue: 'Lưu và in nhãn',
       reprint: 'In lại nhãn LOT',
       retryIssue: 'Thử phát hành nhãn lại',
       retryPrint: 'In lại nhãn',
@@ -420,7 +418,6 @@ export const productionResult: Translated<typeof ko.productionResult> = {
     close: 'Đóng',
     keypad: {
       title: 'Nhập',
-      unit: (uom: string): string => `Đơn vị ${uom}`,
     },
   },
   purge: {

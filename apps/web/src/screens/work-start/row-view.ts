@@ -25,6 +25,9 @@ export const qtyText = (value: number | undefined, uomCode?: string | null): str
 export const itemText = (workOrder: WorkOrder): string | null =>
   (workOrder.itemCode ?? '').trim() || null;
 
+export const itemNameText = (workOrder: WorkOrder): string =>
+  (workOrder.itemName ?? '').trim() || (itemText(workOrder) ?? workOrder.workOrderNo);
+
 export const plannedEquipmentText = (workOrder: WorkOrder): string | null => {
   const code = (workOrder.plannedEquipmentCode ?? '').trim();
 

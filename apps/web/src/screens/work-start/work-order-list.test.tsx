@@ -5,8 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { WorkOrderList } from './work-order-list';
 
-const nav = messages.popUniform.pager;
-
 const t = messages.workStart.list;
 
 const base = {
@@ -15,8 +13,6 @@ const base = {
   isLoading: false,
   isError: false,
   total: undefined,
-  pageMeta: undefined,
-  onPageChange: () => undefined,
   scope: 'default' as const,
   equipmentName: '합성 프레스 1호기',
   isEquipmentUnknown: false,
@@ -89,44 +85,6 @@ describe('P-02-01 작업지시 목록 — 「없다」와 「모른다」를 가
   });
 });
 
-describe('P-02-01 작업지시 목록 쪽 넘김 (#1005)', () => {
-  const paged = { page: 1, size: 20, total: 45 };
-
-  it('쪽이 여럿이면 넘길 단추를 세운다', () => {
-    render(<WorkOrderList {...base} pageMeta={paged} total={45} />);
-
-    expect(screen.getByRole('button', { name: nav.next })).toBeEnabled();
-  });
-
-  it('첫 쪽에서는 위로 갈 수 없다', () => {
-    render(<WorkOrderList {...base} pageMeta={paged} total={45} />);
-
-    expect(screen.getByRole('button', { name: nav.prev })).toBeDisabled();
-  });
-
-  it('마지막 쪽에서는 아래로 갈 수 없다', () => {
-    render(<WorkOrderList {...base} pageMeta={{ page: 3, size: 20, total: 45 }} total={45} />);
-
-    expect(screen.getByRole('button', { name: nav.next })).toBeDisabled();
-    expect(screen.getByRole('button', { name: nav.prev })).toBeEnabled();
-  });
-
-  it('누르면 다음 쪽을 청한다', async () => {
-    const onPageChange = vi.fn();
-
-    render(<WorkOrderList {...base} pageMeta={paged} total={45} onPageChange={onPageChange} />);
-    await userEvent.click(screen.getByRole('button', { name: nav.next }));
-
-    expect(onPageChange).toHaveBeenCalledWith(2);
-  });
-
-  it('쪽이 하나뿐이면 세우지 않는다', () => {
-    render(<WorkOrderList {...base} pageMeta={{ page: 1, size: 20, total: 7 }} total={7} />);
-
-    expect(screen.queryByRole('button', { name: nav.next })).not.toBeInTheDocument();
-  });
-});
-
 describe('P-02-01 작업지시 카드 — T-P-W 카드 정보', () => {
   const row = (workOrderId: number, statusCode: string) => ({
     workOrderId,
@@ -135,6 +93,7 @@ describe('P-02-01 작업지시 카드 — T-P-W 카드 정보', () => {
     routingOperationId: 1,
     itemId: 1,
     itemCode: 'SYN-ITEM-01',
+    itemName: '합성 하우징',
     processName: '합성 사출',
     orderQty: 500,
     uomId: 1,
@@ -151,11 +110,12 @@ describe('P-02-01 작업지시 카드 — T-P-W 카드 정보', () => {
     expect(screen.getByText(t.status.inProgress)).toBeInTheDocument();
     expect(screen.queryByText('IN_PROGRESS')).not.toBeInTheDocument();
     expect(screen.getByText('SYN-ITEM-01')).toBeInTheDocument();
+    expect(screen.getByText('합성 하우징')).toBeInTheDocument();
     expect(screen.getByText('합성 사출')).toBeInTheDocument();
-    expect(screen.getByText(t.progress('120', '500', null))).toBeInTheDocument();
+    expect(screen.getByText('120 / 500')).toBeInTheDocument();
   });
 
-  it('제목 줄은 W/O 번호와 오른쪽 끝 상태 칩, 정보 영역은 값 줄과 「라벨 값」 줄이다', () => {
+  it('품목명을 제목으로 두고 그 아래에 품목코드 · W/O 번호 · 공정 · 설비 · 계획 시작 · 수량을 보인다', () => {
     render(
       <WorkOrderList
         {...base}
@@ -173,28 +133,28 @@ describe('P-02-01 작업지시 카드 — T-P-W 카드 정보', () => {
 
     const card = screen.getByRole('button', { name: t.select('SYN-WO-1') });
     const head = card.querySelector('.pu-item-top') as HTMLElement;
-    const info = card.querySelector('.pu-item-sub') as HTMLElement;
+    expect(within(head).getByText('합성 하우징')).toBeInTheDocument();
+    expect(within(head).getByText(t.status.inProgress)).toBeInTheDocument();
+    [
+      'SYN-ITEM-01',
+      'SYN-WO-1',
+      '합성 사출',
+      '합성 프레스 1호기 (SYN-PRS-01)',
+      '09-02 06:00',
+      '120 / 500 EA',
+    ].forEach((text) => {
+      expect(within(card).getByText(text)).toBeInTheDocument();
+    });
+  });
 
-    expect(within(head).getByText('SYN-WO-1')).toHaveClass('no');
-    const chips = head.querySelector('.chips') as HTMLElement;
-    expect(chips.lastElementChild).toHaveTextContent(t.status.inProgress);
-    expect(within(head).queryByText('SYN-ITEM-01')).toBeNull();
+  it('품목명이 없으면 품목코드를 제목으로 쓴다', () => {
+    render(
+      <WorkOrderList {...base} workOrders={[{ ...row(1, 'RELEASED'), itemName: undefined }]} />,
+    );
 
-    const [first, second] = [...info.querySelectorAll('.ws-line')];
-    expect([...(first?.children ?? [])].map((el) => [el.tagName, el.textContent])).toEqual([
-      ['B', 'SYN-ITEM-01'],
-      ['B', '합성 사출'],
-      ['B', '합성 프레스 1호기 (SYN-PRS-01)'],
-    ]);
-    expect(
-      [...(second?.children ?? [])]
-        .filter((el) => el.tagName === 'SPAN' && !el.classList.contains('ws-prog'))
-        .map((el) => el.textContent),
-    ).toEqual([t.plannedStart, t.goodLabel]);
-    expect(info).toHaveTextContent(`${t.plannedStart} 09-02 06:00`);
-    expect(info).not.toHaveTextContent(messages.workStart.selection.item);
-    expect(within(info).getByText(t.progress('120', '500', 'EA'))).toBeInTheDocument();
-    expect(within(info).getByRole('progressbar')).toBeInTheDocument();
+    const card = screen.getByRole('button', { name: t.select('SYN-WO-1') });
+    const head = card.querySelector('.pu-item-top') as HTMLElement;
+    expect(within(head).getByText('SYN-ITEM-01')).toBeInTheDocument();
   });
 
   describe('공정 · 설비의 베트남어 이름', () => {
@@ -238,14 +198,13 @@ describe('P-02-01 작업지시 카드 — T-P-W 카드 정보', () => {
     });
   });
 
-  it('실적을 못 받으면 지시 수량만 보이고 막대를 두지 않는다', () => {
+  it('실적을 못 받으면 지시 수량만 보인다', () => {
     const { progress: _ignored, ...withoutProgress } = row(1, 'RELEASED');
 
     render(<WorkOrderList {...base} uomCodeOf={() => 'EA'} workOrders={[withoutProgress]} />);
 
     const card = screen.getByRole('button', { name: t.select('SYN-WO-1') });
-    expect(card).toHaveTextContent(`${t.orderLabel} 500 EA`);
-    expect(within(card).queryByRole('progressbar')).toBeNull();
+    expect(within(card).getByText('500 EA')).toBeInTheDocument();
   });
 
   it('서버가 준 계획 시작 일시 순서를 그대로 둔다', () => {
@@ -256,29 +215,5 @@ describe('P-02-01 작업지시 카드 — T-P-W 카드 정보', () => {
       t.select('SYN-WO-1'),
       t.select('SYN-WO-2'),
     ]);
-  });
-});
-
-describe('P-02-01 작업지시 목록 — 건수 줄', () => {
-  it('건수는 쪽 수와 관계없이 관리웹과 같은 「총 N건」이다', () => {
-    const { rerender } = render(
-      <WorkOrderList
-        {...base}
-        workOrders={[]}
-        total={13}
-        pageMeta={{ page: 1, size: 20, total: 13 }}
-      />,
-    );
-    expect(screen.getByText(nav.total(13))).toBeInTheDocument();
-
-    rerender(
-      <WorkOrderList
-        {...base}
-        workOrders={[]}
-        total={29}
-        pageMeta={{ page: 2, size: 20, total: 29 }}
-      />,
-    );
-    expect(screen.getByText(nav.total(29))).toBeInTheDocument();
   });
 });

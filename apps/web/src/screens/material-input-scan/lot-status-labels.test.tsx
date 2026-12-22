@@ -14,6 +14,7 @@ import {
 } from '../../test/api-harness';
 import { lot, receipt, receiptLineFixtures, WORK_ORDER_ID } from './fixtures';
 import { MaterialInputScanScreen } from './screen';
+import { enteredPart } from './test-helpers';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { popGateUnidentifiedText } from '../../patterns/pop-process-gate';
 
@@ -83,9 +84,7 @@ const flush = async (): Promise<void> => {
 };
 
 const editor = (): HTMLElement =>
-  within(screen.getByRole('list', { name: t.scanned.materialsLabel })).getByRole('button', {
-    pressed: true,
-  });
+  enteredPart().querySelector<HTMLElement>('[aria-current="true"]') as HTMLElement;
 
 const scanOnce = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');

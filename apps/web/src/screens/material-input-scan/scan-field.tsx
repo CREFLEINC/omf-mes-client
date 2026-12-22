@@ -50,7 +50,6 @@ export const ScanField = ({
   const [value, setValue] = useState('');
   const [isManualOpen, setManualOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const inputId = useId();
   const outcomeId = useId();
 
   useEffect(() => {
@@ -80,31 +79,19 @@ export const ScanField = ({
   const problem = outcome !== null && outcome.tone !== 'success' ? outcome : null;
 
   return (
-    <form onSubmit={submit} className="pu-field mi-scan">
-      {headAction === undefined ? (
-        <label className="pu-label" htmlFor={inputId}>
-          {label}
-        </label>
-      ) : (
-        <div className="mi-scan-head">
-          <label className="pu-label" htmlFor={inputId}>
-            {label}
-          </label>
-          {headAction}
-        </div>
-      )}
+    <form onSubmit={submit} className="mi-scan">
       <div className="pu-row">
         <div className={puCx('pu-scan', isDone && 'is-done', lockedText !== undefined && 'is-off')}>
           <PuIcon name="scan" />
           <input
             ref={inputRef}
-            id={inputId}
             value={value}
             autoComplete="off"
             data-pop-scan=""
             readOnly={isLocked}
             disabled={lockedText !== undefined}
-            placeholder={lockedText}
+            aria-label={label}
+            placeholder={lockedText ?? label}
             aria-describedby={problem === null ? undefined : outcomeId}
             onClick={isLocked ? onLockedPress : undefined}
             onKeyDown={scanner.onKeyDown}
@@ -138,6 +125,7 @@ export const ScanField = ({
         >
           {u.scan.manual}
         </PuButton>
+        {headAction}
       </div>
 
       {problem !== null && (

@@ -227,8 +227,8 @@
 }
 
 .pu-dialog.wide:has(> .pu-dialog-body > .pmr-steps) {
-  width: min(1160px, calc(100vw - 120px));
-  max-height: calc(100vh - 48px);
+  width: min(1160px, calc(var(--pop-vw, 100vw) - 120px));
+  max-height: calc(var(--pop-vh, 100vh) - 48px);
 }
 
 .pmr-wo-pick.has-qty {

@@ -1,5 +1,12 @@
 import type { ApiClient } from '@omf-mes/api-client';
-import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  type InfiniteData,
+  type UseInfiniteQueryResult,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -8,6 +15,7 @@ import { workerLookupKey } from '../../patterns/worker-lookup';
 import type {
   InspectionRequest,
   Terminal,
+  WorkOrder,
   WorkOrderListResponse,
   WorkSession,
   WorkSessionWorker,
@@ -29,15 +37,9 @@ const sortOf = (order: ListOrder) =>
 export const workStartKeys = {
   all: ALL_KEY,
   terminal: (terminalId: number) => [...ALL_KEY, 'terminal', terminalId] as const,
-  workOrders: (
-    equipmentId: number | null,
-    includeUnplanned: boolean,
-    page: number,
-    size: number = LIST_SIZE,
-    order: ListOrder = 'oldest',
-  ) => [...ALL_KEY, 'work-orders', equipmentId, includeUnplanned, page, size, order] as const,
-  emergencyWorkOrders: (page: number, size: number = LIST_SIZE, order: ListOrder = 'oldest') =>
-    [...ALL_KEY, 'emergency-work-orders', page, size, order] as const,
+  workOrders: (equipmentId: number | null, includeUnplanned: boolean, order: ListOrder) =>
+    [...ALL_KEY, 'work-orders', equipmentId, includeUnplanned, order] as const,
+  emergencyWorkOrders: (order: ListOrder) => [...ALL_KEY, 'emergency-work-orders', order] as const,
   equipments: (plantId: number) => [...ALL_KEY, 'equipments', plantId] as const,
   openSession: (workOrderId: number) => [...ALL_KEY, 'open-session', workOrderId] as const,
   worker: workerLookupKey,
@@ -71,7 +73,6 @@ const fetchWorkOrders = (
   equipmentId: number | null,
   includeUnplanned: boolean,
   page: number,
-  size: number,
   order: ListOrder,
 ): Promise<WorkOrderListResponse> =>
   runRequest(() =>
@@ -89,41 +90,62 @@ const fetchWorkOrders = (
           excludeWorkOrderTypeCode: EMERGENCY_WORK_ORDER_TYPE_CODE,
           sort: sortOf(order),
           page,
-          size,
+          size: LIST_SIZE,
         },
       },
     }),
   );
 
+export interface WorkOrderRows {
+  items: WorkOrder[];
+  total: number;
+}
+
+const toRows = ({ pages }: InfiniteData<WorkOrderListResponse, number>): WorkOrderRows => {
+  const byId = new Map(
+    pages.flatMap((page) => page.items).map((row) => [row.workOrderId, row] as const),
+  );
+  return { items: [...byId.values()], total: pages.at(-1)?.page.total ?? 0 };
+};
+
+const nextPageOf = (
+  last: WorkOrderListResponse,
+  pages: readonly WorkOrderListResponse[],
+): number | undefined =>
+  last.items.length > 0 && pages.length * LIST_SIZE < last.page.total
+    ? pages.length + 1
+    : undefined;
+
 export const useWorkOrders = (
   equipmentId: number | null,
   enabled: boolean,
-  page = 1,
-  includeUnplanned = equipmentId !== null,
-  size = LIST_SIZE,
-  order: ListOrder = 'oldest',
-): UseQueryResult<WorkOrderListResponse> => {
+  includeUnplanned: boolean,
+  order: ListOrder,
+): UseInfiniteQueryResult<WorkOrderRows> => {
   const { client } = useApiClient();
 
-  return useQuery({
-    queryKey: workStartKeys.workOrders(equipmentId, includeUnplanned, page, size, order),
+  return useInfiniteQuery({
+    queryKey: workStartKeys.workOrders(equipmentId, includeUnplanned, order),
     enabled,
     placeholderData: keepPreviousData,
-    queryFn: () => fetchWorkOrders(client, equipmentId, includeUnplanned, page, size, order),
+    initialPageParam: 1,
+    getNextPageParam: nextPageOf,
+    select: toRows,
+    queryFn: ({ pageParam }) =>
+      fetchWorkOrders(client, equipmentId, includeUnplanned, pageParam, order),
   });
 };
 
-export const useEmergencyWorkOrders = (
-  page = 1,
-  size = LIST_SIZE,
-  order: ListOrder = 'oldest',
-): UseQueryResult<WorkOrderListResponse> => {
+export const useEmergencyWorkOrders = (order: ListOrder): UseInfiniteQueryResult<WorkOrderRows> => {
   const { client } = useApiClient();
 
-  return useQuery({
-    queryKey: workStartKeys.emergencyWorkOrders(page, size, order),
+  return useInfiniteQuery({
+    queryKey: workStartKeys.emergencyWorkOrders(order),
     placeholderData: keepPreviousData,
-    queryFn: () =>
+    initialPageParam: 1,
+    getNextPageParam: nextPageOf,
+    select: toRows,
+    queryFn: ({ pageParam }) =>
       runRequest(() =>
         client.GET('/production/work-orders', {
           params: {
@@ -132,8 +154,8 @@ export const useEmergencyWorkOrders = (
               open: true,
               withProgress: true,
               sort: sortOf(order),
-              page,
-              size,
+              page: pageParam,
+              size: LIST_SIZE,
             },
           },
         }),

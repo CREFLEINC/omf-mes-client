@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
-import { applyKeypadKey, PuInput, PuKeypad, PuSection, PuUnit } from '../../patterns/pop-uniform';
+import { applyKeypadKey, PuBigQty, PuKeypad, PuSection } from '../../patterns/pop-uniform';
 import { validateQty } from './input-qty';
 
 const t = messages.materialInputScan;
@@ -16,6 +16,7 @@ const qtyError = (draft: string): string | undefined => {
 
 export interface QtySectionProps {
   lot: { lotId: number; lotNo: string } | null;
+  itemName: string;
   qty: string;
   uom: string;
   decimalScale: number;
@@ -25,6 +26,7 @@ export interface QtySectionProps {
 
 export const QtySection = ({
   lot,
+  itemName,
   qty,
   uom,
   decimalScale,
@@ -40,44 +42,29 @@ export const QtySection = ({
 
   return (
     <PuSection
-      title={
-        <>
-          {t.qty.title}
-          <span className="req" aria-hidden>
-            {' *'}
-          </span>
-        </>
-      }
+      title={t.qty.title}
       labelId={titleId}
-      meta={uom === '' ? undefined : <span className="pu-help">{t.qty.unit(uom)}</span>}
-      split
-      className="mi-qty"
-      bodyClassName="mi-qty-body"
+      meta={isOn ? itemName : undefined}
+      className="pu-pad"
     >
-      <div className="mi-qty-top">
-        <div className="pu-row">
-          <PuInput
-            numeric
-            target={isOn}
-            need={error !== undefined}
-            disabled={!isOn}
-            aria-label={lot === null ? t.qty.title : t.scanned.qtyLabel(lot.lotNo)}
-            aria-describedby={error === undefined ? undefined : errorId}
-            placeholder="0"
-            value={value}
-            inputMode="decimal"
-            autoComplete="off"
-            onChange={(event) => {
-              if (lot !== null) onQtyChange(lot.lotId, event.target.value);
-            }}
-          />
-          <PuUnit>{uom === '' ? '—' : uom}</PuUnit>
-        </div>
-      </div>
+      <PuBigQty
+        target={isOn}
+        need={error !== undefined}
+        disabled={!isOn}
+        aria-label={lot === null ? t.qty.title : t.scanned.qtyLabel(lot.lotNo)}
+        aria-describedby={error === undefined ? undefined : errorId}
+        placeholder="0"
+        value={value}
+        inputMode="decimal"
+        autoComplete="off"
+        unit={uom}
+        onChange={(event) => {
+          if (lot !== null) onQtyChange(lot.lotId, event.target.value);
+        }}
+      />
       <PuKeypad
-        targetLabel={
-          !isOn ? null : error === undefined ? t.qty.title : <span id={errorId}>{error}</span>
-        }
+        targetLabel={!isOn ? null : error === undefined ? '' : <span id={errorId}>{error}</span>}
+        showTarget={error !== undefined}
         decimal={isDecimal}
         disabled={!isOn}
         onKey={(key) => {

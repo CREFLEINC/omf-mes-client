@@ -12,10 +12,9 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
-import { POP_WORK_ENTRY_PATH } from '../../patterns/pop-screen-catalog';
-import { expandItemGroups } from '../../test/item-groups';
 import { lot, receipt, receiptLineFixtures, WORK_ORDER_ID } from './fixtures';
 import { MaterialInputScanScreen } from './screen';
+import { SUBMIT, enteredPart, enteredRow, waitingPart, waitingRow } from './test-helpers';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { popGateDeniedText } from '../../patterns/pop-process-gate';
 
@@ -28,12 +27,7 @@ beforeEach(() => {
 });
 const unsent = messages.popChrome.header.unsent;
 
-const qtyPart =
-  (text: string) =>
-  (_content: string, element: Element | null): boolean =>
-    element?.classList.contains('mi-prog-text') === true && element.textContent === text;
-
-const RECORDED = /^[1-9]\d* \/ /;
+const RECORDED = t.entered.sent;
 
 const TERMINAL_ID = 7901;
 const PROCESS_ID = 7902;
@@ -217,14 +211,12 @@ const Here = () => {
 };
 
 const editor = (): HTMLElement =>
-  within(screen.getByRole('list', { name: t.scanned.materialsLabel })).getByRole('button', {
-    pressed: true,
-  });
+  enteredPart().querySelector<HTMLElement>('[aria-current="true"]') as HTMLElement;
 
-const scannedList = (): HTMLElement => screen.getByRole('list', { name: t.scanned.materialsLabel });
+const scannedList = enteredPart;
 
 const nothingScanned = (): boolean =>
-  within(scannedList()).queryByText(t.scanned.pendingMark) === null &&
+  within(scannedList()).queryByText(t.entered.pending) === null &&
   within(scannedList()).queryByText(RECORDED) === null;
 
 const okRoute = (bodies: unknown[]): StubRoute => {
@@ -250,7 +242,7 @@ const prepare = async (
     await screen.findByLabelText(t.scanned.qtyLabel(code));
     await user.clear(screen.getByLabelText(t.scanned.qtyLabel(code)));
     await user.type(screen.getByLabelText(t.scanned.qtyLabel(code)), qty);
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
   }
 };
 
@@ -349,7 +341,7 @@ describe('투입 기록 — 결과를 어떻게 말하는가', () => {
     await prepare(user, [['SAMPLE-LOT-0001', '12']]);
     await within(scannedList()).findByText(RECORDED);
 
-    const item = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('li');
+    const item = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('tr');
     expect(item).not.toBeNull();
     expect(within(item as HTMLElement).queryByText(UNLINKED_LABEL)).toBeNull();
     expect(within(item as HTMLElement).getByText(RECORDED)).toBeTruthy();
@@ -378,7 +370,7 @@ describe('투입 기록 — 결과를 어떻게 말하는가', () => {
     ).toBeNull();
     expect(screen.queryByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'))).toBeNull();
     expect(screen.getByRole('textbox', { name: t.qty.title })).toBeDisabled();
-    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
+    expect(screen.getByRole('button', { name: SUBMIT })).toBeDisabled();
   });
 
   it('기록한 뒤에도 담은 목록이 남는다', async () => {
@@ -416,7 +408,7 @@ describe('투입 기록 — 보내지 않는 경우', () => {
     const sent = renderScreen([lot()], okRoute([consumption(7301)]));
 
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '');
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
 
     expect(sent).toHaveLength(0);
 
@@ -453,11 +445,11 @@ describe('투입 기록 — 보내지 않는 경우', () => {
     );
 
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '12');
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
 
     await within(scannedList()).findByText(RECORDED);
 
-    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
+    expect(screen.getByRole('button', { name: SUBMIT })).toBeDisabled();
 
     releasePost();
     await waitFor(() => {
@@ -472,7 +464,7 @@ describe('투입 기록 — 보내지 않는 경우', () => {
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '0');
 
     expect(screen.getByText(t.scanned.qtyProblems.notPositive)).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
 
     expect(sent).toHaveLength(0);
   });
@@ -485,7 +477,7 @@ describe('투입 기록 — 담은 목록의 표시', () => {
 
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '12');
 
-    const item = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('li');
+    const item = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('tr');
     expect(item).not.toBeNull();
     expect(within(item as HTMLElement).queryByText(UNLINKED_LABEL)).toBeNull();
   });
@@ -514,7 +506,7 @@ describe('MaterialInputScanScreen — 세션', () => {
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '12');
 
     expect(await screen.findByText(t.confirm.reasons.notStarted)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
+    expect(screen.getByRole('button', { name: SUBMIT })).toBeDisabled();
     expect(sent).toHaveLength(0);
   });
 
@@ -571,38 +563,8 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     await within(scannedList()).findByText(RECORDED);
     expect(sent).toHaveLength(1);
 
-    expect(screen.getByText(t.remaining.done)).toBeTruthy();
+    expect(screen.getByText(t.remaining.next)).toBeTruthy();
     expect(sent).toHaveLength(1);
-  });
-
-  it('「작업지시」 단추는 투입 전에는 꺼져 있다', async () => {
-    renderScreen([lot()], okRoute([consumption(7301)]), [recordedRoute([])]);
-
-    expect(await screen.findByText(t.remaining.scan)).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.scanned.toWorkOrders })).toBeDisabled();
-  });
-
-  it('투입 등록을 하면 「작업지시」 단추가 켜지고 누르면 작업지시 목록으로 간다', async () => {
-    const user = userEvent.setup();
-    renderScreen([lot()], okRoute([consumption(7301)]), [recordedRoute([])]);
-
-    await prepare(user, [['SAMPLE-LOT-0001', '12']]);
-    await within(scannedList()).findByText(RECORDED);
-    const button = screen.getByRole('button', { name: t.scanned.toWorkOrders });
-    expect(button).toBeEnabled();
-
-    await user.click(button);
-    expect(await screen.findByText(`지금: ${POP_WORK_ENTRY_PATH}`)).toBeTruthy();
-  });
-
-  it('이미 투입한 기록이 있는 작업지시는 처음부터 「작업지시」 단추가 켜져 있다', async () => {
-    renderScreen([lot()], okRoute([consumption(7301)]), [
-      recordedRoute([consumption(7301, { inputQty: 30 })]),
-    ]);
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: t.scanned.toWorkOrders })).toBeEnabled();
-    });
   });
 
   it('미전송 투입은 다음 작업을 막지 않고 「다음 스캔 때 전송합니다」라고 말한다', async () => {
@@ -617,7 +579,7 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     await within(scannedList()).findByText(RECORDED);
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0002', '5');
 
-    expect(screen.getByText(t.remaining.sending('예시 자재 B', '5 EA'))).toBeTruthy();
+    expect(screen.getByText(t.remaining.sending)).toBeTruthy();
   });
 
   it('불출량을 모르는 LOT은 직접 입력으로 돌리고 다음 작업을 막는다', async () => {
@@ -630,7 +592,7 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0099{Enter}');
     expect(await screen.findByText(t.scanned.manualReasons.unknown)).toBeTruthy();
-    expect(screen.queryByText(t.scanned.pendingHint)).toBeNull();
+    expect(screen.queryByText(t.remaining.sending)).toBeNull();
     expect(screen.getByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'))).toHaveProperty(
       'value',
       '',
@@ -667,12 +629,10 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
   };
 
   const recordedRow = async (): Promise<HTMLElement> => {
-    const list = await screen.findByRole('list', { name: t.scanned.materialsLabel });
     await waitFor(() => {
-      expandItemGroups(list);
-      expect(within(list).getByText('SAMPLE-LOT-0099')).toBeTruthy();
+      expect(enteredRow('SAMPLE-LOT-0099')).toBeTruthy();
     });
-    return within(list).getByText('SAMPLE-LOT-0099');
+    return enteredRow('SAMPLE-LOT-0099');
   };
 
   it('수령 기록이 없는 자재 LOT은 출고 잔량을 미리 채운다', async () => {
@@ -682,13 +642,15 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
       issuedRoute([{}]),
     ]);
 
-    await screen.findByText('잔량 80 EA');
+    await waitFor(() => {
+      expect(within(waitingRow('SAMPLE-LOT-0099')).getByText('80 EA')).toBeTruthy();
+    });
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0099{Enter}');
     const field = await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'));
 
     expect(field).toHaveProperty('value', '80');
     expect(screen.queryByText(t.scanned.manualReasons.unknown)).toBeNull();
-    expect(screen.getByText(t.scanned.pendingHint)).toBeTruthy();
+    expect(screen.getByText(t.remaining.sending)).toBeTruthy();
   });
 
   it('수령 기록이 없는 자재 LOT을 다시 스캔하면 출고 잔량에서 이미 투입한 양을 뺀 만큼 채운다', async () => {
@@ -728,7 +690,9 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
       issuedRoute([{ uomId: 7402, uomCode: 'KG' }]),
     ]);
 
-    await screen.findByText('잔량 80 KG');
+    await waitFor(() => {
+      expect(within(waitingRow('SAMPLE-LOT-0099')).getByText('80 KG')).toBeTruthy();
+    });
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0099{Enter}');
 
     expect(await screen.findByText(t.scanned.manualReasons.unknown)).toBeTruthy();
@@ -746,45 +710,12 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0099{Enter}');
     await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'));
-    expandItemGroups(scannedList());
     const row = (await within(scannedList()).findByText('SAMPLE-LOT-0099')).closest(
-      'li',
+      'tr',
     ) as HTMLElement;
 
-    expect(await within(row).findByText('합성 품목 (SAMPLE-ITEM-7201)')).toBeTruthy();
-  });
-
-  it('같은 품목 두 번째 LOT 을 스캔해 투입하면 묶음은 접힌 채 수량 합계만 바뀐다', async () => {
-    const user = userEvent.setup();
-    renderScreen(
-      [lot(), lot({ lotId: 7399, lotNo: 'SAMPLE-LOT-0099' })],
-      okRoute([consumption(7399, { inputQty: 5 })]),
-      [
-        recordedRoute([consumption(7301, { inputQty: 30 }), consumption(7399, { inputQty: 10 })]),
-        issuedRoute([{ inputState: 'SCANNED' }]),
-        recordedLotRoute,
-      ],
-    );
-    const group = (): HTMLElement =>
-      within(scannedList()).getByRole('button', {
-        name: (name) => name.endsWith(t.groups.lotCount(2)),
-      });
-
-    const list = await screen.findByRole('list', { name: t.scanned.materialsLabel });
-    expect(await within(list).findByText(qtyPart(t.pairs.progress('40', null, 'EA')))).toBeTruthy();
-    expect(group().getAttribute('aria-expanded')).toBe('false');
-
-    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0099{Enter}');
-    const field = await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'));
-    await user.clear(field);
-    await user.type(field, '5');
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
-
-    expect(
-      await within(group()).findByText(qtyPart(t.pairs.progress('45', null, 'EA'))),
-    ).toBeTruthy();
-    expect(group().getAttribute('aria-expanded')).toBe('false');
-    expect(within(scannedList()).queryByText('SAMPLE-LOT-0099')).toBeNull();
+    expect(await within(row).findByText('합성 품목')).toBeTruthy();
+    expect(within(row).getByText('SAMPLE-ITEM-7201')).toBeTruthy();
   });
 
   it('이미 기록된 투입을 줄에 보이고, 스캔하면 남은 수령 양을 미리 채운다', async () => {
@@ -793,16 +724,16 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
       recordedRoute([consumption(7301, { inputQty: 30 })]),
     ]);
 
-    const row = (): HTMLElement =>
-      within(scannedList()).getByText('SAMPLE-LOT-0001').closest('li') as HTMLElement;
-    expect(await screen.findByText(qtyPart('30 / 100 EA'))).toBeTruthy();
-    expect(within(row()).getByText(RECORDED)).toBeTruthy();
+    await waitFor(() => {
+      expect(within(enteredRow('SAMPLE-LOT-0001')).getByText('30 EA')).toBeTruthy();
+    });
+    expect(within(enteredRow('SAMPLE-LOT-0001')).getByText(RECORDED)).toBeTruthy();
+    expect(within(waitingRow('SAMPLE-LOT-0001')).getByText('70 EA')).toBeTruthy();
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
     const field = await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'));
     expect(field).toHaveProperty('value', '70');
-    expect(within(editor()).getByText(t.pairs.progressLabel)).toBeTruthy();
-    expect(within(editor()).getByText(qtyPart('30 / 100 EA'))).toBeTruthy();
+    expect(within(editor()).getByText('70 EA')).toBeTruthy();
   });
 
   it('기록 목록을 못 받으면 수령 수량을 미리 채운다', async () => {
@@ -828,19 +759,20 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     ]);
 
     await prepare(user, [['SAMPLE-LOT-0001', '12']]);
-    expect(await within(scannedList()).findByText(qtyPart('12 / 100 EA'))).toBeTruthy();
+    expect(await within(scannedList()).findByText('12 EA')).toBeTruthy();
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
     const field = await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'));
     expect(field).toHaveProperty('value', '88');
-    expect(within(editor()).getByText(qtyPart('12 / 100 EA'))).toBeTruthy();
-    expect(screen.getByText(t.remaining.sending('예시 자재 A', '88 EA'))).toBeTruthy();
+    expect(within(editor()).getByText('88 EA')).toBeTruthy();
+    expect(within(scannedList()).getByText('12 EA')).toBeTruthy();
+    expect(screen.getByText(t.remaining.sending)).toBeTruthy();
 
     await user.clear(field);
     await user.type(field, '8');
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
 
-    expect(await within(scannedList()).findByText(qtyPart('20 / 100 EA'))).toBeTruthy();
+    expect(await within(scannedList()).findByText('20 EA')).toBeTruthy();
     await waitFor(() => {
       expect(sent).toHaveLength(2);
     });
@@ -854,11 +786,11 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     await prepare(user, [['SAMPLE-LOT-0001', '12']]);
     await within(scannedList()).findByText(RECORDED);
 
-    const row = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('button') as HTMLElement;
+    const row = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('tr') as HTMLElement;
     await user.click(row);
     expect(screen.queryByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'))).toBeNull();
     expect(screen.getByRole('textbox', { name: t.qty.title })).toBeDisabled();
-    expect(screen.getByText(t.remaining.done)).toBeTruthy();
+    expect(screen.getByText(t.remaining.next)).toBeTruthy();
   });
 
   it('스캔하면 잔량으로 잡고, 다음 스캔에서 (고친 양으로) 보낸다', async () => {
@@ -872,7 +804,7 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
     const field = await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'));
     expect(field).toHaveProperty('value', '100');
-    expect(screen.getByText(t.scanned.pendingHint)).toBeTruthy();
+    expect(screen.getByText(t.remaining.sending)).toBeTruthy();
     expect(
       screen.getByRole('button', { name: t.scanned.undoMaterial('SAMPLE-LOT-0001') }),
     ).toBeTruthy();
@@ -899,7 +831,7 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     );
 
     expect(await screen.findByText(t.scan.outcomes.undone('예시 자재 A'))).toBeTruthy();
-    expect(within(scannedList()).queryByText(t.scanned.pendingMark)).toBeNull();
+    expect(within(scannedList()).queryByText(t.entered.pending)).toBeNull();
     expect(sent).toHaveLength(0);
   });
 
@@ -914,7 +846,7 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
     await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'));
     expect(storedPending()).toHaveLength(1);
-    expect(within(editor()).getByText(t.scanned.pendingState)).toBeTruthy();
+    expect(within(editor()).getByText(t.entered.pending)).toBeTruthy();
     expect(sent).toHaveLength(0);
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0002{Enter}');
@@ -950,13 +882,13 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
 
     await user.clear(field);
     await user.type(field, '8');
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
 
     await waitFor(() => {
       expect(sent).toHaveLength(1);
     });
     expect(storedPending()).toHaveLength(0);
-    expect(screen.queryByText(t.scanned.pendingState)).toBeNull();
+    expect(within(scannedList()).queryByText(t.entered.pending)).toBeNull();
 
     cleanup();
     await new Promise((resolve) => globalThis.setTimeout(resolve, 10));
@@ -971,7 +903,7 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
 
     const field = await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'));
     expect(field).toHaveProperty('value', '7');
-    expect(await screen.findByText(t.remaining.sending('예시 자재 A', '7 EA'))).toBeTruthy();
+    expect(await screen.findByText(t.remaining.sending)).toBeTruthy();
 
     await user.click(
       screen.getByRole('button', { name: t.scanned.undoMaterial('SAMPLE-LOT-0001') }),
@@ -998,7 +930,9 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
       recordedRoute([consumption(7301, { inputQty: 100 })]),
     ]);
 
-    await screen.findByText(qtyPart('100 / 100 EA'));
+    await waitFor(() => {
+      expect(within(enteredRow('SAMPLE-LOT-0001')).getByText('100 EA')).toBeTruthy();
+    });
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
 
     expect(await screen.findByText(t.scan.outcomes.allInput('예시 자재 A'))).toBeTruthy();
@@ -1010,13 +944,13 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
     expect(screen.getByText(t.remaining.record('예시 자재 A'))).toBeTruthy();
 
     await user.type(field, '3');
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
     await waitFor(() => {
       expect(sent).toHaveLength(1);
     });
   });
 
-  it('완료와 과투입을 칩으로 보이고 음수를 보이지 않으며, 잔량은 편집 영역에만 둔다', async () => {
+  it('과투입을 칩으로 보이고 음수를 보이지 않는다', async () => {
     const user = userEvent.setup();
     renderScreen(
       [lot(), lot({ lotId: 7302, lotNo: 'SAMPLE-LOT-0002', itemId: 7202 })],
@@ -1030,35 +964,22 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
       ],
     );
 
-    const rowOf = (lotNo: string): HTMLElement =>
-      within(scannedList()).getByText(lotNo).closest('li') as HTMLElement;
-
-    expect(await screen.findByText(qtyPart('30 / 100 EA'))).toBeTruthy();
-    expect(within(rowOf('SAMPLE-LOT-0001')).queryByText(t.scanned.completeMark)).toBeNull();
-    expect(within(rowOf('SAMPLE-LOT-0002')).getByText(t.scanned.overMark('5 EA'))).toBeTruthy();
-    expect(within(rowOf('SAMPLE-LOT-0003')).getByText(t.scanned.overMark('0.5 EA'))).toBeTruthy();
+    await waitFor(() => {
+      expect(within(enteredRow('SAMPLE-LOT-0001')).getByText('30 EA')).toBeTruthy();
+    });
+    expect(
+      within(enteredRow('SAMPLE-LOT-0002')).getByText(t.scanned.overMark('5 EA')),
+    ).toBeTruthy();
+    expect(
+      within(enteredRow('SAMPLE-LOT-0003')).getByText(t.scanned.overMark('0.5 EA')),
+    ).toBeTruthy();
     expect(screen.queryByText(/(^|\s|\/)-\d/)).toBeNull();
-    expect(within(scannedList()).queryByText(/잔량/)).toBeNull();
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
     expect(await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0001'))).toHaveProperty(
       'value',
       '70',
     );
-  });
-
-  it('불출량에 닿은 줄은 「투입 완료」다', async () => {
-    renderScreen([lot()], okRoute([consumption(7301)]), [
-      recordedRoute([consumption(7301, { inputQty: 100 })]),
-    ]);
-
-    const row = (
-      await within(await screen.findByRole('list', { name: t.scanned.materialsLabel })).findByText(
-        'SAMPLE-LOT-0001',
-      )
-    ).closest('li') as HTMLElement;
-    expect(await within(row).findByText(t.scanned.completeMark)).toBeTruthy();
-    expect(within(row).getByText(qtyPart('100 / 100 EA'))).toBeTruthy();
   });
 
   it('실적 입력 기능이 없는 단말은 투입을 모두 마치면 투입 스캔만 하는 단말이라고 알린다', async () => {
@@ -1079,8 +1000,9 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
       recordedRoute([consumption(7301, { inputQty: 12 })]),
     ]);
 
-    const list = await screen.findByRole('list', { name: t.scanned.materialsLabel });
-    await within(list).findByText('SAMPLE-LOT-0001');
+    await waitFor(() => {
+      expect(enteredRow('SAMPLE-LOT-0001')).toBeTruthy();
+    });
     expect(screen.queryByText(t.inputOnly.title)).toBeNull();
   });
 
@@ -1096,59 +1018,13 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
       recordedRoute([consumption(7301, { inputQty: 100 })]),
     ]);
 
-    const row = (
-      await within(await screen.findByRole('list', { name: t.scanned.materialsLabel })).findByText(
-        'SAMPLE-LOT-0001',
-      )
-    ).closest('li') as HTMLElement;
-    await within(row).findByText(t.scanned.completeMark);
+    await waitFor(() => {
+      expect(within(enteredRow('SAMPLE-LOT-0001')).getByText('100 EA')).toBeTruthy();
+    });
     expect(screen.queryByText(t.inputOnly.title)).toBeNull();
   });
 
-  it('할 일이 남은 줄을 위에 두고, 방금 끝낸 줄은 다음 스캔까지 제자리에 둔다', async () => {
-    const user = userEvent.setup();
-    renderScreen(
-      [
-        lot(),
-        lot({ lotId: 7302, lotNo: 'SAMPLE-LOT-0002', itemId: 7202 }),
-        lot({ lotId: 7303, lotNo: 'SAMPLE-LOT-0003', itemId: 7203 }),
-      ],
-      okRoute([consumption(7302)]),
-      [
-        recordedRoute([
-          consumption(7301, { inputQty: 100 }),
-          consumption(7302, { materialConsumptionId: 6999, lotId: 7302, inputQty: 30 }),
-        ]),
-      ],
-    );
-
-    const order = (): string[] =>
-      within(scannedList())
-        .getAllByRole('listitem')
-        .map((item) => within(item).getByText(/^SAMPLE-LOT-/).textContent ?? '');
-
-    await waitFor(() => {
-      expect(order()).toEqual(['SAMPLE-LOT-0002', 'SAMPLE-LOT-0003', 'SAMPLE-LOT-0001']);
-    });
-    expect(screen.getByText(t.scanned.summaryWaiting(2))).toBeTruthy();
-    expect(screen.getByText(t.scanned.summaryDone(1))).toBeTruthy();
-
-    await prepare(user, [['SAMPLE-LOT-0002', '150']]);
-    await within(scannedList()).findByText(qtyPart('180 / 180 EA'));
-    expect(order()).toEqual(['SAMPLE-LOT-0002', 'SAMPLE-LOT-0003', 'SAMPLE-LOT-0001']);
-    expect(screen.getByText(t.scanned.summaryWaiting(1))).toBeTruthy();
-    expect(screen.getByText(t.scanned.summaryDone(2))).toBeTruthy();
-    expect(
-      within(scannedList()).getByText('SAMPLE-LOT-0002').closest('li')?.querySelector('.is-done'),
-    ).not.toBeNull();
-
-    await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0003{Enter}');
-    await waitFor(() => {
-      expect(order()).toEqual(['SAMPLE-LOT-0003', 'SAMPLE-LOT-0001', 'SAMPLE-LOT-0002']);
-    });
-  });
-
-  it('투입 중인 줄을 맨 위에 두고, 다음 스캔에서 끝난 줄을 아래로 내린다', async () => {
+  it('등록 전 줄을 맨 위에 두고, 그 아래는 나중에 투입한 순서다', async () => {
     const user = userEvent.setup();
     renderScreen(
       [lot(), lot({ lotId: 7302, lotNo: 'SAMPLE-LOT-0002', itemId: 7202 })],
@@ -1158,55 +1034,40 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
 
     const order = (): string[] =>
       within(scannedList())
-        .getAllByRole('listitem')
-        .map((item) => within(item).getByText(/^SAMPLE-LOT-/).textContent ?? '');
-    const rowOf = (lotNo: string): HTMLElement =>
-      within(scannedList()).getByText(lotNo).closest('li') as HTMLElement;
+        .getAllByText(/^SAMPLE-LOT-/)
+        .map((cell) => cell.textContent ?? '');
 
-    await screen.findByText(qtyPart('30 / 100 EA'));
     await waitFor(() => {
-      expect(order()).toEqual(['SAMPLE-LOT-0001', 'SAMPLE-LOT-0002', 'SAMPLE-LOT-0003']);
+      expect(order()).toEqual(['SAMPLE-LOT-0001']);
     });
-
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0002{Enter}');
     await waitFor(() => {
-      expect(order()).toEqual(['SAMPLE-LOT-0002', 'SAMPLE-LOT-0001', 'SAMPLE-LOT-0003']);
+      expect(order()).toEqual(['SAMPLE-LOT-0002', 'SAMPLE-LOT-0001']);
     });
-    expect(within(rowOf('SAMPLE-LOT-0002')).getByText(t.scanned.pendingMark)).toBeTruthy();
-    expect(screen.getByText(t.scanned.summaryWaiting(3))).toBeTruthy();
-    expect(screen.getByText(t.scanned.summaryDone(0))).toBeTruthy();
+    expect(within(editor()).getByText(t.entered.pending)).toBeTruthy();
+    expect(within(waitingPart()).queryByText('SAMPLE-LOT-0002')).toBeNull();
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
     await waitFor(() => {
-      expect(order()).toEqual(['SAMPLE-LOT-0001', 'SAMPLE-LOT-0003', 'SAMPLE-LOT-0002']);
+      expect(order()).toEqual(['SAMPLE-LOT-0001', 'SAMPLE-LOT-0002', 'SAMPLE-LOT-0001']);
     });
-    expect(within(rowOf('SAMPLE-LOT-0002')).getByText(t.scanned.completeMark)).toBeTruthy();
-    expect(within(rowOf('SAMPLE-LOT-0001')).getByRole('button', { pressed: true })).toBeTruthy();
-    expect(screen.getByText(t.scanned.summaryWaiting(2))).toBeTruthy();
-    expect(screen.getByText(t.scanned.summaryDone(1))).toBeTruthy();
+    expect(within(enteredRow('SAMPLE-LOT-0002')).getByText('180 EA')).toBeTruthy();
+    expect(within(editor()).getByText('70 EA')).toBeTruthy();
   });
 
-  it('목록 줄과 편집 영역을 제목 줄과 정보 영역으로 나눈다', async () => {
+  it('등록 완료 줄은 품목코드 · 품목명 · 수량을 보이고 [취소]로 취소 창을 연다', async () => {
     const user = userEvent.setup();
     renderScreen([lot()], okRoute([consumption(7301)]), [
       recordedRoute([consumption(7301, { inputQty: 100 })]),
     ]);
 
-    await screen.findByText(qtyPart('100 / 100 EA'));
-    const row = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('li') as HTMLElement;
-    const head = row.querySelector('.pu-item-top') as HTMLElement;
-    const info = row.querySelector('.pu-item-sub') as HTMLElement;
-    expect(within(head).getByText(/^예시 자재 A/)).toBeTruthy();
-    expect(within(head).getByText(t.scanned.completeMark)).toBeTruthy();
-    expect(within(head).queryByText('SAMPLE-LOT-0001')).toBeNull();
-    expect(within(info).getByText(t.pairs.lotLabel)).toBeTruthy();
-    expect(within(info).getByText('SAMPLE-LOT-0001')).toBeTruthy();
-    expect(within(info).getByText(t.pairs.progressLabel)).toBeTruthy();
-    expect(within(info).getByText(qtyPart('100 / 100 EA'))).toBeTruthy();
-    expect(within(info).getByRole('progressbar')).toBeTruthy();
-
-    expect(within(row).queryByRole('button', { pressed: false })).toBeNull();
-    expect(within(row).queryByRole('button', { pressed: true })).toBeNull();
+    await waitFor(() => {
+      expect(within(enteredRow('SAMPLE-LOT-0001')).getByText('100 EA')).toBeTruthy();
+    });
+    const row = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('tr') as HTMLElement;
+    expect(within(row).getByText('예시 자재 A')).toBeTruthy();
+    expect(within(row).getByText('SAMPLE-MAT-A')).toBeTruthy();
+    expect(within(row).getByText(RECORDED)).toBeTruthy();
     await user.click(
       within(row).getByRole('button', { name: t.cancelInput.openLabel('SAMPLE-LOT-0001') }),
     );
@@ -1225,8 +1086,10 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
       ]),
     ]);
 
-    await screen.findByText(qtyPart('100 / 100 EA'));
-    const row = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('li') as HTMLElement;
+    await waitFor(() => {
+      expect(within(enteredRow('SAMPLE-LOT-0001')).getByText('100 EA')).toBeTruthy();
+    });
+    const row = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('tr') as HTMLElement;
     expect(
       within(row).queryByRole('button', { name: t.cancelInput.openLabel('SAMPLE-LOT-0001') }),
     ).toBeNull();
@@ -1246,8 +1109,10 @@ describe('MaterialInputScanScreen — 투입 기록과 다음 작업', () => {
       ]),
     ]);
 
-    await screen.findByText(qtyPart('100 / 100 EA'));
-    const row = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('li') as HTMLElement;
+    await waitFor(() => {
+      expect(within(enteredRow('SAMPLE-LOT-0001')).getByText('100 EA')).toBeTruthy();
+    });
+    const row = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('tr') as HTMLElement;
     await user.click(
       within(row).getByRole('button', { name: t.cancelInput.openLabel('SAMPLE-LOT-0001') }),
     );
@@ -1284,10 +1149,13 @@ describe('MaterialInputScanScreen — 담은 자재의 품목·수량', () => {
 
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '12');
 
-    const row = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('li') as HTMLElement;
-    expect(within(row).getByText('예시 자재 A (SAMPLE-MAT-A)')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
-    expect(await within(row).findByText(qtyPart('12 / 100 EA'))).toBeTruthy();
+    const row = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('tr') as HTMLElement;
+    expect(within(row).getByText('예시 자재 A')).toBeTruthy();
+    expect(within(row).getByText('SAMPLE-MAT-A')).toBeTruthy();
+    expect(within(row).getByText('12 EA')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
+    await within(scannedList()).findByText(RECORDED);
+    expect(within(enteredRow('SAMPLE-LOT-0001')).getByText('12 EA')).toBeTruthy();
   });
 
   it('단위를 풀지 못하면 수량 뒤에 번호를 붙이지 않는다', async () => {
@@ -1301,9 +1169,9 @@ describe('MaterialInputScanScreen — 담은 자재의 품목·수량', () => {
 
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '12');
 
-    const row = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('li') as HTMLElement;
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
-    expect(await within(row).findByText(qtyPart('12 / 100'))).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
+    await within(scannedList()).findByText(RECORDED);
+    expect(within(enteredRow('SAMPLE-LOT-0001')).getByText('12')).toBeTruthy();
     expect(screen.queryByText(/7401/)).toBeNull();
   });
 });
@@ -1338,7 +1206,7 @@ describe('MaterialInputScanScreen — 미전송 큐', () => {
     expect(screen.queryByText(unsent(1))).toBeNull();
 
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '12');
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
 
     expect(await within(scannedList()).findByText(RECORDED)).toBeTruthy();
     expect(await screen.findByText(unsent(1))).toBeTruthy();
@@ -1379,7 +1247,7 @@ describe('MaterialInputScanScreen — 미전송 큐', () => {
     );
 
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '12');
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
 
     await screen.findByText(unsent(1));
     globalThis.dispatchEvent(new Event('online'));
@@ -1455,10 +1323,8 @@ describe('MaterialInputScanScreen — 미전송 큐', () => {
       ['SAMPLE-LOT-0002', '5'],
     ]);
 
-    const rowOf = (lotNo: string): HTMLElement =>
-      within(scannedList()).getByText(lotNo).closest('li') as HTMLElement;
     await waitFor(() => {
-      expect(within(rowOf('SAMPLE-LOT-0002')).queryByText(t.scanned.pendingMark)).toBeNull();
+      expect(within(scannedList()).queryByText('SAMPLE-LOT-0002')).toBeNull();
     });
 
     expect(within(scannedList()).getByText('SAMPLE-LOT-0001')).toBeTruthy();
@@ -1500,7 +1366,7 @@ describe('MaterialInputScanScreen — 게이트와 쓰기', () => {
     await screen.findByText(DENIED_TEXT);
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '12');
 
-    const record = screen.getByRole('button', { name: t.scanned.keypadSubmit });
+    const record = screen.getByRole('button', { name: SUBMIT });
     expect(record).toHaveProperty('disabled', true);
 
     await user.click(record);
@@ -1556,7 +1422,7 @@ describe('MaterialInputScanScreen — 큐가 살아남는가', () => {
     );
 
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '12');
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
 
     await waitFor(() => {
       const stored: unknown = JSON.parse(
@@ -1596,7 +1462,7 @@ describe('MaterialInputScanScreen — 큐가 살아남는가', () => {
     );
 
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '12');
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
 
     await waitFor(() => {
       expect(attempt).toBe(1);
@@ -1672,14 +1538,7 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     match: (request) => isGet(request, CONSUMPTIONS_PATH),
     respond: () => jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } }),
   };
-  const rowOf = (lotNo: string): HTMLElement => {
-    const row = within(scannedList())
-      .getAllByRole('listitem')
-      .find((item) => within(item).queryByText(lotNo) !== null);
-    if (row === undefined) throw new Error(`${lotNo} 줄이 없다`);
-
-    return row;
-  };
+  const rowOf = enteredRow;
   const rejectRoute = (status: number, body: unknown): StubRoute => ({
     match: (request) => isPost(request, CONSUMPTIONS_PATH),
     respond: () => jsonResponse(body, { status }),
@@ -1696,15 +1555,14 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     await user.type(screen.getByLabelText(t.scan.label), `${WIP_LOT_NO}{Enter}`);
     const field = await screen.findByLabelText(t.scanned.qtyLabel(WIP_LOT_NO));
     expect(field).toHaveProperty('value', '40');
-    expect(await screen.findByText('SAMPLE-ITEM-7251 40 EA')).toBeTruthy();
     expect(screen.queryByText(/투입량에 채웠습니다/)).toBeNull();
     expect(screen.getByRole('button', { name: t.scanned.undoMaterial(WIP_LOT_NO) })).toBeTruthy();
     expect(sent).toHaveLength(0);
 
     const row = rowOf(WIP_LOT_NO);
     expect(within(row).getByText(t.wip.chip(10, '가공'))).toBeTruthy();
-    expect(within(row).getByText('실적 100 · 투입 60 · 남은 수량 40 EA')).toBeTruthy();
-    expect(within(row).getByText(t.scanned.pendingMark)).toBeTruthy();
+    expect(screen.getByText('실적 100 · 투입 60 · 남은 수량 40 EA')).toBeTruthy();
+    expect(within(row).getByText(t.entered.pending)).toBeTruthy();
 
     await user.type(screen.getByLabelText(t.scan.label), 'SAMPLE-LOT-0001{Enter}');
     await waitFor(() => {
@@ -1731,9 +1589,7 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     });
     expect(sent[0]?.body).toMatchObject({ lotId: 7351, inputQty: 30 });
     await waitFor(() => {
-      expect(
-        within(rowOf(WIP_LOT_NO)).getByText('실적 100 · 투입 90 · 남은 수량 10 EA'),
-      ).toBeTruthy();
+      expect(within(rowOf(WIP_LOT_NO)).getByText('30 EA')).toBeTruthy();
     });
     expect(within(rowOf(WIP_LOT_NO)).queryByText(UNLINKED_LABEL)).toBeNull();
 
@@ -1741,6 +1597,7 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     await waitFor(() => {
       expect(screen.getByLabelText(t.scanned.qtyLabel(WIP_LOT_NO))).toHaveProperty('value', '10');
     });
+    expect(screen.getByText('실적 100 · 투입 90 · 남은 수량 10 EA')).toBeTruthy();
   });
 
   it('US2-5 남은 수량을 넘겨 서버가 409 WIP_QTY_EXCEEDED 로 거절하면 남은·실적·이미 투입을 말한다', async () => {
@@ -1779,7 +1636,7 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     await prepare(user, [[WIP_LOT_NO, '50']]);
 
     expect(await screen.findByText(t.scanned.qtyProblems.overWipLeft('40 EA'))).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
+    expect(screen.getByRole('button', { name: SUBMIT })).toBeDisabled();
     expect(sent).toHaveLength(0);
   });
 
@@ -1870,7 +1727,7 @@ describe('MaterialInputScanScreen — 키패드 소수점', () => {
     }
 
     expect(screen.queryByText(t.scanned.qtyProblems.format)).toBeNull();
-    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
+    expect(screen.getByRole('button', { name: SUBMIT })).toBeDisabled();
   });
 
   it('키보드로 단위 소수 자릿수를 넘게 치면 알리고 등록을 막는다', async () => {
@@ -1881,7 +1738,7 @@ describe('MaterialInputScanScreen — 키패드 소수점', () => {
     await screen.findAllByText('EA');
 
     expect(screen.getByText(t.scanned.qtyProblems.tooManyDecimals(0))).toBeTruthy();
-    const record = screen.getByRole('button', { name: t.scanned.keypadSubmit });
+    const record = screen.getByRole('button', { name: SUBMIT });
     expect(record).toBeDisabled();
     await user.click(record);
     expect(sent).toHaveLength(0);
@@ -1899,7 +1756,7 @@ describe('MaterialInputScanScreen — 키패드 소수점', () => {
     await prepareWithoutRecord(user, 'SAMPLE-LOT-0001', '1.5');
 
     expect(screen.queryByText(t.scanned.qtyProblems.tooManyDecimals(0))).toBeNull();
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
     await waitFor(() => {
       expect(sent).toHaveLength(1);
     });
