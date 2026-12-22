@@ -17800,7 +17800,7 @@ export interface paths {
           warehouseId?: number;
           /** @description 묶는 축 */
           groupBy?: 'ITEM' | 'LOT' | 'LOCATION';
-          /** @description 공장으로 거른다. 범위 조건으로 인정한다(이것 하나로 조회할 수 있다) */
+          /** @description 공장으로 거른다 — 그 공장 창고들의 재고. 범위 조건으로 인정한다(이것 하나로 조회할 수 있다). 목록 · page.total · 요약이 같은 조건이고, 유효기한 임박의 오늘도 이 공장의 로컬 날짜다. 단말 요청은 이 값을 쓰지 않고 단말 공장으로 거른다. 근거: client#2586 (사용자 결정 2026-12-22) */
           plantId?: number;
           itemId?: number;
           lotId?: number;
