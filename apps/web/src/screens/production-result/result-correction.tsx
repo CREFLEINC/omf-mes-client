@@ -34,12 +34,21 @@ import { buildLotIssue } from './flow-state';
 import { lotTargetsOf, type LotLabelSource } from './lot-label-targets';
 import { formatQty, GOOD_QTY_MAX_LENGTH } from './quantity-draft';
 import { useProcessDefectCodes, useTargetLots } from './queries';
-import { isOverOrder, OverOrderConfirm, useResultOverCheck, type ResultCheck } from './over-check';
+import {
+  isOverOrder,
+  OverOrderConfirm,
+  useResultOverCheck,
+  WipShortageNotice,
+  wipShortageOf,
+  type ResultCheck,
+  type WipShortage,
+} from './over-check';
 import {
   areDefectsChanged,
   buildCancelBody,
   buildCorrectBody,
   changedLots,
+  correctedQuantities,
   isCancelledResult,
   isLotNeeded,
   newestFirst,
@@ -330,6 +339,7 @@ const EditStep = ({
     check: ResultCheck;
     body: ProductionResultCorrect;
   } | null>(null);
+  const [wipShortage, setWipShortage] = useState<WipShortage | null>(null);
   const isBusy = write.isSaving || isCheckingOver;
   const [lotRule, setLotRule] = useState<LotRule>('auto');
   const serverErrors =
@@ -432,7 +442,8 @@ const EditStep = ({
     setErrors(built.errors);
     const body = built.body;
     if (body === null) return;
-    if (body.goodQty === undefined || body.goodQty <= result.goodQty) {
+    const corrected = correctedQuantities(result, body);
+    if (corrected.goodQty <= result.goodQty && corrected.defectQty <= result.defectQty) {
       write.write(body);
       return;
     }
@@ -440,11 +451,15 @@ const EditStep = ({
     setIsCheckingOver(true);
     void checkOverOrder({
       workOrderId,
-      goodQty: body.goodQty,
+      goodQty: corrected.goodQty,
+      defectQty: corrected.defectQty,
       productionResultId: result.productionResultId,
     }).then((check) => {
       setIsCheckingOver(false);
-      if (isOverOrder(check)) setOverOrder({ check, body });
+      const shortage = wipShortageOf(check);
+      if (shortage !== null) setWipShortage(shortage);
+      else if (corrected.goodQty > result.goodQty && isOverOrder(check))
+        setOverOrder({ check, body });
       else write.write(body);
     });
   };
@@ -492,6 +507,13 @@ const EditStep = ({
         </>
       }
     >
+      {wipShortage !== null && (
+        <WipShortageNotice
+          shortage={wipShortage}
+          uomLabel={uomLabel}
+          onClose={() => setWipShortage(null)}
+        />
+      )}
       {overOrder !== null && (
         <OverOrderConfirm
           check={overOrder.check}

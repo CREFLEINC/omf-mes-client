@@ -1,6 +1,11 @@
 import type { components } from '@omf-mes/api-client';
 
-import { areDefectRowsReady, toDefectInputs, type DefectRowDraft } from './defect-draft';
+import {
+  areDefectRowsReady,
+  sumDefectQty,
+  toDefectInputs,
+  type DefectRowDraft,
+} from './defect-draft';
 import { GOOD_QTY_MAX_LENGTH } from './quantity-draft';
 
 export type ProductionResult = components['schemas']['ProductionResult'];
@@ -150,3 +155,14 @@ export const buildCorrectBody = (
 
   return { body: Object.keys(errors).length === 0 ? body : null, errors };
 };
+
+export const correctedQuantities = (
+  original: ProductionResult,
+  body: ProductionResultCorrect,
+): { goodQty: number; defectQty: number } => ({
+  goodQty: body.goodQty ?? original.goodQty,
+  defectQty:
+    body.defects !== undefined
+      ? sumDefectQty(body.defects)
+      : (body.defectQty ?? original.defectQty),
+});

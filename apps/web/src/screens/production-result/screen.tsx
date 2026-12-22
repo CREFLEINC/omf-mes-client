@@ -67,6 +67,7 @@ import {
   defectLabelOf,
   defectNameParts,
   groupDefectCodes,
+  sumDefectQty,
   sumDefectsByCode,
   presetDefectCodes,
   toDefectInputs,
@@ -76,7 +77,15 @@ import {
 } from './defect-draft';
 import { useResultEntry } from './entry-context';
 import { UnderReasonDialog } from './under-reason-dialog';
-import { isOverOrder, OverOrderConfirm, useResultOverCheck, type ResultCheck } from './over-check';
+import {
+  isOverOrder,
+  OverOrderConfirm,
+  useResultOverCheck,
+  WipShortageNotice,
+  wipShortageOf,
+  type ResultCheck,
+  type WipShortage,
+} from './over-check';
 import { ResultCorrectionAction } from './result-correction';
 import { RESULT_CORRECTION_REISSUE_REASON, type ProductionResult } from './result-correction-model';
 import { useHasResultRows, useWorkOrderResults } from './result-correction-queries';
@@ -325,6 +334,7 @@ const ProductionWorkScreen = () => {
   const [isUnderReasonOpen, setUnderReasonOpen] = useState(false);
   const [isDefectConfirmOpen, setIsDefectConfirmOpen] = useState(false);
   const [overOrder, setOverOrder] = useState<ResultCheck | null>(null);
+  const [wipShortage, setWipShortage] = useState<WipShortage | null>(null);
   const [isCheckingOver, setIsCheckingOver] = useState(false);
   const checkOverOrder = useResultOverCheck();
   const navigate = useNavigate();
@@ -967,6 +977,29 @@ const ProductionWorkScreen = () => {
     puToast(outbox.isOnline ? t.flow.defects.saved : t.flow.defects.queued);
   };
 
+  const queueDefectsOnlyRef = useRef(queueDefectsOnly);
+  queueDefectsOnlyRef.current = queueDefectsOnly;
+
+  const requestDefectsOnly = (): void => {
+    if (!canSaveDefectsOnly || isCheckingOver || entry.workOrderId === null) return;
+    if (!outbox.isOnline) {
+      queueDefectsOnly();
+      return;
+    }
+
+    setIsCheckingOver(true);
+    void checkOverOrder({
+      workOrderId: entry.workOrderId,
+      goodQty: 0,
+      defectQty: sumDefectQty(defectInputs),
+    }).then((check) => {
+      setIsCheckingOver(false);
+      const shortage = wipShortageOf(check);
+      if (shortage !== null) setWipShortage(shortage);
+      else queueDefectsOnlyRef.current();
+    });
+  };
+
   const addDefectType = (defectCodeId: number): void => {
     if (defectLines.some((line) => line.defectCodeId === defectCodeId)) return;
     const key = `defect-${String(nextDefectKey.current)}`;
@@ -1037,9 +1070,15 @@ const ProductionWorkScreen = () => {
     }
 
     setIsCheckingOver(true);
-    void checkOverOrder({ workOrderId: entry.workOrderId, goodQty: parsedQty }).then((check) => {
+    void checkOverOrder({
+      workOrderId: entry.workOrderId,
+      goodQty: parsedQty,
+      defectQty: sumDefectQty(defectInputs),
+    }).then((check) => {
       setIsCheckingOver(false);
-      if (isOverOrder(check)) setOverOrder(check);
+      const shortage = wipShortageOf(check);
+      if (shortage !== null) setWipShortage(shortage);
+      else if (isOverOrder(check)) setOverOrder(check);
       else queueOutputRef.current();
     });
   };
@@ -2622,6 +2661,14 @@ const ProductionWorkScreen = () => {
         onCancel={cancelUnder}
       />
 
+      {wipShortage !== null && (
+        <WipShortageNotice
+          shortage={wipShortage}
+          uomLabel={uomLabel}
+          onClose={() => setWipShortage(null)}
+        />
+      )}
+
       {overOrder !== null && (
         <OverOrderConfirm
           check={overOrder}
@@ -2643,7 +2690,7 @@ const ProductionWorkScreen = () => {
           onCancel={() => setIsDefectConfirmOpen(false)}
           onConfirm={() => {
             setIsDefectConfirmOpen(false);
-            queueDefectsOnly();
+            requestDefectsOnly();
           }}
         >
           <p className="pu-dialog-text">{t.flow.defects.confirmLead}</p>

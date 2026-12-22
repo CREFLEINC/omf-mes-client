@@ -179,6 +179,12 @@ export const productionResult = {
       save: '저장',
       cancel: '취소',
     },
+    wipShortageCheck: {
+      title: '반제품 부족',
+      lead: (input: string, projected: string, shortage: string): string =>
+        `반제품 투입은 ${input}인데 저장하면 실적이 ${projected}가 되어 ${shortage} 모자랍니다. 앞 공정 반제품을 먼저 투입해 주세요.`,
+      ok: '확인',
+    },
     correction: {
       button: '수량 정정',
       title: (workOrderNo: string): string => `수량 정정 ${workOrderNo}`,

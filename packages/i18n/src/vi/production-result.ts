@@ -186,6 +186,12 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       save: 'Lưu',
       cancel: 'Hủy',
     },
+    wipShortageCheck: {
+      title: 'Thiếu bán thành phẩm',
+      lead: (input: string, projected: string, shortage: string): string =>
+        `Đã đưa vào bán thành phẩm ${input}, nếu lưu thì kết quả sẽ là ${projected}, thiếu ${shortage}. Hãy đưa vào bán thành phẩm của công đoạn trước rồi lưu lại.`,
+      ok: 'Xác nhận',
+    },
     correction: {
       button: 'Sửa số lượng',
       title: (workOrderNo: string): string => `Sửa số lượng ${workOrderNo}`,
