@@ -25,7 +25,8 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     ) => `${String(lineNo)}. ${item} ${warehouse} đã lấy ${picked} / mục tiêu ${target}`,
     otherPlantLines: (count: number) => `${String(count)} dòng ở kho của nhà máy khác`,
     otherWarehouseLines: (count: number) => `${String(count)} dòng ngoài kho của thiết bị này`,
-    completedHidden: 'Phiếu đã hoàn tất xuất hàng và phiếu chưa Đạt OQC sẽ không hiện trong danh sách',
+    completedHidden:
+      'Phiếu đã hoàn tất xuất hàng và phiếu chưa Đạt OQC sẽ không hiện trong danh sách',
     noSalesOrder: 'Không có đơn hàng',
     salesOrder: (salesOrderNo: string) => `Đơn hàng ${salesOrderNo}`,
     shipDate: (date: string) => `Dự kiến xuất ${date}`,
