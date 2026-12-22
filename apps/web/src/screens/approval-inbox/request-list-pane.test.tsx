@@ -58,8 +58,8 @@ const renderPane = ({
 };
 
 const renderedColumnWidths = (container: HTMLElement): (string | null)[] =>
-  [...container.querySelectorAll<HTMLElement>('colgroup col')].map((col) =>
-    col.style.width === '' ? null : declaredColWidth(col.style.width),
+  [...container.querySelectorAll<HTMLElement>('colgroup col')].map(
+    (col) => declaredColWidth(col.style.width) || null,
   );
 
 const EXPECTED_COLUMN_WIDTHS: (string | null)[] = [

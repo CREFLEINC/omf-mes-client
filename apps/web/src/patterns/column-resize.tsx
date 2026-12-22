@@ -1,7 +1,7 @@
 import type { Column } from '@crefle/web-ui';
 import { useState, type CSSProperties } from 'react';
 
-import { FIT_SCALE_VAR, fitWidth } from './column-fit';
+import { CONTENT_TOTAL_VAR, FIT_SCALE_VAR, fitWidth } from './column-fit';
 
 const COLUMN_MIN = 40;
 const COLUMN_MAX = 960;
@@ -84,7 +84,9 @@ const widestOf = (cell: HTMLTableCellElement): number => {
   Array.from(table.querySelectorAll('col')).forEach((col, index) => {
     if (index === cell.cellIndex) return;
     others +=
-      col.style.width === '' ? ABSORBER_KEEP : (heads[index]?.getBoundingClientRect().width ?? 0);
+      col.style.width === '' || col.style.width.endsWith('auto)')
+        ? ABSORBER_KEEP
+        : (heads[index]?.getBoundingClientRect().width ?? 0);
   });
 
   return Math.max(box.clientWidth, table.getBoundingClientRect().width) - others;
@@ -117,6 +119,18 @@ const keepEdgeInView = (cell: HTMLTableCellElement): void => {
 
 const EDGE_MARGIN = 24;
 
+const contentBoxOf = (cell: HTMLTableCellElement): HTMLElement | null => {
+  const box = cell.closest<HTMLElement>('.list-table');
+  return box !== null && box.style.getPropertyValue(CONTENT_TOTAL_VAR) !== '' ? box : null;
+};
+
+const contentScaleOf = (cell: HTMLTableCellElement): number | null => {
+  const box = contentBoxOf(cell);
+  if (box === null) return null;
+  const scale = Number.parseFloat(box.style.getPropertyValue(FIT_SCALE_VAR));
+  return scale > 0 ? scale : 1;
+};
+
 const ColumnResizer = ({
   fitContent,
   freeGrow,
@@ -141,7 +155,9 @@ const ColumnResizer = ({
       event.preventDefault();
       const startX = event.clientX;
       const drawn = cell.getBoundingClientRect().width;
-      const startWidth = baseWidth ?? drawn;
+      const contentScale = contentScaleOf(cell);
+      const startWidth =
+        baseWidth === null ? drawn : contentScale === null ? baseWidth : drawn / contentScale;
       const ratio = drawn > 0 ? startWidth / drawn : 1;
       const limit = fitContent ? contentWidthOf(cell) : null;
       const split = cell.closest('.po-board-split');
@@ -213,6 +229,15 @@ export const useColumnWidths = <T,>(
     const cols = table?.querySelector(':scope > colgroup')?.children;
     if (table === null || cols === undefined) return;
     const offset = cols.length - columns.length;
+    const contentBox = contentBoxOf(cell);
+    if (contentBox !== null) {
+      const drawn = cell.getBoundingClientRect().width / (contentScaleOf(cell) ?? 1);
+      const total = Number.parseFloat(contentBox.style.getPropertyValue(CONTENT_TOTAL_VAR));
+      contentBox.style.setProperty(
+        CONTENT_TOTAL_VAR,
+        `${String(total + clampWidth(width) - drawn)}px`,
+      );
+    }
     const fitted = Array.from(cols).some(
       (col) => col instanceof HTMLElement && col.style.width.includes(FIT_SCALE_VAR),
     );
@@ -220,6 +245,7 @@ export const useColumnWidths = <T,>(
       const col = cols[offset + index];
       if (!(col instanceof HTMLElement)) return;
       const width = next.widths[column.key];
+      if (contentBox !== null && column.key !== key) return;
       const px = pxOf(width);
       col.style.width = fitted && px !== null ? fitWidth(px) : (width ?? '');
     });
@@ -233,6 +259,7 @@ export const useColumnWidths = <T,>(
   };
 
   return {
+    overrides,
     columns: columns.map((column): Column<T> => ({
       ...column,
       width: layout.widths[column.key],

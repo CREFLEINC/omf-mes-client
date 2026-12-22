@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { BUSINESS_UNIT_LABEL, routeViewFixtures } from './fixtures';
 import { toPageView } from './pagination';
+import { declaredColWidth } from '../../test/col-width';
 import { ROUTE_COLUMN_WIDTH, RouteListPane, type RouteListPaneProps } from './route-list-pane';
 
 const t = messages.approvalRoute;
@@ -173,7 +174,7 @@ describe('RouteListPane — 열 폭 예산', () => {
     const { container } = renderPane();
 
     const cols = [...container.querySelectorAll('col')];
-    const widths = cols.map((col) => col.style.width);
+    const widths = cols.map((col) => declaredColWidth(col.style.width));
 
     expect(widths.filter((width) => width === '')).toHaveLength(1);
 
