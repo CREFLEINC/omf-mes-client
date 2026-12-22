@@ -15,7 +15,7 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     dropped: 'Phiếu đang chọn đã rời khỏi danh sách phiếu xuất hàng hôm nay',
     none: 'Hôm nay không có phiếu xuất hàng nào cần lấy hàng trên thiết bị này',
     scopeHidden:
-      'Không hiện phiếu đã hoàn tất xuất hàng và phiếu không có dòng thuộc kho của nhà máy của thiết bị này',
+      'Không hiện phiếu đã hoàn tất xuất hàng, phiếu chưa có LOT Đạt OQC để lấy hàng và phiếu không có dòng thuộc kho của nhà máy của thiết bị này',
     lineSummaryAt: (
       lineNo: number,
       item: string,
@@ -25,7 +25,7 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     ) => `${String(lineNo)}. ${item} ${warehouse} đã lấy ${picked} / mục tiêu ${target}`,
     otherPlantLines: (count: number) => `${String(count)} dòng ở kho của nhà máy khác`,
     otherWarehouseLines: (count: number) => `${String(count)} dòng ngoài kho của thiết bị này`,
-    completedHidden: 'Phiếu đã hoàn tất xuất hàng sẽ không hiện trong danh sách',
+    completedHidden: 'Phiếu đã hoàn tất xuất hàng và phiếu chưa Đạt OQC sẽ không hiện trong danh sách',
     noSalesOrder: 'Không có đơn hàng',
     salesOrder: (salesOrderNo: string) => `Đơn hàng ${salesOrderNo}`,
     shipDate: (date: string) => `Dự kiến xuất ${date}`,
