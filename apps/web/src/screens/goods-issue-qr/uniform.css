@@ -77,36 +77,40 @@
 
 .giq-origin-line {
   display: flex;
-  gap: 14px;
+  flex-wrap: wrap;
+  gap: 0 14px;
   min-width: 0;
-  white-space: nowrap;
-}
-
-.giq-origin-line > :last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .giq-tiles {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .giq-tile.giq-tile {
+  grid-template-columns: minmax(0, 1fr) auto;
   align-content: center;
-  gap: 0;
-  padding-right: 120px;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 44px;
+  padding: 5px 12px 5px 46px;
+}
+
+.giq-tile > .pu-tick {
+  left: 10px;
 }
 
 .giq-kind {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  white-space: nowrap;
+  gap: 0 6px;
+  min-width: 0;
 }
 
 .giq-sub {
+  grid-column: 1 / -1;
   color: var(--pu-text-2);
   font-size: 14.4px;
   overflow: hidden;
@@ -120,11 +124,9 @@
 }
 
 .giq-qty {
-  position: absolute;
-  top: 50%;
-  right: 13px;
-  transform: translateY(-50%);
-  font-size: 19.2px;
+  grid-row: 1;
+  grid-column: 2;
+  font-size: 17.6px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

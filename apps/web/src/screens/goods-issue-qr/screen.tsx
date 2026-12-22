@@ -711,9 +711,6 @@ const SplitGroupCard = ({
               <b>{isRemainingParent(lot) ? t.table.kindRemaining : t.group.split(index + 1)}</b>
               {lot.labelQtyChanged ? <PuChip tone="warn">{t.table.qtyChanged}</PuChip> : null}
             </span>
-            <span className="giq-sub">
-              {isRemainingParent(lot) ? t.group.stays : destinationOf(lot)}
-            </span>
             {isRemainingParent(lot) || lot.lotNo.startsWith(group.parentLotNo) ? null : (
               <span className="giq-sub">{lot.lotNo}</span>
             )}

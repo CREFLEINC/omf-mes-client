@@ -46,7 +46,6 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     issue: (issueNo: string, lineNo: string) => `Phiếu xuất ${issueNo} dòng ${lineNo}`,
     splitAt: (time: string) => `Tách ${time}`,
     split: (order: number) => `Tách ${String(order)}`,
-    stays: 'Giữ nguyên vị trí',
     selectAll: (count: number) => `Chọn cả ${String(count)} nhãn`,
     toggleOf: (itemName: string, isOn: boolean, count: number) =>
       isOn ? `Bỏ chọn ${itemName}` : `Chọn cả ${String(count)} nhãn ${itemName}`,
