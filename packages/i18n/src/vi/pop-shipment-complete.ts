@@ -147,15 +147,12 @@ export const popShipmentComplete = {
     select: (requestNo: string): string => `Tra cứu lệnh ${requestNo}`,
     ready: 'Có thể xuất hàng',
     blocked: 'Không thể xuất hàng',
-    shipDate: 'Ngày xuất',
-    customer: 'Khách hàng',
-    summary: 'Nội dung',
-    items: 'Mặt hàng',
-    itemsValue: (code: string, name: string, more: number): string =>
-      more > 0 ? `${code} ${name} và ${String(more)} mặt hàng khác` : `${code} ${name}`,
-    summaryValue: (lineCount: number, lotCount: number, picked: string, target: string): string =>
-      `${String(lineCount)} dòng, ${String(lotCount)} LOT, SL đã lấy ${picked} / SL chỉ thị ${target}`,
-    blockedWhy: 'Lý do không thể xuất hàng',
+    shipDate: (date: string): string => `Ngày xuất ${date}`,
+    itemsValue: (name: string, more: number): string =>
+      more > 0 ? `${name} và ${String(more)} mặt hàng khác` : name,
+    summaryValue: (lineCount: number, lotCount: number): string =>
+      `${String(lineCount)} dòng, ${String(lotCount)} LOT`,
+    qtyValue: (picked: string, target: string): string => `Đã lấy ${picked} / Chỉ thị ${target}`,
     noPickedLot: 'Chưa có LOT xuất hàng được lấy',
     blockerCount: {
       PICKING_SHORT: (count: number): string => `Thiếu SL đã lấy ${String(count)} dòng`,
@@ -172,7 +169,6 @@ export const popShipmentComplete = {
     emptyHint: 'Hãy đổi từ khóa.',
     failed: 'Không tải được danh sách lệnh xuất hàng. Hãy kiểm tra kết nối rồi thử lại.',
     retry: 'Thử lại',
-    pageNav: 'Chuyển trang danh sách lệnh xuất hàng',
   },
 
   bar: {

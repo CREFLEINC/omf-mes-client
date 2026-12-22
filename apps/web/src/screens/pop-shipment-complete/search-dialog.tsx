@@ -1,23 +1,18 @@
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useRef, useState } from 'react';
+import { useState, type ReactNode } from 'react';
 
 import {
   PuButton,
   PuChip,
   PuDialog,
+  PuEmpty,
+  PuIcon,
   PuNote,
-  PuPager,
-  puCx,
-  useFitCount,
+  PuScrollList,
+  PuTickOption,
 } from '../../patterns/pop-uniform';
 import { PuSearchBox } from '../../patterns/pop-uniform/search-box';
-import {
-  SEARCH_PAGE_SIZE,
-  qtyWithUom,
-  orderSearchRows,
-  toSearchRow,
-  type SearchRowView,
-} from './model';
+import { qtyWithUom, type SearchRowView } from './model';
 import { useShipmentRequestSearch } from './queries';
 
 const t = messages.popShipmentComplete.search;
@@ -34,138 +29,129 @@ const blockerText = (row: SearchRowView): string =>
     )
     .join(', ');
 
-const useRequestList = (q: string, readyOnly: boolean) => {
-  const [page, setPage] = useState(1);
-  const listRef = useRef<HTMLUListElement>(null);
-  const size = useFitCount(listRef, { fallback: 3, max: SEARCH_PAGE_SIZE });
-  const search = useShipmentRequestSearch({ q, readyOnly, page, size }, true);
-  const rows = orderSearchRows((search.data?.items ?? []).map(toSearchRow));
-  const total = search.data?.page.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / Math.max(1, search.data?.page.size ?? size)));
-
-  useEffect(() => {
-    if (search.data !== undefined && page > pages) setPage(pages);
-  }, [search.data, page, pages]);
-
-  return { page, setPage, listRef, search, rows, total, pages, isPaged: pages > 1 };
-};
-
-type RequestList = ReturnType<typeof useRequestList>;
+const RequestRow = ({ row, onPick }: { row: SearchRowView; onPick: (code: string) => void }) => (
+  <button
+    type="button"
+    className="pu-item psc-request"
+    aria-label={t.select(row.shipmentRequestNo)}
+    onClick={() => onPick(row.code)}
+  >
+    <span className="cell">
+      <b>{row.customerName === '' ? row.shipmentRequestNo : row.customerName}</b>
+      <span className="sub">
+        {row.customerName !== '' && <span>{row.shipmentRequestNo}</span>}
+        <span>{t.shipDate(row.requestedShipDate)}</span>
+      </span>
+    </span>
+    <span className="cell">
+      {row.firstItem !== null && (
+        <>
+          <b>{t.itemsValue(row.firstItem.name, row.moreItems)}</b>
+          <span className="sub">
+            <span>{row.firstItem.code}</span>
+          </span>
+        </>
+      )}
+    </span>
+    <span className="cell">
+      <b>{t.qtyValue(qtyWithUom(row.picked, row.uom), qtyWithUom(row.target, row.uom))}</b>
+      <span className="sub">
+        <span>{t.summaryValue(row.lineCount, row.lotCount)}</span>
+      </span>
+    </span>
+    <span className="cell psc-request-state">
+      <PuChip tone={row.ready ? 'ok' : 'bad'}>{row.ready ? t.ready : t.blocked}</PuChip>
+      {!row.ready && <span className="why">{blockerText(row)}</span>}
+    </span>
+    <PuIcon name="chevr" />
+  </button>
+);
 
 const RequestRows = ({
-  list,
+  q,
   readyOnly,
+  heading,
   onPick,
 }: {
-  list: RequestList;
+  q: string;
   readyOnly: boolean;
+  heading?: ReactNode;
   onPick: (code: string) => void;
 }) => {
-  const { search, rows, listRef } = list;
+  const search = useShipmentRequestSearch({ q, readyOnly });
 
-  return search.isError ? (
+  const failed = search.isError ? (
     <PuNote
       tone="bad"
       action={
-        <PuButton size="sm" onClick={() => void search.refetch()}>
+        <PuButton
+          size="sm"
+          onClick={() =>
+            void (search.isFetchNextPageError ? search.fetchNextPage() : search.refetch())
+          }
+        >
           {t.retry}
         </PuButton>
       }
     >
       {t.failed}
     </PuNote>
-  ) : search.data === undefined ? (
-    <PuNote>{t.loading}</PuNote>
-  ) : rows.length === 0 ? (
-    <div className="psc-search-empty" role="status">
-      <b>{t.empty}</b>
-      <span>{readyOnly ? t.emptyHintFiltered : t.emptyHint}</span>
-    </div>
-  ) : (
-    <ul ref={listRef} className="pu-list pu-fit psc-search-list" aria-label={t.caption}>
-      {rows.map((row) => (
-        <li key={row.shipmentRequestId}>
-          <button
-            type="button"
-            className="pu-item"
-            aria-label={t.select(row.shipmentRequestNo)}
-            onClick={() => onPick(row.code)}
-          >
-            <span className="pu-item-top">
-              <span className="no">{row.shipmentRequestNo}</span>
-              <span className="chips">
-                <PuChip tone={row.ready ? 'ok' : 'bad'}>{row.ready ? t.ready : t.blocked}</PuChip>
-              </span>
-            </span>
-            <span className="pu-item-sub">
-              {row.customerName !== '' && (
-                <span>
-                  {t.customer} <b>{row.customerName}</b>
-                </span>
-              )}
-              <span>
-                {t.shipDate} <b>{row.requestedShipDate}</b>
-              </span>
-              {row.firstItem !== null && (
-                <span>
-                  {t.items}{' '}
-                  <b>{t.itemsValue(row.firstItem.code, row.firstItem.name, row.moreItems)}</b>
-                </span>
-              )}
-              <span>
-                {t.summary}{' '}
-                <b>
-                  {t.summaryValue(
-                    row.lineCount,
-                    row.lotCount,
-                    qtyWithUom(row.picked, row.uom),
-                    qtyWithUom(row.target, row.uom),
-                  )}
-                </b>
-              </span>
-              {!row.ready && (
-                <span className="psc-search-blocked">
-                  {t.blockedWhy} <b>{blockerText(row)}</b>
-                </span>
-              )}
-            </span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-};
+  ) : null;
 
-const RequestPager = ({ list }: { list: RequestList }) => (
-  <PuPager
-    total={list.search.data === undefined ? null : list.total}
-    page={Math.min(Math.max(1, list.search.data?.page.page ?? list.page), list.pages)}
-    pages={list.pages}
-    label={t.pageNav}
-    onPage={list.setPage}
-  />
-);
+  if (search.data === undefined)
+    return (
+      <>
+        {heading}
+        {failed ?? <PuNote>{t.loading}</PuNote>}
+      </>
+    );
 
-export const WaitingRequests = ({ onPick }: { onPick: (code: string) => void }) => {
-  const list = useRequestList('', false);
+  if (search.data.rows.length === 0 && failed === null)
+    return (
+      <>
+        {heading}
+        <PuEmpty
+          icon="list"
+          title={t.empty}
+          {...(readyOnly ? { hint: t.emptyHintFiltered } : q === '' ? {} : { hint: t.emptyHint })}
+        />
+      </>
+    );
 
   return (
-    <section
-      className={puCx('psc-search psc-waiting', list.isPaged && 'is-paged')}
-      aria-label={t.waitingTitle}
-    >
-      <h2 className="psc-waiting-title">{t.waitingTitle}</h2>
-      <RequestRows list={list} readyOnly={false} onPick={onPick} />
-      <RequestPager list={list} />
-    </section>
+    <>
+      {failed}
+      <PuScrollList
+        key={`${q}|${String(readyOnly)}`}
+        label={t.caption}
+        heading={heading}
+        total={search.data.total}
+        onNearEnd={() => {
+          if (search.hasNextPage && !search.isFetching && !search.isError)
+            void search.fetchNextPage();
+        }}
+      >
+        <ul className="pu-list psc-requests" aria-label={t.caption}>
+          {search.data.rows.map((row) => (
+            <li key={row.shipmentRequestId} data-scroll-row={row.shipmentRequestId}>
+              <RequestRow row={row} onPick={onPick} />
+            </li>
+          ))}
+        </ul>
+      </PuScrollList>
+    </>
   );
 };
+
+export const WaitingRequests = ({ onPick }: { onPick: (code: string) => void }) => (
+  <section className="psc-waiting" aria-label={t.waitingTitle}>
+    <RequestRows q="" readyOnly={false} heading={<h2>{t.waitingTitle}</h2>} onPick={onPick} />
+  </section>
+);
 
 export const SearchDialog = ({ onClose, onPick }: SearchDialogProps) => {
   const [q, setQ] = useState('');
   const [readyOnly, setReadyOnly] = useState(true);
-  const list = useRequestList(q, readyOnly);
-  const { setPage, isPaged } = list;
 
   return (
     <PuDialog
@@ -174,29 +160,19 @@ export const SearchDialog = ({ onClose, onPick }: SearchDialogProps) => {
       onClose={onClose}
       footer={<PuButton onClick={onClose}>{t.close}</PuButton>}
     >
-      <div className={puCx('psc-search', isPaged && 'is-paged')}>
-        <PuSearchBox
-          label={t.queryLabel}
-          heading={t.queryHeading}
-          value={q}
-          onChange={(value) => {
-            setPage(1);
-            setQ(value);
-          }}
-        />
-        <label className="pu-check">
-          <input
-            type="checkbox"
+      <div className="pu-wh psc-search">
+        <div className="psc-search-filter">
+          <PuSearchBox label={t.queryLabel} heading={t.queryHeading} value={q} onChange={setQ} />
+          <PuTickOption
             checked={readyOnly}
-            onChange={(event) => {
-              setPage(1);
-              setReadyOnly(event.target.checked);
+            onToggle={() => {
+              setReadyOnly((value) => !value);
             }}
-          />
-          {t.readyOnly}
-        </label>
-        <RequestRows list={list} readyOnly={readyOnly} onPick={onPick} />
-        <RequestPager list={list} />
+          >
+            {t.readyOnly}
+          </PuTickOption>
+        </div>
+        <RequestRows q={q.trim()} readyOnly={readyOnly} onPick={onPick} />
       </div>
     </PuDialog>
   );

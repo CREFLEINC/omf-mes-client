@@ -147,15 +147,12 @@ export const popShipmentComplete = {
     select: (requestNo: string): string => `요청서 ${requestNo} 조회`,
     ready: '출하 가능',
     blocked: '출하 불가',
-    shipDate: '출하일',
-    customer: '고객',
-    items: '품목',
-    itemsValue: (code: string, name: string, more: number): string =>
-      more > 0 ? `${code} ${name} 외 ${String(more)}` : `${code} ${name}`,
-    summary: '내용',
-    summaryValue: (lineCount: number, lotCount: number, picked: string, target: string): string =>
-      `라인 ${String(lineCount)}, LOT ${String(lotCount)}, 피킹 수량 ${picked} / 요청 수량 ${target}`,
-    blockedWhy: '출하 불가 사유',
+    shipDate: (date: string): string => `출하일 ${date}`,
+    itemsValue: (name: string, more: number): string =>
+      more > 0 ? `${name} 외 ${String(more)}` : name,
+    summaryValue: (lineCount: number, lotCount: number): string =>
+      `라인 ${String(lineCount)}, LOT ${String(lotCount)}`,
+    qtyValue: (picked: string, target: string): string => `피킹 ${picked} / 요청 ${target}`,
     noPickedLot: '피킹된 출하 LOT 없음',
     blockerCount: {
       PICKING_SHORT: (count: number): string => `피킹 수량 부족 ${String(count)}라인`,
@@ -171,7 +168,6 @@ export const popShipmentComplete = {
     emptyHint: '검색어를 변경해 주세요.',
     failed: '요청서 목록을 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.',
     retry: '다시 시도',
-    pageNav: '요청서 목록 쪽 이동',
   },
 
   bar: {
