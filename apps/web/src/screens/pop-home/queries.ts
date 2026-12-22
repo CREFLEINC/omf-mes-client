@@ -1,10 +1,10 @@
 import type { ApiClient, components, paths } from '@omf-mes/api-client';
-import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 type Client = ApiClient['client'];
-type WorkOrder = components['schemas']['WorkOrder'];
+export type WorkOrder = components['schemas']['WorkOrder'];
 type StockSummary = components['schemas']['InventoryBalanceSummary'];
 type WorkOrderListResponse = Omit<
   paths['/production/work-orders']['get']['responses']['200']['content']['application/json'],
@@ -125,21 +125,46 @@ export const useEarlierWorkOrderCount = (
   });
 };
 
+export const HOME_LIST_SIZE = 30;
+
+export interface HomeWorkOrderList {
+  items: WorkOrder[];
+  total: number;
+  isPending: boolean;
+  isFetching: boolean;
+  error: unknown;
+}
+
 export const useHomeWorkOrders = (
   equipmentId: number | null,
   statusCode: HomeStatusCode,
-  page: number,
-  size: number,
+  pageCount: number,
   enabled: boolean,
-): UseQueryResult<WorkOrderListResponse> => {
+): HomeWorkOrderList => {
   const { client } = useApiClient();
 
-  return useQuery({
-    queryKey: ['pop-home', 'work-orders', equipmentId, statusCode, page, size],
-    enabled,
-    refetchInterval: HOME_STATUS_INTERVAL_MS,
-    placeholderData: keepPreviousData,
-    queryFn: () => listOf(client, equipmentId, statusCode, page, size, true),
+  return useQueries({
+    queries: Array.from({ length: pageCount }, (_, index) => ({
+      queryKey: ['pop-home', 'work-orders', equipmentId, statusCode, index + 1],
+      enabled,
+      refetchInterval: HOME_STATUS_INTERVAL_MS,
+      queryFn: () => listOf(client, equipmentId, statusCode, index + 1, HOME_LIST_SIZE, true),
+    })),
+    combine: (results) => {
+      const seen = new Map(
+        results
+          .flatMap((result) => result.data?.items ?? [])
+          .map((order) => [order.workOrderId, order]),
+      );
+
+      return {
+        items: [...seen.values()],
+        total: Math.max(0, ...results.map((result) => result.data?.page.total ?? 0)),
+        isPending: results.some((result) => result.isPending),
+        isFetching: results.some((result) => result.isFetching),
+        error: results.find((result) => result.isError)?.error ?? null,
+      };
+    },
   });
 };
 
