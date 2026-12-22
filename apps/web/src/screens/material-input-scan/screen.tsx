@@ -53,6 +53,7 @@ import {
   useInProcessLeft,
   useInputCheck,
   useIssuedLots,
+  useItemRequirements,
   usePendingIssues,
   useReceiptLines,
   useRecordedConsumptions,
@@ -231,6 +232,7 @@ export const MaterialInputScanScreen = () => {
     gate.verdict === 'allowed' && scanMode === 'on' && workOrder?.materialInputManaged !== false;
   const issuedLots = useIssuedLots(workOrderId, isIssuedLotsShown);
   const pendingIssues = usePendingIssues(workOrderId, isIssuedLotsShown);
+  const requirements = useItemRequirements(workOrderId, isIssuedLotsShown);
   const isWipOnly = scanMode === 'wipOnly';
   const [isWipPickOpen, setWipPickOpen] = useState(false);
   const { workSessionId, isNotStarted } = useOpenWorkSession(workOrderId);
@@ -535,6 +537,7 @@ export const MaterialInputScanScreen = () => {
       queryKey: materialInputScanKeys.issuedLots(workOrderId),
     });
     void queryClient.invalidateQueries({ queryKey: popWorkStepKeys.issuedLots(workOrderId) });
+    void queryClient.invalidateQueries({ queryKey: popWorkStepKeys.inputs(workOrderId) });
   }, [outbox.accepted.length, queryClient, workOrderId]);
 
   const handledRejections = useRef(0);
@@ -818,6 +821,7 @@ export const MaterialInputScanScreen = () => {
     : toNeedRows({
         issuedLots: issuedLots.data ?? [],
         pendingIssues: pendingIssues.data ?? [],
+        requirements: requirements.data ?? [],
         rows,
         isRecorded: isRecordedLot,
         recordedOf: (lotId) => {

@@ -12,6 +12,7 @@ export interface NeedRow {
   itemId: number;
   itemCode: string;
   itemName: string;
+  basis: 'required' | 'issued';
   given: UnitTotal;
   used: UnitTotal;
   left: UnitTotal;
@@ -34,6 +35,13 @@ export const NeedTable = ({
   isEmptyKnown: boolean;
 }) => {
   const openCount = rows.filter((row) => row.isOpen).length;
+  const isRequiredShown = rows.some((row) => row.basis === 'required');
+  const givenText = (row: NeedRow): string => {
+    const text = totalText(row.given);
+    return isRequiredShown && row.basis === 'issued' && row.given.kind === 'sum'
+      ? n.issuedOnly(text)
+      : text;
+  };
   const hasSummary = openCount > 0 || rows.some((row) => row.given.kind !== 'none');
 
   return (
@@ -49,15 +57,15 @@ export const NeedTable = ({
         <PuScrollList label={n.title} className="table">
           <table className="pu-table lg" aria-label={n.title}>
             <colgroup>
-              <col style={{ width: '40%' }} />
+              <col style={{ width: '36%' }} />
+              <col style={{ width: '22%' }} />
               <col style={{ width: '20%' }} />
-              <col style={{ width: '20%' }} />
-              <col style={{ width: '20%' }} />
+              <col style={{ width: '22%' }} />
             </colgroup>
             <thead>
               <tr>
                 <th scope="col">{t.groups.itemLabel}</th>
-                <th scope="col">{n.given}</th>
+                <th scope="col">{isRequiredShown ? n.required : n.given}</th>
                 <th scope="col">{n.used}</th>
                 <th scope="col">{t.groups.remainingLabel}</th>
               </tr>
@@ -72,7 +80,7 @@ export const NeedTable = ({
                       ) : undefined}
                     </ItemCell>
                   </td>
-                  <td className="num">{totalText(row.given)}</td>
+                  <td className="num">{givenText(row)}</td>
                   <td className="num">{totalText(row.used)}</td>
                   <td className={row.isOpen ? 'num mi-left' : 'num'}>{totalText(row.left)}</td>
                 </tr>

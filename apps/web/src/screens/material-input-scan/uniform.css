@@ -126,6 +126,10 @@
   word-break: break-all;
 }
 
+.mi-needs .pu-table.lg td.num {
+  overflow-wrap: normal;
+}
+
 .pu-table.lg td.mi-left {
   color: var(--pu-info);
   font-weight: 700;

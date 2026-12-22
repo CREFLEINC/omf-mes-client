@@ -1,8 +1,8 @@
-import { unfinishedItemIds } from '../../patterns/pop-material-status';
+import { toStockScale, unfinishedItemIds } from '../../patterns/pop-material-status';
 import { sumByUnit, type UnitTotal } from './item-groups';
 import type { MaterialRow } from './material-rows';
 import type { NeedRow } from './need-table';
-import type { IssuedLotRow, PendingIssueRow } from './queries';
+import type { IssuedLotRow, ItemRequirement, PendingIssueRow } from './queries';
 
 interface QtyInUnit {
   qty: number;
@@ -12,6 +12,7 @@ interface QtyInUnit {
 export interface NeedSources {
   issuedLots: readonly IssuedLotRow[];
   pendingIssues: readonly PendingIssueRow[];
+  requirements: readonly ItemRequirement[];
   rows: readonly MaterialRow[];
   isRecorded: (lotId: number) => boolean;
   recordedOf: (lotId: number) => QtyInUnit | null;
@@ -30,6 +31,7 @@ const leftOf = (given: UnitTotal, used: UnitTotal): UnitTotal => {
 export const toNeedRows = ({
   issuedLots,
   pendingIssues,
+  requirements,
   rows,
   isRecorded,
   recordedOf,
@@ -40,6 +42,9 @@ export const toNeedRows = ({
   const note = (itemId: number, code: string, name: string): void => {
     if (!labels.has(itemId)) labels.set(itemId, { code, name });
   };
+  requirements.forEach((item) => {
+    note(item.itemId, item.itemCode, item.itemName);
+  });
   issuedLots.forEach((lot) => {
     note(lot.itemId, lot.itemCode, lot.itemName);
   });
@@ -70,7 +75,9 @@ export const toNeedRows = ({
         ...lots.map((lot) => lot.lotId),
         ...rows.filter((row) => row.itemId === itemId).map((row) => row.lotId),
       ]);
-      const given = sumByUnit([
+      const requirement = requirements.find((item) => item.itemId === itemId);
+      const requiredQty = requirement?.requiredQty ?? null;
+      const issued = sumByUnit([
         ...lots.map((lot) => ({ qty: lot.remainingQty, uom: lot.uomCode })),
         ...receiptOnly
           .filter((row) => row.itemId === itemId)
@@ -79,6 +86,10 @@ export const toNeedRows = ({
             uom: row.receipt === undefined ? '' : uomOf(row.receipt.uomId),
           })),
       ]);
+      const given: UnitTotal =
+        requirement === undefined || requiredQty === null
+          ? issued
+          : { kind: 'sum', qty: toStockScale(requiredQty), uom: requirement.uomCode };
       const recorded = sumByUnit(
         [...lotIds].map(recordedOf).filter((one): one is QtyInUnit => one !== null),
       );
@@ -86,15 +97,18 @@ export const toNeedRows = ({
         recorded.kind === 'none' && given.kind === 'sum'
           ? { kind: 'sum', qty: 0, uom: given.uom }
           : recorded;
+      const left = leftOf(given, used);
+      const isShort = requiredQty !== null && left.kind === 'sum' && left.qty > 0;
 
       return {
         itemId,
         itemCode: code,
         itemName: name,
+        basis: requiredQty === null ? ('issued' as const) : ('required' as const),
         given,
         used,
-        left: leftOf(given, used),
-        isOpen: open.has(itemId),
+        left,
+        isOpen: open.has(itemId) || isShort,
         isIssueWaiting: pendingIssues.some((issue) => issue.itemId === itemId),
       };
     })

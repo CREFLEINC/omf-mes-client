@@ -18,6 +18,8 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
         ? `Đã nạp xong ${String(items)} mã`
         : `Chưa xong ${String(open)} / ${String(items)} mã`,
     given: 'Đã xuất',
+    required: 'Nhu cầu',
+    issuedOnly: (qty: string): string => `Đã xuất ${qty}`,
     used: 'Đã nạp',
   },
   entered: {

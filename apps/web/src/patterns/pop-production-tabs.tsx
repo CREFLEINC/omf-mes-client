@@ -8,8 +8,9 @@ import { usePurgeList } from './pop-purge-list';
 import { useNow } from './use-now';
 
 import { useApiClient } from './api-context';
+import { fetchAllPages } from './fetch-all-pages';
 import { usePopIdentity } from './pop-identity';
-import { unfinishedItemIds } from './pop-material-status';
+import { shortItemIds, unfinishedItemIds } from './pop-material-status';
 import type { PopScreen } from './pop-screen-catalog';
 import { runRequest } from './request';
 
@@ -53,6 +54,7 @@ export const popWorkStepKeys = {
   all: ['pop-work-steps'] as const,
   workOrder: (workOrderId: number | null) => ['pop-work-steps', 'work-order', workOrderId] as const,
   issuedLots: (workOrderId: number) => ['pop-work-steps', 'issued-lots', workOrderId] as const,
+  inputs: (workOrderId: number) => ['pop-work-steps', 'inputs', workOrderId] as const,
 };
 
 export const useStepWorkOrderQuery = (workOrderId: number | null) => {
@@ -93,8 +95,29 @@ const useInputStatus = (workOrderId: number): { text: string; isShort: boolean }
   });
   const items = query.data?.items ?? [];
   const pendingIssues = query.data?.pendingIssues ?? [];
-  if (!isScanManaged || (items.length === 0 && pendingIssues.length === 0)) return null;
-  const open = unfinishedItemIds(items, pendingIssues).size;
+  const requirements = query.data?.requirements ?? [];
+  const inputs = useQuery({
+    queryKey: popWorkStepKeys.inputs(workOrderId),
+    enabled: isScanManaged && requirements.length > 0,
+    staleTime: STALE_MS,
+    queryFn: async () => {
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/production/material-consumptions', {
+            params: { query: { workOrderId, page, size } },
+          }),
+        ),
+      );
+      return data.items;
+    },
+  });
+  if (!isScanManaged) return null;
+  if (items.length === 0 && pendingIssues.length === 0 && requirements.length === 0) return null;
+  if (requirements.length > 0 && inputs.isPending) return null;
+  const open = new Set([
+    ...unfinishedItemIds(items, pendingIssues),
+    ...(inputs.data === undefined ? [] : shortItemIds(requirements, inputs.data)),
+  ]).size;
   return { text: open === 0 ? t.inputDone : t.inputOpen(open), isShort: open > 0 };
 };
 
