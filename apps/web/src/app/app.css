@@ -22527,6 +22527,38 @@ dialog.reference-picker-wide {
   cursor: help;
 }
 
+.auto-release-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  white-space: nowrap;
+  color: var(--on-surface-variant);
+}
+
+.auto-release-mark[data-state='FAILED'] {
+  color: var(--semantic-error);
+  cursor: help;
+}
+
+.auto-release-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--outline-variant);
+  border-top-color: var(--semantic-info);
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .auto-release-spinner {
+    animation: dashboard-refresh-spin 0.9s linear infinite;
+  }
+}
+
 .reason-help-bubble {
   position: fixed;
   top: 0;

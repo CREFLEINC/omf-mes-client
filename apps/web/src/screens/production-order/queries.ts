@@ -3,7 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
-import type { ProductionOrderFact, UnconfirmPlansBlock } from './types';
+import type { AutoWorkOrderStateCode, ProductionOrderFact, UnconfirmPlansBlock } from './types';
 
 type ProductionOrder = components['schemas']['ProductionOrder'] & {
   canUnconfirmPlans?: boolean;
@@ -28,6 +28,20 @@ const readErpWarehouse = (order: object): Pick<ProductionOrderFact, 'erpStorageW
   )
     return { erpStorageWarehouse: { id: value.id, code: value.code, name: value.name } };
   return {};
+};
+
+const AUTO_WORK_ORDER_STATES: readonly AutoWorkOrderStateCode[] = ['RUNNING', 'FAILED'];
+
+const readAutoWorkOrder = (
+  order: object,
+): Pick<ProductionOrderFact, 'autoWorkOrderStateCode' | 'autoWorkOrderErrorText'> => {
+  const code = 'autoWorkOrderStateCode' in order ? order.autoWorkOrderStateCode : undefined;
+  const state = AUTO_WORK_ORDER_STATES.find((known) => known === code);
+  if (state === undefined) return {};
+  const errorText = 'autoWorkOrderErrorText' in order ? order.autoWorkOrderErrorText : undefined;
+  return state === 'FAILED' && typeof errorText === 'string' && errorText.trim() !== ''
+    ? { autoWorkOrderStateCode: state, autoWorkOrderErrorText: errorText }
+    : { autoWorkOrderStateCode: state };
 };
 
 const readUnconfirmPlansBlock = (value: unknown): { unconfirmPlansBlock?: UnconfirmPlansBlock } =>
@@ -88,6 +102,7 @@ export const toProductionOrderFact = (order: ProductionOrder): ProductionOrderFa
   worklistReasons: order.worklistReasons ?? [],
   releasePendingWorkOrderCount: order.releasePendingWorkOrderCount ?? null,
   liveWorkOrderCount: order.liveWorkOrderCount ?? null,
+  ...readAutoWorkOrder(order),
 });
 
 export const useProductionOrderDetail = (
