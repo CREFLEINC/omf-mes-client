@@ -68,17 +68,10 @@ const openMore = async (user: ReturnType<typeof userEvent.setup>): Promise<void>
 };
 
 describe('BalanceFilterBar — 창고가 조회를 연다', () => {
-  it('창고를 고르기 전에는 조회가 잠기고 사유가 이어진다', () => {
+  it('창고가 전체여도 조회가 열린다', () => {
     renderBar();
 
-    const search = screen.getByRole('button', { name: messages.common.search });
-
-    expect(search).toBeDisabled();
-
-    const reasonId = search.getAttribute('aria-describedby');
-
-    expect(reasonId).not.toBeNull();
-    expect(document.getElementById(reasonId ?? '')).toHaveTextContent(t.reasons.warehouseRequired);
+    expect(screen.getByRole('button', { name: messages.common.search })).toBeEnabled();
   });
 
   it('창고를 고르면 조회가 열린다', async () => {
@@ -100,12 +93,14 @@ describe('BalanceFilterBar — 창고가 조회를 연다', () => {
     expect(onSearch).toHaveBeenCalledWith(expect.objectContaining({ warehouse: '9101' }));
   });
 
-  it('잠긴 상태에서는 조회를 넘기지 않는다', async () => {
+  it('창고 전체로 조회하면 공장 전체 조회로 넘긴다', async () => {
     const { onSearch, user } = renderBar();
 
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
-    expect(onSearch).not.toHaveBeenCalled();
+    expect(onSearch).toHaveBeenCalledWith(
+      expect.objectContaining({ warehouse: '', plantWide: true }),
+    );
   });
 });
 

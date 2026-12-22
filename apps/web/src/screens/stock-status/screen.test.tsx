@@ -33,6 +33,7 @@ import {
 import { StockStatusScreen } from './screen';
 import type { LotDetailView } from './types';
 import { SessionProvider } from '../../patterns/session';
+import { SYNTHETIC_SESSION } from '../../test/session-harness';
 
 const t = messages.stockStatus;
 
@@ -352,12 +353,64 @@ describe('StockStatusScreen — 창고를 고르기 전', () => {
     expect(screen.queryByText(t.empty.beyondLastTitle)).not.toBeInTheDocument();
   });
 
-  it('조회 버튼이 잠기고 사유가 보인다', async () => {
-    renderScreen([balanceRoute(), ...lookupRoutes()]);
+  it('창고 전체로 조회하면 지금 공장의 재고를 부른다', async () => {
+    const { fetch, requests } = createRecordingFetch([
+      balanceRoute(),
+      ...lookupRoutes(),
+      {
+        match: (request) => isGet(request, '/mdm/code-values'),
+        respond: () => jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } }),
+      },
+      {
+        match: (request) => isGet(request, '/mdm/plants'),
+        respond: () =>
+          jsonResponse({
+            items: [
+              {
+                plantId: 7,
+                plantCode: 'PL11',
+                plantName: '부품',
+                businessUnitId: 1,
+                isActive: true,
+              },
+            ],
+            page: { page: 1, size: 100, total: 1 },
+          }),
+      },
+    ]);
+    renderWithProviders(
+      <SessionProvider>
+        <StockStatusScreen />
+        <LocationProbe />
+      </SessionProvider>,
+      {
+        fetch,
+        route: ROUTE,
+        session: { ...SYNTHETIC_SESSION, scopes: [{ businessUnitId: 1, plantId: 7 }] },
+      },
+    );
+    const user = userEvent.setup();
 
-    await screen.findByText(t.reasons.warehouseRequired);
+    await screen.findByText(t.empty.notQueriedTitle);
+    expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(0);
 
-    expect(screen.getByRole('button', { name: messages.common.search })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: messages.common.search }));
+
+    await waitFor(() => {
+      expect(lastQuery(requests, BALANCES_PATH)?.get('plantId')).toBe('7');
+    });
+    expect(lastQuery(requests, BALANCES_PATH)?.has('warehouseId')).toBe(false);
+    expect(currentLocation()).toBe(`${ROUTE}?wh=all`);
+  });
+
+  it('공장을 모르면 창고 전체 조회를 보내지 않는다', async () => {
+    const { requests, user } = renderScreen([balanceRoute(), ...lookupRoutes()]);
+
+    await screen.findByText(t.empty.notQueriedTitle);
+    await user.click(screen.getByRole('button', { name: messages.common.search }));
+
+    expect(currentLocation()).toBe(`${ROUTE}?wh=all`);
+    expect(requestsTo(requests, BALANCES_PATH)).toHaveLength(0);
   });
 
   it('위치·LOT 참조를 부르지 않는다', async () => {
@@ -1778,7 +1831,7 @@ describe('StockStatusScreen — 고른 LOT의 수명', () => {
     expect(currentLocation()).toContain('sel=9401');
   });
 
-  it('창고가 없으면 sel이 걸려 있어도 상세를 부르지 않는다', async () => {
+  it('조회 조건이 없으면 sel이 걸려 있어도 상세를 부르지 않는다', async () => {
     const { requests } = renderScreen(
       [balanceRoute(), lotDetailRoute(heldLotDetail(TODAY)), ...lookupRoutes()],
       '?view=lot&item=9301&sel=9401',

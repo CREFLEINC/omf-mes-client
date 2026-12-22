@@ -1,6 +1,6 @@
 import { Button, Checkbox, Icon, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import {
   FilterMoreButton,
@@ -11,8 +11,8 @@ import {
 
 import {
   EMPTY_FILTERS,
-  hasScopeCondition,
   toFilterChips,
+  toSearchedFilters,
   type BalanceFilters,
   type FilterChipNames,
 } from './filters';
@@ -65,7 +65,6 @@ export const BalanceFilterBar = ({
   trailingAction,
   refreshSlot,
 }: BalanceFilterBarProps) => {
-  const reasonId = useId();
   const more = useFilterMore();
 
   const [filters, setFilters] = useState<BalanceFilters>(appliedFilters);
@@ -81,6 +80,7 @@ export const BalanceFilterBar = ({
     includeZero: appliedIncludeZero,
     pendingOnly: appliedPendingOnly,
     inboundLotNo: appliedInboundLotNo,
+    plantWide: appliedPlantWide,
   } = appliedFilters;
 
   useEffect(() => {
@@ -95,6 +95,7 @@ export const BalanceFilterBar = ({
       includeZero: appliedIncludeZero,
       pendingOnly: appliedPendingOnly,
       inboundLotNo: appliedInboundLotNo,
+      plantWide: appliedPlantWide,
     });
   }, [
     appliedWarehouse,
@@ -107,23 +108,18 @@ export const BalanceFilterBar = ({
     appliedIncludeZero,
     appliedPendingOnly,
     appliedInboundLotNo,
+    appliedPlantWide,
   ]);
 
-  const searchReason = hasScopeCondition(filters) ? null : t.reasons.warehouseRequired;
-
   const search = (): void => {
-    if (searchReason !== null) return;
-
-    onSearch(filters);
+    onSearch(toSearchedFilters(filters));
   };
 
   const searchInboundLotNo = (value: string): void => {
     const next = { ...filters, inboundLotNo: value };
 
     setFilters(next);
-    if (!hasScopeCondition(next)) return;
-
-    onSearch(next);
+    onSearch(toSearchedFilters(next));
   };
 
   const reset = (): void => {
@@ -163,17 +159,9 @@ export const BalanceFilterBar = ({
       <div className="filter-bar">
         <SelectField
           fixedWidth
-          required
           label={t.filterLabels.warehouse}
           options={withAll(warehouseOptions)}
           value={filters.warehouse}
-          labelHint={
-            searchReason === null ? undefined : (
-              <span id={reasonId} className="visually-hidden">
-                {searchReason}
-              </span>
-            )
-          }
           onChange={(value) => {
             setFilters((prev) => ({
               ...prev,
@@ -212,13 +200,7 @@ export const BalanceFilterBar = ({
 
         <div className="field-cell field-cell-unlabeled filter-actions-end">
           <div className="filter-actions">
-            <Button
-              disabled={searchReason !== null}
-              aria-describedby={searchReason === null ? undefined : reasonId}
-              onClick={search}
-            >
-              {messages.common.search}
-            </Button>
+            <Button onClick={search}>{messages.common.search}</Button>
             {isChanged && (
               <Button variant="outlined" onClick={reset}>
                 {messages.common.reset}
