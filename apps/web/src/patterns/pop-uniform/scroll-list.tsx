@@ -147,6 +147,7 @@ export const PuScrollList = ({
   label,
   children,
   revealKey = null,
+  revealAt = 'nearest',
   total,
   onNearEnd,
   aside,
@@ -157,6 +158,7 @@ export const PuScrollList = ({
   label: string;
   children: ReactNode;
   revealKey?: string | number | null;
+  revealAt?: 'nearest' | 'start';
   total?: number;
   onNearEnd?: () => void;
   aside?: ReactNode;
@@ -213,7 +215,7 @@ export const PuScrollList = ({
     if (span === undefined) return;
     seen.current = token;
     const room = roomOf(box);
-    if (span.top < 0) box.scrollTop += span.top;
+    if (span.top < 0 || revealAt === 'start') box.scrollTop += span.top;
     else if (span.bottom > room) box.scrollTop += Math.min(span.bottom - room, span.top);
     measure();
   });
