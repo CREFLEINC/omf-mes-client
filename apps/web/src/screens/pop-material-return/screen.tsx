@@ -531,6 +531,7 @@ const LineTable = ({
 
   return (
     <PuScrollList
+      className="table"
       label={t.table.label}
       revealKey={selected === null ? null : (lines[selected]?.lotId ?? null)}
     >

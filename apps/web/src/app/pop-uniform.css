@@ -1317,7 +1317,8 @@ textarea.pu-input {
   scrollbar-width: none;
 }
 
-.pu-scroll-box > .pu-table > thead th {
+.pu-scroll-box > .pu-table > thead th,
+.pu-scroll-box > [role='group'] > .pu-table > thead th {
   position: sticky;
   top: 0;
   z-index: 1;

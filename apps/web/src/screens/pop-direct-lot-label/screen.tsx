@@ -346,6 +346,7 @@ export const PopDirectLotLabelScreen = () => {
     </PuEmpty>
   ) : current.isPending && plantId !== null ? null : rows.length > 0 ? (
     <PuScrollList
+      className="table"
       key={`${tab}|${order}|${query}|${JSON.stringify(filter)}`}
       label={t.table.label}
       revealKey={revealId}

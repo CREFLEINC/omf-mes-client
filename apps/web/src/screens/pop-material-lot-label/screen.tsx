@@ -923,6 +923,7 @@ export const PopMaterialLotLabelScreen = () => {
         <PuEmpty icon="search" title={tc.emptyItems} />
       ) : (
         <PuScrollList
+          className="table"
           key={`${String(pickedSupplier.supplierId)}|${findQ}`}
           label={tc.items}
           revealKey={picked?.ref.itemId ?? null}
@@ -1045,6 +1046,7 @@ export const PopMaterialLotLabelScreen = () => {
             <PuEmpty icon="box" title={tpo.emptyLines} />
           ) : (
             <PuScrollList
+              className="table"
               key={pickedPo.purchaseOrderId}
               label={tpo.linesTitle(pickedPo.purchaseOrderNo)}
               revealKey={picked === null ? null : openedLineId}
@@ -1245,7 +1247,7 @@ export const PopMaterialLotLabelScreen = () => {
         meta={<b>{t.work.resultSummary(summary.printed, summary.unfinished.length)}</b>}
       >
         {hasStatusNote ? statusNote : null}
-        <PuScrollList label={t.table.columns.result}>
+        <PuScrollList className="table" label={t.table.columns.result}>
           <LabelTable
             tab="UNPRINTED"
             lots={snapshot.lots}
@@ -1352,6 +1354,7 @@ export const PopMaterialLotLabelScreen = () => {
           renderEmpty()
         ) : (
           <PuScrollList
+            className="table"
             key={`${pickedKey ?? ''}|${String(scopedLine?.purchaseOrderLineId ?? '')}|${tab}|${String(isShowingResults)}`}
             label={tp.tabs[tab]}
             total={isShowingResults ? tableShown.length : Math.max(lotTotal, tableShown.length)}

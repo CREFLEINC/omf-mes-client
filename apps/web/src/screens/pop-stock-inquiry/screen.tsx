@@ -350,6 +350,7 @@ export const PopStockInquiryScreen = () => {
 
     return (
       <PuScrollList
+        className="table"
         key={`item-${String(warehouseId)}`}
         label={t.itemTable.label}
         revealKey={openItemId}
@@ -431,6 +432,7 @@ export const PopStockInquiryScreen = () => {
 
     return (
       <PuScrollList
+        className="table"
         key={`location-${String(warehouseId)}`}
         label={t.locationTable.label}
         revealKey={openLocationId}
@@ -567,6 +569,7 @@ export const PopStockInquiryScreen = () => {
 
     return (
       <PuScrollList
+        className="table"
         key={detailKey}
         label={t.detail.label}
         revealKey={highlightLotId}

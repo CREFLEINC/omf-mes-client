@@ -286,6 +286,7 @@ export const PopLabelHistoryScreen = () => {
               <PuEmpty icon="print" title={q === '' ? t.empty.title : t.empty.searchTitle} />
             ) : (
               <PuScrollList
+                className="table"
                 key={JSON.stringify({ ...filter, failedOnly })}
                 label={t.table.label}
                 total={total}
