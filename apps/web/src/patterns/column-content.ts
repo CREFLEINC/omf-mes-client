@@ -155,7 +155,11 @@ export const useContentWidths = <T>(
     needs.current = null;
   });
 
-  return useCallback((element: HTMLDivElement, width: number): boolean => {
+  const observer = useRef<MutationObserver | null>(null);
+  const frame = useRef(0);
+  const watched = useRef<HTMLElement | null>(null);
+
+  const apply = useCallback((element: HTMLDivElement, width: number): boolean => {
     if (width === 0) return false;
     const { columns: current, overrides: saved, reserve: kept } = input.current;
     needs.current ??= measureNeeds(element, current, saved);
@@ -169,4 +173,34 @@ export const useContentWidths = <T>(
     applied.current = [...vars.keys()];
     return vars.size > 0;
   }, []);
+
+  useLayoutEffect(
+    () => () => {
+      observer.current?.disconnect();
+      watched.current = null;
+      cancelAnimationFrame(frame.current);
+      frame.current = 0;
+    },
+    [],
+  );
+
+  return useCallback(
+    (element: HTMLDivElement, width: number): boolean => {
+      if (watched.current !== element) {
+        observer.current?.disconnect();
+        watched.current = element;
+        observer.current = new MutationObserver(() => {
+          if (frame.current !== 0) return;
+          frame.current = requestAnimationFrame(() => {
+            frame.current = 0;
+            needs.current = null;
+            apply(element, element.clientWidth);
+          });
+        });
+        observer.current.observe(element, { childList: true, characterData: true, subtree: true });
+      }
+      return apply(element, width);
+    },
+    [apply],
+  );
 };

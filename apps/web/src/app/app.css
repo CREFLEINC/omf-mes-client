@@ -22858,17 +22858,12 @@ dialog.reference-picker-wide {
   max-width: 8rem;
 }
 
-.erp-wo-table .erp-wo-item-code,
-.erp-wo-table .erp-wo-item-name {
+.erp-wo-table .erp-wo-item-code {
   display: block;
 }
 
 .erp-wo-table .erp-wo-item-code {
   max-width: 9rem;
-}
-
-.erp-wo-table .erp-wo-item-name {
-  max-width: clamp(9rem, 100vw - 78rem, 22rem);
 }
 
 .erp-wo-table th,

@@ -122,11 +122,6 @@ export const WorkOrderTable = ({
       render: (row) => splitCodeName(itemLabel(row.itemIdText), t.blank).code,
     },
     {
-      key: 'itemName',
-      header: t.columns.itemName,
-      render: (row) => <FitLine text={splitCodeName(itemLabel(row.itemIdText), t.blank).name} />,
-    },
-    {
       key: 'itemSpec',
       header: t.columns.itemSpec,
       render: (row) => (

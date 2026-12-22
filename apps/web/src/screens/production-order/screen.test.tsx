@@ -290,15 +290,13 @@ describe('작업지시 목록 작업함', () => {
     expect(headers.slice(headers.indexOf(t.list.columns.itemCode))).toEqual(
       expect.arrayContaining([
         t.list.columns.itemCode,
-        t.list.columns.itemName,
+        messages.common.itemSpec,
         t.list.columns.itemType,
         t.list.columns.uom,
         '생산 오더 수량',
       ]),
     );
-    expect(headers.indexOf(t.list.columns.itemCode)).toBe(
-      headers.indexOf(t.list.columns.itemName) - 1,
-    );
+    expect(headers).not.toContain(t.list.columns.itemName);
     expect(headers.indexOf(t.list.columns.uom)).toBe(headers.indexOf(t.list.columns.itemType) + 1);
     expect(headers).not.toContain('필요한 조치');
     expect(within(row).getByText('EA', { exact: true })).toBeVisible();

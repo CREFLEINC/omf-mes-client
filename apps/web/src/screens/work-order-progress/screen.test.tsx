@@ -120,7 +120,7 @@ describe('WorkOrderProgressScreen', () => {
         await screen.findByText(/SYN-WO-0007/);
         const headers = screen.getAllByRole('columnheader').map(headerText);
 
-        expect(headers).toContain(t.list.columns.itemName);
+        expect(headers).not.toContain(t.list.columns.itemName);
         expect(headers).toContain(t.list.columns.itemSpec);
         for (const name of [
           t.list.columns.process,

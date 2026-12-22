@@ -5,6 +5,21 @@
   overflow: auto;
 }
 
+.list-table::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.list-table::-webkit-scrollbar-track,
+.list-table::-webkit-scrollbar-corner {
+  background: var(--surface-container);
+}
+
+.list-table::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-full);
+  background: var(--outline);
+}
+
 .list-table > div {
   overflow: visible;
 }
