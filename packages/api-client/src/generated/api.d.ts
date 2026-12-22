@@ -40836,6 +40836,7 @@ export interface paths {
       parameters: {
         query: {
           goodQty: number;
+          defectQty?: number;
           productionResultId?: number;
         };
         header?: never;
@@ -75015,6 +75016,19 @@ export interface components {
       overQty: number;
       /** @enum {string} */
       completionJudgmentCode: 'UNDER' | 'NORMAL' | 'OVER';
+      /** @description 반제품 셈(결함 9) — 반제품 대조 대상이 아니거나 반제품 투입을 W/O 단위로 바꿀 수 없으면 null(POP 은 막지 않고 최종 마감이 막는다) */
+      wipReconcile: components['schemas']['WorkOrderResultCheckWip'] | null;
+    };
+    /** @description 저장하면 반제품 투입보다 실적이 많아지나(결함 9 · 사용자 결정 2026-12-22) — 최종 마감 미리보기 wipReconcile 과 같은 셈. 수량은 W/O 단위다. */
+    WorkOrderResultCheckWip: {
+      /** @description 이 W/O 에 투입한 앞 공정 반제품 합(살아 있는 투입) */
+      wipInputQty: number;
+      /** @description 지금 실적 합(양품 + 불량·보류·폐기·재작업 · 정정본만) */
+      producedQty: number;
+      /** @description 저장하면 될 실적 합 = producedQty + 질의 goodQty + defectQty(정정이면 고칠 실적의 지금 양품·불량을 뺀다) */
+      projectedProducedQty: number;
+      /** @description 모자라는 반제품 = max(projectedProducedQty − wipInputQty, 0). 0 보다 크면 POP 은 저장하지 않는다 */
+      shortageQty: number;
     };
     WorkOrderProgress: {
       /**

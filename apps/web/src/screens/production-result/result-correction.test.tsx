@@ -592,15 +592,32 @@ const CANCEL = (id: number) => `/production/production-results/${String(id)}:can
 
 const resultCheckRoute = (
   seen: URL[],
-  body: { orderQty: number; goodQty: number; projectedGoodQty: number; overQty: number },
+  body: {
+    orderQty: number;
+    goodQty: number;
+    projectedGoodQty: number;
+    overQty: number;
+    wipReconcile?: {
+      wipInputQty: number;
+      producedQty: number;
+      projectedProducedQty: number;
+      shortageQty: number;
+    } | null;
+  },
 ): StubRoute => ({
   match: (request) =>
     pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}/result-check`,
   respond: (request) => {
     seen.push(new URL(request.url));
-    return jsonResponse({ ...body, completionJudgmentCode: body.overQty > 0 ? 'OVER' : 'NORMAL' });
+    return jsonResponse({
+      wipReconcile: null,
+      ...body,
+      completionJudgmentCode: body.overQty > 0 ? 'OVER' : 'NORMAL',
+    });
   },
 });
+
+const wipShortageText = messages.productionResult.flow.wipShortageCheck;
 
 const cancelRoute = (
   writes: Written[],
@@ -685,6 +702,82 @@ describe('ResultCorrectionAction — 정정 저장 전 초과 확인', () => {
 
     await waitFor(() => expect(corrections(writes)).toHaveLength(1));
     expect(seen).toHaveLength(0);
+  });
+});
+
+describe('ResultCorrectionAction — 정정 저장 전 반제품 확인', () => {
+  it('불량만 늘려도 확인을 부르고, 반제품이 모자라면 막는 창을 띄우고 정정하지 않는다', async () => {
+    const writes: Written[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderAction([
+      resultCheckRoute(seen, {
+        orderQty: 12,
+        goodQty: 16,
+        projectedGoodQty: 16,
+        overQty: 4,
+        wipReconcile: {
+          wipInputQty: 17,
+          producedQty: 17,
+          projectedProducedQty: 18,
+          shortageQty: 1,
+        },
+      }),
+      ...routes(writes),
+    ]);
+
+    const dialog = await openEdit(user);
+    const first = within(dialog).getByRole('listitem', { name: t.defects.row(1) });
+    const firstQty = within(first).getByRole('textbox', { name: t.defects.qty });
+    await user.clear(firstQty);
+    await user.type(firstQty, '2');
+    await chooseReason(user, dialog, '양품·불량 재판정');
+    await user.click(submitOf(dialog));
+
+    const notice = await screen.findByRole('dialog', { name: wipShortageText.title });
+    expect(notice).toHaveTextContent(wipShortageText.lead('17 EA', '18 EA', '1 EA'));
+    expect(seen[0]?.searchParams.get('defectQty')).toBe('2');
+    expect(seen[0]?.searchParams.get('productionResultId')).toBe('5003');
+    expect(screen.queryByRole('dialog', { name: overCheck.title })).toBeNull();
+
+    await user.click(within(notice).getByRole('button', { name: wipShortageText.ok }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: wipShortageText.title })).toBeNull();
+    });
+    expect(corrections(writes)).toHaveLength(0);
+  });
+
+  it('불량만 늘린 정정은 반제품이 넉넉하면 초과를 묻지 않고 정정한다', async () => {
+    const writes: Written[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderAction([
+      resultCheckRoute(seen, {
+        orderQty: 12,
+        goodQty: 16,
+        projectedGoodQty: 16,
+        overQty: 4,
+        wipReconcile: {
+          wipInputQty: 30,
+          producedQty: 17,
+          projectedProducedQty: 18,
+          shortageQty: 0,
+        },
+      }),
+      ...routes(writes),
+    ]);
+
+    const dialog = await openEdit(user);
+    const first = within(dialog).getByRole('listitem', { name: t.defects.row(1) });
+    const firstQty = within(first).getByRole('textbox', { name: t.defects.qty });
+    await user.clear(firstQty);
+    await user.type(firstQty, '2');
+    await chooseReason(user, dialog, '양품·불량 재판정');
+    await user.click(submitOf(dialog));
+
+    await waitFor(() => expect(corrections(writes)).toHaveLength(1));
+    expect(seen).toHaveLength(1);
+    expect(screen.queryByRole('dialog', { name: overCheck.title })).toBeNull();
   });
 });
 

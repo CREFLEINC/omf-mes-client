@@ -148,6 +148,9 @@ export const toDefectInputs = (rows: readonly DefectRowDraft[]): ProductionResul
       : [{ defectCodeId: row.defectCodeId, qty }];
   });
 
+export const sumDefectQty = (defects: readonly { qty: number }[]): number =>
+  Number(defects.reduce((total, defect) => total + defect.qty, 0).toFixed(6));
+
 export const sumDefectsByCode = (
   results: readonly { defects?: readonly { defectCodeId: number; qty: number }[] }[],
 ): Map<number, number> => {

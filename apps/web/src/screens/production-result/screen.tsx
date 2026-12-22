@@ -67,6 +67,7 @@ import {
   defectLabelOf,
   defectNameParts,
   groupDefectCodes,
+  sumDefectQty,
   sumDefectsByCode,
   presetDefectCodes,
   toDefectInputs,
@@ -76,7 +77,15 @@ import {
 } from './defect-draft';
 import { useResultEntry } from './entry-context';
 import { UnderReasonDialog } from './under-reason-dialog';
-import { isOverOrder, OverOrderConfirm, useResultOverCheck, type ResultCheck } from './over-check';
+import {
+  isOverOrder,
+  OverOrderConfirm,
+  useResultOverCheck,
+  WipShortageNotice,
+  wipShortageOf,
+  type ResultCheck,
+  type WipShortage,
+} from './over-check';
 import { ResultCorrectionAction } from './result-correction';
 import { RESULT_CORRECTION_REISSUE_REASON, type ProductionResult } from './result-correction-model';
 import { useHasResultRows, useWorkOrderResults } from './result-correction-queries';
@@ -325,6 +334,7 @@ const ProductionWorkScreen = () => {
   const [isUnderReasonOpen, setUnderReasonOpen] = useState(false);
   const [isDefectConfirmOpen, setIsDefectConfirmOpen] = useState(false);
   const [overOrder, setOverOrder] = useState<ResultCheck | null>(null);
+  const [wipShortage, setWipShortage] = useState<WipShortage | null>(null);
   const [isCheckingOver, setIsCheckingOver] = useState(false);
   const checkOverOrder = useResultOverCheck();
   const navigate = useNavigate();
@@ -1037,9 +1047,15 @@ const ProductionWorkScreen = () => {
     }
 
     setIsCheckingOver(true);
-    void checkOverOrder({ workOrderId: entry.workOrderId, goodQty: parsedQty }).then((check) => {
+    void checkOverOrder({
+      workOrderId: entry.workOrderId,
+      goodQty: parsedQty,
+      defectQty: sumDefectQty(defectInputs),
+    }).then((check) => {
       setIsCheckingOver(false);
-      if (isOverOrder(check)) setOverOrder(check);
+      const shortage = wipShortageOf(check);
+      if (shortage !== null) setWipShortage(shortage);
+      else if (isOverOrder(check)) setOverOrder(check);
       else queueOutputRef.current();
     });
   };
@@ -2621,6 +2637,14 @@ const ProductionWorkScreen = () => {
         onPick={completeUnder}
         onCancel={cancelUnder}
       />
+
+      {wipShortage !== null && (
+        <WipShortageNotice
+          shortage={wipShortage}
+          uomLabel={uomLabel}
+          onClose={() => setWipShortage(null)}
+        />
+      )}
 
       {overOrder !== null && (
         <OverOrderConfirm
