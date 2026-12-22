@@ -434,7 +434,9 @@ const mount = (options: Options = {}): Mounted => {
         });
         options.lines = [
           ...all.map((each) =>
-            each.pickingLineId === lineId ? { ...each, plannedQty: picked, pickedQty: picked } : each,
+            each.pickingLineId === lineId
+              ? { ...each, plannedQty: picked, pickedQty: picked }
+              : each,
           ),
           split,
         ];
