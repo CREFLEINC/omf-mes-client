@@ -118,6 +118,10 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   bag: {
     duplicate: (lotNo: string): string => `Túi này đã được quét: ${lotNo}`,
     heldBack: 'Chưa lưu được túi trước nên chưa chuyển sang túi mới. Vui lòng kiểm tra số lượng.',
+    total: (picked: string, requested: string): string =>
+      `Tổng đã lấy ${picked} / Yêu cầu ${requested}`,
+    listTitle: 'Túi đã quét',
+    unsaved: 'Có túi chưa lưu. Nhấn Ghi lấy hàng, hoặc quay lại thêm một lần nữa để bỏ.',
   },
   pick: 'Ghi lấy hàng',
   reviewChanged: 'Danh sách xuất kho đã thay đổi',

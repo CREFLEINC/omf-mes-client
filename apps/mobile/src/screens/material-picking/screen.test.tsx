@@ -2527,6 +2527,63 @@ describe('봉지 연속 스캔(#2594)', () => {
       expect(sent.picks).toHaveLength(2);
     });
 
+    it('총 피킹 수량은 저장된 양과 지금 칸의 양을 더해 보인다', async () => {
+      const user = userEvent.setup();
+      mountBags();
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await scanCode(user, 'LOT-C');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      expect(await screen.findByText(/^총 피킹 200 .+ \/ 요청 300 /)).toBeTruthy();
+    });
+
+    it('이번에 찍은 봉지 목록을 LOT 번호와 수량으로 보인다', async () => {
+      const user = userEvent.setup();
+      mountBags();
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await scanCode(user, 'LOT-C');
+      const list = await screen.findByRole('list', { name: t.bag.listTitle });
+      expect(within(list).getByText('LOT-B')).toBeTruthy();
+      expect(within(list).getByText(/^100 /)).toBeTruthy();
+    });
+
+    it('저장 안 된 봉지를 두고 뒤로 가면 한 번 알리고, 다시 뒤로 가면 버린다', async () => {
+      const user = userEvent.setup();
+      const sent = mountBags();
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      act(() => {
+        runBackStep();
+      });
+      expect(await screen.findByText(t.bag.unsaved)).toBeTruthy();
+      expect(screen.getByLabelText(/출고 수량/)).toBeTruthy();
+      act(() => {
+        runBackStep();
+      });
+      await waitFor(() => expect(screen.queryByLabelText(/출고 수량/)).toBeNull());
+      expect(sent.picks).toHaveLength(0);
+    });
+
+    it('다른 줄을 눌러도 저장 안 된 봉지를 먼저 알린다', async () => {
+      const user = userEvent.setup();
+      mountBags({
+        lines: [line({ plannedQty: 300, lotNo: 'LOT-A' }), { ...secondLine(), itemId: 32 }],
+      });
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await user.click(screen.getByRole('button', { name: /ABC-124/ }));
+      expect(await screen.findByText(t.bag.unsaved)).toBeTruthy();
+      expect(qtyField().value).toBe('100');
+      await user.click(screen.getByRole('button', { name: /ABC-124/ }));
+      const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
+      await waitFor(() => expect(within(card).getByText('ABC-124')).toBeTruthy());
+    });
+
     it('앞 봉지가 전송 대기로 가면 새 봉지는 적용되지만 피킹 기록은 막힌다', async () => {
       const user = userEvent.setup();
       mountBags({ pick: 'offline' });

@@ -544,3 +544,23 @@
   color: var(--on-surface-variant);
   font: var(--type-label-sm);
 }
+
+/* 봉지 연속 스캔(#2594) — 품목 총 피킹과 이번에 찍은 봉지 */
+.pick-card__bag-total {
+  margin: 0;
+  font-weight: 600;
+}
+
+.pick-card__bags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.pick-card__bags li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}

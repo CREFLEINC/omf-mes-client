@@ -121,6 +121,10 @@ export const materialPicking = {
   bag: {
     duplicate: (lotNo: string): string => `이미 찍은 봉지입니다: ${lotNo}`,
     heldBack: '앞 봉지를 저장하지 못해 새 봉지로 넘어가지 않았습니다. 수량을 확인해 주세요.',
+    total: (picked: string, requested: string): string => `총 피킹 ${picked} / 요청 ${requested}`,
+    listTitle: '찍은 봉지',
+    unsaved:
+      '저장하지 않은 봉지가 있습니다. 피킹 기록을 누르거나, 버리려면 한 번 더 뒤로 가세요.',
   },
   pick: '피킹 기록',
   reviewChanged: '출고 대상이 변경되었습니다',

@@ -54,6 +54,7 @@ import {
   isOpenOrder,
   autoFillOf,
   isBagAlreadyPicked,
+  itemPickedTotalOf,
   type SessionBag,
   isOutOfSequence,
   isOfOrder,
@@ -271,6 +272,34 @@ export const MaterialPickingScreen = () => {
           remaining: remainingQtyOf(line, queued),
           stock: stockNow,
         });
+  /** 칸에 아직 저장하지 않은 봉지 값이 있다 — 다음 스캔이 먼저 저장하고, 나가려 하면 한 번 알린다(#2594). */
+  const pendingBag = line !== null && lotMatched && foundLot !== null && qty.trim() !== '';
+  const discardArmed = useRef(false);
+  /** 저장 안 된 봉지를 두고 나가려는 첫 시도면 알리고 참을 돌려준다 — 두 번째 시도는 버리고 나간다. */
+  const holdUnsavedBag = (): boolean => {
+    if (pendingBag && !discardArmed.current) {
+      discardArmed.current = true;
+      setBagNotice(t.bag.unsaved);
+      playErrorTone();
+      return true;
+    }
+    discardArmed.current = false;
+    setBagNotice(null);
+    return false;
+  };
+  const bagItemTotal =
+    line === null
+      ? 0
+      : itemPickedTotalOf(lines, line.itemId, queued) +
+        (pendingBag && entry !== null && entry.problem === null ? entry.baseQty : 0);
+  const bagItemRequested =
+    line === null
+      ? 0
+      : lines
+          .filter((each) => each.itemId === line.itemId)
+          .reduce((sum, each) => sum + each.plannedQty, 0);
+  const itemBags = line === null ? [] : sessionBags.filter((bag) => bag.itemId === line.itemId);
+
   // 이번에 저장한 봉지를 다시 찍었고 그 봉지에 남은 재고가 없다 — 더할 것이 없음을 알린다(#2594).
   const sessionDuplicate =
     foundLot !== null &&
@@ -303,6 +332,9 @@ export const MaterialPickingScreen = () => {
   }, [orderId, queryClient, queuedCount]);
 
   const [scanSeq, setScanSeq] = useState(0);
+  useEffect(() => {
+    discardArmed.current = false;
+  }, [scanSeq, lineId]);
 
   const scanField = useScanField({
     onScan: (value) => {
@@ -317,7 +349,6 @@ export const MaterialPickingScreen = () => {
   const takeScan = async (code: string) => {
     if (busy || inFlight.current) return;
     setBagNotice(null);
-    const pendingBag = line !== null && lotMatched && foundLot !== null && qty.trim() !== '';
     if (pendingBag && foundLot.lotNo === code) {
       setBagNotice(t.bag.duplicate(code));
       playErrorTone();
@@ -464,6 +495,7 @@ export const MaterialPickingScreen = () => {
   }, [scanSeq, lineId]);
 
   useBackStep(orderId !== null && lineId !== null, () => {
+    if (holdUnsavedBag()) return;
     setLineId(null);
     setScanned(null);
     setQty('');
@@ -480,6 +512,7 @@ export const MaterialPickingScreen = () => {
   };
 
   const chooseLine = (next: PickingLine) => {
+    if (next.pickingLineId !== lineId && holdUnsavedBag()) return;
     setPickOutcome(null);
     setPickedLabel(null);
     setPickLog(null);
@@ -1097,6 +1130,24 @@ export const MaterialPickingScreen = () => {
                 <span>{t.card.requested(t.pack.qty(formatPackQty(line.plannedQty), baseUom))}</span>
               )}
             </p>
+            {itemBags.length === 0 && !pendingBag ? null : (
+              <p className="pick-card__bag-total">
+                {t.bag.total(
+                  qtyText(bagItemTotal, baseUom, packageUnit),
+                  qtyText(bagItemRequested, baseUom, packageUnit),
+                )}
+              </p>
+            )}
+            {itemBags.length === 0 ? null : (
+              <ul className="pick-card__bags" aria-label={t.bag.listTitle}>
+                {itemBags.map((bag) => (
+                  <li key={bag.lotNo}>
+                    <span>{bag.lotNo}</span>
+                    <span>{bag.qtyText}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
             {!unitPickable || packageUnit === null ? null : (
               <button
                 type="button"
