@@ -532,7 +532,9 @@ export const ProductPickingScreen = () => {
 
       {allPicked(lines) ? (
         <AlertBanner variant="success" title={t.done.title}>
-          {lines.some((line) => line.shippingInspectionRequired)
+          {lines.some((line) =>
+            activeLots(line).some((lot) => lot.oqcLotStatus === 'NOT_INSPECTED'),
+          )
             ? t.done.nextWithOqc
             : t.done.nextShip}
         </AlertBanner>

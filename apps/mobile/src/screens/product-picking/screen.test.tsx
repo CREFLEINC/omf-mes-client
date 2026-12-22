@@ -1417,6 +1417,30 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     expect(screen.getByText(/사업부 X의 POP 출하 완료 화면에서 진행해 주세요/)).toBeTruthy();
   });
 
+  it('피킹한 LOT 중 OQC 전인 것이 있을 때만 완료 안내가 OQC 검사를 먼저 하라고 한다', async () => {
+    const user = userEvent.setup();
+    const lots = [pickedLot({ oqcLotStatus: 'NOT_INSPECTED' })];
+    mount([], {
+      requests: [
+        scopedRequest({
+          lines: [
+            line({
+              warehouse: WH_A,
+              inTerminalScope: true,
+              outOfScopeReason: null,
+              allocatedQty: 40,
+              pickedQty: 40,
+              lots,
+            }),
+          ],
+        }),
+      ],
+    });
+    await openRequest(user);
+
+    expect(screen.getByText(messages.productPicking.done.nextWithOqc)).toBeTruthy();
+  });
+
   it('모든 줄이 이 기기 몫이고 목표를 다 채우면 「피킹 완료」와 다음 할 일을 보이고, 끝 단추로 목록에 돌아간다', async () => {
     const user = userEvent.setup();
     const done = scopedRequest({
@@ -1435,7 +1459,7 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
     await openRequest(user);
 
     expect(screen.getByText(messages.productPicking.done.title)).toBeTruthy();
-    expect(screen.getByText(messages.productPicking.done.nextWithOqc)).toBeTruthy();
+    expect(screen.getByText(messages.productPicking.done.nextShip)).toBeTruthy();
     expect(screen.queryByText('이 기기 피킹 완료')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: messages.productPicking.done.finish }));
