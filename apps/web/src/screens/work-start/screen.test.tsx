@@ -1274,6 +1274,49 @@ describe('P-02-01 작업 시작 — 누르면 반드시 무언가 말한다(#114
     );
   });
 
+  it.each([
+    ['실적 화면 권한이 없는', ['P-02-01', 'P-02-03'], '/pop/material-input'],
+    ['투입 화면 권한이 없는', ['P-02-01', 'P-02-04'], '/pop/production-result'],
+    ['두 화면 권한이 모두 있는', ['P-02-01', 'P-02-03', 'P-02-04'], '/pop/production-result'],
+  ])(
+    '두 기능이 모두 켜져도 %s 단말은 권한이 있는 화면으로 이어간다',
+    async (_, screenCodes, path) => {
+      const rendered = renderScreen({
+        openSessions: [OPEN_SESSION],
+        processes: [{ ...OPEN_PROCESS, canInputMaterial: true, canInputResult: true }],
+        screenCodes,
+      });
+
+      await selectWorkOrder(rendered);
+      await rendered.user.click(
+        await screen.findByRole('button', { name: t.actions.continueToSession }),
+      );
+
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        `${path}?workOrderId=${String(WORK_ORDER.workOrderId)}`,
+      );
+    },
+  );
+
+  it('실적 화면 권한이 없는 단말은 작업을 시작해도 자재 투입 화면으로 간다', async () => {
+    const rendered = renderScreen({
+      processes: [{ ...OPEN_PROCESS, canInputMaterial: true, canInputResult: true }],
+      screenCodes: ['P-02-01', 'P-02-03'],
+    });
+
+    await selectWorkOrder(rendered);
+    await waitFor(() => {
+      expect(startButton()).toBeEnabled();
+    });
+    await rendered.user.click(startButton());
+
+    await waitFor(() => {
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        `/pop/material-input?workOrderId=${String(WORK_ORDER.workOrderId)}`,
+      );
+    });
+  });
+
   it('실적 입력이 꺼지고 자재 투입이 켜진 단말은 작업을 시작하면 자재 투입 화면으로 간다', async () => {
     const rendered = renderScreen({
       processes: [{ ...OPEN_PROCESS, canInputMaterial: true, canInputResult: false }],

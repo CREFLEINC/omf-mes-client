@@ -140,6 +140,7 @@ export interface StubOptions {
   crewWriteGate?: Promise<unknown>;
   shifts?: Record<string, unknown>[];
   cancelStartLockedMessage?: string;
+  screenCodes?: string[];
 }
 
 export interface Recorded {
@@ -187,6 +188,12 @@ const stub = (options: StubOptions = {}): { recorded: Recorded; fetch: StubFetch
       }
 
       return jsonResponse({ items: options.processes ?? [OPEN_PROCESS] });
+    }
+
+    if (url.pathname === `/mdm/terminals/${String(TERMINAL_ID)}/accessible-screens`) {
+      return jsonResponse({
+        screenCodes: options.screenCodes ?? ['P-02-01', 'P-02-03', 'P-02-04'],
+      });
     }
 
     if (url.pathname === '/mdm/equipments') {
