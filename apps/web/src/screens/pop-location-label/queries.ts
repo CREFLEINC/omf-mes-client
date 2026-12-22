@@ -4,6 +4,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { terminalPrinters } from '../../patterns/pop-terminal-printers';
 import { runRequest } from '../../patterns/request';
+import { searchLocations } from './location-search';
 import {
   DOCUMENT_TYPE_CODE,
   LOCATION_PAGE_SIZE,
@@ -63,6 +64,7 @@ export interface LocationPage {
 export const useLocations = (
   warehouseId: number | null,
   usage: LocationUsage,
+  search: string,
   page: number,
 ): UseQueryResult<LocationPage> => {
   const { client } = useApiClient();
@@ -97,10 +99,14 @@ export const useLocations = (
           (usage !== 'inactive' || !location.isActive),
       );
     },
-    select: (data) => ({
-      items: data.slice((page - 1) * LOCATION_PAGE_SIZE, page * LOCATION_PAGE_SIZE),
-      total: data.length,
-    }),
+    select: (data) => {
+      const found = searchLocations(data, search);
+
+      return {
+        items: found.slice((page - 1) * LOCATION_PAGE_SIZE, page * LOCATION_PAGE_SIZE),
+        total: found.length,
+      };
+    },
   });
 };
 

@@ -20,6 +20,8 @@ export const popLocationLabel = {
     },
     emptyActive: 'Kho này không có vị trí đang sử dụng.',
     emptyInactive: 'Kho này không có vị trí ngừng sử dụng.',
+    search: 'Tên hoặc mã vị trí',
+    emptySearch: 'Không có kết quả tìm kiếm.',
     loadFailed: 'Không tải được danh sách vị trí. Hãy kiểm tra kết nối rồi thử lại.',
     retry: 'Thử lại',
     columnSelect: 'Chọn',

@@ -230,6 +230,14 @@ const chooseLocation = async (user: ReturnType<typeof userEvent.setup>, location
   await user.click(await screen.findByRole('checkbox', { name: t.location.choose(locationCode) }));
 };
 
+const searchFor = async (user: ReturnType<typeof userEvent.setup>, query: string) => {
+  await user.click(await screen.findByRole('searchbox', { name: t.location.search }));
+  const dialog = await screen.findByRole('dialog');
+  const input = within(dialog).getByRole('textbox', { name: t.location.search });
+  await user.clear(input);
+  await user.type(input, `${query}{Enter}`);
+};
+
 const clickIssue = async (user: ReturnType<typeof userEvent.setup>) => {
   const button = await screen.findByRole('button', { name: /^라벨 \d+장 발행$/u });
 
@@ -312,6 +320,40 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     await chooseLocation(user, 'S230-02');
 
     expect(within(rowOf('S230-01')).getByText(t.location.justPrinted)).toBeInTheDocument();
+  });
+
+  it('위치명으로 여러 번 검색하며 고른 위치를 한 번에 발행하고, 창고를 바꾸면 검색어를 비운다', async () => {
+    const user = userEvent.setup();
+    const writes: Request[] = [];
+    renderScreen({ writes });
+
+    await chooseWarehouse(user);
+    await searchFor(user, '입구');
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    });
+    await chooseLocation(user, 'S230-01');
+
+    await searchFor(user, '02 name');
+    await chooseLocation(user, 'S230-02');
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+
+    await clickIssue(user);
+    await waitFor(() => {
+      expect(writes).toHaveLength(1);
+    });
+    await expect(writes[0]?.clone().json()).resolves.toMatchObject({
+      targets: [{ targetId: 41 }, { targetId: 42 }],
+    });
+
+    await searchFor(user, '없는 위치');
+    expect(await screen.findByText(t.location.emptySearch)).toBeInTheDocument();
+
+    await chooseWarehouse(user);
+    await chooseWarehouse(user);
+    expect(await screen.findByRole('searchbox', { name: t.location.search })).toHaveValue('');
+    expect(await screen.findAllByRole('checkbox')).toHaveLength(2);
   });
 
   it('인쇄에 실패한 줄은 실패 표시를 달고 선택을 남긴다', async () => {

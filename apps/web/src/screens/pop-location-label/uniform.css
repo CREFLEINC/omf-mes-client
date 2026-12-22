@@ -58,6 +58,17 @@
   margin-top: auto;
 }
 
+.ll-search > .pu-field {
+  grid-template-columns: max-content minmax(0, 420px);
+  align-items: center;
+  column-gap: 12px;
+}
+
+.ll-search .pu-label {
+  margin: 0;
+  white-space: nowrap;
+}
+
 .ll-table {
   overflow: hidden;
 }
