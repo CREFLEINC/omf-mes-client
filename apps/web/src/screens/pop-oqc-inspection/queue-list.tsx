@@ -13,6 +13,7 @@ import { overviewText } from '../oqc-inspection/shipment-oqc-parts';
 import { toStatusBadge, type StatusTone } from '../oqc-inspection/status-badge';
 import type { InspectionQueueRow } from '../oqc-inspection/types';
 import { withUom, type UomLookup } from '../oqc-inspection/uom-lookup';
+import { lotNoOfRequest } from './lot-model';
 
 const t = messages.popOqcInspection.queue;
 const detail = messages.popOqcInspection.detail;
@@ -54,6 +55,7 @@ export const PopQueueList = ({ rows, selectedId, onSelect, listRef, uomOf }: Pop
       const badge = toStatusBadge(row.statusCode);
 
       const overview = lotOverviewOf(row);
+      const lotNo = lotNoOfRequest(row);
       const itemLabel = row.itemCode ?? detail.idValue(row.itemId);
       const state = overview === null ? null : shipmentStateChip(row.statusCode, overview);
 
@@ -84,11 +86,12 @@ export const PopQueueList = ({ rows, selectedId, onSelect, listRef, uomOf }: Pop
           {overview === null ? (
             <span className="pu-item-sub">
               <span>
-                {t.columns.item} <b>{detail.idValue(row.itemId)}</b>
+                {t.columns.item} <b>{itemLabel}</b>
               </span>
               <span>
                 {t.columns.qty} <b>{withUom(String(row.targetQty), uomOf(row.uomId))}</b>
               </span>
+              {lotNo !== null && <b className="oqc-item-lot">{lotNo}</b>}
             </span>
           ) : (
             <span className="pu-item-sub">

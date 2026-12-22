@@ -56,6 +56,7 @@ import {
   judgmentTone,
   usePopJudgment,
 } from './judgment';
+import { lotNoOfRequest } from './lot-model';
 import {
   PopLotOqcBar,
   PopLotOqcConfirm,
@@ -292,6 +293,11 @@ export const PopOqcInspectionScreen = () => {
   });
 
   const startReinspection = (): void => {
+    const requestLotNo = lotNoOfRequest(detail.data);
+    if (requestLotNo !== null) {
+      lot.find(requestLotNo);
+      return;
+    }
     setIsJustSaved(false);
     setDraft(EMPTY_QUANTITY_DRAFT);
     setJudgment('');
@@ -600,6 +606,9 @@ export const PopOqcInspectionScreen = () => {
   );
 
   const lotMode = lot.active && selectedId === null;
+  const lotRowId = lotMode
+    ? (rows.find((row) => lotNoOfRequest(row) === lot.lotNo)?.inspectionRequestId ?? null)
+    : null;
   const formPad = lotMode
     ? lot.open
       ? { target: lot.padTarget, disabled: lot.busy, onEnter: lot.padEnter }
@@ -670,12 +679,20 @@ export const PopOqcInspectionScreen = () => {
             ) : (
               <PopQueueList
                 rows={rows}
-                selectedId={selectedId}
+                selectedId={selectedId ?? lotRowId}
                 listRef={listRef}
                 uomOf={uoms.codeOf}
                 onSelect={(id) => {
                   if (save.isSaving || lot.busy) return;
+                  const rowLotNo = lotNoOfRequest(
+                    rows.find((row) => row.inspectionRequestId === id),
+                  );
+                  if (view === 'pending' && rowLotNo !== null && id !== lotRowId) {
+                    lot.find(rowLotNo);
+                    return;
+                  }
                   lot.close();
+                  if (id === lotRowId) return;
                   setSelectedId((current) => (current === id ? null : id));
                 }}
               />

@@ -20,6 +20,7 @@ import {
   type InspectionResultRound,
 } from '../oqc-inspection/types';
 import { judgmentTone } from './judgment';
+import { lotNoOfRequest } from './lot-model';
 import { usePlanVersion } from '../parts-iqc-inspection/queries';
 import { withUom } from '../oqc-inspection/uom-lookup';
 
@@ -54,6 +55,8 @@ export const PopRequestBand = ({
 }: PopRequestBandProps) => {
   const [planOpen, setPlanOpen] = useState(false);
   const guides = useInspectionGuide(detail.inspectionRequestId).data ?? [];
+  const lotNo = lotNoOfRequest(detail);
+  const lotFallback = detail.lotId === null ? emptyValue : t.idValue(detail.lotId);
   const typeLabel = t.targetTypes[detail.targetTypeCode] ?? detail.targetTypeCode;
   const planId = detail.inspectionPlanVersionId;
   const planVersion = usePlanVersion(planId).data;
@@ -71,16 +74,16 @@ export const PopRequestBand = ({
       value: <span className="pu-mono">{detail.inspectionRequestNo}</span>,
     },
     { label: label('clock', t.fields.requestedAt), value: formatDateTime(detail.requestedAt) },
-    { label: label('box', t.fields.item), value: t.idValue(detail.itemId) },
+    { label: label('box', t.fields.item), value: detail.itemCode ?? t.idValue(detail.itemId) },
     { label: label('shield', t.fields.inspectionType), value: detail.inspectionTypeCode },
     { label: label('check', t.fields.targetQty), value: withUom(String(detail.targetQty), uom) },
     {
       label: label('swap', t.fields.target),
-      value: t.target(typeLabel, detail.targetId),
+      value: lotNo === null ? t.target(typeLabel, detail.targetId) : typeLabel,
     },
     {
       label: label('list', t.fields.lot),
-      value: detail.lotId === null ? emptyValue : t.idValue(detail.lotId),
+      value: <span className="oqc-band-lot">{lotNo ?? lotFallback}</span>,
     },
     {
       label: label('file', t.fields.plan),
