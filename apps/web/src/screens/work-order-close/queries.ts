@@ -1,5 +1,5 @@
 import type { components } from '@omf-mes/api-client';
-import { skipToken, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -510,7 +510,7 @@ export const useWorkOrderFinalClosePreview = (
 export const WORK_ORDER_FINALIZE_PERMISSION = 'W-02-05-FINAL';
 
 export const useCanFinalizeWorkOrder = (): boolean => {
-  const session = useQuery<Session | null>({ queryKey: sessionKeys.current, queryFn: skipToken });
+  const session = useQuery<Session | null>({ queryKey: sessionKeys.current, enabled: false });
   const permissions = session.data?.permissions;
   return permissions === undefined || permissions.includes(WORK_ORDER_FINALIZE_PERMISSION);
 };
