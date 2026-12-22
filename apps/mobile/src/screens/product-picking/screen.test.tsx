@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { messages } from '@omf-mes/i18n';
@@ -11,6 +12,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { appQueryDefaults } from '../../app/providers';
 import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
 import type { ShipmentRequest, ShipmentRequestLine, ShipmentRequestLot } from './picking';
@@ -1415,6 +1417,46 @@ describe('M-04-01 제품 피킹 — 줄 출고 창고(피처 012)', () => {
 
     expect(screen.getByText('이 기기 피킹 완료')).toBeTruthy();
     expect(screen.getByText(/사업부 X의 POP 출하 완료 화면에서 진행해 주세요/)).toBeTruthy();
+  });
+
+  it('화면을 다시 열면 앞서 받은 빈 목록을 쓰지 않고 새로 받는다 — 받는 동안 「없음」으로 말하지 않는다', async () => {
+    const queryClient = new QueryClient({ defaultOptions: appQueryDefaults });
+    let items: ShipmentRequest[] = [];
+    let release = () => undefined as void;
+    let gate: Promise<void> = Promise.resolve();
+    const fetch = createStubFetch([
+      {
+        match: (req) => new URL(req.url).pathname === '/logistics/shipment-requests',
+        respond: async () => {
+          await gate;
+          return jsonResponse({ items, page });
+        },
+      },
+      ...routes(),
+    ]);
+    const open = () =>
+      renderWithProviders(
+        <MemoryRouter>
+          <SignedIn>
+            <ProductPickingScreen />
+          </SignedIn>
+        </MemoryRouter>,
+        { fetch, queryClient },
+      );
+
+    const first = open();
+    expect(await screen.findByText(messages.productPicking.requests.none)).toBeTruthy();
+    first.unmount();
+
+    items = [request()];
+    gate = new Promise((resolve) => {
+      release = resolve;
+    });
+    open();
+    expect(await screen.findByText(messages.productPicking.requests.loading)).toBeTruthy();
+    expect(screen.queryByText(messages.productPicking.requests.none)).toBeNull();
+    release();
+    expect(await screen.findByRole('button', { name: /SR-261118-001/ })).toBeTruthy();
   });
 
   it('피킹한 LOT 중 OQC 전인 것이 있을 때만 완료 안내가 OQC 검사를 먼저 하라고 한다', async () => {
