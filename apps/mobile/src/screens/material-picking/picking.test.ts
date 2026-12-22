@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   SOURCE_DOCUMENT_TYPE,
+  autoFillOf,
+  isBagAlreadyPicked,
+  itemPickedTotalOf,
   unissuedQtyAt,
   scanTargetOf,
   matchesScannedItem,
@@ -704,4 +707,49 @@ it('does not attribute an unresolved split quantity to its source LOT', () => {
     { lotId: 99, lotNo: 'B' },
   );
   expect(queuedPicksOf([draft], order().pickingOrderId)).toEqual([]);
+});
+
+describe('봉지 연속 스캔 규칙', () => {
+  const BAG = { unitName: '봉지', qtyPerPackage: 100 };
+
+  it('자동 입력은 봉지 재고와 남은 요청 중 작은 값이다', () => {
+    expect(autoFillOf(100, 30, null)).toEqual({ qty: '30', entryUnit: 'base' });
+    expect(autoFillOf(100, 400, null)).toEqual({ qty: '100', entryUnit: 'base' });
+  });
+
+  it('포장 단위로 나누어떨어지면 봉지 수로, 아니면 낱개로 채운다', () => {
+    expect(autoFillOf(1000, 400, BAG)).toEqual({ qty: '4', entryUnit: 'package' });
+    expect(autoFillOf(1000, 250, BAG)).toEqual({ qty: '250', entryUnit: 'base' });
+  });
+
+  it('재고를 모르거나 채울 양이 없으면 채우지 않는다', () => {
+    expect(autoFillOf(null, 30, null)).toBeNull();
+    expect(autoFillOf(0, 30, null)).toBeNull();
+    expect(autoFillOf(50, 0, null)).toBeNull();
+  });
+
+  it('이번에 찍은 봉지거나 이미 집은 LOT 이면 이미 찍은 봉지다', () => {
+    expect(
+      isBagAlreadyPicked(
+        'LOT-B',
+        [line({ lotNo: 'LOT-A' })],
+        [{ lotNo: 'LOT-B', itemId: 31, qtyText: '100 EA' }],
+      ),
+    ).toBe(true);
+    expect(isBagAlreadyPicked('LOT-A', [line({ lotNo: 'LOT-A', pickedQty: 0 })], [])).toBe(false);
+    expect(isBagAlreadyPicked('LOT-A', [line({ lotNo: 'LOT-A', pickedQty: 5 })], [])).toBe(true);
+  });
+
+  it('품목 총 피킹은 분할된 줄까지 더한다', () => {
+    expect(
+      itemPickedTotalOf(
+        [
+          line({ itemId: 31, pickedQty: 4 }),
+          line({ pickingLineId: 42, itemId: 31, pickedQty: 3 }),
+          line({ pickingLineId: 43, itemId: 99, pickedQty: 9 }),
+        ],
+        31,
+      ),
+    ).toBe(7);
+  });
 });

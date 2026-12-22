@@ -3,7 +3,12 @@ import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
-import { packagesToBase, type EntryUnit, type PackageUnit } from '../../patterns/package-qty';
+import {
+  packagesToBase,
+  wholePackagesOf,
+  type EntryUnit,
+  type PackageUnit,
+} from '../../patterns/package-qty';
 
 export type PickingOrder = components['schemas']['PickingOrder'];
 export type PickingLine = components['schemas']['PickingLine'];
@@ -118,6 +123,55 @@ export const qtyProblemOf = (
 
   return value > remainingQtyOf(line, queued) ? 'overPlanned' : null;
 };
+
+export interface AutoFill {
+  qty: string;
+  entryUnit: EntryUnit;
+}
+
+/** 봉지 스캔 때 수량 칸에 넣을 값 — min(봉지 LOT 재고, 남은 요청)(#2594). 봉지로 딱 떨어지면 봉지 수로 연다. */
+export const autoFillOf = (
+  stock: number | null,
+  remaining: number,
+  unit: PackageUnit | null,
+): AutoFill | null => {
+  if (stock === null) return null;
+  const qty = Math.min(stock, remaining);
+  if (!(qty > 0)) return null;
+  if (unit !== null) {
+    const packages = wholePackagesOf(qty, unit);
+    if (packages > 0 && packagesToBase(packages, unit) === qty) {
+      return { qty: String(packages), entryUnit: 'package' };
+    }
+  }
+  return { qty: String(qty), entryUnit: 'base' };
+};
+
+export interface SessionBag {
+  lotNo: string;
+  itemId: number;
+  qtyText: string;
+}
+
+/** 같은 봉지를 두 번 더하지 않는다 — 이번에 찍은 봉지이거나 이미 집은 LOT 이면 참. */
+export const isBagAlreadyPicked = (
+  lotNo: string,
+  lines: PickingLine[],
+  bags: readonly SessionBag[],
+  queued: QueuedPick[] = [],
+): boolean =>
+  bags.some((bag) => bag.lotNo === lotNo) ||
+  lines.some((line) => line.lotNo === lotNo && pickedQtyOf(line, queued) > 0);
+
+/** 대체 LOT 분할로 줄이 갈려도 한 품목의 총 피킹 수량. */
+export const itemPickedTotalOf = (
+  lines: PickingLine[],
+  itemId: number,
+  queued: QueuedPick[] = [],
+): number =>
+  lines
+    .filter((line) => line.itemId === itemId)
+    .reduce((sum, line) => sum + pickedQtyOf(line, queued), 0);
 
 export const isScannedLotOf = (line: PickingLine, scanned: string): boolean =>
   line.lotNo !== undefined && line.lotNo === scanned;
