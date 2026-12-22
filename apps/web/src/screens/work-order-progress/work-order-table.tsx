@@ -92,7 +92,6 @@ export const WorkOrderTable = ({
       key: 'shift',
       header: t.columns.shift,
       width: '96px',
-      align: 'center',
       render: (row) => (row.shiftIdText == null ? t.blank : shiftLabel(row.shiftIdText)),
     },
     {

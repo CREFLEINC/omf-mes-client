@@ -859,7 +859,6 @@ export const ReleaseStep = ({
       key: 'shift',
       header: t.view.columns.shift,
       width: '64px',
-      align: 'center',
       render: ({ line }) => (
         <span className="nowrap-cell">
           {line.workOrder.plannedShiftId == null

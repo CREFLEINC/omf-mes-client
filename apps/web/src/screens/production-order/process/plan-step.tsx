@@ -581,7 +581,6 @@ export const PlanStep = ({
     {
       key: 'shift',
       header: t.columns.shift,
-      align: 'center',
       width: '88px',
       render: (row) => (
         <span className="nowrap-cell">{planShifts.shiftName(row.draft.plannedShiftId)}</span>

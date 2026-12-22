@@ -356,7 +356,7 @@ export const WorkOrderCloseCandidateScreen = () => {
   };
   const listSplit = usePaneSplit('omf-mes:work-order-close:list');
   const { splitRef, aboveRef } = useFitToViewport();
-  const layout = useSplitOrientation('omf-mes:work-order-close:split-orientation');
+  const layout = useSplitOrientation('omf-mes:work-order-close:split-orientation', 'column');
   const isStacked = layout.orientation === 'column';
   const snapshot = useMemo(
     () =>
