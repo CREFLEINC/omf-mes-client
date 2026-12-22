@@ -20,8 +20,10 @@ import {
   useFitCount,
   useFitTableRows,
 } from '../../patterns/pop-uniform';
+import { PuSearchBox } from '../../patterns/pop-uniform/search-box';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import { usePopLocationLabelEntry } from './entry-context';
+import { shownNameOf } from './location-search';
 import { useLocationLabelWrite, usePrintFlow, type PrintReport } from './mutations';
 import { hasPrintBridge } from '../../patterns/pop-print';
 import { terminalPrinterName } from '../../patterns/pop-printer-choice';
@@ -49,14 +51,6 @@ import './uniform.css';
 
 const t = messages.popLocationLabel;
 
-const shownNameOf = (location: Location): string | null => {
-  const alias = location.aliasName?.trim() ?? '';
-  if (alias !== '') return alias;
-  const name = location.locationName.trim();
-
-  return name === '' || name === location.locationCode ? null : name;
-};
-
 type LastRunMark = 'printed' | 'failed';
 
 const announce = (reports: readonly PrintReport[]): void => {
@@ -75,6 +69,7 @@ export const PopLocationLabelScreen = () => {
 
   const [warehouseId, setWarehouseId] = useState<number | null>(null);
   const [usage, setUsage] = useState<LocationUsage>('active');
+  const [search, setSearch] = useState('');
   const [batchPage, setBatchPage] = useState(1);
   const [firstRow, setFirstRow] = useState(0);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
@@ -90,7 +85,7 @@ export const PopLocationLabelScreen = () => {
   const pagesPerBatch = Math.ceil(LOCATION_PAGE_SIZE / pageSize);
 
   const warehouses = useWarehouses();
-  const locations = useLocations(warehouseId, usage, batchPage);
+  const locations = useLocations(warehouseId, usage, search, batchPage);
   const printers = usePrinters();
   const summary = useIssueSummary(selectedIds, selectedIds.length > 0);
 
@@ -299,6 +294,7 @@ export const PopLocationLabelScreen = () => {
                   setWarehouseId(
                     warehouse.warehouseId === warehouseId ? null : warehouse.warehouseId,
                   );
+                  setSearch('');
                   setSelectedIds([]);
                   setBatchPage(1);
                   setFirstRow(0);
@@ -428,6 +424,21 @@ export const PopLocationLabelScreen = () => {
       ) : null}
       {guard === 'tooMany' ? <PuNote tone="warn">{t.location.tooMany(MAX_TARGETS)}</PuNote> : null}
 
+      {warehouseId === null ? null : (
+        <div className="ll-search">
+          <PuSearchBox
+            label={t.location.search}
+            value={search}
+            disabled={isBusy}
+            onChange={(next) => {
+              setSearch(next);
+              setBatchPage(1);
+              setFirstRow(0);
+            }}
+          />
+        </div>
+      )}
+
       {warehouseId === null ? (
         <PuEmpty icon="list" title={t.location.awaitingWarehouse} />
       ) : locations.isError ? (
@@ -440,11 +451,13 @@ export const PopLocationLabelScreen = () => {
         <PuEmpty
           icon="box"
           title={
-            usage === 'active'
-              ? t.location.emptyActive
-              : usage === 'inactive'
-                ? t.location.emptyInactive
-                : t.location.empty
+            search !== ''
+              ? t.location.emptySearch
+              : usage === 'active'
+                ? t.location.emptyActive
+                : usage === 'inactive'
+                  ? t.location.emptyInactive
+                  : t.location.empty
           }
         />
       ) : (
