@@ -22,7 +22,7 @@ export const popMaterialLotLabel = {
     },
     printedOf: (printed: number, total: number) => `${printed} / ${total}`,
     iqcRequired: '대상',
-    none: '—',
+    none: '–',
     suppliersLabel: '공급사',
     itemsLabel: '품목',
     label: '공급사·품목', // ui-check-ignore: C-13 설계 확정 문구·용어 「공급사·품목」(screens/P-01-01.md · mockups/P0101-After)
@@ -78,12 +78,13 @@ export const popMaterialLotLabel = {
       result: '출력 결과',
       action: '동작',
     },
-    none: '—',
+    none: '–',
     noPackage: '포장 없음',
     unprinted: '미출력',
     issuedAt: (seq: number, when: string) => `${seq}회 ${when}`,
     issuedSeq: (seq: number) => `${seq}회`,
     printFailed: (seq: number) => `인쇄 실패 ${String(seq)}회`,
+    supplierLotNo: (no: string) => `공급사 LOT ${no}`,
     rowName: (lotNo: string, qty: string) => `${lotNo} ${qty}`,
   },
   lotState: {
@@ -118,6 +119,18 @@ export const popMaterialLotLabel = {
     printedNote: (count: number) =>
       `이미 출력한 ${count}장은 재발행 탭에서 사유를 선택해 재인쇄해 주세요`,
     selectAll: '전체 선택',
+    selectLoaded: (count: number) => `${count}장 선택`,
+    lead: {
+      worker: '작업자 사번을 확인해 주세요.',
+      pickLine: '발행할 품목을 선택해 주세요.',
+      lines: (lines: number, count: number) => `품목 ${lines}건 ${count}장 선택`,
+      pickPo: '발주를 선택해 주세요.',
+      pickSupplier: '공급사와 품목을 선택해 주세요.',
+      pickReprint: '다시 인쇄할 LOT을 선택해 주세요.',
+      pickLot: '발행할 LOT을 선택해 주세요.',
+      reason: '재발행 사유를 선택해 주세요.',
+      lots: (name: string, count: number) => `${name} ${count}장 선택`,
+    },
     selectAllReprint: (count: number) => `전체 선택 (${count}건)`,
     voidIdle: '폐기',
     void: (count: number) => `입하 대기 ${count}개 폐기`,
@@ -248,8 +261,7 @@ export const popMaterialLotLabel = {
   },
   precreate: {
     listTitle: '공급사·품목', // ui-check-ignore: C-13 설계 확정 문구(specs 014 mockups/P0101)
-    scanLabel: 'LOT 번호 스캔 · 공급사/품목 찾기', // ui-check-ignore: C-13 설계 확정 문구(specs 014 mockups/P0101-v6 · 사용자 승인 2026-11-24)
-    scanClear: '지우기',
+    scanLabel: 'LOT 번호 스캔 또는 공급사, 품목 찾기',
     findResult: (q: string, suppliers: number) => `${q} 검색 결과 공급사 ${suppliers}곳`,
     scanManual: '자재 관리 LOT 번호 또는 공급사나 품목의 코드나 이름',
     tabsLabel: '자재 관리 LOT 상태',
@@ -259,7 +271,9 @@ export const popMaterialLotLabel = {
       RECEIVED: '입하된 LOT',
       VOIDED: '폐기 LOT',
     },
-    chipUnprinted: (count: number) => `미출력 ${count}`,
+    chipUnprinted: (count: number) => `미출력 ${count}장`,
+    sheets: (count: number) => `${count}장`,
+    done: '완료',
     chipCreatable: (count: number) => `생성 예정 ${count}`,
     defaultPackaged: (qty: string, pkg: string) => `기본 ${qty} · ${pkg}`, // ui-check-ignore: C-13 설계 확정 문구(specs 014 mockups/P0101)
     defaultUnpackaged: (qty: string) => `기본 ${qty} · 포장 없음`, // ui-check-ignore: C-13 설계 확정 문구(specs 014 mockups/P0101)
@@ -283,12 +297,9 @@ export const popMaterialLotLabel = {
       conflict: '자재 관리 LOT 번호가 중복되어 생성하지 못했습니다. 다시 불러와 주세요.',
     },
     tabNotes: {
-      PRINTED:
-        '출력했지만 아직 PDA로 입하 등록하지 않은 LOT입니다. 사유를 선택해 재인쇄하거나 폐기할 수 있습니다. 수량과 포장은 수정할 수 없습니다.',
-      RECEIVED:
-        'PDA 입하 등록이 완료되고 아직 입하 마감 전인 LOT입니다. 입하 마감하면 이 탭에서 제외됩니다(번호를 스캔하면 찾아 재인쇄할 수 있습니다). 사유를 선택해 재인쇄할 수 있으며 여기서는 폐기할 수 없습니다.',
-      VOIDED:
-        '폐기한 LOT은 인쇄할 수 없고 번호도 재사용하지 않습니다. 자동 생성한 LOT을 폐기하면 해당 P/O 수량은 다음 조회 때 새 번호로 다시 생성됩니다.',
+      PRINTED: '아직 입하 등록하지 않은 LOT입니다. 재인쇄하거나 폐기할 수 있습니다.',
+      RECEIVED: '입하 등록했고 아직 마감하지 않은 LOT입니다. 재인쇄할 수 있습니다.',
+      VOIDED: '폐기한 LOT은 다시 인쇄할 수 없습니다.',
     },
     empty: {
       UNPRINTED: '미출력 자재 관리 LOT 이 없습니다.',
@@ -396,26 +407,25 @@ export const popMaterialLotLabel = {
     threeCols: {
       suppliers: '공급사',
       items: '품목',
-      itemsOf: (supplierName: string) => `품목 · ${supplierName}`, // ui-check-ignore: C-13 설계 확정 문구(specs 014 screens/P-01-01 「품목 · 대한포장」)
+      itemsOf: (supplierName: string) => `${supplierName} 품목`,
       pickSupplier: '공급사를 선택해 주세요.',
-      pickSupplierHint:
-        '공급사의 미출력 수는 그 공급사 품목의 미출력 합계입니다(미생성 수량 포함, 선택하기 전에는 생성하지 않음).',
       pickItem: '품목을 선택해 주세요.',
       emptySuppliers: '발행할 공급사가 없습니다. 발주가 등록되면 나타납니다.',
       noMatchSuppliers: '찾는 공급사가 없습니다.',
       emptyItems: '이 공급사에 찾는 품목이 없습니다.',
       columns: {
-        itemCode: '품목코드',
-        itemName: '품목명',
+        item: '품목',
         unprinted: '미출력',
         printed: '출력됨',
-        iqc: 'IQC',
-        lastIssued: '최근 발행',
       },
       iqcRequired: '검사',
+      iqcNone: '검사 없음',
       miss: { NO_DEFAULT: '기본값 없음', NO_CONVERSION: '환산 없음' },
     },
     po: {
+      listTitle: '발주 목록',
+      sortHint: '라벨 남은 순',
+      due: (date: string) => `납기 ${date}`,
       title: 'P/O',
       empty: '발행할 P/O가 없습니다. 발주가 등록되면 나타납니다.',
       noMatch: '찾는 P/O가 없습니다.',
@@ -424,25 +434,15 @@ export const popMaterialLotLabel = {
       noPoHint: 'P/O 없이 들어온 자재는 공급사에서 품목을 선택해 생성해 주세요',
       toSuppliers: '공급사에서 찾기',
       pickPo: 'P/O를 선택하면 발주 품목이 표시됩니다.',
-      columns: {
-        supplier: '공급사',
-        poNo: '발주번호',
-        orderDate: '발주일',
-        dueDate: '납기',
-        lines: '품목',
-        unprinted: '미출력',
-      },
       lines: '발주 품목',
       linesTitle: (poNo: string) => `${poNo} 발주 품목`,
       resultTitle: (poNo: string) => `${poNo} 라벨 발행 결과`,
       lineColumns: {
         check: '선택',
-        itemCode: '품목코드',
-        itemName: '품목명',
+        item: '품목',
         ordered: '발주',
         remaining: '잔량',
         unprinted: '미출력',
-        printed: '출력됨',
         iqc: 'IQC',
       },
       lineName: (itemCode: string, unprinted: number) => `${itemCode} 미출력 ${unprinted}장`,

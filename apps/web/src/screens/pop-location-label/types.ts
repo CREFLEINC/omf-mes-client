@@ -16,6 +16,4 @@ export const REISSUE_REASON_GROUP_CODE = 'REISSUE_REASON';
 
 export const MAX_TARGETS = 1000;
 
-export const LOCATION_PAGE_SIZE = 50;
-
 export type LocationUsage = 'active' | 'inactive' | 'all';

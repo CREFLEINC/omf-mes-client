@@ -40,25 +40,25 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     ],
   },
 
+  group: {
+    unit: 'nhóm',
+    parentLot: 'LOT gốc',
+    issue: (issueNo: string, lineNo: string) => `Phiếu xuất ${issueNo} dòng ${lineNo}`,
+    splitAt: (time: string) => `Tách ${time}`,
+    split: (order: number) => `Tách ${String(order)}`,
+    stays: 'Giữ nguyên vị trí',
+    selectAll: (count: number) => `Chọn cả ${String(count)} nhãn`,
+    toggleOf: (itemName: string, isOn: boolean, count: number) =>
+      isOn ? `Bỏ chọn ${itemName}` : `Chọn cả ${String(count)} nhãn ${itemName}`,
+  },
   table: {
     label: 'LOT tách',
-    select: 'Chọn',
-    lotNo: 'Số LOT',
-    parentLot: 'Số LOT gốc',
-    item: 'Mặt hàng',
-    qty: 'SL trên nhãn',
-    issue: 'Số phiếu xuất',
-    destination: 'Kho đến',
-    splitAt: 'Thời điểm tách',
-    labelColumn: 'Trạng thái in',
-    issueLine: (issueNo: string, lineNo: number) => `${issueNo} · dòng ${String(lineNo)}`,
     choose: (lotNo: string) => `Chọn ${lotNo}`,
     kindSplit: 'Tách',
     kindRemaining: 'Gốc còn lại',
     qtyChanged: 'Đã đổi số lượng',
   },
   status: {
-    unissued: 'Chờ in',
     failed: (count: number) => `In lỗi lần ${String(count)}`,
     pending: (seq: number) => `In lần ${String(seq)} · chưa rõ kết quả`,
     printed: (seq: number) => `Đã in lần ${String(seq)}`,
@@ -86,6 +86,10 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     confirm: (count: number) => `Phát hành ${String(count)} nhãn`,
   },
   bar: {
+    awaiting: 'Hãy chọn LOT cần phát hành nhãn.',
+    awaitingReprint: 'Hãy chọn LOT cần in lại nhãn.',
+    picked: (itemName: string, others: number, count: number) =>
+      `${itemName}${others === 0 ? '' : ` và ${String(others)} mặt hàng khác`}: đã chọn ${String(count)} nhãn`,
     label: 'Thao tác',
     selectAll: (count: number) => `Chọn tất cả (${String(count)})`,
     clearSelection: 'Bỏ chọn',

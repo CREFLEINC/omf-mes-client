@@ -35,6 +35,7 @@ const location = (
   isActive = true,
   isLeaf = true,
   parentLocationId: number | null = null,
+  locationLevelCode?: string,
 ) => ({
   locationId,
   warehouseId: 7,
@@ -43,6 +44,7 @@ const location = (
   locationName: `${locationCode} NAME`,
   isActive,
   isLeaf,
+  ...(locationLevelCode === undefined ? {} : { locationLevelCode }),
   aliasName: locationCode === 'S230-01' ? '입구 선반' : null,
 });
 
@@ -223,7 +225,8 @@ afterEach(() => {
 });
 
 const chooseWarehouse = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole('button', { name: /S230/u }));
+  await user.click(await screen.findByRole('combobox', { name: t.warehouse.label }));
+  await user.click(await screen.findByRole('option', { name: /S230/u }));
 };
 
 const chooseLocation = async (user: ReturnType<typeof userEvent.setup>, locationCode: string) => {
@@ -292,14 +295,14 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
 
     await chooseWarehouse(user);
 
-    expect(await screen.findByRole('columnheader', { name: t.location.columnCount })).toBeVisible();
+    await screen.findByRole('checkbox', { name: t.location.choose('S230-01') });
     const rowOf = (locationCode: string) =>
-      screen.getByRole('checkbox', { name: t.location.choose(locationCode) }).closest('tr')!;
+      screen.getByRole('checkbox', { name: t.location.choose(locationCode) });
 
     await waitFor(() => {
-      expect(within(rowOf('S230-02')).getByText('2')).toBeInTheDocument();
+      expect(within(rowOf('S230-02')).getByText(t.location.printCount(2))).toBeInTheDocument();
     });
-    expect(within(rowOf('S230-01')).getByText('0')).toBeInTheDocument();
+    expect(within(rowOf('S230-01')).getByText(t.location.neverPrinted)).toBeInTheDocument();
     expect(screen.queryByText(t.location.justPrinted)).not.toBeInTheDocument();
 
     await chooseLocation(user, 'S230-01');
@@ -307,7 +310,7 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
 
     expect(await screen.findByText(t.print.printed(1))).toBeInTheDocument();
     await waitFor(() => {
-      expect(within(rowOf('S230-01')).getByText('1')).toBeInTheDocument();
+      expect(within(rowOf('S230-01')).getByText(t.location.printCount(1))).toBeInTheDocument();
     });
     expect(within(rowOf('S230-01')).getByText(t.location.justPrinted)).toBeInTheDocument();
     expect(rowOf('S230-01')).toHaveClass('ll-just-printed');
@@ -351,7 +354,6 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(await screen.findByText(t.location.emptySearch)).toBeInTheDocument();
 
     await chooseWarehouse(user);
-    await chooseWarehouse(user);
     expect(await screen.findByRole('searchbox', { name: t.location.search })).toHaveValue('');
     expect(await screen.findAllByRole('checkbox')).toHaveLength(2);
   });
@@ -366,12 +368,11 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     await chooseLocation(user, 'S230-01');
     await clickIssue(user);
 
-    const row = (await screen.findByText(t.location.justFailed)).closest('tr')!;
+    const row = (await screen.findByText(t.location.justFailed)).closest('[role="checkbox"]');
 
     expect(row).toHaveClass('ll-just-failed');
-    expect(
-      within(row).getByRole('checkbox', { name: t.location.choose('S230-01') }),
-    ).toHaveAttribute('aria-checked', 'true');
+    expect(row).toHaveAccessibleName(t.location.choose('S230-01'));
+    expect(row).toHaveAttribute('aria-checked', 'true');
   });
 
   it('이미 찍은 자리가 섞이면 사유를 받은 뒤에야 발행한다', async () => {
@@ -540,40 +541,29 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(await screen.findByText(t.print.printed(1))).toBeInTheDocument();
   });
 
-  it('고른 창고를 한 번 더 누르면 선택이 풀리고 창고를 고르라는 안내로 돌아간다', async () => {
+  it('창고를 고르기 전에는 고르라고 안내하고, 고르면 위치를 보인다', async () => {
     const user = userEvent.setup();
     renderScreen();
 
+    expect(await screen.findByText(t.location.awaitingWarehouse)).toBeInTheDocument();
     await chooseWarehouse(user);
-    const row = screen.getByRole('button', { name: /S230/u });
-    expect(row).toHaveAttribute('aria-pressed', 'true');
     expect(await screen.findByText('S230-01')).toBeInTheDocument();
-
-    await user.click(row);
-    expect(row).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByText('S230-01')).toBeNull();
-    expect(screen.getByText(t.location.awaitingWarehouse)).toBeInTheDocument();
+    expect(screen.queryByText(t.location.awaitingWarehouse)).toBeNull();
   });
 
-  it('상태 열에 사용·미사용을 모든 줄에 적는다', async () => {
+  it('미사용 위치에만 「미사용」 표시를 단다', async () => {
     const user = userEvent.setup();
     renderScreen();
 
     await chooseWarehouse(user);
     await user.click(await screen.findByRole('tab', { name: t.location.usage.all }));
-    await screen.findByText('S230-03');
 
-    expect(await screen.findByRole('columnheader', { name: '상태' })).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: '발행' })).not.toBeInTheDocument();
+    const tileOf = async (locationCode: string) =>
+      screen.findByRole('checkbox', { name: t.location.choose(locationCode) });
 
-    const stateOf = (locationCode: string): string | undefined => {
-      const row = screen.getByText(locationCode).closest('tr');
-      return row?.querySelectorAll('td')[3]?.textContent ?? undefined;
-    };
-
-    expect(stateOf('S230-01')).toBe('사용');
-    expect(stateOf('S230-02')).toBe('사용');
-    expect(stateOf('S230-03')).toBe('미사용');
+    expect(within(await tileOf('S230-03')).getByText(t.location.inactive)).toBeInTheDocument();
+    expect(within(await tileOf('S230-01')).queryByText(t.location.inactive)).toBeNull();
+    expect(within(await tileOf('S230-02')).queryByText(t.location.inactive)).toBeNull();
   });
 
   it('사용 여부 구분 단추로 미사용 위치를 숨기거나 따로 본다', async () => {
@@ -623,22 +613,46 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(await screen.findByText(t.location.emptyInactive)).toBeInTheDocument();
   });
 
-  it('위치명 열에 별칭을 적고, 별칭이 없으면 코드와 다른 위치명만 적는다', async () => {
+  it('별칭이 있으면 별칭을, 없으면 코드와 다른 위치명을 코드와 함께 적는다', async () => {
     const user = userEvent.setup();
     renderScreen();
 
     await chooseWarehouse(user);
 
-    expect(
-      await screen.findByRole('columnheader', { name: t.location.columnName }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole('columnheader')).toHaveLength(5);
-    const nameOf = (locationCode: string): string | undefined =>
-      screen.getByText(locationCode).closest('tr')?.querySelectorAll('td')[2]?.textContent ??
-      undefined;
+    const first = await screen.findByRole('checkbox', { name: t.location.choose('S230-01') });
+    const second = screen.getByRole('checkbox', { name: t.location.choose('S230-02') });
 
-    expect(nameOf('S230-01')).toBe('입구 선반');
-    expect(nameOf('S230-02')).toBe('S230-02 NAME');
+    expect(within(first).getByText('입구 선반')).toBeInTheDocument();
+    expect(within(first).getByText('S230-01')).toBeInTheDocument();
+    expect(within(second).getByText('S230-02 NAME')).toBeInTheDocument();
+  });
+
+  it('구역 · 랙 · 층으로 나눠 보이고, 구역을 누르면 그 구역만 보인다', async () => {
+    const user = userEvent.setup();
+    renderScreen({
+      locations: [
+        location(1, 'S230-Z01', true, false, null, 'ZONE'),
+        location(2, 'S230-Z01-R001', true, false, 1, 'RACK'),
+        location(3, 'S230-Z01-R001-L01', true, false, 2, 'LEVEL'),
+        location(4, 'S230-Z01-R001-L01-C01', true, true, 3, 'CELL'),
+        location(5, 'S230-Z01-R001-L01-C02', true, true, 3, 'CELL'),
+        location(6, 'S230-Z02', true, false, null, 'ZONE'),
+        location(7, 'S230-Z02-R001', true, false, 6, 'RACK'),
+        location(8, 'S230-Z02-R001-C01', true, true, 7, 'CELL'),
+      ],
+    });
+
+    await chooseWarehouse(user);
+    expect(await screen.findAllByRole('checkbox')).toHaveLength(3);
+
+    await user.click(screen.getByRole('button', { name: /S230-Z01 NAME/u }));
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
+
+    const rack = screen.getByRole('region', { name: t.rack.name('S230-Z01-R001 NAME') });
+
+    expect(within(rack).getByText(t.rack.level('1'))).toBeInTheDocument();
+    await user.click(within(rack).getByRole('button'));
+    expect(screen.getByRole('button', { name: t.issue.actionCount(2) })).toBeInTheDocument();
   });
 
   it('프린터가 없으면 맨 위 줄 프린터 칩이 미연결이라 말하고, 본문에 프린터 칸은 없다', async () => {
@@ -663,30 +677,18 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(screen.getByRole('button', { name: t.issue.action })).toBeDisabled();
   });
 
-  it('전체 선택은 받은 50건 묶음을 모두 고르고, 다음 묶음에서 다시 누르면 더해진다', async () => {
+  it('위치가 50곳을 넘어도 모두 보이고 한 번에 고른다', async () => {
     const user = userEvent.setup();
     const many = Array.from({ length: 60 }, (_, index) =>
       location(1000 + index, `S230-${String(index + 1).padStart(3, '0')}`),
     );
-    const locationCalls: URLSearchParams[] = [];
-    renderScreen({ locations: many, locationCalls });
+    renderScreen({ locations: many });
 
     await chooseWarehouse(user);
-    await screen.findByRole('checkbox', { name: t.location.choose('S230-001') });
+    await screen.findByRole('checkbox', { name: t.location.choose('S230-060') });
+    expect(screen.getAllByRole('checkbox')).toHaveLength(60);
 
-    expect(locationCalls[0]?.get('page')).toBe('1');
-    expect(screen.getAllByRole('checkbox')).toHaveLength(5);
-
-    await user.click(screen.getByRole('button', { name: t.location.selectAll(50) }));
-    expect(screen.getByRole('button', { name: t.issue.actionCount(50) })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: messages.popUniform.pager.next }));
-    for (let index = 0; index < 9; index += 1) {
-      await user.click(screen.getByRole('button', { name: messages.popUniform.pager.next }));
-    }
-    await screen.findByRole('checkbox', { name: t.location.choose('S230-051') });
-
-    await user.click(screen.getByRole('button', { name: t.location.selectAll(10) }));
+    await user.click(screen.getByRole('button', { name: t.location.selectAll(60) }));
     expect(screen.getByRole('button', { name: t.issue.actionCount(60) })).toBeInTheDocument();
   });
 

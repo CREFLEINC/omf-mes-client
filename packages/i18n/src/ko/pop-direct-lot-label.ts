@@ -8,7 +8,7 @@ export const popDirectLotLabel = {
     printed: '재발행',
   },
   search: {
-    label: 'LOT / 위치 / 등록 번호',
+    label: 'LOT 번호, 위치 코드, 등록 번호 스캔',
     filtered: (query: string) => `${query} 검색 결과입니다.`,
     clearFilter: '전체 보기',
     notDirect:
@@ -35,13 +35,11 @@ export const popDirectLotLabel = {
     label: '직접 등록 LOT',
     select: '선택',
     lotNo: 'LOT 번호',
+    item: '품목',
     lotType: '종류',
-    itemCode: '품목 코드',
-    itemName: '품목명',
     qty: '수량',
     place: '위치',
     postedAt: '반영 일시',
-    issueCount: '출력 횟수',
     lastIssuedAt: '최근 발행',
     issueCountValue: (count: number) => `${String(count)}회`,
     choose: (lotNo: string) => `${lotNo} 선택`,
@@ -67,6 +65,10 @@ export const popDirectLotLabel = {
     confirm: (count: number) => `${String(count)}장 발행`,
   },
   bar: {
+    awaiting: '라벨을 발행할 LOT을 선택해 주세요.',
+    awaitingReprint: '라벨을 다시 인쇄할 LOT을 선택해 주세요.',
+    picked: (itemName: string, others: number, count: number) =>
+      `${itemName}${others === 0 ? '' : ` 외 ${String(others)}품목`} ${String(count)}장 선택`,
     label: '작업',
     selectAll: (count: number) => `전체 선택 (${String(count)}건)`,
     clearSelection: '선택 해제',

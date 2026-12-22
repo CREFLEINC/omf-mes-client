@@ -87,8 +87,8 @@ const withPos = (over: Partial<HarnessOptions> = {}): HarnessOptions => ({
 });
 
 const poButton = async (poNo: string): Promise<HTMLElement> =>
-  within(await screen.findByRole('group', { name: tpo.title })).findByRole('button', {
-    name: poNo,
+  within(await screen.findByRole('list', { name: tpo.title })).findByRole('button', {
+    name: new RegExp(poNo, 'u'),
   });
 
 const lineBox = async (itemCode: string, unprinted: number): Promise<HTMLElement> =>
@@ -103,7 +103,7 @@ const openPo = async (user: ReturnType<typeof userEvent.setup>, poNo = 'SYN-PO-0
 };
 
 describe('P/O → 발주 품목 체크 → 출력', () => {
-  it('왼쪽은 공급사 · 발주번호 · 발주일 · 납기 · 품목 · 미출력 한 표다 — 공급사 칸은 따로 없다', async () => {
+  it('왼쪽은 공급사 · 발주번호 · 납기 · 미출력 목록이다 — 공급사 칸은 따로 없다', async () => {
     const { sent } = renderLabelScreen(withPos());
 
     const views = await screen.findByRole('tablist', { name: tpo.viewLabel });
@@ -111,30 +111,13 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
       'aria-selected',
       'true',
     );
-    expect(
-      within(await screen.findByRole('group', { name: tpo.title }))
-        .getAllByRole('columnheader')
-        .map((each) => each.textContent),
-    ).toEqual([
-      tpo.columns.supplier,
-      tpo.columns.poNo,
-      tpo.columns.orderDate,
-      tpo.columns.dueDate,
-      tpo.columns.lines,
-      tpo.columns.unprinted,
-    ]);
-    const row = (await poButton('SYN-PO-07')).closest('tr') as HTMLElement;
-    expect(
-      within(row)
-        .getAllByRole('cell')
-        .map((each) => each.textContent),
-    ).toEqual(['합성 공급사 가', 'SYN-PO-07', '11-24', '11-28', '2', '5']);
-    const idle = (await poButton('SYN-PO-08')).closest('tr') as HTMLElement;
-    expect(
-      within(idle)
-        .getAllByRole('cell')
-        .map((each) => each.textContent),
-    ).toEqual(['합성 공급사 가', 'SYN-PO-08', '11-20', '—', '1', '—']);
+    const busy = await poButton('SYN-PO-07');
+    expect(busy).toHaveTextContent(
+      `합성 공급사 가${tp.chipUnprinted(5)}SYN-PO-07${tpo.due('11-28')}`,
+    );
+    const idle = await poButton('SYN-PO-08');
+    expect(idle).toHaveTextContent(`합성 공급사 가${tp.chipUnprinted(0)}SYN-PO-08`);
+    expect(idle).toHaveClass('mll-idle');
 
     const asked = sentTo(sent, '/logistics/material-lot-purchase-orders')[0];
     expect(asked?.search.get('plantId')).toBe(String(PLANT_ID));
@@ -193,7 +176,7 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
 
     await openPo(user);
     const box = await lineBox('SYN-ITEM-01', 3);
-    await user.click(box.closest('tr')?.querySelector('td:nth-child(3)') as HTMLElement);
+    await user.click(box.closest('tr')?.querySelector('td:nth-child(2)') as HTMLElement);
     await screen.findByRole('tablist', { name: tp.tabsLabel });
     await user.click(within(linesPane()).getByRole('button', { name: tpo.selectAll }));
     await user.click(screen.getByRole('button', { name: t.bar.issueLines(2, 5) }));
@@ -216,7 +199,7 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
 
     await openPo(user);
     const row = (await lineBox('SYN-ITEM-01', 3)).closest('tr') as HTMLElement;
-    await user.click(row.querySelector('td:nth-child(3)') as HTMLElement);
+    await user.click(row.querySelector('td:nth-child(2)') as HTMLElement);
 
     expect(await screen.findByRole('tablist', { name: tp.tabsLabel })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: tpo.linesTitle('SYN-PO-07') })).toBeInTheDocument();
@@ -224,12 +207,12 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     expect(await lineBox('SYN-ITEM-01', 3)).toHaveAttribute('aria-checked', 'false');
 
     const other = (await lineBox('SYN-ITEM-03', 2)).closest('tr') as HTMLElement;
-    await user.click(other.querySelector('td:nth-child(3)') as HTMLElement);
+    await user.click(other.querySelector('td:nth-child(2)') as HTMLElement);
     expect(await screen.findByRole('heading', { name: /SYN-ITEM-03/u })).toBeInTheDocument();
     expect(other).toHaveAttribute('aria-current', 'true');
     expect(row).not.toHaveAttribute('aria-current');
 
-    await user.click(other.querySelector('td:nth-child(3)') as HTMLElement);
+    await user.click(other.querySelector('td:nth-child(2)') as HTMLElement);
     expect(await screen.findByText(tc.pickItem)).toBeInTheDocument();
     expect(screen.queryByRole('tablist', { name: tp.tabsLabel })).toBeNull();
   });
@@ -240,7 +223,7 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
 
     await openPo(user);
     const box = await lineBox('SYN-ITEM-01', 3);
-    await user.click(box.closest('tr')?.querySelector('td:nth-child(3)') as HTMLElement);
+    await user.click(box.closest('tr')?.querySelector('td:nth-child(2)') as HTMLElement);
     const lots = await screen.findByRole('group', { name: tp.tabs.UNPRINTED });
     const lotBox = (await within(lots).findAllByRole('checkbox'))[0] as HTMLElement;
 
@@ -260,7 +243,7 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     expect(screen.getAllByRole('combobox', { name: t.bar.unit.label })).toHaveLength(1);
   });
 
-  it('발주 품목 표는 선택 · 품목코드 · 품목명 · 미출력 — 발주 · 남음은 연 줄의 LOT 칸 머리 아래에 라인 단위로, 라인 단위가 다르면 「단위 다름」 칩에 체크 칸이 꺼진다', async () => {
+  it('발주 품목 표는 선택 · 품목 · 미출력 — 발주 · 남음은 연 줄의 LOT 칸 머리 아래에 라인 단위로, 라인 단위가 다르면 「단위 다름」 칩에 체크 칸이 꺼진다', async () => {
     const user = userEvent.setup();
     const base = withPos();
     const orders = base.purchaseOrders ?? [];
@@ -279,8 +262,7 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
       ],
     });
 
-    const poRow = (await poButton('SYN-PO-07')).closest('tr') as HTMLElement;
-    expect(within(poRow).getAllByRole('cell').at(-1)).toHaveTextContent('3');
+    expect(await poButton('SYN-PO-07')).toHaveTextContent(tp.chipUnprinted(3));
 
     await openPo(user);
     const lines = screen.getByRole('group', { name: tpo.linesTitle('SYN-PO-07') });
@@ -288,16 +270,11 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
       within(lines)
         .getAllByRole('columnheader')
         .map((each) => each.textContent),
-    ).toEqual([
-      tpo.lineColumns.check,
-      tpo.lineColumns.itemCode,
-      tpo.lineColumns.itemName,
-      tpo.lineColumns.unprinted,
-    ]);
+    ).toEqual([tpo.lineColumns.check, tpo.lineColumns.item, tpo.lineColumns.unprinted]);
 
     const sameUnit = (await lineBox('SYN-ITEM-01', 3)).closest('tr') as HTMLElement;
     expect(within(sameUnit).queryByText(tpo.unitMismatch)).toBeNull();
-    await user.click(sameUnit.querySelector('td:nth-child(3)') as HTMLElement);
+    await user.click(sameUnit.querySelector('td:nth-child(2)') as HTMLElement);
     expect((await screen.findByText(tpo.lineColumns.ordered)).parentElement).toHaveTextContent(
       '300 EA',
     );
@@ -305,7 +282,7 @@ describe('P/O → 발주 품목 체크 → 출력', () => {
     const otherUnit = within(lines).getByText('SYN-ITEM-03').closest('tr') as HTMLElement;
     expect(within(otherUnit).getByText(tpo.unitMismatch)).toBeInTheDocument();
     expect(within(otherUnit).queryByRole('checkbox')).toBeNull();
-    await user.click(otherUnit.querySelector('td:nth-child(3)') as HTMLElement);
+    await user.click(otherUnit.querySelector('td:nth-child(2)') as HTMLElement);
     await screen.findByRole('heading', { name: /SYN-ITEM-03/u });
     expect(screen.getByText(tpo.lineColumns.ordered).parentElement).toHaveTextContent('100 BOX');
     expect(screen.getByText(tpo.lineColumns.remaining).parentElement).toHaveTextContent('100 BOX');
@@ -379,7 +356,7 @@ describe('[P/O] 탭에서 연 줄의 LOT 만 본다', () => {
     unprinted: number,
   ): Promise<HTMLElement> => {
     const row = (await lineBox(itemCode, unprinted)).closest('tr') as HTMLElement;
-    await user.click(row.querySelector('td:nth-child(3)') as HTMLElement);
+    await user.click(row.querySelector('td:nth-child(2)') as HTMLElement);
 
     return row;
   };
@@ -399,8 +376,6 @@ describe('[P/O] 탭에서 연 줄의 LOT 만 본다', () => {
     await openLineOf(user, 'SYN-ITEM-01', 3);
 
     const lots = await unprintedLots(3);
-    expect(within(lots).getAllByText(tp.mode.AUTO)).toHaveLength(3);
-    expect(within(lots).queryByText(tp.mode.MANUAL)).toBeNull();
     expect(lots).not.toHaveTextContent('|261111|');
     const tabs = screen.getByRole('tablist', { name: tp.tabsLabel });
     expect(within(tabs).getByRole('tab', { name: `${tp.tabs.UNPRINTED}3` })).toBeInTheDocument();
@@ -443,7 +418,7 @@ describe('[P/O] 탭에서 연 줄의 LOT 만 본다', () => {
 
     const lines = screen.getByRole('group', { name: tpo.linesTitle('SYN-PO-07') });
     const noDefault = within(lines).getByText('SYN-ITEM-03').closest('tr') as HTMLElement;
-    await user.click(noDefault.querySelector('td:nth-child(3)') as HTMLElement);
+    await user.click(noDefault.querySelector('td:nth-child(2)') as HTMLElement);
     await screen.findByRole('heading', { name: /SYN-ITEM-03/u });
 
     expect(await screen.findByText(tp.notes.wholeLot.NO_DEFAULT)).toBeInTheDocument();
@@ -464,7 +439,7 @@ describe('[P/O] 탭에서 연 줄의 LOT 만 본다', () => {
     await openPo(user, 'SYN-PO-08');
     const lines = screen.getByRole('group', { name: tpo.linesTitle('SYN-PO-08') });
     const done = (await within(lines).findByText('SYN-ITEM-01')).closest('tr') as HTMLElement;
-    await user.click(done.querySelector('td:nth-child(3)') as HTMLElement);
+    await user.click(done.querySelector('td:nth-child(2)') as HTMLElement);
 
     expect(await screen.findByText(tp.empty.UNPRINTED)).toBeInTheDocument();
     expect(screen.queryByText(tp.notes.NO_OPEN_PO)).toBeNull();
@@ -619,7 +594,7 @@ describe('[수정] 창 [나누기] 탭 — 포장 단위로 LOT 나누기(안 C 
   const openDivide = async (user: ReturnType<typeof userEvent.setup>): Promise<HTMLElement> => {
     await openPo(user);
     const row = (await lineBox('SYN-ITEM-03', 1)).closest('tr') as HTMLElement;
-    await user.click(row.querySelector('td:nth-child(3)') as HTMLElement);
+    await user.click(row.querySelector('td:nth-child(2)') as HTMLElement);
     const lots = await screen.findByRole('group', { name: tp.tabs.UNPRINTED });
     await waitFor(() => expect(within(lots).getAllByRole('checkbox')).toHaveLength(1));
     await user.click(within(lots).getByRole('button', { name: tp.revise.action }));
@@ -635,7 +610,7 @@ describe('[수정] 창 [나누기] 탭 — 포장 단위로 LOT 나누기(안 C 
 
     await openPo(user);
     const row = (await lineBox('SYN-ITEM-03', 1)).closest('tr') as HTMLElement;
-    await user.click(row.querySelector('td:nth-child(3)') as HTMLElement);
+    await user.click(row.querySelector('td:nth-child(2)') as HTMLElement);
     expect(await screen.findByText(tp.notes.divideHint)).toBeInTheDocument();
   });
 

@@ -52,6 +52,7 @@ export type BarState =
 export interface IssueBarProps {
   state: BarState;
   unitPicker?: ReactNode;
+  lead?: string;
   onIssue: () => void;
   onVoid: () => void;
   onStop: () => void;
@@ -63,6 +64,7 @@ export interface IssueBarProps {
 export const IssueBar = ({
   state,
   unitPicker,
+  lead,
   onIssue,
   onVoid,
   onStop,
@@ -70,6 +72,8 @@ export const IssueBar = ({
   onConfirm,
   onRetry,
 }: IssueBarProps) => {
+  const leadText = lead === undefined ? undefined : <span className="pu-lead">{lead}</span>;
+
   if (state.kind === 'running') {
     return (
       <PuActionBar label={t.label}>
@@ -112,7 +116,7 @@ export const IssueBar = ({
       hasSelection && !state.isBlocked && state.reasonName !== null && state.blockedReason === null;
 
     return (
-      <PuActionBar label={t.label}>
+      <PuActionBar label={t.label} lead={leadText}>
         {state.voidCount === undefined ? null : (
           <PuButton
             variant="danger"
@@ -144,7 +148,7 @@ export const IssueBar = ({
           : t.issueLinesEach(state.lines, state.unprinted, each);
 
   return (
-    <PuActionBar label={t.label}>
+    <PuActionBar label={t.label} lead={leadText}>
       {unitPicker === undefined ? null : <div className="mll-bar-unit">{unitPicker}</div>}
       <PuButton
         variant="danger"

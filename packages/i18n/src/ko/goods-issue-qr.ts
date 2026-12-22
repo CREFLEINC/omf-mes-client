@@ -34,25 +34,25 @@ export const goodsIssueQr = {
     ],
   },
 
+  group: {
+    unit: '묶음',
+    parentLot: '기존 LOT',
+    issue: (issueNo: string, lineNo: string) => `출고번호 ${issueNo} 라인 ${lineNo}`,
+    splitAt: (time: string) => `분할 ${time}`,
+    split: (order: number) => `분할 ${String(order)}`,
+    stays: '보관 위치 그대로',
+    selectAll: (count: number) => `${String(count)}장 모두 선택`,
+    toggleOf: (itemName: string, isOn: boolean, count: number) =>
+      `${itemName} ${isOn ? '선택 해제' : `${String(count)}장 모두 선택`}`,
+  },
   table: {
     label: '분할 LOT',
-    select: '선택',
-    lotNo: 'LOT 번호',
-    parentLot: '기존 LOT 번호',
-    item: '품목',
-    qty: '라벨 수량',
-    issue: '출고번호',
-    destination: '도착 창고',
-    splitAt: '분할일시',
-    labelColumn: '출력 유무',
-    issueLine: (issueNo: string, lineNo: number) => `${issueNo} · 라인 ${String(lineNo)}`,
     choose: (lotNo: string) => `${lotNo} 선택`,
     kindSplit: '분할',
     kindRemaining: '기존 LOT 잔량',
     qtyChanged: '수량 변경',
   },
   status: {
-    unissued: '인쇄 대기',
     failed: (count: number) => `인쇄 실패 ${String(count)}회`,
     pending: (seq: number) => `인쇄 ${String(seq)}회, 결과 미확인`,
     printed: (seq: number) => `인쇄 완료 ${String(seq)}회`,
@@ -82,6 +82,10 @@ export const goodsIssueQr = {
     confirm: (count: number) => `${String(count)}장 발행`,
   },
   bar: {
+    awaiting: '라벨을 발행할 LOT을 선택해 주세요.',
+    awaitingReprint: '라벨을 다시 인쇄할 LOT을 선택해 주세요.',
+    picked: (itemName: string, others: number, count: number) =>
+      `${itemName}${others === 0 ? '' : ` 외 ${String(others)}품목`} ${String(count)}장 선택`,
     label: '작업',
     selectAll: (count: number) => `전체 선택 (${String(count)}건)`,
     clearSelection: '선택 해제',

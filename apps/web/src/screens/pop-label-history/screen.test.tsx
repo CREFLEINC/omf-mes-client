@@ -235,7 +235,7 @@ describe('P-06-04 라벨 발행 이력', () => {
 
     await screen.findByText('SYN-Z01-R001');
     await user.click(screen.getByRole('tab', { name: t.types.PRODUCTION_LOT_LABEL }));
-    await user.click(screen.getByRole('tab', { name: t.filter.failedOnly }));
+    await user.click(screen.getByRole('checkbox', { name: new RegExp(t.filter.failedOnly, 'u') }));
     await user.click(screen.getByRole('tab', { name: period.today }));
 
     expect(await screen.findByText(t.outcome.FAILED, { selector: '.pu-chip' })).toBeTruthy();
@@ -265,7 +265,7 @@ describe('P-06-04 라벨 발행 이력', () => {
 
     await user.click(within(bodyRows()[0] as HTMLElement).getByRole('checkbox'));
     await user.click(within(bodyRows()[1] as HTMLElement).getByRole('checkbox'));
-    await user.click(reprint);
+    await user.click(screen.getByRole('button', { name: t.bar.reprint(2) }));
 
     const dialog = await screen.findByRole('dialog');
 

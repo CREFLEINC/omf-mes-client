@@ -1317,7 +1317,8 @@ textarea.pu-input {
   scrollbar-width: none;
 }
 
-.pu-scroll-box > .pu-table > thead th {
+.pu-scroll-box > .pu-table > thead th,
+.pu-scroll-box > [role='group'] > .pu-table > thead th {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -2168,4 +2169,236 @@ textarea.pu-input {
   flex: 1;
   min-height: 0;
   overflow: hidden;
+}
+
+.pu-field.is-bare > .pu-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pu-lotno {
+  color: var(--pu-text-2);
+  font-size: 14.4px;
+  line-height: 1.35;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pu-itemname {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.pu-itemname > .code {
+  color: var(--pu-text-2);
+  font-size: 14.4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pu-itemname > b {
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pu-placename {
+  display: grid;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.pu-placename > b {
+  font-size: 17.6px;
+  overflow-wrap: anywhere;
+}
+
+.pu-placename > span {
+  color: var(--pu-text-2);
+  font-size: 14.4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pu-tick {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 27px;
+  height: 27px;
+  border: 2px solid var(--pu-text-3);
+  border-radius: 6px;
+  background: var(--pu-field);
+  color: var(--pu-field);
+}
+
+.pu-tick.is-on {
+  border-color: var(--pu-info);
+  background: var(--pu-info);
+}
+
+.pu-tick > .pu-ic {
+  width: 18px;
+  height: 18px;
+  stroke-width: 3;
+}
+
+.pu-tickbtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 45px;
+  height: 45px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  vertical-align: middle;
+}
+
+.pu-tickopt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 45px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--pu-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pu-tickbtn:disabled,
+.pu-tickopt:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pu-picktile {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  min-width: 0;
+  min-height: 58px;
+  padding: 8px 14px 8px 52px;
+  border: 1px solid var(--pu-line);
+  border-radius: 10px;
+  background: var(--pu-field);
+  color: var(--pu-text);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pu-picktile > .pu-tick {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  transform: translateY(-50%);
+}
+
+.pu-picktile[aria-checked='true'] {
+  border-color: var(--pu-info);
+  box-shadow: inset 0 0 0 1px var(--pu-info);
+  background: var(--pu-info-bg);
+}
+
+.pu-picktile:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.pu-table.pick tbody tr {
+  cursor: pointer;
+}
+
+.pu-table.pick tbody tr.is-on td,
+.pu-table.pick tbody tr.is-open td {
+  background: var(--pu-info-bg);
+}
+
+.pu-table.pick tbody tr.is-open td:first-child {
+  box-shadow: inset 4px 0 0 var(--pu-info);
+}
+
+.pu-table.pick td.big {
+  font-size: 17.6px;
+  font-weight: 700;
+}
+
+.pu-table.pick td.sub {
+  color: var(--pu-text-2);
+  font-size: 14.4px;
+}
+
+.pu-table.pick td {
+  max-width: none;
+}
+
+.pu-wh .pu-card-head {
+  height: auto;
+  min-height: 45px;
+  padding: 14px 16px 0;
+  box-sizing: content-box;
+}
+
+.pu-wh .pu-card-head h2 {
+  font-size: 18.4px;
+}
+
+.pu-wh .pu-card-body {
+  padding: 12px 16px 14px;
+}
+
+.pu-wh .pu-btn.sm {
+  height: 45px;
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+.pu-wh .pu-seg button {
+  height: 45px;
+  padding: 0 16px;
+  font-size: 16px;
+}
+
+.pu-wh .pu-scroll {
+  flex: 1 1 0;
+}
+
+.pu-wh .pu-scroll-bar {
+  margin-top: auto;
+}
+
+.pu-wh .pu-scan {
+  height: 51px;
+}
+
+.pu-wh .pu-scan input {
+  font-size: 17.6px;
+}
+
+.pu-wh .is-bare > .pu-row > .pu-btn {
+  height: 51px;
+}
+
+.pu-wh .pu-item {
+  border-color: var(--pu-line);
+  border-radius: 10px;
 }

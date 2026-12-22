@@ -224,8 +224,8 @@ describe('P-01-02 분할 LOT 라벨', () => {
 
     await loaded();
     expect(screen.getAllByText(t.table.qtyChanged)).toHaveLength(1);
-    expect(screen.getByText(t.table.qtyChanged).closest('.giq-chips')?.textContent).toContain(
-      t.table.kindSplit,
+    expect(screen.getByText(t.table.qtyChanged).closest('.giq-kind')?.textContent).toContain(
+      t.group.split(1),
     );
   });
 
@@ -242,9 +242,9 @@ describe('P-01-02 분할 LOT 라벨', () => {
 
     await loaded();
     const roleName = messages.warehouseLocation.values.systemRoles.WAREHOUSE_WHOLE;
-    expect(screen.getByText(`WH22 / ${roleName}`)).toBeTruthy();
+    expect(screen.getByText(`WH22 ${roleName}`)).toBeTruthy();
     expect(screen.queryByText(/FRRD-SYS-WHOLE/)).toBeNull();
-    expect(screen.getByText('WH-P1 / S220-WIP')).toBeTruthy();
+    expect(screen.getByText('WH-P1 S220-WIP')).toBeTruthy();
   });
 
   it('US2-5 미발행이 없으면 건수 0 과 빈 안내를 보인다', async () => {
@@ -381,24 +381,6 @@ describe('P-01-02 분할 LOT 라벨', () => {
     await loaded();
     expect(screen.queryByText(/출고 QR 발행|파렛트/u)).toBeNull();
     expect(screen.getByRole('heading', { name: t.title })).toBeTruthy();
-  });
-});
-
-describe('P-01-02 LOT 번호 줄바꿈', () => {
-  it('분할 LOT·원래 LOT 번호는 `|` 칸 경계에서만 줄바꿈 기회를 두고 칸은 한 덩어리다', async () => {
-    render();
-
-    await loaded();
-    const lotNo = screen
-      .getAllByTitle(NEW.lotNo)
-      .find((each) => each.classList.contains('giq-lotno'));
-
-    expect(lotNo?.querySelectorAll('wbr')).toHaveLength(4);
-    expect(
-      [...(lotNo?.querySelectorAll('.giq-seg') ?? [])].map((each) => each.textContent),
-    ).toEqual(['SYN-ITEM-A|', '300|', '261117|', '100330|', '0001-S1']);
-    const parent = screen.getAllByTitle(NEW.parentLot!.lotNo)[0];
-    expect(parent?.querySelectorAll('wbr')).toHaveLength(4);
   });
 });
 

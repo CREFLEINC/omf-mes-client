@@ -3,7 +3,7 @@ export const productLotSplit = {
 
   work: {
     title: 'Tách LOT',
-    scanLabel: 'Nhãn LOT sản xuất',
+    scanLabel: 'Quét LOT sản xuất',
     manualLabel: 'Số LOT',
     looking: 'Đang tìm LOT.',
     notFound: (lotNo: string) => `Không có LOT «${lotNo}» tại nhà máy này. Hãy kiểm tra nhãn.`,
@@ -29,8 +29,8 @@ export const productLotSplit = {
   },
 
   location: {
-    label: 'Vị trí tách',
-    tile: (warehouseCode: string, qty: string) => `Kho ${warehouseCode} ${qty}`,
+    label: 'Vị trí có hàng cần tách',
+    warehouse: (warehouseCode: string) => `Kho ${warehouseCode}`,
     many: (count: number, total: string) =>
       `LOT này nằm ở ${String(count)} vị trí do chuyển kho. Chọn vị trí sẽ tách hàng thực tế. Nhãn LOT gốc in số lượng của cả LOT (${total} trừ số lượng tách).`,
     blocked: {
@@ -42,6 +42,9 @@ export const productLotSplit = {
   },
 
   qty: {
+    title: 'Số lượng tách',
+    here: (qty: string) => `Số lượng tại vị trí này ${qty}`,
+    awaiting: 'Quét LOT sản xuất và chọn vị trí để nhập số lượng.',
     label: 'Số lượng tách (LOT mới)',
     badTitle: 'Kiểm tra lại số lượng',
     bad: (max: string) => `Nhập từ 1 và nhỏ hơn số lượng tại vị trí này (${max}).`,
@@ -49,10 +52,11 @@ export const productLotSplit = {
   },
 
   preview: {
-    label: 'Sau khi tách',
-    parent: 'Còn lại ở LOT gốc',
+    label: '2 nhãn sau khi tách',
+    parent: 'LOT gốc',
+    parentAction: 'Bóc nhãn cũ, dán nhãn mới',
     child: 'LOT mới',
-    childNo: 'Số LOT được gán khi tách',
+    childAction: 'Dán lên hàng đã tách',
   },
 
   blocked: {
@@ -113,22 +117,12 @@ export const productLotSplit = {
 
   queue: {
     title: 'Chờ xác nhận',
-    hint: 'Quét hai nhãn trên PDA «Xác nhận tách LOT» thì mục sẽ biến mất.',
     label: 'Lần tách chờ xác nhận',
-    cols: {
-      lots: 'LOT gốc, LOT mới',
-      qty: 'SL (còn/mới)',
-      location: 'Vị trí',
-      splitAt: 'Thời điểm tách',
-      label: 'Nhãn',
-    },
+    waiting: (count: number) => `Chưa xác nhận PDA ${String(count)}`,
+    failedLabel: (which: string) => `In lỗi ${which}`,
+    parentQty: 'Gốc',
     choose: (lotNo: string) => `Chọn lần tách ${lotNo}`,
     newTag: 'Mới',
-    parentChip: (outcome: string) => `Gốc ${outcome}`,
-    childChip: (outcome: string) => `Mới ${outcome}`,
-    printed: 'Đã in',
-    failed: 'In lỗi',
-    notPrinted: 'Chưa in',
     emptyTitle: 'Không có lần tách chờ xác nhận',
     emptyBody: 'LOT đã tách nằm ở đây đến khi xác nhận trên PDA.',
     loadFailedTitle: 'Không đọc được danh sách chờ xác nhận',
@@ -139,6 +133,17 @@ export const productLotSplit = {
   bar: {
     label: 'Thao tác tách',
     split: 'Tách và in 2 nhãn',
+    splitQty: (qty: string) => `Tách ${qty} và in 2 nhãn`,
+    lead: {
+      worker: 'Hãy xác nhận mã nhân viên.',
+      scan: 'Hãy quét LOT sản xuất cần tách.',
+      blocked: 'Không thể tách LOT này.',
+      location: 'Hãy chọn vị trí có hàng cần tách.',
+      qty: 'Hãy nhập số lượng cần tách.',
+      badQty: 'Hãy kiểm tra số lượng tách.',
+      ready: 'Hãy kiểm tra vị trí và số lượng.',
+      reprint: (itemName: string) => `Đã chọn nhãn tách của ${itemName}`,
+    },
     reprint: 'In lại 2 nhãn của lần tách đã chọn',
     splitting: 'Đang tách',
   },

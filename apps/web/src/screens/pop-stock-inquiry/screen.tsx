@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -11,15 +11,18 @@ import {
   PuChip,
   PuEmpty,
   PuIcon,
-  PuPager,
+  PuItemName,
+  PuLotNo,
+  PuPlaceName,
   PuScanField,
   PuScreen,
+  PuScrollList,
   PuSection,
   PuSeg,
+  PuTick,
+  PuTickOption,
   puCx,
   puToast,
-  useClientPage,
-  useFitTableRows,
   type PuChipTone,
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
@@ -35,6 +38,7 @@ import {
   useReissueReasons,
   useShellSelectsPrinter,
 } from '../pop-material-lot-label/queries';
+import { shownNameOf } from '../pop-location-label/location-search';
 import { ReprintReasonDialog } from '../pop-work-history/reprint-dialog';
 import {
   resolveScan,
@@ -65,23 +69,8 @@ type Filter =
 
 const qty = (value: number): string => value.toLocaleString('ko-KR');
 
-const LotNoText = ({ lotNo }: { lotNo: string }) => (
-  <>
-    {lotNo.split('|').map((part, index) => (
-      <Fragment key={index}>
-        {index === 0 ? null : (
-          <>
-            |<wbr />
-          </>
-        )}
-        <span className="psi-lotseg">{part}</span>
-      </Fragment>
-    ))}
-  </>
-);
-
 const qualityTone = (code: string | null | undefined): PuChipTone =>
-  code === 'NORMAL' ? 'ok' : code === 'DEFECTIVE' || code === 'SCRAPPED' ? 'bad' : 'idle';
+  code === 'DEFECTIVE' || code === 'SCRAPPED' ? 'bad' : 'warn';
 
 export const PopStockInquiryScreen = () => {
   const { client } = useApiClient();
@@ -112,28 +101,16 @@ export const PopStockInquiryScreen = () => {
   const [view, setView] = useState<View>('item');
   const [includeZero, setIncludeZero] = useState(false);
   const [filter, setFilter] = useState<Filter | null>(null);
-  const [page, setPage] = useState(1);
   const [selectedItemId, setSelectedItemId] = useState<number | null>(null);
   const [selectedLocationId, setSelectedLocationId] = useState<number | null>(null);
   const [scanValue, setScanValue] = useState('');
   const [scanError, setScanError] = useState<string | null>(null);
   const [isScanning, setIsScanning] = useState(false);
 
-  const leftBox = useRef<HTMLDivElement | null>(null);
-  const rightBox = useRef<HTMLDivElement | null>(null);
-  const leftRows = useFitTableRows(leftBox, {
-    fallback: 10,
-    resetKey: `${view}-${String(warehouseId)}`,
-  });
-  const rightRows = useFitTableRows(rightBox, {
-    fallback: 10,
-    resetKey: `${view}-${String(selectedItemId)}-${String(selectedLocationId)}`,
-  });
-
   const itemFilterId = filter !== null && filter.kind !== 'location' ? filter.itemId : null;
   const items = useItemBalances(
     view === 'item' && warehouseId !== null
-      ? { warehouseId, itemId: itemFilterId, includeZero, page, size: leftRows }
+      ? { warehouseId, itemId: itemFilterId, includeZero }
       : null,
   );
   const locations = useLocations(
@@ -141,8 +118,6 @@ export const PopStockInquiryScreen = () => {
       ? {
           warehouseId,
           locationCode: filter?.kind === 'location' ? filter.locationCode : null,
-          page,
-          size: leftRows,
         }
       : null,
   );
@@ -169,7 +144,6 @@ export const PopStockInquiryScreen = () => {
           ? null
           : { kind: 'location', warehouseId, locationId: openLocationId };
   const detail = useDetailBalances(detailQuery);
-  const detailPage = useClientPage(detail.data?.items ?? [], rightRows);
   const highlightLotId = filter?.kind === 'lot' ? filter.lotId : null;
 
   const detailKey = detailQuery === null ? '' : JSON.stringify(detailQuery);
@@ -197,10 +171,7 @@ export const PopStockInquiryScreen = () => {
         ? new Set([highlightLotId])
         : NO_PICKS;
   const chosenLots = pickableLots.filter((lot) => picked.has(lot.lotId));
-  const pageLotIds = detailPage.items.flatMap((row) =>
-    canReprintBalance(row) && row.lotId !== null && row.lotId !== undefined ? [row.lotId] : [],
-  );
-  const isPageAllOn = pageLotIds.length > 0 && pageLotIds.every((id) => picked.has(id));
+  const isAllOn = pickableLots.length > 0 && pickableLots.every((lot) => picked.has(lot.lotId));
   const isBusy = reprint.isRunning;
 
   const setPicked = (ids: ReadonlySet<number>): void => {
@@ -215,14 +186,8 @@ export const PopStockInquiryScreen = () => {
     setPicked(next);
   };
 
-  const togglePage = (): void => {
-    const next = new Set(picked);
-
-    for (const id of pageLotIds) {
-      if (isPageAllOn) next.delete(id);
-      else next.add(id);
-    }
-    setPicked(next);
+  const toggleAll = (): void => {
+    setPicked(isAllOn ? NO_PICKS : new Set(pickableLots.map((lot) => lot.lotId)));
   };
 
   const startReprint = async (reasonCode: string): Promise<void> => {
@@ -241,10 +206,12 @@ export const PopStockInquiryScreen = () => {
   };
 
   const resetPick = () => {
-    setPage(1);
     setSelectedItemId(null);
     setSelectedLocationId(null);
   };
+
+  const qtyWithUom = (value: number, uomId: number): string =>
+    `${qty(value)} ${uomOf(uomId)}`.trimEnd();
 
   const submitScan = async (raw: string) => {
     const value = raw.trim();
@@ -291,12 +258,9 @@ export const PopStockInquiryScreen = () => {
   const findBar = (
     <div className="psi-findbar">
       <div className="psi-wh">
-        <span className="pu-label" id="psi-wh-label">
-          {t.warehouse.label}
-        </span>
         <PopSelect
           className="psi-wh-select"
-          aria-labelledby="psi-wh-label"
+          aria-label={t.warehouse.label}
           placeholder={t.warehouse.placeholder}
           value={warehouseId === null ? null : String(warehouseId)}
           disabled={warehouses.isError}
@@ -313,6 +277,7 @@ export const PopStockInquiryScreen = () => {
         />
       </div>
       <PuScanField
+        bare
         className="psi-scan"
         label={t.scan.label}
         value={scanValue}
@@ -336,7 +301,7 @@ export const PopStockInquiryScreen = () => {
           resetPick();
         }}
       >
-        {filter.label}
+        <span>{filter.label}</span>
         <PuIcon name="x" />
       </button>
     );
@@ -359,21 +324,14 @@ export const PopStockInquiryScreen = () => {
       />
       {filterChip}
       {view === 'item' ? (
-        <button
-          type="button"
-          role="checkbox"
-          aria-checked={includeZero}
-          className="psi-zero"
-          onClick={() => {
+        <PuTickOption
+          checked={includeZero}
+          onToggle={() => {
             setIncludeZero((value) => !value);
-            setPage(1);
           }}
         >
-          <span className={puCx('psi-box', includeZero && 'is-on')} aria-hidden="true">
-            {includeZero ? <PuIcon name="check" /> : null}
-          </span>
           {t.includeZero}
-        </button>
+        </PuTickOption>
       ) : null}
     </div>
   );
@@ -384,135 +342,155 @@ export const PopStockInquiryScreen = () => {
     </PuEmpty>
   );
 
+  const showsInTransit = items.data?.items.some((row) => Boolean(row.inTransitQty)) === true;
   const itemTable = (): ReactNode => {
     if (items.isError) return loadFailed(() => void items.refetch());
-    if (items.isPending) return <div ref={leftBox} className="psi-table" aria-busy="true" />;
+    if (items.isPending) return <div className="psi-loading" aria-busy="true" />;
     if (items.data.items.length === 0) return <PuEmpty icon="box" title={t.empty.items} />;
 
     return (
-      <div ref={leftBox} className="psi-table" role="group" aria-label={t.itemTable.label}>
-        <div className="pu-table-wrap">
-          <table className="pu-table">
-            <thead>
-              <tr>
-                <th className="fit">{t.itemTable.itemCode}</th>
-                <th>{t.itemTable.itemName}</th>
-                <th className="num fit">{t.itemTable.onHand}</th>
-                <th className="num fit">{t.itemTable.available}</th>
-                <th className="num fit">{t.itemTable.blocked}</th>
-                <th className="num fit">{t.itemTable.inTransit}</th>
-                <th className="fit">{t.itemTable.uom}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.data.items.map((row) => {
-                const isOpen = row.itemId === openItemId;
+      <PuScrollList
+        className="table"
+        key={`item-${String(warehouseId)}`}
+        label={t.itemTable.label}
+        revealKey={openItemId}
+        total={items.data.total}
+        onNearEnd={() => {
+          if (items.hasNextPage && !items.isFetching) void items.fetchNextPage();
+        }}
+      >
+        <table className="pu-table lg pick" aria-label={t.itemTable.label}>
+          <colgroup>
+            <col />
+            <col className="psi-col-main" />
+            <col className="psi-col-qty" />
+            <col className="psi-col-qty" />
+            {showsInTransit ? <col className="psi-col-qty" /> : null}
+          </colgroup>
+          <thead>
+            <tr>
+              <th>{t.itemTable.item}</th>
+              <th>{t.itemTable.onHand}</th>
+              <th>{t.itemTable.available}</th>
+              <th>{t.itemTable.blocked}</th>
+              {showsInTransit ? <th>{t.itemTable.inTransit}</th> : null}
+            </tr>
+          </thead>
+          <tbody>
+            {items.data.items.map((row) => {
+              const isOpen = row.itemId === openItemId;
 
-                return (
-                  <tr
-                    key={`${String(row.itemId)}-${row.ownershipTypeCode}-${String(row.ownerPartnerId)}`}
-                    className={puCx(
-                      'is-pick',
-                      isOpen && 'is-selected',
-                      row.onHandQty === 0 && 'psi-idle',
-                    )}
-                    aria-current={isOpen ? 'true' : undefined}
-                    onClick={() => {
-                      setSelectedItemId(isOpen ? null : row.itemId);
-                    }}
-                  >
-                    <td className="fit">
-                      <button
-                        type="button"
-                        className="psi-code"
-                        aria-pressed={isOpen}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setSelectedItemId(isOpen ? null : row.itemId);
-                        }}
-                      >
-                        {row.itemCode}
-                      </button>
-                    </td>
-                    <td className="psi-name" title={row.itemName}>
-                      {row.itemName}
-                    </td>
-                    <td className="num fit">
-                      <b>{qty(row.onHandQty)}</b>
-                    </td>
-                    <td className="num fit">{qty(row.availableQty)}</td>
-                    <td className="num fit">
-                      {row.blockedQty === 0 ? t.none : qty(row.blockedQty)}
-                    </td>
-                    <td className="num fit">{row.inTransitQty ? qty(row.inTransitQty) : t.none}</td>
-                    <td className="fit">{uomOf(row.uomId)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+              return (
+                <tr
+                  key={`${String(row.itemId)}-${row.ownershipTypeCode}-${String(row.ownerPartnerId)}`}
+                  data-scroll-row={row.itemId}
+                  className={puCx(isOpen && 'is-open', row.onHandQty === 0 && 'psi-idle')}
+                  aria-current={isOpen ? 'true' : undefined}
+                  onClick={() => {
+                    setSelectedItemId(isOpen ? null : row.itemId);
+                  }}
+                >
+                  <td>
+                    <PuItemName
+                      code={
+                        <button
+                          type="button"
+                          className="psi-code"
+                          aria-pressed={isOpen}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setSelectedItemId(isOpen ? null : row.itemId);
+                          }}
+                        >
+                          {row.itemCode}
+                        </button>
+                      }
+                      name={row.itemName ?? ''}
+                    />
+                  </td>
+                  <td className="num big">{qtyWithUom(row.onHandQty, row.uomId)}</td>
+                  <td className="num">{qtyWithUom(row.availableQty, row.uomId)}</td>
+                  <td className="num psi-blocked">
+                    {row.blockedQty === 0 ? null : qty(row.blockedQty)}
+                  </td>
+                  {showsInTransit ? (
+                    <td className="num">{row.inTransitQty ? qty(row.inTransitQty) : null}</td>
+                  ) : null}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </PuScrollList>
     );
   };
 
   const locationTable = (): ReactNode => {
     if (locations.isError) return loadFailed(() => void locations.refetch());
-    if (locations.isPending) return <div ref={leftBox} className="psi-table" aria-busy="true" />;
+    if (locations.isPending) return <div className="psi-loading" aria-busy="true" />;
     if (locations.data.items.length === 0) return <PuEmpty icon="box" title={t.empty.locations} />;
 
     return (
-      <div ref={leftBox} className="psi-table" role="group" aria-label={t.locationTable.label}>
-        <div className="pu-table-wrap">
-          <table className="pu-table">
-            <thead>
-              <tr>
-                <th className="fit">{t.locationTable.locationCode}</th>
-                <th>{t.locationTable.locationName}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {locations.data.items.map((row) => {
-                const isOpen = row.locationId === openLocationId;
+      <PuScrollList
+        className="table"
+        key={`location-${String(warehouseId)}`}
+        label={t.locationTable.label}
+        revealKey={openLocationId}
+        total={locations.data.total}
+        onNearEnd={() => {
+          if (locations.hasNextPage && !locations.isFetching) void locations.fetchNextPage();
+        }}
+      >
+        <table className="pu-table lg pick" aria-label={t.locationTable.label}>
+          <colgroup>
+            <col />
+            <col className="psi-col-code" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>{t.locationTable.locationName}</th>
+              <th>{t.locationTable.locationCode}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {locations.data.items.map((row) => {
+              const isOpen = row.locationId === openLocationId;
 
-                return (
-                  <tr
-                    key={row.locationId}
-                    className={puCx('is-pick', isOpen && 'is-selected')}
-                    aria-current={isOpen ? 'true' : undefined}
-                    onClick={() => {
-                      setSelectedLocationId(isOpen ? null : row.locationId);
-                    }}
-                  >
-                    <td className="fit">
-                      <button
-                        type="button"
-                        className="psi-code"
-                        aria-pressed={isOpen}
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          setSelectedLocationId(isOpen ? null : row.locationId);
-                        }}
-                      >
-                        {row.locationCode}
-                      </button>
-                    </td>
-                    <td className="psi-name" title={row.locationName}>
-                      {row.locationName}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+              return (
+                <tr
+                  key={row.locationId}
+                  data-scroll-row={row.locationId}
+                  className={isOpen ? 'is-open' : undefined}
+                  aria-current={isOpen ? 'true' : undefined}
+                  onClick={() => {
+                    setSelectedLocationId(isOpen ? null : row.locationId);
+                  }}
+                >
+                  <td className="big">{shownNameOf(row) ?? row.locationCode}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="psi-code"
+                      aria-pressed={isOpen}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        setSelectedLocationId(isOpen ? null : row.locationId);
+                      }}
+                    >
+                      {row.locationCode}
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </PuScrollList>
     );
   };
 
-  const leftData = view === 'item' ? items.data : locations.data;
   const leftSection = (
-    <PuSection className="psi-left" head={leftHead} split>
+    <PuSection className="psi-left" head={leftHead}>
       {warehouseId === null ? (
         <PuEmpty icon="list" title={t.empty.awaitingWarehouse} />
       ) : view === 'item' ? (
@@ -520,65 +498,52 @@ export const PopStockInquiryScreen = () => {
       ) : (
         locationTable()
       )}
-      {warehouseId === null || leftData === undefined ? null : (
-        <PuPager
-          label={view === 'item' ? t.itemTable.label : t.locationTable.label}
-          total={leftData.total}
-          page={page}
-          pages={Math.max(1, Math.ceil(leftData.total / Math.max(1, leftRows)))}
-          onPage={setPage}
-        />
-      )}
     </PuSection>
   );
 
   const summaryLine = (summary: BalanceSummary, first: Balance | undefined) => {
-    const unit = view === 'item' && first !== undefined ? ` ${uomOf(first.uomId)}` : '';
+    const figure = (label: string, value: number, tone?: string) => (
+      <span className={puCx('psi-figure', tone)}>
+        <span>{label}</span>
+        <b>{first === undefined ? qty(value) : qtyWithUom(value, first.uomId)}</b>
+      </span>
+    );
+
+    if (view === 'location') {
+      return (
+        <div className="psi-sum">
+          <span className="psi-count">{t.summary.items(summary.itemCount)}</span>
+          <span className="psi-count">{t.summary.lots(summary.lotCount)}</span>
+        </div>
+      );
+    }
 
     return (
       <div className="psi-sum">
-        {view === 'item' ? (
-          <>
-            <span>
-              {t.summary.onHand} <b>{qty(summary.onHandQty)}</b>
-              {unit}
-            </span>
-            <span>
-              {t.summary.available} <b>{qty(summary.availableQty)}</b>
-            </span>
-            <span>
-              {t.summary.blocked} <b>{qty(summary.blockedQty)}</b>
-            </span>
-            {summary.inTransitQty ? (
-              <span>
-                {t.summary.inTransit} <b>{qty(summary.inTransitQty)}</b>
-              </span>
-            ) : null}
-          </>
-        ) : (
-          <span>{t.summary.items(summary.itemCount)}</span>
-        )}
-        <span>{t.summary.lots(summary.lotCount)}</span>
+        <span className="psi-count">{t.summary.lots(summary.lotCount)}</span>
+        {figure(t.summary.onHand, summary.onHandQty)}
+        {figure(t.summary.available, summary.availableQty, 'is-available')}
+        {summary.blockedQty === 0
+          ? null
+          : figure(t.summary.blocked, summary.blockedQty, 'is-blocked')}
+        {summary.inTransitQty ? figure(t.summary.inTransit, summary.inTransitQty) : null}
       </div>
     );
   };
 
   const openItemRow = items.data?.items.find((row) => row.itemId === openItemId);
   const openLocationRow = locations.data?.items.find((row) => row.locationId === openLocationId);
-  const rightTitle =
-    view === 'item' ? (
-      openItemRow === undefined ? undefined : (
-        <>
-          <span className="psi-title-code">{openItemRow.itemCode}</span>
-          {openItemRow.itemName}
-        </>
-      )
-    ) : openLocationRow === undefined ? undefined : (
-      <>
-        <span className="psi-title-code">{openLocationRow.locationCode}</span>
-        {openLocationRow.locationName}
-      </>
-    );
+  const openName =
+    view === 'item'
+      ? openItemRow === undefined
+        ? null
+        : { code: openItemRow.itemCode, name: openItemRow.itemName ?? '' }
+      : openLocationRow === undefined
+        ? null
+        : {
+            code: openLocationRow.locationCode,
+            name: shownNameOf(openLocationRow) ?? openLocationRow.locationCode,
+          };
   const detailTable = (): ReactNode => {
     if (detailQuery === null) {
       return (
@@ -595,7 +560,7 @@ export const PopStockInquiryScreen = () => {
       );
     }
     if (detail.isError) return loadFailed(() => void detail.refetch());
-    if (detail.isPending) return <div ref={rightBox} className="psi-table" aria-busy="true" />;
+    if (detail.isPending) return <div className="psi-loading" aria-busy="true" />;
     if (detail.data.items.length === 0) {
       return (
         <PuEmpty icon="box" title={view === 'item' ? t.empty.itemDetail : t.empty.locationDetail} />
@@ -603,117 +568,105 @@ export const PopStockInquiryScreen = () => {
     }
 
     return (
-      <div ref={rightBox} className="psi-table" role="group" aria-label={t.detail.lotNo}>
-        <div className="pu-table-wrap">
-          <table className="pu-table">
-            <thead>
-              <tr>
-                <th className="fit mid">
-                  <button
-                    type="button"
-                    role="checkbox"
-                    className="psi-pick"
-                    aria-checked={isPageAllOn}
-                    aria-label={t.detail.selectAll}
-                    disabled={isBusy || pageLotIds.length === 0}
-                    onClick={togglePage}
-                  >
-                    {isPageAllOn ? <PuIcon name="check" /> : null}
-                  </button>
-                </th>
-                {view === 'location' ? (
-                  <>
-                    <th className="fit">{t.detail.itemCode}</th>
-                    <th className="psi-col-name">{t.detail.itemName}</th>
-                  </>
-                ) : null}
-                <th className={view === 'item' ? undefined : 'fit'}>{t.detail.lotNo}</th>
-                {view === 'item' ? <th className="fit">{t.detail.location}</th> : null}
-                <th className="num fit">{t.detail.onHand}</th>
-                <th className="num fit">{t.detail.available}</th>
-                <th className="fit">{t.detail.quality}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {detailPage.items.map((row) => {
-                const lotId = row.lotId ?? null;
-                const isPickable = canReprintBalance(row) && lotId !== null;
-                const isPicked = lotId !== null && picked.has(lotId);
+      <PuScrollList
+        className="table"
+        key={detailKey}
+        label={t.detail.label}
+        revealKey={highlightLotId}
+        total={detail.data.total}
+      >
+        <table className="pu-table lg pick" aria-label={t.detail.label}>
+          <colgroup>
+            <col className="psi-col-pick" />
+            <col />
+            <col className="psi-col-lot" />
+            <col className="psi-col-qty" />
+            <col className="psi-col-state" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>
+                <PuTick
+                  checked={isAllOn}
+                  label={t.detail.selectAll}
+                  disabled={isBusy || pickableLots.length === 0}
+                  onToggle={toggleAll}
+                />
+              </th>
+              <th>{view === 'item' ? t.detail.location : t.detail.item}</th>
+              <th>{t.detail.lotNo}</th>
+              <th>{t.detail.onHand}</th>
+              <th>{t.detail.quality}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {detail.data.items.map((row) => {
+              const lotId = row.lotId ?? null;
+              const isPickable = canReprintBalance(row) && lotId !== null;
+              const isPicked = lotId !== null && picked.has(lotId);
+              const quality = row.qualityStatusCode ?? null;
 
-                return (
-                  <tr
-                    key={`${String(row.itemId)}-${String(row.lotId)}-${String(row.locationId)}-${row.ownershipTypeCode}`}
-                    className={puCx(
-                      isPickable && 'is-pick',
-                      (isPicked ||
-                        (!isPickable && highlightLotId !== null && lotId === highlightLotId)) &&
-                        'is-selected',
-                    )}
-                    onClick={
-                      isPickable && !isBusy
-                        ? () => {
-                            togglePick(lotId);
-                          }
-                        : undefined
-                    }
-                  >
-                    <td className="fit mid">
-                      {isPickable ? (
-                        <button
-                          type="button"
-                          role="checkbox"
-                          className="psi-pick"
-                          aria-checked={isPicked}
-                          aria-label={t.detail.select(row.lotNo ?? '')}
-                          disabled={isBusy}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            togglePick(lotId);
-                          }}
-                        >
-                          {isPicked ? <PuIcon name="check" /> : null}
-                        </button>
-                      ) : null}
-                    </td>
-                    {view === 'location' ? (
-                      <>
-                        <td className="fit" title={row.itemName}>
-                          {row.itemCode}
-                        </td>
-                        <td className="psi-name psi-col-name" title={row.itemName}>
-                          {row.itemName}
-                        </td>
-                      </>
+              return (
+                <tr
+                  key={`${String(row.itemId)}-${String(row.lotId)}-${String(row.locationId)}-${row.ownershipTypeCode}`}
+                  data-scroll-row={lotId ?? undefined}
+                  className={puCx(
+                    !isPickable && 'psi-fixed',
+                    (isPicked ||
+                      (!isPickable && highlightLotId !== null && lotId === highlightLotId)) &&
+                      'is-on',
+                  )}
+                  onClick={
+                    isPickable && !isBusy
+                      ? () => {
+                          togglePick(lotId);
+                        }
+                      : undefined
+                  }
+                >
+                  <td className="mid">
+                    {isPickable ? (
+                      <PuTick
+                        checked={isPicked}
+                        label={t.detail.select(row.lotNo ?? '')}
+                        disabled={isBusy}
+                        onToggle={() => {
+                          togglePick(lotId);
+                        }}
+                      />
                     ) : null}
-                    <td className={puCx(view === 'item' ? 'psi-lot' : 'fit psi-lot')}>
-                      {row.lotNo === null || row.lotNo === undefined ? (
-                        t.detail.noLot
-                      ) : (
-                        <LotNoText lotNo={row.lotNo} />
-                      )}
-                    </td>
-                    {view === 'item' ? <td className="fit">{row.locationCode ?? t.none}</td> : null}
-                    <td className="num fit">
-                      {qty(row.onHandQty)}
-                      {view === 'location' ? ` ${uomOf(row.uomId)}` : ''}
-                    </td>
-                    <td className="num fit">{qty(row.availableQty)}</td>
-                    <td className="fit">
-                      {row.qualityStatusCode === null || row.qualityStatusCode === undefined ? (
-                        t.none
-                      ) : (
-                        <PuChip tone={qualityTone(row.qualityStatusCode)}>
-                          {qualityOf(row.qualityStatusCode)}
-                        </PuChip>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                  </td>
+                  <td>
+                    {view === 'item' ? (
+                      <PuPlaceName
+                        name={row.locationAliasName ?? row.locationCode ?? t.none}
+                        code={row.locationAliasName == null ? null : (row.locationCode ?? null)}
+                      />
+                    ) : (
+                      <PuItemName code={row.itemCode ?? ''} name={row.itemName ?? ''} />
+                    )}
+                  </td>
+                  <td>
+                    {row.lotNo === null || row.lotNo === undefined ? (
+                      t.detail.noLot
+                    ) : (
+                      <PuLotNo lotNo={row.lotNo} />
+                    )}
+                  </td>
+                  <td className="num big">{qtyWithUom(row.onHandQty, row.uomId)}</td>
+                  <td className="mid">
+                    {quality === null ? null : quality === 'NORMAL' ? (
+                      qualityOf(quality)
+                    ) : (
+                      <PuChip tone={qualityTone(quality)}>{qualityOf(quality)}</PuChip>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </PuScrollList>
     );
   };
 
@@ -721,17 +674,31 @@ export const PopStockInquiryScreen = () => {
     <PuActionBar
       label={t.bar.label}
       lead={
-        reprint.progress !== null ? (
-          <span className="psi-picked">
-            {history.bar.running(reprint.progress.done + 1, reprint.progress.total)}
-          </span>
-        ) : pickableLots.length === 0 ? undefined : (
-          <span className="psi-picked">
-            {t.bar.selected} <b>{chosenLots.length}</b> / {pickableLots.length}
-          </span>
-        )
+        <span className="pu-lead">
+          {reprint.progress !== null
+            ? history.bar.running(reprint.progress.done + 1, reprint.progress.total)
+            : workerNo === null
+              ? t.bar.worker
+              : chosenLots[0] === undefined
+                ? t.bar.awaiting
+                : t.bar.picked(
+                    chosenLots[0].itemName,
+                    new Set(chosenLots.map((lot) => lot.itemCode)).size - 1,
+                    chosenLots.length,
+                  )}
+        </span>
       }
     >
+      {chosenLots.length === 0 ? null : (
+        <PuButton
+          disabled={isBusy}
+          onClick={() => {
+            setPicked(NO_PICKS);
+          }}
+        >
+          {t.bar.clear}
+        </PuButton>
+      )}
       <PuButton
         variant="primary"
         icon="print"
@@ -740,33 +707,27 @@ export const PopStockInquiryScreen = () => {
           setReasonOpen(true);
         }}
       >
-        {history.bar.reprint}
+        {chosenLots.length === 0 ? history.bar.reprint : t.bar.reprint(chosenLots.length)}
       </PuButton>
     </PuActionBar>
   );
 
   const rightSection = (
-    <PuSection className="psi-right" title={rightTitle} split>
-      {detail.data === undefined || detailQuery === null
-        ? null
-        : summaryLine(detail.data.summary, detail.data.items[0])}
-      {detailTable()}
-      {detailQuery === null ||
-      detail.data === undefined ||
-      detail.data.items.length === 0 ? null : (
-        <PuPager
-          label={t.detail.lotNo}
-          total={detail.data.total}
-          page={detailPage.page}
-          pages={detailPage.pages}
-          onPage={detailPage.setPage}
-        />
+    <PuSection className="psi-right" label={t.detail.label}>
+      {openName === null && detail.data === undefined ? null : (
+        <div className="psi-open">
+          {openName === null ? null : <PuItemName code={openName.code} name={openName.name} />}
+          {detail.data === undefined || detailQuery === null
+            ? null
+            : summaryLine(detail.data.summary, detail.data.items[0])}
+        </div>
       )}
+      {detailTable()}
     </PuSection>
   );
 
   return (
-    <main className="pop-ui psi-screen" aria-label={t.title}>
+    <main className="pop-ui pu-wh psi-screen" aria-label={t.title}>
       <h1 className="psi-title">{t.title}</h1>
       <PopTopPrinter>
         <PrinterChip
@@ -788,8 +749,8 @@ export const PopStockInquiryScreen = () => {
       <PopWorkerMissingBanner workerNo={workerNo} />
 
       <PuScreen className="psi-body" actionBar={actionBar}>
+        {findBar}
         <div className="psi-cols">
-          {findBar}
           {leftSection}
           {rightSection}
         </div>

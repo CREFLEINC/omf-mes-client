@@ -166,6 +166,22 @@ export const currentPlaceOf = (lot: DirectRegistrationLot): string | null => {
   return location === null ? lot.warehouseCode : `${lot.warehouseCode} / ${location}`;
 };
 
+export const placeViewOf = (
+  lot: DirectRegistrationLot,
+): { name: string; code: string | null } | null => {
+  if (lot.warehouseCode === null)
+    return lot.place === null ? null : { name: lot.place, code: null };
+  if (lot.locationCode === null) return { name: lot.warehouseCode, code: null };
+
+  const code = lot.locationCode.startsWith(lot.warehouseCode)
+    ? lot.locationCode
+    : `${lot.warehouseCode} ${lot.locationCode}`;
+
+  return lot.locationAliasName === null
+    ? { name: code, code: null }
+    : { name: lot.locationAliasName, code };
+};
+
 export const byLocation = (left: DirectRegistrationLot, right: DirectRegistrationLot): number => {
   if (left.locationCode !== right.locationCode) {
     if (left.locationCode === null) return 1;

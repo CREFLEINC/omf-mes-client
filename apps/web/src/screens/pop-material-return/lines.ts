@@ -122,6 +122,15 @@ export const isReady = (line: ReturnLine): boolean =>
 export const canSubmit = (lines: readonly ReturnLine[]): boolean =>
   lines.length > 0 && lines.every(isReady);
 
+export type ReturnBlock = 'empty' | 'missingQty' | 'badQty' | 'ready';
+
+export const blockedReasonOf = (lines: readonly ReturnLine[]): ReturnBlock => {
+  if (lines.length === 0) return 'empty';
+  if (lines.some((line) => qtyProblemOf(line) !== null)) return 'badQty';
+
+  return lines.every(isReady) ? 'ready' : 'missingQty';
+};
+
 const roundQty = (qty: number): number => Math.round(qty * 1_000_000) / 1_000_000;
 
 export const totalsOf = (lines: readonly ReturnLine[]): string => {
@@ -133,7 +142,7 @@ export const totalsOf = (lines: readonly ReturnLine[]): string => {
     sums.set(line.uomCode, roundQty((sums.get(line.uomCode) ?? 0) + qty));
   }
 
-  return [...sums.entries()].map(([uom, qty]) => formatBaseQty(qty, uom)).join(' · ');
+  return [...sums.entries()].map(([uom, qty]) => formatBaseQty(qty, uom)).join(', ');
 };
 
 export const toReceiveBody = (
