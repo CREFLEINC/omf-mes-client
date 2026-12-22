@@ -40,7 +40,6 @@ export const goodsIssueQr = {
     issue: (issueNo: string, lineNo: string) => `출고번호 ${issueNo} 라인 ${lineNo}`,
     splitAt: (time: string) => `분할 ${time}`,
     split: (order: number) => `분할 ${String(order)}`,
-    stays: '보관 위치 그대로',
     selectAll: (count: number) => `${String(count)}장 모두 선택`,
     toggleOf: (itemName: string, isOn: boolean, count: number) =>
       `${itemName} ${isOn ? '선택 해제' : `${String(count)}장 모두 선택`}`,

@@ -229,7 +229,9 @@ describe('P-01-02 분할 LOT 라벨', () => {
     );
   });
 
-  it('#485 도착 창고가 서버가 만든 「창고 전체」 자리면 위치 코드 대신 이름을 보인다 — 사람이 만든 위치는 코드 그대로', async () => {
+  it('도착 창고는 목록에 보이지 않고 미리보기에 보인다 — 서버가 만든 「창고 전체」 자리는 위치 코드 대신 이름으로', async () => {
+    shellPrints();
+    const user = userEvent.setup();
     const WHOLE = {
       ...NEW,
       destination: {
@@ -242,9 +244,26 @@ describe('P-01-02 분할 LOT 라벨', () => {
 
     await loaded();
     const roleName = messages.warehouseLocation.values.systemRoles.WAREHOUSE_WHOLE;
-    expect(screen.getByText(`WH22 ${roleName}`)).toBeTruthy();
-    expect(screen.queryByText(/FRRD-SYS-WHOLE/)).toBeNull();
-    expect(screen.getByText('WH-P1 S220-WIP')).toBeTruthy();
+    expect(screen.queryByText(new RegExp(`WH22 ${roleName}`, 'u'))).toBeNull();
+    expect(screen.queryByText(/WH-P1 S220-WIP/u)).toBeNull();
+
+    const previewOf = async (lotNo: string) => {
+      await user.click(screen.getByRole('checkbox', { name: t.table.choose(lotNo) }));
+      await user.click(screen.getByRole('button', { name: t.bar.print(1) }));
+      return screen.findByRole('dialog');
+    };
+
+    const whole = await previewOf(NEW.lotNo);
+    expect(within(whole).getByText(new RegExp(`WH22 ${roleName}`, 'u'))).toBeTruthy();
+    expect(within(whole).queryByText(/FRRD-SYS-WHOLE/u)).toBeNull();
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    await user.click(screen.getByRole('checkbox', { name: t.table.choose(NEW.lotNo) }));
+
+    const coded = await previewOf(OLD.lotNo);
+    expect(within(coded).getByText(/WH-P1 S220-WIP/u)).toBeTruthy();
   });
 
   it('US2-5 미발행이 없으면 건수 0 과 빈 안내를 보인다', async () => {

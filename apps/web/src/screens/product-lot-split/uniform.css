@@ -214,9 +214,10 @@
 }
 
 .pls-card-line > .name {
+  min-width: 0;
   font-size: 16px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .pls-card > .pls-card-failed {
