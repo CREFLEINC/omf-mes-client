@@ -472,6 +472,7 @@ export const usePopLotOqc = ({
 
   return {
     active: lotNo !== null,
+    lotNo,
     online,
     busy,
     canSave,

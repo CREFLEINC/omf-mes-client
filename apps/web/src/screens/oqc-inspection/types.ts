@@ -85,6 +85,8 @@ export interface InspectionRequestDetail {
   statusCode: string;
   skipBasisCode: SkipBasisCode | null;
   requestedAt: string;
+  itemCode?: string;
+  lotNo?: string | null;
 }
 
 export const toInspectionRequestDetail = (
@@ -103,6 +105,8 @@ export const toInspectionRequestDetail = (
   statusCode: item.statusCode,
   skipBasisCode: item.skipBasisCode ?? null,
   requestedAt: item.requestedAt,
+  ...(item.itemCode === undefined ? {} : { itemCode: item.itemCode }),
+  ...(item.lotNo === undefined ? {} : { lotNo: item.lotNo }),
 });
 
 export interface InspectionResultRound {

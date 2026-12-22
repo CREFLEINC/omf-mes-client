@@ -457,6 +457,11 @@
   font-weight: 600;
 }
 
+.oqc-item .pu-item-sub .oqc-item-lot,
+.oqc-u .oqc-band-lot {
+  overflow-wrap: anywhere;
+}
+
 .oqc-u .pop-oqc-shipment__col {
   gap: 12px;
 }

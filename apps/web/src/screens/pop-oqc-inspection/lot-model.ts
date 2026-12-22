@@ -9,6 +9,7 @@ import {
   type MeasurementDrafts,
 } from '../pqc-inspection/measurement-draft';
 import type { MeasurementRow } from '../pqc-inspection/measurement-rows';
+import { LOT_TARGET } from '../oqc-inspection/lot-oqc-save';
 
 export type LotOqcLookup = components['schemas']['LotOqcLookup'];
 export type LotOqcInspectionCreate = components['schemas']['LotOqcInspectionCreate'];
@@ -94,6 +95,11 @@ export const toLotOqcBody = (lookup: LotOqcLookup, draft: LotOqcDraft): LotOqcIn
     ...(defects.length === 0 ? {} : { defects }),
   };
 };
+
+/** 생산 LOT 의뢰면 그 LOT 번호 — 이 의뢰는 LOT 판정으로만 저장된다. 아니면 null. */
+export const lotNoOfRequest = (
+  request: { targetTypeCode: string; lotNo?: string | null } | undefined,
+): string | null => (request?.targetTypeCode === LOT_TARGET ? (request.lotNo ?? null) : null);
 
 export interface PickedRequest {
   inspectionRequestId: number;
