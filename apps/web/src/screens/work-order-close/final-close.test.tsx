@@ -214,6 +214,7 @@ describe('소모 대조 — 순수 판정', () => {
           plannedStartTo: '',
           statusCode: NOT_FINALIZED_STATUS_FILTER,
           judgmentCode: 'UNDER',
+          autoSettle: '',
         },
         page: 1,
         selectedWorkOrderId: null,
@@ -238,6 +239,7 @@ describe('소모 대조 — 순수 판정', () => {
           plannedStartTo: '',
           statusCode: CONSUMPTION_MISMATCH_STATUS_FILTER,
           judgmentCode: 'UNDER',
+          autoSettle: '',
         },
         page: 1,
         selectedWorkOrderId: null,
@@ -1974,5 +1976,28 @@ describe('취소된 작업지시 자재 정산', () => {
     expect(await within(pane).findByText(f.cancelled.nothing)).toBeVisible();
     expect(screen.queryByRole('button', { name: f.action })).toBeNull();
     expect(within(pane).queryByText(f.chips.notFinalized)).toBeNull();
+  });
+});
+
+describe('최근 자동 정산 시도', () => {
+  it('제외된 이유를 알리고, 단말 작업이 남아 있으면 정산된다고 안내하지 않는다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(
+      previewOf({
+        openSessionCount: 1,
+        blockers: [],
+        lastAutoFinalizeAttempt: {
+          attemptedAt: '2026-12-03T00:01:00+07:00',
+          resultCode: 'BLOCKED',
+          reasonCodes: ['OPEN_SESSION'],
+        },
+      }),
+    );
+    render(api);
+    const pane = await openNotFinalized(user);
+    expect(await within(pane).findByText(/제외되었습니다. 사유: 작업 미종료/)).toBeVisible();
+    expect(screen.getByText(f.autoBlockedSession('12-03'))).toBeVisible();
+    expect(screen.getByRole('button', { name: f.action })).toBeDisabled();
   });
 });

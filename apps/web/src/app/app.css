@@ -4804,6 +4804,18 @@ dialog.routing-history-dialog {
   white-space: nowrap;
 }
 
+.field-note.work-order-close-last-attempt {
+  max-width: none;
+}
+
+.work-order-close-auto-settle.is-error {
+  color: var(--semantic-error-text);
+}
+
+.work-order-close-auto-settle.is-muted {
+  color: var(--on-surface-variant);
+}
+
 .work-order-close-confirm-details {
   display: grid;
   grid-template-columns: max-content 1fr;

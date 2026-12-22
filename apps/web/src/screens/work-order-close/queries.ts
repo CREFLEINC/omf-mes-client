@@ -36,6 +36,7 @@ export interface WorkOrderCloseFact extends WorkOrderFact {
   materialInputManaged?: boolean;
   consumptionReconcile?: boolean;
   consumptionBlockCode?: ConsumptionBlockCode | null;
+  autoFinalize?: WorkOrderAutoFinalize;
 }
 
 export type WorkOrderFinalizeMethodCode = 'MANUAL' | 'AUTO' | 'TRACKING' | 'LEGACY';
@@ -45,6 +46,11 @@ export type ConsumptionBlockCode =
   | 'INPUT_UNCONFIRMED'
   | 'RETURN_NOT_RECEIVED'
   | 'WIP_INPUT_SHORTAGE';
+export type WorkOrderAutoFinalize = components['schemas']['WorkOrderAutoFinalize'];
+export type WorkOrderAutoFinalizeReason = components['schemas']['WorkOrderAutoFinalizeReason'];
+export type WorkOrderAutoFinalizeAttempt = components['schemas']['WorkOrderAutoFinalizeAttempt'];
+export type AutoFinalizeStateCode = WorkOrderAutoFinalize['stateCode'];
+export type AutoFinalizeReasonCode = WorkOrderAutoFinalizeReason['reasonCode'];
 export type WorkOrderFinalClosePreview = components['schemas']['WorkOrderFinalClosePreview'];
 export type WorkOrderFinalClosePreviewMaterial =
   components['schemas']['WorkOrderFinalClosePreviewMaterial'];
@@ -76,6 +82,8 @@ export interface WorkOrderCloseFilters {
   size?: number;
   finalized?: boolean;
   consumptionMismatch?: boolean;
+  autoFinalizeStateCode?: AutoFinalizeStateCode;
+  autoFinalizeReasonCode?: AutoFinalizeReasonCode;
   plannedStartSort?: 'asc' | 'desc';
 }
 
@@ -139,6 +147,12 @@ export const workOrderCloseKeys = {
       ...(filters.itemQ === undefined || filters.itemQ === null ? [] : [`item:${filters.itemQ}`]),
       ...(filters.finalized === undefined ? [] : [filters.finalized]),
       ...(filters.consumptionMismatch === undefined ? [] : ['consumption-mismatch']),
+      ...(filters.autoFinalizeStateCode === undefined
+        ? []
+        : [`auto-state:${filters.autoFinalizeStateCode}`]),
+      ...(filters.autoFinalizeReasonCode === undefined
+        ? []
+        : [`auto-reason:${filters.autoFinalizeReasonCode}`]),
       ...(filters.plannedStartSort === undefined
         ? []
         : [`plannedStartAt,${filters.plannedStartSort}`]),
@@ -196,6 +210,7 @@ export const toWorkOrderCloseFact = (workOrder: WorkOrder): WorkOrderCloseFact =
   ...(workOrder.consumptionBlockCode === undefined
     ? {}
     : { consumptionBlockCode: workOrder.consumptionBlockCode }),
+  ...(workOrder.autoFinalize === undefined ? {} : { autoFinalize: workOrder.autoFinalize }),
 });
 
 export const isWorkOrderFinalized = (fact: WorkOrderCloseFact): boolean =>
@@ -252,6 +267,12 @@ export const useWorkOrderCloseCandidates = (
               ...(filters.consumptionMismatch === undefined
                 ? {}
                 : { consumptionMismatch: filters.consumptionMismatch }),
+              ...(filters.autoFinalizeStateCode === undefined
+                ? {}
+                : { autoFinalizeStateCode: filters.autoFinalizeStateCode }),
+              ...(filters.autoFinalizeReasonCode === undefined
+                ? {}
+                : { autoFinalizeReasonCode: filters.autoFinalizeReasonCode }),
               ...(filters.size === undefined || filters.size === WORK_ORDER_CLOSE_PAGE_SIZE
                 ? {}
                 : { size: filters.size }),

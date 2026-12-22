@@ -15,6 +15,7 @@ const applied: WorkOrderCloseFilterValues = {
   plannedStartTo: '',
   statusCode: 'READY',
   judgmentCode: '',
+  autoSettle: '',
 };
 const productionOrderOptions: SelectItems = [
   { value: 'plan-b', label: 'Synthetic plan B' },
@@ -57,6 +58,7 @@ describe('WorkOrderCloseFilterBar', () => {
       status: '마감 상태',
       judgment: '판정',
       settlement: '자재 정산',
+      autoSettle: '자동 정산',
       notFinalized: '자재 정산 전',
       consumptionMismatch: '정산 대기 (소모 불일치)',
       all: '전체',
@@ -64,6 +66,7 @@ describe('WorkOrderCloseFilterBar', () => {
       reset: '초기화',
       chipJudgment: expect.any(Function),
       chipSettlement: expect.any(Function),
+      chipAutoSettle: expect.any(Function),
       statusRequired: '마감 상태를 선택해 주세요.',
       dateRange: '계획 시작일은 종료일보다 늦을 수 없습니다.',
       statusLookupLoading: '마감 상태 목록을 불러오는 중입니다.',
@@ -137,6 +140,7 @@ describe('WorkOrderCloseFilterBar', () => {
       plannedStartTo: '2026-08-11',
       statusCode: 'READY',
       judgmentCode: '',
+      autoSettle: '',
     };
     const props = propsOf({ appliedFilters: initial });
     const { rerender } = render(<WorkOrderCloseFilterBar {...props} />);
@@ -278,6 +282,7 @@ describe('WorkOrderCloseFilterBar', () => {
       productionOrderId: 'plan-a',
       plannedStartFrom: '2026-08-01',
       judgmentCode: 'UNDER',
+      autoSettle: '',
     };
     const { onSearch } = renderBar({ appliedFilters: filters });
 
@@ -413,5 +418,26 @@ describe('WorkOrderCloseFilterBar', () => {
     expect(onSearch).toHaveBeenLastCalledWith(
       expect.objectContaining({ statusCode: 'HOLD,CLOSED,CANCELLED' }),
     );
+  });
+
+  it('자동 정산은 마감이나 취소를 고를 때만 선택할 수 있고, 둘 다 풀면 비운다', async () => {
+    const user = userEvent.setup();
+    const { onSearch } = renderBar({
+      statusOptions: [...statusOptions, { value: 'CLOSED', label: 'Closed' }],
+    });
+    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
+    const autoSettle = screen.getByRole('combobox', { name: t.autoSettle });
+    expect(autoSettle).toBeDisabled();
+    await user.click(screen.getByRole('checkbox', { name: 'Closed' }));
+    expect(autoSettle).toBeEnabled();
+    await user.click(autoSettle);
+    await user.click(screen.getByRole('option', { name: '정산 불가: 자재 부족' }));
+    await user.click(screen.getByRole('button', { name: t.search }));
+    expect(onSearch).toHaveBeenLastCalledWith(
+      expect.objectContaining({ autoSettle: 'CONSUMPTION_SHORTAGE' }),
+    );
+    await user.click(screen.getByRole('checkbox', { name: 'Closed' }));
+    await user.click(screen.getByRole('button', { name: t.search }));
+    expect(onSearch).toHaveBeenLastCalledWith(expect.objectContaining({ autoSettle: '' }));
   });
 });

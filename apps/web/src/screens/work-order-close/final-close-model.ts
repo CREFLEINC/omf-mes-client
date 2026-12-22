@@ -22,7 +22,7 @@ export const CANCELLED_CONSUMPTION_MISMATCH_STATUS_FILTER = 'CANCELLED:CONSUMPTI
 
 const SETTLED_STATUS_CODES: readonly string[] = ['CLOSED', 'CANCELLED'];
 
-const statusCodeOf = (token: string): string => token.split(':')[0] ?? token;
+export const statusCodeOf = (token: string): string => token.split(':')[0] ?? token;
 
 export const isConsumptionMismatchToken = (token: string): boolean =>
   token === CONSUMPTION_MISMATCH_STATUS_FILTER ||
@@ -321,14 +321,16 @@ export const autoFinalizeBlockedByText = (
   autoFinalizeOn: string | null,
   banners: readonly ReconcileBlockerBanner[],
 ): string | null =>
-  autoFinalizeOn !== null && banners.every((banner) => banner.code === 'RETURN_NOT_RECEIVED')
-    ? t.autoBlockedReturn(autoFinalizeOn.slice(5))
-    : autoFinalizeOn !== null && banners.every((banner) => banner.code === 'ISSUE_CANCEL_PENDING')
-      ? t.autoBlockedIssueCancel(autoFinalizeOn.slice(5))
-      : autoFinalizeBlockedText(
-          autoFinalizeOn,
-          banners.some((banner) => banner.code === 'WIP_INPUT_SHORTAGE'),
-        );
+  autoFinalizeOn !== null && banners.length === 0
+    ? t.autoBlockedSession(autoFinalizeOn.slice(5))
+    : autoFinalizeOn !== null && banners.every((banner) => banner.code === 'RETURN_NOT_RECEIVED')
+      ? t.autoBlockedReturn(autoFinalizeOn.slice(5))
+      : autoFinalizeOn !== null && banners.every((banner) => banner.code === 'ISSUE_CANCEL_PENDING')
+        ? t.autoBlockedIssueCancel(autoFinalizeOn.slice(5))
+        : autoFinalizeBlockedText(
+            autoFinalizeOn,
+            banners.some((banner) => banner.code === 'WIP_INPUT_SHORTAGE'),
+          );
 
 export const finalizedByText = (fact: WorkOrderCloseFact): string => {
   const method = fact.finalizeMethodCode ?? null;

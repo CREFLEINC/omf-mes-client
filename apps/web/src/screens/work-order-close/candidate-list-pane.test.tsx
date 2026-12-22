@@ -243,4 +243,21 @@ describe('WorkOrderCloseCandidateListPane', () => {
     await user.click(screen.getByRole('checkbox', { name: batch.checkAll }));
     expect(onToggleAll).toHaveBeenCalledWith([known], true);
   });
+
+  it('자동 정산 열은 값이 있는 줄이 있을 때만 보이고 올리면 품목까지 보여 준다', async () => {
+    const first = renderPane();
+    expect(screen.queryByText(t.fields.autoSettle)).toBeNull();
+    first.unmount();
+    const { user } = renderPane({
+      rows: [
+        row({
+          autoSettle: { text: '자재 부족 1품목', hint: '자재 부족: AD-1 2 EA', tone: 'error' },
+        }),
+        row({ workOrderId: 702, workOrderNo: 'SYN-WO-BRAVO' }),
+      ],
+    });
+    expect(screen.getByText(t.fields.autoSettle)).toBeVisible();
+    await user.hover(screen.getByText('자재 부족 1품목'));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('자재 부족: AD-1 2 EA');
+  });
 });

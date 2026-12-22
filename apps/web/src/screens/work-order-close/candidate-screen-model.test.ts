@@ -11,7 +11,10 @@ import {
   type WorkOrderCloseCandidateScreenState,
 } from './candidate-screen-model';
 import type { WorkOrderCloseFilterValues } from './filter-bar';
-import type { WorkOrderCloseFilterInitialization } from './filter-initialization';
+import {
+  DEFAULT_STATUS_FILTER,
+  type WorkOrderCloseFilterInitialization,
+} from './filter-initialization';
 import type { WorkOrderCloseCandidateFact } from './queries';
 
 const t = messages.workOrderClose.candidateReferences;
@@ -22,6 +25,7 @@ const emptyFilters: WorkOrderCloseFilterValues = {
   plannedStartTo: '',
   statusCode: '',
   judgmentCode: '',
+  autoSettle: '',
 };
 const searchedFilters: WorkOrderCloseFilterValues = {
   productionOrderId: '501',
@@ -30,6 +34,7 @@ const searchedFilters: WorkOrderCloseFilterValues = {
   plannedStartTo: '2026-08-24',
   statusCode: 'IN_PROGRESS',
   judgmentCode: '',
+  autoSettle: '',
 };
 const initialization = (
   kind: WorkOrderCloseFilterInitialization['kind'],
@@ -446,5 +451,49 @@ describe('work-order close candidate projections', () => {
       ['FINALIZED', undefined],
       ['NOT_FINALIZED', 'ISSUE_CANCEL_PENDING'],
     ]);
+  });
+
+  it('자동 정산 상태를 받으면 이유는 그 열에만 적고 상태 칸은 정산 전으로 둔다', () => {
+    const source = { entries: [], isLoading: false, isError: false, truncated: false };
+    const [closed] = toWorkOrderCloseCandidateRows(
+      [
+        {
+          ...fact(801),
+          statusCode: 'CLOSED',
+          consumptionBlockCode: 'INPUT_UNCONFIRMED' as const,
+          autoFinalize: {
+            stateCode: 'BLOCKED' as const,
+            reasons: [{ reasonCode: 'INPUT_UNCONFIRMED' as const, lotNos: ['L-1'] }],
+          },
+        },
+      ],
+      [],
+      source,
+    );
+    expect(closed?.finalizeChip).toBe('NOT_FINALIZED');
+    expect(closed?.consumptionChip).toBeUndefined();
+    expect(closed?.autoSettle?.text).toBe('투입 미확인 LOT 1건');
+  });
+
+  it.each([
+    ['CLOSED', 'BLOCKED', { autoFinalizeStateCode: 'BLOCKED' }],
+    ['CLOSED', 'OPEN_SESSION', { autoFinalizeReasonCode: 'OPEN_SESSION' }],
+  ])('자동 정산 조건 %s %s 를 서버 질의로 바꾼다', (statusCode, autoSettle, expected) => {
+    const state = createWorkOrderCloseCandidateScreenState({
+      kind: 'READY',
+      initialFilters: { ...emptyFilters, statusCode: DEFAULT_STATUS_FILTER },
+      canLoadCandidates: true,
+      statusUnavailableReason: null,
+    });
+    const applied = { ...emptyFilters, statusCode, autoSettle };
+    expect(
+      toWorkOrderCloseCandidateFilters({ ...state, appliedFilters: applied }, 420),
+    ).toMatchObject(expected);
+    const open = toWorkOrderCloseCandidateFilters(
+      { ...state, appliedFilters: { ...applied, statusCode: 'IN_PROGRESS' } },
+      420,
+    );
+    expect(open.autoFinalizeStateCode).toBeUndefined();
+    expect(open.autoFinalizeReasonCode).toBeUndefined();
   });
 });
