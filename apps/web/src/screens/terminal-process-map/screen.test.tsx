@@ -141,6 +141,44 @@ describe('TerminalProcessMapScreen 표시', () => {
     await waitFor(() => expect(label.nextElementSibling?.textContent).toBe(t.list.notAvailable));
   });
 
+  it('추적 시스템 단말은 등록이 해당 없음이라 목록은 「—」, 단말 정보는 「해당 없음」과 운영 상태를 보인다', async () => {
+    const tracking = terminal(704, 'SYN-TRACK-01', {
+      terminalTypeCode: 'SYN-TYPE',
+      registrationStatusCode: 'NOT_APPLICABLE',
+    });
+    renderWithProviders(
+      <SessionProvider>
+        <TerminalProcessMapScreen />
+      </SessionProvider>,
+      {
+        fetch: createStubFetch([
+          {
+            match: (request) => path(request) === '/mdm/terminals',
+            respond: () => jsonResponse(page([tracking])),
+          },
+          {
+            match: (request) => path(request) === '/mdm/terminals/704',
+            respond: () => jsonResponse(tracking, { headers: { ETag: '"1"' } }),
+          },
+          ...routes,
+        ]),
+        route: '/system/terminal-process-map?terminal=704',
+        session: null,
+        dataRouter: true,
+      },
+    );
+
+    const table = await screen.findByRole('table', { name: t.panes.list });
+    const row = within(table).getByRole('button', { name: 'SYN-TRACK-01' }).closest('tr');
+    if (row === null) throw new Error('행 없음');
+    expect(row.children[3]?.textContent).toBe(t.list.notAvailable);
+
+    const registration = await screen.findByRole('rowheader', { name: t.terminal.registration });
+    expect(registration.nextElementSibling?.textContent).toBe(t.list.registrationNotApplicable);
+    const status = screen.getByRole('rowheader', { name: t.terminal.status });
+    await waitFor(() => expect(status.nextElementSibling?.textContent).toBe('합성 가동'));
+  });
+
   it('단말 정보 표는 한 줄에 정보 하나만 — 항목 칸 하나와 값 칸 하나', async () => {
     renderScreen('/system/terminal-process-map?terminal=701');
     const registration = await screen.findByRole('rowheader', { name: t.terminal.registration });

@@ -51,4 +51,25 @@ describe('단말 등록 확인 표시', () => {
     ).toBe('RUNNING');
     expect(statusTextOf(toTerminalView(terminal), labels)).toBe('확인 전');
   });
+
+  it('추적 시스템의 등록 해당 없음은 그대로 옮기고 운영 상태를 보인다', () => {
+    const tracking = toTerminalView({
+      ...terminal,
+      terminalTypeCode: 'TRACKING_SYSTEM',
+      registrationStatusCode: 'NOT_APPLICABLE',
+      registrationConfirmedAt: null,
+    });
+
+    expect(tracking.registrationStatusCode).toBe('NOT_APPLICABLE');
+    expect(statusTextOf(tracking, { unregistered: '미등록', unknown: '확인 전' })).toBe('RUNNING');
+  });
+
+  it('모르는 등록 값은 등록·미등록으로 짐작하지 않는다', () => {
+    const view = toTerminalView({
+      ...terminal,
+      registrationStatusCode: 'SOMETHING_NEW' as 'REGISTERED',
+    });
+
+    expect(view.registrationStatusCode).toBeNull();
+  });
 });

@@ -95,6 +95,7 @@ import { typeIcon } from './terminal-form';
 import { TokenDialog } from './token-dialog';
 import {
   formatMoment,
+  showsOperatingStatus,
   statusTextOf,
   type SelectOption,
   type TerminalView,
@@ -354,7 +355,7 @@ export const TerminalProcessMapScreen = () => {
       unknown: t.list.registrationUnknown,
     });
 
-    return terminal.registrationStatusCode === 'REGISTERED' ? codeNames.status(text) : text;
+    return showsOperatingStatus(terminal) ? codeNames.status(text) : text;
   };
 
   const registrationText = (terminal: TerminalView): string =>
@@ -362,7 +363,9 @@ export const TerminalProcessMapScreen = () => {
       ? t.list.yes
       : terminal.registrationStatusCode === 'UNREGISTERED'
         ? t.list.no
-        : t.list.registrationUnknown;
+        : terminal.registrationStatusCode === 'NOT_APPLICABLE'
+          ? t.list.registrationNotApplicable
+          : t.list.registrationUnknown;
 
   const registrationChip = (terminal: TerminalView) => (
     <Chip
@@ -375,7 +378,9 @@ export const TerminalProcessMapScreen = () => {
             : 'idle'
       }
     >
-      {registrationText(terminal)}
+      {terminal.registrationStatusCode === 'NOT_APPLICABLE'
+        ? t.list.notAvailable
+        : registrationText(terminal)}
     </Chip>
   );
 
