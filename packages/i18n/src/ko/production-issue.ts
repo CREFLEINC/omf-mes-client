@@ -83,6 +83,10 @@ export const productionIssue = {
     itemNotRequired: '이 요청서에 필요한 자재가 아닙니다',
     noRemainingNeed: '이 자재는 더 피킹할 수량이 없습니다',
     notInWarehouse: '이 생산 창고의 LOT 이 아닙니다',
+    alreadyIssued: (docNo: string) => `이미 출고된 LOT 입니다 (${docNo})`,
+    alreadyIssuedPlain: '이미 출고된 LOT 입니다',
+    inOtherWarehouse: (warehouse: string) =>
+      `${warehouse}에 있는 LOT 입니다. 생산 창고로 먼저 옮겨 주세요`,
     lotNotPickable: '피킹할 수 없는 LOT 입니다',
     lotNotPickableWhy: (reason: string) => `피킹할 수 없는 LOT 입니다(${reason})`,
     lotPickedElsewhere: '다른 요청서에서 피킹한 LOT 입니다',
