@@ -134,6 +134,8 @@ export interface PlanStepProps {
   distributionStartDate?: string;
   distributionLines?: readonly PlanLine[];
   lineScope?: LineScope;
+  /** 이 계획에서 고를 라인. 없으면 공장의 모든 라인을 찾는다 */
+  rowLinesOf?: (row: ProductionPlanEditorStateRow) => readonly PlanLine[] | undefined;
   distributionDecimalScale?: number;
   distributionCycle?: StandardCycle | null;
   distributionCycleOperations?: readonly CycleOperation[];
@@ -227,6 +229,7 @@ export const PlanStep = ({
   distributionStartDate,
   distributionLines,
   lineScope,
+  rowLinesOf,
   distributionDecimalScale,
   distributionCycle,
   distributionCycleOperations,
@@ -354,6 +357,7 @@ export const PlanStep = ({
   const stateNameOf = (code: string) =>
     code === 'CONFIRMED' ? ui.confirmedState : statusNameOf(code);
   const nameOf = (row: ProductionPlanEditorStateRow) => row.planNo ?? t.newRow(row.displayNo);
+  const selectedLines = selected && rowLinesOf?.(selected);
   const lineName = (value: string, withCode = true) => {
     const line = lines.find((line) => String(line.id) === value);
     const known = displayLines.data?.items.find((line) => String(line.productionLineId) === value);
@@ -399,13 +403,16 @@ export const PlanStep = ({
     (shiftId === undefined ? plannedGroups.has(group) : plannedShifts.has(`${group}|${shiftId}`))
       ? 'is-planned'
       : undefined;
+  /** 달력 칸에서 바로 계획을 넣은 라인은 위로 옮기지 않고 보던 자리에 둔다(omf-all-around#529). */
+  const [keptGroups, setKeptGroups] = useState<ReadonlySet<string>>(new Set());
+  const onTop = (group: string) => plannedGroups.has(group) && !keptGroups.has(group);
   const groups = [
     ...new Set([
       ...addLines.map((line) => String(line.id)),
       ...rows.map((row) => row.draft.plannedLineId),
       ...contextRows.map((row) => (row.plannedLineId === null ? '' : String(row.plannedLineId))),
     ]),
-  ].sort((a, b) => Number(plannedGroups.has(b)) - Number(plannedGroups.has(a)));
+  ].sort((a, b) => Number(onTop(b)) - Number(onTop(a)));
   const [slotPick, setSlotPick] = useState<{ slot: PlanSlot; anchor: HTMLElement } | null>(null);
   const boardTaken = useTakenLineSlots(
     plantId != null ? [plantId] : [],
@@ -1674,8 +1681,22 @@ export const PlanStep = ({
                             : t.columns.line
                         }
                         placeholder={p.linePlaceholder}
-                        queryKey={['production-order', 'plan-line-select', plantId]}
+                        queryKey={[
+                          'production-order',
+                          'plan-line-select',
+                          plantId,
+                          selectedLines?.map((line) => line.id).join(',') ?? 'all',
+                        ]}
                         fetchPage={async (query, page) => {
+                          if (selectedLines !== undefined) {
+                            const needle = query.trim().toLowerCase();
+                            const options = selectedLines
+                              .filter((line) =>
+                                `${line.code} ${line.name}`.toLowerCase().includes(needle),
+                              )
+                              .map((line) => ({ value: String(line.id), label: line.name }));
+                            return { options, total: options.length };
+                          }
                           if (lineSource === null) return { options: [], total: 0 };
                           const found = await lineSource.search(query, page, '');
                           return {
@@ -1821,6 +1842,8 @@ export const PlanStep = ({
           onClose={() => setSlotPick(null)}
           onAdd={(qty) => {
             beforeAdded.current = new Set(rows.map((row) => row.key));
+            const { lineId } = slotPick.slot;
+            if (!plannedGroups.has(lineId)) setKeptGroups((kept) => new Set([...kept, lineId]));
             onAddAt({
               planDate: slotPick.slot.planDate,
               lineId: slotPick.slot.lineId,

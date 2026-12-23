@@ -974,6 +974,7 @@ export const ProcessWorkspace = ({
                 canNarrow: lineScope.canNarrow,
                 onToggle: () => setAllLines((value) => !value),
               }}
+              rowLinesOf={() => (lineScope.canNarrow && !allLines ? lineScope.shown : undefined)}
               distributionDecimalScale={uoms.decimalScaleOf?.(order.uomId)}
               distributionIdentity={{
                 orderNo: displayErpOrderNo(order),
