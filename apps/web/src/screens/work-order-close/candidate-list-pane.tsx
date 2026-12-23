@@ -125,30 +125,11 @@ export const WorkOrderCloseCandidateListPane = ({
       render: (row) => row.workOrderNo,
     },
     {
-      key: 'item',
-      header: t.fields.itemCode,
-      width: '152px',
-      render: (row) => splitCodeName(itemLabel(row.itemLabel), t.values.unknown).code,
-    },
-    {
-      key: 'itemName',
-      header: t.fields.itemName,
-      render: (row) => {
-        const name = splitCodeName(itemLabel(row.itemLabel), t.values.unknown).name;
-        return (
-          <CutHint className="cut-hint-text work-order-close-list-item-name" text={name}>
-            {name}
-          </CutHint>
-        );
-      },
-    },
-    itemSpecColumn((row) => ({ itemId: row.itemId })),
-    {
       key: 'statusLabel',
       header: t.fields.status,
       width: rows.some((row) => row.finalizeChip !== undefined) ? '160px' : '136px',
       render: (row) =>
-        row.finalizeChip === undefined ? (
+        row.finalizeChip === undefined || row.autoSettle !== undefined ? (
           row.statusLabel
         ) : (
           <span className="work-order-close-status-cell">
@@ -188,12 +169,32 @@ export const WorkOrderCloseCandidateListPane = ({
                   className={`cut-hint-text work-order-close-auto-settle is-${row.autoSettle.tone}`}
                   text={row.autoSettle.hint ?? row.autoSettle.text}
                 >
-                  {row.autoSettle.text}
+                  <span className="work-order-close-auto-settle-mark" aria-hidden="true" />
+                  <span>{row.autoSettle.text}</span>
                 </CutHint>
               ),
           },
         ]
       : []),
+    {
+      key: 'item',
+      header: t.fields.itemCode,
+      width: '152px',
+      render: (row) => splitCodeName(itemLabel(row.itemLabel), t.values.unknown).code,
+    },
+    {
+      key: 'itemName',
+      header: t.fields.itemName,
+      render: (row) => {
+        const name = splitCodeName(itemLabel(row.itemLabel), t.values.unknown).name;
+        return (
+          <CutHint className="cut-hint-text work-order-close-list-item-name" text={name}>
+            {name}
+          </CutHint>
+        );
+      },
+    },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     { key: 'quantityLabel', header: t.fields.quantity, width: '104px', align: 'end' },
     { key: 'goodQtyLabel', header: t.fields.goodQty, width: '96px', align: 'end' },
     { key: 'achievementLabel', header: t.fields.achievementRate, width: '72px', align: 'end' },

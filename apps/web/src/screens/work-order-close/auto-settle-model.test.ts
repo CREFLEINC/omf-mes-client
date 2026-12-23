@@ -14,7 +14,7 @@ import {
 const t = messages.workOrderClose.autoSettle;
 
 describe('자동 정산 상태', () => {
-  it('막힌 이유를 모두 한 줄로 줄이고 품목과 LOT 은 힌트에 적는다', () => {
+  it('첫 이유와 나머지 건수만 적고 모든 이유와 품목은 힌트에 한 줄씩 적는다', () => {
     expect(
       autoSettleCellOf({
         stateCode: 'BLOCKED',
@@ -33,9 +33,9 @@ describe('자동 정산 상태', () => {
         ],
       }),
     ).toEqual({
-      text: '자재 부족 2품목, 투입 미확인 LOT 1건, 반제품 투입 부족 10 EA, 작업 미종료 INJ-28',
-      hint: '자재 부족: AD-1 2 EA, AD-2 0.5 KG / 투입 미확인: L-1 / 반제품 투입 부족 10 EA / 작업 미종료 INJ-28',
-      tone: 'error',
+      text: '자재 부족 2품목 외 3건',
+      hint: '자재 부족: AD-1 2 EA, AD-2 0.5 KG\n투입 미확인: L-1\n반제품 투입 부족 10 EA\n작업 미종료 INJ-28',
+      tone: 'blocked',
     });
   });
 
@@ -61,7 +61,7 @@ describe('자동 정산 상태', () => {
     expect(autoSettleCellOf({ stateCode: 'OFF', reasons: [] })).toEqual({
       text: t.off,
       hint: null,
-      tone: 'muted',
+      tone: 'off',
     });
     expect(
       autoSettleCellOf({
@@ -74,7 +74,7 @@ describe('자동 정산 상태', () => {
           errorMessage: 'timeout',
         },
       }),
-    ).toEqual({ text: t.error, hint: 'timeout', tone: 'error' });
+    ).toEqual({ text: t.error, hint: 'timeout', tone: 'blocked' });
   });
 
   it('조회 조건 하나를 상태와 이유 질의로 나눈다', () => {
