@@ -98,7 +98,7 @@ export const stockTransfer: Translated<typeof ko.stockTransfer> = {
   oqcBlocked: {
     title: 'Có LOT không thể chuyển',
     description:
-      'Hãy bỏ LOT đó khỏi danh sách xuất. Nếu cần chuyển, LOT Không đạt chuyển vào kho sửa lại hoặc kho hàng lỗi, LOT Tạm giữ chuyển vào kho hàng lỗi.',
+      'Hãy bỏ LOT đó khỏi danh sách xuất. LOT Không đạt hoặc Tạm giữ chỉ chuyển được vào kho sửa lại hoặc kho hàng lỗi.',
   },
   saveFailed: {
     title: 'Không lưu được lượt chuyển',

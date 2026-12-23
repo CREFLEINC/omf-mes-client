@@ -271,7 +271,7 @@ const routes = (options: Options = {}): StubRoute[] => [
             {
               conflictCause: 'user',
               code: 'LOT_OQC_NOT_PASSED',
-              message: `생산 창고 OQC 가 불합격·보류인 LOT 은 불량창고로만 옮길 수 있습니다. (${LOT_NO})`,
+              message: `생산 창고 OQC 불합격·보류 LOT 은 불량창고·재작업창고로만 옮길 수 있습니다. (${LOT_NO})`,
             },
             { status: 409 },
           );
@@ -974,7 +974,7 @@ describe('재고 이동 화면', () => {
     await user.click(screen.getByRole('button', { name: /^반출/ }));
 
     expect(await screen.findByText('옮길 수 없는 LOT이 있습니다')).toBeTruthy();
-    expect(screen.getByText(/불량창고로만 옮길 수 있습니다/)).toBeTruthy();
+    expect(screen.getByText(/불량창고·재작업창고로만 옮길 수 있습니다/)).toBeTruthy();
     expect(screen.getByLabelText(/반출 수량/)).toBeTruthy();
     expect(screen.queryByText('이동을 전송하지 못했습니다')).toBeNull();
     expect(seen).toHaveLength(1);
