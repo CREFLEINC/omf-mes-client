@@ -471,6 +471,11 @@ describe('생산계획 보기와 선택 편집', () => {
     await user.clear(search);
     expect(names()).toHaveLength(5);
 
+    const weekSections = sections();
+    await user.click(screen.getByRole('button', { name: t.workspace.unitMonth }));
+    expect(document.querySelector('.erp-wo-month-table')).toBeInTheDocument();
+    expect(sections()).toEqual(weekSections);
+
     await user.click(screen.getByRole('combobox', { name: t.columns.line }));
     expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(
       expect.arrayContaining([
