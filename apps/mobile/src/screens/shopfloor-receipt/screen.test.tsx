@@ -1437,3 +1437,121 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     expect(screen.queryByText('스캔한 LOT')).toBeNull();
   });
 });
+
+describe('생산창고 입고 — 묶음 라벨', () => {
+  const bundleLine = (id: number, itemId: number, lotId: number, issueQty: number, uomId = 9) => ({
+    goodsIssueLineId: id,
+    goodsIssueId: 500,
+    lineNo: id,
+    itemId,
+    lotId,
+    issueQty,
+    uomId,
+  });
+  const cart = [
+    ...[1, 2, 3, 4, 5, 6].map((id) => bundleLine(id, 100, 999 + id, 5)),
+    bundleLine(7, 100, 1006, 2),
+    bundleLine(8, 101, 1007, 10),
+  ];
+  const itemA = cart.slice(0, 7);
+  const LABEL_A = `OMF-GIB|1|${ISSUE_NO}|1`;
+  const LABEL_B = `OMF-GIB|8|${ISSUE_NO}|8`;
+
+  const start = async (lines: unknown[], code: string, options: Options = {}) => {
+    mount({ linesById: { 500: lines }, ...options });
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+    scan(code);
+    await screen.findByRole('region', { name: ISSUE_NO });
+  };
+
+  const confirmButton = () => screen.getByRole('button', { name: '입고 확정' });
+
+  it('라벨 한 장으로 출고를 열고 같은 품목의 줄을 모두 출고 수량으로 확인해 보낸다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    const issueQueries: string[] = [];
+    await start(itemA, LABEL_A, { seen, issueQueries });
+
+    expect(await screen.findByText('확인 7/7')).toBeTruthy();
+    expect(await screen.findByText(/LOT 7개, 총 32 EA 확인했습니다$/)).toBeTruthy();
+    expect(issueQueries.some((query) => query.includes('goodsIssueLineId=1'))).toBe(true);
+
+    await waitFor(() => {
+      expect(confirmButton()).toBeEnabled();
+    });
+    await user.click(confirmButton());
+
+    expect(await screen.findByText('입고를 완료했습니다')).toBeTruthy();
+    const body = (await seen[0]?.json()) as { lines: { receivedQty: number }[] };
+    expect(body.lines.map((each) => each.receivedQty)).toEqual([5, 5, 5, 5, 5, 5, 2]);
+  });
+
+  it('품목이 둘이면 두 라벨을 모두 스캔해야 확정할 수 있다', async () => {
+    await start(cart, LABEL_A);
+
+    expect(await screen.findByText('확인 7/8')).toBeTruthy();
+    expect(confirmButton()).toBeDisabled();
+
+    scan(LABEL_B);
+
+    expect(await screen.findByText('확인 8/8')).toBeTruthy();
+    await waitFor(() => {
+      expect(confirmButton()).toBeEnabled();
+    });
+  });
+
+  it('품목이 같아도 단위가 다른 줄은 확인하지 않는다', async () => {
+    await start([bundleLine(1, 100, 1000, 5), bundleLine(2, 100, 1001, 5, 10)], LABEL_A);
+
+    expect(await screen.findByText('확인 1/2')).toBeTruthy();
+  });
+
+  it('출고번호로 연 출고에서도 묶음 라벨로 확인하고, 다시 스캔하면 이미 확인했다고 알린다', async () => {
+    await start(cart, ISSUE_NO);
+    expect(await screen.findByText('확인 0/8')).toBeTruthy();
+
+    scan(LABEL_A);
+    expect(await screen.findByText('확인 7/8')).toBeTruthy();
+
+    scan(LABEL_A);
+    expect(await screen.findByText(/이미 확인했습니다$/)).toBeTruthy();
+    expect(screen.getByText('확인 7/8')).toBeTruthy();
+  });
+
+  it('작업자가 고친 수량은 묶음 라벨로 덮어쓰지 않는다', async () => {
+    const user = userEvent.setup();
+    await start(itemA, ISSUE_NO);
+    await user.click(await screen.findByRole('button', { name: /FLOT-2026-01002 수량 수정/ }));
+    const field = await screen.findByLabelText(/FLOT-2026-01002 수령 수량/);
+    await user.clear(field);
+    await user.type(field, '4');
+
+    scan(LABEL_A);
+
+    expect(await screen.findByText('확인 7/7')).toBeTruthy();
+    expect(await screen.findByText(/LOT 7개, 총 31 EA 확인했습니다$/)).toBeTruthy();
+    expect(screen.getByLabelText(/FLOT-2026-01002 수령 수량/)).toHaveValue('4');
+    expect(confirmButton()).toBeDisabled();
+    expect(screen.getByText('부족한 품목은 사유를 선택해 주세요')).toBeTruthy();
+  });
+
+  it('다른 출고의 묶음 라벨이면 바꿀지 묻고 줄은 확인하지 않는다', async () => {
+    await start(cart, ISSUE_NO);
+    await screen.findByText('확인 0/8');
+
+    scan('OMF-GIB|77|GI-2026-000999|1');
+
+    expect(await screen.findByRole('button', { name: '그대로 두기' })).toBeTruthy();
+    expect(screen.getByText('확인 0/8')).toBeTruthy();
+  });
+
+  it('묶음 라벨과 박스 LOT 라벨을 섞어 스캔할 수 있다', async () => {
+    await start(cart, LABEL_A);
+    await screen.findByText('확인 7/8');
+    await screen.findByRole('button', { name: /FLOT-2026-01007 수량 수정/ });
+
+    scan('FLOT-2026-01007');
+
+    expect(await screen.findByText('확인 8/8')).toBeTruthy();
+  });
+});

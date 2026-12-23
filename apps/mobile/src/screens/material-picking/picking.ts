@@ -318,6 +318,7 @@ export const toIssueDraft = (
   now: Date,
   workerNo: string,
   alreadyIssued: ReadonlyMap<number, number> = new Map(),
+  bundled = false,
 ): OutboxDraft => {
   const occurredAt = now.toISOString();
   const issued: GoodsIssueLineUpsert[] = lines
@@ -340,6 +341,7 @@ export const toIssueDraft = (
     issuedAt: occurredAt,
     sendToErp: true,
     postImmediately: true,
+    ...(bundled ? { bundled: true } : {}),
     businessDate: businessDateOf(now),
     occurredAt,
     lines: issued,

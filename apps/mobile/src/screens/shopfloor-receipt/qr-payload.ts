@@ -1,8 +1,13 @@
-const PREFIX = 'OMF-GIL';
+const KIND_BY_PREFIX = { 'OMF-GIL': 'issueLine', 'OMF-GIB': 'issueBundle' } as const;
 const SEPARATOR = '|';
 
 export type ScannedCode =
-  | { kind: 'issueLine'; goodsIssueLineId: number; goodsIssueNo: string; lineNo: number | null }
+  | {
+      kind: 'issueLine' | 'issueBundle';
+      goodsIssueLineId: number;
+      goodsIssueNo: string;
+      lineNo: number | null;
+    }
   | { kind: 'issueNo'; goodsIssueNo: string };
 
 const toPositiveInt = (value: string | undefined): number | null => {
@@ -16,15 +21,21 @@ const toPositiveInt = (value: string | undefined): number | null => {
 export const parseScannedCode = (raw: string): ScannedCode => {
   const trimmed = raw.trim();
 
-  if (!trimmed.startsWith(`${PREFIX}${SEPARATOR}`)) {
+  const [prefix, lineId, issueNo, lineNo] = trimmed.split(SEPARATOR);
+
+  if (lineId === undefined || (prefix !== 'OMF-GIL' && prefix !== 'OMF-GIB')) {
     return { kind: 'issueNo', goodsIssueNo: trimmed };
   }
 
-  const [, lineId, issueNo, lineNo] = trimmed.split(SEPARATOR);
   const goodsIssueLineId = toPositiveInt(lineId);
   const goodsIssueNo = issueNo?.trim() ?? '';
 
   if (goodsIssueLineId === null) return { kind: 'issueNo', goodsIssueNo };
 
-  return { kind: 'issueLine', goodsIssueLineId, goodsIssueNo, lineNo: toPositiveInt(lineNo) };
+  return {
+    kind: KIND_BY_PREFIX[prefix],
+    goodsIssueLineId,
+    goodsIssueNo,
+    lineNo: toPositiveInt(lineNo),
+  };
 };

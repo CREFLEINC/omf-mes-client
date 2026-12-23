@@ -59588,6 +59588,11 @@ export interface components {
        * @example WO-20261215-0002
        */
       workOrderNo: string | null;
+      /**
+       * @description 묶음으로 보낸 피킹 출고(대차 한 대). 라벨만 품목마다 한 장으로 묶는다 — 재고·LOT·출고 라인은 박스 LOT 그대로다. 근거: 사용자 결정 2026-12-23
+       * @example false
+       */
+      bundled?: boolean;
     };
     /** @description 출고 전표 등록. postImmediately 가 참이면 등록과 전기가 같은 트랜잭션에서 일어난다 — 「출고 확정」·「반품 처리」처럼 화면이 한 버튼인 경우다. 승인을 먼저 받아야 하는 기타 출고는 거짓으로 보내고 나중에 전기한다. 근거: M-01-08 §5-8 · W-01-05 §5-7 · W-01-06 §5-7 */
     GoodsIssueCreate: {
@@ -59650,6 +59655,11 @@ export interface components {
       postImmediately?: boolean;
       /** @example 비고 문자열 */
       remarks?: string | null;
+      /**
+       * @description 묶음(대차 한 대)으로 보내는지. 빠지면 거짓이다. sourceDocumentTypeCode 가 PICKING_ORDER 가 아닌데 참이면 400(errors[].field=bundled). 재고·LOT·출고 라인은 달라지지 않는다. 근거: 사용자 결정 2026-12-23
+       * @example true
+       */
+      bundled?: boolean;
       /**
        * Format: date
        * @description 근거: 공유계약 C-8

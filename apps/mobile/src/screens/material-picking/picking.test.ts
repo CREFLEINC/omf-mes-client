@@ -244,6 +244,24 @@ describe('보낼 것', () => {
     expect(body.postImmediately).toBe(true);
   });
 
+  it('묶음 출고만 bundled 를 싣고 나머지 요청은 같다', () => {
+    const bodyOf = (bundled?: boolean) =>
+      toIssueDraft(
+        order(),
+        [line({ pickedQty: 1 })],
+        [],
+        'PRODUCTION',
+        'b',
+        now,
+        '100027',
+        new Map(),
+        bundled,
+      ).body as Record<string, unknown>;
+
+    expect(bodyOf()).not.toHaveProperty('bundled');
+    expect(bodyOf(true)).toEqual({ ...bodyOf(), bundled: true });
+  });
+
   it('원천 문서로 피킹 지시를 가리킨다', () => {
     const draft = toIssueDraft(
       order(),

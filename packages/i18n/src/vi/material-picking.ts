@@ -120,6 +120,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   reviewFailed: 'Không thể kiểm tra dữ liệu xuất kho mới nhất. Kiểm tra kết nối rồi xác nhận lại.',
   reviewAgain: 'Kiểm tra vật tư và số lượng đã thay đổi rồi nhấn xác nhận xuất kho lần nữa.',
   submit: 'Xác nhận xuất kho',
+  submitBundle: 'Xuất kho gộp',
   partialNote:
     'Lấy hàng ít hơn yêu cầu thì phần thiếu vẫn còn. Vật tư thay thế không xử lý ở màn hình này.',
   issueTypeLabel: 'Loại xuất kho',
@@ -150,6 +151,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   noWorker: 'Hãy xác nhận mã nhân viên trước',
   sent: {
     title: 'Đã xác nhận xuất kho',
+    bundleTitle: 'Đã xác nhận xuất kho gộp',
     issueNo: (goodsIssueNo: string): string => `Số phiếu xuất kho ${goodsIssueNo}`,
     splitHead: (count: number): string => `${String(count)} LOT tách — hãy in nhãn tại POP`,
     splitLegend: 'LOT gốc → LOT tách',

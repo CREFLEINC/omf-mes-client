@@ -123,6 +123,7 @@ export const materialPicking = {
   reviewFailed: '최신 출고 대상을 확인하지 못했습니다. 연결을 확인한 뒤 다시 확정해 주세요.',
   reviewAgain: '변경된 품목과 수량을 확인한 뒤 출고 확정을 다시 눌러 주세요.',
   submit: '출고 확정',
+  submitBundle: '묶음으로 출고',
   partialNote: '요청보다 적게 피킹하면 부족분으로 남습니다. 대체 자재는 여기서 출고할 수 없습니다.',
   issueTypeLabel: '출고 유형',
   issueTypePlaceholder: '출고 유형을 선택해 주세요',
@@ -152,6 +153,7 @@ export const materialPicking = {
   noWorker: '사번을 먼저 확인해 주세요',
   sent: {
     title: '출고를 확정했습니다',
+    bundleTitle: '묶음 출고를 확정했습니다',
     issueNo: (goodsIssueNo: string): string => `출고번호 ${goodsIssueNo}`,
     splitHead: (count: number): string =>
       `분할 LOT ${String(count)}개, POP 에서 라벨을 출력해 주세요`,

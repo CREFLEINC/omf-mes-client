@@ -134,7 +134,7 @@ const lookupIssue = async (
   }
 
   const issue =
-    scanned.kind === 'issueLine'
+    scanned.kind !== 'issueNo'
       ? ((await findByLineId(client, scanned.goodsIssueLineId)) ??
         (scanned.goodsIssueNo === ''
           ? undefined

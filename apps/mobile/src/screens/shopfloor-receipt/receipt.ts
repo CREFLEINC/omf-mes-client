@@ -65,6 +65,22 @@ export const isShort = (line: DraftLine): boolean =>
 export const needsReason = (line: DraftLine, hasReasonOptions: boolean): boolean =>
   hasReasonOptions && isShort(line) && line.reasonCode === '';
 
+export const bundleLinesOf = <
+  Line extends Pick<DraftLine, 'goodsIssueLineId' | 'itemId' | 'uomId'>,
+>(
+  lines: Line[],
+  leadLineId: number,
+): Line[] => {
+  const lead = lines.find((line) => line.goodsIssueLineId === leadLineId);
+
+  return lead === undefined
+    ? []
+    : lines.filter((line) => line.itemId === lead.itemId && line.uomId === lead.uomId);
+};
+
+export const receivedTotalText = (lines: DraftLine[]): string =>
+  formatPackQty(lines.reduce((sum, line) => sum + receivedOf(line), 0));
+
 export const canConfirm = (
   issue: GoodsIssue | null,
   lines: DraftLine[],

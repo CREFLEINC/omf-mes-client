@@ -77,6 +77,8 @@ export const shopfloorReceipt = {
     pending: '확인 전',
     open: (item: string) => `${item} 수량 수정`,
     confirmed: (itemCode: string, qty: string) => `${itemCode} ${qty} 확인했습니다`,
+    confirmedBundle: (itemCode: string, lots: number, qty: string) =>
+      `${itemCode} LOT ${String(lots)}개, 총 ${qty} 확인했습니다`,
     again: (itemCode: string) => `${itemCode} 이미 확인했습니다`,
     close: '알림 닫기',
   },
