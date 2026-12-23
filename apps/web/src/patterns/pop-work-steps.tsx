@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
+import { useFitFont } from './fit-line';
 import { localName } from './master-name';
 import { PopProductionTabs, useStepWorkOrderQuery } from './pop-production-tabs';
 import type { PopScreen } from './pop-screen-catalog';
@@ -56,12 +57,15 @@ export const PopWorkBar = ({
   const leftover = isLeftoverStep(pathname, search);
   const itemName = (workOrder?.itemName ?? '').trim();
   const itemCode = (workOrder?.itemCode ?? '').trim();
+  const heading = itemName === '' ? itemCode : itemName;
+  const headingRef = useFitFont<HTMLElement>(heading);
   const processName = (localName(workOrder?.processName, workOrder?.processNameVi) ?? '').trim();
   const details = [
     ...(itemName === '' ? [] : [itemCode]),
     workOrder?.workOrderNo ?? `#${String(workOrderId)}`,
     processName,
   ].filter((text) => text !== '');
+  const detailsRef = useFitFont<HTMLSpanElement>(details.join(' '));
 
   return (
     <section className="pop-work-bar" aria-label={t.label}>
@@ -72,12 +76,12 @@ export const PopWorkBar = ({
       )}
       <div className="pop-work-bar__work">
         <span className="pop-work-bar__item">
-          <strong>{itemName === '' ? itemCode : itemName}</strong>
+          <strong ref={headingRef}>{heading}</strong>
           {workOrder?.workOrderTypeCode === EMERGENCY_TYPE && (
             <PuChip tone="bad">{messages.popChrome.header.emergency}</PuChip>
           )}
         </span>
-        <span className="pop-work-bar__sub">
+        <span ref={detailsRef} className="pop-work-bar__sub">
           {details.map((text) => (
             <span key={text}>{text}</span>
           ))}
