@@ -84,7 +84,6 @@ export const oqcInspection = {
     round: (round: number): string => `${round}차`,
     reinspectRound: '재검사 (새 차수)',
     loading: '검사 결과를 불러오는 중입니다.',
-    confirmed: '확정된 검사라 수정할 수 없습니다. 다시 판정하려면 재검사를 추가해 주세요.',
     draftElsewhere:
       '다른 곳에서 작성 중인 검사라 여기서 수정할 수 없습니다. 다시 판정하려면 재검사를 추가해 주세요.',
     fields: {
@@ -195,6 +194,7 @@ export const oqcInspection = {
     workerMissing:
       '이 계정에 현장 작업자가 연결되지 않아 판정을 저장할 수 없습니다. 사용자 관리에서 작업자를 연결해 주세요.',
     reasonRequired: '재검사 사유를 선택해 주세요.',
+    defective: '불량 처리 중이거나 폐기된 LOT이라 판정할 수 없습니다.',
   },
 
   save: {

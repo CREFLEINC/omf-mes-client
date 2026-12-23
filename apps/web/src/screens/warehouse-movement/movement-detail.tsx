@@ -52,6 +52,7 @@ const STOCK_COLUMNS: Column<WarehouseMovementStock>[] = [
 ];
 
 const documentColumns = (
+  currentNo: string,
   onCancel: (row: WarehouseMovementDocument) => void,
 ): Column<WarehouseMovementDocument>[] => [
   {
@@ -68,7 +69,16 @@ const documentColumns = (
     align: 'center',
     render: (row) => td.direction[row.directionCode],
   },
-  { key: 'no', header: td.columns.no, render: (row) => row.documentNo },
+  {
+    key: 'no',
+    header: td.columns.no,
+    render: (row) =>
+      row.documentNo === currentNo ? (
+        <span aria-current="true">{row.documentNo}</span>
+      ) : (
+        row.documentNo
+      ),
+  },
   {
     key: 'sent',
     header: td.columns.sent,
@@ -116,9 +126,15 @@ export interface MovementDetailProps {
   itemId: number;
   range: WarehouseMovementRange;
   endsToday: boolean;
+  currentDocumentNo: string;
 }
 
-export const MovementDetail = ({ itemId, range, endsToday }: MovementDetailProps) => {
+export const MovementDetail = ({
+  itemId,
+  range,
+  endsToday,
+  currentDocumentNo,
+}: MovementDetailProps) => {
   const detail = useMovementDetail(itemId, range);
   const [cancelling, setCancelling] = useState<WarehouseMovementDocument | null>(null);
   if (detail.isError) {
@@ -157,7 +173,7 @@ export const MovementDetail = ({ itemId, range, endsToday }: MovementDetailProps
         label={td.documentsTitle}
         storageKey="omf-mes:warehouse-movement:columns:documents"
         className="movement-documents"
-        columns={documentColumns(setCancelling)}
+        columns={documentColumns(currentDocumentNo, setCancelling)}
         rows={documentRows(documents)}
         getRowId={documentKey}
         empty={<ListEmpty title={td.documentsEmpty} />}

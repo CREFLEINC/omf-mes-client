@@ -248,6 +248,8 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     submissionUnknown:
       'Không xác nhận được đã yêu cầu phê duyệt hay chưa nên không mở phần yêu cầu lại. Hãy xác nhận với người phụ trách.',
     openIssueLocked: 'Đang xử lý yêu cầu. Có thể mở sau khi hoàn tất.',
+    alreadyPosted: 'Phiếu này đã được xử lý xuất kho.',
+    postCancelled: 'Phiếu này đã bị hủy.',
     postNeedsSubmission:
       'Đây là phiếu chưa yêu cầu phê duyệt. Yêu cầu phê duyệt ở trên thì việc phê duyệt bắt đầu, và phê duyệt xong mới xử lý được.',
     postNotApproved: 'Việc phê duyệt chưa xong. Phê duyệt xong thì xử lý được ở chỗ này.',
@@ -310,11 +312,16 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
   resubmit: {
     label: 'Yêu cầu phê duyệt lại',
     lead: 'Yêu cầu hủy này chưa được trình lên phê duyệt. Hãy ghi lý do rồi trình lên phê duyệt.',
+    rejectedLead: 'Yêu cầu hủy này đã bị từ chối. Hãy ghi lý do rồi yêu cầu phê duyệt lại.',
     submittedLead: 'Yêu cầu hủy này đã được trình lên phê duyệt rồi.',
+    approvedTitle: 'Phê duyệt hủy',
+    approved: 'Đã phê duyệt hủy xong.',
   },
   post: {
     label: 'Xử lý xuất khác',
     destinationLabel: 'Nơi đến',
+    doneTitle: 'Xuất khác',
+    done: 'Đã xử lý xong xuất khác.',
   },
   notes: {
     submitRecheck:

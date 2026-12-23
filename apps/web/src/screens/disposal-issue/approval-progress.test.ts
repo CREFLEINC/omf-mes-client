@@ -42,8 +42,8 @@ const line = (overrides: Partial<IssueLineView> = {}): IssueLineView =>
     ...overrides,
   }) as IssueLineView;
 
-describe('결재 상태 코드', () => {
-  it('승인 완료와 반려는 서버가 쓰는 값이다', () => {
+describe('승인 판정 코드', () => {
+  it('승인 완료와 반려 상태 코드를 쓴다', () => {
     expect(APPROVED_APPROVAL_STATUS_CODES).toEqual(['APPROVED']);
     expect(REJECTION_DECISION_CODES).toEqual(['REJECTED']);
   });

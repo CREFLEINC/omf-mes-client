@@ -146,18 +146,19 @@ describe('ResultFormPane — 막힌 사유 네 갈래', () => {
     expect(screen.getByRole('button', { name: t.reinspect })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.save })).not.toBeInTheDocument();
     expect(screen.getByText(t.blockedByConfirmed)).toBeInTheDocument();
+    expect(screen.queryByText(/확정된 검사라 수정할 수 없습니다/)).not.toBeInTheDocument();
   });
 
   it('잠긴 이유를 묶음에 한 번만 낸다 — 칸마다 달면 세 칸이 각각 다른 이유로 잠긴 것처럼 읽힌다', () => {
-    renderPane({ round: toInspectionResultRound(confirmedRound), draft: MATCHING });
+    renderPane({ round: toInspectionResultRound(draftRound), draft: MATCHING });
 
-    expect(screen.getAllByText(t.confirmed)).toHaveLength(1);
+    expect(screen.getAllByText(t.draftElsewhere)).toHaveLength(1);
   });
 
   it('잠긴 사유를 세 칸이 접근 이름으로도 가리킨다 — 보이는 문장과 접근 이름 중 하나를 고르지 않는다', () => {
-    renderPane({ round: toInspectionResultRound(confirmedRound), draft: MATCHING });
+    renderPane({ round: toInspectionResultRound(draftRound), draft: MATCHING });
 
-    const note = screen.getByText(t.confirmed);
+    const note = screen.getByText(t.draftElsewhere);
 
     for (const label of [t.fields.accepted, t.fields.rejected, t.fields.held]) {
       expect(screen.getByLabelText(label)).toHaveAttribute('aria-describedby', note.id);

@@ -48,8 +48,10 @@ export const DockedNumberPad = ({
   const change = (next: string): void => {
     if (replaceOnFirstKey && fresh.current && value !== '' && next.startsWith(value)) {
       const typed = next.slice(value.length);
+      const replaced = typed === '.' ? '0.' : typed;
+      if (max !== undefined && Number(replaced) > max) return;
       fresh.current = false;
-      onChange(typed === '.' ? '0.' : typed);
+      onChange(replaced);
       return;
     }
     fresh.current = false;
@@ -141,7 +143,8 @@ export const DockedNumberPad = ({
           onChange={change}
           onConfirm={onClose}
           allowDecimal={allowDecimal}
-          max={max}
+          // 바꿔 쓸 첫 키는 덧붙인 값(30→302)이 아니라 바꾼 값으로 상한을 본다 — 위 change 가 검사한다.
+          max={replaceOnFirstKey && fresh.current && value !== '' ? undefined : max}
           maxLength={maxLength}
         />
         {move === undefined ? null : (

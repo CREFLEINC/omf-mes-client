@@ -234,6 +234,8 @@ export const disposalIssue = {
     submissionUnknown:
       '승인 요청 여부를 확인할 수 없어 재요청할 수 없습니다. 담당자에게 확인해 주세요.',
     openIssueLocked: '요청을 처리하는 중입니다. 완료된 뒤 열 수 있습니다.',
+    alreadyPosted: '이미 출고 처리한 전표입니다.',
+    postCancelled: '취소된 전표입니다.',
     postNeedsSubmission:
       '아직 승인을 요청하지 않은 전표입니다. 승인을 요청하고 승인이 완료된 뒤 처리할 수 있습니다.',
     postNotApproved: '아직 승인이 완료되지 않았습니다. 승인이 완료되면 처리할 수 있습니다.',
@@ -294,11 +296,16 @@ export const disposalIssue = {
   resubmit: {
     label: '승인 재요청',
     lead: '아직 결재를 요청하지 않은 폐기 요청입니다. 사유를 입력하고 결재를 요청해 주세요.',
+    rejectedLead: '반려된 폐기 요청입니다. 사유를 입력하고 결재를 다시 요청해 주세요.',
     submittedLead: '이미 결재를 요청한 폐기 요청입니다.',
+    approvedTitle: '폐기 승인',
+    approved: '폐기 승인이 완료되었습니다.',
   },
   post: {
     label: '기타출고 처리',
     destinationLabel: '도착지',
+    doneTitle: '기타출고',
+    done: '기타출고 처리가 완료되었습니다.',
   },
   notes: {
     submitRecheck:

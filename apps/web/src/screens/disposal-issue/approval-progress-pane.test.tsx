@@ -235,6 +235,18 @@ describe('ApprovalProgressPane — 승인 뒤에 남은 일', () => {
     expect(screen.queryByText(t.progress.approvedNotPostedNote)).not.toBeInTheDocument();
   });
 
+  it('취소 결재가 승인된 것이면 안내를 내지 않는다', () => {
+    renderPane({
+      state: {
+        kind: 'ready',
+        view: { ...view([SAMPLE_APPROVED_STATUS]), approvalTypeCode: 'GOODS_ISSUE_CANCEL' },
+      },
+      isJudgePending: false,
+    });
+
+    expect(screen.queryByText(t.progress.approvedNotPostedNote)).not.toBeInTheDocument();
+  });
+
   it('승인 상태가 아니면 안내를 내지 않는다', () => {
     renderPane({
       state: { kind: 'ready', view: view(['SAMPLE_AP_STATUS_OTHER']) },

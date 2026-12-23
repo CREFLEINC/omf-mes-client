@@ -20,6 +20,7 @@ import { useOutbox } from '../patterns/outbox';
 import { useWorkerSession } from '../patterns/worker-session';
 import { areaOfScreen, parentScreenOf } from './home-menu';
 import { useTerminalWarehouse } from './work-counts';
+import { useProvidedAppUpdate } from '../patterns/app-update/use-app-update';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -63,11 +64,15 @@ const ShellTopbar = () => {
   const { pending, rejected } = useOutbox();
   const queryClient = useQueryClient();
   const [refreshing, setRefreshing] = useState(false);
+  const appUpdate = useProvidedAppUpdate();
   const refresh = async (): Promise<void> => {
     if (refreshing) return;
     setRefreshing(true);
     try {
-      await queryClient.invalidateQueries({ refetchType: 'active' });
+      await Promise.all([
+        queryClient.invalidateQueries({ refetchType: 'active' }),
+        appUpdate?.recheck(),
+      ]);
     } finally {
       setRefreshing(false);
     }

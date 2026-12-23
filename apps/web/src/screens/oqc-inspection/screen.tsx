@@ -20,6 +20,7 @@ import { DiscardDialog } from '../routing/leave-guard';
 import { DispositionDecisionScreen } from '../disposition-decision/screen';
 import { CODE_GROUPS, labelOfCode, toCodeOptions } from './code-options';
 import { OqcKindSelect, readKind, withKind } from './kind';
+import { LotDispositions } from './lot-dispositions';
 import {
   LIST_PAGE_SIZES,
   PAGE_SIZE,
@@ -879,6 +880,8 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
             }}
           />
         )}
+
+        {lotTargetId !== null && <LotDispositions inspectionRequestId={selectedId} />}
       </>
     );
 
