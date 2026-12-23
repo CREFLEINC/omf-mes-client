@@ -167,6 +167,9 @@ interface RecordedRequest {
   body: unknown;
 }
 
+const isRequestedLotLookup = (request: Request): boolean =>
+  request.method === 'GET' && new URL(request.url).searchParams.has('sourceDocumentTypeCode');
+
 const createRecordingFetch = (
   routes: StubRoute[],
   hold: string[] = [],
@@ -188,7 +191,7 @@ const createRecordingFetch = (
       body,
     });
 
-    if (hold.includes(new URL(request.url).pathname)) await gate;
+    if (hold.includes(new URL(request.url).pathname) && !isRequestedLotLookup(request)) await gate;
 
     return stub(request);
   };
@@ -1965,7 +1968,11 @@ describe('DisposalIssueScreen — 탭 둘', () => {
 
     await waitForLines();
 
-    expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(0);
+    expect(
+      requestsTo(requests, ISSUES_PATH).filter(
+        (request) => !request.url.searchParams.has('sourceDocumentTypeCode'),
+      ),
+    ).toHaveLength(0);
     expect(requestsTo(requests, ISSUE_DETAIL_PATH)).toHaveLength(0);
     expect(requestsTo(requests, APPROVAL_DETAIL_PATH)).toHaveLength(0);
     expectNoUnknownPath(requests);
@@ -5389,5 +5396,165 @@ describe('DisposalIssueScreen — ③ 구획이 말하는 도착지', () => {
 
     expect(within(postPane()).getByText(t.values.selfDisposal)).toBeInTheDocument();
     expect(partnerRequests(requests)).toEqual([]);
+  });
+});
+
+describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => {
+  const REQUESTED_APPROVAL_PATH = '/app/approval-requests/9599';
+
+  const requestedIssue = {
+    ...goodsIssueResponseFixtures[0],
+    goodsIssueId: 9501,
+    goodsIssueNo: 'GI-2026-950099',
+    sourceDocumentTypeCode: 'GOODS_RECEIPT',
+    sourceDocumentId: 9001,
+    statusCode: 'REGISTERED',
+    approvalRequestId: 9599,
+  };
+
+  const requestedRoute = (lotIds: number[], issue: unknown = requestedIssue): StubRoute => ({
+    match: (request) => isGet(request, ISSUES_PATH) && isRequestedLotLookup(request),
+    respond: (request) =>
+      jsonResponse(
+        listBody(
+          lotIds.includes(Number(new URL(request.url).searchParams.get('lotId'))) ? [issue] : [],
+        ),
+      ),
+  });
+
+  const requestedApprovalRoute = (statusCode: string): StubRoute => ({
+    match: (request) => isGet(request, REQUESTED_APPROVAL_PATH),
+    respond: () =>
+      jsonResponse({
+        ...approvalRequestDetailFixture,
+        request: { ...approvalRequestDetailFixture.request, approvalRequestId: 9599, statusCode },
+      }),
+  });
+
+  const ALL_LOTS = [9601, 9602, 9603];
+
+  it.each(['PENDING', 'APPROVED'])(
+    '결재 상태가 %s 이면 그 줄만 막고 나머지는 그대로 둔다',
+    async (code) => {
+      fillFormCodeLists();
+      renderScreen(allRoutes([requestedRoute([9601]), requestedApprovalRoute(code)]), '?gr=9001');
+      await waitForLines();
+
+      await waitFor(() => {
+        expect(lineCheckbox(1)).toBeDisabled();
+      });
+      expect(qtyInput(1)).toBeDisabled();
+      expect(
+        screen.getByText(t.reasons.lineAlreadyRequested('GI-2026-950099')),
+      ).toBeInTheDocument();
+      expect(lineCheckbox(2)).toBeEnabled();
+      expect(screen.getByLabelText(t.formFields.submitReason)).toBeEnabled();
+      expect(screen.getByText(t.requested.partialTitle)).toBeInTheDocument();
+    },
+  );
+
+  it('모든 줄을 요청했으면 요청 정보도 막고 그 요청을 열 수 있다', async () => {
+    fillFormCodeLists();
+    const { user } = renderScreen(
+      allRoutes([requestedRoute(ALL_LOTS), requestedApprovalRoute('PENDING')]),
+      '?gr=9001',
+    );
+    await waitForLines();
+
+    expect(await screen.findByText(t.requested.allTitle)).toBeInTheDocument();
+    expect(screen.getByLabelText(t.formFields.submitReason)).toBeDisabled();
+    expect(screen.getByLabelText(t.formFields.remarks)).toBeDisabled();
+    expect(selfDisposalCheckbox()).toBeDisabled();
+    expect(submitButton()).toBeDisabled();
+
+    await user.click(screen.getByRole('button', { name: t.requested.open('GI-2026-950099') }));
+    expect(currentLocation()).toContain('gi=9501');
+  });
+
+  it('결재가 반려된 요청은 막지 않는다', async () => {
+    const { requests } = renderScreen(
+      allRoutes([requestedRoute(ALL_LOTS), requestedApprovalRoute('REJECTED')]),
+      '?gr=9001',
+    );
+    await waitForLines();
+    await waitFor(() => {
+      expect(requestsTo(requests, REQUESTED_APPROVAL_PATH)).toHaveLength(1);
+    });
+
+    await waitFor(() => {
+      expect(lineCheckbox(1)).toBeEnabled();
+    });
+    expect(screen.queryByText(t.requested.allTitle)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['출고 처리가 끝난 요청', { statusCode: 'POSTED' }],
+    ['다른 입고 전표의 요청', { sourceDocumentId: 9002 }],
+  ])('%s은 막지 않는다', async (_name, override) => {
+    const { requests } = renderScreen(
+      allRoutes([requestedRoute(ALL_LOTS, { ...requestedIssue, ...override })]),
+      '?gr=9001',
+    );
+    await waitForLines();
+    await waitFor(() => {
+      expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(ALL_LOTS.length);
+    });
+
+    expect(lineCheckbox(1)).toBeEnabled();
+    expect(screen.queryByText(t.requested.allTitle)).not.toBeInTheDocument();
+  });
+
+  it('요청 여부를 확인하지 못하면 승인 요청을 보낼 수 없다', async () => {
+    await setupReadyToSubmit(
+      allRoutes([
+        {
+          match: (request) => isGet(request, ISSUES_PATH) && isRequestedLotLookup(request),
+          respond: () => jsonResponse({ message: '' }, { status: 500 }),
+        },
+      ]),
+    );
+
+    expect(submitButton()).toBeDisabled();
+    expect(screen.getAllByText(t.actionReasons.requestedLotsFailed).length).toBeGreaterThan(0);
+  });
+
+  it('승인 요청을 보낸 직후 그 줄이 막힌다', async () => {
+    let created = false;
+    const { user } = await setupReadyToSubmit(
+      allRoutes([
+        {
+          match: (request) => isGet(request, ISSUES_PATH) && isRequestedLotLookup(request),
+          respond: (request) =>
+            jsonResponse(
+              listBody(
+                created && new URL(request.url).searchParams.get('lotId') === '9601'
+                  ? [requestedIssue]
+                  : [],
+              ),
+            ),
+        },
+        requestedApprovalRoute('PENDING'),
+        {
+          match: (request) => {
+            if (isPost(request, ISSUES_PATH)) created = true;
+
+            return false;
+          },
+          respond: () => jsonResponse({}),
+        },
+        ...chainRoutes(),
+      ]),
+    );
+
+    await openSubmitConfirm(user);
+    await confirmSubmit(user);
+
+    expect(
+      await within(resultPane()).findByText(t.result.submittedTitle('GI-2026-950004')),
+    ).toBeVisible();
+    await waitFor(() => {
+      expect(lineCheckbox(1)).toBeDisabled();
+      expect(lineCheckbox(2)).toBeEnabled();
+    });
   });
 });

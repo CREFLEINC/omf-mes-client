@@ -124,7 +124,13 @@ export const disposalIssue = {
     issueNotFoundDescription:
       '이미 삭제되었거나 번호가 잘못되었습니다. 목록에서 다시 선택해 주세요.',
   },
+  requested: {
+    allTitle: '이미 폐기를 요청한 입고 전표입니다. 처리 이력에서 진행 상황을 확인하세요.',
+    partialTitle: '이미 폐기를 요청한 품목이 있습니다. 나머지 품목만 요청할 수 있습니다.',
+    open: (goodsIssueNo: string): string => `${goodsIssueNo} 열기`,
+  },
   reasons: {
+    lineAlreadyRequested: (goodsIssueNo: string): string => `폐기 요청됨 (${goodsIssueNo})`,
     referencesFailed: '창고 이름을 불러오지 못했습니다.',
     lineReferencesFailed: '품목, 단위, 자재 LOT, 위치 이름을 불러오지 못했습니다.',
     lineReferencesTruncated:
@@ -203,6 +209,8 @@ export const disposalIssue = {
     partnerEmptyPlaceholder: '선택할 수 있는 거래처 없음',
   },
   actionReasons: {
+    requestedLotsPending: '이미 요청한 품목이 있는지 확인하는 중입니다.',
+    requestedLotsFailed: '이미 요청한 품목이 있는지 확인하지 못했습니다. 다시 시도해 주세요.',
     codeListPending: '등록된 코드 값이 없어 승인을 요청할 수 없습니다. 담당자에게 문의해 주세요.',
     needsCodes: '폐기 요청 정보를 모두 선택해 주세요.',
     needsIssuedDate: '출고 일자를 선택해 주세요.',

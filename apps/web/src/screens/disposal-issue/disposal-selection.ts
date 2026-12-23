@@ -28,9 +28,10 @@ export const toDisposalLineRows = (
   lines: readonly ReceiptLineView[],
   draft: LineDraft,
   balances: BalanceSource,
+  requestedIssueNoOf: (lotId: number) => string | null = () => null,
 ): DisposalLineRow[] =>
   lines.map((line, index) => {
-    const select = describeLineSelect(line);
+    const select = describeLineSelect(line, requestedIssueNoOf(line.lotId));
     const qtyText = readDraftQty(draft, line.goodsReceiptLineId);
     const qty = parseDisposalQty(qtyText);
     const onHand = toOnHand(balances, line);

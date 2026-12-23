@@ -8,7 +8,10 @@ export type LineSelectState = { kind: 'selectable' } | { kind: 'blocked'; reason
 
 const isUsableId = (id: number): boolean => Number.isFinite(id) && id > 0;
 
-export const describeLineSelect = (line: ReceiptLineView): LineSelectState => {
+export const describeLineSelect = (
+  line: ReceiptLineView,
+  requestedIssueNo: string | null = null,
+): LineSelectState => {
   const hasAllValues =
     isUsableId(line.itemId) &&
     isUsableId(line.lotId) &&
@@ -17,6 +20,10 @@ export const describeLineSelect = (line: ReceiptLineView): LineSelectState => {
 
   if (!hasAllValues) return { kind: 'blocked', reason: t.reasons.lineMissingValues };
   if (line.receiptQty <= 0) return { kind: 'blocked', reason: t.reasons.lineQtyNotPositive };
+
+  if (requestedIssueNo !== null) {
+    return { kind: 'blocked', reason: t.reasons.lineAlreadyRequested(requestedIssueNo) };
+  }
 
   return { kind: 'selectable' };
 };

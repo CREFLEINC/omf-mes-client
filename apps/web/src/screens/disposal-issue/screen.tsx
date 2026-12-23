@@ -1,4 +1,5 @@
 import {
+  AlertBanner,
   Breadcrumb,
   Button,
   EmptyState,
@@ -129,6 +130,7 @@ import {
 import { firstLineOf, readReason, toApprovalRequest } from './reason-draft';
 import { ReceiptSummaryPane } from './receipt-summary-pane';
 import { RegisterResultPane, type ResultLineSummary } from './register-result-pane';
+import { useRequestedLots } from './requested-lots';
 import { ResubmitConfirmDialog } from './resubmit-confirm-dialog';
 import { ResubmitPane } from './resubmit-pane';
 import { SubmitConfirmDialog, type SubmitLineSummary } from './submit-confirm-dialog';
@@ -278,6 +280,11 @@ export const DisposalIssueScreen = () => {
   const balances = useOnHandBalances(
     isDisposalTab ? (detailData?.receipt.warehouseId ?? null) : null,
     isDisposalTab ? lineRows.map((line) => line.itemId) : NO_ITEM_IDS,
+  );
+
+  const requestedLots = useRequestedLots(
+    isDisposalTab ? (detailData?.receipt.goodsReceiptId ?? null) : null,
+    lineRows.map((line) => line.lotId),
   );
 
   const [lineDraft, setLineDraft] = useState<LineDraft>(EMPTY_LINE_DRAFT);
@@ -658,6 +665,7 @@ export const DisposalIssueScreen = () => {
       if (selectedReceiptId !== null) void detail.refetch();
 
       balances.refetch();
+      requestedLots.refetch();
 
       return;
     }
@@ -745,7 +753,15 @@ export const DisposalIssueScreen = () => {
     autoDisposalPartner,
   ]);
 
-  const lineTableRows = toDisposalLineRows(lineRows, lineDraft, balances);
+  const lineTableRows = toDisposalLineRows(
+    lineRows,
+    lineDraft,
+    balances,
+    (lotId) => requestedLots.issueOf(lotId)?.goodsIssueNo ?? null,
+  );
+
+  const isRequestClosed =
+    requestedLots.issues.length > 0 && lineTableRows.every((row) => row.select.kind === 'blocked');
 
   const selection = describeDisposalSelection(lineTableRows);
 
@@ -817,6 +833,7 @@ export const DisposalIssueScreen = () => {
     draft: disposalDraft,
     selection: selection.ready,
     disposalPartner: disposalPartnerCondition,
+    requestedLots,
   });
 
   const disposalDestination = readDisposalDestination(disposalDraft);
@@ -1167,6 +1184,43 @@ export const DisposalIssueScreen = () => {
                       }}
                     />
 
+                    {requestedLots.issues.length > 0 && (
+                      <AlertBanner
+                        variant="info"
+                        title={isRequestClosed ? t.requested.allTitle : t.requested.partialTitle}
+                      >
+                        <div className="form-actions">
+                          {requestedLots.issues.map((issue) => (
+                            <Button
+                              key={issue.goodsIssueId}
+                              variant="outlined"
+                              size="sm"
+                              disabled={isLocked}
+                              onClick={() => {
+                                openCreatedIssue(issue.goodsIssueId);
+                              }}
+                            >
+                              {t.requested.open(issue.goodsIssueNo)}
+                            </Button>
+                          ))}
+                        </div>
+                      </AlertBanner>
+                    )}
+
+                    {requestedLots.isError && (
+                      <div className="field-cell">
+                        <span className="field-note">{t.actionReasons.requestedLotsFailed}</span>
+                        <Button
+                          variant="outlined"
+                          size="sm"
+                          disabled={isLocked}
+                          onClick={requestedLots.refetch}
+                        >
+                          {messages.common.retry}
+                        </Button>
+                      </div>
+                    )}
+
                     <h3 className="outbound-detail-title">{t.form.label}</h3>
                     <DisposalForm
                       values={disposalDraft}
@@ -1174,7 +1228,7 @@ export const DisposalIssueScreen = () => {
                       disposalPartnerOptions={disposalPartnerOptions}
                       disposalPartnerCondition={disposalPartnerCondition}
                       fieldErrors={formFieldErrors}
-                      isLocked={isLocked}
+                      isLocked={isLocked || isRequestClosed}
                       onChangeCode={(key: DisposalCodeKey, value) => {
                         setDisposalDraft((prev) => ({
                           ...prev,
@@ -1213,7 +1267,7 @@ export const DisposalIssueScreen = () => {
                       <div className="field-cell">
                         <Button
                           variant="text"
-                          disabled={!hasDraft || isLocked}
+                          disabled={!hasDraft || isLocked || isRequestClosed}
                           aria-describedby={hasDraft ? undefined : discardReasonId}
                           onClick={() => {
                             setDiscardOpen(true);
