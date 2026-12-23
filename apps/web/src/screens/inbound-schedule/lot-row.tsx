@@ -45,6 +45,8 @@ export const TreeToggle = ({
   <button
     type="button"
     className="po-board-tree-toggle"
+    data-width-skip
+    data-tree-cell
     aria-expanded={isExpanded}
     aria-label={label}
     onClick={onToggle}
@@ -58,6 +60,7 @@ export const TreeGuide = ({ isLast }: { isLast: boolean }) => (
     className="po-board-tree-guide"
     aria-hidden="true"
     data-lot-row="true"
+    data-tree-cell
     {...(isLast ? { 'data-last': 'true' } : {})}
   />
 );
@@ -100,6 +103,11 @@ export const LotDetailCell = ({
   canOpenWorkRecord?: boolean;
 }) => {
   const wholeQty = lotWholeQty(lot);
+  const packText = !hasLot(lot)
+    ? t.lot.evidence.receiptNo(lot.inboundReceiptNo)
+    : lot.package === null
+      ? null
+      : packageText(lot.package);
   const isNewFlow =
     lot.inboundLotId !== null &&
     lot.inboundLotNo !== null &&
@@ -107,11 +115,7 @@ export const LotDetailCell = ({
 
   return (
     <span className="po-board-lot-detail">
-      <span className="po-board-lot-meta po-board-lot-pack">
-        {hasLot(lot)
-          ? lot.package !== null && packageText(lot.package)
-          : t.lot.evidence.receiptNo(lot.inboundReceiptNo)}
-      </span>
+      {packText !== null && <span className="po-board-lot-meta po-board-lot-pack">{packText}</span>}
       <span className="po-board-lot-meta po-board-lot-date">{lotReceivedOn(lot)}</span>
       {wholeQty !== null && <span className="po-board-lot-meta">{wholeQty}</span>}
       {isNewFlow && lot.inboundLotId !== null && canOpenWorkRecord && (
