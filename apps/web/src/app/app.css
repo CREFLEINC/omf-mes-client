@@ -16544,11 +16544,10 @@ dialog.disposal-batch-dialog {
   margin: 0;
 }
 
-.disposal-issue-done-message {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--semantic-success-text);
+.disposal-issue-done-message[data-tone='success'] {
+  justify-self: start;
+  background: var(--semantic-success-container);
+  color: var(--on-semantic-success-container);
 }
 
 dialog.disposal-batch-dialog .wide-table table {
