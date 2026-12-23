@@ -33,7 +33,7 @@ export type ApprovalProgressState =
 export interface ApprovalProgressPaneProps {
   state: ApprovalProgressState;
   isJudgePending: boolean;
-  hasPosted: boolean;
+  isIssueClosed: boolean;
   onRetry: () => void;
 }
 
@@ -52,7 +52,7 @@ const describeStep = (step: StepProgressView): ReactNode => (
 export const ApprovalProgressPane = ({
   state,
   isJudgePending,
-  hasPosted,
+  isIssueClosed,
   onRetry,
 }: ApprovalProgressPaneProps) => (
   <div role="group" aria-label={t.progress.label}>
@@ -61,7 +61,7 @@ export const ApprovalProgressPane = ({
         size="sm"
         live
         title={t.progress.notSubmittedTitle}
-        description={t.progress.notSubmittedDescription}
+        description={isIssueClosed ? undefined : t.progress.notSubmittedDescription}
       />
     )}
 
@@ -83,7 +83,11 @@ export const ApprovalProgressPane = ({
     {state.kind === 'failed' && <FailedProgress error={state.error} onRetry={onRetry} />}
 
     {state.kind === 'ready' && (
-      <ReadyProgress view={state.view} isJudgePending={isJudgePending} hasPosted={hasPosted} />
+      <ReadyProgress
+        view={state.view}
+        isJudgePending={isJudgePending}
+        isIssueClosed={isIssueClosed}
+      />
     )}
   </div>
 );
@@ -132,10 +136,10 @@ const FailedProgress = ({ error, onRetry }: FailedProgressProps) => {
 interface ReadyProgressProps {
   view: RequestProgressView;
   isJudgePending: boolean;
-  hasPosted: boolean;
+  isIssueClosed: boolean;
 }
 
-const ReadyProgress = ({ view, isJudgePending, hasPosted }: ReadyProgressProps) => {
+const ReadyProgress = ({ view, isJudgePending, isIssueClosed }: ReadyProgressProps) => {
   const items: StepperItem[] = view.steps.map((step) => ({
     label: step.approverLabel,
     status: step.status,
@@ -193,7 +197,7 @@ const ReadyProgress = ({ view, isJudgePending, hasPosted }: ReadyProgressProps) 
       {!isJudgePending &&
         view.isApproved &&
         view.approvalTypeCode === DISPOSAL_APPROVAL_TYPE_CODE &&
-        !hasPosted && <p className="field-note">{t.progress.approvedNotPostedNote}</p>}
+        !isIssueClosed && <p className="field-note">{t.progress.approvedNotPostedNote}</p>}
     </>
   );
 };
