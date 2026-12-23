@@ -36,6 +36,15 @@ const REQUEST = {
   lotJudgmentSummary: { notInspected: 0, accepted: 1, rejected: 1, held: 0 },
 };
 
+const LOT_REQUEST = {
+  targetTypeCode: 'LOT',
+  lotId: 901,
+  overallJudgmentCode: undefined,
+  lotJudgmentSummary: undefined,
+  pickedLotCount: undefined,
+  shipmentRequestNo: undefined,
+};
+
 const resultOf = (id: number, inspectedAt: string, defectNames: string[]) => ({
   inspectionResultId: id,
   inspectionResultNo: `SYN-R-${String(id)}`,
@@ -88,7 +97,7 @@ const DETAIL = {
   ],
 };
 
-const renderScreen = (total = 1) => {
+const renderScreen = (total = 1, overrides: object = {}, finals: object[] = []) => {
   const calls: URLSearchParams[] = [];
   const pathOf = (request: Request): string => new URL(request.url).pathname;
   const routes: StubRoute[] = [
@@ -104,6 +113,7 @@ const renderScreen = (total = 1) => {
           ...REQUEST,
           inspectionRequestId: REQUEST.inspectionRequestId + first + index,
           shipmentRequestNo: `SYN-SR-${String(11 + first + index)}`,
+          ...overrides,
         }));
 
         return jsonResponse({ items, page: { page, size, total } });
@@ -112,6 +122,11 @@ const renderScreen = (total = 1) => {
     {
       match: (request) => pathOf(request) === '/quality/inspection-requests/41',
       respond: () => jsonResponse(DETAIL),
+    },
+    {
+      match: (request) => pathOf(request) === '/quality/inspection-results',
+      respond: () =>
+        jsonResponse({ items: finals, page: { page: 1, size: 200, total: finals.length } }),
     },
     {
       match: (request) => pathOf(request) === '/mdm/uoms',
@@ -147,6 +162,30 @@ describe('P-04-10 검사 이력', () => {
     expect(search?.get('inspectionTypeCode')).toBe('OQC');
     expect(search?.get('inspectionHistory')).toBe('true');
     expect(search?.has('q')).toBe(false);
+  });
+
+  it.each([
+    ['ACCEPTED', t.judgment.ACCEPTED],
+    ['REJECTED', t.judgment.REJECTED],
+    ['HELD', t.judgment.HELD],
+  ])(
+    '의뢰에 판정이 실려 오지 않는 LOT 검사는 마지막 검사 결과 %s 로 보인다',
+    async (code, label) => {
+      renderScreen(1, LOT_REQUEST, [
+        { inspectionRequestId: 41, inspectionRound: 2, overallJudgmentCode: code },
+        { inspectionRequestId: 41, inspectionRound: 1, overallJudgmentCode: 'SYN-OLD' },
+      ]);
+
+      expect(await screen.findByText(label)).toBeTruthy();
+      expect(screen.queryByText(t.judgment.inProgress)).toBeNull();
+    },
+  );
+
+  it('판정을 찾지 못한 완료 검사를 「검사 중」으로 보이지 않는다', async () => {
+    renderScreen(1, LOT_REQUEST);
+
+    expect(await screen.findByText('합성 제품 A')).toBeTruthy();
+    expect(screen.queryByText(t.judgment.inProgress)).toBeNull();
   });
 
   it('검사를 고르면 요약과 LOT 별 판정을 보인다', async () => {

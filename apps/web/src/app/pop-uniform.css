@@ -25,22 +25,6 @@
   --pu-mono: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
 }
 
-[data-theme='dark'] {
-  --pu-field: #1b1d21;
-  --pu-text-2: #c4c6cc;
-  --pu-text-3: #8e9099;
-  --pu-line-2: #33363b;
-  --pu-primary-soft: #46262a;
-  --pu-info: #8ab4f8;
-  --pu-info-bg: #1c2a44;
-  --pu-ok: #6dd58c;
-  --pu-ok-bg: #1b3324;
-  --pu-warn: #f5c451;
-  --pu-warn-bg: #3a3016;
-  --pu-bad: #f2b8b5;
-  --pu-bad-bg: #4a2422;
-}
-
 .pu-ic {
   width: 1.1em;
   height: 1.1em;

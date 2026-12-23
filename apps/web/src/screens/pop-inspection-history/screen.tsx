@@ -36,7 +36,12 @@ import {
   type InspectionRequest,
   type JudgmentCode,
 } from './history-rows';
-import { useInspectionDetail, useInspectionHistory, useInspectionRounds } from './queries';
+import {
+  useFinalJudgments,
+  useInspectionDetail,
+  useInspectionHistory,
+  useInspectionRounds,
+} from './queries';
 import './uniform.css';
 
 const t = messages.popInspectionHistory;
@@ -63,6 +68,20 @@ const JudgmentChip = ({
     <PuChip tone={JUDGMENT_TONE[judgment]}>{t.judgment[judgment]}</PuChip>
   );
 
+const RequestJudgmentChip = ({
+  request,
+  finalJudgments,
+}: {
+  request: InspectionRequest;
+  finalJudgments: ReadonlyMap<number, string>;
+}) => {
+  const judgment = requestJudgmentOf(request, finalJudgments);
+
+  if (judgment === null && request.statusCode === 'COMPLETED') return null;
+
+  return <JudgmentChip judgment={judgment} pending={t.judgment.inProgress} />;
+};
+
 const itemText = (request: InspectionRequest): string =>
   request.itemName ?? request.itemCode ?? request.inspectionRequestNo;
 
@@ -83,6 +102,9 @@ export const PopInspectionHistoryScreen = () => {
 
   const list = useInspectionHistory(chosenPeriod, q);
   const rows = list.data?.items ?? [];
+  const finalJudgments = useFinalJudgments(
+    rows.filter((row) => !isShipmentRequest(row)).map((row) => row.inspectionRequestId),
+  );
   const selected = rows.find((row) => row.inspectionRequestId === selectedId) ?? null;
 
   const detail = useInspectionDetail(selected?.inspectionRequestId ?? null);
@@ -181,6 +203,7 @@ export const PopInspectionHistoryScreen = () => {
                       <InspectionCard
                         key={row.inspectionRequestId}
                         request={row}
+                        finalJudgments={finalJudgments}
                         isSelected={row.inspectionRequestId === selectedId}
                         onSelect={() => {
                           setSelectedId(row.inspectionRequestId);
@@ -200,12 +223,7 @@ export const PopInspectionHistoryScreen = () => {
               <PuSection
                 bodyClassName="pih-body"
                 title={itemText(shown)}
-                meta={
-                  <JudgmentChip
-                    judgment={requestJudgmentOf(shown)}
-                    pending={t.judgment.inProgress}
-                  />
-                }
+                meta={<RequestJudgmentChip request={shown} finalJudgments={finalJudgments} />}
               >
                 <InspectionSummary
                   request={shown}
@@ -245,10 +263,12 @@ export const PopInspectionHistoryScreen = () => {
 
 const InspectionCard = ({
   request,
+  finalJudgments,
   isSelected,
   onSelect,
 }: {
   request: InspectionRequest;
+  finalJudgments: ReadonlyMap<number, string>;
   isSelected: boolean;
   onSelect: () => void;
 }) => {
@@ -264,7 +284,7 @@ const InspectionCard = ({
       >
         <span className="top">
           <b title={item}>{item}</b>
-          <JudgmentChip judgment={requestJudgmentOf(request)} pending={t.judgment.inProgress} />
+          <RequestJudgmentChip request={request} finalJudgments={finalJudgments} />
         </span>
         <span className="sub">
           <span>{request.shipmentRequestNo ?? request.inspectionRequestNo}</span>

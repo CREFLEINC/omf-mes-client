@@ -1629,6 +1629,48 @@ describe('MaterialInputScanScreen — 공정 반제품 투입(피처 016)', () =
     expect(screen.queryByText(/40 EA 투입$/)).toBeNull();
   });
 
+  const rejectFirst = (): StubRoute => {
+    let isFirst = true;
+    return {
+      match: (request) => isPost(request, CONSUMPTIONS_PATH),
+      respond: () => {
+        if (!isFirst) return jsonResponse(consumption(7351), { status: 201 });
+        isFirst = false;
+        return jsonResponse(
+          { errors: [{ scope: 'field', field: 'inputQty', code: 'X', message: '합성 거절' }] },
+          { status: 400 },
+        );
+      },
+    };
+  };
+
+  it('거절된 LOT 을 다시 등록하면 앞의 거절 문구를 지운다', async () => {
+    const user = userEvent.setup();
+    renderScreen([wipLot()], rejectFirst(), [noRecords]);
+
+    await prepare(user, [[WIP_LOT_NO, '40']]);
+    expect(await screen.findByText(t.confirm.failed)).toBeTruthy();
+
+    await prepare(user, [[WIP_LOT_NO, '30']]);
+    await waitFor(() => {
+      expect(screen.queryByText(t.confirm.failed)).toBeNull();
+    });
+  });
+
+  it('다른 LOT 을 등록해도 거절된 LOT 의 문구는 남는다', async () => {
+    const user = userEvent.setup();
+    const sent = renderScreen([wipLot(), lot()], rejectFirst(), [noRecords]);
+
+    await prepare(user, [[WIP_LOT_NO, '40']]);
+    expect(await screen.findByText(t.confirm.failed)).toBeTruthy();
+
+    await prepare(user, [['SAMPLE-LOT-0001', '10']]);
+    await waitFor(() => {
+      expect(sent).toHaveLength(2);
+    });
+    expect(screen.getByText(t.confirm.failed)).toBeTruthy();
+  });
+
   it('남은 투입 가능 수량보다 많이 넣으면 칸 아래 알리고 단추를 잠가 보내지도 넘어가지도 않는다(omf-all-around#376 10번)', async () => {
     const user = userEvent.setup();
     const sent = renderScreen([wipLot()], okRoute([consumption(7351)]), [noRecords]);

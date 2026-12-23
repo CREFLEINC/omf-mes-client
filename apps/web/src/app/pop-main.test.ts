@@ -45,6 +45,10 @@ describe('POP 진입점 배선', () => {
     expect(html).toMatch(/src="\/src\/app\/pop-main\.tsx"/);
   });
 
+  it('PC 의 다크 모드 설정을 따르지 않고 항상 밝은 화면으로 연다', () => {
+    expect(source).toMatch(/<AppProviders defaultTheme="light">/u);
+  });
+
   it('단말 토큰을 읽은 뒤에 화면을 세운다', () => {
     expect(source).toMatch(/readTerminalToken\(\)\s*\.then\(\s*mount\s*\)/u);
   });

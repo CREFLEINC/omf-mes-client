@@ -178,7 +178,7 @@ if (!container) {
 const mount = () => {
   createRoot(container).render(
     <StrictMode>
-      <AppProviders>
+      <AppProviders defaultTheme="light">
         <PopRegistrationProvider>
           <PopRegistrationGate>
             <RouterProvider router={popRouter} />
