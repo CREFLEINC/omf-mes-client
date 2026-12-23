@@ -401,6 +401,7 @@ export const workOrderClose = {
     },
     filterReason: (reason: string): string => `정산 불가: ${reason}`,
     itemCount: (label: string, count: number): string => `${label} ${String(count)}품목`,
+    andMore: (text: string, count: number): string => `${text} 외 ${String(count)}건`,
     lotCount: (label: string, count: number): string => `${label} LOT ${String(count)}건`,
     dueOn: (date: string): string => `${date} 예정`,
     nextRun: '다음 자정 예정',
