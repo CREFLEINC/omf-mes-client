@@ -46,6 +46,7 @@ export const SerialOpenByScan = ({
   const [value, setValue] = useState('');
   const nonEnglish = isNonEnglishInput(value);
   const keyboardWarningId = useId();
+  const errorId = useId();
   const [isFinding, setIsFinding] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const fitSearchRef = useFitPlaceholderWidth(scanText.placeholder);
@@ -63,11 +64,7 @@ export const SerialOpenByScan = ({
     const requests = requestsToOpen(found.scan.pickedRequests);
     if (requests.length === 0) {
       const { lotNo: foundLotNo } = found.scan;
-      setError(
-        (await isPqcPending(foundLotNo))
-          ? t.pqcPending(foundLotNo)
-          : t.noPickedLotRequest(foundLotNo),
-      );
+      setError((await isPqcPending(foundLotNo)) ? t.pqcPending : t.noPickedLotRequest(foundLotNo));
       return true;
     }
     setError(null);
@@ -89,7 +86,7 @@ export const SerialOpenByScan = ({
     if (requests.length === 0) {
       setError(
         (await isPqcPending(found.scan.lotNo))
-          ? t.pqcPending(found.scan.lotNo)
+          ? t.pqcPending
           : t.noPickedRequest(found.scan.serialNo),
       );
       return true;
@@ -145,7 +142,11 @@ export const SerialOpenByScan = ({
           containerClassName={
             nonEnglish ? `${FIT_PLACEHOLDER_CLASS} ${SCAN_FIELD_WARN_CLASS}` : FIT_PLACEHOLDER_CLASS
           }
-          {...(nonEnglish ? { 'aria-invalid': true, 'aria-describedby': keyboardWarningId } : {})}
+          {...(nonEnglish
+            ? { 'aria-invalid': true, 'aria-describedby': keyboardWarningId }
+            : error !== null
+              ? { 'aria-invalid': true, 'aria-describedby': errorId }
+              : {})}
           ref={(element) => {
             inputRef.current = element;
             fitSearchRef(element);
@@ -165,7 +166,11 @@ export const SerialOpenByScan = ({
           {scanText.find}
         </Button>
         {nonEnglish && <ScanKeyboardWarning id={keyboardWarningId} />}
-        {error !== null && <p className="field-note">{error}</p>}
+        {error !== null && (
+          <p id={errorId} className="field-error" role="alert">
+            {error}
+          </p>
+        )}
       </form>
       {choices !== null && (
         <div className="form-actions">

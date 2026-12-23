@@ -135,7 +135,8 @@ describe('LOT 스캔 — 시리얼 또는 제품 LOT', () => {
     });
     await scan('L-50');
 
-    expect(await screen.findByText(t.pqcPending('L-50'))).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(t.pqcPending);
+    expect(screen.getByRole('textbox', { name: scanText.label })).toBeInvalid();
     expect(screen.queryByText(t.noPickedLotRequest('L-50'))).not.toBeInTheDocument();
     expect(onOpenByLot).not.toHaveBeenCalled();
   });
@@ -148,7 +149,7 @@ describe('LOT 스캔 — 시리얼 또는 제품 LOT', () => {
     });
     await scan('SN-0011');
 
-    expect(await screen.findByText(t.pqcPending('L-50'))).toBeInTheDocument();
+    expect(await screen.findByText(t.pqcPending)).toBeInTheDocument();
   });
 
   it('검사 대기여도 대기 중인 PQC 의뢰가 없으면 지금 문구를 그대로 보인다', async () => {

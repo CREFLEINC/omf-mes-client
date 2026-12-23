@@ -25614,9 +25614,20 @@ body.col-reordering * {
   margin: 0;
 }
 
-.oqc-inspection-scan > form.form-actions > .field-note {
+.oqc-inspection-scan > form.form-actions > .field-error {
   grid-column: 1 / -1;
   margin: 0;
+}
+
+.filter-field-surface .oqc-inspection-scan div:has(> input[aria-invalid='true']) {
+  border-color: var(--semantic-error);
+}
+
+@media (min-width: 1280px) {
+  .oqc-inspection-scan > form.form-actions > .field-error {
+    width: 0;
+    white-space: nowrap;
+  }
 }
 
 .oqc-inspection-scan > form.form-actions button {
