@@ -57,7 +57,7 @@ export const PostPane = ({
   }
 
   return (
-    <section className="pane" aria-label={t.post.label}>
+    <section className="pane disposal-issue-post" aria-label={t.post.label}>
       <dl className="filter-bar">
         <div className="field-cell">
           <dt className="field-label">{t.post.destinationLabel}</dt>

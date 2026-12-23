@@ -16572,7 +16572,7 @@ dialog.disposal-batch-dialog {
   gap: var(--space-3);
 }
 
-.pane + .disposal-issue-done {
+.pane + :is(.disposal-issue-done, .disposal-issue-post) {
   margin-top: var(--space-3);
 }
 
