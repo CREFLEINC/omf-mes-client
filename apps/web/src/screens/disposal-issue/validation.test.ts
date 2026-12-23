@@ -90,6 +90,21 @@ const block = (
   });
 
 describe('disposalBlockReason', () => {
+  it.each([
+    [{ isPending: true, isError: false }, t.actionReasons.requestedLotsPending],
+    [{ isPending: false, isError: true }, t.actionReasons.requestedLotsFailed],
+  ])('이미 요청한 품목인지 확인되기 전에는 잠긴다 (%o)', (requestedLots, expected) => {
+    expect(
+      disposalBlockReason({
+        codeOptions: toCodeOptionSets(FILLED_LISTS),
+        draft: FILLED_DRAFT,
+        selection: READY,
+        disposalPartner: ROLE_PENDING,
+        requestedLots,
+      }),
+    ).toBe(expected);
+  });
+
   it('필수 코드 값 목록이 비어 있으면 잠긴다', () => {
     expect(block(FILLED_DRAFT, EMPTY_LISTS)).toBe(t.actionReasons.codeListPending);
   });

@@ -4187,6 +4187,7 @@ describe('DisposalIssueScreen — 떠난 뒤 돌아왔을 때', () => {
 
     await waitFor(() => {
       expect(previousReceipt).toBeEnabled();
+      expect(currentLocation()).toContain('gi=9504');
     });
 
     await user.click(previousReceipt);
