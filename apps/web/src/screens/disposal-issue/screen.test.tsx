@@ -5410,6 +5410,7 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
     sourceDocumentId: 9001,
     statusCode: 'REGISTERED',
     approvalRequestId: 9599,
+    remarks: '확인용 비고',
   };
 
   const requestedRoute = (lotIds: number[], issue: unknown = requestedIssue): StubRoute => ({
@@ -5453,21 +5454,34 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
     },
   );
 
-  it('모든 줄을 요청했으면 요청 정보도 막고 그 요청을 열 수 있다', async () => {
+  it('모든 줄을 요청했으면 입력칸 대신 요청한 정보를 보이고 그 요청을 열 수 있다', async () => {
     fillFormCodeLists();
     const { user } = renderScreen(
-      allRoutes([requestedRoute(ALL_LOTS), requestedApprovalRoute('PENDING')]),
+      allRoutes([
+        requestedRoute(ALL_LOTS),
+        issueDetailRoute(undefined, requestedIssue),
+        requestedApprovalRoute('PENDING'),
+      ]),
       '?gr=9001',
     );
     await waitForLines();
 
     expect(await screen.findByText(t.requested.allTitle)).toBeInTheDocument();
-    expect(screen.getByLabelText(t.formFields.submitReason)).toBeDisabled();
-    expect(screen.getByLabelText(t.formFields.remarks)).toBeDisabled();
-    expect(selfDisposalCheckbox()).toBeDisabled();
-    expect(submitButton()).toBeDisabled();
+    expect(screen.queryByLabelText(t.formFields.submitReason)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: t.actions.submitDisposal }),
+    ).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: t.requested.open('GI-2026-950099') }));
+    const info = await screen.findByRole('group', { name: t.requested.label('GI-2026-950099') });
+
+    expect(await within(info).findByText(/합성 폐기 사유 첫 줄/)).toBeInTheDocument();
+    expect(within(info).getByText('결재 대기')).toBeInTheDocument();
+    expect(within(info).getByText('확인용 비고')).toBeInTheDocument();
+    expect(within(info).getAllByRole('listitem')).toHaveLength(
+      goodsIssueLineResponseFixtures.length,
+    );
+
+    await user.click(within(info).getByRole('button', { name: t.actions.openIssue }));
     expect(currentLocation()).toContain('gi=9501');
   });
 

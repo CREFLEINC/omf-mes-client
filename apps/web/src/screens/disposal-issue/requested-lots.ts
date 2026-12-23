@@ -12,6 +12,7 @@ const ISSUE_PAGE_SIZE = 200;
 export interface RequestedIssue {
   goodsIssueId: number;
   goodsIssueNo: string;
+  remarks: string;
 }
 
 export interface RequestedLots {
@@ -89,10 +90,10 @@ export const useRequestedLots = (
   const byIssue = new Map<number, RequestedIssue>();
 
   for (const { lotId, issues } of registeredOf) {
-    for (const { goodsIssueId, goodsIssueNo, approvalRequestId } of issues) {
+    for (const { goodsIssueId, goodsIssueNo, approvalRequestId, remarks } of issues) {
       if (approvalRequestId != null && rejectedIds.has(approvalRequestId)) continue;
 
-      const requested = { goodsIssueId, goodsIssueNo };
+      const requested = { goodsIssueId, goodsIssueNo, remarks: remarks ?? '' };
 
       if (!byLot.has(lotId)) byLot.set(lotId, requested);
       byIssue.set(goodsIssueId, requested);

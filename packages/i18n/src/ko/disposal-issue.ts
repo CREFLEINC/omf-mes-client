@@ -125,6 +125,8 @@ export const disposalIssue = {
       '이미 삭제되었거나 번호가 잘못되었습니다. 목록에서 다시 선택해 주세요.',
   },
   requested: {
+    label: (goodsIssueNo: string): string => `요청한 폐기 정보 ${goodsIssueNo}`,
+    approvalStatus: '결재 상태',
     allTitle: '이미 폐기를 요청한 입고 전표입니다. 처리 이력에서 진행 상황을 확인하세요.',
     partialTitle: '이미 폐기를 요청한 품목이 있습니다. 나머지 품목만 요청할 수 있습니다.',
     open: (goodsIssueNo: string): string => `${goodsIssueNo} 열기`,

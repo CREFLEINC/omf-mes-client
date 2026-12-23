@@ -130,6 +130,7 @@ import {
 import { firstLineOf, readReason, toApprovalRequest } from './reason-draft';
 import { ReceiptSummaryPane } from './receipt-summary-pane';
 import { RegisterResultPane, type ResultLineSummary } from './register-result-pane';
+import { RequestedIssuePane } from './requested-issue-pane';
 import { useRequestedLots } from './requested-lots';
 import { ResubmitConfirmDialog } from './resubmit-confirm-dialog';
 import { ResubmitPane } from './resubmit-pane';
@@ -1189,21 +1190,23 @@ export const DisposalIssueScreen = () => {
                         variant="info"
                         title={isRequestClosed ? t.requested.allTitle : t.requested.partialTitle}
                       >
-                        <div className="form-actions">
-                          {requestedLots.issues.map((issue) => (
-                            <Button
-                              key={issue.goodsIssueId}
-                              variant="outlined"
-                              size="sm"
-                              disabled={isLocked}
-                              onClick={() => {
-                                openCreatedIssue(issue.goodsIssueId);
-                              }}
-                            >
-                              {t.requested.open(issue.goodsIssueNo)}
-                            </Button>
-                          ))}
-                        </div>
+                        {!isRequestClosed && (
+                          <div className="form-actions">
+                            {requestedLots.issues.map((issue) => (
+                              <Button
+                                key={issue.goodsIssueId}
+                                variant="outlined"
+                                size="sm"
+                                disabled={isLocked}
+                                onClick={() => {
+                                  openCreatedIssue(issue.goodsIssueId);
+                                }}
+                              >
+                                {t.requested.open(issue.goodsIssueNo)}
+                              </Button>
+                            ))}
+                          </div>
+                        )}
                       </AlertBanner>
                     )}
 
@@ -1222,38 +1225,59 @@ export const DisposalIssueScreen = () => {
                     )}
 
                     <h3 className="outbound-detail-title">{t.form.label}</h3>
-                    <DisposalForm
-                      values={disposalDraft}
-                      codeOptions={codeOptions}
-                      disposalPartnerOptions={disposalPartnerOptions}
-                      disposalPartnerCondition={disposalPartnerCondition}
-                      fieldErrors={formFieldErrors}
-                      isLocked={isLocked || isRequestClosed}
-                      onChangeCode={(key: DisposalCodeKey, value) => {
-                        setDisposalDraft((prev) => ({
-                          ...prev,
-                          codes: { ...prev.codes, [key]: value },
-                        }));
-                      }}
-                      onChangeIssuedDate={(value) => {
-                        setDisposalDraft((prev) => ({ ...prev, issuedDate: value }));
-                      }}
-                      onChangeIssuedTime={(value) => {
-                        setDisposalDraft((prev) => ({ ...prev, issuedTime: value }));
-                      }}
-                      onChangeRemarks={(value) => {
-                        setDisposalDraft((prev) => ({ ...prev, remarks: value }));
-                      }}
-                      onToggleSelfDisposal={(value) => {
-                        setDisposalDraft((prev) => withSelfDisposal(prev, value));
-                      }}
-                      onChangeDisposalPartner={(value) => {
-                        setDisposalDraft((prev) => ({ ...prev, disposalPartnerId: value }));
-                      }}
-                      onChangeReason={(value) => {
-                        setDisposalDraft((prev) => ({ ...prev, reason: value }));
-                      }}
-                    />
+                    {isRequestClosed ? (
+                      requestedLots.issues.map((issue) => (
+                        <RequestedIssuePane
+                          key={issue.goodsIssueId}
+                          requested={issue}
+                          codeName={codeName}
+                          describeLine={(line) =>
+                            t.result.linePair(
+                              itemNameOf(line.itemId),
+                              lotNameOf(line.lotId),
+                              qtyTextOf(line.issueQty, line.uomId),
+                            )
+                          }
+                          isLocked={isLocked}
+                          onOpen={() => {
+                            openCreatedIssue(issue.goodsIssueId);
+                          }}
+                        />
+                      ))
+                    ) : (
+                      <DisposalForm
+                        values={disposalDraft}
+                        codeOptions={codeOptions}
+                        disposalPartnerOptions={disposalPartnerOptions}
+                        disposalPartnerCondition={disposalPartnerCondition}
+                        fieldErrors={formFieldErrors}
+                        isLocked={isLocked}
+                        onChangeCode={(key: DisposalCodeKey, value) => {
+                          setDisposalDraft((prev) => ({
+                            ...prev,
+                            codes: { ...prev.codes, [key]: value },
+                          }));
+                        }}
+                        onChangeIssuedDate={(value) => {
+                          setDisposalDraft((prev) => ({ ...prev, issuedDate: value }));
+                        }}
+                        onChangeIssuedTime={(value) => {
+                          setDisposalDraft((prev) => ({ ...prev, issuedTime: value }));
+                        }}
+                        onChangeRemarks={(value) => {
+                          setDisposalDraft((prev) => ({ ...prev, remarks: value }));
+                        }}
+                        onToggleSelfDisposal={(value) => {
+                          setDisposalDraft((prev) => withSelfDisposal(prev, value));
+                        }}
+                        onChangeDisposalPartner={(value) => {
+                          setDisposalDraft((prev) => ({ ...prev, disposalPartnerId: value }));
+                        }}
+                        onChangeReason={(value) => {
+                          setDisposalDraft((prev) => ({ ...prev, reason: value }));
+                        }}
+                      />
+                    )}
 
                     <SaveErrorBanner error={registerError} onReload={reloadRegisterTarget} />
 
@@ -1263,48 +1287,50 @@ export const DisposalIssueScreen = () => {
 
                     {hasReloadFailure && <p className="field-error">{t.notes.reloadFailed}</p>}
 
-                    <div className="form-actions">
-                      <div className="field-cell">
-                        <Button
-                          variant="text"
-                          disabled={!hasDraft || isLocked || isRequestClosed}
-                          aria-describedby={hasDraft ? undefined : discardReasonId}
-                          onClick={() => {
-                            setDiscardOpen(true);
-                          }}
-                        >
-                          {t.actions.discardDrafts}
-                        </Button>
-                        {!hasDraft && (
-                          <span id={discardReasonId} className="visually-hidden">
-                            {t.actionReasons.nothingToDiscard}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="field-cell">
-                        <Button
-                          disabled={blockReason !== null || isLocked}
-                          loading={isLocked}
-                          aria-describedby={blockReason === null ? undefined : actionReasonId}
-                          onClick={openSubmitConfirm}
-                        >
-                          {t.actions.submitDisposal}
-                        </Button>
-                        {blockReason !== null && (
-                          <span
-                            id={actionReasonId}
-                            className={
-                              isRequiredCodeListPending(codeOptions)
-                                ? 'field-note'
-                                : 'visually-hidden'
-                            }
+                    {!isRequestClosed && (
+                      <div className="form-actions">
+                        <div className="field-cell">
+                          <Button
+                            variant="text"
+                            disabled={!hasDraft || isLocked}
+                            aria-describedby={hasDraft ? undefined : discardReasonId}
+                            onClick={() => {
+                              setDiscardOpen(true);
+                            }}
                           >
-                            {blockReason}
-                          </span>
-                        )}
+                            {t.actions.discardDrafts}
+                          </Button>
+                          {!hasDraft && (
+                            <span id={discardReasonId} className="visually-hidden">
+                              {t.actionReasons.nothingToDiscard}
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="field-cell">
+                          <Button
+                            disabled={blockReason !== null || isLocked}
+                            loading={isLocked}
+                            aria-describedby={blockReason === null ? undefined : actionReasonId}
+                            onClick={openSubmitConfirm}
+                          >
+                            {t.actions.submitDisposal}
+                          </Button>
+                          {blockReason !== null && (
+                            <span
+                              id={actionReasonId}
+                              className={
+                                isRequiredCodeListPending(codeOptions)
+                                  ? 'field-note'
+                                  : 'visually-hidden'
+                              }
+                            >
+                              {blockReason}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                    </div>
+                    )}
 
                     {isSubmitConfirmOpen && (
                       <SubmitConfirmDialog
