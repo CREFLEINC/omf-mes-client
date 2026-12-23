@@ -176,13 +176,15 @@ const ReadyProgress = ({ view, isJudgePending, hasPosted }: ReadyProgressProps) 
         </dl>
       </div>
 
-      <p>{view.positionText}</p>
+      <div className="pane disposal-issue-steps">
+        <p>{view.positionText}</p>
 
-      {items.length === 0 ? (
-        <p className="field-note">{t.progress.noSteps}</p>
-      ) : (
-        <Stepper orientation="vertical" size="sm" steps={items} />
-      )}
+        {items.length === 0 ? (
+          <p className="field-note">{t.progress.noSteps}</p>
+        ) : (
+          <Stepper orientation="vertical" size="sm" steps={items} />
+        )}
+      </div>
 
       {!isJudgePending && view.isApproved && !hasPosted && (
         <p className="field-note">{t.progress.approvedNotPostedNote}</p>

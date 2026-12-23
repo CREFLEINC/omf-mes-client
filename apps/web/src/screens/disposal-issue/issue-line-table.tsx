@@ -1,4 +1,4 @@
-import { Button, type Column, EmptyState, Table } from '@crefle/web-ui';
+import { Button, Chip, type Column, EmptyState, Table } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { itemSpecColumn } from '../../patterns/item-spec';
@@ -56,7 +56,13 @@ export const buildIssueLineColumns = ({
     render: (row) => (
       <>
         {describeReference(toReference(lotLookup, row.lotId))}
-        {isLotHeld(lotLookup, row.lotId) && <span className="field-note">{t.values.lotHeld}</span>}
+        {isLotHeld(lotLookup, row.lotId) && (
+          <span className="field-note">
+            <Chip variant="status" size="sm">
+              {t.values.lotHeld}
+            </Chip>
+          </span>
+        )}
       </>
     ),
   },

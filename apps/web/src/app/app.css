@@ -16527,6 +16527,14 @@ dialog.disposal-batch-dialog {
   margin: 0;
 }
 
+.disposal-issue-steps {
+  margin-bottom: var(--space-3);
+}
+
+.disposal-issue-steps > p {
+  margin: 0 0 var(--space-3);
+}
+
 .disposal-issue-done {
   display: grid;
   gap: var(--space-3);
