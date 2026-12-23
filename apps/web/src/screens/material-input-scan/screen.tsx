@@ -91,7 +91,7 @@ import {
 } from './input-qty';
 import { toMaterialConsumption } from './post-request';
 import { readWorkOrderId } from './screen-params';
-import { appendToStoredOutbox, useOutbox } from './outbox';
+import { appendToStoredOutbox, useOutbox, type OutboxRejection } from './outbox';
 import {
   newPendingId,
   readPendingInputs,
@@ -384,7 +384,14 @@ export const MaterialInputScanScreen = () => {
     return reason;
   };
 
-  const [dismissedRejections, setDismissedRejections] = useState(0);
+  const [retriedRejections, setRetriedRejections] = useState<readonly OutboxRejection[]>([]);
+
+  const dismissRejectionsOf = (lotId: number): void => {
+    setRetriedRejections((prev) => [
+      ...prev,
+      ...outbox.rejections.filter((rejection) => rejection.entry.body.lotId === lotId),
+    ]);
+  };
 
   const sendPending = (item: PendingInput): boolean => {
     if (gate.verdict !== 'allowed') return true;
@@ -396,7 +403,7 @@ export const MaterialInputScanScreen = () => {
     setPendingInput(null);
     if (body === null) return true;
 
-    setDismissedRejections(outbox.rejections.length);
+    dismissRejectionsOf(lotId);
     outbox.enqueue(item.workerNo, body);
     awaitingToast.current.push({ lotId });
     setLocalRecords((prev) => [
@@ -515,7 +522,7 @@ export const MaterialInputScanScreen = () => {
       setPendingInput(null);
     }
 
-    setDismissedRejections(outbox.rejections.length);
+    dismissRejectionsOf(lotId);
     outbox.enqueue(workerNo, body);
     awaitingToast.current.push({ lotId });
     setLocalRecords((prev) => [
@@ -878,7 +885,7 @@ export const MaterialInputScanScreen = () => {
         ? t.remaining.wip
         : remainingRaw;
   const lastRejection =
-    outbox.rejections.length > dismissedRejections ? (outbox.rejections.at(-1) ?? null) : null;
+    outbox.rejections.filter((one) => !retriedRejections.includes(one)).at(-1) ?? null;
   const rejection = lastRejection?.error ?? null;
   const rejectionUom =
     lastRejection === null ? '' : labels.describeUom(lastRejection.entry.body.uomId);
