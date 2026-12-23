@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 
 import { PuChip, PuScrollList, PuSection } from '../../patterns/pop-uniform';
+import { PopItemName } from '../../patterns/pop-lot-no';
 import { ItemCell } from './item-cell';
 import type { UnitTotal } from './item-groups';
 import { qtyDisplay } from './qty-display';
@@ -57,10 +58,10 @@ export const NeedTable = ({
         <PuScrollList label={n.title} className="table">
           <table className="pu-table lg" aria-label={n.title}>
             <colgroup>
-              <col style={{ width: '36%' }} />
-              <col style={{ width: '22%' }} />
-              <col style={{ width: '20%' }} />
-              <col style={{ width: '22%' }} />
+              <col style={{ width: '44%' }} />
+              <col style={{ width: '19%' }} />
+              <col style={{ width: '19%' }} />
+              <col style={{ width: '18%' }} />
             </colgroup>
             <thead>
               <tr>
@@ -80,9 +81,15 @@ export const NeedTable = ({
                       ) : undefined}
                     </ItemCell>
                   </td>
-                  <td className="num">{givenText(row)}</td>
-                  <td className="num">{totalText(row.used)}</td>
-                  <td className={row.isOpen ? 'num mi-left' : 'num'}>{totalText(row.left)}</td>
+                  <td className="num">
+                    <PopItemName as="span" text={givenText(row)} />
+                  </td>
+                  <td className="num">
+                    <PopItemName as="span" text={totalText(row.used)} />
+                  </td>
+                  <td className={row.isOpen ? 'num mi-left' : 'num'}>
+                    <PopItemName as="span" text={totalText(row.left)} />
+                  </td>
                 </tr>
               ))}
             </tbody>

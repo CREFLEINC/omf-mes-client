@@ -1,3 +1,4 @@
+import { shortLotNoOf } from '../lot-short-no';
 import { canDrawHangul, rasterizeHangul, type LotLabelRasterizer } from './lot-label-tspl';
 import {
   PAPER_100X50,
@@ -299,6 +300,7 @@ const layoutB = (
   paper: LabelPaperSize,
   measure: SheetMeasure,
   bilingual: boolean,
+  short: string | null,
 ): LabelSheet => {
   const area = safeAreaOf(paper);
   const draft = createSheetDraft(measure);
@@ -434,9 +436,20 @@ const layoutB = (
   rows.push({
     caption: 'LOT NO',
     parts: [
+      ...(short === null
+        ? []
+        : [
+            {
+              fitted: draft.check(
+                fitId(short, 8, valueWidth, measure, { shrinkTo: 7, maxLines: 1 }),
+                '짧은 LOT 번호',
+              ),
+              field: 'shortLotNo',
+            },
+          ]),
       {
         fitted: draft.check(
-          fitId(fields.lotNo, 9, valueWidth, measure, { shrinkTo: 7 }),
+          fitId(fields.lotNo, short === null ? 9 : 7, valueWidth, measure, { shrinkTo: 7 }),
           'LOT 번호',
         ),
         field: 'lotNo',
@@ -506,6 +519,20 @@ const layoutB = (
   };
 };
 
+const layoutBWithShortLotNo = (
+  fields: MaterialLotLabelFields,
+  paper: LabelPaperSize,
+  measure: SheetMeasure,
+  bilingual: boolean,
+): LabelSheet => {
+  const short = shortLotNoOf(fields.lotNo);
+  const sheet = layoutB(fields, paper, measure, bilingual, short);
+
+  return short === null || sheet.overflow.length === 0
+    ? sheet
+    : layoutB(fields, paper, measure, bilingual, null);
+};
+
 export const layoutMaterialSheet = (
   fields: MaterialLotLabelFields,
   paper: LabelPaperSize = MATERIAL_DEFAULT_PAPER,
@@ -513,7 +540,7 @@ export const layoutMaterialSheet = (
 ): LabelSheet =>
   materialSheetKindOf(paper) === 'A'
     ? layoutA(fields, paper, measure, bilingual)
-    : layoutB(fields, paper, measure, bilingual);
+    : layoutBWithShortLotNo(fields, paper, measure, bilingual);
 
 export const materialSheetOverflow = (
   fields: MaterialLotLabelFields,

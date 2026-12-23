@@ -178,3 +178,30 @@ describe('분할 LOT 라벨 50×30 판', () => {
     expect(() => buildIssueLabelBytes(long)).toThrow(LabelOverflowError);
   });
 });
+
+describe('나눈 봉지 라벨의 짧은 번호', () => {
+  const fields = {
+    itemCode: 'SYN0509-00016',
+    lotNo: 'M00000320261216000105QZC4A8SQPKAJU-S1',
+    qty: 300,
+    uomCode: 'EA',
+    issuedOn: '2026-12-16',
+    issueSeq: 1,
+  };
+
+  it('품목코드와 함께 싣고 전체 번호와 QR 은 그대로 둔다', () => {
+    const sheet = layoutIssueSheet(fields);
+    const contentOf = (field: string) => sheet.texts.find((text) => text.field === field)?.content;
+
+    expect(sheet.overflow).toEqual([]);
+    expect(contentOf('shortLotNo')).toBe('1216-105-S1');
+    expect(contentOf('lotNo')).toBe(fields.lotNo);
+    expect(sheet.qr.content).toBe(fields.lotNo);
+  });
+
+  it('줄일 수 없는 LOT 번호는 짧은 번호를 싣지 않는다', () => {
+    const sheet = layoutIssueSheet({ ...fields, lotNo: 'SYN0509-00016|1200|261217|1|0030-S1' });
+
+    expect(sheet.texts.some((text) => text.field === 'shortLotNo')).toBe(false);
+  });
+});

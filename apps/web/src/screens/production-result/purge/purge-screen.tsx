@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
+import { PopItemName, PopLotNo } from '../../../patterns/pop-lot-no';
 import { usePopIdentity } from '../../../patterns/pop-identity';
 import {
   PuActionBar,
@@ -200,10 +201,12 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
                       setLotId(row.lotId);
                     }}
                   >
-                    <span className="purge-lot__name">{row.itemName}</span>
-                    <span className="purge-lot__no">{row.lotNo}</span>
+                    <PopItemName as="span" className="purge-lot__name" text={row.itemName} />
                     <span className="purge-lot__left">
                       {t.left(formatQty(row.remainingQty), row.uomCode)}
+                    </span>
+                    <span className="purge-lot__no">
+                      <PopLotNo lotNo={row.lotNo} inline />
                     </span>
                   </button>
                 ))}
@@ -283,7 +286,9 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
                           data-cancelled={isCancelled || undefined}
                         >
                           <td data-align="center">{toClockLabel(row.occurredAt) ?? ''}</td>
-                          <td title={row.lotNo}>{row.lotNo}</td>
+                          <td>
+                            <PopLotNo lotNo={row.lotNo} inline />
+                          </td>
                           <td title={row.reasonName}>{row.reasonName}</td>
                           <td className="num" data-align="end">
                             {formatQty(row.purgeQty)} {row.uomCode}
