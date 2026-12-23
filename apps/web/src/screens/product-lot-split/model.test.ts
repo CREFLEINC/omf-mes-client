@@ -5,6 +5,7 @@ import {
   SPLIT_BLOCK_CODES,
   blockViewOf,
   initialLocationId,
+  locationNameOf,
   qtyProblemOf,
   subtractQty,
 } from './model';
@@ -60,6 +61,13 @@ describe('P-04-08 판정', () => {
       expect(vietnamese.title).not.toMatch(/[가-힣]/u);
     }
     expect(viMessages.productLotSplit.title).toBe('Tách LOT sản xuất');
+  });
+
+  it('#523 창고 전체 · 적치 대기 자리는 코드 대신 역할 이름을 보인다', () => {
+    const names = ko.warehouseLocation.values.systemRoles;
+    expect(locationNameOf(at({ systemRoleCode: 'WAREHOUSE_WHOLE' }))).toBe(names.WAREHOUSE_WHOLE);
+    expect(locationNameOf(at({ systemRoleCode: 'PUTAWAY_STAGING' }))).toBe(names.PUTAWAY_STAGING);
+    expect(locationNameOf(at())).toBe('FG-A-01');
   });
 
   it('US2-2 보류 LOT 은 상태 이름을 제목에 넣는다', () => {
