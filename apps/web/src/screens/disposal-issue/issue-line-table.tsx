@@ -54,16 +54,14 @@ export const buildIssueLineColumns = ({
     header: t.issueLineTable.lot,
     width: '168px',
     render: (row) => (
-      <>
+      <span className="disposal-issue-lot">
         {describeReference(toReference(lotLookup, row.lotId))}
         {isLotHeld(lotLookup, row.lotId) && (
-          <span className="field-note">
-            <Chip variant="status" size="sm">
-              {t.values.lotHeld}
-            </Chip>
-          </span>
+          <Chip variant="status" size="sm">
+            {t.values.lotHeld}
+          </Chip>
         )}
-      </>
+      </span>
     ),
   },
   {
