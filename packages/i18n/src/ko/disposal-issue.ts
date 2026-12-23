@@ -51,6 +51,7 @@ export const disposalIssue = {
     qtyOverOnHand: (onHandQty: number): string =>
       `보유 수량 ${String(onHandQty)}보다 많이 폐기할 수 없습니다.`,
     codeTooLong: (max: number): string => `${String(max)}자 이내로 입력해 주세요.`,
+    alreadyRequested: '이미 폐기를 요청한 품목이 있습니다. 다시 불러와 요청 내역을 확인해 주세요.',
     reasonRequired: '요청 사유를 입력해 주세요. 공백만으로는 승인을 요청할 수 없습니다.',
   },
   filters: {

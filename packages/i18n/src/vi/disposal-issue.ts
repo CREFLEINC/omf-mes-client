@@ -54,6 +54,7 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     qtyOverOnHand: (onHandQty: number): string =>
       `Không hủy được nhiều hơn số lượng hiện có ${String(onHandQty)}.`,
     codeTooLong: (max: number): string => `Hãy ghi trong ${String(max)} ký tự.`,
+    alreadyRequested: 'Có vật tư đã được yêu cầu hủy. Hãy tải lại để xem yêu cầu hiện có.',
     reasonRequired:
       'Hãy ghi lý do yêu cầu. Chỉ toàn khoảng trắng thì không yêu cầu phê duyệt được.',
   },

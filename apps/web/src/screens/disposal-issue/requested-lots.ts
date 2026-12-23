@@ -1,7 +1,9 @@
+import type { ApiError } from '@omf-mes/api-client';
 import { useQueries } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
+import { DISPOSAL_FORM_ISSUE_TYPE_CODES } from './code-options';
 import { approvalKeys, fetchGoodsIssueDetail, issueKeys } from './queries';
 import type { ReceiptLineView } from './types';
 
@@ -9,6 +11,9 @@ const SOURCE_DOCUMENT_TYPE_CODE = 'GOODS_RECEIPT';
 const REGISTERED_STATUS_CODE = 'REGISTERED';
 const REJECTED_APPROVAL_STATUS_CODE = 'REJECTED';
 const ISSUE_PAGE_SIZE = 200;
+
+export const isAlreadyRequested = (error: ApiError | null): boolean =>
+  error?.kind === 'conflict' && error.code === 'DISPOSAL_ALREADY_REQUESTED';
 
 export interface RequestedIssue {
   goodsIssueId: number;
@@ -60,7 +65,9 @@ export const useRequestedLots = (
     lotId,
     issues: (issueResults[index]?.data?.items ?? []).filter(
       (issue) =>
-        issue.sourceDocumentId === goodsReceiptId && issue.statusCode === REGISTERED_STATUS_CODE,
+        issue.sourceDocumentId === goodsReceiptId &&
+        issue.statusCode === REGISTERED_STATUS_CODE &&
+        DISPOSAL_FORM_ISSUE_TYPE_CODES.includes(issue.issueTypeCode),
     ),
   }));
 
