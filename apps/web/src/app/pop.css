@@ -2059,8 +2059,10 @@
 }
 
 .pop-nav-top .pop-logout.pop-nav-top__locale-option {
-  min-height: 30px;
+  block-size: 34px;
+  min-block-size: 0;
   padding-inline: 12px;
+  font-size: 13px;
   box-shadow: none;
   background: transparent;
   color: var(--pop-nav-band-muted);
