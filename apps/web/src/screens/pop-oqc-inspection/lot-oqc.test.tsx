@@ -111,7 +111,7 @@ const savedResult = (judgment: string, nonconformanceNo: string | null = null) =
 interface Options {
   lookups?: (LotOqcLookup | null)[];
   lotRequestStatus?: 'REQUESTED' | 'COMPLETED';
-  lotOqcBlockedCode?: string;
+  lotOqcBlockedCode?: 'LOT_DEFECTIVE';
   withItems?: boolean;
   withXrf?: boolean;
   withNumeric?: boolean;
