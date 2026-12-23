@@ -106,6 +106,17 @@ describe('#2673 POP 네트워크 변화 · 화면 멈춤 기록', () => {
     stop();
   });
 
+  it('늦음이 3초 이하(간격 4초 이하)면 남기지 않는다', () => {
+    vi.useFakeTimers();
+    const log = vi.fn();
+    const times = [T0, T0 + 4_000];
+    const stop = startPopDiagWatch({ log, now: () => times.shift() ?? T0 });
+
+    vi.advanceTimersByTime(1_000);
+    expect(log).not.toHaveBeenCalled();
+    stop();
+  });
+
   it('온라인 · 오프라인 변화를 남기고, 멈추면 더 남기지 않는다', () => {
     const log = vi.fn();
     const stop = startPopDiagWatch({ log, now: () => T0 });
@@ -134,6 +145,20 @@ describe('#2673 POP 셸에서만 flow.log 에 쓴다', () => {
     appendPopDiag('pop-stall gapMs=4500', new Date(T0));
 
     expect(append).toHaveBeenCalledWith('2026-12-23T06:12:49.000Z pop-stall gapMs=4500');
+  });
+
+  it('POP 셸 기록 통로가 바로 예외를 던져도 밖으로 새지 않는다', () => {
+    vi.stubGlobal('pop', {
+      diag: {
+        append: () => {
+          throw new Error('ipc closed');
+        },
+      },
+    });
+
+    expect(() => {
+      appendPopDiag('pop-stall gapMs=4500', new Date(T0));
+    }).not.toThrow();
   });
 
   it('웹 브라우저(POP 셸 아님)에서는 아무것도 남기지 않는다', () => {

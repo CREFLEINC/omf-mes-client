@@ -16,7 +16,10 @@ interface DiagCarrier {
 export const appendPopDiag: DiagLog = (text, at) => {
   const append = (globalThis as unknown as DiagCarrier).pop?.diag?.append;
   if (typeof append !== 'function') return;
-  void append(`${at.toISOString()} ${text}`).catch(() => undefined);
+  // 기록은 진단일 뿐 — 통로가 끊겨도 요청 · 화면 흐름에 끼어들지 않는다.
+  try {
+    void append(`${at.toISOString()} ${text}`).catch(() => undefined);
+  } catch {}
 };
 
 export const isPopShell = (): boolean =>
@@ -85,7 +88,8 @@ export const startPopDiagWatch = ({
     const current = now();
     const gap = current - last;
     last = current;
-    if (gap > STALL_GAP_MS) log(`pop-stall gapMs=${String(gap)}`, new Date(current));
+    if (gap - STALL_TICK_MS > STALL_GAP_MS)
+      log(`pop-stall gapMs=${String(gap)}`, new Date(current));
   }, STALL_TICK_MS);
 
   const onOnline = (): void => {
