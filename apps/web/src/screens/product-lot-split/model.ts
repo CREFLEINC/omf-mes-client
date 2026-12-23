@@ -112,8 +112,8 @@ export const initialLocationId = (locations: readonly SplitLookupLocation[]): nu
 export const locationNameOf = (
   location: Pick<SplitLookupLocation, 'locationCode' | 'systemRoleCode'>,
 ): string =>
-  location.systemRoleCode === 'PUTAWAY_STAGING'
-    ? messages.warehouseLocation.values.systemRoles.PUTAWAY_STAGING
+  location.systemRoleCode === 'PUTAWAY_STAGING' || location.systemRoleCode === 'WAREHOUSE_WHOLE'
+    ? messages.warehouseLocation.values.systemRoles[location.systemRoleCode]
     : location.locationCode;
 
 export const subtractQty = (total: number, part: number): number =>
