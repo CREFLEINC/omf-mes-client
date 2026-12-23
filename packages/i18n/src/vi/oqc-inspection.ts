@@ -87,8 +87,6 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
     round: (round: number): string => `Lượt ${round}`,
     reinspectRound: 'Lượt mới (kiểm tra lại)',
     loading: 'Đang tải kết quả kiểm tra.',
-    confirmed:
-      'Lượt này đã được chốt nên không sửa được. Muốn đánh giá lại thì thêm lượt kiểm tra lại.',
     draftElsewhere:
       'Lượt này đang được soạn ở nơi khác nên màn hình này không sửa được. Muốn đánh giá lại thì thêm lượt kiểm tra lại.',
     fields: {
@@ -206,6 +204,7 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
     workerMissing:
       'Tài khoản này chưa liên kết công nhân hiện trường nên không thể lưu phán định. Hãy liên kết công nhân tại mục Người dùng.',
     reasonRequired: 'Hãy chọn lý do kiểm tra lại.',
+    defective: 'LOT đang xử lý lỗi hoặc đã bị hủy nên không thể đánh giá.',
   },
 
   save: {
