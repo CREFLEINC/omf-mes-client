@@ -244,6 +244,7 @@ export const PopSelect = forwardRef<HTMLButtonElement, PopSelectProps>(function 
               <PuIcon name="search" />
               <input
                 ref={searchRef}
+                data-pop-scan="keys"
                 type="search"
                 aria-label={
                   scannable

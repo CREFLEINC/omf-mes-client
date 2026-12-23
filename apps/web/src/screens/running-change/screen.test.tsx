@@ -357,6 +357,19 @@ describe('러닝체인지 화면 — 수량 키패드', () => {
 
     expect(qty).toHaveValue('7');
   });
+
+  it('수량 칸을 누르고 키보드로 쳐도 같은 규칙으로 들어간다', async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    const qty = await screen.findByRole('textbox', { name: t.replace.qtyLabel });
+    await user.click(qty);
+    await user.keyboard('0a15');
+    expect(qty).toHaveValue('15');
+
+    await user.keyboard('{Backspace}');
+    expect(qty).toHaveValue('1');
+  });
 });
 
 describe('러닝체인지 화면 — 단말 게이팅', () => {

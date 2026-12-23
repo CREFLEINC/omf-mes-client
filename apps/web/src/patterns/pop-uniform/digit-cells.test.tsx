@@ -8,7 +8,7 @@ import {
   usePuDigitCells,
   type PuDigitCell,
 } from './digit-cells';
-import type { PuKey } from './field';
+import { PuKeypad, type PuKey } from './field';
 
 type Key = 'month' | 'day' | 'hour';
 
@@ -45,6 +45,7 @@ const Harness = () => {
       <button type="button" onClick={pad.clear}>
         비움
       </button>
+      <PuKeypad targetLabel={pad.targetLabel} onKey={pad.pressKey} onClearAll={pad.clear} />
     </>
   );
 };

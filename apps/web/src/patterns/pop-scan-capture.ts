@@ -1,29 +1,12 @@
-import { PU_PAD_INPUT_ATTR, puKeyOf } from './pop-uniform/field';
+import { PU_PAD_INPUT_ATTR, isPuTextEntry, puKeyOf } from './pop-uniform/field';
 
 export const POP_SCAN_ATTR = 'data-pop-scan';
-
-const NON_TEXT_INPUT = new Set([
-  'button',
-  'checkbox',
-  'color',
-  'file',
-  'image',
-  'radio',
-  'range',
-  'reset',
-  'submit',
-]);
 
 const isTyping = (active: Element | null, event: KeyboardEvent): boolean => {
   if (active instanceof HTMLElement && active.hasAttribute(PU_PAD_INPUT_ATTR)) {
     return puKeyOf(event) !== null;
   }
-  if (active instanceof HTMLInputElement) {
-    return !active.readOnly && !active.disabled && !NON_TEXT_INPUT.has(active.type);
-  }
-  if (active instanceof HTMLTextAreaElement) return !active.readOnly && !active.disabled;
-  if (active instanceof HTMLSelectElement) return true;
-  return active instanceof HTMLElement && active.isContentEditable;
+  return isPuTextEntry(active);
 };
 
 const isShown = (input: HTMLInputElement): boolean =>
