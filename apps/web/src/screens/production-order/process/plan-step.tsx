@@ -1061,6 +1061,7 @@ export const PlanStep = ({
                     containerClassName="erp-wo-line-search"
                     aria-label={ui.lineSearch}
                     placeholder={ui.lineSearch}
+                    clearLabel={messages.common.clear}
                     value={lineQuery}
                     onChange={(event) => setLineQuery(event.target.value)}
                     onClear={() => setLineQuery('')}
