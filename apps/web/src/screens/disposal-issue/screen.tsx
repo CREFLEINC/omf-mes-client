@@ -970,7 +970,11 @@ export const DisposalIssueScreen = () => {
     APPROVED_APPROVAL_STATUS_CODES,
     approvalState.kind === 'ready' ? approvalState.view : null,
   );
-  const postBlock = postBlockReason({ submission: submission.kind, approval: postApproval });
+  const postBlock = postBlockReason({
+    isPosted: hasPostedLine(issueLineRows) || (postResult !== null && isPostForCurrentTarget),
+    submission: submission.kind,
+    approval: postApproval,
+  });
 
   const postReasonSummary: PostReasonSummary =
     approvalState.kind === 'ready'

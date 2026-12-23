@@ -2627,7 +2627,7 @@ const resultPane = (): HTMLElement => screen.getByRole('region', { name: t.resul
 const notSubmittedDetailRoute = (etag = '"token-9502"'): StubRoute => ({
   match: (request) => isGet(request, MISSING_ISSUE_DETAIL_PATH),
   respond: () =>
-    jsonResponse(issueDetailBody(goodsIssueLineResponseFixtures, goodsIssueResponseFixtures[1]), {
+    jsonResponse(issueDetailBody(postableIssueLines, goodsIssueResponseFixtures[1]), {
       headers: { ETag: etag },
     }),
 });
@@ -4335,12 +4335,16 @@ describe('DisposalIssueScreen — 처리도 확인 창을 지나야 나간다', 
     expect(within(screen.getByRole('dialog')).queryAllByRole('combobox')).toHaveLength(0);
   });
 
-  it('이미 전기된 줄이 있는 전표에서는 그 사실이 창에 선다', async () => {
-    const { user } = await setupReadyToPost(allRoutes([postRoute()]));
+  it('이미 처리한 전표를 열면 버튼이 잠기고 창이 열리지 않는다', async () => {
+    const { requests, user } = await setupReadyToPost(allRoutes([postRoute()]));
+
+    expect(postButton()).toBeDisabled();
+    expect(postButton()).toHaveAccessibleDescription(t.actionReasons.alreadyPosted);
 
     await user.click(postButton());
 
-    expect(within(screen.getByRole('dialog')).getByText(t.dialog.postAlreadyPosted)).toBeVisible();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(writesTo(requests, POST_PATH)).toHaveLength(0);
   });
 
   it('전기 전 전표에는 그 문장이 없다', async () => {
@@ -4419,6 +4423,8 @@ describe('DisposalIssueScreen — 처리 성공 뒤', () => {
     const pane = await screen.findByRole('region', { name: t.result.postLabel });
 
     expect(within(pane).getByText(t.result.postedTitle('GI-2026-950001'))).toBeVisible();
+    expect(postButton()).toBeDisabled();
+    expect(postButton()).toHaveAccessibleDescription(t.actionReasons.alreadyPosted);
     expect(within(pane).getByText('SAMPLE_GI_STATUS_Z')).toBeVisible();
     expect(within(pane).getByText(t.values.erpQueued)).toBeVisible();
     expect(pane.textContent ?? '').not.toContain('전송');
@@ -4853,36 +4859,6 @@ describe('DisposalIssueScreen — 처리 실패의 갈래', () => {
     await waitFor(() => {
       expect(requestsTo(requests, ISSUE_DETAIL_PATH).length).toBeGreaterThan(before);
     });
-  });
-
-  it('성공 뒤 다시 눌러 실패하면 앞의 결과 구획이 사라진다', async () => {
-    let calls = 0;
-
-    const { user } = await setupReadyToPost(
-      allRoutes([
-        postableDetailRoute(),
-        {
-          match: (request) => isPost(request, POST_PATH),
-          respond: () => {
-            calls += 1;
-
-            return calls === 1
-              ? jsonResponse(goodsIssueResponseFixtures[0])
-              : jsonResponse({ message: '' }, { status: 403 });
-          },
-        },
-      ]),
-    );
-
-    await user.click(postButton());
-    await confirmPost(user);
-    await screen.findByRole('region', { name: t.result.postLabel });
-
-    await user.click(postButton());
-    await confirmPost(user);
-    await screen.findByText(messages.httpError.forbidden);
-
-    expect(screen.queryByRole('region', { name: t.result.postLabel })).not.toBeInTheDocument();
   });
 
   it('실패 뒤에도 처리 버튼이 다시 열린다', async () => {

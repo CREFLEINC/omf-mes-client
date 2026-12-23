@@ -231,6 +231,7 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     submissionUnknown:
       'Không xác nhận được đã yêu cầu phê duyệt hay chưa nên không mở phần yêu cầu lại. Hãy xác nhận với người phụ trách.',
     openIssueLocked: 'Đang xử lý yêu cầu. Có thể mở sau khi hoàn tất.',
+    alreadyPosted: 'Phiếu này đã được xử lý thành xuất khác.',
     postNeedsSubmission:
       'Đây là phiếu chưa yêu cầu phê duyệt. Yêu cầu phê duyệt ở trên thì việc phê duyệt bắt đầu, và phê duyệt xong mới xử lý được.',
     postNotApproved: 'Việc phê duyệt chưa xong. Phê duyệt xong thì xử lý được ở chỗ này.',

@@ -81,11 +81,13 @@ export const resubmitBlockReason = (input: ResubmitGateInput): string | null => 
 };
 
 export interface PostGateInput {
+  isPosted: boolean;
   submission: Submission['kind'];
   approval: PostApproval;
 }
 
 export const postBlockReason = (input: PostGateInput): string | null => {
+  if (input.isPosted) return t.actionReasons.alreadyPosted;
   if (input.submission === 'notSubmitted') return t.actionReasons.postNeedsSubmission;
   if (input.approval.kind === 'notApproved') return t.actionReasons.postNotApproved;
 

@@ -308,45 +308,77 @@ describe('화면이 아는 필드', () => {
 });
 
 describe('postBlockReason — 처리를 잠글 근거', () => {
+  it('이미 처리했으면 승인 상태와 상관없이 잠근다', () => {
+    for (const submission of ['notSubmitted', 'submitted', 'unusable'] as const) {
+      expect(postBlockReason({ isPosted: true, submission, approval: { kind: 'approved' } })).toBe(
+        t.actionReasons.alreadyPosted,
+      );
+    }
+  });
+
   it('미상신이면 잠그고 그 사유를 낸다', () => {
     expect(
-      postBlockReason({ submission: 'notSubmitted', approval: { kind: 'judgePending' } }),
+      postBlockReason({
+        isPosted: false,
+        submission: 'notSubmitted',
+        approval: { kind: 'judgePending' },
+      }),
     ).toBe(t.actionReasons.postNeedsSubmission);
   });
 
   it('상신됐고 자리표시가 비면 잠그지 않는다', () => {
-    expect(postBlockReason({ submission: 'submitted', approval: { kind: 'judgePending' } })).toBe(
-      null,
-    );
+    expect(
+      postBlockReason({
+        isPosted: false,
+        submission: 'submitted',
+        approval: { kind: 'judgePending' },
+      }),
+    ).toBe(null);
   });
 
   it('자리표시가 채워지고 승인 전이면 잠근다', () => {
-    expect(postBlockReason({ submission: 'submitted', approval: { kind: 'notApproved' } })).toBe(
-      t.actionReasons.postNotApproved,
-    );
+    expect(
+      postBlockReason({
+        isPosted: false,
+        submission: 'submitted',
+        approval: { kind: 'notApproved' },
+      }),
+    ).toBe(t.actionReasons.postNotApproved);
   });
 
   it('승인됐으면 잠그지 않는다', () => {
-    expect(postBlockReason({ submission: 'submitted', approval: { kind: 'approved' } })).toBe(null);
+    expect(
+      postBlockReason({ isPosted: false, submission: 'submitted', approval: { kind: 'approved' } }),
+    ).toBe(null);
   });
 
   it('진행을 못 읽었으면 잠그지 않는다', () => {
-    expect(postBlockReason({ submission: 'submitted', approval: { kind: 'unread' } })).toBe(null);
+    expect(
+      postBlockReason({ isPosted: false, submission: 'submitted', approval: { kind: 'unread' } }),
+    ).toBe(null);
   });
 
   it('상신 여부를 확인할 수 없으면 잠그지 않는다', () => {
-    expect(postBlockReason({ submission: 'unusable', approval: { kind: 'judgePending' } })).toBe(
-      null,
-    );
+    expect(
+      postBlockReason({
+        isPosted: false,
+        submission: 'unusable',
+        approval: { kind: 'judgePending' },
+      }),
+    ).toBe(null);
   });
 
   it('미상신이면 승인 사유보다 상신 사유가 앞선다', () => {
-    expect(postBlockReason({ submission: 'notSubmitted', approval: { kind: 'notApproved' } })).toBe(
-      t.actionReasons.postNeedsSubmission,
-    );
+    expect(
+      postBlockReason({
+        isPosted: false,
+        submission: 'notSubmitted',
+        approval: { kind: 'notApproved' },
+      }),
+    ).toBe(t.actionReasons.postNeedsSubmission);
   });
 
-  it('잠그는 갈래가 여전히 둘뿐이다 — 도착지 축으로 새로 잠그지 않는다', () => {
+  it('처리 전에는 잠그는 갈래가 둘뿐이다 — 도착지 축으로 새로 잠그지 않는다', () => {
     const ALL_SUBMISSIONS: Record<Submission['kind'], true> = {
       notSubmitted: true,
       submitted: true,
@@ -364,7 +396,7 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
 
     for (const submission of submissions) {
       for (const kind of approvals) {
-        if (postBlockReason({ submission, approval: { kind } }) !== null) {
+        if (postBlockReason({ isPosted: false, submission, approval: { kind } }) !== null) {
           locked.push(`${submission}/${kind}`);
         }
       }
@@ -382,9 +414,13 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
     );
   });
 
-  it('처리 게이트의 입력이 승인 축 둘뿐이다', () => {
-    const input: PostGateInput = { submission: 'submitted', approval: { kind: 'approved' } };
+  it('처리 게이트의 입력이 처리 여부와 승인 축 둘뿐이다', () => {
+    const input: PostGateInput = {
+      isPosted: false,
+      submission: 'submitted',
+      approval: { kind: 'approved' },
+    };
 
-    expect(Object.keys(input).sort()).toEqual(['approval', 'submission']);
+    expect(Object.keys(input).sort()).toEqual(['approval', 'isPosted', 'submission']);
   });
 });
