@@ -1,6 +1,9 @@
 import type {
+  MovementDocumentStatusCode,
   MovementResultCode,
   WarehouseMovementDocument,
+  WarehouseMovementDocumentQuery,
+  WarehouseMovementDocumentRow,
   WarehouseMovementItem,
   WarehouseMovementQuery,
   WarehouseMovementRange,
@@ -21,6 +24,18 @@ export const RESULT_CODES: readonly MovementResultCode[] = [
   'MATCHED',
 ];
 
+export type MovementView = 'ITEM' | 'DOCUMENT';
+export type MovementDirection = WarehouseMovementDocument['directionCode'];
+
+export const DIRECTIONS: readonly MovementDirection[] = ['ISSUE', 'RETURN'];
+
+export const DOCUMENT_STATUS_CODES: readonly MovementDocumentStatusCode[] = [
+  'DIFFERENCE',
+  'LATE',
+  'IN_TRANSIT',
+  'RECEIVED',
+];
+
 export const RESULT_TONE: Record<MovementResultCode, ChipStatus> = {
   QTY_DIFFERENCE: 'error',
   RECEIPT_LATE: 'error',
@@ -35,14 +50,18 @@ export interface MovementFilters {
   materialWarehouse: string;
   productionWarehouse: string;
   item: string;
+  direction: MovementDirection | '';
 }
 
 export interface MovementState {
+  view: MovementView;
   plant: string;
   filters: MovementFilters;
   result: MovementResultCode | null;
+  documentStatus: MovementDocumentStatusCode | null;
   page: number;
   id: number | null;
+  documentRow: string;
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -57,6 +76,7 @@ export const defaultFilters = (today: string): MovementFilters => ({
   materialWarehouse: '',
   productionWarehouse: '',
   item: '',
+  direction: '',
 });
 
 const MAX_DAYS = 92;
@@ -73,8 +93,12 @@ export const readState = (params: URLSearchParams, today: string): MovementState
   const from = readMatch(params.get('from'), DATE) || (base.from > to ? to : base.from);
   const page = Number(params.get('page'));
   const id = readMatch(params.get('id'), ID);
-  const result = params.get('st');
+  const view = params.get('view') === 'document' ? 'DOCUMENT' : 'ITEM';
+  const isDocument = view === 'DOCUMENT';
+  const status = params.get('st');
+  const direction = params.get('dir');
   return {
+    view,
     plant: readMatch(params.get('plant'), ID),
     filters: {
       from: from > to ? to : from < earliestFrom(to) ? earliestFrom(to) : from,
@@ -82,25 +106,35 @@ export const readState = (params: URLSearchParams, today: string): MovementState
       materialWarehouse: readMatch(params.get('mw'), ID),
       productionWarehouse: readMatch(params.get('pw'), ID),
       item: readMatch(params.get('item'), ID),
+      direction: (isDocument && DIRECTIONS.find((code) => code === direction)) || '',
     },
-    result: RESULT_CODES.find((code) => code === result) ?? null,
+    result: (!isDocument && RESULT_CODES.find((code) => code === status)) || null,
+    documentStatus: (isDocument && DOCUMENT_STATUS_CODES.find((code) => code === status)) || null,
     page: Number.isInteger(page) && page > 1 ? page : 1,
     id: id === '' ? null : Number(id),
+    documentRow: isDocument && id !== '' ? (params.get('doc') ?? '') : '',
   };
 };
 
 export const toSearchParams = (state: MovementState): URLSearchParams => {
   const params = new URLSearchParams();
+  const isDocument = state.view === 'DOCUMENT';
+  if (isDocument) params.set('view', 'document');
   if (state.plant !== '') params.set('plant', state.plant);
-  const { from, to, materialWarehouse, productionWarehouse, item } = state.filters;
+  const { from, to, materialWarehouse, productionWarehouse, item, direction } = state.filters;
   params.set('from', from);
   params.set('to', to);
   if (materialWarehouse !== '') params.set('mw', materialWarehouse);
   if (productionWarehouse !== '') params.set('pw', productionWarehouse);
   if (item !== '') params.set('item', item);
-  if (state.result !== null) params.set('st', state.result);
+  if (isDocument && direction !== '') params.set('dir', direction);
+  const status = isDocument ? state.documentStatus : state.result;
+  if (status !== null) params.set('st', status);
   if (state.page > 1) params.set('page', String(state.page));
   if (state.id !== null) params.set('id', String(state.id));
+  if (isDocument && state.id !== null && state.documentRow !== '') {
+    params.set('doc', state.documentRow);
+  }
   return params;
 };
 
@@ -128,7 +162,33 @@ export const toQuery = (
   size,
 });
 
-export const documentStatusText = (row: WarehouseMovementDocument): string => {
+export const toDocumentQuery = (
+  plantId: number,
+  state: Pick<MovementState, 'filters' | 'documentStatus' | 'page'>,
+  size: number,
+): WarehouseMovementDocumentQuery => ({
+  ...toRange(plantId, state.filters),
+  ...(state.filters.item === '' ? {} : { itemId: Number(state.filters.item) }),
+  ...(state.filters.direction === '' ? {} : { directionCode: state.filters.direction }),
+  ...(state.documentStatus === null ? {} : { statusCode: state.documentStatus }),
+  page: state.page,
+  size,
+});
+
+export const movementRowKey = (row: WarehouseMovementDocumentRow): string =>
+  [row.documentNo, row.itemId, row.fromWarehouseId, row.toWarehouseId].join('~');
+
+export const documentNoOf = (rowKey: string): string => rowKey.split('~')[0] ?? '';
+
+type DocumentStatusSource = Pick<
+  WarehouseMovementDocument,
+  'statusCode' | 'directionCode' | 'lateDays' | 'openDifferenceQty'
+>;
+
+export const movementRowStatusText = (row: WarehouseMovementDocumentRow): string =>
+  documentStatusText({ ...row, openDifferenceQty: row.differenceQty });
+
+export const documentStatusText = (row: DocumentStatusSource): string => {
   switch (row.statusCode) {
     case 'RECEIVED':
       return t.detail.received[row.directionCode];
@@ -206,6 +266,31 @@ export const movementCsv = (rows: readonly WarehouseMovementItem[]): string => {
       { header: c.returned, value: (row) => String(row.returnedQty) },
       { header: c.returnReceived, value: (row) => String(row.returnReceivedQty) },
       { header: c.result, value: (row) => t.result[row.resultCode] },
+    ],
+    rows,
+  );
+};
+
+export const movementDocumentCsv = (rows: readonly WarehouseMovementDocumentRow[]): string => {
+  const c = t.documents.columns;
+  return toCsvText(
+    [
+      { header: c.date, value: (row) => row.businessDate },
+      { header: c.direction, value: (row) => t.detail.direction[row.directionCode] },
+      { header: c.no, value: (row) => row.documentNo },
+      { header: c.code, value: (row) => row.itemCode },
+      { header: c.name, value: (row) => row.itemName },
+      { header: c.uom, value: (row) => row.uomCode },
+      { header: c.from, value: (row) => row.fromWarehouseCode },
+      { header: c.to, value: (row) => row.toWarehouseCode },
+      { header: c.sent, value: (row) => String(row.sentQty) },
+      {
+        header: c.received,
+        value: (row) => (row.receivedQty === null ? '' : String(row.receivedQty)),
+      },
+      { header: c.inTransit, value: (row) => String(row.inTransitQty) },
+      { header: c.difference, value: (row) => String(row.differenceQty) },
+      { header: c.status, value: movementRowStatusText },
     ],
     rows,
   );

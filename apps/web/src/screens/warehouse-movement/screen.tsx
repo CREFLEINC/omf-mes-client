@@ -19,16 +19,26 @@ import { warehouseText } from '../production-warehouse-replenishment/types';
 import { MovementFilterBar } from './filter-bar';
 import {
   defaultFilters,
+  DOCUMENT_STATUS_CODES,
+  documentNoOf,
+  movementRowKey,
   readState,
   RESULT_CODES,
+  toDocumentQuery,
   toQuery,
   toRange,
   toSearchParams,
   type MovementState,
 } from './model';
 import { MovementDetail } from './movement-detail';
+import { MovementDocumentList } from './movement-document-list';
 import { MovementList } from './movement-list';
-import { useDownloadMovements, useMovements } from './queries';
+import {
+  useDownloadMovementDocuments,
+  useDownloadMovements,
+  useMovementDocuments,
+  useMovements,
+} from './queries';
 import './warehouse-movement.css';
 
 const t = messages.warehouseMovement;
@@ -40,6 +50,7 @@ export const WarehouseMovementScreen = () => {
     usePageSizeSearchParams(PAGE_SIZE);
   const today = plantToday();
   const state = readState(searchParams, today);
+  const isDocument = state.view === 'DOCUMENT';
 
   const plants = usePlants();
   const plantId =
@@ -48,9 +59,20 @@ export const WarehouseMovementScreen = () => {
     null;
   const settings = useSettings(plantId);
   const warehouses = useWarehouses(plantId);
-  const query = plantId === null ? null : toQuery(plantId, state, pageSize);
-  const list = useMovements(query);
-  const download = useDownloadMovements(t.list.fileName(state.filters.from, state.filters.to));
+  const { from, to } = state.filters;
+  const itemQuery = plantId === null || isDocument ? null : toQuery(plantId, state, pageSize);
+  const documentQuery =
+    plantId === null || !isDocument ? null : toDocumentQuery(plantId, state, pageSize);
+  const items = useMovements(itemQuery);
+  const documents = useMovementDocuments(documentQuery);
+  const list = isDocument ? documents : items;
+  const itemDownload = useDownloadMovements(t.list.fileName(from, to));
+  const documentDownload = useDownloadMovementDocuments(t.documents.fileName(from, to));
+  const download = isDocument ? documentDownload : itemDownload;
+  const startDownload = (): void => {
+    if (documentQuery !== null) documentDownload.mutate(documentQuery);
+    if (itemQuery !== null) itemDownload.mutate(itemQuery);
+  };
 
   const update = (next: Partial<MovementState>): void => {
     setSearchParams(toSearchParams({ ...state, ...next }));
@@ -63,20 +85,28 @@ export const WarehouseMovementScreen = () => {
     if (list.data === undefined) return <Skeleton variant="rect" height="16rem" />;
     return (
       <>
-        {download.isError && (
-          <LoadErrorAlert
-            error={download.error}
-            onRetry={() => {
-              if (query !== null) download.mutate(query);
-            }}
+        {download.isError && <LoadErrorAlert error={download.error} onRetry={startDownload} />}
+        {isDocument ? (
+          <MovementDocumentList
+            rows={documents.data?.items ?? []}
+            busy={documents.isPlaceholderData}
+            selectedKey={state.documentRow}
+            onPick={(row) =>
+              update(
+                row === null
+                  ? { id: null, documentRow: '' }
+                  : { id: row.itemId, documentRow: movementRowKey(row) },
+              )
+            }
+          />
+        ) : (
+          <MovementList
+            rows={items.data?.items ?? []}
+            busy={items.isPlaceholderData}
+            selectedId={state.id}
+            onPick={(id) => update({ id })}
           />
         )}
-        <MovementList
-          rows={list.data.items}
-          busy={list.isPlaceholderData}
-          selectedId={state.id}
-          onPick={(id) => update({ id })}
-        />
         {list.data.items.length > 0 && (
           <PageNav
             meta={{ page: state.page, size: pageSize, total: list.data.page.total }}
@@ -86,7 +116,7 @@ export const WarehouseMovementScreen = () => {
             onChangeSize={changePageSize}
           />
         )}
-        <p className="field-note movement-note">{t.list.note}</p>
+        <p className="field-note movement-note">{isDocument ? t.documents.note : t.list.note}</p>
       </>
     );
   };
@@ -97,7 +127,7 @@ export const WarehouseMovementScreen = () => {
       return <LoadErrorAlert error={plants.error ?? settings.error} onRetry={() => void retry()} />;
     }
     if (plants.isPending) return <Skeleton variant="rect" height="16rem" />;
-    if (plantId === null || query === null) return <EmptyState size="sm" title={common.noPlant} />;
+    if (plantId === null) return <EmptyState size="sm" title={common.noPlant} />;
     if (settings.isPending) return <Skeleton variant="rect" height="16rem" />;
 
     const production = settings.data.warehouses.map((row) => ({
@@ -108,7 +138,40 @@ export const WarehouseMovementScreen = () => {
     const material = (warehouses.data ?? [])
       .filter((row) => !row.isDefect && !productionIds.has(row.value))
       .map(({ value, label }) => ({ value, label }));
-    const counts = list.data?.resultCounts;
+    const itemCounts = items.data?.resultCounts;
+    const documentCounts = documents.data?.statusCounts;
+    const filterChips = isDocument ? (
+      <FilterChips
+        label={t.documentStatusFilter}
+        options={DOCUMENT_STATUS_CODES.map((code) => ({
+          value: code,
+          label: t.documentStatus[code],
+        }))}
+        value={state.documentStatus}
+        countOf={(code) => documentCounts?.[code as keyof typeof documentCounts] ?? 0}
+        onChange={(value) =>
+          update({
+            documentStatus: DOCUMENT_STATUS_CODES.find((code) => code === value) ?? null,
+            page: 1,
+            id: null,
+          })
+        }
+      />
+    ) : (
+      <FilterChips
+        label={t.resultFilter}
+        options={RESULT_CODES.map((code) => ({ value: code, label: t.result[code] }))}
+        value={state.result}
+        countOf={(code) => itemCounts?.[code as keyof typeof itemCounts] ?? 0}
+        onChange={(value) =>
+          update({
+            result: RESULT_CODES.find((code) => code === value) ?? null,
+            page: 1,
+            id: null,
+          })
+        }
+      />
+    );
 
     return (
       <BoardFrame
@@ -124,10 +187,21 @@ export const WarehouseMovementScreen = () => {
           content: (
             <div className="pane po-board-filter">
               <MovementFilterBar
+                view={state.view}
                 materialWarehouses={material}
                 productionWarehouses={production}
                 initial={defaultFilters(today)}
                 filters={state.filters}
+                onView={(view) =>
+                  update({
+                    view,
+                    filters: { ...state.filters, direction: '' },
+                    result: null,
+                    documentStatus: null,
+                    page: 1,
+                    id: null,
+                  })
+                }
                 onSearch={(filters) => {
                   update({ filters, page: 1, id: null });
                   void list.refetch();
@@ -137,29 +211,15 @@ export const WarehouseMovementScreen = () => {
           ),
         }}
         list={{
-          label: t.list.label,
+          label: isDocument ? t.documents.label : t.list.label,
           count: list.data?.page.total,
-          extra: (
-            <FilterChips
-              label={t.resultFilter}
-              options={RESULT_CODES.map((code) => ({ value: code, label: t.result[code] }))}
-              value={state.result}
-              countOf={(code) => counts?.[code as keyof typeof counts] ?? 0}
-              onChange={(value) =>
-                update({
-                  result: RESULT_CODES.find((code) => code === value) ?? null,
-                  page: 1,
-                  id: null,
-                })
-              }
-            />
-          ),
+          extra: filterChips,
           action: (
             <Button
               size="sm"
               variant="outlined"
               disabled={download.isPending || (list.data?.items.length ?? 0) === 0}
-              onClick={() => download.mutate(query)}
+              onClick={startDownload}
             >
               {t.list.download}
             </Button>
@@ -177,9 +237,10 @@ export const WarehouseMovementScreen = () => {
                 itemId={state.id}
                 range={toRange(plantId, state.filters)}
                 endsToday={state.filters.to === today}
+                currentDocumentNo={documentNoOf(state.documentRow)}
               />
             ),
-          openKey: state.id === null ? null : String(state.id),
+          openKey: state.id === null ? null : `${String(state.id)}:${state.documentRow}`,
         }}
       />
     );

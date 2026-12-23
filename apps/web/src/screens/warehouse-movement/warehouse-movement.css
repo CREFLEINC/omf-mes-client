@@ -13,6 +13,10 @@
   background: var(--surface-container);
 }
 
+.movement-documents tbody tr:has([aria-current='true']) > td {
+  background: var(--semantic-info-container);
+}
+
 .movement-short {
   color: var(--semantic-error-text);
 }
