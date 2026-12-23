@@ -132,7 +132,7 @@ describe('LOT 스캔 — 시리얼 또는 제품 LOT', () => {
     const { onOpenByLot } = renderScan({ lots: { 'L-50': { lotNo: 'L-50', pickedRequests: [] } } });
     await scan('L-50');
 
-    expect(await screen.findByText(t.noPickedLotRequest('L-50'))).toBeInTheDocument();
+    expect(await screen.findByText(t.noPickedLotRequest)).toBeInTheDocument();
     expect(onOpenByLot).not.toHaveBeenCalled();
   });
 
@@ -151,7 +151,7 @@ describe('LOT 스캔 — 시리얼 또는 제품 LOT', () => {
 
       await vi.waitFor(() => expect(onOpenByLot).toHaveBeenCalledWith(82));
       expect(onOpen).not.toHaveBeenCalled();
-      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     },
   );
 
@@ -174,9 +174,10 @@ describe('LOT 스캔 — 시리얼 또는 제품 LOT', () => {
     });
     await scan('L-50');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(t.pqcPending);
-    expect(screen.getByRole('textbox', { name: scanText.label })).toBeInvalid();
-    expect(screen.queryByText(t.noPickedLotRequest('L-50'))).not.toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: scanText.resultTitle });
+    expect(dialog).toHaveTextContent(t.pqcPending);
+    expect(dialog).toHaveTextContent('L-50');
+    expect(screen.queryByText(t.noPickedLotRequest)).not.toBeInTheDocument();
     expect(onOpenByLot).not.toHaveBeenCalled();
   });
 
@@ -198,14 +199,18 @@ describe('LOT 스캔 — 시리얼 또는 제품 LOT', () => {
     });
     await scan('L-50');
 
-    expect(await screen.findByText(t.noPickedLotRequest('L-50'))).toBeInTheDocument();
+    expect(await screen.findByText(t.noPickedLotRequest)).toBeInTheDocument();
   });
 
   it('시리얼도 LOT 도 없으면 둘 다 없다고 말하고 친 번호를 남긴다', async () => {
     renderScan({});
-    await scan('NOPE-1');
+    const user = await scan('NOPE-1');
 
     expect(await screen.findByText(t.openByScanNotFound)).toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: scanText.label })).toHaveValue('NOPE-1');
+    await user.click(screen.getByRole('button', { name: messages.common.confirm }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    const input = screen.getByRole('textbox', { name: scanText.label });
+    expect(input).toHaveValue('NOPE-1');
+    await vi.waitFor(() => expect(input).toHaveFocus());
   });
 });
