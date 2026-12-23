@@ -143,7 +143,7 @@ export const ResultFormPane = ({
 
   const saveBlockedReason: string | null = isLocked
     ? isConfirmed
-      ? null
+      ? t.blockedByConfirmed
       : t.blockedByDraftElsewhere
     : !canConfirm(totals)
       ? t.blockedByTotals
@@ -158,6 +158,7 @@ export const ResultFormPane = ({
               : serialBlockedReason;
 
   const isStateBlock =
+    saveBlockedReason === t.blockedByConfirmed ||
     saveBlockedReason === t.blockedByDraftElsewhere ||
     saveBlockedReason === t.blockedByJudgmentOptions;
 
@@ -165,7 +166,7 @@ export const ResultFormPane = ({
     event.preventDefault();
     setShowErrors(true);
 
-    if (isLocked || hasQuantityError(errors) || hasInputError || saveBlockedReason !== null) return;
+    if (hasQuantityError(errors) || hasInputError || saveBlockedReason !== null) return;
 
     setOpenedAt(new Date().toISOString());
   };

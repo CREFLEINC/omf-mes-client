@@ -124,6 +124,7 @@ export const oqcInspection = {
     saving: '저장 중',
     saved: '판정을 확정했습니다.',
     saveBlockedByInvalid: '수량을 바르게 입력해야 저장할 수 있습니다.',
+    blockedByConfirmed: '이미 확정된 검사입니다. 재검사를 추가해 주세요.',
     blockedByDraftElsewhere: '다른 곳에서 작성 중인 검사입니다. 재검사를 추가해 주세요.',
     blockedByTotals: '수량 합계가 검사 수량과 일치해야 합니다.',
     blockedByJudgmentOptions: '등록된 판정 값이 없어 저장할 수 없습니다. 담당자에게 문의하세요.',

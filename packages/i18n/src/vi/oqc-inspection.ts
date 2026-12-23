@@ -129,6 +129,7 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
     saving: 'Đang lưu',
     saved: 'Đã xác nhận đánh giá.',
     saveBlockedByInvalid: 'Sửa xong các ô số lượng thì mới lưu được.',
+    blockedByConfirmed: 'Lưu đánh giá — đây là lượt đã chốt. Hãy thêm lượt mới bằng kiểm tra lại.',
     blockedByDraftElsewhere:
       'Lưu đánh giá — đây là lượt đang được soạn ở nơi khác. Hãy thêm lượt mới bằng kiểm tra lại.',
     blockedByTotals: 'Tổng số lượng phải khớp với số lượng kiểm tra.',

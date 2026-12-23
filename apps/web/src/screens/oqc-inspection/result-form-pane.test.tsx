@@ -145,7 +145,8 @@ describe('ResultFormPane — 막힌 사유 네 갈래', () => {
     expect(screen.getByLabelText(t.fields.accepted)).toBeDisabled();
     expect(screen.getByRole('button', { name: t.reinspect })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: t.save })).not.toBeInTheDocument();
-    expect(screen.queryByText(/재검사를 추가해 주세요/)).not.toBeInTheDocument();
+    expect(screen.getByText(t.blockedByConfirmed)).toBeInTheDocument();
+    expect(screen.queryByText(/확정된 검사라 수정할 수 없습니다/)).not.toBeInTheDocument();
   });
 
   it('잠긴 이유를 묶음에 한 번만 낸다 — 칸마다 달면 세 칸이 각각 다른 이유로 잠긴 것처럼 읽힌다', () => {
