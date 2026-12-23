@@ -16536,6 +16536,81 @@ dialog.disposal-batch-dialog {
   cursor: pointer;
 }
 
+.disposal-approval-facts {
+  margin-top: var(--space-3);
+}
+
+.disposal-approval-facts > .bom-parent-grid > div {
+  grid-template-columns: 7rem minmax(0, 1fr);
+}
+
+:is(.disposal-approval-facts, .disposal-issue-facts) dt {
+  white-space: normal;
+}
+
+.disposal-approval-facts p {
+  margin: 0;
+}
+
+.disposal-issue-lot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.disposal-issue-steps {
+  margin-bottom: var(--space-3);
+}
+
+.disposal-issue-steps > p {
+  margin: 0 0 var(--space-3);
+}
+
+.disposal-issue-done {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pane + :is(.disposal-issue-done, .disposal-issue-post) {
+  margin-top: var(--space-3);
+}
+
+.disposal-issue-done > * {
+  margin: 0;
+}
+
+.disposal-issue-done-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.disposal-issue-done-head > .pane-title {
+  margin: 0;
+}
+
+.disposal-issue-done-destination {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.disposal-issue-done-destination dt {
+  color: var(--on-surface-variant);
+}
+
+.disposal-issue-done-destination dd {
+  margin: 0;
+}
+
+.disposal-issue-done-message[data-tone='success'] {
+  background: var(--semantic-success-container);
+  color: var(--on-semantic-success-container);
+}
+
 dialog.disposal-batch-dialog .wide-table table {
   min-width: 0;
 }

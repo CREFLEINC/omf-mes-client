@@ -3,11 +3,14 @@ import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
 import type { Submission } from './approval-progress';
+import { DoneMessage } from './done-message';
 
 const t = messages.disposalIssue;
 
 export interface ResubmitPaneProps {
   submission: Submission['kind'];
+  isApproved: boolean;
+  isRejected: boolean;
   reason: string;
   reasonError?: string;
   blockReason: string | null;
@@ -18,6 +21,8 @@ export interface ResubmitPaneProps {
 
 export const ResubmitPane = ({
   submission,
+  isApproved,
+  isRejected,
   reason,
   reasonError,
   blockReason,
@@ -27,11 +32,23 @@ export const ResubmitPane = ({
 }: ResubmitPaneProps) => {
   const reasonId = useId();
   const blockReasonId = `${reasonId}-block`;
-  const canSubmit = submission === 'notSubmitted';
+  const canSubmit = submission === 'notSubmitted' || isRejected;
+  const openLead = isRejected ? t.resubmit.rejectedLead : t.resubmit.lead;
+
+  if (isApproved) {
+    return (
+      <section className="pane disposal-issue-done" aria-label={t.resubmit.approvedTitle}>
+        <div className="disposal-issue-done-head">
+          <h3 className="pane-title">{t.resubmit.approvedTitle}</h3>
+          <DoneMessage text={t.resubmit.approved} />
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className="pane" aria-label={t.resubmit.label}>
-      <p>{canSubmit ? t.resubmit.lead : t.resubmit.submittedLead}</p>
+      <p>{canSubmit ? openLead : t.resubmit.submittedLead}</p>
 
       {canSubmit && (
         <div className="field-cell">
