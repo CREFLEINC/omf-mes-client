@@ -483,7 +483,7 @@ export const erpWorkOrderFlow = {
         weekHeading: '생산 라인별 편성',
         recommendedLines: '추천 라인 (이번 달 같은 품목)',
         recommendedTitle: '추천 생산 라인',
-        recommendedNote: (count: number): string => `${count}개 · 이번 달 동일 품목 기준`,
+        recommendedNote: (count: number): string => `${count}개 · 이번 달 품목별 사용 빈도 기준`,
         otherLines: '그 외 라인',
         lineSearch: '생산 라인을 검색하세요',
         lineSearchEmpty: '검색한 라인이 없습니다',

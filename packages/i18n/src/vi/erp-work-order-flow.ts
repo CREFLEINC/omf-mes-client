@@ -489,7 +489,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
         recommendedLines: 'Dòng đề xuất (cùng mã hàng, tháng này)',
         recommendedTitle: 'Dòng sản xuất đề xuất',
         recommendedNote: (count: number): string =>
-          `${count} dòng · Theo cùng mã hàng trong tháng này`,
+          `${count} dòng · Theo tần suất sử dụng của từng mã hàng trong tháng này`,
         otherLines: 'Dòng khác',
         lineSearch: 'Tìm dòng sản xuất',
         lineSearchEmpty: 'Không tìm thấy dòng sản xuất',
