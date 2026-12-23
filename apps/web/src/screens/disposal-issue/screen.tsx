@@ -131,7 +131,7 @@ import { firstLineOf, readReason, toApprovalRequest } from './reason-draft';
 import { ReceiptSummaryPane } from './receipt-summary-pane';
 import { RegisterResultPane, type ResultLineSummary } from './register-result-pane';
 import { RequestedIssuePane } from './requested-issue-pane';
-import { useRequestedLots } from './requested-lots';
+import { isAlreadyRequested, useRequestedLots } from './requested-lots';
 import { ResubmitConfirmDialog } from './resubmit-confirm-dialog';
 import { ResubmitPane } from './resubmit-pane';
 import { SubmitConfirmDialog, type SubmitLineSummary } from './submit-confirm-dialog';
@@ -164,6 +164,7 @@ import {
   resubmitBlockReason,
   validateDisposalDraft,
 } from './validation';
+import { WriteErrorBanner } from './write-error-banner';
 
 const t = messages.disposalIssue;
 
@@ -920,6 +921,7 @@ export const DisposalIssueScreen = () => {
       return;
     }
 
+    if (isAlreadyRequested(createWrite.error)) resetIfIdle(createWrite);
     refreshAll();
   };
 
@@ -1287,7 +1289,7 @@ export const DisposalIssueScreen = () => {
                       />
                     )}
 
-                    <SaveErrorBanner error={registerError} onReload={reloadRegisterTarget} />
+                    <WriteErrorBanner error={registerError} onReload={reloadRegisterTarget} />
 
                     {registerError?.kind === 'network' && (
                       <p className="field-error">{t.notes.submitRecheck}</p>
@@ -1582,7 +1584,7 @@ export const DisposalIssueScreen = () => {
                     onOpenConfirm={openResubmitConfirm}
                   />
 
-                  <SaveErrorBanner error={resubmitError} onReload={refreshAll} />
+                  <WriteErrorBanner error={resubmitError} onReload={refreshAll} />
 
                   {resubmitError?.kind === 'network' && (
                     <p className="field-error">{t.notes.submitRecheck}</p>

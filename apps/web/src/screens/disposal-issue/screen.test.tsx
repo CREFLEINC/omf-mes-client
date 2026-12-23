@@ -5407,6 +5407,7 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
     ...goodsIssueResponseFixtures[0],
     goodsIssueId: 9501,
     goodsIssueNo: 'GI-2026-950099',
+    issueTypeCode: 'OTHER',
     sourceDocumentTypeCode: 'GOODS_RECEIPT',
     sourceDocumentId: 9001,
     statusCode: 'REGISTERED',
@@ -5464,6 +5465,63 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
       expect(screen.getByText(t.requested.partialTitle)).toBeInTheDocument();
     },
   );
+
+  it('공급사 반품으로 등록된 전표는 폐기 요청으로 보지 않는다', async () => {
+    fillFormCodeLists();
+    const { requests } = renderScreen(
+      allRoutes([
+        requestedRoute(ALL_LOTS, { ...requestedIssue, issueTypeCode: 'SUPPLIER_RETURN' }),
+      ]),
+      '?gr=9001',
+    );
+    await waitForLines();
+    await waitFor(() => {
+      expect(requestsTo(requests, ISSUES_PATH)).not.toHaveLength(0);
+    });
+
+    await waitFor(() => {
+      expect(lineCheckbox(1)).toBeEnabled();
+    });
+    expect(screen.queryByText(t.requested.allTitle)).not.toBeInTheDocument();
+  });
+
+  it('그 사이 다른 사람이 먼저 요청했으면 알리고, 다시 불러오면 요청한 줄이 잠긴다', async () => {
+    let taken = false;
+    const { user } = await setupReadyToSubmit(
+      allRoutes([
+        {
+          match: (request) => isGet(request, ISSUES_PATH) && isRequestedLotLookup(request),
+          respond: () => jsonResponse(listBody(taken ? [requestedIssue] : [])),
+        },
+        issueDetailRoute(undefined, requestedIssue),
+        requestedApprovalRoute('PENDING'),
+        {
+          match: (request) => isPost(request, ISSUES_PATH),
+          respond: () => {
+            taken = true;
+
+            return jsonResponse(
+              { conflictCause: 'user', code: 'DISPOSAL_ALREADY_REQUESTED', message: '' },
+              { status: 409 },
+            );
+          },
+        },
+      ]),
+    );
+
+    await openSubmitConfirm(user);
+    await confirmSubmit(user);
+
+    expect(await screen.findByText(t.errors.alreadyRequested)).toBeInTheDocument();
+    expect(screen.queryByText(messages.conflict.user)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: messages.conflict.reloadAction }));
+
+    await waitFor(() => {
+      expect(lineCheckbox(1)).toBeDisabled();
+    });
+    expect(screen.queryByText(t.errors.alreadyRequested)).not.toBeInTheDocument();
+  });
 
   it('모든 줄을 요청했으면 입력칸 대신 요청한 정보를 보이고 그 요청을 열 수 있다', async () => {
     fillFormCodeLists();

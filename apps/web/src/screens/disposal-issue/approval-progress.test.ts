@@ -42,9 +42,9 @@ const line = (overrides: Partial<IssueLineView> = {}): IssueLineView =>
     ...overrides,
   }) as IssueLineView;
 
-describe('자리표시 — 지금은 비어 있다', () => {
-  it('승인 완료 상태는 운영 목록을 기다리고 반려는 고정 OpenAPI 값을 쓴다', () => {
-    expect(APPROVED_APPROVAL_STATUS_CODES).toEqual([]);
+describe('결재 상태 코드', () => {
+  it('승인 완료와 반려는 서버가 쓰는 값이다', () => {
+    expect(APPROVED_APPROVAL_STATUS_CODES).toEqual(['APPROVED']);
     expect(REJECTION_DECISION_CODES).toEqual(['REJECTED']);
   });
 
