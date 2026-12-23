@@ -1,5 +1,5 @@
 export const goodsIssueQr = {
-  title: '분할 LOT 라벨',
+  title: '출고 라벨',
 
   kinds: {
     label: '라벨 종류',

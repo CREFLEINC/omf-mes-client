@@ -473,15 +473,13 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(
       tabs.getByRole('button', { name: remaining.count('자재 관리 LOT 라벨', 26) }),
     ).toBeInTheDocument();
-    expect(
-      tabs.getByRole('button', { name: remaining.count('분할 LOT 라벨', 3) }),
-    ).toBeInTheDocument();
+    expect(tabs.getByRole('button', { name: remaining.count('출고 라벨', 3) })).toBeInTheDocument();
     expect(
       await screen.findByRole('button', { name: remaining.buttonLabel(15) }),
     ).toBeInTheDocument();
   });
 
-  it('창고가 지정된 단말은 남은 작업 합계와 창에 라벨 발행 대기를 함께 센다. 분할 LOT 라벨에는 묶음 라벨도 넣는다', async () => {
+  it('창고가 지정된 단말은 남은 작업 합계와 창에 라벨 발행 대기를 함께 센다. 출고 라벨에는 묶음 라벨도 넣는다', async () => {
     const user = userEvent.setup();
     const path = (request: Request) => new URL(request.url).pathname;
     setup({
@@ -524,7 +522,7 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
       within(panel).getByRole('button', { name: remaining.count('자재 관리 LOT 라벨', 26) }),
     ).toBeInTheDocument();
     expect(
-      within(panel).getByRole('button', { name: remaining.count('분할 LOT 라벨', 5) }),
+      within(panel).getByRole('button', { name: remaining.count('출고 라벨', 5) }),
     ).toBeInTheDocument();
   });
 

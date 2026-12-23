@@ -2,7 +2,7 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
-  title: 'Nhãn LOT tách',
+  title: 'Nhãn xuất kho',
 
   kinds: {
     label: 'Loại nhãn',
