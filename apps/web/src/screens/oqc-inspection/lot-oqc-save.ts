@@ -5,6 +5,7 @@ import { useApiClient } from '../../patterns/api-context';
 import { INSPECTION_HUB_COUNTS_KEY } from '../../patterns/inspection-hub-counts';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import type { ApiCallResult } from '../../patterns/request';
+import { dispositionKeys } from '../disposition-decision/queries';
 import { oqcInspectionKeys } from './queries';
 
 export type LotOqcInspectionCreate = components['schemas']['LotOqcInspectionCreate'];
@@ -104,6 +105,7 @@ export const useSaveLotOqc = (
       oqcInspectionKeys.detail(inspectionRequestId ?? 0),
       oqcInspectionKeys.nonconformances(inspectionRequestId ?? 0),
       oqcInspectionKeys.queues(),
+      dispositionKeys.all,
       INSPECTION_HUB_COUNTS_KEY,
       ['pqc-panel', 'measurements'],
     ],

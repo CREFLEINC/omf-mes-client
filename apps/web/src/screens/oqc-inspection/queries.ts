@@ -94,6 +94,7 @@ export const useInspectionRequestDetail = (
     queryKey: oqcInspectionKeys.detail(inspectionRequestId ?? 0),
     queryFn: () => fetchDetail(client, inspectionRequestId as number),
     enabled: inspectionRequestId !== null,
+    staleTime: 0,
   });
 };
 

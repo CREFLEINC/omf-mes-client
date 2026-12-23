@@ -53,7 +53,7 @@ import {
   judgmentTone,
   usePopJudgment,
 } from './judgment';
-import { lotNoOfRequest } from './lot-model';
+import { blockedTextOf, lotNoOfRequest } from './lot-model';
 import {
   PopLotOqcBar,
   PopLotOqcConfirm,
@@ -275,6 +275,8 @@ export const PopOqcInspectionScreen = () => {
   };
 
   const showResult = selectedId === null ? view === 'done' : formReady && judgmentState.isLocked;
+  const lotBlockedCode = detail.data?.lotOqcBlockedCode;
+  const lotBlocked = lotBlockedCode === undefined ? null : blockedTextOf(lotBlockedCode);
   const editable = formReady && !judgmentState.isLocked;
   const inQuantity = !showResult && step === 'quantity';
   const showKeypad = inQuantity && !isNewFlow && selectedId !== null;
@@ -391,6 +393,11 @@ export const PopOqcInspectionScreen = () => {
         <>
           {band}
           {!judgmentState.isConfirmed && <PuNote tone="warn">{t.result.draftElsewhere}</PuNote>}
+          {lotBlocked !== null && (
+            <PuNote>
+              <b>{lotBlocked.title}</b> {lotBlocked.detail}
+            </PuNote>
+          )}
           <PuScrollList className="table" label={t.result.resultTitle}>
             <table className="pu-table lg oqc-rounds" aria-label={t.result.resultTitle}>
               <colgroup>
@@ -497,7 +504,11 @@ export const PopOqcInspectionScreen = () => {
   const actionBar = (
     <PuActionBar>
       {showResult ? (
-        selectedId !== null && <PuButton onClick={startReinspection}>{t.bar.reinspect}</PuButton>
+        selectedId !== null && (
+          <PuButton disabled={lotBlocked !== null} onClick={startReinspection}>
+            {t.bar.reinspect}
+          </PuButton>
+        )
       ) : (
         <>
           {!inQuantity && (

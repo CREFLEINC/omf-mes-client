@@ -64,6 +64,7 @@ import { QueueDetailFilters } from './queue-detail-filters';
 import { QueueListTable } from './queue-list-table';
 import {
   LOT_TARGET,
+  lotBlockedText,
   lotQuantityDraft,
   needsLotReinspectionReason,
   toLotJudgment,
@@ -860,6 +861,11 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
             saveError={activeSave.error}
             onReload={() => void rounds.refetch()}
             isReinspecting={isReinspectingNow}
+            reinspectBlockedReason={
+              lotTargetId === null || detail.data.lotOqcBlockedCode === undefined
+                ? null
+                : lotBlockedText(detail.data.lotOqcBlockedCode)
+            }
             onStartReinspection={() => {
               setIsJustSaved(false);
               setDraft(EMPTY_QUANTITY_DRAFT);

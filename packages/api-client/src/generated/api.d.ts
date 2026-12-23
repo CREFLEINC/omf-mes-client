@@ -76257,6 +76257,25 @@ export interface components {
       receivedChannelCode?: 'PDA' | 'WEB' | null;
       /** @description 상세·새 흐름 요청만 — 입하 LOT 의 versionNo(분리 :split-lots 의 본문 versionNo). 칸 이름은 클라이언트 C3 이 정함(피처 005 §8). */
       inboundLotVersionNo?: number;
+      /**
+       * @description 생산 LOT OQC 의뢰(OQC · 대상 LOT)만 — 마지막 확정 판정(ACCEPTED·REJECTED·HELD). 목록·상세 모두. 판정 전이면 칸이 없다(omf-all-around#528).
+       * @example REJECTED
+       */
+      lotOqcJudgmentCode?: string;
+      /**
+       * @description 상세·생산 LOT OQC 의뢰만 — 지금 이 LOT 을 판정할 수 없는 이유. 값의 뜻은 LotOqcLookup.blockedCode 와 같다. 판정할 수 있으면 칸이 없다(omf-all-around#528).
+       * @example LOT_DEFECTIVE
+       * @enum {string}
+       */
+      lotOqcBlockedCode?:
+        | "NOT_PRODUCTION_LOT"
+        | "LOT_ALREADY_PICKED"
+        | "LOT_DEFECTIVE"
+        | "REWORK_NOT_DONE"
+        | "LOT_ON_HOLD"
+        | "PQC_PENDING"
+        | "NO_STOCK"
+        | "PLAN_NOT_FOUND";
       /** @description 상세·새 흐름 요청만 — 다음 결과가 받을 순번(남은 결과·지운 결과 중 최대 + 1 · 지운 번호는 다시 쓰지 않는다) ⭐ 출하 OQC 새 흐름 상세에도 싣는다(피처 010). */
       nextResultSeqNo?: number;
       /** @description 상세·새 흐름 요청만 — 판정 확정한 사람. 확정 전 null. 칸 이름은 클라이언트 C3 이 정함(피처 005 §8). */

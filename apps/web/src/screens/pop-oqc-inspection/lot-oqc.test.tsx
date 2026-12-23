@@ -111,6 +111,7 @@ const savedResult = (judgment: string, nonconformanceNo: string | null = null) =
 interface Options {
   lookups?: (LotOqcLookup | null)[];
   lotRequestStatus?: 'REQUESTED' | 'COMPLETED';
+  lotOqcBlockedCode?: 'LOT_DEFECTIVE';
   withItems?: boolean;
   withXrf?: boolean;
   withNumeric?: boolean;
@@ -160,7 +161,13 @@ const renderScreen = (options: Options = {}) => {
       });
     }
     if (options.lotRequestStatus !== undefined) {
-      const request5101 = { ...lotRequest, statusCode: options.lotRequestStatus };
+      const request5101 = {
+        ...lotRequest,
+        statusCode: options.lotRequestStatus,
+        ...(options.lotOqcBlockedCode === undefined
+          ? {}
+          : { lotOqcBlockedCode: options.lotOqcBlockedCode }),
+      };
       const done = options.lotRequestStatus === 'COMPLETED';
       if (path === '/quality/inspection-requests') {
         const asksPending = url.searchParams.get('pendingOnly') === 'true';
@@ -645,5 +652,26 @@ describe('OQC 검사 LOT 스캔 판정', () => {
       expect(writes).toHaveLength(1);
     });
     expect(await writes[0]?.json()).toMatchObject({ lotId: LOOKUP.lotId });
+  });
+
+  it('재검할 수 없는 LOT 은 완료 목록에서 재검사를 막고 까닭을 보인다 (omf-all-around#528)', async () => {
+    const user = userEvent.setup();
+    renderScreen({ lotRequestStatus: 'COMPLETED', lotOqcBlockedCode: 'LOT_DEFECTIVE' });
+    await user.click(
+      await screen.findByRole('tab', {
+        name: new RegExp(messages.popOqcInspection.queue.doneHeading, 'u'),
+      }),
+    );
+    await user.click(
+      await screen.findByRole('button', {
+        name: messages.popOqcInspection.queue.selectRow(lotRequest.inspectionRequestNo),
+      }),
+    );
+
+    expect(await screen.findByText(t.blocked.LOT_DEFECTIVE.title)).toBeInTheDocument();
+    expect(screen.getByText(t.blocked.LOT_DEFECTIVE.detail)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: messages.popOqcInspection.bar.reinspect }),
+    ).toBeDisabled();
   });
 });

@@ -35,7 +35,7 @@ export const popLotOqc = {
     },
     LOT_DEFECTIVE: {
       title: 'LOT đang xử lý lỗi',
-      detail: 'Có thể xem lại sau khi xử lý xong.',
+      detail: 'LOT Không đạt có thể kiểm tra lại sau khi đến kho sửa lại.',
     },
     REWORK_NOT_DONE: {
       title: 'LOT chưa làm lại xong',

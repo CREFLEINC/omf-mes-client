@@ -34,7 +34,7 @@ export const popLotOqc = {
     },
     LOT_DEFECTIVE: {
       title: '불량 처리 중인 LOT입니다',
-      detail: '처분이 끝난 뒤 다시 볼 수 있습니다.',
+      detail: '불합격 LOT은 재작업 창고에 도착한 뒤 재검할 수 있습니다.',
     },
     REWORK_NOT_DONE: {
       title: '재작업이 끝나지 않은 LOT입니다',
