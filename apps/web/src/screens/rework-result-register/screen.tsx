@@ -5,6 +5,7 @@ import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
+import { PopItemName } from '../../patterns/pop-lot-no';
 import { PopSelect as Select } from '../../patterns/pop-select';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -399,9 +400,10 @@ export const ReworkResultRegisterScreen = () => {
                     className="pu-item rwu-item is-dim"
                   >
                     <div className="pu-item-top">
-                      <b className="name">
-                        {row.itemName ?? row.itemCode ?? `#${String(row.itemId)}`}
-                      </b>
+                      <PopItemName
+                        className="name"
+                        text={row.itemName ?? row.itemCode ?? `#${String(row.itemId)}`}
+                      />
                       <span className="chips">
                         <PuChip>{t.list.plannedChip}</PuChip>
                       </span>
@@ -441,9 +443,10 @@ export const ReworkResultRegisterScreen = () => {
                   }
                 >
                   <div className="pu-item-top">
-                    <b className="name">
-                      {row.itemName ?? row.itemCode ?? `#${String(row.itemId)}`}
-                    </b>
+                    <PopItemName
+                      className="name"
+                      text={row.itemName ?? row.itemCode ?? `#${String(row.itemId)}`}
+                    />
                     <span className="chips">
                       <PuChip tone="info">{t.list.reworkChip}</PuChip>
                     </span>

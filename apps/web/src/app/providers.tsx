@@ -1,4 +1,4 @@
-import { ThemeProvider, ToastProvider } from '@crefle/web-ui';
+import { ThemeProvider, ToastProvider, type ThemeProviderProps } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { QueryClient, QueryClientProvider, type DefaultOptions } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -20,15 +20,16 @@ export const appQueryDefaults: DefaultOptions = {
 const queryClient = new QueryClient({ defaultOptions: appQueryDefaults });
 
 interface AppProvidersProps {
+  defaultTheme?: ThemeProviderProps['defaultTheme'];
   children: ReactNode;
 }
 
-export const AppProviders = ({ children }: AppProvidersProps) => {
+export const AppProviders = ({ defaultTheme = 'system', children }: AppProvidersProps) => {
   return (
     <QueryClientProvider client={queryClient}>
       <ApiClientProvider client={apiClient}>
         <SessionProvider>
-          <ThemeProvider defaultTheme="system">
+          <ThemeProvider defaultTheme={defaultTheme}>
             <ToastProvider label={messages.common.shell.notifications} position="bottom-right">
               {children}
             </ToastProvider>

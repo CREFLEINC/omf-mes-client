@@ -10,14 +10,17 @@ const JUDGMENTS: readonly string[] = ['ACCEPTED', 'REJECTED', 'HELD'];
 const judgmentOf = (code: string | null | undefined): JudgmentCode | null =>
   code !== null && code !== undefined && JUDGMENTS.includes(code) ? (code as JudgmentCode) : null;
 
-export const requestJudgmentOf = (request: InspectionRequest): JudgmentCode | null => {
+export const requestJudgmentOf = (
+  request: InspectionRequest,
+  finalJudgments?: ReadonlyMap<number, string>,
+): JudgmentCode | null => {
   const confirmed = judgmentOf(request.overallJudgmentCode);
 
   if (confirmed !== null) return confirmed;
 
   const summary = request.lotJudgmentSummary;
 
-  if (summary === undefined) return null;
+  if (summary === undefined) return judgmentOf(finalJudgments?.get(request.inspectionRequestId));
   if (summary.rejected > 0) return 'REJECTED';
   if (summary.held > 0) return 'HELD';
 

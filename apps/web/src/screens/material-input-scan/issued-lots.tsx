@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import type { JSX } from 'react';
 
+import { PopLotNo } from '../../patterns/pop-lot-no';
 import { PuChip, PuNote, PuScrollList, type PuChipTone } from '../../patterns/pop-uniform';
 import { ItemCell } from './item-cell';
 import { RECEIPT_STATUS_LABEL, RECEIPT_STATUS_TONE, type MaterialRow } from './material-rows';
@@ -160,7 +161,9 @@ export const IssuedLotsBlock = ({
                           ))}
                     </ItemCell>
                   </td>
-                  <td className="mi-lot">{row.lot}</td>
+                  <td className="mi-lot">
+                    <PopLotNo lotNo={row.lot} />
+                  </td>
                   <td className="num">{row.qtyText}</td>
                 </tr>
               ))}

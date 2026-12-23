@@ -10614,10 +10614,6 @@ body.po-board-resizing.is-row-resize {
   color: var(--semantic-warning);
 }
 
-.po-board-lines tbody tr:not(:has([data-lot-row])):not(:hover) > td {
-  background: rgb(250 248 253);
-}
-
 .po-board-lines tbody tr:has([data-matched]) > td {
   background: var(--surface-container-high);
 }
@@ -10770,8 +10766,28 @@ th:hover > .col-drag {
 }
 
 .po-board-lines tbody tr:has([data-lot-row]) > td {
-  background: var(--surface-container-low);
   border-top: 0;
+}
+
+.po-board-lines {
+  --control-height-sm: 20px;
+}
+
+.po-board-lines tr > :is(th[id$='-col-tree'], td:has(> [data-tree-cell])) {
+  padding-inline: 8px;
+}
+
+.po-board-lines :is(.po-board-tree-toggle, .po-board-tree-spacer, .po-board-tree-guide) {
+  height: 20px;
+  vertical-align: middle;
+}
+
+.po-board-lines tbody td > button {
+  vertical-align: middle;
+}
+
+.po-board-lines .po-board-lot-link {
+  height: 20px;
 }
 
 .po-board-lines tbody tr:has([data-lot-row]) > td:has(> [data-lot-row]) {
@@ -10783,7 +10799,7 @@ th:hover > .col-drag {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: calc(var(--space-3) + 12px);
+  left: 20px;
   width: 10px;
   border-left: 1px solid var(--outline-variant);
   pointer-events: none;
@@ -10793,7 +10809,7 @@ th:hover > .col-drag {
   content: '';
   position: absolute;
   top: 50%;
-  left: calc(var(--space-3) + 12px);
+  left: 20px;
   right: 0;
   border-top: 1px solid var(--outline-variant);
   pointer-events: none;
@@ -10918,10 +10934,7 @@ th:hover > .col-drag {
 }
 
 .po-board-lot-date {
-  flex: 0 1 6.75rem;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex: none;
 }
 
 .po-board-lot-link {
@@ -16759,6 +16772,33 @@ dialog.disposal-batch-dialog .po-board-split.inspection-split.is-stacked > .list
   table-layout: auto;
   width: 100%;
   min-width: 0;
+}
+
+.stock-status-row-detail-table {
+  overflow-x: auto;
+}
+
+.stock-status-row-detail-table :is(thead th, tbody td) {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.stock-status-row-detail-table tbody td {
+  box-sizing: border-box;
+  height: 24px;
+  padding-block: 0;
+  line-height: 23px;
+}
+
+.stock-status-row-detail-table tbody td [class*='_chip_'] {
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+  line-height: inherit;
 }
 
 button.stock-status-refresh-button {

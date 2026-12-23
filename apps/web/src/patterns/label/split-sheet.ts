@@ -1,3 +1,4 @@
+import { shortLotNoOf } from '../lot-short-no';
 import { layoutSmallLotSheet, lotSheetKindOf } from './production-sheet';
 import {
   PAPER_50X30,
@@ -42,21 +43,28 @@ export const layoutIssueSheet = (
   fields: IssueSheetFields,
   paper: LabelPaperSize = PAPER_50X30,
   measure: SheetMeasure = measureAscii,
-): LabelSheet =>
-  layoutSmallLotSheet(
-    {
-      title: ISSUE_TITLE,
-      itemCode: fields.itemCode,
-      itemName: null,
-      qty: fields.qty,
-      uomCode: fields.uomCode,
-      date: fields.issuedOn,
-      mark: `#${String(fields.issueSeq)}`,
-      lotNo: fields.lotNo,
-    },
-    paper,
-    measure,
-  );
+): LabelSheet => {
+  const short = shortLotNoOf(fields.lotNo);
+  const layout = (shortLotNo: string | null): LabelSheet =>
+    layoutSmallLotSheet(
+      {
+        title: ISSUE_TITLE,
+        itemCode: fields.itemCode,
+        itemName: null,
+        qty: fields.qty,
+        uomCode: fields.uomCode,
+        date: fields.issuedOn,
+        mark: `#${String(fields.issueSeq)}`,
+        lotNo: fields.lotNo,
+        shortLotNo,
+      },
+      paper,
+      measure,
+    );
+  const sheet = layout(short);
+
+  return short === null || sheet.overflow.length === 0 ? sheet : layout(null);
+};
 
 export const buildIssueLabelBytes = (
   fields: IssueSheetFields,

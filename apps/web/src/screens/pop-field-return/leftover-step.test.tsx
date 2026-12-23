@@ -425,7 +425,7 @@ describe('남은 자재 단계', () => {
     ]);
     const back = screen.getByRole('list', { name: t.returnList });
     expect(within(back).getByText('합성 핀')).toBeInTheDocument();
-    expect(within(back).getByText('0001-S1')).toBeInTheDocument();
+    expect(within(back).getByText('SYN-P|500|261208|1|0001-S1')).toBeInTheDocument();
     expect(screen.getByText(t.relabelHint)).toBeInTheDocument();
   });
 

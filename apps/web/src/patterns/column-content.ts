@@ -12,7 +12,7 @@ import {
 
 const SAMPLE_ROWS = 200;
 const CELL_PADDING = 24;
-const HEAD_EXTRA = 40;
+const HEAD_EXTRA = 46;
 const TEXT_SLACK = 4;
 const ELEMENT_GAP = 6;
 const ELEMENT_GAP_MAX = 5;
@@ -93,6 +93,7 @@ const textWidth = (text: string, measure: CanvasRenderingContext2D): number => {
 };
 
 const cellNeed = (cell: Element, measure: CanvasRenderingContext2D): number => {
+  if (cell.querySelector('[data-width-skip]') !== null) return 0;
   const text = cell.textContent.trim();
   if (text === '') return 0;
   const inner = cell.getElementsByTagName('*').length;
