@@ -138,42 +138,42 @@ const ReadyProgress = ({ view, isJudgePending, hasPosted }: ReadyProgressProps) 
     icon: step.stepNo,
     description: describeStep(step),
   }));
+  const facts = [
+    { label: t.progress.requestNo, value: view.requestNo },
+    {
+      label: t.progress.approvalType,
+      value:
+        messages.approvalInbox.approvalTypeNames[view.approvalTypeCode] ?? view.approvalTypeCode,
+    },
+    {
+      label: t.progress.status,
+      value: messages.approvalInbox.requestStatusNames[view.statusCode] ?? view.statusCode,
+    },
+    { label: t.progress.requester, value: view.requesterLabel },
+    { label: t.progress.requestedAt, value: view.requestedAtText },
+  ];
 
   return (
     <>
-      <dl className="filter-bar">
-        <div className="field-cell">
-          <dt className="field-label">{t.progress.requestNo}</dt>
-          <dd>{view.requestNo}</dd>
-        </div>
-        <div className="field-cell">
-          <dt className="field-label">{t.progress.approvalType}</dt>
-          <dd>
-            {messages.approvalInbox.approvalTypeNames[view.approvalTypeCode] ??
-              view.approvalTypeCode}
-          </dd>
-        </div>
-        <div className="field-cell">
-          <dt className="field-label">{t.progress.status}</dt>
-          <dd>{messages.approvalInbox.requestStatusNames[view.statusCode] ?? view.statusCode}</dd>
-        </div>
-        <div className="field-cell">
-          <dt className="field-label">{t.progress.requester}</dt>
-          <dd>{view.requesterLabel}</dd>
-        </div>
-        <div className="field-cell">
-          <dt className="field-label">{t.progress.requestedAt}</dt>
-          <dd>{view.requestedAtText}</dd>
-        </div>
-      </dl>
-
-      <div className="field-cell">
-        <span className="field-label">{t.progress.reason}</span>
-        <div role="group" aria-label={t.progress.reasonPane}>
-          {view.reasonLines.map((line, index) => (
-            <p key={`${String(index)}:${line}`}>{toVisibleLine(line)}</p>
+      <div className="bom-parent-box inbound-head disposal-approval-facts">
+        <dl className="bom-parent-grid">
+          {facts.map((fact) => (
+            <div key={fact.label}>
+              <dt>{fact.label}</dt>
+              <dd>{fact.value}</dd>
+            </div>
           ))}
-        </div>
+          <div className="inbound-head-row">
+            <dt>{t.progress.reason}</dt>
+            <dd>
+              <div role="group" aria-label={t.progress.reasonPane}>
+                {view.reasonLines.map((line, index) => (
+                  <p key={`${String(index)}:${line}`}>{toVisibleLine(line)}</p>
+                ))}
+              </div>
+            </dd>
+          </div>
+        </dl>
       </div>
 
       <p>{view.positionText}</p>

@@ -16515,6 +16515,18 @@ dialog.disposal-batch-dialog {
   cursor: pointer;
 }
 
+.disposal-approval-facts {
+  margin-top: var(--space-3);
+}
+
+.disposal-approval-facts > .bom-parent-grid > div {
+  grid-template-columns: 7rem minmax(0, 1fr);
+}
+
+.disposal-approval-facts p {
+  margin: 0;
+}
+
 .disposal-issue-done {
   display: grid;
   gap: var(--space-3);
