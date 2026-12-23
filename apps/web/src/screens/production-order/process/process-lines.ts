@@ -10,8 +10,6 @@ import type { PlanLine } from './plan-step';
 
 const t = messages.erpWorkOrderFlow.process.plan.workspace;
 
-const HISTORY_SIZE = 200;
-
 export interface LineHistory {
   itemId: number;
   productionLineId?: number | null;
@@ -25,8 +23,8 @@ export interface ProcessLineIds {
 }
 
 /**
- * 이번 달(1일 ~ 말일) 같은 품목의 W/O 가 있는 라인을 추천으로 앞에 두고 나머지를 뒤에 둔다 — 라인의 공정은
- * 고정이 아니라서 어떤 라인도 빼지 않는다(omf-all-around#529).
+ * 이번 달(1일 ~ 말일) 같은 품목의 W/O 가 있는 라인을 W/O 가 많은 순으로 추천하고 나머지를 뒤에 둔다 —
+ * 라인의 공정은 고정이 아니라서 어떤 라인도 빼지 않는다(omf-all-around#529).
  */
 export const orderLines = (
   lines: readonly PlanLine[],
@@ -34,14 +32,15 @@ export const orderLines = (
   history: readonly LineHistory[] = [],
   processLines: ProcessLineIds = { own: new Set(), other: new Set() },
 ): PlanLine[] => {
-  const recent = [
-    ...new Set(
-      history
-        .filter((work) => work.itemId === itemId && work.statusCode !== 'CANCELLED')
-        .map((work) => work.productionLineId),
-    ),
-  ];
-  const recommended = recent.flatMap((id) => {
+  const useCount = new Map<number, number>();
+  for (const work of history) {
+    if (work.itemId !== itemId || work.statusCode === 'CANCELLED') continue;
+    if (work.productionLineId == null) continue;
+    useCount.set(work.productionLineId, (useCount.get(work.productionLineId) ?? 0) + 1);
+  }
+  // 이력이 최신순이라 건수가 같으면 최근에 쓴 라인이 앞이다
+  const used = [...useCount].sort(([, a], [, b]) => b - a).map(([id]) => id);
+  const recommended = used.flatMap((id) => {
     const line = lines.find((entry) => entry.id === id);
     return line === undefined ? [] : [{ ...line, recommended: true }];
   });
@@ -49,7 +48,7 @@ export const orderLines = (
     processLines.own.has(line.id) ? 0 : processLines.other.has(line.id) ? 2 : 1;
   return [
     ...recommended,
-    ...lines.filter((line) => !recent.includes(line.id)).sort((a, b) => rankOf(a) - rankOf(b)),
+    ...lines.filter((line) => !used.includes(line.id)).sort((a, b) => rankOf(a) - rankOf(b)),
   ];
 };
 
@@ -95,20 +94,22 @@ export const useOrderedLines = (
     staleTime: Infinity,
     queryFn: async (): Promise<LineHistory[]> => {
       // itemQ 는 코드·이름 부분 일치라 orderLines 가 itemId 로 다시 거른다
-      const { items } = await runRequest(() =>
-        client.GET('/production/work-orders', {
-          params: {
-            query: {
-              plantId: plantId ?? 0,
-              itemQ: itemCode ?? '',
-              plannedStartFrom,
-              plannedStartTo,
-              sort: 'plannedStartAt,desc',
-              page: 1,
-              size: HISTORY_SIZE,
+      const { items } = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/production/work-orders', {
+            params: {
+              query: {
+                plantId: plantId ?? 0,
+                itemQ: itemCode ?? '',
+                plannedStartFrom,
+                plannedStartTo,
+                sort: 'plannedStartAt,desc',
+                page,
+                size,
+              },
             },
-          },
-        }),
+          }),
+        ),
       );
       return items;
     },

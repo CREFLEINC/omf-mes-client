@@ -18,16 +18,19 @@ const work = (itemId: number, productionLineId: number | null, statusCode = 'CLO
 const idsOf = (ordered: { id: number }[]) => ordered.map((line) => line.id);
 
 describe('orderLines — 이번 달 W/O 가 있는 라인을 먼저, 빠지는 라인은 없다', () => {
-  it('같은 품목 라인만 최신순으로 추천하고, 다른 품목 이력은 보지 않는다', () => {
+  it('같은 품목 W/O 가 많은 라인 순으로 추천하고, 같으면 최근에 쓴 라인이 앞이다', () => {
     const ordered = orderLines(lines, 100, [
       work(200, 1),
-      work(100, 3),
+      work(200, 1),
+      work(200, 1),
+      work(100, 4),
       work(100, 2),
+      work(100, 3),
       work(100, 3),
     ]);
 
-    expect(idsOf(ordered)).toEqual([3, 2, 1, 4]);
-    expect(ordered.map((line) => line.recommended === true)).toEqual([true, true, false, false]);
+    expect(idsOf(ordered)).toEqual([3, 4, 2, 1]);
+    expect(ordered.map((line) => line.recommended === true)).toEqual([true, true, true, false]);
   });
 
   it('취소한 W/O 와 라인 없는 W/O 는 이력으로 보지 않는다', () => {
