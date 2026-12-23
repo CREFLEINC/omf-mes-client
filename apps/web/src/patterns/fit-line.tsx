@@ -32,7 +32,7 @@ const flushFits = (): void => {
     return fitFontPx(
       Number.parseFloat(getComputedStyle(element).fontSize),
       width,
-      element.scrollWidth,
+      element.scrollWidth > width ? element.scrollWidth + 1 : element.scrollWidth,
     );
   });
   elements.forEach((element, index) => {

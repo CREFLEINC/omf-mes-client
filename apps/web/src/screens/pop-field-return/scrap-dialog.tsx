@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
+import { PopItemName, PopLotNo } from '../../patterns/pop-lot-no';
 import {
   PuButton,
   PuDialog,
@@ -11,7 +12,7 @@ import {
   puPadInputProps,
   type PuKey,
 } from '../../patterns/pop-uniform';
-import { lotTailOf, type LeftoverLot } from './leftover';
+import type { LeftoverLot } from './leftover';
 import { parseReturnQty } from './lines';
 import { useScrapCreate } from './mutations';
 import { useScrapReasons, type ScrapReason } from './queries';
@@ -59,7 +60,6 @@ export const ScrapDialog = ({
   const [qtyText, setQtyText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const busy = create.isPending;
-  const tail = lotTailOf(lot.lotNo);
 
   const submit = async (): Promise<void> => {
     if (busy || workerNo === null || !canSubmit) return;
@@ -151,11 +151,8 @@ export const ScrapDialog = ({
       <div className="plm-scrap-dialog">
         <div className="plm-scrap-lot">
           <span className="plm-name">
-            <b>{lot.itemName}</b>
-            <span className="plm-lot" title={lot.lotNo}>
-              <span className="plm-lot-head">{lot.lotNo.slice(0, -tail.length)}</span>
-              <span className="plm-lot-end">{tail}</span>
-            </span>
+            <PopItemName text={lot.itemName} />
+            <PopLotNo lotNo={lot.lotNo} />
           </span>
           <span className="plm-left">
             <span>{left}</span>

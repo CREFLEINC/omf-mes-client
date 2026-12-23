@@ -23,8 +23,8 @@
 .purge-u .purge-lot {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 12px;
-  padding: 12px 14px;
+  gap: 6px 12px;
+  padding: 10px 14px;
   border: 1px solid var(--pu-line-2);
   border-radius: 12px;
   background: var(--pu-field);
@@ -35,7 +35,7 @@
 }
 
 .purge-u .purge-lot__name {
-  grid-column: 1 / -1;
+  grid-column: 1;
   font-size: 18px;
   font-weight: 700;
   white-space: nowrap;
@@ -44,12 +44,7 @@
 }
 
 .purge-u .purge-lot__no {
-  grid-column: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: 14px;
-  color: var(--pu-text-2);
+  grid-column: 1 / -1;
 }
 
 .purge-u .purge-lot__left {
@@ -112,11 +107,11 @@
 }
 
 .purge-table th:nth-child(1) {
-  width: 90px;
+  width: 80px;
 }
 
 .purge-table th:nth-child(3) {
-  width: 24%;
+  width: 19%;
 }
 
 .purge-table th:nth-child(4) {

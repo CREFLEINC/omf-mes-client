@@ -1,3 +1,4 @@
+import { PopItemName, PopLotNo } from '../../patterns/pop-lot-no';
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
@@ -86,13 +87,18 @@ export const CurrentInputs = ({
                         onSelect(row.materialConsumptionId);
                       }}
                     >
-                      <b className="name">
-                        {labels.describeItemName(row.itemId) || labels.describeItem(row.itemId)}
-                      </b>
+                      <PopItemName
+                        className="name"
+                        text={
+                          labels.describeItemName(row.itemId) || labels.describeItem(row.itemId)
+                        }
+                      />
                       {labels.describeItemName(row.itemId) !== '' && (
                         <span className="code">{labels.describeItem(row.itemId)}</span>
                       )}
-                      <span className="lot">{labels.describeLot(row.lotId)}</span>
+                      <span className="lot">
+                        <PopLotNo lotNo={labels.describeLot(row.lotId)} inline />
+                      </span>
                       {row.isFourMChange && (
                         <PuChip tone="warn">{t.current.fourMChangeMark}</PuChip>
                       )}

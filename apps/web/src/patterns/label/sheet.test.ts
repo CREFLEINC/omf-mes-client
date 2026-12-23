@@ -223,6 +223,45 @@ describe('자재 LOT 라벨', () => {
     expectInside(sheet);
   });
 
+  const SHORTENABLE: MaterialLotLabelFields = {
+    ...NORMAL,
+    lotNo: 'M00000320261216000105QZC4A8SQPKAJU-S1',
+  };
+
+  it('100 × 50 판은 LOT NO 칸에 짧은 번호를 회차와 같은 크기로 더하고 전체 번호와 QR 은 그대로 둔다', () => {
+    const sheet = layoutMaterialSheet(SHORTENABLE, PAPER_100X50);
+    const of = (field: string) => sheet.texts.filter((text) => text.field === field);
+
+    expect(sheet.overflow).toEqual([]);
+    expect(of('shortLotNo').map((text) => text.content)).toEqual(['1216-105-S1']);
+    expect(of('shortLotNo')[0]?.point).toBe(of('issueSeq')[0]?.point);
+    expect(
+      of('lotNo')
+        .map((text) => text.content)
+        .join(''),
+    ).toBe(SHORTENABLE.lotNo);
+    expect(sheet.qr.content).toBe(SHORTENABLE.lotNo);
+  });
+
+  it('짧은 번호로 줄일 수 없는 LOT 번호는 전체 번호만 찍는다', () => {
+    const sheet = layoutMaterialSheet(NORMAL, PAPER_100X50);
+
+    expect(sheet.texts.some((text) => text.field === 'shortLotNo')).toBe(false);
+  });
+
+  it('짧은 번호 때문에 칸이 넘치면 빼고 찍어 인쇄를 막지 않는다', () => {
+    const paper = { widthMm: 100, heightMm: 38 };
+    const plain = layoutMaterialSheet(
+      { ...SHORTENABLE, lotNo: SHORTENABLE.lotNo.replace('M', 'X') },
+      paper,
+    );
+    const sheet = layoutMaterialSheet(SHORTENABLE, paper);
+
+    expect(plain.overflow).toEqual([]);
+    expect(sheet.overflow).toEqual([]);
+    expect(sheet.texts.some((text) => text.field === 'shortLotNo')).toBe(false);
+  });
+
   it('베트남어 이름표는 그림을 그릴 수 있을 때만(bilingual)', () => {
     const plain = layoutMaterialSheet(NORMAL, PAPER_100X100);
     const both = layoutMaterialSheet(NORMAL, PAPER_100X100, { bilingual: true });

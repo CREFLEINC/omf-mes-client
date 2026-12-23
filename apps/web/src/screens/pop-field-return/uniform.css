@@ -272,19 +272,6 @@
   overflow: hidden;
 }
 
-.plm-lot {
-  font-size: 14px;
-  color: var(--pu-text-3);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.plm-lot-end {
-  color: var(--pu-text-2);
-}
-
 .plm-left {
   display: flex;
   flex-direction: column;
@@ -636,10 +623,6 @@
     grid-template-columns: minmax(0, 1fr) 92px 220px 140px 72px;
     column-gap: 12px;
     padding: 10px 14px;
-  }
-
-  .plm-lot-head {
-    display: none;
   }
 
   .plm-card .plm-name > b {

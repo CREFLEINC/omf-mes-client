@@ -65,6 +65,11 @@
   color: var(--pu-text-3);
 }
 
+.rc-row .lot {
+  grid-column: 1 / -1;
+  white-space: normal;
+}
+
 .rc-fig {
   display: grid;
   grid-template-columns: 1fr 1fr;

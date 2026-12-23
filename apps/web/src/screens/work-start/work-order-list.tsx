@@ -9,6 +9,7 @@ import type { WorkOrder } from './types';
 import { statusKeyOf, type WorkOrderStatusKey } from './work-order-status';
 import { isEmergency, isRework } from './work-order-type';
 
+import { PopItemName } from '../../patterns/pop-lot-no';
 import { ListOrderButton, type ListOrder } from '../../patterns/pop-list-order';
 import { PopSelect } from '../../patterns/pop-select';
 import {
@@ -274,7 +275,7 @@ export const WorkOrderList = ({
                       }}
                     >
                       <span className="pu-item-top">
-                        <span className="ws-item-name">{itemNameText(row)}</span>
+                        <PopItemName as="span" className="ws-item-name" text={itemNameText(row)} />
                         <WorkOrderChips
                           workOrder={row}
                           isEquipmentUnassigned={row.plannedEquipmentId == null}

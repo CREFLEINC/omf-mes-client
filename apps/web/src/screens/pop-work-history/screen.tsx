@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useState, type ReactNode } from 'react';
 
+import { PopItemName } from '../../patterns/pop-lot-no';
 import { formatBaseQty, formatQty } from '../../patterns/package-qty';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { listDateTimeText } from '../../patterns/pop-list-order';
@@ -559,9 +560,10 @@ const WorkOrderCard = ({
         onClick={onSelect}
       >
         <span className="pu-item-top">
-          <b className="name">
-            {workOrder.itemName ?? workOrder.itemCode ?? workOrder.workOrderNo}
-          </b>
+          <PopItemName
+            className="name"
+            text={workOrder.itemName ?? workOrder.itemCode ?? workOrder.workOrderNo}
+          />
           <span className="chips">
             <PuChip tone={status.tone}>{status.text}</PuChip>
           </span>
