@@ -1,6 +1,7 @@
 import type {
   WarehouseMovementDetail,
   WarehouseMovementDocument,
+  WarehouseMovementDocumentRow,
   WarehouseMovementItem,
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
@@ -10,7 +11,8 @@ import { describe, expect, it } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { PLANT, SETTINGS, WAREHOUSES } from '../production-warehouse-replenishment/test-fixtures';
-import { movementCsv, readState } from './model';
+import { formatDay } from '../production-warehouse-replenishment/types';
+import { movementCsv, movementDocumentCsv, readState, toSearchParams } from './model';
 import { WarehouseMovementScreen } from './screen';
 
 const t = messages.warehouseMovement;
@@ -53,6 +55,29 @@ const document = (
   ...overrides,
 });
 
+const DOCUMENT_ROW: WarehouseMovementDocumentRow = {
+  documentTypeCode: 'GOODS_ISSUE',
+  documentNo: 'SYN-GI-12',
+  businessDate: '2026-12-17',
+  directionCode: 'ISSUE',
+  fromWarehouseId: 1,
+  fromWarehouseCode: 'SYN-WH-M',
+  fromWarehouseName: '합성 자재 창고',
+  toWarehouseId: 2,
+  toWarehouseCode: 'SYN-WH-P',
+  toWarehouseName: '합성 생산 창고',
+  itemId: 601,
+  itemCode: 'SYN-IT-1',
+  itemName: '합성 커버',
+  uomCode: 'EA',
+  sentQty: 60,
+  receivedQty: 56,
+  inTransitQty: 0,
+  differenceQty: 4,
+  statusCode: 'DIFFERENCE',
+  lateDays: 0,
+};
+
 const DETAIL: WarehouseMovementDetail = {
   item: ITEM,
   stock: {
@@ -91,6 +116,7 @@ const setup = (
   detail: WarehouseMovementDetail = DETAIL,
 ) => {
   const posted: unknown[] = [];
+  const documentQueries: string[] = [];
   const at = (request: Request, method: string, path: string): boolean =>
     request.method === method && new URL(request.url).pathname === path;
   const fetch = createStubFetch([
@@ -123,6 +149,28 @@ const setup = (
         }),
     },
     {
+      match: (r) => at(r, 'GET', '/logistics/warehouse-movement-documents'),
+      respond: (r) => {
+        documentQueries.push(new URL(r.url).search);
+        return jsonResponse({
+          items: [
+            DOCUMENT_ROW,
+            {
+              ...DOCUMENT_ROW,
+              documentNo: 'SYN-GI-13',
+              receivedQty: null,
+              inTransitQty: 60,
+              differenceQty: 0,
+              statusCode: 'LATE',
+              lateDays: 2,
+            },
+          ],
+          page: { page: 1, size: 50, total: 2 },
+          statusCounts: { DIFFERENCE: 1, LATE: 1, IN_TRANSIT: 0, RECEIVED: 0 },
+        });
+      },
+    },
+    {
       match: (r) => at(r, 'GET', '/logistics/warehouse-movements/601'),
       respond: () => jsonResponse(detail),
     },
@@ -151,7 +199,7 @@ const setup = (
     withSessionProvider: true,
     session: null,
   });
-  return { posted, user: userEvent.setup() };
+  return { posted, documentQueries, user: userEvent.setup() };
 };
 
 describe('창고 간 수불 확인', () => {
@@ -275,6 +323,59 @@ describe('창고 간 수불 확인', () => {
     setup('/production/warehouse-movements?id=601&from=2026-11-01&to=2026-11-30');
 
     expect(await screen.findByText(t.detail.systemIsNow)).toBeInTheDocument();
+  });
+
+  it('전표별로 바꾸면 전표마다 일자를 보이고, 고른 전표를 상세에서 강조한다', async () => {
+    const { user } = setup();
+
+    await screen.findByRole('table', { name: t.list.label });
+    await user.click(screen.getByText(t.view.DOCUMENT));
+    const list = await screen.findByRole('table', { name: t.documents.label });
+    expect(within(list).getAllByText(formatDay('2026-12-17'))).toHaveLength(2);
+    expect(within(list).getByText(t.detail.difference('4'))).toBeInTheDocument();
+    expect(within(list).getByText(t.detail.late.ISSUE(2))).toBeInTheDocument();
+
+    await user.click(
+      within(list).getByRole('button', { name: t.documents.pick('SYN-GI-12', '합성 커버') }),
+    );
+    const documents = await screen.findByRole('table', { name: t.detail.documentsTitle });
+    expect(within(documents).getByText('SYN-GI-12')).toHaveAttribute('aria-current', 'true');
+    expect(within(documents).getByText('SYN-GI-11')).not.toHaveAttribute('aria-current');
+  });
+
+  it('전표별 보기는 구분과 상태 조건을 서버에 보낸다', async () => {
+    const { documentQueries } = setup(
+      '/production/warehouse-movements?view=document&dir=RETURN&st=LATE',
+    );
+
+    await screen.findByRole('table', { name: t.documents.label });
+    const sent = new URLSearchParams(documentQueries[0]);
+    expect(sent.get('directionCode')).toBe('RETURN');
+    expect(sent.get('statusCode')).toBe('LATE');
+  });
+
+  it('주소의 전표별 조건은 그대로 되살아나고, 품목별에서는 전표 조건을 버린다', () => {
+    const query =
+      'view=document&from=2026-12-01&to=2026-12-21&dir=ISSUE&st=LATE&id=601&doc=SYN-GI-12~601~1~2';
+    const state = readState(new URLSearchParams(query), '2026-12-21');
+    expect(readState(toSearchParams(state), '2026-12-21')).toEqual(state);
+    expect(state.documentStatus).toBe('LATE');
+
+    const asItem = readState(
+      new URLSearchParams(query.replace('view=document&', '')),
+      '2026-12-21',
+    );
+    expect(asItem.filters.direction).toBe('');
+    expect(asItem.documentRow).toBe('');
+    expect(asItem.result).toBeNull();
+  });
+
+  it('전표별로 내려받는 표는 전표 열을 담는다', () => {
+    const [header, row] = movementDocumentCsv([DOCUMENT_ROW]).split('\r\n');
+    expect(header?.split(',')).toEqual(Object.values(t.documents.columns));
+    expect(row).toBe(
+      '2026-12-17,출고,SYN-GI-12,SYN-IT-1,합성 커버,EA,SYN-WH-M,SYN-WH-P,60,56,0,4,차이 4',
+    );
   });
 
   it('조회 기간은 92일을 넘기지 않는다', () => {

@@ -361,6 +361,46 @@ export const useLotLookup = (): ((lotNo: string) => Promise<LotLookup>) => {
   };
 };
 
+export type UnpickedLotLookup =
+  { kind: 'pqcPending' } | { kind: 'request'; inspectionRequestId: number } | { kind: 'none' };
+
+const OPENABLE_STATUSES = ['REQUESTED', 'IN_PROGRESS', 'COMPLETED'];
+
+export const useUnpickedLotLookup = (): ((lotNo: string) => Promise<UnpickedLotLookup>) => {
+  const { client } = useApiClient();
+
+  return async (lotNo) => {
+    const lots = await runRequest(() =>
+      client.GET('/trace/lots', { params: { query: { lotNo, size: 5 } } }),
+    );
+    const lot = lots.items.find((item) => item.lotNo === lotNo);
+    if (lot === undefined) return { kind: 'none' };
+    const { lotId, sourceId: workOrderId } = lot;
+    if (lot.statusCode === 'INSPECTION_PENDING' && lot.sourceTypeCode === 'WORK_ORDER') {
+      const pqc = await runRequest(() =>
+        client.GET('/quality/inspection-requests', {
+          params: {
+            query: { inspectionTypeCode: 'PQC', pendingOnly: true, workOrderId, page: 1, size: 1 },
+          },
+        }),
+      );
+      if (pqc.items.length > 0) return { kind: 'pqcPending' };
+    }
+    const oqc = await runRequest(() =>
+      client.GET('/quality/inspection-requests', {
+        params: { query: { inspectionTypeCode: 'OQC', lotId, page: 1, size: 20 } },
+      }),
+    );
+    const openable = oqc.items.filter(
+      (item) => item.targetTypeCode === 'LOT' && OPENABLE_STATUSES.includes(item.statusCode),
+    );
+    const own = openable.find((item) => item.statusCode !== 'COMPLETED') ?? openable[0];
+    return own === undefined
+      ? { kind: 'none' }
+      : { kind: 'request', inspectionRequestId: own.inspectionRequestId };
+  };
+};
+
 export const useOqcSerialRecords = (
   inspectionRequestId: number | null,
   enabled: boolean,

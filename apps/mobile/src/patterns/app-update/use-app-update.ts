@@ -6,7 +6,7 @@ import { useLocation } from 'react-router';
 import { useApiClient } from '../api-context';
 import { useDeviceExpired } from '../device-expired-notice';
 import { useDeviceRegistration } from '../device-registration';
-import { readLocal, writeLocal } from '../local-store';
+import { readLocal, removeLocal, writeLocal } from '../local-store';
 import { plantToday } from '../plant-time';
 import { decideUpdate, type ReleaseLookup, type UpdateDecision } from './decide';
 import { useAppUpdater } from './native';
@@ -30,6 +30,8 @@ const NO_DECISION: UpdateDecision = { kind: 'none' };
 export interface AppUpdate {
   decision: UpdateDecision;
   snooze(): Promise<void>;
+  /** 새로고침(#2604) — 판을 다시 묻고, 단말보다 높은 판이면 오늘의 「나중에」를 풀어 안내를 다시 띄운다. 최신 · 실패면 조용히 둔다. */
+  recheck(): Promise<void>;
 }
 
 const SHA256 = /^[0-9a-f]{64}$/;
@@ -138,6 +140,14 @@ export const useAppUpdate = (): AppUpdate => {
     await writeLocal(APP_UPDATE_SNOOZED_KEY, snoozedDay);
   }, [queryClient]);
 
+  const recheck = useCallback(async () => {
+    if (!enabled || currentVersionCode === null) return;
+    const { data } = await refetch({ cancelRefetch: false });
+    if (data?.status !== 'found' || data.release.versionCode <= currentVersionCode) return;
+    queryClient.setQueryData(snoozedOnKey, null);
+    await removeLocal(APP_UPDATE_SNOOZED_KEY);
+  }, [enabled, currentVersionCode, refetch, queryClient]);
+
   const decision =
     !enabled || release.data === undefined || snoozedOn.data === undefined
       ? NO_DECISION
@@ -148,7 +158,7 @@ export const useAppUpdate = (): AppUpdate => {
           today,
         });
 
-  return { decision, snooze };
+  return { decision, snooze, recheck };
 };
 
 export const AppUpdateContext = createContext<AppUpdate | null>(null);
