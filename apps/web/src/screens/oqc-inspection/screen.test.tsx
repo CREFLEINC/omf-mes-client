@@ -966,7 +966,10 @@ describe('OqcInspectionScreen — LOT 대상 의뢰', () => {
       route: `/?ir=${String(lotRequest.inspectionRequestId)}`,
       extraRequests: [lotRequest],
       lotSave: () =>
-        jsonResponse({ code: 'LOT_ON_HOLD', message: 'LOT 이 보류 중입니다.' }, { status: 409 }),
+        jsonResponse(
+          { conflictCause: 'user', code: 'LOT_ON_HOLD', message: 'LOT 이 보류 중입니다.' },
+          { status: 409 },
+        ),
     });
 
     await screen.findByLabelText(t.result.fields.accepted);
@@ -976,6 +979,28 @@ describe('OqcInspectionScreen — LOT 대상 의뢰', () => {
 
     const held = messages.popLotOqc.blocked.LOT_ON_HOLD;
     expect((await screen.findAllByText(`${held.title}. ${held.detail}`)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(messages.conflict.user)).toBeNull();
+  });
+
+  it('불량 처리 중이거나 폐기된 LOT 이면 그 까닭을 알린다 (omf-all-around#520)', async () => {
+    const user = userEvent.setup();
+    renderScreen({
+      route: `/?ir=${String(lotRequest.inspectionRequestId)}`,
+      extraRequests: [lotRequest],
+      lotSave: () =>
+        jsonResponse(
+          { conflictCause: 'user', code: 'LOT_DEFECTIVE', message: '불량 처리 중인 LOT 입니다.' },
+          { status: 409 },
+        ),
+    });
+
+    await screen.findByLabelText(t.result.fields.accepted);
+    await pickJudgment(user, '합격');
+    await user.click(screen.getByRole('button', { name: t.result.save }));
+    await pressSaveInDialog(user);
+
+    expect((await screen.findAllByText(t.lotJudgment.defective)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(messages.conflict.user)).toBeNull();
   });
 
   it('계정에 작업자가 없으면 작업자를 연결하라고 알린다', async () => {

@@ -194,6 +194,7 @@ export const oqcInspection = {
     workerMissing:
       '이 계정에 현장 작업자가 연결되지 않아 판정을 저장할 수 없습니다. 사용자 관리에서 작업자를 연결해 주세요.',
     reasonRequired: '재검사 사유를 선택해 주세요.',
+    defective: '불량 처리 중이거나 폐기된 LOT이라 판정할 수 없습니다.',
   },
 
   save: {
