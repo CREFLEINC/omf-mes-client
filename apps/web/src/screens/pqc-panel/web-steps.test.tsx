@@ -17,10 +17,12 @@ const Harness = ({
   initialJudgment = '',
   rows = [],
   drafts = {},
+  acceptanceNumber,
 }: {
   initialJudgment?: string;
   rows?: MeasurementRow[];
   drafts?: MeasurementDrafts;
+  acceptanceNumber?: number | null;
 }) => {
   const [draft, setDraft] = useState<QuantityDraft>(EMPTY_QUANTITY_DRAFT);
   const [judgment, setJudgment] = useState(initialJudgment);
@@ -37,6 +39,7 @@ const Harness = ({
         itemsLoading={false}
         inspectionPlanVersionId={null}
         inspectedQty={10}
+        acceptanceNumber={acceptanceNumber}
         inspectionRound={null}
         uomCode="EA"
         draft={draft}
@@ -80,6 +83,50 @@ describe('PqcWebSteps 자동 판정', () => {
   });
 });
 
+describe('PqcWebSteps 합격 허용 불량 수 (#524)', () => {
+  it('허용 수까지는 합격, 넘으면 불합격으로 채운다', async () => {
+    render(<Harness acceptanceNumber={2} />);
+    const rejected = screen.getByLabelText(t.quantity.rejected);
+
+    await userEvent.type(rejected, '2');
+    expect(judgmentValue()).toHaveTextContent('ACCEPTED');
+
+    await userEvent.clear(rejected);
+    await userEvent.type(rejected, '3');
+    expect(judgmentValue()).toHaveTextContent('REJECTED');
+  });
+
+  it('검사 항목에 NG 가 있으면 허용 수 이내여도 불합격이다', async () => {
+    render(
+      <Harness
+        acceptanceNumber={2}
+        rows={[row('a1', 1, 1, '외관')]}
+        drafts={{ a1: { judgment: 'REJECTED', value: '', judgmentByPerson: true } }}
+      />,
+    );
+
+    await userEvent.type(screen.getByLabelText(t.quantity.rejected), '1');
+    expect(judgmentValue()).toHaveTextContent('REJECTED');
+  });
+
+  it('입력한 뒤에 기준이 도착해도 자동으로 채운 판정을 다시 맞춘다', async () => {
+    const { rerender } = render(<Harness acceptanceNumber={null} />);
+    await userEvent.type(screen.getByLabelText(t.quantity.rejected), '2');
+    expect(judgmentValue()).toHaveTextContent('REJECTED');
+
+    rerender(<Harness acceptanceNumber={2} />);
+    expect(judgmentValue()).toHaveTextContent('ACCEPTED');
+  });
+
+  it('검사자가 고른 판정은 기준이 도착해도 바꾸지 않는다', async () => {
+    const { rerender } = render(<Harness acceptanceNumber={null} />);
+    await userEvent.click(screen.getByRole('button', { name: '불합격' }));
+
+    rerender(<Harness acceptanceNumber={2} />);
+    expect(judgmentValue()).toHaveTextContent('REJECTED');
+  });
+});
+
 const draft = (accepted: string, rejected: string, held: string) => ({ accepted, rejected, held });
 
 describe('PqcWebSteps 종합 판정 칸', () => {
@@ -113,7 +160,22 @@ describe('autoJudgmentOf (PQC)', () => {
     [draft('99', '', ''), null],
     [draft('x', '', ''), null],
   ])('검사 수량 100 · %o → %s', (quantities, expected) => {
-    expect(autoJudgmentOf(quantities, 100)).toBe(expected);
+    expect(autoJudgmentOf(quantities, 100, null)).toBe(expected);
+  });
+
+  it.each([
+    [draft('100', '0', '0'), 'ACCEPTED'],
+    [draft('99', '1', '0'), 'ACCEPTED'],
+    [draft('98', '2', '0'), 'ACCEPTED'],
+    [draft('97', '3', '0'), 'REJECTED'],
+    [draft('97', '2', '1'), null],
+    [draft('50', '2', '0'), null],
+  ])('검사 수량 100 · 허용 2 · %o → %s (#524)', (quantities, expected) => {
+    expect(autoJudgmentOf(quantities, 100, 2)).toBe(expected);
+  });
+
+  it('허용 수가 0 이면 불합격 1개부터 불합격이다', () => {
+    expect(autoJudgmentOf(draft('99', '1', '0'), 100, 0)).toBe('REJECTED');
   });
 });
 
