@@ -49,6 +49,7 @@ import { useLinePackages } from './line-packages';
 import { PickingOrderList } from './order-list';
 import {
   ISSUE_TYPE,
+  bundleLabelCountOf,
   canConfirmIssue,
   defaultIssueTypeOf,
   isOpenOrder,
@@ -132,6 +133,7 @@ export const MaterialPickingScreen = () => {
   const [issueTypeCode, setIssueTypeCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [bundling, setBundling] = useState(false);
+  const [bundleLabels, setBundleLabels] = useState(0);
   const [saveFailed, setSaveFailed] = useState(false);
   const [review, setReview] = useState<{ title: string; lines: string[] } | null>(null);
   const [issueErrors, setIssueErrors] = useState<string[]>([]);
@@ -745,6 +747,8 @@ export const MaterialPickingScreen = () => {
         }),
       );
 
+      setBundleLabels(bundled ? bundleLabelCountOf(issuedLinesOf(draft)) : 0);
+
       const response = result?.responses.get(draft.idempotencyKey);
 
       setIssueNo(goodsIssueNoOf(response));
@@ -787,7 +791,12 @@ export const MaterialPickingScreen = () => {
         {outcome === 'sent' ? (
           <AlertBanner variant="success" title={bundling ? t.sent.bundleTitle : t.sent.title}>
             {issueNo === null ? null : t.sent.issueNo(issueNo)}
-            {splitLines.length === 0 ? null : (
+            {bundleLabels === 0 ? null : (
+              <strong className="picking-out__split-queued">
+                {t.sent.bundleLabels(bundleLabels)}
+              </strong>
+            )}
+            {bundling || splitLines.length === 0 ? null : (
               <div className="picking-out__split" role="group" aria-label={t.sent.splitLegend}>
                 <strong>{t.sent.splitHead(splitLines.length)}</strong>
                 <span className="picking-out__line-note">{t.sent.splitLegend}</span>
@@ -812,7 +821,9 @@ export const MaterialPickingScreen = () => {
         {outcome === 'queued' ? (
           <AlertBanner variant="warning" title={t.queued.title}>
             {t.queued.description}
-            <span className="picking-out__split-queued">{t.queued.split}</span>
+            <span className="picking-out__split-queued">
+              {bundleLabels === 0 ? t.queued.split : t.queued.bundleLabels(bundleLabels)}
+            </span>
           </AlertBanner>
         ) : null}
         {outcome === 'rejected' ? (

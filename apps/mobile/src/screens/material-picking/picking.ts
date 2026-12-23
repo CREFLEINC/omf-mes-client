@@ -309,6 +309,10 @@ export const toPickDraft = (
 export const issuedLinesOf = (draft: OutboxDraft): GoodsIssueLineUpsert[] =>
   (draft.body as GoodsIssueCreate).lines;
 
+export const bundleLabelCountOf = (
+  lines: Pick<GoodsIssueLineUpsert, 'itemId' | 'uomId'>[],
+): number => new Set(lines.map((line) => `${String(line.itemId)}|${String(line.uomId)}`)).size;
+
 export const toIssueDraft = (
   order: PickingOrder,
   lines: PickingLine[],
