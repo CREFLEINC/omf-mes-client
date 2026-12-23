@@ -428,11 +428,17 @@ export const PlanStep = ({
     lineNeedle === ''
       ? groups
       : groups.filter((group) => lineName(group).toLowerCase().includes(lineNeedle));
-  const sectionOf = (group: string): string | undefined => {
+  const sectionOf = (group: string): ReactNode => {
     const rank = rankOf(group);
     if (recommendedGroups.size === 0 || rank === 0) return undefined;
     if (shownGroups.find((entry) => rankOf(entry) === rank) !== group) return undefined;
-    return rank === 1 ? ui.recommendedLines : ui.otherLines;
+    if (rank === 2) return ui.otherLines;
+    return (
+      <span className="erp-wo-line-recommended">
+        <strong>{ui.recommendedTitle}</strong>
+        <span>{ui.recommendedNote(shownGroups.filter((entry) => rankOf(entry) === 1).length)}</span>
+      </span>
+    );
   };
   const [slotPick, setSlotPick] = useState<{ slot: PlanSlot; anchor: HTMLElement } | null>(null);
   const boardTaken = useTakenLineSlots(

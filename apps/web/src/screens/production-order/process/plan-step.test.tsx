@@ -455,7 +455,10 @@ describe('생산계획 보기와 선택 편집', () => {
 
     const sections = () =>
       [...document.querySelectorAll('.erp-wo-line-section')].map((row) => row.textContent);
-    expect(sections()).toEqual([t.workspace.recommendedLines, t.workspace.otherLines]);
+    expect(sections()).toEqual([
+      `${t.workspace.recommendedTitle}${t.workspace.recommendedNote(1)}`,
+      t.workspace.otherLines,
+    ]);
 
     const search = screen.getByRole('searchbox', { name: t.workspace.lineSearch });
     await user.type(search, 'ln-33');

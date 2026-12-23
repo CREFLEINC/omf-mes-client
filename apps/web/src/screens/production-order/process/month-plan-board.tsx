@@ -16,7 +16,7 @@ interface MonthPlanBoardProps {
   groups: readonly string[];
   lineName: (group: string) => string;
   plannedClassOf?: (group: string, shiftId?: string) => string | undefined;
-  sectionOf?: (group: string) => string | undefined;
+  sectionOf?: (group: string) => ReactNode;
   shiftRowsOf: (group: string) => readonly MonthBoardShiftRow[];
   restDayOf: (group: string, date: string) => boolean;
   restHeaderOf: (date: string) => boolean;
