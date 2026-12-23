@@ -1,6 +1,4 @@
 import { createIdempotencyKey, isForbidden } from '@omf-mes/api-client';
-import { useQueryClient } from '@tanstack/react-query';
-import { useCallback, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { buildIssueLabelBytes, buildRemainingLabelBytes } from '../../patterns/label/split-sheet';
@@ -14,6 +12,12 @@ import { renditionShell } from '../../patterns/pop-print';
 import { toApiError } from '../../patterns/request';
 import { serverReasonOf } from '../../patterns/server-reason';
 import {
+  useLabelPrintRun,
+  type LabelPrintOptions,
+  type LabelPrintResult,
+  type LabelPrintRun,
+} from './label-print-run';
+import {
   needsReissueReason,
   splitLotKeys,
   toIssueFields,
@@ -24,75 +28,23 @@ import {
   type SplitMaterialLot,
 } from './split-lots';
 
-export type SplitPrintOutcome =
-  'printed' | 'printFailed' | 'issueFailed' | 'issueForbidden' | 'notSent';
-
-export interface SplitPrintResult {
+export interface SplitPrintResult extends LabelPrintResult {
   lotId: number;
-  outcome: SplitPrintOutcome;
-  message: string | null;
   isRemainingSheet?: boolean;
 }
 
-export interface SplitPrintOptions {
-  printerName: string | null;
-  shellPrinterName: string | null;
-  reissueReasonCode: string | null;
-}
+export type SplitPrintOptions = LabelPrintOptions;
 
-export interface SplitPrintHandle {
-  run: (
-    lots: readonly SplitMaterialLot[],
-    options: SplitPrintOptions,
-  ) => Promise<SplitPrintResult[]>;
-  isRunning: boolean;
-  progress: { done: number; total: number } | null;
-}
+export type SplitPrintHandle = LabelPrintRun<SplitMaterialLot, SplitPrintOptions, SplitPrintResult>;
 
 export const useSplitLabelPrint = (workerNo: string | null): SplitPrintHandle => {
   const { client } = useApiClient();
-  const queryClient = useQueryClient();
-  const running = useRef(false);
-  const [isRunning, setIsRunning] = useState(false);
-  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
-  const run = useCallback(
-    async (lots: readonly SplitMaterialLot[], options: SplitPrintOptions) => {
-      if (workerNo === null || lots.length === 0 || running.current) return [];
-
-      running.current = true;
-      setIsRunning(true);
-
-      const results: SplitPrintResult[] = [];
-      let halted = false;
-
-      try {
-        for (const [index, lot] of lots.entries()) {
-          setProgress({ done: index, total: lots.length });
-
-          if (halted) {
-            results.push({ lotId: lot.lotId, outcome: 'notSent', message: null });
-            continue;
-          }
-
-          const result = await printOne(client, workerNo, lot, options);
-
-          results.push(result);
-          halted = result.outcome === 'printFailed' || result.outcome === 'issueForbidden';
-        }
-      } finally {
-        running.current = false;
-        setIsRunning(false);
-        setProgress(null);
-        await queryClient.invalidateQueries({ queryKey: splitLotKeys.all });
-      }
-
-      return results;
-    },
-    [client, queryClient, workerNo],
-  );
-
-  return { run, isRunning, progress };
+  return useLabelPrintRun<SplitMaterialLot, SplitPrintOptions, SplitPrintResult>(workerNo, {
+    queryKey: splitLotKeys.all,
+    print: (operator, lot, options) => printOne(client, operator, lot, options),
+    notSent: (lot) => ({ lotId: lot.lotId, outcome: 'notSent', message: null }),
+  });
 };
 
 type Client = ReturnType<typeof useApiClient>['client'];

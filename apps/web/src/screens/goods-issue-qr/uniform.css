@@ -203,3 +203,61 @@
   justify-content: center;
   gap: 12px;
 }
+
+.giq-group > .giq-bundle-head {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
+  color: var(--pu-text-2);
+  font-size: 15.2px;
+}
+
+.giq-bundle-head > b {
+  color: var(--pu-text);
+  font-size: 17.6px;
+}
+
+.giq-bundle-head > .pu-btn {
+  grid-column: -2;
+}
+
+.giq-bundles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.giq-bundle.giq-bundle {
+  min-height: 72px;
+}
+
+.giq-bundle-total {
+  display: grid;
+  justify-items: end;
+  color: var(--pu-text-2);
+  font-size: 14.4px;
+}
+
+.giq-bundle-total > .giq-qty {
+  grid-area: auto;
+  color: var(--pu-text);
+  font-size: 22.4px;
+}
+
+.giq-bundle-svg {
+  max-height: 40vh;
+}
+
+.giq-bundle-lots {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  max-height: 15vh;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.giq-bundle-lots > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
