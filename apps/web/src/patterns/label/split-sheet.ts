@@ -84,8 +84,10 @@ const fitQty = (
   maxWidth: number,
   maxHeight: number,
   measure: SheetMeasure,
+  maxPoint: number,
+  minPoint: number,
 ): FittedQty | null => {
-  for (let point = QTY_POINT; point >= QTY_FLOOR; point -= 1) {
+  for (let point = maxPoint; point >= minPoint; point -= 1) {
     const unitPoint = Math.max(UNIT_FLOOR, Math.round(point / 2));
     const gap = unit === '' ? 0 : Math.round(point / 3);
     const width = measure(amount, point) + gap + (unit === '' ? 0 : measure(unit, unitPoint));
@@ -95,6 +97,45 @@ const fitQty = (
   }
 
   return null;
+};
+
+export interface QtyBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export const drawLargeQty = (
+  draft: ReturnType<typeof createSheetDraft>,
+  { qty: value, uomCode }: { qty: number; uomCode: string | null },
+  box: QtyBox,
+  measure: SheetMeasure,
+  maxPoint: number = QTY_POINT,
+  minPoint: number = QTY_FLOOR,
+): void => {
+  const amount = groupThousands(value);
+  const unit = uomCode?.trim() ?? '';
+  const qty = fitQty(amount, unit, box.width, box.height, measure, maxPoint, minPoint);
+
+  if (qty === null) {
+    draft.overflow.push('수량');
+    return;
+  }
+
+  const x = box.x + Math.floor((box.width - qty.width) / 2);
+  const y = box.y + Math.floor((box.height - lineHeight(qty.point)) / 2);
+  const drop = lineHeight(qty.point) - lineHeight(qty.unitPoint);
+
+  draft.text('qty', x, y, qty.point, amount);
+  if (unit !== '')
+    draft.text(
+      'qtyUnit',
+      x + measure(amount, qty.point) + qty.gap,
+      y + drop - Math.round(drop * DESCENT_RATIO),
+      qty.unitPoint,
+      unit,
+    );
 };
 
 export const layoutRemainingSheet = (
@@ -153,28 +194,13 @@ export const layoutRemainingSheet = (
   if (issuedAt !== '')
     draft.text('issuedAt', x1 - pad, rowTop + rowHeight - lineHeight(7), 7, issuedAt, 'right');
 
-  const amount = groupThousands(fields.qty);
-  const unit = fields.uomCode?.trim() ?? '';
   const qtyTop = bodyTop + 2;
-  const qtyHeight = rowTop - 2 - qtyTop;
-  const qty = fitQty(amount, unit, fullWidth - 2 * pad, qtyHeight, measure);
-
-  if (qty === null) draft.overflow.push('수량');
-  else {
-    const x = x0 + Math.floor((fullWidth - qty.width) / 2);
-    const y = qtyTop + Math.floor((qtyHeight - lineHeight(qty.point)) / 2);
-    const drop = lineHeight(qty.point) - lineHeight(qty.unitPoint);
-
-    draft.text('qty', x, y, qty.point, amount);
-    if (unit !== '')
-      draft.text(
-        'qtyUnit',
-        x + measure(amount, qty.point) + qty.gap,
-        y + drop - Math.round(drop * DESCENT_RATIO),
-        qty.unitPoint,
-        unit,
-      );
-  }
+  drawLargeQty(
+    draft,
+    fields,
+    { x: x0 + pad, y: qtyTop, width: fullWidth - 2 * pad, height: rowTop - 2 - qtyTop },
+    measure,
+  );
 
   return {
     paper,

@@ -481,7 +481,7 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     ).toBeInTheDocument();
   });
 
-  it('창고가 지정된 단말은 남은 작업 합계와 창에 라벨 발행 대기를 함께 센다', async () => {
+  it('창고가 지정된 단말은 남은 작업 합계와 창에 라벨 발행 대기를 함께 센다. 분할 LOT 라벨에는 묶음 라벨도 넣는다', async () => {
     const user = userEvent.setup();
     const path = (request: Request) => new URL(request.url).pathname;
     setup({
@@ -504,22 +504,27 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
             jsonResponse({ items: [], page: { page: 1, size: 1, total: 3 }, unprintedCount: 3 }),
         },
         {
+          match: (request) => path(request) === '/logistics/goods-issue-bundles',
+          respond: () =>
+            jsonResponse({ items: [], page: { page: 1, size: 1, total: 2 }, unprintedCount: 2 }),
+        },
+        {
           match: (request) => path(request) === '/logistics/shipments',
           respond: () => jsonResponse({ items: [], page: { page: 1, size: 1, total: 2 } }),
         },
       ],
     });
 
-    const button = await screen.findByRole('button', { name: remaining.buttonLabel(44) });
+    const button = await screen.findByRole('button', { name: remaining.buttonLabel(46) });
     await waitFor(() => expect(button).toBeEnabled());
     await user.click(button);
 
-    const panel = screen.getByRole('dialog', { name: remaining.title(44) });
+    const panel = screen.getByRole('dialog', { name: remaining.title(46) });
     expect(
       within(panel).getByRole('button', { name: remaining.count('자재 관리 LOT 라벨', 26) }),
     ).toBeInTheDocument();
     expect(
-      within(panel).getByRole('button', { name: remaining.count('분할 LOT 라벨', 3) }),
+      within(panel).getByRole('button', { name: remaining.count('분할 LOT 라벨', 5) }),
     ).toBeInTheDocument();
   });
 

@@ -1,6 +1,48 @@
 export const goodsIssueQr = {
   title: '분할 LOT 라벨',
 
+  kinds: {
+    label: '라벨 종류',
+    split: '분할 LOT',
+    bundle: '묶음',
+  },
+  bundle: {
+    kind: '묶음 라벨',
+    list: '묶음 라벨',
+    unit: '출고',
+    search: '출고번호, 품목코드 또는 LOT 번호',
+    notFound: (code: string) => `해당하는 묶음이 없습니다 (${code}). 번호를 확인해 주세요.`,
+    issue: (issueNo: string) => `출고번호 ${issueNo}`,
+    issuedAt: (time: string) => `출고 ${time}`,
+    destination: (place: string) => `도착 창고 ${place}`,
+    choose: (issueNo: string, itemCode: string, uomCode: string) =>
+      `${issueNo} ${itemCode} ${uomCode} 선택`,
+    lotCount: (count: number) => `LOT ${String(count)}개`,
+    awaiting: '라벨을 발행할 묶음을 선택해 주세요.',
+    awaitingReprint: '라벨을 다시 인쇄할 묶음을 선택해 주세요.',
+    needFailed: (count: number) =>
+      `인쇄가 실패한 묶음 ${String(count)}건의 재인쇄 사유를 선택해 주세요`,
+    printed: (count: number) =>
+      `묶음 라벨 ${String(count)}장을 발행했습니다. 대차에 부착해 주세요.`,
+    attachTo: '부착할 대차',
+    attachValue: (issueNo: string, destination: string) =>
+      `출고 ${issueNo}${destination === '' ? '' : `, 도착 창고 ${destination}`}`,
+    lots: '담긴 LOT',
+    unprintedEmpty: '라벨을 발행할 묶음이 없습니다.',
+    unprintedEmptyHint: 'PDA에서 묶음으로 출고하면 여기에 표시됩니다.',
+    printedEmpty: (period: string) => `${period} 안에 라벨을 인쇄한 묶음이 없습니다.`,
+    searchTitle: (tab: string) => `찾는 묶음이 ${tab} 탭에 없습니다.`,
+    searchInPrinted: (issueNo: string) => `이미 라벨을 인쇄한 묶음입니다(${issueNo}).`,
+    searchInUnprinted: (issueNo: string) => `아직 라벨을 인쇄하지 않은 묶음입니다(${issueNo}).`,
+    loadFailedTitle: '묶음 목록을 불러오지 못했습니다.',
+    helpTitle: '묶음 라벨 안내',
+    helpIntro: '여러 LOT을 대차 한 대에 실어 묶음으로 출고하면 품목마다 라벨 1장을 발행합니다.',
+    helpItems: [
+      '대차에 실은 품목 수만큼 라벨을 부착합니다.',
+      '생산창고에서 라벨을 스캔하면 그 품목의 LOT을 한 번에 확인합니다.',
+    ],
+  },
+
   tabs: {
     label: '보기',
     unprinted: '발행 대기',

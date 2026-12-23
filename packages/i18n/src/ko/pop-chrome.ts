@@ -59,7 +59,7 @@ export const popChrome = {
     remainingNone: '지금 남은 작업이 없습니다.',
     remainingHints: {
       '/pop/material-lot-label': '입하 후 라벨을 발행하지 않은 P/O',
-      '/pop/goods-issue-qr': '출고 때 분할한 LOT 의 라벨 발행 대기',
+      '/pop/goods-issue-qr': '분할 LOT 라벨과 묶음 라벨 발행 대기',
       '/pop/oqc-inspection': '검사 대기 또는 검사 중인 OQC 의뢰',
       '/pop/shipment-complete': '오늘 출하 완료 대기 중인 요청서',
     } as Readonly<Record<string, string>>,
