@@ -9,7 +9,7 @@ import {
   SCAN_FIELD_WARN_CLASS,
 } from '../../patterns/scan-keyboard-warning';
 
-import { useLotLookup, usePqcPending, useSerialLookup } from './queries';
+import { useLotLookup, useSerialLookup, useUnpickedLotLookup } from './queries';
 import { requestsToOpen } from './serials';
 import {
   FIT_PLACEHOLDER_CLASS,
@@ -40,7 +40,7 @@ export const SerialOpenByScan = ({
 }) => {
   const lookup = useSerialLookup();
   const lookupLot = useLotLookup();
-  const isPqcPending = usePqcPending();
+  const lookupUnpicked = useUnpickedLotLookup();
   const [error, setError] = useState<string | null>(null);
   const [choices, setChoices] = useState<Choices | null>(null);
   const [value, setValue] = useState('');
@@ -50,6 +50,14 @@ export const SerialOpenByScan = ({
   const [isFinding, setIsFinding] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const fitSearchRef = useFitPlaceholderWidth(scanText.placeholder);
+
+  const openUnpicked = async (lotNo: string, noRequest: string): Promise<void> => {
+    const found = await lookupUnpicked(lotNo);
+    if (found.kind === 'request') {
+      setError(null);
+      onOpenByLot(found.inspectionRequestId);
+    } else setError(found.kind === 'pqcPending' ? t.pqcPending : noRequest);
+  };
 
   const scanLot = async (lotNo: string): Promise<boolean> => {
     const found = await lookupLot(lotNo);
@@ -63,8 +71,7 @@ export const SerialOpenByScan = ({
     }
     const requests = requestsToOpen(found.scan.pickedRequests);
     if (requests.length === 0) {
-      const { lotNo: foundLotNo } = found.scan;
-      setError((await isPqcPending(foundLotNo)) ? t.pqcPending : t.noPickedLotRequest(foundLotNo));
+      await openUnpicked(found.scan.lotNo, t.noPickedLotRequest(found.scan.lotNo));
       return true;
     }
     setError(null);
@@ -84,11 +91,7 @@ export const SerialOpenByScan = ({
     }
     const requests = requestsToOpen(found.scan.pickedRequests);
     if (requests.length === 0) {
-      setError(
-        (await isPqcPending(found.scan.lotNo))
-          ? t.pqcPending
-          : t.noPickedRequest(found.scan.serialNo),
-      );
+      await openUnpicked(found.scan.lotNo, t.noPickedRequest(found.scan.serialNo));
       return true;
     }
     setError(null);

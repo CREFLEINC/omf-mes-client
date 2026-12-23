@@ -37,6 +37,7 @@ const renderScan = (data: {
   lots?: Record<string, OqcLotScan>;
   lotStatusCode?: string;
   pqcPending?: boolean;
+  ownRequests?: { targetTypeCode: string; statusCode: string }[];
 }) => {
   const calls: string[] = [];
   const stubFetch: StubFetch = async (req) => {
@@ -54,6 +55,14 @@ const renderScan = (data: {
     }
     if (pathname.endsWith('/quality/inspection-requests')) {
       const query = new URL(req.url).searchParams;
+      if (query.get('inspectionTypeCode') === 'OQC') {
+        expect(query.get('lotId')).toBe('50');
+        const own = (data.ownRequests ?? []).map((item, index) => ({
+          ...request(80 + index),
+          ...item,
+        }));
+        return jsonResponse({ items: own, page: { page: 1, size: 20, total: own.length } });
+      }
       expect(query.get('inspectionTypeCode')).toBe('PQC');
       expect(query.get('workOrderId')).toBe('9');
       expect(query.get('pendingOnly')).toBe('true');
@@ -127,11 +136,41 @@ describe('LOT 스캔 — 시리얼 또는 제품 LOT', () => {
     expect(onOpenByLot).not.toHaveBeenCalled();
   });
 
+  it.each(['REQUESTED', 'COMPLETED'])(
+    '피킹 전이라도 LOT 자신의 OQC 의뢰(%s)가 있으면 그 의뢰를 연다',
+    async (statusCode) => {
+      const { onOpen, onOpenByLot } = renderScan({
+        lots: { 'L-50': { lotNo: 'L-50', pickedRequests: [] } },
+        ownRequests: [
+          { targetTypeCode: 'SHIPMENT_REQUEST', statusCode: 'REQUESTED' },
+          { targetTypeCode: 'LOT', statusCode: 'CANCELLED' },
+          { targetTypeCode: 'LOT', statusCode },
+        ],
+      });
+      await scan('L-50');
+
+      await vi.waitFor(() => expect(onOpenByLot).toHaveBeenCalledWith(82));
+      expect(onOpen).not.toHaveBeenCalled();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    },
+  );
+
+  it('피킹 전 LOT 의 시리얼을 스캔해도 LOT 자신의 OQC 의뢰를 연다', async () => {
+    const { onOpenByLot } = renderScan({
+      serials: { 'SN-0011': serialScan([]) },
+      ownRequests: [{ targetTypeCode: 'LOT', statusCode: 'REQUESTED' }],
+    });
+    await scan('SN-0011');
+
+    await vi.waitFor(() => expect(onOpenByLot).toHaveBeenCalledWith(80));
+  });
+
   it('PQC 판정 전인 LOT 이면 PQC 를 먼저 하라고 알린다', async () => {
     const { onOpenByLot } = renderScan({
       lots: { 'L-50': { lotNo: 'L-50', pickedRequests: [] } },
       lotStatusCode: 'INSPECTION_PENDING',
       pqcPending: true,
+      ownRequests: [{ targetTypeCode: 'LOT', statusCode: 'REQUESTED' }],
     });
     await scan('L-50');
 
