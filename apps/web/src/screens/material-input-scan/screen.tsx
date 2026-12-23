@@ -384,6 +384,8 @@ export const MaterialInputScanScreen = () => {
     return reason;
   };
 
+  const [dismissedRejections, setDismissedRejections] = useState(0);
+
   const sendPending = (item: PendingInput): boolean => {
     if (gate.verdict !== 'allowed') return true;
 
@@ -394,6 +396,7 @@ export const MaterialInputScanScreen = () => {
     setPendingInput(null);
     if (body === null) return true;
 
+    setDismissedRejections(outbox.rejections.length);
     outbox.enqueue(item.workerNo, body);
     awaitingToast.current.push({ lotId });
     setLocalRecords((prev) => [
@@ -512,6 +515,7 @@ export const MaterialInputScanScreen = () => {
       setPendingInput(null);
     }
 
+    setDismissedRejections(outbox.rejections.length);
     outbox.enqueue(workerNo, body);
     awaitingToast.current.push({ lotId });
     setLocalRecords((prev) => [
@@ -873,7 +877,8 @@ export const MaterialInputScanScreen = () => {
       : isWipOnly && remainingRaw === t.remaining.scan
         ? t.remaining.wip
         : remainingRaw;
-  const lastRejection = outbox.rejections.at(-1) ?? null;
+  const lastRejection =
+    outbox.rejections.length > dismissedRejections ? (outbox.rejections.at(-1) ?? null) : null;
   const rejection = lastRejection?.error ?? null;
   const rejectionUom =
     lastRejection === null ? '' : labels.describeUom(lastRejection.entry.body.uomId);
