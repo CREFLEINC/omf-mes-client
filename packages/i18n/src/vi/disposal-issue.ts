@@ -131,7 +131,21 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     issueNotFoundDescription:
       'Phiếu đã bị xóa hoặc số trên địa chỉ bị sai. Hãy chọn lại từ danh sách.',
   },
+  requested: {
+    listTitle: 'Danh sách yêu cầu hủy',
+    count: (count: number): string => `${String(count)} yêu cầu`,
+    items: 'Vật tư yêu cầu hủy',
+    lot: (lotNo: string): string => `LOT: ${lotNo}`,
+    openDetail: 'Xem chi tiết yêu cầu',
+    label: (goodsIssueNo: string): string => `Thông tin yêu cầu hủy ${goodsIssueNo}`,
+    approvalStatus: 'Trạng thái phê duyệt',
+    allTitle:
+      'Phiếu nhập kho này đã có yêu cầu hủy. Có thể xem trạng thái của từng yêu cầu ở bên dưới.',
+    partialTitle: 'Có vật tư đã được yêu cầu hủy. Chỉ có thể yêu cầu các vật tư còn lại.',
+    open: (goodsIssueNo: string): string => `Mở ${goodsIssueNo}`,
+  },
   reasons: {
+    lineAlreadyRequested: (goodsIssueNo: string): string => `Đã yêu cầu hủy (${goodsIssueNo})`,
     referencesFailed: 'Không tải được tên kho. Lý do sẽ hiện ở chỗ của tên.',
     lineReferencesFailed:
       'Không tải được tên mặt hàng, đơn vị, LOT vật tư và vị trí. Lý do sẽ hiện ở chỗ của tên.',
@@ -214,6 +228,8 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     partnerEmptyPlaceholder: 'Không có đối tác để chọn',
   },
   actionReasons: {
+    requestedLotsPending: 'Đang kiểm tra vật tư đã được yêu cầu hủy hay chưa.',
+    requestedLotsFailed: 'Không kiểm tra được vật tư đã được yêu cầu hủy hay chưa. Hãy thử lại.',
     codeListPending:
       'Chưa có giá trị mã đã đăng ký nên chưa yêu cầu phê duyệt được. Hãy hỏi người phụ trách.',
     needsCodes: 'Hãy chọn đủ các mã trong thông tin yêu cầu hủy.',
