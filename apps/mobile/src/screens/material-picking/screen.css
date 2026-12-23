@@ -124,6 +124,7 @@
   padding-block: var(--space-2, 8px);
 }
 
+.picking-out .bottom-action-bar__button.pda-button--xl,
 .picking-out .bottom-action-bar__button.pda-button--2xl {
   min-height: 44px;
 }
