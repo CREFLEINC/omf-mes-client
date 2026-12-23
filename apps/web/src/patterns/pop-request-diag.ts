@@ -22,9 +22,6 @@ export const appendPopDiag: DiagLog = (text, at) => {
   } catch {}
 };
 
-export const isPopShell = (): boolean =>
-  typeof (globalThis as unknown as DiagCarrier).pop?.diag?.append === 'function';
-
 const isAbort = (cause: unknown): boolean =>
   typeof cause === 'object' &&
   cause !== null &&
