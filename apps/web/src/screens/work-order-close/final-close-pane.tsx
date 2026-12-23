@@ -1,4 +1,4 @@
-import { AlertBanner, Button, Chip, SkeletonText, useToast } from '@crefle/web-ui';
+import { AlertBanner, Button, Chip, Icon, SkeletonText, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState, type ReactNode } from 'react';
@@ -211,7 +211,10 @@ export const WorkOrderFinalClosePane = ({
     body = (
       <>
         {lastAttempt !== null && (
-          <p className="field-note work-order-close-last-attempt">{lastAttempt}</p>
+          <p className="work-order-close-last-attempt">
+            <Icon name="history" size={18} aria-hidden />
+            {lastAttempt}
+          </p>
         )}
         {notTarget !== null && <p className="field-note">{notTarget}</p>}
         <ReconcileTable preview={data} canWrite={canWrite} onAction={setAdjusting} />

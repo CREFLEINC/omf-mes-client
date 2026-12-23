@@ -91,7 +91,7 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     remainingNone: 'Hiện không còn việc nào.',
     remainingHints: {
       '/pop/material-lot-label': 'Phần P/O đã nhận hàng nhưng chưa in nhãn',
-      '/pop/goods-issue-qr': 'Nhãn LOT chia khi xuất kho đang chờ in',
+      '/pop/goods-issue-qr': 'Nhãn LOT tách và nhãn gộp đang chờ phát hành',
       '/pop/oqc-inspection': 'Yêu cầu OQC đang chờ hoặc đang kiểm',
       '/pop/shipment-complete': 'Phiếu chờ hoàn tất xuất hàng hôm nay',
     } as Readonly<Record<string, string>>,
