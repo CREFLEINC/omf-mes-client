@@ -48,6 +48,7 @@ const isBlockedCode = (code: string): code is Exclude<keyof typeof blocked, 'oth
   code !== 'other' && code in blocked;
 
 export const lotBlockedText = (code: unknown): string => {
+  if (code === 'LOT_DEFECTIVE') return t.lotJudgment.defective;
   const entry = typeof code === 'string' && isBlockedCode(code) ? blocked[code] : blocked.other;
   return `${entry.title}. ${entry.detail}`;
 };
@@ -57,6 +58,14 @@ const restated = <TData>(result: ApiCallResult<TData>): ApiCallResult<TData> => 
   const raw = result.error;
 
   if (result.response.status === CONFLICT) {
+    if (typeof raw.code === 'string' && isBlockedCode(raw.code)) {
+      return {
+        ...result,
+        error: {
+          errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: lotBlockedText(raw.code) }],
+        },
+      };
+    }
     const message = raw.code === 'DUPLICATE_KEY' ? t.save.duplicateRound : lotBlockedText(raw.code);
     return { ...result, error: { ...raw, message, detail: '' } };
   }
@@ -93,6 +102,7 @@ export const useSaveLotOqc = (
     invalidateKeys: [
       oqcInspectionKeys.rounds(inspectionRequestId ?? 0),
       oqcInspectionKeys.detail(inspectionRequestId ?? 0),
+      oqcInspectionKeys.nonconformances(inspectionRequestId ?? 0),
       oqcInspectionKeys.queues(),
       INSPECTION_HUB_COUNTS_KEY,
       ['pqc-panel', 'measurements'],

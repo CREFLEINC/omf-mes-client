@@ -3,7 +3,12 @@ import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
-import { packagesToBase, type EntryUnit, type PackageUnit } from '../../patterns/package-qty';
+import {
+  packagesToBase,
+  wholePackagesOf,
+  type EntryUnit,
+  type PackageUnit,
+} from '../../patterns/package-qty';
 
 export type PickingOrder = components['schemas']['PickingOrder'];
 export type PickingLine = components['schemas']['PickingLine'];
@@ -118,6 +123,52 @@ export const qtyProblemOf = (
 
   return value > remainingQtyOf(line, queued) ? 'overPlanned' : null;
 };
+
+export interface AutoFill {
+  qty: string;
+  entryUnit: EntryUnit;
+}
+
+/** 봉지 스캔 때 수량 칸에 넣을 값 — min(봉지 LOT 재고, 남은 요청)(#2594). 봉지로 딱 떨어지면 봉지 수로 연다. */
+export const autoFillOf = (
+  stock: number | null,
+  remaining: number,
+  unit: PackageUnit | null,
+): AutoFill | null => {
+  if (stock === null) return null;
+  const qty = Math.min(stock, remaining);
+  if (!(qty > 0)) return null;
+  if (unit !== null) {
+    const packages = wholePackagesOf(qty, unit);
+    if (packages > 0 && packagesToBase(packages, unit) === qty) {
+      return { qty: String(packages), entryUnit: 'package' };
+    }
+  }
+  return { qty: String(qty), entryUnit: 'base' };
+};
+
+export interface SessionBag {
+  lotNo: string;
+  itemId: number;
+  qtyText: string;
+}
+
+/**
+ * 이번에 찍어 저장한 봉지인가. 줄의 피킹 수량으로는 가르지 않는다 — 봉지 여럿이 든 큰 LOT 은 같은 라벨을 다시 찍어
+ * 나머지를 집는다. 「이미 찍은 봉지」 안내는 이 값과 «남은 재고 없음»을 함께 본다(#2594).
+ */
+export const isBagAlreadyPicked = (lotNo: string, bags: readonly SessionBag[]): boolean =>
+  bags.some((bag) => bag.lotNo === lotNo);
+
+/** 대체 LOT 분할로 줄이 갈려도 한 품목의 총 피킹 수량. */
+export const itemPickedTotalOf = (
+  lines: PickingLine[],
+  itemId: number,
+  queued: QueuedPick[] = [],
+): number =>
+  lines
+    .filter((line) => line.itemId === itemId)
+    .reduce((sum, line) => sum + pickedQtyOf(line, queued), 0);
 
 export const isScannedLotOf = (line: PickingLine, scanned: string): boolean =>
   line.lotNo !== undefined && line.lotNo === scanned;

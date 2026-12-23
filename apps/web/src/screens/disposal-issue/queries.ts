@@ -148,7 +148,7 @@ export const useGoodsIssues = (
   });
 };
 
-const fetchGoodsIssueDetail = async (
+export const fetchGoodsIssueDetail = async (
   client: Client,
   goodsIssueId: number,
 ): Promise<IssueDetailResult> => {

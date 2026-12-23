@@ -2686,7 +2686,7 @@
 .pop-work-bar {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   min-block-size: 67px;
   padding: 6px 12px;
   border-block-end: 1px solid var(--outline-variant);
@@ -2695,7 +2695,7 @@
 
 .pop-work-bar__back.pu-btn {
   flex: none;
-  padding: 0 16px 0 10px;
+  padding: 0 12px 0 8px;
 }
 
 .pop-work-bar__work {
@@ -2714,8 +2714,14 @@
 
 .pop-work-bar__item > strong {
   min-width: 0;
+  overflow: hidden;
   font: 700 20.8px / 1.25 var(--font-sans);
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pop-work-bar__item > strong:only-child {
+  flex: 1 1 0;
 }
 
 .pop-work-bar__sub {
@@ -2727,10 +2733,8 @@
   white-space: nowrap;
 }
 
-.pop-work-bar__sub > :last-child {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.pop-work-bar__sub > * {
+  flex: none;
 }
 
 .pop-work-bar__during {
@@ -2741,7 +2745,7 @@
 
 .pop-work-bar__during > .pu-btn {
   min-width: 0;
-  padding: 0 14px;
+  padding: 0 10px;
 }
 
 .pop-work-bar__during > .pu-btn[data-on='true'] {
@@ -2767,7 +2771,7 @@
   gap: 8px;
   min-block-size: 48px;
   min-inline-size: 84px;
-  padding: 0 16px;
+  padding: 0 12px;
   border: 0;
   border-radius: 8px;
   background: transparent;

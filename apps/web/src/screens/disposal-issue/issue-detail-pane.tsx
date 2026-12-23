@@ -38,7 +38,11 @@ export const IssueDetailPane = ({ issue, warehouseName }: IssueDetailPaneProps) 
   ];
 
   return (
-    <div className="bom-parent-box inbound-head" role="group" aria-label={t.issueSummary.label}>
+    <div
+      className="bom-parent-box inbound-head disposal-issue-facts"
+      role="group"
+      aria-label={t.issueSummary.label}
+    >
       <dl className="bom-parent-grid">
         {summary.map((item) => (
           <div key={item.key}>

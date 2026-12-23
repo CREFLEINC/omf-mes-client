@@ -122,7 +122,10 @@ export const buildGrLineColumns = ({
               }}
             />
             {row.select.kind === 'blocked' && (
-              <span id={reasonIdOf(row)} className="field-note">
+              <span
+                id={reasonIdOf(row)}
+                className={row.select.isRequested ? 'visually-hidden' : 'field-note'}
+              >
                 {row.select.reason}
               </span>
             )}

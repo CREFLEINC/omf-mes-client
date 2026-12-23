@@ -236,7 +236,7 @@ export const ResultFormPane = ({
         uomCode={uomCode}
         disabled={isLocked || isSaving || isInputLocked || isQuantityLocked}
         status={qtyStatus}
-        describedBy={isLocked ? lockNoteId : undefined}
+        describedBy={isLocked && !isConfirmed ? lockNoteId : undefined}
         fields={(
           [
             ['accepted', t.fields.accepted],
@@ -258,9 +258,9 @@ export const ResultFormPane = ({
           <p className="field-note">{t.round(round.inspectionRound)}</p>
         ) : null}
         {isReinspecting && <p className="field-note">{t.reinspectNote}</p>}
-        {isLocked && (
+        {isLocked && !isConfirmed && (
           <p className="field-note" id={lockNoteId}>
-            {isConfirmed ? t.confirmed : t.draftElsewhere}
+            {t.draftElsewhere}
           </p>
         )}
       </InspectionQtyLine>

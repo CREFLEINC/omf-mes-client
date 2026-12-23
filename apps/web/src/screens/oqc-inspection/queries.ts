@@ -53,6 +53,8 @@ export const oqcInspectionKeys = {
     [...ALL_KEY, 'acceptance', inspectionPlanVersionId] as const,
   serialRecords: (inspectionRequestId: number) =>
     [...ALL_KEY, 'serial-records', inspectionRequestId] as const,
+  nonconformances: (inspectionRequestId: number) =>
+    [...ALL_KEY, 'nonconformances', inspectionRequestId] as const,
   pickedLots: (shipmentRequestId: number, itemId: number) =>
     [...ALL_KEY, 'picked-lots', shipmentRequestId, itemId] as const,
 };

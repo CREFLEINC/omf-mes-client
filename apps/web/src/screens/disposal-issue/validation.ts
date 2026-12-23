@@ -41,11 +41,14 @@ export interface DisposalGateInput {
   draft: DisposalDraft;
   selection: DisposalReadyState;
   disposalPartner: DisposalPartnerCondition;
+  requestedLots?: { isPending: boolean; isError: boolean };
 }
 
 export const disposalBlockReason = (input: DisposalGateInput): string | null => {
   if (isRequiredCodeListPending(input.codeOptions)) return t.actionReasons.codeListPending;
   if (input.selection.kind === 'blocked') return input.selection.reason;
+  if (input.requestedLots?.isPending) return t.actionReasons.requestedLotsPending;
+  if (input.requestedLots?.isError) return t.actionReasons.requestedLotsFailed;
   if (REQUIRED_CODE_KEYS.some((key) => isBlank(input.draft.codes[key]))) {
     return t.actionReasons.needsCodes;
   }
@@ -69,11 +72,14 @@ export const disposalBlockReason = (input: DisposalGateInput): string | null => 
 
 export interface ResubmitGateInput {
   submission: Submission['kind'];
+  isRejected: boolean;
   reason: string;
 }
 
 export const resubmitBlockReason = (input: ResubmitGateInput): string | null => {
-  if (input.submission === 'submitted') return t.actionReasons.alreadySubmitted;
+  if (input.submission === 'submitted' && !input.isRejected) {
+    return t.actionReasons.alreadySubmitted;
+  }
   if (input.submission === 'unusable') return t.actionReasons.submissionUnknown;
   if (readReason(input.reason).kind === 'empty') return t.actionReasons.needsReason;
 
@@ -81,11 +87,17 @@ export const resubmitBlockReason = (input: ResubmitGateInput): string | null => 
 };
 
 export interface PostGateInput {
+  isCancelled: boolean;
+  isCancelRequested: boolean;
+  isPosted: boolean;
   submission: Submission['kind'];
   approval: PostApproval;
 }
 
 export const postBlockReason = (input: PostGateInput): string | null => {
+  if (input.isCancelled) return t.actionReasons.postCancelled;
+  if (input.isCancelRequested) return t.actionReasons.postCancelRequested;
+  if (input.isPosted) return t.actionReasons.alreadyPosted;
   if (input.submission === 'notSubmitted') return t.actionReasons.postNeedsSubmission;
   if (input.approval.kind === 'notApproved') return t.actionReasons.postNotApproved;
 

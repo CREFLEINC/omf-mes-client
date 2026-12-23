@@ -54,6 +54,7 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     qtyOverOnHand: (onHandQty: number): string =>
       `Không hủy được nhiều hơn số lượng hiện có ${String(onHandQty)}.`,
     codeTooLong: (max: number): string => `Hãy ghi trong ${String(max)} ký tự.`,
+    alreadyRequested: 'Có vật tư đã được yêu cầu hủy. Hãy tải lại để xem yêu cầu hiện có.',
     reasonRequired:
       'Hãy ghi lý do yêu cầu. Chỉ toàn khoảng trắng thì không yêu cầu phê duyệt được.',
   },
@@ -131,7 +132,21 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     issueNotFoundDescription:
       'Phiếu đã bị xóa hoặc số trên địa chỉ bị sai. Hãy chọn lại từ danh sách.',
   },
+  requested: {
+    listTitle: 'Danh sách yêu cầu hủy',
+    count: (count: number): string => `${String(count)} yêu cầu`,
+    items: 'Vật tư yêu cầu hủy',
+    lot: (lotNo: string): string => `LOT: ${lotNo}`,
+    openDetail: 'Xem chi tiết yêu cầu',
+    label: (goodsIssueNo: string): string => `Thông tin yêu cầu hủy ${goodsIssueNo}`,
+    approvalStatus: 'Trạng thái phê duyệt',
+    allTitle:
+      'Phiếu nhập kho này đã có yêu cầu hủy. Có thể xem trạng thái của từng yêu cầu ở bên dưới.',
+    partialTitle: 'Có vật tư đã được yêu cầu hủy. Chỉ có thể yêu cầu các vật tư còn lại.',
+    open: (goodsIssueNo: string): string => `Mở ${goodsIssueNo}`,
+  },
   reasons: {
+    lineAlreadyRequested: (goodsIssueNo: string): string => `Đã yêu cầu hủy (${goodsIssueNo})`,
     referencesFailed: 'Không tải được tên kho. Lý do sẽ hiện ở chỗ của tên.',
     lineReferencesFailed:
       'Không tải được tên mặt hàng, đơn vị, LOT vật tư và vị trí. Lý do sẽ hiện ở chỗ của tên.',
@@ -214,6 +229,8 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     partnerEmptyPlaceholder: 'Không có đối tác để chọn',
   },
   actionReasons: {
+    requestedLotsPending: 'Đang kiểm tra vật tư đã được yêu cầu hủy hay chưa.',
+    requestedLotsFailed: 'Không kiểm tra được vật tư đã được yêu cầu hủy hay chưa. Hãy thử lại.',
     codeListPending:
       'Chưa có giá trị mã đã đăng ký nên chưa yêu cầu phê duyệt được. Hãy hỏi người phụ trách.',
     needsCodes: 'Hãy chọn đủ các mã trong thông tin yêu cầu hủy.',
@@ -231,6 +248,9 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     submissionUnknown:
       'Không xác nhận được đã yêu cầu phê duyệt hay chưa nên không mở phần yêu cầu lại. Hãy xác nhận với người phụ trách.',
     openIssueLocked: 'Đang xử lý yêu cầu. Có thể mở sau khi hoàn tất.',
+    alreadyPosted: 'Phiếu này đã được xử lý xuất kho.',
+    postCancelled: 'Phiếu này đã bị hủy.',
+    postCancelRequested: 'Phiếu này đã được yêu cầu hủy.',
     postNeedsSubmission:
       'Đây là phiếu chưa yêu cầu phê duyệt. Yêu cầu phê duyệt ở trên thì việc phê duyệt bắt đầu, và phê duyệt xong mới xử lý được.',
     postNotApproved: 'Việc phê duyệt chưa xong. Phê duyệt xong thì xử lý được ở chỗ này.',
@@ -293,11 +313,16 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
   resubmit: {
     label: 'Yêu cầu phê duyệt lại',
     lead: 'Yêu cầu hủy này chưa được trình lên phê duyệt. Hãy ghi lý do rồi trình lên phê duyệt.',
+    rejectedLead: 'Yêu cầu hủy này đã bị từ chối. Hãy ghi lý do rồi yêu cầu phê duyệt lại.',
     submittedLead: 'Yêu cầu hủy này đã được trình lên phê duyệt rồi.',
+    approvedTitle: 'Phê duyệt hủy',
+    approved: 'Đã phê duyệt hủy xong.',
   },
   post: {
     label: 'Xử lý xuất khác',
     destinationLabel: 'Nơi đến',
+    doneTitle: 'Xuất khác',
+    done: 'Đã xử lý xong xuất khác.',
   },
   notes: {
     submitRecheck:
