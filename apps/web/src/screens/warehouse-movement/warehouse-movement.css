@@ -1,3 +1,10 @@
+.po-board-filter
+  .filter-bar.replenishment-filter-row
+  > .field-cell.movement-direction:has([role='combobox']) {
+  flex: 0 0 6rem;
+  width: 6rem;
+}
+
 .movement-list td {
   white-space: nowrap;
 }

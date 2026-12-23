@@ -92,7 +92,7 @@ export const MovementFilterBar = ({
         )}
       </FilterField>
       {view === 'DOCUMENT' && (
-        <FilterField label={tf.direction} className="filter-field-sm">
+        <FilterField label={tf.direction} className="filter-field-sm movement-direction">
           {(id) => (
             <Select
               id={id}

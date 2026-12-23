@@ -55,6 +55,7 @@ export const warehouseMovement: Translated<typeof ko.warehouseMovement> = {
   documentStatusFilter: 'Trạng thái',
   documents: {
     label: 'Xuất nhập theo chứng từ',
+    pickTitle: 'Chọn chứng từ để xem tồn kho sản xuất và từng chứng từ.',
     pick: (no: string, name: string): string => `Xem chi tiết xuất nhập của ${no} ${name}`,
     fileName: (from: string, to: string): string => `doi-chieu-kho_chung-tu_${from}_${to}.csv`,
     columns: {

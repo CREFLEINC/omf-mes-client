@@ -230,7 +230,10 @@ export const WarehouseMovementScreen = () => {
           label: t.detail.label,
           content:
             state.id === null ? (
-              <EmptyState size="sm" title={t.detail.pickTitle} />
+              <EmptyState
+                size="sm"
+                title={isDocument ? t.documents.pickTitle : t.detail.pickTitle}
+              />
             ) : (
               <MovementDetail
                 key={state.id}

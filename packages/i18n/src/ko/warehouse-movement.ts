@@ -52,6 +52,7 @@ export const warehouseMovement = {
   documentStatusFilter: '상태',
   documents: {
     label: '전표별 수불',
+    pickTitle: '전표를 선택하면 생산 창고 재고와 전표별 내역이 표시됩니다.',
     pick: (no: string, name: string): string => `${no} ${name} 수불 상세 보기`,
     fileName: (from: string, to: string): string => `창고간수불_전표별_${from}_${to}.csv`,
     columns: {
