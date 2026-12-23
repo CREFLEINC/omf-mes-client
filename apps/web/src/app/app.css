@@ -910,6 +910,7 @@ tr[class*='_emptyCell'] > td > div:not(.dash-empty):has(> p:first-child)::before
   border: 1px solid var(--outline);
   border-radius: var(--radius-sm);
   box-shadow: var(--elevation-2);
+  white-space: pre-line;
   pointer-events: none;
 }
 
@@ -4804,15 +4805,35 @@ dialog.routing-history-dialog {
   white-space: nowrap;
 }
 
-.field-note.work-order-close-last-attempt {
-  max-width: none;
+.work-order-close-last-attempt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--on-surface);
+  font: var(--type-body-lg);
 }
 
-.work-order-close-auto-settle.is-error {
+.work-order-close-auto-settle-mark {
+  display: inline-block;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border: 1.5px solid currentcolor;
+  border-radius: 50%;
+}
+
+.work-order-close-auto-settle.is-blocked {
   color: var(--semantic-error-text);
+  font-weight: 600;
 }
 
-.work-order-close-auto-settle.is-muted {
+.is-blocked > .work-order-close-auto-settle-mark {
+  background: currentcolor;
+}
+
+.work-order-close-auto-settle.is-off {
   color: var(--on-surface-variant);
 }
 

@@ -158,12 +158,16 @@ export const materialPicking = {
     splitHead: (count: number): string =>
       `분할 LOT ${String(count)}개, POP 에서 라벨을 출력해 주세요`,
     splitLegend: '원래 LOT → 분할 LOT',
+    bundleLabels: (count: number): string =>
+      `POP에서 묶음 라벨 ${String(count)}장을 출력해 대차에 부착해 주세요`,
   },
   queued: {
     title: '출고를 전송 대기에 저장했습니다',
     description: '연결되면 자동 전송됩니다. 전송 후 등록되지 않을 수도 있습니다.',
     split:
       '부분 출고한 라인은 전송 후 분할 LOT 이 생성됩니다. 전송되면 POP 에서 분할 LOT 라벨을 출력해 주세요.',
+    bundleLabels: (count: number): string =>
+      `전송되면 POP에서 묶음 라벨 ${String(count)}장을 출력해 대차에 부착해 주세요.`,
   },
   rejected: {
     title: '출고를 전송하지 못했습니다',

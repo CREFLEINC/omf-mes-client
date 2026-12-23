@@ -58,7 +58,7 @@ export const autoSettleFilterOptions = (): { value: string; label: string }[] =>
   })),
 ];
 
-export type AutoSettleTone = 'error' | 'plain' | 'muted';
+export type AutoSettleTone = 'blocked' | 'waiting' | 'off';
 
 export interface AutoSettleCell {
   text: string;
@@ -94,28 +94,35 @@ const reasonDetail = (reason: WorkOrderAutoFinalizeReason): string => {
   return reasonSummary(reason);
 };
 
+const blockedText = (reasons: readonly WorkOrderAutoFinalizeReason[]): string => {
+  const [first, ...rest] = reasons;
+  if (first === undefined) return t.filterStates.BLOCKED;
+  const text = reasonSummary(first);
+  return rest.length === 0 ? text : t.andMore(text, rest.length);
+};
+
 const shortDate = (date: string): string => date.slice(5);
 
 export const autoSettleCellOf = (auto: WorkOrderAutoFinalize): AutoSettleCell => {
   switch (auto.stateCode) {
     case 'BLOCKED':
       return {
-        text: auto.reasons.map(reasonSummary).join(', '),
-        hint: auto.reasons.map(reasonDetail).join(' / '),
-        tone: 'error',
+        text: blockedText(auto.reasons),
+        hint: auto.reasons.map(reasonDetail).join('\n'),
+        tone: 'blocked',
       };
     case 'ERROR':
-      return { text: t.error, hint: auto.lastAttempt?.errorMessage ?? null, tone: 'error' };
+      return { text: t.error, hint: auto.lastAttempt?.errorMessage ?? null, tone: 'blocked' };
     case 'SCHEDULED':
       return {
         text: auto.dueOn === undefined ? t.filterStates.SCHEDULED : t.dueOn(shortDate(auto.dueOn)),
         hint: null,
-        tone: 'plain',
+        tone: 'waiting',
       };
     case 'NEXT_RUN':
-      return { text: t.nextRun, hint: null, tone: 'plain' };
+      return { text: t.nextRun, hint: null, tone: 'waiting' };
     case 'OFF':
-      return { text: t.off, hint: null, tone: 'muted' };
+      return { text: t.off, hint: null, tone: 'off' };
   }
 };
 

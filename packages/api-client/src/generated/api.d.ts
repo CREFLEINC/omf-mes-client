@@ -29247,6 +29247,90 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/logistics/goods-issue-bundles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 묶음 라벨 목록
+     * @description 묶음으로 보낸 출고(GoodsIssue.bundled)에 붙일 라벨 — 출고 한 건의 품목마다 한 줄이다. 전기(POSTED)된 출고만 나오고 취소 중이거나 취소한 출고는 나오지 않는다. 라벨 발행은 POST /app/document-issues(documentTypeCode GOODS_ISSUE_QR · targetTypeCode GOODS_ISSUE_LINE · targetId = labelLineId)를 쓴다. QR 내용은 OMF-GIB|labelLineId|goodsIssueNo|labelLineNo 이고 라벨 그림은 화면이 그린다(서버 렌디션 없음). 미발행 = 발행 기록이 없거나 마지막 인쇄 결과가 FAILED(인쇄 대기 PENDING 은 찍은 것으로 본다). labelState=UNPRINTED(기본)는 기간 제한 없이 출고 시각 오래된 순, PRINTED 는 출고일(issuedFrom·issuedTo, UTC 하루 경계, 기본 오늘까지 최근 7일) 안에서 최근 순. 단말(POP)은 질의 plantId 가 단말 공장이어야 한다. 근거: 사용자 결정 2026-12-23(묶음 라벨)
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description 공장 */
+          plantId: number;
+          /** @description 출고 창고. unprintedCount 도 같은 조건으로 센다. 창고가 지정된 POP 단말이 부르면 이 질의가 없어도 단말 창고로 거르고, 질의가 단말 창고와 다르면 빈 목록이다 */
+          warehouseId?: number;
+          /** @description UNPRINTED = 라벨 안 찍음(기간 무관) · PRINTED = 찍음 */
+          labelState?: 'UNPRINTED' | 'PRINTED';
+          /** @description PRINTED 일 때 출고일 시작(기본 오늘−6일) */
+          issuedFrom?: string;
+          /** @description PRINTED 일 때 출고일 끝(기본 오늘) */
+          issuedTo?: string;
+          page?: number;
+          size?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 목록 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: components['schemas']['GoodsIssueBundle'][];
+              page: components['schemas']['PageMeta'];
+              /** @description 같은 공장·창고 조건의 라벨 안 찍은 묶음 수(기간 무관) */
+              unprintedCount: number;
+            };
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다. 단말은 공장 범위 밖이거나 작업자가 없다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — P-01-02 가 필요하다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/logistics/putaway-pending-lots': {
     parameters: {
       query?: never;
@@ -65682,6 +65766,65 @@ export interface components {
         warehouseCode: string;
         warehouseName: string;
       };
+    };
+    /** @description 묶음으로 보낸 출고 한 건의 품목 하나(라벨 한 장). 한 품목이 두 단위로 나갔으면 단위마다 한 줄이다. 근거: 사용자 결정 2026-12-23(묶음 라벨) */
+    GoodsIssueBundle: {
+      /** Format: int64 */
+      goodsIssueId: number;
+      goodsIssueNo: string;
+      /** Format: date-time */
+      issuedAt: string;
+      item: {
+        /** Format: int64 */
+        itemId: number;
+        itemCode: string;
+        itemName: string;
+      };
+      /** @description 묶음 합계 — lots 수량의 합 */
+      qty: number;
+      /** Format: int64 */
+      uomId: number;
+      uomCode: string;
+      /** @description 묶음에 든 LOT — 출고 줄 순서 */
+      lots: {
+        /** Format: int64 */
+        lotId: number;
+        lotNo: string;
+        qty: number;
+      }[];
+      /**
+       * Format: int64
+       * @description 라벨 발행 대상이자 QR 에 넣는 출고 줄 — 그 출고에서 이 품목의 첫 줄
+       */
+      labelLineId: number;
+      /** @description labelLineId 의 출고 줄 번호 */
+      labelLineNo: number;
+      /** @description 출고 창고 */
+      sourceWarehouse: {
+        /** Format: int64 */
+        warehouseId: number;
+        warehouseCode: string;
+        warehouseName: string;
+      };
+      /** @description 출고 도착(위치 도착일 때만) */
+      destination: {
+        warehouseCode: string;
+        locationCode: string;
+        /**
+         * @description 도착 위치가 서버가 만든 자리면 그 역할 — 적치 대기(PUTAWAY_STAGING) · 창고 전체(WAREHOUSE_WHOLE). 사람이 만든 위치는 null. 화면은 위치 코드 대신 역할 이름을 보인다(omf-all-around#485)
+         * @enum {string|null}
+         */
+        systemRoleCode: 'PUTAWAY_STAGING' | 'WAREHOUSE_WHOLE' | null;
+      } | null;
+      /** @description 묶음 라벨(GOODS_ISSUE_QR) 발행 요약 — 없으면 한 번도 안 찍음 */
+      labelIssue: {
+        issueCount: number;
+        lastIssueSeq: number;
+        /** @description PENDING·SUCCEEDED·FAILED */
+        lastPrintOutcomeCode: string | null;
+        /** Format: date-time */
+        lastIssuedAt: string;
+      } | null;
     };
     /** @description 적치 대기 자재 관리 LOT — 입하에서 온 LOT 이고 입하 LOT 이 마감됐고(또는 입하 LOT 없는 이전 흐름), 상태가 정상·불량이고, 입고 가능 수량이 0 보다 크고, 취소되지 않은 입고·PENDING 적치 지시가 없다. 근거: 피처 009 적치 지시 없는 구매 입고 적치 · omf-all-around#294 */
     PutawayPendingLot: {
