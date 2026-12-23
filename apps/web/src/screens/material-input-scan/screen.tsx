@@ -52,6 +52,7 @@ import {
   materialInputScanKeys,
   useInProcessLeft,
   useInputCheck,
+  useInboundGroups,
   useIssuedLots,
   useItemRequirements,
   usePendingIssues,
@@ -158,8 +159,6 @@ const describeOutcome = (
         tone: 'error',
         text: t.inputScanOff.materialRejected(josa(outcome.lotNo, '은/는')),
       };
-    case 'not-issued':
-      return { tone: 'error', text: t.scan.outcomes.notIssued };
     case 'rejected':
       return {
         tone: 'error',
@@ -233,6 +232,7 @@ export const MaterialInputScanScreen = () => {
   const issuedLots = useIssuedLots(workOrderId, isIssuedLotsShown);
   const pendingIssues = usePendingIssues(workOrderId, isIssuedLotsShown);
   const requirements = useItemRequirements(workOrderId, isIssuedLotsShown);
+  const inboundGroups = useInboundGroups(workOrderId, isIssuedLotsShown);
   const isWipOnly = scanMode === 'wipOnly';
   const [isWipPickOpen, setWipPickOpen] = useState(false);
   const { workSessionId, isNotStarted } = useOpenWorkSession(workOrderId);
@@ -271,7 +271,6 @@ export const MaterialInputScanScreen = () => {
         draft,
         code,
         materialScanOff: isWipOnly,
-        isIssuedLot,
         checkInput,
         inProcessLeftOf,
         ...(inputPath === undefined ? {} : { inputPath }),
@@ -331,7 +330,7 @@ export const MaterialInputScanScreen = () => {
     const { lotId, uomId } = material;
     const line = receipt.lines.find((candidate) => candidate.lotId === lotId);
     const stock = material.wip ?? material.inProcess ?? null;
-    const left = stock === null ? remainingQtyOf(lotId, uomId) : wipLeftOf(lotId, stock);
+    const left = stock === null ? remainingQtyOf(material) : wipLeftOf(lotId, stock);
     const reason: ManualReason | null =
       stock !== null
         ? left === null
@@ -654,6 +653,11 @@ export const MaterialInputScanScreen = () => {
       ? null
       : describeOutcome(outcome, statusLabels.describe, itemOfLotNo);
 
+  const earlierStock =
+    outcome?.kind === 'material' && armedLotIds.includes(outcome.material.lotId)
+      ? (outcome.earlierStock ?? null)
+      : null;
+
   const blockReason = confirmBlockReason({
     gate,
     processFailureReason: workOrderProcess.failureReason,
@@ -687,14 +691,6 @@ export const MaterialInputScanScreen = () => {
     return row !== undefined && row.lotTypeCode === 'MATERIAL' && row.uomId === uomId
       ? row.remainingQty
       : null;
-  };
-  const isIssuedLot = async (lotId: number): Promise<boolean | null> => {
-    if (issuedLots.data?.some((row) => row.lotId === lotId) === true) return true;
-    if (!issuedLots.isEnabled) return null;
-    const fresh = await issuedLots.refetch();
-    if (fresh.isError || fresh.data === undefined || fresh.data.length === 0) return null;
-
-    return fresh.data.some((row) => row.lotId === lotId);
   };
   const sameMoment = (a: string, b: string): boolean => Date.parse(a) === Date.parse(b);
   const recordedQtyOf = (lotId: number): { qty: number; uomId: number } | null => {
@@ -792,11 +788,11 @@ export const MaterialInputScanScreen = () => {
     return Number((wip.remainingQty - sent).toFixed(6));
   }
 
-  function remainingQtyOf(lotId: number, uomId: number): number | null {
+  function remainingQtyOf({ lotId, uomId, givenQty: checkedQty }: ScannedMaterial): number | null {
     const line = receipt.lines.find((candidate) => candidate.lotId === lotId);
     const givenQty =
       line === undefined
-        ? issuedQtyOf(lotId, uomId)
+        ? (checkedQty ?? issuedQtyOf(lotId, uomId))
         : line.uomId === uomId
           ? line.receivedQty
           : null;
@@ -1319,6 +1315,19 @@ export const MaterialInputScanScreen = () => {
                   {t.scanned.shotCountExceeded(draft.mold.moldName || draft.mold.moldCode)}
                 </PuNote>
               )}
+              {earlierStock !== null && (
+                <PuNote tone="warn" live>
+                  {earlierStock.expiryDate === undefined
+                    ? t.scan.outcomes.earlierReceived(
+                        earlierStock.receivedDate,
+                        qtyDisplay(earlierStock.remainingQty, earlierStock.uomCode),
+                      )
+                    : t.scan.outcomes.earlierExpiry(
+                        earlierStock.expiryDate,
+                        qtyDisplay(earlierStock.remainingQty, earlierStock.uomCode),
+                      )}
+                </PuNote>
+              )}
               {wipBasis !== null && <PuNote>{wipBasis}</PuNote>}
               {isEditingPending && editingReason !== null ? (
                 <PuNote tone="warn">{manualReasonText(editingReason)}</PuNote>
@@ -1366,6 +1375,7 @@ export const MaterialInputScanScreen = () => {
                 <IssuedLotsBlock
                   rows={issuedLots.data?.filter((lot) => isWaitingLot(lot.lotId))}
                   hasIssued={(issuedLots.data ?? []).length > 0}
+                  inboundGroups={inboundGroups.data ?? null}
                   pendingIssues={pendingIssues.data ?? []}
                   receiptRows={rows.filter(
                     (row) =>
@@ -1375,6 +1385,14 @@ export const MaterialInputScanScreen = () => {
                   )}
                   isError={issuedLots.isError}
                   inputQtyOf={(lotId) => recordedQtyOf(lotId)?.qty ?? 0}
+                  itemLabelOf={(itemId) => {
+                    const need = needRows.find((row) => row.itemId === itemId);
+
+                    return {
+                      code: need?.itemCode ?? labels.describeItem(itemId),
+                      name: need?.itemName ?? '',
+                    };
+                  }}
                   describeItem={labels.describeItem}
                   describeUom={labels.describeUom}
                 />

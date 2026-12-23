@@ -1400,6 +1400,9 @@ export interface MaterialInputCheck {
   code?: string;
   field?: string;
   message?: string;
+  remainingQty?: number;
+  uomCode?: string;
+  earlierStock?: components['schemas']['EarlierStock'];
 }
 
 type InputCheckErrors = {

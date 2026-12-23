@@ -581,7 +581,6 @@ describe('P-02-03 「반제품 목록에서 고르기」 — 재공창고 반제
 
     const field = await screen.findByLabelText(t.scanned.qtyLabel(SEMI_LOT));
     expect(field).toHaveProperty('value', '25');
-    expect(screen.queryByText(t.scan.outcomes.notIssued)).toBeNull();
 
     await user.click(screen.getByRole('button', { name: SUBMIT }));
 

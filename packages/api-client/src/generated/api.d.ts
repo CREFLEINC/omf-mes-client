@@ -41337,6 +41337,8 @@ export interface paths {
               pendingIssues: components['schemas']['PendingIssueRow'][];
               /** @description 품목별 W/O 소요(사용자 결정 2026-12-22 · POP 투입 「투입할 자재」) — BOM 구성 소요량 × W/O 지시 수량 ÷ BOM 기준수량을 재고 단위(품목 기본 단위)로 바꿔 품목으로 합친다. 재생재를 가진 W/O 는 신재 소요를 그 W/O 가 가진 신재:재생재 비율로 나눈다. BOM 순. 긴급·재작업 W/O 와 계획(BOM)이 없는 W/O 는 []. 실적·투입·출고와 상관없이 지시 수량만 따른다 */
               requirements: components['schemas']['WorkOrderItemRequirement'][];
+              /** @description 입하 묶음별 남은 자재(사용자 결정 2026-12-23) — POP 투입 화면이 봉지 번호 대신 보인다. 이 W/O 가 가진 안 쓴 LOT 과 같은 공장 생산 창고의 정상·가용 재고를 입하 LOT 으로 묶는다(분할 LOT 은 원래 입하 LOT · 직접 등록한 재고는 등록일). 품목은 W/O 소요 순이고, 품목 안에서는 먼저 쓸 순서다(입하일 순 · 유효기한 관리 품목은 유효기한이 먼저). 없으면 [] */
+              inboundGroups: components['schemas']['InboundGroupRow'][];
             };
           };
         };
@@ -74773,6 +74775,46 @@ export interface components {
        */
       uomId: number;
       /** @example KG */
+      uomCode: string;
+    };
+    /** @description 입하 묶음 한 줄 */
+    InboundGroupRow: {
+      /** Format: int64 */
+      itemId: number;
+      /**
+       * Format: date
+       * @description 입하 LOT 의 입하일. 직접 등록한 재고는 처음 등록한 LOT 의 등록일(공장 현지 날짜)
+       */
+      receivedDate: string;
+      /** @description 입하 LOT 번호. 직접 등록한 재고는 키가 없다 */
+      inboundLotNo?: string;
+      /** @description 이 묶음에 남은 양(LOT 재고 단위) */
+      remainingQty: number;
+      uomCode: string;
+      /**
+       * Format: date
+       * @description 유효기한 관리 품목만
+       */
+      expiryDate?: string;
+      /** @description 이 묶음의 봉지(LOT) 수 */
+      lotCount: number;
+    };
+    /** @description 먼저 쓸 입하 묶음 중 가장 이른 것 */
+    EarlierStock: {
+      /**
+       * Format: date
+       * @description 입하 LOT 의 입하일. 직접 등록한 재고는 처음 등록한 LOT 의 등록일(공장 현지 날짜)
+       */
+      receivedDate: string;
+      /** @description 입하 LOT 번호. 직접 등록한 재고는 키가 없다 */
+      inboundLotNo?: string;
+      /**
+       * Format: date
+       * @description 유효기한 관리 품목만 — 이때는 유효기한이 이른 묶음이라 입하일은 더 늦을 수 있다
+       */
+      expiryDate?: string;
+      /** @description 이 묶음에 남은 양(LOT 재고 단위) */
+      remainingQty: number;
       uomCode: string;
     };
     PendingIssueRow: {
