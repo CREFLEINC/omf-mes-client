@@ -2627,7 +2627,7 @@ const resultPane = (): HTMLElement => screen.getByRole('region', { name: t.resul
 const notSubmittedDetailRoute = (etag = '"token-9502"'): StubRoute => ({
   match: (request) => isGet(request, MISSING_ISSUE_DETAIL_PATH),
   respond: () =>
-    jsonResponse(issueDetailBody(postableIssueLines, goodsIssueResponseFixtures[1]), {
+    jsonResponse(issueDetailBody(goodsIssueLineResponseFixtures, goodsIssueResponseFixtures[1]), {
       headers: { ETag: etag },
     }),
 });
@@ -4205,6 +4205,18 @@ const postableDetailRoute = (etag = ISSUE_DETAIL_ETAG): StubRoute => ({
   respond: () => jsonResponse(issueDetailBody(postableIssueLines), { headers: { ETag: etag } }),
 });
 
+const postedDetailRoute = (issue: Record<string, string>): StubRoute => ({
+  match: (request) => isGet(request, ISSUE_DETAIL_PATH),
+  respond: () =>
+    jsonResponse(
+      issueDetailBody(goodsIssueLineResponseFixtures, {
+        ...goodsIssueResponseFixtures[0],
+        ...issue,
+      }),
+      { headers: { ETag: ISSUE_DETAIL_ETAG } },
+    ),
+});
+
 const sameUomDetailRoute = (): StubRoute => ({
   match: (request) => isGet(request, ISSUE_DETAIL_PATH),
   respond: () =>
@@ -4293,6 +4305,29 @@ describe('DisposalIssueScreen — 기타출고 처리가 열리는 조건', () =
     expect(postButton()).toHaveAccessibleDescription(t.actionReasons.postNotApproved);
   });
 
+  it.each(['PENDING', 'REJECTED'])('결재 상태가 %s 이면 처리 버튼이 잠긴다', async (statusCode) => {
+    approvedStatusCodes.push('APPROVED');
+    const { request } = approvalRequestDetailFixture;
+
+    await setupReadyToPost(
+      allRoutes([
+        postableDetailRoute(),
+        {
+          match: (target) => isGet(target, APPROVAL_DETAIL_PATH),
+          respond: () =>
+            jsonResponse({ ...approvalRequestDetailFixture, request: { ...request, statusCode } }),
+        },
+      ]),
+    );
+    await screen.findByText(request.approvalRequestNo);
+
+    expect(postButton()).toBeDisabled();
+    expect(postButton()).toHaveAccessibleDescription(t.actionReasons.postNotApproved);
+    expect(screen.queryAllByText(t.resubmit.rejectedLead)).toHaveLength(
+      statusCode === 'REJECTED' ? 1 : 0,
+    );
+  });
+
   it('자리표시를 채우고 승인됐으면 열린다', async () => {
     fillApprovedStatusCodes();
 
@@ -4335,11 +4370,51 @@ describe('DisposalIssueScreen — 처리도 확인 창을 지나야 나간다', 
     expect(within(screen.getByRole('dialog')).queryAllByRole('combobox')).toHaveLength(0);
   });
 
-  it('이미 처리한 전표를 열면 버튼 대신 완료 문구가 보인다', async () => {
-    await setupReadyToPost(allRoutes([postRoute()]));
+  it('이미 처리한 기타출고 전표를 열면 버튼 대신 완료 문구가 보인다', async () => {
+    await setupReadyToPost(allRoutes([postedDetailRoute({ issueTypeCode: 'OTHER' })]));
 
-    expect(screen.getByText(t.actionReasons.alreadyPosted)).toBeVisible();
+    expect(screen.getByText(t.post.done)).toBeVisible();
     expect(screen.queryByRole('button', { name: t.actions.postIssue })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['다른 출고 유형', { issueTypeCode: 'PRODUCTION' }, t.actionReasons.alreadyPosted],
+    [
+      '취소된 전표',
+      { issueTypeCode: 'OTHER', statusCode: 'CANCELLED' },
+      t.actionReasons.postCancelled,
+    ],
+  ])('%s는 처리됐어도 기타출고 완료라 하지 않고 버튼만 잠근다', async (_name, issue, reason) => {
+    await setupReadyToPost(allRoutes([postedDetailRoute(issue)]));
+
+    expect(screen.queryByText(t.post.done)).not.toBeInTheDocument();
+    expect(postButton()).toBeDisabled();
+    expect(postButton()).toHaveAccessibleDescription(reason);
+  });
+
+  it.each([
+    ['GOODS_ISSUE_DISPOSAL', 1],
+    ['GOODS_ISSUE_CANCEL', 0],
+  ])('승인된 결재가 %s 이면 폐기 승인 완료 표시는 %i개다', async (approvalTypeCode, count) => {
+    const { request } = approvalRequestDetailFixture;
+
+    await setupReadyToPost(
+      allRoutes([
+        postableDetailRoute(),
+        {
+          match: (target) => isGet(target, APPROVAL_DETAIL_PATH),
+          respond: () =>
+            jsonResponse({
+              ...approvalRequestDetailFixture,
+              request: { ...request, approvalTypeCode, statusCode: 'APPROVED' },
+            }),
+        },
+      ]),
+    );
+    await screen.findByText(request.approvalRequestNo);
+
+    expect(screen.queryAllByText(t.resubmit.approved)).toHaveLength(count);
+    expect(postButton()).toHaveProperty('disabled', count === 0);
   });
 
   it('전기 전 전표에는 그 문장이 없다', async () => {
@@ -4418,8 +4493,8 @@ describe('DisposalIssueScreen — 처리 성공 뒤', () => {
     const pane = await screen.findByRole('region', { name: t.result.postLabel });
 
     expect(within(pane).getByText(t.result.postedTitle('GI-2026-950001'))).toBeVisible();
-    expect(screen.getByText(t.actionReasons.alreadyPosted)).toBeVisible();
-    expect(screen.queryByRole('button', { name: t.actions.postIssue })).not.toBeInTheDocument();
+    expect(postButton()).toBeDisabled();
+    expect(postButton()).toHaveAccessibleDescription(t.actionReasons.alreadyPosted);
     expect(within(pane).getByText('SAMPLE_GI_STATUS_Z')).toBeVisible();
     expect(within(pane).getByText(t.values.erpQueued)).toBeVisible();
     expect(pane.textContent ?? '').not.toContain('전송');

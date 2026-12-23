@@ -14,6 +14,7 @@ const renderPane = (overrides: Partial<PostPaneProps> = {}) => {
 
   render(
     <PostPane
+      isDone={false}
       blockReason={null}
       destination={t.values.selfDisposal}
       isLocked={false}
@@ -166,6 +167,17 @@ describe('describeIssueDestination — 세 갈래', () => {
       expect(text).not.toContain('9561');
       expect(text).not.toContain('9563');
     }
+  });
+});
+
+describe('PostPane — 처리 완료', () => {
+  it('버튼 대신 완료 문구와 도착지를 보인다', () => {
+    renderPane({ isDone: true, blockReason: t.actionReasons.alreadyPosted });
+
+    expect(screen.getByRole('heading', { name: t.post.doneTitle })).toBeVisible();
+    expect(screen.getByText(t.post.done)).toBeVisible();
+    expect(screen.getByText(t.values.selfDisposal)).toBeVisible();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });
 

@@ -20,13 +20,20 @@ export const describeIssueDestination = (
 };
 
 export interface PostPaneProps {
+  isDone: boolean;
   blockReason: string | null;
   destination: string;
   isLocked: boolean;
   onOpenConfirm: () => void;
 }
 
-export const PostPane = ({ blockReason, destination, isLocked, onOpenConfirm }: PostPaneProps) => {
+export const PostPane = ({
+  isDone,
+  blockReason,
+  destination,
+  isLocked,
+  onOpenConfirm,
+}: PostPaneProps) => {
   const paneId = useId();
   const blockReasonId = `${paneId}-block`;
   const lockedReasonId = `${paneId}-locked`;
@@ -34,12 +41,12 @@ export const PostPane = ({ blockReason, destination, isLocked, onOpenConfirm }: 
   const reasonId = isLocked ? lockedReasonId : blockReasonId;
   const reasonText = isLocked ? t.actionReasons.postLocked : blockReason;
 
-  if (blockReason === t.actionReasons.alreadyPosted) {
+  if (isDone) {
     return (
       <section className="pane disposal-issue-done" aria-label={t.post.label}>
         <div className="disposal-issue-done-head">
           <h3 className="pane-title">{t.post.doneTitle}</h3>
-          <DoneMessage text={blockReason} />
+          <DoneMessage text={t.post.done} />
         </div>
         <dl className="disposal-issue-done-destination">
           <dt>{t.post.destinationLabel}</dt>

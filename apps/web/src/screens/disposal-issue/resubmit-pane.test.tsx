@@ -12,6 +12,7 @@ const renderPane = (overrides: Partial<ResubmitPaneProps> = {}) =>
     <ResubmitPane
       submission="notSubmitted"
       isApproved={false}
+      isRejected={false}
       reason=""
       blockReason={null}
       isLocked={false}
@@ -105,6 +106,14 @@ describe('ResubmitPane — 올릴 수 없는 전표', () => {
     expect(screen.getByText(t.resubmit.submittedLead)).toBeInTheDocument();
     expect(screen.queryByLabelText(t.formFields.submitReason)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: t.actions.resubmit })).toBeDisabled();
+  });
+
+  it('반려된 전표는 사유 칸을 다시 내고 반려됐다고 말한다', () => {
+    renderPane({ submission: 'submitted', isRejected: true, reason: '사유' });
+
+    expect(screen.getByText(t.resubmit.rejectedLead)).toBeVisible();
+    expect(screen.getByLabelText(t.formFields.submitReason)).toBeEnabled();
+    expect(screen.getByRole('button', { name: t.actions.resubmit })).toBeEnabled();
   });
 
   it('승인이 끝나면 버튼과 안내 문구 대신 완료 문구를 보인다', () => {

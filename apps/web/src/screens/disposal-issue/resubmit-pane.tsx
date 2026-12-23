@@ -10,6 +10,7 @@ const t = messages.disposalIssue;
 export interface ResubmitPaneProps {
   submission: Submission['kind'];
   isApproved: boolean;
+  isRejected: boolean;
   reason: string;
   reasonError?: string;
   blockReason: string | null;
@@ -21,6 +22,7 @@ export interface ResubmitPaneProps {
 export const ResubmitPane = ({
   submission,
   isApproved,
+  isRejected,
   reason,
   reasonError,
   blockReason,
@@ -30,7 +32,8 @@ export const ResubmitPane = ({
 }: ResubmitPaneProps) => {
   const reasonId = useId();
   const blockReasonId = `${reasonId}-block`;
-  const canSubmit = submission === 'notSubmitted';
+  const canSubmit = submission === 'notSubmitted' || isRejected;
+  const openLead = isRejected ? t.resubmit.rejectedLead : t.resubmit.lead;
 
   if (isApproved) {
     return (
@@ -45,7 +48,7 @@ export const ResubmitPane = ({
 
   return (
     <section className="pane" aria-label={t.resubmit.label}>
-      <p>{canSubmit ? t.resubmit.lead : t.resubmit.submittedLead}</p>
+      <p>{canSubmit ? openLead : t.resubmit.submittedLead}</p>
 
       {canSubmit && (
         <div className="field-cell">

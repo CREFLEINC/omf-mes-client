@@ -69,11 +69,14 @@ export const disposalBlockReason = (input: DisposalGateInput): string | null => 
 
 export interface ResubmitGateInput {
   submission: Submission['kind'];
+  isRejected: boolean;
   reason: string;
 }
 
 export const resubmitBlockReason = (input: ResubmitGateInput): string | null => {
-  if (input.submission === 'submitted') return t.actionReasons.alreadySubmitted;
+  if (input.submission === 'submitted' && !input.isRejected) {
+    return t.actionReasons.alreadySubmitted;
+  }
   if (input.submission === 'unusable') return t.actionReasons.submissionUnknown;
   if (readReason(input.reason).kind === 'empty') return t.actionReasons.needsReason;
 
@@ -81,14 +84,16 @@ export const resubmitBlockReason = (input: ResubmitGateInput): string | null => 
 };
 
 export interface PostGateInput {
+  isCancelled: boolean;
   isPosted: boolean;
   submission: Submission['kind'];
   approval: PostApproval;
 }
 
 export const postBlockReason = (input: PostGateInput): string | null => {
-  if (input.isPosted) return t.actionReasons.alreadyPosted;
+  if (input.isCancelled) return t.actionReasons.postCancelled;
   if (input.submission === 'notSubmitted') return t.actionReasons.postNeedsSubmission;
+  if (input.isPosted) return t.actionReasons.alreadyPosted;
   if (input.approval.kind === 'notApproved') return t.actionReasons.postNotApproved;
 
   return null;

@@ -16544,6 +16544,10 @@ dialog.disposal-batch-dialog {
   grid-template-columns: 7rem minmax(0, 1fr);
 }
 
+:is(.disposal-approval-facts, .disposal-issue-facts) dt {
+  white-space: normal;
+}
+
 .disposal-approval-facts p {
   margin: 0;
 }

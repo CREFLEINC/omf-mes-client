@@ -171,6 +171,9 @@ const EMPTY_ISSUE_LINES: IssueLineView[] = [];
 const NO_ITEM_IDS: number[] = [];
 const NO_FIELD_ERRORS: Record<string, string> = {};
 
+const DISPOSAL_ISSUE_TYPE_CODE = 'OTHER';
+const DISPOSAL_APPROVAL_TYPE_CODE = 'GOODS_ISSUE_DISPOSAL';
+
 type SubmitChain =
   | { kind: 'none' }
   | { kind: 'created'; issue: IssueDetailResult; reason: string; tokenSettled: boolean }
@@ -902,8 +905,43 @@ export const DisposalIssueScreen = () => {
     refreshAll();
   };
 
+  const approvalState = ((): ApprovalProgressState => {
+    if (submission.kind === 'notSubmitted') return { kind: 'notSubmitted' };
+    if (submission.kind === 'unusable') return { kind: 'unusable' };
+    if (approvalRequest.isError) return { kind: 'failed', error: approvalRequest.error };
+    if (approvalRequest.data === undefined) return { kind: 'loading' };
+
+    return {
+      kind: 'ready',
+      view: toRequestProgressView(
+        approvalRequest.data,
+        REJECTION_DECISION_CODES,
+        APPROVED_APPROVAL_STATUS_CODES,
+      ),
+    };
+  })();
+
+  const postApproval = readPostApproval(
+    APPROVED_APPROVAL_STATUS_CODES,
+    approvalState.kind === 'ready' ? approvalState.view : null,
+  );
+  const isPosted = hasPostedLine(issueLineRows) || (postResult !== null && isPostForCurrentTarget);
+  const isCancelled = issueDetailData?.issue.statusCode === 'CANCELLED';
+  const disposalApprovalStatus =
+    approvalState.kind === 'ready' &&
+    approvalState.view.approvalTypeCode === DISPOSAL_APPROVAL_TYPE_CODE
+      ? approvalState.view.statusCode
+      : null;
+  const isDisposalApproved = disposalApprovalStatus === 'APPROVED';
+  const isDisposalRejected = disposalApprovalStatus === 'REJECTED' && !isPosted && !isCancelled;
+  const isDisposalPosted =
+    isPosted &&
+    submission.kind === 'submitted' &&
+    !isCancelled &&
+    issueDetailData?.issue.issueTypeCode === DISPOSAL_ISSUE_TYPE_CODE;
   const resubmitBlock = resubmitBlockReason({
     submission: submission.kind,
+    isRejected: isDisposalRejected,
     reason: resubmitReason,
   });
 
@@ -950,30 +988,14 @@ export const DisposalIssueScreen = () => {
     toReference(warehouses, issueDetailData?.issue.sourceWarehouseId ?? null),
   );
 
-  const approvalState = ((): ApprovalProgressState => {
-    if (submission.kind === 'notSubmitted') return { kind: 'notSubmitted' };
-    if (submission.kind === 'unusable') return { kind: 'unusable' };
-    if (approvalRequest.isError) return { kind: 'failed', error: approvalRequest.error };
-    if (approvalRequest.data === undefined) return { kind: 'loading' };
-
-    return {
-      kind: 'ready',
-      view: toRequestProgressView(
-        approvalRequest.data,
-        REJECTION_DECISION_CODES,
-        APPROVED_APPROVAL_STATUS_CODES,
-      ),
-    };
-  })();
-
-  const postApproval = readPostApproval(
-    APPROVED_APPROVAL_STATUS_CODES,
-    approvalState.kind === 'ready' ? approvalState.view : null,
-  );
   const postBlock = postBlockReason({
-    isPosted: hasPostedLine(issueLineRows) || (postResult !== null && isPostForCurrentTarget),
+    isCancelled,
+    isPosted,
     submission: submission.kind,
-    approval: postApproval,
+    approval:
+      approvalState.kind === 'ready' && disposalApprovalStatus === null
+        ? { kind: 'notApproved' }
+        : postApproval,
   });
 
   const postReasonSummary: PostReasonSummary =
@@ -1488,9 +1510,8 @@ export const DisposalIssueScreen = () => {
 
                   <ResubmitPane
                     submission={submission.kind}
-                    isApproved={
-                      approvalState.kind === 'ready' && approvalState.view.statusCode === 'APPROVED'
-                    }
+                    isApproved={isDisposalApproved}
+                    isRejected={isDisposalRejected}
                     reason={resubmitReason}
                     reasonError={localResubmitError ?? resubmitFieldError}
                     blockReason={resubmitBlock}
@@ -1508,6 +1529,7 @@ export const DisposalIssueScreen = () => {
                   )}
 
                   <PostPane
+                    isDone={isDisposalPosted}
                     blockReason={postBlock}
                     destination={describeIssueDestination(issueDetailData.issue, partnerNames)}
                     isLocked={isLocked}
