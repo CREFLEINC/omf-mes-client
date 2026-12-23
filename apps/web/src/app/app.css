@@ -16515,6 +16515,42 @@ dialog.disposal-batch-dialog {
   cursor: pointer;
 }
 
+.disposal-issue-done {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pane + .disposal-issue-done {
+  margin-top: var(--space-3);
+}
+
+.disposal-issue-done > * {
+  margin: 0;
+}
+
+.disposal-issue-done-destination {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.disposal-issue-done-destination dt {
+  color: var(--on-surface-variant);
+}
+
+.disposal-issue-done-destination dd {
+  margin: 0;
+}
+
+.disposal-issue-done-message {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--semantic-success-text);
+}
+
 dialog.disposal-batch-dialog .wide-table table {
   min-width: 0;
 }

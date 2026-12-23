@@ -1,25 +1,15 @@
-import { Button, Chip, TextField, type ChipStatus } from '@crefle/web-ui';
+import { Button, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
 import type { Submission } from './approval-progress';
+import { DoneMessage } from './done-message';
 
 const t = messages.disposalIssue;
 
-const APPROVAL_TONE: Readonly<Record<string, ChipStatus>> = {
-  PENDING: 'info',
-  APPROVED: 'success',
-  REJECTED: 'error',
-};
-
-const approvalLabelOf = (code: string): string =>
-  code === 'APPROVED'
-    ? t.resubmit.approved
-    : (messages.approvalInbox.requestStatusNames[code] ?? code);
-
 export interface ResubmitPaneProps {
   submission: Submission['kind'];
-  approvalStatusCode: string | null;
+  isApproved: boolean;
   reason: string;
   reasonError?: string;
   blockReason: string | null;
@@ -30,7 +20,7 @@ export interface ResubmitPaneProps {
 
 export const ResubmitPane = ({
   submission,
-  approvalStatusCode,
+  isApproved,
   reason,
   reasonError,
   blockReason,
@@ -41,8 +31,15 @@ export const ResubmitPane = ({
   const reasonId = useId();
   const blockReasonId = `${reasonId}-block`;
   const canSubmit = submission === 'notSubmitted';
-  const isSubmitted = submission === 'submitted';
-  const isReasonHidden = blockReason === t.actionReasons.needsReason || isSubmitted;
+
+  if (isApproved) {
+    return (
+      <section className="pane disposal-issue-done" aria-label={t.resubmit.approvedTitle}>
+        <h3 className="pane-title">{t.resubmit.approvedTitle}</h3>
+        <DoneMessage text={t.resubmit.approved} />
+      </section>
+    );
+  }
 
   return (
     <section className="pane" aria-label={t.resubmit.label}>
@@ -75,21 +72,15 @@ export const ResubmitPane = ({
           >
             {t.actions.resubmit}
           </Button>
-          {isSubmitted && approvalStatusCode !== null ? (
-            <span id={blockReasonId} className="field-note">
-              <Chip variant="status" status={APPROVAL_TONE[approvalStatusCode] ?? 'idle'} size="sm">
-                {approvalLabelOf(approvalStatusCode)}
-              </Chip>
+          {blockReason !== null && (
+            <span
+              id={blockReasonId}
+              className={
+                blockReason === t.actionReasons.needsReason ? 'visually-hidden' : 'field-note'
+              }
+            >
+              {blockReason}
             </span>
-          ) : (
-            blockReason !== null && (
-              <span
-                id={blockReasonId}
-                className={isReasonHidden ? 'visually-hidden' : 'field-note'}
-              >
-                {blockReason}
-              </span>
-            )
           )}
         </div>
       </div>

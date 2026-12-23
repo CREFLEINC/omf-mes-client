@@ -11,7 +11,7 @@ const renderPane = (overrides: Partial<ResubmitPaneProps> = {}) =>
   render(
     <ResubmitPane
       submission="notSubmitted"
-      approvalStatusCode={null}
+      isApproved={false}
       reason=""
       blockReason={null}
       isLocked={false}
@@ -107,26 +107,18 @@ describe('ResubmitPane — 올릴 수 없는 전표', () => {
     expect(screen.getByRole('button', { name: t.actions.resubmit })).toBeDisabled();
   });
 
-  it.each([
-    ['APPROVED', t.resubmit.approved],
-    ['PENDING', messages.approvalInbox.requestStatusNames.PENDING],
-    ['REJECTED', messages.approvalInbox.requestStatusNames.REJECTED],
-  ])('상신된 품의는 안내 문구 대신 결재 상태(%s)를 라벨로 보인다', (approvalStatusCode, label) => {
+  it('승인이 끝나면 버튼과 안내 문구 대신 완료 문구를 보인다', () => {
     renderPane({
       submission: 'submitted',
-      approvalStatusCode,
+      isApproved: true,
       blockReason: t.actionReasons.alreadySubmitted,
     });
 
-    expect(screen.getByText(label ?? '')).toBeVisible();
+    expect(screen.getByRole('heading', { name: t.resubmit.approvedTitle })).toBeVisible();
+    expect(screen.getByText(t.resubmit.approved)).toBeVisible();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByText(t.resubmit.submittedLead)).not.toBeInTheDocument();
     expect(screen.queryByText(t.actionReasons.alreadySubmitted)).not.toBeInTheDocument();
-  });
-
-  it('결재 상태를 읽지 못하면 승인 완료라 하지 않고 안내 문구도 보이지 않는다', () => {
-    renderPane({ submission: 'submitted', blockReason: t.actionReasons.alreadySubmitted });
-
-    expect(screen.queryByText(t.resubmit.approved)).not.toBeInTheDocument();
-    expect(screen.getByText(t.actionReasons.alreadySubmitted)).toHaveClass('visually-hidden');
   });
 
   it('상신 여부를 확인할 수 없으면 올리지 못하는 자리가 된다', () => {

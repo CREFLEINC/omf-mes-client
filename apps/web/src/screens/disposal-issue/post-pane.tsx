@@ -1,7 +1,8 @@
-import { Button, Chip } from '@crefle/web-ui';
+import { Button } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
+import { DoneMessage } from './done-message';
 import { describeReference, toReference, type ReferenceSource } from './lookups';
 import type { IssueView } from './types';
 
@@ -33,6 +34,19 @@ export const PostPane = ({ blockReason, destination, isLocked, onOpenConfirm }: 
   const reasonId = isLocked ? lockedReasonId : blockReasonId;
   const reasonText = isLocked ? t.actionReasons.postLocked : blockReason;
 
+  if (blockReason === t.actionReasons.alreadyPosted) {
+    return (
+      <section className="pane disposal-issue-done" aria-label={t.post.label}>
+        <h3 className="pane-title">{t.post.doneTitle}</h3>
+        <dl className="disposal-issue-done-destination">
+          <dt>{t.post.destinationLabel}</dt>
+          <dd>{destination}</dd>
+        </dl>
+        <DoneMessage text={blockReason} />
+      </section>
+    );
+  }
+
   return (
     <section className="pane" aria-label={t.post.label}>
       <dl className="filter-bar">
@@ -54,13 +68,7 @@ export const PostPane = ({ blockReason, destination, isLocked, onOpenConfirm }: 
           </Button>
           {reasonText !== null && (
             <span id={reasonId} className={isLocked ? 'visually-hidden' : 'field-note'}>
-              {reasonText === t.actionReasons.alreadyPosted ? (
-                <Chip variant="status" status="success" size="sm">
-                  {reasonText}
-                </Chip>
-              ) : (
-                reasonText
-              )}
+              {reasonText}
             </span>
           )}
         </div>

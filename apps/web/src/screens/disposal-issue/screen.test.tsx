@@ -3220,10 +3220,7 @@ describe('DisposalIssueScreen — 이력 탭의 재상신', () => {
     expect(screen.getByText(t.resubmit.submittedLead)).toBeInTheDocument();
     expect(screen.queryByLabelText(t.formFields.submitReason)).not.toBeInTheDocument();
     expect(resubmitButton()).toBeDisabled();
-    await waitFor(() => {
-      expect(resubmitButton()).toHaveAccessibleDescription('SAMPLE_AP_STATUS_A');
-    });
-    expect(screen.queryByText(t.actionReasons.alreadySubmitted)).not.toBeInTheDocument();
+    expect(resubmitButton()).toHaveAccessibleDescription(t.actionReasons.alreadySubmitted);
   });
 
   it('사유를 적고 확인하면 그 전표의 상신 경로로 나간다', async () => {
@@ -4338,16 +4335,11 @@ describe('DisposalIssueScreen — 처리도 확인 창을 지나야 나간다', 
     expect(within(screen.getByRole('dialog')).queryAllByRole('combobox')).toHaveLength(0);
   });
 
-  it('이미 처리한 전표를 열면 버튼이 잠기고 창이 열리지 않는다', async () => {
-    const { requests, user } = await setupReadyToPost(allRoutes([postRoute()]));
+  it('이미 처리한 전표를 열면 버튼 대신 완료 문구가 보인다', async () => {
+    await setupReadyToPost(allRoutes([postRoute()]));
 
-    expect(postButton()).toBeDisabled();
-    expect(postButton()).toHaveAccessibleDescription(t.actionReasons.alreadyPosted);
-
-    await user.click(postButton());
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(writesTo(requests, POST_PATH)).toHaveLength(0);
+    expect(screen.getByText(t.actionReasons.alreadyPosted)).toBeVisible();
+    expect(screen.queryByRole('button', { name: t.actions.postIssue })).not.toBeInTheDocument();
   });
 
   it('전기 전 전표에는 그 문장이 없다', async () => {
@@ -4426,8 +4418,8 @@ describe('DisposalIssueScreen — 처리 성공 뒤', () => {
     const pane = await screen.findByRole('region', { name: t.result.postLabel });
 
     expect(within(pane).getByText(t.result.postedTitle('GI-2026-950001'))).toBeVisible();
-    expect(postButton()).toBeDisabled();
-    expect(postButton()).toHaveAccessibleDescription(t.actionReasons.alreadyPosted);
+    expect(screen.getByText(t.actionReasons.alreadyPosted)).toBeVisible();
+    expect(screen.queryByRole('button', { name: t.actions.postIssue })).not.toBeInTheDocument();
     expect(within(pane).getByText('SAMPLE_GI_STATUS_Z')).toBeVisible();
     expect(within(pane).getByText(t.values.erpQueued)).toBeVisible();
     expect(pane.textContent ?? '').not.toContain('전송');
@@ -4975,9 +4967,7 @@ describe('DisposalIssueScreen — 처리 배너의 매임', () => {
 
     await refresh(user);
 
-    await within(screen.getByRole('group', { name: t.progress.label })).findByText(
-      'SAMPLE_AP_STATUS_2',
-    );
+    await screen.findByText('SAMPLE_AP_STATUS_2');
 
     expect(screen.getByText(messages.httpError.forbidden)).toBeInTheDocument();
   });
