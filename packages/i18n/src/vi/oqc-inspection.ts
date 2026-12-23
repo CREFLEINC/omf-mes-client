@@ -239,9 +239,9 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
     heading: 'Serial đã kiểm tra',
     help: 'Quét serial đã kiểm tra và chọn OK/NG. Lưu cùng với đánh giá và ghi thành hồ sơ kiểm tra xuất hàng theo từng serial.',
     notFound: (serialNo: string): string => `Không có số serial: ${serialNo}`,
-    noPickedRequest: (serialNo: string): string =>
-      `Không có yêu cầu OQC đã lấy hàng LOT của serial ${serialNo}.`,
-    noPickedLotRequest: (lotNo: string): string => `Không có yêu cầu OQC đã lấy hàng LOT ${lotNo}.`,
+    noPickedRequest: 'Không có yêu cầu OQC cho LOT của serial này.',
+    noPickedLotRequest: 'Không có yêu cầu OQC cho LOT này.',
+    pqcPending: 'LOT chưa hoàn tất đánh giá PQC. Hãy quét lại sau khi hoàn tất đánh giá.',
     completedRequest: (requestNo: string): string => `${requestNo} (đã hoàn thành, kiểm tra lại)`,
     pickRequest: 'Có nhiều yêu cầu OQC đã lấy hàng LOT của serial này. Hãy chọn yêu cầu cần mở.',
     pickLotRequest: 'Có nhiều yêu cầu OQC đã lấy hàng LOT này. Hãy chọn yêu cầu cần mở.',

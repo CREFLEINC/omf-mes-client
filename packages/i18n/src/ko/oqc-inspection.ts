@@ -228,9 +228,9 @@ export const oqcInspection = {
     heading: '검사한 시리얼',
     help: '검사한 시리얼을 스캔하고 OK 또는 NG 를 선택해 주세요.',
     notFound: (serialNo: string): string => `등록되지 않은 시리얼입니다: ${serialNo}`,
-    noPickedRequest: (serialNo: string): string =>
-      `시리얼 ${serialNo} 의 LOT 을 피킹한 OQC 의뢰가 없습니다.`,
-    noPickedLotRequest: (lotNo: string): string => `LOT ${lotNo} 을 피킹한 OQC 의뢰가 없습니다.`,
+    noPickedRequest: '이 시리얼의 LOT에 대한 OQC 의뢰가 없습니다.',
+    noPickedLotRequest: '이 LOT에 대한 OQC 의뢰가 없습니다.',
+    pqcPending: 'PQC 판정이 완료되지 않은 LOT입니다. 판정 완료 후 다시 스캔해 주세요.',
     completedRequest: (requestNo: string): string => `${requestNo} (완료, 재검사)`,
     pickRequest: '이 시리얼의 LOT 을 피킹한 OQC 의뢰가 여러 건입니다. 검사할 의뢰를 선택해 주세요.',
     pickLotRequest: '이 LOT 을 피킹한 OQC 의뢰가 여러 건입니다. 검사할 의뢰를 선택해 주세요.',
