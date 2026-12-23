@@ -26,6 +26,11 @@ describe('POP 진입점 배선', () => {
     expect(localeAt).toBeLessThan(source.indexOf("from '../screens/"));
   });
 
+  it('#2673 화면 멈춤 · 네트워크 변화 감시를 POP 진입점에서 켠다', () => {
+    expect(source).toMatch(/from '\.\.\/patterns\/pop-request-diag'/);
+    expect(source).toMatch(/^startPopDiagWatch\(\);$/m);
+  });
+
   it('진입 화면 주소가 POP 라우트 표에 실제로 있다', () => {
     expect(entryPath).toBeDefined();
     expect(popRoutes.map(({ path }) => path)).toContain(entryPath);
