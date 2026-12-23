@@ -131,6 +131,7 @@ export const MaterialPickingScreen = () => {
   const [pickedLabel, setPickedLabel] = useState<{ item: string; qty: string } | null>(null);
   const [issueTypeCode, setIssueTypeCode] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [bundling, setBundling] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
   const [review, setReview] = useState<{ title: string; lines: string[] } | null>(null);
   const [issueErrors, setIssueErrors] = useState<string[]>([]);
@@ -594,7 +595,7 @@ export const MaterialPickingScreen = () => {
     }
   };
 
-  const confirm = async () => {
+  const confirm = async (bundled: boolean) => {
     const order = detail.data?.order;
 
     if (
@@ -612,6 +613,7 @@ export const MaterialPickingScreen = () => {
 
     inFlight.current = true;
     setBusy(true);
+    setBundling(bundled);
     setSaveFailed(false);
 
     try {
@@ -653,6 +655,7 @@ export const MaterialPickingScreen = () => {
         new Date(),
         worker.workerNo,
         issued,
+        bundled,
       );
       const before = issuedLinesOf(displayed);
       const after = issuedLinesOf(draft);
@@ -769,11 +772,20 @@ export const MaterialPickingScreen = () => {
     }
   };
 
+  const issueLocked =
+    busy ||
+    !loaded ||
+    pendingAlternative ||
+    detail.isFetching ||
+    detail.isError ||
+    !canConfirmIssue(order, lines, worker !== null, queued, queuedIssues, alreadyIssued) ||
+    issueTypeCode === null;
+
   if (outcome !== null) {
     return (
       <div className="picking-out">
         {outcome === 'sent' ? (
-          <AlertBanner variant="success" title={t.sent.title}>
+          <AlertBanner variant="success" title={bundling ? t.sent.bundleTitle : t.sent.title}>
             {issueNo === null ? null : t.sent.issueNo(issueNo)}
             {splitLines.length === 0 ? null : (
               <div className="picking-out__split" role="group" aria-label={t.sent.splitLegend}>
@@ -1382,23 +1394,15 @@ export const MaterialPickingScreen = () => {
         <BottomActionBar
           primary={{
             label: t.submit,
-            busy,
-            disabled:
-              busy ||
-              !loaded ||
-              pendingAlternative ||
-              detail.isFetching ||
-              detail.isError ||
-              !canConfirmIssue(
-                order,
-                lines,
-                worker !== null,
-                queued,
-                queuedIssues,
-                alreadyIssued,
-              ) ||
-              issueTypeCode === null,
-            onClick: () => void confirm(),
+            busy: busy && !bundling,
+            disabled: issueLocked,
+            onClick: () => void confirm(false),
+          }}
+          secondary={{
+            label: t.submitBundle,
+            busy: busy && bundling,
+            disabled: issueLocked,
+            onClick: () => void confirm(true),
           }}
         />
       )}

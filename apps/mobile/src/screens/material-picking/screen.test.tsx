@@ -1212,6 +1212,41 @@ describe('자재 출고·피킹 화면', () => {
     expect(await screen.findByText(`출고번호 ${ISSUE_NO}`)).toBeTruthy();
   });
 
+  it('묶음으로 출고하면 bundled 를 싣는다', async () => {
+    const user = userEvent.setup();
+    const sent = mount({ lines: [line({ pickedQty: 120 })] });
+    await chooseOrder(user);
+
+    await user.click(screen.getByRole('button', { name: '묶음으로 출고' }));
+
+    await screen.findByText('묶음 출고를 확정했습니다');
+    expect(sent.issues).toHaveLength(1);
+    expect(await sent.issues[0]?.json()).toMatchObject({
+      bundled: true,
+      sourceDocumentTypeCode: 'PICKING_ORDER',
+      lines: [{ pickingLineId: 41, issueQty: 120 }],
+    });
+  });
+
+  it('출고 확정은 bundled 를 보내지 않는다', async () => {
+    const user = userEvent.setup();
+    const sent = mount({ lines: [line({ pickedQty: 120 })] });
+    await chooseOrder(user);
+
+    await user.click(screen.getByRole('button', { name: '출고 확정' }));
+
+    await screen.findByText('출고를 확정했습니다');
+    expect(await sent.issues[0]?.json()).not.toHaveProperty('bundled');
+  });
+
+  it('피킹한 것이 없으면 묶음으로도 출고할 수 없다', async () => {
+    const user = userEvent.setup();
+    mount({ lines: [line({ pickedQty: 0 })] });
+    await chooseOrder(user);
+
+    expect(screen.getByRole('button', { name: '묶음으로 출고' })).toBeDisabled();
+  });
+
   it('전송 대기로 담긴 출고에는 출고번호를 보이지 않는다', async () => {
     const user = userEvent.setup();
     mount({ lines: [line({ pickedQty: 120 })], issue: 'offline' });
