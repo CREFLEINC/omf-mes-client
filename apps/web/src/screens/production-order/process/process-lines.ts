@@ -10,7 +10,7 @@ import { shiftPlanDate } from './plan-view-model';
 
 const t = messages.erpWorkOrderFlow.process.plan.workspace;
 
-const HISTORY_DAYS = 90;
+const HISTORY_DAYS = 30;
 const HISTORY_SIZE = 200;
 
 export interface LineHistory {
