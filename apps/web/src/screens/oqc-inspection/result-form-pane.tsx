@@ -143,7 +143,7 @@ export const ResultFormPane = ({
 
   const saveBlockedReason: string | null = isLocked
     ? isConfirmed
-      ? t.blockedByConfirmed
+      ? null
       : t.blockedByDraftElsewhere
     : !canConfirm(totals)
       ? t.blockedByTotals
@@ -158,7 +158,6 @@ export const ResultFormPane = ({
               : serialBlockedReason;
 
   const isStateBlock =
-    saveBlockedReason === t.blockedByConfirmed ||
     saveBlockedReason === t.blockedByDraftElsewhere ||
     saveBlockedReason === t.blockedByJudgmentOptions;
 
@@ -166,7 +165,7 @@ export const ResultFormPane = ({
     event.preventDefault();
     setShowErrors(true);
 
-    if (hasQuantityError(errors) || hasInputError || saveBlockedReason !== null) return;
+    if (isLocked || hasQuantityError(errors) || hasInputError || saveBlockedReason !== null) return;
 
     setOpenedAt(new Date().toISOString());
   };
@@ -236,7 +235,7 @@ export const ResultFormPane = ({
         uomCode={uomCode}
         disabled={isLocked || isSaving || isInputLocked || isQuantityLocked}
         status={qtyStatus}
-        describedBy={isLocked ? lockNoteId : undefined}
+        describedBy={isLocked && !isConfirmed ? lockNoteId : undefined}
         fields={(
           [
             ['accepted', t.fields.accepted],
@@ -258,9 +257,9 @@ export const ResultFormPane = ({
           <p className="field-note">{t.round(round.inspectionRound)}</p>
         ) : null}
         {isReinspecting && <p className="field-note">{t.reinspectNote}</p>}
-        {isLocked && (
+        {isLocked && !isConfirmed && (
           <p className="field-note" id={lockNoteId}>
-            {isConfirmed ? t.confirmed : t.draftElsewhere}
+            {t.draftElsewhere}
           </p>
         )}
       </InspectionQtyLine>

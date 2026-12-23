@@ -87,8 +87,6 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
     round: (round: number): string => `Lượt ${round}`,
     reinspectRound: 'Lượt mới (kiểm tra lại)',
     loading: 'Đang tải kết quả kiểm tra.',
-    confirmed:
-      'Lượt này đã được chốt nên không sửa được. Muốn đánh giá lại thì thêm lượt kiểm tra lại.',
     draftElsewhere:
       'Lượt này đang được soạn ở nơi khác nên màn hình này không sửa được. Muốn đánh giá lại thì thêm lượt kiểm tra lại.',
     fields: {
@@ -131,7 +129,6 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
     saving: 'Đang lưu',
     saved: 'Đã xác nhận đánh giá.',
     saveBlockedByInvalid: 'Sửa xong các ô số lượng thì mới lưu được.',
-    blockedByConfirmed: 'Lưu đánh giá — đây là lượt đã chốt. Hãy thêm lượt mới bằng kiểm tra lại.',
     blockedByDraftElsewhere:
       'Lưu đánh giá — đây là lượt đang được soạn ở nơi khác. Hãy thêm lượt mới bằng kiểm tra lại.',
     blockedByTotals: 'Tổng số lượng phải khớp với số lượng kiểm tra.',
