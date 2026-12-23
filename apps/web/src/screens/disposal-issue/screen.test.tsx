@@ -2634,7 +2634,7 @@ const resultPane = (): HTMLElement => screen.getByRole('region', { name: t.resul
 const notSubmittedDetailRoute = (etag = '"token-9502"'): StubRoute => ({
   match: (request) => isGet(request, MISSING_ISSUE_DETAIL_PATH),
   respond: () =>
-    jsonResponse(issueDetailBody(goodsIssueLineResponseFixtures, goodsIssueResponseFixtures[1]), {
+    jsonResponse(issueDetailBody(postableIssueLines, goodsIssueResponseFixtures[1]), {
       headers: { ETag: etag },
     }),
 });
