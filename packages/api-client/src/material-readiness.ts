@@ -176,6 +176,43 @@ export interface WarehouseMovementPage {
   resultCounts: Record<MovementResultCode, number>;
 }
 
+export interface WarehouseMovementDocumentQuery extends WarehouseMovementRange {
+  itemId?: number;
+  directionCode?: WarehouseMovementDocument['directionCode'];
+  statusCode?: MovementDocumentStatusCode;
+  page: number;
+  size: number;
+}
+
+export interface WarehouseMovementDocumentRow {
+  documentTypeCode: WarehouseMovementDocument['documentTypeCode'];
+  documentNo: string;
+  businessDate: string;
+  directionCode: WarehouseMovementDocument['directionCode'];
+  fromWarehouseId: number;
+  fromWarehouseCode: string;
+  fromWarehouseName: string;
+  toWarehouseId: number;
+  toWarehouseCode: string;
+  toWarehouseName: string;
+  itemId: number;
+  itemCode: string;
+  itemName: string;
+  uomCode: string;
+  sentQty: number;
+  receivedQty: number | null;
+  inTransitQty: number;
+  differenceQty: number;
+  statusCode: MovementDocumentStatusCode;
+  lateDays: number;
+}
+
+export interface WarehouseMovementDocumentPage {
+  items: WarehouseMovementDocumentRow[];
+  page: components['schemas']['PageMeta'];
+  statusCounts: Record<MovementDocumentStatusCode, number>;
+}
+
 export interface MovementDifferenceResolve {
   documentTypeCode: WarehouseMovementDocument['documentTypeCode'];
   documentLineId: number;
@@ -250,6 +287,11 @@ export interface MaterialReadinessPaths {
     MaterialReadinessRequestResult
   >;
   '/logistics/warehouse-movements': ReadPath<WarehouseMovementQuery, NoPath, WarehouseMovementPage>;
+  '/logistics/warehouse-movement-documents': ReadPath<
+    WarehouseMovementDocumentQuery,
+    NoPath,
+    WarehouseMovementDocumentPage
+  >;
   '/logistics/warehouse-movements/{itemId}': ReadPath<
     WarehouseMovementRange,
     { path: { itemId: number } },

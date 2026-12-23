@@ -3,6 +3,8 @@ import type {
   MovementDifferenceResolve,
   MovementDifferenceResolved,
   WarehouseMovementDetail,
+  WarehouseMovementDocumentPage,
+  WarehouseMovementDocumentQuery,
   WarehouseMovementPage,
   WarehouseMovementQuery,
   WarehouseMovementRange,
@@ -20,11 +22,13 @@ import { saveCsv } from '../../patterns/csv';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
-import { movementCsv } from './model';
+import { movementCsv, movementDocumentCsv } from './model';
 
 export const movementKeys = {
   all: ['warehouse-movement'] as const,
   list: (query: WarehouseMovementQuery | null) => ['warehouse-movement', 'list', query] as const,
+  documents: (query: WarehouseMovementDocumentQuery | null) =>
+    ['warehouse-movement', 'documents', query] as const,
   detail: (itemId: number | null, range: WarehouseMovementRange) =>
     ['warehouse-movement', 'detail', itemId, range] as const,
 };
@@ -41,6 +45,23 @@ export const useMovements = (
       runRequest(() =>
         client.GET('/logistics/warehouse-movements', {
           params: { query: query as WarehouseMovementQuery },
+        }),
+      ),
+  });
+};
+
+export const useMovementDocuments = (
+  query: WarehouseMovementDocumentQuery | null,
+): UseQueryResult<WarehouseMovementDocumentPage> => {
+  const { client } = useApiClient();
+  return useQuery({
+    queryKey: movementKeys.documents(query),
+    enabled: query !== null,
+    placeholderData: keepPreviousData,
+    queryFn: () =>
+      runRequest(() =>
+        client.GET('/logistics/warehouse-movement-documents', {
+          params: { query: query as WarehouseMovementDocumentQuery },
         }),
       ),
   });
@@ -76,6 +97,24 @@ export const useDownloadMovements = (
         ),
       );
       saveCsv(fileName, movementCsv(all.items));
+    },
+  });
+};
+
+export const useDownloadMovementDocuments = (
+  fileName: string,
+): UseMutationResult<void, Error, WarehouseMovementDocumentQuery> => {
+  const { client } = useApiClient();
+  return useMutation({
+    mutationFn: async (query) => {
+      const all = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/logistics/warehouse-movement-documents', {
+            params: { query: { ...query, page, size } },
+          }),
+        ),
+      );
+      saveCsv(fileName, movementDocumentCsv(all.items));
     },
   });
 };
