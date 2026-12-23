@@ -236,6 +236,7 @@ export const disposalIssue = {
     openIssueLocked: '요청을 처리하는 중입니다. 완료된 뒤 열 수 있습니다.',
     alreadyPosted: '이미 출고 처리한 전표입니다.',
     postCancelled: '취소된 전표입니다.',
+    postCancelRequested: '취소를 요청한 전표입니다.',
     postNeedsSubmission:
       '아직 승인을 요청하지 않은 전표입니다. 승인을 요청하고 승인이 완료된 뒤 처리할 수 있습니다.',
     postNotApproved: '아직 승인이 완료되지 않았습니다. 승인이 완료되면 처리할 수 있습니다.',

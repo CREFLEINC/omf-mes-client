@@ -445,6 +445,7 @@ export const PqcWebResultDrawer = ({
               itemsLoading={itemsLoading}
               inspectionPlanVersionId={planVersionId}
               inspectedQty={inspectedQty}
+              acceptanceNumber={planVersion?.acceptanceNumber ?? null}
               inspectionRound={null}
               uomCode={uomCode}
               draft={form.draft}

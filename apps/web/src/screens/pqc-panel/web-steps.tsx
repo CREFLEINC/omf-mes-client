@@ -37,13 +37,17 @@ const tXrf = messages.partsIqcInspection.xrf;
 const ACCEPTED = 'ACCEPTED';
 const REJECTED = 'REJECTED';
 
-export const autoJudgmentOf = (draft: QuantityDraft, inspectedQty: number): string | null => {
+/** 불합격 수량이 합격 허용 불량 수를 넘을 때만 불합격 — 기준이 없으면 1개부터 불합격(omf-all-around#524). */
+export const autoJudgmentOf = (
+  draft: QuantityDraft,
+  inspectedQty: number,
+  acceptanceNumber: number | null,
+): string | null => {
   if (hasQuantityError(validateQuantities(draft))) return null;
-  if ((toMicro(draft.rejected) ?? 0n) > 0n) return REJECTED;
+  const allowed = toMicro(String(acceptanceNumber ?? 0)) ?? 0n;
+  if ((toMicro(draft.rejected) ?? 0n) > allowed) return REJECTED;
   const totals = toTotals(draft, inspectedQty);
-  return totals.kind === 'counted' &&
-    totals.matches &&
-    (toMicro(draft.accepted) ?? 0n) === totals.inspected
+  return totals.kind === 'counted' && totals.matches && (toMicro(draft.held) ?? 0n) === 0n
     ? ACCEPTED
     : null;
 };
@@ -74,6 +78,8 @@ export interface PqcWebStepsProps {
   itemsLoading: boolean;
   inspectionPlanVersionId: number | null;
   inspectedQty: number;
+  /** 검사 기준의 합격 허용 불량 수 — 없으면 불합격 1개부터 불합격으로 본다. */
+  acceptanceNumber?: number | null;
   inspectionRound: number | null;
   uomCode: string | null;
   draft: QuantityDraft;
@@ -101,6 +107,7 @@ export const PqcWebSteps = ({
   itemsLoading,
   inspectionPlanVersionId,
   inspectedQty,
+  acceptanceNumber = null,
   inspectionRound,
   uomCode,
   draft,
@@ -134,7 +141,7 @@ export const PqcWebSteps = ({
   const expectedOf = (next: QuantityDraft): string | null => {
     const judgments = rows.map((row) => drafts[row.key]?.judgment ?? '');
     if (judgments.includes(REJECTED) || xrfVerdict === REJECTED) return REJECTED;
-    const fromQty = autoJudgmentOf(next, inspectedQty);
+    const fromQty = autoJudgmentOf(next, inspectedQty, acceptanceNumber);
     if (fromQty !== ACCEPTED) return fromQty;
     if (xrfVerdict === null) return null;
     const required = rows.filter((row) => row.required);
@@ -161,6 +168,12 @@ export const PqcWebSteps = ({
     applyAuto(draft);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [judgmentsKey]);
+
+  // 입력 뒤에 검사 기준이 도착하면 자동으로 채운 판정만 다시 맞춘다.
+  useEffect(() => {
+    if (autoFilled.current !== null) applyAuto(draft);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [acceptanceNumber]);
 
   const status: InspectionQtyStatus =
     totals.kind !== 'counted'

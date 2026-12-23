@@ -88,6 +88,7 @@ export const resubmitBlockReason = (input: ResubmitGateInput): string | null => 
 
 export interface PostGateInput {
   isCancelled: boolean;
+  isCancelRequested: boolean;
   isPosted: boolean;
   submission: Submission['kind'];
   approval: PostApproval;
@@ -95,8 +96,9 @@ export interface PostGateInput {
 
 export const postBlockReason = (input: PostGateInput): string | null => {
   if (input.isCancelled) return t.actionReasons.postCancelled;
-  if (input.submission === 'notSubmitted') return t.actionReasons.postNeedsSubmission;
+  if (input.isCancelRequested) return t.actionReasons.postCancelRequested;
   if (input.isPosted) return t.actionReasons.alreadyPosted;
+  if (input.submission === 'notSubmitted') return t.actionReasons.postNeedsSubmission;
   if (input.approval.kind === 'notApproved') return t.actionReasons.postNotApproved;
 
   return null;
