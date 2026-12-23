@@ -3220,7 +3220,10 @@ describe('DisposalIssueScreen — 이력 탭의 재상신', () => {
     expect(screen.getByText(t.resubmit.submittedLead)).toBeInTheDocument();
     expect(screen.queryByLabelText(t.formFields.submitReason)).not.toBeInTheDocument();
     expect(resubmitButton()).toBeDisabled();
-    expect(resubmitButton()).toHaveAccessibleDescription(t.actionReasons.alreadySubmitted);
+    await waitFor(() => {
+      expect(resubmitButton()).toHaveAccessibleDescription('SAMPLE_AP_STATUS_A');
+    });
+    expect(screen.queryByText(t.actionReasons.alreadySubmitted)).not.toBeInTheDocument();
   });
 
   it('사유를 적고 확인하면 그 전표의 상신 경로로 나간다', async () => {
@@ -4972,7 +4975,9 @@ describe('DisposalIssueScreen — 처리 배너의 매임', () => {
 
     await refresh(user);
 
-    await screen.findByText('SAMPLE_AP_STATUS_2');
+    await within(screen.getByRole('group', { name: t.progress.label })).findByText(
+      'SAMPLE_AP_STATUS_2',
+    );
 
     expect(screen.getByText(messages.httpError.forbidden)).toBeInTheDocument();
   });

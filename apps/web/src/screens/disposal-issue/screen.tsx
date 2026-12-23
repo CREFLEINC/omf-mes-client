@@ -1488,6 +1488,9 @@ export const DisposalIssueScreen = () => {
 
                   <ResubmitPane
                     submission={submission.kind}
+                    approvalStatusCode={
+                      approvalState.kind === 'ready' ? approvalState.view.statusCode : null
+                    }
                     reason={resubmitReason}
                     reasonError={localResubmitError ?? resubmitFieldError}
                     blockReason={resubmitBlock}

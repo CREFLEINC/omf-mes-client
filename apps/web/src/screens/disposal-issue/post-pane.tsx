@@ -1,4 +1,4 @@
-import { Button } from '@crefle/web-ui';
+import { Button, Chip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
@@ -54,7 +54,13 @@ export const PostPane = ({ blockReason, destination, isLocked, onOpenConfirm }: 
           </Button>
           {reasonText !== null && (
             <span id={reasonId} className={isLocked ? 'visually-hidden' : 'field-note'}>
-              {reasonText}
+              {reasonText === t.actionReasons.alreadyPosted ? (
+                <Chip variant="status" status="success" size="sm">
+                  {reasonText}
+                </Chip>
+              ) : (
+                reasonText
+              )}
             </span>
           )}
         </div>
