@@ -93,6 +93,7 @@ export const useSaveLotOqc = (
     invalidateKeys: [
       oqcInspectionKeys.rounds(inspectionRequestId ?? 0),
       oqcInspectionKeys.detail(inspectionRequestId ?? 0),
+      oqcInspectionKeys.nonconformances(inspectionRequestId ?? 0),
       oqcInspectionKeys.queues(),
       INSPECTION_HUB_COUNTS_KEY,
       ['pqc-panel', 'measurements'],

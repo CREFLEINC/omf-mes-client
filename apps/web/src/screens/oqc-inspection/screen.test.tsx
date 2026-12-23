@@ -83,6 +83,7 @@ const renderScreen = (options: ScreenOptions = {}) => {
   );
   let codeValueCalls = 0;
   let queueCalls = 0;
+  const nonconformanceCalls: string[] = [];
 
   const stubFetch: StubFetch = async (request) => {
     const url = new URL(request.url);
@@ -145,6 +146,11 @@ const renderScreen = (options: ScreenOptions = {}) => {
       const id = Number(url.searchParams.get('inspectionRequestId'));
 
       return jsonResponse(roundsResponse(rounds.get(id) ?? []));
+    }
+
+    if (path === '/quality/nonconformances') {
+      nonconformanceCalls.push(url.searchParams.get('inspectionRequestId') ?? '');
+      return jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } });
     }
 
     if (path === '/quality/lot-oqc-inspections' && request.method === 'POST') {
@@ -222,6 +228,7 @@ const renderScreen = (options: ScreenOptions = {}) => {
     rounds,
     codeValueCallsAt: () => codeValueCalls,
     queueCallsAt: () => queueCalls,
+    nonconformanceCalls,
   };
 };
 
@@ -925,6 +932,32 @@ describe('OqcInspectionScreen — LOT 대상 의뢰', () => {
       overallJudgmentCode: 'REJECTED',
     });
     expect(await screen.findByText(t.result.saved)).toBeInTheDocument();
+  });
+
+  it('불합격을 저장하면 이 검사 건의 부적합을 다시 불러온다 (omf-all-around#520)', async () => {
+    const user = userEvent.setup();
+    const { lotSaves, nonconformanceCalls } = renderScreen({
+      route: `/?ir=${String(lotRequest.inspectionRequestId)}`,
+      extraRequests: [lotRequest],
+    });
+
+    await screen.findByLabelText(t.result.fields.accepted);
+    await waitFor(() => expect(nonconformanceCalls).toEqual(['4201']));
+    await pickJudgment(user, '불합격');
+    await user.click(screen.getByRole('button', { name: t.result.save }));
+    await pressSaveInDialog(user);
+
+    await waitFor(() => expect(lotSaves).toHaveLength(1));
+    await waitFor(() => expect(nonconformanceCalls).toEqual(['4201', '4201']));
+  });
+
+  it('LOT 대상이 아닌 의뢰는 부적합을 부르지 않는다', async () => {
+    const { nonconformanceCalls } = renderScreen({
+      route: `/?ir=${String(waitingRequest.inspectionRequestId)}`,
+    });
+
+    await screen.findByLabelText(t.result.fields.accepted);
+    expect(nonconformanceCalls).toEqual([]);
   });
 
   it('판정할 수 없는 LOT 이면 막힌 까닭을 알린다', async () => {
