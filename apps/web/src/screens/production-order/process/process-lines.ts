@@ -25,8 +25,8 @@ export interface ProcessLineIds {
 }
 
 /**
- * 이번 달(1일 ~ 말일) W/O 가 있는 라인을 추천으로 앞에 두고 나머지를 뒤에 둔다 — 라인의 공정은 고정이 아니라서
- * 어떤 라인도 빼지 않는다(omf-all-around#529). 추천은 같은 품목 라인이 같은 공정 라인보다 앞이다.
+ * 이번 달(1일 ~ 말일) 같은 품목의 W/O 가 있는 라인을 추천으로 앞에 두고 나머지를 뒤에 둔다 — 라인의 공정은
+ * 고정이 아니라서 어떤 라인도 빼지 않는다(omf-all-around#529).
  */
 export const orderLines = (
   lines: readonly PlanLine[],
@@ -34,13 +34,11 @@ export const orderLines = (
   history: readonly LineHistory[] = [],
   processLines: ProcessLineIds = { own: new Set(), other: new Set() },
 ): PlanLine[] => {
-  const made = history.filter((work) => work.statusCode !== 'CANCELLED');
   const recent = [
     ...new Set(
-      [
-        ...made.filter((work) => work.itemId === itemId),
-        ...made.filter((work) => work.itemId !== itemId),
-      ].map((work) => work.productionLineId),
+      history
+        .filter((work) => work.itemId === itemId && work.statusCode !== 'CANCELLED')
+        .map((work) => work.productionLineId),
     ),
   ];
   const recommended = recent.flatMap((id) => {
@@ -58,13 +56,12 @@ export const orderLines = (
 /** W/O 의 품목·공정에 맞춰 순서를 정한 라인. 이력을 못 받아도 라인은 모두 보인다. */
 export const useOrderedLines = (
   plantId: number | null,
-  itemId: number,
+  { itemId, itemCode }: { itemId: number; itemCode: string | undefined },
   processIds: readonly number[],
   lines: readonly PlanLine[],
 ) => {
   const { client } = useApiClient();
   const ids = [...new Set(processIds)].sort((left, right) => left - right);
-  const enabled = plantId !== null && ids.length > 0;
   const today = plantToday();
   const monthStart = (months: number) =>
     `${shiftPlanMonth(today, months)}T00:00:00${PLANT_UTC_OFFSET}`;
@@ -73,7 +70,7 @@ export const useOrderedLines = (
 
   const equipments = useQuery({
     queryKey: ['production-order-process-lines', plantId, ids.join(',')],
-    enabled,
+    enabled: plantId !== null && ids.length > 0,
     staleTime: Infinity,
     queryFn: async (): Promise<ProcessLineIds> => {
       const { items } = await fetchAllPages((page, size) =>
@@ -93,30 +90,27 @@ export const useOrderedLines = (
     },
   });
   const history = useQuery({
-    queryKey: ['production-order-line-history', plantId, ids.join(','), plannedStartFrom],
-    enabled,
+    queryKey: ['production-order-line-history', plantId, itemCode, plannedStartFrom],
+    enabled: plantId !== null && itemCode !== undefined,
     staleTime: Infinity,
     queryFn: async (): Promise<LineHistory[]> => {
-      const pages = await Promise.all(
-        ids.map((processId) =>
-          runRequest(() =>
-            client.GET('/production/work-orders', {
-              params: {
-                query: {
-                  plantId: plantId ?? 0,
-                  processId,
-                  plannedStartFrom,
-                  plannedStartTo,
-                  sort: 'plannedStartAt,desc',
-                  page: 1,
-                  size: HISTORY_SIZE,
-                },
-              },
-            }),
-          ),
-        ),
+      // itemQ 는 코드·이름 부분 일치라 orderLines 가 itemId 로 다시 거른다
+      const { items } = await runRequest(() =>
+        client.GET('/production/work-orders', {
+          params: {
+            query: {
+              plantId: plantId ?? 0,
+              itemQ: itemCode ?? '',
+              plannedStartFrom,
+              plannedStartTo,
+              sort: 'plannedStartAt,desc',
+              page: 1,
+              size: HISTORY_SIZE,
+            },
+          },
+        }),
       );
-      return pages.flatMap((page) => page.items);
+      return items;
     },
   });
 

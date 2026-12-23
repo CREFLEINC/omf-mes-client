@@ -455,7 +455,18 @@ describe('생산계획 보기와 선택 편집', () => {
 
     const sections = () =>
       [...document.querySelectorAll('.erp-wo-line-section')].map((row) => row.textContent);
-    expect(sections()).toEqual([t.workspace.recommendedLines, t.workspace.otherLines]);
+    const others = t.workspace.otherLineCount(3);
+    expect(sections()).toEqual([t.workspace.recommendedLines, expect.stringContaining(others)]);
+
+    // 접으면 계획을 넣은 「라인 C」만 남고, 검색은 접힌 라인도 찾는다
+    await user.click(screen.getByRole('button', { name: others }));
+    expect(screen.getByRole('button', { name: others })).toHaveAttribute('aria-expanded', 'false');
+    expect(names()).toEqual(['라인 A', '라인 D', '라인 C']);
+    await user.type(screen.getByRole('searchbox', { name: t.workspace.lineSearch }), '라인 Z');
+    expect(names()).toEqual(['라인 Z']);
+    await user.clear(screen.getByRole('searchbox', { name: t.workspace.lineSearch }));
+    expect(names()).toEqual(['라인 A', '라인 D', '라인 C']);
+    await user.click(screen.getByRole('button', { name: others }));
 
     const search = screen.getByRole('searchbox', { name: t.workspace.lineSearch });
     await user.type(search, 'ln-33');

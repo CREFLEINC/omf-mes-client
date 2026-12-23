@@ -314,7 +314,7 @@ export const ProcessWorkspace = ({
   );
   const { lines: orderedLines } = useOrderedLines(
     order.plantId ?? null,
-    order.itemId,
+    { itemId: order.itemId, itemCode: item?.itemCode },
     (operations.data?.items ?? []).map((operation) => operation.processId),
     activePlanLines,
   );

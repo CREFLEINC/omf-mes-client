@@ -56,6 +56,7 @@ import {
 import { MonthPlanBoard } from './month-plan-board';
 import { CutHint } from '../../../patterns/cut-hint';
 import { PlanSlotEditor, type PlanSlot } from './plan-slot-editor';
+import { LineSectionRow, type LineSection } from './line-section-row';
 import { lineSelectOptions } from './process-lines';
 import { WHOLE_DAY, lineDayKey, lineShiftTakenBy, useTakenLineSlots } from './line-day-plans';
 import { formatShortDate } from '../../../patterns/date-display';
@@ -79,7 +80,7 @@ export interface PlanLine {
   id: number;
   code: string;
   name: string;
-  /** 이번 달 이 품목·공정의 W/O 가 있는 라인 */
+  /** 이번 달 이 품목의 W/O 가 있는 라인 */
   recommended?: boolean;
 }
 export interface PlanOrderGroup {
@@ -424,16 +425,33 @@ export const PlanStep = ({
   ].sort((a, b) => rankOf(a) - rankOf(b));
   const [lineQuery, setLineQuery] = useState('');
   const lineNeedle = lineQuery.trim().toLowerCase();
-  const shownGroups =
-    lineNeedle === ''
-      ? groups
-      : groups.filter((group) => lineName(group).toLowerCase().includes(lineNeedle));
-  const sectionOf = (group: string): string | undefined => {
+  const [othersClosed, setOthersClosed] = useState(false);
+  const canCloseOthers = recommendedGroups.size > 0 && lineNeedle === '';
+  const shownGroups = groups.filter((group) =>
+    lineNeedle !== ''
+      ? lineName(group).toLowerCase().includes(lineNeedle)
+      : // 접어도 계획이 있는 라인은 남긴다
+        !(canCloseOthers && othersClosed && rankOf(group) === 2 && !plannedGroups.has(group)),
+  );
+  const otherSection: LineSection = canCloseOthers
+    ? {
+        label: ui.otherLineCount(groups.filter((group) => rankOf(group) === 2).length),
+        toggle: {
+          expanded: !othersClosed,
+          onToggle: () => setOthersClosed((closed) => !closed),
+        },
+      }
+    : { label: ui.otherLines };
+  const sectionOf = (group: string): LineSection | undefined => {
     const rank = rankOf(group);
     if (recommendedGroups.size === 0 || rank === 0) return undefined;
     if (shownGroups.find((entry) => rankOf(entry) === rank) !== group) return undefined;
-    return rank === 1 ? ui.recommendedLines : ui.otherLines;
+    return rank === 1 ? { label: ui.recommendedLines } : otherSection;
   };
+  const closedSection =
+    canCloseOthers && othersClosed && !shownGroups.some((group) => rankOf(group) === 2)
+      ? otherSection
+      : undefined;
   const [slotPick, setSlotPick] = useState<{ slot: PlanSlot; anchor: HTMLElement } | null>(null);
   const boardTaken = useTakenLineSlots(
     plantId != null ? [plantId] : [],
@@ -861,6 +879,7 @@ export const PlanStep = ({
     : !hideBoardTotal && rows[0]
       ? unitOf(rows[0])
       : undefined;
+  const weekColSpan = week.length + (dayTotalUnit === undefined ? 2 : 3);
   return (
     <section className="erp-wo-plan-workspace" aria-label={t.heading}>
       {!hideTotals && progressAction && (
@@ -1251,6 +1270,7 @@ export const PlanStep = ({
                   today={today}
                   groups={shownGroups}
                   sectionOf={sectionOf}
+                  closedSection={closedSection}
                   lineName={(group) => lineName(group, false)}
                   plannedClassOf={plannedClass}
                   shiftRowsOf={shiftRowsOf}
@@ -1327,14 +1347,7 @@ export const PlanStep = ({
                       return (
                         <tbody key={group} className="erp-wo-week-line">
                           {section !== undefined && (
-                            <tr className="erp-wo-line-section">
-                              <th
-                                scope="rowgroup"
-                                colSpan={week.length + (dayTotalUnit === undefined ? 2 : 3)}
-                              >
-                                <span>{section}</span>
-                              </th>
-                            </tr>
+                            <LineSectionRow section={section} colSpan={weekColSpan} />
                           )}
                           {shiftRows.map((shiftRow, index) => (
                             <tr key={shiftRow.id}>
@@ -1473,6 +1486,11 @@ export const PlanStep = ({
                         </tbody>
                       );
                     })}
+                    {closedSection !== undefined && (
+                      <tbody>
+                        <LineSectionRow section={closedSection} colSpan={weekColSpan} />
+                      </tbody>
+                    )}
                     {dayTotalUnit !== undefined && groups.length > 0 && (
                       <tfoot>
                         <tr>
