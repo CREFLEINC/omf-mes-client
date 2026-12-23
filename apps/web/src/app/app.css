@@ -37025,24 +37025,9 @@ body:has(
 .erp-wo-plan-workspace .erp-wo-week-table .erp-wo-line-section > th {
   border-right: 0;
 }
-.erp-wo-line-section > th > span,
-.erp-wo-line-section > th > button {
+.erp-wo-line-section > th > span {
   position: sticky;
   left: var(--space-2);
-}
-.erp-wo-line-section > th > button {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-.erp-wo-line-section > th > button:focus-visible {
-  outline: 2px solid var(--primary);
 }
 .erp-wo-week-action {
   box-sizing: border-box;

@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { messages } from '@omf-mes/i18n';
 import { compactQty, dotDate, weekLabel, weeksOf } from './board-period';
 import { formatQty } from './process-model';
-import { LineSectionRow, type LineSection } from './line-section-row';
 
 const t = messages.erpWoPlanning;
 
@@ -17,9 +16,7 @@ interface MonthPlanBoardProps {
   groups: readonly string[];
   lineName: (group: string) => string;
   plannedClassOf?: (group: string, shiftId?: string) => string | undefined;
-  sectionOf?: (group: string) => LineSection | undefined;
-  /** 접혀서 라인이 하나도 없는 구역의 제목 */
-  closedSection?: LineSection | undefined;
+  sectionOf?: (group: string) => string | undefined;
   shiftRowsOf: (group: string) => readonly MonthBoardShiftRow[];
   restDayOf: (group: string, date: string) => boolean;
   restHeaderOf: (date: string) => boolean;
@@ -46,7 +43,6 @@ export const MonthPlanBoard = ({
   lineName,
   plannedClassOf = () => undefined,
   sectionOf = () => undefined,
-  closedSection,
   shiftRowsOf,
   restDayOf,
   restHeaderOf,
@@ -131,7 +127,11 @@ export const MonthPlanBoard = ({
           return (
             <tbody key={group} className="erp-wo-month-line">
               {section !== undefined && (
-                <LineSectionRow section={section} colSpan={dates.length + 2} />
+                <tr className="erp-wo-line-section">
+                  <th scope="rowgroup" colSpan={dates.length + 2}>
+                    <span>{section}</span>
+                  </th>
+                </tr>
               )}
               {shiftRows.map((shiftRow, rowIndex) => (
                 <tr key={shiftRow.id}>
@@ -187,11 +187,6 @@ export const MonthPlanBoard = ({
             </tbody>
           );
         })}
-        {closedSection !== undefined && (
-          <tbody>
-            <LineSectionRow section={closedSection} colSpan={dates.length + 2} />
-          </tbody>
-        )}
         {totals && groups.length > 0 && (
           <tfoot>
             <tr>
