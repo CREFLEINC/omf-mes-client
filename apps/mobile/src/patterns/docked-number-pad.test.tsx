@@ -18,6 +18,39 @@ const MOVE = {
 };
 
 describe('화면 아래 숫자판', () => {
+  it('바꿔 쓰는 첫 키는 덧붙인 값이 상한을 넘어도 받고, 바꾼 값이 넘으면 막는다', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <DockedNumberPad
+        head="수량"
+        value="30"
+        onChange={onChange}
+        onClose={vi.fn()}
+        max={30}
+        replaceOnFirstKey
+      />,
+    );
+
+    await user.click(screen.getByRole('button', { name: '2' }));
+    expect(onChange).toHaveBeenLastCalledWith('2');
+
+    onChange.mockClear();
+    rerender(
+      <DockedNumberPad
+        head="수량"
+        value="30"
+        onChange={onChange}
+        onClose={vi.fn()}
+        max={5}
+        replaceOnFirstKey
+        key="next"
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: '9' }));
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('무엇을 적는 중인지 머리줄로 말한다', () => {
     render(<DockedNumberPad head="A-01 · 나사" value="" onChange={vi.fn()} onClose={vi.fn()} />);
 
