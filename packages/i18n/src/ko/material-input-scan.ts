@@ -63,7 +63,10 @@ export const materialInputScan = {
         `${String(count)}건이 함께 검색되었습니다. 라벨의 코드 전체를 스캔해 주세요.`,
       notFound: (code: string): string =>
         `${code}에 해당하는 자재 LOT이나 금형이 없습니다. 코드를 확인해 주세요.`,
-      notIssued: '이 작업지시로 출고된 자재 LOT이 아니라 투입할 수 없습니다.',
+      earlierReceived: (date: string, qty: string): string =>
+        `먼저 입하된 자재부터 사용해 주세요. 입하일 ${date}, 재고 ${qty}`,
+      earlierExpiry: (date: string, qty: string): string =>
+        `유효기한이 빠른 자재부터 사용해 주세요. 유효기한 ${date}, 재고 ${qty}`,
       rejected: (reason: string, lotNo: string): string => `${reason} (${lotNo})`,
       rejectedUnknown: '이 작업지시에 투입할 수 없는 LOT입니다.',
       failed: '조회하지 못했습니다. 다시 스캔해 주세요.',
@@ -210,6 +213,12 @@ export const materialInputScan = {
     offline: '연결이 끊겨 취소할 수 없습니다. 연결된 뒤 다시 시도해 주세요.',
   },
   issuedLots: {
+    groupTitle: '투입 가능 재고',
+    groupEmpty: '투입 가능한 재고가 없습니다.',
+    stockQty: '재고 수량',
+    receivedDate: '입하일',
+    lotCount: 'LOT 수',
+    expiry: (date: string): string => `유효기한 ${date}`,
     transferred: '이관',
     title: '투입 대기 LOT',
     count: (count: number): string => `${String(count)}건`,

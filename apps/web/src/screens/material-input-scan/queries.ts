@@ -206,10 +206,13 @@ export const useRecordedLotLabels = (lotIds: readonly number[]): RecordedLotLabe
 export type PendingIssueRow = components['schemas']['PendingIssueRow'];
 export type ItemRequirement = components['schemas']['WorkOrderItemRequirement'];
 
+export type InboundGroupRow = components['schemas']['InboundGroupRow'];
+
 export interface IssuedLotsView {
   items: IssuedLotRow[];
   pendingIssues: PendingIssueRow[];
   requirements: ItemRequirement[];
+  inboundGroups: InboundGroupRow[] | null;
 }
 
 const useIssuedLotsView = <T>(
@@ -234,6 +237,7 @@ const useIssuedLotsView = <T>(
         items: data.items,
         pendingIssues: data.pendingIssues ?? [],
         requirements: data.requirements ?? [],
+        inboundGroups: data.inboundGroups ?? null,
       };
     },
   });
@@ -242,6 +246,7 @@ const useIssuedLotsView = <T>(
 const selectItems = (view: IssuedLotsView): IssuedLotRow[] => view.items;
 const selectPendingIssues = (view: IssuedLotsView): PendingIssueRow[] => view.pendingIssues;
 const selectRequirements = (view: IssuedLotsView): ItemRequirement[] => view.requirements;
+const selectInboundGroups = (view: IssuedLotsView): InboundGroupRow[] | null => view.inboundGroups;
 
 export const useIssuedLots = (workOrderId: number | null, enabled: boolean) =>
   useIssuedLotsView(workOrderId, enabled, selectItems);
@@ -251,6 +256,9 @@ export const usePendingIssues = (workOrderId: number | null, enabled: boolean) =
 
 export const useItemRequirements = (workOrderId: number | null, enabled: boolean) =>
   useIssuedLotsView(workOrderId, enabled, selectRequirements);
+
+export const useInboundGroups = (workOrderId: number | null, enabled: boolean) =>
+  useIssuedLotsView(workOrderId, enabled, selectInboundGroups);
 
 export type WipCandidateListResponse = components['schemas']['WipCandidateListResponse'];
 export type WipCandidate = components['schemas']['WipCandidate'];
@@ -330,7 +338,13 @@ export const useInputCheck = (
           params: { path: { workOrderId }, query: { lotId } },
         }),
       );
-      if (data.accepted) return { accepted: true };
+      if (data.accepted) {
+        return {
+          accepted: true,
+          ...(data.remainingQty === undefined ? {} : { remainingQty: data.remainingQty }),
+          ...(data.earlierStock === undefined ? {} : { earlierStock: data.earlierStock }),
+        };
+      }
       if (
         data.code !== undefined &&
         isWorkOrderLockedItem({ field: data.field, code: data.code })

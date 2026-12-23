@@ -65,7 +65,10 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
         `Tìm thấy cùng lúc ${String(count)} mục. Vui lòng quét toàn bộ mã trên nhãn.`,
       notFound: (code: string): string =>
         `Không có LOT vật tư hoặc khuôn ứng với ${code}. Vui lòng kiểm tra mã.`,
-      notIssued: 'Không thể nạp vật tư này — LOT vật tư không được xuất cho lệnh sản xuất này.',
+      earlierReceived: (date: string, qty: string): string =>
+        `Hãy dùng trước vật tư nhập sớm hơn. Ngày nhập hàng ${date}, tồn kho ${qty}`,
+      earlierExpiry: (date: string, qty: string): string =>
+        `Hãy dùng trước vật tư có hạn sử dụng sớm hơn. Hạn sử dụng ${date}, tồn kho ${qty}`,
       rejected: (reason: string, lotNo: string): string => `${reason} (${lotNo})`,
       rejectedUnknown: 'LOT này không thể đưa vào lệnh sản xuất này.',
       failed: 'Không tra cứu được. Vui lòng quét lại.',
@@ -213,6 +216,12 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     offline: 'Mất kết nối nên không thể hủy. Hãy thử lại khi có kết nối.',
   },
   issuedLots: {
+    groupTitle: 'Tồn kho có thể nạp',
+    groupEmpty: 'Không có tồn kho có thể nạp.',
+    stockQty: 'Tồn kho',
+    receivedDate: 'Ngày nhập hàng',
+    lotCount: 'Số LOT',
+    expiry: (date: string): string => `Hạn sử dụng ${date}`,
     transferred: 'Chuyển sang',
     title: 'LOT chờ đưa vào',
     count: (count: number): string => `${String(count)}`,
