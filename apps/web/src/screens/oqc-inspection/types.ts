@@ -29,6 +29,7 @@ export interface InspectionQueueRow {
   lotId?: number | null;
   lotNo?: string | null;
   workOrderId?: number | null;
+  lotOqcJudgmentCode?: string;
 }
 
 export interface InspectionQueueResult {
@@ -57,6 +58,7 @@ export const toInspectionQueueRow = (item: InspectionRequestResponse): Inspectio
   ...(item.lotId === undefined ? {} : { lotId: item.lotId }),
   ...(item.lotNo === undefined ? {} : { lotNo: item.lotNo }),
   ...(item.workOrderId === undefined ? {} : { workOrderId: item.workOrderId }),
+  ...(item.lotOqcJudgmentCode === undefined ? {} : { lotOqcJudgmentCode: item.lotOqcJudgmentCode }),
 });
 
 export const toInspectionQueueResult = (response: {
@@ -87,6 +89,7 @@ export interface InspectionRequestDetail {
   requestedAt: string;
   itemCode?: string;
   lotNo?: string | null;
+  lotOqcBlockedCode?: string;
 }
 
 export const toInspectionRequestDetail = (
@@ -107,6 +110,7 @@ export const toInspectionRequestDetail = (
   requestedAt: item.requestedAt,
   ...(item.itemCode === undefined ? {} : { itemCode: item.itemCode }),
   ...(item.lotNo === undefined ? {} : { lotNo: item.lotNo }),
+  ...(item.lotOqcBlockedCode === undefined ? {} : { lotOqcBlockedCode: item.lotOqcBlockedCode }),
 });
 
 export interface InspectionResultRound {

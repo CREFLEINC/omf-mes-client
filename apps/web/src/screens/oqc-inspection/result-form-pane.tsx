@@ -58,6 +58,7 @@ export interface ResultFormPaneProps {
   isReinspecting: boolean;
   onStartReinspection: () => void;
   onCancelReinspection: () => void;
+  reinspectBlockedReason?: string | null;
 
   serialSection?: ReactNode;
   serialBlockedReason?: string | null;
@@ -107,6 +108,7 @@ export const ResultFormPane = ({
   isReinspecting,
   onStartReinspection,
   onCancelReinspection,
+  reinspectBlockedReason = null,
   serialSection,
   serialBlockedReason = null,
   isInputLocked = false,
@@ -349,7 +351,7 @@ export const ResultFormPane = ({
             {saveBlockedReason !== null && isStateBlock && (
               <p id={blockedNoteId} className="oqc-inspection-action-note" data-tone="info">
                 <Icon name="info" size={18} aria-hidden />
-                {saveBlockedReason}
+                {isConfirmed ? (reinspectBlockedReason ?? saveBlockedReason) : saveBlockedReason}
               </p>
             )}
             {saveBlockedReason !== null && !isStateBlock && (
@@ -367,7 +369,14 @@ export const ResultFormPane = ({
 
           <div className="oqc-inspection-action-buttons">
             {isLocked ? (
-              <Button type="button" variant="outlined" size="md" onClick={onStartReinspection}>
+              <Button
+                type="button"
+                variant="outlined"
+                size="md"
+                disabled={reinspectBlockedReason !== null}
+                aria-describedby={reinspectBlockedReason === null ? undefined : blockedNoteId}
+                onClick={onStartReinspection}
+              >
                 {t.reinspect}
               </Button>
             ) : (

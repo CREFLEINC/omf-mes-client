@@ -204,7 +204,8 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
     workerMissing:
       'Tài khoản này chưa liên kết công nhân hiện trường nên không thể lưu phán định. Hãy liên kết công nhân tại mục Người dùng.',
     reasonRequired: 'Hãy chọn lý do kiểm tra lại.',
-    defective: 'LOT đang xử lý lỗi hoặc đã bị hủy nên không thể đánh giá.',
+    defective:
+      'LOT Không đạt có thể kiểm tra lại sau khi đến kho sửa lại. LOT đã hủy không thể kiểm tra lại.',
   },
 
   save: {

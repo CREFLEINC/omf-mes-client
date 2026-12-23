@@ -1066,6 +1066,34 @@ describe('OqcInspectionScreen — LOT 대상 의뢰', () => {
     expect(screen.getByLabelText(t.result.fields.rejected)).toHaveValue('120');
   });
 
+  it('목록이 생산 LOT 의 마지막 판정을 보인다 (omf-all-around#528)', async () => {
+    renderScreen({
+      queue: () =>
+        jsonResponse(
+          queueResponse([
+            { ...lotRequest, statusCode: 'COMPLETED', lotOqcJudgmentCode: 'REJECTED' },
+          ]),
+        ),
+    });
+
+    const row = (await screen.findByText(lotRequest.inspectionRequestNo)).closest('tr');
+    expect(row).toHaveTextContent('불합격');
+  });
+
+  it('재검할 수 없는 LOT 은 재검사를 막고 까닭을 보인다 (omf-all-around#528)', async () => {
+    renderScreen({
+      route: `/?ir=${String(lotRequest.inspectionRequestId)}`,
+      extraRequests: [{ ...lotRequest, lotOqcBlockedCode: 'LOT_DEFECTIVE' }],
+      rounds: {
+        [lotRequest.inspectionRequestId]: [{ ...heldLotRound, overallJudgmentCode: 'REJECTED' }],
+      },
+    });
+
+    expect(await screen.findByRole('button', { name: t.result.reinspect })).toBeDisabled();
+    expect(screen.getByText(t.lotJudgment.defective)).toBeInTheDocument();
+    expect(screen.queryByText(t.result.blockedByConfirmed)).toBeNull();
+  });
+
   it('직전 판정이 보류면 재검사 사유를 골라야 저장되고 사유를 함께 보낸다', async () => {
     const user = userEvent.setup();
     const { lotSaves } = renderScreen({
