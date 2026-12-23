@@ -3,14 +3,13 @@ import { useQuery } from '@tanstack/react-query';
 
 import { useApiClient } from '../../../patterns/api-context';
 import { fetchAllPages } from '../../../patterns/fetch-all-pages';
-import { plantToday } from '../../../patterns/plant-time';
+import { PLANT_UTC_OFFSET, plantToday } from '../../../patterns/plant-time';
 import { runRequest } from '../../../patterns/request';
+import { shiftPlanMonth } from './board-period';
 import type { PlanLine } from './plan-step';
-import { shiftPlanDate } from './plan-view-model';
 
 const t = messages.erpWorkOrderFlow.process.plan.workspace;
 
-const HISTORY_DAYS = 30;
 const HISTORY_SIZE = 200;
 
 export interface LineHistory {
@@ -26,7 +25,7 @@ export interface ProcessLineIds {
 }
 
 /**
- * 최근 W/O 이력이 있는 라인을 추천으로 앞에 두고 나머지를 뒤에 둔다 — 라인의 공정은 고정이 아니라서
+ * 이번 달(1일 ~ 말일) W/O 가 있는 라인을 추천으로 앞에 두고 나머지를 뒤에 둔다 — 라인의 공정은 고정이 아니라서
  * 어떤 라인도 빼지 않는다(omf-all-around#529). 추천은 같은 품목 라인이 같은 공정 라인보다 앞이다.
  */
 export const orderLines = (
@@ -66,6 +65,11 @@ export const useOrderedLines = (
   const { client } = useApiClient();
   const ids = [...new Set(processIds)].sort((left, right) => left - right);
   const enabled = plantId !== null && ids.length > 0;
+  const today = plantToday();
+  const monthStart = (months: number) =>
+    `${shiftPlanMonth(today, months)}T00:00:00${PLANT_UTC_OFFSET}`;
+  const plannedStartFrom = monthStart(0);
+  const plannedStartTo = monthStart(1);
 
   const equipments = useQuery({
     queryKey: ['production-order-process-lines', plantId, ids.join(',')],
@@ -89,11 +93,10 @@ export const useOrderedLines = (
     },
   });
   const history = useQuery({
-    queryKey: ['production-order-line-history', plantId, ids.join(',')],
+    queryKey: ['production-order-line-history', plantId, ids.join(','), plannedStartFrom],
     enabled,
     staleTime: Infinity,
     queryFn: async (): Promise<LineHistory[]> => {
-      const plannedStartFrom = `${shiftPlanDate(plantToday(), -HISTORY_DAYS)}T00:00:00Z`;
       const pages = await Promise.all(
         ids.map((processId) =>
           runRequest(() =>
@@ -103,6 +106,7 @@ export const useOrderedLines = (
                   plantId: plantId ?? 0,
                   processId,
                   plannedStartFrom,
+                  plannedStartTo,
                   sort: 'plannedStartAt,desc',
                   page: 1,
                   size: HISTORY_SIZE,

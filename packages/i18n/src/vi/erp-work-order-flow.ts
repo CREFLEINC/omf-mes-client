@@ -486,7 +486,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
         grid: 'Danh sách',
         week: 'Lịch',
         weekHeading: 'Lập theo dòng sản xuất',
-        recommendedLines: 'Dòng đề xuất (W/O gần đây)',
+        recommendedLines: 'Dòng đề xuất (W/O tháng này)',
         otherLines: 'Dòng khác',
         lineSearch: 'Tìm dòng sản xuất',
         lineSearchEmpty: 'Không tìm thấy dòng sản xuất',

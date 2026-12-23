@@ -1,5 +1,5 @@
 import { screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
 import { lineSelectOptions, orderLines, useOrderedLines } from './process-lines';
@@ -17,7 +17,7 @@ const work = (itemId: number, productionLineId: number | null, statusCode = 'CLO
 });
 const idsOf = (ordered: { id: number }[]) => ordered.map((line) => line.id);
 
-describe('orderLines — 최근 생산한 라인을 먼저, 빠지는 라인은 없다', () => {
+describe('orderLines — 이번 달 W/O 가 있는 라인을 먼저, 빠지는 라인은 없다', () => {
   it('같은 품목 라인, 같은 공정의 다른 품목 라인, 나머지 순서다', () => {
     const ordered = orderLines(lines, 100, [work(200, 1), work(100, 3), work(200, 3)]);
 
@@ -43,13 +43,15 @@ describe('lineSelectOptions', () => {
   it('추천이 있을 때만 추천 라인과 그 외 라인으로 묶는다', () => {
     expect(lineSelectOptions(lines.slice(0, 1))).toEqual([{ value: '1', label: '사출 1' }]);
     expect(lineSelectOptions(orderLines(lines.slice(0, 2), 100, [work(100, 2)]))).toEqual([
-      { label: '추천 라인 (최근 작업지시)', options: [{ value: '2', label: '사출 2' }] },
+      { label: '추천 라인 (이번 달 작업지시)', options: [{ value: '2', label: '사출 2' }] },
       { label: '그 외 라인', options: [{ value: '1', label: '사출 1' }] },
     ]);
   });
 });
 
 describe('useOrderedLines', () => {
+  afterEach(() => vi.useRealTimers());
+
   const Probe = () => {
     const { lines: ordered } = useOrderedLines(7, 100, [21, 22, 21], lines);
     return <p>{idsOf(ordered).join(',')}</p>;
@@ -58,6 +60,7 @@ describe('useOrderedLines', () => {
     jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
 
   it('공정마다 W/O 이력을, 공장 설비는 한 번 물어 순서를 정한다', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-31T18:00:00Z') });
     const asked: URL[] = [];
     renderWithProviders(<Probe />, {
       fetch: async (request) => {
@@ -77,6 +80,9 @@ describe('useOrderedLines', () => {
     expect(works.map((url) => url.searchParams.get('processId')).sort()).toEqual(['21', '22']);
     expect(works.every((url) => url.searchParams.get('plantId') === '7')).toBe(true);
     expect(works.every((url) => url.searchParams.get('sort') === 'plannedStartAt,desc')).toBe(true);
+    // 베트남 시각으로는 이미 1월 1일이다
+    expect(works[0]?.searchParams.get('plannedStartFrom')).toBe('2027-01-01T00:00:00+07:00');
+    expect(works[0]?.searchParams.get('plannedStartTo')).toBe('2027-02-01T00:00:00+07:00');
     expect(asked).toHaveLength(3);
   });
 

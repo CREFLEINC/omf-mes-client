@@ -79,7 +79,7 @@ export interface PlanLine {
   id: number;
   code: string;
   name: string;
-  /** 최근 이 품목·공정의 W/O 가 있던 라인 */
+  /** 이번 달 이 품목·공정의 W/O 가 있는 라인 */
   recommended?: boolean;
 }
 export interface PlanOrderGroup {

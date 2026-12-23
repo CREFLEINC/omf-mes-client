@@ -481,7 +481,7 @@ export const erpWorkOrderFlow = {
         grid: '목록',
         week: '달력',
         weekHeading: '생산 라인별 편성',
-        recommendedLines: '추천 라인 (최근 작업지시)',
+        recommendedLines: '추천 라인 (이번 달 작업지시)',
         otherLines: '그 외 라인',
         lineSearch: '라인 검색',
         lineSearchEmpty: '검색한 라인이 없습니다',
