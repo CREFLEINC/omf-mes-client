@@ -6,25 +6,33 @@ import { DateRangeFields } from '../../patterns/date-range-fields';
 import { FilterField } from '../../patterns/filter-field';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { ItemSelect } from '../../patterns/item-select';
+import { Segmented } from '../../patterns/segmented';
 import { Select } from '../../patterns/select';
 import type { Option } from '../production-warehouse-replenishment/queries';
-import type { MovementFilters } from './model';
+import { DIRECTIONS, type MovementFilters, type MovementView } from './model';
 
-const tf = messages.warehouseMovement.filters;
+const t = messages.warehouseMovement;
+const tf = t.filters;
+
+const VIEWS: readonly MovementView[] = ['ITEM', 'DOCUMENT'];
 
 export interface MovementFilterBarProps {
+  view: MovementView;
   materialWarehouses: readonly Option[];
   productionWarehouses: readonly Option[];
   initial: MovementFilters;
   filters: MovementFilters;
+  onView: (view: MovementView) => void;
   onSearch: (filters: MovementFilters) => void;
 }
 
 export const MovementFilterBar = ({
+  view,
   materialWarehouses,
   productionWarehouses,
   initial,
   filters,
+  onView,
   onSearch,
 }: MovementFilterBarProps) => {
   const [draft, setDraft] = useState(filters);
@@ -53,6 +61,14 @@ export const MovementFilterBar = ({
 
   return (
     <div className="filter-bar replenishment-filter-row">
+      <div className="field-cell field-cell-unlabeled">
+        <Segmented
+          label={t.view.label}
+          options={VIEWS.map((value) => ({ value, label: t.view[value] }))}
+          value={view}
+          onChange={onView}
+        />
+      </div>
       <DateRangeFields
         className="filter-field-sm"
         startLabel={tf.from}
@@ -75,6 +91,26 @@ export const MovementFilterBar = ({
           />
         )}
       </FilterField>
+      {view === 'DOCUMENT' && (
+        <FilterField label={tf.direction} className="filter-field-sm movement-direction">
+          {(id) => (
+            <Select
+              id={id}
+              value={draft.direction}
+              options={[
+                { value: '', label: tf.all },
+                ...DIRECTIONS.map((value) => ({ value, label: t.detail.direction[value] })),
+              ]}
+              onChange={(value) =>
+                setDraft({
+                  ...draft,
+                  direction: DIRECTIONS.find((code) => code === value) ?? '',
+                })
+              }
+            />
+          )}
+        </FilterField>
+      )}
       <div className="field-cell field-cell-unlabeled">
         <div className="filter-actions">
           <Button onClick={() => onSearch(draft)}>{tf.search}</Button>

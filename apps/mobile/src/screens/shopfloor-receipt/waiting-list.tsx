@@ -17,7 +17,7 @@ export const WaitingIssueList = ({
   warehouseId,
   onOpen,
 }: {
-  warehouseId: number;
+  warehouseId: number | 'plant';
   onOpen: (goodsIssueNo: string) => void;
 }) => {
   const failureText = useLoadFailure();

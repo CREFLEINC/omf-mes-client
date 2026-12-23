@@ -650,10 +650,33 @@ describe('생산창고 입고 화면', () => {
       expect(asked.every((query) => query.get('destinationWarehouseId') === '51')).toBe(true);
     });
 
-    it('창고가 없는 단말이면 받을 출고를 묻지 않는다', async () => {
+    it('창고가 없는 단말(공장 전체)이면 도착 창고를 묻지 않고 공장의 받을 출고를 모두 보인다(#2600)', async () => {
       token.value = tokenFor(55);
       const asked: URLSearchParams[] = [];
       mount({ extra: [terminalRoute(null), waitingRoute(asked)] });
+
+      await screen.findByRole('button', { name: 'GI-2026-000502 수령' });
+      const rows = screen
+        .getAllByRole('button', { name: /수령$/ })
+        .map((button) => button.getAttribute('aria-label'));
+
+      expect(rows).toHaveLength(3);
+      expect(asked.length).toBeGreaterThan(0);
+      expect(asked.every((query) => !query.has('destinationWarehouseId'))).toBe(true);
+    });
+
+    it('단말 정보를 못 불러오면 받을 출고를 묻지 않는다', async () => {
+      token.value = tokenFor(55);
+      const asked: URLSearchParams[] = [];
+      mount({
+        extra: [
+          {
+            match: (req) => new URL(req.url).pathname === '/mdm/terminals/55',
+            respond: () => new Response('{}', { status: 500 }),
+          },
+          waitingRoute(asked),
+        ],
+      });
 
       await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
       await act(async () => {

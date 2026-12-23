@@ -41,11 +41,14 @@ export interface DisposalGateInput {
   draft: DisposalDraft;
   selection: DisposalReadyState;
   disposalPartner: DisposalPartnerCondition;
+  requestedLots?: { isPending: boolean; isError: boolean };
 }
 
 export const disposalBlockReason = (input: DisposalGateInput): string | null => {
   if (isRequiredCodeListPending(input.codeOptions)) return t.actionReasons.codeListPending;
   if (input.selection.kind === 'blocked') return input.selection.reason;
+  if (input.requestedLots?.isPending) return t.actionReasons.requestedLotsPending;
+  if (input.requestedLots?.isError) return t.actionReasons.requestedLotsFailed;
   if (REQUIRED_CODE_KEYS.some((key) => isBlank(input.draft.codes[key]))) {
     return t.actionReasons.needsCodes;
   }
