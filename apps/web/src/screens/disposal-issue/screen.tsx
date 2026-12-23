@@ -28,6 +28,7 @@ import {
   readSubmission,
   toRequestProgressView,
   APPROVED_APPROVAL_STATUS_CODES,
+  DISPOSAL_APPROVAL_TYPE_CODE,
   REJECTION_DECISION_CODES,
 } from './approval-progress';
 import { ApprovalProgressPane, type ApprovalProgressState } from './approval-progress-pane';
@@ -175,7 +176,6 @@ const NO_ITEM_IDS: number[] = [];
 const NO_FIELD_ERRORS: Record<string, string> = {};
 
 const DISPOSAL_ISSUE_TYPE_CODE = 'OTHER';
-const DISPOSAL_APPROVAL_TYPE_CODE = 'GOODS_ISSUE_DISPOSAL';
 
 type SubmitChain =
   | { kind: 'none' }

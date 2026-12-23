@@ -2,7 +2,11 @@ import { Button, EmptyState, SkeletonText, Stepper, type StepperItem } from '@cr
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
 
-import type { RequestProgressView, StepProgressView } from './approval-progress';
+import {
+  DISPOSAL_APPROVAL_TYPE_CODE,
+  type RequestProgressView,
+  StepProgressView,
+} from './approval-progress';
 import { describeLoadError } from './load-error-banner';
 import { isApprovalForbidden, isApprovalNotFound } from './queries';
 import { toApiError } from '../../patterns/request';
@@ -186,9 +190,10 @@ const ReadyProgress = ({ view, isJudgePending, hasPosted }: ReadyProgressProps) 
         )}
       </div>
 
-      {!isJudgePending && view.isApproved && !hasPosted && (
-        <p className="field-note">{t.progress.approvedNotPostedNote}</p>
-      )}
+      {!isJudgePending &&
+        view.isApproved &&
+        view.approvalTypeCode === DISPOSAL_APPROVAL_TYPE_CODE &&
+        !hasPosted && <p className="field-note">{t.progress.approvedNotPostedNote}</p>}
     </>
   );
 };
