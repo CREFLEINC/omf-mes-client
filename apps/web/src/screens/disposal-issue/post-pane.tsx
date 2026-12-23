@@ -37,12 +37,14 @@ export const PostPane = ({ blockReason, destination, isLocked, onOpenConfirm }: 
   if (blockReason === t.actionReasons.alreadyPosted) {
     return (
       <section className="pane disposal-issue-done" aria-label={t.post.label}>
-        <h3 className="pane-title">{t.post.doneTitle}</h3>
+        <div className="disposal-issue-done-head">
+          <h3 className="pane-title">{t.post.doneTitle}</h3>
+          <DoneMessage text={blockReason} />
+        </div>
         <dl className="disposal-issue-done-destination">
           <dt>{t.post.destinationLabel}</dt>
           <dd>{destination}</dd>
         </dl>
-        <DoneMessage text={blockReason} />
       </section>
     );
   }

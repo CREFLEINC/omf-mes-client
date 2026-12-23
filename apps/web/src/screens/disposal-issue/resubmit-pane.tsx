@@ -35,8 +35,10 @@ export const ResubmitPane = ({
   if (isApproved) {
     return (
       <section className="pane disposal-issue-done" aria-label={t.resubmit.approvedTitle}>
-        <h3 className="pane-title">{t.resubmit.approvedTitle}</h3>
-        <DoneMessage text={t.resubmit.approved} />
+        <div className="disposal-issue-done-head">
+          <h3 className="pane-title">{t.resubmit.approvedTitle}</h3>
+          <DoneMessage text={t.resubmit.approved} />
+        </div>
       </section>
     );
   }
