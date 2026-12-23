@@ -2,6 +2,7 @@ import { createApiClient, type ApiClient } from '@omf-mes/api-client';
 import { activeLocale } from '@omf-mes/i18n';
 
 import { fetchNotingServerReach } from '../patterns/pop-online';
+import { timedFetch } from '../patterns/pop-request-diag';
 import { noteTerminalRevocation } from '../patterns/pop-terminal-revoked';
 import { currentTerminalToken } from '../patterns/pop-terminal-token';
 import { withViMasterNames } from '../patterns/vi-master-names';
@@ -13,9 +14,12 @@ const resolveBaseUrl = (): string => {
   return typeof configured === 'string' && configured !== '' ? configured : DEFAULT_BASE_URL;
 };
 
+/** 느린·실패 요청은 POP flow.log 에 남는다(#2673) — POP 셸이 아니면 아무것도 쓰지 않는다. */
+const fetchTimed = timedFetch(fetchNotingServerReach);
+
 export const fetchInChosenLanguage = async (request: Request): Promise<Response> => {
   request.headers.set('Accept-Language', activeLocale());
-  const response = await fetchNotingServerReach(request);
+  const response = await fetchTimed(request);
   await noteTerminalRevocation(request, response);
   return withViMasterNames(request, response);
 };
