@@ -2,6 +2,7 @@ import { Button } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { Select } from '../../../patterns/select';
 import type { PlanLine } from './plan-step';
+import { lineSelectOptions } from './process-lines';
 
 const t = messages.erpWoDistribution.linePicker;
 
@@ -28,7 +29,7 @@ export const DistributionLinePicker = ({
         size="sm"
         aria-label={t.select(label)}
         placeholder={emptyLabel}
-        options={lines.map((line) => ({ value: String(line.id), label: line.name }))}
+        options={lineSelectOptions(lines)}
         value={value === '' ? null : value}
         disabled={disabled}
         onChange={onChange}

@@ -377,6 +377,114 @@ describe('생산계획 보기와 선택 편집', () => {
     expect(table.querySelector('th.is-planned')).toHaveTextContent('라인 A');
   });
 
+  it('달력 칸에서 계획을 넣은 라인은 보던 자리에 두고, 추천 라인을 위에 나누어 보이며 라인을 검색한다(omf-all-around#529)', async () => {
+    const user = userEvent.setup();
+    const page = (items: unknown[]) =>
+      jsonResponse({ items, page: { page: 1, size: 200, total: items.length } });
+    const fetch = vi.fn(async (request: Request) => {
+      const url = new URL(request.url);
+      if (url.pathname === '/planning/working-days:resolve') return planningDaysResponse(request);
+      if (url.pathname === '/mdm/shifts')
+        return page([
+          {
+            shiftId: 41,
+            plantId: 7,
+            shiftCode: 'D',
+            shiftName: '교대',
+            startTime: '07:00:00',
+            endTime: '20:00:00',
+            crossesMidnight: false,
+            isActive: true,
+          },
+        ]);
+      return page([]);
+    });
+    const lines = [
+      { id: 30, code: 'LN-30', name: '라인 Z' },
+      { id: 31, code: 'LN-31', name: '라인 A' },
+      { id: 32, code: 'LN-32', name: '라인 B' },
+      { id: 33, code: 'LN-33', name: '라인 C' },
+      { id: 34, code: 'LN-34', name: '라인 D', recommended: true },
+    ];
+    const Harness = () => {
+      const [rows, setRows] = useState(initialRows);
+      return (
+        <PlanStep
+          rows={rows}
+          orderQty={300}
+          confirmedQty={0}
+          uomLabel="EA"
+          plantId={7}
+          lines={lines}
+          statusNameOf={(value) => value}
+          disabled={false}
+          failures={[]}
+          onAdd={() => {}}
+          onAddAt={(slot) =>
+            setRows((current) =>
+              appendProductionPlanRow(current, 'new-2', {
+                bomId: '11',
+                routingId: '21',
+                planDate: slot.planDate,
+                plannedLineId: slot.lineId,
+                plannedShiftId: slot.shiftId,
+                plannedQty: slot.qty,
+              }),
+            )
+          }
+          onChange={() => {}}
+          onRemove={() => {}}
+        />
+      );
+    };
+    renderWithProviders(<Harness />, { fetch });
+    const names = () =>
+      [...document.querySelectorAll('.erp-wo-week-line-name')].map((th) => th.textContent);
+    expect(names()).toEqual(['라인 A', '라인 D', '라인 Z', '라인 B', '라인 C']);
+
+    await user.click(await screen.findByRole('button', { name: '11.03 라인 C 교대 계획 추가' }));
+    await user.type(
+      screen.getByRole('textbox', { name: '11.03 라인 C 교대 생산량 (EA)' }),
+      '{Enter}',
+    );
+
+    await waitFor(() =>
+      expect(document.querySelectorAll('.erp-wo-week-line-name.is-planned')).toHaveLength(2),
+    );
+    expect(names()).toEqual(['라인 A', '라인 D', '라인 Z', '라인 B', '라인 C']);
+
+    const sections = () =>
+      [...document.querySelectorAll('.erp-wo-line-section')].map((row) => row.textContent);
+    expect(sections()).toEqual([
+      `${t.workspace.recommendedTitle}${t.workspace.recommendedNote(1)}`,
+      t.workspace.otherLines,
+    ]);
+
+    const search = screen.getByRole('searchbox', { name: t.workspace.lineSearch });
+    await user.type(search, 'ln-33');
+    expect(names()).toEqual(['라인 C']);
+    expect(sections()).toEqual([t.workspace.otherLines]);
+    await user.clear(search);
+    await user.type(search, '없는 라인');
+    expect(names()).toEqual([]);
+    expect(screen.getByText(t.workspace.lineSearchEmpty)).toBeVisible();
+    await user.clear(search);
+    expect(names()).toHaveLength(5);
+
+    const weekSections = sections();
+    await user.click(screen.getByRole('button', { name: t.workspace.unitMonth }));
+    expect(document.querySelector('.erp-wo-month-table')).toBeInTheDocument();
+    expect(sections()).toEqual(weekSections);
+
+    await user.click(screen.getByRole('combobox', { name: t.columns.line }));
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('라인 D'),
+        expect.stringContaining('라인 Z'),
+      ]),
+    );
+  });
+
   it('월 보기는 라인 × 교대 줄에 1일 ~ 말일, 칸에는 수량만 · 요일 없이(사용자 결정 2026-12-02 「A안」)', async () => {
     const user = userEvent.setup();
     renderWithProviders(

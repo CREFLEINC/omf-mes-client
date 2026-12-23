@@ -52,6 +52,7 @@ import { PlanAddDialog } from './plan-add-dialog';
 import { PlanCreationTools } from './plan-creation-tools';
 import { planQuantities } from './plan-quantities';
 import { PlanStep, type PlanLine } from './plan-step';
+import { useOrderedLines } from './process-lines';
 import { lineShiftTakenMessage, usePlanSlotConflicts } from './line-day-plans';
 import { planProcessIdsOf, usePlanShifts } from './plan-shifts';
 import { deletePlan, runPlanStep } from './plan-runner';
@@ -359,6 +360,18 @@ const ReadyOrderSession = ({
     steps.release,
   ).complete;
   const operations = useRoutingOperations(routingId ? Number(routingId) : null);
+  const { lines: orderedLines, version: lineOrderVersion } = useOrderedLines(
+    order.plantId ?? null,
+    { itemId: order.itemId, itemCode: item?.itemCode },
+    (operations.data?.items ?? []).map((operation) => operation.processId),
+    (lines.data?.items ?? [])
+      .filter((line) => line.isActive)
+      .map((line) => ({
+        id: line.productionLineId,
+        code: line.lineCode,
+        name: localName(line.lineName, line.nameVi),
+      })),
+  );
   const operationNames = (operations.data?.items ?? []).map((operation) => operation.operationName);
 
   const ready =
@@ -377,13 +390,7 @@ const ReadyOrderSession = ({
   const defaults = manualPlanDefaults(
     order,
     rows,
-    (lines.data?.items ?? [])
-      .filter((line) => line.isActive)
-      .map((line) => ({
-        id: line.productionLineId,
-        code: line.lineCode,
-        name: localName(line.lineName, line.nameVi),
-      })),
+    orderedLines,
     { bomId: draftBomId, routingId },
     plantToday(),
   );
@@ -398,13 +405,7 @@ const ReadyOrderSession = ({
       decimalScale,
       editor,
       defaults,
-      lines: (lines.data?.items ?? [])
-        .filter((line) => line.isActive)
-        .map((line) => ({
-          id: line.productionLineId,
-          code: line.lineCode,
-          name: localName(line.lineName, line.nameVi),
-        })),
+      lines: orderedLines,
       ready,
       releaseReady,
       hasPastPlans: pastUnreleasedPlans(rows, allWorkOrders.data ?? []).length > 0,
@@ -470,6 +471,7 @@ const ReadyOrderSession = ({
     allWorkOrders.data,
     operations.data,
     lines.data,
+    lineOrderVersion,
     boms.data,
     routings.data,
     publish,
@@ -1156,6 +1158,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                   entries.flatMap((entry) => entry.lines).map((line) => [line.id, line]),
                 ).values(),
               ]}
+              rowLinesOf={(row) => ownerOf(row.key)?.lines}
               rowUomLabelOf={(row) => ownerOf(row.key)?.unit ?? ''}
               rowDecimalScaleOf={(row) => ownerOf(row.key)?.decimalScale}
               orderContextOf={(row) => {

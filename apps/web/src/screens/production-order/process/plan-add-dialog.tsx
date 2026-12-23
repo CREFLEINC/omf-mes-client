@@ -23,6 +23,7 @@ import {
 import { firstShiftId, shiftOptions, usePlanShifts } from './plan-shifts';
 import { shiftPlanDate } from './plan-view-model';
 import type { PlanLine } from './plan-step';
+import { lineSelectOptions } from './process-lines';
 
 const t = messages.erpWoPlanning.addDialog;
 const c = messages.erpWoPlanning.common;
@@ -301,10 +302,10 @@ export const PlanAddDialog = ({
               id={lineId}
               aria-label={t.lineAria}
               placeholder={t.linePlaceholder}
-              options={(target?.lines ?? []).map((line) => ({
-                value: String(line.id),
-                label: `${line.name} (${line.code})`,
-              }))}
+              options={lineSelectOptions(
+                target?.lines ?? [],
+                (line) => `${line.name} (${line.code})`,
+              )}
               value={draft.plannedLineId === '' ? null : draft.plannedLineId}
               disabled={!target}
               onChange={(plannedLineId) =>

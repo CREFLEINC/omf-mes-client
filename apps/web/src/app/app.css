@@ -37012,6 +37012,47 @@ body:has(
 .erp-wo-week-actions {
   align-items: center;
 }
+.erp-wo-line-search {
+  width: 192px;
+}
+.erp-wo-plan-workspace .erp-wo-line-section > th {
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  text-align: left;
+}
+.erp-wo-plan-workspace .erp-wo-week-table .erp-wo-line-section > th {
+  border-right: 0;
+}
+.erp-wo-line-section > th > span {
+  position: sticky;
+  left: var(--space-2);
+}
+.erp-wo-plan-workspace .erp-wo-line-section > th:has(.erp-wo-line-recommended) {
+  background:
+    linear-gradient(var(--on-semantic-info-container) 0 0) left / 4px 100% no-repeat,
+    color-mix(in srgb, var(--on-semantic-info-container) 14%, var(--surface-container));
+}
+.erp-wo-plan-workspace
+  .erp-wo-week-table.is-sheet.is-sheet.is-sheet.is-sheet
+  > tbody
+  > tr
+  > th:has(.erp-wo-line-recommended) {
+  box-shadow: none;
+}
+.erp-wo-line-recommended {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  padding: 0 var(--space-2);
+}
+.erp-wo-line-recommended > strong {
+  color: var(--on-surface);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 18px;
+}
 .erp-wo-week-action {
   box-sizing: border-box;
   display: inline-flex;
