@@ -405,6 +405,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     },
     filterReason: (reason: string): string => `Không quyết toán được: ${reason}`,
     itemCount: (label: string, count: number): string => `${label} ${String(count)} mặt hàng`,
+    andMore: (text: string, count: number): string => `${text} và ${String(count)} lý do khác`,
     lotCount: (label: string, count: number): string => `${label} ${String(count)} LOT`,
     dueOn: (date: string): string => `Dự kiến ${date}`,
     nextRun: 'Dự kiến 0 giờ tới',

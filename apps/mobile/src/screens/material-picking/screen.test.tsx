@@ -1322,6 +1322,64 @@ describe('자재 출고·피킹 화면', () => {
     expect(screen.queryByText(SPLIT_LOT_NO)).toBeNull();
   });
 
+  const bundleLines = () => [
+    line({ pickedQty: 200 }),
+    line({ pickingLineId: 43, lineNo: 2, lotId: 5, itemCode: 'BOX-2', pickedQty: 200 }),
+    line({
+      pickingLineId: 44,
+      lineNo: 3,
+      lotId: 6,
+      itemId: 32,
+      itemCode: 'ABC-124',
+      pickedQty: 200,
+    }),
+  ];
+  const BUNDLE_NOTE = 'POP에서 묶음 라벨 2장을 출력해 대차에 부착해 주세요';
+
+  it('묶음 출고는 분할 LOT 안내 대신 품목 수만큼 묶음 라벨을 안내한다', async () => {
+    const user = userEvent.setup();
+    mount({ lines: bundleLines(), issueLines: [issueLine()] });
+    await chooseOrder(user);
+
+    await user.click(screen.getByRole('button', { name: '묶음으로 출고' }));
+
+    expect(await screen.findByText(BUNDLE_NOTE)).toBeTruthy();
+    expect(screen.queryByText(/분할 LOT/u)).toBeNull();
+  });
+
+  it('분할 LOT 이 없는 묶음 출고도 묶음 라벨을 안내한다', async () => {
+    const user = userEvent.setup();
+    mount({ lines: bundleLines() });
+    await chooseOrder(user);
+
+    await user.click(screen.getByRole('button', { name: '묶음으로 출고' }));
+
+    expect(await screen.findByText(BUNDLE_NOTE)).toBeTruthy();
+  });
+
+  it('전송 대기로 담긴 묶음 출고는 전송 뒤 묶음 라벨을 출력하라고 안내한다', async () => {
+    const user = userEvent.setup();
+    mount({ lines: bundleLines(), issue: 'offline' });
+    await chooseOrder(user);
+
+    await user.click(screen.getByRole('button', { name: '묶음으로 출고' }));
+
+    await screen.findByText('출고를 전송 대기에 저장했습니다');
+    expect(screen.getByText(`전송되면 ${BUNDLE_NOTE}.`)).toBeTruthy();
+    expect(screen.queryByText(/분할 LOT/u)).toBeNull();
+  });
+
+  it('보통 출고에는 묶음 라벨을 안내하지 않는다', async () => {
+    const user = userEvent.setup();
+    mount({ lines: bundleLines(), issueLines: [issueLine()] });
+    await chooseOrder(user);
+
+    await user.click(screen.getByRole('button', { name: '출고 확정' }));
+
+    expect(await screen.findByText('분할 LOT 1개, POP 에서 라벨을 출력해 주세요')).toBeTruthy();
+    expect(screen.queryByText(/묶음 라벨/u)).toBeNull();
+  });
+
   it('이미 전기된 지시로 들어오면 확정을 막고 그 사실을 말한다', async () => {
     const user = userEvent.setup();
     const sent = mount({

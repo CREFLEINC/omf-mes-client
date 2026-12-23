@@ -155,12 +155,16 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     issueNo: (goodsIssueNo: string): string => `Số phiếu xuất kho ${goodsIssueNo}`,
     splitHead: (count: number): string => `${String(count)} LOT tách — hãy in nhãn tại POP`,
     splitLegend: 'LOT gốc → LOT tách',
+    bundleLabels: (count: number): string =>
+      `Hãy in ${String(count)} nhãn gộp tại POP và dán lên xe đẩy`,
   },
   queued: {
     title: 'Đã đưa việc xuất kho vào hàng chờ gửi',
     description: 'Sẽ gửi khi có kết nối. Chưa phải là đã xác nhận, gửi xong vẫn có thể bị trả lại.',
     split:
       'Dòng xuất kho một phần sẽ sinh LOT tách sau khi gửi xong. Sau khi gửi xong, hãy in nhãn LOT tách tại POP.',
+    bundleLabels: (count: number): string =>
+      `Sau khi gửi xong, hãy in ${String(count)} nhãn gộp tại POP và dán lên xe đẩy.`,
   },
   rejected: {
     title: 'Không gửi được việc xuất kho',

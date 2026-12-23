@@ -23,6 +23,7 @@ import {
   qtyProblemOf,
   queuedIssueCountOf,
   remainingQtyOf,
+  bundleLabelCountOf,
   toIssueDraft,
   toPickDraft,
   pickQtyText,
@@ -260,6 +261,17 @@ describe('보낼 것', () => {
 
     expect(bodyOf()).not.toHaveProperty('bundled');
     expect(bodyOf(true)).toEqual({ ...bodyOf(), bundled: true });
+  });
+
+  it('묶음 라벨은 품목과 단위마다 한 장이다', () => {
+    expect(
+      bundleLabelCountOf([
+        { itemId: 31, uomId: 9 },
+        { itemId: 31, uomId: 9 },
+        { itemId: 31, uomId: 10 },
+        { itemId: 32, uomId: 9 },
+      ]),
+    ).toBe(3);
   });
 
   it('원천 문서로 피킹 지시를 가리킨다', () => {
