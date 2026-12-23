@@ -302,3 +302,143 @@
 .work-order-close-sheet .wide-table.work-order-final-close-table > table > thead th {
   white-space: nowrap;
 }
+
+.work-order-close-sheet :is(.work-order-final-close-table, .work-order-close-daily-table) {
+  --control-height-sm: 20px;
+  --work-order-close-row-line: 23px;
+}
+
+.work-order-close-sheet
+  :is(.work-order-final-close-table, .work-order-close-daily-table)
+  :is(th, td) {
+  font-size: 13px;
+}
+
+.work-order-close-sheet
+  :is(.work-order-final-close-table, .work-order-close-daily-table)
+  :is(tbody, tfoot)
+  tr:not(.work-order-final-close-sub)
+  > td {
+  box-sizing: border-box;
+  height: 24px;
+  padding-block: 0;
+  font-size: 13px;
+  line-height: var(--work-order-close-row-line);
+}
+
+.work-order-close-sheet .work-order-close-daily-table tfoot {
+  --work-order-close-row-line: 21px;
+}
+
+.work-order-close-sheet
+  :is(.work-order-final-close-table, .work-order-close-daily-table)
+  td
+  > :is(label, span) {
+  vertical-align: top;
+}
+
+.work-order-close-sheet
+  :is(.work-order-final-close-table, .work-order-close-daily-table)
+  td
+  > button {
+  vertical-align: middle;
+}
+
+.work-order-close-sheet .work-order-final-close-table td > label:has(input[type='checkbox']) {
+  display: inline-flex;
+  align-items: center;
+  height: var(--work-order-close-row-line);
+  min-height: 0;
+}
+
+.work-order-close-sheet
+  :is(.work-order-final-close-table, .work-order-close-daily-table)
+  td
+  [class*='_chip_'] {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.work-order-close-sheet .work-order-final-close-item-row {
+  align-items: center;
+}
+
+.work-order-close-sheet .work-order-final-close-acts {
+  flex-wrap: nowrap;
+}
+
+.work-order-close-sheet .work-order-final-close-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.work-order-close-sheet .work-order-final-close-item > .field-note {
+  max-width: none;
+  margin: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.work-order-close-sheet .work-order-close-daily-cell > * {
+  height: 22px;
+}
+
+.work-order-close-sheet .work-order-close-todo-list {
+  --control-height-sm: 20px;
+  --control-height-md: 22px;
+  --work-order-close-row-line: 23px;
+  font-size: 13px;
+  line-height: var(--work-order-close-row-line);
+}
+
+.work-order-close-sheet .work-order-close-todo-row {
+  box-sizing: border-box;
+  min-height: 24px;
+  padding-block: 0;
+  row-gap: 0;
+}
+
+.work-order-close-sheet .work-order-close-todo-row:has(textarea) {
+  padding-block: var(--space-1);
+}
+
+.work-order-close-sheet .work-order-close-todo-mark {
+  width: 18px;
+  height: 18px;
+  border-width: 1.5px;
+  line-height: 1;
+}
+
+.work-order-close-sheet .work-order-close-todo-list :is(label, button, span, textarea) {
+  font-size: 13px;
+}
+
+.work-order-close-sheet
+  .work-order-close-todo-list
+  :is(.info-tip, [class*='_radio_'], [class*='_radio_'] > [class*='_label_']) {
+  height: var(--work-order-close-row-line);
+  line-height: var(--work-order-close-row-line);
+}
+
+.work-order-close-sheet .work-order-close-todo-list [class*='_radio_'] {
+  gap: var(--space-2);
+}
+
+.work-order-close-sheet .work-order-close-todo-list [class*='_radio_'] > [class*='_control_'] {
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border-width: 1.5px;
+}
+
+.work-order-close-sheet .work-order-close-todo-list [class*='_chip_'] {
+  min-height: 0;
+  padding-block: 0;
+  line-height: 20px;
+}
