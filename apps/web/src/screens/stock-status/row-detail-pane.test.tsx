@@ -206,6 +206,14 @@ describe('RowDetailPane — LOT · 처리 대기 판정을 쪽 끝까지, 수량
     expect(await within(pending).findByText('LOT-D-12')).toBeInTheDocument();
     expect(within(pending).getAllByText('7 EA')).toHaveLength(2);
 
+    const rowNosOf = (table: HTMLElement) =>
+      within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((each) => within(each).getAllByRole('cell')[0]?.textContent);
+    expect(rowNosOf(lots)).toEqual(['1', '2', '3']);
+    expect(rowNosOf(pending)).toEqual(['1', '2']);
+
     const balancePages = sent
       .filter((r) => new URL(r.url).pathname === '/inventory/balances')
       .map((r) => [

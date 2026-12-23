@@ -28,6 +28,14 @@ export interface RowDetailPaneProps {
   countInput?: ReactNode;
 }
 
+const rowNoColumn = <T,>(): Column<T> => ({
+  key: 'rowNo',
+  header: t.rowDetail.rowNo,
+  width: '48px',
+  align: 'end',
+  render: (_row, index) => String(index + 1),
+});
+
 export const RowDetailPane = ({
   row,
   warehouseId,
@@ -65,6 +73,7 @@ export const RowDetailPane = ({
   const uom = describeReference(toReference(uomLookup, row.uomId));
 
   const lotColumns: Column<BalanceView>[] = [
+    rowNoColumn(),
     {
       key: 'lot',
       header: t.rowDetail.lotNo,
@@ -108,6 +117,7 @@ export const RowDetailPane = ({
   ];
 
   const decisionColumns: Column<PendingDecision>[] = [
+    rowNoColumn(),
     {
       key: 'lot',
       header: t.rowDetail.lotNo,
