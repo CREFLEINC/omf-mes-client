@@ -75,6 +75,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     info: 'Tóm tắt tồn kho',
     summary: 'Dòng đã chọn',
     lots: 'Tồn kho theo LOT',
+    rowNo: 'No.',
     lotNo: 'Số LOT',
     noLots: 'Dòng này không có tồn kho theo LOT',
     pending: 'Quyết định chờ xử lý',

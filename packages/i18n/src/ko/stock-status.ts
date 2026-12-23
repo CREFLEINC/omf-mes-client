@@ -72,6 +72,7 @@ export const stockStatus = {
     info: '재고 요약',
     summary: '선택한 재고',
     lots: 'LOT별 재고',
+    rowNo: 'No.',
     lotNo: 'LOT 번호',
     noLots: '선택한 재고에 LOT별 재고가 없습니다',
     pending: '처리 대기 판정',
