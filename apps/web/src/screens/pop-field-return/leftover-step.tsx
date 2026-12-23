@@ -1,6 +1,8 @@
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 
+import { shortLotNoOf } from '../../patterns/lot-short-no';
+import { PopItemName, PopLotNo } from '../../patterns/pop-lot-no';
 import { localName } from '../../patterns/master-name';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -427,7 +429,6 @@ export const LeftoverMaterialStep = ({
                   {rows.map((row) => {
                     const isCurrent = current?.lot.lotId === row.lot.lotId;
                     const left = leftQtyOf(row.lot);
-                    const tail = lotTailOf(row.lot.lotNo);
                     const isTransfer = row.choice === 'transfer' && !row.spent;
                     const isLotReturn = row.choice === 'lotReturn';
                     const returnChoice: LeftoverChoice = isInProcessProductionLot(row.lot)
@@ -442,13 +443,8 @@ export const LeftoverMaterialStep = ({
                         className={`plm-card${isCurrent ? ' is-current' : ''}`}
                       >
                         <div className="plm-name">
-                          <b>{row.lot.itemName}</b>
-                          <span className="plm-lot" title={row.lot.lotNo}>
-                            <span className="plm-lot-head">
-                              {row.lot.lotNo.slice(0, -tail.length)}
-                            </span>
-                            <span className="plm-lot-end">{tail}</span>
-                          </span>
+                          <PopItemName text={row.lot.itemName} />
+                          <PopLotNo lotNo={row.lot.lotNo} />
                         </div>
                         <div className="plm-left">
                           <span>{t.left}</span>
@@ -597,7 +593,8 @@ export const LeftoverMaterialStep = ({
                 targetLabel={
                   current === null
                     ? null
-                    : `${current.lot.itemName} ${lotTailOf(current.lot.lotNo)}`
+                    : (shortLotNoOf(current.lot.lotNo) ??
+                      `${current.lot.itemName} ${lotTailOf(current.lot.lotNo)}`)
                 }
                 decimal
                 disabled={busy}
@@ -683,21 +680,15 @@ const sumOf = (rows: readonly { qtyText: string; uomCode: string }[]): string | 
   return withUnit(Number(total.toFixed(6)), uom);
 };
 
-const ResultRow = ({ itemName, lotNo, qty }: { itemName: string; lotNo: string; qty: string }) => {
-  const tail = lotTailOf(lotNo);
-  return (
-    <li className="plm-result-row">
-      <span className="plm-name">
-        <b>{itemName}</b>
-        <span className="plm-lot">
-          <span className="plm-lot-head">{lotNo.slice(0, -tail.length)}</span>
-          <span className="plm-lot-end">{tail}</span>
-        </span>
-      </span>
-      <b className="plm-result-qty">{qty}</b>
-    </li>
-  );
-};
+const ResultRow = ({ itemName, lotNo, qty }: { itemName: string; lotNo: string; qty: string }) => (
+  <li className="plm-result-row">
+    <span className="plm-name">
+      <PopItemName text={itemName} />
+      <PopLotNo lotNo={lotNo} />
+    </span>
+    <b className="plm-result-qty">{qty}</b>
+  </li>
+);
 
 const LeftoverResult = ({
   target,

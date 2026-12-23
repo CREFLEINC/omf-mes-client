@@ -25,6 +25,7 @@ export interface SmallLotSheetFields {
   date: string | null;
   mark: string;
   lotNo: string;
+  shortLotNo?: string | null;
 }
 
 export type LotSheetKind = 'B' | 'S';
@@ -82,6 +83,7 @@ export const layoutSmallLotSheet = (
 
   const captionWidth = measure('QTY', 7) + 4;
   const markPoint = 8;
+  const short = fields.shortLotNo ?? null;
   const rows: { fitted: FittedText; field: string; caption?: string; mark?: string }[] = [
     {
       fitted: draft.check(
@@ -90,6 +92,17 @@ export const layoutSmallLotSheet = (
       ),
       field: 'itemCode',
     },
+    ...(short === null
+      ? []
+      : [
+          {
+            fitted: draft.check(
+              fitId(short, 8, textWidth, measure, { shrinkTo: 7, maxLines: 1 }),
+              '짧은 LOT 번호',
+            ),
+            field: 'shortLotNo',
+          },
+        ]),
   ];
   if (fields.qty !== null)
     rows.push({

@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
+import { PopLotNo } from '../../patterns/pop-lot-no';
 import { PuButton, PuChip, PuScrollList, puCx, type PuChipTone } from '../../patterns/pop-uniform';
 import { ItemCell } from './item-cell';
 
@@ -103,7 +104,9 @@ export const InputTable = ({
                             ))}
                       </ItemCell>
                     </td>
-                    <td className="mi-lot">{entry.lotNo}</td>
+                    <td className="mi-lot">
+                      <PopLotNo lotNo={entry.lotNo} />
+                    </td>
                     <td className="num mi-qty-cell">{entry.qtyText ?? '-'}</td>
                     <td className="mid">
                       {entry.cancelLabel !== null && (
