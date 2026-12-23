@@ -389,9 +389,10 @@ export const useUnpickedLotLookup = (): ((lotNo: string) => Promise<UnpickedLotL
         params: { query: { inspectionTypeCode: 'OQC', lotId, page: 1, size: 20 } },
       }),
     );
-    const own = oqc.items.find(
+    const openable = oqc.items.filter(
       (item) => item.targetTypeCode === 'LOT' && OPENABLE_STATUSES.includes(item.statusCode),
     );
+    const own = openable.find((item) => item.statusCode !== 'COMPLETED') ?? openable[0];
     return own === undefined
       ? { kind: 'none' }
       : { kind: 'request', inspectionRequestId: own.inspectionRequestId };

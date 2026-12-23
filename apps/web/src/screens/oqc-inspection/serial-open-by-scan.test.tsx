@@ -155,6 +155,19 @@ describe('LOT 스캔 — 시리얼 또는 제품 LOT', () => {
     },
   );
 
+  it('LOT 자신의 의뢰가 여러 건이면 완료된 것보다 대기 중인 의뢰를 연다', async () => {
+    const { onOpenByLot } = renderScan({
+      lots: { 'L-50': { lotNo: 'L-50', pickedRequests: [] } },
+      ownRequests: [
+        { targetTypeCode: 'LOT', statusCode: 'COMPLETED' },
+        { targetTypeCode: 'LOT', statusCode: 'REQUESTED' },
+      ],
+    });
+    await scan('L-50');
+
+    await vi.waitFor(() => expect(onOpenByLot).toHaveBeenCalledWith(81));
+  });
+
   it('피킹 전 LOT 의 시리얼을 스캔해도 LOT 자신의 OQC 의뢰를 연다', async () => {
     const { onOpenByLot } = renderScan({
       serials: { 'SN-0011': serialScan([]) },
