@@ -5438,16 +5438,26 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
     '결재 상태가 %s 이면 그 줄만 막고 나머지는 그대로 둔다',
     async (code) => {
       fillFormCodeLists();
-      renderScreen(allRoutes([requestedRoute([9601]), requestedApprovalRoute(code)]), '?gr=9001');
+      renderScreen(
+        allRoutes([
+          requestedRoute([9601]),
+          issueDetailRoute(undefined, requestedIssue),
+          requestedApprovalRoute(code),
+        ]),
+        '?gr=9001',
+      );
       await waitForLines();
 
       await waitFor(() => {
         expect(lineCheckbox(1)).toBeDisabled();
       });
       expect(qtyInput(1)).toBeDisabled();
-      expect(
-        screen.getByText(t.reasons.lineAlreadyRequested('GI-2026-950099')),
-      ).toBeInTheDocument();
+      await waitFor(() => {
+        expect(qtyInput(1)).toHaveValue('40');
+      });
+      expect(screen.getByText(t.reasons.lineAlreadyRequested('GI-2026-950099'))).toHaveClass(
+        'visually-hidden',
+      );
       expect(lineCheckbox(2)).toBeEnabled();
       expect(screen.getByLabelText(t.formFields.submitReason)).toBeEnabled();
       expect(screen.getByText(t.requested.partialTitle)).toBeInTheDocument();
@@ -5475,13 +5485,13 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
     const info = await screen.findByRole('group', { name: t.requested.label('GI-2026-950099') });
 
     expect(await within(info).findByText(/합성 폐기 사유 첫 줄/)).toBeInTheDocument();
-    expect(within(info).getByText('결재 대기')).toBeInTheDocument();
+    expect(within(info).getAllByText('결재 대기')).toHaveLength(2);
     expect(within(info).getByText('확인용 비고')).toBeInTheDocument();
     expect(within(info).getAllByRole('listitem')).toHaveLength(
       goodsIssueLineResponseFixtures.length,
     );
 
-    await user.click(within(info).getByRole('button', { name: t.actions.openIssue }));
+    await user.click(within(info).getByRole('button', { name: t.requested.openDetail }));
     expect(currentLocation()).toContain('gi=9501');
   });
 
@@ -5570,5 +5580,16 @@ describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => 
       expect(lineCheckbox(1)).toBeDisabled();
       expect(lineCheckbox(2)).toBeEnabled();
     });
+
+    expect(screen.getByLabelText(t.formFields.issueType)).toHaveTextContent(
+      SAMPLE_FORM_CODES.issueType,
+    );
+    expect(screen.getByLabelText(t.formFields.sourceDocumentType)).toHaveTextContent(
+      SAMPLE_FORM_CODES.sourceDocumentType,
+    );
+    expect(screen.getByLabelText(t.formFields.issuedDate)).not.toHaveTextContent(
+      messages.common.selectDate,
+    );
+    expect(screen.getByLabelText(t.formFields.submitReason)).toHaveValue('');
   });
 });

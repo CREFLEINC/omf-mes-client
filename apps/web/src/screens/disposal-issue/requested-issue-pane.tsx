@@ -1,4 +1,4 @@
-import { Button, SkeletonText } from '@crefle/web-ui';
+import { Button, Chip, Icon, SkeletonText, type ChipStatus } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { readSubmission } from './approval-progress';
@@ -11,10 +11,23 @@ import { formatDateTime, type IssueLineView } from './types';
 
 const t = messages.disposalIssue;
 
+const APPROVAL_TONES: Partial<Record<string, ChipStatus>> = {
+  PENDING: 'warning',
+  APPROVED: 'success',
+  REJECTED: 'error',
+};
+
+interface RequestedLineText {
+  code: string;
+  name: string;
+  lot: string;
+  qty: string;
+}
+
 export interface RequestedIssuePaneProps {
   requested: RequestedIssue;
   codeName: (key: 'issueType' | 'reason', code: string) => string;
-  describeLine: (line: IssueLineView) => string;
+  describeLine: (line: IssueLineView) => RequestedLineText;
   isLocked: boolean;
   onOpen: () => void;
 }
@@ -61,15 +74,14 @@ export const RequestedIssuePane = ({
       : t.values.onHandUnknown;
   };
 
+  const approvalStatus = approvalText(
+    request &&
+      (messages.approvalInbox.requestStatusNames[request.statusCode] ?? request.statusCode),
+  );
+
   const rows: [string, string][] = [
     [t.issueSummary.goodsIssueNo, issue.goodsIssueNo],
-    [
-      t.requested.approvalStatus,
-      approvalText(
-        request &&
-          (messages.approvalInbox.requestStatusNames[request.statusCode] ?? request.statusCode),
-      ),
-    ],
+    [t.requested.approvalStatus, approvalStatus],
     [t.formFields.issueType, codeName('issueType', issue.issueTypeCode)],
     [t.formFields.sourceDocumentType, t.codeNames.sourceDocumentType.GOODS_RECEIPT ?? ''],
     [
@@ -83,30 +95,57 @@ export const RequestedIssuePane = ({
   ];
 
   return (
-    <div
-      className="bom-parent-box inbound-head"
+    <section
+      className="disposal-requested-card"
       role="group"
       aria-label={t.requested.label(issue.goodsIssueNo)}
     >
-      <dl className="bom-parent-grid">
-        {rows.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
-      <p>{t.result.lineCount(detail.data?.lines.length ?? 0)}</p>
-      <ul>
-        {detail.data?.lines.map((line) => (
-          <li key={line.goodsIssueLineId}>{describeLine(line)}</li>
-        ))}
+      <header className="disposal-requested-head">
+        <strong>{issue.goodsIssueNo}</strong>
+        <Chip size="sm" status={APPROVAL_TONES[request?.statusCode ?? ''] ?? 'idle'}>
+          {approvalStatus}
+        </Chip>
+      </header>
+
+      <div className="bom-parent-box inbound-head">
+        <dl className="bom-parent-grid">
+          {rows.map(([label, value]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+
+      <ul className="disposal-requested-items" aria-label={t.requested.items}>
+        {detail.data?.lines.map((line) => {
+          const text = describeLine(line);
+
+          return (
+            <li key={line.goodsIssueLineId}>
+              <div className="disposal-requested-item-head">
+                <span>{t.requested.items}</span>
+                <strong>{text.qty}</strong>
+              </div>
+              <span>{text.code}</span>
+              {text.name !== '' && <span className="disposal-requested-sub">{text.name}</span>}
+              <span className="disposal-requested-sub">{t.requested.lot(text.lot)}</span>
+            </li>
+          );
+        })}
       </ul>
+
       <div className="form-actions">
-        <Button variant="outlined" disabled={isLocked} onClick={onOpen}>
-          {t.actions.openIssue}
+        <Button
+          variant="outlined"
+          trailingIcon={<Icon name="chevron_right" size={18} aria-hidden="true" />}
+          disabled={isLocked}
+          onClick={onOpen}
+        >
+          {t.requested.openDetail}
         </Button>
       </div>
-    </div>
+    </section>
   );
 };

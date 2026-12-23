@@ -397,7 +397,15 @@ export const DisposalIssueScreen = () => {
         tokenSettled: false,
       });
       setLineDraft(EMPTY_LINE_DRAFT);
-      setDisposalDraft(EMPTY_DISPOSAL_DRAFT);
+
+      const [date = '', time = ''] = plantNowLocal().split('T');
+      const autoValues = { ...autoFilledRef.current, issuedDate: date, issuedTime: time };
+
+      autoNowRef.current = { ...autoNowRef.current, date, time };
+      autoFilledRef.current = autoValues;
+      setDisposalDraft(
+        applyDisposalAutoFill(EMPTY_DISPOSAL_DRAFT, NO_DISPOSAL_AUTO_VALUES, autoValues),
+      );
       setLocalFieldErrors(NO_FIELD_ERRORS);
       setSearchParams(
         toScreenParams({ ...addressRef.current, goodsIssueId: created.issue.goodsIssueId }),
@@ -754,12 +762,7 @@ export const DisposalIssueScreen = () => {
     autoDisposalPartner,
   ]);
 
-  const lineTableRows = toDisposalLineRows(
-    lineRows,
-    lineDraft,
-    balances,
-    (lotId) => requestedLots.issueOf(lotId)?.goodsIssueNo ?? null,
-  );
+  const lineTableRows = toDisposalLineRows(lineRows, lineDraft, balances, requestedLots.requestOf);
 
   const isRequestClosed =
     requestedLots.issues.length > 0 && lineTableRows.every((row) => row.select.kind === 'blocked');
@@ -1224,20 +1227,25 @@ export const DisposalIssueScreen = () => {
                       </div>
                     )}
 
-                    <h3 className="outbound-detail-title">{t.form.label}</h3>
+                    <h3 className="outbound-detail-title">
+                      {isRequestClosed ? t.requested.listTitle : t.form.label}
+                      {isRequestClosed && (
+                        <span className="disposal-requested-count">
+                          {t.requested.count(requestedLots.issues.length)}
+                        </span>
+                      )}
+                    </h3>
                     {isRequestClosed ? (
                       requestedLots.issues.map((issue) => (
                         <RequestedIssuePane
                           key={issue.goodsIssueId}
                           requested={issue}
                           codeName={codeName}
-                          describeLine={(line) =>
-                            t.result.linePair(
-                              itemNameOf(line.itemId),
-                              lotNameOf(line.lotId),
-                              qtyTextOf(line.issueQty, line.uomId),
-                            )
-                          }
+                          describeLine={(line) => ({
+                            ...splitCodeName(itemNameOf(line.itemId), ''),
+                            lot: lotNameOf(line.lotId),
+                            qty: qtyTextOf(line.issueQty, line.uomId),
+                          })}
                           isLocked={isLocked}
                           onOpen={() => {
                             openCreatedIssue(issue.goodsIssueId);

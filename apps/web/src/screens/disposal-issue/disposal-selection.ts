@@ -9,6 +9,7 @@ import {
 } from './line-draft';
 import { describeLineSelect, type LineSelectState } from './line-select';
 import { checkQtyLimit, toOnHand, type BalanceSource, type OnHand } from './on-hand';
+import type { LineRequest } from './requested-lots';
 import type { ReceiptLineView } from './types';
 
 const t = messages.disposalIssue;
@@ -28,11 +29,13 @@ export const toDisposalLineRows = (
   lines: readonly ReceiptLineView[],
   draft: LineDraft,
   balances: BalanceSource,
-  requestedIssueNoOf: (lotId: number) => string | null = () => null,
+  requestOf: (line: ReceiptLineView) => LineRequest | null = () => null,
 ): DisposalLineRow[] =>
   lines.map((line, index) => {
-    const select = describeLineSelect(line, requestedIssueNoOf(line.lotId));
-    const qtyText = readDraftQty(draft, line.goodsReceiptLineId);
+    const request = requestOf(line);
+    const select = describeLineSelect(line, request?.goodsIssueNo ?? null);
+    const qtyText =
+      request === null ? readDraftQty(draft, line.goodsReceiptLineId) : String(request.qty ?? '');
     const qty = parseDisposalQty(qtyText);
     const onHand = toOnHand(balances, line);
 
@@ -44,7 +47,7 @@ export const toDisposalLineRows = (
       qtyText,
       qty,
       onHand,
-      error: toLineError(qty, onHand),
+      error: request === null ? toLineError(qty, onHand) : undefined,
     };
   });
 

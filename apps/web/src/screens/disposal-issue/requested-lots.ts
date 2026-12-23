@@ -2,7 +2,8 @@ import { useQueries } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
-import { approvalKeys, issueKeys } from './queries';
+import { approvalKeys, fetchGoodsIssueDetail, issueKeys } from './queries';
+import type { ReceiptLineView } from './types';
 
 const SOURCE_DOCUMENT_TYPE_CODE = 'GOODS_RECEIPT';
 const REGISTERED_STATUS_CODE = 'REGISTERED';
@@ -15,8 +16,13 @@ export interface RequestedIssue {
   remarks: string;
 }
 
+export interface LineRequest {
+  goodsIssueNo: string;
+  qty: number | null;
+}
+
 export interface RequestedLots {
-  issueOf: (lotId: number) => RequestedIssue | null;
+  requestOf: (line: ReceiptLineView) => LineRequest | null;
   issues: RequestedIssue[];
   isPending: boolean;
   isError: boolean;
@@ -100,15 +106,41 @@ export const useRequestedLots = (
     }
   }
 
+  const issues = [...byIssue.values()];
+
+  const detailResults = useQueries({
+    queries: issues.map(({ goodsIssueId }) => ({
+      queryKey: issueKeys.detail(goodsIssueId),
+      queryFn: () => fetchGoodsIssueDetail(client, goodsIssueId),
+    })),
+  });
+
+  const requestedLines = detailResults.flatMap((result) => result.data?.lines ?? []);
+
   const results = [...issueResults, ...approvalResults];
 
   return {
-    issueOf: (lotId) => byLot.get(lotId) ?? null,
-    issues: [...byIssue.values()],
+    requestOf: (line) => {
+      const issue = byLot.get(line.lotId);
+
+      if (issue === undefined) return null;
+
+      const matched = requestedLines.filter(
+        (requested) =>
+          requested.lotId === line.lotId &&
+          requested.sourceLocationId === line.destinationLocationId,
+      );
+
+      return {
+        goodsIssueNo: issue.goodsIssueNo,
+        qty: matched.length === 0 ? null : matched.reduce((sum, { issueQty }) => sum + issueQty, 0),
+      };
+    },
+    issues,
     isPending: results.some((result) => result.isPending),
     isError: results.some((result) => result.isError),
     refetch: () => {
-      for (const result of results) void result.refetch();
+      for (const result of [...results, ...detailResults]) void result.refetch();
     },
   };
 };

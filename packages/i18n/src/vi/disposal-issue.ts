@@ -132,9 +132,15 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
       'Phiếu đã bị xóa hoặc số trên địa chỉ bị sai. Hãy chọn lại từ danh sách.',
   },
   requested: {
+    listTitle: 'Danh sách yêu cầu hủy',
+    count: (count: number): string => `${String(count)} yêu cầu`,
+    items: 'Vật tư yêu cầu hủy',
+    lot: (lotNo: string): string => `LOT: ${lotNo}`,
+    openDetail: 'Xem chi tiết yêu cầu',
     label: (goodsIssueNo: string): string => `Thông tin yêu cầu hủy ${goodsIssueNo}`,
     approvalStatus: 'Trạng thái phê duyệt',
-    allTitle: 'Phiếu nhập kho này đã được yêu cầu hủy. Hãy xem tiến trình ở lịch sử xử lý.',
+    allTitle:
+      'Phiếu nhập kho này đã có yêu cầu hủy. Có thể xem trạng thái của từng yêu cầu ở bên dưới.',
     partialTitle: 'Có vật tư đã được yêu cầu hủy. Chỉ có thể yêu cầu các vật tư còn lại.',
     open: (goodsIssueNo: string): string => `Mở ${goodsIssueNo}`,
   },
