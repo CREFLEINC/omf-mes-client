@@ -3762,6 +3762,23 @@ describe('ProductionFlowScreen 불량', () => {
     expect(good).toHaveValue('121');
   });
 
+  it('키보드 숫자는 칸을 누르지 않아도 고른 칸에 들어가고, 미리 채운 양품은 첫 숫자로 바뀐다', async () => {
+    const user = userEvent.setup();
+    renderScreen([], defectRoutes);
+    const good = await screen.findByLabelText(t.flow.quantity.actual, { selector: 'input' });
+    await waitFor(() => expect(good).toBeEnabled());
+    expect(good).toHaveValue('12');
+
+    await user.keyboard('34');
+    expect(good).toHaveValue('34');
+
+    await user.click(defectRow('긁힘'));
+    await user.click(screen.getByRole('button', { name: '5' }));
+    await user.keyboard('6');
+    expect(defectQty('긁힘')).toHaveValue('56');
+    expect(good).toHaveValue('34');
+  });
+
   it('빈 불량 줄은 저장을 막지 않고, 0 같은 잘못된 수량만 빨간 테두리로 잠근다', async () => {
     const user = userEvent.setup();
     renderScreen([], defectRoutes);

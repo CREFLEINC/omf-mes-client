@@ -20,6 +20,7 @@ import {
   PuScreen,
   PuSection,
   applyKeypadKey,
+  type PuKey,
   puToast,
 } from '../../patterns/pop-uniform';
 
@@ -174,6 +175,12 @@ export const RunningChangeScreen = () => {
     qty,
   });
   const allowDecimal = labels.allowsDecimal(part?.uomId ?? null);
+  const pressQtyKey = (key: PuKey): void => {
+    setQty((prev) => stripLeadingZeros(applyKeypadKey(prev, key, { decimal: allowDecimal })));
+  };
+  const clearQty = (): void => {
+    setQty('');
+  };
   const uom = part === null ? '' : labels.describeUom(part.uomId);
   const hasInput =
     part !== null ||
@@ -254,6 +261,8 @@ export const RunningChangeScreen = () => {
           targets={current.rows}
           selectedTargetId={selectedTargetId}
           qty={qty}
+          onQtyKey={pressQtyKey}
+          onQtyClear={clearQty}
           lotStatuses={lotStatuses}
           reasons={reasons.reasons}
           reasonsPending={reasons.isPending}
@@ -305,14 +314,8 @@ export const RunningChangeScreen = () => {
           <PuKeypad
             targetLabel={t.replace.qtyLabel}
             decimal={allowDecimal}
-            onKey={(key) => {
-              setQty((prev) =>
-                stripLeadingZeros(applyKeypadKey(prev, key, { decimal: allowDecimal })),
-              );
-            }}
-            onClearAll={() => {
-              setQty('');
-            }}
+            onKey={pressQtyKey}
+            onClearAll={clearQty}
           />
         </PuSection>
       </PuCols>

@@ -25,6 +25,7 @@ import {
   PuFlow,
   PuIcon,
   PuKeypad,
+  puPadInputProps,
   PuNote,
   PuRemoveButton,
   PuScanField,
@@ -2534,7 +2535,7 @@ const ProductionWorkScreen = () => {
             <PuBigQty
               aria-hidden
               tabIndex={-1}
-              readOnly
+              {...puPadInputProps({ onKey: pressKey, onClearAll: clearPad, disabled: padLocked })}
               disabled={padTarget === null || padLocked}
               target={padTarget !== null}
               value={padTarget === null ? '' : padTarget === 'good' ? actualQty : padTarget.qty}

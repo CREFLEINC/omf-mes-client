@@ -1,11 +1,6 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useState } from 'react';
 
-import { puKeyOf, type PuKey } from './field';
-
-const isEditing = (active: Element | null): boolean =>
-  active instanceof HTMLTextAreaElement ||
-  (active instanceof HTMLInputElement && !active.readOnly && !active.disabled) ||
-  (active instanceof HTMLElement && active.isContentEditable);
+import type { PuKey } from './field';
 
 export interface PuDigitCell<K extends string> {
   key: K;
@@ -59,27 +54,6 @@ export const usePuDigitCells = <K extends string>(
     write('');
     setTarget({ key: target.key, fresh: false });
   };
-
-  const keyboard = useRef({ pressKey, clear });
-  keyboard.current = { pressKey, clear };
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.defaultPrevented || isEditing(document.activeElement)) return;
-      const key = puKeyOf(event);
-      if (key !== null && key !== '.') {
-        event.preventDefault();
-        keyboard.current.pressKey(key);
-      } else if (event.key === 'Delete' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        event.preventDefault();
-        keyboard.current.clear();
-      }
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, []);
 
   return {
     values,

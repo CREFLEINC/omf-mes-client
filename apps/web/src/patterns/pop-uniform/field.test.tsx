@@ -1,10 +1,11 @@
 import { messages } from '@omf-mes/i18n';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { PuInput, PuScanField, applyKeypadKey, puPadInputProps } from './field';
+import { installPopScanCapture } from '../pop-scan-capture';
+import { PuInput, PuKeypad, PuScanField, applyKeypadKey, puPadInputProps } from './field';
 import { PuSearchBox } from './search-box';
 
 const t = messages.popUniform;
@@ -235,6 +236,24 @@ describe('패드 수량 칸 키보드 입력', () => {
     expect(input).toHaveAttribute('inputmode', 'none');
   });
 
+  it('스캔이 시작돼 커서가 스캔 칸으로 넘어가면 첫 글자를 막지 않는다', () => {
+    render(
+      <>
+        <PadQty />
+        <input data-pop-scan="" aria-label="스캔" />
+      </>,
+    );
+    const uninstall = installPopScanCapture();
+    const input = screen.getByRole('textbox', { name: '수량' });
+    input.focus();
+
+    const isAllowed = fireEvent.keyDown(input, { key: 'L' });
+    uninstall();
+
+    expect(screen.getByRole('textbox', { name: '스캔' })).toHaveFocus();
+    expect(isAllowed).toBe(true);
+  });
+
   it('패드가 잠겨 있으면 키보드도 받지 않는다', async () => {
     const user = userEvent.setup();
     render(<PadQty disabled />);
@@ -243,5 +262,100 @@ describe('패드 수량 칸 키보드 입력', () => {
     await user.click(input);
     await user.keyboard('5');
     expect(input).toHaveValue('');
+  });
+});
+
+describe('숫자 패드 키보드 입력', () => {
+  const Pad = ({
+    decimal = true,
+    disabled = false,
+    children,
+  }: {
+    decimal?: boolean;
+    disabled?: boolean;
+    children?: ReactNode;
+  }) => {
+    const [text, setText] = useState('');
+    return (
+      <>
+        <output aria-label="값">{text}</output>
+        <PuKeypad
+          targetLabel="수량"
+          decimal={decimal}
+          disabled={disabled}
+          onKey={(key) => {
+            setText((prev) => applyKeypadKey(prev, key, { decimal }));
+          }}
+          onClearAll={() => {
+            setText('');
+          }}
+        />
+        {children}
+      </>
+    );
+  };
+  const value = (): string => screen.getByLabelText('값').textContent ?? '';
+
+  it('커서가 없어도, 패드 단추를 누른 뒤에도 키보드 숫자를 받는다', async () => {
+    const user = userEvent.setup();
+    render(<Pad />);
+
+    await user.keyboard('12');
+    await user.click(screen.getByRole('button', { name: '3' }));
+    await user.keyboard('.5');
+    expect(value()).toBe('123.5');
+
+    await user.keyboard('{Backspace}');
+    expect(value()).toBe('123.');
+    await user.keyboard('{Delete}');
+    expect(value()).toBe('');
+  });
+
+  it('잠긴 패드는 받지 않고, 정수 패드는 소수점을 받지 않는다', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<Pad disabled />);
+    await user.keyboard('7');
+    expect(value()).toBe('');
+
+    rerender(<Pad decimal={false} />);
+    await user.keyboard('1.2');
+    expect(value()).toBe('12');
+  });
+
+  it('다른 입력 칸에서 치는 숫자는 가져오지 않는다', async () => {
+    const user = userEvent.setup();
+    render(
+      <Pad>
+        <input aria-label="비고" />
+      </Pad>,
+    );
+    await user.type(screen.getByRole('textbox', { name: '비고' }), '42');
+    expect(screen.getByRole('textbox', { name: '비고' })).toHaveValue('42');
+    expect(value()).toBe('');
+  });
+
+  it('위에 창이 떠 있으면 뒤 화면의 패드는 받지 않는다', async () => {
+    const user = userEvent.setup();
+    render(
+      <Pad>
+        <div role="dialog" />
+      </Pad>,
+    );
+    await user.keyboard('9');
+    expect(value()).toBe('');
+  });
+
+  it('글자로 시작하는 스캔에 섞인 숫자는 수량에 넣지 않는다', () => {
+    render(<Pad />);
+    for (const key of 'LOT-1054') fireEvent.keyDown(document.body, { key });
+    expect(value()).toBe('');
+  });
+
+  it('한글 입력기가 켜진 숫자와 쉼표 배열의 숫자판 소수점도 받는다', () => {
+    render(<Pad />);
+    fireEvent.keyDown(document.body, { key: 'Process', code: 'Digit4' });
+    fireEvent.keyDown(document.body, { key: ',', code: 'NumpadDecimal' });
+    fireEvent.keyDown(document.body, { key: 'Process', code: 'Numpad2' });
+    expect(value()).toBe('4.2');
   });
 });
