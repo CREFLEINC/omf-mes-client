@@ -2634,7 +2634,7 @@ const resultPane = (): HTMLElement => screen.getByRole('region', { name: t.resul
 const notSubmittedDetailRoute = (etag = '"token-9502"'): StubRoute => ({
   match: (request) => isGet(request, MISSING_ISSUE_DETAIL_PATH),
   respond: () =>
-    jsonResponse(issueDetailBody(goodsIssueLineResponseFixtures, goodsIssueResponseFixtures[1]), {
+    jsonResponse(issueDetailBody(postableIssueLines, goodsIssueResponseFixtures[1]), {
       headers: { ETag: etag },
     }),
 });
@@ -4225,6 +4225,15 @@ const postedDetailRoute = (issue: Record<string, string>): StubRoute => ({
     ),
 });
 
+const issueStatusRoute = (issue: Record<string, unknown>): StubRoute => ({
+  match: (request) => isGet(request, ISSUE_DETAIL_PATH),
+  respond: () =>
+    jsonResponse(
+      issueDetailBody(postableIssueLines, { ...goodsIssueResponseFixtures[0], ...issue }),
+      { headers: { ETag: ISSUE_DETAIL_ETAG } },
+    ),
+});
+
 const sameUomDetailRoute = (): StubRoute => ({
   match: (request) => isGet(request, ISSUE_DETAIL_PATH),
   respond: () =>
@@ -4398,6 +4407,46 @@ describe('DisposalIssueScreen — 처리도 확인 창을 지나야 나간다', 
     expect(screen.queryByText(t.post.done)).not.toBeInTheDocument();
     expect(postButton()).toBeDisabled();
     expect(postButton()).toHaveAccessibleDescription(reason);
+  });
+
+  it('승인받은 전표도 취소를 요청하면 처리 버튼을 잠그고 처리하라고 안내하지 않는다', async () => {
+    const { request } = approvalRequestDetailFixture;
+
+    await setupReadyToPost(
+      allRoutes([
+        issueStatusRoute({ statusCode: 'CANCEL_REQUESTED' }),
+        {
+          match: (target) => isGet(target, APPROVAL_DETAIL_PATH),
+          respond: () =>
+            jsonResponse({
+              ...approvalRequestDetailFixture,
+              request: {
+                ...request,
+                approvalTypeCode: 'GOODS_ISSUE_DISPOSAL',
+                statusCode: 'APPROVED',
+              },
+            }),
+        },
+      ]),
+    );
+    await screen.findByText(request.approvalRequestNo);
+
+    expect(postButton()).toBeDisabled();
+    expect(postButton()).toHaveAccessibleDescription(t.actionReasons.postCancelRequested);
+    expect(screen.queryByText(t.progress.approvedNotPostedNote)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['REGISTERED', 1],
+    ['POSTED', 0],
+    ['CANCEL_REQUESTED', 0],
+    ['CANCELLED', 0],
+  ])('미요청 전표가 %s 이면 승인 요청 칸은 %i개다', async (statusCode, count) => {
+    await setupReadyToPost(allRoutes([issueStatusRoute({ statusCode, approvalRequestId: null })]));
+
+    expect(screen.queryAllByRole('region', { name: t.resubmit.label })).toHaveLength(count);
+    expect(screen.queryAllByText(t.progress.notSubmittedDescription)).toHaveLength(count);
+    expect(postButton()).toBeDisabled();
   });
 
   it.each([

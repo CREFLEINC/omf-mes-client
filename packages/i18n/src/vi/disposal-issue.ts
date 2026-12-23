@@ -250,6 +250,7 @@ export const disposalIssue: Translated<typeof ko.disposalIssue> = {
     openIssueLocked: 'Đang xử lý yêu cầu. Có thể mở sau khi hoàn tất.',
     alreadyPosted: 'Phiếu này đã được xử lý xuất kho.',
     postCancelled: 'Phiếu này đã bị hủy.',
+    postCancelRequested: 'Phiếu này đã được yêu cầu hủy.',
     postNeedsSubmission:
       'Đây là phiếu chưa yêu cầu phê duyệt. Yêu cầu phê duyệt ở trên thì việc phê duyệt bắt đầu, và phê duyệt xong mới xử lý được.',
     postNotApproved: 'Việc phê duyệt chưa xong. Phê duyệt xong thì xử lý được ở chỗ này.',

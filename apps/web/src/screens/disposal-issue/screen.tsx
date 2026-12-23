@@ -950,13 +950,16 @@ export const DisposalIssueScreen = () => {
   );
   const isPosted = hasPostedLine(issueLineRows) || (postResult !== null && isPostForCurrentTarget);
   const isCancelled = issueDetailData?.issue.statusCode === 'CANCELLED';
+  const isCancelRequested = issueDetailData?.issue.statusCode === 'CANCEL_REQUESTED';
+  const isIssueClosed =
+    isCancelled || isCancelRequested || issueDetailData?.issue.statusCode === 'POSTED';
   const disposalApprovalStatus =
     approvalState.kind === 'ready' &&
     approvalState.view.approvalTypeCode === DISPOSAL_APPROVAL_TYPE_CODE
       ? approvalState.view.statusCode
       : null;
   const isDisposalApproved = disposalApprovalStatus === 'APPROVED';
-  const isDisposalRejected = disposalApprovalStatus === 'REJECTED' && !isPosted && !isCancelled;
+  const isDisposalRejected = disposalApprovalStatus === 'REJECTED' && !isPosted && !isIssueClosed;
   const isDisposalPosted =
     isPosted &&
     submission.kind === 'submitted' &&
@@ -1013,6 +1016,7 @@ export const DisposalIssueScreen = () => {
 
   const postBlock = postBlockReason({
     isCancelled,
+    isCancelRequested,
     isPosted,
     submission: submission.kind,
     approval:
@@ -1592,25 +1596,27 @@ export const DisposalIssueScreen = () => {
                   <ApprovalProgressPane
                     state={approvalState}
                     isJudgePending={isApprovalJudgePending(APPROVED_APPROVAL_STATUS_CODES)}
-                    hasPosted={hasPostedLine(issueLineRows)}
+                    isIssueClosed={isIssueClosed || hasPostedLine(issueLineRows)}
                     onRetry={() => {
                       void approvalRequest.refetch();
                     }}
                   />
 
-                  <ResubmitPane
-                    submission={submission.kind}
-                    isApproved={isDisposalApproved}
-                    isRejected={isDisposalRejected}
-                    reason={resubmitReason}
-                    reasonError={localResubmitError ?? resubmitFieldError}
-                    blockReason={resubmitBlock}
-                    isLocked={isLocked}
-                    onChangeReason={(value) => {
-                      setResubmitReason(value);
-                    }}
-                    onOpenConfirm={openResubmitConfirm}
-                  />
+                  {!(isIssueClosed && submission.kind === 'notSubmitted') && (
+                    <ResubmitPane
+                      submission={submission.kind}
+                      isApproved={isDisposalApproved}
+                      isRejected={isDisposalRejected}
+                      reason={resubmitReason}
+                      reasonError={localResubmitError ?? resubmitFieldError}
+                      blockReason={resubmitBlock}
+                      isLocked={isLocked}
+                      onChangeReason={(value) => {
+                        setResubmitReason(value);
+                      }}
+                      onOpenConfirm={openResubmitConfirm}
+                    />
+                  )}
 
                   <WriteErrorBanner error={resubmitError} onReload={refreshAll} />
 

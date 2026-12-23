@@ -338,6 +338,7 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
     expect(
       postBlockReason({
         isCancelled: true,
+        isCancelRequested: false,
         isPosted: false,
         submission: 'submitted',
         approval: { kind: 'approved' },
@@ -345,11 +346,24 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
     ).toBe(t.actionReasons.postCancelled);
   });
 
+  it('취소를 요청한 전표는 승인됐어도 잠근다', () => {
+    expect(
+      postBlockReason({
+        isCancelled: false,
+        isCancelRequested: true,
+        isPosted: false,
+        submission: 'submitted',
+        approval: { kind: 'approved' },
+      }),
+    ).toBe(t.actionReasons.postCancelRequested);
+  });
+
   it('결재를 요청한 전표는 이미 처리했으면 잠근다', () => {
     for (const submission of ['submitted', 'unusable'] as const) {
       expect(
         postBlockReason({
           isCancelled: false,
+          isCancelRequested: false,
           isPosted: true,
           submission,
           approval: { kind: 'approved' },
@@ -362,6 +376,7 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
     expect(
       postBlockReason({
         isCancelled: false,
+        isCancelRequested: false,
         isPosted: false,
         submission: 'notSubmitted',
         approval: { kind: 'judgePending' },
@@ -373,6 +388,7 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
     expect(
       postBlockReason({
         isCancelled: false,
+        isCancelRequested: false,
         isPosted: false,
         submission: 'submitted',
         approval: { kind: 'judgePending' },
@@ -384,6 +400,7 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
     expect(
       postBlockReason({
         isCancelled: false,
+        isCancelRequested: false,
         isPosted: false,
         submission: 'submitted',
         approval: { kind: 'notApproved' },
@@ -395,6 +412,7 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
     expect(
       postBlockReason({
         isCancelled: false,
+        isCancelRequested: false,
         isPosted: false,
         submission: 'submitted',
         approval: { kind: 'approved' },
@@ -406,6 +424,7 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
     expect(
       postBlockReason({
         isCancelled: false,
+        isCancelRequested: false,
         isPosted: false,
         submission: 'submitted',
         approval: { kind: 'unread' },
@@ -417,6 +436,7 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
     expect(
       postBlockReason({
         isCancelled: false,
+        isCancelRequested: false,
         isPosted: false,
         submission: 'unusable',
         approval: { kind: 'judgePending' },
@@ -428,6 +448,7 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
     expect(
       postBlockReason({
         isCancelled: false,
+        isCancelRequested: false,
         isPosted: false,
         submission: 'notSubmitted',
         approval: { kind: 'notApproved' },
@@ -456,6 +477,7 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
         if (
           postBlockReason({
             isCancelled: false,
+            isCancelRequested: false,
             isPosted: false,
             submission,
             approval: { kind },
@@ -481,6 +503,7 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
   it('처리 게이트의 입력이 취소 · 처리 여부와 승인 축 둘뿐이다', () => {
     const input: PostGateInput = {
       isCancelled: false,
+      isCancelRequested: false,
       isPosted: false,
       submission: 'submitted',
       approval: { kind: 'approved' },
@@ -488,6 +511,7 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
 
     expect(Object.keys(input).sort()).toEqual([
       'approval',
+      'isCancelRequested',
       'isCancelled',
       'isPosted',
       'submission',
