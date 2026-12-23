@@ -242,6 +242,8 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
     noPickedRequest: (serialNo: string): string =>
       `Không có yêu cầu OQC đã lấy hàng LOT của serial ${serialNo}.`,
     noPickedLotRequest: (lotNo: string): string => `Không có yêu cầu OQC đã lấy hàng LOT ${lotNo}.`,
+    pqcPending: (lotNo: string): string =>
+      `LOT ${lotNo} chưa có đánh giá PQC. Hãy hoàn tất đánh giá PQC trước.`,
     completedRequest: (requestNo: string): string => `${requestNo} (đã hoàn thành, kiểm tra lại)`,
     pickRequest: 'Có nhiều yêu cầu OQC đã lấy hàng LOT của serial này. Hãy chọn yêu cầu cần mở.',
     pickLotRequest: 'Có nhiều yêu cầu OQC đã lấy hàng LOT này. Hãy chọn yêu cầu cần mở.',

@@ -35,11 +35,31 @@ const serialScan = (pickedRequests: PickedRequest[]): OqcSerialScan => ({
 const renderScan = (data: {
   serials?: Record<string, OqcSerialScan>;
   lots?: Record<string, OqcLotScan>;
+  lotStatusCode?: string;
+  pqcPending?: boolean;
 }) => {
   const calls: string[] = [];
   const stubFetch: StubFetch = async (req) => {
     const { pathname } = new URL(req.url);
     calls.push(pathname);
+    if (pathname.endsWith('/trace/lots')) {
+      const lot = {
+        lotId: 50,
+        lotNo: 'L-50',
+        sourceTypeCode: 'WORK_ORDER',
+        sourceId: 9,
+        statusCode: data.lotStatusCode ?? 'NORMAL',
+      };
+      return jsonResponse({ items: [lot], page: { page: 1, size: 5, total: 1 } });
+    }
+    if (pathname.endsWith('/quality/inspection-requests')) {
+      const query = new URL(req.url).searchParams;
+      expect(query.get('inspectionTypeCode')).toBe('PQC');
+      expect(query.get('workOrderId')).toBe('9');
+      expect(query.get('pendingOnly')).toBe('true');
+      const items = data.pqcPending === true ? [request(70)] : [];
+      return jsonResponse({ items, page: { page: 1, size: 1, total: items.length } });
+    }
     const key = decodeURIComponent(pathname.split('/').at(-1) ?? '');
     const found = pathname.includes('/oqc-lots/') ? data.lots?.[key] : data.serials?.[key];
     return found === undefined
@@ -105,6 +125,40 @@ describe('LOT 스캔 — 시리얼 또는 제품 LOT', () => {
 
     expect(await screen.findByText(t.noPickedLotRequest('L-50'))).toBeInTheDocument();
     expect(onOpenByLot).not.toHaveBeenCalled();
+  });
+
+  it('PQC 판정 전인 LOT 이면 PQC 를 먼저 하라고 알린다', async () => {
+    const { onOpenByLot } = renderScan({
+      lots: { 'L-50': { lotNo: 'L-50', pickedRequests: [] } },
+      lotStatusCode: 'INSPECTION_PENDING',
+      pqcPending: true,
+    });
+    await scan('L-50');
+
+    expect(await screen.findByText(t.pqcPending('L-50'))).toBeInTheDocument();
+    expect(screen.queryByText(t.noPickedLotRequest('L-50'))).not.toBeInTheDocument();
+    expect(onOpenByLot).not.toHaveBeenCalled();
+  });
+
+  it('PQC 판정 전인 LOT 의 시리얼도 같은 안내를 보인다', async () => {
+    renderScan({
+      serials: { 'SN-0011': serialScan([]) },
+      lotStatusCode: 'INSPECTION_PENDING',
+      pqcPending: true,
+    });
+    await scan('SN-0011');
+
+    expect(await screen.findByText(t.pqcPending('L-50'))).toBeInTheDocument();
+  });
+
+  it('검사 대기여도 대기 중인 PQC 의뢰가 없으면 지금 문구를 그대로 보인다', async () => {
+    renderScan({
+      lots: { 'L-50': { lotNo: 'L-50', pickedRequests: [] } },
+      lotStatusCode: 'INSPECTION_PENDING',
+    });
+    await scan('L-50');
+
+    expect(await screen.findByText(t.noPickedLotRequest('L-50'))).toBeInTheDocument();
   });
 
   it('시리얼도 LOT 도 없으면 둘 다 없다고 말하고 친 번호를 남긴다', async () => {

@@ -359,6 +359,28 @@ export const useLotLookup = (): ((lotNo: string) => Promise<LotLookup>) => {
   };
 };
 
+export const usePqcPending = (): ((lotNo: string) => Promise<boolean>) => {
+  const { client } = useApiClient();
+
+  return async (lotNo) => {
+    const lots = await runRequest(() =>
+      client.GET('/trace/lots', { params: { query: { lotNo, size: 5 } } }),
+    );
+    const lot = lots.items.find((item) => item.lotNo === lotNo);
+    if (lot?.statusCode !== 'INSPECTION_PENDING' || lot.sourceTypeCode !== 'WORK_ORDER')
+      return false;
+    const { sourceId: workOrderId } = lot;
+    const requests = await runRequest(() =>
+      client.GET('/quality/inspection-requests', {
+        params: {
+          query: { inspectionTypeCode: 'PQC', pendingOnly: true, workOrderId, page: 1, size: 1 },
+        },
+      }),
+    );
+    return requests.items.length > 0;
+  };
+};
+
 export const useOqcSerialRecords = (
   inspectionRequestId: number | null,
   enabled: boolean,

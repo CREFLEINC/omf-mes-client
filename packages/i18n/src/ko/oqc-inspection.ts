@@ -231,6 +231,8 @@ export const oqcInspection = {
     noPickedRequest: (serialNo: string): string =>
       `시리얼 ${serialNo} 의 LOT 을 피킹한 OQC 의뢰가 없습니다.`,
     noPickedLotRequest: (lotNo: string): string => `LOT ${lotNo} 을 피킹한 OQC 의뢰가 없습니다.`,
+    pqcPending: (lotNo: string): string =>
+      `LOT ${lotNo} 은 PQC 판정 전입니다. PQC 판정을 먼저 완료해 주세요.`,
     completedRequest: (requestNo: string): string => `${requestNo} (완료, 재검사)`,
     pickRequest: '이 시리얼의 LOT 을 피킹한 OQC 의뢰가 여러 건입니다. 검사할 의뢰를 선택해 주세요.',
     pickLotRequest: '이 LOT 을 피킹한 OQC 의뢰가 여러 건입니다. 검사할 의뢰를 선택해 주세요.',

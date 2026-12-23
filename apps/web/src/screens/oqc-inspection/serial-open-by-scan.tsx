@@ -9,7 +9,7 @@ import {
   SCAN_FIELD_WARN_CLASS,
 } from '../../patterns/scan-keyboard-warning';
 
-import { useLotLookup, useSerialLookup } from './queries';
+import { useLotLookup, usePqcPending, useSerialLookup } from './queries';
 import { requestsToOpen } from './serials';
 import {
   FIT_PLACEHOLDER_CLASS,
@@ -40,6 +40,7 @@ export const SerialOpenByScan = ({
 }) => {
   const lookup = useSerialLookup();
   const lookupLot = useLotLookup();
+  const isPqcPending = usePqcPending();
   const [error, setError] = useState<string | null>(null);
   const [choices, setChoices] = useState<Choices | null>(null);
   const [value, setValue] = useState('');
@@ -61,7 +62,12 @@ export const SerialOpenByScan = ({
     }
     const requests = requestsToOpen(found.scan.pickedRequests);
     if (requests.length === 0) {
-      setError(t.noPickedLotRequest(found.scan.lotNo));
+      const { lotNo: foundLotNo } = found.scan;
+      setError(
+        (await isPqcPending(foundLotNo))
+          ? t.pqcPending(foundLotNo)
+          : t.noPickedLotRequest(foundLotNo),
+      );
       return true;
     }
     setError(null);
@@ -81,7 +87,11 @@ export const SerialOpenByScan = ({
     }
     const requests = requestsToOpen(found.scan.pickedRequests);
     if (requests.length === 0) {
-      setError(t.noPickedRequest(found.scan.serialNo));
+      setError(
+        (await isPqcPending(found.scan.lotNo))
+          ? t.pqcPending(found.scan.lotNo)
+          : t.noPickedRequest(found.scan.serialNo),
+      );
       return true;
     }
     setError(null);
