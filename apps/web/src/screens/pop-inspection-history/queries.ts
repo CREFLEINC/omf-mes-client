@@ -1,6 +1,8 @@
+import type { ApiClient } from '@omf-mes/api-client';
 import {
   keepPreviousData,
   useInfiniteQuery,
+  useQueries,
   useQuery,
   type UseQueryResult,
 } from '@tanstack/react-query';
@@ -84,6 +86,19 @@ export const useInspectionDetail = (
   });
 };
 
+const roundsQuery = (client: ApiClient['client'], inspectionRequestId: number) => ({
+  queryKey: inspectionHistoryKeys.rounds(inspectionRequestId),
+  queryFn: async (): Promise<InspectionResult[]> => {
+    const data = await runRequest(() =>
+      client.GET('/quality/inspection-results', {
+        params: { query: { inspectionRequestId, page: 1, size: ROUNDS_SIZE } },
+      }),
+    );
+
+    return data.items;
+  },
+});
+
 export const useInspectionRounds = (
   inspectionRequestId: number | null,
   enabled: boolean,
@@ -91,18 +106,31 @@ export const useInspectionRounds = (
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: inspectionHistoryKeys.rounds(inspectionRequestId ?? 0),
+    ...roundsQuery(client, inspectionRequestId ?? 0),
     enabled: enabled && inspectionRequestId !== null,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/quality/inspection-results', {
-          params: {
-            query: { inspectionRequestId: inspectionRequestId ?? 0, page: 1, size: ROUNDS_SIZE },
-          },
-        }),
+  });
+};
+
+export const useFinalJudgments = (
+  inspectionRequestIds: readonly number[],
+): ReadonlyMap<number, string> => {
+  const { client } = useApiClient();
+  const rounds = useQueries({
+    queries: inspectionRequestIds.map((id) => roundsQuery(client, id)),
+  });
+
+  return new Map(
+    rounds.flatMap(({ data }, index) => {
+      const id = inspectionRequestIds[index];
+      const last = data?.reduce<InspectionResult | null>(
+        (final, round) =>
+          final === null || round.inspectionRound > final.inspectionRound ? round : final,
+        null,
       );
 
-      return data.items;
-    },
-  });
+      return id === undefined || last === null || last === undefined
+        ? []
+        : [[id, last.overallJudgmentCode] as const];
+    }),
+  );
 };
