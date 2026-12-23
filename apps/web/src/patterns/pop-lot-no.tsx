@@ -46,7 +46,7 @@ export const PopItemName = ({
   const ref = useFitFont<HTMLElement>(text);
 
   return (
-    <Tag ref={ref} className={`pop-item-name ${className}`.trim()}>
+    <Tag ref={ref} className={`pop-item-name ${className}`}>
       {text}
     </Tag>
   );

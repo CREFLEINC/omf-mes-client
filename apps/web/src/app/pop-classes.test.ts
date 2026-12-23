@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const WEB_ROOT = resolve(process.cwd(), 'src');
-const POP_CSS_FILES = ['app/app.css', 'app/pop.css'] as const;
+const POP_CSS_FILES = ['app/app.css', 'app/pop.css', 'patterns/pop-lot-no.css'] as const;
 
 const readCss = (relative: string): string => readFileSync(join(WEB_ROOT, relative), 'utf8');
 
