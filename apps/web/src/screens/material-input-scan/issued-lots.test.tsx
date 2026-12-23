@@ -2,8 +2,13 @@ import { messages } from '@omf-mes/i18n';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { IssuedLotsBlock, isAdminHandled, pendingIssuedLots } from './issued-lots';
-import type { IssuedLotRow, PendingIssueRow } from './queries';
+import {
+  IssuedLotsBlock,
+  isAdminHandled,
+  mergeInboundGroups,
+  pendingIssuedLots,
+} from './issued-lots';
+import type { InboundGroupRow, IssuedLotRow, PendingIssueRow } from './queries';
 
 const withoutIssuedAt = (value: IssuedLotRow): IssuedLotRow => {
   const copy = { ...value };
@@ -192,5 +197,93 @@ describe('투입 대기 LOT 줄', () => {
       />,
     );
     expect(screen.getByText('70 EA')).toBeTruthy();
+  });
+});
+
+describe('투입 가능 재고 구획', () => {
+  const t = messages.materialInputScan.issuedLots;
+  const describeItem = (itemId: number): string => `ITEM-${String(itemId)}`;
+  const itemLabelOf = (itemId: number) => ({ code: `ITEM-${String(itemId)}`, name: '' });
+  const group = (extra: Partial<InboundGroupRow> = {}): InboundGroupRow => ({
+    itemId: 1,
+    receivedDate: '2026-12-16',
+    remainingQty: 300,
+    uomCode: 'EA',
+    lotCount: 1,
+    ...extra,
+  });
+  const show = (
+    inboundGroups: readonly InboundGroupRow[],
+    rows: readonly IssuedLotRow[] = [row()],
+    pendingIssues: readonly PendingIssueRow[] = [],
+  ) =>
+    render(
+      <IssuedLotsBlock
+        rows={rows}
+        inboundGroups={inboundGroups}
+        pendingIssues={pendingIssues}
+        isError={false}
+        describeItem={describeItem}
+        itemLabelOf={itemLabelOf}
+      />,
+    );
+
+  it('같은 품목 · 같은 입하일 묶음은 한 줄로 합치고 순서를 지킨다', () => {
+    expect(
+      mergeInboundGroups([
+        group({ inboundLotNo: 'IL-1', remainingQty: 0.1 }),
+        group({ inboundLotNo: 'IL-2', remainingQty: 0.2, lotCount: 3 }),
+        group({ receivedDate: '2026-12-21' }),
+      ]).map((one) => [one.receivedDate, one.remainingQty, one.lotCount]),
+    ).toEqual([
+      ['2026-12-16', 0.3, 4],
+      ['2026-12-21', 300, 1],
+    ]);
+  });
+
+  it('유효기한이 다르면 합치지 않고 유효기한을 보인다', () => {
+    show([group({ expiryDate: '2027-01-10' }), group({ expiryDate: '2027-02-10' })]);
+
+    expect(screen.getByText(t.expiry('2027-01-10'))).toBeTruthy();
+    expect(screen.getByText(t.expiry('2027-02-10'))).toBeTruthy();
+  });
+
+  it('입하일 · LOT 수 · 재고 수량을 보이고 LOT 번호는 보이지 않는다', () => {
+    show([group({ remainingQty: 4800, lotCount: 16 })]);
+
+    expect(screen.getByRole('table', { name: t.groupTitle })).toBeTruthy();
+    expect(screen.getByText('2026-12-16')).toBeTruthy();
+    expect(screen.getByText('16')).toBeTruthy();
+    expect(screen.getByText('4,800 EA')).toBeTruthy();
+    expect(screen.queryByText('SYN-A-LOT1')).toBeNull();
+  });
+
+  it('묶음에 없는 품목의 안 쓴 LOT 은 번호 없이 수량만 남긴다', () => {
+    show([group({ itemId: 2 })], [row({ remainingQty: 80 })]);
+
+    expect(screen.getByText('80 EA')).toBeTruthy();
+    expect(screen.queryByText('SYN-A-LOT1')).toBeNull();
+  });
+
+  it('재고가 없으면 투입 완료라고 하지 않는다', () => {
+    show([], [row({ inputState: 'SCANNED' })]);
+
+    expect(screen.getByText(t.groupEmpty)).toBeTruthy();
+    expect(screen.queryByText(t.emptyTitle)).toBeNull();
+  });
+
+  it('출고 대기 자재는 재고로 보이지 않게 행에서 빼고 건수만 알린다', () => {
+    show([group()], [row()], [waiting()]);
+
+    expect(screen.getByText(t.waitingCount(1))).toBeTruthy();
+    expect(screen.queryByText(t.waitingStatus.WAITING)).toBeNull();
+    expect(screen.queryByText('SYN-SUB')).toBeNull();
+  });
+
+  it('출고 대기만 있고 재고가 없으면 투입 가능한 재고가 없다고 알린다', () => {
+    show([], [], [waiting()]);
+
+    expect(screen.getByText(t.groupEmpty)).toBeTruthy();
+    expect(screen.getByText(t.waitingCount(1))).toBeTruthy();
   });
 });

@@ -53,42 +53,32 @@ const toLotOutcome = (
   };
 };
 
-const isServerJudgedLot = (lot: LotItem): boolean =>
-  isWipLot(lot) || lot.lotTypeCode === 'PRODUCTION';
-
-const checkIssued = async (
-  lot: LotItem,
-  outcome: ScanOutcome,
-  options: ScanLookupOptions,
-): Promise<ScanOutcome> => {
-  if (outcome.kind !== 'material' || isServerJudgedLot(lot) || options.isIssuedLot === undefined) {
-    return outcome;
-  }
-  const issued = await options.isIssuedLot(outcome.material.lotId);
-
-  return issued === false
-    ? { kind: 'not-issued', code: outcome.code, lotNo: outcome.material.lotNo }
-    : outcome;
-};
-
 const checkInput = async (
-  lot: LotItem,
   outcome: ScanOutcome,
   options: ScanLookupOptions,
 ): Promise<ScanOutcome> => {
   if (outcome.kind !== 'material') return outcome;
   const verdict =
     options.checkInput === undefined ? null : await options.checkInput(outcome.material.lotId);
-  if (verdict === null) return checkIssued(lot, outcome, options);
+  if (verdict === null) return outcome;
+  if (!verdict.accepted) {
+    return {
+      kind: 'rejected',
+      code: outcome.code,
+      lotNo: outcome.material.lotNo,
+      reason: verdict.reason,
+    };
+  }
 
-  return verdict.accepted
-    ? outcome
-    : {
-        kind: 'rejected',
-        code: outcome.code,
-        lotNo: outcome.material.lotNo,
-        reason: verdict.reason,
-      };
+  const { remainingQty, earlierStock } = verdict;
+
+  return {
+    ...outcome,
+    ...(remainingQty === undefined
+      ? {}
+      : { material: { ...outcome.material, givenQty: remainingQty } }),
+    ...(earlierStock === undefined ? {} : { earlierStock }),
+  };
 };
 
 const fillInProcessLeft = async (
@@ -119,7 +109,7 @@ const judgeLot = async (
 ): Promise<ScanOutcome> =>
   fillInProcessLeft(
     lot,
-    await checkInput(lot, toLotOutcome(draft, code, lot, options), options),
+    await checkInput(toLotOutcome(draft, code, lot, options), options),
     options,
   );
 
@@ -162,7 +152,6 @@ export interface ScanLookupOptions {
   materialScanOff?: boolean;
   inputPath?: InputPath;
   inProcessQty?: number;
-  isIssuedLot?: (lotId: number) => Promise<boolean | null>;
   checkInput?: (lotId: number) => Promise<InputCheckVerdict | null>;
   inProcessLeftOf?: (lotId: number) => Promise<StockLeft | null>;
 }
