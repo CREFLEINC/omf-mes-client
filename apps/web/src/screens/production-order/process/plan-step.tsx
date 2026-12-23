@@ -1,5 +1,13 @@
 import './week-sheet.css';
-import { AlertBanner, Button, Chip, Icon, TextField, type Column } from '@crefle/web-ui';
+import {
+  AlertBanner,
+  Button,
+  Chip,
+  Icon,
+  SearchInput,
+  TextField,
+  type Column,
+} from '@crefle/web-ui';
 import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
@@ -11,7 +19,7 @@ import { AdjustableLayout } from './adjustable-layout';
 import { AdjustableNativeTable } from './adjustable-table';
 import { ListTable, type ListTablePick } from '../../../patterns/list-table';
 import { plantToday } from '../../../patterns/plant-time';
-import { PagedSelect, Select } from '../../../patterns/select';
+import { Select } from '../../../patterns/select';
 import type {
   ProductionPlanDraftErrors,
   ProductionPlanDraftField,
@@ -33,7 +41,6 @@ import { isPastPlanningDate, pastPlanningDateMessage } from './planning-date-pol
 import { usePlanningDays, planningDayKey, PlanningDayNotice } from './planning-working-days';
 import { formatQty } from './process-model';
 import { planWeek, shiftPlanDate } from './plan-view-model';
-import { useLineSource } from './reference-sources';
 import { DistributionControls } from './distribution-controls';
 import { useObservedWidth } from './observed-width';
 import { Segmented } from '../../../patterns/segmented';
@@ -49,7 +56,7 @@ import {
 import { MonthPlanBoard } from './month-plan-board';
 import { CutHint } from '../../../patterns/cut-hint';
 import { PlanSlotEditor, type PlanSlot } from './plan-slot-editor';
-import type { LineScope } from './process-lines';
+import { lineSelectOptions } from './process-lines';
 import { WHOLE_DAY, lineDayKey, lineShiftTakenBy, useTakenLineSlots } from './line-day-plans';
 import { formatShortDate } from '../../../patterns/date-display';
 import { ItemSpec, ItemSpecEntry } from '../../../patterns/item-spec';
@@ -72,6 +79,8 @@ export interface PlanLine {
   id: number;
   code: string;
   name: string;
+  /** 최근 이 품목·공정의 W/O 가 있던 라인 */
+  recommended?: boolean;
 }
 export interface PlanOrderGroup {
   id: string;
@@ -133,8 +142,7 @@ export interface PlanStepProps {
   distributionIdentity?: { orderNo: string; itemCode: string; itemName: string };
   distributionStartDate?: string;
   distributionLines?: readonly PlanLine[];
-  lineScope?: LineScope;
-  /** 이 계획에서 고를 라인. 없으면 공장의 모든 라인을 찾는다 */
+  /** 그 계획의 W/O 에 맞춰 순서를 정한 라인 — 없으면 distributionLines */
   rowLinesOf?: (row: ProductionPlanEditorStateRow) => readonly PlanLine[] | undefined;
   distributionDecimalScale?: number;
   distributionCycle?: StandardCycle | null;
@@ -228,7 +236,6 @@ export const PlanStep = ({
   distributionIdentity,
   distributionStartDate,
   distributionLines,
-  lineScope,
   rowLinesOf,
   distributionDecimalScale,
   distributionCycle,
@@ -310,7 +317,6 @@ export const PlanStep = ({
   const [boardUnit, setBoardUnit] = useState<BoardUnit>('week');
   const editorId = useId();
   const layoutToolsId = layoutToolsTargetId ?? `${editorId}-layout-tools`;
-  const lineSource = useLineSource(plantId);
   const lineSelectId = useId();
   const shiftSelectId = useId();
   const displayLines = useProductionLineReferenceQuery(plantId);
@@ -357,7 +363,6 @@ export const PlanStep = ({
   const stateNameOf = (code: string) =>
     code === 'CONFIRMED' ? ui.confirmedState : statusNameOf(code);
   const nameOf = (row: ProductionPlanEditorStateRow) => row.planNo ?? t.newRow(row.displayNo);
-  const selectedLines = selected && rowLinesOf?.(selected);
   const lineName = (value: string, withCode = true) => {
     const line = lines.find((line) => String(line.id) === value);
     const known = displayLines.data?.items.find((line) => String(line.productionLineId) === value);
@@ -405,14 +410,30 @@ export const PlanStep = ({
       : undefined;
   /** 달력 칸에서 바로 계획을 넣은 라인은 위로 옮기지 않고 보던 자리에 둔다(omf-all-around#529). */
   const [keptGroups, setKeptGroups] = useState<ReadonlySet<string>>(new Set());
-  const onTop = (group: string) => plannedGroups.has(group) && !keptGroups.has(group);
+  const recommendedGroups = new Set(
+    addLines.filter((line) => line.recommended).map((line) => String(line.id)),
+  );
+  const rankOf = (group: string) =>
+    plannedGroups.has(group) && !keptGroups.has(group) ? 0 : recommendedGroups.has(group) ? 1 : 2;
   const groups = [
     ...new Set([
       ...addLines.map((line) => String(line.id)),
       ...rows.map((row) => row.draft.plannedLineId),
       ...contextRows.map((row) => (row.plannedLineId === null ? '' : String(row.plannedLineId))),
     ]),
-  ].sort((a, b) => Number(onTop(b)) - Number(onTop(a)));
+  ].sort((a, b) => rankOf(a) - rankOf(b));
+  const [lineQuery, setLineQuery] = useState('');
+  const lineNeedle = lineQuery.trim().toLowerCase();
+  const shownGroups =
+    lineNeedle === ''
+      ? groups
+      : groups.filter((group) => lineName(group).toLowerCase().includes(lineNeedle));
+  const sectionOf = (group: string): string | undefined => {
+    const rank = rankOf(group);
+    if (recommendedGroups.size === 0 || rank === 0) return undefined;
+    if (shownGroups.find((entry) => rankOf(entry) === rank) !== group) return undefined;
+    return rank === 1 ? ui.recommendedLines : ui.otherLines;
+  };
   const [slotPick, setSlotPick] = useState<{ slot: PlanSlot; anchor: HTMLElement } | null>(null);
   const boardTaken = useTakenLineSlots(
     plantId != null ? [plantId] : [],
@@ -798,6 +819,15 @@ export const PlanStep = ({
         onDone={onPostponed}
       />
     ) : null;
+  const selectedLineId = selected?.draft.plannedLineId ?? '';
+  const selectableLines = (selected && rowLinesOf?.(selected)) ?? distributionLines ?? lines;
+  const selectedLineOptions = [
+    { value: '', label: ui.unassigned },
+    ...(selectedLineId === '' || selectableLines.some((line) => String(line.id) === selectedLineId)
+      ? []
+      : [{ value: selectedLineId, label: lineName(selectedLineId, false) }]),
+    ...lineSelectOptions(selectableLines),
+  ];
   const editorTitle = contextPlan || selected?.confirmed ? p.planDetail : ui.editor;
 
   const pastDrafts = disabled
@@ -1019,15 +1049,16 @@ export const PlanStep = ({
                 >
                   {p.showAll}
                 </button>
-                {lineScope?.canNarrow === true && (
-                  <button
-                    type="button"
-                    className="erp-wo-week-action"
-                    aria-pressed={lineScope.allLines}
-                    onClick={lineScope.onToggle}
-                  >
-                    {ui.allLines}
-                  </button>
+                {addLines.length > 0 && (
+                  <SearchInput
+                    size="sm"
+                    containerClassName="erp-wo-line-search"
+                    aria-label={ui.lineSearch}
+                    placeholder={ui.lineSearch}
+                    value={lineQuery}
+                    onChange={(event) => setLineQuery(event.target.value)}
+                    onClear={() => setLineQuery('')}
+                  />
                 )}
                 <div className="erp-wo-board-unit">
                   <Segmented
@@ -1218,7 +1249,8 @@ export const PlanStep = ({
                 <MonthPlanBoard
                   dates={week}
                   today={today}
-                  groups={groups}
+                  groups={shownGroups}
+                  sectionOf={sectionOf}
                   lineName={(group) => lineName(group, false)}
                   plannedClassOf={plannedClass}
                   shiftRowsOf={shiftRowsOf}
@@ -1278,7 +1310,8 @@ export const PlanStep = ({
                           ]),
                     ]}
                   >
-                    {groups.map((group) => {
+                    {shownGroups.map((group) => {
+                      const section = sectionOf(group);
                       const shiftRows = shiftRowsOf(group);
                       const mergedHolidays = new Set(
                         week.filter(
@@ -1293,6 +1326,16 @@ export const PlanStep = ({
                       );
                       return (
                         <tbody key={group} className="erp-wo-week-line">
+                          {section !== undefined && (
+                            <tr className="erp-wo-line-section">
+                              <th
+                                scope="rowgroup"
+                                colSpan={week.length + (dayTotalUnit === undefined ? 2 : 3)}
+                              >
+                                <span>{section}</span>
+                              </th>
+                            </tr>
+                          )}
                           {shiftRows.map((shiftRow, index) => (
                             <tr key={shiftRow.id}>
                               {index === 0 && (
@@ -1472,6 +1515,9 @@ export const PlanStep = ({
                     )}
                   </AdjustableNativeTable>
                 </div>
+              )}
+              {groups.length > 0 && shownGroups.length === 0 && (
+                <MissingNotice title={ui.lineSearchEmpty} />
               )}
               {rows.length === 0 &&
                 contextRows.length === 0 &&
@@ -1672,7 +1718,7 @@ export const PlanStep = ({
                       <label className="field-label" htmlFor={lineSelectId}>
                         {t.columns.line}
                       </label>
-                      <PagedSelect
+                      <Select
                         id={lineSelectId}
                         size="md"
                         aria-label={
@@ -1681,45 +1727,11 @@ export const PlanStep = ({
                             : t.columns.line
                         }
                         placeholder={p.linePlaceholder}
-                        queryKey={[
-                          'production-order',
-                          'plan-line-select',
-                          plantId,
-                          selectedLines?.map((line) => line.id).join(',') ?? 'all',
-                        ]}
-                        fetchPage={async (query, page) => {
-                          if (selectedLines !== undefined) {
-                            const needle = query.trim().toLowerCase();
-                            const options = selectedLines
-                              .filter((line) =>
-                                `${line.code} ${line.name}`.toLowerCase().includes(needle),
-                              )
-                              .map((line) => ({ value: String(line.id), label: line.name }));
-                            return { options, total: options.length };
-                          }
-                          if (lineSource === null) return { options: [], total: 0 };
-                          const found = await lineSource.search(query, page, '');
-                          return {
-                            options: found.items.map((line) => ({
-                              value: String(line.id),
-                              label: line.name,
-                            })),
-                            total: found.total,
-                          };
-                        }}
-                        leadingOptions={[{ value: '', label: ui.unassigned }]}
+                        options={selectedLineOptions}
                         value={
                           selected.draft.plannedLineId === '' ? null : selected.draft.plannedLineId
                         }
-                        selectedOption={
-                          selected.draft.plannedLineId === ''
-                            ? null
-                            : {
-                                value: selected.draft.plannedLineId,
-                                label: lineName(selected.draft.plannedLineId, false),
-                              }
-                        }
-                        disabled={editDisabled || lineSource === null}
+                        disabled={editDisabled}
                         invalid={errorText(selected.errors, 'plannedLineId') !== undefined}
                         onChange={(value) => {
                           onChange(selected.key, 'plannedLineId', value);

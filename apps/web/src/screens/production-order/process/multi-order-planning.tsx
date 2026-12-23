@@ -52,7 +52,7 @@ import { PlanAddDialog } from './plan-add-dialog';
 import { PlanCreationTools } from './plan-creation-tools';
 import { planQuantities } from './plan-quantities';
 import { PlanStep, type PlanLine } from './plan-step';
-import { scopeLines, useProcessLineIds } from './process-lines';
+import { useOrderedLines } from './process-lines';
 import { lineShiftTakenMessage, usePlanSlotConflicts } from './line-day-plans';
 import { planProcessIdsOf, usePlanShifts } from './plan-shifts';
 import { deletePlan, runPlanStep } from './plan-runner';
@@ -91,7 +91,6 @@ interface Controller {
   editor: Editor;
   defaults: NewProductionPlanDefaults;
   lines: PlanLine[];
-  lineScope: { shown: PlanLine[]; canNarrow: boolean };
   ready: boolean;
   releaseReady: boolean;
   pastConfirmedPlanIds: number[];
@@ -286,11 +285,9 @@ const ErpWorkOrderInformation = ({
 
 const OrderSession = ({
   number,
-  allLines,
   publish,
 }: {
   number: string;
-  allLines: boolean;
   publish: (id: string, value: Controller) => void;
 }) => {
   const order = useProductionOrderByNumber(number);
@@ -303,16 +300,14 @@ const OrderSession = ({
         action={<Button onClick={() => void order.refetch()}>{c.retry}</Button>}
       />
     );
-  return <ReadyOrderSession order={order.data} allLines={allLines} publish={publish} />;
+  return <ReadyOrderSession order={order.data} publish={publish} />;
 };
 
 const ReadyOrderSession = ({
   order,
-  allLines,
   publish,
 }: {
   order: ProductionOrderFact;
-  allLines: boolean;
   publish: (id: string, value: Controller) => void;
 }) => {
   const editor = useProductionPlanEditorSession(order.productionOrderId);
@@ -365,18 +360,18 @@ const ReadyOrderSession = ({
     steps.release,
   ).complete;
   const operations = useRoutingOperations(routingId ? Number(routingId) : null);
-  const processLineIds = useProcessLineIds(
+  const { lines: orderedLines, version: lineOrderVersion } = useOrderedLines(
     order.plantId ?? null,
+    order.itemId,
     (operations.data?.items ?? []).map((operation) => operation.processId),
+    (lines.data?.items ?? [])
+      .filter((line) => line.isActive)
+      .map((line) => ({
+        id: line.productionLineId,
+        code: line.lineCode,
+        name: localName(line.lineName, line.nameVi),
+      })),
   );
-  const activeLines = (lines.data?.items ?? [])
-    .filter((line) => line.isActive)
-    .map((line) => ({
-      id: line.productionLineId,
-      code: line.lineCode,
-      name: localName(line.lineName, line.nameVi),
-    }));
-  const lineScope = scopeLines(activeLines, processLineIds.data, allLines);
   const operationNames = (operations.data?.items ?? []).map((operation) => operation.operationName);
 
   const ready =
@@ -395,7 +390,7 @@ const ReadyOrderSession = ({
   const defaults = manualPlanDefaults(
     order,
     rows,
-    lineScope.shown,
+    orderedLines,
     { bomId: draftBomId, routingId },
     plantToday(),
   );
@@ -410,8 +405,7 @@ const ReadyOrderSession = ({
       decimalScale,
       editor,
       defaults,
-      lines: activeLines,
-      lineScope,
+      lines: orderedLines,
       ready,
       releaseReady,
       hasPastPlans: pastUnreleasedPlans(rows, allWorkOrders.data ?? []).length > 0,
@@ -477,8 +471,7 @@ const ReadyOrderSession = ({
     allWorkOrders.data,
     operations.data,
     lines.data,
-    processLineIds.data,
-    allLines,
+    lineOrderVersion,
     boms.data,
     routings.data,
     publish,
@@ -517,7 +510,6 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
   const [busy, setBusy] = useState(false);
   const [hasConflict, setHasConflict] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
-  const [allLines, setAllLines] = useState(false);
 
   const [results, setResults] = useState<string[]>([]);
   const running = useRef(false);
@@ -1018,7 +1010,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                   orderNo: displayErpOrderNo(entry.order),
                   itemCode: entry.itemCode,
                   itemName: entry.itemName,
-                  lines: entry.lineScope.shown,
+                  lines: entry.lines,
                   startDate: entry.defaults.planDate,
                   lineId: entry.defaults.plannedLineId,
                 }))}
@@ -1094,7 +1086,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
           <AlertBanner variant="warning">{m.samePlantHint}</AlertBanner>
         )}
         {orderNumbers.map((number) => (
-          <OrderSession key={number} number={number} allLines={allLines} publish={publish} />
+          <OrderSession key={number} number={number} publish={publish} />
         ))}
 
         {stage === 'plan' && target && (
@@ -1166,15 +1158,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                   entries.flatMap((entry) => entry.lines).map((line) => [line.id, line]),
                 ).values(),
               ]}
-              lineScope={{
-                allLines,
-                canNarrow: entries.some((entry) => entry.lineScope.canNarrow),
-                onToggle: () => setAllLines((value) => !value),
-              }}
-              rowLinesOf={(row) => {
-                const scope = ownerOf(row.key)?.lineScope;
-                return scope?.canNarrow && !allLines ? scope.shown : undefined;
-              }}
+              rowLinesOf={(row) => ownerOf(row.key)?.lines}
               rowUomLabelOf={(row) => ownerOf(row.key)?.unit ?? ''}
               rowDecimalScaleOf={(row) => ownerOf(row.key)?.decimalScale}
               orderContextOf={(row) => {
@@ -1423,7 +1407,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
             unit: entry.unit,
             decimalScale: entry.decimalScale,
             defaults: entry.defaults,
-            lines: entry.lineScope.shown,
+            lines: entry.lines,
             ...(entry.processIds ? { processIds: entry.processIds } : {}),
           }))}
           existing={entries.flatMap((entry) =>

@@ -37012,6 +37012,23 @@ body:has(
 .erp-wo-week-actions {
   align-items: center;
 }
+.erp-wo-line-search {
+  width: 176px;
+}
+.erp-wo-plan-workspace .erp-wo-line-section > th {
+  padding: var(--space-1) var(--space-2);
+  background: var(--surface-container);
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  text-align: left;
+}
+.erp-wo-plan-workspace .erp-wo-week-table .erp-wo-line-section > th {
+  border-right: 0;
+}
+.erp-wo-line-section > th > span {
+  position: sticky;
+  left: var(--space-2);
+}
 .erp-wo-week-action {
   box-sizing: border-box;
   display: inline-flex;

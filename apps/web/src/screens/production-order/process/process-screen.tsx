@@ -69,7 +69,7 @@ import {
   type StepJudgment,
 } from './process-model';
 import { useAllOrderWorkOrders, useUnreleasedWorkOrders, useWorkOrderReadiness } from './queries';
-import { scopeLines, useProcessLineIds } from './process-lines';
+import { useOrderedLines } from './process-lines';
 import {
   ReleaseStep,
   toReleaseFailures,
@@ -312,12 +312,12 @@ export const ProcessWorkspace = ({
   const activePlanLines = planLines.filter(
     (line) => lines.data?.items.find((item) => item.productionLineId === line.id)?.isActive,
   );
-  const processLineIds = useProcessLineIds(
+  const { lines: orderedLines } = useOrderedLines(
     order.plantId ?? null,
+    order.itemId,
     (operations.data?.items ?? []).map((operation) => operation.processId),
+    activePlanLines,
   );
-  const [allLines, setAllLines] = useState(false);
-  const lineScope = scopeLines(activePlanLines, processLineIds.data, allLines);
   const lineName = (lineId: number | null) => {
     const line = planLines.find((entry) => entry.id === lineId);
     return line === undefined ? null : named(line.name, line.code);
@@ -968,13 +968,7 @@ export const ProcessWorkspace = ({
               }
               onAdd={() => setAddOpen(true)}
               distributionStartDate={recommendedPlanDate(order.plannedStartDate, plantToday())}
-              distributionLines={lineScope.shown}
-              lineScope={{
-                allLines,
-                canNarrow: lineScope.canNarrow,
-                onToggle: () => setAllLines((value) => !value),
-              }}
-              rowLinesOf={() => (lineScope.canNarrow && !allLines ? lineScope.shown : undefined)}
+              distributionLines={orderedLines}
               distributionDecimalScale={uoms.decimalScaleOf?.(order.uomId)}
               distributionIdentity={{
                 orderNo: displayErpOrderNo(order),
@@ -1346,12 +1340,12 @@ export const ProcessWorkspace = ({
               remaining: planQuantities(order.orderQty, order.confirmedPlanQty, editor.rows)
                 .remaining,
               decimalScale: uoms.decimalScaleOf?.(order.uomId),
-              lines: lineScope.shown,
+              lines: orderedLines,
               ...(planProcessIds === undefined ? {} : { processIds: planProcessIds }),
               defaults: manualPlanDefaults(
                 order,
                 editor.rows,
-                lineScope.shown,
+                orderedLines,
                 { bomId: draftBomId, routingId },
                 plantToday(),
               ),
