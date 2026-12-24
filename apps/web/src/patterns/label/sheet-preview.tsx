@@ -1,9 +1,13 @@
 import { encodeQr } from '@omf-mes/ui';
 import { useMemo } from 'react';
 
-import { lineHeight, type AnySheet } from './sheet';
+import { HANGUL_FONT_FAMILY } from './lot-label-tspl';
+import { isNonAscii, lineHeight, type AnySheet } from './sheet';
+import { PRINTER_FONT } from './tspl-preview';
 
 const STRONG = new Set(['itemCode', 'qty', 'qtyUnit', 'aliasName']);
+
+const BASELINE_RATIO = 0.8;
 
 export const SheetPreview = ({
   sheet,
@@ -56,8 +60,8 @@ export const SheetPreview = ({
         <text
           key={`text-${String(index)}`}
           x={text.x}
-          y={text.y}
-          dominantBaseline="text-before-edge"
+          y={text.y + lineHeight(text.point) * BASELINE_RATIO}
+          fontFamily={isNonAscii(text.content) ? HANGUL_FONT_FAMILY : PRINTER_FONT}
           fontSize={lineHeight(text.point)}
           fontWeight={STRONG.has(text.field) ? 700 : text.field === 'caption' ? 400 : 600}
           textLength={text.width}

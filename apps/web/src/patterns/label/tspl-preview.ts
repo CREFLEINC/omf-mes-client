@@ -93,7 +93,8 @@ export const parseTspl = (bytes: Uint8Array): TsplCommand[] => {
   return commands;
 };
 
-const PRINTER_FONT = '"Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif';
+export const PRINTER_FONT =
+  '"Arial Narrow", "Roboto Condensed", "Helvetica Neue", Arial, sans-serif';
 
 export const renderTsplPreview = (bytes: Uint8Array): string | null => {
   const commands = parseTspl(bytes);
