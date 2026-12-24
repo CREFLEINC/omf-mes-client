@@ -1,6 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 
 import { formatQty } from '../../patterns/package-qty';
+import { PopItemName } from '../../patterns/pop-lot-no';
 import { PuChip, PuScrollList, puCx, type PuChipTone } from '../../patterns/pop-uniform';
 import {
   lotOverviewOf,
@@ -100,7 +101,7 @@ const QueueCard = ({
       }}
     >
       <span className="top">
-        <b>{row.itemName ?? itemCode}</b>
+        <PopItemName text={row.itemName ?? itemCode} />
         {state === null ? (
           <PuChip tone={CHIP_TONE[badge.tone]}>{badge.label}</PuChip>
         ) : (

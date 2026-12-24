@@ -81,8 +81,6 @@
   flex: 1;
   min-width: 0;
   font-size: 17.6px;
-  overflow-wrap: anywhere;
-  white-space: normal;
 }
 
 .oqc-item > .sub {
