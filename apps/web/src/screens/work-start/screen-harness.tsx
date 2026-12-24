@@ -143,6 +143,7 @@ export interface StubOptions {
   screenCodes?: string[];
   /** 작업 시작 전 자재 확인(result-check goodQty=1) 응답의 materialShortage. */
   materialShortage?: Record<string, unknown> | null;
+  materialCheckGate?: Promise<void>;
 }
 
 export interface Recorded {
@@ -531,6 +532,7 @@ const stub = (options: StubOptions = {}): { recorded: Recorded; fetch: StubFetch
     }
 
     if (/^\/production\/work-orders\/\d+\/result-check$/u.test(url.pathname)) {
+      await options.materialCheckGate;
       return jsonResponse({
         orderQty: 100,
         goodQty: 0,

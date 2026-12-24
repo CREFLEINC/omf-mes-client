@@ -370,6 +370,8 @@ export const WorkStartScreen = () => {
 
   const [shiftWarnOpen, setShiftWarnOpen] = useState(false);
   const checkResult = useResultOverCheck();
+  const selectedIdRef = useRef<number | null>(null);
+  selectedIdRef.current = selectedId;
   const [isCheckingMaterial, setIsCheckingMaterial] = useState(false);
   const [startShortage, setStartShortage] = useState<MaterialShortageItem[] | null>(null);
   const [scopeWarnOpen, setScopeWarnOpen] = useState(false);
@@ -526,9 +528,12 @@ export const WorkStartScreen = () => {
       return;
     }
 
+    const requestedId = selected.workOrderId;
     setIsCheckingMaterial(true);
-    void checkResult({ workOrderId: selected.workOrderId, goodQty: 1 }).then((check) => {
+    void checkResult({ workOrderId: requestedId, goodQty: 1 }).then((check) => {
       setIsCheckingMaterial(false);
+      // 기다리는 동안 선택이 바뀌거나 풀렸으면 그 응답으로 시작하지 않는다 — 다른 W/O 가 시작될 수 있다.
+      if (selectedIdRef.current !== requestedId) return;
       const items = materialShortageOf(check);
       if (items !== null) setStartShortage(items);
       else next();

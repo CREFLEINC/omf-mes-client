@@ -191,7 +191,7 @@ export const productionResult = {
       startTitle: '자재 부족 — 작업을 시작할 수 없습니다',
       lead: '이 W/O 가 가진 자재가 모자라 저장할 수 없습니다. 보충한 자재를 투입 스캔하거나 PDA 생산창고 출고로 이 W/O 에 올린 뒤 다시 저장해 주세요.',
       startLead:
-        '제품 1개를 만들 자재가 이 W/O 에 없습니다. PDA 생산창고 출고나 POP 자재 넘김으로 이 W/O 에 자재를 올린 뒤 다시 시작해 주세요.',
+        '이 W/O 의 자재가 제품 1개를 더 만들기에 모자랍니다. PDA 생산창고 출고나 POP 자재 넘김으로 이 W/O 에 자재를 올린 뒤 다시 시작해 주세요.',
       columns: { item: '자재', required: '필요', held: '보유', shortage: '부족' },
       goInput: '투입 스캔하러 가기',
       ok: '확인',

@@ -346,6 +346,33 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
       expect(checkUrls(rendered.recorded.urls)).toHaveLength(1);
     });
 
+    it('확인을 기다리는 동안 W/O 선택을 풀면 늦게 온 응답으로 시작하지 않는다', async () => {
+      let release: () => void = () => undefined;
+      const materialCheckGate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const rendered = renderScreen({
+        terminal: noEquipment,
+        workOrders: [{ ...withoutEquipment, materialReadyRequired: true }],
+        materialShortage: { items: [] },
+        materialCheckGate,
+      });
+
+      await enterWorkerNo(rendered.user, WORKER.workerNo);
+      const pick = await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
+      await rendered.user.click(pick);
+      await waitFor(() => expect(startButton()).toBeEnabled());
+      await rendered.user.click(startButton());
+      await waitFor(() => expect(checkUrls(rendered.recorded.urls)).toHaveLength(1));
+
+      await rendered.user.click(pick);
+      release();
+      await materialCheckGate;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(sessionBodies(rendered.recorded.bodies)).toHaveLength(0);
+    });
+
     it('끈 공정의 W/O 는 자재를 확인하지 않는다', async () => {
       const rendered = renderScreen({ terminal: noEquipment, workOrders: [withoutEquipment] });
 

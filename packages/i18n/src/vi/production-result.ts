@@ -197,7 +197,7 @@ export const productionResult: Translated<typeof ko.productionResult> = {
       startTitle: 'Thiếu vật tư — không thể bắt đầu công việc',
       lead: 'Vật tư của W/O này không đủ nên không thể lưu. Hãy quét đưa vào vật tư đã bổ sung hoặc xuất kho sản xuất bằng PDA cho W/O này rồi lưu lại.',
       startLead:
-        'W/O này chưa có đủ vật tư để làm 1 sản phẩm. Hãy xuất kho sản xuất bằng PDA hoặc chuyển vật tư trên POP cho W/O này rồi bắt đầu lại.',
+        'Vật tư của W/O này không đủ để làm thêm 1 sản phẩm. Hãy xuất kho sản xuất bằng PDA hoặc chuyển vật tư trên POP cho W/O này rồi bắt đầu lại.',
       columns: { item: 'Vật tư', required: 'Cần', held: 'Đang có', shortage: 'Thiếu' },
       goInput: 'Đi quét đưa vào',
       ok: 'Xác nhận',

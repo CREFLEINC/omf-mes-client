@@ -949,7 +949,8 @@ const ProductionWorkScreen = () => {
     outputPhase === 'idle' &&
     !isNotStarted &&
     (lot?.uomId ?? workOrder.data?.uomId) !== undefined;
-  const areDefectsLocked = outputPhase !== 'idle' || entry.workOrderId === null;
+  // 저장 전 확인을 기다리는 동안도 잠근다 — 확인한 수량과 저장할 수량이 갈리면 자재 · 반제품 확인이 헛돈다(#2681).
+  const areDefectsLocked = outputPhase !== 'idle' || entry.workOrderId === null || isCheckingOver;
 
   const queueDefectsOnly = (): void => {
     const uomId = lot?.uomId ?? workOrder.data?.uomId;

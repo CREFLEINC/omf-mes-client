@@ -3849,6 +3849,47 @@ describe('ProductionFlowScreen 불량', () => {
     vi.restoreAllMocks();
   });
 
+  it('저장 전 확인을 기다리는 동안 불량 칸도 잠근다 — 확인한 수량과 저장할 수량이 갈리지 않는다(#2681)', async () => {
+    const user = userEvent.setup();
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const pendingCheck: StubRoute = {
+      match: (request) =>
+        pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}/result-check`,
+      respond: async () => {
+        await gate;
+        return jsonResponse({
+          orderQty: 12,
+          goodQty: 0,
+          projectedGoodQty: 12,
+          overQty: 0,
+          completionJudgmentCode: 'NORMAL',
+          wipReconcile: null,
+          materialShortage: null,
+        });
+      },
+    };
+    renderScreen([], [pendingCheck, ...defectRoutes]);
+    await openDefectStep();
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+
+    const section = screen.getByRole('region', { name: t.flow.defects.title, hidden: true });
+    await waitFor(() => {
+      expect(
+        within(section).getByRole('combobox', { name: t.flow.defects.type, hidden: true }),
+      ).toBeDisabled();
+    });
+    expect(
+      within(section).getByLabelText(`${defectName('긁힘')} ${t.flow.defects.qty}`),
+    ).toBeDisabled();
+    release();
+  });
+
   it('키패드는 고른 칸에 치고, 그 칸을 이름으로 말한다. 미리 채운 양품은 첫 키로 바뀐다', async () => {
     const user = userEvent.setup();
     renderScreen([], defectRoutes);
