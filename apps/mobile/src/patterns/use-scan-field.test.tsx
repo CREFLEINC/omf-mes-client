@@ -429,6 +429,18 @@ const TwoScanProbe = ({
   );
 };
 
+const pressAt = (key: string, at: number) => {
+  const target = document.activeElement;
+  if (!(target instanceof HTMLInputElement)) throw new Error('입력 칸에 포커스가 없습니다');
+
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  Object.defineProperty(event, 'timeStamp', { value: at });
+
+  if (fireEvent(target, event) && key.length === 1) {
+    fireEvent.input(target, { target: { value: target.value + key } });
+  }
+};
+
 describe('숫자판 칸에 포커스가 있을 때의 스캔', () => {
   it('수량 칸에 포커스가 있어도 스캔이 스캔 칸으로 간다', async () => {
     const user = userEvent.setup();
@@ -458,6 +470,53 @@ describe('숫자판 칸에 포커스가 있을 때의 스캔', () => {
     expect(onScan).toHaveBeenCalledWith('10427|12.5|260731|SUP-001|0001');
     expect(onScan).toHaveBeenCalledTimes(1);
     expect(qty).toHaveValue('7');
+  });
+
+  it('화면이 느려 키 처리가 밀려도 스캔 앞 숫자를 수량에 남기지 않는다', () => {
+    const onScan = vi.fn();
+    render(<PadProbe onScan={onScan} />);
+
+    const qty = screen.getByLabelText<HTMLInputElement>('출고 수량');
+    qty.focus();
+    let handledAt = 1000;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => handledAt);
+
+    [...'10427|A'].forEach((key, index) => {
+      handledAt += 150;
+      pressAt(key, 1000 + index * 5);
+    });
+    pressAt('Enter', 1040);
+    clock.mockRestore();
+
+    expect(onScan).toHaveBeenCalledWith('10427|A');
+    expect(qty).toHaveValue('7');
+  });
+
+  it('숫자만 있는 바코드도 수량이 아니라 스캔으로 받는다', () => {
+    const onScan = vi.fn();
+    render(<PadProbe onScan={onScan} />);
+
+    const qty = screen.getByLabelText<HTMLInputElement>('출고 수량');
+    qty.focus();
+    [...'8801234567890'].forEach((key, index) => pressAt(key, 1000 + index * 5));
+    pressAt('Enter', 1070);
+
+    expect(onScan).toHaveBeenCalledTimes(1);
+    expect(onScan).toHaveBeenCalledWith('8801234567890');
+    expect(qty).toHaveValue('7');
+  });
+
+  it('손으로 친 숫자 뒤의 Enter 는 스캔으로 보지 않는다', () => {
+    const onScan = vi.fn();
+    render(<PadProbe onScan={onScan} initial="" />);
+
+    const qty = screen.getByLabelText<HTMLInputElement>('출고 수량');
+    qty.focus();
+    [...'120'].forEach((key, index) => pressAt(key, 1000 + index * 90));
+    pressAt('Enter', 1270);
+
+    expect(onScan).not.toHaveBeenCalled();
+    expect(qty).toHaveValue('120');
   });
 
   it('수량 칸에 숫자만 들어오면 그대로 둔다', async () => {

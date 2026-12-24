@@ -163,6 +163,7 @@ export const MaterialPickingScreen = () => {
   const [pickSaveFailed, setPickSaveFailed] = useState(false);
   const [sessionBags, setSessionBags] = useState<readonly SessionBag[]>([]);
   const [bagNotice, setBagNotice] = useState<string | null>(null);
+  const [waitingScans, setWaitingScans] = useState<string[]>([]);
   const inFlight = useRef(false);
   const [issuedRecords, setIssuedRecords] = useState<IssuedRecord[]>([]);
   const [checking, setChecking] = useState(false);
@@ -203,6 +204,7 @@ export const MaterialPickingScreen = () => {
     setCheckNotice(null);
     setSessionBags([]);
     setBagNotice(null);
+    setWaitingScans([]);
   }, [orderId]);
 
   const qtySection = useRef<HTMLElement | null>(null);
@@ -391,6 +393,12 @@ export const MaterialPickingScreen = () => {
   }, [orderId, queryClient, queuedCount]);
 
   const [scanSeq, setScanSeq] = useState(0);
+  const [filledSeq, setFilledSeq] = useState(-1);
+  const [taking, setTaking] = useState(false);
+  const waitingRef = useRef(waitingScans);
+  waitingRef.current = waitingScans;
+  const lineFromScan = useRef(false);
+  const missedSeq = useRef(-1);
   useEffect(() => {
     discardArmed.current = false;
   }, [scanSeq, lineId]);
@@ -430,7 +438,7 @@ export const MaterialPickingScreen = () => {
         if (!busy && !inFlight.current) scanBag(code);
         return;
       }
-      void takeScan(value.trim());
+      setWaitingScans((prev) => (prev.includes(code) ? prev : [...prev, code]));
     },
   });
 
@@ -439,11 +447,6 @@ export const MaterialPickingScreen = () => {
    * 지금 칸의 봉지를 다시 찍으면(스캐너 이중 읽기 포함) 저장하지 않고 알리기만 한다.
    */
   const takeScan = async (code: string) => {
-    if (busy || inFlight.current) {
-      setBagNotice(t.bag.saving);
-      playErrorTone();
-      return;
-    }
     setBagNotice(null);
     if (
       !pendingBag &&
@@ -455,18 +458,6 @@ export const MaterialPickingScreen = () => {
       scanBag(code);
       return;
     }
-    const awaitingFill =
-      line !== null &&
-      lotMatched &&
-      foundLot !== null &&
-      qty === '' &&
-      filledSeq.current !== scanSeq &&
-      lotStock.isFetching;
-    if (awaitingFill && foundLot.lotNo !== code) {
-      setBagNotice(t.bag.loading);
-      playErrorTone();
-      return;
-    }
     if (pendingBag && foundLot.lotNo === code) {
       setBagNotice(t.bag.duplicate(code));
       playErrorTone();
@@ -475,11 +466,18 @@ export const MaterialPickingScreen = () => {
     if (pendingBag) {
       const saved = await pick();
       if (saved !== 'sent' && saved !== 'queued') {
-        setBagNotice(t.bag.heldBack);
+        const dropped = [code, ...waitingRef.current];
+        setWaitingScans([]);
+        setBagNotice(
+          dropped.length === 1
+            ? t.bag.heldBack
+            : `${t.bag.heldBack} ${t.bag.dropped(dropped.join(', '))}`,
+        );
         playErrorTone();
         return;
       }
     } else {
+      if (lineFromScan.current) setLineId(null);
       setPickOutcome(null);
       setPickedLabel(null);
       setPickLog(null);
@@ -490,15 +488,21 @@ export const MaterialPickingScreen = () => {
     setScanSeq((seq) => seq + 1);
   };
 
+  const scanTargetId =
+    foundLot === null || scannedLot.isFetching || scannedLot.isError || lineId !== null
+      ? null
+      : (scanTargetOf(lines, foundLot, null)?.pickingLineId ?? null);
+
   useEffect(() => {
-    if (foundLot === null || scannedLot.isFetching || scannedLot.isError || lineId !== null) return;
-    const target = scanTargetOf(lines, foundLot, null);
-    if (target !== null) setLineId(target.pickingLineId);
-  }, [foundLot, scannedLot.isFetching, scannedLot.isError, lines, lineId]);
+    if (scanTargetId === null) return;
+    lineFromScan.current = true;
+    setLineId(scanTargetId);
+  }, [scanTargetId]);
 
   const scanMissed =
     scanned !== null &&
     !scannedLot.isFetching &&
+    scanTargetId === null &&
     (foundLot === null || line === null || !lotMatched);
 
   useEffect(() => {
@@ -525,10 +529,9 @@ export const MaterialPickingScreen = () => {
   }, [lotMatched, packageUnit?.qtyPerPackage, scanSeq]);
 
   // 봉지 스캔마다 한 번 — min(봉지 재고, 남은 요청)을 채운다(#2594). 사람이 비운 칸은 다시 채우지 않는다.
-  const filledSeq = useRef(-1);
   useEffect(() => {
     if (
-      filledSeq.current === scanSeq ||
+      filledSeq === scanSeq ||
       line === null ||
       !lotMatched ||
       lotStock.isFetching ||
@@ -537,7 +540,7 @@ export const MaterialPickingScreen = () => {
     ) {
       return;
     }
-    filledSeq.current = scanSeq;
+    setFilledSeq(scanSeq);
     // 이번에 저장한 봉지를 다시 찍었으면 남은 재고를 다시 채우지 않는다 — 다음 스캔에 두 번 더해진다(#2594).
     if (foundLot !== null && isBagAlreadyPicked(foundLot.lotNo, sessionBags)) return;
     const fill = autoFillOf(stockNow, remainingQtyOf(line, queued), packageUnit);
@@ -546,6 +549,37 @@ export const MaterialPickingScreen = () => {
     setQty(fill.qty);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 스캔 · 재고 도착 때만 돈다
   }, [scanSeq, lotMatched, lotStock.isFetching, stockNow, line?.pickingLineId]);
+
+  const awaitingFill =
+    lotMatched &&
+    (lotStock.isFetching || (qty === '' && filledSeq !== scanSeq && stockNow !== null));
+  const scanUnsettled = taking || scannedLot.isFetching || scanTargetId !== null || awaitingFill;
+
+  useEffect(() => {
+    if (busy || detail.isFetching || scanUnsettled) return;
+
+    if (scanMissed && missedSeq.current !== scanSeq) {
+      missedSeq.current = scanSeq;
+      if (waitingScans.length > 0) {
+        setBagNotice(t.bag.dropped(waitingScans.join(', ')));
+        setWaitingScans([]);
+      }
+      return;
+    }
+
+    const next = waitingScans[0];
+    if (next === undefined) return;
+
+    setWaitingScans((prev) => prev.slice(1));
+    if (checking) {
+      scanBag(next);
+      return;
+    }
+    setTaking(true);
+    void takeScan(next).finally(() => {
+      setTaking(false);
+    });
+  });
   const screenTop = useRef<HTMLDivElement | null>(null);
   const lineList = useRef<HTMLDivElement | null>(null);
   const lineListRef = useCallback((box: HTMLDivElement | null) => {
@@ -642,6 +676,7 @@ export const MaterialPickingScreen = () => {
     setPickOutcome(null);
     setPickedLabel(null);
     setPickLog(null);
+    lineFromScan.current = false;
     setLineId(next.pickingLineId);
     setScanned(null);
     setQty('');
@@ -1225,6 +1260,8 @@ export const MaterialPickingScreen = () => {
 
   const issueLocked =
     busy ||
+    scanUnsettled ||
+    waitingScans.length > 0 ||
     !loaded ||
     pendingAlternative ||
     picksUnsettled ||
@@ -1664,6 +1701,9 @@ export const MaterialPickingScreen = () => {
       {line !== null && matched && isOutOfSequence(line, lines, queued) ? (
         <AlertBanner variant="warning" title={t.outOfSequence} />
       ) : null}
+      {waitingScans.length > 0 ? (
+        <AlertBanner variant="info" title={t.bag.waiting(waitingScans.length)} />
+      ) : null}
       {bagNotice !== null ? (
         <AlertBanner variant="warning" title={bagNotice} />
       ) : sessionDuplicate ? (
@@ -2050,7 +2090,7 @@ export const MaterialPickingScreen = () => {
                 : pendingUnpick
                   ? t.bags.lockedUnpick
                   : undefined,
-            disabled: checkLocked,
+            disabled: checkLocked || scanUnsettled || waitingScans.length > 0,
             onClick: startCheck,
           }}
         />

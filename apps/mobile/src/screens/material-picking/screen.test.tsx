@@ -140,13 +140,15 @@ interface Options {
   bagLots?: boolean;
   /** 이 약속이 풀릴 때까지 재고 조회 응답을 붙잡는다 — 자동 입력 전에 다음 봉지를 찍는 경우. */
   stockGate?: Promise<void>;
+  lotGate?: { lotNo: string; until: Promise<void> };
 }
 
 const rest = (options: Options, serverPicked: Map<number, number>): StubRoute[] => [
   {
     match: (req) => new URL(req.url).pathname === '/trace/lots',
-    respond: (req) => {
+    respond: async (req) => {
       const code = new URL(req.url).searchParams.get('lotNo');
+      if (options.lotGate?.lotNo === code) await options.lotGate.until;
       const target = (options.scannedLots ?? options.lines ?? [line()]).find(
         (each) => each.lotNo === code,
       );
@@ -2882,37 +2884,131 @@ describe('봉지 연속 스캔(#2594)', () => {
       expect(sent.picks).toHaveLength(2);
     });
 
-    it('수량이 채워지기 전에 다음 봉지를 찍으면 넘어가지 않고 알린다(검토 1)', async () => {
+    const bagD = { lotId: 7, lotNo: 'LOT-D', itemId: 31, uomId: 9, statusCode: 'NORMAL' };
+    const threeBags: Options = {
+      scannedLots: [bagB, bagC, bagD],
+      stockByLot: { 5: 100, 6: 100, 7: 100 },
+    };
+
+    it('수량이 채워지기 전에 찍은 봉지는 기다렸다가 차례로 받는다', async () => {
       const user = userEvent.setup();
       let open = () => {};
       const stockGate = new Promise<void>((resolve) => {
         open = resolve;
       });
-      const sent = mountBags({ stockGate });
+      const sent = mountBags({ ...threeBags, stockGate });
       await chooseOrder(user);
       await scanCode(user, 'LOT-B');
       await screen.findByLabelText(/출고 수량/);
       await scanCode(user, 'LOT-C');
-      expect(await screen.findByText(t.bag.loading)).toBeTruthy();
-      open();
-      await waitFor(() => expect(qtyField().value).toBe('100'));
-      const card = screen.getByRole('region', { name: '지금 피킹하는 라인' });
-      expect(within(card).queryByText(/LOT-C/)).toBeNull();
+      await scanCode(user, 'LOT-D');
+      expect(await screen.findByText(t.bag.waiting(2))).toBeTruthy();
       expect(sent.picks).toHaveLength(0);
+      open();
+      await waitFor(() => expect(sent.picks).toHaveLength(2));
+      expect(await bodyOf(sent.picks[0])).toMatchObject({ lotId: 5, pickedQty: 100 });
+      expect(await bodyOf(sent.picks[1])).toMatchObject({
+        lotId: 6,
+        expectedPickedQty: 100,
+        pickedQty: 200,
+      });
+      const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
+      await waitFor(() => expect(within(card).getAllByText('LOT-D')).toHaveLength(1));
+      await waitFor(() => expect(qtyField().value).toBe('100'));
     });
 
-    it('앞 봉지를 저장하는 동안 찍은 봉지는 다시 찍으라고 알린다(검토 2)', async () => {
+    it('앞 봉지를 저장하는 동안 찍은 마지막 봉지를 잃지 않는다', async () => {
       const user = userEvent.setup();
-      const sent = mountBags();
+      const sent = mountBags(threeBags);
       await chooseOrder(user);
       await scanCode(user, 'LOT-B');
       await waitFor(() => expect(qtyField().value).toBe('100'));
       sent.holdNextPick();
       await scanCode(user, 'LOT-C');
-      await scanCode(user, 'LOT-B');
-      expect(await screen.findByText(t.bag.saving)).toBeTruthy();
+      await scanCode(user, 'LOT-D');
+      expect(await screen.findByText(t.bag.waiting(1))).toBeTruthy();
       sent.releasePick();
+      await waitFor(() => expect(sent.picks).toHaveLength(2));
       await waitFor(() => expect(qtyField().value).toBe('100'));
+      await user.click(screen.getByRole('button', { name: '피킹 기록' }));
+      await waitFor(() => expect(sent.picks).toHaveLength(3));
+      const lots = await Promise.all(sent.picks.map(async (each) => (await bodyOf(each)).lotId));
+      expect(lots).toEqual([5, 6, 7]);
+    });
+
+    it('마지막 봉지를 조회하는 동안에는 앞 봉지만 출고할 수 없다', async () => {
+      const user = userEvent.setup();
+      let open = () => {};
+      const until = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      const sent = mountBags({ lotGate: { lotNo: 'LOT-C', until } });
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await scanCode(user, 'LOT-C');
+      await waitFor(() => expect(sent.picks).toHaveLength(1));
+      const issue = await screen.findByRole('button', { name: '묶음으로 출고' });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(issue).toBeDisabled();
+      open();
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+    });
+
+    it('앞 봉지 저장이 거부되면 기다리던 봉지를 알리고 받지 않는다', async () => {
+      const user = userEvent.setup();
+      const sent = mountBags({ ...threeBags, pick: 'rejected' });
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      sent.holdNextPick();
+      await scanCode(user, 'LOT-C');
+      await scanCode(user, 'LOT-D');
+      sent.releasePick();
+      expect(
+        await screen.findByText(`${t.bag.heldBack} ${t.bag.dropped('LOT-C, LOT-D')}`),
+      ).toBeTruthy();
+      expect(sent.picks).toHaveLength(1);
+    });
+
+    it('찾지 못한 봉지가 있으면 멈추고 뒤에 찍은 봉지를 알린다', async () => {
+      const user = userEvent.setup();
+      let open = () => {};
+      const stockGate = new Promise<void>((resolve) => {
+        open = resolve;
+      });
+      mountBags({ ...threeBags, stockGate });
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await screen.findByLabelText(/출고 수량/);
+      await scanCode(user, 'LOT-X');
+      await scanCode(user, 'LOT-C');
+      open();
+      expect(await screen.findByText(t.scan.lookupFailed)).toBeTruthy();
+      expect(await screen.findByText(t.bag.dropped('LOT-C'))).toBeTruthy();
+      await scanCode(user, 'LOT-C');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+    });
+
+    it('수량을 비운 채 다른 품목을 찍으면 그 품목의 줄로 옮긴다', async () => {
+      const user = userEvent.setup();
+      mountBags({
+        lines: [
+          line({ plannedQty: 300, lotNo: 'LOT-A' }),
+          { ...secondLine(), itemId: 32, lotId: 8, lotNo: 'LOT-E' },
+        ],
+        scannedLots: [
+          bagB,
+          { lotId: 8, lotNo: 'LOT-E', itemId: 32, uomId: 9, statusCode: 'NORMAL' },
+        ],
+      });
+      await chooseOrder(user);
+      await scanCode(user, 'LOT-B');
+      await waitFor(() => expect(qtyField().value).toBe('100'));
+      await user.clear(qtyField());
+      await scanCode(user, 'LOT-E');
+      const card = await screen.findByRole('region', { name: '지금 피킹하는 라인' });
+      await waitFor(() => expect(within(card).getByText('ABC-124')).toBeTruthy());
     });
 
     it('자동 값이 든 칸은 숫자판 첫 숫자로 바꿔 쓴다(검토 3)', async () => {
