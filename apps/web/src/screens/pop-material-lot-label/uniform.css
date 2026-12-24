@@ -601,6 +601,10 @@
   gap: 4px;
 }
 
+.mll-mid .pu-itemname > .code {
+  font-size: 12px;
+}
+
 .mll-item-code.mll-item-code {
   padding: 0;
   border: 0;
