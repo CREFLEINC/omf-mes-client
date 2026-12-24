@@ -61,6 +61,7 @@ import { WHOLE_DAY, lineDayKey, lineShiftTakenBy, useTakenLineSlots } from './li
 import { formatShortDate } from '../../../patterns/date-display';
 import { ItemSpec, ItemSpecEntry } from '../../../patterns/item-spec';
 import { firstShiftId, shiftHoursText, shiftOptionsKeeping, usePlanShifts } from './plan-shifts';
+import { lotNotice } from './lot-multiple';
 import {
   isRestDay,
   type CycleOperation,
@@ -145,6 +146,10 @@ export interface PlanStepProps {
   /** 그 계획의 W/O 에 맞춰 순서를 정한 라인 — 없으면 distributionLines */
   rowLinesOf?: (row: ProductionPlanEditorStateRow) => readonly PlanLine[] | undefined;
   distributionDecimalScale?: number;
+  distributionLotSize?: number | null;
+  rowLotOf?: (
+    row: ProductionPlanEditorStateRow,
+  ) => { size: number | null; remaining: number } | undefined;
   distributionCycle?: StandardCycle | null;
   distributionCycleOperations?: readonly CycleOperation[];
   distributionItemId?: number;
@@ -238,6 +243,8 @@ export const PlanStep = ({
   distributionLines,
   rowLinesOf,
   distributionDecimalScale,
+  distributionLotSize,
+  rowLotOf,
   distributionCycle,
   distributionCycleOperations,
   distributionItemId,
@@ -553,6 +560,13 @@ export const PlanStep = ({
   const total = quantities.confirmed + quantities.draft;
   const draftQty = quantities.draft;
   const remaining = quantities.remaining;
+  const offLotOf = (row: ProductionPlanEditorStateRow) => {
+    if (row.confirmed) return null;
+    const lot = rowLotOf?.(row) ?? { size: distributionLotSize ?? null, remaining };
+    const qty = Number(row.draft.plannedQty);
+    if (lot.size === null || (qty < lot.size && lot.remaining <= 0)) return null;
+    return lotNotice(qty, lot.size, Number((Math.max(0, lot.remaining) + qty).toFixed(6)));
+  };
   const choose = (row: ProductionPlanEditorStateRow) => {
     setContextSelection(null);
     setClearedWeekOf(null);
@@ -943,6 +957,7 @@ export const PlanStep = ({
                       label: distributionOrderLabel ?? p.currentOrder,
                       unit: uomLabel,
                       decimalScale: distributionDecimalScale,
+                      lotSize: distributionLotSize,
                       bottleneckCycleTimeSec:
                         distributionCycle === undefined
                           ? undefined
@@ -1708,19 +1723,30 @@ export const PlanStep = ({
                         />
                       )}
                     </div>
-                    <TextField
-                      containerClassName="erp-wo-plan-quantity-field"
-                      size="md"
-                      label={t.columns.plannedQty}
-                      required
-                      aria-label={t.fieldLabel(nameOf(selected), t.columns.plannedQty)}
-                      inputMode="decimal"
-                      trailingIcon={<span className="erp-wo-unit-suffix">{unitOf(selected)}</span>}
-                      value={selected.draft.plannedQty}
-                      error={errorText(selected.errors, 'plannedQty')}
-                      disabled={editDisabled}
-                      onChange={(event) => onChange(selected.key, 'plannedQty', event.target.value)}
-                    />
+                    <div className="field-cell">
+                      <TextField
+                        containerClassName="erp-wo-plan-quantity-field"
+                        size="md"
+                        label={t.columns.plannedQty}
+                        required
+                        aria-label={t.fieldLabel(nameOf(selected), t.columns.plannedQty)}
+                        inputMode="decimal"
+                        trailingIcon={
+                          <span className="erp-wo-unit-suffix">{unitOf(selected)}</span>
+                        }
+                        value={selected.draft.plannedQty}
+                        error={errorText(selected.errors, 'plannedQty')}
+                        disabled={editDisabled}
+                        onChange={(event) =>
+                          onChange(selected.key, 'plannedQty', event.target.value)
+                        }
+                      />
+                      {offLotOf(selected) !== null && (
+                        <p className="erp-wo-planning-day-notice" role="status">
+                          {offLotOf(selected)}
+                        </p>
+                      )}
+                    </div>
                     <div className="field-cell">
                       <label className="field-label" htmlFor={lineSelectId}>
                         {t.columns.line}
@@ -1855,6 +1881,7 @@ export const PlanStep = ({
           remaining={remaining}
           unit={uomLabel}
           decimalScale={distributionDecimalScale}
+          lotSize={distributionLotSize}
           cycle={distributionCycle}
           blockedReason={addBlockedReason}
           orderIds={currentOrderIds}

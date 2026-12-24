@@ -35,7 +35,7 @@ import { useRoutingOperations } from '../../routing/queries';
 import { useProductionOrderCodeNames } from '../code-names';
 import { displayErpOrderNo } from '../types';
 import { useProductionOrderByNumber } from '../worklist-queries';
-import { useItemCodeNames } from '../item-lookups';
+import { useItemCodeNames, useItemDefaultLotSize } from '../item-lookups';
 import { useUomReferenceLookup } from '../reference-lookups';
 import { invalidateFlow, apiErrorText } from '../release-runner';
 import { worklistPath } from '../worklist-filters';
@@ -88,6 +88,7 @@ interface Controller {
   itemGroupCode: string | null;
   unit: string;
   decimalScale?: number;
+  lotSize: number | null;
   editor: Editor;
   defaults: NewProductionPlanDefaults;
   lines: PlanLine[];
@@ -329,6 +330,7 @@ const ReadyOrderSession = ({
 
   const unit = units.entries.find((entry) => entry.value === String(order.uomId))?.label ?? '';
   const decimalScale = units.decimalScaleOf?.(order.uomId);
+  const lotSize = useItemDefaultLotSize(order.itemId, order.uomId);
   const [routing, setRouting] = useState<string | null>(null);
   const first = editor.rows[0];
   const draftBomId = String(automaticBomId(boms.data?.items ?? []) ?? '');
@@ -403,6 +405,7 @@ const ReadyOrderSession = ({
       itemGroupCode: item?.erpItemGroupCode ?? null,
       unit,
       decimalScale,
+      lotSize,
       editor,
       defaults,
       lines: orderedLines,
@@ -460,6 +463,7 @@ const ReadyOrderSession = ({
     item?.erpItemGroupCode,
     unit,
     decimalScale,
+    lotSize,
     rows,
     editor.isHydrated,
     bomId,
@@ -995,6 +999,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
                   label: `${displayErpOrderNo(entry.order)} / ${entry.item}`,
                   unit: entry.unit,
                   decimalScale: entry.decimalScale,
+                  lotSize: entry.lotSize,
                   bottleneckCycleTimeSec:
                     entry.bottleneckCycle === undefined
                       ? undefined
@@ -1161,6 +1166,10 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
               rowLinesOf={(row) => ownerOf(row.key)?.lines}
               rowUomLabelOf={(row) => ownerOf(row.key)?.unit ?? ''}
               rowDecimalScaleOf={(row) => ownerOf(row.key)?.decimalScale}
+              rowLotOf={(row) => {
+                const entry = ownerOf(row.key);
+                return entry && { size: entry.lotSize, remaining: getRemaining(entry) };
+              }}
               orderContextOf={(row) => {
                 const entry = ownerOf(row.key);
                 return entry ? (
@@ -1406,6 +1415,7 @@ export const MultiOrderPlanning = ({ orderNumbers }: { orderNumbers: string[] })
             remaining: getRemaining(entry),
             unit: entry.unit,
             decimalScale: entry.decimalScale,
+            lotSize: entry.lotSize,
             defaults: entry.defaults,
             lines: entry.lines,
             ...(entry.processIds ? { processIds: entry.processIds } : {}),

@@ -26,6 +26,8 @@ export const erpWoDistribution = {
     lineOf: (lineName: string): string => `생산 라인 ${lineName}의 `,
     shortage: (prefixWhere: string, capacity: string, qty: string): string =>
       `${prefixWhere}기간 안 최대 생산 가능 수량(${capacity})이 부족해 ${qty}만큼 분배하지 못했습니다.`,
+    lotShortage: (prefixWhere: string, capacity: string, qty: string): string =>
+      `${prefixWhere}기간 안에 LOT 단위로 생산할 수 있는 수량(${capacity})이 부족해 ${qty}만큼 분배하지 못했습니다.`,
     shortageDetail: '분배 기간을 늘리거나 생산 라인을 추가해 주세요.',
     moldAndPurge: '금형 교체, 퍼징',
     purge: '퍼징',
@@ -39,7 +41,7 @@ export const erpWoDistribution = {
     close: '닫기',
     steps: ['조건 입력', '미리보기 확인', '분배안 적용', '계획 저장'],
     legend: [
-      ['칸 수량', '직접 수정할 수 있습니다.'],
+      ['칸 수량', '품목의 LOT 크기 배수로 넣습니다. 직접 수정할 수 있습니다.'],
       ['/ 780', '그 교대의 최대 생산 가능 수량입니다.'],
       ['회색 칸', '다른 W/O 계획이 있어 분배하지 않습니다.'],
       ['빗금 칸', '휴일이라 분배하지 않습니다.'],

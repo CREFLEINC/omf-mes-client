@@ -92,6 +92,7 @@ vi.mock('../../production-plan/reference-queries', () => ({
 vi.mock('../reference-lookups', () => ({ useUomReferenceLookup: () => fixtures.units }));
 vi.mock('../item-lookups', () => ({
   useItemCodeNames: () => fixtures.items,
+  useItemDefaultLotSize: () => null,
   useProductionOrderItemNames: () => ({ items: [] }),
 }));
 vi.mock('./queries', () => ({
