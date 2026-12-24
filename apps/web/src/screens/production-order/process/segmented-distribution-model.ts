@@ -10,6 +10,7 @@ import {
 import { shiftSeconds, type PlanShift } from './plan-shifts';
 import { shiftPlanDate } from './plan-view-model';
 import type { PlanLine } from './plan-step';
+import { floorToLot, lotStep, splitByLot } from './lot-multiple';
 
 const t = messages.erpWoDistribution.model;
 
@@ -40,6 +41,7 @@ export interface DistributionTarget {
   startDate?: string;
   lineId?: string;
   decimalScale?: number;
+  lotSize?: number | null;
   bottleneckCycleTimeSec?: number | null;
   cycleQty?: number;
   cycleOperations?: readonly CycleOperation[];
@@ -82,6 +84,7 @@ export interface CapacityShortage {
   lineId: string;
   quantity: number;
   capacity: number;
+  byLot?: boolean;
 }
 export interface CellChangeover {
   purge: boolean;
@@ -264,7 +267,12 @@ export const segmentDates = (start: string, end: string): string[] => {
   return dates;
 };
 
-const splitEqually = (quantity: string, count: number, decimalScale?: number): number[] => {
+const splitEqually = (
+  quantity: string,
+  count: number,
+  decimalScale?: number,
+  lotSize?: number | null,
+): number[] => {
   const total = amount(quantity);
   if (total <= 0) throw new Error(t.qtyPositive);
   const trimmed = quantity.trim().replace(/0+$/, '');
@@ -273,6 +281,8 @@ const splitEqually = (quantity: string, count: number, decimalScale?: number): n
   if (!Number.isInteger(precision) || precision < 0 || precision > 6) throw new Error(t.checkScale);
   const step = 10 ** (6 - precision);
   if (total % step !== 0) throw new Error(t.qtyScale(precision));
+  const lot = lotStep(lotSize, precision);
+  if (lot > 0) return splitByLot(total, count, lot);
   const units = Math.round(total / step);
   const base = Math.floor(units / count),
     remainder = units % count;
@@ -763,6 +773,8 @@ export const previewSegments = (
           let remaining = amount(segment.quantity);
           if (remaining <= 0) throw new Error(t.qtyPositive);
           let capacityTotal = 0;
+          const lot = lotStep(target.lotSize, target.decimalScale);
+          const spares: { piece: { slot: Slot; quantity: number }; spare: number }[] = [];
           const spanOf = shiftSpanOf(target.shifts);
           for (const slot of open) {
             const prev = previousOf(timeline, segment.lineId, slot, lineContext, spanOf);
@@ -776,10 +788,12 @@ export const previewSegments = (
               0,
               Math.min(Number.MAX_SAFE_INTEGER, Math.round(capacity * SCALE)),
             );
-            capacityTotal = add(capacityTotal, headroom);
-            const quantity = Math.min(remaining, headroom);
+            capacityTotal = add(capacityTotal, floorToLot(headroom, lot));
+            const quantity = floorToLot(Math.min(remaining, headroom), lot);
             remaining -= quantity;
-            pieces.push({ slot, quantity });
+            const piece = { slot, quantity };
+            pieces.push(piece);
+            spares.push({ piece, spare: headroom - quantity });
             if (quantity > 0)
               timeline.add(segment.lineId, {
                 startAt: slot.startAt,
@@ -787,15 +801,28 @@ export const previewSegments = (
                 itemId: target.itemId,
               });
           }
+          const roomy = [...spares]
+            .reverse()
+            .find(({ spare }) => remaining > 0 && spare >= remaining);
+          if (roomy) {
+            roomy.piece.quantity += remaining;
+            remaining = 0;
+          }
           if (remaining > 0)
             result.shortages.push({
               owner: target.id,
               lineId: segment.lineId,
               quantity: remaining / SCALE,
               capacity: capacityTotal / SCALE,
+              ...(lot > 0 ? { byLot: true } : {}),
             });
         } else {
-          const split = splitEqually(segment.quantity, open.length, target.decimalScale);
+          const split = splitEqually(
+            segment.quantity,
+            open.length,
+            target.decimalScale,
+            target.lotSize,
+          );
           open.forEach((slot, slotIndex) => pieces.push({ slot, quantity: split[slotIndex]! }));
         }
       }

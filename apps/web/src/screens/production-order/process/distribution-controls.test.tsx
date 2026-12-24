@@ -721,6 +721,50 @@ describe('자동 분배 — 교대 달력(C안)', () => {
     expect(drafts.map((row) => row.planDate)).not.toContain(today);
   });
 
+  it('칸에 넣은 수량이 LOT 크기 배수가 아니면 안내만 하고 적용은 막지 않는다', async () => {
+    const apply = vi.fn();
+    renderWithProviders(
+      <DistributionControls
+        orders={[{ ...orders[0]!, pending: 30, lotSize: 10 }]}
+        existing={[]}
+        disabled={false}
+        onApply={apply}
+      />,
+    );
+    const user = await open();
+    await chooseLine(user);
+    const first = screen.getByRole('textbox', { name: `${today} 라인 1 하루 전체 분배 수량` });
+    expect(first).toHaveValue('10');
+    expect(screen.queryByText(/배수가 아닙니다/)).toBeNull();
+    await user.clear(first);
+    await user.type(first, '7');
+    expect(screen.getByText(/LOT 크기 10의 배수가 아닙니다/)).toHaveTextContent(
+      '가까운 배수는 10입니다.',
+    );
+    await user.click(applyButton());
+    expect(apply).toHaveBeenCalledTimes(1);
+  });
+
+  it('여러 생산 라인에 균등 분배할 때도 LOT 배수로 나누고 자투리는 마지막 라인에 둔다', async () => {
+    renderWithProviders(
+      <DistributionControls
+        orders={[{ ...twoLines, pending: 53, lotSize: 10 }]}
+        existing={[]}
+        disabled={false}
+        onApply={vi.fn()}
+      />,
+    );
+    const user = await open();
+    await chooseLine(user);
+    await user.click(screen.getByRole('button', { name: '생산 라인 추가' }));
+    await chooseLine(user, 2, '라인 2');
+    await user.click(
+      within(await screen.findByRole('alert')).getByRole('button', { name: '균등 분배' }),
+    );
+    expect(screen.getByRole('textbox', { name: '조건 1 수량' })).toHaveValue('30');
+    expect(screen.getByRole('textbox', { name: '조건 2 수량' })).toHaveValue('23');
+  });
+
   it('이 화면의 계획이 있는 칸은 다른 계획으로 보이고 건너뛴다', async () => {
     const apply = vi.fn();
     renderWithProviders(

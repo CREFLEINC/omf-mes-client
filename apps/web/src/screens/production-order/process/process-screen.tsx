@@ -28,7 +28,7 @@ import {
 import { useSettings as useReplenishmentSettings } from '../../production-warehouse-replenishment/queries';
 import { useRoutingOperations } from '../../routing/queries';
 import { useProductionOrderCodeNames } from '../code-names';
-import { useItemCodeNames } from '../item-lookups';
+import { useItemCodeNames, useItemDefaultLotSize } from '../item-lookups';
 import { useUomReferenceLookup } from '../reference-lookups';
 import { apiErrorText, invalidateFlow, releaseWorkOrder } from '../release-runner';
 import { ForbiddenNotice, isForbidden } from '../forbidden-notice';
@@ -126,6 +126,7 @@ export const ProcessWorkspace = ({
   const uomLabelOf = (uomId: number) =>
     uoms.entries.find((entry) => entry.value === String(uomId))?.label ?? '';
   const item = useItemCodeNames([order.itemId]).get(order.itemId);
+  const itemLotSize = useItemDefaultLotSize(order.itemId, order.uomId);
   const stepName = (key: ProcessStepKey) => tp.steps[key];
 
   const boms = useBomReferenceQuery(order.itemId);
@@ -970,6 +971,7 @@ export const ProcessWorkspace = ({
               distributionStartDate={recommendedPlanDate(order.plannedStartDate, plantToday())}
               distributionLines={orderedLines}
               distributionDecimalScale={uoms.decimalScaleOf?.(order.uomId)}
+              distributionLotSize={itemLotSize}
               distributionIdentity={{
                 orderNo: displayErpOrderNo(order),
                 itemCode: item?.itemCode ?? '—',
@@ -1340,6 +1342,7 @@ export const ProcessWorkspace = ({
               remaining: planQuantities(order.orderQty, order.confirmedPlanQty, editor.rows)
                 .remaining,
               decimalScale: uoms.decimalScaleOf?.(order.uomId),
+              lotSize: itemLotSize,
               lines: orderedLines,
               ...(planProcessIds === undefined ? {} : { processIds: planProcessIds }),
               defaults: manualPlanDefaults(

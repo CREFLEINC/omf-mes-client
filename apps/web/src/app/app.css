@@ -42874,6 +42874,9 @@ html[lang='vi'] .erp-wo-plan-facts-table th {
   padding: 0;
   background: none;
 }
+.erp-wo-plan-edit-fields .erp-wo-plan-quantity-field + .erp-wo-planning-day-notice {
+  margin-top: var(--space-1);
+}
 .erp-wo-plan-edit-fields .erp-wo-planning-day-notice::before {
   content: '';
   flex: 0 0 auto;
@@ -44854,7 +44857,8 @@ td:hover > .erp-wo-slot-add,
   background: var(--on-surface);
   color: var(--surface);
   font: var(--type-label-sm);
-  white-space: nowrap;
+  width: max-content;
+  word-break: keep-all;
   box-shadow: var(--elevation-3);
   pointer-events: none;
   transform: translate(-50%, -100%);

@@ -339,6 +339,35 @@ describe('생산계획 보기와 선택 편집', () => {
     });
   });
 
+  it('고른 계획의 생산량이 LOT 크기 배수가 아니면 안내하고, 남은 자투리 계획에는 안내하지 않는다', () => {
+    const step = (orderQty: number, lotSize: number | null) => (
+      <PlanStep
+        rows={initialRows()}
+        orderQty={orderQty}
+        confirmedQty={0}
+        uomLabel="EA"
+        plantId={null}
+        lines={[{ id: 31, code: 'LN-31', name: '라인 A' }]}
+        distributionLotSize={lotSize}
+        statusNameOf={(value) => value}
+        disabled={false}
+        failures={[]}
+        onAdd={() => {}}
+        onChange={() => {}}
+        onRemove={() => {}}
+      />
+    );
+    const notice = /LOT 크기 .*의 배수가 아닙니다/;
+    const { unmount } = renderWithProviders(step(1000, 150), { fetch: vi.fn() });
+    expect(screen.getByText(notice)).toHaveTextContent('가까운 배수는 150 또는 300입니다.');
+    unmount();
+    const leftover = renderWithProviders(step(200, 300), { fetch: vi.fn() });
+    expect(screen.queryByText(notice)).toBeNull();
+    leftover.unmount();
+    renderWithProviders(step(1000, null), { fetch: vi.fn() });
+    expect(screen.queryByText(notice)).toBeNull();
+  });
+
   it('이 ERP W/O 계획이 있는 라인을 다른 라인보다 위에 두고 라인 이름과 교대를 강조한다', () => {
     const fetch = vi.fn(async (request: Request) => {
       const url = new URL(request.url);
