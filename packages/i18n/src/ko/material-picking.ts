@@ -178,6 +178,23 @@ export const materialPicking = {
     description: '자재가 이미 나갔다면 회수해 주세요. 전송 실패 기록에서 사유를 확인해 주세요. ',
     action: '전송 실패 기록 보기',
   },
+  unpick: {
+    open: '피킹 취소',
+    legend: '피킹 취소할 LOT',
+    hint: '잘못 피킹한 LOT을 스캔하거나 눌러 골라 주세요. 출고 확정 전에만 취소할 수 있습니다.',
+    scanPlaceholder: '취소할 LOT 라벨을 스캔해 주세요',
+    notFound: '취소할 수 있는 LOT이 아닙니다. 라벨을 다시 확인하세요.',
+    proceed: (count: number) => `LOT ${String(count)}개 피킹 취소`,
+    title: (count: number) => `LOT ${String(count)}개의 피킹을 취소합니다`,
+    back: '돌아가기',
+    effects: [
+      '고른 LOT의 피킹 수량이 모두 취소되고, 요청 잔량이 그만큼 늘어납니다.',
+      '자재는 원래 위치에 다시 놓아 주세요.',
+    ],
+    done: (count: number) => `LOT ${String(count)}개의 피킹을 취소했습니다`,
+    queued: '피킹 취소를 전송 대기에 저장했습니다.',
+    rejected: '피킹 취소를 전송하지 못했습니다. 전송 실패 기록에서 사유를 확인해 주세요.',
+  },
   bags: {
     check: '소포장 확인',
     lockedPicks: '전송 대기 중인 피킹이 있습니다. 전송된 뒤 소포장을 확인할 수 있습니다.',

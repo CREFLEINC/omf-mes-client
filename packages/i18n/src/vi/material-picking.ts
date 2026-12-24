@@ -184,6 +184,23 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
       'Nếu hàng đã ra khỏi kho thì phải thu hồi. Hãy xem lý do trong bản ghi gửi thất bại. ',
     action: 'Xem bản ghi gửi thất bại',
   },
+  unpick: {
+    open: 'Hủy lấy hàng',
+    legend: 'LOT cần hủy lấy hàng',
+    hint: 'Quét hoặc chạm để chọn LOT đã lấy nhầm. Chỉ hủy được trước khi xác nhận xuất kho.',
+    scanPlaceholder: 'Quét nhãn LOT cần hủy',
+    notFound: 'Không phải LOT có thể hủy. Vui lòng kiểm tra lại nhãn.',
+    proceed: (count: number) => `Hủy lấy ${String(count)} LOT`,
+    title: (count: number) => `Hủy lấy hàng ${String(count)} LOT`,
+    back: 'Quay lại',
+    effects: [
+      'Toàn bộ số lượng đã lấy của LOT đã chọn sẽ bị hủy và số lượng còn lại của yêu cầu tăng tương ứng.',
+      'Vui lòng đặt vật tư về vị trí ban đầu.',
+    ],
+    done: (count: number) => `Đã hủy lấy hàng ${String(count)} LOT`,
+    queued: 'Đã lưu yêu cầu hủy lấy hàng vào hàng chờ gửi.',
+    rejected: 'Không gửi được yêu cầu hủy lấy hàng. Vui lòng xem lý do trong lịch sử gửi lỗi.',
+  },
   bags: {
     check: 'Kiểm gói nhỏ',
     lockedPicks: 'Còn lần lấy hàng đang chờ gửi. Sau khi gửi mới kiểm gói nhỏ được.',

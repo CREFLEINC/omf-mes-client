@@ -47,6 +47,7 @@ import {
   splitLinesOf,
 } from './issued-record';
 import { BagCheck } from './bag-check';
+import { UnpickList } from './unpick-list';
 import {
   bagGroupsOf,
   isBagMode,
@@ -167,6 +168,7 @@ export const MaterialPickingScreen = () => {
   const inFlight = useRef(false);
   const [issuedRecords, setIssuedRecords] = useState<IssuedRecord[]>([]);
   const [checking, setChecking] = useState(false);
+  const [unpicking, setUnpicking] = useState(false);
   const [scannedBags, setScannedBags] = useState<ReadonlySet<string>>(new Set());
   const [fixing, setFixing] = useState(false);
   const [chosenBags, setChosenBags] = useState<ReadonlySet<string>>(new Set());
@@ -198,6 +200,7 @@ export const MaterialPickingScreen = () => {
   useEffect(() => {
     setReview(null);
     setChecking(false);
+    setUnpicking(false);
     setScannedBags(new Set());
     setFixing(false);
     setChosenBags(new Set());
@@ -431,9 +434,30 @@ export const MaterialPickingScreen = () => {
     }
   };
 
+  const chooseUnpickByScan = (code: string) => {
+    const found = openBags.find((bag) => bag.lot.lotNo === code);
+    if (found === undefined) {
+      setCheckNotice({
+        variant: 'error',
+        title: openBags.some((bag) => bag.lot.splitFromLot?.lotNo === code)
+          ? t.bags.box
+          : t.unpick.notFound,
+      });
+      playErrorTone();
+      return;
+    }
+    setCheckNotice(null);
+    setChosenBags((prev) => new Set([...prev, found.key]));
+    signal('confirm');
+  };
+
   const scanField = useScanField({
     onScan: (value) => {
       const code = value.trim();
+      if (unpicking) {
+        if (!busy && !inFlight.current) chooseUnpickByScan(code);
+        return;
+      }
       if (checking) {
         if (!busy && !inFlight.current) scanBag(code);
         return;
@@ -448,6 +472,7 @@ export const MaterialPickingScreen = () => {
    */
   const takeScan = async (code: string) => {
     setBagNotice(null);
+    setCheckNotice(null);
     if (
       !pendingBag &&
       bagMode &&
@@ -655,9 +680,15 @@ export const MaterialPickingScreen = () => {
     setQty('');
     setEntryUnit(BASE_UNIT);
   });
-  useBackStep(orderId !== null && lineId === null && !checking, () => {
+  useBackStep(orderId !== null && lineId === null && !checking && !unpicking, () => {
     setOrderId(null);
   });
+  const closeUnpick = () => {
+    setUnpicking(false);
+    setChosenBags(new Set());
+    setCheckNotice(null);
+  };
+  useBackStep(unpicking && !busy, closeUnpick);
   useBackStep(checking, () => {
     setChecking(false);
     setFixing(false);
@@ -700,6 +731,7 @@ export const MaterialPickingScreen = () => {
     setPickLog(null);
     setIssuedSummary([]);
     setChecking(false);
+    setUnpicking(false);
     setScannedBags(new Set());
     setFixing(false);
     setChosenBags(new Set());
@@ -722,6 +754,19 @@ export const MaterialPickingScreen = () => {
     setScannedBags((prev) => new Set([...prev, ...wholeLotKeysOf(openBags)]));
     setChecking(true);
     scanField.focus({ preventScroll: true });
+  };
+
+  const startUnpick = () => {
+    setPickOutcome(null);
+    setPickedLabel(null);
+    setPickLog(null);
+    setReview(null);
+    setBagNotice(null);
+    setCheckNotice(null);
+    setLineId(null);
+    setScanned(null);
+    setChosenBags(new Set());
+    setUnpicking(true);
   };
 
   const splitSummaryOf = (response: unknown) =>
@@ -853,7 +898,9 @@ export const MaterialPickingScreen = () => {
 
   const unpickBags = async () => {
     const order = detail.data?.order;
-    const chosen = openBags.filter((bag) => chosenBags.has(bag.key) && !scannedBags.has(bag.key));
+    const chosen = openBags.filter(
+      (bag) => chosenBags.has(bag.key) && (unpicking || !scannedBags.has(bag.key)),
+    );
 
     setFixConfirmOpen(false);
 
@@ -895,6 +942,7 @@ export const MaterialPickingScreen = () => {
       await queryClient.invalidateQueries({ queryKey: pickingKeys.order(order.pickingOrderId) });
       setFixing(false);
       setChosenBags(new Set());
+      setUnpicking(false);
 
       if (
         (result !== null && result.rejected.some((each) => mine(each.entry))) ||
@@ -905,19 +953,37 @@ export const MaterialPickingScreen = () => {
         );
         setCheckNotice({
           variant: 'error',
-          title: reasons.length === 0 ? t.bags.fixRejected : [...new Set(reasons)].join(' '),
+          title:
+            reasons.length === 0
+              ? unpicking
+                ? t.unpick.rejected
+                : t.bags.fixRejected
+              : [...new Set(reasons)].join(' '),
         });
         playErrorTone();
         return;
       }
 
+      const goneLots = new Set(
+        chosen.flatMap((bag) => [bag.lot.lotNo, bag.lot.splitFromLot?.lotNo ?? bag.lot.lotNo]),
+      );
+      const goneLines = new Set(chosen.map((bag) => bag.line.pickingLineId));
+      setSessionBags((prev) => prev.filter((bag) => !goneLots.has(bag.lotNo)));
+      setSessionPicks((prev) => new Map([...prev].filter(([id]) => !goneLines.has(id))));
+
       if (result === null || result.remaining.some(mine)) {
-        setCheckNotice({ variant: 'warning', title: t.bags.fixQueued });
+        setCheckNotice({
+          variant: 'warning',
+          title: unpicking ? t.unpick.queued : t.bags.fixQueued,
+        });
         signal('warn');
         return;
       }
 
-      setCheckNotice({ variant: 'success', title: t.bags.fixDone(chosen.length) });
+      setCheckNotice({
+        variant: 'success',
+        title: unpicking ? t.unpick.done(chosen.length) : t.bags.fixDone(chosen.length),
+      });
       signal('confirm');
     } finally {
       inFlight.current = false;
@@ -1271,6 +1337,18 @@ export const MaterialPickingScreen = () => {
     !canConfirmIssue(order, lines, worker !== null, queued, queuedIssues, alreadyIssued) ||
     issueTypeCode === null;
 
+  const bundleAction = {
+    label: t.submitBundle,
+    busy: busy && bundling,
+    disabled: issueLocked,
+    onClick: () => void confirm(true),
+  };
+  const unpickAction = {
+    label: t.unpick.open,
+    disabled: checkLocked || scanUnsettled || waitingScans.length > 0,
+    onClick: startUnpick,
+  };
+
   const bagIssueLocked =
     checkLocked || scannedOpen.length === 0 || issueTypeCode === null || worker === null;
 
@@ -1413,6 +1491,74 @@ export const MaterialPickingScreen = () => {
       ) : null}
     </section>
   );
+
+  if (unpicking) {
+    return (
+      <div className="picking-out with-bottom-action-bar">
+        <ScanZone
+          field={scanField}
+          label={required(t.scan.label)}
+          prompt={t.unpick.scanPlaceholder}
+          standby
+        />
+        {checkNotice === null ? null : (
+          <AlertBanner
+            variant={checkNotice.variant}
+            title={checkNotice.title}
+            onDismiss={() => {
+              setCheckNotice(null);
+            }}
+            dismissLabel={t.pickDone.close}
+          />
+        )}
+        <UnpickList
+          bags={openBags}
+          chosen={chosenBags}
+          disabled={busy}
+          uomOf={(uomId) => uomLabelOf(uoms.data, uomId)}
+          onChoose={(key) => {
+            setChosenBags((prev) =>
+              prev.has(key)
+                ? new Set([...prev].filter((each) => each !== key))
+                : new Set([...prev, key]),
+            );
+          }}
+        />
+        <BottomActionBar
+          primary={{
+            label: chosenBags.size === 0 ? t.unpick.open : t.unpick.proceed(chosenBags.size),
+            busy,
+            disabled: checkLocked || chosenBags.size === 0 || worker === null,
+            onClick: () => {
+              setFixConfirmOpen(true);
+            },
+          }}
+          secondary={{ label: t.unpick.back, disabled: busy, onClick: closeUnpick }}
+        />
+        <ConfirmDialog
+          open={fixConfirmOpen}
+          title={t.unpick.title(chosenBags.size)}
+          cancelLabel={t.unpick.back}
+          proceedLabel={t.unpick.proceed(chosenBags.size)}
+          onCancel={() => {
+            setFixConfirmOpen(false);
+          }}
+          onProceed={() => void unpickBags()}
+        >
+          <ul className="picking-out__effects">
+            {[
+              ...t.unpick.effects,
+              ...(openBags.some((bag) => chosenBags.has(bag.key) && bag.lot.splitFromLot !== null)
+                ? t.bags.fixEffects
+                : []),
+            ].map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </ConfirmDialog>
+      </div>
+    );
+  }
 
   if (checking) {
     return (
@@ -1709,6 +1855,16 @@ export const MaterialPickingScreen = () => {
       ) : sessionDuplicate ? (
         <AlertBanner variant="warning" title={t.bag.duplicate(foundLot.lotNo)} />
       ) : null}
+      {checkNotice === null ? null : (
+        <AlertBanner
+          variant={checkNotice.variant}
+          title={checkNotice.title}
+          onDismiss={() => {
+            setCheckNotice(null);
+          }}
+          dismissLabel={t.pickDone.close}
+        />
+      )}
       {pendingAlternative ? <AlertBanner variant="warning" title={t.scan.pending} /> : null}
       {line === null || problem !== null ? null : (
         <section className="pick-card" aria-label={t.card.label} ref={qtySection}>
@@ -2093,6 +2249,7 @@ export const MaterialPickingScreen = () => {
             disabled: checkLocked || scanUnsettled || waitingScans.length > 0,
             onClick: startCheck,
           }}
+          secondary={unpickAction}
         />
       ) : (
         <BottomActionBar
@@ -2107,12 +2264,8 @@ export const MaterialPickingScreen = () => {
             disabled: issueLocked,
             onClick: () => void confirm(false),
           }}
-          secondary={{
-            label: t.submitBundle,
-            busy: busy && bundling,
-            disabled: issueLocked,
-            onClick: () => void confirm(true),
-          }}
+          secondary={openBags.length === 0 ? bundleAction : undefined}
+          alternatives={openBags.length === 0 ? undefined : [bundleAction, unpickAction]}
         />
       )}
 
