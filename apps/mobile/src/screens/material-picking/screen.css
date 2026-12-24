@@ -744,13 +744,13 @@
 }
 
 .pick-table--lines .pick-table__code {
-  font-size: 10px;
-  line-height: 14px;
+  font-size: 9px;
+  line-height: 12px;
 }
 
 .pick-table--lines .pick-table__name {
-  font-size: 9px;
-  line-height: 12px;
+  font-size: 8px;
+  line-height: 11px;
 }
 
 .pick-table--lines td.pick-table__cancel {
