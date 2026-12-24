@@ -68,7 +68,7 @@ export const NeedTable = ({
                 <th scope="col">{t.groups.itemLabel}</th>
                 <th scope="col">{isRequiredShown ? n.required : n.given}</th>
                 <th scope="col">{n.used}</th>
-                <th scope="col">{t.groups.remainingLabel}</th>
+                <th scope="col">{n.shortage}</th>
               </tr>
             </thead>
             <tbody>

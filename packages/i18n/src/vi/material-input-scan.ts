@@ -21,6 +21,7 @@ export const materialInputScan: Translated<typeof ko.materialInputScan> = {
     required: 'Nhu cầu',
     issuedOnly: (qty: string): string => `Đã xuất ${qty}`,
     used: 'Đã nạp',
+    shortage: 'Còn thiếu',
   },
   entered: {
     title: 'Vật tư đã nạp',
