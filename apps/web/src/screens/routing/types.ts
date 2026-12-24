@@ -19,6 +19,8 @@ export interface ProcessFormValues {
   processName: string;
   nameVi: string;
   processTypeCode: string;
+  /** 공정 마스터 「자재 확보 확인」(#2681) — 켜면 POP 이 자재가 모자란 작업 시작 · 실적 등록을 막는다. */
+  materialReadyRequired: boolean;
 }
 
 export interface ItemFilters {

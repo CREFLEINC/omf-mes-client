@@ -280,8 +280,27 @@ describe('RoutingScreen — 공정 관리 탭', () => {
       processName: '정밀 사출',
       nameVi: 'Ép phun',
       processTypeCode: 'MACHINING',
+      materialReadyRequired: false,
     });
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '공정 수정' })).toBeNull());
+  });
+
+  it('수정 팝업에서 「자재 확보 확인」을 켜면 그 값만 바꿔 저장한다(#2681)', async () => {
+    const { recorded, user } = renderScreen();
+    await user.click(await findRowButton('OP-INJ', '수정'));
+
+    const form = await screen.findByRole('dialog', { name: '공정 수정' });
+    const gate = within(form).getByRole('checkbox', { name: '자재 확보 확인' });
+    expect(gate).not.toBeChecked();
+    expect(within(form).getByText(/작업 시작 · 실적 등록이 됩니다/u)).toBeInTheDocument();
+    await user.click(gate);
+    await user.click(within(form).getByRole('button', { name: '저장' }));
+
+    await waitFor(() => {
+      expect(recorded.filter((request) => request.method === 'PUT')).toHaveLength(1);
+    });
+    const update = recorded.find((request) => request.method === 'PUT');
+    expect(JSON.parse(update?.body ?? '{}')).toMatchObject({ materialReadyRequired: true });
   });
 
   it('수정 팝업의 취소는 고친 값을 버리고 닫는다 — 다시 열면 저장된 값이다(#360)', async () => {
@@ -492,6 +511,7 @@ describe('RoutingScreen — 공정 관리 탭', () => {
       processName: '절단',
       nameVi: null,
       processTypeCode: 'MACHINING',
+      materialReadyRequired: false,
     });
     expect(create?.headers.get('If-Match')).toBeNull();
     await waitFor(() => expect(screen.queryByRole('dialog', { name: '공정 추가' })).toBeNull());

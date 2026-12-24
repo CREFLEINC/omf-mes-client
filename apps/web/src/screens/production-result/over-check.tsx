@@ -131,3 +131,77 @@ export const WipShortageNotice = ({
     </p>
   </PuDialog>
 );
+
+export type MaterialShortageItem = NonNullable<ResultCheck['materialShortage']>['items'][number];
+
+const materialText = messages.productionResult.flow.materialShortageCheck;
+
+// 자재는 재고 단위(KG 등)라 소수가 길 수 있다 — 기본 세 자리로 자르면 작은 부족이 0 으로 보인다.
+const materialQty = (qty: number, uomCode: string): string =>
+  `${qty.toLocaleString('ko-KR', { maximumFractionDigits: 6 })} ${uomCode}`.trim();
+
+/** 공정 「자재 확보 확인」을 켠 W/O 에서 모자란 자재 — 없거나 확인을 못 했으면 null(막지 않는다). */
+export const materialShortageOf = (check: ResultCheck | null): MaterialShortageItem[] | null => {
+  const items = check?.materialShortage?.items ?? [];
+  return items.length > 0 ? items : null;
+};
+
+export const MaterialShortageNotice = ({
+  items,
+  forStart = false,
+  onGoInput,
+  onClose,
+}: {
+  items: readonly MaterialShortageItem[];
+  forStart?: boolean;
+  onGoInput?: () => void;
+  onClose: () => void;
+}) => (
+  <PuDialog
+    title={forStart ? materialText.startTitle : materialText.title}
+    onClose={onClose}
+    wide
+    footer={
+      <>
+        {onGoInput !== undefined && (
+          <PuButton variant="primary" onClick={onGoInput}>
+            {materialText.goInput}
+          </PuButton>
+        )}
+        <PuButton variant={onGoInput === undefined ? 'primary' : 'default'} onClick={onClose}>
+          {materialText.ok}
+        </PuButton>
+      </>
+    }
+  >
+    <p className="pu-dialog-text">{forStart ? materialText.startLead : materialText.lead}</p>
+    <div className="pu-table-wrap">
+      <table className="pu-table" aria-label={materialText.title}>
+        <thead>
+          <tr>
+            <th scope="col">{materialText.columns.item}</th>
+            <th scope="col" className="fit num">
+              {materialText.columns.required}
+            </th>
+            <th scope="col" className="fit num">
+              {materialText.columns.held}
+            </th>
+            <th scope="col" className="fit num">
+              {materialText.columns.shortage}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr key={item.itemId}>
+              <td>{`${item.itemCode} ${item.itemName}`.trim()}</td>
+              <td className="fit num">{materialQty(item.requiredQty, item.uomCode)}</td>
+              <td className="fit num">{materialQty(item.heldQty, item.uomCode)}</td>
+              <td className="fit num">{materialQty(item.shortageQty, item.uomCode)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </PuDialog>
+);

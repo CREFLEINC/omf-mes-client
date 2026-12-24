@@ -186,6 +186,16 @@ export const productionResult = {
         `반제품 투입은 ${input}인데 저장하면 실적이 ${projected}가 되어 ${shortage} 모자랍니다. 앞 공정 반제품을 먼저 투입해 주세요.`,
       ok: '확인',
     },
+    materialShortageCheck: {
+      title: '자재 부족',
+      startTitle: '자재 부족 — 작업을 시작할 수 없습니다',
+      lead: '이 W/O 가 가진 자재가 모자라 저장할 수 없습니다. 보충한 자재를 투입 스캔하거나 PDA 생산창고 출고로 이 W/O 에 올린 뒤 다시 저장해 주세요.',
+      startLead:
+        '이 W/O 의 자재가 제품 1개를 더 만들기에 모자랍니다. PDA 생산창고 출고나 POP 자재 넘김으로 이 W/O 에 자재를 올린 뒤 다시 시작해 주세요.',
+      columns: { item: '자재', required: '필요', held: '보유', shortage: '부족' },
+      goInput: '투입 스캔하러 가기',
+      ok: '확인',
+    },
     correction: {
       button: '수량 정정',
       title: (workOrderNo: string): string => `수량 정정 ${workOrderNo}`,

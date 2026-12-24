@@ -127,6 +127,7 @@ export const routing: Translated<typeof ko.routing> = {
     processCode: 'Mã công đoạn',
     processName: 'Tên công đoạn',
     processNameVi: 'Tên tiếng Việt',
+    materialReadyRequired: 'Kiểm tra đủ vật tư',
     processType: 'Loại công đoạn',
     isActive: 'Trạng thái sử dụng',
     manage: 'Quản lý',
@@ -258,6 +259,8 @@ export const routing: Translated<typeof ko.routing> = {
     yieldRatePlaceholder: 'Hãy nhập tỷ lệ đạt tiêu chuẩn',
     processCodePlaceholder: 'Hãy nhập mã công đoạn',
     processTypePlaceholder: 'Hãy chọn loại công đoạn',
+    materialReadyHelp:
+      'Khi bật, W/O của công đoạn này chỉ bắt đầu công việc · đăng ký kết quả trên POP khi có đủ vật tư cần thiết. Bắt đầu cần đủ cho 1 sản phẩm, đăng ký kết quả cần đủ cho (kết quả đến nay + lần này).',
     inputScanHelp:
       'Công đoạn mới bật sẵn «Quét nạp vật tư». Nếu tắt, POP không nhận nạp LOT vật tư và khi quyết toán vật tư, vật tư được nối theo thứ tự xuất kho. Bán thành phẩm của công đoạn trước luôn được nạp.',
     confirmTitle: 'Xác nhận Rev',

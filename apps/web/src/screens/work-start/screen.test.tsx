@@ -277,6 +277,117 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
     expect(sessionBodies(rendered.recorded.bodies)[0]?.body).not.toHaveProperty('equipmentId');
   });
 
+  describe('자재 확보 확인', () => {
+    const material = messages.productionResult.flow.materialShortageCheck;
+    const { plannedEquipmentId: _ignored, ...withoutEquipment } = WORK_ORDER;
+    const noEquipment = {
+      ...TERMINAL,
+      equipmentId: null,
+      equipmentCode: null,
+      equipmentName: null,
+    };
+    const checkUrls = (urls: string[]): string[] =>
+      urls.filter((url) => url.includes('/result-check'));
+
+    it('켠 공정의 W/O 는 제품 1개분 자재가 없으면 시작하지 않고 자재 부족 창을 띄운다', async () => {
+      const rendered = renderScreen({
+        terminal: noEquipment,
+        workOrders: [{ ...withoutEquipment, materialReadyRequired: true }],
+        materialShortage: {
+          items: [
+            {
+              itemId: 901,
+              itemCode: 'SCR-01',
+              itemName: '나사',
+              uomId: 1,
+              uomCode: 'EA',
+              requiredQty: 4,
+              heldQty: 0,
+              shortageQty: 4,
+            },
+          ],
+        },
+      });
+
+      await enterWorkerNo(rendered.user, WORKER.workerNo);
+      await rendered.user.click(
+        await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) }),
+      );
+      await waitFor(() => expect(startButton()).toBeEnabled());
+      await rendered.user.click(startButton());
+
+      const notice = await screen.findByRole('dialog', { name: material.startTitle });
+      expect(notice).toHaveTextContent(material.startLead);
+      expect(within(notice).getByRole('row', { name: /SCR-01/u })).toHaveTextContent('4 EA');
+      expect(checkUrls(rendered.recorded.urls)[0]).toContain('goodQty=1');
+
+      await rendered.user.click(within(notice).getByRole('button', { name: material.ok }));
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog', { name: material.startTitle })).toBeNull();
+      });
+      expect(sessionBodies(rendered.recorded.bodies)).toHaveLength(0);
+    });
+
+    it('켠 공정이라도 자재가 있으면 그대로 시작한다', async () => {
+      const rendered = renderScreen({
+        terminal: noEquipment,
+        workOrders: [{ ...withoutEquipment, materialReadyRequired: true }],
+        materialShortage: { items: [] },
+      });
+
+      await enterWorkerNo(rendered.user, WORKER.workerNo);
+      await rendered.user.click(
+        await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) }),
+      );
+      await waitFor(() => expect(startButton()).toBeEnabled());
+      await rendered.user.click(startButton());
+
+      await waitFor(() => expect(sessionBodies(rendered.recorded.bodies)).toHaveLength(1));
+      expect(checkUrls(rendered.recorded.urls)).toHaveLength(1);
+    });
+
+    it('확인을 기다리는 동안 W/O 선택을 풀면 늦게 온 응답으로 시작하지 않는다', async () => {
+      let release: () => void = () => undefined;
+      const materialCheckGate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      const rendered = renderScreen({
+        terminal: noEquipment,
+        workOrders: [{ ...withoutEquipment, materialReadyRequired: true }],
+        materialShortage: { items: [] },
+        materialCheckGate,
+      });
+
+      await enterWorkerNo(rendered.user, WORKER.workerNo);
+      const pick = await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
+      await rendered.user.click(pick);
+      await waitFor(() => expect(startButton()).toBeEnabled());
+      await rendered.user.click(startButton());
+      await waitFor(() => expect(checkUrls(rendered.recorded.urls)).toHaveLength(1));
+
+      await rendered.user.click(pick);
+      release();
+      await materialCheckGate;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+
+      expect(sessionBodies(rendered.recorded.bodies)).toHaveLength(0);
+    });
+
+    it('끈 공정의 W/O 는 자재를 확인하지 않는다', async () => {
+      const rendered = renderScreen({ terminal: noEquipment, workOrders: [withoutEquipment] });
+
+      await enterWorkerNo(rendered.user, WORKER.workerNo);
+      await rendered.user.click(
+        await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) }),
+      );
+      await waitFor(() => expect(startButton()).toBeEnabled());
+      await rendered.user.click(startButton());
+
+      await waitFor(() => expect(sessionBodies(rendered.recorded.bodies)).toHaveLength(1));
+      expect(checkUrls(rendered.recorded.urls)).toHaveLength(0);
+    });
+  });
+
   it('단말에 설비가 있으면 W/O 계획 설비가 달라도 단말 설비로 점검하고 시작한다', async () => {
     const rendered = renderScreen({
       workOrders: [{ ...WORK_ORDER, plannedEquipmentId: EQUIPMENT_ID + 7 }],

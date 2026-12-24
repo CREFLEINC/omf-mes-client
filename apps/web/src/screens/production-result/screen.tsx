@@ -37,7 +37,11 @@ import {
   type PuTone,
 } from '../../patterns/pop-uniform';
 import { usePopWorkerEntry } from '../../patterns/pop-worker-entry';
-import { isPurgeTab, popWorkStepKeys } from '../../patterns/pop-production-tabs';
+import {
+  isPurgeTab,
+  popWorkStepKeys,
+  PRODUCTION_TAB_PATHS,
+} from '../../patterns/pop-production-tabs';
 import { isLeftoverStep, leftoverStepUrl, workOrderIdOf } from '../../patterns/pop-work-steps';
 import { PopWorkStateValue, popWorkStateOf } from '../../patterns/pop-work-state';
 import { LeftoverMaterialStep } from '../pop-field-return/leftover-step';
@@ -73,9 +77,12 @@ import {
   isOverOrder,
   OverOrderConfirm,
   useResultOverCheck,
+  MaterialShortageNotice,
+  materialShortageOf,
   WipShortageNotice,
   wipShortageOf,
   type ResultCheck,
+  type MaterialShortageItem,
   type WipShortage,
 } from './over-check';
 import { ResultCorrectionAction } from './result-correction';
@@ -262,6 +269,10 @@ const ProductionWorkScreen = () => {
     identity.terminalId,
     workOrder.data?.processId ?? soleProcessIdOf(identity.processes),
   );
+  // 자재 부족 창의 「투입 스캔하러 가기」 — 이 단말이 자재를 투입하고 공정이 투입 스캔을 쓸 때만.
+  const canGoMaterialInput =
+    gates.material === 'allowed' && workOrder.data?.materialInputManaged !== false;
+  const materialInputUrl = `${PRODUCTION_TAB_PATHS.input}?workOrderId=${String(entry.workOrderId ?? '')}`;
   const uom = useUomLookup();
   const progressQty =
     (workOrder.data?.progress?.goodQty ?? 0) + (workOrder.data?.progress?.defectQty ?? 0);
@@ -323,6 +334,7 @@ const ProductionWorkScreen = () => {
   const [isDefectConfirmOpen, setIsDefectConfirmOpen] = useState(false);
   const [overOrder, setOverOrder] = useState<ResultCheck | null>(null);
   const [wipShortage, setWipShortage] = useState<WipShortage | null>(null);
+  const [materialShortage, setMaterialShortage] = useState<MaterialShortageItem[] | null>(null);
   const [isCheckingOver, setIsCheckingOver] = useState(false);
   const checkOverOrder = useResultOverCheck();
   const navigate = useNavigate();
@@ -937,7 +949,8 @@ const ProductionWorkScreen = () => {
     outputPhase === 'idle' &&
     !isNotStarted &&
     (lot?.uomId ?? workOrder.data?.uomId) !== undefined;
-  const areDefectsLocked = outputPhase !== 'idle' || entry.workOrderId === null;
+  // 저장 전 확인을 기다리는 동안도 잠근다 — 확인한 수량과 저장할 수량이 갈리면 자재 · 반제품 확인이 헛돈다(#2681).
+  const areDefectsLocked = outputPhase !== 'idle' || entry.workOrderId === null || isCheckingOver;
 
   const queueDefectsOnly = (): void => {
     const uomId = lot?.uomId ?? workOrder.data?.uomId;
@@ -982,7 +995,9 @@ const ProductionWorkScreen = () => {
     }).then((check) => {
       setIsCheckingOver(false);
       const shortage = wipShortageOf(check);
+      const material = materialShortageOf(check);
       if (shortage !== null) setWipShortage(shortage);
+      else if (material !== null) setMaterialShortage(material);
       else queueDefectsOnlyRef.current();
     });
   };
@@ -1063,7 +1078,9 @@ const ProductionWorkScreen = () => {
     }).then((check) => {
       setIsCheckingOver(false);
       const shortage = wipShortageOf(check);
+      const material = materialShortageOf(check);
       if (shortage !== null) setWipShortage(shortage);
+      else if (material !== null) setMaterialShortage(material);
       else if (isOverOrder(check)) setOverOrder(check);
       else queueOutputRef.current();
     });
@@ -2577,6 +2594,21 @@ const ProductionWorkScreen = () => {
           shortage={wipShortage}
           uomLabel={uomLabel}
           onClose={() => setWipShortage(null)}
+        />
+      )}
+
+      {materialShortage !== null && (
+        <MaterialShortageNotice
+          items={materialShortage}
+          onClose={() => setMaterialShortage(null)}
+          {...(canGoMaterialInput
+            ? {
+                onGoInput: () => {
+                  setMaterialShortage(null);
+                  void navigate(materialInputUrl);
+                },
+              }
+            : {})}
         />
       )}
 
