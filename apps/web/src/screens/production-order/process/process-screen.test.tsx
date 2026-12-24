@@ -814,6 +814,77 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(valueOf('소멸')).toBe('10');
   });
 
+  const partlyReleased = (overrides: Partial<World> = {}) =>
+    world({
+      autoPlan: { status: 'DONE', reasons: [] },
+      plans: [{ ...CONFIRMED_PLAN, plannedQty: 200 }],
+      workOrders: [{ workOrderId: 9000, productionLineId: 31, located: true }],
+      released: [9000],
+      confirmedPlanQty: 200,
+      canUnconfirmPlans: false,
+      unconfirmPlansBlock: { code: 'STARTED', message: '작업을 시작한 작업지시가 있습니다.' },
+      worklistState: 'ACTION_REQUIRED',
+      worklistReasons: [{ code: 'PLAN_QTY_REMAINING', workOrderCount: 0 }],
+      ...overrides,
+    });
+  const resultHeading = () => screen.findByRole('heading', { name: '배포 결과', level: 1 });
+
+  it('배포한 작업지시가 있어도 남은 수량이 있으면 계획을 더할 수 있고 배포 결과로 돌아간다', async () => {
+    const user = userEvent.setup();
+    renderAt(`${WORKLIST}/${ORDER_NO}`, partlyReleased());
+    expect(await resultHeading()).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '남은 수량 계획' }));
+    await currentStep(tp.steps.plan);
+    expect(screen.getByRole('button', { name: '자동 분배' })).toBeEnabled();
+    expect(screen.queryByText('작업을 시작한 작업지시가 있습니다.')).toBeNull();
+    await user.click(screen.getByRole('tab', { name: tp.steps.release }));
+    expect(await resultHeading()).toBeVisible();
+    await user.click(screen.getByRole('tab', { name: tp.steps.plan }));
+    expect(screen.getByRole('button', { name: '자동 분배' })).toBeEnabled();
+  });
+
+  it('조치가 필요 없는 주문은 배포한 뒤 생산계획을 조회만 한다', async () => {
+    const user = userEvent.setup();
+    renderAt(
+      `${WORKLIST}/${ORDER_NO}`,
+      partlyReleased({ worklistState: 'RELEASED', worklistReasons: [] }),
+    );
+    expect(await resultHeading()).toBeVisible();
+    expect(screen.queryByRole('button', { name: '남은 수량 계획' })).toBeNull();
+    await user.click(screen.getByRole('tab', { name: tp.steps.plan }));
+    expect(await screen.findByRole('button', { name: '자동 분배' })).toBeDisabled();
+    expect(await screen.findByText('작업을 시작한 작업지시가 있습니다.')).toBeVisible();
+  });
+
+  it('임시 저장한 추가 계획을 다시 열어 편성을 마치면 확정한 계획은 두고 4M 배정으로 간다', async () => {
+    const user = userEvent.setup();
+    const server = renderAt(
+      `${WORKLIST}/${ORDER_NO}`,
+      partlyReleased({
+        plans: [
+          { ...CONFIRMED_PLAN, plannedQty: 200 },
+          {
+            ...DRAFT_PLAN,
+            productionPlanId: 502,
+            planNo: 'PP-502',
+            plannedQty: 100,
+            planDate: '2099-01-05',
+          },
+        ],
+      }),
+    );
+    expect(await resultHeading()).toBeVisible();
+    await user.click(screen.getByRole('button', { name: '생산계획 편성' }));
+    await currentStep(tp.steps.plan);
+    const confirm = screen.getByRole('button', { name: tp.plan.confirm });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    await user.click(confirm);
+    await currentStep(tp.steps.assign);
+    const planWrites = server.writes.filter((call) => call.path.includes('/production-plans/'));
+    expect(planWrites.some((call) => call.path.endsWith('/502:confirm'))).toBe(true);
+    expect(planWrites.some((call) => call.path.includes('/501'))).toBe(false);
+  });
+
   it('계획 수량 합계와 [수동 분배] 기본 생산량은 W/O 가 모두 취소된 확정 계획을 빼고 센다(#250)', async () => {
     const user = userEvent.setup();
     renderAt(

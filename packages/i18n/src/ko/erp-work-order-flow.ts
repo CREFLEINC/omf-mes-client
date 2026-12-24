@@ -696,6 +696,7 @@ export const erpWorkOrderFlow = {
       view: {
         title: '배포 결과',
         toWorklist: '작업계획 목록으로',
+        planRemaining: '남은 수량 계획',
         revisionLabel: (code: string, version: number): string =>
           `${code} (개정 ${String(version)})`,
         nameFailed: '명칭 조회 실패',
