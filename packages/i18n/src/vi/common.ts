@@ -12,6 +12,7 @@ export const common: Translated<typeof ko.common> = {
   codeAutoPlaceholder: 'Để trống thì tự đánh số',
   confirm: 'Xác nhận',
   close: 'Đóng',
+  dialogWidthGrip: 'Kéo để chỉnh độ rộng cửa sổ',
   clear: 'Xóa',
   itemName: 'Tên mặt hàng',
   itemSpec: 'Quy cách',
