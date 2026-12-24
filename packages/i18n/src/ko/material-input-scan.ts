@@ -18,6 +18,7 @@ export const materialInputScan = {
     required: '소요',
     issuedOnly: (qty: string): string => `출고 ${qty}`,
     used: '투입',
+    shortage: '부족분',
   },
   entered: {
     title: '투입된 자재',
