@@ -320,6 +320,8 @@ describe('P-02-01 작업 시작 — 단말 게이팅', () => {
       expect(notice).toHaveTextContent(material.startLead);
       expect(within(notice).getByRole('row', { name: /SCR-01/u })).toHaveTextContent('4 EA');
       expect(checkUrls(rendered.recorded.urls)[0]).toContain('goodQty=1');
+      // 반제품은 시작 뒤에만 투입 스캔할 수 있어 시작 확인은 재공 재고로 보게 한다(#2693).
+      expect(checkUrls(rendered.recorded.urls)[0]).toContain('purpose=START');
 
       await rendered.user.click(within(notice).getByRole('button', { name: material.ok }));
       await waitFor(() => {

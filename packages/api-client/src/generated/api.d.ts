@@ -41035,6 +41035,8 @@ export interface paths {
           goodQty: number;
           defectQty?: number;
           productionResultId?: number;
+          /** @description 작업 시작 확인 — 반제품(SEMI_FINISHED)은 재공창고에 재고가 있으면 부족으로 싣지 않는다. 생략하면 실적 저장 확인. (omf-mes-server#1739) */
+          purpose?: 'START';
         };
         header?: never;
         path: {

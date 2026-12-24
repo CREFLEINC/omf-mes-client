@@ -14,6 +14,8 @@ export interface ResultCheckQuery {
   goodQty: number;
   defectQty?: number;
   productionResultId?: number;
+  /** 작업 시작 확인 — 서버가 반제품은 재공 재고로 본다(omf-mes-server#1739). 실적 저장 · 정정 확인은 붙이지 않는다. */
+  purpose?: 'START';
 }
 
 export const OVER_CHECK_TIMEOUT_MS = 4000;
@@ -56,6 +58,7 @@ export const useResultOverCheck = (): ((
                 ...(query.productionResultId === undefined
                   ? {}
                   : { productionResultId: query.productionResultId }),
+                ...(query.purpose === undefined ? {} : { purpose: query.purpose }),
               },
             },
           }),
