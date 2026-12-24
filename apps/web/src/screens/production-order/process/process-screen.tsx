@@ -504,13 +504,13 @@ export const ProcessWorkspace = ({
     (order.liveWorkOrderCount ??
       allWorkOrders.data?.filter((work) => work.statusCode !== 'CANCELLED').length ??
       0) > 0;
+  const hasReleased = (allWorkOrders.data ?? []).some((entry) =>
+    ['RELEASED', 'IN_PROGRESS', 'COMPLETED', 'CLOSED'].includes(entry.statusCode),
+  );
   useEffect(() => {
     if (step !== null || loading) return;
     setStep(
-      alreadyReleased ||
-        (allWorkOrders.data ?? []).some((entry) =>
-          ['RELEASED', 'IN_PROGRESS', 'COMPLETED', 'CLOSED'].includes(entry.statusCode),
-        )
+      alreadyReleased || hasReleased
         ? 'done'
         : initialStep && canEnter(initialStep, judgments)
           ? initialStep
@@ -518,15 +518,7 @@ export const ProcessWorkspace = ({
             ? 'master'
             : firstOpenStep(judgments),
     );
-  }, [
-    alreadyReleased,
-    allWorkOrders.data,
-    initialStep,
-    judgments,
-    loading,
-    planFacts.length,
-    step,
-  ]);
+  }, [alreadyReleased, hasReleased, initialStep, judgments, loading, planFacts.length, step]);
   useEffect(() => {
     if (step === 'assign' && assignSelected === null && !assignCleared) {
       const first = firstBlocked ?? unreleased.data?.[0];
@@ -552,6 +544,16 @@ export const ProcessWorkspace = ({
           !derivedBase.reasons.some((reason) => reason.code === 'LINE_UNKNOWN')
         ? { ...derivedBase, reasons: [{ code: 'LINE_UNKNOWN' }, ...derivedBase.reasons] }
         : derivedBase;
+  const remainingToPlan = planQuantities(
+    order.orderQty,
+    order.confirmedPlanQty,
+    editor.rows,
+  ).remaining;
+  const canPlanMore =
+    hasReleased &&
+    derivedBase.state === 'ACTION_REQUIRED' &&
+    (remainingToPlan > 0 || unconfirmedRows.length > 0);
+  const releaseShowsResult = hasReleased && !canEnter('release', judgments);
   const lastSearch = useMemo(() => rememberedWorklistSearch(), []);
 
   const savePlans = useCallback(
@@ -739,8 +741,16 @@ export const ProcessWorkspace = ({
       : key === 'assign'
         ? assignDirty
         : key === 'release' && lotDirty;
+  const enterStep = (key: ProcessStepKey) => {
+    if (key === 'release' && releaseShowsResult) {
+      setCompletedView('release');
+      setStep('done');
+      return;
+    }
+    setStep(key);
+  };
   const goTo = (key: string) => {
-    if (step === 'done') {
+    if (step === 'done' && !(key === 'plan' && canPlanMore)) {
       setCompletedView(key as ProcessStepKey);
       return;
     }
@@ -748,7 +758,7 @@ export const ProcessWorkspace = ({
       setPendingStep(key as ProcessStepKey);
       return;
     }
-    setStep(key as ProcessStepKey);
+    enterStep(key as ProcessStepKey);
   };
   const discardStep = (key: ScreenStep) => {
     if (key === 'plan') {
@@ -894,7 +904,9 @@ export const ProcessWorkspace = ({
             <PlanStep
               processIds={planProcessIds}
               confirmedAction={
-                confirmedPlans.length > 0 ? (unconfirmAction ?? unconfirmBlockedAction) : undefined
+                confirmedPlans.length > 0
+                  ? (unconfirmAction ?? (canPlanMore ? undefined : unconfirmBlockedAction))
+                  : undefined
               }
               onPostponed={afterPostpone}
               postponeDisabled={
@@ -920,8 +932,7 @@ export const ProcessWorkspace = ({
                 !draftBomId ? ts.bomCheck : !routingId ? ts.routingCheck : undefined
               }
               confirmedActionBeside={
-                editor.rows.some((row) => !row.confirmed) ||
-                planQuantities(order.orderQty, order.confirmedPlanQty, editor.rows).remaining > 0
+                editor.rows.some((row) => !row.confirmed) || remainingToPlan > 0
               }
               slotConflictOf={(row) => {
                 const by = slots.conflicts.get(row.key);
@@ -965,9 +976,7 @@ export const ProcessWorkspace = ({
               statusNameOf={codeNames.productionPlanStatus}
               disabled={step === 'done' || planBusy || !master.complete}
               failures={planFailures}
-              addDisabled={
-                planQuantities(order.orderQty, order.confirmedPlanQty, editor.rows).remaining <= 0
-              }
+              addDisabled={remainingToPlan <= 0}
               onAdd={() => setAddOpen(true)}
               distributionStartDate={recommendedPlanDate(order.plannedStartDate, plantToday())}
               distributionLines={orderedLines}
@@ -1129,6 +1138,13 @@ export const ProcessWorkspace = ({
           <Button variant="outlined" onClick={() => void navigate(worklistPath(lastSearch))}>
             {tp.release.view.toWorklist}
           </Button>
+          {canPlanMore && (
+            <Button onClick={() => goTo('plan')}>
+              {remainingToPlan > 0
+                ? tp.release.view.planRemaining
+                : messages.erpWorkOrderFlow.bulk.plan}
+            </Button>
+          )}
         </>
       );
     }
@@ -1284,7 +1300,10 @@ export const ProcessWorkspace = ({
               </>
             ),
             content: null,
-            disabled: step !== 'done' && !canEnter(entry.key as ProcessStepKey, judgments),
+            disabled:
+              step !== 'done' &&
+              !canEnter(entry.key as ProcessStepKey, judgments) &&
+              !(entry.key === 'release' && releaseShowsResult),
           }))}
         />
       }
@@ -1334,7 +1353,7 @@ export const ProcessWorkspace = ({
             const next = pendingStep;
             setPendingStep(null);
             discardStep(step);
-            setStep(next);
+            enterStep(next);
           }}
         />
       )}

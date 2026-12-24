@@ -702,6 +702,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
       view: {
         title: 'Kết quả phát hành',
         toWorklist: 'Về danh sách kế hoạch sản xuất',
+        planRemaining: 'Lập kế hoạch số lượng còn lại',
         revisionLabel: (code: string, version: number): string =>
           `${code} (phiên bản ${String(version)})`,
         nameFailed: 'Không tải được tên',
