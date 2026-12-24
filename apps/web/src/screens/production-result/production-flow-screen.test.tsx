@@ -1,3 +1,4 @@
+import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -33,6 +34,8 @@ const LOT_ETAG = '"7"';
 const WORK_ORDER_ID = 701;
 const WORK_SESSION_ID = 8801;
 const pathOf = (request: Request): string => new URL(request.url).pathname;
+
+type MaterialShortageRow = components['schemas']['WorkOrderResultCheckMaterialShortageItem'];
 const NO_LOT_TEXT = t.flow.work.noLot;
 
 const routes = (writes: Request[]): StubRoute[] => [
@@ -2286,6 +2289,7 @@ describe('ProductionFlowScreen — 잔여수량 초과', () => {
         projectedProducedQty: number;
         shortageQty: number;
       } | null;
+      materialShortage?: { items: MaterialShortageRow[] } | null;
     },
   ): StubRoute => ({
     match: (request) =>
@@ -2389,6 +2393,122 @@ describe('ProductionFlowScreen — 잔여수량 초과', () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: t.flow.overCheck.title })).toBeNull();
     expect(savedCount(writes)).toBe(0);
+  });
+
+  const SCREW: MaterialShortageRow = {
+    itemId: 901,
+    itemCode: 'SCR-01',
+    itemName: '나사',
+    uomId: 1,
+    uomCode: 'EA',
+    requiredQty: 48,
+    heldQty: 40,
+    shortageQty: 8,
+  };
+  const canInputRoute: StubRoute = {
+    match: (request) => pathOf(request) === '/mdm/terminals/10/processes',
+    respond: () =>
+      jsonResponse({
+        items: [
+          {
+            processId: 20,
+            canInputResult: true,
+            canPrintLabel: true,
+            canCompleteWork: true,
+            canInputMaterial: true,
+          },
+        ],
+      }),
+  };
+  const noOver = { orderQty: 12, goodQty: 0, projectedGoodQty: 12, overQty: 0 };
+
+  it('자재가 모자라면 자재 부족 창에 품목마다 필요 · 보유 · 부족을 보이고 저장하지 않는다', async () => {
+    const writes: Request[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, [resultCheck(seen, { ...noOver, materialShortage: { items: [SCREW] } })]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+
+    const notice = await screen.findByRole('dialog', { name: t.flow.materialShortageCheck.title });
+    expect(notice).toHaveTextContent(t.flow.materialShortageCheck.lead);
+    const row = within(notice).getByRole('row', { name: /SCR-01/u });
+    expect(row).toHaveTextContent('나사');
+    expect(row).toHaveTextContent('48 EA');
+    expect(row).toHaveTextContent('40 EA');
+    expect(row).toHaveTextContent('8 EA');
+    expect(
+      within(notice).queryByRole('button', { name: t.flow.materialShortageCheck.goInput }),
+    ).toBeNull();
+
+    await user.click(within(notice).getByRole('button', { name: t.flow.materialShortageCheck.ok }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: t.flow.materialShortageCheck.title })).toBeNull();
+    });
+    expect(savedCount(writes)).toBe(0);
+    expect(outputNow()).toBeEnabled();
+  });
+
+  it('자재 투입을 하는 단말이면 [투입 스캔하러 가기]로 자재 투입 화면에 간다', async () => {
+    const writes: Request[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    const { router } = renderScreen(
+      writes,
+      [canInputRoute, resultCheck(seen, { ...noOver, materialShortage: { items: [SCREW] } })],
+      { dataRouter: true },
+    );
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+
+    const notice = await screen.findByRole('dialog', { name: t.flow.materialShortageCheck.title });
+    await user.click(
+      await within(notice).findByRole('button', { name: t.flow.materialShortageCheck.goInput }),
+    );
+
+    await waitFor(() => expect(router?.state.location.pathname).toBe('/pop/material-input'));
+    expect(savedCount(writes)).toBe(0);
+  });
+
+  it('반제품과 자재가 함께 모자라면 반제품 창을 먼저 띄운다', async () => {
+    const writes: Request[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, [
+      resultCheck(seen, {
+        ...noOver,
+        wipReconcile: { wipInputQty: 5, producedQty: 0, projectedProducedQty: 12, shortageQty: 7 },
+        materialShortage: { items: [SCREW] },
+      }),
+    ]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+
+    expect(
+      await screen.findByRole('dialog', { name: t.flow.wipShortageCheck.title }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: t.flow.materialShortageCheck.title })).toBeNull();
+    expect(savedCount(writes)).toBe(0);
+  });
+
+  it('자재 부족이 빈 목록이면 지금처럼 저장한다', async () => {
+    const writes: Request[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderScreen(writes, [resultCheck(seen, { ...noOver, materialShortage: { items: [] } })]);
+
+    const output = await findOutput();
+    await waitFor(() => expect(output).toBeEnabled());
+    await user.click(output);
+
+    await waitFor(() => expect(savedCount(writes)).toBe(1));
+    expect(screen.queryByRole('dialog', { name: t.flow.materialShortageCheck.title })).toBeNull();
   });
 
   it('반제품 셈이 모자라지 않으면 지금처럼 저장한다', async () => {

@@ -56219,6 +56219,8 @@ export interface components {
        * @default true
        * @example true
        */
+      /** @description 공정 마스터의 POP 작업 시작·실적 저장 전 자재 부족 확인. 등록 때 생략하면 false, 수정 때 생략하면 유지한다. (omf-mes-server#1730) */
+      materialReadyRequired?: boolean;
       isActive: boolean;
     };
     /** @description 공정 등록 요청. isActive 는 받지 않는다 — 등록은 항상 사용중으로 선다. 근거: W-06-01 §4-D·§5-1 「공정 추가」 */
@@ -56246,6 +56248,8 @@ export interface components {
        * @example MACHINING
        */
       processTypeCode: string;
+      /** @description 공정 마스터의 POP 작업 시작·실적 저장 전 자재 부족 확인. 등록 때 생략하면 false, 수정 때 생략하면 유지한다. (omf-mes-server#1730) */
+      materialReadyRequired?: boolean;
     };
     /** @description 공정 수정 요청. isActive 는 별도 :deactivate·:activate. processCode 는 참조 건수 0 일 때만 바꿀 수 있다(공유계약 B-4) — 참조가 있으면 화면이 입력란을 잠그고 사유·건수를 표시한다(F-1). 낙관적 잠금은 공유계약 B-1. 근거: W-06-01 §4-D */
     ProcessUpdate: {
@@ -56272,6 +56276,8 @@ export interface components {
        * @example MACHINING
        */
       processTypeCode: string;
+      /** @description 공정 마스터의 POP 작업 시작·실적 저장 전 자재 부족 확인. 등록 때 생략하면 false, 수정 때 생략하면 유지한다. (omf-mes-server#1730) */
+      materialReadyRequired?: boolean;
     };
     ProcessDetailResponse: {
       process: components['schemas']['Process'];
@@ -73223,6 +73229,8 @@ export interface components {
        * @example true
        */
       materialInputManaged?: boolean;
+      /** @description 그 W/O 공정의 공정 마스터 「자재 확보 확인」 — 현재 공정 설정을 따른다. true 면 POP 이 작업 시작·실적 저장 전에 result-check 의 materialShortage 로 막는다. (omf-mes-server#1730) */
+      materialReadyRequired?: boolean;
       /**
        * Format: date-time
        * @description 최종 마감 시각(피처 017 FR-008). 최종 마감 전에는 키가 없다. W/O 상태는 CLOSED 그대로다 — 최종 마감됐으면 투입·실적·실적 정정·불량을 받지 않는다(FR-012)
@@ -75330,6 +75338,26 @@ export interface components {
       completionJudgmentCode: 'UNDER' | 'NORMAL' | 'OVER';
       /** @description 반제품 셈(결함 9) — 반제품 대조 대상이 아니거나 반제품 투입을 W/O 단위로 바꿀 수 없으면 null(POP 은 막지 않고 최종 마감이 막는다) */
       wipReconcile: components['schemas']['WorkOrderResultCheckWip'] | null;
+      /** @description 자재 부족(omf-mes-server#1730) — 공정 설정을 끄거나 BOM 이 없거나 추적 시스템 연동이면 null. POP 은 작업 시작 때 goodQty=1 로 확인한다. 모자란 품목만 싣고, 없으면 빈 배열이다. 수량은 품목 재고 단위. */
+      materialShortage?: components['schemas']['WorkOrderResultCheckMaterialShortage'] | null;
+    };
+    WorkOrderResultCheckMaterialShortage: {
+      items: components['schemas']['WorkOrderResultCheckMaterialShortageItem'][];
+    };
+    WorkOrderResultCheckMaterialShortageItem: {
+      /** Format: int64 */
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      /** Format: int64 */
+      uomId: number;
+      uomCode: string;
+      /** @description 필요량 = BOM × (지금까지 실적 합 + 이번 실적) */
+      requiredQty: number;
+      /** @description 이 W/O 가 가진 양(출고 + 받은 넘김 − 보낸 넘김 − 반납 − 폐기 − 퍼지 + 채움) */
+      heldQty: number;
+      /** @description requiredQty − heldQty */
+      shortageQty: number;
     };
     /** @description 저장하면 반제품 투입보다 실적이 많아지나(결함 9 · 사용자 결정 2026-12-22) — 최종 마감 미리보기 wipReconcile 과 같은 셈. 수량은 W/O 단위다. */
     WorkOrderResultCheckWip: {

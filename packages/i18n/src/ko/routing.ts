@@ -118,6 +118,7 @@ export const routing = {
     processCode: '공정코드',
     processName: '공정명',
     processNameVi: '베트남어명',
+    materialReadyRequired: '자재 확보 확인',
     processType: '공정 유형',
     isActive: '사용 유무',
     manage: '관리',
@@ -250,6 +251,8 @@ export const routing = {
     yieldRatePlaceholder: '표준 수율을 입력하세요',
     processCodePlaceholder: '공정코드를 입력하세요',
     processTypePlaceholder: '공정 유형을 선택하세요',
+    materialReadyHelp:
+      '켜면 이 공정의 W/O 는 POP 에서 자재가 필요량만큼 있어야 작업 시작 · 실적 등록이 됩니다. 작업 시작은 제품 1개분, 실적 등록은 (지금까지 실적 + 이번 실적)만큼을 봅니다.',
     inputScanHelp:
       '자재 투입 스캔은 새 공정에서 기본으로 켜져 있습니다. 끄면 POP에서 자재 LOT 투입 스캔을 받지 않고, 자재 정산 때 출고 순서대로 LOT을 연결합니다. 앞 공정 반제품 투입 스캔은 항상 받습니다.',
     confirmTitle: 'Rev 확정',

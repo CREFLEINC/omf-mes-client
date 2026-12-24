@@ -53,6 +53,12 @@ import { fetchWorkersByNo, useWorkerLookup } from '../../patterns/worker-lookup'
 import { entryStateOf } from './entry-state';
 import './uniform.css';
 import { localName } from '../../patterns/master-name';
+import {
+  MaterialShortageNotice,
+  materialShortageOf,
+  useResultOverCheck,
+  type MaterialShortageItem,
+} from '../production-result/over-check';
 
 const LIST_KIND_PARAM = 'type';
 const EMERGENCY_KIND_VALUE = 'emergency';
@@ -363,6 +369,9 @@ export const WorkStartScreen = () => {
   const selectedShift = selected === null ? undefined : shiftOf(selected, shifts.data);
 
   const [shiftWarnOpen, setShiftWarnOpen] = useState(false);
+  const checkResult = useResultOverCheck();
+  const [isCheckingMaterial, setIsCheckingMaterial] = useState(false);
+  const [startShortage, setStartShortage] = useState<MaterialShortageItem[] | null>(null);
   const [scopeWarnOpen, setScopeWarnOpen] = useState(false);
   const isOutsideScope =
     selected !== null &&
@@ -509,6 +518,23 @@ export const WorkStartScreen = () => {
     setAttempt({ at, workOrder: selected });
   };
 
+  // 공정 「자재 확보 확인」을 켠 W/O 는 제품 1개분 자재가 있어야 시작한다(사용자 결정 2026-12-24). 확인을 못 하면 막지 않는다.
+  const afterMaterialCheck = (next: () => void) => {
+    if (selected === null || selected.materialReadyRequired !== true) {
+      next();
+
+      return;
+    }
+
+    setIsCheckingMaterial(true);
+    void checkResult({ workOrderId: selected.workOrderId, goodQty: 1 }).then((check) => {
+      setIsCheckingMaterial(false);
+      const items = materialShortageOf(check);
+      if (items !== null) setStartShortage(items);
+      else next();
+    });
+  };
+
   const submitAfterShiftCheck = () => {
     if (selected !== null && isOutsideShift(selected, selectedShift)) {
       setShiftWarnOpen(true);
@@ -610,7 +636,11 @@ export const WorkStartScreen = () => {
             mode={isContinue || isContinueOnly ? 'continue' : actionMode()}
             isBlocked={block !== null && !isContinue}
             describedBy={describeId}
-            isSaving={isResume ? resumeWork.isSaving : startWork.isSaving || attempt !== null}
+            isSaving={
+              isResume
+                ? resumeWork.isSaving
+                : startWork.isSaving || attempt !== null || isCheckingMaterial
+            }
             onSubmit={() => {
               if (isContinue) {
                 goToWorkStep(selected.workOrderId);
@@ -619,14 +649,16 @@ export const WorkStartScreen = () => {
               }
 
               const mode = actionMode();
-              if ((mode === 'start' || mode === 'restart') && isOutsideScope) {
-                setScopeWarnOpen(true);
-
-                return;
-              }
-
               if (mode === 'start' || mode === 'restart') {
-                submitAfterShiftCheck();
+                afterMaterialCheck(() => {
+                  if (isOutsideScope) {
+                    setScopeWarnOpen(true);
+
+                    return;
+                  }
+
+                  submitAfterShiftCheck();
+                });
 
                 return;
               }
@@ -858,6 +890,16 @@ export const WorkStartScreen = () => {
           onConfirm={() => {
             setScopeWarnOpen(false);
             submitAfterShiftCheck();
+          }}
+        />
+      )}
+
+      {startShortage !== null && (
+        <MaterialShortageNotice
+          items={startShortage}
+          forStart
+          onClose={() => {
+            setStartShortage(null);
           }}
         />
       )}

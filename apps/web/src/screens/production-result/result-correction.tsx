@@ -39,9 +39,12 @@ import {
   isOverOrder,
   OverOrderConfirm,
   useResultOverCheck,
+  MaterialShortageNotice,
+  materialShortageOf,
   WipShortageNotice,
   wipShortageOf,
   type ResultCheck,
+  type MaterialShortageItem,
   type WipShortage,
 } from './over-check';
 import {
@@ -335,6 +338,7 @@ const EditStep = ({
     body: ProductionResultCorrect;
   } | null>(null);
   const [wipShortage, setWipShortage] = useState<WipShortage | null>(null);
+  const [materialShortage, setMaterialShortage] = useState<MaterialShortageItem[] | null>(null);
   const isBusy = write.isSaving || isCheckingOver;
   const [lotRule, setLotRule] = useState<LotRule>('auto');
   const serverErrors =
@@ -452,7 +456,9 @@ const EditStep = ({
     }).then((check) => {
       setIsCheckingOver(false);
       const shortage = wipShortageOf(check);
+      const material = materialShortageOf(check);
       if (shortage !== null) setWipShortage(shortage);
+      else if (material !== null) setMaterialShortage(material);
       else if (corrected.goodQty > result.goodQty && isOverOrder(check))
         setOverOrder({ check, body });
       else write.write(body);
@@ -507,6 +513,12 @@ const EditStep = ({
           shortage={wipShortage}
           uomLabel={uomLabel}
           onClose={() => setWipShortage(null)}
+        />
+      )}
+      {materialShortage !== null && (
+        <MaterialShortageNotice
+          items={materialShortage}
+          onClose={() => setMaterialShortage(null)}
         />
       )}
       {overOrder !== null && (
