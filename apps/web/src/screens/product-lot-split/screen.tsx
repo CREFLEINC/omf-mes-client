@@ -1,7 +1,7 @@
 import { isForbidden } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { useLabelPaper } from '../../patterns/label/label-paper';
 import {
@@ -17,25 +17,24 @@ import { usePopIdentity } from '../../patterns/pop-identity';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
 import {
   PuActionBar,
+  PuBigQty,
   PuButton,
   PuChip,
   PuCols,
-  PuCount,
   PuDialog,
   PuEmpty,
-  PuField,
   PuIcon,
-  PuInput,
   PuKeypad,
   PuNote,
-  PuPager,
   PuScanField,
   PuScreen,
+  PuScrollList,
   PuSection,
   PuTiles,
   applyKeypadKey,
-  useClientPage,
-  useFitTableRows,
+  puCx,
+  puPadInputProps,
+  type PuKey,
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import { toApiError } from '../../patterns/request';
@@ -61,7 +60,6 @@ import {
   isSplitBlockCode,
   locationNameOf,
   selectableLocations,
-  lotTail,
   qtyProblemOf,
   shortAt,
   subtractQty,
@@ -95,7 +93,6 @@ interface PrintRun {
 
 export const ProductLotSplitScreen = () => {
   const { workerNo, plantId = null } = usePopIdentity();
-  const workTitleId = useId();
   const queryClient = useQueryClient();
 
   const printers = usePrinters();
@@ -232,6 +229,13 @@ export const ProductLotSplitScreen = () => {
     setRangeRejected(false);
   };
 
+  const pressQtyKey = (key: PuKey): void => {
+    changeQty(applyKeypadKey(qtyText, key, { decimal: !isCountUom(uomCode) }));
+  };
+  const clearQty = (): void => {
+    changeQty('');
+  };
+
   const startSplit = (): void => {
     if (!canSplit || lot === null || location === null || qty === null || workerNo === null) return;
 
@@ -339,11 +343,34 @@ export const ProductLotSplitScreen = () => {
     );
   };
 
+  const isBlocked = lotBlock !== null || rejection !== null;
+  const canEnterQty = lot !== null && lotBlock === null && location !== null;
+  const leadText =
+    workerNo === null
+      ? t.bar.lead.worker
+      : selectedSplit !== null
+        ? t.bar.lead.reprint(selectedSplit.item.itemName ?? selectedSplit.item.itemCode)
+        : lot === null
+          ? t.bar.lead.scan
+          : isBlocked
+            ? t.bar.lead.blocked
+            : location === null
+              ? t.bar.lead.location
+              : qty === null
+                ? t.bar.lead.qty
+                : qtyProblem === null
+                  ? t.bar.lead.ready
+                  : t.bar.lead.badQty;
+
   const actionBar = (
-    <PuActionBar label={t.bar.label}>
+    <PuActionBar label={t.bar.label} lead={<span className="pu-lead">{leadText}</span>}>
       {selectedSplit === null ? (
         <PuButton variant="primary" icon="print" disabled={!canSplit} onClick={startSplit}>
-          {createSplit.isPending ? t.bar.splitting : t.bar.split}
+          {createSplit.isPending
+            ? t.bar.splitting
+            : canSplit
+              ? t.bar.splitQty(formatBaseQty(qty, uomCode))
+              : t.bar.split}
         </PuButton>
       ) : (
         <PuButton
@@ -361,7 +388,7 @@ export const ProductLotSplitScreen = () => {
   );
 
   return (
-    <main className="pop-ui pls-screen" aria-label={t.title}>
+    <main className="pop-ui pu-wh pls-screen" aria-label={t.title}>
       <h1 className="pls-title">{t.title}</h1>
       <PopTopPrinter>
         <PrinterChip
@@ -383,14 +410,21 @@ export const ProductLotSplitScreen = () => {
       <PopWorkerMissingBanner workerNo={workerNo} />
 
       <PuScreen className="pls-body" actionBar={actionBar}>
-        <PuCols variant="c2">
-          <PuSection
-            title={t.work.title}
-            labelId={workTitleId}
-            className="pls-work"
-            bodyClassName="pls-work-body"
-          >
+        <PuCols variant="lk">
+          <QueueSection
+            query={queue}
+            splits={splits}
+            freshSplitId={freshSplitId}
+            selectedSplitId={selectedSplitId}
+            isLocked={isBusy}
+            onSelect={(id) => {
+              setSelectedSplitId((current) => (current === id ? null : id));
+            }}
+          />
+
+          <PuSection label={t.work.title} className="pls-work" bodyClassName="pls-work-body">
             <PuScanField
+              bare
               label={t.work.scanLabel}
               value={scanText}
               done={found !== null}
@@ -445,18 +479,16 @@ export const ProductLotSplitScreen = () => {
                       event.preventDefault();
                     }}
                   >
-                    <SplitInputs
+                    <SplitPlan
                       lookup={found}
                       locationId={locationId}
-                      qtyText={qtyText}
-                      qtyProblem={qtyProblem}
+                      qty={qtyProblem === null ? qty : null}
                       isLocked={isBusy}
                       onLocation={(next) => {
                         setLocationId(next);
                         setRejection(null);
                         setRangeRejected(false);
                       }}
-                      onQty={changeQty}
                     />
                   </div>
                 ) : null}
@@ -464,16 +496,51 @@ export const ProductLotSplitScreen = () => {
             )}
           </PuSection>
 
-          <QueueSection
-            query={queue}
-            splits={splits}
-            freshSplitId={freshSplitId}
-            selectedSplitId={selectedSplitId}
-            isLocked={isBusy}
-            onSelect={(id) => {
-              setSelectedSplitId((current) => (current === id ? null : id));
-            }}
-          />
+          <PuSection title={t.qty.title} meta={t.preview.child} className="pls-qty" split>
+            {canEnterQty ? (
+              <div className="pls-qty-main">
+                <PuBigQty
+                  unit={lot.uomCode ?? ''}
+                  value={qtyText}
+                  aria-label={t.qty.label}
+                  target
+                  need={qtyText === '' || qtyProblem !== null}
+                  {...puPadInputProps({
+                    onKey: pressQtyKey,
+                    onClearAll: clearQty,
+                    disabled: isBusy,
+                  })}
+                />
+                <span className="pls-qty-hint">
+                  {t.qty.here(formatBaseQty(location.onHandQty, lot.uomCode))}
+                </span>
+                {qtyProblem === null ? null : (
+                  <PuNote tone="bad">
+                    <b>{t.qty.badTitle}</b>{' '}
+                    {qtyProblem === 'integer'
+                      ? t.qty.badInteger
+                      : t.qty.bad(formatBaseQty(location.onHandQty, lot.uomCode))}
+                  </PuNote>
+                )}
+              </div>
+            ) : (
+              <PuNote>{t.qty.awaiting}</PuNote>
+            )}
+            <div
+              onMouseDown={(event) => {
+                event.preventDefault();
+              }}
+            >
+              <PuKeypad
+                targetLabel={canEnterQty ? t.qty.label : null}
+                showTarget={false}
+                decimal={!isCountUom(uomCode)}
+                disabled={isBusy}
+                onKey={pressQtyKey}
+                onClearAll={clearQty}
+              />
+            </div>
+          </PuSection>
         </PuCols>
       </PuScreen>
 
@@ -518,157 +585,110 @@ const LotInfo = ({ lookup }: { lookup: SplitLookup }) => {
 
   return (
     <div className="pls-lot" role="group" aria-label={t.lot.label}>
-      <p className="pls-lot-line">
+      <div className="pls-lot-main">
         <b className="pls-lot-item">{lot.itemName}</b>
-        <span className="pls-lot-code">({lot.itemCode})</span>
-        {state === undefined ? null : (
-          <PuChip tone={lot.statusCode === 'INSPECTION_PENDING' ? 'info' : 'warn'}>{state}</PuChip>
-        )}
-        {blocked?.code === 'LOT_SPLIT_UNCONFIRMED' ? (
-          <PuChip tone="info">{t.lot.queued}</PuChip>
-        ) : null}
-        {blocked?.code === 'LOT_ALREADY_RESERVED' && blocked.detail !== null ? (
-          <PuChip tone="warn">{blocked.detail}</PuChip>
-        ) : null}
-      </p>
-      <p className="pls-lot-line pls-lot-sub">
-        <span className="pu-mono pls-lotno">{lot.lotNo}</span>
-        <span>
-          {`${t.lot.workOrder} `}
-          <span className="pu-mono">{lot.workOrderNo ?? '-'}</span>
+        <span className="pls-lot-line">
+          <span>{lot.itemCode}</span>
+          <span>{lot.workOrderNo}</span>
+          {state === undefined ? null : (
+            <PuChip tone={lot.statusCode === 'INSPECTION_PENDING' ? 'info' : 'warn'}>
+              {state}
+            </PuChip>
+          )}
+          {blocked?.code === 'LOT_SPLIT_UNCONFIRMED' ? (
+            <PuChip tone="info">{t.lot.queued}</PuChip>
+          ) : null}
+          {blocked?.code === 'LOT_ALREADY_RESERVED' && blocked.detail !== null ? (
+            <PuChip tone="warn">{blocked.detail}</PuChip>
+          ) : null}
         </span>
-        <span>
-          {`${t.lot.labelQty} `}
-          <b>{formatBaseQty(lot.labelQty, lot.uomCode)}</b>
-        </span>
-      </p>
+        <span className="pls-lotno">{lot.lotNo}</span>
+      </div>
+      <div className="pls-lot-qty">
+        <span>{t.lot.labelQty}</span>
+        <b>{formatBaseQty(lot.labelQty, lot.uomCode)}</b>
+      </div>
     </div>
   );
 };
 
-const SplitInputs = ({
+const SplitPlan = ({
   lookup,
   locationId,
-  qtyText,
-  qtyProblem,
+  qty,
   isLocked,
   onLocation,
-  onQty,
 }: {
   lookup: SplitLookup;
   locationId: number | null;
-  qtyText: string;
-  qtyProblem: 'range' | 'integer' | null;
+  qty: number | null;
   isLocked: boolean;
   onLocation: (locationId: number) => void;
-  onQty: (text: string) => void;
 }) => {
   const { lot, locations } = lookup;
-  const location = locations.find((each) => each.locationId === locationId) ?? null;
-  const qty = parseQtyInput(qtyText);
-  const decimal = !isCountUom(lot.uomCode);
-  const showsPreview = location !== null && qty !== null && qtyProblem === null;
   const selectableCount = selectableLocations(locations).length;
 
   return (
     <>
-      <PuField label={t.location.label} required>
-        {selectableCount > 1 ? (
-          <PuNote>
-            {t.location.many(selectableCount, formatBaseQty(lot.labelQty, lot.uomCode))}
-          </PuNote>
-        ) : null}
-        {locations.length === 0 ? (
-          <PuNote tone="warn">{t.location.none}</PuNote>
-        ) : (
-          <PuTiles
-            label={t.location.label}
-            cols={Math.min(3, locations.length)}
-            value={locationId === null ? null : String(locationId)}
-            disabled={isLocked}
-            options={locations.map((each) => {
-              const reason =
-                each.blocked === null ? undefined : t.location.blocked[each.blocked.code];
-              return {
-                value: String(each.locationId),
-                disabled: !each.selectable,
-                label: (
-                  <span className="pls-tile">
+      <h2 className="pls-step">{t.location.label}</h2>
+      {selectableCount > 1 ? (
+        <PuNote>
+          {t.location.many(selectableCount, formatBaseQty(lot.labelQty, lot.uomCode))}
+        </PuNote>
+      ) : null}
+      {locations.length === 0 ? (
+        <PuNote tone="warn">{t.location.none}</PuNote>
+      ) : (
+        <PuTiles
+          label={t.location.label}
+          cols={2}
+          value={locationId === null ? null : String(locationId)}
+          disabled={isLocked}
+          options={locations.map((each) => {
+            const reason =
+              each.blocked === null ? undefined : t.location.blocked[each.blocked.code];
+            return {
+              value: String(each.locationId),
+              disabled: !each.selectable,
+              label: (
+                <span className="pls-tile">
+                  <span className="pls-tile-name">
                     <b>{locationNameOf(each)}</b>
-                    <span>
-                      {t.location.tile(
-                        each.warehouseCode,
-                        formatBaseQty(each.onHandQty, lot.uomCode),
-                      )}
-                    </span>
+                    <span>{t.location.warehouse(each.warehouseCode)}</span>
                     {reason === undefined || reason === locationNameOf(each) ? null : (
                       <span className="pls-tile-why">{reason}</span>
                     )}
                   </span>
-                ),
-              };
-            })}
-            onChange={(value) => {
-              onLocation(Number(value));
-            }}
-          />
-        )}
-      </PuField>
+                  <b>{formatBaseQty(each.onHandQty, lot.uomCode)}</b>
+                </span>
+              ),
+            };
+          })}
+          onChange={(value) => {
+            onLocation(Number(value));
+          }}
+        />
+      )}
 
-      {location === null ? null : (
-        <div className="pls-qty">
-          <div className="pls-qty-main">
-            <PuField label={t.qty.label} required>
-              <div className="pu-row">
-                <PuInput
-                  value={qtyText}
-                  aria-label={t.qty.label}
-                  numeric
-                  target
-                  need={qtyText === ''}
-                  inputMode="none"
-                  readOnly
-                />
-                <span className="pu-unit">{lot.uomCode}</span>
-              </div>
-            </PuField>
-            {qtyProblem === null ? null : (
-              <PuNote tone="bad">
-                <b>{t.qty.badTitle}</b>{' '}
-                {qtyProblem === 'integer'
-                  ? t.qty.badInteger
-                  : t.qty.bad(formatBaseQty(location.onHandQty, lot.uomCode))}
-              </PuNote>
-            )}
-            {showsPreview ? (
-              <div className="pls-split" role="group" aria-label={t.preview.label}>
-                <div className="pls-half">
-                  <small>{t.preview.parent}</small>
-                  <b>{formatBaseQty(subtractQty(lot.labelQty, qty), lot.uomCode)}</b>
-                  <span className="pu-mono">{lotTail(lot.lotNo)}</span>
-                </div>
-                <PuIcon name="chevr" />
-                <div className="pls-half is-new">
-                  <small>{t.preview.child}</small>
-                  <b>{formatBaseQty(qty, lot.uomCode)}</b>
-                  <span className="pls-wrap">{t.preview.childNo}</span>
-                </div>
-              </div>
-            ) : null}
+      {locationId === null ? null : (
+        <>
+          <h2 className="pls-step">{t.preview.label}</h2>
+          <div className="pls-split" role="group" aria-label={t.preview.label}>
+            <div className="pls-half">
+              <span>{t.preview.parent}</span>
+              <b>
+                {qty === null ? '–' : formatBaseQty(subtractQty(lot.labelQty, qty), lot.uomCode)}
+              </b>
+              <span>{t.preview.parentAction}</span>
+            </div>
+            <PuIcon name="chevr" />
+            <div className="pls-half is-new">
+              <span>{t.preview.child}</span>
+              <b>{qty === null ? '–' : formatBaseQty(qty, lot.uomCode)}</b>
+              <span>{t.preview.childAction}</span>
+            </div>
           </div>
-          <PuKeypad
-            targetLabel={t.qty.label}
-            showTarget={false}
-            decimal={decimal}
-            disabled={isLocked}
-            onKey={(key) => {
-              onQty(applyKeypadKey(qtyText, key, { decimal }));
-            }}
-            onClearAll={() => {
-              onQty('');
-            }}
-          />
-        </div>
+        </>
       )}
     </>
   );
@@ -861,10 +881,11 @@ const ReprintDialog = ({
   );
 };
 
-const PRINT_CHIP: Record<'PRINTED' | 'FAILED' | 'NONE', { tone: 'idle' | 'bad'; text: string }> = {
-  PRINTED: { tone: 'idle', text: t.queue.printed },
-  FAILED: { tone: 'bad', text: t.queue.failed },
-  NONE: { tone: 'idle', text: t.queue.notPrinted },
+const failedLabelOf = ({ parent, child }: ProductLotSplit['lastPrint']): string | null => {
+  if (parent === 'FAILED' && child === 'FAILED') return t.queue.failedLabel(t.result.whichBoth);
+  if (parent === 'FAILED') return t.queue.failedLabel(t.result.whichParent);
+
+  return child === 'FAILED' ? t.queue.failedLabel(t.result.whichChild) : null;
 };
 
 const QueueSection = ({
@@ -883,9 +904,6 @@ const QueueSection = ({
   onSelect: (productLotSplitId: number) => void;
 }) => {
   const titleId = useId();
-  const fitRef = useRef<HTMLDivElement>(null);
-  const pageSize = useFitTableRows(fitRef, { fallback: 6 });
-  const page = useClientPage(splits, pageSize);
   const count = query.data?.unconfirmedCount;
 
   return (
@@ -894,12 +912,7 @@ const QueueSection = ({
       labelId={titleId}
       className="pls-queue"
       bodyClassName="pls-queue-body"
-      meta={
-        <>
-          <PuCount>{count === undefined ? '?' : count}</PuCount>
-          <span className="pls-queue-hint">{t.queue.hint}</span>
-        </>
-      }
+      meta={count === undefined ? undefined : t.queue.waiting(count)}
     >
       {query.isError ? (
         <PuEmpty icon="bad" title={t.queue.loadFailedTitle} hint={t.queue.loadFailedBody}>
@@ -914,122 +927,67 @@ const QueueSection = ({
       ) : query.isPending ? null : splits.length === 0 ? (
         <PuEmpty icon="ok" title={t.queue.emptyTitle} hint={t.queue.emptyBody} />
       ) : (
-        <>
-          <QueueTable
-            splits={page.items}
-            freshSplitId={freshSplitId}
-            selectedSplitId={selectedSplitId}
-            isLocked={isLocked}
-            onSelect={onSelect}
-            fitRef={fitRef}
-          />
-          <div className="pls-queue-foot">
-            <PuPager
-              label={t.queue.label}
-              total={page.total}
-              page={page.page}
-              pages={page.pages}
-              onPage={page.setPage}
-            />
-          </div>
-        </>
+        <PuScrollList label={t.queue.label} total={count} revealKey={freshSplitId}>
+          <ul className="pu-list pls-splits" role="radiogroup" aria-label={t.queue.label}>
+            {splits.map((split) => (
+              <li key={split.productLotSplitId} data-scroll-row={split.productLotSplitId}>
+                <SplitCard
+                  split={split}
+                  isFresh={split.productLotSplitId === freshSplitId}
+                  isOn={split.productLotSplitId === selectedSplitId}
+                  isLocked={isLocked}
+                  onSelect={onSelect}
+                />
+              </li>
+            ))}
+          </ul>
+        </PuScrollList>
       )}
     </PuSection>
   );
 };
 
-const QueueTable = ({
-  splits,
-  freshSplitId,
-  selectedSplitId,
+const SplitCard = ({
+  split,
+  isFresh,
+  isOn,
   isLocked,
   onSelect,
-  fitRef,
 }: {
-  splits: readonly ProductLotSplit[];
-  freshSplitId: number | null;
-  selectedSplitId: number | null;
+  split: ProductLotSplit;
+  isFresh: boolean;
+  isOn: boolean;
   isLocked: boolean;
   onSelect: (productLotSplitId: number) => void;
-  fitRef: RefObject<HTMLDivElement | null>;
-}) => (
-  <div ref={fitRef} className="pls-table" role="group" aria-label={t.queue.label}>
-    <div className="pu-table-wrap">
-      <table className="pu-table">
-        <thead>
-          <tr>
-            <th className="fit mid" aria-hidden="true" />
-            <th>{t.queue.cols.lots}</th>
-            <th className="num fit">{t.queue.cols.qty}</th>
-            <th className="fit">{t.queue.cols.location}</th>
-            <th className="fit pls-narrow-hide">{t.queue.cols.splitAt}</th>
-            <th className="fit mid pls-narrow-hide">{t.queue.cols.label}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {splits.map((split) => {
-            const isOn = split.productLotSplitId === selectedSplitId;
-            const uom = split.item.uomCode;
-            const choose = (): void => {
-              if (!isLocked) onSelect(split.productLotSplitId);
-            };
+}) => {
+  const failed = failedLabelOf(split.lastPrint);
 
-            return (
-              <tr
-                key={split.productLotSplitId}
-                className={isOn ? 'is-pick is-selected' : 'is-pick'}
-                aria-selected={isOn}
-                onClick={choose}
-              >
-                <td className="fit mid">
-                  <button
-                    type="button"
-                    role="radio"
-                    className="pls-pick"
-                    aria-checked={isOn}
-                    aria-label={t.queue.choose(split.parentLot.lotNo)}
-                    disabled={isLocked}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      choose();
-                    }}
-                  >
-                    {isOn ? <PuIcon name="check" /> : null}
-                  </button>
-                </td>
-                <td title={`${split.parentLot.lotNo} ${split.childLot.lotNo}`}>
-                  <span className="pu-mono pls-one pls-strong">{split.parentLot.lotNo}</span>
-                  <span className="pu-mono pls-one pls-sub">
-                    {`→ ${lotTail(split.childLot.lotNo)}`}
-                    {split.productLotSplitId === freshSplitId ? (
-                      <span className="pls-new">{t.queue.newTag}</span>
-                    ) : null}
-                  </span>
-                </td>
-                <td className="num fit">
-                  <span>
-                    {formatBaseQty(split.parentLot.qty, null)} /{' '}
-                    <b>{formatBaseQty(split.childLot.qty, null)}</b>
-                  </span>
-                  <span className="pls-sub">{uom}</span>
-                </td>
-                <td className="fit">{split.location.locationCode}</td>
-                <td className="fit pls-narrow-hide">{shortAt(split.splitAt)}</td>
-                <td className="fit mid pls-narrow-hide">
-                  <span className="pls-chips-col">
-                    <PuChip tone={PRINT_CHIP[split.lastPrint.parent].tone}>
-                      {t.queue.parentChip(PRINT_CHIP[split.lastPrint.parent].text)}
-                    </PuChip>
-                    <PuChip tone={PRINT_CHIP[split.lastPrint.child].tone}>
-                      {t.queue.childChip(PRINT_CHIP[split.lastPrint.child].text)}
-                    </PuChip>
-                  </span>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  </div>
-);
+  return (
+    <button
+      type="button"
+      role="radio"
+      className={puCx('pu-item pls-card', isOn && 'is-selected')}
+      aria-checked={isOn}
+      aria-label={t.queue.choose(split.parentLot.lotNo)}
+      title={`${split.parentLot.lotNo} ${split.childLot.lotNo}`}
+      disabled={isLocked}
+      onClick={() => {
+        onSelect(split.productLotSplitId);
+      }}
+    >
+      <span className="pls-card-line">
+        <b className="name">{split.item.itemName ?? split.item.itemCode}</b>
+        {isFresh ? <PuChip tone="info">{t.queue.newTag}</PuChip> : null}
+      </span>
+      {failed === null ? null : <span className="pls-card-failed">{failed}</span>}
+      <span>{split.parentLot.lotNo}</span>
+      <span className="pls-card-line">
+        <span>{shortAt(split.splitAt)}</span>
+        <span>
+          {t.queue.parentQty} <b>{formatBaseQty(split.parentLot.qty, null)}</b> {t.preview.child}{' '}
+          <b>{formatBaseQty(split.childLot.qty, null)}</b>
+        </span>
+      </span>
+    </button>
+  );
+};

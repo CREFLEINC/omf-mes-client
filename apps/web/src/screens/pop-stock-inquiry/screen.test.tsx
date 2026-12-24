@@ -88,6 +88,7 @@ const ITEM_ROWS = [
     onHandQty: 500,
     availableQty: 500,
     blockedQty: 0,
+    inTransitQty: 120,
   }),
 ];
 
@@ -374,8 +375,12 @@ describe('P-06-02 재고 조회', () => {
     expect(first?.get('includeZero')).toBe('false');
     const rowB = screen.getByText('합성 품목 B').closest('tr');
     expect(rowB).not.toBeNull();
-    expect(within(rowB as HTMLElement).getByText(t.none)).toBeInTheDocument();
-    expect(within(rowB as HTMLElement).getByText('EA')).toBeInTheDocument();
+    const cellsOfB = within(rowB as HTMLElement)
+      .getAllByRole('cell')
+      .map((cell) => cell.textContent);
+    expect(cellsOfB.slice(1)).toEqual(['500 EA', '500 EA', '', '120']);
+    const rowA = screen.getByText('합성 품목 A').closest('tr');
+    expect(within(rowA as HTMLElement).getAllByRole('cell')[4]).toBeEmptyDOMElement();
   });
 
   it('품목을 누르면 오른쪽에 그 품목의 LOT 과 위치, 품질 상태가 나온다', async () => {
@@ -403,7 +408,7 @@ describe('P-06-02 재고 조회', () => {
     await scan(user, 'SYN-ITEM-A|1000|261201|SYN-P|0002');
 
     const lotCell = await findLotCell('SYN-ITEM-A|1000|261201|SYN-P|0002');
-    expect(lotCell.closest('tr')).toHaveClass('is-selected');
+    expect(lotCell.closest('tr')).toHaveClass('is-on');
     expect(screen.queryByText('합성 품목 B')).not.toBeInTheDocument();
     const chip = screen.getByRole('button', {
       name: `${t.filter.lot('SYN-ITEM-A|1000|261201|SYN-P|0002')} ${t.filter.clear}`,
@@ -486,7 +491,7 @@ describe('P-06-02 재고 조회', () => {
     expect(
       screen.getByRole('checkbox', { name: t.detail.select('SYN-ITEM-A|1000|261201|SYN-P|0001') }),
     ).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByRole('button', { name: history.bar.reprint })).toBeEnabled();
+    expect(screen.getByRole('button', { name: t.bar.reprint(1) })).toBeEnabled();
   });
 
   it('고른 LOT 의 라벨을 사유와 함께 한 장씩 다시 찍는다', async () => {
@@ -497,7 +502,7 @@ describe('P-06-02 재고 조회', () => {
 
     await user.click(await screen.findByRole('button', { name: 'SYN-ITEM-A' }));
     await user.click(await screen.findByRole('checkbox', { name: t.detail.selectAll }));
-    await user.click(screen.getByRole('button', { name: history.bar.reprint }));
+    await user.click(screen.getByRole('button', { name: t.bar.reprint(2) }));
 
     const dialog = await screen.findByRole('dialog');
 

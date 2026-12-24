@@ -63,6 +63,7 @@ export const workOrderClose = {
       goodQty: '양품',
       achievementRate: '달성률',
       judgment: '판정',
+      autoSettle: '자동 정산',
     },
     actions: { select: (workOrderNo: string): string => `${workOrderNo} 선택` },
     finalizeChips: { finalized: '정산 완료', notFinalized: '정산 전' },
@@ -179,6 +180,7 @@ export const workOrderClose = {
     status: '마감 상태',
     judgment: '판정',
     settlement: '자재 정산',
+    autoSettle: '자동 정산',
     notFinalized: '자재 정산 전',
     consumptionMismatch: '정산 대기 (소모 불일치)',
     all: '전체',
@@ -186,6 +188,7 @@ export const workOrderClose = {
     reset: '초기화',
     chipJudgment: (value: string): string => `판정: ${value}`,
     chipSettlement: (value: string): string => `자재 정산: ${value}`,
+    chipAutoSettle: (value: string): string => `자동 정산: ${value}`,
     statusRequired: '마감 상태를 선택해 주세요.',
     dateRange: '계획 시작일은 종료일보다 늦을 수 없습니다.',
     statusLookupLoading: '마감 상태 목록을 불러오는 중입니다.',
@@ -291,6 +294,7 @@ export const workOrderClose = {
       empty:
         '선택할 수 있는 변동 사유가 없어 마감할 수 없습니다. 시스템 관리자에게 사유 등록을 요청해 주세요.',
       prefilled: 'LOT 마감 때 선택한 사유입니다. 변경할 수 있습니다.',
+      suggested: '수량과 날짜로 고른 사유입니다. 변경할 수 있습니다.',
     },
     remarks: {
       label: '소멸 사유(비고)',
@@ -376,6 +380,41 @@ export const workOrderClose = {
       pop: 'POP',
       web: '관리웹',
     },
+  },
+  autoSettle: {
+    reasons: {
+      ISSUE_CANCEL_PENDING: '출고 취소 대기',
+      CONSUMPTION_SURPLUS: '자재 잔량',
+      CONSUMPTION_SHORTAGE: '자재 부족',
+      UOM_UNCONVERTIBLE: '단위 환산 불가',
+      INPUT_UNCONFIRMED: '투입 미확인',
+      RETURN_NOT_RECEIVED: '반납 미수령',
+      WIP_INPUT_SHORTAGE: '반제품 투입 부족',
+      OPEN_SESSION: '작업 미종료',
+    },
+    filterStates: {
+      BLOCKED: '정산 불가 전체',
+      ERROR: '정산 오류',
+      SCHEDULED: '정산 예정',
+      NEXT_RUN: '다음 자정 정산',
+      OFF: '자동 정산 사용 안 함',
+    },
+    filterReason: (reason: string): string => `정산 불가: ${reason}`,
+    itemCount: (label: string, count: number): string => `${label} ${String(count)}품목`,
+    andMore: (text: string, count: number): string => `${text} 외 ${String(count)}건`,
+    lotCount: (label: string, count: number): string => `${label} LOT ${String(count)}건`,
+    dueOn: (date: string): string => `${date} 예정`,
+    nextRun: '다음 자정 예정',
+    error: '정산 오류',
+    off: '사용 안 함',
+    lastBlocked: (at: string, reasons: string): string =>
+      `최근 자동 정산(${at})에서 제외되었습니다. 사유: ${reasons}`,
+    lastLocked: (at: string): string =>
+      `최근 자동 정산(${at})에서 제외되었습니다. 사유: 다른 작업에서 처리 중`,
+    lastError: (at: string, message: string): string =>
+      message === ''
+        ? `최근 자동 정산(${at})에서 오류가 발생했습니다.`
+        : `최근 자동 정산(${at})에서 오류가 발생했습니다. ${message}`,
   },
   finalClose: {
     pane: '자재 정산',
@@ -472,6 +511,8 @@ export const workOrderClose = {
       `창고에서 반납을 받지 않으면 ${date} 자동 정산에서 제외됩니다.`,
     autoBlockedIssueCancel: (date: string): string =>
       `출고 취소가 끝나지 않으면 ${date} 자동 정산에서 제외됩니다.`,
+    autoBlockedSession: (date: string): string =>
+      `단말 작업을 종료하지 않으면 ${date} 자동 정산에서 제외됩니다.`,
     autoBlockedWip: (date: string): string =>
       `수량을 맞추지 않거나 반제품 투입이 부족하면 ${date} 자동 정산에서 제외됩니다.`,
     blockers: {
@@ -604,6 +645,7 @@ export const workOrderClose = {
         noBalance: '이 LOT 의 재고가 없습니다. 등록할 때 재고 확인 창이 한 번 더 표시됩니다.',
         qty: (uom: string): string => `채움 수량 (${uom})`,
         qtyHint: (qty: string): string => `부족 수량 ${qty}까지`,
+        over: (qty: string): string => `모자란 양(${qty})보다 많이 채울 수 없습니다`,
       },
       lotReturn: {
         title: '생산 LOT 되돌림 등록',

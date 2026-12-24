@@ -1,8 +1,8 @@
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 
-import { PuCount, PuEmpty, PuPager, useClientPage, useFitCount } from '../../patterns/pop-uniform';
-import { ListOrderFoot, sortByTime, type ListOrder } from '../../patterns/pop-list-order';
+import { PuCount, PuEmpty, PuScrollList } from '../../patterns/pop-uniform';
+import { ListOrderButton, sortByTime, type ListOrder } from '../../patterns/pop-list-order';
 import { toClockLabel } from './formatting';
 import { eventTypeName } from './hold-reasons';
 import type { HoldReason } from './reason-options';
@@ -17,16 +17,9 @@ export interface EventHistoryPanelProps {
 }
 
 export const EventHistoryPanel = ({ events, reasons, isPending }: EventHistoryPanelProps) => {
-  const listRef = useRef<HTMLOListElement>(null);
-  const per = useFitCount(listRef, { fallback: 4 });
   const [order, setOrder] = useState<ListOrder>('oldest');
   const sorted = sortByTime(events, order, (event) => event.occurredAt);
-  const page = useClientPage(sorted, per);
-  const { showIndex } = page;
-
-  useEffect(() => {
-    showIndex(order === 'oldest' ? Math.max(0, events.length - 1) : 0);
-  }, [events.length, order, showIndex]);
+  const latestId = sortByTime(events, 'newest', (event) => event.occurredAt)[0]?.workSessionEventId;
 
   const reasonLabel = (event: WorkSessionEventView): string => {
     if (event.reasonName !== null) return event.reasonName;
@@ -40,6 +33,7 @@ export const EventHistoryPanel = ({ events, reasons, isPending }: EventHistoryPa
       <h3 className="wh-sub">
         {t.history.sectionLabel}
         {!isPending && <PuCount>{events.length}</PuCount>}
+        {events.length > 1 && <ListOrderButton value={order} onChange={setOrder} />}
       </h3>
 
       {isPending ? (
@@ -47,26 +41,20 @@ export const EventHistoryPanel = ({ events, reasons, isPending }: EventHistoryPa
       ) : events.length === 0 ? (
         <PuEmpty icon="clock" title={t.history.empty} />
       ) : (
-        <ol ref={listRef} className="wh-evs pu-fit">
-          {page.items.map((event) => (
-            <li key={event.workSessionEventId}>
-              <span className="pu-mono">{toClockLabel(event.occurredAt) ?? event.occurredAt}</span>
-              <b>{eventTypeName(event.eventTypeCode)}</b>
-              <span className="r">{reasonLabel(event)}</span>
-            </li>
-          ))}
-        </ol>
+        <PuScrollList label={t.history.sectionLabel} revealKey={latestId ?? null}>
+          <ol className="wh-evs">
+            {sorted.map((event) => (
+              <li key={event.workSessionEventId} data-scroll-row={event.workSessionEventId}>
+                <span className="pu-mono">
+                  {toClockLabel(event.occurredAt) ?? event.occurredAt}
+                </span>
+                <b>{eventTypeName(event.eventTypeCode)}</b>
+                <span className="r">{reasonLabel(event)}</span>
+              </li>
+            ))}
+          </ol>
+        </PuScrollList>
       )}
-
-      <ListOrderFoot order={order} onOrder={setOrder} showOrder={!isPending && events.length > 0}>
-        <PuPager
-          label={t.history.sectionLabel}
-          total={isPending ? 0 : events.length}
-          page={page.page}
-          pages={page.pages}
-          onPage={page.setPage}
-        />
-      </ListOrderFoot>
     </div>
   );
 };

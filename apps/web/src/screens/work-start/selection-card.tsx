@@ -4,16 +4,17 @@ import {
   dateTimeText,
   hasNoAssignment,
   isOtherEquipment,
+  itemNameText,
   itemText,
   plannedEquipmentText,
-  qtyText,
+  qtyNumber,
 } from './row-view';
 import type { Shift } from './shift';
 import type { WorkOrder } from './types';
-import { WorkOrderProgress } from './work-order-info';
 import { WorkOrderChips } from './work-order-list';
 import { isEmergency } from './work-order-type';
 
+import { useItemText } from '../../patterns/item-text';
 import { PuChip, PuEmpty, PuKv, PuNote } from '../../patterns/pop-uniform';
 import {
   PopWorkStateValue,
@@ -49,10 +50,10 @@ export const SelectionCard = ({
   shift,
   workState = null,
 }: SelectionCardProps) => {
+  const spec = useItemText({ itemId: workOrder?.itemId })?.spec ?? null;
   if (workOrder === null) {
     return (
       <div className="ws-group" role="group" aria-label={t.title}>
-        <h3 className="ws-group-title">{t.title}</h3>
         <PuEmpty icon="list" title={t.emptyTitle} hint={t.emptyHint} />
       </div>
     );
@@ -61,12 +62,23 @@ export const SelectionCard = ({
   const planned = plannedEquipmentText(workOrder);
   const uom = uomCodeOf(workOrder.uomId);
   const start = dateTimeText(workOrder.plannedStartAt);
-  const hasProgress = workOrder.progress?.goodQty !== undefined;
+  const orderQty = workOrder.orderQty;
+  const good = workOrder.progress?.goodQty;
+  const quantities = [
+    { label: list.orderLabel, qty: orderQty, tone: undefined },
+    ...(good === undefined
+      ? []
+      : [
+          { label: list.goodLabel, qty: good, tone: undefined },
+          { label: t.remaining, qty: Math.max(0, orderQty - good), tone: 'info' },
+        ]),
+  ];
   const shownEquipment = isEquipmentUnassigned ? null : equipmentText;
   const emergency = isEmergency(workOrder);
   const released = emergency ? dateTimeText(workOrder.releasedAt ?? undefined) : null;
   const items = [
-    { label: t.item, value: itemText(workOrder) },
+    { label: t.workOrder, value: workOrder.workOrderNo },
+    ...(start === null ? [] : [{ label: t.plannedStart, value: start }]),
     {
       label: t.process,
       value: (localName(workOrder.processName, workOrder.processNameVi) ?? '').trim(),
@@ -91,11 +103,7 @@ export const SelectionCard = ({
             ),
           },
         ]),
-    ...(start === null ? [] : [{ label: t.plannedStart, value: start }]),
     ...(released === null ? [] : [{ label: t.releasedAt, value: released }]),
-    hasProgress
-      ? { label: list.goodLabel, value: <WorkOrderProgress workOrder={workOrder} uom={uom} /> }
-      : { label: list.orderLabel, value: qtyText(workOrder.orderQty, uom) },
   ];
 
   return (
@@ -104,16 +112,33 @@ export const SelectionCard = ({
       role="group"
       aria-label={t.title}
     >
-      <h3 className="ws-group-title">{t.title}</h3>
       <div className="ws-sel-top">
-        <span className="no">{workOrder.workOrderNo}</span>
+        <h3 className="ws-sel-item">{itemNameText(workOrder)}</h3>
         <WorkOrderChips
           workOrder={workOrder}
           isEquipmentUnassigned={workOrder.plannedEquipmentId == null}
           shift={shift}
         />
       </div>
-      <PuKv items={items} />
+      <p className="ws-sel-code">
+        {[itemText(workOrder), spec]
+          .filter((text) => text !== null)
+          .map((text) => (
+            <span key={text}>{text}</span>
+          ))}
+      </p>
+      <dl className="ws-sel-qty">
+        {quantities.map(({ label, qty, tone }) => (
+          <div key={label} data-tone={tone}>
+            <dt>{label}</dt>
+            <dd>
+              {qtyNumber(qty)}
+              {uom !== null && <small>{uom}</small>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <PuKv items={items} cols2 />
 
       {isOtherEquipment(workOrder, equipmentId) && planned !== null && (
         <PuNote>{t.otherEquipment(planned)}</PuNote>

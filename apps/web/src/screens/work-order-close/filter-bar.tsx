@@ -10,6 +10,7 @@ import {
   useFilterMore,
 } from '../../patterns/filter-more';
 import { Select } from '../../patterns/select';
+import { autoSettleFilterOptions, canFilterByAutoSettle } from './auto-settle-model';
 import {
   CONSUMPTION_MISMATCH_STATUS_FILTER,
   NOT_FINALIZED_STATUS_FILTER,
@@ -31,6 +32,7 @@ export interface WorkOrderCloseFilterValues {
   plannedStartTo: string;
   statusCode: string;
   judgmentCode: string;
+  autoSettle: string;
 }
 export interface WorkOrderCloseFilterBarProps {
   appliedFilters: WorkOrderCloseFilterValues;
@@ -68,8 +70,11 @@ export const WorkOrderCloseFilterBar = ({
     plannedStartTo,
     statusCode,
     judgmentCode,
+    autoSettle,
   } = appliedFilters;
   const judgmentId = useId();
+  const autoSettleId = useId();
+  const autoSettleOptions = autoSettleFilterOptions();
   const more = useFilterMore();
 
   useEffect(() => {
@@ -80,10 +85,20 @@ export const WorkOrderCloseFilterBar = ({
       plannedStartTo,
       statusCode,
       judgmentCode,
+      autoSettle,
     });
-  }, [appliedProductionOrderId, itemQ, plannedStartFrom, plannedStartTo, statusCode, judgmentCode]);
+  }, [
+    appliedProductionOrderId,
+    itemQ,
+    plannedStartFrom,
+    plannedStartTo,
+    statusCode,
+    judgmentCode,
+    autoSettle,
+  ]);
   const judgmentEnabled = canFilterByJudgment(draft.statusCode);
   const { codes: checkedCodes, settlement } = splitStatusFilter(draft.statusCode);
+  const autoSettleEnabled = canFilterByAutoSettle(draft.statusCode);
   const settlementEnabled = canPickSettlement(checkedCodes);
   const updateStatus = (
     next: (current: { codes: string[]; settlement: WorkOrderCloseSettlementView }) => {
@@ -101,6 +116,7 @@ export const WorkOrderCloseFilterBar = ({
         ...current,
         statusCode,
         judgmentCode: canFilterByJudgment(statusCode) ? current.judgmentCode : '',
+        autoSettle: canFilterByAutoSettle(statusCode) ? current.autoSettle : '',
       };
     });
   const settlementLabel = (value: string): string =>
@@ -145,6 +161,16 @@ export const WorkOrderCloseFilterBar = ({
             key: 'judgmentCode' as const,
             label: t.chipJudgment(
               isJudgmentKey(judgmentCode) ? judgmentLabels[judgmentCode] : judgmentCode,
+            ),
+          },
+        ]),
+    ...(autoSettle === ''
+      ? []
+      : [
+          {
+            key: 'autoSettle' as const,
+            label: t.chipAutoSettle(
+              autoSettleOptions.find((option) => option.value === autoSettle)?.label ?? autoSettle,
             ),
           },
         ]),
@@ -295,6 +321,18 @@ export const WorkOrderCloseFilterBar = ({
               }
             />
           </div>
+          <div className="field-cell">
+            <label className="field-label" htmlFor={autoSettleId}>
+              {t.autoSettle}
+            </label>
+            <Select
+              disabled={!autoSettleEnabled}
+              id={autoSettleId}
+              options={[{ value: '', label: t.all }, ...autoSettleOptions]}
+              value={autoSettleEnabled ? draft.autoSettle : ''}
+              onChange={(value) => setDraft((current) => ({ ...current, autoSettle: value }))}
+            />
+          </div>
         </div>
       </div>
 
@@ -308,7 +346,7 @@ export const WorkOrderCloseFilterBar = ({
                   ...appliedFilters,
                   statusCode: joinStatusFilter(splitStatusFilter(statusCode).codes, ''),
                 }
-              : { ...appliedFilters, judgmentCode: '' },
+              : { ...appliedFilters, [key]: '' },
           )
         }
       />

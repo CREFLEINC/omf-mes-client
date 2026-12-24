@@ -58,10 +58,13 @@ export interface ResultFormPaneProps {
   isReinspecting: boolean;
   onStartReinspection: () => void;
   onCancelReinspection: () => void;
+  reinspectBlockedReason?: string | null;
 
   serialSection?: ReactNode;
   serialBlockedReason?: string | null;
   isInputLocked?: boolean;
+  isQuantityLocked?: boolean;
+  judgmentExtra?: ReactNode;
   editsDraft?: boolean;
   itemSection?: ReactNode;
   onSaveDraft?: () => void;
@@ -105,9 +108,12 @@ export const ResultFormPane = ({
   isReinspecting,
   onStartReinspection,
   onCancelReinspection,
+  reinspectBlockedReason = null,
   serialSection,
   serialBlockedReason = null,
   isInputLocked = false,
+  isQuantityLocked = false,
+  judgmentExtra,
   editsDraft = false,
   itemSection,
   onSaveDraft,
@@ -230,9 +236,9 @@ export const ResultFormPane = ({
     <div className="iqc-inspection-qty-body">
       <InspectionQtyLine
         uomCode={uomCode}
-        disabled={isLocked || isSaving || isInputLocked}
+        disabled={isLocked || isSaving || isInputLocked || isQuantityLocked}
         status={qtyStatus}
-        describedBy={isLocked ? lockNoteId : undefined}
+        describedBy={isLocked && !isConfirmed ? lockNoteId : undefined}
         fields={(
           [
             ['accepted', t.fields.accepted],
@@ -254,9 +260,9 @@ export const ResultFormPane = ({
           <p className="field-note">{t.round(round.inspectionRound)}</p>
         ) : null}
         {isReinspecting && <p className="field-note">{t.reinspectNote}</p>}
-        {isLocked && (
+        {isLocked && !isConfirmed && (
           <p className="field-note" id={lockNoteId}>
-            {isConfirmed ? t.confirmed : t.draftElsewhere}
+            {t.draftElsewhere}
           </p>
         )}
       </InspectionQtyLine>
@@ -265,7 +271,8 @@ export const ResultFormPane = ({
 
   const judgmentFields = (
     <>
-      {acceptanceNumber !== null && !isLocked && (
+      {!isLocked && judgmentExtra}
+      {(acceptanceNumber !== null || needsChangeReason) && !isLocked && (
         <JudgmentChange
           needsReason={needsChangeReason}
           reason={changeReason}
@@ -344,7 +351,7 @@ export const ResultFormPane = ({
             {saveBlockedReason !== null && isStateBlock && (
               <p id={blockedNoteId} className="oqc-inspection-action-note" data-tone="info">
                 <Icon name="info" size={18} aria-hidden />
-                {saveBlockedReason}
+                {isConfirmed ? (reinspectBlockedReason ?? saveBlockedReason) : saveBlockedReason}
               </p>
             )}
             {saveBlockedReason !== null && !isStateBlock && (
@@ -362,7 +369,14 @@ export const ResultFormPane = ({
 
           <div className="oqc-inspection-action-buttons">
             {isLocked ? (
-              <Button type="button" variant="outlined" size="md" onClick={onStartReinspection}>
+              <Button
+                type="button"
+                variant="outlined"
+                size="md"
+                disabled={reinspectBlockedReason !== null}
+                aria-describedby={reinspectBlockedReason === null ? undefined : blockedNoteId}
+                onClick={onStartReinspection}
+              >
                 {t.reinspect}
               </Button>
             ) : (

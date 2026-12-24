@@ -13,15 +13,19 @@ export const PuSearchBox = ({
   onChange,
   label,
   heading,
+  placeholder,
   disabled = false,
   className,
+  bare = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   label: string;
   heading?: string;
+  placeholder?: string;
   disabled?: boolean;
   className?: string;
+  bare?: boolean;
 }) => {
   const inputId = useId();
   const [isOpen, setOpen] = useState(false);
@@ -30,7 +34,7 @@ export const PuSearchBox = ({
   };
 
   return (
-    <div className="pu-field">
+    <div className={puCx('pu-field', bare && 'is-bare')}>
       <label className="pu-label" htmlFor={inputId}>
         {heading ?? label}
       </label>
@@ -42,6 +46,7 @@ export const PuSearchBox = ({
           readOnly
           value={value}
           aria-label={label}
+          placeholder={placeholder ?? (bare ? label : undefined)}
           aria-haspopup="dialog"
           disabled={disabled}
           autoComplete="off"

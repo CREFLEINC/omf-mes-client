@@ -62,7 +62,7 @@ export const MessageDetailPane = ({ view, isLoading, loadError, now }: MessageDe
 
   const status = toStatusView(view, now);
   const errorMessage = view.lastErrorMessage ?? '';
-  const contentKind = sendContentKindOf(view.interfaceCode);
+  const contentKind = sendContentKindOf(view.interfaceCode, view.targetTypeCode);
 
   const cells: DetailHeadCell[] = [
     { key: 'documentNo', label: t.table.messageKey, value: documentNoOf(view) },

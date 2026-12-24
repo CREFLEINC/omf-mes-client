@@ -146,10 +146,12 @@ export const AdjustmentDialog = ({
   const needsQty = target.kind !== 'INPUT_CONFIRM';
 
   const overText =
-    target.kind !== 'FILL' && parsedQty !== null && available !== null && parsedQty > available
-      ? isLotReturn
-        ? a.lotReturn.over(formatQtyNumber(available))
-        : a.over(formatQtyNumber(available))
+    parsedQty !== null && available !== null && parsedQty > available
+      ? isFill
+        ? a.fill.over(formatQtyNumber(available))
+        : isLotReturn
+          ? a.lotReturn.over(formatQtyNumber(available))
+          : a.over(formatQtyNumber(available))
       : null;
   const reasonTooLong = trimmedReason.length > REASON_MAX_LENGTH ? a.reasonTooLong : null;
   const blocked =

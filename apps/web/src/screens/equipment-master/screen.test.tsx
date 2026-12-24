@@ -1779,9 +1779,11 @@ describe('EquipmentMasterScreen — 설비 목록 탭', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
       t.views.assets,
       t.views.equipment,
+      t.itemLines.tabLabel,
       t.inspectionItem.tabLabel,
       t.tabs.group,
       t.tabs.equipment,
+      t.tabs.items,
       t.tabs.inspection,
     ]);
   });

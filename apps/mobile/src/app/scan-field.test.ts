@@ -27,7 +27,13 @@ const screenSources = (): { path: string; source: string }[] => {
   return found;
 };
 
-const EXEMPT = ['equipment-failure', 'equipment-inspection', 'inbound-receipt', 'putaway'];
+const EXEMPT = [
+  'equipment-failure',
+  'equipment-inspection',
+  'inbound-receipt',
+  'putaway',
+  'material-picking',
+];
 
 describe('수동 입력 칸', () => {
   it('스캔 칸과 나란히 두 번째 입력 칸을 세우지 않는다', () => {

@@ -87,7 +87,7 @@ describe('P-01-03 반납 입고', () => {
     await pressKeys(user, '3.2');
 
     expect(within(table()).getByText(t.pop.otherWarehouse('H 생산창고'))).toBeTruthy();
-    expect(screen.getByText(t.pop.sum(3, '60 EA · 3.2 KG'))).toBeTruthy();
+    expect(screen.getByText(t.pop.sum(3, '60 EA, 3.2 KG'))).toBeTruthy();
 
     await user.click(submitButton(3));
     await screen.findByText(t.pop.doneIn(3, 'G 생산창고, H 생산창고'));

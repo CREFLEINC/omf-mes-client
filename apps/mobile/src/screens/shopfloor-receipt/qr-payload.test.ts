@@ -57,6 +57,22 @@ describe('스캔값 가르기', () => {
     expect(parseScannedCode('L1|NEW|A5C1M50101|SEED-0001|100')).toMatchObject({ kind: 'issueNo' });
   });
 
+  it('묶음 라벨은 줄 라벨과 따로 구분한다', () => {
+    expect(parseScannedCode(' OMF-GIB|17|GI-20260916-0001|1 ')).toEqual({
+      kind: 'issueBundle',
+      goodsIssueLineId: 17,
+      goodsIssueNo: 'GI-20260916-0001',
+      lineNo: 1,
+    });
+  });
+
+  it('묶음 라벨의 라인 식별자가 숫자가 아니면 출고번호로 되돌아간다', () => {
+    expect(parseScannedCode('OMF-GIB|x|GI-20260916-0001|1')).toEqual({
+      kind: 'issueNo',
+      goodsIssueNo: 'GI-20260916-0001',
+    });
+  });
+
   it('빈 값은 빈 출고번호가 된다', () => {
     expect(parseScannedCode('   ')).toEqual({ kind: 'issueNo', goodsIssueNo: '' });
   });

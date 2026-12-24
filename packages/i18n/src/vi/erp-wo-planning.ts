@@ -148,6 +148,10 @@ export const erpWoPlanning: Translated<typeof ko.erpWoPlanning> = {
       'Kế hoạch đã thay đổi sau khi xem trước nên đã xem trước lại. Hãy kiểm tra rồi dời lại.',
     done: (count: number): string => `Đã dời ${String(count)} kế hoạch.`,
   },
+  lot: {
+    notMultiple: (lotSize: string, choices: readonly string[]): string =>
+      `Không phải bội số của cỡ LOT ${lotSize}. Bội số gần nhất là ${choices.join(' hoặc ')}.`,
+  },
   slotEditor: {
     max: (qty: string): string => `Tối đa ${qty}`,
     remaining: (qty: string): string => `Còn lại ${qty}`,

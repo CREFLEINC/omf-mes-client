@@ -1,19 +1,11 @@
 import { messages, named } from '@omf-mes/i18n';
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 
 import { useApiClient } from '../../patterns/api-context';
 
 import { soleProcessIdOf, usePopIdentity } from '../../patterns/pop-identity';
-import {
-  PuButton,
-  PuCols,
-  PuNote,
-  PuScreen,
-  PuSection,
-  puToast,
-  useFitCount,
-} from '../../patterns/pop-uniform';
+import { PuButton, PuCols, PuNote, PuScreen, PuSection, puToast } from '../../patterns/pop-uniform';
 import { serverReasonOf } from '../../patterns/server-reason';
 import { restartPop, staleEquipmentNoticeOf } from '../../patterns/pop-terminal-revoked';
 import { PrecheckGate } from '../work-precheck-gate/gate';
@@ -35,7 +27,6 @@ import { isOtherEquipment, isOtherLine, plannedEquipmentText } from './row-view'
 import { isOrderQtyFulfilled } from './quantity-fulfilled';
 import { SelectionCard } from './selection-card';
 import {
-  LIST_SIZE,
   useOpenSession,
   useSessionWorkers,
   useTerminal,
@@ -62,6 +53,12 @@ import { fetchWorkersByNo, useWorkerLookup } from '../../patterns/worker-lookup'
 import { entryStateOf } from './entry-state';
 import './uniform.css';
 import { localName } from '../../patterns/master-name';
+import {
+  MaterialShortageNotice,
+  materialShortageOf,
+  useResultOverCheck,
+  type MaterialShortageItem,
+} from '../production-result/over-check';
 
 const LIST_KIND_PARAM = 'type';
 const EMERGENCY_KIND_VALUE = 'emergency';
@@ -140,32 +137,14 @@ export const WorkStartScreen = () => {
 
   const listEquipmentId = scope === 'default' ? equipmentId : scope === 'all' ? null : scope;
   const isListAsked = scope !== 'default' || equipmentId !== null || isEquipmentMissing;
-  const listFitRef = useRef<HTMLDivElement>(null);
-  const measuredFit = useFitCount(listFitRef, { fallback: 0 });
-  const [fit, setFit] = useState({ count: 0, height: 0 });
-  useLayoutEffect(() => {
-    const height = listFitRef.current?.clientHeight ?? 0;
-    if (measuredFit <= 0 || height <= 0) return;
-    setFit((prev) =>
-      prev.count === 0 || prev.height !== height || measuredFit < prev.count
-        ? { count: measuredFit, height }
-        : prev,
-    );
-  }, [measuredFit]);
-  const fitCount = fit.count;
-  const listSize = fitCount > 0 ? fitCount : LIST_SIZE;
-  const [listFirstRow, setListFirstRow] = useState(0);
-  const listPage = Math.floor(listFirstRow / listSize) + 1;
   const [listOrder, setListOrder] = useState<ListOrder>('oldest');
   const allList = useWorkOrders(
     listEquipmentId,
     isListAsked && !isEmergencyView,
-    listPage,
     scope === 'default',
-    listSize,
     listOrder,
   );
-  const emergencyList = useEmergencyWorkOrders(isEmergencyView ? listPage : 1, listSize, listOrder);
+  const emergencyList = useEmergencyWorkOrders(listOrder);
   const list = isEmergencyView ? emergencyList : allList;
   const listAsked = isEmergencyView || isListAsked;
   const equipments = useEquipmentChoices(
@@ -345,14 +324,10 @@ export const WorkStartScreen = () => {
 
     scopeCheckRef.current = false;
     if (selectedId === null) return;
-    const index = rows.findIndex((row) => row.workOrderId === selectedId);
-    if (index < 0) {
-      submitAtRef.current = null;
-      setWriteMode(null);
-      setSelectedId(null);
-      return;
-    }
-    setListFirstRow((listPage - 1) * listSize + index);
+    if (rows.some((row) => row.workOrderId === selectedId)) return;
+    submitAtRef.current = null;
+    setWriteMode(null);
+    setSelectedId(null);
     /* eslint-disable-next-line react-hooks/exhaustive-deps -- 받은 목록이 바뀔 때만 잰다. */
   }, [rows, selectedId, isListPlaceholder]);
 
@@ -394,6 +369,11 @@ export const WorkStartScreen = () => {
   const selectedShift = selected === null ? undefined : shiftOf(selected, shifts.data);
 
   const [shiftWarnOpen, setShiftWarnOpen] = useState(false);
+  const checkResult = useResultOverCheck();
+  const selectedIdRef = useRef<number | null>(null);
+  selectedIdRef.current = selectedId;
+  const [isCheckingMaterial, setIsCheckingMaterial] = useState(false);
+  const [startShortage, setStartShortage] = useState<MaterialShortageItem[] | null>(null);
   const [scopeWarnOpen, setScopeWarnOpen] = useState(false);
   const isOutsideScope =
     selected !== null &&
@@ -540,6 +520,26 @@ export const WorkStartScreen = () => {
     setAttempt({ at, workOrder: selected });
   };
 
+  // 공정 「자재 확보 확인」을 켠 W/O 는 제품 1개분 자재가 있어야 시작한다(사용자 결정 2026-12-24). 확인을 못 하면 막지 않는다.
+  const afterMaterialCheck = (next: () => void) => {
+    if (selected === null || selected.materialReadyRequired !== true) {
+      next();
+
+      return;
+    }
+
+    const requestedId = selected.workOrderId;
+    setIsCheckingMaterial(true);
+    void checkResult({ workOrderId: requestedId, goodQty: 1 }).then((check) => {
+      setIsCheckingMaterial(false);
+      // 기다리는 동안 선택이 바뀌거나 풀렸으면 그 응답으로 시작하지 않는다 — 다른 W/O 가 시작될 수 있다.
+      if (selectedIdRef.current !== requestedId) return;
+      const items = materialShortageOf(check);
+      if (items !== null) setStartShortage(items);
+      else next();
+    });
+  };
+
   const submitAfterShiftCheck = () => {
     if (selected !== null && isOutsideShift(selected, selectedShift)) {
       setShiftWarnOpen(true);
@@ -641,7 +641,11 @@ export const WorkStartScreen = () => {
             mode={isContinue || isContinueOnly ? 'continue' : actionMode()}
             isBlocked={block !== null && !isContinue}
             describedBy={describeId}
-            isSaving={isResume ? resumeWork.isSaving : startWork.isSaving || attempt !== null}
+            isSaving={
+              isResume
+                ? resumeWork.isSaving
+                : startWork.isSaving || attempt !== null || isCheckingMaterial
+            }
             onSubmit={() => {
               if (isContinue) {
                 goToWorkStep(selected.workOrderId);
@@ -650,14 +654,16 @@ export const WorkStartScreen = () => {
               }
 
               const mode = actionMode();
-              if ((mode === 'start' || mode === 'restart') && isOutsideScope) {
-                setScopeWarnOpen(true);
-
-                return;
-              }
-
               if (mode === 'start' || mode === 'restart') {
-                submitAfterShiftCheck();
+                afterMaterialCheck(() => {
+                  if (isOutsideScope) {
+                    setScopeWarnOpen(true);
+
+                    return;
+                  }
+
+                  submitAfterShiftCheck();
+                });
 
                 return;
               }
@@ -698,7 +704,7 @@ export const WorkStartScreen = () => {
           />
         }
       >
-        <PuCols variant="list">
+        <PuCols variant="list" className="ws-cols">
           <WorkOrderList
             uomCodeOf={uomCodeOf}
             workOrders={rows}
@@ -710,14 +716,9 @@ export const WorkStartScreen = () => {
               messages.popChrome.staleEquipment.fallback,
             )}
             onRestart={restartPop}
-            total={list.data?.page.total}
-            pageMeta={list.data?.page}
-            fitRef={listFitRef}
-            onPageChange={(page) => {
-              setSelectedId(null);
-              submitAtRef.current = null;
-              forgetWrite();
-              setListFirstRow((page - 1) * listSize);
+            total={list.data?.total}
+            onNearEnd={() => {
+              if (list.hasNextPage && !list.isFetching) void list.fetchNextPage();
             }}
             scope={scope}
             equipmentName={equipmentName?.trim() || equipmentCode?.trim() || null}
@@ -737,7 +738,6 @@ export const WorkStartScreen = () => {
             onScopeChange={(next) => {
               if (next === scope) return;
               scopeCheckRef.current = true;
-              setListFirstRow(0);
               setScope(next);
             }}
             onRetry={() => {
@@ -747,15 +747,13 @@ export const WorkStartScreen = () => {
             order={listOrder}
             onOrderChange={(next) => {
               scopeCheckRef.current = true;
-              setListFirstRow(0);
               setListOrder(next);
             }}
             kind={kind}
             shifts={shifts.data}
-            emergencyCount={emergencyList.isError ? undefined : emergencyList.data?.page.total}
+            emergencyCount={emergencyList.isError ? undefined : emergencyList.data?.total}
             onKindChange={(next) => {
               scopeCheckRef.current = true;
-              setListFirstRow(0);
               setSearchParams(
                 (current) => {
                   const params = new URLSearchParams(current);
@@ -768,7 +766,7 @@ export const WorkStartScreen = () => {
             }}
           />
 
-          <PuSection title={t.side.title} className="ws-side" bodyClassName="ws-side-body">
+          <PuSection label={t.side.title} className="ws-side" bodyClassName="ws-side-body">
             {chainError !== null && <PuNote tone="bad">{chainError}</PuNote>}
 
             {writeError !== null && (
@@ -800,6 +798,24 @@ export const WorkStartScreen = () => {
               </PuNote>
             )}
 
+            <SelectionCard
+              workOrder={selected}
+              equipmentId={equipmentId}
+              equipmentText={selectionEquipmentText}
+              isEquipmentUnassigned={
+                isEquipmentMissing && selected !== null && selected.plannedEquipmentId == null
+              }
+              uomCodeOf={uomCodeOf}
+              closeNotice={closeNotice}
+              closeNoticeId={isCloseNoticeDescription ? describeId : undefined}
+              shift={selectedShift}
+              workState={
+                selected === null || openSession.data === undefined
+                  ? null
+                  : popWorkStateOf(openSession.data, selected.statusCode)
+              }
+            />
+
             {confirmedNo === null ? (
               <WorkerPanel
                 isOpen={isWorkerDialogOpen}
@@ -823,26 +839,6 @@ export const WorkStartScreen = () => {
                 onRemove={removeCrew}
               />
             )}
-
-            <hr className="pu-sep" />
-
-            <SelectionCard
-              workOrder={selected}
-              equipmentId={equipmentId}
-              equipmentText={selectionEquipmentText}
-              isEquipmentUnassigned={
-                isEquipmentMissing && selected !== null && selected.plannedEquipmentId == null
-              }
-              uomCodeOf={uomCodeOf}
-              closeNotice={closeNotice}
-              closeNoticeId={isCloseNoticeDescription ? describeId : undefined}
-              shift={selectedShift}
-              workState={
-                selected === null || openSession.data === undefined
-                  ? null
-                  : popWorkStateOf(openSession.data, selected.statusCode)
-              }
-            />
 
             {!showBlockNote && !isCloseNoticeDescription && (
               <span id={describeId} className="ws-visually-hidden">
@@ -899,6 +895,16 @@ export const WorkStartScreen = () => {
           onConfirm={() => {
             setScopeWarnOpen(false);
             submitAfterShiftCheck();
+          }}
+        />
+      )}
+
+      {startShortage !== null && (
+        <MaterialShortageNotice
+          items={startShortage}
+          forStart
+          onClose={() => {
+            setStartShortage(null);
           }}
         />
       )}

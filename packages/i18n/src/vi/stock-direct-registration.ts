@@ -185,7 +185,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
   batch: {
     addTarget: 'Tồn kho',
     wipSingle: 'Bán thành phẩm vào công đoạn',
-    title: 'Đăng ký lô mới',
+    title: 'Đăng ký tồn kho hàng loạt',
     backToHistory: 'Lịch sử xử lý',
     reason: 'Lý do',
     remarks: 'Ghi chú',
@@ -217,9 +217,9 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       warehouseCode: 'Mã kho',
       locationCode: 'Mã vị trí',
       quantity: 'Số lượng',
-      manufacturedOn: 'Ngày sản xuất',
       packageUomCode: 'Đơn vị đóng gói',
       packageCount: 'Số kiện',
+      manufacturedOn: 'Ngày sản xuất',
       remarks: 'Ghi chú',
     },
     lotTypeValues: {
@@ -231,12 +231,13 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     cellLabel: (row: number, column: string): string => `Dòng ${String(row)} ${column}`,
     removeRow: (row: number): string => `Xóa dòng ${String(row)}`,
     summary: {
-      rows: (count: number): string => `${count.toLocaleString('vi-VN')} dòng`,
-      ok: (count: number): string => `Đạt ${count.toLocaleString('vi-VN')}`,
-      errors: (count: number): string => `Lỗi ${count.toLocaleString('vi-VN')}`,
-      pending: (count: number): string => `Chưa kiểm tra ${count.toLocaleString('vi-VN')}`,
+      rows: 'Tổng số dòng',
+      ok: 'Đạt',
+      errors: 'Lỗi',
+      pending: 'Chưa kiểm tra',
+      missingDefaults: 'Mặt hàng thiếu thông tin chuẩn',
+      lots: 'LOT sẽ tạo',
       max: (count: number): string => `Tối đa ${count.toLocaleString('vi-VN')} dòng`,
-      lots: (count: number): string => `LOT sẽ tạo ${count.toLocaleString('vi-VN')}`,
     },
     hint: 'Nhập ký tự vào mã mặt hàng, loại LOT, kho, vị trí để xem gợi ý. Có thể dán các dòng sao chép từ Excel; kéo chọn nhiều ô để dán một lần hoặc nhấn Ctrl+Enter để điền cùng một giá trị. Các dòng đã nhập được lưu tạm trong trình duyệt này',
     suggest: {
@@ -252,7 +253,36 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     },
     errorsTitle: (count: number): string =>
       `${count.toLocaleString('vi-VN')} lỗi. Sửa xong mới có thể trình duyệt`,
+    heightSplitter: 'Điều chỉnh chiều cao bảng đăng ký',
     errorColumns: { row: 'Dòng', field: 'Ô', message: 'Nội dung' },
+    defaults: {
+      title: (count: number): string =>
+        `Mặt hàng thiếu thông tin chuẩn ${count.toLocaleString('vi-VN')}`,
+      apply: 'Lưu thông tin chuẩn',
+      columns: {
+        itemCode: 'Mã mặt hàng',
+        itemName: 'Tên mặt hàng',
+        uom: 'Đơn vị',
+        lotSize: 'Cỡ LOT chuẩn',
+        packageUom: 'Đơn vị đóng gói',
+        packageCount: 'Số kiện mỗi LOT',
+        message: 'Nội dung',
+      },
+      openUomList: (itemCode: string): string => `Mở danh sách đơn vị đóng gói ${itemCode}`,
+      uomEmpty: 'Không có đơn vị phù hợp',
+      cellLabel: (itemCode: string, column: string): string => `${itemCode} ${column}`,
+      issues: {
+        LOT_SIZE: 'Hãy nhập số lớn hơn 0',
+        UOM: 'Đơn vị chưa được đăng ký',
+        PAIR: 'Hãy nhập cả đơn vị đóng gói và số kiện mỗi LOT',
+        COUNT: 'Số kiện mỗi LOT phải là số nguyên từ 1 trở lên',
+        INDIVISIBLE: 'Cỡ LOT chuẩn chia cho số kiện phải ra số có tối đa một chữ số thập phân',
+      },
+      saveFailed: 'Không lưu được',
+      forbidden: 'Không có quyền thông tin mặt hàng nên không lưu được',
+      saved: (count: number): string =>
+        `Đã lưu thông tin chuẩn của ${count.toLocaleString('vi-VN')} mặt hàng và kiểm tra lại`,
+    },
     issues: {
       REQUIRED: 'Hãy nhập giá trị',
       NUMBER: 'Hãy nhập số lớn hơn 0',

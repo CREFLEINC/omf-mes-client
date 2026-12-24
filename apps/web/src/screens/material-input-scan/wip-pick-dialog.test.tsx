@@ -16,9 +16,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { pickDate } from '../../test/date-picker';
-import { expandItemGroups } from '../../test/item-groups';
 import { lot, WORK_ORDER_ID } from './fixtures';
 import { MaterialInputScanScreen } from './screen';
+import { SUBMIT, enteredPart, enteredRow } from './test-helpers';
 
 const t = messages.materialInputScan;
 const ROUTE = `/pop/material-input?workOrderId=${String(WORK_ORDER_ID)}`;
@@ -310,7 +310,7 @@ describe('P-02-03 「자재 투입 스캔」 끔 공정 — 반제품 대조 대
 
     await scan(user, WIP_S1);
     expect(await screen.findByLabelText(t.scanned.qtyLabel(WIP_S1))).toHaveProperty('value', '60');
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
 
     await waitFor(() => {
       expect(posts).toHaveLength(1);
@@ -319,7 +319,7 @@ describe('P-02-03 「자재 투입 스캔」 끔 공정 — 반제품 대조 대
     expect(posts[0]).not.toHaveProperty('inputPathCode');
   });
 
-  it('P20 반제품을 다 넣으면 켬 공정 자재처럼 「투입 완료」, 수령 자재를 세는 요약은 두지 않는다', async () => {
+  it('P20 반제품을 다 넣으면 켬 공정 자재처럼 「등록 완료」, 자재가 없다고 말하지 않는다', async () => {
     const user = userEvent.setup();
     const { posts } = renderScreen(WIP_ONLY);
     await screen.findByText(t.inputScanOff.wipOnlyTitle);
@@ -330,14 +330,10 @@ describe('P-02-03 「자재 투입 스캔」 끔 공정 — 반제품 대조 대
     await waitFor(() => {
       expect(posts).toHaveLength(1);
     });
-    const list = screen.getByRole('list', { name: t.scanned.materialsLabel });
-    expandItemGroups(list);
-    const row = within(list)
-      .getAllByRole('listitem')
-      .find((item) => within(item).queryByText(WIP_S1) !== null);
-    if (row === undefined) throw new Error('S1 줄이 없다');
-    expect(await within(row).findByText(t.scanned.completeMark)).toBeTruthy();
-    expect(screen.queryByText(/투입할 자재/)).toBeNull();
+    await waitFor(() => {
+      expect(within(enteredRow(WIP_S1)).getByText(t.entered.sent)).toBeTruthy();
+    });
+    expect(screen.queryByText(t.empty.receiptTitle)).toBeNull();
   });
 
   it('US4-3 끔 공정은 「출고됐지만 아직 투입 안 한 LOT」 목록을 묻지도 그리지도 않는다', async () => {
@@ -487,7 +483,7 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
 
     await user.clear(field);
     await user.type(field, '15');
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
 
     await waitFor(() => {
       expect(posts).toHaveLength(1);
@@ -514,19 +510,22 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
     await waitFor(() => {
       expect(posts).toHaveLength(1);
     });
-    const list = screen.getByRole('list', { name: t.scanned.materialsLabel });
-    expect(
-      within(list)
-        .getAllByRole('listitem')
-        .filter((item) => within(item).queryByText(WIP_S2) !== null),
-    ).toHaveLength(1);
+    await waitFor(() => {
+      expect(within(enteredPart()).getAllByText(WIP_S2)).toHaveLength(1);
+    });
     expect(await screen.findByText(t.wip.allInput('SAMPLE-ITEM-7251'))).toBeTruthy();
   });
 
   it('US5-5·FR-009a wipSourceOperation 이 없으면(첫 공정) 단추가 없다', async () => {
-    renderScreen({ materialInputManaged: true, wipReconcile: true, wipSourceOperation: null });
+    const { urls } = renderScreen({
+      materialInputManaged: true,
+      wipReconcile: true,
+      wipSourceOperation: null,
+    });
 
-    await screen.findByText('SAMPLE-WO-P20');
+    await waitFor(() => {
+      expect(urls.some((url) => url.pathname === ISSUED_PATH)).toBe(true);
+    });
     expect(screen.queryByRole('button', { name: t.wipPick.open })).toBeNull();
   });
 
@@ -582,9 +581,8 @@ describe('P-02-03 「반제품 목록에서 고르기」 — 재공창고 반제
 
     const field = await screen.findByLabelText(t.scanned.qtyLabel(SEMI_LOT));
     expect(field).toHaveProperty('value', '25');
-    expect(screen.queryByText(t.scan.outcomes.notIssued)).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
 
     await waitFor(() => {
       expect(posts).toHaveLength(1);
@@ -607,7 +605,7 @@ describe('P-02-03 「반제품 목록에서 고르기」 — 재공창고 반제
     const field = await screen.findByLabelText(t.scanned.qtyLabel(SEMI_LOT));
     expect(field).toHaveProperty('value', '25');
 
-    await user.click(screen.getByRole('button', { name: t.scanned.keypadSubmit }));
+    await user.click(screen.getByRole('button', { name: SUBMIT }));
 
     await waitFor(() => {
       expect(posts).toHaveLength(1);

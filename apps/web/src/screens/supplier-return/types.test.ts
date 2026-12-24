@@ -112,6 +112,7 @@ const balanceResponse: BalanceResponse = {
   reservedQty: 60,
   pickedQty: 5,
   blockedQty: 5,
+  inTransitQty: 0,
   availableQty: 10,
   uomId: 9501,
 };

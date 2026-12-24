@@ -219,17 +219,37 @@ describe('P-01-02 분할 LOT 라벨', () => {
     expect(list?.search.has('issuedFrom')).toBe(false);
   });
 
+  it('출고 전에 피킹에서 나눈 소포장은 출고번호 대신 피킹번호로 보인다', async () => {
+    const BAG = {
+      ...NEW,
+      goodsIssue: null,
+      pickingOrder: {
+        pickingOrderId: 8801,
+        pickingOrderNo: 'PK-SYN-0012',
+        pickingLineId: 8901,
+        lineNo: 1,
+      },
+    };
+    render({ unprinted: [BAG, OLD] });
+
+    await loaded();
+    expect(screen.getByText(t.group.picking('PK-SYN-0012', '1'))).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: t.table.choose(BAG.lotNo) })).toBeTruthy();
+  });
+
   it('#458 라벨 뒤 수량이 바뀐 LOT 은 줄 종류 옆에 「수량 변경」을 보인다 — 바뀌지 않은 줄에는 없다', async () => {
     render({ unprinted: [{ ...OLD, labelQtyChanged: true }, NEW] });
 
     await loaded();
     expect(screen.getAllByText(t.table.qtyChanged)).toHaveLength(1);
-    expect(screen.getByText(t.table.qtyChanged).closest('.giq-chips')?.textContent).toContain(
-      t.table.kindSplit,
+    expect(screen.getByText(t.table.qtyChanged).closest('.giq-kind')?.textContent).toContain(
+      t.group.split(1),
     );
   });
 
-  it('#485 도착 창고가 서버가 만든 「창고 전체」 자리면 위치 코드 대신 이름을 보인다 — 사람이 만든 위치는 코드 그대로', async () => {
+  it('도착 창고는 목록에 보이지 않고 미리보기에 보인다 — 서버가 만든 「창고 전체」 자리는 위치 코드 대신 이름으로', async () => {
+    shellPrints();
+    const user = userEvent.setup();
     const WHOLE = {
       ...NEW,
       destination: {
@@ -242,9 +262,26 @@ describe('P-01-02 분할 LOT 라벨', () => {
 
     await loaded();
     const roleName = messages.warehouseLocation.values.systemRoles.WAREHOUSE_WHOLE;
-    expect(screen.getByText(`WH22 / ${roleName}`)).toBeTruthy();
-    expect(screen.queryByText(/FRRD-SYS-WHOLE/)).toBeNull();
-    expect(screen.getByText('WH-P1 / S220-WIP')).toBeTruthy();
+    expect(screen.queryByText(new RegExp(`WH22 ${roleName}`, 'u'))).toBeNull();
+    expect(screen.queryByText(/WH-P1 S220-WIP/u)).toBeNull();
+
+    const previewOf = async (lotNo: string) => {
+      await user.click(screen.getByRole('checkbox', { name: t.table.choose(lotNo) }));
+      await user.click(screen.getByRole('button', { name: t.bar.print(1) }));
+      return screen.findByRole('dialog');
+    };
+
+    const whole = await previewOf(NEW.lotNo);
+    expect(within(whole).getByText(new RegExp(`WH22 ${roleName}`, 'u'))).toBeTruthy();
+    expect(within(whole).queryByText(/FRRD-SYS-WHOLE/u)).toBeNull();
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    await user.click(screen.getByRole('checkbox', { name: t.table.choose(NEW.lotNo) }));
+
+    const coded = await previewOf(OLD.lotNo);
+    expect(within(coded).getByText(/WH-P1 S220-WIP/u)).toBeTruthy();
   });
 
   it('US2-5 미발행이 없으면 건수 0 과 빈 안내를 보인다', async () => {
@@ -381,24 +418,6 @@ describe('P-01-02 분할 LOT 라벨', () => {
     await loaded();
     expect(screen.queryByText(/출고 QR 발행|파렛트/u)).toBeNull();
     expect(screen.getByRole('heading', { name: t.title })).toBeTruthy();
-  });
-});
-
-describe('P-01-02 LOT 번호 줄바꿈', () => {
-  it('분할 LOT·원래 LOT 번호는 `|` 칸 경계에서만 줄바꿈 기회를 두고 칸은 한 덩어리다', async () => {
-    render();
-
-    await loaded();
-    const lotNo = screen
-      .getAllByTitle(NEW.lotNo)
-      .find((each) => each.classList.contains('giq-lotno'));
-
-    expect(lotNo?.querySelectorAll('wbr')).toHaveLength(4);
-    expect(
-      [...(lotNo?.querySelectorAll('.giq-seg') ?? [])].map((each) => each.textContent),
-    ).toEqual(['SYN-ITEM-A|', '300|', '261117|', '100330|', '0001-S1']);
-    const parent = screen.getAllByTitle(NEW.parentLot!.lotNo)[0];
-    expect(parent?.querySelectorAll('wbr')).toHaveLength(4);
   });
 });
 

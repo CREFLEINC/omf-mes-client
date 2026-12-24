@@ -23,13 +23,13 @@ describe('엑셀 양식', () => {
       'WH11',
       'WH11-A-01-01',
       1000,
-      new Date(Date.UTC(2026, 11, 1)),
       'BAG',
       40,
+      new Date(Date.UTC(2026, 11, 1)),
       '',
     ]);
     sheet.addRow([]);
-    sheet.addRow(['SM-2001', '자재', 'WH21', 'WH21-A-01-01', 2000, 46357, '', '', '메모']);
+    sheet.addRow(['SM-2001', '자재', 'WH21', 'WH21-A-01-01', 2000, '', '', 46357, '메모']);
 
     const reloaded = new ExcelJS.Workbook();
     await reloaded.xlsx.load(await workbook.xlsx.writeBuffer());

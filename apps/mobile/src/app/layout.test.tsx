@@ -15,6 +15,7 @@ import { useUnsavedGuard } from '../patterns/unsaved-guard';
 import { OutboxProvider, useOutbox, type OutboxTransport } from '../patterns/outbox';
 import { WorkerSessionProvider, useWorkerSession } from '../patterns/worker-session';
 import { AppLayout } from './layout';
+import { AppUpdateContext } from '../patterns/app-update/use-app-update';
 
 const backKey = vi.hoisted(() => ({
   press: null as (() => void) | null,
@@ -372,6 +373,20 @@ describe('AppLayout', () => {
       </Shell>,
     );
     expect(screen.queryByRole('button', { name: '새로고침' })).toBeNull();
+  });
+
+  it('새로고침을 누르면 새 판도 다시 확인한다(#2604)', async () => {
+    const user = userEvent.setup();
+    const recheck = vi.fn(() => Promise.resolve());
+    render(
+      <AppUpdateContext value={{ decision: { kind: 'none' }, snooze: vi.fn(), recheck }}>
+        <Shell>본문 자리</Shell>
+      </AppUpdateContext>,
+    );
+
+    await user.click(screen.getByRole('button', { name: '새로고침' }));
+
+    expect(recheck).toHaveBeenCalledTimes(1);
   });
 
   it('작업 화면에서 홈 단추를 누르면 작업 목록으로 간다', async () => {

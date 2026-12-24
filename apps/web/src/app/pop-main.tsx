@@ -12,6 +12,7 @@ import { Navigate, RouterProvider, createBrowserRouter } from 'react-router';
 import { popRoutes } from '../routes/pop';
 import { applyPopFit } from '../patterns/pop-fit';
 import { installPopScanCapture } from '../patterns/pop-scan-capture';
+import { startPopDiagWatch } from '../patterns/pop-request-diag';
 import { PopRegistrationProvider, usePopRegistration } from '../patterns/pop-registration';
 import { RegistrationPanel } from '../screens/pop-home/login/registration-panel';
 import { currentTerminalToken, readTerminalToken } from '../patterns/pop-terminal-token';
@@ -169,6 +170,8 @@ const popRouter = createBrowserRouter([
 applyPopFit();
 
 installPopScanCapture();
+// 와이파이 끊김 · PC 멈칫을 flow.log 에 남긴다(#2673). POP 셸이 아니면 아무것도 쓰지 않는다.
+startPopDiagWatch();
 
 const container = document.getElementById('root');
 if (!container) {
@@ -178,7 +181,7 @@ if (!container) {
 const mount = () => {
   createRoot(container).render(
     <StrictMode>
-      <AppProviders>
+      <AppProviders defaultTheme="light">
         <PopRegistrationProvider>
           <PopRegistrationGate>
             <RouterProvider router={popRouter} />

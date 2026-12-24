@@ -1,5 +1,14 @@
-.rwu-list {
-  gap: 6px;
+.rwu-root .pu-screen {
+  --pu-key: 61px;
+}
+
+.rwu-list-body.pu-card-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.rwu-list-body > .pu-scroll {
+  flex: 0 1 auto;
 }
 
 .rwu-item .pu-item-top {
@@ -7,14 +16,18 @@
   row-gap: 2px;
 }
 
-.rwu-item .pu-item-top .no {
-  white-space: nowrap;
+.rwu-sub > .rwu-ids {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
 }
 
 .rwu-sub {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr) max-content minmax(0, 1fr);
   gap: 2px 10px;
+  font-size: 14px;
 }
 
 .rwu-sub > b,

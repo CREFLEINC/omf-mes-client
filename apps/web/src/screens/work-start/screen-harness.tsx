@@ -140,6 +140,10 @@ export interface StubOptions {
   crewWriteGate?: Promise<unknown>;
   shifts?: Record<string, unknown>[];
   cancelStartLockedMessage?: string;
+  screenCodes?: string[];
+  /** 작업 시작 전 자재 확인(result-check goodQty=1) 응답의 materialShortage. */
+  materialShortage?: Record<string, unknown> | null;
+  materialCheckGate?: Promise<void>;
 }
 
 export interface Recorded {
@@ -187,6 +191,12 @@ const stub = (options: StubOptions = {}): { recorded: Recorded; fetch: StubFetch
       }
 
       return jsonResponse({ items: options.processes ?? [OPEN_PROCESS] });
+    }
+
+    if (url.pathname === `/mdm/terminals/${String(TERMINAL_ID)}/accessible-screens`) {
+      return jsonResponse({
+        screenCodes: options.screenCodes ?? ['P-02-01', 'P-02-03', 'P-02-04'],
+      });
     }
 
     if (url.pathname === '/mdm/equipments') {
@@ -519,6 +529,19 @@ const stub = (options: StubOptions = {}): { recorded: Recorded; fetch: StubFetch
       const items = options.workers ?? [WORKER];
 
       return jsonResponse({ items, page: { page: 1, size: 2, total: items.length } });
+    }
+
+    if (/^\/production\/work-orders\/\d+\/result-check$/u.test(url.pathname)) {
+      await options.materialCheckGate;
+      return jsonResponse({
+        orderQty: 100,
+        goodQty: 0,
+        projectedGoodQty: 1,
+        overQty: 0,
+        completionJudgmentCode: 'UNDER',
+        wipReconcile: null,
+        materialShortage: options.materialShortage ?? null,
+      });
     }
 
     throw new Error(`스텁에 없는 요청입니다: ${request.method} ${url.pathname}`);

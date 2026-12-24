@@ -11,8 +11,6 @@ const round = (value: number): number => Number(value.toFixed(6));
 const heldOf = (lot: IssuedLotRow): number =>
   lot.issuedQty + lot.transferredInQty - lot.transferredOutQty;
 
-// 재공에서 바로 투입받은 생산 LOT 만 되돌림으로 처리한다 — 서버가 그 LOT 에만 productionLotReturnableQty 를 싣는다.
-// 창고에서 출고받은 생산 LOT(반제품)은 자재 LOT 처럼 반납·폐기·이관한다(omf-all-around#513).
 export const isInProcessProductionLot = (lot: IssuedLotRow): boolean =>
   lot.lotTypeCode === 'PRODUCTION' && lot.productionLotReturnableQty !== undefined;
 
@@ -21,8 +19,7 @@ export const lotReturnableOf = (lot: IssuedLotRow): number =>
 
 export type LotReturnDestination = 'IN_PROCESS' | 'WAREHOUSE';
 
-export const lotReturnDestinationOf = (lot: IssuedLotRow): LotReturnDestination =>
-  lot.returnWarehouse === undefined ? 'IN_PROCESS' : (lot.returnDestinationDefault ?? 'IN_PROCESS');
+export const POP_LOT_RETURN_DESTINATION: LotReturnDestination = 'IN_PROCESS';
 
 export const returnableOf = (lot: IssuedLotRow): number =>
   isInProcessProductionLot(lot)
@@ -72,8 +69,11 @@ export const workOrderStateOf = (workOrder: WorkOrder): FieldReturnWorkOrderStat
   return workOrder.statusCode === 'CLOSED' ? 'notFinalized' : 'open';
 };
 
+export const hasUntransferredQty = (lot: IssuedLotRow): boolean =>
+  lot.remainingQty > 0 && lot.transferredOutQty === 0;
+
 export const canTransfer = (lot: IssuedLotRow): boolean =>
-  !isInProcessProductionLot(lot) && lot.remainingQty > 0 && lot.transferredOutQty === 0;
+  hasUntransferredQty(lot) && lot.transferBlockedReason === undefined;
 
 export const defaultTransferQtyText = (surplusQty: number | null, remainingQty: number): string => {
   if (surplusQty === null || surplusQty <= 0) return '';

@@ -2,7 +2,47 @@ import type { ko } from '../ko';
 import type { Translated } from './translated';
 
 export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
-  title: 'Nhãn LOT tách',
+  title: 'Nhãn xuất kho',
+
+  kinds: {
+    label: 'Loại nhãn',
+    split: 'LOT tách',
+    bundle: 'Gộp',
+  },
+  bundle: {
+    kind: 'Nhãn gộp',
+    list: 'Nhãn gộp',
+    unit: 'phiếu xuất',
+    search: 'Số phiếu xuất, mã hàng hoặc số LOT',
+    notFound: (code: string) => `Không có nhóm gộp nào ứng với ${code}. Hãy kiểm tra lại số.`,
+    issue: (issueNo: string) => `Phiếu xuất ${issueNo}`,
+    issuedAt: (time: string) => `Xuất ${time}`,
+    destination: (place: string) => `Kho đến ${place}`,
+    choose: (issueNo: string, itemCode: string, uomCode: string) =>
+      `Chọn ${issueNo} ${itemCode} ${uomCode}`,
+    lotCount: (count: number) => `${String(count)} LOT`,
+    awaiting: 'Hãy chọn nhóm gộp cần phát hành nhãn.',
+    awaitingReprint: 'Hãy chọn nhóm gộp cần in lại nhãn.',
+    needFailed: (count: number) => `Hãy chọn lý do in lại cho ${String(count)} nhóm gộp in lỗi`,
+    printed: (count: number) => `Đã phát hành ${String(count)} nhãn gộp. Hãy dán lên xe đẩy.`,
+    attachTo: 'Xe cần dán',
+    attachValue: (issueNo: string, destination: string) =>
+      `Phiếu xuất ${issueNo}${destination === '' ? '' : `, kho đến ${destination}`}`,
+    lots: 'LOT bên trong',
+    unprintedEmpty: 'Không có nhóm gộp nào cần phát hành nhãn.',
+    unprintedEmptyHint: 'Khi xuất kho gộp trên PDA, nhóm sẽ hiện ở đây.',
+    printedEmpty: (period: string) => `Không có nhóm gộp nào đã in nhãn trong ${period}.`,
+    searchTitle: (tab: string) => `Không có nhóm gộp cần tìm trong ${tab}.`,
+    searchInPrinted: (issueNo: string) => `Nhóm gộp này đã in nhãn (${issueNo}).`,
+    searchInUnprinted: (issueNo: string) => `Nhóm gộp này chưa in nhãn (${issueNo}).`,
+    loadFailedTitle: 'Không tải được danh sách nhóm gộp.',
+    helpTitle: 'Hướng dẫn nhãn gộp',
+    helpIntro: 'Khi xuất gộp nhiều LOT trên một xe đẩy, mỗi mặt hàng được phát hành một nhãn.',
+    helpItems: [
+      'Dán lên xe đẩy đủ số nhãn theo số mặt hàng.',
+      'Khi quét nhãn ở kho sản xuất, tất cả LOT của mặt hàng đó được xác nhận cùng lúc.',
+    ],
+  },
 
   tabs: {
     label: 'Chế độ xem',
@@ -40,27 +80,25 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     ],
   },
 
+  group: {
+    unit: 'nhóm',
+    parentLot: 'LOT gốc',
+    issue: (issueNo: string, lineNo: string) => `Phiếu xuất ${issueNo} dòng ${lineNo}`,
+    picking: (pickingNo: string, lineNo: string) => `Lệnh lấy hàng ${pickingNo} dòng ${lineNo}`,
+    splitAt: (time: string) => `Tách ${time}`,
+    split: (order: number) => `Tách ${String(order)}`,
+    selectAll: (count: number) => `Chọn cả ${String(count)} nhãn`,
+    toggleOf: (itemName: string, isOn: boolean, count: number) =>
+      isOn ? `Bỏ chọn ${itemName}` : `Chọn cả ${String(count)} nhãn ${itemName}`,
+  },
   table: {
     label: 'LOT tách',
-    select: 'Chọn',
-    lotNo: 'Số LOT',
-    parentLot: 'Số LOT gốc',
-    item: 'Mặt hàng',
-    qty: 'SL trên nhãn',
-    issue: 'Số phiếu xuất/lấy hàng',
-    destination: 'Kho đến',
-    splitAt: 'Thời điểm tách',
-    labelColumn: 'Trạng thái in',
-    issueLine: (issueNo: string, lineNo: number) => `${issueNo} · dòng ${String(lineNo)}`,
-    pickingLine: (pickingNo: string, lineNo: number) =>
-      `lấy hàng ${pickingNo} dòng ${String(lineNo)}`,
     choose: (lotNo: string) => `Chọn ${lotNo}`,
     kindSplit: 'Tách',
     kindRemaining: 'Gốc còn lại',
     qtyChanged: 'Đã đổi số lượng',
   },
   status: {
-    unissued: 'Chờ in',
     failed: (count: number) => `In lỗi lần ${String(count)}`,
     pending: (seq: number) => `In lần ${String(seq)} · chưa rõ kết quả`,
     printed: (seq: number) => `Đã in lần ${String(seq)}`,
@@ -88,6 +126,10 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     confirm: (count: number) => `Phát hành ${String(count)} nhãn`,
   },
   bar: {
+    awaiting: 'Hãy chọn LOT cần phát hành nhãn.',
+    awaitingReprint: 'Hãy chọn LOT cần in lại nhãn.',
+    picked: (itemName: string, others: number, count: number) =>
+      `${itemName}${others === 0 ? '' : ` và ${String(others)} mặt hàng khác`}: đã chọn ${String(count)} nhãn`,
     label: 'Thao tác',
     selectAll: (count: number) => `Chọn tất cả (${String(count)})`,
     clearSelection: 'Bỏ chọn',

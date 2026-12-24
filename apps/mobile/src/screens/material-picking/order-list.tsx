@@ -19,6 +19,7 @@ const moreItemsOf = (order: PickingOrder): number =>
   order.leadItem ? Math.max(0, order.itemCount - 1) : 0;
 
 const destinationOf = (order: PickingOrder): string => {
+  if (order.productionLine) return order.productionLine.lineCode;
   if (order.toWarehouse) return order.toWarehouse.warehouseCode;
   if (order.toWarehouse === null && order.workOrderNo) return t.orders.toWorkOrder;
   return '—';

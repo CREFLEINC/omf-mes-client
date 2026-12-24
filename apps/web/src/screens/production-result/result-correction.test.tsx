@@ -586,6 +586,339 @@ describe('ResultCorrectionAction — 정정', () => {
   });
 });
 
+const overCheck = messages.productionResult.flow.overCheck;
+const cancelText = t.cancelResult;
+const CANCEL = (id: number) => `/production/production-results/${String(id)}:cancel`;
+
+const resultCheckRoute = (
+  seen: URL[],
+  body: {
+    orderQty: number;
+    goodQty: number;
+    projectedGoodQty: number;
+    overQty: number;
+    wipReconcile?: {
+      wipInputQty: number;
+      producedQty: number;
+      projectedProducedQty: number;
+      shortageQty: number;
+    } | null;
+    materialShortage?: {
+      items: {
+        itemId: number;
+        itemCode: string;
+        itemName: string;
+        uomId: number;
+        uomCode: string;
+        requiredQty: number;
+        heldQty: number;
+        shortageQty: number;
+      }[];
+    } | null;
+  },
+): StubRoute => ({
+  match: (request) =>
+    pathOf(request) === `/production/work-orders/${String(WORK_ORDER_ID)}/result-check`,
+  respond: (request) => {
+    seen.push(new URL(request.url));
+    return jsonResponse({
+      wipReconcile: null,
+      ...body,
+      completionJudgmentCode: body.overQty > 0 ? 'OVER' : 'NORMAL',
+    });
+  },
+});
+
+const wipShortageText = messages.productionResult.flow.wipShortageCheck;
+
+const cancelRoute = (
+  writes: Written[],
+  respond: () => Response = () =>
+    jsonResponse(
+      {
+        ...result(5004, 4, 0, 0, 5003),
+        cancelled: true,
+        lotAllocations: [{ lotId: LOT_ID, lotNo: 'LOT-SYN-0001', allocatedQty: 0 }],
+      },
+      { status: 201 },
+    ),
+): StubRoute => ({
+  match: (request) => request.method === 'POST' && pathOf(request).endsWith(':cancel'),
+  respond: async (request) => {
+    writes.push({
+      path: pathOf(request),
+      key: request.headers.get('Idempotency-Key'),
+      workerNo: request.headers.get('X-Worker-No'),
+      body: await request.clone().json(),
+    });
+    return respond();
+  },
+});
+
+const openCancel = async (user: User): Promise<HTMLElement> => {
+  await user.click(screen.getByRole('button', { name: t.button }));
+  const pick = await screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
+  await user.click(await within(pick).findByRole('radio', { name: t.pick(3) }));
+  await user.click(within(pick).getByRole('button', { name: cancelText.button }));
+  return screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
+};
+
+const cancelSubmitOf = (dialog: HTMLElement) =>
+  within(dialog).getByRole('button', { name: cancelText.submit });
+
+describe('ResultCorrectionAction — 정정 저장 전 초과 확인', () => {
+  it('양품을 늘려 지시 수량을 넘으면 묻고, [저장]이면 정정한다', async () => {
+    const writes: Written[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderAction([
+      resultCheckRoute(seen, { orderQty: 12, goodQty: 16, projectedGoodQty: 19, overQty: 7 }),
+      ...routes(writes),
+    ]);
+
+    const dialog = await openEdit(user);
+    await user.click(
+      within(dialog).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: '9' }));
+    await chooseReason(user, dialog, '실수량 차이');
+    await user.click(submitOf(dialog));
+
+    const ask = await screen.findByRole('dialog', { name: overCheck.title });
+    expect(ask).toHaveTextContent(overCheck.lead('12 EA', '19 EA', '7 EA'));
+    expect(seen[0]?.searchParams.get('goodQty')).toBe('9');
+    expect(seen[0]?.searchParams.get('productionResultId')).toBe('5003');
+    expect(corrections(writes)).toHaveLength(0);
+
+    await user.click(within(ask).getByRole('button', { name: overCheck.save }));
+    await waitFor(() => expect(corrections(writes)).toHaveLength(1));
+    expect(corrections(writes)[0]?.body).toEqual({ reasonCode: 'ACTUAL_QTY_DIFF', goodQty: 9 });
+  });
+
+  it('양품을 줄이는 정정은 묻지 않는다', async () => {
+    const writes: Written[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderAction([
+      resultCheckRoute(seen, { orderQty: 12, goodQty: 16, projectedGoodQty: 15, overQty: 3 }),
+      ...routes(writes),
+    ]);
+
+    const dialog = await openEdit(user);
+    await user.click(
+      within(dialog).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: '5' }));
+    await chooseReason(user, dialog, '오기입');
+    await user.click(submitOf(dialog));
+
+    await waitFor(() => expect(corrections(writes)).toHaveLength(1));
+    expect(seen).toHaveLength(0);
+  });
+});
+
+describe('ResultCorrectionAction — 정정 저장 전 반제품 확인', () => {
+  it('불량만 늘려도 확인을 부르고, 반제품이 모자라면 막는 창을 띄우고 정정하지 않는다', async () => {
+    const writes: Written[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderAction([
+      resultCheckRoute(seen, {
+        orderQty: 12,
+        goodQty: 16,
+        projectedGoodQty: 16,
+        overQty: 4,
+        wipReconcile: {
+          wipInputQty: 17,
+          producedQty: 17,
+          projectedProducedQty: 18,
+          shortageQty: 1,
+        },
+      }),
+      ...routes(writes),
+    ]);
+
+    const dialog = await openEdit(user);
+    const first = within(dialog).getByRole('listitem', { name: t.defects.row(1) });
+    const firstQty = within(first).getByRole('textbox', { name: t.defects.qty });
+    await user.clear(firstQty);
+    await user.type(firstQty, '2');
+    await chooseReason(user, dialog, '양품·불량 재판정');
+    await user.click(submitOf(dialog));
+
+    const notice = await screen.findByRole('dialog', { name: wipShortageText.title });
+    expect(notice).toHaveTextContent(wipShortageText.lead('17 EA', '18 EA', '1 EA'));
+    expect(seen[0]?.searchParams.get('defectQty')).toBe('2');
+    expect(seen[0]?.searchParams.get('productionResultId')).toBe('5003');
+    expect(screen.queryByRole('dialog', { name: overCheck.title })).toBeNull();
+
+    await user.click(within(notice).getByRole('button', { name: wipShortageText.ok }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: wipShortageText.title })).toBeNull();
+    });
+    expect(corrections(writes)).toHaveLength(0);
+  });
+
+  it('늘린 정정에 자재가 모자라면 자재 부족 창을 띄우고 정정하지 않는다', async () => {
+    const writes: Written[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    const material = messages.productionResult.flow.materialShortageCheck;
+    renderAction([
+      resultCheckRoute(seen, {
+        orderQty: 12,
+        goodQty: 16,
+        projectedGoodQty: 16,
+        overQty: 4,
+        materialShortage: {
+          items: [
+            {
+              itemId: 901,
+              itemCode: 'SCR-01',
+              itemName: '나사',
+              uomId: 1,
+              uomCode: 'EA',
+              requiredQty: 72,
+              heldQty: 68,
+              shortageQty: 4,
+            },
+          ],
+        },
+      }),
+      ...routes(writes),
+    ]);
+
+    const dialog = await openEdit(user);
+    const first = within(dialog).getByRole('listitem', { name: t.defects.row(1) });
+    const firstQty = within(first).getByRole('textbox', { name: t.defects.qty });
+    await user.clear(firstQty);
+    await user.type(firstQty, '2');
+    await chooseReason(user, dialog, '양품·불량 재판정');
+    await user.click(submitOf(dialog));
+
+    const notice = await screen.findByRole('dialog', { name: material.title });
+    expect(within(notice).getByRole('row', { name: /SCR-01/u })).toHaveTextContent('4 EA');
+    expect(screen.queryByRole('dialog', { name: overCheck.title })).toBeNull();
+
+    await user.click(within(notice).getByRole('button', { name: material.ok }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: material.title })).toBeNull();
+    });
+    expect(corrections(writes)).toHaveLength(0);
+  });
+
+  it('불량만 늘린 정정은 반제품이 넉넉하면 초과를 묻지 않고 정정한다', async () => {
+    const writes: Written[] = [];
+    const seen: URL[] = [];
+    const user = userEvent.setup();
+    renderAction([
+      resultCheckRoute(seen, {
+        orderQty: 12,
+        goodQty: 16,
+        projectedGoodQty: 16,
+        overQty: 4,
+        wipReconcile: {
+          wipInputQty: 30,
+          producedQty: 17,
+          projectedProducedQty: 18,
+          shortageQty: 0,
+        },
+      }),
+      ...routes(writes),
+    ]);
+
+    const dialog = await openEdit(user);
+    const first = within(dialog).getByRole('listitem', { name: t.defects.row(1) });
+    const firstQty = within(first).getByRole('textbox', { name: t.defects.qty });
+    await user.clear(firstQty);
+    await user.type(firstQty, '2');
+    await chooseReason(user, dialog, '양품·불량 재판정');
+    await user.click(submitOf(dialog));
+
+    await waitFor(() => expect(corrections(writes)).toHaveLength(1));
+    expect(seen).toHaveLength(1);
+    expect(screen.queryByRole('dialog', { name: overCheck.title })).toBeNull();
+  });
+});
+
+describe('ResultCorrectionAction — 실적 취소', () => {
+  it('사유를 골라야 취소가 열리고, 사유와 작업자 번호로 보낸 뒤 「취소했습니다」를 보인다', async () => {
+    const writes: Written[] = [];
+    const onCorrected = vi.fn();
+    const user = userEvent.setup();
+    renderAction([cancelRoute(writes), ...routes(writes)], { onCorrected });
+
+    const dialog = await openCancel(user);
+    expect(within(dialog).getByText(cancelText.lead)).toBeVisible();
+    expect(cancelSubmitOf(dialog)).toBeDisabled();
+
+    await chooseCancelReason(user, dialog, '중복 입력');
+    await waitFor(() => expect(cancelSubmitOf(dialog)).toBeEnabled());
+    await user.click(cancelSubmitOf(dialog));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({
+      path: CANCEL(5003),
+      workerNo: '900028',
+      body: { reasonCode: 'DUPLICATE_ENTRY' },
+    });
+    expect(writes[0]?.key).toBeTruthy();
+    expect(await screen.findByText(cancelText.done)).toBeVisible();
+    expect(onCorrected).toHaveBeenCalledWith(expect.objectContaining({ cancelled: true }));
+  });
+
+  it('「기타」는 내용을 적어야 취소가 열린다', async () => {
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    renderAction([cancelRoute(writes), ...routes(writes)]);
+
+    const dialog = await openCancel(user);
+    await chooseCancelReason(user, dialog, '기타');
+    expect(cancelSubmitOf(dialog)).toBeDisabled();
+    expect(within(dialog).getByText(cancelText.noteRequiredHint)).toBeVisible();
+
+    await user.type(within(dialog).getByRole('textbox', { name: t.fields.note }), '다른 W/O');
+    await user.click(cancelSubmitOf(dialog));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]?.body).toEqual({ reasonCode: 'OTHER', note: '다른 W/O' });
+  });
+
+  it('서버가 막으면 그 문구를 그대로 보이고 창에 머문다', async () => {
+    const writes: Written[] = [];
+    const user = userEvent.setup();
+    renderAction([cancelRoute(writes, () => screenError(HISTORY_MESSAGE)), ...routes(writes)]);
+
+    const dialog = await openCancel(user);
+    await chooseCancelReason(user, dialog, '오기입');
+    await user.click(cancelSubmitOf(dialog));
+
+    expect(await within(dialog).findByText(HISTORY_MESSAGE, { exact: false })).toBeVisible();
+    expect(screen.queryByText(cancelText.done)).toBeNull();
+  });
+
+  it('취소한 실적은 「취소됨」으로 보이고 고를 수 없다', async () => {
+    const user = userEvent.setup();
+    const cancelledRow = { ...result(5004, 4, 0, 0, 5003), cancelled: true };
+    renderAction(routes([], corrected, [...RESULTS, cancelledRow]));
+
+    await user.click(screen.getByRole('button', { name: t.button }));
+    const pick = await screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
+    const radio = await within(pick).findByRole('radio', { name: t.pick(4) });
+    expect(radio).toBeDisabled();
+    expect(within(pick).getByText(t.cancelledChip)).toBeVisible();
+    expect(within(pick).getByRole('button', { name: cancelText.button })).toBeDisabled();
+    expect(within(pick).getByRole('button', { name: t.next })).toBeDisabled();
+  });
+});
+
+const chooseCancelReason = async (user: User, dialog: HTMLElement, name: string) => {
+  await user.click(
+    await within(dialog).findByRole('combobox', { name: new RegExp(cancelText.reason) }),
+  );
+  await user.click(await screen.findByRole('option', { name }));
+};
+
 describe('ResultCorrectionAction — 라벨 재출력', () => {
   it('정정 직후 현재 LOT 과 「수량 정정」 사유로 다시 발행하고 정정된 수량으로 찍는다', async () => {
     const save = vi.fn(async (_bytes: Uint8Array) => '/tmp/lot.prn');

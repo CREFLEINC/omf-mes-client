@@ -1,14 +1,15 @@
 import { messages } from '@omf-mes/i18n';
-import { useState, type JSX } from 'react';
+import type { JSX } from 'react';
 
-import { formatPlantDateTime } from '../../patterns/plant-time';
-import { PuChip, PuEmpty, PuNote } from '../../patterns/pop-uniform';
-import { groupByItem, sumByUnit } from './item-groups';
-import type { IssuedLotRow, PendingIssueRow } from './queries';
+import { PopLotNo } from '../../patterns/pop-lot-no';
+import { PuChip, PuNote, PuScrollList, type PuChipTone } from '../../patterns/pop-uniform';
+import { ItemCell } from './item-cell';
+import { RECEIPT_STATUS_LABEL, RECEIPT_STATUS_TONE, type MaterialRow } from './material-rows';
+import { qtyDisplay } from './qty-display';
+import type { InboundGroupRow, IssuedLotRow, PendingIssueRow } from './queries';
 
 const t = messages.materialInputScan.issuedLots;
 const g = messages.materialInputScan.groups;
-const qtyFormat = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 6 });
 
 export const pendingIssuedLots = (rows: readonly IssuedLotRow[]): IssuedLotRow[] =>
   rows
@@ -26,164 +27,217 @@ export const pendingIssuedLots = (rows: readonly IssuedLotRow[]): IssuedLotRow[]
 export const isAdminHandled = (row: IssuedLotRow): boolean =>
   row.inputState === 'CONFIRMED' || row.inputState === 'FILLED';
 
-const withUom = (qty: number, uom: string): string => {
-  const text = qtyFormat.format(qty);
-  return uom === '' ? text : `${text} ${uom}`;
-};
+export const mergeInboundGroups = (groups: readonly InboundGroupRow[]): InboundGroupRow[] => {
+  const merged = new Map<string, InboundGroupRow>();
+  groups.forEach((group) => {
+    const key = [group.itemId, group.receivedDate, group.expiryDate ?? '', group.uomCode].join('|');
+    const same = merged.get(key);
+    merged.set(
+      key,
+      same === undefined
+        ? group
+        : {
+            ...same,
+            remainingQty: Number((same.remainingQty + group.remainingQty).toFixed(6)),
+            lotCount: same.lotCount + group.lotCount,
+          },
+    );
+  });
 
-const IssuedLotCells = ({
-  row,
-  uomOf,
-}: {
-  row: IssuedLotRow;
-  uomOf: (row: IssuedLotRow) => string;
-}): JSX.Element => {
-  const at = formatPlantDateTime(row.lastIssuedAt)?.slice(5) ?? null;
-  return (
-    <>
-      <b className="mi-lot-no">{row.lotNo}</b>
-      <span className="mi-lot-at">{at === null ? '' : t.issuedAt(at)}</span>
-      <span className="mi-issued-side">
-        {isAdminHandled(row) && <PuChip tone="info">{t.adminConfirmed}</PuChip>}
-        <span className="mi-issued-qty">{t.remaining(withUom(row.remainingQty, uomOf(row)))}</span>
-      </span>
-    </>
-  );
+  return [...merged.values()];
 };
 
 const WAITING_TONE = { WAITING: 'warn', REGISTERED: 'info' } as const;
 
+interface WaitingRow {
+  key: string;
+  itemCode: string;
+  itemName: string;
+  lot: string;
+  lotCount: number | null;
+  notes: { text: string; tone: PuChipTone }[];
+  qtyText: string;
+}
+
 export interface IssuedLotsBlockProps {
   rows: readonly IssuedLotRow[] | undefined;
+  inboundGroups?: readonly InboundGroupRow[] | null;
   pendingIssues?: readonly PendingIssueRow[];
+  receiptRows?: readonly MaterialRow[];
+  hasIssued?: boolean;
   isError: boolean;
+  inputQtyOf?: (lotId: number) => number;
+  itemLabelOf?: (itemId: number) => { code: string; name: string };
   describeItem: (itemId: number) => string;
-  describeUom?: (row: IssuedLotRow) => string;
+  describeUom?: (uomId: number) => string;
 }
 
 export const IssuedLotsBlock = ({
   rows,
+  inboundGroups = null,
   pendingIssues = [],
+  receiptRows = [],
+  hasIssued = (rows ?? []).length > 0,
   isError,
+  inputQtyOf = () => 0,
   describeItem,
-  describeUom,
+  itemLabelOf = (itemId) => ({ code: describeItem(itemId), name: '' }),
+  describeUom = () => '',
 }: IssuedLotsBlockProps): JSX.Element | null => {
-  const [openItems, setOpenItems] = useState<ReadonlySet<number>>(new Set());
-  const toggle = (itemId: number): void => {
-    setOpenItems((current) => {
-      const next = new Set(current);
-      if (next.has(itemId)) next.delete(itemId);
-      else next.add(itemId);
-      return next;
-    });
-  };
-  const uomOf = (row: IssuedLotRow): string => row.uomCode ?? describeUom?.(row) ?? '';
-  if (rows === undefined) return isError ? <PuNote tone="warn">{t.loadFailed}</PuNote> : null;
-  if (rows.length === 0 && pendingIssues.length === 0) return null;
-  const pending = pendingIssuedLots(rows);
-  const isDone = pending.length === 0 && pendingIssues.length === 0;
+  const issued = rows ?? [];
+  const isGrouped = inboundGroups !== null;
+  const groups = mergeInboundGroups(inboundGroups ?? []);
+  if (
+    !isError &&
+    !hasIssued &&
+    groups.length === 0 &&
+    pendingIssues.length === 0 &&
+    receiptRows.length === 0
+  ) {
+    return null;
+  }
+  const groupedItemIds = new Set(groups.map((group) => group.itemId));
+  const isListed = (itemId: number): boolean => !groupedItemIds.has(itemId);
+
+  const lots: WaitingRow[] = [
+    ...groups.map((group) => {
+      const { code, name } = itemLabelOf(group.itemId);
+
+      return {
+        key: `group-${String(group.itemId)}-${group.receivedDate}-${group.expiryDate ?? ''}-${group.uomCode}`,
+        itemCode: code,
+        itemName: name,
+        lot: group.receivedDate,
+        lotCount: group.lotCount,
+        notes:
+          group.expiryDate === undefined
+            ? []
+            : [{ text: t.expiry(group.expiryDate), tone: 'info' as const }],
+        qtyText: qtyDisplay(group.remainingQty, group.uomCode),
+      };
+    }),
+    ...pendingIssuedLots(issued)
+      .filter((row) => !isGrouped || (row.inputState === 'NONE' && isListed(row.itemId)))
+      .map((row) => ({
+        key: `lot-${String(row.lotId)}`,
+        itemCode: row.itemCode,
+        itemName: row.itemName,
+        lot: isGrouped ? '' : row.lotNo,
+        lotCount: 1,
+        notes: [
+          ...(isAdminHandled(row) ? [{ text: t.adminConfirmed, tone: 'info' as const }] : []),
+          ...(row.transferredInQty > 0 ? [{ text: t.transferred, tone: 'info' as const }] : []),
+        ],
+        qtyText: qtyDisplay(row.remainingQty, row.uomCode),
+      })),
+    ...receiptRows
+      .filter((row) => isListed(row.itemId))
+      .flatMap(({ key, lotId, lotNo, itemId, receipt }) =>
+        receipt === undefined
+          ? []
+          : [
+              {
+                key,
+                itemCode: receipt.itemCode ?? describeItem(itemId),
+                itemName: receipt.itemName ?? '',
+                lot: isGrouped ? '' : lotNo,
+                lotCount: 1,
+                notes:
+                  receipt.status === 'matched'
+                    ? []
+                    : [
+                        {
+                          text: RECEIPT_STATUS_LABEL[receipt.status],
+                          tone: RECEIPT_STATUS_TONE[receipt.status],
+                        },
+                      ],
+                qtyText: qtyDisplay(
+                  Number((receipt.receivedQty - inputQtyOf(lotId)).toFixed(6)),
+                  describeUom(receipt.uomId),
+                ),
+              },
+            ],
+      ),
+  ];
+  const waiting: WaitingRow[] = [
+    ...lots,
+    ...(isGrouped ? [] : pendingIssues).map((issue, index) => ({
+      key: `issue-${String(issue.materialIssueRequestId)}-${String(index)}`,
+      itemCode: issue.itemCode,
+      itemName: issue.itemName,
+      lot: issue.issueWorkDate == null ? '' : t.waitingWorkDate(issue.issueWorkDate.slice(5)),
+      lotCount: null,
+      notes: [{ text: t.waitingStatus[issue.statusCode], tone: WAITING_TONE[issue.statusCode] }],
+      qtyText: qtyDisplay(issue.remainingQty, issue.uomCode),
+    })),
+  ];
+
+  const title = isGrouped ? t.groupTitle : t.title;
+  const heading = (
+    <div className="mi-part-head">
+      <h2>{title}</h2>
+      <span className={pendingIssues.length === 0 ? 'mi-short-only' : undefined}>
+        {t.count(lots.length)}
+      </span>
+      {pendingIssues.length > 0 && <span>{t.waitingCount(pendingIssues.length)}</span>}
+    </div>
+  );
+
   return (
-    <section className="mi-issued" aria-label={t.title}>
-      <div className="mi-issued-head">
-        <b>{t.title}</b>
-        <span className="n">
-          {t.count(pending.length)}
-          {pendingIssues.length > 0 && ` · ${t.waitingCount(pendingIssues.length)}`}
-        </span>
-      </div>
-      {isDone ? (
-        <PuEmpty icon="check" title={t.emptyTitle} />
-      ) : (
+    <section className="mi-issued" aria-label={title}>
+      {isError && <PuNote tone="warn">{t.loadFailed}</PuNote>}
+      {waiting.length === 0 ? (
         <>
-          <ul className="mi-issued-list">
-            {groupByItem(pending).map((group) => {
-              const first = group.rows[0] as IssuedLotRow;
-              const item = t.item(
-                first.itemCode ?? describeItem(first.itemId),
-                first.itemName ?? '',
-              );
-              if (group.rows.length === 1) {
-                return (
-                  <li key={first.lotId} className="mi-issued-row mi-lot-line">
-                    <span className="mi-lot-item">{item}</span>
-                    <IssuedLotCells row={first} uomOf={uomOf} />
-                  </li>
-                );
-              }
-              const isOpen = openItems.has(group.itemId);
-              const total = sumByUnit(
-                group.rows.map((lot) => ({ qty: lot.remainingQty, uom: uomOf(lot) })),
-              );
-              return (
-                <li key={`item-${String(group.itemId)}`} className="mi-group">
-                  <button
-                    type="button"
-                    className={isOpen ? 'mi-group-toggle is-open' : 'mi-group-toggle'}
-                    aria-expanded={isOpen}
-                    aria-label={g.toggle(item, group.rows.length)}
-                    onClick={() => {
-                      toggle(group.itemId);
-                    }}
-                  >
-                    <span className="mi-group-mark" aria-hidden="true">
-                      {isOpen ? '▾' : '▸'}
-                    </span>
-                    <span className="mi-lot-item">{item}</span>
-                    <span className="mi-group-count">{g.lotCount(group.rows.length)}</span>
-                    <span className="mi-issued-side">
-                      {group.rows.some(isAdminHandled) && (
-                        <PuChip tone="info">{t.adminConfirmed}</PuChip>
-                      )}
-                      <span className="mi-issued-qty">
-                        {total.kind === 'mixed'
-                          ? g.mixedUnit
-                          : total.kind === 'sum'
-                            ? t.remaining(withUom(total.qty, total.uom))
-                            : null}
-                      </span>
-                    </span>
-                  </button>
-                  {isOpen && (
-                    <ul className="mi-group-lots">
-                      {group.rows.map((lot) => (
-                        <li key={lot.lotId} className="mi-issued-row mi-lot-line">
-                          <IssuedLotCells row={lot} uomOf={uomOf} />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
-            {pendingIssues.map((issue, index) => {
-              const qty = qtyFormat.format(issue.remainingQty);
-              const workDate = issue.issueWorkDate?.slice(5) ?? null;
-              return (
-                <li
-                  key={`${String(issue.materialIssueRequestId)}-${String(index)}`}
-                  className="mi-issued-row"
-                >
-                  <span className="mi-issued-main">
-                    <b>{t.item(issue.itemCode, issue.itemName)}</b>
-                    <small>
-                      {issue.materialIssueRequestNo}
-                      {workDate === null ? '' : ` ${t.waitingWorkDate(workDate)}`}
-                    </small>
-                  </span>
-                  <span className="mi-issued-side">
-                    <PuChip tone={WAITING_TONE[issue.statusCode]}>
-                      {t.waitingStatus[issue.statusCode]}
-                    </PuChip>
-                    <span className="mi-issued-qty">
-                      {t.waitingRemaining(`${qty} ${issue.uomCode}`.trim())}
-                    </span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="mi-issued-note">{pending.length > 0 ? t.note : t.waitingNote}</p>
+          {heading}
+          {!isError && <p className="mi-none">{isGrouped ? t.groupEmpty : t.emptyTitle}</p>}
         </>
+      ) : (
+        <PuScrollList label={title} className="table" heading={heading}>
+          <table className="pu-table lg" aria-label={title}>
+            {isGrouped ? (
+              <colgroup>
+                <col style={{ width: '46%' }} />
+                <col style={{ width: '20%' }} />
+                <col style={{ width: '12%' }} />
+                <col style={{ width: '22%' }} />
+              </colgroup>
+            ) : (
+              <colgroup>
+                <col style={{ width: '49%' }} />
+                <col style={{ width: '31%' }} />
+                <col style={{ width: '20%' }} />
+              </colgroup>
+            )}
+            <thead>
+              <tr>
+                <th scope="col">{g.itemLabel}</th>
+                <th scope="col">{isGrouped ? t.receivedDate : g.lotsLabel}</th>
+                {isGrouped && <th scope="col">{t.lotCount}</th>}
+                <th scope="col">{isGrouped ? t.stockQty : g.remainingLabel}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {waiting.map((row) => (
+                <tr key={row.key} data-scroll-row={row.key}>
+                  <td>
+                    <ItemCell code={row.itemCode} name={row.itemName}>
+                      {row.notes.length === 0
+                        ? undefined
+                        : row.notes.map((note) => (
+                            <PuChip key={note.text} tone={note.tone}>
+                              {note.text}
+                            </PuChip>
+                          ))}
+                    </ItemCell>
+                  </td>
+                  <td className="mi-lot">{isGrouped ? row.lot : <PopLotNo lotNo={row.lot} />}</td>
+                  {isGrouped && <td className="num">{row.lotCount ?? ''}</td>}
+                  <td className="num">{row.qtyText}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </PuScrollList>
       )}
     </section>
   );

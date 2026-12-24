@@ -252,17 +252,17 @@ const GridRow = memo(function GridRow({
       {input('locationCode')}
       {input('quantity')}
       <td className="sdr-batch-ro">{blank ? '' : (uomCode ?? '—')}</td>
-      {input('manufacturedOn')}
       {input('packageUomCode')}
       {input('packageCount')}
       <td className="sdr-batch-ro" data-align="end">
         {qtyPerPackageText(row)}
       </td>
       <td className="sdr-batch-ro" data-align="end">
-        {result?.lotCount !== null && result?.lotCount !== undefined && result.lotCount > 1
-          ? formatQty(result.lotCount)
-          : ''}
+        {result?.lotCount === null || result?.lotCount === undefined
+          ? ''
+          : formatQty(result.lotCount)}
       </td>
+      {input('manufacturedOn')}
       {input('remarks')}
       <td data-align="center">
         {!blank && (
@@ -816,11 +816,11 @@ export const BatchGrid = ({
           <col style={{ width: '140px' }} />
           <col style={{ width: '96px' }} />
           <col style={{ width: '56px' }} />
-          <col style={{ width: '104px' }} />
           <col style={{ width: '84px' }} />
           <col style={{ width: '72px' }} />
           <col style={{ width: '84px' }} />
           <col style={{ width: '64px' }} />
+          <col style={{ width: '104px' }} />
           <col style={{ width: '180px' }} />
           <col style={{ width: '44px' }} />
         </colgroup>
@@ -835,11 +835,11 @@ export const BatchGrid = ({
             <th scope="col">{t.columns.locationCode}</th>
             <th scope="col">{t.columns.quantity}</th>
             <th scope="col">{t.columns.uom}</th>
-            <th scope="col">{t.columns.manufacturedOn}</th>
             <th scope="col">{t.columns.packageUomCode}</th>
             <th scope="col">{t.columns.packageCount}</th>
             <th scope="col">{t.columns.qtyPerPackage}</th>
             <th scope="col">{t.columns.lotCount}</th>
+            <th scope="col">{t.columns.manufacturedOn}</th>
             <th scope="col">{t.columns.remarks}</th>
             <th scope="col">
               <span className="sdr-batch-sr">{t.columns.remove}</span>

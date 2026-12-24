@@ -54,6 +54,7 @@ interface World {
   worklistState?: string;
   worklistReasons?: { code: string; workOrderCount: number }[];
   confirmedPlanQty?: number;
+  supply?: { producedQty: number; openWorkOrderQty: number; writtenOffQty: number };
   itemGroupCode?: string | null;
   erpOrderNo?: string | null;
   receipts?: { workOrderId: number; workOrderNo: string; closedAt: string; status: string }[];
@@ -125,6 +126,7 @@ const orderBody = (state: World) => ({
   ...(state.worklistState === undefined ? {} : { worklistState: state.worklistState }),
   ...(state.worklistReasons === undefined ? {} : { worklistReasons: state.worklistReasons }),
   ...(state.confirmedPlanQty === undefined ? {} : { confirmedPlanQty: state.confirmedPlanQty }),
+  ...state.supply,
 });
 
 const planBody = (plan: Plan) => ({
@@ -758,6 +760,58 @@ describe('작업지시 목록 처리 화면(T-W-C)', () => {
     expect(chip.closest('button')).toHaveAccessibleDescription(
       /주문 300.* 중 200.*만 계획되었습니다/,
     );
+  });
+
+  it('조치 필요 안내와 수량 줄이 만든 수량과 만들 예정을 나누어 보이고 소멸은 있을 때만 보인다', async () => {
+    renderAt(
+      `${WORKLIST}/${ORDER_NO}`,
+      world({
+        autoPlan: { status: 'DONE', reasons: [] },
+        plans: [{ ...CONFIRMED_PLAN, plannedQty: 300 }],
+        workOrders: [{ workOrderId: 9001, productionLineId: 31, located: true }],
+        confirmedPlanQty: 250,
+        supply: { producedQty: 180, openWorkOrderQty: 70, writtenOffQty: 0 },
+        worklistState: 'ACTION_REQUIRED',
+        worklistReasons: [{ code: 'PLAN_QTY_REMAINING', workOrderCount: 0 }],
+      }),
+    );
+    await currentStep(tp.steps.plan);
+    const chip = await screen.findByText(t.reasons.PLAN_QTY_REMAINING);
+    expect(chip.closest('button')).toHaveAccessibleDescription(
+      /주문 300.* 중 만든 수량은 180.*, 만들 예정은 70.*입니다\./,
+    );
+    const valueOf = (label: string) =>
+      screen.getByText(label, { selector: 'dt' }).parentElement?.querySelector('strong')
+        ?.textContent;
+    expect(valueOf('편성 수량')).toBe('250');
+    expect(valueOf('만든 수량')).toBe('180');
+    expect(valueOf('만들 예정')).toBe('70');
+    expect(valueOf('남은 수량')).toBe('50');
+    expect(screen.queryByText('소멸', { selector: 'dt' })).toBeNull();
+  });
+
+  it('주문보다 많으면 초과 예상으로, 소멸이 있으면 함께 보인다', async () => {
+    const user = userEvent.setup();
+    renderAt(
+      `${WORKLIST}/${ORDER_NO}`,
+      world({
+        autoPlan: { status: 'DONE', reasons: [] },
+        plans: [{ ...CONFIRMED_PLAN, plannedQty: 300 }],
+        workOrders: [{ workOrderId: 9001, productionLineId: 31, located: true }],
+        confirmedPlanQty: 330,
+        supply: { producedQty: 200, openWorkOrderQty: 120, writtenOffQty: 10 },
+        worklistState: 'ACTION_REQUIRED',
+        worklistReasons: [{ code: 'PLAN_QTY_REMAINING', workOrderCount: 0 }],
+      }),
+    );
+    await user.click(await screen.findByRole('tab', { name: tp.steps.plan }));
+    await currentStep(tp.steps.plan);
+    const valueOf = (label: string) =>
+      screen.getByText(label, { selector: 'dt' }).parentElement?.querySelector('strong')
+        ?.textContent;
+    expect(await screen.findByText('초과 예상', { selector: 'dt' })).toBeVisible();
+    expect(valueOf('초과 예상')).toBe('30');
+    expect(valueOf('소멸')).toBe('10');
   });
 
   it('계획 수량 합계와 [수동 분배] 기본 생산량은 W/O 가 모두 취소된 확정 계획을 빼고 센다(#250)', async () => {

@@ -28,7 +28,6 @@ import { useOpenSession, useSessionEvents, workHoldKeys } from './queries';
 import { useHoldReasons } from './reason-options';
 import { SessionPanel } from './session-panel';
 import { isRunningSession, isStoppedSession } from './types';
-import { WorkOrderBand } from './wo-band';
 
 import './uniform.css';
 
@@ -207,7 +206,6 @@ export const WorkHoldRegisterScreen = () => {
     <PuScreen
       className="wh-screen"
       labelledBy={titleId}
-      band={workOrderId !== null}
       actionBar={
         <PuActionBar label={t.title}>
           <PuButton
@@ -236,8 +234,6 @@ export const WorkHoldRegisterScreen = () => {
       <h1 id={titleId} className="visually-hidden">
         {t.title}
       </h1>
-
-      {workOrderId !== null && <WorkOrderBand workOrderId={workOrderId} />}
 
       <PuCols variant="list">
         <SessionPanel

@@ -14,10 +14,11 @@ import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useId, useMemo, useState } from 'react';
 
-import { itemOptionLabel } from '../../patterns/item-select';
+import { ItemSelect, itemOptionLabel } from '../../patterns/item-select';
 import { InfoTip } from '../../patterns/info-tip';
 import { ItemSpec } from '../../patterns/item-spec';
 import { SaveErrorBanner } from '../../patterns/master';
+import { useUomOptions } from '../../patterns/material-lot-batch';
 import { PackageFitItems } from '../../patterns/package-fit-tip';
 import { plantToday } from '../../patterns/plant-time';
 import { Select } from '../../patterns/select';
@@ -26,9 +27,10 @@ import type {
   ReplenishmentRequestCreated,
   ReplenishmentSettings,
 } from './api-types';
+import { MATERIAL_ITEM_TYPES } from './items-dialog';
 import { useCreateRequest } from './mutations';
 import {
-  sourceOptions,
+  materialSourceOptions,
   stockOf,
   useDetail,
   useManagedItems,
@@ -38,6 +40,8 @@ import {
   type StockLookup,
 } from './queries';
 import { formatQty, hasErrorCode, packageFitNotesOf, parseQty, warehouseText } from './types';
+
+type Item = components['schemas']['Item'];
 
 const t = messages.productionWarehouseReplenishment;
 const tr = t.request;
@@ -90,12 +94,11 @@ export const checkLine = (
   counts: ReadonlyMap<string, number> = pairCounts(lines),
 ): LineCheck => {
   if (line.itemId === '') return { error: null, cap: null };
-  if (line.source === '') return { error: tr.sourceRequired, cap: null };
   const qty = parseQty(line.qty);
   if (qty === null || qty <= 0) return { error: tr.qtyInvalid, cap: null };
   const duplicate = (counts.get(`${line.itemId}|${line.source}`) ?? 0) > 1;
   if (duplicate) return { error: tr.duplicate, cap: null };
-  const free = stockOf(stock, line.source, line.itemId)?.free;
+  const free = line.source === '' ? undefined : stockOf(stock, line.source, line.itemId)?.free;
   if (free === undefined) return { error: null, cap: null };
   if (free <= 0) return { error: null, cap: { tone: 'error', text: tr.noFree } };
   if (qty > free) {
@@ -160,21 +163,8 @@ export const RequestForm = ({
       ? (plantManaged.data ?? []).filter((row) => productionIds.has(row.productionWarehouseId))
       : warehouseRows;
   }, [productionWarehouses, warehouse, plantManaged.data, warehouseRows]);
-  const managedLoaded =
-    warehouse === '' ? plantManaged.data !== undefined : managed.data !== undefined;
-  const noManaged = managedLoaded && pickable.length === 0;
-  const itemOptions = useMemo(
-    () =>
-      [...new Map(pickable.map((row) => [row.itemId, row])).values()].map((row) => ({
-        value: String(row.itemId),
-        label: itemOptionLabel(row),
-      })),
-    [pickable],
-  );
-  const sources = useMemo(
-    () => sourceOptions(warehouses.data ?? [], warehouse),
-    [warehouses.data, warehouse],
-  );
+  const uoms = useUomOptions();
+  const sources = useMemo(() => materialSourceOptions(warehouses.data ?? []), [warehouses.data]);
 
   const create = useCreateRequest((result) => {
     setCreated(result);
@@ -194,15 +184,28 @@ export const RequestForm = ({
     source: String(row.sourceWarehouseId),
   });
 
-  const pickItem = (key: number, itemId: string): void => {
+  const pickItem = (key: number, item: Item): void => {
+    const itemId = String(item.itemId);
     if (warehouse !== '') {
-      const row = managedOf(itemId);
-      if (row !== undefined) update(key, lineOf(row));
+      update(
+        key,
+        managedOf(itemId) === undefined
+          ? {
+              itemId,
+              itemText: `${item.itemCode} ${item.itemName}`,
+              uomCode: uoms.data?.find((row) => row.uomId === item.baseUomId)?.uomCode ?? '',
+              source: '',
+            }
+          : lineOf(managedOf(itemId) as ReplenishmentItem),
+      );
       return;
     }
     const candidates = pickable.filter((row) => String(row.itemId) === itemId);
     const [only] = candidates;
-    if (only === undefined) return;
+    if (only === undefined) {
+      toast.show({ variant: 'info', description: tr.warehouseFirst });
+      return;
+    }
     if (candidates.length === 1) {
       setWarehouse(String(only.productionWarehouseId));
       update(key, lineOf(only));
@@ -277,7 +280,7 @@ export const RequestForm = ({
       lines: filled.map((line) => ({
         itemId: Number(line.itemId),
         requestedQty: parseQty(line.qty) ?? 0,
-        sourceWarehouseId: Number(line.source),
+        ...(line.source === '' ? {} : { sourceWarehouseId: Number(line.source) }),
       })),
     });
   };
@@ -353,11 +356,6 @@ export const RequestForm = ({
             </span>
           </div>
           {errorBanner}
-          {noManaged ? (
-            <AlertBanner variant="info" title={tr.noManagedTitle}>
-              {tr.noManagedGuide}
-            </AlertBanner>
-          ) : null}
           <div className="replenishment-table-scroll replenishment-box">
             <table
               className="replenishment-table replenishment-request-lines"
@@ -372,12 +370,7 @@ export const RequestForm = ({
                     </span>
                   </th>
                   <th scope="col">{messages.common.itemSpec}</th>
-                  <th scope="col">
-                    {tr.columns.source}
-                    <span className="required-mark" aria-hidden="true">
-                      {' *'}
-                    </span>
-                  </th>
+                  <th scope="col">{tr.columns.source}</th>
                   <th scope="col">
                     {tr.columns.qty}
                     <span className="required-mark" aria-hidden="true">
@@ -418,13 +411,13 @@ export const RequestForm = ({
                       <td
                         className={`replenishment-item-cell${line.itemId === '' ? ' replenishment-required-empty' : ''}`}
                       >
-                        <Select
+                        <ItemSelect
                           aria-label={tr.itemLabel(row)}
                           placeholder={tr.itemPlaceholder}
-                          searchable
+                          itemTypeCodes={MATERIAL_ITEM_TYPES}
+                          plantId={String(plantId)}
                           value={line.itemId === '' ? null : line.itemId}
-                          options={itemOptions}
-                          onChange={(value) => pickItem(line.key, value)}
+                          onItemChange={(item) => pickItem(line.key, item)}
                         />
                       </td>
                       <td>
@@ -432,12 +425,10 @@ export const RequestForm = ({
                           <ItemSpec of={{ itemId: Number(line.itemId) }} />
                         )}
                       </td>
-                      <td
-                        className={`replenishment-source-cell${line.source === '' ? ' replenishment-required-empty' : ''}`}
-                      >
+                      <td className="replenishment-source-cell">
                         <Select
                           aria-label={tr.sourceLabel(row)}
-                          placeholder={tr.sourcePlaceholder}
+                          placeholder={tr.sourceAuto}
                           value={line.source === '' ? null : line.source}
                           invalid={sourceError !== null}
                           options={sources}

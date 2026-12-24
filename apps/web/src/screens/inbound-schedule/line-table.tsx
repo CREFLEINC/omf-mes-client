@@ -252,7 +252,7 @@ export const LineTable = ({
                   onToggle={toggleAll}
                 />
               ) : null,
-            width: '48px',
+            width: '40px',
             render: (row: LineTableRow) =>
               row.kind === 'lot' ? (
                 <TreeGuide isLast={row.isLast} />
@@ -269,7 +269,7 @@ export const LineTable = ({
                   }}
                 />
               ) : (
-                <span className="po-board-tree-spacer" aria-hidden="true" />
+                <span className="po-board-tree-spacer" aria-hidden="true" data-tree-cell />
               ),
           } satisfies Column<LineTableRow>,
         ]
@@ -326,7 +326,7 @@ export const LineTable = ({
       key: 'orderedQty',
       sortable: true,
       header: t.table.orderedQty,
-      width: '100px',
+      width: '80px',
       align: 'end',
       render: (row) => (row.kind === 'line' ? formatQty(row.line.orderedQty) : ''),
     },
@@ -334,7 +334,7 @@ export const LineTable = ({
       key: 'receivedQty',
       sortable: true,
       header: t.table.receivedQty,
-      width: '100px',
+      width: '80px',
       align: 'end',
       render: (row) =>
         row.kind === 'lot' ? formatQty(lotRowQtyOf(row.lot)) : formatQty(row.line.receivedQty),
@@ -343,7 +343,7 @@ export const LineTable = ({
       key: 'remainingQty',
       sortable: true,
       header: t.table.remainingQty,
-      width: '100px',
+      width: '80px',
       align: 'end',
       render: (row) => (row.kind === 'line' ? formatQty(row.line.remainingQty) : ''),
     },
@@ -353,7 +353,7 @@ export const LineTable = ({
             key: 'excess',
             header: te.lineColumn,
             align: 'center',
-            width: '120px',
+            width: '152px',
             render: (row: LineTableRow) =>
               row.kind === 'line' ? (
                 <ExcessCell
@@ -369,7 +369,7 @@ export const LineTable = ({
       key: 'uomCode',
       sortable: true,
       header: t.table.uom,
-      width: '64px',
+      width: '72px',
       render: (row) => (row.kind === 'line' ? orEmpty(row.line.uomCode) : row.lot.uomCode),
     },
     ...(showCustomsClearance
@@ -470,7 +470,7 @@ export const LineTable = ({
           <ListTable
             label={t.panes.lines}
             className="po-board-lines"
-            storageKey="omf-mes:inbound-schedule:columns:lines:v3"
+            storageKey="omf-mes:inbound-schedule:columns:lines:v4"
             minWidth="48rem"
             boxRef={tableBoxRef}
             columns={columns}

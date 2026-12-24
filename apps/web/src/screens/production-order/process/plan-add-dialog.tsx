@@ -23,6 +23,8 @@ import {
 import { firstShiftId, shiftOptions, usePlanShifts } from './plan-shifts';
 import { shiftPlanDate } from './plan-view-model';
 import type { PlanLine } from './plan-step';
+import { lotNotice } from './lot-multiple';
+import { lineSelectOptions } from './process-lines';
 
 const t = messages.erpWoPlanning.addDialog;
 const c = messages.erpWoPlanning.common;
@@ -33,6 +35,7 @@ export interface PlanAddTarget {
   remaining: number;
   unit: string;
   decimalScale?: number;
+  lotSize?: number | null;
   defaults: NewProductionPlanDefaults;
   lines: readonly PlanLine[];
   processIds?: readonly number[];
@@ -183,6 +186,8 @@ export const PlanAddDialog = ({
   const lineName = target?.lines.find((line) => String(line.id) === draft.plannedLineId)?.name;
   const qty = Number(draft.plannedQty);
   const scale = 10 ** (target?.decimalScale ?? 6);
+  const offLot =
+    target && qty < target.remaining ? lotNotice(qty, target.lotSize, target.remaining) : null;
   const valid =
     !!target &&
     takenBy === undefined &&
@@ -301,10 +306,10 @@ export const PlanAddDialog = ({
               id={lineId}
               aria-label={t.lineAria}
               placeholder={t.linePlaceholder}
-              options={(target?.lines ?? []).map((line) => ({
-                value: String(line.id),
-                label: `${line.name} (${line.code})`,
-              }))}
+              options={lineSelectOptions(
+                target?.lines ?? [],
+                (line) => `${line.name} (${line.code})`,
+              )}
               value={draft.plannedLineId === '' ? null : draft.plannedLineId}
               disabled={!target}
               onChange={(plannedLineId) =>
@@ -336,6 +341,11 @@ export const PlanAddDialog = ({
             />
           </div>
         </div>
+        {offLot !== null && (
+          <p className="erp-wo-planning-day-notice is-holiday" role="status">
+            {offLot}
+          </p>
+        )}
         {takenBy !== undefined ? (
           <p className="erp-wo-planning-day-notice is-taken" role="alert">
             {messages.erpWoPlanning.slots.pickOtherHint(

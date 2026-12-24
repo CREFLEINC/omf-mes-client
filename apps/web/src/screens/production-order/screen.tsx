@@ -43,12 +43,15 @@ import { useFitToViewport } from '../../patterns/po-board';
 import { WorklistFilterBar } from './worklist-filter-bar';
 import { deriveWorklistState, type WorklistDerived } from './worklist-model';
 import {
+  isAutoReleasing,
+  useRecountWhenAutoReleaseEnds,
   useWorklist,
   useWorklistCount,
   worklistKeys,
   type WorklistFilters,
 } from './worklist-queries';
-import { ProcessStateChip } from './worklist-chips';
+import { AutoReleaseMark, ProcessStateChip } from './worklist-chips';
+import { sortRowsByItemCode, sortStateOf, worklistOrderOf } from './worklist-sort';
 
 const t = messages.erpWorkOrderFlow;
 
@@ -69,7 +72,6 @@ export interface WorklistRow {
   derived: WorklistDerived;
   uom: string;
   itemCode: string;
-  itemName: string;
   itemType: string;
 }
 
@@ -128,6 +130,7 @@ export const ProductionOrderScreen = ({
   const bulkReasonId = useId();
 
   const facts = list.data?.items ?? [];
+  useRecountWhenAutoReleaseEnds(facts.some(isAutoReleasing));
   const itemTypeNameOf = useItemTypeNameOf();
   const itemNames = useItemCodeNames(facts.map((fact) => fact.itemId));
   const outcomes = new Map((bulk.run?.outcomes ?? []).map((item) => [item.id, item]));
@@ -139,7 +142,6 @@ export const ProductionOrderScreen = ({
       derived: deriveWorklistState(fact),
       uom,
       itemCode: item?.itemCode ?? '',
-      itemName: item?.itemName ?? '',
       itemType: item === undefined ? '' : itemTypeNameOf(item.itemTypeCode),
     };
   };
@@ -149,7 +151,7 @@ export const ProductionOrderScreen = ({
     `${String(multiSelect)}-${String(checked.length > 0)}-${String(showingResultRows)}`,
   );
   const activeResultFilter = resultFilter;
-  const rows =
+  const unsortedRows =
     resultFilter === null
       ? liveRows
       : runRows
@@ -161,6 +163,7 @@ export const ProductionOrderScreen = ({
               liveRows.find((live) => live.fact.productionOrderId === row.fact.productionOrderId) ??
               row,
           );
+  const rows = sortRowsByItemCode(unsortedRows, filters.order);
 
   const apply = (next: WorklistFilters) => {
     bulk.clear();
@@ -195,6 +198,14 @@ export const ProductionOrderScreen = ({
       fact.remainingQty !== undefined,
   );
 
+  const hasSupplyQuantities = facts.some(
+    (fact) => fact.producedQty !== undefined || fact.openWorkOrderQty !== undefined,
+  );
+  const hiddenColumns = [
+    ...(hasPlanQuantities ? ['dueDate', 'pending'] : ['planQty', 'remainingQty']),
+    ...(hasSupplyQuantities ? [] : ['producedQty', 'openWorkOrderQty']),
+  ];
+
   const columns: Column<WorklistRow>[] = [
     {
       key: 'plannedStartDate',
@@ -228,14 +239,10 @@ export const ProductionOrderScreen = ({
       key: 'itemCode',
       header: t.list.columns.itemCode,
       width: '144px',
+      sortable: true,
       render: (row) => <FitLine className="erp-wo-item-code" text={row.itemCode} />,
     },
-    {
-      key: 'itemName',
-      header: t.list.columns.itemName,
-      render: (row) => <FitLine className="erp-wo-item-name" text={row.itemName} />,
-    },
-    itemSpecColumn((row) => ({ itemCode: row.itemCode })),
+    { ...itemSpecColumn<WorklistRow>((row) => ({ itemCode: row.itemCode })), width: undefined },
     {
       key: 'itemType',
       header: t.list.columns.itemType,
@@ -272,16 +279,30 @@ export const ProductionOrderScreen = ({
         );
       },
     },
+    ...(['producedQty', 'openWorkOrderQty'] as const).map((key): Column<WorklistRow> => ({
+      key,
+      header: t.list.columns[key],
+      width: '80px',
+      align: 'end',
+      render: ({ fact }) => (
+        <span className="nowrap-cell">{fact[key] === undefined ? '—' : quantity(fact[key])}</span>
+      ),
+    })),
     {
       key: 'remainingQty',
       header: t.list.columns.remainingQty,
-      width: '80px',
+      width: '128px',
       align: 'end',
-      render: (row) => (
-        <span className="nowrap-cell">
-          {typeof row.fact.remainingQty === 'number' ? quantity(row.fact.remainingQty) : '—'}
-        </span>
-      ),
+      render: ({ fact: { remainingQty } }) =>
+        typeof remainingQty === 'number' && remainingQty < 0 ? (
+          <span className="nowrap-cell erp-wo-excess">
+            {t.list.expectedExcess(quantity(-remainingQty))}
+          </span>
+        ) : (
+          <span className="nowrap-cell">
+            {typeof remainingQty === 'number' ? quantity(remainingQty) : '—'}
+          </span>
+        ),
     },
     {
       key: 'dueDate',
@@ -318,7 +339,15 @@ export const ProductionOrderScreen = ({
       key: 'status',
       header: t.list.columns.status,
       width: '152px',
-      render: (row) => <ProcessStateChip state={row.derived.state} />,
+      render: (row) =>
+        row.fact.autoWorkOrderStateCode === undefined ? (
+          <ProcessStateChip state={row.derived.state} />
+        ) : (
+          <AutoReleaseMark
+            state={row.fact.autoWorkOrderStateCode}
+            errorText={row.fact.autoWorkOrderErrorText}
+          />
+        ),
     },
     {
       key: 'open',
@@ -521,11 +550,7 @@ export const ProductionOrderScreen = ({
               label={t.list.caption}
               storageKey="omf-mes:production-order:columns:worklist"
               className="erp-wo-table"
-              columns={columns.filter((column) =>
-                hasPlanQuantities
-                  ? !['dueDate', 'pending'].includes(column.key)
-                  : !['planQty', 'remainingQty'].includes(column.key),
-              )}
+              columns={columns.filter((column) => !hiddenColumns.includes(column.key))}
               rows={rows}
               getRowId={(row) => String(row.fact.productionOrderId)}
               pick={{
@@ -539,26 +564,8 @@ export const ProductionOrderScreen = ({
                 role: 'link',
               }}
               lead={multiSelect ? { column: checkColumn } : undefined}
-              sort={
-                filters.order === 'received'
-                  ? null
-                  : {
-                      key: 'plannedStartDate',
-                      direction: filters.order === 'newest' ? 'descending' : 'ascending',
-                    }
-              }
-              onSortChange={(next) =>
-                apply({
-                  ...filters,
-                  order:
-                    next === null
-                      ? 'received'
-                      : next.direction === 'descending'
-                        ? 'newest'
-                        : 'oldest',
-                  page: 1,
-                })
-              }
+              sort={sortStateOf(filters.order)}
+              onSortChange={(next) => apply({ ...filters, order: worklistOrderOf(next), page: 1 })}
               empty={
                 hasSearchConditions(filters) ? (
                   <EmptyState

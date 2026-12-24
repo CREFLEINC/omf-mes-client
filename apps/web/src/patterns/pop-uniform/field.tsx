@@ -2,12 +2,14 @@ import { messages } from '@omf-mes/i18n';
 import {
   forwardRef,
   useCallback,
+  useEffect,
   useId,
   useRef,
   useState,
   type CSSProperties,
   type MutableRefObject,
   type InputHTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
   type Ref,
   type TextareaHTMLAttributes,
@@ -99,6 +101,27 @@ export const PuUnit = ({ children }: { children: ReactNode }) => (
   <span className="pu-unit">{children}</span>
 );
 
+export const PuBigQty = ({
+  unit,
+  size = 'pad',
+  className,
+  ...input
+}: Omit<PuInputProps, 'size'> & { unit: string; size?: 'pad' | 'main' | 'row' }) => (
+  <span
+    className={puCx(
+      'pu-big-qty',
+      size,
+      input.target === true && input.disabled !== true && 'is-target',
+      input.need === true && input.disabled !== true && 'is-need',
+      input.disabled === true && 'is-off',
+      className,
+    )}
+  >
+    <PuInput numeric {...input} />
+    {unit !== '' && <span className="unit">{unit}</span>}
+  </span>
+);
+
 export const PuScanClear = ({ onClear, label }: { onClear: () => void; label?: string }) => (
   <button
     type="button"
@@ -132,6 +155,7 @@ export interface PuScanFieldProps {
   children?: ReactNode;
   ariaLabel?: string;
   className?: string;
+  bare?: boolean;
 }
 
 export const PuScanField = ({
@@ -152,6 +176,7 @@ export const PuScanField = ({
   children,
   ariaLabel,
   className,
+  bare = false,
 }: PuScanFieldProps) => {
   const fallbackId = useId();
   const id = inputId ?? fallbackId;
@@ -181,7 +206,7 @@ export const PuScanField = ({
   const labelText = typeof label === 'string' ? label : (ariaLabel ?? '');
 
   return (
-    <div className={puCx('pu-field', className)}>
+    <div className={puCx('pu-field', bare && 'is-bare', className)}>
       <label className="pu-label" htmlFor={id}>
         {label}
         {required && (
@@ -201,6 +226,7 @@ export const PuScanField = ({
             autoFocus={autoFocus}
             autoComplete="off"
             data-pop-scan=""
+            placeholder={bare ? labelText : undefined}
             aria-label={ariaLabel}
             aria-invalid={error !== undefined && error !== null ? true : undefined}
             aria-describedby={error !== undefined && error !== null ? errorId : undefined}
@@ -442,6 +468,133 @@ export const applyKeypadKey = (
   return value === '0' ? key : value + key;
 };
 
+export const PU_PAD_INPUT_ATTR = 'data-pop-pad';
+
+interface PuKeyEventLike {
+  key: string;
+  code?: string;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  altKey: boolean;
+}
+
+export const puKeyOf = (event: PuKeyEventLike): PuKey | null => {
+  if (event.ctrlKey || event.metaKey || event.altKey) return null;
+  if (/^[0-9]$/.test(event.key)) return event.key as PuKey;
+  if (event.key === '.' || event.key === 'Decimal' || event.code === 'NumpadDecimal') {
+    return event.key === 'Delete' ? null : '.';
+  }
+  if (event.key === 'Backspace') return 'back';
+  if (event.key === 'Process') {
+    const digit = /^(?:Digit|Numpad)([0-9])$/.exec(event.code ?? '')?.[1];
+    return digit === undefined ? null : (digit as PuKey);
+  }
+  return null;
+};
+
+const NON_TEXT_INPUT = new Set([
+  'button',
+  'checkbox',
+  'color',
+  'file',
+  'image',
+  'radio',
+  'range',
+  'reset',
+  'submit',
+]);
+
+export const isPuTextEntry = (active: Element | null): boolean => {
+  if (active instanceof HTMLInputElement) {
+    return !active.readOnly && !active.disabled && !NON_TEXT_INPUT.has(active.type);
+  }
+  if (active instanceof HTMLTextAreaElement) return !active.readOnly && !active.disabled;
+  if (active instanceof HTMLSelectElement) return true;
+  return active instanceof HTMLElement && active.isContentEditable;
+};
+
+const SCAN_KEY_GAP_MS = 100;
+
+const isOnTop = (pad: HTMLElement): boolean => {
+  const dialogs = document.querySelectorAll('[role="dialog"]');
+  const top = dialogs.item(dialogs.length - 1);
+  return dialogs.length === 0 || top.contains(pad);
+};
+
+const usePadKeyboard = (pad: {
+  onKey: (key: PuKey) => void;
+  onClearAll: () => void;
+  decimal: boolean;
+  disabled: boolean;
+}) => {
+  const padRef = useRef<HTMLDivElement>(null);
+  const latest = useRef(pad);
+  latest.current = pad;
+
+  useEffect(() => {
+    let lastTextKeyAt = -Infinity;
+
+    const onKeyDown = (event: globalThis.KeyboardEvent): void => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (padRef.current === null || !isOnTop(padRef.current)) return;
+      if (isPuTextEntry(document.activeElement)) return;
+
+      const key = puKeyOf(event);
+      const isScanning = event.timeStamp - lastTextKeyAt < SCAN_KEY_GAP_MS;
+      if ((key === null && event.key.length === 1) || isScanning) {
+        lastTextKeyAt = event.timeStamp;
+        return;
+      }
+
+      const { onKey, onClearAll, decimal, disabled } = latest.current;
+      if (disabled) return;
+      if (key !== null) {
+        event.preventDefault();
+        if (key !== '.' || decimal) onKey(key);
+      } else if (event.key === 'Delete') {
+        event.preventDefault();
+        onClearAll();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, []);
+
+  return padRef;
+};
+
+export const puPadInputProps = ({
+  onKey,
+  onClearAll,
+  disabled = false,
+}: {
+  onKey: (key: PuKey) => void;
+  onClearAll?: () => void;
+  disabled?: boolean;
+}) => ({
+  inputMode: 'none' as const,
+  [PU_PAD_INPUT_ATTR]: '',
+  onChange: () => undefined,
+  onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (document.activeElement !== event.currentTarget) return;
+    const key = puKeyOf(event);
+    if (key !== null) {
+      event.preventDefault();
+      if (!disabled) onKey(key);
+      return;
+    }
+    if (event.key === 'Delete') {
+      event.preventDefault();
+      if (!disabled) onClearAll?.();
+      return;
+    }
+    if (event.key.length === 1) event.preventDefault();
+  },
+});
+
 const KEYS: readonly PuKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', 'back'];
 const PAD_KEYS: readonly PuKey[] = ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'back', '0'];
 
@@ -479,48 +632,57 @@ export const PuKeypad = ({
   disabled?: boolean;
   clearInPad?: boolean;
   showTarget?: boolean;
-}) => (
-  <div className="pu-stack" role="group" aria-label={t.keypad.region}>
-    {showTarget || !clearInPad ? (
-      <div className="pu-keypad-head">
-        <span className="pu-keypad-target">
-          {!showTarget ? null : targetLabel === null ? t.keypad.noTarget : <b>{targetLabel}</b>}
-        </span>
-        {clearInPad ? null : (
-          <PuButton size="sm" disabled={disabled || targetLabel === null} onClick={onClearAll}>
+}) => {
+  const padRef = usePadKeyboard({
+    onKey,
+    onClearAll,
+    decimal,
+    disabled: disabled || targetLabel === null,
+  });
+
+  return (
+    <div ref={padRef} className="pu-stack" role="group" aria-label={t.keypad.region}>
+      {showTarget || !clearInPad ? (
+        <div className="pu-keypad-head">
+          <span className="pu-keypad-target">
+            {!showTarget ? null : targetLabel === null ? t.keypad.noTarget : <b>{targetLabel}</b>}
+          </span>
+          {clearInPad ? null : (
+            <PuButton size="sm" disabled={disabled || targetLabel === null} onClick={onClearAll}>
+              {t.keypad.clearAll}
+            </PuButton>
+          )}
+        </div>
+      ) : null}
+      <div className="pu-keypad">
+        {(clearInPad ? PAD_KEYS : KEYS).map((key) => (
+          <button
+            key={key}
+            type="button"
+            className={key === 'back' ? 'fn' : undefined}
+            aria-label={key === 'back' ? t.keypad.backspace : key}
+            disabled={disabled || targetLabel === null || (key === '.' && !decimal)}
+            onClick={() => {
+              onKey(key);
+            }}
+          >
+            {key === 'back' ? '←' : key}
+          </button>
+        ))}
+        {clearInPad ? (
+          <button
+            type="button"
+            className="fn pu-keypad-clear"
+            disabled={disabled || targetLabel === null}
+            onClick={onClearAll}
+          >
             {t.keypad.clearAll}
-          </PuButton>
+          </button>
+        ) : null}
+        {onEnter === undefined ? null : (
+          <PuEnterKey onEnter={onEnter} disabled={disabled || targetLabel === null} />
         )}
       </div>
-    ) : null}
-    <div className="pu-keypad">
-      {(clearInPad ? PAD_KEYS : KEYS).map((key) => (
-        <button
-          key={key}
-          type="button"
-          className={key === 'back' ? 'fn' : undefined}
-          aria-label={key === 'back' ? t.keypad.backspace : key}
-          disabled={disabled || targetLabel === null || (key === '.' && !decimal)}
-          onClick={() => {
-            onKey(key);
-          }}
-        >
-          {key === 'back' ? '←' : key}
-        </button>
-      ))}
-      {clearInPad ? (
-        <button
-          type="button"
-          className="fn pu-keypad-clear"
-          disabled={disabled || targetLabel === null}
-          onClick={onClearAll}
-        >
-          {t.keypad.clearAll}
-        </button>
-      ) : null}
-      {onEnter === undefined ? null : (
-        <PuEnterKey onEnter={onEnter} disabled={disabled || targetLabel === null} />
-      )}
     </div>
-  </div>
-);
+  );
+};

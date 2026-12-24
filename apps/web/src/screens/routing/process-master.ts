@@ -11,6 +11,7 @@ export const emptyProcessFormValues = (): ProcessFormValues => ({
   processName: '',
   nameVi: '',
   processTypeCode: '',
+  materialReadyRequired: false,
 });
 
 export const processToFormValues = (process: Process): ProcessFormValues => ({
@@ -18,13 +19,15 @@ export const processToFormValues = (process: Process): ProcessFormValues => ({
   processName: registeredNameOf(process, process.processName),
   nameVi: process.nameVi ?? '',
   processTypeCode: process.processTypeCode,
+  materialReadyRequired: process.materialReadyRequired ?? false,
 });
 
 export const isSameProcessValues = (left: ProcessFormValues, right: ProcessFormValues): boolean =>
   left.processCode === right.processCode &&
   left.processName === right.processName &&
   left.nameVi === right.nameVi &&
-  left.processTypeCode === right.processTypeCode;
+  left.processTypeCode === right.processTypeCode &&
+  left.materialReadyRequired === right.materialReadyRequired;
 
 const nameViOrNull = (value: string): string | null => {
   const trimmed = value.trim();
@@ -37,6 +40,7 @@ export const toProcessCreate = (values: ProcessFormValues, plantId: number): Pro
   processName: values.processName.trim(),
   nameVi: nameViOrNull(values.nameVi),
   processTypeCode: values.processTypeCode,
+  materialReadyRequired: values.materialReadyRequired,
 });
 
 export const toProcessUpdate = (values: ProcessFormValues, plantId: number): ProcessUpdate => ({
@@ -45,4 +49,5 @@ export const toProcessUpdate = (values: ProcessFormValues, plantId: number): Pro
   processName: values.processName.trim(),
   nameVi: nameViOrNull(values.nameVi),
   processTypeCode: values.processTypeCode,
+  materialReadyRequired: values.materialReadyRequired,
 });

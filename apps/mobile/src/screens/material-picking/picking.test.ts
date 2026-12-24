@@ -3,6 +3,9 @@ import { describe, expect, it } from 'vitest';
 
 import {
   SOURCE_DOCUMENT_TYPE,
+  autoFillOf,
+  isBagAlreadyPicked,
+  itemPickedTotalOf,
   unissuedQtyAt,
   scanTargetOf,
   matchesScannedItem,
@@ -23,6 +26,7 @@ import {
   qtyProblemOf,
   queuedIssueCountOf,
   remainingQtyOf,
+  bundleLabelCountOf,
   toIssueDraft,
   toPickDraft,
   pickQtyText,
@@ -242,6 +246,35 @@ describe('보낼 것', () => {
     const body = draft.body as { postImmediately: boolean };
 
     expect(body.postImmediately).toBe(true);
+  });
+
+  it('묶음 출고만 bundled 를 싣고 나머지 요청은 같다', () => {
+    const bodyOf = (bundled?: boolean) =>
+      toIssueDraft(
+        order(),
+        [line({ pickedQty: 1 })],
+        [],
+        'PRODUCTION',
+        'b',
+        now,
+        '100027',
+        new Map(),
+        bundled,
+      ).body as Record<string, unknown>;
+
+    expect(bodyOf()).not.toHaveProperty('bundled');
+    expect(bodyOf(true)).toEqual({ ...bodyOf(), bundled: true });
+  });
+
+  it('묶음 라벨은 품목과 단위마다 한 장이다', () => {
+    expect(
+      bundleLabelCountOf([
+        { itemId: 31, uomId: 9 },
+        { itemId: 31, uomId: 9 },
+        { itemId: 31, uomId: 10 },
+        { itemId: 32, uomId: 9 },
+      ]),
+    ).toBe(3);
   });
 
   it('원천 문서로 피킹 지시를 가리킨다', () => {
@@ -476,6 +509,21 @@ describe('부분 출고 뒤의 안내 판정', () => {
     expect(hasIssuedAllPicked([partlyIssued], new Map())).toBe(false);
   });
 
+  it('서버가 줄마다 출고 합계 0 을 내려 줘도 내보낸 적이 없으면 안내하지 않는다', () => {
+    const untouched = line({ pickingLineId: 41, plannedQty: 600, pickedQty: 0, issuedQty: 0 });
+    const other = line({ pickingLineId: 42, plannedQty: 300, pickedQty: 0, issuedQty: 0 });
+
+    expect(
+      hasIssuedAllPicked(
+        [untouched, other],
+        new Map([
+          [41, 0],
+          [42, 0],
+        ]),
+      ),
+    ).toBe(false);
+  });
+
   it('담아 둔 것이 있으면 아직 다 내보낸 것이 아니다', () => {
     expect(
       hasIssuedAllPicked([partlyIssued], issuedTen, [{ pickingLineId: 41, pickedQty: 20 }]),
@@ -683,6 +731,28 @@ it('subtracts unissued picks only at the resolved stock location', () => {
   expect(unissuedQtyAt(lines, 5, 22, [], new Map([[42, 3]]))).toBe(5);
 });
 
+it('소포장으로 나뉜 양은 원래 LOT 재고에서 이미 빠졌으므로 다시 빼지 않는다', () => {
+  const lot = {
+    lotNo: 'BOX',
+    issuedQty: 0,
+    locationId: 21,
+    locationCode: 'A-01-03',
+    locationAliasName: null,
+  };
+  const splitFromLot = { lotId: 5, lotNo: 'BOX' };
+  const mixed = line({
+    lotId: 5,
+    locationId: 21,
+    pickedQty: 80,
+    pickedLots: [
+      { ...lot, lotId: 5, qty: 30, splitFromLot: null },
+      { ...lot, lotId: 101, qty: 25, splitFromLot },
+      { ...lot, lotId: 102, qty: 25, issuedQty: 25, splitFromLot },
+    ],
+  });
+  expect(unissuedQtyAt([mixed], 5, 21, [], new Map([[mixed.pickingLineId, 25]]))).toBe(30);
+});
+
 it('does not attribute an unresolved split quantity to its source LOT', () => {
   const draft = toPickDraft(
     order(),
@@ -695,4 +765,44 @@ it('does not attribute an unresolved split quantity to its source LOT', () => {
     { lotId: 99, lotNo: 'B' },
   );
   expect(queuedPicksOf([draft], order().pickingOrderId)).toEqual([]);
+});
+
+describe('봉지 연속 스캔 규칙', () => {
+  const BAG = { unitName: '봉지', qtyPerPackage: 100 };
+
+  it('자동 입력은 봉지 재고와 남은 요청 중 작은 값이다', () => {
+    expect(autoFillOf(100, 30, null)).toEqual({ qty: '30', entryUnit: 'base' });
+    expect(autoFillOf(100, 400, null)).toEqual({ qty: '100', entryUnit: 'base' });
+  });
+
+  it('포장 단위로 나누어떨어지면 봉지 수로, 아니면 낱개로 채운다', () => {
+    expect(autoFillOf(1000, 400, BAG)).toEqual({ qty: '4', entryUnit: 'package' });
+    expect(autoFillOf(1000, 250, BAG)).toEqual({ qty: '250', entryUnit: 'base' });
+  });
+
+  it('재고를 모르거나 채울 양이 없으면 채우지 않는다', () => {
+    expect(autoFillOf(null, 30, null)).toBeNull();
+    expect(autoFillOf(0, 30, null)).toBeNull();
+    expect(autoFillOf(50, 0, null)).toBeNull();
+  });
+
+  it('이번에 찍어 저장한 봉지만 이미 찍은 봉지로 본다', () => {
+    const bags = [{ lotNo: 'LOT-B', itemId: 31, qtyText: '100 EA' }];
+    expect(isBagAlreadyPicked('LOT-B', bags)).toBe(true);
+    expect(isBagAlreadyPicked('LOT-A', bags)).toBe(false);
+    expect(isBagAlreadyPicked('LOT-A', [])).toBe(false);
+  });
+
+  it('품목 총 피킹은 분할된 줄까지 더한다', () => {
+    expect(
+      itemPickedTotalOf(
+        [
+          line({ itemId: 31, pickedQty: 4 }),
+          line({ pickingLineId: 42, itemId: 31, pickedQty: 3 }),
+          line({ pickingLineId: 43, itemId: 99, pickedQty: 9 }),
+        ],
+        31,
+      ),
+    ).toBe(7);
+  });
 });

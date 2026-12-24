@@ -140,6 +140,18 @@ describe('수동 분배 — 한 라인 · 한 날 · 한 교대에는 계획 하
     );
   });
 
+  it('LOT 크기 배수가 아닌 수량은 안내만 하고 추가를 막지 않는다', async () => {
+    renderWithProviders(
+      <PlanAddDialog targets={[{ ...target, lotSize: 4 }]} onClose={() => {}} onAdd={vi.fn()} />,
+      { fetch: server([]) },
+    );
+    const dialog = screen.getByRole('dialog', { name: '수동 분배' });
+    expect(within(dialog).getByText(/LOT 크기 4의 배수가 아닙니다/)).toHaveTextContent(
+      '가까운 배수는 4 또는 8입니다.',
+    );
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: '추가' })).toBeEnabled());
+  });
+
   it('같은 ERP W/O 의 다른 계획이 차지한 칸을 고르면 자기 번호 대신 그 계획을 적는다', async () => {
     const user = userEvent.setup();
     const { dialog } = open(

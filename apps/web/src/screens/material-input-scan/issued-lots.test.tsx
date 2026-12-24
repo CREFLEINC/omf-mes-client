@@ -1,10 +1,14 @@
 import { messages } from '@omf-mes/i18n';
 import { render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
-import { IssuedLotsBlock, isAdminHandled, pendingIssuedLots } from './issued-lots';
-import type { IssuedLotRow, PendingIssueRow } from './queries';
+import {
+  IssuedLotsBlock,
+  isAdminHandled,
+  mergeInboundGroups,
+  pendingIssuedLots,
+} from './issued-lots';
+import type { InboundGroupRow, IssuedLotRow, PendingIssueRow } from './queries';
 
 const withoutIssuedAt = (value: IssuedLotRow): IssuedLotRow => {
   const copy = { ...value };
@@ -109,11 +113,11 @@ describe('투입 대기 LOT 구획', () => {
     );
 
     expect(screen.queryByText(t.emptyTitle)).toBeNull();
-    expect(screen.getByText(t.item('SYN-SUB', '합성 부자재'))).toBeTruthy();
+    expect(screen.getByText('SYN-SUB')).toBeTruthy();
+    expect(screen.getByText('합성 부자재')).toBeTruthy();
     expect(screen.getByText(t.waitingStatus.WAITING)).toBeTruthy();
-    expect(screen.getByText(t.waitingRemaining('300 EA'))).toBeTruthy();
-    expect(screen.getByText(`MIR-20261216-0061 ${t.waitingWorkDate('12-18')}`)).toBeTruthy();
-    expect(screen.getByText(t.waitingNote)).toBeTruthy();
+    expect(screen.getByText('300 EA')).toBeTruthy();
+    expect(screen.getByText(t.waitingWorkDate('12-18'))).toBeTruthy();
   });
 
   it('출고된 LOT 이 없어도 출고 대기 자재를 보인다', () => {
@@ -127,11 +131,10 @@ describe('투입 대기 LOT 구획', () => {
     );
 
     expect(screen.getByText(t.waitingStatus.REGISTERED)).toBeTruthy();
-    expect(screen.getByText('MIR-20261216-0061')).toBeTruthy();
     expect(screen.queryByText(t.emptyTitle)).toBeNull();
   });
 
-  it('투입 대기 LOT 과 출고 대기 자재가 같이 있으면 LOT 스캔 안내를 보인다', () => {
+  it('투입 대기 LOT 과 출고 대기 자재가 같이 있으면 한 표에 함께 보인다', () => {
     render(
       <IssuedLotsBlock
         rows={[row()]}
@@ -143,58 +146,144 @@ describe('투입 대기 LOT 구획', () => {
 
     expect(screen.getByText('SYN-A-LOT1')).toBeTruthy();
     expect(screen.getByText(t.waitingStatus.WAITING)).toBeTruthy();
-    expect(screen.getByText(t.note)).toBeTruthy();
   });
 });
 
-describe('투입 대기 LOT 품목 묶음', () => {
-  const g = messages.materialInputScan.groups;
-  const it2 = messages.materialInputScan.issuedLots;
-  const a1 = row({ lotId: 11, lotNo: 'SYN-A-LOT11', remainingQty: 120 });
-  const a2 = row({ lotId: 12, lotNo: 'SYN-A-LOT12', remainingQty: 100 });
-  const a3 = row({ lotId: 13, lotNo: 'SYN-A-LOT13', remainingQty: 80 });
-  const b1 = row({
-    lotId: 21,
-    lotNo: 'SYN-B-LOT21',
-    itemId: 2,
-    itemCode: 'SYN-B',
-    itemName: '합성 자재 B',
-  });
-  const toggleName = g.toggle(it2.item('SYN-A', '합성 자재 A'), 3);
+describe('투입 대기 LOT 줄', () => {
+  const t = messages.materialInputScan.issuedLots;
 
-  it('같은 품목 LOT 은 접힌 한 줄로 보이고 잔량을 더한다', () => {
-    render(<IssuedLotsBlock rows={[a1, a2, a3, b1]} isError={false} describeItem={String} />);
-    const toggle = screen.getByRole('button', { name: toggleName });
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(toggle.textContent).toContain(it2.remaining('300 EA'));
-    expect(toggle.textContent).toContain(g.lotCount(3));
-    expect(screen.queryByText('SYN-A-LOT11')).toBeNull();
-    expect(screen.getByText('SYN-B-LOT21')).toBeTruthy();
-  });
-
-  it('품목 줄을 누르면 LOT 줄이 펼쳐지고 다시 누르면 접힌다', async () => {
-    const user = userEvent.setup();
-    render(<IssuedLotsBlock rows={[a1, a2, a3]} isError={false} describeItem={String} />);
-    const toggle = screen.getByRole('button', { name: toggleName });
-    await user.click(toggle);
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByText('SYN-A-LOT11')).toBeTruthy();
-    expect(screen.getByText('SYN-A-LOT13')).toBeTruthy();
-    await user.click(toggle);
-    expect(screen.queryByText('SYN-A-LOT11')).toBeNull();
-  });
-
-  it('단위가 섞인 묶음은 단위 섞임', () => {
+  it('넘겨받은 LOT 에 이관 표시를 단다', () => {
     render(
       <IssuedLotsBlock
-        rows={[a1, row({ lotId: 14, lotNo: 'SYN-A-LOT14', uomCode: 'KG' })]}
+        rows={[
+          row({ transferredInQty: 120, issuedQty: 0 }),
+          row({ lotId: 2, lotNo: 'SYN-A-LOT2' }),
+        ]}
         isError={false}
         describeItem={String}
       />,
     );
-    const toggle = screen.getByRole('button', {
-      name: g.toggle(it2.item('SYN-A', '합성 자재 A'), 2),
-    });
-    expect(toggle.textContent).toContain(g.mixedUnit);
+    expect(screen.getAllByText(t.transferred)).toHaveLength(1);
+  });
+
+  it('일부만 투입한 수령 LOT 은 투입한 만큼 뺀 잔량을 보인다', () => {
+    render(
+      <IssuedLotsBlock
+        rows={[]}
+        receiptRows={[
+          {
+            key: 'lot-31',
+            lotId: 31,
+            lotNo: 'SYN-A-LOT31',
+            itemId: 1,
+            receipt: {
+              lineId: 1,
+              itemId: 1,
+              itemCode: 'SYN-A',
+              itemName: '합성 자재 A',
+              lotId: 31,
+              lotNo: 'SYN-A-LOT31',
+              issuedQty: 100,
+              receivedQty: 100,
+              uomId: 1,
+              status: 'matched',
+            } as never,
+          },
+        ]}
+        inputQtyOf={() => 30}
+        isError={false}
+        describeItem={String}
+        describeUom={() => 'EA'}
+      />,
+    );
+    expect(screen.getByText('70 EA')).toBeTruthy();
+  });
+});
+
+describe('투입 가능 재고 구획', () => {
+  const t = messages.materialInputScan.issuedLots;
+  const describeItem = (itemId: number): string => `ITEM-${String(itemId)}`;
+  const itemLabelOf = (itemId: number) => ({ code: `ITEM-${String(itemId)}`, name: '' });
+  const group = (extra: Partial<InboundGroupRow> = {}): InboundGroupRow => ({
+    itemId: 1,
+    receivedDate: '2026-12-16',
+    remainingQty: 300,
+    uomCode: 'EA',
+    lotCount: 1,
+    ...extra,
+  });
+  const show = (
+    inboundGroups: readonly InboundGroupRow[],
+    rows: readonly IssuedLotRow[] = [row()],
+    pendingIssues: readonly PendingIssueRow[] = [],
+  ) =>
+    render(
+      <IssuedLotsBlock
+        rows={rows}
+        inboundGroups={inboundGroups}
+        pendingIssues={pendingIssues}
+        isError={false}
+        describeItem={describeItem}
+        itemLabelOf={itemLabelOf}
+      />,
+    );
+
+  it('같은 품목 · 같은 입하일 묶음은 한 줄로 합치고 순서를 지킨다', () => {
+    expect(
+      mergeInboundGroups([
+        group({ inboundLotNo: 'IL-1', remainingQty: 0.1 }),
+        group({ inboundLotNo: 'IL-2', remainingQty: 0.2, lotCount: 3 }),
+        group({ receivedDate: '2026-12-21' }),
+      ]).map((one) => [one.receivedDate, one.remainingQty, one.lotCount]),
+    ).toEqual([
+      ['2026-12-16', 0.3, 4],
+      ['2026-12-21', 300, 1],
+    ]);
+  });
+
+  it('유효기한이 다르면 합치지 않고 유효기한을 보인다', () => {
+    show([group({ expiryDate: '2027-01-10' }), group({ expiryDate: '2027-02-10' })]);
+
+    expect(screen.getByText(t.expiry('2027-01-10'))).toBeTruthy();
+    expect(screen.getByText(t.expiry('2027-02-10'))).toBeTruthy();
+  });
+
+  it('입하일 · LOT 수 · 재고 수량을 보이고 LOT 번호는 보이지 않는다', () => {
+    show([group({ remainingQty: 4800, lotCount: 16 })]);
+
+    expect(screen.getByRole('table', { name: t.groupTitle })).toBeTruthy();
+    expect(screen.getByText('2026-12-16')).toBeTruthy();
+    expect(screen.getByText('16')).toBeTruthy();
+    expect(screen.getByText('4,800 EA')).toBeTruthy();
+    expect(screen.queryByText('SYN-A-LOT1')).toBeNull();
+  });
+
+  it('묶음에 없는 품목의 안 쓴 LOT 은 번호 없이 수량만 남긴다', () => {
+    show([group({ itemId: 2 })], [row({ remainingQty: 80 })]);
+
+    expect(screen.getByText('80 EA')).toBeTruthy();
+    expect(screen.queryByText('SYN-A-LOT1')).toBeNull();
+  });
+
+  it('재고가 없으면 투입 완료라고 하지 않는다', () => {
+    show([], [row({ inputState: 'SCANNED' })]);
+
+    expect(screen.getByText(t.groupEmpty)).toBeTruthy();
+    expect(screen.queryByText(t.emptyTitle)).toBeNull();
+  });
+
+  it('출고 대기 자재는 재고로 보이지 않게 행에서 빼고 건수만 알린다', () => {
+    show([group()], [row()], [waiting()]);
+
+    expect(screen.getByText(t.waitingCount(1))).toBeTruthy();
+    expect(screen.queryByText(t.waitingStatus.WAITING)).toBeNull();
+    expect(screen.queryByText('SYN-SUB')).toBeNull();
+  });
+
+  it('출고 대기만 있고 재고가 없으면 투입 가능한 재고가 없다고 알린다', () => {
+    show([], [], [waiting()]);
+
+    expect(screen.getByText(t.groupEmpty)).toBeTruthy();
+    expect(screen.getByText(t.waitingCount(1))).toBeTruthy();
   });
 });

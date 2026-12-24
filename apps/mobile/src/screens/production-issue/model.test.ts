@@ -309,6 +309,34 @@ describe('M-01-16 스캔 거절 문구', () => {
     expect(reject('STATE_LOCKED')).toBe(t.reject.stateLocked);
   });
 
+  it('#2668 이 창고에 없는 LOT 은 서버가 알려 준 실제 이유로 안내한다', () => {
+    expect(
+      reject('NOT_IN_WAREHOUSE', {
+        whereCode: 'ISSUED',
+        goodsIssueNo: 'GI-20261223-0006',
+        pickingOrderNo: 'PK-20261223-0006',
+      }),
+    ).toBe(t.reject.alreadyIssued('PK-20261223-0006'));
+    expect(reject('NOT_IN_WAREHOUSE', { whereCode: 'ISSUED', goodsIssueNo: 'GI-1' })).toBe(
+      t.reject.alreadyIssued('GI-1'),
+    );
+    expect(reject('NOT_IN_WAREHOUSE', { whereCode: 'ISSUED' })).toBe(t.reject.alreadyIssuedPlain);
+    expect(
+      reject('NOT_IN_WAREHOUSE', {
+        whereCode: 'OTHER_WAREHOUSE',
+        warehouseCode: 'WH32',
+        warehouseName: 'SUBSIDIARY MAT WH',
+      }),
+    ).toBe(t.reject.inOtherWarehouse('SUBSIDIARY MAT WH (WH32)'));
+    expect(
+      reject('NOT_IN_WAREHOUSE', { whereCode: 'OTHER_WAREHOUSE', warehouseCode: 'WH32' }),
+    ).toBe(t.reject.inOtherWarehouse('WH32'));
+    expect(reject('NOT_IN_WAREHOUSE', { whereCode: 'NO_STOCK' })).toBe(t.reject.notInWarehouse);
+    expect(reject('NOT_IN_WAREHOUSE', { whereCode: 'SOMETHING_NEW' })).toBe(
+      t.reject.notInWarehouse,
+    );
+  });
+
   it('코드가 본문 머리에 와도 읽는다 · 400 은 보낸 문구(없는 LOT · 재고 차원 둘 이상)', () => {
     expect(
       pickRejectionText(

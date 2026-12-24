@@ -167,6 +167,9 @@ interface RecordedRequest {
   body: unknown;
 }
 
+const isRequestedLotLookup = (request: Request): boolean =>
+  request.method === 'GET' && new URL(request.url).searchParams.has('sourceDocumentTypeCode');
+
 const createRecordingFetch = (
   routes: StubRoute[],
   hold: string[] = [],
@@ -188,7 +191,7 @@ const createRecordingFetch = (
       body,
     });
 
-    if (hold.includes(new URL(request.url).pathname)) await gate;
+    if (hold.includes(new URL(request.url).pathname) && !isRequestedLotLookup(request)) await gate;
 
     return stub(request);
   };
@@ -1965,7 +1968,11 @@ describe('DisposalIssueScreen — 탭 둘', () => {
 
     await waitForLines();
 
-    expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(0);
+    expect(
+      requestsTo(requests, ISSUES_PATH).filter(
+        (request) => !request.url.searchParams.has('sourceDocumentTypeCode'),
+      ),
+    ).toHaveLength(0);
     expect(requestsTo(requests, ISSUE_DETAIL_PATH)).toHaveLength(0);
     expect(requestsTo(requests, APPROVAL_DETAIL_PATH)).toHaveLength(0);
     expectNoUnknownPath(requests);
@@ -2627,7 +2634,7 @@ const resultPane = (): HTMLElement => screen.getByRole('region', { name: t.resul
 const notSubmittedDetailRoute = (etag = '"token-9502"'): StubRoute => ({
   match: (request) => isGet(request, MISSING_ISSUE_DETAIL_PATH),
   respond: () =>
-    jsonResponse(issueDetailBody(goodsIssueLineResponseFixtures, goodsIssueResponseFixtures[1]), {
+    jsonResponse(issueDetailBody(postableIssueLines, goodsIssueResponseFixtures[1]), {
       headers: { ETag: etag },
     }),
 });
@@ -4180,6 +4187,7 @@ describe('DisposalIssueScreen — 떠난 뒤 돌아왔을 때', () => {
 
     await waitFor(() => {
       expect(previousReceipt).toBeEnabled();
+      expect(currentLocation()).toContain('gi=9504');
     });
 
     await user.click(previousReceipt);
@@ -4203,6 +4211,27 @@ const postableIssueLines = goodsIssueLineResponseFixtures.map((line) => ({
 const postableDetailRoute = (etag = ISSUE_DETAIL_ETAG): StubRoute => ({
   match: (request) => isGet(request, ISSUE_DETAIL_PATH),
   respond: () => jsonResponse(issueDetailBody(postableIssueLines), { headers: { ETag: etag } }),
+});
+
+const postedDetailRoute = (issue: Record<string, string>): StubRoute => ({
+  match: (request) => isGet(request, ISSUE_DETAIL_PATH),
+  respond: () =>
+    jsonResponse(
+      issueDetailBody(goodsIssueLineResponseFixtures, {
+        ...goodsIssueResponseFixtures[0],
+        ...issue,
+      }),
+      { headers: { ETag: ISSUE_DETAIL_ETAG } },
+    ),
+});
+
+const issueStatusRoute = (issue: Record<string, unknown>): StubRoute => ({
+  match: (request) => isGet(request, ISSUE_DETAIL_PATH),
+  respond: () =>
+    jsonResponse(
+      issueDetailBody(postableIssueLines, { ...goodsIssueResponseFixtures[0], ...issue }),
+      { headers: { ETag: ISSUE_DETAIL_ETAG } },
+    ),
 });
 
 const sameUomDetailRoute = (): StubRoute => ({
@@ -4293,6 +4322,29 @@ describe('DisposalIssueScreen — 기타출고 처리가 열리는 조건', () =
     expect(postButton()).toHaveAccessibleDescription(t.actionReasons.postNotApproved);
   });
 
+  it.each(['PENDING', 'REJECTED'])('결재 상태가 %s 이면 처리 버튼이 잠긴다', async (statusCode) => {
+    approvedStatusCodes.push('APPROVED');
+    const { request } = approvalRequestDetailFixture;
+
+    await setupReadyToPost(
+      allRoutes([
+        postableDetailRoute(),
+        {
+          match: (target) => isGet(target, APPROVAL_DETAIL_PATH),
+          respond: () =>
+            jsonResponse({ ...approvalRequestDetailFixture, request: { ...request, statusCode } }),
+        },
+      ]),
+    );
+    await screen.findByText(request.approvalRequestNo);
+
+    expect(postButton()).toBeDisabled();
+    expect(postButton()).toHaveAccessibleDescription(t.actionReasons.postNotApproved);
+    expect(screen.queryAllByText(t.resubmit.rejectedLead)).toHaveLength(
+      statusCode === 'REJECTED' ? 1 : 0,
+    );
+  });
+
   it('자리표시를 채우고 승인됐으면 열린다', async () => {
     fillApprovedStatusCodes();
 
@@ -4335,12 +4387,91 @@ describe('DisposalIssueScreen — 처리도 확인 창을 지나야 나간다', 
     expect(within(screen.getByRole('dialog')).queryAllByRole('combobox')).toHaveLength(0);
   });
 
-  it('이미 전기된 줄이 있는 전표에서는 그 사실이 창에 선다', async () => {
-    const { user } = await setupReadyToPost(allRoutes([postRoute()]));
+  it('이미 처리한 기타출고 전표를 열면 버튼 대신 완료 문구가 보인다', async () => {
+    await setupReadyToPost(allRoutes([postedDetailRoute({ issueTypeCode: 'OTHER' })]));
 
-    await user.click(postButton());
+    expect(screen.getByText(t.post.done)).toBeVisible();
+    expect(screen.queryByRole('button', { name: t.actions.postIssue })).not.toBeInTheDocument();
+  });
 
-    expect(within(screen.getByRole('dialog')).getByText(t.dialog.postAlreadyPosted)).toBeVisible();
+  it.each([
+    ['다른 출고 유형', { issueTypeCode: 'PRODUCTION' }, t.actionReasons.alreadyPosted],
+    [
+      '취소된 전표',
+      { issueTypeCode: 'OTHER', statusCode: 'CANCELLED' },
+      t.actionReasons.postCancelled,
+    ],
+  ])('%s는 처리됐어도 기타출고 완료라 하지 않고 버튼만 잠근다', async (_name, issue, reason) => {
+    await setupReadyToPost(allRoutes([postedDetailRoute(issue)]));
+
+    expect(screen.queryByText(t.post.done)).not.toBeInTheDocument();
+    expect(postButton()).toBeDisabled();
+    expect(postButton()).toHaveAccessibleDescription(reason);
+  });
+
+  it('승인받은 전표도 취소를 요청하면 처리 버튼을 잠그고 처리하라고 안내하지 않는다', async () => {
+    const { request } = approvalRequestDetailFixture;
+
+    await setupReadyToPost(
+      allRoutes([
+        issueStatusRoute({ statusCode: 'CANCEL_REQUESTED' }),
+        {
+          match: (target) => isGet(target, APPROVAL_DETAIL_PATH),
+          respond: () =>
+            jsonResponse({
+              ...approvalRequestDetailFixture,
+              request: {
+                ...request,
+                approvalTypeCode: 'GOODS_ISSUE_DISPOSAL',
+                statusCode: 'APPROVED',
+              },
+            }),
+        },
+      ]),
+    );
+    await screen.findByText(request.approvalRequestNo);
+
+    expect(postButton()).toBeDisabled();
+    expect(postButton()).toHaveAccessibleDescription(t.actionReasons.postCancelRequested);
+    expect(screen.queryByText(t.progress.approvedNotPostedNote)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['REGISTERED', 1],
+    ['POSTED', 0],
+    ['CANCEL_REQUESTED', 0],
+    ['CANCELLED', 0],
+  ])('미요청 전표가 %s 이면 승인 요청 칸은 %i개다', async (statusCode, count) => {
+    await setupReadyToPost(allRoutes([issueStatusRoute({ statusCode, approvalRequestId: null })]));
+
+    expect(screen.queryAllByRole('region', { name: t.resubmit.label })).toHaveLength(count);
+    expect(screen.queryAllByText(t.progress.notSubmittedDescription)).toHaveLength(count);
+    expect(postButton()).toBeDisabled();
+  });
+
+  it.each([
+    ['GOODS_ISSUE_DISPOSAL', 1],
+    ['GOODS_ISSUE_CANCEL', 0],
+  ])('승인된 결재가 %s 이면 폐기 승인 완료 표시는 %i개다', async (approvalTypeCode, count) => {
+    const { request } = approvalRequestDetailFixture;
+
+    await setupReadyToPost(
+      allRoutes([
+        postableDetailRoute(),
+        {
+          match: (target) => isGet(target, APPROVAL_DETAIL_PATH),
+          respond: () =>
+            jsonResponse({
+              ...approvalRequestDetailFixture,
+              request: { ...request, approvalTypeCode, statusCode: 'APPROVED' },
+            }),
+        },
+      ]),
+    );
+    await screen.findByText(request.approvalRequestNo);
+
+    expect(screen.queryAllByText(t.resubmit.approved)).toHaveLength(count);
+    expect(postButton()).toHaveProperty('disabled', count === 0);
   });
 
   it('전기 전 전표에는 그 문장이 없다', async () => {
@@ -4419,6 +4550,8 @@ describe('DisposalIssueScreen — 처리 성공 뒤', () => {
     const pane = await screen.findByRole('region', { name: t.result.postLabel });
 
     expect(within(pane).getByText(t.result.postedTitle('GI-2026-950001'))).toBeVisible();
+    expect(postButton()).toBeDisabled();
+    expect(postButton()).toHaveAccessibleDescription(t.actionReasons.alreadyPosted);
     expect(within(pane).getByText('SAMPLE_GI_STATUS_Z')).toBeVisible();
     expect(within(pane).getByText(t.values.erpQueued)).toBeVisible();
     expect(pane.textContent ?? '').not.toContain('전송');
@@ -4853,36 +4986,6 @@ describe('DisposalIssueScreen — 처리 실패의 갈래', () => {
     await waitFor(() => {
       expect(requestsTo(requests, ISSUE_DETAIL_PATH).length).toBeGreaterThan(before);
     });
-  });
-
-  it('성공 뒤 다시 눌러 실패하면 앞의 결과 구획이 사라진다', async () => {
-    let calls = 0;
-
-    const { user } = await setupReadyToPost(
-      allRoutes([
-        postableDetailRoute(),
-        {
-          match: (request) => isPost(request, POST_PATH),
-          respond: () => {
-            calls += 1;
-
-            return calls === 1
-              ? jsonResponse(goodsIssueResponseFixtures[0])
-              : jsonResponse({ message: '' }, { status: 403 });
-          },
-        },
-      ]),
-    );
-
-    await user.click(postButton());
-    await confirmPost(user);
-    await screen.findByRole('region', { name: t.result.postLabel });
-
-    await user.click(postButton());
-    await confirmPost(user);
-    await screen.findByText(messages.httpError.forbidden);
-
-    expect(screen.queryByRole('region', { name: t.result.postLabel })).not.toBeInTheDocument();
   });
 
   it('실패 뒤에도 처리 버튼이 다시 열린다', async () => {
@@ -5389,5 +5492,258 @@ describe('DisposalIssueScreen — ③ 구획이 말하는 도착지', () => {
 
     expect(within(postPane()).getByText(t.values.selfDisposal)).toBeInTheDocument();
     expect(partnerRequests(requests)).toEqual([]);
+  });
+});
+
+describe('DisposalIssueScreen — 이미 승인 요청을 보낸 품목', () => {
+  const REQUESTED_APPROVAL_PATH = '/app/approval-requests/9599';
+
+  const requestedIssue = {
+    ...goodsIssueResponseFixtures[0],
+    goodsIssueId: 9501,
+    goodsIssueNo: 'GI-2026-950099',
+    issueTypeCode: 'OTHER',
+    sourceDocumentTypeCode: 'GOODS_RECEIPT',
+    sourceDocumentId: 9001,
+    statusCode: 'REGISTERED',
+    approvalRequestId: 9599,
+    remarks: '확인용 비고',
+  };
+
+  const requestedRoute = (lotIds: number[], issue: unknown = requestedIssue): StubRoute => ({
+    match: (request) => isGet(request, ISSUES_PATH) && isRequestedLotLookup(request),
+    respond: (request) =>
+      jsonResponse(
+        listBody(
+          lotIds.includes(Number(new URL(request.url).searchParams.get('lotId'))) ? [issue] : [],
+        ),
+      ),
+  });
+
+  const requestedApprovalRoute = (statusCode: string): StubRoute => ({
+    match: (request) => isGet(request, REQUESTED_APPROVAL_PATH),
+    respond: () =>
+      jsonResponse({
+        ...approvalRequestDetailFixture,
+        request: { ...approvalRequestDetailFixture.request, approvalRequestId: 9599, statusCode },
+      }),
+  });
+
+  const ALL_LOTS = [9601, 9602, 9603];
+
+  it.each(['PENDING', 'APPROVED'])(
+    '결재 상태가 %s 이면 그 줄만 막고 나머지는 그대로 둔다',
+    async (code) => {
+      fillFormCodeLists();
+      renderScreen(
+        allRoutes([
+          requestedRoute([9601]),
+          issueDetailRoute(undefined, requestedIssue),
+          requestedApprovalRoute(code),
+        ]),
+        '?gr=9001',
+      );
+      await waitForLines();
+
+      await waitFor(() => {
+        expect(lineCheckbox(1)).toBeDisabled();
+      });
+      expect(qtyInput(1)).toBeDisabled();
+      await waitFor(() => {
+        expect(qtyInput(1)).toHaveValue('40');
+      });
+      expect(screen.getByText(t.reasons.lineAlreadyRequested('GI-2026-950099'))).toHaveClass(
+        'visually-hidden',
+      );
+      expect(lineCheckbox(2)).toBeEnabled();
+      expect(screen.getByLabelText(t.formFields.submitReason)).toBeEnabled();
+      expect(screen.getByText(t.requested.partialTitle)).toBeInTheDocument();
+    },
+  );
+
+  it('공급사 반품으로 등록된 전표는 폐기 요청으로 보지 않는다', async () => {
+    fillFormCodeLists();
+    const { requests } = renderScreen(
+      allRoutes([
+        requestedRoute(ALL_LOTS, { ...requestedIssue, issueTypeCode: 'SUPPLIER_RETURN' }),
+      ]),
+      '?gr=9001',
+    );
+    await waitForLines();
+    await waitFor(() => {
+      expect(requestsTo(requests, ISSUES_PATH)).not.toHaveLength(0);
+    });
+
+    await waitFor(() => {
+      expect(lineCheckbox(1)).toBeEnabled();
+    });
+    expect(screen.queryByText(t.requested.allTitle)).not.toBeInTheDocument();
+  });
+
+  it('그 사이 다른 사람이 먼저 요청했으면 알리고, 다시 불러오면 요청한 줄이 잠긴다', async () => {
+    let taken = false;
+    const { user } = await setupReadyToSubmit(
+      allRoutes([
+        {
+          match: (request) => isGet(request, ISSUES_PATH) && isRequestedLotLookup(request),
+          respond: () => jsonResponse(listBody(taken ? [requestedIssue] : [])),
+        },
+        issueDetailRoute(undefined, requestedIssue),
+        requestedApprovalRoute('PENDING'),
+        {
+          match: (request) => isPost(request, ISSUES_PATH),
+          respond: () => {
+            taken = true;
+
+            return jsonResponse(
+              { conflictCause: 'user', code: 'DISPOSAL_ALREADY_REQUESTED', message: '' },
+              { status: 409 },
+            );
+          },
+        },
+      ]),
+    );
+
+    await openSubmitConfirm(user);
+    await confirmSubmit(user);
+
+    expect(await screen.findByText(t.errors.alreadyRequested)).toBeInTheDocument();
+    expect(screen.queryByText(messages.conflict.user)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: messages.conflict.reloadAction }));
+
+    await waitFor(() => {
+      expect(lineCheckbox(1)).toBeDisabled();
+    });
+    expect(screen.queryByText(t.errors.alreadyRequested)).not.toBeInTheDocument();
+  });
+
+  it('모든 줄을 요청했으면 입력칸 대신 요청한 정보를 보이고 그 요청을 열 수 있다', async () => {
+    fillFormCodeLists();
+    const { user } = renderScreen(
+      allRoutes([
+        requestedRoute(ALL_LOTS),
+        issueDetailRoute(undefined, requestedIssue),
+        requestedApprovalRoute('PENDING'),
+      ]),
+      '?gr=9001',
+    );
+    await waitForLines();
+
+    expect(await screen.findByText(t.requested.allTitle)).toBeInTheDocument();
+    expect(screen.queryByLabelText(t.formFields.submitReason)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: t.actions.submitDisposal }),
+    ).not.toBeInTheDocument();
+
+    const info = await screen.findByRole('group', { name: t.requested.label('GI-2026-950099') });
+
+    expect(await within(info).findByText(/합성 폐기 사유 첫 줄/)).toBeInTheDocument();
+    expect(within(info).getAllByText('결재 대기')).toHaveLength(2);
+    expect(within(info).getByText('확인용 비고')).toBeInTheDocument();
+    expect(within(info).getAllByRole('listitem')).toHaveLength(
+      goodsIssueLineResponseFixtures.length,
+    );
+
+    await user.click(within(info).getByRole('button', { name: t.requested.openDetail }));
+    expect(currentLocation()).toContain('gi=9501');
+  });
+
+  it('결재가 반려된 요청은 막지 않는다', async () => {
+    const { requests } = renderScreen(
+      allRoutes([requestedRoute(ALL_LOTS), requestedApprovalRoute('REJECTED')]),
+      '?gr=9001',
+    );
+    await waitForLines();
+    await waitFor(() => {
+      expect(requestsTo(requests, REQUESTED_APPROVAL_PATH)).toHaveLength(1);
+    });
+
+    await waitFor(() => {
+      expect(lineCheckbox(1)).toBeEnabled();
+    });
+    expect(screen.queryByText(t.requested.allTitle)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['출고 처리가 끝난 요청', { statusCode: 'POSTED' }],
+    ['다른 입고 전표의 요청', { sourceDocumentId: 9002 }],
+  ])('%s은 막지 않는다', async (_name, override) => {
+    const { requests } = renderScreen(
+      allRoutes([requestedRoute(ALL_LOTS, { ...requestedIssue, ...override })]),
+      '?gr=9001',
+    );
+    await waitForLines();
+    await waitFor(() => {
+      expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(ALL_LOTS.length);
+    });
+
+    expect(lineCheckbox(1)).toBeEnabled();
+    expect(screen.queryByText(t.requested.allTitle)).not.toBeInTheDocument();
+  });
+
+  it('요청 여부를 확인하지 못하면 승인 요청을 보낼 수 없다', async () => {
+    await setupReadyToSubmit(
+      allRoutes([
+        {
+          match: (request) => isGet(request, ISSUES_PATH) && isRequestedLotLookup(request),
+          respond: () => jsonResponse({ message: '' }, { status: 500 }),
+        },
+      ]),
+    );
+
+    expect(submitButton()).toBeDisabled();
+    expect(screen.getAllByText(t.actionReasons.requestedLotsFailed).length).toBeGreaterThan(0);
+  });
+
+  it('승인 요청을 보낸 직후 그 줄이 막힌다', async () => {
+    let created = false;
+    const { user } = await setupReadyToSubmit(
+      allRoutes([
+        {
+          match: (request) => isGet(request, ISSUES_PATH) && isRequestedLotLookup(request),
+          respond: (request) =>
+            jsonResponse(
+              listBody(
+                created && new URL(request.url).searchParams.get('lotId') === '9601'
+                  ? [requestedIssue]
+                  : [],
+              ),
+            ),
+        },
+        requestedApprovalRoute('PENDING'),
+        {
+          match: (request) => {
+            if (isPost(request, ISSUES_PATH)) created = true;
+
+            return false;
+          },
+          respond: () => jsonResponse({}),
+        },
+        ...chainRoutes(),
+      ]),
+    );
+
+    await openSubmitConfirm(user);
+    await confirmSubmit(user);
+
+    expect(
+      await within(resultPane()).findByText(t.result.submittedTitle('GI-2026-950004')),
+    ).toBeVisible();
+    await waitFor(() => {
+      expect(lineCheckbox(1)).toBeDisabled();
+      expect(lineCheckbox(2)).toBeEnabled();
+    });
+
+    expect(screen.getByLabelText(t.formFields.issueType)).toHaveTextContent(
+      SAMPLE_FORM_CODES.issueType,
+    );
+    expect(screen.getByLabelText(t.formFields.sourceDocumentType)).toHaveTextContent(
+      SAMPLE_FORM_CODES.sourceDocumentType,
+    );
+    expect(screen.getByLabelText(t.formFields.issuedDate)).not.toHaveTextContent(
+      messages.common.selectDate,
+    );
+    expect(screen.getByLabelText(t.formFields.submitReason)).toHaveValue('');
   });
 });

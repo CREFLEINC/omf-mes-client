@@ -16,9 +16,12 @@ import {
   PuKv,
   PuNote,
   PuScreen,
+  PuScrollList,
   PuSection,
   applyKeypadKey,
+  puPadInputProps,
   type PuChipTone,
+  type PuKey,
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import {
@@ -127,6 +130,16 @@ export const TransferTo = ({
     </PuActionBar>
   );
 
+  const pressQtyKey = (key: PuKey): void => {
+    setTyped((text) =>
+      applyKeypadKey(text ?? (key === 'back' ? qtyText : ''), key, { decimal: true }),
+    );
+    setError(null);
+  };
+  const clearQty = (): void => {
+    setTyped('');
+  };
+
   return (
     <>
       <PopWorkerMissingBanner workerNo={workerNo} />
@@ -154,22 +167,24 @@ export const TransferTo = ({
             ) : items.length === 0 ? (
               <PuEmpty title={tt.empty} hint={tt.emptyHint} />
             ) : (
-              <ul className="pu-list pfr-list" aria-label={tt.title}>
-                {items.map((item) => (
-                  <li key={item.workOrderId}>
-                    <TargetRow
-                      item={item}
-                      uomCode={targets.data.uomCode}
-                      selected={target?.workOrderId === item.workOrderId}
-                      disabled={create.isPending}
-                      onPick={() => {
-                        setPicked(item.workOrderId);
-                        setError(null);
-                      }}
-                    />
-                  </li>
-                ))}
-              </ul>
+              <PuScrollList label={tt.title} revealKey={target?.workOrderId ?? null}>
+                <ul className="pu-list pfr-list" aria-label={tt.title}>
+                  {items.map((item) => (
+                    <li key={item.workOrderId} data-scroll-row={item.workOrderId}>
+                      <TargetRow
+                        item={item}
+                        uomCode={targets.data.uomCode}
+                        selected={target?.workOrderId === item.workOrderId}
+                        disabled={create.isPending}
+                        onPick={() => {
+                          setPicked(item.workOrderId);
+                          setError(null);
+                        }}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </PuScrollList>
             )}
           </PuSection>
 
@@ -183,8 +198,11 @@ export const TransferTo = ({
                     numeric
                     target
                     need={qtyText === ''}
-                    inputMode="none"
-                    readOnly
+                    {...puPadInputProps({
+                      onKey: pressQtyKey,
+                      onClearAll: clearQty,
+                      disabled: create.isPending,
+                    })}
                   />
                   <span className="pu-unit">{lot.uomCode}</span>
                 </div>
@@ -206,15 +224,8 @@ export const TransferTo = ({
                 showTarget={false}
                 decimal
                 disabled={create.isPending}
-                onKey={(key) => {
-                  setTyped((text) =>
-                    applyKeypadKey(text ?? (key === 'back' ? qtyText : ''), key, { decimal: true }),
-                  );
-                  setError(null);
-                }}
-                onClearAll={() => {
-                  setTyped('');
-                }}
+                onKey={pressQtyKey}
+                onClearAll={clearQty}
               />
             </div>
           </PuSection>
@@ -250,7 +261,7 @@ export const TargetRow = ({
       onClick={onPick}
     >
       <span className="pu-item-top">
-        <span className="no">{item.workOrderNo}</span>
+        <b className="name">{item.itemName}</b>
         <span className="chips">
           {status !== undefined && (
             <PuChip tone={status.tone}>{messages.workStart.list.status[status.key]}</PuChip>
@@ -258,7 +269,8 @@ export const TargetRow = ({
         </span>
       </span>
       <span className="pu-item-sub pfr-target-sub">
-        <span className="pfr-target-item">{`${item.itemCode} ${item.itemName}`}</span>
+        <span>{item.itemCode}</span>
+        <span className="pfr-target-item">{item.workOrderNo}</span>
         {start !== null && <span>{t.plannedStart(start)}</span>}
         <span className="pfr-returnable">{t.required(withUnit(item.requiredQty, uomCode))}</span>
       </span>

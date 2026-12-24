@@ -49,6 +49,17 @@ export const groupDefectCodes = (codes: readonly ProcessDefectCode[]): DefectMaj
   return [...majors.values()].filter((major) => major.minors.length > 0);
 };
 
+export const withoutDefectCodes = (
+  majors: readonly DefectMajor[],
+  hidden: ReadonlySet<number | null>,
+): DefectMajor[] =>
+  majors
+    .map((major) => ({
+      ...major,
+      minors: major.minors.filter((code) => !hidden.has(code.defectCodeId)),
+    }))
+    .filter((major) => major.minors.length > 0);
+
 export const PRESET_DEFECT_COUNT = 6;
 
 export const presetDefectCodes = (majors: readonly DefectMajor[]): ProcessDefectCode[] =>
@@ -147,6 +158,9 @@ export const toDefectInputs = (rows: readonly DefectRowDraft[]): ProductionResul
       ? []
       : [{ defectCodeId: row.defectCodeId, qty }];
   });
+
+export const sumDefectQty = (defects: readonly { qty: number }[]): number =>
+  Number(defects.reduce((total, defect) => total + defect.qty, 0).toFixed(6));
 
 export const sumDefectsByCode = (
   results: readonly { defects?: readonly { defectCodeId: number; qty: number }[] }[],

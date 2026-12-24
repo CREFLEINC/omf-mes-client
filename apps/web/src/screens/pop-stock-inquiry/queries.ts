@@ -1,5 +1,10 @@
 import type { components } from '@omf-mes/api-client';
-import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { codeValueName } from '../../patterns/master-name';
@@ -13,6 +18,7 @@ export type Warehouse = components['schemas']['Warehouse'];
 export type Location = components['schemas']['Location'];
 
 export const DETAIL_SIZE = 200;
+const LIST_SIZE = 50;
 
 export const popStockKeys = {
   all: ['pop-stock-inquiry'] as const,
@@ -84,20 +90,30 @@ export interface ItemQuery {
   warehouseId: number;
   itemId: number | null;
   includeZero: boolean;
-  page: number;
-  size: number;
 }
 
-export const useItemBalances = (
-  query: ItemQuery | null,
-): UseQueryResult<Page<Balance> & { summary: BalanceSummary }> => {
+const nextPageOf = <T>(last: Page<T>, pages: readonly Page<T>[]): number | undefined => {
+  const loaded = pages.reduce((count, each) => count + each.items.length, 0);
+
+  return last.items.length > 0 && loaded < last.total ? pages.length + 1 : undefined;
+};
+
+const joinPages = <T>(pages: readonly Page<T>[]): Page<T> => ({
+  items: pages.flatMap((each) => each.items),
+  total: pages[0]?.total ?? 0,
+});
+
+export const useItemBalances = (query: ItemQuery | null) => {
   const { client } = useApiClient();
 
-  return useQuery({
+  return useInfiniteQuery({
+    initialPageParam: 1,
+    getNextPageParam: nextPageOf<Balance>,
+    select: (data) => joinPages(data.pages),
     queryKey: query === null ? [...popStockKeys.all, 'items', 'idle'] : popStockKeys.items(query),
     enabled: query !== null,
     placeholderData: keepPreviousData,
-    queryFn: async () => {
+    queryFn: async ({ pageParam }): Promise<Page<Balance>> => {
       if (query === null) throw new Error('창고를 고르기 전에는 재고를 조회하지 않습니다.');
 
       const data = await runRequest(() =>
@@ -108,14 +124,14 @@ export const useItemBalances = (
               warehouseId: query.warehouseId,
               ...(query.itemId === null ? {} : { itemId: query.itemId }),
               includeZero: query.includeZero,
-              page: query.page,
-              size: query.size,
+              page: pageParam,
+              size: LIST_SIZE,
             },
           },
         }),
       );
 
-      return { items: data.items, total: data.page.total, summary: data.summary };
+      return { items: data.items, total: data.page.total };
     },
   });
 };
@@ -123,19 +139,20 @@ export const useItemBalances = (
 export interface LocationQuery {
   warehouseId: number;
   locationCode: string | null;
-  page: number;
-  size: number;
 }
 
-export const useLocations = (query: LocationQuery | null): UseQueryResult<Page<Location>> => {
+export const useLocations = (query: LocationQuery | null) => {
   const { client } = useApiClient();
 
-  return useQuery({
+  return useInfiniteQuery({
+    initialPageParam: 1,
+    getNextPageParam: nextPageOf<Location>,
+    select: (data) => joinPages(data.pages),
     queryKey:
       query === null ? [...popStockKeys.all, 'locations', 'idle'] : popStockKeys.locations(query),
     enabled: query !== null,
     placeholderData: keepPreviousData,
-    queryFn: async () => {
+    queryFn: async ({ pageParam }): Promise<Page<Location>> => {
       if (query === null) throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
 
       const data = await runRequest(() =>
@@ -145,8 +162,8 @@ export const useLocations = (query: LocationQuery | null): UseQueryResult<Page<L
               warehouseId: query.warehouseId,
               includeInactive: false,
               ...(query.locationCode === null ? {} : { locationCode: query.locationCode }),
-              page: query.page,
-              size: query.size,
+              page: pageParam,
+              size: LIST_SIZE,
             },
           },
         }),

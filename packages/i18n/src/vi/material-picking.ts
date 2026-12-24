@@ -46,7 +46,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     heldReasonLoading: 'Đang xác nhận lý do tạm giữ',
     heldReasonFailed: 'Không xác nhận được lý do tạm giữ',
     done: 'Lấy hàng xong',
-    columns: { no: 'No', item: 'Mặt hàng', pack: 'Gói nhỏ', qty: 'Số lượng' },
+    columns: { no: 'No', item: 'Mặt hàng', place: 'Vị trí', pack: 'Xuất', qty: 'Yêu cầu' },
     open: (item: string) => `Lấy hàng ${item}`,
     progressOf: (done: string, needed: string) => `${done}/${needed}`,
   },
@@ -116,11 +116,22 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     lotLeft: 'Tồn kho còn lại của LOT',
   },
   outOfSequence: 'Còn LOT có thứ tự xuất trước sớm hơn. Vẫn lấy hàng được.',
+  bag: {
+    duplicate: (lotNo: string): string => `Túi này đã được quét: ${lotNo}`,
+    heldBack: 'Chưa lưu được túi trước nên chưa chuyển sang túi mới. Vui lòng kiểm tra số lượng.',
+    total: (picked: string, requested: string): string =>
+      `Tổng đã lấy ${picked} / Yêu cầu ${requested}`,
+    listTitle: 'Túi đã quét',
+    loading: 'Đang tải số lượng túi trước. Vui lòng quét lại sau khi số lượng được điền.',
+    saving: 'Đang lưu túi trước nên chưa nhận lần quét này. Vui lòng quét lại.',
+    unsaved: 'Có túi chưa lưu. Nhấn Ghi lấy hàng, hoặc quay lại thêm một lần nữa để bỏ.',
+  },
   pick: 'Ghi lấy hàng',
   reviewChanged: 'Danh sách xuất kho đã thay đổi',
   reviewFailed: 'Không thể kiểm tra dữ liệu xuất kho mới nhất. Kiểm tra kết nối rồi xác nhận lại.',
   reviewAgain: 'Kiểm tra vật tư và số lượng đã thay đổi rồi nhấn xác nhận xuất kho lần nữa.',
   submit: 'Xác nhận xuất kho',
+  submitBundle: 'Xuất kho gộp',
   partialNote:
     'Lấy hàng ít hơn yêu cầu thì phần thiếu vẫn còn. Vật tư thay thế không xử lý ở màn hình này.',
   issueTypeLabel: 'Loại xuất kho',
@@ -151,15 +162,20 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
   noWorker: 'Hãy xác nhận mã nhân viên trước',
   sent: {
     title: 'Đã xác nhận xuất kho',
+    bundleTitle: 'Đã xác nhận xuất kho gộp',
     issueNo: (goodsIssueNo: string): string => `Số phiếu xuất kho ${goodsIssueNo}`,
     splitHead: (count: number): string => `${String(count)} LOT tách — hãy in nhãn tại POP`,
     splitLegend: 'LOT gốc → LOT tách',
+    bundleLabels: (count: number): string =>
+      `Hãy in ${String(count)} nhãn gộp tại POP và dán lên xe đẩy`,
   },
   queued: {
     title: 'Đã đưa việc xuất kho vào hàng chờ gửi',
     description: 'Sẽ gửi khi có kết nối. Chưa phải là đã xác nhận, gửi xong vẫn có thể bị trả lại.',
     split:
       'Dòng xuất kho một phần sẽ sinh LOT tách sau khi gửi xong. Sau khi gửi xong, hãy in nhãn LOT tách tại POP.',
+    bundleLabels: (count: number): string =>
+      `Sau khi gửi xong, hãy in ${String(count)} nhãn gộp tại POP và dán lên xe đẩy.`,
   },
   rejected: {
     title: 'Không gửi được việc xuất kho',

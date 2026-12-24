@@ -39,6 +39,8 @@ const reasons = {
 export interface ReasonDetail {
   orderQty?: string;
   plannedQty?: string;
+  producedQty?: string;
+  openQty?: string;
   uom?: string;
   workOrderCount?: number;
 }
@@ -46,10 +48,20 @@ export interface ReasonDetail {
 const pendingWorkOrders = (count: number | undefined): string =>
   count === undefined ? '배포 전 W/O 가운데 일부' : `배포 전 W/O ${String(count)}건`;
 
-const qtyRemainingHelp = ({ orderQty, plannedQty, uom = '' }: ReasonDetail): string =>
-  orderQty !== undefined && plannedQty !== undefined
-    ? `주문 ${`${orderQty} ${uom}`.trim()} 중 ${`${plannedQty} ${uom}`.trim()}만 계획되었습니다. ${steps.plan} 단계에서 남은 수량을 계획해 주세요.`
+const qtyRemainingHelp = ({
+  orderQty,
+  plannedQty,
+  producedQty,
+  openQty,
+  uom = '',
+}: ReasonDetail): string => {
+  const withUom = (qty: string) => `${qty}\u00a0${uom}`.trim();
+  if (orderQty !== undefined && producedQty !== undefined && openQty !== undefined)
+    return `주문 ${withUom(orderQty)} 중 만든 수량은 ${withUom(producedQty)}, 만들 예정은 ${withUom(openQty)}입니다. ${steps.plan} 단계에서 남은 수량을 계획해 주세요.`;
+  return orderQty !== undefined && plannedQty !== undefined
+    ? `주문 ${withUom(orderQty)} 중 ${withUom(plannedQty)}만 계획되었습니다. ${steps.plan} 단계에서 남은 수량을 계획해 주세요.`
     : `편성을 완료한 수량이 주문 수량보다 적습니다. ${steps.plan} 단계에서 남은 수량을 계획해 주세요.`;
+};
 
 export const erpWorkOrderFlow = {
   title: SCREEN_NAME,
@@ -272,6 +284,8 @@ export const erpWorkOrderFlow = {
       planQty: '편성 수량',
       confirmedPlanQty: '편성 완료 수량',
       draftPlanQty: '편성 중 수량',
+      producedQty: '만든 수량',
+      openWorkOrderQty: '만들 예정',
       remainingQty: '남은 수량',
       pendingWorkOrders: '배포 전 W/O',
       status: '처리 상태',
@@ -279,6 +293,12 @@ export const erpWorkOrderFlow = {
     },
     pendingWorkOrders: (pending: number, total: number): string =>
       `${String(pending)} / ${String(total)}`,
+    expectedExcess: (qty: string): string => `초과 예상 ${qty}`,
+    autoRelease: {
+      running: '자동 배포 중',
+      failed: '자동 배포 실패',
+      retryLater: '10분 뒤 자동으로 다시 시도합니다',
+    },
     openRow: (orderNo: string): string => `${orderNo} 처리 화면 열기`,
     checkRow: (orderNo: string): string => `${orderNo} 선택`,
     checkAll: '전체 선택',
@@ -476,7 +496,12 @@ export const erpWorkOrderFlow = {
         grid: '목록',
         week: '달력',
         weekHeading: '생산 라인별 편성',
-        allLines: '모든 라인',
+        recommendedLines: '추천 라인 (이번 달 같은 품목)',
+        recommendedTitle: '추천 생산 라인',
+        recommendedNote: (count: number): string => `${count}개 · 이번 달 품목별 사용 빈도 기준`,
+        otherLines: '그 외 라인',
+        lineSearch: '생산 라인을 검색하세요',
+        lineSearchEmpty: '검색한 라인이 없습니다',
         boardUnits: '보기 단위',
         unitWeek: '주',
         unitMonth: '월',
@@ -488,7 +513,10 @@ export const erpWorkOrderFlow = {
         draftQty: '편성 수량',
         plannedQty: '편성 수량',
         remainingQty: '남은 수량',
-        excessQty: '초과 수량',
+        producedQty: '만든 수량',
+        openWorkOrderQty: '만들 예정',
+        writtenOffQty: '소멸',
+        excessQty: '초과 예상',
         unconfirmed: '편성 중',
         readinessDone: '완료',
         readinessRequired: '필요',
@@ -753,6 +781,8 @@ export const erpWorkOrderFlow = {
           columns: ['단말기', '유형', '연결 설비', '공정 설정', '상태'],
           pop: '고정 단말 (POP)',
           mobile: '모바일',
+          tracking: '연동 시스템',
+          plantWide: '공장 전체 작업지시',
           codeUnknown: '코드 미확인',
           equipmentUnknown: '설비 정보 확인 필요',
           canStartWork: '작업 시작',

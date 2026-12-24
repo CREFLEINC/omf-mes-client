@@ -28,8 +28,8 @@ export const popChrome = {
     count: (name: string, count: number): string => `${name}, 남은 작업 ${String(count)}건`,
   },
   workSteps: {
-    label: '작업 단계',
-    pickWorkOrder: '작업지시 선택',
+    label: '진행 중인 작업지시',
+    toList: '작업지시 목록',
     leftover: '남은 자재',
     tabs: {
       label: '생산 작업 입력',
@@ -37,7 +37,8 @@ export const popChrome = {
       input: '투입',
       purge: '퍼지',
       downtime: '비가동',
-      inputDone: (done: number, total: number): string => `${String(done)}/${String(total)}`,
+      inputDone: '완료',
+      inputOpen: (count: number): string => `미완료 ${String(count)}`,
       downtimeRunning: (minutes: number): string => `진행 ${String(minutes)}분`,
     },
     during: {
@@ -58,7 +59,7 @@ export const popChrome = {
     remainingNone: '지금 남은 작업이 없습니다.',
     remainingHints: {
       '/pop/material-lot-label': '입하 후 라벨을 발행하지 않은 P/O',
-      '/pop/goods-issue-qr': '출고 때 분할한 LOT 의 라벨 발행 대기',
+      '/pop/goods-issue-qr': '분할 LOT 라벨과 묶음 라벨 발행 대기',
       '/pop/oqc-inspection': '검사 대기 또는 검사 중인 OQC 의뢰',
       '/pop/shipment-complete': '오늘 출하 완료 대기 중인 요청서',
     } as Readonly<Record<string, string>>,
@@ -90,11 +91,11 @@ export const popChrome = {
     editHint: (max: number): string => `홈에 둘 화면을 최대 ${String(max)}개까지 선택해 주세요.`,
     editCount: (count: number, max: number): string => `선택 ${String(count)} / ${String(max)}`,
     editSaved: '바로가기를 저장했습니다.',
-    remainingPageNav: '남은 작업 쪽 넘김',
     listQty: (good: string, plan: string): string => `실적 ${good} / 계획 ${plan}`,
     listPlan: (plan: string): string => `계획 ${plan}`,
     listEmpty: '해당하는 작업지시가 없습니다.',
-    listPageNav: '작업지시 쪽 넘김',
+    listLabel: (status: string): string => `${status} 작업지시`,
+    plannedStart: (start: string): string => `계획 시작 ${start}`,
     editPicked: (name: string): string => `${name}, 바로가기에 있음`,
   },
   userSwitch: '사용자 전환',
@@ -309,6 +310,7 @@ export const popChrome = {
     scanLabel: '스캔 또는 목록 검색',
     scanPlaceholder: '스캔하거나 목록에서 검색',
     clearSearch: '검색어 지우기',
+    hideKeyboard: '글자판 닫기',
     empty: '표시할 항목이 없습니다.',
   },
   settingsScreen: {

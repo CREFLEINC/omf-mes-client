@@ -146,6 +146,10 @@ export const erpWoPlanning = {
     versionChanged: '미리 본 뒤 계획이 바뀌어 다시 미리 보았습니다. 확인한 뒤 다시 밀어 주세요.',
     done: (count: number): string => `계획 ${String(count)}건을 밀었습니다.`,
   },
+  lot: {
+    notMultiple: (lotSize: string, choices: readonly string[]): string =>
+      `LOT 크기 ${lotSize}의 배수가 아닙니다. 가까운 배수는 ${choices.join(' 또는 ')}입니다.`,
+  },
   slotEditor: {
     max: (qty: string): string => `최대 ${qty}`,
     remaining: (qty: string): string => `남은 ${qty}`,

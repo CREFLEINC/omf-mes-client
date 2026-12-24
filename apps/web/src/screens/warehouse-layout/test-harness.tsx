@@ -50,6 +50,7 @@ export const stockRow = (
   reservedQty: 0,
   pickedQty: 0,
   blockedQty: 0,
+  inTransitQty: 0,
   availableQty: onHandQty,
   uomId: UOM_ID,
   qualityStatusCode: 'NORMAL',

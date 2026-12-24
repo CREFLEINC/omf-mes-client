@@ -1,7 +1,9 @@
+import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import {
   BATCH_FIELDS,
+  LINE_LOT_MAX,
   MAX_BATCH_LINES,
   appendRows,
   cellsIn,
@@ -20,6 +22,7 @@ import {
   splitClipboard,
   toBatchLine,
   splitByDefaultLot,
+  withMasterLotType,
   withTrailingBlank,
 } from './batch-rows';
 
@@ -187,24 +190,44 @@ describe('splitByDefaultLot', () => {
   const shape = (rows: ReturnType<typeof splitByDefaultLot>) =>
     rows.map((line) => [line.quantity, line.packageUomCode, line.packageCount]);
 
-  it('LOT 기본크기로 나누고 남는 양은 짜투리 줄로 두며, 짜투리 포장 수는 포장당 수량으로 센다', () => {
+  it('기준 크기 LOT 들은 한 줄로 합치고 남는 양만 잔량 줄로 따로 둔다', () => {
     const given = row();
     const split = splitByDefaultLot(given, terminal);
     expect(shape(split)).toEqual([
-      ...Array.from({ length: 8 }, () => ['50000', 'BAG', '10']),
+      ['400000', 'BAG', '80'],
       ['25000', 'BAG', '5'],
     ]);
     expect(split[0]?.key).toBe(given.key);
-    expect(new Set(split.map((line) => line.key)).size).toBe(9);
+    expect(new Set(split.map((line) => line.key)).size).toBe(2);
     expect(split.every((line) => line.warehouseCode === 'WH32')).toBe(true);
   });
 
-  it('짜투리가 포장 하나보다 적거나 나누어떨어지지 않으면 올림한 포장 수로 고르게 나눈다', () => {
+  it('기준 크기로 나누어떨어지면 잔량 줄 없이 한 줄이다', () => {
+    expect(shape(splitByDefaultLot(row({ quantity: '100,000' }), terminal))).toEqual([
+      ['100000', 'BAG', '20'],
+    ]);
+  });
+
+  it('잔량이 포장 하나보다 적거나 나누어떨어지지 않으면 올림한 포장 수로 고르게 나눈다', () => {
     expect(shape(splitByDefaultLot(row({ quantity: '52,500' }), terminal))).toEqual([
       ['50000', 'BAG', '10'],
       ['2500', 'BAG', '1'],
     ]);
     expect(shape(splitByDefaultLot(row({ quantity: '7' }), terminal))).toEqual([['7', 'BAG', '1']]);
+  });
+
+  it('한 줄 LOT 이 상한을 넘으면 상한마다 줄을 나누고, 봉지마다 LOT 을 만드는 창고는 봉지 수로 센다', () => {
+    const many = row({ quantity: String(50000 * (LINE_LOT_MAX + 50) + 100) });
+    expect(shape(splitByDefaultLot(many, terminal))).toEqual([
+      [String(50000 * LINE_LOT_MAX), 'BAG', String(10 * LINE_LOT_MAX)],
+      ['2500000', 'BAG', '500'],
+      ['100', 'BAG', '1'],
+    ]);
+    const bagged = splitByDefaultLot(many, terminal, true);
+    const perLine = LINE_LOT_MAX / 10;
+    expect(bagged).toHaveLength(Math.ceil((LINE_LOT_MAX + 50) / perLine) + 1);
+    expect(shape(bagged)[0]).toEqual([String(50000 * perLine), 'BAG', String(LINE_LOT_MAX)]);
+    expect(bagged.every((line) => Number(line.packageCount) <= LINE_LOT_MAX)).toBe(true);
   });
 
   it('LOT 기본크기가 없으면 한 줄에 LOT 당 포장 수만 채운다', () => {
@@ -230,7 +253,24 @@ describe('splitByDefaultLot', () => {
     const semi = { ...terminal, itemTypeCode: 'SEMI_FINISHED' };
     const unchosen = row();
     expect(splitByDefaultLot(unchosen, semi)).toEqual([unchosen]);
-    expect(splitByDefaultLot(row({ lotTypeCode: '자재' }), semi)).toHaveLength(9);
+    expect(splitByDefaultLot(row({ lotTypeCode: '자재' }), semi)).toHaveLength(2);
+  });
+});
+
+describe('withMasterLotType', () => {
+  const lotTypes = messages.stockDirectRegistration.batch.lotTypeValues;
+  const blank = newRow({ itemCode: 'X-1', quantity: '10' });
+
+  it('LOT 종류가 비면 품목 유형으로 하나로 정해지는 LOT 종류를 채운다', () => {
+    expect(withMasterLotType(blank, 'RAW_MATERIAL').lotTypeCode).toBe(lotTypes.MATERIAL);
+    expect(withMasterLotType(blank, 'MERCHANDISE').lotTypeCode).toBe(lotTypes.MATERIAL);
+    expect(withMasterLotType(blank, 'FINISHED').lotTypeCode).toBe(lotTypes.PRODUCTION);
+  });
+
+  it('반제품처럼 고를 수 있는 품목이나 이미 적힌 LOT 종류는 그대로 둔다', () => {
+    expect(withMasterLotType(blank, 'SEMI_FINISHED')).toBe(blank);
+    const given = newRow({ itemCode: 'X-1', lotTypeCode: '생산' });
+    expect(withMasterLotType(given, 'RAW_MATERIAL')).toBe(given);
   });
 });
 

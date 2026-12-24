@@ -3,6 +3,7 @@ import type { components, FourMChangeForward } from '@omf-mes/api-client';
 type Lot = components['schemas']['Lot'];
 
 type LotResponse = Lot;
+export type EarlierStock = components['schemas']['EarlierStock'];
 type MoldResponse = components['schemas']['Mold'];
 
 export const normalizeScanCode = (raw: string): string | null => {
@@ -41,7 +42,9 @@ export const isWipLot = (lot: Pick<LotResponse, 'lotTypeCode'>): boolean =>
 
 export type InputPath = 'LIST';
 
-export type InputCheckVerdict = { accepted: true } | { accepted: false; reason: string | null };
+export type InputCheckVerdict =
+  | { accepted: true; remainingQty?: number; earlierStock?: EarlierStock }
+  | { accepted: false; reason: string | null };
 
 export type StockLeft = Pick<WipLotInfo, 'remainingQty' | 'lookedUpAt'>;
 
@@ -67,6 +70,7 @@ export interface ScannedMaterial {
   wip?: WipLotInfo | null;
   inProcess?: StockLeft | null;
   inputPath?: InputPath;
+  givenQty?: number;
 }
 
 export const toScannedMaterial = (lot: LotResponse, now: Date = new Date()): ScannedMaterial => ({
@@ -99,13 +103,12 @@ export const toScannedMold = (mold: MoldResponse): ScannedMold => ({
 });
 
 export type ScanOutcome =
-  | { kind: 'material'; code: string; material: ScannedMaterial }
+  | { kind: 'material'; code: string; material: ScannedMaterial; earlierStock?: EarlierStock }
   | { kind: 'mold'; code: string; mold: ScannedMold }
   | { kind: 'duplicate'; code: string; lotNo: string }
   | { kind: 'blocked-status'; code: string; lotNo: string; statusCode: string }
   | { kind: 'blocked-lifecycle'; code: string; lotNo: string; lifecycle: LotLifecycleBlock }
   | { kind: 'material-scan-off'; code: string; lotNo: string; itemId: number }
-  | { kind: 'not-issued'; code: string; lotNo: string }
   | { kind: 'rejected'; code: string; lotNo: string; reason: string | null }
   | { kind: 'ambiguous'; count: number }
   | { kind: 'not-found'; code: string };
@@ -127,7 +130,6 @@ export const applyScan = (draft: ScanDraft, outcome: ScanOutcome): ScanDraft => 
     case 'blocked-status':
     case 'blocked-lifecycle':
     case 'material-scan-off':
-    case 'not-issued':
     case 'rejected':
     case 'ambiguous':
     case 'not-found':

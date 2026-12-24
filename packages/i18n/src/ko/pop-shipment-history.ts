@@ -33,8 +33,7 @@ export const popShipmentHistory = {
   lots: {
     label: '출하 LOT',
     no: 'No.',
-    itemCode: '품목 코드',
-    itemName: '품목명',
+    item: '품목',
     lotNo: 'LOT No.',
     qty: '수량',
     inspection: '검사',

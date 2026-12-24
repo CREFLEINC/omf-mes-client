@@ -12,7 +12,9 @@ import {
 
 const t = messages.disposalIssue;
 
-export const APPROVED_APPROVAL_STATUS_CODES: readonly string[] = [];
+export const APPROVED_APPROVAL_STATUS_CODES: readonly string[] = ['APPROVED'];
+
+export const DISPOSAL_APPROVAL_TYPE_CODE = 'GOODS_ISSUE_DISPOSAL';
 
 export const REJECTION_DECISION_CODES = ['REJECTED'] as const;
 

@@ -2,16 +2,9 @@ import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
 import { useInspectionGuide } from '../../patterns/inspection-guide';
-import {
-  PuBand,
-  PuButton,
-  PuChip,
-  PuDialog,
-  PuIcon,
-  PuKv,
-  type PuBandItem,
-  type PuIconName,
-} from '../../patterns/pop-uniform';
+import { formatQty } from '../../patterns/package-qty';
+import { listDateTimeText } from '../../patterns/pop-list-order';
+import { PuButton, PuChip, PuDialog, PuKv } from '../../patterns/pop-uniform';
 import { labelOfCode, type CodeOption } from '../oqc-inspection/code-options';
 import {
   formatDateTime,
@@ -20,8 +13,10 @@ import {
   type InspectionResultRound,
 } from '../oqc-inspection/types';
 import { judgmentTone } from './judgment';
+import { lotNoOfRequest } from './lot-model';
 import { usePlanVersion } from '../parts-iqc-inspection/queries';
 import { withUom } from '../oqc-inspection/uom-lookup';
+import { PopWorkHead, type PopFact } from './work-parts';
 
 const t = messages.popOqcInspection.detail;
 const r = messages.popOqcInspection.result;
@@ -30,30 +25,23 @@ const emptyValue = messages.oqcInspection.queue.emptyValue;
 
 export interface PopRequestBandProps {
   detail: InspectionRequestDetail;
+  itemName?: string;
   history?: InspectionResultRound[];
   judgmentOptions: readonly CodeOption[];
-  wide: boolean;
   uom: string | null;
 }
 
-const label = (icon: PuIconName, text: string): ReactNode => (
-  <>
-    <PuIcon name={icon} />
-    {text}
-  </>
-);
-
-export { label as bandLabel };
-
 export const PopRequestBand = ({
   detail,
+  itemName,
   history,
   judgmentOptions,
-  wide,
   uom,
 }: PopRequestBandProps) => {
   const [planOpen, setPlanOpen] = useState(false);
   const guides = useInspectionGuide(detail.inspectionRequestId).data ?? [];
+  const lotNo = lotNoOfRequest(detail);
+  const lotFallback = detail.lotId === null ? emptyValue : t.idValue(detail.lotId);
   const typeLabel = t.targetTypes[detail.targetTypeCode] ?? detail.targetTypeCode;
   const planId = detail.inspectionPlanVersionId;
   const planVersion = usePlanVersion(planId).data;
@@ -63,64 +51,39 @@ export const PopRequestBand = ({
       : planVersion === undefined
         ? t.idValue(planId)
         : t.planVersion(planVersion.planVersion);
-  const canViewPlan = planId !== null || guides.length > 0;
+  const itemCode = detail.itemCode ?? t.idValue(detail.itemId);
 
-  const items: PuBandItem[] = [
+  const facts: PopFact[] = [
+    { label: t.fields.requestNo, value: detail.inspectionRequestNo },
+    { label: t.fields.targetQty, value: withUom(formatQty(detail.targetQty), uom) },
+    { label: t.fields.lot, value: lotNo ?? lotFallback },
     {
-      label: label('file', t.fields.requestNo),
-      value: <span className="pu-mono">{detail.inspectionRequestNo}</span>,
+      label: t.fields.target,
+      value: lotNo === null ? t.target(typeLabel, detail.targetId) : typeLabel,
     },
-    { label: label('clock', t.fields.requestedAt), value: formatDateTime(detail.requestedAt) },
-    { label: label('box', t.fields.item), value: t.idValue(detail.itemId) },
-    { label: label('shield', t.fields.inspectionType), value: detail.inspectionTypeCode },
-    { label: label('check', t.fields.targetQty), value: withUom(String(detail.targetQty), uom) },
-    {
-      label: label('swap', t.fields.target),
-      value: t.target(typeLabel, detail.targetId),
-    },
-    {
-      label: label('list', t.fields.lot),
-      value: detail.lotId === null ? emptyValue : t.idValue(detail.lotId),
-    },
-    {
-      label: label('file', t.fields.plan),
-      value: (
-        <span className="oqc-vrow">
-          <span>{planLabel}</span>
-          {canViewPlan && (
-            <PuButton
-              size="sm"
-              onClick={() => {
-                setPlanOpen(true);
-              }}
-            >
-              {t.viewPlan}
-            </PuButton>
-          )}
-        </span>
-      ),
-    },
+    { label: t.fields.plan, value: planLabel },
   ];
 
   if (history !== undefined && history.length > 0) {
-    items.push({
+    facts.push({
       wide: true,
-      label: label('clock', t.fields.history),
+      label: t.fields.history,
       value: (
         <span className="oqc-hist">
           {orderedRounds(history).map((round) => (
-            <span key={round.inspectionResultId} className="oqc-hist-item">
+            <span key={round.inspectionResultId}>
               <PuChip tone={judgmentTone(round.overallJudgmentCode)}>
-                {r.round(round.inspectionRound)} ·{' '}
+                {r.round(round.inspectionRound)}{' '}
                 {labelOfCode(judgmentOptions, round.overallJudgmentCode)}
               </PuChip>
-              <small>
-                {r.summary.accepted} {withUom(String(round.acceptedQty), uom)} ·{' '}
-                {r.summary.rejected} {withUom(String(round.rejectedQty), uom)} · {r.summary.held}{' '}
-                {withUom(String(round.heldQty), uom)}
-                {round.confirmedAt !== null &&
-                  ` · ${r.confirmedAt(formatDateTime(round.confirmedAt))}`}
-              </small>
+              {[
+                `${r.summary.accepted} ${withUom(formatQty(round.acceptedQty), uom)}`,
+                `${r.summary.rejected} ${withUom(formatQty(round.rejectedQty), uom)}`,
+                `${r.summary.held} ${withUom(formatQty(round.heldQty), uom)}`,
+                ...(round.confirmedAt === null
+                  ? []
+                  : [r.confirmedAt(formatDateTime(round.confirmedAt))]),
+              ].join(', ')}
             </span>
           ))}
         </span>
@@ -129,8 +92,26 @@ export const PopRequestBand = ({
   }
 
   return (
-    <div className={wide ? 'oqc-band pu-band-stack is-wide' : 'oqc-band pu-band-stack'}>
-      <PuBand grid={wide ? 4 : 3} items={items} label={t.bandLabel} />
+    <>
+      <PopWorkHead
+        name={itemName ?? itemCode}
+        code={itemName === undefined ? null : itemCode}
+        note={`${t.fields.requestedAt} ${listDateTimeText(detail.requestedAt) ?? '-'}`}
+        facts={facts}
+        factsLabel={t.bandLabel}
+        action={
+          (planId !== null || guides.length > 0) && (
+            <PuButton
+              size="sm"
+              onClick={() => {
+                setPlanOpen(true);
+              }}
+            >
+              {t.viewPlan}
+            </PuButton>
+          )
+        }
+      />
       {planOpen && (
         <PopPlanDialog
           inspectionTypeCode={detail.inspectionTypeCode}
@@ -142,7 +123,7 @@ export const PopRequestBand = ({
           }}
         />
       )}
-    </div>
+    </>
   );
 };
 
@@ -163,11 +144,7 @@ export const PopPlanDialog = ({
   title?: string;
   onClose: () => void;
 }) => (
-  <PuDialog
-    title={title ?? (planId === null ? t.planTitle : `${t.planTitle} · ${planLabel}`)}
-    wide
-    onClose={onClose}
-  >
+  <PuDialog title={title ?? t.planTitle} wide onClose={onClose}>
     <PuKv
       items={[
         { label: t.fields.inspectionType, value: inspectionTypeCode },

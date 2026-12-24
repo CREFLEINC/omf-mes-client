@@ -28,7 +28,7 @@ import {
 import { useSettings as useReplenishmentSettings } from '../../production-warehouse-replenishment/queries';
 import { useRoutingOperations } from '../../routing/queries';
 import { useProductionOrderCodeNames } from '../code-names';
-import { useItemCodeNames } from '../item-lookups';
+import { useItemCodeNames, useItemDefaultLotSize } from '../item-lookups';
 import { useUomReferenceLookup } from '../reference-lookups';
 import { apiErrorText, invalidateFlow, releaseWorkOrder } from '../release-runner';
 import { ForbiddenNotice, isForbidden } from '../forbidden-notice';
@@ -69,7 +69,7 @@ import {
   type StepJudgment,
 } from './process-model';
 import { useAllOrderWorkOrders, useUnreleasedWorkOrders, useWorkOrderReadiness } from './queries';
-import { scopeLines, useProcessLineIds } from './process-lines';
+import { useOrderedLines } from './process-lines';
 import {
   ReleaseStep,
   toReleaseFailures,
@@ -126,6 +126,7 @@ export const ProcessWorkspace = ({
   const uomLabelOf = (uomId: number) =>
     uoms.entries.find((entry) => entry.value === String(uomId))?.label ?? '';
   const item = useItemCodeNames([order.itemId]).get(order.itemId);
+  const itemLotSize = useItemDefaultLotSize(order.itemId, order.uomId);
   const stepName = (key: ProcessStepKey) => tp.steps[key];
 
   const boms = useBomReferenceQuery(order.itemId);
@@ -312,12 +313,12 @@ export const ProcessWorkspace = ({
   const activePlanLines = planLines.filter(
     (line) => lines.data?.items.find((item) => item.productionLineId === line.id)?.isActive,
   );
-  const processLineIds = useProcessLineIds(
+  const { lines: orderedLines } = useOrderedLines(
     order.plantId ?? null,
+    { itemId: order.itemId, itemCode: item?.itemCode },
     (operations.data?.items ?? []).map((operation) => operation.processId),
+    activePlanLines,
   );
-  const [allLines, setAllLines] = useState(false);
-  const lineScope = scopeLines(activePlanLines, processLineIds.data, allLines);
   const lineName = (lineId: number | null) => {
     const line = planLines.find((entry) => entry.id === lineId);
     return line === undefined ? null : named(line.name, line.code);
@@ -957,6 +958,7 @@ export const ProcessWorkspace = ({
               )}
               orderQty={order.orderQty}
               confirmedQty={order.confirmedPlanQty}
+              supply={order}
               uomLabel={uomLabelOf(order.uomId)}
               plantId={order.plantId}
               lines={planLines}
@@ -968,13 +970,9 @@ export const ProcessWorkspace = ({
               }
               onAdd={() => setAddOpen(true)}
               distributionStartDate={recommendedPlanDate(order.plannedStartDate, plantToday())}
-              distributionLines={lineScope.shown}
-              lineScope={{
-                allLines,
-                canNarrow: lineScope.canNarrow,
-                onToggle: () => setAllLines((value) => !value),
-              }}
+              distributionLines={orderedLines}
               distributionDecimalScale={uoms.decimalScaleOf?.(order.uomId)}
+              distributionLotSize={itemLotSize}
               distributionIdentity={{
                 orderNo: displayErpOrderNo(order),
                 itemCode: item?.itemCode ?? '—',
@@ -1212,6 +1210,12 @@ export const ProcessWorkspace = ({
             detail={{
               orderQty: formatQty(order.orderQty),
               plannedQty: formatQty(confirmedQty + (order.draftPlanQty ?? 0)),
+              ...(order.producedQty === undefined || order.openWorkOrderQty === undefined
+                ? {}
+                : {
+                    producedQty: formatQty(order.producedQty),
+                    openQty: formatQty(order.openWorkOrderQty),
+                  }),
               uom: uomLabelOf(order.uomId),
             }}
           />
@@ -1345,12 +1349,13 @@ export const ProcessWorkspace = ({
               remaining: planQuantities(order.orderQty, order.confirmedPlanQty, editor.rows)
                 .remaining,
               decimalScale: uoms.decimalScaleOf?.(order.uomId),
-              lines: lineScope.shown,
+              lotSize: itemLotSize,
+              lines: orderedLines,
               ...(planProcessIds === undefined ? {} : { processIds: planProcessIds }),
               defaults: manualPlanDefaults(
                 order,
                 editor.rows,
-                lineScope.shown,
+                orderedLines,
                 { bomId: draftBomId, routingId },
                 plantToday(),
               ),

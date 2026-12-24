@@ -49,7 +49,7 @@ export const materialPicking = {
     heldReasonLoading: '보류 사유를 확인하는 중입니다',
     heldReasonFailed: '보류 사유를 확인하지 못했습니다',
     done: '피킹 완료',
-    columns: { no: 'No', item: '품목', pack: '소포장', qty: '수량' },
+    columns: { no: 'No', item: '품목', place: '위치', pack: '출고', qty: '요청' },
     open: (item: string) => `${item} 피킹`,
     progressOf: (done: string, needed: string) => `${done}/${needed}`,
   },
@@ -119,11 +119,21 @@ export const materialPicking = {
     lotLeft: 'LOT 잔여 재고',
   },
   outOfSequence: '선출 순서가 앞선 LOT 이 있습니다. 그대로 피킹할 수 있습니다.',
+  bag: {
+    duplicate: (lotNo: string): string => `이미 찍은 봉지입니다: ${lotNo}`,
+    heldBack: '앞 봉지를 저장하지 못해 새 봉지로 넘어가지 않았습니다. 수량을 확인해 주세요.',
+    total: (picked: string, requested: string): string => `총 피킹 ${picked} / 요청 ${requested}`,
+    listTitle: '찍은 봉지',
+    loading: '앞 봉지 수량을 불러오는 중입니다. 수량이 채워진 뒤 다시 찍어 주세요.',
+    saving: '앞 봉지를 저장하는 중이라 이 스캔은 받지 않았습니다. 다시 찍어 주세요.',
+    unsaved: '저장하지 않은 봉지가 있습니다. 피킹 기록을 누르거나, 버리려면 한 번 더 뒤로 가세요.',
+  },
   pick: '피킹 기록',
   reviewChanged: '출고 대상이 변경되었습니다',
   reviewFailed: '최신 출고 대상을 확인하지 못했습니다. 연결을 확인한 뒤 다시 확정해 주세요.',
   reviewAgain: '변경된 품목과 수량을 확인한 뒤 출고 확정을 다시 눌러 주세요.',
   submit: '출고 확정',
+  submitBundle: '묶음으로 출고',
   partialNote: '요청보다 적게 피킹하면 부족분으로 남습니다. 대체 자재는 여기서 출고할 수 없습니다.',
   issueTypeLabel: '출고 유형',
   issueTypePlaceholder: '출고 유형을 선택해 주세요',
@@ -153,16 +163,21 @@ export const materialPicking = {
   noWorker: '사번을 먼저 확인해 주세요',
   sent: {
     title: '출고를 확정했습니다',
+    bundleTitle: '묶음 출고를 확정했습니다',
     issueNo: (goodsIssueNo: string): string => `출고번호 ${goodsIssueNo}`,
     splitHead: (count: number): string =>
       `분할 LOT ${String(count)}개, POP 에서 라벨을 출력해 주세요`,
     splitLegend: '원래 LOT → 분할 LOT',
+    bundleLabels: (count: number): string =>
+      `POP에서 묶음 라벨 ${String(count)}장을 출력해 대차에 부착해 주세요`,
   },
   queued: {
     title: '출고를 전송 대기에 저장했습니다',
     description: '연결되면 자동 전송됩니다. 전송 후 등록되지 않을 수도 있습니다.',
     split:
       '부분 출고한 라인은 전송 후 분할 LOT 이 생성됩니다. 전송되면 POP 에서 분할 LOT 라벨을 출력해 주세요.',
+    bundleLabels: (count: number): string =>
+      `전송되면 POP에서 묶음 라벨 ${String(count)}장을 출력해 대차에 부착해 주세요.`,
   },
   rejected: {
     title: '출고를 전송하지 못했습니다',

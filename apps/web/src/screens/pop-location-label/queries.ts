@@ -1,12 +1,13 @@
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useQueries, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
 import { terminalPrinters } from '../../patterns/pop-terminal-printers';
 import { runRequest } from '../../patterns/request';
+import { searchLocations } from './location-search';
 import {
   DOCUMENT_TYPE_CODE,
-  LOCATION_PAGE_SIZE,
   REISSUE_REASON_GROUP_CODE,
   TARGET_TYPE_CODE,
   type CodeValue,
@@ -55,27 +56,34 @@ export const useWarehouses = (): UseQueryResult<Warehouse[]> => {
   });
 };
 
-export interface LocationPage {
-  items: Location[];
-  total: number;
+export interface LocationList {
+  all: Location[];
+  leaves: Location[];
 }
 
 export const useLocations = (
   warehouseId: number | null,
   usage: LocationUsage,
-  page: number,
-): UseQueryResult<LocationPage> => {
+  search: string,
+): UseQueryResult<LocationList> => {
   const { client } = useApiClient();
+  const select = useCallback(
+    (data: LocationList): LocationList => ({
+      all: data.all,
+      leaves: searchLocations(data.leaves, search),
+    }),
+    [search],
+  );
 
-  return useQuery<Location[], Error, LocationPage>({
+  return useQuery({
     queryKey: popLocationLabelKeys.locations(warehouseId ?? 0, usage),
     enabled: warehouseId !== null,
-    queryFn: async () => {
+    queryFn: async (): Promise<LocationList> => {
       if (warehouseId === null) {
         throw new Error('창고를 고르기 전에는 위치를 조회하지 않습니다.');
       }
 
-      const all = await fetchAllPages((pageNo, size) =>
+      const { items } = await fetchAllPages((pageNo, size) =>
         runRequest(() =>
           client.GET('/mdm/locations', {
             params: {
@@ -88,19 +96,19 @@ export const useLocations = (
         })),
       );
 
-      const parentIds = new Set(all.items.map((location) => location.parentLocationId));
+      const parentIds = new Set(items.map((location) => location.parentLocationId));
 
-      return all.items.filter(
-        (location) =>
-          location.isLeaf &&
-          !parentIds.has(location.locationId) &&
-          (usage !== 'inactive' || !location.isActive),
-      );
+      return {
+        all: items,
+        leaves: items.filter(
+          (location) =>
+            location.isLeaf &&
+            !parentIds.has(location.locationId) &&
+            (usage !== 'inactive' || !location.isActive),
+        ),
+      };
     },
-    select: (data) => ({
-      items: data.slice((page - 1) * LOCATION_PAGE_SIZE, page * LOCATION_PAGE_SIZE),
-      total: data.length,
-    }),
+    select,
   });
 };
 
@@ -151,29 +159,49 @@ export const useReissueReasons = (enabled: boolean): UseQueryResult<CodeValue[]>
   });
 };
 
-export const useIssueSummary = (
-  targetIds: readonly number[],
-  enabled: boolean,
-): UseQueryResult<DocumentIssueSummary[]> => {
+const SUMMARY_BATCH = 100;
+
+export interface IssueCounts {
+  countOf: ReadonlyMap<number, number>;
+  isPending: boolean;
+  isError: boolean;
+  refetch: () => void;
+}
+
+export const useIssueCounts = (targetIds: readonly number[]): IssueCounts => {
   const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: popLocationLabelKeys.summary(targetIds),
-    enabled: enabled && targetIds.length > 0,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/app/document-issues/summary', {
-          params: {
-            query: {
-              targetTypeCode: TARGET_TYPE_CODE,
-              targetIds: [...targetIds],
-              documentTypeCode: DOCUMENT_TYPE_CODE,
+  const batches = Array.from({ length: Math.ceil(targetIds.length / SUMMARY_BATCH) }, (_, index) =>
+    targetIds.slice(index * SUMMARY_BATCH, (index + 1) * SUMMARY_BATCH),
+  );
+  const results = useQueries({
+    queries: batches.map((ids) => ({
+      queryKey: popLocationLabelKeys.summary(ids),
+      queryFn: async (): Promise<DocumentIssueSummary[]> => {
+        const data = await runRequest(() =>
+          client.GET('/app/document-issues/summary', {
+            params: {
+              query: {
+                targetTypeCode: TARGET_TYPE_CODE,
+                targetIds: ids,
+                documentTypeCode: DOCUMENT_TYPE_CODE,
+              },
             },
-          },
-        }),
-      );
+          }),
+        );
 
-      return data.items;
-    },
+        return data.items;
+      },
+    })),
   });
+
+  return {
+    countOf: new Map(
+      results.flatMap((each) => each.data ?? []).map((each) => [each.targetId, each.issueCount]),
+    ),
+    isPending: results.some((each) => each.isPending),
+    isError: results.some((each) => each.isError),
+    refetch: () => {
+      for (const each of results) if (each.isError) void each.refetch();
+    },
+  };
 };

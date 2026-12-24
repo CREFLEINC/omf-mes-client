@@ -1,6 +1,6 @@
 import { PAGE_SIZES } from '../../patterns/page-nav';
 import { DEFAULT_WORKLIST_FILTER, isWorklistFilter, type WorklistFilter } from './worklist-model';
-import type { WorklistFilters, WorklistOrder } from './worklist-queries';
+import { isWorklistOrder, type WorklistFilters, type WorklistOrder } from './worklist-queries';
 
 export const DEFAULT_WORKLIST_FILTERS: WorklistFilters = {
   state: DEFAULT_WORKLIST_FILTER,
@@ -40,7 +40,7 @@ const stateOf = (params: URLSearchParams): WorklistFilter => {
 };
 
 const orderOf = (value: string | null): WorklistOrder =>
-  value === 'newest' || value === 'oldest' ? value : 'received';
+  isWorklistOrder(value) ? value : 'received';
 
 export const readWorklistFilters = (params: URLSearchParams): WorklistFilters => {
   const size = positive(params.get('size'));

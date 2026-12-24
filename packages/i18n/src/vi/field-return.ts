@@ -35,6 +35,12 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
     `${item} xuất ${issued} đã trả ${returned}`,
   lotReceived: (qty: string): string => `nhận chuyển ${qty}`,
   lotTransferred: (qty: string): string => `chuyển đi ${qty}`,
+  transferBlocked: {
+    HELD: 'Đang tạm giữ, không thể chuyển',
+    DEFECTIVE: 'Đã phán định lỗi, không thể chuyển',
+    INSPECTION_PENDING: 'Đang chờ kiểm tra, không thể chuyển',
+    SCRAPPED: 'Đã phán định hủy, không thể chuyển',
+  },
   returnable: (qtyWithUnit: string): string => `Có thể trả ${qtyWithUnit}`,
   noLots: 'Không có LOT vật tư nào xuất cho lệnh này.',
   lotsFailed: 'Không tải được LOT vật tư.',
@@ -75,9 +81,7 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   lotReturn: {
     action: 'Hoàn lại',
     toInProcess: 'Về kho BTP',
-    toWarehouse: 'Về kho ban đầu',
     inProcess: 'Kho bán thành phẩm',
-    warehouse: (name: string): string => `Kho ban đầu (${name})`,
     returnable: (qtyWithUnit: string): string => `Có thể hoàn lại ${qtyWithUnit}`,
     lotLine: (item: string, input: string, returned: string): string =>
       `${item} Nạp từ kho BTP ${input} Hoàn lại ${returned}`,

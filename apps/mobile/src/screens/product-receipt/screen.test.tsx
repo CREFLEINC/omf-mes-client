@@ -74,6 +74,7 @@ interface Options {
   putawayRejected?: boolean;
   receiptRejectedMessage?: string;
   seen?: Request[];
+  probed?: string[];
   asked?: string[];
   designated?: number[];
   alreadyStocked?: boolean;
@@ -82,6 +83,8 @@ interface Options {
   scanLot?: {
     completed?: boolean;
     goodQty?: number;
+    receivableQty?: number;
+    receivedQty?: number;
     lotTypeCode?: string;
     operationSeq?: number;
   };
@@ -202,6 +205,9 @@ const routes = (options: Options = {}): StubRoute[] => [
             achievementRate: 0.96,
             varianceQty: -20,
             completionJudgmentCode: 'UNDER',
+            ...(scanLot.receivableQty === undefined
+              ? {}
+              : { receivableQty: scanLot.receivableQty, receivedQty: scanLot.receivedQty ?? 0 }),
           },
           plantId: 1001,
           initialQty: 500,
@@ -334,6 +340,7 @@ const routes = (options: Options = {}): StubRoute[] => [
   {
     match: (req) => new URL(req.url).pathname === '/inventory/balances',
     respond: (req) => {
+      options.probed?.push(req.url);
       const lotId = Number(new URL(req.url).searchParams.get('lotId'));
 
       if (options.inProcessLotIds?.includes(lotId) === true) {
@@ -896,6 +903,31 @@ describe('제품 입고 화면', () => {
       expect(within(sheet).getByText('480')).toBeTruthy();
     });
 
+    it('일부 입고한 LOT 은 남은 양을 채우고, 창고에 재고가 있어도 받는다', async () => {
+      const user = userEvent.setup();
+      const probed: string[] = [];
+      mount({ scanLot: { receivableQty: 5, receivedQty: 475 }, alreadyStocked: true, probed });
+      await scanLotLabel(user);
+
+      const field = (await findLotField()) as HTMLInputElement;
+
+      expect(field.value).toBe('5');
+      expect(screen.queryByText(`이미 입고한 LOT입니다 (${LOT_NO})`)).toBeNull();
+      expect(probed).toEqual([]);
+      await user.click(await screen.findByRole('button', { name: /FG-2026-000311 열기$/ }));
+      const sheet = await screen.findByRole('dialog', { name: '인수 대상' });
+      expect(within(sheet).getByText('480')).toBeTruthy();
+    });
+
+    it('입고 가능 수량이 0 이면 이미 입고한 LOT 으로 거절한다', async () => {
+      const user = userEvent.setup();
+      mount({ scanLot: { receivableQty: 0, receivedQty: 480 } });
+      await scanLotLabel(user);
+
+      expect(await screen.findByText(`이미 입고한 LOT입니다 (${LOT_NO})`)).toBeTruthy();
+      expect(screen.queryByLabelText(/실물 수량/)).toBeNull();
+    });
+
     it('양품 실적과 다르면 말하되 막지 않는다', async () => {
       const user = userEvent.setup();
       mount({ scanLot: {} });
@@ -906,7 +938,7 @@ describe('제품 입고 화면', () => {
       await user.type(field, '470');
       await pickLocation(user);
 
-      expect(await screen.findByText(/양품 실적과 다릅니다/)).toBeTruthy();
+      expect(await screen.findByText(/받을 수 있는 양과 다릅니다/)).toBeTruthy();
       await readyToSubmit();
     });
 
@@ -974,7 +1006,7 @@ describe('제품 입고 화면', () => {
       mount({ scanLot: { lotTypeCode: 'WIP', operationSeq: 10 } });
       await scanLotLabel(user);
 
-      expect(await screen.findByText('반제품 LOT 은 제품 입고할 수 없습니다')).toBeTruthy();
+      expect(await screen.findByText('반제품 LOT은 제품 입고할 수 없습니다')).toBeTruthy();
       expect(
         screen.getByText(`${LOT_NO} · 공정 10 반제품입니다. 다음 공정 POP에서 자재 투입해 주세요.`),
       ).toBeTruthy();

@@ -1,5 +1,47 @@
 export const goodsIssueQr = {
-  title: '분할 LOT 라벨',
+  title: '출고 라벨',
+
+  kinds: {
+    label: '라벨 종류',
+    split: '분할 LOT',
+    bundle: '묶음',
+  },
+  bundle: {
+    kind: '묶음 라벨',
+    list: '묶음 라벨',
+    unit: '출고',
+    search: '출고번호, 품목코드 또는 LOT 번호',
+    notFound: (code: string) => `해당하는 묶음이 없습니다 (${code}). 번호를 확인해 주세요.`,
+    issue: (issueNo: string) => `출고번호 ${issueNo}`,
+    issuedAt: (time: string) => `출고 ${time}`,
+    destination: (place: string) => `도착 창고 ${place}`,
+    choose: (issueNo: string, itemCode: string, uomCode: string) =>
+      `${issueNo} ${itemCode} ${uomCode} 선택`,
+    lotCount: (count: number) => `LOT ${String(count)}개`,
+    awaiting: '라벨을 발행할 묶음을 선택해 주세요.',
+    awaitingReprint: '라벨을 다시 인쇄할 묶음을 선택해 주세요.',
+    needFailed: (count: number) =>
+      `인쇄가 실패한 묶음 ${String(count)}건의 재인쇄 사유를 선택해 주세요`,
+    printed: (count: number) =>
+      `묶음 라벨 ${String(count)}장을 발행했습니다. 대차에 부착해 주세요.`,
+    attachTo: '부착할 대차',
+    attachValue: (issueNo: string, destination: string) =>
+      `출고 ${issueNo}${destination === '' ? '' : `, 도착 창고 ${destination}`}`,
+    lots: '담긴 LOT',
+    unprintedEmpty: '라벨을 발행할 묶음이 없습니다.',
+    unprintedEmptyHint: 'PDA에서 묶음으로 출고하면 여기에 표시됩니다.',
+    printedEmpty: (period: string) => `${period} 안에 라벨을 인쇄한 묶음이 없습니다.`,
+    searchTitle: (tab: string) => `찾는 묶음이 ${tab} 탭에 없습니다.`,
+    searchInPrinted: (issueNo: string) => `이미 라벨을 인쇄한 묶음입니다(${issueNo}).`,
+    searchInUnprinted: (issueNo: string) => `아직 라벨을 인쇄하지 않은 묶음입니다(${issueNo}).`,
+    loadFailedTitle: '묶음 목록을 불러오지 못했습니다.',
+    helpTitle: '묶음 라벨 안내',
+    helpIntro: '여러 LOT을 대차 한 대에 실어 묶음으로 출고하면 품목마다 라벨 1장을 발행합니다.',
+    helpItems: [
+      '대차에 실은 품목 수만큼 라벨을 부착합니다.',
+      '생산창고에서 라벨을 스캔하면 그 품목의 LOT을 한 번에 확인합니다.',
+    ],
+  },
 
   tabs: {
     label: '보기',
@@ -34,26 +76,25 @@ export const goodsIssueQr = {
     ],
   },
 
+  group: {
+    unit: '묶음',
+    parentLot: '기존 LOT',
+    issue: (issueNo: string, lineNo: string) => `출고번호 ${issueNo} 라인 ${lineNo}`,
+    picking: (pickingNo: string, lineNo: string) => `피킹번호 ${pickingNo} 라인 ${lineNo}`,
+    splitAt: (time: string) => `분할 ${time}`,
+    split: (order: number) => `분할 ${String(order)}`,
+    selectAll: (count: number) => `${String(count)}장 모두 선택`,
+    toggleOf: (itemName: string, isOn: boolean, count: number) =>
+      `${itemName} ${isOn ? '선택 해제' : `${String(count)}장 모두 선택`}`,
+  },
   table: {
     label: '분할 LOT',
-    select: '선택',
-    lotNo: 'LOT 번호',
-    parentLot: '기존 LOT 번호',
-    item: '품목',
-    qty: '라벨 수량',
-    issue: '출고/피킹 번호',
-    destination: '도착 창고',
-    splitAt: '분할일시',
-    labelColumn: '출력 유무',
-    issueLine: (issueNo: string, lineNo: number) => `${issueNo} · 라인 ${String(lineNo)}`,
-    pickingLine: (pickingNo: string, lineNo: number) => `피킹 ${pickingNo} 라인 ${String(lineNo)}`,
     choose: (lotNo: string) => `${lotNo} 선택`,
     kindSplit: '분할',
     kindRemaining: '기존 LOT 잔량',
     qtyChanged: '수량 변경',
   },
   status: {
-    unissued: '인쇄 대기',
     failed: (count: number) => `인쇄 실패 ${String(count)}회`,
     pending: (seq: number) => `인쇄 ${String(seq)}회, 결과 미확인`,
     printed: (seq: number) => `인쇄 완료 ${String(seq)}회`,
@@ -83,6 +124,10 @@ export const goodsIssueQr = {
     confirm: (count: number) => `${String(count)}장 발행`,
   },
   bar: {
+    awaiting: '라벨을 발행할 LOT을 선택해 주세요.',
+    awaitingReprint: '라벨을 다시 인쇄할 LOT을 선택해 주세요.',
+    picked: (itemName: string, others: number, count: number) =>
+      `${itemName}${others === 0 ? '' : ` 외 ${String(others)}품목`} ${String(count)}장 선택`,
     label: '작업',
     selectAll: (count: number) => `전체 선택 (${String(count)}건)`,
     clearSelection: '선택 해제',

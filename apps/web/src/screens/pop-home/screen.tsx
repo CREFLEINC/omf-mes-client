@@ -1,8 +1,9 @@
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 
 import { usePopIdentity } from '../../patterns/pop-identity';
+import { listDateTimeText } from '../../patterns/pop-list-order';
 import { restartPop, staleEquipmentNoticeOf } from '../../patterns/pop-terminal-revoked';
 import type { PopScreen } from '../../patterns/pop-screen-catalog';
 import { countOf, GROUP_ICONS, navIcon, usePopNavigation } from '../../patterns/pop-screen-nav';
@@ -13,22 +14,23 @@ import {
   PuEmpty,
   PuIcon,
   PuNote,
-  PuPager,
   PuScreen,
+  PuScrollList,
   PuSection,
   PuSeg,
   puCx,
   puToast,
-  useClientPage,
 } from '../../patterns/pop-uniform';
 import { useWorkerSession } from '../../patterns/worker-session';
-import { useFitRows } from './fit-rows';
 import {
+  HOME_LIST_SIZE,
   HOME_STATUS_CODES,
   useEarlierWorkOrderCount,
   useHomeWorkOrders,
   useHomeWorkStatus,
   useWarehouseStockSummary,
+  type HomeStatusCode,
+  type WorkOrder,
 } from './queries';
 import {
   DEFAULT_SHORTCUT_PATHS,
@@ -81,8 +83,6 @@ const SHORTCUT_ICONS: readonly { path: string; icon: ReactNode }[] = [
   },
 ];
 
-const TILE_COLUMNS = 6;
-
 const pad = (value: number) => String(value).padStart(2, '0');
 
 const useClock = () => {
@@ -126,6 +126,114 @@ const PENCIL_ICON = (
 const iconOf = (screen: PopScreen): ReactNode =>
   SHORTCUT_ICONS.find((entry) => entry.path === screen.path)?.icon ?? GROUP_ICONS[screen.group];
 
+type OpenWorkOrder = (workOrder: WorkOrder) => void;
+
+const itemNameOf = (order: WorkOrder): string =>
+  (order.itemName ?? '').trim() || (order.itemCode ?? '').trim() || `#${String(order.itemId)}`;
+
+const itemCodeOf = (order: WorkOrder): string => order.itemCode ?? `#${String(order.itemId)}`;
+
+const PlannedStart = ({ order }: { order: WorkOrder }) => {
+  const start = listDateTimeText(order.plannedStartAt);
+
+  return start === null ? null : <span>{t.plannedStart(start)}</span>;
+};
+
+const StaleNote = ({ children }: { children: ReactNode }) => (
+  <PuNote
+    tone="bad"
+    action={
+      <PuButton size="sm" onClick={restartPop}>
+        {stale.restart}
+      </PuButton>
+    }
+  >
+    {children}
+  </PuNote>
+);
+
+const WorkOrderRows = ({
+  label,
+  equipmentId,
+  statusCode,
+  earlierCount,
+  onOpen,
+}: {
+  label: string;
+  equipmentId: number | null;
+  statusCode: HomeStatusCode;
+  earlierCount: number;
+  onOpen: OpenWorkOrder | null;
+}) => {
+  const [firstToday] = useState(earlierCount);
+  const [pageCount, setPageCount] = useState(Math.floor(firstToday / HOME_LIST_SIZE) + 1);
+  const list = useHomeWorkOrders(equipmentId, statusCode, pageCount, true);
+
+  const [anchorId, setAnchorId] = useState<number | null>(null);
+  const anchor = list.isPending
+    ? undefined
+    : list.items[Math.min(firstToday, list.items.length - 1)];
+  if (firstToday > 0 && anchorId === null && anchor !== undefined) setAnchorId(anchor.workOrderId);
+
+  if (list.error !== null) {
+    const notice = staleEquipmentNoticeOf(list.error, stale.fallback);
+
+    return notice === null ? (
+      <PuNote tone="bad">{t.statusFailed}</PuNote>
+    ) : (
+      <StaleNote>{notice}</StaleNote>
+    );
+  }
+  if (list.items.length === 0)
+    return list.isPending ? null : <PuEmpty icon="list" title={t.listEmpty} />;
+
+  return (
+    <PuScrollList
+      label={label}
+      total={list.total}
+      revealKey={anchorId}
+      revealAt="start"
+      onNearEnd={() => {
+        if (!list.isFetching && pageCount * HOME_LIST_SIZE < list.total)
+          setPageCount(pageCount + 1);
+      }}
+    >
+      <div className="pu-list" role="list" aria-label={label}>
+        {list.items.map((order) => (
+          <div key={order.workOrderId} role="listitem" data-scroll-row={order.workOrderId}>
+            <button
+              type="button"
+              className="pu-item home-row home-wo"
+              disabled={onOpen === null}
+              onClick={() => {
+                onOpen?.(order);
+              }}
+            >
+              <span className="main">
+                <b>{itemNameOf(order)}</b>
+                <span className="sub">
+                  <span>{itemCodeOf(order)}</span>
+                  <span>{order.workOrderNo}</span>
+                  <PlannedStart order={order} />
+                </span>
+              </span>
+              <strong>
+                {order.progress === undefined
+                  ? t.listPlan(order.orderQty.toLocaleString())
+                  : t.listQty(
+                      order.progress.goodQty.toLocaleString(),
+                      order.orderQty.toLocaleString(),
+                    )}
+              </strong>
+              {onOpen !== null && <PuIcon name="chevr" />}
+            </button>
+          </div>
+        ))}
+      </div>
+    </PuScrollList>
+  );
+};
+
 const StatusCard = ({
   titleId,
   onNext,
@@ -145,45 +253,25 @@ const StatusCard = ({
     { key: 'done', label: t.done, value: data?.done, icon: CHECK_ICON, tone: 'ok' },
   ] as const;
   const [view, setView] = useState<(typeof stats)[number]['key']>('run');
-  const [page, setPage] = useState(1);
-  const [pageChosen, setPageChosen] = useState(false);
-  const listRef = useRef<HTMLDivElement>(null);
-  const fit = useFitRows(listRef, { rowSelector: '.home-row-link' });
-  const viewTotal =
-    data === undefined
-      ? undefined
-      : { run: data.inProgress, wait: data.waiting, done: data.done }[view];
-  const hasPager = fit.paged >= 1 && (viewTotal === undefined || viewTotal > fit.all);
-  const size = hasPager ? fit.paged : fit.all;
   const earlier = useEarlierWorkOrderCount(
     scopeEquipmentId,
     HOME_STATUS_CODES[view],
-    isAsked && viewTotal !== undefined && !pageChosen,
+    isAsked && data !== undefined,
   );
   const earlierCount = earlier.isError ? 0 : earlier.data;
-  const todayPage = Math.min(
-    Math.floor((earlierCount ?? 0) / Math.max(1, size)) + 1,
-    Math.max(1, Math.ceil((viewTotal ?? 0) / Math.max(1, size))),
-  );
-  const shownPage = pageChosen ? page : todayPage;
-  const list = useHomeWorkOrders(
-    scopeEquipmentId,
-    HOME_STATUS_CODES[view],
-    shownPage,
-    size,
-    isAsked && viewTotal !== undefined && (pageChosen || earlierCount !== undefined),
-  );
-  const listTotal = list.data?.page.total ?? 0;
-  const pages = Math.max(1, Math.ceil(listTotal / size));
-  useEffect(() => {
-    if (page > pages) setPage(pages);
-  }, [page, pages]);
+  const viewLabel = stats.find((stat) => stat.key === view)?.label ?? t.inProgress;
+  const open: OpenWorkOrder | null =
+    onNext === null
+      ? null
+      : (order) => {
+          onNext(
+            order.workOrderId,
+            equipment === null || allEquipment,
+            isEmergencyOrder(order.workOrderTypeCode),
+          );
+        };
   const next = data?.next ?? null;
-  const staleNotice = status.isError
-    ? staleEquipmentNoticeOf(status.error, stale.fallback)
-    : list.isError
-      ? staleEquipmentNoticeOf(list.error, stale.fallback)
-      : null;
+  const staleNotice = status.isError ? staleEquipmentNoticeOf(status.error, stale.fallback) : null;
 
   return (
     <PuSection
@@ -197,8 +285,6 @@ const StatusCard = ({
             value={allEquipment ? 'all' : 'mine'}
             onChange={(value) => {
               setAllEquipment(value === 'all');
-              setPage(1);
-              setPageChosen(false);
             }}
             options={[
               {
@@ -218,121 +304,66 @@ const StatusCard = ({
       }
     >
       {staleNotice !== null ? (
-        <PuNote
-          tone="bad"
-          action={
-            <PuButton size="sm" onClick={restartPop}>
-              {stale.restart}
-            </PuButton>
-          }
-        >
-          {staleNotice}
-        </PuNote>
+        <StaleNote>{staleNotice}</StaleNote>
       ) : status.isError ? (
         <PuNote tone="bad">{t.statusFailed}</PuNote>
       ) : (
-        <div className="home-stats">
-          {stats.map((stat) => (
-            <button
-              key={stat.key}
-              type="button"
-              className={puCx('home-stat', stat.tone, view === stat.key && 'is-on')}
-              aria-pressed={view === stat.key}
-              onClick={() => {
-                setView(stat.key);
-                setPage(1);
-                setPageChosen(false);
-              }}
-            >
-              <span className="ico">{stat.icon}</span>
-              <span>
-                <small>{stat.label}</small>
-                <strong>{stat.value === undefined ? '–' : t.statusCount(stat.value)}</strong>
-              </span>
-            </button>
-          ))}
-          <button
-            type="button"
-            className="home-next"
-            disabled={onNext === null || next === null}
-            onClick={() => {
-              if (next !== null)
-                onNext?.(
-                  next.workOrderId,
-                  equipment === null || allEquipment,
-                  isEmergencyOrder(next.workOrderTypeCode),
-                );
-            }}
-          >
-            <span className="txt">
-              <small>{t.nextTitle}</small>
-              {next === null ? (
-                <span className="sub">{data === undefined ? '–' : t.nextNone}</span>
-              ) : (
-                <>
-                  <b className="pu-mono">{next.workOrderNo}</b>
-                  <span className="sub">
-                    {t.nextPlan(
-                      next.itemCode ?? `#${String(next.itemId)}`,
-                      next.orderQty.toLocaleString(),
-                    )}
-                  </span>
-                </>
-              )}
-            </span>
-            {next !== null && onNext !== null && <PuIcon name="chevr" />}
-          </button>
-        </div>
-      )}
-      {staleNotice === null &&
-        !status.isError &&
-        (list.isError ? (
-          <PuNote tone="bad">{t.statusFailed}</PuNote>
-        ) : list.data !== undefined && list.data.items.length === 0 ? (
-          <PuEmpty icon="list" title={t.listEmpty} />
-        ) : (
-          <div ref={listRef} className="home-rows pu-fit">
-            {(list.data?.items ?? []).map((order) => (
+        <>
+          <div className="home-stats">
+            {stats.map((stat) => (
               <button
-                key={order.workOrderId}
+                key={stat.key}
                 type="button"
-                className="home-row-link home-wo"
-                disabled={onNext === null}
+                className={puCx('home-stat', stat.tone, view === stat.key && 'is-on')}
+                aria-pressed={view === stat.key}
                 onClick={() => {
-                  onNext?.(
-                    order.workOrderId,
-                    equipment === null || allEquipment,
-                    isEmergencyOrder(order.workOrderTypeCode),
-                  );
+                  setView(stat.key);
                 }}
               >
-                <b className="pu-mono">{order.workOrderNo}</b>
-                <span className="item">{order.itemCode ?? `#${String(order.itemId)}`}</span>
-                <strong>
-                  {order.progress === undefined
-                    ? t.listPlan(order.orderQty.toLocaleString())
-                    : t.listQty(
-                        order.progress.goodQty.toLocaleString(),
-                        order.orderQty.toLocaleString(),
-                      )}
-                </strong>
-                {onNext !== null && <PuIcon name="chevr" />}
+                <small>
+                  {stat.icon}
+                  {stat.label}
+                </small>
+                <strong>{stat.value === undefined ? '–' : t.statusCount(stat.value)}</strong>
               </button>
             ))}
-            {hasPager && pages > 1 && (
-              <PuPager
-                total={listTotal}
-                page={Math.min(shownPage, pages)}
-                pages={pages}
-                label={t.listPageNav}
-                onPage={(chosen) => {
-                  setPageChosen(true);
-                  setPage(chosen);
-                }}
-              />
-            )}
+            <button
+              type="button"
+              className="home-next"
+              disabled={open === null || next === null}
+              onClick={() => {
+                if (next !== null) open?.(next);
+              }}
+            >
+              <span className="main">
+                <small>{t.nextTitle}</small>
+                {next === null ? (
+                  <span className="sub">{data === undefined ? '–' : t.nextNone}</span>
+                ) : (
+                  <>
+                    <b>{itemNameOf(next)}</b>
+                    <span className="sub">
+                      <span>{next.workOrderNo}</span>
+                      <span>{t.nextPlan(itemCodeOf(next), next.orderQty.toLocaleString())}</span>
+                    </span>
+                  </>
+                )}
+              </span>
+              {next !== null && open !== null && <PuIcon name="chevr" />}
+            </button>
           </div>
-        ))}
+          {data !== undefined && earlierCount !== undefined && (
+            <WorkOrderRows
+              key={`${String(scopeEquipmentId)}|${view}|${new Date().toDateString()}`}
+              label={t.listLabel(viewLabel)}
+              equipmentId={scopeEquipmentId}
+              statusCode={HOME_STATUS_CODES[view]}
+              earlierCount={earlierCount}
+              onOpen={open}
+            />
+          )}
+        </>
+      )}
     </PuSection>
   );
 };
@@ -357,51 +388,45 @@ const RemainingCard = ({
 }) => {
   const { go } = usePopNavigation();
   const total = pending.reduce((sum, entry) => sum + entry.count, 0);
-  const listRef = useRef<HTMLDivElement>(null);
-  const fit = useFitRows(listRef, { rowSelector: '.home-row-link' });
-  const hasPager = fit.paged >= 1 && pending.length > fit.all;
-  const shown = useClientPage(pending, hasPager ? fit.paged : fit.all);
 
   return (
     <PuSection
       labelId={titleId}
       title={t.remainingTitle}
       className="home-remaining"
-      head={total > 0 ? <span className="home-rem-badge">{total}</span> : undefined}
+      meta={total > 0 ? <b className="home-total">{t.remainingCount(total)}</b> : undefined}
     >
       {pending.length === 0 ? (
         <PuEmpty icon="ok" title={t.remainingNone} />
       ) : (
-        <div ref={listRef} className="home-rows pu-fit">
-          {shown.items.map(({ screen, count }) => (
-            <button
-              key={screen.path}
-              type="button"
-              className="home-row-link"
-              aria-label={messages.popChrome.remaining.count(screen.name, count)}
-              disabled={locked}
-              onClick={() => {
-                go(screen);
-              }}
-            >
-              <span>{screen.name}</span>
-              {withHints && t.remainingHints[screen.path] !== undefined && (
-                <span className="hint">{t.remainingHints[screen.path]}</span>
-              )}
-              <strong>{t.remainingCount(count)}</strong>
-              <PuIcon name="chevr" />
-            </button>
-          ))}
-          {hasPager && shown.pages > 1 && (
-            <PuPager
-              total={shown.total}
-              page={shown.page}
-              pages={shown.pages}
-              label={t.remainingPageNav}
-              onPage={shown.setPage}
-            />
-          )}
-        </div>
+        <PuScrollList label={t.remainingTitle}>
+          <div className="pu-list" role="list" aria-label={t.remainingTitle}>
+            {pending.map(({ screen, count }) => (
+              <div key={screen.path} role="listitem" data-scroll-row={screen.path}>
+                <button
+                  type="button"
+                  className="pu-item home-row"
+                  aria-label={messages.popChrome.remaining.count(screen.name, count)}
+                  disabled={locked}
+                  onClick={() => {
+                    go(screen);
+                  }}
+                >
+                  <span className="main">
+                    <b>{screen.name}</b>
+                    {withHints && t.remainingHints[screen.path] !== undefined && (
+                      <span className="sub">
+                        <span>{t.remainingHints[screen.path]}</span>
+                      </span>
+                    )}
+                  </span>
+                  <strong className="count">{t.remainingCount(count)}</strong>
+                  <PuIcon name="chevr" />
+                </button>
+              </div>
+            ))}
+          </div>
+        </PuScrollList>
       )}
     </PuSection>
   );
@@ -502,10 +527,6 @@ export const PopHomeScreen = (): ReactNode => {
   const stockScreen = access.screens.find((screen) => screen.path === STOCK_PATH) ?? null;
   const workStart = access.screens.find((screen) => screen.path === '/pop/work-start') ?? null;
 
-  const tilesStyle = {
-    '--home-tile-rows': String(Math.max(1, Math.ceil(access.screens.length / TILE_COLUMNS))),
-  } as CSSProperties;
-
   const savePaths = (next: string[] | null) => {
     setPickedPaths(next);
     writeShortcutPaths(next);
@@ -527,7 +548,7 @@ export const PopHomeScreen = (): ReactNode => {
         <p>{isLocked ? <LoginHint /> : t.greetingSub}</p>
       </div>
 
-      {isWarehouse ? (
+      {isEditing ? null : isWarehouse ? (
         <div className={puCx('home-top', 'is-warehouse', stockScreen === null && 'is-solo')}>
           <RemainingCard titleId={`${titleId}-rem`} locked={isLocked} pending={pending} withHints />
           {stockScreen !== null && (
@@ -564,8 +585,8 @@ export const PopHomeScreen = (): ReactNode => {
       <PuSection
         labelId={`${titleId}-sc`}
         title={t.shortcutsTitle}
-        grow={false}
-        className="home-shortcuts"
+        grow={isEditing}
+        className={puCx('home-shortcuts', isEditing && 'is-editing')}
         head={
           isEditing ? (
             <>
@@ -578,7 +599,6 @@ export const PopHomeScreen = (): ReactNode => {
           isEditing ? (
             <>
               <PuButton
-                size="sm"
                 onClick={() => {
                   savePaths(null);
                 }}
@@ -586,7 +606,6 @@ export const PopHomeScreen = (): ReactNode => {
                 {t.editReset}
               </PuButton>
               <PuButton
-                size="sm"
                 variant="primary"
                 onClick={() => {
                   setIsEditing(false);
@@ -611,9 +630,9 @@ export const PopHomeScreen = (): ReactNode => {
         }
       >
         {isEditing ? (
-          <div className="home-tiles is-edit" style={tilesStyle}>
+          <div className="home-tiles is-edit">
             {access.screens.map((screen) => {
-              const picked = paths.includes(screen.path);
+              const picked = shortcuts.includes(screen);
               const isFull = !picked && shortcuts.length >= MAX_SHORTCUTS;
               return (
                 <button
@@ -632,19 +651,17 @@ export const PopHomeScreen = (): ReactNode => {
                     );
                   }}
                 >
-                  {picked && (
-                    <span className="chk">
-                      <PuIcon name="ok" />
-                    </span>
-                  )}
                   {iconOf(screen)}
                   <span className="name">{screen.name}</span>
+                  <span className={puCx('pu-tick', picked && 'is-on')} aria-hidden="true">
+                    {picked && <PuIcon name="check" />}
+                  </span>
                 </button>
               );
             })}
           </div>
         ) : (
-          <div className="home-tiles" style={tilesStyle}>
+          <div className="home-tiles">
             {shortcuts.map((screen) => {
               const count = countOf(screen, workCounts.counts);
               return (
@@ -660,13 +677,13 @@ export const PopHomeScreen = (): ReactNode => {
                     go(screen);
                   }}
                 >
+                  {iconOf(screen)}
+                  <span className="name">{screen.name}</span>
                   {count > 0 && (
                     <span className="cnt" aria-hidden="true">
                       <PuCount>{count}</PuCount>
                     </span>
                   )}
-                  {iconOf(screen)}
-                  <span className="name">{screen.name}</span>
                 </button>
               );
             })}

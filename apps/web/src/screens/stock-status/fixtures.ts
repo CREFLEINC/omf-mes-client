@@ -23,6 +23,7 @@ const BASE_BALANCE: BalanceView = {
   reservedQty: 20,
   pickedQty: 5,
   blockedQty: 10,
+  inTransitQty: 0,
   availableQty: 77,
   uomId: 9501,
   heldLotCount: 0,

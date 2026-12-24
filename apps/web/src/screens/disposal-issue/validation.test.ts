@@ -90,6 +90,21 @@ const block = (
   });
 
 describe('disposalBlockReason', () => {
+  it.each([
+    [{ isPending: true, isError: false }, t.actionReasons.requestedLotsPending],
+    [{ isPending: false, isError: true }, t.actionReasons.requestedLotsFailed],
+  ])('이미 요청한 품목인지 확인되기 전에는 잠긴다 (%o)', (requestedLots, expected) => {
+    expect(
+      disposalBlockReason({
+        codeOptions: toCodeOptionSets(FILLED_LISTS),
+        draft: FILLED_DRAFT,
+        selection: READY,
+        disposalPartner: ROLE_PENDING,
+        requestedLots,
+      }),
+    ).toBe(expected);
+  });
+
   it('필수 코드 값 목록이 비어 있으면 잠긴다', () => {
     expect(block(FILLED_DRAFT, EMPTY_LISTS)).toBe(t.actionReasons.codeListPending);
   });
@@ -199,29 +214,40 @@ describe('disposalBlockReason — 도착지 세 갈래', () => {
 
 describe('resubmitBlockReason', () => {
   it('이미 상신된 품의는 잠긴다', () => {
-    expect(resubmitBlockReason({ submission: 'submitted', reason: '사유' })).toBe(
-      t.actionReasons.alreadySubmitted,
+    expect(
+      resubmitBlockReason({ isRejected: false, submission: 'submitted', reason: '사유' }),
+    ).toBe(t.actionReasons.alreadySubmitted);
+  });
+
+  it('반려된 품의는 사유를 적으면 다시 요청할 수 있다', () => {
+    expect(
+      resubmitBlockReason({ isRejected: true, submission: 'submitted', reason: '사유' }),
+    ).toBeNull();
+    expect(resubmitBlockReason({ isRejected: true, submission: 'submitted', reason: '' })).toBe(
+      t.actionReasons.needsReason,
     );
   });
 
   it('상신 여부를 확인할 수 없으면 잠긴다', () => {
-    expect(resubmitBlockReason({ submission: 'unusable', reason: '사유' })).toBe(
+    expect(resubmitBlockReason({ isRejected: false, submission: 'unusable', reason: '사유' })).toBe(
       t.actionReasons.submissionUnknown,
     );
   });
 
   it.each(['', '   '])('사유가 %j이면 잠긴다', (reason) => {
-    expect(resubmitBlockReason({ submission: 'notSubmitted', reason })).toBe(
+    expect(resubmitBlockReason({ isRejected: false, submission: 'notSubmitted', reason })).toBe(
       t.actionReasons.needsReason,
     );
   });
 
   it('미상신 전표에 사유를 적으면 열린다', () => {
-    expect(resubmitBlockReason({ submission: 'notSubmitted', reason: '사유' })).toBeNull();
+    expect(
+      resubmitBlockReason({ isRejected: false, submission: 'notSubmitted', reason: '사유' }),
+    ).toBeNull();
   });
 
   it('이미 상신됐으면 사유가 비어도 그 사유를 먼저 낸다', () => {
-    expect(resubmitBlockReason({ submission: 'submitted', reason: '' })).toBe(
+    expect(resubmitBlockReason({ isRejected: false, submission: 'submitted', reason: '' })).toBe(
       t.actionReasons.alreadySubmitted,
     );
   });
@@ -308,45 +334,129 @@ describe('화면이 아는 필드', () => {
 });
 
 describe('postBlockReason — 처리를 잠글 근거', () => {
+  it('취소된 전표는 승인됐어도 잠근다', () => {
+    expect(
+      postBlockReason({
+        isCancelled: true,
+        isCancelRequested: false,
+        isPosted: false,
+        submission: 'submitted',
+        approval: { kind: 'approved' },
+      }),
+    ).toBe(t.actionReasons.postCancelled);
+  });
+
+  it('취소를 요청한 전표는 승인됐어도 잠근다', () => {
+    expect(
+      postBlockReason({
+        isCancelled: false,
+        isCancelRequested: true,
+        isPosted: false,
+        submission: 'submitted',
+        approval: { kind: 'approved' },
+      }),
+    ).toBe(t.actionReasons.postCancelRequested);
+  });
+
+  it('결재를 요청한 전표는 이미 처리했으면 잠근다', () => {
+    for (const submission of ['submitted', 'unusable'] as const) {
+      expect(
+        postBlockReason({
+          isCancelled: false,
+          isCancelRequested: false,
+          isPosted: true,
+          submission,
+          approval: { kind: 'approved' },
+        }),
+      ).toBe(t.actionReasons.alreadyPosted);
+    }
+  });
+
   it('미상신이면 잠그고 그 사유를 낸다', () => {
     expect(
-      postBlockReason({ submission: 'notSubmitted', approval: { kind: 'judgePending' } }),
+      postBlockReason({
+        isCancelled: false,
+        isCancelRequested: false,
+        isPosted: false,
+        submission: 'notSubmitted',
+        approval: { kind: 'judgePending' },
+      }),
     ).toBe(t.actionReasons.postNeedsSubmission);
   });
 
   it('상신됐고 자리표시가 비면 잠그지 않는다', () => {
-    expect(postBlockReason({ submission: 'submitted', approval: { kind: 'judgePending' } })).toBe(
-      null,
-    );
+    expect(
+      postBlockReason({
+        isCancelled: false,
+        isCancelRequested: false,
+        isPosted: false,
+        submission: 'submitted',
+        approval: { kind: 'judgePending' },
+      }),
+    ).toBe(null);
   });
 
   it('자리표시가 채워지고 승인 전이면 잠근다', () => {
-    expect(postBlockReason({ submission: 'submitted', approval: { kind: 'notApproved' } })).toBe(
-      t.actionReasons.postNotApproved,
-    );
+    expect(
+      postBlockReason({
+        isCancelled: false,
+        isCancelRequested: false,
+        isPosted: false,
+        submission: 'submitted',
+        approval: { kind: 'notApproved' },
+      }),
+    ).toBe(t.actionReasons.postNotApproved);
   });
 
   it('승인됐으면 잠그지 않는다', () => {
-    expect(postBlockReason({ submission: 'submitted', approval: { kind: 'approved' } })).toBe(null);
+    expect(
+      postBlockReason({
+        isCancelled: false,
+        isCancelRequested: false,
+        isPosted: false,
+        submission: 'submitted',
+        approval: { kind: 'approved' },
+      }),
+    ).toBe(null);
   });
 
   it('진행을 못 읽었으면 잠그지 않는다', () => {
-    expect(postBlockReason({ submission: 'submitted', approval: { kind: 'unread' } })).toBe(null);
+    expect(
+      postBlockReason({
+        isCancelled: false,
+        isCancelRequested: false,
+        isPosted: false,
+        submission: 'submitted',
+        approval: { kind: 'unread' },
+      }),
+    ).toBe(null);
   });
 
   it('상신 여부를 확인할 수 없으면 잠그지 않는다', () => {
-    expect(postBlockReason({ submission: 'unusable', approval: { kind: 'judgePending' } })).toBe(
-      null,
-    );
+    expect(
+      postBlockReason({
+        isCancelled: false,
+        isCancelRequested: false,
+        isPosted: false,
+        submission: 'unusable',
+        approval: { kind: 'judgePending' },
+      }),
+    ).toBe(null);
   });
 
   it('미상신이면 승인 사유보다 상신 사유가 앞선다', () => {
-    expect(postBlockReason({ submission: 'notSubmitted', approval: { kind: 'notApproved' } })).toBe(
-      t.actionReasons.postNeedsSubmission,
-    );
+    expect(
+      postBlockReason({
+        isCancelled: false,
+        isCancelRequested: false,
+        isPosted: false,
+        submission: 'notSubmitted',
+        approval: { kind: 'notApproved' },
+      }),
+    ).toBe(t.actionReasons.postNeedsSubmission);
   });
 
-  it('잠그는 갈래가 여전히 둘뿐이다 — 도착지 축으로 새로 잠그지 않는다', () => {
+  it('처리 전에는 잠그는 갈래가 둘뿐이다 — 도착지 축으로 새로 잠그지 않는다', () => {
     const ALL_SUBMISSIONS: Record<Submission['kind'], true> = {
       notSubmitted: true,
       submitted: true,
@@ -364,7 +474,15 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
 
     for (const submission of submissions) {
       for (const kind of approvals) {
-        if (postBlockReason({ submission, approval: { kind } }) !== null) {
+        if (
+          postBlockReason({
+            isCancelled: false,
+            isCancelRequested: false,
+            isPosted: false,
+            submission,
+            approval: { kind },
+          }) !== null
+        ) {
           locked.push(`${submission}/${kind}`);
         }
       }
@@ -382,9 +500,21 @@ describe('postBlockReason — 처리를 잠글 근거', () => {
     );
   });
 
-  it('처리 게이트의 입력이 승인 축 둘뿐이다', () => {
-    const input: PostGateInput = { submission: 'submitted', approval: { kind: 'approved' } };
+  it('처리 게이트의 입력이 취소 · 처리 여부와 승인 축 둘뿐이다', () => {
+    const input: PostGateInput = {
+      isCancelled: false,
+      isCancelRequested: false,
+      isPosted: false,
+      submission: 'submitted',
+      approval: { kind: 'approved' },
+    };
 
-    expect(Object.keys(input).sort()).toEqual(['approval', 'submission']);
+    expect(Object.keys(input).sort()).toEqual([
+      'approval',
+      'isCancelRequested',
+      'isCancelled',
+      'isPosted',
+      'submission',
+    ]);
   });
 });

@@ -1,10 +1,11 @@
-import { Button, SearchInput, type SelectOption } from '@crefle/web-ui';
+import { Button, Icon, SearchInput, type SelectOption } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useId, useState } from 'react';
 
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import { hasChangedFilters } from '../../patterns/filter-more';
 import { ItemSelect } from '../../patterns/item-select';
+import { PopoverButton } from '../../patterns/popover-button';
 import { Select } from '../../patterns/select';
 import { DEFAULT_WORKLIST_FILTER, isWorklistFilter } from './worklist-model';
 import type { WorklistFilters } from './worklist-queries';
@@ -127,12 +128,40 @@ export const WorklistFilterBar = ({
               </Button>
             )}
             <Button type="submit">{messages.common.search}</Button>
-            <Button type="button" variant="outlined" onClick={onCreateInternal}>
-              {messages.erpWorkOrderFlow.internalOrder.createButton}
-            </Button>
-            <Button type="button" variant="outlined" onClick={onImportOrders}>
-              {messages.erpWorkOrderFlow.orderImport.button}
-            </Button>
+            <PopoverButton
+              className="production-order-more"
+              trigger={
+                <>
+                  {messages.common.shell.moreActions}{' '}
+                  <Icon name="expand_more" size={16} aria-hidden />
+                </>
+              }
+            >
+              {(close) => (
+                <>
+                  <Button
+                    type="button"
+                    variant="text"
+                    onClick={() => {
+                      close();
+                      onCreateInternal();
+                    }}
+                  >
+                    {messages.erpWorkOrderFlow.internalOrder.createButton}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="text"
+                    onClick={() => {
+                      close();
+                      onImportOrders();
+                    }}
+                  >
+                    {messages.erpWorkOrderFlow.orderImport.button}
+                  </Button>
+                </>
+              )}
+            </PopoverButton>
           </div>
         </div>
       </form>

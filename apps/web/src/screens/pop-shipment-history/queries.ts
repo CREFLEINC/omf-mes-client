@@ -1,5 +1,10 @@
 import type { components } from '@omf-mes/api-client';
-import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -17,23 +22,20 @@ const ALL_KEY = ['pop-shipment-history'] as const;
 
 export const shipmentHistoryKeys = {
   all: ALL_KEY,
-  list: (period: Period, q: string, page: number, size: number) =>
-    [...ALL_KEY, 'list', period.from, period.to, q, page, size] as const,
+  list: (period: Period, q: string) => [...ALL_KEY, 'list', period.from, period.to, q] as const,
   detail: (shipmentId: number) => [...ALL_KEY, 'detail', shipmentId] as const,
 };
 
-export const useShipmentHistory = (
-  period: Period,
-  q: string,
-  page: number,
-  size: number,
-): UseQueryResult<ShipmentPage> => {
+export const LIST_SIZE = 30;
+
+export const useShipmentHistory = (period: Period, q: string) => {
   const { client } = useApiClient();
 
-  return useQuery({
-    queryKey: shipmentHistoryKeys.list(period, q, page, size),
+  return useInfiniteQuery({
+    queryKey: shipmentHistoryKeys.list(period, q),
     placeholderData: keepPreviousData,
-    queryFn: async () => {
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }): Promise<ShipmentPage> => {
       const data = await runRequest(() =>
         client.GET('/logistics/shipments', {
           params: {
@@ -42,8 +44,8 @@ export const useShipmentHistory = (
               shipDateTo: period.to,
               ...(q === '' ? {} : { q }),
               sort: 'shippedAtDesc',
-              page,
-              size,
+              page: pageParam,
+              size: LIST_SIZE,
             },
           },
         }),
@@ -51,6 +53,16 @@ export const useShipmentHistory = (
 
       return { items: data.items, total: data.page.total };
     },
+    getNextPageParam: (last, pages) =>
+      last.items.length > 0 && pages.length * LIST_SIZE < last.total ? pages.length + 1 : undefined,
+    select: ({ pages }): ShipmentPage => ({
+      items: [
+        ...new Map(
+          pages.flatMap((page) => page.items).map((row) => [row.shipmentId, row] as const),
+        ).values(),
+      ],
+      total: pages.at(-1)?.total ?? 0,
+    }),
   });
 };
 

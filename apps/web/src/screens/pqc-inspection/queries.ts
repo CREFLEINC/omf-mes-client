@@ -41,6 +41,7 @@ export interface PlanVersionView {
   planVersion: number;
   samplingRatio: number | null;
   samplingQty: number | null;
+  acceptanceNumber: number | null;
 }
 
 export const useInspectionRequestDetail = (
@@ -196,6 +197,7 @@ export const useInspectionPlanVersion = (
         planVersion: version.inspectionPlanVersion.planVersion,
         samplingRatio: version.inspectionPlanVersion.samplingRatio ?? null,
         samplingQty: version.inspectionPlanVersion.samplingQty ?? null,
+        acceptanceNumber: version.inspectionPlanVersion.acceptanceNumber ?? null,
       };
     },
   });

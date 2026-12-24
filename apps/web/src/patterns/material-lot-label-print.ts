@@ -56,9 +56,9 @@ export const toIssueView = (data: DocumentIssueResponse): IssueView => ({
   printOutcome: data.printOutcome,
 });
 
-export const createMaterialLotLabelIssue = async (
+export const createLabelIssue = async (
   client: Client,
-  input: DocumentIssueInput,
+  body: DocumentIssueCreateBody,
   workerNo: string,
   idempotencyKey: string,
 ): Promise<IssueView> => {
@@ -67,7 +67,7 @@ export const createMaterialLotLabelIssue = async (
       params: {
         header: { 'Idempotency-Key': idempotencyKey, 'X-Worker-No': workerNo },
       },
-      body: toDocumentIssueBody(input),
+      body,
     }),
   );
 
@@ -77,6 +77,14 @@ export const createMaterialLotLabelIssue = async (
 
   return toIssueView(created);
 };
+
+export const createMaterialLotLabelIssue = (
+  client: Client,
+  input: DocumentIssueInput,
+  workerNo: string,
+  idempotencyKey: string,
+): Promise<IssueView> =>
+  createLabelIssue(client, toDocumentIssueBody(input), workerNo, idempotencyKey);
 
 export interface MaterialLotLabelLot {
   itemCode: string;

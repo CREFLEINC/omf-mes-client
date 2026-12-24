@@ -68,6 +68,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
   tabs: {
     group: 'Thông tin dây chuyền',
     equipment: 'Thiết bị',
+    items: 'Mặt hàng sản xuất',
     inspection: 'Gán hạng mục kiểm tra định kỳ',
   },
   dispose: {
@@ -180,6 +181,7 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
     department: 'Phòng ban phụ trách',
     isActive: 'Sử dụng',
     memberCount: 'Thiết bị trực thuộc',
+    itemCount: 'Số sản phẩm',
   },
   groupTypes: {
     LINE: 'Chuyền sản xuất',
@@ -310,6 +312,119 @@ export const equipmentMaster: Translated<typeof ko.equipmentMaster> = {
       requiredYes: 'Bắt buộc',
       requiredNo: 'Tùy chọn',
       assignmentCount: (count: number): string => `${count} nơi`,
+    },
+  },
+  itemLines: {
+    tabLabel: 'Mặt hàng sản xuất',
+    listTitle: 'Danh sách mặt hàng sản xuất',
+    detailTitle: 'Chi tiết mặt hàng sản xuất',
+    factsLabel: 'Thông tin cơ bản của mặt hàng sản xuất',
+    addTarget: 'Mặt hàng sản xuất',
+    createTitle: 'Đăng ký mặt hàng sản xuất',
+    editTitle: 'Sửa mặt hàng sản xuất',
+    notSelected: 'Hãy chọn mặt hàng sản xuất',
+    loading: 'Đang tải mặt hàng sản xuất',
+    emptyTitle: 'Chưa có mặt hàng sản xuất nào',
+    emptyDescription:
+      'Khi liên kết mặt hàng với dây chuyền, mặt hàng sẽ hiển thị trong danh sách này.',
+    noMatchTitle: 'Không có mặt hàng sản xuất phù hợp',
+    noMatchDescription: 'Hãy thu hẹp hoặc đặt lại điều kiện rồi tra cứu lại.',
+    lineEmptyTitle: 'Chưa có mặt hàng nào liên kết với dây chuyền này',
+    lineAll: 'Tất cả dây chuyền',
+    itemPlaceholder: 'Tất cả mặt hàng',
+    pickLabel: (itemCode: string, lineCode: string): string => `Chọn ${itemCode} ${lineCode}`,
+    created: 'Đã đăng ký mặt hàng sản xuất.',
+    updated: 'Đã sửa mặt hàng sản xuất.',
+    noPlant: 'Không xác định được nhà máy nên không thể đăng ký.',
+    fields: {
+      plant: 'Nhà máy',
+      item: 'Mặt hàng',
+      itemCode: 'Mã mặt hàng',
+      itemName: 'Tên mặt hàng',
+      line: 'Dây chuyền',
+      lineCode: 'Mã dây chuyền',
+      lineName: 'Tên dây chuyền',
+      isDefault: 'Dây chuyền mặc định',
+      priorityNo: 'Thứ tự ưu tiên',
+      isActive: 'Sử dụng',
+      remarks: 'Ghi chú',
+    },
+    placeholders: {
+      item: 'Hãy chọn mặt hàng',
+      line: 'Hãy chọn dây chuyền',
+      priorityNo: 'Nhập thứ tự ưu tiên',
+      remarks: 'Nhập ghi chú',
+    },
+    info: {
+      isDefault:
+        'Mỗi mặt hàng chỉ có một. Khi đặt làm mặc định, dây chuyền mặc định cũ của mặt hàng đó sẽ bị bỏ.',
+      isActive:
+        'Khi tắt sử dụng, liên kết này không được dùng để tự động chỉ định dây chuyền cho W/O.',
+    },
+    values: {
+      yes: 'Y',
+      no: 'N',
+    },
+    validation: {
+      required: 'Đây là mục bắt buộc.',
+      priorityNo: 'Hãy nhập số nguyên từ 0 trở lên.',
+    },
+    import: {
+      open: 'Tải lên Excel',
+      title: 'Tải lên Excel mặt hàng sản xuất',
+      plant: 'Nhà máy',
+      chooseFile: 'Chọn tệp',
+      downloadTemplate: 'Tải mẫu Excel',
+      noFile: 'Hãy chọn tệp Excel',
+      emptySheet: 'Tệp không có hàng nào để đăng ký',
+      readError: (titles: string): string =>
+        `Không đọc được tệp Excel. Hãy kiểm tra hàng đầu tiên có tiêu đề ${titles}.`,
+      summary: (count: number): string => `Tổng ${count} hàng`,
+      lines: 'Mặt hàng sản xuất sẽ tải lên',
+      validate: 'Kiểm tra',
+      register: 'Đăng ký',
+      close: 'Đóng',
+      checked: (errorCount: number): string =>
+        errorCount === 0
+          ? 'Tất cả các hàng đã qua kiểm tra.'
+          : `${errorCount} hàng có lỗi. Hàng lỗi sẽ không được đăng ký.`,
+      registered: (created: number, updated: number, skipped: number): string =>
+        skipped === 0
+          ? `Đã đăng ký mới ${created} và sửa ${updated} liên kết.`
+          : `Đã đăng ký mới ${created} và sửa ${updated} liên kết. ${skipped} hàng có lỗi không được đăng ký.`,
+      reasons: {
+        noPlant: 'Không xác định được nhà máy nên không thể tải lên.',
+        noRows: 'Không có hàng nào để đăng ký.',
+        tooMany: (max: number): string => `Mỗi lần chỉ tải lên tối đa ${max} hàng.`,
+      },
+      columns: {
+        rowNo: 'Hàng',
+        lineCode: 'Mã dây chuyền',
+        itemCode: 'Mã mặt hàng',
+        itemName: 'Tên mặt hàng',
+        isDefault: 'Dây chuyền mặc định',
+        priorityNo: 'Thứ tự ưu tiên',
+        isActive: 'Sử dụng',
+        remarks: 'Ghi chú',
+        result: 'Kết quả',
+      },
+      result: {
+        passedCreate: 'Đăng ký mới',
+        passedUpdate: 'Sửa liên kết hiện có',
+        created: 'Đã đăng ký',
+        updated: 'Đã sửa',
+        unreadable: (fields: string): string => `Giá trị không đọc được: ${fields}`,
+      },
+      templateHeaders: {
+        lineCode: 'Mã dây chuyền',
+        itemCode: 'Mã mặt hàng',
+        isDefault: 'Dây chuyền mặc định',
+        priorityNo: 'Thứ tự ưu tiên',
+        isActive: 'Sử dụng',
+        remarks: 'Ghi chú',
+      },
+      templateSheet: 'Mặt hàng sản xuất',
+      templateFile: 'MatHangSanXuat_mau.xlsx',
     },
   },
 };

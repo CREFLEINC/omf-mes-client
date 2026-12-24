@@ -1,6 +1,7 @@
 import {
   createIdempotencyKey,
   type ApiClient,
+  type AttachmentUpload,
   type ManualInspectionRequest,
   type ManualInspectionCreate,
 } from '@omf-mes/api-client';
@@ -12,7 +13,6 @@ import { plantToday } from '../../patterns/plant-time';
 import { runRequest } from '../../patterns/request';
 
 type Client = ApiClient['client'];
-type AttachmentUpload = NonNullable<Parameters<Client['POST']>[1]>['body'];
 
 export type ManualInspectionType = ManualInspectionCreate['inspectionTypeCode'];
 

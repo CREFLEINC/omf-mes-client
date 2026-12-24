@@ -56,30 +56,29 @@ describe('PopSelect — G-34 선택 팝업', () => {
     expect(screen.getByText('항목 3')).toBeInTheDocument();
   });
 
-  it('쪽 넘김 ‹ › 와 현재 쪽 · 전체 건수를 POP 공통 쪽 넘김 꼴로 제공한다', async () => {
+  it('쪽으로 나누지 않고 모든 항목을 한 목록에 보인다', async () => {
     const user = userEvent.setup();
 
     renderWithProviders(<PopSelect aria-label="사유" options={OPTIONS} />);
     await user.click(screen.getByRole('combobox', { name: '사유' }));
 
-    expect(screen.getByText('1 / 2')).toBeInTheDocument();
-    expect(screen.getByText('총 7건')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '다음 쪽' }));
-    expect(screen.getByRole('option', { name: '항목 7' })).toBeInTheDocument();
-    expect(screen.getByText('2 / 2')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '이전 쪽' })).toBeEnabled();
+    expect(screen.getAllByRole('option')).toHaveLength(OPTIONS.length);
+    expect(screen.queryByRole('button', { name: '다음 쪽' })).toBeNull();
   });
 
-  it('한 쪽에 다섯 줄을 넘기지 않는다(글자판이 서면 남은 칸만큼)', async () => {
+  it('글자판은 검색 칸을 눌렀을 때만 뜨고 [글자판 닫기]로 닫힌다', async () => {
     const user = userEvent.setup();
 
     renderWithProviders(<PopSelect aria-label="사유" options={OPTIONS} />);
     await user.click(screen.getByRole('combobox', { name: '사유' }));
+    expect(screen.queryByRole('group', { name: '글자판' })).toBeNull();
 
-    expect(screen.getAllByRole('option')).toHaveLength(4);
+    await user.click(screen.getByRole('searchbox', { name: '목록 검색' }));
+    expect(screen.getByRole('group', { name: '글자판' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: '다음 쪽' }));
-    expect(screen.getAllByRole('option')).toHaveLength(3);
+    await user.click(screen.getByRole('button', { name: '글자판 닫기' }));
+    expect(screen.queryByRole('group', { name: '글자판' })).toBeNull();
+    expect(screen.getAllByRole('option')).toHaveLength(OPTIONS.length);
   });
 
   it('검색 칸 아래 글자판으로 친 한글이 같은 검색어가 된다', async () => {
@@ -92,6 +91,7 @@ describe('PopSelect — G-34 선택 팝업', () => {
 
     renderWithProviders(<PopSelect aria-label="사유" options={options} />);
     await user.click(screen.getByRole('combobox', { name: '사유' }));
+    await user.click(screen.getByRole('searchbox', { name: '목록 검색' }));
     const keyboard = screen.getByRole('group', { name: '글자판' });
     await user.click(within(keyboard).getByRole('button', { name: '한/영' }));
     for (const key of ['ㅅ', 'ㅓ', 'ㄹ', 'ㅂ', 'ㅣ']) {
@@ -128,7 +128,7 @@ describe('PopSelect — G-34 선택 팝업', () => {
     await user.click(screen.getByRole('button', { name: '검색어 지우기' }));
 
     expect(search).toHaveValue('');
-    expect(screen.getByText('1 / 2')).toBeInTheDocument();
+    expect(screen.getAllByRole('option')).toHaveLength(OPTIONS.length);
   });
 });
 

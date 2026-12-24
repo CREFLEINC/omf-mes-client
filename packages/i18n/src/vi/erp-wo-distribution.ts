@@ -28,6 +28,8 @@ export const erpWoDistribution: Translated<typeof ko.erpWoDistribution> = {
     lineOf: (lineName: string): string => `Dòng sản xuất ${lineName}: `,
     shortage: (prefixWhere: string, capacity: string, qty: string): string =>
       `${prefixWhere}Số lượng sản xuất tối đa trong kỳ là ${capacity} nên không thể phân bổ ${qty}.`,
+    lotShortage: (prefixWhere: string, capacity: string, qty: string): string =>
+      `${prefixWhere}Số lượng có thể sản xuất theo LOT trong kỳ là ${capacity} nên không thể phân bổ ${qty}.`,
     shortageDetail: 'Hãy kéo dài kỳ phân bổ hoặc thêm dòng sản xuất.',
     moldAndPurge: 'Thay khuôn, xả nhựa',
     purge: 'Xả nhựa',
@@ -41,7 +43,7 @@ export const erpWoDistribution: Translated<typeof ko.erpWoDistribution> = {
     close: 'Đóng',
     steps: ['Nhập điều kiện', 'Kiểm tra xem trước', 'Áp dụng phương án phân bổ', 'Lưu kế hoạch'],
     legend: [
-      ['Số lượng ô', 'Có thể sửa trực tiếp.'],
+      ['Số lượng ô', 'Được chia theo bội số cỡ LOT của mặt hàng. Có thể sửa trực tiếp.'],
       ['/ 780', 'Số lượng sản xuất tối đa của ca đó.'],
       ['Ô màu xám', 'Đã có kế hoạch W/O khác nên không phân bổ.'],
       ['Ô gạch chéo', 'Là ngày nghỉ nên không phân bổ.'],

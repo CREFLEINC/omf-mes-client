@@ -32,12 +32,11 @@ export const popStockInquiry = {
 
   itemTable: {
     label: 'Tồn kho theo mặt hàng',
-    itemCode: 'Mã mặt hàng',
-    itemName: 'Tên mặt hàng',
+    item: 'Mặt hàng',
     onHand: 'Tồn',
     available: 'Khả dụng',
     blocked: 'Tạm giữ',
-    uom: 'Đơn vị',
+    inTransit: 'Đang chuyển',
   },
 
   locationTable: {
@@ -47,13 +46,12 @@ export const popStockInquiry = {
   },
 
   detail: {
-    itemCode: 'Mã mặt hàng',
-    itemName: 'Tên mặt hàng',
+    label: 'Tồn kho theo LOT',
+    item: 'Mặt hàng',
     lotNo: 'Số LOT',
     location: 'Vị trí',
     onHand: 'Tồn',
-    available: 'Khả dụng',
-    quality: 'Trạng thái chất lượng',
+    quality: 'Trạng thái',
     noLot: '(Không theo LOT)',
     select: (lotNo: string): string => `Chọn ${lotNo}`,
     selectAll: 'Chọn tất cả',
@@ -61,14 +59,20 @@ export const popStockInquiry = {
 
   bar: {
     label: 'Thao tác tra cứu tồn kho',
-    selected: 'Đã chọn',
     target: (count: number): string => `${String(count)} nhãn LOT`,
+    worker: 'Hãy xác nhận mã nhân viên.',
+    awaiting: 'Hãy chọn LOT cần in lại nhãn.',
+    picked: (itemName: string, others: number, count: number): string =>
+      `${itemName}${others === 0 ? '' : ` và ${String(others)} mặt hàng khác`}: đã chọn ${String(count)} nhãn`,
+    clear: 'Bỏ chọn',
+    reprint: (count: number): string => `In lại ${String(count)} nhãn`,
   },
 
   summary: {
     onHand: 'Tồn',
     available: 'Khả dụng',
     blocked: 'Tạm giữ',
+    inTransit: 'Đang chuyển',
     items: (count: number): string => `${String(count)} mặt hàng`,
     lots: (count: number): string => `${String(count)} LOT`,
   },

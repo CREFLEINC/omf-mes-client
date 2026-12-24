@@ -50,6 +50,11 @@ export const usePuDigitCells = <K extends string>(
     );
   };
 
+  const clear = (): void => {
+    write('');
+    setTarget({ key: target.key, fresh: false });
+  };
+
   return {
     values,
     targetKey: target.key,
@@ -58,10 +63,7 @@ export const usePuDigitCells = <K extends string>(
       setTarget({ key, fresh: true });
     },
     pressKey,
-    clear: (): void => {
-      write('');
-      setTarget({ key: target.key, fresh: false });
-    },
+    clear,
     fill: (next: Record<K, string>): void => {
       setValues(next);
     },

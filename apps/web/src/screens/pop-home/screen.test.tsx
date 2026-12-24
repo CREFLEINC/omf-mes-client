@@ -49,6 +49,7 @@ const setup = (
   terminalId: number | null = null,
   next: Record<string, unknown> = NEXT,
   todayNext: Record<string, unknown> | null = next,
+  earlier = 0,
 ) =>
   renderWithProviders(
     <PopIdentityProvider
@@ -70,6 +71,19 @@ const setup = (
             workOrderQueries.push(url);
             const status = url.searchParams.get('statusCode') ?? '';
             const todayOnly = url.searchParams.get('plannedStartFrom') !== null;
+            if (earlier > 0 && status === 'RELEASED' && !todayOnly) {
+              const page = Number(url.searchParams.get('page'));
+              const size = Number(url.searchParams.get('size'));
+              const isEarlierOnly = url.searchParams.get('plannedStartTo') !== null;
+
+              return jsonResponse({
+                items: Array.from({ length: size }, (_, index) => ({
+                  ...NEXT,
+                  workOrderId: (page - 1) * size + index + 1000,
+                })),
+                page: { page, size, total: isEarlierOnly ? earlier : earlier + 60 },
+              });
+            }
             return jsonResponse({
               items:
                 status !== 'RELEASED'
@@ -290,6 +304,27 @@ describe('PopHomeScreen — 홈(#291)', () => {
     ).toBeInTheDocument();
   });
 
+  it('지난 작업지시가 많으면 오늘 것이 든 묶음까지 받아 이어 보인다', async () => {
+    const user = userEvent.setup();
+    const queries: URL[] = [];
+    setup({}, EQUIPMENT, queries, null, NEXT, NEXT, 40);
+
+    const card = within(await screen.findByRole('region', { name: t.statusTitle }));
+    await user.click(await card.findByRole('button', { name: new RegExp(`^${t.waiting}`, 'u') }));
+    await waitFor(() => {
+      expect(card.getAllByRole('listitem')).toHaveLength(60);
+    });
+
+    const pages = queries
+      .filter(
+        (url) =>
+          url.searchParams.get('withProgress') === 'true' &&
+          url.searchParams.get('statusCode') === 'RELEASED',
+      )
+      .map((url) => `${url.searchParams.get('page') ?? ''}:${url.searchParams.get('size') ?? ''}`);
+    expect(pages).toEqual(['1:30', '2:30']);
+  });
+
   it('설비가 지정된 단말은 [전체 설비]로 바꿔 전체를 셀 수 있다', async () => {
     const user = userEvent.setup();
     const queries: URL[] = [];
@@ -433,7 +468,7 @@ const setupWarehouse = (codes: readonly string[], calls: URL[] = []) =>
 const remainingRows = (): HTMLElement[] =>
   within(screen.getByRole('region', { name: new RegExp(`^${t.remainingTitle}`, 'u') }))
     .queryAllByRole('button')
-    .filter((button) => button.classList.contains('home-row-link'));
+    .filter((button) => button.classList.contains('home-row'));
 
 describe('PopHomeScreen — 창고 단말 홈(점검 2 · 안 A)', () => {
   it('생산 현황 대신 창고 남은 작업 · 이 창고 재고 · 창고 바로가기를 보인다', async () => {
@@ -474,6 +509,19 @@ describe('PopHomeScreen — 창고 단말 홈(점검 2 · 안 A)', () => {
         '/pop/label-history',
       ].map((path) => POP_SCREENS.find((each) => each.path === path)?.name),
     );
+  });
+
+  it('창고 단말의 바로가기 편집은 홈에 보이는 화면만 고른 것으로 보인다', async () => {
+    const user = userEvent.setup();
+    setupWarehouse(WAREHOUSE_CODES);
+
+    const card = within(
+      await screen.findByRole('region', { name: new RegExp(`^${t.shortcutsTitle}`, 'u') }),
+    );
+    await user.click(card.getByRole('button', { name: t.edit }));
+
+    expect(card.getAllByRole('button', { pressed: true })).toHaveLength(6);
+    expect(card.getByText(t.editCount(6, 6))).toBeInTheDocument();
   });
 
   it('재고 조회 화면이 없는 창고 단말은 재고 칸 없이 남은 작업만 넓게 보인다', async () => {

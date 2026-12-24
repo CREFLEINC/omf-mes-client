@@ -229,6 +229,110 @@ describe('MessageDetailPane — 보내는 내용', () => {
     expect(within(lines).getByText('672')).toBeInTheDocument();
   });
 
+  const renderMoveDay = (targetTypeCode: string) => {
+    const requested: string[] = [];
+    const stub = createStubFetch([
+      {
+        match: (request) =>
+          new URL(request.url).pathname === '/integration/messages/9001/send-content',
+        respond: () =>
+          jsonResponse({
+            ...SEND_CONTENT,
+            erpOrderNo: null,
+            movementTypeCode: 'T02',
+            storageLocationCodes: ['WH10'],
+            reportDate: '2026-12-21',
+            lines: [
+              {
+                itemCode: 'SAMPLE-MAT-01',
+                itemName: '견본 자재 1',
+                qty: 108,
+                uomCode: 'EA',
+                storageLocationCode: 'WH10',
+                toStorageLocationCode: 'WH22',
+              },
+            ],
+          }),
+      },
+      {
+        match: (request) =>
+          new URL(request.url).pathname === '/integration/messages/9001/move-receipts',
+        respond: () =>
+          jsonResponse({
+            items: [
+              {
+                documentTypeCode: 'SHOPFLOOR_RECEIPT',
+                documentId: 1,
+                documentNo: 'SAMPLE-SR-1',
+                sourceDocumentNo: 'SAMPLE-GI-1',
+                businessDate: '2026-12-21',
+                receivedAt: '2026-12-21T09:10:00+07:00',
+                itemCode: 'SAMPLE-MAT-01',
+                itemName: '견본 자재 1',
+                qty: 60,
+                uomCode: 'EA',
+                isCancellation: false,
+              },
+              {
+                documentTypeCode: 'SHOPFLOOR_RECEIPT',
+                documentId: 2,
+                documentNo: 'SAMPLE-SR-2',
+                sourceDocumentNo: 'SAMPLE-GI-2',
+                businessDate: '2026-12-21',
+                receivedAt: '2026-12-21T14:30:00+07:00',
+                itemCode: 'SAMPLE-MAT-01',
+                itemName: '견본 자재 1',
+                qty: 48,
+                uomCode: 'EA',
+                isCancellation: true,
+              },
+            ],
+          }),
+      },
+    ]);
+    renderWithProviders(
+      <MessageDetailPane
+        view={messageRow({ interfaceCode: 'IF-MAT-MOVE-SEND', targetTypeCode })}
+        isLoading={false}
+        loadError={null}
+        now={NOW}
+      />,
+      {
+        fetch: (request) => {
+          requested.push(new URL(request.url).pathname);
+          return stub(request);
+        },
+      },
+    );
+    return requested;
+  };
+
+  it('하루 합산 이동이면 보낸 창고 · 받은 창고 · 이동일과 합쳐진 수령 전표를 보인다', async () => {
+    renderMoveDay('MOVE_DAY');
+
+    const content = within(await screen.findByRole('region', { name: '보내는 내용' }));
+    const valueOf = (label: string): string =>
+      content.getByText(label, { selector: 'dt' }).parentElement?.querySelector('dd')
+        ?.textContent ?? '';
+    await content.findByRole('table', { name: '자재별 수량' });
+    expect(valueOf('수불유형')).toBe('T02');
+    expect(valueOf('보낸 창고')).toBe('WH10');
+    expect(valueOf('받은 창고')).toBe('WH22');
+    expect(valueOf('이동일')).toBe('2026-12-21');
+    expect(content.queryByText('ERP W/O 번호')).toBeNull();
+
+    const receipts = await content.findByRole('table', { name: '합쳐진 수령 전표' });
+    expect(within(receipts).getByText('SAMPLE-GI-1')).toBeInTheDocument();
+    expect(within(receipts).getByText('보충 출고 수령 취소')).toBeInTheDocument();
+  });
+
+  it('하루 합산이 아닌 창고 간 이동 송신은 보내는 내용을 조회하지 않는다', () => {
+    const requested = renderMoveDay('GOODS_ISSUE');
+
+    expect(screen.queryByRole('region', { name: '보내는 내용' })).toBeNull();
+    expect(requested).toEqual([]);
+  });
+
   it('생산입고 · 자재 소모가 아닌 연동 항목은 보내는 내용을 조회하지 않는다', () => {
     const requested = renderWithContent('IF-GR-SEND');
 

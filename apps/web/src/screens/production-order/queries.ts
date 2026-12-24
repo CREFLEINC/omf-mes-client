@@ -3,7 +3,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
-import type { ProductionOrderFact, UnconfirmPlansBlock } from './types';
+import type { AutoWorkOrderStateCode, ProductionOrderFact, UnconfirmPlansBlock } from './types';
 
 type ProductionOrder = components['schemas']['ProductionOrder'] & {
   canUnconfirmPlans?: boolean;
@@ -12,6 +12,9 @@ type ProductionOrder = components['schemas']['ProductionOrder'] & {
   confirmedPlanQty?: number;
   draftPlanQty?: number;
   remainingQty?: number;
+  producedQty?: number;
+  openWorkOrderQty?: number;
+  writtenOffQty?: number;
 };
 
 const readErpWarehouse = (order: object): Pick<ProductionOrderFact, 'erpStorageWarehouse'> => {
@@ -30,6 +33,20 @@ const readErpWarehouse = (order: object): Pick<ProductionOrderFact, 'erpStorageW
   return {};
 };
 
+const AUTO_WORK_ORDER_STATES: readonly AutoWorkOrderStateCode[] = ['RUNNING', 'FAILED'];
+
+const readAutoWorkOrder = (
+  order: object,
+): Pick<ProductionOrderFact, 'autoWorkOrderStateCode' | 'autoWorkOrderErrorText'> => {
+  const code = 'autoWorkOrderStateCode' in order ? order.autoWorkOrderStateCode : undefined;
+  const state = AUTO_WORK_ORDER_STATES.find((known) => known === code);
+  if (state === undefined) return {};
+  const errorText = 'autoWorkOrderErrorText' in order ? order.autoWorkOrderErrorText : undefined;
+  return state === 'FAILED' && typeof errorText === 'string' && errorText.trim() !== ''
+    ? { autoWorkOrderStateCode: state, autoWorkOrderErrorText: errorText }
+    : { autoWorkOrderStateCode: state };
+};
+
 const readUnconfirmPlansBlock = (value: unknown): { unconfirmPlansBlock?: UnconfirmPlansBlock } =>
   value !== null &&
   typeof value === 'object' &&
@@ -40,6 +57,19 @@ const readUnconfirmPlansBlock = (value: unknown): { unconfirmPlansBlock?: Unconf
   value.message.trim() !== ''
     ? { unconfirmPlansBlock: { code: value.code, message: value.message } }
     : {};
+
+const SUPPLY_FIELDS = ['producedQty', 'openWorkOrderQty', 'writtenOffQty'] as const;
+
+const readSupply = (
+  order: ProductionOrder,
+): Pick<ProductionOrderFact, (typeof SUPPLY_FIELDS)[number]> =>
+  Object.fromEntries(
+    SUPPLY_FIELDS.flatMap((field) =>
+      typeof order[field] === 'number' && Number.isFinite(order[field])
+        ? [[field, order[field]]]
+        : [],
+    ),
+  );
 
 export const productionOrderKeys = {
   all: ['production-orders'] as const,
@@ -72,6 +102,7 @@ export const toProductionOrderFact = (order: ProductionOrder): ProductionOrderFa
   ...(typeof order.remainingQty === 'number' && Number.isFinite(order.remainingQty)
     ? { remainingQty: order.remainingQty }
     : {}),
+  ...readSupply(order),
   uomId: order.uomId,
   dueDate: order.dueDate ?? null,
   plannedStartDate: order.plannedStartDate ?? null,
@@ -88,6 +119,7 @@ export const toProductionOrderFact = (order: ProductionOrder): ProductionOrderFa
   worklistReasons: order.worklistReasons ?? [],
   releasePendingWorkOrderCount: order.releasePendingWorkOrderCount ?? null,
   liveWorkOrderCount: order.liveWorkOrderCount ?? null,
+  ...readAutoWorkOrder(order),
 });
 
 export const useProductionOrderDetail = (

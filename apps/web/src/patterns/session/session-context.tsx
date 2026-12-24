@@ -158,7 +158,7 @@ const readStatus = (
   data: Session | null | undefined,
 ): SessionStatus => {
   if (isPending) return 'restoring';
-  if (isError) return 'unknown';
+  if (isError && (data === null || data === undefined)) return 'unknown';
 
   return data === null || data === undefined ? 'anonymous' : 'authenticated';
 };

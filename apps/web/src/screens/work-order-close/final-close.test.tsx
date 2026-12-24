@@ -214,6 +214,7 @@ describe('소모 대조 — 순수 판정', () => {
           plannedStartTo: '',
           statusCode: NOT_FINALIZED_STATUS_FILTER,
           judgmentCode: 'UNDER',
+          autoSettle: '',
         },
         page: 1,
         selectedWorkOrderId: null,
@@ -238,6 +239,7 @@ describe('소모 대조 — 순수 판정', () => {
           plannedStartTo: '',
           statusCode: CONSUMPTION_MISMATCH_STATUS_FILTER,
           judgmentCode: 'UNDER',
+          autoSettle: '',
         },
         page: 1,
         selectedWorkOrderId: null,
@@ -1350,7 +1352,7 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
-  it('US3-1 채움 수량은 모자란 양을 넘어도 막지 않는다 — 「모자란 양 n 까지」는 안내만(넘기면 남음으로 대조가 막는다)', async () => {
+  it('US3-1 채움 수량이 모자란 양을 넘으면 저장 전에 막고 「모자란 양(n)보다 많이 채울 수 없습니다」', async () => {
     const user = userEvent.setup();
     const api = makeApi();
     api.setBalances([{ id: 81, warehouseId: 61, available: 24 }]);
@@ -1361,11 +1363,60 @@ describe('W-02-05 최종 마감 — 소모 대조(020)', () => {
     await user.type(within(dialog).getByRole('textbox', { name: /자재 LOT/ }), 'SYN-B-LOT9');
     await user.click(within(dialog).getByRole('button', { name: f.adjust.fill.lotFind }));
     await within(dialog).findByText(/가용 24 EA/);
-    await user.type(within(dialog).getByRole('textbox', { name: /채움 수량/ }), '12');
-    expect(within(dialog).getByText(f.adjust.fill.qtyHint('10 EA'))).toBeVisible();
+    const qty = within(dialog).getByRole('textbox', { name: /채움 수량/ });
+    await user.type(qty, '12');
+    expect(within(dialog).getAllByText(f.adjust.fill.over('10')).length).toBeGreaterThan(0);
+    expect(within(dialog).getByRole('button', { name: f.adjust.submit })).toBeDisabled();
+    await user.clear(qty);
+    await user.type(qty, '10');
+    expect(within(dialog).queryByText(f.adjust.fill.over('10'))).toBeNull();
     await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
     await waitFor(() => expect(api.adjustmentPosts).toHaveLength(1));
-    expect(api.adjustmentPosts[0]?.body).toEqual({ kind: 'FILL', lotId: 49, qty: 12 });
+    expect(api.adjustmentPosts[0]?.body).toEqual({ kind: 'FILL', lotId: 49, qty: 10 });
+  });
+
+  it.each([
+    [
+      '그사이 다른 사람이 채움(409 QTY_EXCEEDED)',
+      409,
+      {
+        code: 'QTY_EXCEEDED',
+        message: '모자란 양보다 많이 채울 수 없습니다 (가능 4)',
+        meta: { availableQty: 4 },
+      },
+      '모자란 양보다 많이 채울 수 없습니다 (가능 4)',
+    ],
+    [
+      '불량·보류 LOT(400 STATE_LOCKED · lotId)',
+      400,
+      {
+        errors: [
+          {
+            scope: 'field',
+            field: 'lotId',
+            code: 'STATE_LOCKED',
+            message: '불량·보류·검사 대기 중인 LOT 으로는 채울 수 없습니다. 정상 LOT 을 고르세요.',
+          },
+        ],
+      },
+      '불량·보류·검사 대기 중인 LOT 으로는 채울 수 없습니다. 정상 LOT 을 고르세요.',
+    ],
+  ])('US3-1 채움 거절 — %s 이면 서버 문구를 그대로 보인다', async (_, status, body, text) => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setBalances([{ id: 81, warehouseId: 61, available: 24 }]);
+    api.setAdjustReject({ status, body });
+    render(api);
+    const pane = await openNotFinalized(user);
+    await user.click(await within(pane).findByRole('button', { name: 'SYN-B 채움 10' }));
+    const dialog = await screen.findByRole('dialog', { name: f.adjust.fill.title });
+    await user.type(within(dialog).getByRole('textbox', { name: /자재 LOT/ }), 'SYN-B-LOT9');
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.fill.lotFind }));
+    await within(dialog).findByText(/가용 24 EA/);
+    await user.type(within(dialog).getByRole('textbox', { name: /채움 수량/ }), '6');
+    await user.click(within(dialog).getByRole('button', { name: f.adjust.submit }));
+    expect(await within(dialog).findByText(text)).toBeVisible();
+    expect(screen.getByRole('dialog', { name: f.adjust.fill.title })).toBeInTheDocument();
   });
 
   it('US3-1 채움 LOT 번호가 없으면 「그 번호의 LOT 이 없습니다.」, 등록 막힘', async () => {
@@ -1925,5 +1976,28 @@ describe('취소된 작업지시 자재 정산', () => {
     expect(await within(pane).findByText(f.cancelled.nothing)).toBeVisible();
     expect(screen.queryByRole('button', { name: f.action })).toBeNull();
     expect(within(pane).queryByText(f.chips.notFinalized)).toBeNull();
+  });
+});
+
+describe('최근 자동 정산 시도', () => {
+  it('제외된 이유를 알리고, 단말 작업이 남아 있으면 정산된다고 안내하지 않는다', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    api.setPreview(
+      previewOf({
+        openSessionCount: 1,
+        blockers: [],
+        lastAutoFinalizeAttempt: {
+          attemptedAt: '2026-12-03T00:01:00+07:00',
+          resultCode: 'BLOCKED',
+          reasonCodes: ['OPEN_SESSION'],
+        },
+      }),
+    );
+    render(api);
+    const pane = await openNotFinalized(user);
+    expect(await within(pane).findByText(/제외되었습니다. 사유: 작업 미종료/)).toBeVisible();
+    expect(screen.getByText(f.autoBlockedSession('12-03'))).toBeVisible();
+    expect(screen.getByRole('button', { name: f.action })).toBeDisabled();
   });
 });

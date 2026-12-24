@@ -25,7 +25,7 @@
   margin: 0;
 }
 
-.wh-sub .pu-count {
+.wh-sub .pu-btn {
   margin-left: auto;
 }
 
@@ -34,9 +34,8 @@
 }
 
 .wh-evs {
-  flex: 1;
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -45,14 +44,15 @@
 
 .wh-evs li {
   display: grid;
-  grid-template-columns: 56px 76px minmax(0, 1fr);
+  grid-template-columns: 60px max-content minmax(0, 1fr);
+  min-height: 48px;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
   border: 1px solid var(--pu-line-2);
   border-radius: var(--radius-md, 12px);
   background: var(--pu-field);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .wh-evs li .r {
@@ -78,23 +78,12 @@
   display: contents;
 }
 
-.wh-fields.is-kbd {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 12px;
-  align-items: start;
-}
-
-.wh-fields.is-kbd > .pu-note {
-  grid-column: 1 / -1;
-}
-
 .wh-kbd .pu-tkbd button:disabled {
   pointer-events: none;
 }
 
 .wh-kbd .pu-tkbd {
-  --pu-key: 44px;
+  --pu-key: 52px;
   gap: 4px;
 }
 
@@ -108,4 +97,36 @@
   .pu-card-body:has(> .wh-kbd) {
     gap: 8px;
   }
+}
+
+.wh-session .pu-kv {
+  font-size: 17px;
+}
+
+.wh-end > .pu-btn {
+  flex: 1;
+}
+
+.wh-form.pu-card-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.wh-form > * {
+  flex: none;
+}
+
+.wh-form .wh-reason {
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.wh-form .wh-reason > .pu-scroll {
+  flex: 0 1 auto;
+}
+
+.wh-form .wh-reason .pu-picks {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }

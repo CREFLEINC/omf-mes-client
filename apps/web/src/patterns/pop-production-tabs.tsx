@@ -8,7 +8,9 @@ import { usePurgeList } from './pop-purge-list';
 import { useNow } from './use-now';
 
 import { useApiClient } from './api-context';
+import { fetchAllPages } from './fetch-all-pages';
 import { usePopIdentity } from './pop-identity';
+import { shortItemIds, unfinishedItemIds } from './pop-material-status';
 import type { PopScreen } from './pop-screen-catalog';
 import { runRequest } from './request';
 
@@ -24,7 +26,7 @@ export const PRODUCTION_TAB_PATHS = {
 
 type TabKey = keyof typeof PRODUCTION_TAB_PATHS | 'purge';
 
-const TAB_ORDER: readonly TabKey[] = ['result', 'input', 'purge', 'downtime'];
+const TAB_ORDER: readonly TabKey[] = ['input', 'result', 'purge', 'downtime'];
 
 export const PURGE_TAB_PARAM = 'purge';
 
@@ -52,6 +54,7 @@ export const popWorkStepKeys = {
   all: ['pop-work-steps'] as const,
   workOrder: (workOrderId: number | null) => ['pop-work-steps', 'work-order', workOrderId] as const,
   issuedLots: (workOrderId: number) => ['pop-work-steps', 'issued-lots', workOrderId] as const,
+  inputs: (workOrderId: number) => ['pop-work-steps', 'inputs', workOrderId] as const,
 };
 
 export const useStepWorkOrderQuery = (workOrderId: number | null) => {
@@ -74,11 +77,12 @@ const useResultStatus = (workOrderId: number): string | null => {
   const data = query.data;
   if (data === undefined || typeof data.orderQty !== 'number') return null;
   const good = data.progress?.goodQty ?? 0;
-  return `${formatQty(good)}/${formatQty(data.orderQty)}`;
+  return `${formatQty(good)} / ${formatQty(data.orderQty)}`;
 };
 
 const useInputStatus = (workOrderId: number): { text: string; isShort: boolean } | null => {
   const { client } = useApiClient();
+  const isScanManaged = useStepWorkOrderQuery(workOrderId).data?.materialInputManaged !== false;
   const query = useQuery({
     queryKey: popWorkStepKeys.issuedLots(workOrderId),
     staleTime: STALE_MS,
@@ -89,10 +93,32 @@ const useInputStatus = (workOrderId: number): { text: string; isShort: boolean }
         }),
       ),
   });
-  const items = query.data?.items;
-  if (items === undefined || items.length === 0) return null;
-  const done = items.filter((row) => row.inputState !== 'NONE').length;
-  return { text: t.inputDone(done, items.length), isShort: done < items.length };
+  const items = query.data?.items ?? [];
+  const pendingIssues = query.data?.pendingIssues ?? [];
+  const requirements = query.data?.requirements ?? [];
+  const inputs = useQuery({
+    queryKey: popWorkStepKeys.inputs(workOrderId),
+    enabled: isScanManaged && requirements.length > 0,
+    staleTime: STALE_MS,
+    queryFn: async () => {
+      const data = await fetchAllPages((page, size) =>
+        runRequest(() =>
+          client.GET('/production/material-consumptions', {
+            params: { query: { workOrderId, page, size } },
+          }),
+        ),
+      );
+      return data.items;
+    },
+  });
+  if (!isScanManaged) return null;
+  if (items.length === 0 && pendingIssues.length === 0 && requirements.length === 0) return null;
+  if (requirements.length > 0 && inputs.isPending) return null;
+  const open = new Set([
+    ...unfinishedItemIds(items, pendingIssues),
+    ...(inputs.data === undefined ? [] : shortItemIds(requirements, inputs.data)),
+  ]).size;
+  return { text: open === 0 ? t.inputDone : t.inputOpen(open), isShort: open > 0 };
 };
 
 const useDowntimeStatus = (equipmentId: number | null): string | null => {
@@ -124,12 +150,14 @@ export const PopProductionTabs = ({
   pathname,
   search,
   go,
+  trailing,
 }: {
   workOrderId: number;
   screens: readonly PopScreen[];
   pathname: string;
   search: string;
   go: (screen: PopScreen) => void;
+  trailing?: ReactNode;
 }): ReactNode => {
   const navigate = useNavigate();
   const { equipment } = usePopIdentity();
@@ -137,7 +165,7 @@ export const PopProductionTabs = ({
   const input = useInputStatus(workOrderId);
   const downtime = useDowntimeStatus(equipment?.equipmentId ?? null);
   const purge = usePurgeStatus(workOrderId);
-  const active = tabKeyOf(pathname, search);
+  const active = trailing === undefined ? tabKeyOf(pathname, search) : null;
 
   const tabs = TAB_ORDER.flatMap((key) => {
     const screen = screens.find((one) => one.path === pathOfTab(key));
@@ -192,6 +220,7 @@ export const PopProductionTabs = ({
           </button>
         );
       })}
+      {trailing}
     </div>
   );
 };

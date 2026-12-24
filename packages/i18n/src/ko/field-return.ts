@@ -32,6 +32,12 @@ export const fieldReturn = {
     `${item} 출고 ${issued} 반납 ${returned}`,
   lotReceived: (qty: string): string => `이관 받음 ${qty}`,
   lotTransferred: (qty: string): string => `이관 보냄 ${qty}`,
+  transferBlocked: {
+    HELD: '보류 중이라 이관 불가',
+    DEFECTIVE: '불량 판정이라 이관 불가',
+    INSPECTION_PENDING: '검사 대기라 이관 불가',
+    SCRAPPED: '폐기 판정이라 이관 불가',
+  },
   returnable: (qtyWithUnit: string): string => `반납 가능 ${qtyWithUnit}`,
   noLots: '이 작업지시로 출고된 자재 LOT이 없습니다.',
   lotsFailed: '자재 LOT 을 불러오지 못했습니다.',
@@ -73,9 +79,7 @@ export const fieldReturn = {
   lotReturn: {
     action: '되돌림',
     toInProcess: '재공창고로',
-    toWarehouse: '원래 창고로',
     inProcess: '재공창고',
-    warehouse: (name: string): string => `원래 창고 (${name})`,
     returnable: (qtyWithUnit: string): string => `되돌림 가능 ${qtyWithUnit}`,
     lotLine: (item: string, input: string, returned: string): string =>
       `${item} 재공 투입 ${input} 되돌림 ${returned}`,

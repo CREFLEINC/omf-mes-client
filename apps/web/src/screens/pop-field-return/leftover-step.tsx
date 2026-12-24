@@ -1,6 +1,8 @@
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 
+import { shortLotNoOf } from '../../patterns/lot-short-no';
+import { PopItemName, PopLotNo } from '../../patterns/pop-lot-no';
 import { localName } from '../../patterns/master-name';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { usePopIdentity } from '../../patterns/pop-identity';
@@ -17,15 +19,19 @@ import {
   PuKeypad,
   PuNote,
   PuScreen,
+  PuScrollList,
   PuSection,
   applyKeypadKey,
+  puPadInputProps,
   puToast,
+  type PuKey,
 } from '../../patterns/pop-uniform';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
 import {
   afterScrap,
   defaultTargetIdOf,
   leftQtyOf,
+  leftoverChoiceOf,
   leftoverLotsOf,
   leftoverProblemOf,
   leftoverQtyTextOf,
@@ -37,9 +43,9 @@ import {
   type LeftoverLot,
 } from './leftover';
 import {
-  canTransfer,
+  hasUntransferredQty,
+  POP_LOT_RETURN_DESTINATION,
   isInProcessProductionLot,
-  lotReturnDestinationOf,
   parseReturnQty,
   type TransferTarget,
 } from './lines';
@@ -77,13 +83,6 @@ interface Done {
 interface LotReturned extends Done {
   place: string;
 }
-
-const lotReturnPlaceOf = (lot: LeftoverLot): string => {
-  const r = words().lotReturn;
-  return lotReturnDestinationOf(lot) === 'WAREHOUSE' && lot.returnWarehouse !== undefined
-    ? r.warehouse(lot.returnWarehouse.warehouseName)
-    : r.inProcess;
-};
 
 export const LeftoverMaterialStep = ({
   workOrderId,
@@ -159,11 +158,7 @@ export const LeftoverMaterialStep = ({
 
   const rows = lots.map((lot) => {
     const canTransfer = transferableLot(lot, accepts(lot));
-    const choice: LeftoverChoice = isInProcessProductionLot(lot)
-      ? 'lotReturn'
-      : canTransfer
-        ? (choices[lot.lotId] ?? 'transfer')
-        : 'return';
+    const choice = leftoverChoiceOf(lot, canTransfer, choices[lot.lotId]);
     const qtyText =
       typed[lot.lotId] ?? leftoverQtyTextOf(lot, lots, targetsByLot.get(lot.lotId)?.surplusQty);
     return { lot, canTransfer, choice, qtyText, spent: scrappedAll(lot) };
@@ -248,7 +243,7 @@ export const LeftoverMaterialStep = ({
           workOrderId,
           lotId: row.lot.lotId,
           qty,
-          destination: lotReturnDestinationOf(row.lot),
+          destination: POP_LOT_RETURN_DESTINATION,
           workerNo,
         });
         doneRef.current.set(row.lot.lotId, {
@@ -299,7 +294,7 @@ export const LeftoverMaterialStep = ({
       returned: returnRows.map((row) => row.lot),
       lotReturned: lotReturnRows.flatMap((row) => {
         const done = doneRef.current.get(row.lot.lotId);
-        return done === undefined ? [] : [{ ...done, place: lotReturnPlaceOf(row.lot) }];
+        return done === undefined ? [] : [{ ...done, place: words().lotReturn.inProcess }];
       }),
     });
     setBusy(false);
@@ -386,11 +381,26 @@ export const LeftoverMaterialStep = ({
   };
 
   const whyNoTransfer = (lot: LeftoverLot): string =>
-    !canTransfer(lot)
+    !hasUntransferredQty(lot)
       ? t.cannotTransfer.transferred
-      : target === null
-        ? t.cannotTransfer.noTarget
-        : t.cannotTransfer.notInTarget;
+      : lot.transferBlockedReason !== undefined
+        ? words().transferBlocked[lot.transferBlockedReason]
+        : target === null
+          ? t.cannotTransfer.noTarget
+          : t.cannotTransfer.notInTarget;
+
+  const pressLotQtyKey = (lotId: number, qtyText: string, key: PuKey): void => {
+    setTyped((all) => ({
+      ...all,
+      [lotId]: applyKeypadKey(all[lotId] ?? (key === 'back' ? qtyText : ''), key, {
+        decimal: true,
+      }),
+    }));
+    setError(null);
+  };
+  const clearLotQty = (lotId: number): void => {
+    setTyped((all) => ({ ...all, [lotId]: '' }));
+  };
 
   return (
     <>
@@ -414,161 +424,159 @@ export const LeftoverMaterialStep = ({
             ) : lotsAtOpen === null ? (
               <PuNote tone="bad">{fieldReturnErrorText(lotsQuery.error, t.loadFailed)}</PuNote>
             ) : (
-              <ul className="plm-lots" aria-label={t.lotsTitle}>
-                {rows.map((row) => {
-                  const isCurrent = current?.lot.lotId === row.lot.lotId;
-                  const left = leftQtyOf(row.lot);
-                  const tail = lotTailOf(row.lot.lotNo);
-                  const isTransfer = row.choice === 'transfer' && !row.spent;
-                  const isLotReturn = row.choice === 'lotReturn';
-                  const typesQty = row.choice !== 'return' && !row.spent;
-                  const lotScraps = scraps.filter((record) => record.lotId === row.lot.lotId);
-                  return (
-                    <li key={row.lot.lotId} className={`plm-card${isCurrent ? ' is-current' : ''}`}>
-                      <div className="plm-name">
-                        <b>{row.lot.itemName}</b>
-                        <span className="plm-lot" title={row.lot.lotNo}>
-                          <span className="plm-lot-head">
-                            {row.lot.lotNo.slice(0, -tail.length)}
-                          </span>
-                          <span className="plm-lot-end">{tail}</span>
-                        </span>
-                      </div>
-                      <div className="plm-left">
-                        <span>{t.left}</span>
-                        <b>
-                          {qtyFormat.format(left)} <small>{row.lot.uomCode}</small>
-                        </b>
-                      </div>
-                      <div
-                        className="plm-choice"
-                        role="radiogroup"
-                        aria-label={t.actionLabel(row.lot.lotNo)}
+              <PuScrollList label={t.lotsTitle} revealKey={current?.lot.lotId ?? null}>
+                <ul className="plm-lots" aria-label={t.lotsTitle}>
+                  {rows.map((row) => {
+                    const isCurrent = current?.lot.lotId === row.lot.lotId;
+                    const left = leftQtyOf(row.lot);
+                    const isTransfer = row.choice === 'transfer' && !row.spent;
+                    const isLotReturn = row.choice === 'lotReturn';
+                    const returnChoice: LeftoverChoice = isInProcessProductionLot(row.lot)
+                      ? 'lotReturn'
+                      : 'return';
+                    const typesQty = row.choice !== 'return' && !row.spent;
+                    const lotScraps = scraps.filter((record) => record.lotId === row.lot.lotId);
+                    return (
+                      <li
+                        key={row.lot.lotId}
+                        data-scroll-row={row.lot.lotId}
+                        className={`plm-card${isCurrent ? ' is-current' : ''}`}
                       >
-                        {isLotReturn ? (
+                        <div className="plm-name">
+                          <PopItemName text={row.lot.itemName} />
+                          <PopLotNo lotNo={row.lot.lotNo} />
+                        </div>
+                        <div className="plm-left">
+                          <span>{t.left}</span>
+                          <b>
+                            {qtyFormat.format(left)} <small>{row.lot.uomCode}</small>
+                          </b>
+                        </div>
+                        <div
+                          className="plm-choice"
+                          role="radiogroup"
+                          aria-label={t.actionLabel(row.lot.lotNo)}
+                        >
                           <button
                             type="button"
                             role="radio"
-                            aria-checked
-                            className="is-on"
-                            disabled={busy}
-                          >
-                            {words().lotReturn.action}
-                            <small>
-                              {lotReturnDestinationOf(row.lot) === 'WAREHOUSE'
-                                ? words().lotReturn.toWarehouse
-                                : words().lotReturn.toInProcess}
-                            </small>
-                          </button>
-                        ) : (
-                          <>
-                            <button
-                              type="button"
-                              role="radio"
-                              aria-checked={isTransfer}
-                              className={isTransfer ? 'is-on' : undefined}
-                              disabled={busy || row.spent || !row.canTransfer}
-                              onClick={() => {
-                                setChoice(row.lot.lotId, 'transfer');
-                              }}
-                            >
-                              {t.actions.transfer}
-                              <small>
-                                {row.canTransfer ? t.actions.transferTo : whyNoTransfer(row.lot)}
-                              </small>
-                            </button>
-                            <button
-                              type="button"
-                              role="radio"
-                              aria-checked={!isTransfer && !row.spent}
-                              className={isTransfer || row.spent ? undefined : 'is-on'}
-                              disabled={busy || row.spent}
-                              onClick={() => {
-                                setChoice(row.lot.lotId, 'return');
-                              }}
-                            >
-                              {t.actions.return}
-                              <small>{t.actions.returnTo}</small>
-                            </button>
-                          </>
-                        )}
-                      </div>
-                      <div className="plm-qty">
-                        <span>
-                          {row.spent
-                            ? words().scrap.recorded
-                            : isLotReturn
-                              ? words().lotReturn.qtyLabel
-                              : isTransfer
-                                ? t.qty
-                                : t.returnQty}
-                        </span>
-                        {typesQty ? (
-                          <span className="plm-cell">
-                            <PuInput
-                              value={row.qtyText}
-                              aria-label={
-                                isLotReturn
-                                  ? words().lotReturn.qtyOf(row.lot.itemName)
-                                  : t.qtyOf(row.lot.itemName)
-                              }
-                              numeric
-                              target={isCurrent}
-                              need={row.qtyText === ''}
-                              inputMode="none"
-                              readOnly
-                              disabled={busy}
-                              onFocus={() => {
-                                setSelected(row.lot.lotId);
-                              }}
-                              onClick={() => {
-                                setSelected(row.lot.lotId);
-                              }}
-                            />
-                            <span className="pu-unit">{row.lot.uomCode}</span>
-                          </span>
-                        ) : (
-                          <span className="plm-whole">{row.spent ? t.noneLeft : t.wholeLot}</span>
-                        )}
-                      </div>
-                      {isLotReturn ? (
-                        <span aria-hidden="true" />
-                      ) : (
-                        <button
-                          type="button"
-                          className="plm-scrap-open"
-                          aria-label={words().scrap.openOf(row.lot.lotNo)}
-                          disabled={busy || row.spent || workerNo === null || !isOnline}
-                          onClick={() => {
-                            setScrapLotId(row.lot.lotId);
-                            setError(null);
-                          }}
-                        >
-                          {words().scrap.open}
-                        </button>
-                      )}
-                      {lotScraps.map((record) => (
-                        <div key={record.adjustmentId} className="plm-scrapped">
-                          <span className="plm-scrapped-tag">{words().scrap.recorded}</span>
-                          <b>{withUnit(record.qty, row.lot.uomCode)}</b>
-                          <span>{reasonNameOf(record, scrapReasons.data)}</span>
-                          <PuButton
-                            size="sm"
-                            className="plm-scrapped-undo"
-                            aria-label={words().scrap.undoOf(row.lot.lotNo)}
-                            disabled={busy || undoScrap.isPending || workerNo === null || !isOnline}
+                            aria-checked={isTransfer}
+                            className={isTransfer ? 'is-on' : undefined}
+                            disabled={busy || row.spent || !row.canTransfer}
                             onClick={() => {
-                              void cancelScrap(record, row.lot.lotNo);
+                              setChoice(row.lot.lotId, 'transfer');
                             }}
                           >
-                            {words().scrap.undo}
-                          </PuButton>
+                            {t.actions.transfer}
+                            <small>
+                              {row.canTransfer ? t.actions.transferTo : whyNoTransfer(row.lot)}
+                            </small>
+                          </button>
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={!isTransfer && !row.spent}
+                            className={isTransfer || row.spent ? undefined : 'is-on'}
+                            disabled={busy || row.spent}
+                            onClick={() => {
+                              setChoice(row.lot.lotId, returnChoice);
+                            }}
+                          >
+                            {returnChoice === 'lotReturn'
+                              ? words().lotReturn.action
+                              : t.actions.return}
+                            <small>
+                              {returnChoice === 'lotReturn'
+                                ? words().lotReturn.toInProcess
+                                : t.actions.returnTo}
+                            </small>
+                          </button>
                         </div>
-                      ))}
-                    </li>
-                  );
-                })}
-              </ul>
+                        <div className="plm-qty">
+                          <span>
+                            {row.spent
+                              ? words().scrap.recorded
+                              : isLotReturn
+                                ? words().lotReturn.qtyLabel
+                                : isTransfer
+                                  ? t.qty
+                                  : t.returnQty}
+                          </span>
+                          {typesQty ? (
+                            <span className="plm-cell">
+                              <PuInput
+                                value={row.qtyText}
+                                aria-label={
+                                  isLotReturn
+                                    ? words().lotReturn.qtyOf(row.lot.itemName)
+                                    : t.qtyOf(row.lot.itemName)
+                                }
+                                numeric
+                                target={isCurrent}
+                                need={row.qtyText === ''}
+                                {...puPadInputProps({
+                                  onKey: (key) => {
+                                    pressLotQtyKey(row.lot.lotId, row.qtyText, key);
+                                  },
+                                  onClearAll: () => {
+                                    clearLotQty(row.lot.lotId);
+                                  },
+                                })}
+                                disabled={busy}
+                                onFocus={() => {
+                                  setSelected(row.lot.lotId);
+                                }}
+                                onClick={() => {
+                                  setSelected(row.lot.lotId);
+                                }}
+                              />
+                              <span className="pu-unit">{row.lot.uomCode}</span>
+                            </span>
+                          ) : (
+                            <span className="plm-whole">{row.spent ? t.noneLeft : t.wholeLot}</span>
+                          )}
+                        </div>
+                        {returnChoice === 'lotReturn' ? (
+                          <span aria-hidden="true" />
+                        ) : (
+                          <button
+                            type="button"
+                            className="plm-scrap-open"
+                            aria-label={words().scrap.openOf(row.lot.lotNo)}
+                            disabled={busy || row.spent || workerNo === null || !isOnline}
+                            onClick={() => {
+                              setScrapLotId(row.lot.lotId);
+                              setError(null);
+                            }}
+                          >
+                            {words().scrap.open}
+                          </button>
+                        )}
+                        {lotScraps.map((record) => (
+                          <div key={record.adjustmentId} className="plm-scrapped">
+                            <span className="plm-scrapped-tag">{words().scrap.recorded}</span>
+                            <b>{withUnit(record.qty, row.lot.uomCode)}</b>
+                            <span>{reasonNameOf(record, scrapReasons.data)}</span>
+                            <PuButton
+                              size="sm"
+                              className="plm-scrapped-undo"
+                              aria-label={words().scrap.undoOf(row.lot.lotNo)}
+                              disabled={
+                                busy || undoScrap.isPending || workerNo === null || !isOnline
+                              }
+                              onClick={() => {
+                                void cancelScrap(record, row.lot.lotNo);
+                              }}
+                            >
+                              {words().scrap.undo}
+                            </PuButton>
+                          </div>
+                        ))}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </PuScrollList>
             )}
           </section>
           <PuSection
@@ -585,27 +593,16 @@ export const LeftoverMaterialStep = ({
                 targetLabel={
                   current === null
                     ? null
-                    : `${current.lot.itemName} ${lotTailOf(current.lot.lotNo)}`
+                    : (shortLotNoOf(current.lot.lotNo) ??
+                      `${current.lot.itemName} ${lotTailOf(current.lot.lotNo)}`)
                 }
                 decimal
                 disabled={busy}
                 onKey={(key) => {
-                  if (current === null) return;
-                  const lotId = current.lot.lotId;
-                  setTyped((all) => ({
-                    ...all,
-                    [lotId]: applyKeypadKey(
-                      all[lotId] ?? (key === 'back' ? current.qtyText : ''),
-                      key,
-                      { decimal: true },
-                    ),
-                  }));
-                  setError(null);
+                  if (current !== null) pressLotQtyKey(current.lot.lotId, current.qtyText, key);
                 }}
                 onClearAll={() => {
-                  if (current === null) return;
-                  const lotId = current.lot.lotId;
-                  setTyped((all) => ({ ...all, [lotId]: '' }));
+                  if (current !== null) clearLotQty(current.lot.lotId);
                 }}
               />
             </div>
@@ -642,23 +639,29 @@ export const LeftoverMaterialStep = ({
             setPickerOpen(false);
           }}
         >
-          <ul className="pu-list pfr-list" aria-label={t.pickTarget}>
-            {union.map((item) => (
-              <li key={item.workOrderId}>
-                <TargetRow
-                  item={item}
-                  uomCode={uomCode}
-                  selected={item.workOrderId === target?.workOrderId}
-                  disabled={false}
-                  onPick={() => {
-                    setPickedTarget(item.workOrderId);
-                    setPickerOpen(false);
-                    setError(null);
-                  }}
-                />
-              </li>
-            ))}
-          </ul>
+          <PuScrollList
+            label={t.pickTarget}
+            className="pfr-pick"
+            revealKey={target?.workOrderId ?? null}
+          >
+            <ul className="pu-list pfr-list" aria-label={t.pickTarget}>
+              {union.map((item) => (
+                <li key={item.workOrderId} data-scroll-row={item.workOrderId}>
+                  <TargetRow
+                    item={item}
+                    uomCode={uomCode}
+                    selected={item.workOrderId === target?.workOrderId}
+                    disabled={false}
+                    onPick={() => {
+                      setPickedTarget(item.workOrderId);
+                      setPickerOpen(false);
+                      setError(null);
+                    }}
+                  />
+                </li>
+              ))}
+            </ul>
+          </PuScrollList>
         </PuDialog>
       )}
     </>
@@ -677,21 +680,15 @@ const sumOf = (rows: readonly { qtyText: string; uomCode: string }[]): string | 
   return withUnit(Number(total.toFixed(6)), uom);
 };
 
-const ResultRow = ({ itemName, lotNo, qty }: { itemName: string; lotNo: string; qty: string }) => {
-  const tail = lotTailOf(lotNo);
-  return (
-    <li className="plm-result-row">
-      <span className="plm-name">
-        <b>{itemName}</b>
-        <span className="plm-lot">
-          <span className="plm-lot-head">{lotNo.slice(0, -tail.length)}</span>
-          <span className="plm-lot-end">{tail}</span>
-        </span>
-      </span>
-      <b className="plm-result-qty">{qty}</b>
-    </li>
-  );
-};
+const ResultRow = ({ itemName, lotNo, qty }: { itemName: string; lotNo: string; qty: string }) => (
+  <li className="plm-result-row">
+    <span className="plm-name">
+      <PopItemName text={itemName} />
+      <PopLotNo lotNo={lotNo} />
+    </span>
+    <b className="plm-result-qty">{qty}</b>
+  </li>
+);
 
 const LeftoverResult = ({
   target,

@@ -1,5 +1,13 @@
 import './week-sheet.css';
-import { AlertBanner, Button, Chip, Icon, TextField, type Column } from '@crefle/web-ui';
+import {
+  AlertBanner,
+  Button,
+  Chip,
+  Icon,
+  SearchInput,
+  TextField,
+  type Column,
+} from '@crefle/web-ui';
 import { messages, named } from '@omf-mes/i18n';
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
@@ -11,7 +19,7 @@ import { AdjustableLayout } from './adjustable-layout';
 import { AdjustableNativeTable } from './adjustable-table';
 import { ListTable, type ListTablePick } from '../../../patterns/list-table';
 import { plantToday } from '../../../patterns/plant-time';
-import { PagedSelect, Select } from '../../../patterns/select';
+import { Select } from '../../../patterns/select';
 import type {
   ProductionPlanDraftErrors,
   ProductionPlanDraftField,
@@ -33,7 +41,6 @@ import { isPastPlanningDate, pastPlanningDateMessage } from './planning-date-pol
 import { usePlanningDays, planningDayKey, PlanningDayNotice } from './planning-working-days';
 import { formatQty } from './process-model';
 import { planWeek, shiftPlanDate } from './plan-view-model';
-import { useLineSource } from './reference-sources';
 import { DistributionControls } from './distribution-controls';
 import { useObservedWidth } from './observed-width';
 import { Segmented } from '../../../patterns/segmented';
@@ -48,12 +55,14 @@ import {
 } from './board-period';
 import { MonthPlanBoard } from './month-plan-board';
 import { CutHint } from '../../../patterns/cut-hint';
+import type { ProductionOrderFact } from '../types';
 import { PlanSlotEditor, type PlanSlot } from './plan-slot-editor';
-import type { LineScope } from './process-lines';
+import { lineSelectOptions } from './process-lines';
 import { WHOLE_DAY, lineDayKey, lineShiftTakenBy, useTakenLineSlots } from './line-day-plans';
 import { formatShortDate } from '../../../patterns/date-display';
 import { ItemSpec, ItemSpecEntry } from '../../../patterns/item-spec';
 import { firstShiftId, shiftHoursText, shiftOptionsKeeping, usePlanShifts } from './plan-shifts';
+import { lotNotice } from './lot-multiple';
 import {
   isRestDay,
   type CycleOperation,
@@ -72,6 +81,8 @@ export interface PlanLine {
   id: number;
   code: string;
   name: string;
+  /** 이번 달 이 품목의 W/O 가 있는 라인 */
+  recommended?: boolean;
 }
 export interface PlanOrderGroup {
   id: string;
@@ -101,6 +112,7 @@ export interface PlanStepProps {
   rows: ProductionPlanEditorStateRow[];
   orderQty: number;
   confirmedQty?: number | null;
+  supply?: Pick<ProductionOrderFact, 'producedQty' | 'openWorkOrderQty' | 'writtenOffQty'>;
   uomLabel: string;
   plantId: number | null;
   lines: readonly PlanLine[];
@@ -133,8 +145,13 @@ export interface PlanStepProps {
   distributionIdentity?: { orderNo: string; itemCode: string; itemName: string };
   distributionStartDate?: string;
   distributionLines?: readonly PlanLine[];
-  lineScope?: LineScope;
+  /** 그 계획의 W/O 에 맞춰 순서를 정한 라인 — 없으면 distributionLines */
+  rowLinesOf?: (row: ProductionPlanEditorStateRow) => readonly PlanLine[] | undefined;
   distributionDecimalScale?: number;
+  distributionLotSize?: number | null;
+  rowLotOf?: (
+    row: ProductionPlanEditorStateRow,
+  ) => { size: number | null; remaining: number } | undefined;
   distributionCycle?: StandardCycle | null;
   distributionCycleOperations?: readonly CycleOperation[];
   distributionItemId?: number;
@@ -204,6 +221,7 @@ export const PlanStep = ({
   pastConfirmedPlanIds = [],
   orderQty,
   confirmedQty,
+  supply,
   uomLabel,
   plantId,
   lines,
@@ -226,8 +244,10 @@ export const PlanStep = ({
   distributionIdentity,
   distributionStartDate,
   distributionLines,
-  lineScope,
+  rowLinesOf,
   distributionDecimalScale,
+  distributionLotSize,
+  rowLotOf,
   distributionCycle,
   distributionCycleOperations,
   distributionItemId,
@@ -307,7 +327,6 @@ export const PlanStep = ({
   const [boardUnit, setBoardUnit] = useState<BoardUnit>('week');
   const editorId = useId();
   const layoutToolsId = layoutToolsTargetId ?? `${editorId}-layout-tools`;
-  const lineSource = useLineSource(plantId);
   const lineSelectId = useId();
   const shiftSelectId = useId();
   const displayLines = useProductionLineReferenceQuery(plantId);
@@ -399,13 +418,38 @@ export const PlanStep = ({
     (shiftId === undefined ? plannedGroups.has(group) : plannedShifts.has(`${group}|${shiftId}`))
       ? 'is-planned'
       : undefined;
+  /** 달력 칸에서 바로 계획을 넣은 라인은 위로 옮기지 않고 보던 자리에 둔다(omf-all-around#529). */
+  const [keptGroups, setKeptGroups] = useState<ReadonlySet<string>>(new Set());
+  const recommendedGroups = new Set(
+    addLines.filter((line) => line.recommended).map((line) => String(line.id)),
+  );
+  const rankOf = (group: string) =>
+    plannedGroups.has(group) && !keptGroups.has(group) ? 0 : recommendedGroups.has(group) ? 1 : 2;
   const groups = [
     ...new Set([
       ...addLines.map((line) => String(line.id)),
       ...rows.map((row) => row.draft.plannedLineId),
       ...contextRows.map((row) => (row.plannedLineId === null ? '' : String(row.plannedLineId))),
     ]),
-  ].sort((a, b) => Number(plannedGroups.has(b)) - Number(plannedGroups.has(a)));
+  ].sort((a, b) => rankOf(a) - rankOf(b));
+  const [lineQuery, setLineQuery] = useState('');
+  const lineNeedle = lineQuery.trim().toLowerCase();
+  const shownGroups =
+    lineNeedle === ''
+      ? groups
+      : groups.filter((group) => lineName(group).toLowerCase().includes(lineNeedle));
+  const sectionOf = (group: string): ReactNode => {
+    const rank = rankOf(group);
+    if (recommendedGroups.size === 0 || rank === 0) return undefined;
+    if (shownGroups.find((entry) => rankOf(entry) === rank) !== group) return undefined;
+    if (rank === 2) return ui.otherLines;
+    return (
+      <span className="erp-wo-line-recommended">
+        <strong>{ui.recommendedTitle}</strong>
+        <span>{ui.recommendedNote(shownGroups.filter((entry) => rankOf(entry) === 1).length)}</span>
+      </span>
+    );
+  };
   const [slotPick, setSlotPick] = useState<{ slot: PlanSlot; anchor: HTMLElement } | null>(null);
   const boardTaken = useTakenLineSlots(
     plantId != null ? [plantId] : [],
@@ -519,6 +563,13 @@ export const PlanStep = ({
   const total = quantities.confirmed + quantities.draft;
   const draftQty = quantities.draft;
   const remaining = quantities.remaining;
+  const offLotOf = (row: ProductionPlanEditorStateRow) => {
+    if (row.confirmed) return null;
+    const lot = rowLotOf?.(row) ?? { size: distributionLotSize ?? null, remaining };
+    const qty = Number(row.draft.plannedQty);
+    if (lot.size === null || (qty < lot.size && lot.remaining <= 0)) return null;
+    return lotNotice(qty, lot.size, Number((Math.max(0, lot.remaining) + qty).toFixed(6)));
+  };
   const choose = (row: ProductionPlanEditorStateRow) => {
     setContextSelection(null);
     setClearedWeekOf(null);
@@ -581,7 +632,6 @@ export const PlanStep = ({
     {
       key: 'shift',
       header: t.columns.shift,
-      align: 'center',
       width: '88px',
       render: (row) => (
         <span className="nowrap-cell">{planShifts.shiftName(row.draft.plannedShiftId)}</span>
@@ -792,6 +842,15 @@ export const PlanStep = ({
         onDone={onPostponed}
       />
     ) : null;
+  const selectedLineId = selected?.draft.plannedLineId ?? '';
+  const selectableLines = (selected && rowLinesOf?.(selected)) ?? distributionLines ?? lines;
+  const selectedLineOptions = [
+    { value: '', label: ui.unassigned },
+    ...(selectedLineId === '' || selectableLines.some((line) => String(line.id) === selectedLineId)
+      ? []
+      : [{ value: selectedLineId, label: lineName(selectedLineId, false) }]),
+    ...lineSelectOptions(selectableLines),
+  ];
   const editorTitle = contextPlan || selected?.confirmed ? p.planDetail : ui.editor;
 
   const pastDrafts = disabled
@@ -819,6 +878,16 @@ export const PlanStep = ({
     <PlanViewSwitch value={view} onChange={setView} layoutToolsId={layoutToolsId} />
   ) : undefined;
   const viewInSummary = !hideTotals && !hideTools;
+  const supplyTotals =
+    quantities.confirmed > 0
+      ? (
+          [
+            ['produced', ui.producedQty, supply?.producedQty],
+            ['open', ui.openWorkOrderQty, supply?.openWorkOrderQty],
+            ['written-off', ui.writtenOffQty, supply?.writtenOffQty || undefined],
+          ] as const
+        ).filter(([, , qty]) => qty !== undefined)
+      : [];
   const weekShiftHours = shiftHoursText(planShifts.shiftsOf(plantId, processIds));
   const dayTotalUnit = !hideTotals
     ? uomLabel
@@ -842,6 +911,7 @@ export const PlanStep = ({
                     : quantities.confirmed > 0
                       ? (['confirmed', ui.confirmedQty, quantities.confirmed] as const)
                       : (['draft', ui.draftQty, draftQty] as const),
+                  ...supplyTotals,
                   quantities.excess > 0
                     ? (['excess', ui.excessQty, quantities.excess] as const)
                     : (['remaining', ui.remainingQty, remaining] as const),
@@ -901,6 +971,7 @@ export const PlanStep = ({
                       label: distributionOrderLabel ?? p.currentOrder,
                       unit: uomLabel,
                       decimalScale: distributionDecimalScale,
+                      lotSize: distributionLotSize,
                       bottleneckCycleTimeSec:
                         distributionCycle === undefined
                           ? undefined
@@ -1013,15 +1084,17 @@ export const PlanStep = ({
                 >
                   {p.showAll}
                 </button>
-                {lineScope?.canNarrow === true && (
-                  <button
-                    type="button"
-                    className="erp-wo-week-action"
-                    aria-pressed={lineScope.allLines}
-                    onClick={lineScope.onToggle}
-                  >
-                    {ui.allLines}
-                  </button>
+                {addLines.length > 0 && (
+                  <SearchInput
+                    size="sm"
+                    containerClassName="erp-wo-line-search"
+                    aria-label={ui.lineSearch}
+                    placeholder={ui.lineSearch}
+                    clearLabel={messages.common.clear}
+                    value={lineQuery}
+                    onChange={(event) => setLineQuery(event.target.value)}
+                    onClear={() => setLineQuery('')}
+                  />
                 )}
                 <div className="erp-wo-board-unit">
                   <Segmented
@@ -1212,7 +1285,8 @@ export const PlanStep = ({
                 <MonthPlanBoard
                   dates={week}
                   today={today}
-                  groups={groups}
+                  groups={shownGroups}
+                  sectionOf={sectionOf}
                   lineName={(group) => lineName(group, false)}
                   plannedClassOf={plannedClass}
                   shiftRowsOf={shiftRowsOf}
@@ -1272,7 +1346,8 @@ export const PlanStep = ({
                           ]),
                     ]}
                   >
-                    {groups.map((group) => {
+                    {shownGroups.map((group) => {
+                      const section = sectionOf(group);
                       const shiftRows = shiftRowsOf(group);
                       const mergedHolidays = new Set(
                         week.filter(
@@ -1287,6 +1362,16 @@ export const PlanStep = ({
                       );
                       return (
                         <tbody key={group} className="erp-wo-week-line">
+                          {section !== undefined && (
+                            <tr className="erp-wo-line-section">
+                              <th
+                                scope="rowgroup"
+                                colSpan={week.length + (dayTotalUnit === undefined ? 2 : 3)}
+                              >
+                                <span>{section}</span>
+                              </th>
+                            </tr>
+                          )}
                           {shiftRows.map((shiftRow, index) => (
                             <tr key={shiftRow.id}>
                               {index === 0 && (
@@ -1466,6 +1551,9 @@ export const PlanStep = ({
                     )}
                   </AdjustableNativeTable>
                 </div>
+              )}
+              {groups.length > 0 && shownGroups.length === 0 && (
+                <MissingNotice title={ui.lineSearchEmpty} />
               )}
               {rows.length === 0 &&
                 contextRows.length === 0 &&
@@ -1649,24 +1737,35 @@ export const PlanStep = ({
                         />
                       )}
                     </div>
-                    <TextField
-                      containerClassName="erp-wo-plan-quantity-field"
-                      size="md"
-                      label={t.columns.plannedQty}
-                      required
-                      aria-label={t.fieldLabel(nameOf(selected), t.columns.plannedQty)}
-                      inputMode="decimal"
-                      trailingIcon={<span className="erp-wo-unit-suffix">{unitOf(selected)}</span>}
-                      value={selected.draft.plannedQty}
-                      error={errorText(selected.errors, 'plannedQty')}
-                      disabled={editDisabled}
-                      onChange={(event) => onChange(selected.key, 'plannedQty', event.target.value)}
-                    />
+                    <div className="field-cell">
+                      <TextField
+                        containerClassName="erp-wo-plan-quantity-field"
+                        size="md"
+                        label={t.columns.plannedQty}
+                        required
+                        aria-label={t.fieldLabel(nameOf(selected), t.columns.plannedQty)}
+                        inputMode="decimal"
+                        trailingIcon={
+                          <span className="erp-wo-unit-suffix">{unitOf(selected)}</span>
+                        }
+                        value={selected.draft.plannedQty}
+                        error={errorText(selected.errors, 'plannedQty')}
+                        disabled={editDisabled}
+                        onChange={(event) =>
+                          onChange(selected.key, 'plannedQty', event.target.value)
+                        }
+                      />
+                      {offLotOf(selected) !== null && (
+                        <p className="erp-wo-planning-day-notice" role="status">
+                          {offLotOf(selected)}
+                        </p>
+                      )}
+                    </div>
                     <div className="field-cell">
                       <label className="field-label" htmlFor={lineSelectId}>
                         {t.columns.line}
                       </label>
-                      <PagedSelect
+                      <Select
                         id={lineSelectId}
                         size="md"
                         aria-label={
@@ -1675,31 +1774,11 @@ export const PlanStep = ({
                             : t.columns.line
                         }
                         placeholder={p.linePlaceholder}
-                        queryKey={['production-order', 'plan-line-select', plantId]}
-                        fetchPage={async (query, page) => {
-                          if (lineSource === null) return { options: [], total: 0 };
-                          const found = await lineSource.search(query, page, '');
-                          return {
-                            options: found.items.map((line) => ({
-                              value: String(line.id),
-                              label: line.name,
-                            })),
-                            total: found.total,
-                          };
-                        }}
-                        leadingOptions={[{ value: '', label: ui.unassigned }]}
+                        options={selectedLineOptions}
                         value={
                           selected.draft.plannedLineId === '' ? null : selected.draft.plannedLineId
                         }
-                        selectedOption={
-                          selected.draft.plannedLineId === ''
-                            ? null
-                            : {
-                                value: selected.draft.plannedLineId,
-                                label: lineName(selected.draft.plannedLineId, false),
-                              }
-                        }
-                        disabled={editDisabled || lineSource === null}
+                        disabled={editDisabled}
                         invalid={errorText(selected.errors, 'plannedLineId') !== undefined}
                         onChange={(value) => {
                           onChange(selected.key, 'plannedLineId', value);
@@ -1816,12 +1895,15 @@ export const PlanStep = ({
           remaining={remaining}
           unit={uomLabel}
           decimalScale={distributionDecimalScale}
+          lotSize={distributionLotSize}
           cycle={distributionCycle}
           blockedReason={addBlockedReason}
           orderIds={currentOrderIds}
           onClose={() => setSlotPick(null)}
           onAdd={(qty) => {
             beforeAdded.current = new Set(rows.map((row) => row.key));
+            const { lineId } = slotPick.slot;
+            if (!plannedGroups.has(lineId)) setKeptGroups((kept) => new Set([...kept, lineId]));
             onAddAt({
               planDate: slotPick.slot.planDate,
               lineId: slotPick.slot.lineId,

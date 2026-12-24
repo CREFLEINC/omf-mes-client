@@ -18,9 +18,9 @@ import {
   UNKNOWN_POP_IDENTITY,
   type PopIdentity,
 } from '../../patterns/pop-identity';
-import { expandItemGroups } from '../../test/item-groups';
 import { lot, mold, receipt, receiptLineFixtures, WORK_ORDER_ID } from './fixtures';
 import { MaterialInputScanScreen } from './screen';
+import { SUBMIT, enteredPart, isPendingLot } from './test-helpers';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { popGateDeniedText, popGateUnidentifiedText } from '../../patterns/pop-process-gate';
 
@@ -33,25 +33,10 @@ beforeEach(() => {
 });
 const UNIDENTIFIED_TEXT = popGateUnidentifiedText(t.confirm.reasons.unidentified, null);
 
-const scannedList = (): HTMLElement => screen.getByRole('list', { name: t.scanned.materialsLabel });
-
-const scannedHas = (lotNo: string): boolean => {
-  const list = screen.queryByRole('list', { name: t.scanned.materialsLabel });
-  if (list === null) return false;
-
-  expandItemGroups(list);
-  const row = within(list)
-    .queryAllByRole('listitem')
-    .filter((item) => within(item).queryByText(lotNo) !== null)
-    .at(-1);
-
-  return row !== undefined && within(row).queryByText(t.scanned.pendingMark) !== null;
-};
+const scannedHas = isPendingLot;
 
 const editor = (): HTMLElement =>
-  within(screen.getByRole('list', { name: t.scanned.materialsLabel })).getByRole('button', {
-    pressed: true,
-  });
+  enteredPart().querySelector<HTMLElement>('[aria-current="true"]') as HTMLElement;
 
 const ROUTE = `/pop/material-input?workOrderId=${String(WORK_ORDER_ID)}`;
 const RECEIPTS_PATH = '/logistics/shopfloor-receipts';
@@ -280,7 +265,7 @@ describe('MaterialInputScanScreen — 스캔', () => {
     await scanCode(user, 'SAMPLE-LOT-0001');
 
     expect(await screen.findByText(t.scan.outcomes.duplicate('예시 자재 A는'))).toBeTruthy();
-    expect(within(scannedList()).getAllByText('SAMPLE-LOT-0001')).toHaveLength(1);
+    expect(within(enteredPart()).getAllByText('SAMPLE-LOT-0001')).toHaveLength(1);
   });
 
   it('이미 담긴 LOT을 다시 읽으면 그 LOT을 편집 영역에 연다', async () => {
@@ -300,11 +285,11 @@ describe('MaterialInputScanScreen — 스캔', () => {
     await scanCode(user, 'SAMPLE-LOT-0001');
     await screen.findByText(t.scan.outcomes.material('예시 자재 A를'));
     await scanCode(user, 'SAMPLE-LOT-0002');
-    await within(editor()).findByText('예시 자재 B (SAMPLE-MAT-B)');
+    await within(editor()).findByText('예시 자재 B');
 
     await scanCode(user, 'SAMPLE-LOT-0001');
 
-    expect(await within(editor()).findByText('예시 자재 A (SAMPLE-MAT-A)')).toBeTruthy();
+    expect(await within(editor()).findByText('예시 자재 A')).toBeTruthy();
   });
 
   it('여러 건이 걸리면 담지 않고 다시 읽으라고 말한다', async () => {
@@ -325,7 +310,7 @@ describe('MaterialInputScanScreen — 스캔', () => {
     await scanCode(user, 'SAMPLE-X');
 
     expect(await screen.findByText(t.scan.outcomes.notFound('SAMPLE-X'))).toBeTruthy();
-    expect(screen.queryByText(t.scanned.pendingMark)).toBeNull();
+    expect(screen.queryByText(t.entered.pending)).toBeNull();
   });
 
   it('조회가 실패하면 실패로 말한다 — 「못 찾았다」로 뭉뚱그리지 않는다', async () => {
@@ -651,15 +636,12 @@ describe('MaterialInputScanScreen — 사번 없이 들어왔을 때', () => {
 
     expect(screen.getByText(t.confirm.reasons.workerMissing)).toBeTruthy();
     expect(screen.getByLabelText(t.scan.label)).toHaveProperty('readOnly', true);
-    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
+    expect(screen.getByRole('button', { name: SUBMIT })).toBeDisabled();
 
     await user.click(screen.getByRole('button', { name: dialogText.open }));
     expect(await screen.findByRole('dialog', { name: dialogText.title })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: dialogText.cancel }));
 
-    const row = await within(scannedList()).findByText('SAMPLE-LOT-0001');
-    await user.click(row);
-    expect(await screen.findByRole('dialog', { name: dialogText.title })).toBeTruthy();
     expect(screen.getByRole('region', { name: t.qty.title })).toBeTruthy();
   });
 
@@ -713,14 +695,16 @@ describe('MaterialInputScanScreen — 터치 타겟', () => {
 });
 
 describe('MaterialInputScanScreen — 금형', () => {
-  const header = (): HTMLElement => screen.getByRole('group', { name: t.band.title });
-
-  it('지정한 금형을 머리줄에 보이고, 타수를 넘었으면 경고한다 — 다만 막지 않는다', async () => {
+  it('스캔한 금형을 「투입할 금형」에 장착 완료로 보이고, 타수를 넘었으면 경고한다 — 다만 막지 않는다', async () => {
     const user = userEvent.setup();
     renderScreen(
       [
         lotsRoute([]),
         moldsRoute([mold({ currentShotCount: 50000, availableShotCount: 0 })]),
+        {
+          match: (request) => isGet(request, `${MOLDS_PATH}/7601`),
+          respond: () => jsonResponse({ mold: mold(), editability: {} }),
+        },
         gateRoute(true),
       ],
       GATED,
@@ -728,10 +712,13 @@ describe('MaterialInputScanScreen — 금형', () => {
 
     await scanCode(user, 'SAMPLE-MLD-01');
 
-    expect(await within(header()).findByText('합성 금형 가 (SAMPLE-MLD-01)')).toBeTruthy();
+    const moldTable = await screen.findByRole('table', { name: t.mold.title });
+    expect(await within(moldTable).findByText('합성 금형 가')).toBeTruthy();
+    expect(within(moldTable).getByText('SAMPLE-MLD-01')).toBeTruthy();
+    expect(within(moldTable).getByText(t.mold.mounted)).toBeTruthy();
     expect(await screen.findByText(t.scanned.shotCountExceeded('합성 금형 가'))).toBeTruthy();
     expect(screen.queryByText(DENIED_TEXT)).toBeNull();
-    expect(within(scannedList()).queryByText(/금형/)).toBeNull();
+    expect(within(enteredPart()).queryByText(/금형/)).toBeNull();
   });
 
   it('타수를 넘지 않았으면 경고를 두지 않는다', async () => {
@@ -745,11 +732,6 @@ describe('MaterialInputScanScreen — 금형', () => {
 
     expect(await screen.findByText(t.scan.outcomes.mold('합성 금형 가를'))).toBeTruthy();
     expect(screen.queryByText(t.scanned.shotCountExceeded('합성 금형 가'))).toBeNull();
-    expect(
-      screen
-        .queryAllByRole('progressbar')
-        .every((bar) => bar.getAttribute('aria-label') === t.pairs.progressLabel),
-    ).toBe(true);
   });
 });
 
@@ -894,7 +876,7 @@ describe('MaterialInputScanScreen — 자재 상태 표시', () => {
     await scanCode(user, 'SAMPLE-LOT-0001');
     await screen.findByText(t.scan.outcomes.material('예시 자재 A를'));
 
-    const item = within(scannedList()).getByText('SAMPLE-LOT-0001').closest('li');
+    const item = within(enteredPart()).getByText('SAMPLE-LOT-0001').closest('tr');
     expect(item).not.toBeNull();
     expect(within(item as HTMLElement).getByText(t.scanned.heldMark)).toBeTruthy();
     expect(within(editor()).queryByText(/정상/)).toBeNull();
@@ -908,44 +890,12 @@ describe('MaterialInputScanScreen — 스캔 실패의 대체 경로', () => {
     renderScreen([lotsRoute([lot()])]);
 
     const field = screen.getByLabelText(t.scan.label);
-    expect(field.getAttribute('placeholder')).toBeNull();
+    expect(field.getAttribute('placeholder')).toBe(t.scan.label);
     expect(screen.getByRole('button', { name: messages.popUniform.scan.manual })).toBeTruthy();
 
     await user.type(field, 'SAMPLE-LOT-0001{Enter}');
 
     expect(await screen.findByText(t.scan.outcomes.material('예시 자재 A를'))).toBeTruthy();
-  });
-});
-
-describe('MaterialInputScanScreen — 머리줄', () => {
-  const workOrderRoute = (): StubRoute => ({
-    match: (request) => isGet(request, `/production/work-orders/${String(WORK_ORDER_ID)}`),
-    respond: () =>
-      jsonResponse({
-        workOrderId: WORK_ORDER_ID,
-        workOrderNo: 'SAMPLE-WO-0001',
-        workOrderTypeCode: 'NORMAL',
-        processId: PROCESS_ID,
-        processName: '합성 공정',
-      }),
-  });
-
-  const header = (): HTMLElement => screen.getByRole('group', { name: t.band.title });
-
-  it('현재 W/O 번호와 공정을 보인다', async () => {
-    renderScreen([lotsRoute([lot()]), gateRoute(true), workOrderRoute()], GATED);
-
-    expect(await within(header()).findByText('SAMPLE-WO-0001')).toBeTruthy();
-    expect(within(header()).getByText('합성 공정')).toBeTruthy();
-  });
-
-  it('내부 번호를 보이지 않는다', async () => {
-    renderScreen([lotsRoute([lot()]), gateRoute(true), workOrderRoute()], GATED);
-
-    await within(header()).findByText('합성 공정');
-    expect(within(header()).queryByText(/#/)).toBeNull();
-    expect(within(header()).queryByText(new RegExp(String(TERMINAL_ID)))).toBeNull();
-    expect(within(header()).queryByText(new RegExp(String(WORK_ORDER_ID)))).toBeNull();
   });
 });
 
@@ -1023,7 +973,7 @@ describe('MaterialInputScanScreen — 게이팅 캐시', () => {
     const stub = createStubFetch([...receiptRoutes(), lotsRoute([lot()]), twoProcesses]);
     renderWithProviders(<SwitchableProcess />, { fetch: stub, route: ROUTE });
 
-    await screen.findByRole('button', { name: t.scanned.keypadSubmit });
+    await screen.findByRole('button', { name: SUBMIT });
     await user.click(screen.getByRole('button', { name: '공정 바꾸기' }));
 
     expect(await screen.findByText(DENIED_TEXT)).toBeTruthy();
@@ -1166,7 +1116,7 @@ describe('MaterialInputScanScreen — 투입 스캔 미사용 공정', () => {
     expect(await screen.findByText(t.inputScanOff.title)).toBeTruthy();
     expect(screen.getByText(t.inputScanOff.body)).toBeTruthy();
     expect(screen.getByLabelText(t.scan.label)).toBeDisabled();
-    expect(screen.getByRole('button', { name: t.scanned.keypadSubmit })).toBeDisabled();
+    expect(screen.getByRole('button', { name: SUBMIT })).toBeDisabled();
   });
 
   it('US6-4 O5 수령 자재가 없어도 「불출된 자재가 없습니다 / 자재 LOT을 스캔하면…」 빈 상태를 내지 않는다', async () => {
@@ -1177,13 +1127,14 @@ describe('MaterialInputScanScreen — 투입 스캔 미사용 공정', () => {
       expect(screen.queryByText(t.loading.receipt)).toBeNull();
     });
     expect(screen.queryByText(t.empty.receiptTitle)).toBeNull();
-    expect(screen.queryByText(t.empty.receiptHint)).toBeNull();
   });
 
   it('US6-4 투입 스캔을 쓰는 공정은 안내 없이 지금처럼 스캔을 받는다', async () => {
     renderScreen([lotsRoute([lot()]), gateRoute(true), workOrderRoute(true)], GATED);
 
-    await within(screen.getByRole('group', { name: t.band.title })).findByText('합성 포장');
+    await waitFor(() => {
+      expect(screen.getByLabelText(t.scan.label)).toHaveProperty('readOnly', false);
+    });
     expect(screen.queryByText(t.inputScanOff.title)).toBeNull();
     expect(screen.getByLabelText(t.scan.label)).toBeEnabled();
   });
@@ -1263,44 +1214,25 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
 
     const block = await screen.findByRole('region', { name: t.issuedLots.title });
     expect(await within(block).findByText('SYN-A-LOT2')).toBeTruthy();
-    expect(within(block).getByText('잔량 80 EA')).toBeTruthy();
+    expect(within(block).getByText('80 EA')).toBeTruthy();
     expect(within(block).getByText('SYN-B-LOT2')).toBeTruthy();
     expect(within(block).getByText(t.issuedLots.adminConfirmed)).toBeTruthy();
     expect(within(block).queryByText('SYN-A-LOT1')).toBeNull();
     expect(within(block).queryByText('SYN-B-LOT3')).toBeNull();
-    expect(within(block).getByText(t.issuedLots.note)).toBeTruthy();
   });
 
   it('US6-4 남은 LOT 이 없으면 「출고된 자재 LOT 을 모두 투입했습니다.」', async () => {
     renderScreen(
-      [lotsRoute([lot()]), gateRoute(true), scanWorkOrder, issuedRoute([issuedRow({})])],
-      GATED,
-    );
-
-    expect(await screen.findByText(t.issuedLots.emptyTitle)).toBeTruthy();
-  });
-
-  it('#480 출고 목록에 없는 자재 LOT 을 스캔하면 담지 않고 바로 알린다', async () => {
-    const user = userEvent.setup();
-    const { requests } = renderScreen(
       [
         lotsRoute([lot()]),
         gateRoute(true),
         scanWorkOrder,
-        issuedRoute([issuedRow({ inputState: 'NONE' })]),
+        issuedRoute([7301, 7302, 7303].map((lotId) => issuedRow({ lotId }))),
       ],
       GATED,
     );
-    await screen.findByRole('region', { name: t.issuedLots.title });
-    const before = requests.filter((request) => request.url.pathname === ISSUED_PATH).length;
 
-    await scanCode(user, 'SAMPLE-LOT-0001');
-
-    expect(await screen.findByText(t.scan.outcomes.notIssued)).toBeTruthy();
-    expect(scannedHas('SAMPLE-LOT-0001')).toBe(false);
-    expect(requests.filter((request) => request.url.pathname === ISSUED_PATH).length).toBe(
-      before + 1,
-    );
+    expect(await screen.findByText(t.issuedLots.emptyTitle)).toBeTruthy();
   });
 
   it('출고 목록에 없는 재공 반제품 생산 LOT 은 막지 않고 판정을 서버에 맡긴다', async () => {
@@ -1319,7 +1251,6 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
     await scanCode(user, 'SAMPLE-LOT-0001');
 
     expect(await screen.findByText(t.scan.outcomes.material('예시 자재 A를'))).toBeTruthy();
-    expect(screen.queryByText(t.scan.outcomes.notIssued)).toBeNull();
   });
 
   it('#480 출고 목록에 있는 자재 LOT 은 종전처럼 담는다', async () => {
@@ -1340,7 +1271,6 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
     await scanCode(user, 'SAMPLE-LOT-0001');
 
     expect(await screen.findByText(t.scan.outcomes.material('예시 자재 A를'))).toBeTruthy();
-    expect(screen.queryByText(t.scan.outcomes.notIssued)).toBeNull();
   });
 
   it('#480 출고 목록이 비었으면(추적 시스템 연동 작업지시 등) 막지 않고 판정을 서버에 맡긴다', async () => {
@@ -1353,13 +1283,11 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
       expect(requests.some((request) => request.url.pathname === ISSUED_PATH)).toBe(true);
     });
     await screen.findByText('SAMPLE-LOT-0001');
-    expect(screen.queryByRole('region', { name: t.issuedLots.title })).toBeNull();
     expect(screen.queryByText(t.issuedLots.emptyTitle)).toBeNull();
 
     await scanCode(user, 'SAMPLE-LOT-0001');
 
     expect(await screen.findByText(t.scan.outcomes.material('예시 자재 A를'))).toBeTruthy();
-    expect(screen.queryByText(t.scan.outcomes.notIssued)).toBeNull();
   });
 
   const INPUT_CHECK_PATH = `/production/work-orders/${String(WORK_ORDER_ID)}/input-check`;
@@ -1436,7 +1364,70 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
     await scanCode(user, 'SAMPLE-LOT-0001');
 
     expect(await screen.findByText(t.scan.outcomes.material('예시 자재 A를'))).toBeTruthy();
-    expect(screen.queryByText(t.scan.outcomes.notIssued)).toBeNull();
+  });
+
+  const checkedLot = lot({ lotId: 7399, lotNo: 'SAMPLE-LOT-0099', lotTypeCode: 'MATERIAL' });
+  const scanChecked = async (check: Record<string, unknown>) => {
+    const user = userEvent.setup();
+    const view = renderScreen(
+      [
+        lotsRoute([checkedLot]),
+        gateRoute(true),
+        scanWorkOrder,
+        issuedRoute([issuedRow({ inputState: 'NONE' })]),
+        inputCheckRoute(() => jsonResponse(check)),
+      ],
+      GATED,
+    );
+    await screen.findByRole('region', { name: t.issuedLots.title });
+    await scanCode(user, 'SAMPLE-LOT-0099');
+    return { user, ...view };
+  };
+
+  it('출고 목록에 없는 봉지는 미리 판정이 준 양으로 투입 수량을 채운다', async () => {
+    await scanChecked({ accepted: true, remainingQty: 300, uomCode: 'EA' });
+
+    expect(await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'))).toHaveProperty(
+      'value',
+      '300',
+    );
+  });
+
+  it('먼저 입하된 자재가 있으면 안내하고 투입은 막지 않는다', async () => {
+    await scanChecked({
+      accepted: true,
+      remainingQty: 300,
+      uomCode: 'EA',
+      earlierStock: { receivedDate: '2026-12-16', remainingQty: 2988, uomCode: 'EA' },
+    });
+
+    expect(
+      await screen.findByText(t.scan.outcomes.earlierReceived('2026-12-16', '2,988 EA')),
+    ).toBeTruthy();
+    expect(scannedHas('SAMPLE-LOT-0099')).toBe(true);
+  });
+
+  it('유효기한 관리 품목은 유효기한으로 안내한다', async () => {
+    await scanChecked({
+      accepted: true,
+      earlierStock: {
+        receivedDate: '2026-12-21',
+        expiryDate: '2027-01-10',
+        remainingQty: 5,
+        uomCode: 'KG',
+      },
+    });
+
+    expect(
+      await screen.findByText(t.scan.outcomes.earlierExpiry('2027-01-10', '5 KG')),
+    ).toBeTruthy();
+  });
+
+  it('먼저 쓸 자재가 없으면 안내하지 않는다', async () => {
+    await scanChecked({ accepted: true, remainingQty: 300, uomCode: 'EA' });
+
+    await screen.findByLabelText(t.scanned.qtyLabel('SAMPLE-LOT-0099'));
+    expect(screen.queryByText(/2026-12-16/u)).toBeNull();
   });
 
   const issuedLater = (): { route: StubRoute; open: () => void } => {
@@ -1548,7 +1539,7 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
     expect(scannedHas('SAMPLE-LOT-0001')).toBe(false);
   });
 
-  it('#2312 미리 판정이 응답하지 않으면 종전 출고 목록 대조로 판정한다', async () => {
+  it('#2312 미리 판정이 응답하지 않으면 출고 목록에 없어도 담고 등록 때 서버 판정에 맡긴다', async () => {
     const user = userEvent.setup();
     renderScreen(
       [
@@ -1564,8 +1555,40 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
 
     await scanCode(user, 'SAMPLE-LOT-0001');
 
-    expect(await screen.findByText(t.scan.outcomes.notIssued)).toBeTruthy();
-    expect(scannedHas('SAMPLE-LOT-0001')).toBe(false);
+    expect(await screen.findByText(t.scan.outcomes.material('예시 자재 A를'))).toBeTruthy();
+    expect(scannedHas('SAMPLE-LOT-0001')).toBe(true);
+  });
+
+  it('서버가 입하 묶음을 주면 LOT 번호 대신 입하일별 재고를 보인다', async () => {
+    renderScreen(
+      [
+        lotsRoute([lot()]),
+        gateRoute(true),
+        scanWorkOrder,
+        {
+          match: (request) => isGet(request, ISSUED_PATH),
+          respond: () =>
+            jsonResponse({
+              items: [issuedRow({ inputState: 'NONE' })],
+              inboundGroups: [
+                {
+                  itemId: 1,
+                  receivedDate: '2026-12-16',
+                  remainingQty: 2988,
+                  uomCode: 'EA',
+                  lotCount: 2,
+                },
+              ],
+            }),
+        },
+      ],
+      GATED,
+    );
+
+    const block = await screen.findByRole('region', { name: t.issuedLots.groupTitle });
+    expect(within(block).getByText('2026-12-16')).toBeTruthy();
+    expect(within(block).getByText('2,988 EA')).toBeTruthy();
+    expect(within(block).queryByText(issuedRow({}).lotNo)).toBeNull();
   });
 
   it('US6-10 투입 스캔 미사용 공정은 미투입 목록을 묻지도 그리지도 않는다', async () => {
@@ -1591,7 +1614,7 @@ describe('MaterialInputScanScreen — 출고됐지만 아직 투입 안 한 LOT'
     );
 
     expect(await screen.findByText(t.inputScanOff.title)).toBeTruthy();
-    expect(screen.queryByRole('region', { name: t.issuedLots.title })).toBeNull();
+    expect(screen.queryByText('SYN-A-LOT1')).toBeNull();
     expect(requests.some((request) => request.url.pathname === ISSUED_PATH)).toBe(false);
   });
 });

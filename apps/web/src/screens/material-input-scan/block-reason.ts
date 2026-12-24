@@ -66,7 +66,8 @@ export interface RemainingInput {
   hasWorkOrder: boolean;
   pendingItems: readonly string[];
   hasRecorded: boolean;
-  autoSending?: { item: string; qty: string } | null;
+  isAllInput?: boolean;
+  isAutoSending?: boolean;
 }
 
 export const remainingText = ({
@@ -74,7 +75,8 @@ export const remainingText = ({
   hasWorkOrder,
   pendingItems,
   hasRecorded,
-  autoSending = null,
+  isAllInput = false,
+  isAutoSending = false,
 }: RemainingInput): string => {
   if (!hasWorkOrder) return t.remaining.workOrderMissing;
 
@@ -85,7 +87,8 @@ export const remainingText = ({
       : t.remaining.recordMany(pendingItems.length);
   }
   if (blockReason !== undefined) return blockReason;
-  if (autoSending !== null) return t.remaining.sending(autoSending.item, autoSending.qty);
+  if (isAutoSending) return t.remaining.sending;
+  if (!hasRecorded) return t.remaining.scan;
 
-  return hasRecorded ? t.remaining.done : t.remaining.scan;
+  return isAllInput ? t.remaining.done : t.remaining.next;
 };

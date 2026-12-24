@@ -76,11 +76,29 @@ export const usePopTabCounts = (
       return data.unprintedCount;
     },
   });
+  const bundle = useQuery({
+    ...common,
+    queryKey: [...popTabCountKeys.all, 'bundle-label', plantId],
+    enabled: can(POP_TAB_COUNT_PATHS.splitLotLabel) && plantId !== null,
+    queryFn: async () => {
+      const data = await runRequest(() =>
+        client.GET('/logistics/goods-issue-bundles', {
+          params: {
+            query: { plantId: plantId ?? 0, labelState: 'UNPRINTED', page: 1, size: 1 },
+          },
+        }),
+      );
+      return data.unprintedCount;
+    },
+  });
   const valueOf = (query: { isError: boolean; data: number | undefined }) =>
     query.isError ? undefined : query.data;
 
+  const splitCount = valueOf(split);
+
   return {
     [POP_TAB_COUNT_PATHS.materialLotLabel]: valueOf(material),
-    [POP_TAB_COUNT_PATHS.splitLotLabel]: valueOf(split),
+    [POP_TAB_COUNT_PATHS.splitLotLabel]:
+      splitCount === undefined ? undefined : splitCount + (valueOf(bundle) ?? 0),
   };
 };

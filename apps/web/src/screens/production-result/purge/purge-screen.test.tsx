@@ -179,7 +179,7 @@ describe('PurgeScreen — 생산 작업 퍼지 탭(2026-12-11)', () => {
     });
 
     const eaLot = await screen.findByRole('button', { name: /RM-0002/ });
-    expect(qtyUnit()).toBeEmptyDOMElement();
+    expect(qtyUnit()).toBeNull();
     fireEvent.click(eaLot);
     expect(qtyUnit()).toHaveTextContent('EA');
   });

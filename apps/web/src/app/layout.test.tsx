@@ -322,9 +322,11 @@ describe('AppLayout', () => {
     expect(hubTabHrefs('출고 관리')).toEqual([
       '/production/material-issue-requests',
       '/production/warehouse-replenishment',
-      '/production/warehouse-replenishment-settings',
+      '/production/material-readiness',
+      '/production/warehouse-movements',
       '/logistics/supplier-return',
       '/logistics/disposal-issue',
+      '/production/warehouse-replenishment-settings',
     ]);
   });
 
@@ -775,9 +777,11 @@ describe('AppLayout', () => {
       '출고 관리': [
         '/production/material-issue-requests',
         '/production/warehouse-replenishment',
-        '/production/warehouse-replenishment-settings',
+        '/production/material-readiness',
+        '/production/warehouse-movements',
         '/logistics/supplier-return',
         '/logistics/disposal-issue',
+        '/production/warehouse-replenishment-settings',
       ],
       '품질 코드 관리': ['/master-data/defect-cause-code', '/master-data/defect-process-mapping'],
       '검사 실적·결과': [
@@ -1539,6 +1543,8 @@ describe('셸 — 기능 권한으로 사이드바 거르기', () => {
     expect(hubTabHrefsOf('출고 관리')).toEqual([
       '/production/material-issue-requests',
       '/production/warehouse-replenishment',
+      '/production/material-readiness',
+      '/production/warehouse-movements',
       '/production/warehouse-replenishment-settings',
     ]);
   });

@@ -26,6 +26,11 @@ describe('POP 진입점 배선', () => {
     expect(localeAt).toBeLessThan(source.indexOf("from '../screens/"));
   });
 
+  it('#2673 화면 멈춤 · 네트워크 변화 감시를 POP 진입점에서 켠다', () => {
+    expect(source).toMatch(/from '\.\.\/patterns\/pop-request-diag'/);
+    expect(source).toMatch(/^startPopDiagWatch\(\);$/m);
+  });
+
   it('진입 화면 주소가 POP 라우트 표에 실제로 있다', () => {
     expect(entryPath).toBeDefined();
     expect(popRoutes.map(({ path }) => path)).toContain(entryPath);
@@ -43,6 +48,10 @@ describe('POP 진입점 배선', () => {
 
   it('진입 문서가 이 파일을 가리킨다', () => {
     expect(html).toMatch(/src="\/src\/app\/pop-main\.tsx"/);
+  });
+
+  it('PC 의 다크 모드 설정을 따르지 않고 항상 밝은 화면으로 연다', () => {
+    expect(source).toMatch(/<AppProviders defaultTheme="light">/u);
   });
 
   it('단말 토큰을 읽은 뒤에 화면을 세운다', () => {

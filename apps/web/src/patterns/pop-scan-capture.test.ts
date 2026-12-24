@@ -165,4 +165,17 @@ describe('installPopScanCapture', () => {
 
     expect(document.activeElement).toBe(document.body);
   });
+
+  it('패드 수량 칸에 있으면 숫자는 수량 칸에 두고 글자로 시작하는 스캔은 스캔 칸이 받는다', () => {
+    mount(
+      '<input id="scan" data-pop-scan="" /><input id="qty" data-pop-pad="" inputmode="none" />',
+    );
+    el('qty').focus();
+
+    press('7', el('qty'));
+    expect(document.activeElement).toBe(el('qty'));
+
+    press('M', el('qty'));
+    expect(document.activeElement).toBe(el('scan'));
+  });
 });

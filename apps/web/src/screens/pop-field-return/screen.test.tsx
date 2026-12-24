@@ -458,7 +458,7 @@ describe('P-02-16 반납 처리 화면', () => {
     expect(posts[0]?.body).toEqual({ kind: 'FIELD_RETURN', lotId: 32, qty: 3560 });
   });
 
-  it('반제품 생산 LOT — 「되돌림 가능」을 보이고, 고르면 이관은 꺼지고 [되돌림] 이 서버 기본 도착지로 되돌린다', async () => {
+  it('반제품 생산 LOT — 「되돌림 가능」을 보이고, 이관도 열리며 [되돌림] 은 서버 기본값과 상관없이 재공으로 되돌린다', async () => {
     const user = userEvent.setup();
     const semi = lot({
       lotId: 51,
@@ -475,10 +475,8 @@ describe('P-02-16 반납 처리 화면', () => {
     const list = await screen.findByRole('list', { name: t.lotsTitle });
     expect(await within(list).findByText('되돌림 가능 13 EA')).toBeTruthy();
     await scan(user, 'SYN-S-LOT1');
-    expect(
-      await screen.findByText('되돌림 가능 13 EA. 원래 창고 (합성 제품창고)로 되돌립니다.'),
-    ).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.transfer.open })).toBeDisabled();
+    expect(await screen.findByText('되돌림 가능 13 EA. 재공창고로 되돌립니다.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.transfer.open })).toBeEnabled();
     await press(user, '3');
     await user.click(screen.getByRole('button', { name: t.lotReturn.submit }));
     await waitFor(() => expect(posts).toHaveLength(1));
@@ -486,12 +484,10 @@ describe('P-02-16 반납 처리 화면', () => {
       kind: 'PRODUCTION_LOT_RETURN',
       lotId: 51,
       qty: 3,
-      destination: 'WAREHOUSE',
+      destination: 'IN_PROCESS',
     });
     expect(posts[0]?.headers.get('X-Worker-No')).toBe(WORKER);
-    expect(
-      await screen.findByText('원래 창고 (합성 제품창고)로 되돌렸습니다. SYN-S-LOT1 3 EA'),
-    ).toBeTruthy();
+    expect(await screen.findByText('재공창고로 되돌렸습니다. SYN-S-LOT1 3 EA')).toBeTruthy();
   });
 
   it('US4-3 이 W/O 로 출고 안 된 LOT 스캔 → 「이 W/O 로 출고된 자재 LOT 이 아닙니다.」, 수량 칸 꺼짐', async () => {
@@ -581,6 +577,11 @@ describe('이관 — 순수 판정', () => {
     expect(canTransfer(lot())).toBe(true);
     expect(canTransfer(lot({ transferredOutQty: 20, remainingQty: 80 }))).toBe(false);
     expect(canTransfer(lot({ remainingQty: 0 }))).toBe(false);
+  });
+
+  it('불량 · 보류 · 검사 대기 · 폐기로 막힌 LOT 은 이관할 수 없다', () => {
+    for (const reason of ['HELD', 'DEFECTIVE', 'INSPECTION_PENDING', 'SCRAPPED'] as const)
+      expect(canTransfer(lot({ transferBlockedReason: reason }))).toBe(false);
   });
 
   it('이관할 수량의 처음 값 — 계산상 남는 양, LOT 의 남은 양이 더 적으면 그 값, 모르면 빈칸', () => {
@@ -724,6 +725,45 @@ describe('P-02-16 반납 처리 화면 — 다음 작업지시로 이관', () =>
     expect(within(list).getByText(/이관 보냄 20/)).toBeTruthy();
     await scan(user, 'SYN-A-LOT2');
     expect(screen.getByRole('button', { name: tt.open })).toBeDisabled();
+  });
+
+  it('불량 판정 LOT 은 [이관] 이 꺼지고 줄에 까닭이 보이며, 반납은 그대로 된다', async () => {
+    const user = userEvent.setup();
+    render({ lots: [lot({ transferBlockedReason: 'DEFECTIVE' })] });
+    const list = await screen.findByRole('list', { name: t.lotsTitle });
+    expect(within(list).getByText(new RegExp(t.transferBlocked.DEFECTIVE, 'u'))).toBeTruthy();
+    await scan(user, 'SYN-A-LOT2');
+    expect(screen.getByRole('button', { name: tt.open })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: t.qtyLabel })).toBeEnabled();
+  });
+
+  it('그사이 판정이 바뀌어 서버가 400 STATE_LOCKED 로 막으면 서버 문구를 그대로 보인다', async () => {
+    const user = userEvent.setup();
+    render({
+      targets: { surplusQty: 20, uomCode: 'EA', items: [target()] },
+      reject: {
+        status: 400,
+        body: {
+          errors: [
+            {
+              scope: 'field',
+              field: 'lotId',
+              code: 'STATE_LOCKED',
+              message:
+                '불량·보류·검사 대기 중인 LOT 은 다른 W/O 로 이관할 수 없습니다. 반납하거나 폐기하세요.',
+            },
+          ],
+        },
+      },
+    });
+    await screen.findByRole('list', { name: t.lotsTitle });
+    await scan(user, 'SYN-A-LOT2');
+    await user.click(screen.getByRole('button', { name: tt.open }));
+    await screen.findByRole('list', { name: tt.title });
+    await user.click(screen.getByRole('button', { name: tt.submit }));
+    expect(
+      await screen.findByText(/다른 W\/O 로 이관할 수 없습니다\. 반납하거나 폐기하세요\./u),
+    ).toBeTruthy();
   });
 
   it('이관 목록 — 이관한 것과 이관 받은 것을 함께 보이고, 이 단말이 이관한 줄만 취소한다', async () => {

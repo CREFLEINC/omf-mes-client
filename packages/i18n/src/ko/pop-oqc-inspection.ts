@@ -13,7 +13,6 @@ export const popOqcInspection = {
     loading: '판정 대기 목록을 불러오는 중입니다.',
     empty: '판정할 출하검사 의뢰가 없습니다.',
     doneEmpty: '판정 완료된 출하검사 의뢰가 없습니다.',
-    pageNav: '판정 대기 목록 쪽 이동',
   },
 
   detail: {
@@ -89,7 +88,6 @@ export const popOqcInspection = {
     emptyTitle: '스캔한 시리얼이 없습니다',
     emptyHint: '시리얼 없이 LOT 판정만 저장할 수도 있습니다.',
     remove: (serialNo: string): string => `${serialNo} 삭제`,
-    pageNav: '시리얼 목록 쪽 이동',
   },
 
   warning: {
@@ -143,14 +141,13 @@ export const popOqcInspection = {
     confirm: '판정 저장',
   },
   shipment: {
-    cardLots: (count: number, qty: string): string => `피킹 LOT ${String(count)}개 · ${qty}`, // ui-check-ignore: C-13 시안 P0406 목록 카드
+    cardLots: (count: number, qty: string): string => `LOT ${String(count)}개, ${qty}`,
     cardStatus: (label: string): string => `검사 ${label}`,
     cannotJudge: '판정 불가',
     lotsTitle: '피킹 LOT 현황',
     results: {
       serials: (count: number): string => `시리얼 ${String(count)}대`,
     },
-    itemValue: (code: string, name: string): string => (name === '' ? code : `${code} ${name}`),
     staging: '적치 대기',
     replacedLine: (
       round: number | null,
@@ -163,7 +160,7 @@ export const popOqcInspection = {
         round === null ? judgment : `${String(round)}차 ${judgment}`,
         `PDA 교체 ${at}${worker === '' ? '' : ` ${worker}`}`,
         ...(nonconformanceNo === null ? [] : [`부적합 ${nonconformanceNo}`]),
-      ].join(' · '), // ui-check-ignore: C-13 시안 P0406 교체로 빠진 LOT 줄
+      ].join(', '),
     target: '요청 수량',
     picked: '피킹 수량',
     over: '초과 수량',
@@ -171,25 +168,22 @@ export const popOqcInspection = {
     lotsEmpty: '피킹된 LOT이 없습니다.',
     refs: {
       shipmentRequest: '출하 요청서',
-      status: '검사 상태',
       request: '의뢰번호',
       customer: '고객',
       shipTo: '납품처',
       plan: '검사 기준',
       requestedAt: '의뢰 일시',
     },
+    otherLots: (count: number): string => `외 ${String(count)}건`,
     lotsReplacedHeading: '교체된 LOT (판정 제외)',
-    appliedNone: '등록된 검사 결과 없음',
     form: {
+      columns: { place: '창고 위치' },
       heading: (seqNo: number): string => `${String(seqNo)}차 검사 결과 등록`,
       reinspectHeading: (seqNo: number): string => `${String(seqNo)}차 재검사 결과 등록`,
       match: {
         matchHeading: '검사 대상 LOT',
         selectAll: '전체 선택',
-        selectNone: '선택 해제',
       },
-      serialHeading: '검사한 시리얼',
-      serialOptional: '(선택)',
       noLots: '피킹된 LOT이 없어 판정할 수 없습니다.',
     },
     bar: {

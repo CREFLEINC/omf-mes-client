@@ -5,9 +5,8 @@ export const popLabelHistory = {
     label: '조회 조건',
     period: '기간',
     type: '라벨',
-    outcome: '결과',
     all: '전체',
-    failedOnly: '실패',
+    failedOnly: '인쇄 실패만',
     search: 'LOT 번호, 위치 코드',
   },
 
@@ -23,20 +22,23 @@ export const popLabelHistory = {
     label: '라벨 발행 목록',
     issuedAt: '발행 일시',
     type: '라벨',
-    target: '대상',
-    itemCode: '품목 코드',
-    itemName: '품목명',
-    issueSeq: '발행 회차',
+    target: '품목 또는 위치',
+    lotNo: 'LOT 번호',
+    issueSeq: '출력 횟수',
     issueSeqValue: (seq: number): string => `${String(seq)}회`,
-    reason: '재발행 사유',
     worker: '작업자',
     outcome: '결과',
   },
 
   bar: {
     label: '라벨 발행 이력 작업',
-    selected: '선택',
     target: (count: number): string => `라벨 ${String(count)}장`,
+    worker: '작업자 사번을 확인해 주세요.',
+    awaiting: '라벨을 다시 출력할 기록을 선택해 주세요.',
+    picked: (name: string, count: number): string =>
+      `${name}${count === 1 ? '' : ` 외 ${String(count - 1)}장`} 선택`,
+    clear: '선택 해제',
+    reprint: (count: number): string => `라벨 ${String(count)}장 재출력`,
   },
 
   outcome: {

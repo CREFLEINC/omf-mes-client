@@ -47,11 +47,15 @@ export interface TerminalView {
   tokenVersion: number | null;
 }
 
+export const showsOperatingStatus = (terminal: Pick<TerminalView, 'registrationStatusCode'>) =>
+  terminal.registrationStatusCode === 'REGISTERED' ||
+  terminal.registrationStatusCode === 'NOT_APPLICABLE';
+
 export const statusTextOf = (
   terminal: Pick<TerminalView, 'statusCode' | 'registrationStatusCode'>,
   labels: { unregistered: string; unknown: string },
 ): string => {
-  if (terminal.registrationStatusCode === 'REGISTERED') return terminal.statusCode;
+  if (showsOperatingStatus(terminal)) return terminal.statusCode;
   if (terminal.registrationStatusCode === 'UNREGISTERED') return labels.unregistered;
   return labels.unknown;
 };
@@ -85,6 +89,15 @@ const equipmentLabelOf = (source: Terminal): string | null => {
   return `${code} · ${name}`;
 };
 
+const REGISTRATION_STATUS_CODES: readonly TerminalRegistrationStatusCode[] = [
+  'UNREGISTERED',
+  'REGISTERED',
+  'NOT_APPLICABLE',
+];
+
+const registrationStatusOf = (value: string | undefined): TerminalRegistrationStatusCode | null =>
+  REGISTRATION_STATUS_CODES.find((code) => code === value) ?? null;
+
 type TerminalWithRegistration = Terminal &
   TerminalWarehouseForward &
   Partial<{
@@ -98,11 +111,7 @@ export const toTerminalView = (source: TerminalWithRegistration): TerminalView =
   plantId: source.plantId,
   terminalTypeCode: source.terminalTypeCode,
   statusCode: source.statusCode,
-  registrationStatusCode:
-    source.registrationStatusCode === 'UNREGISTERED' ||
-    source.registrationStatusCode === 'REGISTERED'
-      ? source.registrationStatusCode
-      : null,
+  registrationStatusCode: registrationStatusOf(source.registrationStatusCode),
   registrationConfirmedAt: nullable(source.registrationConfirmedAt),
   isActive: source.isActive,
   isAnyProcess: source.isAnyProcess ?? false,

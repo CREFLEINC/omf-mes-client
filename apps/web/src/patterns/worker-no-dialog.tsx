@@ -81,6 +81,7 @@ export const WorkerNoDialog = ({
           ref={fieldRef}
           containerClassName="worker-no-dialog-field"
           inputMode="none"
+          data-pop-scan="keys"
           autoComplete="off"
           onChange={(event) => {
             change(event.target.value);

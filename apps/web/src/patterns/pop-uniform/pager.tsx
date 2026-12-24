@@ -326,7 +326,8 @@ export const useFitPages = <T,>(
     if (first === undefined) return;
     const boxRect = box.getBoundingClientRect();
     const edge = table ? 2 : 0;
-    const minHeight = `${Math.ceil(first.getBoundingClientRect().bottom - boxRect.top) + edge}px`;
+    const zoom = box.offsetWidth > 0 ? boxRect.width / box.offsetWidth : 1;
+    const minHeight = `${Math.ceil((first.getBoundingClientRect().bottom - boxRect.top) / zoom) + edge}px`;
     if (box.style.minHeight !== minHeight) box.style.minHeight = minHeight;
     if (starts !== null) {
       if (box.scrollHeight > box.clientHeight + 1 && retries.current < 2) {

@@ -15,6 +15,13 @@ export interface WorkOrderCloseInputDraft {
   remarks: string;
 }
 
+export type WorkOrderCloseReasonPrefillKind = 'SAVED' | 'SUGGESTED';
+
+export interface WorkOrderCloseReasonPrefill {
+  kind: WorkOrderCloseReasonPrefillKind;
+  code: string;
+}
+
 export const EMPTY_WORK_ORDER_CLOSE_INPUT_DRAFT: WorkOrderCloseInputDraft = {
   remainderDisposition: null,
   varianceReasonCode: '',

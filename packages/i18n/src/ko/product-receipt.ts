@@ -21,11 +21,12 @@ export const productReceipt = {
     lotLoadFailed: 'LOT을 불러오지 못했습니다. 연결을 확인해 주세요.',
     notFound: (no: string) => `${no} LOT을 찾을 수 없습니다`,
     lotRefused: {
-      semiFinished: (_lotNo: string) => '반제품 LOT 은 제품 입고할 수 없습니다',
+      semiFinished: (_lotNo: string) => '반제품 LOT은 제품 입고할 수 없습니다',
       notProduct: (lotNo: string) => `제품 LOT이 아닙니다 (${lotNo})`,
       voided: (lotNo: string) => `폐번된 LOT입니다 (${lotNo})`,
       noGood: (lotNo: string) => `양품 실적이 없는 LOT입니다 (${lotNo})`,
       stocked: (lotNo: string) => `이미 입고한 LOT입니다 (${lotNo})`,
+      nothingLeft: (lotNo: string) => `입고할 수량이 남지 않은 LOT입니다 (${lotNo})`,
     },
     semiFinishedHint: (lotNo: string, operationSeq: number | null) =>
       `${lotNo}${operationSeq === null ? '' : ` · 공정 ${String(operationSeq)}`} 반제품입니다. 다음 공정 POP에서 자재 투입해 주세요.`, // ui-check-ignore: C-13 승인 시안 2판 표기(016 screens/M-04-04)
@@ -39,7 +40,7 @@ export const productReceipt = {
     expectedGood: (qty: string) => `양품 실적 ${qty}`,
     manufactured: (at: string) => `제조 ${at}`,
     expiry: (date: string) => `유효기간 ${date}`,
-    differsGood: '양품 실적과 다릅니다. 실물 수량으로 입고합니다.',
+    differsReceivable: '받을 수 있는 양과 다릅니다. 실물 수량으로 입고합니다.',
     problem: {
       notNumber: '수량을 숫자로 입력해 주세요',
       negative: '수량은 0보다 작을 수 없습니다',
@@ -47,7 +48,7 @@ export const productReceipt = {
     },
   },
   notReleased: '검사 대기 LOT입니다. 입고는 가능하지만 피킹과 출하는 할 수 없습니다.',
-  releaseUnknown: '오프라인입니다. 검사 상태를 확인할 수 없습니다.',
+  releaseUnknown: '연결이 끊겨 검사 상태를 확인할 수 없습니다.',
   location: {
     legend: '적치 위치',
     scanLabel: '위치 스캔',
@@ -69,12 +70,12 @@ export const productReceipt = {
     itemsLoadFailed: '이 위치의 보관 품목을 확인할 수 없습니다',
   },
   stocked: {
-    title: '이미 입고 처리된 제품 LOT 입니다',
+    title: '이미 입고한 LOT입니다',
     description: '다른 기기에서 먼저 입고했습니다. 재고를 확인해 주세요.',
   },
   unverified: {
     title: '입고 여부를 확인할 수 없습니다',
-    description: '연결이 끊겨 확인할 수 없습니다. 재고를 확인한 뒤 진행해 주세요.',
+    description: '연결이 끊겼습니다. 재고를 확인한 뒤 진행해 주세요.',
     caution: '재고를 확인한 뒤 진행해 주세요.',
   },
   submit: '입고 및 적치 완료',

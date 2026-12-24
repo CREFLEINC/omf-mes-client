@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
-import { PuEmpty, PuNote, PuSection } from '../../patterns/pop-uniform';
+import { PuEmpty, PuNote, PuScrollList, PuSection } from '../../patterns/pop-uniform';
 
 import { toClockLabel, toDurationLabel } from './formatting';
 import type { ReasonOption } from './queries';
@@ -37,22 +37,25 @@ export const ReasonGrid = ({
       {reasonsUnavailable ? (
         <PuEmpty title={reasonsFailed ? t.errors.reasonsLoadFailed : t.errors.reasonsEmpty} />
       ) : (
-        <div className="dt-reasons" role="group" aria-labelledby={titleId}>
-          {reasons.map((reason) => (
-            <button
-              key={reason.code}
-              type="button"
-              className="dt-reason-btn"
-              aria-pressed={reason.code === reasonCode}
-              disabled={disabled}
-              onClick={() => {
-                onPick(reason.code);
-              }}
-            >
-              {reason.name}
-            </button>
-          ))}
-        </div>
+        <PuScrollList label={t.quick.reasonTitle} revealKey={reasonCode}>
+          <div className="pu-picks" role="group" aria-labelledby={titleId}>
+            {reasons.map((reason) => (
+              <button
+                key={reason.code}
+                type="button"
+                className="pu-pick"
+                data-scroll-row={reason.code}
+                aria-pressed={reason.code === reasonCode}
+                disabled={disabled}
+                onClick={() => {
+                  onPick(reason.code);
+                }}
+              >
+                {reason.name}
+              </button>
+            ))}
+          </div>
+        </PuScrollList>
       )}
     </PuSection>
   );

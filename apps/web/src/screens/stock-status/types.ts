@@ -31,6 +31,7 @@ export interface BalanceView {
   reservedQty: number;
   pickedQty: number;
   blockedQty: number;
+  inTransitQty: number;
   availableQty: number;
   uomId: number;
   heldLotCount: number | null;
@@ -60,6 +61,7 @@ export const toBalanceView = (data: InventoryBalanceResponse): BalanceView => ({
   reservedQty: data.reservedQty,
   pickedQty: data.pickedQty,
   blockedQty: data.blockedQty,
+  inTransitQty: data.inTransitQty ?? 0,
   availableQty: data.availableQty,
   uomId: data.uomId,
   heldLotCount: data.heldLotCount ?? null,

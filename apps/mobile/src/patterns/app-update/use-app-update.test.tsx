@@ -50,7 +50,7 @@ afterEach(() => {
 const RELEASE_PATH = '/app/mobile-releases/latest';
 
 const Probe = () => {
-  const { decision, snooze } = useAppUpdate();
+  const { decision, snooze, recheck } = useAppUpdate();
 
   return (
     <>
@@ -60,6 +60,9 @@ const Probe = () => {
       </p>
       <button type="button" onClick={() => void snooze()}>
         미루기
+      </button>
+      <button type="button" onClick={() => void recheck()}>
+        다시 확인
       </button>
       <Link to="/screens">홈</Link>
       <Link to="/putaway">작업</Link>
@@ -238,6 +241,38 @@ describe('무선 갱신 확인', () => {
     await waitFor(() =>
       expect(screen.getByTestId('decision')).toHaveTextContent('optional snoozed'),
     );
+  });
+
+  it('다시 확인하면 서버에 묻고, 새 판이면 오늘 미룬 안내를 다시 띄운다(#2604)', async () => {
+    keystore.token = 'tok-1';
+    store.set('app-update-snoozed-on', plantToday());
+    const { calls } = renderProbe(() => jsonResponse(sampleRelease()), { path: '/putaway' });
+    await waitFor(() =>
+      expect(screen.getByTestId('decision')).toHaveTextContent('optional snoozed'),
+    );
+    const before = calls.length;
+
+    fireEvent.click(screen.getByRole('button', { name: '다시 확인' }));
+
+    await waitFor(() => expect(screen.getByTestId('decision')).toHaveTextContent(/^optional$/));
+    expect(calls.length).toBeGreaterThan(before);
+    expect(store.has('app-update-snoozed-on')).toBe(false);
+  });
+
+  it('다시 확인해도 새 판이 없으면 미룬 기록을 그대로 둔다', async () => {
+    keystore.token = 'tok-1';
+    store.set('app-update-snoozed-on', plantToday());
+    const { calls } = renderProbe(() => jsonResponse(sampleRelease({ versionCode: 1 })), {
+      path: '/putaway',
+    });
+    await waitFor(() => expect(screen.getByTestId('decision')).toHaveTextContent('none'));
+    const before = calls.length;
+
+    fireEvent.click(screen.getByRole('button', { name: '다시 확인' }));
+
+    await waitFor(() => expect(calls.length).toBeGreaterThan(before));
+    await settle();
+    expect(store.get('app-update-snoozed-on')).toBe(plantToday());
   });
 
   it('홈에 들어올 때 다시 묻는다', async () => {

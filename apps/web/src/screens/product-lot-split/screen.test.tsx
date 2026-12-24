@@ -244,7 +244,7 @@ const keypad = async (user: ReturnType<typeof userEvent.setup>, digits: string) 
   }
 };
 
-const splitButton = () => screen.getByRole('button', { name: t.bar.split });
+const splitButton = () => screen.getByRole('button', { name: /라벨 2장 출력$/u });
 
 describe('P-04-08 생산 LOT 분리', () => {
   it('Q24 · US1-1 · Q1 스캔 → 위치 하나 자동 선택 → 키패드 30 → 「원래 70 / 새 30」 → 분리 → 두 장 미리보기 → 인쇄 → 보고', async () => {
@@ -616,7 +616,7 @@ describe('P-04-08 생산 LOT 분리', () => {
     expect(await screen.findByText(t.result.failedTitle(1, t.result.whichChild))).toBeTruthy();
     const reports = sent.filter((each) => each.path.endsWith(':report-print'));
     expect((reports[1]?.body as { outcome: string }).outcome).toBe('FAILED');
-    expect(await screen.findByText(t.queue.childChip(t.queue.failed))).toBeTruthy();
+    expect(await screen.findByText(t.queue.failedLabel(t.result.whichChild))).toBeTruthy();
     expect(screen.getByText(t.queue.newTag)).toBeTruthy();
   });
 
@@ -697,6 +697,6 @@ describe('P-04-08 생산 LOT 분리', () => {
 
     expect(await screen.findByText(t.queue.emptyTitle)).toBeTruthy();
     const queue = screen.getByRole('region', { name: t.queue.title });
-    expect(within(queue).getByText('0')).toBeTruthy();
+    expect(within(queue).getByText(t.queue.waiting(0))).toBeTruthy();
   });
 });

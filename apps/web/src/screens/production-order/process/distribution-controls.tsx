@@ -26,9 +26,11 @@ import { firstShiftId, usePlanShifts, type PlanShift } from './plan-shifts';
 import { plantToday } from '../../../patterns/plant-time';
 import { shortenDatesIn } from '../../../patterns/date-display';
 import { ItemSpecSuffix } from '../../../patterns/item-spec';
+import { dotDate } from './board-period';
 import { recommendedPlanDate } from './manual-plan-defaults';
 import { shiftPlanDate } from './plan-view-model';
 import { limitLabel, overLimits, segmentQuantity, shortageMessage } from './distribution-summary';
+import { lotNotice, lotStep, splitByLot } from './lot-multiple';
 import {
   ALL_SHIFTS,
   baseCycle,
@@ -247,6 +249,13 @@ export const DistributionControls = ({
       const targets = left > 0 ? zeros : own;
       const total = left > 0 ? left : order.pending;
       const scale = 10 ** (order.decimalScale ?? 0);
+      const lot = lotStep(order.lotSize, order.decimalScale ?? 0);
+      const whole = Math.round(total * 1_000_000);
+      if (lot > 0 && whole >= lot * targets.length) {
+        const parts = splitByLot(whole, targets.length, lot);
+        targets.forEach((row, index) => next.set(row.id, qtyText(parts[index]! / 1_000_000)));
+        continue;
+      }
       const units = Math.round(total * scale);
       const base = Math.floor(units / targets.length);
       const extra = units - base * targets.length;
@@ -548,6 +557,31 @@ export const DistributionControls = ({
               : dataFailed
                 ? { title: t.loadFailed }
                 : null;
+  const allocatedOf = (owner: string) =>
+    sum(rows.filter((row) => row.owner === owner && !row.applied).map(segmentQuantity));
+  const placedOf = (owner: string) =>
+    preview && !resultError
+      ? sum(finalDrafts.filter((row) => row.owner === owner).map((row) => Number(row.plannedQty)))
+      : allocatedOf(owner);
+
+  const lotNotices = alert
+    ? []
+    : edited.flatMap((row) => {
+        const key = resultKey(row);
+        const typed = overrides[key];
+        if (typed === undefined || typed === boardCells.current[key]) return [];
+        const order = targetOf(row.owner);
+        const qty = Number(typed);
+        if (!order || (qty < (order.lotSize ?? 0) && placedOf(order.id) >= order.pending))
+          return [];
+        const notice = lotNotice(qty, order.lotSize, order.pending);
+        if (notice === null) return [];
+        const line = order.lines.find((item) => String(item.id) === row.plannedLineId)?.name ?? '';
+        const shift =
+          order.shifts?.find((item) => String(item.id) === row.plannedShiftId)?.name ?? '';
+        const where = [dotDate(row.planDate), line, shift].filter(Boolean).join(' ');
+        return [{ key, text: `${where} ${formatQty(qty)} ${order.unit}: ${notice}` }];
+      });
   const applyBlock = disabled
     ? t.notEditable
     : !active.length
@@ -590,13 +624,6 @@ export const DistributionControls = ({
         : {}),
     };
   };
-  const allocatedOf = (owner: string) =>
-    sum(rows.filter((row) => row.owner === owner && !row.applied).map(segmentQuantity));
-  const placedOf = (owner: string) =>
-    preview && !resultError
-      ? sum(finalDrafts.filter((row) => row.owner === owner).map((row) => Number(row.plannedQty)))
-      : allocatedOf(owner);
-
   const change = (key: string, patch: Partial<DistributionSegment>) => {
     const before = rows.find((row) => row.id === key);
     setRows((current) =>
@@ -1210,6 +1237,13 @@ export const DistributionControls = ({
               <p className="dist-calendar-empty" role="status">
                 {dataPending ? t.loading : t.fillToPreview}
               </p>
+            )}
+            {lotNotices.length > 0 && (
+              <div className="erp-wo-planning-day-notice is-holiday" role="status">
+                {lotNotices.map(({ key, text }) => (
+                  <div key={key}>{text}</div>
+                ))}
+              </div>
             )}
             <p id={`${id}-apply-note`} className="visually-hidden">
               {applyBlock || t.applyNote}

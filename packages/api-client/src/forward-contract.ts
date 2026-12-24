@@ -6,13 +6,14 @@ import type {
 import type { paths as InternalOrderPaths } from './generated/mes-internal-order';
 import type { components, paths } from './generated/api';
 import type { paths as MaterialPaths } from './generated/release-materials';
+import type { MaterialReadinessPaths } from './material-readiness';
 import type { paths as PlanningPaths } from './generated/planning-calendar';
 import type {
   components as StockDirectRegistrationComponents,
   paths as StockDirectRegistrationPaths,
 } from './generated/stock-direct-registration';
 
-export type TerminalRegistrationStatusCode = 'UNREGISTERED' | 'REGISTERED';
+export type TerminalRegistrationStatusCode = 'UNREGISTERED' | 'REGISTERED' | 'NOT_APPLICABLE';
 
 export interface TerminalRegistrationConfirmation {
   terminalId: number;
@@ -1399,6 +1400,9 @@ export interface MaterialInputCheck {
   code?: string;
   field?: string;
   message?: string;
+  remainingQty?: number;
+  uomCode?: string;
+  earlierStock?: components['schemas']['EarlierStock'];
 }
 
 type InputCheckErrors = {
@@ -1492,6 +1496,149 @@ export interface ProductionOrderImportPaths {
   };
 }
 
+export type AttachmentUpload =
+  paths['/app/attachments']['post']['requestBody']['content']['multipart/form-data'];
+
+export interface ItemProductionLine {
+  itemProductionLineId: number;
+  plantId: number;
+  itemId: number;
+  itemCode: string;
+  itemName: string;
+  productionLineId: number;
+  lineCode: string;
+  lineName: string;
+  nameVi: string | null;
+  isDefault: boolean;
+  priorityNo: number;
+  isActive: boolean;
+  remarks: string | null;
+  versionNo: number;
+}
+
+export interface ItemProductionLineList {
+  items: ItemProductionLine[];
+  page: components['schemas']['PageMeta'];
+}
+
+export interface ItemProductionLineCreate {
+  plantId: number;
+  itemId: number;
+  productionLineId: number;
+  isDefault?: boolean;
+  priorityNo?: number;
+  remarks?: string | null;
+}
+
+export interface ItemProductionLineUpdate {
+  productionLineId?: number;
+  isDefault?: boolean;
+  priorityNo?: number;
+  isActive?: boolean;
+  remarks?: string | null;
+}
+
+export interface ItemProductionLineImportLineInput {
+  lineCode?: string | null;
+  itemCode?: string | null;
+  isDefault?: boolean | null;
+  priorityNo?: number | null;
+  isActive?: boolean | null;
+  remarks?: string | null;
+}
+
+export interface ItemProductionLineImport {
+  plantId: number;
+  lines: ItemProductionLineImportLineInput[];
+}
+
+export interface ItemProductionLineImportLine {
+  index: number;
+  itemId: number | null;
+  itemName: string | null;
+  productionLineId: number | null;
+  action: 'CREATE' | 'UPDATE' | null;
+  itemProductionLineId: number | null;
+  errors: components['schemas']['ErrorItem'][];
+}
+
+export interface ItemProductionLineImportResult {
+  lineCount: number;
+  errorLineCount: number;
+  lines: ItemProductionLineImportLine[];
+}
+
+type ItemProductionLineErrors = {
+  400: Json<components['schemas']['ErrorResponse']>;
+  401: Json<components['schemas']['ErrorResponse']>;
+  403: Json<components['schemas']['ErrorResponse']>;
+};
+
+export interface ItemProductionLineQuery {
+  plantId?: number;
+  productionLineId?: number;
+  itemId?: number;
+  includeInactive?: boolean;
+  page?: number;
+  size?: number;
+}
+
+export interface ItemProductionLinePaths {
+  '/mdm/item-production-lines': Unused & {
+    parameters: NoParameters;
+    put?: never;
+    get: Op<
+      { query?: ItemProductionLineQuery; header?: never; path?: never; cookie?: never },
+      never,
+      { 200: Json<ItemProductionLineList>; 401: Json<components['schemas']['ErrorResponse']> }
+    >;
+    post: Op<
+      { query?: never; header: IdemHeader; path?: never; cookie?: never },
+      { content: { 'application/json': ItemProductionLineCreate } },
+      ItemProductionLineErrors & { 201: Json<ItemProductionLine> }
+    >;
+  };
+  '/mdm/item-production-lines/{itemProductionLineId}': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    post?: never;
+    put: Op<
+      {
+        query?: never;
+        header: LockHeader;
+        path: { itemProductionLineId: number };
+        cookie?: never;
+      },
+      { content: { 'application/json': ItemProductionLineUpdate } },
+      ItemProductionLineErrors & {
+        200: Json<ItemProductionLine>;
+        404: Json<components['schemas']['ErrorResponse']>;
+        409: Json<components['schemas']['ErrorResponse']>;
+      }
+    >;
+  };
+  '/mdm/item-production-line-imports:validate': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      NoParameters,
+      { content: { 'application/json': ItemProductionLineImport } },
+      ItemProductionLineErrors & { 200: Json<ItemProductionLineImportResult> }
+    >;
+  };
+  '/mdm/item-production-line-imports': Unused & {
+    parameters: NoParameters;
+    get?: never;
+    put?: never;
+    post: Op<
+      { query?: never; header: IdemHeader; path?: never; cookie?: never },
+      { content: { 'application/json': ItemProductionLineImport } },
+      ItemProductionLineErrors & { 200: Json<ItemProductionLineImportResult> }
+    >;
+  };
+}
+
 export type SendContentStateCode = 'SENT' | 'READY' | 'NOTHING' | 'BLOCKED';
 
 export interface SendContentSummary {
@@ -1515,6 +1662,7 @@ export interface SendContentLine {
   qty: number;
   uomCode: string | null;
   storageLocationCode: string;
+  toStorageLocationCode?: string | null;
 }
 
 export type SendContent = SendContentSummary & { lines: SendContentLine[] };
@@ -1536,6 +1684,40 @@ export interface SendContentPaths {
       }
     >;
   };
+  '/integration/messages/{integrationMessageId}/move-receipts': Unused & {
+    parameters: NoParameters;
+    put?: never;
+    post?: never;
+    get: Op<
+      { query?: never; header?: never; path: { integrationMessageId: number }; cookie?: never },
+      never,
+      {
+        200: Json<MoveReceiptList>;
+        400: Json<components['schemas']['ErrorResponse']>;
+        401: Json<components['schemas']['ErrorResponse']>;
+        403: Json<components['schemas']['ErrorResponse']>;
+        404: Json<components['schemas']['ErrorResponse']>;
+      }
+    >;
+  };
+}
+
+export interface MoveReceipt {
+  documentTypeCode: 'SHOPFLOOR_RECEIPT' | 'STOCK_TRANSFER';
+  documentId: number;
+  documentNo: string;
+  sourceDocumentNo: string;
+  businessDate: string;
+  receivedAt: string;
+  itemCode: string;
+  itemName: string | null;
+  qty: number;
+  uomCode: string | null;
+  isCancellation: boolean;
+}
+
+export interface MoveReceiptList {
+  items: MoveReceipt[];
 }
 
 export interface ErpPlantSetting {
@@ -1692,10 +1874,13 @@ export type ApiPaths = Omit<
   StockDirectRegistrationBatchPaths &
   MaterialInputCheckPaths &
   ProductionOrderImportPaths &
+  ItemProductionLinePaths &
   SendContentPaths &
   ErpPlantSettingPaths &
   PlanPostponePaths &
-  ManualInspectionPaths & InspectionPlanUpdatePaths;
+  MaterialReadinessPaths &
+  ManualInspectionPaths &
+  InspectionPlanUpdatePaths;
 
 type StockDirectRegistrationSchemas = StockDirectRegistrationComponents['schemas'];
 export type StockDirectRegistration = StockDirectRegistrationSchemas['StockDirectRegistration'];

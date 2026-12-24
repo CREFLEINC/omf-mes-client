@@ -3,9 +3,31 @@ export const popLocationLabel = {
 
   warehouse: {
     label: 'Kho',
+    placeholder: 'Hãy chọn kho',
     loadFailed: 'Không tải được danh sách kho. Hãy kiểm tra kết nối rồi thử lại.',
     none: 'Không có kho nào dùng được. Hãy đăng ký kho trước.',
     retry: 'Thử lại',
+  },
+
+  zone: {
+    heading: 'Khu',
+    all: 'Tất cả khu',
+    none: 'Vị trí không có kệ',
+    unit: 'khu',
+    name: (name: string) => `Khu ${name}`,
+    count: (count: number) => `${String(count)} vị trí`,
+    total: (count: number) => `${String(count)} vị trí`,
+    picked: (count: number) => `Đã chọn ${String(count)}`,
+  },
+
+  rack: {
+    none: 'Vị trí không có kệ',
+    unit: 'nhóm',
+    name: (name: string) => `Kệ ${name}`,
+    level: (level: string) => (/^\d+$/u.test(level) ? `Tầng ${level}` : level),
+    selectAll: (count: number) => `Chọn cả ${String(count)} vị trí`,
+    toggleOf: (name: string, isOn: boolean, count: number) =>
+      isOn ? `Bỏ chọn ${name}` : `Chọn cả ${String(count)} vị trí của ${name}`,
   },
 
   location: {
@@ -20,16 +42,14 @@ export const popLocationLabel = {
     },
     emptyActive: 'Kho này không có vị trí đang sử dụng.',
     emptyInactive: 'Kho này không có vị trí ngừng sử dụng.',
+    search: 'Tên hoặc mã vị trí',
+    emptySearch: 'Không có kết quả tìm kiếm.',
     loadFailed: 'Không tải được danh sách vị trí. Hãy kiểm tra kết nối rồi thử lại.',
     retry: 'Thử lại',
-    columnSelect: 'Chọn',
-    columnCode: 'Mã vị trí',
-    columnName: 'Tên vị trí',
-    columnState: 'Trạng thái',
-    columnCount: 'Số lần in',
+    neverPrinted: 'Chưa in',
+    printCount: (count: number) => `Đã in ${String(count)} lần`,
     justPrinted: 'Vừa in',
     justFailed: 'In lỗi',
-    active: 'Sử dụng',
     inactive: 'Không sử dụng',
     choose: (locationCode: string) => `Chọn ${locationCode}`,
     selectAll: (count: number) => `Chọn tất cả (${String(count)})`,
@@ -45,6 +65,8 @@ export const popLocationLabel = {
 
   issue: {
     action: 'Phát hành nhãn',
+    awaiting: 'Hãy chọn vị trí cần phát hành nhãn.',
+    picked: (count: number) => `Đã chọn ${String(count)} vị trí`,
     actionCount: (count: number) => `Phát hành ${String(count)} nhãn`,
     summaryFailed:
       'Không kiểm tra được lịch sử phát hành nên không thể phát hành. Hãy kiểm tra kết nối rồi thử lại.',

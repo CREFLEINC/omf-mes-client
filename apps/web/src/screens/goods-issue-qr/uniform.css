@@ -8,12 +8,10 @@
   margin: 0;
 }
 
-.giq-top > .pu-card-body {
+.giq-top {
   display: flex;
   align-items: flex-start;
-  gap: 16px;
-  padding-top: 12px;
-  padding-bottom: 12px;
+  gap: 12px;
 }
 
 .giq-scan {
@@ -21,172 +19,125 @@
   min-width: 0;
 }
 
-.giq-scan .pu-help {
-  margin: 0;
-}
-
-.giq-period {
+.giq-list > .pu-card-head > .pu-seg {
   flex: none;
-  width: 360px;
 }
 
-.giq-period .pu-tile {
-  justify-content: center;
-  padding: 4px 8px;
-}
-
-.giq-period .pu-tile::before {
-  display: none;
-}
-
-.giq-list .pu-card-head > .pu-seg {
-  flex: none;
-  width: 380px;
+.giq-list > .pu-card-head .meta {
+  gap: 10px;
 }
 
 .giq-list > .pu-card-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 10px;
 }
 
 .giq-list > .pu-card-body > * {
   flex: none;
 }
 
-.giq-list > .pu-card-body > .giq-table,
+.giq-list > .pu-card-body > .pu-scroll,
 .giq-list > .pu-card-body > .pu-empty {
   flex: 1 1 0;
   min-height: 0;
 }
 
-.giq-foot {
-  display: flex;
+.giq-groups {
+  display: grid;
+  gap: 8px;
+}
+
+.giq-group {
+  display: grid;
+  gap: 8px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  background: var(--pu-field);
+}
+
+.giq-group > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 540px) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
 }
 
-.giq-foot > .pu-seg {
-  flex: none;
-  width: 200px;
+.giq-group .pu-itemname > b {
+  font-size: 18.4px;
 }
 
-.giq-foot > .pu-pager {
-  margin-left: auto;
+.giq-origin {
+  display: grid;
+  min-width: 0;
+  color: var(--pu-text-2);
+  font-size: 14.4px;
+  line-height: 1.45;
 }
 
-.giq-reasons .pu-label .aside {
-  margin-left: 8px;
+.giq-origin-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  min-width: 0;
 }
 
-.giq-table {
-  overflow: hidden;
+.giq-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
 }
 
-.giq-table > .pu-table-wrap {
-  max-height: 100%;
+.giq-tile.giq-tile {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: center;
+  align-items: center;
+  gap: 0 8px;
+  min-height: 44px;
+  padding: 5px 12px 5px 46px;
 }
 
-.giq-table tbody tr {
-  cursor: pointer;
-}
-
-.giq-table .pu-table td.giq-lotcol {
-  max-width: 340px;
-}
-
-@media (min-width: 1101px) {
-  .giq-table .giq-one wbr {
-    display: none;
-  }
-
-  .giq-table .pu-table th.giq-destcol,
-  .giq-table .pu-table td.giq-destcol {
-    width: 1%;
-    max-width: 320px;
-  }
+.giq-tile > .pu-tick {
+  left: 10px;
 }
 
 .giq-kind {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
   min-width: 0;
 }
 
-.giq-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.giq-lotno {
-  display: block;
-  font-weight: 700;
-  font-size: 13px;
+.giq-sub {
+  grid-column: 1 / -1;
+  color: var(--pu-text-2);
+  font-size: 14.4px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.giq-sub.giq-failed {
+  color: var(--pu-bad);
+  font-weight: 600;
+}
+
+.giq-qty {
+  grid-row: 1;
+  grid-column: 2;
+  font-size: 17.6px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .giq-seg {
   white-space: nowrap;
 }
 
-.giq-one {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.giq-sub {
-  display: block;
-  font-size: 12px;
-  line-height: 16px;
-  color: var(--pu-text-3);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.giq-lotno wbr,
-.giq-sub wbr {
-  display: none;
-}
-
-.giq-sub.giq-old {
-  color: var(--pu-bad);
-  font-weight: 700;
-}
-
-.giq-table .giq-box.giq-box {
-  display: inline-flex;
-  min-width: 0;
-  min-height: 0;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 2px solid var(--pu-line);
-  border-radius: 6px;
-  background: var(--pu-field);
-  color: #fff;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  vertical-align: middle;
-}
-
-.giq-table .giq-box.giq-box[aria-checked='true'] {
-  background: var(--pu-primary);
-  border-color: var(--pu-primary);
-}
-
-.giq-box .pu-ic {
-  width: 16px;
-  height: 16px;
-  stroke-width: 3;
+.giq-reasons .pu-label .aside {
+  margin-left: 8px;
 }
 
 .giq-help {
@@ -253,81 +204,60 @@
   gap: 12px;
 }
 
-/* 1280 같은 중간 폭에선 LOT 번호 두 칸이 한 줄로 늘어나 품목 칸이 한 글자로 줄었다(omf-all-around#485).
-   LOT 번호는 `|` 경계에서, 출고번호는 「· 라인」 앞에서 두 줄로 접고 품목 칸에 최소 폭을 준다 — 1400 넘는 화면은 그대로다. */
-@media (min-width: 1101px) and (max-width: 1400px) {
-  .giq-lotno wbr,
-  .giq-table .giq-lotcol .giq-one wbr {
-    display: inline;
-  }
-
-  .giq-table .pu-table td.giq-lotcol {
-    min-width: 205px;
-    max-width: 205px;
-    white-space: normal;
-  }
-
-  .giq-table .pu-table .giq-issuecol {
-    min-width: 150px;
-    white-space: normal;
-  }
-
-  .giq-table .giq-lotcol .giq-one {
-    white-space: normal;
-  }
-
-  .giq-table .pu-table .giq-itemcol {
-    min-width: 170px;
-  }
-}
-
-@media (max-width: 1100px) {
-  .giq-period {
-    width: 300px;
-  }
-
-  .giq-list .pu-card-head > .pu-seg {
-    width: 300px;
-  }
-
-  .giq-lotno {
-    font-size: 12px;
-  }
-
-  .giq-lotno wbr {
-    display: inline;
-  }
-
-  .giq-table .pu-table .giq-splitcol {
-    display: none;
-  }
-
-  .giq-table .pu-table .giq-destcol {
-    width: 110px;
-    max-width: 110px;
-  }
-
-  .giq-table .pu-table td.giq-lotcol:has(.giq-lotno) {
-    width: 180px;
-    min-width: 180px;
-    max-width: 180px;
-    white-space: normal;
-  }
-
-  .giq-table .pu-table th,
-  .giq-table .pu-table td {
-    padding-inline: 6px;
-  }
-}
-
-.giq-table .giq-pack {
-  display: block;
-  width: 0;
-  min-width: 100%;
-  margin-top: 2px;
-  overflow: hidden;
+.giq-group > .giq-bundle-head {
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   color: var(--pu-text-2);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 15.2px;
+}
+
+.giq-bundle-head > b {
+  color: var(--pu-text);
+  font-size: 17.6px;
+}
+
+.giq-bundle-head > .pu-btn {
+  grid-column: -2;
+}
+
+.giq-bundles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.giq-bundle.giq-bundle {
+  min-height: 72px;
+}
+
+.giq-bundle-total {
+  display: grid;
+  justify-items: end;
+  color: var(--pu-text-2);
+  font-size: 14.4px;
+}
+
+.giq-bundle-total > .giq-qty {
+  grid-area: auto;
+  color: var(--pu-text);
+  font-size: 22.4px;
+}
+
+.giq-bundle-svg {
+  max-height: 40vh;
+}
+
+.giq-bundle-lots {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  max-height: 15vh;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.giq-bundle-lots > li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
 }

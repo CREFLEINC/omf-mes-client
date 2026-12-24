@@ -25,7 +25,7 @@ import { ScanZone } from '../../patterns/scan-zone';
 import { FitName } from '../../patterns/fit-name';
 import { useScanField, type ScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
-import { useTerminalWarehouseId } from '../../patterns/this-terminal';
+import { useTerminalWarehouseScope } from '../../patterns/this-terminal';
 import { useUnsavedGuard } from '../../patterns/unsaved-guard';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { FailureBanner } from '../../patterns/failure-banner';
@@ -40,6 +40,7 @@ import { parseScannedCode } from './qr-payload';
 import {
   RECEIPT_LABEL,
   blankLineNumbers,
+  bundleLinesOf,
   canConfirm,
   isBlank,
   isShort,
@@ -48,6 +49,7 @@ import {
   putawayCountOf,
   queuedReceiptsFor,
   receivedQtyText,
+  receivedTotalText,
   toReceiptDraft,
   varianceOf,
   type DraftLine,
@@ -96,14 +98,18 @@ export const ShopfloorReceiptScreen = () => {
   const [editedIds, setEditedIds] = useState<ReadonlySet<number>>(new Set());
   const [currentId, setCurrentId] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [notice, setNotice] = useState<{ kind: 'ok' | 'again'; lineId: number } | null>(null);
+  const [notice, setNotice] = useState<{
+    kind: 'ok' | 'again';
+    lineIds: number[];
+    bundle: boolean;
+  } | null>(null);
   const [replaceWith, setReplaceWith] = useState<string | null>(null);
   const touched = (line: DraftLine): boolean =>
     confirmedIds.has(line.goodsIssueLineId) || editedIds.has(line.goodsIssueLineId);
   const resolved = (line: DraftLine): boolean => touched(line) && !isBlank(line);
 
   const [chosenIssueId, setChosenIssueId] = useState<number | null>(null);
-  const terminalWarehouseId = useTerminalWarehouseId();
+  const terminalWarehouseId = useTerminalWarehouseScope();
   const found = useScannedGoodsIssue(scanned, chosenIssueId);
   const lookup = found.data ?? null;
   const issue = lookup?.kind === 'issue' ? lookup.found : null;
@@ -153,16 +159,23 @@ export const ShopfloorReceiptScreen = () => {
     );
 
     const code = scanned === null ? null : parseScannedCode(scanned);
+    const bundle = scannedLotId === null && code?.kind === 'issueBundle';
     const opener = issue.lines.find((line) =>
       scannedLotId !== null
         ? line.lotId === scannedLotId
         : code?.kind === 'issueLine' && line.goodsIssueLineId === code.goodsIssueLineId,
     );
-    setConfirmedIds(new Set(opener === undefined ? [] : [opener.goodsIssueLineId]));
+    const opened = bundle
+      ? bundleLinesOf(issue.lines, code.goodsIssueLineId)
+      : opener === undefined
+        ? []
+        : [opener];
+    const openedIds = opened.map((line) => line.goodsIssueLineId);
+    setConfirmedIds(new Set(openedIds));
     setEditedIds(new Set());
-    setCurrentId(opener?.goodsIssueLineId ?? null);
+    setCurrentId(openedIds[0] ?? null);
     setSelectedId(null);
-    setNotice(opener === undefined ? null : { kind: 'ok', lineId: opener.goodsIssueLineId });
+    setNotice(openedIds.length === 0 ? null : { kind: 'ok', lineIds: openedIds, bundle });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 전표가 바뀔 때만 다시 만든다
   }, [issue]);
 
@@ -184,26 +197,30 @@ export const ShopfloorReceiptScreen = () => {
     setKeypadFor(null);
   };
 
-  const lineOfCode = (value: string): DraftLine | undefined => {
+  const linesOfCode = (value: string): { matched: DraftLine[]; bundle: boolean } => {
     const code = parseScannedCode(value);
 
-    if (code.kind === 'issueLine') {
-      return lines.find((line) => line.goodsIssueLineId === code.goodsIssueLineId);
+    if (code.kind === 'issueBundle') {
+      return { matched: bundleLinesOf(lines, code.goodsIssueLineId), bundle: true };
     }
 
-    return lines.find((line) => {
-      const no = lotNo(line.lotId);
+    const line = lines.find((each) => {
+      if (code.kind === 'issueLine') return each.goodsIssueLineId === code.goodsIssueLineId;
+      const no = lotNo(each.lotId);
       return no.kind === 'named' && no.label === value;
     });
+
+    return { matched: line === undefined ? [] : [line], bundle: false };
   };
 
-  const confirmLine = (line: DraftLine) => {
-    const again = confirmedIds.has(line.goodsIssueLineId);
+  const confirmLines = (matched: DraftLine[], bundle: boolean) => {
+    const lineIds = matched.map((line) => line.goodsIssueLineId);
+    const again = lineIds.every((id) => confirmedIds.has(id));
 
-    setConfirmedIds((current) => new Set([...current, line.goodsIssueLineId]));
-    setCurrentId(line.goodsIssueLineId);
-    setNotice({ kind: again ? 'again' : 'ok', lineId: line.goodsIssueLineId });
-    signal(again || isBlank(line) ? 'warn' : 'confirm');
+    setConfirmedIds((current) => new Set([...current, ...lineIds]));
+    setCurrentId(lineIds[0] ?? null);
+    setNotice({ kind: again ? 'again' : 'ok', lineIds, bundle });
+    signal(again || matched.some(isBlank) ? 'warn' : 'confirm');
   };
 
   const scanField = useScanField({
@@ -211,10 +228,10 @@ export const ShopfloorReceiptScreen = () => {
       const value = raw.trim();
 
       if (issue !== null && received !== 'received') {
-        const line = lineOfCode(value);
+        const { matched, bundle } = linesOfCode(value);
 
-        if (line !== undefined) {
-          confirmLine(line);
+        if (matched.length > 0) {
+          confirmLines(matched, bundle);
           return;
         }
 
@@ -394,8 +411,20 @@ export const ShopfloorReceiptScreen = () => {
 
   const uomOf = (uomId: number): string => uomLabelOf(uoms.data, uomId);
   const doneCount = lines.filter((line) => resolved(line)).length;
-  const noticeLine =
-    notice === null ? undefined : lines.find((line) => line.goodsIssueLineId === notice.lineId);
+  const noticeLines =
+    notice === null ? [] : lines.filter((line) => notice.lineIds.includes(line.goodsIssueLineId));
+  const noticeLine = noticeLines[0];
+  const noticeTitle = (line: DraftLine): string => {
+    if (notice?.kind === 'again') return t.check.again(itemCodeOf(line));
+
+    return notice?.bundle === true
+      ? t.check.confirmedBundle(
+          itemCodeOf(line),
+          noticeLines.length,
+          `${receivedTotalText(noticeLines)} ${uomOf(line.uomId)}`.trim(),
+        )
+      : t.check.confirmed(itemCodeOf(line), `${line.receivedQty} ${uomOf(line.uomId)}`.trim());
+  };
   const selected = lines.find((line) => line.goodsIssueLineId === selectedId);
   const blankNumbers = blankLineNumbers(lines);
 
@@ -422,24 +451,17 @@ export const ShopfloorReceiptScreen = () => {
         standby
       />
 
-      {scanned === null && typeof terminalWarehouseId === 'number' ? (
+      {scanned === null && terminalWarehouseId !== null && terminalWarehouseId !== undefined ? (
         <WaitingIssueList warehouseId={terminalWarehouseId} onOpen={open} />
       ) : null}
 
       {notice === null ||
       noticeLine === undefined ||
-      isBlank(noticeLine) ||
+      noticeLines.some(isBlank) ||
       received === 'received' ? null : (
         <AlertBanner
           variant={notice.kind === 'ok' ? 'success' : 'info'}
-          title={
-            notice.kind === 'ok'
-              ? t.check.confirmed(
-                  itemCodeOf(noticeLine),
-                  `${noticeLine.receivedQty} ${uomOf(noticeLine.uomId)}`.trim(),
-                )
-              : t.check.again(itemCodeOf(noticeLine))
-          }
+          title={noticeTitle(noticeLine)}
           onDismiss={() => {
             setNotice(null);
           }}
@@ -590,7 +612,12 @@ export const ShopfloorReceiptScreen = () => {
                           >
                             <span className="shopfloor-receipt__code">{itemCodeOf(line)}</span>
                             {lotTailOf(line) === null ? null : (
-                              <span data-full-lot={lotNoOf(line)} className="shopfloor-receipt__lot">{lotTailOf(line)}</span>
+                              <span
+                                data-full-lot={lotNoOf(line)}
+                                className="shopfloor-receipt__lot"
+                              >
+                                {lotTailOf(line)}
+                              </span>
                             )}
                             {label === undefined ? null : (
                               <FitName
@@ -762,7 +789,9 @@ const SelectedLine = ({
         <span data-full-lot={lotNo}>{lotNo}</span>
       </p>
       {splitFrom === null ? null : (
-        <p data-full-lot={splitFrom} className="shopfloor-receipt__split-from">{t.issue.splitFrom(splitFrom)}</p>
+        <p data-full-lot={splitFrom} className="shopfloor-receipt__split-from">
+          {t.issue.splitFrom(splitFrom)}
+        </p>
       )}
       <div className="shopfloor-receipt__stock-figures">
         <span className="shopfloor-receipt__issued">{t.lines.issued(`${unit} ${uom}`.trim())}</span>
@@ -830,7 +859,9 @@ const IssuePicker = ({
     <strong className="shopfloor-receipt__pick-title">
       {t.issue.pick.title(candidates.length)}
     </strong>
-    <p data-full-lot={lotNo} className="shopfloor-receipt__pick-lot">{lotNo}</p>
+    <p data-full-lot={lotNo} className="shopfloor-receipt__pick-lot">
+      {lotNo}
+    </p>
     <p className="shopfloor-receipt__note">{t.issue.pick.description}</p>
     {candidates.map((each, index) => (
       <CandidateCard

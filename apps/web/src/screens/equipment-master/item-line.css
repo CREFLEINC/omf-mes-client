@@ -1,0 +1,80 @@
+dialog.item-line-import-dialog {
+  width: min(76rem, calc(100vw - var(--space-8)));
+  max-width: min(76rem, calc(100vw - var(--space-8)));
+}
+
+.item-line-import-body {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.item-line-import-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.item-line-import-file {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-right: auto;
+}
+
+.item-line-import-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.item-line-import-plant {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.item-line-import-plant dt {
+  color: var(--on-surface-variant);
+}
+
+.item-line-import-plant dd {
+  margin: 0;
+}
+
+.item-line-import-list-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.item-line-import-summary {
+  margin: 0;
+}
+
+.item-line-import-table {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-height: min(52vh, 30rem);
+}
+
+.item-line-import-result[data-tone='error'] {
+  color: var(--semantic-error-text);
+}
+
+.item-line-import-result[data-tone='ok'],
+.item-line-import-result[data-tone='done'] {
+  color: var(--semantic-success-text);
+}
+
+.item-line-dialog-item {
+  margin: 0;
+  min-height: var(--control-height-md);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}

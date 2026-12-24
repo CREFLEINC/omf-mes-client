@@ -124,6 +124,35 @@ const sourceLineOf = (lot: SplitMaterialLot): number =>
 export const familyKey = (lot: SplitMaterialLot): string =>
   `${sourceKeyOf(lot)}:${String(isRemainingParent(lot) ? lot.lotId : (lot.parentLot?.lotId ?? lot.lotId))}`;
 
+export interface SplitLotGroup {
+  key: string;
+  parentLotNo: string;
+  lots: SplitMaterialLot[];
+}
+
+export const groupSplitLots = (lots: readonly SplitMaterialLot[]): SplitLotGroup[] => {
+  const groups = new Map<string, SplitMaterialLot[]>();
+
+  for (const lot of lots) {
+    const key = familyKey(lot);
+    groups.set(key, [...(groups.get(key) ?? []), lot]);
+  }
+
+  return [...groups].map(([key, members]) => {
+    const ordered = [...members].sort(
+      (left, right) =>
+        Number(isRemainingParent(left)) - Number(isRemainingParent(right)) ||
+        left.lotNo.localeCompare(right.lotNo, 'en-US', { numeric: true }),
+    );
+    const parentLotNo =
+      ordered.find(isRemainingParent)?.lotNo ??
+      ordered.find((lot) => lot.parentLot !== null)?.parentLot?.lotNo ??
+      '';
+
+    return { key, parentLotNo, lots: ordered };
+  });
+};
+
 export const siblingIds = (lots: readonly SplitMaterialLot[], lot: SplitMaterialLot): number[] =>
   isRemainingParent(lot)
     ? [lot.lotId]

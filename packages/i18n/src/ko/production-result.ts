@@ -21,15 +21,12 @@ export const productionResult = {
         cancel: '취소',
       },
       workOrderProgress: '작업지시 전체 진행',
-      itemCode: '품목 코드',
-      workOrder: '작업지시',
-      process: '공정',
-      workOrderProgressText: (good: string, target: string, uom: string): string =>
-        `양품 ${good} / 계획 ${target}${uom === '' ? '' : ` ${uom}`}`,
       stepsLabel: 'LOT 작업 단계',
-      steps: { input: '실적 입력', defect: '불량 등록', scan: '라벨 스캔' },
+      inputTitle: '실적 입력',
+      lotStep: (round: number, label: string): string => `LOT ${String(round)} ${label}`,
+      steps: { input: '수량 입력', defect: '불량 등록', scan: '라벨 스캔' },
       toGood: '이전',
-      remaining: (qty: string): string => `잔량 ${qty}`,
+      remainingLabel: '잔량',
       noLot: '생산 가능한 LOT이 없어 불량 등록만 가능합니다.',
       planReachedNoLot:
         '계획 수량을 달성했고 생산 가능한 LOT이 없습니다. 작업지시 마감 또는 불량 등록만 가능합니다.',
@@ -72,12 +69,12 @@ export const productionResult = {
       defect: '불량',
       state: '상태',
       enteredAt: '입력 일시',
-      states: { done: '마감', current: '진행 중', waiting: '대기', voided: '폐번' },
+      states: { done: '마감', current: '진행', waiting: '대기', voided: '폐번' },
       unassigned: 'LOT 없이 등록한 불량',
       total: '합계',
       empty: 'LOT이 없습니다.',
-      pageNav: 'LOT 페이지 이동',
       loadFailed: 'LOT을 불러오지 못했습니다.',
+      left: (count: number): string => `남은 LOT ${String(count)}개`,
     },
     currentLot: {
       current: '현재 LOT',
@@ -88,21 +85,24 @@ export const productionResult = {
     },
     quantity: {
       actual: '양품 수량',
+      planned: (qty: string): string => `기준 ${qty}`,
       invalid: '0보다 큰 수량을 입력해 주세요.',
     },
     defects: {
-      title: '불량 입력',
+      title: '불량 수량',
+      padTitle: (name: string): string =>
+        name.endsWith('불량') ? `${name} 수량` : `${name} 불량 수량`,
       add: '불량 추가',
       row: (index: number): string => `불량 ${String(index)}`,
       type: '불량 유형',
+      major: '불량 분류',
+      search: '불량 유형 검색',
       qty: '수량',
-      total: (qty: string): string => `이번 입력 ${qty}`,
       cumulative: (qty: string): string => `누적 ${qty}`,
       remove: (label: string): string => `${label} 삭제`,
       noProcess: '공정이 없는 W/O라 전체 불량 유형이 표시됩니다.',
       unlinked: '이 공정에 연결된 불량 유형이 없어 전체 불량 유형이 표시됩니다.',
       emptyRows: '등록한 불량이 없습니다',
-      pageNav: '불량 입력 페이지 이동',
       cancel: '취소',
       loading: '불량 유형을 불러오는 중입니다.',
       loadFailed: '불량 유형을 불러오지 못했습니다.',
@@ -147,6 +147,7 @@ export const productionResult = {
     output: {
       template: '생산 LOT 라벨',
       issue: 'LOT 라벨 출력',
+      saveAndIssue: '저장 후 라벨 출력',
       reprint: 'LOT 라벨 재출력',
       retryIssue: '라벨 발행 다시 시도',
       retryPrint: '라벨 다시 인쇄',
@@ -172,18 +173,42 @@ export const productionResult = {
       workOrderClosed:
         '이 작업지시는 이미 마감되어 LOT을 미달로 마감할 수 없습니다. 마감된 작업지시는 다시 열거나 수량을 정정할 수 없습니다. 관리자에게 알려 주세요.',
     },
+    overCheck: {
+      title: '지시 수량 초과',
+      lead: (order: string, projected: string, over: string): string =>
+        `저장하면 누계가 ${projected}로 지시 수량 ${order}보다 ${over} 많아집니다. 저장할까요?`,
+      save: '저장',
+      cancel: '취소',
+    },
+    wipShortageCheck: {
+      title: '반제품 부족',
+      lead: (input: string, projected: string, shortage: string): string =>
+        `반제품 투입은 ${input}인데 저장하면 실적이 ${projected}가 되어 ${shortage} 모자랍니다. 앞 공정 반제품을 먼저 투입해 주세요.`,
+      ok: '확인',
+    },
+    materialShortageCheck: {
+      title: '자재 부족',
+      startTitle: '자재 부족 — 작업을 시작할 수 없습니다',
+      lead: '이 W/O 가 가진 자재가 모자라 저장할 수 없습니다. 보충한 자재를 투입 스캔하거나 PDA 생산창고 출고로 이 W/O 에 올린 뒤 다시 저장해 주세요.',
+      startLead:
+        '이 W/O 의 자재가 제품 1개를 더 만들기에 모자랍니다. PDA 생산창고 출고나 POP 자재 넘김으로 이 W/O 에 자재를 올린 뒤 다시 시작해 주세요.',
+      columns: { item: '자재', required: '필요', held: '보유', shortage: '부족' },
+      goInput: '투입 스캔하러 가기',
+      ok: '확인',
+    },
     correction: {
       button: '수량 정정',
       title: (workOrderNo: string): string => `수량 정정 ${workOrderNo}`,
       lead: '원본 실적은 그대로 두고 정정 실적을 추가합니다. 입고, 포장, 출하, 제품 분리된 LOT은 해당 처리를 취소한 뒤 정정해 주세요.',
       pickLabel: '정정할 실적',
-      pickHint: '정정할 실적을 선택해 주세요.',
+      pickHint: '정정하거나 취소할 실적을 선택해 주세요.',
       truncated: (count: number): string => `최근 ${String(count)}건만 보입니다.`,
       loading: '실적을 불러오는 중입니다.',
       loadFailed: '실적을 불러오지 못했습니다. 연결을 확인하고 다시 시도해 주세요.',
       empty: '정정할 실적이 없습니다.',
       columns: { sequence: '순번', occurredAt: '입력 시각', goodQty: '양품', defectQty: '불량' },
       correctedChip: '정정본',
+      cancelledChip: '취소됨',
       pick: (sequence: number): string => `순번 ${String(sequence)} 실적 선택`,
       selected: (sequence: number, occurredAt: string): string =>
         `순번 ${String(sequence)}, ${occurredAt}`,
@@ -233,6 +258,16 @@ export const productionResult = {
       close: '닫기',
       done: '수량을 정정했습니다.',
       doneDetail: (good: string, defect: string): string => `양품 ${good}, 불량 ${defect}`,
+      cancelResult: {
+        button: '실적 취소',
+        lead: '이 실적을 취소할까요? 취소한 실적은 되살릴 수 없으니 필요하면 새로 입력해 주세요.',
+        reason: '취소 사유',
+        notePlaceholder: '취소 내용을 입력하세요',
+        noteRequiredHint: '사유가 기타이면 내용을 입력해야 취소할 수 있습니다.',
+        submit: '실적 취소',
+        failTitle: '취소하지 못했습니다.',
+        done: '실적을 취소했습니다.',
+      },
       blocked: {
         denied: (terminalMenu: string): string =>
           `이 단말은 실적 입력이 허용되지 않아 수량을 정정할 수 없습니다. 관리자에게 ${terminalMenu}에서 실적 입력 기능을 켜 달라고 요청해 주세요.`,
@@ -293,6 +328,7 @@ export const productionResult = {
       reasonsLoading: '사유를 불러오는 중입니다.',
       reasonsFailed: '사유를 불러오지 못했습니다. 연결을 확인하고 창을 다시 열어 주세요.',
       reasonsEmpty: '선택할 수 있는 사유가 없습니다. 관리자에게 사유 등록을 요청해 주세요.',
+      reasonSuggested: '수량과 날짜로 골랐습니다. 다르면 바꿔 주세요.',
       voidedTitle: '폐번될 LOT',
       openTitle: '마감되지 않은 LOT',
       lotCount: (count: number): string => `${String(count)}건`,
@@ -384,7 +420,6 @@ export const productionResult = {
     close: '닫기',
     keypad: {
       title: '입력',
-      unit: (uom: string): string => `단위 ${uom}`,
     },
   },
 

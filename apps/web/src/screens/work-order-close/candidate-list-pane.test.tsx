@@ -82,10 +82,10 @@ describe('WorkOrderCloseCandidateListPane', () => {
     ).toEqual([
       '계획 시작',
       'MES W/O 번호',
+      '상태',
       '품목코드',
       '품목명',
       '규격',
-      '상태',
       '지시 수량',
       '양품',
       '달성률',
@@ -242,5 +242,27 @@ describe('WorkOrderCloseCandidateListPane', () => {
     expect(props.onSelect).not.toHaveBeenCalled();
     await user.click(screen.getByRole('checkbox', { name: batch.checkAll }));
     expect(onToggleAll).toHaveBeenCalledWith([known], true);
+  });
+
+  it('자동 정산 열은 값이 있는 줄이 있을 때만 보이고 올리면 품목까지 보여 준다', async () => {
+    const first = renderPane();
+    expect(screen.queryByText(t.fields.autoSettle)).toBeNull();
+    first.unmount();
+    const { user } = renderPane({
+      rows: [
+        row({
+          finalizeChip: 'NOT_FINALIZED',
+          autoSettle: { text: '자재 부족 1품목', hint: '자재 부족: AD-1 2 EA', tone: 'blocked' },
+        }),
+        row({ workOrderId: 702, workOrderNo: 'SYN-WO-BRAVO' }),
+      ],
+    });
+    expect(screen.getByText(t.fields.autoSettle)).toBeVisible();
+    expect(
+      within(screen.getByRole('table')).getAllByRole('columnheader').map(headerText).slice(0, 5),
+    ).toEqual(['계획 시작', 'MES W/O 번호', '상태', '자동 정산', '품목코드']);
+    expect(screen.queryByText(t.finalizeChips.notFinalized)).toBeNull();
+    await user.hover(screen.getByText('자재 부족 1품목'));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('자재 부족: AD-1 2 EA');
   });
 });

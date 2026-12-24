@@ -84,7 +84,6 @@ export const oqcInspection = {
     round: (round: number): string => `${round}차`,
     reinspectRound: '재검사 (새 차수)',
     loading: '검사 결과를 불러오는 중입니다.',
-    confirmed: '확정된 검사라 수정할 수 없습니다. 다시 판정하려면 재검사를 추가해 주세요.',
     draftElsewhere:
       '다른 곳에서 작성 중인 검사라 여기서 수정할 수 없습니다. 다시 판정하려면 재검사를 추가해 주세요.',
     fields: {
@@ -190,6 +189,15 @@ export const oqcInspection = {
     toFirstPage: '첫 쪽으로',
   },
 
+  lotJudgment: {
+    reasonHelp: (judgment: string): string => `직전 판정이 ${judgment}일 때 필요합니다`,
+    workerMissing:
+      '이 계정에 현장 작업자가 연결되지 않아 판정을 저장할 수 없습니다. 사용자 관리에서 작업자를 연결해 주세요.',
+    reasonRequired: '재검사 사유를 선택해 주세요.',
+    defective:
+      '불합격 LOT은 재작업 창고에 도착한 뒤 재검할 수 있습니다. 폐기된 LOT은 재검할 수 없습니다.',
+  },
+
   save: {
     duplicateRound: '같은 차수의 검사 결과가 이미 저장되어 있습니다. 다시 불러온 뒤 확인해 주세요.',
     invalidState: '확정된 판정은 수정할 수 없습니다. 재검사로 진행해 주세요.',
@@ -221,9 +229,9 @@ export const oqcInspection = {
     heading: '검사한 시리얼',
     help: '검사한 시리얼을 스캔하고 OK 또는 NG 를 선택해 주세요.',
     notFound: (serialNo: string): string => `등록되지 않은 시리얼입니다: ${serialNo}`,
-    noPickedRequest: (serialNo: string): string =>
-      `시리얼 ${serialNo} 의 LOT 을 피킹한 OQC 의뢰가 없습니다.`,
-    noPickedLotRequest: (lotNo: string): string => `LOT ${lotNo} 을 피킹한 OQC 의뢰가 없습니다.`,
+    noPickedRequest: '이 시리얼의 LOT에 대한 OQC 의뢰가 없습니다.',
+    noPickedLotRequest: '이 LOT에 대한 OQC 의뢰가 없습니다.',
+    pqcPending: 'PQC 판정이 완료되지 않은 LOT입니다. 판정 완료 후 다시 스캔해 주세요.',
     completedRequest: (requestNo: string): string => `${requestNo} (완료, 재검사)`,
     pickRequest: '이 시리얼의 LOT 을 피킹한 OQC 의뢰가 여러 건입니다. 검사할 의뢰를 선택해 주세요.',
     pickLotRequest: '이 LOT 을 피킹한 OQC 의뢰가 여러 건입니다. 검사할 의뢰를 선택해 주세요.',

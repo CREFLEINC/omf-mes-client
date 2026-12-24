@@ -1,12 +1,10 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { ko, messages, vi as viMessages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { POP_SCREENS } from '../../patterns/pop-screen-catalog';
+import { LOT_LIST_SIZE } from './queries';
 import {
   HARNESS_NOW,
   PLANT_ID,
@@ -18,16 +16,6 @@ import {
   sentTo,
   type HarnessOptions,
 } from './screen-harness';
-
-function narrowMediaBlockWith(css: string, selector: string): string {
-  const at = css.indexOf(selector);
-  const start = css.lastIndexOf('@media (max-width: 1100px) {', at);
-  const end = css.indexOf('\n}\n', start);
-  expect(at).toBeGreaterThan(start);
-  expect(start).toBeGreaterThanOrEqual(0);
-  expect(end).toBeGreaterThan(at);
-  return css.slice(start, end);
-}
 
 const t = messages.popMaterialLotLabel;
 const tp = t.precreate;
@@ -115,10 +103,11 @@ describe('FR-010 세 칸 · FR-011 공급사 칸 → 품목 표 — 서버 쪽 �
       `합성 공급사 가${tp.chipUnprinted(2)}`,
       `합성 공급사 나${tp.chipUnprinted(0)}`,
     ]);
-    expect(within(buttons[1] as HTMLElement).getByText(tp.chipUnprinted(0))).toHaveClass('is-zero');
+    expect(buttons[0]).not.toHaveClass('mll-idle');
+    expect(buttons[1]).toHaveClass('mll-idle');
   });
 
-  it('Q16b FR-010 공급사를 고르면 품목 표 = pairs?supplierId — 품목코드 · 품목명 · 미출력 · 출력됨 · IQC · 최근 발행, 만들지 않는다', async () => {
+  it('Q16b FR-010 공급사를 고르면 품목 표 = pairs?supplierId — 품목 · 미출력 · 출력됨(최근 발행일), 만들지 않는다', async () => {
     const user = userEvent.setup();
     const { sent } = renderLabelScreen(
       withShare(37, {
@@ -161,22 +150,15 @@ describe('FR-010 세 칸 · FR-011 공급사 칸 → 품목 표 — 서버 쪽 �
       within(table)
         .getAllByRole('columnheader')
         .map((each) => each.textContent),
-    ).toEqual([
-      tc.columns.itemCode,
-      tc.columns.itemName,
-      tc.columns.unprinted,
-      tc.columns.printed,
-      tc.columns.iqc,
-      tc.columns.lastIssued,
-    ]);
+    ).toEqual([tc.columns.item, tc.columns.unprinted, tc.columns.printed]);
     const cells = within(await itemRow('SYN-ITEM-01'))
       .getAllByRole('cell')
       .map((each) => each.textContent);
-    expect(cells).toEqual(['SYN-ITEM-01', '합성 품목 가', '39', '1', tc.iqcRequired, '11-10']);
+    expect(cells).toEqual(['SYN-ITEM-01합성 품목 가', tp.sheets(39), `${tp.sheets(1)}11-10`]);
     const idle = within(await itemRow('SYN-ITEM-03'))
       .getAllByRole('cell')
       .map((each) => each.textContent);
-    expect(idle).toEqual(['SYN-ITEM-03', '합성 품목 다', '—', '—', '—', '—']);
+    expect(idle).toEqual(['SYN-ITEM-03합성 품목 다', '–', '–']);
     expect(screen.getByRole('heading', { name: tc.itemsOf('합성 공급사 가') })).toBeInTheDocument();
     expect(sentTo(sent, '/logistics/material-lots')).toHaveLength(0);
     expect(screen.getByText(tc.pickItem)).toBeInTheDocument();
@@ -196,12 +178,12 @@ describe('FR-010 세 칸 · FR-011 공급사 칸 → 품목 표 — 서버 쪽 �
     });
 
     await user.click(await supplierButton('합성 공급사 가'));
-    const noDefault = within(await itemRow('SYN-ITEM-01')).getAllByRole('cell')[2] as HTMLElement;
-    expect(noDefault).toHaveTextContent(`2 ${tc.miss.NO_DEFAULT}`);
+    const noDefault = within(await itemRow('SYN-ITEM-01')).getAllByRole('cell')[1] as HTMLElement;
+    expect(noDefault).toHaveTextContent(`${tp.sheets(2)} ${tc.miss.NO_DEFAULT}`);
     expect(within(noDefault).getByText(tc.miss.NO_DEFAULT)).toHaveClass('pu-chip', 'bad');
-    const noConversion = within(await itemRow('SYN-ITEM-03')).getAllByRole('cell')[2];
+    const noConversion = within(await itemRow('SYN-ITEM-03')).getAllByRole('cell')[1];
     expect(noConversion).toHaveTextContent(tc.miss.NO_CONVERSION);
-    expect(noConversion).not.toHaveTextContent('—');
+    expect(noConversion).not.toHaveTextContent('–');
   });
 
   it('Q16b FR-010 품목을 고르면 상세가 열린다 — 탭 넷, 미출력 탭 수 = 품목 표 미출력', async () => {
@@ -211,7 +193,7 @@ describe('FR-010 세 칸 · FR-011 공급사 칸 → 품목 표 — 서버 쪽 �
     await pickPair(user);
     const tabs = await screen.findByRole('tablist', { name: tp.tabsLabel });
     expect(within(tabs).getAllByRole('tab')).toHaveLength(4);
-    expect(await itemRow('SYN-ITEM-01')).toHaveClass('is-selected');
+    expect(await itemRow('SYN-ITEM-01')).toHaveClass('is-open');
     await waitFor(() =>
       expect(within(tabs).getByRole('tab', { name: `${tp.tabs.UNPRINTED}39` })).toBeInTheDocument(),
     );
@@ -271,54 +253,6 @@ describe('FR-010 세 칸 · FR-011 공급사 칸 → 품목 표 — 서버 쪽 �
     expect(await screen.findByText(tc.emptyItems)).toBeInTheDocument();
   });
 
-  it('Q16b 공급사 칸 · 품목 표 모두 서버 쪽으로 나눈다 — 다음 쪽은 page 2 로 부른다', async () => {
-    const user = userEvent.setup();
-    const many = Array.from({ length: 12 }, (_, index) =>
-      group([], {
-        supplierId: 8300 + index,
-        supplierCode: `SYN-P-${String(30 + index)}`,
-        supplierName: `합성 공급사 ${String(30 + index)}`,
-        itemId: 8700 + index,
-        itemCode: `SYN-ITEM-${String(70 + index)}`,
-      }),
-    );
-    const items = Array.from({ length: 12 }, (_, index) =>
-      group([], { itemId: 8800 + index, itemCode: `SYN-ITEM-${String(80 + index)}` }),
-    );
-    const { sent } = renderLabelScreen({ groups: [...items, ...many] });
-
-    await supplierList();
-    await user.click(
-      within(screen.getByRole('navigation', { name: tc.suppliers })).getByRole('button', {
-        name: messages.popUniform.pager.next,
-      }),
-    );
-    await waitFor(() =>
-      expect(sentTo(sent, '/logistics/material-lot-suppliers').at(-1)?.search.get('page')).toBe(
-        '2',
-      ),
-    );
-
-    await user.click(
-      within(screen.getByRole('navigation', { name: tc.suppliers })).getByRole('button', {
-        name: messages.popUniform.pager.prev,
-      }),
-    );
-    await user.click(await supplierButton('합성 공급사 가'));
-    await itemTable();
-    await user.click(
-      within(screen.getByRole('navigation', { name: tc.items })).getByRole('button', {
-        name: messages.popUniform.pager.next,
-      }),
-    );
-    await waitFor(() =>
-      expect(sentTo(sent, '/logistics/material-lot-pairs').at(-1)?.search.get('page')).toBe('2'),
-    );
-    expect(sentTo(sent, '/logistics/material-lot-pairs').at(-1)?.search.get('supplierId')).toBe(
-      '8201',
-    );
-  });
-
   it('FR-010 화면을 열기만 해서는 고르지 않는다 — 고르기 전에는 LOT 을 만들지 않는다', async () => {
     const { sent } = renderLabelScreen(withShare(5));
 
@@ -337,21 +271,6 @@ describe('FR-010 세 칸 · FR-011 공급사 칸 → 품목 표 — 서버 쪽 �
     await waitFor(() => expect(sentTo(sent, '/logistics/material-lot-suppliers')).toHaveLength(1));
     await vi.advanceTimersByTimeAsync(60_000);
     expect(sentTo(sent, '/logistics/material-lot-suppliers')).toHaveLength(1);
-  });
-
-  it('#1751 공급사 칸은 접을 수 있다 — 접으면 띠만 남고 다시 펼친다', async () => {
-    const user = userEvent.setup();
-    renderLabelScreen();
-
-    await supplierList();
-    await user.click(
-      screen.getByRole('button', { name: messages.popUniform.fold.fold(tc.suppliers) }),
-    );
-    expect(screen.queryByRole('list', { name: tc.suppliers })).toBeNull();
-    await user.click(
-      screen.getByRole('button', { name: messages.popUniform.fold.open(tc.suppliers) }),
-    );
-    expect(await supplierList()).toBeInTheDocument();
   });
 
   it('FR-010 ⛔ 단말의 공장을 모르면 목록을 부르지 않는다', async () => {
@@ -387,9 +306,6 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
 
     const rows = bodyRows(tp.tabs.UNPRINTED);
     expect(rows).toHaveLength(size);
-    expect(within(rows[0] as HTMLElement).getAllByRole('cell')[1]).toHaveTextContent('1');
-    expect(rows[0]).toHaveTextContent(tp.mode.MANUAL);
-    expect(rows[2]).toHaveTextContent(tp.mode.AUTO);
     expect(rows[2]).not.toHaveTextContent('SYN-PO-07');
     expect(rows[2]).toHaveTextContent('롤 10');
     expect(rows[2]).not.toHaveTextContent('× 10');
@@ -411,7 +327,7 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
     expect(rows[0]).not.toHaveTextContent('1,000 EA');
   });
 
-  it('FR-010 세 칸 1100px 이하 상세 표 — LOT 번호는 「|」 뒤마다 줄바꿈 자리를 두고 끝까지 적고, 줄일 칸 · 단추 칸에 이름을 단다', async () => {
+  it('LOT 번호는 두 줄로 끝까지 적고, 순번 · 생성 방식 열은 없다', async () => {
     const user = userEvent.setup();
     renderLabelScreen(withShare(37));
 
@@ -419,18 +335,19 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
     await waitFor(() => expect(checkboxes().length).toBeGreaterThan(0));
 
     const table = lotTable(tp.tabs.UNPRINTED);
-    const lotCell = within(bodyRows(tp.tabs.UNPRINTED)[2] as HTMLElement)
-      .getAllByRole('cell')
-      .find((cell) => cell.classList.contains('mll-lotcol')) as HTMLElement;
-    const lotNo = lotCell.getAttribute('title') ?? '';
-    expect(lotCell.querySelector('.mll-lotno')?.textContent).toBe(lotNo);
-    expect(lotCell.querySelectorAll('wbr')).toHaveLength(lotNo.split('|').length - 1);
-    for (const name of ['mll-pkgcol', 'mll-modecol']) {
-      expect(table.querySelectorAll(`th.${name}`)).toHaveLength(1);
-      expect(table.querySelectorAll(`td.${name}`).length).toBeGreaterThan(0);
-    }
+    const lotNo = 'SYN-ITEM-01|1000|261111|SYN-P-01|0001';
+    expect(within(table).getByTitle(lotNo).textContent).toBe(lotNo);
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((each) => each.textContent),
+    ).toEqual([
+      t.table.columns.check,
+      t.table.columns.lotNo,
+      t.table.columns.qty,
+      tp.revise.action,
+    ]);
   });
-
   it('T058 P/O 라인은 POP 에 보이지 않는다 — 탭 넷 모두 「P/O 라인」 칸이 없다(데이터는 「나머지」 판별에만)', async () => {
     const user = userEvent.setup();
     renderLabelScreen(withShare(37));
@@ -451,51 +368,21 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
     }
   });
 
-  it('FR-010 세 칸 1100px 이하 규칙 — LOT 번호 칸은 접고, 포장은 두 줄, 머리 줄은 겹치지 않게 접는다', () => {
-    const css = readFileSync(resolve(__dirname, 'uniform.css'), 'utf8');
-    const narrow = narrowMediaBlockWith(
-      css,
-      '.mll-right .mll-table.mll-table .pu-table th.mll-lotcol {',
-    );
-
-    expect(narrow).toMatch(/td\.mll-lotcol \{[^}]*white-space: normal/u);
-    expect(narrow).toMatch(/th\.mll-lotcol \{[^}]*word-break: keep-all/u);
-    expect(narrow).toMatch(/td\.mll-pkgcol \{[^}]*white-space: normal/u);
-    expect(css).not.toMatch(/mll-pocol|mll-po-sep/u);
-    expect(narrow).toMatch(/td\.mll-actcol > \.pu-btn/u);
-    expect(narrow).toMatch(/\.mll-right > \.pu-card-head \{[^}]*flex-wrap: wrap/u);
-    expect(narrow).toMatch(/\.mll-head-value \{[^}]*text-overflow: ellipsis/u);
-  });
-
-  it('US2-1 쪽 넘김의 총 건수는 아직 만들지 않은 몫을 포함하고 그 수를 함께 말한다', async () => {
-    const user = userEvent.setup();
-    renderLabelScreen(withShare(37));
-
-    await pickPair(user);
-    await waitFor(() => expect(checkboxes().length).toBeGreaterThan(0));
-    expect(screen.getByText(messages.popUniform.pager.total(39))).toBeInTheDocument();
-    expect(screen.getByText(tp.notCreatedYet(34))).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('tablist', { name: tp.tabsLabel })).getByRole('tab', {
-        name: `${tp.tabs.UNPRINTED}39`,
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it('US2-2 다음 쪽으로 가면 그 쪽만큼 더 만들고, 앞 쪽으로 돌아가면 새로 만들지 않는다', async () => {
+  it('US2-1 미출력 건수는 아직 만들지 않은 몫을 포함하고, 처음에는 한 묶음만 만든다', async () => {
     const user = userEvent.setup();
     const { shares } = renderLabelScreen(withShare(37));
 
     await pickPair(user);
     await waitFor(() => expect(checkboxes().length).toBeGreaterThan(0));
-    expect(shares['8201:8601']?.creatable).toBe(34);
-
-    await user.click(screen.getByRole('button', { name: messages.popUniform.pager.next }));
-    await waitFor(() => expect(shares['8201:8601']?.creatable).toBe(29));
-
-    await user.click(screen.getByRole('button', { name: messages.popUniform.pager.prev }));
-    await waitFor(() => expect(bodyRows(tp.tabs.UNPRINTED)[0]).toHaveTextContent('|0001'));
-    expect(shares['8201:8601']?.creatable).toBe(29);
+    expect(shares['8201:8601']?.creatable).toBe(24);
+    expect(
+      screen.getByRole('button', { name: t.bar.selectLoaded(LOT_LIST_SIZE) }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('tablist', { name: tp.tabsLabel })).getByRole('tab', {
+        name: `${tp.tabs.UNPRINTED}39`,
+      }),
+    ).toBeInTheDocument();
   });
 
   it('US2-3 FR-013 조회 · 생성 중에는 「자재 관리 LOT 을 조회하고 생성하고 있습니다」를 보인다', async () => {
@@ -562,17 +449,17 @@ describe('US1 · US2 미출력 탭 — 고르면 이미 만들어져 있다', ()
     expect(screen.getByRole('button', { name: t.work.retry })).toBeInTheDocument();
   });
 
-  it('FR-010 세 칸 머리에 품목코드 · 품목명 · 공급사를 이름표와 함께, 기본 단위 · 기본 정보 줄은 적지 않는다(#1758)', async () => {
+  it('FR-010 세 칸 머리에 품목코드 · 품목명을, 품목 표 제목에 공급사를, 기본 단위 · 기본 정보 줄은 적지 않는다(#1758)', async () => {
     const user = userEvent.setup();
     renderLabelScreen(withShare(0));
 
     await pickPair(user);
     const head = await screen.findByRole('heading', { name: /SYN-ITEM-01/u });
-    const f = t.work.fields;
-    expect(head).toHaveTextContent(
-      `${f.itemCode}SYN-ITEM-01${f.itemName}합성 품목 가${f.supplier}합성 공급사 가`,
-    );
-    expect(head).not.toHaveTextContent(tp.headDefault(tp.defaultPackaged('100 EA', '롤 10 × 10')));
+    expect(head).toHaveTextContent('SYN-ITEM-01합성 품목 가');
+    expect(screen.getByRole('heading', { name: tc.itemsOf('합성 공급사 가') })).toBeInTheDocument();
+    expect(
+      screen.queryByText(tp.headDefault(tp.defaultPackaged('100 EA', '롤 10 × 10'))),
+    ).toBeNull();
   });
 
   it('US2-3 FR-005 vi 문구 — 로딩 · 알림이 베트남어로 옮겨져 있다', () => {
@@ -699,7 +586,7 @@ describe('FR-021 번호 스캔 찾기', () => {
     expect(screen.getByText((text) => text.endsWith(tp.lookup.foundReprint))).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: '훼손' })).toBeInTheDocument();
     expect(await supplierButton('합성 공급사 가')).toHaveAttribute('aria-pressed', 'true');
-    expect(await itemRow('SYN-ITEM-01')).toHaveClass('is-selected');
+    expect(await itemRow('SYN-ITEM-01')).toHaveClass('is-open');
     expect(sentTo(sent, '/logistics/material-lot-pairs').at(-1)?.search.get('supplierId')).toBe(
       '8201',
     );
@@ -726,12 +613,12 @@ describe('FR-021 번호 스캔 찾기', () => {
     await waitFor(async () =>
       expect(await supplierButton('합성 공급사 가')).toHaveAttribute('aria-pressed', 'true'),
     );
-    expect(await itemRow('SYN-ITEM-01')).toHaveClass('is-selected');
+    expect(await itemRow('SYN-ITEM-01')).toHaveClass('is-open');
   });
 
-  it('T059 FR-021 스캔 고정 줄 — 그 동안 한 쪽을 한 줄 작게 받고, 탭을 바꾸면 고정이 풀려 원래 쪽 크기로', async () => {
+  it('T059 FR-021 스캔한 줄은 맨 위에 두고, 탭을 바꾸면 고정이 풀린다', async () => {
     const user = userEvent.setup();
-    const { sent } = renderLabelScreen();
+    renderLabelScreen();
 
     await supplierList();
     await user.type(
@@ -740,11 +627,6 @@ describe('FR-021 번호 스캔 찾기', () => {
     );
     await waitFor(() => expect(bodyRows(tp.tabs.PRINTED)[0]).toHaveTextContent(tp.lookup.chip));
 
-    const printed = sentTo(sent, '/logistics/material-lots').filter(
-      (entry) => entry.search.get('tab') === 'PRINTED',
-    );
-    const pinnedSize = Number(printed.at(-1)?.search.get('size'));
-
     await user.click(
       screen.getByRole('tab', { name: (name) => name.startsWith(tp.tabs.UNPRINTED) }),
     );
@@ -752,16 +634,12 @@ describe('FR-021 번호 스캔 찾기', () => {
     await waitFor(() => expect(bodyRows(tp.tabs.PRINTED)[0]).toHaveTextContent('|0003'));
 
     expect(bodyRows(tp.tabs.PRINTED)[0]).not.toHaveTextContent(tp.lookup.chip);
-    const after = sentTo(sent, '/logistics/material-lots').filter(
-      (entry) => entry.search.get('tab') === 'PRINTED',
-    );
-    expect(Number(after.at(-1)?.search.get('size'))).toBe(pinnedSize + 1);
     expect(
       screen.queryByText((text) => text.startsWith(tp.lookup.found(tp.tabs.PRINTED))),
     ).toBeNull();
   });
 
-  it('시안 6판 — 스캔 · 찾기 줄은 공급사 칸 · 품목 표 위, 찾은 안내는 줄 안에 서고 넣은 번호는 남는다', async () => {
+  it('스캔 · 찾기 줄은 세 목록 위, 찾은 안내는 줄 안에 보이고 넣은 번호는 남는다', async () => {
     const user = userEvent.setup();
     renderLabelScreen();
 
@@ -769,8 +647,7 @@ describe('FR-021 번호 스캔 찾기', () => {
     const field = screen.getByRole('textbox', { name: tp.scanLabel });
     const bar = field.closest('.mll-findbar');
     expect(bar).not.toBeNull();
-    expect(bar?.parentElement).toHaveClass('mll-cols3');
-    expect(field.closest('.mll-left')).toBeNull();
+    expect(field.closest('.mll-cols')).toBeNull();
 
     await user.type(field, 'SYN-ITEM-01|1000|261111|SYN-P-01|0003{Enter}');
     const found = await screen.findByText((text) =>
@@ -778,21 +655,16 @@ describe('FR-021 번호 스캔 찾기', () => {
     );
     expect(found.closest('.mll-findbar')).toBe(bar);
     expect(field).toHaveValue('SYN-ITEM-01|1000|261111|SYN-P-01|0003');
-    expect(document.querySelector('.mll-right .mll-tab-note')).not.toBeNull();
+    expect(document.querySelector('.mll-right .mll-tab-note')).toBeNull();
     expect(screen.getByRole('radio', { name: '훼손' }).closest('.mll-reasons')).not.toBeNull();
 
-    await user.click(within(bar as HTMLElement).getByRole('button', { name: tp.scanClear }));
+    await user.click(
+      within(bar as HTMLElement).getByRole('button', { name: messages.popUniform.scan.clear }),
+    );
     expect(field).toHaveValue('');
     expect(
       screen.queryByText((text) => text.startsWith(tp.lookup.found(tp.tabs.PRINTED))),
     ).toBeNull();
-
-    const css = readFileSync(resolve(__dirname, 'uniform.css'), 'utf8');
-    expect(css).toMatch(/\.mll-cols3 > \.mll-findbar \{[^}]*grid-column: 1 \/ span 2/u);
-    expect(css).toMatch(/\.mll-cols3 > \.mll-right \{[^}]*grid-row: 1 \/ span 2/u);
-    const narrow = narrowMediaBlockWith(css, '.mll-right .mll-reasons .pu-tiles {');
-    expect(narrow).toMatch(/\.mll-reasons \.pu-tiles \{[^}]*grid-auto-flow: column/u);
-    expect(narrow).toMatch(/\.mll-reasons \.pu-field \{[^}]*grid-template-columns: auto/u);
   });
 
   it('시안 6판 — 글자로 찾으면 줄 안에 찾은 결과(공급사 수)를 보인다', async () => {
@@ -1021,10 +893,10 @@ describe('FR-015 일괄 출력 — 장수만큼 차례대로', () => {
 
     await pickPair(user);
     await waitFor(() => expect(checkboxes().length).toBeGreaterThan(0));
-    expect(shares['8201:8601']?.creatable).toBe(37);
+    expect(shares['8201:8601']?.creatable).toBe(27);
     const dialog = await openBulk(user);
     await typeCount(user, dialog, 30);
-    expect(within(dialog).getByText(tp.bulk.createValue(25))).toBeInTheDocument();
+    expect(within(dialog).getByText(tp.bulk.createValue(15))).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: tp.bulk.submit(30) }));
 
     expect(
@@ -1107,7 +979,7 @@ describe('FR-016 · FR-017 [수정] — 출력 전 수량 · 포장 고치기', 
     await pickPair(user);
     await waitFor(() => expect(checkboxes()).toHaveLength(5));
     const autoRow = bodyRows(tp.tabs.UNPRINTED)[2] as HTMLElement;
-    const lotNo = within(autoRow).getAllByRole('cell')[2]?.getAttribute('title') ?? '';
+    const lotNo = within(autoRow).getByTitle(/\|/u).textContent ?? '';
     await user.click(within(autoRow).getByRole('button', { name: tp.revise.action }));
     const dialog = await screen.findByRole('dialog', { name: tp.revise.title });
 

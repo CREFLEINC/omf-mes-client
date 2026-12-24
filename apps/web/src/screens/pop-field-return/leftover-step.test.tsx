@@ -5,11 +5,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
 import { POP_SCREENS } from '../../patterns/pop-screen-catalog';
-import { PopWorkSteps, isLeftoverStep, leftoverStepUrl } from '../../patterns/pop-work-steps';
+import { PopWorkBar, isLeftoverStep, leftoverStepUrl } from '../../patterns/pop-work-steps';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import {
   defaultTargetIdOf,
+  leftoverChoiceOf,
   leftoverLotsOf,
   leftoverProblemOf,
   leftoverQtyTextOf,
@@ -19,12 +20,7 @@ import {
   transferableLot,
 } from './leftover';
 import { LeftoverMaterialStep } from './leftover-step';
-import {
-  lotReturnDestinationOf,
-  type IssuedLotRow,
-  type TransferTarget,
-  type TransferTargets,
-} from './lines';
+import { type IssuedLotRow, type TransferTarget, type TransferTargets } from './lines';
 
 const t = messages.fieldReturn.leftover;
 const r = messages.fieldReturn.lotReturn;
@@ -119,7 +115,8 @@ describe('남은 자재 — 순수 판정', () => {
     expect(leftoverLotsOf([semi()]).map((row) => row.lotId)).toEqual([51]);
     expect(leftoverLotsOf([semi({ leftoverQty: 0 })])).toEqual([]);
     expect(leftoverLotsOf([semi({ productionLotReturnableQty: 0 })])).toEqual([]);
-    expect(transferableLot(semi(), true)).toBe(false);
+    expect(transferableLot(semi(), true)).toBe(true);
+    expect(transferableLot(semi({ transferredOutQty: 1 }), true)).toBe(false);
     expect(leftoverQtyTextOf(semi(), [semi()], null)).toBe('3');
     expect(leftoverQtyTextOf(semi({ leftoverQty: 20 }), [semi()], null)).toBe('13');
   });
@@ -131,21 +128,25 @@ describe('남은 자재 — 순수 판정', () => {
     delete issued.returnWarehouse;
     expect(leftoverLotsOf([issued]).map((row) => row.lotId)).toEqual([51]);
     expect(transferableLot(issued, true)).toBe(true);
-    expect(qtyLimitOf(issued)).toBe(780);
+    expect(qtyLimitOf(issued, 'transfer')).toBe(780);
     expect(leftoverQtyTextOf(issued, [issued], null)).toBe('780');
   });
 
-  it('반제품 되돌림 도착지 = 서버 기본값, 원래 창고가 없으면 재공', () => {
-    expect(lotReturnDestinationOf(semi())).toBe('IN_PROCESS');
-    expect(lotReturnDestinationOf(semi({ returnDestinationDefault: 'WAREHOUSE' }))).toBe(
-      'WAREHOUSE',
-    );
-    const noWarehouse = semi({ returnDestinationDefault: 'WAREHOUSE' });
-    delete noWarehouse.returnWarehouse;
-    expect(lotReturnDestinationOf(noWarehouse)).toBe('IN_PROCESS');
+  it('반제품은 받을 작업지시가 있으면 이관, 없으면 되돌림이 기본이다', () => {
+    expect(leftoverChoiceOf(semi(), true, undefined)).toBe('transfer');
+    expect(leftoverChoiceOf(semi(), true, 'lotReturn')).toBe('lotReturn');
+    expect(leftoverChoiceOf(semi(), false, 'transfer')).toBe('lotReturn');
+    expect(leftoverChoiceOf(lot(), false, undefined)).toBe('return');
+    expect(leftoverChoiceOf(lot(), true, 'lotReturn')).toBe('transfer');
   });
 
-  it('반제품 되돌림 수량은 되돌릴 수 있는 양까지', () => {
+  it('반제품 수량 상한 — 되돌림은 되돌릴 수 있는 양, 이관은 남은 양', () => {
+    expect(leftoverProblemOf([{ lot: semi(), choice: 'transfer', qtyText: '4' }])).toMatchObject({
+      kind: 'over',
+      choice: 'transfer',
+      limitQty: 3,
+    });
+    expect(leftoverProblemOf([{ lot: semi(), choice: 'transfer', qtyText: '3' }])).toBeNull();
     expect(leftoverProblemOf([{ lot: semi(), choice: 'lotReturn', qtyText: '14' }])).toMatchObject({
       kind: 'over',
       choice: 'lotReturn',
@@ -165,6 +166,16 @@ describe('남은 자재 — 순수 판정', () => {
     expect(transferableLot(sent, true)).toBe(false);
     expect(transferableLot(lot({ leftoverQty: 16.9 }), true)).toBe(true);
     expect(transferableLot(lot({ leftoverQty: 16.9 }), false)).toBe(false);
+  });
+
+  it('불량 · 보류로 막힌 LOT 도 남은 자재로 보이지만 이관할 수 없고 반납이 기본이다', () => {
+    const held = lot({ transferBlockedReason: 'HELD' });
+    expect(leftoverLotsOf([held]).map((row) => row.lotId)).toEqual([32]);
+    expect(
+      leftoverLotsOf([pin({ transferBlockedReason: 'DEFECTIVE' })]).map((row) => row.lotId),
+    ).toEqual([41]);
+    expect(transferableLot(held, true)).toBe(false);
+    expect(leftoverChoiceOf(held, transferableLot(held, true), undefined)).toBe('return');
   });
 
   it('이관 수량 처음 값 = LOT 별 남는 양, 없으면 품목 LOT 이 하나뿐일 때만 품목 남는 양', () => {
@@ -414,7 +425,7 @@ describe('남은 자재 단계', () => {
     ]);
     const back = screen.getByRole('list', { name: t.returnList });
     expect(within(back).getByText('합성 핀')).toBeInTheDocument();
-    expect(within(back).getByText('0001-S1')).toBeInTheDocument();
+    expect(within(back).getByText('SYN-P|500|261208|1|0001-S1')).toBeInTheDocument();
     expect(screen.getByText(t.relabelHint)).toBeInTheDocument();
   });
 
@@ -433,21 +444,47 @@ describe('남은 자재 단계', () => {
     expect(screen.queryByText(t.relabelHint)).not.toBeInTheDocument();
   });
 
-  it('반제품 LOT 은 「되돌림」 하나만 두고, 확인하면 서버 기본 도착지로 되돌린다', async () => {
+  it('반제품 LOT 은 받을 작업지시가 있으면 이관이 먼저 골라지고, 같은 작업지시로 이관한다', async () => {
     const user = userEvent.setup();
-    const { posts } = render({ lots: [lot({ leftoverQty: 16.9 }), semi()] });
+    const { posts } = render({ lots: [semi()] });
     const lots = await screen.findByRole('list', { name: t.lotsTitle });
-    expect(await within(lots).findByRole('textbox', { name: r.qtyOf('합성 반제품') })).toHaveValue(
-      '3',
-    );
     const choice = within(lots).getByRole('radiogroup', {
       name: t.actionLabel('SYN-S|13|261209|1|0001'),
     });
+    await waitFor(() => {
+      expect(within(choice).getAllByRole('radio')[0]).toHaveAttribute('aria-checked', 'true');
+    });
     const radios = within(choice).getAllByRole('radio');
-    expect(radios).toHaveLength(1);
-    expect(radios[0]).toHaveAttribute('aria-checked', 'true');
-    expect(radios[0]).toHaveTextContent(r.action);
-    expect(radios[0]).toHaveTextContent(r.toInProcess);
+    expect(radios).toHaveLength(2);
+    expect(radios[0]).toHaveTextContent(t.actions.transfer);
+    expect(radios[1]).toHaveTextContent(r.action);
+    expect(radios[1]).toHaveTextContent(r.toInProcess);
+    expect(within(lots).getByRole('textbox', { name: t.qtyOf('합성 반제품') })).toHaveValue('3');
+    await user.click(screen.getByRole('button', { name: t.confirm }));
+
+    await screen.findByRole('list', { name: t.transferredTitle });
+    expect(posts).toEqual([
+      { path: 'transfer', body: { kind: 'TRANSFER', lotId: 51, qty: 3, toWorkOrderId: 612 } },
+      { path: 'settle', body: null },
+    ]);
+  });
+
+  it('반제품 LOT 을 되돌림으로 바꾸면 늘 재공으로 되돌린다', async () => {
+    const user = userEvent.setup();
+    const { posts } = render({
+      lots: [lot({ leftoverQty: 16.9 }), semi({ returnDestinationDefault: 'WAREHOUSE' })],
+    });
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    const choice = within(lots).getByRole('radiogroup', {
+      name: t.actionLabel('SYN-S|13|261209|1|0001'),
+    });
+    await waitFor(() => {
+      expect(within(choice).getAllByRole('radio')[0]).not.toBeDisabled();
+    });
+    await user.click(within(choice).getByRole('radio', { name: new RegExp(r.action) }));
+    expect(await within(lots).findByRole('textbox', { name: r.qtyOf('합성 반제품') })).toHaveValue(
+      '3',
+    );
     expect(screen.getByText(r.summary(1))).toBeInTheDocument();
     await within(lots).findByRole('textbox', { name: t.qtyOf('합성 레진') });
     await user.click(screen.getByRole('button', { name: t.confirm }));
@@ -467,7 +504,10 @@ describe('남은 자재 단계', () => {
 
   it('반제품 되돌림 수량이 되돌릴 수 있는 양을 넘으면 막는다', async () => {
     const user = userEvent.setup();
-    const { posts } = render({ lots: [semi({ leftoverQty: 3, productionLotReturnableQty: 2 })] });
+    const { posts } = render({
+      lots: [semi({ leftoverQty: 3, productionLotReturnableQty: 2 })],
+      targets: { 51: { surplusQty: null, uomCode: 'EA', items: [] } },
+    });
     const lots = await screen.findByRole('list', { name: t.lotsTitle });
     await waitFor(() => {
       expect(within(lots).getByRole('textbox', { name: r.qtyOf('합성 반제품') })).toHaveValue('2');
@@ -516,6 +556,21 @@ describe('남은 자재 단계', () => {
     expect(within(lots).getByText(t.wholeLot)).toBeInTheDocument();
   });
 
+  it('불량 판정 LOT 은 이관 단추를 끄고 까닭을 적은 채 반납으로 둔다', async () => {
+    render({ lots: [lot({ leftoverQty: 16.9, transferBlockedReason: 'DEFECTIVE' })] });
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    const choice = await within(lots).findByRole('radiogroup', {
+      name: t.actionLabel('SYN-R|25|261209|1|0001-S1'),
+    });
+    const transfer = within(choice).getByRole('radio', { name: /이관/u });
+    expect(transfer).toBeDisabled();
+    expect(transfer).toHaveTextContent(messages.fieldReturn.transferBlocked.DEFECTIVE);
+    expect(within(choice).getByRole('radio', { name: /반납/u })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+  });
+
   it('남은 자재가 없으면 이 단계를 건너뛰고 작업지시 목록으로 간다', async () => {
     const { onLeave } = render({ lots: [lot({ leftoverQty: 0 })] });
     await waitFor(() => {
@@ -524,8 +579,8 @@ describe('남은 자재 단계', () => {
   });
 });
 
-describe('작업 단계 줄 — ④ 남은 자재', () => {
-  it('생산 작업 주소에 step=leftover 가 붙으면 ③ 까지 지난 단계, ④ 남은 자재가 지금 단계', async () => {
+describe('작업 줄 — 남은 자재', () => {
+  it('생산 작업 주소에 step=leftover 가 붙으면 남은 자재 탭이 서고 실적 탭은 고른 상태가 아니다', async () => {
     const url = leftoverStepUrl(WO);
     expect(url).toBe(`/pop/production-result?workOrderId=${String(WO)}&step=leftover`);
     const [pathname = '', query = ''] = url.split('?');
@@ -540,22 +595,24 @@ describe('작업 단계 줄 — ④ 남은 자재', () => {
       },
     ]);
     renderWithProviders(
-      <PopWorkSteps
+      <PopWorkBar
         entry={null}
-        steps={POP_SCREENS.filter((item) => item.workFlow === 'step')}
+        workOrderId={WO}
+        tabs={POP_SCREENS.filter((item) => item.path === pathname)}
         during={[]}
         pathname={pathname}
         search={`?${query}`}
         go={vi.fn()}
+        onLeave={vi.fn()}
       />,
       { fetch, route: url },
     );
-    const steps = screen.getByRole('list', { name: messages.popChrome.workSteps.label });
-    const current = within(steps).getByRole('button', { current: 'step' });
-    expect(current).toHaveTextContent(messages.popChrome.workSteps.leftover);
-    expect(
-      within(steps).getByRole('button', { name: new RegExp(messages.productionResult.title, 'u') }),
-    ).toHaveAttribute('data-done', 'true');
+    const w = messages.popChrome.workSteps;
+    expect(screen.getByRole('tab', { name: w.leftover })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: new RegExp(`^${w.tabs.result}`, 'u') })).toHaveAttribute(
+      'aria-selected',
+      'false',
+    );
   });
 });
 

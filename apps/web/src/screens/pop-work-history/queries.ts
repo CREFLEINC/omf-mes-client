@@ -1,5 +1,11 @@
 import type { components } from '@omf-mes/api-client';
-import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQuery,
+  type UseInfiniteQueryResult,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -20,8 +26,7 @@ const ALL_KEY = ['pop-work-history'] as const;
 
 export const workHistoryKeys = {
   all: ALL_KEY,
-  list: (period: Period, q: string, page: number, size: number) =>
-    [...ALL_KEY, 'list', period.from, period.to, q, page, size] as const,
+  list: (period: Period, q: string) => [...ALL_KEY, 'list', period.from, period.to, q] as const,
   lots: (workOrderId: number) => [...ALL_KEY, 'lots', workOrderId] as const,
   results: (workOrderId: number) => [...ALL_KEY, 'results', workOrderId] as const,
   inputs: (workOrderId: number) => [...ALL_KEY, 'inputs', workOrderId] as const,
@@ -36,20 +41,21 @@ export interface WorkOrderPage {
   total: number;
 }
 
+const LIST_SIZE = 50;
+
 export const useHistoryWorkOrders = (
   period: Period,
   q: string,
-  page: number,
-  size: number,
-): UseQueryResult<WorkOrderPage> => {
+): UseInfiniteQueryResult<WorkOrderPage> => {
   const { client } = useApiClient();
   const range = periodRange(period);
 
-  return useQuery({
-    queryKey: workHistoryKeys.list(period, q, page, size),
+  return useInfiniteQuery({
+    queryKey: workHistoryKeys.list(period, q),
     placeholderData: keepPreviousData,
-    queryFn: async () => {
-      const data = await runRequest(() =>
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      runRequest(() =>
         client.GET('/production/work-orders', {
           params: {
             query: {
@@ -58,15 +64,24 @@ export const useHistoryWorkOrders = (
               closedTo: range.to,
               ...(q === '' ? {} : { q }),
               withProgress: true,
-              page,
-              size,
+              page: pageParam,
+              size: LIST_SIZE,
             },
           },
         }),
-      );
-
-      return { items: data.items, total: data.page.total };
-    },
+      ),
+    getNextPageParam: (last, pages) =>
+      last.items.length > 0 && pages.length * LIST_SIZE < last.page.total
+        ? pages.length + 1
+        : undefined,
+    select: ({ pages }): WorkOrderPage => ({
+      items: [
+        ...new Map(
+          pages.flatMap((page) => page.items).map((row) => [row.workOrderId, row] as const),
+        ).values(),
+      ],
+      total: pages.at(-1)?.page.total ?? 0,
+    }),
   });
 };
 

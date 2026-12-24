@@ -252,18 +252,8 @@ describe('라벨 발행 — 멈추는 자리', () => {
     const { sent } = renderLabelScreen(waitingOnly(12));
 
     await pickFirst(user);
-    await waitFor(() =>
-      expect(screen.getByText(messages.popUniform.pager.total(12))).toBeInTheDocument(),
-    );
-    for (let pageNo = 1; pageNo <= 3; pageNo += 1) {
-      await waitFor(() => expect(rows()[0]).toBeDefined());
-      await checkVisible(user);
-      if (pageNo < 3) {
-        const before = rows()[0]?.getAttribute('aria-label');
-        await user.click(screen.getByRole('button', { name: messages.popUniform.pager.next }));
-        await waitFor(() => expect(rows()[0]?.getAttribute('aria-label')).not.toBe(before));
-      }
-    }
+    await waitFor(() => expect(rows()).toHaveLength(12));
+    await checkVisible(user);
     await user.click(screen.getByRole('button', { name: t.bar.issue(12) }));
     const dialog = await screen.findByRole('dialog', { name: t.preview.title });
     await user.click(within(dialog).getByRole('button', { name: t.preview.print(12) }));
@@ -405,22 +395,12 @@ describe('라벨 발행 — N장마다 멈추고 이어서', () => {
     const { sent } = renderLabelScreen(waitingOnly(12));
 
     await pickFirst(user);
-    await waitFor(() =>
-      expect(screen.getByText(messages.popUniform.pager.total(12))).toBeInTheDocument(),
-    );
+    await waitFor(() => expect(rows()).toHaveLength(12));
     await user.click(screen.getByRole('combobox', { name: t.bar.unit.label }));
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('option', { name: t.bar.unit.each(10) }),
     );
-    for (let pageNo = 1; pageNo <= 3; pageNo += 1) {
-      await waitFor(() => expect(rows()[0]).toBeDefined());
-      await checkVisible(user);
-      if (pageNo < 3) {
-        const before = rows()[0]?.getAttribute('aria-label');
-        await user.click(screen.getByRole('button', { name: messages.popUniform.pager.next }));
-        await waitFor(() => expect(rows()[0]?.getAttribute('aria-label')).not.toBe(before));
-      }
-    }
+    await checkVisible(user);
     expect(screen.getByText(t.bar.unitNote(10))).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: t.bar.issueEach(12, 10) }));
     const dialog = await screen.findByRole('dialog', { name: t.preview.title });

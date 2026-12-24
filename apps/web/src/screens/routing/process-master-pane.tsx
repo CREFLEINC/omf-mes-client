@@ -1,6 +1,7 @@
 import {
   AlertBanner,
   Button,
+  Checkbox,
   Chip,
   type Column,
   Dialog,
@@ -805,6 +806,15 @@ const ProcessEditDialog = ({
             </span>
           )}
         </div>
+        <div className="field-cell routing-process-gate">
+          <Checkbox
+            checked={values.materialReadyRequired}
+            onChange={(event) => onChange({ materialReadyRequired: event.target.checked })}
+          >
+            {t.fields.materialReadyRequired}
+          </Checkbox>
+          <p className="field-note">{t.dialog.materialReadyHelp}</p>
+        </div>
       </div>
     </Dialog>
   );
@@ -949,6 +959,15 @@ const ProcessCreateDialog = ({
                 {errors.processTypeCode}
               </span>
             )}
+          </div>
+          <div className="field-cell routing-process-gate">
+            <Checkbox
+              checked={values.materialReadyRequired}
+              onChange={(event) => change({ materialReadyRequired: event.target.checked })}
+            >
+              {t.fields.materialReadyRequired}
+            </Checkbox>
+            <p className="field-note">{t.dialog.materialReadyHelp}</p>
           </div>
         </div>
       </Dialog>

@@ -69,7 +69,7 @@ export const shortageMessage = (
   const lineName = target?.lines.find((line) => String(line.id) === shortage.lineId)?.name;
   const where = lineName ? t.lineOf(lineName) : '';
   return {
-    title: t.shortage(
+    title: (shortage.byLot ? t.lotShortage : t.shortage)(
       `${prefix}${where}`,
       qty(shortage.capacity, unit),
       qty(shortage.quantity, unit),

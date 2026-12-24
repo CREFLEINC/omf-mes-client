@@ -27,7 +27,9 @@ export interface InspectionQueueRow {
   uomCode?: string;
   pickedQty?: number;
   lotId?: number | null;
+  lotNo?: string | null;
   workOrderId?: number | null;
+  lotOqcJudgmentCode?: string;
 }
 
 export interface InspectionQueueResult {
@@ -54,7 +56,9 @@ export const toInspectionQueueRow = (item: InspectionRequestResponse): Inspectio
   ...(item.uomCode === undefined ? {} : { uomCode: item.uomCode }),
   ...(item.pickedQty === undefined ? {} : { pickedQty: item.pickedQty }),
   ...(item.lotId === undefined ? {} : { lotId: item.lotId }),
+  ...(item.lotNo === undefined ? {} : { lotNo: item.lotNo }),
   ...(item.workOrderId === undefined ? {} : { workOrderId: item.workOrderId }),
+  ...(item.lotOqcJudgmentCode === undefined ? {} : { lotOqcJudgmentCode: item.lotOqcJudgmentCode }),
 });
 
 export const toInspectionQueueResult = (response: {
@@ -83,6 +87,9 @@ export interface InspectionRequestDetail {
   statusCode: string;
   skipBasisCode: SkipBasisCode | null;
   requestedAt: string;
+  itemCode?: string;
+  lotNo?: string | null;
+  lotOqcBlockedCode?: string;
 }
 
 export const toInspectionRequestDetail = (
@@ -101,6 +108,9 @@ export const toInspectionRequestDetail = (
   statusCode: item.statusCode,
   skipBasisCode: item.skipBasisCode ?? null,
   requestedAt: item.requestedAt,
+  ...(item.itemCode === undefined ? {} : { itemCode: item.itemCode }),
+  ...(item.lotNo === undefined ? {} : { lotNo: item.lotNo }),
+  ...(item.lotOqcBlockedCode === undefined ? {} : { lotOqcBlockedCode: item.lotOqcBlockedCode }),
 });
 
 export interface InspectionResultRound {

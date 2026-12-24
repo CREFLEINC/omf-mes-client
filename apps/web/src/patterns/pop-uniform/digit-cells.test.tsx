@@ -8,7 +8,7 @@ import {
   usePuDigitCells,
   type PuDigitCell,
 } from './digit-cells';
-import type { PuKey } from './field';
+import { PuKeypad, type PuKey } from './field';
 
 type Key = 'month' | 'day' | 'hour';
 
@@ -45,6 +45,7 @@ const Harness = () => {
       <button type="button" onClick={pad.clear}>
         비움
       </button>
+      <PuKeypad targetLabel={pad.targetLabel} onKey={pad.pressKey} onClearAll={pad.clear} />
     </>
   );
 };
@@ -100,6 +101,23 @@ describe('숫자 칸 묶음', () => {
     fireEvent.click(screen.getByRole('button', { name: '비움' }));
     expect(cell('월').textContent?.trim()).toBe('');
     expect(cell('월')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+describe('숫자 칸 묶음 키보드', () => {
+  it('키보드 숫자 · 지움 · Delete 가 패드 키와 같이 고른 칸에 들어간다', () => {
+    render(<Harness />);
+
+    fireEvent.keyDown(document.body, { key: '0' });
+    fireEvent.keyDown(document.body, { key: '3' });
+    expect(cell('월').textContent).toBe('03');
+    expect(screen.getByLabelText('칸 이름').textContent).toBe('일');
+
+    fireEvent.keyDown(document.body, { key: 'Backspace' });
+    expect(cell('일').textContent).toBe('0');
+
+    fireEvent.keyDown(document.body, { key: 'Delete' });
+    expect(cell('일').textContent?.trim()).toBe('');
   });
 });
 

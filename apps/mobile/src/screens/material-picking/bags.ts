@@ -33,6 +33,12 @@ export const bagKeyOf = (pickingLineId: number, lotId: number): string =>
 export const isBagMode = (lines: readonly PickingLine[]): boolean =>
   lines.length > 0 && lines.every((line) => line.pickedLots !== undefined);
 
+export const needsBagCheck = (bags: readonly Bag[]): boolean =>
+  bags.some((bag) => bag.lot.splitFromLot !== null);
+
+export const wholeLotKeysOf = (bags: readonly Bag[]): string[] =>
+  bags.filter((bag) => bag.lot.splitFromLot === null).map((bag) => bag.key);
+
 const ISSUE_PATH = '/logistics/goods-issues';
 
 const UNPICK_PATH = /\/logistics\/picking-orders\/(\d+)\/lines\/(\d+):unpick-lots$/;
@@ -126,6 +132,7 @@ export const toBagIssueDraft = (
   batchId: string,
   now: Date,
   workerNo: string,
+  bundled = false,
 ): OutboxDraft => {
   const occurredAt = now.toISOString();
   const lines: GoodsIssueLineUpsert[] = bags.map((bag) => ({
@@ -144,6 +151,7 @@ export const toBagIssueDraft = (
     issuedAt: occurredAt,
     sendToErp: true,
     postImmediately: true,
+    ...(bundled ? { bundled: true } : {}),
     businessDate: businessDateOf(now),
     occurredAt,
     lines,

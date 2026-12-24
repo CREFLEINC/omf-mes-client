@@ -3,6 +3,7 @@ import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router';
 
+import { PopItemName, PopLotNo } from '../../patterns/pop-lot-no';
 import { useAccessiblePopScreens } from '../../patterns/pop-access';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { usePopOnline } from '../../patterns/pop-online';
@@ -21,8 +22,11 @@ import {
   PuNote,
   PuScanField,
   PuScreen,
+  PuScrollList,
   PuSection,
   applyKeypadKey,
+  puPadInputProps,
+  type PuKey,
 } from '../../patterns/pop-uniform';
 import { PuSearchBox } from '../../patterns/pop-uniform/search-box';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
@@ -30,11 +34,11 @@ import { toApiError } from '../../patterns/request';
 import { describeRecordError } from '../material-input-scan/record-error';
 import { readWorkOrderId } from '../material-input-scan/screen-params';
 import {
+  POP_LOT_RETURN_DESTINATION,
   canTransfer,
   findIssuedLot,
   isInProcessProductionLot,
   issuedLotsOf,
-  lotReturnDestinationOf,
   parseReturnQty,
   returnQtyProblemOf,
   returnableOf,
@@ -69,7 +73,7 @@ export const fieldReturnErrorText = (cause: unknown, fallback: string): string =
     const message = error.message ?? '';
     if (message.trim() !== '') return message;
   }
-  const text = describeRecordError(error);
+  const text = describeRecordError(cause);
   return text === '' ? fallback : text;
 };
 
@@ -145,41 +149,41 @@ const ChooseWorkOrder = ({ onChoose }: { onChoose: (workOrderId: number) => void
             <PuEmpty title={t.noWorkOrders} hint={t.noWorkOrdersHint} />
           )
         ) : (
-          <ul className="pu-list pfr-list" aria-label={t.chooseTitle}>
-            {items.map((workOrder) => {
-              const state = workOrderStateOf(workOrder);
-              return (
-                <li key={workOrder.workOrderId}>
-                  <button
-                    type="button"
-                    className={`pu-item${picked === workOrder.workOrderId ? ' is-selected' : ''}`}
-                    aria-pressed={picked === workOrder.workOrderId}
-                    onClick={() => {
-                      setPicked(workOrder.workOrderId);
-                    }}
-                  >
-                    <span className="pu-item-top">
-                      <span className="no">{workOrder.workOrderNo}</span>
-                      <span className="chips">
-                        <PuChip tone={state === 'open' ? 'idle' : 'warn'}>
-                          {state === 'open' ? t.chips.open : t.chips.notFinalized}
-                        </PuChip>
+          <PuScrollList key={query} label={t.chooseTitle} revealKey={picked}>
+            <ul className="pu-list pfr-list is-two" aria-label={t.chooseTitle}>
+              {items.map((workOrder) => {
+                const state = workOrderStateOf(workOrder);
+                return (
+                  <li key={workOrder.workOrderId} data-scroll-row={workOrder.workOrderId}>
+                    <button
+                      type="button"
+                      className={`pu-item${picked === workOrder.workOrderId ? ' is-selected' : ''}`}
+                      aria-pressed={picked === workOrder.workOrderId}
+                      onClick={() => {
+                        setPicked(workOrder.workOrderId);
+                      }}
+                    >
+                      <span className="pu-item-top">
+                        <b className="name">
+                          {workOrder.itemName ?? workOrder.itemCode ?? workOrder.workOrderNo}
+                        </b>
+                        <span className="chips">
+                          <PuChip tone={state === 'open' ? 'idle' : 'warn'}>
+                            {state === 'open' ? t.chips.open : t.chips.notFinalized}
+                          </PuChip>
+                        </span>
                       </span>
-                    </span>
-                    <span className="pu-item-sub">
-                      {[
-                        workOrder.itemCode,
-                        workOrder.itemName,
-                        localName(workOrder.processName, workOrder.processNameVi),
-                      ]
-                        .filter((part) => part !== undefined && part !== null && part !== '')
-                        .join(' ')}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                      <span className="pu-item-sub">
+                        {workOrder.itemName !== undefined && <span>{workOrder.itemCode}</span>}
+                        <span>{workOrder.workOrderNo}</span>
+                        <span>{localName(workOrder.processName, workOrder.processNameVi)}</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </PuScrollList>
         )}
         {list.data?.partial === true && items.length > 0 && (
           <PuNote tone="warn">{t.workOrdersPartial}</PuNote>
@@ -197,13 +201,6 @@ interface Registered {
   lotReturn: boolean;
   scrapReason?: string;
 }
-
-const lotReturnPlaceOf = (lot: IssuedLotRow): string => {
-  const r = words().lotReturn;
-  return lotReturnDestinationOf(lot) === 'WAREHOUSE' && lot.returnWarehouse !== undefined
-    ? r.warehouse(lot.returnWarehouse.warehouseName)
-    : r.inProcess;
-};
 
 const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: () => void }) => {
   const t = words();
@@ -318,13 +315,13 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
     const qty = parseReturnQty(qtyText);
     if (current === null || qty === null || workerNo === null || !canSubmit) return;
     if (isInProcessProductionLot(current)) {
-      const place = lotReturnPlaceOf(current);
+      const place = r.inProcess;
       lotReturn.mutate(
         {
           workOrderId,
           lotId: current.lotId,
           qty,
-          destination: lotReturnDestinationOf(current),
+          destination: POP_LOT_RETURN_DESTINATION,
           workerNo,
         },
         {
@@ -453,6 +450,13 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
       />
     );
 
+  const pressQtyKey = (key: PuKey): void => {
+    setQtyText((text) => applyKeypadKey(text, key, { decimal: true }));
+  };
+  const clearQty = (): void => {
+    setQtyText('');
+  };
+
   return (
     <>
       <PopWorkerMissingBanner workerNo={workerNo} />
@@ -505,53 +509,61 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                 ) : lots.data === undefined ? null : rows.length === 0 ? (
                   <PuEmpty title={t.noLots} />
                 ) : (
-                  <ul className="pu-list pfr-list" aria-label={t.lotsTitle}>
-                    {rows.map((row) => (
-                      <li key={row.lotId}>
-                        <button
-                          type="button"
-                          className={`pu-item${current?.lotId === row.lotId ? ' is-selected' : ''}`}
-                          aria-pressed={current?.lotId === row.lotId}
-                          disabled={isBusy || !isOnline}
-                          onClick={() => {
-                            pick(row);
-                          }}
-                        >
-                          <span className="pu-item-top">
-                            <span className="no">{row.lotNo}</span>
-                            <span className="pfr-returnable">
-                              {isInProcessProductionLot(row)
-                                ? r.returnable(withUnit(returnableOf(row), row.uomCode))
-                                : t.returnable(withUnit(returnGuideOf(row), row.uomCode))}
+                  <PuScrollList label={t.lotsTitle} revealKey={current?.lotId ?? null}>
+                    <ul className="pu-list pfr-list" aria-label={t.lotsTitle}>
+                      {rows.map((row) => (
+                        <li key={row.lotId} data-scroll-row={row.lotId}>
+                          <button
+                            type="button"
+                            className={`pu-item${current?.lotId === row.lotId ? ' is-selected' : ''}`}
+                            aria-pressed={current?.lotId === row.lotId}
+                            disabled={isBusy || !isOnline}
+                            onClick={() => {
+                              pick(row);
+                            }}
+                          >
+                            <span className="pu-item-top">
+                              <PopItemName className="name" text={row.itemName} />
+                              <span className="pfr-returnable">
+                                {isInProcessProductionLot(row)
+                                  ? r.returnable(withUnit(returnableOf(row), row.uomCode))
+                                  : t.returnable(withUnit(returnGuideOf(row), row.uomCode))}
+                              </span>
                             </span>
-                          </span>
-                          <span className="pu-item-sub">
-                            {[
-                              isInProcessProductionLot(row)
-                                ? r.lotLine(
-                                    row.itemCode,
-                                    qtyFormat.format(row.issuedQty),
-                                    qtyFormat.format(row.returnedQty),
-                                  )
-                                : t.lotLine(
-                                    row.itemCode,
-                                    qtyFormat.format(row.issuedQty),
-                                    qtyFormat.format(row.returnedQty),
-                                  ),
-                              row.transferredInQty > 0
-                                ? t.lotReceived(qtyFormat.format(row.transferredInQty))
-                                : null,
-                              row.transferredOutQty > 0
-                                ? t.lotTransferred(qtyFormat.format(row.transferredOutQty))
-                                : null,
-                            ]
-                              .filter((part) => part !== null)
-                              .join(' ')}
-                          </span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                            <span className="pu-item-sub">
+                              <PopLotNo lotNo={row.lotNo} inline />
+                              <span>
+                                {[
+                                  isInProcessProductionLot(row)
+                                    ? r.lotLine(
+                                        row.itemCode,
+                                        qtyFormat.format(row.issuedQty),
+                                        qtyFormat.format(row.returnedQty),
+                                      )
+                                    : t.lotLine(
+                                        row.itemCode,
+                                        qtyFormat.format(row.issuedQty),
+                                        qtyFormat.format(row.returnedQty),
+                                      ),
+                                  row.transferredInQty > 0
+                                    ? t.lotReceived(qtyFormat.format(row.transferredInQty))
+                                    : null,
+                                  row.transferredOutQty > 0
+                                    ? t.lotTransferred(qtyFormat.format(row.transferredOutQty))
+                                    : null,
+                                  row.transferBlockedReason === undefined
+                                    ? null
+                                    : t.transferBlocked[row.transferBlockedReason],
+                                ]
+                                  .filter((part) => part !== null)
+                                  .join(' ')}
+                              </span>
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </PuScrollList>
                 )}
                 {mine.length > 0 && (
                   <section className="pfr-mine" aria-label={t.mineTitle}>
@@ -595,7 +607,9 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                             <PuChip tone={line.direction === 'out' ? 'info' : 'ok'}>
                               {line.direction === 'out' ? tt.sent : tt.received}
                             </PuChip>
-                            <span className="pfr-transfer-lot">{line.lotNo}</span>
+                            <span className="pfr-transfer-lot">
+                              <PopLotNo lotNo={line.lotNo} inline />
+                            </span>
                             <span className="pfr-returnable">
                               {withUnit(line.qty, line.uomCode)}
                             </span>
@@ -644,15 +658,18 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                       numeric
                       target
                       need={qtyText === ''}
-                      inputMode="none"
-                      readOnly
+                      {...puPadInputProps({
+                        onKey: pressQtyKey,
+                        onClearAll: clearQty,
+                        disabled: isBusy || finalized,
+                      })}
                     />
                     <span className="pu-unit">{current.uomCode ?? ''}</span>
                   </div>
                 </PuField>
                 <span className="pfr-hint">
                   {currentIsLotReturn
-                    ? r.qtyHint(withUnit(returnable, current.uomCode), lotReturnPlaceOf(current))
+                    ? r.qtyHint(withUnit(returnable, current.uomCode), r.inProcess)
                     : t.qtyHint(withUnit(guide, current.uomCode))}
                 </span>
                 {problem === 'over' && (
@@ -674,12 +691,8 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                 showTarget={false}
                 decimal
                 disabled={current === null || isBusy || finalized}
-                onKey={(key) => {
-                  setQtyText((text) => applyKeypadKey(text, key, { decimal: true }));
-                }}
-                onClearAll={() => {
-                  setQtyText('');
-                }}
+                onKey={pressQtyKey}
+                onClearAll={clearQty}
               />
             </div>
           </PuSection>

@@ -1,10 +1,8 @@
 import { messages } from '@omf-mes/i18n';
-import { useMemo, useRef, useState, type RefObject } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 
-import { formatPlantDateTime } from '../../patterns/plant-time';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
-import { PopTopPrinter } from '../../patterns/pop-top-status';
 import {
   PuActionBar,
   PuButton,
@@ -13,19 +11,16 @@ import {
   PuDialog,
   PuEmpty,
   PuHelpButton,
-  PuIcon,
   PuNote,
-  PuPager,
+  PuItemName,
+  PuPickTile,
   PuScanField,
   PuScreen,
+  PuScrollList,
   PuSection,
   PuSeg,
   PuStack,
-  PuTiles,
   puToast,
-  useClientPage,
-  useFitTableRows,
-  type PuToastTone,
 } from '../../patterns/pop-uniform';
 import { formatBaseQty, formatQty } from '../../patterns/package-qty';
 import { useLabelPaper } from '../../patterns/label/label-paper';
@@ -34,23 +29,23 @@ import { SheetPreview } from '../../patterns/label/sheet-preview';
 import { materialLotLabelFieldsOf } from '../../patterns/material-lot-label-print';
 import { terminalPrinterName } from '../../patterns/pop-printer-choice';
 import { LabelPreview } from '../pop-material-lot-label/label-preview';
-import { PrinterChip } from '../pop-material-lot-label/printer-chip';
+import { useReissueReasons } from '../pop-material-lot-label/queries';
+import { BundleLabels } from './bundle-labels';
+import { useGoodsIssueBundles } from './bundles';
 import {
-  choosePrinter,
-  rememberPrinterName,
-  storedPrinterName,
-} from '../pop-material-lot-label/printer-choice';
-import {
-  usePrinters,
-  useReissueReasons,
-  useShellSelectsPrinter,
-} from '../pop-material-lot-label/queries';
-import { ReasonPicker } from '../pop-material-lot-label/reason-picker';
+  LabelStatus,
+  LotNoText,
+  ReasonDialog,
+  destinationOf,
+  shortAt,
+  toResultView,
+  useLabelPrinter,
+} from './label-parts';
 import {
   PRINTED_PERIODS,
-  PRINT_FAILED,
   comparePrintOrder,
   familyKey,
+  groupSplitLots,
   isRemainingParent,
   packageGroupNotes,
   isServerReasoned,
@@ -68,9 +63,10 @@ import {
   useSplitMaterialLots,
   type LabelState,
   type PrintedPeriod,
+  type SplitLotGroup,
   type SplitMaterialLot,
 } from './split-lots';
-import { useSplitLabelPrint, type SplitPrintResult } from './split-print';
+import { useSplitLabelPrint } from './split-print';
 import './uniform.css';
 
 const t = messages.goodsIssueQr;
@@ -78,18 +74,6 @@ const t = messages.goodsIssueQr;
 type Order = 'newest' | 'oldest';
 
 const DEFAULT_ORDER: Record<LabelState, Order> = { UNPRINTED: 'newest', PRINTED: 'newest' };
-
-const shortAt = (value: string): string => (formatPlantDateTime(value) ?? value).slice(5);
-
-const SYSTEM_ROLE_NAMES = messages.warehouseLocation.values.systemRoles;
-
-const sourceLineText = (lot: SplitMaterialLot): string => {
-  const source = sourceOf(lot);
-  if (source === null) return '—';
-  return source.kind === 'issue'
-    ? t.table.issueLine(source.no, source.lineNo)
-    : t.table.pickingLine(source.no, source.lineNo);
-};
 
 const sourceText = (lot: SplitMaterialLot): string => {
   const source = sourceOf(lot);
@@ -99,50 +83,18 @@ const sourceText = (lot: SplitMaterialLot): string => {
     : t.preview.source.picking(source.no, source.lineNo);
 };
 
-/* 서버가 만든 자리(창고 전체·적치 대기)는 위치 코드 대신 이름을 보인다(omf-all-around#485). */
-const destinationOf = (lot: SplitMaterialLot): string => {
-  if (lot.destination === null) return '';
-  const { warehouseCode, locationCode, systemRoleCode } = lot.destination;
-  return `${warehouseCode} / ${systemRoleCode === null ? locationCode : SYSTEM_ROLE_NAMES[systemRoleCode]}`;
+const groupSourceText = (lot: SplitMaterialLot): string => {
+  const source = sourceOf(lot);
+  if (source === null) return '';
+  return source.kind === 'issue'
+    ? t.group.issue(source.no, String(source.lineNo))
+    : t.group.picking(source.no, String(source.lineNo));
 };
 
-interface ResultView {
-  tone: PuToastTone;
-  text: string;
-}
-
-const toResultView = (results: readonly SplitPrintResult[], isReprint: boolean): ResultView => {
-  const count = (outcome: SplitPrintResult['outcome']) =>
-    results.filter((each) => each.outcome === outcome).length;
-  const printed = count('printed');
-  const failed = count('printFailed');
-  const notSent = count('notSent');
-  const issueFailed = results.filter((each) => each.outcome === 'issueFailed');
-
-  if (count('issueForbidden') > 0) return { tone: 'bad', text: t.result.forbidden };
-
-  const tail = [
-    issueFailed.length > 0
-      ? t.result.issueFailed(issueFailed.length, issueFailed[0]?.message ?? '')
-      : '',
-    notSent > 0 ? t.result.notSent(notSent) : '',
-  ].join('');
-
-  if (failed > 0) {
-    return { tone: 'warn', text: t.result.partial(results.length, printed, failed) + tail };
-  }
-
-  if (printed === 0) return { tone: 'bad', text: tail.trim() };
-
-  return {
-    tone: tail === '' ? 'ok' : 'warn',
-    text: (isReprint ? t.result.reprinted(printed) : t.result.printed(printed)) + tail,
-  };
-};
-
-export const GoodsIssueQrScreen = () => {
+const SplitLotLabels = ({ kindSwitch }: { kindSwitch: (isLocked: boolean) => ReactNode }) => {
   const { workerNo, plantId = null } = usePopIdentity();
   const printing = useSplitLabelPrint(workerNo);
+  const isBusy = printing.isRunning;
 
   const [tab, setTab] = useState<LabelState>('UNPRINTED');
   const [period, setPeriod] = useState<PrintedPeriod>('week');
@@ -165,17 +117,7 @@ export const GoodsIssueQrScreen = () => {
   const current = tab === 'UNPRINTED' ? unprinted : printed;
   const other = tab === 'UNPRINTED' ? printed : unprinted;
 
-  const printers = usePrinters();
-  const printerSelectable = useShellSelectsPrinter();
-  const isPrinterSelectable = printerSelectable.data === true;
-  const [pickedPrinter, setPickedPrinter] = useState<string | null>(null);
-  const [rememberedPrinter] = useState(storedPrinterName);
-  const printerChoice = choosePrinter(
-    printers.data ?? [],
-    pickedPrinter,
-    isPrinterSelectable ? rememberedPrinter : null,
-  );
-  const headPrinter = printerChoice.printer;
+  const { headPrinter, isPrinterSelectable, printerChip } = useLabelPrinter(isBusy);
 
   const unprintedCount = unprinted.data?.unprintedCount ?? null;
 
@@ -192,6 +134,7 @@ export const GoodsIssueQrScreen = () => {
     [current.data, order, keepsServerOrder],
   );
   const rows = useMemo(() => sorted.filter((lot) => matchesSplitLot(lot, query)), [sorted, query]);
+  const groups = useMemo(() => groupSplitLots(rows), [rows]);
   const packageNotes = useMemo(() => packageGroupNotes(sorted, formatQty), [sorted]);
   const lotById = useMemo(
     () => new Map((current.data?.items ?? []).map((lot) => [lot.lotId, lot] as const)),
@@ -210,13 +153,10 @@ export const GoodsIssueQrScreen = () => {
     reasonCode === null
       ? null
       : (reasons.data?.find((reason) => reason.code === reasonCode)?.name ?? reasonCode);
-  const isBusy = printing.isRunning;
   const canPrint = chosen.length > 0 && workerNo !== null && !isBusy;
   const allOn = rows.length > 0 && rows.every((lot) => selected.has(lot.lotId));
 
-  const tableFitRef = useRef<HTMLDivElement>(null);
-  const pageSize = useFitTableRows(tableFitRef, { fallback: 5 });
-  const page = useClientPage(rows, pageSize);
+  const [revealKey, setRevealKey] = useState<string | null>(null);
 
   const chooseTab = (next: LabelState, keepQuery = false): void => {
     setTab(next);
@@ -226,7 +166,6 @@ export const GoodsIssueQrScreen = () => {
     setSelected(new Set());
     setReasonCode(null);
     setScanError(null);
-    page.setPage(1);
     if (!keepQuery) setQuery('');
   };
 
@@ -247,6 +186,19 @@ export const GoodsIssueQrScreen = () => {
     });
   };
 
+  const setGroupPicked = (group: SplitLotGroup, on: boolean): void => {
+    setSelected((previous) => {
+      const next = new Set(previous);
+
+      for (const { lotId } of group.lots) {
+        if (on) next.add(lotId);
+        else next.delete(lotId);
+      }
+
+      return next;
+    });
+  };
+
   const selectAll = (on: boolean): void => {
     setSelected(on ? new Set(rows.map((lot) => lot.lotId)) : new Set());
     if (!on) setReasonCode(null);
@@ -262,7 +214,7 @@ export const GoodsIssueQrScreen = () => {
 
       toggle(lot.lotId);
       setQuery('');
-      page.showIndex(sorted.indexOf(lot));
+      setRevealKey(familyKey(lot));
       return;
     }
 
@@ -299,7 +251,7 @@ export const GoodsIssueQrScreen = () => {
     );
     const besideCount = remainingPrinted.filter((each) => each.isRemainingSheet === true).length;
     const replaceCount = remainingPrinted.length - besideCount;
-    const result = toResultView(results, isReprint);
+    const result = toResultView(results, isReprint ? t.result.reprinted : t.result.printed);
     const view = isReprint
       ? result
       : {
@@ -324,7 +276,22 @@ export const GoodsIssueQrScreen = () => {
       : (other.data?.items ?? []).find((lot) => matchesSplitLot(lot, query));
 
   const actionBar = (
-    <PuActionBar label={t.bar.label}>
+    <PuActionBar
+      label={t.bar.label}
+      lead={
+        <span className="pu-lead">
+          {chosen[0] === undefined
+            ? isPrintedTab
+              ? t.bar.awaitingReprint
+              : t.bar.awaiting
+            : t.bar.picked(
+                chosen[0].item.itemName,
+                new Set(chosen.map((lot) => lot.item.itemId)).size - 1,
+                chosen.length,
+              )}
+        </span>
+      }
+    >
       <PuButton
         variant="primary"
         icon="print"
@@ -357,14 +324,26 @@ export const GoodsIssueQrScreen = () => {
       </PuButton>
     </PuEmpty>
   ) : current.isPending && plantId !== null ? null : rows.length > 0 ? (
-    <SplitTable
-      lots={page.items}
-      packageNotes={packageNotes}
-      selected={selected}
-      isLocked={isBusy}
-      onToggle={toggle}
-      fitRef={tableFitRef}
-    />
+    <PuScrollList
+      key={`${tab}|${period}|${order}|${query}`}
+      label={t.table.label}
+      unit={t.group.unit}
+      revealKey={revealKey}
+    >
+      <div className="giq-groups" role="group" aria-label={t.table.label}>
+        {groups.map((group) => (
+          <SplitGroupCard
+            key={group.key}
+            group={group}
+            packageNote={packageNotes.get(group.key)}
+            selected={selected}
+            isLocked={isBusy}
+            onToggle={toggle}
+            onToggleAll={setGroupPicked}
+          />
+        ))}
+      </div>
+    </PuScrollList>
   ) : (
     <EmptyList
       tab={tab}
@@ -378,32 +357,19 @@ export const GoodsIssueQrScreen = () => {
   );
 
   return (
-    <main className="pop-ui giq-screen" aria-label={t.title}>
+    <main className="pop-ui pu-wh giq-screen" aria-label={t.title}>
       <h1 className="giq-title">{t.title}</h1>
-      <PopTopPrinter>
-        <PrinterChip
-          printers={printers.data}
-          selected={headPrinter}
-          isLoading={printers.isPending}
-          isError={printers.isError}
-          isLocked={isBusy}
-          onRetry={() => {
-            void printers.refetch();
-          }}
-          onSelect={(name) => {
-            setPickedPrinter(name);
-            rememberPrinterName(name);
-          }}
-        />
-      </PopTopPrinter>
+      {printerChip}
 
       <PopWorkerMissingBanner workerNo={workerNo} />
 
       <PuScreen className="giq-body" actionBar={actionBar}>
         <PuStack fill>
-          <PuSection className="giq-top" grow={false}>
+          <div className="giq-top">
+            {kindSwitch(isBusy)}
             <div className="giq-scan">
               <PuScanField
+                bare
                 label={t.search.label}
                 value={query}
                 disabled={isBusy}
@@ -413,7 +379,6 @@ export const GoodsIssueQrScreen = () => {
                   setQuery(value);
                   setSelected(new Set());
                   setScanError(null);
-                  page.setPage(1);
                 }}
                 onSubmit={submitScan}
               >
@@ -424,7 +389,6 @@ export const GoodsIssueQrScreen = () => {
                         size="sm"
                         onClick={() => {
                           setQuery('');
-                          page.setPage(1);
                         }}
                       >
                         {t.search.clearFilter}
@@ -437,26 +401,21 @@ export const GoodsIssueQrScreen = () => {
               </PuScanField>
             </div>
             {isPrintedTab ? (
-              <div className="pu-field giq-period">
-                <span className="pu-label">{t.periods.label}</span>
-                <PuTiles
-                  label={t.periods.label}
-                  cols={3}
-                  value={period}
-                  disabled={isBusy}
-                  options={PRINTED_PERIODS.map((each) => ({
-                    value: each,
-                    label: t.periods[each],
-                  }))}
-                  onChange={(next) => {
-                    setPeriod(next);
-                    setSelected(new Set());
-                    page.setPage(1);
-                  }}
-                />
-              </div>
+              <PuSeg
+                label={t.periods.label}
+                value={period}
+                options={PRINTED_PERIODS.map((each) => ({
+                  value: each,
+                  label: t.periods[each],
+                  disabled: isBusy,
+                }))}
+                onChange={(next) => {
+                  setPeriod(next);
+                  setSelected(new Set());
+                }}
+              />
             ) : null}
-          </PuSection>
+          </div>
 
           <PuSection
             className="giq-list"
@@ -484,6 +443,18 @@ export const GoodsIssueQrScreen = () => {
             }
             meta={
               <>
+                <PuSeg
+                  label={t.order.label}
+                  value={order}
+                  options={(['newest', 'oldest'] as const).map((each) => ({
+                    value: each,
+                    label: t.order[each],
+                  }))}
+                  onChange={(next) => {
+                    setOrder(next);
+                    setOrderPicked(true);
+                  }}
+                />
                 <PuHelpButton title={t.help.title}>
                   <div className="giq-help">
                     <p>{t.help.intro}</p>
@@ -543,28 +514,6 @@ export const GoodsIssueQrScreen = () => {
               </PuNote>
             )}
             {list}
-            <div className="giq-foot">
-              <PuSeg
-                label={t.order.label}
-                value={order}
-                options={(['newest', 'oldest'] as const).map((each) => ({
-                  value: each,
-                  label: t.order[each],
-                }))}
-                onChange={(next) => {
-                  setOrder(next);
-                  setOrderPicked(true);
-                  page.setPage(1);
-                }}
-              />
-              <PuPager
-                label={t.table.label}
-                total={page.total}
-                page={page.page}
-                pages={page.pages}
-                onPage={page.setPage}
-              />
-            </div>
           </PuSection>
         </PuStack>
       </PuScreen>
@@ -572,9 +521,10 @@ export const GoodsIssueQrScreen = () => {
       {isReasonOpen ? (
         <ReasonDialog
           reasons={reasons}
-          count={chosen.length}
-          needCount={isPrintedTab ? null : chosenNeedingReason.length}
-          isReprint={isPrintedTab}
+          need={isPrintedTab ? t.reasons.need : t.reasons.needFailed(chosenNeedingReason.length)}
+          confirmLabel={
+            isPrintedTab ? t.bar.reprint(chosen.length) : t.reasons.confirm(chosen.length)
+          }
           onCancel={() => {
             setReasonOpen(false);
           }}
@@ -605,160 +555,80 @@ export const GoodsIssueQrScreen = () => {
   );
 };
 
-const LotNoText = ({ lotNo, className }: { lotNo: string; className?: string }) => {
-  const parts = lotNo.split('|');
-
-  return (
-    <span className={className} title={lotNo}>
-      {parts.map((part, index) => (
-        <span key={`${String(index)}-${part}`}>
-          <span className="giq-seg">{index < parts.length - 1 ? `${part}|` : part}</span>
-          {index < parts.length - 1 ? <wbr /> : null}
-        </span>
-      ))}
-    </span>
-  );
-};
-
-const LabelStatus = ({ lot }: { lot: SplitMaterialLot }) => {
-  const issue = lot.labelIssue;
-
-  if (issue === null) return <PuChip>{t.status.unissued}</PuChip>;
-
-  if (issue.lastPrintOutcomeCode === PRINT_FAILED) {
-    return <PuChip tone="bad">{t.status.failed(issue.issueCount)}</PuChip>;
-  }
-
-  return (
-    <>
-      <PuChip tone={issue.lastPrintOutcomeCode === 'PENDING' ? 'info' : 'ok'}>
-        {issue.lastPrintOutcomeCode === 'PENDING'
-          ? t.status.pending(issue.lastIssueSeq)
-          : t.status.printed(issue.lastIssueSeq)}
-      </PuChip>
-      <span className="giq-sub">{shortAt(issue.lastIssuedAt)}</span>
-    </>
-  );
-};
-
-const SplitTable = ({
-  lots,
+const SplitGroupCard = ({
+  group,
+  packageNote,
   selected,
   isLocked,
   onToggle,
-  fitRef,
-  packageNotes,
+  onToggleAll,
 }: {
-  lots: readonly SplitMaterialLot[];
+  group: SplitLotGroup;
+  packageNote: string | undefined;
   selected: ReadonlySet<number>;
   isLocked: boolean;
   onToggle: (lotId: number) => void;
-  fitRef: RefObject<HTMLDivElement | null>;
-  packageNotes: ReadonlyMap<string, string>;
+  onToggleAll: (group: SplitLotGroup, on: boolean) => void;
 }) => {
-  const noted = new Set<string>();
+  const [first] = group.lots;
+  const isOn = group.lots.every((lot) => selected.has(lot.lotId));
+
+  if (first === undefined) return null;
 
   return (
-    <div ref={fitRef} className="giq-table" role="group" aria-label={t.table.label}>
-      <div className="pu-table-wrap">
-        <table className="pu-table">
-          <thead>
-            <tr>
-              <th className="fit mid">{t.table.select}</th>
-              <th className="fit">{t.table.lotNo}</th>
-              <th className="fit">{t.table.parentLot}</th>
-              <th className="giq-itemcol">{t.table.item}</th>
-              <th className="num fit">{t.table.qty}</th>
-              <th className="fit">{t.table.issue}</th>
-              <th className="giq-destcol">{t.table.destination}</th>
-              <th className="fit giq-splitcol">{t.table.splitAt}</th>
-              <th className="fit mid">{t.table.labelColumn}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lots.map((lot) => {
-              const isChecked = selected.has(lot.lotId);
-              const family = familyKey(lot);
-              const packageNote =
-                isRemainingParent(lot) || noted.has(family) ? undefined : packageNotes.get(family);
-              if (packageNote !== undefined) noted.add(family);
-
-              return (
-                <tr
-                  key={lot.lotId}
-                  className={isChecked ? 'is-on' : undefined}
-                  onClick={
-                    isLocked
-                      ? undefined
-                      : () => {
-                          onToggle(lot.lotId);
-                        }
-                  }
-                >
-                  <td className="fit mid">
-                    <button
-                      type="button"
-                      role="checkbox"
-                      className="giq-box"
-                      aria-checked={isChecked}
-                      aria-label={t.table.choose(lot.lotNo)}
-                      disabled={isLocked}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onToggle(lot.lotId);
-                      }}
-                    >
-                      {isChecked ? <PuIcon name="check" /> : null}
-                    </button>
-                  </td>
-                  <td className="fit giq-lotcol">
-                    <span className="giq-kind">
-                      <span className="giq-chips">
-                        <PuChip tone={isRemainingParent(lot) ? 'warn' : 'info'}>
-                          {isRemainingParent(lot) ? t.table.kindRemaining : t.table.kindSplit}
-                        </PuChip>
-                        {lot.labelQtyChanged ? (
-                          <PuChip tone="warn">{t.table.qtyChanged}</PuChip>
-                        ) : null}
-                      </span>
-                      <LotNoText className="pu-mono giq-lotno" lotNo={lot.lotNo} />
-                      {packageNote === undefined ? null : (
-                        <span className="giq-pack" title={packageNote}>
-                          {packageNote}
-                        </span>
-                      )}
-                    </span>
-                  </td>
-                  <td className="fit giq-lotcol">
-                    {lot.parentLot === null ? (
-                      '—'
-                    ) : (
-                      <LotNoText className="pu-mono giq-one" lotNo={lot.parentLot.lotNo} />
-                    )}
-                  </td>
-                  <td className="giq-itemcol" title={`${lot.item.itemCode} ${lot.item.itemName}`}>
-                    <span className="giq-one">
-                      <b>{lot.item.itemCode}</b> {lot.item.itemName}
-                    </span>
-                  </td>
-                  <td className="num fit">{formatBaseQty(lot.qty, lot.uomCode)}</td>
-                  <td className="fit giq-issuecol">{sourceLineText(lot)}</td>
-                  <td className="giq-destcol" title={destinationOf(lot)}>
-                    <span className="giq-one">
-                      {destinationOf(lot) === '' ? '—' : destinationOf(lot)}
-                    </span>
-                  </td>
-                  <td className="fit giq-splitcol">{shortAt(lot.splitAt)}</td>
-                  <td className="fit mid">
-                    <LabelStatus lot={lot} />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+    <section
+      className="giq-group"
+      data-scroll-row={group.key}
+      aria-label={`${first.item.itemName} ${sourceOf(first)?.no ?? ''}`.trim()}
+    >
+      <header>
+        <PuItemName code={first.item.itemCode} name={first.item.itemName} />
+        <div className="giq-origin">
+          <span>
+            {t.group.parentLot} <span title={group.parentLotNo}>{group.parentLotNo}</span>
+          </span>
+          <span className="giq-origin-line">
+            <span>{groupSourceText(first)}</span>
+            <span>{t.group.splitAt(shortAt(first.splitAt))}</span>
+            {packageNote === undefined ? null : <span title={packageNote}>{packageNote}</span>}
+          </span>
+        </div>
+        <PuButton
+          size="sm"
+          disabled={isLocked}
+          aria-label={t.group.toggleOf(first.item.itemName, isOn, group.lots.length)}
+          onClick={() => {
+            onToggleAll(group, !isOn);
+          }}
+        >
+          {isOn ? t.bar.clearSelection : t.group.selectAll(group.lots.length)}
+        </PuButton>
+      </header>
+      <div className="giq-tiles">
+        {group.lots.map((lot, index) => (
+          <PuPickTile
+            key={lot.lotId}
+            checked={selected.has(lot.lotId)}
+            label={t.table.choose(lot.lotNo)}
+            disabled={isLocked}
+            className="giq-tile"
+            onToggle={() => {
+              onToggle(lot.lotId);
+            }}
+          >
+            <span className="giq-kind">
+              <b>{isRemainingParent(lot) ? t.table.kindRemaining : t.group.split(index + 1)}</b>
+              {lot.labelQtyChanged ? <PuChip tone="warn">{t.table.qtyChanged}</PuChip> : null}
+            </span>
+            {isRemainingParent(lot) || lot.lotNo.startsWith(group.parentLotNo) ? null : (
+              <span className="giq-sub">{lot.lotNo}</span>
+            )}
+            {isServerReasoned(lot) ? null : <LabelStatus issue={lot.labelIssue} />}
+            <span className="giq-qty">{formatBaseQty(lot.qty, lot.uomCode)}</span>
+          </PuPickTile>
+        ))}
       </div>
-    </div>
+    </section>
   );
 };
 
@@ -805,66 +675,6 @@ const EmptyList = ({
       title={t.empty.printedTitle(t.periods[period])}
       hint={t.empty.printedBody}
     />
-  );
-};
-
-const ReasonDialog = ({
-  reasons,
-  count,
-  needCount,
-  isReprint,
-  onCancel,
-  onConfirm,
-}: {
-  reasons: ReturnType<typeof useReissueReasons>;
-  count: number;
-  needCount: number | null;
-  isReprint: boolean;
-  onCancel: () => void;
-  onConfirm: (code: string) => void;
-}) => {
-  const [code, setCode] = useState<string | null>(null);
-
-  return (
-    <PuDialog
-      title={t.reasons.title}
-      wide
-      onClose={onCancel}
-      footer={
-        <>
-          <PuButton onClick={onCancel}>{messages.popUniform.dialog.cancel}</PuButton>
-          <PuButton
-            variant="primary"
-            icon="print"
-            disabled={code === null}
-            onClick={() => {
-              if (code !== null) onConfirm(code);
-            }}
-          >
-            {isReprint ? t.bar.reprint(count) : t.reasons.confirm(count)}
-          </PuButton>
-        </>
-      }
-    >
-      <div className="giq-reasons">
-        <ReasonPicker
-          reasons={reasons.data ?? []}
-          isLoading={reasons.isPending}
-          isError={reasons.isError}
-          selected={code}
-          isLocked={false}
-          onSelect={setCode}
-          label={t.reasons.label}
-          hint={
-            code === null ? (
-              <PuChip tone="bad">
-                {needCount === null ? t.reasons.need : t.reasons.needFailed(needCount)}
-              </PuChip>
-            ) : undefined
-          }
-        />
-      </div>
-    </PuDialog>
   );
 };
 
@@ -953,7 +763,7 @@ const PreviewDialog = ({
                 {t.preview.bagValue(
                   formatBaseQty(lot.qty, lot.uomCode),
                   sourceText(lot),
-                  destinationOf(lot),
+                  destinationOf(lot.destination),
                 )}
               </dd>
             </>
@@ -990,5 +800,53 @@ const PreviewDialog = ({
         ) : null}
       </div>
     </PuDialog>
+  );
+};
+
+type LabelKind = 'split' | 'bundle';
+
+const LabelKindSwitch = ({
+  kind,
+  isLocked,
+  onChange,
+}: {
+  kind: LabelKind;
+  isLocked: boolean;
+  onChange: (kind: LabelKind) => void;
+}) => {
+  const { plantId = null } = usePopIdentity();
+  const split = useSplitMaterialLots(plantId, 'UNPRINTED', 'week');
+  const bundle = useGoodsIssueBundles(plantId, 'UNPRINTED', 'week');
+  const counts = { split: split.data?.unprintedCount, bundle: bundle.data?.unprintedCount };
+
+  return (
+    <PuSeg
+      label={t.kinds.label}
+      value={kind}
+      options={(['split', 'bundle'] as const).map((each) => ({
+        value: each,
+        disabled: isLocked,
+        label: (
+          <>
+            {t.kinds[each]}
+            <PuCount>{counts[each] ?? '?'}</PuCount>
+          </>
+        ),
+      }))}
+      onChange={onChange}
+    />
+  );
+};
+
+export const GoodsIssueQrScreen = () => {
+  const [kind, setKind] = useState<LabelKind>('split');
+  const kindSwitch = (isLocked: boolean) => (
+    <LabelKindSwitch kind={kind} isLocked={isLocked} onChange={setKind} />
+  );
+
+  return kind === 'split' ? (
+    <SplitLotLabels kindSwitch={kindSwitch} />
+  ) : (
+    <BundleLabels kindSwitch={kindSwitch} />
   );
 };

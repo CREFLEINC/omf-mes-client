@@ -23,7 +23,7 @@ const baseProps = (
 ): ApprovalProgressPaneProps => ({
   state: { kind: 'ready', view: view() },
   isJudgePending: true,
-  hasPosted: false,
+  isIssueClosed: false,
   onRetry: vi.fn(),
   ...overrides,
 });
@@ -229,7 +229,19 @@ describe('ApprovalProgressPane — 승인 뒤에 남은 일', () => {
     renderPane({
       state: { kind: 'ready', view: view([SAMPLE_APPROVED_STATUS]) },
       isJudgePending: false,
-      hasPosted: true,
+      isIssueClosed: true,
+    });
+
+    expect(screen.queryByText(t.progress.approvedNotPostedNote)).not.toBeInTheDocument();
+  });
+
+  it('취소 결재가 승인된 것이면 안내를 내지 않는다', () => {
+    renderPane({
+      state: {
+        kind: 'ready',
+        view: { ...view([SAMPLE_APPROVED_STATUS]), approvalTypeCode: 'GOODS_ISSUE_CANCEL' },
+      },
+      isJudgePending: false,
     });
 
     expect(screen.queryByText(t.progress.approvedNotPostedNote)).not.toBeInTheDocument();

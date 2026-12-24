@@ -5,12 +5,13 @@ import type { ReactNode } from 'react';
 import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
 import { lotOverviewOf } from './shipment-oqc';
-import { OverviewChip } from './shipment-oqc-parts';
+import { LotJudgmentChip, OverviewChip } from './shipment-oqc-parts';
 import type { ItemNameLookup } from './reference-lookup';
 import { toStatusBadge } from './status-badge';
 import { formatDateTime, type InspectionQueueRow } from './types';
 import { manualKindColumn } from '../manual-inspection/entry';
 import { isManualTarget } from '../manual-inspection/queries';
+import { LOT_TARGET, toLotJudgment } from './lot-oqc-save';
 
 const t = messages.oqcInspection.queue;
 const shipmentT = messages.oqcInspection.shipment.queue;
@@ -67,6 +68,7 @@ const columnsOf = (
         <span className="oqc-inspection-queue-no">{row.inspectionRequestNo}</span>
         <span className="oqc-inspection-queue-sub">
           {row.shipmentRequestNo ??
+            (row.targetTypeCode === LOT_TARGET ? row.lotNo : null) ??
             (isManualTarget(row.targetTypeCode)
               ? null
               : t.target(t.targetTypes[row.targetTypeCode] ?? row.targetTypeCode, row.targetId))}
@@ -101,6 +103,8 @@ const columnsOf = (
     header: shipmentT.judgmentColumn,
     width: '120px',
     render: (row) => {
+      const judgment = toLotJudgment(row.lotOqcJudgmentCode ?? '');
+      if (judgment !== null) return <LotJudgmentChip code={judgment} />;
       const overview = lotOverviewOf(row);
       return overview === null ? t.emptyValue : <OverviewChip overview={overview} />;
     },

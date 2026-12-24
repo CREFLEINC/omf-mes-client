@@ -32,15 +32,14 @@ const MOLD_CHANGE_NAME = '금형 교체';
 
 type User = ReturnType<typeof userEvent.setup>;
 
-const reasonField = () => screen.findByRole('combobox', { name: t.form.reasonLabel });
+const reasonButton = (name = MOLD_CHANGE_NAME) => screen.findByRole('button', { name });
 
 const pickReason = async (user: User, name = MOLD_CHANGE_NAME): Promise<void> => {
-  const field = await reasonField();
+  const button = await reasonButton(name);
   await waitFor(() => {
-    expect(field).toBeEnabled();
+    expect(button).toBeEnabled();
   });
-  await user.click(field);
-  await user.click(await screen.findByRole('option', { name }));
+  await user.click(button);
 };
 
 const remarksField = () => screen.getByLabelText(new RegExp(`^${t.form.remarksLabel}`, 'u'));
@@ -83,21 +82,6 @@ const renderScreen = (routes: StubRoute[], route = ROUTE) =>
   );
 
 describe('P-02-10 작업 중단 등록', () => {
-  it('머리에 내부 id 대신 W/O 번호를 보인다', async () => {
-    renderScreen([
-      {
-        match: (request) => isGet(request, `/production/work-orders/${String(WORK_ORDER_ID)}`),
-        respond: () =>
-          jsonResponse({ workOrderId: Number(WORK_ORDER_ID), workOrderNo: 'WO-SYN-29' }),
-      },
-      sessionsRoute([workSession()]),
-      eventsRoute([]),
-    ]);
-
-    expect(await screen.findByText('WO-SYN-29')).toBeInTheDocument();
-    expect(screen.queryByText(/W\/O #/)).toBeNull();
-  });
-
   it('열린 세션의 번호·시작 시각을 세운다', async () => {
     renderScreen([sessionsRoute([workSession()]), eventsRoute([])]);
 
@@ -112,7 +96,7 @@ describe('P-02-10 작업 중단 등록', () => {
 
     expect(await screen.findByText(t.session.none)).toBeInTheDocument();
     expect(screen.getByText(t.session.empty)).toBeInTheDocument();
-    expect(await reasonField()).toBeDisabled();
+    expect(await reasonButton()).toBeDisabled();
   });
 
   it('닫힌 세션이 섞여 오면 걸러 낸다', async () => {
@@ -211,16 +195,11 @@ describe('P-02-10 작업 중단 등록', () => {
   it('사유를 서버가 준 차례 그대로 세운다', async () => {
     renderScreen([sessionsRoute([workSession()]), eventsRoute([])]);
 
-    const user = userEvent.setup();
-
     await screen.findByLabelText(t.form.sectionLabel);
-    const field = await reasonField();
-    await waitFor(() => {
-      expect(field).toBeEnabled();
-    });
-    await user.click(field);
-
-    const names = (await screen.findAllByRole('option')).map((option) => option.textContent);
+    const group = await screen.findByRole('group', { name: new RegExp(t.form.reasonLabel, 'u') });
+    const names = within(group)
+      .getAllByRole('button')
+      .map((button) => button.textContent);
 
     expect(names).toEqual(REASON_ITEMS.map((item) => item.codeName));
   });
@@ -245,7 +224,7 @@ describe('P-02-10 작업 중단 등록', () => {
   it('다 받았으면 잘렸다고 말하지 않는다', async () => {
     renderScreen([sessionsRoute([workSession()]), eventsRoute([])]);
 
-    const field = await reasonField();
+    const field = await reasonButton();
     await waitFor(() => {
       expect(field).toBeEnabled();
     });
@@ -271,7 +250,7 @@ describe('P-02-10 작업 중단 등록', () => {
     renderScreen([sessionsRoute([workSession()]), failingRoute(EVENTS_PATH)]);
 
     expect(await screen.findByText(t.history.loadFailed)).toBeInTheDocument();
-    const field = await reasonField();
+    const field = await reasonButton();
     await waitFor(() => {
       expect(field).toBeEnabled();
     });
@@ -390,7 +369,7 @@ describe('P-02-10 작업 중단 등록', () => {
       renderScreen([sessionsRoute([workSession()]), eventsRoute([]), writePost(sent)]);
 
       await pickReason(user);
-      expect(await reasonField()).toHaveTextContent(MOLD_CHANGE_NAME);
+      expect(await reasonButton()).toHaveAttribute('aria-pressed', 'true');
 
       await user.click(screen.getByRole('button', { name: t.form.stopAction }));
 
@@ -398,8 +377,9 @@ describe('P-02-10 작업 중단 등록', () => {
         expect(sent).toHaveLength(2);
       });
       await waitFor(() => {
-        expect(screen.getByRole('combobox', { name: t.form.reasonLabel })).toHaveTextContent(
-          t.form.reasonPlaceholder,
+        expect(screen.getByRole('button', { name: MOLD_CHANGE_NAME })).toHaveAttribute(
+          'aria-pressed',
+          'false',
         );
       });
     });
@@ -422,17 +402,17 @@ describe('P-02-10 작업 중단 등록', () => {
       expect(await sent[1]!.json()).not.toHaveProperty('note');
     });
 
-    it('사유를 고르지 않으면 보내지 않는다 — 중단 등록이 꺼져 있고 사유 칸이 빨갛다', async () => {
+    it('사유를 고르지 않으면 보내지 않는다 — 중단 등록이 꺼져 있고 사유를 선택하라고 안내한다', async () => {
       const user = userEvent.setup();
       const sent: Request[] = [];
 
       renderScreen([sessionsRoute([workSession()]), eventsRoute([]), writePost(sent)]);
 
-      const field = await reasonField();
+      const field = await reasonButton();
       await waitFor(() => {
         expect(field).toBeEnabled();
       });
-      expect(field).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByText(t.form.reasonPlaceholder)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: t.form.stopAction })).toBeDisabled();
 
       await pickReason(user);
@@ -889,7 +869,7 @@ describe('P-02-10 사유 목록을 받아 두면 끊겨도 고를 수 있다 (#1
 
     const user = userEvent.setup();
     await pickReason(user);
-    expect(await reasonField()).toHaveTextContent(MOLD_CHANGE_NAME);
+    expect(await reasonButton()).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('받아 둔 목록으로 그렸다는 사실을 말한다', async () => {

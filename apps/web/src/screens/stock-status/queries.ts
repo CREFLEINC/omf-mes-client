@@ -26,7 +26,11 @@ type Client = ApiClient['client'];
 export type BalanceListQuery = GroupByQuery &
   Omit<BalanceFilterQuery, 'warehouseId'> &
   SortQuery &
-  ({ warehouseId: number } | { warehouseId?: number; inboundLotNo: string }) & {
+  (
+    | { warehouseId: number }
+    | { warehouseId?: number; inboundLotNo: string }
+    | { warehouseId?: number; plantId: number }
+  ) & {
     page?: number;
     size?: number;
     itemTypeCode?: string[];

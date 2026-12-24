@@ -3,7 +3,12 @@ import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import { createIdempotencyKey, joinSummary, type OutboxDraft } from '../../patterns/outbox';
-import { packagesToBase, type EntryUnit, type PackageUnit } from '../../patterns/package-qty';
+import {
+  packagesToBase,
+  wholePackagesOf,
+  type EntryUnit,
+  type PackageUnit,
+} from '../../patterns/package-qty';
 
 export type PickingOrder = components['schemas']['PickingOrder'];
 export type PickingLine = components['schemas']['PickingLine'];
@@ -119,6 +124,52 @@ export const qtyProblemOf = (
   return value > remainingQtyOf(line, queued) ? 'overPlanned' : null;
 };
 
+export interface AutoFill {
+  qty: string;
+  entryUnit: EntryUnit;
+}
+
+/** 봉지 스캔 때 수량 칸에 넣을 값 — min(봉지 LOT 재고, 남은 요청)(#2594). 봉지로 딱 떨어지면 봉지 수로 연다. */
+export const autoFillOf = (
+  stock: number | null,
+  remaining: number,
+  unit: PackageUnit | null,
+): AutoFill | null => {
+  if (stock === null) return null;
+  const qty = Math.min(stock, remaining);
+  if (!(qty > 0)) return null;
+  if (unit !== null) {
+    const packages = wholePackagesOf(qty, unit);
+    if (packages > 0 && packagesToBase(packages, unit) === qty) {
+      return { qty: String(packages), entryUnit: 'package' };
+    }
+  }
+  return { qty: String(qty), entryUnit: 'base' };
+};
+
+export interface SessionBag {
+  lotNo: string;
+  itemId: number;
+  qtyText: string;
+}
+
+/**
+ * 이번에 찍어 저장한 봉지인가. 줄의 피킹 수량으로는 가르지 않는다 — 봉지 여럿이 든 큰 LOT 은 같은 라벨을 다시 찍어
+ * 나머지를 집는다. 「이미 찍은 봉지」 안내는 이 값과 «남은 재고 없음»을 함께 본다(#2594).
+ */
+export const isBagAlreadyPicked = (lotNo: string, bags: readonly SessionBag[]): boolean =>
+  bags.some((bag) => bag.lotNo === lotNo);
+
+/** 대체 LOT 분할로 줄이 갈려도 한 품목의 총 피킹 수량. */
+export const itemPickedTotalOf = (
+  lines: PickingLine[],
+  itemId: number,
+  queued: QueuedPick[] = [],
+): number =>
+  lines
+    .filter((line) => line.itemId === itemId)
+    .reduce((sum, line) => sum + pickedQtyOf(line, queued), 0);
+
 export const isScannedLotOf = (line: PickingLine, scanned: string): boolean =>
   line.lotNo !== undefined && line.lotNo === scanned;
 
@@ -215,6 +266,11 @@ export const issuableQtyOf = (
   alreadyIssued: ReadonlyMap<number, number> = new Map(),
 ): number => pickedQtyOf(line, queued) - (alreadyIssued.get(line.pickingLineId) ?? 0);
 
+const openSplitQtyOf = (pickedLots: PickingLine['pickedLots'] | undefined): number =>
+  (pickedLots ?? [])
+    .filter((lot) => lot.splitFromLot !== null)
+    .reduce((sum, lot) => sum + lot.qty - lot.issuedQty, 0);
+
 export const unissuedQtyAt = (
   lines: PickingLine[],
   lotId: number,
@@ -226,7 +282,11 @@ export const unissuedQtyAt = (
     .filter(
       (line) => line.lotId === lotId && (locationId === null || line.locationId === locationId),
     )
-    .reduce((sum, line) => sum + issuableQtyOf(line, queued, alreadyIssued), 0);
+    .reduce(
+      (sum, line) =>
+        sum + issuableQtyOf(line, queued, alreadyIssued) - openSplitQtyOf(line.pickedLots),
+      0,
+    );
 
 export const unpickedLineCount = (lines: PickingLine[], queued: QueuedPick[] = []): number =>
   lines.filter((line) => remainingQtyOf(line, queued) > 0).length;
@@ -309,6 +369,10 @@ export const toPickDraft = (
 export const issuedLinesOf = (draft: OutboxDraft): GoodsIssueLineUpsert[] =>
   (draft.body as GoodsIssueCreate).lines;
 
+export const bundleLabelCountOf = (
+  lines: Pick<GoodsIssueLineUpsert, 'itemId' | 'uomId'>[],
+): number => new Set(lines.map((line) => `${String(line.itemId)}|${String(line.uomId)}`)).size;
+
 export const toIssueDraft = (
   order: PickingOrder,
   lines: PickingLine[],
@@ -318,6 +382,7 @@ export const toIssueDraft = (
   now: Date,
   workerNo: string,
   alreadyIssued: ReadonlyMap<number, number> = new Map(),
+  bundled = false,
 ): OutboxDraft => {
   const occurredAt = now.toISOString();
   const issued: GoodsIssueLineUpsert[] = lines
@@ -340,6 +405,7 @@ export const toIssueDraft = (
     issuedAt: occurredAt,
     sendToErp: true,
     postImmediately: true,
+    ...(bundled ? { bundled: true } : {}),
     businessDate: businessDateOf(now),
     occurredAt,
     lines: issued,

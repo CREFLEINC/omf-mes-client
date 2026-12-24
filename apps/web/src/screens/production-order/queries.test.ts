@@ -76,6 +76,23 @@ describe('toProductionOrderFact', () => {
       plannedWorkOrderCount: 3,
     });
   });
+  it('자동 배포 상태는 RUNNING · FAILED 만 옮기고, 까닭은 FAILED 일 때만 둔다', () => {
+    const fact = (extra: object) => toProductionOrderFact({ ...productionOrder(101), ...extra });
+
+    expect(fact({ autoWorkOrderStateCode: 'RUNNING' })).toMatchObject({
+      autoWorkOrderStateCode: 'RUNNING',
+    });
+    expect(fact({ autoWorkOrderStateCode: 'RUNNING' })).not.toHaveProperty(
+      'autoWorkOrderErrorText',
+    );
+    expect(
+      fact({ autoWorkOrderStateCode: 'FAILED', autoWorkOrderErrorText: 'BOM 없음' }),
+    ).toMatchObject({ autoWorkOrderStateCode: 'FAILED', autoWorkOrderErrorText: 'BOM 없음' });
+    expect(fact({ autoWorkOrderStateCode: 'SOMETHING_NEW' })).not.toHaveProperty(
+      'autoWorkOrderStateCode',
+    );
+    expect(fact({})).not.toHaveProperty('autoWorkOrderStateCode');
+  });
 });
 
 describe('서버 생산계획 집계 보존', () => {
@@ -91,6 +108,14 @@ describe('서버 생산계획 집계 보존', () => {
       draftPlanQty: 5,
       remainingQty: -0.5,
     });
+  });
+  it('만든 수량, 만들 예정, 소멸을 그대로 담고 없는 값은 만들지 않는다', () => {
+    const supply = { producedQty: 20200, openWorkOrderQty: 12300, writtenOffQty: 0 };
+    expect(toProductionOrderFact({ ...productionOrder(101), ...supply })).toMatchObject(supply);
+    const missing = toProductionOrderFact(productionOrder(101));
+    expect(missing).not.toHaveProperty('producedQty');
+    expect(missing).not.toHaveProperty('openWorkOrderQty');
+    expect(missing).not.toHaveProperty('writtenOffQty');
   });
   it('집계 필드가 없는 응답을 임의의 0으로 표시하지 않는다', () => {
     expect(toProductionOrderFact(productionOrder(101)).confirmedPlanQty).toBeUndefined();

@@ -31,7 +31,7 @@ const renderPane = (props: Partial<React.ComponentProps<typeof WorkOrderCloseTod
       completionJudgment="UNDER"
       draft={{ remainderDisposition: null, varianceReasonCode: '', remarks: '' }}
       reasonOptions={reasonOptions}
-      isReasonPrefilled={false}
+      reasonPrefill={null}
       {...callbacks}
       {...props}
     />,
@@ -211,11 +211,21 @@ describe('WorkOrderCloseTodoPane', () => {
   it('사유가 미리 골라져 있으면 그 사실을 ⓘ 로 적고 바꿀 수 있게 둔다', () => {
     renderPane({
       draft: { remainderDisposition: null, varianceReasonCode: 'reason-first', remarks: '' },
-      isReasonPrefilled: true,
+      reasonPrefill: 'SAVED',
     });
 
     expect(screen.getByRole('button', { name: input.reason.prefilled })).toBeInTheDocument();
     expect(screen.getByRole('combobox', { name: input.reason.label })).toBeEnabled();
+  });
+
+  it('서버가 수량과 날짜로 고른 사유면 저장된 사유와 다른 안내를 ⓘ 로 적는다 (사용자 결정 2026-12-21)', () => {
+    renderPane({
+      draft: { remainderDisposition: null, varianceReasonCode: 'reason-first', remarks: '' },
+      reasonPrefill: 'SUGGESTED',
+    });
+
+    expect(screen.getByRole('button', { name: input.reason.suggested })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: input.reason.prefilled })).toBeNull();
   });
 
   it('소멸을 고르면 소멸 사유 칸이 붙고, 적은 글을 넘긴다(고르지 않아도 되는 칸이라 차례 번호는 없다)', async () => {
@@ -256,7 +266,7 @@ describe('WorkOrderCloseTodoPane', () => {
         completionJudgment={null}
         draft={{ remainderDisposition: null, varianceReasonCode: '', remarks: '' }}
         reasonOptions={reasonOptions}
-        isReasonPrefilled={false}
+        reasonPrefill={null}
         onRemainderDispositionChange={vi.fn()}
         onVarianceReasonCodeChange={vi.fn()}
         onRemarksChange={vi.fn()}

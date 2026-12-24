@@ -20,11 +20,12 @@ import {
   PuScreen,
   PuSection,
   applyKeypadKey,
+  type PuKey,
   puToast,
 } from '../../patterns/pop-uniform';
 
 import { CurrentInputs, MoldInfo } from './current-inputs';
-import { WorkOrderBand } from './current-lot';
+import { CurrentLotBand } from './current-lot';
 import { LoadErrorBanner, describeLoadError } from './load-error-banner';
 import { useCurrentMold } from './mold';
 import { toReplacementConsumption } from './post-request';
@@ -174,6 +175,12 @@ export const RunningChangeScreen = () => {
     qty,
   });
   const allowDecimal = labels.allowsDecimal(part?.uomId ?? null);
+  const pressQtyKey = (key: PuKey): void => {
+    setQty((prev) => stripLeadingZeros(applyKeypadKey(prev, key, { decimal: allowDecimal })));
+  };
+  const clearQty = (): void => {
+    setQty('');
+  };
   const uom = part === null ? '' : labels.describeUom(part.uomId);
   const hasInput =
     part !== null ||
@@ -182,12 +189,13 @@ export const RunningChangeScreen = () => {
     qty !== '' ||
     reasonCode !== null;
   const rejection = outbox.rejections.at(-1);
+  const shownLot = currentLot.isError ? null : currentLot.lot;
 
   return (
     <PuScreen
       className="rc-screen"
       labelledBy={titleId}
-      band={workOrderId !== null}
+      band={shownLot !== null}
       actionBar={
         <PuActionBar label={t.title}>
           <PuButton icon="reset" disabled={!hasInput} onClick={resetInput}>
@@ -210,13 +218,7 @@ export const RunningChangeScreen = () => {
         )}
       </PopTopStatus>
 
-      {workOrderId !== null && (
-        <WorkOrderBand
-          workOrderId={workOrderId}
-          processName={workOrderProcess.processName}
-          lot={currentLot.isError ? null : currentLot.lot}
-        />
-      )}
+      {shownLot !== null && <CurrentLotBand lot={shownLot} />}
       {lotId !== null && currentLot.isError && <PuNote tone="warn">{t.currentLot.failed}</PuNote>}
 
       <PuCols variant="lk">
@@ -234,6 +236,8 @@ export const RunningChangeScreen = () => {
                 ) : null
               }
               labels={labels}
+              selectedId={selectedTargetId}
+              onSelect={setSelectedTargetId}
               fold={{ label: t.panes.current, folded: false, onChange: setLeftFolded }}
             />
             <MoldInfo
@@ -257,6 +261,8 @@ export const RunningChangeScreen = () => {
           targets={current.rows}
           selectedTargetId={selectedTargetId}
           qty={qty}
+          onQtyKey={pressQtyKey}
+          onQtyClear={clearQty}
           lotStatuses={lotStatuses}
           reasons={reasons.reasons}
           reasonsPending={reasons.isPending}
@@ -308,14 +314,8 @@ export const RunningChangeScreen = () => {
           <PuKeypad
             targetLabel={t.replace.qtyLabel}
             decimal={allowDecimal}
-            onKey={(key) => {
-              setQty((prev) =>
-                stripLeadingZeros(applyKeypadKey(prev, key, { decimal: allowDecimal })),
-              );
-            }}
-            onClearAll={() => {
-              setQty('');
-            }}
+            onKey={pressQtyKey}
+            onClearAll={clearQty}
           />
         </PuSection>
       </PuCols>

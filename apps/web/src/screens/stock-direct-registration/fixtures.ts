@@ -223,6 +223,25 @@ const items = [
     erpItemGroupCode: null,
   },
   {
+    itemId: 9102,
+    itemCode: 'RM-RAW-09',
+    itemName: '기준 없는 원자재',
+    itemTypeCode: 'RAW_MATERIAL',
+    baseUomId: 7101,
+    lotControlled: true,
+    serialControlTypeCode: 'NONE',
+    inspectionRequired: false,
+    fifoPolicyCode: 'FIFO',
+    negativeStockAllowed: false,
+    isActive: true,
+    defaultLotStorageUomId: null as number | null,
+    defaultProductionLotSize: null as number | null,
+    defaultPackageUomId: null as number | null,
+    defaultPackageCount: null as number | null,
+    erpSpec: null,
+    erpItemGroupCode: null,
+  },
+  {
     itemId: 9201,
     itemCode: 'FG-SYN-01',
     itemName: '합성 완제품',
@@ -256,6 +275,7 @@ const pathOf = (request: Request): string => new URL(request.url).pathname;
 
 export interface StubOptions {
   rows?: Registration[];
+  itemUpdateResponse?: () => Response;
   createResponse?: () => Response;
   approveResponse?: () => Response;
   linkResponse?: () => Response;
@@ -283,6 +303,7 @@ export const batchOf = (id: number) => ({
 export const directRegistrationStub = (options: StubOptions = {}): StubFetch => {
   sent = [];
   const rows = options.rows ?? registrationRows;
+  const itemRows = items.map((item) => ({ ...item }));
   return async (request) => {
     sent.push(request.clone());
     const path = pathOf(request);
@@ -397,15 +418,18 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
       if (path === '/mdm/items') {
         const types = query.getAll('itemTypeCode').flatMap((value) => value.split(','));
         return jsonResponse(
-          page(items.filter((item) => types.length === 0 || types.includes(item.itemTypeCode))),
+          page(itemRows.filter((item) => types.length === 0 || types.includes(item.itemTypeCode))),
         );
       }
       const itemDetail = /^\/mdm\/items\/(\d+)$/.exec(path);
       if (itemDetail !== null) {
-        return jsonResponse({
-          item: items.find((item) => item.itemId === Number(itemDetail[1])),
-          editability: { codeEditable: false, reason: 'EDITABLE' },
-        });
+        return jsonResponse(
+          {
+            item: itemRows.find((item) => item.itemId === Number(itemDetail[1])),
+            editability: { codeEditable: false, reason: 'EDITABLE' },
+          },
+          { headers: { ETag: '"5"' } },
+        );
       }
       if (path === '/logistics/purchase-order-lines') {
         return jsonResponse(page(options.noLinkCandidates === true ? [] : purchaseOrderLines));
@@ -480,7 +504,7 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
       };
       return jsonResponse({
         lines: body.lines.map((line, index) => {
-          const item = items.find((candidate) => candidate.itemCode === line.itemCode);
+          const item = itemRows.find((candidate) => candidate.itemCode === line.itemCode);
           const failed = item === undefined || line.locationCode === undefined;
           return {
             lotCount: failed ? null : (line.packageCount ?? 1),
@@ -508,6 +532,14 @@ export const directRegistrationStub = (options: StubOptions = {}): StubFetch => 
           };
         }),
       });
+    }
+    const itemUpdate = /^\/mdm\/items\/(\d+)$/.exec(path);
+    if (request.method === 'PUT' && itemUpdate !== null) {
+      if (options.itemUpdateResponse !== undefined) return options.itemUpdateResponse();
+      const item = itemRows.find((each) => each.itemId === Number(itemUpdate[1]));
+      if (item === undefined) return jsonResponse({}, { status: 404 });
+      Object.assign(item, (await request.clone().json()) as Record<string, unknown>);
+      return jsonResponse({ item, editability: { codeEditable: false, reason: 'EDITABLE' } });
     }
     if (request.method === 'POST' && path === '/inventory/stock-direct-registration-batches') {
       return options.batchCreateResponse?.() ?? jsonResponse(batchOf(4401), { status: 201 });

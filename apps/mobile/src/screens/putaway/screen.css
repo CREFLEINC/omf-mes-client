@@ -546,6 +546,10 @@
   position: relative;
 }
 
+.putaway__task-wrap > .task-header {
+  margin-top: 0;
+}
+
 .putaway__menu {
   position: absolute;
   top: 40px;

@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 
 import {
   createStubFetch,
@@ -9,6 +9,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { showEveryScrollRow } from '../../test/scroll-layout';
 import { PopInspectionHistoryScreen } from './screen';
 
 const t = messages.popInspectionHistory;
@@ -33,6 +34,15 @@ const REQUEST = {
   itemName: '합성 제품 A',
   uomCode: 'EA',
   lotJudgmentSummary: { notInspected: 0, accepted: 1, rejected: 1, held: 0 },
+};
+
+const LOT_REQUEST = {
+  targetTypeCode: 'LOT',
+  lotId: 901,
+  overallJudgmentCode: undefined,
+  lotJudgmentSummary: undefined,
+  pickedLotCount: undefined,
+  shipmentRequestNo: undefined,
 };
 
 const resultOf = (id: number, inspectedAt: string, defectNames: string[]) => ({
@@ -87,21 +97,36 @@ const DETAIL = {
   ],
 };
 
-const renderScreen = () => {
+const renderScreen = (total = 1, overrides: object = {}, finals: object[] = []) => {
   const calls: URLSearchParams[] = [];
   const pathOf = (request: Request): string => new URL(request.url).pathname;
   const routes: StubRoute[] = [
     {
       match: (request) => pathOf(request) === '/quality/inspection-requests',
       respond: (request) => {
-        calls.push(new URL(request.url).searchParams);
+        const search = new URL(request.url).searchParams;
+        calls.push(search);
+        const page = Number(search.get('page'));
+        const size = Number(search.get('size'));
+        const first = (page - 1) * size;
+        const items = Array.from({ length: Math.min(size, total - first) }, (_, index) => ({
+          ...REQUEST,
+          inspectionRequestId: REQUEST.inspectionRequestId + first + index,
+          shipmentRequestNo: `SYN-SR-${String(11 + first + index)}`,
+          ...overrides,
+        }));
 
-        return jsonResponse({ items: [REQUEST], page: { page: 1, size: 6, total: 1 } });
+        return jsonResponse({ items, page: { page, size, total } });
       },
     },
     {
       match: (request) => pathOf(request) === '/quality/inspection-requests/41',
       respond: () => jsonResponse(DETAIL),
+    },
+    {
+      match: (request) => pathOf(request) === '/quality/inspection-results',
+      respond: () =>
+        jsonResponse({ items: finals, page: { page: 1, size: 200, total: finals.length } }),
     },
     {
       match: (request) => pathOf(request) === '/mdm/uoms',
@@ -139,6 +164,30 @@ describe('P-04-10 검사 이력', () => {
     expect(search?.has('q')).toBe(false);
   });
 
+  it.each([
+    ['ACCEPTED', t.judgment.ACCEPTED],
+    ['REJECTED', t.judgment.REJECTED],
+    ['HELD', t.judgment.HELD],
+  ])(
+    '의뢰에 판정이 실려 오지 않는 LOT 검사는 마지막 검사 결과 %s 로 보인다',
+    async (code, label) => {
+      renderScreen(1, LOT_REQUEST, [
+        { inspectionRequestId: 41, inspectionRound: 2, overallJudgmentCode: code },
+        { inspectionRequestId: 41, inspectionRound: 1, overallJudgmentCode: 'SYN-OLD' },
+      ]);
+
+      expect(await screen.findByText(label)).toBeTruthy();
+      expect(screen.queryByText(t.judgment.inProgress)).toBeNull();
+    },
+  );
+
+  it('판정을 찾지 못한 완료 검사를 「검사 중」으로 보이지 않는다', async () => {
+    renderScreen(1, LOT_REQUEST);
+
+    expect(await screen.findByText('합성 제품 A')).toBeTruthy();
+    expect(screen.queryByText(t.judgment.inProgress)).toBeNull();
+  });
+
   it('검사를 고르면 요약과 LOT 별 판정을 보인다', async () => {
     const user = userEvent.setup();
 
@@ -159,5 +208,14 @@ describe('P-04-10 검사 이력', () => {
     expect(within(second).getByText(t.judgment.REJECTED)).toBeTruthy();
     expect(within(second).getByText('합성 불량')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /판정|재검사/u })).toBeNull();
+  });
+
+  it('목록 끝에 가까워지면 다음 묶음을 이어 받는다', async () => {
+    onTestFinished(showEveryScrollRow());
+    const { calls } = renderScreen(31);
+
+    expect(await screen.findByRole('button', { name: /SYN-SR-41/u })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /SYN-SR-11/u })).toBeTruthy();
+    expect(calls.map((search) => search.get('page'))).toEqual(['1', '2']);
   });
 });

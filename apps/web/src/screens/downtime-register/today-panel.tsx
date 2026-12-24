@@ -1,17 +1,15 @@
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 
 import {
   PuButton,
   PuChip,
   PuEmpty,
   PuNote,
-  PuPager,
+  PuScrollList,
   PuSection,
-  useClientPage,
-  useFitTableRows,
 } from '../../patterns/pop-uniform';
-import { ListOrderFoot, sortByTime, type ListOrder } from '../../patterns/pop-list-order';
+import { ListOrderButton, sortByTime, type ListOrder } from '../../patterns/pop-list-order';
 import { toClockLabel, toDurationLabel, toRangeLabel } from './formatting';
 import { toLocalDay } from './queries';
 import type { TodayRow } from './today-rows';
@@ -57,17 +55,8 @@ export const TodayPanel = ({
   firstPageKey,
 }: TodayPanelProps) => {
   const titleId = useId();
-  const tableRef = useRef<HTMLDivElement>(null);
-  const fit = useFitTableRows(tableRef, { fallback: 3 });
   const [order, setOrder] = useState<ListOrder>('newest');
   const sorted = sortByTime(rows, order, (row) => row.startedAt);
-  const paged = useClientPage(sorted, fit);
-  const { setPage } = paged;
-
-  useEffect(() => {
-    setPage(1);
-  }, [firstPageKey, setPage]);
-
   const totalLabel =
     totalMinutes === null
       ? isLocalOnly
@@ -82,6 +71,7 @@ export const TodayPanel = ({
       <span className="dt-today-meta">
         {t.today.summary(rows.length, totalLabel)}
         {basisLabel !== null && <span>{t.today.basis(basisLabel)}</span>}
+        {rows.length > 1 && <ListOrderButton value={order} onChange={setOrder} />}
       </span>
     );
 
@@ -109,61 +99,37 @@ export const TodayPanel = ({
   ) : isPending ? null : rows.length === 0 ? (
     <PuEmpty icon="clock" title={isAsked ? t.today.empty : notAskedLabel} />
   ) : (
-    <div ref={tableRef} className="dt-table pu-fit">
-      <div className="pu-table-wrap">
-        <table className="pu-table">
-          <thead>
-            <tr>
-              <th className="fit">{t.today.columns.interval}</th>
-              <th className="fit">{t.today.columns.duration}</th>
-              <th className="fit dt-reason">{t.today.columns.reason}</th>
-              <th>{t.today.columns.remarks}</th>
+    <PuScrollList key={`${String(firstPageKey)}-${order}`} label={t.today.title} className="table">
+      <table className="pu-table lg dt-today-table">
+        <thead>
+          <tr>
+            <th>{t.today.columns.interval}</th>
+            <th>{t.today.columns.duration}</th>
+            <th>{t.today.columns.reason}</th>
+            <th>{t.today.columns.remarks}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sorted.map((row) => (
+            <tr key={row.key} data-scroll-row={row.key}>
+              <td data-align="center">{toRangeLabel(row.startedAt, row.endedAt)}</td>
+              <td data-align="center">{durationCell(row)}</td>
+              <td title={row.reasonLabel}>{row.reasonLabel}</td>
+              <td title={row.remarks ?? ''}>{row.remarks ?? ''}</td>
             </tr>
-          </thead>
-          <tbody>
-            {paged.items.map((row) => (
-              <tr key={row.key}>
-                <td className="fit" data-align="center">
-                  {toRangeLabel(row.startedAt, row.endedAt)}
-                </td>
-                <td className="fit" data-align="end">
-                  {durationCell(row)}
-                </td>
-                <td className="fit dt-reason" title={row.reasonLabel}>
-                  {row.reasonLabel}
-                </td>
-                <td title={row.remarks ?? ''}>{row.remarks ?? ''}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
+          ))}
+        </tbody>
+      </table>
+    </PuScrollList>
   );
 
   return (
-    <PuSection title={t.today.title} labelId={titleId} meta={meta} split className="dt-today">
+    <PuSection title={t.today.title} labelId={titleId} meta={meta} className="dt-today">
       <div className="dt-today-top">
         {lead}
         {scope}
         {body}
       </div>
-      <ListOrderFoot
-        order={order}
-        onOrder={(next) => {
-          setOrder(next);
-          setPage(1);
-        }}
-        showOrder={!isError && !isPending && rows.length > 0}
-      >
-        <PuPager
-          total={rows.length === 0 ? 0 : paged.total}
-          page={paged.page}
-          pages={paged.pages}
-          label={t.today.title}
-          onPage={setPage}
-        />
-      </ListOrderFoot>
     </PuSection>
   );
 };

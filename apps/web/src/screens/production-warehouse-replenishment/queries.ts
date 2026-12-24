@@ -106,6 +106,8 @@ export interface Option {
 }
 
 export interface WarehouseOption extends Option {
+  code: string;
+  typeCode: string;
   isDefect: boolean;
 }
 
@@ -128,6 +130,8 @@ export const useWarehouses = (plantId: number | null): UseQueryResult<WarehouseO
         .map((warehouse) => ({
           value: String(warehouse.warehouseId),
           label: `${warehouse.warehouseCode} ${warehouse.warehouseName}`,
+          code: warehouse.warehouseCode,
+          typeCode: warehouse.warehouseTypeCode,
           isDefect: warehouse.isDefect,
         })),
   });
@@ -140,6 +144,11 @@ export const sourceOptions = (
   warehouses
     .filter((warehouse) => !warehouse.isDefect && warehouse.value !== productionWarehouseId)
     .map(({ value, label }) => ({ value, label }));
+
+export const materialSourceOptions = (warehouses: readonly WarehouseOption[]): Option[] =>
+  warehouses
+    .filter((warehouse) => warehouse.typeCode === 'MATERIAL' && !warehouse.isDefect)
+    .map(({ value, code }) => ({ value, label: code }));
 
 export interface StockFigures {
   available: number;

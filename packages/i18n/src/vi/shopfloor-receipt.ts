@@ -80,6 +80,8 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     pending: 'Chưa xác nhận',
     open: (item: string) => `Sửa số lượng ${item}`,
     confirmed: (itemCode: string, qty: string) => `Đã xác nhận ${itemCode} ${qty}`,
+    confirmedBundle: (itemCode: string, lots: number, qty: string) =>
+      `Đã xác nhận ${itemCode}: ${String(lots)} LOT, tổng ${qty}`,
     again: (itemCode: string) => `${itemCode} đã được xác nhận`,
     close: 'Đóng thông báo',
   },

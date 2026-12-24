@@ -1,10 +1,29 @@
 import type { components } from '@omf-mes/api-client';
 
-import { areDefectRowsReady, toDefectInputs, type DefectRowDraft } from './defect-draft';
+import {
+  areDefectRowsReady,
+  sumDefectQty,
+  toDefectInputs,
+  type DefectRowDraft,
+} from './defect-draft';
 import { GOOD_QTY_MAX_LENGTH } from './quantity-draft';
 
 export type ProductionResult = components['schemas']['ProductionResult'];
 export type ProductionResultCorrect = components['schemas']['ProductionResultCorrect'];
+export type ProductionResultCancel = components['schemas']['ProductionResultCancel'];
+
+export const isCancelledResult = (result: ProductionResult): boolean => result.cancelled === true;
+
+export const buildCancelBody = (
+  reasonCode: string | null,
+  noteText: string,
+): ProductionResultCancel | null => {
+  const note = noteText.trim();
+  if (reasonCode === null || reasonCode === '') return null;
+  if (reasonCode === OTHER_CORRECT_REASON && note === '') return null;
+
+  return note === '' ? { reasonCode } : { reasonCode, note };
+};
 
 export const OTHER_CORRECT_REASON = 'OTHER';
 
@@ -136,3 +155,14 @@ export const buildCorrectBody = (
 
   return { body: Object.keys(errors).length === 0 ? body : null, errors };
 };
+
+export const correctedQuantities = (
+  original: ProductionResult,
+  body: ProductionResultCorrect,
+): { goodQty: number; defectQty: number } => ({
+  goodQty: body.goodQty ?? original.goodQty,
+  defectQty:
+    body.defects !== undefined
+      ? sumDefectQty(body.defects)
+      : (body.defectQty ?? original.defectQty),
+});

@@ -55,6 +55,7 @@ import {
   setWorkOrderCloseVarianceReasonCode,
   workOrderCloseReadinessInputFrom,
   type WorkOrderCloseInputDraft,
+  type WorkOrderCloseReasonPrefill,
 } from './close-input-draft';
 import {
   CLOSABLE_WORK_ORDER_STATUSES,
@@ -355,7 +356,7 @@ export const WorkOrderCloseCandidateScreen = () => {
   };
   const listSplit = usePaneSplit('omf-mes:work-order-close:list');
   const { splitRef, aboveRef } = useFitToViewport();
-  const layout = useSplitOrientation('omf-mes:work-order-close:split-orientation');
+  const layout = useSplitOrientation('omf-mes:work-order-close:split-orientation', 'column');
   const isStacked = layout.orientation === 'column';
   const snapshot = useMemo(
     () =>
@@ -464,16 +465,22 @@ export const WorkOrderCloseCandidateScreen = () => {
   }
   const savedReasonCode =
     detailState.kind === 'RESOLVED' ? detailState.detail.completionVarianceReasonCode : null;
-  const isReasonPrefilled =
-    judgment !== null &&
-    judgment !== 'NORMAL' &&
-    draft.varianceReasonCode === '' &&
-    savedReasonCode !== null &&
-    reasonOptions.some((option) => option.value === savedReasonCode);
+  const suggestedReasonCode =
+    detailState.kind === 'RESOLVED'
+      ? (detailState.detail.progress?.suggestedVarianceReasonCode ?? null)
+      : null;
+  const isListedReason = (code: string | null): code is string =>
+    code !== null && reasonOptions.some((option) => option.value === code);
+  const reasonPrefill: WorkOrderCloseReasonPrefill | null =
+    judgment === null || judgment === 'NORMAL' || draft.varianceReasonCode !== ''
+      ? null
+      : isListedReason(savedReasonCode)
+        ? { kind: 'SAVED', code: savedReasonCode }
+        : isListedReason(suggestedReasonCode)
+          ? { kind: 'SUGGESTED', code: suggestedReasonCode }
+          : null;
   const seededDraft =
-    isReasonPrefilled && savedReasonCode !== null
-      ? setWorkOrderCloseVarianceReasonCode(draft, savedReasonCode)
-      : draft;
+    reasonPrefill === null ? draft : setWorkOrderCloseVarianceReasonCode(draft, reasonPrefill.code);
   const inputDraft =
     judgment === 'NORMAL' ||
     seededDraft.varianceReasonCode === '' ||
@@ -767,7 +774,7 @@ export const WorkOrderCloseCandidateScreen = () => {
                 completionJudgment={judgment}
                 draft={inputDraft}
                 reasonOptions={reasonOptions}
-                isReasonPrefilled={isReasonPrefilled}
+                reasonPrefill={reasonPrefill?.kind ?? null}
                 openSessions={openSession.data?.sessions ?? []}
                 onRecheckSessions={() => void openSession.refetch()}
                 onForceEnd={setForceEndTarget}

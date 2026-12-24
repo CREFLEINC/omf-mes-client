@@ -87,8 +87,6 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
     round: (round: number): string => `Lượt ${round}`,
     reinspectRound: 'Lượt mới (kiểm tra lại)',
     loading: 'Đang tải kết quả kiểm tra.',
-    confirmed:
-      'Lượt này đã được chốt nên không sửa được. Muốn đánh giá lại thì thêm lượt kiểm tra lại.',
     draftElsewhere:
       'Lượt này đang được soạn ở nơi khác nên màn hình này không sửa được. Muốn đánh giá lại thì thêm lượt kiểm tra lại.',
     fields: {
@@ -201,6 +199,15 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
     toFirstPage: 'Về trang đầu',
   },
 
+  lotJudgment: {
+    reasonHelp: (judgment: string): string => `Cần khi đánh giá trước là ${judgment}`,
+    workerMissing:
+      'Tài khoản này chưa liên kết công nhân hiện trường nên không thể lưu phán định. Hãy liên kết công nhân tại mục Người dùng.',
+    reasonRequired: 'Hãy chọn lý do kiểm tra lại.',
+    defective:
+      'LOT Không đạt có thể kiểm tra lại sau khi đến kho sửa lại. LOT đã hủy không thể kiểm tra lại.',
+  },
+
   save: {
     duplicateRound: 'Cùng lượt đó đã được lưu rồi. Hãy tải nội dung mới nhất rồi kiểm tra.',
     invalidState: 'Đánh giá không sửa được — hãy tiến hành bằng kiểm tra lại.',
@@ -232,9 +239,9 @@ export const oqcInspection: Translated<typeof ko.oqcInspection> = {
     heading: 'Serial đã kiểm tra',
     help: 'Quét serial đã kiểm tra và chọn OK/NG. Lưu cùng với đánh giá và ghi thành hồ sơ kiểm tra xuất hàng theo từng serial.',
     notFound: (serialNo: string): string => `Không có số serial: ${serialNo}`,
-    noPickedRequest: (serialNo: string): string =>
-      `Không có yêu cầu OQC đã lấy hàng LOT của serial ${serialNo}.`,
-    noPickedLotRequest: (lotNo: string): string => `Không có yêu cầu OQC đã lấy hàng LOT ${lotNo}.`,
+    noPickedRequest: 'Không có yêu cầu OQC cho LOT của serial này.',
+    noPickedLotRequest: 'Không có yêu cầu OQC cho LOT này.',
+    pqcPending: 'LOT chưa hoàn tất đánh giá PQC. Hãy quét lại sau khi hoàn tất đánh giá.',
     completedRequest: (requestNo: string): string => `${requestNo} (đã hoàn thành, kiểm tra lại)`,
     pickRequest: 'Có nhiều yêu cầu OQC đã lấy hàng LOT của serial này. Hãy chọn yêu cầu cần mở.',
     pickLotRequest: 'Có nhiều yêu cầu OQC đã lấy hàng LOT này. Hãy chọn yêu cầu cần mở.',

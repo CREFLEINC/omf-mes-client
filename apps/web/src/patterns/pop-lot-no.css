@@ -1,0 +1,45 @@
+.pop-lot {
+  display: grid;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.pop-lot > b {
+  color: var(--pu-text);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pop-lot > .pop-lot__full {
+  color: var(--pu-text-2);
+  font-size: 11px;
+  font-weight: 400;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+.pop-lot > .pop-lot__only {
+  color: var(--pu-text);
+  font-size: 14.4px;
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: anywhere;
+}
+
+.pop-lot--inline {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.pop-item-name.pop-item-name.pop-item-name {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -3,9 +3,31 @@ export const popLocationLabel = {
 
   warehouse: {
     label: '창고',
+    placeholder: '창고를 선택해 주세요',
     loadFailed: '창고 목록을 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.',
     none: '사용할 수 있는 창고가 없습니다. 창고를 먼저 등록해 주세요.',
     retry: '다시 시도',
+  },
+
+  zone: {
+    heading: '구역',
+    all: '전체 구역',
+    none: '랙이 없는 위치',
+    unit: '개',
+    name: (name: string) => (name.includes('구역') ? name : `${name} 구역`),
+    count: (count: number) => `${String(count)}곳`,
+    total: (count: number) => `위치 ${String(count)}곳`,
+    picked: (count: number) => `${String(count)}곳 선택`,
+  },
+
+  rack: {
+    none: '랙이 없는 위치',
+    unit: '묶음',
+    name: (name: string) => (name.includes('랙') ? name : `${name} 랙`),
+    level: (level: string) => (/^\d+$/u.test(level) ? `${level}층` : level),
+    selectAll: (count: number) => `${String(count)}곳 모두 선택`,
+    toggleOf: (name: string, isOn: boolean, count: number) =>
+      `${name} ${isOn ? '선택 해제' : `${String(count)}곳 모두 선택`}`,
   },
 
   location: {
@@ -20,20 +42,18 @@ export const popLocationLabel = {
     },
     emptyActive: '이 창고에는 사용 중인 적재 위치가 없습니다.',
     emptyInactive: '이 창고에는 미사용 적재 위치가 없습니다.',
+    search: '위치명 또는 위치 코드',
+    emptySearch: '검색 결과가 없습니다.',
     loadFailed: '적재 위치를 불러오지 못했습니다. 연결을 확인한 뒤 다시 시도해 주세요.',
     retry: '다시 시도',
-    columnSelect: '선택',
-    columnCode: '위치 코드',
-    columnName: '위치명',
-    columnState: '상태',
-    columnCount: '출력 횟수',
+    neverPrinted: '출력 전',
+    printCount: (count: number) => `출력 ${String(count)}회`,
     justPrinted: '방금 출력',
     justFailed: '인쇄 실패',
-    active: '사용',
     inactive: '미사용',
     choose: (locationCode: string) => `${locationCode} 선택`,
-    selectAll: (count: number) => `전체 선택 (${String(count)}건)`,
-    clearAll: (count: number) => `전체 해제 (${String(count)}건)`,
+    selectAll: (count: number) => `전체 선택 (${String(count)}곳)`,
+    clearAll: (count: number) => `전체 해제 (${String(count)}곳)`,
     clearSelection: '선택 해제',
     tooMany: (max: number) =>
       `한 번에 ${String(max)}곳까지 발행할 수 있습니다. 나눠서 발행해 주세요.`,
@@ -45,6 +65,8 @@ export const popLocationLabel = {
 
   issue: {
     action: '라벨 발행',
+    awaiting: '라벨을 발행할 위치를 선택해 주세요.',
+    picked: (count: number) => `위치 ${String(count)}곳 선택`,
     actionCount: (count: number) => `라벨 ${String(count)}장 발행`,
     summaryFailed:
       '발행 이력을 확인하지 못해 발행할 수 없습니다. 연결을 확인한 뒤 다시 시도해 주세요.',

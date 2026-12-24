@@ -1,4 +1,11 @@
-import { keepPreviousData, useQuery, type UseQueryResult } from '@tanstack/react-query';
+import type { ApiClient } from '@omf-mes/api-client';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useQueries,
+  useQuery,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
@@ -14,27 +21,23 @@ const ALL_KEY = ['pop-inspection-history'] as const;
 
 export const inspectionHistoryKeys = {
   all: ALL_KEY,
-  list: (period: Period, q: string, page: number, size: number) =>
-    [...ALL_KEY, 'list', period.from, period.to, q, page, size] as const,
+  list: (period: Period, q: string) => [...ALL_KEY, 'list', period.from, period.to, q] as const,
   detail: (inspectionRequestId: number) => [...ALL_KEY, 'detail', inspectionRequestId] as const,
   rounds: (inspectionRequestId: number) => [...ALL_KEY, 'rounds', inspectionRequestId] as const,
 };
 
+export const LIST_SIZE = 30;
 const ROUNDS_SIZE = 200;
 
-export const useInspectionHistory = (
-  period: Period,
-  q: string,
-  page: number,
-  size: number,
-): UseQueryResult<InspectionPage> => {
+export const useInspectionHistory = (period: Period, q: string) => {
   const { client } = useApiClient();
   const range = periodRange(period);
 
-  return useQuery({
-    queryKey: inspectionHistoryKeys.list(period, q, page, size),
+  return useInfiniteQuery({
+    queryKey: inspectionHistoryKeys.list(period, q),
     placeholderData: keepPreviousData,
-    queryFn: async () => {
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }): Promise<InspectionPage> => {
       const data = await runRequest(() =>
         client.GET('/quality/inspection-requests', {
           params: {
@@ -44,8 +47,8 @@ export const useInspectionHistory = (
               inspectedFrom: range.from,
               inspectedTo: range.to,
               ...(q === '' ? {} : { q }),
-              page,
-              size,
+              page: pageParam,
+              size: LIST_SIZE,
             },
           },
         }),
@@ -53,6 +56,16 @@ export const useInspectionHistory = (
 
       return { items: data.items, total: data.page.total };
     },
+    getNextPageParam: (last, pages) =>
+      last.items.length > 0 && pages.length * LIST_SIZE < last.total ? pages.length + 1 : undefined,
+    select: ({ pages }): InspectionPage => ({
+      items: [
+        ...new Map(
+          pages.flatMap((page) => page.items).map((row) => [row.inspectionRequestId, row] as const),
+        ).values(),
+      ],
+      total: pages.at(-1)?.total ?? 0,
+    }),
   });
 };
 
@@ -73,6 +86,19 @@ export const useInspectionDetail = (
   });
 };
 
+const roundsQuery = (client: ApiClient['client'], inspectionRequestId: number) => ({
+  queryKey: inspectionHistoryKeys.rounds(inspectionRequestId),
+  queryFn: async (): Promise<InspectionResult[]> => {
+    const data = await runRequest(() =>
+      client.GET('/quality/inspection-results', {
+        params: { query: { inspectionRequestId, page: 1, size: ROUNDS_SIZE } },
+      }),
+    );
+
+    return data.items;
+  },
+});
+
 export const useInspectionRounds = (
   inspectionRequestId: number | null,
   enabled: boolean,
@@ -80,18 +106,31 @@ export const useInspectionRounds = (
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: inspectionHistoryKeys.rounds(inspectionRequestId ?? 0),
+    ...roundsQuery(client, inspectionRequestId ?? 0),
     enabled: enabled && inspectionRequestId !== null,
-    queryFn: async () => {
-      const data = await runRequest(() =>
-        client.GET('/quality/inspection-results', {
-          params: {
-            query: { inspectionRequestId: inspectionRequestId ?? 0, page: 1, size: ROUNDS_SIZE },
-          },
-        }),
+  });
+};
+
+export const useFinalJudgments = (
+  inspectionRequestIds: readonly number[],
+): ReadonlyMap<number, string> => {
+  const { client } = useApiClient();
+  const rounds = useQueries({
+    queries: inspectionRequestIds.map((id) => roundsQuery(client, id)),
+  });
+
+  return new Map(
+    rounds.flatMap(({ data }, index) => {
+      const id = inspectionRequestIds[index];
+      const last = data?.reduce<InspectionResult | null>(
+        (final, round) =>
+          final === null || round.inspectionRound > final.inspectionRound ? round : final,
+        null,
       );
 
-      return data.items;
-    },
-  });
+      return id === undefined || last === null || last === undefined
+        ? []
+        : [[id, last.overallJudgmentCode] as const];
+    }),
+  );
 };

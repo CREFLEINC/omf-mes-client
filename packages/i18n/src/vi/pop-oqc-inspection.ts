@@ -13,7 +13,6 @@ export const popOqcInspection = {
     loading: 'Đang tải danh sách chờ đánh giá.',
     doneEmpty: 'Không có yêu cầu kiểm tra xuất hàng đã đánh giá.',
     empty: 'Không có yêu cầu kiểm tra xuất hàng cần đánh giá.',
-    pageNav: 'Chuyển trang danh sách chờ đánh giá',
   },
 
   detail: {
@@ -90,7 +89,6 @@ export const popOqcInspection = {
     emptyTitle: 'Chưa quét serial nào',
     emptyHint: 'Có thể chỉ lưu đánh giá LOT mà không cần serial.',
     remove: (serialNo: string): string => `Bỏ ${serialNo}`,
-    pageNav: 'Chuyển trang danh sách serial',
   },
 
   warning: {
@@ -148,14 +146,13 @@ export const popOqcInspection = {
     confirm: 'Lưu đánh giá',
   },
   shipment: {
-    cardLots: (count: number, qty: string): string => `${String(count)} LOT đã lấy · ${qty}`,
+    cardLots: (count: number, qty: string): string => `${String(count)} LOT, ${qty}`,
     cardStatus: (label: string): string => `Kiểm tra: ${label}`,
     cannotJudge: 'Không thể đánh giá',
     lotsTitle: 'Tình trạng LOT đã lấy',
     results: {
       serials: (count: number): string => `${String(count)} serial`,
     },
-    itemValue: (code: string, name: string): string => (name === '' ? code : `${code} ${name}`),
     staging: 'Chờ cất hàng',
     replacedLine: (
       round: number | null,
@@ -168,7 +165,7 @@ export const popOqcInspection = {
         round === null ? judgment : `Lần ${String(round)} ${judgment}`,
         `Thay trên PDA ${at}${worker === '' ? '' : ` ${worker}`}`,
         ...(nonconformanceNo === null ? [] : [`Không phù hợp ${nonconformanceNo}`]),
-      ].join(' · '),
+      ].join(', '),
     target: 'SL chỉ thị',
     picked: 'SL đã lấy',
     over: 'SL vượt',
@@ -176,26 +173,23 @@ export const popOqcInspection = {
     lotsEmpty: 'Chưa có LOT nào được lấy.',
     refs: {
       shipmentRequest: 'Lệnh xuất hàng',
-      status: 'Trạng thái kiểm tra',
       request: 'Số yêu cầu',
       customer: 'Khách hàng',
       shipTo: 'Nơi giao',
       plan: 'Tiêu chuẩn kiểm tra',
       requestedAt: 'Thời điểm yêu cầu',
     },
+    otherLots: (count: number): string => `và ${String(count)} LOT khác`,
     lotsReplacedHeading: 'LOT đã bị thay thế — không còn là đối tượng đánh giá',
-    appliedNone: 'Chưa có kết quả kiểm tra đã đăng ký',
     form: {
+      columns: { place: 'Vị trí kho' },
       heading: (seqNo: number): string => `Đăng ký kết quả kiểm tra lần ${String(seqNo)}`,
       reinspectHeading: (seqNo: number): string =>
         `Đăng ký kết quả tái kiểm tra lần ${String(seqNo)}`,
       match: {
         matchHeading: 'LOT cần kiểm tra',
         selectAll: 'Chọn tất cả',
-        selectNone: 'Bỏ chọn',
       },
-      serialHeading: 'Số serial đã kiểm tra',
-      serialOptional: '(tùy chọn)',
       noLots: 'Chưa có LOT nào được lấy nên không thể đánh giá.',
     },
     bar: {

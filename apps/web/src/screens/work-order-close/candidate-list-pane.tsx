@@ -8,6 +8,7 @@ import { ListTable } from '../../patterns/list-table';
 import { splitCodeName } from '../../patterns/split-code-name';
 import { PageNav } from '../work-order/page-nav';
 import type { WorkOrderPageView } from '../work-order/pagination';
+import type { AutoSettleCell } from './auto-settle-model';
 import type { ConsumptionBlockCode } from './queries';
 
 const t = messages.workOrderClose.candidateList;
@@ -26,6 +27,7 @@ export interface WorkOrderCloseCandidateRow {
   judgmentCode?: 'NORMAL' | 'UNDER' | 'OVER' | null;
   finalizeChip?: 'FINALIZED' | 'NOT_FINALIZED';
   consumptionChip?: ConsumptionBlockCode;
+  autoSettle?: AutoSettleCell;
 }
 
 export interface WorkOrderCloseCandidateListPaneProps {
@@ -123,30 +125,11 @@ export const WorkOrderCloseCandidateListPane = ({
       render: (row) => row.workOrderNo,
     },
     {
-      key: 'item',
-      header: t.fields.itemCode,
-      width: '152px',
-      render: (row) => splitCodeName(itemLabel(row.itemLabel), t.values.unknown).code,
-    },
-    {
-      key: 'itemName',
-      header: t.fields.itemName,
-      render: (row) => {
-        const name = splitCodeName(itemLabel(row.itemLabel), t.values.unknown).name;
-        return (
-          <CutHint className="cut-hint-text work-order-close-list-item-name" text={name}>
-            {name}
-          </CutHint>
-        );
-      },
-    },
-    itemSpecColumn((row) => ({ itemId: row.itemId })),
-    {
       key: 'statusLabel',
       header: t.fields.status,
       width: rows.some((row) => row.finalizeChip !== undefined) ? '160px' : '136px',
       render: (row) =>
-        row.finalizeChip === undefined ? (
+        row.finalizeChip === undefined || row.autoSettle !== undefined ? (
           row.statusLabel
         ) : (
           <span className="work-order-close-status-cell">
@@ -173,6 +156,45 @@ export const WorkOrderCloseCandidateListPane = ({
           </span>
         ),
     },
+    ...(rows.some((row) => row.autoSettle !== undefined)
+      ? [
+          {
+            key: 'autoSettle',
+            header: t.fields.autoSettle,
+            width: '168px',
+            render: (row: WorkOrderCloseCandidateRow) =>
+              row.autoSettle === undefined ? null : (
+                <CutHint
+                  always={row.autoSettle.hint !== null}
+                  className={`cut-hint-text work-order-close-auto-settle is-${row.autoSettle.tone}`}
+                  text={row.autoSettle.hint ?? row.autoSettle.text}
+                >
+                  <span className="work-order-close-auto-settle-mark" aria-hidden="true" />
+                  <span>{row.autoSettle.text}</span>
+                </CutHint>
+              ),
+          },
+        ]
+      : []),
+    {
+      key: 'item',
+      header: t.fields.itemCode,
+      width: '152px',
+      render: (row) => splitCodeName(itemLabel(row.itemLabel), t.values.unknown).code,
+    },
+    {
+      key: 'itemName',
+      header: t.fields.itemName,
+      render: (row) => {
+        const name = splitCodeName(itemLabel(row.itemLabel), t.values.unknown).name;
+        return (
+          <CutHint className="cut-hint-text work-order-close-list-item-name" text={name}>
+            {name}
+          </CutHint>
+        );
+      },
+    },
+    itemSpecColumn((row) => ({ itemId: row.itemId })),
     { key: 'quantityLabel', header: t.fields.quantity, width: '104px', align: 'end' },
     { key: 'goodQtyLabel', header: t.fields.goodQty, width: '96px', align: 'end' },
     { key: 'achievementLabel', header: t.fields.achievementRate, width: '72px', align: 'end' },

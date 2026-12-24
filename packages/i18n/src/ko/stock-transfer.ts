@@ -93,7 +93,8 @@ export const stockTransfer = {
   noLine: '반출할 LOT을 스캔하고 수량을 입력해 주세요',
   oqcBlocked: {
     title: '옮길 수 없는 LOT이 있습니다',
-    description: '그 LOT을 반출 목록에서 빼거나 불량창고로 보내 주세요.',
+    description:
+      '그 LOT을 반출 목록에서 빼 주세요. 불합격·보류 LOT은 재작업창고나 불량창고로만 옮길 수 있습니다.',
   },
   saveFailed: {
     title: '이동을 저장하지 못했습니다',

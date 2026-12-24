@@ -57,6 +57,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       goodQty: 'Đạt',
       achievementRate: 'Tỷ lệ đạt',
       judgment: 'Đánh giá',
+      autoSettle: 'Tự động quyết toán',
     },
     actions: { select: (workOrderNo: string) => `Chọn ${workOrderNo}` },
     finalizeChips: { finalized: 'Đã quyết toán vật tư', notFinalized: 'Chưa quyết toán vật tư' },
@@ -183,6 +184,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     status: 'Trạng thái đóng',
     judgment: 'Đánh giá',
     settlement: 'Quyết toán vật tư',
+    autoSettle: 'Tự động quyết toán',
     notFinalized: 'Chưa quyết toán vật tư',
     consumptionMismatch: 'Chờ quyết toán vật tư · tiêu hao không khớp',
     all: 'Tất cả',
@@ -190,6 +192,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
     reset: 'Đặt lại',
     chipJudgment: (value: string): string => `Đánh giá: ${value}`,
     chipSettlement: (value: string): string => `Quyết toán vật tư: ${value}`,
+    chipAutoSettle: (value: string): string => `Tự động quyết toán: ${value}`,
     statusRequired: 'Hãy chọn trạng thái đóng.',
     dateRange: 'Ngày bắt đầu kế hoạch không được muộn hơn ngày kết thúc.',
     statusLookupLoading: 'Đang tải danh sách trạng thái đóng.',
@@ -296,6 +299,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       empty:
         'Không có lý do chênh lệch nào để chọn nên chưa đóng được. Hãy nhờ quản trị hệ thống đăng ký lý do.',
       prefilled: 'Đây là lý do đã chọn khi đóng LOT. Có thể đổi.',
+      suggested: 'Lý do được chọn theo số lượng và ngày. Có thể đổi.',
     },
     remarks: {
       label: 'Lý do xóa bỏ (ghi chú)',
@@ -380,6 +384,41 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       pop: 'POP',
       web: 'Web quản trị',
     },
+  },
+  autoSettle: {
+    reasons: {
+      ISSUE_CANCEL_PENDING: 'Chờ hủy xuất',
+      CONSUMPTION_SURPLUS: 'Dư vật tư',
+      CONSUMPTION_SHORTAGE: 'Thiếu vật tư',
+      UOM_UNCONVERTIBLE: 'Không quy đổi được đơn vị',
+      INPUT_UNCONFIRMED: 'Chưa xác nhận nạp',
+      RETURN_NOT_RECEIVED: 'Kho chưa nhận trả',
+      WIP_INPUT_SHORTAGE: 'Thiếu nạp bán thành phẩm',
+      OPEN_SESSION: 'Chưa kết thúc công việc',
+    },
+    filterStates: {
+      BLOCKED: 'Không quyết toán được (tất cả)',
+      ERROR: 'Lỗi quyết toán',
+      SCHEDULED: 'Dự kiến quyết toán',
+      NEXT_RUN: 'Quyết toán vào 0 giờ tới',
+      OFF: 'Không dùng tự động quyết toán',
+    },
+    filterReason: (reason: string): string => `Không quyết toán được: ${reason}`,
+    itemCount: (label: string, count: number): string => `${label} ${String(count)} mặt hàng`,
+    andMore: (text: string, count: number): string => `${text} và ${String(count)} lý do khác`,
+    lotCount: (label: string, count: number): string => `${label} ${String(count)} LOT`,
+    dueOn: (date: string): string => `Dự kiến ${date}`,
+    nextRun: 'Dự kiến 0 giờ tới',
+    error: 'Lỗi quyết toán',
+    off: 'Không dùng',
+    lastBlocked: (at: string, reasons: string): string =>
+      `Đã bị bỏ qua ở lần tự động quyết toán gần nhất (${at}). Lý do: ${reasons}`,
+    lastLocked: (at: string): string =>
+      `Đã bị bỏ qua ở lần tự động quyết toán gần nhất (${at}). Lý do: đang được xử lý ở tác vụ khác`,
+    lastError: (at: string, message: string): string =>
+      message === ''
+        ? `Lần tự động quyết toán gần nhất (${at}) bị lỗi.`
+        : `Lần tự động quyết toán gần nhất (${at}) bị lỗi. ${message}`,
   },
   finalClose: {
     pane: 'Quyết toán vật tư',
@@ -482,6 +521,8 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
       `Nếu kho chưa nhận vật tư trả lại, lệnh này bị bỏ qua khi tự động quyết toán ngày ${date}.`,
     autoBlockedIssueCancel: (date: string): string =>
       `Nếu chưa hoàn tất hủy phiếu xuất, lệnh này bị bỏ qua khi tự động quyết toán ngày ${date}.`,
+    autoBlockedSession: (date: string): string =>
+      `Nếu chưa kết thúc công việc trên máy, lệnh này bị bỏ qua khi tự động quyết toán ngày ${date}.`,
     autoBlockedWip: (date: string): string =>
       `Nếu chưa khớp số lượng hoặc thiếu nạp bán thành phẩm, lệnh này bị bỏ qua khi tự động quyết toán ngày ${date}.`,
     blockers: {
@@ -615,6 +656,7 @@ export const workOrderClose: Translated<typeof ko.workOrderClose> = {
         noBalance: 'LOT này không có tồn kho. Khi đăng ký sẽ hỏi xác nhận tồn kho thêm một lần.',
         qty: (uom: string): string => `Số lượng bổ sung (${uom})`,
         qtyHint: (qty: string): string => `Tối đa phần thiếu ${qty}`,
+        over: (qty: string): string => `Không thể bổ sung nhiều hơn phần thiếu (${qty})`,
       },
       lotReturn: {
         title: 'Đăng ký trả lại LOT sản xuất',

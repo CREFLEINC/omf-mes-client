@@ -14,6 +14,7 @@ import {
 } from '../../test/api-harness';
 import { lot, receipt, receiptLineFixtures, WORK_ORDER_ID } from './fixtures';
 import { MaterialInputScanScreen } from './screen';
+import { isPendingLot } from './test-helpers';
 import { PuToastHost } from '../../patterns/pop-uniform';
 
 const t = messages.materialInputScan;
@@ -102,16 +103,7 @@ const scanCode = async (user: ReturnType<typeof userEvent.setup>, code: string):
   await user.type(screen.getByLabelText(t.scan.label), `${code}{Enter}`);
 };
 
-const scannedHas = (lotNo: string): boolean => {
-  const list = screen.queryByRole('list', { name: t.scanned.materialsLabel });
-  if (list === null) return false;
-
-  const row = within(list)
-    .queryAllByRole('listitem')
-    .find((item) => within(item).queryByText(lotNo) !== null);
-
-  return row !== undefined && within(row).queryByText(t.scanned.pendingMark) !== null;
-};
+const scannedHas = isPendingLot;
 
 const inputRequests = (requests: Request[]): Request[] =>
   requests.filter(

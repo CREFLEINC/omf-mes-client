@@ -4,11 +4,12 @@ import { forwardRef, useEffect, useMemo, useRef, useState, type ReactNode } from
 
 import { PuDialog } from './pop-uniform/dialog';
 import { PuIcon } from './pop-uniform/icon';
-import { PuEmpty } from './pop-uniform/layout';
-import { PuPager, useFitCount } from './pop-uniform/pager';
+import { PuButton, PuEmpty } from './pop-uniform/layout';
+import { PuScrollList } from './pop-uniform/scroll-list';
 import { PuTextKeyboard } from './pop-uniform/text-keyboard';
 
-const PAGE_SIZE = 5;
+const SHORT_LIST_MAX = 5;
+const TWO_COLUMN_LABEL_MAX = 24;
 
 const flattenOptions = (items: SelectItems): SelectOption[] =>
   items.flatMap((item) => ('options' in item ? item.options : [item]));
@@ -92,7 +93,7 @@ export const PopSelect = forwardRef<HTMLButtonElement, PopSelectProps>(function 
   const [uncontrolledValue, setUncontrolledValue] = useState<string | null>(defaultValue);
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const [page, setPage] = useState(0);
+  const [isTyping, setIsTyping] = useState(false);
   const [title, setTitle] = useState(
     messages.popChrome.selectDialog.title(messages.popChrome.selectDialog.fallbackName),
   );
@@ -109,20 +110,16 @@ export const PopSelect = forwardRef<HTMLButtonElement, PopSelectProps>(function 
           ),
     [flatOptions, normalizedQuery],
   );
-  const isShortList = flatOptions.length <= PAGE_SIZE;
+  const isShortList = flatOptions.length <= SHORT_LIST_MAX;
   const showSearch = !isShortList || scannable;
-  const listRef = useRef<HTMLDivElement>(null);
-  const fitCount = useFitCount(listRef, { fallback: 4, max: PAGE_SIZE });
-  const pageSize = showSearch ? fitCount : PAGE_SIZE;
-  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const currentPage = Math.min(page, totalPages - 1);
-  const visibleOptions = filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize);
+  const isTwoColumn =
+    !isShortList && flatOptions.every((option) => option.label.length <= TWO_COLUMN_LABEL_MAX);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const close = () => {
     setIsOpen(false);
     setQuery('');
-    setPage(0);
+    setIsTyping(false);
   };
 
   const choose = (option: SelectOption): void => {
@@ -218,14 +215,22 @@ export const PopSelect = forwardRef<HTMLButtonElement, PopSelectProps>(function 
           onClose={close}
           closeLabel={messages.popUniform.dialog.cancel}
           keyboard={
-            showSearch ? (
-              <PuTextKeyboard
-                value={query}
-                onChange={(next) => {
-                  setQuery(next);
-                  setPage(0);
-                }}
-              />
+            showSearch && isTyping ? (
+              <PuTextKeyboard value={query} onChange={setQuery} />
+            ) : undefined
+          }
+          footer={
+            isTyping ? (
+              <>
+                <PuButton
+                  onClick={() => {
+                    setIsTyping(false);
+                  }}
+                >
+                  {messages.popChrome.selectDialog.hideKeyboard}
+                </PuButton>
+                <PuButton onClick={close}>{messages.popUniform.dialog.cancel}</PuButton>
+              </>
             ) : undefined
           }
         >
@@ -239,6 +244,7 @@ export const PopSelect = forwardRef<HTMLButtonElement, PopSelectProps>(function 
               <PuIcon name="search" />
               <input
                 ref={searchRef}
+                data-pop-scan="keys"
                 type="search"
                 aria-label={
                   scannable
@@ -251,9 +257,11 @@ export const PopSelect = forwardRef<HTMLButtonElement, PopSelectProps>(function 
                     : messages.popChrome.selectDialog.searchPlaceholder
                 }
                 value={query}
+                onClick={() => {
+                  setIsTyping(true);
+                }}
                 onChange={(event) => {
                   setQuery(event.target.value);
-                  setPage(0);
                 }}
               />
               {query !== '' && (
@@ -264,7 +272,6 @@ export const PopSelect = forwardRef<HTMLButtonElement, PopSelectProps>(function 
                   title={messages.popChrome.selectDialog.clearSearch}
                   onClick={() => {
                     setQuery('');
-                    setPage(0);
                   }}
                 >
                   <PuIcon name="x" />
@@ -273,41 +280,41 @@ export const PopSelect = forwardRef<HTMLButtonElement, PopSelectProps>(function 
             </div>
           )}
 
-          <div ref={listRef} className="pu-list" role="listbox" aria-label={title}>
-            {visibleOptions.length === 0 ? (
-              <PuEmpty icon="search" title={messages.popChrome.selectDialog.empty} />
-            ) : (
-              visibleOptions.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  role="option"
-                  className={option.value === selectedValue ? 'pu-opt is-on' : 'pu-opt'}
-                  disabled={option.disabled}
-                  aria-selected={option.value === selectedValue}
-                  onClick={() => {
-                    choose(option);
-                  }}
-                >
-                  <span>{option.label}</span>
-                  {optionTrailing === undefined ? null : (
-                    <span className="tail">{optionTrailing(option)}</span>
-                  )}
-                </button>
-              ))
-            )}
-          </div>
-
-          {(!isShortList || totalPages > 1) && (
-            <PuPager
+          {filtered.length === 0 ? (
+            <PuEmpty icon="search" title={messages.popChrome.selectDialog.empty} />
+          ) : (
+            <PuScrollList
+              key={normalizedQuery}
               label={title}
-              total={filtered.length}
-              page={currentPage + 1}
-              pages={totalPages}
-              onPage={(next) => {
-                setPage(Math.min(totalPages - 1, Math.max(0, next - 1)));
-              }}
-            />
+              revealKey={selectedValue}
+              className="pop-select__list"
+            >
+              <div
+                className={isTwoColumn ? 'pu-list is-two' : 'pu-list'}
+                role="listbox"
+                aria-label={title}
+              >
+                {filtered.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="option"
+                    data-scroll-row={option.value}
+                    className={option.value === selectedValue ? 'pu-opt is-on' : 'pu-opt'}
+                    disabled={option.disabled}
+                    aria-selected={option.value === selectedValue}
+                    onClick={() => {
+                      choose(option);
+                    }}
+                  >
+                    <span>{option.label}</span>
+                    {optionTrailing === undefined ? null : (
+                      <span className="tail">{optionTrailing(option)}</span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </PuScrollList>
           )}
         </PuDialog>
       ) : null}

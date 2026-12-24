@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 
 import { FitLine } from '../../patterns/fit-line';
 import { ListTable } from '../../patterns/list-table';
-import { formatPlantShortDateTime } from '../../patterns/plant-time';
+import { formatPlantShortDate, formatPlantShortDateTime } from '../../patterns/plant-time';
 import { splitCodeName } from '../../patterns/split-code-name';
 
 import type { PeriodInput } from './period';
@@ -43,17 +43,16 @@ const toTableSort = (sort: SortState): TableSortState => ({
 
 const COMPACT_HIDDEN = new Set([
   'process',
-  'shift',
   'goodQty',
   'defectQty',
   'holdQty',
   'scrapQty',
   'reworkQty',
-  'plannedEndAt',
+  'closedAt',
 ]);
 
-const LIST_COLUMNS_KEY = 'omf-mes:work-order-progress:columns:list';
-const COMPACT_COLUMNS_KEY = 'omf-mes:work-order-progress:columns:list:compact';
+const LIST_COLUMNS_KEY = 'omf-mes:work-order-progress:columns:list:v2';
+const COMPACT_COLUMNS_KEY = 'omf-mes:work-order-progress:columns:list:compact:v2';
 
 const qtyCell = (text: string) =>
   text === '0' ? <span className="work-order-progress-zero">{text}</span> : text;
@@ -84,10 +83,16 @@ export const WorkOrderTable = ({
     {
       key: 'plannedStartAt',
       header: t.columns.plannedStartAt,
-      width: '116px',
+      width: '84px',
       align: 'center',
       sortable: sortable('plannedStartAt'),
-      render: (row) => formatPlantShortDateTime(row.plannedStartAt) ?? row.plannedStartAtText,
+      render: (row) => formatPlantShortDate(row.plannedStartAt) ?? row.plannedStartAtText,
+    },
+    {
+      key: 'shift',
+      header: t.columns.shift,
+      width: '96px',
+      render: (row) => (row.shiftIdText == null ? t.blank : shiftLabel(row.shiftIdText)),
     },
     {
       key: 'workOrderNo',
@@ -116,11 +121,6 @@ export const WorkOrderTable = ({
       render: (row) => splitCodeName(itemLabel(row.itemIdText), t.blank).code,
     },
     {
-      key: 'itemName',
-      header: t.columns.itemName,
-      render: (row) => <FitLine text={splitCodeName(itemLabel(row.itemIdText), t.blank).name} />,
-    },
-    {
       key: 'itemSpec',
       header: t.columns.itemSpec,
       render: (row) => (
@@ -136,13 +136,6 @@ export const WorkOrderTable = ({
       width: '76px',
       align: 'center',
       render: (row) => row.processText,
-    },
-    {
-      key: 'shift',
-      header: t.columns.shift,
-      width: '64px',
-      align: 'center',
-      render: (row) => (row.shiftIdText == null ? t.blank : shiftLabel(row.shiftIdText)),
     },
     {
       key: 'orderQty',
@@ -216,31 +209,21 @@ export const WorkOrderTable = ({
     {
       key: 'statusCode',
       header: t.columns.statusCode,
-      width: compact ? '176px' : '104px',
+      width: compact ? '176px' : '136px',
       sortable: sortable('statusCode'),
-      render: (row) =>
-        compact ? (
-          <span className="work-order-progress-status-chips">
-            <StatusChip label={statusLabel(row.statusCode)} statusCode={row.statusCode} />
-            {row.delay === 'delayed' && <DelayChip delay="delayed" />}
-          </span>
-        ) : (
+      render: (row) => (
+        <span className="work-order-progress-status-chips">
           <StatusChip label={statusLabel(row.statusCode)} statusCode={row.statusCode} />
-        ),
+          {row.delay === 'delayed' && <DelayChip delay="delayed" />}
+        </span>
+      ),
     },
     {
-      key: 'plannedEndAt',
-      header: t.columns.plannedEndAt,
+      key: 'closedAt',
+      header: t.columns.closedAt,
       width: '116px',
       align: 'center',
-      render: (row) => {
-        const text = formatPlantShortDateTime(row.plannedEndAt) ?? row.plannedEndAtText;
-        return row.delay === 'delayed' ? (
-          <span className="work-order-progress-late">{text}</span>
-        ) : (
-          text
-        );
-      },
+      render: (row) => formatPlantShortDateTime(row.closedAt) ?? t.blank,
     },
   ];
 

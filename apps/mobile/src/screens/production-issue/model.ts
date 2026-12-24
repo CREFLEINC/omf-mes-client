@@ -145,6 +145,11 @@ export class WholeLotRequestError extends ApiRequestError {
 export interface WholeLotMeta {
   pickingOrderNo?: string;
   reasonCode?: string;
+  /** NOT_IN_WAREHOUSE 의 실제 이유(서버 #1725) — ISSUED · OTHER_WAREHOUSE · NO_STOCK. */
+  whereCode?: string;
+  goodsIssueNo?: string;
+  warehouseCode?: string;
+  warehouseName?: string;
   completedAt?: string;
   completedByName?: string;
 }
@@ -188,6 +193,10 @@ const metaOf = (value: unknown): WholeLotMeta => {
   if (reasonCode !== undefined) meta.reasonCode = reasonCode;
   if (completedAt !== undefined) meta.completedAt = completedAt;
   if (completedByName !== undefined) meta.completedByName = completedByName;
+  for (const key of ['whereCode', 'goodsIssueNo', 'warehouseCode', 'warehouseName'] as const) {
+    const text = stringOf(value[key]);
+    if (text !== undefined) meta[key] = text;
+  }
   return meta;
 };
 
@@ -222,6 +231,21 @@ export const wholeLotFailureOf = (error: unknown): WholeLotFailure => {
 export const notPickableReasonOf = (code: string): string =>
   (t.notPickableReasons as Record<string, string>)[code] ?? code;
 
+const notInWarehouseText = (meta: WholeLotMeta): string => {
+  if (meta.whereCode === 'ISSUED') {
+    const docNo = meta.pickingOrderNo ?? meta.goodsIssueNo;
+    return docNo === undefined ? t.reject.alreadyIssuedPlain : t.reject.alreadyIssued(docNo);
+  }
+  if (meta.whereCode === 'OTHER_WAREHOUSE' && meta.warehouseCode !== undefined) {
+    return t.reject.inOtherWarehouse(
+      meta.warehouseName === undefined
+        ? meta.warehouseCode
+        : `${meta.warehouseName} (${meta.warehouseCode})`,
+    );
+  }
+  return t.reject.notInWarehouse;
+};
+
 export const pickRejectionText = (failure: WholeLotFailure): string => {
   if (failure.kind === 'network') return t.order.offlineTitle;
 
@@ -231,7 +255,7 @@ export const pickRejectionText = (failure: WholeLotFailure): string => {
     case 'NO_REMAINING_NEED':
       return t.reject.noRemainingNeed;
     case 'NOT_IN_WAREHOUSE':
-      return t.reject.notInWarehouse;
+      return notInWarehouseText(failure.meta);
     case 'LOT_NOT_PICKABLE':
       return failure.meta.reasonCode === undefined
         ? t.reject.lotNotPickable

@@ -40,6 +40,7 @@ const balance = (over: Record<string, unknown>) => ({
   reservedQty: 0,
   pickedQty: 0,
   blockedQty: 0,
+  inTransitQty: 0,
   availableQty: 0,
   uomId: 7,
   ...over,
@@ -83,7 +84,13 @@ const routes = (options: Options = {}): StubRoute[] => [
 
       if (params.get('groupBy') === 'ITEM') {
         const items = [
-          balance({ itemId: 2, itemCode: 'B-200', itemName: '고무 패킹', onHandQty: 30 }),
+          balance({
+            itemId: 2,
+            itemCode: 'B-200',
+            itemName: '고무 패킹',
+            onHandQty: 30,
+            inTransitQty: 60,
+          }),
           balance({ itemId: 1, itemCode: 'A-100', itemName: '스틸 브래킷', onHandQty: 1200 }),
         ];
         return jsonResponse({ items, page: page(items.length), summary: {} });
@@ -140,6 +147,20 @@ describe('재고 조회', () => {
     expect(rows[1]?.textContent).toContain('B-200');
     expect(asked[0]).toContain('warehouseId=21');
     expect(asked[0]).toContain('groupBy=ITEM');
+  });
+
+  it('받기 전 이동 중 수량을 현재고 옆 칸에 따로 보이고 없으면 비운다', async () => {
+    mount();
+
+    const table = await screen.findByRole('table');
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent);
+    expect(headers).toEqual(['No', '품목', '현재고', '이동 중']);
+    const [first, second] = within(table).getAllByRole('row').slice(1);
+    expect(within(first as HTMLElement).getAllByRole('cell')[3]).toHaveTextContent('—');
+    expect(within(second as HTMLElement).getAllByRole('cell')[2]).toHaveTextContent('30');
+    expect(within(second as HTMLElement).getAllByRole('cell')[3]).toHaveTextContent('60');
   });
 
   it('찾기 칸 글자로 품목을 거른다', async () => {

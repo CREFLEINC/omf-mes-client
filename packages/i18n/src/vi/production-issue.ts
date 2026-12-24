@@ -86,6 +86,10 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     itemNotRequired: 'Vật tư này không cần cho phiếu này',
     noRemainingNeed: 'Vật tư này không còn lượng cần lấy',
     notInWarehouse: 'LOT này không thuộc kho sản xuất này',
+    alreadyIssued: (docNo: string) => `LOT này đã được xuất kho (${docNo})`,
+    alreadyIssuedPlain: 'LOT này đã được xuất kho',
+    inOtherWarehouse: (warehouse: string) =>
+      `LOT này đang ở ${warehouse}. Hãy chuyển về kho sản xuất trước`,
     lotNotPickable: 'LOT này không lấy được',
     lotNotPickableWhy: (reason: string) => `LOT này không lấy được (${reason})`,
     lotPickedElsewhere: 'LOT này đã được lấy ở phiếu khác',

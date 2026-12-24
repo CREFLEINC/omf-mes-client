@@ -35,8 +35,8 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     count: (name: string, count: number): string => `${name}, còn ${String(count)} việc`,
   },
   workSteps: {
-    label: 'Các bước công việc',
-    pickWorkOrder: 'Chọn lệnh sản xuất',
+    label: 'Lệnh sản xuất đang làm',
+    toList: 'Danh sách lệnh',
     leftover: 'Vật tư còn lại',
     tabs: {
       label: 'Nhập liệu sản xuất',
@@ -44,7 +44,8 @@ export const popChrome: Translated<typeof ko.popChrome> = {
       input: 'Nạp liệu',
       purge: 'Xả nhựa',
       downtime: 'Dừng máy',
-      inputDone: (done: number, total: number): string => `${String(done)}/${String(total)}`,
+      inputDone: 'Hoàn tất',
+      inputOpen: (count: number): string => `Chưa xong ${String(count)}`,
       downtimeRunning: (minutes: number): string => `Đang dừng ${String(minutes)} phút`,
     },
     during: {
@@ -78,11 +79,11 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     editHint: (max: number): string => `Chọn tối đa ${String(max)} màn hình để đặt trên trang chủ.`,
     editCount: (count: number, max: number): string => `Đã chọn ${String(count)} / ${String(max)}`,
     editSaved: 'Đã lưu lối tắt.',
-    remainingPageNav: 'Chuyển trang việc còn lại',
     listQty: (good: string, plan: string): string => `Đạt ${good} / KH ${plan}`,
     listPlan: (plan: string): string => `KH ${plan}`,
     listEmpty: 'Không có lệnh sản xuất.',
-    listPageNav: 'Chuyển trang lệnh sản xuất',
+    listLabel: (status: string): string => `Lệnh sản xuất: ${status}`,
+    plannedStart: (start: string): string => `Bắt đầu ${start}`,
     editPicked: (name: string): string => `${name}, đã có trong lối tắt`,
     weekdays: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
     remainingTitle: 'Việc còn lại',
@@ -90,7 +91,7 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     remainingNone: 'Hiện không còn việc nào.',
     remainingHints: {
       '/pop/material-lot-label': 'Phần P/O đã nhận hàng nhưng chưa in nhãn',
-      '/pop/goods-issue-qr': 'Nhãn LOT chia khi xuất kho đang chờ in',
+      '/pop/goods-issue-qr': 'Nhãn LOT tách và nhãn gộp đang chờ phát hành',
       '/pop/oqc-inspection': 'Yêu cầu OQC đang chờ hoặc đang kiểm',
       '/pop/shipment-complete': 'Phiếu chờ hoàn tất xuất hàng hôm nay',
     } as Readonly<Record<string, string>>,
@@ -317,6 +318,7 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     scanLabel: 'Quét hoặc tìm trong danh sách',
     scanPlaceholder: 'Quét hoặc tìm trong danh sách',
     clearSearch: 'Xóa',
+    hideKeyboard: 'Đóng bàn phím',
     empty: 'Không có mục nào để hiển thị.',
   },
   settingsScreen: {

@@ -1,17 +1,17 @@
 import { messages } from '@omf-mes/i18n';
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import {
-  PuBand,
   PuChip,
   PuCount,
+  PuEmpty,
   PuIcon,
+  PuItemName,
+  PuLotNo,
   PuNote,
-  PuPager,
+  PuScrollList,
   PuSection,
-  useFitPages,
   type PuChipTone,
-  type PuIconName,
 } from '../../patterns/pop-uniform';
 import {
   OQC_TONE,
@@ -70,11 +70,19 @@ const targetOf = (completion: Completion, group: BlockerGroup): string => {
   return [...lines, ...group.lotNos].join(', ');
 };
 
-const bandLabel = (icon: PuIconName, text: string): ReactNode => (
-  <>
-    <PuIcon name={icon} />
-    {text}
-  </>
+const Fact = ({
+  label,
+  wide = false,
+  children,
+}: {
+  label: string;
+  wide?: boolean;
+  children: ReactNode;
+}) => (
+  <div className={wide ? 'kv wide' : 'kv'}>
+    <span>{label}</span>
+    <b>{children}</b>
+  </div>
 );
 
 const judgmentText = (judgment: string | null): string | null =>
@@ -91,242 +99,208 @@ export const ConfirmView = ({ completion }: ConfirmViewProps) => {
   const blocked = groups.length > 0;
   const targets = blockedTargetsOf(completion);
   const splitLots = splitLotsOf(completion);
-  const tablesRef = useRef<HTMLDivElement>(null);
-  const [overflowed, setOverflowed] = useState(false);
-  const single = !overflowed;
-  const lotPage = useFitPages(completion.lots, { table: true, enabled: !single });
-  useLayoutEffect(() => {
-    const scroller = tablesRef.current?.parentElement ?? null;
-    if (single && scroller !== null && scroller.scrollHeight > scroller.clientHeight + 1) {
-      setOverflowed(true);
-    }
-  });
+  const blockedLine = completion.lines.find((line) => targets.lineNos.has(line.lineNo));
+  const blockedLot = completion.lots.find((lot) => targets.lotNos.has(lot.lotNo));
 
   return (
     <>
-      <section className="pu-band-stack is-fluid psc-band" aria-label={t.head.request}>
-        <PuBand
-          grid={3}
-          label={t.head.band}
-          items={[
-            {
-              label: bandLabel('file', t.head.request),
-              value: <span className="pu-mono">{completion.shipmentRequestNo}</span>,
-            },
-            {
-              label: bandLabel('shield', t.head.status),
-              value: (
-                <PuChip tone={blocked ? 'bad' : 'ok'}>
-                  {blocked ? t.head.blocked : t.head.ready}
-                </PuChip>
-              ),
-            },
-            {
-              label: bandLabel('list', t.bu012.businessUnit),
-              value: completion.businessUnit?.businessUnitName ?? t.bu012.noBusinessUnit,
-            },
-            {
-              label: bandLabel('list', t.head.customer),
-              value: t.head.named(completion.customer.partnerName, completion.customer.partnerCode),
-            },
-            {
-              label: bandLabel('list', t.head.shipTo),
-              value: t.head.named(completion.shipTo.partnerName, completion.shipTo.partnerCode),
-            },
-            {
-              label: bandLabel('file', t.head.salesOrder),
-              value: completion.salesOrderNo ?? t.head.noSalesOrder,
-            },
-            {
-              label: bandLabel('pin', t.warehouses.heading),
-              wide: true,
-              value:
-                completion.warehouses.length === 0 ? (
-                  t.head.none
-                ) : (
-                  <span className="psc-wh-chips">
-                    {completion.warehouses.map((warehouse) => (
-                      <span key={warehouse.warehouseId} className="psc-wh-chip">
-                        {t.head.named(warehouse.warehouseName, warehouse.warehouseCode)}{' '}
-                        <span>
-                          {t.bu012.warehouseLines(
-                            warehouse.plantName,
-                            completion.lines
-                              .filter(
-                                (line) => line.warehouse?.warehouseId === warehouse.warehouseId,
-                              )
-                              .map((line) => String(line.lineNo))
-                              .join(', ') || '-',
-                          )}
-                        </span>
-                      </span>
-                    ))}
+      <section className="psc-head" aria-label={t.head.request}>
+        <div className="psc-facts" role="group" aria-label={t.head.band}>
+          <Fact label={t.head.status}>
+            <PuChip tone={blocked ? 'bad' : 'ok'}>{blocked ? t.head.blocked : t.head.ready}</PuChip>
+          </Fact>
+          <Fact label={t.head.customer}>
+            {t.head.named(completion.customer.partnerName, completion.customer.partnerCode)}
+          </Fact>
+          <Fact label={t.head.shipTo}>
+            {t.head.named(completion.shipTo.partnerName, completion.shipTo.partnerCode)}
+          </Fact>
+          <Fact label={t.head.request}>{completion.shipmentRequestNo}</Fact>
+          <Fact label={t.head.salesOrder}>{completion.salesOrderNo ?? t.head.noSalesOrder}</Fact>
+          <Fact label={t.bu012.businessUnit}>
+            {completion.businessUnit?.businessUnitName ?? t.bu012.noBusinessUnit}
+          </Fact>
+          <Fact wide label={t.warehouses.heading}>
+            {completion.warehouses.length === 0 ? (
+              t.head.none
+            ) : (
+              <span className="psc-wh-chips">
+                {completion.warehouses.map((warehouse) => (
+                  <span key={warehouse.warehouseId} className="psc-wh-chip">
+                    {t.head.named(warehouse.warehouseName, warehouse.warehouseCode)}{' '}
+                    <span>
+                      {t.bu012.warehouseLines(
+                        warehouse.plantName,
+                        completion.lines
+                          .filter((line) => line.warehouse?.warehouseId === warehouse.warehouseId)
+                          .map((line) => String(line.lineNo))
+                          .join(', ') || '-',
+                      )}
+                    </span>
                   </span>
-                ),
-            },
-          ]}
-        />
+                ))}
+              </span>
+            )}
+          </Fact>
+        </div>
         {splitLots.map((lotNo) => (
           <PuNote key={lotNo}>{t.warehouses.splitLot(lotNo)}</PuNote>
         ))}
       </section>
 
       {blocked && (
-        <PuSection grow={false} title={t.blockers.heading} label={t.blockers.heading}>
-          {groups.map((group) => {
-            const reason = reasonOf(completion, group);
-            const target = targetOf(completion, group);
-            return (
-              <PuNote key={group.code} tone="bad">
-                <b>{reason.title}</b>
-                {target !== '' && <span> {target}</span>}
-                <span> {reason.hint}</span>
-              </PuNote>
-            );
-          })}
-        </PuSection>
+        <section className="psc-blockers" aria-label={t.blockers.heading}>
+          <h2>{t.blockers.heading}</h2>
+          <div>
+            {groups.map((group) => {
+              const reason = reasonOf(completion, group);
+              const target = targetOf(completion, group);
+              return (
+                <p key={group.code} role="alert">
+                  <b>{reason.title}</b>
+                  {target !== '' && <span>{target}</span>}
+                  <span>{reason.hint}</span>
+                </p>
+              );
+            })}
+          </div>
+        </section>
       )}
 
-      <div ref={tablesRef} className={single ? 'psc-tables' : 'psc-tables is-paged'}>
-        <div className="psc-col">
-          <PuSection grow={false} title={t.lines.heading} label={t.lines.heading}>
-            <div className="pu-table-wrap">
-              <table className="pu-table" aria-label={t.lines.caption}>
+      <div className="psc-tables">
+        <PuSection label={t.lines.heading}>
+          <PuScrollList
+            className="table"
+            label={t.lines.heading}
+            heading={<h2>{t.lines.heading}</h2>}
+            total={completion.lines.length}
+            revealKey={blockedLine?.shipmentRequestLineId ?? null}
+          >
+            <table className="pu-table lg" aria-label={t.lines.caption}>
+              <colgroup>
+                <col className="psc-col-no" />
+                <col />
+                <col className="psc-col-warehouse" />
+                <col className="psc-col-qty" />
+                <col className="psc-col-qty" />
+                <col className="psc-col-over" />
+                <col className="psc-col-count" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">{t.lines.columns.lineNo}</th>
+                  <th scope="col">{t.lines.columns.item}</th>
+                  <th scope="col">{t.bu012.warehouseColumn}</th>
+                  <th scope="col">{t.lines.columns.target}</th>
+                  <th scope="col">{t.lines.columns.picked}</th>
+                  <th scope="col">{t.lines.columns.over}</th>
+                  <th scope="col">{t.lines.columns.lotCount}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {completion.lines.map((line) => (
+                  <tr
+                    key={line.shipmentRequestLineId}
+                    data-scroll-row={line.shipmentRequestLineId}
+                    className={targets.lineNos.has(line.lineNo) ? 'psc-row-blocked' : undefined}
+                  >
+                    <td className="mid">{line.lineNo}</td>
+                    <td>
+                      <PuItemName code={line.itemCode} name={line.itemName} />
+                    </td>
+                    <td className="psc-wrap">
+                      {line.warehouse === null || line.warehouse === undefined
+                        ? t.bu012.warehouseUnassigned
+                        : t.bu012.warehouse(line.warehouse.warehouseName, line.warehouse.plantName)}
+                    </td>
+                    <td className="num">{qtyWithUom(line.targetQty, line.uomCode)}</td>
+                    <td className="num">
+                      {line.pickedQty === line.targetQty ? (
+                        <span className="psc-match">
+                          <span role="img" aria-label={t.lines.matched}>
+                            <PuIcon name="ok" />
+                          </span>
+                          <b>{qtyWithUom(line.pickedQty, line.uomCode)}</b>
+                        </span>
+                      ) : (
+                        <b>{qtyWithUom(line.pickedQty, line.uomCode)}</b>
+                      )}
+                    </td>
+                    <td className={line.overQty > 0 ? 'num psc-over' : 'num psc-zero'}>
+                      {overText(line.overQty, line.uomCode)}
+                    </td>
+                    <td className="mid">{line.lotCount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </PuScrollList>
+        </PuSection>
+
+        <PuSection label={t.lots.title}>
+          {completion.lots.length === 0 ? (
+            <>
+              <h2>{t.lots.title}</h2>
+              <PuEmpty icon="list" title={t.lots.empty} />
+            </>
+          ) : (
+            <PuScrollList
+              className="table"
+              label={t.lots.title}
+              heading={
+                <h2>
+                  {t.lots.title} <PuCount>{completion.lots.length}</PuCount>
+                </h2>
+              }
+              total={completion.lots.length}
+              revealKey={blockedLot?.shipmentRequestLotId ?? null}
+            >
+              <table className="pu-table lg psc-lots" aria-label={t.lots.caption}>
+                <colgroup>
+                  <col />
+                  <col className="psc-col-qty" />
+                  <col className="psc-col-oqc" />
+                  <col className="psc-col-code" />
+                </colgroup>
                 <thead>
                   <tr>
-                    <th scope="col" className="fit psc-c">
-                      {t.lines.columns.lineNo}
-                    </th>
-                    <th scope="col">{t.lines.columns.item}</th>
-                    <th scope="col">{t.bu012.warehouseColumn}</th>
-                    <th scope="col" className="fit psc-c">
-                      {t.lines.columns.target}
-                    </th>
-                    <th scope="col" className="fit psc-c">
-                      {t.lines.columns.picked}
-                    </th>
-                    <th scope="col" className="fit psc-c">
-                      {t.lines.columns.over}
-                    </th>
-                    <th scope="col" className="fit psc-c">
-                      {t.lines.columns.lotCount}
-                    </th>
+                    <th scope="col">{t.lots.columns.lotNo}</th>
+                    <th scope="col">{t.lots.columns.qty}</th>
+                    <th scope="col">{t.lots.columns.oqc}</th>
+                    <th scope="col">{t.lots.columns.managementCode}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {completion.lines.map((line) => (
+                  {completion.lots.map((lot) => (
                     <tr
-                      key={line.shipmentRequestLineId}
-                      className={targets.lineNos.has(line.lineNo) ? 'psc-row-blocked' : undefined}
+                      key={lot.shipmentRequestLotId}
+                      data-scroll-row={lot.shipmentRequestLotId}
+                      className={targets.lotNos.has(lot.lotNo) ? 'psc-row-blocked' : undefined}
                     >
-                      <td className="fit psc-c">{line.lineNo}</td>
-                      <td className="psc-name" title={`${line.itemCode} ${line.itemName}`}>
-                        <b className="pu-mono psc-nowrap">{line.itemCode}</b> {line.itemName}
-                      </td>
                       <td>
-                        {line.warehouse === null || line.warehouse === undefined
-                          ? t.bu012.warehouseUnassigned
-                          : t.bu012.warehouse(
-                              line.warehouse.warehouseName,
-                              line.warehouse.plantName,
-                            )}
+                        <PuLotNo lotNo={lot.lotNo} />
                       </td>
-                      <td className="fit psc-c">{qtyWithUom(line.targetQty, line.uomCode)}</td>
-                      <td className="fit psc-c">
-                        {line.pickedQty === line.targetQty ? (
-                          <span className="psc-match">
-                            {qtyWithUom(line.pickedQty, line.uomCode)}
-                            <span role="img" aria-label={t.lines.matched}>
-                              <PuIcon name="ok" />
-                            </span>
-                          </span>
-                        ) : (
-                          qtyWithUom(line.pickedQty, line.uomCode)
+                      <td className="num">
+                        <b>{qtyWithUom(lot.qty, lot.uomCode)}</b>
+                      </td>
+                      <td className="mid">
+                        {lot.oqcLotStatus !== null && (
+                          <PuChip tone={PU_TONE[OQC_TONE[lot.oqcLotStatus]]}>
+                            {t.lots.oqc[lot.oqcLotStatus]}
+                          </PuChip>
                         )}
                       </td>
-                      <td
-                        className={line.overQty > 0 ? 'fit psc-c psc-over' : 'fit psc-c psc-zero'}
-                      >
-                        {overText(line.overQty, line.uomCode)}
+                      <td className="mid psc-wrap">
+                        {lot.managementCode === null || lot.managementCode === ''
+                          ? t.lots.none
+                          : lot.managementCode}
                       </td>
-                      <td className="fit psc-c">{line.lotCount}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
-            </div>
-          </PuSection>
-        </div>
-
-        <PuSection
-          split
-          title={
-            <>
-              {t.lots.title}
-              {completion.lots.length > 0 && (
-                <>
-                  {' '}
-                  <PuCount tone="primary">{completion.lots.length}</PuCount>
-                </>
-              )}
-            </>
-          }
-          label={t.lots.title}
-        >
-          {completion.lots.length === 0 ? (
-            <p className="psc-empty-row">{t.lots.empty}</p>
-          ) : (
-            <div ref={lotPage.fitRef} className="pu-fit">
-              <div className="pu-table-wrap">
-                <table className="pu-table" aria-label={t.lots.caption}>
-                  <thead>
-                    <tr>
-                      <th scope="col">{t.lots.columns.lotNo}</th>
-                      <th scope="col" className="fit psc-c">
-                        {t.lots.columns.qty}
-                      </th>
-                      <th scope="col" className="fit psc-c">
-                        {t.lots.columns.oqc}
-                      </th>
-                      <th scope="col" className="fit">
-                        {t.lots.columns.managementCode}
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lotPage.items.map((lot) => (
-                      <tr
-                        key={lot.shipmentRequestLotId}
-                        className={targets.lotNos.has(lot.lotNo) ? 'psc-row-blocked' : undefined}
-                      >
-                        <td className="pu-mono psc-lot-no">{lot.lotNo}</td>
-                        <td className="fit psc-c">{qtyWithUom(lot.qty, lot.uomCode)}</td>
-                        <td className="fit psc-c">
-                          {lot.oqcLotStatus !== null && (
-                            <PuChip tone={PU_TONE[OQC_TONE[lot.oqcLotStatus]]}>
-                              {t.lots.oqc[lot.oqcLotStatus]}
-                            </PuChip>
-                          )}
-                        </td>
-                        <td className="fit pu-mono psc-code">
-                          {lot.managementCode === null || lot.managementCode === ''
-                            ? t.lots.none
-                            : lot.managementCode}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+            </PuScrollList>
           )}
-          <PuPager
-            total={lotPage.total}
-            page={lotPage.page}
-            pages={lotPage.pages}
-            onPage={lotPage.setPage}
-            label={t.lots.title}
-          />
           {completion.replacedLots.length > 0 && (
             <PuNote>
               {t.lots.replaced(

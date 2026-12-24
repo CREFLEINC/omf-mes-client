@@ -37,6 +37,13 @@ export const popUniform: Translated<typeof ko.popUniform> = {
     prev: 'Trang trước',
     next: 'Trang sau',
   },
+  scrollList: {
+    region: (label: string): string => `Di chuyển ${label}`,
+    position: (first: number, last: number, total: number, unit = ''): string =>
+      `${String(first)}~${String(last)} / ${String(total)}${unit === '' ? '' : ` ${unit}`}`,
+    up: 'Lên',
+    down: 'Xuống',
+  },
   workState: {
     label: 'Công việc',
     running: 'Đang làm',

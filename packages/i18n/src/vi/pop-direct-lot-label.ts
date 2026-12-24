@@ -11,7 +11,7 @@ export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
     printed: 'Phát hành lại',
   },
   search: {
-    label: 'LOT / Vị trí / Số đăng ký',
+    label: 'Quét số LOT, mã vị trí, số đăng ký',
     filtered: (query: string) => `Kết quả tìm theo «${query}».`,
     clearFilter: 'Xem tất cả',
     notDirect:
@@ -38,13 +38,11 @@ export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
     label: 'LOT đăng ký trực tiếp',
     select: 'Chọn',
     lotNo: 'Số LOT',
+    item: 'Mặt hàng',
     lotType: 'Loại',
-    itemCode: 'Mã mặt hàng',
-    itemName: 'Tên mặt hàng',
     qty: 'Số lượng',
     place: 'Vị trí',
     postedAt: 'Thời điểm phản ánh',
-    issueCount: 'Số lần in',
     lastIssuedAt: 'Lần phát hành gần nhất',
     issueCountValue: (count: number) => `${String(count)} lần`,
     choose: (lotNo: string) => `Chọn ${lotNo}`,
@@ -68,6 +66,10 @@ export const popDirectLotLabel: Translated<typeof ko.popDirectLotLabel> = {
     confirm: (count: number) => `Phát hành ${String(count)} tờ`,
   },
   bar: {
+    awaiting: 'Hãy chọn LOT cần phát hành nhãn.',
+    awaitingReprint: 'Hãy chọn LOT cần in lại nhãn.',
+    picked: (itemName: string, others: number, count: number) =>
+      `${itemName}${others === 0 ? '' : ` và ${String(others)} mặt hàng khác`}: đã chọn ${String(count)} nhãn`,
     label: 'Thao tác',
     selectAll: (count: number) => `Chọn tất cả (${String(count)})`,
     clearSelection: 'Bỏ chọn',

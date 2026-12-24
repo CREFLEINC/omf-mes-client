@@ -11,6 +11,8 @@ import {
   PuSection,
   PuTiles,
   PuUnit,
+  puPadInputProps,
+  type PuKey,
 } from '../../patterns/pop-uniform';
 import { toLookupDisplayState, type LookupSource } from '../../patterns/lookup-display';
 import { validateQty, type QtyDraft, type QtyProblem } from './input-qty';
@@ -40,6 +42,8 @@ export interface ReplacePanelProps {
   targets: readonly CurrentInputView[];
   selectedTargetId: number | null;
   qty: QtyDraft;
+  onQtyKey: (key: PuKey) => void;
+  onQtyClear: () => void;
   labels: ReferenceLabels;
   lotStatuses: LookupSource;
   reasons: readonly { code: string; codeName: string }[];
@@ -136,6 +140,8 @@ export const ReplacePanel = ({
   targets,
   selectedTargetId,
   qty,
+  onQtyKey,
+  onQtyClear,
   reasons,
   reasonsPending,
   reasonsFailed,
@@ -230,8 +236,7 @@ export const ReplacePanel = ({
               id={qtyId}
               numeric
               target
-              readOnly
-              inputMode="none"
+              {...puPadInputProps({ onKey: onQtyKey, onClearAll: onQtyClear })}
               placeholder="0"
               value={qty}
               need={qtyProblem !== null}

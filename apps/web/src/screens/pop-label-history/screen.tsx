@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { listDateTimeText } from '../../patterns/pop-list-order';
@@ -9,17 +9,17 @@ import {
   PuButton,
   PuChip,
   PuEmpty,
-  PuIcon,
-  PuNote,
-  PuPager,
+  PuItemName,
+  PuLotNo,
   PuScreen,
+  PuScrollList,
   PuSection,
   PuSeg,
   PuStack,
+  PuTick,
+  PuTickOption,
   puCx,
   puToast,
-  useFitTableRows,
-  type PuChipTone,
 } from '../../patterns/pop-uniform';
 import { PuSearchBox } from '../../patterns/pop-uniform/search-box';
 import { PopWorkerMissingBanner } from '../../patterns/pop-worker-missing-banner';
@@ -47,6 +47,7 @@ import { useUomLookup } from '../production-result/uom-lookup';
 import {
   LABEL_TYPES,
   SEARCH_MAX_LENGTH,
+  useFailedLabelCount,
   useLabelHistory,
   type DocumentIssue,
   type LabelType,
@@ -59,37 +60,22 @@ const period = messages.popWorkHistory.period;
 const history = messages.popWorkHistory;
 
 type TypeChoice = 'ALL' | LabelType;
-type OutcomeChoice = 'ALL' | 'FAILED';
-
-const OUTCOME_TONE: Record<DocumentIssue['printOutcome'], PuChipTone> = {
-  SUCCEEDED: 'ok',
-  FAILED: 'bad',
-  PENDING: 'idle',
-};
 
 const isLabelType = (code: string): code is LabelType =>
   (LABEL_TYPES as readonly string[]).includes(code);
 
 const at = (value: string | null | undefined): string => listDateTimeText(value) ?? t.none;
 
-const TargetText = ({ text }: { text: string }) => {
-  const parts = text.split('|');
+const aliasOf = (row: DocumentIssue): string | null =>
+  row.label && 'aliasName' in row.label ? (row.label.aliasName ?? null) : null;
 
-  return (
-    <span className="plh-target" title={text}>
-      {parts.map((part, index) => (
-        <span key={index}>
-          {part}
-          {index < parts.length - 1 ? (
-            <>
-              |<wbr />
-            </>
-          ) : null}
-        </span>
-      ))}
-    </span>
-  );
-};
+const nameOf = (row: DocumentIssue): { code: string; name: string } =>
+  row.itemName == null
+    ? {
+        code: aliasOf(row) === null ? '' : row.target.displayName,
+        name: aliasOf(row) ?? row.target.displayName,
+      }
+    : { code: row.itemCode ?? '', name: row.itemName };
 
 export const PopLabelHistoryScreen = () => {
   const { workerNo } = usePopIdentity();
@@ -101,9 +87,8 @@ export const PopLabelHistoryScreen = () => {
   const [customPeriod, setCustomPeriod] = useState<Period | null>(null);
   const [isPeriodOpen, setPeriodOpen] = useState(false);
   const [type, setType] = useState<TypeChoice>('ALL');
-  const [outcome, setOutcome] = useState<OutcomeChoice>('ALL');
+  const [failedOnly, setFailedOnly] = useState(false);
   const [search, setSearch] = useState('');
-  const [page, setPage] = useState(1);
 
   const chosenPeriod =
     periodKind === 'custom' && customPeriod !== null
@@ -113,24 +98,11 @@ export const PopLabelHistoryScreen = () => {
         : weekPeriod();
   const q = search.trim().slice(0, SEARCH_MAX_LENGTH);
 
-  const fitRef = useRef<HTMLDivElement>(null);
-  const size = useFitTableRows(fitRef, {
-    fallback: 10,
-    resetKey: `${chosenPeriod.from}|${chosenPeriod.to}|${type}|${outcome}|${q}`,
-  });
-  const list = useLabelHistory(
-    {
-      period: chosenPeriod,
-      type: type === 'ALL' ? null : type,
-      failedOnly: outcome === 'FAILED',
-      q,
-    },
-    page,
-    size,
-  );
+  const filter = { period: chosenPeriod, type: type === 'ALL' ? null : type, q };
+  const list = useLabelHistory({ ...filter, failedOnly });
+  const failedCount = useFailedLabelCount(filter);
   const rows = list.data?.items ?? [];
   const total = list.data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / size));
 
   const reprintable = useMemo(() => rows.filter(canReprintIssue), [rows]);
   const chosen = reprintable.filter((row) => picked.has(row.documentIssueLogId));
@@ -149,8 +121,7 @@ export const PopLabelHistoryScreen = () => {
     isPrinterSelectable ? rememberedPrinter : null,
   ).printer;
 
-  const goFirst = (): void => {
-    setPage(1);
+  const clearPicked = (): void => {
     setPicked(new Set());
   };
 
@@ -184,13 +155,22 @@ export const PopLabelHistoryScreen = () => {
     <PuActionBar
       label={t.bar.label}
       lead={
-        reprintable.length === 0 ? undefined : (
-          <span className="plh-picked">
-            {t.bar.selected} <b>{chosen.length}</b> / {reprintable.length}
-          </span>
-        )
+        <span className="pu-lead">
+          {reprint.progress !== null
+            ? history.bar.running(reprint.progress.done + 1, reprint.progress.total)
+            : workerNo === null
+              ? t.bar.worker
+              : chosen[0] === undefined
+                ? t.bar.awaiting
+                : t.bar.picked(nameOf(chosen[0]).name, chosen.length)}
+        </span>
       }
     >
+      {chosen.length === 0 ? null : (
+        <PuButton disabled={isBusy} onClick={clearPicked}>
+          {t.bar.clear}
+        </PuButton>
+      )}
       <PuButton
         variant="primary"
         icon="print"
@@ -199,7 +179,7 @@ export const PopLabelHistoryScreen = () => {
           setReasonOpen(true);
         }}
       >
-        {history.bar.reprint}
+        {chosen.length === 0 ? history.bar.reprint : t.bar.reprint(chosen.length)}
       </PuButton>
     </PuActionBar>
   );
@@ -210,11 +190,11 @@ export const PopLabelHistoryScreen = () => {
       return;
     }
     setPeriodKind(next);
-    goFirst();
+    clearPicked();
   };
 
   return (
-    <main className="pop-ui plh-screen" aria-label={t.title}>
+    <main className="pop-ui pu-wh plh-screen" aria-label={t.title}>
       <h1 className="plh-title">{t.title}</h1>
       <PopTopPrinter>
         <PrinterChip
@@ -237,69 +217,59 @@ export const PopLabelHistoryScreen = () => {
 
       <PuScreen className="plh-body" actionBar={actionBar}>
         <PuStack fill>
-          <PuSection className="plh-filter" grow={false} label={t.filter.label}>
-            <div className="plh-filter-row">
-              <div className="plh-group">
-                <span className="plh-name">{t.filter.period}</span>
-                <PuSeg<PeriodKind>
-                  label={t.filter.period}
-                  value={periodKind}
-                  onChange={choosePeriod}
-                  options={[
-                    { value: 'today', label: period.today },
-                    { value: 'week', label: period.week },
-                    {
-                      value: 'custom',
-                      label:
-                        periodKind === 'custom' && customPeriod !== null
-                          ? period.range(shortDate(customPeriod.from), shortDate(customPeriod.to))
-                          : period.custom,
-                    },
-                  ]}
-                />
-              </div>
-              <div className="plh-group">
-                <span className="plh-name">{t.filter.type}</span>
-                <PuSeg<TypeChoice>
-                  label={t.filter.type}
-                  value={type}
-                  onChange={(next) => {
-                    setType(next);
-                    goFirst();
-                  }}
-                  options={[
-                    { value: 'ALL', label: t.filter.all },
-                    ...LABEL_TYPES.map((each) => ({ value: each, label: t.types[each] })),
-                  ]}
-                />
-              </div>
-              <div className="plh-group">
-                <span className="plh-name">{t.filter.outcome}</span>
-                <PuSeg<OutcomeChoice>
-                  label={t.filter.outcome}
-                  value={outcome}
-                  onChange={(next) => {
-                    setOutcome(next);
-                    goFirst();
-                  }}
-                  options={[
-                    { value: 'ALL', label: t.filter.all },
-                    { value: 'FAILED', label: t.filter.failedOnly },
-                  ]}
-                />
-              </div>
-              <div className="plh-search">
-                <PuSearchBox
-                  label={t.filter.search}
-                  value={search}
-                  onChange={(value) => {
-                    setSearch(value);
-                    goFirst();
-                  }}
-                />
-              </div>
+          <div className="plh-filter" role="group" aria-label={t.filter.label}>
+            <PuSeg<PeriodKind>
+              label={t.filter.period}
+              value={periodKind}
+              onChange={choosePeriod}
+              options={[
+                { value: 'today', label: period.today },
+                { value: 'week', label: period.week },
+                {
+                  value: 'custom',
+                  label:
+                    periodKind === 'custom' && customPeriod !== null
+                      ? period.range(shortDate(customPeriod.from), shortDate(customPeriod.to))
+                      : period.custom,
+                },
+              ]}
+            />
+            <PuSeg<TypeChoice>
+              label={t.filter.type}
+              value={type}
+              onChange={(next) => {
+                setType(next);
+                clearPicked();
+              }}
+              options={[
+                { value: 'ALL', label: t.filter.all },
+                ...LABEL_TYPES.map((each) => ({ value: each, label: t.types[each] })),
+              ]}
+            />
+            <div className="plh-failed">
+              <PuTickOption
+                checked={failedOnly}
+                onToggle={() => {
+                  setFailedOnly((value) => !value);
+                  clearPicked();
+                }}
+              >
+                {t.filter.failedOnly}
+                {failedCount === null || failedCount === 0 ? null : <b>{failedCount}</b>}
+              </PuTickOption>
             </div>
-          </PuSection>
+            <div className="plh-search">
+              <PuSearchBox
+                bare
+                label={t.filter.search}
+                value={search}
+                onChange={(value) => {
+                  setSearch(value);
+                  clearPicked();
+                }}
+              />
+            </div>
+          </div>
 
           <PuSection className="plh-list" bodyClassName="plh-list-body" label={t.table.label}>
             {list.isError ? (
@@ -314,65 +284,63 @@ export const PopLabelHistoryScreen = () => {
               </PuEmpty>
             ) : rows.length === 0 && !list.isPending ? (
               <PuEmpty icon="print" title={q === '' ? t.empty.title : t.empty.searchTitle} />
-            ) : null}
-
-            {reprint.progress === null ? null : (
-              <PuNote live>
-                {history.bar.running(reprint.progress.done + 1, reprint.progress.total)}
-              </PuNote>
-            )}
-
-            <div
-              ref={fitRef}
-              className="plh-table"
-              role="group"
-              aria-label={t.table.label}
-              style={rows.length > 0 && !list.isError ? undefined : { display: 'none' }}
-            >
-              <div className="pu-table-wrap">
-                <table className="pu-table">
+            ) : (
+              <PuScrollList
+                className="table"
+                key={JSON.stringify({ ...filter, failedOnly })}
+                label={t.table.label}
+                total={total}
+                onNearEnd={() => {
+                  if (list.hasNextPage && !list.isFetching) void list.fetchNextPage();
+                }}
+              >
+                <table className="pu-table lg pick" aria-label={t.table.label}>
+                  <colgroup>
+                    <col className="plh-col-pick" />
+                    <col className="plh-col-time" />
+                    <col className="plh-col-type" />
+                    <col />
+                    <col className="plh-col-lot" />
+                    <col className="plh-col-count" />
+                    <col className="plh-col-worker" />
+                    <col className="plh-col-outcome" />
+                  </colgroup>
                   <thead>
                     <tr>
-                      <th className="fit mid">
-                        <button
-                          type="button"
-                          role="checkbox"
-                          className="plh-box"
-                          aria-checked={allOn}
-                          aria-label={t.table.selectAll}
+                      <th>
+                        <PuTick
+                          checked={allOn}
+                          label={t.table.selectAll}
                           disabled={isBusy || reprintable.length === 0}
-                          onClick={() => {
+                          onToggle={() => {
                             setPicked(
                               allOn
                                 ? new Set()
                                 : new Set(reprintable.map((row) => row.documentIssueLogId)),
                             );
                           }}
-                        >
-                          {allOn ? <PuIcon name="check" /> : null}
-                        </button>
+                        />
                       </th>
-                      <th className="fit">{t.table.issuedAt}</th>
-                      <th className="fit">{t.table.type}</th>
+                      <th>{t.table.issuedAt}</th>
+                      <th>{t.table.type}</th>
                       <th>{t.table.target}</th>
-                      <th className="fit">{t.table.itemCode}</th>
-                      <th className="plh-wide">{t.table.itemName}</th>
-                      <th className="fit">{t.table.issueSeq}</th>
-                      <th className="fit plh-wide">{t.table.reason}</th>
+                      <th>{t.table.lotNo}</th>
+                      <th>{t.table.issueSeq}</th>
                       <th>{t.table.worker}</th>
-                      <th className="fit">{t.table.outcome}</th>
+                      <th>{t.table.outcome}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((row) => {
                       const isPickable = canReprintIssue(row);
                       const isChecked = picked.has(row.documentIssueLogId);
-                      const target = row.lotNo ?? row.target.displayName;
+                      const { code, name } = nameOf(row);
 
                       return (
                         <tr
                           key={row.documentIssueLogId}
-                          className={puCx(isPickable && 'is-pick', isChecked && 'is-selected')}
+                          data-scroll-row={row.documentIssueLogId}
+                          className={puCx(isChecked && 'is-on', !isPickable && 'plh-fixed')}
                           onClick={
                             isBusy || !isPickable
                               ? undefined
@@ -381,69 +349,51 @@ export const PopLabelHistoryScreen = () => {
                                 }
                           }
                         >
-                          <td className="fit mid">
+                          <td className="mid">
                             {isPickable ? (
-                              <button
-                                type="button"
-                                role="checkbox"
-                                className="plh-box"
-                                aria-checked={isChecked}
-                                aria-label={t.table.select(target)}
+                              <PuTick
+                                checked={isChecked}
+                                label={t.table.select(row.lotNo ?? row.target.displayName)}
                                 disabled={isBusy}
-                                onClick={(event) => {
-                                  event.stopPropagation();
+                                onToggle={() => {
                                   toggle(row.documentIssueLogId);
                                 }}
-                              >
-                                {isChecked ? <PuIcon name="check" /> : null}
-                              </button>
+                              />
                             ) : null}
                           </td>
-                          <td className="fit mid">{at(row.issuedAt)}</td>
-                          <td className="fit mid">
-                            <PuChip>
-                              {isLabelType(row.documentTypeCode)
-                                ? t.types[row.documentTypeCode]
-                                : row.documentTypeCode}
-                            </PuChip>
+                          <td className="mid">{at(row.issuedAt)}</td>
+                          <td className="mid">
+                            {isLabelType(row.documentTypeCode)
+                              ? t.types[row.documentTypeCode]
+                              : row.documentTypeCode}
                           </td>
-                          <td className="plh-targetcol">
-                            <TargetText text={target} />
+                          <td>
+                            <PuItemName code={code} name={name} />
                           </td>
-                          <td className="fit">
-                            <span className="pu-mono">{row.itemCode ?? t.none}</span>
+                          <td>{row.lotNo == null ? null : <PuLotNo lotNo={row.lotNo} />}</td>
+                          <td className="mid">
+                            <div>{t.table.issueSeqValue(row.issueSeq)}</div>
+                            {row.reissueReasonName == null ? null : (
+                              <div className="plh-sub">{row.reissueReasonName}</div>
+                            )}
                           </td>
-                          <td className="plh-wide" title={row.itemName ?? ''}>
-                            <b>{row.itemName ?? t.none}</b>
+                          <td className="mid" title={row.issuedByName}>
+                            {row.issuedByName}
                           </td>
-                          <td className="fit mid">{t.table.issueSeqValue(row.issueSeq)}</td>
-                          <td className="fit mid plh-wide">{row.reissueReasonName ?? t.none}</td>
-                          <td title={row.issuedByName}>{row.issuedByName}</td>
-                          <td className="fit mid">
-                            <PuChip tone={OUTCOME_TONE[row.printOutcome]}>
-                              {t.outcome[row.printOutcome]}
-                            </PuChip>
+                          <td className="mid">
+                            {row.printOutcome === 'FAILED' ? (
+                              <PuChip tone="bad">{t.outcome.FAILED}</PuChip>
+                            ) : (
+                              <span className="plh-sub">{t.outcome[row.printOutcome]}</span>
+                            )}
                           </td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
-              </div>
-            </div>
-
-            <div className="plh-foot">
-              <PuPager
-                label={t.table.label}
-                total={total}
-                page={page}
-                pages={pages}
-                onPage={(next) => {
-                  setPage(next);
-                  setPicked(new Set());
-                }}
-              />
-            </div>
+              </PuScrollList>
+            )}
           </PuSection>
         </PuStack>
       </PuScreen>
@@ -473,7 +423,7 @@ export const PopLabelHistoryScreen = () => {
             setPeriodOpen(false);
             setCustomPeriod(next);
             setPeriodKind('custom');
-            goFirst();
+            clearPicked();
           }}
         />
       ) : null}

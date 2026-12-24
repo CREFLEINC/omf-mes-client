@@ -1,7 +1,8 @@
-import { LOCALES } from '@omf-mes/i18n';
+import { LOCALES, messages } from '@omf-mes/i18n';
 
 import { parseQtyInput } from '../../patterns/package-qty';
 import { divides, REMARKS_MAX } from './form';
+import { ITEM_TYPES_BY_LOT_TYPE } from './types';
 
 export const BATCH_FIELDS = [
   'itemCode',
@@ -9,9 +10,9 @@ export const BATCH_FIELDS = [
   'warehouseCode',
   'locationCode',
   'quantity',
-  'manufacturedOn',
   'packageUomCode',
   'packageCount',
+  'manufacturedOn',
   'remarks',
 ] as const;
 
@@ -47,6 +48,21 @@ const LOT_TYPE_WORDS = new Map<string, BatchLotType>(
 export const parseLotType = (text: string): BatchLotType | null | undefined => {
   if (text.trim() === '') return null;
   return LOT_TYPE_WORDS.get(lotTypeKey(text));
+};
+
+export const masterLotTypeOf = (itemTypeCode: string): BatchLotType | null => {
+  const allowed = BATCH_LOT_TYPES.filter((code) =>
+    ITEM_TYPES_BY_LOT_TYPE[code].includes(itemTypeCode),
+  );
+  return allowed.length === 1 ? (allowed[0] ?? null) : null;
+};
+
+export const withMasterLotType = (row: BatchRow, itemTypeCode: string): BatchRow => {
+  if (row.lotTypeCode.trim() !== '') return row;
+  const code = masterLotTypeOf(itemTypeCode);
+  return code === null
+    ? row
+    : { ...row, lotTypeCode: messages.stockDirectRegistration.batch.lotTypeValues[code] };
 };
 
 export interface FieldIssue {
@@ -103,7 +119,18 @@ const valuesOf = (row: BatchValues): BatchValues =>
 const packed = (row: BatchRow, uomCode: string, count: number | null): BatchRow =>
   count === null ? row : { ...row, packageUomCode: uomCode, packageCount: String(count) };
 
-export const splitByDefaultLot = (row: BatchRow, pack: DefaultPackage): BatchRow[] => {
+export const LINE_LOT_MAX = 200;
+
+const lineSizes = (total: number, perLine: number): number[] =>
+  Array.from({ length: Math.ceil(total / perLine) }, (_, index) =>
+    Math.min(perLine, total - index * perLine),
+  );
+
+export const splitByDefaultLot = (
+  row: BatchRow,
+  pack: DefaultPackage,
+  lotPerPackage = false,
+): BatchRow[] => {
   if (row.packageUomCode.trim() !== '' || row.packageCount.trim() !== '') return [row];
   const { packageUomCode, packageCount, lotSize } = pack;
   if (packageUomCode === null || packageCount === null || packageCount < 1) return [row];
@@ -124,20 +151,25 @@ export const splitByDefaultLot = (row: BatchRow, pack: DefaultPackage): BatchRow
   const fullLots = Math.floor(quantityMicro / lotMicro);
   const restMicro = quantityMicro - fullLots * lotMicro;
   const fullCount = divides(lotSize, packageCount) ? packageCount : null;
-  const quantities = [
-    ...Array.from({ length: fullLots }, () => lotMicro),
-    ...(restMicro > 0 ? [restMicro] : []),
+  const lotsPerLine =
+    lotPerPackage && fullCount !== null
+      ? Math.max(1, Math.floor(LINE_LOT_MAX / fullCount))
+      : LINE_LOT_MAX;
+  const pieces = [
+    ...lineSizes(fullLots, lotsPerLine).map((lots) => ({
+      micro: lots * lotMicro,
+      count: fullCount === null ? null : lots * fullCount,
+    })),
+    ...(restMicro > 0
+      ? [{ micro: restMicro, count: packageCountFor(restMicro, perPackageMicro) }]
+      : []),
   ];
-  return quantities.map((micro, index) => {
+  return pieces.map(({ micro, count }, index) => {
     const base: BatchRow =
       index === 0
         ? { ...row, quantity: quantityText(micro) }
         : newRow({ ...valuesOf(row), quantity: quantityText(micro) });
-    return packed(
-      base,
-      packageUomCode,
-      micro === lotMicro ? fullCount : packageCountFor(micro, perPackageMicro),
-    );
+    return packed(base, packageUomCode, count);
   });
 };
 

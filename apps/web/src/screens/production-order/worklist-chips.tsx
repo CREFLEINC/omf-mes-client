@@ -1,9 +1,10 @@
-import { Chip, type ChipStatus } from '@crefle/web-ui';
+import { Chip, Icon, type ChipStatus } from '@crefle/web-ui';
 import { messages, type ReasonDetail } from '@omf-mes/i18n';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { CountChip as SharedCountChip } from '../../patterns/count-chip';
+import type { AutoWorkOrderStateCode } from './types';
 import type { ProcessState, WorklistReasonItem } from './worklist-model';
 
 const t = messages.erpWorkOrderFlow;
@@ -85,13 +86,7 @@ const ReasonHelpBubble = ({ anchor, lines }: { anchor: HTMLElement; lines: strin
   );
 };
 
-export const ReasonChips = ({
-  reasons,
-  detail,
-}: {
-  reasons: readonly WorklistReasonItem[];
-  detail?: ReasonDetail;
-}) => {
+const useHelpHover = () => {
   const helpId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const timer = useRef<number | undefined>(undefined);
@@ -111,32 +106,53 @@ export const ReasonChips = ({
     window.addEventListener('scroll', hide, true);
     return () => window.removeEventListener('scroll', hide, true);
   }, [open]);
+  const triggerProps = {
+    ref: buttonRef,
+    type: 'button' as const,
+    'aria-describedby': helpId,
+    onMouseEnter: show,
+    onMouseLeave: () => {
+      if (!focused.current) hide();
+    },
+    onFocus: () => {
+      focused.current = true;
+      show();
+    },
+    onBlur: () => {
+      focused.current = false;
+      hide();
+    },
+    onKeyDown: (event: { key: string }) => {
+      if (event.key === 'Escape') hide();
+    },
+  };
+  const renderHelp = (lines: string[]) => (
+    <>
+      {open && buttonRef.current !== null && (
+        <ReasonHelpBubble anchor={buttonRef.current} lines={lines} />
+      )}
+      <span id={helpId} className="visually-hidden">
+        {lines.join(' ')}
+      </span>
+    </>
+  );
+  return { triggerProps, renderHelp };
+};
+
+export const ReasonChips = ({
+  reasons,
+  detail,
+}: {
+  reasons: readonly WorklistReasonItem[];
+  detail?: ReasonDetail;
+}) => {
+  const { triggerProps, renderHelp } = useHelpHover();
   const first = reasons[0];
   if (first === undefined) return null;
   const help = reasonHelpText(reasons, detail).split('\n');
   return (
     <>
-      <button
-        ref={buttonRef}
-        type="button"
-        className="reason-chips"
-        aria-describedby={helpId}
-        onMouseEnter={show}
-        onMouseLeave={() => {
-          if (!focused.current) hide();
-        }}
-        onFocus={() => {
-          focused.current = true;
-          show();
-        }}
-        onBlur={() => {
-          focused.current = false;
-          hide();
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') hide();
-        }}
-      >
+      <button {...triggerProps} className="reason-chips">
         <Chip variant="status" size="sm" status="warning">
           {reasonLabel(first.code)}
         </Chip>
@@ -149,15 +165,40 @@ export const ReasonChips = ({
           ⓘ
         </span>
       </button>
-      {open && buttonRef.current !== null && (
-        <ReasonHelpBubble anchor={buttonRef.current} lines={help} />
-      )}
-      <span id={helpId} className="visually-hidden">
-        {help.join(' ')}
-      </span>
+      {renderHelp(help)}
     </>
   );
 };
+
+const AutoReleaseFailed = ({ errorText }: { errorText: string | undefined }) => {
+  const { triggerProps, renderHelp } = useHelpHover();
+  const help = [...(errorText === undefined ? [] : [errorText]), t.list.autoRelease.retryLater];
+  return (
+    <>
+      <button {...triggerProps} className="auto-release-mark" data-state="FAILED">
+        <Icon name="error" size={16} aria-hidden />
+        {t.list.autoRelease.failed}
+      </button>
+      {renderHelp(help)}
+    </>
+  );
+};
+
+export const AutoReleaseMark = ({
+  state,
+  errorText,
+}: {
+  state: AutoWorkOrderStateCode;
+  errorText?: string;
+}) =>
+  state === 'RUNNING' ? (
+    <span className="auto-release-mark" data-state="RUNNING" role="status">
+      <span className="auto-release-spinner" aria-hidden="true" />
+      {t.list.autoRelease.running}
+    </span>
+  ) : (
+    <AutoReleaseFailed errorText={errorText} />
+  );
 
 export const CountChip = ({
   state,

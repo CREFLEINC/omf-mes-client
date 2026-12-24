@@ -10,6 +10,7 @@ import { isPastPlanningDate, pastPlanningDateMessage } from './planning-date-pol
 import { planningDayKey, planningDayMessage, usePlanningDays } from './planning-working-days';
 import { formatQty } from './process-model';
 import type { StandardCycle } from './segmented-distribution-model';
+import { fillableQty, lotNotice } from './lot-multiple';
 
 export interface PlanSlot {
   planDate: string;
@@ -34,6 +35,7 @@ export const PlanSlotEditor = ({
   remaining,
   unit,
   decimalScale,
+  lotSize,
   cycle,
   blockedReason,
   orderIds,
@@ -46,6 +48,7 @@ export const PlanSlotEditor = ({
   remaining: number;
   unit: string;
   decimalScale?: number;
+  lotSize?: number | null;
   cycle?: StandardCycle | null;
   blockedReason?: string;
   orderIds: readonly number[];
@@ -127,8 +130,9 @@ export const PlanSlotEditor = ({
   const [qty, setQty] = useState(String(remaining));
   const [touched, setTouched] = useState(false);
   useEffect(() => {
-    if (!touched && max !== undefined) setQty(String(Math.min(remaining, max)));
-  }, [max, remaining, touched]);
+    if (!touched && max !== undefined)
+      setQty(String(fillableQty(remaining, max, lotSize, decimalScale)));
+  }, [max, remaining, touched, lotSize, decimalScale]);
   useLayoutEffect(() => {
     if (!touched && document.activeElement === field.current) field.current?.select();
   }, [qty, touched]);
@@ -141,6 +145,7 @@ export const PlanSlotEditor = ({
   ]
     .filter(Boolean)
     .join(', ');
+  const offLot = value < remaining ? lotNotice(value, lotSize, remaining) : null;
   const takenUnknown = plantId !== null && !taken.isSuccess && !taken.isError;
   const [tone, message]: [Tone, string] =
     blockedReason !== undefined
@@ -164,7 +169,9 @@ export const PlanSlotEditor = ({
                       ]
                     : max !== undefined && value > max
                       ? ['warn', t.overMax(facts, formatQty(Number((value - max).toFixed(6))))]
-                      : ['info', takenUnknown ? t.checking(facts) : facts];
+                      : offLot !== null
+                        ? ['warn', offLot]
+                        : ['info', takenUnknown ? t.checking(facts) : facts];
   const dayNote = tone === 'error' ? null : planningDayMessage(day);
   const valid = tone !== 'error' && !takenUnknown;
 

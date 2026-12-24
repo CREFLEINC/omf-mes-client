@@ -7062,6 +7062,131 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/quality/item-oqc-settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 공장별 품목 OQC 자동 의뢰 지정 목록
+     * @description 공장 하나의 지정 목록 — 품목 코드 순. 저장한 적 없는 품목은 줄이 없고 꺼짐이다.
+     */
+    get: {
+      parameters: {
+        query: {
+          plantId: number;
+          enabled?: boolean;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 지정 목록 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ItemOqcSettingList'];
+          };
+        };
+        /** @description 없는 공장 · 없거나 사용 중지된 품목 · 완제품이 아닌 품목 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-04-03 · 또는 계정 데이터 범위 밖 공장 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    /**
+     * 공장별 품목 OQC 자동 의뢰 지정 저장
+     * @description 한 (공장, 품목)을 켜거나 끈다. 완제품 품목만 지정할 수 있다(아니면 400 itemId).
+     */
+    put: {
+      parameters: {
+        query?: never;
+        header: {
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path?: never;
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ItemOqcSettingUpdate'];
+        };
+      };
+      responses: {
+        /** @description 저장됨 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ItemOqcSetting'];
+          };
+        };
+        /** @description 없는 공장 · 없거나 사용 중지된 품목 · 완제품이 아닌 품목 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — W-04-03 · 또는 계정 데이터 범위 밖 공장 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/quality/lot-oqc-inspections:lookup': {
     parameters: {
       query?: never;
@@ -7149,7 +7274,7 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * 생산 창고 OQC 판정 저장(POP)
+     * 생산 창고 OQC 판정 저장(POP · 관리웹)
      * @description POP P-04-11 — 출하작업지시가 나오기 전에 제품 창고의 LOT 을 판정한다(사용자 결정 2026-12-16). 저장하면 바로 확정된다: LOT 마다 검사 의뢰 하나(OQC · 대상 LOT)를 세우거나 다시 쓰고 회차를 하나 더한다. 합격이면 LOT 을 정상(NORMAL), 보류면 검사 대기(INSPECTION_PENDING), 불합격이면 불량(DEFECTIVE)으로 옮긴다. 불합격이면 처분 대기 부적합 하나를 함께 세우고 LOT 을 만든 W/O(나눈 LOT 이면 원래 LOT 의 W/O)를 이어 재작업 W/O 를 발행할 수 있게 한다. 검사 수량은 서버가 단말 공장 제품 창고 재고로 채운다(보류 LOT 을 다시 판정할 때는 불량창고 재고도 든다). 스캔 조회와 같은 규칙으로 다시 검사해 판정할 수 없으면 409 이고 code 는 조회의 blockedCode 와 같다. 마지막 판정이 보류 · 불합격이면 reinspectionReasonCode 가 필수다(400 REINSPECTION_REASON_REQUIRED).
      */
     post: {
@@ -7162,7 +7287,7 @@ export interface paths {
            * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
            * @example 100027
            */
-          'X-Worker-No': components['parameters']['WorkerNo'];
+          'X-Worker-No'?: components['parameters']['WorkerNo'];
         };
         path?: never;
         cookie?: never;
@@ -17675,6 +17800,8 @@ export interface paths {
           warehouseId?: number;
           /** @description 묶는 축 */
           groupBy?: 'ITEM' | 'LOT' | 'LOCATION';
+          /** @description 공장으로 거른다 — 그 공장 창고들의 재고. 범위 조건으로 인정한다(이것 하나로 조회할 수 있다). 목록 · page.total · 요약이 같은 조건이고, 유효기한 임박의 오늘도 이 공장의 로컬 날짜다. 단말 요청은 이 값을 쓰지 않고 단말 공장으로 거른다. 근거: client#2586 (사용자 결정 2026-12-22) */
+          plantId?: number;
           itemId?: number;
           lotId?: number;
           locationId?: number;
@@ -29217,6 +29344,90 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/logistics/goods-issue-bundles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * 묶음 라벨 목록
+     * @description 묶음으로 보낸 출고(GoodsIssue.bundled)에 붙일 라벨 — 출고 한 건의 품목마다 한 줄이다. 전기(POSTED)된 출고만 나오고 취소 중이거나 취소한 출고는 나오지 않는다. 라벨 발행은 POST /app/document-issues(documentTypeCode GOODS_ISSUE_QR · targetTypeCode GOODS_ISSUE_LINE · targetId = labelLineId)를 쓴다. QR 내용은 OMF-GIB|labelLineId|goodsIssueNo|labelLineNo 이고 라벨 그림은 화면이 그린다(서버 렌디션 없음). 미발행 = 발행 기록이 없거나 마지막 인쇄 결과가 FAILED(인쇄 대기 PENDING 은 찍은 것으로 본다). labelState=UNPRINTED(기본)는 기간 제한 없이 출고 시각 오래된 순, PRINTED 는 출고일(issuedFrom·issuedTo, UTC 하루 경계, 기본 오늘까지 최근 7일) 안에서 최근 순. 단말(POP)은 질의 plantId 가 단말 공장이어야 한다. 근거: 사용자 결정 2026-12-23(묶음 라벨)
+     */
+    get: {
+      parameters: {
+        query: {
+          /** @description 공장 */
+          plantId: number;
+          /** @description 출고 창고. unprintedCount 도 같은 조건으로 센다. 창고가 지정된 POP 단말이 부르면 이 질의가 없어도 단말 창고로 거르고, 질의가 단말 창고와 다르면 빈 목록이다 */
+          warehouseId?: number;
+          /** @description UNPRINTED = 라벨 안 찍음(기간 무관) · PRINTED = 찍음 */
+          labelState?: 'UNPRINTED' | 'PRINTED';
+          /** @description PRINTED 일 때 출고일 시작(기본 오늘−6일) */
+          issuedFrom?: string;
+          /** @description PRINTED 일 때 출고일 끝(기본 오늘) */
+          issuedTo?: string;
+          page?: number;
+          size?: number;
+        };
+        header?: never;
+        path?: never;
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 목록 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': {
+              items: components['schemas']['GoodsIssueBundle'][];
+              page: components['schemas']['PageMeta'];
+              /** @description 같은 공장·창고 조건의 라벨 안 찍은 묶음 수(기간 무관) */
+              unprintedCount: number;
+            };
+          };
+        };
+        /** @description 검증 실패 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다. 단말은 공장 범위 밖이거나 작업자가 없다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — P-01-02 가 필요하다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/logistics/putaway-pending-lots': {
     parameters: {
       query?: never;
@@ -39587,6 +39798,90 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/production/production-results/{productionResultId}:cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** 실적 취소 */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          productionResultId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['ProductionResultCancel'];
+        };
+      };
+      responses: {
+        201: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProductionResult'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ProductionConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/production/production-results/{productionResultId}:correct': {
     parameters: {
       query?: never;
@@ -39938,6 +40233,20 @@ export interface paths {
           fieldReturn?: boolean;
           /** @description 「최종 마감 대기 · 소모 불일치」(피처 020 FR-018) — true 면 POP 마감됐고 최종 마감 안 됐고 대조 대상(consumptionReconcile ∧ 연동 아님)인 W/O 중 최종 마감이 막히는 것(자재 수량 불일치·환산 불가·투입 확인 안 된 LOT)만, false 면 그 나머지. 판정은 :finalize 와 같은 대조다 */
           consumptionMismatch?: boolean;
+          /** @description 자동 최종 마감 상태로 거른다(사용자 결정 2026-12-22) — 최종 마감 대기 W/O 만 남는다. 판정은 목록 행의 autoFinalize.stateCode 와 같다 */
+          autoFinalizeStateCode?: 'OFF' | 'BLOCKED' | 'ERROR' | 'SCHEDULED' | 'NEXT_RUN';
+          /** @description 자동 최종 마감이 막힌 이유로 거른다(사용자 결정 2026-12-22) — 그 이유가 autoFinalize.reasons 에 있는 최종 마감 대기 W/O 만 남는다. autoFinalizeStateCode 와 함께 주면 둘 다 맞는 것 */
+          autoFinalizeReasonCode?:
+            | 'ISSUE_CANCEL_PENDING'
+            | 'CONSUMPTION_SURPLUS'
+            | 'CONSUMPTION_SHORTAGE'
+            | 'UOM_UNCONVERTIBLE'
+            | 'INPUT_UNCONFIRMED'
+            | 'RETURN_NOT_RECEIVED'
+            | 'WIP_INPUT_SHORTAGE'
+            | 'OPEN_SESSION';
+          /** @description 자동 최종 마감 합계(autoFinalizeSummary)를 함께 받는다(사용자 결정 2026-12-22) — 생략하면 false. 다른 조건으로 좁힌 최종 마감 대기 W/O 를 모두 대조하므로 필요한 화면만 켠다. 범위는 autoFinalizeStateCode·autoFinalizeReasonCode «앞»이다 — 그 둘을 바꿔도 합계는 같다 */
+          withAutoFinalizeSummary?: boolean;
           /** @description 이 W/O 의 후속 W/O 만 낸다 — 서버가 공정 의존을 푼다. WIP 공정 이동 스캔의 「다음 공정」 선택지가 이 축으로 선다. ⭐ 후속이 여럿이면 여럿을 낸다 — 외주·재작업 분기가 있어 화면이 고른다. 후속이 없으면 빈 목록이고 화면은 「다음 공정이 없습니다」를 그린다. 후속의 statusCode 를 함께 받아 화면이 「후속 W/O 미시작 → 경고 + 진행 가능」을 추가 호출 없이 판정한다 */
           successorOfWorkOrderId?: number;
           /** @description 공정으로 거른다. 진행현황 조회의 「공정」 필터가 이 축으로 선다 — 선택 목록은 GET /mdm/processes 의 processId·processName 이다. work_order 에 직접 컬럼이 아니라 routingOperationId → routing_operation.process_id 1단 조인이므로 잇는 것은 서버 몫이다(같은 목록의 productionOrderId 도 같은 방식이다). ⛔ 응답의 routingOperationId 를 화면이 거르는 것으로는 성립하지 않는다 — 목록이 쪽 단위라 쪽 안에서만 걸러진다 */
@@ -40712,6 +41021,79 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/production/work-orders/{workOrderId}/result-check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** 실적 저장 전 초과 확인 */
+    get: {
+      parameters: {
+        query: {
+          goodQty: number;
+          defectQty?: number;
+          productionResultId?: number;
+        };
+        header?: never;
+        path: {
+          workOrderId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['WorkOrderResultCheck'];
+          };
+        };
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/production/work-orders/{workOrderId}/final-close-preview': {
     parameters: {
       query?: never;
@@ -41050,6 +41432,10 @@ export interface paths {
               items: components['schemas']['IssuedLotRow'][];
               /** @description 아직 출고되지 않은 출고 요청 줄(사용자 결정 2026-12-17) — 이 W/O 의 출고 요청 중 대기(WAITING)·배포(REGISTERED)이고 닫히거나 취소되지 않은 요청에서, 출고 양이 요청 양보다 적은 줄. 요청 순 · 줄 순. 비어 있으면 []. POP 투입 화면은 이것이 비어 있지 않으면 「모든 자재 투입 완료」를 띄우지 않는다 */
               pendingIssues: components['schemas']['PendingIssueRow'][];
+              /** @description 품목별 W/O 소요(사용자 결정 2026-12-22 · POP 투입 「투입할 자재」) — BOM 구성 소요량 × W/O 지시 수량 ÷ BOM 기준수량을 재고 단위(품목 기본 단위)로 바꿔 품목으로 합친다. 재생재를 가진 W/O 는 신재 소요를 그 W/O 가 가진 신재:재생재 비율로 나눈다. BOM 순. 긴급·재작업 W/O 와 계획(BOM)이 없는 W/O 는 []. 실적·투입·출고와 상관없이 지시 수량만 따른다 */
+              requirements: components['schemas']['WorkOrderItemRequirement'][];
+              /** @description 입하 묶음별 남은 자재(사용자 결정 2026-12-23) — POP 투입 화면이 봉지 번호 대신 보인다. 이 W/O 가 가진 안 쓴 LOT 과 같은 공장 생산 창고의 정상·가용 재고를 입하 LOT 으로 묶는다(분할 LOT 은 원래 입하 LOT · 직접 등록한 재고는 등록일). 품목은 W/O 소요 순이고, 품목 안에서는 먼저 쓸 순서다(입하일 순 · 유효기한 관리 품목은 유효기한이 먼저). 없으면 [] */
+              inboundGroups: components['schemas']['InboundGroupRow'][];
             };
           };
         };
@@ -48566,6 +48952,8 @@ export interface paths {
           lotId?: number;
           /** @description 참이면 **검사 건(IQC · OQC)에 묶이지 않은 부적합만** 낸다 — 재작업/폐기 판정 의뢰(W-04-07)로 올린 반품 · 제품 부적합이다. 검사 조회·판정 OQC 탭 「구분: 판정 의뢰」가 쓴다(omf-all-around#354). ⛔ 화면이 응답을 걸러 대신하지 않는다(페이지 단위). */
           withoutInspectionRequestOnly?: boolean;
+          /** @description 이 검사 건에 묶인 부적합만 낸다 — 검사 조회·판정 OQC 탭이 생산 LOT 검사 건의 처분 상자에 쓴다(omf-all-around#520). 한 건에 여럿일 수 있다: 재작업 뒤 불량은 나눈 LOT 의 부적합이지만 원래 검사 건을 가리킨다. */
+          inspectionRequestId?: number;
           /** @description 부적합 심각도 — 중대(CRITICAL) · 중(MAJOR) · 경(MINOR). ⭐ 화면 목업이 「심각도 중대」(W-03-10 §3)·「심각도 중」(W-04-07 §3)을 그려 3단계 축이 이미 서 있다. ⭐ 고객이 늘릴 수 있다 — 아래는 초기값(기본값)이지 닫힌 목록이 아니다. 값 목록은 GET /mdm/code-values?codeGroupCode=NONCONFORMANCE_SEVERITY 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
           severityCode?: string;
           /** @description 기간 필수 — 공유계약 L-3 */
@@ -52498,6 +52886,27 @@ export interface components {
       referenceCount?: number | null;
     };
     /** @description 생산 창고 OQC 판정(P-04-11). 수량 · 단위 · 공장 · 검사자는 서버가 정한다. */
+    ItemOqcSetting: {
+      /** Format: int64 */
+      plantId: number;
+      /** Format: int64 */
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      enabled: boolean;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    ItemOqcSettingList: {
+      items: components['schemas']['ItemOqcSetting'][];
+    };
+    ItemOqcSettingUpdate: {
+      /** Format: int64 */
+      plantId: number;
+      /** Format: int64 */
+      itemId: number;
+      enabled: boolean;
+    };
     LotOqcInspectionCreate: {
       /**
        * Format: int64
@@ -52621,6 +53030,8 @@ export interface components {
         /** @example 100 */
         qty: number;
       }[];
+      /** @description 제품 입고 전 수량 — 라인에서 나온 뒤 아직 제품 창고에 넣지 않은 양. W/O 가 만든 생산 LOT 만 값이 있고 아니면 0. 검사 수량 = stocks 합 + receivableQty. */
+      receivableQty: number;
       /**
        * Format: int64
        * @description 오늘(공장 현지 날짜) 유효한 품목 전용 OQC 기준 버전. 없거나 여럿이면 null(blockedCode=PLAN_NOT_FOUND).
@@ -55905,6 +56316,8 @@ export interface components {
        * @default true
        * @example true
        */
+      /** @description 공정 마스터의 POP 작업 시작·실적 저장 전 자재 부족 확인. 등록 때 생략하면 false, 수정 때 생략하면 유지한다. (omf-mes-server#1730) */
+      materialReadyRequired?: boolean;
       isActive: boolean;
     };
     /** @description 공정 등록 요청. isActive 는 받지 않는다 — 등록은 항상 사용중으로 선다. 근거: W-06-01 §4-D·§5-1 「공정 추가」 */
@@ -55932,6 +56345,8 @@ export interface components {
        * @example MACHINING
        */
       processTypeCode: string;
+      /** @description 공정 마스터의 POP 작업 시작·실적 저장 전 자재 부족 확인. 등록 때 생략하면 false, 수정 때 생략하면 유지한다. (omf-mes-server#1730) */
+      materialReadyRequired?: boolean;
     };
     /** @description 공정 수정 요청. isActive 는 별도 :deactivate·:activate. processCode 는 참조 건수 0 일 때만 바꿀 수 있다(공유계약 B-4) — 참조가 있으면 화면이 입력란을 잠그고 사유·건수를 표시한다(F-1). 낙관적 잠금은 공유계약 B-1. 근거: W-06-01 §4-D */
     ProcessUpdate: {
@@ -55958,6 +56373,8 @@ export interface components {
        * @example MACHINING
        */
       processTypeCode: string;
+      /** @description 공정 마스터의 POP 작업 시작·실적 저장 전 자재 부족 확인. 등록 때 생략하면 false, 수정 때 생략하면 유지한다. (omf-mes-server#1730) */
+      materialReadyRequired?: boolean;
     };
     ProcessDetailResponse: {
       process: components['schemas']['Process'];
@@ -56536,6 +56953,8 @@ export interface components {
        * @example 생산1팀
        */
       departmentName?: string | null;
+      /** @description 이 라인에 이어진 사용 중 품목 수(응답 전용). 품목은 GET /mdm/item-production-lines?productionLineId= 로 받는다. 근거: 클라이언트 요청 item-production-line-link · 사용자 결정 2026-12-21 · W-05-12 「생산 품목」 탭 */
+      itemCount: number;
     };
     EquipmentGroupCreate: {
       /**
@@ -59360,6 +59779,11 @@ export interface components {
        * @example WO-20261215-0002
        */
       workOrderNo: string | null;
+      /**
+       * @description 묶음으로 보낸 피킹 출고(대차 한 대). 라벨만 품목마다 한 장으로 묶는다 — 재고·LOT·출고 라인은 박스 LOT 그대로다. 근거: 사용자 결정 2026-12-23
+       * @example false
+       */
+      bundled?: boolean;
     };
     /** @description 출고 전표 등록. postImmediately 가 참이면 등록과 전기가 같은 트랜잭션에서 일어난다 — 「출고 확정」·「반품 처리」처럼 화면이 한 버튼인 경우다. 승인을 먼저 받아야 하는 기타 출고는 거짓으로 보내고 나중에 전기한다. 근거: M-01-08 §5-8 · W-01-05 §5-7 · W-01-06 §5-7 */
     GoodsIssueCreate: {
@@ -59422,6 +59846,11 @@ export interface components {
       postImmediately?: boolean;
       /** @example 비고 문자열 */
       remarks?: string | null;
+      /**
+       * @description 묶음(대차 한 대)으로 보내는지. 빠지면 거짓이다. sourceDocumentTypeCode 가 PICKING_ORDER 가 아닌데 참이면 400(errors[].field=bundled). 재고·LOT·출고 라인은 달라지지 않는다. 근거: 사용자 결정 2026-12-23
+       * @example true
+       */
+      bundled?: boolean;
       /**
        * Format: date
        * @description 근거: 공유계약 C-8
@@ -60809,6 +61238,8 @@ export interface components {
        * @example 0
        */
       blockedQty: number;
+      /** @description 이동 중 수량. 보유 · 가용 · 묶인 수량에는 넣지 않는다 */
+      inTransitQty: number;
       /**
        * @description 보유 − 예약 − 피킹 − 보류. 보류에 집을 수 없는 잔액이 들어가므로 출고 할당(정상 품질 · 가용 상태 · LOT 보류 아님)과 같은 기준이다(omf-all-around#285). LOT 이 있는 잔액의 정상 품질은 LOT 판정이 정상이고 행 품질이 정상 또는 검사 대기인 것이다 — 검사 대기로 입고된 재고는 PQC 합격으로 가용이 되고, 정상 LOT 이 검사 대기 · 불량으로 바뀌면 보류가 된다(omf-all-around#302). 서버가 계산해 내려보내며 화면도 서버도 다시 빼지 않는다
        * @example 80
@@ -60902,6 +61333,8 @@ export interface components {
        * @example 7200
        */
       blockedQty: number;
+      /** @description 이동 중 합계. 보유 합계에 넣지 않는다 */
+      inTransitQty: number;
       /**
        * Format: date-time
        * @description 서버 집계 기준 시각 — 화면이 「기준 HH:MM」 으로 보인다. 브라우저 수신 시각이 아니다. 근거: W-01-07 §3·§5-3 · 공유계약 L-5
@@ -61503,6 +61936,11 @@ export interface components {
        */
       completedAt?: string | null;
       /**
+       * @description 미달로 완료한 생산 LOT 의 사유(LOT 완료 :complete 의 completionVarianceReasonCode). 정상 완료·미완료·자재·제품 LOT 은 null. W/O 마감이 W/O 의 사유 칸을 다시 써도(정상 마감은 빈칸) 이 칸은 남는다. 실적 정정으로 완료가 풀리거나 계획 수량을 채우면 지운다(결함 14 · 사용자 결정 2026-12-21). 값 목록은 GET /mdm/code-values?codeGroupCode=WORK_ORDER_COMPLETION_VARIANCE_REASON
+       * @example MATERIAL_SHORTAGE
+       */
+      completionVarianceReasonCode?: string | null;
+      /**
        * @description 생산LOT 선발행(W-02-04) 확정 시점의 BOM을 굳혀 둔 것 — 러닝체인지로 LOT마다 다른 BOM 버전을 쓸 수 있다(R42 「W/O 무분할 · 생산LOT만 BOM 스냅샷별 분할」). 서버가 선발행 시점에 자동으로 채운다 — 화면·클라이언트가 값을 만들어 보내지 않는다(LotCreate 에 없다). 자재·제품 LOT 은 null. 이 값이 있으면 투입 오투입 판정(P-02-03)이 해당 LOT의 BOM 기준으로 선다(R43) — 없으면 W/O BOM 기준으로 물러난다(공유계약 A-11). 2026-08-30 되살림. 근거: 공유계약 A-11 · §I-16 · P-02-11 §5-3 · W-02-04 §5-2
        * @example {
        *       "bomId": 1001,
@@ -62085,6 +62523,16 @@ export interface components {
        * @enum {string}
        */
       completionJudgmentCode: 'UNDER' | 'NORMAL' | 'OVER';
+      /**
+       * @description 지금 제품 입고(receiptTypeCode PRODUCT) 한 줄로 넣을 수 있는 수량. 재공을 쓰지 않는 W/O 의 생산 LOT 은 max(양품 − receivedQty, 0), 재공을 쓰는 W/O 의 생산 LOT 은 재공에 남은 양(품질 상태별로 나뉘면 먼저 생긴 잔고 행 하나), 생산 LOT 이 아니거나 나눈 LOT 은 0. withProgress=true 단건 조회에만 실린다
+       * @example 5
+       */
+      receivableQty?: number;
+      /**
+       * @description 이 LOT 을 이미 제품 입고한 수량 합. 취소를 요청한 입고는 넣고 취소가 끝난 입고는 뺀다. 다른 입고 유형은 세지 않는다
+       * @example 10
+       */
+      receivedQty?: number;
     };
     /** @description LOT 수정. 이미 재고가 움직인 LOT 은 수량을 바꿀 수 없다 — 400 STATE_LOCKED. */
     LotUpdate: {
@@ -65496,6 +65944,65 @@ export interface components {
         locationId: number;
         locationCode: string;
         aliasName: string | null;
+      } | null;
+    };
+    /** @description 묶음으로 보낸 출고 한 건의 품목 하나(라벨 한 장). 한 품목이 두 단위로 나갔으면 단위마다 한 줄이다. 근거: 사용자 결정 2026-12-23(묶음 라벨) */
+    GoodsIssueBundle: {
+      /** Format: int64 */
+      goodsIssueId: number;
+      goodsIssueNo: string;
+      /** Format: date-time */
+      issuedAt: string;
+      item: {
+        /** Format: int64 */
+        itemId: number;
+        itemCode: string;
+        itemName: string;
+      };
+      /** @description 묶음 합계 — lots 수량의 합 */
+      qty: number;
+      /** Format: int64 */
+      uomId: number;
+      uomCode: string;
+      /** @description 묶음에 든 LOT — 출고 줄 순서 */
+      lots: {
+        /** Format: int64 */
+        lotId: number;
+        lotNo: string;
+        qty: number;
+      }[];
+      /**
+       * Format: int64
+       * @description 라벨 발행 대상이자 QR 에 넣는 출고 줄 — 그 출고에서 이 품목의 첫 줄
+       */
+      labelLineId: number;
+      /** @description labelLineId 의 출고 줄 번호 */
+      labelLineNo: number;
+      /** @description 출고 창고 */
+      sourceWarehouse: {
+        /** Format: int64 */
+        warehouseId: number;
+        warehouseCode: string;
+        warehouseName: string;
+      };
+      /** @description 출고 도착(위치 도착일 때만) */
+      destination: {
+        warehouseCode: string;
+        locationCode: string;
+        /**
+         * @description 도착 위치가 서버가 만든 자리면 그 역할 — 적치 대기(PUTAWAY_STAGING) · 창고 전체(WAREHOUSE_WHOLE). 사람이 만든 위치는 null. 화면은 위치 코드 대신 역할 이름을 보인다(omf-all-around#485)
+         * @enum {string|null}
+         */
+        systemRoleCode: 'PUTAWAY_STAGING' | 'WAREHOUSE_WHOLE' | null;
+      } | null;
+      /** @description 묶음 라벨(GOODS_ISSUE_QR) 발행 요약 — 없으면 한 번도 안 찍음 */
+      labelIssue: {
+        issueCount: number;
+        lastIssueSeq: number;
+        /** @description PENDING·SUCCEEDED·FAILED */
+        lastPrintOutcomeCode: string | null;
+        /** Format: date-time */
+        lastIssuedAt: string;
       } | null;
     };
     /** @description 적치 대기 자재 관리 LOT — 입하에서 온 LOT 이고 입하 LOT 이 마감됐고(또는 입하 LOT 없는 이전 흐름), 상태가 정상·불량이고, 입고 가능 수량이 0 보다 크고, 취소되지 않은 입고·PENDING 적치 지시가 없다. 근거: 피처 009 적치 지시 없는 구매 입고 적치 · omf-all-around#294 */
@@ -71969,6 +72476,8 @@ export interface components {
        * @example 1001
        */
       correctsProductionResultId?: number;
+      /** @description 취소 행인가 — 실적 취소(:cancel)가 덧붙인, 다섯 수량이 모두 0 인 정정 행이면 true */
+      cancelled?: boolean;
       /**
        * Format: double
        * @example 120
@@ -72200,6 +72709,12 @@ export interface components {
        * @example 10
        */
       reworkQty: number;
+    };
+    ProductionResultCancel: {
+      /** @description 취소 사유 — 정정 사유 코드 PRODUCTION_RESULT_CORRECT_REASON. OTHER 면 note 가 필수다. */
+      reasonCode: string;
+      /** @description 취소 내용 — reasonCode=OTHER 면 필수 */
+      note?: string;
     };
     ProductionResultCorrect: {
       /**
@@ -72862,6 +73377,8 @@ export interface components {
         | 'INPUT_UNCONFIRMED'
         | 'RETURN_NOT_RECEIVED'
         | 'WIP_INPUT_SHORTAGE';
+      /** @description W/O 목록만 — 최종 마감 대기 W/O 의 자동 최종 마감 상태와 막힌 이유 전부(사용자 결정 2026-12-22). 대기가 아니면 키가 없다 */
+      autoFinalize?: components['schemas']['WorkOrderAutoFinalize'];
       /**
        * @description 최종 마감 소모 대조 대상(읽기 전용) — 피처 020 배포 뒤 배포(릴리스)된 W/O 는 true, 그 전 W/O 는 false(대조 없이 최종 마감). 추적 시스템 연동 W/O 는 true 여도 대조하지 않는다. 근거: 피처 020 FR-017a
        * @example true
@@ -72881,6 +73398,8 @@ export interface components {
        * @example true
        */
       materialInputManaged?: boolean;
+      /** @description 그 W/O 공정의 공정 마스터 「자재 확보 확인」 — 현재 공정 설정을 따른다. true 면 POP 이 작업 시작·실적 저장 전에 result-check 의 materialShortage 로 막는다. (omf-mes-server#1730) */
+      materialReadyRequired?: boolean;
       /**
        * Format: date-time
        * @description 최종 마감 시각(피처 017 FR-008). 최종 마감 전에는 키가 없다. W/O 상태는 CLOSED 그대로다 — 최종 마감됐으면 투입·실적·실적 정정·불량을 받지 않는다(FR-012)
@@ -73788,6 +74307,74 @@ export interface components {
       items: components['schemas']['WorkOrderDailyResult'][];
       totals: components['schemas']['WorkOrderDailyResultTotals'];
     };
+    /** @description 자동 최종 마감 상태(사용자 결정 2026-12-22) — 최종 마감 대기 W/O(POP 마감 또는 자재가 나간 채 취소 ∧ 최종 마감 안 됨)만. 이유는 조회할 때마다 최종 마감과 같은 대조로 다시 센다 */
+    WorkOrderAutoFinalize: {
+      /**
+       * @description 앞에서부터 첫 하나 — OFF 공장 정책 일수 0(자동 최종 마감 안 함) · BLOCKED 지금 막힌 이유가 있음(reasons) · ERROR 막힌 이유는 없는데 마지막 자동 시도가 오류(lastAttempt) · SCHEDULED 자동 최종 마감 날짜 전 · NEXT_RUN 날짜가 지났고 막힘이 없음 — 다음 공장 현지 자정 회차에 처리
+       * @example BLOCKED
+       * @enum {string}
+       */
+      stateCode: 'OFF' | 'BLOCKED' | 'ERROR' | 'SCHEDULED' | 'NEXT_RUN';
+      /**
+       * Format: date
+       * @description 자동 최종 마감 날짜(공장 현지) = POP 마감일(취소면 취소일) + 공장 정책 일수 + 1. OFF 면 키가 없다
+       * @example 2026-12-24
+       */
+      dueOn?: string;
+      /** @description 지금 막힌 이유 전부 — 없으면 빈 배열 */
+      reasons: components['schemas']['WorkOrderAutoFinalizeReason'][];
+      lastAttempt?: components['schemas']['WorkOrderAutoFinalizeAttempt'];
+    };
+    /** @description 자동 최종 마감이 막힌 이유 하나 — 코드에 따라 품목·LOT·수량·단말 중 해당하는 것만 싣는다 */
+    WorkOrderAutoFinalizeReason: {
+      /** @enum {string} */
+      reasonCode:
+        | 'ISSUE_CANCEL_PENDING'
+        | 'CONSUMPTION_SURPLUS'
+        | 'CONSUMPTION_SHORTAGE'
+        | 'UOM_UNCONVERTIBLE'
+        | 'INPUT_UNCONFIRMED'
+        | 'RETURN_NOT_RECEIVED'
+        | 'WIP_INPUT_SHORTAGE'
+        | 'OPEN_SESSION';
+      items?: components['schemas']['WorkOrderAutoFinalizeReasonItem'][];
+      lotNos?: string[];
+      /** @description WIP_INPUT_SHORTAGE 의 모자란 양(W/O 단위 · 양수) */
+      qty?: number;
+      uomCode?: string;
+      terminalCodes?: string[];
+    };
+    WorkOrderAutoFinalizeReasonItem: {
+      /** Format: int64 */
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      /** @description 남은 양 또는 모자란 양(재고 단위 · 양수). UOM_UNCONVERTIBLE 은 키가 없다 */
+      qty?: number;
+      uomCode: string;
+    };
+    /** @description 마지막 자동 최종 마감 시도 — 러너가 건너뛴 W/O 에만 있다(회차마다 덮어씀). 그 시도 «때»의 결과라 지금 이유(reasons)와 다를 수 있다 */
+    WorkOrderAutoFinalizeAttempt: {
+      /** Format: date-time */
+      attemptedAt: string;
+      /**
+       * @description BLOCKED 막힌 이유가 있었음(reasonCodes) · LOCKED 다른 작업이 W/O 를 잡고 있어 건너뜀 · ERROR 예상 못 한 오류(errorMessage)
+       * @enum {string}
+       */
+      resultCode: 'BLOCKED' | 'LOCKED' | 'ERROR';
+      reasonCodes: (
+        | 'ISSUE_CANCEL_PENDING'
+        | 'CONSUMPTION_SURPLUS'
+        | 'CONSUMPTION_SHORTAGE'
+        | 'UOM_UNCONVERTIBLE'
+        | 'INPUT_UNCONFIRMED'
+        | 'RETURN_NOT_RECEIVED'
+        | 'WIP_INPUT_SHORTAGE'
+        | 'OPEN_SESSION'
+      )[];
+      /** @description ERROR 만 — 500자까지 */
+      errorMessage?: string;
+    };
     /** @description W/O 최종 마감 미리보기(피처 017 contracts §2 · 피처 020 contracts §1 — 소모 대조) */
     WorkOrderFinalClosePreview: {
       /**
@@ -73810,6 +74397,8 @@ export interface components {
        * @example 2026-11-30
        */
       autoFinalizeOn: string | null;
+      /** @description 마지막 자동 최종 마감 시도(사용자 결정 2026-12-22) — 러너가 건너뛴 적 없거나 최종 마감됐으면 키가 없다 */
+      lastAutoFinalizeAttempt?: components['schemas']['WorkOrderAutoFinalizeAttempt'];
       /** @description 그 W/O 공정 줄의 「자재 투입 스캔」(피처 018 FR-014 — 옛 이름 「투입 스캔 사용」) */
       materialInputScan: boolean;
       /** @description 반제품 대조 줄(피처 018 FR-008a) — 앞 공정이 없으면 null. 대상(target)이면 반제품은 materials[] 에 없고 이 줄로만 보인다(매칭은 투입 기록 순서, 관리자 확인은 뒤 — FR-006) */
@@ -74340,6 +74929,71 @@ export interface components {
       occurredAt: string;
       remarks?: string;
     };
+    /** @description 품목 하나의 W/O 소요(issued-lots 의 requirements) */
+    WorkOrderItemRequirement: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      itemId: number;
+      /** @example AD9001-00102 */
+      itemCode: string;
+      /** @example PIN PIPE */
+      itemName: string;
+      /**
+       * @description W/O 소요(재고 단위). BOM 단위에서 재고 단위로 바꿀 환산이 없으면 null
+       * @example 20
+       */
+      requiredQty: number | null;
+      /**
+       * Format: int64
+       * @description 재고 단위(품목 기본 단위)
+       * @example 3
+       */
+      uomId: number;
+      /** @example KG */
+      uomCode: string;
+    };
+    /** @description 입하 묶음 한 줄 */
+    InboundGroupRow: {
+      /** Format: int64 */
+      itemId: number;
+      /**
+       * Format: date
+       * @description 입하 LOT 의 입하일. 직접 등록한 재고는 처음 등록한 LOT 의 등록일(공장 현지 날짜)
+       */
+      receivedDate: string;
+      /** @description 입하 LOT 번호. 직접 등록한 재고는 키가 없다 */
+      inboundLotNo?: string;
+      /** @description 이 묶음에 남은 양(LOT 재고 단위) */
+      remainingQty: number;
+      uomCode: string;
+      /**
+       * Format: date
+       * @description 유효기한 관리 품목만
+       */
+      expiryDate?: string;
+      /** @description 이 묶음의 봉지(LOT) 수 */
+      lotCount: number;
+    };
+    /** @description 먼저 쓸 입하 묶음 중 가장 이른 것 */
+    EarlierStock: {
+      /**
+       * Format: date
+       * @description 입하 LOT 의 입하일. 직접 등록한 재고는 처음 등록한 LOT 의 등록일(공장 현지 날짜)
+       */
+      receivedDate: string;
+      /** @description 입하 LOT 번호. 직접 등록한 재고는 키가 없다 */
+      inboundLotNo?: string;
+      /**
+       * Format: date
+       * @description 유효기한 관리 품목만 — 이때는 유효기한이 이른 묶음이라 입하일은 더 늦을 수 있다
+       */
+      expiryDate?: string;
+      /** @description 이 묶음에 남은 양(LOT 재고 단위) */
+      remainingQty: number;
+      uomCode: string;
+    };
     PendingIssueRow: {
       /**
        * Format: int64
@@ -74497,6 +75151,12 @@ export interface components {
        */
       leftoverQty?: number;
       /** @description 이 W/O 에서 이 LOT 품목으로 나가는 살아 있는 이관 예정(C안 · 사용자 결정 2026-12-10) — 있을 때만 키가 있다. 화면은 처리 「이관」 · 받을 W/O · 이관 수량(leftoverQty)의 기본값으로 쓴다. 예정은 출고 요청 배포 때 같은 라인 바로 앞 W/O 의 남길 양으로 잡히고, [마침](transfer-plans:settle)·받는 W/O 작업 시작 등에서 닫히면 키가 빠진다. LOT 단위가 예정 단위와 다르면 키가 없다 */
+      /**
+       * @description 이관할 수 없는 까닭(사용자 결정 2026-12-21) — 정상이 아닌 LOT 에만 키가 있다. 풀리지 않은 보류가 있으면 HELD, 아니면 LOT 판정(DEFECTIVE 불량 · INSPECTION_PENDING 검사 대기 · SCRAPPED 폐기). 화면은 이 LOT 의 [이관]을 끄고 까닭을 보인다 — 보내면 400 STATE_LOCKED(field lotId). 현장 반납·폐기는 그대로 받는다
+       * @example DEFECTIVE
+       * @enum {string}
+       */
+      transferBlockedReason?: 'HELD' | 'DEFECTIVE' | 'INSPECTION_PENDING' | 'SCRAPPED';
       transferPlan?: {
         /**
          * Format: int64
@@ -74838,6 +75498,47 @@ export interface components {
       correctedCount: number;
     };
     /** @description 실적 누계 — 이 W/O 의 생산 실적 «전체» 합계다. 쪽(page)과 무관하며 정정(상쇄) 실적이 반영된 값이다. withProgress=true 일 때만 채워진다. 근거: W-02-05 §4-B · W-02-08 §4-A */
+    WorkOrderResultCheck: {
+      orderQty: number;
+      goodQty: number;
+      projectedGoodQty: number;
+      overQty: number;
+      /** @enum {string} */
+      completionJudgmentCode: 'UNDER' | 'NORMAL' | 'OVER';
+      /** @description 반제품 셈(결함 9) — 반제품 대조 대상이 아니거나 반제품 투입을 W/O 단위로 바꿀 수 없으면 null(POP 은 막지 않고 최종 마감이 막는다) */
+      wipReconcile: components['schemas']['WorkOrderResultCheckWip'] | null;
+      /** @description 자재 부족(omf-mes-server#1730) — 공정 설정을 끄거나 BOM 이 없거나 추적 시스템 연동이면 null. POP 은 작업 시작 때 goodQty=1 로 확인한다. 모자란 품목만 싣고, 없으면 빈 배열이다. 수량은 품목 재고 단위. */
+      materialShortage?: components['schemas']['WorkOrderResultCheckMaterialShortage'] | null;
+    };
+    WorkOrderResultCheckMaterialShortage: {
+      items: components['schemas']['WorkOrderResultCheckMaterialShortageItem'][];
+    };
+    WorkOrderResultCheckMaterialShortageItem: {
+      /** Format: int64 */
+      itemId: number;
+      itemCode: string;
+      itemName: string;
+      /** Format: int64 */
+      uomId: number;
+      uomCode: string;
+      /** @description 필요량 = BOM × (지금까지 실적 합 + 이번 실적) */
+      requiredQty: number;
+      /** @description 이 W/O 가 가진 양(출고 + 받은 넘김 − 보낸 넘김 − 반납 − 폐기 − 퍼지 + 채움) */
+      heldQty: number;
+      /** @description requiredQty − heldQty */
+      shortageQty: number;
+    };
+    /** @description 저장하면 반제품 투입보다 실적이 많아지나(결함 9 · 사용자 결정 2026-12-22) — 최종 마감 미리보기 wipReconcile 과 같은 셈. 수량은 W/O 단위다. */
+    WorkOrderResultCheckWip: {
+      /** @description 이 W/O 에 투입한 앞 공정 반제품 합(살아 있는 투입) */
+      wipInputQty: number;
+      /** @description 지금 실적 합(양품 + 불량·보류·폐기·재작업 · 정정본만) */
+      producedQty: number;
+      /** @description 저장하면 될 실적 합 = producedQty + 질의 goodQty + defectQty(정정이면 고칠 실적의 지금 양품·불량을 뺀다) */
+      projectedProducedQty: number;
+      /** @description 모자라는 반제품 = max(projectedProducedQty − wipInputQty, 0). 0 보다 크면 POP 은 저장하지 않는다 */
+      shortageQty: number;
+    };
     WorkOrderProgress: {
       /**
        * Format: double
@@ -74893,6 +75594,12 @@ export interface components {
        * @enum {string}
        */
       delayStatusCode?: 'ON_TIME' | 'DELAYED' | 'UNDETERMINABLE';
+      /**
+       * @description 마감 창이 미리 골라 둘 미달·초과 사유 — 서버가 판정과 날짜로 고른다. 초과 → OVER_PRODUCTION(초과 생산) · 미달이고 오늘(공장 날짜)이 계획 종료일(공장 날짜) 전 → PLAN_CHANGE(생산계획 변경) · 그 밖의 미달(계획 종료일 당일·이후 · 계획 종료 시각 없음) → OTHER(기타). 정상이면 키가 없다. ⭐ W/O 단건 조회(withProgress)만 싣는다 — 목록·실적 응답의 progress 에는 없다. 화면은 WORK_ORDER_COMPLETION_VARIANCE_REASON 의 사용 중인 코드에 이 값이 있을 때만 미리 고르고, 작업자가 바꿀 수 있다. 이미 저장된 completionVarianceReasonCode 가 있으면 그것이 먼저다. ⛔ 서버는 마감 본문을 이 값으로 검증하지 않는다. 근거: 사용자 결정 2026-12-21
+       * @example OVER_PRODUCTION
+       * @enum {string}
+       */
+      suggestedVarianceReasonCode?: 'OVER_PRODUCTION' | 'PLAN_CHANGE' | 'OTHER';
     };
     /** @description 선발행 생산LOT 슬롯 집계 — 건수만 내린다. 목록은 넣지 않는다. 「그 슬롯들을 보여 달라」는 GET /trace/lots?workOrderId=… 로 간다. withPreIssuedLots=true 일 때만 채워진다. 근거: W-02-05 §3·§5-3 */
     PreIssuedLotSummary: {
@@ -75747,6 +76454,25 @@ export interface components {
       receivedChannelCode?: 'PDA' | 'WEB' | null;
       /** @description 상세·새 흐름 요청만 — 입하 LOT 의 versionNo(분리 :split-lots 의 본문 versionNo). 칸 이름은 클라이언트 C3 이 정함(피처 005 §8). */
       inboundLotVersionNo?: number;
+      /**
+       * @description 생산 LOT OQC 의뢰(OQC · 대상 LOT)만 — 마지막 확정 판정(ACCEPTED·REJECTED·HELD). 목록·상세 모두. 판정 전이면 칸이 없다(omf-all-around#528).
+       * @example REJECTED
+       */
+      lotOqcJudgmentCode?: string;
+      /**
+       * @description 상세·생산 LOT OQC 의뢰만 — 지금 이 LOT 을 판정할 수 없는 이유. 값의 뜻은 LotOqcLookup.blockedCode 와 같다. 판정할 수 있으면 칸이 없다(omf-all-around#528).
+       * @example LOT_DEFECTIVE
+       * @enum {string}
+       */
+      lotOqcBlockedCode?:
+        | "NOT_PRODUCTION_LOT"
+        | "LOT_ALREADY_PICKED"
+        | "LOT_DEFECTIVE"
+        | "REWORK_NOT_DONE"
+        | "LOT_ON_HOLD"
+        | "PQC_PENDING"
+        | "NO_STOCK"
+        | "PLAN_NOT_FOUND";
       /** @description 상세·새 흐름 요청만 — 다음 결과가 받을 순번(남은 결과·지운 결과 중 최대 + 1 · 지운 번호는 다시 쓰지 않는다) ⭐ 출하 OQC 새 흐름 상세에도 싣는다(피처 010). */
       nextResultSeqNo?: number;
       /** @description 상세·새 흐름 요청만 — 판정 확정한 사람. 확정 전 null. 칸 이름은 클라이언트 C3 이 정함(피처 005 §8). */

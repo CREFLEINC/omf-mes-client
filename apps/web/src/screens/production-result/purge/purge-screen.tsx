@@ -1,9 +1,11 @@
 import { messages } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
+import { PopItemName, PopLotNo } from '../../../patterns/pop-lot-no';
 import { usePopIdentity } from '../../../patterns/pop-identity';
 import {
   PuActionBar,
+  PuBigQty,
   PuButton,
   PuChip,
   PuCols,
@@ -12,9 +14,12 @@ import {
   PuKeypad,
   PuNote,
   PuScreen,
+  PuScrollList,
   PuSection,
   applyKeypadKey,
+  puPadInputProps,
   puToast,
+  type PuKey,
 } from '../../../patterns/pop-uniform';
 import { toApiError } from '../../../patterns/request';
 import { serverReasonOf } from '../../../patterns/server-reason';
@@ -153,6 +158,13 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
   const totalUom = live[0]?.uomCode ?? '';
   const total = live.reduce((sum, row) => sum + row.purgeQty, 0);
 
+  const pressQtyKey = (key: PuKey): void => {
+    setQtyText((prev) => applyKeypadKey(prev, key, { maxDecimals: MAX_DECIMALS }));
+  };
+  const clearQty = (): void => {
+    setQtyText('');
+  };
+
   return (
     <PuScreen
       className="purge-u"
@@ -175,26 +187,31 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
           ) : lots.isPending ? null : lotRows.length === 0 ? (
             <PuEmpty title={t.lotsEmpty} />
           ) : (
-            <div className="purge-lots" role="group" aria-labelledby={lotsTitleId}>
-              {lotRows.map((row) => (
-                <button
-                  key={row.lotId}
-                  type="button"
-                  className="purge-lot"
-                  aria-pressed={row.lotId === lotId}
-                  disabled={row.remainingQty <= 0}
-                  onClick={() => {
-                    setLotId(row.lotId);
-                  }}
-                >
-                  <span className="purge-lot__name">{row.itemName}</span>
-                  <span className="purge-lot__no">{row.lotNo}</span>
-                  <span className="purge-lot__left">
-                    {t.left(formatQty(row.remainingQty), row.uomCode)}
-                  </span>
-                </button>
-              ))}
-            </div>
+            <PuScrollList label={t.lots} revealKey={lotId}>
+              <div className="purge-lots" role="group" aria-labelledby={lotsTitleId}>
+                {lotRows.map((row) => (
+                  <button
+                    key={row.lotId}
+                    type="button"
+                    className="purge-lot"
+                    data-scroll-row={row.lotId}
+                    aria-pressed={row.lotId === lotId}
+                    disabled={row.remainingQty <= 0}
+                    onClick={() => {
+                      setLotId(row.lotId);
+                    }}
+                  >
+                    <PopItemName as="span" className="purge-lot__name" text={row.itemName} />
+                    <span className="purge-lot__left">
+                      {t.left(formatQty(row.remainingQty), row.uomCode)}
+                    </span>
+                    <span className="purge-lot__no">
+                      <PopLotNo lotNo={row.lotNo} inline />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </PuScrollList>
           )}
         </PuSection>
 
@@ -210,49 +227,25 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
               {reasons.data !== undefined && reasons.data.length === 0 ? (
                 <PuNote tone="warn">{t.reasonsEmpty}</PuNote>
               ) : (
-                <div className="purge-reasons" role="group" aria-labelledby={reasonLabelId}>
-                  {(reasons.data ?? []).map((reason) => (
-                    <button
-                      key={reason.code}
-                      type="button"
-                      className="purge-reason"
-                      aria-pressed={reason.code === reasonCode}
-                      onClick={() => {
-                        setReasonCode(reason.code);
-                      }}
-                    >
-                      {reason.name}
-                    </button>
-                  ))}
-                </div>
+                <PuScrollList label={t.reason} className="purge-reason-list" revealKey={reasonCode}>
+                  <div className="pu-picks" role="group" aria-labelledby={reasonLabelId}>
+                    {(reasons.data ?? []).map((reason) => (
+                      <button
+                        key={reason.code}
+                        type="button"
+                        className="pu-pick"
+                        data-scroll-row={reason.code}
+                        aria-pressed={reason.code === reasonCode}
+                        onClick={() => {
+                          setReasonCode(reason.code);
+                        }}
+                      >
+                        {reason.name}
+                      </button>
+                    ))}
+                  </div>
+                </PuScrollList>
               )}
-            </div>
-            <div className="pu-field">
-              <label className="pu-label" htmlFor={qtyId}>
-                {t.qty}
-                <span className="req" aria-hidden>
-                  *
-                </span>
-              </label>
-              <div className="purge-qty">
-                <input
-                  id={qtyId}
-                  className="pu-input num is-target purge-qty__input"
-                  inputMode="none"
-                  readOnly
-                  value={qtyText}
-                  placeholder="0"
-                  aria-invalid={isOver || undefined}
-                />
-                <span className="pu-unit">{entryUomCode}</span>
-              </div>
-              <span className={isOver ? 'purge-err' : 'purge-sub'}>
-                {lot === null
-                  ? t.pickLot
-                  : isOver
-                    ? t.over(formatQty(lot.remainingQty), lot.uomCode)
-                    : t.left(formatQty(lot.remainingQty), lot.uomCode)}
-              </span>
             </div>
           </PuSection>
 
@@ -272,34 +265,39 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
                 <PuEmpty title={t.historyEmpty} />
               )
             ) : (
-              <div className="pu-table-wrap">
-                <table className="pu-table purge-table" aria-labelledby={historyTitleId}>
+              <PuScrollList label={t.history} className="table">
+                <table className="pu-table lg purge-table" aria-labelledby={historyTitleId}>
                   <thead>
                     <tr>
-                      <th className="fit">{t.columns.at}</th>
-                      <th className="purge-col-lot">{t.columns.lot}</th>
-                      <th className="fit">{t.columns.reason}</th>
-                      <th className="fit num">{t.columns.qty}</th>
-                      <th className="fit" aria-label={t.cancel} />
+                      <th>{t.columns.at}</th>
+                      <th>{t.columns.lot}</th>
+                      <th>{t.columns.reason}</th>
+                      <th>{t.columns.qty}</th>
+                      <th aria-label={t.cancel} />
                     </tr>
                   </thead>
                   <tbody>
                     {historyRows.map((row) => {
                       const isCancelled = row.cancelledAt !== null;
                       return (
-                        <tr key={row.purgeId} data-cancelled={isCancelled || undefined}>
-                          <td className="fit">{toClockLabel(row.occurredAt) ?? ''}</td>
-                          <td className="purge-col-lot">{row.lotNo}</td>
-                          <td className="fit">{row.reasonName}</td>
-                          <td className="fit num">
+                        <tr
+                          key={row.purgeId}
+                          data-scroll-row={row.purgeId}
+                          data-cancelled={isCancelled || undefined}
+                        >
+                          <td data-align="center">{toClockLabel(row.occurredAt) ?? ''}</td>
+                          <td>
+                            <PopLotNo lotNo={row.lotNo} inline />
+                          </td>
+                          <td title={row.reasonName}>{row.reasonName}</td>
+                          <td className="num" data-align="end">
                             {formatQty(row.purgeQty)} {row.uomCode}
                           </td>
-                          <td className="fit">
+                          <td data-align="center">
                             {isCancelled ? (
                               <PuChip>{t.cancelled}</PuChip>
                             ) : (
                               <PuButton
-                                size="sm"
                                 disabled={workerNo === null}
                                 onClick={() => {
                                   setCancelTarget(row);
@@ -314,21 +312,47 @@ export const PurgeScreen = ({ workOrderId }: { workOrderId: number }) => {
                     })}
                   </tbody>
                 </table>
-              </div>
+              </PuScrollList>
             )}
           </PuSection>
         </div>
 
-        <PuSection>
+        <PuSection
+          title={
+            <label htmlFor={qtyId}>
+              {t.qty}{' '}
+              <span className="purge-req" aria-hidden>
+                *
+              </span>
+            </label>
+          }
+        >
+          <PuBigQty
+            id={qtyId}
+            target={lot !== null}
+            need={isOver}
+            unit={entryUomCode}
+            placeholder="0"
+            value={qtyText}
+            {...puPadInputProps({
+              onKey: pressQtyKey,
+              onClearAll: clearQty,
+              disabled: lot === null,
+            })}
+          />
+          <span className={isOver ? 'purge-err' : 'purge-sub'}>
+            {lot === null
+              ? t.pickLot
+              : isOver
+                ? t.over(formatQty(lot.remainingQty), lot.uomCode)
+                : t.left(formatQty(lot.remainingQty), lot.uomCode)}
+          </span>
           <PuKeypad
             targetLabel={t.keypadTarget}
+            showTarget={false}
             disabled={lot === null}
-            onKey={(key) => {
-              setQtyText((prev) => applyKeypadKey(prev, key, { maxDecimals: MAX_DECIMALS }));
-            }}
-            onClearAll={() => {
-              setQtyText('');
-            }}
+            onKey={pressQtyKey}
+            onClearAll={clearQty}
           />
         </PuSection>
       </PuCols>

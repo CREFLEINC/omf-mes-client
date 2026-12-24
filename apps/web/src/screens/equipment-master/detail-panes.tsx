@@ -1,8 +1,11 @@
+import type { ItemProductionLine } from '@omf-mes/api-client';
 import { Button, EmptyState, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
+import { itemSpecCell } from '../../patterns/item-spec';
 import { UsageChip } from '../../patterns/usage-chip';
+import { flagText, lineNameOf } from './item-line-text';
 import type { Equipment, EquipmentGroup, EquipmentInspectionItem } from './types';
 
 const t = messages.equipmentMaster;
@@ -151,6 +154,38 @@ export const InspectionItemDetailHead = ({
     <div className="equipment-master-detail">
       <DetailActions onEdit={onEdit} />
       <DetailHead label={t.inspectionItem.factsLabel} cells={cells} />
+    </div>
+  );
+};
+
+export interface ItemLineDetailHeadProps {
+  row: ItemProductionLine;
+  onEdit: () => void;
+}
+
+export const ItemLineDetailHead = ({ row, onEdit }: ItemLineDetailHeadProps) => {
+  const f = t.itemLines.fields;
+  const cells: DetailHeadCell[] = [
+    { key: 'itemCode', label: f.itemCode, value: row.itemCode, code: true },
+    { key: 'itemName', label: f.itemName, value: row.itemName, size: 'wide' },
+    itemSpecCell({ itemId: row.itemId }),
+    { key: 'lineCode', label: f.lineCode, value: row.lineCode, code: true },
+    {
+      key: 'lineName',
+      label: f.lineName,
+      value: lineNameOf(row),
+      size: 'wide',
+    },
+    { key: 'isDefault', label: f.isDefault, value: flagText(row.isDefault) },
+    { key: 'priorityNo', label: f.priorityNo, value: String(row.priorityNo) },
+    { key: 'active', label: f.isActive, value: <UsageChip isActive={row.isActive} /> },
+    { key: 'remarks', label: f.remarks, value: orEmpty(row.remarks), size: 'row' },
+  ];
+
+  return (
+    <div className="equipment-master-detail">
+      <DetailActions onEdit={onEdit} />
+      <DetailHead label={t.itemLines.factsLabel} cells={cells} />
     </div>
   );
 };

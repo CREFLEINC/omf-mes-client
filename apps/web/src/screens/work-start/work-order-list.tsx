@@ -1,24 +1,24 @@
 import { messages, named } from '@omf-mes/i18n';
-import { useId, useState, type RefObject } from 'react';
 
 import type { EquipmentChoice } from './queries';
-import { isNightShift, isOutsideShift, shiftOf, type Shift } from './shift';
+import { isOutsideShift, shiftOf, type Shift } from './shift';
+import { ShiftChip } from './shift-chip';
 import { WorkOrderInfo } from './work-order-info';
+import { itemNameText } from './row-view';
 import type { WorkOrder } from './types';
 import { statusKeyOf, type WorkOrderStatusKey } from './work-order-status';
 import { isEmergency, isRework } from './work-order-type';
 
-import { type PageMetaLike } from '../../patterns/pop-page-nav';
-import { ListOrderFoot, type ListOrder } from '../../patterns/pop-list-order';
+import { PopItemName } from '../../patterns/pop-lot-no';
+import { ListOrderButton, type ListOrder } from '../../patterns/pop-list-order';
 import { PopSelect } from '../../patterns/pop-select';
 import {
   PuButton,
   PuChip,
   PuCount,
   PuEmpty,
-  PuField,
   PuNote,
-  PuPager,
+  PuScrollList,
   PuSection,
   PuSeg,
   type PuChipTone,
@@ -37,10 +37,12 @@ export const WorkOrderChips = ({
   workOrder,
   isEquipmentUnassigned,
   shift,
+  showShift = true,
 }: {
   workOrder: WorkOrder;
   isEquipmentUnassigned: boolean;
   shift?: Shift;
+  showShift?: boolean;
 }) => {
   const statusKey = statusKeyOf(workOrder);
 
@@ -49,11 +51,7 @@ export const WorkOrderChips = ({
       {isEmergency(workOrder) && <PuChip tone="bad">{t.emergencyBadge}</PuChip>}
       {isRework(workOrder) && <PuChip tone="warn">{t.reworkBadge}</PuChip>}
       {isEquipmentUnassigned && <PuChip tone="info">{t.unassignedEquipmentBadge}</PuChip>}
-      {shift !== undefined && (
-        <span className={isNightShift(shift) ? 'pu-chip ws-shift is-night' : 'pu-chip ws-shift'}>
-          {shift.shiftName}
-        </span>
-      )}
+      {showShift && shift !== undefined && <ShiftChip shift={shift} />}
       {isOutsideShift(workOrder, shift) && <PuChip tone="warn">{t.shiftMismatchBadge}</PuChip>}
       {statusKey !== null && <PuChip tone={STATUS_CHIP[statusKey]}>{t.status[statusKey]}</PuChip>}
     </span>
@@ -77,8 +75,7 @@ export interface WorkOrderListProps {
   staleNotice?: string | null;
   onRestart?: () => void;
   total: number | undefined;
-  pageMeta: PageMetaLike | undefined;
-  onPageChange: (page: number) => void;
+  onNearEnd?: () => void;
   scope: ListScope;
   equipmentName: string | null;
   equipmentText?: string | null;
@@ -91,7 +88,6 @@ export interface WorkOrderListProps {
   onEquipmentPickerOpen?: () => void;
   onRetry: () => void;
   uomCodeOf: (uomId: number | undefined) => string | null;
-  fitRef?: RefObject<HTMLDivElement | null>;
   terminalEquipmentId?: number | null;
   order?: ListOrder;
   onOrderChange?: (order: ListOrder) => void;
@@ -109,8 +105,7 @@ export const WorkOrderList = ({
   staleNotice = null,
   onRestart,
   total,
-  pageMeta,
-  onPageChange,
+  onNearEnd,
   scope,
   equipmentName,
   equipmentText = null,
@@ -123,7 +118,6 @@ export const WorkOrderList = ({
   onEquipmentPickerOpen,
   onRetry,
   uomCodeOf,
-  fitRef,
   terminalEquipmentId = null,
   order = 'oldest',
   onOrderChange,
@@ -135,8 +129,6 @@ export const WorkOrderList = ({
   const rows = workOrders ?? [];
   const isEmergencyView = kind === 'emergency';
   const scopeEquipment = equipmentName ?? t.scopeEquipmentUnknown;
-  const labelId = useId();
-  const [folded, setFolded] = useState(false);
   const other =
     typeof scope === 'number' ? otherEquipments.find((e) => e.equipmentId === scope) : undefined;
   const otherName =
@@ -150,15 +142,11 @@ export const WorkOrderList = ({
       label: named(equipment.equipmentName, equipment.equipmentCode),
     })),
   ];
-  const pageTotal = pageMeta?.total ?? total ?? 0;
-  const pageSize = Math.max(1, pageMeta?.size ?? 1);
-  const pages = Math.max(1, Math.ceil(pageTotal / pageSize));
   const hasRows = !isError && rows.length > 0;
 
   return (
-    <PuSection
-      label={t.title}
-      head={
+    <PuSection label={t.title} className="ws-list" bodyClassName="ws-list-body">
+      <div className="ws-list-head">
         <PuSeg<ListKind>
           label={t.kindLabel}
           value={kind}
@@ -178,50 +166,36 @@ export const WorkOrderList = ({
             },
           ]}
         />
-      }
-      className="ws-list"
-      bodyClassName="ws-list-body"
-      fold={{ label: t.title, folded, onChange: setFolded }}
-    >
-      {isEmergencyView ? (
-        <PuNote>
-          <span className="ws-oneline" title={t.emergencyScope}>
-            {t.emergencyScope}
-          </span>
-        </PuNote>
-      ) : !isEquipmentMissing ? (
-        <PuField label={t.equipmentLabel} labelId={labelId} className="ws-equipment">
-          <div className="pu-row ws-equipment-field">
-            <PopSelect
-              aria-labelledby={labelId}
-              className="ws-equipment-trigger"
-              options={options}
-              value={valueOf(scope)}
-              actionLabel={current}
-              hideValue
-              onClick={() => onEquipmentPickerOpen?.()}
-              onChange={(value) => {
-                if (value === DEFAULT_VALUE) onScopeChange('default');
-                else if (value === ALL_VALUE) onScopeChange('all');
-                else onScopeChange(Number(value.replace('equipment-', '')));
-              }}
-            />
-            {scope !== 'default' && (
-              <PuButton
-                onClick={() => {
-                  onScopeChange('default');
-                }}
-              >
-                {t.resetToDefault}
-              </PuButton>
-            )}
-          </div>
-        </PuField>
-      ) : (
-        <span />
-      )}
+        {!isEmergencyView && !isEquipmentMissing && (
+          <PopSelect
+            aria-label={t.equipmentLabel}
+            className="ws-equipment-trigger"
+            options={options}
+            value={valueOf(scope)}
+            actionLabel={current}
+            hideValue
+            onClick={() => onEquipmentPickerOpen?.()}
+            onChange={(value) => {
+              if (value === DEFAULT_VALUE) onScopeChange('default');
+              else if (value === ALL_VALUE) onScopeChange('all');
+              else onScopeChange(Number(value.replace('equipment-', '')));
+            }}
+          />
+        )}
+        {!isEmergencyView && !isEquipmentMissing && scope !== 'default' && (
+          <PuButton
+            className="ws-equipment-reset"
+            onClick={() => {
+              onScopeChange('default');
+            }}
+          >
+            {t.resetToDefault}
+          </PuButton>
+        )}
+      </div>
 
       <div className="ws-list-area">
+        {isEmergencyView && <PuNote>{t.emergencyScope}</PuNote>}
         {!isEmergencyView && isEquipmentUnknown && scope === 'default' && (
           <PuNote tone="warn">{t.equipmentUnknown}</PuNote>
         )}
@@ -264,65 +238,65 @@ export const WorkOrderList = ({
           ) : null
         ) : null}
 
-        <div
-          ref={fitRef}
-          className="pu-list pu-fit ws-list-rows"
-          role="list"
-          aria-label={t.caption}
-          style={hasRows ? undefined : { display: 'none' }}
-        >
-          {hasRows &&
-            rows.map((row) => {
-              const isSelected = selectedId === row.workOrderId;
+        {hasRows && (
+          <PuScrollList
+            label={t.caption}
+            className="ws-list-rows"
+            total={total}
+            onNearEnd={onNearEnd}
+            revealKey={selectedId}
+            aside={
+              <ListOrderButton
+                value={order}
+                onChange={(next) => {
+                  onOrderChange?.(next);
+                }}
+              />
+            }
+          >
+            <div className="pu-list" role="list" aria-label={t.caption}>
+              {rows.map((row) => {
+                const isSelected = selectedId === row.workOrderId;
 
-              return (
-                <div key={String(row.workOrderId)} role="listitem" className="ws-list-cell">
-                  <button
-                    type="button"
-                    className={isSelected ? 'pu-item ws-item is-selected' : 'pu-item ws-item'}
-                    aria-label={t.select(row.workOrderNo)}
-                    aria-pressed={isSelected}
-                    onClick={() => {
-                      onSelect(row);
-                    }}
+                return (
+                  <div
+                    key={String(row.workOrderId)}
+                    role="listitem"
+                    className="ws-list-cell"
+                    data-scroll-row={row.workOrderId}
                   >
-                    <span className="pu-item-top">
-                      <span className="no">{row.workOrderNo}</span>
-                      <WorkOrderChips
+                    <button
+                      type="button"
+                      className={isSelected ? 'pu-item ws-item is-selected' : 'pu-item ws-item'}
+                      aria-label={t.select(row.workOrderNo)}
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        onSelect(row);
+                      }}
+                    >
+                      <span className="pu-item-top">
+                        <PopItemName as="span" className="ws-item-name" text={itemNameText(row)} />
+                        <WorkOrderChips
+                          workOrder={row}
+                          isEquipmentUnassigned={row.plannedEquipmentId == null}
+                          shift={shiftOf(row, shifts)}
+                          showShift={false}
+                        />
+                      </span>
+                      <WorkOrderInfo
                         workOrder={row}
-                        isEquipmentUnassigned={row.plannedEquipmentId == null}
+                        uomCodeOf={uomCodeOf}
+                        terminalEquipmentId={terminalEquipmentId}
                         shift={shiftOf(row, shifts)}
                       />
-                    </span>
-                    <WorkOrderInfo
-                      workOrder={row}
-                      uomCodeOf={uomCodeOf}
-                      terminalEquipmentId={terminalEquipmentId}
-                    />
-                  </button>
-                </div>
-              );
-            })}
-        </div>
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </PuScrollList>
+        )}
       </div>
-
-      <ListOrderFoot
-        order={order}
-        onOrder={(next) => {
-          if (next !== order) onOrderChange?.(next);
-        }}
-        showOrder={hasRows}
-      >
-        {!isError && pageMeta !== undefined ? (
-          <PuPager
-            total={pageTotal}
-            page={pageMeta.page}
-            pages={pages}
-            label={t.pageNav}
-            onPage={onPageChange}
-          />
-        ) : null}
-      </ListOrderFoot>
     </PuSection>
   );
 };

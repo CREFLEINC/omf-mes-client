@@ -120,7 +120,9 @@ describe('usePopWorkOrderCancelWatch', () => {
     renderWatch(WORK_ORDER_ID, () => 'CANCELLED');
 
     expect(await screen.findByText(CANCELLED_TEXT)).toBeTruthy();
-    expect(screen.getByLabelText('where').textContent).toBe(POP_WORK_ENTRY_PATH);
+    await waitFor(() => {
+      expect(screen.getByLabelText('where').textContent).toBe(POP_WORK_ENTRY_PATH);
+    });
   });
 
   it('진행 중이면 그대로 두고, 10초 뒤 다시 읽어 취소를 알아차린다', async () => {

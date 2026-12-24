@@ -67,6 +67,14 @@
   width: 88px;
 }
 
+.stock-table__col-transit {
+  width: 64px;
+}
+
+.stock-table .stock-table__none {
+  color: var(--on-surface-muted);
+}
+
 .stock-table thead th {
   height: 28px;
   padding: 0 var(--space-1, 4px);

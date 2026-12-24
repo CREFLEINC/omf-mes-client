@@ -124,6 +124,7 @@
   padding-block: var(--space-2, 8px);
 }
 
+.picking-out .bottom-action-bar__button.pda-button--xl,
 .picking-out .bottom-action-bar__button.pda-button--2xl {
   min-height: 44px;
 }
@@ -156,12 +157,20 @@
   width: calc(var(--row-no-digits, 2) * 1ch + 16px);
 }
 
+.pick-table__col-place {
+  width: 78px;
+}
+
 .pick-table__col-pack {
-  width: 76px;
+  width: 60px;
 }
 
 .pick-table__col-qty {
   width: 72px;
+}
+
+.pick-table__col-req {
+  width: 58px;
 }
 
 .pick-table__col-to {
@@ -217,6 +226,12 @@
 
 .pick-table td.pick-table__item {
   overflow: hidden;
+}
+
+.pick-table td.pick-table__place {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: var(--type-label-sm);
 }
 
 .pick-table__open {
@@ -423,6 +438,7 @@
   font-size: 12px;
   line-height: 16px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .pick-card__amounts > strong {
@@ -648,4 +664,40 @@
   gap: var(--space-1, 4px);
   margin: 0;
   padding-inline-start: 1.2em;
+}
+
+/* 봉지 연속 스캔(#2594) — 품목 총 피킹과 이번에 찍은 봉지 */
+.pick-card__bag-total {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pick-card__bags {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 2px;
+}
+
+.pick-card__bags li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.pick-card__bag-lot {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--on-surface-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-overflow: ellipsis;
 }

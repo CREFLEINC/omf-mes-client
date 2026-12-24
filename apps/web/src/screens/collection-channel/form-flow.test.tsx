@@ -636,7 +636,7 @@ describe('W-05-07 ② — 창 안의 조건 축', () => {
     await user.click(dialog.getByRole('combobox', { name: t.scope.itemLabel }));
     await user.click(await screen.findByRole('option', { name: /ITM-201/ }));
     await user.click(dialog.getByRole('combobox', { name: t.scope.processLabel }));
-    await user.click(screen.getByRole('option', { name: /PRC-301/ }));
+    await user.click(await screen.findByRole('option', { name: /PRC-301/ }));
 
     await user.click(dialog.getByRole('button', { name: messages.common.save }));
 
@@ -691,7 +691,7 @@ describe('W-05-07 ② — 창 안의 조건 축', () => {
     await user.click(dialog.getByRole('combobox', { name: t.scope.itemLabel }));
     await user.click(await screen.findByRole('option', { name: /ITM-201/ }));
     await user.click(dialog.getByRole('combobox', { name: t.scope.itemLabel }));
-    await user.click(screen.getByRole('option', { name: t.scope.anyOption }));
+    await user.click(await screen.findByRole('option', { name: t.scope.anyOption }));
 
     await user.click(dialog.getByRole('button', { name: messages.common.save }));
 
