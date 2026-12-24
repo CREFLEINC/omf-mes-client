@@ -40,7 +40,7 @@
 .erp-wo-plan-workspace
   .erp-wo-week-table.is-sheet.is-sheet.is-sheet
   > tbody.erp-wo-week-line
-  > tr
+  > tr:where(:not(.erp-wo-line-section))
   + tr
   > :is(td, th.erp-wo-week-shift) {
   border-top: none;
@@ -108,7 +108,7 @@
 .erp-wo-plan-workspace
   .erp-wo-week-table.is-sheet.is-sheet.is-sheet
   > tbody.erp-wo-week-line
-  > tr
+  > tr:where(:not(.erp-wo-line-section))
   + tr
   > td.erp-wo-holiday-day {
   background-image:
