@@ -266,6 +266,11 @@ export const issuableQtyOf = (
   alreadyIssued: ReadonlyMap<number, number> = new Map(),
 ): number => pickedQtyOf(line, queued) - (alreadyIssued.get(line.pickingLineId) ?? 0);
 
+const openSplitQtyOf = (pickedLots: PickingLine['pickedLots'] | undefined): number =>
+  (pickedLots ?? [])
+    .filter((lot) => lot.splitFromLot !== null)
+    .reduce((sum, lot) => sum + lot.qty - lot.issuedQty, 0);
+
 export const unissuedQtyAt = (
   lines: PickingLine[],
   lotId: number,
@@ -277,7 +282,11 @@ export const unissuedQtyAt = (
     .filter(
       (line) => line.lotId === lotId && (locationId === null || line.locationId === locationId),
     )
-    .reduce((sum, line) => sum + issuableQtyOf(line, queued, alreadyIssued), 0);
+    .reduce(
+      (sum, line) =>
+        sum + issuableQtyOf(line, queued, alreadyIssued) - openSplitQtyOf(line.pickedLots),
+      0,
+    );
 
 export const unpickedLineCount = (lines: PickingLine[], queued: QueuedPick[] = []): number =>
   lines.filter((line) => remainingQtyOf(line, queued) > 0).length;

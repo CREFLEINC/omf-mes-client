@@ -438,6 +438,7 @@
   font-size: 12px;
   line-height: 16px;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .pick-card__amounts > strong {
@@ -546,10 +547,132 @@
   font: var(--type-label-sm);
 }
 
+.bag-check {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+}
+
+.bag-check p {
+  margin: 0;
+}
+
+.bag-check__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+}
+
+.bag-check__progress {
+  font: var(--type-title-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bag-check__hint {
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+}
+
+.bag-check__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+  padding: 8px 10px;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.bag-check__group-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2, 8px);
+}
+
+.bag-check__box {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bag-check__count {
+  margin-inline-start: auto;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.bag-check__count[data-done='true'] {
+  color: var(--semantic-success-text);
+}
+
+.bag-check__item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2, 8px);
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+}
+
+.bag-check__chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 6px;
+}
+
+.bag-chip {
+  min-height: 36px;
+  padding: 0 4px;
+  border: 1px dashed var(--outline);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--on-surface-muted);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.bag-chip[data-state='scanned'] {
+  border: 1px solid transparent;
+  background: var(--semantic-success-container);
+  color: var(--on-semantic-success-container);
+  font-weight: 700;
+}
+
+.bag-chip[data-state='chosen'] {
+  border: 1px solid var(--on-surface);
+  background: var(--on-surface);
+  color: var(--surface);
+  font-weight: 700;
+}
+
+.bag-chip:disabled {
+  opacity: 1;
+}
+
+.picking-out__bags-sent,
+.picking-out__print-hint {
+  display: block;
+}
+
+.picking-out__effects {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1, 4px);
+  margin: 0;
+  padding-inline-start: 1.2em;
+}
+
 /* 봉지 연속 스캔(#2594) — 품목 총 피킹과 이번에 찍은 봉지 */
 .pick-card__bag-total {
   margin: 0;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 
 .pick-card__bags {
@@ -562,6 +685,19 @@
 
 .pick-card__bags li {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.pick-card__bag-lot {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--on-surface-muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-overflow: ellipsis;
 }

@@ -84,6 +84,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     unit: 'nhóm',
     parentLot: 'LOT gốc',
     issue: (issueNo: string, lineNo: string) => `Phiếu xuất ${issueNo} dòng ${lineNo}`,
+    picking: (pickingNo: string, lineNo: string) => `Lệnh lấy hàng ${pickingNo} dòng ${lineNo}`,
     splitAt: (time: string) => `Tách ${time}`,
     split: (order: number) => `Tách ${String(order)}`,
     selectAll: (count: number) => `Chọn cả ${String(count)} nhãn`,
@@ -145,13 +146,18 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     kindRemaining: 'LOT gốc còn lại',
     reissue: (seq: number) => `In lại lượt ${String(seq)}`,
     close: 'Đóng',
-    bag: 'Túi cần dán',
-    bagValue: (qty: string, issueNo: string, lineNo: number, destination: string) =>
-      `${qty} · phiếu xuất ${issueNo} dòng ${String(lineNo)}${destination === '' ? '' : ` · nơi đến ${destination}`}`,
+    bag: 'Gói nhỏ cần dán',
+    source: {
+      issue: (issueNo: string, lineNo: number) => `phiếu xuất ${issueNo} dòng ${String(lineNo)}`,
+      picking: (pickingNo: string, lineNo: number) =>
+        `phiếu lấy hàng ${pickingNo} dòng ${String(lineNo)}`,
+    },
+    bagValue: (qty: string, source: string, destination: string) =>
+      `${qty}${source === '' ? '' : ` · ${source}`}${destination === '' ? '' : ` · nơi đến ${destination}`}`,
     parent: 'LOT gốc',
     remainBag: 'Nơi dán',
-    remainValue: (qty: string, issueNo: string, lineNo: number) =>
-      `LOT gốc còn lại trong kho ${qty} (đã tách một phần theo phiếu xuất ${issueNo} dòng ${String(lineNo)})`,
+    remainValue: (qty: string, source: string, location: string) =>
+      `LOT gốc còn lại ${location === '' ? 'trong kho' : `tại vị trí ${location}`} ${qty}${source === '' ? '' : ` (đã tách một phần theo ${source})`}`,
     lotSplitReason: 'Lý do: tách LOT',
     prev: '◀ Trước',
     next: 'Sau ▶',
@@ -160,7 +166,7 @@ export const goodsIssueQr: Translated<typeof ko.goodsIssueQr> = {
     reprint: (count: number) => `In lại ${String(count)} nhãn`,
   },
   result: {
-    printed: (count: number) => `Đã phát hành ${String(count)} nhãn. Hãy dán lên túi.`,
+    printed: (count: number) => `Đã phát hành ${String(count)} nhãn. Hãy dán lên gói nhỏ.`,
     reprinted: (count: number) =>
       `Đã in lại ${String(count)} nhãn. Hãy bóc nhãn cũ và dán nhãn mới.`,
     partial: (total: number, printed: number, failed: number) =>

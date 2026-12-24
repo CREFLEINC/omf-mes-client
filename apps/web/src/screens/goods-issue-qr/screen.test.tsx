@@ -219,6 +219,24 @@ describe('P-01-02 분할 LOT 라벨', () => {
     expect(list?.search.has('issuedFrom')).toBe(false);
   });
 
+  it('출고 전에 피킹에서 나눈 소포장은 출고번호 대신 피킹번호로 보인다', async () => {
+    const BAG = {
+      ...NEW,
+      goodsIssue: null,
+      pickingOrder: {
+        pickingOrderId: 8801,
+        pickingOrderNo: 'PK-SYN-0012',
+        pickingLineId: 8901,
+        lineNo: 1,
+      },
+    };
+    render({ unprinted: [BAG, OLD] });
+
+    await loaded();
+    expect(screen.getByText(t.group.picking('PK-SYN-0012', '1'))).toBeTruthy();
+    expect(screen.getByRole('checkbox', { name: t.table.choose(BAG.lotNo) })).toBeTruthy();
+  });
+
   it('#458 라벨 뒤 수량이 바뀐 LOT 은 줄 종류 옆에 「수량 변경」을 보인다 — 바뀌지 않은 줄에는 없다', async () => {
     render({ unprinted: [{ ...OLD, labelQtyChanged: true }, NEW] });
 

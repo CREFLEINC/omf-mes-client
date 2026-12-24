@@ -488,6 +488,12 @@ describe('부분 출고 뒤의 안내 판정', () => {
     expect(hasIssuedAllPicked([partlyIssued], issuedTen)).toBe(true);
   });
 
+  it('서버가 출고 0 을 실어 줘도 아직 피킹 전이면 다 내보냈다고 하지 않는다', () => {
+    const fresh = line({ pickingLineId: 41, plannedQty: 75, pickedQty: 0 });
+
+    expect(hasIssuedAllPicked([fresh], new Map([[41, 0]]))).toBe(false);
+  });
+
   it('⛔ 그것을 「지시가 끝났다」로 세지 않는다 — 덜 피킹한 라인이 남아 있다', () => {
     expect(unpickedLineCount([partlyIssued])).toBe(1);
   });
@@ -723,6 +729,28 @@ it('subtracts unissued picks only at the resolved stock location', () => {
   ];
   expect(unissuedQtyAt(lines, 5, 21, [], new Map())).toBe(4);
   expect(unissuedQtyAt(lines, 5, 22, [], new Map([[42, 3]]))).toBe(5);
+});
+
+it('소포장으로 나뉜 양은 원래 LOT 재고에서 이미 빠졌으므로 다시 빼지 않는다', () => {
+  const lot = {
+    lotNo: 'BOX',
+    issuedQty: 0,
+    locationId: 21,
+    locationCode: 'A-01-03',
+    locationAliasName: null,
+  };
+  const splitFromLot = { lotId: 5, lotNo: 'BOX' };
+  const mixed = line({
+    lotId: 5,
+    locationId: 21,
+    pickedQty: 80,
+    pickedLots: [
+      { ...lot, lotId: 5, qty: 30, splitFromLot: null },
+      { ...lot, lotId: 101, qty: 25, splitFromLot },
+      { ...lot, lotId: 102, qty: 25, issuedQty: 25, splitFromLot },
+    ],
+  });
+  expect(unissuedQtyAt([mixed], 5, 21, [], new Map([[mixed.pickingLineId, 25]]))).toBe(30);
 });
 
 it('does not attribute an unresolved split quantity to its source LOT', () => {

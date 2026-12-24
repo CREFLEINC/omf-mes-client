@@ -54,6 +54,7 @@ import {
   nextIssueSeq,
   siblingIds,
   sortForPrint,
+  sourceOf,
   toIssueFields,
   toLabelLot,
   toRemainingFields,
@@ -73,6 +74,22 @@ const t = messages.goodsIssueQr;
 type Order = 'newest' | 'oldest';
 
 const DEFAULT_ORDER: Record<LabelState, Order> = { UNPRINTED: 'newest', PRINTED: 'newest' };
+
+const sourceText = (lot: SplitMaterialLot): string => {
+  const source = sourceOf(lot);
+  if (source === null) return '';
+  return source.kind === 'issue'
+    ? t.preview.source.issue(source.no, source.lineNo)
+    : t.preview.source.picking(source.no, source.lineNo);
+};
+
+const groupSourceText = (lot: SplitMaterialLot): string => {
+  const source = sourceOf(lot);
+  if (source === null) return '';
+  return source.kind === 'issue'
+    ? t.group.issue(source.no, String(source.lineNo))
+    : t.group.picking(source.no, String(source.lineNo));
+};
 
 const SplitLotLabels = ({ kindSwitch }: { kindSwitch: (isLocked: boolean) => ReactNode }) => {
   const { workerNo, plantId = null } = usePopIdentity();
@@ -562,7 +579,7 @@ const SplitGroupCard = ({
     <section
       className="giq-group"
       data-scroll-row={group.key}
-      aria-label={`${first.item.itemName} ${first.goodsIssue.goodsIssueNo}`}
+      aria-label={`${first.item.itemName} ${sourceOf(first)?.no ?? ''}`.trim()}
     >
       <header>
         <PuItemName code={first.item.itemCode} name={first.item.itemName} />
@@ -571,9 +588,7 @@ const SplitGroupCard = ({
             {t.group.parentLot} <span title={group.parentLotNo}>{group.parentLotNo}</span>
           </span>
           <span className="giq-origin-line">
-            <span>
-              {t.group.issue(first.goodsIssue.goodsIssueNo, String(first.goodsIssue.lineNo))}
-            </span>
+            <span>{groupSourceText(first)}</span>
             <span>{t.group.splitAt(shortAt(first.splitAt))}</span>
             {packageNote === undefined ? null : <span title={packageNote}>{packageNote}</span>}
           </span>
@@ -736,8 +751,8 @@ const PreviewDialog = ({
               <dd>
                 {t.preview.remainValue(
                   formatBaseQty(lot.qty, lot.uomCode),
-                  lot.goodsIssue.goodsIssueNo,
-                  lot.goodsIssue.lineNo,
+                  sourceText(lot),
+                  lot.location?.locationCode ?? '',
                 )}
               </dd>
             </>
@@ -747,8 +762,7 @@ const PreviewDialog = ({
               <dd>
                 {t.preview.bagValue(
                   formatBaseQty(lot.qty, lot.uomCode),
-                  lot.goodsIssue.goodsIssueNo,
-                  lot.goodsIssue.lineNo,
+                  sourceText(lot),
                   destinationOf(lot.destination),
                 )}
               </dd>

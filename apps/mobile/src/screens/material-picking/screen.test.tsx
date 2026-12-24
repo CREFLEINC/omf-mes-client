@@ -358,6 +358,7 @@ interface Mounted {
   asked: string[];
   picks: Request[];
   issues: Request[];
+  unpicks: Request[];
   set: (next: { pick?: Behaviour; issue?: Behaviour; rejectNextPicks?: number }) => void;
   holdNextPick: () => void;
   releasePick: () => void;
@@ -368,6 +369,7 @@ interface Mounted {
 const mount = (options: Options = {}): Mounted => {
   const picks: Request[] = [];
   const issues: Request[] = [];
+  const unpicks: Request[] = [];
   const serverPicked = new Map<number, number>();
   const current = {
     pick: options.pick ?? 'ok',
@@ -461,6 +463,10 @@ const mount = (options: Options = {}): Mounted => {
       respond: (req) => answerPick(req),
     },
     {
+      match: (req) => new URL(req.url).pathname.endsWith(':unpick-lots') && req.method === 'POST',
+      respond: (req) => respondWith('ok', line(), unpicks, req),
+    },
+    {
       match: (req) =>
         new URL(req.url).pathname === '/logistics/goods-issues' && req.method === 'POST',
       respond: async (req) => {
@@ -527,6 +533,7 @@ const mount = (options: Options = {}): Mounted => {
     asked,
     picks,
     issues,
+    unpicks,
     set: (next) => {
       Object.assign(current, next);
     },
@@ -748,6 +755,16 @@ describe('자재 출고·피킹 화면', () => {
     expect(await screen.findByText('이 요청의 전송 실패 1건')).toBeTruthy();
     expect(screen.getByRole('link', { name: '전송 실패 기록 보기' })).toBeTruthy();
     expect(screen.queryByText(/피킹했습니다$/)).toBeNull();
+  });
+
+  it('피킹이 거부되면 서버가 준 사유 문구를 그대로 보인다', async () => {
+    const user = userEvent.setup();
+    mount({ pick: 'rejected' });
+    await chooseOrder(user);
+    await pickLine(user, '50');
+
+    expect(await screen.findByText('보류')).toBeTruthy();
+    expect(screen.queryByText('전송했지만 등록되지 않았습니다.')).toBeNull();
   });
 
   it('피킹이 거부되면 딸린 출고도 함께 되돌아간다', async () => {
@@ -2506,6 +2523,243 @@ describe('동일 품목 대체 LOT', () => {
       1,
     );
     expect(sent.issues).toHaveLength(0);
+  });
+});
+
+describe('소포장 확인', () => {
+  const bag = (n: number, overrides: Record<string, unknown> = {}) => ({
+    lotId: 100 + n,
+    lotNo: `${LOT_NO}-S${String(n)}`,
+    qty: 25,
+    issuedQty: 0,
+    splitFromLot: { lotId: 4, lotNo: LOT_NO },
+    locationId: 21,
+    locationCode: 'A-01-03',
+    locationAliasName: null,
+    ...overrides,
+  });
+
+  const bagLine = (bags: Record<string, unknown>[]) =>
+    line({ plannedQty: 75, pickedQty: 75, pickedLots: bags, lotRemainingQty: 925 });
+
+  const scanCode = async (user: ReturnType<typeof userEvent.setup>, code: string) => {
+    const field = await screen.findByLabelText(/LOT 번호/);
+    await user.clear(field);
+    await user.type(field, code);
+    await user.keyboard('{Enter}');
+  };
+
+  const openCheck = async (user: ReturnType<typeof userEvent.setup>) => {
+    await chooseOrder(user);
+    await user.click(await screen.findByRole('button', { name: '소포장 확인' }));
+    await screen.findByText('소포장 라벨을 하나씩 스캔해 주세요');
+  };
+
+  it('스캔한 소포장만 출고하고, 남는 소포장이 있으면 먼저 묻는다', async () => {
+    const user = userEvent.setup();
+    const mounted = mount({ lines: [bagLine([bag(1), bag(2), bag(3)])] });
+    await openCheck(user);
+
+    await scanCode(user, `${LOT_NO}-S1`);
+    await scanCode(user, `${LOT_NO}-S2`);
+    await user.click(await screen.findByRole('button', { name: '출고 확정 소포장 2개' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('소포장 1개는 이번에 나가지 않습니다')).toBeTruthy();
+    expect(mounted.issues).toHaveLength(0);
+
+    await user.click(within(dialog).getByRole('button', { name: '소포장 2개만 출고' }));
+
+    await waitFor(() => {
+      expect(mounted.issues).toHaveLength(1);
+    });
+    const body = (await mounted.issues[0]!.json()) as {
+      lines: { pickingLineId: number; lotId: number; issueQty: number; sourceLocationId: number }[];
+    };
+    expect(body.lines).toEqual([
+      expect.objectContaining({
+        pickingLineId: 41,
+        lotId: 101,
+        issueQty: 25,
+        sourceLocationId: 21,
+      }),
+      expect.objectContaining({
+        pickingLineId: 41,
+        lotId: 102,
+        issueQty: 25,
+        sourceLocationId: 21,
+      }),
+    ]);
+    expect(await screen.findByText(/소포장 2개를 출고했습니다/)).toBeTruthy();
+    expect(screen.getByText(/남은 소포장 1개는 다음에 스캔해서 출고해 주세요/)).toBeTruthy();
+  });
+
+  it('모두 스캔하면 묻지 않고 출고한다', async () => {
+    const user = userEvent.setup();
+    const mounted = mount({ lines: [bagLine([bag(1), bag(2)])] });
+    await openCheck(user);
+
+    await scanCode(user, `${LOT_NO}-S1`);
+    await scanCode(user, `${LOT_NO}-S2`);
+    await user.click(await screen.findByRole('button', { name: '출고 확정 소포장 2개' }));
+
+    await waitFor(() => {
+      expect(mounted.issues).toHaveLength(1);
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('원래 LOT 라벨, 목록에 없는 소포장, 같은 소포장 두 번, 이미 나간 소포장을 가려 알린다', async () => {
+    const user = userEvent.setup();
+    mount({ lines: [bagLine([bag(1), bag(2, { issuedQty: 25 })])] });
+    await openCheck(user);
+
+    await scanCode(user, LOT_NO);
+    expect(
+      await screen.findByText(
+        '이 자재는 소포장으로 나눠 두었습니다. 소포장에 붙은 라벨을 스캔하세요.',
+      ),
+    ).toBeTruthy();
+
+    await scanCode(user, 'OTHER-LOT-S9');
+    expect(
+      await screen.findByText('이 출고 목록에 없는 소포장입니다. 라벨을 다시 확인하세요.'),
+    ).toBeTruthy();
+
+    await scanCode(user, `${LOT_NO}-S2`);
+    expect(await screen.findByText('이미 출고한 소포장입니다')).toBeTruthy();
+
+    await scanCode(user, `${LOT_NO}-S1`);
+    await scanCode(user, `${LOT_NO}-S1`);
+    expect(await screen.findByText('이미 확인한 소포장입니다')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '출고 확정 소포장 1개' })).toBeTruthy();
+  });
+
+  it('소포장 수 고치기는 스캔하지 않은 소포장만 골라 라인 경로로 뺀다', async () => {
+    const user = userEvent.setup();
+    const mounted = mount({ lines: [bagLine([bag(1), bag(2), bag(3)])] });
+    await openCheck(user);
+
+    await scanCode(user, `${LOT_NO}-S1`);
+    await user.click(await screen.findByRole('button', { name: '소포장 수 고치기' }));
+
+    expect(
+      (screen.getByRole('button', { name: '230007-S1 확인함' }) as HTMLButtonElement).disabled,
+    ).toBe(true);
+    await user.click(screen.getByRole('button', { name: '230007-S3 확인 전' }));
+    await user.click(screen.getByRole('button', { name: '소포장 1개 빼기' }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('소포장 1개를 뺍니다')).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: '소포장 1개 빼기' }));
+
+    await waitFor(() => {
+      expect(mounted.unpicks).toHaveLength(1);
+    });
+    expect(new URL(mounted.unpicks[0]!.url).pathname).toBe(
+      '/logistics/picking-orders/7/lines/41:unpick-lots',
+    );
+    expect(mounted.unpicks[0]!.headers.get('X-Worker-No')).toBe(WORKER_NO);
+    expect(((await mounted.unpicks[0]!.json()) as { lotIds: number[] }).lotIds).toEqual([103]);
+    expect(await screen.findByText('소포장 1개를 뺐습니다')).toBeTruthy();
+  });
+
+  it('소포장으로 나뉜 피킹이 없으면 확인 단계 없이 원래 LOT 으로 출고한다', async () => {
+    const user = userEvent.setup();
+    const whole = bag(0, { lotId: 4, lotNo: LOT_NO, qty: 75, splitFromLot: null });
+    const mounted = mount({ lines: [{ ...bagLine([whole]), lotId: 4 }] });
+    await chooseOrder(user);
+
+    await user.click(await screen.findByRole('button', { name: '출고 확정' }));
+
+    await waitFor(() => {
+      expect(mounted.issues).toHaveLength(1);
+    });
+    const body = (await mounted.issues[0]!.json()) as { lines: unknown[] };
+    expect(body.lines).toEqual([expect.objectContaining({ lotId: 4, issueQty: 75 })]);
+    expect(screen.queryByRole('button', { name: '소포장 확인' })).toBeNull();
+  });
+
+  it('피킹 화면에서 소포장 라벨을 스캔하면 바로 소포장 확인으로 가서 확인한 것으로 센다', async () => {
+    const user = userEvent.setup();
+    mount({ lines: [bagLine([bag(1), bag(2)])] });
+    await chooseOrder(user);
+    await screen.findByRole('button', { name: '소포장 확인' });
+
+    await scanCode(user, `${LOT_NO}-S1`);
+
+    expect(await screen.findByText('소포장 라벨을 하나씩 스캔해 주세요')).toBeTruthy();
+    expect(screen.getByRole('button', { name: '출고 확정 소포장 1개' })).toBeTruthy();
+  });
+
+  it('나뉘지 않은 LOT 은 피킹할 때 스캔했으므로 다시 스캔하지 않아도 함께 나간다', async () => {
+    const user = userEvent.setup();
+    const whole = bag(9, { lotId: 9, lotNo: 'WHOLE-9', qty: 40, splitFromLot: null });
+    const mounted = mount({
+      lines: [
+        bagLine([bag(1)]),
+        line({
+          ...secondLine(),
+          plannedQty: 40,
+          pickedQty: 40,
+          pickedLots: [whole],
+          lotRemainingQty: 0,
+        }),
+      ],
+    });
+    await openCheck(user);
+
+    await scanCode(user, `${LOT_NO}-S1`);
+    await user.click(await screen.findByRole('button', { name: '출고 확정 소포장 2개' }));
+
+    await waitFor(() => {
+      expect(mounted.issues).toHaveLength(1);
+    });
+    const body = (await mounted.issues[0]!.json()) as { lines: { lotId: number }[] };
+    expect(body.lines.map((each) => each.lotId)).toEqual([101, 9]);
+  });
+
+  it('스캔해서 낸 소포장은 라벨을 다시 출력하라고 하지 않는다', async () => {
+    const user = userEvent.setup();
+    mount({
+      lines: [bagLine([bag(1)])],
+      issueLines: [
+        {
+          pickingLineId: 41,
+          lotId: 101,
+          lotNo: `${LOT_NO}-S1`,
+          splitFromLotNo: LOT_NO,
+          issueQty: 25,
+          uomId: 9,
+        },
+      ],
+    });
+    await openCheck(user);
+
+    await scanCode(user, `${LOT_NO}-S1`);
+    await user.click(await screen.findByRole('button', { name: '출고 확정 소포장 1개' }));
+
+    expect(await screen.findByText(/소포장 1개를 출고했습니다/)).toBeTruthy();
+    expect(screen.queryByRole('group', { name: '원래 LOT → 분할 LOT' })).toBeNull();
+  });
+
+  it('소포장도 묶음으로 출고할 수 있다', async () => {
+    const user = userEvent.setup();
+    const mounted = mount({ lines: [bagLine([bag(1), bag(2)])] });
+    await openCheck(user);
+
+    await scanCode(user, `${LOT_NO}-S1`);
+    await user.click(await screen.findByRole('button', { name: '묶음으로 출고' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: '소포장 1개만 출고' }));
+
+    await waitFor(() => {
+      expect(mounted.issues).toHaveLength(1);
+    });
+    const body = (await mounted.issues[0]!.json()) as { bundled?: boolean; lines: unknown[] };
+    expect(body.bundled).toBe(true);
+    expect(body.lines).toHaveLength(1);
+    expect(await screen.findByText('묶음 출고를 확정했습니다')).toBeTruthy();
   });
 });
 

@@ -80,6 +80,7 @@ export const goodsIssueQr = {
     unit: '묶음',
     parentLot: '기존 LOT',
     issue: (issueNo: string, lineNo: string) => `출고번호 ${issueNo} 라인 ${lineNo}`,
+    picking: (pickingNo: string, lineNo: string) => `피킹번호 ${pickingNo} 라인 ${lineNo}`,
     splitAt: (time: string) => `분할 ${time}`,
     split: (order: number) => `분할 ${String(order)}`,
     selectAll: (count: number) => `${String(count)}장 모두 선택`,
@@ -143,13 +144,17 @@ export const goodsIssueQr = {
     kindRemaining: '기존 LOT 잔량',
     reissue: (seq: number) => `재인쇄 ${String(seq)}회`,
     close: '닫기',
-    bag: '부착할 봉지',
-    bagValue: (qty: string, issueNo: string, lineNo: number, destination: string) =>
-      `${qty} · 출고 ${issueNo} 라인 ${String(lineNo)}${destination === '' ? '' : ` · 도착 창고 ${destination}`}`,
+    bag: '부착할 소포장',
+    source: {
+      issue: (issueNo: string, lineNo: number) => `출고 ${issueNo} 라인 ${String(lineNo)}`,
+      picking: (pickingNo: string, lineNo: number) => `피킹 ${pickingNo} 라인 ${String(lineNo)}`,
+    },
+    bagValue: (qty: string, source: string, destination: string) =>
+      `${qty}${source === '' ? '' : ` · ${source}`}${destination === '' ? '' : ` · 도착 창고 ${destination}`}`,
     parent: '기존 LOT 번호',
     remainBag: '부착할 곳',
-    remainValue: (qty: string, issueNo: string, lineNo: number) =>
-      `창고에 남은 기존 LOT ${qty} (출고 ${issueNo} 라인 ${String(lineNo)}에서 일부 분할)`,
+    remainValue: (qty: string, source: string, location: string) =>
+      `${location === '' ? '창고' : `${location} 위치`}에 남은 기존 LOT ${qty}${source === '' ? '' : ` (${source}에서 일부 분할)`}`,
     lotSplitReason: '사유: LOT 분리',
     prev: '◀ 이전',
     next: '다음 ▶',
@@ -158,7 +163,7 @@ export const goodsIssueQr = {
     reprint: (count: number) => `${String(count)}장 재인쇄`,
   },
   result: {
-    printed: (count: number) => `라벨 ${String(count)}장을 발행했습니다. 봉지에 부착해 주세요.`,
+    printed: (count: number) => `라벨 ${String(count)}장을 발행했습니다. 소포장에 부착해 주세요.`,
     reprinted: (count: number) =>
       `라벨 ${String(count)}장을 재인쇄했습니다. 기존 라벨을 제거하고 새 라벨을 부착해 주세요.`,
     partial: (total: number, printed: number, failed: number) =>

@@ -21869,6 +21869,101 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/logistics/picking-orders/{pickingOrderId}/lines/{pickingLineId}:unpick-lots': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        pickingOrderId: number;
+        pickingLineId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 피킹 봉지 빼기
+     * @description 라인에서 아직 출고하지 않은 집은 LOT 을 뺀다(봉지 수 줄이기). 피킹 때 나눈 봉지는 재고를 원래 LOT 으로 합치고 봉지 LOT 은 폐번(VOIDED)된다. 나누지 않고 그대로 집힌 LOT 은 집힘만 푼다. 400 INVALID — 이 라인의 pickedLots 가 아님. 409 STATE_LOCKED — 출고한 LOT · 등록만 된 출고 줄이 가리킴 · 끝난 지시 · 통째 지시서. 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할)
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 오프라인에서도 쓰는 오퍼레이션에서는 선택이다 — 없으면 낙관적 잠금 검사를 건너뛴다. 큐에 쌓인 요청은 토큰을 싣지 않는다. 근거: 공유계약 C-9 */
+          'If-Match'?: components['parameters']['IfMatchVersionOptional'];
+          /**
+           * @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. 인증이 아니다. 현장 단말·모바일은 계정 로그인이 없어 서버가 행위자를 풀 근거가 이 헤더뿐이다. 없으면 서버가 거부한다. 값은 작업자 사번(전역 유일). 근거: 공유계약 D-5 · F-2 ⭐ 형식 — 실물은 «6자리 숫자»다(✓확정 2026-07-28 「POP 단말인증 설계검토」 §3.3 실측 — 다만 표본이 2건이다). ⛔ 그러나 «강제하지 않는다» — 786건 중 표본 2건만 확인했고, 강제했다가 다른 형식의 사번이 하나라도 있으면 그 사람이 단말을 아예 못 쓴다. 그래서 pattern 을 두지 않는다(A-9 등급 ⓑ — 화면이 «경고»하고 «확인은 눌리게» 한다 · P-CO-01 §5-2). 근거: omf-mes#367
+           * @example 100027
+           */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          pickingOrderId: number;
+          pickingLineId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['PickingLineLotUnpick'];
+        };
+      };
+      responses: {
+        /** @description 뺌. 라인을 되돌린다 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingLine'];
+          };
+        };
+        /** @description 검증 실패. 고쳐야 풀린다 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 저장 충돌(다시 읽어 오면 풀린다) 또는 code=STATE_LOCKED */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['PickingConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/logistics/purchase-orders': {
     parameters: {
       query?: never;
@@ -29182,6 +29277,8 @@ export interface paths {
           /** @description UNPRINTED = 라벨 안 찍음(기간 무관) · PRINTED = 찍음 */
           /** @description 출고 창고 — 분할을 만든 출고(goodsIssue)의 출발 창고로 거른다. unprintedCount 도 같은 조건으로 센다. ⭐ 창고가 지정된 POP 단말이 부르면 이 질의가 없어도 서버가 단말 창고로 거른다(다른 물류 목록의 단말 범위와 같다) — 질의가 단말 창고와 다르면 빈 목록이다. 근거: 클라이언트 E2E 점검 26(2026-12-15 사용자 승인) */
           warehouseId?: number;
+          /** @description 피킹 지시로 거른다 — 그 지시에서 난 분할 줄과 잔량 줄. unprintedCount 도 같은 조건으로 센다. 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할) */
+          pickingOrderId?: number;
           labelState?: 'UNPRINTED' | 'PRINTED';
           /** @description PRINTED 일 때 출고일 시작(기본 오늘−6일) */
           issuedFrom?: string;
@@ -62974,6 +63071,61 @@ export interface components {
        * @example true
        */
       pickable?: boolean;
+      /** @description 이 라인이 집은 LOT 들 — PDA 봉지 확인 화면이 스캔한 라벨과 맞춰 본다. 뺀 봉지(:unpick-lots)는 없다. 집은 것이 없으면 빈 배열. 출고 확정은 이 중 스캔한 것만 낸다(여러 번에 나눠 낸다). 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할) */
+      readonly pickedLots: components['schemas']['PickedLot'][];
+      /**
+       * @description 라인 lotId(원래 상자 LOT)가 라인 위치에 남긴 양 — 보유 − 집힘. 봉지를 꺼내고 상자에 남아 선반에 둘 양이다. 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할)
+       * @example 75
+       */
+      readonly lotRemainingQty: number;
+    };
+    /** @description 라인에서 뺄 집은 LOT — pickedLots 중 아직 출고하지 않은 것. 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할) */
+    PickingLineLotUnpick: {
+      /** @description PDA 에서 아직 스캔하지 않은 봉지 중 고른 것. 나누지 않고 그대로 집힌 라인 LOT 도 넣을 수 있다. */
+      lotIds: number[];
+      /**
+       * Format: date
+       * @description 합침 원장의 업무일. 근거: 공유계약 C-8
+       * @example 2026-12-21
+       */
+      businessDate: string;
+      /**
+       * Format: date-time
+       * @description 근거: 공유계약 C-1
+       * @example 2026-12-21T09:12:00+07:00
+       */
+      occurredAt: string;
+    };
+    /** @description 피킹 라인이 집은 LOT 하나 — 피킹 때 나눈 봉지, 또는 나누지 않고 그대로 집힌 라인 LOT. 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할) */
+    PickedLot: {
+      /**
+       * Format: int64
+       * @example 1002
+       */
+      lotId: number;
+      /** @example 040101-00022S|25|260731|100019|0001-S1 */
+      lotNo: string;
+      /**
+       * @description 이 라인이 이 LOT 으로 집은 양(봉지면 봉지 수량)
+       * @example 25
+       */
+      qty: number;
+      /**
+       * @description 그중 전기된 미취소 출고 양. qty − issuedQty > 0 이면 아직 낼 LOT 이다
+       * @example 0
+       */
+      issuedQty: number;
+      /** @description 봉지면 원래 LOT(라인 lotId), 나누지 않고 그대로 집혔으면 null */
+      splitFromLot: {
+        /** Format: int64 */
+        lotId: number;
+        lotNo: string;
+      } | null;
+      /** Format: int64 */
+      locationId: number;
+      /** @example A-01-03 */
+      locationCode: string;
+      locationAliasName: string | null;
     };
     /** @description 라인 하나를 피킹한다. 건별로 저장하고 마지막에 출고를 확정한다 — 중간에 통신이 끊겨도 이미 피킹한 건은 남는다. 보류 중인 LOT 이면 400 으로 막는다. 근거: M-01-08 §5-8 · 공유계약 C-3 */
     PickingLinePick: {
@@ -65742,6 +65894,7 @@ export interface components {
        * @description 분할 시각(출고 occurredAt)
        */
       splitAt: string;
+      /** @description 분할을 만든 출고. 피킹 때 나눈 봉지는 출고 전 null, 출고 뒤엔 그 봉지를 낸 출고다. 잔량 줄은 마지막 분할이 피킹 때 난 것이면 null(사용자 결정 2026-12-21) */
       goodsIssue: {
         /** Format: int64 */
         goodsIssueId: number;
@@ -65749,7 +65902,7 @@ export interface components {
         /** Format: int64 */
         goodsIssueLineId: number;
         lineNo: number;
-      };
+      } | null;
       /** @description 출고 도착(위치 도착일 때만) */
       destination: {
         warehouseCode: string;
@@ -65776,6 +65929,22 @@ export interface components {
         warehouseCode: string;
         warehouseName: string;
       };
+      /** @description 분할이 난 피킹 지시·라인 — 피킹 때 나눈 봉지는 그 라인, 출고 분할은 출고 줄의 피킹 라인(없으면 null). 잔량 줄은 마지막 분할의 것. 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할) */
+      pickingOrder: {
+        /** Format: int64 */
+        pickingOrderId: number;
+        pickingOrderNo: string;
+        /** Format: int64 */
+        pickingLineId: number;
+        lineNo: number;
+      } | null;
+      /** @description 라벨에 크게 찍는 자재창고 위치. 잔량 줄 = 원래 LOT 재고가 남은 위치 · 분할 줄 = 출고 전 봉지가 있는 위치, 출고 뒤엔 null. 근거: 사용자 결정 2026-12-21(피킹 때 봉지 분할) */
+      location: {
+        /** Format: int64 */
+        locationId: number;
+        locationCode: string;
+        aliasName: string | null;
+      } | null;
     };
     /** @description 묶음으로 보낸 출고 한 건의 품목 하나(라벨 한 장). 한 품목이 두 단위로 나갔으면 단위마다 한 줄이다. 근거: 사용자 결정 2026-12-23(묶음 라벨) */
     GoodsIssueBundle: {

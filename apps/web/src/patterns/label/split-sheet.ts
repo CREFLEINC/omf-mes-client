@@ -24,6 +24,7 @@ export interface RemainingSheetFields {
   uomCode: string | null;
   issuedAt: string | null;
   issueSeq: number;
+  locationCode?: string | null;
 }
 
 export const REMAINING_TITLE = 'REMAINING QTY';
@@ -179,7 +180,28 @@ export const layoutRemainingSheet = (
   draft.text('issueSeq', x1 - pad, y0 + 3, 8, `#${String(fields.issueSeq)}`, 'right');
   draft.hline(x0, x1, y0 + titleHeight);
 
-  const bodyTop = y0 + titleHeight + RULE;
+  const location = fields.locationCode?.trim() ?? '';
+  const locationFit =
+    location === ''
+      ? null
+      : draft.check(
+          fitId(location, 12, fullWidth - 2 * pad, measure, {
+            shrinkTo: 8,
+            maxLines: 1,
+            minPoint: 8,
+          }),
+          '위치',
+        );
+  if (locationFit !== null)
+    draft.text(
+      'location',
+      x0 + pad,
+      y0 + titleHeight + RULE + 2,
+      locationFit.point,
+      locationFit.lines[0] ?? '',
+    );
+  const bodyTop =
+    y0 + titleHeight + RULE + (locationFit === null ? 0 : lineHeight(locationFit.point) + 2);
   const bodyBottom = lotTop - RULE;
   const issuedAt = fields.issuedAt ?? '';
   const issuedWidth = issuedAt === '' ? 0 : measure(issuedAt, 7) + 10;
