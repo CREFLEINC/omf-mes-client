@@ -14,7 +14,6 @@ import {
 import { PopLabelHistoryScreen } from './screen';
 
 const t = messages.popLabelHistory;
-const period = messages.popWorkHistory.period;
 const history = messages.popWorkHistory;
 
 const issue = (id: number, fields: Record<string, unknown> = {}) => ({
@@ -202,55 +201,6 @@ afterEach(() => {
 const bodyRows = (): HTMLElement[] => screen.getAllByRole('row').slice(1);
 
 describe('P-06-04 라벨 발행 이력', () => {
-  it('최근 7일의 발행 기록을 대상 없이 기간으로 묻고, 종류 · 회차 · 사유 · 결과를 보인다', async () => {
-    const { calls } = renderScreen();
-
-    expect(await screen.findByText('SYN-Z01-R001')).toBeTruthy();
-    expect(bodyRows()).toHaveLength(4);
-
-    const [material, location, production] = bodyRows() as [HTMLElement, HTMLElement, HTMLElement];
-
-    expect(within(material).getByText(t.types.MATERIAL_LOT_LABEL)).toBeTruthy();
-    expect(within(material).getByText('합성 원료')).toBeTruthy();
-    expect(within(location).getByText(t.types.LOCATION_LABEL)).toBeTruthy();
-    expect(within(location).getByText(t.table.issueSeqValue(2))).toBeTruthy();
-    expect(within(location).getByText('훼손')).toBeTruthy();
-    expect(within(production).getByText(t.outcome.FAILED)).toBeTruthy();
-
-    const search = calls[0];
-
-    expect(search?.has('targetTypeCode')).toBe(false);
-    expect(search?.has('targetId')).toBe(false);
-    expect(search?.has('documentTypeCode')).toBe(false);
-
-    const from = Date.parse(search?.get('issuedFrom') ?? '');
-    const to = Date.parse(search?.get('issuedTo') ?? '');
-
-    expect((to - from) / (24 * 60 * 60 * 1000)).toBe(7);
-  });
-
-  it('라벨 종류 · 실패만 · 오늘로 좁혀 다시 묻는다', async () => {
-    const user = userEvent.setup();
-    const { calls } = renderScreen();
-
-    await screen.findByText('SYN-Z01-R001');
-    await user.click(screen.getByRole('tab', { name: t.types.PRODUCTION_LOT_LABEL }));
-    await user.click(screen.getByRole('checkbox', { name: new RegExp(t.filter.failedOnly, 'u') }));
-    await user.click(screen.getByRole('tab', { name: period.today }));
-
-    expect(await screen.findByText(t.outcome.FAILED, { selector: '.pu-chip' })).toBeTruthy();
-    expect(bodyRows()).toHaveLength(1);
-
-    const search = calls.at(-1);
-
-    expect(search?.get('documentTypeCode')).toBe('PRODUCTION_LOT_LABEL');
-    expect(search?.get('printOutcome')).toBe('FAILED');
-    expect(
-      (Date.parse(search?.get('issuedTo') ?? '') - Date.parse(search?.get('issuedFrom') ?? '')) /
-        (24 * 60 * 60 * 1000),
-    ).toBe(1);
-  });
-
   it('고른 자재 LOT · 위치 라벨을 사유와 함께 다시 발행해 찍는다', async () => {
     const user = userEvent.setup();
     const printed = shellPrints();

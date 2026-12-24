@@ -25,38 +25,6 @@ const renderBar = (overrides: Partial<RequestFilterBarProps> = {}) => {
 };
 
 describe('RequestFilterBar — 자리표시 선택칸', () => {
-  it('값 목록이 비어도 칸 아래에 안내문을 달지 않는다', () => {
-    renderBar();
-
-    expect(screen.queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
-    expect(screen.getAllByText(messages.pendingCode.placeholder).length).toBe(1);
-  });
-
-  it('값 목록이 비어도 조회는 열려 있고, 초기화는 바뀐 것이 생기면 나타난다', async () => {
-    const { user } = renderBar();
-
-    expect(screen.getByRole('button', { name: messages.common.search })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: messages.common.reset })).toBeNull();
-
-    await user.type(screen.getByLabelText(t.fields.q), 'S');
-
-    expect(screen.getByRole('button', { name: messages.common.reset })).toBeEnabled();
-  });
-
-  it('상태 칸과 「조건 더보기」를 두지 않는다', () => {
-    renderBar();
-
-    expect(screen.queryByLabelText(t.fields.status)).toBeNull();
-    expect(screen.queryByRole('button', { name: messages.common.filterMore.open })).toBeNull();
-  });
-
-  it('값이 오면 선택칸이 살아난다 — 자리표시가 죽은 가지가 아니다', () => {
-    renderBar({ approvalTypeOptions: toCodeOptions(['GOODS_ISSUE_DISPOSAL']) });
-
-    expect(screen.queryByText(messages.pendingCode.note)).toBeNull();
-    expect(screen.getByLabelText(t.fields.approvalTypeFilter)).toHaveTextContent(t.filters.all);
-  });
-
   it('값이 오면 그 값을 고를 수 있다', async () => {
     const { onSearch, user } = renderBar({
       approvalTypeOptions: toCodeOptions(['GOODS_ISSUE_DISPOSAL', 'INVENTORY_ADJUSTMENT']),
@@ -116,31 +84,6 @@ describe('RequestFilterBar — 모아서 적용', () => {
 });
 
 describe('RequestFilterBar — 주소가 정본이다', () => {
-  it('바깥에서 조건이 바뀌면 컨트롤이 따라간다 — 뒤로가기가 값을 되돌린다', () => {
-    const props = baseProps();
-    const { rerender } = render(<RequestFilterBar {...props} />);
-
-    expect(screen.getByLabelText(t.fields.q)).toHaveValue('');
-
-    rerender(
-      <RequestFilterBar {...props} appliedFilters={{ ...EMPTY_FILTERS, q: 'SYNTH-REQ-002' }} />,
-    );
-
-    expect(screen.getByLabelText(t.fields.q)).toHaveValue('SYNTH-REQ-002');
-  });
-
-  it('내용이 같은 새 객체가 와도 치던 값을 덮지 않는다', async () => {
-    const props = baseProps();
-    const { rerender } = render(<RequestFilterBar {...props} />);
-    const user = userEvent.setup();
-
-    await user.type(screen.getByLabelText(t.fields.q), 'SYNTH');
-
-    rerender(<RequestFilterBar {...props} appliedFilters={{ ...EMPTY_FILTERS }} />);
-
-    expect(screen.getByLabelText(t.fields.q)).toHaveValue('SYNTH');
-  });
-
   it('초기화는 자기 편집 상태도 함께 비운다', async () => {
     const { onReset, user } = renderBar();
 

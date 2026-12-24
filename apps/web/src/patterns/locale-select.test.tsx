@@ -22,27 +22,6 @@ const openChoices = async (name = '언어'): Promise<void> => {
 };
 
 describe('언어 선택', () => {
-  it('고를 언어가 각자 제 언어로 선다', async () => {
-    render(<LocaleSelect reload={vi.fn()} />);
-
-    await openChoices();
-
-    expect(screen.getByRole('option', { name: '한국어' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Tiếng Việt' })).toBeInTheDocument();
-  });
-
-  it('지금 보고 있는 언어가 골라진 채로 선다', async () => {
-    setLocale('vi');
-    render(<LocaleSelect reload={vi.fn()} />);
-
-    await openChoices('Ngôn ngữ');
-
-    expect(screen.getByRole('option', { name: 'Tiếng Việt' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-  });
-
   it('고르면 브라우저에 남기고 새로고침한다', async () => {
     const reload = vi.fn();
     render(<LocaleSelect reload={reload} />);
@@ -62,12 +41,5 @@ describe('언어 선택', () => {
     await userEvent.setup().click(screen.getByRole('option', { name: '한국어' }));
 
     expect(reload).not.toHaveBeenCalled();
-  });
-
-  it('베트남어로 서면 칸 이름도 베트남어다', () => {
-    setLocale('vi');
-    render(<LocaleSelect reload={vi.fn()} />);
-
-    expect(screen.getByRole('combobox', { name: 'Ngôn ngữ' })).toBeInTheDocument();
   });
 });

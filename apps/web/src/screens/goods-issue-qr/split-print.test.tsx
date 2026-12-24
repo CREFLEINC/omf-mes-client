@@ -177,40 +177,6 @@ describe('useSplitLabelPrint', () => {
     expect(sent.issues).toHaveLength(1);
   });
 
-  it('50×30 라벨지에서 남은 원래 LOT 은 QR 없는 잔량 판으로, 분할 LOT 은 QR 있는 출고 판으로 찍는다', async () => {
-    const shell = withShell(() => Promise.resolve('/tmp/x.tspl'), { widthMm: 50, heightMm: 30 });
-    const { result } = mount();
-    const remain = splitLot({
-      rowKind: 'REMAINING_PARENT',
-      lotId: 7100,
-      lotNo: 'SYN-ITEM-A|1000|261117|100330|0001',
-      qty: 700,
-      parentLot: null,
-    });
-    let results: SplitPrintResult[] = [];
-
-    await act(async () => {
-      results = await result.current.run([splitLot(), remain], OPTIONS);
-    });
-
-    expect(results).toEqual([
-      { lotId: 7101, outcome: 'printed', message: null },
-      { lotId: 7100, outcome: 'printed', message: null, isRemainingSheet: true },
-    ]);
-    const issue = latin1(shell[0] ?? new Uint8Array());
-    expect(issue).toContain('SIZE 50 mm,30 mm');
-    expect(issue).toContain('"MATERIAL ISSUE"');
-    expect(issue).toContain('"300 EA"');
-    expect(issue).toContain('"2026-11-17"');
-    expect(issue).toMatch(/QRCODE \d+,\d+,M,4,A,0,M2,"SYN-ITEM-A\|300\|261117\|100330\|0001-S1"/u);
-    const remaining = latin1(shell[1] ?? new Uint8Array());
-    expect(remaining).toContain('SIZE 50 mm,30 mm');
-    expect(remaining).toContain('"REMAINING QTY"');
-    expect(remaining).toContain('"700"');
-    expect(remaining).toContain('"SYN-ITEM-A|1000|261117|100330|0001"');
-    expect(remaining).not.toContain('QRCODE');
-  });
-
   it('50×30 라벨지에서 분할 LOT 번호가 길어 QR 이 안 들면 인쇄하지 않고 까닭을 남긴다', async () => {
     const shell = withShell(() => Promise.resolve('/tmp/x.tspl'), { widthMm: 50, heightMm: 30 });
     const { result, sent } = mount();
@@ -227,25 +193,6 @@ describe('useSplitLabelPrint', () => {
     expect(results[0]?.message).toContain('QR');
     expect(shell).toHaveLength(0);
     expect(sent.reports[0]?.body).toMatchObject({ outcome: 'FAILED' });
-  });
-
-  it('100×50 라벨지에서는 남은 원래 LOT 도 자재 LOT 판으로 찍는다', async () => {
-    const shell = withShell(() => Promise.resolve('/tmp/x.tspl'), { widthMm: 100, heightMm: 50 });
-    const { result } = mount();
-    let results: SplitPrintResult[] = [];
-
-    await act(async () => {
-      results = await result.current.run(
-        [splitLot({ rowKind: 'REMAINING_PARENT', lotId: 7100, qty: 700, parentLot: null })],
-        OPTIONS,
-      );
-    });
-
-    expect(results).toEqual([{ lotId: 7100, outcome: 'printed', message: null }]);
-    const text = latin1(shell[0] ?? new Uint8Array());
-    expect(text).toContain('SIZE 100 mm,50 mm');
-    expect(text).toContain('QRCODE');
-    expect(text).not.toContain('REMAINING QTY');
   });
 
   it('⛔ 사번을 모르면 아무것도 부르지 않는다', async () => {

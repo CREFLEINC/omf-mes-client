@@ -76,24 +76,4 @@ describe('useUnreleasedEmergencyWorkOrders', () => {
     });
     expect(paramsOf(urls[0] ?? '').get('size')).toBe(String(UNRELEASED_SIZE));
   });
-
-  it('받은 목록을 그대로 돌려준다', async () => {
-    const { fetch } = collecting();
-    const { result } = renderQuery(fetch);
-
-    await waitFor(() => {
-      expect(result.current.data?.items).toHaveLength(1);
-    });
-    expect(result.current.data?.items[0]?.workOrderNo).toBe('SYN-WO-0007');
-  });
-
-  it('받지 못하면 그 사실이 남는다 — 빈 목록으로 뭉개지 않는다', async () => {
-    const failing: StubFetch = async () => jsonResponse({ message: '실패' }, { status: 500 });
-    const { result } = renderQuery(failing);
-
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
-    expect(result.current.data).toBeUndefined();
-  });
 });

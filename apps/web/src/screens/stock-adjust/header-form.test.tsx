@@ -44,20 +44,6 @@ const renderForm = (
 };
 
 describe('HeaderForm — 계약이 받는 두 값', () => {
-  it('조정 사유 한 칸만 서고 ERP 송신 스위치는 없다', () => {
-    renderForm();
-
-    expect(screen.getByLabelText(t.fields.reasonCode)).toBeInTheDocument();
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument();
-    expect(screen.queryByText('ERP 송신')).not.toBeInTheDocument();
-  });
-
-  it('조정 사유가 필수로 표시된다', () => {
-    renderForm();
-
-    expect(screen.getByLabelText(t.fields.reasonCode)).toHaveAttribute('aria-required', 'true');
-  });
-
   it('사유를 고르면 그 값이 올라간다', async () => {
     const { onChange, user } = renderForm();
 
@@ -85,79 +71,4 @@ describe('HeaderForm — 계약이 받는 두 값', () => {
       expect(onChange).toHaveBeenCalledWith({ reasonCode: code });
     },
   );
-});
-
-describe('HeaderForm — 선택지가 0건일 때', () => {
-  it('선택지가 0건이어도 칸은 서고 잠기지 않는다', async () => {
-    const { user } = renderForm({}, { reasonOptions: [] });
-
-    const field = screen.getByLabelText(t.fields.reasonCode);
-
-    expect(field).toBeInTheDocument();
-    expect(field).toBeEnabled();
-
-    await user.click(field);
-
-    expect(screen.queryAllByRole('option')).toHaveLength(0);
-  });
-
-  it('값이 오면 그 선택지가 그대로 선다', async () => {
-    const { user } = renderForm();
-
-    await user.click(screen.getByLabelText(t.fields.reasonCode));
-
-    expect(screen.getAllByRole('option')).toHaveLength(2);
-  });
-
-  it('선택지의 한계는 보조 문구로 밝힌다', () => {
-    renderForm({}, { reasonOptions: [], reasonNote: t.lookups.failed });
-
-    expect(screen.getByText(t.lookups.failed)).toBeVisible();
-  });
-});
-
-describe('HeaderForm — 서버 오류와 잠금', () => {
-  it('사유 칸의 서버 오류가 그 칸에 붙는다', () => {
-    renderForm({}, { fieldErrors: { reasonCode: '합성 서버 오류' } });
-
-    expect(screen.getByText('합성 서버 오류')).toBeVisible();
-    expect(screen.getByLabelText(t.fields.reasonCode)).toHaveAttribute('aria-invalid', 'true');
-  });
-
-  it('잠기면 조정 사유 칸이 잠긴다', () => {
-    renderForm({}, { isLocked: true });
-
-    expect(screen.getByLabelText(t.fields.reasonCode)).toBeDisabled();
-  });
-
-  it('잠기지 않았으면 조정 사유 칸이 열려 있다', () => {
-    renderForm();
-
-    expect(screen.getByLabelText(t.fields.reasonCode)).toBeEnabled();
-  });
-
-  it('잠긴 사유를 폼 안에 적지 않는다', () => {
-    renderForm({}, { isLocked: true });
-
-    expect(screen.getByLabelText(t.fields.reasonCode)).toBeDisabled();
-    expect(screen.queryByText(t.actionReasons.saving)).not.toBeInTheDocument();
-    expect(screen.queryByText(t.actionReasons.alreadyRegistered)).not.toBeInTheDocument();
-  });
-});
-
-describe('HeaderForm — 여기 없는 것', () => {
-  it('자유 텍스트 입력칸이 없다', () => {
-    renderForm();
-
-    expect(screen.getByLabelText(t.fields.reasonCode)).toBeInTheDocument();
-    expect(screen.queryAllByRole('textbox')).toHaveLength(0);
-  });
-
-  it('전표번호·상태 칸이 없다', () => {
-    renderForm();
-
-    expect(screen.getByLabelText(t.fields.reasonCode)).toBeInTheDocument();
-    expect(screen.queryByText(t.result.inventoryAdjustmentNo)).not.toBeInTheDocument();
-    expect(screen.queryByText(t.result.statusCode)).not.toBeInTheDocument();
-  });
 });

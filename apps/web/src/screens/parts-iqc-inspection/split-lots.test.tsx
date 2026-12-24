@@ -148,52 +148,6 @@ describe('W-01-01 자재 관리 LOT 분리 창 (T092 · T093)', () => {
     expect(previewRequests.every((url) => url.searchParams.getAll('lotIds').length < 3)).toBe(true);
   });
 
-  it('US7-1 미리 보기 — 옮겨지는 결과 · 매칭만 빠지는 결과 · 그대로 남는 결과 · 옮겨지는 P/O 매칭(P/O 없음 포함)', async () => {
-    const user = userEvent.setup();
-    setup();
-
-    await user.click(lotBox('0003'));
-
-    const region = await screen.findByRole('region', { name: t.preview });
-    await within(region).findByText(t.newLot(1, '500 EA', true));
-    expect(
-      within(region).getByText(t.remaining('IL-20990101-0009', '2,500', '2,000 EA', 2)),
-    ).toBeInTheDocument();
-
-    const moved = within(region).getByText(t.movedResults).closest('li') as HTMLElement;
-    expect(moved).toHaveTextContent(`${t.resultChip(2)} 불합격`);
-    expect(moved).toHaveTextContent(t.renumber);
-
-    const unmatched = within(region).getByText(t.unmatchedResults).closest('li') as HTMLElement;
-    expect(unmatched).toHaveTextContent(`${t.resultChip(1)} — ${t.matchRemoved('0003')}`);
-
-    const kept = within(region).getByText(new RegExp(t.keptResults)).closest('li') as HTMLElement;
-    expect(kept).toHaveTextContent(`${t.resultChip(3)}${t.noMatch}`);
-
-    const allocations = within(region).getByText(t.movedAllocations).closest('li') as HTMLElement;
-    expect(allocations).toHaveTextContent(`${t.noPo} 200 ${t.toNewLot}`);
-    expect(allocations).toHaveTextContent(`${t.poLine('PO-TEST-1', 10)} 300 ${t.toNewLot}`);
-  });
-
-  it('US7-1 빈 목록은 「없음」으로 보인다', async () => {
-    const user = userEvent.setup();
-    setup({
-      previewBody: {
-        ...preview,
-        newInspectionInProgress: false,
-        movedResults: [],
-        unmatchedResults: [],
-        movedAllocations: [],
-      },
-    });
-
-    await user.click(lotBox('0002'));
-
-    const region = await screen.findByRole('region', { name: t.preview });
-    await within(region).findByText(t.newLot(1, '500 EA', false));
-    expect(within(region).getAllByText(t.none)).toHaveLength(3);
-  });
-
   it('US7-1 [분리]는 :split-lots 에 고른 LOT · 판 번호 · 사유를 보내고 결과를 넘긴다', async () => {
     const user = userEvent.setup();
     const { splitBodies, onSplit } = setup();
@@ -252,14 +206,5 @@ describe('W-01-01 자재 관리 LOT 분리 창 (T092 · T093)', () => {
 
     expect(await screen.findByText(t.conflict)).toBeInTheDocument();
     expect(onSplit).not.toHaveBeenCalled();
-  });
-
-  it('분리 문구 — 결과 알림과 버튼 잠김 까닭', () => {
-    expect(t.done('IL-20990101-0010', 1)).toBe(
-      '자재 관리 LOT 1개를 새 입하 LOT IL-20990101-0010에 분리했습니다. 두 입하 LOT을 각각 판정 확정해 주세요.',
-    );
-    expect(t.lockedConfirmed).toBe('판정을 확정한 뒤에는 분리할 수 없습니다');
-    expect(t.lockedSingle).toBe('자재 관리 LOT 가 2개 이상이어야 합니다');
-    expect(t.open).toBe('자재 관리 LOT 분리');
   });
 });

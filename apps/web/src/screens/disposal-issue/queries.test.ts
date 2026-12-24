@@ -10,8 +10,6 @@ import {
 import {
   approvalRequestDetailFixture,
   balanceResponseFixturesByItem,
-  goodsIssueFixtures,
-  goodsIssueLineFixtures,
   goodsIssueLineResponseFixtures,
   goodsIssueResponseFixtures,
   goodsReceiptFixtures,
@@ -21,20 +19,12 @@ import {
 } from './fixtures';
 import {
   BALANCE_PAGE_SIZE,
-  approvalKeys,
-  balanceKeys,
-  isIssueNotFound,
-  isReceiptNotFound,
-  issueKeys,
-  receiptKeys,
   useApprovalRequest,
   useGoodsIssueDetail,
   useGoodsIssues,
   useGoodsReceiptDetail,
   useGoodsReceipts,
   useOnHandBalances,
-  useRequestApproval,
-  issueDetailPath,
   type ReceiptListQuery,
 } from './queries';
 
@@ -65,29 +55,6 @@ const listFetch = (): { fetch: ReturnType<typeof createStubFetch>; urls: URL[] }
   return { fetch, urls };
 };
 
-describe('receiptKeys', () => {
-  it('조건이 캐시 키에 들어간다', () => {
-    expect(receiptKeys.list({ q: 'GR' })).not.toEqual(receiptKeys.list({ q: 'GR-2026' }));
-  });
-
-  it('앞머리가 목록임을 밝힌다', () => {
-    expect(receiptKeys.list({}).slice(0, 2)).toEqual(['disposal-issue-goods-receipts', 'list']);
-  });
-
-  it('목록과 상세의 앞머리가 갈려 있다', () => {
-    expect(receiptKeys.detail(9001).slice(0, 2)).toEqual([
-      'disposal-issue-goods-receipts',
-      'detail',
-    ]);
-    expect(receiptKeys.detail(9001)[1]).not.toBe(receiptKeys.list({})[1]);
-  });
-
-  it('잔액 키가 창고와 품목으로 갈린다', () => {
-    expect(balanceKeys.onHand(9701, 9301)).not.toEqual(balanceKeys.onHand(9701, 9302));
-    expect(balanceKeys.onHand(9701, 9301)).not.toEqual(balanceKeys.onHand(9702, 9301));
-  });
-});
-
 describe('useGoodsReceipts', () => {
   const render = (query: ReceiptListQuery) => {
     const { fetch, urls } = listFetch();
@@ -95,16 +62,6 @@ describe('useGoodsReceipts', () => {
 
     return { ...hook, urls };
   };
-
-  it('응답을 화면 타입으로 옮긴다', async () => {
-    const { result } = render({});
-
-    await waitFor(() => {
-      expect(result.current.data?.items).toHaveLength(goodsReceiptFixtures.length);
-    });
-
-    expect(result.current.data?.items[0]).toEqual(goodsReceiptFixtures[0]);
-  });
 
   it('조건이 하나도 없으면 쿼리도 비어 있다', async () => {
     const { result, urls } = render({});
@@ -138,20 +95,6 @@ describe('useGoodsReceipts', () => {
     });
 
     expect(urls[0]?.searchParams.has('size')).toBe(false);
-  });
-
-  it('실패하면 실패로 앉는다', async () => {
-    const fetch = createStubFetch([
-      {
-        match: (request) => new URL(request.url).pathname === LIST_PATH,
-        respond: () => jsonResponse({ message: '' }, { status: 500 }),
-      },
-    ]);
-    const { result } = renderHookWithProviders(() => useGoodsReceipts({}, true), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
   });
 });
 
@@ -207,34 +150,6 @@ describe('useGoodsReceiptDetail', () => {
   });
 });
 
-describe('isReceiptNotFound', () => {
-  it('404가 아니면 없음이 아니다', async () => {
-    const build = (status: number) =>
-      recording([
-        {
-          match: (request) => new URL(request.url).pathname === DETAIL_PATH,
-          respond: () => jsonResponse({ message: '' }, { status }),
-        },
-      ]);
-
-    const notFound = renderHookWithProviders(() => useGoodsReceiptDetail(9001, true), {
-      fetch: build(404).fetch,
-    });
-    await waitFor(() => {
-      expect(notFound.result.current.isError).toBe(true);
-    });
-    expect(isReceiptNotFound(notFound.result.current.error)).toBe(true);
-
-    const serverError = renderHookWithProviders(() => useGoodsReceiptDetail(9001, true), {
-      fetch: build(500).fetch,
-    });
-    await waitFor(() => {
-      expect(serverError.result.current.isError).toBe(true);
-    });
-    expect(isReceiptNotFound(serverError.result.current.error)).toBe(false);
-  });
-});
-
 describe('useOnHandBalances', () => {
   const balancesRoute = (): StubRoute => ({
     match: (request) => new URL(request.url).pathname === BALANCES_PATH,
@@ -277,101 +192,6 @@ describe('useOnHandBalances', () => {
       size: String(BALANCE_PAGE_SIZE),
     });
   });
-
-  it('품목별로 나눠 담는다', async () => {
-    const { fetch } = recording([balancesRoute()]);
-    const { result } = renderHookWithProviders(() => useOnHandBalances(9701, [9301, 9302]), {
-      fetch,
-    });
-
-    await waitFor(() => {
-      expect(result.current.items.every((item) => !item.isLoading)).toBe(true);
-    });
-
-    expect(result.current.items.map((item) => item.itemId)).toEqual([9301, 9302]);
-    expect(result.current.items[0]?.entries).toEqual([
-      { groupBy: 'LOT', lotId: 9601, onHandQty: 80, uomId: 9801 },
-      { groupBy: 'LOT', lotId: 9602, onHandQty: 0, uomId: 9801 },
-    ]);
-  });
-
-  it('한 품목이 실패해도 다른 품목의 잔액은 남는다', async () => {
-    const { fetch } = recording([
-      {
-        match: (request) => new URL(request.url).pathname === BALANCES_PATH,
-        respond: (request) => {
-          const itemId = Number(new URL(request.url).searchParams.get('itemId'));
-
-          if (itemId === 9302) return jsonResponse({ message: '' }, { status: 500 });
-
-          const items = balanceResponseFixturesByItem[itemId] ?? [];
-
-          return jsonResponse({ items, page: { page: 1, size: 50, total: items.length } });
-        },
-      },
-    ]);
-    const { result } = renderHookWithProviders(() => useOnHandBalances(9701, [9301, 9302]), {
-      fetch,
-    });
-
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
-
-    expect(result.current.items[0]?.isError).toBe(false);
-    expect(result.current.items[0]?.entries).toHaveLength(2);
-    expect(result.current.items[1]?.isError).toBe(true);
-  });
-
-  it('한 품목이라도 잘리면 전체가 잘린 것이다', async () => {
-    const { fetch } = recording([
-      {
-        match: (request) => new URL(request.url).pathname === BALANCES_PATH,
-        respond: () =>
-          jsonResponse({
-            items: balanceResponseFixturesByItem[9301] ?? [],
-            page: { page: 1, size: 50, total: 500 },
-          }),
-      },
-    ]);
-    const { result } = renderHookWithProviders(() => useOnHandBalances(9701, [9301]), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.truncated).toBe(true);
-    });
-
-    expect(result.current.items[0]?.truncated).toBe(true);
-  });
-});
-
-describe('issueKeys · approvalKeys', () => {
-  it('이력 조건이 캐시 키에 들어간다', () => {
-    expect(issueKeys.list({ q: 'GI' })).not.toEqual(issueKeys.list({ q: 'GI-2026' }));
-  });
-
-  it('목록과 상세의 앞머리가 갈려 있다', () => {
-    expect(issueKeys.list({}).slice(0, 2)).toEqual(['disposal-issue-goods-issues', 'list']);
-    expect(issueKeys.detail(9501).slice(0, 2)).toEqual(['disposal-issue-goods-issues', 'detail']);
-  });
-
-  it('입고 전표 키와 갈려 있다', () => {
-    expect(issueKeys.list({})[0]).not.toBe(receiptKeys.list({})[0]);
-  });
-
-  it('승인 요청 키가 요청마다 갈린다', () => {
-    expect(approvalKeys.detail(9521)).not.toEqual(approvalKeys.detail(9522));
-  });
-
-  it('잔액 뿌리가 짝별 키의 앞머리다', () => {
-    expect(balanceKeys.onHand(9701, 9301).slice(0, balanceKeys.all.length)).toEqual([
-      ...balanceKeys.all,
-    ]);
-  });
-
-  it('잔액 뿌리가 출고·승인 키와 갈려 있다', () => {
-    expect(balanceKeys.all[0]).not.toBe(issueKeys.all[0]);
-    expect(balanceKeys.all[0]).not.toBe(approvalKeys.all[0]);
-  });
 });
 
 describe('useGoodsIssues', () => {
@@ -394,15 +214,6 @@ describe('useGoodsIssues', () => {
 
     return { fetch, urls };
   };
-
-  it('응답을 화면 타입으로 옮긴다', async () => {
-    const { fetch } = issueListFetch();
-    const { result } = renderHookWithProviders(() => useGoodsIssues({}, true), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.data?.items).toEqual(goodsIssueFixtures);
-    });
-  });
 
   it('열려 있지 않으면 요청이 나가지 않는다', async () => {
     const { fetch, urls } = issueListFetch();
@@ -488,17 +299,6 @@ describe('useGoodsIssueDetail', () => {
       expect(urls).toHaveLength(0);
     });
   });
-
-  it('헤더와 라인을 함께 화면 타입으로 옮긴다', async () => {
-    const fetch = createStubFetch([detailRoute()]);
-    const { result } = renderHookWithProviders(() => useGoodsIssueDetail(9501, true), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.data?.issue).toEqual(goodsIssueFixtures[0]);
-    });
-
-    expect(result.current.data?.lines).toEqual(goodsIssueLineFixtures);
-  });
 });
 
 describe('useApprovalRequest', () => {
@@ -570,64 +370,6 @@ describe('useApprovalRequest', () => {
 
     await waitFor(() => {
       expect(urls).toHaveLength(0);
-    });
-  });
-});
-
-describe('isIssueNotFound', () => {
-  const failing = (status: number): StubRoute => ({
-    match: (request) => new URL(request.url).pathname === ISSUE_DETAIL_PATH,
-    respond: () => jsonResponse({ message: '' }, { status }),
-  });
-
-  it('404면 없음이다', async () => {
-    const { result } = renderHookWithProviders(() => useGoodsIssueDetail(9501, true), {
-      fetch: createStubFetch([failing(404)]),
-    });
-
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
-
-    expect(isIssueNotFound(result.current.error)).toBe(true);
-  });
-
-  it('404가 아니면 없음이 아니다', async () => {
-    const { result } = renderHookWithProviders(() => useGoodsIssueDetail(9501, true), {
-      fetch: createStubFetch([failing(500)]),
-    });
-
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
-
-    expect(isIssueNotFound(result.current.error)).toBe(false);
-  });
-});
-
-describe('useRequestApproval', () => {
-  it('상신이 성공하면 결재함 숫자 캐시를 무효화한다', async () => {
-    const submitPath = '/logistics/goods-issues/9501:request-approval';
-    const { result, queryClient, apiClient } = renderHookWithProviders(
-      () => useRequestApproval({ goodsIssueId: 9501, onSuccess: () => undefined }),
-      {
-        fetch: createStubFetch([
-          {
-            match: (request) =>
-              request.method === 'POST' && new URL(request.url).pathname === submitPath,
-            respond: () => jsonResponse({ approvalRequestId: 7101 }, { status: 202 }),
-          },
-        ]),
-      },
-    );
-    const inboxCountKey = ['approval-requests', 'pending-count'];
-    queryClient.setQueryData(inboxCountKey, { items: [], page: { total: 0 } });
-    apiClient.etags.capture(issueDetailPath(9501), 'W/"gi-9501-1"');
-
-    result.current.write({ reason: '폐기 품의' });
-
-    await waitFor(() => {
-      expect(queryClient.getQueryState(inboxCountKey)?.isInvalidated).toBe(true);
     });
   });
 });

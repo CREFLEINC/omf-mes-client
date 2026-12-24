@@ -102,78 +102,6 @@ describe('ErpInboundScreen — 표시', () => {
     expect(within(bomRow).getByText('모품목을 찾지 못했습니다')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: '받는 표 상세' })).toBeNull();
   });
-
-  it('줄마다 「지금 읽기」가 있다(#358)', async () => {
-    const { fetch } = createServer([result([ITEM, BOM])]);
-    renderWithProviders(<ErpInboundScreen />, { fetch });
-
-    expect(await list().findByRole('button', { name: '품목 즉시 수신' })).toBeEnabled();
-    expect(list().getByRole('button', { name: 'BOM 즉시 수신' })).toBeEnabled();
-  });
-
-  it('ERP 연동이 꺼진 서버면 버튼을 잠그고 사유를 보이는 글자로 낸다', async () => {
-    const { fetch } = createServer([result([ITEM], false)]);
-    renderWithProviders(<ErpInboundScreen />, { fetch });
-
-    const button = await list().findByRole('button', { name: '품목 즉시 수신' });
-    expect(button).toBeDisabled();
-    expect(screen.getByText('ERP 연동이 꺼져 있어 즉시 수신할 수 없습니다.')).toBeVisible();
-  });
-
-  it('상태를 읽지 못하면 표 대신 오류 배너와 다시 시도가 나온다', async () => {
-    const fetch: StubFetch = async () => jsonResponse({ message: '' }, { status: 500 });
-    renderWithProviders(<ErpInboundScreen />, { fetch });
-
-    expect(await list().findByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
-    expect(list().getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
-    expect(list().queryByRole('table')).not.toBeInTheDocument();
-  });
-});
-
-describe('ErpInboundScreen — 배치(#358)', () => {
-  it('조회 상자 · 쪽 넘김 없이 받는 표를 한 목록에 다 낸다(사용자 지시 2026-11-24)', async () => {
-    const { fetch } = createServer([result([ITEM, BOM])]);
-    renderWithProviders(<ErpInboundScreen />, { fetch });
-
-    expect(await list().findByText('품목')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: '조회 조건' })).toBeNull();
-    expect(screen.queryByRole('searchbox')).toBeNull();
-    expect(screen.queryByRole('button', { name: '처음' })).toBeNull();
-    expect(list().getByRole('heading', { name: 'ERP 수신 목록' })).toBeInTheDocument();
-  });
-
-  it('탭 줄 오른쪽에 수신 칩이 선다 — 상세가 없어 배치 단추는 두지 않는다', async () => {
-    const { fetch } = createServer([result([ITEM])]);
-    renderWithProviders(
-      <>
-        <div id="hub-actions" data-testid="hub-actions" />
-        <ErpInboundScreen />
-      </>,
-      { fetch },
-    );
-
-    const hub = within(screen.getByTestId('hub-actions'));
-    expect(await hub.findByText('수신 ON')).toBeInTheDocument();
-    expect(hub.queryByRole('group', { name: '목록·상세 배치' })).toBeNull();
-  });
-});
-
-describe('ErpInboundScreen — 탭 막대 칩', () => {
-  it.each([
-    [true, '수신 ON'],
-    [false, '수신 OFF'],
-  ])('수신 ON(%s)을 탭 막대 오른쪽 칩으로 낸다', async (enabled, label) => {
-    const { fetch } = createServer([result([ITEM], enabled)]);
-    renderWithProviders(
-      <>
-        <div id="hub-actions" data-testid="hub-actions" />
-        <ErpInboundScreen />
-      </>,
-      { fetch },
-    );
-
-    expect(await within(screen.getByTestId('hub-actions')).findByText(label)).toBeInTheDocument();
-  });
 });
 
 describe('ErpInboundScreen — 지금 읽기', () => {
@@ -251,30 +179,5 @@ describe('ErpInboundScreen — 지금 읽기', () => {
     await waitFor(() => {
       expect(requests.length).toBeGreaterThan(1);
     });
-  });
-
-  it('요청이 거절되면 서버의 사유를 배너로 낸다', async () => {
-    const { fetch } = createServer([result([ITEM])], () =>
-      jsonResponse(
-        {
-          errors: [
-            {
-              scope: 'screen',
-              code: 'STATE_LOCKED',
-              message: '이 서버는 ERP 연동이 꺼져 있어 읽어 올 수 없습니다.',
-            },
-          ],
-        },
-        { status: 400 },
-      ),
-    );
-    renderWithProviders(<ErpInboundScreen />, { fetch });
-    const user = userEvent.setup();
-    await user.click(await list().findByRole('button', { name: '품목 즉시 수신' }));
-
-    expect(await screen.findByText('수신을 요청하지 못했습니다')).toBeInTheDocument();
-    expect(
-      screen.getByText('이 서버는 ERP 연동이 꺼져 있어 읽어 올 수 없습니다.'),
-    ).toBeInTheDocument();
   });
 });

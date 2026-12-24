@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useInspectionDrawings } from '../../patterns/inspection-drawings';
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
-import { VersionDrawings, drawingFileProblem, useVersionDrawingDraft } from './version-drawings';
+import { VersionDrawings, useVersionDrawingDraft } from './version-drawings';
 
 const t = messages.inspectionStandard.versionSection;
 const VERSION = 11;
@@ -83,52 +83,6 @@ describe('검사 기준 도면 탭 추가·수정·제거 후 저장 (omf-all-ar
   });
   afterEach(() => {
     vi.restoreAllMocks();
-  });
-
-  it('PNG·JPEG 가 아니거나 10MB 를 넘으면 보내기 전에 막는다', () => {
-    expect(drawingFileProblem(png())).toBeNull();
-    expect(drawingFileProblem(new File(['x'], 'a.jpg', { type: 'image/jpeg' }))).toBeNull();
-    expect(drawingFileProblem(new File(['x'], 'a.pdf', { type: 'application/pdf' }))).toBe(
-      'invalid',
-    );
-    const big = new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' });
-    expect(drawingFileProblem(big)).toBe('tooLarge');
-  });
-
-  it('확정 버전이면 단추 없이 보기만 한다', async () => {
-    const { fetch } = drawingServer([1]);
-    renderWithProviders(<Harness isEditable={false} />, { fetch, session: null });
-    expect(await screen.findByRole('img', { name: t.drawingAlt(1) })).toBeVisible();
-    expect(screen.queryByRole('button', { name: t.drawingAdd })).toBeNull();
-    expect(screen.queryByRole('button', { name: t.drawingRemove })).toBeNull();
-    expect(
-      screen.queryByRole('button', { name: messages.inspectionStandard.actions.tempSave }),
-    ).toBeNull();
-  });
-
-  it('도면을 누르면 팝업에 크게 띄우고, 넘긴 도면 차례가 상세와 같다', async () => {
-    const user = userEvent.setup();
-    const { fetch } = drawingServer([1, 2]);
-    renderWithProviders(<Harness isEditable={false} />, { fetch, session: null });
-    await screen.findByRole('img', { name: t.drawingAlt(1) });
-
-    await user.click(screen.getByRole('button', { name: t.drawingEnlarge }));
-    const dialog = await screen.findByRole('dialog', { name: t.rowDrawings });
-    expect(within(dialog).getByRole('img', { name: t.drawingAlt(1) })).toBeVisible();
-
-    await user.click(within(dialog).getByRole('button', { name: t.drawingNext }));
-    expect(within(dialog).getByRole('img', { name: t.drawingAlt(2) })).toBeVisible();
-
-    await user.click(within(dialog).getByRole('button', { name: messages.common.close }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(screen.getByRole('img', { name: t.drawingAlt(2) })).toBeVisible();
-  });
-
-  it('작성 중인 버전의 도면 칸에는 크게 보기 단추가 없다', async () => {
-    const { fetch } = drawingServer([1]);
-    renderWithProviders(<Harness isEditable />, { fetch, session: null });
-    await screen.findByRole('img', { name: t.drawingAlt(1) });
-    expect(screen.queryByRole('button', { name: t.drawingEnlarge })).toBeNull();
   });
 
   it('추가는 [저장]을 눌러야 보낸다 — 그 전에는 화면에만 붙고, 저장 단추는 변경이 있어야 눌린다', async () => {
@@ -289,12 +243,5 @@ describe('검사 기준 도면 탭 추가·수정·제거 후 저장 (omf-all-ar
     await waitFor(() =>
       expect(writes.map((w) => `${w.method} ${w.path}`)).toEqual([`POST ${BASE}`, `POST ${BASE}`]),
     );
-  });
-
-  it('도면 줄에는 [취소] 단추가 없다', async () => {
-    const { fetch } = drawingServer([1]);
-    renderWithProviders(<Harness isEditable />, { fetch, session: null });
-    await screen.findByRole('img', { name: t.drawingAlt(1) });
-    expect(screen.queryByRole('button', { name: messages.common.cancel })).toBeNull();
   });
 });

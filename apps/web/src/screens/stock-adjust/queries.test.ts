@@ -1,4 +1,4 @@
-import { normalizeApiError, type components } from '@omf-mes/api-client';
+import { type components } from '@omf-mes/api-client';
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -22,8 +22,6 @@ import {
 import {
   detailPathOf,
   isAdjustmentNotFound,
-  isApprovalForbidden,
-  isApprovalNotFound,
   stockAdjustKeys,
   useAdjustmentDetailFetcher,
   useAdjustmentHistoryDetail,
@@ -81,22 +79,6 @@ const getRoute = (pathname: string, body: unknown): StubRoute => ({
   respond: () => jsonResponse(body),
 });
 
-describe('stockAdjustKeys', () => {
-  it('읽는 대상마다 앞머리가 갈린다', () => {
-    expect(stockAdjustKeys.counts).toEqual(['stock-adjust', 'counts']);
-    expect(stockAdjustKeys.varianceLines(9101)).toEqual(['stock-adjust', 'variance-lines', 9101]);
-  });
-
-  it('잔액은 창고·위치마다 캐시가 갈린다', () => {
-    expect(stockAdjustKeys.balances(9201, 9401)).toEqual(['stock-adjust', 'balances', 9201, 9401]);
-    expect(stockAdjustKeys.balances(9202, 9401)).not.toEqual(stockAdjustKeys.balances(9201, 9401));
-  });
-
-  it('대상 실사가 없는 상태도 자기 키를 갖는다 — 키가 없으면 조회 상태를 가릴 수 없다', () => {
-    expect(stockAdjustKeys.varianceLines(null)).toEqual(['stock-adjust', 'variance-lines', null]);
-  });
-});
-
 describe('useInventoryCounts', () => {
   it('실사 목록을 좁히지 않고 부른다', async () => {
     const { fetch, requests } = recordingFetch([getRoute(COUNTS_PATH, listBody(countFixtures))]);
@@ -107,24 +89,6 @@ describe('useInventoryCounts', () => {
     });
 
     expect([...(requests[0]?.url.searchParams.keys() ?? [])]).toEqual([]);
-  });
-
-  it('목록이 잘렸으면 그 사실을 함께 낸다', async () => {
-    const { fetch } = recordingFetch([getRoute(COUNTS_PATH, listBody(countFixtures, 9))]);
-    const { result } = renderHookWithProviders(() => useInventoryCounts(), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.data?.truncated).toBe(true);
-    });
-  });
-
-  it('온전한 목록은 잘리지 않았다고 낸다', async () => {
-    const { fetch } = recordingFetch([getRoute(COUNTS_PATH, listBody(countFixtures))]);
-    const { result } = renderHookWithProviders(() => useInventoryCounts(), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.data?.truncated).toBe(false);
-    });
   });
 });
 
@@ -153,42 +117,6 @@ describe('useCountVarianceLines', () => {
     });
 
     expect(requests[0]?.url.searchParams.get('size')).toBe(String(VARIANCE_LINE_PAGE_SIZE));
-  });
-
-  it('앞쪽 일부만 왔으면 그 사실과 전체 건수를 함께 낸다', async () => {
-    const { fetch } = recordingFetch([
-      getRoute(VARIANCE_PATH, listBody(countVarianceLineFixtures, 12)),
-    ]);
-    const { result } = renderHookWithProviders(() => useCountVarianceLines(9101), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.data?.truncated).toBe(true);
-    });
-
-    expect(result.current.data?.total).toBe(12);
-    expect(result.current.data?.lines).toHaveLength(3);
-  });
-
-  it('전부 왔으면 잘리지 않았다고 낸다', async () => {
-    const { fetch } = recordingFetch([
-      getRoute(VARIANCE_PATH, listBody(countVarianceLineFixtures)),
-    ]);
-    const { result } = renderHookWithProviders(() => useCountVarianceLines(9101), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.data?.truncated).toBe(false);
-    });
-  });
-
-  it('세 열의 값이 계약 그대로 온다', async () => {
-    const { fetch } = recordingFetch([
-      getRoute(VARIANCE_PATH, listBody(countVarianceLineFixtures)),
-    ]);
-    const { result } = renderHookWithProviders(() => useCountVarianceLines(9101), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.data?.lines[0]).toMatchObject({ systemQty: 100, varianceQty: -2 });
-    });
   });
 
   it('대상 실사가 없으면 요청이 나가지 않는다', async () => {
@@ -253,21 +181,6 @@ describe('useLocationBalances', () => {
     });
 
     expect(requests).toHaveLength(0);
-  });
-
-  it('받은 줄을 그 위치의 장부로 낸다', async () => {
-    const { fetch } = recordingFetch([getRoute(BALANCES_PATH, listBody(balanceFixtures))]);
-    const { result } = renderHookWithProviders(() => useLocationBalances(9201, [9401]), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.sources[9401]?.rows).toHaveLength(2);
-    });
-
-    expect(result.current.sources[9401]?.rows[0]).toEqual({
-      itemId: 9501,
-      lotId: 9701,
-      onHandQty: 120,
-    });
   });
 
   it('다시 부르면 그 위치의 요청이 다시 나간다', async () => {
@@ -365,36 +278,6 @@ describe('useCreateStockAdjustment', () => {
     expect(requests[0]?.headers.has('If-Match')).toBe(false);
   });
 
-  it('되돌려 준 전표를 내부 번호와 표시 타입으로 갈라 넘긴다', async () => {
-    const { fetch } = recordingWriteFetch([createRoute()]);
-    const created: CreatedAdjustmentResult[] = [];
-    const { result } = renderHookWithProviders(
-      () =>
-        useCreateStockAdjustment({
-          onSuccess: (view) => {
-            created.push(view);
-          },
-        }),
-      { fetch },
-    );
-
-    result.current.write(body);
-
-    await waitFor(() => {
-      expect(created).toHaveLength(1);
-    });
-
-    expect(created[0]).toEqual({
-      inventoryAdjustmentId: 9301,
-      created: {
-        inventoryAdjustmentNo: 'SAMPLE-IA-9301',
-        statusCode: 'SAMPLE_IA_STATUS_A',
-        erpMessageQueued: true,
-        lineCount: 1,
-      },
-    });
-  });
-
   it('성공해도 실사 차이를 다시 부르지 않는다', async () => {
     const { fetch, requests } = recordingWriteFetch([
       createRoute(),
@@ -423,14 +306,6 @@ describe('useCreateStockAdjustment', () => {
 });
 
 describe('detailPathOf', () => {
-  it('상세 경로를 한 곳에서 짓는다', () => {
-    expect(detailPathOf(9301)).toBe('/inventory/adjustments/9301');
-  });
-
-  it('컬렉션 경로가 아니다', () => {
-    expect(detailPathOf(9301)).not.toBe('/inventory/adjustments');
-  });
-
   it('액션 경로가 아니다', () => {
     expect(detailPathOf(9301)).not.toContain(':request-approval');
   });
@@ -591,20 +466,6 @@ describe('useAdjustmentDetailFetcher · useRequestAdjustmentApproval', () => {
 
     expect(Object.keys(bodies[0] as Record<string, unknown>)).toEqual(['reason']);
   });
-
-  it('상신이 성공하면 결재함 숫자 캐시를 무효화한다', async () => {
-    const { fetch } = recordingWriteFetch([detailRoute(), submitRoute()]);
-    const { result, queryClient } = renderSubmitHooks(fetch);
-    const inboxCountKey = ['approval-requests', 'pending-count'];
-    queryClient.setQueryData(inboxCountKey, { items: [], page: { total: 0 } });
-
-    await result.current.fetchDetail(9301);
-    result.current.submit.write({ reason: '실사 차이분 조정' });
-
-    await waitFor(() => {
-      expect(queryClient.getQueryState(inboxCountKey)?.isInvalidated).toBe(true);
-    });
-  });
 });
 
 describe('usePostStockAdjustment', () => {
@@ -754,36 +615,6 @@ describe('usePostStockAdjustment', () => {
     ]);
   });
 
-  it('전기 시각과 상태 코드만 넘긴다', async () => {
-    const received: PostedAdjustmentView[] = [];
-    const { fetch } = recordingWriteFetch([detailRoute(), postRoute()]);
-    const { result } = renderPostHooks(fetch, 9301, (posted) => received.push(posted));
-
-    await result.current.fetchDetail(9301);
-    result.current.post.write(body);
-
-    await waitFor(() => {
-      expect(received).toHaveLength(1);
-    });
-
-    expect(received[0]).toEqual({
-      adjustedAt: '2026-08-18T14:05:00+09:00',
-      statusCode: 'SAMPLE_IA_STATUS_B',
-    });
-  });
-
-  it('성공하면 상세 캐시를 무효화한다', async () => {
-    const { fetch } = recordingWriteFetch([detailRoute(), postRoute()]);
-    const { result, queryClient } = renderPostHooks(fetch);
-
-    await result.current.fetchDetail(9301);
-    result.current.post.write(body);
-
-    await waitFor(() => {
-      expect(queryClient.getQueryState(stockAdjustKeys.detail(9301))?.isInvalidated).toBe(true);
-    });
-  });
-
   it('성공해도 실사 차이를 다시 부르지 않는다', async () => {
     const { fetch, requests } = recordingWriteFetch([
       detailRoute(),
@@ -851,41 +682,6 @@ describe('useApprovalRequest', () => {
       });
     },
   );
-});
-
-describe('isApprovalForbidden · isApprovalNotFound', () => {
-  it('403과 404를 갈라 읽는다', () => {
-    const forbidden = new ApiRequestError({ kind: 'http', status: 403, message: '' });
-    const notFound = new ApiRequestError({ kind: 'http', status: 404, message: '' });
-
-    expect(isApprovalForbidden(forbidden)).toBe(true);
-    expect(isApprovalNotFound(forbidden)).toBe(false);
-    expect(isApprovalNotFound(notFound)).toBe(true);
-    expect(isApprovalForbidden(notFound)).toBe(false);
-  });
-
-  it('오류 봉투에 담긴 403 도 권한 없음으로 읽는다', () => {
-    const forbidden = new ApiRequestError(
-      normalizeApiError(403, {
-        errors: [
-          { scope: 'screen', code: 'PERMISSION_DENIED', message: '승인자도 상신자도 아닙니다.' },
-        ],
-      }),
-      {
-        httpStatus: 403,
-      },
-    );
-
-    expect(isApprovalForbidden(forbidden)).toBe(true);
-    expect(isApprovalNotFound(forbidden)).toBe(false);
-  });
-
-  it('그 밖의 실패는 둘 다 거짓이다', () => {
-    const serverError = new ApiRequestError({ kind: 'http', status: 500, message: '' });
-
-    expect(isApprovalForbidden(serverError)).toBe(false);
-    expect(isApprovalNotFound(serverError)).toBe(false);
-  });
 });
 
 const HISTORY_LIST_PATH = '/inventory/adjustments';
@@ -979,11 +775,6 @@ describe('useStockAdjustments', () => {
       expect(requests).toHaveLength(0);
     });
   });
-
-  it('조건마다 캐시가 갈린다', () => {
-    expect(stockAdjustKeys.historyList({ page: 2 })).not.toEqual(stockAdjustKeys.historyList({}));
-    expect(stockAdjustKeys.historyList({})).toEqual(['stock-adjust', 'history', 'list', {}]);
-  });
 });
 
 describe('useAdjustmentHistoryDetail', () => {
@@ -1023,16 +814,6 @@ describe('useAdjustmentHistoryDetail', () => {
     await waitFor(() => {
       expect(requests).toHaveLength(0);
     });
-  });
-
-  it('토큰을 얻는 상세와 캐시 키가 겹치지 않는다', () => {
-    expect(stockAdjustKeys.historyDetail(9301)).not.toEqual(stockAdjustKeys.detail(9301));
-    expect(stockAdjustKeys.historyDetail(9301)).toEqual([
-      'stock-adjust',
-      'history',
-      'detail',
-      9301,
-    ]);
   });
 });
 

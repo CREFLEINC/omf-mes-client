@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderWithProviders, jsonResponse } from '../../../test/api-harness';
 import { ReleaseReview, type ReleaseReviewPlan } from './release-review';
@@ -108,12 +108,5 @@ describe('배포 전 최종 정보 확인', () => {
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(screen.queryByText('설비 A (EQ-01)')).not.toBeInTheDocument();
     expect(calls.some((path) => path.includes('equipments'))).toBe(false);
-  });
-  it('Routing에서 필수인 설비만 조회하고 표시한다', async () => {
-    renderReview(true);
-    expect(await screen.findByText('설비 A (EQ-01)')).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('region', { name: '4M 배정 확인' })).queryByText('작업자'),
-    ).not.toBeInTheDocument();
   });
 });

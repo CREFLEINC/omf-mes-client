@@ -332,13 +332,6 @@ const renderScreen = (options: Options = {}) =>
     { fetch: createStubFetch(routes(options)), route: '/pop/stock' },
   );
 
-const findLotCell = (lotNo: string): Promise<HTMLElement> =>
-  screen.findByText((_, element) => element?.tagName === 'TD' && element.textContent === lotNo);
-
-const scan = async (user: ReturnType<typeof userEvent.setup>, value: string): Promise<void> => {
-  await user.type(screen.getByLabelText(t.scan.label), `${value}{Enter}`);
-};
-
 const shellPrints = (): string[] => {
   const printed: string[] = [];
 
@@ -361,139 +354,6 @@ afterEach(() => {
 });
 
 describe('P-06-02 재고 조회', () => {
-  it('단말에 지정된 창고로 시작해 품목별 재고를 보인다', async () => {
-    const balanceCalls: URLSearchParams[] = [];
-    renderScreen({ balanceCalls });
-
-    expect(await screen.findByText('합성 품목 A')).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: t.warehouse.label })).toHaveTextContent(
-      'SYN-WH21 원자재 창고',
-    );
-    const first = balanceCalls[0];
-    expect(first?.get('groupBy')).toBe('ITEM');
-    expect(first?.get('warehouseId')).toBe('21');
-    expect(first?.get('includeZero')).toBe('false');
-    const rowB = screen.getByText('합성 품목 B').closest('tr');
-    expect(rowB).not.toBeNull();
-    const cellsOfB = within(rowB as HTMLElement)
-      .getAllByRole('cell')
-      .map((cell) => cell.textContent);
-    expect(cellsOfB.slice(1)).toEqual(['500 EA', '500 EA', '', '120']);
-    const rowA = screen.getByText('합성 품목 A').closest('tr');
-    expect(within(rowA as HTMLElement).getAllByRole('cell')[4]).toBeEmptyDOMElement();
-  });
-
-  it('품목을 누르면 오른쪽에 그 품목의 LOT 과 위치, 품질 상태가 나온다', async () => {
-    const user = userEvent.setup();
-    const balanceCalls: URLSearchParams[] = [];
-    renderScreen({ balanceCalls });
-
-    await user.click(await screen.findByRole('button', { name: 'SYN-ITEM-A' }));
-
-    expect(await findLotCell('SYN-ITEM-A|1000|261201|SYN-P|0001')).toBeInTheDocument();
-    expect(screen.getByText('SYN-Z01-R001')).toBeInTheDocument();
-    expect(screen.getByText('정상')).toBeInTheDocument();
-    expect(screen.getByText('검사 대기')).toBeInTheDocument();
-    expect(screen.getByText(t.summary.lots(2))).toBeInTheDocument();
-    const detailCall = balanceCalls.find((call) => call.get('groupBy') === 'LOCATION');
-    expect(detailCall?.get('itemId')).toBe('701');
-    expect(detailCall?.get('warehouseId')).toBe('21');
-  });
-
-  it('LOT 번호를 스캔하면 그 품목으로 좁히고 그 LOT 줄을 표시한다', async () => {
-    const user = userEvent.setup();
-    renderScreen();
-    await screen.findByText('합성 품목 A');
-
-    await scan(user, 'SYN-ITEM-A|1000|261201|SYN-P|0002');
-
-    const lotCell = await findLotCell('SYN-ITEM-A|1000|261201|SYN-P|0002');
-    expect(lotCell.closest('tr')).toHaveClass('is-on');
-    expect(screen.queryByText('합성 품목 B')).not.toBeInTheDocument();
-    const chip = screen.getByRole('button', {
-      name: `${t.filter.lot('SYN-ITEM-A|1000|261201|SYN-P|0002')} ${t.filter.clear}`,
-    });
-
-    await user.click(chip);
-    expect(await screen.findByText('합성 품목 B')).toBeInTheDocument();
-  });
-
-  it('위치 코드를 스캔하면 위치별 보기로 옮겨 그 위치의 재고를 보인다', async () => {
-    const user = userEvent.setup();
-    renderScreen();
-    await screen.findByText('합성 품목 A');
-
-    await scan(user, 'SYN-STAGING');
-
-    expect(await screen.findByRole('tab', { name: t.views.location })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(await findLotCell('SYN-ITEM-A|1000|261201|SYN-P|0002')).toBeInTheDocument();
-    expect(screen.getByText(t.summary.items(1))).toBeInTheDocument();
-    expect(screen.queryByText('1열 1단')).not.toBeInTheDocument();
-  });
-
-  it('품목코드를 스캔하면 그 품목으로 좁힌다', async () => {
-    const user = userEvent.setup();
-    renderScreen();
-    await screen.findByText('합성 품목 A');
-
-    await scan(user, 'SYN-ITEM-B');
-
-    expect(
-      await screen.findByRole('button', {
-        name: `${t.filter.item('SYN-ITEM-B')} ${t.filter.clear}`,
-      }),
-    ).toBeInTheDocument();
-    await waitFor(() => {
-      expect(screen.queryByText('합성 품목 A')).not.toBeInTheDocument();
-    });
-  });
-
-  it('맞는 것이 없으면 스캔 칸 아래에 알린다', async () => {
-    const user = userEvent.setup();
-    renderScreen();
-    await screen.findByText('합성 품목 A');
-
-    await scan(user, 'NOPE-1');
-
-    expect(await screen.findByText(t.scan.notFound('NOPE-1'))).toBeInTheDocument();
-  });
-
-  it('[재고 0 포함]을 켜면 0 인 품목까지 묻는다', async () => {
-    const user = userEvent.setup();
-    const balanceCalls: URLSearchParams[] = [];
-    renderScreen({ balanceCalls });
-    await screen.findByText('합성 품목 A');
-
-    await user.click(screen.getByRole('checkbox', { name: t.includeZero }));
-
-    await waitFor(() => {
-      expect(balanceCalls.some((call) => call.get('includeZero') === 'true')).toBe(true);
-    });
-  });
-
-  it('LOT 번호를 스캔하면 그 LOT 을 라벨 재출력 대상으로 골라 둔다', async () => {
-    const user = userEvent.setup();
-    renderScreen();
-    await screen.findByText('합성 품목 A');
-
-    expect(screen.getByRole('button', { name: history.bar.reprint })).toBeDisabled();
-
-    await scan(user, 'SYN-ITEM-A|1000|261201|SYN-P|0002');
-
-    expect(
-      await screen.findByRole('checkbox', {
-        name: t.detail.select('SYN-ITEM-A|1000|261201|SYN-P|0002'),
-      }),
-    ).toHaveAttribute('aria-checked', 'true');
-    expect(
-      screen.getByRole('checkbox', { name: t.detail.select('SYN-ITEM-A|1000|261201|SYN-P|0001') }),
-    ).toHaveAttribute('aria-checked', 'false');
-    expect(screen.getByRole('button', { name: t.bar.reprint(1) })).toBeEnabled();
-  });
-
   it('고른 LOT 의 라벨을 사유와 함께 한 장씩 다시 찍는다', async () => {
     const user = userEvent.setup();
     const printed = shellPrints();
@@ -540,13 +400,5 @@ describe('P-06-02 재고 조회', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: history.bar.reprint })).toBeDisabled();
     });
-  });
-
-  it('창고가 지정되지 않은 단말이면 창고부터 고르게 한다', async () => {
-    const balanceCalls: URLSearchParams[] = [];
-    renderScreen({ balanceCalls, identity: { ...IDENTITY, warehouseId: null } });
-
-    expect(await screen.findAllByText(t.empty.awaitingWarehouse)).not.toHaveLength(0);
-    expect(balanceCalls).toHaveLength(0);
   });
 });

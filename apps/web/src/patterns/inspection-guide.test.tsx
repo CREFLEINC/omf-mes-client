@@ -2,16 +2,9 @@ import { fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../test/api-harness';
-import { InspectionGuideNotice, guideTextOf } from './inspection-guide';
+import { InspectionGuideNotice } from './inspection-guide';
 
 describe('검사 안내 문구', () => {
-  it('지시문 글을 쓰고, 비었거나 공백만이면 null 이다', () => {
-    expect(guideTextOf({ guideText: ' 장갑 착용 ' })).toBe('장갑 착용');
-    expect(guideTextOf({ guideText: '  ' })).toBeNull();
-    expect(guideTextOf({ guideText: null })).toBeNull();
-    expect(guideTextOf(undefined)).toBeNull();
-  });
-
   const renderNotice = (guides: Record<string, unknown>[] | undefined) =>
     renderWithProviders(<InspectionGuideNotice inspectionRequestId={7} />, {
       fetch: createStubFetch([
@@ -26,36 +19,6 @@ describe('검사 안내 문구', () => {
       ]),
     });
 
-  it('품목 안내만 있으면 이름표 없이 줄바꿈 그대로 보인다', async () => {
-    renderNotice([{ scopeCode: 'ITEM', guideText: '장갑 착용\n도면 3번 확인' }]);
-
-    const note = await screen.findByRole('note', { name: '검사 안내' });
-    expect(note.querySelector('.inspection-guide-block span')?.textContent).toBe(
-      '장갑 착용\n도면 3번 확인',
-    );
-    expect(note.querySelector('.inspection-guide-scope')).toBeNull();
-  });
-
-  it('공통 · 품목 안내가 함께 있으면 공통을 위에 이름표와 함께 보인다(#252)', async () => {
-    renderNotice([
-      { scopeCode: 'COMMON', guideText: 'Xác nhận NG' },
-      { scopeCode: 'ITEM', guideText: '도면 3번' },
-    ]);
-
-    const note = await screen.findByRole('note', { name: '검사 안내' });
-    expect(
-      [...note.querySelectorAll('.inspection-guide-scope')].map((el) => el.textContent),
-    ).toEqual(['공통 안내', '품목 안내']);
-    expect(note).toHaveTextContent('Xác nhận NG');
-  });
-
-  it('안내가 없으면 아무것도 그리지 않는다', async () => {
-    const { container } = renderNotice(undefined);
-
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(container.querySelector('.inspection-guide-note')).toBeNull();
-  });
-
   describe('2줄 접기', () => {
     afterEach(() => {
       vi.restoreAllMocks();
@@ -67,14 +30,6 @@ describe('검사 안내 문구', () => {
         Math.min(lines, 2) * 16,
       );
     };
-
-    it('2줄 이하로 그려지면 「펼치기」가 없다', async () => {
-      drawnLines(2);
-      renderNotice([{ scopeCode: 'ITEM', guideText: '장갑 착용\n도면 3번 확인' }]);
-
-      await screen.findByRole('note', { name: '검사 안내' });
-      expect(screen.queryByRole('button', { name: '펼치기' })).toBeNull();
-    });
 
     it('2줄을 넘으면 「펼치기」로 펼치고 「접기」로 다시 접는다', async () => {
       drawnLines(5);

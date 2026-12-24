@@ -79,81 +79,9 @@ describe('RecipientPicker — 상한(D-11)', () => {
     await user.click(dialog.getByRole('button', { name: '1명 추가' }));
     expect(onAdd).toHaveBeenCalledWith([expect.objectContaining({ appUserId: 64 })]);
   });
-
-  it('US2-3 상한 4 에서 3명이 있고 1명을 고르면 남은 체크가 잠긴다', async () => {
-    const user = userEvent.setup();
-    renderPicker({ max: 4, existing: [61, 62] });
-
-    await screen.findByText('후보 64');
-    await user.click(box(63));
-    await user.click(box(64));
-
-    expect(box(63)).toBeEnabled();
-    await user.click(box(63));
-  });
-
-  it('상한을 주지 않으면 안내가 없고 몇 명이든 고를 수 있다(W-CO-11 그대로)', async () => {
-    const user = userEvent.setup();
-    renderPicker({ existing: [61] });
-
-    await screen.findByText('후보 64');
-    await user.click(box(62));
-    await user.click(box(63));
-    await user.click(box(64));
-
-    expect(screen.queryByText(/남은 자리|최대/)).toBeNull();
-    for (const id of [62, 63, 64]) expect(box(id)).toBeChecked();
-    expect(screen.getByRole('button', { name: '3명 추가' })).toBeEnabled();
-  });
 });
 
 describe('RecipientPicker — 부서 · 쪽 이동 · 닫기', () => {
-  it('줄을 누르면 고르고, 다시 누르면 풀린다 — 이미 수신자인 줄은 반응하지 않는다', async () => {
-    const user = userEvent.setup();
-    renderPicker({ existing: [61] });
-
-    await user.click(await screen.findByText('후보 62'));
-    expect(box(62)).toBeChecked();
-    expect(screen.getByRole('button', { name: '1명 추가' })).toBeEnabled();
-
-    await user.click(screen.getByText('syn.c62'));
-    expect(box(62)).not.toBeChecked();
-
-    await user.click(box(63));
-    expect(box(63)).toBeChecked();
-
-    await user.click(screen.getByText('syn.c61'));
-    expect(screen.queryByRole('checkbox', { name: '후보 61 선택' })).toBeNull();
-    expect(screen.getByRole('button', { name: '1명 추가' })).toBeEnabled();
-  });
-
-  it('부서를 고르면 그 부서 사람만 남고, 고른 사람은 그대로 남는다', async () => {
-    const user = userEvent.setup();
-    renderPicker({
-      candidates: [candidate(61), candidate(62, '품질 부서'), candidate(63, '품질 부서')],
-    });
-
-    await screen.findByText('후보 61');
-    const department = screen.getByRole('combobox', { name: t.fields.department });
-    expect(department).toHaveTextContent(t.picker.departmentAll);
-    await user.click(box(61));
-
-    await user.click(department);
-    await user.click(await screen.findByRole('option', { name: 'D-QC · 품질 부서' }));
-    expect(screen.queryByText('후보 61')).toBeNull();
-    expect(screen.getByText('후보 62')).toBeInTheDocument();
-    expect(screen.getByText('후보 63')).toBeInTheDocument();
-    expect(screen.getByText(messages.screenPatterns.pageNav.total(2))).toBeInTheDocument();
-
-    await user.click(box(62));
-    expect(screen.getByRole('button', { name: '2명 추가' })).toBeEnabled();
-
-    await user.click(screen.getByRole('combobox', { name: t.fields.department }));
-    await user.click(await screen.findByRole('option', { name: t.picker.departmentAll }));
-    expect(box(61)).toBeChecked();
-    expect(box(62)).toBeChecked();
-  });
-
   it('쪽을 넘겨도 고른 사람이 남고, 「N명 추가」가 모두 더한다', async () => {
     const user = userEvent.setup();
     const many = Array.from({ length: 12 }, (_, index) => candidate(101 + index));

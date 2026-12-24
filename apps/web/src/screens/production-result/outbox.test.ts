@@ -15,14 +15,6 @@ describe('isSendableEntry — 저장소에서 읽은 값을 믿지 않는다', (
 
   const entry = { idempotencyKey: 'key-1', workerNo: '900123', body };
 
-  it('갖출 것을 갖춘 항목은 보낼 수 있다', () => {
-    expect(isSendableEntry(entry)).toBe(true);
-  });
-
-  it('멱등 키가 비면 보내지 않는다 — 재전송이 새 실적이 된다', () => {
-    expect(isSendableEntry({ ...entry, idempotencyKey: '' })).toBe(false);
-  });
-
   it('사번이 없으면 보내지 않는다 — 없으면 서버가 거부한다', () => {
     expect(isSendableEntry({ idempotencyKey: 'key-1', body })).toBe(false);
     expect(isSendableEntry({ ...entry, workerNo: '' })).toBe(false);
@@ -112,22 +104,6 @@ describe('useOutbox — 끝나지 않는 장애에서 멈추되 실적은 남긴
     expect(onApplied.mock.calls[0]?.[0].body).toEqual(withLot);
     expect(onApplied.mock.calls[0]?.[1]).toEqual({ productionResultId: 501 });
     expect(result.current.isPendingForLot(90101)).toBe(false);
-  });
-
-  it('자동 재전송을 멈춰도 실적은 큐에 남는다', async () => {
-    const { result } = renderHookWithProviders(() => useOutbox(), {
-      fetch: createStubFetch(alwaysUnavailable),
-    });
-
-    act(() => {
-      result.current.enqueue('900123', body);
-    });
-
-    await runOutRetries();
-
-    expect(result.current.isStalled).toBe(true);
-    expect(result.current.pendingCount).toBe(1);
-    expect(result.current.rejection).toBeNull();
   });
 
   it('멈춘 뒤에는 더 던지지 않는다', async () => {

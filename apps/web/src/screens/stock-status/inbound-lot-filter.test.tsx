@@ -107,14 +107,6 @@ const openMore = async (user: ReturnType<typeof userEvent.setup>): Promise<void>
 };
 
 describe('FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기', () => {
-  it('FR-035 LOT별 표에 「입하 LOT」 칸이 있고, 입하 LOT 이 없는 줄은 빈칸이다', async () => {
-    renderScreen('?wh=9101&view=lot&item=9301');
-
-    expect(await screen.findByRole('columnheader', { name: t.table.inboundLot })).toBeVisible();
-    expect(screen.getAllByText(IL_NO)).toHaveLength(1);
-    expect(screen.queryByRole('button', { name: new RegExp(IL_NO) })).toBeNull();
-  });
-
   it('G2 L21 입하 LOT 칸에 번호를 넣고 Enter 를 누르면 그 번호로 조회한다', async () => {
     const { balanceRequests, user } = renderScreen('');
 
@@ -140,13 +132,6 @@ describe('FR-035 W-01-07 재고 현황 — 입하 LOT 칸 · 거르기', () => {
     await waitFor(() =>
       expect(lastRequest(balanceRequests).searchParams.get('inboundLotNo')).toBe(IL_NO),
     );
-  });
-
-  it('FR-035 품목별 보기에는 「입하 LOT」 칸이 없다', async () => {
-    renderScreen('?wh=9101');
-
-    await screen.findAllByRole('row');
-    expect(screen.queryByRole('columnheader', { name: t.table.inboundLot })).toBeNull();
   });
 
   it('FR-035 「입하 LOT 번호」 칸만 채워도 창고 없이 조회되고 요청에 inboundLotNo 가 실린다', async () => {

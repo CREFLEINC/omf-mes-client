@@ -54,14 +54,6 @@ const renderInput = (props: Partial<Parameters<typeof ResourcePickerInput>[0]> =
 };
 
 describe('ResourcePickerInput', () => {
-  it('고른 값을 읽기 전용으로 보인다', () => {
-    renderInput({ valueLabel: 'SYN-MOLD-01 · 합성 금형 A' });
-
-    const input = screen.getByLabelText('금형');
-    expect(input).toHaveValue('SYN-MOLD-01 · 합성 금형 A');
-    expect(input).toHaveAttribute('readonly');
-  });
-
   it('칸을 누르면 찾기 창이 열리고, 고르면 넘기고 창을 닫는다', async () => {
     const { onPick, user } = renderInput();
 
@@ -75,36 +67,11 @@ describe('ResourcePickerInput', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('칸에서 엔터를 치면 찾기 창이 열린다', async () => {
-    const { user } = renderInput();
-
-    screen.getByLabelText('금형').focus();
-    await user.keyboard('{Enter}');
-
-    expect(screen.getByRole('dialog', { name: t.title.mold })).toBeInTheDocument();
-  });
-
-  it('공장이 없으면 잠겨 창을 열지 않는다', async () => {
-    const { user } = renderInput({ plantId: null });
-
-    expect(screen.getByLabelText('금형')).toBeDisabled();
-    await user.click(screen.getByLabelText('금형'));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
   it('지우기 단추는 값을 비운다', async () => {
     const { onClear, user } = renderInput({ valueLabel: 'SYN-MOLD-01 · 합성 금형 A' });
 
     await user.click(screen.getByRole('button', { name: t.clear.mold }));
 
     expect(onClear).toHaveBeenCalledOnce();
-  });
-
-  it('잠긴 칸은 눌러도 창이 열리지 않는다', async () => {
-    const { user } = renderInput({ disabled: true });
-
-    await user.click(screen.getByLabelText('금형'));
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

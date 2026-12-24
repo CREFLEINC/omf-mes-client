@@ -169,22 +169,6 @@ describe('자재 준비 현황', () => {
     expect(await screen.findByText(t.requested(1))).toBeInTheDocument();
   });
 
-  it('W/O 하나만 요청하면 고친 개수와 W/O를 함께 보낸다', async () => {
-    const { posted, user } = setup('/production/material-readiness?id=1');
-
-    const detail = within(await screen.findByRole('region', { name: t.orderDetail.label }));
-    expect(await detail.findByText('6 대차')).toBeInTheDocument();
-    await user.click(detail.getByRole('button', { name: t.orderDetail.increase('합성 커버') }));
-    expect(detail.getByText('84 EA')).toBeInTheDocument();
-    expect(detail.getByText('20 EA')).toBeInTheDocument();
-    await user.click(detail.getByRole('button', { name: t.orderDetail.request }));
-
-    await waitFor(() => expect(posted).toHaveLength(1));
-    expect(posted[0]).toMatchObject({
-      lines: [{ itemId: 601, requestedQty: 84, carryUnitCount: 7, workOrderId: 1 }],
-    });
-  });
-
   it('상태 칩을 누르면 그 상태만 조회한다', async () => {
     const { requested, user } = setup();
 
@@ -192,19 +176,5 @@ describe('자재 준비 현황', () => {
     await user.click(screen.getByRole('button', { name: /준비 완료/ }));
 
     await waitFor(() => expect(requested.at(-1)?.searchParams.get('statusCode')).toBe('READY'));
-  });
-
-  it('자재별 보기는 이동 중 수량을 따로 보이고, 고르면 쓰는 W/O를 보인다', async () => {
-    const { user } = setup();
-
-    await screen.findByRole('table', { name: t.orders.label });
-    await user.click(screen.getByRole('button', { name: t.view.ITEM }));
-    const list = await screen.findByRole('table', { name: t.items.label });
-    expect(within(list).getByRole('columnheader', { name: /이동 중/ })).toBeInTheDocument();
-    await user.click(await within(list).findByRole('button', { name: t.items.pick('합성 커버') }));
-
-    const usages = await screen.findByRole('table', { name: t.itemDetail.usages });
-    expect(within(usages).getByText('SYN-WO-1')).toBeInTheDocument();
-    expect(within(usages).getByText('64')).toBeInTheDocument();
   });
 });

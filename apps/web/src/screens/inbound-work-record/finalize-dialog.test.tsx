@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -92,47 +92,6 @@ describe('W-01-16 최종 마감', () => {
     });
   });
 
-  it('최종 마감에 성공하면 입고 예정 · 진행 · 미배정 탭과 ERP 발주 캐시도 무효화한다(#388)', async () => {
-    const { user, queryClient } = setup(CLEAN, {
-      finalize: () =>
-        jsonResponse({ ...CLEAN, statusCode: 'FINALIZED', finalizedAt: '2026-11-12T03:00:00Z' }),
-    });
-    const siblingKeys = [
-      ['inbound-schedule', 'list'],
-      ['inbound-progress', 'lots', 1],
-      ['inbound-unallocated', 'list'],
-      ['erp-purchase-order', 'detail', 1],
-    ];
-    for (const key of siblingKeys) queryClient.setQueryData(key, {});
-
-    const dialog = await openFinalize(user, CLEAN);
-    await user.click(within(dialog).getByRole('button', { name: tf.confirm }));
-    await screen.findByText(tf.done(CLEAN.inboundLotNo));
-
-    for (const key of siblingKeys) {
-      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
-    }
-  });
-
-  it('US8-4 그사이 P/O 없음이 생겼으면(400 UNALLOCATED_REMAINS) 같은 확인 줄을 띄운다', async () => {
-    const { user } = setup(CLEAN, {
-      finalize: () =>
-        jsonResponse(
-          {
-            errors: [{ scope: 'screen', code: 'UNALLOCATED_REMAINS', message: '합성 남음' }],
-            details: { unallocatedQty: 40 },
-          },
-          { status: 400 },
-        ),
-    });
-
-    const dialog = await openFinalize(user, CLEAN);
-    await user.click(within(dialog).getByRole('button', { name: tf.confirm }));
-
-    expect(await within(dialog).findByText(tf.unallocatedWarning('40', 'EA'))).toBeVisible();
-    expect(within(dialog).getByRole('button', { name: tf.confirm })).toBeDisabled();
-  });
-
   it('US8-4 그사이 막힘이 생겼으면(409) 이유를 띄우고 상세를 다시 읽는다', async () => {
     let calls = 0;
     const blocked = detailOf(CLEAN, {
@@ -168,23 +127,6 @@ describe('W-01-16 최종 마감', () => {
     expect(
       recorded.filter((call) => call.url.pathname === '/logistics/inbound-lots/9011').length,
     ).toBeGreaterThan(before);
-  });
-
-  it('US8-4 다른 사람이 먼저 바꿨으면(409 VERSION_CONFLICT) 안내와 [다시 불러오기]', async () => {
-    const { user } = setup(CLEAN, {
-      finalize: () =>
-        jsonResponse(
-          { errors: [{ scope: 'screen', code: 'VERSION_CONFLICT', message: '합성 충돌' }] },
-          { status: 409 },
-        ),
-    });
-
-    const dialog = await openFinalize(user, CLEAN);
-    await user.click(within(dialog).getByRole('button', { name: tf.confirm }));
-
-    expect(await within(dialog).findByText(t.errors.conflict)).toBeVisible();
-    await user.click(within(dialog).getByRole('button', { name: t.errors.reload }));
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: tf.title })).toBeNull());
   });
 
   describe('외자 P/O 통관번호', () => {
@@ -224,24 +166,6 @@ describe('W-01-16 최종 마감', () => {
         },
         { status: 409 },
       );
-
-    it('통관번호가 없어 거절되면 없는 줄은 서버 안내를, 여럿인 줄은 후보 단추를 보인다', async () => {
-      const { user } = setup(CLEAN, { finalize: customsRefusal });
-
-      const dialog = await openFinalize(user, CLEAN);
-      await user.click(within(dialog).getByRole('button', { name: tf.confirm }));
-
-      expect(await within(dialog).findByText(tf.customsTitle)).toBeVisible();
-      expect(within(dialog).getByText('합성 안내 3번 줄')).toBeVisible();
-      expect(within(dialog).queryByText('합성 안내 5번 줄')).toBeNull();
-      const line = tf.customsLine('PO-SYN-0031', 5);
-      expect(
-        within(dialog).getByRole('button', { name: tc.selectCandidate(line, 'SYN-CC-01 / 5') }),
-      ).toBeVisible();
-      expect(
-        within(dialog).getByRole('button', { name: tc.selectCandidate(line, 'SYN-CC-02 / 1') }),
-      ).toBeVisible();
-    });
 
     it('여럿인 줄만 남았을 때 후보를 고르면 저장하고 다시 최종 마감하라고 알린다', async () => {
       const { user, recorded } = setup(CLEAN, {

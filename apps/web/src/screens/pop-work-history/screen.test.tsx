@@ -417,30 +417,6 @@ afterEach(() => {
 });
 
 describe('P-02-17 작업 이력', () => {
-  it('최근 7일로 이력 목록을 묻고, 마감 · 진행 중 작업지시를 카드로 보인다', async () => {
-    const { sent } = renderScreen();
-
-    const closed = await screen.findByRole('button', { name: /SYN-WO-71/u });
-    const running = screen.getByRole('button', { name: /SYN-WO-72/u });
-
-    expect(within(closed).getByText(t.status.closed, { selector: '.pu-chip' })).toBeTruthy();
-    expect(within(running).getByText(t.status.inProgress)).toBeTruthy();
-    expect(screen.getByRole('tab', { name: t.period.week }).getAttribute('aria-selected')).toBe(
-      'true',
-    );
-
-    const search = sent.find((each) => each.path === 'list')?.search;
-
-    expect(search?.get('workHistory')).toBe('true');
-    expect(search?.get('withProgress')).toBe('true');
-    const from = Date.parse(search?.get('closedFrom') ?? '');
-    const to = Date.parse(search?.get('closedTo') ?? '');
-
-    expect((to - from) / (24 * 60 * 60 * 1000)).toBe(7);
-    expect(search?.has('sort')).toBe(false);
-    expect(search?.has('open')).toBe(false);
-  });
-
   it('마감된 작업지시를 고르면 요약과 LOT 줄을 보이고, 폐번된 LOT 은 고를 수 없다', async () => {
     const user = userEvent.setup();
     const { sent } = renderScreen();

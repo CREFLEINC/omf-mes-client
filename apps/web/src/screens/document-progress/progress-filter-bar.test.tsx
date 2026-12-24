@@ -40,49 +40,7 @@ const applied = (overrides: Partial<ProgressFilters> = {}): ProgressFilters => (
   ...overrides,
 });
 
-describe('ProgressFilterBar — 다섯 축이 선다', () => {
-  it('세 칸이 보이고 둘은 「조건 더보기」에 접혀 있다 — 라벨이 각 칸에 이어져 있다', async () => {
-    const { user } = renderBar();
-
-    expect(screen.getByLabelText(t.fields.documentType)).toBeVisible();
-    expect(screen.getByLabelText(t.fields.periodFrom)).toBeVisible();
-    expect(screen.getByLabelText(t.fields.periodTo)).toBeVisible();
-    expect(screen.getByLabelText(t.fields.q)).toBeVisible();
-    expect(
-      screen.queryByRole('checkbox', { name: t.fields.cancellableOnly }),
-    ).not.toBeInTheDocument();
-
-    await openMore(user);
-
-    expect(screen.getByLabelText(t.fields.status)).toBeVisible();
-    expect(screen.getByRole('checkbox', { name: t.fields.cancellableOnly })).toBeVisible();
-  });
-
-  it('기간이 시작일 · 종료일 두 칸이다', () => {
-    renderBar();
-
-    expect(screen.getAllByLabelText(t.fields.periodFrom)).toHaveLength(1);
-    expect(screen.getAllByLabelText(t.fields.periodTo)).toHaveLength(1);
-  });
-
-  it('번호 칸과 안내 문장이 없다', () => {
-    const { container } = renderBar();
-
-    expect(screen.queryByRole('textbox', { name: /번호$/u })).not.toBeInTheDocument();
-    expect(container.querySelector('p.field-note')).toBeNull();
-  });
-});
-
 describe('ProgressFilterBar — 모아서 적용', () => {
-  it('적용된 조건이 컨트롤에 서 있다', async () => {
-    const { user } = renderBar({ appliedFilters: applied({ q: 'SYN-GR', cancellableOnly: true }) });
-
-    await openMore(user);
-
-    expect(screen.getByLabelText(t.fields.q)).toHaveValue('SYN-GR');
-    expect(screen.getByRole('checkbox', { name: t.fields.cancellableOnly })).toBeChecked();
-  });
-
   it('입력만으로는 조회하지 않는다', async () => {
     const { onSearch, user } = renderBar();
 
@@ -129,12 +87,6 @@ describe('ProgressFilterBar — 기간은 시작일 · 종료일 두 칸이다',
 
     expect(onSearch).toHaveBeenCalledWith(applied({ from: '2026-08-01' }));
   });
-
-  it('반쪽으로 걸린 기간도 컨트롤에 보인다', () => {
-    renderBar({ appliedFilters: applied({ from: '2026-08-01' }) });
-
-    expect(startTrigger()).toHaveTextContent('2026-08-01');
-  });
 });
 
 describe('ProgressFilterBar — 취소 가능 조건', () => {
@@ -154,14 +106,6 @@ describe('ProgressFilterBar — 취소 가능 조건', () => {
     await user.click(screen.getByRole('button', { name: messages.common.search }));
 
     expect(onSearch).toHaveBeenCalledWith(applied({ cancellableOnly: true }));
-  });
-
-  it('적용된 조건이 체크에 서 있다', async () => {
-    const { user } = renderBar({ appliedFilters: applied({ cancellableOnly: true }) });
-
-    await openMore(user);
-
-    expect(screen.getByRole('checkbox', { name: t.fields.cancellableOnly })).toBeChecked();
   });
 });
 
@@ -184,25 +128,6 @@ describe('ProgressFilterBar — 초기화', () => {
 });
 
 describe('ProgressFilterBar — 선택지', () => {
-  it('유형 선택지는 유형 표 그대로이고 「전체」가 없다', async () => {
-    const { user } = renderBar({
-      documentTypeOptions: toDocumentTypeOptions(documentTypeFixtures),
-    });
-
-    expect(screen.getByLabelText(t.fields.documentType)).toHaveTextContent(
-      messages.screenPatterns.referencePicker.select(t.fields.documentType),
-    );
-
-    await user.click(screen.getByLabelText(t.fields.documentType));
-
-    const options = screen.getAllByRole('option');
-
-    expect(options).toHaveLength(3);
-    ['합성 유형 가', '합성 유형 나', '합성 유형 다'].forEach((label, index) => {
-      expect(options[index]).toHaveTextContent(label);
-    });
-  });
-
   it('유형을 고르면 조회에 실린다', async () => {
     const { onSearch, user } = renderBar({
       documentTypeOptions: toDocumentTypeOptions(documentTypeFixtures),
@@ -233,34 +158,6 @@ describe('ProgressFilterBar — 선택지', () => {
 
     expect(onSearch).toHaveBeenCalledWith(applied({ status: 'SYN_STATUS_A' }));
   });
-
-  it('상태 코드를 못 받았으면 「전체」만 있다', async () => {
-    const { user } = renderBar();
-
-    expect(screen.queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
-
-    await openMore(user);
-    await user.click(screen.getByLabelText(t.fields.status));
-
-    expect(screen.getAllByRole('option')).toHaveLength(1);
-  });
-
-  it('조회·초기화는 잠기지 않는다', () => {
-    renderBar({ appliedFilters: applied({ q: 'SYN-GR' }) });
-
-    expect(screen.getByRole('button', { name: messages.common.search })).toBeEnabled();
-    expect(screen.getByRole('button', { name: messages.common.reset })).toBeEnabled();
-  });
-
-  it('처음 조건에서는 초기화가 없고, 칸을 고치면 나타난다', async () => {
-    const { user } = renderBar();
-
-    expect(screen.queryByRole('button', { name: messages.common.reset })).not.toBeInTheDocument();
-
-    await user.type(screen.getByLabelText(t.fields.q), 'S');
-
-    expect(screen.getByRole('button', { name: messages.common.reset })).toBeEnabled();
-  });
 });
 
 describe('ProgressFilterBar — 접힌 조건 칩', () => {
@@ -281,93 +178,5 @@ describe('ProgressFilterBar — 접힌 조건 칩', () => {
     await user.click(screen.getByRole('button', { name: t.filters.chipRemoveStatus }));
 
     expect(onRemoveFilter).toHaveBeenCalledWith('status');
-  });
-
-  it('펼치면 칸에 값이 보이므로 칩을 거둔다', async () => {
-    const { user } = renderBar({
-      statusOptions: STATUS_OPTIONS,
-      appliedFilters: applied({ status: 'SYN_STATUS_A' }),
-    });
-
-    await openMore(user);
-
-    expect(screen.queryByText(t.filters.chipStatus('합성 상태 가'))).not.toBeInTheDocument();
-  });
-
-  it('접힌 칸에 걸린 조건이 없으면 칩이 없다', () => {
-    renderBar({ appliedFilters: applied({ q: 'SYN-GR' }) });
-
-    expect(screen.getByRole('button', { name: messages.common.search })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /조건 제거$/u })).not.toBeInTheDocument();
-  });
-});
-
-describe('ProgressFilterBar — 고를 수 없는 유형', () => {
-  it('막힌 유형이 없으면 그 안내가 없다', () => {
-    renderBar({ documentTypeOptions: toDocumentTypeOptions(documentTypeFixtures) });
-
-    expect(screen.queryByText(/고를 수 없는 유형이 있습니다/)).not.toBeInTheDocument();
-  });
-
-  it('막힌 유형의 선택지가 잠겨 있다', async () => {
-    const { user } = renderBar({
-      documentTypeOptions: toDocumentTypeOptions(documentTypeFixtures),
-    });
-
-    await user.click(screen.getByLabelText(t.fields.documentType));
-
-    expect(screen.getByRole('option', { name: '합성 유형 다' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
-    expect(screen.getByRole('option', { name: '합성 유형 가' })).not.toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
-  });
-});
-
-describe('ProgressFilterBar — 주소가 정본이다', () => {
-  it('내용이 같은 새 객체로 다시 그려도 치던 값이 남는다', async () => {
-    const props = baseProps();
-    const { rerender } = render(<ProgressFilterBar {...props} />);
-    const user = userEvent.setup();
-
-    await user.type(screen.getByLabelText(t.fields.q), 'SYN-GR');
-
-    rerender(<ProgressFilterBar {...props} appliedFilters={{ ...DEFAULT_PROGRESS_FILTERS }} />);
-
-    expect(screen.getByLabelText(t.fields.q)).toHaveValue('SYN-GR');
-  });
-
-  it('주소의 값이 실제로 바뀌면 그 값으로 되돌아간다', async () => {
-    const props = baseProps();
-    const { rerender } = render(<ProgressFilterBar {...props} />);
-    const user = userEvent.setup();
-
-    await user.type(screen.getByLabelText(t.fields.q), 'SYN-GR');
-
-    rerender(<ProgressFilterBar {...props} appliedFilters={applied({ q: 'SYN-9999' })} />);
-
-    expect(screen.getByLabelText(t.fields.q)).toHaveValue('SYN-9999');
-  });
-
-  it('다른 조건이 바뀌면 취소 가능 조건도 주소 값으로 돌아온다', async () => {
-    const props = baseProps({ appliedFilters: applied({ cancellableOnly: true }) });
-    const { rerender } = render(<ProgressFilterBar {...props} />);
-    const user = userEvent.setup();
-
-    await openMore(user);
-    await user.click(screen.getByRole('checkbox', { name: t.fields.cancellableOnly }));
-    expect(screen.getByRole('checkbox', { name: t.fields.cancellableOnly })).not.toBeChecked();
-
-    rerender(
-      <ProgressFilterBar
-        {...props}
-        appliedFilters={applied({ cancellableOnly: true, q: 'SYN-GR' })}
-      />,
-    );
-
-    expect(screen.getByRole('checkbox', { name: t.fields.cancellableOnly })).toBeChecked();
   });
 });

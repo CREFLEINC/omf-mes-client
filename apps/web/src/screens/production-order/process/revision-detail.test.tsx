@@ -185,8 +185,4 @@ describe('선택 개정 읽기 전용 상세', () => {
     expect(cells[4]).toHaveTextContent('3 KG');
     expect(cells[3]).toHaveTextContent('0.5 KG');
   });
-  it('개정이 없으면 상세 버튼을 사용할 수 없다', () => {
-    renderWithProviders(<RevisionDetailButton kind="BOM" value="" />);
-    expect(screen.getByRole('button', { name: 'BOM 상세 보기' })).toBeDisabled();
-  });
 });

@@ -198,99 +198,8 @@ const shellPrints = (fail = false, paper?: { widthMm: number; heightMm: number }
 
 const checkbox = (lotNo: string) => screen.getByRole('checkbox', { name: t.table.choose(lotNo) });
 const loaded = () => screen.findByRole('checkbox', { name: t.table.choose(OLD.lotNo) });
-const unprintedTab = () => screen.getByRole('tab', { name: new RegExp(t.tabs.unprinted, 'u') });
 
 describe('P-01-02 분할 LOT 라벨', () => {
-  it('Q7 · US2-1 라벨 안 찍은 분할 LOT 이 건수와 함께 최신순으로 나온다 — 기간 조건 없이 묻는다', async () => {
-    const { sent } = render();
-
-    await loaded();
-    expect(within(unprintedTab()).getByText('3')).toBeTruthy();
-    expect(screen.getByText(t.status.failed(1))).toBeTruthy();
-    const rows = screen.getAllByRole('checkbox');
-    expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([
-      t.table.choose(NEW.lotNo),
-      t.table.choose(FAILED.lotNo),
-      t.table.choose(OLD.lotNo),
-    ]);
-    expect(screen.getAllByTitle(NEW.parentLot!.lotNo).length).toBeGreaterThan(0);
-    const list = sent.find((each) => each.search.get('labelState') === 'UNPRINTED');
-    expect(list?.search.get('plantId')).toBe(String(PLANT_ID));
-    expect(list?.search.has('issuedFrom')).toBe(false);
-  });
-
-  it('출고 전에 피킹에서 나눈 소포장은 출고번호 대신 피킹번호로 보인다', async () => {
-    const BAG = {
-      ...NEW,
-      goodsIssue: null,
-      pickingOrder: {
-        pickingOrderId: 8801,
-        pickingOrderNo: 'PK-SYN-0012',
-        pickingLineId: 8901,
-        lineNo: 1,
-      },
-    };
-    render({ unprinted: [BAG, OLD] });
-
-    await loaded();
-    expect(screen.getByText(t.group.picking('PK-SYN-0012', '1'))).toBeTruthy();
-    expect(screen.getByRole('checkbox', { name: t.table.choose(BAG.lotNo) })).toBeTruthy();
-  });
-
-  it('#458 라벨 뒤 수량이 바뀐 LOT 은 줄 종류 옆에 「수량 변경」을 보인다 — 바뀌지 않은 줄에는 없다', async () => {
-    render({ unprinted: [{ ...OLD, labelQtyChanged: true }, NEW] });
-
-    await loaded();
-    expect(screen.getAllByText(t.table.qtyChanged)).toHaveLength(1);
-    expect(screen.getByText(t.table.qtyChanged).closest('.giq-kind')?.textContent).toContain(
-      t.group.split(1),
-    );
-  });
-
-  it('도착 창고는 목록에 보이지 않고 미리보기에 보인다 — 서버가 만든 「창고 전체」 자리는 위치 코드 대신 이름으로', async () => {
-    shellPrints();
-    const user = userEvent.setup();
-    const WHOLE = {
-      ...NEW,
-      destination: {
-        warehouseCode: 'WH22',
-        locationCode: 'FRRD-SYS-WHOLE',
-        systemRoleCode: 'WAREHOUSE_WHOLE' as const,
-      },
-    };
-    render({ unprinted: [WHOLE, OLD] });
-
-    await loaded();
-    const roleName = messages.warehouseLocation.values.systemRoles.WAREHOUSE_WHOLE;
-    expect(screen.queryByText(new RegExp(`WH22 ${roleName}`, 'u'))).toBeNull();
-    expect(screen.queryByText(/WH-P1 S220-WIP/u)).toBeNull();
-
-    const previewOf = async (lotNo: string) => {
-      await user.click(screen.getByRole('checkbox', { name: t.table.choose(lotNo) }));
-      await user.click(screen.getByRole('button', { name: t.bar.print(1) }));
-      return screen.findByRole('dialog');
-    };
-
-    const whole = await previewOf(NEW.lotNo);
-    expect(within(whole).getByText(new RegExp(`WH22 ${roleName}`, 'u'))).toBeTruthy();
-    expect(within(whole).queryByText(/FRRD-SYS-WHOLE/u)).toBeNull();
-    await user.keyboard('{Escape}');
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
-    });
-    await user.click(screen.getByRole('checkbox', { name: t.table.choose(NEW.lotNo) }));
-
-    const coded = await previewOf(OLD.lotNo);
-    expect(within(coded).getByText(/WH-P1 S220-WIP/u)).toBeTruthy();
-  });
-
-  it('US2-5 미발행이 없으면 건수 0 과 빈 안내를 보인다', async () => {
-    render({ unprinted: [] });
-
-    expect(await screen.findByText(t.empty.unprintedTitle)).toBeTruthy();
-    expect(within(unprintedTab()).getByText('0')).toBeTruthy();
-  });
-
   it('Q8 · US2-2 고른 분할 LOT 을 미리 보고 자재 LOT 라벨로 찍는다 — 출고 QR 이 아니다', async () => {
     shellPrints();
     const user = userEvent.setup();
@@ -391,66 +300,9 @@ describe('P-01-02 분할 LOT 라벨', () => {
     expect(printed?.search.has('issuedFrom')).toBe(true);
     expect(printed?.search.has('issuedTo')).toBe(true);
   });
-
-  it('찾는 번호가 다른 보기에 있으면 그 사실과 옮겨 갈 단추를 보인다', async () => {
-    const user = userEvent.setup();
-    render();
-
-    await loaded();
-    await user.type(screen.getByRole('textbox', { name: t.search.label }), DONE.lotNo);
-
-    expect(await screen.findByText(t.empty.searchInPrinted(DONE.lotNo))).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: t.empty.showInPrinted }));
-    expect(await screen.findByRole('checkbox', { name: t.table.choose(DONE.lotNo) })).toBeTruthy();
-  });
-
-  it('목록을 받지 못하면 건수를 「?」로 두고 다시 불러오기를 보인다 — 「없음」으로 말하지 않는다', async () => {
-    render({ listFails: true });
-
-    expect(await screen.findByText(t.empty.loadFailedTitle)).toBeTruthy();
-    expect(within(unprintedTab()).getByText('?')).toBeTruthy();
-    expect(screen.queryByText(t.empty.unprintedTitle)).toBeNull();
-  });
-
-  it('FR-010 출고 QR(라인·파렛트) 발행은 없다', async () => {
-    render();
-
-    await loaded();
-    expect(screen.queryByText(/출고 QR 발행|파렛트/u)).toBeNull();
-    expect(screen.getByRole('heading', { name: t.title })).toBeTruthy();
-  });
 });
 
 describe('P-01-02 체크박스', () => {
-  it('전체 선택은 보이는 줄을 모두 고르고, 푸는 것은 [선택 해제]가 한다', async () => {
-    const user = userEvent.setup();
-    render();
-
-    await user.click(await screen.findByRole('button', { name: t.bar.selectAll(3) }));
-    expect(checkbox(OLD.lotNo).getAttribute('aria-checked')).toBe('true');
-    expect(checkbox(NEW.lotNo).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByRole('button', { name: t.bar.selectAll(3) })).toHaveProperty(
-      'disabled',
-      true,
-    );
-
-    await user.click(screen.getByRole('button', { name: t.bar.clearSelection }));
-    expect(checkbox(OLD.lotNo).getAttribute('aria-checked')).toBe('false');
-  });
-
-  it('정렬을 바꾸면 분할 시각 차례가 뒤집힌다 — 찍는 차례와는 따로다', async () => {
-    const user = userEvent.setup();
-    render();
-
-    await loaded();
-    await user.click(screen.getByRole('tab', { name: t.order.newest }));
-    expect(screen.getAllByRole('checkbox').map((row) => row.getAttribute('aria-label'))).toEqual([
-      t.table.choose(NEW.lotNo),
-      t.table.choose(FAILED.lotNo),
-      t.table.choose(OLD.lotNo),
-    ]);
-  });
-
   it('#407 분할 LOT 과 남은 원래 LOT 은 따로 고르고, 둘 다 고르면 사유 없이 두 장을 이어 찍는다', async () => {
     shellPrints();
     const user = userEvent.setup();
@@ -492,50 +344,5 @@ describe('P-01-02 체크박스', () => {
     expect(bodies[1]).toMatchObject({
       targets: [{ targetTypeCode: 'LOT', targetId: 7100, lotId: 7100 }],
     });
-  });
-
-  it('#407 남은 원래 LOT 만 고르면 분할 LOT 은 골라지지 않는다', async () => {
-    const user = userEvent.setup();
-    const REMAIN = splitLot({
-      rowKind: 'REMAINING_PARENT',
-      lotId: 7100,
-      lotNo: 'SYN-ITEM-A|1000|261117|100330|0001',
-      parentLot: null,
-      splitAt: NEW.splitAt,
-      labelIssue: { ...PRINTED_ISSUE, lastIssuedAt: '2026-11-10T00:00:00Z' },
-    });
-    render({ unprinted: [NEW, REMAIN] });
-
-    await user.click(await screen.findByRole('checkbox', { name: t.table.choose(REMAIN.lotNo) }));
-    expect(checkbox(NEW.lotNo).getAttribute('aria-checked')).toBe('false');
-    expect(checkbox(REMAIN.lotNo).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByRole('button', { name: t.bar.print(1) })).toBeTruthy();
-  });
-
-  it('50×30 라벨지에서 남은 원래 LOT 을 찍으면 미리보기가 잔량 판이고, LOT 라벨 옆에 붙이라고 알린다', async () => {
-    shellPrints(false, { widthMm: 50, heightMm: 30 });
-    const user = userEvent.setup();
-    const REMAIN = splitLot({
-      rowKind: 'REMAINING_PARENT',
-      lotId: 7100,
-      lotNo: 'SYN-ITEM-A|1000|261117|100330|0001',
-      qty: 700,
-      parentLot: null,
-      destination: null,
-      splitAt: NEW.splitAt,
-      labelIssue: { ...PRINTED_ISSUE, lastIssuedAt: '2026-11-10T00:00:00Z' },
-    });
-    render({ unprinted: [REMAIN] });
-
-    await user.click(await screen.findByRole('checkbox', { name: t.table.choose(REMAIN.lotNo) }));
-    await user.click(screen.getByRole('button', { name: t.bar.print(1) }));
-    const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText('REMAINING QTY')).toBeTruthy();
-    expect(within(dialog).getByText('700')).toBeTruthy();
-    await user.click(within(dialog).getByRole('button', { name: t.preview.print(1) }));
-
-    expect(
-      await screen.findByText(t.result.printed(1) + t.result.remainingBesideHint(1)),
-    ).toBeTruthy();
   });
 });

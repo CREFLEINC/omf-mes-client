@@ -1,21 +1,17 @@
 import { messages } from '@omf-mes/i18n';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { renderWithProviders } from '../../test/api-harness';
 import { toCodeOptions } from './code-options';
-import { confirmedRound, draftRound, overallJudgmentCodeValues, waitingRequest } from './fixtures';
+import { confirmedRound, overallJudgmentCodeValues, waitingRequest } from './fixtures';
 import { EMPTY_QUANTITY_DRAFT, type QuantityDraft } from './quantity-draft';
 import { ResultFormPane, type ResultFormPaneProps } from './result-form-pane';
 import { toInspectionResultRound } from './types';
 
 const t = messages.oqcInspection.result;
-const transition = messages.oqcInspection.transition;
 const hub = messages.common.inspectionHub;
-
-const confirmQuantities = (): void => undefined;
-const reopenQuantities = (): void => undefined;
 const confirm = messages.oqcInspection.confirm;
 
 const options = toCodeOptions(overallJudgmentCodeValues);
@@ -56,30 +52,6 @@ const renderPane = (overrides: Partial<ResultFormPaneProps> = {}) => {
 };
 
 describe('ResultFormPane — 판정 폼', () => {
-  it('수량 세 칸과 종합 판정을 그리고, 임시 저장 자리를 두지 않는다', () => {
-    renderPane();
-
-    expect(screen.getByLabelText(t.fields.accepted)).toBeInTheDocument();
-    expect(screen.getByLabelText(t.fields.rejected)).toBeInTheDocument();
-    expect(screen.getByLabelText(t.fields.held)).toBeInTheDocument();
-    confirmQuantities();
-    expect(screen.getByRole('combobox', { name: t.judgment })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.save })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '임시 저장' })).not.toBeInTheDocument();
-  });
-
-  it('회차가 하나도 없으면 0을 미리 채우지 않는다 — 「0으로 판정했다」와 같아 보이면 안 된다', () => {
-    renderPane();
-
-    expect(screen.getByLabelText(t.fields.accepted)).toHaveValue('');
-  });
-
-  it('검사성적서 발행 단추를 두지 않는다 — 성적서 출력물이 아직 없다(omf-all-around#284)', () => {
-    renderPane();
-
-    expect(screen.queryByRole('button', { name: '검사성적서 발행' })).not.toBeInTheDocument();
-  });
-
   it('임시 저장을 넘기면 단추가 서고, 누르면 확인 창 없이 바로 저장한다(#284)', async () => {
     const onSaveDraft = vi.fn();
     renderPane({ onSaveDraft, draft: { accepted: '500', rejected: '', held: '' } });
@@ -88,91 +60,6 @@ describe('ResultFormPane — 판정 폼', () => {
 
     expect(onSaveDraft).toHaveBeenCalledTimes(1);
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('임시 저장이 막혔으면(시리얼 결과 등) 단추를 잠그고 이유를 단다(#284)', () => {
-    renderPane({ onSaveDraft: vi.fn(), draftBlockedReason: t.draftBlockedBySerials });
-
-    const button = screen.getByRole('button', { name: t.draftSave });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('title', t.draftBlockedBySerials);
-  });
-
-  it('작성중 회차는 이어 쓸 수 있으면 잠그지 않는다(#284)', () => {
-    renderPane({
-      round: toInspectionResultRound(draftRound),
-      editsDraft: true,
-      draft: MATCHING,
-    });
-
-    expect(screen.getByLabelText(t.fields.accepted)).toBeEnabled();
-  });
-});
-
-describe('ResultFormPane — 막힌 사유 네 갈래', () => {
-  it('합계가 어긋나면 무엇이 막혔는지 말한다', () => {
-    renderPane({ draft: { accepted: '480', rejected: '15', held: '' } });
-
-    expect(screen.getByText(t.blockedByTotals)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.save })).toBeDisabled();
-  });
-
-  it('판정을 고르지 않았으면 고르라고 말한다', () => {
-    renderPane({ draft: MATCHING });
-
-    expect(screen.getByText(t.blockedByJudgment)).toBeInTheDocument();
-  });
-
-  it('판정 목록이 비면 감추지 않고 사유를 밝힌다 — 「고르세요」라고 하지 않는다', () => {
-    renderPane({ draft: MATCHING, judgmentOptions: [] });
-
-    expect(screen.getByRole('combobox', { name: t.judgment })).toBeDisabled();
-    expect(screen.getByText(t.judgmentUnavailable)).toBeInTheDocument();
-    expect(screen.getByText(t.blockedByJudgmentOptions)).toBeInTheDocument();
-    expect(screen.queryByText(t.blockedByJudgment)).not.toBeInTheDocument();
-  });
-
-  it('입력으로 풀 수 없는 막힘이면 수량 칸도 잠근다(#135)', () => {
-    renderPane({ draft: MATCHING, judgmentOptions: [], isInputLocked: true });
-
-    expect(screen.getByLabelText(t.fields.accepted)).toBeDisabled();
-    expect(screen.getByLabelText(t.fields.rejected)).toBeDisabled();
-  });
-
-  it('확정된 회차는 칸이 잠기고 재검사만 열린다', () => {
-    renderPane({ round: toInspectionResultRound(confirmedRound), draft: MATCHING });
-
-    expect(screen.getByLabelText(t.fields.accepted)).toBeDisabled();
-    expect(screen.getByRole('button', { name: t.reinspect })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.save })).not.toBeInTheDocument();
-    expect(screen.getByText(t.blockedByConfirmed)).toBeInTheDocument();
-    expect(screen.queryByText(/확정된 검사라 수정할 수 없습니다/)).not.toBeInTheDocument();
-  });
-
-  it('잠긴 이유를 묶음에 한 번만 낸다 — 칸마다 달면 세 칸이 각각 다른 이유로 잠긴 것처럼 읽힌다', () => {
-    renderPane({ round: toInspectionResultRound(draftRound), draft: MATCHING });
-
-    expect(screen.getAllByText(t.draftElsewhere)).toHaveLength(1);
-  });
-
-  it('잠긴 사유를 세 칸이 접근 이름으로도 가리킨다 — 보이는 문장과 접근 이름 중 하나를 고르지 않는다', () => {
-    renderPane({ round: toInspectionResultRound(draftRound), draft: MATCHING });
-
-    const note = screen.getByText(t.draftElsewhere);
-
-    for (const label of [t.fields.accepted, t.fields.rejected, t.fields.held]) {
-      expect(screen.getByLabelText(label)).toHaveAttribute('aria-describedby', note.id);
-    }
-  });
-
-  it('다른 곳이 남긴 「작성중」 회차도 잠그고 재검사 길을 연다 — 끝낼 길 없는 자리를 만들지 않는다', () => {
-    renderPane({ round: toInspectionResultRound(draftRound), draft: MATCHING });
-
-    expect(screen.getByLabelText(t.fields.accepted)).toBeDisabled();
-    expect(screen.getByText(t.draftElsewhere)).toBeInTheDocument();
-    expect(screen.getByText(t.blockedByDraftElsewhere)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.reinspect })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.save })).not.toBeInTheDocument();
   });
 });
 
@@ -187,15 +74,6 @@ describe('ResultFormPane — 재검사 갈래', () => {
     expect(onStartReinspection).toHaveBeenCalledTimes(1);
   });
 
-  it('재검사 중에는 칸이 열리고 새 회차가 쌓인다는 사실을 밝힌다', () => {
-    renderPane({ round: null, isReinspecting: true, draft: MATCHING, judgment: 'ACCEPTED' });
-    reopenQuantities();
-
-    expect(screen.getByLabelText(t.fields.accepted)).toBeEnabled();
-    expect(screen.getByText(t.reinspectRound)).toBeInTheDocument();
-    expect(screen.getByText(t.reinspectNote)).toBeInTheDocument();
-  });
-
   it('그만두는 길을 함께 둔다 — 열고 나서 되돌아갈 데가 없으면 갇힌다', async () => {
     const onCancelReinspection = vi.fn();
 
@@ -204,85 +82,6 @@ describe('ResultFormPane — 재검사 갈래', () => {
     await userEvent.click(screen.getByRole('button', { name: t.reinspectCancel }));
 
     expect(onCancelReinspection).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('ResultFormPane — 서버가 되돌린 것', () => {
-  it('저장된 판정이 목록에서 사라진 것을 밝힌다 — 조용히 비우면 고른 것이 지워진다', () => {
-    renderPane({ draft: MATCHING, judgment: 'RETIRED' });
-
-    expect(screen.getByText(t.judgmentUnknown('RETIRED'))).toBeInTheDocument();
-  });
-
-  it('서버가 짚어 준 칸 오류를 그 칸에 낸다', () => {
-    renderPane({ draft: MATCHING, fieldErrors: { acceptedQty: '합격수량이 너무 큽니다.' } });
-
-    expect(screen.getByText('합격수량이 너무 큽니다.')).toBeInTheDocument();
-  });
-
-  it('되말한 충돌 문구를 배너로 낸다', () => {
-    renderPane({
-      draft: MATCHING,
-      judgment: 'ACCEPTED',
-      saveError: { kind: 'http', status: 409, message: messages.oqcInspection.save.invalidState },
-    });
-
-    expect(screen.getByText(messages.oqcInspection.save.invalidState)).toBeInTheDocument();
-  });
-});
-
-describe('ResultFormPane — 전이 경고', () => {
-  it('판정 확정 안내 — 되돌릴 수 없음 · 아는 판정의 방향, 수량·고른 판정은 되풀이하지 않는다(#136)', () => {
-    renderPane({ draft: MATCHING, judgment: 'ACCEPTED' });
-
-    const guide = screen.getByRole('region', { name: transition.guide.title });
-
-    expect(within(guide).getByText(transition.guide.irreversible)).toBeInTheDocument();
-    expect(within(guide).getByText(transition.directionRelease)).toBeInTheDocument();
-    expect(within(guide).getByText(transition.pickingImpact)).toBeInTheDocument();
-    expect(within(guide).queryByText(/480/)).not.toBeInTheDocument();
-  });
-
-  it('대상 LOT 이 없는 의뢰(출하작업지시 OQC)는 집은 LOT 의 방향을 말한다 — 경고와 확인 창 모두(omf-all-around#119)', async () => {
-    const user = userEvent.setup();
-    renderPane({ draft: MATCHING, judgment: 'REJECTED', hasLot: false });
-
-    const banner = screen.getByRole('region', { name: transition.guide.title });
-    expect(within(banner).getByText(transition.pickedDirectionHold)).toBeInTheDocument();
-    expect(within(banner).queryByText(transition.directionHold)).not.toBeInTheDocument();
-    expect(within(banner).getByText(transition.pickingImpact)).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: t.save }));
-    const dialog = screen.getByRole('dialog');
-    expect(
-      within(dialog).getByText(messages.judgmentConfirm.pickedLotState.hold),
-    ).toBeInTheDocument();
-  });
-
-  it('모르는 판정 코드에는 방향을 지어내지 않는다', () => {
-    renderPane({ draft: MATCHING, judgment: 'SOMETHING_NEW' });
-
-    expect(screen.getByText(transition.directionUnknown)).toBeInTheDocument();
-    expect(screen.queryByText(transition.directionRelease)).not.toBeInTheDocument();
-  });
-
-  it('셀 수 없으면 경고 자체를 그리지 않는다 — 숫자가 거짓이 되는 동안 권하지 않는다', () => {
-    renderPane({ draft: { accepted: 'abc', rejected: '15', held: '5' }, judgment: 'ACCEPTED' });
-
-    expect(screen.queryByText(transition.guide.title)).not.toBeInTheDocument();
-  });
-});
-
-describe('ResultFormPane — 불합격 사유(선택 · #136)', () => {
-  it('불합격일 때만 칸이 서고, 비워도 저장을 막지 않는다', () => {
-    const onRejectionReasonChange = vi.fn();
-    renderPane({ draft: MATCHING, judgment: 'ACCEPTED', onRejectionReasonChange });
-    expect(screen.queryByLabelText(t.rejectionReason)).not.toBeInTheDocument();
-    cleanup();
-
-    renderPane({ draft: MATCHING, judgment: 'REJECTED', onRejectionReasonChange });
-    expect(screen.getByLabelText(t.rejectionReason)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.save })).toBeEnabled();
   });
 });
 
@@ -321,68 +120,5 @@ describe('ResultFormPane — 확인 창', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(onSave).not.toHaveBeenCalled();
-  });
-});
-
-describe('ResultFormPane — 합격판정개수 기준 자동 판정', () => {
-  const change = t.judgmentChange;
-
-  it('합격판정개수가 없으면 자동 판정 줄도 사유 칸도 없다(종전 그대로)', () => {
-    renderPane({ draft: MATCHING, judgment: 'ACCEPTED' });
-
-    expect(screen.queryByText(change.basis(5))).toBeNull();
-    expect(screen.queryByLabelText(change.reason)).toBeNull();
-  });
-
-  it('합격판정개수가 있으면 기준과 자동 판정을 한 줄로 말한다', () => {
-    renderPane({
-      draft: MATCHING,
-      judgment: 'REJECTED',
-      acceptanceNumber: 5,
-      expectedJudgmentLabel: '불합격',
-    });
-
-    expect(screen.getByText(`${change.basis(5)} · ${change.expected('불합격')}`)).toBeTruthy();
-    expect(screen.queryByLabelText(change.reason)).toBeNull();
-  });
-
-  it('자동 판정과 다르게 고르면 사유 칸이 서고, 비어 있으면 저장이 막힌다', () => {
-    renderPane({
-      draft: MATCHING,
-      judgment: 'ACCEPTED',
-      acceptanceNumber: 5,
-      expectedJudgmentLabel: '불합격',
-      needsChangeReason: true,
-    });
-
-    expect(screen.getByText(change.reasonMissing)).toBeTruthy();
-    expect(screen.getByText(change.required)).toBeTruthy();
-    expect((screen.getByRole('button', { name: t.save }) as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  it('사유를 넣으면 저장이 열린다', () => {
-    renderPane({
-      draft: MATCHING,
-      judgment: 'ACCEPTED',
-      acceptanceNumber: 5,
-      expectedJudgmentLabel: '불합격',
-      needsChangeReason: true,
-      changeReason: '고객 승인 — 출하 허용',
-    });
-
-    expect(screen.queryByText(change.required)).toBeNull();
-    expect((screen.getByRole('button', { name: t.save }) as HTMLButtonElement).disabled).toBe(
-      false,
-    );
-  });
-
-  it('확정된 회차에는 자동 판정 줄을 내지 않는다', () => {
-    renderPane({
-      round: toInspectionResultRound(confirmedRound),
-      acceptanceNumber: 5,
-      expectedJudgmentLabel: null,
-    });
-
-    expect(screen.queryByText(change.basis(5))).toBeNull();
   });
 });

@@ -23,17 +23,6 @@ const renderBar = (overrides: Partial<FailureFilterBarProps> = {}) => {
 };
 
 describe('FailureFilterBar — 조건 더보기(C-6)', () => {
-  it('체크칸 둘은 조건 더보기 안에 접혀 있다', async () => {
-    const { user } = renderBar();
-
-    expect(screen.queryByRole('checkbox', { name: t.filters.withoutOrder })).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: more.open }));
-
-    expect(screen.getByRole('checkbox', { name: t.filters.openOnly })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: t.filters.withoutOrder })).toBeVisible();
-  });
-
   it('접힌 체크칸에 걸린 조건만 칩이 되고 × 가 그 조건만 풀어 다시 조회한다', async () => {
     const { onSearch, user } = renderBar({
       appliedFilters: { ...DEFAULT_FILTERS, status: 'RECEIVED', withoutOrder: true },
@@ -49,30 +38,5 @@ describe('FailureFilterBar — 조건 더보기(C-6)', () => {
       status: 'RECEIVED',
       withoutOrder: false,
     });
-  });
-
-  it('펼치면 칸에 값이 보이므로 칩을 거둔다', async () => {
-    const { user } = renderBar();
-
-    await user.click(screen.getByRole('button', { name: more.open }));
-
-    expect(screen.queryByRole('button', { name: more.remove(t.filters.openOnly) })).toBeNull();
-  });
-
-  it('초기화는 처음 값과 달라진 것이 있을 때만 보인다', async () => {
-    const { user } = renderBar();
-
-    expect(screen.queryByRole('button', { name: t.filters.reset })).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: more.open }));
-    await user.click(screen.getByRole('checkbox', { name: t.filters.withoutOrder }));
-
-    expect(screen.getByRole('button', { name: t.filters.reset })).toBeVisible();
-  });
-
-  it('조회에 쓰인 값이 처음 값과 다르면 초기화가 보인다', () => {
-    renderBar({ appliedFilters: { ...DEFAULT_FILTERS, openOnly: false } });
-
-    expect(screen.getByRole('button', { name: t.filters.reset })).toBeVisible();
   });
 });

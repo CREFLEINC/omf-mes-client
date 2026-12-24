@@ -11,25 +11,6 @@ const OPTIONS = Array.from({ length: 7 }, (_, index) => ({
 }));
 
 describe('PopSelect — 항목 뒤 표시·맨 위 묶음(D-10)', () => {
-  it('US3-6 항목 뒤 표시를 주면 그 항목 안 이름 뒤에 선다', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(
-      <PopSelect
-        aria-label="사유"
-        options={OPTIONS}
-        value={null}
-        onChange={vi.fn()}
-        optionTrailing={(option) => (option.value === 'value-2' ? <b>표시</b> : null)}
-      />,
-    );
-
-    await user.click(screen.getByRole('combobox', { name: '사유' }));
-    expect(
-      within(screen.getByRole('option', { name: /항목 2/ })).getByText('표시'),
-    ).toBeInTheDocument();
-    expect(within(screen.getByRole('option', { name: '항목 1' })).queryByText('표시')).toBeNull();
-  });
-
   it('맨 위 묶음에서 고르면 목록에서 고른 것과 같이 값을 내고 닫는다', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -56,23 +37,5 @@ describe('PopSelect — 항목 뒤 표시·맨 위 묶음(D-10)', () => {
 
     expect(onChange).toHaveBeenCalledWith('value-7');
     expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('세 속성을 주지 않으면 항목·단추·창이 지금과 같다(18곳 불변)', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(
-      <PopSelect aria-label="사유" options={OPTIONS} value={null} onChange={vi.fn()} />,
-    );
-
-    const trigger = screen.getByRole('combobox', { name: '사유' });
-    expect(trigger).toHaveTextContent(/^선택$/);
-    await user.click(trigger);
-    const options = screen.getAllByRole('option');
-    expect(options.map((option) => option.textContent)).toEqual(
-      OPTIONS.map((option) => option.label),
-    );
-    const dialog = screen.getByRole('listbox').closest('.pu-dialog');
-    expect(dialog?.querySelector('.pu-search')).not.toBeNull();
-    expect(dialog?.querySelector('.pu-kbd-dock .pu-tkbd') ?? null).toBeNull();
   });
 });

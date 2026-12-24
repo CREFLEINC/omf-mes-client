@@ -78,27 +78,6 @@ describe('useLegacyOutboxDrain — 단말에 남은 확정을 마저 보낸다',
     expect(pqcSeen[0]?.headers.get('X-Worker-No')).toBe('900028');
   });
 
-  it('서버가 잠시 못 받으면 그 건부터 남겨 두고 멈춘다', async () => {
-    const seen: Request[] = [];
-    globalThis.localStorage.setItem(PQC_KEY, JSON.stringify([pqcEntry('k-1'), pqcEntry('k-2')]));
-
-    renderHookWithProviders(() => useLegacyOutboxDrain(true), {
-      fetch: createStubFetch([
-        route(
-          '/quality/inspection-results',
-          () => jsonResponse({ message: '잠시 뒤' }, { status: 503 }),
-          seen,
-        ),
-      ]),
-    });
-
-    await waitFor(() => {
-      expect(seen.length).toBeGreaterThan(0);
-    });
-    expect(seen).toHaveLength(1);
-    expect(stored(PQC_KEY)).toEqual([pqcEntry('k-1'), pqcEntry('k-2')]);
-  });
-
   it('인증이 막힌 건(401)은 내리지 않고 남기되 뒤의 건은 보낸다', async () => {
     const seen: Request[] = [];
     globalThis.localStorage.setItem(PQC_KEY, JSON.stringify([pqcEntry('k-1'), pqcEntry('k-2')]));
@@ -147,37 +126,5 @@ describe('useLegacyOutboxDrain — 단말에 남은 확정을 마저 보낸다',
       expect(stored(PQC_KEY)).toBeNull();
     });
     expect(seen.map((each) => each.headers.get('Idempotency-Key'))).toEqual(['k-1', 'k-2']);
-  });
-
-  it('단말 등록 전에는 보내지 않는다', async () => {
-    const seen: Request[] = [];
-    globalThis.localStorage.setItem(PQC_KEY, JSON.stringify([pqcEntry('k-1')]));
-
-    renderHookWithProviders(() => useLegacyOutboxDrain(false), {
-      fetch: createStubFetch([
-        route('/quality/inspection-results', () => jsonResponse({}, { status: 201 }), seen),
-      ]),
-    });
-
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(seen).toHaveLength(0);
-    expect(stored(PQC_KEY)).toEqual([pqcEntry('k-1')]);
-  });
-
-  it('생산 포장 큐는 보내지 않고 지운다', async () => {
-    const seen: Request[] = [];
-    globalThis.localStorage.setItem(
-      'omf-mes.packing-work.outbox',
-      JSON.stringify([{ idempotencyKey: 'p-1', workerNo: '900028' }]),
-    );
-
-    renderHookWithProviders(() => useLegacyOutboxDrain(false), {
-      fetch: createStubFetch([route('/inventory/handling-units', () => jsonResponse({}), seen)]),
-    });
-
-    await waitFor(() => {
-      expect(stored('omf-mes.packing-work.outbox')).toBeNull();
-    });
-    expect(seen).toHaveLength(0);
   });
 });

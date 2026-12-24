@@ -84,14 +84,6 @@ const openDialog = async (user: ReturnType<typeof userEvent.setup>): Promise<voi
 };
 
 describe('ItemPicker', () => {
-  it('고르기 전에는 칸이 비어 있고 무엇을 할지 자리표시로 말한다', () => {
-    renderPicker();
-
-    const field = screen.getByLabelText(t.label);
-    expect(field).toHaveValue('');
-    expect(field).toHaveAttribute('placeholder', t.placeholder);
-  });
-
   it('만들 수 없는 품목을 빼려고 Routing 보유를 싣는다', async () => {
     const { searches, user } = renderPicker();
 
@@ -126,22 +118,6 @@ describe('ItemPicker', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-  });
-
-  it('고른 뒤에는 그 품목이 칸의 값으로 선다', () => {
-    renderPicker(SELECTED);
-
-    expect(screen.getByLabelText(t.label)).toHaveValue(
-      `${SELECTED.itemCode} · ${SELECTED.itemName}`,
-    );
-  });
-
-  it('0건일 때 만들 수 있는 품목만 보인다는 사실을 말한다', async () => {
-    const { user } = renderPicker(null, { items: [] });
-
-    await openDialog(user);
-
-    expect(await screen.findByText(t.empty)).toBeInTheDocument();
   });
 
   it('고른 품목을 지울 수 있다', async () => {

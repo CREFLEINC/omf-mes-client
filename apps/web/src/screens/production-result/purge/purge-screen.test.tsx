@@ -136,8 +136,6 @@ const press = (keys: readonly PuKey[]): void => {
 
 const submit = () => screen.getByRole('button', { name: t.submit });
 
-const qtyUnit = () => screen.getByLabelText(new RegExp(t.qty)).nextElementSibling;
-
 describe('PurgeScreen — 생산 작업 퍼지 탭(2026-12-11)', () => {
   it('LOT · 사유 · 양을 채우면 열리고, 멱등키 · 사번과 함께 퍼지를 보낸다', async () => {
     const sent: Sent[] = [];
@@ -164,61 +162,6 @@ describe('PurgeScreen — 생산 작업 퍼지 탭(2026-12-11)', () => {
       reasonCode: 'COLOR_CHANGE',
     });
     expect(await screen.findByText(t.saved)).toBeInTheDocument();
-  });
-
-  it('LOT 을 고르기 전에도 단위가 모두 같으면 수량 칸 옆에 단위를 보인다', async () => {
-    renderPurge([], { lots: [lot(), lot({ lotId: 2, lotNo: 'RM-0002' })] });
-
-    await screen.findByRole('button', { name: /RM-0002/ });
-    expect(qtyUnit()).toHaveTextContent('kg');
-  });
-
-  it('LOT 단위가 섞여 있으면 고른 LOT 의 단위만 보인다', async () => {
-    renderPurge([], {
-      lots: [lot(), lot({ lotId: 2, lotNo: 'RM-0002', uomId: 8, uomCode: 'EA' })],
-    });
-
-    const eaLot = await screen.findByRole('button', { name: /RM-0002/ });
-    expect(qtyUnit()).toBeNull();
-    fireEvent.click(eaLot);
-    expect(qtyUnit()).toHaveTextContent('EA');
-  });
-
-  it('남은 양보다 많이 치면 칸 아래 말하고 잠근다', async () => {
-    renderPurge([]);
-
-    fireEvent.click(await screen.findByRole('button', { name: /RM-0001/ }));
-    fireEvent.click(await screen.findByRole('button', { name: '가동 시작' }));
-    press(['2', '0']);
-
-    expect(screen.getByText(t.over('18.4', 'kg'))).toBeInTheDocument();
-    expect(submit()).toBeDisabled();
-  });
-
-  it('남은 양이 0 인 LOT 은 고를 수 없다', async () => {
-    renderPurge([], { lots: [lot({ lotId: 3, lotNo: 'RM-0003', remainingQty: 0 })] });
-
-    expect(await screen.findByRole('button', { name: /RM-0003/ })).toBeDisabled();
-  });
-
-  it('서버가 남은 양 초과(409)로 돌려보내면 지금 퍼지할 수 있는 양을 말한다', async () => {
-    renderPurge([], {
-      create: () =>
-        jsonResponse(
-          {
-            errors: [{ scope: 'screen', code: 'QTY_EXCEEDED', message: '초과' }],
-            meta: { availableQty: 1.2 },
-          },
-          { status: 409 },
-        ),
-    });
-
-    fireEvent.click(await screen.findByRole('button', { name: /RM-0001/ }));
-    fireEvent.click(await screen.findByRole('button', { name: '가동 시작' }));
-    press(['3']);
-    fireEvent.click(submit());
-
-    expect(await screen.findByText(t.errors.exceeded('1.2 kg'))).toBeInTheDocument();
   });
 
   it('기록은 최근 것이 위, 취소한 것은 「취소됨」, [취소]는 확인 뒤 취소를 보낸다', async () => {

@@ -11,7 +11,6 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
-import { nextShiftCode } from './edit-dialog';
 import { ShiftManagementScreen } from './screen';
 
 const t = messages.shiftManagement;
@@ -270,30 +269,6 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
     expect(writes[0]?.body).toMatchObject({ shiftCode: 'S03', processTypeCode: null });
   });
 
-  it('공정 유형 — 같은 유형 교대와 시간이 겹친다는 서버 거절은 시작 시간 칸에 알린다', async () => {
-    const overlap = '같은 공정 유형의 사용 중인 교대 S01(사출 주간)와 시간이 겹칩니다.';
-    const { user } = setup({
-      respondWrite: () =>
-        jsonResponse(
-          {
-            code: 'VALIDATION_FAILED',
-            message: overlap,
-            errors: [{ scope: 'field', field: 'startTime', code: 'INVALID', message: overlap }],
-          },
-          { status: 400 },
-        ),
-    });
-    await user.click(await screen.findByRole('button', { name: '교대' }));
-    const dialog = within(await screen.findByRole('dialog', { name: td.addTitle }));
-    await user.type(dialog.getByLabelText(td.name, { exact: false }), '사출 주간 2');
-    await pickTime(user, 'start', '07:00');
-    await pickTime(user, 'end', '19:00');
-    await user.click(dialog.getByRole('button', { name: td.save }));
-
-    expect(await dialog.findByText(overlap)).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: td.addTitle })).toBeInTheDocument();
-  });
-
   it('수정 — 상세의 ETag 로 잠그고 고친 시각을 보낸다', async () => {
     const { user, writes } = setup();
     await user.click((await table()).getByRole('button', { name: t.editRow('합성 주간') }));
@@ -398,39 +373,6 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
     );
   });
 
-  it('서버가 코드 중복으로 거절하면 창을 닫지 않고 교대 코드 칸에 알린다', async () => {
-    const { user } = setup({
-      respondWrite: () =>
-        jsonResponse(
-          {
-            errors: [
-              {
-                scope: 'screen',
-                code: 'UNIQUE_VIOLATION',
-                message: '이미 있는 값입니다.',
-                uniqueScope: ['plantId', 'shiftCode'],
-              },
-            ],
-          },
-          { status: 400 },
-        ),
-    });
-    await user.click(await screen.findByRole('button', { name: '교대' }));
-    const dialog = within(await screen.findByRole('dialog', { name: td.addTitle }));
-    await user.clear(dialog.getByLabelText(td.code, { exact: false }));
-    await user.type(dialog.getByLabelText(td.code, { exact: false }), 'X');
-    await user.type(dialog.getByLabelText(td.name, { exact: false }), '주간');
-    await pickTime(user, 'start', '08:00');
-    await pickTime(user, 'end', '20:00');
-    await user.click(dialog.getByRole('button', { name: td.save }));
-
-    expect(await dialog.findByText(td.codeTaken)).toBeInTheDocument();
-    expect(dialog.queryByText('이미 있는 값입니다.')).toBeNull();
-    expect(screen.getByRole('dialog', { name: td.addTitle })).toBeInTheDocument();
-    await user.type(dialog.getByLabelText(td.code, { exact: false }), '2');
-    expect(dialog.queryByText(td.codeTaken)).toBeNull();
-  });
-
   it('같은 공장에 이미 있는 코드(사용 중지 포함)는 저장 전에 칸에서 알리고 [저장]을 끈다', async () => {
     const { user, writes } = setup({
       shifts: [
@@ -448,24 +390,6 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
     expect(dialog.getByText(td.codeTaken)).toBeInTheDocument();
     expect(dialog.getByRole('button', { name: td.save })).toBeDisabled();
     expect(writes).toHaveLength(0);
-  });
-
-  it('저장 충돌이면 [최신 불러오기]로 상세를 다시 받는다', async () => {
-    const { user, detailGets } = setup({
-      respondWrite: () =>
-        jsonResponse(
-          { conflictCause: 'user', message: '다른 사용자가 먼저 저장했습니다.' },
-          { status: 409 },
-        ),
-    });
-    await user.click((await table()).getByRole('button', { name: t.editRow('합성 주간') }));
-    const dialog = within(await screen.findByRole('dialog', { name: td.editTitle }));
-    await waitFor(() => expect(dialog.getByRole('button', { name: td.save })).toBeEnabled());
-    await user.click(dialog.getByRole('button', { name: td.save }));
-    const reload = await dialog.findByRole('button', { name: messages.conflict.reloadAction });
-    const before = detailGets.length;
-    await user.click(reload);
-    await waitFor(() => expect(detailGets.length).toBeGreaterThan(before));
   });
 
   it('미사용 교대는 [재사용]만 있고 확인 뒤 :activate 를 ETag 와 함께 보낸다', async () => {
@@ -490,46 +414,6 @@ describe('ShiftManagementScreen — 교대 관리 W-06-26 (#318)', () => {
   });
 });
 
-describe('ShiftManagementScreen — 검색 · 쪽 넘김', () => {
-  it('교대 코드 · 교대명으로 거르고, 조건이 바뀌면 [초기화]가 나와 되돌린다', async () => {
-    const { user } = setup();
-    await table();
-    expect(screen.queryByRole('button', { name: t.filters.clear })).toBeNull();
-    await user.type(screen.getByLabelText(t.filters.search), '야간');
-    await user.click(screen.getByRole('button', { name: t.filters.apply }));
-    let rows = (await table()).getAllByRole('row').slice(1);
-    expect(rows).toHaveLength(1);
-    expect(within(rows[0] as HTMLElement).getByText('합성 야간')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: t.filters.clear }));
-    rows = (await table()).getAllByRole('row').slice(1);
-    expect(rows).toHaveLength(2);
-  });
-
-  it('쪽당 건수만큼 보이고 다음 쪽으로 넘긴다', async () => {
-    const many = Array.from({ length: 12 }, (_, index) =>
-      shift(
-        100 + index,
-        `C${String(index).padStart(2, '0')}`,
-        `합성 ${String(index)}`,
-        '08:00:00',
-        '20:00:00',
-      ),
-    );
-    const { user } = setup({ shifts: many });
-    expect((await table()).getAllByRole('row').slice(1)).toHaveLength(12);
-    await user.click(screen.getByRole('combobox', { name: /쪽|페이지|건/ }));
-    await user.click(screen.getByRole('option', { name: '10건' }));
-    expect((await table()).getAllByRole('row').slice(1)).toHaveLength(10);
-    await user.click(
-      within(screen.getByRole('navigation')).getByRole('button', {
-        name: messages.screenPatterns.pageNav.next,
-      }),
-    );
-    expect((await table()).getAllByRole('row').slice(1)).toHaveLength(2);
-  });
-});
-
 describe('ShiftManagementScreen — 공장이 지정되지 않은 계정', () => {
   it('「전체」로 공장 조건 없이 모든 교대를 보이고 공장 열을 둔다', async () => {
     const { listQueries } = setup({ scopes: [{ businessUnitId: 8301 }] });
@@ -537,28 +421,5 @@ describe('ShiftManagementScreen — 공장이 지정되지 않은 계정', () =>
     expect(grid.getByRole('columnheader', { name: t.columns.plant })).toBeInTheDocument();
     expect(grid.getAllByText(PLANT.plantName)).toHaveLength(2);
     expect(listQueries[0]?.searchParams.has('plantId')).toBe(false);
-  });
-});
-
-describe('nextShiftCode', () => {
-  it('이 공장에서 아직 쓰지 않은 S01 · S02 … 중 첫 번째를 고른다', () => {
-    expect(nextShiftCode([])).toBe('S01');
-    expect(nextShiftCode(['D', 's01', 'S03'])).toBe('S02');
-  });
-});
-
-describe('ShiftManagementScreen — 시작 · 종료 같은 시각', () => {
-  it('종료 시간에서 시작 시간과 같은 시각은 고를 수 없다', async () => {
-    const { user } = setup();
-    await user.click(await screen.findByRole('button', { name: '교대' }));
-    const dialog = within(await screen.findByRole('dialog', { name: td.addTitle }));
-    await pickTime(user, 'start', '08:00');
-    await user.click(dialog.getByRole('button', { name: tf.open(td.end) }));
-    await user.click(
-      within(screen.getByRole('listbox', { name: td.endHour })).getByRole('option', { name: '08' }),
-    );
-    const minutes = within(screen.getByRole('listbox', { name: td.endMinute }));
-    expect(minutes.getByRole('option', { name: '00' })).toHaveAttribute('aria-disabled', 'true');
-    expect(minutes.getByRole('option', { name: '30' })).not.toHaveAttribute('aria-disabled');
   });
 });

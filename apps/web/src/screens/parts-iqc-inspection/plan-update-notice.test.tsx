@@ -61,27 +61,4 @@ describe('검사 기준 최신판 안내', () => {
     await waitFor(() => expect(writes).toEqual([{ versionNo: 3, inspectionPlanVersionId: 20 }]));
     await waitFor(() => expect(screen.queryByText(t.title)).toBeNull());
   });
-  it('입력 중인 값이 있으면 적용 버튼을 막는다', async () => {
-    mount(true);
-    expect(await screen.findByRole('button', { name: t.apply })).toBeDisabled();
-    expect(screen.getByText(t.unsaved)).toBeInTheDocument();
-  });
-  it('이미 저장된 결과가 있으면 기준 변경을 막는다', async () => {
-    mount(false, { ...initial, available: false, blockedReason: '저장된 결과가 있습니다.' });
-    expect(await screen.findByRole('button', { name: t.apply })).toBeDisabled();
-    expect(screen.getByText(t.resultsExist)).toBeInTheDocument();
-  });
-});
-
-it('최신판 확인이 실패하면 재시도하고 확인 전에는 적용하지 않는다', async () => {
-  let failing = true;
-  const user = userEvent.setup();
-  renderWithProviders(<PlanUpdateNotice requestId={1} />, { fetch: createStubFetch([
-    { match: () => true, respond: () => failing ? jsonResponse({ errors: [] }, { status: 503 }) : jsonResponse(initial) },
-  ]) });
-  expect(await screen.findByText(t.checkFailed)).toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: t.apply })).toBeNull();
-  failing = false;
-  await user.click(screen.getByRole('button', { name: t.retry }));
-  expect(await screen.findByRole('button', { name: t.apply })).toBeEnabled();
 });

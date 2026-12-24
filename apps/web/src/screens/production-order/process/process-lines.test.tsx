@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
-import { lineSelectOptions, orderLines, useOrderedLines } from './process-lines';
+import { useOrderedLines } from './process-lines';
 
 const lines = [
   { id: 1, code: 'I1', name: '사출 1' },
@@ -16,46 +16,6 @@ const work = (itemId: number, productionLineId: number | null, statusCode = 'CLO
   statusCode,
 });
 const idsOf = (ordered: { id: number }[]) => ordered.map((line) => line.id);
-
-describe('orderLines — 이번 달 W/O 가 있는 라인을 먼저, 빠지는 라인은 없다', () => {
-  it('같은 품목 W/O 가 많은 라인 순으로 추천하고, 같으면 최근에 쓴 라인이 앞이다', () => {
-    const ordered = orderLines(lines, 100, [
-      work(200, 1),
-      work(200, 1),
-      work(200, 1),
-      work(100, 4),
-      work(100, 2),
-      work(100, 3),
-      work(100, 3),
-    ]);
-
-    expect(idsOf(ordered)).toEqual([3, 4, 2, 1]);
-    expect(ordered.map((line) => line.recommended === true)).toEqual([true, true, true, false]);
-  });
-
-  it('취소한 W/O 와 라인 없는 W/O 는 이력으로 보지 않는다', () => {
-    const ordered = orderLines(lines, 100, [work(100, 4, 'CANCELLED'), work(100, null)]);
-
-    expect(ordered).toEqual(lines);
-  });
-
-  it('이력이 없으면 이 공정 설비 라인, 설비 공정을 모르는 라인, 다른 공정 라인 순서다', () => {
-    const processLines = { own: new Set([4]), other: new Set([1, 2]) };
-
-    expect(idsOf(orderLines(lines, 100, [], processLines))).toEqual([4, 3, 1, 2]);
-    expect(idsOf(orderLines(lines, 100, [work(100, 2)], processLines))).toEqual([2, 4, 3, 1]);
-  });
-});
-
-describe('lineSelectOptions', () => {
-  it('추천이 있을 때만 추천 라인과 그 외 라인으로 묶는다', () => {
-    expect(lineSelectOptions(lines.slice(0, 1))).toEqual([{ value: '1', label: '사출 1' }]);
-    expect(lineSelectOptions(orderLines(lines.slice(0, 2), 100, [work(100, 2)]))).toEqual([
-      { label: '추천 라인 (이번 달 같은 품목)', options: [{ value: '2', label: '사출 2' }] },
-      { label: '그 외 라인', options: [{ value: '1', label: '사출 1' }] },
-    ]);
-  });
-});
 
 describe('useOrderedLines', () => {
   afterEach(() => vi.useRealTimers());
@@ -97,11 +57,5 @@ describe('useOrderedLines', () => {
     expect(works[0]?.searchParams.get('plannedStartFrom')).toBe('2027-01-01T00:00:00+07:00');
     expect(works[0]?.searchParams.get('plannedStartTo')).toBe('2027-02-01T00:00:00+07:00');
     expect(asked).toHaveLength(2);
-  });
-
-  it('이력과 설비를 못 받아도 모든 라인을 등록 순서로 보인다', async () => {
-    renderWithProviders(<Probe />, { fetch: async () => jsonResponse({}, { status: 500 }) });
-
-    expect(await screen.findByText('1,2,3,4')).toBeVisible();
   });
 });

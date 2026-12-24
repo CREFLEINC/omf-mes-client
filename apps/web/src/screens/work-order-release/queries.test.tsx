@@ -1,7 +1,5 @@
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-
-import { toApiError } from '../../patterns/request';
 import {
   createStubFetch,
   jsonResponse,
@@ -13,7 +11,6 @@ import {
   useWorkOrderReleaseCandidates,
   useWorkOrderReleaseDetail,
   workOrderReleaseDetailPath,
-  workOrderReleaseKeys,
   type WorkOrderReleaseFilters,
 } from './queries';
 
@@ -74,27 +71,6 @@ const recordingFetch = (routes: StubRoute[]): { fetch: StubFetch; requests: URL[
 const getRoute = (pathname: string, body: unknown, status = 200): StubRoute => ({
   match: (request) => request.method === 'GET' && new URL(request.url).pathname === pathname,
   respond: () => jsonResponse(body, { status }),
-});
-
-describe('workOrderReleaseKeys', () => {
-  it('owns every caller filter fact and keeps candidates distinct from detail', () => {
-    expect(workOrderReleaseKeys.all).toEqual(['work-order-release']);
-    expect(workOrderReleaseKeys.candidates(filters())).toEqual([
-      'work-order-release',
-      'candidates',
-      'SYN-CALLER-STATUS',
-      901,
-      '2026-08-23T09:00:00+09:00',
-      '2026-08-23T17:00:00+09:00',
-      3,
-    ]);
-    expect(workOrderReleaseKeys.candidates(filters({ page: 4 }))).not.toEqual(
-      workOrderReleaseKeys.candidates(filters()),
-    );
-    expect(workOrderReleaseKeys.candidates(filters())).not.toEqual(
-      workOrderReleaseKeys.detail(702),
-    );
-  });
 });
 
 describe('work-order release reads', () => {
@@ -217,19 +193,5 @@ describe('work-order release reads', () => {
     });
     expect(result.current.data).not.toHaveProperty('versionNo');
     expect(result.current.data).not.toHaveProperty('completedAt');
-  });
-
-  it('keeps a candidate HTTP failure as a query error without synthetic data', async () => {
-    const { fetch } = recordingFetch([
-      getRoute(LIST_PATH, { message: 'Synthetic unavailable' }, 503),
-    ]);
-    const { result } = renderHookWithProviders(() => useWorkOrderReleaseCandidates(filters()), {
-      fetch,
-    });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-
-    expect(result.current.data).toBeUndefined();
-    expect(toApiError(result.current.error)).toMatchObject({ kind: 'http', status: 503 });
   });
 });

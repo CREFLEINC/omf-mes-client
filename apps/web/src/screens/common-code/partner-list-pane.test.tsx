@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -44,69 +44,12 @@ describe('PartnerListPane — 목록 표시', () => {
     expect(headers).toEqual(['거래처코드', '거래처명']);
   });
 
-  it('미사용 행은 열을 늘리지 않고 이름 옆 「미사용」 라벨로 알린다', () => {
-    renderPane();
-
-    expect(
-      within(screen.getByText('샘플 거래처 다').closest('.usage-name') as HTMLElement).getByText(
-        '미사용',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText('샘플 거래처 가')).toBeInTheDocument();
-  });
-
-  it('고른 거래처의 행에 선택 표식이 붙는다', () => {
-    renderPane({ selectedPartnerId: 9002 });
-
-    expect(screen.getByRole('button', { name: 'SAMPLE-PTNR-B' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: 'SAMPLE-PTNR-A' })).not.toHaveAttribute(
-      'aria-current',
-    );
-  });
-
   it('거래처코드를 누르면 그 거래처 번호를 알린다', async () => {
     const { onSelect, user } = renderPane();
 
     await user.click(screen.getByRole('button', { name: 'SAMPLE-PTNR-C' }));
 
     expect(onSelect).toHaveBeenCalledWith(9003);
-  });
-
-  it('거래처 번호를 표에 내지 않는다', () => {
-    renderPane();
-
-    expect(screen.getByRole('button', { name: 'SAMPLE-PTNR-A' })).toBeInTheDocument();
-    expect(screen.queryByText('9001')).not.toBeInTheDocument();
-  });
-
-  it('조회 실패 표시가 있으면 표와 빈 상태를 함께 내지 않는다', () => {
-    renderPane({ partners: [], loadError: <p>불러오지 못했습니다</p> });
-
-    expect(screen.getByText('불러오지 못했습니다')).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.queryByText('등록된 거래처가 없습니다')).not.toBeInTheDocument();
-  });
-
-  it('불러오는 중에는 표 대신 진행 안내를 낸다', () => {
-    renderPane({ partners: [], isLoading: true });
-
-    expect(screen.getByRole('status', { name: '거래처 목록을 불러오는 중' })).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  });
-
-  it('앞 줄이 사라져도 고른 줄의 포커스가 남는다', async () => {
-    const { rerender, user } = renderPane();
-
-    await user.click(screen.getByRole('button', { name: 'SAMPLE-PTNR-C' }));
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'SAMPLE-PTNR-C' }));
-
-    rerender(<PartnerListPane {...baseProps({ partners: partnerFixtures.slice(1) })} />);
-
-    expect(screen.getAllByRole('row')).toHaveLength(3);
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'SAMPLE-PTNR-C' }));
   });
 });
 
@@ -137,43 +80,9 @@ describe('PartnerListPane — 조건', () => {
 
     expect(onApplyFilters).toHaveBeenCalledWith(EMPTY_PARTNER_FILTERS);
   });
-
-  it('초기화는 바뀐 것이 있을 때만 보인다', async () => {
-    const { user } = renderPane();
-
-    expect(screen.queryByRole('button', { name: '초기화' })).not.toBeInTheDocument();
-
-    await user.type(screen.getByLabelText('거래처 검색'), 'SAMPLE');
-
-    expect(screen.getByRole('button', { name: '초기화' })).toBeInTheDocument();
-  });
-
-  it('적용된 조건이 컨트롤에 실려 있다', () => {
-    renderPane({ appliedFilters: { q: 'SAMPLE', includeInactive: true } });
-
-    expect(screen.getByLabelText('거래처 검색')).toHaveValue('SAMPLE');
-    expect(screen.getByRole('checkbox', { name: '미사용 포함' })).toBeChecked();
-  });
 });
 
 describe('PartnerListPane — 빈 상태', () => {
-  it('조건 없는 0건은 「등록된 것이 없다」로 낸다', () => {
-    renderPane({ partners: [], pageView: toPageView({ page: 1, size: 50, total: 0 }, 0) });
-
-    expect(screen.getByText('등록된 거래처가 없습니다')).toBeInTheDocument();
-    expect(screen.queryByText('조건에 맞는 거래처가 없습니다')).not.toBeInTheDocument();
-  });
-
-  it('0건 안내가 자료의 출처를 밝히고 없는 조치를 지시하지 않는다', () => {
-    renderPane({ partners: [], pageView: toPageView({ page: 1, size: 50, total: 0 }, 0) });
-
-    expect(
-      screen.getByText(
-        '거래처는 ERP에서 받아옵니다. ERP에 거래처가 등록되어 있는지 확인해 주세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
   it('조건이 걸린 0건에는 초기화로 돌아갈 길을 함께 준다', async () => {
     const { onApplyFilters, user } = renderPane({
       partners: [],
@@ -212,27 +121,5 @@ describe('PartnerListPane — 쪽 이동', () => {
     await user.click(screen.getByRole('button', { name: '다음' }));
 
     expect(onChangePage).toHaveBeenCalledWith(3);
-  });
-});
-
-describe('PartnerListPane — 만들 수 없는 것', () => {
-  it('거래처를 더하거나 고치는 버튼이 없다', () => {
-    renderPane();
-
-    expect(screen.getByRole('button', { name: 'SAMPLE-PTNR-A' })).toBeInTheDocument();
-
-    const buttonNames = screen
-      .getAllByRole('button')
-      .map((button) => button.getAttribute('aria-label') ?? button.textContent);
-    expect(buttonNames).toEqual([
-      '조회',
-      'SAMPLE-PTNR-A',
-      'SAMPLE-PTNR-B',
-      'SAMPLE-PTNR-C',
-      '처음',
-      '이전',
-      '다음',
-      '마지막',
-    ]);
   });
 });

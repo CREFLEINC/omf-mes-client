@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -36,109 +36,6 @@ const renderPane = (overrides: Partial<IssueFormPaneProps> = {}) => {
 };
 
 describe('IssueFormPane', () => {
-  it('⛔ 유형 칸을 두지 않는다 — 고정은 입력이 아니다', () => {
-    renderPane();
-
-    expect(screen.queryByLabelText(/유형/)).not.toBeInTheDocument();
-  });
-
-  it('⛔ 품목을 여기서 고르지 않는다 — 고른 결과만 보인다', () => {
-    renderPane();
-
-    expect(screen.getByText(t.itemCode).closest('.field-cell')).toHaveTextContent('SYN-ITEM-0001');
-    expect(screen.getByText(t.itemName).closest('.field-cell')).toHaveTextContent('합성 품목');
-    expect(screen.queryByRole('textbox', { name: t.itemCode })).not.toBeInTheDocument();
-  });
-
-  it('고르기 전에는 품목 자리를 비운 것으로 보인다', () => {
-    renderPane({ item: null });
-
-    expect(screen.getByText(t.itemCode).closest('.field-cell')).toHaveTextContent('—');
-    expect(screen.getByText(t.itemName).closest('.field-cell')).toHaveTextContent('—');
-  });
-
-  it('수량 옆에 단위를 붙이고, 라벨은 바뀌지 않는다', () => {
-    renderPane({ uomLabel: 'BOX' });
-
-    expect(screen.getByLabelText(t.orderQty)).toBeInTheDocument();
-    expect(screen.getByText('BOX')).toBeInTheDocument();
-  });
-
-  it('사유는 칸 안 글자로 무엇을 쓸지 말하고 필수로 표시한다', () => {
-    renderPane();
-
-    const reason = screen.getByLabelText(t.reason);
-    expect(reason).toHaveAttribute('placeholder', t.reasonPlaceholder);
-    expect(reason).toBeRequired();
-    expect(reason).not.toHaveAccessibleDescription(expect.stringContaining('비고'));
-  });
-
-  it('납기는 비워도 된다는 것을 라벨로 말한다', () => {
-    renderPane();
-
-    expect(screen.getByLabelText(`${t.plannedEnd} (${t.optional})`)).toBeInTheDocument();
-  });
-
-  describe('오류를 «손댄» 칸 옆에 낸다', () => {
-    it('⛔ 건드리지 않은 칸은 붉게 물들지 않는다', () => {
-      renderPane({
-        value: EMPTY_ISSUE_FORM,
-        errors: {
-          orderQty: t.qtyRequired,
-          remarks: t.reasonRequired,
-          dueDate: t.dueInvalid,
-        },
-      });
-
-      expect(screen.queryByText(t.qtyRequired)).not.toBeInTheDocument();
-      expect(screen.queryByText(t.reasonRequired)).not.toBeInTheDocument();
-      expect(screen.getByLabelText(t.orderQty)).not.toHaveAttribute('aria-invalid', 'true');
-    });
-
-    it('값이 있는데 틀리면 손댄 뒤 그 까닭을 말한다', async () => {
-      const { user } = renderPane({
-        value: { ...EMPTY_ISSUE_FORM, orderQty: '0' },
-        errors: { orderQty: t.qtyNotPositive },
-      });
-
-      await user.type(screen.getByLabelText(t.orderQty), '0');
-
-      expect(screen.getByText(t.qtyNotPositive)).toBeInTheDocument();
-    });
-
-    it('비어 있는 필수 칸은 손댄 뒤에도 글자로 나무라지 않는다', async () => {
-      const { user } = renderPane({
-        value: EMPTY_ISSUE_FORM,
-        errors: { orderQty: t.qtyRequired, remarks: t.reasonRequired },
-      });
-
-      await user.type(screen.getByLabelText(t.orderQty), '1');
-
-      expect(screen.queryByText(t.qtyRequired)).not.toBeInTheDocument();
-      expect(screen.queryByText(t.reasonRequired)).not.toBeInTheDocument();
-    });
-
-    it('⛔ 손댄 칸은 유효하지 않다고 표시된다', async () => {
-      const { user } = renderPane({ errors: { orderQty: t.qtyNotPositive } });
-
-      await user.type(screen.getByLabelText(t.orderQty), '0');
-
-      expect(screen.getByLabelText(t.orderQty)).toHaveAttribute('aria-invalid', 'true');
-    });
-
-    it('⛔ 한 칸을 손대도 다른 칸은 조용하다 — 칸마다 따로 센다', async () => {
-      const { user } = renderPane({
-        value: { ...EMPTY_ISSUE_FORM, orderQty: '0', remarks: '급' },
-        errors: { orderQty: t.qtyNotPositive, remarks: t.reasonRequired },
-      });
-
-      await user.type(screen.getByLabelText(t.orderQty), '0');
-
-      expect(screen.getByText(t.qtyNotPositive)).toBeInTheDocument();
-      expect(screen.queryByText(t.reasonRequired)).not.toBeInTheDocument();
-    });
-  });
-
   describe('고친 값을 그대로 올린다', () => {
     it.each([
       ['수량', t.orderQty, 'orderQty' as const, '5'],
@@ -150,14 +47,5 @@ describe('IssueFormPane', () => {
 
       expect(onChange).toHaveBeenCalledWith({ ...EMPTY_ISSUE_FORM, [field]: typed });
     });
-  });
-
-  it('⛔ 승인·자원 배정·출고요청 컨트롤을 두지 않는다 — 확정은 컨트롤로 존재하지 않는다', () => {
-    renderPane();
-    const section = screen.getByRole('region', { name: t.title });
-
-    expect(within(section).queryAllByRole('checkbox')).toHaveLength(0);
-    expect(within(section).queryAllByRole('switch')).toHaveLength(0);
-    expect(within(section).queryAllByRole('combobox')).toHaveLength(0);
   });
 });

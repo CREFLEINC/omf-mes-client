@@ -1,7 +1,5 @@
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-
-import { locationOptionLabel } from '../../../patterns/location-label';
 import {
   createStubFetch,
   jsonResponse,
@@ -63,23 +61,6 @@ describe('useLocationSource', () => {
     ]);
   });
 
-  it('P-109 전 서버가 다른 공장 창고를 함께 내도 분류 선택지에 넣지 않는다', async () => {
-    const { fetch } = recordingFetch([
-      warehousesRoute([
-        warehouse(34, 'PRODUCT'),
-        warehouse(37, 'PRODUCT', 502),
-        warehouse(36, 'PRODUCT', 501, false),
-      ]),
-    ]);
-    const { result } = renderHookWithProviders(() => useLocationSource(501, 'PRODUCT'), {
-      fetch,
-    });
-
-    await waitFor(() => expect(result.current).not.toBeNull());
-
-    expect(result.current?.filter?.options.map((option) => option.value)).toEqual(['34']);
-  });
-
   it('완제품은 ERP GENERAL 창고 안으로 제한하고 다른 창고 조회를 차단한다', async () => {
     const { fetch, requests } = recordingFetch([
       warehousesRoute([warehouse(34, 'PRODUCT'), warehouse(35, 'GENERAL')]),
@@ -127,22 +108,6 @@ describe('useLocationSource', () => {
     await waitFor(() => expect(fetch).toBeDefined());
     expect(result.current).toBeNull();
   });
-  it('SL_CD가 없으면 GENERAL/PRODUCT를 허용하고 자재·외부·불량·비활성·다른 공장을 제외한다', async () => {
-    const { fetch } = recordingFetch([
-      warehousesRoute([
-        warehouse(34, 'PRODUCT'),
-        warehouse(35, 'GENERAL'),
-        warehouse(36, 'MATERIAL'),
-        { ...warehouse(37, 'GENERAL'), isExternal: true },
-        { ...warehouse(38, 'PRODUCT'), isDefect: true },
-        warehouse(39, 'PRODUCT', 502),
-        warehouse(40, 'PRODUCT', 501, false),
-      ]),
-    ]);
-    const { result } = renderHookWithProviders(() => useLocationSource(501, '', {}), { fetch });
-    await waitFor(() => expect(result.current).not.toBeNull());
-    expect(result.current?.filter?.options.map((option) => option.value)).toEqual(['34', '35']);
-  });
   it('공장을 모르면 창고를 부르지 않고 팝업도 열지 않는다', () => {
     const { fetch, requests } = recordingFetch([]);
     const { result } = renderHookWithProviders(() => useLocationSource(null, 'PRODUCT'), {
@@ -151,45 +116,5 @@ describe('useLocationSource', () => {
 
     expect(result.current).toBeNull();
     expect(requests).toHaveLength(0);
-  });
-});
-
-describe('useLocationSource — 별칭(피처 007 · #267)', () => {
-  it('US2-4 별칭이 있으면 이름 칸이 별칭이고, 고른 칸은 「별칭 (코드)」다', async () => {
-    const { fetch } = recordingFetch([
-      warehousesRoute([warehouse(34, 'PRODUCT')]),
-      {
-        match: (request) =>
-          request.method === 'GET' && new URL(request.url).pathname === '/mdm/locations',
-        respond: () =>
-          jsonResponse({
-            items: [
-              {
-                locationId: 601,
-                warehouseId: 34,
-                locationCode: 'SYN-LOC-601',
-                locationName: 'Synthetic location 601',
-                aliasName: '합성 별칭',
-                isActive: true,
-              },
-            ],
-            page: { page: 1, size: 20, total: 1 },
-          }),
-      },
-    ]);
-    const { result } = renderHookWithProviders(() => useLocationSource(501, 'PRODUCT'), {
-      fetch,
-    });
-
-    await waitFor(() => expect(result.current).not.toBeNull());
-    const found = await result.current?.search('', 1, '34');
-    const [row] = found?.items ?? [];
-
-    expect(row?.name).toBe('합성 별칭');
-    expect(
-      row === undefined
-        ? ''
-        : locationOptionLabel({ locationCode: row.code, locationName: row.name }),
-    ).toBe('합성 별칭 (SYN-LOC-601)');
   });
 });

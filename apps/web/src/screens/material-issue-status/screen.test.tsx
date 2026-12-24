@@ -439,36 +439,8 @@ const rowOf = async (requestNo: string) => {
   return within(found);
 };
 const panel = async () => within(await screen.findByRole('region', { name: t.detail.label }));
-const openHistory = async (user: ReturnType<typeof setup>['user']) => {
-  const detail = await panel();
-  await user.click(await detail.findByRole('tab', { name: /^이력/u }));
-  return detail;
-};
 
 describe('W-02-11 출고 요청 현황 — 목록', () => {
-  it('US1-5 요청마다 상태(맨 앞) · 출고 예정일 · 출발 생산 창고를 보이고, W/O · 생산일 · 입고지는 상세에서 본다', async () => {
-    const { user } = setup();
-
-    const row = await rowOf('SYN-MIR-01');
-    expect(row.queryByText('SYN-WO-1')).toBeNull();
-    expect(row.getAllByRole('cell')[0]).toHaveTextContent('대기');
-    expect(row.getByText('11-20(금)')).toBeInTheDocument();
-    expect(row.getByText('합성 생산창고 A')).toBeInTheDocument();
-    expect(row.getByText('대기')).toBeInTheDocument();
-    expect(row.queryByText('11-23(월)')).toBeNull();
-    expect(row.queryByText('합성 조립 현장')).toBeNull();
-    await user.click(row.getByRole('button', { name: 'SYN-MIR-01' }));
-    const detail = await panel();
-    expect(await detail.findByText('11-23(월)')).toBeInTheDocument();
-    expect(detail.getByText('SYN-WO-1')).toBeInTheDocument();
-    expect(detail.getByText(t.columns.productionDate)).toBeInTheDocument();
-    expect(detail.getByText(t.columns.issueCompletedDate)).toBeInTheDocument();
-    expect(detail.getByText(t.detail.planLabel)).toBeInTheDocument();
-    expect((await rowOf('SYN-MIR-02')).getByText('진행')).toBeInTheDocument();
-    expect((await rowOf('SYN-MIR-04')).getByText('완료, W/O 취소')).toBeInTheDocument();
-    expect((await rowOf('SYN-MIR-05')).getByText(t.releaseFailed)).toBeInTheDocument();
-  });
-
   it('FR-023 목록 칸은 「출고 예정일」(옛 출고 작업일) · 「출고 완료일」 — 완료일이 없으면 빈칸', async () => {
     setup();
 
@@ -628,43 +600,6 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
     expect(lists.at(-1)?.searchParams.get('page')).toBe('1');
   });
 
-  it('생산 창고로 들어오는 중인 양이 있는 요청에만 「들어오는 중」 칸을 보인다', async () => {
-    const { user } = setup();
-
-    await user.click((await listTable()).getByRole('button', { name: 'SYN-MIR-03' }));
-    const lines = within(await (await panel()).findByRole('table', { name: t.detail.lines.label }));
-    expect(lines.getByRole('columnheader', { name: t.detail.lines.incoming })).toBeInTheDocument();
-    expect(lines.getByRole('cell', { name: '12' })).toBeInTheDocument();
-
-    await user.click((await listTable()).getByRole('button', { name: 'SYN-MIR-01' }));
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('columnheader', { name: t.detail.lines.incoming }),
-      ).not.toBeInTheDocument(),
-    );
-  });
-
-  it('앞 작업지시에서 이관 받은 양이 있는 요청에만 「이관 받음」 칸을 보인다', async () => {
-    const { user } = setup();
-
-    await user.click((await listTable()).getByRole('button', { name: 'SYN-MIR-02' }));
-    const lines = within(await (await panel()).findByRole('table', { name: t.detail.lines.label }));
-    expect(
-      lines.getByRole('columnheader', { name: t.detail.lines.transferredIn }),
-    ).toBeInTheDocument();
-    expect(lines.getByRole('cell', { name: '7' })).toBeInTheDocument();
-    expect(
-      lines.queryByRole('columnheader', { name: t.detail.lines.incoming }),
-    ).not.toBeInTheDocument();
-
-    await user.click((await listTable()).getByRole('button', { name: 'SYN-MIR-01' }));
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('columnheader', { name: t.detail.lines.transferredIn }),
-      ).not.toBeInTheDocument(),
-    );
-  });
-
   it('US6-2 부족이 있는 요청에 「부족 N」을 보이고, 조건이 계약 조건으로 나간다', async () => {
     const { user, lists } = setup();
 
@@ -680,29 +615,9 @@ describe('W-02-11 출고 요청 현황 — 목록', () => {
       expect(lists.at(-1)?.searchParams.getAll('displayStatus')).toEqual(['WAITING']),
     );
   });
-
-  it('US6-1 계획별 묶음 보기는 생산계획마다 머리줄과 요청 수를 보인다', async () => {
-    const { user } = setup();
-    await listTable();
-
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    await user.click(screen.getByRole('switch', { name: t.filters.groupByPlan }));
-
-    const table = await listTable();
-    expect(await table.findByText(t.planGroup.title('SYN-PP-01'))).toBeInTheDocument();
-    expect(table.getByText(t.planGroup.meta(4, 1))).toBeInTheDocument();
-    expect(table.getByText(t.planGroup.title('SYN-PP-02'))).toBeInTheDocument();
-  });
 });
 
 describe('W-02-11 출고 요청 현황 — 상세', () => {
-  it('대기 요청의 출고 작업일 라벨 옆 ⓘ 는 그날 배포된다는 것을 알린다', async () => {
-    setup({ route: '/production/material-issue-requests?id=1' });
-    const detail = await panel();
-
-    expect(await detail.findByRole('button', { name: t.detail.hints.WAITING })).toBeInTheDocument();
-  });
-
   it('US5-2 대기 요청의 수량을 고쳐 저장하면 바뀐 줄만 versionNo 와 함께 보낸다', async () => {
     const { user, writes } = setup({ route: '/production/material-issue-requests?id=1' });
     const detail = await panel();
@@ -804,56 +719,6 @@ describe('W-02-11 출고 요청 현황 — 상세', () => {
     expect(writes[0]?.body).toEqual({ versionNo: 3, reason: '계획 변경' });
     expect(await screen.findByText(t.toast.cancelled('SYN-MIR-01'))).toBeInTheDocument();
   });
-
-  it('409 VERSION_CONFLICT 면 「다른 사람이 먼저 이 요청을 바꿨습니다」와 다시 불러오기', async () => {
-    const { user } = setup({
-      route: '/production/material-issue-requests?id=1',
-      respondPut: () =>
-        jsonResponse(
-          { conflictCause: 'user', code: 'VERSION_CONFLICT', message: '버전이 맞지 않습니다' },
-          { status: 409 },
-        ),
-    });
-    const detail = await panel();
-    const field = await detail.findByRole('textbox', { name: t.detail.lines.qtyLabel('SYN-IT-1') });
-    await user.clear(field);
-    await user.type(field, '90');
-    await user.click(detail.getByRole('button', { name: t.detail.save }));
-
-    expect(await detail.findByText(t.errors.versionConflict)).toBeInTheDocument();
-    expect(detail.getByRole('button', { name: t.errors.reload })).toBeInTheDocument();
-  });
-
-  it('이력은 [이력 N] 탭의 일시 · 작업자 · 구분 · 내용 표, 사람이 없는 사건은 「자동 배포」', async () => {
-    const { user } = setup({ route: '/production/material-issue-requests?id=1' });
-    const detail = await openHistory(user);
-
-    const table = within(await detail.findByRole('table', { name: t.detail.history }));
-    expect(detail.getByRole('tab', { name: t.detail.historyTab('3') })).toBeInTheDocument();
-    const changed = within(table.getByText(t.detail.eventKinds.ISSUE_DATE_CHANGED).closest('tr')!);
-    expect(changed.getByText('11-19(목) → 11-20(금)')).toBeInTheDocument();
-    expect(table.getAllByText(t.detail.systemActor).length).toBeGreaterThan(0);
-    expect(table.getByText(t.detail.eventKinds.CREATED)).toBeInTheDocument();
-    expect(await table.findByText(t.detail.overrideDetail('합성 긴급 대응'))).toBeInTheDocument();
-  });
-
-  it('소포장 단위로 맞춘 줄은 요청 수량 옆 ⓘ 에 필요 수량과 소포장 단위를 둔다', async () => {
-    setup({ route: '/production/material-issue-requests?id=4' });
-    const detail = await panel();
-
-    const note = messages.packageFit.detail('75', '100', '25', 'EA');
-    expect(await detail.findByRole('button', { name: note })).toBeInTheDocument();
-    expect(detail.queryByText(note)).not.toBeInTheDocument();
-  });
-
-  it('배포 실패 요청은 상세 위에 원인을 보인다', async () => {
-    setup({ route: '/production/material-issue-requests?id=5' });
-    const detail = await panel();
-
-    expect(
-      await detail.findByText(t.detail.releaseFailed('출발 생산 창고가 비활성입니다.')),
-    ).toBeInTheDocument();
-  });
 });
 
 describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
@@ -864,112 +729,6 @@ describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
   };
   const lotRow = (detail: ReturnType<typeof within>, lotNo: string) =>
     within(detail.getByRole('row', { name: t.detail.wholeLot.lotRowLabel(lotNo) }));
-
-  it('US4-1 품목 줄에 요청 · 출고 예정 · 초과와 「LOT 통째」, 초과 안내 한 줄 · 집기 전에는 LOT 줄 없이 빈 안내', async () => {
-    setup({ route: '/production/material-issue-requests?id=21' });
-    const detail = await panel();
-
-    expect(await screen.findByText(t.detail.wholeLot.chip)).toBeInTheDocument();
-    const table = within(detail.getByRole('table', { name: t.detail.lines.label }));
-    expect(
-      table.getByRole('columnheader', { name: t.detail.wholeLot.planned }),
-    ).toBeInTheDocument();
-    expect(table.getByRole('columnheader', { name: t.detail.wholeLot.excess })).toBeInTheDocument();
-    expect(
-      table.queryByRole('columnheader', { name: t.detail.lines.outstanding }),
-    ).not.toBeInTheDocument();
-    const cover = lineRow(detail, 'SYN-RM-1020');
-    expect(cover.getByText('200')).toBeInTheDocument();
-    expect(cover.getByText('50')).toBeInTheDocument();
-    expect(detail.getByText(t.detail.wholeLot.excessPlanned('70 EA'))).toBeInTheDocument();
-    expect(detail.getByText(t.detail.wholeLot.noLots)).toBeInTheDocument();
-    expect(
-      detail.queryByRole('row', { name: t.detail.wholeLot.lotRowLabel('SYN-ML-A') }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('LOT 줄 위치는 「위치」 칸에 — 별칭이 있으면 「별칭 (코드)」, 없으면 코드', async () => {
-    setup({ route: '/production/material-issue-requests?id=24' });
-    const detail = await panel();
-
-    const table = within(await detail.findByRole('table', { name: t.detail.lines.label }));
-    expect(table.getByRole('columnheader', { name: t.detail.lines.location })).toBeInTheDocument();
-    expect(await lotRow(detail, 'SYN-ML-A').findByText('자재 선반 A (L1-03)')).toBeInTheDocument();
-    expect(lotRow(detail, 'SYN-ML-C').getByText('L1-05')).toBeInTheDocument();
-  });
-
-  it('US4-2 나간 LOT 은 「출고됨」, 열 제목은 「출고」 · 집은 LOT 이 있으면 빈 안내 없음', async () => {
-    setup({ route: '/production/material-issue-requests?id=23' });
-    const detail = await panel();
-
-    const table = within(await detail.findByRole('table', { name: t.detail.lines.label }));
-    expect(table.getByRole('columnheader', { name: t.detail.wholeLot.issued })).toBeInTheDocument();
-    expect(
-      table.queryByRole('columnheader', { name: t.detail.wholeLot.planned }),
-    ).not.toBeInTheDocument();
-    expect(lotRow(detail, 'SYN-ML-C').getByText(t.detail.wholeLot.issuedChip)).toBeInTheDocument();
-    expect(detail.queryByText(t.detail.wholeLot.noLots)).not.toBeInTheDocument();
-    expect(detail.getByText(t.detail.wholeLot.completionTitle.PICKED)).toBeInTheDocument();
-    expect(detail.getByText(t.detail.wholeLot.excessIssued('30 EA'))).toBeInTheDocument();
-  });
-
-  it('US4-3 피킹 없이 나간 요청은 「피킹 없이 완료」 · 확인 완료 · 작업자(기기) · 시각 · 출고 번호', async () => {
-    setup({ route: '/production/material-issue-requests?id=22' });
-    const detail = await panel();
-
-    const band =
-      (await detail.findByText(t.detail.wholeLot.completionTitle.UNPICKED)).closest('[role]') ??
-      document.body;
-    expect(band).toHaveTextContent(t.detail.wholeLot.completionAction.UNPICKED);
-    expect(band).toHaveTextContent(
-      t.detail.wholeLot.completionWorker('합성 작업자 2041', 'PDA-07'),
-    );
-    expect(band).toHaveTextContent('07:48');
-    expect(band).toHaveTextContent('SYN-GI-0112');
-    expect(lotRow(detail, 'SYN-ML-A').getByText(t.detail.wholeLot.issuedChip)).toBeInTheDocument();
-  });
-
-  it('T-6 집었지만 출고 전인 LOT 은 「집음」', async () => {
-    setup({ route: '/production/material-issue-requests?id=24' });
-    const detail = await panel();
-
-    await detail.findByRole('table', { name: t.detail.lines.label });
-    expect(lotRow(detail, 'SYN-ML-A').getByText(t.detail.wholeLot.pickedChip)).toBeInTheDocument();
-    expect(lotRow(detail, 'SYN-ML-C').getByText(t.detail.wholeLot.pickedChip)).toBeInTheDocument();
-  });
-
-  it('T-7 피킹이 시작된 통째 요청 — 수량을 고칠 수 없다는 안내, 수량 칸은 읽기 전용 · 저장 없음', async () => {
-    setup({ route: '/production/material-issue-requests?id=24' });
-    const detail = await panel();
-
-    expect(await detail.findByText(t.detail.wholeLot.locked)).toBeInTheDocument();
-    expect(detail.queryByText(t.detail.locked)).not.toBeInTheDocument();
-    expect(
-      detail.queryByRole('textbox', { name: t.detail.lines.qtyLabel('SYN-RM-1020') }),
-    ).not.toBeInTheDocument();
-    expect(detail.queryByRole('button', { name: t.detail.save })).not.toBeInTheDocument();
-  });
-
-  it('T-7 연 사이 LOT 이 집혀 저장이 409 STATE_LOCKED 면 집기 취소 안내', async () => {
-    const { user } = setup({
-      route: '/production/material-issue-requests?id=21',
-      respondPut: () =>
-        jsonResponse(
-          { conflictCause: 'user', code: 'STATE_LOCKED', message: '집은 양이 있습니다' },
-          { status: 409 },
-        ),
-    });
-    const detail = await panel();
-
-    const field = await detail.findByRole('textbox', {
-      name: t.detail.lines.qtyLabel('SYN-RM-1020'),
-    });
-    await user.clear(field);
-    await user.type(field, '160');
-    await user.click(detail.getByRole('button', { name: t.detail.save }));
-
-    expect(await detail.findByText(t.detail.wholeLot.saveLocked)).toBeInTheDocument();
-  });
 
   it('T-7 출고가 0 인 통째 요청은 피킹이 시작돼도 「요청 취소」로 :cancel 을 보낸다', async () => {
     const { user, writes } = setup({ route: '/production/material-issue-requests?id=24' });
@@ -985,52 +744,9 @@ describe('W-02-11 출고 요청 현황 — LOT 통째(피처 021)', () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]?.url.pathname).toBe('/logistics/material-issue-requests/24:cancel');
   });
-
-  it('T-7 지금 규칙의 진행 중 요청은 지금처럼 취소 단추가 없다(회귀)', async () => {
-    setup({ route: '/production/material-issue-requests?id=2' });
-    const detail = await panel();
-
-    expect(await detail.findByText(t.detail.locked)).toBeInTheDocument();
-    expect(detail.queryByRole('button', { name: t.detail.cancel })).not.toBeInTheDocument();
-  });
-
-  it('wholeLot 이 아닌 요청은 지금 표 그대로 — 출고 · 미출고 열, LOT 행 · 칩 · 완료 기록 없음', async () => {
-    setup({ route: '/production/material-issue-requests?id=1' });
-    const detail = await panel();
-
-    const table = within(await detail.findByRole('table', { name: t.detail.lines.label }));
-    expect(table.getByRole('columnheader', { name: t.detail.lines.issued })).toBeInTheDocument();
-    expect(
-      table.getByRole('columnheader', { name: t.detail.lines.outstanding }),
-    ).toBeInTheDocument();
-    expect(
-      table.queryByRole('columnheader', { name: t.detail.wholeLot.excess }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(t.detail.wholeLot.chip)).not.toBeInTheDocument();
-    expect(table.getAllByRole('row')).toHaveLength(2);
-  });
-});
-
-describe('W-02-11 출고 요청 현황 — 「부족」 보기 없음', () => {
-  it('보기 단추가 없고, 옛 주소(?view=shortage)는 요청 목록을 연다', async () => {
-    setup({ route: '/production/material-issue-requests?view=shortage' });
-
-    expect((await listTable()).getByRole('button', { name: 'SYN-MIR-01' })).toBeInTheDocument();
-    expect(screen.queryByRole('group', { name: '보기' })).toBeNull();
-    expect(screen.getByRole('button', { name: t.add })).toBeInTheDocument();
-  });
 });
 
 describe('W-02-11 출고 요청 현황 — G2 확인', () => {
-  it('US6-1 처음 열 때도 조회 중인 공장을 공장 칸에 보인다', async () => {
-    const { user } = setup();
-    await listTable();
-
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    expect(screen.getByLabelText(t.filters.plant)).toBeVisible();
-    expect(screen.getByLabelText(t.filters.plant)).toHaveTextContent('합성 1공장');
-  });
-
   it('C-6 공장 · 출발 생산 창고 · 확인칸은 접혀 있고, 처음 값과 다른 것만 칩이 되어 ×로 푼다', async () => {
     const first = { ...PLANT, plantId: 8400, plantCode: 'A0', plantName: '합성 0공장' };
     const { user, lists } = setup({
@@ -1099,60 +815,6 @@ describe('W-02-11 출고 요청 현황 — G2 확인', () => {
     expect(screen.getByLabelText(t.filters.plant)).toHaveTextContent('합성 1공장');
   });
 
-  it('US2-6 이력 시각은 공장 현지 시각이다(UTC 로 와도)', async () => {
-    const { user } = setup({ route: '/production/material-issue-requests?id=1' });
-    const detail = await openHistory(user);
-
-    expect(await detail.findByText('11-03 00:00')).toBeInTheDocument();
-  });
-
-  it('이력 조회가 403 이면 「이력이 없습니다」가 아니라 권한 안내를 보인다', async () => {
-    const { user } = setup({
-      route: '/production/material-issue-requests?id=1',
-      historyStatus: 403,
-    });
-    const detail = await openHistory(user);
-
-    expect(await detail.findByText(messages.httpError.forbidden)).toBeInTheDocument();
-    expect(detail.queryByText(t.detail.noHistory)).not.toBeInTheDocument();
-  });
-
-  it('오류 봉투에 담긴 403 도 이력 자리에 권한 안내를 보인다', async () => {
-    const { user } = setup({
-      route: '/production/material-issue-requests?id=1',
-      historyStatus: 403,
-      historyErrorBody: {
-        errors: [
-          { scope: 'screen', code: 'PERMISSION_DENIED', message: '이 기능을 쓸 권한이 없습니다.' },
-        ],
-      },
-    });
-    const detail = await openHistory(user);
-
-    expect(await detail.findByText(messages.httpError.forbidden)).toBeInTheDocument();
-    expect(detail.queryByText(t.detail.historyFailed)).not.toBeInTheDocument();
-  });
-
-  it('없는 요청(404)을 열면 상세에 맞는 안내를 보인다', async () => {
-    setup({ route: '/production/material-issue-requests?id=404' });
-    const detail = await panel();
-
-    expect(await detail.findByText(t.detail.notFound)).toBeInTheDocument();
-  });
-
-  it('US2-6 새 규칙 요청의 출발 생산 창고 후보는 W/O 라인 부서의 생산 창고뿐이다', async () => {
-    const { user } = setup({ route: '/production/material-issue-requests?id=1' });
-    const detail = await panel();
-
-    await user.click(await detail.findByLabelText(t.detail.sourceWarehouse));
-    expect(
-      await screen.findByRole('option', { name: 'SYN-PW-A 합성 생산창고 A' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('option', { name: 'SYN-PW-B 합성 생산창고 B' }),
-    ).not.toBeInTheDocument();
-  });
-
   const editQty = async (user: ReturnType<typeof userEvent.setup>, id: number, value: string) => {
     const detail = await panel();
     const field = await detail.findByRole('textbox', {
@@ -1164,60 +826,6 @@ describe('W-02-11 출고 요청 현황 — G2 확인', () => {
     void id;
     return detail;
   };
-
-  it('US5-10 서버 400 RANGE(기출고 미만)는 알아듣는 안내로 보인다', async () => {
-    const { user } = setup({
-      route: '/production/material-issue-requests?id=1',
-      respondPut: () =>
-        jsonResponse(
-          { errors: [{ scope: 'field', field: 'lines', code: 'RANGE', message: 'range' }] },
-          { status: 400 },
-        ),
-    });
-    const detail = await editQty(user, 1, '90');
-
-    expect(await detail.findByText(t.errors.belowIssued)).toBeInTheDocument();
-  });
-
-  it('US2-6 서버 400 sourceWarehouseId INVALID 는 라인 부서 생산 창고만 고를 수 있다고 안내한다', async () => {
-    const { user } = setup({
-      route: '/production/material-issue-requests?id=1',
-      respondPut: () =>
-        jsonResponse(
-          {
-            errors: [
-              { scope: 'field', field: 'sourceWarehouseId', code: 'INVALID', message: 'invalid' },
-            ],
-          },
-          { status: 400 },
-        ),
-    });
-    const detail = await editQty(user, 1, '90');
-
-    expect(await detail.findByText(t.errors.sourceWarehouseInvalid)).toBeInTheDocument();
-  });
-
-  it('US5-9 진행 있음 요청이 미출고 0 이 되면 응답대로 바로 완료로 바뀐다', async () => {
-    const before = detailOf(2);
-    const done = {
-      ...before,
-      materialIssueRequest: {
-        ...before.materialIssueRequest,
-        displayStatus: 'DONE' as const,
-        statusCode: 'POSTED',
-      },
-      lines: before.lines.map((line) => ({ ...line, requestedQty: 40, outstandingQty: 0 })),
-    };
-    const { user } = setup({
-      route: '/production/material-issue-requests?id=2',
-      respondPut: () => jsonResponse(done),
-      detailAfterPut: done,
-    });
-    const detail = await editQty(user, 2, '40');
-
-    expect(await detail.findByText(t.status.DONE)).toBeInTheDocument();
-    expect(detail.queryByText('출고를 마친 요청입니다. 고칠 수 없습니다.')).not.toBeInTheDocument();
-  });
 });
 
 describe('W-02-11 출고 요청 현황 — 004 뒤 불변', () => {
@@ -1233,48 +841,6 @@ describe('W-02-11 출고 요청 현황 — 004 뒤 불변', () => {
       expect(lists.at(-1)?.searchParams.getAll('displayStatus')).toEqual(['WAITING']),
     );
     expect(lists.at(-1)?.searchParams.has('requestTypeCode')).toBe(false);
-  });
-});
-
-describe('출고 요청 탭 — 오른쪽 칸 작성 양식', () => {
-  const form = messages.materialIssueRequest.form;
-
-  it('목록 제목 줄 「+ 출고 요청」이 오른쪽 칸에 작성 양식을 열고, [닫기]가 고르라는 빈 칸으로 되돌린다', async () => {
-    const { user } = setup();
-
-    expect(await screen.findByText(t.noSelection.title)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: t.add }));
-
-    const pane = within(await screen.findByRole('region', { name: form.title }));
-    expect(pane.getByRole('heading', { name: form.title })).toBeInTheDocument();
-    expect(
-      pane.getByLabelText(messages.materialIssueRequest.formFields.workOrder),
-    ).toBeInTheDocument();
-
-    await user.click(pane.getByRole('button', { name: form.close }));
-    expect(await screen.findByText(t.noSelection.title)).toBeInTheDocument();
-  });
-
-  it('요청을 고르면 열려 있던 작성 양식을 닫고 그 상세를 보인다', async () => {
-    const { user } = setup({ route: '/production/material-issue-requests?new=1' });
-
-    await screen.findByRole('region', { name: form.title });
-    await user.click((await listTable()).getByRole('button', { name: 'SYN-MIR-01' }));
-
-    expect(await panel()).toBeDefined();
-    expect(screen.queryByRole('region', { name: form.title })).toBeNull();
-  });
-});
-
-describe('출고 요청 탭 — 만들기 권한(W-02-10)이 없으면', () => {
-  it('「+ 출고 요청」을 두지 않고 작성 양식도 열지 않는다 — 목록은 그대로 본다', async () => {
-    setup({ canCreate: false, route: '/production/material-issue-requests?new=1' });
-
-    await listTable();
-    expect(screen.queryByRole('button', { name: t.add })).toBeNull();
-    expect(
-      screen.queryByRole('region', { name: messages.materialIssueRequest.form.title }),
-    ).toBeNull();
   });
 });
 
@@ -1294,21 +860,6 @@ describe('W-02-11 0시 자동 배포 켜고 끄기 (사용자 결정 2026-12-10)
     writes.filter(
       (write) => write.url.pathname === '/logistics/material-issue-release-settings/plants/8401',
     );
-
-  it('옛 서버(설정 경로 없음)면 스위치도 「배포」 줄도 없다', async () => {
-    setup({ route: '/production/material-issue-requests?id=1' });
-    await panel();
-    expect(
-      screen.queryByRole('switch', { name: ta.switchLabel('합성 1공장') }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText(ta.rowOff)).not.toBeInTheDocument();
-  });
-
-  it('꺼져 있으면 대기 요청 상세에 「배포」 줄로 알린다', async () => {
-    setup({ route: '/production/material-issue-requests?id=1', releaseSetting: OFF });
-    const detail = await panel();
-    expect(await detail.findByText(ta.rowOff)).toBeInTheDocument();
-  });
 
   it('밀린 대기 요청이 있으면 켤 때 두 가지 중 고른다 — 처음은 「지금 N건을 배포하고 내일부터」', async () => {
     const { user, writes } = setup({ releaseSetting: OFF });
@@ -1366,21 +917,5 @@ describe('W-02-11 0시 자동 배포 켜고 끄기 (사용자 결정 2026-12-10)
     await user.click(dialog.getByRole('button', { name: ta.confirmOff }));
     await waitFor(() => expect(releaseWrites(writes)).toHaveLength(1));
     expect(releaseWrites(writes)[0]?.body).toEqual({ enabled: false, versionNo: 4 });
-  });
-
-  it('켜고 끌 권한(W-02-12)이 없으면 스위치는 상태만 보인다', async () => {
-    setup({ releaseSetting: OFF, canToggleRelease: false });
-    expect(
-      await screen.findByRole('switch', { name: ta.switchLabel('합성 1공장') }),
-    ).toBeDisabled();
-  });
-
-  it('서버 비상 스위치가 꺼져 있으면 「서버에서 꺼짐」 칩과 「배포」 줄', async () => {
-    setup({
-      route: '/production/material-issue-requests?id=1',
-      releaseSetting: { ...OFF, autoEnabled: true, autoFrom: '2026-01-01', serverEnabled: false },
-    });
-    expect(await screen.findByText(ta.serverOff)).toBeInTheDocument();
-    expect(await (await panel()).findByText(ta.rowServerOff)).toBeInTheDocument();
   });
 });

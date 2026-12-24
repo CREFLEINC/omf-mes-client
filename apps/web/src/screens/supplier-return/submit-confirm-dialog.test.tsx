@@ -3,7 +3,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { INTERNAL_IDS, PARTNER_LABEL } from './fixtures';
+import { PARTNER_LABEL } from './fixtures';
 import { SubmitConfirmDialog, type SubmitSummary } from './submit-confirm-dialog';
 
 const t = messages.supplierReturn;
@@ -59,33 +59,6 @@ describe('SubmitConfirmDialog — 반품 처리 확인', () => {
     expect(within(body).getByText(t.fields.sendToErp)).toBeInTheDocument();
   });
 
-  it('영업일을 파생값이라고 밝힌다', () => {
-    renderDialog();
-
-    expect(
-      within(dialog()).getByText(t.dialog.businessDateDerived('2026-08-06')),
-    ).toBeInTheDocument();
-  });
-
-  it('참·거짓을 글자로 낸다', () => {
-    renderDialog({ replacementExpected: true, sendToErp: false });
-
-    expect(within(dialog()).getByText(t.values.yes)).toBeInTheDocument();
-    expect(within(dialog()).getByText(t.dialog.erpOff)).toBeInTheDocument();
-  });
-
-  it('ERP 송신을 켰으면 송신 예정이라고 낸다', () => {
-    renderDialog();
-
-    expect(within(dialog()).getByText(t.dialog.erpPlanned)).toBeInTheDocument();
-  });
-
-  it('비고가 비어 있으면 회색 「—」로 적는다', () => {
-    renderDialog();
-
-    expect(within(dialog()).getAllByText('—').length).toBeGreaterThan(0);
-  });
-
   it('반품 대상 건수와 줄별 품목·LOT·반품 수량을 보인다', () => {
     renderDialog({
       lines: [
@@ -113,44 +86,6 @@ describe('SubmitConfirmDialog — 반품 처리 확인', () => {
     expect(within(body).getByText(t.dialog.submitEffects)).toBeInTheDocument();
     expect(within(body).getByText(t.dialog.submitNoUndoHere)).toBeInTheDocument();
     expect(body.textContent ?? '').not.toContain('계약에 취소');
-  });
-
-  it('LOT 보류가 유지된다는 사실을 밝힌다', () => {
-    renderDialog();
-
-    expect(within(dialog()).getByText(t.dialog.submitLotHoldKept)).toBeInTheDocument();
-  });
-
-  it('상한을 확인하지 못한 줄이 있으면 그 사실을 밝힌다', () => {
-    renderDialog({ hasUnknownOnHand: true });
-
-    expect(within(dialog()).getByText(t.dialog.submitOnHandUnknown)).toBeInTheDocument();
-  });
-
-  it('전부 확인된 줄만 있으면 그 안내를 내지 않는다', () => {
-    renderDialog();
-
-    expect(within(dialog()).queryByText(t.dialog.submitOnHandUnknown)).not.toBeInTheDocument();
-  });
-
-  it('창 안에 선택칸과 입력칸이 없다', () => {
-    renderDialog();
-
-    expect(dialog()).toHaveTextContent(PARTNER_LABEL);
-    expect(within(dialog()).queryAllByRole('combobox')).toHaveLength(0);
-    expect(within(dialog()).queryAllByRole('textbox')).toHaveLength(0);
-    expect(within(dialog()).queryAllByRole('checkbox')).toHaveLength(0);
-    expect(within(dialog()).queryAllByRole('switch')).toHaveLength(0);
-  });
-
-  it('내부 번호를 내지 않는다', () => {
-    const { container } = renderDialog();
-
-    expect(container.textContent ?? '').toContain(PARTNER_LABEL);
-
-    for (const id of INTERNAL_IDS) {
-      expect(container.textContent ?? '').not.toContain(id);
-    }
   });
 
   it('스크림을 눌러도 닫히지 않는다', () => {

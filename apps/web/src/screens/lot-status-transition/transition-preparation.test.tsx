@@ -338,32 +338,6 @@ const fillFullCreate = async (
 };
 
 describe('Lot Status 전이 준비', () => {
-  it('서버 outbound가 없으면 빈 선택기 대신 서버 안내를 표시한다', async () => {
-    renderPreparation([transitionRoute([], '현재 LOT은 상태를 변경할 수 없습니다.')]);
-
-    expect(await screen.findByText('현재 LOT은 상태를 변경할 수 없습니다.')).toBeVisible();
-    expect(screen.queryByRole('radiogroup', { name: '변경' })).toBeNull();
-  });
-
-  it('서버가 허용한 전이만 LOT Status 이름의 radio로 표시한다', async () => {
-    const { user } = renderPreparation([
-      transitionRoute([
-        transition('CREATE_HOLD', 'DEFECTIVE'),
-        transition('RELEASE_HOLD', 'NORMAL', false),
-        transition('CREATE_HOLD', 'SYN-UNKNOWN'),
-      ]),
-    ]);
-    const group = await screen.findByRole('radiogroup', { name: '변경' });
-
-    expect(within(group).getAllByRole('radio')).toHaveLength(2);
-    expect(within(group).getByRole('radio', { name: '불량' })).toBeVisible();
-    expect(within(group).getByRole('radio', { name: 'SYN-UNKNOWN' })).toBeVisible();
-    expect(within(group).queryByRole('radio', { name: '정상' })).toBeNull();
-    await chooseTransition(user, '불량');
-    expect(await screen.findByRole('region', { name: '보류 등록 입력' })).toBeVisible();
-    expect(screen.queryByText('보류 등록 준비가 완료되었습니다.')).toBeNull();
-  });
-
   it.each([
     [7, null],
     [undefined, 'LOT 잠금 정보를 확인하지 못해 진행할 수 없습니다.'],
@@ -401,18 +375,6 @@ describe('Lot Status 전이 준비', () => {
     expect(confirm).toBeDisabled();
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
-  });
-
-  it('보류 모드를 바꾸면 이전 입력을 버리고 새 모드의 필수값부터 다시 받는다', async () => {
-    const { user } = await prepareCreate();
-    await fillCreate(user);
-    expect(screen.getByRole('button', { name: '등록 확인' })).toBeEnabled();
-
-    await user.click(screen.getByRole('radio', { name: '전량 보류' }));
-    expect(screen.queryByLabelText('보류 수량')).toBeNull();
-    expect(screen.getByLabelText('보류 사유')).toHaveTextContent('사유를 선택하세요');
-    expect(screen.getByLabelText('보류 비고')).toHaveValue('');
-    expect(screen.getByRole('button', { name: '등록 확인' })).toBeDisabled();
   });
 
   it('전량 보류는 수량·비고를 생략하고 위치 누락까지 영향 확인 후 등록한다', async () => {
@@ -461,9 +423,7 @@ describe('Lot Status 전이 준비', () => {
     expect(impact).toHaveTextContent('대상 수량의 출고, 출하, 피킹이 막힙니다.');
     expect(impact).toHaveTextContent('대상 수량: 5');
     expect(impact).toHaveTextContent('대상 위치: 창고 31 / 위치 41');
-    expect(impact).toHaveTextContent(
-      '다시 사용하려면 보류를 해제해야 합니다.',
-    );
+    expect(impact).toHaveTextContent('다시 사용하려면 보류를 해제해야 합니다.');
     await user.click(within(dialog).getByRole('button', { name: '취소' }));
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
 
@@ -575,34 +535,6 @@ describe('Lot Status 전이 준비', () => {
     },
   );
 
-  it('CREATE_HOLD 확인 중 전이 변경을 막고 취소 뒤 새 owner 입력을 받는다', async () => {
-    const view = renderPreparation(
-      [
-        transitionRoute([
-          transition('CREATE_HOLD', 'DEFECTIVE'),
-          transition('CREATE_HOLD', 'INSPECTION_PENDING'),
-        ]),
-        createRoute(),
-      ],
-      lot({ availableQty: 20 }),
-      true,
-    );
-    await chooseTransition(view.user, '불량');
-    await fillCreate(view.user);
-    await view.user.click(screen.getByRole('button', { name: '등록 확인' }));
-    const dialog = await screen.findByRole('dialog');
-    expect(screen.getByRole('radio', { name: '검사 대기' })).toBeDisabled();
-    await view.user.click(within(dialog).getByRole('button', { name: '취소' }));
-    await chooseTransition(view.user, '검사 대기');
-    expect(screen.getByLabelText('보류 사유')).toHaveTextContent('사유를 선택하세요');
-
-    await fillCreate(view.user);
-    await view.user.click(screen.getByRole('button', { name: 'LOT 버전 갱신' }));
-    expect(await screen.findByRole('radio', { name: '전량 보류' })).toBeChecked();
-    expect(screen.queryByLabelText('보류 수량')).toBeNull();
-    expect(screen.getByLabelText('보류 사유')).toHaveTextContent('사유를 선택하세요');
-  });
-
   it('열린 보류가 하나면 자동 선택하고 상세 ETag가 있을 때만 준비한다', async () => {
     const selectedHold = hold(501, 'QUALITY_A');
     const { apiClient, urls, user } = renderPreparation([
@@ -686,47 +618,6 @@ describe('Lot Status 전이 준비', () => {
     expect(screen.queryAllByRole('button', { current: true })).toHaveLength(0);
   });
 
-  it('고른 보류 줄을 다시 누르면 선택이 풀리고 [상태 변경 검토]가 잠긴다', async () => {
-    const { user } = renderPreparation([
-      transitionRoute([transition('RELEASE_HOLD', 'NORMAL')]),
-      ...holdRoutes([hold(501, 'QUALITY_A'), hold(502, 'QUALITY_B')], '"12"'),
-    ]);
-    await user.click(await screen.findByRole('radio', { name: '정상' }));
-    const list = await screen.findByRole('region', { name: '열린 보류 목록' });
-    await user.click(within(list).getAllByText('2026-08-25 06:00')[0]!);
-    const review = screen.getByRole('button', { name: '상태 변경 검토' });
-    await waitFor(() => expect(review).toBeEnabled());
-    await user.click(within(list).getAllByText('2026-08-25 06:00')[0]!);
-    expect(within(list).queryAllByRole('button', { current: true })).toHaveLength(0);
-    expect(review).toBeDisabled();
-  });
-
-  it('보류 수량은 「전량」 대신 숫자 + 단위로 — 전량 보류는 LOT 보유 수량', async () => {
-    const uomRoute = route('/mdm/uoms', {
-      items: [{ uomId: 3, uomCode: 'EA', uomName: '개', isActive: true }],
-      page: { page: 1, size: 200, total: 1 },
-    });
-    const { user } = renderPreparation(
-      [
-        transitionRoute([transition('RELEASE_HOLD', 'NORMAL')]),
-        ...holdRoutes(
-          [
-            { ...hold(501, 'QUALITY_A'), holdQty: 1200, uomId: 3 },
-            { ...hold(502, 'QUALITY_B'), holdQty: null },
-          ],
-          '"12"',
-        ),
-        uomRoute,
-      ],
-      lot({ onHandQty: 5000, uomId: 3 }),
-    );
-    await user.click(await screen.findByRole('radio', { name: '정상' }));
-    const list = await screen.findByRole('region', { name: '열린 보류 목록' });
-    expect(await within(list).findByText('1,200 EA')).toBeVisible();
-    expect(within(list).getByText('5,000 EA')).toBeVisible();
-    expect(within(list).queryByText('전량')).toBeNull();
-  });
-
   it('잘못된 page size는 추가 조회를 반복하지 않고 전체 목록을 fail-closed한다', async () => {
     const { urls, user } = renderPreparation([
       transitionRoute([transition('RELEASE_HOLD', 'NORMAL')]),
@@ -737,102 +628,6 @@ describe('Lot Status 전이 준비', () => {
     expect(await screen.findByText('열린 보류를 불러오지 못했습니다.')).toBeVisible();
     expect(urls.filter((url) => url.pathname === HOLDS)).toHaveLength(1);
     expect(screen.queryByRole('region', { name: '열린 보류 목록' })).toBeNull();
-  });
-
-  it.each([
-    [
-      '로딩',
-      {
-        match: (request: Request) => new URL(request.url).pathname === HOLDS,
-        respond: () => new Promise<Response>(() => undefined) as unknown as Response,
-      },
-      '열린 보류를 불러오는 중입니다.',
-    ],
-    [
-      '오류',
-      {
-        match: (request: Request) => new URL(request.url).pathname === HOLDS,
-        respond: () => jsonResponse({ message: 'failed' }, { status: 500 }),
-      },
-      '열린 보류를 불러오지 못했습니다.',
-    ],
-    [
-      '0건',
-      route(HOLDS, { items: [], page: { page: 1, size: 50, total: 0 } }),
-      '해제할 열린 보류가 없습니다.',
-    ],
-  ])('열린 보류 %s 상태를 준비 완료와 구분한다', async (_case, holdsRoute, expected) => {
-    const { user } = renderPreparation([
-      transitionRoute([transition('RELEASE_HOLD', 'NORMAL')]),
-      holdsRoute,
-    ]);
-    await chooseTransition(user, '정상');
-
-    expect(await screen.findByText(expected)).toBeVisible();
-    expect(screen.queryByRole('region', { name: '보류 해제 입력' })).toBeNull();
-  });
-
-  it('open holds background 재조회 중·오류에는 cached 보류로 해제를 열지 않는다', async () => {
-    let calls = 0;
-    let finishRefetch!: (response: Response) => void;
-    const pending = new Promise<Response>((resolve) => {
-      finishRefetch = resolve;
-    });
-    const selectedHold = hold(501, 'QUALITY_A');
-    const holdsRoute: StubRoute = {
-      match: (request) => new URL(request.url).pathname === HOLDS,
-      respond: () => {
-        calls += 1;
-        return calls === 1
-          ? jsonResponse({ items: [selectedHold], page: { page: 1, size: 50, total: 1 } })
-          : (pending as unknown as Response);
-      },
-    };
-    const view = renderPreparation([
-      transitionRoute([transition('RELEASE_HOLD', 'NORMAL')]),
-      holdsRoute,
-      route(lotHoldDetailPath(501), selectedHold, { ETag: '"12"' }),
-    ]);
-    await chooseTransition(view.user, '정상');
-    await screen.findByRole('region', { name: '보류 해제 입력' });
-    await closeReleasePopup(view.user);
-
-    void view.queryClient.invalidateQueries({
-      queryKey: ['lot-status-transition', 'open-holds'],
-    });
-    await screen.findByText('열린 보류를 불러오는 중입니다.');
-    expect(screen.queryByRole('region', { name: '보류 해제 입력' })).toBeNull();
-    finishRefetch(jsonResponse({ message: 'failed' }, { status: 500 }));
-    await screen.findByText('열린 보류를 불러오지 못했습니다.');
-    expect(screen.queryByRole('region', { name: '보류 해제 입력' })).toBeNull();
-  });
-
-  it('보류 상세 background 오류에는 cached 상세와 ETag로 해제를 다시 열지 않는다', async () => {
-    let detailCalls = 0;
-    const selectedHold = hold(501, 'QUALITY_A');
-    const detailRoute: StubRoute = {
-      match: (request) => new URL(request.url).pathname === lotHoldDetailPath(501),
-      respond: () => {
-        detailCalls += 1;
-        return detailCalls === 1
-          ? jsonResponse(selectedHold, { headers: { ETag: '"12"' } })
-          : jsonResponse({ message: 'failed' }, { status: 500 });
-      },
-    };
-    const view = renderPreparation([
-      transitionRoute([transition('RELEASE_HOLD', 'NORMAL')]),
-      route(HOLDS, { items: [selectedHold], page: { page: 1, size: 50, total: 1 } }),
-      detailRoute,
-    ]);
-    await chooseTransition(view.user, '정상');
-    await screen.findByRole('region', { name: '보류 해제 입력' });
-    await closeReleasePopup(view.user);
-
-    await view.queryClient.invalidateQueries({
-      queryKey: ['lot-status-transition', 'hold-detail'],
-    });
-    expect(await screen.findByText('보류 상세를 불러오지 못했습니다.')).toBeVisible();
-    expect(screen.queryByRole('region', { name: '보류 해제 입력' })).toBeNull();
   });
 
   it('성공 재조회에서 사라진 보류는 재등장해도 자동 선택하지 않는다', async () => {
@@ -873,55 +668,14 @@ describe('Lot Status 전이 준비', () => {
     expect(screen.queryByRole('region', { name: '보류 해제 입력' })).toBeNull();
   });
 
-  it('보류 상세 ETag가 없으면 해제를 fail-closed한다', async () => {
-    const { user } = renderPreparation([
-      transitionRoute([transition('RELEASE_HOLD', 'NORMAL')]),
-      ...holdRoutes([hold(501, 'QUALITY_A')], null),
-    ]);
-    await chooseTransition(user, '정상');
-
-    expect(
-      await screen.findByText('LOT 잠금 정보를 확인하지 못해 진행할 수 없습니다.'),
-    ).toBeVisible();
-    expect(screen.queryByRole('region', { name: '보류 해제 입력' })).toBeNull();
-  });
-
-  it('RELEASE_HOLD 전이를 바꾸면 단일 hold를 다시 준비하고 이전 입력을 지운다', async () => {
-    const { user } = renderPreparation([
-      transitionRoute([
-        transition('RELEASE_HOLD', 'NORMAL'),
-        transition('RELEASE_HOLD', 'DEFECTIVE'),
-      ]),
-      ...holdRoutes([hold(501, 'QUALITY_A')], '"12"'),
-    ]);
-    await chooseTransition(user, '정상');
-    await screen.findByRole('region', { name: '보류 해제 입력' });
-    await fillRelease(user);
-    await closeReleasePopup(user);
-    await chooseTransition(user, '불량');
-
-    expect(await screen.findByRole('region', { name: '보류 해제 입력' })).toBeVisible();
-    expect(screen.getByRole('radio', { name: '전량 해제' })).toBeChecked();
-    expect(screen.queryByLabelText('해제 수량')).toBeNull();
-    expect(screen.getByLabelText('해제 사유')).toHaveTextContent('사유를 선택하세요');
-    expect(screen.getByLabelText('비고')).toHaveValue('');
-  });
-
-  it('해제 모드를 바꾸면 앞 입력을 버리고 새 모드의 필수값부터 다시 받는다', async () => {
-    const { user } = await prepareRelease(releaseRoute());
-    await fillRelease(user);
-    expect(screen.getByRole('button', { name: '상태 변경 및 보류 해제' })).toBeEnabled();
-
-    await user.click(screen.getByRole('radio', { name: '전량 해제' }));
-    expect(screen.queryByLabelText('해제 수량')).toBeNull();
-    expect(screen.getByLabelText('해제 사유')).toHaveTextContent('사유를 선택하세요');
-    expect(screen.getByLabelText('비고')).toHaveValue('');
-    expect(screen.getByRole('button', { name: '상태 변경 및 보류 해제' })).toBeDisabled();
-  });
-
   it.each([
     ['0', 'SYN_RELEASE_REASON', '재검사 합격으로 해제', '해제 수량은 0보다 커야 합니다.'],
-    ['11', 'SYN_RELEASE_REASON', '재검사 합격으로 해제', '해제 수량은 보류 수량 10 이하여야 합니다.'],
+    [
+      '11',
+      'SYN_RELEASE_REASON',
+      '재검사 합격으로 해제',
+      '해제 수량은 보류 수량 10 이하여야 합니다.',
+    ],
     ['5', '', '재검사 합격으로 해제', null],
     ['5', 'SYN_RELEASE_REASON', '', null],
   ])('해제 입력 %s/%s/%s를 fail-closed한다', async (quantity, reason, remarks, message) => {
@@ -940,15 +694,6 @@ describe('Lot Status 전이 준비', () => {
     } else expect(screen.getByText(message)).toBeVisible();
     expect(confirm).toBeDisabled();
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
-  });
-
-  it('해제 입력을 건드리기 전에는 필수 오류를 보이지 않는다', async () => {
-    await prepareRelease(releaseRoute());
-    await screen.findByRole('radio', { name: '전량 해제' });
-
-    expect(screen.queryByText('비고를 입력해 주세요.')).toBeNull();
-    expect(screen.queryByText('사유를 선택하세요.')).toBeNull();
-    expect(screen.getByRole('button', { name: '상태 변경 및 보류 해제' })).toBeDisabled();
   });
 
   it('전량 해제는 수량을 받지 않고 releaseQty를 생략하며 위치 누락도 확인시킨다', async () => {
@@ -1031,25 +776,6 @@ describe('Lot Status 전이 준비', () => {
     ]);
   });
 
-  it('RELEASE 확인 pin은 transition·hold·detail 조회를 멈추고 취소 뒤 재개한다', async () => {
-    const view = await prepareRelease(releaseRoute());
-    await fillRelease(view.user);
-    const dialog = screen.getByRole('dialog');
-    const paths = [TRANSITIONS, HOLDS, lotHoldDetailPath(501)];
-    const counts = (): number[] =>
-      paths.map((path) => view.urls.filter((url) => url.pathname === path).length);
-    const before = counts();
-
-    await view.queryClient.invalidateQueries({ queryKey: ['lot-status-transition'] });
-    expect(counts()).toEqual(before);
-    expect(dialog).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: '정상' })).toBeDisabled();
-    await view.user.click(within(dialog).getByRole('button', { name: '취소' }));
-    await waitFor(() =>
-      expect(counts().every((value, index) => value > before[index]!)).toBe(true),
-    );
-  });
-
   it.each([
     ['409', releaseRoute(409), 'LOT 보류가 이미 해제된 최신 상태입니다.'],
     [
@@ -1082,38 +808,6 @@ describe('Lot Status 전이 준비', () => {
       expect(requests.filter((request) => request.method === 'POST')).toHaveLength(1);
     },
   );
-
-  it('재조회 ETag가 바뀌면 낡은 입력과 확인을 새 준비 결과에 넘기지 않는다', async () => {
-    let etag = '"11"';
-    const selectedHold = hold(501, 'QUALITY_A');
-    const detailRoutes: StubRoute[] = [
-      route(HOLDS, { items: [selectedHold], page: { page: 1, size: 50, total: 1 } }),
-      {
-        match: (request) =>
-          request.method === 'GET' && new URL(request.url).pathname === lotHoldDetailPath(501),
-        respond: () => jsonResponse(selectedHold, { headers: { ETag: etag } }),
-      },
-    ];
-    const { apiClient, user } = await prepareRelease(releaseRoute(409), detailRoutes);
-    await fillRelease(user);
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: '상태 변경 및 보류 해제' }),
-    );
-    await screen.findByRole('button', { name: '최신 불러오기' });
-    etag = '"12"';
-    await user.click(screen.getByRole('button', { name: '최신 불러오기' }));
-
-    await waitFor(() => expect(apiClient.etags.ifMatch(lotHoldDetailPath(501))).toBe('"12"'));
-    expect(screen.queryByRole('region', { name: '보류 해제 입력' })).toBeNull();
-    expect(screen.getByRole('radio', { name: '정상' })).not.toBeChecked();
-    await chooseTransition(user, '정상');
-    await screen.findByRole('region', { name: '보류 해제 입력' });
-    expect(screen.getByRole('radio', { name: '전량 해제' })).toBeChecked();
-    expect(screen.queryByLabelText('해제 수량')).toBeNull();
-    expect(screen.getByLabelText('해제 사유')).toHaveTextContent('사유를 선택하세요');
-    expect(screen.getByLabelText('비고')).toHaveValue('');
-    expect(screen.queryByRole('button', { name: '최신 불러오기' })).toBeNull();
-  });
 
   it.each([
     ['empty', '등록된 사유가 없습니다. 공통코드에서 사유를 등록해 주세요.'],

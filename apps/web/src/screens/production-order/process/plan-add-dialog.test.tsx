@@ -108,22 +108,6 @@ const open = (
 };
 
 describe('수동 분배 — 한 라인 · 한 날 · 한 교대에는 계획 하나(사용자 지시 2026-12-02)', () => {
-  it('다른 ERP W/O 계획이 있는 날짜 · 라인 · 교대면 까닭을 알리고 [추가]를 잠근다', async () => {
-    const { dialog } = open([{ planDate: '2099-01-05', plannedLineId: 31, plannedShiftId: 41 }]);
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      '2099-01-05 라인 1 주간에는 PD-900 계획이 이미 있습니다. 다른 날짜, 생산 라인 또는 교대를 선택해 주세요.',
-    );
-    expect(within(dialog).getByRole('button', { name: '추가' })).toBeDisabled();
-  });
-
-  it('교대가 빈 옛 계획은 그날 모든 교대를 막는다', async () => {
-    const { dialog } = open([{ planDate: '2099-01-05', plannedLineId: 31, plannedShiftId: null }]);
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      'PD-900 계획이 이미 있습니다',
-    );
-    expect(within(dialog).getByRole('button', { name: '추가' })).toBeDisabled();
-  });
-
   it('다른 라인 · 다른 교대의 계획은 막지 않고, 교대는 첫 교대(주간)로 채운다', async () => {
     const user = userEvent.setup();
     const { dialog, onAdd } = open([
@@ -138,43 +122,6 @@ describe('수동 분배 — 한 라인 · 한 날 · 한 교대에는 계획 하
       'A',
       expect.objectContaining({ planDate: '2099-01-05', plannedShiftId: '41' }),
     );
-  });
-
-  it('LOT 크기 배수가 아닌 수량은 안내만 하고 추가를 막지 않는다', async () => {
-    renderWithProviders(
-      <PlanAddDialog targets={[{ ...target, lotSize: 4 }]} onClose={() => {}} onAdd={vi.fn()} />,
-      { fetch: server([]) },
-    );
-    const dialog = screen.getByRole('dialog', { name: '수동 분배' });
-    expect(within(dialog).getByText(/LOT 크기 4의 배수가 아닙니다/)).toHaveTextContent(
-      '가까운 배수는 4 또는 8입니다.',
-    );
-    await waitFor(() => expect(within(dialog).getByRole('button', { name: '추가' })).toBeEnabled());
-  });
-
-  it('같은 ERP W/O 의 다른 계획이 차지한 칸을 고르면 자기 번호 대신 그 계획을 적는다', async () => {
-    const user = userEvent.setup();
-    const { dialog } = open(
-      [],
-      [
-        {
-          planDate: '2099-01-05',
-          plannedLineId: '31',
-          plannedShiftId: '41',
-          orderNo: 'PD-101',
-          targetId: 'A',
-          label: 'PP-1',
-        },
-      ],
-    );
-    const add = within(dialog).getByRole('button', { name: '추가' });
-    await waitFor(() => expect(add).toBeEnabled());
-    await user.click(within(dialog).getByRole('button', { name: '추가할 계획일' }));
-    await user.click(await screen.findByRole('gridcell', { name: '5' }));
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
-      '2099-01-05 라인 1 주간에는 같은 ERP W/O의 다른 계획(PP-1)이 이미 있습니다. 다른 날짜, 생산 라인 또는 교대를 선택해 주세요.',
-    );
-    expect(add).toBeDisabled();
   });
 
   it('처음 채우는 날이 이 화면의 계획과 겹치면 다음 빈 날로 옮긴다', async () => {

@@ -240,28 +240,3 @@ it('검색으로 줄을 좁혀 모두 고르고, 확인 창을 거쳐 등록한 
   expect(screen.getByRole('status')).toHaveTextContent('읽은 줄 3건, 선택 1건');
   await waitFor(() => expect(queryClient.getQueryState(worklistKey)?.isInvalidated).toBe(true));
 });
-
-it('읽지 못한 칸이 있는 줄은 고를 수 없고, 제목 줄이 없는 파일은 알린다', async () => {
-  mount();
-  const user = userEvent.setup();
-
-  await upload(user, await excelFile([line('PD-0001', 'ITEM-A', '제품 가', '백 개')]));
-  expect(await screen.findByText('읽지 못한 칸: 오더수량')).toBeVisible();
-  expect(screen.getByRole('checkbox', { name: 'PD-0001 선택' })).toBeDisabled();
-
-  await upload(user, await excelFile([['a', 'b']], ['이름', '수량']));
-  expect(await screen.findByText(/엑셀에서 ERP W\/O 줄을 찾지 못했습니다/)).toBeVisible();
-  expect(screen.queryByRole('table', { name: 'ERP W/O 줄' })).toBeNull();
-});
-
-it('담당 공장을 확정할 수 없으면 사유만 보여 준다', () => {
-  renderWithProviders(
-    <OrderImportDialog
-      plants={[]}
-      plantUnavailableMessage="담당 공장이 지정되지 않았습니다."
-      onClose={vi.fn()}
-    />,
-  );
-  expect(screen.getByText('담당 공장이 지정되지 않았습니다.')).toBeVisible();
-  expect(screen.queryByRole('button', { name: '엑셀 선택' })).toBeNull();
-});

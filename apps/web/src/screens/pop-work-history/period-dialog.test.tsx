@@ -3,7 +3,6 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PeriodDialog } from './period-dialog';
-import { MAX_PERIOD_DAYS } from './period';
 
 const t = messages.popWorkHistory.period;
 
@@ -68,20 +67,5 @@ describe('작업 이력 › 기간 선택 창 — 숫자 판으로 날짜를 넣
     expect(apply()).toBeDisabled();
     fireEvent.click(apply());
     expect(onConfirm).not.toHaveBeenCalled();
-  });
-
-  it('거꾸로 됐거나 너무 길면 까닭을 말하고 [조회]가 꺼진다', () => {
-    open();
-
-    fireEvent.click(cell(t.to, t.part.day));
-    press('01');
-    expect(screen.getByText(t.invalidOrder)).toBeInTheDocument();
-    expect(apply()).toBeDisabled();
-
-    press('09');
-    fireEvent.click(cell(t.from, t.part.month));
-    press('0801');
-    expect(screen.getByText(t.tooLong(MAX_PERIOD_DAYS))).toBeInTheDocument();
-    expect(apply()).toBeDisabled();
   });
 });

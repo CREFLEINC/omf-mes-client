@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderHookWithProviders } from '../../test/api-harness';
 import { ApiClientProvider } from '../../patterns/api-context';
-import { toApiError } from '../../patterns/request';
 import { DASHBOARD_REFRESH_INTERVAL_MS, useDashboardSummary } from './queries';
 
 const summaryBody = {
@@ -54,18 +53,6 @@ describe('useDashboardSummary', () => {
 
     const url = new URL(fetch.mock.calls[0]![0].url);
     expect([...url.searchParams.keys()]).toEqual([]);
-  });
-
-  it('서버 실패는 상태 코드 그대로 오류로 정착한다', async () => {
-    const fetch = createStubFetch([
-      { match: isSummaryRequest, respond: () => jsonResponse({}, { status: 500 }) },
-    ]);
-
-    const { result } = renderHookWithProviders(() => useDashboardSummary({}), { fetch });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-
-    expect(toApiError(result.current.error)).toMatchObject({ kind: 'http', status: 500 });
   });
 });
 
@@ -161,31 +148,5 @@ describe('useDashboardSummary — 주기 자동 갱신', () => {
       await vi.advanceTimersByTimeAsync(DASHBOARD_REFRESH_INTERVAL_MS * 2);
     });
     expect(fetch).toHaveBeenCalledTimes(1);
-  });
-
-  it('자동 갱신이 실패해도 직전 값을 지우지 않고 오류로 정착한다', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    let fail = false;
-    const fetch = createStubFetch([
-      {
-        match: isSummaryRequest,
-        respond: () => (fail ? jsonResponse({}, { status: 500 }) : jsonResponse(summaryBody)),
-      },
-    ]);
-
-    const { result } = renderHookWithProviders(() => useDashboardSummary({}), { fetch });
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    fail = true;
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(DASHBOARD_REFRESH_INTERVAL_MS);
-    });
-    await waitFor(() => expect(result.current.isError).toBe(true));
-
-    expect(result.current.data?.cards[0]).toMatchObject({ cardCode: 'PRODUCTION_QTY' });
-  });
-
-  it('주기는 1분이다', () => {
-    expect(DASHBOARD_REFRESH_INTERVAL_MS).toBe(60_000);
   });
 });

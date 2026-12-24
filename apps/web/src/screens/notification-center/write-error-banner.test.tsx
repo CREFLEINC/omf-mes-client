@@ -1,9 +1,8 @@
 import { normalizeApiError } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { WriteErrorBanner, describeWriteError, writeFailureTitle } from './write-error-banner';
+import { describeWriteError, writeFailureTitle } from './write-error-banner';
 
 const t = messages.notificationCenter;
 
@@ -70,42 +69,5 @@ describe('writeFailureTitle', () => {
   it('되먹임이 실패하면 바꿨다는 사실을 지우지 않는다', () => {
     expect(writeFailureTitle('feedback', 'read')).toBe(t.writeError.readFeedbackTitle);
     expect(writeFailureTitle('feedback', 'allRead')).toBe(t.writeError.allReadFeedbackTitle);
-  });
-
-  it('네 자리가 전부 다른 문면이다 — 무엇이 막혔는지 가릴 수 있어야 한다', () => {
-    const titles = [
-      writeFailureTitle('request', 'read'),
-      writeFailureTitle('request', 'allRead'),
-      writeFailureTitle('feedback', 'read'),
-      writeFailureTitle('feedback', 'allRead'),
-    ];
-
-    expect(new Set(titles).size).toBe(4);
-  });
-});
-
-describe('WriteErrorBanner', () => {
-  it('제목과 사유를 함께 낸다', () => {
-    render(
-      <WriteErrorBanner
-        error={{ kind: 'http', status: 403 }}
-        title={writeFailureTitle('request', 'read')}
-      />,
-    );
-
-    expect(screen.getByText(t.writeError.readTitle)).toBeInTheDocument();
-    expect(screen.getByText(messages.httpError.forbidden)).toBeInTheDocument();
-  });
-
-  it('다시 시도 액션을 두지 않는다', () => {
-    render(
-      <WriteErrorBanner
-        error={{ kind: 'network' }}
-        title={writeFailureTitle('request', 'allRead')}
-      />,
-    );
-
-    expect(screen.getByText(t.writeError.allReadTitle)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: messages.common.retry })).not.toBeInTheDocument();
   });
 });

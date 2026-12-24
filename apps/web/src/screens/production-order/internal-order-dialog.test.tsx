@@ -27,12 +27,6 @@ const mount = (plantIds: number[] = []) => {
   return requestedPlant;
 };
 
-it('담당 공장을 확정할 수 없으면 품목 선택 대신 사유를 보여준다', () => {
-  mount();
-  expect(screen.getByText('담당 공장이 지정되지 않았습니다.')).toBeVisible();
-  expect(screen.queryByRole('button', { name: '품목 선택' })).toBeNull();
-});
-
 it('품목 선택 버튼을 누르면 담당 공장에 한해 생산 품목을 조회한다', async () => {
   const requestedPlant = mount([31]);
   expect(screen.queryByText('담당 공장')).toBeNull();

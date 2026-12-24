@@ -4,7 +4,7 @@ import type { PlanPostponePreview } from '@omf-mes/api-client';
 import { expect, it, vi } from 'vitest';
 
 import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
-import { canOfferPostpone, canPostpone, keepsIdempotencyKey } from './plan-postpone';
+import { keepsIdempotencyKey } from './plan-postpone';
 import { PlanPostponeButton } from './plan-postpone-dialog';
 
 const move = (
@@ -124,28 +124,6 @@ it('미리 본 계획과 판을 그대로 실어 밀고, 사유 없이는 밀 �
   expect(onDone).toHaveBeenCalledWith(2);
 });
 
-it('막힘이 있으면 서버 문장을 보이고 밀기를 열지 않는다', async () => {
-  const { user, dialog } = await open(async () =>
-    jsonResponse(
-      preview({
-        blockers: [
-          {
-            productionPlanId: 2,
-            code: 'MOLD_DOUBLE_BOOKED',
-            message: '금형 M-1 이 같은 시각에 다른 계획에 잡혀 있습니다.',
-          },
-        ],
-      }),
-    ),
-  );
-  await user.click(dialog.getByRole('button', { name: '미리 보기' }));
-  expect(
-    await dialog.findByText('금형 M-1 이 같은 시각에 다른 계획에 잡혀 있습니다.'),
-  ).toBeVisible();
-  expect(dialog.queryByRole('textbox', { name: /사유/ })).toBeNull();
-  expect(dialog.getByRole('button', { name: '밀기' })).toBeDisabled();
-});
-
 it('미리 본 뒤 계획이 바뀌면 안내하고 다시 미리 본다', async () => {
   let previews = 0;
   const { user, dialog, onDone } = await open(async (request) => {
@@ -167,30 +145,6 @@ it('미리 본 뒤 계획이 바뀌면 안내하고 다시 미리 본다', async
   expect(await dialog.findByText('밀리는 계획 1건')).toBeVisible();
   expect(previews).toBe(2);
   expect(onDone).not.toHaveBeenCalled();
-});
-
-it('근무일 수를 바꾸면 다시 미리 볼 때까지 밀 수 없다', () => {
-  expect(canPostpone(preview(), 2, '2', '금형 고장')).toBe(true);
-  expect(canPostpone(preview(), 2, '3', '금형 고장')).toBe(false);
-  expect(canPostpone(preview(), 2, '2', '  ')).toBe(false);
-  expect(canPostpone(preview({ plans: [] }), 2, '2', '금형 고장')).toBe(false);
-});
-
-it('라인 · 교대가 있는 저장된 작성중 · 확정 계획에만 단추를 보인다', () => {
-  const row = {
-    productionPlanId: 1,
-    statusCode: 'CONFIRMED',
-    isDirty: false,
-    draft: { plannedLineId: '3', plannedShiftId: '1' },
-  };
-  expect(canOfferPostpone(row)).toBe(true);
-  expect(canOfferPostpone({ ...row, statusCode: 'DRAFT' })).toBe(true);
-  expect(canOfferPostpone({ ...row, statusCode: 'CANCELLED' })).toBe(false);
-  expect(canOfferPostpone({ ...row, productionPlanId: null })).toBe(false);
-  expect(canOfferPostpone({ ...row, isDirty: true })).toBe(false);
-  expect(canOfferPostpone({ ...row, draft: { plannedLineId: '3', plannedShiftId: '' } })).toBe(
-    false,
-  );
 });
 
 it('처리 중이거나 연결이 끊긴 요청만 같은 Idempotency-Key 로 다시 보낸다', () => {

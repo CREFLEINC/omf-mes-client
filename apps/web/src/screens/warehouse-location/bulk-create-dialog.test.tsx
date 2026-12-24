@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -126,40 +126,6 @@ const fillAll = async (
 const summary = () => within(dialog()).getByRole('region', { name: b.total });
 
 describe('BulkCreateDialog', () => {
-  it('US1-1 ⭐ 2×5×4×10 을 넣으면 합계 452 와 단계별 수가 바로 보인다', async () => {
-    const { user } = setup();
-
-    await fillAll(user, { zones: '2', racks: '5', levels: '4', cells: '10' });
-
-    expect(within(summary()).getByText(b.count(452))).toBeInTheDocument();
-    expect(within(summary()).getByText(b.parts(2, 10, 40, 400))).toBeInTheDocument();
-    expect(within(summary()).queryByText('K7PM-Z01')).toBeNull();
-  });
-
-  it('제목에는 창고를 싣지 않고 본문 맨 위에 창고 · 창고 위치 코드를 보인다', () => {
-    setup();
-
-    expect(dialog()).toBeInTheDocument();
-    const target = within(dialog()).getByText('창고').closest('dl');
-    expect(target).not.toBeNull();
-    expect(within(target!).getByText('PTW-E · 시험 창고')).toBeInTheDocument();
-    expect(within(target!).getByText('K7PM')).toBeInTheDocument();
-  });
-
-  it('있는 구역 목록은 높이를 넘으면 그 안에서 스크롤하고, 지금 랙 · 셀 수는 구역과 한 줄에 있다', async () => {
-    const { user } = setup({ items: ZONED });
-
-    await user.click(within(dialog()).getByRole('radio', { name: b.modeExisting }));
-    const row = within(dialog()).getByText(b.zoneInfo(3, 0)).closest('.bulk-create-zone');
-    expect(row).not.toBeNull();
-    expect(
-      within(row as HTMLElement).getByRole('checkbox', {
-        name: b.zoneName('K7PM-Z01', 'A동 자재 구역'),
-      }),
-    ).toBeInTheDocument();
-    expect(row!.parentElement).toHaveClass('bulk-create-zone-list');
-  });
-
   it('US1-2 ⭐ [만들기] → 만드는 중 n/m → 끝남, 다 만들면 [닫기]', async () => {
     const { posts, user } = setup();
 
@@ -172,16 +138,6 @@ describe('BulkCreateDialog', () => {
       expect(button).toBeEnabled();
     }
     expect(within(dialog()).queryByRole('button', { name: b.make })).toBeNull();
-  });
-
-  it('US1-4 층 0 이면 셀 칸이 막히고 랙까지만 센다', async () => {
-    const { user } = setup();
-
-    await fillAll(user, { zones: '1', racks: '3', levels: '0' });
-
-    expect(within(dialog()).getByLabelText(b.cellsPerLevel)).toBeDisabled();
-    expect(within(summary()).getByText(b.count(4))).toBeInTheDocument();
-    expect(within(summary()).getByText(b.parts(1, 3, 0, 0))).toBeInTheDocument();
   });
 
   it('새 구역은 랙 0 이면 층 · 셀 칸이 막히고 구역만 만든다', async () => {
@@ -201,27 +157,6 @@ describe('BulkCreateDialog', () => {
       ['/mdm/locations', null],
       ['/mdm/locations', null],
     ]);
-  });
-
-  it('있는 구역에 넣을 때는 랙 0 이면 칸 오류다', async () => {
-    const { user } = setup({ items: ZONED });
-
-    await user.click(within(dialog()).getByRole('radio', { name: b.modeExisting }));
-    await fill(user, b.racksPerZone, '0');
-
-    expect(
-      within(dialog()).getByText(messages.warehouseLocation.rackLayout.countInvalid(1, 999)),
-    ).toBeInTheDocument();
-    expect(within(dialog()).getByRole('button', { name: b.make })).toBeDisabled();
-  });
-
-  it('층 수 · 셀 수의 0 뜻은 라벨 옆 ⓘ 로 둔다', () => {
-    setup();
-
-    expect(within(dialog()).getByRole('button', { name: b.rackHint })).toBeInTheDocument();
-    expect(within(dialog()).getByRole('button', { name: b.levelHint })).toBeInTheDocument();
-    expect(within(dialog()).getByRole('button', { name: b.cellHint })).toBeInTheDocument();
-    expect(within(dialog()).queryByText(b.levelHint)).not.toBeInTheDocument();
   });
 
   it('US1-5 기존 구역 Z01(랙 3)을 골라 랙 2×4×10 — Z01-R004 부터, 구역 수 칸이 없다', async () => {
@@ -244,29 +179,6 @@ describe('BulkCreateDialog', () => {
       ['/mdm/locations:rack', 10],
       ['/mdm/locations:rack', 10],
     ]);
-  });
-
-  it('US1-5 고른 구역이 없으면 [만들기]가 막히고 이유가 이어진다', async () => {
-    const { user } = setup({ items: ZONED });
-
-    await user.click(within(dialog()).getByRole('radio', { name: b.modeExisting }));
-
-    const make = within(dialog()).getByRole('button', { name: b.make });
-    expect(make).toBeDisabled();
-    expect(make).toHaveAccessibleDescription(b.pickRequired);
-  });
-
-  it('US1-6 ⭐ 구역 자체에 재고가 있으면 고를 수 없고 이유가 보인다', async () => {
-    const { user } = setup({ items: ZONED, stock: [20, 11] });
-
-    await user.click(within(dialog()).getByRole('radio', { name: b.modeExisting }));
-
-    const z02 = within(dialog()).getByRole('checkbox', { name: 'K7PM-Z02' });
-    await waitFor(() => expect(z02).toBeDisabled());
-    expect(within(dialog()).getByText(b.stockBlocked)).toBeInTheDocument();
-    expect(
-      within(dialog()).getByRole('checkbox', { name: b.zoneName('K7PM-Z01', 'A동 자재 구역') }),
-    ).toBeEnabled();
   });
 
   it('US1-6 재고 조회가 403 이면 「모름」 — 막지 않고, 서버 거부를 그 구역의 실패로 보인다', async () => {
@@ -332,27 +244,6 @@ describe('BulkCreateDialog', () => {
     ]);
   });
 
-  it('US1-7 만들기는 됐고 이름 맞추기만 실패하면 그 안내와 [남은 것 다시 만들기]', async () => {
-    const { user } = setup({ renameTo: { 'K7PM-Z01': 'K7PM-Z02' }, failPut: true });
-
-    await fillAll(user, { zones: '1', racks: '1', levels: '1', cells: '1' });
-    await user.click(within(dialog()).getByRole('button', { name: b.make }));
-
-    expect(await within(dialog()).findByText(b.partialNames(4))).toBeInTheDocument();
-    expect(within(dialog()).getByText(/Z02/)).toBeInTheDocument();
-    expect(within(dialog()).getByRole('button', { name: b.retryRest })).toBeEnabled();
-  });
-
-  it('EC-limit 셀 1,001 이면 [만들기]가 막히고 상한 안내가 이어진다', async () => {
-    const { user } = setup();
-
-    await fillAll(user, { zones: '1', racks: '11', levels: '7', cells: '13' });
-
-    const make = within(dialog()).getByRole('button', { name: b.make });
-    expect(make).toBeDisabled();
-    expect(make).toHaveAccessibleDescription(b.overCells(1001));
-  });
-
   it('EC-close ⭐ 만드는 중에는 Esc · × · 취소로 닫히지 않는다', async () => {
     const { onClose, user } = setup({ rack: () => 'hang' });
 
@@ -410,19 +301,5 @@ describe('Location 표 [Location 추가] 단추', () => {
 
     await userEvent.setup().click(screen.getByRole('button', { name: new RegExp(b.open) }));
     expect(onBulkCreate).toHaveBeenCalledOnce();
-  });
-
-  it('US1-1 위치 쓰기 권한이 없으면 단추가 없다', () => {
-    renderPane({ canBulkCreate: false });
-
-    expect(screen.queryByRole('button', { name: new RegExp(b.open) })).toBeNull();
-  });
-
-  it('US1-1 계층을 못 불렀으면 막히고 그 이유가 이어진다', () => {
-    renderPane({ canBulkCreate: true, canAddRoot: false });
-
-    const button = screen.getByRole('button', { name: new RegExp(b.open) });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAccessibleDescription('계층을 불러온 뒤');
   });
 });

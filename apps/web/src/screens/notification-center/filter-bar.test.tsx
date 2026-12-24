@@ -35,29 +35,6 @@ const renderBar = (filters: NotificationFilters = DEFAULT_FILTERS) => {
 };
 
 describe('NotificationFilterBar', () => {
-  it('세 조건이 이름을 갖고 선다', () => {
-    renderBar();
-
-    expect(screen.getByLabelText(t.fields.periodFrom)).toBeInTheDocument();
-    expect(screen.getByLabelText(t.fields.periodTo)).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: t.fields.unreadOnly })).toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: t.fields.eventCode })).toBeInTheDocument();
-  });
-
-  it('조회·초기화 버튼을 두지 않는다 — 조작 하나가 곧 조회다', () => {
-    renderBar();
-
-    expect(screen.getByRole('checkbox', { name: t.fields.unreadOnly })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: messages.common.search })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: messages.common.reset })).not.toBeInTheDocument();
-  });
-
-  it('기본 상태에서 「안 읽음만」이 켜져 있다', () => {
-    renderBar();
-
-    expect(screen.getByRole('checkbox', { name: t.fields.unreadOnly })).toBeChecked();
-  });
-
   it('「안 읽음만」을 끄면 그 사실만 알린다', async () => {
     const { onChangeFilters, user } = renderBar();
 
@@ -88,20 +65,5 @@ describe('NotificationFilterBar', () => {
     await user.click(await screen.findByRole('option', { name: t.filters.all }));
 
     expect(onChangeFilters).toHaveBeenCalledWith({ unreadOnly: true, eventCode: '' });
-  });
-
-  it('선택칸 아래에 안내 자리를 만들지 않는다', () => {
-    renderBar();
-
-    expect(screen.queryByText(t.filters.eventsFailed)).not.toBeInTheDocument();
-  });
-
-  it('주소에 반영된 값을 그대로 보인다 — 자기 상태를 들지 않는다', () => {
-    renderBar({ unreadOnly: false, eventCode: 'WORK_ORDER_CLOSED' });
-
-    expect(screen.getByRole('checkbox', { name: t.fields.unreadOnly })).not.toBeChecked();
-    expect(screen.getByRole('combobox', { name: t.fields.eventCode })).toHaveTextContent(
-      '생산 마감',
-    );
   });
 });

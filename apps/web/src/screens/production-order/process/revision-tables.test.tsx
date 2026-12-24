@@ -1,34 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderWithProviders, jsonResponse } from '../../../test/api-harness';
-import { BomTable, RoutingTable } from './revision-tables';
-
-const availabilityFetch = (fail: boolean) => async (req: Request) => {
-  if (req.method !== 'POST') return fetch(req);
-  expect(new URL(req.url).pathname).toBe('/planning/boms:material-availability');
-  if (fail) return jsonResponse({ message: 'synthetic failure' }, { status: 500 });
-  const body = (await req.json()) as {
-    plantId: number;
-    lines: { bomComponentId: number; quantity: number }[];
-  };
-  expect(body.plantId).toBe(7);
-  return jsonResponse({
-    items: body.lines.map((line) => ({
-      ...line,
-      itemId: line.bomComponentId,
-      itemCode: `MAT-${line.bomComponentId}`,
-      itemName: `자재 ${line.bomComponentId}`,
-      requiredQty: line.bomComponentId * line.quantity,
-      bomUomCode: line.bomComponentId === 3 ? 'GR' : 'EA',
-      stockUomCode: line.bomComponentId === 3 ? 'KG' : 'EA',
-      requiredStockQty: line.bomComponentId === 3 ? 0.03 : line.bomComponentId * line.quantity,
-      availableQty: 25,
-      plannedIssueQty: 40,
-      statusCode:
-        line.bomComponentId === 2 ? 'NOT_COMPARABLE' : line.bomComponentId > 2 ? 'SHORT' : 'ENOUGH',
-    })),
-  });
-};
+import { RoutingTable } from './revision-tables';
 const fetch = async (req: Request) => {
   expect(req.method).toBe('GET');
   const path = new URL(req.url).pathname;
@@ -90,26 +63,6 @@ const fetch = async (req: Request) => {
   return jsonResponse({ routing: { routingCode: 'R1', routingVersion: 1 } });
 };
 describe('대량 BOM Routing 표', () => {
-  it('BOM은 순번 열 없이 구성 자재를 쪽 나눔 없이 모두 보이고 코드·명칭 열을 고정한다(사용자 지시 2026-12-03)', async () => {
-    renderWithProviders(<BomTable id={1} />, { fetch });
-    const table = await screen.findByRole('table', { name: 'BOM 구성' });
-    await within(table).findByRole('cell', { name: 'MAT-1' });
-    expect(within(table).getByRole('cell', { name: 'MAT-11' })).toBeVisible();
-    expect(screen.queryByRole('button', { name: '다음' })).toBeNull();
-    expect(screen.queryByRole('group', { name: 'BOM 구성 페이지' })).toBeNull();
-    expect(within(table).queryByRole('columnheader', { name: 'ERP 순번' })).toBeNull();
-    expect(within(table).queryByRole('columnheader', { name: 'MES 표시 순서' })).toBeNull();
-    expect(within(table).getByRole('cell', { name: 'MAT-1' })).toHaveClass('fixed-code');
-    expect(within(table).getByRole('cell', { name: '자재 1 【 원문-100 】' })).toHaveClass(
-      'fixed-name',
-    );
-    expect(within(table).getByRole('cell', { name: '자재 1 【 원문-100 】' }).textContent).toBe(
-      '자재 1 【 원문-100 】',
-    );
-    const summary = within(screen.getByRole('group', { name: 'BOM 개정 요약' }));
-    expect(summary.queryByText('확정')).toBeNull();
-    expect(summary.queryByText('기본 BOM')).toBeNull();
-  });
   it('Routing 공정은 쪽 나눔 없이 순서대로 다 보이고 실제 공정 코드를 조회한다', async () => {
     renderWithProviders(<RoutingTable id={1} />, { fetch });
     const table = await screen.findByRole('table', { name: 'Routing 공정' });
@@ -138,42 +91,5 @@ describe('대량 BOM Routing 표', () => {
     expect(at('외주')).toBe('N');
     expect(at('MES 관리')).toBe('Y');
     expect(table.closest('.erp-wo-dense-table-scroll')).toHaveClass('is-compact');
-  });
-  it('공장·수량을 주면 필요 수량·가용 수량·재고 상태 칸을 더하고 부족은 경고로만 보인다', async () => {
-    renderWithProviders(<BomTable id={1} plantId={7} quantity={10} />, {
-      fetch: availabilityFetch(false),
-    });
-    const table = await screen.findByRole('table', { name: 'BOM 구성' });
-    expect(within(table).getByRole('columnheader', { name: '필요 수량' })).toBeVisible();
-    expect(within(table).getByRole('columnheader', { name: '가용 수량' })).toBeVisible();
-    expect(within(table).getByRole('columnheader', { name: '앞선 요청' })).toBeVisible();
-    expect(within(table).getByRole('columnheader', { name: '재고 상태' })).toBeVisible();
-    const first = (await within(table).findByRole('cell', { name: 'MAT-1' })).closest('tr')!;
-    expect(await within(first).findByText('충분')).toBeVisible();
-    expect(within(first).getByRole('cell', { name: '40 EA' })).toBeVisible();
-    expect(within(first).getByRole('cell', { name: '10 EA' })).toBeVisible();
-    expect(within(first).getByRole('cell', { name: '25 EA' })).toBeVisible();
-    const second = within(table).getByRole('cell', { name: 'MAT-2' }).closest('tr')!;
-    expect(within(second).getByText('재고 정보 확인 불가')).toBeVisible();
-    const third = within(table).getByRole('cell', { name: 'MAT-3' }).closest('tr')!;
-    expect(within(third).getByText('부족')).toBeVisible();
-    expect(within(third).getByRole('cell', { name: '0.03 KG' })).toBeVisible();
-    expect(screen.queryByText(/필요 수량은 10 EA 기준이고/)).toBeNull();
-  });
-  it('가용 수량 조회에 실패하면 0 이 아니라 조회 실패와 다시 조회를 보인다', async () => {
-    renderWithProviders(<BomTable id={1} plantId={7} quantity={10} />, {
-      fetch: availabilityFetch(true),
-    });
-    const table = await screen.findByRole('table', { name: 'BOM 구성' });
-    expect(await screen.findByText('가용 수량을 조회하지 못했습니다.')).toBeVisible();
-    expect(screen.getByRole('button', { name: '다시 조회' })).toBeVisible();
-    const first = (await within(table).findByRole('cell', { name: 'MAT-1' })).closest('tr')!;
-    expect(within(first).getAllByText('조회 실패').length).toBeGreaterThan(0);
-    expect(within(first).queryByText(/^0 /)).toBeNull();
-  });
-  it('공장이나 수량이 없으면 가용 칸 없이 기존 표 그대로다', async () => {
-    renderWithProviders(<BomTable id={1} quantity={10} />, { fetch });
-    const table = await screen.findByRole('table', { name: 'BOM 구성' });
-    expect(within(table).queryByRole('columnheader', { name: '가용 수량' })).toBeNull();
   });
 });

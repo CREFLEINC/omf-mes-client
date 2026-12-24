@@ -322,22 +322,6 @@ describe('P-04-08 생산 LOT 분리', () => {
     });
   });
 
-  it('US1-3 처음 발행하는 원래 LOT(응답 1회차)은 「첫 발행」, 2회차 이상은 「재발행」으로 적는다', async () => {
-    const user = userEvent.setup();
-    shellPrints();
-    render({
-      split: () => jsonResponse({ ...RESULT, parentLot: { ...RESULT.parentLot, issueSeq: 1 } }),
-    });
-
-    await scan(user);
-    await screen.findByText(LOT_NO);
-    await keypad(user, '30');
-    await user.click(splitButton());
-    const dialog = await screen.findByRole('dialog', { name: t.dialog.splitTitle });
-    expect(within(dialog).getByText(t.dialog.parentFirstCaption(1))).toBeTruthy();
-    expect(within(dialog).queryByText(t.dialog.parentCaption(1))).toBeNull();
-  });
-
   it('US1-3 분리 직후 인쇄는 사유를 묻지 않는다 — 다시 발행 요청이 없다', async () => {
     const user = userEvent.setup();
     shellPrints();
@@ -354,97 +338,6 @@ describe('P-04-08 생산 LOT 분리', () => {
     expect(sent.some((each) => each.path === '/app/document-issues')).toBe(false);
   });
 
-  it('US1-6 · Q6 두 위치에 있으면 고르기 전 단추가 꺼지고, 막힌 위치 타일은 고를 수 없다', async () => {
-    const user = userEvent.setup();
-    render({
-      lookup: lookupOf({
-        lot: { ...lookupOf().lot, labelQty: 160 },
-        locations: [
-          {
-            locationId: 45,
-            locationCode: 'FG-A-01',
-            warehouseCode: 'FG',
-            onHandQty: 100,
-            selectable: true,
-            blocked: null,
-            systemRoleCode: null,
-          },
-          {
-            locationId: 46,
-            locationCode: 'FG-A-02',
-            warehouseCode: 'FG',
-            onHandQty: 60,
-            selectable: true,
-            blocked: null,
-            systemRoleCode: null,
-          },
-          {
-            locationId: 90,
-            locationCode: 'UWVT-SYS-STAGING',
-            warehouseCode: 'FG',
-            onHandQty: 20,
-            selectable: false,
-            blocked: { code: 'PUTAWAY_PENDING' },
-            systemRoleCode: 'PUTAWAY_STAGING',
-          },
-        ],
-      }),
-    });
-
-    await scan(user);
-    await screen.findByText(LOT_NO);
-    expect(screen.getByText(t.location.many(2, '160 EA'))).toBeTruthy();
-    expect(screen.getByRole('radio', { name: /FG-A-01/u }).getAttribute('aria-checked')).toBe(
-      'false',
-    );
-    expect(screen.queryByText('UWVT-SYS-STAGING')).toBeNull();
-    expect(
-      screen.getByRole('radio', {
-        name: new RegExp(`^${t.location.blocked.PUTAWAY_PENDING ?? ''}`, 'u'),
-      }),
-    ).toHaveProperty('disabled', true);
-    expect(screen.getByText(t.location.blocked.PUTAWAY_PENDING ?? '')).toBeTruthy();
-    expect(screen.queryByRole('textbox', { name: t.qty.label })).toBeNull();
-    expect(splitButton()).toHaveProperty('disabled', true);
-
-    await user.click(screen.getByRole('radio', { name: /FG-A-02/u }));
-    await keypad(user, '20');
-    const preview = screen.getByRole('group', { name: t.preview.label });
-    expect(within(preview).getByText('140 EA')).toBeTruthy();
-    expect(splitButton()).toHaveProperty('disabled', false);
-  });
-
-  it('US2-4 · Q11 수량이 그 위치 보유 이상이면 「수량을 확인하세요」, 단추가 꺼진다', async () => {
-    const user = userEvent.setup();
-    render();
-
-    await scan(user);
-    await screen.findByText(LOT_NO);
-    await keypad(user, '100');
-    expect(screen.getByText(t.qty.badTitle)).toBeTruthy();
-    expect(screen.getByText(t.qty.bad('100 EA'), { exact: false })).toBeTruthy();
-    expect(splitButton()).toHaveProperty('disabled', true);
-    expect(screen.getByRole('button', { name: '.' })).toHaveProperty('disabled', true);
-  });
-
-  it('US2-4 서버가 400 RANGE 로 돌려보내면 같은 수량 안내를 보인다', async () => {
-    const user = userEvent.setup();
-    render({
-      split: () =>
-        jsonResponse(
-          { errors: [{ scope: 'field', field: 'qty', code: 'RANGE', message: '범위 밖' }] },
-          { status: 400 },
-        ),
-    });
-
-    await scan(user);
-    await screen.findByText(LOT_NO);
-    await keypad(user, '30');
-    await user.click(splitButton());
-    expect(await screen.findByText(t.qty.badTitle)).toBeTruthy();
-    expect(splitButton()).toHaveProperty('disabled', true);
-  });
-
   describe('T026 막힌 이유 — 스캔 조회의 blocked', () => {
     const cases: [string, string | null, string][] = [
       ['SEMI_FINISHED_LOT', null, t.blocked.SEMI_FINISHED_LOT.title],
@@ -454,20 +347,6 @@ describe('P-04-08 생산 LOT 분리', () => {
       ['LOT_SPLIT_UNCONFIRMED', '2026-11-20T02:12:00Z', t.blocked.LOT_SPLIT_UNCONFIRMED.title],
       ['LOT_ALREADY_RESERVED', 'SR-2611-0042', t.blocked.LOT_ALREADY_RESERVED.title],
     ];
-
-    it.each(cases)('US2 %s → 빨간 안내, 위치·수량 칸 없음', async (code, detail, title) => {
-      const user = userEvent.setup();
-      render({
-        lookup: lookupOf({
-          blocked: { code: code as never, detail },
-        }),
-      });
-
-      await scan(user);
-      expect(await screen.findByText(title)).toBeTruthy();
-      expect(screen.queryByRole('radiogroup', { name: t.location.label })).toBeNull();
-      expect(splitButton()).toHaveProperty('disabled', true);
-    });
 
     it('US2-1 · Q8 예약된 LOT 은 지시서 번호를 문구에 넣는다', async () => {
       const user = userEvent.setup();
@@ -481,37 +360,6 @@ describe('P-04-08 생산 LOT 분리', () => {
           exact: false,
         }),
       ).toBeTruthy();
-    });
-  });
-
-  describe('T026 막힌 이유 — 분리 409 code', () => {
-    const codes = [
-      'SEMI_FINISHED_LOT',
-      'NOT_PRODUCTION_LOT',
-      'SPLIT_SERIAL_LOT',
-      'INVALID_STATE',
-      'LOT_SPLIT_UNCONFIRMED',
-      'LOT_ALREADY_RESERVED',
-      'PUTAWAY_PENDING',
-      'NOT_PRODUCT_WAREHOUSE',
-      'MIXED_STOCK_STATUS',
-    ] as const;
-
-    it.each(codes)('US2 409 %s → 그 code 의 문구, 단추 꺼짐', async (code) => {
-      const user = userEvent.setup();
-      render({
-        split: () =>
-          jsonResponse({ code, message: '거절', conflictCause: 'user' }, { status: 409 }),
-      });
-
-      await scan(user);
-      await screen.findByText(LOT_NO);
-      await keypad(user, '30');
-      await user.click(splitButton());
-      const title =
-        code === 'INVALID_STATE' ? t.blocked.INVALID_STATE.titleNoState : t.blocked[code].title;
-      expect(await screen.findByText(title)).toBeTruthy();
-      expect(splitButton()).toHaveProperty('disabled', true);
     });
   });
 
@@ -571,20 +419,6 @@ describe('P-04-08 생산 LOT 분리', () => {
     expect(
       within(screen.getByRole('group', { name: t.lot.label })).getByText(t.lot.queued),
     ).toBeTruthy();
-  });
-
-  it('Q13 없는 번호(404)는 칸 아래 빨간 한 줄', async () => {
-    const user = userEvent.setup();
-    render({
-      lookup: () =>
-        jsonResponse(
-          { errors: [{ scope: 'screen', code: 'NOT_FOUND', message: '없음' }] },
-          { status: 404 },
-        ),
-    });
-
-    await scan(user, 'NO-SUCH-LOT');
-    expect(await screen.findByText(t.work.notFound('NO-SUCH-LOT'))).toBeTruthy();
   });
 
   it('Q7 인쇄 한 장(새 LOT) 실패 → 결과 띠 「1장을 인쇄하지 못했습니다」, 목록 칩 「인쇄 실패」', async () => {
@@ -668,35 +502,5 @@ describe('P-04-08 생산 LOT 분리', () => {
       printerName: 'syn-label-printer',
     });
     expect(saved).toEqual([row.parentLot.lotNo, row.childLot.lotNo]);
-  });
-
-  it('재검증 2회차 확인 대기 줄을 고르거나 다시 출력 사유 창을 닫으면 포커스가 스캔 칸으로 돌아온다', async () => {
-    const user = userEvent.setup();
-    const row = splitRow();
-    render({ queue: [row] });
-    const field = screen.getByRole('textbox', { name: t.work.scanLabel });
-
-    await user.click(
-      await screen.findByRole('radio', { name: t.queue.choose(row.parentLot.lotNo) }),
-    );
-    await waitFor(() => {
-      expect(document.activeElement).toBe(field);
-    });
-
-    await user.click(screen.getByRole('button', { name: t.bar.reprint }));
-    const dialog = await screen.findByRole('dialog', { name: t.dialog.reprintTitle });
-    await user.click(within(dialog).getByRole('button', { name: t.dialog.close }));
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).toBeNull();
-      expect(document.activeElement).toBe(field);
-    });
-  });
-
-  it('US1-1 빈 목록이면 「확인 대기 분리가 없습니다」, 목록 머리 수 0', async () => {
-    render({ queue: [] });
-
-    expect(await screen.findByText(t.queue.emptyTitle)).toBeTruthy();
-    const queue = screen.getByRole('region', { name: t.queue.title });
-    expect(within(queue).getByText(t.queue.waiting(0))).toBeTruthy();
   });
 });

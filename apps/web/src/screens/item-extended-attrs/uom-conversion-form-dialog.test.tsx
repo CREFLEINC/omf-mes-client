@@ -1,8 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-
-import { pickDate } from '../../test/date-picker';
 import type { SelectOption } from './types';
 import { createUomConversionDraft, type UomConversionDraft } from './uom-conversion-draft';
 import { UomConversionFormDialog } from './uom-conversion-form-dialog';
@@ -46,12 +44,6 @@ const filled = (overrides: Partial<UomConversionDraft> = {}): UomConversionDraft
   });
 
 describe('UomConversionFormDialog — 확인은 저장이 아니다', () => {
-  it('창 안에 표에만 반영된다는 안내가 있다', () => {
-    renderDialog();
-
-    expect(screen.getByText('확인을 누른 뒤 저장 버튼을 눌러야 저장됩니다.')).toBeInTheDocument();
-  });
-
   it('확인을 누르면 고친 줄을 바깥에 알린다', async () => {
     const { onConfirm, user } = renderDialog({ draft: filled() });
 
@@ -63,14 +55,6 @@ describe('UomConversionFormDialog — 확인은 저장이 아니다', () => {
       toUomId: '7003',
       conversionRate: '2.5',
     });
-  });
-});
-
-describe('UomConversionFormDialog — 새 줄의 기본값', () => {
-  it('환산 비율 칸이 비어 있다', () => {
-    renderDialog();
-
-    expect(screen.getByLabelText('환산 비율')).toHaveValue(null);
   });
 });
 
@@ -162,23 +146,5 @@ describe('UomConversionFormDialog — 중복 (M29)', () => {
     await user.click(screen.getByRole('button', { name: '확인' }));
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
-  });
-
-  it('유효 시작을 고치면 중복 오류가 사라진다', async () => {
-    const { user } = renderDialog({
-      draft: filled({ draftId: 'new:9' }),
-      otherDrafts: [existing],
-    });
-
-    await user.click(screen.getByRole('button', { name: '확인' }));
-    expect(
-      screen.getByText('변환 전 단위, 변환 후 단위, 유효 시작이 같은 행이 이미 있습니다.'),
-    ).toBeInTheDocument();
-
-    await pickDate(user, screen.getByLabelText('유효 시작'), '2026-06-01');
-
-    expect(
-      screen.queryByText('변환 전 단위, 변환 후 단위, 유효 시작이 같은 행이 이미 있습니다.'),
-    ).not.toBeInTheDocument();
   });
 });

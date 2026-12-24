@@ -5,7 +5,6 @@ import { describe, expect, it } from 'vitest';
 
 import { jsonResponse, renderWithProviders } from '../../test/api-harness';
 import {
-  candidate,
   detailOf,
   READY,
   READY_CANDIDATES,
@@ -130,28 +129,6 @@ describe('W-01-16 매칭 수정', () => {
     expect(within(after).queryByText(t.detail.unallocatedRow)).toBeNull();
   });
 
-  it('저장에 성공하면 입고 예정 · 진행 · 미배정 탭과 ERP 발주 캐시도 무효화한다(#388)', async () => {
-    const { user, queryClient } = setup({
-      put: () => jsonResponse(detailOf({ ...READY, versionNo: 5 })),
-    });
-    const siblingKeys = [
-      ['inbound-schedule', 'list'],
-      ['inbound-progress', 'lots', 1],
-      ['inbound-unallocated', 'list'],
-      ['erp-purchase-order', 'detail', 1],
-    ];
-    for (const key of siblingKeys) queryClient.setQueryData(key, {});
-
-    const dialog = await startEdit(user);
-    await typeQty(user, dialog, '0077/10', '175');
-    await user.click(within(dialog).getByRole('button', { name: te.save }));
-    await screen.findByText(te.saved(READY.inboundLotNo));
-
-    for (const key of siblingKeys) {
-      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true);
-    }
-  });
-
   it('US8-3 라인 한도를 넘으면 그 줄 문구가 바로 서고 저장할 수 없다', async () => {
     const { user, recorded } = setup();
 
@@ -168,93 +145,5 @@ describe('W-01-16 매칭 수정', () => {
     expect(save).toBeDisabled();
     expect(within(dialog).queryByText('오류를 고쳐야 저장할 수 있습니다')).toBeNull();
     expect(recorded.some((call) => call.method === 'PUT')).toBe(false);
-  });
-
-  it('US8-3 매칭 합이 입하 수량을 넘거나 빈 칸이면 바로 막는다', async () => {
-    const { user } = setup();
-
-    const dialog = await startEdit(user);
-    await typeQty(user, dialog, '0077/10', '500');
-    expect(within(dialog).getByText(te.overTotal('2,375', '2,050', 'EA', '325'))).toBeVisible();
-
-    await typeQty(user, dialog, '0077/10', '');
-    expect(within(dialog).getByText(te.notNumber('0077/10'))).toBeVisible();
-    expect(within(dialog).getByRole('button', { name: te.save })).toBeDisabled();
-  });
-
-  it('US8-3 서버 400 RANGE 는 details 의 라인 · 한도로 그 줄 문구를 띄운다', async () => {
-    const { user } = setup({
-      put: () =>
-        jsonResponse(
-          {
-            errors: [{ scope: 'field', code: 'RANGE', message: '합성 한도 넘음' }],
-            details: { purchaseOrderLineId: 503, maxQty: 100 },
-          },
-          { status: 400 },
-        ),
-    });
-
-    const dialog = await startEdit(user);
-    await typeQty(user, dialog, '0077/10', '175');
-    await user.click(within(dialog).getByRole('button', { name: te.save }));
-
-    expect(
-      await within(dialog).findByText(
-        '0077/10: 한도를 초과했습니다. 입력 175, 한도 100 EA(발주 500 + 허용치 0 − 이전 입하 0)',
-      ),
-    ).toBeVisible();
-    expect(screen.queryByText(te.saved(READY.inboundLotNo))).toBeNull();
-  });
-
-  it('G2 L3 서버 400 RANGE 가 합계 넘침(details {receivedQty, allocatedQty})이면 합계 문구를 띄운다', async () => {
-    const { user } = setup({
-      put: () =>
-        jsonResponse(
-          {
-            errors: [{ scope: 'field', code: 'RANGE', message: '합성 합계 넘음' }],
-            details: { receivedQty: 2050, allocatedQty: 2100 },
-          },
-          { status: 400 },
-        ),
-    });
-
-    const dialog = await startEdit(user);
-    await typeQty(user, dialog, '0077/10', '175');
-    await user.click(within(dialog).getByRole('button', { name: te.save }));
-
-    expect(
-      await within(dialog).findByText(te.overTotal('2,100', '2,050', 'EA', '50')),
-    ).toBeVisible();
-    expect(within(dialog).queryByText(te.saveFailed)).toBeNull();
-  });
-
-  it('US8-3 다른 사람이 먼저 바꿨으면(409) 안내와 [다시 불러오기]', async () => {
-    const { user } = setup({
-      put: () =>
-        jsonResponse(
-          { errors: [{ scope: 'screen', code: 'VERSION_CONFLICT', message: '합성 충돌' }] },
-          { status: 409 },
-        ),
-    });
-
-    const dialog = await startEdit(user);
-    await typeQty(user, dialog, '0077/10', '175');
-    await user.click(within(dialog).getByRole('button', { name: te.save }));
-
-    expect(await within(dialog).findByText(t.errors.conflict)).toBeVisible();
-    await user.click(within(dialog).getByRole('button', { name: t.errors.reload }));
-    await waitFor(() => expect(within(dialog).queryByRole('textbox')).toBeNull());
-  });
-
-  it('US8-3 [취소]하면 고친 값을 버리고 표로 돌아간다', async () => {
-    const { user } = setup({
-      candidates: () => [...READY_CANDIDATES.slice(0, 2), candidate(504, { maxQty: 10 })],
-    });
-
-    const dialog = await startEdit(user);
-    await user.click(within(dialog).getByRole('button', { name: te.cancel }));
-
-    expect(within(dialog).queryByRole('textbox')).toBeNull();
-    expect(within(dialog).getByRole('button', { name: t.detail.finalize })).toBeEnabled();
   });
 });

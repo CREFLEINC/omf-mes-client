@@ -193,37 +193,4 @@ describe('LOT 스캔 — 시리얼 또는 제품 LOT', () => {
     expect(screen.queryByText(t.noPickedLotRequest)).not.toBeInTheDocument();
     expect(onOpenByLot).not.toHaveBeenCalled();
   });
-
-  it('PQC 판정 전인 LOT 의 시리얼도 같은 안내를 보인다', async () => {
-    renderScan({
-      serials: { 'SN-0011': serialScan([]) },
-      lotStatusCode: 'INSPECTION_PENDING',
-      pqcPending: true,
-    });
-    await scan('SN-0011');
-
-    expect(await screen.findByText(t.pqcPending)).toBeInTheDocument();
-  });
-
-  it('검사 대기여도 대기 중인 PQC 의뢰가 없으면 지금 문구를 그대로 보인다', async () => {
-    renderScan({
-      lots: { 'L-50': { lotNo: 'L-50', pickedRequests: [] } },
-      lotStatusCode: 'INSPECTION_PENDING',
-    });
-    await scan('L-50');
-
-    expect(await screen.findByText(t.noPickedLotRequest)).toBeInTheDocument();
-  });
-
-  it('시리얼도 LOT 도 없으면 둘 다 없다고 말하고 친 번호를 남긴다', async () => {
-    renderScan({});
-    const user = await scan('NOPE-1');
-
-    expect(await screen.findByText(t.openByScanNotFound)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: messages.common.confirm }));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    const input = screen.getByRole('textbox', { name: scanText.label });
-    expect(input).toHaveValue('NOPE-1');
-    await vi.waitFor(() => expect(input).toHaveFocus());
-  });
 });

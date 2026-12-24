@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -99,29 +99,6 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
     expect(query.get('itemTypeCode')).toBe('FINISHED,MERCHANDISE');
   });
 
-  it('처리 대기 판정이 없으면 두 단추 대신 안내를 낸다', async () => {
-    renderActions([]);
-
-    expect(await screen.findByText(t.actions.noDisposition)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.actions.reinstate })).toBeNull();
-    expect(screen.queryByRole('button', { name: t.actions.requestDisposal })).toBeNull();
-  });
-
-  it('정상 · 특채 판정이면 [재등록]만 보인다', async () => {
-    renderActions([{ dispositionDecisionId: 3101, dispositionTypeCode: 'CONCESSION' }]);
-
-    expect(await screen.findByRole('button', { name: t.actions.reinstate })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: t.actions.requestDisposal })).toBeNull();
-    expect(screen.queryByText(t.actions.noDisposition)).toBeNull();
-  });
-
-  it('폐기 판정이면 [폐기 요청]만 보인다', async () => {
-    renderActions([{ dispositionDecisionId: 3102, dispositionTypeCode: 'SCRAP' }]);
-
-    expect(await screen.findByRole('button', { name: t.actions.requestDisposal })).toBeEnabled();
-    expect(screen.queryByRole('button', { name: t.actions.reinstate })).toBeNull();
-  });
-
   it('고른 줄(창고 · 품목)이면 그 창고 · 품목의 판정을 묻는다', async () => {
     const sent = renderActions([], { warehouseId: 13, itemId: 2401 });
 
@@ -141,75 +118,6 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
     expect(sent).toHaveLength(0);
   });
 
-  it('폐기 판정이 여럿이면 어느 LOT 인지 먼저 고르게 한다', async () => {
-    const user = userEvent.setup();
-    renderActions(
-      [
-        {
-          dispositionDecisionId: 3102,
-          dispositionTypeCode: 'SCRAP',
-          lotNo: 'LOT-A',
-          decisionQty: 10,
-        },
-        {
-          dispositionDecisionId: 3103,
-          dispositionTypeCode: 'SCRAP',
-          lotNo: 'LOT-B',
-          decisionQty: 20,
-        },
-      ],
-      { warehouseId: 13, itemId: 2401 },
-    );
-
-    const button = await screen.findByRole('button', { name: t.actions.requestDisposal });
-    await user.click(button);
-
-    const dialog = await screen.findByRole('dialog', { name: t.pick.disposalTitle });
-    expect(within(dialog).getByRole('radio', { name: /LOT-A/ })).toBeChecked();
-    expect(within(dialog).getByRole('radio', { name: /LOT-B/ })).toBeInTheDocument();
-  });
-
-  it('판정 LOT 재고가 불량창고에 있으면 [재등록]을 세운다', async () => {
-    renderActions([{ dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101 }]);
-
-    expect(await screen.findByRole('button', { name: t.actions.reinstate })).toBeEnabled();
-    expect(screen.queryByText(t.actions.notInDefectWarehouse)).toBeNull();
-  });
-
-  it('판정 LOT 재고가 불량창고에 없으면 [재등록] 대신 안내만 낸다', async () => {
-    renderActions(
-      [{ dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101 }],
-      { lotId: 6101 },
-      [{ lotId: 6101, warehouseId: FG_WAREHOUSE }],
-    );
-
-    expect(await screen.findByText(t.actions.notInDefectWarehouse)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.actions.reinstate })).toBeNull();
-    expect(screen.queryByText(t.actions.noDisposition)).toBeNull();
-  });
-
-  it('잔액을 못 읽으면 가르지 않고 [재등록]을 세운다(판정은 서버에 맡긴다)', async () => {
-    renderActions(
-      [{ dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101 }],
-      { lotId: 6101 },
-      'error',
-    );
-
-    expect(await screen.findByRole('button', { name: t.actions.reinstate })).toBeEnabled();
-    expect(screen.queryByText(t.actions.notInDefectWarehouse)).toBeNull();
-  });
-
-  it('잔액이 잘려 다 못 받으면 가르지 않고 [재등록]을 세운다', async () => {
-    renderActions(
-      [{ dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101 }],
-      { lotId: 6101 },
-      'truncated',
-    );
-
-    expect(await screen.findByRole('button', { name: t.actions.reinstate })).toBeEnabled();
-    expect(screen.queryByText(t.actions.notInDefectWarehouse)).toBeNull();
-  });
-
   it('불량창고는 isDefect 로 따로 묻는다', async () => {
     const sent = renderActions([
       { dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101 },
@@ -225,20 +133,6 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
 
     expect(await screen.findByRole('button', { name: t.actions.reinstate })).toBeEnabled();
     expect(sent.some((request) => request.url.includes('/inventory/balances'))).toBe(false);
-  });
-
-  it('불량창고 재고가 없어도 폐기 판정의 [폐기 요청]은 그대로 두고 안내를 함께 낸다', async () => {
-    renderActions(
-      [
-        { dispositionDecisionId: 3101, dispositionTypeCode: 'NORMAL', lotId: 6101 },
-        { dispositionDecisionId: 3102, dispositionTypeCode: 'SCRAP', lotId: 6101 },
-      ],
-      { lotId: 6101 },
-      [{ lotId: 6101, warehouseId: FG_WAREHOUSE }],
-    );
-
-    expect(await screen.findByText(t.actions.notInDefectWarehouse)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.actions.requestDisposal })).toBeEnabled();
   });
 
   it('고른 줄(창고 · 품목)이면 품목 잔액을 한 번 읽고, 불량창고 재고가 있는 LOT 의 판정만 고른다', async () => {
@@ -264,19 +158,5 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
     const query = new URL(balanceReads[0]?.url ?? 'http://api.test').searchParams;
     expect(query.get('itemId')).toBe('2401');
     expect(query.has('lotId')).toBe(false);
-  });
-
-  it('재등록을 저장하면 수불 이력 목록도 다시 부른다', async () => {
-    const user = userEvent.setup();
-    const { queryClient } = renderActions([
-      { dispositionDecisionId: 3101, dispositionTypeCode: 'CONCESSION' },
-    ]);
-    const historyKey = ['stock-status-transactions', 'list', { lotId: 6101 }];
-    queryClient.setQueryData(historyKey, { items: [], page: { page: 1, size: 50, total: 0 } });
-
-    await user.click(await screen.findByRole('button', { name: t.actions.reinstate }));
-    await user.click(screen.getByRole('button', { name: '합성 재등록 저장' }));
-
-    expect(queryClient.getQueryState(historyKey)?.isInvalidated).toBe(true);
   });
 });

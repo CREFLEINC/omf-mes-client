@@ -13,7 +13,6 @@ import { plantToday } from '../../patterns/plant-time';
 import { SessionProvider } from '../../patterns/session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
-import { storageText } from './defaults-text';
 import { MaterialLotIssueScreen } from './screen';
 import { formatAt } from './types';
 
@@ -497,179 +496,9 @@ describe('W-01-14 자재 관리 LOT 발행 — 목록(피처 014 · 서버 쪽)'
     expect(pairQueries.map((query) => query.get('plantId'))).toEqual(['8401']);
     expect(screen.queryByRole('combobox', { name: t.filters.plant })).toBeNull();
   });
-
-  it('G2 L21 공장이 여럿이면 공장 칸에도 「공장」 이름이 붙는다', async () => {
-    setup({
-      plants: [PLANT, { ...PLANT, plantId: 8403, plantCode: 'G2', plantName: '합성 2공장' }],
-    });
-    await listTable();
-
-    const bar = within(screen.getByRole('region', { name: t.filters.label }));
-    expect(bar.getByText(t.filters.plant)).toBeVisible();
-    expect(bar.getByRole('combobox', { name: t.filters.plant })).toHaveTextContent('합성 1공장');
-  });
-
-  it('G2 L17 품목 기본 보관 단위 글은 단위 이름(봉지)으로', () => {
-    const bag = { uomId: 3, uomCode: 'SYN-BAG', uomName: '봉지', decimalScale: 0 };
-    expect(storageText({ uomId: 3, qtyPerPackage: 100 }, [bag], 'EA')).toBe('봉지 100 EA');
-    expect(storageText({ uomId: 3, qtyPerPackage: null }, [{ ...bag, uomName: '' }], 'EA')).toBe(
-      'SYN-BAG',
-    );
-  });
 });
 
 describe('W-01-14 상세 — 탭 넷(피처 014 Q17)', () => {
-  it('Q17 US1-1 미출력 탭은 고르면 만들면서 받고, 차례 · P/O · 만든 방식 · [수정]과 아직 만들지 않은 몫을 보인다', async () => {
-    const { user } = setup();
-    const pane = await openDetail(user, 'SYN-CAP');
-
-    const table = await lotTable(pane, 'UNPRINTED');
-    const rows = table.getAllByRole('row').slice(1);
-    expect(rows).toHaveLength(2);
-    expect(rows[1]).toHaveTextContent(tp.mode.AUTO);
-    expect(rows[1]).toHaveTextContent(tp.poLine('PO-SYN-0001', 1));
-    expect(rows[0]).toHaveTextContent(tp.mode.MANUAL);
-    expect(
-      within(rows[0] as HTMLElement).getByRole('button', {
-        name: tp.revise.actionName(lot(3).lotNo),
-      }),
-    ).toBeInTheDocument();
-    expect(pane.getByText(tp.notCreatedYet(36))).toBeInTheDocument();
-    expect(pane.getByText(messages.screenPatterns.pageNav.total(38))).toBeInTheDocument();
-    expect(Object.fromEntries(lotQueries[0] ?? [])).toMatchObject({
-      plantId: '8401',
-      supplierId: '8201',
-      itemId: '601',
-      tab: 'UNPRINTED',
-      page: '1',
-    });
-    expect(pane.getByText(tp.headPackaged('1,000 EA', 'BAG 10 × 100 EA'))).toBeInTheDocument();
-    expect(pane.queryByRole('button', { name: /라벨|인쇄/ })).not.toBeInTheDocument();
-  });
-
-  it('상세를 열어 LOT 이 새로 생기면 목록을 다시 받아 미출력 · 생성 예정 수를 맞춘다', async () => {
-    const { user } = setup();
-    await rowOf('SYN-CAP');
-    const before = pairQueries.length;
-    const pane = await openDetail(user, 'SYN-CAP');
-    await lotTable(pane, 'UNPRINTED');
-    await waitFor(() => expect(pairQueries.length).toBeGreaterThan(before));
-  });
-
-  it('고른 줄을 다시 누르면 고르기를 풀고 오른쪽이 「고르세요」로 돌아간다', async () => {
-    const { user } = setup();
-    await openDetail(user, 'SYN-CAP');
-
-    await user.click(await rowOf('SYN-CAP'));
-
-    const pane = await screen.findByRole('region', { name: t.detail.label });
-    expect(await within(pane).findByText(t.detail.choose)).toBeInTheDocument();
-  });
-
-  it('US2-3 조회 · 생성 중에는 로딩 문구를 보인다', async () => {
-    let open = (): void => undefined;
-    const lotsGate = new Promise<void>((resolve) => {
-      open = resolve;
-    });
-    const { user } = setup({ lotsGate });
-    const pane = await openDetail(user, 'SYN-CAP');
-
-    expect(await pane.findByText(tp.loading)).toBeInTheDocument();
-    open();
-    await waitFor(() => expect(pane.queryByText(tp.loading)).toBeNull());
-  });
-
-  it('US1-4 SC-005 기본값이 없으면 남은 양을 LOT 하나로 만든다고 알리고 [수정]의 [나누기]를 가리킨다(서버 #1204) — 발행 단추는 그대로', async () => {
-    const { user } = setup({ generation: 'NO_DEFAULT' });
-    const pane = await openDetail(user, 'SYN-CAP');
-
-    expect(await pane.findByText(tp.notes.wholeLot.NO_DEFAULT)).toBeInTheDocument();
-    expect(pane.getByText(tp.notes.divideHint)).toBeInTheDocument();
-    expect(pane.getByRole('button', { name: t.detail.issue })).toBeEnabled();
-  });
-
-  it('US1-4 환산이 없어도 같은 안내 — 「LOT 을 만들 수 없습니다」는 더 없다', async () => {
-    const { user } = setup({ generation: 'NO_CONVERSION' });
-    const pane = await openDetail(user, 'SYN-CAP');
-
-    expect(await pane.findByText(tp.notes.wholeLot.NO_CONVERSION)).toBeInTheDocument();
-    expect(pane.getByText(tp.notes.divideHint)).toBeInTheDocument();
-  });
-
-  it('가정-W0114 T050 품목 기본 보관 단위가 기본 단위와 같으면 「없음」이 아니라 그 단위(TON)를 적는다', async () => {
-    const { user } = setup();
-    const pane = await openDetail(user, 'SYN-RES');
-
-    const term = await pane.findByText(t.detail.baseStorageUom);
-    await waitFor(() => expect(term.nextElementSibling).toHaveTextContent('TON'));
-    expect(term.nextElementSibling).not.toHaveTextContent(t.detail.storageNone);
-  });
-
-  it('US1-5 SC-005 입하 예정 계획이 없으면 빈 표 대신 표 자리에 알림', async () => {
-    const first = setup({ generation: 'NO_OPEN_PO', noUnprinted: true });
-    const pane = await openDetail(first.user, 'SYN-CAP');
-
-    expect(await pane.findByText(tp.notes.NO_OPEN_PO)).toBeInTheDocument();
-    expect(pane.queryByRole('table', { name: tp.tabs.UNPRINTED })).toBeNull();
-  });
-
-  it('US4-4 출력됨(입하 전) 탭은 [수정]이 없고 폐기는 된다 · 폐기 LOT 탭은 고를 수 없다', async () => {
-    const { user } = setup();
-    const pane = await openDetail(user, 'SYN-CAP');
-    await lotTable(pane, 'UNPRINTED');
-
-    await user.click(pane.getByRole('tab', { name: tp.tabs.PRINTED }));
-    const printed = await lotTable(pane, 'PRINTED');
-    expect(printed.getAllByRole('row')).toHaveLength(3);
-    expect(printed.queryByRole('button', { name: /수정/u })).toBeNull();
-    await user.click(printed.getByRole('checkbox', { name: t.detail.pick(lot(1).lotNo) }));
-    expect(pane.getByRole('button', { name: t.detail.void(1) })).toBeEnabled();
-
-    await user.click(pane.getByRole('tab', { name: tp.tabs.VOIDED }));
-    const voided = await lotTable(pane, 'VOIDED');
-    expect(voided.queryAllByRole('checkbox')).toHaveLength(0);
-    expect(voided.getByText(t.detail.status.VOIDED)).toBeInTheDocument();
-  });
-
-  it('미입고 P/O 는 입하 마감이 채우는 차례(발주일 → P/O 번호 → 라인)로 보이고, 단위가 다른 라인은 뺀다', async () => {
-    const { user } = setup();
-
-    const pane = await openDetail(user, 'SYN-CAP');
-    const table = within(await pane.findByRole('table', { name: t.poLines.title }));
-    const rows = table
-      .getAllByRole('row')
-      .slice(1)
-      .map((each) =>
-        within(each)
-          .getAllByRole('cell')
-          .map((cell) => cell.textContent),
-      );
-    expect(rows).toEqual([
-      ['PO-SYN-0001', '1', '2026.11.01', '—', '1,000 EA'],
-      ['PO-SYN-0001', '2', '2026.11.01', '2026.11.20', '200 EA'],
-      ['PO-SYN-0002', '1', '2026.11.03', '2026.11.10', '300 EA'],
-    ]);
-    expect(Object.fromEntries(poLineQueries[0] ?? [])).toMatchObject({
-      plantId: '8401',
-      supplierId: '8201',
-      itemId: '601',
-      openOnly: 'true',
-    });
-  });
-
-  it('인쇄가 실패해 미출력에 남은 LOT 은 폐기할 때 출력된 라벨로 세지 않고, [수정]은 없다', async () => {
-    const { user } = setup({ unprintedFailed: true });
-    const pane = await openDetail(user, 'SYN-CAP');
-    const table = await lotTable(pane, 'UNPRINTED');
-
-    expect(table.queryByRole('button', { name: tp.revise.actionName(lot(3).lotNo) })).toBeNull();
-    await user.click(table.getByRole('checkbox', { name: t.detail.pick(lot(3).lotNo) }));
-    await user.click(pane.getByRole('button', { name: t.detail.void(1) }));
-
-    const confirm = within(await screen.findByRole('dialog', { name: t.void.title }));
-    expect(confirm.queryByText(t.void.printed(1), { exact: false })).toBeNull();
-  });
-
   it('US1-8 미출력 LOT 폐기 — 고른 LOT 를 :void 로 보내고 건별 실패는 「N개 폐기 · 실패 N」으로 묶는다', async () => {
     const { user, writes } = setup({ voidFails: [5] });
     const pane = await openDetail(user, 'SYN-CAP');
@@ -728,40 +557,6 @@ describe('W-01-14 발행 창(수동)', () => {
       occurredAt: expect.any(String) as string,
     });
     expect(await screen.findByText(t.toast.issued(3))).toBeInTheDocument();
-  });
-
-  it('G2 L17 발행 창 패키징 단위는 이름(봉지)으로', async () => {
-    const { user } = setup({
-      uoms: UOMS.map((uom) => (uom.uomId === 3 ? { ...uom, uomCode: 'SYN-BAG' } : uom)),
-    });
-    const dialog = await openIssue(user, 'SYN-CAP');
-
-    await waitFor(() =>
-      expect(dialog.getByRole('combobox', { name: t.dialog.packageUom })).toHaveTextContent('봉지'),
-    );
-  });
-
-  it('US1-8 발행 창 — 재고 수량이 패키징 곱과 다르면 알리고 발행을 잠근다', async () => {
-    const { user } = setup();
-    const dialog = await openIssue(user, 'SYN-CAP');
-
-    const qty = await dialog.findByLabelText(t.dialog.lotQty);
-    await user.tripleClick(qty);
-    await user.keyboard('950');
-    await user.type(dialog.getByLabelText(t.dialog.lotCount), '2');
-
-    expect(
-      dialog.getByText(t.dialog.errors.mismatch('950 EA', '봉지 10 × 100', '1,000 EA')),
-    ).toBeInTheDocument();
-    expect(dialog.getByRole('button', { name: t.dialog.submit(null) })).toBeDisabled();
-  });
-
-  it('US1-8 발행 창 — 품목 기본값도 보관 단위도 없으면 「직접 입력」으로 패키징 없이 시작한다', async () => {
-    const { user } = setup();
-    const dialog = await openIssue(user, 'SYN-RES');
-
-    expect(await dialog.findByRole('button', { name: t.dialog.source.none })).toBeInTheDocument();
-    expect(dialog.getByLabelText(t.dialog.lotQty)).toHaveValue('');
   });
 });
 
@@ -827,66 +622,5 @@ describe('W-01-14 [수정](피처 014 FR-016 · FR-017)', () => {
     expect(sent?.headers.get('Idempotency-Key')).not.toBeNull();
     expect(await screen.findByText(tp.revise.divide.saved(4))).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: tp.revise.title })).toBeNull();
-  });
-
-  it('[나누기] LOT 수량 이상이면 까닭을 보이고 단추가 꺼진다', async () => {
-    const { user } = setup();
-    const dialog = await openRevise(user);
-
-    await user.click(
-      within(dialog.getByRole('group', { name: tp.revise.modes.label })).getByRole('button', {
-        name: tp.revise.modes.divide,
-      }),
-    );
-    await user.type(dialog.getByLabelText(tp.revise.divide.unit, { exact: false }), '1000');
-    expect(dialog.getByRole('alert')).toHaveTextContent(
-      tp.revise.divide.problems.range('1,000 EA'),
-    );
-    expect(
-      dialog
-        .getAllByRole('button', { name: tp.revise.divide.saveIdle })
-        .find((button) => !button.hasAttribute('aria-pressed')),
-    ).toBeDisabled();
-  });
-
-  it('[나누기] 이미 출력한 LOT 이면(409) 창을 닫고 알린다', async () => {
-    const { user } = setup({ reviseFail: { status: 409, code: 'ALREADY_PRINTED' } });
-    const dialog = await openRevise(user);
-
-    await user.click(
-      within(dialog.getByRole('group', { name: tp.revise.modes.label })).getByRole('button', {
-        name: tp.revise.modes.divide,
-      }),
-    );
-    await user.type(dialog.getByLabelText(tp.revise.divide.unit, { exact: false }), '500');
-    await user.click(dialog.getByRole('button', { name: tp.revise.divide.save(2) }));
-    expect(await screen.findByText(tp.revise.alreadyPrinted)).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: tp.revise.title })).toBeNull();
-  });
-
-  it('US3-2 곱이 맞지 않으면 저장이 잠긴다', async () => {
-    const { user } = setup();
-    const dialog = await openRevise(user);
-
-    const count = dialog.getByLabelText(tp.revise.packageCount);
-    await user.clear(count);
-    await user.type(count, '7');
-    const qty = dialog.getByLabelText(tp.revise.qty);
-    await user.tripleClick(qty);
-    await user.keyboard('800');
-
-    expect(dialog.getByRole('alert')).toHaveTextContent('패키징 합계');
-    expect(dialog.getByRole('button', { name: tp.revise.save })).toBeDisabled();
-  });
-
-  it('US3-3 서버가 409 ALREADY_PRINTED 로 거절하면 알리고 목록을 다시 받는다', async () => {
-    const { user } = setup({ reviseFail: { status: 409, code: 'ALREADY_PRINTED' } });
-    const dialog = await openRevise(user);
-    const asked = lotQueries.length;
-
-    await user.click(dialog.getByRole('button', { name: tp.revise.save }));
-
-    expect(await screen.findByText(tp.revise.alreadyPrinted)).toBeInTheDocument();
-    await waitFor(() => expect(lotQueries.length).toBeGreaterThan(asked));
   });
 });

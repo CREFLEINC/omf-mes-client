@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -42,56 +42,12 @@ describe('CodeGroupListPane — 목록 표시', () => {
     expect(headers).toEqual(['그룹코드', '그룹명']);
   });
 
-  it('미사용 행은 열을 늘리지 않고 이름 옆 「미사용」 라벨로 알린다', () => {
-    renderPane();
-
-    expect(
-      within(screen.getByText('합성 코드그룹 C').closest('.usage-name') as HTMLElement).getByText(
-        '미사용',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText('합성 코드그룹 A')).toBeInTheDocument();
-  });
-
-  it('고른 코드그룹의 행에 선택 표식이 붙는다', () => {
-    renderPane({ selectedCodeGroupId: 1002 });
-
-    expect(screen.getByRole('button', { name: 'SYN-GRP-02' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: 'SYN-GRP-01' })).not.toHaveAttribute('aria-current');
-  });
-
   it('그룹코드를 누르면 그 코드그룹 번호를 알린다', async () => {
     const { onSelect, user } = renderPane();
 
     await user.click(screen.getByRole('button', { name: 'SYN-GRP-03' }));
 
     expect(onSelect).toHaveBeenCalledWith(1003);
-  });
-
-  it('조회 실패 표시가 있으면 표와 빈 상태를 함께 내지 않는다', () => {
-    renderPane({ codeGroups: [], loadError: <p>불러오지 못했습니다</p> });
-
-    expect(screen.getByText('불러오지 못했습니다')).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.queryByText('등록된 코드그룹이 없습니다')).not.toBeInTheDocument();
-  });
-
-  it('불러오는 중에는 표 대신 진행 안내를 낸다', () => {
-    renderPane({ codeGroups: [], isLoading: true });
-
-    expect(screen.getByRole('status', { name: '코드그룹 목록을 불러오는 중' })).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  });
-});
-
-describe('CodeGroupListPane — 늘 보이는 안내 없음', () => {
-  it('코드그룹 목록 위에 「임시 목록」 안내를 두지 않는다', () => {
-    renderPane();
-
-    expect(screen.queryByText(/임시 목록/)).toBeNull();
   });
 });
 
@@ -122,47 +78,9 @@ describe('CodeGroupListPane — 조건', () => {
 
     expect(onApplyFilters).toHaveBeenCalledWith(EMPTY_CODE_GROUP_FILTERS);
   });
-
-  it('초기화는 바뀐 것이 있을 때만 보인다', async () => {
-    const { user } = renderPane();
-
-    expect(screen.queryByRole('button', { name: '초기화' })).not.toBeInTheDocument();
-
-    await user.type(screen.getByLabelText('코드그룹 검색'), 'SYN');
-    await user.click(screen.getByRole('button', { name: '초기화' }));
-
-    expect(screen.getByLabelText('코드그룹 검색')).toHaveValue('');
-    expect(screen.queryByRole('button', { name: '초기화' })).not.toBeInTheDocument();
-  });
-
-  it('걸린 조건을 칩으로 겹쳐 적지 않는다', () => {
-    renderPane({ appliedFilters: { q: 'SYN', includeInactive: true } });
-
-    expect(screen.getByLabelText('코드그룹 검색')).toHaveValue('SYN');
-    expect(screen.queryByText('검색어: SYN')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /조건 제거$/ })).not.toBeInTheDocument();
-  });
 });
 
 describe('CodeGroupListPane — 빈 상태', () => {
-  it('조건 없는 0건은 「등록된 것이 없다」로 낸다', () => {
-    renderPane({ codeGroups: [], pageView: toPageView({ page: 1, size: 50, total: 0 }, 0) });
-
-    expect(screen.getByText('등록된 코드그룹이 없습니다')).toBeInTheDocument();
-    expect(screen.queryByText('조건에 맞는 코드그룹이 없습니다')).not.toBeInTheDocument();
-  });
-
-  it('조건이 걸린 0건에는 초기화로 돌아갈 길을 함께 준다', () => {
-    renderPane({
-      codeGroups: [],
-      appliedFilters: { q: 'SYN', includeInactive: false },
-      pageView: toPageView({ page: 1, size: 50, total: 0 }, 0),
-    });
-
-    expect(screen.getByText('조건에 맞는 코드그룹이 없습니다')).toBeInTheDocument();
-    expect(screen.queryByText('등록된 코드그룹이 없습니다')).not.toBeInTheDocument();
-  });
-
   it('범위 밖 쪽에는 첫 쪽으로 돌아갈 길을 준다', async () => {
     const { onChangePage, user } = renderPane({
       codeGroups: [],

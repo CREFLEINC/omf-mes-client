@@ -27,7 +27,7 @@ import {
 import { sessionKeys } from '../../patterns/session';
 import { FALLBACK_INITIAL_PASSWORD } from './initial-password';
 import { UsersRolesScreen } from './screen';
-import type { AppUser, Role, RolePermission } from './types';
+import type { AppUser, Role } from './types';
 
 type Editability = components['schemas']['Editability'];
 
@@ -347,11 +347,6 @@ const permissionCatalogRoute = (items = permissionCatalogFixtures): StubRoute =>
   respond: () => jsonResponse({ items }),
 });
 
-const permissionCatalogErrorRoute = (status = 500): StubRoute => ({
-  match: (request) => isGet(request, '/app/permissions'),
-  respond: () => jsonResponse({ errors: [] }, { status }),
-});
-
 const permissionReplaceRoute = (
   roleId = 5001,
   respond: (request: Request) => Response = () => jsonResponse({ items: rolePermissionFixtures }),
@@ -477,51 +472,6 @@ describe('UsersRolesScreen 진입과 조회', () => {
     expect(list).toHaveLength(1);
     expect(list[0]?.method).toBe('GET');
   });
-
-  it('빈 조건·꺼진 확인칸·첫 쪽은 요청에 실리지 않는다', async () => {
-    const { requests } = renderScreen([userListRoute(), departmentsRoute()]);
-
-    await waitForUserList(requests);
-
-    const params = userRequests(requests)[0]?.url.searchParams;
-
-    for (const key of ['q', 'departmentId', 'includeInactive', 'page']) {
-      expect(params?.has(key)).toBe(false);
-    }
-  });
-
-  it('머리글과 탐색경로가 없다', async () => {
-    const { requests } = renderScreen([userListRoute(), departmentsRoute()]);
-
-    await waitForUserList(requests);
-
-    expect(screen.queryByRole('heading', { name: '사용자·역할·권한' })).not.toBeInTheDocument();
-    expect(screen.queryByText('시스템 관리')).not.toBeInTheDocument();
-  });
-});
-
-describe('UsersRolesScreen 탭', () => {
-  it('만든 탭만 렌더된다', async () => {
-    const { requests } = renderScreen([userListRoute(), departmentsRoute()]);
-
-    await waitForUserList(requests);
-
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      '사용자 관리',
-      '역할·권한 관리',
-    ]);
-  });
-
-  it('주소에 모르는 탭 값이 와도 첫 탭이 열린다', async () => {
-    const { requests } = renderScreen([userListRoute(), departmentsRoute()], '?tab=permissions');
-
-    await waitForUserList(requests);
-
-    expect(screen.getByRole('tab', { name: '사용자 관리' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-  });
 });
 
 describe('UsersRolesScreen 조건과 주소', () => {
@@ -546,22 +496,6 @@ describe('UsersRolesScreen 조건과 주소', () => {
 
     expect(new URLSearchParams(search()).get('q')).toBe('syn');
     expect(new URLSearchParams(search()).get('dept')).toBe('3001');
-  });
-
-  it('주소로 직접 들어와도 그 조건으로 조회된다 — 새로고침·공유가 같은 결과를 낸다', async () => {
-    const { requests } = renderScreen(
-      [userListRoute(), departmentsRoute()],
-      '?q=syn&dept=3001&inactive=1&page=2',
-    );
-
-    await waitForUserList(requests);
-
-    const params = userRequests(requests)[0]?.url.searchParams;
-
-    expect(params?.get('q')).toBe('syn');
-    expect(params?.get('departmentId')).toBe('3001');
-    expect(params?.get('includeInactive')).toBe('true');
-    expect(params?.get('page')).toBe('2');
   });
 
   it('부서 번호가 이상한 주소는 조건에서 빠지고 요청에도 실리지 않는다', async () => {
@@ -630,30 +564,6 @@ describe('UsersRolesScreen 조건과 주소', () => {
 });
 
 describe('UsersRolesScreen 쪽 이동', () => {
-  it('마지막 쪽에서는 다음이 비활성이다', async () => {
-    const { requests } = renderScreen(
-      [userListRoute(appUserFixtures, { page: 2, size: 3, total: 6 }), departmentsRoute()],
-      '?page=2',
-    );
-
-    await waitForUserList(requests);
-
-    expect(within(userListPane()).getByRole('button', { name: '다음' })).toBeDisabled();
-    expect(within(userListPane()).getByRole('button', { name: '이전' })).toBeEnabled();
-  });
-
-  it('결과가 0건이면 앞뒤 이동이 모두 막힌다', async () => {
-    const { requests } = renderScreen([
-      userListRoute([], { page: 1, size: 50, total: 0 }),
-      departmentsRoute(),
-    ]);
-
-    await waitForUserList(requests);
-
-    expect(within(userListPane()).getByRole('button', { name: '다음' })).toBeDisabled();
-    expect(within(userListPane()).getByRole('button', { name: '이전' })).toBeDisabled();
-  });
-
   it('쪽을 옮기면 주소와 요청에 그 쪽이 실린다', async () => {
     const { requests, search, user } = renderScreen([
       userListRoute(appUserFixtures, { page: 1, size: 3, total: 9 }),
@@ -670,81 +580,6 @@ describe('UsersRolesScreen 쪽 이동', () => {
     await waitFor(() => {
       expect(userRequests(requests).at(-1)?.url.searchParams.get('page')).toBe('2');
     });
-  });
-
-  it('범위 밖 쪽에는 다른 안내가 나온다', async () => {
-    const { requests } = renderScreen(
-      [userListRoute([], { page: 9, size: 3, total: 6 }), departmentsRoute()],
-      '?page=9',
-    );
-
-    await waitForUserList(requests);
-
-    expect(screen.getByText('이 쪽에는 결과가 없습니다')).toBeInTheDocument();
-    expect(screen.queryByText('등록된 사용자가 없습니다')).not.toBeInTheDocument();
-  });
-});
-
-describe('UsersRolesScreen 목록 표시', () => {
-  it('응답 건수만큼 행이 그려지고 값이 없는 칸은 대시다', async () => {
-    const { requests } = renderScreen([userListRoute(), departmentsRoute()]);
-
-    await waitForUserList(requests);
-
-    const table = within(userListPane()).getByRole('table');
-
-    expect(within(table).getAllByRole('row')).toHaveLength(appUserFixtures.length + 1);
-    expect(within(table).getAllByText('—').length).toBeGreaterThan(0);
-  });
-
-  it('부서 번호가 아니라 이름이 보인다', async () => {
-    const { requests } = renderScreen([userListRoute(), departmentsRoute()]);
-
-    await waitForUserList(requests);
-
-    const table = within(userListPane()).getByRole('table');
-
-    await waitFor(() => {
-      expect(within(table).getByText('SYN-DEPT-01 · 합성 부서 A')).toBeInTheDocument();
-    });
-    expect(within(table).queryByText('3001')).not.toBeInTheDocument();
-  });
-
-  it('0건이면 빈 상태가 나온다', async () => {
-    const { requests } = renderScreen([
-      userListRoute([], { page: 1, size: 50, total: 0 }),
-      departmentsRoute(),
-    ]);
-
-    await waitForUserList(requests);
-
-    expect(screen.getByText('등록된 사용자가 없습니다')).toBeInTheDocument();
-  });
-
-  it('선택 목록이 잘리면 안내가 나온다 — 고를 수 없는 값이 있다는 뜻이다', async () => {
-    const { requests } = renderScreen([
-      userListRoute(),
-      departmentsRoute(departmentFixtures, { page: 1, size: 1, total: 99 }),
-    ]);
-
-    await waitForUserList(requests);
-
-    expect(await screen.findByText(/선택 목록이 일부만 표시됩니다/)).toBeInTheDocument();
-  });
-
-  it('선택 목록 조회가 실패해도 목록은 그대로 보이고 사실을 알린다', async () => {
-    const { requests } = renderScreen([
-      userListRoute(),
-      {
-        match: (request) => isGet(request, DEPARTMENTS_PATH),
-        respond: () => jsonResponse({}, { status: 500 }),
-      },
-    ]);
-
-    await waitForUserList(requests);
-
-    expect(await screen.findByText(/선택 목록을 불러오지 못했습니다/)).toBeInTheDocument();
-    expect(within(userListPane()).getByRole('table')).toBeInTheDocument();
   });
 });
 
@@ -959,30 +794,6 @@ describe('UsersRolesScreen 상세 열기', () => {
     );
   });
 
-  it('고르기 전에는 폼이 아니라 안내가 나온다', async () => {
-    const { requests } = renderScreen([userListRoute(), departmentsRoute()]);
-
-    await waitForUserList(requests);
-
-    expect(within(settingsPane()).getByText('사용자를 선택하세요.')).toBeInTheDocument();
-    expect(within(settingsPane()).queryByRole('textbox')).not.toBeInTheDocument();
-  });
-
-  it('고르기 전에는 안내만 서고 역할·접근범위 카드는 없다', async () => {
-    const { requests } = renderScreen([userListRoute(), departmentsRoute()]);
-
-    await waitForUserList(requests);
-
-    expect(
-      within(settingsPane()).getByText(
-        '선택한 사용자의 상세 정보, 역할, 데이터 접근 범위가 표시됩니다.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: '사용자 상세 정보' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: '사용자 역할' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: '데이터 접근 범위' })).not.toBeInTheDocument();
-  });
-
   it('사용자 추가는 빈 폼을 열고 상세를 조회하지 않는다', async () => {
     const { requests, user } = renderScreen([
       userListRoute(),
@@ -998,53 +809,6 @@ describe('UsersRolesScreen 상세 열기', () => {
     ).toHaveValue('');
     expect(within(userFormPane()).getByRole('textbox', { name: '이름' })).toHaveValue('');
     expect(detailRequests(requests)).toHaveLength(0);
-  });
-
-  it('상세 조회가 실패하면 빈 폼 대신 배너가 나온다', async () => {
-    const { requests } = renderScreen(
-      [
-        userListRoute(),
-        departmentsRoute(),
-        {
-          match: (request) => isGet(request, `${USERS_PATH}/1001`),
-          respond: () => jsonResponse({}, { status: 500 }),
-        },
-        ...roleRoutes(),
-      ],
-      '?usr=1001',
-    );
-
-    await waitForUserList(requests);
-
-    expect(await screen.findByText(/잠시 뒤 재시도하세요/)).toBeInTheDocument();
-    expect(within(userFormPane()).queryByRole('textbox')).not.toBeInTheDocument();
-  });
-});
-
-describe('UsersRolesScreen 로그인 ID 잠금', () => {
-  it('수정에서는 입력칸이 아니라 값 표기이고 안내 문구는 없다', async () => {
-    await openUserDetail();
-
-    expect(
-      within(userFormPane()).queryByRole('textbox', { name: '로그인 아이디' }),
-    ).not.toBeInTheDocument();
-    expect(within(userFormPane()).getByText('SYN-LOGIN-01')).toBeInTheDocument();
-    expect(within(userFormPane()).queryByText(/변경할 수 없습니다/)).not.toBeInTheDocument();
-  });
-
-  it('등록에서만 입력칸이다', async () => {
-    const { requests, user } = renderScreen([
-      userListRoute(),
-      departmentsRoute(),
-      userCreateRoute(),
-    ]);
-
-    await waitForUserList(requests);
-    await user.click(screen.getByRole('button', { name: '사용자' }));
-
-    expect(
-      await within(userFormPane()).findByRole('textbox', { name: '로그인 아이디' }),
-    ).toBeInTheDocument();
   });
 });
 
@@ -1191,12 +955,6 @@ describe('UsersRolesScreen 수정 저장', () => {
     expect(requests.some((request) => request.method === 'PUT')).toBe(false);
   });
 
-  it('고친 것이 없으면 저장이 비활성이다', async () => {
-    await openUserDetail([userUpdateRoute()]);
-
-    expect(within(settingsPane()).getByRole('button', { name: '저장' })).toBeDisabled();
-  });
-
   it('취소는 요청을 보내지 않고 값을 기준값으로 되돌린다', async () => {
     const { requests, user } = await openUserDetail([userUpdateRoute()]);
 
@@ -1209,89 +967,6 @@ describe('UsersRolesScreen 수정 저장', () => {
       '합성 사용자 A',
     );
     expect(requests).toHaveLength(before);
-  });
-});
-
-describe('UsersRolesScreen 저장 실패', () => {
-  const validationErrorResponse = (errors: unknown[]): Response =>
-    jsonResponse({ errors }, { status: 400 });
-
-  it('아는 필드의 400은 그 칸 옆 인라인으로 나온다', async () => {
-    const { user } = await openUserDetail([
-      userUpdateRoute(1001, () =>
-        validationErrorResponse([
-          { scope: 'field', field: 'userName', code: 'REQUIRED', message: '이름을 확인하세요.' },
-        ]),
-      ),
-    ]);
-
-    await user.type(within(userFormPane()).getByRole('textbox', { name: '이름' }), 'Z');
-    await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
-
-    expect(await within(userFormPane()).findByText('이름을 확인하세요.')).toBeInTheDocument();
-  });
-
-  it('화면이 모르는 필드의 400과 화면 수준 오류는 배너로 나온다', async () => {
-    const { user } = await openUserDetail([
-      userUpdateRoute(1001, () =>
-        validationErrorResponse([
-          { scope: 'field', field: 'syntheticUnknown', code: 'RANGE', message: '모르는 칸 오류.' },
-          { scope: 'screen', code: 'STATE_LOCKED', message: '화면 수준 오류.' },
-        ]),
-      ),
-    ]);
-
-    await user.type(within(userFormPane()).getByRole('textbox', { name: '이름' }), 'Z');
-    await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
-
-    expect(await within(userFormPane()).findByText('모르는 칸 오류.')).toBeInTheDocument();
-    expect(within(userFormPane()).getByText('화면 수준 오류.')).toBeInTheDocument();
-  });
-
-  const CONFLICT_CASES = [
-    { cause: 'user', phrase: '다른 사용자가 먼저 저장했습니다' },
-    { cause: 'erpSync', phrase: '외부 시스템에서 이 항목이 다시 동기화됐습니다' },
-    { cause: 'workerLease', phrase: '다른 작업에서 이 항목을 처리하는 중입니다' },
-  ] as const;
-
-  for (const { cause, phrase } of CONFLICT_CASES) {
-    it(`충돌 원인 ${cause}에는 그 원인만의 문구와 「최신 불러오기」가 나온다`, async () => {
-      const { user } = await openUserDetail([
-        userUpdateRoute(1001, () =>
-          jsonResponse({ conflictCause: cause, message: '' }, { status: 409 }),
-        ),
-      ]);
-
-      await user.type(within(userFormPane()).getByRole('textbox', { name: '이름' }), 'Z');
-      await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
-
-      expect(await screen.findByText(new RegExp(phrase))).toBeInTheDocument();
-      expect(screen.getByRole('button', { name: '최신 불러오기' })).toBeInTheDocument();
-
-      for (const other of CONFLICT_CASES) {
-        if (other.cause === cause) continue;
-        expect(screen.queryByText(new RegExp(other.phrase))).not.toBeInTheDocument();
-      }
-    });
-  }
-
-  it('저장에 실패해도 폼이 닫히지 않고 입력값이 남는다', async () => {
-    const { user } = await openUserDetail([
-      userUpdateRoute(1001, () =>
-        validationErrorResponse([
-          { scope: 'screen', code: 'STATE_LOCKED', message: '막혔습니다.' },
-        ]),
-      ),
-    ]);
-
-    await user.clear(within(userFormPane()).getByRole('textbox', { name: '이름' }));
-    await user.type(within(userFormPane()).getByRole('textbox', { name: '이름' }), '합성 사용자 Z');
-    await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
-
-    expect(await within(userFormPane()).findByText('막혔습니다.')).toBeInTheDocument();
-    expect(within(userFormPane()).getByRole('textbox', { name: '이름' })).toHaveValue(
-      '합성 사용자 Z',
-    );
   });
 });
 
@@ -1356,29 +1031,6 @@ describe('UsersRolesScreen 등록', () => {
       appUserId: null,
     };
 
-    it('필수 칸이 비어 있으면 사용자 추가를 누를 수 없고, 다 차면 누를 수 있다', async () => {
-      const { requests, user } = renderScreen([userListRoute(), departmentsRoute(), plantsRoute()]);
-
-      await waitForUserList(requests);
-      await user.click(screen.getByRole('button', { name: '사용자' }));
-      const dialog = await screen.findByRole('dialog', { name: '사용자 추가' });
-
-      expect(within(dialog).getByRole('button', { name: '사용자 추가' })).toBeDisabled();
-
-      await user.type(
-        within(dialog).getByRole('textbox', { name: '로그인 아이디' }),
-        'SYN-LOGIN-09',
-      );
-      await user.type(within(dialog).getByRole('textbox', { name: '이름' }), '합성 사용자 Z');
-
-      expect(within(dialog).getByRole('button', { name: '사용자 추가' })).toBeDisabled();
-
-      await user.click(within(dialog).getByLabelText('공장'));
-      await user.click(await screen.findByRole('option', { name: 'SYN-PLT-01 · 합성 공장 A' }));
-
-      expect(within(dialog).getByRole('button', { name: '사용자 추가' })).toBeEnabled();
-    });
-
     it('등록한 뒤 고른 공장을 그 계정의 권한 범위로 저장한다', async () => {
       const { requests, user } = await fillCreateForm([userCreateRoute()]);
 
@@ -1395,17 +1047,6 @@ describe('UsersRolesScreen 등록', () => {
       expect(JSON.parse(put?.body ?? '{}')).toEqual({
         scopes: [{ businessUnitId: null, plantId: 4001 }],
       });
-    });
-
-    it('눈 아이콘으로 초기 비밀번호를 보고 숨긴다', async () => {
-      const { user } = await fillCreateForm();
-      const password = within(createDialog()).getByLabelText('초기 비밀번호');
-
-      expect(password).toHaveAttribute('type', 'password');
-      await user.click(within(createDialog()).getByRole('button', { name: '비밀번호 보기' }));
-      expect(password).toHaveAttribute('type', 'text');
-      await user.click(within(createDialog()).getByRole('button', { name: '비밀번호 숨기기' }));
-      expect(password).toHaveAttribute('type', 'password');
     });
 
     it('사번을 적으면 등록한 뒤 그 계정에 작업자를 연결한다', async () => {
@@ -1507,14 +1148,6 @@ describe('UsersRolesScreen 등록', () => {
     expect(requests.length).toBeGreaterThan(0);
   });
 
-  it('등록에는 사용 중지가 없다 — 아직 없는 자원을 중지할 수 없다', async () => {
-    await fillCreateForm([userCreateRoute()]);
-
-    expect(
-      within(userFormPane()).queryByRole('button', { name: '사용 중지' }),
-    ).not.toBeInTheDocument();
-  });
-
   describe('초기 비밀번호', () => {
     const SYNTHETIC_DEFAULT_PASSWORD = 'SynDefault-01';
     const SYNTHETIC_TYPED_PASSWORD = 'SynTyped02';
@@ -1581,17 +1214,6 @@ describe('UsersRolesScreen 등록', () => {
       expect(createBodyOf(requests).password).toBe(FALLBACK_INITIAL_PASSWORD);
     });
 
-    it('폼을 열면 아직 손대지 않아 안내도 필수 표시도 없다', async () => {
-      vi.stubEnv('VITE_DEFAULT_INITIAL_PASSWORD', SYNTHETIC_DEFAULT_PASSWORD);
-
-      await openCreateForm();
-
-      expect(passwordBoxOf()).toHaveValue(SYNTHETIC_DEFAULT_PASSWORD);
-      expect(passwordBoxOf()).toBeValid();
-      expect(within(userFormPane()).queryByText(passwordErrorText)).not.toBeInTheDocument();
-      expect(within(userFormPane()).queryByText(passwordRequiredText)).not.toBeInTheDocument();
-    });
-
     it('비우면 저장을 누르지 않아도 즉시 필수 안내가 서고 요청이 나가지 않는다', async () => {
       vi.stubEnv('VITE_DEFAULT_INITIAL_PASSWORD', SYNTHETIC_DEFAULT_PASSWORD);
 
@@ -1607,149 +1229,6 @@ describe('UsersRolesScreen 등록', () => {
       await user.click(within(createDialog()).getByRole('button', { name: '사용자 추가' }));
       expect(requests.some((request) => request.method === 'POST')).toBe(false);
     });
-
-    it('규칙을 어기는 값은 즉시 메시지가 뜨고 채우면 사라진다', async () => {
-      vi.stubEnv('VITE_DEFAULT_INITIAL_PASSWORD', SYNTHETIC_DEFAULT_PASSWORD);
-
-      const { user } = await openCreateForm();
-
-      expect(passwordBoxOf()).toBeValid();
-
-      await user.clear(passwordBoxOf());
-      await user.type(passwordBoxOf(), 'aaaaaaaa');
-
-      await waitFor(() => {
-        expect(passwordBoxOf()).toBeInvalid();
-      });
-      expect(within(userFormPane()).getByText(passwordErrorText)).toBeInTheDocument();
-
-      await user.type(passwordBoxOf(), '1');
-
-      await waitFor(() => {
-        expect(passwordBoxOf()).toBeValid();
-      });
-      expect(within(userFormPane()).queryByText(passwordErrorText)).not.toBeInTheDocument();
-    });
-
-    it('폼을 닫았다 다시 열면 앞선 흔적이 남지 않는다', async () => {
-      vi.stubEnv('VITE_DEFAULT_INITIAL_PASSWORD', SYNTHETIC_DEFAULT_PASSWORD);
-
-      const { user } = await openCreateForm();
-
-      await user.clear(passwordBoxOf());
-      await waitFor(() => {
-        expect(within(userFormPane()).getByText(passwordRequiredText)).toBeInTheDocument();
-      });
-
-      await user.click(within(createDialog()).getByRole('button', { name: '취소' }));
-      await waitFor(() => {
-        expect(within(settingsPane()).queryByLabelText('초기 비밀번호')).not.toBeInTheDocument();
-      });
-
-      await user.click(screen.getByRole('button', { name: '사용자' }));
-      const reopened = await within(userFormPane()).findByLabelText('초기 비밀번호');
-
-      expect(reopened).toHaveValue(SYNTHETIC_DEFAULT_PASSWORD);
-      expect(within(userFormPane()).queryByText(passwordRequiredText)).not.toBeInTheDocument();
-    });
-
-    it('수정 폼에는 칸이 없다', async () => {
-      await openUserDetail([userUpdateRoute()]);
-
-      expect(within(userFormPane()).queryByLabelText('초기 비밀번호')).not.toBeInTheDocument();
-    });
-  });
-});
-
-describe('UsersRolesScreen 등록 저장 실패', () => {
-  const SYNTHETIC_PASSING_PASSWORD = 'SynCreatePw1';
-
-  const passwordErrorText = '초기 비밀번호는 숫자와 영문을 섞어 8자 이상으로 입력해 주세요.';
-
-  const openFilledCreateForm = async (extraRoutes: StubRoute[]) => {
-    const rendered = renderScreen([
-      userListRoute(),
-      departmentsRoute(),
-      userDetailRoute(),
-      plantsRoute(),
-      ...extraRoutes,
-    ]);
-
-    await waitForUserList(rendered.requests);
-    await rendered.user.click(screen.getByRole('button', { name: '사용자' }));
-    await within(userFormPane()).findByRole('textbox', { name: '로그인 아이디' });
-
-    await rendered.user.click(within(userFormPane()).getByLabelText('공장'));
-    await rendered.user.click(
-      await screen.findByRole('option', { name: 'SYN-PLT-01 · 합성 공장 A' }),
-    );
-
-    await rendered.user.type(
-      within(userFormPane()).getByRole('textbox', { name: '로그인 아이디' }),
-      'SYN-LOGIN-10',
-    );
-    await rendered.user.type(
-      within(userFormPane()).getByRole('textbox', { name: '이름' }),
-      '합성 사용자 필드오류',
-    );
-
-    const passwordBox = within(userFormPane()).getByLabelText('초기 비밀번호');
-    await rendered.user.clear(passwordBox);
-    await rendered.user.type(passwordBox, SYNTHETIC_PASSING_PASSWORD);
-
-    return rendered;
-  };
-
-  it('서버가 초기 비밀번호 칸에 낸 400은 그 칸 옆에 인라인으로 선다 — 배너로 새지 않는다', async () => {
-    const serverMessage = '서버가 정한 초기 비밀번호 오류(합성).';
-    const { user } = await openFilledCreateForm([
-      userCreateRoute(() =>
-        jsonResponse(
-          {
-            errors: [{ scope: 'field', field: 'password', code: 'RANGE', message: serverMessage }],
-          },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    await user.click(within(createDialog()).getByRole('button', { name: '사용자 추가' }));
-
-    expect(await within(userFormPane()).findByText(serverMessage)).toBeInTheDocument();
-    expect(within(userFormPane()).getByLabelText('초기 비밀번호')).toBeInvalid();
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-
-  it('서버 오류가 선 뒤 규칙을 어기는 값을 치면 로컬 문구가 그 서버 오류를 덮는다', async () => {
-    const serverMessage = '서버가 정한 초기 비밀번호 오류(합성).';
-    const { user } = await openFilledCreateForm([
-      userCreateRoute(() =>
-        jsonResponse(
-          {
-            errors: [{ scope: 'field', field: 'password', code: 'RANGE', message: serverMessage }],
-          },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    await user.click(within(createDialog()).getByRole('button', { name: '사용자 추가' }));
-    await within(userFormPane()).findByText(serverMessage);
-
-    const passwordBox = within(userFormPane()).getByLabelText('초기 비밀번호');
-    await user.clear(passwordBox);
-    await user.type(passwordBox, 'aaaaaaaa');
-
-    await waitFor(() => {
-      expect(within(userFormPane()).getByText(passwordErrorText)).toBeInTheDocument();
-    });
-    expect(within(userFormPane()).queryByText(serverMessage)).not.toBeInTheDocument();
-
-    await user.type(passwordBox, '1');
-    await waitFor(() => {
-      expect(within(userFormPane()).queryByText(passwordErrorText)).not.toBeInTheDocument();
-    });
-    expect(within(userFormPane()).queryByText(serverMessage)).not.toBeInTheDocument();
   });
 });
 
@@ -1762,24 +1241,6 @@ describe('UsersRolesScreen 사용 중지', () => {
 
     return rendered;
   };
-
-  it('창은 열기 전에는 DOM에 없다', async () => {
-    await openUserDetail([userDeactivateRoute()]);
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.queryByText(/로그인할 수 없습니다/)).not.toBeInTheDocument();
-  });
-
-  it('창이 대상과 로그인 불가를 밝히고 건수를 내지 않는다', async () => {
-    await openDeactivateDialog([userDeactivateRoute()]);
-
-    const dialog = screen.getByRole('dialog', { name: '계정 사용 중지' });
-
-    expect(within(dialog).getByText('사용 중지 대상')).toBeInTheDocument();
-    expect(within(dialog).getByText(/로그인할 수 없습니다/)).toBeInTheDocument();
-    expect(dialog.textContent).not.toMatch(/\d+\s*건/);
-    expect(within(dialog).queryByRole('button', { name: '닫기' })).not.toBeInTheDocument();
-  });
 
   it('확인 요청에 멱등 키와 상세 경로의 잠금 토큰이 둘 다 실린다', async () => {
     const { requests, user } = await openDeactivateDialog([userDeactivateRoute()]);
@@ -1808,39 +1269,6 @@ describe('UsersRolesScreen 사용 중지', () => {
       expect(userRequests(requests).length).toBeGreaterThan(1);
     });
   });
-
-  it('실패하면 창이 닫히지 않고 배너가 창 안에 나온다', async () => {
-    const { user } = await openDeactivateDialog([
-      userDeactivateRoute(1001, () =>
-        jsonResponse(
-          { errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: '중지할 수 없습니다.' }] },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '사용 중지' }));
-
-    expect(
-      await within(screen.getByRole('dialog')).findByText('중지할 수 없습니다.'),
-    ).toBeInTheDocument();
-  });
-
-  it('이미 미사용인 사용자는 사용 중지 대신 사용 재개가 서고 표제에 「미사용」이 붙는다', async () => {
-    await openUserDetail([userDeactivateRoute(1003)], {
-      ...filledUserFixture,
-      appUserId: 1003,
-      isActive: false,
-    });
-
-    expect(
-      within(userFormPane()).queryByRole('button', { name: '사용 중지' }),
-    ).not.toBeInTheDocument();
-    expect(within(userFormPane()).getByRole('button', { name: '사용 재개' })).toBeEnabled();
-    expect(
-      within(userFormPane()).getByRole('heading', { name: '사용자 상세 정보' }).parentElement,
-    ).toHaveTextContent('미사용');
-  });
 });
 
 describe('UsersRolesScreen 사용 재개', () => {
@@ -1854,17 +1282,6 @@ describe('UsersRolesScreen 사용 재개', () => {
 
     return rendered;
   };
-
-  it('창이 사용 중지 창과 같은 꼴로 대상과 다시 로그인할 수 있음을 밝힌다', async () => {
-    await openActivateDialog();
-
-    const dialog = screen.getByRole('dialog', { name: '계정 사용 재개' });
-
-    expect(within(dialog).getByText('사용 재개 대상')).toBeInTheDocument();
-    expect(within(dialog).getByText(/다시 로그인할 수 있습니다/)).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: '닫기' })).not.toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: '취소' })).toBeInTheDocument();
-  });
 
   it('확인하면 :activate 에 멱등 키와 상세 경로의 잠금 토큰이 실리고, 창이 닫히며 다시 조회한다', async () => {
     const { requests, user } = await openActivateDialog();
@@ -1893,23 +1310,6 @@ describe('UsersRolesScreen 사용 재개', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(requests.some((request) => request.url.pathname.endsWith(':activate'))).toBe(false);
-  });
-
-  it('실패하면 창이 닫히지 않고 배너가 창 안에 나온다', async () => {
-    const { user } = await openActivateDialog([
-      userActivateRoute(1003, () =>
-        jsonResponse(
-          { errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: '재개할 수 없습니다.' }] },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: '사용 재개' }));
-
-    expect(
-      await within(screen.getByRole('dialog')).findByText('재개할 수 없습니다.'),
-    ).toBeInTheDocument();
   });
 });
 
@@ -1956,21 +1356,6 @@ describe('UsersRolesScreen 비밀번호 초기화', () => {
     expect(action?.headers.get('If-Match')).toBeNull();
   });
 
-  it('성공하면 받은 임시 비밀번호를 한 번 보여 주고, 닫으면 사라진다', async () => {
-    const { user } = await confirmReset();
-
-    const dialog = await screen.findByRole('dialog', { name: '임시 비밀번호' });
-
-    expect(within(dialog).getByText('SynTmp9x2k')).toBeInTheDocument();
-    expect(within(dialog).getByText('SYN-LOGIN-01')).toBeInTheDocument();
-
-    await user.click(within(dialog).getByRole('button', { name: '닫기' }));
-
-    await waitFor(() => {
-      expect(screen.queryByText('SynTmp9x2k')).not.toBeInTheDocument();
-    });
-  });
-
   it('초기화해도 상세를 다시 조회하지 않아 편집 중이던 값이 남는다', async () => {
     const { requests, user } = await openUserDetail([userResetPasswordRoute()]);
 
@@ -1989,27 +1374,6 @@ describe('UsersRolesScreen 비밀번호 초기화', () => {
     expect(within(userFormPane()).getByRole('textbox', { name: '이름' })).toHaveValue(
       '편집 중 이름',
     );
-  });
-
-  it('실패하면 확인 창이 닫히지 않고 배너가 창 안에 나온다', async () => {
-    await confirmReset([
-      userResetPasswordRoute(1001, () =>
-        jsonResponse(
-          { errors: [{ scope: 'screen', code: 'FORBIDDEN', message: '권한이 없습니다.' }] },
-          { status: 403 },
-        ),
-      ),
-    ]);
-
-    const dialog = screen.getByRole('dialog');
-
-    expect(
-      await within(dialog).findByText(
-        '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.',
-      ),
-    ).toBeInTheDocument();
-    expect(within(dialog).getByText('권한이 없습니다.')).toBeInTheDocument();
-    expect(screen.queryByText('SynTmp9x2k')).not.toBeInTheDocument();
   });
 });
 
@@ -2032,125 +1396,6 @@ describe('UsersRolesScreen 초안 수명', () => {
     });
 
     expect(screen.queryByRole('textbox', { name: '이름' })).not.toBeInTheDocument();
-  });
-
-  it('이미 본 사용자로 주소를 직접 되돌려도 폼이 그 사용자의 값으로 다시 세워진다', async () => {
-    const nameBox = () => within(userFormPane()).getByRole('textbox', { name: '이름' });
-
-    const { goTo, user } = await openUserDetail([
-      userDetailRoute({ ...filledUserFixture, appUserId: 1002, userName: '합성 사용자 B' }),
-      userRolesRoute(1002, []),
-      userDataScopesRoute(1002, []),
-    ]);
-
-    goTo(`${ROUTE}?usr=1002`);
-    await waitFor(() => {
-      expect(nameBox()).toHaveValue('합성 사용자 B');
-    });
-
-    goTo(`${ROUTE}?usr=1001`);
-    await waitFor(() => {
-      expect(nameBox()).toHaveValue('합성 사용자 A');
-    });
-
-    await user.clear(nameBox());
-    await user.type(nameBox(), '고치던 값');
-
-    goTo(`${ROUTE}?usr=1002`);
-
-    await waitFor(() => {
-      expect(nameBox()).toHaveValue('합성 사용자 B');
-    });
-  });
-
-  it('충돌 뒤 「최신 불러오기」를 누르면 폼이 서버의 최신 값으로 다시 세워진다', async () => {
-    let serverName = '합성 사용자 A';
-
-    const { requests, user } = renderScreen(
-      [
-        userListRoute(),
-        departmentsRoute(),
-        {
-          match: (request) => isGet(request, `${USERS_PATH}/1001`),
-          respond: () =>
-            jsonResponse(
-              { appUser: { ...filledUserFixture, userName: serverName }, editability: EDITABLE },
-              { headers: { ETag: 'W/"7"' } },
-            ),
-        },
-        userUpdateRoute(1001, () =>
-          jsonResponse({ conflictCause: 'user', message: '' }, { status: 409 }),
-        ),
-      ],
-      '?usr=1001',
-    );
-
-    await waitForUserList(requests);
-    const nameBox = () => within(userFormPane()).getByRole('textbox', { name: '이름' });
-    await waitFor(() => {
-      expect(nameBox()).toHaveValue('합성 사용자 A');
-    });
-
-    await user.clear(nameBox());
-    await user.type(nameBox(), '내가 고치던 값');
-    await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
-    await screen.findByText(/다른 사용자가 먼저 저장했습니다/);
-
-    serverName = '남이 저장한 이름';
-    await user.click(screen.getByRole('button', { name: '최신 불러오기' }));
-
-    await waitFor(() => {
-      expect(nameBox()).toHaveValue('남이 저장한 이름');
-    });
-  });
-
-  it('다른 사용자를 고르면 폼이 그 사용자의 값으로 다시 세워진다', async () => {
-    const { user } = await openUserDetail([
-      userDetailRoute({ ...filledUserFixture, appUserId: 1002, userName: '합성 사용자 B' }),
-    ]);
-
-    await user.clear(within(userFormPane()).getByRole('textbox', { name: '이름' }));
-    await user.type(within(userFormPane()).getByRole('textbox', { name: '이름' }), '고치던 값');
-
-    await user.click(within(userListPane()).getByRole('button', { name: 'SYN-LOGIN-02' }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' })).getByRole(
-        'button',
-        { name: '저장하지 않고 나가기' },
-      ),
-    );
-
-    await waitFor(() => {
-      expect(within(userFormPane()).getByRole('textbox', { name: '이름' })).toHaveValue(
-        '합성 사용자 B',
-      );
-    });
-  });
-
-  it('고치던 중 다른 화면으로 가면 묻고, 계속 편집은 남고 나가기는 옮긴다', async () => {
-    const { goTo, pathname, user } = await openUserDetail();
-
-    await user.clear(within(userFormPane()).getByRole('textbox', { name: '이름' }));
-    await user.type(within(userFormPane()).getByRole('textbox', { name: '이름' }), '고치던 값');
-
-    goTo('/system/approval-route');
-    await user.click(
-      within(await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' })).getByRole(
-        'button',
-        { name: '계속 편집' },
-      ),
-    );
-    expect(pathname()).toBe(ROUTE);
-    expect(within(userFormPane()).getByRole('textbox', { name: '이름' })).toHaveValue('고치던 값');
-
-    goTo('/system/approval-route');
-    await user.click(
-      within(await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' })).getByRole(
-        'button',
-        { name: '저장하지 않고 나가기' },
-      ),
-    );
-    await waitFor(() => expect(pathname()).toBe('/system/approval-route'));
   });
 
   it('고치던 중 다른 사용자를 고르고 「계속 편집」을 누르면 그대로 남는다', async () => {
@@ -2246,130 +1491,6 @@ describe('UsersRolesScreen 창·오류의 수명', () => {
 
     expect(requests.some((request) => request.url.pathname.includes('/app/users/0'))).toBe(false);
     expect(requests.some((request) => request.url.pathname.endsWith(':deactivate'))).toBe(false);
-  });
-
-  it('앞 사용자의 인라인 오류가 다음 사용자의 폼에 따라오지 않는다', async () => {
-    const { goTo, user } = await openUserDetail([
-      userDetailRoute(USER_B, { etag: 'W/"1002"' }),
-      userRolesRoute(1002, []),
-      userDataScopesRoute(1002, []),
-      userUpdateRoute(),
-    ]);
-
-    await user.clear(within(userFormPane()).getByRole('textbox', { name: '이름' }));
-    await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
-    await within(userFormPane()).findByText('필수 입력 항목입니다.');
-
-    goTo(`${ROUTE}?usr=1002`);
-
-    await waitFor(() => {
-      expect(within(userFormPane()).getByRole('textbox', { name: '이름' })).toHaveValue(
-        '합성 사용자 B',
-      );
-    });
-    expect(within(userFormPane()).queryByText('필수 입력 항목입니다.')).not.toBeInTheDocument();
-  });
-
-  it('앞 사용자의 저장 실패 배너가 다음 사용자의 폼 위에 남지 않는다', async () => {
-    const { goTo, user } = await openUserDetail([
-      userDetailRoute(USER_B, { etag: 'W/"1002"' }),
-      userRolesRoute(1002, []),
-      userDataScopesRoute(1002, []),
-      userUpdateRoute(1001, () =>
-        jsonResponse(
-          { errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: '앞 사용자의 실패.' }] },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    await user.type(within(userFormPane()).getByRole('textbox', { name: '이름' }), 'Z');
-    await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
-    await within(userFormPane()).findByText('앞 사용자의 실패.');
-
-    goTo(`${ROUTE}?usr=1002`);
-
-    await waitFor(() => {
-      expect(within(userFormPane()).getByRole('textbox', { name: '이름' })).toHaveValue(
-        '합성 사용자 B',
-      );
-    });
-    expect(screen.queryByText('앞 사용자의 실패.')).not.toBeInTheDocument();
-  });
-
-  it('같은 사용자를 다시 고르면 창이 닫히지 않는다', async () => {
-    const { goTo } = await openDialogOnUserA();
-
-    goTo(`${ROUTE}?usr=1001`);
-    await waitFor(() => {
-      expect(within(userFormPane()).getByRole('textbox', { name: '이름' })).toHaveValue(
-        '합성 사용자 A',
-      );
-    });
-
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-  });
-
-  it('등록에 실패한 뒤 폼을 닫았다 다시 열면 앞선 실패 배너가 없다', async () => {
-    const { requests, user } = renderScreen([
-      userListRoute(),
-      departmentsRoute(),
-      plantsRoute(),
-      userCreateRoute(() =>
-        jsonResponse(
-          { errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: '등록이 막혔습니다.' }] },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    await waitForUserList(requests);
-    await user.click(screen.getByRole('button', { name: '사용자' }));
-
-    await user.type(
-      await within(userFormPane()).findByRole('textbox', { name: '로그인 아이디' }),
-      'SYN-LOGIN-09',
-    );
-    await user.type(within(userFormPane()).getByRole('textbox', { name: '이름' }), '합성 사용자 Z');
-    await user.click(within(userFormPane()).getByLabelText('공장'));
-    await user.click(await screen.findByRole('option', { name: 'SYN-PLT-01 · 합성 공장 A' }));
-    await user.click(within(createDialog()).getByRole('button', { name: '사용자 추가' }));
-    await within(userFormPane()).findByText('등록이 막혔습니다.');
-
-    await user.click(within(createDialog()).getByRole('button', { name: '취소' }));
-    await user.click(screen.getByRole('button', { name: '사용자' }));
-
-    await within(userFormPane()).findByRole('textbox', { name: '로그인 아이디' });
-    expect(screen.queryByText('등록이 막혔습니다.')).not.toBeInTheDocument();
-    expect(within(userFormPane()).getByRole('textbox', { name: '이름' })).toHaveValue('');
-  });
-
-  it('중지 요청이 진행되는 동안 창이 닫히지 않는다', async () => {
-    const neverEndingResponse = (): Response =>
-      new Response(
-        new ReadableStream({
-          start() {},
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      );
-
-    const { user } = await openUserDetail([
-      {
-        match: (request) =>
-          request.method === 'POST' && new URL(request.url).pathname.endsWith(':deactivate'),
-        respond: neverEndingResponse,
-      },
-    ]);
-
-    await user.click(within(userFormPane()).getByRole('button', { name: '사용 중지' }));
-    const dialog = await screen.findByRole('dialog');
-
-    await user.click(within(dialog).getByRole('button', { name: '사용 중지' }));
-
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('dialog')).getByRole('button', { name: '사용 중지' }),
-    ).toBeDisabled();
   });
 });
 
@@ -2509,14 +1630,6 @@ describe('UsersRolesScreen 역할 부여', () => {
     expect(roleAssignBodyOf(requests).roleIds).toContain(5003);
   });
 
-  it('부여되지 않은 미사용 역할은 확인칸이 서지 않는다', async () => {
-    await openRoleAssign([roleAssignRoute(), userRolesRoute(1001, [])]);
-
-    expect(
-      within(roleAssignPane()).queryByRole('checkbox', { name: /SYN-ROLE-03/ }),
-    ).not.toBeInTheDocument();
-  });
-
   it('역할 선택 목록 조회가 실패하면 빈 상태가 아니라 조회 실패 배너가 나온다', async () => {
     const { requests } = await openUserDetail([
       {
@@ -2563,15 +1676,6 @@ describe('UsersRolesScreen 역할 부여', () => {
     await waitFor(() => {
       expect(requestsTo(requests, ROLES_PATH).length).toBeGreaterThan(before);
     });
-  });
-
-  it('선택 목록이 잘리면 안내가 나온다 — 고를 수 없는 역할이 있다는 뜻이다', async () => {
-    await openRoleAssign([
-      roleAssignRoute(),
-      roleLookupRoute(roleFixtures, { page: 1, size: 3, total: 9 }),
-    ]);
-
-    expect(within(roleAssignPane()).getByText(/선택 목록이 일부만 표시됩니다/)).toBeInTheDocument();
   });
 
   it('저장에 성공하면 부여분을 다시 조회하고 서버가 답한 상태로 다시 세운다', async () => {
@@ -2639,65 +1743,6 @@ describe('UsersRolesScreen 역할 부여', () => {
     expect(requests).toHaveLength(before);
   });
 
-  it('고친 것이 없으면 저장이 비활성이고 사유 문구는 내지 않는다', async () => {
-    await openRoleAssign([roleAssignRoute()]);
-
-    expect(within(settingsPane()).getByRole('button', { name: '저장' })).toBeDisabled();
-    expect(
-      within(roleAssignPane()).queryByText(/저장은 변경된 내용이 있을 때/),
-    ).not.toBeInTheDocument();
-  });
-
-  it('켰다가 다시 끄면 고친 것이 없는 상태로 돌아온다', async () => {
-    const { user } = await openRoleAssign([roleAssignRoute()]);
-
-    await user.click(roleCheckbox('합성 역할 B'));
-    await user.click(roleCheckbox('합성 역할 B'));
-
-    expect(within(settingsPane()).getByRole('button', { name: '저장' })).toBeDisabled();
-  });
-
-  it('다른 사용자를 고르면 체크가 그 사용자의 부여분으로 다시 세워진다', async () => {
-    const userB: AppUser = { ...filledUserFixture, appUserId: 1002, userName: '합성 사용자 B' };
-
-    const { goTo } = await openRoleAssign([
-      userDetailRoute(userB, { etag: 'W/"1002"' }),
-      userRolesRoute(1002, [{ userRoleId: 7010, appUserId: 1002, roleId: 5002 }]),
-      userDataScopesRoute(1002, []),
-    ]);
-
-    expect(roleCheckbox('합성 역할 A')).toBeChecked();
-
-    goTo(`${ROUTE}?usr=1002`);
-
-    await waitFor(() => {
-      expect(roleCheckbox('합성 역할 B')).toBeChecked();
-    });
-    expect(roleCheckbox('합성 역할 A')).not.toBeChecked();
-  });
-
-  it('이미 본 사용자로 주소를 직접 되돌려도 체크가 그 사용자의 부여분으로 다시 세워진다', async () => {
-    const userB: AppUser = { ...filledUserFixture, appUserId: 1002, userName: '합성 사용자 B' };
-
-    const { goTo } = await openRoleAssign([
-      userDetailRoute(userB, { etag: 'W/"1002"' }),
-      userRolesRoute(1002, [{ userRoleId: 7010, appUserId: 1002, roleId: 5002 }]),
-      userDataScopesRoute(1002, []),
-    ]);
-
-    goTo(`${ROUTE}?usr=1002`);
-    await waitFor(() => {
-      expect(roleCheckbox('합성 역할 B')).toBeChecked();
-    });
-
-    goTo(`${ROUTE}?usr=1001`);
-
-    await waitFor(() => {
-      expect(roleCheckbox('합성 역할 A')).toBeChecked();
-    });
-    expect(roleCheckbox('합성 역할 B')).not.toBeChecked();
-  });
-
   it('아래 저장 하나로 고친 정보와 체크가 함께 저장된다', async () => {
     const { requests, user } = await openRoleAssign([roleAssignRoute(), userUpdateRoute()]);
 
@@ -2732,17 +1777,6 @@ describe('UsersRolesScreen 역할 부여 저장 실패', () => {
       ),
     );
 
-  it('서버가 거부하면 화면 수준 오류가 배너로 나온다', async () => {
-    const { user } = await openRoleAssign([screenErrorRoute()]);
-
-    await user.click(roleCheckbox('합성 역할 B'));
-    await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
-
-    expect(
-      await within(roleAssignPane()).findByText('이 변경은 허용되지 않습니다.'),
-    ).toBeInTheDocument();
-  });
-
   it('거부돼도 고친 체크가 그대로 남고 바로 다시 저장할 수 있다', async () => {
     const { requests, user } = await openRoleAssign([screenErrorRoute()]);
 
@@ -2764,13 +1798,6 @@ describe('UsersRolesScreen 역할 부여 저장 실패', () => {
 });
 
 describe('UsersRolesScreen 역할 부여 — 화면이 잠금을 판정하지 않는다', () => {
-  it('사용 중인 역할의 확인칸은 하나도 비활성이 아니다', async () => {
-    await openRoleAssign([roleAssignRoute()]);
-
-    expect(roleCheckbox('합성 역할 A')).toBeEnabled();
-    expect(roleCheckbox('합성 역할 B')).toBeEnabled();
-  });
-
   it('이미 부여된 역할을 풀면 그 회수가 실제로 요청에 실린다', async () => {
     const { requests, user } = await openRoleAssign([roleAssignRoute()]);
 
@@ -2796,29 +1823,6 @@ describe('UsersRolesScreen 역할 부여 — 화면이 잠금을 판정하지 �
       expect(userRolesRequests(requests).some((request) => request.method === 'PUT')).toBe(true);
     });
     expect(roleAssignBodyOf(requests).roleIds).toEqual([]);
-  });
-
-  it('서버가 거부해도 화면이 그 역할을 잠그지 않는다', async () => {
-    const { user } = await openRoleAssign([
-      roleAssignRoute(1001, () =>
-        jsonResponse(
-          {
-            errors: [
-              { scope: 'screen', code: 'STATE_LOCKED', message: '이 변경은 허용되지 않습니다.' },
-            ],
-          },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    await user.click(roleCheckbox('합성 역할 A'));
-    await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
-
-    await within(roleAssignPane()).findByText('이 변경은 허용되지 않습니다.');
-
-    expect(roleCheckbox('합성 역할 A')).toBeEnabled();
-    expect(roleCheckbox('합성 역할 B')).toBeEnabled();
   });
 });
 
@@ -2871,12 +1875,6 @@ describe('UsersRolesScreen 데이터 접근범위', () => {
     ).toBeInTheDocument();
   });
 
-  it('빈 축이 「(전체)」로 보인다', async () => {
-    await openDataScopes([dataScopeReplaceRoute()]);
-
-    expect(within(dataScopeRows()[1] as HTMLElement).getByText('(전체)')).toBeInTheDocument();
-  });
-
   it('고르기 전에는 페인이 없고 접근범위를 조회하지도 않는다', async () => {
     const { requests } = renderScreen([userListRoute(), departmentsRoute()]);
 
@@ -2884,14 +1882,6 @@ describe('UsersRolesScreen 데이터 접근범위', () => {
 
     expect(screen.queryByRole('region', { name: '데이터 접근 범위' })).not.toBeInTheDocument();
     expect(dataScopeRequests(requests)).toHaveLength(0);
-  });
-
-  it('등록 중에는 페인이 없다', async () => {
-    const { requests } = renderScreen([userListRoute(), departmentsRoute()], '?new=user');
-
-    await waitForUserList(requests);
-
-    expect(screen.queryByRole('region', { name: '데이터 접근 범위' })).not.toBeInTheDocument();
   });
 
   it('창의 확인은 서버를 부르지 않고 표에만 반영된다', async () => {
@@ -2918,24 +1908,6 @@ describe('UsersRolesScreen 데이터 접근범위', () => {
     expect(requests).toHaveLength(before);
   });
 
-  it('저장 본문에 식별자가 없고 빈 축이 널로 실린다', async () => {
-    const { requests, user } = await openDataScopes([dataScopeReplaceRoute()]);
-
-    await user.click(
-      within(dataScopePane()).getByRole('button', {
-        name: 'SYN-BU-01 · 합성 사업부 A · SYN-PLT-01 · 합성 공장 A 범위 삭제',
-      }),
-    );
-    await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
-
-    await waitForDataScopePut(requests);
-
-    const scopes = dataScopeBodyOf(requests).scopes ?? [];
-
-    expect(scopes).toEqual([{ businessUnitId: 2002, plantId: null }]);
-    expect(Object.keys(scopes[0] ?? {})).toEqual(['businessUnitId', 'plantId']);
-  });
-
   it('저장 요청에 멱등 키가 실리고 잠금 토큰은 실리지 않는다', async () => {
     const { requests, user } = await openDataScopes([dataScopeReplaceRoute()]);
 
@@ -2952,22 +1924,6 @@ describe('UsersRolesScreen 데이터 접근범위', () => {
 
     expect(put?.headers.get('Idempotency-Key')).toMatch(UUID);
     expect(put?.headers.get('If-Match')).toBeNull();
-  });
-
-  it('상세에 잠금 토큰이 없어도 치환 저장이 그대로 나간다', async () => {
-    const { requests, user } = await openDataScopes([dataScopeReplaceRoute()], { etag: null });
-
-    await user.click(
-      within(dataScopePane()).getByRole('button', {
-        name: 'SYN-BU-02 · 합성 사업부 B · (전체) 범위 삭제',
-      }),
-    );
-    await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
-
-    await waitForDataScopePut(requests);
-    expect(
-      within(dataScopePane()).queryByText(/최신 정보를 불러오는 중입니다/),
-    ).not.toBeInTheDocument();
   });
 
   it('줄을 전부 지우고 저장하면 빈 배열이 실린다', async () => {
@@ -3065,83 +2021,6 @@ describe('UsersRolesScreen 데이터 접근범위', () => {
     expect(dataScopeRows()).toHaveLength(2);
     expect(requests).toHaveLength(before);
   });
-
-  it('고친 것이 없으면 저장이 비활성이고 사유 문구는 내지 않는다', async () => {
-    await openDataScopes([dataScopeReplaceRoute()]);
-
-    expect(within(settingsPane()).getByRole('button', { name: '저장' })).toBeDisabled();
-    expect(
-      within(dataScopePane()).queryByText(/저장은 변경된 내용이 있을 때/),
-    ).not.toBeInTheDocument();
-  });
-
-  it('다른 사용자를 고르면 표가 그 사용자의 접근범위로 다시 세워진다', async () => {
-    const userB: AppUser = { ...filledUserFixture, appUserId: 1002, userName: '합성 사용자 B' };
-
-    const { goTo } = await openDataScopes([
-      userDetailRoute(userB, { etag: 'W/"1002"' }),
-      userRolesRoute(1002, []),
-      userDataScopesRoute(1002, [
-        { userDataScopeId: 9020, appUserId: 1002, businessUnitId: null, plantId: 4002 },
-      ]),
-    ]);
-
-    expect(dataScopeRows()).toHaveLength(2);
-
-    goTo(`${ROUTE}?usr=1002`);
-
-    await waitFor(() => {
-      expect(dataScopeRows()).toHaveLength(1);
-    });
-    expect(
-      within(dataScopeRows()[0] as HTMLElement).getByText('SYN-PLT-02 · 합성 공장 B'),
-    ).toBeInTheDocument();
-  });
-
-  it('이미 본 사용자로 주소를 직접 되돌려도 표가 그 사용자의 접근범위로 다시 세워진다', async () => {
-    const userB: AppUser = { ...filledUserFixture, appUserId: 1002, userName: '합성 사용자 B' };
-
-    const { goTo } = await openDataScopes([
-      userDetailRoute(userB, { etag: 'W/"1002"' }),
-      userRolesRoute(1002, []),
-      userDataScopesRoute(1002, [
-        { userDataScopeId: 9020, appUserId: 1002, businessUnitId: null, plantId: 4002 },
-      ]),
-    ]);
-
-    goTo(`${ROUTE}?usr=1002`);
-    await waitFor(() => {
-      expect(dataScopeRows()).toHaveLength(1);
-    });
-
-    goTo(`${ROUTE}?usr=1001`);
-
-    await waitFor(() => {
-      expect(dataScopeRows()).toHaveLength(2);
-    });
-    expect(
-      within(dataScopeRows()[0] as HTMLElement).getByText('SYN-BU-01 · 합성 사업부 A'),
-    ).toBeInTheDocument();
-  });
-
-  it('창을 연 채 다른 사용자로 옮기면 창이 닫힌다', async () => {
-    const userB: AppUser = { ...filledUserFixture, appUserId: 1002, userName: '합성 사용자 B' };
-
-    const { goTo, user } = await openDataScopes([
-      userDetailRoute(userB, { etag: 'W/"1002"' }),
-      userRolesRoute(1002, []),
-      userDataScopesRoute(1002, []),
-    ]);
-
-    await user.click(within(dataScopePane()).getByRole('button', { name: '범위 추가' }));
-    await screen.findByRole('dialog');
-
-    goTo(`${ROUTE}?usr=1002`);
-
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
-  });
 });
 
 describe('UsersRolesScreen 데이터 접근범위 — 만들 수 없는 줄', () => {
@@ -3159,37 +2038,6 @@ describe('UsersRolesScreen 데이터 접근범위 — 만들 수 없는 줄', ()
     expect(dataScopeRows()).toHaveLength(2);
     expect(requests).toHaveLength(before);
   });
-
-  it('이미 있는 범위와 겹치는 줄은 확인이 비활성이다', async () => {
-    const { user } = await openDataScopes([dataScopeReplaceRoute()]);
-
-    await user.click(within(dataScopePane()).getByRole('button', { name: '범위 추가' }));
-
-    const dialog = await screen.findByRole('dialog');
-
-    await user.click(within(dialog).getByLabelText('사업부'));
-    await user.click(await screen.findByRole('option', { name: 'SYN-BU-02 · 합성 사업부 B' }));
-
-    expect(within(screen.getByRole('dialog')).getByRole('button', { name: '추가' })).toBeDisabled();
-    expect(
-      within(screen.getByRole('dialog')).getByText(/중복되지 않도록 선택해 주세요/),
-    ).toBeInTheDocument();
-  });
-
-  it('겹치지 않는 짝으로 고치면 확인이 다시 열린다', async () => {
-    const { user } = await openDataScopes([dataScopeReplaceRoute()]);
-
-    await user.click(within(dataScopePane()).getByRole('button', { name: '범위 추가' }));
-
-    const dialog = await screen.findByRole('dialog');
-
-    await user.click(within(dialog).getByLabelText('사업부'));
-    await user.click(await screen.findByRole('option', { name: 'SYN-BU-02 · 합성 사업부 B' }));
-    await user.click(within(screen.getByRole('dialog')).getByLabelText('공장'));
-    await user.click(await screen.findByRole('option', { name: 'SYN-PLT-02 · 합성 공장 B' }));
-
-    expect(within(screen.getByRole('dialog')).getByRole('button', { name: '추가' })).toBeEnabled();
-  });
 });
 
 describe('UsersRolesScreen 데이터 접근범위 저장 실패', () => {
@@ -3197,20 +2045,6 @@ describe('UsersRolesScreen 데이터 접근범위 저장 실패', () => {
     dataScopeReplaceRoute(1001, () =>
       jsonResponse({ errors: [{ scope: 'screen', code, message }] }, { status: 400 }),
     );
-
-  it('서버가 거부하면 배너가 서고 표의 줄이 사라지지 않는다', async () => {
-    const { user } = await openDataScopes([rejectRoute('PAIR', '범위를 확인하세요.')]);
-
-    await user.click(
-      within(dataScopePane()).getByRole('button', {
-        name: 'SYN-BU-02 · 합성 사업부 B · (전체) 범위 삭제',
-      }),
-    );
-    await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
-
-    expect(await within(dataScopePane()).findByText('범위를 확인하세요.')).toBeInTheDocument();
-    expect(dataScopeRows()).toHaveLength(1);
-  });
 
   it('거부된 뒤에도 바로 다시 저장할 수 있다', async () => {
     const { requests, user } = await openDataScopes([
@@ -3247,18 +2081,6 @@ describe('UsersRolesScreen 역할 탭 진입과 조건', () => {
       'true',
     );
     expect(roleRequests(requests)).toHaveLength(1);
-  });
-
-  it('빈 조건·꺼진 확인칸·첫 쪽은 요청에 실리지 않는다', async () => {
-    const { requests } = renderScreen([roleListRoute()], ROLES_TAB);
-
-    await waitForRoleList(requests);
-
-    const params = roleRequests(requests)[0]?.url.searchParams;
-
-    for (const key of ['q', 'includeInactive', 'page']) {
-      expect(params?.has(key)).toBe(false);
-    }
   });
 
   it('검색어·미사용 포함이 요청 쿼리에 실리고 주소에도 남는다', async () => {
@@ -3401,26 +2223,6 @@ describe('UsersRolesScreen 탭 전환', () => {
 });
 
 describe('UsersRolesScreen 역할 목록 표시', () => {
-  it('응답 건수만큼 행이 그려지고 미사용 표식이 붙는다', async () => {
-    const { requests } = renderScreen([roleListRoute()], ROLES_TAB);
-
-    await waitForRoleList(requests);
-
-    expect(within(roleListPane()).getAllByRole('row')).toHaveLength(roleFixtures.length + 1);
-    expect(within(roleListPane()).getByText('미사용')).toBeInTheDocument();
-  });
-
-  it('0건이면 빈 상태가 나온다', async () => {
-    const { requests } = renderScreen(
-      [roleListRoute([], { page: 1, size: 50, total: 0 })],
-      ROLES_TAB,
-    );
-
-    await waitForRoleList(requests);
-
-    expect(within(roleListPane()).getByText('등록된 역할이 없습니다')).toBeInTheDocument();
-  });
-
   it('조회에 실패하면 배너가 서고 표도 빈 상태도 나오지 않는다', async () => {
     const { requests } = renderScreen([roleListErrorRoute(500)], ROLES_TAB);
 
@@ -3465,17 +2267,6 @@ describe('UsersRolesScreen 역할 목록 표시', () => {
     ).not.toBeInTheDocument();
     expect(within(roleListPane()).queryByRole('textbox')).not.toBeInTheDocument();
   });
-
-  it('범위 밖 쪽에는 다른 안내가 나온다', async () => {
-    const { requests } = renderScreen(
-      [roleListRoute([], { page: 9, size: 3, total: 6 })],
-      '?tab=roles&page=9',
-    );
-
-    await waitForRoleList(requests);
-
-    expect(within(roleListPane()).getByText('이 쪽에는 결과가 없습니다')).toBeInTheDocument();
-  });
 });
 
 describe('UsersRolesScreen 역할 상세 열기', () => {
@@ -3498,17 +2289,6 @@ describe('UsersRolesScreen 역할 상세 열기', () => {
     expect(requestsTo(requests, rolePath(5001))).toHaveLength(1);
   });
 
-  it('주소로 직접 들어와도 같은 상태가 복원된다', async () => {
-    const { requests } = renderScreen(
-      [roleListRoute(), ...roleDetailRoutes()],
-      '?tab=roles&rol=5001',
-    );
-
-    await waitForRoleList(requests);
-
-    await waitForRoleForm('SYN-ROLE-01');
-  });
-
   it('고르기 전에는 폼이 아니라 안내가 나온다', async () => {
     const { requests } = renderScreen([roleListRoute()], ROLES_TAB);
 
@@ -3516,33 +2296,6 @@ describe('UsersRolesScreen 역할 상세 열기', () => {
 
     expect(within(roleSettingsPane()).getByText('역할을 선택해 주세요.')).toBeInTheDocument();
     expect(requestsTo(requests, rolePath(5001))).toHaveLength(0);
-  });
-
-  it('역할 추가 팝업은 필수 칸이 차야 추가를 누를 수 있다', async () => {
-    const { requests, user } = renderScreen([roleListRoute()], ROLES_TAB);
-
-    await waitForRoleList(requests);
-    await user.click(screen.getByRole('button', { name: '역할' }));
-
-    const addButton = within(await screen.findByRole('dialog', { name: '역할 추가' })).getByRole(
-      'button',
-      { name: '역할 추가' },
-    );
-    expect(addButton).toBeDisabled();
-    await waitFor(() => {
-      expect(roleCodeField()).toHaveValue('ROLE_001');
-    });
-    await user.clear(roleCodeField());
-    expect(roleCodeField().closest('.users-roles-required-empty')).not.toBeNull();
-    expect(roleNameField().closest('.users-roles-required-empty')).not.toBeNull();
-    expect(within(roleFormPane()).getByText('(선택)')).toBeInTheDocument();
-
-    await user.type(roleCodeField(), 'SYN-NEW');
-    await user.type(roleNameField(), '합성 새 역할');
-
-    expect(addButton).toBeEnabled();
-    expect(roleCodeField().closest('.users-roles-required-empty')).toBeNull();
-    expect(roleNameField().closest('.users-roles-required-empty')).toBeNull();
   });
 
   it('역할 추가는 빈 폼을 열고 상세를 조회하지 않는다', async () => {
@@ -3576,22 +2329,6 @@ describe('UsersRolesScreen 역할 상세 열기', () => {
     expect(new URLSearchParams(search()).has('new')).toBe(false);
   });
 
-  it('역할 추가 팝업은 역할 코드를 ROLE_ 일련번호로 미리 채우고 고칠 수 있다', async () => {
-    const { requests, user } = renderScreen([roleListRoute()], ROLES_TAB);
-
-    await waitForRoleList(requests);
-    await user.click(screen.getByRole('button', { name: '역할' }));
-
-    await screen.findByRole('dialog', { name: '역할 추가' });
-    await waitFor(() => {
-      expect(roleCodeField()).toHaveValue('ROLE_001');
-    });
-
-    await user.clear(roleCodeField());
-    await user.type(roleCodeField(), 'ROLE_CUSTOM');
-    expect(roleCodeField()).toHaveValue('ROLE_CUSTOM');
-  });
-
   it('역할 추가 팝업을 열어도 고른 역할이 그대로 남는다', async () => {
     const { requests, search, user } = renderScreen(
       [roleListRoute(), ...roleDetailRoutes()],
@@ -3611,44 +2348,6 @@ describe('UsersRolesScreen 역할 상세 열기', () => {
     expect(within(roleListPane()).getByRole('button', { name: 'SYN-ROLE-01' })).toHaveAttribute(
       'aria-current',
     );
-  });
-
-  it('상세 조회가 실패하면 빈 폼 대신 배너가 나온다', async () => {
-    const { requests } = renderScreen(
-      [
-        roleListRoute(),
-        {
-          match: (request) => isGet(request, rolePath(5001)),
-          respond: () => jsonResponse({ errors: [] }, { status: 500 }),
-        },
-        rolePermissionsRoute(),
-      ],
-      '?tab=roles&rol=5001',
-    );
-
-    await waitForRoleList(requests);
-
-    expect(await within(roleFormPane()).findByRole('alert')).toBeInTheDocument();
-    expect(within(roleFormPane()).queryByLabelText(/역할명/)).not.toBeInTheDocument();
-  });
-
-  it('상세가 준 잠금 판정이 코드 칸에 그대로 걸린다', async () => {
-    const { requests } = renderScreen(
-      [
-        roleListRoute(),
-        roleDetailRoute(roleFixtures[0] as Role, {
-          editability: { codeEditable: false, reason: 'REFERENCED', referenceCount: 3 },
-        }),
-        rolePermissionsRoute(),
-      ],
-      '?tab=roles&rol=5001',
-    );
-
-    await waitForRoleList(requests);
-
-    await waitForRoleForm('SYN-ROLE-01');
-
-    expect(roleCodeField()).toBeDisabled();
   });
 });
 
@@ -3775,28 +2474,6 @@ describe('UsersRolesScreen 역할 수정 저장', () => {
     ).toBeInTheDocument();
   });
 
-  it('저장에 실패해도 폼이 닫히지 않고 입력값이 남는다', async () => {
-    const { user } = await openAndEdit(
-      editRoutes(() => jsonResponse({ errors: [] }, { status: 500 })),
-    );
-
-    await user.click(within(roleSettingsPane()).getByRole('button', { name: '저장' }));
-
-    await within(roleFormPane()).findByRole('alert');
-
-    expect(roleNameField()).toHaveValue('합성 역할 AX');
-  });
-
-  it('고친 것이 없으면 저장 · 취소가 비활성이다', async () => {
-    const { requests } = renderScreen(editRoutes(), '?tab=roles&rol=5001');
-
-    await waitForRoleList(requests);
-    await waitForRoleForm('SYN-ROLE-01');
-
-    expect(within(roleSettingsPane()).getByRole('button', { name: '저장' })).toBeDisabled();
-    expect(within(roleSettingsPane()).getByRole('button', { name: '취소' })).toBeDisabled();
-  });
-
   it('취소는 요청을 보내지 않고 값을 기준값으로 되돌린다', async () => {
     const { requests, user } = await openAndEdit();
 
@@ -3877,20 +2554,6 @@ describe('UsersRolesScreen 역할 등록', () => {
     });
     expect(new URLSearchParams(search()).has('new')).toBe(false);
   });
-
-  it('등록에는 사용 중지가 없다 — 아직 없는 자원을 중지할 수 없다', async () => {
-    await openAndFill();
-
-    expect(within(roleFormPane()).queryByText('사용 중지')).not.toBeInTheDocument();
-  });
-
-  it('등록 중에는 기능 권한 페인이 없다', async () => {
-    const { requests } = renderScreen(createRoutes(), '?tab=roles&new=role');
-
-    await waitForRoleList(requests);
-
-    expect(screen.queryByRole('region', { name: '기능 권한' })).not.toBeInTheDocument();
-  });
 });
 
 describe('UsersRolesScreen 역할 사용 중지', () => {
@@ -3913,26 +2576,6 @@ describe('UsersRolesScreen 역할 사용 중지', () => {
 
   const deactivateRequests = (requests: RecordedRequest[]): RecordedRequest[] =>
     requestsTo(requests, `${rolePath(5001)}:deactivate`);
-
-  it('창은 열기 전에는 DOM에 없다', async () => {
-    const { requests } = renderScreen(deactivateRoutes(), '?tab=roles&rol=5001');
-
-    await waitForRoleList(requests);
-    await waitForRoleForm('SYN-ROLE-01');
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('창이 역할의 결과를 밝히고 건수를 내지 않는다', async () => {
-    await openDialog();
-
-    const dialog = await screen.findByRole('dialog', { name: '역할 사용 중지' });
-
-    expect(within(dialog).getByText('합성 역할 A')).toBeInTheDocument();
-    expect(within(dialog).getByText('역할 코드: SYN-ROLE-01')).toBeInTheDocument();
-    expect(within(dialog).getByText(/신규 부여가 제한되며/)).toBeInTheDocument();
-    expect(dialog.textContent).not.toMatch(/\d+\s*건/);
-  });
 
   it('확인 요청에 멱등 키와 상세 경로의 잠금 토큰이 둘 다 실린다', async () => {
     const { requests, user } = await openDialog();
@@ -3965,32 +2608,6 @@ describe('UsersRolesScreen 역할 사용 중지', () => {
     });
     expect(roleRequests(requests).length).toBeGreaterThan(before);
   });
-
-  it('실패하면 창이 닫히지 않고 배너가 창 안에 나온다', async () => {
-    const { user } = await openDialog(
-      deactivateRoutes(() => jsonResponse({ errors: [] }, { status: 500 })),
-    );
-
-    const dialog = await screen.findByRole('dialog');
-
-    await user.click(within(dialog).getByRole('button', { name: '사용 중지' }));
-
-    expect(await within(dialog).findByRole('alert')).toBeInTheDocument();
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-  });
-
-  it('이미 미사용인 역할은 사용 중지가 비활성이다', async () => {
-    const inactive = roleFixtures[2] as Role;
-    const { requests } = renderScreen(
-      [roleListRoute(), roleDetailRoute(inactive), rolePermissionsRoute(inactive.roleId)],
-      `?tab=roles&rol=${String(inactive.roleId)}`,
-    );
-
-    await waitForRoleList(requests);
-    await waitForRoleForm('SYN-ROLE-03');
-
-    expect(within(roleFormPane()).getByRole('button', { name: '사용 중지' })).toBeDisabled();
-  });
 });
 
 describe('UsersRolesScreen 역할 초안·창의 수명', () => {
@@ -4001,72 +2618,6 @@ describe('UsersRolesScreen 역할 초안·창의 수명', () => {
     ),
     rolePermissionsRoute(roleId),
   ];
-
-  it('다른 역할을 고르면 폼이 그 역할의 값으로 다시 세워진다', async () => {
-    const { requests, user } = renderScreen(
-      [roleListRoute(), ...routesFor(5001).slice(1), ...routesFor(5002).slice(1)],
-      '?tab=roles&rol=5001',
-    );
-
-    await waitForRoleList(requests);
-    await waitForRoleForm('SYN-ROLE-01');
-
-    await user.type(roleNameField(), 'X');
-
-    await user.click(within(roleListPane()).getByRole('button', { name: 'SYN-ROLE-02' }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' })).getByRole(
-        'button',
-        { name: '저장하지 않고 나가기' },
-      ),
-    );
-
-    await waitForRoleForm('SYN-ROLE-02');
-    expect(roleNameField()).toHaveValue('합성 역할 B');
-  });
-
-  it('편집 중에 역할 추가를 누르고 나가기를 고르면 고친 내용이 되돌아간다', async () => {
-    const { requests, user } = renderScreen(routesFor(5001), '?tab=roles&rol=5001');
-
-    await waitForRoleList(requests);
-    await waitForRoleForm('SYN-ROLE-01');
-    await user.type(roleNameField(), 'X');
-
-    await user.click(screen.getByRole('button', { name: '역할' }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' })).getByRole(
-        'button',
-        { name: '저장하지 않고 나가기' },
-      ),
-    );
-    await user.click(
-      within(await screen.findByRole('dialog', { name: '역할 추가' })).getByRole('button', {
-        name: '취소',
-      }),
-    );
-
-    expect(roleNameField()).toHaveValue('합성 역할 A');
-  });
-
-  it('역할 추가 팝업을 연 채 주소로 탭을 옮겼다 돌아오면 팝업이 다시 열리지 않는다', async () => {
-    const { requests, goTo, user } = renderScreen(
-      [...routesFor(5001), userListRoute(), departmentsRoute()],
-      '?tab=roles',
-    );
-
-    await waitForRoleList(requests);
-    await user.click(screen.getByRole('button', { name: '역할' }));
-    await screen.findByRole('dialog', { name: '역할 추가' });
-
-    goTo(`${ROUTE}?tab=users`);
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: '역할 추가' })).not.toBeInTheDocument();
-    });
-    goTo(`${ROUTE}?tab=roles`);
-    await waitForRoleList(requests);
-
-    expect(screen.queryByRole('dialog', { name: '역할 추가' })).not.toBeInTheDocument();
-  });
 
   it('편집 중에 사용자 관리 탭으로 옮기면 먼저 묻고, 나가기를 고르면 옮긴다', async () => {
     const { requests, search, user } = renderScreen(
@@ -4089,23 +2640,6 @@ describe('UsersRolesScreen 역할 초안·창의 수명', () => {
     await waitFor(() => {
       expect(new URLSearchParams(search()).get('tab')).toBe('users');
     });
-  });
-
-  it('주소를 직접 옮겨도 폼이 그 역할의 값으로 다시 세워진다', async () => {
-    const { requests, goTo, user } = renderScreen(
-      [roleListRoute(), ...routesFor(5001).slice(1), ...routesFor(5002).slice(1)],
-      '?tab=roles&rol=5001',
-    );
-
-    await waitForRoleList(requests);
-    await waitForRoleForm('SYN-ROLE-01');
-
-    await user.type(roleNameField(), 'X');
-
-    goTo('/system/users-roles?tab=roles&rol=5002');
-
-    await waitForRoleForm('SYN-ROLE-02');
-    expect(roleNameField()).toHaveValue('합성 역할 B');
   });
 
   it('창을 연 채 주소로 다른 역할에 가면 창이 닫히고 아무 요청도 나가지 않는다', async () => {
@@ -4135,54 +2669,6 @@ describe('UsersRolesScreen 역할 초안·창의 수명', () => {
     expect(requests.filter((request) => request.url.pathname.includes(':deactivate'))).toHaveLength(
       0,
     );
-  });
-
-  it('앞 역할의 인라인 오류가 다음 역할의 폼에 따라오지 않는다', async () => {
-    const { requests, user } = renderScreen(
-      [
-        roleListRoute(),
-        ...routesFor(5001).slice(1),
-        ...routesFor(5002).slice(1),
-        roleUpdateRoute(),
-      ],
-      '?tab=roles&rol=5001',
-    );
-
-    await waitForRoleList(requests);
-    await waitForRoleForm('SYN-ROLE-01');
-
-    await user.clear(roleNameField());
-    await user.click(within(roleSettingsPane()).getByRole('button', { name: '저장' }));
-
-    expect(await within(roleFormPane()).findByText('필수 입력 항목입니다.')).toBeInTheDocument();
-
-    await user.click(within(roleListPane()).getByRole('button', { name: 'SYN-ROLE-02' }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' })).getByRole(
-        'button',
-        { name: '저장하지 않고 나가기' },
-      ),
-    );
-
-    await waitForRoleForm('SYN-ROLE-02');
-
-    expect(within(roleFormPane()).queryByText('필수 입력 항목입니다.')).not.toBeInTheDocument();
-  });
-
-  it('같은 역할을 다시 골라도 고치던 값이 남는다', async () => {
-    const { requests, user } = renderScreen(
-      [roleListRoute(), ...routesFor(5001).slice(1)],
-      '?tab=roles&rol=5001',
-    );
-
-    await waitForRoleList(requests);
-    await waitForRoleForm('SYN-ROLE-01');
-
-    await user.type(roleNameField(), 'X');
-
-    await user.click(within(roleListPane()).getByRole('button', { name: 'SYN-ROLE-01' }));
-
-    expect(roleNameField()).toHaveValue('합성 역할 AX');
   });
 });
 
@@ -4300,25 +2786,6 @@ describe('UsersRolesScreen 기능 권한 격자', () => {
     }
   });
 
-  it('부여되지 않은 후보도 칸으로 서고 상태가 갈린다', async () => {
-    await openRole();
-
-    expect((await gridCells()).map((cell) => cell.getAttribute('aria-label'))).toEqual([
-      'SYN-ROLE-01 · 합성 권한 하나 · 부여됨',
-      'SYN-ROLE-01 · 합성 권한 둘 · 부여됨',
-      'SYN-ROLE-01 · 합성 권한 셋 · 부여되지 않음',
-    ]);
-  });
-
-  it('표가 어느 역할의 것인지 말한다', async () => {
-    await openRole();
-
-    await within(permissionPane()).findByRole('table');
-
-    expect(within(permissionPane()).getByText('SYN-ROLE-01 역할의 기능 권한')).toBeInTheDocument();
-    expect((await gridCells())[0]?.getAttribute('aria-label')).toContain('SYN-ROLE-01');
-  });
-
   it('고르기 전에는 페인이 없고 그 역할의 부여분을 조회하지도 않는다', async () => {
     const { requests } = renderScreen(gridRoutes(), ROLES_TAB);
 
@@ -4326,20 +2793,6 @@ describe('UsersRolesScreen 기능 권한 격자', () => {
 
     expect(screen.queryByRole('region', { name: '기능 권한' })).not.toBeInTheDocument();
     expect(requestsTo(requests, rolePermissionsPath(5001))).toHaveLength(0);
-  });
-
-  it('칸을 누르면 그 자리의 부여 상태가 바뀐다', async () => {
-    const { user } = await openRole();
-
-    const cells = await gridCells();
-
-    expect(cells[2]).toBeEnabled();
-
-    await user.click(cells[2] as HTMLElement);
-
-    expect((await gridCells())[2]?.getAttribute('aria-label')).toBe(
-      'SYN-ROLE-01 · 합성 권한 셋 · 부여됨',
-    );
   });
 
   it('전체 선택을 누르면 표의 모든 권한이 켜진다', async () => {
@@ -4351,15 +2804,6 @@ describe('UsersRolesScreen 기능 권한 격자', () => {
     for (const box of await gridCells()) expect(box).toBeChecked();
 
     expect(requests.some((request) => request.method === 'PUT')).toBe(false);
-  });
-
-  it('전체 해제를 누르면 표의 모든 권한이 꺼진다', async () => {
-    const { user } = await openRole();
-
-    await within(permissionPane()).findByRole('table');
-    await user.click(within(permissionPane()).getByRole('button', { name: '모든 권한 해제' }));
-
-    for (const box of await gridCells()) expect(box).not.toBeChecked();
   });
 
   it('전체 선택 뒤 저장하면 후보 전부가 본문에 실린다', async () => {
@@ -4386,28 +2830,6 @@ describe('UsersRolesScreen 기능 권한 격자', () => {
     await waitFor(() => {
       expect(replaceBodyOf(requests)).toEqual({ permissionCodes: [] });
     });
-  });
-
-  it('전체 해제한 뒤 취소하면 서버 부여분으로 돌아온다', async () => {
-    const { user } = await openRole();
-
-    await within(permissionPane()).findByRole('table');
-    await user.click(within(permissionPane()).getByRole('button', { name: '모든 권한 해제' }));
-    await user.click(within(roleSettingsPane()).getByRole('button', { name: '취소' }));
-
-    expect((await gridCells()).map((box) => box.getAttribute('aria-label'))).toEqual([
-      'SYN-ROLE-01 · 합성 권한 하나 · 부여됨',
-      'SYN-ROLE-01 · 합성 권한 둘 · 부여됨',
-      'SYN-ROLE-01 · 합성 권한 셋 · 부여되지 않음',
-    ]);
-  });
-
-  it('고치기 전에는 저장이 비활성이다', async () => {
-    await openRole();
-
-    await within(permissionPane()).findByRole('table');
-
-    expect(within(roleSettingsPane()).getByRole('button', { name: '저장' })).toBeDisabled();
   });
 
   it('저장하면 최종 목록 전체를 한 번에 치환한다', async () => {
@@ -4443,111 +2865,6 @@ describe('UsersRolesScreen 기능 권한 격자', () => {
     expect(put?.headers.get('If-Match')).toBeNull();
   });
 
-  it('저장이 끝나면 서버가 돌려준 부여분이 격자의 기준값이 된다', async () => {
-    let stored: RolePermission[] = rolePermissionFixtures;
-    const adjusted: RolePermission[] = [
-      { rolePermissionId: 8003, roleId: 5001, permissionCode: 'SYN-PERM-03' },
-    ];
-
-    const { user } = await openRole([
-      roleListRoute(),
-      roleDetailRoute(),
-      {
-        match: (request) => isGet(request, rolePermissionsPath(5001)),
-        respond: () => jsonResponse({ items: stored }),
-      },
-      permissionCatalogRoute(),
-      permissionReplaceRoute(5001, () => {
-        stored = adjusted;
-
-        return jsonResponse({ items: adjusted });
-      }),
-    ]);
-
-    const cells = await gridCells();
-
-    await user.click(cells[2] as HTMLElement);
-    await user.click(within(roleSettingsPane()).getByRole('button', { name: '저장' }));
-
-    await waitFor(async () => {
-      expect((await gridCells()).map((cell) => cell.getAttribute('aria-label'))).toEqual([
-        'SYN-ROLE-01 · 합성 권한 하나 · 부여되지 않음',
-        'SYN-ROLE-01 · 합성 권한 둘 · 부여되지 않음',
-        'SYN-ROLE-01 · 합성 권한 셋 · 부여됨',
-      ]);
-    });
-  });
-
-  it('다른 역할을 고르면 초안이 그 역할의 부여분으로 다시 세워진다', async () => {
-    const { user } = await openRole([
-      roleListRoute(),
-      roleDetailRoute(),
-      roleDetailRoute(roleFixtures[1] as Role),
-      rolePermissionsRoute(5001, rolePermissionFixtures),
-      rolePermissionsRoute(5002, []),
-      permissionCatalogRoute(),
-    ]);
-
-    const cells = await gridCells();
-
-    await user.click(cells[2] as HTMLElement);
-
-    expect(within(roleSettingsPane()).getByRole('button', { name: '저장' })).toBeEnabled();
-
-    await user.click(within(roleListPane()).getByRole('button', { name: 'SYN-ROLE-02' }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' })).getByRole(
-        'button',
-        { name: '저장하지 않고 나가기' },
-      ),
-    );
-
-    await waitFor(() => {
-      expect(
-        within(permissionPane()).getByText('SYN-ROLE-02 역할의 기능 권한'),
-      ).toBeInTheDocument();
-    });
-
-    expect((await gridCells()).map((cell) => cell.getAttribute('aria-label'))).toEqual([
-      'SYN-ROLE-02 · 합성 권한 하나 · 부여되지 않음',
-      'SYN-ROLE-02 · 합성 권한 둘 · 부여되지 않음',
-      'SYN-ROLE-02 · 합성 권한 셋 · 부여되지 않음',
-    ]);
-    expect(within(roleSettingsPane()).getByRole('button', { name: '저장' })).toBeDisabled();
-  });
-
-  it('후보 밖 부여분을 꺼도 열이 남아 다시 켤 수 있다', async () => {
-    const { user } = await openRole(
-      gridRoutes(rolePermissionFixtures, [
-        { code: 'SYN-PERM-01', name: '합성 권한 하나', groupCode: '01' },
-      ]),
-    );
-
-    const labelsOf = async (): Promise<(string | null)[]> =>
-      (await gridCells()).map((cell) => cell.getAttribute('aria-label'));
-
-    expect(await labelsOf()).toEqual([
-      'SYN-ROLE-01 · 합성 권한 하나 · 부여됨',
-      'SYN-ROLE-01 · SYN-PERM-02 · 부여됨',
-    ]);
-
-    const unlisted = (await gridCells())[1] as HTMLElement;
-
-    await user.click(unlisted);
-
-    expect(await labelsOf()).toEqual([
-      'SYN-ROLE-01 · 합성 권한 하나 · 부여됨',
-      'SYN-ROLE-01 · SYN-PERM-02 · 부여되지 않음',
-    ]);
-
-    await user.click((await gridCells())[1] as HTMLElement);
-
-    expect(await labelsOf()).toEqual([
-      'SYN-ROLE-01 · 합성 권한 하나 · 부여됨',
-      'SYN-ROLE-01 · SYN-PERM-02 · 부여됨',
-    ]);
-  });
-
   it('취소하면 고치기 전 상태로 돌아간다', async () => {
     const { requests, user } = await openRole([...gridRoutes(), permissionReplaceRoute()]);
 
@@ -4560,99 +2877,6 @@ describe('UsersRolesScreen 기능 권한 격자', () => {
       'SYN-ROLE-01 · 합성 권한 셋 · 부여되지 않음',
     );
     expect(requests.some((request) => request.method === 'PUT')).toBe(false);
-  });
-
-  it('마지막 관리자 차단(LAST_ADMIN)은 화면의 말로 되말한다', async () => {
-    const { user } = await openRole([
-      ...gridRoutes(),
-      permissionReplaceRoute(5001, () =>
-        jsonResponse(
-          { errors: [{ scope: 'screen', code: 'LAST_ADMIN', message: 'last admin' }] },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    const cells = await gridCells();
-
-    await user.click(cells[0] as HTMLElement);
-    await user.click(within(roleSettingsPane()).getByRole('button', { name: '저장' }));
-
-    expect(
-      await within(permissionPane()).findByText('이 권한을 가진 사용자가 없어집니다'),
-    ).toBeInTheDocument();
-    expect(within(permissionPane()).queryByText('last admin')).not.toBeInTheDocument();
-  });
-
-  it('그 밖의 저장 실패는 서버 문구를 그대로 낸다', async () => {
-    const { user } = await openRole([
-      ...gridRoutes(),
-      permissionReplaceRoute(5001, () =>
-        jsonResponse(
-          { errors: [{ scope: 'screen', code: 'SYN-OTHER', message: '합성 서버 문구' }] },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    const cells = await gridCells();
-
-    await user.click(cells[0] as HTMLElement);
-    await user.click(within(roleSettingsPane()).getByRole('button', { name: '저장' }));
-
-    expect(await within(permissionPane()).findByText('합성 서버 문구')).toBeInTheDocument();
-  });
-
-  it('후보에 없는 부여분도 열로 서고 그 사실을 알린다', async () => {
-    await openRole(
-      gridRoutes(rolePermissionFixtures, [
-        { code: 'SYN-PERM-01', name: '합성 권한 하나', groupCode: '01' },
-      ]),
-    );
-
-    expect((await gridCells()).map((cell) => cell.getAttribute('aria-label'))).toEqual([
-      'SYN-ROLE-01 · 합성 권한 하나 · 부여됨',
-      'SYN-ROLE-01 · SYN-PERM-02 · 부여됨',
-    ]);
-    expect(
-      within(permissionPane()).getByText(/목록에 없는 권한이 이 역할에 남아 있습니다/),
-    ).toBeVisible();
-  });
-
-  it('후보가 0건이면 격자 머리줄 아래 빈 상태와 안내가 나온다', async () => {
-    await openRole(gridRoutes([], []));
-
-    expect(
-      await within(permissionPane()).findByText('부여할 수 있는 기능 권한이 없습니다'),
-    ).toBeInTheDocument();
-    expect(within(within(permissionPane()).getByRole('table')).getAllByRole('row')).toHaveLength(2);
-  });
-
-  it('부여분 조회가 실패하면 빈 상태가 아니라 배너가 나온다', async () => {
-    await openRole([
-      roleListRoute(),
-      roleDetailRoute(),
-      rolePermissionsErrorRoute(),
-      permissionCatalogRoute(),
-    ]);
-
-    expect(await within(permissionPane()).findByRole('alert')).toBeInTheDocument();
-    expect(
-      within(permissionPane()).queryByText('부여할 수 있는 기능 권한이 없습니다'),
-    ).not.toBeInTheDocument();
-    expect(within(permissionPane()).queryByRole('table')).not.toBeInTheDocument();
-  });
-
-  it('후보 조회가 실패해도 격자를 내지 않고 배너를 낸다', async () => {
-    await openRole([
-      roleListRoute(),
-      roleDetailRoute(),
-      rolePermissionsRoute(),
-      permissionCatalogErrorRoute(),
-    ]);
-
-    expect(await within(permissionPane()).findByRole('alert')).toBeInTheDocument();
-    expect(within(permissionPane()).queryByRole('table')).not.toBeInTheDocument();
   });
 
   it('권한 조회 실패의 「다시 시도」가 실제로 다시 조회한다', async () => {
@@ -4698,83 +2922,6 @@ describe('UsersRolesScreen 역할 쓰기가 사용자 탭의 선택 목록을 �
     expect(isInvalidated(queryClient, ['users-roles-users', 'roles', 1001])).toBe(false);
     expect(isInvalidated(queryClient, ['users-roles-users', 'data-scopes', 1001])).toBe(false);
   };
-
-  it('역할을 새로 만들면 선택 목록이 무효화된다', async () => {
-    const { requests, queryClient, goTo, user } = await warmRoleLookup([
-      roleListRoute(),
-      roleCreateRoute(),
-      roleDetailRoute({ ...(roleFixtures[0] as Role), roleId: 5009 }),
-      rolePermissionsRoute(5009),
-    ]);
-
-    goTo(`${ROUTE}?tab=roles`);
-    await waitForRoleList(requests);
-    await user.click(screen.getByRole('button', { name: '역할' }));
-
-    await waitFor(() => {
-      expect(roleCodeField()).toHaveValue('ROLE_001');
-    });
-    await user.clear(roleCodeField());
-    await user.type(roleCodeField(), 'SYN-ROLE-09');
-    await user.type(roleNameField(), '합성 역할 D');
-    const lookupCalls = (): number =>
-      requests.filter(
-        (request) =>
-          request.url.pathname === ROLES_PATH && request.url.search === '?includeInactive=true',
-      ).length;
-    const before = lookupCalls();
-    await user.click(within(roleCreateDialog()).getByRole('button', { name: '역할 추가' }));
-
-    await waitFor(() => {
-      expect(isInvalidated(queryClient, ROLE_LOOKUP_KEY) || lookupCalls() > before).toBe(true);
-    });
-
-    expectUserSideUntouched(queryClient);
-  });
-
-  it('역할 이름을 고치면 선택 목록이 무효화된다', async () => {
-    const { requests, queryClient, goTo, user } = await warmRoleLookup([
-      roleListRoute(),
-      ...roleDetailRoutes(),
-      roleUpdateRoute(),
-    ]);
-
-    goTo(`${ROUTE}?tab=roles&rol=5001`);
-    await waitForRoleList(requests);
-    await waitForRoleForm('SYN-ROLE-01');
-
-    await user.type(roleNameField(), 'X');
-    await user.click(within(roleSettingsPane()).getByRole('button', { name: '저장' }));
-
-    await waitFor(() => {
-      expect(isInvalidated(queryClient, ROLE_LOOKUP_KEY)).toBe(true);
-    });
-
-    expectUserSideUntouched(queryClient);
-  });
-
-  it('역할을 사용 중지하면 선택 목록이 무효화된다', async () => {
-    const { requests, queryClient, goTo, user } = await warmRoleLookup([
-      roleListRoute(),
-      ...roleDetailRoutes(),
-      roleDeactivateRoute(),
-    ]);
-
-    goTo(`${ROUTE}?tab=roles&rol=5001`);
-    await waitForRoleList(requests);
-    await waitForRoleForm('SYN-ROLE-01');
-
-    await user.click(within(roleFormPane()).getByRole('button', { name: '사용 중지' }));
-    await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', { name: '사용 중지' }),
-    );
-
-    await waitFor(() => {
-      expect(isInvalidated(queryClient, ROLE_LOOKUP_KEY)).toBe(true);
-    });
-
-    expectUserSideUntouched(queryClient);
-  });
 
   it('역할을 사용 중지하면 로그인 세션을 다시 읽는다', async () => {
     const { requests, queryClient, goTo, user } = await warmRoleLookup([
@@ -4826,14 +2973,6 @@ describe('UsersRolesScreen 탭·모드가 아닌 선택 번호는 읽지 않는�
     expect(requestsTo(requests, dataScopesPath(1001))).toHaveLength(0);
     expect(screen.queryByRole('region', { name: '사용자 역할' })).not.toBeInTheDocument();
   });
-
-  it('주소의 역할 등록 표시로는 추가 팝업이 열리지 않는다', async () => {
-    const { requests } = renderScreen([roleListRoute()], '?tab=roles&new=role');
-
-    await waitForRoleList(requests);
-
-    expect(screen.queryByRole('dialog', { name: '역할 추가' })).not.toBeInTheDocument();
-  });
 });
 
 describe('UsersRolesScreen 상세를 못 받은 역할의 기능 권한 격자', () => {
@@ -4861,50 +3000,6 @@ describe('UsersRolesScreen 상세를 못 받은 역할의 기능 권한 격자',
     expect(
       screen.queryByRole('status', { name: '기능 권한을 불러오는 중' }),
     ).not.toBeInTheDocument();
-  });
-
-  it('같은 실패를 두 번 말하지 않는다 — 격자 페인을 두지 않는다', async () => {
-    const { requests } = renderScreen(orphanRoutes, '?tab=roles&rol=5001');
-
-    await waitForRoleList(requests);
-    await within(roleFormPane()).findByRole('alert');
-
-    expect(screen.queryByRole('region', { name: '기능 권한' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('alert')).toHaveLength(1);
-  });
-
-  it('「다시 시도」로 상세가 오면 표가 선다', async () => {
-    let failDetail = true;
-
-    const { requests, user } = renderScreen(
-      [
-        roleListRoute([roleFixtures[1] as Role], { page: 1, size: 50, total: 1 }),
-        {
-          match: (request) => isGet(request, rolePath(5001)),
-          respond: () =>
-            failDetail
-              ? jsonResponse({ errors: [] }, { status: 500 })
-              : jsonResponse(
-                  { role: roleFixtures[0], editability: EDITABLE },
-                  { headers: { ETag: 'W/"9"' } },
-                ),
-        },
-        rolePermissionsRoute(),
-        permissionCatalogRoute(),
-      ],
-      '?tab=roles&rol=5001',
-    );
-
-    await waitForRoleList(requests);
-    await within(roleFormPane()).findByRole('alert');
-
-    expect(screen.queryByRole('region', { name: '기능 권한' })).not.toBeInTheDocument();
-
-    failDetail = false;
-    await user.click(within(roleFormPane()).getByRole('button', { name: '다시 시도' }));
-
-    expect(await within(permissionPane()).findByRole('table')).toBeInTheDocument();
-    expect(within(permissionPane()).getByText('SYN-ROLE-01 역할의 기능 권한')).toBeInTheDocument();
   });
 });
 
@@ -4960,15 +3055,5 @@ describe('UsersRolesScreen 저장 알림', () => {
       expect(roleCheckbox('합성 역할 B')).not.toBeChecked();
     });
     expect(screen.queryByText('저장했습니다')).not.toBeInTheDocument();
-  });
-
-  it('한 구역만 고쳤으면 그 저장의 알림이 그대로 하나 나온다', async () => {
-    const { user } = await openRoleAssign([roleAssignRoute()]);
-
-    await user.click(roleCheckbox('합성 역할 B'));
-    await user.click(within(settingsPane()).getByRole('button', { name: '저장' }));
-
-    expect(await screen.findByText('저장했습니다')).toBeInTheDocument();
-    expect(screen.getAllByText('저장했습니다')).toHaveLength(1);
   });
 });

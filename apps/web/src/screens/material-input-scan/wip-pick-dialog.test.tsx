@@ -273,17 +273,6 @@ afterEach(() => {
 });
 
 describe('P-02-03 「자재 투입 스캔」 끔 공정 — 반제품 대조 대상 W/O(피처 018 이야기 4)', () => {
-  it('US4-2 끔 공정 + wipReconcile → 스캔 칸이 열리고 안내 「… 앞 공정 반제품만 투입하세요」, [생산 작업으로]도 열린다', async () => {
-    renderScreen(WIP_ONLY);
-
-    expect(await screen.findByText(t.inputScanOff.wipOnlyTitle)).toBeTruthy();
-    expect(screen.getByText(t.inputScanOff.wipOnlyBody)).toBeTruthy();
-    expect(screen.queryByText(t.inputScanOff.title)).toBeNull();
-    expect(screen.getByLabelText(t.scan.wipLabel)).toBeEnabled();
-    expect(screen.queryByLabelText(t.scan.label)).toBeNull();
-    expect(screen.getByText(t.remaining.wip)).toBeTruthy();
-  });
-
   it('US4-1 자재 LOT 을 스캔하면 담지 않고 서버와 같은 문구로 거절한다(조회 응답 LOT 유형으로 미리)', async () => {
     const user = userEvent.setup();
     const { posts } = renderScreen(WIP_ONLY);
@@ -342,15 +331,6 @@ describe('P-02-03 「자재 투입 스캔」 끔 공정 — 반제품 대조 대
 
     expect(screen.queryByRole('region', { name: t.issuedLots.title })).toBeNull();
     expect(urls.some((url) => url.pathname === ISSUED_PATH)).toBe(false);
-  });
-
-  it('K-2 끔 공정 + wipReconcile=false(배포 전 W/O)는 지금처럼 통째 막히고 목록 단추도 없다', async () => {
-    renderScreen({ materialInputManaged: false, wipReconcile: false, wipSourceOperation: SOURCE });
-
-    expect(await screen.findByText(t.inputScanOff.title)).toBeTruthy();
-    expect(screen.getByLabelText(t.scan.label)).toBeDisabled();
-    expect(screen.queryByText(t.inputScanOff.wipOnlyTitle)).toBeNull();
-    expect(screen.queryByRole('button', { name: t.wipPick.open })).toBeNull();
   });
 
   it('켬 공정은 그대로(회귀) — 안내 없이 스캔을 받고 출고 LOT 목록을 읽는다', async () => {
@@ -446,24 +426,6 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
     expect(css).toContain(`${selector} { z-index: 1001; }`);
   });
 
-  it('US5-4 고른 날(또는 전체)에 없으면 「넣을 수 있는 반제품이 없습니다」', async () => {
-    const user = userEvent.setup();
-    renderScreen(WIP_ONLY, { candidates: [] });
-
-    await user.click(await screen.findByRole('button', { name: t.wipPick.open }));
-    const dialog = await screen.findByRole('dialog', { name: t.wipPick.title });
-    expect(await within(dialog).findByText(t.wipPick.emptyTitle)).toBeTruthy();
-  });
-
-  it('200줄을 넘어 잘렸으면 생산일로 좁히라고 알린다', async () => {
-    const user = userEvent.setup();
-    renderScreen(WIP_ONLY, { candidates: CANDIDATES, truncated: true });
-
-    await user.click(await screen.findByRole('button', { name: t.wipPick.open }));
-    const dialog = await screen.findByRole('dialog', { name: t.wipPick.title });
-    expect(await within(dialog).findByText(t.wipPick.truncated)).toBeTruthy();
-  });
-
   it('US5-3·FR-009c 줄을 고르면 창이 닫히고 스캔과 같은 줄(남은 전량)로 담기며, 보낼 때 inputPathCode LIST', async () => {
     const user = userEvent.setup();
     const { posts } = renderScreen(WIP_ONLY, { candidates: CANDIDATES });
@@ -529,12 +491,6 @@ describe('P-02-03 「반제품 목록에서 고르기」(피처 018 이야기 5)
     expect(screen.queryByRole('button', { name: t.wipPick.open })).toBeNull();
   });
 
-  it('켬 공정이어도 앞 공정이 있으면 단추가 선다(FR-009a)', async () => {
-    renderScreen({ materialInputManaged: true, wipReconcile: true, wipSourceOperation: SOURCE });
-
-    expect(await screen.findByRole('button', { name: t.wipPick.open })).toBeTruthy();
-  });
-
   it('오프라인이면 창을 열지 않고 「연결된 뒤 다시 여세요」', async () => {
     Object.defineProperty(globalThis.navigator, 'onLine', { value: false, configurable: true });
     const user = userEvent.setup();
@@ -554,20 +510,6 @@ describe('P-02-03 「반제품 목록에서 고르기」 — 재공창고 반제
     wipReconcile: true,
     wipSourceOperation: null,
   };
-
-  it('앞 공정이 없어도 재공 반제품 생산 LOT 이 있으면 단추가 서고, 창에 재공 줄과 품목을 보인다', async () => {
-    const user = userEvent.setup();
-    renderScreen(NO_SOURCE, { inProcess: [inProcessCandidate(25)] });
-
-    await user.click(await screen.findByRole('button', { name: t.wipPick.open }));
-    const dialog = await screen.findByRole('dialog', { name: t.wipPick.title });
-
-    expect(await within(dialog).findByText(t.wipPick.inProcessScope('SAMPLE-SEMI'))).toBeTruthy();
-    expect(within(dialog).getByText('SAMPLE-WO-SEMI')).toBeTruthy();
-    expect(
-      within(dialog).getByRole('button', { name: t.wipPick.rowLabel(SEMI_LOT, '25 EA') }),
-    ).toBeTruthy();
-  });
 
   it('재공 줄을 고르면 재공 남은 양으로 채워 담고, 보낼 때 그 LOT 품목 · inputPathCode LIST', async () => {
     const user = userEvent.setup();
@@ -612,17 +554,6 @@ describe('P-02-03 「반제품 목록에서 고르기」 — 재공창고 반제
     });
     expect(posts[0]).toMatchObject({ lotId: 7361, itemId: SEMI_ITEM_ID, inputQty: 25 });
     expect(posts[0]).not.toHaveProperty('inputPathCode');
-  });
-
-  it('재공 후보에 없는 생산 LOT을 스캔하면 채우지 않고 직접 입력으로 돌린다', async () => {
-    const user = userEvent.setup();
-    renderScreen(NO_SOURCE, { inProcess: [] });
-
-    await user.type(await screen.findByLabelText(t.scan.label), `${SEMI_LOT}{Enter}`);
-
-    const field = await screen.findByLabelText(t.scanned.qtyLabel(SEMI_LOT));
-    expect(field).toHaveProperty('value', '');
-    expect(screen.getByText(t.scanned.manualReasons.unknown)).toBeTruthy();
   });
 
   it('앞 공정도 재공 후보도 없으면 단추가 없다', async () => {

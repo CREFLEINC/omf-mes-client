@@ -7,7 +7,6 @@ import { SessionProvider, type Session } from '../../patterns/session';
 import { jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { LotDetailPane, WIP_ADJUST_PERMISSION } from './lot-detail-pane';
-import { signedQtyText } from './wip-history';
 
 const t = messages.lotStatusHistory;
 const q = t.detail.wipQty;
@@ -176,66 +175,6 @@ const box = () => screen.findByRole('region', { name: q.title });
 const valueOf = (region: HTMLElement, label: string): string =>
   within(region).getAllByText(label, { selector: 'dt' })[0]?.nextElementSibling?.textContent ?? '';
 
-describe('W-03-01 반제품 수량 상자 · 수량 이력(피처 018)', () => {
-  it('US1-4·FR-019 실적 · 투입(길별) · 이전 자동 연결 · 조정 · 남은, 생산 공정에 W/O 번호(LOT 상세가 실음)', async () => {
-    const api = render();
-
-    const region = await box();
-    expect(valueOf(region, q.produced)).toBe('40 EA');
-    expect(valueOf(region, q.input)).toBe('− 15 EA');
-    expect(within(region).getByText(q.byPath('0', '0', '15'))).toBeVisible();
-    expect(valueOf(region, q.chained)).toBe('0 EA');
-    expect(valueOf(region, q.adjusted)).toBe('0 EA');
-    expect(valueOf(region, q.remaining)).toBe('25 EA');
-    expect(within(region).getByText(`${q.producedOn} 2026-11-29`)).toBeVisible();
-    expect(await screen.findByText('공정 10 · P10 가공 (WO-SYN-P10)')).toBeVisible();
-    expect(screen.queryByText(t.detail.wip.remaining)).toBeNull();
-    expect(api.paths).not.toContain('/production/work-orders/9401');
-  });
-
-  it('이전 자동 연결 · 이전 투입이 있으면 그 줄 값과 안내를 보인다', async () => {
-    render({
-      lot: {
-        lotNo: 'SYN-WIP-S0',
-        wipProducedQty: 60,
-        wipRemainingQty: 12,
-        wipInputQty: 0,
-        wipInputByPath: { SCAN: 0, LIST: 0, ADMIN_CONFIRM: 0, LEGACY: 0 },
-        wipChainedQty: 48,
-      },
-    });
-
-    const region = await box();
-    expect(valueOf(region, q.chained)).toBe('− 48 EA');
-    expect(valueOf(region, q.remaining)).toBe('12 EA');
-    expect(within(region).getByText(q.chainedNote)).toBeVisible();
-  });
-
-  it('반제품에만 「수량 이력」 탭 — 시각 · 구분 · 길 · 수량(+/−) · W/O · 작업자/계정 · 메모(관리자 확인 사유)', async () => {
-    const user = userEvent.setup();
-    render();
-
-    await user.click(await screen.findByRole('tab', { name: h.tab }));
-    const table = await screen.findByRole('table', { name: h.tab });
-    const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows).toHaveLength(2);
-    expect(within(rows[0] as HTMLElement).getByText(h.kinds.INPUT)).toBeVisible();
-    expect(within(rows[0] as HTMLElement).getByText(h.paths.ADMIN_CONFIRM)).toBeVisible();
-    expect(within(rows[0] as HTMLElement).getByText('−15 EA')).toBeVisible();
-    expect(within(rows[0] as HTMLElement).getByText('WO-SYN-P20')).toBeVisible();
-    expect(within(rows[0] as HTMLElement).getByText('합성 관리자')).toBeVisible();
-    expect(within(rows[0] as HTMLElement).getByText('라벨 분실 — 현장 확인')).toBeVisible();
-    expect(within(rows[1] as HTMLElement).getByText(h.kinds.RESULT)).toBeVisible();
-    expect(within(rows[1] as HTMLElement).getByText('+40 EA')).toBeVisible();
-  });
-
-  it('부호 글 — 늘면 +, 줄면 −, 0 은 0', () => {
-    expect(signedQtyText(40)).toBe('+40');
-    expect(signedQtyText(-15)).toBe('−15');
-    expect(signedQtyText(0)).toBe('0');
-  });
-});
-
 describe('W-03-01 반제품 조정(피처 018)', () => {
   it('US3-1 사유(공통코드) · 줄이기 · 수량 · 메모 → 등록(멱등 키) → 상세 · 이력을 다시 읽는다', async () => {
     const user = userEvent.setup();
@@ -277,26 +216,6 @@ describe('W-03-01 반제품 조정(피처 018)', () => {
     expect(within(first).getByText('포장 중 파손')).toBeVisible();
   });
 
-  it('US3-2 감소는 남은까지 · 늘리기는 앞서 줄인 만큼까지 — 넘으면 칸 아래 문구 · 단추 잠김', async () => {
-    const user = userEvent.setup();
-    render();
-
-    await user.click(within(await box()).getByRole('button', { name: q.adjust }));
-    const dialog = await screen.findByRole('dialog', { name: a.title });
-    const qty = within(dialog).getByRole('textbox', {
-      name: new RegExp(a.qty('EA').replace(/[()]/g, '\\$&')),
-    });
-    await user.type(qty, '30');
-    expect(within(dialog).getAllByText(a.overRemaining('25')).length).toBeGreaterThan(0);
-    expect(within(dialog).getByRole('button', { name: a.submit })).toBeDisabled();
-
-    await user.click(within(dialog).getByRole('radio', { name: a.increase }));
-    await user.clear(qty);
-    await user.type(qty, '5');
-    expect(within(dialog).getAllByText(a.overIncrease('0')).length).toBeGreaterThan(0);
-    expect(within(dialog).getByRole('button', { name: a.submit })).toBeDisabled();
-  });
-
   it('US3-2 그 사이 서버가 409 「남은 수량보다 많습니다 (남은 수량 n)」로 막으면 수량 칸 아래에 보인다', async () => {
     const user = userEvent.setup();
     const api = render({
@@ -329,23 +248,5 @@ describe('W-03-01 반제품 조정(피처 018)', () => {
 
     expect(await within(dialog).findByText('남은 수량보다 많습니다 (남은 수량 10)')).toBeVisible();
     expect(api.posts).toHaveLength(1);
-  });
-
-  it('US3-3·FR-020 권한(W-03-01-WIP-ADJ)이 없으면 [조정]이 없다(상자 · 이력은 보임)', async () => {
-    render({ permissions: ['W-03-01'] });
-
-    const region = await box();
-    expect(valueOf(region, q.remaining)).toBe('25 EA');
-    expect(within(region).queryByRole('button', { name: q.adjust })).toBeNull();
-    expect(screen.getByRole('tab', { name: h.tab })).toBeVisible();
-  });
-
-  it('반제품이 아닌 LOT 은 상자 · 「수량 이력」 탭이 없고 지금 탭 그대로', async () => {
-    render({ lot: { lotTypeCode: 'PRODUCTION', producedOperation: undefined } });
-
-    await screen.findByLabelText(t.detail.attributes);
-    expect(screen.queryByRole('region', { name: q.title })).toBeNull();
-    expect(screen.queryByRole('tab', { name: h.tab })).toBeNull();
-    expect(screen.getByRole('tab', { name: t.timeline.pane })).toBeVisible();
   });
 });

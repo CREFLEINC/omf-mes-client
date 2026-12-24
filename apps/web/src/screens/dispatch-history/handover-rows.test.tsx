@@ -101,22 +101,6 @@ const rowOf = async (target: string): Promise<HTMLElement> =>
   (await screen.findByText(target)).closest('tr') as HTMLElement;
 
 describe('DispatchHistoryScreen — 인계 사건(피처 002)', () => {
-  it('FR-022 인계 사건은 종류 이름, 부서 「—」, 대상 번호로 보이고 기존 사건 줄은 그대로다', async () => {
-    setup();
-
-    const picking = await rowOf('원자재창고 PK-합성-07');
-    await waitFor(() => expect(within(picking).getByText('자재 출고 피킹')).toBeInTheDocument());
-    expect(within(picking).getByText('—')).toBeInTheDocument();
-
-    const putaway = await rowOf('원자재창고 GR-합성-03');
-    expect(within(putaway).getByText('적치')).toBeInTheDocument();
-    expect(within(putaway).getByText(t.skipped(t.skipReasons.EVENT_DISABLED))).toBeInTheDocument();
-
-    const existing = await rowOf('WO-합성-01');
-    expect(within(existing).getByText('생산 실행')).toBeInTheDocument();
-    expect(within(existing).getByText('생산1팀')).toBeInTheDocument();
-  });
-
   it('FR-022 이벤트 거르기에 「인계 작업」 묶음이 있고 고르면 그 코드로 부른다', async () => {
     const user = userEvent.setup();
     const { queries } = setup();

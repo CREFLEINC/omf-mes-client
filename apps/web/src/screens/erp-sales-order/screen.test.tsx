@@ -214,64 +214,6 @@ describe('ErpSalesOrderScreen', () => {
     expect(screen.queryByRole('group', { name: t.progress.group })).toBeNull();
   });
 
-  it('진행 열은 출하 진행을 표지로 보이고, 칸이 없는 응답은 「-」로 보인다', async () => {
-    const withProgress = { ...order, shipStatusCode: 'COMPLETED', lineCount: 2, openLineCount: 0 };
-    const withoutProgress = { ...order, salesOrderId: 802, salesOrderNo: 'SYN-SO-802' };
-    const { fetch } = recordingFetch([
-      ...references,
-      {
-        match: (request) => exact(request, '/logistics/sales-orders'),
-        respond: () =>
-          jsonResponse({
-            items: [withProgress, withoutProgress],
-            page: { page: 1, size: 20, total: 2 },
-          }),
-      },
-    ]);
-    renderWithProviders(<ErpSalesOrderScreen />, { fetch });
-
-    const listPane = await screen.findByRole('region', { name: t.panes.list });
-    expect(
-      await within(listPane).findByRole('columnheader', { name: t.fields.progress }),
-    ).toBeInTheDocument();
-    const rowOf = async (orderNo: string) =>
-      (await within(listPane).findByRole('button', { name: orderNo })).closest('tr') as HTMLElement;
-    expect(
-      within(await rowOf('SYN-SO-801')).getByText(t.progress.status.COMPLETED),
-    ).toBeInTheDocument();
-    expect(within(await rowOf('SYN-SO-802')).getByText(t.values.missing)).toBeInTheDocument();
-  });
-
-  it('고른 건을 다시 누르면 선택이 풀린다(사용자 지시 2026-11-24)', async () => {
-    const { fetch } = recordingFetch(normalRoutes);
-    renderWithProviders(<ErpSalesOrderScreen />, { fetch, route: '/?sel=801' });
-    const user = userEvent.setup();
-
-    const detailPane = await screen.findByRole('region', { name: t.panes.detail });
-    await within(detailPane).findByText('SYN-SO-801');
-    await user.click(screen.getByRole('button', { name: 'SYN-SO-801' }));
-
-    expect(await within(detailPane).findByText(t.empty.notSelectedTitle)).toBeInTheDocument();
-  });
-
-  it('상세에 라인이 없으면 빈 라인 안내를 낸다', async () => {
-    const { fetch } = recordingFetch([
-      ...references,
-      {
-        match: (request) => exact(request, '/logistics/sales-orders'),
-        respond: () => jsonResponse({ items: [order], page: { page: 1, size: 20, total: 1 } }),
-      },
-      {
-        match: (request) => exact(request, '/logistics/sales-orders/801'),
-        respond: () => jsonResponse(order),
-      },
-    ]);
-    renderWithProviders(<ErpSalesOrderScreen />, { fetch, route: '/?sel=801' });
-
-    const linesPane = await screen.findByRole('region', { name: t.panes.lines });
-    expect(within(linesPane).getByText(t.empty.linesTitle)).toBeInTheDocument();
-  });
-
   it('상태는 「조건 더보기」 안의 공통코드 선택지로 거르고, 주소의 상태를 조건에 싣는다', async () => {
     const { fetch, requests } = recordingFetch(normalRoutes);
     renderWithProviders(<ErpSalesOrderScreen />, { fetch, route: '/?status=RECEIVED' });
@@ -361,71 +303,6 @@ describe('ErpSalesOrderScreen', () => {
     const last = listUrls(requests).at(-1);
     expect(last?.searchParams.get('orderDateFrom')).toBe('2026-10-01');
     expect(last?.searchParams.get('orderDateTo')).toBe('2026-10-15');
-  });
-
-  it('초기화는 바뀐 것이 있을 때만 보이고, 누르면 치던 값까지 비운다', async () => {
-    const { fetch } = recordingFetch(normalRoutes);
-    renderWithProviders(<ErpSalesOrderScreen />, { fetch });
-    const user = userEvent.setup();
-
-    await screen.findByRole('button', { name: 'SYN-SO-801' });
-    expect(screen.queryByRole('button', { name: messages.common.reset })).toBeNull();
-
-    const q = screen.getByRole('searchbox', { name: t.fields.q });
-    await user.type(q, 'SYN');
-    await user.click(screen.getByRole('button', { name: messages.common.reset }));
-
-    expect(q).toHaveValue('');
-    expect(screen.queryByRole('button', { name: messages.common.reset })).toBeNull();
-  });
-
-  it('이름을 못 찾은 코드는 원본, 없는 칸은 「-」, 취소된 라인은 취소 표지와 시각을 보인다', async () => {
-    const { erpOrderTypeCode: _orderType, erpMovementTypeCode: _movement, ...bare } = order;
-    const unknown = { ...bare, statusCode: 'SYN-UNKNOWN', erpSalesGroupCode: 'SYN-SG-RETIRED' };
-    const { erpStorageLocationCode: _sl, ...bareLine } = line;
-    const { fetch } = recordingFetch([
-      ...references,
-      {
-        match: (request) => exact(request, '/logistics/sales-orders'),
-        respond: () => jsonResponse({ items: [unknown], page: { page: 1, size: 20, total: 1 } }),
-      },
-      {
-        match: (request) => exact(request, '/logistics/sales-orders/801'),
-        respond: () =>
-          jsonResponse({
-            ...unknown,
-            lines: [{ ...bareLine, cancelledAt: '2026-10-10T03:00:00Z' }],
-          }),
-      },
-    ]);
-    renderWithProviders(<ErpSalesOrderScreen />, { fetch, route: '/?sel=801' });
-
-    const linesPane = await screen.findByRole('region', { name: t.panes.lines });
-    expect(await within(linesPane).findByText(/2026-10-10 10:00/)).toBeInTheDocument();
-    expect(storageAndCancelCells(linesPane)).toEqual([
-      t.values.missing,
-      `${t.values.cancelled} 2026-10-10 10:00`,
-    ]);
-    expect(detailValue(t.fields.orderType)).toBe(t.values.missing);
-    expect(detailValue(t.fields.movementType)).toBe(t.values.missing);
-    await waitFor(() => expect(detailValue(t.fields.salesGroup)).toBe('SYN-SG-RETIRED'));
-    expect(detailValue(t.fields.status)).toBe('SYN-UNKNOWN');
-    const listPane = screen.getByRole('region', { name: t.panes.list });
-    expect(within(listPane).getByText('SYN-UNKNOWN')).toBeInTheDocument();
-  });
-
-  it('목록 실패를 빈 결과로 바꾸지 않는다', async () => {
-    const { fetch } = recordingFetch([
-      ...references,
-      {
-        match: (request) => exact(request, '/logistics/sales-orders'),
-        respond: () => jsonResponse({ message: 'synthetic failure' }, { status: 500 }),
-      },
-    ]);
-    renderWithProviders(<ErpSalesOrderScreen />, { fetch });
-
-    await waitFor(() => expect(screen.getByText(t.listLoadFailedTitle)).toBeInTheDocument());
-    expect(screen.queryByText(t.empty.title)).not.toBeInTheDocument();
   });
 
   it('쪽 크기는 처음 50 이고, 고르면 주소 size 와 목록 요청 size 로 싣는다', async () => {

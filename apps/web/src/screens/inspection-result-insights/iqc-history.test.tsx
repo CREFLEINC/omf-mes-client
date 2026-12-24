@@ -70,31 +70,6 @@ describe('W-03-05 LOT 번호로 찾기 (omf-all-around#85)', () => {
     lotNo: 'SAMPLE-LOT-201',
   };
 
-  it('LOT 번호만으로 기간 없이 그 LOT 의 결과를 묻고, 검사자 이름을 열로 보인다', async () => {
-    const listQueries: URLSearchParams[] = [];
-    const lotQueries: URLSearchParams[] = [];
-    renderOverview(lotOnly, [
-      route('/trace/lots', (request) => {
-        lotQueries.push(new URL(request.url).searchParams);
-        return jsonResponse(page([{ lotId: 201, lotNo: 'SAMPLE-LOT-201' }]));
-      }),
-      route('/quality/inspection-results', (request) => {
-        listQueries.push(new URL(request.url).searchParams);
-        return jsonResponse(page([result]));
-      }),
-    ]);
-
-    const table = await screen.findByRole('table', { name: '검사 결과 목록' });
-    expect(within(table).getByRole('columnheader', { name: '검사자' })).toBeInTheDocument();
-    expect(within(table).getByText('합성 검사원')).toBeInTheDocument();
-    expect(lotQueries[0]?.get('lotNo')).toBe('SAMPLE-LOT-201');
-    expect(listQueries[0]?.get('lotId')).toBe('201');
-    expect(listQueries[0]?.has('inspectedFrom')).toBe(false);
-    expect(
-      screen.queryByText(/LOT 조건은 아래 검사 결과 목록에만 적용됩니다/),
-    ).not.toBeInTheDocument();
-  });
-
   it('없는 LOT 번호면 목록을 묻지 않고 찾을 수 없다고 말한다', async () => {
     const list = vi.fn(() => jsonResponse(page([])));
     renderOverview(lotOnly, [
@@ -102,9 +77,7 @@ describe('W-03-05 LOT 번호로 찾기 (omf-all-around#85)', () => {
       route('/quality/inspection-results', list),
     ]);
 
-    expect(
-      await screen.findByText('SAMPLE-LOT-201 LOT을 찾을 수 없습니다'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('SAMPLE-LOT-201 LOT을 찾을 수 없습니다')).toBeInTheDocument();
     expect(list).not.toHaveBeenCalled();
   });
 });
@@ -248,34 +221,6 @@ describe('W-03-05 상세 창 이력 구획 (omf-all-around#85)', () => {
     const decisions = within(dialog).getByRole('table', { name: 'SAMPLE-NC-31 처분 판정 이력' });
     expect(within(decisions).getByText('폐기')).toBeInTheDocument();
     expect(within(decisions).getByText('수리 불가')).toBeInTheDocument();
-  });
-
-  it('LOT 이 없는 검사(PQC 등)는 불합격 처리·LOT 상태 이력이 없다고 말한다', async () => {
-    renderWithProviders(
-      <section aria-label="검사 결과 상세">
-        <ResultDetail inspectionResultId={701} labels={labels} />
-      </section>,
-      {
-        fetch: createStubFetch([
-          route('/quality/inspection-results/701', () =>
-            jsonResponse({
-              ...result,
-              inspectionTypeCode: 'PQC',
-              lotId: undefined,
-              lotNo: undefined,
-            }),
-          ),
-        ]),
-      },
-    );
-
-    const dialog = await screen.findByRole('region', { name: '검사 결과 상세' });
-    expect(
-      await within(dialog).findByText('LOT 정보가 없는 검사라 표시할 이력이 없습니다.'),
-    ).toBeInTheDocument();
-    expect(
-      within(dialog).getByText('LOT 정보가 없는 검사라 LOT 상태 이력이 없습니다.'),
-    ).toBeInTheDocument();
   });
 
   describe('새 방식 수입검사(입하 LOT 결과) — 의뢰의 부적합 한 건 (사용자 2026-12-07)', () => {

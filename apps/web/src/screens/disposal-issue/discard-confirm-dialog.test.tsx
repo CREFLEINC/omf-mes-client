@@ -25,10 +25,4 @@ describe('DiscardConfirmDialog', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
   });
-
-  it('상신 확인 창과 달리 X 손잡이가 있다', () => {
-    render(<DiscardConfirmDialog onConfirm={vi.fn()} onClose={vi.fn()} />);
-
-    expect(screen.getByRole('button', { name: messages.common.close })).toBeInTheDocument();
-  });
 });

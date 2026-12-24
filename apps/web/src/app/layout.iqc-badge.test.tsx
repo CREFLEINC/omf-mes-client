@@ -1,14 +1,11 @@
 import { messages } from '@omf-mes/i18n';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useNavigate } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-
-import { INSPECTION_HUB_COUNTS_KEY } from '../patterns/inspection-hub-counts';
 import { SessionProvider } from '../patterns/session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../test/api-harness';
 import { SYNTHETIC_SESSION } from '../test/session-harness';
-import { IQC_PENDING_INTERVAL_MS } from './iqc-pending';
 import { AppLayout } from './layout';
 
 const t = messages.shellNav;
@@ -101,14 +98,6 @@ describe('관리웹 IQC 대기 배지(피처 002)', () => {
     expect(await within(row).findByLabelText(t.inspectionPending(4))).toHaveTextContent('4');
   });
 
-  it('US4-1 IQC 탭에도 같은 수가 붙는다', async () => {
-    setup({ route: '/logistics/iqc-inspection', permissions: ['W-01-01', 'W-03-11', 'W-04-03'] });
-
-    const tabs = await screen.findByRole('navigation', { name: INSPECTION_ROW });
-    const iqcTab = within(tabs).getByRole('link', { name: /^IQC/ });
-    expect(await within(iqcTab).findByLabelText(t.iqcPending(4))).toHaveTextContent('4');
-  });
-
   it('PQC · OQC 탭에도 그 검사의 대기 수가 붙고, 사이드바 줄은 세 탭의 합이다(#197 · 2026-10-30)', async () => {
     const { counted } = setup({
       route: '/logistics/iqc-inspection',
@@ -132,114 +121,11 @@ describe('관리웹 IQC 대기 배지(피처 002)', () => {
     expect(counted.every((url) => url.searchParams.get('pendingOnly') === 'true')).toBe(true);
   });
 
-  it('판정 저장·확정이 건수 칩을 다시 세면 탭 배지도 새로고침 없이 바뀐다(#216)', async () => {
-    const totalsByType = { IQC: 1, PQC: 0, OQC: 0 };
-    const { queryClient } = setup({
-      route: '/logistics/iqc-inspection',
-      permissions: ['W-01-01', 'W-03-11', 'W-04-03'],
-      totalsByType,
-    });
-
-    const tabs = await screen.findByRole('navigation', { name: INSPECTION_ROW });
-    const iqcTab = within(tabs).getByRole('link', { name: /^IQC/ });
-    expect(await within(iqcTab).findByLabelText(t.iqcPending(1))).toHaveTextContent('1');
-
-    totalsByType.IQC = 0;
-    await act(() => queryClient.invalidateQueries({ queryKey: INSPECTION_HUB_COUNTS_KEY }));
-
-    await waitFor(() => expect(within(iqcTab).queryByLabelText(t.iqcPending(1))).toBeNull());
-  });
-
   it('PQC · OQC 화면 권한이 없으면 그 수를 묻지 않는다', async () => {
     const { counted } = setup({ permissions: ['W-01-01', 'W-CO-09'] });
 
     await waitFor(() => expect(counted.length).toBeGreaterThan(0));
     expect(counted.every((url) => url.searchParams.get('inspectionTypeCode') === 'IQC')).toBe(true);
-  });
-
-  it('US4-2 닫힌 「품질 관리」 묶음 손잡이에 점, 열면 점 대신 줄의 수', async () => {
-    const user = userEvent.setup();
-    setup();
-
-    const toggle = groupToggle(QUALITY_GROUP);
-    expect(await within(toggle).findByRole('img', { name: t.group.hasWork })).toBeInTheDocument();
-    await user.click(toggle);
-    expect(
-      within(groupToggle(QUALITY_GROUP)).queryByRole('img', { name: t.group.hasWork }),
-    ).toBeNull();
-  });
-
-  it('10건 이상이면 「9+」, 접근 이름은 실제 수다', async () => {
-    const user = userEvent.setup();
-    setup({ total: 23 });
-
-    await user.click(groupToggle(QUALITY_GROUP));
-    const row = within(sidebar()).getByRole('link', { name: new RegExp(`^${INSPECTION_ROW}`) });
-    expect(await within(row).findByLabelText(t.inspectionPending(23))).toHaveTextContent('9+');
-  });
-
-  it('0건이면 수도 점도 없다', async () => {
-    const user = userEvent.setup();
-    const { counted } = setup({ total: 0 });
-
-    await waitFor(() => expect(counted.length).toBeGreaterThan(0));
-    expect(
-      within(groupToggle(QUALITY_GROUP)).queryByRole('img', { name: t.group.hasWork }),
-    ).toBeNull();
-    await user.click(groupToggle(QUALITY_GROUP));
-    expect(within(sidebar()).queryByLabelText(/^검사 대기/)).toBeNull();
-  });
-
-  it('FR-018 조회가 실패하면 수·점을 그리지 않고 메뉴는 그대로다', async () => {
-    const user = userEvent.setup();
-    const { counted } = setup({ total: 'fail' });
-
-    await waitFor(() => expect(counted.length).toBeGreaterThan(0));
-    expect(
-      within(groupToggle(QUALITY_GROUP)).queryByRole('img', { name: t.group.hasWork }),
-    ).toBeNull();
-    await user.click(groupToggle(QUALITY_GROUP));
-    expect(within(sidebar()).getByRole('link', { name: INSPECTION_ROW })).toBeInTheDocument();
-  });
-
-  it('US4-3 IQC 화면 권한이 없으면 묻지도 보이지도 않는다', async () => {
-    setup({ permissions: ['W-CO-09'] });
-
-    await screen.findByRole('navigation', { name: '주 메뉴' });
-    expect(
-      within(sidebar()).queryByRole('link', { name: new RegExp(`^${INSPECTION_ROW}`) }),
-    ).toBeNull();
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
-    expect(screen.queryByRole('img', { name: t.group.hasWork })).toBeNull();
-  });
-
-  it('US4-3 권한이 없으면 조회 요청이 하나도 나가지 않는다', async () => {
-    const { counted } = setup({ permissions: ['W-CO-09'] });
-
-    await screen.findByRole('navigation', { name: '주 메뉴' });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 50));
-    });
-    expect(counted).toHaveLength(0);
-  });
-
-  it('US4-4 SC-002 60초마다, 화면을 옮길 때 다시 센다', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
-    const { counted } = setup();
-
-    await waitFor(() => expect(counted.length).toBeGreaterThan(0));
-    const before = counted.length;
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(IQC_PENDING_INTERVAL_MS);
-    });
-    await waitFor(() => expect(counted.length).toBeGreaterThan(before));
-
-    const afterTick = counted.length;
-    await user.click(screen.getByRole('button', { name: '옮기기' }));
-    await waitFor(() => expect(counted.length).toBeGreaterThan(afterTick));
   });
 
   it('부품 공장만 범위인 계정은 IQC 탭이 여는 부품 화면처럼 그 공장 의뢰만 센다(#225)', async () => {

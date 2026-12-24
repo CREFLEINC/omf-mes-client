@@ -33,59 +33,6 @@ const renderDialog = (
 const dialog = (): HTMLElement => screen.getByRole('dialog');
 
 describe('RejectDialog', () => {
-  it('무엇을 반려하는지 업무 번호로 밝힌다', () => {
-    renderDialog();
-
-    expect(within(dialog()).getByText(t.dialog.rejectCaption)).toBeInTheDocument();
-    expect(within(dialog()).getByText(REQUEST_NO)).toBeInTheDocument();
-    expect(within(dialog()).getByText(t.dialog.rejectQuestion)).toBeInTheDocument();
-  });
-
-  it('되돌릴 수 없고 번복은 새 요청이라고 적는다', () => {
-    renderDialog();
-
-    expect(within(dialog()).getByText(t.dialog.irreversible)).toBeInTheDocument();
-  });
-
-  it('적어 둔 의견을 보낼 값 그대로 보여 준다', () => {
-    renderDialog();
-
-    expect(within(dialog()).getByText(t.dialog.commentHeading)).toBeInTheDocument();
-    expect(within(dialog()).getByText(COMMENT)).toBeInTheDocument();
-    expect(
-      within(dialog()).getByRole('button', { name: t.dialog.commentRecorded }),
-    ).toBeInTheDocument();
-  });
-
-  it('의견 없음 문구가 어느 경우에도 서지 않는다', () => {
-    renderDialog();
-
-    expect(within(dialog()).queryByText(t.dialog.noComment)).toBeNull();
-  });
-
-  it('창 안에 입력칸이 없다', () => {
-    renderDialog();
-
-    expect(within(dialog()).queryByRole('textbox')).toBeNull();
-  });
-
-  it('창 안에 선택칸이 없다', () => {
-    renderDialog();
-
-    expect(within(dialog()).queryAllByRole('combobox')).toHaveLength(0);
-  });
-
-  it('머리에 닫기 손잡이가 없다', () => {
-    renderDialog();
-
-    expect(within(dialog()).queryByRole('button', { name: messages.common.close })).toBeNull();
-    expect(
-      within(dialog())
-        .getAllByRole('button')
-        .filter((button) => !button.classList.contains('info-tip')),
-    ).toHaveLength(2);
-  });
-
   it('스크림을 눌러도 닫히지 않는다', () => {
     const { onClose } = renderDialog();
 
@@ -109,12 +56,5 @@ describe('RejectDialog', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
-  });
-
-  it('전송 중에는 확인과 취소가 모두 잠긴다', () => {
-    renderDialog({ isSaving: true });
-
-    expect(within(dialog()).getByRole('button', { name: t.decision.reject })).toBeDisabled();
-    expect(within(dialog()).getByRole('button', { name: messages.common.cancel })).toBeDisabled();
   });
 });

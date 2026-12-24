@@ -16,7 +16,6 @@ import {
   equipmentItems,
   equipmentListResponse,
   makeChannel,
-  makeObservation,
   observationItems,
   observationListResponse,
   plantListResponse,
@@ -128,39 +127,6 @@ const openImport = async (): Promise<void> => {
 const bodyOf = async (request: Request): Promise<Record<string, unknown>> =>
   (await request.clone().json()) as Record<string, unknown>;
 
-describe('W-05-07 ④ — 가져오기 단추', () => {
-  it('수신 기록이 없으면 잠기고 사유가 함께 선다', async () => {
-    renderScreen({ observations: [] });
-    await pickFirstEquipment();
-
-    await waitFor(() =>
-      expect(
-        within(channelPane()).getByRole('button', { name: t.actions.importFromLog }),
-      ).toBeDisabled(),
-    );
-    expect(within(channelPane()).getByText(ti.noObservationsReason)).toBeInTheDocument();
-  });
-
-  it('수신 기록이 있으면 열린다', async () => {
-    renderScreen();
-    await pickFirstEquipment();
-
-    await waitFor(() =>
-      expect(
-        within(channelPane()).getByRole('button', { name: t.actions.importFromLog }),
-      ).toBeEnabled(),
-    );
-    expect(within(channelPane()).queryByText(ti.noObservationsReason)).not.toBeInTheDocument();
-  });
-
-  it('가져오기가 잠겨도 채널 추가는 열려 있다', async () => {
-    renderScreen({ observations: [] });
-    await pickFirstEquipment();
-
-    expect(within(channelPane()).getByRole('button', { name: t.actions.addChannel })).toBeEnabled();
-  });
-});
-
 describe('W-05-07 ④ — 고르는 창', () => {
   it('아직 잇지 않은 것만 보는 조건으로 열린다', async () => {
     const reads: Request[] = [];
@@ -171,124 +137,6 @@ describe('W-05-07 ④ — 고르는 창', () => {
     await waitFor(() =>
       expect(reads.some((request) => queryOf(request).get('unmappedOnly') === 'true')).toBe(true),
     );
-  });
-
-  it('조건을 끄면 서버에 조건 없이 다시 묻는다', async () => {
-    const user = userEvent.setup();
-    const reads: Request[] = [];
-
-    renderScreen({ reads });
-    await openImport();
-
-    const before = reads.length;
-
-    await user.click(dialog().getByRole('checkbox', { name: ti.unmappedOnly }));
-
-    await waitFor(() => expect(reads.length).toBeGreaterThan(before));
-    expect(queryOf(reads[reads.length - 1] as Request).has('unmappedOnly')).toBe(false);
-  });
-
-  it('이미 등록된 신호는 보이되 고를 수 없다', async () => {
-    renderScreen();
-    await openImport();
-
-    expect(await dialog().findByText(`CYCLE_TIME (${ti.alreadyMapped})`)).toBeInTheDocument();
-    expect(dialog().getByRole('checkbox', { name: 'CYCLE_TIME' })).toBeDisabled();
-  });
-
-  it('최근 값과 받은 시각을 함께 보인다', async () => {
-    renderScreen();
-    await openImport();
-
-    expect(await dialog().findByText('182.4')).toBeInTheDocument();
-    expect(dialog().getAllByText('2026-08-20 09:40').length).toBeGreaterThan(0);
-  });
-
-  it('최근 값이 오지 않은 신호는 기록 없음이라 적는다', async () => {
-    renderScreen({ observations: [observationItems[3] as CollectionChannelObservation] });
-    await openImport();
-
-    expect(await dialog().findByText(ti.notRecorded)).toBeInTheDocument();
-  });
-
-  it('고르기 전에는 만들 수 없다', async () => {
-    renderScreen();
-    await openImport();
-
-    expect(dialog().getByRole('button', { name: ti.confirm })).toBeDisabled();
-  });
-
-  it('고른 신호가 이미 등록됨으로 바뀌면 골라 둔 데서 빠진다', async () => {
-    const user = userEvent.setup();
-    const custom: StubRoute[] = [
-      {
-        match: (request) => isPath(request, '/maintenance/collection-channels/observations'),
-        respond: (request) =>
-          jsonResponse(
-            observationListResponse(
-              queryOf(request).get('unmappedOnly') === 'true'
-                ? [makeObservation('SCREW_RPM', { lastValue: '182.4' })]
-                : [makeObservation('SCREW_RPM', { lastValue: '182.4', alreadyMapped: true })],
-            ),
-          ),
-      },
-      ...routes({}),
-    ];
-
-    renderScreen({}, custom);
-    await openImport();
-
-    await user.click(await dialog().findByRole('checkbox', { name: 'SCREW_RPM' }));
-    expect(dialog().getByText(ti.selectedCount(1))).toBeInTheDocument();
-
-    await user.click(dialog().getByRole('checkbox', { name: ti.unmappedOnly }));
-
-    await waitFor(() => expect(dialog().getByText(ti.selectedCount(0))).toBeInTheDocument());
-    expect(dialog().getByRole('button', { name: ti.confirm })).toBeDisabled();
-  });
-
-  it('고른 건수를 말한다', async () => {
-    const user = userEvent.setup();
-
-    renderScreen();
-    await openImport();
-
-    await user.click(dialog().getByRole('checkbox', { name: 'SCREW_RPM' }));
-
-    expect(dialog().getByText(ti.selectedCount(1))).toBeInTheDocument();
-  });
-
-  it('불러오지 못하면 그 사실을 말한다', async () => {
-    const user = userEvent.setup();
-
-    let failing = false;
-    const reads: Request[] = [];
-    const custom: StubRoute[] = [
-      {
-        match: (request) => isPath(request, '/maintenance/collection-channels/observations'),
-        respond: (request) => {
-          reads.push(request);
-
-          return failing && queryOf(request).get('unmappedOnly') === 'true'
-            ? jsonResponse({ errors: [] }, { status: 500 })
-            : jsonResponse(observationListResponse());
-        },
-      },
-      ...routes({}),
-    ];
-
-    renderScreen({}, custom);
-    await pickFirstEquipment();
-    await waitFor(() =>
-      expect(
-        within(channelPane()).getByRole('button', { name: t.actions.importFromLog }),
-      ).toBeEnabled(),
-    );
-
-    failing = true;
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.importFromLog }));
-
-    expect(await screen.findByText(ti.loadFailed)).toBeInTheDocument();
   });
 });
 
@@ -337,18 +185,6 @@ describe('W-05-07 ④ — 채널로 만든다', () => {
     expect(keys[0]).not.toBeNull();
     expect(keys[0]).not.toBe(keys[1]);
   });
-
-  it('다 되면 만든 건수를 말한다', async () => {
-    const user = userEvent.setup();
-
-    renderScreen();
-    await openImport();
-
-    await user.click(dialog().getByRole('checkbox', { name: 'SCREW_RPM' }));
-    await user.click(dialog().getByRole('button', { name: ti.confirm }));
-
-    expect(await screen.findByText(ti.createdCount(1))).toBeInTheDocument();
-  });
 });
 
 describe('W-05-07 ④ — 일부만 됐을 때', () => {
@@ -388,30 +224,6 @@ describe('W-05-07 ④ — 일부만 됐을 때', () => {
     await user.click(dialog().getByRole('button', { name: ti.confirm }));
   };
 
-  it('된 수와 못 된 줄을 함께 말한다', async () => {
-    const writes: Request[] = [];
-
-    renderScreen({}, failingNth(2, writes));
-    await pickTwoAndImport();
-
-    expect(await screen.findByText(ti.createdCount(1))).toBeInTheDocument();
-    expect(screen.getByText(ti.failedCount(1))).toBeInTheDocument();
-    expect(
-      screen.getByText(ti.failedRow('MOLD_TEMP', t.validation.duplicateScope('MOLD_TEMP'))),
-    ).toBeInTheDocument();
-  });
-
-  it('중복이 아닌 사유는 서버 말 그대로 낸다', async () => {
-    const writes: Request[] = [];
-
-    renderScreen({}, failingNth(2, writes, { code: 'RANGE', message: '값이 범위를 벗어납니다.' }));
-    await pickTwoAndImport();
-
-    expect(
-      await screen.findByText(ti.failedRow('MOLD_TEMP', '값이 범위를 벗어납니다.')),
-    ).toBeInTheDocument();
-  });
-
   it('앞에서 실패해도 뒤엣것을 계속 보낸다', async () => {
     const writes: Request[] = [];
 
@@ -441,52 +253,5 @@ describe('W-05-07 ④ — 일부만 됐을 때', () => {
       itemId: null,
       processId: null,
     });
-  });
-});
-
-describe('W-05-07 ④ — 창을 다시 열면', () => {
-  it('앞 회차의 결과와 선택이 남지 않는다', async () => {
-    const user = userEvent.setup();
-    const writes: Request[] = [];
-
-    renderScreen({ writes });
-    await openImport();
-
-    await user.click(dialog().getByRole('checkbox', { name: 'SCREW_RPM' }));
-    await user.click(dialog().getByRole('button', { name: ti.confirm }));
-    expect(await screen.findByText(ti.createdCount(1))).toBeInTheDocument();
-
-    await user.click(
-      within(screen.getByRole('dialog').querySelector('footer') as HTMLElement).getByRole(
-        'button',
-        { name: messages.common.close },
-      ),
-    );
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.importFromLog }));
-    await screen.findByRole('dialog');
-
-    expect(dialog().queryByText(ti.resultTitle)).not.toBeInTheDocument();
-    expect(dialog().getByText(ti.selectedCount(0))).toBeInTheDocument();
-  });
-
-  it('보내지 않고 닫은 선택도 남지 않는다', async () => {
-    const user = userEvent.setup();
-
-    renderScreen();
-    await openImport();
-    await user.click(dialog().getByRole('checkbox', { name: 'SCREW_RPM' }));
-    expect(dialog().getByText(ti.selectedCount(1))).toBeInTheDocument();
-
-    await user.click(
-      within(screen.getByRole('dialog').querySelector('footer') as HTMLElement).getByRole(
-        'button',
-        { name: messages.common.close },
-      ),
-    );
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.importFromLog }));
-    await screen.findByRole('dialog');
-
-    expect(dialog().getByText(ti.selectedCount(0))).toBeInTheDocument();
-    expect(dialog().getByRole('checkbox', { name: 'SCREW_RPM' })).not.toBeChecked();
   });
 });

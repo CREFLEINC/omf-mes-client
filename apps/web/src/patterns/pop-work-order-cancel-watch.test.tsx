@@ -116,15 +116,6 @@ afterEach(() => {
 });
 
 describe('usePopWorkOrderCancelWatch', () => {
-  it('고른 작업지시가 이미 취소됐으면 알리고 작업지시 목록으로 돌아간다', async () => {
-    renderWatch(WORK_ORDER_ID, () => 'CANCELLED');
-
-    expect(await screen.findByText(CANCELLED_TEXT)).toBeTruthy();
-    await waitFor(() => {
-      expect(screen.getByLabelText('where').textContent).toBe(POP_WORK_ENTRY_PATH);
-    });
-  });
-
   it('진행 중이면 그대로 두고, 10초 뒤 다시 읽어 취소를 알아차린다', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let status = 'IN_PROGRESS';

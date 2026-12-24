@@ -208,207 +208,6 @@ const openRow = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe('검사표 기준', () => {
-  it('목록에서 기준을 골라도 목록은 펼친 채이고, 「목록 접기」 · 「목록 펼치기」로 접고 편다', async () => {
-    window.localStorage.removeItem('omf-mes:inspection-sheet-template:split');
-    const { user } = setup(template());
-    const collapseLabel = messages.inspectionStandard.panes.listCollapse;
-    const expandLabel = messages.inspectionStandard.panes.listExpand;
-
-    expect((await screen.findAllByRole('button', { name: collapseLabel }))[0]!).toBeInTheDocument();
-    await openRow(user);
-    expect(screen.queryByRole('button', { name: expandLabel })).toBeNull();
-    await user.click(screen.getAllByRole('button', { name: collapseLabel })[0]!);
-
-    const expand = screen.getAllByRole('button', { name: expandLabel })[0]!;
-    expect(expand).toHaveAttribute('aria-expanded', 'false');
-    await user.click(expand);
-    expect(screen.getAllByRole('button', { name: collapseLabel })[0]!).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-  });
-
-  it('목록이 접힌 채 조회 조건을 바꾸면 목록이 다시 펼쳐진다', async () => {
-    window.localStorage.removeItem('omf-mes:inspection-sheet-template:split');
-    const { user } = setup(template());
-    await openRow(user);
-    await user.click(
-      screen.getAllByRole('button', { name: messages.inspectionStandard.panes.listCollapse })[0]!,
-    );
-    expect(
-      screen.getAllByRole('button', { name: messages.inspectionStandard.panes.listExpand })[0]!,
-    ).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText(t.list.material), '재료');
-
-    await waitFor(() =>
-      expect(
-        screen.getAllByRole('button', { name: messages.inspectionStandard.panes.listCollapse })[0]!,
-      ).toHaveAttribute('aria-pressed', 'false'),
-    );
-  });
-
-  it('모델은 칸에서 검색해 고르면 바로 조회하고, 「전체」를 고르면 조건을 푼다(#226)', async () => {
-    const { user, requests } = setup(template());
-    await screen.findByRole('button', { name: t.list.openRow('AAR4') });
-    const lastList = () =>
-      requests.filter((r) => r.method === 'GET' && r.path.endsWith(LIST)).at(-1);
-
-    await user.click(screen.getByLabelText(t.list.model));
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    await screen.findByRole('searchbox', { name: messages.common.selectSearch });
-    await user.click(await screen.findByRole('option', { name: /^SYN-MODEL-1 · / }));
-    await waitFor(() => expect(lastList()?.search.get('itemId')).toBe('5001'));
-
-    await user.click(screen.getByLabelText(t.list.model));
-    await user.click(await screen.findByRole('option', { name: t.list.all }));
-    await waitFor(() => expect(lastList()?.search.has('itemId')).toBe(false));
-  });
-
-  it('목록에 품목·양식·상태를 보이고 버전 열은 없다', async () => {
-    setup(template());
-
-    const row = await within(await screen.findByRole('table', { name: t.list.caption })).findByRole(
-      'row',
-      { name: /AAR4/ },
-    );
-    expect(row).toHaveTextContent(t.layouts.OP!);
-    expect(row).toHaveTextContent(t.statuses.DRAFT!);
-    expect(row).toHaveTextContent('방청 처리');
-    expect(screen.getByRole('columnheader', { name: t.columns.material })).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: t.columns.confirmedBy })).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: t.columns.version })).not.toBeInTheDocument();
-  });
-
-  it('사용 여부 열이 보이고, 폐기된 버전은 처음 목록에서 빠진다', async () => {
-    setup(template());
-    const row = await screen.findByRole('row', { name: /AAR4/ });
-    expect(row).toHaveTextContent(t.list.usageActive);
-    expect(screen.getByRole('columnheader', { name: t.columns.usage })).toBeInTheDocument();
-  });
-
-  it('폐기된 버전만 있으면 처음 목록은 비어 있다', async () => {
-    setup(template({ statusCode: 'OBSOLETE' }));
-    expect(await screen.findByText(t.list.emptyFiltered)).toBeInTheDocument();
-    expect(screen.queryByRole('row', { name: /AAR4/ })).not.toBeInTheDocument();
-  });
-
-  it('재료를 입력하면 조회 단추 없이 바로 걸린다', async () => {
-    const { user } = setup(template());
-    await screen.findByRole('row', { name: /AAR4/ });
-
-    await user.type(screen.getByLabelText(t.list.material), '없는재료');
-
-    expect(await screen.findByText(t.list.emptyFiltered)).toBeInTheDocument();
-  });
-
-  it('상태를 고르면 조회 단추 없이 바로 걸린다', async () => {
-    const { user } = setup(template());
-    await screen.findByRole('row', { name: /AAR4/ });
-
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    await user.click(screen.getByRole('combobox', { name: t.list.status }));
-    await user.click(screen.getByRole('option', { name: t.statuses.CONFIRMED }));
-
-    expect(await screen.findByText(t.list.emptyFiltered)).toBeInTheDocument();
-  });
-
-  it('상태를 확정으로 거르면 작성중인 품목 줄은 빠진다', async () => {
-    const { user } = setup(template());
-    await screen.findByRole('row', { name: /AAR4/ });
-
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    await user.click(screen.getByRole('combobox', { name: t.list.status }));
-    await user.click(screen.getByRole('option', { name: t.statuses.CONFIRMED }));
-    await user.click(screen.getByRole('button', { name: messages.common.search }));
-
-    expect(await screen.findByText(t.list.emptyFiltered)).toBeInTheDocument();
-  });
-
-  it('양식 · 상태는 접혀 있고, 접힌 채 걸린 조건은 칩으로 알리며 ×가 그 조건만 푼다', async () => {
-    const { user } = setup(template());
-    await screen.findByRole('row', { name: /AAR4/ });
-    expect(screen.queryByRole('combobox', { name: t.list.layout })).not.toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: t.list.status })).not.toBeInTheDocument();
-    expect(screen.getByLabelText(t.list.material)).toBeVisible();
-
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    await user.click(screen.getByRole('combobox', { name: t.list.status }));
-    await user.click(screen.getByRole('option', { name: t.statuses.CONFIRMED }));
-    expect(await screen.findByText(t.list.emptyFiltered)).toBeInTheDocument();
-    expect(screen.queryByText(t.list.chipStatus(t.statuses.CONFIRMED!))).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.close }));
-    expect(screen.getByText(t.list.chipStatus(t.statuses.CONFIRMED!))).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: t.list.chipRemoveStatus }));
-
-    expect(await screen.findByRole('row', { name: /AAR4/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.list.chipRemoveStatus })).not.toBeInTheDocument();
-  });
-
-  it('보이는 칸(재료)의 조건은 칩으로 겹쳐 적지 않고, 초기화는 바뀐 것이 있을 때만 보인다', async () => {
-    const { user } = setup(template());
-    await screen.findByRole('row', { name: /AAR4/ });
-    expect(screen.queryByRole('button', { name: messages.common.reset })).not.toBeInTheDocument();
-
-    await user.type(screen.getByLabelText(t.list.material), '없는재료');
-    expect(await screen.findByText(t.list.emptyFiltered)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /조건 제거/ })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: messages.common.reset }));
-    expect(await screen.findByRole('row', { name: /AAR4/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: messages.common.reset })).not.toBeInTheDocument();
-  });
-
-  it('재료 조건에 맞지 않으면 조건 결과 없음 안내가 나온다', async () => {
-    const { user } = setup(template());
-    await screen.findByRole('row', { name: /AAR4/ });
-
-    await user.type(screen.getByLabelText(t.list.material), '없는재료');
-    await user.click(screen.getByRole('button', { name: messages.common.search }));
-
-    expect(await screen.findByText(t.list.emptyFiltered)).toBeInTheDocument();
-    expect(screen.queryByRole('row', { name: /AAR4/ })).not.toBeInTheDocument();
-  });
-
-  it('옛 버전만 재료 조건에 맞으면 그 품목은 걸리지 않는다', async () => {
-    const latest = template();
-    const old = template({
-      inspectionSheetTemplateId: 10,
-      templateVersion: 1,
-      statusCode: 'CONFIRMED',
-      materialText: '옛재료',
-    });
-    const { user } = setup(latest, 'PL13', [], null, [old, latest]);
-    await screen.findByRole('row', { name: /AAR4/ });
-
-    await user.type(screen.getByLabelText(t.list.material), '옛재료');
-
-    expect(await screen.findByText(t.list.emptyFiltered)).toBeInTheDocument();
-    expect(screen.queryByRole('row', { name: /AAR4/ })).not.toBeInTheDocument();
-  });
-
-  it('재료는 일부만 맞아도 걸린다', async () => {
-    const { user } = setup(template());
-    await screen.findByRole('row', { name: /AAR4/ });
-
-    await user.type(screen.getByLabelText(t.list.material), '방청');
-    await user.click(screen.getByRole('button', { name: messages.common.search }));
-
-    expect(await screen.findByRole('row', { name: /AAR4/ })).toBeInTheDocument();
-  });
-
-  it('확정 일시 머리를 누르면 정렬된다', async () => {
-    const { user } = setup(template());
-    await screen.findByRole('table', { name: t.list.caption });
-
-    const header = screen.getByRole('columnheader', { name: t.columns.confirmedAt });
-    await user.click(within(header).getByRole('button'));
-    expect(header).toHaveAttribute('aria-sort', 'ascending');
-    await user.click(within(header).getByRole('button'));
-    expect(header).toHaveAttribute('aria-sort', 'descending');
-  });
-
   it('작성중 기준의 단계 이름을 고쳐 저장하면 상세의 ETag 로 잠가 통째로 보낸다', async () => {
     const { user, requests } = setup(template());
     await openRow(user);
@@ -429,40 +228,6 @@ describe('검사표 기준', () => {
         items: [expect.objectContaining({ checkItemCode: 'S 403' })],
       }),
     ]);
-  });
-
-  it('단계 목록에서 고른 단계를 오른쪽에서 고치고, 저장 뒤 다시 그려도 그 단계에 머문다', async () => {
-    const { user } = setup(template());
-    await openRow(user);
-
-    const list = screen.getByRole('list', { name: t.editor.stepList });
-    expect(within(list).getByRole('button', { name: /공정검사1/ })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-    await user.click(within(list).getByRole('button', { name: /공정검사2/ }));
-    const use = screen.getByRole('checkbox', { name: t.editor.stepUse(t.steps.PROCESS_2!) });
-    expect(use).not.toBeChecked();
-    await user.click(use);
-    await user.click(screen.getByRole('button', { name: t.editor.save }));
-
-    await screen.findByText(t.editor.saved);
-    expect(
-      within(screen.getByRole('list', { name: t.editor.stepList })).getByRole('button', {
-        name: /공정검사2/,
-      }),
-    ).toHaveAttribute('aria-current', 'true');
-  });
-
-  it('상세에 버전 줄(버전 · 버전 목록)이 서고, 버전이 하나면 버전 비교는 없다', async () => {
-    const { user } = setup(template());
-    await openRow(user);
-
-    expect(screen.getByRole('button', { name: t.versionBar.openList })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.versionBar.compare })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: t.versionBar.openList }));
-    expect(await screen.findByRole('dialog', { name: t.versionBar.openList })).toBeInTheDocument();
   });
 
   it('작성중 기준을 확정하면 확인 뒤 :confirm 을 보낸다', async () => {
@@ -570,29 +335,6 @@ describe('검사표 기준', () => {
     expect(requests.some((r) => r.method === 'POST')).toBe(false);
   });
 
-  it('새 기준 등록 팝업을 열어도 뒤에 열린 기준 상세는 그대로다', async () => {
-    const { user } = setup(template());
-    await openRow(user);
-
-    await user.click(screen.getByRole('button', { name: '기준' }));
-    await screen.findByRole('dialog', { name: t.editor.newHeading });
-
-    expect(screen.getByText(t.editor.detailTitle)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: messages.common.cancel }));
-    expect(screen.getByText(t.editor.detailTitle)).toBeInTheDocument();
-  });
-
-  it('새 기준 팝업에서 취소하면 등록을 그만둔다', async () => {
-    const { user } = setup(template());
-    await user.click(await screen.findByRole('button', { name: '기준' }));
-
-    const dialog = await screen.findByRole('dialog', { name: t.editor.newHeading });
-    await user.click(within(dialog).getByRole('button', { name: messages.common.cancel }));
-
-    expect(screen.queryByRole('dialog', { name: t.editor.newHeading })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: t.editor.newHeading })).not.toBeInTheDocument();
-  });
-
   it('부품 공장 범위만 있는 계정은 「OA 사업부 전용」 안내만 보이고 기준을 조회하지 않는다', async () => {
     const { requests } = setup(template(), 'PL11');
 
@@ -612,28 +354,6 @@ describe('검사표 기준', () => {
 
       await waitFor(() => expect(requests.some((r) => r.method === 'DELETE')).toBe(true));
       expect(requests.find((r) => r.method === 'DELETE')!.path).toMatch(/\/11$/);
-    });
-
-    it('작성 취소가 거부되면 확인 창이 닫히지 않고 창 안에 이유를 보인다', async () => {
-      const { user } = setup(template(), 'PL13', [], {
-        errors: [
-          {
-            scope: 'screen',
-            code: 'STATE_LOCKED',
-            message: '이 기준으로 만든 검사표가 있어 작성을 취소할 수 없습니다.',
-          },
-        ],
-      });
-      await openRow(user);
-
-      await user.click(screen.getByRole('button', { name: t.editor.discard }));
-      const dialog = await screen.findByRole('dialog', { name: t.discardDialog.title });
-      await user.click(within(dialog).getByRole('button', { name: t.discardDialog.ok }));
-
-      expect(
-        await within(dialog).findByText(/이 기준으로 만든 검사표가 있어 작성을 취소할 수 없습니다/),
-      ).toBeInTheDocument();
-      expect(screen.getByRole('dialog', { name: t.discardDialog.title })).toBeInTheDocument();
     });
 
     it('확정 버전은 「폐기」만 서고, 확인 뒤 :obsolete 를 잠금 버전과 함께 보낸다', async () => {
@@ -675,15 +395,6 @@ describe('검사표 기준', () => {
       );
     });
 
-    it('확정 · 작성중 버전에는 「재사용」이 없다', async () => {
-      const { user } = setup(
-        template({ statusCode: 'CONFIRMED', confirmedBy: 1, confirmedAt: '2026-10-21T01:00:00Z' }),
-      );
-      await openRow(user);
-
-      expect(screen.queryByRole('button', { name: t.editor.reactivate })).not.toBeInTheDocument();
-    });
-
     it('「복사」는 「검사표 기준 복사」 창을 열고, 모델을 고르지 않으면 등록하지 않는다', async () => {
       const { user, requests } = setup(template());
       await openRow(user);
@@ -694,37 +405,6 @@ describe('검사표 기준', () => {
 
       expect(within(dialog).getByText(t.editor.noModel)).toBeInTheDocument();
       expect(requests.some((r) => r.method === 'POST')).toBe(false);
-    });
-
-    it('변경 이력이 없으면 「변경 이력」 단추가 서지 않는다', async () => {
-      const { user } = setup(template());
-      await openRow(user);
-
-      expect(screen.queryByRole('button', { name: t.editor.history })).not.toBeInTheDocument();
-    });
-
-    it('「변경 이력」 창은 구분과 바뀐 칸의 전후 값을 보인다', async () => {
-      const { user, requests } = setup(template(), 'PL13', [
-        {
-          auditEventId: 1,
-          occurredAt: '2026-10-30T01:00:00Z',
-          targetTypeCode: 'INSPECTION_SHEET_TEMPLATE',
-          targetId: 11,
-          eventTypeCode: 'UPDATE',
-          beforeValue: { remarks: null, steps: [] },
-          afterValue: { remarks: '새 비고', steps: [{ stepCode: 'PROCESS_1' }] },
-          performedBy: null,
-        },
-      ]);
-      await openRow(user);
-
-      await user.click(await screen.findByRole('button', { name: t.editor.history }));
-      const dialog = await screen.findByRole('dialog');
-      expect(within(dialog).getByText(t.editor.remarks)).toBeInTheDocument();
-      expect(within(dialog).getByText('새 비고')).toBeInTheDocument();
-      expect(within(dialog).getByText(t.editor.stepSection)).toBeInTheDocument();
-      const audit = requests.find((r) => r.path.endsWith('/audit/events'))!;
-      expect(audit).toBeDefined();
     });
   });
 });

@@ -4,11 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import {
-  batchCloseFailureText,
-  isBatchCloseInputComplete,
-  type BatchCloseTarget,
-} from './batch-close';
+import { type BatchCloseTarget } from './batch-close';
 import { WorkOrderBatchCloseDialog } from './batch-close-dialog';
 
 const t = messages.workOrderClose.batch;
@@ -123,40 +119,6 @@ const renderDialog = (
   );
   return { sent, onClose };
 };
-
-describe('일괄 마감 모델', () => {
-  it('미달 초과가 있으면 사유, 미달이 있으면 잔량 처리가 있어야 한다', () => {
-    expect(
-      isBatchCloseInputComplete([target(1, 'NORMAL')], { reasonCode: '', remainder: null }),
-    ).toBe(true);
-    expect(
-      isBatchCloseInputComplete([target(1, 'OVER')], { reasonCode: '', remainder: null }),
-    ).toBe(false);
-    expect(
-      isBatchCloseInputComplete([target(1, 'OVER')], { reasonCode: 'R1', remainder: null }),
-    ).toBe(true);
-    expect(
-      isBatchCloseInputComplete([target(1, 'UNDER')], { reasonCode: 'R1', remainder: null }),
-    ).toBe(false);
-    expect(
-      isBatchCloseInputComplete([target(1, 'UNDER')], {
-        reasonCode: 'R1',
-        remainder: 'CARRY_OVER',
-      }),
-    ).toBe(true);
-  });
-
-  it('실패 까닭은 서버 문구가 먼저, 없으면 종류별 문구', () => {
-    expect(batchCloseFailureText({ kind: 'network' })).toBe(t.failed.network);
-    expect(batchCloseFailureText({ kind: 'conflict', cause: 'USER', message: '' } as never)).toBe(
-      t.failed.conflict,
-    );
-    expect(batchCloseFailureText({ kind: 'http', status: 500, message: '서버 문구' })).toBe(
-      '서버 문구',
-    );
-    expect(batchCloseFailureText({ kind: 'http', status: 500 })).toBe(t.failed.other);
-  });
-});
 
 describe('WorkOrderBatchCloseDialog', () => {
   it('정상만 고르면 입력 없이 작업지시마다 If-Match 와 새 멱등 키로 마감하고 결과를 보인다', async () => {

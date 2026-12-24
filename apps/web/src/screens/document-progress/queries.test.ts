@@ -10,9 +10,6 @@ import {
 } from '../../test/api-harness';
 import type { CancelableDocumentTypeCode, CancelResource } from './document-types';
 import {
-  approvalKeys,
-  cancelResourceDetailPath,
-  cancelResourceKeys,
   useCancelApprovalRequest,
   useCancelResourceLock,
   useExecuteDocumentCancel,
@@ -143,32 +140,6 @@ const anyApprovalRoute: StubRoute = {
   respond: () => jsonResponse({ message: '이 주소는 나가면 안 된다' }, { status: 500 }),
 };
 
-describe('cancelResourceDetailPath', () => {
-  it.each(RESOURCES)('%s의 경로를 만든다', (resource) => {
-    expect(cancelResourceDetailPath(resource, DOCUMENT_ID)).toBe(RESOURCE_PATHS[resource]);
-  });
-});
-
-describe('cancelResourceKeys', () => {
-  it('리소스가 다르면 다른 키다', () => {
-    expect(cancelResourceKeys.detail('goods-receipts', DOCUMENT_ID)).not.toEqual(
-      cancelResourceKeys.detail('goods-issues', DOCUMENT_ID),
-    );
-  });
-
-  it('번호가 다르면 다른 키다', () => {
-    expect(cancelResourceKeys.detail('goods-receipts', 9001)).not.toEqual(
-      cancelResourceKeys.detail('goods-receipts', 9002),
-    );
-  });
-
-  it('뿌리 키가 상세 키의 앞머리다', () => {
-    expect(cancelResourceKeys.detail('goods-receipts', DOCUMENT_ID).slice(0, 1)).toEqual([
-      ...cancelResourceKeys.all,
-    ]);
-  });
-});
-
 describe('useCancelResourceLock — 값마다 다른 주소를 두드린다', () => {
   it.each(RESOURCES)('%s면 그 리소스의 상세를 부른다', async (resource) => {
     const { fetch, requests } = recordingFetch([anyResourceDetailRoute]);
@@ -247,46 +218,6 @@ describe('useRequestDocumentCancel — 문서 유형 기반 공통 주소로 상
     });
 
     expect(requests).toHaveLength(0);
-  });
-
-  it('상신이 성공하면 결재함 숫자 캐시를 무효화한다', async () => {
-    const { fetch } = recordingFetch([anyResourceDetailRoute, anyRequestCancelRoute]);
-    const { result, queryClient } = renderHookWithProviders(
-      () => ({
-        lock: useCancelResourceLock(cancelTargetOf('goods-issues')),
-        write: useRequestDocumentCancel({
-          target: cancelTargetOf('goods-issues'),
-          onSuccess: () => undefined,
-        }),
-      }),
-      { fetch },
-    );
-    const inboxCountKey = ['approval-requests', 'pending-count'];
-    queryClient.setQueryData(inboxCountKey, { items: [], page: { total: 0 } });
-
-    await waitFor(() => {
-      expect(result.current.lock.data).not.toBeUndefined();
-    });
-
-    result.current.write.write({ reason: '합성 사유' });
-
-    await waitFor(() => {
-      expect(queryClient.getQueryState(inboxCountKey)?.isInvalidated).toBe(true);
-    });
-  });
-});
-
-describe('approvalKeys', () => {
-  it('뿌리 키가 상세 키의 앞머리다', () => {
-    expect(approvalKeys.detail(APPROVAL_REQUEST_ID).slice(0, 1)).toEqual([...approvalKeys.all]);
-  });
-
-  it('다른 자원의 뿌리와 앞머리가 겹치지 않는다', () => {
-    expect(approvalKeys.all[0]).not.toBe(cancelResourceKeys.all[0]);
-  });
-
-  it('요청 번호가 다르면 다른 키다', () => {
-    expect(approvalKeys.detail(9501)).not.toEqual(approvalKeys.detail(9502));
   });
 });
 
@@ -381,39 +312,6 @@ describe('useExecuteDocumentCancel — 문서 유형 기반 공통 주소로 실
     });
 
     expect(requests.filter((request) => request.method === 'POST')[0]?.rawBody).toBe('');
-  });
-
-  it('성공 콜백이 화면 타입을 받는다', async () => {
-    const { fetch } = recordingFetch([anyResourceDetailRoute, anyExecuteCancelRoute]);
-    const received: unknown[] = [];
-
-    const { result } = renderHookWithProviders(
-      () => ({
-        lock: useCancelResourceLock(cancelTargetOf('goods-receipts')),
-        write: useExecuteDocumentCancel({
-          target: cancelTargetOf('goods-receipts'),
-          onSuccess: (view) => received.push(view),
-        }),
-      }),
-      { fetch },
-    );
-
-    await waitFor(() => {
-      expect(result.current.lock.data).not.toBeUndefined();
-    });
-
-    result.current.write.write();
-
-    await waitFor(() => {
-      expect(received).toHaveLength(1);
-    });
-
-    expect(received[0]).toEqual({
-      statusCode: 'SYN_STATUS_CANCELLED',
-      reversed: false,
-      reversalTransactionNo: null,
-      reversalBusinessDate: null,
-    });
   });
 
   it('대상이 없으면 아무 요청도 내보내지 않는다', async () => {

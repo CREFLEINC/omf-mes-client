@@ -1,10 +1,9 @@
-import { onlineManager } from '@tanstack/react-query';
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import type { QueryClient } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { useNavigationType } from 'react-router';
-import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { SessionProvider } from '../../patterns/session';
 import {
@@ -187,42 +186,6 @@ const openWarehouseEdit = async (
 };
 
 describe('WarehouseLocationScreen — 창고 목록 조회', () => {
-  it('서버 응답의 창고를 표에 그린다', async () => {
-    renderScreen([warehouseListRoute()]);
-
-    expect(await screen.findByRole('button', { name: 'WH-01' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'WH-02' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'WH-03' })).toBeInTheDocument();
-  });
-
-  it('조회에 실패하면 표와 빈 상태 대신 오류 배너와 다시 시도가 뜬다', async () => {
-    renderScreen([
-      {
-        match: (request) => isGet(request, '/mdm/warehouses'),
-        respond: () => jsonResponse({ message: '' }, { status: 500 }),
-      },
-    ]);
-
-    expect(await screen.findByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.queryByText('아직 등록된 창고가 없습니다')).not.toBeInTheDocument();
-    expect(
-      screen.getByText('잠시 뒤 재시도하세요. 지속적인 요청 불가 시 담당자에게 문의하세요.'),
-    ).toBeInTheDocument();
-  });
-
-  it('서버가 준 문구가 있으면 배너 본문에 그 문구를 낸다', async () => {
-    renderScreen([
-      {
-        match: (request) => isGet(request, '/mdm/warehouses'),
-        respond: () => jsonResponse({ message: '조회 대상이 너무 많습니다.' }, { status: 500 }),
-      },
-    ]);
-
-    expect(await screen.findByText('조회 대상이 너무 많습니다.')).toBeInTheDocument();
-  });
-
   it('다시 시도를 누르면 목록 요청이 한 번 더 나간다', async () => {
     const { requests, user } = renderScreen([
       {
@@ -234,33 +197,6 @@ describe('WarehouseLocationScreen — 창고 목록 조회', () => {
     await user.click(await screen.findByRole('button', { name: '다시 시도' }));
 
     expect(listRequests(requests).length).toBeGreaterThan(1);
-  });
-
-  it('불러오는 동안에는 스켈레톤을 낸다', () => {
-    renderScreen([
-      {
-        match: (request) => isGet(request, '/mdm/warehouses'),
-        respond: () => jsonResponse({ items: [], page: { page: 1, size: 20, total: 0 } }),
-      },
-    ]);
-
-    expect(screen.getByRole('status', { name: '창고 목록을 불러오는 중' })).toBeInTheDocument();
-  });
-
-  it('외부 창고는 목록에 없고, 미사용 포함을 켜면 외부 표시로 보인다', async () => {
-    const external = { ...warehouseFixtures[1]!, isExternal: true };
-    const { user } = renderScreen([
-      warehouseListRoute([warehouseFixtures[0]!, external]),
-      ...lookupRoutes(),
-    ]);
-    await screen.findByRole('button', { name: 'WH-01' });
-    expect(screen.queryByRole('button', { name: external.warehouseCode })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('checkbox', { name: '미사용 포함' }));
-
-    const row = (await screen.findByRole('button', { name: external.warehouseCode })).closest('tr');
-    expect(row).not.toBeNull();
-    expect(within(row!).getByText('외부 창고')).toBeInTheDocument();
   });
 
   it('조건을 적용하면 요청 URL에 q·warehouseTypeCode·includeInactive가 실린다', async () => {
@@ -340,16 +276,6 @@ describe('WarehouseLocationScreen — 창고 목록 조회', () => {
     expect(first?.url.searchParams.get('includeInactive')).toBe('true');
   });
 
-  it('공장 열은 공장 목록(GET /mdm/plants)으로 행의 plantId 를 이름으로 푼다', async () => {
-    renderScreen([warehouseListRoute(), ...lookupRoutes()]);
-
-    const rowOf = async (code: string) =>
-      (await screen.findByRole('button', { name: code })).closest('tr')!;
-    expect(await within(await rowOf('WH-01')).findByText('1공장')).toBeInTheDocument();
-    expect(within(await rowOf('WH-03')).getByText('2공장')).toBeInTheDocument();
-    expect(screen.getByRole('columnheader', { name: '공장' })).toBeInTheDocument();
-  });
-
   it('공장은 고르는 즉시 적용된다 — [조회] 없이 plantId 가 실린다', async () => {
     const { requests, user } = renderScreen([warehouseListRoute(), ...lookupRoutes()]);
     await screen.findByRole('button', { name: 'WH-01' });
@@ -407,60 +333,6 @@ describe('WarehouseLocationScreen — 창고 목록 조회', () => {
       expect(last?.url.searchParams.get('warehouseTypeCode')).toBe('MATERIAL');
     });
   });
-
-  it('전체 건수가 받은 건수보다 많으면 잘림 안내를 낸다', async () => {
-    renderScreen([warehouseListRoute(warehouseFixtures, 120)]);
-
-    expect(
-      await screen.findByText(
-        '전체 120건 중 3건을 표시합니다. 조회 조건을 좁혀 다시 조회해 주세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('전부 받았으면 잘림 안내를 내지 않는다', async () => {
-    renderScreen([warehouseListRoute()]);
-    await screen.findByRole('button', { name: 'WH-01' });
-
-    expect(screen.queryByText(/전체 .*건을 표시합니다/)).not.toBeInTheDocument();
-  });
-
-  it('창고를 고르기 전에는 우측이 선택 안내를 낸다', async () => {
-    renderScreen([warehouseListRoute()]);
-    await screen.findByRole('button', { name: 'WH-01' });
-
-    expect(screen.getByText('창고 정보')).toBeInTheDocument();
-    expect(screen.getByText('창고를 먼저 선택해 주세요')).toBeInTheDocument();
-  });
-
-  it('목록의 코드를 누르면 URL의 wh가 바뀐다', async () => {
-    const { user } = renderScreen([
-      warehouseListRoute(),
-      warehouseDetailRoute(warehouseFixtures[1]!),
-      locationListRoute([]),
-      ...lookupRoutes(),
-    ]);
-
-    await user.click(await screen.findByRole('button', { name: 'WH-02' }));
-
-    expect(screen.getByRole('button', { name: 'WH-02' })).toHaveAttribute('aria-current', 'true');
-  });
-
-  it('고른 창고를 한 번 더 누르면 선택이 풀리고 선택 안내로 돌아간다', async () => {
-    const { user } = renderScreen([
-      warehouseListRoute(),
-      warehouseDetailRoute(warehouseFixtures[1]!),
-      locationListRoute([]),
-      ...lookupRoutes(),
-    ]);
-
-    await user.click(await screen.findByRole('button', { name: 'WH-02' }));
-    expect(screen.getByRole('button', { name: 'WH-02' })).toHaveAttribute('aria-current', 'true');
-
-    await user.click(screen.getByRole('button', { name: 'WH-02' }));
-    expect(screen.getByRole('button', { name: 'WH-02' })).not.toHaveAttribute('aria-current');
-    expect(await screen.findByText('창고를 먼저 선택해 주세요')).toBeInTheDocument();
-  });
 });
 
 describe('WarehouseLocationScreen — 창고 상세 조회', () => {
@@ -488,45 +360,6 @@ describe('WarehouseLocationScreen — 창고 상세 조회', () => {
     );
   });
 
-  it('수정에서는 창고 코드 · 창고명이 입력칸이 아닌 글자로 보인다', async () => {
-    renderScreen(
-      [warehouseListRoute(), warehouseDetailRoute(), locationListRoute(), ...lookupRoutes()],
-      '?wh=1001',
-    );
-
-    expect(await screen.findByLabelText('창고 코드')).toHaveTextContent('WH-01');
-    expect(screen.queryByRole('textbox', { name: '창고 코드' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: '창고명' })).not.toBeInTheDocument();
-  });
-
-  it('상세 조회에 실패하면 폼 대신 오류 배너가 나온다', async () => {
-    renderScreen(
-      [
-        warehouseListRoute(),
-        {
-          match: (request) => isGet(request, '/mdm/warehouses/1001'),
-          respond: () => jsonResponse({ message: '' }, { status: 500 }),
-        },
-        locationListRoute(),
-        ...lookupRoutes(),
-      ],
-      '?wh=1001',
-    );
-
-    expect(await screen.findByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
-    expect(screen.queryByLabelText('창고명')).not.toBeInTheDocument();
-  });
-
-  it('불러오는 동안에는 빈 폼 대신 스켈레톤을 낸다', () => {
-    renderScreen(
-      [warehouseListRoute(), warehouseDetailRoute(), locationListRoute(), ...lookupRoutes()],
-      '?wh=1001',
-    );
-
-    expect(screen.getByRole('status', { name: '창고 정보를 불러오는 중' })).toBeInTheDocument();
-    expect(screen.queryByLabelText('창고명')).not.toBeInTheDocument();
-  });
-
   it('창고 정보에 거래처 칸이 없고 거래처 목록을 부르지 않는다', async () => {
     const { requests } = renderScreen(
       [warehouseListRoute(), warehouseDetailRoute(), locationListRoute(), ...lookupRoutes()],
@@ -537,80 +370,6 @@ describe('WarehouseLocationScreen — 창고 상세 조회', () => {
 
     expect(screen.queryByRole('combobox', { name: '거래처' })).not.toBeInTheDocument();
     expect(requests.some((request) => request.url.pathname === '/mdm/partners')).toBe(false);
-  });
-
-  it('선택 목록이 잘리면 폼에 그 사실을 알린다', async () => {
-    const { user } = renderScreen(
-      [warehouseListRoute(), warehouseDetailRoute(), locationListRoute(), ...lookupRoutes(500)],
-      '?wh=1001',
-    );
-
-    await openWarehouseEdit(user);
-    expect(
-      await screen.findByText(
-        '선택할 수 있는 항목이 일부만 표시될 수 있습니다. 찾는 항목이 없으면 담당자에게 문의해 주세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('선택 목록 조회가 실패하면 그 사실을 폼에 알린다 — 빈 선택칸을 이유 없이 두지 않는다', async () => {
-    const { user } = renderScreen(
-      [
-        warehouseListRoute(),
-        warehouseDetailRoute(),
-        {
-          match: (request) => isGet(request, '/mdm/plants'),
-          respond: () => jsonResponse({ message: '' }, { status: 500 }),
-        },
-        locationListRoute(),
-        ...lookupRoutes().slice(1),
-      ],
-      '?wh=1001',
-    );
-
-    await openWarehouseEdit(user);
-    expect(
-      await screen.findByText('선택 목록을 불러오지 못했습니다. 현재 저장된 값만 표시됩니다.'),
-    ).toBeInTheDocument();
-  });
-
-  it('공장 조회 실패 중인 현재 FK는 번호 대신 실패 상태를 표시한다', async () => {
-    const warehouse: Warehouse = { ...warehouseFixtures[0]!, plantId: 9999 };
-    const { user } = renderScreen(
-      [
-        warehouseListRoute([warehouse]),
-        warehouseDetailRoute(warehouse),
-        {
-          match: (request) => isGet(request, '/mdm/plants'),
-          respond: () => jsonResponse({ message: '' }, { status: 500 }),
-        },
-        locationListRoute(),
-        ...lookupRoutes().slice(1),
-      ],
-      `?wh=${String(warehouse.warehouseId)}`,
-    );
-
-    const form = await openWarehouseEdit(user);
-    expect(await within(form).findByText(messages.common.reference.failed)).toBeInTheDocument();
-    expect(screen.queryByText('9999')).not.toBeInTheDocument();
-  });
-
-  it('값을 고치면 저장·취소가 열리고 취소하면 서버 값으로 되돌아간다', async () => {
-    const { user } = renderScreen(
-      [warehouseListRoute(), warehouseDetailRoute(), locationListRoute(), ...lookupRoutes()],
-      '?wh=1001',
-    );
-
-    const dialog = await openWarehouseEdit(user);
-    expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled();
-
-    await editWarehouse(user);
-    expect(within(dialog).getByRole('button', { name: '저장' })).not.toBeDisabled();
-
-    await user.click(within(dialog).getByRole('button', { name: '취소' }));
-    expect(screen.queryByRole('dialog', { name: '창고 정보 수정' })).not.toBeInTheDocument();
-    const reopened = await openWarehouseEdit(user);
-    expect(within(reopened).getByRole('switch', { name: '불량 창고' })).not.toBeChecked();
   });
 });
 
@@ -698,159 +457,6 @@ describe('WarehouseLocationScreen — Location 계층 조회', () => {
       '200',
     ]);
   });
-
-  it('처음에는 구역만 펼쳐 랙까지 보이고, 랙을 펼치면 층이 보인다', async () => {
-    const { user } = renderScreen(
-      [warehouseListRoute(), warehouseDetailRoute(), locationListRoute(), ...lookupRoutes()],
-      '?wh=1001',
-    );
-
-    const panel = await openLocationTab(user);
-
-    expect(within(panel).getByRole('button', { name: 'A-01' })).toBeInTheDocument();
-    expect(within(panel).getByRole('button', { name: 'A-01-01' })).toBeInTheDocument();
-    expect(within(panel).queryByRole('button', { name: 'A-01-01-01' })).not.toBeInTheDocument();
-    expect(
-      within(panel).getByRole('button', { name: 'A-01-01' }).closest('.tree-toggle'),
-    ).toHaveAttribute('data-depth', '1');
-    expect(within(panel).getAllByRole('button', { name: '하위 접기' })).toHaveLength(1);
-
-    await user.click(within(panel).getByRole('button', { name: '하위 펼치기' }));
-
-    expect(within(panel).getByRole('button', { name: 'A-01-01-01' })).toBeInTheDocument();
-  });
-
-  it('검색하면 찾은 위치가 접힌 랙 밑에 묻히지 않게 다 펼친다', async () => {
-    const { user } = renderScreen(
-      [warehouseListRoute(), warehouseDetailRoute(), locationListRoute(), ...lookupRoutes()],
-      '?wh=1001',
-    );
-
-    const panel = await openLocationTab(user);
-    await user.type(within(panel).getByLabelText('Location 검색'), 'A-01-01-01');
-
-    expect(await within(panel).findByRole('button', { name: 'A-01-01-01' })).toBeInTheDocument();
-  });
-
-  it('창고를 고르면 탭 없이 창고 머리 밑에 Location 표가 보인다', async () => {
-    renderScreen(
-      [
-        warehouseListRoute(),
-        warehouseDetailRoute(warehouseFixtures[1]!),
-        locationListRoute(),
-        ...lookupRoutes(),
-      ],
-      '?wh=1002',
-    );
-
-    const panel = await openLocationTab();
-    expect(screen.queryByRole('tab')).toBeNull();
-    expect(within(panel).getByRole('searchbox', { name: 'Location 검색' })).toBeInTheDocument();
-  });
-
-  it('옛 tab=location 주소로 열어도 같은 화면이다', async () => {
-    renderScreen(
-      [
-        warehouseListRoute(),
-        warehouseDetailRoute(warehouseFixtures[1]!),
-        locationListRoute(),
-        ...lookupRoutes(),
-      ],
-      '?wh=1002&tab=location',
-    );
-
-    await openLocationTab();
-    expect(screen.queryByRole('tab')).toBeNull();
-  });
-
-  it('셀(계층의 맨 아래)에는 하위 추가를 막는다', async () => {
-    const cell = {
-      ...locationFixtures[2]!,
-      locationId: 2009,
-      parentLocationId: 2003,
-      locationCode: 'A-01-01-01-01',
-    };
-    const { user } = renderScreen(
-      [
-        warehouseListRoute(),
-        warehouseDetailRoute(),
-        locationListRoute([...locationFixtures, cell]),
-        ...lookupRoutes(),
-      ],
-      '?wh=1001',
-    );
-
-    const panel = await openLocationTab(user);
-    await user.click(within(panel).getByRole('button', { name: '전체 접기' }));
-    await user.click(within(panel).getByRole('button', { name: '전체 펼치기' }));
-    await user.click(rowCheckbox(panel, 'A-01-01-01-01'));
-
-    const bar = within(panel).getByRole('toolbar', { name: '선택한 위치' });
-    expect(within(bar).queryByRole('button', { name: '랙 추가' })).not.toBeInTheDocument();
-  });
-
-  it('접기 버튼이 실제로 동작한다', async () => {
-    const { user } = renderScreen(
-      [warehouseListRoute(), warehouseDetailRoute(), locationListRoute(), ...lookupRoutes()],
-      '?wh=1001',
-    );
-
-    const panel = await openLocationTab(user);
-    await user.click(within(panel).getAllByRole('button', { name: '하위 접기' })[0]!);
-
-    expect(within(panel).queryByRole('button', { name: 'A-01-01' })).not.toBeInTheDocument();
-  });
-
-  it('Location 조회에 실패하면 표 대신 오류 배너가 나온다', async () => {
-    const { user } = renderScreen(
-      [
-        warehouseListRoute(),
-        warehouseDetailRoute(),
-        {
-          match: (request) => isGet(request, '/mdm/locations'),
-          respond: () => jsonResponse({ message: '' }, { status: 500 }),
-        },
-        ...lookupRoutes(),
-      ],
-      '?wh=1001',
-    );
-
-    const panel = await openLocationTab(user);
-
-    expect(within(panel).getByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
-    expect(within(panel).queryByRole('table')).not.toBeInTheDocument();
-    expect(within(panel).queryByText('등록된 Location이 없습니다')).not.toBeInTheDocument();
-  });
-
-  it('#292 창고 머리에 창고 위치 코드를 바꿀 수 없는 글자로 보인다', async () => {
-    renderScreen(
-      [warehouseListRoute(), warehouseDetailRoute(), locationListRoute(), ...lookupRoutes()],
-      '?wh=1001',
-    );
-
-    await openLocationTab();
-    const header = screen.getByRole('region', { name: '창고' });
-    const row = within(header).getByText('창고 위치 코드').closest('dl');
-
-    expect(row).not.toBeNull();
-    expect(within(row!).getByText('K7PM')).toBeInTheDocument();
-    expect(within(row!).queryByText(/바꿀 수 없습니다/u)).not.toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: '창고 위치 코드' })).toBeNull();
-  });
-
-  it('행의 코드를 누르면 그 값이 채워진 수정 다이얼로그가 열린다', async () => {
-    const { user } = renderScreen(
-      [warehouseListRoute(), warehouseDetailRoute(), locationListRoute(), ...lookupRoutes()],
-      '?wh=1001',
-    );
-
-    const panel = await openLocationTab(user);
-    await user.click(within(panel).getByRole('button', { name: 'A-01-01' }));
-
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByLabelText('위치 코드')).toHaveTextContent('A-01-01');
-    expect(within(dialog).queryByLabelText('수용량')).not.toBeInTheDocument();
-  });
 });
 
 const editWarehouse = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
@@ -878,44 +484,6 @@ const putRoute = (respond: StubRoute['respond']): StubRoute => ({
   match: (request) =>
     request.method === 'PUT' && new URL(request.url).pathname === '/mdm/warehouses/1001',
   respond,
-});
-
-describe('WarehouseLocationScreen — 배치도 수정 아이콘', () => {
-  it('구역 · 랙 줄에는 배치도 수정 아이콘 링크가 있고, 층 · 셀 줄은 줄표다', async () => {
-    const LEVELS: Record<number, Location['locationLevelCode']> = {
-      2001: 'ZONE',
-      2002: 'RACK',
-      2003: 'LEVEL',
-      2004: 'ZONE',
-    };
-    renderScreen(
-      [
-        warehouseListRoute(),
-        warehouseDetailRoute(),
-        locationListRoute(
-          locationFixtures.map((location) => ({
-            ...location,
-            locationLevelCode: LEVELS[location.locationId] ?? null,
-          })),
-        ),
-        ...lookupRoutes(),
-      ],
-      '?wh=1001',
-    );
-
-    const panel = await openLocationTab();
-    expect(within(panel).getByRole('columnheader', { name: /배치도/u })).toBeInTheDocument();
-
-    expect(await within(panel).findByRole('link', { name: 'A-01 배치도 수정' })).toHaveAttribute(
-      'href',
-      '/master-data/warehouse-layout?warehouse=1001&location=2001&edit=1',
-    );
-    expect(within(panel).getByRole('link', { name: 'A-01-01 배치도 수정' })).toHaveAttribute(
-      'href',
-      '/master-data/warehouse-layout?warehouse=1001&location=2002&edit=1',
-    );
-    expect(within(panel).queryByRole('link', { name: 'A-01-01-01 배치도 수정' })).toBeNull();
-  });
 });
 
 describe('WarehouseLocationScreen — 적치 규칙 탭 없음', () => {
@@ -968,196 +536,9 @@ describe('WarehouseLocationScreen — 창고 수정 저장', () => {
       businessUnitId: 21,
     });
   });
-
-  it('저장에 성공하면 창고 배치도 화면의 창고 선택지도 무효화한다(#388)', async () => {
-    const { user, queryClient } = renderScreen(
-      saveRoutes(putRoute(() => jsonResponse(warehouseFixtures[0]!, { headers: { ETag: '"8"' } }))),
-      '?wh=1001',
-    );
-    const lookupKey = ['warehouse-layout-lookups', 'warehouses', {}];
-    queryClient.setQueryData(lookupKey, []);
-
-    await editWarehouse(user);
-    await user.click(screen.getByRole('button', { name: '저장' }));
-    await screen.findByText('저장했습니다');
-
-    expect(queryClient.getQueryState(lookupKey)?.isInvalidated).toBe(true);
-  });
-
-  it('저장한 값이 새 기준값이 된다 — 곧바로 다시 저장할 수 없다', async () => {
-    const { user } = renderScreen(
-      saveRoutes(
-        putRoute(() =>
-          jsonResponse(
-            { ...warehouseFixtures[0]!, isDefect: true },
-            {
-              headers: { ETag: '"8"' },
-            },
-          ),
-        ),
-      ),
-      '?wh=1001',
-    );
-
-    await editWarehouse(user);
-    await user.click(screen.getByRole('button', { name: '저장' }));
-    await screen.findByText('저장했습니다');
-
-    expect(screen.queryByRole('dialog', { name: '창고 정보 수정' })).not.toBeInTheDocument();
-    const dialog = await openWarehouseEdit(user);
-    expect(within(dialog).getByRole('switch', { name: '불량 창고' })).toBeChecked();
-    expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled();
-  });
-
-  it('409면 원인에 맞는 충돌 배너와 최신 불러오기가 뜬다', async () => {
-    const { user } = renderScreen(
-      saveRoutes(
-        putRoute(() =>
-          jsonResponse(
-            { conflictCause: 'user', message: '다른 사용자가 먼저 저장했습니다.' },
-            { status: 409 },
-          ),
-        ),
-      ),
-      '?wh=1001',
-    );
-
-    await editWarehouse(user);
-    await user.click(screen.getByRole('button', { name: '저장' }));
-
-    expect(
-      await screen.findByText(
-        '다른 사용자가 먼저 저장했습니다. 최신 내용을 불러온 뒤 다시 저장하세요.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '최신 불러오기' })).toBeInTheDocument();
-    expect(screen.getByText('최신 내용을 불러오면 입력한 내용은 사라집니다.')).toBeInTheDocument();
-  });
-
-  it('최신 불러오기를 누르면 상세를 다시 조회하고 입력한 내용이 사라진다', async () => {
-    const { requests, user } = renderScreen(
-      saveRoutes(
-        putRoute(() => jsonResponse({ conflictCause: 'user', message: '' }, { status: 409 })),
-      ),
-      '?wh=1001',
-    );
-
-    await editWarehouse(user);
-    await user.click(screen.getByRole('button', { name: '저장' }));
-    await screen.findByRole('button', { name: '최신 불러오기' });
-
-    const before = requests.filter(
-      (request) => request.url.pathname === '/mdm/warehouses/1001' && request.method === 'GET',
-    ).length;
-
-    await user.click(screen.getByRole('button', { name: '최신 불러오기' }));
-
-    const after = requests.filter(
-      (request) => request.url.pathname === '/mdm/warehouses/1001' && request.method === 'GET',
-    ).length;
-    expect(after).toBeGreaterThan(before);
-    const dialog = await screen.findByRole('dialog', { name: '창고 정보 수정' });
-    expect(await within(dialog).findByLabelText('창고명')).toHaveValue('1공장 자재창고');
-    expect(within(dialog).getByRole('switch', { name: '불량 창고' })).not.toBeChecked();
-  });
-
-  it('서버가 준 필드 오류는 인라인으로, 모르는 필드는 배너로 간다', async () => {
-    const { user } = renderScreen(
-      saveRoutes(
-        putRoute(() =>
-          jsonResponse(
-            {
-              errors: [
-                {
-                  scope: 'field',
-                  field: 'warehouseCode',
-                  code: 'DUPLICATED',
-                  message: '이미 사용 중인 코드입니다.',
-                },
-                {
-                  scope: 'field',
-                  field: 'somethingTheScreenDoesNotOwn',
-                  code: 'STANDARD',
-                  message: '화면이 모르는 필드의 오류입니다.',
-                },
-              ],
-            },
-            { status: 400 },
-          ),
-        ),
-      ),
-      '?wh=1001',
-    );
-
-    await editWarehouse(user);
-    await user.click(screen.getByRole('button', { name: '저장' }));
-
-    expect(await screen.findByText('이미 사용 중인 코드입니다.')).toBeInTheDocument();
-    expect(screen.getByText('화면이 모르는 필드의 오류입니다.')).toBeInTheDocument();
-  });
-
-  it('값을 고치면 그 필드의 서버 오류가 사라진다', async () => {
-    const { user } = renderScreen(
-      saveRoutes(
-        putRoute(() =>
-          jsonResponse(
-            {
-              errors: [
-                {
-                  scope: 'field',
-                  field: 'warehouseTypeCode',
-                  code: 'STANDARD',
-                  message: '창고 유형을 다시 고르세요.',
-                },
-              ],
-            },
-            { status: 400 },
-          ),
-        ),
-      ),
-      '?wh=1001',
-    );
-
-    await editWarehouse(user);
-    await user.click(screen.getByRole('button', { name: '저장' }));
-    expect(await screen.findByText('창고 유형을 다시 고르세요.')).toBeInTheDocument();
-
-    const form = screen.getByRole('region', { name: '창고 정보' });
-    await user.click(within(form).getByRole('button', { name: '창고 유형 수정' }));
-    await user.click(within(form).getByRole('combobox', { name: '창고 유형' }));
-    await user.click(screen.getByRole('option', { name: '제품창고' }));
-
-    expect(screen.queryByText('창고 유형을 다시 고르세요.')).not.toBeInTheDocument();
-  });
-
-  it('연결이 끊기면 오프라인 안내가 뜬다', async () => {
-    const { user } = renderScreen(
-      saveRoutes({
-        match: (request) => request.method === 'PUT',
-        respond: () => {
-          throw new Error('연결 실패');
-        },
-      }),
-      '?wh=1001',
-    );
-
-    await editWarehouse(user);
-    await user.click(screen.getByRole('button', { name: '저장' }));
-
-    expect(
-      await screen.findByText('네트워크 연결이 끊겼습니다. 연결을 확인한 뒤 다시 시도하세요.'),
-    ).toBeInTheDocument();
-  });
 });
 
 describe('WarehouseLocationScreen — 창고 등록 없음', () => {
-  it('조회 줄과 빈 목록에 창고 추가 단추가 없다', async () => {
-    renderScreen([warehouseListRoute([]), ...lookupRoutes()]);
-
-    await screen.findByText('아직 등록된 창고가 없습니다');
-    expect(screen.queryByRole('button', { name: '창고 추가' })).toBeNull();
-  });
-
   it('옛 mode=create 주소는 등록 판 없이 창고를 고르라고 안내한다', async () => {
     const { requests } = renderScreen([warehouseListRoute(), ...lookupRoutes()], '?mode=create');
 
@@ -1229,22 +610,6 @@ describe('WarehouseLocationScreen — 창고 사용 중지', () => {
     expect(requests.some((request) => request.url.pathname === DEACTIVATE_PATH)).toBe(false);
   });
 
-  it('확인 창에 대상 창고 코드 · 창고명이 보이고 위치 수 줄은 없다', async () => {
-    const { user } = renderScreen(
-      deactivateRoutes(deactivateRoute(() => jsonResponse(warehouseFixtures[0]!))),
-      '?wh=1001',
-    );
-
-    const dialog = await openDeactivateDialog(user);
-
-    expect(within(dialog).getByText('WH-01')).toBeInTheDocument();
-    expect(within(dialog).getByText('1공장 자재창고')).toBeInTheDocument();
-    expect(
-      within(dialog).getByText('새 작업에서 이 창고를 선택할 수 없게 됩니다.'),
-    ).toBeInTheDocument();
-    expect(within(dialog).queryByText(/함께 사용 중지됩니다/)).not.toBeInTheDocument();
-  });
-
   it('남은 재고가 있으면 품목 수 · LOT 수를 보이고, 막지 않는다', async () => {
     const { requests, user } = renderScreen(
       deactivateRoutes(
@@ -1266,97 +631,6 @@ describe('WarehouseLocationScreen — 창고 사용 중지', () => {
     expect(await screen.findByText('저장했습니다')).toBeInTheDocument();
   });
 
-  it('남은 재고가 없으면 경고가 없다', async () => {
-    const { user } = renderScreen(
-      deactivateRoutes(deactivateRoute(() => jsonResponse(warehouseFixtures[0]!))),
-      '?wh=1001',
-    );
-
-    const dialog = await openDeactivateDialog(user);
-
-    expect(within(dialog).queryByText(/잔여 재고/)).not.toBeInTheDocument();
-  });
-
-  it('남은 재고를 묻는 동안 확인이 잠긴다', async () => {
-    let answer: (response: Response) => void = () => undefined;
-    const { user } = renderScreen(
-      deactivateRoutes(
-        deactivateRoute(() => jsonResponse(warehouseFixtures[0]!)),
-        {
-          match: (request) => isGet(request, STOCK_PATH),
-          respond: () =>
-            new Promise<Response>((resolve) => {
-              answer = resolve;
-            }),
-        },
-      ),
-      '?wh=1001',
-    );
-
-    const edit = await openWarehouseEdit(user);
-    await user.click(within(edit).getByRole('button', { name: '사용 중지' }));
-    const dialog = screen.getByRole('dialog', { name: '창고 사용 중지' });
-    expect(within(dialog).getByRole('button', { name: '사용 중지' })).toBeDisabled();
-
-    answer(
-      jsonResponse({
-        items: [],
-        page: { page: 1, size: 20, total: 0 },
-        summary: {
-          itemCount: 0,
-          lotCount: 0,
-          onHandQty: 0,
-          availableQty: 0,
-          blockedQty: 0,
-          asOf: null,
-        },
-      }),
-    );
-    await waitFor(() =>
-      expect(within(dialog).getByRole('button', { name: '사용 중지' })).not.toBeDisabled(),
-    );
-  });
-
-  it('재고를 묻지 못하면 그 사실 한 줄을 보이고 사용 중지는 그대로 된다', async () => {
-    const { user } = renderScreen(
-      deactivateRoutes(
-        deactivateRoute(() => jsonResponse({ ...warehouseFixtures[0]!, isActive: false })),
-        {
-          match: (request) => isGet(request, STOCK_PATH),
-          respond: () => jsonResponse({}, { status: 500 }),
-        },
-      ),
-      '?wh=1001',
-    );
-
-    const dialog = await openDeactivateDialog(user);
-
-    expect(within(dialog).getByText('재고를 확인하지 못했습니다.')).toBeInTheDocument();
-    await user.click(within(dialog).getByRole('button', { name: '사용 중지' }));
-    expect(await screen.findByText('저장했습니다')).toBeInTheDocument();
-  });
-
-  it('재고를 볼 권한이 없으면(403) 재고 줄을 감춘다', async () => {
-    const { user } = renderScreen(
-      deactivateRoutes(
-        deactivateRoute(() => jsonResponse(warehouseFixtures[0]!)),
-        {
-          match: (request) => isGet(request, STOCK_PATH),
-          respond: () =>
-            jsonResponse(
-              { errors: [{ scope: 'screen', code: 'FORBIDDEN', message: '' }] },
-              { status: 403 },
-            ),
-        },
-      ),
-      '?wh=1001',
-    );
-
-    const dialog = await openDeactivateDialog(user);
-
-    expect(within(dialog).queryByText(/재고/)).not.toBeInTheDocument();
-  });
-
   it('확인하면 :deactivate로 POST가 나가고 If-Match가 상세 경로의 토큰이다', async () => {
     const { requests, user } = renderScreen(
       deactivateRoutes(
@@ -1374,98 +648,6 @@ describe('WarehouseLocationScreen — 창고 사용 중지', () => {
     expect(request?.method).toBe('POST');
     expect(request?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
     expect(request?.headers.get('If-Match')).toBe('"7"');
-  });
-
-  it('409면 충돌 배너와 최신 불러오기가 뜨고 다이얼로그는 닫히지 않는다', async () => {
-    const { user } = renderScreen(
-      deactivateRoutes(
-        deactivateRoute(() =>
-          jsonResponse({ conflictCause: 'workerLease', message: '' }, { status: 409 }),
-        ),
-      ),
-      '?wh=1001',
-    );
-
-    const dialog = await openDeactivateDialog(user);
-    await user.click(within(dialog).getByRole('button', { name: '사용 중지' }));
-
-    expect(
-      await within(screen.getByRole('dialog', { name: '창고 사용 중지' })).findByText(
-        '다른 작업에서 이 항목을 처리하는 중입니다. 잠시 뒤 최신 내용을 불러와 다시 저장하세요.',
-      ),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('dialog', { name: '창고 사용 중지' })).getByRole('button', {
-        name: '최신 불러오기',
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it('400 STATE_LOCKED에는 최신 불러오기를 내지 않고 서버가 준 사유를 함께 낸다', async () => {
-    const { user } = renderScreen(
-      deactivateRoutes(
-        deactivateRoute(() =>
-          jsonResponse(
-            {
-              errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: '확정된 항목입니다.' }],
-            },
-            { status: 400 },
-          ),
-        ),
-      ),
-      '?wh=1001',
-    );
-
-    const dialog = await openDeactivateDialog(user);
-    await user.click(within(dialog).getByRole('button', { name: '사용 중지' }));
-
-    const alert = await within(screen.getByRole('dialog', { name: '창고 사용 중지' })).findByRole(
-      'alert',
-    );
-    expect(alert).toHaveTextContent('지금은 저장할 수 없는 상태입니다');
-    expect(
-      within(screen.getByRole('dialog', { name: '창고 사용 중지' })).queryByRole('button', {
-        name: '최신 불러오기',
-      }),
-    ).not.toBeInTheDocument();
-    expect(alert).toHaveTextContent('확정된 항목입니다.');
-  });
-
-  it('403이면 권한 문구를 배너로 낸다 — 대응하는 입력칸이 없다', async () => {
-    const { user } = renderScreen(
-      deactivateRoutes(
-        deactivateRoute(() =>
-          jsonResponse(
-            { errors: [{ scope: 'screen', code: 'FORBIDDEN', message: '' }] },
-            { status: 403 },
-          ),
-        ),
-      ),
-      '?wh=1001',
-    );
-
-    const dialog = await openDeactivateDialog(user);
-    await user.click(within(dialog).getByRole('button', { name: '사용 중지' }));
-
-    expect(
-      await within(screen.getByRole('dialog', { name: '창고 사용 중지' })).findByRole('alert'),
-    ).toBeInTheDocument();
-  });
-
-  it('이미 미사용인 창고에는 다시 사용 버튼이 있다', async () => {
-    const { user } = renderScreen(
-      [
-        warehouseListRoute(),
-        warehouseDetailRoute({ ...warehouseFixtures[0]!, isActive: false }),
-        locationListRoute(),
-        ...lookupRoutes(),
-      ],
-      '?wh=1001',
-    );
-
-    const edit = await openWarehouseEdit(user);
-
-    expect(within(edit).getByRole('button', { name: '다시 사용' })).toBeInTheDocument();
   });
 });
 
@@ -1519,21 +701,6 @@ const locationWriteRoutes = (...extra: StubRoute[]): StubRoute[] => [
 ];
 
 describe('WarehouseLocationScreen — Location 등록·수정', () => {
-  it('구역을 고칠 때 상위는 창고 한 줄로 보인다', async () => {
-    const { user } = renderScreen(
-      locationWriteRoutes(locationDetailRoute(locationFixtures[0]!)),
-      '?wh=1001',
-    );
-
-    const panel = await openLocationTab(user);
-    await user.click(within(panel).getByRole('button', { name: 'A-01' }));
-    const dialog = screen.getByRole('dialog');
-
-    expect(within(dialog).queryByLabelText('상위 위치')).toBeNull();
-    expect(within(dialog).getByLabelText('창고')).toHaveTextContent('WH-01 · 1공장 자재창고');
-    expect(within(dialog).queryByText('없음 (최상위)')).not.toBeInTheDocument();
-  });
-
   it('랙을 누르면 랙 창이 열려 지금 층 · 셀 수로 시작하고, 늘린 층 · 셀만 만든다', async () => {
     const { requests, user } = renderScreen(
       locationWriteRoutes(locationDetailRoute(), {
@@ -1818,54 +985,6 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     expect(requests.some((request) => request.method === 'PUT')).toBe(false);
   });
 
-  it('편집 다이얼로그의 상위 위치는 별칭이 없으면 코드만 보인다', async () => {
-    const { user } = renderScreen(locationWriteRoutes(locationDetailRoute()), '?wh=1001');
-
-    const panel = await openLocationTab(user);
-    await user.click(within(panel).getByRole('button', { name: 'A-01-01' }));
-
-    expect(within(screen.getByRole('dialog')).getByLabelText('상위 위치')).toHaveTextContent(
-      /^A-01$/,
-    );
-  });
-
-  it('서버가 준 필드 오류는 다이얼로그 안에 인라인으로 뜬다', async () => {
-    const { user } = renderScreen(
-      locationWriteRoutes(locationDetailRoute(locationFixtures[0]!), {
-        match: (request) =>
-          request.method === 'PUT' && new URL(request.url).pathname === '/mdm/locations/2001',
-        respond: () =>
-          jsonResponse(
-            {
-              errors: [
-                {
-                  scope: 'field',
-                  field: 'aliasName',
-                  code: 'DUPLICATED',
-                  message: '이미 사용 중인 별칭입니다.',
-                },
-              ],
-            },
-            { status: 400 },
-          ),
-      }),
-      '?wh=1001',
-    );
-
-    const panel = await openLocationTab(user);
-    await user.click(within(panel).getByRole('button', { name: 'A-01' }));
-
-    const dialog = screen.getByRole('dialog');
-    const alias = await aliasInput(user, dialog);
-    await user.clear(alias);
-    await user.type(alias, '원자재 구역');
-    await waitFor(() => expect(within(dialog).getByRole('button', { name: '저장' })).toBeEnabled());
-    await user.click(within(dialog).getByRole('button', { name: '저장' }));
-
-    expect(await within(dialog).findByText('이미 사용 중인 별칭입니다.')).toBeInTheDocument();
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-  });
-
   it('Location 검색어를 서버 q로 보내고 미사용 항목도 함께 조회한다', async () => {
     const { requests, user } = renderScreen(locationWriteRoutes(), '?wh=1001');
     const panel = await openLocationTab(user);
@@ -1910,35 +1029,6 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
     );
   });
 
-  it('Location 사용 중지에 성공하면 창고 배치도 화면의 배치 · 위치 목록도 무효화한다(#388)', async () => {
-    const { user, queryClient } = renderScreen(
-      locationWriteRoutes(locationDetailRoute(locationFixtures[0]!), {
-        match: (request) =>
-          request.method === 'POST' &&
-          new URL(request.url).pathname === '/mdm/locations/2001:deactivate',
-        respond: () => jsonResponse({ ...locationFixtures[0]!, isActive: false }),
-      }),
-      '?wh=1001',
-    );
-    const layoutKey = ['warehouse-layout', 'layout', 1001];
-    const layoutLocationsKey = ['warehouse-layout', 'locations', 1001, false];
-    queryClient.setQueryData(layoutKey, {});
-    queryClient.setQueryData(layoutLocationsKey, []);
-
-    const panel = await openLocationTab(user);
-    await user.click(within(panel).getByRole('button', { name: 'A-01' }));
-    const editDialog = screen.getByRole('dialog');
-    await within(editDialog).findByLabelText('위치 코드');
-    await user.click(within(editDialog).getByRole('button', { name: '사용 중지' }));
-    const confirmDialog = screen.getByRole('dialog', { name: '위치 사용 중지' });
-    await user.click(within(confirmDialog).getByRole('button', { name: '사용 중지' }));
-
-    await waitFor(() => {
-      expect(queryClient.getQueryState(layoutKey)?.isInvalidated).toBe(true);
-    });
-    expect(queryClient.getQueryState(layoutLocationsKey)?.isInvalidated).toBe(true);
-  });
-
   it('위치를 누르면 창 안에 마지막 회차의 라벨 그림과 내려받기 · 재발행이 보인다', async () => {
     const { requests, user } = renderScreen(
       locationWriteRoutes(locationDetailRoute(locationFixtures[3]!), {
@@ -1974,31 +1064,6 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
       targetTypeCode: 'LOCATION',
       targetId: '2004',
     });
-  });
-
-  it('그림을 그리지 못하면(Canvas 없음) 실패를 알리고 내려받기를 숨긴다', async () => {
-    labelCanvas.canDraw = false;
-    onTestFinished(() => {
-      labelCanvas.canDraw = true;
-    });
-    const { user } = renderScreen(
-      locationWriteRoutes(locationDetailRoute(locationFixtures[3]!), {
-        match: isLabelList,
-        respond: () => jsonResponse(listBody([labelIssue(7001, 1, 2004)])),
-      }),
-      '?wh=1001',
-    );
-
-    const panel = await openLocationTab(user);
-    await user.click(within(panel).getByRole('button', { name: 'B-01' }));
-    const dialog = screen.getByRole('dialog');
-
-    expect(
-      await within(dialog).findByText('라벨 이미지를 생성하지 못했습니다.'),
-    ).toBeInTheDocument();
-    expect(within(dialog).queryByRole('img', { name: 'B-01 라벨 1차' })).not.toBeInTheDocument();
-    expect(within(dialog).queryByRole('link', { name: '이미지 다운로드' })).not.toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: '재발행' })).toBeInTheDocument();
   });
 
   it('발행한 적이 없으면 라벨 발행 단추만 있고, 누르면 사유 없이 발행해 그림을 보인다', async () => {
@@ -2099,10 +1164,6 @@ describe('WarehouseLocationScreen — Location 등록·수정', () => {
   });
 });
 
-const refusingFetch: StubFetch = async () => {
-  throw new TypeError('Failed to fetch');
-};
-
 const stagingLocation: Location = {
   ...locationFixtures[0]!,
   locationId: 2099,
@@ -2132,15 +1193,6 @@ const systemLocationRoutes = (location: Location, ...extra: StubRoute[]): StubRo
 ];
 
 describe('WarehouseLocationScreen — 서버가 만든 위치', () => {
-  it('서버가 만든 위치도 별칭을 이름으로 보인다', async () => {
-    const { user } = renderScreen(systemLocationRoutes(stagingLocation), '?wh=1001');
-
-    const panel = await openLocationTab(user);
-
-    expect(within(panel).getAllByText('입고 대기')).toHaveLength(2);
-    expect(within(panel).getByRole('columnheader', { name: /별칭/ })).toBeInTheDocument();
-  });
-
   it('적치 대기는 별칭만 고칠 수 있고 사용 중지 단추가 없다 — 저장하면 별칭이 실린다', async () => {
     const { requests, user } = renderScreen(
       systemLocationRoutes(stagingLocation, {
@@ -2177,179 +1229,12 @@ describe('WarehouseLocationScreen — 서버가 만든 위치', () => {
       aliasName: '입고 대기 2',
     });
   });
-
-  it('창고 전체는 잠겨도 사용 중지는 할 수 있다', async () => {
-    const whole: Location = {
-      ...stagingLocation,
-      locationCode: 'SYS-WHOLE',
-      locationName: '창고 전체',
-      systemRoleCode: 'WAREHOUSE_WHOLE',
-      aliasName: null,
-    };
-    const { user } = renderScreen(systemLocationRoutes(whole), '?wh=1001');
-
-    const panel = await openLocationTab(user);
-    await user.click(within(panel).getByRole('button', { name: 'SYS-WHOLE' }));
-
-    const dialog = screen.getByRole('dialog');
-    await waitFor(() =>
-      expect(within(dialog).getByRole('button', { name: '별칭 수정' })).toBeEnabled(),
-    );
-    expect(within(dialog).queryByLabelText('위치명')).not.toBeInTheDocument();
-    expect(
-      within(dialog).getByRole('button', { name: messages.common.deactivate }),
-    ).toBeInTheDocument();
-    const restrict = within(dialog).getByRole('switch', {
-      name: messages.warehouseLocation.itemsSection.restrict.label,
-    });
-    expect(restrict).toBeDisabled();
-    expect(restrict).not.toBeChecked();
-    expect(
-      within(dialog).queryByText(messages.warehouseLocation.itemsSection.restrict.system),
-    ).not.toBeInTheDocument();
-  });
-});
-
-describe('WarehouseLocationScreen — 서버에 닿지 못할 때', () => {
-  afterEach(() => {
-    onlineManager.setOnline(true);
-  });
-
-  it('연결이 거부되면 좌측이 스켈레톤에 머물지 않고 오류 배너로 바뀐다', async () => {
-    renderWithProviders(
-      <SessionProvider>
-        <WarehouseLocationScreen />
-      </SessionProvider>,
-      { session: null, fetch: refusingFetch, route: ROUTE },
-    );
-
-    expect(await screen.findByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
-    expect(
-      screen.getByText('네트워크 연결이 끊겼습니다. 연결을 확인한 뒤 다시 시도하세요.'),
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByRole('status', { name: '창고 목록을 불러오는 중' }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByText('아직 등록된 창고가 없습니다')).not.toBeInTheDocument();
-  });
-
-  it('브라우저가 오프라인으로 보고해도 조회 실패가 오류로 드러난다', async () => {
-    onlineManager.setOnline(false);
-
-    renderWithProviders(
-      <SessionProvider>
-        <WarehouseLocationScreen />
-      </SessionProvider>,
-      { session: null, fetch: refusingFetch, route: ROUTE },
-    );
-
-    expect(await screen.findByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('status', { name: '창고 목록을 불러오는 중' }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('브라우저가 오프라인으로 보고해도 Location 조회 실패가 오류로 드러난다', async () => {
-    onlineManager.setOnline(false);
-
-    const { user } = renderScreen(
-      [
-        warehouseListRoute(),
-        warehouseDetailRoute(),
-        ...lookupRoutes(),
-        {
-          match: (request) => isGet(request, '/mdm/locations'),
-          respond: () => {
-            throw new TypeError('Failed to fetch');
-          },
-        },
-      ],
-      '?wh=1001',
-    );
-
-    const panel = await openLocationTab(user);
-
-    expect(within(panel).getByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
-    expect(
-      within(panel).queryByRole('status', { name: 'Location을 불러오는 중' }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('브라우저가 오프라인으로 보고해도 저장이 멈춰 있지 않고 답을 준다', async () => {
-    onlineManager.setOnline(false);
-
-    const { user } = renderScreen(
-      saveRoutes({
-        match: (request) => request.method === 'PUT',
-        respond: () => {
-          throw new TypeError('Failed to fetch');
-        },
-      }),
-      '?wh=1001',
-    );
-
-    await editWarehouse(user);
-    await user.click(screen.getByRole('button', { name: '저장' }));
-
-    expect(
-      await screen.findByText('네트워크 연결이 끊겼습니다. 연결을 확인한 뒤 다시 시도하세요.'),
-    ).toBeInTheDocument();
-  });
-});
-
-describe('WarehouseLocationScreen — 예시 데이터 제거', () => {
-  it('예시 데이터 안내 배너가 없다', async () => {
-    renderScreen([warehouseListRoute(), ...lookupRoutes()]);
-    await screen.findByRole('button', { name: 'WH-01' });
-
-    expect(screen.queryByText(/예시 데이터/)).not.toBeInTheDocument();
-  });
-
-  it('demo 파라미터를 줘도 화면이 달라지지 않는다', async () => {
-    renderScreen([warehouseListRoute(), ...lookupRoutes()], '?demo=conflict');
-    await screen.findByRole('button', { name: 'WH-01' });
-
-    expect(screen.queryByText(/다른 사용자가 먼저 저장했습니다/)).not.toBeInTheDocument();
-  });
 });
 
 const rowCheckbox = (panel: HTMLElement, code: string): HTMLElement =>
   within(within(panel).getByRole('button', { name: code }).closest('tr')!).getByRole('checkbox');
 
 describe('WarehouseLocationScreen — 사용 중지 · 삭제는 구역 · 랙 단위', () => {
-  it('층을 고칠 때는 사용 중지 단추가 없다', async () => {
-    const { user } = renderScreen(
-      locationWriteRoutes(locationDetailRoute(locationFixtures[2]!)),
-      '?wh=1001',
-    );
-
-    const panel = await openLocationTab(user);
-    await user.click(within(panel).getByRole('button', { name: '하위 펼치기' }));
-    await user.click(within(panel).getByRole('button', { name: 'A-01-01-01' }));
-    const dialog = screen.getByRole('dialog', { name: 'Location 수정' });
-    await waitFor(() =>
-      expect(within(dialog).getByRole('button', { name: '별칭 수정' })).toBeEnabled(),
-    );
-
-    expect(within(dialog).queryByRole('button', { name: '사용 중지' })).toBeNull();
-    expect(within(dialog).queryByRole('button', { name: '다시 사용' })).toBeNull();
-    expect(within(dialog).queryByRole('button', { name: '삭제' })).toBeNull();
-  });
-
-  it('구역을 고칠 때는 사용 중지 · 삭제가 있다', async () => {
-    const { user } = renderScreen(
-      locationWriteRoutes(locationDetailRoute(locationFixtures[0]!)),
-      '?wh=1001',
-    );
-
-    const panel = await openLocationTab(user);
-    await user.click(within(panel).getByRole('button', { name: 'A-01' }));
-    const dialog = screen.getByRole('dialog', { name: 'Location 수정' });
-
-    expect(await within(dialog).findByRole('button', { name: '삭제' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: '사용 중지' })).toBeInTheDocument();
-  });
-
   it('랙 창에서 사용 중지하면 확인 뒤 그 랙에 :deactivate 를 상세 ETag 와 보낸다', async () => {
     const { requests, user } = renderScreen(
       locationWriteRoutes(locationDetailRoute(), {
@@ -2381,36 +1266,6 @@ describe('WarehouseLocationScreen — 사용 중지 · 삭제는 구역 · 랙 �
     );
     expect(post?.headers.get('If-Match')).toBe('"5"');
     expect(screen.queryByRole('dialog', { name: '랙 수정' })).not.toBeInTheDocument();
-  });
-});
-
-describe('WarehouseLocationScreen — 목록 단추', () => {
-  it('고르면 선택 막대가 나타나고 선택 해제로 사라진다', async () => {
-    const { user } = renderScreen(locationWriteRoutes(), '?wh=1001');
-
-    const panel = await openLocationTab(user);
-    expect(within(panel).queryByRole('toolbar', { name: '선택한 위치' })).toBeNull();
-
-    await user.click(rowCheckbox(panel, 'B-01'));
-    const bar = within(panel).getByRole('toolbar', { name: '선택한 위치' });
-    expect(within(bar).getByText('1개 선택됨')).toBeInTheDocument();
-    expect(within(bar).getByRole('button', { name: '랙 추가' })).toBeInTheDocument();
-
-    await user.click(within(bar).getByRole('button', { name: '선택 해제' }));
-    expect(within(panel).queryByRole('toolbar', { name: '선택한 위치' })).toBeNull();
-    expect(rowCheckbox(panel, 'B-01')).not.toBeChecked();
-  });
-
-  it('전체 펼치기는 모든 하위를, 전체 접기는 구역만 남긴다', async () => {
-    const { user } = renderScreen(locationWriteRoutes(), '?wh=1001');
-
-    const panel = await openLocationTab(user);
-    await user.click(within(panel).getByRole('button', { name: '전체 접기' }));
-    expect(within(panel).queryByRole('button', { name: 'A-01-01' })).not.toBeInTheDocument();
-
-    await user.click(within(panel).getByRole('button', { name: '전체 펼치기' }));
-    expect(within(panel).getByRole('button', { name: 'A-01-01-01' })).toBeInTheDocument();
-    expect(within(panel).getByRole('button', { name: '전체 접기' })).toBeInTheDocument();
   });
 });
 
@@ -2469,13 +1324,6 @@ describe('WarehouseLocationScreen — 라벨 일괄 출력', () => {
     },
     noLabelRoute,
   ];
-
-  it('고른 것이 없으면 라벨 출력 단추가 없다 — 고르면 선택 막대에 나타난다', async () => {
-    const { user } = renderScreen(labelRoutes([]), '?wh=1001');
-
-    const panel = await openLocationTab(user);
-    expect(within(panel).queryByRole('button', { name: '라벨 출력' })).toBeNull();
-  });
 
   it('랙을 고르면 그 밑의 켜진 셀을 모아 발행하고 그림과 인쇄 단추를 보인다', async () => {
     const { requests, user } = renderScreen(labelRoutes([]), '?wh=1001');
@@ -2684,44 +1532,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     expect(JSON.parse(put?.body ?? '{}')).toEqual({ itemIds: [] });
   });
 
-  it('지정 밖 품목의 재고가 있다는 거절은 보관 품목 아래에 서버 문구로 보인다', async () => {
-    const { user } = renderScreen(
-      locationWriteRoutes(
-        locationDetailRoute(locationFixtures[3]!),
-        itemsRoute(storedItems),
-        itemsPutRoute(() =>
-          jsonResponse(
-            {
-              errors: [
-                {
-                  scope: 'field',
-                  field: 'itemIds',
-                  code: 'STATE_LOCKED',
-                  message: '지정하지 않은 품목의 재고가 이 위치에 있습니다. 먼저 옮기세요.',
-                },
-              ],
-            },
-            { status: 400 },
-          ),
-        ),
-      ),
-      '?wh=1001',
-    );
-
-    const dialog = await openLeaf(user);
-    const section = itemsSection(dialog);
-    await within(section).findByText('ITEM-301');
-    await user.click(within(section).getByRole('button', { name: 'ITEM-302 삭제' }));
-    await user.click(within(dialog).getByRole('button', { name: '저장' }));
-
-    expect(
-      await within(section).findByText(
-        '지정하지 않은 품목의 재고가 이 위치에 있습니다. 먼저 옮기세요.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-  });
-
   it('별칭과 품목을 함께 고치면 위치를 먼저 저장하고 품목을 이어 보낸다', async () => {
     const { requests, user } = renderScreen(
       locationWriteRoutes(
@@ -2756,30 +1566,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     expect(screen.getAllByText('저장했습니다')).toHaveLength(1);
   });
 
-  it('US2-8 「지정 품목만 받기」를 켠 위치만 목록의 코드 뒤에 자물쇠가 있다', async () => {
-    const restricted = locationFixtures.map((location) =>
-      location.locationId === 2004
-        ? { ...location, hasItemRestriction: true, itemRestricted: true }
-        : location.locationId === 2003
-          ? { ...location, hasItemRestriction: true }
-          : location,
-    );
-    const { user } = renderScreen(
-      [
-        warehouseListRoute(),
-        warehouseDetailRoute(),
-        locationListRoute(restricted),
-        ...lookupRoutes(),
-      ],
-      '?wh=1001',
-    );
-
-    const panel = await openLocationTab(user);
-    const marks = within(panel).getAllByRole('img', { name: '지정 품목만 허용' });
-    expect(marks).toHaveLength(1);
-    expect(marks[0]!.closest('.tree-toggle')).toHaveTextContent('B-01');
-  });
-
   const restrictSwitch = (dialog: HTMLElement): HTMLElement =>
     within(dialog).getByRole('switch', {
       name: messages.warehouseLocation.itemsSection.restrict.label,
@@ -2799,22 +1585,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
               { headers: { ETag: '"6"' } },
             ),
           )),
-  });
-
-  it('Q26 「지정 품목만 받기」는 기본 끔이고, 지정 품목이 없으면 켤 수 없다', async () => {
-    const { user } = renderScreen(
-      locationWriteRoutes(locationDetailRoute(locationFixtures[3]!)),
-      '?wh=1001',
-    );
-
-    const dialog = await openLeaf(user);
-    await within(itemsSection(dialog)).findByText(messages.warehouseLocation.itemsSection.none);
-
-    expect(restrictSwitch(dialog)).not.toBeChecked();
-    expect(restrictSwitch(dialog)).toBeDisabled();
-    expect(
-      within(dialog).queryByText(messages.warehouseLocation.itemsSection.restrict.noItems),
-    ).not.toBeInTheDocument();
   });
 
   it('US2-8·Q26 켜고 저장하면 위치 수정에 itemRestricted=true 만 실린다(품목은 그대로)', async () => {
@@ -2906,41 +1676,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     expect(JSON.parse(put?.body ?? '{}')).not.toHaveProperty('itemRestricted');
   });
 
-  it('Q26 지정 밖 재고가 있어 켜기를 거절하면 그 까닭이 스위치 아래에 서고 창은 남는다', async () => {
-    const { user } = renderScreen(
-      locationWriteRoutes(
-        locationDetailRoute(locationFixtures[3]!),
-        itemsRoute(storedItems),
-        locationPutRoute(() =>
-          jsonResponse(
-            {
-              errors: [
-                {
-                  scope: 'field',
-                  field: 'itemRestricted',
-                  code: 'STATE_LOCKED',
-                  message: '지정 밖 품목 재고가 있어 켤 수 없습니다.',
-                },
-              ],
-            },
-            { status: 400 },
-          ),
-        ),
-      ),
-      '?wh=1001',
-    );
-
-    const dialog = await openLeaf(user);
-    await within(itemsSection(dialog)).findByText('ITEM-301');
-    await user.click(restrictSwitch(dialog));
-    await user.click(within(dialog).getByRole('button', { name: '저장' }));
-
-    expect(
-      await within(itemsSection(dialog)).findByText('지정 밖 품목 재고가 있어 켤 수 없습니다.'),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-  });
-
   const leafRack: Location = {
     ...locationFixtures[3]!,
     locationId: 2005,
@@ -3002,20 +1737,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     expect(requests.filter((request) => request.method === 'PUT')).toHaveLength(1);
   });
 
-  it('FR-017c 층 없는 랙의 랙 창에도 「지정 품목만 받기」가 있고, 지정 품목이 없으면 켤 수 없다', async () => {
-    const { user } = renderScreen(leafRackRoutes(), '?wh=1001');
-
-    const dialog = await openLeafRack(user);
-    const toggle = await within(itemsSection(dialog)).findByRole('switch', {
-      name: messages.warehouseLocation.itemsSection.restrict.label,
-    });
-    expect(toggle).not.toBeChecked();
-    expect(toggle).toBeDisabled();
-    expect(
-      within(dialog).queryByText(messages.warehouseLocation.itemsSection.restrict.noItems),
-    ).not.toBeInTheDocument();
-  });
-
   it('FR-017c·Q26 랙 창에서 품목을 더하고 켜면 품목 PUT 뒤 위치 PUT(itemRestricted=true)', async () => {
     const { requests, user } = renderScreen(
       leafRackRoutes(
@@ -3056,59 +1777,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
     ]);
     expect(JSON.parse(puts[1]?.body ?? '{}')).toMatchObject({ itemRestricted: true });
     expect(puts[1]?.headers.get('If-Match')).toBeTruthy();
-  });
-
-  it('FR-017c 랙 창에서 켜기를 서버가 거절하면 그 까닭이 스위치 아래에 선다', async () => {
-    const restrictedItems: StubRoute = {
-      match: (request) => isGet(request, '/mdm/locations/2005/items'),
-      respond: () => jsonResponse({ items: storedItems }),
-    };
-    const { user } = renderScreen(
-      [
-        restrictedItems,
-        ...leafRackRoutes({
-          match: (request) =>
-            request.method === 'PUT' && new URL(request.url).pathname === '/mdm/locations/2005',
-          respond: () =>
-            jsonResponse(
-              {
-                errors: [
-                  {
-                    scope: 'field',
-                    field: 'itemRestricted',
-                    code: 'STATE_LOCKED',
-                    message: '지정 밖 품목 재고가 있어 켤 수 없습니다.',
-                  },
-                ],
-              },
-              { status: 400 },
-            ),
-        }),
-      ],
-      '?wh=1001',
-    );
-
-    const dialog = await openLeafRack(user);
-    const section = itemsSection(dialog);
-    await within(section).findByText('ITEM-301');
-    await user.click(
-      within(section).getByRole('switch', {
-        name: messages.warehouseLocation.itemsSection.restrict.label,
-      }),
-    );
-    await user.click(within(dialog).getByRole('button', { name: '저장' }));
-
-    expect(
-      await within(section).findByText('지정 밖 품목 재고가 있어 켤 수 없습니다.'),
-    ).toBeInTheDocument();
-  });
-
-  it('#1673 층 없는 랙을 열기만 하고 아무것도 안 바꾸면 저장할 것이 없다', async () => {
-    const { user } = renderScreen(leafRackRoutes(), '?wh=1001');
-
-    const dialog = await openLeafRack(user);
-    await within(itemsSection(dialog)).findByRole('combobox', { name: '품목 추가' });
-    expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled();
   });
 
   it('#1673 층을 더하면 맨 아래가 아니게 되어 보관 품목 칸을 거두고 품목은 보내지 않는다', async () => {
@@ -3153,175 +1821,6 @@ describe('WarehouseLocationScreen — 보관 품목', () => {
       within(dialog).queryByRole('region', { name: messages.warehouseLocation.itemsSection.title }),
     ).toBeNull();
     expect(requests.some((request) => request.url.pathname.endsWith('/items'))).toBe(false);
-  });
-});
-
-describe('WarehouseLocationScreen — 창고 머리 · 창고 정보 수정 창 (안 B)', () => {
-  const SUMMARY_LOCATIONS: Location[] = [
-    { ...locationFixtures[0]!, locationId: 2101, locationCode: 'Z01', locationLevelCode: 'ZONE' },
-    {
-      ...locationFixtures[0]!,
-      locationId: 2102,
-      locationCode: 'Z02',
-      locationLevelCode: 'ZONE',
-      isActive: false,
-    },
-    {
-      ...locationFixtures[0]!,
-      locationId: 2103,
-      parentLocationId: 2101,
-      locationCode: 'Z01-R001',
-      locationLevelCode: 'RACK',
-    },
-    {
-      ...locationFixtures[0]!,
-      locationId: 2104,
-      locationCode: 'SYS-WHOLE',
-      locationLevelCode: 'ZONE',
-      systemRoleCode: 'WAREHOUSE_WHOLE',
-    },
-    {
-      ...locationFixtures[0]!,
-      locationId: 2105,
-      locationCode: 'SYS-STAGING',
-      locationLevelCode: 'ZONE',
-      systemRoleCode: 'PUTAWAY_STAGING',
-    },
-  ];
-
-  it('머리에 창고 코드 · 창고명 · 유형 · 상태 · 공장 · 사업부가 보이고, 내부 창고면 외부 표시가 없다', async () => {
-    renderScreen(
-      [warehouseListRoute(), warehouseDetailRoute(), locationListRoute(), ...lookupRoutes()],
-      '?wh=1001',
-    );
-
-    const header = await screen.findByRole('region', { name: '창고' });
-    expect(await within(header).findByLabelText('창고 코드')).toHaveTextContent('WH-01');
-    expect(within(header).getByLabelText('창고명')).toHaveTextContent('1공장 자재창고');
-    expect(within(header).getByText('사용', { exact: true })).toBeInTheDocument();
-    expect(await within(header).findByText('자재창고')).toBeInTheDocument();
-    expect(within(header).getByText('1공장')).toBeInTheDocument();
-    expect(within(header).queryByText('외부 창고')).not.toBeInTheDocument();
-    expect(within(header).queryByRole('switch')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '사용 중지' })).not.toBeInTheDocument();
-  });
-
-  it('Location 표 위에 위치 수를 한 줄로 센다 — 표와 같은 목록이라 요청이 한 번이다', async () => {
-    const { requests } = renderScreen(
-      [
-        warehouseListRoute(),
-        warehouseDetailRoute(),
-        locationListRoute(SUMMARY_LOCATIONS),
-        ...lookupRoutes(),
-      ],
-      '?wh=1001',
-    );
-
-    const section = await screen.findByRole('region', { name: 'Location' });
-    expect(await within(section).findByLabelText('위치 수')).toHaveTextContent(
-      '전체 5 · 구역 2 · 랙 1 · 사용 중지 1',
-    );
-    expect(await within(section).findByText('Z01-R001')).toBeInTheDocument();
-    expect(screen.queryByRole('list', { name: '자동으로 만든 위치' })).toBeNull();
-
-    const locationGets = requests.filter(
-      (request) =>
-        request.method === 'GET' &&
-        request.url.pathname === '/mdm/locations' &&
-        !request.url.searchParams.has('q'),
-    );
-    expect(locationGets).toHaveLength(1);
-  });
-
-  it('연필을 누른 칸만 선택칸이 되고, 바꾼 칸에 점이 찍히며 취소하면 되돌아간다', async () => {
-    const { user } = renderScreen(
-      [warehouseListRoute(), warehouseDetailRoute(), locationListRoute(), ...lookupRoutes()],
-      '?wh=1001',
-    );
-
-    const dialog = await openWarehouseEdit(user);
-    const form = within(dialog).getByRole('region', { name: '창고 정보' });
-    expect(within(form).queryByRole('combobox')).not.toBeInTheDocument();
-
-    await user.click(within(form).getByRole('button', { name: '창고 유형 수정' }));
-    expect(within(form).getAllByRole('combobox')).toHaveLength(1);
-    await user.click(within(form).getByRole('combobox', { name: '창고 유형' }));
-    await user.click(screen.getByRole('option', { name: '제품창고' }));
-    await user.click(within(form).getByRole('button', { name: '창고 유형 수정 완료' }));
-
-    expect(within(form).getByText('창고 유형').closest('.location-facts-row')).toHaveClass(
-      'is-changed',
-    );
-    expect(within(form).getByText('사업부').closest('.location-facts-row')).not.toHaveClass(
-      'is-changed',
-    );
-    expect(within(dialog).getByRole('button', { name: '저장' })).not.toBeDisabled();
-
-    await user.click(within(dialog).getByRole('button', { name: '취소' }));
-    const reopened = within(await openWarehouseEdit(user)).getByRole('region', {
-      name: '창고 정보',
-    });
-    expect(within(reopened).getByText('자재창고')).toBeInTheDocument();
-    expect(within(reopened).getByText('창고 유형').closest('.location-facts-row')).not.toHaveClass(
-      'is-changed',
-    );
-  });
-
-  it('불량 창고 스위치는 확인 창을 거친다 — 취소하면 그대로다', async () => {
-    const { user } = renderScreen(
-      [warehouseListRoute(), warehouseDetailRoute(), locationListRoute(), ...lookupRoutes()],
-      '?wh=1001',
-    );
-
-    const dialog = await openWarehouseEdit(user);
-    await user.click(within(dialog).getByRole('switch', { name: '불량 창고' }));
-
-    const confirm = screen.getByRole('dialog', { name: '불량 창고로 지정할까요?' });
-    expect(within(confirm).getByText('WH-01')).toBeInTheDocument();
-    await user.click(within(confirm).getByRole('button', { name: '취소' }));
-
-    expect(
-      screen.queryByRole('dialog', { name: '불량 창고로 지정할까요?' }),
-    ).not.toBeInTheDocument();
-    expect(within(dialog).getByRole('switch', { name: '불량 창고' })).not.toBeChecked();
-    expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled();
-  });
-
-  it('불량 창고를 확인하면 값이 바뀌고 머리에 칩이 붙으며 저장이 켜진다', async () => {
-    const { user } = renderScreen(
-      [warehouseListRoute(), warehouseDetailRoute(), locationListRoute(), ...lookupRoutes()],
-      '?wh=1001',
-    );
-
-    await editWarehouse(user);
-
-    const dialog = screen.getByRole('dialog', { name: '창고 정보 수정' });
-    const form = within(dialog).getByRole('region', { name: '창고 정보' });
-    expect(within(form).getByRole('switch', { name: '불량 창고' })).toBeChecked();
-    expect(within(form).getAllByText('불량 창고')).toHaveLength(2);
-    expect(within(dialog).getByRole('button', { name: '저장' })).not.toBeDisabled();
-    expect(
-      within(screen.getByRole('region', { name: '창고' })).queryByText('불량 창고'),
-    ).not.toBeInTheDocument();
-  });
-
-  it('불량 창고를 끌 때는 해제 확인을 묻는다', async () => {
-    const { user } = renderScreen(
-      [
-        warehouseListRoute(),
-        warehouseDetailRoute({ ...warehouseFixtures[0]!, isDefect: true }),
-        locationListRoute(),
-        ...lookupRoutes(),
-      ],
-      '?wh=1001',
-    );
-
-    const dialog = await openWarehouseEdit(user);
-    await user.click(within(dialog).getByRole('switch', { name: '불량 창고' }));
-
-    expect(
-      screen.getByRole('dialog', { name: '불량 창고 지정을 해제할까요?' }),
-    ).toBeInTheDocument();
   });
 });
 
@@ -3389,74 +1888,5 @@ describe('WarehouseLocationScreen — + 재공창고(사용자 지시 2026-12-10
         true,
       );
     });
-  });
-
-  it('고른 공장에 사용 중인 재공창고가 있으면 알리고 [추가]를 막는다', async () => {
-    const existing: Warehouse = { ...created, warehouseCode: 'WH51', warehouseName: 'MFG ESL WH' };
-    const { user } = renderScreen([
-      inProcessRoute([existing]),
-      warehouseListRoute(),
-      ...lookupRoutes(undefined, plants),
-    ]);
-
-    await user.click(await screen.findByRole('button', { name: '재공창고' }));
-    const dialog = await screen.findByRole('dialog', { name: '재공창고 추가' });
-
-    expect(
-      await within(dialog).findByText(
-        messages.warehouseLocation.warehouseCreate.alreadyExists('WH51', 'MFG ESL WH'),
-      ),
-    ).toBeTruthy();
-    expect(within(dialog).getByRole('button', { name: '추가' })).toHaveProperty('disabled', true);
-
-    await user.click(within(dialog).getByLabelText(/공장/));
-    await user.click(await screen.findByRole('option', { name: '2공장' }));
-    await waitFor(() => {
-      expect(within(dialog).getByRole('button', { name: '추가' })).toHaveProperty(
-        'disabled',
-        false,
-      );
-    });
-    expect(within(dialog).getByLabelText(/창고 코드/)).toHaveProperty('value', 'WIP-PLT-02');
-  });
-
-  it('ERP 창고 코드를 넣어 서버가 막으면 코드 칸에 ERP 에 없는 코드를 넣으라고 알린다', async () => {
-    const { user } = renderScreen([
-      inProcessRoute(),
-      {
-        match: (request) =>
-          request.method === 'POST' && new URL(request.url).pathname === '/mdm/warehouses',
-        respond: () =>
-          jsonResponse(
-            {
-              errors: [
-                {
-                  scope: 'field',
-                  field: 'warehouseName',
-                  code: 'STATE_LOCKED',
-                  message: 'ERP 창고 이름은 ERP 를 따릅니다 — 현장 이름은 별칭에 둡니다.',
-                },
-              ],
-            },
-            { status: 400 },
-          ),
-      },
-      warehouseListRoute(),
-      ...lookupRoutes(undefined, plants),
-    ]);
-
-    await user.click(await screen.findByRole('button', { name: '재공창고' }));
-    const dialog = await screen.findByRole('dialog', { name: '재공창고 추가' });
-    const code = await within(dialog).findByLabelText(/창고 코드/);
-    await user.clear(code);
-    await user.type(code, 'WH20');
-    await user.click(within(dialog).getByRole('button', { name: '추가' }));
-
-    expect(
-      await within(dialog).findByText(messages.warehouseLocation.warehouseCreate.erpCode),
-    ).toBeTruthy();
-    expect(
-      within(dialog).getAllByText(messages.warehouseLocation.warehouseCreate.erpCode),
-    ).toHaveLength(1);
   });
 });

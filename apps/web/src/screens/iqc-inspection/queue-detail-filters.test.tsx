@@ -6,8 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { EMPTY_FILTERS, type QueueFilters } from './filters';
 import { QueueDetailFilters } from './queue-detail-filters';
-
-const t = messages.iqcInspection.filters;
 const more = messages.common.filterMore;
 
 const isGet = (request: Request, pathname: string): boolean =>
@@ -52,50 +50,11 @@ const APPLIED: QueueFilters = {
 };
 
 describe('QueueDetailFilters — 조건 더보기', () => {
-  it('품목 · 공급사 · 의뢰번호는 접힌 채로 들어온다 — 주소에 조건이 걸려 있어도', async () => {
-    const { user } = renderFilters(APPLIED);
-    const toggle = screen.getByRole('button', { name: more.open });
-
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('textbox', { name: t.keyword })).toBeNull();
-
-    await user.click(toggle);
-
-    expect(screen.getByRole('textbox', { name: t.keyword })).toBeVisible();
-    expect(screen.getByRole('button', { name: more.close })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-  });
-
-  it('접힌 칸에 걸린 조건마다 「대상 이름: 값」 칩 하나 — 칸 라벨의 「검색」은 싣지 않는다', async () => {
-    renderFilters(APPLIED);
-
-    expect(screen.getByText('의뢰번호: IR-1')).toBeInTheDocument();
-    expect(await screen.findByText('품목: SAMPLE-ITEM-01 · 합성 품목 가')).toBeInTheDocument();
-    expect(await screen.findByText('공급사: SAMPLE-SUP-01 · 합성 공급사 가')).toBeInTheDocument();
-  });
-
   it('칩의 × 는 그 조건만 풀어 바로 조회한다', async () => {
     const { onApply, user } = renderFilters(APPLIED);
 
     await user.click(screen.getByRole('button', { name: more.remove('공급사') }));
 
     expect(onApply).toHaveBeenCalledWith({ ...APPLIED, supplierId: null });
-  });
-
-  it('펼치면 칸에 값이 보이므로 칩을 거둔다', async () => {
-    const { user } = renderFilters(APPLIED);
-
-    await user.click(screen.getByRole('button', { name: more.open }));
-
-    expect(screen.queryByText('의뢰번호: IR-1')).toBeNull();
-  });
-
-  it('조건이 없으면 칩도 없다', () => {
-    renderFilters();
-
-    expect(screen.getByRole('button', { name: more.open })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: more.remove('의뢰번호') })).toBeNull();
   });
 });

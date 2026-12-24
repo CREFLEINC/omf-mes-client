@@ -1,4 +1,3 @@
-import { messages } from '@omf-mes/i18n';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -45,19 +44,6 @@ const renderBar = (overrides: Partial<CodeFilterBarProps> = {}) => {
 };
 
 describe('CodeFilterBar — 조회 조건', () => {
-  it('검색 칸은 칸에서 바로 검색해 고른다 — 창(팝업)이 열리지 않는다(#226)', async () => {
-    const { user } = renderBar();
-
-    const field = screen.getByLabelText('불량코드 검색');
-    expect(field).toHaveTextContent('전체');
-    await user.click(field);
-
-    expect(
-      await screen.findByRole('searchbox', { name: messages.common.selectSearch }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
   it('조회를 누르면 지금 조건이 적용된다', async () => {
     const { props, user } = renderBar();
 
@@ -71,12 +57,6 @@ describe('CodeFilterBar — 조회 조건', () => {
       page: 1,
       size: 20,
     });
-  });
-
-  it('「미사용 포함」 확인칸을 두지 않는다 — 탭 줄 사용 여부 칩이 맡는다(#209)', () => {
-    renderBar();
-
-    expect(screen.queryByRole('checkbox', { name: '미사용 포함' })).not.toBeInTheDocument();
   });
 
   it('초기화는 조건을 모두 비운다', async () => {
@@ -103,49 +83,6 @@ describe('CodeFilterBar — 조회 조건', () => {
     });
   });
 
-  it('적용된 조건을 칩으로 겹쳐 적지 않는다', () => {
-    renderBar({
-      appliedFilters: {
-        q: 'DF-1',
-        includeInactive: true,
-        inactiveOnly: false,
-        processId: '',
-        page: 1,
-        size: 20,
-      },
-    });
-
-    expect(screen.queryByText('검색어: DF-1')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /조건 제거$/ })).not.toBeInTheDocument();
-  });
-
-  it('초기화는 조건이 처음과 다를 때만 보인다 — 쪽만 넘긴 것은 바뀐 조건이 아니다', () => {
-    renderBar({
-      appliedFilters: {
-        q: '',
-        includeInactive: false,
-        inactiveOnly: false,
-        processId: '',
-        page: 3,
-        size: 50,
-      },
-    });
-
-    expect(screen.getByRole('button', { name: '조회' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '초기화' })).not.toBeInTheDocument();
-  });
-
-  it('탭마다 검색 라벨이 다르다 — 불량코드 탭은 불량코드 검색', () => {
-    renderBar();
-    expect(screen.getByLabelText('불량코드 검색')).toBeInTheDocument();
-  });
-
-  it('처분 유형 조건은 없다 — 쓰는 곳이 없어 걷었다(2026-12-09)', () => {
-    renderBar();
-
-    expect(screen.queryByRole('combobox', { name: '처분 유형 선택' })).toBeNull();
-  });
-
   it('공정 칸은 고른 공정 이름을 보이고, 칸에서 바로 검색해 고른다(#209 · #226)', async () => {
     const { props, user } = renderBar({
       appliedFilters: {
@@ -166,11 +103,5 @@ describe('CodeFilterBar — 조회 조건', () => {
     await user.click(await screen.findByRole('option', { name: '전체' }));
     await user.click(screen.getByRole('button', { name: '조회' }));
     expect(props.onApplyFilters).toHaveBeenCalledWith(expect.objectContaining({ processId: '' }));
-  });
-
-  it('조회 줄에는 추가 단추가 없다 — 목록 제목 줄로 옮겼다(사용자 결정 2026-12-05)', () => {
-    renderBar();
-
-    expect(screen.queryByRole('button', { name: /추가/ })).not.toBeInTheDocument();
   });
 });

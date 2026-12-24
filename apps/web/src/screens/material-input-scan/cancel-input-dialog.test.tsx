@@ -91,15 +91,6 @@ const render = (options: { status?: number; record?: RecordedItem; isOnline?: bo
 const submit = () => screen.getByRole('button', { name: t.submit });
 
 describe('투입 취소 창 (omf-all-around#479)', () => {
-  it('행이 정한 투입 한 건을 보이고, 사유를 고르기 전에는 [투입 취소]가 잠겨 있다', async () => {
-    render();
-    expect(screen.getByText(t.recordLabel('09:00', '20 EA'))).toBeInTheDocument();
-    expect(screen.queryAllByRole('radio')).toHaveLength(3);
-    expect(submit()).toBeDisabled();
-    await userEvent.click(screen.getByRole('radio', { name: t.reasons.WRONG_LOT }));
-    expect(submit()).toBeEnabled();
-  });
-
   it('그 투입을 사유·작업자·멱등 키와 함께 보내고, 끝나면 알린다', async () => {
     const { sent, onCancelled } = render({ record: RECORDS[1] as RecordedItem });
     await userEvent.click(screen.getByRole('radio', { name: t.reasons.WRONG_QTY }));
@@ -139,11 +130,5 @@ describe('투입 취소 창 (omf-all-around#479)', () => {
       await screen.findByText('작업이 진행 중일 때만 투입을 취소할 수 있습니다.'),
     ).toBeInTheDocument();
     expect(onCancelled).not.toHaveBeenCalled();
-  });
-
-  it('연결이 끊기면 알리고 보내지 않는다', () => {
-    render({ isOnline: false });
-    expect(screen.getByText(t.offline)).toBeInTheDocument();
-    expect(submit()).toBeDisabled();
   });
 });

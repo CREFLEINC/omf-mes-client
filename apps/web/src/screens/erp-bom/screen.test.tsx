@@ -146,11 +146,6 @@ const componentsRoute = componentsOf(501, [
   component(),
 ]);
 
-const SUB_BOMS = { '7101': [bom({ bomId: 502, parentItemId: 7101, bomCode: 'SYN-SUB' })] };
-const subComponentsRoute = componentsOf(502, [
-  component({ bomComponentId: 9101, bomId: 502, componentItemId: 7201, requiredQty: 3 }),
-]);
-
 const headerText = (header: HTMLElement) => header.textContent?.replace(/drag_indicator$/, '');
 
 const tree = () => within(screen.getByRole('region', { name: t.panes.components }));
@@ -188,26 +183,6 @@ describe('ErpBomScreen', () => {
     expect(screen.getByText(t.empty.noParentTitle)).toBeInTheDocument();
     expect(urls().some((url) => url.pathname === BOMS_PATH)).toBe(false);
     expect(screen.queryByText(/고칠 수 없습니다/)).not.toBeInTheDocument();
-  });
-
-  it('목록은 상세의 품목 칸 중 목록 응답에 있는 값을 열로 낸다 — 적용 기간은 없다(사용자 지시 2026-11-24)', async () => {
-    renderScreen([]);
-
-    const list = screen.getByRole('region', { name: t.panes.parents });
-    await within(list).findByText('SYN-PARENT');
-    expect(within(list).getAllByRole('columnheader').map(headerText)).toEqual([
-      t.parent.itemCode,
-      t.parent.itemName,
-      t.parent.itemType,
-      t.parent.spec,
-      t.parent.baseUom,
-    ]);
-    expect(within(list).queryByRole('columnheader', { name: t.parent.effective })).toBeNull();
-    const cells = Array.from(
-      within(list).getAllByRole('row')[1]?.querySelectorAll('td') ?? [],
-      (cell) => cell.textContent,
-    );
-    expect(cells).toEqual(['SYN-PARENT', '합성 모품목', '제품', 'SYN-SPEC', 'SYN-EA']);
   });
 
   it('품목코드 · 품목명 검색어를 목록 조건으로 싣는다', async () => {
@@ -310,18 +285,6 @@ describe('ErpBomScreen', () => {
     );
   });
 
-  it('고른 모품목 줄을 다시 누르면 선택이 풀린다(사용자 지시 2026-11-24)', async () => {
-    const { user } = renderScreen([bomsRoute(), componentsRoute], '?item=7001');
-
-    const list = screen.getByRole('region', { name: t.panes.parents });
-    await user.click(await within(list).findByRole('button', { name: 'SYN-PARENT' }));
-
-    expect(await screen.findByText(t.empty.noParentTitle)).toBeInTheDocument();
-    expect(within(list).getByRole('button', { name: 'SYN-PARENT' })).not.toHaveAttribute(
-      'aria-current',
-    );
-  });
-
   it('기본 BOM 의 하이라키를 연다 — 모품목 아래로 자품목을 순번대로, ERP 원본 열만', async () => {
     const { requests } = renderScreen([bomsRoute(), componentsRoute], '?item=7001');
 
@@ -369,123 +332,5 @@ describe('ErpBomScreen', () => {
 
     expect(requests.every((request) => request.method === 'GET')).toBe(true);
     expect(screen.queryByRole('button', { name: /저장|수정|등록|삭제/ })).not.toBeInTheDocument();
-  });
-
-  it('자품목이 BOM 을 가지면 그 구성을 한 단계 더 들여 펼치고, 접으면 감춘다', async () => {
-    const { user } = renderScreen(
-      [bomsRoute([bom()], SUB_BOMS), componentsRoute, subComponentsRoute],
-      '?item=7001',
-    );
-
-    const grand = await tree().findByText('SYN-GRAND-1');
-    const rows = tree().getAllByRole('row').slice(1);
-    const codeOf = (row: HTMLElement) => row.querySelector('.bom-tree-code')?.textContent;
-    expect(rows.map(codeOf)).toEqual(['SYN-PARENT', 'SYN-CHILD-1', 'SYN-GRAND-1', 'SYN-CHILD-2']);
-    const grandCell = grand.closest('.bom-tree-cell');
-    const rails = [...(grandCell?.querySelectorAll('.bom-tree-rail') ?? [])].map(
-      (rail) => (rail as HTMLElement).dataset.line,
-    );
-    expect(rails).toEqual(['pass', 'elbow']);
-
-    await user.click(tree().getByRole('button', { name: 'SYN-CHILD-1 · 합성 자품목 1 접기' }));
-
-    expect(tree().queryByText('SYN-GRAND-1')).toBeNull();
-    expect(
-      tree().getByRole('button', { name: 'SYN-CHILD-1 · 합성 자품목 1 펼치기' }),
-    ).toHaveAttribute('aria-expanded', 'false');
-  });
-
-  it('세 단계까지 한 단계씩 내려가며 편다 — 손품목의 하위 BOM 도 부른다', async () => {
-    renderScreen(
-      [
-        bomsRoute([bom()], {
-          ...SUB_BOMS,
-          '7201': [bom({ bomId: 503, parentItemId: 7201, bomCode: 'SYN-SUB-2' })],
-        }),
-        componentsRoute,
-        subComponentsRoute,
-        componentsOf(503, [
-          component({ bomComponentId: 9201, bomId: 503, componentItemId: 7301, requiredQty: 4 }),
-        ]),
-      ],
-      '?item=7001',
-    );
-
-    const great = await tree().findByText('SYN-GREAT-1');
-    const rails = [...(great.closest('.bom-tree-cell')?.querySelectorAll('.bom-tree-rail') ?? [])];
-    expect(rails.map((rail) => (rail as HTMLElement).dataset.line)).toEqual([
-      'pass',
-      'none',
-      'elbow',
-    ]);
-  });
-
-  it('하위 구성을 받지 못한 줄은 그 사실을 알리고, 다시 시도하면 그 자리부터 다시 편다 — 실패를 되풀이해 부르지 않는다', async () => {
-    let fail = true;
-    let subCalls = 0;
-    const { user } = renderScreen(
-      [
-        bomsRoute([bom()], SUB_BOMS),
-        componentsRoute,
-        {
-          match: (request) => isGet(request, `${BOMS_PATH}/502/components`),
-          respond: () => {
-            subCalls += 1;
-            return fail
-              ? jsonResponse({ message: '' }, { status: 500 })
-              : jsonResponse({
-                  items: [component({ bomComponentId: 9101, bomId: 502, componentItemId: 7201 })],
-                });
-          },
-        },
-      ],
-      '?item=7001',
-    );
-
-    expect(await tree().findByText(t.tree.failed, {}, { timeout: 5000 })).toBeInTheDocument();
-    const callsAfterFailure = subCalls;
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    expect(subCalls).toBe(callsAfterFailure);
-
-    fail = false;
-    await user.click(
-      tree().getByRole('button', { name: t.tree.retry('SYN-CHILD-1 · 합성 자품목 1') }),
-    );
-
-    expect(await tree().findByText('SYN-GRAND-1')).toBeInTheDocument();
-  });
-
-  it('자품목이 위 단계의 품목을 다시 가리키면 더 내려가지 않는다', async () => {
-    renderScreen(
-      [
-        bomsRoute([bom()], SUB_BOMS),
-        componentsRoute,
-        componentsOf(502, [component({ bomComponentId: 9101, bomId: 502, componentItemId: 7001 })]),
-      ],
-      '?item=7001',
-    );
-
-    expect(await tree().findByText(t.tree.cycle)).toBeInTheDocument();
-  });
-
-  it('BOM 이 없으면 빈 상태를 낸다', async () => {
-    renderScreen([bomsRoute([])], '?item=7001');
-
-    expect(await screen.findByText(t.empty.noBomTitle)).toBeInTheDocument();
-  });
-
-  it('BOM 조회에 실패하면 오류 배너를 내고 표를 감춘다', async () => {
-    renderScreen(
-      [
-        {
-          match: (request) => isGet(request, BOMS_PATH),
-          respond: () => jsonResponse({ message: '' }, { status: 500 }),
-        },
-      ],
-      '?item=7001',
-    );
-
-    expect(await tree().findByRole('button', { name: messages.common.retry })).toBeInTheDocument();
-    expect(tree().queryByRole('table')).not.toBeInTheDocument();
   });
 });

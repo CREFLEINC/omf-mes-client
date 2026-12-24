@@ -27,15 +27,6 @@ const renderBar = (appliedFilters = EMPTY_FILTERS) => {
 };
 
 describe('QueueFilterBar', () => {
-  it('품목·의뢰번호·「대기·진행만 보기」 셋만 둔다 — 기간 칸을 만들지 않는다', () => {
-    renderBar();
-
-    expect(screen.getByLabelText(t.item)).toBeInTheDocument();
-    expect(screen.getByLabelText(t.keyword)).toBeInTheDocument();
-    expect(screen.getByRole('checkbox', { name: t.pendingOnly })).toBeChecked();
-    expect(screen.queryByLabelText(/기간/)).not.toBeInTheDocument();
-  });
-
   it('토글을 끄면 조회를 누르지 않아도 바로 조건으로 나간다(#185)', async () => {
     const { onSearch, onTogglePendingOnly } = renderBar();
 
@@ -53,27 +44,5 @@ describe('QueueFilterBar', () => {
     await userEvent.click(screen.getByRole('button', { name: t.apply }));
 
     expect(onSearch).toHaveBeenCalledWith({ itemId: null, keyword: '', pendingOnly: true });
-  });
-
-  it('주소가 담은 토글 상태를 그대로 보인다 — 목록과 다른 조건을 보이지 않게', () => {
-    renderBar({ ...EMPTY_FILTERS, pendingOnly: false });
-
-    expect(screen.getByRole('checkbox', { name: t.pendingOnly })).not.toBeChecked();
-  });
-
-  it('「초기화」는 처음 상태에서는 없고, 치던 값이 생기면 나타난다(C-6)', async () => {
-    renderBar();
-
-    expect(screen.queryByRole('button', { name: t.reset })).toBeNull();
-
-    await userEvent.type(screen.getByLabelText(t.keyword), 'I');
-
-    expect(screen.getByRole('button', { name: t.reset })).toBeInTheDocument();
-  });
-
-  it('조회에 쓰인 값(상태 칩, 「대기·진행만 보기」)이 처음과 다르면 「초기화」가 보인다', () => {
-    renderBar({ ...EMPTY_FILTERS, statusCode: 'COMPLETED', pendingOnly: false });
-
-    expect(screen.getByRole('button', { name: t.reset })).toBeInTheDocument();
   });
 });

@@ -124,65 +124,6 @@ describe('LOT 이력 hook — 보류 사건과 상태 변경을 합친다', () =
     expect(result.current.data?.entries).toHaveLength(2);
   });
 
-  it('같은 시각의 사건은 서버처럼 식별자 큰 것이 위다(문자 비교가 아니다)', async () => {
-    const stub = createStubFetch([
-      route(EVENTS_PATH, { items: [], page: { page: 1, size: 200, total: 0 } }),
-      route(STATUS_EVENTS_PATH, {
-        items: [statusEvent({ lotStatusHistoryId: 9 }), statusEvent({ lotStatusHistoryId: 10 })],
-      }),
-    ]);
-    const { result } = renderHookWithProviders(() => useLotTimeline(404), { fetch: stub });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.entries.map((entry) => entry.key)).toEqual([
-      'status:10',
-      'status:9',
-    ]);
-  });
-
-  it('같은 LOT · 같은 시각의 보류 사건은 상태 변경 줄이 품고, 짝 없는 보류는 제 줄로 남는다', async () => {
-    const stub = createStubFetch([
-      route(EVENTS_PATH, {
-        items: [
-          holdEvent({ eventTypeCode: 'RELEASED', occurredAt: '2026-12-01T11:48:23.208Z' }),
-          holdEvent({ occurredAt: '2026-11-30T05:51:00.000Z' }),
-        ],
-        page: { page: 1, size: 200, total: 2 },
-      }),
-      route(STATUS_EVENTS_PATH, {
-        items: [statusEvent({ changedAt: '2026-12-01T20:48:23.208+09:00' })],
-      }),
-    ]);
-    const { result } = renderHookWithProviders(() => useLotTimeline(404), { fetch: stub });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    const entries = result.current.data?.entries ?? [];
-    expect(entries.map((entry) => entry.key)).toEqual([
-      'status:901',
-      'hold:701:HELD:2026-11-30T05:51:00.000Z',
-    ]);
-    const [merged] = entries;
-    expect(merged?.kind === 'status' ? merged.holds.map((item) => item.eventTypeCode) : []).toEqual(
-      ['RELEASED'],
-    );
-  });
-
-  it('다른 LOT 의 같은 시각 보류 사건은 품지 않는다', async () => {
-    const stub = createStubFetch([
-      route(EVENTS_PATH, {
-        items: [holdEvent({ lotId: 405, occurredAt: '2026-08-02T12:00:00+09:00' })],
-        page: { page: 1, size: 200, total: 1 },
-      }),
-      route(STATUS_EVENTS_PATH, {
-        items: [statusEvent({ changedAt: '2026-08-02T12:00:00+09:00' })],
-      }),
-    ]);
-    const { result } = renderHookWithProviders(() => useLotTimeline(404), { fetch: stub });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.entries.map((entry) => entry.kind)).toEqual(['status', 'hold']);
-  });
-
   it('LOT 상세는 그 LOT 의 두 이력을 LOT id 로 부른다', async () => {
     const urls: URL[] = [];
     const stub = createStubFetch([

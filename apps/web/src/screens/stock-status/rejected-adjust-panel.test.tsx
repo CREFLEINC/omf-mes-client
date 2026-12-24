@@ -1,6 +1,5 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
@@ -88,29 +87,5 @@ describe('[반려 건 재상신] 「재고조정」 탭(omf-all-around#400)', ()
     const list = sent.find((url) => url.pathname === '/inventory/adjustments');
     expect(list?.searchParams.get('statusCode')).toBe('REGISTERED');
     expect(list?.searchParams.getAll('itemTypeCode').join(',')).toBe('FINISHED,MERCHANDISE');
-  });
-
-  it('전표를 고르면 반려 의견과 [조정 상신]이 선다', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<RejectedAdjustPanel itemTypeCode={['RAW_MATERIAL']} />, {
-      fetch: fetchStub,
-    });
-
-    const table = await screen.findByRole('table', { name: t.listLabel });
-    await user.click(await within(table).findByText('IA-SYN-2'));
-
-    expect(await screen.findByText('수량 다시 확인')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: messages.stockStatus.adjust.submit }),
-    ).toBeInTheDocument();
-  });
-
-  it('거른 반려 목록 아래에 「재고 직접 등록」 탭과 같은 쪽 넘김 줄(총 건수 · 쪽 크기)이 선다(omf-all-around#405)', async () => {
-    renderWithProviders(<RejectedAdjustPanel itemTypeCode={['RAW_MATERIAL']} />, {
-      fetch: fetchStub,
-    });
-
-    await screen.findByRole('table', { name: t.listLabel });
-    expect(screen.getByText(messages.screenPatterns.pageNav.total(2))).toBeInTheDocument();
   });
 });

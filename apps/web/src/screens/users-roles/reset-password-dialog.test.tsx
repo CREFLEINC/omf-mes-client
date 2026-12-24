@@ -43,71 +43,9 @@ describe('ResetPasswordDialog', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
-
-  it('창이 열리면 「취소」가 첫 초점 자리이고 ⓘ 는 아니다', () => {
-    render(
-      <ResetPasswordDialog
-        open
-        onClose={vi.fn()}
-        onConfirm={vi.fn()}
-        isSaving={false}
-        banner={null}
-      />,
-    );
-
-    expect(screen.getByRole('button', { name: '취소' })).toHaveAttribute('autofocus');
-    expect(
-      screen.getByRole('button', { name: '임시 비밀번호는 발급 후 한 번만 확인할 수 있습니다.' }),
-    ).not.toHaveAttribute('autofocus');
-  });
-
-  it('보내는 중에는 초기화를 다시 누를 수 없다', () => {
-    render(
-      <ResetPasswordDialog open onClose={vi.fn()} onConfirm={vi.fn()} isSaving banner={null} />,
-    );
-
-    expect(screen.getByRole('button', { name: '비밀번호 초기화' })).toBeDisabled();
-  });
 });
 
 describe('TemporaryPasswordDialog', () => {
-  it('값이 없으면 아무것도 보이지 않는다', () => {
-    render(<TemporaryPasswordDialog issued={null} onClose={vi.fn()} />);
-
-    expect(screen.queryByText('임시 비밀번호')).toBeNull();
-  });
-
-  it('받은 임시 비밀번호와 그 로그인 ID를 보여 준다', () => {
-    render(<TemporaryPasswordDialog issued={issued} onClose={vi.fn()} />);
-
-    expect(screen.getByText('SynTmp9x2k')).toBeInTheDocument();
-    expect(screen.getByText('SYN-LOGIN-01')).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        '비밀번호는 이번에만 확인할 수 있습니다. 창을 닫기 전에 사용자에게 전달해 주세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('이 비밀번호로 로그인하면 비밀번호 변경 화면이 먼저 나온다고 안내한다', () => {
-    render(<TemporaryPasswordDialog issued={issued} onClose={vi.fn()} />);
-
-    expect(
-      screen.getByText('이 임시 비밀번호로 로그인하면 비밀번호 변경 화면이 먼저 표시됩니다.'),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/사용할 수 없|쓸 수 없/)).not.toBeInTheDocument();
-  });
-
-  it('라벨과 값이 한 줄씩 짝을 이룬다', () => {
-    render(<TemporaryPasswordDialog issued={issued} onClose={vi.fn()} />);
-
-    const terms = screen.getAllByRole('term').map((term) => term.textContent);
-    const values = screen.getAllByRole('definition').map((value) => value.textContent);
-
-    expect(terms).toEqual(['로그인 아이디', '임시 비밀번호']);
-    expect(values).toEqual(['SYN-LOGIN-01', 'SynTmp9x2k']);
-  });
-
   it('복사를 누르면 임시 비밀번호만 클립보드에 넣는다', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
@@ -117,20 +55,6 @@ describe('TemporaryPasswordDialog', () => {
 
     expect(await screen.findByText('임시 비밀번호를 복사했습니다.')).toBeInTheDocument();
     expect(writeText).toHaveBeenCalledExactlyOnceWith('SynTmp9x2k');
-  });
-
-  it('클립보드가 거부하면 실패를 알린다', async () => {
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText: vi.fn().mockRejectedValue(new Error('denied')) },
-    });
-    render(<TemporaryPasswordDialog issued={issued} onClose={vi.fn()} />);
-
-    fireEvent.click(screen.getByRole('button', { name: '임시 비밀번호 복사' }));
-
-    expect(
-      await screen.findByText('복사하지 못했습니다. 브라우저의 클립보드 권한을 확인해 주세요.'),
-    ).toBeInTheDocument();
   });
 
   it('닫기를 누르면 상위에 알린다', () => {

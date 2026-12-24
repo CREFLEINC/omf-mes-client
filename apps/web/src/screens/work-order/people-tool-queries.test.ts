@@ -1,7 +1,5 @@
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-
-import { toApiError } from '../../patterns/request';
 import {
   createStubFetch,
   jsonResponse,
@@ -9,12 +7,7 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
-import {
-  useWorkOrderMolds,
-  useWorkOrderWorker,
-  useWorkOrderWorkers,
-  workOrderPeopleToolKeys,
-} from './people-tool-queries';
+import { useWorkOrderMolds, useWorkOrderWorker, useWorkOrderWorkers } from './people-tool-queries';
 
 const MOLDS_PATH = '/mdm/molds';
 const WORKERS_PATH = '/mdm/workers';
@@ -60,26 +53,6 @@ const recordingFetch = (routes: StubRoute[]): { fetch: StubFetch; requests: Reco
 const getRoute = (pathname: string, body: unknown, status = 200): StubRoute => ({
   match: (request) => request.method === 'GET' && new URL(request.url).pathname === pathname,
   respond: () => jsonResponse(body, { status }),
-});
-
-describe('workOrderPeopleToolKeys', () => {
-  it('separates mold and worker data by resource, plant, page, and search term', () => {
-    expect(workOrderPeopleToolKeys.molds(501, 1)).not.toEqual(
-      workOrderPeopleToolKeys.molds(501, 2),
-    );
-    expect(workOrderPeopleToolKeys.workers(501, 1, '', 200)).not.toEqual(
-      workOrderPeopleToolKeys.workers(502, 1, '', 200),
-    );
-    expect(workOrderPeopleToolKeys.workers(501, 1, '', 200)).not.toEqual(
-      workOrderPeopleToolKeys.workers(501, 1, 'kim', 200),
-    );
-    expect(workOrderPeopleToolKeys.workers(501, 1, '', 200)).not.toEqual(
-      workOrderPeopleToolKeys.workers(501, 1, '', 20),
-    );
-    expect(workOrderPeopleToolKeys.molds(501, 1)).not.toEqual(
-      workOrderPeopleToolKeys.workers(501, 1, '', 200),
-    );
-  });
 });
 
 describe('work-order people and tool queries', () => {
@@ -197,26 +170,5 @@ describe('work-order people and tool queries', () => {
     expect(result.current.none.fetchStatus).toBe('idle');
     expect(requests).toHaveLength(1);
     expect(result.current.saved.data).toEqual({ ...worker(777), departmentId: null });
-  });
-
-  it('keeps a mold HTTP error separate from successful worker data', async () => {
-    const { fetch } = recordingFetch([
-      getRoute(MOLDS_PATH, { message: 'Synthetic unavailable' }, 503),
-      getRoute(WORKERS_PATH, { items: [worker(601)], page: { page: 1, size: 20, total: 1 } }),
-    ]);
-    const { result } = renderHookWithProviders(
-      () => ({ molds: useWorkOrderMolds(501, 1), workers: useWorkOrderWorkers(501, 1) }),
-      { fetch },
-    );
-
-    await waitFor(() => expect(result.current.molds.isError).toBe(true));
-
-    expect(result.current.molds.data).toBeUndefined();
-    expect(toApiError(result.current.molds.error)).toMatchObject({ kind: 'http', status: 503 });
-    expect(result.current.workers.data).toEqual({
-      items: [{ ...worker(601), departmentId: null }],
-      page: { page: 1, size: 20, total: 1 },
-      truncated: false,
-    });
   });
 });

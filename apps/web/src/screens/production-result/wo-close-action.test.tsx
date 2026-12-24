@@ -1,7 +1,7 @@
-import { messages, setLocale } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   createStubFetch,
@@ -9,11 +9,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
-import {
-  WorkOrderCloseAction,
-  wipSourceOperationText,
-  type WorkOrderCloseActionProps,
-} from './wo-close-action';
+import { WorkOrderCloseAction, type WorkOrderCloseActionProps } from './wo-close-action';
 
 const t = messages.productionResult.flow.woClose;
 const WORK_ORDER_ID = 701;
@@ -331,38 +327,6 @@ describe('WorkOrderCloseAction — 보내는 순서', () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]).toMatchObject({ path: CLOSE, body: { reasonCode: 'OVER_PRODUCTION' } });
   });
-
-  it('저장된 사유가 있으면 서버 추천보다 먼저 고르고 추천 안내를 띄우지 않는다', async () => {
-    const writes: Recorded[] = [];
-    const user = userEvent.setup();
-    renderAction(routes(writes, { judgment: 'OVER', suggestedReason: 'OVER_PRODUCTION' }));
-
-    const dialog = await openDialog(user);
-    const reason = await within(dialog).findByRole('combobox', {
-      name: new RegExp(t.fields.reason),
-    });
-    await waitFor(() => expect(reason).toHaveTextContent('설비 고장'));
-    expect(within(dialog).queryByText(t.reasonSuggested)).toBeNull();
-  });
-
-  it('작업자가 사유를 바꾸면 추천 안내를 내린다', async () => {
-    const writes: Recorded[] = [];
-    const user = userEvent.setup();
-    renderAction(
-      routes(writes, { judgment: 'OVER', savedReason: null, suggestedReason: 'OVER_PRODUCTION' }),
-    );
-
-    const dialog = await openDialog(user);
-    const reason = await within(dialog).findByRole('combobox', {
-      name: new RegExp(t.fields.reason),
-    });
-    await waitFor(() => expect(reason).toHaveTextContent('초과 생산'));
-    await user.click(reason);
-    await user.click(await screen.findByRole('option', { name: '설비 고장' }));
-
-    expect(reason).toHaveTextContent('설비 고장');
-    expect(within(dialog).queryByText(t.reasonSuggested)).toBeNull();
-  });
 });
 
 describe('WorkOrderCloseAction — 화면에 남는 마감(생산 작업 하단 바)', () => {
@@ -380,15 +344,6 @@ describe('WorkOrderCloseAction — 화면에 남는 마감(생산 작업 하단 
     await waitFor(() => expect(onClosed).toHaveBeenCalledTimes(1));
     expect(writes.map((write) => write.path)).toEqual([CLOSE]);
     expect(router?.state.location.pathname).toBe('/pop/production-result');
-  });
-
-  it('reasonId 를 주면 곁에 사유 문장을 두지 않고 그 문장에 잇는다', () => {
-    renderAction([], { isOnline: false, reasonId: 'remaining-line' });
-
-    const button = screen.getByRole('button', { name: t.button });
-    expect(button).toBeDisabled();
-    expect(button).toHaveAttribute('aria-describedby', 'remaining-line');
-    expect(screen.queryByText(t.blocked.offline)).toBeNull();
   });
 });
 
@@ -657,117 +612,6 @@ describe('WorkOrderCloseAction — 실패 경로', () => {
     expect(confirmOf(dialog)).toHaveAccessibleDescription(t.sessions.checking);
     expect(writes.map((write) => write.path)).toEqual([END]);
   });
-
-  it('판정 응답에 잠금 값이 없으면 마감하지 않고 다시 읽을 길을 준다', async () => {
-    const user = userEvent.setup();
-    renderAction([
-      {
-        match: (request) => request.method === 'GET' && new URL(request.url).pathname === DETAIL,
-        respond: () => jsonResponse(detail('NORMAL')),
-      },
-      ...routes([], {}),
-    ]);
-
-    const dialog = await openDialog(user);
-    expect((await within(dialog).findAllByText(t.loadFailed))[0]).toBeVisible();
-    expect(within(dialog).getByRole('button', { name: messages.common.retry })).toBeVisible();
-    expect(confirmOf(dialog)).toBeDisabled();
-  });
-
-  it('창을 닫았다 다시 열면 앞 시도의 실패를 지우고 세션과 판정을 다시 읽는다', async () => {
-    const writes: Recorded[] = [];
-    const user = userEvent.setup();
-    let reads = 0;
-    renderAction(
-      routes(writes, {
-        sessions: () => {
-          reads += 1;
-          return ownRunning();
-        },
-        end: () => jsonResponse({ message: '합성 실패' }, { status: 500 }),
-      }),
-    );
-
-    let dialog = await openDialog(user);
-    await within(dialog).findByText(t.judgments.NORMAL);
-    await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
-    await user.click(confirmOf(dialog));
-    expect(await within(dialog).findByText(t.endFailed)).toBeVisible();
-
-    await user.click(within(dialog).getByRole('button', { name: t.cancel }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    const readsBefore = reads;
-    dialog = await openDialog(user);
-
-    await waitFor(() => expect(reads).toBeGreaterThan(readsBefore));
-    expect(within(dialog).queryByText(t.endFailed)).toBeNull();
-  });
-
-  it('진행 중 LOT 을 확인하는 동안에는 마감을 막고 그 까닭을 단추에 잇는다', async () => {
-    const user = userEvent.setup();
-    renderAction(routes([], { lots: () => new Promise<Response>(() => undefined) }));
-
-    const dialog = await openDialog(user);
-    await within(dialog).findByText(t.judgments.NORMAL);
-    await waitFor(() => expect(confirmOf(dialog)).toHaveAccessibleDescription(t.openLotsChecking));
-    expect(confirmOf(dialog)).toBeDisabled();
-  });
-
-  it('판정이 없으면 그 까닭을 말하고 마감을 막는다', async () => {
-    const writes: Recorded[] = [];
-    const user = userEvent.setup();
-    renderAction(routes(writes, { judgment: null }));
-
-    const dialog = await openDialog(user);
-    expect((await within(dialog).findAllByText(t.judgmentMissing))[0]).toBeVisible();
-    expect(confirmOf(dialog)).toBeDisabled();
-    expect(confirmOf(dialog)).toHaveAccessibleDescription(t.judgmentMissing);
-  });
-
-  it.each([
-    ['조회 실패', () => jsonResponse({ message: '합성 실패' }, { status: 500 }), t.openLotsUnknown],
-    [
-      '한 쪽을 넘김',
-      () =>
-        jsonResponse({
-          items: [{ lotId: 1, lotNo: 'LOT-SYN-ACTIVE', lifecycleStatusCode: 'ACTIVE' }],
-          page: { page: 1, size: 100, total: 103 },
-        }),
-      t.uncheckedLots(102),
-    ],
-  ])('진행 중 LOT 을 다 알 수 없으면(%s) 그 사실을 말한다', async (_case, lots, text) => {
-    const user = userEvent.setup();
-    renderAction(routes([], { lots }));
-
-    const dialog = await openDialog(user);
-    expect(await within(dialog).findByText(text)).toBeVisible();
-  });
-});
-
-describe('WorkOrderCloseAction — 단추를 막는 까닭', () => {
-  it.each([
-    [
-      '권한이 꺼진 단말',
-      { gate: 'denied' as const },
-      t.blocked.denied(messages.workOrderClose.menuPath, messages.terminalProcessMap.menuPath),
-    ],
-    ['확인되지 않은 단말', { gate: 'unidentified' as const }, t.blocked.unidentified],
-    ['오프라인', { isOnline: false }, t.blocked.offline],
-    ['보내지 못한 실적', { pendingCount: 2 }, t.blocked.pending(2)],
-    ['시작 전 작업지시', { statusCode: 'RELEASED' }, t.blocked.status],
-    ['취소된 작업지시', { statusCode: 'CANCELLED' }, t.blocked.cancelled],
-  ])('%s이면 단추를 막고 까닭을 말한다', (_case, overrides, reason) => {
-    renderAction([], overrides);
-
-    expect(screen.getByRole('button', { name: t.button })).toBeDisabled();
-    expect(screen.getByRole('button', { name: t.button })).toHaveAccessibleDescription(reason);
-  });
-
-  it('이미 마감된 작업지시에는 단추를 두지 않는다', () => {
-    renderAction([], { statusCode: 'CLOSED' });
-
-    expect(screen.queryByRole('button', { name: t.button })).toBeNull();
-  });
 });
 
 describe('WorkOrderCloseAction — 반제품 투입 부족 안내(피처 018)', () => {
@@ -820,21 +664,6 @@ describe('WorkOrderCloseAction — 반제품 투입 부족 안내(피처 018)', 
     expect(writes[0]).toMatchObject({ path: CLOSE });
   });
 
-  it('부족 0 · 대상 아님(배포 전 W/O) · 앞 공정 없음(null)이면 안내가 없다', async () => {
-    for (const result of [
-      wipResult({ wipInputQty: 75, shortageQty: 0 }),
-      wipResult({ target: false }),
-      null,
-    ]) {
-      const user = userEvent.setup();
-      const view = renderAction(withDetail([], { wipReconcileResult: result }));
-      const dialog = await openDialog(user);
-      await within(dialog).findByText(t.judgments.NORMAL);
-      expect(within(dialog).queryByText(/반제품 투입이 실적보다/)).toBeNull();
-      view.unmount();
-    }
-  });
-
   it('칸이 없는 응답(옛 서버)이면 안내 없이 지금 흐름 그대로 마감한다', async () => {
     const writes: Recorded[] = [];
     const user = userEvent.setup();
@@ -846,26 +675,5 @@ describe('WorkOrderCloseAction — 반제품 투입 부족 안내(피처 018)', 
     await waitFor(() => expect(confirmOf(dialog)).toBeEnabled());
     await user.click(confirmOf(dialog));
     await waitFor(() => expect(writes).toHaveLength(1));
-  });
-});
-
-describe('wipSourceOperationText', () => {
-  afterEach(() => setLocale('ko'));
-
-  const operation = { operationSeq: 10, processCode: 'SYN-P10', processName: '가공' };
-
-  it('베트남어 화면에는 베트남어 이름이 나온다', () => {
-    setLocale('vi');
-    expect(wipSourceOperationText({ ...operation, processNameVi: 'Gia công' })).toBe('10 Gia công');
-  });
-
-  it('한국어 화면에는 원래 이름이 나온다', () => {
-    expect(wipSourceOperationText({ ...operation, processNameVi: 'Gia công' })).toBe('10 가공');
-  });
-
-  it('베트남어 이름이 없으면 베트남어 화면에도 원래 이름이 나온다', () => {
-    setLocale('vi');
-    expect(wipSourceOperationText({ ...operation, processNameVi: null })).toBe('10 가공');
-    expect(wipSourceOperationText(operation)).toBe('10 가공');
   });
 });

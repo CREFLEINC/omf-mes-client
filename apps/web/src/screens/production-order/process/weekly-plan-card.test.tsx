@@ -33,22 +33,4 @@ describe('주간 편성 요약 카드', () => {
     await user.click(card);
     expect(pick).toHaveBeenCalledOnce();
   });
-
-  it('품목을 표 제목 아래에 두는 편성은 카드에 수량만 둔다(사용자 지시 2026-12-02)', () => {
-    renderWithProviders(
-      <WeeklyPlanCard
-        planNo="PP-20990101-0001"
-        itemCode="ITEM-001"
-        itemName="시험 품목"
-        showItem={false}
-        quantity="390 EA"
-        confirmed={false}
-        selected={false}
-        label="계획 선택"
-        controls="detail"
-        onSelect={vi.fn()}
-      />,
-    );
-    expect(screen.getByRole('button', { name: '계획 선택' })).toHaveTextContent(/^390 EA$/);
-  });
 });

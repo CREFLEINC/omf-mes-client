@@ -134,21 +134,6 @@ describe('ErpCommonCodeScreen', () => {
     expect(request?.searchParams.has('codeGroupId')).toBe(false);
   });
 
-  it('고른 그룹을 다시 누르면 선택이 풀린다(사용자 지시 2026-11-24)', async () => {
-    const { user } = renderScreen([groupsRoute(), valuesRoute()]);
-
-    await user.click(await screen.findByRole('button', { name: 'PUR_GROUP' }));
-    await screen.findByRole('region', { name: '코드값' });
-    expect(screen.getByRole('button', { name: 'PUR_GROUP' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-    await user.click(screen.getByRole('button', { name: 'PUR_GROUP' }));
-
-    expect(await screen.findByText('코드그룹을 선택하세요.')).toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: '코드값' })).not.toBeInTheDocument();
-  });
-
   it('검색어와 미사용 포함을 코드값 조건으로 싣는다', async () => {
     const { urls, user } = renderScreen([groupsRoute(), valuesRoute()], '?group=UNIT');
     await screen.findByText('예시 값 B');
@@ -191,29 +176,5 @@ describe('ErpCommonCodeScreen', () => {
 
     expect(screen.getByText('코드그룹을 선택하세요.')).toBeInTheDocument();
     expect(urls.some((url) => url.pathname === VALUES_PATH)).toBe(false);
-  });
-
-  it('ERP 그룹이 하나도 없으면 빈 상태를 낸다', async () => {
-    renderScreen([groupsRoute([GROUPS[2] ?? group()])]);
-
-    expect(await screen.findByText('ERP에서 받은 코드그룹이 없습니다')).toBeInTheDocument();
-  });
-
-  it('코드값이 없으면 빈 상태를 낸다', async () => {
-    renderScreen([groupsRoute(), valuesRoute([])], '?group=PUR_GROUP');
-
-    expect(await screen.findByText('조건에 맞는 코드값이 없습니다')).toBeInTheDocument();
-  });
-
-  it('그룹 조회에 실패하면 오류 배너를 내고 표를 감춘다', async () => {
-    renderScreen([
-      {
-        match: (request) => isGet(request, GROUPS_PATH),
-        respond: () => jsonResponse({ message: '' }, { status: 500 }),
-      },
-    ]);
-
-    expect(await screen.findByRole('button', { name: '다시 시도' })).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
   });
 });

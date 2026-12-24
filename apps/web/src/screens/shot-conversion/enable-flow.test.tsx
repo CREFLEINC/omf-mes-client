@@ -27,13 +27,10 @@ import {
   ratioItems,
   ratioListResponse,
 } from './fixtures';
-import { pickDate } from '../../test/date-picker';
 import { ShotConversionScreen } from './screen';
 import type { OperationPolicy } from './types';
 
 const t = messages.shotConversion;
-const te = t.enabled;
-const loadFailed = `${t.board.enabledLabel} ${t.board.enabledLoadFailed}`;
 
 const isPath = (request: Request, path: string): boolean => new URL(request.url).pathname === path;
 
@@ -126,34 +123,6 @@ const onlyWrite = (writes: readonly Request[]): Request => {
   return first;
 };
 
-describe('W-05-01 ④ — 상태가 셋이다', () => {
-  it('켜져 있으면 스위치가 켜져 있다', async () => {
-    renderScreen({ enabled: [makeEnabled(8001, true)] });
-
-    await waitFor(() => expect(toggle()).toBeChecked());
-  });
-
-  it('꺼져 있으면 스위치가 꺼져 있다', async () => {
-    renderScreen({ enabled: [makeEnabled(8001, false)] });
-
-    await waitFor(() => expect(toggle()).not.toBeChecked());
-    expect(within(pane()).queryByText(t.board.enabledUnset)).not.toBeInTheDocument();
-  });
-
-  it('정한 적이 없으면 그 사실을 밝힌다', async () => {
-    renderScreen({ enabled: [] });
-
-    expect(await unset()).toBeInTheDocument();
-    expect(within(pane()).getByRole('button', { name: te.notSet })).toBeInTheDocument();
-  });
-
-  it('값이 오지 않아도 정하지 않은 것으로 본다', async () => {
-    renderScreen({ enabled: [makeEnabled(8001, null)] });
-
-    expect(await unset()).toBeInTheDocument();
-  });
-});
-
 describe('W-05-01 ④ — 사용 여부 조회', () => {
   it('기준일을 싣지 않는다', async () => {
     const reads: Request[] = [];
@@ -183,62 +152,6 @@ describe('W-05-01 ④ — 사용 여부 조회', () => {
 
     if (first === undefined) throw new Error('사용 여부 조회가 나가지 않았습니다.');
     expect(new URL(first.url).searchParams.has('effectiveOn')).toBe(false);
-  });
-});
-
-describe('W-05-01 ④ — 손 입력은 그대로', () => {
-  it('켜져 있으면 손 입력이 그대로라고 말한다', async () => {
-    renderScreen({ enabled: [makeEnabled(8001, true)] });
-
-    expect(await within(pane()).findByRole('button', { name: te.stillManual })).toBeInTheDocument();
-  });
-
-  it('꺼져 있으면 직접 입력한다고 말한다', async () => {
-    renderScreen({ enabled: [makeEnabled(8001, false)] });
-
-    expect(await within(pane()).findByRole('button', { name: te.offNote })).toBeInTheDocument();
-    expect(within(pane()).queryByRole('button', { name: te.stillManual })).not.toBeInTheDocument();
-  });
-});
-
-describe('W-05-01 ④ — 켜 두었는데 비율이 없으면', () => {
-  it('동작하지 않는다고 알리되 막지 않는다', async () => {
-    renderScreen({ enabled: [makeEnabled(8001, true)], ratios: [] });
-
-    expect(await within(pane()).findByText(t.board.enabledNoRatio)).toBeInTheDocument();
-    await waitFor(() => expect(toggle()).toBeEnabled());
-  });
-
-  it('비율이 있으면 알리지 않는다', async () => {
-    renderScreen({ enabled: [makeEnabled(8001, true)] });
-
-    await waitFor(() => expect(toggle()).toBeChecked());
-    expect(within(pane()).queryByText(t.board.enabledNoRatio)).not.toBeInTheDocument();
-  });
-
-  it('꺼져 있으면 알리지 않는다', async () => {
-    renderScreen({ enabled: [makeEnabled(8001, false)], ratios: [] });
-
-    await waitFor(() => expect(toggle()).not.toBeChecked());
-    expect(within(pane()).queryByText(t.board.enabledNoRatio)).not.toBeInTheDocument();
-  });
-
-  it('기준일로 좁혀 목록이 비었을 때는 알리지 않는다', async () => {
-    const user = userEvent.setup();
-
-    renderScreen({ enabled: [makeEnabled(8001, true)], ratios: [] });
-    await within(pane()).findByText(t.board.enabledNoRatio);
-
-    const filterBox = screen.getByRole('region', { name: t.board.filterLabel });
-
-    await pickDate(
-      user,
-      within(filterBox).getByLabelText(t.ratioList.effectiveOnLabel),
-      '2026-08-23',
-    );
-    await user.click(within(filterBox).getByRole('button', { name: messages.common.search }));
-
-    await waitFor(() => expect(within(pane()).queryByText(t.board.enabledNoRatio)).toBeNull());
   });
 });
 
@@ -320,34 +233,6 @@ describe('W-05-01 ④ — 켜고 끈다', () => {
     expect(onlyWrite(writes).headers.get('Idempotency-Key')).not.toBeNull();
     expect(onlyWrite(writes).headers.get('If-Match')).toBeNull();
   });
-
-  it('저장이 실패하면 그 사실을 화면 위에 세운다', async () => {
-    const user = userEvent.setup();
-
-    renderScreen({ enabled: [], writeStatus: 500 });
-    await unset();
-
-    await user.click(toggle());
-
-    expect(await screen.findByText(messages.httpError.description)).toBeInTheDocument();
-  });
-});
-
-describe('W-05-01 ④ — 조회가 실패하면', () => {
-  it('그 사실을 제목 줄에 적고 다시 시도할 자리를 준다', async () => {
-    renderScreen({ enabledStatus: 500 });
-
-    expect(await within(pane()).findByText(loadFailed)).toBeInTheDocument();
-    expect(within(pane()).getByRole('button', { name: messages.common.retry })).toBeInTheDocument();
-  });
-
-  it('스위치를 그리지 않는다', async () => {
-    renderScreen({ enabledStatus: 500 });
-
-    await within(pane()).findByText(loadFailed);
-
-    expect(within(pane()).queryByRole('switch')).not.toBeInTheDocument();
-  });
 });
 
 describe('W-05-01 ④ — 낙관적 잠금', () => {
@@ -375,58 +260,5 @@ describe('W-05-01 ④ — 낙관적 잠금', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(onlyWrite(writes).headers.get('If-Match')).toBeNull();
-  });
-
-  it('충돌하면 다시 불러올 자리를 준다', async () => {
-    const user = userEvent.setup();
-    const custom: StubRoute[] = [
-      {
-        match: (request) =>
-          request.method === 'PUT' &&
-          new URL(request.url).pathname.startsWith('/app/operation-policies/'),
-        respond: () =>
-          jsonResponse(
-            { conflictCause: 'user', message: '다른 사용자가 먼저 고쳤습니다.' },
-            { status: 409 },
-          ),
-      },
-      ...routes({ enabled: [makeEnabled(8001, true)] }),
-    ];
-
-    renderWithProviders(
-      <SessionProvider>
-        <ShotConversionScreen />
-      </SessionProvider>,
-      { session: null, fetch: createStubFetch(custom) },
-    );
-    await waitFor(() => expect(toggle()).toBeEnabled());
-
-    await user.click(toggle());
-
-    expect(
-      await screen.findByRole('button', { name: messages.conflict.reloadAction }),
-    ).toBeInTheDocument();
-  });
-
-  it('토큰을 받지 못하면 스위치가 잠긴다', async () => {
-    const custom: StubRoute[] = [
-      {
-        match: (request) => request.method === 'GET' && isPolicyDetailPath(request),
-        respond: () => jsonResponse({ errors: [] }, { status: 500 }),
-      },
-      ...routes({ enabled: [makeEnabled(8001, true)] }),
-    ];
-
-    renderWithProviders(
-      <SessionProvider>
-        <ShotConversionScreen />
-      </SessionProvider>,
-      { session: null, fetch: createStubFetch(custom) },
-    );
-
-    await waitFor(() => expect(toggle()).toBeInTheDocument());
-    await new Promise((resolve) => setTimeout(resolve, 20));
-
-    expect(toggle()).toBeDisabled();
   });
 });

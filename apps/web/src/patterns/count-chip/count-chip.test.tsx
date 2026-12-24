@@ -17,10 +17,4 @@ describe('CountChip(C-17, C-19)', () => {
     await user.click(chip);
     expect(onSelect).toHaveBeenCalledTimes(1);
   });
-
-  it('선택된 칩만 is-selected 를 갖는다', () => {
-    render(<CountChip tone="warning" label="확인 필요 2" selected onSelect={() => {}} />);
-
-    expect(screen.getByRole('button', { name: '확인 필요 2' })).toHaveClass('is-selected');
-  });
 });

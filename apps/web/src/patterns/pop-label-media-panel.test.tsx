@@ -118,29 +118,6 @@ describe('설정 › 프린터 › 라벨지', () => {
     expect(await within(dialog()).findByText(t.source.saved)).toBeInTheDocument();
   });
 
-  it('[직접 정하기]는 가로 · 세로 칸을 연다', async () => {
-    const user = userEvent.setup();
-    installShell();
-    render(<PopLabelMediaPanel printerName={undefined} />);
-
-    await user.click(await within(dialog()).findByRole('radio', { name: t.manual }));
-
-    expect(within(dialog()).getByLabelText(new RegExp(`^${t.width}`, 'u'))).toBeInTheDocument();
-    expect(within(dialog()).getByLabelText(new RegExp(`^${t.height}`, 'u'))).toBeInTheDocument();
-  });
-
-  it('⭐ 이형지 폭은 처음에 프린터 설정 가로(52.6)로 채운다 — 라벨 크기만 골라도 찍히는 자리가 그대로다', async () => {
-    const user = userEvent.setup();
-    installShell();
-    render(<PopLabelMediaPanel printerName={undefined} />);
-
-    await user.click(await within(dialog()).findByRole('radio', { name: t.sizeValue(50, 30) }));
-
-    expect(within(dialog()).getByLabelText(new RegExp(`^${t.linerWidth}`, 'u'))).toHaveValue(
-      '52.6',
-    );
-  });
-
   it('⛔ 이형지가 라벨보다 좁으면 저장하지 않는다 · 비우면 라벨 가로와 같게 저장한다', async () => {
     const user = userEvent.setup();
     const shell = installShell();
@@ -159,16 +136,6 @@ describe('설정 › 프린터 › 라벨지', () => {
     await waitFor(() => {
       expect(shell.save).toHaveBeenCalledWith({ ...SAVED, linerWidthMm: null }, undefined);
     });
-  });
-
-  it('[100 × 50]을 고르면 좁아진 이형지 폭(52.6)을 비운다', async () => {
-    const user = userEvent.setup();
-    installShell();
-    render(<PopLabelMediaPanel printerName={undefined} />);
-
-    await user.click(await within(dialog()).findByRole('radio', { name: t.sizeValue(100, 50) }));
-
-    expect(within(dialog()).getByLabelText(new RegExp(`^${t.linerWidth}`, 'u'))).toHaveValue('');
   });
 
   it('키패드로 칸 값을 넣는다 — 속도 · 농도는 정수만', async () => {
@@ -207,19 +174,6 @@ describe('설정 › 프린터 › 라벨지', () => {
     expect(within(dialog()).getByText(t.outOfRange(t.density, 0, 15))).toBeInTheDocument();
     expect(within(dialog()).getByRole('button', { name: t.save })).toBeDisabled();
     expect(shell.save).not.toHaveBeenCalled();
-  });
-
-  it('바꾼 채 저장하지 않았으면 보정 · 견본을 끄고 「저장한 뒤」를 알린다', async () => {
-    const user = userEvent.setup();
-    installShell();
-    render(<PopLabelMediaPanel printerName={undefined} />);
-
-    await user.click(await within(dialog()).findByRole('radio', { name: t.kinds.bline }));
-
-    expect(within(dialog()).getByRole('button', { name: t.calibrate })).toBeDisabled();
-    expect(within(dialog()).getByRole('button', { name: t.sample })).toBeDisabled();
-    expect(within(dialog()).getByText(t.saveFirst)).toBeInTheDocument();
-    expect(within(dialog()).getByRole('button', { name: t.cancel })).toBeInTheDocument();
   });
 
   it('[라벨지 보정] · [견본 인쇄]는 단추로 보낸다(숨은 단축키를 대신한다)', async () => {

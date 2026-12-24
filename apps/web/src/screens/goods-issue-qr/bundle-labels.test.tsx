@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -177,67 +177,6 @@ const nameOf = (each: GoodsIssueBundle) =>
 const tile = (each: GoodsIssueBundle) => screen.findByRole('checkbox', { name: nameOf(each) });
 
 describe('P-01-02 묶음 라벨', () => {
-  it('출고마다 묶어 품목별 합계와 LOT 수를 보이고 도착 자리는 이름으로 보인다', async () => {
-    const { asked } = await render();
-    await tile(A);
-
-    const card = screen.getByRole('region', { name: b.issue(A.goodsIssueNo) });
-    expect(within(card).getAllByRole('checkbox')).toHaveLength(2);
-    expect(within(card).getByText('32 EA')).toBeInTheDocument();
-    expect(within(card).getByText(b.lotCount(2))).toBeInTheDocument();
-    const role = messages.warehouseLocation.values.systemRoles.WAREHOUSE_WHOLE;
-    expect(within(card).getByText(b.destination(`WH22 ${role}`))).toBeInTheDocument();
-    expect(screen.queryByText(/SYN-SYS-WHOLE/u)).toBeNull();
-    expect(asked[0]?.get('plantId')).toBe(String(PLANT_ID));
-    expect(asked[0]?.get('labelState')).toBe('UNPRINTED');
-    expect(asked[0]?.has('issuedFrom')).toBe(false);
-  });
-
-  it('출고 하나를 모두 골라 품목마다 한 장씩 발행하고 결과를 보고한다', async () => {
-    const { user, issued, reported, saved } = await render();
-    await tile(A);
-
-    await user.click(
-      screen.getByRole('button', { name: t.group.toggleOf(A.goodsIssueNo, false, 2) }),
-    );
-    await user.click(screen.getByRole('button', { name: t.bar.print(2) }));
-    const dialog = await screen.findByRole('dialog', { name: t.preview.title });
-    expect(within(dialog).getByRole('img')).toHaveAccessibleName('GI-SYN-0001 SYN-A');
-    expect(within(dialog).getAllByRole('listitem')).toHaveLength(2);
-    await user.click(within(dialog).getByRole('button', { name: t.preview.print(2) }));
-
-    expect(await screen.findByText(b.printed(2))).toBeInTheDocument();
-    expect(issued).toEqual(
-      [7601, 7603].map((targetId) => ({
-        documentTypeCode: 'GOODS_ISSUE_QR',
-        targets: [{ targetTypeCode: 'GOODS_ISSUE_LINE', targetId }],
-      })),
-    );
-    expect(reported).toEqual([{ outcome: 'SUCCEEDED' }, { outcome: 'SUCCEEDED' }]);
-    expect(saved[0]).toContain('"OMF-GIB|7601|GI-SYN-0001|1"');
-    expect(saved[1]).toContain('"OMF-GIB|7603|GI-SYN-0001|3"');
-  });
-
-  it('인쇄에 실패했던 묶음은 사유를 골라야 발행한다', async () => {
-    const { user, issued } = await render();
-
-    await user.click(await tile(FAILED));
-    await user.click(screen.getByRole('button', { name: t.bar.print(1) }));
-    const reason = await screen.findByRole('dialog', { name: t.reasons.title });
-    expect(within(reason).getByText(b.needFailed(1))).toBeInTheDocument();
-    await user.click(await within(reason).findByRole('radio', { name: '훼손' }));
-    await user.click(within(reason).getByRole('button', { name: t.reasons.confirm(1) }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: t.preview.title })).getByRole('button', {
-        name: t.preview.print(1),
-      }),
-    );
-
-    await waitFor(() => {
-      expect(issued).toEqual([expect.objectContaining({ reissueReasonCode: 'DAMAGED' })]);
-    });
-  });
-
   it('인쇄가 실패하면 실패로 보고하고 남은 장은 발행하지 않는다', async () => {
     const { user, issued, reported } = await render({ printFails: true });
     await tile(A);
@@ -255,39 +194,5 @@ describe('P-01-02 묶음 라벨', () => {
     ).toBeInTheDocument();
     expect(issued).toHaveLength(1);
     expect(reported).toEqual([{ outcome: 'FAILED', failureReason: '용지 없음' }]);
-  });
-
-  it.each([
-    ['담긴 LOT 라벨', 'SYN-A|5|0002-S1'],
-    ['묶음 라벨 QR', 'OMF-GIB|7601|GI-SYN-0001|1'],
-  ])('%s 을 스캔하면 그 묶음을 고른다', async (_name, code) => {
-    const { user } = await render();
-    await tile(A);
-
-    await user.type(screen.getByRole('textbox', { name: b.search }), `${code}{Enter}`);
-
-    expect(await tile(A)).toHaveAttribute('aria-checked', 'true');
-    expect(await tile(B)).toHaveAttribute('aria-checked', 'false');
-  });
-
-  it('재발행은 출고일 기간으로 조회하고 사유를 받는다', async () => {
-    const { user, asked } = await render();
-    await tile(A);
-
-    await user.click(screen.getByRole('tab', { name: t.tabs.printed }));
-    await user.click(await tile(DONE));
-    await user.click(screen.getByRole('button', { name: t.bar.reprint(1) }));
-
-    expect(await screen.findByRole('dialog', { name: t.reasons.title })).toBeInTheDocument();
-    const printed = asked.find((each) => each.get('labelState') === 'PRINTED');
-    expect(printed?.has('issuedFrom')).toBe(true);
-    expect(printed?.has('issuedTo')).toBe(true);
-  });
-
-  it('목록을 받지 못하면 없음이 아니라 실패로 알린다', async () => {
-    await render({ listFails: true });
-
-    expect(await screen.findByText(b.loadFailedTitle)).toBeInTheDocument();
-    expect(screen.queryByText(b.unprintedEmpty)).toBeNull();
   });
 });

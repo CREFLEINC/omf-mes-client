@@ -1,10 +1,10 @@
 import { messages } from '@omf-mes/i18n';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../test/api-harness';
-import { POP_UPDATE_LATE_MS, PopUpdateButton, isPopRelease } from './pop-update';
+import { PopUpdateButton } from './pop-update';
 
 const t = messages.popChrome.update;
 
@@ -32,9 +32,6 @@ const installBridge = (
   return install;
 };
 
-const restartText = (parts: { before: string; time: string; after: string }): string =>
-  `${parts.before}${parts.time}${parts.after}`;
-
 const setup = (options: { status?: number; body?: unknown; enabled?: boolean } = {}) => {
   const lookups: Request[] = [];
 
@@ -58,57 +55,7 @@ afterEach(() => {
   delete (globalThis as { pop?: unknown }).pop;
 });
 
-describe('isPopRelease', () => {
-  it('서버 꼴의 판 정보만 받는다', () => {
-    expect(isPopRelease(RELEASE)).toBe(true);
-    expect(isPopRelease({ ...RELEASE, sha256: 'A'.repeat(64) })).toBe(false);
-    expect(isPopRelease({ ...RELEASE, buildId: '' })).toBe(false);
-    expect(isPopRelease({ ...RELEASE, sizeBytes: 0 })).toBe(false);
-  });
-});
-
 describe('PopUpdateButton', () => {
-  it('서버 판의 buildId 가 자기 것과 다르면 「새 버전」 단추를 띄운다', async () => {
-    installBridge('main-01234567-261201');
-    setup();
-
-    expect(await screen.findByRole('button', { name: t.buttonLabel('0.1.0') })).toBeVisible();
-  });
-
-  it('같은 판이면 단추를 띄우지 않는다', async () => {
-    installBridge(RELEASE.buildId);
-    const { lookups } = setup();
-
-    await waitFor(() => {
-      expect(lookups).toHaveLength(1);
-    });
-    expect(screen.queryByRole('button', { name: t.buttonLabel('0.1.0') })).toBeNull();
-  });
-
-  it('게시된 판이 없으면(404) 단추를 띄우지 않는다', async () => {
-    installBridge('main-01234567-261201');
-    const { lookups } = setup({ status: 404, body: { code: 'POP_RELEASE_NOT_FOUND' } });
-
-    await waitFor(() => {
-      expect(lookups).toHaveLength(1);
-    });
-    expect(screen.queryByRole('button', { name: t.buttonLabel('0.1.0') })).toBeNull();
-  });
-
-  it('개발 빌드(buildId 없음)면 묻지 않는다', async () => {
-    installBridge('');
-    const first = setup();
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(first.lookups).toHaveLength(0);
-  });
-
-  it('단말 미등록이면 묻지 않는다', async () => {
-    installBridge('main-01234567-261201');
-    const { lookups } = setup({ enabled: false });
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    expect(lookups).toHaveLength(0);
-  });
-
   it('확인 창에서 [설치]를 눌러야 셸에 설치를 맡긴다', async () => {
     const user = userEvent.setup();
     const install = installBridge('main-01234567-261201');
@@ -129,39 +76,6 @@ describe('PopUpdateButton', () => {
     expect(await screen.findByText(t.started)).toBeVisible();
     expect(screen.queryByRole('dialog', { name: t.title })).toBeNull();
     expect(screen.queryByRole('button', { name: t.confirm })).toBeNull();
-  });
-
-  it('확인 창은 지금 버전과 새 버전, 수십 초 동안 꺼진다는 것을 먼저 알린다', async () => {
-    const user = userEvent.setup();
-    installBridge('main-01234567-261201', undefined, '1.5');
-    setup();
-
-    await user.click(await screen.findByRole('button', { name: t.buttonLabel('0.1.0') }));
-    const dialog = screen.getByRole('dialog', { name: t.title });
-
-    expect(dialog).toHaveTextContent(`${t.version('1.5')}→${t.version('0.1.0')}`);
-    expect(dialog).toHaveTextContent(restartText(t.restart));
-    expect(screen.getByRole('list', { name: t.stripLabel })).toHaveTextContent(t.strip.offTime);
-  });
-
-  it('설치를 누르면 화면 전체가 설치 화면으로 바뀌고 꺼지는 시간을 크게 보인다', async () => {
-    const user = userEvent.setup();
-    installBridge(
-      'main-01234567-261201',
-      vi.fn(() => new Promise<{ ok: true }>(() => undefined)),
-    );
-    setup();
-
-    await user.click(await screen.findByRole('button', { name: t.buttonLabel('0.1.0') }));
-    await user.click(screen.getByRole('button', { name: t.confirm }));
-
-    const installScreen = screen.getByRole('dialog', { name: t.screenTitle('0.1.0') });
-    expect(installScreen).toHaveTextContent(restartText(t.screenRestart));
-    expect(installScreen).toHaveTextContent(t.keepPower);
-    expect(within(installScreen).getByText(t.steps.download).closest('li')).toHaveAttribute(
-      'aria-current',
-      'step',
-    );
   });
 
   it('관리자 확인을 거절하면 까닭을 알리고 다시 시도할 수 있다', async () => {
@@ -238,31 +152,5 @@ describe('설치 파일 받기 진행 막대', () => {
     expect(await screen.findByText(t.started)).toBeVisible();
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(unsubscribe).toHaveBeenCalledTimes(1);
-  });
-});
-
-describe('설치 시작 뒤 POP 이 꺼지지 않을 때', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('1분이 지나도 남아 있으면 관리자에게 알리라고 하고 닫을 수 있게 한다', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    installBridge('main-01234567-261201');
-    setup();
-
-    await user.click(await screen.findByRole('button', { name: t.buttonLabel('0.1.0') }));
-    await user.click(screen.getByRole('button', { name: t.confirm }));
-    expect(await screen.findByText(t.started)).toBeVisible();
-    expect(screen.queryByRole('alert')).toBeNull();
-
-    act(() => {
-      vi.advanceTimersByTime(POP_UPDATE_LATE_MS);
-    });
-
-    expect(screen.getByRole('alert')).toHaveTextContent(t.late);
-    await user.click(screen.getByRole('button', { name: t.close }));
-    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

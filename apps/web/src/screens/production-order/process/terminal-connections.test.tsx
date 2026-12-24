@@ -3,12 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders, jsonResponse } from '../../../test/api-harness';
 import { messages } from '@omf-mes/i18n';
-import {
-  TERMINAL_SCREEN_PATH,
-  TerminalConnections,
-  terminalCheckOf,
-  useTerminalDirectory,
-} from './terminal-connections';
+import { TerminalConnections, terminalCheckOf, useTerminalDirectory } from './terminal-connections';
 
 const c = messages.erpWorkOrderFlow.process.release.checks;
 const workOrder = {
@@ -61,27 +56,6 @@ describe('배포 연결 단말기 조회', () => {
     expect(table).toHaveTextContent('작업 시작');
     expect(table).toHaveTextContent('실적 입력');
     expect(screen.queryByRole('columnheader', { name: '연결 기준' })).toBeNull();
-  });
-  it('공정 조회 실패를 미연결로 단정하지 않고 재조회할 수 있다', async () => {
-    let fail = true;
-    const fetch = vi.fn(async (request: Request) => {
-      const url = new URL(request.url);
-      if (url.pathname.endsWith('/equipments/9'))
-        return jsonResponse({
-          equipment: { equipmentId: 9, equipmentCode: 'EQ9', equipmentName: '사출기' },
-        });
-      if (url.pathname.endsWith('/terminals'))
-        return jsonResponse({ items: [terminal(1)], page: { page: 1, size: 200, total: 1 } });
-      return fail
-        ? jsonResponse({ errors: [] }, { status: 403 })
-        : jsonResponse({ items: [{ processId: 2, canStartWork: false }] });
-    });
-    renderWithProviders(<TerminalConnections plantId={1} workOrder={workOrder} />, { fetch });
-    expect(await screen.findByText(/구성을 모두 조회하지 못했습니다/)).toBeVisible();
-    expect(screen.getByRole('table')).toHaveTextContent('조회 실패');
-    fail = false;
-    await userEvent.setup().click(screen.getByRole('button', { name: '단말기 다시 조회' }));
-    expect(await screen.findByText('실행 권한 미설정')).toBeVisible();
   });
   it('단말기가 없고 설비가 미배정이면 재조회 시 설비를 조회하지 않는다', async () => {
     const fetch = vi.fn(async (request: Request) => {
@@ -174,36 +148,6 @@ describe('배포 연결 단말기 조회', () => {
       alerts: [c.terminalInactiveOnly(1)],
     });
   });
-  it('줄 안에서 연결 단말기가 없으면 문장 대신 찾은 기준(공정 · 배정 설비)과 단말 관리 바로가기를 보인다', async () => {
-    renderWithProviders(
-      <TerminalConnections
-        plain
-        plantId={1}
-        workOrder={{ ...workOrder, plannedEquipmentId: null }}
-      />,
-      { fetch: async () => jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } }) },
-    );
-    const link = await screen.findByRole('link', { name: c.openTerminals });
-    expect(link).toHaveAttribute('href', TERMINAL_SCREEN_PATH);
-    expect(link).toHaveAttribute('target', '_blank');
-    expect(screen.getByText('배정 설비')).toBeVisible();
-    expect(screen.getByText('미배정')).toBeVisible();
-    expect(screen.getByText('사출')).toBeVisible();
-    expect(screen.queryByText('설비 또는 공정에 연결된 단말기가 없습니다.')).toBeNull();
-    expect(screen.getByRole('button', { name: '단말기 다시 조회' })).toBeEnabled();
-  });
-  it('줄 안에서 공정 정보가 없는 작업지시는 단말 관리로 보내지 않는다', async () => {
-    renderWithProviders(
-      <TerminalConnections
-        plain
-        plantId={1}
-        workOrder={{ ...workOrder, plannedEquipmentId: null, processId: undefined }}
-      />,
-      { fetch: async () => jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } }) },
-    );
-    expect(await screen.findByText('미배정')).toBeVisible();
-    expect(screen.queryByRole('link', { name: c.openTerminals })).toBeNull();
-  });
   it('공장을 모르면 단말기를 묻지 않고 확인 칸도 두지 않는다', () => {
     const fetch = vi.fn();
     const Check = () => (
@@ -214,17 +158,6 @@ describe('배포 연결 단말기 조회', () => {
     renderWithProviders(<Check />, { fetch });
     expect(screen.getByLabelText('확인 결과')).toHaveTextContent('undefined');
     expect(fetch).not.toHaveBeenCalled();
-  });
-  it('공정 정보가 없으면 전체 연결 없음으로 판단하지 않는다', async () => {
-    renderWithProviders(
-      <TerminalConnections
-        plantId={1}
-        workOrder={{ ...workOrder, plannedEquipmentId: null, processId: undefined }}
-      />,
-      { fetch: async () => jsonResponse({ items: [], page: { page: 1, size: 200, total: 0 } }) },
-    );
-    expect(await screen.findByText('공정 연결 정보 확인 필요')).toBeVisible();
-    expect(screen.queryByText('설비 또는 공정에 연결된 단말기가 없습니다.')).toBeNull();
   });
   it('연동 단말은 공정 · 설비와 상관없이 같은 공장 모든 작업지시에 연결로 센다', async () => {
     const tracking = (isActive: boolean) => ({

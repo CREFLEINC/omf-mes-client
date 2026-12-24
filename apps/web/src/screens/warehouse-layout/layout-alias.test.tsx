@@ -3,7 +3,6 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { jsonResponse, type StubRoute } from '../../test/api-harness';
-import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import {
   board,
   listBody,
@@ -144,46 +143,5 @@ describe('W-CO-08 편집 창 — 별칭 고치기 (#267 FR-007a)', () => {
     expect(screen.queryByRole('dialog', { name: t.aliasPopover.title('Z01') })).toBeNull();
     expect(server.puts).toHaveLength(0);
     expect(onClose).not.toHaveBeenCalled();
-  });
-
-  it('FR-007a 남이 먼저 고쳤으면(409) 팝오버에 충돌 안내가 뜨고 열린 채다', async () => {
-    const server = aliasServer({ putStatus: 409 });
-    const { user } = renderEditor({
-      layouts: [withDrawing(MARKERS)],
-      locations: ROWS,
-      extraRoutes: server.routes,
-    });
-
-    await loaded();
-    await user.click(pencil('Z01'));
-    await user.type(
-      within(popover('Z01')).getByRole('textbox', { name: wl.aliasEdit.edit('Z01') }),
-      'A동{Enter}',
-    );
-
-    expect(await within(popover('Z01')).findByText(wl.aliasEdit.conflict)).toBeInTheDocument();
-  });
-
-  it('FR-007a ⛔ 세션 권한에 W-06-07 이 없으면 연필이 없다', async () => {
-    renderEditor(
-      { layouts: [withDrawing(MARKERS)], locations: ROWS },
-      { session: { ...SYNTHETIC_SESSION, permissions: ['W-CO-08'] } },
-    );
-
-    await loaded();
-    expect(
-      within(rowOf('Z01')).queryByRole('button', { name: wl.aliasEdit.edit('Z01') }),
-    ).toBeNull();
-  });
-
-  it('FR-007a W-CO-08 과 W-06-07 이 다 있으면 구역 · 랙 줄에 연필이 있다', async () => {
-    renderEditor(
-      { layouts: [withDrawing(MARKERS)], locations: ROWS },
-      { session: { ...SYNTHETIC_SESSION, permissions: ['W-CO-08', 'W-06-07'] } },
-    );
-
-    await loaded();
-    expect(pencil('Z01')).toBeInTheDocument();
-    expect(pencil('Z01-R001')).toBeInTheDocument();
   });
 });

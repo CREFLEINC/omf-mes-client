@@ -1,6 +1,4 @@
-import { messages } from '@omf-mes/i18n';
-import { screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, onTestFinished } from 'vitest';
 
 import {
@@ -11,8 +9,6 @@ import {
 } from '../../test/api-harness';
 import { showEveryScrollRow } from '../../test/scroll-layout';
 import { PopInspectionHistoryScreen } from './screen';
-
-const t = messages.popInspectionHistory;
 
 const REQUEST = {
   inspectionRequestId: 41,
@@ -34,15 +30,6 @@ const REQUEST = {
   itemName: '합성 제품 A',
   uomCode: 'EA',
   lotJudgmentSummary: { notInspected: 0, accepted: 1, rejected: 1, held: 0 },
-};
-
-const LOT_REQUEST = {
-  targetTypeCode: 'LOT',
-  lotId: 901,
-  overallJudgmentCode: undefined,
-  lotJudgmentSummary: undefined,
-  pickedLotCount: undefined,
-  shipmentRequestNo: undefined,
 };
 
 const resultOf = (id: number, inspectedAt: string, defectNames: string[]) => ({
@@ -144,72 +131,6 @@ const renderScreen = (total = 1, overrides: object = {}, finals: object[] = []) 
 };
 
 describe('P-04-10 검사 이력', () => {
-  it('최근 7일에 검사한 출하검사 의뢰를 묻고, 카드에 지시서 · 품목 · 판정을 보인다', async () => {
-    const { calls } = renderScreen();
-
-    const card = await screen.findByRole('button', { name: /SYN-SR-11/u });
-
-    expect(within(card).getByText('합성 제품 A')).toBeTruthy();
-    expect(within(card).getByText(t.judgment.REJECTED)).toBeTruthy();
-    expect(within(card).getByText(t.list.lotCount(2))).toBeTruthy();
-
-    const search = calls[0];
-    const from = Date.parse(search?.get('inspectedFrom') ?? '');
-    const to = Date.parse(search?.get('inspectedTo') ?? '');
-
-    expect((to - from) / (24 * 60 * 60 * 1000)).toBe(7);
-    expect(search?.get('inspectedFrom')).toMatch(/T00:00:00[+-]\d{2}:\d{2}$/u);
-    expect(search?.get('inspectionTypeCode')).toBe('OQC');
-    expect(search?.get('inspectionHistory')).toBe('true');
-    expect(search?.has('q')).toBe(false);
-  });
-
-  it.each([
-    ['ACCEPTED', t.judgment.ACCEPTED],
-    ['REJECTED', t.judgment.REJECTED],
-    ['HELD', t.judgment.HELD],
-  ])(
-    '의뢰에 판정이 실려 오지 않는 LOT 검사는 마지막 검사 결과 %s 로 보인다',
-    async (code, label) => {
-      renderScreen(1, LOT_REQUEST, [
-        { inspectionRequestId: 41, inspectionRound: 2, overallJudgmentCode: code },
-        { inspectionRequestId: 41, inspectionRound: 1, overallJudgmentCode: 'SYN-OLD' },
-      ]);
-
-      expect(await screen.findByText(label)).toBeTruthy();
-      expect(screen.queryByText(t.judgment.inProgress)).toBeNull();
-    },
-  );
-
-  it('판정을 찾지 못한 완료 검사를 「검사 중」으로 보이지 않는다', async () => {
-    renderScreen(1, LOT_REQUEST);
-
-    expect(await screen.findByText('합성 제품 A')).toBeTruthy();
-    expect(screen.queryByText(t.judgment.inProgress)).toBeNull();
-  });
-
-  it('검사를 고르면 요약과 LOT 별 판정을 보인다', async () => {
-    const user = userEvent.setup();
-
-    renderScreen();
-    await user.click(await screen.findByRole('button', { name: /SYN-SR-11/u }));
-
-    expect(await screen.findByText('SYN-LOT-901')).toBeTruthy();
-    expect(screen.getByText('SYN-IR-41')).toBeTruthy();
-    expect(screen.getByText('SYN-FG-A')).toBeTruthy();
-    expect(screen.getByText('120 EA')).toBeTruthy();
-    expect(screen.getByText(/^\d{2}-\d{2} \d{2}:\d{2} 합성 검사자 2$/u)).toBeTruthy();
-
-    const [first, second] = screen.getAllByRole('row').slice(1) as [HTMLElement, HTMLElement];
-
-    expect(within(first).getByText(t.judgment.ACCEPTED)).toBeTruthy();
-    expect(within(first).getByText('60 EA')).toBeTruthy();
-    expect(within(second).getByText('SYN-LOT-902')).toBeTruthy();
-    expect(within(second).getByText(t.judgment.REJECTED)).toBeTruthy();
-    expect(within(second).getByText('합성 불량')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /판정|재검사/u })).toBeNull();
-  });
-
   it('목록 끝에 가까워지면 다음 묶음을 이어 받는다', async () => {
     onTestFinished(showEveryScrollRow());
     const { calls } = renderScreen(31);

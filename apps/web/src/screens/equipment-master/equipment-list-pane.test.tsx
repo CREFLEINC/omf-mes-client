@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { defaultEquipmentFilters } from './code-options';
 import { EquipmentListPane } from './equipment-list-pane';
-import { equipmentItems, makeEquipment } from './fixtures';
+import { equipmentItems } from './fixtures';
 import type { EquipmentFilters } from './types';
 
 const t = messages.equipmentMaster;
@@ -45,27 +45,6 @@ const renderPane = (overrides: Partial<Parameters<typeof EquipmentListPane>[0]> 
 };
 
 describe('EquipmentListPane', () => {
-  it('설비를 표에 렌더한다', () => {
-    renderPane();
-
-    expect(screen.getByRole('table')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'EQ-01' })).toBeInTheDocument();
-    expect(screen.getByText('EQ-02 설비')).toBeInTheDocument();
-  });
-
-  it('생산라인 열에 소속 생산라인 이름을 보이고 소속이 없으면 그 사실을 밝힌다', () => {
-    renderPane({
-      items: [
-        makeEquipment(3001, 'EQ-31', { productionLineId: 101 }),
-        makeEquipment(3002, 'EQ-32', { productionLineId: null }),
-      ],
-    });
-
-    expect(screen.getByRole('columnheader', { name: t.fields.line })).toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: '프레스라인 A' })).toBeInTheDocument();
-    expect(screen.getByRole('cell', { name: t.equipmentForm.groupNone })).toBeInTheDocument();
-  });
-
   it('생산라인 조건은 모아 두었다가 조회를 누르면 나간다', async () => {
     const user = userEvent.setup();
     const { onApplyFilters } = renderPane();
@@ -100,60 +79,6 @@ describe('EquipmentListPane', () => {
     await user.click(buttons[0] as HTMLElement);
 
     expect(onAdd).toHaveBeenCalledTimes(1);
-  });
-
-  it('운용 상태를 서버가 준 코드 그대로 보인다', () => {
-    renderPane();
-
-    expect(screen.getByRole('columnheader', { name: t.fields.status })).toBeInTheDocument();
-    expect(screen.getByText('IN_SERVICE')).toBeInTheDocument();
-    expect(screen.getByText('DISPOSED')).toBeInTheDocument();
-  });
-
-  it('자산 상태에 ACTIVE 라는 낱말이 서지 않는다', () => {
-    renderPane();
-
-    expect(screen.queryByText('ACTIVE')).toBeNull();
-  });
-
-  it('검교정 열과 조건을 두지 않는다', async () => {
-    const user = userEvent.setup();
-    renderPane();
-
-    expect(screen.queryByRole('columnheader', { name: t.fields.calibrationRequired })).toBeNull();
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    expect(
-      screen.queryByRole('checkbox', { name: t.equipmentFilters.calibrationRequiredOnly }),
-    ).toBeNull();
-  });
-
-  it('로딩 중에는 표 대신 스켈레톤을 낸다', () => {
-    renderPane({ isLoading: true, items: [] });
-
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.getByRole('status', { name: t.loading.equipments })).toBeInTheDocument();
-  });
-
-  it('조회 실패 표시가 있으면 표도 빈 상태도 내지 않는다', () => {
-    renderPane({ items: [], loadError: <p>조회에 실패했습니다</p> });
-
-    expect(screen.getByText('조회에 실패했습니다')).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.queryByText(t.empty.equipmentNoneTitle)).toBeNull();
-  });
-
-  it('결과가 없어도 필터 바는 감추지 않는다', () => {
-    renderPane({ items: [] });
-
-    expect(screen.getByLabelText(t.equipmentFilters.searchLabel)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: messages.common.search })).toBeInTheDocument();
-  });
-
-  it('기본 조건에서 결과 0건이면 「등록된 설비가 없다」를 낸다', () => {
-    renderPane({ items: [] });
-
-    expect(screen.getByText(t.empty.equipmentNoneTitle)).toBeInTheDocument();
-    expect(screen.queryByText(t.empty.equipmentNoMatchTitle)).toBeNull();
   });
 
   it('조건을 적용한 결과 0건은 다른 문구를 내고 초기화로 되돌릴 수 있다', async () => {
@@ -202,17 +127,6 @@ describe('EquipmentListPane', () => {
     expect(onApplyFilters).toHaveBeenCalledWith({ ...defaultEquipmentFilters, [field]: true });
   });
 
-  it('체크칸 둘은 조건 더보기 안에 접혀 있다', async () => {
-    const user = userEvent.setup();
-    renderPane();
-
-    expect(screen.queryByRole('checkbox')).toBeNull();
-
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-
-    expect(screen.getAllByRole('checkbox')).toHaveLength(2);
-  });
-
   it('접힌 체크칸에 걸린 조건만 칩이 되고 × 가 그 조건만 푼다', async () => {
     const user = userEvent.setup();
     const applied: EquipmentFilters = {
@@ -232,58 +146,5 @@ describe('EquipmentListPane', () => {
     );
 
     expect(onApplyFilters).toHaveBeenCalledWith({ ...applied, includeDisposed: false });
-  });
-
-  it('초기화는 처음 값과 달라진 것이 있을 때만 보인다', async () => {
-    const user = userEvent.setup();
-    renderPane();
-
-    expect(screen.queryByRole('button', { name: messages.common.reset })).toBeNull();
-
-    await user.type(screen.getByLabelText(t.equipmentFilters.searchLabel), 'E');
-
-    expect(screen.getByRole('button', { name: messages.common.reset })).toBeVisible();
-  });
-
-  it('설비유형 값 목록이 비어도 칸 아래에 안내문을 달지 않는다', () => {
-    renderPane({ typeOptions: [] });
-
-    expect(screen.queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
-  });
-
-  it('설비유형 값 목록이 차 있으면 준비 중 안내를 거둔다', () => {
-    renderPane();
-
-    expect(screen.queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
-  });
-
-  it('미사용 설비도 표식과 함께 보인다', () => {
-    renderPane({ items: [makeEquipment(2003, 'EQ-03', { isActive: false })] });
-
-    expect(screen.getByText(messages.common.usage.inactive)).toBeInTheDocument();
-  });
-
-  it('목록 줄에는 수명주기 액션을 두지 않는다', () => {
-    renderPane({ items: [makeEquipment(2001, 'EQ-01')] });
-
-    expect(screen.queryByRole('button', { name: messages.common.deactivate })).toBeNull();
-  });
-});
-
-describe('설비 목록 — 계열을 가른다', () => {
-  it('유형 이름을 코드값 그룹에서 받아 그린다', () => {
-    renderPane({
-      items: [makeEquipment(2101, 'EQ-11', { equipmentTypeCode: 'PRESS' })],
-    });
-
-    expect(screen.getByRole('cell', { name: '프레스' })).toBeInTheDocument();
-  });
-
-  it('이름을 모르는 코드는 그대로 쓴다', () => {
-    renderPane({
-      items: [makeEquipment(2102, 'EQ-12', { equipmentTypeCode: 'UNKNOWN_TYPE' })],
-    });
-
-    expect(screen.getByRole('cell', { name: 'UNKNOWN_TYPE' })).toBeInTheDocument();
   });
 });

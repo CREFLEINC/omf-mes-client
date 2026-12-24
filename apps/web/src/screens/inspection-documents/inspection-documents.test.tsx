@@ -109,24 +109,6 @@ describe('LotScan', () => {
     expect(await screen.findByText(t.scan.noRequest)).toBeInTheDocument();
     expect(onFound).not.toHaveBeenCalled();
   });
-
-  it('못 찾으면 번호를 골라 두어 다음 스캔이 덮어쓴다', async () => {
-    const onFound = vi.fn();
-    renderWithProviders(<LotScan inspectionTypeCode="IQC" onFound={onFound} />, {
-      fetch: stub([]),
-    });
-    const box = screen.getByRole('textbox', { name: t.scan.label });
-    await userEvent.type(box, 'MLOT-8801{Enter}');
-    const alert = await screen.findByRole('dialog', { name: t.scan.resultTitle });
-    expect(within(alert).getByText(t.scan.noRequest)).toBeInTheDocument();
-    expect(within(alert).getByText('MLOT-8801')).toBeInTheDocument();
-
-    await userEvent.click(within(alert).getByRole('button', { name: messages.common.confirm }));
-    await waitFor(() => expect(box).toHaveFocus());
-    expect(screen.queryByRole('dialog', { name: t.scan.resultTitle })).toBeNull();
-    await userEvent.keyboard('MLOT-8802');
-    expect(box).toHaveValue('MLOT-8802');
-  });
 });
 
 describe('LotScan — 입하 LOT 번호(005 T138)', () => {

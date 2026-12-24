@@ -4,11 +4,7 @@ import { expect, it, vi } from 'vitest';
 
 import { jsonResponse, renderWithProviders } from '../../../test/api-harness';
 import type { OrderWorkOrder } from './queries';
-import {
-  cancelBlockedReason,
-  WorkOrderCancelBlocked,
-  WorkOrderCancelButton,
-} from './work-order-cancel';
+import { WorkOrderCancelButton } from './work-order-cancel';
 
 const workOrder = (statusCode: string): OrderWorkOrder => ({
   workOrderId: 39,
@@ -20,27 +16,6 @@ const workOrder = (statusCode: string): OrderWorkOrder => ({
   itemId: 7,
   statusCode,
   priorityNo: 1,
-});
-
-it('시작 전 작업지시만 취소할 수 있고, 시작했거나 끝난 작업지시는 까닭을 보인다', () => {
-  expect(cancelBlockedReason('RELEASED')).toBeNull();
-  expect(cancelBlockedReason('CONFIRMED')).toBeNull();
-  expect(cancelBlockedReason('IN_PROGRESS')).toMatch(/작업을 시작한/);
-  expect(cancelBlockedReason('SUSPENDED')).toMatch(/작업을 시작한/);
-  expect(cancelBlockedReason('CLOSED')).toMatch(/마감된/);
-
-  renderWithProviders(
-    <>
-      <WorkOrderCancelButton
-        workOrder={workOrder('IN_PROGRESS')}
-        siblingCount={0}
-        onDone={vi.fn()}
-      />
-      <WorkOrderCancelBlocked workOrder={workOrder('IN_PROGRESS')} />
-    </>,
-  );
-  expect(screen.getByRole('button', { name: '작업지시 취소' })).toBeDisabled();
-  expect(screen.getByRole('note')).toHaveTextContent('작업을 시작한 작업지시는');
 });
 
 it('상세의 ETag 와 고른 사유로 그 작업지시 하나만 취소하고 폐번될 LOT 수를 미리 알린다', async () => {

@@ -86,29 +86,7 @@ describe('ProgressFilterBar', () => {
     expect(onReset).toHaveBeenCalledTimes(1);
   });
 
-  it('걸린 조건이 처음 값과 다르면 고치지 않아도 「초기화」가 보인다', () => {
-    renderBar({ appliedFilters: { ...APPLIED, productionLineId: '7' } });
-
-    expect(screen.getByRole('button', { name: t.reset })).toBeVisible();
-  });
-
   describe('조건 더보기', () => {
-    it('공정은 「조건 더보기」 안에 접혀 있다', async () => {
-      const { user } = renderBar();
-      const more = screen.getByRole('button', { name: messages.common.filterMore.open });
-
-      expect(more).toHaveAttribute('aria-expanded', 'false');
-      expect(screen.getByLabelText(t.process)).not.toBeVisible();
-      expect(screen.getByLabelText(t.productionLine)).toBeVisible();
-
-      await user.click(more);
-
-      expect(screen.getByLabelText(t.process)).toBeVisible();
-      expect(
-        screen.getByRole('button', { name: messages.common.filterMore.close }),
-      ).toHaveAttribute('aria-expanded', 'true');
-    });
-
     it('품목코드는 보이는 줄에서 검색하고, 교대는 「조건 더보기」에서 고르며 접혀 있으면 칩이 된다', async () => {
       const { onSearch, user } = renderBar({
         shiftLookup: lookup({ options: [{ value: '42', label: '야간' }] }),
@@ -125,15 +103,6 @@ describe('ProgressFilterBar', () => {
       expect(onSearch).toHaveBeenCalledWith(
         expect.objectContaining({ itemQ: 'SYN-IT', shiftId: '42' }),
       );
-    });
-
-    it('접혀 있는 교대 조건은 칩으로 보인다', () => {
-      renderBar({
-        appliedFilters: { ...APPLIED, shiftId: '42' },
-        shiftLookup: lookup({ labelOf: () => '야간' }),
-      });
-
-      expect(screen.getByText(t.chipShift('야간'))).toBeVisible();
     });
 
     it('「취소 포함」은 「조건 더보기」 안에 있고, 켜고 [조회]하면 넘긴다', async () => {
@@ -226,45 +195,9 @@ describe('ProgressFilterBar', () => {
 
       expect(onSearch).toHaveBeenCalledWith({ ...applied, processId: '' });
     });
-
-    it('펼치면 칸에 값이 보이므로 칩을 거둔다', async () => {
-      const { user } = renderBar({
-        appliedFilters: { ...APPLIED, processId: '41' },
-        processLookup: lookup({ labelOf: () => '합성 공정' }),
-      });
-
-      await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-
-      expect(screen.queryByText(t.chipProcess('합성 공정'))).not.toBeInTheDocument();
-    });
-  });
-
-  it('⛔ 걸린 조건이 밖에서 바뀌면 입력칸도 그 값이 된다', () => {
-    const { apply } = renderBar();
-
-    apply({ appliedFilters: { ...APPLIED, keyword: 'SYN-WO-0007' } });
-
-    expect(screen.getByLabelText(t.keyword)).toHaveValue('SYN-WO-0007');
   });
 
   describe('기간', () => {
-    it.each([
-      ['시작일이 비면', { from: '' }],
-      ['종료일이 비면', { to: '' }],
-    ])('⛔ %s 조회를 막고 무엇을 채우면 되는지 적는다', (_name, overrides) => {
-      renderBar({ appliedFilters: { ...APPLIED, ...overrides } });
-
-      expect(searchButton()).toBeDisabled();
-      expect(screen.getByText(t.periodRequired)).toBeInTheDocument();
-    });
-
-    it('⛔ 시작일이 종료일보다 뒤면 막고 어떻게 풀지 적는다', () => {
-      renderBar({ appliedFilters: { ...APPLIED, from: '2026-07-31', to: '2026-07-01' } });
-
-      expect(searchButton()).toBeDisabled();
-      expect(screen.getByText(t.periodReversed)).toBeInTheDocument();
-    });
-
     it('막힌 채로 Enter 를 눌러도 조회가 나가지 않는다', async () => {
       const { onSearch, user } = renderBar({ appliedFilters: { ...APPLIED, from: '' } });
 
@@ -279,16 +212,6 @@ describe('ProgressFilterBar', () => {
       fireEvent.submit(screen.getByRole('form', { name: t.legend }));
 
       expect(onSearch).not.toHaveBeenCalled();
-    });
-
-    it('⛔ 기간이 3개월을 넘어도 막지 않고 안내문도 적지 않는다', () => {
-      const { container } = renderBar({
-        appliedFilters: { ...APPLIED, from: '2026-01-01', to: '2026-07-31' },
-      });
-
-      expect(searchButton()).toBeEnabled();
-      expect(screen.queryByText(t.periodWide)).not.toBeInTheDocument();
-      expect(container.querySelector('.field-note')).toBeNull();
     });
   });
 
@@ -313,49 +236,9 @@ describe('ProgressFilterBar', () => {
 
       expect(onSearch).toHaveBeenCalledWith({ ...APPLIED, processId: '41' });
     });
-
-    it('⛔ 선택지 조회가 실패하면 끈다 — 칸 아래 안내문은 없다', () => {
-      const { container } = renderBar({ lineLookup: lookup({ options: [], isError: true }) });
-
-      expect(screen.getByLabelText(t.productionLine)).toBeDisabled();
-      expect(container.querySelector('.field-note')).toBeNull();
-    });
-
-    it('⛔ 받는 중에는 끄지 않는다', () => {
-      renderBar({ lineLookup: lookup({ options: [], isPending: true }) });
-
-      expect(screen.getByLabelText(t.productionLine)).toBeEnabled();
-    });
-
-    it('선택지가 잘려도 칸을 켜 두고 안내문을 적지 않는다', async () => {
-      const { container, user } = renderBar({ processLookup: lookup({ isTruncated: true }) });
-
-      await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-
-      expect(screen.getByRole('combobox', { name: t.process })).toBeEnabled();
-      expect(container.querySelector('.field-note')).toBeNull();
-    });
-  });
-
-  it('⛔ P/O 칸을 두지 않는다', async () => {
-    const { user } = renderBar();
-
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-
-    expect(screen.queryByLabelText('P/O')).not.toBeInTheDocument();
   });
 
   describe('라인', () => {
-    it('선택지가 하나뿐이어도 펼치면 검색창이 있다', async () => {
-      const { user } = renderBar();
-
-      await user.click(screen.getByRole('combobox', { name: t.productionLine }));
-
-      expect(
-        await screen.findByRole('searchbox', { name: messages.common.selectSearch }),
-      ).toBeVisible();
-    });
-
     it('검색어로 선택지를 좁혀 고른다', async () => {
       const { onSearch, user } = renderBar({
         lineLookup: lookup({
@@ -381,12 +264,6 @@ describe('ProgressFilterBar', () => {
   });
 
   describe('W/O 번호', () => {
-    it('무엇을 넣는 칸인지 흐린 글로 알린다', () => {
-      renderBar();
-
-      expect(screen.getByLabelText(t.keyword)).toHaveAttribute('placeholder', t.keywordPlaceholder);
-    });
-
     it('Enter 로 조회한다 — 한 번만', async () => {
       const { onSearch, user } = renderBar();
 

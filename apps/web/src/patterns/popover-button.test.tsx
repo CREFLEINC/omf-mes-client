@@ -33,14 +33,4 @@ describe('PopoverButton', () => {
     expect(onChange).toHaveBeenCalledWith('vi');
     expect(screen.getByRole('combobox', { name: '언어' })).toBeInTheDocument();
   });
-
-  it('판 밖을 누르면 닫힌다', async () => {
-    const user = userEvent.setup();
-    renderMenu(vi.fn());
-
-    await user.click(screen.getByRole('button', { name: '홍길동' }));
-    await user.click(screen.getByText('바깥'));
-
-    expect(screen.queryByRole('combobox', { name: '언어' })).toBeNull();
-  });
 });

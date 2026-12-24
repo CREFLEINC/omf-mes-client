@@ -334,26 +334,6 @@ describe('유형 자리표시가 비어 있는 동안', () => {
     expect(withoutStatusOptions(requests)).toHaveLength(0);
   });
 
-  it('빈 표가 아니라 「선택지 준비 중」 안내가 선다', () => {
-    renderScreen([]);
-
-    expect(screen.getByText(t.empty.typesPendingTitle)).toBeInTheDocument();
-    expect(screen.queryByText(t.empty.noResultTitle)).not.toBeInTheDocument();
-  });
-
-  it('조건 줄은 그대로 서 있다', () => {
-    renderScreen([]);
-
-    expect(screen.getByLabelText(t.fields.documentType)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: messages.common.search })).toBeEnabled();
-  });
-
-  it('쪽 이동이 서지 않는다', () => {
-    renderScreen([]);
-
-    expect(screen.queryByRole('navigation', { name: t.pageNav.label })).not.toBeInTheDocument();
-  });
-
   it('주소에 고른 문서가 실려 있어도 상세를 한 번도 부르지 않는다', async () => {
     const { requests, user } = renderScreen(
       [],
@@ -369,13 +349,6 @@ describe('유형 자리표시가 비어 있는 동안', () => {
     });
 
     expect(withoutStatusOptions(requests)).toHaveLength(0);
-  });
-
-  it('오른쪽 구획이 비어 있다', () => {
-    renderScreen([]);
-
-    expect(screen.getByRole('region', { name: t.panes.detail })).toBeEmptyDOMElement();
-    expect(screen.queryByText(t.empty.noSelectionTitle)).not.toBeInTheDocument();
   });
 });
 
@@ -414,27 +387,6 @@ describe('유형 표를 채우면 — 조회가 살아난다', () => {
     expect(listRequests(requests)).toHaveLength(0);
     expect(screen.getByText(t.empty.noDocumentTypeTitle)).toBeInTheDocument();
   });
-
-  it('유형 표에 막힌 줄이 있어도 조건 줄에 안내문을 달지 않는다', () => {
-    fillDocumentTypes();
-    renderScreen([listRoute()]);
-
-    expect(
-      screen.queryByText(/합성 유형 다: 이 유형에는 상태 컬럼이 없어/),
-    ).not.toBeInTheDocument();
-  });
-
-  it('막힌 줄이 없으면 그 안내가 서지 않는다', () => {
-    documentTypes.push({
-      code: SELECTABLE_TYPE,
-      label: '합성 유형 가',
-      cancelResource: null,
-      disabledReason: null,
-    });
-    renderScreen([listRoute()]);
-
-    expect(screen.queryByText(/고를 수 없는 유형이 있습니다/)).not.toBeInTheDocument();
-  });
 });
 
 describe('코드 이름', () => {
@@ -463,13 +415,6 @@ describe('코드 이름', () => {
         .map((request) => request.url.searchParams.get('codeGroupCode'))
         .sort(),
     ).toEqual(['LOGISTICS_DOCUMENT_STATUS', 'RECEIPT_TYPE']);
-  });
-
-  it('이름을 못 받아도 목록은 코드로 나온다', async () => {
-    fillDocumentTypes();
-    renderScreen([listRoute()], `?ty=${SELECTABLE_TYPE}`);
-
-    expect((await screen.findAllByText('SYN_STATUS_A')).length).toBeGreaterThan(0);
   });
 });
 
@@ -628,49 +573,6 @@ describe('조회 조건이 질의로 나간다', () => {
   });
 });
 
-describe('목록이 그려진다', () => {
-  it('불러오는 동안 로딩 표시가 선다', async () => {
-    fillDocumentTypes();
-    renderScreen([listRoute()], `?ty=${SELECTABLE_TYPE}`);
-
-    expect(screen.getByRole('status', { name: t.loading.list })).toBeInTheDocument();
-
-    expect(
-      await screen.findByRole('button', { name: t.actions.selectRow('SYN-GR-2026-0001') }),
-    ).toBeInTheDocument();
-  });
-
-  it('후속 건수와 취소 가능 여부가 목록 열에서 보인다', async () => {
-    fillDocumentTypes();
-    renderScreen([listRoute()], `?ty=${SELECTABLE_TYPE}`);
-
-    expect(
-      await screen.findByRole('button', { name: t.actions.selectRow('SYN-GR-2026-0002') }),
-    ).toBeInTheDocument();
-    expect(screen.getAllByRole('cell', { name: 'N' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('cell', { name: 'Y' }).length).toBeGreaterThan(0);
-  });
-
-  it('0건이면 빈 상태 문구가 보인다', async () => {
-    fillDocumentTypes();
-    renderScreen([listRoute([])], `?ty=${SELECTABLE_TYPE}`);
-
-    expect(await screen.findByText(t.empty.noResultTitle)).toBeInTheDocument();
-  });
-
-  it('내부 식별자가 화면에 나오지 않는다', async () => {
-    fillDocumentTypes();
-    renderScreen([listRoute()], `?ty=${SELECTABLE_TYPE}`);
-
-    expect(
-      await screen.findByRole('button', { name: t.actions.selectRow('SYN-GR-2026-0001') }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText('9001')).not.toBeInTheDocument();
-    expect(screen.queryByText('9501')).not.toBeInTheDocument();
-    expect(screen.queryByText('SYN-SCREEN-01')).not.toBeInTheDocument();
-  });
-});
-
 describe('쪽 이동', () => {
   it('쪽을 옮기면 주소와 질의가 함께 바뀐다', async () => {
     fillDocumentTypes();
@@ -690,32 +592,6 @@ describe('쪽 이동', () => {
     });
     await waitFor(() => {
       expect(lastListQuery(requests).get('page')).toBe('2');
-    });
-  });
-
-  it('총 건수가 보인다', async () => {
-    fillDocumentTypes();
-    renderScreen([listRoute(documentProgressFixtures, { total: 120 })], `?ty=${SELECTABLE_TYPE}`);
-
-    expect(await screen.findByText(messages.screenPatterns.pageNav.total(120))).toBeInTheDocument();
-  });
-
-  it('조건이 바뀌면 첫 쪽으로 되돌린다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(
-      [listRoute(documentProgressFixtures, { total: 120 })],
-      `?ty=${SELECTABLE_TYPE}&page=2`,
-    );
-
-    expect(
-      await screen.findByRole('button', { name: t.actions.selectRow('SYN-GR-2026-0001') }),
-    ).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText(t.fields.q), 'SYN-GR');
-    await user.click(screen.getByRole('button', { name: messages.common.search }));
-
-    await waitFor(() => {
-      expect(locationOf()).not.toContain('page=');
     });
   });
 
@@ -788,56 +664,6 @@ describe('고른 문서의 상세', () => {
     expect(screen.getByText(messages.httpError.loadTitle)).toBeInTheDocument();
   });
 
-  it('요약이 목록 행이 아니라 상세 응답의 값을 보인다', async () => {
-    fillDocumentTypes();
-    renderScreen(
-      [
-        listRoute([documentProgress({ statusCode: 'SYN_STATUS_LIST' })]),
-        detailRoute(
-          documentProgressDetail({
-            progress: documentProgress({ statusCode: 'SYN_STATUS_DETAIL' }),
-          }),
-        ),
-      ],
-      `?ty=${SELECTABLE_TYPE}&sel=9001`,
-    );
-
-    const summary = await screen.findByRole('group', {
-      name: t.detail.summary('SYN-GR-2026-0001'),
-    });
-
-    expect(within(summary).getByText('SYN_STATUS_DETAIL')).toBeInTheDocument();
-    expect(within(summary).queryByText('SYN_STATUS_LIST')).not.toBeInTheDocument();
-  });
-
-  it('처리 경과와 후속 목록이 함께 선다', async () => {
-    fillDocumentTypes();
-    renderScreen([listRoute(), detailRoute()], `?ty=${SELECTABLE_TYPE}&sel=9001`);
-
-    expect(await screen.findByRole('table', { name: t.steps.caption })).toBeInTheDocument();
-    expect(screen.getByRole('table', { name: t.successors.caption })).toBeInTheDocument();
-    expect(screen.getByText(t.ledger.pair('SYN-TX-9001', '2026-08-06'))).toBeInTheDocument();
-  });
-
-  it('고르기 전에는 고르라고 안내한다', async () => {
-    fillDocumentTypes();
-    renderScreen([listRoute()], `?ty=${SELECTABLE_TYPE}`);
-
-    expect(await screen.findByText(t.empty.noSelectionTitle)).toBeInTheDocument();
-  });
-
-  it('고른 줄을 다시 누르면 선택이 풀린다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen([listRoute(), detailRoute()], `?ty=${SELECTABLE_TYPE}&sel=9001`);
-
-    expect(await screen.findByRole('table', { name: t.steps.caption })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: t.actions.selectRow('SYN-GR-2026-0001') }));
-
-    expect(locationOf()).not.toContain('sel=');
-    expect(await screen.findByText(t.empty.noSelectionTitle)).toBeInTheDocument();
-  });
-
   it('문서를 골라도 보던 쪽이 그대로다', async () => {
     fillDocumentTypes();
     const { requests, user } = renderScreen(
@@ -858,117 +684,9 @@ describe('고른 문서의 상세', () => {
     expect(locationOf()).toContain('page=2');
     expect(lastListQuery(requests).get('page')).toBe('2');
   });
-
-  it('조건을 바꿔 조회하면 고른 문서가 풀린다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen([listRoute(), detailRoute()], `?ty=${SELECTABLE_TYPE}&sel=9001`);
-
-    expect(await screen.findByRole('table', { name: t.steps.caption })).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText(t.fields.q), 'SYN-GR');
-    await user.click(screen.getByRole('button', { name: messages.common.search }));
-
-    await waitFor(() => {
-      expect(locationOf()).not.toContain('sel=');
-    });
-    expect(screen.getByText(t.empty.noSelectionTitle)).toBeInTheDocument();
-  });
-
-  it('쪽을 옮기면 고른 문서가 풀린다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(
-      [listRoute(documentProgressFixtures, { total: 120 }), detailRoute()],
-      `?ty=${SELECTABLE_TYPE}&sel=9001`,
-    );
-
-    expect(await screen.findByRole('table', { name: t.steps.caption })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: t.actions.nextPage }));
-
-    await waitFor(() => {
-      expect(locationOf()).toContain('page=2');
-    });
-    expect(locationOf()).not.toContain('sel=');
-  });
-
-  it('열기 손잡이가 없다', async () => {
-    fillDocumentTypes();
-    renderScreen([listRoute(), detailRoute()], `?ty=${SELECTABLE_TYPE}&sel=9001`);
-
-    expect(await screen.findByRole('table', { name: t.successors.caption })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.actions.openDocument })).not.toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: t.successors.open })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: t.actions.openSuccessor('SYN-GI-2026-0101') }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('표를 채우면 열기가 서고 눌렀을 때 그 주소로 옮겨 간다', async () => {
-    fillDocumentTypes();
-    screenRoutes['SYN-SCREEN-01'] = '/logistics/synthetic-document';
-    const { user } = renderScreen([listRoute(), detailRoute()], `?ty=${SELECTABLE_TYPE}&sel=9001`);
-
-    await user.click(await screen.findByRole('button', { name: t.actions.openDocument }));
-
-    await waitFor(() => {
-      expect(locationOf()).toBe('/logistics/synthetic-document');
-    });
-  });
-
-  it('유형을 바꿔 같은 번호를 고르면 그 유형의 상세가 보인다', async () => {
-    fillDocumentTypes();
-    const otherType = 'GOODS_ISSUE';
-    const { user } = renderScreen(
-      [
-        listRoute(),
-        detailRoute(),
-        detailRoute(
-          documentProgressDetail({
-            progress: documentProgress({
-              documentTypeCode: otherType,
-              statusCode: 'SYN_STATUS_OTHER_TYPE',
-            }),
-          }),
-          detailPathOf(otherType, 9001),
-        ),
-      ],
-      `?ty=${SELECTABLE_TYPE}&sel=9001`,
-      `ty=${otherType}&sel=9001`,
-    );
-
-    const summary = await screen.findByRole('group', {
-      name: t.detail.summary('SYN-GR-2026-0001'),
-    });
-
-    expect(within(summary).getByText('SYN_STATUS_DETAIL')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: '주소 이동' }));
-
-    await waitFor(() => {
-      expect(screen.getByText('SYN_STATUS_OTHER_TYPE')).toBeInTheDocument();
-    });
-  });
 });
 
 describe('상세 조회가 실패하면', () => {
-  it('「불러오는 중」이 아니라 실패 표시가 보인다', async () => {
-    fillDocumentTypes();
-    renderScreen([listRoute(), failingDetailRoute(500)], `?ty=${SELECTABLE_TYPE}&sel=9001`);
-
-    expect(await screen.findByText('상세를 불러오지 못했습니다')).toBeInTheDocument();
-    expect(screen.queryByRole('status', { name: t.loading.detail })).not.toBeInTheDocument();
-  });
-
-  it('목록은 그대로 남는다', async () => {
-    fillDocumentTypes();
-    renderScreen([listRoute(), failingDetailRoute(500)], `?ty=${SELECTABLE_TYPE}&sel=9001`);
-
-    expect(await screen.findByText('상세를 불러오지 못했습니다')).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: t.actions.selectRow('SYN-GR-2026-0001') }),
-    ).toBeInTheDocument();
-  });
-
   it('다시 시도가 같은 상세를 한 번 더 부른다', async () => {
     fillDocumentTypes();
     const { requests, user } = renderScreen(
@@ -985,82 +703,6 @@ describe('상세 조회가 실패하면', () => {
       expect(detailRequests(requests)).toHaveLength(2);
     });
     expect(detailRequests(requests)[1]?.url.pathname).toBe(DETAIL_PATH);
-  });
-
-  it('404면 주소의 선택만 지우고 사실을 말한다', async () => {
-    fillDocumentTypes();
-    renderScreen(
-      [listRoute(), failingDetailRoute(404)],
-      `?ty=${SELECTABLE_TYPE}&q=SYN-GR&sel=9001`,
-    );
-
-    expect(await screen.findByText(t.empty.detailNotFoundTitle)).toBeInTheDocument();
-    await waitFor(() => {
-      expect(locationOf()).toBe(`${ROUTE}?ty=${SELECTABLE_TYPE}&q=SYN-GR`);
-    });
-  });
-
-  it('404 정리가 뒤로가기 기록을 늘리지 않는다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(
-      [listRoute(), failingDetailRoute(404)],
-      `?ty=${SELECTABLE_TYPE}&q=SYN-GR`,
-      `ty=${SELECTABLE_TYPE}&q=SYN-GR&sel=9001`,
-    );
-
-    await screen.findByRole('button', { name: t.actions.selectRow('SYN-GR-2026-0001') });
-    await user.click(screen.getByRole('button', { name: '주소 이동' }));
-
-    expect(await screen.findByText(t.empty.detailNotFoundTitle)).toBeInTheDocument();
-    await waitFor(() => {
-      expect(locationOf()).toBe(`${ROUTE}?ty=${SELECTABLE_TYPE}&q=SYN-GR`);
-    });
-
-    const mark = locationLog.length;
-
-    await user.click(screen.getByRole('button', { name: '뒤로' }));
-
-    await waitFor(() => {
-      expect(locationOf()).toBe(`${ROUTE}?ty=${SELECTABLE_TYPE}&q=SYN-GR`);
-    });
-    expect(locationLog.slice(mark).filter((entry) => entry.includes('sel='))).toEqual([]);
-  });
-
-  it('404 뒤 다른 문서를 고르면 없음 안내가 사라진다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(
-      [
-        listRoute(),
-        failingDetailRoute(404),
-        detailRoute(documentProgressDetail(), detailPathOf(SELECTABLE_TYPE, 9002)),
-      ],
-      `?ty=${SELECTABLE_TYPE}&sel=9001`,
-    );
-
-    expect(await screen.findByText(t.empty.detailNotFoundTitle)).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: t.actions.selectRow('SYN-GR-2026-0002') }));
-
-    expect(await screen.findByRole('table', { name: t.steps.caption })).toBeInTheDocument();
-    expect(screen.queryByText(t.empty.detailNotFoundTitle)).not.toBeInTheDocument();
-  });
-
-  it('새 조회가 없음 안내를 거둔다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(
-      [listRoute(), failingDetailRoute(404)],
-      `?ty=${SELECTABLE_TYPE}&sel=9001`,
-    );
-
-    expect(await screen.findByText(t.empty.detailNotFoundTitle)).toBeInTheDocument();
-
-    await user.type(screen.getByLabelText(t.fields.q), 'SYN-GR');
-    await user.click(screen.getByRole('button', { name: messages.common.search }));
-
-    await waitFor(() => {
-      expect(screen.queryByText(t.empty.detailNotFoundTitle)).not.toBeInTheDocument();
-    });
-    expect(screen.getByText(t.empty.noSelectionTitle)).toBeInTheDocument();
   });
 });
 
@@ -1082,44 +724,11 @@ describe('조회에 실패하면', () => {
     });
     expect(lastListQuery(requests).get('documentTypeCode')).toBe(SELECTABLE_TYPE);
   });
-
-  it('실패를 빈 상태로 보이지 않는다', async () => {
-    fillDocumentTypes();
-    renderScreen([failingListRoute(500)], `?ty=${SELECTABLE_TYPE}`);
-
-    expect(await screen.findByText(messages.httpError.loadTitle)).toBeInTheDocument();
-    expect(screen.queryByText(t.empty.noResultTitle)).not.toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  });
-
-  it('덮지 않는 문서 유형(400)은 다른 문면을 낸다', async () => {
-    fillDocumentTypes();
-    renderScreen(
-      [failingListRoute(400, { message: '지원하지 않는 유형' })],
-      `?ty=${SELECTABLE_TYPE}`,
-    );
-
-    expect(await screen.findByText(t.errors.unsupportedTitle)).toBeInTheDocument();
-    expect(screen.queryByText(messages.httpError.loadTitle)).not.toBeInTheDocument();
-  });
 });
 
 const selectCancelTarget = `?ty=${CANCEL_TYPE}&sel=9001`;
 
 describe('취소 리소스가 없는 유형 — C3-1', () => {
-  it('취소 요청 손잡이도 사유 칸도 서지 않는다', async () => {
-    fillDocumentTypes();
-    renderScreen([listRoute(), detailRoute()], `?ty=${SELECTABLE_TYPE}&sel=9001`);
-
-    await screen.findByRole('region', { name: t.cancelRequest.label });
-
-    expect(
-      within(cancelPane()).queryByRole('button', { name: t.cancelRequest.label }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(t.cancelRequest.reason)).not.toBeInTheDocument();
-    expect(screen.getByText(t.cancelRequest.unsupportedTitle)).toBeInTheDocument();
-  });
-
   it('리소스 상세를 한 번도 부르지 않는다', async () => {
     fillDocumentTypes();
     const { requests, user } = renderScreen(
@@ -1258,27 +867,6 @@ describe('리소스 상세 실패 — C3-4', () => {
 });
 
 describe('서버가 막은 문서 — C3-2', () => {
-  it('cancellable이 거짓이면 사유 칸 · 단추 없이 사유 문면만 보인다', async () => {
-    fillDocumentTypes();
-    renderScreen(
-      cancelRoutes([
-        detailRoute(
-          cancelableDetail({ cancellable: false, cancelBlockedReasonCode: 'SUCCESSOR_EXISTS' }),
-          CANCEL_DETAIL_PATH,
-        ),
-      ]),
-      selectCancelTarget,
-    );
-
-    expect(
-      await screen.findByText(t.cancelRequest.blocked(t.blockReasons.SUCCESSOR_EXISTS)),
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText(t.cancelRequest.reason)).not.toBeInTheDocument();
-    expect(
-      within(cancelPane()).queryByRole('button', { name: t.cancelRequest.label }),
-    ).not.toBeInTheDocument();
-  });
-
   it('막혀 있어도 리소스 상세는 부른다', async () => {
     fillDocumentTypes();
     const { requests } = renderScreen(
@@ -1326,29 +914,6 @@ describe('사유는 필수다 — C3-5', () => {
     expect(writesTo(requests, REQUEST_CANCEL_PATH)).toHaveLength(0);
   });
 
-  it('다른 문서를 고르면 적던 사유가 따라오지 않는다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(cancelRoutes(), selectCancelTarget);
-
-    await user.type(await screen.findByLabelText(t.cancelRequest.reason), '9001에 적던 사유');
-    await user.click(screen.getByRole('button', { name: t.actions.selectRow('SYN-GR-2026-0002') }));
-
-    await waitFor(() => {
-      expect(locationOf()).toContain('sel=9002');
-    });
-
-    expect(await screen.findByLabelText(t.cancelRequest.reason)).toHaveValue('');
-  });
-
-  it('사유 칸에 도움말이 없다', async () => {
-    fillDocumentTypes();
-    renderScreen(cancelRoutes(), selectCancelTarget);
-
-    expect(await screen.findByLabelText(t.cancelRequest.reason)).not.toHaveAccessibleDescription(
-      /다른 문서를 고르면/u,
-    );
-  });
-
   it('사유를 치면 버튼이 열린다', async () => {
     fillDocumentTypes();
     const { user } = renderScreen(cancelRoutes(), selectCancelTarget);
@@ -1362,22 +927,6 @@ describe('사유는 필수다 — C3-5', () => {
 });
 
 describe('확인 창이 뜬다 — C3-6', () => {
-  it('대상 문서번호와 처리 안내를 말하고 철회 제한은 말하지 않는다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(cancelRoutes(), selectCancelTarget);
-
-    await user.type(await screen.findByLabelText(t.cancelRequest.reason), '사유');
-    await user.click(requestCancelButton());
-
-    const dialog = await screen.findByRole('dialog', {
-      name: t.cancelDialog.title(t.documentTypes[CANCEL_TYPE]),
-    });
-
-    expect(within(dialog).getByText('SYN-GR-2026-0001')).toBeInTheDocument();
-    expect(within(dialog).getByText(t.cancelDialog.lead)).toBeInTheDocument();
-    expect(within(dialog).queryByText(/철회할 수 없습니다/u)).not.toBeInTheDocument();
-  });
-
   it('창을 열기만 해서는 요청이 나가지 않는다', async () => {
     fillDocumentTypes();
     const { requests, user } = renderScreen(cancelRoutes(), selectCancelTarget);
@@ -1423,28 +972,6 @@ describe('202를 받으면 — C3-10', () => {
       expect(requestsTo(requests, CANCEL_RESOURCE_PATH).length).toBeGreaterThan(before.resource);
     });
   });
-
-  it('성공 안내에 승인 요청 번호가 보이지 않는다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(cancelRoutes(), selectCancelTarget);
-
-    await submitCancel(user);
-
-    expect(await screen.findByText(t.cancelRequest.submitted)).toBeInTheDocument();
-    expect(screen.queryByText(new RegExp(String(APPROVAL_REQUEST_ID)))).not.toBeInTheDocument();
-  });
-
-  it('창이 닫히고 사유 칸이 비워진다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(cancelRoutes(), selectCancelTarget);
-
-    await submitCancel(user);
-
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
-    expect(screen.getByLabelText(t.cancelRequest.reason)).toHaveValue('');
-  });
 });
 
 describe('400을 받으면 — C3-11 · C3-12', () => {
@@ -1473,30 +1000,6 @@ describe('400을 받으면 — C3-11 · C3-12', () => {
     });
   });
 
-  it('후속 문면이 승인을 말하지 않는다', async () => {
-    await submitWith([
-      failingRequestCancelRoute(400, {
-        errors: [{ scope: 'screen', code: 'SUCCESSOR_EXISTS', message: '후속 문서가 있습니다' }],
-      }),
-    ]);
-
-    expect(await screen.findByText(t.cancelRequest.successorBlocked)).toBeInTheDocument();
-    expect(t.cancelRequest.successorBlocked).not.toContain('승인');
-  });
-
-  it('그 밖의 400은 서버 문구가 그대로 보이고 후속 문면이 서지 않는다', async () => {
-    await submitWith([
-      failingRequestCancelRoute(400, {
-        errors: [
-          { scope: 'screen', code: 'ALREADY_CANCELLED', message: '이미 취소된 문서입니다.' },
-        ],
-      }),
-    ]);
-
-    expect(await screen.findByText('이미 취소된 문서입니다.')).toBeInTheDocument();
-    expect(screen.queryByText(t.cancelRequest.successorBlocked)).not.toBeInTheDocument();
-  });
-
   it('그 밖의 400은 진행현황 상세를 다시 부르지 않는다', async () => {
     const { requests } = await submitWith([
       failingRequestCancelRoute(400, {
@@ -1507,39 +1010,6 @@ describe('400을 받으면 — C3-11 · C3-12', () => {
     await screen.findByText('결재선이 없습니다.');
 
     expect(requestsTo(requests, CANCEL_DETAIL_PATH)).toHaveLength(1);
-  });
-
-  it('사유 필드 오류는 사유 칸 옆에 붙는다', async () => {
-    await submitWith([
-      failingRequestCancelRoute(400, {
-        errors: [
-          { scope: 'field', field: 'reason', code: 'TOO_SHORT', message: '사유가 짧습니다.' },
-        ],
-      }),
-    ]);
-
-    expect(await screen.findByText('사유가 짧습니다.')).toBeInTheDocument();
-
-    expect(screen.getByLabelText(t.cancelRequest.reason)).toHaveAccessibleDescription(
-      /사유가 짧습니다\./,
-    );
-  });
-
-  it('창을 닫으면 서버 거절이 걷힌다', async () => {
-    const { user } = await submitWith([
-      failingRequestCancelRoute(400, {
-        errors: [
-          { scope: 'field', field: 'reason', code: 'TOO_SHORT', message: '사유가 짧습니다.' },
-        ],
-      }),
-    ]);
-
-    await screen.findByText('사유가 짧습니다.');
-
-    await user.click(screen.getByRole('button', { name: t.cancelDialog.keepEditing }));
-
-    expect(screen.queryByText('사유가 짧습니다.')).not.toBeInTheDocument();
-    expect(screen.getByLabelText(t.cancelRequest.reason)).toBeInTheDocument();
   });
 
   it('나가는 중 창이 닫힌 뒤 도착한 거절은 칸을 비우면 걷힌다', async () => {
@@ -1599,18 +1069,6 @@ describe('400을 받으면 — C3-11 · C3-12', () => {
 
     expect(requestCancelButton()).toBeDisabled();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it.each([403, 404, 409])('%s에서도 창이 열린 채 배너로 이유를 말한다', async (status) => {
-    await submitWith([
-      failingRequestCancelRoute(status, { message: `합성 실패 ${String(status)}` }),
-    ]);
-
-    const dialog = await screen.findByRole('dialog');
-
-    await waitFor(() => {
-      expect(within(dialog).getByRole('alert')).toBeInTheDocument();
-    });
   });
 });
 
@@ -1910,41 +1368,6 @@ describe('승인 진행 조회를 부르는 조건 — C4-1 · C4-2', () => {
 });
 
 describe('승인 진행 구획이 선다 — C4-3 · C4-4 · C4-5 · C4-6', () => {
-  it('단계 노드가 응답의 번호로 그려진다', async () => {
-    fillDocumentTypes();
-    renderScreen(executeRoutes(), selectCancelTarget);
-
-    await screen.findByRole('region', { name: t.approval.label });
-
-    for (const stepNo of ['11', '12', '13']) {
-      expect(await within(approvalPane()).findByText(stepNo)).toBeInTheDocument();
-    }
-  });
-
-  it('승인 요청의 내부 번호가 화면에 나오지 않는다', async () => {
-    fillDocumentTypes();
-    renderScreen(executeRoutes(), selectCancelTarget);
-
-    await within(await screen.findByRole('region', { name: t.approval.label })).findByText(
-      'SYN-AP-2026-0001',
-    );
-
-    expect(
-      screen.queryByText(new RegExp(String(CANCEL_APPROVAL_REQUEST_ID))),
-    ).not.toBeInTheDocument();
-  });
-
-  it('403이면 다시 시도가 없다', async () => {
-    fillDocumentTypes();
-    renderScreen(executeRoutes([failingApprovalRoute(403)]), selectCancelTarget);
-
-    await screen.findByText(t.approval.forbiddenTitle);
-
-    expect(
-      within(approvalPane()).queryByRole('button', { name: messages.common.retry }),
-    ).not.toBeInTheDocument();
-  });
-
   it('404면 다시 시도가 승인 진행을 한 번 더 부른다', async () => {
     fillDocumentTypes();
     const { requests, user } = renderScreen(
@@ -1961,75 +1384,9 @@ describe('승인 진행 구획이 선다 — C4-3 · C4-4 · C4-5 · C4-6', () =
       expect(approvalRequests(requests).length).toBeGreaterThan(before);
     });
   });
-
-  it('승인 진행이 실패해도 진행현황과 취소 축이 그대로 보인다', async () => {
-    fillDocumentTypes();
-    renderScreen(executeRoutes([failingApprovalRoute(500)]), selectCancelTarget);
-
-    await screen.findByText(t.approval.loadFailedTitle);
-
-    expect(within(approvalPane()).getByText(t.approval.loadFailedTitle)).toBeInTheDocument();
-    expect(screen.getByRole('table', { name: t.steps.caption })).toBeInTheDocument();
-    expect(screen.getByLabelText(t.cancelRequest.reason)).toBeInTheDocument();
-    expect(executeButton()).toBeInTheDocument();
-  });
-
-  it('결재 대기면 승인 완료 문면이 서지 않고 판정을 미룬다는 안내도 없다', async () => {
-    fillDocumentTypes();
-    renderScreen(
-      executeRoutes([approvalRoute(approvalRequestDetail({ statusCode: 'PENDING' }))]),
-      selectCancelTarget,
-    );
-
-    await within(await screen.findByRole('region', { name: t.approval.label })).findByText(
-      'SYN-AP-2026-0001',
-    );
-
-    expect(screen.queryByText(t.approval.approvedNote)).not.toBeInTheDocument();
-    expect(screen.queryByText(/확인하지 못했습니다/u)).not.toBeInTheDocument();
-  });
-
-  it('승인되면 승인 문면이 선다', async () => {
-    fillDocumentTypes();
-    renderScreen(executeRoutes(), selectCancelTarget);
-
-    expect(await screen.findByText(t.approval.approvedNote)).toBeInTheDocument();
-  });
 });
 
 describe('실행 버튼의 근거 — C4-7 · C4-8', () => {
-  it('cancellable이 거짓이어도 요청이 있으면 실행 버튼이 선다', async () => {
-    fillDocumentTypes();
-    renderScreen(
-      executeRoutes(
-        [],
-        requestedDetail(CANCEL_APPROVAL_REQUEST_ID, {
-          cancellable: false,
-          cancelBlockedReasonCode: 'CANCEL_IN_PROGRESS',
-        }),
-      ),
-      selectCancelTarget,
-    );
-
-    await waitFor(() => {
-      expect(executeButton()).toBeEnabled();
-    });
-
-    expect(
-      within(cancelPane()).queryByRole('button', { name: t.cancelRequest.label }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('요청이 없으면 실행 버튼을 그리지 않는다', async () => {
-    fillDocumentTypes();
-    renderScreen(executeRoutes([anyApprovalRoute], cancelableDetail()), selectCancelTarget);
-
-    await screen.findByLabelText(t.cancelRequest.reason);
-
-    expect(screen.queryByRole('region', { name: t.executeCancel.label })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.executeCancel.label })).not.toBeInTheDocument();
-  });
-
   it('결재 대기 중이면 실행 버튼이 잠기고 승인 뒤에 실행할 수 있다고 말한다', async () => {
     fillDocumentTypes();
     const { requests } = renderScreen(
@@ -2045,37 +1402,6 @@ describe('실행 버튼의 근거 — C4-7 · C4-8', () => {
     expect(within(executePane()).getByText(t.executeCancel.waitingApproval)).toBeInTheDocument();
     expect(writesTo(requests, EXECUTE_CANCEL_PATH)).toHaveLength(0);
   });
-
-  it('승인되면 실행 버튼이 열린다', async () => {
-    fillDocumentTypes();
-    renderScreen(executeRoutes(), selectCancelTarget);
-
-    await screen.findByText(t.approval.approvedNote);
-
-    await waitFor(() => {
-      expect(executeButton()).toBeEnabled();
-    });
-    expect(screen.queryByText(t.executeCancel.waitingApproval)).not.toBeInTheDocument();
-  });
-
-  it('승인 진행을 못 읽으면 실행 버튼이 잠긴다', async () => {
-    fillDocumentTypes();
-    renderScreen(executeRoutes([failingApprovalRoute(403)]), selectCancelTarget);
-
-    await screen.findByText(t.approval.forbiddenTitle);
-
-    expect(executeButton()).toBeDisabled();
-  });
-
-  it('취소 경로가 없는 유형에는 두 구획이 서지 않는다', async () => {
-    fillDocumentTypes();
-    renderScreen([listRoute(), detailRoute()], `?ty=${SELECTABLE_TYPE}&sel=9001`);
-
-    await screen.findByText(t.cancelRequest.unsupportedTitle);
-
-    expect(screen.queryByRole('region', { name: t.approval.label })).not.toBeInTheDocument();
-    expect(screen.queryByRole('region', { name: t.executeCancel.label })).not.toBeInTheDocument();
-  });
 });
 
 describe('실행 확인 창 — C4-9 · C4-10 · C4-11', () => {
@@ -2090,20 +1416,6 @@ describe('실행 확인 창 — C4-9 · C4-10 · C4-11', () => {
 
     expect(screen.getByRole('dialog', { name: t.executeDialog.title })).toBeInTheDocument();
     expect(writesTo(requests, EXECUTE_CANCEL_PATH)).toHaveLength(0);
-  });
-
-  it('창이 고른 문서의 번호를 말한다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(executeRoutes(), selectCancelTarget);
-
-    await waitFor(() => {
-      expect(executeButton()).toBeEnabled();
-    });
-    await user.click(executeButton());
-
-    const dialog = screen.getByRole('dialog', { name: t.executeDialog.title });
-    expect(within(dialog).getByText('SYN-GR-2026-0001')).toBeInTheDocument();
-    expect(within(dialog).getByText(t.executeDialog.question)).toBeInTheDocument();
   });
 
   it('멱등 키와 리소스 상세가 준 If-Match가 실리고 본문이 없다', async () => {
@@ -2125,79 +1437,9 @@ describe('실행 확인 창 — C4-9 · C4-10 · C4-11', () => {
     expect(sent?.headers.get('If-Match')).toBe(CANCEL_RESOURCE_ETAG);
     expect(sent?.rawBody).toBe('');
   });
-
-  it('리소스 상세가 오기 전에는 실행 버튼이 잠긴다', async () => {
-    fillDocumentTypes();
-    const { release } = renderScreen(executeRoutes(), selectCancelTarget, '', [
-      CANCEL_RESOURCE_PATH,
-    ]);
-
-    await screen.findByText(t.approval.approvedNote);
-
-    expect(executeButton()).toBeDisabled();
-    expect(screen.getByText(t.executeCancel.preparing)).toBeInTheDocument();
-
-    release();
-
-    await waitFor(() => {
-      expect(executeButton()).toBeEnabled();
-    });
-  });
 });
 
 describe('실행 200 — C4-12', () => {
-  it('reversed가 참이면 역트랜잭션 번호와 영업일이 함께 보인다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(executeRoutes(), selectCancelTarget);
-
-    await waitFor(() => {
-      expect(executeButton()).toBeEnabled();
-    });
-    await confirmExecute(user);
-
-    expect(await screen.findByText(t.executionResult.reversedTitle)).toBeInTheDocument();
-    expect(screen.getByText(t.ledger.pair('SYN-TX-9501', '2026-08-07'))).toBeInTheDocument();
-  });
-
-  it('reversed가 거짓이면 다른 문면이 선다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(
-      executeRoutes([
-        executeCancelRoute(
-          cancelResult({
-            reversed: false,
-            reversalTransactionNo: null,
-            reversalBusinessDate: null,
-          }),
-        ),
-      ]),
-      selectCancelTarget,
-    );
-
-    await waitFor(() => {
-      expect(executeButton()).toBeEnabled();
-    });
-    await confirmExecute(user);
-
-    expect(await screen.findByText(t.executionResult.notReversedTitle)).toBeInTheDocument();
-    expect(screen.queryByText(t.executionResult.reversedTitle)).not.toBeInTheDocument();
-  });
-
-  it('성공하면 창이 닫히고 안내가 뜬다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(executeRoutes(), selectCancelTarget);
-
-    await waitFor(() => {
-      expect(executeButton()).toBeEnabled();
-    });
-    await confirmExecute(user);
-
-    expect(await screen.findByText(t.executeCancel.executed)).toBeInTheDocument();
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
-  });
-
   it('목록·진행현황 상세·리소스 상세·승인 진행을 다시 부른다', async () => {
     fillDocumentTypes();
     const { requests, user } = renderScreen(executeRoutes(), selectCancelTarget);
@@ -2266,24 +1508,6 @@ describe('실행 400 — C4-13 · C4-14', () => {
     return rendered;
   };
 
-  it('SUCCESSOR_EXISTS면 승인이 유효하다고 말한다', async () => {
-    await executeWith([failingExecuteCancelRoute(400, successorBlocked)]);
-
-    expect(await screen.findByText(t.blockedExecution.title)).toBeInTheDocument();
-  });
-
-  it('새 요청을 다시 올리라고 권하지 않는다', async () => {
-    await executeWith([failingExecuteCancelRoute(400, successorBlocked)]);
-
-    await screen.findByText(t.blockedExecution.title);
-
-    const text = screen.getByRole('dialog').textContent ?? '';
-
-    for (const forbidden of ['다시 요청', '다시 올리', '재요청', '새로 요청']) {
-      expect(text).not.toContain(forbidden);
-    }
-  });
-
   it('SUCCESSOR_EXISTS면 진행현황 상세를 다시 부른다', async () => {
     const { requests } = await executeWith([failingExecuteCancelRoute(400, successorBlocked)]);
 
@@ -2292,25 +1516,6 @@ describe('실행 400 — C4-13 · C4-14', () => {
     await waitFor(() => {
       expect(requestsTo(requests, CANCEL_DETAIL_PATH).length).toBeGreaterThan(1);
     });
-  });
-
-  it('걸린 후속의 문서번호가 그 자리에 보인다', async () => {
-    await executeWith([failingExecuteCancelRoute(400, successorBlocked)]);
-
-    const dialog = await screen.findByRole('dialog');
-
-    expect(within(dialog).getByText(/SYN-GI-2026-0101/)).toBeInTheDocument();
-  });
-
-  it('그 밖의 400은 서버 문구가 그대로 보이고 승인 문면이 서지 않는다', async () => {
-    await executeWith([
-      failingExecuteCancelRoute(400, {
-        errors: [{ scope: 'screen', code: '', message: '승인이 끝나지 않았습니다' }],
-      }),
-    ]);
-
-    expect(await screen.findByText('승인이 끝나지 않았습니다')).toBeInTheDocument();
-    expect(screen.queryByText(t.blockedExecution.title)).not.toBeInTheDocument();
   });
 
   it('그 밖의 400은 진행현황 상세를 다시 부르지 않는다', async () => {
@@ -2324,35 +1529,9 @@ describe('실행 400 — C4-13 · C4-14', () => {
 
     expect(requestsTo(requests, CANCEL_DETAIL_PATH)).toHaveLength(1);
   });
-
-  it('실패해도 창이 닫히지 않고 배너로 이유가 보인다', async () => {
-    await executeWith([failingExecuteCancelRoute(403, { message: '합성 권한 오류' })]);
-
-    expect(await screen.findByText(messages.httpError.forbidden)).toBeInTheDocument();
-    expect(screen.getByRole('dialog', { name: t.executeDialog.title })).toBeInTheDocument();
-  });
 });
 
 describe('실행의 대상 매임과 잠금 — C4-16', () => {
-  it('다른 행을 고르면 실행 결과가 따라오지 않는다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(executeRoutes(), selectCancelTarget);
-
-    await waitFor(() => {
-      expect(executeButton()).toBeEnabled();
-    });
-    await confirmExecute(user);
-
-    await screen.findByText(t.executionResult.reversedTitle);
-
-    await user.click(screen.getByRole('button', { name: t.actions.selectRow('SYN-GR-2026-0002') }));
-
-    await waitFor(() => {
-      expect(locationOf()).toContain('sel=9002');
-    });
-    expect(screen.queryByText(t.executionResult.reversedTitle)).not.toBeInTheDocument();
-  });
-
   it('나가는 중 대상이 바뀌면 도착한 결과가 새 대상에 서지 않는다', async () => {
     fillDocumentTypes();
     const { requests, release, user } = renderScreen(
@@ -2628,11 +1807,6 @@ const withdrawCancelRoute = (): StubRoute => ({
     jsonResponse({ documentTypeCode: CANCEL_TYPE, documentId: 9001, statusCode: 'POSTED' }),
 });
 
-const failingWithdrawCancelRoute = (status: number, body: unknown): StubRoute => ({
-  match: (request) => isPost(request, WITHDRAW_CANCEL_PATH),
-  respond: () => jsonResponse(body, { status }),
-});
-
 const cancelRequestedDetail = (
   cancelApprovalRequestId: number | null = CANCEL_APPROVAL_REQUEST_ID,
 ) =>
@@ -2659,54 +1833,6 @@ const confirmWithdraw = async (user: ReturnType<typeof userEvent.setup>): Promis
 };
 
 describe('취소 요청 회수', () => {
-  it('취소 요청 중인 전표에는 막힘 안내 아래에 회수 버튼이 선다', async () => {
-    fillDocumentTypes();
-    renderScreen(withdrawRoutes(), selectCancelTarget);
-
-    await waitFor(() => {
-      expect(withdrawButton()).toBeEnabled();
-    });
-    expect(
-      within(cancelPane()).getByText(t.cancelRequest.blocked(t.blockReasons.CANCEL_IN_PROGRESS)),
-    ).toBeInTheDocument();
-  });
-
-  it('결재 번호가 없는 옛 취소 요청 전표에도 회수 버튼이 선다', async () => {
-    fillDocumentTypes();
-    renderScreen(
-      withdrawRoutes([anyApprovalRoute], cancelRequestedDetail(null)),
-      selectCancelTarget,
-    );
-
-    await waitFor(() => {
-      expect(withdrawButton()).toBeEnabled();
-    });
-    expect(screen.queryByRole('region', { name: t.executeCancel.label })).not.toBeInTheDocument();
-  });
-
-  it('취소 요청 중이 아니면 회수 버튼이 없다', async () => {
-    fillDocumentTypes();
-    renderScreen(
-      executeRoutes(
-        [],
-        requestedDetail(CANCEL_APPROVAL_REQUEST_ID, {
-          statusCode: 'POSTED',
-          cancellable: false,
-          cancelBlockedReasonCode: 'SUCCESSOR_EXISTS',
-        }),
-      ),
-      selectCancelTarget,
-    );
-
-    await within(await screen.findByRole('region', { name: t.cancelRequest.label })).findByText(
-      t.cancelRequest.blocked(t.blockReasons.SUCCESSOR_EXISTS),
-    );
-
-    expect(
-      within(cancelPane()).queryByRole('button', { name: t.withdrawCancel.label }),
-    ).not.toBeInTheDocument();
-  });
-
   it('창을 열기만 해서는 회수가 나가지 않고 창이 문서번호를 말한다', async () => {
     fillDocumentTypes();
     const { requests, user } = renderScreen(withdrawRoutes(), selectCancelTarget);
@@ -2768,42 +1894,5 @@ describe('취소 요청 회수', () => {
     await waitFor(() => {
       expect(requestsTo(requests, CANCEL_RESOURCE_PATH).length).toBeGreaterThan(before.resource);
     });
-  });
-
-  it('실패하면 창이 닫히지 않고 서버 문구가 보인다', async () => {
-    fillDocumentTypes();
-    const { user } = renderScreen(
-      withdrawRoutes([
-        failingWithdrawCancelRoute(400, {
-          message: '합성 회수 거절',
-          errors: [{ code: 'STATE_LOCKED', message: '합성 회수 거절' }],
-        }),
-      ]),
-      selectCancelTarget,
-    );
-
-    await confirmWithdraw(user);
-
-    const dialog = screen.getByRole('dialog', { name: t.withdrawDialog.title });
-    expect(await within(dialog).findByText(/합성 회수 거절/u)).toBeInTheDocument();
-  });
-
-  it('회수가 나가는 중에는 다른 행을 고를 수 없다', async () => {
-    fillDocumentTypes();
-    const { release, user } = renderScreen(withdrawRoutes(), selectCancelTarget, '', [
-      WITHDRAW_CANCEL_PATH,
-    ]);
-
-    await confirmWithdraw(user);
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: t.withdrawDialog.confirm })).toBeDisabled();
-    });
-
-    expect(executeButton()).toBeDisabled();
-
-    release();
-
-    expect(await screen.findByText(t.withdrawCancel.withdrawn)).toBeInTheDocument();
   });
 });

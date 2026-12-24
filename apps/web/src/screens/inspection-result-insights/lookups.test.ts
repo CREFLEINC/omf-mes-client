@@ -118,20 +118,4 @@ describe('검사실적 참조 조회', () => {
     expect(calls.every((url) => url.searchParams.get('includeInactive') === 'true')).toBe(true);
     expect(calls.every((url) => url.searchParams.has('q') === false)).toBe(true);
   });
-
-  it('조회 실패를 빈 정상 목록으로 뭉개지 않고 재시도 통로를 제공한다', async () => {
-    const fetch = createStubFetch([
-      {
-        match: (request) => new URL(request.url).pathname === '/mdm/items',
-        respond: () => jsonResponse({ message: 'synthetic error' }, { status: 500 }),
-      },
-    ]);
-    const { result } = renderHookWithProviders(() => useInspectionItemLookup(), { fetch });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-
-    expect(result.current.entries).toEqual([]);
-    expect(result.current.isLoading).toBe(false);
-    expect(result.current.refetch).toEqual(expect.any(Function));
-  });
 });

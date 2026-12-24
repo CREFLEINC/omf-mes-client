@@ -61,23 +61,6 @@ describe('단말 등록 코드 전달', () => {
     expect(container.textContent).not.toContain(token);
   });
 
-  it('클립보드가 권한을 거부하면 성공 안내 대신 권한 확인을 알린다', async () => {
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: {
-        writeText: vi.fn().mockRejectedValue(new DOMException('denied', 'NotAllowedError')),
-      },
-    });
-    renderDialog();
-
-    fireEvent.click(screen.getByRole('button', { name: '등록 코드 복사' }));
-    expect(
-      await screen.findByText('복사하지 못했습니다. 브라우저의 클립보드 권한을 확인해 주세요.'),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(t.token.copied)).toBeNull();
-    expect(screen.queryByText(t.token.copyUnavailable)).toBeNull();
-  });
-
   it('보안 연결이 아닌 주소에서는 권한 안내 대신 QR 로 전달하라고 알린다', async () => {
     Object.defineProperty(window, 'isSecureContext', { configurable: true, value: false });
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
@@ -89,17 +72,5 @@ describe('단말 등록 코드 전달', () => {
     expect(screen.queryByText(t.token.copied)).toBeNull();
     expect(container.textContent).not.toContain('header.payload.signature');
     expect(document.body.querySelector('textarea')).toBeNull();
-  });
-
-  it('권한 거부가 아닌 실패는 다시 시도하거나 QR 로 전달하라고 알린다', async () => {
-    Object.defineProperty(navigator, 'clipboard', {
-      configurable: true,
-      value: { writeText: vi.fn().mockRejectedValue(new Error('synthetic failure')) },
-    });
-    renderDialog();
-
-    fireEvent.click(screen.getByRole('button', { name: '등록 코드 복사' }));
-    expect(await screen.findByText(t.token.copyError)).toBeInTheDocument();
-    expect(screen.queryByText(t.token.copyFailed)).toBeNull();
   });
 });

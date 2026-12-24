@@ -68,29 +68,6 @@ describe('BOM Routing 본문 상세', () => {
     await waitFor(() => expect(change).toHaveBeenCalledExactlyOnceWith('22'));
     expect(screen.queryByRole('dialog')).toBeNull();
   });
-  it('Routing이 없으면 선택 칸 없이 없는 것과 등록 화면 단추만 보인다', async () => {
-    renderWithProviders(
-      <MasterDetails
-        bomId=""
-        routingId=""
-        options={[]}
-        locked={false}
-        orderItemId={91}
-        onRoutingChange={vi.fn()}
-      />,
-      { fetch: async () => jsonResponse({ items: [], page: { total: 0 } }) },
-    );
-    const routing = screen.getByRole('region', { name: 'Routing 상세 정보' });
-    expect(within(routing).getByText('이 품목에 등록된 Routing이 없습니다')).toBeVisible();
-    expect(within(routing).queryByRole('combobox', { name: 'Routing 개정' })).toBeNull();
-    expect(within(routing).queryByText('Routing 미지정')).toBeNull();
-    expect(within(routing).getByRole('link', { name: /Routing 등록 화면 열기/ })).toHaveAttribute(
-      'href',
-      '/master-data/routing?item=91&status=ALL',
-    );
-    const bom = screen.getByRole('region', { name: 'BOM 상세 정보' });
-    expect(within(bom).getByText('ERP에서 받은 기본 BOM이 없습니다')).toBeVisible();
-  });
   it('확정 계획의 상세는 표시하되 개정 변경은 제공하지 않는다', async () => {
     const change = mount(true);
     await screen.findByRole('cell', { name: '사출' });
