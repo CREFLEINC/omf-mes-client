@@ -109,6 +109,7 @@ const secondLine = () =>
   line({
     pickingLineId: 42,
     lineNo: 2,
+    itemId: 32,
     itemCode: 'ABC-124',
     itemName: '하우징 커버 B',
     pickSequenceRank: 2,
@@ -134,7 +135,6 @@ interface Options {
   orderCount?: number;
   issueLines?: unknown[];
   lineLocationAlias?: string;
-  requestLines?: { itemId: number; requestedQty: number }[];
   stockByLot?: Record<number, number>;
   /** 서버의 대체 LOT 규칙을 흉내 낸다 — 안 집은 줄은 LOT 을 바꾸고, 집은 줄은 남은 양을 새 줄로 나눈다. */
   bagLots?: boolean;
@@ -236,7 +236,7 @@ const rest = (options: Options, serverPicked: Map<number, number>): StubRoute[] 
           destinationLocationId: 55,
           statusCode: 'REGISTERED',
         },
-        lines: options.requestLines ?? [],
+        lines: [],
       });
     },
   },
@@ -789,7 +789,7 @@ describe('자재 출고·피킹 화면', () => {
       lines: [
         line(),
         secondLine(),
-        line({ pickingLineId: 43, lineNo: 3, itemCode: 'ABC-125', held: true }),
+        line({ pickingLineId: 43, lineNo: 3, itemId: 33, itemCode: 'ABC-125', held: true }),
       ],
     });
     await chooseOrder(user);
@@ -1090,7 +1090,10 @@ describe('자재 출고·피킹 화면', () => {
 
   it('보내는 도중에 집어도 그 건이 실제로 나간다', async () => {
     const user = userEvent.setup();
-    const sent = mount({ pick: 'offline', lines: [line(), secondLine()] });
+    const sent = mount({
+      pick: 'offline',
+      lines: [line(), { ...secondLine(), lotId: 5, lotNo: 'LOT-2' }],
+    });
     await chooseOrder(user);
     await pickLine(user, '50');
     await screen.findByText(/피킹을 전송 대기에 저장했습니다$/);
@@ -1100,7 +1103,7 @@ describe('자재 출고·피킹 화면', () => {
     window.dispatchEvent(new Event('online'));
 
     await user.click(screen.getByRole('button', { name: /ABC-124/ }));
-    await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
+    await user.type(await screen.findByLabelText(/LOT 번호/), 'LOT-2');
     await user.keyboard('{Enter}');
     await screen.findByLabelText(/출고 수량/);
     await typeQty(user, '30');
@@ -1832,30 +1835,6 @@ describe('자재 출고·피킹 화면', () => {
     });
   });
 
-  it('생산 요청 수량은 품목의 첫 줄에만 보이고 요청서에 없으면 줄표를 보인다', async () => {
-    const user = userEvent.setup();
-    mount({
-      requestLines: [
-        { itemId: 31, requestedQty: 150 },
-        { itemId: 31, requestedQty: 100 },
-      ],
-      lines: [line(), line({ pickingLineId: 43, lineNo: 2, lotNo: 'LOT-B' }), secondLine()].map(
-        (each) => (each.pickingLineId === 42 ? { ...each, itemId: 32 } : each),
-      ),
-    });
-    await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
-
-    const requested = () =>
-      [...document.querySelectorAll('.pick-table tbody tr')].map(
-        (row) =>
-          row.querySelector('td:nth-last-child(2) span')?.textContent ??
-          row.querySelector('td:nth-last-child(2)')?.textContent,
-      );
-    await waitFor(() => {
-      expect(requested()).toEqual(['250', '', '—']);
-    });
-  });
-
   it('피킹 라인은 품목 칸 밖을 눌러도 그 줄을 고른다', async () => {
     const user = userEvent.setup();
     mount();
@@ -2254,6 +2233,7 @@ describe('포커스가 스캔 칸에 없을 때의 스캔', () => {
           pickingLineId: 42,
           lineNo: 2,
           lotId: 5,
+          itemId: 32,
           itemCode: 'ABC-124',
           itemName: '하우징 커버 B',
           lotNo: LOT_B,
@@ -2490,7 +2470,7 @@ describe('동일 품목 대체 LOT', () => {
     expect(screen.queryByText('7/10')).toBeNull();
     sent.set({ pick: 'ok' });
     window.dispatchEvent(new Event('online'));
-    await screen.findByText('3/6');
+    await screen.findByText('7/10');
     await waitFor(() => expect(screen.getByRole('button', { name: '출고 확정' })).toBeEnabled());
     await user.click(screen.getByRole('button', { name: '출고 확정' }));
     await waitFor(() => expect(sent.issues).toHaveLength(1));
@@ -2666,35 +2646,53 @@ describe('소포장 확인', () => {
     expect(await screen.findByText('소포장 1개를 뺐습니다')).toBeTruthy();
   });
 
-  it('줄의 취소 단추는 확인을 받은 뒤 그 줄에서 출고하지 않은 LOT 만 뺀다', async () => {
+  it('품목의 취소 단추는 고른 LOT 만 그 LOT 의 줄에서 뺀다', async () => {
     const user = userEvent.setup();
     const whole = (n: number, overrides = {}) =>
       bag(n, { lotId: 200 + n, lotNo: `BAG-${String(n)}`, splitFromLot: null, ...overrides });
     const mounted = mount({
       lines: [
         { ...bagLine([whole(1)]), lotId: 201 },
-        { ...bagLine([whole(2)]), pickingLineId: 42, lotId: 202, itemCode: 'ABC-124' },
+        { ...bagLine([whole(2)]), pickingLineId: 42, lotId: 202 },
         {
           ...bagLine([whole(3, { issuedQty: 25 })]),
           pickingLineId: 43,
           lotId: 203,
+          itemId: 33,
           itemCode: 'ABC-125',
         },
       ],
     });
     await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
-    const cancel = await screen.findByRole('button', { name: /ABC-124.* 피킹 취소/ });
+    const cancel = await screen.findByRole('button', { name: /ABC-123.* 피킹 취소/ });
     expect(screen.queryByRole('button', { name: /ABC-125.* 피킹 취소/ })).toBeNull();
     await waitFor(() => expect(cancel).toBeEnabled());
     await user.click(cancel);
-    expect(mounted.unpicks).toHaveLength(0);
     const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: t.unpick.proceed }));
+    expect(within(dialog).getByRole('button', { name: t.unpick.proceed })).toBeDisabled();
+    await user.click(within(dialog).getByRole('button', { name: /BAG-2/ }));
+    expect(mounted.unpicks).toHaveLength(0);
+    await user.click(within(dialog).getByRole('button', { name: t.unpick.proceedCount(1) }));
 
     await waitFor(() => expect(mounted.unpicks).toHaveLength(1));
     expect(new URL(mounted.unpicks[0]!.url).pathname).toContain('/lines/42:unpick-lots');
     expect(((await mounted.unpicks[0]!.json()) as { lotIds: number[] }).lotIds).toEqual([202]);
     expect(mounted.issues).toHaveLength(0);
+  });
+
+  it('품목을 누른 뒤 같은 품목의 다른 줄 LOT 을 찍으면 그 LOT 의 줄에 피킹한다', async () => {
+    const user = userEvent.setup();
+    const mounted = mount({
+      lines: [line(), line({ pickingLineId: 42, lineNo: 2, lotId: 5, lotNo: 'LOT-2' })],
+    });
+    await chooseOrder(user);
+    await user.click(screen.getByRole('button', { name: /ABC-123/ }));
+    await scanCode(user, 'LOT-2');
+    await waitFor(async () => expect(await screen.findByLabelText(/출고 수량/)).toHaveValue('200'));
+    await user.click(screen.getByRole('button', { name: '피킹 기록' }));
+
+    await waitFor(() => expect(mounted.picks).toHaveLength(1));
+    expect(mounted.picks[0]!.url).toContain('/lines/42:pick');
   });
 
   it('소포장으로 나뉜 피킹이 없으면 확인 단계 없이 원래 LOT 으로 출고한다', async () => {

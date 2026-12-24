@@ -12,8 +12,6 @@ export const pickingKeys = {
   stocks: () => ['picking-lot-stock'] as const,
   stock: (lotId: number | null, warehouseId: number | null, locationId: number | null) =>
     ['picking-lot-stock', lotId, warehouseId, locationId] as const,
-  requested: (materialIssueRequestId: number | null) =>
-    ['picking-requested-qty', materialIssueRequestId] as const,
 };
 
 export const MATERIAL_ISSUE_REQUEST = 'MATERIAL_ISSUE_REQUEST';
@@ -132,42 +130,6 @@ export const useLotStock = (
           };
     },
   });
-};
-
-export const useRequestedQtyByItem = (
-  order: PickingOrder | null,
-): ReadonlyMap<number, number> | null => {
-  const { client } = useApiClient();
-  const requestId =
-    order !== null && order.sourceDocumentTypeCode === MATERIAL_ISSUE_REQUEST
-      ? order.sourceDocumentId
-      : null;
-
-  const query = useQuery({
-    queryKey: pickingKeys.requested(requestId),
-    enabled: requestId !== null,
-    retry: false,
-    queryFn: async () => {
-      if (requestId === null) {
-        throw new Error('출고 요청을 알기 전에는 요청 수량을 조회하지 않습니다.');
-      }
-
-      const data = await runRequest(() =>
-        client.GET('/logistics/material-issue-requests/{materialIssueRequestId}', {
-          params: { path: { materialIssueRequestId: requestId } },
-        }),
-      );
-      const byItem = new Map<number, number>();
-
-      for (const each of data.lines) {
-        byItem.set(each.itemId, (byItem.get(each.itemId) ?? 0) + each.requestedQty);
-      }
-
-      return byItem;
-    },
-  });
-
-  return query.data ?? null;
 };
 
 export const useLineLocationNames = (lines: PickingLine[]): ReadonlyMap<number, string> => {

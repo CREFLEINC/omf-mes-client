@@ -182,14 +182,21 @@ export const scanTargetOf = (
   lines: PickingLine[],
   lot: LotForward,
   selectedId: number | null,
+  queued: QueuedPick[] = [],
 ): PickingLine | null => {
   const selected = lines.find((line) => line.pickingLineId === selectedId);
-  if (selected !== undefined) return matchesScannedItem(selected, lot) ? selected : null;
+  if (selected !== undefined && !matchesScannedItem(selected, lot)) return null;
   const candidates = lines.filter(
     (line) => matchesScannedItem(line, lot) && line.pickedQty < line.plannedQty,
   );
-  const exact = candidates.filter((line) => line.lotId === lot.lotId);
-  return exact.length === 1 ? exact[0]! : candidates.length === 1 ? candidates[0]! : null;
+  const firstPickable = (among: PickingLine[]): PickingLine | null =>
+    among.find((line) => lineProblemOf(line, queued) === null) ?? among[0] ?? null;
+  if (selected?.lotId === lot.lotId) return selected;
+  return (
+    firstPickable(candidates.filter((line) => line.lotId === lot.lotId)) ??
+    selected ??
+    firstPickable(candidates)
+  );
 };
 
 export const isOutOfSequence = (
