@@ -81,8 +81,7 @@ const STATUS_TONE: Record<AvailabilityLine['statusCode'], ChipStatus> = {
   SHORT: 'warning',
   NOT_COMPARABLE: 'idle',
 };
-const quantityText = (value: number) =>
-  value.toLocaleString(undefined, { maximumFractionDigits: 6 });
+const quantityText = (value: number) => value.toLocaleString('ko-KR', { maximumFractionDigits: 6 });
 
 export const requiredText = (line: AvailabilityLine) =>
   line.requiredStockQty === null

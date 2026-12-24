@@ -1,6 +1,6 @@
 import { Chip, Icon } from '@crefle/web-ui';
 import type { MaterialPackage } from '@omf-mes/api-client';
-import { messages } from '@omf-mes/i18n';
+import { messages, packageUnitLabel } from '@omf-mes/i18n';
 import { Link } from 'react-router';
 
 import { CutHint } from '../../patterns/cut-hint';
@@ -79,7 +79,7 @@ export const workRecordHref = (inboundLotId: number): string =>
   `${WORK_RECORD_PATH}?${new URLSearchParams({ open: String(inboundLotId) }).toString()}`;
 
 export const packageText = (pkg: MaterialPackage): string =>
-  t.lot.package(pkg.uomName ?? pkg.uomCode, formatQty(pkg.count), formatQty(pkg.qtyPerPackage));
+  t.lot.package(packageUnitLabel(pkg), formatQty(pkg.count), formatQty(pkg.qtyPerPackage));
 
 export const LotNoCell = ({ lot }: { lot: InboundLotProgress }) => {
   if (lot.lotNo === null) {

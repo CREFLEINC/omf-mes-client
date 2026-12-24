@@ -1,5 +1,5 @@
 import type { MaterialPackage } from '@omf-mes/api-client';
-import { messages } from '@omf-mes/i18n';
+import { messages, packageUnitLabel } from '@omf-mes/i18n';
 
 const t = messages.materialPicking.pack;
 
@@ -17,9 +17,7 @@ export const packageUnitOf = (pkg: MaterialPackage | null | undefined): PackageU
     return null;
   }
 
-  const name = pkg.uomName?.trim() ?? '';
-
-  return { unitName: name === '' ? pkg.uomCode : name, qtyPerPackage: pkg.qtyPerPackage };
+  return { unitName: packageUnitLabel(pkg), qtyPerPackage: pkg.qtyPerPackage };
 };
 
 const tidy = (value: number): number => Math.round(value * 1e6) / 1e6;

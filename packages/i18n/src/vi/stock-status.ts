@@ -93,7 +93,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     close: 'Hủy bỏ',
     next: 'Tiếp',
     option: (lotNo: string, typeName: string, qty: number): string =>
-      `${lotNo} · ${typeName} · ${qty.toLocaleString('vi-VN')}`,
+      `${lotNo} · ${typeName} · ${qty.toLocaleString('ko-KR')}`,
     types: { NORMAL: 'Bình thường', CONCESSION: 'Chấp nhận đặc biệt', SCRAP: 'Hủy' },
   },
   actions: {
@@ -343,8 +343,8 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
       ambiguous: 'Không thể điều chỉnh tồn kho có hai trạng thái trở lên.',
       noRoute: 'Không có tuyến phê duyệt nên không thể trình. Hãy dùng [Phản ánh không cần duyệt].',
     },
-    summary: (count: number): string => `${count.toLocaleString('vi-VN')} dòng điều chỉnh`,
-    fixCount: (count: number): string => `${count.toLocaleString('vi-VN')} dòng cần sửa`,
+    summary: (count: number): string => `${count.toLocaleString('ko-KR')} dòng điều chỉnh`,
+    fixCount: (count: number): string => `${count.toLocaleString('ko-KR')} dòng cần sửa`,
     cancel: 'Hủy',
     postWithoutApproval: 'Phản ánh không cần duyệt',
     submit: 'Trình điều chỉnh',

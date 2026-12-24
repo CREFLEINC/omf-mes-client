@@ -76,8 +76,8 @@ export const productPicking: Translated<typeof ko.productPicking> = {
       nonconformanceNo === null
         ? `Lỗi, ${worker} ${at}`
         : `Lỗi, phiếu không phù hợp ${nonconformanceNo}, ${worker} ${at}`,
-    unpick: 'Bỏ ra',
-    unpicked: 'Đã bỏ khỏi lấy hàng',
+    unpick: 'Hủy lấy hàng',
+    unpicked: 'Đã hủy lấy hàng',
     unpickedDetail: (reason: string, worker: string, at: string) =>
       worker === '' ? `${reason}, ${at}` : `${reason}, ${worker} ${at}`,
   },
@@ -167,13 +167,13 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     failed: 'Không thay thế được. Hãy kiểm tra kết nối rồi bấm lại',
   },
   unpick: {
-    confirmTitle: (lotNo: string) => `Bỏ ${lotNo} khỏi phần đã lấy?`,
+    confirmTitle: (lotNo: string) => `Hủy lấy hàng ${lotNo}?`,
     effectPicked: (qty: string, uom: string, lineNo: number, before: string, after: string) =>
       `Bớt ${qty} ${uom} khỏi phần đã lấy (dòng ${String(lineNo)}: ${before} → ${after})`,
     effectStock: 'Trạng thái LOT giữ nguyên và trở lại tồn kho',
     effectReceive: (lineNo: number, qty: string, uom: string) =>
       `Dòng ${String(lineNo)} sẽ nhận lại ${qty} ${uom}`,
-    reasonLabel: 'Lý do bỏ ra',
+    reasonLabel: 'Lý do hủy lấy hàng',
     reasons: {
       WRONG_SCAN: 'Quét nhầm',
       FIFO_VIOLATION: 'Sai nhập trước xuất trước',
@@ -183,16 +183,16 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     otherLabel: 'Lý do khác, tối đa 200 ký tự',
     otherRequired: 'Hãy nhập lý do khác',
     tooLong: 'Tối đa 200 ký tự',
-    cancel: 'Hủy',
-    proceed: 'Bỏ ra',
-    done: (lotNo: string) => `Đã bỏ ${lotNo} khỏi phần đã lấy`,
+    cancel: 'Đóng',
+    proceed: 'Hủy lấy hàng',
+    done: (lotNo: string) => `Đã hủy lấy hàng ${lotNo}`,
     receiveMore: (lineNo: number, qty: string, uom: string) =>
       `Dòng ${String(lineNo)} nhận thêm ${qty} ${uom}. Hãy quét LOT khác`,
-    refused: 'Chưa bỏ ra',
-    failed: 'Không bỏ ra được. Hãy kiểm tra kết nối rồi bấm lại',
+    refused: 'Chưa hủy lấy hàng',
+    failed: 'Không hủy lấy hàng được. Hãy kiểm tra kết nối rồi bấm lại',
   },
   code: {
-    label: 'Mã quản lý xuất hàng (không bắt buộc)',
+    label: 'Mã quản lý (tùy chọn)',
     labelLimit: 'Mã quản lý xuất hàng (không bắt buộc), tối đa 100 ký tự',
     empty: 'Không có',
     edit: (lotNo: string) => `Sửa mã quản lý xuất hàng của ${lotNo}`,
@@ -210,8 +210,8 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     rejected: 'Không lấy',
     replaced: 'Đã thay thế',
     replaceRefused: 'Không thay thế',
-    unpicked: 'Đã bỏ ra',
-    unpickRefused: 'Chưa bỏ ra',
+    unpicked: 'Đã hủy lấy hàng',
+    unpickRefused: 'Chưa hủy lấy hàng',
   },
   tally: {
     title: 'Dòng lấy hàng',

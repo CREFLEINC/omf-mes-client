@@ -5,9 +5,9 @@ export const erpInbound = {
     label: 'ERP 수신 상태',
     receiveOn: '수신 ON',
     receiveOff: '수신 OFF',
-    applied: (count: number): string => `수신 반영 ${count.toLocaleString()}`,
-    failed: (count: number): string => `수신 실패 ${count.toLocaleString()}`,
-    held: (count: number): string => `수신 보류 ${count.toLocaleString()}`,
+    applied: (count: number): string => `수신 반영 ${count.toLocaleString('ko-KR')}`,
+    failed: (count: number): string => `수신 실패 ${count.toLocaleString('ko-KR')}`,
+    held: (count: number): string => `수신 보류 ${count.toLocaleString('ko-KR')}`,
   },
   panes: {
     list: 'ERP 수신 목록',

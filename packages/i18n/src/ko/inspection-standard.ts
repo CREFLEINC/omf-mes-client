@@ -212,7 +212,7 @@ export const inspectionStandard = {
     acceptanceC: '합격 C',
     conditionsTitle: '운영 조건',
     guideText: '지시문',
-    guideTooLong: (max: number): string => `${max.toLocaleString()}자까지 적을 수 있습니다.`,
+    guideTooLong: (max: number): string => `${max.toLocaleString('ko-KR')}자까지 적을 수 있습니다.`,
     samplingByRatio: '비율(%)',
     samplingByQty: '수량',
     samplingBasis: '샘플 기준 선택',

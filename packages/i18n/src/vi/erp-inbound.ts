@@ -8,9 +8,9 @@ export const erpInbound: Translated<typeof ko.erpInbound> = {
     label: 'Trạng thái nhận ERP',
     receiveOn: 'Nhận: bật',
     receiveOff: 'Nhận: tắt',
-    applied: (count: number): string => `Nhận đã áp dụng ${count.toLocaleString()}`,
-    failed: (count: number): string => `Nhận lỗi ${count.toLocaleString()}`,
-    held: (count: number): string => `Nhận tạm giữ ${count.toLocaleString()}`,
+    applied: (count: number): string => `Nhận đã áp dụng ${count.toLocaleString('ko-KR')}`,
+    failed: (count: number): string => `Nhận lỗi ${count.toLocaleString('ko-KR')}`,
+    held: (count: number): string => `Nhận tạm giữ ${count.toLocaleString('ko-KR')}`,
   },
   panes: {
     list: 'Danh sách nhận ERP',

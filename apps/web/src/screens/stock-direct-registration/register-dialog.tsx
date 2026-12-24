@@ -1,5 +1,5 @@
 import { AlertBanner, Button, Dialog, TextField } from '@crefle/web-ui';
-import { messages } from '@omf-mes/i18n';
+import { messages, packageUnitLabel } from '@omf-mes/i18n';
 import { useId, useRef, useState, type ReactNode } from 'react';
 
 import { DatePicker } from '../../patterns/date-picker';
@@ -317,7 +317,7 @@ export const RegisterDialog = ({
     .filter((uom) => uom.uomId !== item.data?.baseUomId)
     .map((uom) => ({
       value: String(uom.uomId),
-      label: uom.uomName.trim() === '' ? uom.uomCode : uom.uomName,
+      label: packageUnitLabel(uom),
     }));
   const perPackage = qtyPerPackageOf(draft);
   const noOperation =

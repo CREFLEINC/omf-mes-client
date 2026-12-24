@@ -1,6 +1,6 @@
 import type { MaterialLotSummary } from '@omf-mes/api-client';
 import { createIdempotencyKey } from '@omf-mes/api-client';
-import { messages } from '@omf-mes/i18n';
+import { messages, packageUnitLabel } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
@@ -304,7 +304,7 @@ const BatchForm = ({
                     .filter((row) => row.uomCode !== uomCode)
                     .map((row) => ({
                       value: String(row.uomId),
-                      label: row.uomName.trim() === '' ? row.uomCode : row.uomName,
+                      label: packageUnitLabel(row),
                     }))}
                   onChange={(value) => {
                     update({ packageUomId: Number(value) });

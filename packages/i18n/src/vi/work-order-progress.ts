@@ -89,7 +89,7 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
     statusLabel: 'Trạng thái',
     statusAll: 'Tất cả',
     statusChip: (label: string, count: number): string =>
-      `${label} ${count.toLocaleString('vi-VN')}`,
+      `${label} ${count.toLocaleString('ko-KR')}`,
   },
   view: {
     label: 'Chế độ xem',

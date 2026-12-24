@@ -18,7 +18,7 @@ const t = messages.erpPurchaseOrder;
 const displayOr = (value: string | null | undefined): string =>
   value === null || value === undefined || value.trim() === '' ? t.values.missing : value;
 
-const formatQty = (value: number): string => value.toLocaleString();
+const formatQty = (value: number): string => value.toLocaleString('ko-KR');
 
 const oneLine = (text: string) => (
   <CutHint className="cut-hint-text" text={text}>

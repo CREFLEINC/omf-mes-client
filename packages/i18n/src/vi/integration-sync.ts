@@ -137,7 +137,7 @@ export const integrationSync: Translated<typeof ko.integrationSync> = {
       itemCount: 'Số mặt hàng',
       moveDate: 'Ngày chuyển',
     },
-    lineCount: (count: number): string => `${count.toLocaleString('vi-VN')} loại`,
+    lineCount: (count: number): string => `${count.toLocaleString('ko-KR')} loại`,
     lines: {
       title: 'Số lượng theo vật tư',
       itemCode: 'Mã hàng',

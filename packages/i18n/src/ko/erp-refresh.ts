@@ -8,10 +8,10 @@ export const erpRefresh = {
   },
   done: {
     applied: (name: string, count: number): string =>
-      `${name} ${count.toLocaleString()}건을 반영했습니다.`,
+      `${name} ${count.toLocaleString('ko-KR')}건을 반영했습니다.`,
     none: (name: string): string => `${name} 변경 사항이 없습니다.`,
     withFailures: (name: string, applied: number, failed: number): string =>
-      `${name} ${applied.toLocaleString()}건을 반영했고 ${failed.toLocaleString()}건은 반영하지 못했습니다.`,
+      `${name} ${applied.toLocaleString('ko-KR')}건을 반영했고 ${failed.toLocaleString('ko-KR')}건은 반영하지 못했습니다.`,
     failed: (name: string): string =>
       `${name} 가져오기에 실패했습니다. 잠시 후 다시 시도해 주세요.`,
     slow: (name: string): string =>

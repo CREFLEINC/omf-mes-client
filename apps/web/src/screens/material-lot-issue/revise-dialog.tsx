@@ -1,5 +1,5 @@
 import { Button, Checkbox, Chip, Dialog, TextField } from '@crefle/web-ui';
-import { messages } from '@omf-mes/i18n';
+import { messages, packageUnitLabel } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useState } from 'react';
 
@@ -257,7 +257,7 @@ export const ReviseDialog = ({
                       value={draft.packageUomId === null ? null : String(draft.packageUomId)}
                       options={packageUoms.map((row) => ({
                         value: String(row.uomId),
-                        label: row.uomName.trim() === '' ? row.uomCode : row.uomName,
+                        label: packageUnitLabel(row),
                       }))}
                       onChange={(value) => edit({ packageUomId: Number(value) })}
                     />

@@ -135,7 +135,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
     lines: 'Dòng ERP W/O',
     reading: 'Đang đọc Excel',
     summary: (read: number, chosen: number): string =>
-      `Đã đọc ${read.toLocaleString('vi-VN')} dòng, đã chọn ${chosen.toLocaleString('vi-VN')} dòng`,
+      `Đã đọc ${read.toLocaleString('ko-KR')} dòng, đã chọn ${chosen.toLocaleString('ko-KR')} dòng`,
     columns: {
       rowNo: 'Dòng',
       productionOrderNo: 'Số ERP W/O',
@@ -175,14 +175,14 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
     checked: (errorLines: number): string =>
       errorLines === 0
         ? 'Tất cả dòng đã chọn đều đạt kiểm tra.'
-        : `Có ${errorLines.toLocaleString('vi-VN')} dòng bị lỗi.`,
+        : `Có ${errorLines.toLocaleString('ko-KR')} dòng bị lỗi.`,
     registered: (done: number, skipped: number): string =>
       skipped === 0
-        ? `Đã đăng ký ${done.toLocaleString('vi-VN')} dòng.`
-        : `Đã đăng ký ${done.toLocaleString('vi-VN')} dòng. ${skipped.toLocaleString('vi-VN')} dòng bị lỗi nên không đăng ký.`,
+        ? `Đã đăng ký ${done.toLocaleString('ko-KR')} dòng.`
+        : `Đã đăng ký ${done.toLocaleString('ko-KR')} dòng. ${skipped.toLocaleString('ko-KR')} dòng bị lỗi nên không đăng ký.`,
     confirmTitle: 'Đăng ký ERP W/O',
     confirmLead: (count: number): string =>
-      `Đăng ký ${count.toLocaleString('vi-VN')} dòng đã chọn thành ERP W/O. Dòng bị lỗi sẽ không được đăng ký.`,
+      `Đăng ký ${count.toLocaleString('ko-KR')} dòng đã chọn thành ERP W/O. Dòng bị lỗi sẽ không được đăng ký.`,
     autoReleaseNote:
       'Ở nhà máy W/O tự động, W/O sẽ được phát hành tự động trong vài phút sau khi đăng ký.',
   },

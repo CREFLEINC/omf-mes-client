@@ -1,7 +1,7 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-const num = (value: number): string => value.toLocaleString('vi-VN');
+const num = (value: number): string => value.toLocaleString('ko-KR');
 
 export const lotTrace: Translated<typeof ko.lotTrace> = {
   title: 'Tra cứu lịch sử sản xuất LOT',

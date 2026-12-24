@@ -1,3 +1,4 @@
+import { packageUnitLabel } from '@omf-mes/i18n';
 export interface PackageQty {
   uomCode: string;
   uomName?: string | null;
@@ -17,11 +18,8 @@ export const matchesPackage = (lotQty: number, pkg: PackageQty | null): boolean 
   pkg === null ||
   Math.round(lotQty * PRECISION) / PRECISION === packageProduct(pkg.count, pkg.qtyPerPackage);
 
-export const packageUnitName = (pkg: Pick<PackageQty, 'uomCode' | 'uomName'>): string => {
-  const name = pkg.uomName?.trim() ?? '';
-
-  return name === '' ? pkg.uomCode : name;
-};
+export const packageUnitName = (pkg: Pick<PackageQty, 'uomCode' | 'uomName'>): string =>
+  packageUnitLabel(pkg);
 
 export const formatPackage = (pkg: PackageQty | null): string | null =>
   pkg === null

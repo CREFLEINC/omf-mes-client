@@ -75,7 +75,7 @@ const AllocationDetail = ({ row }: { row: EquipmentAllocation }) => {
         <div>
           <dt>{o.qty}</dt>
           <dd>
-            {row.orderQty.toLocaleString()}{' '}
+            {row.orderQty.toLocaleString('ko-KR')}{' '}
             {units.entries.find((entry) => entry.value === String(row.uomId))?.label ?? ''}
           </dd>
         </div>

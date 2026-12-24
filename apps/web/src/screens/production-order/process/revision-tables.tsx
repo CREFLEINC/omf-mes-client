@@ -173,8 +173,7 @@ const Grid = ({
     </>
   );
 };
-const quantityText = (value: number) =>
-  value.toLocaleString(undefined, { maximumFractionDigits: 6 });
+const quantityText = (value: number) => value.toLocaleString('ko-KR', { maximumFractionDigits: 6 });
 const mode = (value: boolean | undefined, yes: string = c.use, no: string = c.unused) =>
   value == null ? c.notProvided : value ? yes : no;
 const yesNo = (value: boolean | undefined) => mode(value, 'Y', 'N');

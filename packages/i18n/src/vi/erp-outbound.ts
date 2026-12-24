@@ -50,7 +50,7 @@ export const erpOutbound: Translated<typeof ko.erpOutbound> = {
     sendTiming: 'Thời điểm gửi',
     lockReason: 'Giới hạn dừng gửi',
   },
-  counts: (count: number): string => `${count.toLocaleString()} mục`,
+  counts: (count: number): string => `${count.toLocaleString('ko-KR')} mục`,
   times: (count: number): string => `${String(count)} lần`,
   send: {
     on: 'ON',
