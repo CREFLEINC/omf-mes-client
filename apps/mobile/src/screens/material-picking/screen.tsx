@@ -31,7 +31,6 @@ import {
 } from '../../patterns/package-qty';
 import { useOutbox } from '../../patterns/outbox';
 import { referenceLabel } from '../../patterns/reference';
-import { rowNumberStyle } from '../../patterns/row-number';
 import { ScanZone } from '../../patterns/scan-zone';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
@@ -47,6 +46,9 @@ import {
   splitLinesOf,
 } from './issued-record';
 import { BagCheck } from './bag-check';
+import { itemKeyOf, itemRowsOf, type ItemRow } from './item-rows';
+import { ItemTable } from './item-table';
+import { UnpickDialog } from './unpick-dialog';
 import {
   bagGroupsOf,
   isBagMode,
@@ -59,6 +61,7 @@ import {
   toBagIssueDraft,
   toUnpickDrafts,
   wholeLotKeysOf,
+  type Bag,
 } from './bags';
 import { useLinePackages } from './line-packages';
 import { PickingOrderList } from './order-list';
@@ -102,7 +105,6 @@ import {
   usePickingOrders,
   usePickingOrder,
   useLotStock,
-  useRequestedQtyByItem,
 } from './queries';
 import './screen.css';
 
@@ -167,6 +169,8 @@ export const MaterialPickingScreen = () => {
   const inFlight = useRef(false);
   const [issuedRecords, setIssuedRecords] = useState<IssuedRecord[]>([]);
   const [checking, setChecking] = useState(false);
+  const [unpickItemKey, setUnpickItemKey] = useState<string | null>(null);
+  const [unpickKeys, setUnpickKeys] = useState<ReadonlySet<string>>(new Set());
   const [scannedBags, setScannedBags] = useState<ReadonlySet<string>>(new Set());
   const [fixing, setFixing] = useState(false);
   const [chosenBags, setChosenBags] = useState<ReadonlySet<string>>(new Set());
@@ -205,6 +209,7 @@ export const MaterialPickingScreen = () => {
     setSessionBags([]);
     setBagNotice(null);
     setWaitingScans([]);
+    setUnpickItemKey(null);
   }, [orderId]);
 
   const qtySection = useRef<HTMLElement | null>(null);
@@ -251,8 +256,7 @@ export const MaterialPickingScreen = () => {
   const alternative = line !== null && foundLot !== null && foundLot.lotId !== line.lotId;
   const waitingForSplit = pendingAlternative || (alternative && queued.length > 0);
   const queuedIssues = queuedIssueCountOf(pendingOf(t.record.issued), orderId ?? -1);
-  const done = lines.filter((each) => lineProblemOf(each, queued) === 'done').length;
-  const held = lines.filter((each) => lineProblemOf(each, queued) === 'held').length;
+  const itemRows = itemRowsOf(lines, queued);
   const returned = rejected.filter(
     (record) => isOfOrder(record.entry, orderId ?? -1) || isUnpickOf(record.entry, orderId ?? -1),
   );
@@ -303,11 +307,6 @@ export const MaterialPickingScreen = () => {
   const uoms = useUomCodes(foundLot !== null || lines.length > 0);
   const linePackages = useLinePackages(lines);
   const locationNames = useLineLocationNames(lines);
-  const requestedByItem = useRequestedQtyByItem(order);
-  const firstLineOfItem = new Map<number, number>();
-  for (const each of lines) {
-    if (!firstLineOfItem.has(each.itemId)) firstLineOfItem.set(each.itemId, each.pickingLineId);
-  }
   const baseUom = uomLabelOf(uoms.data, line?.uomId);
   const lotStock = useLotStock(
     lotMatched ? foundLot.lotId : null,
@@ -434,6 +433,10 @@ export const MaterialPickingScreen = () => {
   const scanField = useScanField({
     onScan: (value) => {
       const code = value.trim();
+      if (unpickItemKey !== null) {
+        playErrorTone();
+        return;
+      }
       if (checking) {
         if (!busy && !inFlight.current) scanBag(code);
         return;
@@ -448,6 +451,7 @@ export const MaterialPickingScreen = () => {
    */
   const takeScan = async (code: string) => {
     setBagNotice(null);
+    setCheckNotice(null);
     if (
       !pendingBag &&
       bagMode &&
@@ -488,10 +492,12 @@ export const MaterialPickingScreen = () => {
     setScanSeq((seq) => seq + 1);
   };
 
-  const scanTargetId =
-    foundLot === null || scannedLot.isFetching || scannedLot.isError || lineId !== null
+  const scanTarget =
+    foundLot === null || scannedLot.isFetching || scannedLot.isError
       ? null
-      : (scanTargetOf(lines, foundLot, null)?.pickingLineId ?? null);
+      : scanTargetOf(lines, foundLot, lineId, queued);
+  const scanTargetId =
+    scanTarget === null || scanTarget.pickingLineId === lineId ? null : scanTarget.pickingLineId;
 
   useEffect(() => {
     if (scanTargetId === null) return;
@@ -684,6 +690,26 @@ export const MaterialPickingScreen = () => {
     scanField.focus({ preventScroll: true });
   };
 
+  const openUnpick = (row: ItemRow) => {
+    if (holdUnsavedBag()) return;
+    setLineId(null);
+    setScanned(null);
+    setQty('');
+    setEntryUnit(BASE_UNIT);
+    setPickOutcome(null);
+    setPickedLabel(null);
+    setPickLog(null);
+    setCheckNotice(null);
+    const bags = openBags.filter((bag) => itemKeyOf(bag.line) === row.key);
+    setUnpickKeys(new Set(bags.length === 1 ? bags.map((bag) => bag.key) : []));
+    setUnpickItemKey(row.key);
+  };
+
+  const closeUnpick = () => {
+    setUnpickItemKey(null);
+    scanField.focus({ preventScroll: true });
+  };
+
   const restart = () => {
     setOrderId(null);
     setLineId(null);
@@ -851,11 +877,14 @@ export const MaterialPickingScreen = () => {
     }
   };
 
-  const unpickBags = async () => {
+  const unpickBags = async (
+    chosen: readonly Bag[],
+    text: { done: string; queued: string; rejected: string },
+  ) => {
     const order = detail.data?.order;
-    const chosen = openBags.filter((bag) => chosenBags.has(bag.key) && !scannedBags.has(bag.key));
 
     setFixConfirmOpen(false);
+    setUnpickItemKey(null);
 
     if (
       order === undefined ||
@@ -905,19 +934,26 @@ export const MaterialPickingScreen = () => {
         );
         setCheckNotice({
           variant: 'error',
-          title: reasons.length === 0 ? t.bags.fixRejected : [...new Set(reasons)].join(' '),
+          title: reasons.length === 0 ? text.rejected : [...new Set(reasons)].join(' '),
         });
         playErrorTone();
         return;
       }
 
+      const goneLots = new Set(
+        chosen.flatMap((bag) => [bag.lot.lotNo, bag.lot.splitFromLot?.lotNo ?? bag.lot.lotNo]),
+      );
+      const goneLines = new Set(chosen.map((bag) => bag.line.pickingLineId));
+      setSessionBags((prev) => prev.filter((bag) => !goneLots.has(bag.lotNo)));
+      setSessionPicks((prev) => new Map([...prev].filter(([id]) => !goneLines.has(id))));
+
       if (result === null || result.remaining.some(mine)) {
-        setCheckNotice({ variant: 'warning', title: t.bags.fixQueued });
+        setCheckNotice({ variant: 'warning', title: text.queued });
         signal('warn');
         return;
       }
 
-      setCheckNotice({ variant: 'success', title: t.bags.fixDone(chosen.length) });
+      setCheckNotice({ variant: 'success', title: text.done });
       signal('confirm');
     } finally {
       inFlight.current = false;
@@ -1271,6 +1307,9 @@ export const MaterialPickingScreen = () => {
     !canConfirmIssue(order, lines, worker !== null, queued, queuedIssues, alreadyIssued) ||
     issueTypeCode === null;
 
+  const unpickLocked = checkLocked || scanUnsettled || waitingScans.length > 0 || worker === null;
+  const unpickTargets = openBags.filter((bag) => itemKeyOf(bag.line) === unpickItemKey);
+
   const bagIssueLocked =
     checkLocked || scannedOpen.length === 0 || issueTypeCode === null || worker === null;
 
@@ -1537,7 +1576,16 @@ export const MaterialPickingScreen = () => {
           onCancel={() => {
             setFixConfirmOpen(false);
           }}
-          onProceed={() => void unpickBags()}
+          onProceed={() =>
+            void unpickBags(
+              openBags.filter((bag) => chosenBags.has(bag.key) && !scannedBags.has(bag.key)),
+              {
+                done: t.bags.fixDone(chosenBags.size),
+                queued: t.bags.fixQueued,
+                rejected: t.bags.fixRejected,
+              },
+            )
+          }
         >
           <ul className="picking-out__effects">
             {t.bags.fixEffects.map((text) => (
@@ -1629,8 +1677,6 @@ export const MaterialPickingScreen = () => {
         ].filter((fact) => fact !== '');
   const heldLines = lines.filter((each) => lineProblemOf(each, queued) === 'held');
   const queuedLines = lines.filter((each) => queuedQtyOf(each, queued) > 0);
-  const noOf = (each: PickingLine): number =>
-    lines.findIndex((one) => one.pickingLineId === each.pickingLineId) + 1;
 
   const scanNotice =
     scanned === null || scannedLot.isFetching
@@ -1709,6 +1755,16 @@ export const MaterialPickingScreen = () => {
       ) : sessionDuplicate ? (
         <AlertBanner variant="warning" title={t.bag.duplicate(foundLot.lotNo)} />
       ) : null}
+      {checkNotice === null ? null : (
+        <AlertBanner
+          variant={checkNotice.variant}
+          title={checkNotice.title}
+          onDismiss={() => {
+            setCheckNotice(null);
+          }}
+          dismissLabel={t.pickDone.close}
+        />
+      )}
       {pendingAlternative ? <AlertBanner variant="warning" title={t.scan.pending} /> : null}
       {line === null || problem !== null ? null : (
         <section className="pick-card" aria-label={t.card.label} ref={qtySection}>
@@ -1928,113 +1984,27 @@ export const MaterialPickingScreen = () => {
         ) : null}
 
         {lines.length === 0 ? null : (
-          <div className="pick-table__box pick-table__box--fill" ref={lineListRef}>
-            <table className="pick-table" style={rowNumberStyle(lines.length)}>
-              <colgroup>
-                <col className="pick-table__col-no" />
-                <col />
-                <col className="pick-table__col-place" />
-                <col className="pick-table__col-pack" />
-                <col className="pick-table__col-req" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th scope="col" className="pick-table__no">
-                    {t.lines.columns.no}
-                  </th>
-                  <th scope="col">
-                    {t.lines.columns.item}
-                    <span className="picking-out__count">
-                      {t.lines.progress(done, lines.length)}
-                    </span>
-                    {held === 0 ? null : (
-                      <span className="picking-out__count">{t.lines.heldCount(String(held))}</span>
-                    )}
-                  </th>
-                  <th scope="col">{t.lines.columns.place}</th>
-                  <th scope="col" className="pick-table__num">
-                    {t.lines.columns.pack}
-                  </th>
-                  <th scope="col" className="pick-table__num">
-                    {t.lines.columns.qty}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map((each, index) => {
-                  const trouble = lineProblemOf(each, queued);
-                  const unit = linePackages.get(each.pickingLineId) ?? null;
-                  const uom = uomLabelOf(uoms.data, each.uomId);
-                  const picked = pickedQtyOf(each, queued);
-                  const choosable = trouble !== 'done' && !busy;
-                  const requested = requestedByItem?.get(each.itemId);
-
-                  return (
-                    <tr
-                      key={each.pickingLineId}
-                      data-done={trouble === 'done'}
-                      data-held={trouble === 'held'}
-                      data-current={each.pickingLineId === lineId}
-                      data-choosable={choosable}
-                      onClick={() => {
-                        if (choosable) chooseLine(each);
-                      }}
-                    >
-                      <td className="pick-table__no">{index + 1}</td>
-                      <td className="pick-table__item">
-                        <button
-                          type="button"
-                          className="pick-table__open"
-                          aria-label={t.lines.open(lineItemLabel(each))}
-                          aria-pressed={each.pickingLineId === lineId}
-                          disabled={!choosable}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            chooseLine(each);
-                          }}
-                        >
-                          <span className="pick-table__code">{each.itemCode ?? ''}</span>
-                          <span className="pick-table__name">{each.itemName ?? ''}</span>
-                        </button>
-                      </td>
-                      <td className="pick-table__place">
-                        {locationNames.get(each.locationId) ?? each.locationCode ?? ''}
-                      </td>
-                      <td className="pick-table__num">
-                        <span>
-                          {unit === null
-                            ? t.lines.progressOf(
-                                formatPackQty(picked),
-                                formatPackQty(each.plannedQty),
-                              )
-                            : t.lines.progressOf(
-                                formatPackQty(wholePackagesOf(picked, unit)),
-                                formatPackQty(Math.ceil(each.plannedQty / unit.qtyPerPackage)),
-                              )}
-                        </span>
-                        <small>{unit === null ? uom : unit.unitName}</small>
-                      </td>
-                      <td className="pick-table__num">
-                        {firstLineOfItem.get(each.itemId) !==
-                        each.pickingLineId ? null : requested === undefined ? (
-                          '—'
-                        ) : (
-                          <span>{formatPackQty(requested)}</span>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <ItemTable
+            boxRef={lineListRef}
+            rows={itemRows}
+            currentLineId={lineId}
+            busy={busy}
+            cancelLocked={unpickLocked}
+            cancellable={(row) => openBags.some((bag) => itemKeyOf(bag.line) === row.key)}
+            packages={linePackages}
+            labelOf={lineItemLabel}
+            uomOf={(uomId) => uomLabelOf(uoms.data, uomId)}
+            placeOf={(each) => locationNames.get(each.locationId) ?? each.locationCode ?? ''}
+            onChoose={chooseLine}
+            onCancel={openUnpick}
+          />
         )}
 
         {heldLines.length === 0 && queuedLines.length === 0 ? null : (
           <ul className="pick-notes">
             {heldLines.map((each) => (
               <li key={`held-${String(each.pickingLineId)}`}>
-                <span className="pick-notes__no">{noOf(each)}</span>
+                <span className="pick-notes__no">{each.itemCode ?? ''}</span>
                 <span className="pick-notes__state">{t.lines.held}</span>
                 {each.holdReasonCode === null || each.holdReasonCode === undefined ? null : (
                   <span>{heldReasonTextOf(each.holdReasonCode)}</span>
@@ -2043,7 +2013,7 @@ export const MaterialPickingScreen = () => {
             ))}
             {queuedLines.map((each) => (
               <li key={`queued-${String(each.pickingLineId)}`}>
-                <span className="pick-notes__no">{noOf(each)}</span>
+                <span className="pick-notes__no">{each.itemCode ?? ''}</span>
                 <span>{t.lines.queued(formatPackQty(queuedQtyOf(each, queued)))}</span>
               </li>
             ))}
@@ -2115,6 +2085,28 @@ export const MaterialPickingScreen = () => {
           }}
         />
       )}
+
+      <UnpickDialog
+        open={unpickTargets.length > 0}
+        bags={unpickTargets}
+        chosen={unpickKeys}
+        uomOf={(uomId) => uomLabelOf(uoms.data, uomId)}
+        onToggle={(key) => {
+          setUnpickKeys((prev) =>
+            prev.has(key)
+              ? new Set([...prev].filter((each) => each !== key))
+              : new Set([...prev, key]),
+          );
+        }}
+        onCancel={closeUnpick}
+        onProceed={(bags) => {
+          void unpickBags(bags, {
+            done: t.unpick.done(bags[0]?.line.itemCode ?? ''),
+            queued: t.unpick.queued,
+            rejected: t.unpick.rejected,
+          });
+        }}
+      />
 
       {!padOpen ? null : (
         <DockedNumberPad

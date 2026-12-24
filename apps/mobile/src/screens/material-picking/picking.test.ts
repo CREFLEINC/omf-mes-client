@@ -717,8 +717,36 @@ describe('resolved alternative LOT', () => {
   });
   it('does not choose arbitrarily among multiple eligible lines', () => {
     const lot = target as Parameters<typeof scanTargetOf>[1];
-    expect(scanTargetOf([line(), line({ pickingLineId: 42 })], lot, null)).toBeNull();
+    expect(scanTargetOf([line(), line({ pickingLineId: 42 })], lot, null)?.pickingLineId).toBe(41);
     expect(scanTargetOf([line(), line({ pickingLineId: 42 })], lot, 42)?.pickingLineId).toBe(42);
+  });
+});
+
+describe('같은 품목이 여러 LOT 줄로 나뉘었을 때 스캔한 LOT 의 줄', () => {
+  const scannedLot = (lotId: number) =>
+    ({ lotId, itemId: 31, uomId: 9 }) as Parameters<typeof scanTargetOf>[1];
+  const lineA = line({ pickingLineId: 41, lotId: 4 });
+  const lineB = line({ pickingLineId: 42, lotId: 5 });
+
+  it('품목을 눌러 A 줄이 잡혀 있어도 B LOT 을 찍으면 B 줄로 간다', () => {
+    expect(scanTargetOf([lineA, lineB], scannedLot(5), 41)?.pickingLineId).toBe(42);
+  });
+
+  it('지정되지 않은 LOT 은 아직 피킹할 수 있는 첫 줄로 간다', () => {
+    expect(scanTargetOf([lineA, lineB], scannedLot(6), null)?.pickingLineId).toBe(41);
+    expect(
+      scanTargetOf([line({ ...lineA, held: true }), lineB], scannedLot(6), null)?.pickingLineId,
+    ).toBe(42);
+    expect(
+      scanTargetOf([lineA, lineB], scannedLot(6), null, [{ pickingLineId: 41, pickedQty: 200 }])
+        ?.pickingLineId,
+    ).toBe(42);
+  });
+
+  it('보류된 LOT 을 찍으면 다른 줄로 돌리지 않는다', () => {
+    expect(
+      scanTargetOf([line({ ...lineA, held: true }), lineB], scannedLot(4), null)?.pickingLineId,
+    ).toBe(41);
   });
 });
 

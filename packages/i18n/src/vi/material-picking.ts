@@ -46,7 +46,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     heldReasonLoading: 'Đang xác nhận lý do tạm giữ',
     heldReasonFailed: 'Không xác nhận được lý do tạm giữ',
     done: 'Lấy hàng xong',
-    columns: { no: 'No', item: 'Mặt hàng', place: 'Vị trí', pack: 'Xuất', qty: 'Yêu cầu' },
+    columns: { item: 'Hàng', place: 'Vị trí', left: 'Còn phải lấy' },
+    doneShort: 'Xong',
+    morePlaces: (count: number) => `+${String(count)} vị trí`,
     open: (item: string) => `Lấy hàng ${item}`,
     progressOf: (done: string, needed: string) => `${done}/${needed}`,
   },
@@ -183,6 +185,20 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     description:
       'Nếu hàng đã ra khỏi kho thì phải thu hồi. Hãy xem lý do trong bản ghi gửi thất bại. ',
     action: 'Xem bản ghi gửi thất bại',
+  },
+  unpick: {
+    column: 'Hủy lấy hàng',
+    open: (item: string) => `Hủy lấy hàng ${item}`,
+    title: 'Hủy lấy hàng',
+    proceed: 'Hủy lấy hàng',
+    proceedCount: (count: number) => `Hủy lấy hàng ${String(count)} LOT`,
+    choose: 'Hãy chọn LOT cần hủy.',
+    back: 'Quay lại',
+    effect:
+      'Số lượng còn lại của yêu cầu sẽ tăng tương ứng. Vui lòng đặt vật tư về vị trí ban đầu.',
+    done: (item: string) => `Đã hủy lấy hàng ${item}`,
+    queued: 'Đã lưu yêu cầu hủy lấy hàng vào hàng chờ gửi.',
+    rejected: 'Không gửi được yêu cầu hủy lấy hàng. Vui lòng xem lý do trong lịch sử gửi lỗi.',
   },
   bags: {
     check: 'Kiểm gói nhỏ',
