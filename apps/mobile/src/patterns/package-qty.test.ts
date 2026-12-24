@@ -1,4 +1,3 @@
-import { setLocale } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -31,9 +30,9 @@ const bag = (): PackageUnit => {
 };
 
 describe('패키징 환산 · 표기(US6 · FR-033·034)', () => {
-  it('SC-007 패키징 수 × 패키징당 수량 — 3봉지 = 300 EA', () => {
+  it('SC-007 패키징 수 × 패키징당 수량 — 3 BAG = 300 EA', () => {
     expect(packagesToBase(3, bag())).toBe(300);
-    expect(conversionText(3, bag(), 'EA')).toBe('⇄ 3봉지 = 300 EA');
+    expect(conversionText(3, bag(), 'EA')).toBe('⇄ 3 BAG = 300 EA');
   });
 
   it('SC-007 소수 패키징 수량도 곱한 값 그대로 보낸다(이진 소수 오차 없음)', () => {
@@ -42,12 +41,12 @@ describe('패키징 환산 · 표기(US6 · FR-033·034)', () => {
     expect(packagesToBase(3, unit)).toBe(0.3);
   });
 
-  it('US6-1 남은 재고 「700 EA (7봉지)」', () => {
-    expect(qtyText(700, 'EA', bag())).toBe('700 EA (7봉지)');
+  it('US6-1 남은 재고 「700 EA (7 BAG)」', () => {
+    expect(qtyText(700, 'EA', bag())).toBe('700 EA (7 BAG)');
   });
 
-  it('US6-2 낱개가 있으면 「650 EA (6봉지 + 50)」', () => {
-    expect(qtyText(650, 'EA', bag())).toBe('650 EA (6봉지 + 50)');
+  it('US6-2 낱개가 있으면 「650 EA (6 BAG + 50)」', () => {
+    expect(qtyText(650, 'EA', bag())).toBe('650 EA (6 BAG + 50)');
     expect(wholePackagesOf(650, bag())).toBe(6);
   });
 
@@ -72,8 +71,8 @@ describe('패키징 환산 · 표기(US6 · FR-033·034)', () => {
     expect(unit?.unitName).toBe('BOX');
   });
 
-  it('넣은 값의 표기 — 패키징이면 「3봉지」, 기본 단위면 「50 EA」', () => {
-    expect(enteredText(3, 'package', 'EA', bag())).toBe('3봉지');
+  it('넣은 값의 표기 — 패키징이면 「3 BAG」, 기본 단위면 「50 EA」', () => {
+    expect(enteredText(3, 'package', 'EA', bag())).toBe('3 BAG');
     expect(enteredText(50, 'base', 'EA', bag())).toBe('50 EA');
   });
 });
@@ -119,16 +118,8 @@ describe('패키징 입력 검사', () => {
   });
 });
 
-describe('베트남어 화면의 포장 단위', () => {
-  it('이름 대신 단위 코드를 쓴다', () => {
-    const pkg = { uomId: 1, uomCode: 'BAG', uomName: '봉지', count: 40, qtyPerPackage: 25 };
-
-    expect(packageUnitOf(pkg)?.unitName).toBe('봉지');
-    setLocale('vi');
-    try {
-      expect(packageUnitOf(pkg)?.unitName).toBe('BAG');
-    } finally {
-      setLocale('ko');
-    }
+describe('포장 단위 표기', () => {
+  it('이름이 있어도 단위 코드를 쓴다', () => {
+    expect(bag().unitName).toBe('BAG');
   });
 });

@@ -325,7 +325,7 @@ describe('US2-10 입하 중 목록 · 상세 · 해제 · 마감', () => {
     expect(close?.headers.get('Idempotency-Key')).not.toBeNull();
   });
 
-  it('G2 L20 상세 LOT 줄 — 수량 뒤 패키징 「· 봉지 10」(이름, 없으면 코드), 한 행에 번호 · 수량 · ✕', async () => {
+  it('G2 L20 상세 LOT 줄 — 수량 뒤 패키징 「· SYN-BAG 10」(단위 코드), 한 행에 번호 · 수량 · ✕', async () => {
     const user = userEvent.setup();
     const base = detailOf(inboundLot(3), 2);
     const names = ['봉지', null];
@@ -347,11 +347,10 @@ describe('US2-10 입하 중 목록 · 상세 · 해제 · 마감', () => {
     await user.click(
       await screen.findByRole('button', { name: t.list.open('SYN-ITEM-01', '합성 품목 가') }),
     );
-    expect(await screen.findByText('1,000 EA · 봉지 10')).toBeInTheDocument();
-    expect(screen.getByText('1,000 EA · SYN-BAG 10')).toBeInTheDocument();
+    expect(await screen.findAllByText('1,000 EA · SYN-BAG 10')).toHaveLength(2);
 
     const row = screen.getByText('0001').closest('tr') as HTMLElement;
-    expect(within(row).getByText('1,000 EA · 봉지 10')).toBeInTheDocument();
+    expect(within(row).getByText('1,000 EA · SYN-BAG 10')).toBeInTheDocument();
     expect(screen.queryByText('SYN-ITEM-01|1000|261111|SYN-P-01|0001')).toBeNull();
     const unregister = within(row).getByRole('button', { name: t.detail.unregister });
     expect(within(row).queryByText(t.detail.unregister)).toBeNull();
