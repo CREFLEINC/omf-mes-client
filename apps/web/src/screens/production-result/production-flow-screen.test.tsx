@@ -3566,6 +3566,7 @@ describe('ProductionFlowScreen 불량', () => {
     expect(notice).toHaveTextContent(t.flow.wipShortageCheck.lead('10 EA', '12 EA', '2 EA'));
     expect(seen[0]?.searchParams.get('goodQty')).toBe('0');
     expect(seen[0]?.searchParams.get('defectQty')).toBe('2');
+    expect(seen[0]?.searchParams.has('purpose')).toBe(false);
 
     await user.click(within(notice).getByRole('button', { name: t.flow.wipShortageCheck.ok }));
     await waitFor(() => {
