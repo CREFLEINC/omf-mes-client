@@ -735,8 +735,12 @@
 }
 
 .pick-table--lines td.pick-table__place,
-.pick-table--lines .pick-table__num small {
+.pick-table--lines td.pick-table__num {
   font-size: 10px;
+}
+
+.pick-table--lines .pick-table__num small {
+  font-size: 9px;
 }
 
 .pick-table--lines .pick-table__open {

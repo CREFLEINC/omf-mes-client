@@ -42,7 +42,7 @@ export const materialPicking = {
     heldReasonLoading: '보류 사유를 확인하는 중입니다',
     heldReasonFailed: '보류 사유를 확인하지 못했습니다',
     done: '피킹 완료',
-    columns: { no: 'No', item: '품목', place: '위치', pack: '출고', qty: '요청' },
+    columns: { no: 'No', item: '품목', place: '위치', pack: '피킹 수량', qty: '요청' },
     open: (item: string) => `${item} 피킹`,
     progressOf: (done: string, needed: string) => `${done}/${needed}`,
   },
