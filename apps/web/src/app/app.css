@@ -770,7 +770,7 @@ tr[class*='_emptyCell'] > td > div:not(.dash-empty):has(> p:first-child)::before
 
 .inspection-standard-readonly-grid dt {
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .inspection-standard-readonly-grid dd {
@@ -1196,7 +1196,7 @@ h2:has(> .inspection-standard-dialog-title) {
 
 .inspection-standard-defect-count {
   color: var(--on-surface-muted);
-  font: var(--type-label-md);
+  font: var(--type-label-sm);
 }
 
 .inspection-standard-defect-edit {
@@ -1706,7 +1706,7 @@ div.inspection-standard-cell-input > div {
 
 .inspection-standard-conditions-prefix {
   color: var(--on-surface-variant);
-  font: var(--type-label-md);
+  font: var(--type-label-sm);
 }
 
 .inspection-standard-basis-radio {
@@ -1850,7 +1850,7 @@ div.inspection-standard-cell-input > div {
   border-radius: var(--radius-full);
   background: var(--semantic-info-container);
   color: var(--on-semantic-info-container);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .inspection-standard-notice-label {
@@ -2491,7 +2491,7 @@ div.inspection-standard-cell-input > div {
 
 .item-attrs-unit {
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .pane-heading-row {
@@ -2911,7 +2911,7 @@ dialog.routing-history-dialog {
 .routing-card-count {
   margin-left: var(--space-2);
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .routing-header-pane {
@@ -3834,8 +3834,8 @@ dialog.routing-history-dialog {
 
 .work-order-assignment-context > span {
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
-  letter-spacing: var(--type-body-md-tracking);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
 }
 
 .work-order-assignment-context > h2,
@@ -4143,8 +4143,8 @@ dialog.routing-history-dialog {
 
 .work-order-release-date-range-separator {
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
-  letter-spacing: var(--type-body-md-tracking);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
 }
 
 .work-order-release-input-pane [data-disabled] [class*='requiredMark'],
@@ -4159,8 +4159,8 @@ dialog.routing-history-dialog {
 
 .work-order-release-unit {
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
-  letter-spacing: var(--type-body-md-tracking);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
   white-space: nowrap;
 }
 
@@ -4237,8 +4237,8 @@ dialog.routing-history-dialog {
 .work-order-release-input-note {
   margin: 0;
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
-  letter-spacing: var(--type-body-md-tracking);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
 }
 
 .work-order-validation-checks {
@@ -4272,8 +4272,8 @@ dialog.routing-history-dialog {
 .work-order-validation-checks-row > dd {
   margin: 0;
   color: var(--on-surface);
-  font: var(--type-body-md);
-  letter-spacing: var(--type-body-md-tracking);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
 }
 
 .work-order-validation-checks-head > dt,
@@ -4298,8 +4298,8 @@ dialog.routing-history-dialog {
   max-width: none;
   margin: 0;
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
-  letter-spacing: var(--type-body-md-tracking);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
 }
 
 .work-order-release-item-label {
@@ -4562,8 +4562,8 @@ dialog.routing-history-dialog {
   margin: 0;
   overflow-wrap: anywhere;
   color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .work-order-close-actions {
@@ -5053,8 +5053,8 @@ dialog.routing-history-dialog {
 
 .emergency-work-order-form-item > strong {
   color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .emergency-work-order-term p {
@@ -6181,8 +6181,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 .lot-status-pane > .pane-title {
   margin: 0;
   color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .lot-status-pane-head > .field-note {
@@ -6210,7 +6210,7 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 
 .lot-status-stat-label {
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .lot-status-stat-value {
@@ -6241,7 +6241,7 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 
 .lot-status-stat-unit {
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .lot-status-pane-head > .lot-status-scope-note {
@@ -6298,8 +6298,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 .lot-status-detail-dialog section > .lot-status-pane-head > h3 {
   margin: 0;
   color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .lot-status-detail-dialog section .form-actions {
@@ -6553,8 +6553,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 .lot-status-list-title {
   margin: var(--space-2) 0 0;
   color: var(--on-surface-variant);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .lot-status-table {
@@ -6665,8 +6665,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 .lot-status-transition-subtitle {
   margin: 0;
   color: var(--on-surface-variant);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .lot-status-transition-holds,
@@ -6887,7 +6887,7 @@ button.work-order-progress-tl-seg[aria-current='true'] {
   border-radius: var(--radius-md);
   background: var(--semantic-error-container);
   color: var(--on-surface);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .suspicious-material-hold-band > strong {
@@ -7044,7 +7044,7 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 
 .suspicious-material-hold-unit {
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   white-space: nowrap;
 }
 
@@ -7148,8 +7148,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 .suspicious-material-hold-subtitle {
   margin: 0;
   color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .suspicious-material-hold-action-row > .field-note {
@@ -7399,8 +7399,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 .inspection-results-subtitle {
   margin: 0;
   color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .inspection-results-pane-head {
@@ -7903,9 +7903,9 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 .disposition-subtitle {
   margin: 0;
   color: var(--on-surface);
-  font: var(--type-title-md);
+  font: var(--type-title-sm);
   font-weight: 600;
-  letter-spacing: var(--type-title-md-tracking);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .disposition-decision-form > .form-actions {
@@ -7941,7 +7941,7 @@ button.work-order-progress-tl-seg[aria-current='true'] {
   overflow: hidden;
   align-items: baseline;
   gap: var(--space-2);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   color: var(--on-surface-variant);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -7949,7 +7949,7 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 
 .disposition-qty-progress strong {
   color: var(--on-surface);
-  font: var(--type-title-md);
+  font: var(--type-title-sm);
   font-weight: 700;
 }
 
@@ -8056,9 +8056,9 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 .disposition-count-badge {
   margin-left: var(--space-2);
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   font-weight: 400;
-  letter-spacing: var(--type-body-md-tracking);
+  letter-spacing: var(--type-body-sm-tracking);
 }
 
 .disposition-table thead th[data-align='center'] .col-head {
@@ -8568,8 +8568,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 }
 
 .equipment-master-detail-pane > .pane-title {
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .equipment-master-detail-pane
@@ -8617,8 +8617,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 .equipment-master-subtitle {
   margin: 0;
   color: var(--on-surface-variant);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .equipment-master-subsection-actions {
@@ -8872,8 +8872,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 .work-calendar-month-navigation > strong {
   min-width: 7rem;
   color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
   text-align: center;
 }
 
@@ -9177,7 +9177,7 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 .gauge-master-detail-code {
   flex: none;
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .gauge-master-detail-head > .gauge-master-detail-actions {
@@ -9312,7 +9312,7 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 .gauge-form-pair-suffix {
   flex: none;
   color: var(--on-surface);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .gauge-calibration-pane,
@@ -9434,8 +9434,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
   padding-top: var(--space-4);
   border-top: 1px solid var(--outline-variant);
   color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .equipment-failure-readonly {
@@ -9448,8 +9448,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 
 .equipment-failure-readonly > :last-child {
   color: var(--on-surface);
-  font: var(--type-body-md);
-  letter-spacing: var(--type-body-md-tracking);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
 }
 
 .equipment-failure-detail-pane > .form-actions {
@@ -9506,8 +9506,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
   padding-top: var(--space-4);
   border-top: 1px solid var(--outline-variant);
   color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .filter-bar.maintenance-order-item-filter,
@@ -9598,8 +9598,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
   padding-top: var(--space-4);
   border-top: 1px solid var(--outline-variant);
   color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .maintenance-result-form-pane > .pane-lead,
@@ -9728,8 +9728,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
   padding-top: var(--space-4);
   border-top: 1px solid var(--outline-variant);
   color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .filter-bar.tool-pm-order-item-row {
@@ -9818,8 +9818,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
 
 .tool-pm-result-fact > :last-child {
   color: var(--on-surface);
-  font: var(--type-body-md);
-  letter-spacing: var(--type-body-md-tracking);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
 }
 
 .tool-pm-result-pane > .pane-lead {
@@ -9836,8 +9836,8 @@ button.work-order-progress-tl-seg[aria-current='true'] {
   padding-top: var(--space-4);
   border-top: 1px solid var(--outline-variant);
   color: var(--on-surface);
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .tool-pm-result-form-pane > .form-actions {
@@ -10599,7 +10599,7 @@ body.po-board-resizing.is-row-resize {
 }
 
 .ors-confirm-line-no {
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   color: var(--on-surface-variant);
 }
 
@@ -14000,7 +14000,7 @@ dialog.layout-editor-dialog {
 
 .dash-donut-total {
   fill: var(--on-surface);
-  font: var(--type-title-md);
+  font: var(--type-title-sm);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -14153,7 +14153,7 @@ dialog.layout-editor-dialog {
 
 .dash-donut-share {
   color: var(--on-surface-muted);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .dash-tab-quality-overview .dash-rank,
@@ -16153,8 +16153,8 @@ dialog.layout-editor-dialog {
 
 .stock-status-detail-title {
   margin: 0;
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .list-detail-detail .stock-status-history-table table > caption,
@@ -16496,8 +16496,8 @@ dialog.disposal-batch-dialog {
 
 .disposal-approval-head > h3 {
   margin: 0;
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .disposal-approval-head > .iqc-inspection-action-note {
@@ -17120,8 +17120,8 @@ button.stock-status-refresh-button.is-plain {
 
 .terminal-map-token-lead {
   margin: 0;
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
   text-align: center;
 }
 
@@ -17703,8 +17703,8 @@ dialog.terminal-map-wizard:has(.terminal-map-matrix) {
 
 .terminal-map-settings-title {
   margin: 0;
-  font: var(--type-title-md);
-  letter-spacing: var(--type-title-md-tracking);
+  font: var(--type-title-sm);
+  letter-spacing: var(--type-title-sm-tracking);
 }
 
 .terminal-map-settings-head {
@@ -17781,7 +17781,7 @@ dialog.terminal-map-wizard:has(.terminal-map-matrix) {
 
 .downtime-ongoing-line {
   margin: 0;
-  font: var(--type-title-md);
+  font: var(--type-title-sm);
 }
 
 .downtime-ongoing-reason {
@@ -18587,7 +18587,7 @@ dialog.terminal-map-wizard:has(.terminal-map-matrix) {
 
 .stock-reinstatement-summary dt {
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .stock-reinstatement-summary dd {
@@ -19535,7 +19535,7 @@ main:has(> .notification-center-pane) > .page-crumb-bar {
 .iqc-inspection-fold-count {
   float: inline-end;
   color: var(--on-surface-muted);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .inspection-history-events {
@@ -19561,7 +19561,7 @@ main:has(> .notification-center-pane) > .page-crumb-bar {
 
 .inspection-history-events > li > .field-label {
   color: var(--on-surface);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .inspection-history-at {
@@ -19993,7 +19993,7 @@ main:has(> .notification-center-pane) > .page-crumb-bar {
 
 .iqc-inspection-qty-base > dd {
   margin: 0;
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   font-weight: 600;
 }
 
@@ -20055,7 +20055,7 @@ main:has(> .notification-center-pane) > .page-crumb-bar {
   gap: var(--space-1);
   margin: 0;
   color: var(--on-surface-muted);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .iqc-inspection-action-note {
@@ -20536,8 +20536,8 @@ main:has(> .oqc-inspection-panes) {
   gap: var(--space-2);
   margin: 0;
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
-  letter-spacing: var(--type-body-md-tracking);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
 }
 
 .oqc-inspection-guide-line > :first-child {
@@ -20748,7 +20748,7 @@ main:has(> .oqc-inspection-panes) {
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .oqc-inspection-action-note[data-tone='info'] {
@@ -20903,7 +20903,7 @@ main:has(> .oqc-inspection-panes) {
 .oqc-inspection-fold-count {
   float: inline-end;
   color: var(--on-surface-muted);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .oqc-inspection-fold .inspection-history {
@@ -21201,7 +21201,7 @@ main:has(> .oqc-inspection-panes) {
   border-radius: var(--radius-full);
   background: transparent;
   color: var(--on-surface);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
 }
@@ -21444,8 +21444,8 @@ main:has(> .oqc-inspection-panes) {
 .shipment-schedule-date-range-separator {
   align-self: center;
   color: var(--on-surface-muted);
-  font: var(--type-body-md);
-  letter-spacing: var(--type-body-md-tracking);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
 }
 
 .shipment-schedule-filter-actions {
@@ -21707,7 +21707,7 @@ main:has(> .oqc-inspection-panes) {
   border-radius: calc(var(--radius-sm, 6px) - 2px);
   background: transparent;
   color: var(--on-surface-muted);
-  font: var(--type-label-md, var(--type-label-sm));
+  font: var(--type-label-sm, var(--type-label-sm));
   cursor: pointer;
 }
 
@@ -21763,7 +21763,7 @@ main:has(> .oqc-inspection-panes) {
 
 .dash-panel-lead {
   margin: 0 0 var(--space-2);
-  font: var(--type-label-md, var(--type-label-sm));
+  font: var(--type-label-sm, var(--type-label-sm));
   font-weight: 700;
 }
 
@@ -24458,7 +24458,7 @@ dialog.reference-picker-wide {
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--on-surface);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   text-align: left;
   white-space: nowrap;
   cursor: pointer;
@@ -24520,7 +24520,7 @@ dialog.reference-picker-wide {
   border-radius: 999px;
   background: var(--surface-container-high);
   color: var(--on-surface);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -24574,7 +24574,7 @@ dialog.reference-picker-wide {
 
 .inspection-sheet-template-step-count {
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .inspection-sheet-template-step-toggles {
@@ -24591,7 +24591,7 @@ dialog.reference-picker-wide {
 }
 
 .inspection-sheet-template-items-title {
-  font: var(--type-label-lg, var(--type-body-md));
+  font: var(--type-label-lg, var(--type-body-sm));
   font-weight: 600;
 }
 
@@ -25164,7 +25164,7 @@ dialog.reference-picker-wide {
   margin: 0;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .pqc-web-action-note[data-tone='info'] {
@@ -26182,7 +26182,7 @@ table.col-measuring td {
 }
 
 .iqc-inspection-progress-row > .iqc-inspection-progress-sum {
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   font-weight: 600;
 }
 
@@ -27725,7 +27725,7 @@ body:has(.iqc-inspection-step-measure [aria-expanded='true'])
   border-radius: var(--radius-sm);
   background: var(--surface);
   color: var(--on-surface);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .select-search-input:focus {
@@ -27737,7 +27737,7 @@ body:has(.iqc-inspection-step-measure [aria-expanded='true'])
   margin: 0;
   padding: var(--space-2) var(--space-1) var(--space-1);
   color: var(--on-surface-muted);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .po-board-scroll > .board-frame-sub:first-child {
@@ -28042,7 +28042,7 @@ dialog.layout-editor-dialog .layout-editor-body {
 }
 
 .location-identity-code {
-  font: var(--type-title-md);
+  font: var(--type-title-sm);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -28050,7 +28050,7 @@ dialog.layout-editor-dialog .layout-editor-body {
 .location-identity-alias {
   overflow: hidden;
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -28121,7 +28121,7 @@ dialog.layout-editor-dialog .layout-editor-body {
   border-radius: var(--radius-full);
   background: var(--surface-container-high);
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   text-align: center;
 }
 
@@ -28159,7 +28159,7 @@ dialog.layout-editor-dialog .layout-editor-body {
   flex: 1;
   overflow: hidden;
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -28167,7 +28167,7 @@ dialog.layout-editor-dialog .layout-editor-body {
 .location-items-empty {
   padding: var(--space-2) var(--space-3);
   color: var(--on-surface-muted);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .location-restrict {
@@ -28260,7 +28260,7 @@ dialog.layout-editor-dialog .layout-editor-body {
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-2);
-  font: var(--type-title-md);
+  font: var(--type-title-sm);
 }
 
 .location-confirm-target strong {
@@ -28269,12 +28269,12 @@ dialog.layout-editor-dialog .layout-editor-body {
 
 .location-confirm-alias {
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .location-confirm-line {
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .location-level-icon {
@@ -29854,7 +29854,7 @@ dialog.inspection-drawing-zoom-dialog {
 
 .parts-iqc-lot-inspected .field-label {
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .parts-iqc-plan-cell {
@@ -31344,7 +31344,7 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) {
 }
 
 .iqc-inbound-confirm-lines > li > .parts-iqc-muted {
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   color: var(--on-surface-variant);
 }
 
@@ -32018,7 +32018,7 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) {
 .result-detail-qty dt,
 .result-detail-meta dt {
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .result-detail-qty dd,
@@ -32036,7 +32036,7 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) {
 .result-detail-unit {
   margin-left: var(--space-1);
   color: var(--on-surface-variant);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   font-weight: 400;
 }
 
@@ -32101,7 +32101,7 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) {
 
 .result-detail-nc-head h4 {
   margin: 0;
-  font: var(--type-title-md);
+  font: var(--type-title-sm);
 }
 
 .result-detail-nc-head .field-note {
@@ -32129,7 +32129,7 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) {
   align-items: center;
   justify-content: space-between;
   color: var(--on-surface);
-  font: var(--type-title-md);
+  font: var(--type-title-sm);
   cursor: pointer;
   list-style: none;
 }
@@ -32189,7 +32189,7 @@ dialog.iqc-result-dialog:has(.iqc-result-form.is-single) {
 .result-detail-extra > summary {
   margin: 0;
   color: var(--on-surface);
-  font: var(--type-title-md);
+  font: var(--type-title-sm);
   font-weight: 600;
 }
 
@@ -33290,7 +33290,7 @@ dialog.bom-detail-dialog {
   gap: var(--space-2);
 }
 .bom-detail-title > strong {
-  font: var(--type-title-md);
+  font: var(--type-title-sm);
   margin-inline-end: var(--space-2);
 }
 .bom-detail-item span {
@@ -33306,7 +33306,7 @@ dialog.bom-detail-dialog {
 }
 .bom-detail-heading h3 {
   margin: 0;
-  font: var(--type-title-md);
+  font: var(--type-title-sm);
 }
 .bom-detail-heading span {
   padding-inline-start: var(--space-3);
@@ -35148,7 +35148,7 @@ body:has(
 }
 
 .result-detail-qty-line [data-tone='error'] {
-  color: var(--error);
+  color: var(--semantic-error-text);
   font-weight: 600;
 }
 
@@ -39927,7 +39927,7 @@ body:has(
   border-radius: var(--radius-sm, 6px);
   border: 1px solid var(--outline-variant);
   background: var(--surface-container-high);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .users-roles-workspace table :is(th, td) {
@@ -40375,8 +40375,8 @@ button.locked-field-icon {
   align-items: center;
   gap: var(--space-1) var(--space-2);
   min-width: 0;
-  font: var(--type-body-md);
-  letter-spacing: var(--type-body-md-tracking);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
   color: var(--on-surface);
 }
 
@@ -41259,8 +41259,8 @@ button.locked-field-icon {
   white-space: pre-line;
   width: max-content;
   max-width: min(56rem, calc(100vw - 4rem));
-  font: var(--type-body-md);
-  letter-spacing: var(--type-body-md-tracking);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
 }
 
 .plant-working-days-head .info-tip-anchor [class*='_tooltip_'] {
@@ -42837,7 +42837,7 @@ html[lang='vi'] .erp-wo-plan-facts-table th {
 }
 .erp-wo-plan-facts dd {
   margin: 0;
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   font-weight: 600;
   text-align: right;
   overflow-wrap: anywhere;
@@ -42935,7 +42935,7 @@ html[lang='vi'] .erp-wo-plan-facts-table th {
 }
 .process-page-head.is-compact .erp-wo-order-overview dd {
   padding: 0;
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -43406,7 +43406,7 @@ html[lang='vi'] .erp-wo-plan-facts-table th {
   width: 100%;
   table-layout: fixed;
   border-collapse: collapse;
-  font: var(--type-label-md);
+  font: var(--type-label-sm);
 }
 .erp-wo-assign-grid thead th:nth-child(3) {
   text-align: right;
@@ -43431,7 +43431,7 @@ html[lang='vi'] .erp-wo-plan-facts-table th {
   padding: var(--space-2);
   background: var(--surface-container);
   color: var(--on-surface-variant);
-  font: var(--type-label-md);
+  font: var(--type-label-sm);
   text-align: left;
   white-space: nowrap;
   border-bottom: 1px solid var(--outline-variant);
@@ -43442,7 +43442,7 @@ html[lang='vi'] .erp-wo-plan-facts-table th {
   border-bottom: 1px solid var(--outline-variant);
   vertical-align: middle;
   text-align: left;
-  font: var(--type-label-md);
+  font: var(--type-label-sm);
   font-weight: 400;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -43895,7 +43895,7 @@ form.form-actions:has(> .scan-keyboard-warning) {
 .material-issue-request-conflict {
   width: 100%;
   border-collapse: collapse;
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
   color: var(--on-surface);
 }
 
@@ -46091,7 +46091,7 @@ tr.row-drag-drop-after > td {
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
   background: var(--surface-container);
-  font: var(--type-body-md);
+  font: var(--type-body-sm);
 }
 
 .replenishment-item-summary > dt {
@@ -46114,7 +46114,7 @@ tr.row-drag-drop-after > td {
   margin-inline: auto;
   padding: 0 var(--space-2);
   gap: 2px;
-  font: var(--type-label-md);
+  font: var(--type-label-sm);
 }
 
 .defect-reason {
