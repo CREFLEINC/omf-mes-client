@@ -15,7 +15,7 @@
     "openapi-fetch": "^0.17.0"
   },
   "devDependencies": {
-    "typescript": "^5.9.2",
+    "typescript": "^7.1.2",
     "vitest": "^4.1.10"
   }
 }
