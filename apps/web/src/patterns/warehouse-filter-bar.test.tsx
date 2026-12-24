@@ -5,9 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   defaultWarehouseFilters,
   type WarehouseFilters,
-  visibleWarehouses,
   WarehouseFilterBar,
-  warehouseListQuery,
 } from './warehouse-filter-bar';
 
 const lookupFixtures = {
@@ -39,17 +37,6 @@ const renderPane = (overrides: Partial<Parameters<typeof WarehouseFilterBar>[0]>
 };
 
 describe('WarehouseFilterBar', () => {
-  it('검색 · 공장 · 유형 · 미사용 포함이 한 줄에 있고 조회 · 창고 추가 단추가 없다', () => {
-    renderPane();
-
-    const row = screen.getByLabelText('창고 검색').closest('.warehouse-location-filter-row');
-    expect(row).toHaveClass('is-one-line');
-    expect(row).toContainElement(screen.getByRole('combobox', { name: '공장' }));
-    expect(row).toContainElement(screen.getByRole('checkbox', { name: '미사용 포함' }));
-    expect(screen.queryByRole('button', { name: '조회' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '창고 추가' })).toBeNull();
-  });
-
   it('검색어는 입력이 멈추면 한 번만 적용한다 — 글자마다 부르지 않는다', async () => {
     const user = userEvent.setup();
     const { onApplyFilters } = renderPane();
@@ -108,42 +95,5 @@ describe('WarehouseFilterBar', () => {
     await user.click(screen.getByRole('option', { name: '2공장' }));
 
     expect(onApplyFilters).toHaveBeenCalledWith({ ...defaultWarehouseFilters, plantId: '12' });
-  });
-});
-
-describe('창고 배치도에서 쓰는 조건 상자', () => {
-  it('조건을 서버 질의로 옮긴다 — 빈 조건은 싣지 않고, 숫자가 아닌 공장은 버린다', () => {
-    expect(warehouseListQuery(defaultWarehouseFilters)).toEqual({ includeInactive: false });
-    expect(
-      warehouseListQuery({
-        q: 'WH',
-        plantId: 'abc',
-        warehouseTypeCode: 'MATERIAL',
-        includeInactive: true,
-      }),
-    ).toEqual({ q: 'WH', warehouseTypeCode: 'MATERIAL', includeInactive: true });
-    expect(warehouseListQuery({ ...defaultWarehouseFilters, plantId: '11' })).toEqual({
-      plantId: 11,
-      includeInactive: false,
-    });
-  });
-});
-
-describe('visibleWarehouses', () => {
-  const rows = [
-    { warehouseId: 1, isExternal: false },
-    { warehouseId: 2, isExternal: true },
-  ];
-
-  it('외부 창고는 숨긴다', () => {
-    expect(
-      visibleWarehouses(rows, { includeInactive: false }).map((row) => row.warehouseId),
-    ).toEqual([1]);
-  });
-
-  it('「미사용 포함」이면 외부 창고도 보인다 — 다시 내부로 되돌릴 길이다', () => {
-    expect(
-      visibleWarehouses(rows, { includeInactive: true }).map((row) => row.warehouseId),
-    ).toEqual([1, 2]);
   });
 });

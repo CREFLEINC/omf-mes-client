@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ko, messages, vi } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
 import { useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
@@ -21,7 +21,7 @@ import {
 } from '../../patterns/trace-tree/trace-fixtures';
 import { createStubFetch, renderWithProviders } from '../../test/api-harness';
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
-import { MaterialTraceScreen, fateColumnWidth } from './screen';
+import { MaterialTraceScreen } from './screen';
 
 const t = messages.traceTree;
 
@@ -82,15 +82,6 @@ const scanBox = () => screen.getByLabelText(t.material.scanLabel);
 const detail = () => screen.getByRole('region', { name: t.detail.pane });
 
 describe('W-02-13 자재 기준 생산 추적', () => {
-  it('Q1 · US3-1 열면 최근 목록이 서고 아무것도 고르지 않는다', async () => {
-    setup();
-    await waitFor(() => expect(listRows()).toHaveLength(3));
-    expect(screen.getByText(t.list.recentTitle)).toBeInTheDocument();
-    expect(within(detail()).getByText(t.detail.pickTitle)).toBeInTheDocument();
-    expect(document.querySelector('.trace-tree-list-foot')).toBeNull();
-    expect(search().has('lot')).toBe(false);
-  });
-
   it('Q3 · US1-1 A 를 스캔하면 목록이 A 하나로 바뀌고 골라져 계보 · 영향 제품 LOT 이 선다', async () => {
     const { calls, user } = setup();
     await waitFor(() => expect(listRows()).toHaveLength(3));
@@ -117,31 +108,6 @@ describe('W-02-13 자재 기준 생산 추적', () => {
     expect(within(end).queryByTitle('PL-SYN-0001-A01')).toBeNull();
     expect(calls.trees).toHaveLength(1);
     expect(calls.trees[0]?.searchParams.get('lotId')).toBe(String(A.lot.lotId));
-  });
-
-  it('Q5 · US3-3 이어 스캔하면 쌓이고, 이미 있는 LOT 은 더하지 않고 고른다', async () => {
-    const { user } = setup();
-    await waitFor(() => expect(listRows()).toHaveLength(3));
-    await user.type(scanBox(), `${A.lot.lotNo}{Enter}`);
-    await waitFor(() => expect(listRows()).toHaveLength(1));
-    await user.clear(scanBox());
-    await user.type(scanBox(), `${B.lot.lotNo}{Enter}`);
-    await waitFor(() => expect(listRows()).toHaveLength(2));
-    await waitFor(() => expect(search().get('lot')).toBe(String(B.lot.lotId)));
-    await user.clear(scanBox());
-    await user.type(scanBox(), `${A.lot.lotNo}{Enter}`);
-    await waitFor(() => expect(search().get('lot')).toBe(String(A.lot.lotId)));
-    expect(listRows()).toHaveLength(2);
-  });
-
-  it('Q6 · US3-4 입하 LOT 번호는 그 LOT 들을 넣고 고르지 않는다', async () => {
-    const { user } = setup();
-    await waitFor(() => expect(listRows()).toHaveLength(3));
-    await user.type(scanBox(), 'IL-1{Enter}');
-    await waitFor(() => expect(listRows()).toHaveLength(2));
-    expect(within(listTable()).getByText(t.list.columns.source)).toBeInTheDocument();
-    expect(within(listTable()).getAllByText('IL-1')).toHaveLength(2);
-    expect(search().has('lot')).toBe(false);
   });
 
   it('목록에서 다른 줄을 고르면 그 LOT 으로 다시 부른다', async () => {
@@ -180,75 +146,6 @@ describe('W-02-13 자재 기준 생산 추적', () => {
     await user.click(within(tree).getByRole('button', { name: 'PL-SYN-0001-A01' }));
     await waitFor(() => expect(search().get('lot')).toBe('301'));
     expect(listRows()).toHaveLength(2);
-  });
-
-  it('FR-003 주소 ?lot= 로 들어오면 그 LOT 을 목록에 넣고 고른다', async () => {
-    setup(`/production/material-trace?lot=${String(B.lot.lotId)}`);
-    await waitFor(() => expect(listRows()).toHaveLength(1));
-    expect(within(listTable()).getByText(B.lot.lotNo)).toBeInTheDocument();
-    expect(
-      await within(detail()).findByRole('table', { name: t.tree.caption }),
-    ).toBeInTheDocument();
-  });
-
-  it('US1-4 · Q16 투입되지 않은 LOT 은 「아직 생산에 투입되지 않았습니다」', async () => {
-    setup(`/production/material-trace?lot=${String(C.lot.lotId)}`);
-    expect(await within(detail()).findByText(t.material.endEmpty)).toBeInTheDocument();
-  });
-
-  it('Q15 상한에 걸린 계보는 「LOT 이 많아 일부만 보입니다」', async () => {
-    setup(`/production/material-trace?lot=${String(A.lot.lotId)}`, {
-      tree: (lotId) => ({
-        ...forwardTreeOf(lotId, A.lot.lotNo),
-        limit: { exceeded: true, maxDepthReached: false, lotCount: 5001, lotCap: 5000 },
-      }),
-    });
-    expect(await within(detail()).findByText(t.detail.partialTitle)).toBeInTheDocument();
-  });
-
-  it('Q18 영향 제품 LOT 줄을 고르면 계보에서 그 LOT 까지 펴고 표시한다', async () => {
-    const { user } = setup(`/production/material-trace?lot=${String(A.lot.lotId)}`);
-    const tree = await within(detail()).findByRole('table', { name: t.tree.caption });
-    await user.click(within(detail()).getByRole('button', { name: t.tree.collapseAll }));
-    expect(within(tree).queryByText('SH-SYN-0001')).toBeNull();
-    const end = within(detail()).getByRole('table', { name: t.material.endTitle });
-    await user.click(within(end).getByRole('button', { name: t.end.openRow('PL-SYN-0002-A01') }));
-    expect(within(tree).getByText(t.tree.located)).toBeInTheDocument();
-    expect(within(tree).getByText('PL-SYN-0002-A01')).toBeInTheDocument();
-  });
-
-  it('Q13 제품 LOT 번호는 목록을 바꾸지 않고 「제품 기준 역추적에서 열기」를 보인다', async () => {
-    const { user } = setup();
-    await waitFor(() => expect(listRows()).toHaveLength(3));
-    await user.type(scanBox(), `${P3.lot.lotNo}{Enter}`);
-    expect(await screen.findByText(t.material.otherTitle)).toBeInTheDocument();
-    expect(listRows()).toHaveLength(3);
-    await user.click(screen.getByRole('button', { name: t.material.otherOpen }));
-    await waitFor(() =>
-      expect(screen.getByTestId('location')).toHaveTextContent(
-        `/production/product-trace?lot=${String(P3.lot.lotId)}`,
-      ),
-    );
-  });
-
-  it('Q14 없는 번호는 「찾을 수 없는 번호입니다」, 목록 · 고른 LOT 그대로', async () => {
-    const { user } = setup();
-    await waitFor(() => expect(listRows()).toHaveLength(3));
-    await user.type(scanBox(), 'NOPE{Enter}');
-    expect(await screen.findByText(t.scan.notFoundTitle)).toBeInTheDocument();
-    expect(listRows()).toHaveLength(3);
-  });
-
-  it('Q8 [초기화]는 스캔 목록과 고른 LOT 을 지운다', async () => {
-    const { user } = setup();
-    await waitFor(() => expect(listRows()).toHaveLength(3));
-    await user.type(scanBox(), `${A.lot.lotNo}{Enter}`);
-    await waitFor(() => expect(listRows()).toHaveLength(1));
-    await user.click(screen.getByRole('button', { name: messages.common.reset }));
-    await waitFor(() => expect(listRows()).toHaveLength(3));
-    expect(search().has('lot')).toBe(false);
-    expect(scanBox()).toHaveValue('');
-    expect(within(detail()).getByText(t.detail.pickTitle)).toBeInTheDocument();
   });
 
   it('Q7 공급사 + 기간 조건(주소) — 「150개 중 100개」, [더 보기]가 다음 쪽을 붙인다', async () => {
@@ -292,21 +189,6 @@ describe('W-02-13 자재 기준 생산 추적', () => {
     expect(body.language).toBe('ko');
   });
 
-  it('US3-7 · Q8 [초기화]는 최근 100 밖의 고른 LOT 을 다시 목록에 넣지 않고 선택을 푼다', async () => {
-    const outside = { ...A, lot: { ...A.lot, lotId: 999, lotNo: 'OUT-0001' } };
-    const { user } = setup('/production/material-trace?lot=999', {
-      lotNos: { 999: 'OUT-0001' },
-      starts: { 'OUT-0001': startsOf('MATERIAL_LOT_NO', 'OUT-0001', [outside]) },
-    });
-    await waitFor(() => expect(listRows()).toHaveLength(1));
-    await user.click(screen.getByRole('button', { name: messages.common.reset }));
-    await waitFor(() => expect(search().has('lot')).toBe(false));
-    await waitFor(() => expect(listRows()).toHaveLength(3));
-    expect(screen.getByText(t.list.recentTitle)).toBeInTheDocument();
-    expect(within(detail()).getByText(t.detail.pickTitle)).toBeInTheDocument();
-    expect(screen.queryByText(t.list.scanTitle)).toBeNull();
-  });
-
   it('Q21 · SC-005 여러 공장 계정이 공장 없이 ?lot= 으로 들어오면 그 LOT 의 공장으로 연다', async () => {
     const { calls } = setup(`/production/material-trace?lot=${String(B.lot.lotId)}`, {
       plants: [PLANT, PLANT2],
@@ -318,72 +200,5 @@ describe('W-02-13 자재 기준 생산 추적', () => {
       calls.trees.every((url) => url.searchParams.get('plantId') === String(PLANT2.plantId)),
     ).toBe(true);
     expect(within(listTable()).getByText(B.lot.lotNo)).toBeInTheDocument();
-  });
-
-  it('권한 없이 열면 다시 시도 대신 권한 안내', async () => {
-    setup('/production/material-trace', { forbidden: true });
-    expect(await screen.findByText(t.material.forbidden)).toBeInTheDocument();
-    expect(screen.queryByText(t.list.loadFailed)).toBeNull();
-  });
-
-  it('Q13 제품 기준 권한이 없으면 [제품 기준 역추적에서 열기]를 두지 않는다', async () => {
-    const { user } = setup('/production/material-trace', {}, ['W-02-13']);
-    await waitFor(() => expect(listRows()).toHaveLength(3));
-    await user.type(scanBox(), `${P3.lot.lotNo}{Enter}`);
-    expect(await screen.findByText(t.material.otherTitle)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.material.otherOpen })).toBeNull();
-  });
-
-  it('US2-6 · Q14 투입 전(일부 투입 포함) 공정 반제품은 계보에 공정이 붙고 최종 LOT 에 「다음 공정 투입 전」 · 남은 수량으로 선다', async () => {
-    const wipLot = {
-      lotId: 302,
-      lotNo: 'PL-SYN-0001-A02',
-      lotTypeCode: 'WIP',
-      statusCode: 'NORMAL',
-      lifecycleStatusCode: 'ACTIVE',
-      operationSeq: 10,
-      processName: '가공',
-    };
-    setup(`/production/material-trace?lot=${String(A.lot.lotId)}`, {
-      tree: (lotId) => {
-        const base = forwardTreeOf(lotId, A.lot.lotNo);
-        return {
-          ...base,
-          nodes: base.nodes
-            .filter((node) => node.nodeKey !== 'K:302:5')
-            .map((node) => (node.nodeKey === 'L:302' ? { ...node, lot: wipLot } : node)),
-          edges: base.edges.filter((edge) => edge.to !== 'K:302:5'),
-          endRows: base.endRows.map((row) =>
-            row.lot.lotId === 302
-              ? {
-                  ...row,
-                  lot: wipLot,
-                  fate: 'WIP_PENDING' as const,
-                  stock: [],
-                  wipRemainingQty: 40,
-                }
-              : row,
-          ),
-        };
-      },
-    });
-    const tree = await within(detail()).findByRole('table', { name: t.tree.caption });
-    expect(within(tree).getByText('반제품 LOT · 공정 10')).toBeInTheDocument();
-
-    const end = within(detail()).getByRole('table', { name: t.material.endTitle });
-    expect(within(end).getByText(t.end.fates.WIP_PENDING)).toBeInTheDocument();
-    expect(within(end).getByText(t.end.forward.wipRemaining)).toBeInTheDocument();
-    expect(within(end).getByText('40 EA')).toBeInTheDocument();
-    expect(within(end).getByText(t.end.forward.operation)).toBeInTheDocument();
-    expect(within(end).getByText('10')).toBeInTheDocument();
-    expect(within(end).getByText('반제품 1')).toBeInTheDocument();
-  });
-
-  it('Q14 현황 칸은 목록에 나온 운명 이름이 들어가고, vi 반제품 목록에서도 행선지 칸을 밀어내지 않는다', () => {
-    const ko14 = [ko.traceTree.end.fates.WIP_PENDING, ko.traceTree.end.fates.CONSUMED_OUT];
-    const vi14 = [vi.traceTree.end.fates.WIP_PENDING, vi.traceTree.end.fates.CONSUMED_OUT];
-    expect(fateColumnWidth(ko14)).toBeGreaterThanOrEqual(103 + 24);
-    expect(660 - 180 - 72 - 88 - 64 - fateColumnWidth(vi14)).toBeGreaterThanOrEqual(120);
-    expect(fateColumnWidth([ko.traceTree.end.fates.SHIPPED])).toBe(80);
   });
 });

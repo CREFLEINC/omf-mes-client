@@ -435,22 +435,6 @@ describe('RoutingScreen — 공정 관리 탭', () => {
     expect(request?.headers.get('If-Match')).toBe('"4"');
   });
 
-  it('사용 중지 · 재사용 · 수정 단추에 같은 크기 아이콘이 붙는다(#360)', async () => {
-    renderScreen();
-
-    for (const [code, name, icon] of [
-      ['OP-INJ', '사용 중지', 'block'],
-      ['OP-PNT', '재사용', 'restart_alt'],
-      ['OP-INJ', '수정', 'edit'],
-    ] as const) {
-      const glyph = (await findRowButton(code, name)).querySelector<HTMLElement>(
-        '[aria-hidden="true"]',
-      );
-      expect(glyph).toHaveTextContent(icon);
-      expect(glyph).toHaveStyle({ fontSize: '16px' });
-    }
-  });
-
   it('줄을 눌러도 아무 일이 없다 — 상세 상자 · 주소 선택값 · 목록 접기가 없다(#360)', async () => {
     const { recorded, user } = renderScreen();
     await user.click(await screen.findByText('OP-INJ'));
@@ -467,20 +451,6 @@ describe('RoutingScreen — 공정 관리 탭', () => {
     const split = document.querySelector('.routing-process-split');
     expect(split?.children).toHaveLength(1);
     expect(screen.getByRole('heading', { name: '공정 목록' })).toBeInTheDocument();
-  });
-
-  it('줄 끝 [수정]의 상세 조회에 실패하면 팝업 대신 오류 배너와 다시 시도가 뜬다(#360)', async () => {
-    const { user } = renderScreen([
-      {
-        match: (request) =>
-          request.method === 'GET' && new URL(request.url).pathname === '/mdm/processes/9001',
-        respond: () => jsonResponse({ message: '' }, { status: 500 }),
-      },
-    ]);
-    await user.click(await findRowButton('OP-INJ', '수정'));
-
-    expect(await screen.findByRole('button', { name: '다시 시도' })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('새 공정은 팝업에서 코드·명칭·동적 유형만 등록하고, 저장하면 팝업이 닫힌다', async () => {

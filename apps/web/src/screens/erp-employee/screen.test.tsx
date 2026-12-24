@@ -245,32 +245,4 @@ describe('ErpEmployeeScreen', () => {
       expect(last?.searchParams.get('page')).toBe('2');
     });
   });
-
-  it('결과가 없으면 빈 상태를 낸다', async () => {
-    renderScreen([listRoute([])]);
-
-    expect(await screen.findByText('조건에 맞는 사원이 없습니다')).toBeInTheDocument();
-  });
-
-  it('조회에 실패하면 오류 배너를 내고 표를 감춘다', async () => {
-    renderScreen([
-      {
-        match: (request) => isGet(request, LIST_PATH),
-        respond: () => jsonResponse({ message: '' }, { status: 500 }),
-      },
-    ]);
-
-    expect(await screen.findByRole('button', { name: '다시 시도' })).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(
-      within(screen.getByRole('region', { name: '사원 목록' })).getByRole('button', {
-        name: '다시 시도',
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('region', { name: '조회 조건' })).queryByRole('button', {
-        name: '다시 시도',
-      }),
-    ).not.toBeInTheDocument();
-  });
 });

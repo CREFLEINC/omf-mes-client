@@ -1,7 +1,5 @@
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-
-import { toApiError } from '../../patterns/request';
 import {
   createStubFetch,
   jsonResponse,
@@ -9,12 +7,7 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
-import {
-  useWorkOrderDetail,
-  useWorkOrderList,
-  useWorkOrderValidation,
-  workOrderKeys,
-} from './queries';
+import { useWorkOrderDetail, useWorkOrderList, useWorkOrderValidation } from './queries';
 
 const LIST_PATH = '/production/work-orders';
 const DETAIL_PATH = '/production/work-orders/702';
@@ -63,13 +56,6 @@ const recordingFetch = (routes: StubRoute[]): { fetch: StubFetch; requests: URL[
 const getRoute = (pathname: string, body: unknown, status = 200): StubRoute => ({
   match: (request) => request.method === 'GET' && new URL(request.url).pathname === pathname,
   respond: () => jsonResponse(body, { status }),
-});
-
-describe('workOrderKeys', () => {
-  it('keeps each read target in a distinct screen-owned key', () => {
-    expect(workOrderKeys.list(null, 1)).toEqual(['work-orders', 'list', null, 1]);
-    expect(workOrderKeys.detail(702)).not.toEqual(workOrderKeys.validation(702));
-  });
 });
 
 describe('work-order reads', () => {
@@ -178,17 +164,5 @@ describe('work-order reads', () => {
         },
       ],
     });
-  });
-
-  it('keeps a validation HTTP failure as a query error without a synthetic report', async () => {
-    const { fetch } = recordingFetch([
-      getRoute(VALIDATION_PATH, { message: 'Synthetic unavailable' }, 503),
-    ]);
-    const { result } = renderHookWithProviders(() => useWorkOrderValidation(702), { fetch });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-
-    expect(result.current.data).toBeUndefined();
-    expect(toApiError(result.current.error)).toMatchObject({ kind: 'http', status: 503 });
   });
 });

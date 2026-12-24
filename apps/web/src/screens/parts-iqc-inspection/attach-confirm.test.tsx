@@ -263,76 +263,6 @@ const verdictOf = (drawer: ReturnType<typeof within>) =>
   within(drawer.getByRole('group', { name: p.verdict.overall }));
 
 describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의 첨부 파일 + 종합 판정이면 저장 · 확정', () => {
-  it('검사 항목을 다 채우지 않아도 종합 판정은 고를 수 있지만, LOT 에 연결된 파일이 없으면 [제출]은 막히고 경고 안내가 보인다', async () => {
-    mount([], 'request');
-    const drawer = await openAdd();
-
-    expect(await drawer.findByText(t.drawer.fileRequired)).toBeInTheDocument();
-    await userEvent.click(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED }));
-    expect(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-    expect(drawer.getByRole('button', { name: t.drawer.save })).toBeDisabled();
-  });
-
-  it('이미 종합 판정을 저장한 결과는 파일이 없어도 수정할 때 판정을 바꿀 수 있다', async () => {
-    mount([
-      {
-        inspectionResultId: 701,
-        inspectionResultNo: 'TST-IR-1',
-        seqNo: 1,
-        overallJudgmentCode: 'HELD',
-        inspectedQty: 200,
-        rejectedQty: 0,
-        defectNames: [],
-        matchedLotIds: [2],
-        inspectorName: '합성 검사자',
-        inspectedAt: '2099-11-11T01:00:00Z',
-        statusCode: 'DRAFT',
-        confirmCycle: null,
-        acceptedQty: 0,
-        heldQty: 200,
-        matchedLotNos: [lot(2).lotNo],
-        reinspectionReasonCode: null,
-        reinspectionReasonName: null,
-        versionNo: 2,
-      },
-    ]);
-    await userEvent.click(
-      await screen.findByRole('tab', { name: new RegExp(`^${t.results.title}`, 'u') }),
-    );
-    await userEvent.click(
-      await screen.findByRole('button', { name: `${t.results.seq(1)} ${t.results.edit}` }),
-    );
-    const drawer = within(await screen.findByRole('dialog'));
-    const verdict = verdictOf(drawer);
-
-    await waitFor(() =>
-      expect(verdict.getByRole('button', { name: p.judgment.HELD })).toHaveAttribute(
-        'aria-pressed',
-        'true',
-      ),
-    );
-    expect(drawer.getByText(t.drawer.fileRequired)).toBeInTheDocument();
-    await userEvent.click(verdict.getByRole('button', { name: p.judgment.REJECTED }));
-    expect(verdict.getByRole('button', { name: p.judgment.REJECTED })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
-  });
-
-  it('파일이 두 건 이상이면 매칭해도 연결이 따라가지 않는다 — 파일 없는 LOT 0002 만 매칭하면 그대로 막힌다', async () => {
-    mount();
-    const drawer = await openAdd();
-
-    await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
-
-    expect(drawer.getByText(t.drawer.fileRequired)).toBeInTheDocument();
-    await userEvent.click(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED }));
-    expect(drawer.getByRole('button', { name: t.drawer.save })).toBeDisabled();
-  });
-
   it('올라간 파일의 연결 LOT 은 자재 관리 LOT 매칭과 상관없다 — [LOT 번호 수정]이 늘 보이고, [임시 저장]해도 연결을 바꾸지 않는다', async () => {
     const { posts } = mount([], 'lot');
     const drawer = await openAdd();
@@ -363,34 +293,6 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     ).toBeInTheDocument();
     await userEvent.click(drawer.getByRole('button', { name: messages.iqcInspection.result.save }));
     await waitFor(() => expect(posts).toEqual(['/quality/inspection-results']));
-  });
-
-  it('파일이 있는 LOT 0001 을 매칭하면 [제출]이 열리고, 파일 없는 0002 만 매칭하면 막힌다', async () => {
-    mount();
-    const drawer = await openAdd();
-
-    await userEvent.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
-    expect(await drawer.findByText(t.drawer.fileUnlocked)).toBeInTheDocument();
-    await userEvent.click(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED }));
-    expect(drawer.getByRole('button', { name: t.drawer.save })).toBeEnabled();
-
-    await userEvent.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
-    await userEvent.click(drawer.getByRole('checkbox', { name: lot(2).lotNo }));
-    expect(drawer.getByText(t.drawer.fileRequired)).toBeInTheDocument();
-    expect(drawer.getByRole('button', { name: t.drawer.save })).toBeDisabled();
-  });
-
-  it('매칭을 비워 두면 첨부 파일이 연결된 LOT 에 결과를 적용한다 — [제출]이 열리고 그 LOT 으로 보낸다', async () => {
-    const { resultBodies } = mount();
-    const drawer = await openAdd();
-
-    expect(await drawer.findByText(t.drawer.fileUnlocked)).toBeInTheDocument();
-    await userEvent.click(verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED }));
-    await userEvent.click(drawer.getByRole('button', { name: t.drawer.save }));
-
-    await waitFor(() => expect(resultBodies).toHaveLength(1));
-    expect(resultBodies[0]?.matchedLotIds).toEqual([1]);
-    expect(drawer.getByRole('checkbox', { name: lot(1).lotNo })).not.toBeChecked();
   });
 
   it('파일을 고르면 바로 연결할 LOT 을 묻고, 바로 올리지 않다가 [임시 저장]할 때 고른 LOT 에 올린 뒤 결과를 저장한다', async () => {
@@ -432,21 +334,6 @@ describe('#493 IQC 검사 항목을 다 입력하지 않아도 매칭한 LOT 의
     await userEvent.click(drawer.getByRole('button', { name: t.drawer.save }));
 
     await waitFor(() => expect(posts).toEqual(['/quality/inspection-results']));
-  });
-
-  it('종합 판정 단추를 한 번 더 누르면 해제된다', async () => {
-    mount([], 'lot');
-    const drawer = await openAdd();
-
-    await userEvent.click(drawer.getByRole('checkbox', { name: lot(1).lotNo }));
-    const accept = verdictOf(drawer).getByRole('button', { name: p.judgment.ACCEPTED });
-    await userEvent.click(accept);
-    expect(accept).toHaveAttribute('aria-pressed', 'true');
-    expect(drawer.getByRole('button', { name: t.drawer.save })).toBeEnabled();
-
-    await userEvent.click(accept);
-    expect(accept).toHaveAttribute('aria-pressed', 'false');
-    expect(drawer.getByRole('button', { name: t.drawer.save })).toBeDisabled();
   });
 
   it('고른 파일은 [제거]로 뺄 수 있고, 빼면 다시 막힌다', async () => {

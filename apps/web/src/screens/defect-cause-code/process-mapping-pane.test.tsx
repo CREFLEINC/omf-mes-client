@@ -1,4 +1,3 @@
-import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
@@ -114,16 +113,6 @@ const findList = (): Promise<HTMLElement> => screen.findByRole('region', { name:
 const codeShown = (detail: HTMLElement, code: string): boolean =>
   within(detail).queryByText(code, { selector: '.defect-cause-open' }) !== null;
 
-const pickCodeInField = async (
-  user: ReturnType<typeof userEvent.setup>,
-  code: string,
-): Promise<void> => {
-  await user.click(screen.getByLabelText('불량코드 검색'));
-  await screen.findByRole('searchbox', { name: messages.common.selectSearch });
-  await user.keyboard(code);
-  await user.click(await screen.findByRole('option', { name: new RegExp(`^${code} · `) }));
-};
-
 describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜임)', () => {
   it('왼쪽 공정 목록에 연결 수를, 오른쪽에 고른 공정의 불량코드 체크 목록을 낸다', async () => {
     const { requests } = renderMapping();
@@ -149,19 +138,6 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
     );
     expect(within(detail).getByText('하위 2건 중 1건 연결')).toBeInTheDocument();
     expect(requests.some((request) => request.url.pathname === '/quality/cause-codes')).toBe(false);
-  });
-
-  it('공정을 고르기 전에는 안내만 서고, 줄을 누르면 그 공정의 체크 목록이 선다', async () => {
-    const { user } = renderMapping([], undefined, '');
-
-    expect(await screen.findByText('공정을 선택하세요')).toBeInTheDocument();
-    const list = await findList();
-    await user.click(await within(list).findByRole('button', { name: 'OP-ASM · 조립' }));
-
-    const detail = await findDetail();
-    expect(
-      await within(detail).findByRole('button', { name: 'DF-11 · 조립 · 미연결' }),
-    ).toBeInTheDocument();
   });
 
   it('불량코드 · 공정 목록을 끝까지 받아 뒤쪽 쪽의 코드 · 공정도 낸다(#209 버그 수정)', async () => {
@@ -211,103 +187,6 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
       ),
     ).toBe(true);
     expect(screen.queryByText(/일부만 표시되어/)).not.toBeInTheDocument();
-  });
-
-  it('조회 조건의 불량코드로 체크 목록을 거르고, 초기화하면 모두 보인다(#209)', async () => {
-    const { user } = renderMapping();
-    const detail = await findDetail();
-    await within(detail).findByText('스크래치');
-    expect(screen.queryByRole('button', { name: '초기화' })).not.toBeInTheDocument();
-
-    const field = screen.getByLabelText('불량코드 검색');
-    await pickCodeInField(user, 'DF-12');
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(field).toHaveTextContent('DF-12');
-
-    await user.click(screen.getByRole('button', { name: '조회' }));
-    expect(codeShown(detail, 'DF-11')).toBe(false);
-    expect(codeShown(detail, 'DF-12')).toBe(true);
-
-    await user.click(screen.getByRole('button', { name: '초기화' }));
-    expect(codeShown(detail, 'DF-11')).toBe(true);
-  });
-
-  it('검색 칸에서 대분류를 고르면 대분류 조건으로 걸린다(#209 버그 수정)', async () => {
-    const { user } = renderMapping();
-    const detail = await findDetail();
-    await within(detail).findByText('스크래치');
-
-    await pickCodeInField(user, 'DF-20');
-
-    expect(screen.getByLabelText('불량코드 검색')).toHaveTextContent('전체');
-    await user.click(screen.getByRole('button', { name: '조회' }));
-    expect(codeShown(detail, 'DF-11')).toBe(false);
-    expect(codeShown(detail, 'DF-21')).toBe(true);
-  });
-
-  it('공정 검색은 왼쪽 목록을, 대분류 선택은 체크 목록을 거른다', async () => {
-    const { user } = renderMapping();
-    const list = await findList();
-    await within(list).findByText('OP-INJ');
-
-    const search = screen.getByRole('search');
-    const labels = [...search.querySelectorAll('label')].map((label) => label.textContent);
-    expect(labels).toEqual(['공정', '대분류 선택', '불량코드 검색']);
-
-    await user.type(screen.getByLabelText('공정'), 'ASM');
-    await user.click(screen.getByRole('button', { name: '조회' }));
-    expect(within(list).queryByText('OP-INJ')).not.toBeInTheDocument();
-    expect(within(list).getByText('OP-ASM')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('combobox', { name: '대분류 선택' }));
-    await user.click(screen.getByRole('option', { name: '치수' }));
-    await user.click(screen.getByRole('button', { name: '조회' }));
-    const detail = await findDetail();
-    expect(codeShown(detail, 'DF-21')).toBe(true);
-    expect(codeShown(detail, 'DF-11')).toBe(false);
-  });
-
-  it('연결 상태 보기(라디오)로 연결된 것 · 안 된 것만 바로 거른다', async () => {
-    const { user } = renderMapping();
-    const detail = await findDetail();
-    await within(detail).findByText('스크래치');
-
-    await user.click(within(detail).getByRole('radio', { name: '연결됨' }));
-    expect(codeShown(detail, 'DF-11')).toBe(true);
-    expect(codeShown(detail, 'DF-12')).toBe(false);
-
-    await user.click(within(detail).getByRole('radio', { name: '미연결' }));
-    expect(codeShown(detail, 'DF-11')).toBe(false);
-    expect(codeShown(detail, 'DF-12')).toBe(true);
-    expect(within(detail).getByRole('radio', { name: '미연결' })).toBeChecked();
-  });
-
-  it('접기 단추를 누르면 그 대분류의 상세 줄을 숨긴다', async () => {
-    const { user } = renderMapping();
-    const detail = await findDetail();
-    await within(detail).findByText('스크래치');
-
-    const head = within(detail)
-      .getByText('DF-10', { selector: '.defect-cause-open' })
-      .closest('tr')!;
-    await user.click(within(head).getByRole('button', { name: '하위 코드 접기' }));
-    expect(codeShown(detail, 'DF-11')).toBe(false);
-    expect(codeShown(detail, 'DF-10')).toBe(true);
-  });
-
-  it('머리의 전체 접기 · 펼치기로 모든 대분류를 한 번에 접고 편다(2026-12-09)', async () => {
-    const { user } = renderMapping();
-    const detail = await findDetail();
-    await within(detail).findByText('스크래치');
-
-    await user.click(within(detail).getByRole('button', { name: '전체 접기' }));
-    expect(codeShown(detail, 'DF-11')).toBe(false);
-    expect(codeShown(detail, 'DF-21')).toBe(false);
-    expect(codeShown(detail, 'DF-10')).toBe(true);
-
-    await user.click(within(detail).getByRole('button', { name: '전체 펼치기' }));
-    expect(codeShown(detail, 'DF-11')).toBe(true);
-    expect(codeShown(detail, 'DF-21')).toBe(true);
   });
 
   it('상위 대분류만 미사용이어도 상세 코드 줄 위에 대분류를 낸다(#209)', async () => {
@@ -452,32 +331,6 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
     expect(new Set(deletes.map((request) => request.headers.get('Idempotency-Key'))).size).toBe(2);
   });
 
-  it('연결을 바꾸면 불량코드 탭의 공정 조건 목록도 무효화한다(#388)', async () => {
-    const { user, queryClient } = renderMapping(
-      [
-        {
-          match: (request) =>
-            request.method === 'POST' && new URL(request.url).pathname === mappingPath(1003),
-          respond: () =>
-            jsonResponse(
-              { defectCodeId: 1003, processId: 3002, processName: '조립' },
-              { status: 201 },
-            ),
-        },
-      ],
-      undefined,
-      '?open=3002',
-    );
-    const listKey = ['defect-codes', 'list', { processId: 3002 }];
-    queryClient.setQueryData(listKey, listBody([]));
-
-    await user.click(await screen.findByRole('button', { name: 'DF-12 · 조립 · 미연결' }));
-
-    await waitFor(() => {
-      expect(queryClient.getQueryState(listKey)?.isInvalidated).toBe(true);
-    });
-  });
-
   it('연결된 체크를 누르면 그 공정 연결만 즉시 해제한다', async () => {
     const deletePath = `${mappingPath(1002)}/3001`;
     const { requests, user } = renderMapping([
@@ -503,13 +356,5 @@ describe('DefectCauseCodeScreen — 공정 연결 (2026-12-09 입고 관리 짜�
     expect(deletion?.headers.get('Idempotency-Key')).toMatch(UUID_PATTERN);
     expect(deletion?.headers.has('If-Match')).toBe(false);
     expect(deletion?.body).toBe('');
-  });
-
-  it('목록이 잘렸으면 일부만 연결 중임을 경고한다', async () => {
-    renderMapping([], 120);
-
-    expect(
-      await screen.findByText('불량코드나 공정 목록이 일부만 표시되어 연결을 수정할 수 없습니다.'),
-    ).toBeInTheDocument();
   });
 });

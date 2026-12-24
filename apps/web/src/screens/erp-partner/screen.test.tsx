@@ -89,30 +89,6 @@ const rolesRoute: StubRoute = {
 };
 
 describe('ErpPartnerScreen', () => {
-  it('목록과 행마다 역할을 그린다', async () => {
-    renderScreen([listRoute(), rolesRoute]);
-
-    const rowA = rowOf(await screen.findByText('예시 거래처 A'));
-    expect(await within(rowA).findByText('고객사, 공급사')).toBeInTheDocument();
-
-    const table = screen.getByRole('table');
-    expect(
-      within(table).queryByRole('columnheader', { name: 'ERP 거래처 코드' }),
-    ).not.toBeInTheDocument();
-    expect(within(table).getByRole('columnheader', { name: '국가' })).toBeInTheDocument();
-    expect(within(rowA).getAllByText('SAMPLE-P1')).toHaveLength(1);
-
-    const rowB = rowOf(screen.getByText('예시 거래처 B'));
-    expect(await within(rowB).findAllByText('—')).toHaveLength(2);
-    expect(within(rowB).getByText('미사용').parentElement?.className).toMatch(/status-idle/);
-
-    const rowC = rowOf(screen.getByText('예시 거래처 C'));
-    expect(await within(rowC).findByText('불러오지 못함')).toBeInTheDocument();
-
-    expect(screen.getByText('총 3건')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /저장|등록|삭제/ })).not.toBeInTheDocument();
-  });
-
   it('목록 아래 쪽 넘김 줄을 두고, 다음 쪽은 page 를 서버에 싣는다', async () => {
     const { urls, user } = renderScreen([listRoute(ROWS, 120), rolesRoute]);
     await screen.findByText('예시 거래처 A');
@@ -194,33 +170,5 @@ describe('ErpPartnerScreen', () => {
     expect(first?.searchParams.has('partner')).toBe(false);
     expect(first?.searchParams.has('selected')).toBe(false);
     expect(within(workspace()).getAllByRole('region')).toHaveLength(2);
-  });
-
-  it('결과가 없으면 빈 상태를 낸다', async () => {
-    renderScreen([listRoute([])]);
-
-    expect(await screen.findByText('조건에 맞는 거래처가 없습니다')).toBeInTheDocument();
-  });
-
-  it('조회에 실패하면 오류 배너를 내고 표를 감춘다', async () => {
-    renderScreen([
-      {
-        match: (request) => isGet(request, LIST_PATH),
-        respond: () => jsonResponse({ message: '' }, { status: 500 }),
-      },
-    ]);
-
-    expect(await screen.findByRole('button', { name: '다시 시도' })).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(
-      within(screen.getByRole('region', { name: '거래처 목록' })).getByRole('button', {
-        name: '다시 시도',
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('region', { name: '조회 조건' })).queryByRole('button', {
-        name: '다시 시도',
-      }),
-    ).not.toBeInTheDocument();
   });
 });

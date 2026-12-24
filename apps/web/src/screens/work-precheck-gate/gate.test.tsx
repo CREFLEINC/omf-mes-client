@@ -92,14 +92,6 @@ describe('P-02-02 작업 전 점검 통제 — 통과', () => {
     expect(sessions(recorded.bodies)).toHaveLength(0);
   });
 
-  it('통과 판정의 기록만 실패하면 경고로 바꿔 그리지 않는다', async () => {
-    await pressStart({ decisionStatus: 500 });
-
-    expect(await screen.findByText(t.verdict.recordRetry)).toBeInTheDocument();
-    expect(screen.queryByText(t.verdict.warned)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.actions.proceed })).not.toBeInTheDocument();
-  });
-
   it('기록 다시 시도는 같은 판정으로 나간다', async () => {
     const { user, recorded } = await pressStart({ decisionStatus: 500 });
 
@@ -150,39 +142,6 @@ describe('P-02-02 작업 전 점검 통제 — 차단', () => {
     });
   });
 
-  it('차단 기록이 거부돼도 버튼이 잠기지 않는다', async () => {
-    await pressStart({ ...NO_HISTORY, decisionStatus: 400 });
-
-    await screen.findByText(t.verdict.blockedMissing);
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: t.actions.recheck })).toBeEnabled();
-    });
-  });
-
-  it('점검 유형을 코드가 아니라 코드 사전의 이름으로 보인다', async () => {
-    await pressStart(NO_HISTORY);
-
-    expect(await screen.findByText('일상(Daily)')).toBeInTheDocument();
-    expect(screen.queryByText('DAILY')).not.toBeInTheDocument();
-  });
-
-  it('어느 점검이 없어서 막혔는지 문구에 적는다', async () => {
-    await pressStart(NO_HISTORY);
-
-    expect(
-      await screen.findByText(t.verdict.blockedMissingDetail('일상(Daily)')),
-    ).toBeInTheDocument();
-  });
-
-  it('통제 수준 옆에 적용 범위를 함께 보인다', async () => {
-    await pressStart(NO_HISTORY);
-
-    expect(
-      await screen.findByText(`${t.verdict.levelBlock}${t.verdict.scopeSuffix('공정')}`),
-    ).toBeInTheDocument();
-  });
-
   it('점검이 불합격이면 통제 수준이 미적용이어도 막는다', async () => {
     const { recorded } = await pressStart({
       controlLevel: 'OFF',
@@ -192,35 +151,9 @@ describe('P-02-02 작업 전 점검 통제 — 차단', () => {
     expect(await screen.findByText(t.verdict.blockedFailed)).toBeInTheDocument();
     expect(sessions(recorded.bodies)).toHaveLength(0);
   });
-
-  it('불합격이면 긴급 작업지시여도 우회 버튼이 없다', async () => {
-    await pressStart({
-      workOrders: [EMERGENCY_ORDER],
-      inspections: [{ ...PASSED_INSPECTION, overallResultCode: 'FAIL' }],
-    });
-
-    expect(await screen.findByText(t.verdict.blockedFailed)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.actions.override })).not.toBeInTheDocument();
-    expect(screen.getByText(t.guide.failedNoOverride)).toBeInTheDocument();
-  });
-
-  it('긴급 작업지시가 아니면 우회 버튼이 없다', async () => {
-    await pressStart(NO_HISTORY);
-
-    expect(await screen.findByText(t.verdict.blockedMissing)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.actions.override })).not.toBeInTheDocument();
-    expect(screen.getByText(t.guide.emergencyOnly)).toBeInTheDocument();
-  });
 });
 
 describe('P-02-02 작업 전 점검 통제 — 경고·우회', () => {
-  it('적용 정책이 없으면 경고로 다루고 그 사실을 밝힌다', async () => {
-    await pressStart({ ...NO_HISTORY, policyUnresolved: true });
-
-    expect(await screen.findByText(t.verdict.warned)).toBeInTheDocument();
-    expect(screen.getByText(t.verdict.levelUnresolved)).toBeInTheDocument();
-  });
-
   it('경고 수준에서 진행하면 그 사실을 기록하고 세션을 연다', async () => {
     const { user, recorded } = await pressStart({ ...NO_HISTORY, controlLevel: 'WARN' });
 

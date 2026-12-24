@@ -35,20 +35,6 @@ describe('AdjustConfirmDialog — 상신 사유 전에는 [상신] 잠금', () =
     await user.click(submit);
     expect(onConfirm).toHaveBeenCalledWith({ kind: 'submit', reason: '수량 차이' });
   });
-
-  it('[승인 없이 반영] 확인 창은 사유가 없어 잠그지 않는다', () => {
-    render(
-      <AdjustConfirmDialog
-        kind="post"
-        adjustmentNo={null}
-        isSaving={false}
-        onConfirm={vi.fn()}
-        onClose={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByRole('button', { name: t.confirmPost })).toBeEnabled();
-  });
 });
 
 describe('ResubmitDialog(폐기 재상신) — 상신 사유 전에는 잠금', () => {

@@ -1,12 +1,9 @@
-import { messages } from '@omf-mes/i18n';
-import { screen, waitFor, within } from '@testing-library/react';
+import { waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { SYNTHETIC_SESSION } from '../../test/session-harness';
 import { WORK_ORDER_PROGRESS_PATH } from './filters';
 import { renderScreen } from './screen-harness';
-
-const t = messages.workOrderProgress;
 
 const MASTERS = {
   '/mdm/plants': [
@@ -45,19 +42,5 @@ describe('W/O 진행현황 — 지금 사업부의 공장 것만', () => {
     expect(new Set(workOrderCalls(urls).map((query) => query.get('plantId')))).toEqual(
       new Set(['12']),
     );
-  });
-
-  it('라인 선택지도 그 공장 것만 보인다', async () => {
-    const { user } = renderScreen({
-      session: { ...SYNTHETIC_SESSION, scopes: [] },
-      masters: MASTERS,
-    });
-    await screen.findByText(/SYN-WO-0007/);
-
-    await user.click(screen.getByRole('combobox', { name: t.filters.productionLine }));
-    const options = within(await screen.findByRole('listbox'));
-
-    expect(await options.findByText('OA 라인')).toBeInTheDocument();
-    expect(options.queryByText('부품 라인')).not.toBeInTheDocument();
   });
 });

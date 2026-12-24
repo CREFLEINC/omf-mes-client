@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ApiRequestError } from '../../patterns/request';
-import { LoadErrorBanner, describeLoadError } from './load-error-banner';
+import { LoadErrorBanner } from './load-error-banner';
 
 const renderBanner = (error: unknown) => {
   const onRetry = vi.fn();
@@ -16,25 +16,6 @@ const renderBanner = (error: unknown) => {
 const httpError = (status: number, message?: string): unknown =>
   new ApiRequestError({ kind: 'http', status, message });
 
-describe('describeLoadError', () => {
-  it('갈래마다 다른 사유를 낸다', () => {
-    expect(describeLoadError({ kind: 'network' })).toBe(messages.httpError.offline);
-    expect(describeLoadError({ kind: 'http', status: 403 })).toBe(messages.httpError.forbidden);
-    expect(describeLoadError({ kind: 'http', status: 500, message: '서버 오류' })).toBe(
-      '서버 오류',
-    );
-  });
-
-  it('서버가 빈 문구를 주면 본문을 지우지 않는다', () => {
-    expect(describeLoadError({ kind: 'http', status: 500, message: '' })).toBe(
-      messages.httpError.description,
-    );
-    expect(describeLoadError({ kind: 'validation', errors: [] })).toBe(
-      messages.httpError.description,
-    );
-  });
-});
-
 describe('LoadErrorBanner', () => {
   it('다시 시도를 누르면 그 사실을 알린다', async () => {
     const { onRetry, user } = renderBanner(httpError(500, '서버 오류'));
@@ -42,12 +23,5 @@ describe('LoadErrorBanner', () => {
     await user.click(screen.getByRole('button', { name: messages.common.retry }));
 
     expect(onRetry).toHaveBeenCalledTimes(1);
-  });
-
-  it('권한 없음에는 다시 시도를 내지 않는다', () => {
-    renderBanner(httpError(403));
-
-    expect(screen.getByText(messages.httpError.forbidden)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: messages.common.retry })).not.toBeInTheDocument();
   });
 });

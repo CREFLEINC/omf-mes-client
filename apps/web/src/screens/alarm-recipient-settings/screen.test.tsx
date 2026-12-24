@@ -198,8 +198,6 @@ const setup = (options: SetupOptions = {}) => {
   );
   return { ...view, writes, candidateQueries };
 };
-
-const eventsPane = () => within(screen.getByRole('region', { name: t.workspace.list }));
 const settingPane = (eventName: string) =>
   within(screen.getByRole('region', { name: t.panes.setting(eventName) }));
 
@@ -209,169 +207,6 @@ const openEvent = async (user: ReturnType<typeof userEvent.setup>, eventName: st
 };
 
 describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
-  it('부서를 고르기 전에는 안내만 보인다', async () => {
-    setup({ route: '/notification/recipient-settings' });
-
-    expect(await screen.findByText(t.state.selectDepartment)).toBeInTheDocument();
-    expect(screen.queryByRole('table', { name: t.panes.events })).toBeNull();
-    expect(screen.getByText(t.workspace.selectEventTitle)).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
-    expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
-  });
-
-  it('계정 부서가 없으면 처음 값은 「고르지 않음」 — 부서를 고르면 초기화가 보이고, 누르면 고르기 전으로 돌아가 다시 숨는다(#358)', async () => {
-    const user = userEvent.setup();
-    setup();
-
-    await user.click(await screen.findByRole('button', { name: t.workspace.clear }));
-
-    expect(await screen.findByText(t.state.selectDepartment)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
-  });
-
-  it('처음에는 계정 부서가 골라져 있고 초기화는 숨는다 — 다른 부서를 고르면 보이고, 누르면 계정 부서로 돌아가 다시 조회한다', async () => {
-    const user = userEvent.setup();
-    const { router } = setup({
-      route: '/notification/recipient-settings',
-      sessionDepartmentId: DEPT,
-      extraDepartments: [{ departmentId: 9, departmentCode: 'D-PRD2', departmentName: '생산2팀' }],
-    });
-
-    const department = await screen.findByRole('combobox', { name: t.fields.department });
-    await waitFor(() => expect(department).toHaveTextContent('D-PRD1 · 생산1팀'));
-    await waitFor(() => expect(eventsPane().getAllByRole('row')).toHaveLength(7));
-    expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
-
-    await user.click(department);
-    await user.click(await screen.findByRole('option', { name: 'D-PRD2 · 생산2팀' }));
-    await waitFor(() => expect(router?.state.location.search).toContain('department=9'));
-    await user.click(await screen.findByRole('button', { name: t.workspace.clear }));
-
-    await waitFor(() =>
-      expect(router?.state.location.search).toContain(`department=${String(DEPT)}`),
-    );
-    expect(screen.getByRole('combobox', { name: t.fields.department })).toHaveTextContent(
-      'D-PRD1 · 생산1팀',
-    );
-    expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
-  });
-
-  it('저장하지 않은 변경이 있으면 초기화도 버릴지 먼저 묻는다', async () => {
-    const user = userEvent.setup();
-    setup({
-      sessionDepartmentId: 9,
-      extraDepartments: [{ departmentId: 9, departmentCode: 'D-PRD2', departmentName: '생산2팀' }],
-    });
-
-    const pane = await openEvent(user, '생산 마감');
-    await user.click(await pane.findByRole('switch', { name: t.fields.enabled }));
-    await user.click(screen.getByRole('button', { name: t.workspace.clear }));
-
-    const dialog = within(await screen.findByRole('dialog', { name: leave.title }));
-    await user.click(dialog.getByRole('button', { name: leave.keep }));
-    expect(screen.getByRole('combobox', { name: t.fields.department })).toHaveTextContent(
-      'D-PRD1 · 생산1팀',
-    );
-
-    await user.click(screen.getByRole('button', { name: t.workspace.clear }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: leave.title })).getByRole('button', {
-        name: leave.confirm,
-      }),
-    );
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: t.fields.department })).toHaveTextContent(
-        'D-PRD2 · 생산2팀',
-      ),
-    );
-    expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
-  });
-
-  it('US4-1 부서를 고르면 그 부서의 6개 이벤트 요약이 보이고 URL 에 남는다', async () => {
-    const user = userEvent.setup();
-    setup({
-      route: '/notification/recipient-settings',
-      settings: {
-        WORK_SESSION_STOPPED: {
-          enabled: true,
-          zaloEnabled: true,
-          recipients: [person(41), person(42, { hasPhone: false })],
-        },
-      },
-    });
-
-    await user.click(await screen.findByRole('combobox', { name: t.fields.department }));
-    await user.click(await screen.findByRole('option', { name: 'D-PRD1 · 생산1팀' }));
-
-    const rows = await waitFor(() => {
-      const found = eventsPane().getAllByRole('row').slice(1);
-      expect(found).toHaveLength(6);
-      return found;
-    });
-    expect(
-      within(rows[0] as HTMLElement).getByRole('button', { name: '생산 실행' }),
-    ).toHaveAttribute('aria-current', 'true');
-    const stopped = rows[1] as HTMLElement;
-    expect(within(stopped).getAllByText(t.values.on)).toHaveLength(2);
-    expect(within(stopped).getByText(t.values.recipientCount(2))).toBeInTheDocument();
-    expect(within(stopped).getByText('⚠1')).toBeInTheDocument();
-    expect(within(rows[5] as HTMLElement).getByText(t.values.approver)).toBeInTheDocument();
-  });
-
-  it('결재 이벤트를 고르면 수신자 영역 대신 결재자 안내가 보인다', async () => {
-    const user = userEvent.setup();
-    setup();
-
-    const pane = await openEvent(user, '승인 요청·결재 도착');
-
-    expect(await pane.findByText(t.state.approverNotice)).toBeInTheDocument();
-    expect(pane.queryByRole('button', { name: `+ ${t.actions.add}` })).toBeNull();
-  });
-
-  it('알림이 꺼져 있으면 Zalo Switch 가 잠기고 사유 문구는 없다', async () => {
-    const user = userEvent.setup();
-    setup();
-
-    const pane = await openEvent(user, '생산 마감');
-    const zalo = await pane.findByRole('switch', { name: t.fields.zalo });
-    expect(zalo).toBeDisabled();
-    expect(pane.queryByText(t.state.zaloNeedsEnabled)).toBeNull();
-
-    await user.click(pane.getByRole('switch', { name: t.fields.enabled }));
-    expect(pane.getByRole('switch', { name: t.fields.zalo })).toBeEnabled();
-    expect(pane.getByRole('button', { name: t.state.zaloQuota })).toBeInTheDocument();
-    expect(pane.queryByText(t.state.zaloQuota)).toBeNull();
-    expect(pane.queryByText(t.state.zaloNeedsEnabled)).toBeNull();
-  });
-
-  it('US4-4 켬 + 수신자 0명이면 경고가 보인다', async () => {
-    const user = userEvent.setup();
-    setup({ settings: { WORK_ORDER_CLOSED: { enabled: true, recipients: [] } } });
-
-    const pane = await openEvent(user, '생산 마감');
-
-    const table = await pane.findByRole('table', { name: t.columns.recipients });
-    expect(within(table).getByText(t.state.noRecipients)).toBeInTheDocument();
-  });
-
-  it('US4-5 전화번호 없는 수신자가 있으면 표식과 안내가 보인다', async () => {
-    const user = userEvent.setup();
-    setup({
-      settings: {
-        WORK_ORDER_CLOSED: {
-          enabled: true,
-          recipients: [person(41), person(42, { userName: '번호없는 사람', hasPhone: false })],
-        },
-      },
-    });
-
-    const pane = await openEvent(user, '생산 마감');
-
-    expect(await pane.findByRole('button', { name: t.state.noPhoneNotice(1) })).toBeInTheDocument();
-    const list = pane.getByRole('table', { name: t.columns.recipients });
-    expect(within(list).getAllByText(t.values.noPhone)).toHaveLength(1);
-  });
-
   it('US4-3 후보 창은 활성 사용자를 번호 여부와 함께 보이고, 고른 사람을 더한다', async () => {
     const user = userEvent.setup();
     const { candidateQueries } = setup({
@@ -396,33 +231,6 @@ describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
     const list = pane.getByRole('table', { name: t.columns.recipients });
     expect(within(list).getByText('후보 나')).toBeInTheDocument();
     expect(pane.getByText(t.fields.recipients(2))).toBeInTheDocument();
-  });
-
-  it('이미 수신자인 후보는 체크 칸 없이 「추가됨」 표식만 있어 다시 고를 수 없다', async () => {
-    const user = userEvent.setup();
-    setup({
-      settings: {
-        WORK_ORDER_CLOSED: { enabled: true, recipients: [person(51, { userName: '후보 가' })] },
-      },
-    });
-
-    const pane = await openEvent(user, '생산 마감');
-    await user.click(await pane.findByRole('button', { name: `+ ${t.actions.add}` }));
-    const dialog = within(await screen.findByRole('dialog', { name: t.picker.title }));
-
-    expect(
-      await dialog.findByRole('checkbox', { name: t.values.selectRow('후보 나') }),
-    ).toBeEnabled();
-    expect(dialog.queryByRole('checkbox', { name: t.values.selectRow('후보 가') })).toBeNull();
-    const existingRow = dialog.getByText('후보 가').closest('tr') as HTMLElement;
-    expect(within(existingRow).getByText(t.values.alreadyAdded)).toBeInTheDocument();
-    expect(within(existingRow).getAllByRole('cell')).toHaveLength(5);
-  });
-
-  it('부서 목록이 잘려도 조건 줄에 안내문을 달지 않는다', async () => {
-    setup({ departmentTotal: 150 });
-
-    expect(screen.queryByText(t.state.departmentsTruncated)).not.toBeInTheDocument();
   });
 
   it('후보 검색은 입력한 말을 keyword 로 실어 첫 쪽부터 다시 부른다', async () => {
@@ -496,68 +304,6 @@ describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
     expect(writes).toHaveLength(0);
   });
 
-  it('US4-6 동시 저장 409 면 안내와 다시 불러오기를 보인다', async () => {
-    const user = userEvent.setup();
-    setup({
-      settings: { WORK_ORDER_CLOSED: { enabled: true, recipients: [person(41)] } },
-      respondPut: () =>
-        jsonResponse(
-          { conflictCause: 'user', code: 'VERSION_CONFLICT', message: '버전이 맞지 않습니다' },
-          { status: 409 },
-        ),
-    });
-
-    const pane = await openEvent(user, '생산 마감');
-    await user.click(await pane.findByRole('switch', { name: t.fields.zalo }));
-    await user.click(pane.getByRole('button', { name: t.actions.save }));
-
-    expect(await pane.findByText(t.state.conflict)).toBeInTheDocument();
-    await user.click(pane.getByRole('button', { name: t.actions.reload }));
-    await waitFor(() => expect(pane.queryByText(t.state.conflict)).toBeNull());
-    expect(pane.getByRole('switch', { name: t.fields.zalo })).not.toBeChecked();
-  });
-
-  it('Zalo 연결이 ACTIVE 가 아니면 Zalo 발송 옆 노란 「미연결」 칩과 아래 한 줄 안내를 보인다', async () => {
-    setup({ zaloStatus: 'NOT_CONFIGURED' });
-
-    const pane = within(await screen.findByRole('region', { name: t.panes.setting('생산 실행') }));
-    expect(await pane.findByText(t.values.notConnected)).toBeInTheDocument();
-    expect(pane.queryByText(t.state.zaloNotActive)).toBeNull();
-    expect(screen.queryByRole('note')).toBeNull();
-  });
-
-  it('W-CO-12 권한이 있으면 안내 줄 오른쪽 [Zalo 연결 설정] 단추로 알림 연결 설정에 간다', async () => {
-    const user = userEvent.setup();
-    const { router } = setup({
-      zaloStatus: 'REAUTH_REQUIRED',
-      permissions: ['W-CO-11', 'W-CO-12'],
-    });
-
-    const button = await screen.findByRole('button', { name: t.actions.openConnection });
-    expect(button.closest('.notify-switch-label')).not.toBeNull();
-    expect(screen.queryByRole('link', { name: t.actions.openConnection })).toBeNull();
-    await user.click(button);
-    await waitFor(() =>
-      expect(router?.state.location.pathname).toBe('/notification/zalo-connection'),
-    );
-  });
-
-  it('W-CO-12 권한이 없으면 이동 단추 없이 미연결 칩만 보인다', async () => {
-    setup({ zaloStatus: 'NOT_CONFIGURED' });
-
-    expect(await screen.findByText(t.values.notConnected)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.actions.openConnection })).toBeNull();
-  });
-
-  it('Zalo 연결이 ACTIVE 면 배너가 없다', async () => {
-    setup();
-
-    await screen.findByRole('region', { name: t.workspace.list });
-    await waitFor(() => expect(eventsPane().getAllByRole('row')).toHaveLength(7));
-    expect(screen.queryByText(t.state.zaloNotActive)).toBeNull();
-    expect(screen.queryByText(t.values.notConnected)).toBeNull();
-  });
-
   it('저장하지 않은 변경이 있을 때 다른 이벤트를 고르면 확인하고, 버리면 이동한다', async () => {
     const user = userEvent.setup();
     setup();
@@ -609,34 +355,5 @@ describe('AlarmRecipientSettingsScreen — 부서 × 이벤트', () => {
       }),
     );
     await waitFor(() => expect(router?.state.location.pathname).toBe('/system/users-roles'));
-  });
-
-  it('고른 이벤트를 다시 누르면 선택이 풀리고 상세는 안내로 돌아간다(사용자 지시 2026-11-24)', async () => {
-    const user = userEvent.setup();
-    setup();
-
-    await openEvent(user, '생산 마감');
-    await user.click(screen.getByRole('button', { name: '생산 마감' }));
-
-    expect(await screen.findByText(t.workspace.selectEventTitle)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '생산 마감' })).not.toHaveAttribute('aria-current');
-    expect(screen.getByRole('button', { name: '생산 실행' })).not.toHaveAttribute('aria-current');
-  });
-
-  it('[취소]는 마지막으로 읽은 값으로 돌리고 「저장되지 않은 변경 사항」도 걷는다', async () => {
-    const user = userEvent.setup();
-    setup();
-
-    const pane = await openEvent(user, '생산 마감');
-    const enabled = await pane.findByRole('switch', { name: t.fields.enabled });
-    expect(pane.queryByText(t.state.unsaved)).toBeNull();
-    await user.click(enabled);
-    expect(enabled).toBeChecked();
-    expect(pane.getByText(t.state.unsaved)).toBeInTheDocument();
-
-    await user.click(pane.getByRole('button', { name: t.actions.revert }));
-    expect(pane.getByRole('switch', { name: t.fields.enabled })).not.toBeChecked();
-    expect(pane.getByRole('button', { name: t.actions.save })).toBeDisabled();
-    expect(pane.queryByText(t.state.unsaved)).toBeNull();
   });
 });

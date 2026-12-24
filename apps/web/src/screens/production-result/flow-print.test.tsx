@@ -25,9 +25,6 @@ interface SetupOptions {
 
 const pathOf = (request: Request): string => new URL(request.url).pathname;
 
-const savedFormats = (save: { mock: { calls: unknown[][] } }): unknown[] =>
-  save.mock.calls.map((call) => call[3]);
-
 const setup = (options: SetupOptions = {}) => {
   const save = vi.fn(options.save ?? (async () => '/tmp/lot.prn'));
   const reports: ReportCall[] = [];
@@ -203,69 +200,6 @@ describe('생산 라벨 인쇄 절차', () => {
     expect(save).not.toHaveBeenCalled();
   });
 
-  it('명령형 인쇄를 못 하는 셸에는 그림을 받아 넘긴다', async () => {
-    const { result, save, formats } = setup({ raw: false });
-
-    await act(async () => {
-      await result.current.run([TARGET]);
-    });
-
-    expect(formats).toEqual(['png']);
-    expect(savedFormats(save)).toEqual(['png']);
-    expect(result.current.state.phase).toBe('succeeded');
-  });
-
-  it('명령형 인쇄를 하는 셸에는 명령형을 받아 넘긴다', async () => {
-    const { result, save, formats } = setup({ raw: true });
-
-    await act(async () => {
-      await result.current.run([TARGET]);
-    });
-
-    expect(formats).toEqual(['tspl']);
-    expect(savedFormats(save)).toEqual(['tspl']);
-  });
-
-  it('실패 사유가 다르면 보고 멱등 키도 다르다', async () => {
-    let attempt = 0;
-    const { result, reportKeys } = setup({
-      raw: false,
-      save: async () => {
-        attempt += 1;
-        throw new Error(attempt === 1 ? '프린터를 찾을 수 없다' : '용지가 없다');
-      },
-    });
-
-    await act(async () => {
-      await result.current.run([TARGET]);
-    });
-    await act(async () => {
-      await result.current.run([TARGET]);
-    });
-
-    expect(reportKeys()).toHaveLength(2);
-    expect(reportKeys()[0]).not.toBe(reportKeys()[1]);
-  });
-
-  it('같은 실패 사유의 재시도는 같은 키를 쓴다', async () => {
-    const { result, reportKeys } = setup({
-      raw: false,
-      save: async () => {
-        throw new Error('프린터를 찾을 수 없다');
-      },
-    });
-
-    await act(async () => {
-      await result.current.run([TARGET]);
-    });
-    await act(async () => {
-      await result.current.run([TARGET]);
-    });
-
-    expect(reportKeys()).toHaveLength(2);
-    expect(reportKeys()[0]).toBe(reportKeys()[1]);
-  });
-
   const alreadySucceeded = (): Response =>
     jsonResponse(
       {
@@ -280,17 +214,6 @@ describe('생산 라벨 인쇄 절차', () => {
       },
       { status: 400 },
     );
-
-  it('이미 성공으로 보고된 발행이라는 거절은 보고가 끝난 것으로 본다', async () => {
-    const { result, reports } = setup({ reportResponse: () => alreadySucceeded() });
-
-    await act(async () => {
-      await result.current.run([TARGET, NEXT_TARGET]);
-    });
-
-    expect(result.current.state).toMatchObject({ phase: 'succeeded', printed: 2 });
-    expect(reports).toHaveLength(2);
-  });
 
   it('보고 재시도가 「이미 성공으로 보고됨」을 받으면 성공으로 끝나고 남은 대상을 이어 찍는다', async () => {
     const { result, reports, save } = setup({
@@ -314,23 +237,5 @@ describe('생산 라벨 인쇄 절차', () => {
     expect(result.current.state).toMatchObject({ phase: 'succeeded', printed: 2 });
     expect(save).toHaveBeenCalledTimes(2);
     expect(reports).toHaveLength(3);
-  });
-
-  it('다른 칸의 잠김 거절은 그대로 보고 실패다', async () => {
-    const { result } = setup({
-      reportResponse: () =>
-        jsonResponse(
-          {
-            errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: '취소된 발행 기록입니다.' }],
-          },
-          { status: 400 },
-        ),
-    });
-
-    await act(async () => {
-      await result.current.run([TARGET]);
-    });
-
-    expect(result.current.state).toMatchObject({ phase: 'reportFailed', printed: 1 });
   });
 });

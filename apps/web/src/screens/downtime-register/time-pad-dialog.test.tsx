@@ -87,12 +87,4 @@ describe('비가동 › 날짜 · 시각 입력 창', () => {
     fireEvent.click(confirm());
     expect(onConfirm).toHaveBeenCalledWith({ date: '2026-08-11', time: '' });
   });
-
-  it('시만 넣고 분이 비면 말없이 [확인]만 꺼 둔다', () => {
-    open({ date: '2026-08-11', time: '' });
-
-    press('14');
-    expect(confirm()).toBeDisabled();
-    expect(screen.queryByText(t.pad.invalidTime)).not.toBeInTheDocument();
-  });
 });

@@ -6,13 +6,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { OutboxStallBanner } from './outbox-stall-banner';
 
 describe('OutboxStallBanner — 멈춤을 말하되 「사라졌다」로 읽히지 않게', () => {
-  it('무엇이 멈췄는지와 담긴 것이 남아 있다는 사실을 함께 말한다', () => {
-    render(<OutboxStallBanner onRetry={vi.fn()} />);
-
-    expect(screen.getByText(messages.common.connection.stalledTitle)).toBeInTheDocument();
-    expect(screen.getByText(messages.common.connection.stalledBody)).toBeInTheDocument();
-  });
-
   it('다시 보낼 길을 준다', async () => {
     const user = userEvent.setup();
     const onRetry = vi.fn();

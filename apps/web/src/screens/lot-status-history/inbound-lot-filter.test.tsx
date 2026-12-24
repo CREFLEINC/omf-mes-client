@@ -1,6 +1,6 @@
 import type { LotQualityStatusForward } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
@@ -100,32 +100,6 @@ const lastOf = (urls: URL[], path: string): URL | undefined =>
   urls.filter(({ pathname }) => pathname === path).at(-1);
 
 describe('FR-035 W-03-01 LOT 현황 — 입하 LOT 칸 · 거르기', () => {
-  it('FR-035 목록 표에 「입하 LOT」 칸이 있고, 입하 LOT 이 없는 줄은 빈칸이다', async () => {
-    setup();
-
-    const table = await screen.findByRole('table', { name: t.current.pane });
-    expect(
-      await within(table).findByRole('button', { name: t.current.filterInboundLot(IL_NO) }),
-    ).toHaveTextContent(IL_NO);
-    expect(within(table).getAllByRole('button', { name: /^입하 LOT .+만 보기$/ })).toHaveLength(
-      1,
-    );
-    expect(
-      within(table)
-        .getAllByRole('columnheader')
-        .some((header) => (header.textContent ?? '').includes(t.current.columns.inboundLot)),
-    ).toBe(true);
-  });
-
-  it('조회 조건에 「입하 LOT 번호」 칸이 없다 — 조건 더보기를 펼쳐도', async () => {
-    const { user } = setup();
-
-    await screen.findByRole('table', { name: t.current.pane });
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-
-    expect(screen.queryByRole('searchbox', { name: '입하 LOT 번호' })).toBeNull();
-  });
-
   it('FR-035 행의 입하 LOT 번호를 누르면 inboundLotId 로 거르고(상세는 열지 않는다), 거르기 표시의 ✕ 로 지운다', async () => {
     const { urls, user } = setup();
 

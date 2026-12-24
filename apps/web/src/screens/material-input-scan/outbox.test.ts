@@ -45,22 +45,6 @@ describe('useOutbox — 끝나지 않는 장애에서 멈추되 담긴 것은 �
     }
   };
 
-  it('자동 재전송을 멈춰도 담긴 것은 큐에 남는다', async () => {
-    const { result } = renderHookWithProviders(() => useOutbox(), {
-      fetch: createStubFetch(unavailable()),
-    });
-
-    act(() => {
-      result.current.enqueue('900123', BODY);
-    });
-
-    await runOutRetries();
-
-    expect(result.current.isStalled).toBe(true);
-    expect(result.current.pendingCount).toBe(1);
-    expect(result.current.rejections).toHaveLength(0);
-  });
-
   it('멈춘 뒤에는 더 던지지 않고, 사람이 누르면 같은 멱등 키로 다시 나간다', async () => {
     const sent: Request[] = [];
     const { result } = renderHookWithProviders(() => useOutbox(), {

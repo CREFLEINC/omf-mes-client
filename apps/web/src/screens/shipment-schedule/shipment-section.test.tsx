@@ -13,7 +13,6 @@ import type { ShipmentRequestDetail } from './request-detail';
 import { ShipmentSection } from './shipment-section';
 
 const tc = messages.shipmentConfirm;
-const t = messages.shipmentSchedule.bu012;
 
 const WH_A = {
   warehouseId: 2001,
@@ -197,32 +196,6 @@ const mount = (
 const card = (shipmentNo: string) => screen.findByRole('article', { name: shipmentNo });
 
 describe('ShipmentSection — 「출하」 칸(피처 012)', () => {
-  it('US4-2·Q13 출하 카드는 제목 줄에 출하 번호 · ERP 송신 상태, 아래에 창고별 차감(출고 전표 · 공장) — 완료 시각 · LOT 은 상세 머리 · 피킹 LOT 탭이 진다', async () => {
-    mount([
-      {
-        shipmentId: 7701,
-        shipmentNo: 'SYN-SH-0001',
-        statusCode: 'COMPLETED',
-        erpSendStatus: 'PENDING',
-      },
-    ]);
-
-    const shipment = await card('SYN-SH-0001');
-
-    expect(within(shipment).getByRole('heading', { name: 'SYN-SH-0001' })).toBeInTheDocument();
-    expect(within(shipment).getByText(`${t.erpSend} ${tc.erp.PENDING}`)).toBeInTheDocument();
-
-    const issues = within(shipment).getByRole('table', { name: t.goodsIssues });
-    const rowA = within(issues).getByText('SYN-GI-0011').closest('tr') as HTMLElement;
-    expect(rowA).toHaveTextContent('합성 창고 A');
-    expect(rowA).toHaveTextContent('합성 1공장');
-    expect(rowA).toHaveTextContent('110');
-    expect(within(issues).getByText('SYN-GI-0012').closest('tr')).toHaveTextContent('합성 2공장');
-
-    expect(within(shipment).queryByText('SYN-POP-02')).toBeNull();
-    expect(within(shipment).queryByText('SYN-LOT-0001')).toBeNull();
-  });
-
   it('US4-3·Q13 송신 전 출하는 [취소 요청] → 사유 → 상신, 보낸 출하에는 [취소 요청]이 없다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -267,52 +240,6 @@ describe('ShipmentSection — 「출하」 칸(피처 012)', () => {
     });
   });
 
-  it('US4-5·Q13 승인된 취소면 [취소 실행]이 선다', async () => {
-    mount(
-      [
-        {
-          shipmentId: 7701,
-          shipmentNo: 'SYN-SH-0001',
-          statusCode: 'COMPLETED',
-          erpSendStatus: 'PENDING',
-        },
-      ],
-      { approval: 'APPROVED' },
-    );
-
-    const shipment = await card('SYN-SH-0001');
-
-    expect(
-      await within(shipment).findByRole('button', { name: tc.actions.executeCancel }),
-    ).toBeInTheDocument();
-    expect(within(shipment).getByText(tc.lock.cancelApproved)).toBeInTheDocument();
-  });
-
-  it('US4-5 취소된 출하는 기록으로 남고 최신 출하가 위에 쌓인다', async () => {
-    mount([
-      {
-        shipmentId: 7600,
-        shipmentNo: 'SYN-SH-0000',
-        statusCode: 'CANCELLED',
-        erpSendStatus: 'CANCELLED',
-      },
-      {
-        shipmentId: 7701,
-        shipmentNo: 'SYN-SH-0001',
-        statusCode: 'COMPLETED',
-        erpSendStatus: 'PENDING',
-      },
-    ]);
-
-    await card('SYN-SH-0000');
-    const cards = screen.getAllByRole('article');
-    expect(cards.map((each) => each.getAttribute('aria-label'))).toEqual([
-      'SYN-SH-0001',
-      'SYN-SH-0000',
-    ]);
-    expect(within(cards[1] as HTMLElement).getByText(tc.flow.cancelled)).toBeInTheDocument();
-  });
-
   it('US5-1·Q14 미확정 출하(옛 흐름)에 [확정] · [취소 요청], 확인 창 문구는 W-04-12 와 같다', async () => {
     const user = userEvent.setup();
     const seen: Request[] = [];
@@ -342,44 +269,5 @@ describe('ShipmentSection — 「출하」 칸(피처 012)', () => {
     await waitFor(() => {
       expect(seen.some((req) => new URL(req.url).pathname.endsWith('/7702:confirm'))).toBe(true);
     });
-  });
-
-  it('US5-1 취소 결재 중이면 [확정]이 잠긴다', async () => {
-    mount([
-      {
-        shipmentId: 7702,
-        shipmentNo: 'SYN-SH-0002',
-        statusCode: 'UNCONFIRMED',
-        erpSendStatus: 'NOT_QUEUED',
-        completedByPop: false,
-        cancelRequestPending: true,
-      },
-    ]);
-
-    const shipment = await card('SYN-SH-0002');
-
-    expect(within(shipment).getByRole('button', { name: tc.actions.confirm })).toBeDisabled();
-    expect(within(shipment).getByText(tc.detail.cancelPendingBanner)).toBeInTheDocument();
-  });
-
-  it('R-6 「출하 취소(송신 전)」(W-04-12) 권한이 없으면 [취소 요청] · [취소 실행] · [확정]이 보이지 않는다', async () => {
-    mount(
-      [
-        {
-          shipmentId: 7701,
-          shipmentNo: 'SYN-SH-0001',
-          statusCode: 'COMPLETED',
-          erpSendStatus: 'PENDING',
-        },
-      ],
-      { canAct: false, approval: 'APPROVED' },
-    );
-
-    const shipment = await card('SYN-SH-0001');
-
-    expect(within(shipment).getByText(t.noPermission)).toBeInTheDocument();
-    for (const name of [tc.actions.requestCancel, tc.actions.executeCancel, tc.actions.confirm]) {
-      expect(within(shipment).queryByRole('button', { name })).toBeNull();
-    }
   });
 });

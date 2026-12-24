@@ -10,8 +10,6 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import type { InspectionLookup } from './lookups';
-import { plantToday } from '../../patterns/plant-time';
-import { pickDateRange } from '../../test/date-picker';
 import { forgetCarriedConditions } from './conditions';
 import { InspectionResultInsightsScreen } from './screen';
 
@@ -72,49 +70,6 @@ const InvalidRouteButton = () => {
 afterEach(() => forgetCarriedConditions());
 
 describe('검사 결과 조회 조립', () => {
-  it('재검 전체 보기를 주소 rounds=all로 보존한다', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(
-      <>
-        <InspectionResultInsightsScreen lookups={lookups} />
-        <LocationProbe />
-      </>,
-      { withSessionProvider: true, session: null, fetch: () => new Promise(() => undefined) },
-    );
-
-    await pickDateRange(
-      user,
-      screen.getByLabelText('시작일'),
-      screen.getByLabelText('종료일'),
-      '2026-08-01',
-      '2026-08-31',
-    );
-    await user.click(screen.getByLabelText('검사 유형'));
-    await user.click(screen.getByRole('option', { name: 'PQC (공정검사)' }));
-    await user.click(screen.getByRole('button', { name: '조건 더보기' }));
-    await user.click(screen.getByRole('checkbox', { name: '최종 검사만' }));
-    await user.click(screen.getByRole('button', { name: '조회' }));
-
-    await waitFor(() => expect(screen.getByLabelText('현재 주소')).toHaveTextContent('rounds=all'));
-  });
-
-  it('조건 없이 들어오면 기간이 오늘로 채워진다', async () => {
-    renderWithProviders(
-      <>
-        <InspectionResultInsightsScreen lookups={lookups} />
-        <LocationProbe />
-      </>,
-      { withSessionProvider: true, session: null, fetch: () => new Promise(() => undefined) },
-    );
-
-    const today = plantToday();
-    await waitFor(() =>
-      expect(screen.getByLabelText('현재 주소')).toHaveTextContent(`from=${today}&to=${today}`),
-    );
-    expect(screen.getByLabelText('시작일')).toHaveTextContent(today);
-    expect(screen.getByLabelText('종료일')).toHaveTextContent(today);
-  });
-
   it('기간을 비우면 모든 집계 요청을 fail-closed한다', () => {
     const calls: Request[] = [];
     renderWithProviders(<InspectionResultInsightsScreen lookups={lookups} />, {

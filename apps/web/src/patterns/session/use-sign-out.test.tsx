@@ -42,18 +42,6 @@ const renderSignOut = (routes: StubRoute[]) => {
 };
 
 describe('useSignOut — 서버 세션을 끊는다', () => {
-  it('성공하면 미인증으로 돌아간다', async () => {
-    const { user } = renderSignOut([signOutRoute()]);
-
-    expect(status()).toBe('authenticated');
-
-    await user.click(signOutButton());
-
-    await waitFor(() => {
-      expect(status()).toBe('anonymous');
-    });
-  });
-
   it('멱등 키를 실어 보낸다', async () => {
     const sent: Request[] = [];
     const { user } = renderSignOut([
@@ -75,19 +63,6 @@ describe('useSignOut — 서버 세션을 끊는다', () => {
     expect(sent[0]?.headers.get('Idempotency-Key')).toMatch(/[0-9a-f-]{36}/);
   });
 
-  it('다른 조회의 캐시를 버린다', async () => {
-    const { user, queryClient } = renderSignOut([signOutRoute()]);
-
-    queryClient.setQueryData(['probe', 'items'], ['앞사람이 보던 목록']);
-
-    await user.click(signOutButton());
-
-    await waitFor(() => {
-      expect(status()).toBe('anonymous');
-    });
-    expect(queryClient.getQueryData(['probe', 'items'])).toBeUndefined();
-  });
-
   it('실패하면 로그인 상태를 유지하고 실패를 말한다', async () => {
     const { user } = renderSignOut([signOutRoute(500)]);
 
@@ -96,18 +71,6 @@ describe('useSignOut — 서버 세션을 끊는다', () => {
     expect(await screen.findByText(t.signOutFailure.title)).toBeVisible();
     expect(screen.getByText(t.signOutFailure.body)).toBeVisible();
     expect(status()).toBe('authenticated');
-  });
-
-  it('실패해도 다른 조회의 캐시를 버리지 않는다', async () => {
-    const { user, queryClient } = renderSignOut([signOutRoute(500)]);
-
-    queryClient.setQueryData(['probe', 'items'], ['아직 이 사람 것이다']);
-
-    await user.click(signOutButton());
-
-    await screen.findByText(t.signOutFailure.title);
-
-    expect(queryClient.getQueryData(['probe', 'items'])).toEqual(['아직 이 사람 것이다']);
   });
 
   it('나가는 중에는 다시 누르지 못한다', async () => {

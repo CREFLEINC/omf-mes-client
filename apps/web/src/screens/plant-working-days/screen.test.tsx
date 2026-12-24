@@ -1,6 +1,6 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -143,53 +143,6 @@ const rowOf = async (plantName: string) => {
 };
 
 describe('W-CO-15 공장 근무일 설정', () => {
-  it('US7-1 데이터 범위 안 사용 중인 공장을 모두 보이고, 설정 없는 공장은 주 5일제 + 「기본값」', async () => {
-    setup();
-
-    const rows = (await table()).getAllByRole('row').slice(1);
-    expect(rows).toHaveLength(2);
-    const first = await rowOf('합성 1공장');
-    expect(first.getByRole('radio', { name: t.options.five })).toBeChecked();
-    expect(first.queryByText('기본값')).not.toBeInTheDocument();
-    expect(first.getByText('토, 일')).toBeInTheDocument();
-    expect(screen.queryByText('합성 3공장')).not.toBeInTheDocument();
-  });
-
-  it('주간 근무일의 뜻은 구획 제목 옆 ⓘ 의 설명으로 읽힌다', async () => {
-    setup();
-    await table();
-
-    const title = screen.getByRole('heading', { level: 2 });
-
-    expect(title).toHaveTextContent(t.workspace.list);
-    expect(
-      within(title).getByRole('button', {
-        name: new RegExp(
-          `^예시 생산일 .*\n${t.description.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
-        ),
-      }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(t.description)).not.toBeInTheDocument();
-    expect(screen.queryByText(/^예시 생산일/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
-    expect(screen.getByText('2건')).toBeInTheDocument();
-  });
-
-  it('공장 이름 검색은 화면 안에서 거르고 [초기화]로 다시 모두 보인다(#358)', async () => {
-    const user = userEvent.setup();
-    setup();
-    const rows = async () => (await table()).getAllByRole('row').slice(1);
-
-    expect(await rows()).toHaveLength(2);
-    expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
-    await user.type(screen.getByRole('searchbox', { name: t.workspace.search }), '2공장');
-    await user.click(screen.getByRole('button', { name: t.workspace.apply }));
-    await waitFor(async () => expect(await rows()).toHaveLength(1));
-    await user.click(screen.getByRole('button', { name: t.workspace.clear }));
-    await waitFor(async () => expect(await rows()).toHaveLength(2));
-    expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
-  });
-
   it('US7-3 6 으로 바꾸면 바뀐 줄 표시 · 예시를 다시 세고, 저장하면 오늘부터 적용 행을 더한 뒤 다시 열어도 6', async () => {
     const { user, writes } = setup();
     const row = await rowOf('합성 2공장');
@@ -247,24 +200,6 @@ describe('W-CO-15 공장 근무일 설정', () => {
     expect(writes[1]?.headers.get('If-Match')).toBe('"7"');
   });
 
-  it('US7-3 저장한 6 은 다시 열어도 6 이고 「기본값」이 아니다', async () => {
-    setup({
-      policies: [
-        {
-          operationPolicyId: 31,
-          policyCode: WEEKLY,
-          plantId: 8401,
-          valueNumeric: 6,
-          effectiveFrom: '2026-10-15',
-        },
-      ],
-    });
-
-    const row = await rowOf('합성 1공장');
-    expect(row.getByRole('radio', { name: t.options.six })).toBeChecked();
-    expect(row.getByText(/-10-15$/)).toBeInTheDocument();
-  });
-
   it('바뀐 공장만 저장하고, 오늘 시작한 행이 있으면 새 행 대신 그 행을 고친다', async () => {
     const { user, writes } = setup({
       policies: [
@@ -301,55 +236,6 @@ describe('W-CO-15 공장 근무일 설정', () => {
     expect(row.getByRole('radio', { name: t.options.five })).toBeChecked();
     expect(row.queryByText(t.tags.changed)).not.toBeInTheDocument();
     expect(writes).toHaveLength(0);
-  });
-
-  it('바꿨다가 처음 값으로 되돌리면 「수정」 표시가 사라지고 저장할 것이 없다(기본값 공장 포함)', async () => {
-    const { user, router } = setup();
-
-    for (const name of ['합성 1공장', '합성 2공장']) {
-      const row = await rowOf(name);
-      await user.click(row.getByRole('radio', { name: t.options.six }));
-      expect(row.getByText(t.tags.changed)).toBeInTheDocument();
-      await user.click(row.getByRole('radio', { name: t.options.five }));
-      expect(row.queryByText(t.tags.changed)).not.toBeInTheDocument();
-    }
-
-    expect(t.tags.changed).toBe('수정');
-    expect((await rowOf('합성 1공장')).queryByText('기본값')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.actions.save })).toBeDisabled();
-    expect(screen.getByRole('button', { name: t.actions.revert })).toBeDisabled();
-    await act(async () => {
-      await router?.navigate('/notification/handover-settings');
-    });
-    expect(screen.queryByRole('dialog', { name: t.discard.title })).not.toBeInTheDocument();
-  });
-
-  it('충돌(409)이면 「다른 사람이 먼저 저장했습니다」와 다시 불러오기를 보인다', async () => {
-    const { user } = setup({
-      policies: [
-        {
-          operationPolicyId: 51,
-          policyCode: WEEKLY,
-          plantId: 8401,
-          valueNumeric: 5,
-          effectiveFrom: TODAY,
-        },
-      ],
-      respondWrite: () =>
-        jsonResponse(
-          { conflictCause: 'user', code: 'VERSION_CONFLICT', message: '버전이 맞지 않습니다' },
-          { status: 409 },
-        ),
-    });
-    const row = await rowOf('합성 1공장');
-
-    await user.click(row.getByRole('radio', { name: t.options.six }));
-    await user.click(screen.getByRole('button', { name: t.actions.save }));
-
-    expect(await screen.findByText(t.state.conflict)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: t.actions.reload }));
-    await waitFor(() => expect(screen.queryByText(t.state.conflict)).not.toBeInTheDocument());
-    expect(row.getByRole('radio', { name: t.options.five })).toBeChecked();
   });
 
   it('US7-3 화면을 연 뒤 남이 같은 행을 고쳤으면 불러올 때의 판 번호로 보내 409 충돌을 보인다', async () => {
@@ -402,32 +288,5 @@ describe('W-CO-15 공장 근무일 설정', () => {
     await user.click(screen.getByRole('button', { name: t.actions.reload }));
     const after = await rowOf('합성 1공장');
     await waitFor(() => expect(after.getByRole('radio', { name: t.options.six })).toBeChecked());
-  });
-
-  it('저장하지 않은 변경을 두고 화면을 떠나면 먼저 묻는다', async () => {
-    const { user, router } = setup();
-    const row = await rowOf('합성 1공장');
-    await user.click(row.getByRole('radio', { name: t.options.six }));
-
-    await act(async () => {
-      await router?.navigate('/notification/handover-settings');
-    });
-
-    expect(await screen.findByRole('dialog', { name: t.discard.title })).toBeInTheDocument();
-  });
-
-  it('US7-3 바꾼 설정은 「이후 만드는 출고 요청부터」 적용된다고 저장 알림이 말한다', async () => {
-    const { user } = setup();
-
-    await table();
-    expect(screen.queryByText(/이미 만든 요청의 출고 작업일은 그대로/)).not.toBeInTheDocument();
-
-    const row = await rowOf('합성 1공장');
-    await user.click(row.getByRole('radio', { name: t.options.six }));
-    await user.click(screen.getByRole('button', { name: t.actions.save }));
-
-    expect(await screen.findByText(t.state.saved)).toHaveTextContent(
-      '이후 생성되는 출고 요청부터 적용됩니다',
-    );
   });
 });

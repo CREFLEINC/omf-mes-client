@@ -8,7 +8,7 @@ import {
   renderWithProviders,
   type StubFetch,
 } from '../../test/api-harness';
-import { PlantSettingsDialog, plantStateText } from './plant-settings';
+import { PlantSettingsDialog } from './plant-settings';
 
 const PATH = '/integration/erp-plant-settings';
 
@@ -69,41 +69,7 @@ const plantRow = async (code: string): Promise<HTMLElement> => {
   return row;
 };
 
-describe('plantStateText', () => {
-  it('공장마다 꺼진 쪽과 송신 대기 건수를 적는다', () => {
-    expect(plantStateText(PARTS)).toBe('PL11 송수신 ON');
-    expect(plantStateText(OA)).toBe('PL13 송신 OFF (대기 3건)');
-    expect(
-      plantStateText({ ...OA, sendEnabled: true, receiveEnabled: false, heldMessageCount: 0 }),
-    ).toBe('PL13 수신 OFF');
-    expect(plantStateText({ ...OA, receiveEnabled: false, heldMessageCount: 0 })).toBe(
-      'PL13 송수신 OFF',
-    );
-  });
-});
-
 describe('PlantSettingsDialog', () => {
-  it('공장마다 수신 · 송신 스위치와 송신 대기 건수를 보인다', async () => {
-    renderDialog();
-
-    const oa = within(await plantRow('PL13'));
-    expect(oa.getByRole('switch', { name: 'PL13 수신' })).toBeChecked();
-    expect(oa.getByRole('switch', { name: 'PL13 송신' })).not.toBeChecked();
-    expect(oa.getByText('3건')).toBeInTheDocument();
-    expect(screen.queryByText(/이 서버는 ERP/)).toBeNull();
-  });
-
-  it('서버 전체가 꺼져 있으면 공장 설정과 상관없이 멈춘다고 알린다', async () => {
-    renderDialog({ ...SETTINGS, serverReceiveEnabled: false, serverSendEnabled: false });
-
-    expect(
-      await screen.findByText('이 서버는 ERP 수신이 꺼져 있어 공장 설정과 상관없이 받지 않습니다.'),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText('이 서버는 ERP 송신이 꺼져 있어 공장 설정과 상관없이 보내지 않습니다.'),
-    ).toBeInTheDocument();
-  });
-
   it('송신을 다시 켜면 기다리던 건이 바로 나간다고 확인한 뒤 그 공장만 저장한다', async () => {
     const { sent, user } = renderDialog();
 

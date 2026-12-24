@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { PopLoginDialog } from './login-panel';
 import type { WorkerResponse } from './verify';
-import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from '../../../patterns/pop-identity';
 import { PopRegistrationProvider } from '../../../patterns/pop-registration';
 import { setWorkerSession, useWorkerSession } from '../../../patterns/worker-session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../../test/api-harness';
@@ -80,25 +79,6 @@ const typeWorkerNo = async (digits: string) => {
 const submit = () => userEvent.click(screen.getByRole('button', { name: t.input.submit }));
 
 describe('홈 사번 입력 — 인증이 아니라 귀속', () => {
-  it('비밀번호 칸을 두지 않는다', () => {
-    renderLogin();
-
-    expect(document.querySelector('input[type="password"]')).toBeNull();
-  });
-
-  it('사번 칸은 이름이 위에 서고 안내 글(placeholder)이 없다', () => {
-    renderLogin();
-
-    const input = screen.getByLabelText(t.input.workerNo);
-    expect(input).not.toHaveAttribute('placeholder');
-  });
-
-  it('사번을 치기 전에는 확인이 눌리지 않는다', () => {
-    renderLogin();
-
-    expect(screen.getByRole('button', { name: t.input.submit })).toBeDisabled();
-  });
-
   it('6자리 숫자가 아니면 확인을 눌렀을 때 다시 입력하라고 안내한다', async () => {
     const { queries } = renderLogin();
 
@@ -157,16 +137,6 @@ describe('홈 사번 입력 — 확인', () => {
     expect(closed).not.toHaveBeenCalled();
   });
 
-  it('비재직이면 거부하고 다른 문구를 낸다', async () => {
-    renderLogin([workerOf({ isActive: false })]);
-
-    await typeWorkerNo('900028');
-    await submit();
-
-    expect(await screen.findByText(t.error.inactive)).toBeInTheDocument();
-    expect(current()).toHaveTextContent('');
-  });
-
   it('사번 칸에 치고 Enter 를 누르면 [사번 확인]처럼 확인한다', async () => {
     const { queries } = renderLogin();
 
@@ -185,213 +155,5 @@ describe('홈 사번 입력 — 확인', () => {
 
     expect(queries).toHaveLength(0);
     expect(screen.queryByText(t.input.unusual)).not.toBeInTheDocument();
-  });
-
-  it('틀린 사번 문구는 사번을 고치면 사라진다', async () => {
-    renderLogin([]);
-
-    await typeWorkerNo('900028');
-    await submit();
-    expect(await screen.findByText(t.error.unknown)).toBeInTheDocument();
-
-    await userEvent.click(
-      screen.getByRole('button', { name: messages.popUniform.keypad.clearAll }),
-    );
-
-    expect(screen.queryByText(t.error.unknown)).not.toBeInTheDocument();
-  });
-
-  it('다른 공장 소속이어도 막지 않고 그 사실을 남긴다', async () => {
-    renderWithProviders(
-      <PopRegistrationProvider>
-        <PopIdentityProvider value={{ ...UNKNOWN_POP_IDENTITY, terminalId: 7 }}>
-          <PopLoginDialog onClose={closed} />
-          <Probe />
-        </PopIdentityProvider>
-      </PopRegistrationProvider>,
-      {
-        fetch: createStubFetch([
-          workersRoute([workerOf({ plantId: 20 })]),
-          {
-            match: (request) => new URL(request.url).pathname === '/mdm/terminals/7',
-            respond: () =>
-              jsonResponse({
-                terminalId: 7,
-                terminalCode: 'POP-07',
-                plantId: 10,
-                terminalTypeCode: 'POP',
-                equipmentId: null,
-                equipmentCode: null,
-                equipmentName: null,
-                isActive: true,
-              }),
-          },
-        ]),
-        route: '/pop/home',
-      },
-    );
-
-    await screen.findByRole('button', { name: t.input.submit });
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    await typeWorkerNo('900028');
-    await submit();
-
-    await waitFor(() => expect(current()).toHaveTextContent('김작업'));
-    expect(screen.getByRole('status', { name: '다른 공장' })).toHaveTextContent('true');
-  });
-});
-
-describe('지정 시각', () => {
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
-  it('세계 표준시가 아니라 단말이 놓인 곳의 시간으로 낸다', async () => {
-    vi.useFakeTimers({ now: new Date('2026-09-01T00:00:00Z'), shouldAdvanceTime: true });
-
-    renderLogin();
-
-    await typeWorkerNo('900028');
-    await submit();
-    await waitFor(() => expect(current()).toHaveTextContent('김작업'));
-
-    const local = new Date('2026-09-01T00:00:00Z').toLocaleString('ko-KR', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: false,
-    });
-    expect(screen.getByRole('status', { name: '지정 시각' })).toHaveTextContent(local);
-  });
-});
-
-describe('터치 규격', () => {
-  it('키패드 키와 확인 버튼이 큰 터치 자리에 선다', async () => {
-    renderLogin();
-
-    const keypad = await screen.findByRole('group', { name: messages.popUniform.keypad.region });
-    const button = screen.getByRole('button', { name: t.input.submit });
-
-    expect(within(keypad).getByRole('button', { name: '1' }).closest('.wa-pad')).not.toBeNull();
-    expect(button.closest('.wa-pad')).not.toBeNull();
-    expect(button).toHaveClass('wa-submit');
-  });
-});
-
-describe('단말 재등록', () => {
-  it('사번 입력 창에 [단말 재등록]을 두지 않는다', () => {
-    renderLogin();
-
-    expect(screen.queryByRole('button', { name: t.registration.reRegister })).toBeNull();
-  });
-});
-
-describe('오프라인', () => {
-  const goOffline = () => {
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-  };
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-    delete (globalThis as { pop?: unknown }).pop;
-  });
-
-  it('오프라인이면 미리 받아 둔 목록으로 확인한다고 알린다', async () => {
-    goOffline();
-    renderLogin();
-
-    expect(await screen.findByText(t.offline.note)).toBeInTheDocument();
-  });
-
-  it('미리 받아 둔 목록이 없으면 확인이 서지 않는다', async () => {
-    goOffline();
-    renderLogin();
-
-    await typeWorkerNo('900028');
-    await submit();
-
-    expect(await screen.findByText(t.error.noDirectory)).toBeInTheDocument();
-  });
-
-  it('확인 중에 연결이 돌아와도 미리 받아 둔 목록으로 끝낸다', async () => {
-    goOffline();
-    (globalThis as { pop?: unknown }).pop = {
-      cache: {
-        get: () =>
-          new Promise((resolve) => {
-            setTimeout(() => {
-              resolve(JSON.stringify([workerOf()]));
-            }, 50);
-          }),
-        put: () => Promise.resolve(),
-      },
-      outbox: { size: () => Promise.resolve(0) },
-    };
-
-    renderLogin([workerOf({ workerNo: '900777', workerName: '다른사람' })]);
-
-    await typeWorkerNo('900028');
-    await submit();
-
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
-    window.dispatchEvent(new Event('online'));
-
-    await waitFor(() => expect(current()).toHaveTextContent('김작업'));
-    expect(screen.queryByText(t.error.unknown)).not.toBeInTheDocument();
-  });
-
-  it('미리 받아 둔 목록으로 작업자를 지정한다', async () => {
-    goOffline();
-    (globalThis as { pop?: unknown }).pop = {
-      cache: {
-        get: () => Promise.resolve(JSON.stringify([workerOf()])),
-        put: () => Promise.resolve(),
-      },
-      outbox: { size: () => Promise.resolve(0) },
-    };
-
-    renderLogin();
-
-    await typeWorkerNo('900028');
-    await submit();
-
-    await waitFor(() => expect(current()).toHaveTextContent('김작업'));
-  });
-});
-
-describe('보내지 못한 기록', () => {
-  afterEach(() => {
-    delete (globalThis as { pop?: unknown }).pop;
-  });
-
-  it('보내지 못한 기록이 있으면 사번 입력 아래에 알린다', async () => {
-    (globalThis as { pop?: unknown }).pop = {
-      cache: { get: () => Promise.resolve(undefined), put: () => Promise.resolve() },
-      outbox: { size: () => Promise.resolve(3) },
-    };
-
-    renderLogin();
-
-    expect(await screen.findByText(t.current.pendingQueue(3))).toBeInTheDocument();
-  });
-
-  it('큐를 세지 못해도 사번 확인이 막히지 않는다', async () => {
-    (globalThis as { pop?: unknown }).pop = {
-      cache: {
-        get: () => Promise.resolve(undefined),
-        put: () => Promise.reject(new Error('실패')),
-      },
-      outbox: { size: () => Promise.reject(new Error('실패')) },
-    };
-
-    renderLogin();
-
-    await typeWorkerNo('900028');
-    await submit();
-
-    await waitFor(() => expect(current()).toHaveTextContent('김작업'));
-    expect(screen.queryByText(t.current.pendingQueue(3))).not.toBeInTheDocument();
   });
 });

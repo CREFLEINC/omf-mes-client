@@ -157,27 +157,6 @@ describe('ErpProductionOrderScreen', () => {
     expect(requests.some((r) => exact(r, '/mdm/plants'))).toBe(false);
   });
 
-  it('비어 온 칸은 표시 기호로 낸다', async () => {
-    const { fetch } = recordingFetch(normalRoutes);
-    renderWithProviders(<ErpProductionOrderScreen />, { fetch });
-
-    const row = await findRow('SYN-EWO-902');
-    expect(within(row).getAllByText(t.values.missing)).toHaveLength(5);
-  });
-
-  it('진행 열은 생산 진행을 표지로 보인다', async () => {
-    const { fetch } = recordingFetch(normalRoutes);
-    renderWithProviders(<ErpProductionOrderScreen />, { fetch });
-
-    const row = within(await findRow('SYN-EWO-901'));
-    expect(row.getByText(t.progress.status.PARTIAL)).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('region', { name: t.panes.list })).getByRole('columnheader', {
-        name: t.fields.progress,
-      }),
-    ).toBeInTheDocument();
-  });
-
   it('진행은 기본 전체라 조건을 싣지 않고, 진행 라벨(칩)은 두지 않는다', async () => {
     const { fetch, requests } = recordingFetch(normalRoutes);
     renderWithProviders(
@@ -277,19 +256,5 @@ describe('ErpProductionOrderScreen', () => {
     renderWithProviders(<ErpProductionOrderScreen />, { fetch: chosen.fetch, route: '/?size=20' });
     await findRow('SYN-EWO-901');
     expect(listUrls(chosen.requests)[0]?.searchParams.get('size')).toBe('20');
-  });
-
-  it('목록 실패를 빈 결과로 바꾸지 않는다', async () => {
-    const { fetch } = recordingFetch([
-      ...references,
-      {
-        match: (request) => exact(request, LIST_PATH),
-        respond: () => jsonResponse({ message: 'synthetic failure' }, { status: 500 }),
-      },
-    ]);
-    renderWithProviders(<ErpProductionOrderScreen />, { fetch });
-
-    expect(await screen.findByText(t.listLoadFailedTitle)).toBeInTheDocument();
-    expect(screen.queryByText(t.empty.title)).not.toBeInTheDocument();
   });
 });

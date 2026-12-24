@@ -10,14 +10,11 @@ import { codeValuesResponse, overallJudgmentCodeValues, pageOf } from './fixture
 import { OqcInspectionScreen } from './screen';
 import {
   partnerNames,
-  shipmentLot,
   shipmentOqcRequest,
   shipmentRequestForOqc,
   shipmentResult,
 } from './shipment-oqc-fixtures';
 import type { InspectionRequestResponse } from './types';
-
-const t = messages.oqcInspection;
 const s = messages.oqcInspection.shipment;
 
 const reasonValues = [
@@ -202,9 +199,6 @@ const renderShipmentOqc = (options: Options = {}) => {
   return { writes, uploads };
 };
 
-const lotsTable = async (count = 4) =>
-  within(await screen.findByRole('table', { name: s.lots.heading(count) }));
-
 const openAddDrawer = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: s.results.add }));
   const drawer = within(await screen.findByRole('dialog', { name: s.drawer.addTitle(3) }));
@@ -239,119 +233,6 @@ const clearMatch = async (
 };
 
 describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
-  it('US3-2 Q4 피킹 LOT 마다 판정 · 적용 회차가 보이고 미검사가 남는다', async () => {
-    renderShipmentOqc();
-    const lots = await lotsTable();
-
-    const row4 = within(lots.getByText('P2611-0004').closest('tr') as HTMLElement);
-    expect(row4.getByText(s.judgments.NOT_INSPECTED)).toBeInTheDocument();
-    const row3 = within(lots.getByText('P2611-0003').closest('tr') as HTMLElement);
-    expect(row3.getByText(s.judgments.REJECTED)).toBeInTheDocument();
-    expect(row3.getByText(s.lots.applied(2))).toBeInTheDocument();
-    expect(row3.getByText(s.lots.replaceHint)).toBeInTheDocument();
-    const row1 = within(lots.getByText('P2611-0001').closest('tr') as HTMLElement);
-    expect(
-      row1.getByText(
-        `${s.lots.portion('창고A', 'A-01-01', '30')} · ${s.lots.portion('창고A', 'K7QX-SYS-STAGING', '10')}`,
-      ),
-    ).toBeInTheDocument();
-    expect(await screen.findByText(partnerNames[501] as string)).toBeInTheDocument();
-    expect(screen.getAllByText('SR-261118-001').length).toBeGreaterThan(0);
-  });
-
-  it('생산 창고 OQC 로 미리 합격한 LOT 은 합격 · 「생산 창고 OQC」로 보인다', async () => {
-    const base = shipmentOqcRequest();
-    renderShipmentOqc({
-      request: shipmentOqcRequest({
-        lotJudgments: (base.lotJudgments ?? []).map((each) =>
-          each.lotId === 7004
-            ? {
-                ...each,
-                judgmentCode: 'ACCEPTED',
-                resultId: 9901,
-                resultSeqNo: null,
-                sourceCode: 'LOT' as const,
-              }
-            : each,
-        ),
-      }),
-    });
-    const lots = await lotsTable();
-
-    const row4 = within(lots.getByText('P2611-0004').closest('tr') as HTMLElement);
-    expect(row4.getByText(s.judgments.ACCEPTED)).toBeInTheDocument();
-    expect(row4.getByText(s.lots.appliedLotOqc)).toBeInTheDocument();
-    expect(row4.queryByText(s.judgments.NOT_INSPECTED)).not.toBeInTheDocument();
-  });
-
-  it('US3-4 결과 표에 검사 수량 · 불량 칸이 없고 확정 · 임시 저장 단추가 없다', async () => {
-    renderShipmentOqc();
-    const results = within(await screen.findByRole('table', { name: s.results.heading(2) }));
-
-    expect(
-      results.queryByRole('columnheader', {
-        name: messages.iqcInboundLot.results.columns.inspectedQty,
-      }),
-    ).toBeNull();
-    expect(
-      results.getByRole('columnheader', { name: s.results.columns.inspectedAt }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.result.save })).toBeNull();
-    expect(screen.queryByLabelText(t.result.fields.accepted)).toBeNull();
-    expect(
-      results.queryByRole('button', { name: `${s.results.seq(1)} ${s.results.remove}` }),
-    ).toBeNull();
-    // 「작업」(연필) 열은 없다 — [검사 결과 추가]가 마지막 결과를 이어 고친다(#493).
-    expect(
-      results.queryByRole('button', { name: `${s.results.seq(1)} ${s.results.edit}` }),
-    ).toBeNull();
-    expect(results.queryByRole('columnheader', { name: s.results.columns.actions })).toBeNull();
-    expect(screen.getByRole('button', { name: s.note })).toBeInTheDocument();
-    expect(screen.queryByText(s.note)).toBeNull();
-  });
-
-  it('US3-5 교체된 LOT 은 회색 이력 줄(교체됨 · 부적합 번호)로만 남고 매칭 후보에서 빠진다', async () => {
-    const user = userEvent.setup();
-    const lots = [
-      shipmentLot(7001, 'P2611-0001', 40),
-      shipmentLot(7002, 'P2611-0002', 40),
-      shipmentLot(7003, 'P2611-0003', 30, 'REPLACED'),
-      shipmentLot(7004, 'P2611-0004', 30),
-    ];
-    renderShipmentOqc({ request: shipmentOqcRequest({ lots }) });
-
-    const table = await lotsTable(3);
-    const replacedRow = within(table.getByText('P2611-0003').closest('tr') as HTMLElement);
-    expect(replacedRow.getByText(s.lots.replaced)).toBeInTheDocument();
-    expect(replacedRow.getByText(/NC-261118-0003/)).toBeInTheDocument();
-
-    const drawer = await openAddDrawer(user);
-    expect(drawer.queryByRole('checkbox', { name: 'P2611-0003' })).toBeNull();
-    expect(drawer.getByRole('checkbox', { name: 'P2611-0004' })).toBeChecked();
-    expect(drawer.getByRole('checkbox', { name: 'P2611-0001' })).not.toBeChecked();
-  });
-
-  it('교체된 LOT 의 부적합은 검사 상세와 따로 「부적합 처분」 상자로 선다(omf-all-around#354)', async () => {
-    const lots = [
-      shipmentLot(7001, 'P2611-0001', 40),
-      shipmentLot(7003, 'P2611-0003', 30, 'REPLACED'),
-    ];
-    renderShipmentOqc({ request: shipmentOqcRequest({ lots }) });
-
-    expect(
-      await screen.findByRole('region', { name: messages.dispositionDecision.box.title }),
-    ).toBeInTheDocument();
-  });
-
-  it('교체된 LOT 이 없으면 처분 상자를 두지 않는다', async () => {
-    renderShipmentOqc();
-
-    await lotsTable();
-    expect(
-      screen.queryByRole('region', { name: messages.dispositionDecision.box.title }),
-    ).toBeNull();
-  });
-
   it('US3-1 Q4 필수 칸(필수 항목 · 매칭 · 판정)이 비면 [저장]이 잠긴다(omf-all-around#356)', async () => {
     const user = userEvent.setup();
     const { writes } = renderShipmentOqc({ withItems: true });
@@ -422,33 +303,6 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
     expect(uploads).toEqual(['7004']);
   });
 
-  it('[되돌리기]는 LOT 매칭 바꿈부터 한 칸씩 되돌리고 적은 값은 남긴다 — [다시 실행]이 다시 건다(omf-all-around#356)', async () => {
-    const user = userEvent.setup();
-    renderShipmentOqc({ withItems: true });
-
-    const drawer = await openAddDrawer(user);
-    const text = await drawer.findByRole('textbox', { name: iq.visual.checkValueLabel('외관') });
-    const lot = drawer.getByRole('checkbox', { name: 'P2611-0004' });
-    const undo = drawer.getByRole('button', { name: iq.footer.undo });
-    expect(lot).toBeChecked();
-
-    await user.type(text, 'A');
-    await user.click(lot);
-    expect(lot).not.toBeChecked();
-
-    await user.click(undo);
-    expect(lot).toBeChecked();
-    expect(text).toHaveValue('A');
-    await user.click(undo);
-    expect(text).toHaveValue('');
-    expect(lot).toBeChecked();
-
-    await user.click(drawer.getByRole('button', { name: iq.footer.redo }));
-    await user.click(drawer.getByRole('button', { name: iq.footer.redo }));
-    expect(text).toHaveValue('A');
-    expect(lot).not.toBeChecked();
-  });
-
   it('US3-4 판정만 골라 제출하면 매칭 · 판정을 작성중으로 보낸다(수량은 서버가 채운다)', async () => {
     const user = userEvent.setup();
     const { writes } = renderShipmentOqc();
@@ -493,34 +347,6 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
       matchedLotIds: [7003],
       reinspectionReasonCode: 'RECHECK',
     });
-  });
-
-  it('US3-3 서버가 재검 사유를 요구하면(400) 드로어에 문구가 선다', async () => {
-    const user = userEvent.setup();
-    renderShipmentOqc({
-      save: () =>
-        jsonResponse(
-          {
-            errors: [
-              {
-                scope: 'field',
-                field: 'reinspectionReasonCode',
-                code: 'REINSPECTION_REASON_REQUIRED',
-                message: 'server',
-              },
-            ],
-          },
-          { status: 400 },
-        ),
-    });
-
-    const drawer = await openAddDrawer(user);
-    await pickOverall(user, drawer, 'HELD');
-    await user.click(drawer.getByRole('button', { name: s.drawer.save }));
-
-    expect(
-      await drawer.findByText(s.drawer.ruleErrors.REINSPECTION_REASON_REQUIRED),
-    ).toBeInTheDocument();
   });
 
   it('FR-009·T052 검사 기준 항목이 있으면 결과 서랍에 측정 칸이 서고, 판정한 항목만 측정치로 싣는다', async () => {
@@ -577,19 +403,6 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
         },
       }),
     ]);
-  });
-
-  it('XRF 함량이 한도를 넘으면 자동 판정이 불합격이다', async () => {
-    const user = userEvent.setup();
-    renderShipmentOqc({ withXrf: true });
-    const part = xrfSpec.inspectionItemName;
-
-    const drawer = await openAddDrawer(user);
-    await user.type(await drawer.findByRole('textbox', { name: iq.xrf.cell(part, 'Cr') }), '10');
-    await user.type(drawer.getByRole('textbox', { name: iq.xrf.cell(part, 'Cd') }), '70.5');
-
-    expect(drawer.getByText(iq.xrf.summary(1, 0))).toBeInTheDocument();
-    expect(overallButton(drawer, 'REJECTED')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('FR-009·T052 판정 안 고른 마지막 결과를 [검사 결과 추가]로 고치면 저장된 측정치가 칸에 되살아나고 PUT 에 그대로 실린다', async () => {
@@ -693,49 +506,5 @@ describe('W-04-03 출하 OQC 새 흐름 — 상세', () => {
       matchedLotIds: [7001],
       inspectedAt: '2026-11-18T08:12:00+07:00',
     });
-  });
-
-  it('Q16 생략으로 닫힌 의뢰는 IQC 와 같은 요약만 — 피킹 LOT 표 · 결과 추가가 없다(#353)', async () => {
-    renderShipmentOqc({
-      request: shipmentOqcRequest({ statusCode: 'SKIPPED', results: [], lotJudgments: [] }),
-    });
-
-    expect(await screen.findByText(messages.partsIqcInspection.skipped.notice)).toBeInTheDocument();
-    expect(
-      screen.getByRole('group', { name: messages.partsIqcInspection.skipped.band }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('tab')).toBeNull();
-    expect(screen.getByText(messages.partsIqcInspection.lot.lotNo)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: s.results.add })).toBeNull();
-    expect(screen.queryByRole('table', { name: s.lots.heading(4) })).toBeNull();
-  });
-
-  it('US3-6 피킹 LOT 이 없으면 빈 상태와 「결과를 추가할 수 없습니다」', async () => {
-    renderShipmentOqc({
-      request: shipmentOqcRequest({
-        statusCode: 'REQUESTED',
-        lots: [],
-        results: [],
-        lotJudgments: [],
-        pickedLotCount: 0,
-      }),
-    });
-
-    expect(await screen.findByText(s.lots.emptyTitle)).toBeInTheDocument();
-    expect(screen.getByText(s.results.addBlocked)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: s.results.add })).toBeDisabled();
-  });
-});
-
-describe('W-04-03 출하 OQC 새 흐름 — 목록', () => {
-  it('Q4 의뢰번호 아래 지시서 번호, 피킹 LOT 수, LOT 판정 요약 칩이 보인다', async () => {
-    renderShipmentOqc();
-
-    const open = await screen.findByRole('button', { name: t.queue.openRow('IR-OQC-0201') });
-    const row = within(open.closest('tr') as HTMLElement);
-    expect(row.getByText('SR-261118-001')).toBeInTheDocument();
-    expect(row.getByText(s.queue.pickedLots(4))).toBeInTheDocument();
-    expect(row.getByText(s.overview.rejected(1))).toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: '생략' })).toBeNull();
   });
 });

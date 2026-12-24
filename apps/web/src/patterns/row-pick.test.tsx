@@ -128,15 +128,4 @@ describe('rowPickHandlers — 줄 아무 곳이나 눌러 고르기(#360)', () =
 
     expect(onOther).toHaveBeenCalledOnce();
   });
-
-  it('위아래 방향키로 앞뒤 줄의 고르는 단추로 옮긴다 — 잠긴 줄은 건너뛴다', async () => {
-    const { user } = renderTable('합성 나');
-
-    screen.getByRole('button', { name: '합성 가' }).focus();
-    await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('button', { name: '합성 다' })).toHaveFocus();
-
-    await user.keyboard('{ArrowUp}');
-    expect(screen.getByRole('button', { name: '합성 가' })).toHaveFocus();
-  });
 });

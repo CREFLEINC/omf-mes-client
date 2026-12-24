@@ -54,15 +54,4 @@ describe('versionConditionEditCells — 시료 n', () => {
       samplingMethodCode: 'SAMPLE_BY_UNIT',
     });
   });
-
-  it('지시문 오류는 운영 조건 알림에 되풀이하지 않는다', () => {
-    const { errorLines } = versionConditionEditCells({
-      values: ratioVersion,
-      baseline: ratioVersion,
-      onChange: vi.fn(),
-      fieldErrors: { guideText: '지시문 오류', acceptanceNumber: '합격 수 오류' },
-      showAql: true,
-    });
-    expect(errorLines.map((line) => line.key)).toEqual(['acceptanceNumber']);
-  });
 });

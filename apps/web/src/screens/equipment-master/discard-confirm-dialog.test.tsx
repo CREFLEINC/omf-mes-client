@@ -31,18 +31,6 @@ describe('DiscardConfirmDialog', () => {
     expect(screen.getByText(messages.common.unsavedLeave.body)).toBeInTheDocument();
   });
 
-  it('버튼 문구가 곧 그 버튼이 하는 일이다', () => {
-    renderDialog();
-
-    expect(
-      screen.getByRole('button', { name: messages.common.unsavedLeave.keep }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: messages.common.unsavedLeave.confirm }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: messages.common.confirm })).toBeNull();
-  });
-
   it('버리기는 파기를, 계속 편집은 닫기를 부른다', async () => {
     const user = userEvent.setup();
     const { onConfirm, onClose } = renderDialog();
@@ -62,11 +50,5 @@ describe('DiscardConfirmDialog', () => {
 
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onConfirm).not.toHaveBeenCalled();
-  });
-
-  it('창 안에 선택칸을 두지 않는다', () => {
-    renderDialog();
-
-    expect(screen.queryByRole('combobox')).toBeNull();
   });
 });

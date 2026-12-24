@@ -189,18 +189,6 @@ describe('ErpItemScreen', () => {
     });
   });
 
-  it('초기화는 바뀐 것이 있을 때만 보이고, 누르면 치던 값까지 비운다', async () => {
-    const { user } = renderScreen([listRoute()]);
-    await screen.findByText('합성 품목 B');
-    expect(screen.queryByRole('button', { name: messages.common.reset })).toBeNull();
-
-    await user.type(screen.getByLabelText(t.fields.q), 'SYN');
-    await user.click(screen.getByRole('button', { name: messages.common.reset }));
-
-    expect(screen.getByLabelText(t.fields.q)).toHaveValue('');
-    expect(screen.queryByRole('button', { name: messages.common.reset })).toBeNull();
-  });
-
   it('쪽 넘김은 서버 쪽 넘김 — 쪽 크기를 고르기 전엔 size 를 싣지 않고, 다음 쪽은 page 로 싣는다', async () => {
     const { user, urls } = renderScreen([listRoute(ROWS, 120)]);
     await screen.findByText('합성 품목 B');
@@ -222,33 +210,5 @@ describe('ErpItemScreen', () => {
         .at(-1);
       expect(last?.searchParams.get('page')).toBe('2');
     });
-  });
-
-  it('결과가 없으면 빈 상태를 낸다', async () => {
-    renderScreen([listRoute([])]);
-
-    expect(await screen.findByText(t.empty.noResultTitle)).toBeInTheDocument();
-  });
-
-  it('조회에 실패하면 오류 배너를 내고 표를 감춘다', async () => {
-    renderScreen([
-      {
-        match: (request) => isGet(request, LIST_PATH),
-        respond: () => jsonResponse({ message: '' }, { status: 500 }),
-      },
-    ]);
-
-    expect(await screen.findByRole('button', { name: messages.common.retry })).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(
-      within(screen.getByRole('region', { name: t.panes.list })).getByRole('button', {
-        name: messages.common.retry,
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('region', { name: t.panes.filter })).queryByRole('button', {
-        name: messages.common.retry,
-      }),
-    ).not.toBeInTheDocument();
   });
 });

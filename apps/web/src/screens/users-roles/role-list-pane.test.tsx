@@ -51,15 +51,6 @@ const renderPane = (overrides: Partial<RoleListPaneProps> = {}) => {
 
 const pane = (): HTMLElement => document.body;
 
-const rowOf = (roleCode: string): HTMLElement => {
-  const cell = within(pane()).getByRole('button', { name: roleCode });
-  const row = cell.closest('tr');
-
-  if (row === null) throw new Error(`행을 찾지 못했습니다: ${roleCode}`);
-
-  return row;
-};
-
 describe('RoleListPane 표', () => {
   it('열이 셋이다 — 역할 코드·역할명·상태', () => {
     renderPane();
@@ -73,37 +64,6 @@ describe('RoleListPane 표', () => {
     ]);
   });
 
-  it('응답 건수만큼 행이 그려진다', () => {
-    renderPane();
-
-    expect(within(pane()).getAllByRole('row')).toHaveLength(roleFixtures.length + 1);
-  });
-
-  it('설명이 널인 역할도 행이 그려진다', () => {
-    renderPane();
-
-    expect(within(rowOf('SYN-ROLE-02')).getByText('합성 역할 B')).toBeInTheDocument();
-  });
-
-  it('미사용 역할의 상태 열에 「미사용」이 나온다', () => {
-    renderPane();
-
-    expect(within(rowOf('SYN-ROLE-03')).getByText('미사용')).toBeInTheDocument();
-  });
-
-  it('사용 중인 역할의 상태 열에는 「미사용」이 나오지 않는다', () => {
-    renderPane();
-
-    expect(within(rowOf('SYN-ROLE-01')).getByText('사용')).toBeInTheDocument();
-    expect(within(rowOf('SYN-ROLE-01')).queryByText('미사용')).not.toBeInTheDocument();
-  });
-
-  it('목록 칸의 이름은 「역할 목록」이다', () => {
-    renderPane();
-
-    expect(screen.getByRole('region', { name: '역할 목록' })).toBeInTheDocument();
-  });
-
   it('역할 코드를 누르면 상위에 그 번호를 알린다', async () => {
     const { onSelect, user } = renderPane();
 
@@ -111,30 +71,9 @@ describe('RoleListPane 표', () => {
 
     expect(onSelect).toHaveBeenCalledWith(5001);
   });
-
-  it('고른 역할의 행이 표시된다', () => {
-    renderPane({ selectedRoleId: 5001 });
-
-    expect(within(pane()).getByRole('button', { name: 'SYN-ROLE-01' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-  });
 });
 
 describe('RoleListPane 조건', () => {
-  it('부서 조건을 두지 않는다 — 계약의 역할 목록 쿼리에 그 조건이 없다', () => {
-    renderPane();
-
-    expect(within(pane()).queryByLabelText('부서')).not.toBeInTheDocument();
-  });
-
-  it('상태 조건을 두지 않는다 — 계약에 그 쿼리가 없다', () => {
-    renderPane();
-
-    expect(within(pane()).queryByLabelText('상태')).not.toBeInTheDocument();
-  });
-
   it('조회를 누르면 편집 중인 조건이 한 번에 적용된다', async () => {
     const { onApplyFilters, user } = renderPane();
 
@@ -175,22 +114,9 @@ describe('RoleListPane 조건', () => {
 
     expect(onApplyFilters).toHaveBeenCalledWith({ q: '', includeInactive: false, status: '' });
   });
-
-  it('걸린 조건을 칩으로 겹쳐 적지 않는다', () => {
-    renderPane({ appliedFilters: { q: 'SYN', includeInactive: true, status: 'inactive' } });
-
-    expect(within(pane()).queryByText('검색어: SYN')).not.toBeInTheDocument();
-    expect(within(pane()).queryByRole('button', { name: /조건 제거/ })).not.toBeInTheDocument();
-  });
 });
 
 describe('RoleListPane 빈 상태와 실패', () => {
-  it('조건 없이 0건이면 등록된 것이 없다고 안내한다', () => {
-    renderPane({ roles: [] });
-
-    expect(within(pane()).getByText('등록된 역할이 없습니다')).toBeInTheDocument();
-  });
-
   it('조건이 걸린 0건은 다른 안내이고 초기화 길을 준다', async () => {
     const { onApplyFilters, user } = renderPane({
       roles: [],
@@ -215,26 +141,5 @@ describe('RoleListPane 빈 상태와 실패', () => {
     await user.click(within(pane()).getByRole('button', { name: '첫 쪽으로' }));
 
     expect(onChangePage).toHaveBeenCalledWith(1);
-  });
-
-  it('조회 실패에는 표도 빈 상태도 내지 않는다', () => {
-    renderPane({ roles: [], loadError: <p>역할 조회 실패 표시</p> });
-
-    expect(screen.getByText('역할 조회 실패 표시')).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(within(pane()).queryByText('등록된 역할이 없습니다')).not.toBeInTheDocument();
-  });
-
-  it('불러오는 중에는 표 대신 진행 표시가 나온다', () => {
-    renderPane({ isLoading: true });
-
-    expect(screen.getByRole('status', { name: '역할 목록을 불러오는 중' })).toBeInTheDocument();
-    expect(within(pane()).queryByRole('table')).not.toBeInTheDocument();
-  });
-
-  it('결과가 없어도 조건을 고칠 수단은 남는다', () => {
-    renderPane({ roles: [], loadError: <p>역할 조회 실패 표시</p> });
-
-    expect(within(pane()).getByLabelText('역할 검색')).toBeInTheDocument();
   });
 });

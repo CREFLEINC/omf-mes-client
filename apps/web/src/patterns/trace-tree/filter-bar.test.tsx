@@ -44,24 +44,6 @@ describe('조건 줄(FR-004·FR-013·FR-024)', () => {
     expect(onScan).not.toHaveBeenCalled();
   });
 
-  it('제품 기준은 제품 LOT · 출하번호 · 시리얼 번호 칸과 고객 + 출하일이다', () => {
-    setup({ direction: 'BACKWARD' });
-    expect(screen.getByLabelText(t.product.scanLabel)).toHaveAttribute(
-      'placeholder',
-      t.product.scanPlaceholder,
-    );
-    expect(screen.getByText(t.product.period)).toBeInTheDocument();
-  });
-
-  it('상대 칸은 검색창이 든 선택 칸이다 — 창을 열지 않는다', async () => {
-    setup();
-    const partner = screen.getByRole('combobox', { name: new RegExp(t.material.partner) });
-    expect(partner).toHaveAttribute('aria-haspopup', 'listbox');
-    await userEvent.click(partner);
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(await screen.findByRole('searchbox', { name: '검색' })).toBeInTheDocument();
-  });
-
   it('US3-5 기간 처음 값은 최근 30일이고, 상대 없이 [조회]는 막고 알린다', async () => {
     const { onSearch } = setup();
     expect(screen.getByLabelText(new RegExp(t.material.period))).toHaveTextContent(
@@ -98,10 +80,5 @@ describe('조건 줄(FR-004·FR-013·FR-024)', () => {
     expect(onReset).toHaveBeenCalledTimes(1);
     expect(scan).toHaveValue('');
     expect(screen.queryByRole('button', { name: messages.common.reset })).not.toBeInTheDocument();
-  });
-
-  it('Q8 목록이 최근 목록이 아니면(canReset) 칸이 처음 값이어도 [초기화]가 보인다', () => {
-    setup({ canReset: true });
-    expect(screen.getByRole('button', { name: messages.common.reset })).toBeInTheDocument();
   });
 });

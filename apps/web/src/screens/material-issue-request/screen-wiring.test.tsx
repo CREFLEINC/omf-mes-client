@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useSearchParams } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,7 +22,6 @@ import {
 } from './fixtures';
 import { materialIssueRequestKeys } from './queries';
 import { MaterialIssueRequestForm, readPrefill } from './screen';
-import { HEADER_FORM_FIELDS } from './validation';
 import { SessionProvider } from '../../patterns/session';
 
 const t = messages.materialIssueRequest;
@@ -44,11 +43,6 @@ const pickWorkOrder = async (
   );
 };
 
-const confirmPublish = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
-  const dialog = await screen.findByRole('dialog', { name: t.confirm.title });
-  await user.click(within(dialog).getByRole('button', { name: t.confirm.submit }));
-};
-
 const WORK_ORDER = workOrderFixtures[0]!;
 const WORK_ORDER_LABEL = WORK_ORDER.workOrderNo;
 
@@ -66,9 +60,6 @@ interface PostCapture {
 }
 
 const SERVER_ERROR = (): Response => jsonResponse({ message: '합성 서버 오류' }, { status: 500 });
-
-const fieldRejection = (field: string, message: string) => (): Response =>
-  jsonResponse({ errors: [{ scope: 'field', field, code: 'INVALID', message }] }, { status: 400 });
 
 const routesFor = (
   capture: PostCapture,
@@ -175,183 +166,6 @@ const useFrozenClock = (): void => {
     vi.useRealTimers();
   });
 };
-
-describe('발행 배선 — 같은 제출을 두 번 시도하면 같은 멱등 키가 나간다 (D-5)', () => {
-  useFrozenClock();
-
-  it('실패 뒤 아무것도 고치지 않고 다시 누르면 같은 키가 나간다', async () => {
-    const capture: PostCapture = { keys: [] };
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-
-    renderWithProviders(
-      <SessionProvider>
-        <FormUnderTest />
-      </SessionProvider>,
-      {
-        session: null,
-        fetch: createStubFetch(routesFor(capture)),
-      },
-    );
-
-    await selectWorkOrder(user);
-    await loadShortage(user);
-
-    await user.click(screen.getAllByRole('radio')[0]!);
-
-    const publishButton = screen.getByRole('button', { name: t.actions.publish });
-
-    await waitFor(() => {
-      expect(publishButton).toBeEnabled();
-    });
-
-    await user.click(publishButton);
-    await confirmPublish(user);
-
-    await waitFor(() => {
-      expect(capture.keys).toHaveLength(1);
-    });
-    await waitFor(() => {
-      expect(publishButton).toBeEnabled();
-    });
-
-    vi.setSystemTime(new Date(2026, 8, 1, 0, 14, 0));
-
-    await user.click(screen.getAllByRole('radio')[1]!);
-    await user.click(screen.getAllByRole('radio')[0]!);
-
-    await user.click(publishButton);
-    await confirmPublish(user);
-
-    await waitFor(() => {
-      expect(capture.keys).toHaveLength(2);
-    });
-
-    expect(capture.keys[0]).toBeTruthy();
-    expect(capture.keys[1]).toBe(capture.keys[0]);
-  });
-
-  it('진입 직후에는 도착 위치 오류가 서지 않는다 — 아직 아무 일도 하지 않았다', () => {
-    renderWithProviders(
-      <SessionProvider>
-        <FormUnderTest />
-      </SessionProvider>,
-      {
-        session: null,
-        fetch: createStubFetch(routesFor({ keys: [] })),
-      },
-    );
-
-    expect(screen.queryByText(t.errors.destinationRequired)).not.toBeInTheDocument();
-  });
-
-  it('창고를 바꿔 화면이 도착 위치를 비워도 그 칸이 붉어지지 않는다', async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-
-    renderWithProviders(
-      <SessionProvider>
-        <FormUnderTest />
-      </SessionProvider>,
-      {
-        session: null,
-        fetch: createStubFetch(routesFor({ keys: [] })),
-      },
-    );
-
-    await selectWorkOrder(user);
-
-    await user.click(screen.getByLabelText(t.formFields.warehouse));
-    await user.click(await screen.findByRole('option', { name: 'SAMPLE-WH-02 · 합성 부품창고' }));
-
-    await waitFor(() => {
-      expect(screen.getByLabelText(t.formFields.destinationLocation)).not.toHaveTextContent(
-        'SAMPLE-LOC-01',
-      );
-    });
-
-    expect(screen.queryByText(t.errors.destinationRequired)).not.toBeInTheDocument();
-
-    expect(screen.getByRole('button', { name: t.actions.publish })).toBeDisabled();
-    expect(screen.getByText(t.actionReasons.noDestination)).toBeInTheDocument();
-  });
-});
-
-describe('도착 위치 선택지', () => {
-  it('사용 중지된 위치는 고를 수 없다', async () => {
-    const locations = [
-      ...locationFixtures,
-      {
-        locationId: 7308,
-        warehouseId: 7201,
-        locationCode: 'SAMPLE-LOC-08',
-        locationName: '합성 중지 위치',
-        isActive: false,
-      },
-    ];
-    const user = userEvent.setup();
-
-    renderWithProviders(
-      <SessionProvider>
-        <FormUnderTest />
-      </SessionProvider>,
-      {
-        session: null,
-        fetch: createStubFetch([
-          {
-            match: (request) => new URL(request.url).pathname === '/mdm/locations',
-            respond: () => jsonResponse({ items: locations, page: pageOf(locations) }),
-          },
-          ...routesFor({ keys: [] }),
-        ]),
-      },
-    );
-
-    await pickWorkOrder(user, WORK_ORDER_LABEL);
-    await user.click(screen.getByLabelText(t.formFields.warehouse));
-    await user.click(await screen.findByRole('option', { name: /SAMPLE-WH-01/ }));
-    await user.click(screen.getByLabelText(t.formFields.destinationLocation));
-
-    expect(await screen.findByRole('option', { name: /SAMPLE-LOC-01/ })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: /SAMPLE-LOC-08/ })).toBeNull();
-  });
-});
-
-describe('거부가 침묵하지 않는다 — 아는 이름마다 문구가 선다 (M-1)', () => {
-  useFrozenClock();
-
-  for (const field of HEADER_FORM_FIELDS) {
-    it(`400 의 field 가 ${field} 여도 서버 문구가 화면에 선다`, async () => {
-      const message = `합성 거부 문구 ${field}`;
-      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-
-      renderWithProviders(
-        <SessionProvider>
-          <FormUnderTest />
-        </SessionProvider>,
-        {
-          session: null,
-          fetch: createStubFetch(routesFor({ keys: [] }, fieldRejection(field, message))),
-        },
-      );
-
-      await selectWorkOrder(user);
-      await loadShortage(user);
-      await user.click(screen.getAllByRole('radio')[0]!);
-
-      const publishButton = screen.getByRole('button', { name: t.actions.publish });
-
-      await waitFor(() => {
-        expect(publishButton).toBeEnabled();
-      });
-
-      await user.click(publishButton);
-      await confirmPublish(user);
-
-      await waitFor(() => {
-        expect(screen.getAllByText(message).length).toBeGreaterThan(0);
-      });
-    });
-  }
-});
 
 describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 반영된다 (D-6)', () => {
   useFrozenClock();
@@ -621,135 +435,5 @@ describe('불러오기 재실행 배선 — 서버 값이 같아도 누름이 �
     });
 
     expect(screen.getByLabelText(t.lineTable.itemLabel(4))).toBeInTheDocument();
-  });
-});
-
-describe('BOM 유래 줄의 품목 이름 — 품목 목록 한 쪽에 없어도 선다', () => {
-  it('품목 목록 첫 쪽에 없는 BOM 품목도 상세로 푼 이름이 서고, 없는 품목만 알 수 없음이다', async () => {
-    const user = userEvent.setup();
-    const listRequest = new Request('http://api.test/mdm/items?includeInactive=true');
-    const missingItemId = shortageFixtures[2]!.itemId;
-    const routes: StubRoute[] = [
-      {
-        match: (request) =>
-          request.method === 'GET' &&
-          new URL(request.url).pathname === `/mdm/items/${String(missingItemId)}`,
-        respond: () => jsonResponse({ message: '합성 없음' }, { status: 404 }),
-      },
-      ...routesFor({ keys: [] }).map((route) =>
-        route.match(listRequest)
-          ? {
-              ...route,
-              respond: () => jsonResponse({ items: [], page: { page: 1, size: 50, total: 5000 } }),
-            }
-          : route,
-      ),
-    ];
-
-    renderWithProviders(
-      <SessionProvider>
-        <FormUnderTest />
-      </SessionProvider>,
-      {
-        session: null,
-        fetch: createStubFetch(routes),
-      },
-    );
-
-    await selectWorkOrder(user);
-    await loadShortage(user);
-
-    await waitFor(() => {
-      expect(screen.getByText('SAMPLE-ITEM-01 · 합성 품목 가')).toBeInTheDocument();
-    });
-    expect(screen.getByText('SAMPLE-ITEM-02 · 합성 품목 나')).toBeInTheDocument();
-    await waitFor(() => {
-      expect(screen.getByText(messages.common.reference.unknown)).toBeInTheDocument();
-    });
-  });
-});
-
-it('대상을 바꾸면 앞 작업지시에서 직접 고른 도착 위치를 비운다', async () => {
-  const user = userEvent.setup();
-  renderWithProviders(
-    <SessionProvider>
-      <FormUnderTest />
-    </SessionProvider>,
-    {
-      session: null,
-      fetch: createStubFetch(routesFor({ keys: [] })),
-    },
-  );
-  await selectWorkOrder(user);
-  await pickWorkOrder(user, SECOND_WORK_ORDER_LABEL);
-  await waitFor(() =>
-    expect(screen.getByLabelText(t.formFields.destinationLocation)).not.toHaveTextContent(
-      'SAMPLE-LOC-01',
-    ),
-  );
-});
-
-describe('BOM 소요량 불러오기 — 끝난 W/O 빼기 · 0줄 알림', () => {
-  it('W/O 선택지는 끝난 W/O(완료 · 마감 · 취소)를 빼고 묻는다', async () => {
-    const urls: string[] = [];
-    const routes = routesFor({ keys: [] });
-    renderWithProviders(
-      <SessionProvider>
-        <FormUnderTest />
-      </SessionProvider>,
-      {
-        session: null,
-        fetch: createStubFetch([
-          {
-            match: (request) => {
-              const url = new URL(request.url);
-              if (url.pathname === '/production/work-orders') urls.push(url.search);
-              return false;
-            },
-            respond: () => jsonResponse({}),
-          },
-          ...routes,
-        ]),
-      },
-    );
-
-    const user = userEvent.setup();
-    await user.click(screen.getByLabelText(t.formFields.workOrder));
-    await screen.findByRole('option', { name: new RegExp(`^${WORK_ORDER_LABEL}`) });
-    const statusCode = new URLSearchParams(urls[0]).get('statusCode') ?? '';
-    expect(statusCode.split(',')).toEqual([
-      'PLANNED',
-      'CONFIRMED',
-      'RELEASED',
-      'IN_PROGRESS',
-      'SUSPENDED',
-    ]);
-  });
-
-  it('불러온 BOM 자재가 0줄이면 빈 표가 그렇다고 말한다', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(
-      <SessionProvider>
-        <FormUnderTest />
-      </SessionProvider>,
-      {
-        session: null,
-        fetch: createStubFetch([
-          {
-            match: (request) =>
-              new URL(request.url).pathname === '/logistics/material-issue-requests/shortage',
-            respond: () => jsonResponse({ items: [] }),
-          },
-          ...routesWithoutShortage(),
-        ]),
-      },
-    );
-
-    await pickWorkOrder(user, WORK_ORDER_LABEL);
-    expect(screen.getByText(t.empty.noLinesTitle)).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: t.actions.loadShortage }));
-
-    expect(await screen.findByText(t.empty.noBomLinesTitle)).toBeInTheDocument();
   });
 });

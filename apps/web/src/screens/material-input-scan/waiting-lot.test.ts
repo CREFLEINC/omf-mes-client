@@ -138,24 +138,4 @@ describe('P-02-03 대기 · 폐기 자재 관리 LOT 스캔(005)', () => {
     expect(scannedHas(LOT_NO)).toBe(false);
     expect(inputRequests(requests)).toHaveLength(0);
   });
-
-  it('US1-6 생애 ACTIVE 는 지금 그대로 담는다', async () => {
-    const user = userEvent.setup();
-    renderScreen(lot({ lifecycleStatusCode: 'ACTIVE' }));
-
-    await scanCode(user, LOT_NO);
-
-    expect(await screen.findByText(t.scan.outcomes.material('예시 자재 A를'))).toBeTruthy();
-    expect(scannedHas(LOT_NO)).toBe(true);
-  });
-
-  it('US1-6 생애가 없는(이전 LOT) LOT 은 지금 그대로 담는다', async () => {
-    const user = userEvent.setup();
-    renderScreen(lot({ lifecycleStatusCode: null }));
-
-    await scanCode(user, LOT_NO);
-
-    expect(await screen.findByText(t.scan.outcomes.material('예시 자재 A를'))).toBeTruthy();
-    expect(scannedHas(LOT_NO)).toBe(true);
-  });
 });

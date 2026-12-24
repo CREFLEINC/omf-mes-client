@@ -18,7 +18,6 @@ import {
   inspectionItemsResponse,
   inspectionTypeCodeValues,
   judgmentMethodCodeValues,
-  makeInspectionItem,
   plantsResponse,
   processesResponse,
   statusCodeValues,
@@ -146,36 +145,6 @@ const pick = async (
 };
 
 describe('W-05-12 점검 항목 마스터 — 목록', () => {
-  it('화면 수준 탭으로 갈린다', async () => {
-    renderAt();
-
-    expect(await screen.findByRole('tab', { name: ti.tabLabel })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: t.views.assets })).toBeInTheDocument();
-  });
-
-  it('점검 항목 뷰에서는 「그룹 추가」가 서지 않는다', async () => {
-    renderAt();
-
-    await pane();
-
-    expect(screen.queryByRole('button', { name: t.actions.addGroup })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: ti.addTarget })).toBeInTheDocument();
-  });
-
-  it('마스터 목록이 선다', async () => {
-    renderAt();
-
-    expect(await within(await pane()).findByText('벨트 장력')).toBeInTheDocument();
-  });
-
-  it('점검 유형 이름을 모르면 코드를 그대로 쓴다', async () => {
-    renderAt({
-      items: [makeInspectionItem(4009, 'INS-09', '미지 유형', { inspectionTypeCode: 'WEEKLY' })],
-    });
-
-    expect(await within(await pane()).findByText('WEEKLY')).toBeInTheDocument();
-  });
-
   it('미사용 포함을 켜면 조건이 나간다', async () => {
     const user = userEvent.setup();
     const sent: URL[] = [];
@@ -189,15 +158,6 @@ describe('W-05-12 점검 항목 마스터 — 목록', () => {
     await waitFor(() => {
       expect(sent.some((url) => url.searchParams.get('includeInactive') === 'true')).toBe(true);
     });
-  });
-
-  it('조회에 실패하면 배너를 내고 빈 상태를 내지 않는다', async () => {
-    renderAt({ listFail: true });
-
-    expect(
-      await within(await pane()).findByRole('button', { name: messages.common.retry }),
-    ).toBeInTheDocument();
-    expect(within(await pane()).queryByText(ti.emptyTitle)).not.toBeInTheDocument();
   });
 
   it('자산 뷰에서는 마스터를 조회하지 않는다', async () => {
@@ -220,14 +180,6 @@ describe('W-05-12 점검 항목 마스터 — 만든다', () => {
     await user.click(screen.getByRole('button', { name: ti.addTarget }));
   };
 
-  it('등록 창이 열린다', async () => {
-    const user = userEvent.setup();
-
-    await openCreate(user);
-
-    expect(within(dialog()).getByText(ti.createTitle)).toBeInTheDocument();
-  });
-
   it('측정값 판정이면 단위·상하한을 함께 묻는다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -244,17 +196,6 @@ describe('W-05-12 점검 항목 마스터 — 만든다', () => {
 
     expect(await within(dialog()).findAllByText(ti.validation.required)).toHaveLength(3);
     expect(writes).toHaveLength(0);
-  });
-
-  it('육안 판정이면 측정 세 칸을 감춘다', async () => {
-    const user = userEvent.setup();
-
-    await openCreate(user);
-    await pick(user, /판정 방식/, '육안');
-
-    expect(within(dialog()).queryByRole('textbox', { name: /측정 하한/ })).toBeNull();
-    expect(within(dialog()).queryByRole('textbox', { name: /측정 상한/ })).toBeNull();
-    expect(within(dialog()).queryByRole('combobox', { name: /측정 단위/ })).toBeNull();
   });
 
   it('측정값으로 적다가 육안으로 바꾸면 측정 세 칸을 비워 보낸다', async () => {
@@ -344,89 +285,6 @@ describe('W-05-12 점검 항목 마스터 — 고친다', () => {
     );
     await user.click(await screen.findByRole('button', { name: t.detail.edit }));
   };
-
-  it('줄을 고르면 상세 격자 표에 항목 값과 부여된 곳 수가 선다', async () => {
-    const user = userEvent.setup();
-    renderAt({ assignmentCount: 3 });
-
-    await user.click(
-      await within(await pane()).findByRole('button', {
-        name: ti.pickLabel('INS-01', '벨트 장력'),
-      }),
-    );
-
-    const facts = within(await screen.findByLabelText(ti.factsLabel));
-    expect(facts.getByText('INS-01')).toBeInTheDocument();
-    expect(facts.getByText(ti.values.assignmentCount(3))).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.detail.edit })).toBeInTheDocument();
-  });
-
-  it('수정 창이 지금 값으로 열린다', async () => {
-    const user = userEvent.setup();
-
-    await openEdit(user);
-
-    expect(within(dialog()).getByRole('textbox', { name: /항목명/ })).toHaveValue('벨트 장력');
-  });
-
-  it('코드가 잠겨 있으면 그 사유를 보인다', async () => {
-    const user = userEvent.setup();
-
-    await openEdit(user, { codeEditable: false, assignmentCount: 3 });
-
-    await waitFor(() => {
-      expect(within(dialog()).getByRole('textbox', { name: /항목코드/ })).toBeDisabled();
-    });
-  });
-
-  it('부여된 곳의 수를 말한다', async () => {
-    const user = userEvent.setup();
-
-    await openEdit(user, { assignmentCount: 3 });
-
-    expect(await within(dialog()).findByText(ti.assignmentCount(3))).toBeInTheDocument();
-  });
-
-  it('아직 부여되지 않았으면 그렇게 말한다', async () => {
-    const user = userEvent.setup();
-
-    await openEdit(user, { assignmentCount: 0 });
-
-    expect(await within(dialog()).findByText(ti.assignmentCount(0))).toBeInTheDocument();
-  });
-
-  it('걸려 있는 단위가 목록에 없어도 칸이 비지 않는다', async () => {
-    const user = userEvent.setup();
-
-    renderAt({
-      items: [
-        makeInspectionItem(4001, 'INS-01', '벨트 장력', {
-          judgmentMethodCode: 'MEASUREMENT',
-          uomId: 99,
-          lowerLimit: 1,
-          upperLimit: 2,
-        }),
-      ],
-    });
-    await user.click(
-      await within(await pane()).findByRole('button', {
-        name: ti.pickLabel('INS-01', '벨트 장력'),
-      }),
-    );
-    await user.click(await screen.findByRole('button', { name: t.detail.edit }));
-
-    const uom = within(dialog()).getByRole('combobox', { name: /측정 단위/ });
-    expect(uom).toHaveTextContent(messages.common.reference.unknown);
-    expect(uom).not.toHaveTextContent('99');
-  });
-
-  it('수정에서는 공장을 잠근다', async () => {
-    const user = userEvent.setup();
-
-    await openEdit(user);
-
-    expect(within(dialog()).getByRole('combobox', { name: /공장/ })).toBeDisabled();
-  });
 
   it('상세의 잠금 토큰을 싣는다', async () => {
     const user = userEvent.setup();

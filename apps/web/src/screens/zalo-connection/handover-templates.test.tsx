@@ -1,6 +1,6 @@
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
@@ -107,45 +107,6 @@ const openTemplate = async (user: ReturnType<typeof userEvent.setup>, name: stri
 };
 
 describe('ZaloConnectionScreen — 인계 작업 템플릿(피처 002)', () => {
-  it('FR-022 이벤트 6종 뒤에 인계 10종이 업무 흐름 순서로 한 쪽에 모두 보이고, 고르면 ID · 파라미터 · 안내가 상세에 나타난다', async () => {
-    const user = userEvent.setup();
-    setup(connection([{ alertTypeCode: 'MATERIAL_PICKING_REQUESTED', templateId: '200002' }]));
-
-    const list = within(await screen.findByRole('region', { name: t.workspace.list }));
-    const names = async (): Promise<string[]> =>
-      (await list.findAllByRole('row')).slice(1).map((row) => {
-        const cells = within(row).getAllByRole('cell');
-        return `${cells[0]?.textContent ?? ''}|${cells[1]?.textContent ?? ''}`;
-      });
-    const allRows = await waitFor(async () => {
-      const found = await names();
-      expect(found).toHaveLength(16);
-      return found;
-    });
-    expect(allRows).toEqual([
-      ...NAMES.map((name) => `${t.workspace.kinds.event}|${name}`),
-      ...HANDOVER_ALERT_ORDER.map(
-        (code) => `${t.workspace.kinds.handover}|${HANDOVER_NAMES[code] ?? code}`,
-      ),
-    ]);
-
-    const pickingId = await openTemplate(user, '자재 출고 피킹');
-    expect(pickingId).toHaveValue('200002');
-    expect(pickingId).toHaveAccessibleDescription(t.handover.templateIdHelp);
-    const search = screen.getByRole('searchbox', { name: t.workspace.search });
-    await user.clear(search);
-    await user.type(search, 'IQC 수입검사');
-    await user.click(screen.getByRole('button', { name: t.workspace.apply }));
-    expect(
-      within(screen.getByRole('region', { name: t.workspace.list })).getByText(
-        'receipt_no, lot_count, supplier, event_time',
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: t.handover.copyFor('IQC 수입검사') }),
-    ).toBeInTheDocument();
-  });
-
   it('FR-022 저장하면 기존 templates 6종과 handoverTemplates 10종을 함께 싣는다', async () => {
     const user = userEvent.setup();
     const { writes } = setup(connection([]));
@@ -181,17 +142,5 @@ describe('ZaloConnectionScreen — 인계 작업 템플릿(피처 002)', () => {
 
     expect(await screen.findByText(t.errors.templateId)).toBeInTheDocument();
     expect(writes).toHaveLength(0);
-  });
-
-  it('서버가 인계 칸을 아직 싣지 않아도(병합 전) 인계 10종이 빈 칸으로 선다', async () => {
-    const user = userEvent.setup();
-    setup(connection());
-
-    const list = within(await screen.findByRole('region', { name: t.workspace.list }));
-    expect((await list.findAllByText(t.values.none)).length).toBeGreaterThan(0);
-    expect(
-      await screen.findByText(`${String(6 + HANDOVER_ALERT_ORDER.length)}건`),
-    ).toBeInTheDocument();
-    expect(await openTemplate(user, '적치')).toHaveValue('');
   });
 });

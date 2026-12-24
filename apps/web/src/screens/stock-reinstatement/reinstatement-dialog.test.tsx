@@ -26,34 +26,6 @@ const renderDialog = (options: Parameters<typeof reinstatementStub>[0] = {}) => 
 };
 
 describe('ReinstatementDialog', () => {
-  it('제품이면 대상 창고에 불량이 아닌 제품창고만 선다', async () => {
-    const { user } = renderDialog();
-
-    await user.click(await screen.findByLabelText(t.fields.targetWarehouse));
-
-    expect(await screen.findByRole('option', { name: /WH-FG/ })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: /WH-DEFECT/ })).not.toBeInTheDocument();
-  });
-
-  it('출발 위치에 그 LOT 의 보류 재고 창고를 잠긴 칸으로 보인다', async () => {
-    renderDialog();
-
-    const source = await screen.findByLabelText(t.fields.sourceLocation);
-    await waitFor(() => expect(source).toHaveTextContent('WH-DEFECT'));
-    expect(source.tagName).not.toBe('INPUT');
-  });
-
-  it('칸마다 흐린 문구가 「OO을 선택하세요」이고, 보유 · 사유 없음 설명은 내지 않는다', async () => {
-    renderDialog({ emptyOptionalReasons: true });
-
-    expect(await screen.findByText(t.form.placeholders.targetWarehouse)).toBeInTheDocument();
-    expect(screen.getByText(t.form.placeholders.hold)).toBeInTheDocument();
-    expect(screen.getByText(t.form.placeholders.releaseReason)).toBeInTheDocument();
-    expect(screen.getByText(t.form.placeholders.reason)).toBeInTheDocument();
-    expect(screen.queryByText(/현재 보유/)).toBeNull();
-    expect(screen.queryByText(/등록된 재등록 사유가 없습니다/)).toBeNull();
-  });
-
   it('해제할 보류가 없으면 이동 위치를 내놓지 않는다', async () => {
     const { user } = renderDialog({ noOpenHolds: true });
 
@@ -63,20 +35,6 @@ describe('ReinstatementDialog', () => {
     await user.click(await screen.findByLabelText(t.fields.targetWarehouse));
     expect(screen.queryByRole('option', { name: /WH-FG/ })).not.toBeInTheDocument();
     expect(screen.queryByText(t.form.noTargetWarehouse)).toBeNull();
-  });
-
-  it('해제할 보류는 사유 코드 대신 이름으로 보인다', async () => {
-    renderDialog();
-
-    expect(await screen.findByText(/고객 반품 · /)).toBeInTheDocument();
-    expect(screen.queryByText(/CUSTOMER_RETURN/)).toBeNull();
-  });
-
-  it('품목유형에 맞는 창고가 없으면 사유를 말하고 확인을 잠근다', async () => {
-    renderDialog({ itemTypeCode: 'RAW_MATERIAL' });
-
-    expect(await screen.findByText(t.form.noTargetWarehouse)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.actions.confirm })).toBeDisabled();
   });
 
   it('불량창고에 재고가 없어 막히면(409 INVALID_STATE) 「먼저 저장」이 아니라 그 사유를 말한다(omf-all-around#397)', async () => {

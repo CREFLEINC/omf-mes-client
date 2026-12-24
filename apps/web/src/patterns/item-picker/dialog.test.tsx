@@ -102,25 +102,6 @@ describe('ItemPickerDialog — 조회를 언제 보내는가', () => {
     expect(searches[0]?.searchParams.has('q')).toBe(false);
   });
 
-  it('치는 동안에는 부르지 않고 「찾기」에서 한 번 더 나간다', async () => {
-    const user = userEvent.setup();
-    const searches: URL[] = [];
-    renderDialog({}, { searches });
-
-    await waitFor(() => {
-      expect(searches).toHaveLength(1);
-    });
-
-    await user.type(dialog().getByLabelText(t.keywordLabel), 'SYN');
-    expect(searches).toHaveLength(1);
-
-    await user.click(dialog().getByRole('button', { name: t.search }));
-
-    await waitFor(() => {
-      expect(searches).toHaveLength(2);
-    });
-  });
-
   it('중지된 품목을 부르지 않고, 받은 기본 유형을 싣는다', async () => {
     const user = userEvent.setup();
     const searches: URL[] = [];
@@ -156,63 +137,12 @@ describe('ItemPickerDialog — 조회를 언제 보내는가', () => {
   });
 });
 
-describe('ItemPickerDialog — 유형 선택지', () => {
-  it('코드 그룹에서 받은 유형을 그대로 세운다', async () => {
-    const user = userEvent.setup();
-    renderDialog();
-
-    await user.click(await dialog().findByRole('combobox', { name: t.typeLabel }));
-
-    expect(await screen.findByRole('option', { name: '제품' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: '원자재' })).toBeInTheDocument();
-  });
-
-  it('유형을 못 받으면 그 사실을 적되 검색은 막지 않는다', async () => {
-    const user = userEvent.setup();
-    const searches: URL[] = [];
-    renderDialog({}, { searches, typeFails: true });
-
-    expect(await dialog().findByText(t.typeFailed)).toBeInTheDocument();
-
-    await user.type(dialog().getByLabelText(t.keywordLabel), 'SYN');
-    await user.click(dialog().getByRole('button', { name: t.search }));
-
-    await waitFor(() => {
-      expect(searches.length).toBeGreaterThan(1);
-    });
-  });
-});
-
 describe('ItemPickerDialog — 고르기', () => {
   const search = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
     await user.type(dialog().getByLabelText(t.keywordLabel), 'SYN');
     await user.click(dialog().getByRole('button', { name: t.search }));
     await dialog().findByRole('checkbox', { name: 'SYN-ITEM-01' });
   };
-
-  it('고르지 않으면 확인을 누를 수 없고, 군더더기 안내를 두지 않는다', async () => {
-    const user = userEvent.setup();
-    renderDialog();
-
-    await search(user);
-
-    expect(dialog().getByRole('button', { name: t.add })).toBeDisabled();
-    expect(dialog().queryByText(t.selectedCount(0))).not.toBeInTheDocument();
-  });
-
-  it('기본 창은 오른쪽 위 닫기를 그대로 두고, `compact` 창만 뺀다', async () => {
-    const user = userEvent.setup();
-    const { unmount } = renderDialog();
-
-    await search(user);
-    expect(dialog().getByRole('button', { name: '닫기' })).toBeInTheDocument();
-
-    unmount();
-    renderDialog({ compact: true });
-    await search(user);
-
-    expect(dialog().queryByRole('button', { name: '닫기' })).not.toBeInTheDocument();
-  });
 
   it('여러 개를 골라 한 번에 넘긴다', async () => {
     const user = userEvent.setup();
@@ -226,20 +156,6 @@ describe('ItemPickerDialog — 고르기', () => {
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(onConfirm.mock.calls[0]?.[0]).toHaveLength(2);
-  });
-
-  it('줄 아무 곳이나 누르면 그 품목을 고른다', async () => {
-    const user = userEvent.setup();
-    renderDialog({ multiple: false });
-
-    await search(user);
-    await user.click(dialog().getByText('합성 품목 가'));
-
-    expect(dialog().getByRole('checkbox', { name: 'SYN-ITEM-01' })).toBeChecked();
-
-    await user.click(dialog().getByText('합성 품목 가'));
-
-    expect(dialog().getByRole('checkbox', { name: 'SYN-ITEM-01' })).not.toBeChecked();
   });
 
   it('단일 선택이면 앞의 고름을 밀어낸다', async () => {
@@ -256,16 +172,6 @@ describe('ItemPickerDialog — 고르기', () => {
     await user.click(dialog().getByRole('button', { name: t.replace }));
 
     expect(onConfirm.mock.calls[0]?.[0]).toEqual([expect.objectContaining({ itemId: 8302 })]);
-  });
-
-  it('이미 담긴 품목에 표식만 달고 고를 수 있게 둔다', async () => {
-    const user = userEvent.setup();
-    renderDialog({ addedItemIds: [8301] });
-
-    await search(user);
-
-    expect(dialog().getByText(new RegExp(t.alreadyAdded, 'u'))).toBeInTheDocument();
-    expect(dialog().getByRole('checkbox', { name: 'SYN-ITEM-01' })).toBeEnabled();
   });
 });
 

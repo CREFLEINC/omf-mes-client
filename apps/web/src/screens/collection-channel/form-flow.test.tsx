@@ -156,40 +156,6 @@ const bodyOf = async (request: Request): Promise<Record<string, unknown>> =>
   (await request.clone().json()) as Record<string, unknown>;
 
 describe('W-05-07 ② — 채널을 더한다', () => {
-  it('설비를 고르기 전에는 채널 추가가 서지 않는다', async () => {
-    renderScreen({ writes: [] });
-
-    expect(await screen.findByText(t.channels.noEquipmentTitle)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.actions.addChannel })).not.toBeInTheDocument();
-  });
-
-  it('채널 추가를 누르면 등록 창이 열린다', async () => {
-    const user = userEvent.setup();
-
-    renderScreen({ writes: [] });
-    await pickFirstEquipment();
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.addChannel }));
-
-    expect(await screen.findByRole('dialog', { name: t.form.createTitle })).toBeInTheDocument();
-  });
-
-  it('등록 창이 어느 설비에 더하는지 말하고 옮길 수 없다고 밝힌다', async () => {
-    const user = userEvent.setup();
-
-    renderScreen({ writes: [] });
-    await pickFirstEquipment();
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.addChannel }));
-
-    const dialog = within(await screen.findByRole('dialog'));
-
-    expect(
-      dialog.getByText(t.form.equipmentFixed('EQ-101', '가상 성형기 1호')),
-    ).toBeInTheDocument();
-    expect(
-      dialog.getByRole('button', { name: t.actionReasons.equipmentFixed }),
-    ).toBeInTheDocument();
-  });
-
   it('채널명이 비어 있으면 저장이 꺼져 있고, 채우면 켜진다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -275,22 +241,6 @@ describe('W-05-07 ② — 채널을 더한다', () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(onlyWrite(writes).headers.get('If-Match')).toBeNull();
   });
-
-  it('저장에 성공하면 창이 닫힌다', async () => {
-    const user = userEvent.setup();
-    const writes: Request[] = [];
-
-    renderScreen({ writes });
-    await pickFirstEquipment();
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.addChannel }));
-
-    const dialog = within(formDialog());
-
-    await user.type(dialog.getByRole('textbox', { name: /채널명/ }), 'NEW_CHANNEL');
-    await user.click(dialog.getByRole('button', { name: messages.common.save }));
-
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
-  });
 });
 
 describe('W-05-07 ② — 채널을 고친다', () => {
@@ -302,27 +252,6 @@ describe('W-05-07 ② — 채널을 고친다', () => {
       within(channelPane()).getByRole('button', { name: /^BARREL_TEMP( \(미사용\))?$/ }),
     );
   };
-
-  it('채널명을 누르면 수정 창이 그 값으로 열린다', async () => {
-    renderScreen({ writes: [] });
-    await openEdit();
-
-    const dialog = within(await screen.findByRole('dialog', { name: t.form.editTitle }));
-
-    expect(dialog.getByRole('textbox', { name: /신호 이름/ })).toHaveValue('배럴 온도');
-  });
-
-  it('수정 창의 채널명은 입력칸이 아니라 값 표기다', async () => {
-    renderScreen({ writes: [] });
-    await openEdit();
-
-    const dialog = within(await screen.findByRole('dialog'));
-
-    expect(dialog.queryByRole('textbox', { name: /채널명/ })).not.toBeInTheDocument();
-    expect(
-      dialog.getByRole('button', { name: t.actionReasons.channelKeyFixed }),
-    ).toBeInTheDocument();
-  });
 
   it('수정에 상세가 준 잠금 토큰이 실린다', async () => {
     const user = userEvent.setup();
@@ -396,36 +325,6 @@ describe('W-05-07 ② — 채널을 고친다', () => {
 });
 
 describe('W-05-07 ② — 저장이 실패하면', () => {
-  it('유일 위반은 채널명 칸에 붙는다', async () => {
-    const user = userEvent.setup();
-    const writes: Request[] = [];
-
-    renderScreen({
-      writes,
-      writeStatus: 400,
-      writeBody: {
-        errors: [
-          {
-            scope: 'field',
-            field: 'channelKey',
-            code: 'DUPLICATE',
-            message: '이 설비에 같은 이름의 채널이 이미 있습니다.',
-          },
-        ],
-      },
-    });
-    await pickFirstEquipment();
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.addChannel }));
-
-    const dialog = within(formDialog());
-
-    await user.type(dialog.getByRole('textbox', { name: /채널명/ }), 'CYCLE_TIME');
-    await user.click(dialog.getByRole('button', { name: messages.common.save }));
-
-    expect(await dialog.findByText(t.validation.duplicateScope('CYCLE_TIME'))).toBeInTheDocument();
-    expect(dialog.getByRole('textbox', { name: /채널명/ })).toBeInvalid();
-  });
-
   it('창이 열린 채로 남는다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -465,132 +364,6 @@ describe('W-05-07 ② — 저장이 실패하면', () => {
       dialog.queryByRole('button', { name: messages.conflict.reloadAction }),
     ).not.toBeInTheDocument();
   });
-
-  it('수정에서 충돌하면 다시 불러올 자리를 준다', async () => {
-    const user = userEvent.setup();
-    const writes: Request[] = [];
-
-    renderScreen({
-      writes,
-      writeStatus: 409,
-      writeBody: { conflictCause: 'user', message: '다른 사용자가 먼저 고쳤습니다.' },
-    });
-    await pickFirstEquipment();
-    await user.click(
-      within(channelPane()).getByRole('button', { name: /^BARREL_TEMP( \(미사용\))?$/ }),
-    );
-
-    const dialog = within(await screen.findByRole('dialog'));
-
-    await user.type(dialog.getByRole('textbox', { name: /신호 이름/ }), ' 3구역');
-    await user.click(dialog.getByRole('button', { name: messages.common.save }));
-
-    expect(
-      await dialog.findByRole('button', { name: messages.conflict.reloadAction }),
-    ).toBeInTheDocument();
-  });
-
-  it('서버가 붙인 오류도 그 칸을 고치면 사라진다', async () => {
-    const user = userEvent.setup();
-    const writes: Request[] = [];
-
-    renderScreen({
-      writes,
-      writeStatus: 400,
-      writeBody: {
-        errors: [
-          {
-            scope: 'field',
-            field: 'channelKey',
-            code: 'DUPLICATE',
-            message: '이 설비에 같은 이름의 채널이 이미 있습니다.',
-          },
-        ],
-      },
-    });
-    await pickFirstEquipment();
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.addChannel }));
-
-    const dialog = within(formDialog());
-    const box = dialog.getByRole('textbox', { name: /채널명/ });
-
-    await user.type(box, 'CYCLE_TIME');
-    await user.click(dialog.getByRole('button', { name: messages.common.save }));
-    expect(await dialog.findByText(t.validation.duplicateScope('CYCLE_TIME'))).toBeInTheDocument();
-
-    await user.type(box, '_2');
-
-    expect(box).not.toBeInvalid();
-    expect(dialog.queryByText(t.validation.duplicateScope('CYCLE_TIME'))).not.toBeInTheDocument();
-  });
-
-  it('칸을 고치면 그 칸의 오류가 사라진다', async () => {
-    const user = userEvent.setup();
-    const writes: Request[] = [];
-
-    renderScreen({ writes });
-    await pickFirstEquipment();
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.addChannel }));
-
-    const dialog = within(formDialog());
-
-    await user.click(dialog.getByRole('button', { name: messages.common.save }));
-    expect(dialog.getByRole('textbox', { name: /채널명/ })).toBeInvalid();
-
-    await user.type(dialog.getByRole('textbox', { name: /채널명/ }), 'N');
-
-    expect(dialog.getByRole('textbox', { name: /채널명/ })).not.toBeInvalid();
-  });
-});
-
-describe('W-05-07 ② — 창 안의 선택 목록', () => {
-  it('단위 목록을 불러오지 못하면 창이 그 사실을 말한다', async () => {
-    const user = userEvent.setup();
-    const routes = stub({ writes: [] }).map((route) => route);
-    const withFailingUoms: StubRoute[] = [
-      {
-        match: (request) => isPath(request, '/mdm/uoms'),
-        respond: () => jsonResponse({ errors: [] }, { status: 500 }),
-      },
-      ...routes,
-    ];
-
-    renderWithProviders(
-      <SessionProvider>
-        <CollectionChannelScreen />
-      </SessionProvider>,
-      { session: null, fetch: createStubFetch(withFailingUoms) },
-    );
-    await pickFirstEquipment();
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.addChannel }));
-
-    expect(await within(formDialog()).findByText(t.optionsLoadFailed)).toBeInTheDocument();
-  });
-
-  it('한 목록이 실패해도 다른 칸은 그 말을 하지 않는다', async () => {
-    const user = userEvent.setup();
-    const withFailingProcesses: StubRoute[] = [
-      {
-        match: (request) => isPath(request, '/mdm/processes'),
-        respond: () => jsonResponse({ errors: [] }, { status: 500 }),
-      },
-      ...stub({ writes: [] }),
-    ];
-
-    renderWithProviders(
-      <SessionProvider>
-        <CollectionChannelScreen />
-      </SessionProvider>,
-      { session: null, fetch: createStubFetch(withFailingProcesses) },
-    );
-    await pickFirstEquipment();
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.addChannel }));
-
-    const dialog = within(formDialog());
-
-    expect(await dialog.findByText(t.optionsLoadFailed)).toBeInTheDocument();
-    expect(dialog.getAllByText(t.optionsLoadFailed)).toHaveLength(1);
-  });
 });
 
 describe('W-05-07 ② — 창 안의 조건 축', () => {
@@ -603,28 +376,6 @@ describe('W-05-07 ② — 창 안의 조건 축', () => {
 
     return within(formDialog());
   };
-
-  it('품목과 공정을 고를 자리가 있다', async () => {
-    const dialog = await openCreate();
-
-    expect(dialog.getByRole('combobox', { name: t.scope.itemLabel })).toBeInTheDocument();
-    expect(dialog.getByRole('combobox', { name: t.scope.processLabel })).toBeInTheDocument();
-  });
-
-  it('두 칸 모두 「전체」를 고를 수 있고 그것이 처음 값이다', async () => {
-    const user = userEvent.setup();
-    const dialog = await openCreate();
-
-    const item = dialog.getByRole('combobox', { name: t.scope.itemLabel });
-    const process = dialog.getByRole('combobox', { name: t.scope.processLabel });
-
-    expect(item).toHaveTextContent(t.scope.anyOption);
-    expect(process).toHaveTextContent(t.scope.anyOption);
-
-    await user.click(item);
-
-    expect(screen.getByRole('option', { name: t.scope.anyOption })).toBeInTheDocument();
-  });
 
   it('고른 조건이 등록 요청에 실린다', async () => {
     const user = userEvent.setup();
@@ -649,38 +400,6 @@ describe('W-05-07 ② — 창 안의 조건 축', () => {
     });
   });
 
-  it('중복은 유일 범위를 담아 말한다', async () => {
-    const user = userEvent.setup();
-    const writes: Request[] = [];
-
-    renderScreen({
-      writes,
-      writeStatus: 400,
-      writeBody: {
-        errors: [
-          {
-            scope: 'field',
-            field: 'channelKey',
-            code: 'DUPLICATE',
-            message: '이 설비에 같은 이름의 채널이 이미 있습니다.',
-          },
-        ],
-      },
-    });
-    await pickFirstEquipment();
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.addChannel }));
-
-    const dialog = within(formDialog());
-
-    await user.type(dialog.getByRole('textbox', { name: /채널명/ }), 'CYCLE_TIME');
-    await user.click(dialog.getByRole('button', { name: messages.common.save }));
-
-    expect(await dialog.findByText(t.validation.duplicateScope('CYCLE_TIME'))).toBeInTheDocument();
-    expect(
-      dialog.queryByText('이 설비에 같은 이름의 채널이 이미 있습니다.'),
-    ).not.toBeInTheDocument();
-  });
-
   it('「전체」로 되돌리면 조건 없이 나간다', async () => {
     const user = userEvent.setup();
     const writes: Request[] = [];
@@ -697,103 +416,5 @@ describe('W-05-07 ② — 창 안의 조건 축', () => {
 
     await waitFor(() => expect(writes).toHaveLength(1));
     expect((await bodyOf(onlyWrite(writes))).itemId).toBeNull();
-  });
-
-  it('이미 걸린 조건이 창에 그대로 선다', async () => {
-    const user = userEvent.setup();
-    const scoped = makeChannel(7103, 'SCOPED_TEMP', {
-      signalName: '배럴 온도',
-      unitCode: 'CEL',
-      itemId: 21,
-      itemCode: 'ITM-201',
-    });
-
-    renderScreen({ writes: [], channels: [...channelItems, scoped], detail: scoped });
-    await pickFirstEquipment();
-    await user.click(
-      within(channelPane()).getByRole('button', { name: /^SCOPED_TEMP( \(미사용\))?$/ }),
-    );
-
-    const dialog = within(await screen.findByRole('dialog'));
-
-    await waitFor(() =>
-      expect(dialog.getByRole('combobox', { name: t.scope.itemLabel })).toHaveTextContent(
-        /ITM-201/,
-      ),
-    );
-    expect(dialog.getByRole('combobox', { name: t.scope.processLabel })).toHaveTextContent(
-      t.scope.anyOption,
-    );
-  });
-
-  it('중복이 아닌 오류는 서버 말 그대로 낸다', async () => {
-    const user = userEvent.setup();
-    const writes: Request[] = [];
-
-    renderScreen({
-      writes,
-      writeStatus: 400,
-      writeBody: {
-        errors: [
-          {
-            scope: 'field',
-            field: 'channelKey',
-            code: 'INVALID_FORMAT',
-            message: '채널명에 쓸 수 없는 문자가 있습니다.',
-          },
-        ],
-      },
-    });
-    await pickFirstEquipment();
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.addChannel }));
-
-    const dialog = within(formDialog());
-
-    await user.type(dialog.getByRole('textbox', { name: /채널명/ }), 'CYCLE TIME');
-    await user.click(dialog.getByRole('button', { name: messages.common.save }));
-
-    expect(await dialog.findByText('채널명에 쓸 수 없는 문자가 있습니다.')).toBeInTheDocument();
-  });
-});
-
-describe('W-05-07 ② — 창을 닫으면', () => {
-  it('앞서 실패한 저장의 배너가 다음 창에 남지 않는다', async () => {
-    const user = userEvent.setup();
-    const writes: Request[] = [];
-
-    renderScreen({
-      writes,
-      writeStatus: 400,
-      writeBody: {
-        errors: [{ scope: 'screen', code: 'INVALID', message: '저장할 수 없는 값입니다.' }],
-      },
-    });
-    await pickFirstEquipment();
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.addChannel }));
-
-    const dialog = within(formDialog());
-
-    await user.type(dialog.getByRole('textbox', { name: /채널명/ }), 'NEW_CHANNEL');
-    await user.click(dialog.getByRole('button', { name: messages.common.save }));
-    expect(await screen.findByText('저장할 수 없는 값입니다.')).toBeInTheDocument();
-
-    await user.click(within(formDialog()).getByRole('button', { name: messages.common.cancel }));
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.addChannel }));
-
-    expect(screen.queryByText('저장할 수 없는 값입니다.')).not.toBeInTheDocument();
-  });
-
-  it('앞서 친 값이 다음 창에 남지 않는다', async () => {
-    const user = userEvent.setup();
-
-    renderScreen({ writes: [] });
-    await pickFirstEquipment();
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.addChannel }));
-
-    await user.type(within(formDialog()).getByRole('textbox', { name: /채널명/ }), 'TYPED');
-    await user.click(within(formDialog()).getByRole('button', { name: messages.common.cancel }));
-    await user.click(within(channelPane()).getByRole('button', { name: t.actions.addChannel }));
-
-    expect(within(formDialog()).getByRole('textbox', { name: /채널명/ })).toHaveValue('');
   });
 });

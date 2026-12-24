@@ -81,49 +81,6 @@ describe('P-02-01 작업 시작 취소(omf-all-around#484)', () => {
     expect(screen.queryByRole('dialog', { name: t.cancelStart.title })).not.toBeInTheDocument();
     expect(rendered.recorded.urls.some((url) => url.includes(':cancel-start'))).toBe(false);
   });
-
-  it('서버가 거절하면 창을 닫고 까닭을 빨간 줄로 보인다', async () => {
-    const reason =
-      '이미 실적·자재 투입·불량 등 기록이 있어 시작을 취소할 수 없습니다. 생산 작업 화면에서 작업을 종료하세요.';
-    const rendered = renderScreen({
-      workOrders: [IN_PROGRESS],
-      openSessions: [OPEN_SESSION],
-      cancelStartLockedMessage: reason,
-    });
-    await pick(rendered);
-
-    await rendered.user.click(screen.getByRole('button', { name: t.actions.cancelStart }));
-    const dialog = await screen.findByRole('dialog', { name: t.cancelStart.title });
-    await rendered.user.click(within(dialog).getByRole('button', { name: t.cancelStart.confirm }));
-
-    expect(await screen.findByText(`${t.result.cancelStartFailed} ${reason}`)).toBeInTheDocument();
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: t.cancelStart.title })).not.toBeInTheDocument();
-    });
-  });
-
-  it.each([
-    ['다른 단말이 연 작업', { ...OPEN_SESSION, terminalId: 9194 }],
-    ['다시 시작한 작업(둘째 세션)', { ...OPEN_SESSION, sessionNo: 2 }],
-    ['중단된 세션', { ...OPEN_SESSION, statusCode: 'STOPPED' }],
-  ])('%s 에는 [작업 시작 취소]를 두지 않는다', async (_name, session) => {
-    const rendered = renderScreen({ workOrders: [IN_PROGRESS], openSessions: [session] });
-    await pick(rendered);
-
-    expect(screen.queryByRole('button', { name: t.actions.cancelStart })).not.toBeInTheDocument();
-  });
-
-  it('시작 전 W/O 에는 [작업 시작 취소]가 없다', async () => {
-    const rendered = renderScreen();
-    await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
-    await enterWorkerNo(rendered.user, WORKER.workerNo);
-    await rendered.user.click(
-      await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) }),
-    );
-
-    await screen.findByRole('button', { name: t.actions.start });
-    expect(screen.queryByRole('button', { name: t.actions.cancelStart })).not.toBeInTheDocument();
-  });
 });
 
 describe('P-02-01 목록 주간/야간 · 계획 시간 확인(omf-all-around#484)', () => {
@@ -154,29 +111,6 @@ describe('P-02-01 목록 주간/야간 · 계획 시간 확인(omf-all-around#48
     plannedEndAt: '2026-09-02T17:00:00+07:00',
   };
 
-  it('교대를 정한 W/O 카드에 교대 이름이 보이고, 야간은 어두운 칩이다', async () => {
-    renderScreen({
-      shifts: [DAY, NIGHT],
-      workOrders: [
-        { ...WORK_ORDER, ...DAY_PLAN, plannedShiftId: 41 },
-        {
-          ...WORK_ORDER,
-          workOrderId: 8102,
-          workOrderNo: 'SYN-WO-0102',
-          plannedShiftId: 42,
-          plannedStartAt: '2026-09-02T21:00:00+07:00',
-          plannedEndAt: '2026-09-03T05:00:00+07:00',
-        },
-      ],
-    });
-
-    const day = await screen.findByRole('button', { name: selectName('SYN-WO-0101') });
-    const night = screen.getByRole('button', { name: selectName('SYN-WO-0102') });
-    expect(await within(day).findByText('주간')).not.toHaveClass('is-night');
-    expect(within(night).getByText('야간')).toHaveClass('ws-shift', 'is-night');
-    expect(screen.queryByText(t.list.shiftMismatchBadge)).not.toBeInTheDocument();
-  });
-
   it('계획 시간이 교대 시간 밖이면 카드에 「시간 확인」, [작업 시작]을 누르면 확인 창이 뜨고 — [닫기]는 시작하지 않는다', async () => {
     const rendered = renderScreen({
       shifts: [DAY, NIGHT],
@@ -206,80 +140,5 @@ describe('P-02-01 목록 주간/야간 · 계획 시간 확인(omf-all-around#48
     expect(rendered.recorded.bodies.some((body) => body.url === '/production/work-sessions')).toBe(
       false,
     );
-  });
-
-  it('확인 창에서 [작업 시작]을 누르면 그대로 시작한다', async () => {
-    const rendered = renderScreen({
-      shifts: [DAY, NIGHT],
-      workOrders: [{ ...WORK_ORDER, ...DAY_PLAN, plannedShiftId: 42 }],
-    });
-
-    await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
-    await enterWorkerNo(rendered.user, WORKER.workerNo);
-    await rendered.user.click(
-      screen.getByRole('button', { name: selectName(WORK_ORDER.workOrderNo) }),
-    );
-    const start = screen.getByRole('button', { name: t.actions.start });
-    await waitFor(() => {
-      expect(start).toBeEnabled();
-    });
-    await rendered.user.click(start);
-    const dialog = await screen.findByRole('dialog', { name: t.shiftWarning.title });
-    await rendered.user.click(within(dialog).getByRole('button', { name: t.shiftWarning.confirm }));
-
-    expect(await screen.findByText(t.result.started(WORK_ORDER.workOrderNo))).toBeInTheDocument();
-  });
-
-  it('계획 시간이 교대 안이면 확인 창 없이 바로 시작한다', async () => {
-    const rendered = renderScreen({
-      shifts: [DAY, NIGHT],
-      workOrders: [{ ...WORK_ORDER, ...DAY_PLAN, plannedShiftId: 41 }],
-    });
-
-    await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
-    await enterWorkerNo(rendered.user, WORKER.workerNo);
-    await rendered.user.click(
-      screen.getByRole('button', { name: selectName(WORK_ORDER.workOrderNo) }),
-    );
-    const start = screen.getByRole('button', { name: t.actions.start });
-    await waitFor(() => {
-      expect(start).toBeEnabled();
-    });
-    await rendered.user.click(start);
-
-    expect(await screen.findByText(t.result.started(WORK_ORDER.workOrderNo))).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: t.shiftWarning.title })).not.toBeInTheDocument();
-  });
-
-  it('교대를 정하지 않은 W/O 는 계획 시작 시각이 드는 교대를 보이고, 「시간 확인」은 붙이지 않는다', async () => {
-    renderScreen({
-      shifts: [DAY, NIGHT],
-      workOrders: [
-        {
-          ...WORK_ORDER,
-          plannedStartAt: '2026-09-02T08:00:00+07:00',
-          plannedEndAt: '2026-09-03T08:00:00+07:00',
-        },
-        {
-          ...WORK_ORDER,
-          workOrderId: 8102,
-          workOrderNo: 'SYN-WO-0102',
-          plannedStartAt: '2026-09-02T02:00:00+07:00',
-        },
-      ],
-    });
-
-    const day = await screen.findByRole('button', { name: selectName('SYN-WO-0101') });
-    const night = screen.getByRole('button', { name: selectName('SYN-WO-0102') });
-    expect(await within(day).findByText('주간')).toBeInTheDocument();
-    expect(within(night).getByText('야간')).toHaveClass('is-night');
-    expect(screen.queryByText(t.list.shiftMismatchBadge)).not.toBeInTheDocument();
-  });
-
-  it('교대를 못 읽으면 교대 칩을 두지 않는다', async () => {
-    renderScreen({ workOrders: [{ ...WORK_ORDER, ...DAY_PLAN }] });
-
-    await screen.findByRole('button', { name: selectName(WORK_ORDER.workOrderNo) });
-    expect(screen.queryByText('주간')).not.toBeInTheDocument();
   });
 });

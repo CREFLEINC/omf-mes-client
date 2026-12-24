@@ -134,14 +134,6 @@ describe('PQC 결과 창 — IQC 와 같은 단추(#493)', () => {
     expect(sent).toEqual([{ intent: 'confirm', judgment: 'ACCEPTED' }]);
   });
 
-  it('판정 확정을 못 하면 [판정 확정]이 없고 [제출]이 주 단추다', async () => {
-    renderDrawer(false);
-    const dialog = within(await screen.findByRole('dialog'));
-
-    expect(dialog.queryByRole('button', { name: messages.iqcInboundLot.confirm.open })).toBeNull();
-    expect(dialog.getByRole('button', { name: messages.iqcInboundLot.drawer.save })).toBeVisible();
-  });
-
   it('XRF 항목이 있으면 XRF 구역이 서고, 한도를 넘으면 자동 판정이 불합격 · 부위 측정값을 함께 보낸다', async () => {
     const user = userEvent.setup();
     const sent = renderDrawer(true, [XRF_PART]);

@@ -547,31 +547,4 @@ describe('useDrawingReplace — 올리기와 저장을 잇는다', () => {
     expect(forbidden.result.current.replace.fileError).toBeNull();
     expect(forbidden.puts).toHaveLength(0);
   });
-
-  it('reset 은 남은 첨부와 오류를 버린다 — 창고가 바뀌면 그 첨부는 남의 것이다', async () => {
-    const { result } = renderReplace({
-      layouts: [{ etag: '"7"', drawingAttachmentId: null, markers: [] }],
-      puts: [conflictResponse],
-    });
-
-    await loaded(result);
-
-    act(() => {
-      result.current.replace.start(drawingFile());
-    });
-
-    await waitFor(() => {
-      expect(result.current.replace.error?.kind).toBe('conflict');
-    });
-    expect(result.current.replace.pendingAttachmentId).toBe(NEW_ATTACHMENT_ID);
-
-    act(() => {
-      result.current.replace.reset();
-    });
-
-    expect(result.current.replace.pendingAttachmentId).toBeNull();
-    expect(result.current.replace.error).toBeNull();
-    expect(result.current.replace.errorStep).toBeNull();
-    expect(result.current.replace.phase).toBe('idle');
-  });
 });

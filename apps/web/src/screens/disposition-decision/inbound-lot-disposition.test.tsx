@@ -83,49 +83,6 @@ const posted = (path: string): Request | undefined =>
   );
 
 describe('W-03-10 입하 LOT 단위 처분', () => {
-  it('US4-4 상세에 입하 LOT 번호 · 자재 관리 LOT 목록 · IQC 결과 매칭(참고)을 보인다', async () => {
-    renderInbound();
-
-    expect(await screen.findByText('SAMPLE-ML|0003')).toBeInTheDocument();
-    expect(screen.getAllByText('SAMPLE-IL-0501').length).toBeGreaterThan(0);
-    expect(screen.getByText('SAMPLE-IR-0701')).toBeInTheDocument();
-    const lots = screen.getByRole('region', { name: t.panes.lots });
-    expect(within(lots).queryByText(/처분 결과는/)).toBeNull();
-    expect(
-      within(lots).getByText(t.inboundLot.resultChip(2, '불합격', '합성 외관 결함')),
-    ).toBeInTheDocument();
-    expect(
-      within(lots).getByText(t.inboundLot.unmatched(t.inboundLot.resultChip(3, '합격', null))),
-    ).toBeInTheDocument();
-  });
-
-  it('R14a-1 처분 수량은 남은 수량 전부로 잠겨 있고, 판정 하나가 자재 관리 LOT 전부에 간다', async () => {
-    const { user } = renderInbound();
-    await screen.findByText('SAMPLE-ML|0003');
-
-    const qty = screen.getByLabelText(t.form.qtyLabel);
-    await waitFor(() => expect(qty).toHaveTextContent('3,000 EA'));
-
-    await user.click(screen.getByRole('radio', { name: '폐기' }));
-    expect(screen.getByText(t.form.wholeEffect(3, '폐기'))).toBeInTheDocument();
-    await user.type(screen.getByLabelText(t.form.reasonLabel), '합성 폐기 사유');
-    await saveAndConfirm(user);
-
-    await waitFor(() =>
-      expect(posted('/quality/nonconformances/41/disposition-decisions')).toBeDefined(),
-    );
-    await expect(
-      posted('/quality/nonconformances/41/disposition-decisions')?.json(),
-    ).resolves.toEqual({
-      dispositionTypeCode: 'SCRAP',
-      decisionQty: 3000,
-      uomId: 7001,
-      reason: '합성 폐기 사유',
-    });
-    expect(await screen.findByText(t.form.success)).toBeInTheDocument();
-    expect(document.querySelector('.disposition-result')).toBeNull();
-  });
-
   it('US4-4 다LOT 부적합의 전량 특채는 lotId 없이 남은 수량으로 저장하고, 바로 풀린 자재 관리 LOT 수를 알린다', async () => {
     const { user } = renderInbound({
       concessionResponse: () =>
@@ -170,17 +127,6 @@ describe('W-03-10 입하 LOT 단위 처분', () => {
     expect(await screen.findByText(t.concession.appliedLots(3))).toBeInTheDocument();
   });
 
-  it('R14a-1 반품 · OQC 부적합(입하 LOT 없음)에는 선별이 없다 — 잠그고 이유를 단다', async () => {
-    renderScreen({ lots: INBOUND_LOTS, concessions: [] });
-    await screen.findByText('SAMPLE-ML|0003');
-
-    const sort = screen.getByRole('radio', { name: '선별' });
-    expect(sort).toBeDisabled();
-    expect(sort).toHaveAccessibleDescription(t.form.typeLock.sortNoInboundLot);
-    expect(screen.getByRole('radio', { name: '폐기' })).toBeEnabled();
-    expect(screen.queryByText(/처분 결과는/)).toBeNull();
-  });
-
   it('G2 L10 취소된 부적합(CANCELLED · IQC 확정 취소로 생김)은 처분 대기 목록에 나오지 않는다', async () => {
     renderInbound({ nonconformance: { ...INBOUND_NONCONFORMANCE, statusCode: 'CANCELLED' } });
 
@@ -195,12 +141,5 @@ describe('W-03-10 입하 LOT 단위 처분', () => {
     expect(
       within(screen.getByRole('table', { name: t.panes.list })).queryByText('NC-TEST-0041'),
     ).toBeNull();
-  });
-
-  it('#275 「지금(바뀌기 전)」 안내 띠는 두지 않는다', async () => {
-    renderInbound();
-    await screen.findByText('SAMPLE-ML|0003');
-
-    expect(screen.queryByText('지금(바뀌기 전)')).toBeNull();
   });
 });

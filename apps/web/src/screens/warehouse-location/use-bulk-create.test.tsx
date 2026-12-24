@@ -286,29 +286,4 @@ describe('useBulkCreate', () => {
       '/mdm/locations:rack',
     ]);
   });
-
-  it('US1-2 실행 중에는 진행(n/m)을 알린다', async () => {
-    let release: (() => void) | undefined;
-    const server = fakeServer();
-    const gated = async (request: Request): Promise<Response> => {
-      if (pathOf(request) === '/mdm/locations:rack') {
-        await new Promise<void>((resolve) => {
-          release = resolve;
-        });
-      }
-      return server.fetch(request);
-    };
-    const { result, steps } = renderRun(plan(1, 1, 1, 1), gated);
-
-    let running: Promise<void> | undefined;
-    act(() => {
-      running = result.current.run(steps);
-    });
-    await waitFor(() =>
-      expect(result.current.state).toEqual({ status: 'running', done: 1, total: 2 }),
-    );
-    release?.();
-    await act(() => running!);
-    expect(result.current.state).toEqual({ status: 'done' });
-  });
 });

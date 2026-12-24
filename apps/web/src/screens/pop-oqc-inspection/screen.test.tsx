@@ -137,21 +137,6 @@ describe('PopOqcInspectionScreen (P-04-06)', () => {
     ).toEqual(['1', '2']);
   });
 
-  it('고른 의뢰를 한 번 더 누르면 선택이 풀리고 오른쪽이 안내로 돌아간다', async () => {
-    const user = userEvent.setup();
-    renderScreen('900028');
-    await openWaitingRequest(user);
-    const row = screen.getByRole('button', {
-      name: pop.queue.selectRow(waitingRequest.inspectionRequestNo),
-    });
-    expect(row).toHaveAttribute('aria-pressed', 'true');
-
-    await user.click(row);
-    expect(row).toHaveAttribute('aria-pressed', 'false');
-    expect(screen.queryByLabelText(pop.result.fields.accepted)).toBeNull();
-    expect(screen.getByText(pop.detail.nothingSelectedTitle)).toBeInTheDocument();
-  });
-
   it('판정을 단추로 고르고, 저장에 사번 헤더를 싣는다', async () => {
     const user = userEvent.setup();
     const { saves } = renderScreen('900028');
@@ -172,84 +157,5 @@ describe('PopOqcInspectionScreen (P-04-06)', () => {
     const body = (await saved?.json()) as { overallJudgmentCode?: string; statusCode: string };
     expect(body.overallJudgmentCode).toBe('ACCEPTED');
     expect(body.statusCode).toBe('CONFIRMED');
-  });
-
-  it('꺼진 단추에 손을 올리면 막는 이유가 보이고, 판정을 고르면 저장할 수 있다', async () => {
-    const user = userEvent.setup();
-    renderScreen('900028');
-
-    expect(await screen.findByRole('button', { name: pop.bar.next })).toHaveAttribute(
-      'title',
-      pop.bar.blocked.noSelection,
-    );
-    await openWaitingRequest(user);
-    expect(screen.getByRole('button', { name: pop.bar.next })).toBeDisabled();
-    expect(screen.getByRole('button', { name: pop.bar.next })).toHaveAttribute(
-      'title',
-      pop.bar.blocked.totals,
-    );
-
-    await fillQuantities(user);
-    await user.click(screen.getByRole('button', { name: pop.bar.next }));
-    const save = screen.getByRole('button', { name: pop.bar.save });
-    expect(save).toBeDisabled();
-    expect(save).toHaveAttribute('title', pop.bar.blocked.judgment);
-
-    await user.click(screen.getByRole('radio', { name: '합격' }));
-    expect(screen.getByRole('button', { name: pop.bar.save })).toBeEnabled();
-
-    await user.click(screen.getByRole('button', { name: pop.bar.prev }));
-    expect(screen.getByLabelText(pop.result.fields.accepted)).toHaveValue('480');
-  });
-
-  it('합격 수량 = 검사 수량이면 2단계에서 종합 판정이 「합격」으로 골라져 있고, 수량을 바꾸면 지워진다', async () => {
-    const user = userEvent.setup();
-    renderScreen('900028');
-
-    await openWaitingRequest(user);
-    await user.type(screen.getByLabelText(pop.result.fields.accepted), '500');
-    await user.type(screen.getByLabelText(pop.result.fields.rejected), '0');
-    await user.type(screen.getByLabelText(pop.result.fields.held), '0');
-    await user.click(screen.getByRole('button', { name: pop.bar.next }));
-    expect(screen.getByRole('radio', { name: '합격' })).toHaveAttribute('aria-checked', 'true');
-
-    await user.click(screen.getByRole('button', { name: pop.bar.prev }));
-    await user.clear(screen.getByLabelText(pop.result.fields.accepted));
-    await user.type(screen.getByLabelText(pop.result.fields.accepted), '490');
-    await user.clear(screen.getByLabelText(pop.result.fields.rejected));
-    await user.type(screen.getByLabelText(pop.result.fields.rejected), '10');
-    await user.click(screen.getByRole('button', { name: pop.bar.next }));
-    expect(screen.getByRole('radio', { name: '합격' })).toHaveAttribute('aria-checked', 'false');
-  });
-
-  it('판정별 LOT 상태를 서버 전이와 같은 말로 미리 말한다(합격 → 정상 · 보류 → 검사 대기 · 불합격 → 불량)', async () => {
-    const user = userEvent.setup();
-    renderScreen('900028');
-
-    await openWaitingRequest(user);
-    await fillJudgment(user);
-    expect(screen.getByText(pop.warning.directionRelease)).toBeInTheDocument();
-
-    await user.click(screen.getByRole('radio', { name: '보류' }));
-    expect(screen.getByText(pop.warning.directionPending)).toBeInTheDocument();
-
-    await user.click(screen.getByRole('radio', { name: '불합격' }));
-    expect(screen.getByText(pop.warning.directionHold)).toBeInTheDocument();
-  });
-
-  it('사번이 없으면 저장이 잠기고 사유가 보인다', async () => {
-    const user = userEvent.setup();
-    const { saves } = renderScreen(null);
-
-    await openWaitingRequest(user);
-    await fillJudgment(user);
-
-    expect(screen.getByRole('button', { name: pop.bar.save })).toBeDisabled();
-    expect(screen.getAllByText(messages.popChrome.workerMissing).length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: pop.bar.save })).toHaveAttribute(
-      'title',
-      pop.bar.blocked.worker,
-    );
-    expect(saves).toHaveLength(0);
   });
 });

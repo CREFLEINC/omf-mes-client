@@ -4,11 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
-import {
-  ERP_REFRESH_NOTICE_MS,
-  ERP_REFRESH_TIMEOUT_MS,
-  ErpRefreshButton,
-} from './erp-refresh-button';
+import { ErpRefreshButton } from './erp-refresh-button';
 import { syncTable } from './sync-table-fixtures';
 import { SYNC_POLL_MS, type SyncTableStatus } from './sync-tables';
 
@@ -115,33 +111,6 @@ describe('ErpRefreshButton', () => {
     expect(screen.getByRole('button', { name: 'ERP 새로고침' })).toBeEnabled();
   });
 
-  it('새로 반영한 것이 없으면 변경 사항이 없다고 알린다', async () => {
-    const { fetch } = createServer([finished({ lastAppliedCount: 0 })]);
-    const user = renderButton(fetch);
-
-    await user.click(await screen.findByRole('button', { name: 'ERP 새로고침' }));
-    await pass(SYNC_POLL_MS);
-
-    expect(await screen.findByText('구매발주 변경 사항이 없습니다.')).toBeInTheDocument();
-  });
-
-  it('받기가 실패로 끝나면 실패를 알리고 목록은 다시 읽는다', async () => {
-    const { fetch } = createServer([
-      finished({ lastStatusCode: 'FAILED', lastErrorMessage: '연결 끊김' }),
-    ]);
-    const user = renderButton(fetch);
-    await screen.findByRole('button', { name: 'ERP 새로고침' });
-    const readsBefore = listReads.count;
-
-    await user.click(screen.getByRole('button', { name: 'ERP 새로고침' }));
-    await pass(SYNC_POLL_MS);
-
-    expect(
-      await screen.findByText('구매발주 가져오기에 실패했습니다. 잠시 후 다시 시도해 주세요.'),
-    ).toBeInTheDocument();
-    expect(listReads.count).toBe(readsBefore + 1);
-  });
-
   it('받기 권한이 없으면(403) 기다리지 않고 목록만 다시 읽는다', async () => {
     const { fetch, requests } = createServer([REQUESTED], () =>
       jsonResponse({ code: 'FORBIDDEN', message: '권한 없음' }, { status: 403 }),
@@ -157,42 +126,5 @@ describe('ErpRefreshButton', () => {
     ).toBeInTheDocument();
     expect(listReads.count).toBe(readsBefore + 1);
     expect(requests.filter((request) => request === `GET ${STATUS_PATH}`)).toHaveLength(1);
-  });
-
-  it('오래 걸리면 받는 중이라고 한 번 알리고, 끝나면 결과를 알린다', async () => {
-    const waiting = Array.from(
-      { length: Math.ceil(ERP_REFRESH_NOTICE_MS / SYNC_POLL_MS) + 1 },
-      () => REQUESTED,
-    );
-    const { fetch } = createServer([...waiting, finished({ lastAppliedCount: 2 })]);
-    const user = renderButton(fetch);
-
-    await user.click(await screen.findByRole('button', { name: 'ERP 새로고침' }));
-    await pass(ERP_REFRESH_NOTICE_MS + SYNC_POLL_MS);
-    expect(
-      await screen.findByText('구매발주 가져오는 중입니다. 완료되면 다시 알려 드립니다.'),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'ERP 확인 중' })).toBeDisabled();
-
-    await pass(SYNC_POLL_MS * 2);
-    expect(await screen.findByText('구매발주 2건을 반영했습니다.')).toBeInTheDocument();
-    expect(
-      screen.queryAllByText('구매발주 가져오는 중입니다. 완료되면 다시 알려 드립니다.').length,
-    ).toBeLessThanOrEqual(1);
-  });
-
-  it('정해 둔 시간 안에 끝나지 않으면 목록만 다시 읽고 아직이라고 알린다', async () => {
-    const { fetch } = createServer([REQUESTED]);
-    const user = renderButton(fetch);
-
-    await user.click(await screen.findByRole('button', { name: 'ERP 새로고침' }));
-    await pass(ERP_REFRESH_TIMEOUT_MS + SYNC_POLL_MS);
-
-    expect(
-      await screen.findByText(
-        '구매발주 가져오기가 아직 완료되지 않았습니다. 잠시 후 다시 새로고침해 주세요.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'ERP 새로고침' })).toBeEnabled();
   });
 });

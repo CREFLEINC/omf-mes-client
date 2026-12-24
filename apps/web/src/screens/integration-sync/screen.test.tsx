@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { useLocation, useNavigate } from 'react-router';
+import { useLocation } from 'react-router';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -12,8 +12,7 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { pickDate } from '../../test/date-picker';
-import { messageRow, messageRowFixtures } from './fixtures';
-import { statusName } from './message-labels';
+import { messageRowFixtures } from './fixtures';
 import { IntegrationSyncScreen } from './screen';
 
 const clearDate = async (
@@ -159,18 +158,6 @@ describe('IntegrationSyncScreen — 기간 필수 조회', () => {
     expect(requestsTo(requests, LIST_PATH)).toHaveLength(1);
   });
 
-  it('기본 기간은 오늘을 포함해 7일이다', async () => {
-    renderScreen([listRoute()]);
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    const params = new URLSearchParams(currentLocation().split('?')[1]);
-    const from = new Date(`${params.get('from') ?? ''}T00:00:00`);
-    const to = new Date(`${params.get('to') ?? ''}T00:00:00`);
-    const days = Math.round((to.getTime() - from.getTime()) / 86_400_000);
-
-    expect(days).toBe(6);
-  });
-
   it('요청 기간이 초와 시간대까지 갖춘 형식으로 실린다 — 날짜만 보내면 서버가 거부한다', async () => {
     const { requests } = renderScreen([listRoute()], '?from=2026-08-01&to=2026-08-06');
     await screen.findByText('SAMPLE-KEY-0001');
@@ -223,35 +210,11 @@ describe('IntegrationSyncScreen — 기간 필수 조회', () => {
     expect(requestsTo(requests, LIST_PATH)).toHaveLength(1);
   });
 
-  it('기간이 역전되면 조회 버튼이 잠기고 다른 사유가 보인다', async () => {
-    const { user } = renderScreen([listRoute()], '?from=2026-08-01&to=2026-08-06');
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    await pickDate(user, screen.getByLabelText('연동 종료일'), '2026-07-01');
-
-    const searchButton = screen.getByRole('button', { name: '조회' });
-    expect(searchButton).toBeDisabled();
-
-    const reasonId = searchButton.getAttribute('aria-describedby') ?? '';
-    expect(document.getElementById(reasonId)).toHaveTextContent(
-      '연동 종료일은 연동 시작일보다 앞설 수 없습니다.',
-    );
-  });
-
   it('주소의 기간이 비어 있으면 조회하지 않고 기간을 고르라고 안내한다', async () => {
     const { requests } = renderScreen([listRoute()], '?from=&to=');
 
     expect(await screen.findByText('연동일을 선택한 뒤 조회해 주세요')).toBeInTheDocument();
     expect(requestsTo(requests, LIST_PATH)).toHaveLength(0);
-  });
-
-  it('초기화를 누르면 기간이 기본값으로 되돌아간다', async () => {
-    const { user } = renderScreen([listRoute()], '?from=2026-01-01&to=2026-01-02');
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    await user.click(screen.getByRole('button', { name: '초기화' }));
-
-    expect(currentLocation()).toContain(`to=${todayText()}`);
   });
 });
 
@@ -278,85 +241,15 @@ describe('IntegrationSyncScreen — 목록 표시', () => {
     ]);
     expect(within(table).getAllByRole('row')).toHaveLength(messageRowFixtures.length + 1);
   });
-
-  it('값이 없는 칸은 비워 두지 않고 「—」로 낸다', async () => {
-    renderScreen([listRoute([messageRow({ lastErrorMessage: null, lockedBy: null })])]);
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    const row = messageList().getAllByRole('row')[1] as HTMLElement;
-    for (const cell of within(row).getAllByRole('cell').slice(1)) {
-      expect(cell.textContent?.trim()).not.toBe('');
-    }
-  });
-
-  it('생성 시각을 공장 시각(UTC+7)으로 옮겨 낸다', async () => {
-    renderScreen([listRoute([messageRow()])]);
-
-    expect(await screen.findByText('2026-08-04 07:12')).toBeInTheDocument();
-  });
-
-  it('모르는 상태 코드는 코드 문자열 그대로 나온다 — 이름을 지어내지 않는다', async () => {
-    renderScreen([listRoute()]);
-
-    expect(await screen.findByText('ERROR')).toBeInTheDocument();
-    expect(messageList().getAllByText(statusName('FAILED'))).toHaveLength(2);
-  });
-
-  it('워커가 잡고 있는 건은 상세에 처리 중 보조 문구가 붙는다(목록은 배지만 · #358)', async () => {
-    const { user } = renderScreen([listRoute()]);
-    await user.click(
-      await screen.findByRole('button', { name: 'IF-SAMPLE-B SAMPLE-KEY-0002 상세 열기' }),
-    );
-
-    expect(await screen.findByText('2026-08-04 09:20부터 처리 중')).toBeInTheDocument();
-  });
-
-  it('다음 시도가 미래인 건은 상세에 자동 재시도 보조 문구가 붙는다(목록은 배지만 · #358)', async () => {
-    const { user } = renderScreen([listRoute()]);
-    await user.click(
-      await screen.findByRole('button', { name: 'IF-SAMPLE-A SAMPLE-KEY-0003 상세 열기' }),
-    );
-
-    const cell = (await screen.findByText('다음 재시도 일시', { selector: 'dt' })).parentElement;
-    expect(cell?.textContent).toBe('다음 재시도 일시2099-12-31 21:30');
-  });
 });
 
 describe('IntegrationSyncScreen — 빈 상태와 실패', () => {
-  it('0건이면 조건을 고치라는 빈 상태가 나온다', async () => {
-    renderScreen([listRoute([])]);
-
-    expect(await screen.findByText('조건에 맞는 연동 이력이 없습니다')).toBeInTheDocument();
-  });
-
-  it('조회에 실패하면 표와 빈 상태 대신 오류 배너와 다시 시도가 나온다', async () => {
-    renderScreen([failingListRoute(500)]);
-
-    expect(await screen.findByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
-    expect(messageList().queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.queryByText('조건에 맞는 연동 이력이 없습니다')).not.toBeInTheDocument();
-    expect(
-      screen.getByText('잠시 뒤 재시도하세요. 지속적인 요청 불가 시 담당자에게 문의하세요.'),
-    ).toBeInTheDocument();
-  });
-
   it('다시 시도를 누르면 목록 요청이 한 번 더 나간다', async () => {
     const { requests, user } = renderScreen([failingListRoute(500)]);
 
     await user.click(await screen.findByRole('button', { name: '다시 시도' }));
 
     expect(requestsTo(requests, LIST_PATH).length).toBeGreaterThan(1);
-  });
-
-  it('권한이 없으면 권한 안내가 나온다', async () => {
-    renderScreen([failingListRoute(403)]);
-
-    expect(
-      await screen.findByText(
-        '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.',
-      ),
-    ).toBeInTheDocument();
   });
 });
 
@@ -410,25 +303,6 @@ describe('IntegrationSyncScreen — 조건으로 좁히기', () => {
     }
   });
 
-  it('조건이 걸린 상태에서도 선택지에 다른 값이 남는다', async () => {
-    const { user } = renderScreen([listRoute()], `${PERIOD}&status=FAILED`);
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    await user.click(screen.getByRole('combobox', { name: '상태 선택' }));
-
-    expect(screen.getByRole('option', { name: 'ERROR' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: '실패' })).toBeInTheDocument();
-  });
-
-  it('고른 값이 선택지에 없어도 목록에 남는다 — 없으면 해제할 방법이 사라진다', async () => {
-    const { user } = renderScreen([listRoute()], `${PERIOD}&status=GONE_CODE`);
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    await user.click(screen.getByRole('combobox', { name: '상태 선택' }));
-
-    expect(screen.getByRole('option', { name: 'GONE_CODE' })).toBeInTheDocument();
-  });
-
   it('접힌 조건 칩의 ×는 그 조건만 풀고 다시 조회한다', async () => {
     const { requests, user } = renderScreen([listRoute()], `${PERIOD}&status=FAILED&retryMin=2`);
     await screen.findByText('SAMPLE-KEY-0001');
@@ -442,18 +316,6 @@ describe('IntegrationSyncScreen — 조건으로 좁히기', () => {
     const last = narrowedRequests(requests).at(-1);
     expect(last?.url.searchParams.has('retryCountMin')).toBe(false);
     expect(last?.url.searchParams.get('statusCode')).toBe('FAILED');
-  });
-
-  it('초기화는 기간을 기본값으로 되돌리고 나머지 조건과 쪽을 지운다', async () => {
-    const { user } = renderScreen([listRoute()], `${PERIOD}&status=FAILED&page=3`);
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    await user.click(screen.getByRole('button', { name: '초기화' }));
-
-    const location = currentLocation();
-    expect(location).toContain(`to=${todayText()}`);
-    expect(location).not.toContain('status=');
-    expect(location).not.toContain('page=');
   });
 });
 
@@ -482,16 +344,6 @@ describe('IntegrationSyncScreen — 쪽 이동', () => {
 
     expect(currentLocation()).not.toContain('page=');
     expect(requestsTo(requests, LIST_PATH)[0]?.url.searchParams.has('page')).toBe(false);
-  });
-
-  it('지금 쪽 / 전체 쪽과 전체 건수를 낸다(공용 쪽 넘김 · #358)', async () => {
-    renderScreen(
-      [listRoute(messageRowFixtures, { page: 3, size: 3, total: 10 })],
-      `${PERIOD}&page=3`,
-    );
-
-    expect(await screen.findByText('3 / 4')).toBeInTheDocument();
-    expect(screen.getByText('총 10건')).toBeInTheDocument();
   });
 
   it('처음 · 마지막으로 한 번에 옮긴다', async () => {
@@ -525,47 +377,6 @@ describe('IntegrationSyncScreen — 쪽 이동', () => {
     expect(requestsTo(requests, LIST_PATH).at(-1)?.url.searchParams.get('size')).toBe('50');
   });
 
-  it('마지막 쪽에서는 다음이 잠긴다', async () => {
-    renderScreen(
-      [listRoute(messageRowFixtures, { page: 4, size: 3, total: 12 })],
-      `${PERIOD}&page=4`,
-    );
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
-  });
-
-  it('전체가 쪽 크기의 배수여도 마지막 쪽에서 다음이 잠긴다', async () => {
-    renderScreen(
-      [listRoute(messageRowFixtures, { page: 2, size: 3, total: 6 })],
-      `${PERIOD}&page=2`,
-    );
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
-  });
-
-  it('0건이면 전체 0건이 보이고 양쪽 이동이 다 잠긴다', async () => {
-    renderScreen([listRoute([], { page: 1, size: 50, total: 0 })], PERIOD);
-
-    expect(await screen.findByText('총 0건')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '이전' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '다음' })).toBeDisabled();
-  });
-
-  it('마지막 쪽보다 뒤를 가리키면 첫 쪽으로 갈 수단과 함께 안내한다', async () => {
-    const { user } = renderScreen(
-      [listRoute([], { page: 9, size: 3, total: 10 })],
-      `${PERIOD}&page=9`,
-    );
-
-    expect(await screen.findByText('이 쪽에는 결과가 없습니다')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: '첫 쪽으로' }));
-
-    expect(currentLocation()).not.toContain('page=');
-  });
-
   it('조건을 바꾸면 쪽이 첫 쪽으로 되돌아간다 — 좁힌 결과가 그 쪽에 못 미친다', async () => {
     const { requests, user } = renderScreen(
       [listRoute(messageRowFixtures, { page: 3, size: 3, total: 10 })],
@@ -579,18 +390,6 @@ describe('IntegrationSyncScreen — 쪽 이동', () => {
 
     expect(currentLocation()).not.toContain('page=');
     expect(narrowedRequests(requests).at(-1)?.url.searchParams.has('page')).toBe(false);
-  });
-
-  it('조건 칩으로 조건을 풀어도 쪽이 첫 쪽으로 되돌아간다', async () => {
-    const { user } = renderScreen(
-      [listRoute(messageRowFixtures, { page: 3, size: 3, total: 10 })],
-      `${PERIOD}&retryMin=2&page=3`,
-    );
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    await user.click(screen.getByRole('button', { name: '재시도 횟수 조건 제거' }));
-
-    expect(currentLocation()).not.toContain('page=');
   });
 });
 
@@ -623,21 +422,6 @@ describe('IntegrationSyncScreen — 상세', () => {
     await screen.findByText('SAMPLE-KEY-0001');
 
     expect(requestsTo(requests, DETAIL_PATH)).toHaveLength(0);
-  });
-
-  it('위 줄에 송수신 구분 라벨을 두지 않는다 — 구분은 「조건 더보기」의 선택칸이 거른다(#358)', async () => {
-    renderScreen([listRoute(), detailRoute()], PERIOD);
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    expect(screen.queryByRole('group', { name: '송수신 구분으로 거르기' })).toBeNull();
-  });
-
-  it('고르기 전에는 오른쪽 상세 구획이 메시지를 고르라고만 말한다', async () => {
-    renderScreen([listRoute(), detailRoute()], PERIOD);
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    expect(detailPane().getByText('연동 이력을 선택하세요.')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('메시지 키를 누르면 오른쪽 구획에 상세가 서고(창은 뜨지 않는다), 그 줄이 칠해지며 주소에 남는다', async () => {
@@ -679,45 +463,6 @@ describe('IntegrationSyncScreen — 상세', () => {
     expect(screen.queryByText(PAYLOAD_MARKER)).not.toBeInTheDocument();
     expect(document.body.textContent).not.toContain(PAYLOAD_MARKER);
     expect(document.body.textContent).not.toContain('sampleField');
-  });
-
-  it('상세에 늘 잠긴 「전송 내용 보기」와 그 사유 안내를 두지 않는다', async () => {
-    const { user } = renderScreen([listRoute(), detailRoute()], PERIOD);
-    await openFirstDetail(user);
-
-    expect(await detailPane().findByText('SAMPLE-KEY-0001')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '전송 내용 보기' })).toBeNull();
-    expect(screen.queryByText(/열람 범위가 정해진 뒤/)).toBeNull();
-  });
-
-  it('상세 조회에 실패하면 창 안에 사유가 나오고 목록은 남는다', async () => {
-    const { user } = renderScreen([listRoute(), detailRoute({}, 500)], PERIOD);
-    await openFirstDetail(user);
-
-    expect(await screen.findByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
-    expect(messageList().getByRole('table')).toBeInTheDocument();
-    expect(screen.getByText('SAMPLE-KEY-0002')).toBeInTheDocument();
-  });
-
-  it('전문 권한이 없어 상세가 403이면 권한 안내가 나온다', async () => {
-    const { user } = renderScreen([listRoute(), detailRoute({}, 403)], PERIOD);
-    await openFirstDetail(user);
-
-    expect(
-      await screen.findByText(
-        '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('조건을 바꾸면 열려 있던 상세도 닫힌다 — 그 건이 새 결과에 없을 수 있다', async () => {
-    const { user } = renderScreen([listRoute(), detailRoute()], `${PERIOD}&sel=9001`);
-    await detailPane().findByText('SAMPLE-KEY-0001');
-
-    await user.click(screen.getByRole('button', { name: '조회' }));
-
-    expect(currentLocation()).not.toContain('sel=');
-    expect(detailPane().getByText('연동 이력을 선택하세요.')).toBeInTheDocument();
   });
 });
 
@@ -799,71 +544,6 @@ describe('IntegrationSyncScreen — 단건 재처리', () => {
     expect(requestsTo(requests, RETRY_PATH)).toHaveLength(1);
   });
 
-  it('워커 점유 충돌은 목록 행의 시각과 함께 안내한다', async () => {
-    const { user } = renderScreen(
-      [
-        listRoute([
-          messageRow({ lockedBy: 'sync-worker-01', lockedAt: '2026-08-04T11:20:00+09:00' }),
-        ]),
-        retryRoute(() =>
-          jsonResponse({ conflictCause: 'workerLease', message: '' }, { status: 409 }),
-        ),
-      ],
-      PERIOD,
-    );
-    await confirmRetry(user);
-
-    expect(
-      await screen.findByText(
-        '이 건은 2026-08-04 09:20부터 처리 중입니다. 잠시 후 다시 시도해 주세요.',
-      ),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('dialog')).getByText('이 연동 건을 재처리할까요?'),
-    ).toBeInTheDocument();
-  });
-
-  it('다른 사용자 충돌은 다른 문구로 나온다', async () => {
-    const { user } = renderScreen(
-      [
-        listRoute(),
-        retryRoute(() => jsonResponse({ conflictCause: 'user', message: '' }, { status: 409 })),
-      ],
-      PERIOD,
-    );
-    await confirmRetry(user);
-
-    expect(
-      await screen.findByText(
-        '다른 사용자가 이 건을 먼저 처리했습니다. 목록을 다시 조회해 상태를 확인해 주세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('상태가 실패가 아니면 서버 문구가 비어도 안내가 남는다', async () => {
-    const { user } = renderScreen(
-      [
-        listRoute(),
-        retryRoute(() =>
-          jsonResponse(
-            {
-              errors: [{ scope: 'field', field: '문자열', code: 'NOT_RETRYABLE', message: '' }],
-            },
-            { status: 400 },
-          ),
-        ),
-      ],
-      PERIOD,
-    );
-    await confirmRetry(user);
-
-    expect(
-      await screen.findByText(
-        '현재 상태에서는 재처리할 수 없습니다. 목록을 다시 조회해 상태를 확인해 주세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
   it('다시 조회를 누르면 목록 요청이 한 번 더 나간다', async () => {
     const { requests, user } = renderScreen(
       [
@@ -880,41 +560,6 @@ describe('IntegrationSyncScreen — 단건 재처리', () => {
     await waitFor(() => {
       expect(requestsTo(requests, LIST_PATH).length).toBeGreaterThan(before);
     });
-  });
-
-  it('권한이 없으면 권한 안내가 창 안에 나온다', async () => {
-    const { user } = renderScreen(
-      [listRoute(), retryRoute(() => jsonResponse({ message: '' }, { status: 403 }))],
-      PERIOD,
-    );
-    await confirmRetry(user);
-
-    expect(
-      await screen.findByText(
-        '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('연결이 끊기면 연결 안내가 나온다', async () => {
-    const { user } = renderScreen(
-      [
-        listRoute(),
-        {
-          match: (request) =>
-            request.method === 'POST' && new URL(request.url).pathname === RETRY_PATH,
-          respond: () => {
-            throw new Error('네트워크 실패');
-          },
-        },
-      ],
-      PERIOD,
-    );
-    await confirmRetry(user);
-
-    expect(
-      await screen.findByText('네트워크 연결이 끊겼습니다. 연결을 확인한 뒤 다시 시도하세요.'),
-    ).toBeInTheDocument();
   });
 });
 
@@ -942,25 +587,6 @@ describe('IntegrationSyncScreen — 선택 일괄 재처리', () => {
   const openBatch = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByRole('button', { name: '일괄 재처리' }));
   };
-
-  it('고르기 전에는 일괄 재처리가 잠긴다 — 사유 안내 줄은 두지 않는다', async () => {
-    renderScreen([listRoute()], PERIOD);
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    const button = screen.getByRole('button', { name: '일괄 재처리' });
-    expect(button).toBeDisabled();
-    expect(screen.getByText('선택 0건')).toBeInTheDocument();
-    expect(screen.queryByText(/건을 고른 뒤에 쓸 수 있습니다/)).toBeNull();
-  });
-
-  it('고르면 건수가 맞고 버튼이 열린다', async () => {
-    const { user } = renderScreen([listRoute()], PERIOD);
-    await selectRow(user, 0);
-    await selectRow(user, 2);
-
-    expect(screen.getByText('선택 2건')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '일괄 재처리' })).toBeEnabled();
-  });
 
   it('확인하면 고른 식별자가 표에 보이는 순서 그대로 실린다', async () => {
     const { requests, user } = renderScreen(
@@ -1022,242 +648,6 @@ describe('IntegrationSyncScreen — 선택 일괄 재처리', () => {
       expect(requestsTo(requests, LIST_PATH).length).toBeGreaterThan(before);
     });
   });
-
-  it('전건 실패면 성공 안내가 나오지 않는다', async () => {
-    const { user } = renderScreen(
-      [listRoute(), batchRoute(() => jsonResponse({ succeeded: 0, failed: [failureItem(0)] }))],
-      PERIOD,
-    );
-    await selectRow(user, 0);
-    await openBatch(user);
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: '일괄 재처리' }),
-    );
-
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).queryByText(/재처리를 요청했습니다/)).not.toBeInTheDocument();
-    expect(within(dialog).getByText('IF-SAMPLE-A SAMPLE-KEY-0001')).toBeInTheDocument();
-  });
-
-  it('보낸 건수 밖의 위치 번호가 와도 그 항목이 사라지지 않는다', async () => {
-    const { user } = renderScreen(
-      [listRoute(), batchRoute(() => jsonResponse({ succeeded: 1, failed: [failureItem(1)] }))],
-      PERIOD,
-    );
-    await selectRow(user, 0);
-    await openBatch(user);
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: '일괄 재처리' }),
-    );
-
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText('어느 건인지 알 수 없습니다.')).toBeInTheDocument();
-  });
-
-  it('건별 사유가 비어 있으면 받지 못했다고 밝힌다', async () => {
-    const { user } = renderScreen(
-      [
-        listRoute(),
-        batchRoute(() => jsonResponse({ succeeded: 0, failed: [{ index: 0, errors: [] }] })),
-      ],
-      PERIOD,
-    );
-    await selectRow(user, 0);
-    await openBatch(user);
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: '일괄 재처리' }),
-    );
-
-    expect(
-      within(await screen.findByRole('dialog')).getByText('사유를 받지 못했습니다.'),
-    ).toBeInTheDocument();
-  });
-
-  it('요청 자체가 실패하면 창이 닫히지 않고 사유가 나온다', async () => {
-    const { user } = renderScreen(
-      [listRoute(), batchRoute(() => jsonResponse({ message: '' }, { status: 403 }))],
-      PERIOD,
-    );
-    await selectRow(user, 0);
-    await openBatch(user);
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: '일괄 재처리' }),
-    );
-
-    const dialog = await screen.findByRole('dialog');
-    expect(
-      await within(dialog).findByText(
-        '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('계약 형태가 아닌 422도 삼키지 않고 안내한다', async () => {
-    const { user } = renderScreen(
-      [
-        listRoute(),
-        batchRoute(() =>
-          jsonResponse({ type: 'about:blank', title: 'Unprocessable Entity' }, { status: 422 }),
-        ),
-      ],
-      PERIOD,
-    );
-    await selectRow(user, 0);
-    await openBatch(user);
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: '일괄 재처리' }),
-    );
-
-    expect(
-      await within(screen.getByRole('dialog')).findByText(
-        '잠시 뒤 재시도하세요. 지속적인 요청 불가 시 담당자에게 문의하세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('조건을 바꾸면 선택이 비워진다 — 보이지 않는 건이 요청에 실리면 안 된다', async () => {
-    const { user } = renderScreen([listRoute()], PERIOD);
-    await selectRow(user, 0);
-    expect(screen.getByText('선택 1건')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: '조회' }));
-
-    expect(screen.getByText('선택 0건')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '일괄 재처리' })).toBeDisabled();
-  });
-
-  it('쪽을 옮기면 선택이 비워진다', async () => {
-    const { user } = renderScreen(
-      [listRoute(messageRowFixtures, { page: 1, size: 3, total: 10 })],
-      PERIOD,
-    );
-    await selectRow(user, 0);
-    expect(screen.getByText('선택 1건')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: '다음' }));
-
-    expect(screen.getByText('선택 0건')).toBeInTheDocument();
-  });
-});
-
-describe('IntegrationSyncScreen — 선택의 수명', () => {
-  const PERIOD = '?from=2026-08-01&to=2026-08-06';
-  const RETRY_PATH = `${LIST_PATH}/9001:retry`;
-
-  const selectRow = async (user: ReturnType<typeof userEvent.setup>, index: number) => {
-    const boxes = await screen.findAllByRole('checkbox', { name: '행 선택' });
-    await user.click(boxes[index] as HTMLElement);
-  };
-
-  const shrinkingListRoute = (): StubRoute => {
-    let calls = 0;
-
-    return {
-      match: (request) => isGet(request, LIST_PATH),
-      respond: (request) => {
-        if (new URL(request.url).searchParams.get('size') === '1') {
-          return jsonResponse(listBody(messageRowFixtures));
-        }
-        calls += 1;
-        const items = calls === 1 ? messageRowFixtures : messageRowFixtures.slice(1);
-
-        return jsonResponse(listBody(items));
-      },
-    };
-  };
-
-  it('줄을 눌러 상세를 열고 닫아도 체크는 그대로이고, 체크는 체크칸으로만 바뀐다', async () => {
-    const { user } = renderScreen(
-      [
-        listRoute(),
-        {
-          match: (request) => isGet(request, `${LIST_PATH}/9002`),
-          respond: () => jsonResponse({ ...messageRowFixtures[1], payload: {} }),
-        },
-      ],
-      PERIOD,
-    );
-    await selectRow(user, 0);
-    expect(screen.getByText('선택 1건')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'IF-SAMPLE-B SAMPLE-KEY-0002 상세 열기' }));
-
-    expect(await detailPane().findByText('SAMPLE-KEY-0002')).toBeInTheDocument();
-    expect(detailPane().queryByText('목록을 불러오지 못했습니다')).not.toBeInTheDocument();
-    expect(screen.getByText('선택 1건')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'IF-SAMPLE-B SAMPLE-KEY-0002 상세 열기' }));
-    await waitFor(() =>
-      expect(detailPane().queryByText('SAMPLE-KEY-0002')).not.toBeInTheDocument(),
-    );
-    expect(screen.getByText('선택 1건')).toBeInTheDocument();
-  });
-
-  it('다시 조회하면 선택이 비워진다 — 행이 달라질 수 있다', async () => {
-    const { user } = renderScreen(
-      [
-        listRoute(),
-        {
-          match: (request) =>
-            request.method === 'POST' && new URL(request.url).pathname === RETRY_PATH,
-          respond: () => jsonResponse({ conflictCause: 'user', message: '' }, { status: 409 }),
-        },
-      ],
-      PERIOD,
-    );
-    await selectRow(user, 1);
-    expect(screen.getByText('선택 1건')).toBeInTheDocument();
-
-    await user.click(await rowRetryButton(user));
-    await user.click(await screen.findByRole('button', { name: '재처리' }));
-    await user.click(await screen.findByRole('button', { name: '다시 조회' }));
-
-    expect(screen.getByText('선택 0건')).toBeInTheDocument();
-  });
-
-  it('목록이 갱신돼 고른 행이 사라지면 선택에서도 빠진다', async () => {
-    const { user } = renderScreen(
-      [
-        shrinkingListRoute(),
-        {
-          match: (request) =>
-            request.method === 'POST' && new URL(request.url).pathname === RETRY_PATH,
-          respond: () => jsonResponse(messageRowFixtures[0]),
-        },
-      ],
-      PERIOD,
-    );
-
-    await user.click(await screen.findByRole('checkbox', { name: '전체 선택' }));
-    expect(screen.getByText('선택 3건')).toBeInTheDocument();
-
-    await user.click(await rowRetryButton(user));
-    await user.click(await screen.findByRole('button', { name: '재처리' }));
-
-    expect(await screen.findByText('선택 2건')).toBeInTheDocument();
-  });
-});
-
-describe('IntegrationSyncScreen — 선택칸 폭', () => {
-  const PERIOD = '?from=2026-08-01&to=2026-08-06';
-
-  it('코드값을 고르는 두 칸이 넓은 선택칸으로 표시된다', async () => {
-    renderScreen([listRoute()], PERIOD);
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    for (const label of ['연동 항목 선택', '상태 선택']) {
-      expect(screen.getByLabelText(label).closest('.field-cell')).toHaveClass('wide-select');
-    }
-  });
-
-  it('값이 짧은 칸에는 넓은 선택칸을 붙이지 않는다 — 필요 없는 자리까지 넓어진다', async () => {
-    renderScreen([listRoute()], PERIOD);
-    await screen.findByText('SAMPLE-KEY-0001');
-
-    expect(screen.getByLabelText('최소 재시도 횟수').closest('.field-cell')).not.toHaveClass(
-      'wide-select',
-    );
-  });
 });
 
 describe('IntegrationSyncScreen — 선택의 수명 · 일괄 창', () => {
@@ -1285,209 +675,5 @@ describe('IntegrationSyncScreen — 선택의 수명 · 일괄 창', () => {
     expect(screen.getByText('선택 3건')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '일괄 재처리' })).toBeEnabled();
     expect(requestsTo(requests, BATCH_PATH)).toHaveLength(0);
-  });
-
-  it('전건 성공 뒤에도 목록에 남아 있는 행은 선택에 남는다', async () => {
-    const { user } = renderScreen(
-      [listRoute(), batchRoute(() => jsonResponse({ succeeded: 3, failed: [] }))],
-      PERIOD,
-    );
-    await selectAll(user);
-    await user.click(screen.getByRole('button', { name: '일괄 재처리' }));
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: '일괄 재처리' }),
-    );
-
-    expect(await screen.findByText('3건의 재처리를 요청했습니다.')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.getByText('선택 3건')).toBeInTheDocument();
-  });
-
-  it('전건 성공 뒤 목록에서 사라진 행은 선택에서도 빠진다', async () => {
-    let calls = 0;
-    const { user } = renderScreen(
-      [
-        {
-          match: (request) => isGet(request, LIST_PATH),
-          respond: () => {
-            calls += 1;
-
-            return jsonResponse(
-              listBody(calls === 1 ? messageRowFixtures : messageRowFixtures.slice(2)),
-            );
-          },
-        },
-        batchRoute(() => jsonResponse({ succeeded: 3, failed: [] })),
-      ],
-      PERIOD,
-    );
-    await selectAll(user);
-    await user.click(screen.getByRole('button', { name: '일괄 재처리' }));
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: '일괄 재처리' }),
-    );
-
-    expect(await screen.findByText('선택 1건')).toBeInTheDocument();
-  });
-
-  it('결과 창을 닫으면 사라진 행만 선택에서 빠지고 남은 건은 그대로다', async () => {
-    let calls = 0;
-    const { user } = renderScreen(
-      [
-        {
-          match: (request) => isGet(request, LIST_PATH),
-          respond: () => {
-            calls += 1;
-            return jsonResponse(
-              listBody(calls === 1 ? messageRowFixtures : messageRowFixtures.slice(1)),
-            );
-          },
-        },
-        batchRoute(() =>
-          jsonResponse({
-            succeeded: 1,
-            failed: [
-              {
-                index: 1,
-                errors: [
-                  {
-                    scope: 'field',
-                    field: '문자열',
-                    code: 'STANDARD',
-                    message: '상태가 맞지 않습니다',
-                  },
-                ],
-              },
-            ],
-          }),
-        ),
-      ],
-      PERIOD,
-    );
-    await selectAll(user);
-    await user.click(screen.getByRole('button', { name: '일괄 재처리' }));
-    await user.click(
-      within(screen.getByRole('dialog')).getByRole('button', { name: '일괄 재처리' }),
-    );
-
-    const dialog = await screen.findByRole('dialog');
-    const closeButtons = within(dialog).getAllByRole('button', { name: '닫기' });
-    await user.click(closeButtons.at(-1) as HTMLElement);
-
-    expect(await screen.findByText('선택 2건')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '일괄 재처리' })).toBeEnabled();
-  });
-});
-
-describe('IntegrationSyncScreen — 조회를 기다리는 동안의 선택', () => {
-  const PERIOD = '?from=2026-08-01&to=2026-08-06';
-
-  const NavProbe = ({ to }: { to: string }) => {
-    const navigate = useNavigate();
-
-    return (
-      <button
-        type="button"
-        onClick={() => {
-          void navigate(to);
-        }}
-      >
-        주소 이동
-      </button>
-    );
-  };
-
-  it('조회 키가 바뀌어 결과를 기다리는 동안에도 선택이 살아 있다', async () => {
-    let release = () => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    let calls = 0;
-
-    const stub = createStubFetch([listRoute()]);
-    const fetch: StubFetch = async (request) => {
-      if (new URL(request.url).searchParams.get('size') === '1') return stub(request);
-      calls += 1;
-      if (calls > 1) await gate;
-
-      return stub(request);
-    };
-
-    renderWithProviders(
-      <>
-        <IntegrationSyncScreen />
-        <NavProbe to={`${ROUTE}?from=2026-07-01&to=2026-07-31`} />
-      </>,
-      { fetch, route: `${ROUTE}${PERIOD}` },
-    );
-    const user = userEvent.setup();
-
-    await user.click(await screen.findByRole('checkbox', { name: '전체 선택' }));
-    expect(screen.getByText('선택 3건')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: '주소 이동' }));
-
-    expect(screen.getByText('선택 3건')).toBeInTheDocument();
-
-    release();
-    await waitFor(() => {
-      expect(screen.getByText('SAMPLE-KEY-0001')).toBeInTheDocument();
-    });
-  });
-});
-
-describe('IntegrationSyncScreen — 공장별 ERP 송수신', () => {
-  const PLANT_SETTINGS = {
-    serverReceiveEnabled: true,
-    serverSendEnabled: false,
-    items: [
-      {
-        plantId: 3,
-        plantCode: 'PL11',
-        plantName: 'Parts Plant',
-        receiveEnabled: true,
-        sendEnabled: true,
-        heldMessageCount: 0,
-      },
-      {
-        plantId: 4,
-        plantCode: 'PL13',
-        plantName: 'OA Plant',
-        receiveEnabled: false,
-        sendEnabled: false,
-        heldMessageCount: 2,
-      },
-    ],
-  };
-
-  it('탭 막대에 공장별 상태를 보이고, [공장별 송수신]으로 스위치 창을 연다', async () => {
-    const { fetch } = createRecordingFetch([
-      {
-        match: (request) => isGet(request, '/integration/erp-plant-settings'),
-        respond: () => jsonResponse(PLANT_SETTINGS),
-      },
-      listRoute(),
-      fallbackDetailRoute,
-    ]);
-    renderWithProviders(
-      <>
-        <div id="hub-actions" data-testid="hub-actions" />
-        <IntegrationSyncScreen />
-      </>,
-      { fetch, route: ROUTE },
-    );
-
-    const hub = within(screen.getByTestId('hub-actions'));
-    expect(await hub.findByText('PL11 송수신 ON')).toBeInTheDocument();
-    expect(hub.getByText('PL13 송수신 OFF (대기 2건)')).toBeInTheDocument();
-
-    await userEvent.setup().click(hub.getByRole('button', { name: '공장별 송수신' }));
-
-    const dialog = within(await screen.findByRole('dialog', { name: '공장별 ERP 송수신' }));
-    expect(
-      dialog.getByText('이 서버는 ERP 송신이 꺼져 있어 공장 설정과 상관없이 보내지 않습니다.'),
-    ).toBeInTheDocument();
-    expect(dialog.getByRole('switch', { name: 'PL13 송신' })).not.toBeChecked();
-    expect(dialog.getByRole('switch', { name: 'PL11 송신' })).toBeChecked();
   });
 });

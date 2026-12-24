@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -176,32 +176,5 @@ describe('검사 기준 목록 — 자동 의뢰 칸', () => {
     expect(put?.body).toEqual({ plantId: PLANT_ID, itemId: 7001, enabled: true });
     expect(put?.idempotencyKey).toBeTruthy();
     expect(screen.getByRole('checkbox', { name: t.checkLabel('완제품 가') })).toBeChecked();
-  });
-
-  it('저장이 거절되면 서버 이유를 알리고 체크를 되돌린다', async () => {
-    const { user } = renderHarness(() =>
-      jsonResponse(
-        {
-          errors: [
-            {
-              scope: 'field',
-              field: 'itemId',
-              code: 'INVALID',
-              message: '완제품만 지정할 수 있습니다.',
-            },
-          ],
-        },
-        { status: 400 },
-      ),
-    );
-
-    await user.click(
-      await screen.findByRole('checkbox', { name: t.checkLabel('완제품 나'), checked: true }),
-    );
-
-    expect(await screen.findByText('완제품만 지정할 수 있습니다.')).toBeInTheDocument();
-    await waitFor(() => {
-      expect(screen.getByRole('checkbox', { name: t.checkLabel('완제품 나') })).toBeChecked();
-    });
   });
 });

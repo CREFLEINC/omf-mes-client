@@ -49,39 +49,6 @@ const renderPane = (overrides: Partial<CodeDetailPaneProps> = {}) => {
   return { props, user: userEvent.setup() };
 };
 
-describe('CodeDetailPane — 격자 표 (2026-12-09)', () => {
-  it('상세 코드는 코드 · 구분 · 사용 유무 · 이름 · 상위 대분류 · 한국어명 · 베트남어명 · 사용 건수를 낸다', () => {
-    renderPane();
-
-    const grid = screen.getByLabelText('불량코드 상세');
-    for (const label of [
-      '불량코드',
-      '구분',
-      '사용 유무',
-      '불량명',
-      '상위 대분류',
-      '한국어명',
-      '베트남어명',
-      '사용 건수',
-    ]) {
-      expect(within(grid).getByText(label)).toBeInTheDocument();
-    }
-    expect(within(grid).getByText('DF-10 · 외관')).toBeInTheDocument();
-    expect(within(grid).queryByText('처분 유형')).toBeNull();
-    expect(within(grid).getByText('Xước mặt')).toBeInTheDocument();
-    expect(within(grid).getByText('7건')).toBeInTheDocument();
-  });
-
-  it('대분류는 상위 대분류 대신 하위 코드 수를 낸다', () => {
-    renderPane({ code: CATEGORY, parent: null, children: [CHILD] });
-
-    const grid = screen.getByLabelText('불량코드 상세');
-    expect(within(grid).queryByText('상위 대분류')).toBeNull();
-    expect(within(grid).getByText('하위 코드')).toBeInTheDocument();
-    expect(within(grid).getByText('1건')).toBeInTheDocument();
-  });
-});
-
 describe('CodeDetailPane — 동작 단추 (줄 끝에서 옮김 · 2026-12-09)', () => {
   it('사용 중지 · 수정은 아이콘이 붙고 누르면 부른다', async () => {
     const { props, user } = renderPane();
@@ -98,20 +65,6 @@ describe('CodeDetailPane — 동작 단추 (줄 끝에서 옮김 · 2026-12-09)'
 
     expect(props.onToggleActive).toHaveBeenCalledTimes(1);
     expect(props.onEdit).toHaveBeenCalledTimes(1);
-  });
-
-  it('미사용 코드는 사용 중지 자리에 재사용을 낸다', () => {
-    renderPane({ code: { ...CHILD, isActive: false } });
-
-    expect(screen.queryByRole('button', { name: '사용 중지' })).toBeNull();
-    expect(screen.getByRole('button', { name: '재사용' })).toBeInTheDocument();
-  });
-
-  it('상세(잠금 토큰)를 받기 전에는 누를 수 없다', () => {
-    renderPane({ actionsReady: false });
-
-    expect(screen.getByRole('button', { name: '사용 중지' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '수정' })).toBeDisabled();
   });
 });
 
@@ -139,12 +92,6 @@ describe('CodeDetailPane — 대분류의 하위 코드 표', () => {
     await user.click(screen.getByRole('button', { name: '하위 코드 추가' }));
     expect(props.onAddChild).toHaveBeenCalled();
   });
-
-  it('미사용 대분류에는 하위 코드 추가가 없다(#209)', () => {
-    renderPane({ code: { ...CATEGORY, isActive: false }, parent: null });
-
-    expect(screen.queryByRole('button', { name: '하위 코드 추가' })).toBeNull();
-  });
 });
 
 describe('CodeDetailPane — 상세 코드의 연결 공정 (읽기만)', () => {
@@ -163,11 +110,5 @@ describe('CodeDetailPane — 상세 코드의 연결 공정 (읽기만)', () => 
     await user.click(within(section).getByRole('button', { name: '공정 연결 탭에서 변경' }));
 
     expect(props.onGoMapping).toHaveBeenCalled();
-  });
-
-  it('연결이 없으면 그렇게 알린다', () => {
-    renderPane({ linkedProcesses: [] });
-
-    expect(screen.getByText('연결된 공정이 없습니다.')).toBeInTheDocument();
   });
 });

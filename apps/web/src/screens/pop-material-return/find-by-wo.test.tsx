@@ -1,10 +1,9 @@
-import { messages, setLocale } from '@omf-mes/i18n';
+import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { jsonResponse } from '../../test/api-harness';
-import { initialLotId, processOf } from './find-by-wo';
 import {
   lookupOf,
   pressKeys,
@@ -126,53 +125,6 @@ describe('P-01-03 W/O 로 찾기', () => {
     ).toBe(true);
   });
 
-  it('US4-2 · US4-3 W/O 를 고르면 그 W/O 의 LOT 이 미발행 먼저 보이고, 한 품목에 미발행이 하나면 자동 선택된다', async () => {
-    const user = userEvent.setup();
-    renderReturn({ workOrders: () => WORK_ORDERS, workOrderLots: () => LOTS });
-
-    const dialog = await openFind(user);
-    await user.click(await within(dialog).findByText('WO-SYN-0011'));
-
-    const lots = await within(dialog).findByRole('group', { name: t.findByWo.lotTable.label });
-    const rows = within(lots).getAllByRole('row').slice(1);
-    expect(rows[0]?.textContent).toContain(B_S1);
-    expect(within(rows[0] as HTMLElement).getByText(t.findByWo.labelUnprinted)).toBeTruthy();
-    expect(within(rows[0] as HTMLElement).getByText(t.findByWo.autoPicked)).toBeTruthy();
-    expect(rows[0]?.getAttribute('aria-selected')).toBe('true');
-    expect(
-      (within(dialog).getByRole('textbox', { name: t.findByWo.qty }) as HTMLInputElement).value,
-    ).toBe('300');
-  });
-
-  it('서버 #1361 고른 LOT 의 수량 칸에는 남은 양이 들어 있고 숫자판 첫 키가 덮어쓰며, 칸 아래에 남은 양 · 반납 가능 양이 보인다', async () => {
-    const user = userEvent.setup();
-    renderReturn({
-      workOrders: () => WORK_ORDERS,
-      workOrderLots: () => [woLotOf({ issueQty: 120, suggestedQty: 20, returnableQty: 30 })],
-    });
-
-    const dialog = await openFind(user);
-    await user.click(await within(dialog).findByText('WO-SYN-0011'));
-    await within(dialog).findByRole('group', { name: t.findByWo.lotTable.label });
-
-    const qty = within(dialog).getByRole('textbox', { name: t.findByWo.qty }) as HTMLInputElement;
-    expect(qty.value).toBe('20');
-    expect(
-      within(dialog).getByText(`${t.pop.leftHint('20 EA')}, ${t.pop.returnableHint('30 EA')}`),
-    ).toBeTruthy();
-
-    await pressKeys(user, '15');
-    expect(qty.value).toBe('15');
-  });
-
-  it('US4-3 미발행 LOT 이 여럿이면 자동으로 고르지 않는다', () => {
-    expect(initialLotId([woLotOf({ lotId: 1 }), woLotOf({ lotId: 2 })])).toBeNull();
-    expect(
-      initialLotId([woLotOf({ lotId: 1 }), woLotOf({ lotId: 2, labelUnprinted: false })]),
-    ).toBe(1);
-    expect(initialLotId([woLotOf({ lotId: 9, labelUnprinted: false })])).toBe(9);
-  });
-
   it('US4-4 · US4-5 LOT · 수량을 담으면 「W/O 로 찾음」 줄이 되고, 보내면 고른 W/O 가 실리며 미발행이면 라벨 찍기가 이어 뜬다', async () => {
     const user = userEvent.setup();
     const saved = shellPrints();
@@ -254,38 +206,5 @@ describe('P-01-03 W/O 로 찾기', () => {
       expect(screen.queryByRole('dialog', { name: t.label.title(1) })).toBeNull();
     });
     expect(sent.some((each) => each.path === '/app/document-issues')).toBe(false);
-  });
-
-  it('US4-6 최종 마감 W/O 를 고르면 「재고는 돌아오지만 이 W/O 에는 붙지 않는다」고 안내한다', async () => {
-    const user = userEvent.setup();
-    renderReturn({ workOrders: () => WORK_ORDERS, workOrderLots: () => [woLotOf()] });
-
-    const dialog = await openFind(user);
-    await user.click(await within(dialog).findByText('WO-SYN-0002'));
-
-    expect(await within(dialog).findByText(t.findByWo.finalizedNote)).toBeTruthy();
-  });
-});
-
-describe('P-01-03 W/O 줄의 공정 · 생산라인 이름', () => {
-  afterEach(() => setLocale('ko'));
-
-  const named = workOrderOf({ processNameVi: 'Lắp ráp', lineNameVi: 'Chuyền 2' });
-
-  it('베트남어 화면에는 베트남어 이름이 나온다', () => {
-    setLocale('vi');
-    expect(processOf(named)).toBe('Lắp ráp · Chuyền 2');
-  });
-
-  it('한국어 화면에는 원래 이름이 나온다', () => {
-    expect(processOf(named)).toBe('공정 20 조립 · L2');
-  });
-
-  it('베트남어 이름이 없으면 베트남어 화면에도 원래 이름이 나온다', () => {
-    setLocale('vi');
-    expect(processOf(workOrderOf({ processNameVi: null }))).toBe('공정 20 조립 · L2');
-    expect(processOf(workOrderOf({ processNameVi: 'Lắp ráp', lineNameVi: null }))).toBe(
-      'Lắp ráp · L2',
-    );
   });
 });

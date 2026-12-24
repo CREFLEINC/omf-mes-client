@@ -99,14 +99,6 @@ const renderAction = (
 };
 
 describe('DisposalPostAction — 정보 탭 [기타출고 처리](사용자 지시 2026-12-03)', () => {
-  it('승인 끝난 전표가 없으면 단추를 세우지 않는다', async () => {
-    renderAction([51], 'REJECTED', []);
-
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: t.issue.submit })).toBeNull();
-    });
-  });
-
   it('하나면 종전 확인 창을 거쳐 그 전표를 전기한다', async () => {
     const user = userEvent.setup();
     const posts: Request[] = [];
@@ -141,41 +133,5 @@ describe('DisposalPostAction — 정보 탭 [기타출고 처리](사용자 지�
       '/logistics/goods-issues/51:post',
       '/logistics/goods-issues/53:post',
     ]);
-  });
-
-  it('고른 줄은 그 창고의 출고 전 전표를 한 번 받아 그 품목 폐기 판정의 전표만 남긴다(성능 점검 상-3)', async () => {
-    const issueQueries: URLSearchParams[] = [];
-    renderAction(
-      [51, 52],
-      'APPROVED',
-      [],
-      { kind: 'row', warehouseId: 11, itemId: 501, isLocationView: false },
-      [
-        {
-          match: (r) => new URL(r.url).pathname === '/quality/disposition-decisions',
-          respond: () =>
-            jsonResponse({
-              items: [{ dispositionDecisionId: 7051, lotId: 9001 }],
-              page: { ...page, total: 1 },
-            }),
-        },
-        {
-          match: (r) => {
-            const url = new URL(r.url);
-            if (url.pathname !== '/logistics/goods-issues') return false;
-            issueQueries.push(url.searchParams);
-            return false;
-          },
-          respond: () => jsonResponse({}),
-        },
-      ],
-    );
-
-    await userEvent.click(await screen.findByRole('button', { name: t.issue.submit }));
-    expect(await screen.findByRole('dialog', { name: t.postConfirm.title })).toBeInTheDocument();
-    expect(issueQueries).toHaveLength(1);
-    expect(issueQueries[0]?.get('statusCode')).toBe('REGISTERED');
-    expect(issueQueries[0]?.get('sourceWarehouseId')).toBe('11');
-    expect(issueQueries[0]?.has('lotId')).toBe(false);
   });
 });

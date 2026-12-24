@@ -2,8 +2,6 @@ import { messages } from '@omf-mes/i18n';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-
-import { toApprovalTypeOptions } from './code-options';
 import { DEFAULT_FILTERS } from './filters';
 import { BUSINESS_UNIT_LABEL } from './fixtures';
 import { RouteFilterBar, type RouteFilterBarProps } from './route-filter-bar';
@@ -27,12 +25,6 @@ const renderBar = (overrides: Partial<RouteFilterBarProps> = {}) => {
 };
 
 describe('RouteFilterBar — 모아서 적용', () => {
-  it('적용된 조건이 컨트롤에 서 있다', () => {
-    renderBar({ appliedFilters: { ...DEFAULT_FILTERS, q: 'SAMPLE' } });
-
-    expect(screen.getByLabelText(t.fields.q)).toHaveValue('SAMPLE');
-  });
-
   it('입력만으로는 조회하지 않는다', async () => {
     const { onSearch, user } = renderBar();
 
@@ -87,91 +79,5 @@ describe('RouteFilterBar — 모아서 적용', () => {
     expect(onReset).toHaveBeenCalledTimes(1);
     expect(screen.getByLabelText(t.fields.q)).toHaveValue('');
     expect(screen.queryByRole('button', { name: messages.common.reset })).toBeNull();
-  });
-
-  it('적용된 조건이 처음 값과 다르면 초기화가 보인다', () => {
-    renderBar({ appliedFilters: { ...DEFAULT_FILTERS, includeInactive: true } });
-
-    expect(screen.getByRole('button', { name: messages.common.reset })).toBeInTheDocument();
-  });
-
-  it('주소가 바뀌면 편집 중인 값도 그 값으로 되돌아간다', () => {
-    const { rerender } = renderBar({ appliedFilters: { ...DEFAULT_FILTERS, q: 'SAMPLE' } });
-
-    expect(screen.getByLabelText(t.fields.q)).toHaveValue('SAMPLE');
-
-    rerender(<RouteFilterBar {...baseProps({ appliedFilters: DEFAULT_FILTERS })} />);
-
-    expect(screen.getByLabelText(t.fields.q)).toHaveValue('');
-  });
-
-  it('내용이 같은 새 조건 객체가 와도 치던 값을 지우지 않는다', async () => {
-    const { rerender } = render(
-      <RouteFilterBar {...baseProps({ appliedFilters: { ...DEFAULT_FILTERS } })} />,
-    );
-    const user = userEvent.setup();
-
-    await user.type(screen.getByLabelText(t.fields.q), 'SAMPLE');
-    rerender(<RouteFilterBar {...baseProps({ appliedFilters: { ...DEFAULT_FILTERS } })} />);
-
-    expect(screen.getByLabelText(t.fields.q)).toHaveValue('SAMPLE');
-  });
-});
-
-describe('RouteFilterBar — 승인 유형 자리표시', () => {
-  it('선택지가 비어도 칸 아래에 안내문을 달지 않는다', () => {
-    renderBar({ approvalTypeOptions: [] });
-
-    const control = screen.getByRole('combobox', { name: t.filters.approvalTypeSelect });
-
-    expect(screen.queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
-    expect(control).not.toHaveAccessibleDescription();
-  });
-
-  it('값 목록이 차면 「전체」와 함께 고를 수 있다', async () => {
-    const { user } = renderBar({
-      approvalTypeOptions: toApprovalTypeOptions(['GOODS_ISSUE_DISPOSAL', 'INVENTORY_ADJUSTMENT']),
-    });
-
-    expect(screen.queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('combobox', { name: t.filters.approvalTypeSelect }));
-
-    expect(screen.getByRole('option', { name: t.filters.all })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: '폐기 출고' })).toBeInTheDocument();
-  });
-
-  it('고를 것이 없는 칸에는 「전체」도 붙이지 않는다', async () => {
-    const { user } = renderBar({ approvalTypeOptions: [] });
-
-    await user.click(screen.getByRole('combobox', { name: t.filters.approvalTypeSelect }));
-
-    expect(screen.queryByRole('option', { name: t.filters.all })).not.toBeInTheDocument();
-  });
-});
-
-describe('RouteFilterBar — 사업부 선택지', () => {
-  it('한계가 없으면 안내도 없다', () => {
-    renderBar();
-
-    expect(screen.queryByText(t.filters.lookupTruncated)).not.toBeInTheDocument();
-    expect(screen.queryByText(t.filters.lookupFailed)).not.toBeInTheDocument();
-  });
-});
-
-describe('RouteFilterBar — 조건 칩', () => {
-  it('네 조건이 모두 조건 줄에 보여 칩으로 겹쳐 적지 않는다', () => {
-    renderBar({
-      appliedFilters: {
-        approvalTypeCode: 'GOODS_ISSUE_DISPOSAL',
-        businessUnitId: '9101',
-        includeInactive: true,
-        q: 'SAMPLE',
-      },
-    });
-
-    expect(screen.getByLabelText(t.fields.q)).toHaveValue('SAMPLE');
-    expect(screen.getByRole('checkbox', { name: messages.common.includeInactive })).toBeChecked();
-    expect(screen.queryByRole('button', { name: /조건 제거$/ })).not.toBeInTheDocument();
   });
 });

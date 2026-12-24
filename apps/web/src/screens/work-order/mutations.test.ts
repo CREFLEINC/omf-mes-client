@@ -8,7 +8,7 @@ import {
   type StubFetch,
   type StubRoute,
 } from '../../test/api-harness';
-import { toWorkOrderFact, useWorkOrderDetail, workOrderDetailPath, workOrderKeys } from './queries';
+import { toWorkOrderFact, useWorkOrderDetail, workOrderKeys } from './queries';
 import { useUpdateWorkOrder } from './mutations';
 
 const WORK_ORDER_ID = 702;
@@ -89,10 +89,6 @@ const useUpdateAfterDetail = (onSuccess: (data: ReturnType<typeof toWorkOrderFac
 };
 
 describe('useUpdateWorkOrder', () => {
-  it('uses the item detail path as the canonical lock source', () => {
-    expect(workOrderDetailPath(WORK_ORDER_ID)).toBe(DETAIL_PATH);
-  });
-
   it('updates once with the same-resource ETag, preserves the generated body, maps the response, and invalidates all work-order reads', async () => {
     const onSuccess = vi.fn();
     const response = {

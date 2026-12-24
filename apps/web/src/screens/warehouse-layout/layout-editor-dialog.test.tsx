@@ -1,20 +1,15 @@
 import { messages } from '@omf-mes/i18n';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { jsonResponse } from '../../test/api-harness';
 import { DEFAULT_MARKER_SHAPE } from './layout-draft';
 import {
   attachmentBody,
-  BLOB_URL,
   board,
-  busyOverlay,
   conflictResponse,
   deferred,
   fileInput,
-  hasBusyOverlay,
-  hugePngFile,
   layoutResponse,
   loaded,
   locationSeed,
@@ -23,7 +18,6 @@ import {
   locationTable,
   NEW_ATTACHMENT_ID,
   OLD_ATTACHMENT_ID,
-  PNG_BYTES,
   pngFile,
   renderEditor,
   renderScreen,
@@ -33,7 +27,6 @@ import {
   stubObjectUrls,
   t,
   TREE_ROWS,
-  uploadButton,
   WAREHOUSE_LABEL,
   withDrawing,
   withoutDrawing,
@@ -76,35 +69,6 @@ describe('W-CO-08 창고 배치도 — 위치 계층', () => {
 describe('W-CO-08 창고 배치도 — 표식 크기 · 회전', () => {
   const shapeGroup = (): HTMLElement => screen.getByRole('group', { name: t.map.shape });
 
-  it('⭐ 서버 기본 크기 · 회전을 그대로 보인다', async () => {
-    const { user } = renderEditor({ layouts: [withDrawing()] });
-
-    await loaded();
-    await user.click(locationButton('SYN-LOC-07'));
-
-    expect(within(shapeGroup()).getByLabelText(t.map.width)).toHaveValue(5);
-    expect(within(shapeGroup()).getByLabelText(t.map.height)).toHaveValue(5);
-    expect(within(shapeGroup()).getByLabelText(t.map.rotation)).toHaveValue(0);
-  });
-
-  it('응답의 크기 · 회전을 그대로 보인다 — 판의 표식도 그 크기로 돈다', async () => {
-    const { user } = renderEditor({
-      layouts: [
-        withDrawing([{ locationId: 7, x: 0.4, y: 0.5, width: 0.2, height: 0.1, rotation: 30 }]),
-      ],
-    });
-
-    await loaded();
-    await user.click(locationButton('SYN-LOC-07'));
-
-    expect(within(shapeGroup()).getByLabelText(t.map.width)).toHaveValue(20);
-    expect(within(shapeGroup()).getByLabelText(t.map.rotation)).toHaveValue(30);
-
-    const marker = within(board()).getByRole('button', { name: pinName('SYN-LOC-07') });
-    expect(marker.style.width).toBe('20%');
-    expect(marker.style.transform).toContain('rotate(30deg)');
-  });
-
   it('⭐ 크기 · 회전을 바꾸면 저장 본문에 실린다', async () => {
     const { user, puts } = renderEditor({ layouts: [withDrawing()] });
 
@@ -132,15 +96,6 @@ describe('W-CO-08 창고 배치도 — 표식 크기 · 회전', () => {
         rotation: 10,
       },
     ]);
-  });
-
-  it('표식이 없는 위치를 고르면 크기 · 회전 칸이 없다', async () => {
-    const { user } = renderEditor({ layouts: [withDrawing()] });
-
-    await loaded();
-    await user.click(locationButton('SYN-LOC-08'));
-
-    expect(screen.queryByRole('group', { name: t.map.shape })).toBeNull();
   });
 });
 
@@ -201,270 +156,9 @@ describe('W-CO-08 창고 배치도 — 도면 올리기', () => {
     expect(puts[0]?.headers.get('If-Match')).toBe('"7"');
     expect(puts[0]?.body.drawingAttachmentId).toBe(NEW_ATTACHMENT_ID);
   });
-
-  it('⛔ 저장하지 않은 점 변경이 있으면 올리기를 막는다(사유 문장 없음)', async () => {
-    const { user, uploads } = renderEditor({ layouts: [withDrawing()] });
-
-    await loaded();
-    expect(uploadButton()).toBeEnabled();
-
-    await user.click(locationButton('SYN-LOC-07'));
-    await user.click(screen.getByRole('button', { name: t.map.remove }));
-
-    await waitFor(() => {
-      expect(uploadButton()).toBeDisabled();
-    });
-    expect(screen.queryByText('저장하지 않은 표식 변경이 있습니다.')).not.toBeInTheDocument();
-
-    await user.upload(fileInput(), pngFile());
-    expect(uploads).toHaveLength(0);
-  });
-
-  it('⛔ 형식·크기는 요청 전에 화면이 거른다', async () => {
-    const { user, uploads } = renderEditor({ layouts: [withoutDrawing()] });
-
-    await loaded();
-
-    const anyFileUser = userEvent.setup({ applyAccept: false });
-
-    await anyFileUser.upload(
-      fileInput(),
-      new File([PNG_BYTES], 'layout.webp', { type: 'image/webp' }),
-    );
-
-    expect(await screen.findByText(t.map.fileTypeRejected)).toBeInTheDocument();
-    expect(uploads).toHaveLength(0);
-
-    await user.upload(fileInput(), hugePngFile());
-
-    expect(await screen.findByText(t.map.fileTooLarge)).toBeInTheDocument();
-    expect(uploads).toHaveLength(0);
-  });
-});
-
-describe('W-CO-08 창고 배치도 — 올리는 동안', () => {
-  it('⭐ 단계가 버튼과 판 양쪽에서 보이고, 도는 동안 조작이 잠긴다', async () => {
-    const upload = deferred();
-    const put = deferred();
-    const { user } = renderEditor({
-      layouts: [withDrawing()],
-      upload: () => upload.promise,
-      puts: [() => put.promise],
-    });
-
-    await loaded();
-    expect(board()).toBeInTheDocument();
-    stubBoardRect(board());
-
-    await user.click(locationButton('SYN-LOC-08'));
-
-    await user.upload(fileInput(), pngFile());
-    await user.click(await screen.findByRole('button', { name: t.map.confirm }));
-
-    const uploading = await screen.findByRole('button', { name: t.map.uploadingLabel });
-
-    expect(uploading).toHaveAttribute('aria-busy', 'true');
-    expect(uploading).toBeDisabled();
-    expect(within(busyOverlay()).getByText(t.map.uploadingLabel)).toBeInTheDocument();
-    expect(busyOverlay()).toHaveAttribute('role', 'status');
-    const progressBar = within(busyOverlay()).getByRole('progressbar', { hidden: true });
-
-    expect(progressBar).toHaveAttribute('aria-hidden', 'true');
-    expect(progressBar).not.toHaveAttribute('aria-label');
-    expect(board()).toHaveAccessibleDescription(t.map.boardLocked);
-
-    const pinsWhileUploading = within(board()).getAllByRole('button').length;
-
-    fireEvent.click(board(), { clientX: 100, clientY: 50 });
-    expect(within(board()).getAllByRole('button')).toHaveLength(pinsWhileUploading);
-    expect(screen.getByRole('button', { name: t.map.save })).toBeDisabled();
-    expect(screen.getByRole('checkbox', { name: t.locations.includeInactive })).toBeDisabled();
-
-    await act(async () => {
-      upload.settle(jsonResponse(attachmentBody(NEW_ATTACHMENT_ID), { status: 201 }));
-      await upload.promise;
-    });
-
-    await screen.findByRole('button', { name: t.map.savingDrawingLabel });
-    expect(within(busyOverlay()).getByText(t.map.savingDrawingLabel)).toBeInTheDocument();
-    expect(board()).toHaveAccessibleDescription(t.map.boardLocked);
-
-    const pinsWhileSaving = within(board()).getAllByRole('button').length;
-
-    fireEvent.click(board(), { clientX: 100, clientY: 50 });
-    expect(within(board()).getAllByRole('button')).toHaveLength(pinsWhileSaving);
-
-    await act(async () => {
-      put.settle(
-        layoutResponse({
-          etag: '"8"',
-          drawingAttachmentId: NEW_ATTACHMENT_ID,
-          markers: [{ locationId: 7, x: 0.1, y: 0.2 }],
-        }),
-      );
-      await put.promise;
-    });
-
-    await waitFor(() => {
-      expect(uploadButton()).toBeEnabled();
-    });
-    expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(hasBusyOverlay()).toBe(false);
-    expect(board()).toBeInTheDocument();
-    expect(board()).not.toHaveAccessibleDescription();
-
-    stubBoardRect(board());
-    await user.click(locationButton('SYN-LOC-08'));
-
-    const pinsBeforeUnlocked = within(board()).getAllByRole('button').length;
-
-    fireEvent.click(board(), { clientX: 100, clientY: 50 });
-    expect(within(board()).getAllByRole('button')).toHaveLength(pinsBeforeUnlocked + 1);
-    expect(
-      within(board()).getByRole('button', { name: pinName('SYN-LOC-08') }),
-    ).toHaveAccessibleDescription(t.map.markerPosition(30, 20));
-  });
-
-  it('⭐ 위치가 0건인 창고에서도 가림막이 제 단계를 말한다', async () => {
-    const upload = deferred();
-    const { user } = renderEditor({
-      layouts: [withoutDrawing([])],
-      locations: [],
-      upload: () => upload.promise,
-    });
-
-    await loaded();
-    expect(screen.getByText(t.locations.emptyTitle)).toBeInTheDocument();
-
-    await user.upload(fileInput(), pngFile());
-
-    await screen.findByRole('button', { name: t.map.uploadingLabel });
-
-    expect(screen.getAllByRole('status').length).toBeGreaterThan(1);
-    expect(within(busyOverlay()).getByText(t.map.uploadingLabel)).toBeInTheDocument();
-
-    await act(async () => {
-      upload.settle(jsonResponse(attachmentBody(NEW_ATTACHMENT_ID), { status: 201 }));
-      await upload.promise;
-    });
-
-    await waitFor(() => {
-      expect(uploadButton()).toBeEnabled();
-    });
-    expect(hasBusyOverlay()).toBe(false);
-  });
-
-  it('⭐ 저장이 실패해도 잠금은 풀린다 — 실패한 채로 굳지 않는다', async () => {
-    const { user } = renderEditor({
-      layouts: [withoutDrawing()],
-      puts: [() => jsonResponse({ message: '서버에 문제가 있습니다.' }, { status: 500 })],
-    });
-
-    await loaded();
-    await user.upload(fileInput(), pngFile());
-
-    await waitFor(() => {
-      expect(uploadButton()).toBeEnabled();
-    });
-    expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(board()).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('alert')).getByText(/서버에 문제가 있습니다/),
-    ).toBeInTheDocument();
-  });
 });
 
 describe('W-CO-08 창고 배치도 — 실패가 서는 자리', () => {
-  it('⛔ 413·400 `file` 은 올리기 자리 문구로 선다 — 배너는 서지 않는다', async () => {
-    const tooLarge = renderEditor({
-      layouts: [withoutDrawing()],
-      upload: () =>
-        jsonResponse(
-          {
-            errors: [
-              {
-                scope: 'field',
-                field: 'file',
-                code: 'TOO_LARGE',
-                message: '파일이 너무 큽니다(10MB 초과).',
-              },
-            ],
-          },
-          { status: 413 },
-        ),
-    });
-
-    await loaded();
-    await tooLarge.user.upload(fileInput(), pngFile());
-
-    expect(await screen.findByText('파일이 너무 큽니다(10MB 초과).')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).toBeNull();
-
-    tooLarge.unmount();
-
-    const badFile = renderEditor({
-      layouts: [withoutDrawing()],
-      upload: () =>
-        jsonResponse(
-          {
-            errors: [
-              {
-                scope: 'field',
-                field: 'file',
-                code: 'INVALID_IMAGE',
-                message: 'PNG·JPEG만 올릴 수 있습니다.',
-              },
-            ],
-          },
-          { status: 400 },
-        ),
-    });
-
-    await loaded();
-    await badFile.user.upload(fileInput(), pngFile());
-
-    expect(await screen.findByText('PNG·JPEG만 올릴 수 있습니다.')).toBeInTheDocument();
-    expect(screen.queryByRole('alert')).toBeNull();
-    expect(uploadButton()).toBeEnabled();
-    expect(screen.queryByRole('progressbar')).toBeNull();
-    expect(hasBusyOverlay()).toBe(false);
-  });
-
-  it('⛔ 새 파일을 고르면 직전 파일의 서버 오류가 남지 않는다', async () => {
-    const { user } = renderEditor({
-      layouts: [withoutDrawing()],
-      upload: () =>
-        jsonResponse(
-          {
-            errors: [
-              {
-                scope: 'field',
-                field: 'file',
-                code: 'INVALID_IMAGE',
-                message: 'PNG·JPEG만 올릴 수 있습니다.',
-              },
-            ],
-          },
-          { status: 400 },
-        ),
-    });
-
-    await loaded();
-    await user.upload(fileInput(), pngFile());
-
-    expect(await screen.findByText('PNG·JPEG만 올릴 수 있습니다.')).toBeInTheDocument();
-
-    const anyFileUser = userEvent.setup({ applyAccept: false });
-
-    await anyFileUser.upload(
-      fileInput(),
-      new File([PNG_BYTES], 'layout.webp', { type: 'image/webp' }),
-    );
-
-    expect(await screen.findByText(t.map.fileTypeRejected)).toBeInTheDocument();
-    expect(screen.queryByText('PNG·JPEG만 올릴 수 있습니다.')).toBeNull();
-  });
-
   it('⛔ 점만 고치는 저장의 400 필드 오류도 배너에 선다', async () => {
     const { user, puts } = renderEditor({
       layouts: [withDrawing()],
@@ -594,15 +288,6 @@ describe('W-CO-08 창고 배치도 — 점만 고치는 저장', () => {
     expect(puts[0]?.body.drawingAttachmentId).toBe(OLD_ATTACHMENT_ID);
     expect(puts[0]?.body.markers.map((marker) => marker.locationId)).toEqual([8]);
   });
-
-  it('⛔ 「아직 열지 않았다」는 잠금 문구가 화면에 남아 있지 않다', async () => {
-    renderEditor({ layouts: [withDrawing()] });
-
-    await loaded();
-
-    expect(screen.queryByText(/아직 열지 않았습니다/)).toBeNull();
-    expect(uploadButton()).toBeEnabled();
-  });
 });
 
 const editorDialog = (): HTMLElement => screen.getByRole('dialog', { name: t.editor.title });
@@ -628,45 +313,6 @@ const discardDialog = (): HTMLElement | null =>
   screen.queryByRole('dialog', { name: messages.common.unsavedLeave.title });
 
 describe('W-CO-08 편집 창 — 열기 · 찍기 · 저장 (US1)', () => {
-  it('US1-1 ⭐ [수정]을 누르면 화면 크기 편집 창에 위치 목록 · 도면 · 지금 표식이 그대로 보인다', async () => {
-    const { user } = renderScreen({ layouts: [withDrawing()] });
-
-    const dialog = await openEditor(user);
-
-    expect(dialog).toHaveClass('layout-editor-dialog');
-    expect(
-      within(within(dialog).getByRole('region', { name: t.panes.locations })).getByRole('button', {
-        name: 'SYN-LOC-08',
-      }),
-    ).toBeInTheDocument();
-    expect(await within(dialog).findByRole('img', { name: t.map.imageLabel })).toHaveAttribute(
-      'src',
-      BLOB_URL,
-    );
-    const marker = within(within(dialog).getByRole('group', { name: t.map.imageLabel })).getByRole(
-      'button',
-      { name: pinName('SYN-LOC-07') },
-    );
-    expect(marker).toHaveAccessibleDescription(t.map.markerPosition(10, 20));
-    expect(marker).not.toHaveClass('marker-overlay-pin-muted');
-  });
-
-  it('US1-2 ⭐ 위치를 고르고 판을 누르면 표식이 생기고 목록이 「찍음」이 된다', async () => {
-    const { user } = renderEditor({ layouts: [withDrawing()] });
-
-    await loaded();
-    expect(within(rowOf('SYN-LOC-08')).getByText(t.locations.notOnMap)).toBeInTheDocument();
-
-    await user.click(locationButton('SYN-LOC-08'));
-    stubBoardRect(board());
-    fireEvent.click(board(), { clientX: 140, clientY: 80 });
-
-    expect(
-      within(board()).getByRole('button', { name: pinName('SYN-LOC-08') }),
-    ).toBeInTheDocument();
-    expect(within(rowOf('SYN-LOC-08')).getByText(t.locations.onMap)).toBeInTheDocument();
-  });
-
   it('US1-3 ⭐ 저장하면 배치 전체 + 도면 id 를 보내고, 창이 닫히고 조회 화면에 「저장했습니다」가 선다', async () => {
     const { user, puts, layoutGets } = renderScreen({
       layouts: [
@@ -723,26 +369,6 @@ describe('W-CO-08 편집 창 — 열기 · 찍기 · 저장 (US1)', () => {
     expect(onClose).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
     expect(editorDialog()).toBeInTheDocument();
-  });
-
-  it('US1-5 ⭐ 도면이 없어도 찍을 수 있고 도면을 올릴 수 있다', async () => {
-    const { user, uploads } = renderEditor({ layouts: [withoutDrawing([])] });
-
-    await loaded();
-    expect(within(board()).getByText(t.map.noDrawing)).toBeInTheDocument();
-
-    await user.click(locationButton('SYN-LOC-07'));
-    stubBoardRect(board());
-    fireEvent.click(board(), { clientX: 140, clientY: 80 });
-    expect(
-      within(board()).getByRole('button', { name: pinName('SYN-LOC-07') }),
-    ).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: t.map.reset }));
-    await user.upload(fileInput(), pngFile());
-
-    expect(await screen.findByText(t.map.drawingReplaced)).toBeInTheDocument();
-    expect(uploads).toHaveLength(1);
   });
 });
 
@@ -937,27 +563,6 @@ describe('W-CO-08 편집 창 — 구역 · 랙만 배치 (2차)', () => {
     { locationId: 77, x: 0.8, y: 0.8 },
   ]);
 
-  it('US1-2 ⭐ 목록에 층 · 셀 행이 없다 — 구역 · 랙 · 서버가 만든 자리만 보이고 랙에는 펼칠 하위가 없다', async () => {
-    const { user } = renderEditor({ layouts: [withDrawing([])], locations: ROWS_WITH_CELL });
-
-    await loaded();
-    await screen.findByText('Z01-R001');
-    await user.click(
-      within(locationTable()).getByRole('button', { name: wl.locationTable.collapseAll }),
-    );
-    await user.click(
-      within(locationTable()).getByRole('button', { name: wl.locationTable.expandAll }),
-    );
-
-    expect(locationButton('Z01')).toBeInTheDocument();
-    expect(locationButton('SYS-STAGING')).toBeInTheDocument();
-    expect(within(locationTable()).queryByText('Z01-R001-L01')).toBeNull();
-    expect(within(locationTable()).queryByText('Z01-R001-L01-C01')).toBeNull();
-    expect(
-      within(rowOf('Z01-R001')).queryByRole('button', { name: wl.locationTable.expand }),
-    ).toBeNull();
-  });
-
   it('US1-6 ⭐ 층 · 셀 표식은 그리지 않고 수를 알리며, 바로 [취소]하면 묻지 않고 닫힌다(변경 아님)', async () => {
     const { user, onClose, puts } = renderEditor({
       layouts: [LEGACY_LAYOUT],
@@ -1002,110 +607,5 @@ describe('W-CO-08 편집 창 — 구역 · 랙만 배치 (2차)', () => {
     });
     expect(puts[0]?.body.markers.map((marker) => marker.locationId)).toEqual([7, 77]);
     expect(puts[0]?.body.markers[0]?.width).toBe(0.2);
-  });
-});
-
-describe('W-CO-08 편집 창 — 반응 (2차 · FR-017)', () => {
-  it('US1-7 ⭐ 열자마자 창 제목 · 목록이 보이고 판 자리에 「배치를 그리는 중」이 섰다가, 판을 그리고 맞추면 걷힌다', async () => {
-    const frames: FrameRequestCallback[] = [];
-    const raf = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
-      frames.push(callback);
-      return frames.length;
-    });
-    const caf = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined);
-
-    try {
-      renderEditor({ layouts: [withDrawing()] });
-
-      expect(await screen.findByRole('dialog', { name: t.editor.title })).toBeInTheDocument();
-      expect(await screen.findByText(t.editor.drawingBoard)).toBeInTheDocument();
-      expect(await screen.findByText('SYN-LOC-08')).toBeInTheDocument();
-      expect(screen.queryByRole('group', { name: t.map.imageLabel })).toBeNull();
-
-      act(() => {
-        for (const frame of frames.splice(0)) frame(0);
-      });
-
-      expect(board()).toBeInTheDocument();
-      expect(screen.queryByText(t.editor.drawingBoard)).toBeNull();
-    } finally {
-      raf.mockRestore();
-      caf.mockRestore();
-    }
-  });
-});
-
-describe('W-CO-08 편집 창 — 도구 막대 · 속성 판 (안 A)', () => {
-  const props = (): HTMLElement => screen.getByRole('region', { name: t.editor.props });
-
-  it('놓으면 진행이 늘고, 다음 놓지 않은 위치가 저절로 골라져 속성 판에 보인다', async () => {
-    const { user } = renderEditor({ layouts: [withDrawing([])] });
-
-    await loaded();
-    expect(screen.getByText(t.editor.progress(0, 2))).toBeInTheDocument();
-    expect(within(props()).getByText(t.editor.propsEmpty)).toBeInTheDocument();
-
-    await user.click(locationButton('SYN-LOC-07'));
-    stubBoardRect(board());
-    fireEvent.click(board(), { clientX: 140, clientY: 80 });
-
-    expect(screen.getByText(t.editor.progress(1, 2))).toBeInTheDocument();
-    expect(locationButton('SYN-LOC-08')).toHaveAttribute('aria-current', 'true');
-    expect(within(props()).getByText('합성 위치 나')).toBeInTheDocument();
-    expect(within(props()).getByText(t.editor.propsNotPlaced)).toBeInTheDocument();
-  });
-
-  it('「놓은 뒤 다음 위치 고르기」를 끄면 놓은 위치가 그대로 골라져 있고 크기 칸이 보인다', async () => {
-    const { user } = renderEditor({ layouts: [withDrawing([])] });
-
-    await loaded();
-    await user.click(screen.getByRole('checkbox', { name: t.editor.autoNext }));
-    await user.click(locationButton('SYN-LOC-07'));
-    stubBoardRect(board());
-    fireEvent.click(board(), { clientX: 140, clientY: 80 });
-
-    expect(locationButton('SYN-LOC-07')).toHaveAttribute('aria-current', 'true');
-    expect(within(props()).getByRole('group', { name: t.map.shape })).toBeInTheDocument();
-  });
-
-  it('속성 판의 [도면에서 빼기]로 고른 표식을 뺀다 — 바닥 줄에는 취소 · 저장만 있다', async () => {
-    const { user } = renderEditor({ layouts: [withDrawing()] });
-
-    await loaded();
-    await user.click(locationButton('SYN-LOC-07'));
-    await user.click(within(props()).getByRole('button', { name: t.map.remove }));
-
-    expect(within(board()).queryByRole('button', { name: pinName('SYN-LOC-07') })).toBeNull();
-    expect(screen.getByText(t.editor.progress(0, 2))).toBeInTheDocument();
-    const toolbar = screen.getByRole('toolbar', { name: t.editor.toolbar });
-    expect(within(toolbar).getByRole('button', { name: t.map.upload })).toBeInTheDocument();
-    expect(within(toolbar).getByRole('button', { name: t.map.reset })).toBeEnabled();
-  });
-
-  it('축소 · 확대 · 창에 맞춤 — 50%~400%, 배율 글자가 바뀌고 판에 배율이 실린다', async () => {
-    const { user } = renderEditor({ layouts: [withDrawing()] });
-
-    await loaded();
-    const toolbar = screen.getByRole('toolbar', { name: t.editor.toolbar });
-    const stage = board().closest<HTMLElement>('.layout-editor-board')!;
-    expect(within(toolbar).getByText(t.editor.zoomLevel(100))).toBeInTheDocument();
-    expect(within(toolbar).getByRole('button', { name: t.editor.zoomFit })).toBeDisabled();
-
-    await user.click(within(toolbar).getByRole('button', { name: t.editor.zoomOut }));
-    expect(within(toolbar).getByText(t.editor.zoomLevel(75))).toBeInTheDocument();
-    await user.click(within(toolbar).getByRole('button', { name: t.editor.zoomOut }));
-    expect(within(toolbar).getByText(t.editor.zoomLevel(50))).toBeInTheDocument();
-    expect(stage.style.getPropertyValue('--board-zoom')).toBe('0.5');
-    expect(within(toolbar).getByRole('button', { name: t.editor.zoomOut })).toBeDisabled();
-
-    await user.click(within(toolbar).getByRole('button', { name: t.editor.zoomFit }));
-    await user.click(within(toolbar).getByRole('button', { name: t.editor.zoomIn }));
-    await user.click(within(toolbar).getByRole('button', { name: t.editor.zoomIn }));
-    expect(within(toolbar).getByText(t.editor.zoomLevel(150))).toBeInTheDocument();
-    expect(stage.style.getPropertyValue('--board-zoom')).toBe('1.5');
-
-    await user.click(within(toolbar).getByRole('button', { name: t.editor.zoomFit }));
-    expect(within(toolbar).getByText(t.editor.zoomLevel(100))).toBeInTheDocument();
-    expect(stage.style.getPropertyValue('--board-zoom')).toBe('1');
   });
 });

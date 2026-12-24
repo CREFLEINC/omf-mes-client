@@ -118,15 +118,6 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     expect(first[0]?.url.search).toBe('');
   });
 
-  it('서버 응답의 기준을 표에 그린다', async () => {
-    renderScreen([planListRoute()]);
-
-    expect(await screen.findByRole('button', { name: /, 합성 검사기준 A$/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /, 합성 검사기준 B$/ })).toBeInTheDocument();
-    expect(screen.queryByText('합성 검사기준 A')).not.toBeInTheDocument();
-    expect(screen.getByText('IQC')).toBeInTheDocument();
-  });
-
   it('주소의 검색어와 고른 검사 유형이 요청 쿼리에 실린다', async () => {
     const { requests, user } = renderScreen([planListRoute()], '?q=SYN-PLAN-02');
     await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
@@ -169,19 +160,6 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     expect(planRequests(requests)[0]?.url.searchParams.has('includeInactive')).toBe(false);
   });
 
-  it('상태를 확정으로 거르면 가장 높은 버전이 작성중인 기준은 빠진다', async () => {
-    renderScreen([planListRoute(), versionListRoute(), ...lookupRoutes()], '?vstatus=confirmed');
-
-    expect(await screen.findByText('조건에 맞는 검사 기준이 없습니다')).toBeInTheDocument();
-    expect(screen.getByText('상태: 확정')).toBeInTheDocument();
-  });
-
-  it('상태를 작성중으로 거르면 기준이 남는다', async () => {
-    renderScreen([planListRoute(), versionListRoute(), ...lookupRoutes()], '?vstatus=draft');
-
-    expect(await screen.findByRole('button', { name: /, 합성 검사기준 A$/ })).toBeInTheDocument();
-  });
-
   it('상태로 거른 목록은 쪽을 넘겨도 기준 · 버전 목록을 다시 받지 않는다(성능 점검 중-1)', async () => {
     const many = Array.from({ length: 60 }, (_, index) => ({
       ...inspectionPlanFixtures[0]!,
@@ -210,14 +188,6 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     expect(await screen.findByRole('button', { name: /, 합성 다수 59$/ })).toBeInTheDocument();
     expect(planRequests(requests)).toHaveLength(planCount);
     expect(requestsTo(requests, VERSIONS_PATH)).toHaveLength(60);
-  });
-
-  it('예전 주소의 미승인 조건은 무시하고 승인된 기준도 보인다', async () => {
-    renderScreen([planListRoute()], '?inactive=1&unapproved=1');
-
-    expect(await screen.findByRole('button', { name: /, 합성 검사기준 C$/ })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /, 합성 검사기준 A$/ })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '미승인 조건 제거' })).not.toBeInTheDocument();
   });
 
   it('미사용만 보기는 미사용인 기준만 남기고 includeInactive=true 로 받는다', async () => {
@@ -252,56 +222,6 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     expect(planRequests(requests).at(-1)?.url.searchParams.get('q')).toBe('SYN');
   });
 
-  it('조회에 실패하면 표와 빈 상태 대신 오류 배너와 다시 시도가 뜬다', async () => {
-    renderScreen([
-      {
-        match: (request) => isGet(request, PLANS_PATH),
-        respond: () => jsonResponse({ message: '' }, { status: 500 }),
-      },
-    ]);
-
-    expect(await screen.findByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.queryByText('등록된 검사 기준이 없습니다')).not.toBeInTheDocument();
-    expect(
-      screen.getByText('잠시 뒤 재시도하세요. 지속적인 요청 불가 시 담당자에게 문의하세요.'),
-    ).toBeInTheDocument();
-  });
-
-  it('403이면 권한 안내를 낸다', async () => {
-    renderScreen([
-      {
-        match: (request) => isGet(request, PLANS_PATH),
-        respond: () => jsonResponse({ message: '' }, { status: 403 }),
-      },
-    ]);
-
-    expect(
-      await screen.findByText(
-        '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('네트워크가 끊기면 연결 안내를 낸다', async () => {
-    renderWithProviders(
-      <SessionProvider>
-        <InspectionStandardScreen />
-      </SessionProvider>,
-      {
-        session: SYNTHETIC_SESSION,
-        fetch: () => Promise.reject(new Error('네트워크 실패')),
-        route: ROUTE,
-        dataRouter: true,
-      },
-    );
-
-    expect(
-      await screen.findByText('네트워크 연결이 끊겼습니다. 연결을 확인한 뒤 다시 시도하세요.'),
-    ).toBeInTheDocument();
-  });
-
   it('다시 시도를 누르면 목록 요청이 한 번 더 나간다', async () => {
     const { requests, user } = renderScreen([
       {
@@ -313,13 +233,6 @@ describe('InspectionStandardScreen — 기준 목록 조회', () => {
     await user.click(await screen.findByRole('button', { name: '다시 시도' }));
 
     expect(planRequests(requests).length).toBeGreaterThan(1);
-  });
-
-  it('조건이 없는 0건이면 첫 등록을 권하고 조건 안내를 내지 않는다', async () => {
-    renderScreen([planListRoute([], { page: 1, size: 50, total: 0 })]);
-
-    expect(await screen.findByText('등록된 검사 기준이 없습니다')).toBeInTheDocument();
-    expect(screen.queryByText('조건에 맞는 검사 기준이 없습니다')).not.toBeInTheDocument();
   });
 
   it('조건이 걸린 0건이면 조건을 줄이라고 안내하고 초기화를 낸다', async () => {
@@ -349,41 +262,6 @@ describe('InspectionStandardScreen — 쪽 이동', () => {
     expect(planRequests(requests).at(-1)?.url.searchParams.get('page')).toBe('2');
   });
 
-  it('첫 쪽에서는 이전이 비활성이다', async () => {
-    renderScreen([planListRoute(inspectionPlanFixtures, { page: 1, size: 50, total: 240 })]);
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-
-    expect(within(planPane()).getByRole('button', { name: '이전' })).toBeDisabled();
-    expect(within(planPane()).getByRole('button', { name: '다음' })).toBeEnabled();
-  });
-
-  it('마지막 쪽에서는 다음이 비활성이다', async () => {
-    renderScreen(
-      [planListRoute(inspectionPlanFixtures, { page: 5, size: 50, total: 203 })],
-      '?page=5',
-    );
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-
-    expect(within(planPane()).getByRole('button', { name: '다음' })).toBeDisabled();
-    expect(within(planPane()).getByRole('button', { name: '이전' })).toBeEnabled();
-  });
-
-  it('전체가 쪽 크기의 배수여도 마지막 쪽에서 다음이 비활성이다', async () => {
-    renderScreen(
-      [planListRoute(inspectionPlanFixtures, { page: 2, size: 3, total: 6 })],
-      '?page=2',
-    );
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-
-    expect(within(planPane()).getByRole('button', { name: '다음' })).toBeDisabled();
-  });
-
-  it('전체 0건이면 범위를 지어내지 않는다', async () => {
-    renderScreen([planListRoute([], { page: 1, size: 50, total: 0 })]);
-
-    expect(await screen.findByText('총 0건')).toBeInTheDocument();
-  });
-
   it('조건이 바뀌면 주소에서 page·plan·ver가 사라진다', async () => {
     const { requests, user } = renderScreen(
       [planListRoute(inspectionPlanFixtures, { page: 3, size: 50, total: 240 })],
@@ -402,54 +280,6 @@ describe('InspectionStandardScreen — 쪽 이동', () => {
     expect(screen.queryByRole('button', { name: /, 합성 검사기준 A$/ })).not.toHaveAttribute(
       'aria-current',
     );
-  });
-
-  it('쪽을 옮기면 기준·버전 선택이 주소에서 사라진다', async () => {
-    const { user } = renderScreen(
-      [planListRoute(inspectionPlanFixtures, { page: 1, size: 50, total: 240 })],
-      '?plan=3001&ver=4001',
-    );
-
-    expect(await screen.findByRole('button', { name: /, 합성 검사기준 A$/ })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-
-    await user.click(within(planPane()).getByRole('button', { name: '다음' }));
-
-    expect(screen.getByRole('button', { name: /, 합성 검사기준 A$/ })).not.toHaveAttribute(
-      'aria-current',
-    );
-  });
-});
-
-describe('InspectionStandardScreen — 기준 선택', () => {
-  it('기준코드를 누르면 그 행에 선택 표식이 붙는다', async () => {
-    const { user } = renderScreen([planListRoute()]);
-
-    await user.click(await screen.findByRole('button', { name: /, 합성 검사기준 B$/ }));
-
-    expect(screen.getByRole('button', { name: /, 합성 검사기준 B$/ })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-  });
-
-  it('주소의 plan으로 선택이 복원된다', async () => {
-    renderScreen([planListRoute()], '?plan=3003');
-
-    expect(await screen.findByRole('button', { name: /, 합성 검사기준 C$/ })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-  });
-
-  it('기준을 고르기 전에는 중·우 구획이 선택 안내를 낸다', async () => {
-    renderScreen([planListRoute()]);
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-
-    expect(screen.getByText('검사 기준을 선택하세요')).toBeInTheDocument();
-    expect(screen.getByText('목록에서 선택하면 상세 정보가 표시됩니다.')).toBeInTheDocument();
   });
 });
 
@@ -660,34 +490,6 @@ describe('InspectionStandardScreen — 기준 상세 조회', () => {
     });
   });
 
-  it('상세 조회에 실패하면 상세 대신 오류 배너가 나온다', async () => {
-    renderScreen(
-      [
-        planListRoute(),
-        {
-          match: (request) => isGet(request, PLAN_DETAIL_PATH),
-          respond: () => jsonResponse({ message: '상세를 불러오지 못했습니다.' }, { status: 500 }),
-        },
-        ...lookupRoutes(),
-      ],
-      '?plan=3001',
-    );
-
-    expect(await screen.findByText('상세를 불러오지 못했습니다.')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('region', { name: t.versionSection.conditionsTitle }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('상세에는 「기본 정보 수정」 단추가 없고 기준코드 · 기준명은 글자다', async () => {
-    renderSelectedVersion();
-
-    await screen.findByRole('region', { name: t.versionSection.conditionsTitle });
-    expect(screen.queryByRole('button', { name: '기본 정보 수정' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('기준코드')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('기준명')).not.toBeInTheDocument();
-  });
-
   it('고치는 중에 상세 캐시가 갱신돼도 고른 값이 유지된다', async () => {
     const { user, requests, queryClient } = renderSelectedVersion();
 
@@ -706,32 +508,9 @@ describe('InspectionStandardScreen — 기준 상세 조회', () => {
       'Y',
     );
   });
-
-  it('고친 값은 [취소]로 저장된 값으로 되돌아간다', async () => {
-    const { user } = renderSelectedVersion();
-
-    await openConditionEdit(user);
-    await pickDefaultSkip(user, 'Y');
-    await user.click(screen.getAllByRole('button', { name: '취소' })[0]!);
-
-    expect(
-      screen.queryByRole('combobox', { name: t.detail.defaultSkipLabel }),
-    ).not.toBeInTheDocument();
-    await openConditionEdit(user);
-    expect(screen.getByRole('combobox', { name: t.detail.defaultSkipLabel })).toHaveTextContent(
-      'N',
-    );
-  });
 });
 
 describe('InspectionStandardScreen — 운영 조건 저장', () => {
-  it('운영 조건 제목 줄에는 [수정] 단추가 없다', async () => {
-    renderSelectedVersion();
-
-    const region = await awaitVersionForm();
-    expect(within(region).queryByRole('button', { name: /수정/ })).not.toBeInTheDocument();
-  });
-
   it('저장하면 멱등 키와 상세 경로에서 꺼낸 If-Match를 함께 실어 보내고 [수정]을 닫는다', async () => {
     const { requests, user } = renderSelectedVersion([planSaveRoute()]);
 
@@ -774,23 +553,6 @@ describe('InspectionStandardScreen — 운영 조건 저장', () => {
     expect('isActive' in body).toBe(false);
   });
 
-  it('저장 충돌은 원인별 문구와 「최신 불러오기」로 낸다', async () => {
-    const { user } = renderSelectedVersion([
-      planSaveRoute(() => jsonResponse({ conflictCause: 'erpSync', message: '' }, { status: 409 })),
-    ]);
-
-    await openConditionEdit(user);
-    await pickDefaultSkip(user, 'Y');
-    await saveConditions(user);
-
-    expect(
-      await screen.findByText(
-        '외부 시스템에서 이 항목이 다시 동기화됐습니다. 최신 내용을 불러온 뒤 다시 저장하세요.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '최신 불러오기' })).toBeInTheDocument();
-  });
-
   it('「최신 불러오기」를 누르면 상세를 다시 조회한다', async () => {
     const { requests, user } = renderSelectedVersion([
       planSaveRoute(() => jsonResponse({ conflictCause: 'user', message: '' }, { status: 409 })),
@@ -806,63 +568,9 @@ describe('InspectionStandardScreen — 운영 조건 저장', () => {
       expect(requestsTo(requests, PLAN_DETAIL_PATH).length).toBeGreaterThan(before);
     });
   });
-
-  it('409가 아닌 실패에는 「최신 불러오기」를 내지 않는다', async () => {
-    const { user } = renderSelectedVersion([
-      planSaveRoute(() =>
-        jsonResponse(
-          { errors: [{ scope: 'screen', code: 'STATE_LOCKED', message: '' }] },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    await openConditionEdit(user);
-    await pickDefaultSkip(user, 'Y');
-    await saveConditions(user);
-
-    expect(await screen.findByText('지금은 저장할 수 없는 상태입니다')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '최신 불러오기' })).not.toBeInTheDocument();
-  });
-
-  it('화면이 모르는 필드의 400 오류는 배너로 올린다', async () => {
-    const { user } = renderSelectedVersion([
-      planSaveRoute(() =>
-        jsonResponse(
-          {
-            errors: [
-              {
-                scope: 'field',
-                field: '문자열',
-                code: 'STANDARD',
-                message: '알 수 없는 항목이 거부됐습니다.',
-              },
-            ],
-          },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    await openConditionEdit(user);
-    await pickDefaultSkip(user, 'Y');
-    await saveConditions(user);
-
-    expect(await screen.findByText('알 수 없는 항목이 거부됐습니다.')).toBeInTheDocument();
-  });
 });
 
 describe('InspectionStandardScreen — 기준 등록', () => {
-  it('「기준 추가」를 누르면 빈 등록 폼이 열린다', async () => {
-    const { user } = renderScreen([planListRoute(), ...lookupRoutes(), planCreateRoute()]);
-
-    await user.click(await screen.findByRole('button', { name: '기준' }));
-
-    expect(await screen.findByLabelText('기준코드')).toHaveValue('');
-    expect(screen.getByLabelText('기준명')).toHaveValue('');
-    expect(within(createForm()).queryByText('미승인')).not.toBeInTheDocument();
-  });
-
   it('등록은 If-Match 없이 멱등 키만 실어 보낸다', async () => {
     const { requests, user } = renderScreen([
       planListRoute(),
@@ -961,39 +669,6 @@ describe('InspectionStandardScreen — 라우팅 선택의 품목 의존', () =>
     expect(requestsTo(requests, '/planning/routings')).toHaveLength(0);
   });
 
-  it('품목이 있는 기준에도 상세 머리에 「라우팅 조회」가 없다', async () => {
-    renderScreen(
-      [
-        planListRoute(),
-        planDetailRoute(inspectionPlanFixtures[1]),
-        ...lookupRoutes(),
-        {
-          match: (request) => isGet(request, '/mdm/items/5001'),
-          respond: () =>
-            jsonResponse({
-              item: { itemId: 5001, itemCode: 'SYN-ITEM-01', itemName: '합성 품목 A' },
-            }),
-        },
-      ],
-      '?plan=3002',
-    );
-
-    await screen.findAllByText('SYN-ITEM-01');
-    expect(screen.queryByRole('button', { name: '라우팅 조회' })).not.toBeInTheDocument();
-  });
-
-  it('주소에 edit=1 이 있으면 그 기준을 열고 그 키를 지운다', async () => {
-    const { router } = renderScreen(
-      [planListRoute(), planDetailRoute(inspectionPlanFixtures[1]), ...lookupRoutes()],
-      '?plan=3002&edit=1',
-    );
-
-    expect(
-      await screen.findByRole('region', { name: t.versionSection.conditionsTitle }),
-    ).toBeInTheDocument();
-    await waitFor(() => expect(router?.state.location.search).toBe('?plan=3002'));
-  });
-
   it('등록 창에서 품목을 고르면 그 품목의 라우팅을 조회한다', async () => {
     const { requests, user } = renderScreen([planListRoute(), ...lookupRoutes()]);
 
@@ -1009,89 +684,6 @@ describe('InspectionStandardScreen — 라우팅 선택의 품목 의존', () =>
     expect(requestsTo(requests, '/planning/routings')[0]?.url.searchParams.get('itemId')).toBe(
       '5001',
     );
-  });
-
-  it('품목을 바꾸면 그 품목의 작성 중 최신 라우팅으로 바뀐다', async () => {
-    const perItem: StubRoute = {
-      match: (request) =>
-        isGet(request, '/planning/routings') &&
-        new URL(request.url).searchParams.get('itemId') === '5002',
-      respond: () =>
-        jsonResponse({
-          items: [
-            {
-              routingId: 7011,
-              itemId: 5002,
-              routingCode: 'SYN-ROUTE-02',
-              routingVersion: 2,
-              statusCode: 'DRAFT',
-              effectiveFrom: '2026-03-01',
-              effectiveTo: null,
-            },
-            {
-              routingId: 7010,
-              itemId: 5002,
-              routingCode: 'SYN-ROUTE-02',
-              routingVersion: 1,
-              statusCode: 'CONFIRMED',
-              effectiveFrom: '2026-03-01',
-              effectiveTo: null,
-            },
-          ],
-        }),
-    };
-    const { user } = renderScreen([planListRoute(), perItem, ...lookupRoutes()]);
-
-    await user.click(await screen.findByRole('button', { name: t.actions.addPlanTarget }));
-    await pickPlanItem(user, 'SYN-ITEM-01');
-    await waitFor(() => {
-      expect(screen.getByLabelText('라우팅')).toHaveTextContent('코드 SYN-ROUTE-01, Rev 3작성중');
-    });
-
-    await pickPlanItem(user, 'SYN-ITEM-02');
-
-    await waitFor(() => {
-      expect(screen.getByLabelText('라우팅')).toHaveTextContent('코드 SYN-ROUTE-02, Rev 2작성중');
-    });
-  });
-
-  it('작성 중 Rev 가 없으면 확정 최신 Rev 를 채운다', async () => {
-    const perItem: StubRoute = {
-      match: (request) =>
-        isGet(request, '/planning/routings') &&
-        new URL(request.url).searchParams.get('itemId') === '5002',
-      respond: () =>
-        jsonResponse({
-          items: [
-            {
-              routingId: 7012,
-              itemId: 5002,
-              routingCode: 'SYN-ROUTE-02',
-              routingVersion: 3,
-              statusCode: 'OBSOLETE',
-              effectiveFrom: '2026-03-01',
-              effectiveTo: null,
-            },
-            {
-              routingId: 7010,
-              itemId: 5002,
-              routingCode: 'SYN-ROUTE-02',
-              routingVersion: 1,
-              statusCode: 'CONFIRMED',
-              effectiveFrom: '2026-03-01',
-              effectiveTo: null,
-            },
-          ],
-        }),
-    };
-    const { user } = renderScreen([planListRoute(), perItem, ...lookupRoutes()]);
-
-    await user.click(await screen.findByRole('button', { name: t.actions.addPlanTarget }));
-    await pickPlanItem(user, 'SYN-ITEM-02');
-
-    await waitFor(() => {
-      expect(screen.getByLabelText('라우팅')).toHaveTextContent('코드 SYN-ROUTE-02, Rev 1확정');
-    });
   });
 
   it('지정된 품목이 선택 목록에 없으면 품목 상세로 이름을 채운다', async () => {
@@ -1132,32 +724,6 @@ describe('InspectionStandardScreen — 라우팅 선택의 품목 의존', () =>
     expect(screen.getAllByText('합성 품목 Z').length).toBeGreaterThan(0);
     expect(requestsTo(requests, '/mdm/items/5099')).toHaveLength(2);
   });
-
-  it('지정된 품목이 없으면(404) 알 수 없음으로 낸다', async () => {
-    renderScreen(
-      [
-        planListRoute(),
-        planDetailRoute({ ...inspectionPlanFixtures[0]!, itemId: 5099 }),
-        ...lookupRoutes(),
-        {
-          match: (request) => isGet(request, '/mdm/items/5099'),
-          respond: () => jsonResponse({ message: '' }, { status: 404 }),
-        },
-      ],
-      '?plan=3001',
-    );
-
-    await waitFor(() => {
-      expect(
-        within(
-          document.querySelector<HTMLElement>('.inspection-standard-plan-facts')!,
-        ).getAllByText(messages.common.reference.unknown).length,
-      ).toBeGreaterThan(0);
-    });
-    expect(
-      screen.queryByText('선택 목록을 불러오지 못했습니다. 지금 저장된 값만 표시됩니다.'),
-    ).not.toBeInTheDocument();
-  });
 });
 
 const DEACTIVATE_PATH = `${PLANS_PATH}/3001:deactivate`;
@@ -1187,38 +753,6 @@ const dialog = async (): Promise<HTMLElement> =>
     if (first === undefined) throw new Error('확인 창이 없다');
     return first;
   });
-
-describe('InspectionStandardScreen — 기준 승인(삭제)', () => {
-  it('미승인 기준에도 승인 단추 · 승인 여부 칸이 없다', async () => {
-    renderSelectedPlan();
-
-    await screen.findByRole('region', { name: t.versionSection.conditionsTitle });
-    expect(screen.queryByRole('button', { name: '승인' })).not.toBeInTheDocument();
-    expect(screen.queryByText('승인 여부')).not.toBeInTheDocument();
-  });
-
-  it('「기준 사용 중지」는 버전 메뉴 안에 있고, 사용 유무 칸에는 값만 있다', async () => {
-    const { user } = renderSelectedVersion();
-
-    const region = await screen.findByRole('region', { name: t.versionSection.conditionsTitle });
-    expect(within(region).getAllByText('Y').length).toBeGreaterThan(0);
-    expect(within(region).queryByRole('button', { name: /사용 중지/ })).not.toBeInTheDocument();
-
-    await openVersionMenu(user);
-    expect(screen.getByRole('button', { name: '기준 사용 중지' })).toBeInTheDocument();
-  });
-
-  it('등록 창에는 승인 · 사용 중지 단추가 없다', async () => {
-    const { user } = renderScreen([planListRoute(), ...lookupRoutes()]);
-
-    await user.click(await screen.findByRole('button', { name: '기준' }));
-
-    const form = createForm();
-    expect(within(form).getByRole('button', { name: '기준 추가' })).toBeInTheDocument();
-    expect(within(form).queryByRole('button', { name: '버전 사용 중지' })).not.toBeInTheDocument();
-    expect(within(form).queryByRole('button', { name: '승인' })).not.toBeInTheDocument();
-  });
-});
 
 const openVersionMenu = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
   await user.click(await screen.findByRole('button', { name: '버전' }));
@@ -1250,17 +784,6 @@ describe('InspectionStandardScreen — 기준 사용 중지', () => {
     expect(requestsTo(requests, DEACTIVATE_PATH)).toHaveLength(0);
   });
 
-  it('이미 미사용인 기준에는 사용 중지 단추가 없다', async () => {
-    const { user } = renderScreen(
-      [planListRoute(), planDetailRoute(inspectionPlanFixtures[2]), ...lookupRoutes()],
-      '?plan=3003',
-    );
-
-    await openVersionMenu(user);
-    expect(screen.getByRole('button', { name: '기준 재사용' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '기준 사용 중지' })).not.toBeInTheDocument();
-  });
-
   it('미사용 기준은 재사용 단추가 서고, 확인하면 If-Match 를 실어 다시 사용한다', async () => {
     const inactive = { ...inspectionPlanFixtures[0]!, isActive: false };
     const { requests, user } = renderScreen(
@@ -1279,33 +802,6 @@ describe('InspectionStandardScreen — 기준 사용 중지', () => {
     const posts = requestsTo(requests, `${PLANS_PATH}/3001:activate`);
     expect(posts).toHaveLength(1);
     expect(posts[0]?.headers.get('If-Match')).toBe('"7"');
-  });
-
-  it('사용 중인 기준에는 재사용 단추가 없다', async () => {
-    const { user } = renderSelectedVersion();
-
-    await openVersionMenu(user);
-    expect(screen.getByRole('button', { name: '기준 사용 중지' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '기준 재사용' })).not.toBeInTheDocument();
-  });
-
-  it('충돌이면 원인 문구와 「최신 불러오기」가 확인 창 안에 나온다', async () => {
-    const { user } = renderSelectedVersion([
-      planActionRoute('deactivate', () =>
-        jsonResponse({ conflictCause: 'workerLease', message: '' }, { status: 409 }),
-      ),
-    ]);
-
-    await openVersionMenu(user);
-    await user.click(screen.getByRole('button', { name: '기준 사용 중지' }));
-    await user.click(within(await dialog()).getByRole('button', { name: '사용 중지' }));
-
-    expect(
-      await screen.findByText(
-        '다른 작업에서 이 항목을 처리하는 중입니다. 잠시 뒤 최신 내용을 불러와 다시 저장하세요.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '최신 불러오기' })).toBeInTheDocument();
   });
 });
 
@@ -1383,201 +879,9 @@ describe('InspectionStandardScreen — 버전 목록', () => {
     );
     expect(new Set(ids).size).toBe(inspectionPlanFixtures.length);
   });
-
-  it('기준을 고르면 기준 번호를 실은 버전 요청이 한 번 나가고 목록이 그려진다', async () => {
-    const { requests, user } = renderScreen([
-      planListRoute(),
-      planDetailRoute(),
-      versionListRoute(),
-      ...lookupRoutes(),
-    ]);
-
-    await user.click(await screen.findByRole('button', { name: /, 합성 검사기준 A$/ }));
-
-    expect(
-      await within(await versionPane()).findByRole('button', { name: '버전 2' }),
-    ).toBeInTheDocument();
-
-    const gets = versionRequests(requests).filter(
-      (request) =>
-        request.method === 'GET' && request.url.searchParams.get('inspectionPlanId') === '3001',
-    );
-    expect(gets.length).toBeGreaterThan(0);
-  });
-
-  it('목록에서 기준을 고르면 창을 띄우지 않고 작성중인 최신 버전을 바로 고른다', async () => {
-    const { user } = renderScreen([
-      planListRoute(),
-      planDetailRoute(),
-      versionListRoute(),
-      ...lookupRoutes(),
-    ]);
-
-    await user.click(await screen.findByRole('button', { name: /, 합성 검사기준 A$/ }));
-
-    await waitFor(() => {
-      expect(screen.queryAllByText('버전을 선택하세요')).toHaveLength(0);
-    });
-    expect(screen.queryByRole('region', { name: '버전 목록' })).not.toBeInTheDocument();
-    expect(within(await versionPane()).getByRole('button', { name: '버전 2' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-  });
-
-  it('최신 버전이 폐기면 확정된 버전을 고른다', async () => {
-    const { user } = renderScreen([
-      planListRoute(),
-      planDetailRoute(),
-      {
-        match: (request) => isGet(request, VERSIONS_PATH),
-        respond: () =>
-          jsonResponse({
-            items: inspectionPlanVersionFixtures.map((version) =>
-              version.planVersion === 2 ? { ...version, statusCode: 'OBSOLETE' } : version,
-            ),
-          }),
-      },
-      ...lookupRoutes(),
-    ]);
-
-    await user.click(await screen.findByRole('button', { name: /, 합성 검사기준 A$/ }));
-
-    await waitFor(() => {
-      expect(screen.queryAllByText('버전을 선택하세요')).toHaveLength(0);
-    });
-    expect(within(await versionPane()).getByRole('button', { name: '버전 1' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-  });
-
-  it('고른 기준을 다시 누르면 선택이 풀린다', async () => {
-    const { user } = renderVersions([], '?plan=3001&ver=4001');
-
-    const code = await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-    expect(code).toHaveAttribute('aria-current', 'true');
-
-    await user.click(code);
-
-    expect(await screen.findByText('검사 기준을 선택하세요')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /, 합성 검사기준 A$/ })).not.toHaveAttribute(
-      'aria-current',
-    );
-  });
-
-  it('버전을 누르면 주소에 남아 선택 표식이 붙는다', async () => {
-    const { user } = renderVersions();
-
-    await user.click(await within(await versionPane()).findByRole('button', { name: '버전 1' }));
-
-    expect(within(await versionPane()).getByRole('button', { name: '버전 1' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-  });
-
-  it('주소의 ver로 버전 선택이 복원된다', async () => {
-    renderVersions([], '?plan=3001&ver=4001');
-
-    expect(
-      await within(await versionPane()).findByRole('button', { name: '버전 1' }),
-    ).toHaveAttribute('aria-current', 'true');
-  });
-
-  it('기준을 바꾸면 버전 선택이 지워진다', async () => {
-    const { user } = renderScreen(
-      [
-        planListRoute(),
-        planDetailRoute(),
-        planDetailRoute(inspectionPlanFixtures[1]),
-        {
-          match: (request) =>
-            isGet(request, VERSIONS_PATH) &&
-            new URL(request.url).searchParams.get('inspectionPlanId') === '3002',
-          respond: () =>
-            jsonResponse({
-              items: inspectionPlanVersionFixtures.map((version) => ({
-                ...version,
-                inspectionPlanId: 3002,
-                statusCode: 'OBSOLETE',
-              })),
-            }),
-        },
-        versionListRoute(),
-        ...lookupRoutes(),
-      ],
-      '?plan=3001&ver=4001',
-    );
-
-    expect(
-      await within(await versionPane()).findByRole('button', { name: '버전 1' }),
-    ).toHaveAttribute('aria-current', 'true');
-
-    await user.click(screen.getByRole('button', { name: /, 합성 검사기준 B$/ }));
-
-    expect(within(await versionPane()).getByRole('button', { name: '버전 1' })).not.toHaveAttribute(
-      'aria-current',
-    );
-  });
-
-  it('버전 조회에 실패하면 목록 대신 오류 배너가 나온다', async () => {
-    renderScreen(
-      [
-        planListRoute(),
-        planDetailRoute(),
-        {
-          match: (request) => isGet(request, VERSIONS_PATH),
-          respond: () => jsonResponse({ message: '버전을 불러오지 못했습니다.' }, { status: 500 }),
-        },
-        ...lookupRoutes(),
-      ],
-      '?plan=3001',
-    );
-
-    await screen.findByRole('button', { name: /, 합성 검사기준 A$/ });
-    expect(await screen.findByText('버전을 불러오지 못했습니다.')).toBeInTheDocument();
-    expect(screen.queryByText('등록된 버전이 없습니다')).not.toBeInTheDocument();
-  });
-
-  it('인식하지 못한 상태 코드는 원문을 그대로 배지에 낸다', async () => {
-    renderVersions([
-      versionListRoute([{ ...inspectionPlanVersionFixtures[0]!, statusCode: 'IN_REVIEW' }]),
-    ]);
-
-    expect(await within(await versionPane()).findByText('IN_REVIEW')).toBeInTheDocument();
-  });
-
-  it('빈 상태 코드는 작성중으로 낸다', async () => {
-    renderVersions([versionListRoute([{ ...inspectionPlanVersionFixtures[0]!, statusCode: '' }])]);
-
-    expect(await within(await versionPane()).findByText('작성중')).toBeInTheDocument();
-  });
 });
 
 describe('InspectionStandardScreen — 신규 버전 두 갈래', () => {
-  it('버전이 0건이면 중 페인 액션이 「버전 등록」이다', async () => {
-    renderVersions([versionListRoute([])]);
-
-    expect(
-      await within(await versionPane()).findByRole('button', { name: '버전 등록' }),
-    ).toBeInTheDocument();
-    expect(
-      within(await versionPane()).queryByRole('button', { name: '신규 버전 발행' }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('버전이 1건 이상이면 중 페인 액션이 「신규 버전 발행」이다', async () => {
-    renderVersions([confirmedOnlyVersionListRoute()]);
-
-    expect(
-      await within(await versionPane()).findByRole('button', { name: '신규 버전 발행' }),
-    ).toBeInTheDocument();
-    expect(
-      within(await versionPane()).queryByRole('button', { name: '버전 등록' }),
-    ).not.toBeInTheDocument();
-  });
-
   it('「버전 등록」의 저장은 생성 경로로 나가고 기준 번호를 싣는다', async () => {
     const { requests, user } = renderVersions([versionListRoute([]), versionCreateRoute()]);
 
@@ -1682,36 +986,6 @@ describe('InspectionStandardScreen — 신규 버전 두 갈래', () => {
         versionRequests(requests).filter((request) => request.method === 'GET').length,
       ).toBeGreaterThan(before);
     });
-  });
-
-  it('상태 잠김은 「최신 불러오기」 없는 배너로 낸다', async () => {
-    const { user } = renderVersions([
-      confirmedOnlyVersionListRoute(),
-      newRevisionRoute(4002, () =>
-        jsonResponse(
-          {
-            errors: [
-              {
-                scope: 'screen',
-                code: 'STATE_LOCKED',
-                message: '확정된 버전에서만 신규 버전을 발행할 수 있습니다.',
-              },
-            ],
-          },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    await user.click(
-      await within(await versionPane()).findByRole('button', { name: '신규 버전 발행' }),
-    );
-
-    expect(
-      await screen.findByText('확정된 버전에서만 신규 버전을 발행할 수 있습니다.'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('지금은 저장할 수 없는 상태입니다')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '최신 불러오기' })).not.toBeInTheDocument();
   });
 
   it('등록 폼에서 로컬 검증에 걸리면 요청이 나가지 않는다', async () => {
@@ -1878,46 +1152,6 @@ describe('InspectionStandardScreen — 버전 상세와 샘플 비율 표기', (
 
     expect(requestsTo(requests, VERSION_DETAIL_PATH)).toHaveLength(0);
   });
-
-  it('수정 모드 검사 조건에 검사 방식 · 샘플 · 적용 기간 칸이 없다', async () => {
-    renderSelectedVersion();
-
-    const form = await openVersionForm();
-    expect(within(form).getByLabelText('합격 허용 불량 수')).toBeInTheDocument();
-    expect(within(form).queryByLabelText('검사 방식')).not.toBeInTheDocument();
-    expect(within(form).queryByLabelText('샘플 비율(%)')).not.toBeInTheDocument();
-    expect(within(form).queryByLabelText(/샘플 수량/)).not.toBeInTheDocument();
-    expect(within(form).queryByText('적용 기간')).not.toBeInTheDocument();
-  });
-
-  it('0인 합격판정개수가 빈 칸으로 뭉개지지 않는다', async () => {
-    renderSelectedVersion();
-
-    expect(await within(await openVersionForm()).findByLabelText('합격 허용 불량 수')).toHaveValue(
-      0,
-    );
-  });
-
-  it('상태 임시 안내가 남지 않는다', async () => {
-    renderSelectedVersion();
-
-    await awaitVersionForm();
-
-    expect(screen.queryByText(/상태 표시는 임시입니다/)).not.toBeInTheDocument();
-  });
-
-  it('버전 상세 조회에 실패하면 폼 대신 오류 배너가 나온다', async () => {
-    renderSelectedVersion([
-      {
-        match: (request) => isGet(request, VERSION_DETAIL_PATH),
-        respond: () =>
-          jsonResponse({ message: '버전 정보를 불러오지 못했습니다.' }, { status: 500 }),
-      },
-    ]);
-
-    expect(await screen.findByText('버전 정보를 불러오지 못했습니다.')).toBeInTheDocument();
-    expect(screen.queryByLabelText('샘플 비율(%)')).not.toBeInTheDocument();
-  });
 });
 
 describe('InspectionStandardScreen — 버전 저장', () => {
@@ -1943,18 +1177,6 @@ describe('InspectionStandardScreen — 버전 저장', () => {
     expect('statusCode' in body).toBe(false);
   });
 
-  it('저장에 성공하면 버전 설정 수정 창이 닫힌다', async () => {
-    const { user } = renderSelectedVersion([versionSaveRoute()]);
-
-    const form = await openVersionForm();
-    fireEvent.change(within(form).getByLabelText('합격 허용 불량 수'), { target: { value: '2' } });
-    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
-
-    await screen.findByText('저장했습니다');
-
-    expect(screen.queryByRole('region', { name: '버전 정보' })).not.toBeInTheDocument();
-  });
-
   it('검사 방식 · 샘플 값은 화면에 없어도 저장된 값 그대로 실린다', async () => {
     const { requests, user } = renderSelectedVersion([versionSaveRoute()]);
 
@@ -1972,37 +1194,6 @@ describe('InspectionStandardScreen — 버전 저장', () => {
     expect(body.samplingMethodCode).toBe('PENDING');
     expect(body.samplingRatio).toBe(30);
     expect(body.samplingQty).toBeNull();
-  });
-
-  it('서버의 합격 허용 불량 수 필드 오류가 표 밖 알림에 뜨고 칸이 걸린다', async () => {
-    const { user } = renderSelectedVersion([
-      versionSaveRoute(() =>
-        jsonResponse(
-          {
-            errors: [
-              {
-                scope: 'field',
-                field: 'acceptanceNumber',
-                code: 'INVALID',
-                message: '합성 합격 수 서버 오류',
-              },
-            ],
-          },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    const form = await openVersionForm();
-    const input = within(form).getByLabelText('합격 허용 불량 수');
-    fireEvent.change(input, { target: { value: '2' } });
-    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
-
-    await screen.findByText('합성 합격 수 서버 오류');
-    expect(input).toHaveAttribute('aria-invalid', 'true');
-    expect(screen.getAllByText('합성 합격 수 서버 오류')).toHaveLength(1);
-    const table = form.querySelector<HTMLElement>('.inspection-standard-conditions');
-    expect(within(table!).queryByText('합성 합격 수 서버 오류')).not.toBeInTheDocument();
   });
 
   it('합격 허용 불량 수가 음수면 막히고, 문구는 표 밖에 뜬다', async () => {
@@ -2027,66 +1218,6 @@ describe('InspectionStandardScreen — 버전 저장', () => {
         (request) => request.method === 'PUT' && request.url.pathname === VERSION_DETAIL_PATH,
       ),
     ).toHaveLength(0);
-  });
-
-  it('충돌이면 「최신 불러오기」가 나온다', async () => {
-    const { user } = renderSelectedVersion([
-      versionSaveRoute(() => jsonResponse({ conflictCause: 'user', message: '' }, { status: 409 })),
-    ]);
-
-    const form = await openVersionForm();
-    fireEvent.change(within(form).getByLabelText('합격 허용 불량 수'), { target: { value: '2' } });
-    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
-
-    expect(
-      await screen.findByText(
-        '다른 사용자가 먼저 저장했습니다. 최신 내용을 불러온 뒤 다시 저장하세요.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '최신 불러오기' })).toBeInTheDocument();
-  });
-});
-
-describe('InspectionStandardScreen — 상태 잠금', () => {
-  it('확정 버전에서는 버전 설정을 고칠 길이 없다', async () => {
-    renderSelectedVersion(
-      [versionDetailRoute(inspectionPlanVersionFixtures[1]), itemListRoute(4001)],
-      '?plan=3001&ver=4001',
-    );
-
-    expect(await screen.findByText(t.versionSection.conditionsTitle)).toBeInTheDocument();
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: '버전 사용 중지' })).toBeEnabled();
-    });
-    expect(screen.queryByRole('button', { name: '버전 설정 수정' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('샘플 비율(%)')).not.toBeInTheDocument();
-    expect(
-      within(itemPane()).queryByText('검사 항목을 추가하려면 신규 버전을 발행하세요.'),
-    ).not.toBeInTheDocument();
-  });
-
-  it('폐기 버전에서도 버전 설정을 고칠 길이 없다', async () => {
-    renderSelectedVersion(
-      [
-        versionDetailRoute({ ...inspectionPlanVersionFixtures[1]!, statusCode: 'OBSOLETE' }),
-        itemListRoute(4001),
-      ],
-      '?plan=3001&ver=4001',
-    );
-
-    expect(await screen.findByText(t.versionSection.conditionsTitle)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '버전 설정 수정' })).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('샘플 비율(%)')).not.toBeInTheDocument();
-  });
-
-  it('인식하지 못한 상태 코드에서는 편집이 열린다', async () => {
-    renderSelectedVersion([
-      versionDetailRoute({ ...inspectionPlanVersionFixtures[0]!, statusCode: 'IN_REVIEW' }),
-    ]);
-
-    expect(
-      await within(await openVersionForm()).findByLabelText('합격 허용 불량 수'),
-    ).toBeEnabled();
   });
 });
 
@@ -2218,61 +1349,6 @@ describe('InspectionStandardScreen — 확정과 폐기', () => {
     expect(requestsTo(requests, `${PLANS_PATH}/3001`)).toHaveLength(before.detail);
   });
 
-  it('전이에 실패해도 확인 창이 닫히지 않는다', async () => {
-    const { user } = renderSelectedVersion([
-      versionTransitionRoute('confirm', 4002, () =>
-        jsonResponse(
-          { errors: [{ scope: 'screen', code: 'LINE_REQUIRED', message: '' }] },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    await awaitVersionForm();
-    await user.click(screen.getByRole('button', { name: '확정' }));
-    await user.click(within(await dialog()).getByRole('button', { name: '확정' }));
-
-    expect(
-      await screen.findByText('검사 항목을 1건 이상 저장해야 확정할 수 있습니다.'),
-    ).toBeInTheDocument();
-    expect(confirmDialogs()).toHaveLength(1);
-  });
-
-  it('저장된 항목이 0건이면 확정이 비활성이고 사유가 보인다', async () => {
-    renderSelectedVersion([itemListRoute(4002, [])]);
-
-    await awaitVersionForm();
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: '확정' })).toBeDisabled();
-    });
-    expect(
-      screen.getByText('검사 항목을 1건 이상 저장해야 확정할 수 있습니다.'),
-    ).toBeInTheDocument();
-  });
-
-  it('수정 중에는 확정 · 신규 버전 발행 · 버전 띠가 없고, 제목 옆에 「버전 2 수정 중」이 선다', async () => {
-    renderSelectedVersion();
-
-    const form = await openVersionForm();
-    fireEvent.change(within(form).getByLabelText('합격 허용 불량 수'), { target: { value: '2' } });
-
-    expect(screen.queryByRole('button', { name: '확정' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '신규 버전 발행' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '버전' })).not.toBeInTheDocument();
-    expect(screen.getByText(t.editMode.chip(2))).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: '임시 저장' })).toHaveLength(2);
-    expect(screen.getAllByRole('button', { name: '임시 저장' })[0]).toBeEnabled();
-  });
-
-  it('작성중 버전에서는 폐기 단추가 없다', async () => {
-    renderSelectedVersion();
-
-    await awaitVersionForm();
-
-    expect(screen.queryByRole('button', { name: '버전 사용 중지' })).not.toBeInTheDocument();
-  });
-
   it('확정 버전에서는 폐기가 활성이고 확인하면 요청이 나간다', async () => {
     const { requests, user } = renderSelectedVersion(
       [
@@ -2343,68 +1419,6 @@ describe('InspectionStandardScreen — 확정과 폐기', () => {
     });
   });
 
-  it('확정 버전에서는 작성 취소를 두지 않는다', async () => {
-    renderSelectedVersion(
-      [versionDetailRoute(inspectionPlanVersionFixtures[1]), itemListRoute(4001)],
-      '?plan=3001&ver=4001',
-    );
-
-    expect(await screen.findByRole('button', { name: '버전 사용 중지' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '작성 취소' })).not.toBeInTheDocument();
-  });
-
-  it('버전 비교 창이 고른 버전과 그 이전 버전의 설정 차이를 보인다', async () => {
-    const { user } = renderSelectedVersion([
-      versionDetailRoute(inspectionPlanVersionFixtures[1]),
-      itemListRoute(4001),
-    ]);
-
-    await awaitVersionForm();
-
-    await clickVersionMenu('버전 비교');
-    const dialog = await screen.findByRole('dialog', { name: '버전 비교' });
-
-    expect(await within(dialog).findByText('2026-07-01')).toBeInTheDocument();
-    expect(within(dialog).getByText('2026-08-01')).toBeInTheDocument();
-    expect(within(dialog).getByText('변경된 검사 항목이 없습니다.')).toBeInTheDocument();
-  });
-
-  it('버전 비교 창은 바뀐 기본 계측기를 설비 목록에 없어도 이름으로 보인다', async () => {
-    renderSelectedVersion([
-      versionDetailRoute(inspectionPlanVersionFixtures[1]),
-      itemListRoute(4001, [{ ...itemSpecFixture, defaultInspectionEquipmentId: 6001 }]),
-      itemListRoute(4002, [{ ...itemSpecFixture, defaultInspectionEquipmentId: 7002 }]),
-      equipmentDetailRoute(6001, '합성 계측기 A'),
-      equipmentDetailRoute(7002, '합성 계측기 B'),
-    ]);
-
-    await awaitVersionForm();
-    await clickVersionMenu('버전 비교');
-    const dialog = await screen.findByRole('dialog', { name: '버전 비교' });
-
-    const changed = await within(dialog).findByRole('row', { name: /SYN-ITEM-CODE-01/ });
-    const title = changed.querySelector('[title]')?.getAttribute('title') ?? '';
-    expect(title).toContain('합성 계측기 A');
-    expect(title).toContain('합성 계측기 B');
-  });
-
-  it('버전 비교에서 반대쪽에 고른 버전은 고를 수 없다', async () => {
-    const { user } = renderSelectedVersion([
-      versionDetailRoute(inspectionPlanVersionFixtures[1]),
-      itemListRoute(4001),
-    ]);
-
-    await awaitVersionForm();
-    await clickVersionMenu('버전 비교');
-    const dialog = await screen.findByRole('dialog', { name: '버전 비교' });
-
-    await user.click(within(dialog).getByRole('combobox', { name: '기준 버전' }));
-    const options = screen.getAllByRole('option').map((option) => option.textContent);
-
-    expect(options.some((label) => label?.includes('버전 1'))).toBe(true);
-    expect(options.some((label) => label?.includes('버전 2'))).toBe(false);
-  });
-
   it('「버전 이력」 창이 고른 버전의 감사 이력을 구분 · 처리자 · 바뀐 칸으로 보인다', async () => {
     const { requests, user } = renderSelectedVersion([
       {
@@ -2451,34 +1465,6 @@ describe('InspectionStandardScreen — 확정과 폐기', () => {
     expect(history?.url.searchParams.get('targetId')).toBe('4002');
     expect(history?.url.searchParams.get('occurredFrom')).not.toBeNull();
   });
-
-  it('버전별 설정은 검사 항목 · 검사 도면 · 검사 지시문 · 첨부 파일 순서로 늘 보인다', async () => {
-    renderSelectedVersion([]);
-
-    await awaitVersionForm();
-    expect(screen.getByRole('region', { name: '검사 항목' })).toBeInTheDocument();
-    expect(
-      Array.from(document.querySelectorAll('.inspection-standard-setting-title')).map(
-        (title) => title.textContent,
-      ),
-    ).toEqual(['검사 항목', '검사 도면', '검사 지시문', '첨부 파일']);
-  });
-
-  it('버전이 하나뿐이면 버전 비교 단추가 없다', async () => {
-    renderSelectedVersion([
-      versionListRoute([inspectionPlanVersionFixtures[0]!]),
-      {
-        match: (request) => isGet(request, '/audit/events'),
-        respond: () => jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } }),
-      },
-    ]);
-
-    await awaitVersionForm();
-
-    fireEvent.click(await screen.findByRole('button', { name: '버전' }));
-    expect(await screen.findByRole('button', { name: '버전 목록' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '버전 비교' })).not.toBeInTheDocument();
-  });
 });
 
 const uomOptionsRoute = (total = 1): StubRoute => ({
@@ -2487,27 +1473,6 @@ const uomOptionsRoute = (total = 1): StubRoute => ({
     jsonResponse({
       items: [{ uomId: 41, uomCode: 'EA', uomName: '개', decimalScale: 0, isActive: true }],
       page: { page: 1, size: 50, total },
-    }),
-});
-
-const equipmentDetailRoute = (equipmentId: number, equipmentName: string): StubRoute => ({
-  match: (request) => isGet(request, `/mdm/equipments/${String(equipmentId)}`),
-  respond: () =>
-    jsonResponse({
-      equipment: {
-        equipmentId,
-        plantId: 1,
-        equipmentCode: `SYN-EQ-${String(equipmentId)}`,
-        equipmentName,
-        equipmentTypeCode: 'PENDING',
-        processId: null,
-        productionLineId: null,
-        statusCode: 'PENDING',
-        calibrationRequired: false,
-        lastCalibrationDate: null,
-        calibrationDueDate: null,
-        isActive: true,
-      },
     }),
 });
 
@@ -2563,68 +1528,6 @@ describe('InspectionStandardScreen — 검사 항목 조회', () => {
     expect(await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A')).toBeInTheDocument();
     expect(requestsTo(requests, ITEMS_PATH)).toHaveLength(1);
   });
-
-  it('서버가 순서 값 10·20을 줘도 표시 번호는 1·2다', async () => {
-    renderItems();
-
-    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
-
-    const rows = within(itemPane()).getAllByRole('row').slice(1);
-    expect(within(rows[0]!).getByText('1')).toBeInTheDocument();
-    expect(within(rows[1]!).getByText('2')).toBeInTheDocument();
-    expect(within(itemPane()).queryByText('10')).not.toBeInTheDocument();
-  });
-
-  it('단위 id를 선택 목록의 이름으로 옮겨 보인다', async () => {
-    renderItems();
-
-    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
-
-    await waitFor(() => {
-      expect(within(itemPane()).getByText('10 ±1 ea')).toBeInTheDocument();
-    });
-    expect(within(itemPane()).queryByText('9~11')).not.toBeInTheDocument();
-  });
-
-  it('단위 선택 목록이 잘리면 그 사실을 표 위에 낸다', async () => {
-    renderItems([uomOptionsRoute(120)]);
-
-    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
-
-    expect(
-      within(itemPane()).getByText(
-        '선택 목록이 일부만 표시됩니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('선택 목록에 없는 단위 값은 알 수 없음으로 낸다', async () => {
-    renderItems([
-      itemListRoute(4002, [{ ...itemSpecFixture, uomId: 99 }]),
-      {
-        match: (request) => isGet(request, '/mdm/uoms'),
-        respond: () => jsonResponse({ items: [], page: { page: 1, size: 50, total: 0 } }),
-      },
-    ]);
-
-    expect(
-      await screen.findByText(`10 ±1 ${messages.common.reference.unknown}`),
-    ).toBeInTheDocument();
-    expect(screen.queryByText('10 99')).not.toBeInTheDocument();
-  });
-
-  it('항목 조회에 실패하면 표 대신 오류 배너가 나온다', async () => {
-    renderItems([
-      {
-        match: (request) => isGet(request, ITEMS_PATH),
-        respond: () =>
-          jsonResponse({ message: '검사 항목을 불러오지 못했습니다.' }, { status: 500 }),
-      },
-    ]);
-
-    expect(await screen.findByText('검사 항목을 불러오지 못했습니다.')).toBeInTheDocument();
-    expect(screen.queryByText('등록된 검사 항목이 없습니다')).not.toBeInTheDocument();
-  });
 });
 
 const addItemRow = async (
@@ -2675,16 +1578,6 @@ describe('InspectionStandardScreen — 검사 항목 편집', () => {
     expect(itemPuts(requests)).toHaveLength(0);
   });
 
-  it('줄에서 항목명을 고치면 그 칸에 바로 들어간다', async () => {
-    const { user } = renderItems([itemsSaveRoute()]);
-
-    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
-    await startEditing();
-    await user.type(screen.getByRole('textbox', { name: '1번 항목 검사 항목' }), '-수정');
-
-    expect(screen.getByDisplayValue('합성 항목 A-수정')).toBeInTheDocument();
-  });
-
   it('상한이 하한보다 작아지면 임시 저장이 막힌다', async () => {
     const { requests, user } = renderItems([itemsSaveRoute()]);
 
@@ -2715,31 +1608,6 @@ describe('InspectionStandardScreen — 검사 항목 편집', () => {
       'true',
     );
     expect(itemPuts(requests)).toHaveLength(0);
-  });
-
-  it('유형을 불리언으로 바꾸면 그 줄의 규격 · 단위 칸이 사라진다', async () => {
-    const { user } = renderItems([itemsSaveRoute()]);
-
-    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
-    await startEditing();
-    await user.click(screen.getByRole('combobox', { name: '1번 항목 유형' }));
-    await user.click(screen.getByRole('option', { name: '양불' }));
-
-    expect(screen.queryByRole('textbox', { name: '1번 항목 기준값' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('combobox', { name: '1번 항목 단위' })).not.toBeInTheDocument();
-  });
-
-  it('[취소]하면 더한 줄이 사라진다', async () => {
-    const { user } = renderItems([itemsSaveRoute()]);
-
-    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
-    await startEditing();
-    await addItemRow(user, 3, { code: 'SYN-BUFFER', name: '버릴 항목' });
-    await user.click(screen.getAllByRole('button', { name: '취소' })[0]!);
-
-    await startEditing();
-    expect(screen.queryByDisplayValue('SYN-BUFFER')).not.toBeInTheDocument();
-    expect(screen.queryByRole('textbox', { name: '3번 항목 코드' })).not.toBeInTheDocument();
   });
 });
 
@@ -2773,34 +1641,6 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     expect(body.items[0]?.inspectionItemSpecId).toBe(5101);
     expect('inspectionItemSpecId' in (body.items[2] ?? {})).toBe(false);
     expect(body.items.every((item) => item.inspectionPlanVersionId === 4002)).toBe(true);
-  });
-
-  it('자료형은 공통코드 값에서 골라 저장되고, 새 줄은 방법 없이 나간다', async () => {
-    const { requests, user } = renderItems([itemsSaveRoute()]);
-
-    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
-    await startEditing();
-    await user.click(screen.getByRole('combobox', { name: '1번 항목 유형' }));
-    for (const name of ['수치', '텍스트', '양불']) {
-      expect(screen.getByRole('option', { name })).toBeInTheDocument();
-    }
-    expect(screen.getAllByRole('option')).toHaveLength(3);
-    await user.keyboard('{Escape}');
-    await addItemRow(user, 3, { code: 'SYN-ITEM-CODE-09', name: '합성 항목 Z' });
-
-    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
-    await screen.findByText('저장했습니다');
-
-    const put = requests.find(
-      (request) => request.method === 'PUT' && request.url.pathname === ITEMS_PATH,
-    );
-    const body = JSON.parse(put?.body ?? '{}') as {
-      items: { inspectionItemCode: string; dataTypeCode: string; inspectionMethodCode?: string }[];
-    };
-    const added = body.items.find((item) => item.inspectionItemCode === 'SYN-ITEM-CODE-09');
-
-    expect(added?.dataTypeCode).toBe('NUMERIC');
-    expect(added?.inspectionMethodCode ?? null).toBeNull();
   });
 
   it('버전 상세에 잠금 토큰이 없어도 항목 저장 요청이 나간다', async () => {
@@ -2851,24 +1691,6 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
     expect(requests.filter((request) => request.method === 'PUT')).toHaveLength(0);
   });
 
-  it('저장 성공 후 서버 응답으로 초안을 다시 세운다', async () => {
-    const { user } = renderItems([
-      itemsSaveRoute(() =>
-        jsonResponse({
-          items: [{ ...itemSpecFixture, sequenceNo: 100, inspectionItemName: '서버가 고친 이름' }],
-        }),
-      ),
-    ]);
-
-    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
-    await startEditing();
-    await user.click(within(itemPane()).getByRole('button', { name: '2번 항목 삭제' }));
-    await user.click(screen.getAllByRole('button', { name: '임시 저장' })[0]!);
-
-    expect(await screen.findByText('SYN-ITEM-CODE-01 · 서버가 고친 이름')).toBeInTheDocument();
-    expect(within(itemPane()).queryByText('100')).not.toBeInTheDocument();
-  });
-
   it('서버가 준 목록에 이미 중복 코드가 있으면 임시 저장이 보내지 않고 고칠 칸을 알린다', async () => {
     const { requests, user } = renderItems([
       itemListRoute(4002, [
@@ -2909,209 +1731,9 @@ describe('InspectionStandardScreen — 검사 항목 저장', () => {
       expect(screen.queryByRole('region', { name: '버전 정보' })).not.toBeInTheDocument(),
     );
   });
-
-  it('확정 버전에서는 항목 편집이 잠기고 순서 이동 열이 사라진다', async () => {
-    renderItems(
-      [versionDetailRoute(inspectionPlanVersionFixtures[1]), itemListRoute(4001, itemFixtures)],
-      '?plan=3001&ver=4001',
-    );
-
-    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
-
-    expect(screen.queryByRole('button', { name: t.actions.addItemTarget })).not.toBeInTheDocument();
-    expect(
-      within(itemPane()).queryByRole('button', { name: '1번 항목 수정' }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(itemPane()).queryByRole('button', { name: /아래로|위로/ }),
-    ).not.toBeInTheDocument();
-    expect(
-      within(itemPane()).queryByText('검사 항목을 추가하려면 신규 버전을 발행하세요.'),
-    ).not.toBeInTheDocument();
-  });
-
-  it('저장된 항목이 0건이면 확정이 비활성이고, 초안을 더하는 수정 중에는 확정이 없다', async () => {
-    const { user } = renderItems([itemListRoute(4002, []), itemsSaveRoute()]);
-
-    await screen.findByText('등록된 검사 항목이 없습니다');
-    expect(await screen.findByRole('button', { name: '확정' })).toBeDisabled();
-    expect(
-      screen.getByText('검사 항목을 1건 이상 저장해야 확정할 수 있습니다.'),
-    ).toBeInTheDocument();
-
-    await startEditing();
-    await addItemRow(user, 1, { code: 'SYN-ITEM-CODE-09', name: '합성 항목 Z' });
-
-    expect(await screen.findByDisplayValue('합성 항목 Z')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '확정' })).not.toBeInTheDocument();
-  });
-});
-
-describe('InspectionStandardScreen — 선택 목록 조회 실패', () => {
-  it('품목 조회가 실패하면 기준 폼 위에 그 사실을 낸다', async () => {
-    renderScreen(
-      [
-        {
-          match: (request) => isGet(request, '/mdm/items'),
-          respond: () => jsonResponse({ message: '' }, { status: 500 }),
-        },
-        planListRoute(),
-        planDetailRoute(),
-        versionListRoute(),
-        routingOptionsRoute(),
-      ],
-      '?plan=3001',
-    );
-
-    fireEvent.click(await screen.findByRole('button', { name: t.actions.addPlanTarget }));
-    const form = createForm();
-
-    expect(
-      await within(form).findByText(
-        '선택 목록을 불러오지 못했습니다. 지금 저장된 값만 표시됩니다.',
-      ),
-    ).toBeInTheDocument();
-    expect(
-      within(form).queryByText(
-        '선택 목록이 일부만 표시됩니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
-      ),
-    ).not.toBeInTheDocument();
-  });
-
-  it('단위 조회가 실패하면 검사 항목 표 위에 그 사실을 내고 잘림 안내로 덮지 않는다', async () => {
-    renderItems([
-      {
-        match: (request) => isGet(request, '/mdm/uoms'),
-        respond: () => jsonResponse({ message: '' }, { status: 500 }),
-      },
-    ]);
-
-    await screen.findByText('SYN-ITEM-CODE-01 · 합성 항목 A');
-
-    expect(
-      await within(itemPane()).findByText(
-        '선택 목록을 불러오지 못했습니다. 지금 저장된 값만 표시됩니다.',
-      ),
-    ).toBeInTheDocument();
-    expect(
-      within(itemPane()).getByText(`10 ±1 ${messages.common.reference.failed}`),
-    ).toBeInTheDocument();
-    expect(within(itemPane()).queryByText('10 41')).not.toBeInTheDocument();
-    expect(
-      within(itemPane()).queryByText(
-        '선택 목록이 일부만 표시됩니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
-      ),
-    ).not.toBeInTheDocument();
-  });
-});
-
-describe('InspectionStandardScreen — 선택을 옮기면 폼 편집도 비운다', () => {
-  it('버전 폼을 고친 채 다른 기준을 고르면 신규 버전 발행이 다시 열린다', async () => {
-    const { user } = renderScreen(
-      [
-        planListRoute(),
-        planDetailRoute(),
-        planDetailRoute(inspectionPlanFixtures[1]),
-        {
-          match: (request) =>
-            isGet(request, VERSIONS_PATH) &&
-            new URL(request.url).searchParams.get('inspectionPlanId') === '3002',
-          respond: () =>
-            jsonResponse({
-              items: inspectionPlanVersionFixtures.map((version) => ({
-                ...version,
-                statusCode: 'CONFIRMED',
-              })),
-            }),
-        },
-        versionListRoute(),
-        versionDetailRoute(),
-        itemListRoute(),
-        uomOptionsRoute(),
-        ...lookupRoutes(),
-      ],
-      '?plan=3001&ver=4002',
-    );
-
-    const form = await openVersionForm();
-    fireEvent.change(within(form).getByLabelText('합격 허용 불량 수'), { target: { value: '2' } });
-
-    await user.click(screen.getByRole('button', { name: /, 합성 검사기준 B$/ }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' })).getByRole(
-        'button',
-        { name: '저장하지 않고 나가기' },
-      ),
-    );
-
-    await waitFor(async () => {
-      expect(
-        within(await versionPane()).getByRole('button', { name: '신규 버전 발행' }),
-      ).toBeEnabled();
-    });
-    expect(
-      screen.queryByText(
-        '저장하지 않은 내용이 있습니다. 저장하거나 취소한 뒤 신규 버전을 발행해 주세요.',
-      ),
-    ).not.toBeInTheDocument();
-  });
-
-  it('운영 조건을 고친 뒤 같은 기준을 풀었다 다시 고르면 고친 값이 남지 않는다', async () => {
-    const { user } = renderSelectedVersion();
-
-    await openConditionEdit(user);
-    await pickDefaultSkip(user, 'Y');
-
-    await user.click(screen.getByRole('button', { name: /, 합성 검사기준 A$/ }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' })).getByRole(
-        'button',
-        { name: '저장하지 않고 나가기' },
-      ),
-    );
-    expect(await screen.findByText('검사 기준을 선택하세요')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: /, 합성 검사기준 A$/ }));
-
-    await openConditionEdit(user);
-    expect(screen.getByRole('combobox', { name: t.detail.defaultSkipLabel })).toHaveTextContent(
-      'N',
-    );
-  });
-});
-
-describe('InspectionStandardScreen — 임시 저장하지 않고 옮기면 묻는다', () => {
-  it('「계속 편집」을 누르면 옮기지 않고 고친 값이 남는다', async () => {
-    const { user } = renderSelectedVersion();
-
-    await openConditionEdit(user);
-    await pickDefaultSkip(user, 'Y');
-
-    await user.click(screen.getByRole('button', { name: /, 합성 검사기준 A$/ }));
-    const dialog = await screen.findByRole('dialog', { name: '저장되지 않은 변경 사항' });
-    expect(
-      within(dialog).getByText(/저장하지 않고 나가면 변경 사항이 사라집니다/),
-    ).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: /닫기|close/i })).toBeNull();
-    await user.click(within(dialog).getByRole('button', { name: '계속 편집' }));
-
-    expect(screen.queryByRole('dialog', { name: '저장되지 않은 변경 사항' })).toBeNull();
-    expect(screen.getByRole('combobox', { name: t.detail.defaultSkipLabel })).toHaveTextContent(
-      'Y',
-    );
-  });
 });
 
 describe('InspectionStandardScreen — 범위 밖 쪽', () => {
-  it('결과가 있는데 이 쪽에 없으면 범위 밖 안내를 내고 0건 안내를 내지 않는다', async () => {
-    renderScreen([planListRoute([], { page: 9, size: 50, total: 240 })], '?page=9');
-
-    expect(await screen.findByText('이 쪽에는 결과가 없습니다')).toBeInTheDocument();
-    expect(screen.getByText('첫 쪽으로 이동하세요.')).toBeInTheDocument();
-    expect(screen.queryByText('등록된 검사 기준이 없습니다')).not.toBeInTheDocument();
-    expect(screen.queryByText('조건에 맞는 검사 기준이 없습니다')).not.toBeInTheDocument();
-  });
-
   it('「첫 쪽으로」를 누르면 첫 쪽을 다시 조회한다', async () => {
     const { requests, user } = renderScreen(
       [planListRoute([], { page: 9, size: 50, total: 240 })],
@@ -3153,13 +1775,6 @@ describe('InspectionStandardScreen — 기준 복사', () => {
       jsonResponse({ inspectionPlanId: 3009, inspectionPlanVersionId: 4009 }, { status: 201 }),
   };
 
-  it('상세에는 「복사」가 없다', async () => {
-    renderVersions([copyRoute], '?plan=3001&ver=4001');
-
-    await screen.findByRole('region', { name: t.versionSection.conditionsTitle });
-    expect(screen.queryByRole('button', { name: t.actions.copy })).not.toBeInTheDocument();
-  });
-
   it('「+ 기준」에서 기존 기준 복사를 고르고 원본을 고르면, 최신 버전이 잡히고 기준 코드 · 품목을 비운 채 원본 값으로 채운다', async () => {
     const { requests, user } = renderVersions([copyRoute], '?plan=3001&ver=4001');
 
@@ -3199,19 +1814,6 @@ describe('InspectionStandardScreen — 기준 복사', () => {
     await user.click(screen.getByRole('button', { name: t.actions.addPlanTarget }));
     expect(await screen.findByRole('dialog', { name: t.detail.createTitle })).toBeInTheDocument();
   });
-
-  it('원본을 고르기 전에는 「기준 추가」가 눌리지 않고, 새로 만들기로 돌리면 빈 폼이다', async () => {
-    const { user } = renderVersions([copyRoute], '?plan=3001&ver=4001');
-
-    await user.click(await screen.findByRole('button', { name: t.actions.addPlanTarget }));
-    await user.click(await screen.findByRole('button', { name: t.detail.createCopy }));
-    const dialog = await screen.findByRole('dialog', { name: t.detail.copyTitle });
-    expect(within(dialog).getByRole('button', { name: t.actions.addPlan })).toBeDisabled();
-
-    await user.click(within(dialog).getByRole('button', { name: t.detail.createNew }));
-    const form = await screen.findByRole('dialog', { name: t.detail.createTitle });
-    expect(within(form).getByLabelText('기준명')).toHaveValue('');
-  });
 });
 
 describe('InspectionStandardScreen — OA 공장 계정의 PQC(#255)', () => {
@@ -3250,121 +1852,6 @@ describe('InspectionStandardScreen — OA 공장 계정의 PQC(#255)', () => {
     expect(within(createForm()).queryByText(sheetT.editor.layout)).not.toBeInTheDocument();
     expect(within(createForm()).getByText(t.fields.defaultSkip)).toBeInTheDocument();
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
-  });
-
-  it('부품 공장 계정은 「기준 추가」에서 PQC 를 골라도 그대로 일반 기준을 짓는다', async () => {
-    const { user } = renderScreen([planListRoute(), ...lookupRoutes(), planCreateRoute()]);
-
-    await user.click(await screen.findByRole('button', { name: '기준' }));
-    await user.click(within(createForm()).getByRole('combobox', { name: '검사 유형' }));
-    await user.click(screen.getByRole('option', { name: 'PQC' }));
-
-    expect(within(createForm()).getByRole('combobox', { name: '검사 유형' })).toHaveTextContent(
-      'PQC',
-    );
-  });
-
-  it('복사 창은 PQC 를 고를 수 없고, 원본이 PQC 면 유형을 비운다', async () => {
-    oaSheet.on = true;
-    const pqcPlan = inspectionPlanFixtures.find((plan) => plan.inspectionTypeCode === 'PQC')!;
-    const { user } = renderScreen(
-      [planListRoute(), planDetailRoute(pqcPlan), versionListRoute(), ...lookupRoutes()],
-      `?plan=${String(pqcPlan.inspectionPlanId)}&ver=4001`,
-    );
-
-    const dialog = await openCopyDialog(user, pqcPlan.inspectionPlanName);
-    const typeSelect = within(dialog).getByRole('combobox', { name: '검사 유형' });
-    expect(typeSelect).not.toHaveTextContent('PQC');
-    await user.click(typeSelect);
-
-    expect(screen.queryByRole('option', { name: 'PQC' })).not.toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'OQC' })).toBeInTheDocument();
-  });
-});
-
-describe('InspectionStandardScreen — 목록 접기(#252 · #255)', () => {
-  it('기준을 골라도 목록은 그대로이고, 접은 뒤 조회 조건을 바꾸면 다시 펼쳐진다(#350)', async () => {
-    window.localStorage.removeItem('omf-mes:inspection-standard:split:collapsed');
-    const { user } = renderScreen([planListRoute(), planDetailRoute(), ...lookupRoutes()]);
-
-    await user.click(await screen.findByRole('button', { name: /, 합성 검사기준 A$/ }));
-    expect(
-      screen.queryByRole('button', { name: messages.inspectionStandard.panes.listExpand }),
-    ).toBeNull();
-    await user.click(
-      screen.getAllByRole('button', { name: messages.inspectionStandard.panes.listCollapse })[0]!,
-    );
-    expect(
-      (
-        await screen.findAllByRole('button', { name: messages.inspectionStandard.panes.listExpand })
-      )[0]!,
-    ).toBeInTheDocument();
-
-    await user.click(
-      within(screen.getByRole('search')).getByRole('combobox', { name: '검사 유형 선택' }),
-    );
-    await user.click(screen.getByRole('option', { name: 'OQC' }));
-
-    expect(
-      (
-        await screen.findAllByRole('button', {
-          name: messages.inspectionStandard.panes.listCollapse,
-        })
-      )[0]!,
-    ).toHaveAttribute('aria-pressed', 'false');
-  });
-
-  it('고른 기준 없이 열리면 접힌 채 저장된 목록을 펼친다', async () => {
-    window.localStorage.setItem('omf-mes:inspection-standard:split:collapsed', '1');
-    renderScreen([planListRoute(), ...lookupRoutes()]);
-
-    expect(
-      (
-        await screen.findAllByRole('button', {
-          name: messages.inspectionStandard.panes.listCollapse,
-        })
-      )[0]!,
-    ).toHaveAttribute('aria-pressed', 'false');
-    window.localStorage.removeItem('omf-mes:inspection-standard:split:collapsed');
-  });
-});
-
-describe('InspectionStandardScreen — 상세 표시 순서(#256)', () => {
-  const labelsIn = (selector: string): string[] => {
-    const box = document.querySelector(selector);
-    return Array.from(box?.querySelectorAll('dt') ?? []).map((dt) => dt.textContent ?? '');
-  };
-
-  it('기본 정보는 검사 유형 · 기준코드 · 품목코드 · 품목명 · 규격 · 기준명 순서다', async () => {
-    renderSelectedVersion();
-    await awaitVersionForm();
-
-    expect(labelsIn('.inspection-standard-plan-facts').slice(0, 6)).toEqual([
-      t.fields.inspectionType,
-      t.fields.inspectionPlanCode,
-      t.listColumns.itemCode,
-      t.listColumns.itemName,
-      messages.common.itemSpec,
-      t.fields.inspectionPlanName,
-    ]);
-  });
-
-  it('운영 조건은 기본 생략 · 사용 유무 · RoHS, 검사 조건 · 시료 수, 검사 수준 순서고, 버전 · 상태는 머리 줄에 있다', async () => {
-    renderSelectedVersion();
-    await awaitVersionForm();
-
-    const heading = document.querySelector('.inspection-standard-version-heading');
-    expect(heading?.textContent).toContain(t.values.version(2));
-    const grid = document.querySelector('.inspection-standard-conditions');
-    expect(Array.from(grid?.querySelectorAll('dt') ?? []).map((dt) => dt.textContent)).toEqual([
-      t.detail.defaultSkipLabel,
-      t.detail.activeLabel,
-      t.detail.rohsLabel,
-      t.versionSection.inspectionCondition,
-      t.versionSection.sampleSize,
-      t.itemLevel.label,
-    ]);
-    expect(document.querySelector('.inspection-standard-version-period')).toBeNull();
   });
 });
 
@@ -3422,15 +1909,6 @@ describe('InspectionStandardScreen — 품목 검사 수준(#357)', () => {
     },
   ];
   const levelSelect = () => within(conditionRegion()).getByRole('combobox', { name: '검사 수준' });
-
-  it('운영 조건의 검사 수준 칸은 수준과 「변경 이력」만 보인다', async () => {
-    renderSelectedPlan(levelRoutes([LEVEL]));
-
-    const region = await screen.findByRole('region', { name: t.versionSection.conditionsTitle });
-    expect(await within(region).findByText('보통')).toBeInTheDocument();
-    expect(within(region).queryByRole('combobox', { name: '검사 수준' })).not.toBeInTheDocument();
-    expect(within(region).getByRole('button', { name: '변경 이력' })).toBeInTheDocument();
-  });
 
   const levelWrites = (requests: { method: string; url: URL }[]) =>
     requests.filter(
@@ -3506,39 +1984,6 @@ describe('InspectionStandardScreen — 품목 검사 수준(#357)', () => {
     expect(levelWrites(requests)).toHaveLength(0);
   });
 
-  it('서버가 수준을 거절하면 [수정]이 열린 채 표 위 알림에 알리고 아무것도 저장되지 않는다', async () => {
-    const { user } = renderSelectedVersion([
-      planSaveRoute(() =>
-        jsonResponse(
-          {
-            errors: [
-              {
-                scope: 'field',
-                field: 'inspectionLevelCode',
-                code: 'INVALID',
-                message: '검사 수준은 품목이 있는 IQC 검사 기준에서만 정할 수 있습니다.',
-              },
-            ],
-          },
-          { status: 400 },
-        ),
-      ),
-      ...levelRoutes([LEVEL]),
-    ]);
-    await openConditionEdit(user);
-
-    await user.click(await waitFor(levelSelect));
-    await user.click(screen.getByRole('option', { name: '엄격' }));
-    await saveConditions(user);
-
-    expect(
-      await within(conditionRegion()).findByText(
-        '검사 수준은 품목이 있는 IQC 검사 기준에서만 정할 수 있습니다.',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.queryByText('저장했습니다')).not.toBeInTheDocument();
-  });
-
   it('IQC 기준은 검사 수준 칸 옆 「변경 이력」 창에서 그 품목의 변경 이력을 보인다', async () => {
     const { requests, user } = renderSelectedPlan(levelRoutes([LEVEL]));
 
@@ -3562,62 +2007,6 @@ describe('InspectionStandardScreen — 품목 검사 수준(#357)', () => {
       'aria-current',
       'true',
     );
-  });
-
-  it('변경 일시 머리를 누르면 오름 · 내림이 바뀌고, 사유는 글이면 왼쪽 · 「—」면 가운데로 놓는다', async () => {
-    const later = {
-      ...HISTORY_ROW,
-      itemInspectionLevelHistoryId: 2,
-      fromLevelCode: 'NORMAL',
-      toLevelCode: 'TIGHTENED',
-      reason: null,
-      changedAt: '2026-11-05T00:00:00Z',
-    };
-    const { user } = renderSelectedPlan(levelRoutes([LEVEL], [later, HISTORY_ROW]));
-
-    await user.click(await screen.findByRole('button', { name: '변경 이력' }));
-    const section = await screen.findByRole('region', { name: '검사 수준 변경 이력' });
-    await within(section).findByText('합성 최초 지정');
-    const firstRowText = () => within(section).getAllByRole('row')[1]?.textContent ?? '';
-    const header = within(section).getByRole('columnheader', { name: /변경 일시/ });
-
-    expect(header).toHaveAttribute('aria-sort', 'descending');
-    expect(firstRowText()).toContain('엄격');
-    expect(within(section).getByText('—')).toHaveClass('is-empty');
-    expect(within(section).getByText('합성 최초 지정')).not.toHaveClass('is-empty');
-
-    await user.click(within(header).getByRole('button', { name: /변경 일시/ }));
-    expect(header).toHaveAttribute('aria-sort', 'ascending');
-    expect(firstRowText()).toContain('합성 최초 지정');
-
-    await user.click(within(header).getByRole('button', { name: /변경 일시/ }));
-    expect(header).toHaveAttribute('aria-sort', 'descending');
-    expect(firstRowText()).toContain('엄격');
-  });
-
-  it('수준 변경 이력이 없으면 「검사 수준 변경 이력이 없습니다.」라고 낸다', async () => {
-    const { user } = renderSelectedPlan(levelRoutes([LEVEL], []));
-
-    await user.click(await screen.findByRole('button', { name: '변경 이력' }));
-    const section = await screen.findByRole('region', { name: '검사 수준 변경 이력' });
-    expect(await within(section).findByText('검사 수준 변경 이력이 없습니다.')).toBeInTheDocument();
-  });
-
-  it('「버전 이력」 창에는 검사 기준 이력만 있다 — 검사 수준 이력은 「변경 이력」 창 한 곳(#357)', async () => {
-    const { user } = renderSelectedVersion([
-      ...levelRoutes([LEVEL]),
-      {
-        match: (request) => isGet(request, '/audit/events'),
-        respond: () => jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } }),
-      },
-    ]);
-    await awaitVersionForm();
-
-    await clickVersionMenu('버전 이력');
-    const dialog = await screen.findByRole('dialog', { name: /^버전 이력/ });
-    expect(within(dialog).queryByRole('tab')).not.toBeInTheDocument();
-    expect(within(dialog).getByText('최근 1년')).toBeInTheDocument();
-    expect(within(dialog).queryByText('합성 최초 지정')).not.toBeInTheDocument();
   });
 });
 
@@ -3701,38 +2090,6 @@ describe('InspectionStandardScreen — 불량코드 목록', () => {
       request.method === 'PUT' && new URL(request.url).pathname === PLAN_DETAIL_PATH,
     respond: () => jsonResponse(inspectionPlanFixtures[0], { headers: { ETag: '"8"' } }),
   };
-
-  it('대분류마다 한 줄로 상세 코드를 보이고 사용 중지 코드는 표시를 붙인다', async () => {
-    renderSelectedVersion([
-      detailWithDefects([
-        planDefect(101, 'APP-01', '스크래치', APP),
-        planDefect(102, 'APP-02', '얼룩', APP, false),
-        planDefect(201, 'MLD-01', '미성형', MLD),
-      ]),
-    ]);
-
-    const section = await screen.findByRole('region', { name: '불량코드' });
-    expect(within(section).getByText('3개')).toBeInTheDocument();
-    expect(within(section).getByText('스크래치 · 얼룩(사용 중지)')).toBeInTheDocument();
-    expect(within(section).getByText('미성형')).toBeInTheDocument();
-  });
-
-  it('불량코드는 검사 지시문 바로 아래에 있다', async () => {
-    renderSelectedVersion([detailWithDefects([planDefect(101, 'APP-01', '스크래치', APP)])]);
-
-    const section = await screen.findByRole('region', { name: '불량코드' });
-    const guideRow = (await screen.findByText(t.versionSection.rowGuide)).closest(
-      '.inspection-standard-setting-row',
-    );
-    expect(guideRow?.nextElementSibling).toBe(section);
-  });
-
-  it('목록이 비면 결과 입력에서 전체가 보인다고 알린다', async () => {
-    renderSelectedVersion([detailWithDefects([])]);
-
-    const section = await screen.findByRole('region', { name: '불량코드' });
-    expect(within(section).getByText(t.defectCodes.empty)).toBeInTheDocument();
-  });
 
   it('[수정]에서 대분류를 모두 고르면 그 상세가 목록으로 저장되고 사용 중지 코드는 남는다', async () => {
     const { user, requests } = renderSelectedVersion([

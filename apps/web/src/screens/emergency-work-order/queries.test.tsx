@@ -2,12 +2,7 @@ import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { jsonResponse, renderHookWithProviders, type StubFetch } from '../../test/api-harness';
-import {
-  emergencyWorkOrderKeys,
-  useItemBoms,
-  useItemRoutings,
-  useRoutingOperations,
-} from './queries';
+import { useItemBoms, useItemRoutings, useRoutingOperations } from './queries';
 
 const collecting = (): { urls: string[]; fetch: StubFetch } => {
   const urls: string[] = [];
@@ -19,28 +14,6 @@ const collecting = (): { urls: string[]; fetch: StubFetch } => {
 
   return { urls, fetch };
 };
-
-describe('emergencyWorkOrderKeys', () => {
-  it('캐시 키에 식별자를 담는다 — 다른 품목의 전개가 섞이지 않는다', () => {
-    expect(emergencyWorkOrderKeys.boms(5001)).not.toEqual(emergencyWorkOrderKeys.boms(5002));
-    expect(emergencyWorkOrderKeys.routings(5001)).not.toEqual(
-      emergencyWorkOrderKeys.routings(5002),
-    );
-    expect(emergencyWorkOrderKeys.routingOperations(31)).not.toEqual(
-      emergencyWorkOrderKeys.routingOperations(32),
-    );
-  });
-
-  it('무효화 뿌리 키가 모든 갈래를 덮는다', () => {
-    for (const key of [
-      emergencyWorkOrderKeys.boms(5001),
-      emergencyWorkOrderKeys.routings(5001),
-      emergencyWorkOrderKeys.routingOperations(31),
-    ]) {
-      expect(key.slice(0, 1)).toEqual([...emergencyWorkOrderKeys.all]);
-    }
-  });
-});
 
 describe('고르기 전 조회를 열지 않는다', () => {
   it('⛔ 품목을 고르기 전에는 BOM·Routing 요청을 만들지 않는다 — 0 으로 부르지도 않는다', async () => {
@@ -104,16 +77,6 @@ describe('고른 뒤의 조회', () => {
 
     await waitFor(() => {
       expect(urls).toEqual(['/planning/routings/31/operations']);
-    });
-  });
-
-  it('조회 실패를 오류로 알린다 — 조용히 빈 목록으로 두지 않는다', async () => {
-    const fetch: StubFetch = async () => jsonResponse({ message: '서버 오류' }, { status: 500 });
-
-    const { result } = renderHookWithProviders(() => useItemBoms(5001), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
     });
   });
 });

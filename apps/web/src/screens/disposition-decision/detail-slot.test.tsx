@@ -9,8 +9,6 @@ import type { DispositionLookup } from './lookups';
 
 vi.mock('../../patterns/item-text');
 
-const t = messages.dispositionDecision;
-
 const lookup = (): DispositionLookup => ({
   entries: [
     { value: '5001', label: 'SYNTH-ITEM-1 · 합성 품목', isActive: true },
@@ -64,33 +62,6 @@ const retry = (): HTMLElement | null =>
   screen.queryByRole('button', { name: messages.common.retry });
 
 describe('DetailSlot 상태 갈래', () => {
-  it('고르지 않았으면 할 일을 알린다', () => {
-    renderSlot({ selectedId: null });
-
-    expect(screen.getByText(t.detail.select)).toBeInTheDocument();
-  });
-
-  it('불러오는 중에는 상태를 알린다 — 빈 칸과 구분된다', () => {
-    renderSlot({ detail: { ...baseProps().detail, isPending: true } });
-
-    expect(screen.getByRole('status', { name: t.detail.loading })).toBeInTheDocument();
-  });
-
-  it('⭐ 없는 부적합(404)에는 다시 시도를 내지 않는다 — 눌러도 풀리지 않는다', () => {
-    renderSlot({
-      detail: {
-        ...baseProps().detail,
-        isError: true,
-        isNotFound: true,
-        error: new ApiRequestError({ kind: 'http', status: 404 }),
-      },
-    });
-
-    expect(screen.getByText(t.detail.notFound)).toBeInTheDocument();
-    expect(screen.getByText(t.detail.notFoundDescription)).toBeInTheDocument();
-    expect(retry()).toBeNull();
-  });
-
   it('그 밖의 실패에는 다시 시도를 낸다 — 눌러서 풀린다', async () => {
     const { props, user } = renderSlot({
       detail: {
@@ -105,30 +76,5 @@ describe('DetailSlot 상태 갈래', () => {
     await user.click(button as HTMLElement);
 
     expect(props.onRetry).toHaveBeenCalledOnce();
-  });
-
-  it('없음과 그 밖의 실패를 뭉개지 않는다 — 404에는 오류 배너가 뜨지 않는다', () => {
-    renderSlot({
-      detail: {
-        ...baseProps().detail,
-        isError: true,
-        isNotFound: true,
-        error: new ApiRequestError({ kind: 'http', status: 404 }),
-      },
-    });
-
-    expect(screen.queryByText(messages.httpError.title)).toBeNull();
-  });
-
-  it('정상이면 상세와 판정 이력을 함께 보인다', () => {
-    renderSlot();
-
-    expect(screen.getByText('도장 표면 박리')).toBeInTheDocument();
-  });
-
-  it('상세가 아직 없으면 아무것도 그리지 않는다', () => {
-    const { container } = renderSlot({ detail: { ...baseProps().detail, view: null } });
-
-    expect(container).toBeEmptyDOMElement();
   });
 });

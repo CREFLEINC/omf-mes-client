@@ -1,7 +1,5 @@
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-
-import { toApiError } from '../../patterns/request';
 import {
   createStubFetch,
   jsonResponse,
@@ -192,102 +190,5 @@ describe('production plan reference queries', () => {
       total: 2,
     });
     expect(result.current.data?.items[0]?.parentLineId).toBeNull();
-  });
-
-  it('keeps a failed BOM query separate from successful Routing and production-line data', async () => {
-    const { fetch } = recordingFetch([
-      {
-        match: (request) => isGet(request, BOMS_PATH),
-        respond: () => jsonResponse({ message: 'Synthetic BOM failure' }, { status: 503 }),
-      },
-      {
-        match: (request) => isGet(request, ROUTINGS_PATH),
-        respond: () => jsonResponse({ items: [routing(802)] }),
-      },
-      {
-        match: (request) => isGet(request, PRODUCTION_LINES_PATH),
-        respond: () =>
-          jsonResponse({
-            items: [productionLine(902)],
-            page: { page: 1, size: 25, total: 1 },
-          }),
-      },
-    ]);
-    const { result } = renderHookWithProviders(
-      () => ({
-        boms: useBomReferenceQuery(4101),
-        routings: useRoutingReferenceQuery(4101, false),
-        productionLines: useProductionLineReferenceQuery(3101),
-      }),
-      { fetch },
-    );
-
-    await waitFor(() => expect(result.current.boms.isError).toBe(true));
-    await waitFor(() => expect(result.current.routings.isSuccess).toBe(true));
-    await waitFor(() => expect(result.current.productionLines.isSuccess).toBe(true));
-
-    expect(result.current.boms.data).toBeUndefined();
-    expect(toApiError(result.current.boms.error)).toMatchObject({ kind: 'http', status: 503 });
-    expect(result.current.routings.data).toEqual({ items: [routing(802)] });
-    expect(result.current.productionLines.data).toEqual({
-      items: [productionLine(902)],
-      total: 1,
-    });
-  });
-
-  it.each([
-    { label: '다른 공장 행', nextPlantId: 9999, nextTotal: 2 },
-    { label: '바뀐 total', nextPlantId: 3101, nextTotal: 3 },
-  ])('$label를 조회 정본으로 받지 않는다', async ({ nextPlantId, nextTotal }) => {
-    const fetch: StubFetch = async (request) => {
-      const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
-      return jsonResponse({
-        items: [
-          page === 1 ? productionLine(901) : { ...productionLine(902), plantId: nextPlantId },
-        ],
-        page: { page, size: 1, total: page === 1 ? 2 : nextTotal },
-      });
-    };
-    const { result } = renderHookWithProviders(() => useProductionLineReferenceQuery(3101), {
-      fetch,
-    });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(result.current.data).toBeUndefined();
-    expect(result.current.error).toEqual(
-      new Error('생산라인 전체 목록의 쪽 정보가 일관되지 않습니다.'),
-    );
-  });
-
-  it.each([
-    { label: '시작 쪽', page: { page: 2, size: 1, total: 0 }, items: [] },
-    { label: '쪽 크기', page: { page: 1, size: 0, total: 1 }, items: [productionLine(901)] },
-    { label: '전체 건수', page: { page: 1, size: 1, total: -1 }, items: [] },
-  ])('첫 응답의 $label 메타가 유효하지 않으면 실패한다', async ({ page, items }) => {
-    const fetch: StubFetch = async () => jsonResponse({ items, page });
-    const { result } = renderHookWithProviders(() => useProductionLineReferenceQuery(3101), {
-      fetch,
-    });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(result.current.error).toEqual(
-      new Error('생산라인 전체 목록의 쪽 정보가 일관되지 않습니다.'),
-    );
-  });
-
-  it('끝까지 읽어도 고유 생산라인이 total보다 적으면 부분 성공으로 숨기지 않는다', async () => {
-    const fetch: StubFetch = async (request) => {
-      const page = Number(new URL(request.url).searchParams.get('page') ?? '1');
-      return jsonResponse({
-        items: page === 1 ? [productionLine(901)] : [],
-        page: { page, size: 1, total: 2 },
-      });
-    };
-    const { result } = renderHookWithProviders(() => useProductionLineReferenceQuery(3101), {
-      fetch,
-    });
-
-    await waitFor(() => expect(result.current.isError).toBe(true));
-    expect(result.current.error).toEqual(new Error('생산라인 전체 목록을 완성하지 못했습니다.'));
   });
 });

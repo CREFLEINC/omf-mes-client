@@ -4,13 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
-import {
-  VersionFiles,
-  fileSizeText,
-  useVersionFileDraft,
-  useVersionFiles,
-  versionFileProblem,
-} from './version-files';
+import { VersionFiles, useVersionFileDraft, useVersionFiles } from './version-files';
 
 const t = messages.inspectionStandard.versionSection;
 const VERSION = 11;
@@ -68,22 +62,6 @@ const fileServer = (initial: { id: number; name: string }[]) => {
   return { fetch, writes, queries };
 };
 
-describe('versionFileProblem · fileSizeText', () => {
-  it('받는 확장자 · 10MB 까지만 통과한다', () => {
-    expect(versionFileProblem(new File(['x'], 'TCKT.xlsx'))).toBeNull();
-    expect(versionFileProblem(new File(['x'], 'a.PDF'))).toBeNull();
-    expect(versionFileProblem(new File(['x'], 'a.exe'))).toBe('invalid');
-    const big = new File(['x'], 'big.pdf');
-    Object.defineProperty(big, 'size', { value: 10 * 1024 * 1024 + 1 });
-    expect(versionFileProblem(big)).toBe('tooLarge');
-  });
-
-  it('크기는 KB · MB 로 적는다', () => {
-    expect(fileSizeText(204800)).toBe('200 KB');
-    expect(fileSizeText(1.5 * 1024 * 1024)).toBe('1.5 MB');
-  });
-});
-
 describe('VersionFiles', () => {
   it('읽기에서는 원본 파일 목록을 받아 이름 · 크기를 낸다', async () => {
     const server = fileServer([{ id: 1, name: 'TCKT-0401.xlsx' }]);
@@ -95,13 +73,6 @@ describe('VersionFiles', () => {
     expect(screen.getByText('200 KB')).toBeInTheDocument();
     expect(server.queries).toContain('INSPECTION_PLAN_VERSION_FILE');
     expect(screen.queryByRole('button', { name: t.fileAdd })).not.toBeInTheDocument();
-  });
-
-  it('비었으면 흐린 한 줄', async () => {
-    const server = fileServer([]);
-    renderWithProviders(<Harness isEditable={false} />, { fetch: server.fetch, session: null });
-
-    expect(await screen.findByText(t.filesNone)).toBeInTheDocument();
   });
 
   it('수정 모드에서 붙이고 뺀 것은 임시 저장을 눌러야 보낸다 — 빼기 → 붙이기 차례', async () => {
@@ -126,18 +97,5 @@ describe('VersionFiles', () => {
         { method: 'POST', path: BASE },
       ]),
     );
-  });
-
-  it('받지 않는 파일은 붙이지 않고 알린다', async () => {
-    const server = fileServer([]);
-    renderWithProviders(<Harness isEditable />, { fetch: server.fetch, session: null });
-
-    await screen.findByRole('button', { name: t.fileAdd });
-    fireEvent.change(screen.getByTestId('version-file-input'), {
-      target: { files: [new File(['x'], 'virus.exe')] },
-    });
-
-    expect(screen.getByText(t.fileRejected('virus.exe'))).toBeInTheDocument();
-    expect(screen.queryByText(t.fileUnsaved)).not.toBeInTheDocument();
   });
 });

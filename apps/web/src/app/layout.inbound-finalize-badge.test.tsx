@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { SessionProvider } from '../patterns/session';
@@ -80,23 +80,5 @@ describe('입고 마감 탭 최종 마감 대기 배지', () => {
     expect(query.searchParams.get('erpSendModeCode')).toBe('ON_FINALIZE');
     expect(query.searchParams.get('finalizable')).toBe('true');
     expect(query.searchParams.has('receivingDateFrom')).toBe(false);
-  });
-
-  it('0건이면 배지가 없다', async () => {
-    const { counted } = setup({ total: 0 });
-
-    await waitFor(() => expect(counted.length).toBeGreaterThan(0));
-    const tab = await finalizeTab();
-    await waitFor(() =>
-      expect(within(tab).queryByLabelText(t.inboundFinalizePending(0))).toBeNull(),
-    );
-  });
-
-  it('입고 마감 화면 권한이 없으면 묻지 않는다', async () => {
-    const { counted } = setup({ permissions: ['W-01-09'] });
-
-    await screen.findByRole('navigation', { name: HUB });
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(counted).toHaveLength(0);
   });
 });

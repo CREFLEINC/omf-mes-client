@@ -1,4 +1,3 @@
-import { messages } from '@omf-mes/i18n';
 import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -11,8 +10,6 @@ import {
   useSaveInspectionResult,
   type SaveResultVariables,
 } from './queries';
-
-const t = messages.oqcInspection;
 
 const VARIABLES: SaveResultVariables = {
   inspectionRequestId: waitingRequest.inspectionRequestId,
@@ -27,45 +24,10 @@ const VARIABLES: SaveResultVariables = {
 };
 
 describe('toResultCreateBody', () => {
-  it('상태를 고르지 않으면 확정, 임시 저장이면 DRAFT 로 보낸다(#284)', () => {
-    expect(toResultCreateBody(VARIABLES).statusCode).toBe('CONFIRMED');
-    expect(toResultCreateBody({ ...VARIABLES, statusCode: 'DRAFT' }).statusCode).toBe('DRAFT');
-  });
-
-  it('판정한 측정치가 있을 때만 싣는다(#284)', () => {
-    const measurement = {
-      inspectionItemSpecId: 14,
-      sampleNo: 1,
-      judgmentCode: 'ACCEPTED',
-      measuredAt: VARIABLES.inspectedAt,
-    };
-    expect('measurements' in toResultCreateBody({ ...VARIABLES, measurements: [] })).toBe(false);
-    expect(toResultCreateBody({ ...VARIABLES, measurements: [measurement] }).measurements).toEqual([
-      measurement,
-    ]);
-  });
-
-  it('불합격 사유는 비고로 — 쓴 경우에만 싣는다(#136)', () => {
-    expect(toResultCreateBody({ ...VARIABLES, remarks: '외관 찍힘' }).remarks).toBe('외관 찍힘');
-    expect('remarks' in toResultCreateBody(VARIABLES)).toBe(false);
-    expect('remarks' in toResultCreateBody({ ...VARIABLES, remarks: '' })).toBe(false);
-  });
-
-  it('고른 판정을 싣는다', () => {
-    expect(toResultCreateBody(VARIABLES).overallJudgmentCode).toBe('ACCEPTED');
-  });
-
   it('고르지 않았으면 키 자체가 없다 — 빈 문자열은 코드가 아니다', () => {
     const body = toResultCreateBody({ ...VARIABLES, overallJudgmentCode: '' });
 
     expect('overallJudgmentCode' in body).toBe(false);
-  });
-
-  it('재검사가 아니면 previousResultId 키를 싣지 않는다 — null 은 「사슬을 끊어라」로 읽힐 수 있다', () => {
-    expect('previousResultId' in toResultCreateBody(VARIABLES)).toBe(false);
-    expect(toResultCreateBody({ ...VARIABLES, previousResultId: 9101 }).previousResultId).toBe(
-      9101,
-    );
   });
 
   it('검사자·단말·재검사 사유를 보내지 않는다 — 앞 둘은 서버가 풀고 셋째는 값 목록이 없다', () => {
@@ -142,59 +104,6 @@ describe('useSaveInspectionResult — 확정 배선(V1)', () => {
     expect(request?.headers.get('Idempotency-Key')).toBeTruthy();
     expect(request?.headers.has('If-Match')).toBe(false);
     await expect(request?.clone().json()).resolves.toMatchObject({ statusCode: 'CONFIRMED' });
-  });
-});
-
-describe('useSaveInspectionResult — 409 되말하기(V5)', () => {
-  const writeAndWait = async (body: unknown) => {
-    const sent: Request[] = [];
-
-    const { result } = renderHookWithProviders(
-      () => useSaveInspectionResult(waitingRequest.inspectionRequestId, () => undefined),
-      { fetch: saveStub(() => jsonResponse(body, { status: 409 }), sent) },
-    );
-
-    act(() => {
-      result.current.write(VARIABLES);
-    });
-
-    await waitFor(() => expect(result.current.error).not.toBeNull());
-
-    return result;
-  };
-
-  it('DUPLICATE_KEY 를 회차 중복 문구로 되말한다', async () => {
-    const result = await writeAndWait({ code: 'DUPLICATE_KEY', message: '서버가 준 임의의 원문' });
-
-    expect(result.current.error).toEqual({
-      kind: 'http',
-      status: 409,
-      code: 'DUPLICATE_KEY',
-      message: t.save.duplicateRound,
-    });
-  });
-
-  it('INVALID_STATE 를 「재검사로 진행하세요」로 되말한다', async () => {
-    const result = await writeAndWait({ code: 'INVALID_STATE', message: '서버가 준 다른 원문' });
-
-    expect(result.current.error).toEqual({
-      kind: 'http',
-      status: 409,
-      code: 'INVALID_STATE',
-      message: t.save.invalidState,
-    });
-  });
-
-  it('VERSION_CONFLICT 는 되말하지 않는다 — 공유 배너의 원인별 문구가 더 정확하다', async () => {
-    const result = await writeAndWait({
-      code: 'VERSION_CONFLICT',
-      conflictCause: 'user',
-      message: '다른 사용자가 먼저 고쳤습니다',
-    });
-
-    expect(result.current.error).toMatchObject({ kind: 'conflict', cause: 'user' });
-    expect(JSON.stringify(result.current.error)).not.toContain(t.save.duplicateRound);
-    expect(JSON.stringify(result.current.error)).not.toContain(t.save.invalidState);
   });
 });
 

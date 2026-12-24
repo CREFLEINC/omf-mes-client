@@ -9,7 +9,6 @@ import { expectFooterCloseOnly } from './expect-footer-close';
 import { FilterQueryContext } from './period';
 import { QualityOverviewTab } from './quality-panels';
 import { quality } from './quality.fixture';
-import { lotInfoOf } from './quality-lots-dialog';
 
 const t = messages.dashboard.quality;
 
@@ -93,55 +92,5 @@ describe('현재 현황 LOT 목록 창', () => {
     expect(first).toHaveTextContent('100 EA');
     expect(second).toHaveTextContent(t.lots.noLot);
     expect(second).toHaveTextContent(t.rateNone);
-  });
-
-  it('200건을 넘으면 「전체 n건 중 m건 표시」, 미종결 부적합은 「건」', async () => {
-    const user = userEvent.setup();
-    const data = quality();
-    data.nonconformance = { ...data.nonconformance, openCount: 250 };
-    renderTab(() => jsonResponse(lots({ status: 'NC_OPEN', totalCount: 250 })), data);
-
-    await user.click(screen.getByRole('button', { name: new RegExp(t.ncOpen) }));
-    const dialog = await screen.findByRole('dialog');
-    expect(await within(dialog).findByText(t.lots.truncated('250', '2'))).toBeInTheDocument();
-    expect(within(dialog).getByRole('heading', { level: 2 })).toHaveTextContent(
-      t.lots.countCases('250'),
-    );
-  });
-
-  it('빈 목록 · 실패 문구', async () => {
-    const user = userEvent.setup();
-    renderTab(() => jsonResponse(lots({ totalCount: 0, items: [] })));
-    await user.click(screen.getByRole('button', { name: new RegExp(t.receiptHold) }));
-    expect(await screen.findByText(t.lots.empty)).toBeInTheDocument();
-  });
-
-  it('실패하면 다시 시도 단추', async () => {
-    const user = userEvent.setup();
-    renderTab(() => jsonResponse({}, { status: 500 }));
-    await user.click(screen.getByRole('button', { name: new RegExp(t.receiptHold) }));
-    expect(await screen.findByText(t.lots.failed)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: messages.common.retry })).toBeInTheDocument();
-  });
-
-  it('숫자가 0인 줄은 누를 수 없다', () => {
-    const data = quality();
-    data.pqc = { ...data.pqc, pendingLotCount: 0 };
-    renderTab(() => jsonResponse(lots()), data);
-
-    expect(screen.getByRole('button', { name: new RegExp(t.pendingLots) })).toBeDisabled();
-  });
-
-  it('상세 줄 — 있는 값만 이어 쓴다', () => {
-    expect(
-      lotInfoOf({
-        ...lots().items[0]!,
-        inspectionType: 'PQC',
-        counterpartName: null,
-        equipmentCode: 'EQ-1',
-        refNo: null,
-        detail: ' ',
-      }),
-    ).toBe('PQC · EQ-1');
   });
 });

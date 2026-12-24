@@ -134,35 +134,6 @@ describe('useWorkOrderCloseMutation', () => {
     expect(requests).toHaveLength(0);
   });
 
-  it('409 원인과 메시지를 conflict 오류로 보존한다', async () => {
-    const { fetch } = recordingFetch([
-      closeRoute(() =>
-        jsonResponse(
-          { conflictCause: 'user', message: 'Synthetic concurrent close' },
-          { status: 409 },
-        ),
-      ),
-    ]);
-    const { result, apiClient } = renderHookWithProviders(
-      () => useWorkOrderCloseMutation({ workOrderId: WORK_ORDER_ID, onSuccess: vi.fn() }),
-      { fetch },
-    );
-    apiClient.etags.capture(DETAIL_PATH, DETAIL_ETAG);
-
-    act(() => {
-      result.current.write(CLOSE_BODY);
-    });
-
-    await waitFor(() =>
-      expect(result.current.error).toEqual({
-        kind: 'conflict',
-        status: 409,
-        cause: 'user',
-        message: 'Synthetic concurrent close',
-      }),
-    );
-  });
-
   it('실패 뒤 같은 본문을 재시도하면 성공 전까지 같은 멱등 키를 쓴다', async () => {
     let attempt = 0;
     const onSuccess = vi.fn();

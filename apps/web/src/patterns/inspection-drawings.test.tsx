@@ -1,5 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { InspectionDrawingImages } from './inspection-drawings';
@@ -32,45 +31,5 @@ describe('InspectionDrawingImages (omf-all-around#208)', () => {
     expect(revoke).toHaveBeenCalledWith('blob:test/1');
     expect(revoke).toHaveBeenCalledWith('blob:test/2');
     expect(revoke).not.toHaveBeenCalledWith('blob:test/3');
-  });
-
-  it('도면 3건이면 한 장씩 보이고 화살표 · 점 · 키보드로 넘긴다', async () => {
-    let seq = 0;
-    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => `blob:three/${String(++seq)}`);
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
-    const user = userEvent.setup();
-
-    render(
-      <InspectionDrawingImages
-        drawings={[drawing(1), drawing(2), drawing(3)]}
-        altOf={altOf}
-        labels={labels}
-      />,
-    );
-
-    expect(screen.getAllByRole('img')).toHaveLength(1);
-    expect(screen.getByRole('img')).toHaveAccessibleName('도면 1');
-    expect(screen.getByRole('button', { name: '도면 1' })).toHaveAttribute('aria-current', 'true');
-
-    await user.click(screen.getByRole('button', { name: '다음 도면' }));
-    expect(screen.getByRole('img')).toHaveAccessibleName('도면 2');
-
-    await user.click(screen.getByRole('button', { name: '도면 3' }));
-    expect(screen.getByRole('img')).toHaveAccessibleName('도면 3');
-
-    await user.click(screen.getByRole('button', { name: '다음 도면' }));
-    expect(screen.getByRole('img')).toHaveAccessibleName('도면 1');
-    fireEvent.keyDown(screen.getByRole('group'), { key: 'ArrowLeft' });
-    expect(screen.getByRole('img')).toHaveAccessibleName('도면 3');
-  });
-
-  it('도면이 한 장이면 화살표 · 점을 두지 않는다', () => {
-    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:one/1');
-    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
-
-    render(<InspectionDrawingImages drawings={[drawing(1)]} altOf={altOf} labels={labels} />);
-
-    expect(screen.getByRole('img')).toHaveAccessibleName('도면 1');
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

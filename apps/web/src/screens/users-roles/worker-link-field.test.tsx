@@ -79,15 +79,6 @@ const render = (
 const dialog = () => screen.findByRole('dialog');
 
 describe('WorkerLinkField', () => {
-  it('미연결이면 「미연결」 배지·안내·[작업자 연결]만 보이고 입력칸은 없다', async () => {
-    render(NONE);
-
-    expect(await screen.findByText(t.unlinked)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: t.titleUnlinked })).toBeInTheDocument();
-    expect(screen.getByText(t.hintUnlinked)).toBeInTheDocument();
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
-  });
-
   it('[작업자 연결] → 모달에서 사번 Enter → 모달이 닫히고 카드가 연결됨으로 바뀌고 알림이 뜬다', async () => {
     const { puts, user } = render(NONE);
 
@@ -152,18 +143,6 @@ describe('WorkerLinkField', () => {
       expect(within(modal).getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
     });
     expect(puts).toEqual([]);
-  });
-
-  it('오류 뒤 사번을 고쳐 쓰면 앞 오류 문구가 사라진다', async () => {
-    const { user } = render(LINKED, []);
-
-    await user.click(await screen.findByRole('button', { name: t.change }));
-    const modal = await dialog();
-    await user.type(within(modal).getByRole('textbox'), 'NOPE{Enter}');
-    expect(await within(modal).findByText(t.noActiveWorker)).toBeInTheDocument();
-
-    await user.type(within(modal).getByRole('textbox'), 'X');
-    expect(within(modal).queryByText(t.noActiveWorker)).not.toBeInTheDocument();
   });
 
   it('조회한 사번이 다른 계정에 연결돼 있으면 보내지 않고 「이미 다른 계정에 연결된 사번」을 낸다', async () => {

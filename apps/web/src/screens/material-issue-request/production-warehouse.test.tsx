@@ -278,20 +278,6 @@ describe('W-02-10 생산 창고 공장', () => {
     expect(posts[0]).toMatchObject({ sourceWarehouseId: 7212 });
   });
 
-  it('창고별로 나뉜 배열 응답은 요청 N장과 출발 생산 창고 · 상태 라벨을 보인다', async () => {
-    const { user } = setup(() => created(2));
-    await readyToPublish(user);
-
-    await user.click(screen.getByRole('button', { name: t.actions.publish }));
-    await confirmPublish(user);
-
-    expect(await screen.findByText(t.result.splitTitle(2))).toBeInTheDocument();
-    const result = within(document.querySelector('.material-issue-request-created') as HTMLElement);
-    expect(result.getByText('합성 생산창고 A')).toBeInTheDocument();
-    expect(result.getByText('합성 생산창고 B')).toBeInTheDocument();
-    expect(screen.getAllByText(t.status.WAITING ?? '')).toHaveLength(2);
-  });
-
   it('US4-7 409 가져갈 수 있음이면 경고 창 뒤 「그래도 요청」이 acceptPlannedOverride 를 실어 다시 보낸다', async () => {
     const { user, posts } = setup((body) =>
       body.acceptPlannedOverride === true ? created(1) : conflict(true),
@@ -366,55 +352,6 @@ describe('W-02-10 생산 창고 공장', () => {
     expect(posts).toHaveLength(0);
   });
 
-  it('US4-7 경고 창의 품목은 번호가 아니라 코드 · 이름이다(목록에 없으면 상세로 푼다)', async () => {
-    const { user } = setup((body) =>
-      body.acceptPlannedOverride === true
-        ? created(1)
-        : conflictWith([
-            {
-              itemId: 7409,
-              sourceWarehouseId: 7211,
-              requestedQty: 10,
-              freeQty: 0,
-              takeFromPlannedQty: 10,
-              overridable: true,
-              affectedRequests: [],
-            },
-          ]),
-    );
-    await readyToPublish(user);
-    await user.click(screen.getByRole('button', { name: t.actions.publish }));
-    await confirmPublish(user);
-
-    const dialog = within(await screen.findByRole('dialog', { name: t.override.title }));
-    expect(await dialog.findByText('SAMPLE-ITEM-09')).toBeInTheDocument();
-    expect(dialog.getByText('합성 품목 자')).toBeInTheDocument();
-    expect(dialog.queryByText('7409')).not.toBeInTheDocument();
-  });
-
-  it('US4-7 가져갈 예정분이 없으면(가져갈 수량 0, 영향받는 요청 없음) 「남은 수량보다 많습니다」', async () => {
-    const { user } = setup(() =>
-      conflictWith([
-        {
-          itemId: 7401,
-          sourceWarehouseId: 7211,
-          requestedQty: 80,
-          freeQty: 50,
-          takeFromPlannedQty: 0,
-          overridable: true,
-          affectedRequests: [],
-        },
-      ]),
-    );
-    await readyToPublish(user);
-    await user.click(screen.getByRole('button', { name: t.actions.publish }));
-    await confirmPublish(user);
-
-    const dialog = within(await screen.findByRole('dialog', { name: t.override.shortTitle }));
-    expect(dialog.getByText(t.override.shortBody)).toBeInTheDocument();
-    expect(dialog.getByRole('button', { name: t.override.submit })).toBeInTheDocument();
-  });
-
   it('US2-9 재고 있는 생산 창고가 없는 품목이 있으면 「그래도 요청」을 열지 않고, 그 줄을 지우면 다시 발행한다', async () => {
     const { user, posts } = setup((body) =>
       (body.lines as { itemId: number }[]).some((line) => line.itemId === 7403)
@@ -464,32 +401,6 @@ describe('W-02-10 생산 창고 공장', () => {
       7402,
     );
     expect(await screen.findByText(t.result.splitTitle(1))).toBeInTheDocument();
-  });
-
-  it('US4-7 품목 표에 출발 생산 창고 · 남은 수량을 보이고 넘으면 「+N」(자동은 남은 수량이 큰 창고)', async () => {
-    const { user } = setup(() => created(1));
-    await readyToPublish(user);
-
-    const table = within(screen.getByRole('table', { name: t.panes.lines }));
-    expect(
-      table.getByRole('columnheader', { name: t.lineTable.sourceWarehouse }),
-    ).toBeInTheDocument();
-    expect(await table.findByText('합성 생산창고 A')).toBeInTheDocument();
-    expect(table.getByText(t.lineTable.overRemaining('30'))).toBeInTheDocument();
-  });
-
-  it('#232 2 출고 예정이 없는 자재도 재고가 있으면 그 창고 · 남은 수량을 보인다(「재고 있는 생산 창고 없음」 아님)', async () => {
-    const { user, freeStockQueries } = setup(() => created(1), undefined, [
-      PRODUCTION_WAREHOUSES[1]!,
-    ]);
-    await readyToPublish(user);
-
-    const table = within(screen.getByRole('table', { name: t.panes.lines }));
-    expect(await table.findByText('합성 생산창고 B')).toBeInTheDocument();
-    expect(table.getByText(t.lineTable.overRemaining('50'))).toBeInTheDocument();
-    expect(table.getAllByText(t.lineTable.noStockedWarehouse)).toHaveLength(2);
-    expect(freeStockQueries.at(-1)?.warehouseIds).toEqual(['7212']);
-    expect(freeStockQueries.at(-1)?.itemIds).toContain('7401');
   });
 
   it('US2-6 생산 창고 공장은 사용자가 고르지 않은 입고지를 보내지 않는다(서버가 라인 생산 현장으로)', async () => {

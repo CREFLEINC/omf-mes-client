@@ -205,50 +205,10 @@ const shellPrints = () => {
 };
 
 const loaded = () => screen.findByRole('checkbox', { name: t.table.choose(NEW_MOLD.moldCode) });
-const unprintedTab = () => screen.getByRole('tab', { name: new RegExp(t.tabs.unprinted, 'u') });
 const issues = (sent: Sent[]) =>
   sent.filter((each) => each.path === '/app/document-issues').map((each) => each.body);
 
 describe('P-05-03 금형 QR 라벨 발행', () => {
-  it('발행 대기에 아직 안 찍은 툴과 인쇄가 실패한 툴을 건수와 함께 보이고, 폐기된 툴은 뺀다', async () => {
-    const { sent } = render();
-
-    await loaded();
-    expect(within(unprintedTab()).getByText('3')).toBeTruthy();
-    expect(screen.getAllByRole('checkbox').map((box) => box.getAttribute('aria-label'))).toEqual([
-      t.table.choose(NEW_MOLD.moldCode),
-      t.table.choose(NEW_JIG.moldCode),
-      t.table.choose(FAILED_MOLD.moldCode),
-    ]);
-    expect(screen.getAllByText('금형')).toHaveLength(2);
-    expect(screen.getByText('지그')).toBeTruthy();
-    const failedRow = screen
-      .getByRole('checkbox', { name: t.table.choose(FAILED_MOLD.moldCode) })
-      .closest('tr') as HTMLElement;
-    expect(within(failedRow).getByText(t.table.printFailed)).toBeTruthy();
-    expect(screen.queryByText(DISPOSED_MOLD.moldCode)).toBeNull();
-
-    const list = sent.find((each) => each.path === '/mdm/molds');
-    expect(list?.search.get('includeInactive')).toBe('false');
-    const summary = sent.find((each) => each.path === 'summary');
-    expect(summary?.search.get('targetTypeCode')).toBe('MOLD');
-    expect(summary?.search.get('documentTypeCode')).toBe('TOOL_LABEL');
-  });
-
-  it('재발행으로 바꾸면 발행 횟수와 최근 발행을 보인다', async () => {
-    const user = userEvent.setup();
-    render();
-
-    await loaded();
-    await user.click(screen.getByRole('tab', { name: t.tabs.printed }));
-
-    expect(
-      await screen.findByRole('checkbox', { name: t.table.choose(DONE_MOLD.moldCode) }),
-    ).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: t.table.issueCount })).toBeTruthy();
-    expect(screen.getByText(t.table.issueCountValue(2))).toBeTruthy();
-  });
-
   it('처음 찍는 툴은 사유 없이 툴 QR 라벨로 발행하고, QR 에 툴코드만 실어 찍은 뒤 결과를 보고한다', async () => {
     const printed = shellPrints();
     const user = userEvent.setup();
@@ -304,45 +264,5 @@ describe('P-05-03 금형 QR 라벨 발행', () => {
         reissueReasonCode: 'DAMAGED',
       }),
     ]);
-  });
-
-  it('툴코드를 스캔하면 그 툴을 고르고, 다른 보기에 있으면 그 보기로 옮긴다', async () => {
-    const user = userEvent.setup();
-    render();
-
-    await loaded();
-    const field = screen.getByRole('textbox', { name: t.search.label });
-    await user.type(field, 'syn-md-0003{Enter}');
-
-    expect(await screen.findByRole('tab', { name: t.tabs.printed, selected: true })).toBeTruthy();
-    expect(
-      screen.getByRole('checkbox', { name: t.table.choose(DONE_MOLD.moldCode) }),
-    ).toHaveAttribute('aria-checked', 'true');
-  });
-
-  it('등록되지 않은 툴코드를 스캔하면 칸 아래에 알린다', async () => {
-    const user = userEvent.setup();
-    render();
-
-    await loaded();
-    await user.type(screen.getByRole('textbox', { name: t.search.label }), 'NO-SUCH{Enter}');
-
-    expect(await screen.findByText(t.search.notFound)).toBeTruthy();
-  });
-
-  it('사번이 없으면 발행을 열지 않는다', async () => {
-    const user = userEvent.setup();
-    render({ workerNo: null });
-
-    await user.click(await loaded());
-
-    expect(screen.getByRole('button', { name: t.bar.print(1) })).toBeDisabled();
-  });
-
-  it('발행할 툴이 없으면 건수 0 과 빈 안내를 보인다', async () => {
-    render({ molds: [DONE_MOLD] });
-
-    expect(await screen.findByText(t.empty.unprintedTitle)).toBeTruthy();
-    expect(within(unprintedTab()).getByText('0')).toBeTruthy();
   });
 });

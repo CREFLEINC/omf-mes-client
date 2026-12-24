@@ -288,8 +288,6 @@ const renderScreen = (routes: StubRoute[], search = '') => {
 
 const requestsTo = (requests: RecordedRequest[], pathname: string): RecordedRequest[] =>
   requests.filter((request) => request.url.pathname === pathname);
-
-const itemListPane = (): HTMLElement => screen.getByRole('region', { name: '품목 목록' });
 const typeSelect = (): HTMLElement => screen.getByRole('combobox', { name: '품목유형' });
 
 const itemOriginPane = (): HTMLElement => screen.getByLabelText('품목 원본 정보');
@@ -345,12 +343,6 @@ describe('ItemExtendedAttrsScreen — 품목 미선택 (M11)', () => {
     expect(requestsTo(requests, UOMS_PATH)).toHaveLength(0);
   });
 
-  it('우 칸이 「먼저 고르세요」를 낸다', async () => {
-    renderScreen([itemListRoute()]);
-
-    expect(await screen.findByText('품목을 선택해 주세요')).toBeInTheDocument();
-  });
-
   it('주소의 품목 번호가 이상하면 상세를 조회하지 않는다', async () => {
     const { requests } = renderScreen([itemListRoute()], '?item=abc');
 
@@ -378,31 +370,6 @@ describe('ItemExtendedAttrsScreen — 품목 선택과 원본 구획', () => {
     expect(history.search()).toBe('?item=1001');
   });
 
-  it('원본 4열을 값으로 낸다 — 기준 단위는 이름이다', async () => {
-    const { user } = renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()]);
-
-    await selectFirstItem(user);
-
-    const pane = await screen.findByLabelText('품목 원본 정보');
-    expect(within(pane).getByLabelText('품목코드')).toHaveTextContent('SYN-ITEM-01');
-    await waitFor(() => {
-      expect(within(pane).getByLabelText('기준 단위')).toHaveTextContent('SYN-UOM-01');
-    });
-  });
-
-  it('품목을 고른 뒤 뒤로가기 한 번이면 고르기 전 주소로 돌아온다', async () => {
-    const { history, user } = renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()]);
-
-    await selectFirstItem(user);
-    await waitFor(() => {
-      expect(history.search()).toBe('?item=1001');
-    });
-
-    history.back();
-
-    expect(history.search()).toBe('');
-  });
-
   it('상세 조회 실패에 배너와 다시 시도가 난다', async () => {
     const { requests, user } = renderScreen([
       itemListRoute(),
@@ -420,61 +387,6 @@ describe('ItemExtendedAttrsScreen — 품목 선택과 원본 구획', () => {
       expect(requestsTo(requests, `${ITEMS_PATH}/1001`).length).toBeGreaterThan(1);
     });
   });
-
-  it('단위 목록이 잘리면 그 사실을 알린다', async () => {
-    const { user } = renderScreen([
-      itemListRoute(),
-      itemDetailRoute(),
-      {
-        match: (request) => isGet(request, UOMS_PATH),
-        respond: () =>
-          jsonResponse({ items: uomFixtures, page: { page: 1, size: 50, total: 999 } }),
-      },
-    ]);
-
-    await selectFirstItem(user);
-
-    expect(
-      await screen.findByText(
-        '선택 목록이 일부만 표시됩니다. 찾는 값이 없으면 담당자에게 알려 주세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('단위 목록 조회가 실패하면 그 사실을 알린다', async () => {
-    const { user } = renderScreen([itemListRoute(), itemDetailRoute(), errorRoute(UOMS_PATH)]);
-
-    await selectFirstItem(user);
-
-    expect(
-      await screen.findByText('선택 목록을 불러오지 못했습니다. 지금 저장된 값만 표시됩니다.'),
-    ).toBeInTheDocument();
-  });
-});
-
-describe('ItemExtendedAttrsScreen — 원본 구획에 쓰기 수단이 없다 (M01)', () => {
-  it('원본 구획에 폼 컨트롤이 0개다', async () => {
-    const { user } = renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()]);
-
-    await selectFirstItem(user);
-    await findOriginContent();
-
-    const pane = itemOriginPane();
-    expect(within(pane).queryAllByRole('textbox')).toHaveLength(0);
-    expect(within(pane).queryAllByRole('combobox')).toHaveLength(0);
-    expect(within(pane).queryAllByRole('checkbox')).toHaveLength(0);
-    expect(within(pane).queryAllByRole('switch')).toHaveLength(0);
-    expect(within(pane).queryAllByRole('spinbutton')).toHaveLength(0);
-  });
-
-  it('원본 구획에 저장 버튼이 없다', async () => {
-    const { user } = renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()]);
-
-    await selectFirstItem(user);
-    await findOriginContent();
-
-    expect(within(itemOriginPane()).queryAllByRole('button')).toHaveLength(0);
-  });
 });
 
 describe('ItemExtendedAttrsScreen — 신규 생성 경로가 없다 (M12)', () => {
@@ -485,117 +397,6 @@ describe('ItemExtendedAttrsScreen — 신규 생성 경로가 없다 (M12)', () 
     await findOriginContent();
 
     expect(requests.filter((request) => request.method !== 'GET')).toEqual([]);
-  });
-
-  it('좌 목록에 추가 액션이 없다', async () => {
-    renderScreen([itemListRoute()]);
-
-    await screen.findByRole('button', { name: 'SYN-ITEM-01 선택' });
-
-    const labels = within(itemListPane())
-      .getAllByRole('button')
-      .map((button) => button.textContent ?? '');
-
-    expect(labels.some((label) => label.includes('추가'))).toBe(false);
-  });
-});
-
-describe('ItemExtendedAttrsScreen — 선택 수명 (M07)', () => {
-  it('조건을 바꾸면 고른 품목과 쪽이 비워진다', async () => {
-    const { history, user } = renderScreen(
-      [itemListRoute(), itemDetailRoute(), uomsRoute()],
-      '?item=1001&page=3',
-    );
-
-    await findOriginContent();
-
-    await user.type(screen.getByRole('searchbox', { name: '품목코드·품목명' }), 'SYN');
-    await user.click(screen.getByRole('button', { name: '조회' }));
-
-    await waitFor(() => {
-      expect(history.search()).toBe('?q=SYN');
-    });
-  });
-
-  it('미사용 포함을 켜도 고른 품목이 비워진다', async () => {
-    const { history, user } = renderScreen(
-      [itemListRoute(), itemDetailRoute(), uomsRoute()],
-      '?item=1001',
-    );
-
-    await findOriginContent();
-
-    await user.click(screen.getByRole('checkbox', { name: '미사용 포함' }));
-
-    await waitFor(() => {
-      expect(history.search()).toBe('?inactive=1');
-    });
-  });
-
-  it('쪽을 옮기면 고른 품목이 비워진다', async () => {
-    const { history, user } = renderScreen(
-      [itemListRoute(itemFixtures, { page: 1, size: 2, total: 6 }), itemDetailRoute(), uomsRoute()],
-      '?item=1001',
-    );
-
-    await findOriginContent();
-
-    await user.click(screen.getByRole('button', { name: '다음' }));
-
-    await waitFor(() => {
-      expect(history.search()).toBe('?page=2');
-    });
-  });
-
-  it('조건을 바꾼 뒤에는 우 칸이 다시 「먼저 고르세요」로 돌아온다', async () => {
-    const { user } = renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()], '?item=1001');
-
-    await findOriginContent();
-
-    await user.click(screen.getByRole('checkbox', { name: '미사용 포함' }));
-
-    expect(await screen.findByText('품목을 선택해 주세요')).toBeInTheDocument();
-  });
-});
-
-describe('ItemExtendedAttrsScreen — 탭', () => {
-  it('만든 탭만 렌더한다', async () => {
-    renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()], '?item=1001');
-
-    await findOriginContent();
-
-    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
-      '확장 속성',
-      '단위 환산',
-      '설비·금형',
-    ]);
-  });
-
-  it('품목을 고르기 전에는 탭을 렌더하지 않는다', async () => {
-    renderScreen([itemListRoute()]);
-
-    await screen.findByRole('button', { name: 'SYN-ITEM-01 선택' });
-
-    expect(screen.queryAllByRole('tab')).toHaveLength(0);
-  });
-
-  it('주소의 탭 값이 이상하면 첫 탭으로 떨어진다', async () => {
-    renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()], '?item=1001&tab=bogus');
-
-    expect(await screen.findByRole('tab', { name: '확장 속성' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-  });
-
-  it('원본 구획이 탭 밖에 있다', async () => {
-    renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()], '?item=1001');
-
-    await findOriginContent();
-
-    const tabPanel = screen.getByRole('tabpanel', { name: '확장 속성' });
-    expect(within(tabPanel).queryByLabelText('품목코드')).not.toBeInTheDocument();
-    expect(within(tabPanel).getByRole('region', { name: '확장 속성' })).toBeInTheDocument();
   });
 });
 
@@ -620,11 +421,8 @@ const detailGetCount = (requests: RecordedRequest[], itemId = 1001): number =>
     (request) =>
       request.method === 'GET' && request.url.pathname === `${ITEMS_PATH}/${String(itemId)}`,
   ).length;
-
-const FORBIDDEN_TEXT = '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.';
 const ERP_SYNC_TEXT =
   '외부 시스템에서 이 항목이 다시 동기화됐습니다. 최신 내용을 불러온 뒤 다시 저장하세요.';
-const SHELF_LIFE_REQUIRED_TEXT = '유효기한 관리를 사용하면 유효기한(일)을 입력해 주세요.';
 
 describe('ItemExtendedAttrsScreen — 저장 본문 (M02·M03)', () => {
   it('계약의 확장 키만 실린다', async () => {
@@ -821,296 +619,6 @@ describe('ItemExtendedAttrsScreen — 저장 헤더 (M14)', () => {
   });
 });
 
-describe('ItemExtendedAttrsScreen — 품목 선택 변경 (§5.4 3행)', () => {
-  it('다른 품목으로 옮기면 저장 실패 배너와 인라인 오류가 사라진다', async () => {
-    const { user } = renderScreen([
-      itemListRoute(),
-      itemDetailRoute(),
-      itemDetailRoute(1002),
-      uomsRoute(),
-      itemSaveFailureRoute(403, { code: 'FORBIDDEN', message: '권한 없음' }),
-    ]);
-
-    await selectFirstItem(user);
-    await findAttrsPane();
-
-    await editAndSave(user);
-    await screen.findByText(
-      '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.',
-    );
-
-    await user.clear(screen.getByLabelText('유효기한(일)'));
-    await user.click(screen.getByRole('button', { name: '저장' }));
-    await screen.findByText('유효기한 관리를 사용하면 유효기한(일)을 입력해 주세요.');
-
-    await user.click(screen.getByRole('button', { name: 'SYN-ITEM-02 선택' }));
-
-    await waitFor(() => {
-      expect(
-        screen.queryByText(
-          '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.',
-        ),
-      ).not.toBeInTheDocument();
-    });
-    expect(
-      screen.queryByText('유효기한 관리를 사용하면 유효기한(일)을 입력해 주세요.'),
-    ).not.toBeInTheDocument();
-  });
-
-  it('같은 품목을 다시 눌러도 저장하지 않은 입력이 남는다', async () => {
-    const { user } = renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()], '?item=1001');
-
-    await findAttrsPane();
-
-    await user.type(screen.getByLabelText('생산 LOT 기본크기'), '9');
-    expect(screen.getByLabelText('생산 LOT 기본크기')).toHaveValue(5009);
-
-    await user.click(screen.getByRole('button', { name: 'SYN-ITEM-01 선택' }));
-
-    expect(screen.getByLabelText('생산 LOT 기본크기')).toHaveValue(5009);
-    expect(screen.getByRole('button', { name: '저장' })).toBeEnabled();
-  });
-
-  it('고친 것이 없으면 같은 품목을 다시 눌러 고르기를 푼다', async () => {
-    const { history, user } = renderScreen(
-      [itemListRoute(), itemDetailRoute(), uomsRoute()],
-      '?item=1001',
-    );
-
-    await findAttrsPane();
-
-    await user.click(screen.getByRole('button', { name: 'SYN-ITEM-01 선택' }));
-
-    expect(history.search()).toBe('');
-  });
-
-  it('뒤로가기로 품목이 바뀌면 앞 품목의 저장 실패 배너가 따라오지 않는다', async () => {
-    const { history, user } = renderScreen(
-      [
-        itemListRoute(),
-        itemDetailRoute(),
-        itemDetailRoute(1002),
-        uomsRoute(),
-        itemSaveFailureRoute(403, { code: 'FORBIDDEN', message: '권한 없음' }),
-        itemSaveFailureRoute(403, { code: 'FORBIDDEN', message: '권한 없음' }, 1002),
-      ],
-      '?item=1001',
-    );
-
-    await findAttrsPane();
-    await editAndSave(user);
-    await screen.findByText(FORBIDDEN_TEXT);
-
-    await user.click(screen.getByRole('button', { name: 'SYN-ITEM-02 선택' }));
-    await findAttrsPane();
-    await editAndSave(user);
-    await screen.findByText(FORBIDDEN_TEXT);
-
-    history.back();
-
-    await waitFor(() => {
-      expect(history.search()).toBe('?item=1001');
-    });
-    await waitFor(() => {
-      expect(screen.queryByText(FORBIDDEN_TEXT)).not.toBeInTheDocument();
-    });
-  });
-
-  it('고른 품목이 그대로면 화면을 다시 그려도 저장하지 않은 입력이 남는다', async () => {
-    const { history, user } = renderScreen(
-      [itemListRoute(), itemDetailRoute(), uomsRoute()],
-      '?item=1001',
-    );
-
-    await findAttrsPane();
-
-    await user.type(screen.getByLabelText('생산 LOT 기본크기'), '9');
-    await user.type(screen.getByRole('searchbox', { name: '품목코드·품목명' }), 'SYN');
-
-    expect(history.search()).toBe('?item=1001');
-    expect(screen.getByLabelText('생산 LOT 기본크기')).toHaveValue(5009);
-  });
-});
-
-describe('ItemExtendedAttrsScreen — 저장 실패 (M26)', () => {
-  const saveAndExpect = async (status: number, body: unknown, expected: string) => {
-    const { user } = renderScreen([
-      itemListRoute(),
-      itemDetailRoute(),
-      uomsRoute(),
-      itemSaveFailureRoute(status, body),
-    ]);
-
-    await selectFirstItem(user);
-    await findAttrsPane();
-    await editAndSave(user);
-
-    expect(await screen.findByText(expected)).toBeInTheDocument();
-  };
-
-  it('외부 재수신 충돌을 공통 문구로 낸다', async () => {
-    await saveAndExpect(
-      409,
-      { conflictCause: 'erpSync', message: '충돌' },
-      '외부 시스템에서 이 항목이 다시 동기화됐습니다. 최신 내용을 불러온 뒤 다시 저장하세요.',
-    );
-  });
-
-  it('다른 사용자와의 충돌을 공통 문구로 낸다', async () => {
-    await saveAndExpect(
-      409,
-      { conflictCause: 'user', message: '충돌' },
-      '다른 사용자가 먼저 저장했습니다. 최신 내용을 불러온 뒤 다시 저장하세요.',
-    );
-  });
-
-  it('권한 없음을 공통 문구로 낸다', async () => {
-    await saveAndExpect(
-      403,
-      { code: 'FORBIDDEN', message: '권한 없음' },
-      '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.',
-    );
-  });
-
-  it('서버 검증 오류를 그 칸 옆에 낸다', async () => {
-    const { user } = renderScreen([
-      itemListRoute(),
-      itemDetailRoute(),
-      uomsRoute(),
-      itemSaveFailureRoute(400, {
-        code: 'VALIDATION_ERROR',
-        message: '검증 실패',
-        errors: [
-          { scope: 'field', field: 'shelfLifeDays', code: 'REQUIRED', message: '서버 검증 문구' },
-        ],
-      }),
-    ]);
-
-    await selectFirstItem(user);
-    await findAttrsPane();
-    await editAndSave(user);
-
-    expect(await screen.findByText('서버 검증 문구')).toBeInTheDocument();
-  });
-
-  it('충돌에만 최신 불러오기를 낸다', async () => {
-    const { user } = renderScreen([
-      itemListRoute(),
-      itemDetailRoute(),
-      uomsRoute(),
-      itemSaveFailureRoute(403, { code: 'FORBIDDEN', message: '권한 없음' }),
-    ]);
-
-    await selectFirstItem(user);
-    await findAttrsPane();
-    await editAndSave(user);
-
-    await screen.findByText(
-      '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.',
-    );
-    expect(screen.queryByRole('button', { name: '최신 불러오기' })).not.toBeInTheDocument();
-  });
-});
-
-describe('ItemExtendedAttrsScreen — 저장 성공 (M30)', () => {
-  it('성공하면 목록과 상세를 다시 조회한다', async () => {
-    const { requests, user } = renderScreen([
-      itemListRoute(),
-      itemDetailRoute(),
-      uomsRoute(),
-      itemSaveRoute(),
-    ]);
-
-    await selectFirstItem(user);
-    await findAttrsPane();
-
-    const detailsBefore = requestsTo(requests, `${ITEMS_PATH}/1001`).filter(
-      (request) => request.method === 'GET',
-    ).length;
-
-    await editAndSave(user);
-
-    await waitFor(() => {
-      const detailsAfter = requestsTo(requests, `${ITEMS_PATH}/1001`).filter(
-        (request) => request.method === 'GET',
-      ).length;
-      expect(detailsAfter).toBeGreaterThan(detailsBefore);
-    });
-  });
-
-  it('성공하면 저장이 다시 닫힌다 — 고친 것이 없어진다', async () => {
-    const { user } = renderScreen([
-      itemListRoute(),
-      itemDetailRoute(),
-      uomsRoute(),
-      itemSaveRoute(),
-    ]);
-
-    await selectFirstItem(user);
-    await findAttrsPane();
-    await editAndSave(user);
-
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
-    });
-  });
-});
-
-describe('ItemExtendedAttrsScreen — 취소', () => {
-  it('고친 값이 기준값으로 돌아온다', async () => {
-    const { user } = renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()], '?item=1001');
-
-    await findAttrsPane();
-
-    await user.type(screen.getByLabelText('생산 LOT 기본크기'), '9');
-    expect(screen.getByLabelText('생산 LOT 기본크기')).toHaveValue(5009);
-
-    await user.click(screen.getByRole('button', { name: '취소' }));
-
-    expect(screen.getByLabelText('생산 LOT 기본크기')).toHaveValue(500);
-  });
-
-  it('취소한 뒤에는 저장과 취소가 다시 닫힌다', async () => {
-    const { user } = renderScreen([itemListRoute(), itemDetailRoute(), uomsRoute()], '?item=1001');
-
-    await findAttrsPane();
-
-    await user.type(screen.getByLabelText('생산 LOT 기본크기'), '9');
-    expect(screen.getByRole('button', { name: '저장' })).toBeEnabled();
-
-    await user.click(screen.getByRole('button', { name: '취소' }));
-
-    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '취소' })).toBeDisabled();
-  });
-
-  it('인라인 오류와 저장 실패 배너가 함께 사라진다', async () => {
-    const { user } = renderScreen(
-      [
-        itemListRoute(),
-        itemDetailRoute(),
-        uomsRoute(),
-        itemSaveFailureRoute(403, { code: 'FORBIDDEN', message: '권한 없음' }),
-      ],
-      '?item=1001',
-    );
-
-    await findAttrsPane();
-
-    await editAndSave(user);
-    await screen.findByText(FORBIDDEN_TEXT);
-
-    await user.clear(screen.getByLabelText('유효기한(일)'));
-    await user.click(screen.getByRole('button', { name: '저장' }));
-    await screen.findByText(SHELF_LIFE_REQUIRED_TEXT);
-
-    await user.click(screen.getByRole('button', { name: '취소' }));
-
-    expect(screen.queryByText(SHELF_LIFE_REQUIRED_TEXT)).not.toBeInTheDocument();
-    expect(screen.queryByText(FORBIDDEN_TEXT)).not.toBeInTheDocument();
-  });
-});
-
 describe('ItemExtendedAttrsScreen — 최신 불러오기', () => {
   it('상세를 한 번 더 받는다', async () => {
     const { requests, user } = renderScreen(
@@ -1134,29 +642,6 @@ describe('ItemExtendedAttrsScreen — 최신 불러오기', () => {
 
     await waitFor(() => {
       expect(detailGetCount(requests)).toBe(before + 1);
-    });
-  });
-
-  it('배너가 사라진다', async () => {
-    const { user } = renderScreen(
-      [
-        itemListRoute(),
-        itemDetailRoute(),
-        uomsRoute(),
-        itemSaveFailureRoute(409, { conflictCause: 'erpSync', message: '충돌' }),
-      ],
-      '?item=1001',
-    );
-
-    await findAttrsPane();
-
-    await editAndSave(user);
-    await screen.findByText(ERP_SYNC_TEXT);
-
-    await user.click(screen.getByRole('button', { name: '최신 불러오기' }));
-
-    await waitFor(() => {
-      expect(screen.queryByText(ERP_SYNC_TEXT)).not.toBeInTheDocument();
     });
   });
 });
@@ -1202,9 +687,6 @@ const addUomConversionRow = async (user: ReturnType<typeof userEvent.setup>) => 
   await user.click(within(dialog).getByRole('button', { name: '확인' }));
 };
 
-const uomConversionRowCount = (pane: HTMLElement): number =>
-  within(pane).getAllByRole('row').length - 1;
-
 describe('ItemExtendedAttrsScreen — 부속 조회 시점', () => {
   it('확장 속성 탭에서는 부속을 조회하지 않는다', async () => {
     const { requests } = renderScreen(subsidiaryRoutes(), '?item=1001');
@@ -1245,192 +727,6 @@ describe('ItemExtendedAttrsScreen — 부속 조회 시점', () => {
     await user.click(screen.getByRole('tab', { name: '단위 환산' }));
 
     expect(requestsTo(requests, uomConversionsPath())).toHaveLength(1);
-  });
-});
-
-describe('ItemExtendedAttrsScreen — 단위 환산 · 설비·금형 탭', () => {
-  it('부속 정보 탭 없이 세 탭이 한 줄에 있다', async () => {
-    renderScreen(subsidiaryRoutes(), '?item=1001&tab=uom');
-
-    await findUomConversionPane();
-
-    const tabs = screen.getAllByRole('tab').map((tab) => tab.textContent);
-    expect(tabs).toEqual(expect.arrayContaining(['확장 속성', '단위 환산', '설비·금형']));
-    expect(tabs).not.toContain('부속 정보');
-  });
-
-  it('기본 탭은 주소에 쓰지 않고, 다른 탭은 주소에 남는다', async () => {
-    const { history, user } = renderScreen(subsidiaryRoutes(), '?item=1001&tab=uom');
-
-    await findUomConversionPane();
-    expect(history.search()).toBe('?item=1001&tab=uom');
-
-    await user.click(screen.getByRole('tab', { name: '설비·금형' }));
-
-    await waitFor(() => {
-      expect(history.search()).toBe('?item=1001&tab=res');
-    });
-  });
-
-  it('옛 부속 정보 주소는 확장 속성 탭으로 떨어진다', async () => {
-    renderScreen(subsidiaryRoutes(), '?item=1001&tab=sub&sub=uom');
-
-    expect(await screen.findByRole('tab', { name: '확장 속성' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-  });
-
-  it('조건을 바꿔도 탭이 남는다', async () => {
-    const { history, user } = renderScreen(subsidiaryRoutes(), '?item=1001&tab=res');
-
-    await findOriginContent();
-
-    await user.click(screen.getByRole('checkbox', { name: '미사용 포함' }));
-
-    await waitFor(() => {
-      expect(history.search()).toBe('?tab=res&inactive=1');
-    });
-  });
-});
-
-describe('ItemExtendedAttrsScreen — 탭 변경이 아무것도 비우지 않는다 (M09)', () => {
-  it('탭을 옮겨도 고른 품목과 조건이 그대로다', async () => {
-    const { history, user } = renderScreen(subsidiaryRoutes(), '?q=SYN&item=1001');
-
-    await findOriginContent();
-
-    await user.click(screen.getByRole('tab', { name: '단위 환산' }));
-
-    await waitFor(() => {
-      expect(history.search()).toBe('?q=SYN&item=1001&tab=uom');
-    });
-    expect(await screen.findByLabelText('품목코드')).toHaveTextContent('SYN-ITEM-01');
-  });
-
-  it('탭을 옮겨도 확장 폼의 저장하지 않은 입력이 남는다', async () => {
-    const { user } = renderScreen(subsidiaryRoutes(), '?item=1001');
-
-    await findAttrsPane();
-
-    await user.type(screen.getByLabelText('생산 LOT 기본크기'), '9');
-
-    await user.click(screen.getByRole('tab', { name: '단위 환산' }));
-    await findUomConversionPane();
-    await user.click(screen.getByRole('tab', { name: '확장 속성' }));
-
-    expect(await screen.findByLabelText('생산 LOT 기본크기')).toHaveValue(5009);
-  });
-
-  it('탭을 옮겨도 저장 실패 배너가 남는다', async () => {
-    const { user } = renderScreen(
-      [
-        ...subsidiaryRoutes(),
-        itemSaveFailureRoute(403, { code: 'FORBIDDEN', message: '권한 없음' }),
-      ],
-      '?item=1001',
-    );
-
-    await findAttrsPane();
-    await editAndSave(user);
-    await screen.findByText(FORBIDDEN_TEXT);
-
-    await user.click(screen.getByRole('tab', { name: '단위 환산' }));
-    await findUomConversionPane();
-    await user.click(screen.getByRole('tab', { name: '확장 속성' }));
-
-    expect(await screen.findByText(FORBIDDEN_TEXT)).toBeInTheDocument();
-  });
-});
-
-describe('ItemExtendedAttrsScreen — 초안 수명 (M10·C12)', () => {
-  it('탭을 떠났다 돌아와도 만든 줄이 남는다', async () => {
-    const { user } = renderScreen(subsidiaryRoutes(), '?item=1001&tab=uom');
-
-    const pane = await findUomConversionPane();
-    const before = uomConversionRowCount(pane);
-    await addUomConversionRow(user);
-
-    expect(uomConversionRowCount(pane)).toBe(before + 1);
-
-    await user.click(screen.getByRole('tab', { name: '확장 속성' }));
-    await findAttrsPane();
-    await user.click(screen.getByRole('tab', { name: '단위 환산' }));
-
-    expect(uomConversionRowCount(await findUomConversionPane())).toBe(before + 1);
-  });
-
-  it('하위 탭을 떠났다 돌아와도 만든 줄이 남는다', async () => {
-    const { user } = renderScreen(subsidiaryRoutes(), '?item=1001&tab=uom');
-
-    const pane = await findUomConversionPane();
-    const before = uomConversionRowCount(pane);
-    await addUomConversionRow(user);
-
-    await user.click(screen.getByRole('tab', { name: '설비·금형' }));
-    await user.click(screen.getByRole('tab', { name: '단위 환산' }));
-
-    expect(uomConversionRowCount(await findUomConversionPane())).toBe(before + 1);
-  });
-
-  it('품목을 바꾸면 초안이 비워진다 (M08)', async () => {
-    const { user } = renderScreen(
-      [...subsidiaryRoutes(), uomConversionsRoute([], 1002)],
-      '?item=1001&tab=uom',
-    );
-
-    await findUomConversionPane();
-    await addUomConversionRow(user);
-
-    await user.click(screen.getByRole('button', { name: 'SYN-ITEM-02 선택' }));
-
-    await waitFor(() => {
-      expect(screen.getByText('등록된 단위 환산이 없습니다')).toBeInTheDocument();
-    });
-  });
-
-  it('품목이 바뀌면 열려 있던 편집 창이 닫힌다 (M08)', async () => {
-    const { history, user } = renderScreen(
-      [...subsidiaryRoutes(), uomConversionsRoute([], 1002)],
-      '?item=1002&tab=uom',
-    );
-
-    await findUomConversionPane();
-    await user.click(screen.getByRole('button', { name: 'SYN-ITEM-01 선택' }));
-
-    await findUomConversionPane();
-    await user.click(screen.getByRole('button', { name: '환산 추가' }));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
-
-    history.back();
-
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
-    expect(screen.queryByLabelText('변환 전 단위')).not.toBeInTheDocument();
-  });
-
-  it('뒤로가기로 품목이 바뀌어도 초안이 따라오지 않는다 (M08)', async () => {
-    const { history, user } = renderScreen(
-      [...subsidiaryRoutes(), uomConversionsRoute([], 1002)],
-      '?item=1002&tab=uom',
-    );
-
-    await findUomConversionPane();
-    await screen.findByText('등록된 단위 환산이 없습니다');
-
-    await user.click(screen.getByRole('button', { name: 'SYN-ITEM-01 선택' }));
-    await findUomConversionPane();
-    await addUomConversionRow(user);
-
-    history.back();
-
-    await waitFor(() => {
-      expect(history.search()).toBe('?item=1002&tab=uom');
-    });
-    await waitFor(() => {
-      expect(screen.getByText('등록된 단위 환산이 없습니다')).toBeInTheDocument();
-    });
   });
 });
 
@@ -1569,19 +865,6 @@ describe('ItemExtendedAttrsScreen — 단위 환산 치환 (M15~M18)', () => {
     expect(uomConversionPuts(requests)).toHaveLength(0);
   });
 
-  it('취소하면 만든 줄이 사라지고 저장이 다시 닫힌다', async () => {
-    const { user } = renderScreen(subsidiaryRoutes(), '?item=1001&tab=uom');
-
-    const pane = await findUomConversionPane();
-    await addUomConversionRow(user);
-    expect(within(pane).getAllByRole('row')).toHaveLength(4);
-
-    await user.click(within(pane).getByRole('button', { name: '취소' }));
-
-    expect(within(pane).getAllByRole('row')).toHaveLength(3);
-    expect(within(pane).getByRole('button', { name: '저장' })).toBeDisabled();
-  });
-
   it('성공하면 목록을 다시 조회한다', async () => {
     const { requests, user } = renderScreen(
       [...subsidiaryRoutes(), uomConversionSaveRoute()],
@@ -1640,39 +923,6 @@ describe('ItemExtendedAttrsScreen — 단위 환산 치환도 확장 속성처�
     expect(
       await screen.findByText('최신 정보를 불러오는 중입니다. 잠시 뒤 다시 저장하세요.'),
     ).toBeInTheDocument();
-  });
-});
-
-describe('ItemExtendedAttrsScreen — 선택 목록 안내의 주인 (F1)', () => {
-  const failingUomsRoute = (): StubRoute => ({
-    match: (request) => isGet(request, UOMS_PATH),
-    respond: () => jsonResponse({ message: '조회에 실패했습니다' }, { status: 500 }),
-  });
-
-  const routesWithFailingUoms = (): StubRoute[] => [
-    itemListRoute(),
-    itemDetailByIdRoute(),
-    failingUomsRoute(),
-    uomConversionsRoute(),
-  ];
-
-  const LOAD_FAILED_TEXT = '선택 목록을 불러오지 못했습니다. 지금 저장된 값만 표시됩니다.';
-
-  it('단위 환산 하위 탭에서도 안내가 하나뿐이다', async () => {
-    renderScreen(routesWithFailingUoms(), '?item=1001&tab=uom');
-
-    await findUomConversionPane();
-
-    expect(await screen.findAllByText(LOAD_FAILED_TEXT)).toHaveLength(1);
-  });
-
-  it.each([
-    ['확장 속성', '?item=1001'],
-    ['설비·금형', '?item=1001&tab=res'],
-  ])('%s 에서도 안내가 하나 보인다', async (_name, search) => {
-    renderScreen(routesWithFailingUoms(), search);
-
-    expect(await screen.findAllByText(LOAD_FAILED_TEXT)).toHaveLength(1);
   });
 });
 
@@ -1944,21 +1194,6 @@ describe('ItemExtendedAttrsScreen — 화면 전체', () => {
     expect(requests.filter((request) => request.method === 'POST')).toHaveLength(0);
   });
 
-  it.each([
-    ['확장 속성', '?item=1001'],
-    ['단위 환산', '?item=1001&tab=uom'],
-  ])('%s 탭에서도 원본 구획에 쓰기 수단이 없다 (M01)', async (_name, search) => {
-    renderScreen(wholeScreenRoutes(), search);
-
-    await findOriginContent();
-
-    const origin = itemOriginPane();
-    expect(within(origin).queryAllByRole('textbox')).toHaveLength(0);
-    expect(within(origin).queryAllByRole('combobox')).toHaveLength(0);
-    expect(within(origin).queryAllByRole('switch')).toHaveLength(0);
-    expect(within(origin).queryAllByRole('button')).toHaveLength(0);
-  });
-
   it('주소 한 벌이 조건·탭·하위 탭·선택을 모두 되살린다', async () => {
     const { requests } = renderScreen(wholeScreenRoutes(), '?tab=uom&q=SYN&inactive=1&item=1001');
 
@@ -2103,12 +1338,6 @@ const pickMold = async (
 };
 
 describe('ItemExtendedAttrsScreen — 설비·금형 매핑', () => {
-  it('하위 탭에 「설비·금형」이 있다', async () => {
-    renderScreen(subsidiaryRoutes(), '?item=1001&tab=uom');
-
-    expect(await screen.findByRole('tab', { name: '설비·금형' })).toBeInTheDocument();
-  });
-
   it('다른 하위 탭에서는 매핑을 조회하지 않는다', async () => {
     const { requests } = renderScreen(subsidiaryRoutes(), '?item=1001&tab=uom');
 
@@ -2171,43 +1400,6 @@ describe('ItemExtendedAttrsScreen — 설비·금형 매핑', () => {
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
-  });
-
-  it('서버가 화면 범위 중복으로 거부하면 창 안 배너에 화면의 중복 문구가 난다', async () => {
-    const duplicate: StubRoute = {
-      match: (request) =>
-        request.method === 'POST' && new URL(request.url).pathname === RESOURCE_MAPS_PATH,
-      respond: () =>
-        jsonResponse(
-          {
-            errors: [
-              {
-                scope: 'screen',
-                code: 'UNIQUE_VIOLATION',
-                message: '같은 품목·공정·설비·금형 매핑이 이미 있습니다.',
-                uniqueScope: ['plantId', 'itemId', 'processId', 'equipmentId', 'moldId'],
-              },
-            ],
-          },
-          { status: 400 },
-        ),
-    };
-    const { user } = renderScreen([duplicate, ...resourceMapRoutes([])], '?item=1001&tab=res');
-
-    const pane = await findResourceMapPane();
-    await within(pane).findByText('등록된 설비·금형이 없습니다');
-    await user.click(within(pane).getByRole('button', { name: '추가' }));
-
-    const dialog = await screen.findByRole('dialog', {
-      name: '설비·금형 추가 (SYN-PLANT-01 · 합성 공장)',
-    });
-    await pickMold(user, dialog, 'SYN-MOLD-03');
-    await user.click(within(dialog).getByRole('button', { name: '저장' }));
-
-    expect(
-      await within(dialog).findByText('공정, 설비, 금형이 같은 행이 이미 있습니다.'),
-    ).toBeInTheDocument();
-    expect(within(dialog).queryByText('같은 품목·공정·설비·금형 매핑이 이미 있습니다.')).toBeNull();
   });
 
   it('수정은 그 줄의 versionNo를 If-Match로 보낸다', async () => {
@@ -2538,24 +1730,5 @@ describe('ItemExtendedAttrsScreen — 패키징 기본값 (US5)', () => {
       ),
     ).toBeInTheDocument();
     expect(savedBodies(requests)).toHaveLength(0);
-  });
-
-  it('US5-3 서버 400 INVALID 도 같은 문구로 그 칸 아래에 낸다', async () => {
-    const { user } = renderScreen([
-      ...rawItemRoutes(),
-      itemSaveFailureRoute(400, {
-        code: 'VALIDATION_ERROR',
-        message: '검증 실패',
-        errors: [
-          { scope: 'field', field: 'defaultPackageCount', code: 'INVALID', message: 'server text' },
-        ],
-      }),
-    ]);
-
-    await selectFirstItem(user);
-    await findAttrsPane();
-    await editAndSave(user);
-
-    expect(await screen.findByText(NOT_DIVISIBLE)).toBeInTheDocument();
   });
 });

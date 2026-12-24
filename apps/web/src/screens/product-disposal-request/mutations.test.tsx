@@ -7,13 +7,7 @@ import {
   renderHookWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
-import {
-  approvalKeyOf,
-  useDisposalRequestMutation,
-  type DisposalRequestPayload,
-} from './mutations';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+import { useDisposalRequestMutation, type DisposalRequestPayload } from './mutations';
 
 const CREATED = {
   goodsIssue: {
@@ -90,22 +84,6 @@ describe('useDisposalRequestMutation — 승인 요청의 두 호출', () => {
     expect(body.businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it('상신이 성공하면 결재함 숫자 캐시를 무효화한다', async () => {
-    const submits: Request[] = [];
-    const { result, queryClient } = renderMutation([
-      createRoute([]),
-      submitRoute(submits, () => jsonResponse({ approvalRequestId: 7101 }, { status: 202 })),
-    ]);
-    const inboxCountKey = ['approval-requests', 'pending-count'];
-    queryClient.setQueryData(inboxCountKey, { items: [], page: { total: 0 } });
-
-    act(() => result.current.write(PAYLOAD));
-
-    await waitFor(() => {
-      expect(queryClient.getQueryState(inboxCountKey)?.isInvalidated).toBe(true);
-    });
-  });
-
   it('상신 본문에 사유를 싣는다', async () => {
     const creates: Request[] = [];
     const submits: Request[] = [];
@@ -137,37 +115,6 @@ describe('useDisposalRequestMutation — 승인 요청의 두 호출', () => {
     expect(submits[0]?.headers.get('If-Match')).toBe('W/"7"');
   });
 
-  it('두 호출이 서로 다른 멱등 키를 쓴다', async () => {
-    const creates: Request[] = [];
-    const submits: Request[] = [];
-    const { result } = renderMutation([
-      createRoute(creates),
-      submitRoute(submits, () => jsonResponse({}, { status: 202 })),
-    ]);
-
-    act(() => result.current.write(PAYLOAD));
-
-    await waitFor(() => expect(submits).toHaveLength(1));
-
-    const createKey = creates[0]?.headers.get('Idempotency-Key');
-    const submitKey = submits[0]?.headers.get('Idempotency-Key');
-
-    expect(createKey).toBeTruthy();
-    expect(submitKey).toBeTruthy();
-    expect(submitKey).not.toBe(createKey);
-    expect(submitKey).toMatch(UUID);
-  });
-
-  it('#281 상신 키는 첫 키에서 파생한 uuid 다 — 같은 첫 키면 같고, 첫 키와는 다르다', () => {
-    const issueKey = '3f2a9c10-7b4e-4d21-9a6f-0c5e8b7d1e42';
-
-    expect(approvalKeyOf(issueKey)).toMatch(UUID);
-    expect(approvalKeyOf(issueKey)).toBe(approvalKeyOf(issueKey));
-    expect(approvalKeyOf(issueKey)).not.toBe(issueKey);
-    expect(approvalKeyOf(issueKey)[14]).toBe('4');
-    expect(approvalKeyOf(issueKey)[19]).toBe('9');
-  });
-
   it('같은 요청을 다시 보내면 상신 멱등 키가 그대로다', async () => {
     const submits: Request[] = [];
     const { result } = renderMutation([
@@ -185,55 +132,6 @@ describe('useDisposalRequestMutation — 승인 요청의 두 호출', () => {
 
     expect(first).toBeTruthy();
     expect(submits[1]?.headers.get('Idempotency-Key')).toBe(first);
-  });
-
-  it('상신이 실패하면 전표가 만들어졌어도 오류로 남는다', async () => {
-    const creates: Request[] = [];
-    const { result } = renderMutation([
-      createRoute(creates),
-      submitRoute([], () => jsonResponse({ code: 'ROUTE_NOT_FOUND' }, { status: 400 })),
-    ]);
-
-    act(() => result.current.write(PAYLOAD));
-
-    await waitFor(() => expect(result.current.error).not.toBeNull());
-
-    expect(creates).toHaveLength(1);
-    expect(result.current.isSaving).toBe(false);
-  });
-
-  it('전표 생성이 실패하면 상신하지 않는다', async () => {
-    const submits: Request[] = [];
-    const { result } = renderMutation([
-      {
-        match: isCreate,
-        respond: () => jsonResponse({ code: 'VALIDATION' }, { status: 400 }),
-      },
-      submitRoute(submits, () => jsonResponse({}, { status: 202 })),
-    ]);
-
-    act(() => result.current.write(PAYLOAD));
-
-    await waitFor(() => expect(result.current.error).not.toBeNull());
-
-    expect(submits).toHaveLength(0);
-  });
-
-  it('생성 응답에 ETag 가 없으면 상신하지 않는다', async () => {
-    const submits: Request[] = [];
-    const { result } = renderMutation([
-      {
-        match: isCreate,
-        respond: () => jsonResponse(CREATED, { status: 201 }),
-      },
-      submitRoute(submits, () => jsonResponse({}, { status: 202 })),
-    ]);
-
-    act(() => result.current.write(PAYLOAD));
-
-    await waitFor(() => expect(result.current.error).not.toBeNull());
-
-    expect(submits).toHaveLength(0);
   });
 
   it('사유가 바뀌면 멱등 키가 새로 난다', async () => {

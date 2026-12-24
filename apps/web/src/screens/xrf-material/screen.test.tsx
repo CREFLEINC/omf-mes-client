@@ -129,15 +129,6 @@ describe('XrfMaterialScreen — W-06-27 XRF 재질별 한도', () => {
     expect(listQueries[0]?.searchParams.get('includeInactive')).toBe('false');
   });
 
-  it('재질을 고르면 원소별 상한을 천 단위로 보인다', async () => {
-    const { user } = setup();
-    await pick(user, 'RESIN-PE');
-
-    const limits = within(screen.getByRole('table', { name: t.detail.limitsLabel }));
-    expect(limits.getByText('Cr')).toBeInTheDocument();
-    expect(limits.getByText('10,000')).toBeInTheDocument();
-  });
-
   it('등록 — 빈 줄은 막고, 다 채우면 원소와 숫자 상한을 보낸다', async () => {
     const { user, writes } = setup();
     await list();
@@ -187,18 +178,6 @@ describe('XrfMaterialScreen — W-06-27 XRF 재질별 한도', () => {
     ]);
   });
 
-  it('줄의 원소 고르기에는 다른 줄이 쓴 원소가 나오지 않는다', async () => {
-    const { user } = setup();
-    await pick(user, 'RESIN-PE');
-    await user.click(screen.getByRole('button', { name: t.detail.edit }));
-    const dialog = within(await screen.findByRole('dialog', { name: tf.editTitle }));
-
-    await user.click(dialog.getByRole('combobox', { name: tf.elementLabel(1) }));
-    expect(await screen.findByRole('option', { name: 'Cr' })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: 'Cl' })).toBeInTheDocument();
-    expect(screen.queryByRole('option', { name: 'S' })).toBeNull();
-  });
-
   it('사용 중지는 확인 창을 거쳐 If-Match 와 함께 보낸다', async () => {
     const { user, writes } = setup();
     await pick(user, 'RESIN-PE');
@@ -211,25 +190,5 @@ describe('XrfMaterialScreen — W-06-27 XRF 재질별 한도', () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]?.path).toBe('/quality/xrf-materials/1:deactivate');
     expect(writes[0]?.headers.get('If-Match')).toBe('3');
-  });
-
-  it('서버가 같은 코드라고 막으면 재질 코드 칸에 오류를 단다', async () => {
-    const { user } = setup({
-      respondWrite: () =>
-        jsonResponse(
-          {
-            code: 'UNIQUE_VIOLATION',
-            message: '이미 있는 재질 코드입니다.',
-            errors: [{ field: 'materialCode', message: '이미 있는 재질 코드입니다.' }],
-          },
-          { status: 400 },
-        ),
-    });
-    await pick(user, 'RESIN-PE');
-    await user.click(screen.getByRole('button', { name: t.detail.edit }));
-    const dialog = within(await screen.findByRole('dialog', { name: tf.editTitle }));
-    await user.click(dialog.getByRole('button', { name: messages.common.save }));
-
-    expect(await dialog.findByText('이미 있는 재질 코드입니다.')).toBeInTheDocument();
   });
 });

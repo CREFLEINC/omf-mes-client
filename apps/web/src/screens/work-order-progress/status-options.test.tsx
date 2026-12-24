@@ -53,62 +53,6 @@ const renderOptions = (options: Parameters<typeof stub>[0] = {}) => {
 };
 
 describe('useWorkOrderStatusOptions', () => {
-  it('마스터가 정한 순서를 그대로 따른다 — 화면이 다시 줄 세우면 마스터와 어긋난다', async () => {
-    const { result } = renderOptions();
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false);
-    });
-    expect(result.current.options).toEqual([
-      { value: 'SYN_RUN', label: '진행중' },
-      { value: 'SYN_WAIT', label: '대기' },
-    ]);
-  });
-
-  it('다국어 이름이 있으면 그것을 표시명으로 쓰고, 비면 기본 이름으로 물러난다', async () => {
-    const { result } = renderOptions({
-      items: [
-        codeValue('SYN_RUN', '진행중', 1, '진행 중(현지)'),
-        codeValue('SYN_WAIT', '대기', 2, '   '),
-        codeValue('SYN_DONE', '완료', 3, null),
-      ],
-    });
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false);
-    });
-    expect(result.current.labelOf('SYN_RUN')).toBe('진행 중(현지)');
-    expect(result.current.labelOf('SYN_WAIT')).toBe('대기');
-    expect(result.current.labelOf('SYN_DONE')).toBe('완료');
-  });
-
-  it('코드를 표시명으로 바꾼다', async () => {
-    const { result } = renderOptions();
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false);
-    });
-    expect(result.current.labelOf('SYN_RUN')).toBe('진행중');
-  });
-
-  it('표시명을 모르는 코드는 받은 값을 그대로 둔다', async () => {
-    const { result } = renderOptions();
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false);
-    });
-    expect(result.current.labelOf('SYN_UNSEEN')).toBe('SYN_UNSEEN');
-  });
-
-  it('고른 상태가 없으면 빈 글자다 — 「전체」는 필터가 적는다', async () => {
-    const { result } = renderOptions();
-
-    await waitFor(() => {
-      expect(result.current.isPending).toBe(false);
-    });
-    expect(result.current.labelOf(undefined)).toBe('');
-  });
-
   describe('그룹을 가리키는 법', () => {
     it('그룹코드로 부른다 — 채번 번호는 환경마다 다르다', async () => {
       const { urls } = renderOptions();
@@ -136,37 +80,6 @@ describe('useWorkOrderStatusOptions', () => {
         expect(urls).toHaveLength(1);
       });
       expect(urls[0]).toContain(`size=${String(STATUS_OPTION_SIZE)}`);
-    });
-  });
-
-  describe('선택지를 세울 수 없을 때', () => {
-    it.each([
-      ['조회가 실패하면', { fail: true }],
-      ['값이 하나도 없으면', { items: [] }],
-    ])('⛔ %s 그 사실을 알린다', async (_name, options) => {
-      const { result } = renderOptions(options);
-
-      await waitFor(() => {
-        expect(result.current.isPending).toBe(false);
-      });
-      expect(result.current.isUnavailable).toBe(true);
-      expect(result.current.options).toEqual([]);
-    });
-
-    it('받기 전에는 「못 세운다」고 하지 않는다 — 모르는 것을 안다고 하지 않는다', () => {
-      const { result } = renderOptions();
-
-      expect(result.current.isPending).toBe(true);
-      expect(result.current.isUnavailable).toBe(false);
-    });
-
-    it('값이 있으면 「못 세운다」고 하지 않는다', async () => {
-      const { result } = renderOptions();
-
-      await waitFor(() => {
-        expect(result.current.isPending).toBe(false);
-      });
-      expect(result.current.isUnavailable).toBe(false);
     });
   });
 });

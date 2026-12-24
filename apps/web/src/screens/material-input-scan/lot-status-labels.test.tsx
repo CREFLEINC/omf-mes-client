@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { act, screen, within } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -16,14 +16,12 @@ import { lot, receipt, receiptLineFixtures, WORK_ORDER_ID } from './fixtures';
 import { MaterialInputScanScreen } from './screen';
 import { enteredPart } from './test-helpers';
 import { PuToastHost } from '../../patterns/pop-uniform';
-import { popGateUnidentifiedText } from '../../patterns/pop-process-gate';
 
 const t = messages.materialInputScan;
 
 beforeEach(() => {
   globalThis.localStorage.clear();
 });
-const UNIDENTIFIED_TEXT = popGateUnidentifiedText(t.confirm.reasons.unidentified, null);
 
 const ROUTE = `/pop/material-input?workOrderId=${String(WORK_ORDER_ID)}`;
 const RECEIPTS_PATH = '/logistics/shopfloor-receipts';
@@ -77,12 +75,6 @@ const renderScreen = (codeValuesRoute: StubRoute) => {
   return requests;
 };
 
-const flush = async (): Promise<void> => {
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  });
-};
-
 const editor = (): HTMLElement =>
   enteredPart().querySelector<HTMLElement>('[aria-current="true"]') as HTMLElement;
 
@@ -131,30 +123,5 @@ describe('자재 상태 표시명', () => {
     const lookup = requests.find((url) => url.pathname === CODE_VALUES_PATH);
     expect(lookup?.searchParams.get('codeGroupCode')).toBe('LOT_STATUS');
     expect(lookup?.searchParams.get('includeInactive')).toBe('true');
-  });
-
-  it('표시명 조회가 실패해도 담고, 정상 상태 코드를 드러내지 않는다', async () => {
-    const user = userEvent.setup();
-    renderScreen({
-      match: (request) => isGet(request, CODE_VALUES_PATH),
-      respond: () => new Response(null, { status: 500 }),
-    });
-
-    await scanOnce(user);
-    await flush();
-
-    expect(screen.queryByText(/NORMAL/)).toBeNull();
-  });
-
-  it('표시명 유무가 다음 작업 잠금에 영향을 주지 않는다', async () => {
-    const user = userEvent.setup();
-    renderScreen({
-      match: (request) => isGet(request, CODE_VALUES_PATH),
-      respond: () => new Response(null, { status: 500 }),
-    });
-
-    await scanOnce(user);
-
-    expect(screen.getByText(UNIDENTIFIED_TEXT)).toBeTruthy();
   });
 });

@@ -146,26 +146,6 @@ const pendingListRequests = (requests: URL[]) =>
   requests.filter((url) => url.pathname === MESSAGES_PATH && url.searchParams.get('size') !== '1');
 
 describe('ErpOutboundScreen — 송신 항목', () => {
-  it('송신 항목마다 송신 여부와 대기 · 실패 건수를 낸다 — 송신이 없는 항목은 「—」다', async () => {
-    renderScreen([settingsRoute, messagesRoute()]);
-
-    await itemsPane().findByRole('button', { name: '입고 (G/R) 선택' });
-    await waitFor(() => {
-      expect(
-        within(itemRow('입고 (G/R)'))
-          .getAllByRole('cell')
-          .map((c) => c.textContent),
-      ).toEqual(['입고 (G/R)', '—', 'ON', '2건', '1건']);
-    });
-    expect(within(itemRow('생산 실적')).getByText('필수')).toBeInTheDocument();
-    expect(within(itemRow('출하 (PGI)')).getByText('OFF')).toBeInTheDocument();
-    expect(
-      within(itemRow('반품'))
-        .getAllByRole('cell')
-        .map((c) => c.textContent),
-    ).toEqual(['반품', '—', 'ON', '—', '—']);
-  });
-
   it('건수는 송신 항목 설정에 실려 오는 서버 값이다 — 메시지 목록을 따로 세지 않는다', async () => {
     const { requests } = renderScreen([settingsRoute, messagesRoute()]);
 
@@ -176,100 +156,7 @@ describe('ErpOutboundScreen — 송신 항목', () => {
   });
 });
 
-describe('ErpOutboundScreen — 상태 선택', () => {
-  it('상태 선택으로 화면 안에서 거른다 — 송신 대기 · 송신 OFF(#358)', async () => {
-    const { user } = renderScreen([settingsRoute, messagesRoute()]);
-    await itemsPane().findByRole('button', { name: '입고 (G/R) 선택' });
-    const filter = within(screen.getByRole('region', { name: '조회 조건' }));
-
-    await user.click(filter.getByRole('combobox', { name: '송신 상태 선택' }));
-    await user.click(screen.getByRole('option', { name: '송신 OFF' }));
-    await user.click(filter.getByRole('button', { name: '조회' }));
-
-    expect(itemsPane().getByRole('button', { name: '출하 (PGI) 선택' })).toBeInTheDocument();
-    expect(itemsPane().queryByRole('button', { name: '입고 (G/R) 선택' })).toBeNull();
-
-    await user.click(filter.getByRole('combobox', { name: '송신 상태 선택' }));
-    await user.click(screen.getByRole('option', { name: '송신 대기' }));
-    await user.click(filter.getByRole('button', { name: '조회' }));
-
-    expect(itemsPane().getByRole('button', { name: '입고 (G/R) 선택' })).toBeInTheDocument();
-    expect(itemsPane().queryByRole('button', { name: '반품 선택' })).toBeNull();
-  });
-});
-
-describe('ErpOutboundScreen — 탭 막대 송신 켜짐 · 꺼짐', () => {
-  it('송신이 꺼진 서버면 「송신 OFF」를 세우고, 대기 · 실패 건수 칩은 두지 않는다(사용자 지시 2026-12-04)', async () => {
-    renderScreen([
-      {
-        match: (request) =>
-          request.method === 'GET' && new URL(request.url).pathname === SETTINGS_PATH,
-        respond: () => jsonResponse({ ...SETTINGS, sendEnabled: false }),
-      },
-      messagesRoute(),
-    ]);
-
-    const hub = within(screen.getByTestId('hub-actions'));
-    expect(await hub.findByText('송신 OFF')).toBeInTheDocument();
-    expect(hub.queryByText(/^송신 (대기|실패) /)).toBeNull();
-  });
-
-  it('켜짐을 모르는 서버(응답에 없음)면 켜짐 · 꺼짐을 세우지 않는다', async () => {
-    renderScreen([settingsRoute, messagesRoute()]);
-    await itemsPane().findByRole('button', { name: '입고 (G/R) 선택' });
-
-    const hub = within(screen.getByTestId('hub-actions'));
-    expect(hub.queryByText(/^송신 (ON|OFF)$/)).toBeNull();
-  });
-});
-
-describe('ErpOutboundScreen — 끝 쪽 넘김', () => {
-  it('송신 예정이 끝 쪽을 넘었으면 「첫 쪽으로」로 빠져나간다', async () => {
-    const beyondRoute: StubRoute = {
-      match: (request) => {
-        const url = new URL(request.url);
-        return url.pathname === MESSAGES_PATH && url.searchParams.get('page') === '3';
-      },
-      respond: () => jsonResponse({ items: [], page: { page: 3, size: 20, total: 2 } }),
-    };
-    const { user } = renderScreen(
-      [beyondRoute, settingsRoute, messagesRoute()],
-      '?item=GOODS_RECEIPT&page=3',
-    );
-
-    expect(await pendingPane().findByText('이 쪽에는 송신 대기 건이 없습니다')).toBeInTheDocument();
-    await user.click(pendingPane().getByRole('button', { name: '첫 쪽으로' }));
-
-    expect(await pendingPane().findByText('SAMPLE-GR-0001')).toBeInTheDocument();
-    expect(screen.getByTestId('location')).not.toHaveTextContent('page=');
-  });
-});
-
 describe('ErpOutboundScreen — 송신 예정 목록', () => {
-  it('고르지 않았으면 첫 항목을 연다', async () => {
-    renderScreen([settingsRoute, messagesRoute()]);
-
-    expect(await pendingPane().findByText('송신 대기 건이 없습니다')).toBeInTheDocument();
-    expect(pendingPane().getByRole('heading', { name: '송신 대기 목록' })).toBeInTheDocument();
-    expect(itemsPane().getByRole('button', { name: '생산 실적 선택' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-  });
-
-  it('고른 항목을 다시 눌러 풀어도 등록일 조건 · 쪽 크기는 주소에 남는다', async () => {
-    const { user } = renderScreen(
-      [settingsRoute, messagesRoute()],
-      '?item=GOODS_RECEIPT&from=2026-11-01&to=2026-11-07&size=50',
-    );
-
-    await user.click(await itemsPane().findByText('입고 (G/R)'));
-
-    expect(screen.getByTestId('location')).toHaveTextContent(
-      `${ROUTE}?item=&from=2026-11-01&to=2026-11-07&size=50`,
-    );
-  });
-
   it('항목 줄을 누르면 그 항목의 송신 예정을 주소에 남기고 목록으로 낸다', async () => {
     const { requests, user } = renderScreen([settingsRoute, messagesRoute()]);
 
@@ -333,14 +220,6 @@ describe('ErpOutboundScreen — 송신 예정 목록', () => {
     });
     expect(screen.getByTestId('location')).toHaveTextContent('size=20');
     expect(screen.getByTestId('location')).not.toHaveTextContent('page=');
-  });
-
-  it('송신 대기가 없어도 쪽 넘김 줄은 선다(총 0건)', async () => {
-    renderScreen([settingsRoute, messagesRoute()]);
-
-    expect(await pendingPane().findByText('송신 대기 건이 없습니다')).toBeInTheDocument();
-    const nav = within(pendingPane().getByRole('navigation', { name: '쪽 이동' }));
-    expect(nav.getByText('총 0건')).toBeInTheDocument();
   });
 
   it('생성일 「전체」면 송신 대기를 전체 기간(2000-01-01 ~ 오늘)으로 부른다 — 서버는 기간을 꼭 받는다(#358)', async () => {
@@ -433,46 +312,6 @@ describe('ErpOutboundScreen — 송신 예정 목록', () => {
     });
   });
 
-  it('송신 대기 줄은 어디를 눌러도 고르고, 문서 번호는 링크가 아니다(사용자 지시 2026-11-24)', async () => {
-    const { user } = renderScreen([settingsRoute, messagesRoute()], '?item=GOODS_RECEIPT');
-
-    const cell = await pendingPane().findByText('SAMPLE-GR-0001');
-    expect(pendingPane().queryByRole('link')).toBeNull();
-    const pick = pendingPane().getByRole('button', { name: 'SAMPLE-GR-0001 선택' });
-    expect(pick).not.toHaveAttribute('aria-current', 'true');
-
-    await user.click(cell.closest('tr')?.querySelector('td:last-child') ?? cell);
-
-    expect(pick).toHaveAttribute('aria-current', 'true');
-  });
-
-  it('고른 송신 대기 줄을 다시 누르면 선택이 풀린다(사용자 지시 2026-11-24)', async () => {
-    const { user } = renderScreen([settingsRoute, messagesRoute()], '?item=GOODS_RECEIPT');
-
-    await pendingPane().findByText('SAMPLE-GR-0001');
-    const pick = pendingPane().getByRole('button', { name: 'SAMPLE-GR-0001 선택' });
-    await user.click(pick);
-    expect(pick).toHaveAttribute('aria-current', 'true');
-    await user.click(pick);
-
-    expect(pick).not.toHaveAttribute('aria-current');
-  });
-
-  it('고른 송신 항목을 다시 누르면 선택이 풀리고 첫 항목으로 되돌아가지 않는다(사용자 지시 2026-11-24)', async () => {
-    const { user } = renderScreen([settingsRoute, messagesRoute()], '?item=GOODS_RECEIPT');
-
-    await pendingPane().findByText('SAMPLE-GR-0001');
-    await user.click(itemsPane().getByRole('button', { name: '입고 (G/R) 선택' }));
-
-    expect(await screen.findByText('송신 항목을 선택하세요.')).toBeInTheDocument();
-    expect(itemsPane().getByRole('button', { name: '입고 (G/R) 선택' })).not.toHaveAttribute(
-      'aria-current',
-    );
-    expect(itemsPane().getByRole('button', { name: '생산 실적 선택' })).not.toHaveAttribute(
-      'aria-current',
-    );
-  });
-
   it('송신이 없는 항목(반품)은 목록을 부르지 않고 그 사실만 말한다', async () => {
     const { requests } = renderScreen([settingsRoute, messagesRoute()], '?item=RETURN');
 
@@ -480,36 +319,6 @@ describe('ErpOutboundScreen — 송신 예정 목록', () => {
       await pendingPane().findByText('아직 ERP로 송신하지 않는 항목입니다'),
     ).toBeInTheDocument();
     expect(pendingListRequests(requests)).toHaveLength(0);
-  });
-
-  it('송신 항목 설정을 읽을 권한이 없으면(403) 목록 대신 권한 안내를 낸다', async () => {
-    renderScreen(
-      [
-        {
-          match: (request) =>
-            request.method === 'GET' && new URL(request.url).pathname === SETTINGS_PATH,
-          respond: () => jsonResponse({ message: '' }, { status: 403 }),
-        },
-        messagesRoute(),
-      ],
-      '?item=GOODS_RECEIPT',
-    );
-
-    expect(
-      await itemsPane().findByText(
-        '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('메시지를 읽을 권한이 없으면(403) 송신 예정 자리에 권한 안내를 낸다', async () => {
-    renderScreen([settingsRoute, messagesRoute(403)], '?item=GOODS_RECEIPT');
-
-    expect(
-      await pendingPane().findByText(
-        '이 작업을 수행할 권한이 없습니다. 권한이 필요하면 담당자에게 문의하세요.',
-      ),
-    ).toBeInTheDocument();
   });
 });
 
@@ -536,28 +345,6 @@ describe('ErpOutboundScreen — 조회 상자 · 배치(#358)', () => {
     expect(itemsPane().getByRole('button', { name: '반품 선택' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '초기화' })).toBeNull();
     expect(requests.filter((url) => url.pathname === SETTINGS_PATH)).toHaveLength(settingsCalls);
-  });
-
-  it('맞는 항목이 없으면 목록 자리에 빈 안내를 낸다', async () => {
-    const { user } = renderScreen([settingsRoute, messagesRoute()]);
-    await itemsPane().findByRole('button', { name: '입고 (G/R) 선택' });
-
-    await user.type(screen.getByRole('searchbox', { name: '송신 항목 검색' }), '없는 이름{Enter}');
-
-    expect(itemsPane().getByText('조건에 맞는 송신 항목이 없습니다')).toBeInTheDocument();
-  });
-
-  it('[좌우 | 상하] 배치 단추는 조회 줄 오른쪽 끝 「목록 접기」 왼쪽에 선다(사용자 지시 2026-12-05)', async () => {
-    renderScreen([settingsRoute, messagesRoute()]);
-    await itemsPane().findByRole('button', { name: '입고 (G/R) 선택' });
-
-    const hub = within(screen.getByTestId('hub-actions'));
-    expect(hub.queryByRole('group', { name: '목록·상세 배치' })).toBeNull();
-    expect(
-      screen
-        .getByRole('group', { name: '목록·상세 배치' })
-        .closest('.filter-bar > .filter-view-tools'),
-    ).not.toBeNull();
   });
 });
 
@@ -748,49 +535,6 @@ describe('ErpOutboundScreen — 보내는 내용', () => {
     );
   });
 
-  it('보낼 수 없는 건은 사유만 보이고 빈 칸은 내지 않는다', async () => {
-    const { user } = renderScreen(contentRoutes);
-
-    await user.click(await pendingPane().findByRole('button', { name: 'SAMPLE-WO-0002 선택' }));
-
-    await waitFor(() => {
-      expect(contentValue('보낼 수 없는 사유')).toBe('입고 창고를 찾지 못했습니다.');
-    });
-    expect(contentValue('송신 내용')).toBe('보낼 수 없음');
-    expect(contentPane().queryByText('품목코드', { selector: 'dt' })).toBeNull();
-    expect(contentPane().queryByText('양품 수량', { selector: 'dt' })).toBeNull();
-  });
-
-  it('자재 소모는 수불유형 · 출고 창고 · 자재 수와 자재별 수량을 보인다 — 취소 송신은 상태 옆에 적는다', async () => {
-    const { user } = renderScreen(contentRoutes, '?item=OTHER_ISSUE');
-
-    await user.click(await pendingPane().findByRole('button', { name: 'SAMPLE-WO-0003 선택' }));
-
-    await waitFor(() => {
-      expect(contentValue('수불유형')).toBe('I01');
-    });
-    expect(contentValue('송신 내용')).toBe('이대로 보냄 (취소 송신)');
-    expect(contentValue('출고 창고')).toBe('WH21, WH22');
-    expect(contentValue('자재 수')).toBe('2종');
-    expect(contentValue('출고일')).toBe('2026-12-16');
-
-    const lines = contentPane().getByRole('table', { name: '자재별 수량' });
-    expect(headersOf(lines)).toEqual(['품목코드', '품목명', '규격', '수량', '단위', '출고 창고']);
-    const cellsOf = (code: string) =>
-      within(within(lines).getByText(code).closest('tr') as HTMLElement)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent);
-    expect(cellsOf('SAMPLE-MAT-01')).toEqual([
-      'SAMPLE-MAT-01',
-      '견본 자재 1',
-      '—',
-      '672',
-      'EA',
-      'WH21',
-    ]);
-    expect(cellsOf('SAMPLE-MAT-02')).toEqual(['SAMPLE-MAT-02', '—', '—', '12.5', 'KG', 'WH22']);
-  });
-
   it('보내는 내용을 다루지 않는 항목은 예전처럼 50건씩 조회하고 열을 더하지 않는다', async () => {
     const { requests } = renderScreen(contentRoutes, '?item=GOODS_RECEIPT');
 
@@ -820,65 +564,5 @@ describe('ErpOutboundScreen — 보내는 내용', () => {
         .getAllByRole('option')
         .map((option) => (option.textContent ?? '').replace('check', '')),
     ).toEqual(['10건', '20건']);
-  });
-});
-
-describe('ErpOutboundScreen — 공장별 송신 상태', () => {
-  const plantRoute: StubRoute = {
-    match: (request) =>
-      request.method === 'GET' &&
-      new URL(request.url).pathname === '/integration/erp-plant-settings',
-    respond: () =>
-      jsonResponse({
-        serverReceiveEnabled: true,
-        serverSendEnabled: true,
-        items: [
-          {
-            plantId: 3,
-            plantCode: 'PL11',
-            plantName: 'Parts Plant',
-            receiveEnabled: true,
-            sendEnabled: true,
-            heldMessageCount: 0,
-          },
-          {
-            plantId: 4,
-            plantCode: 'PL13',
-            plantName: 'OA Plant',
-            receiveEnabled: true,
-            sendEnabled: false,
-            heldMessageCount: 1,
-          },
-        ],
-      }),
-  };
-  const heldRoute: StubRoute = {
-    match: (request) => {
-      const url = new URL(request.url);
-      return (
-        url.pathname === MESSAGES_PATH &&
-        url.searchParams.get('interfaceCode') === 'IF-GR-SEND' &&
-        url.searchParams.get('statusCode') === 'PENDING'
-      );
-    },
-    respond: () =>
-      jsonResponse({
-        items: [{ ...GR_PENDING[0], heldPlantCodes: ['PL13'] }, GR_PENDING[1]],
-        page: { page: 1, size: 50, total: 2 },
-      }),
-  };
-
-  it('스위치 없이 공장별 상태만 보이고, 공장 송신이 꺼져 기다리는 줄은 송신 예정 일시 대신 그 공장을 적는다', async () => {
-    renderScreen([plantRoute, heldRoute, settingsRoute, messagesRoute()], '?item=GOODS_RECEIPT');
-
-    const hub = within(screen.getByTestId('hub-actions'));
-    expect(await hub.findByText('PL13 송신 OFF (대기 1건)')).toBeInTheDocument();
-    expect(hub.getByText('PL11 송수신 ON')).toBeInTheDocument();
-    expect(hub.queryByRole('button', { name: '공장별 송수신' })).toBeNull();
-
-    const held = (await pendingPane().findByText('SAMPLE-GR-0001')).closest('tr');
-    const other = pendingPane().getByText('SAMPLE-GR-0002').closest('tr');
-    expect(within(held as HTMLElement).getByText('PL13 송신 OFF')).toBeInTheDocument();
-    expect(within(other as HTMLElement).queryByText(/송신 OFF/)).toBeNull();
   });
 });

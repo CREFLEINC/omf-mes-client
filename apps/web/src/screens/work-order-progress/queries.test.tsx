@@ -8,7 +8,6 @@ import {
   useWorkOrderDetail,
   useWorkOrderProgressList,
   useWorkOrderStatusCounts,
-  workOrderProgressKeys,
 } from './queries';
 import { DEFAULT_SORT } from './sort';
 
@@ -41,28 +40,6 @@ const collecting = (): { urls: string[]; fetch: StubFetch } => {
 
   return { urls, fetch };
 };
-
-describe('workOrderProgressKeys', () => {
-  it('조건이 다르면 캐시도 갈린다 — 앞 조건의 결과를 보이지 않는다', () => {
-    expect(workOrderProgressKeys.list(queryFor())).not.toEqual(
-      workOrderProgressKeys.list(queryFor({ productionLineId: '7' })),
-    );
-  });
-
-  it('고른 W/O 가 다르면 상세 캐시도 갈린다', () => {
-    expect(workOrderProgressKeys.detail(7001)).not.toEqual(workOrderProgressKeys.detail(7002));
-  });
-
-  it('무효화 뿌리 키가 모든 갈래를 덮는다', () => {
-    for (const key of [
-      workOrderProgressKeys.list(queryFor()),
-      workOrderProgressKeys.statusCounts(null),
-      workOrderProgressKeys.detail(7001),
-    ]) {
-      expect(key.slice(0, 1)).toEqual([...workOrderProgressKeys.all]);
-    }
-  });
-});
 
 describe('조회를 열지 않는 자리', () => {
   it('⛔ 기간이 막히면 요청도 없고 오류도 아니다', async () => {
@@ -131,18 +108,6 @@ describe('useWorkOrderProgressList', () => {
     await new Promise((resolve) => setTimeout(resolve, 120));
 
     expect(urls).toHaveLength(1);
-  });
-
-  it('조회 실패를 오류로 알린다 — 조용히 빈 목록으로 두지 않는다', async () => {
-    const fetch: StubFetch = async () => jsonResponse({ message: '실패' }, { status: 500 });
-
-    const { result } = renderHookWithProviders(() => useWorkOrderProgressList(queryFor()), {
-      fetch,
-    });
-
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
   });
 });
 

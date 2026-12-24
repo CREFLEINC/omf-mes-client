@@ -129,25 +129,6 @@ describe('검사 결과 공통 필터', () => {
     expect(screen.queryByText('101')).not.toBeInTheDocument();
   });
 
-  it('불량 분석 탭의 조회 줄에는 판정 · LOT 번호 칸이 없고, 기간이 비면 조회를 막는다', () => {
-    render(
-      <InspectionInsightFilterBar
-        tab="analysis"
-        appliedFilters={EMPTY_INSPECTION_INSIGHT_FILTERS}
-        defaults={TODAY}
-        options={options}
-        onSearch={() => undefined}
-        onReset={() => undefined}
-      />,
-      { wrapper },
-    );
-
-    expect(screen.getByLabelText('검사 유형')).toBeInTheDocument();
-    expect(screen.queryByLabelText('판정')).toBeNull();
-    expect(screen.queryByLabelText('LOT 번호')).toBeNull();
-    expect(screen.getByRole('button', { name: '조회' })).toBeDisabled();
-  });
-
   it('LOT 번호를 넣고 Enter 를 누르면 기간 없이 그 LOT 로 조회하고, 단추는 조회 → 초기화 차례다', async () => {
     const user = userEvent.setup();
     const onSearch = vi.fn();

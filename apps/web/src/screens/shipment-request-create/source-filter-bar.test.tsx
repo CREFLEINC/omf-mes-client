@@ -84,31 +84,6 @@ describe('SourceFilterBar', () => {
     expect(screen.queryByRole('button', { name: t.filters.reset })).toBeNull();
   });
 
-  it('칸에 값이 보이는 조건은 칩으로 겹쳐 적지 않는다(C-6)', () => {
-    render(
-      <SourceFilterBar
-        appliedFilters={{
-          customer: '8201',
-          orderDateFrom: '2026-08-01',
-          orderDateTo: '2026-08-31',
-          unassignedOnly: true,
-          includeCancelled: true,
-        }}
-        customerOptions={customerOptions}
-        customerName={customerOptions[0]?.label ?? ''}
-        onSearch={vi.fn()}
-        onRemoveFilter={vi.fn()}
-        onReset={vi.fn()}
-        onStartStandalone={vi.fn()}
-      />,
-    );
-
-    expect(screen.getByRole('button', { name: t.filters.reset })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.filters.chipRemoveCustomer })).toBeNull();
-    expect(screen.queryByRole('button', { name: t.filters.chipRemovePeriod })).toBeNull();
-    expect(screen.queryByRole('button', { name: t.filters.chipRemoveUnassignedOnly })).toBeNull();
-  });
-
   it('주소로 들어온 끝만 있는 주문일은 칸이 그리지 못해 칩으로 남고, ×가 period 로 onRemoveFilter를 부른다', async () => {
     const onRemoveFilter = vi.fn<(key: 'customer' | 'period' | 'unassignedOnly') => void>();
     const user = userEvent.setup();

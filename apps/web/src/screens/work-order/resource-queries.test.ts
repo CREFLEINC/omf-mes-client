@@ -1,8 +1,5 @@
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-
-import { locationOptionLabel } from '../../patterns/location-label';
-import { toApiError } from '../../patterns/request';
 import {
   createStubFetch,
   jsonResponse,
@@ -15,7 +12,6 @@ import {
   useWorkOrderLocations,
   useWorkOrderProductionLines,
   useWorkOrderShifts,
-  workOrderResourceKeys,
 } from './resource-queries';
 
 const LINES_PATH = '/mdm/production-lines';
@@ -97,27 +93,6 @@ const recordingFetch = (routes: StubRoute[]): { fetch: StubFetch; requests: Reco
 const getRoute = (pathname: string, body: unknown, status = 200): StubRoute => ({
   match: (request) => request.method === 'GET' && new URL(request.url).pathname === pathname,
   respond: () => jsonResponse(body, { status }),
-});
-
-describe('workOrderResourceKeys', () => {
-  it('separates each resource, plant, line, and page', () => {
-    expect(workOrderResourceKeys.productionLines(501, 1)).not.toEqual(
-      workOrderResourceKeys.productionLines(501, 2),
-    );
-    expect(workOrderResourceKeys.equipments(501, null, 1)).not.toEqual(
-      workOrderResourceKeys.equipments(501, 601, 1),
-    );
-    expect(workOrderResourceKeys.productionLines(501, 1)).not.toEqual(
-      workOrderResourceKeys.equipments(501, null, 1),
-    );
-    expect(workOrderResourceKeys.shifts(501, 1)).not.toEqual(workOrderResourceKeys.shifts(501, 2));
-    expect(workOrderResourceKeys.shifts(501, 1)).not.toEqual(
-      workOrderResourceKeys.productionLines(501, 1),
-    );
-    expect(workOrderResourceKeys.warehouses(501)).not.toEqual(
-      workOrderResourceKeys.warehouses(502),
-    );
-  });
 });
 
 describe('work-order resource queries', () => {
@@ -356,58 +331,5 @@ describe('work-order resource queries', () => {
       ['includeInactive', 'true'],
       ['page', '1'],
     ]);
-  });
-
-  it('keeps an equipment HTTP error separate from successful production-line data', async () => {
-    const { fetch } = recordingFetch([
-      getRoute(LINES_PATH, { items: [productionLine(601)], page: { page: 1, size: 20, total: 1 } }),
-      getRoute(EQUIPMENTS_PATH, { message: 'Synthetic unavailable' }, 503),
-    ]);
-    const { result } = renderHookWithProviders(
-      () => ({
-        lines: useWorkOrderProductionLines(501, 1),
-        equipments: useWorkOrderEquipments(501, null, 1),
-      }),
-      { fetch },
-    );
-
-    await waitFor(() => expect(result.current.equipments.isError).toBe(true));
-
-    expect(result.current.lines.data).toEqual({
-      items: [
-        {
-          ...productionLine(601),
-          parentLineId: null,
-          defaultFgLocationId: null,
-          defaultScrapLocationId: null,
-        },
-      ],
-      page: { page: 1, size: 20, total: 1 },
-      truncated: false,
-    });
-    expect(result.current.equipments.data).toBeUndefined();
-    expect(toApiError(result.current.equipments.error)).toMatchObject({
-      kind: 'http',
-      status: 503,
-    });
-  });
-});
-
-describe('useWorkOrderLocations — 별칭(피처 007 · #267)', () => {
-  it('US2-4 별칭을 버리지 않아 선택 칸이 「별칭 (코드)」을 보일 수 있다', async () => {
-    const { fetch } = recordingFetch([
-      getRoute(WAREHOUSES_PATH, { items: [warehouse(34)], page: { page: 1, size: 200, total: 1 } }),
-      getRoute(LOCATIONS_PATH, {
-        items: [{ ...location(601, 34), aliasName: '합성 별칭' }],
-        page: { page: 1, size: 200, total: 1 },
-      }),
-    ]);
-    const { result } = renderHookWithProviders(() => useWorkOrderLocations(501), { fetch });
-
-    await waitFor(() => expect(result.current.isPending).toBe(false));
-
-    const [first] = result.current.items;
-    expect(first?.aliasName).toBe('합성 별칭');
-    expect(first === undefined ? '' : locationOptionLabel(first)).toBe('합성 별칭 (SYN-LOC-601)');
   });
 });

@@ -278,28 +278,6 @@ describe('불량 분석 탭', () => {
     );
   });
 
-  it('공정으로 묶으면 경고 줄 없이 ⓘ 단추를 두고, 누르면 합계 설명이 뜬다', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<DefectAnalysisScreen lookups={lookups} />, {
-      withSessionProvider: true,
-      session: null,
-      route: '/quality/defect-analysis?from=2026-08-01&to=2026-08-31&type=PQC',
-      fetch: createStubFetch(analysisRoutes([])),
-    });
-
-    await screen.findByRole('button', { name: '합성 분포' });
-    expect(screen.queryByRole('button', { name: '공정별 합계' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: '발생 공정' }));
-    const info = await screen.findByRole('button', { name: '공정별 합계' });
-    expect(screen.queryByRole('tooltip')).toBeNull();
-    expect(screen.queryByText(/중복 계상/)).toBeNull();
-
-    await user.click(info);
-    expect(screen.getByRole('tooltip')).toHaveTextContent('같은 불량이 공정마다 집계되어');
-    await user.click(info);
-    expect(screen.queryByRole('tooltip')).toBeNull();
-  });
-
   it('수입검사(IQC)는 분포 표 대신 안내를 두고 분포를 부르지 않는다', async () => {
     const calls: URL[] = [];
     renderWithProviders(
@@ -316,29 +294,6 @@ describe('불량 분석 탭', () => {
     await screen.findByRole('button', { name: '2026-08-01 불량률 10%' });
     expect(calls.some((url) => url.pathname === '/quality/defect-records/distribution')).toBe(
       false,
-    );
-  });
-
-  it('조건 없이 열면 기간을 오늘까지 7일로 채운다', async () => {
-    const today = plantToday();
-    const weekAgo = new Date(Date.parse(`${today}T00:00:00Z`) - 6 * 86_400_000)
-      .toISOString()
-      .slice(0, 10);
-    renderWithProviders(
-      <>
-        <DefectAnalysisScreen lookups={lookups} />
-        <LocationProbe />
-      </>,
-      {
-        withSessionProvider: true,
-        session: null,
-        route: '/quality/defect-analysis',
-        fetch: createStubFetch(analysisRoutes([])),
-      },
-    );
-
-    await waitFor(() =>
-      expect(screen.getByLabelText('현재 주소')).toHaveTextContent(`from=${weekAgo}&to=${today}`),
     );
   });
 

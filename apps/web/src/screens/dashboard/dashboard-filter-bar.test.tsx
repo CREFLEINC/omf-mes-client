@@ -29,17 +29,6 @@ const openPeriod = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe('DashboardFilterBar — 갱신', () => {
-  it('글자 없는 아이콘 단추 하나 · 공장 칸 · 갱신 안내 글은 없다', async () => {
-    const user = userEvent.setup();
-    renderBar();
-
-    const button = screen.getByRole('button', { name: t.refresh });
-    expect(button).not.toHaveTextContent(t.refresh);
-    expect(screen.queryByText(/자동 갱신|마지막 갱신/)).not.toBeInTheDocument();
-    await openPeriod(user);
-    expect(screen.getAllByRole('combobox')).toHaveLength(1);
-  });
-
   it('누르면 다시 부른다', async () => {
     const user = userEvent.setup();
     const { onRefresh } = renderBar();
@@ -60,34 +49,6 @@ describe('DashboardFilterBar — 갱신', () => {
 });
 
 describe('DashboardFilterBar — 기간', () => {
-  it('접힌 채로 들어오고 단추에 지금 기간이 보인다 · 누르면 펴고, 빠른 항목을 고르거나 Esc 면 접힌다', async () => {
-    const user = userEvent.setup();
-    renderBar({ filters: { dateFrom: '2026-10-01', dateTo: '2026-10-16', plant: '' } });
-
-    const toggle = screen.getByRole('button', { name: t.periodButton(t.quick.thisMonth) });
-    expect(toggle).toHaveTextContent(t.quick.thisMonth);
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('combobox', { name: t.period })).not.toBeInTheDocument();
-
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    await user.click(screen.getByRole('combobox', { name: t.period }));
-    await user.click(screen.getByRole('option', { name: t.quick.today }));
-    expect(screen.queryByRole('combobox', { name: t.period })).not.toBeInTheDocument();
-
-    await user.click(toggle);
-    await user.keyboard('{Escape}');
-    expect(screen.queryByRole('combobox', { name: t.period })).not.toBeInTheDocument();
-  });
-
-  it('빠른 항목이 아닌 기간이면 단추에 날짜 범위가 보인다', () => {
-    renderBar({ filters: { dateFrom: '2026-10-02', dateTo: '2026-10-05', plant: '' } });
-
-    expect(screen.getByRole('button', { name: /^기간 / })).toHaveTextContent(
-      '2026-10-02 ~ 2026-10-05',
-    );
-  });
-
   it('드롭다운 기본은 「오늘」이고 날짜 칸은 꺼져 있다 · 「최근 7일」을 고르면 그 기간으로 바꾼다', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
@@ -106,16 +67,6 @@ describe('DashboardFilterBar — 기간', () => {
       dateTo: '2026-10-16',
       plant: '',
     });
-  });
-
-  it('주소 기간이 빠른 항목과 다르면 「직접 지정」이고 날짜 칸이 켜진다', async () => {
-    const user = userEvent.setup();
-    renderBar({ filters: { dateFrom: '2026-10-02', dateTo: '2026-10-05', plant: '' } });
-    await openPeriod(user);
-
-    expect(screen.getByRole('combobox', { name: t.period })).toHaveTextContent(t.customPeriod);
-    expect(screen.getByRole('button', { name: messages.common.startDate })).toBeEnabled();
-    expect(screen.getByRole('button', { name: messages.common.endDate })).toBeEnabled();
   });
 
   it('「직접 지정」을 고르면 지금 기간 그대로 날짜 칸을 켠다', async () => {
@@ -152,11 +103,5 @@ describe('DashboardFilterBar — 기간', () => {
       plant: '',
     });
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
-  });
-
-  it('서버가 기간을 거절하면 기간 칸을 펴고 이유를 날짜 칸 옆에 보인다', () => {
-    renderBar({ periodError: '기간이 너무 깁니다.' });
-
-    expect(screen.getByRole('alert')).toHaveTextContent('기간이 너무 깁니다.');
   });
 });

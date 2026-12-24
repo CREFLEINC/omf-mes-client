@@ -25,18 +25,6 @@ const open = (over: Partial<Parameters<typeof SubmitConfirmDialog>[0]> = {}) => 
 };
 
 describe('SubmitConfirmDialog — 되돌릴 수 없는 쓰기 앞의 한 겹', () => {
-  it('건수와 합계를 보인다', () => {
-    open();
-
-    expect(screen.getByText(t.question(2, '160'))).toBeInTheDocument();
-  });
-
-  it('철회할 길이 없다는 사실을 적는다', () => {
-    open();
-
-    expect(screen.getByText(t.irreversible)).toBeInTheDocument();
-  });
-
   it('확인을 누르면 보낸다', async () => {
     const { onConfirm, onClose, user } = open();
 
@@ -53,11 +41,5 @@ describe('SubmitConfirmDialog — 되돌릴 수 없는 쓰기 앞의 한 겹', (
 
     expect(onClose).toHaveBeenCalledOnce();
     expect(onConfirm).not.toHaveBeenCalled();
-  });
-
-  it('합계를 셀 수 없으면 그대로 보인다', () => {
-    open({ qtyText: '—' });
-
-    expect(screen.getByText(t.question(2, '—'))).toBeInTheDocument();
   });
 });

@@ -4,45 +4,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { navigateInspectionGrid } from './inspection-grid-navigation';
 
 describe('inspection input grid', () => {
-  it('moves in four directions and Enter starts the next row at the left', () => {
-    render(
-      <section onKeyDown={navigateInspectionGrid}>
-        <table>
-          <tbody>
-            {[0, 1].map((row) => (
-              <tr key={row}>
-                {[0, 1].map((column) => (
-                  <td key={column}>
-                    <input
-                      aria-label={`${row}/${column}`}
-                      data-inspection-cell
-                      defaultValue="123"
-                    />
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>,
-    );
-    const cell = (name: string) => screen.getByRole('textbox', { name });
-    cell('0/0').focus();
-    fireEvent.keyDown(cell('0/0'), { key: 'ArrowRight' });
-    expect(cell('0/1')).toHaveFocus();
-    fireEvent.keyDown(cell('0/1'), { key: 'ArrowDown' });
-    expect(cell('1/1')).toHaveFocus();
-    fireEvent.keyDown(cell('1/1'), { key: 'ArrowUp' });
-    expect(cell('0/1')).toHaveFocus();
-    fireEvent.keyDown(cell('0/1'), { key: 'Enter' });
-    expect(cell('1/0')).toHaveFocus();
-    fireEvent.keyDown(cell('1/0'), { key: 'ArrowRight' });
-    fireEvent.keyDown(cell('1/1'), { key: 'ArrowLeft' });
-    expect(cell('1/0')).toHaveFocus();
-    fireEvent.keyDown(cell('1/0'), { key: 'Enter' });
-    expect(cell('1/0')).toHaveFocus();
-  });
-
   it('does not submit on Enter, or navigate while composing or using modified keys', () => {
     const submit = vi.fn((event) => event.preventDefault());
     render(

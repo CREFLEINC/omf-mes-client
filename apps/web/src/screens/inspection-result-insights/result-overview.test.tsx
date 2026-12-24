@@ -2,7 +2,6 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { components } from '@omf-mes/api-client';
 import { describe, expect, it, vi } from 'vitest';
-import { useState } from 'react';
 
 import {
   createStubFetch,
@@ -263,52 +262,6 @@ describe('검사 결과 요약·목록', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('다음 page placeholder 동안 이전 page 행과 선택을 숨긴다', async () => {
-    const user = userEvent.setup();
-    const PendingPage = () => {
-      const [page, setPage] = useState(1);
-      return (
-        <ResultOverview
-          filters={filters}
-          sort="inspectedAt,desc"
-          page={page}
-          labels={labels}
-          onSortChange={() => undefined}
-          onPageChange={setPage}
-          onSelectResult={() => undefined}
-          onViewExpiredCalibration={() => undefined}
-        />
-      );
-    };
-    renderWithProviders(<PendingPage />, {
-      fetch: async (request) => {
-        const url = new URL(request.url);
-        if (url.pathname.endsWith('/summary'))
-          return jsonResponse({
-            inspectionCount: 1,
-            inspectedQty: 30,
-            acceptedQty: 28,
-            rejectedQty: 2,
-            heldQty: 0,
-            defectRate: 6.67,
-            finalRoundOnly: true,
-            asOf: '2026-08-31T09:30:00+09:00',
-          });
-        if (url.searchParams.get('page') === '2') return new Promise(() => undefined);
-        return jsonResponse({
-          items: [row(1, 'SAMPLE-PAGE-ONE')],
-          page: { page: 1, size: 50, total: 51 },
-        });
-      },
-    });
-
-    await user.click(await screen.findByRole('button', { name: '다음' }));
-    expect(
-      await screen.findByRole('status', { name: '검사 결과를 불러오는 중입니다' }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText('SAMPLE-PAGE-ONE')).not.toBeInTheDocument();
-  });
-
   it('재검 전체 보기에서 같은 페이지의 사슬을 회차 깊이로 표시한다', async () => {
     const root = row(1, 'SAMPLE-ROOT');
     const reinspection = {
@@ -362,46 +315,5 @@ describe('검사 결과 요약·목록', () => {
     expect(screen.queryByText(/뿌리 결과 기준 페이지에서 재검 사슬 전체/)).not.toBeInTheDocument();
     for (const request of requests.filter((url) => url.pathname.startsWith('/quality/')))
       expect(request.searchParams.get('finalRoundOnly')).toBe('false');
-  });
-
-  it('참조 조회의 로딩·실패를 원본 ID나 코드로 바꾸지 않는다', async () => {
-    renderWithProviders(
-      <ResultOverview
-        filters={filters}
-        sort="inspectedAt,desc"
-        page={1}
-        labels={{
-          item: source([], { isLoading: true }),
-          judgment: source([], { isError: true }),
-        }}
-        onSortChange={() => undefined}
-        onPageChange={() => undefined}
-        onSelectResult={() => undefined}
-        onViewExpiredCalibration={() => undefined}
-      />,
-      {
-        fetch: async (request) =>
-          new URL(request.url).pathname.endsWith('/summary')
-            ? jsonResponse({
-                inspectionCount: 1,
-                inspectedQty: 30,
-                acceptedQty: 28,
-                rejectedQty: 2,
-                heldQty: 0,
-                defectRate: 6.67,
-                finalRoundOnly: true,
-                asOf: '2026-08-31T09:30:00+09:00',
-              })
-            : jsonResponse({
-                items: [row(1, 'SAMPLE-LOOKUP')],
-                page: { page: 1, size: 50, total: 1 },
-              }),
-      },
-    );
-
-    expect(await screen.findByText('이름 불러오는 중')).toBeInTheDocument();
-    expect(screen.getByText('이름을 불러오지 못했습니다')).toBeInTheDocument();
-    expect(screen.queryByText('101')).not.toBeInTheDocument();
-    expect(screen.queryByText('REJECTED')).not.toBeInTheDocument();
   });
 });

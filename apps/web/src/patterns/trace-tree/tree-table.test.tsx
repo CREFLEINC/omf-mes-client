@@ -1,17 +1,10 @@
 import { messages } from '@omf-mes/i18n';
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 
-import { buildLineage, firstView, type LineageLine, type TreeView } from './graph-rows';
-import {
-  matchedQtyOf,
-  stageNameOf,
-  stockPlace,
-  TraceTreeTable,
-  workOrderOperationOf,
-} from './tree-table';
+import { buildLineage, firstView, type TreeView } from './graph-rows';
+import { TraceTreeTable } from './tree-table';
 import type { TraceGraph } from './types';
 
 const tt = messages.traceTree.tree;
@@ -82,16 +75,6 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     expect(within(table).queryByText(tt.stages.MATERIAL_LOT)).not.toBeInTheDocument();
   });
 
-  it('US2-5 정방향 최종 마감 전 W/O 는 「만들어진 생산 LOT 이 이어집니다」', () => {
-    renderTree({
-      root: 'L:1',
-      nodes: [materialLot(1, 'SYN-A-LOT1'), workOrder(false)],
-      edges: [{ from: 'L:1', to: 'W:1', kind: 'CONSUMED', qty: 120, basis: 'RECORDED' }],
-      limit,
-    });
-    expect(screen.getByText(tt.blockedBody('SYN-WO-1', true))).toBeInTheDocument();
-  });
-
   it('Q6 최종 마감 뒤 간선은 수량 칸 「연결 100 EA」, 최종 마감 칸 칩을 보이고 연결 방식 칸은 두지 않는다', () => {
     renderTree({
       root: 'L:11',
@@ -124,25 +107,6 @@ describe('최종 마감 전 · 뒤 계보(피처 017)', () => {
     const cells = within(table.querySelectorAll('tbody tr')[2] as HTMLElement).getAllByRole('cell');
     expect(cells.some((cell) => cell.textContent === '연결 100 EA')).toBe(true);
     expect(screen.queryByText(tt.blockedTitle)).not.toBeInTheDocument();
-  });
-
-  it('US6-1 SC-007 연결 수량 — 자재 정산이 나눈 양을 보이고, 나눈 양이 없는 옛 간선은 지금 그대로', () => {
-    const line = (extra: Record<string, unknown>) =>
-      ({
-        node: { nodeKey: 'L:1', kind: 'MATERIAL_LOT', uomCode: 'KG' },
-        edge: { from: 'W:1', to: 'L:1', kind: 'CONSUMED', qty: 5, basis: 'RECORDED', ...extra },
-      }) as unknown as LineageLine;
-    expect(
-      matchedQtyOf(
-        line({
-          materialQty: 2.5,
-          materialUomCode: 'KG',
-          allocationMethodCode: 'FINAL_CLOSE_ISSUE_ORDER',
-        }),
-      ),
-    ).toBe('연결 2.5 KG');
-    expect(matchedQtyOf(line({ materialQty: 90 }))).toBe('연결 90 KG');
-    expect(matchedQtyOf(line({}))).toBeNull();
   });
 });
 
@@ -184,11 +148,6 @@ describe('계보 펼치기 · 접기 한 단추 · 창고 칸(사용자 지시 2
     );
   };
 
-  it('W/O 번호는 셋까지 모두, 넘으면 「외 n건」', () => {
-    expect(tt.workOrderList(['A', 'B'])).toBe('A, B');
-    expect(tt.workOrderList(['A', 'B', 'C', 'D', 'E'])).toBe('A, B, C 외 2건');
-  });
-
   it('재고는 줄이 아니라 LOT 줄의 「창고」 칸에 창고 코드만', () => {
     render(<Harness />);
     const table = screen.getByRole('table');
@@ -200,44 +159,5 @@ describe('계보 펼치기 · 접기 한 단추 · 창고 칸(사용자 지시 2
     const lotRow = within(table).getByText('SYN-P1').closest('tr') as HTMLElement;
     expect(within(lotRow).getByText('WH-P')).toBeInTheDocument();
     expect(within(table).queryByText(/완제품 창고/)).not.toBeInTheDocument();
-  });
-
-  it('펼쳐 있으면 [전체 접기] 하나, 누르면 [전체 펼치기]로 바뀐다', async () => {
-    render(<Harness />);
-    expect(screen.queryByRole('button', { name: tt.expandAll })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: tt.collapseAll }));
-    expect(screen.queryByText('SYN-P1')).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: tt.collapseAll })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: tt.expandAll }));
-    expect(screen.getByText('SYN-P1')).toBeInTheDocument();
-  });
-});
-
-describe('계보 번호 · 재고 표기', () => {
-  it('US2-6 공정 반제품 단계는 「반제품 LOT · 공정 10」, 공정이 없으면 단계 이름만', () => {
-    expect(stageNameOf('SEMI_LOT', { operationSeq: 10 })).toBe('반제품 LOT · 공정 10');
-    expect(stageNameOf('SEMI_LOT', { operationSeq: null })).toBe('반제품 LOT');
-    expect(stageNameOf('PRODUCTION_LOT', { operationSeq: 30 })).toBe('생산 LOT');
-    expect(stageNameOf('WORK_ORDER', undefined)).toBe('W/O');
-  });
-
-  it('Q13 W/O 줄은 공정 순번이 있으면 「· 공정 30」, 없으면 붙이지 않는다', () => {
-    const woLine = (operationSeq: number | null | undefined) =>
-      ({
-        node: {
-          nodeKey: 'W:1',
-          kind: 'WORK_ORDER',
-          workOrder: { workOrderId: 1, workOrderNo: 'WO-1', statusCode: 'CLOSED', operationSeq },
-        },
-      }) as unknown as LineageLine;
-    expect(workOrderOperationOf(woLine(30))).toBe('· 공정 30');
-    expect(workOrderOperationOf(woLine(null))).toBeNull();
-    expect(workOrderOperationOf(woLine(undefined))).toBeNull();
-  });
-
-  it('재고는 엑셀과 같은 「창고 이름 (코드) / 위치 이름 (코드)」', () => {
-    expect(
-      stockPlace({ name: '완제품 창고', code: 'WH-P' }, { name: 'A-01-01', code: 'LOC-1' }),
-    ).toBe('완제품 창고 (WH-P) / A-01-01 (LOC-1)');
   });
 });

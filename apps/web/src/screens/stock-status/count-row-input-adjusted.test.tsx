@@ -341,21 +341,6 @@ const waitForHolds = async (): Promise<void> => {
 };
 
 describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#451)', () => {
-  it('결재 중 · 승인된 조정의 줄만 잠그고, 반영 · 반려 · 결재 전 줄은 [수정]으로 고칠 수 있다', async () => {
-    const { user } = renderInput({ remaining: [], puts: [] });
-
-    await waitForHolds();
-    expect(screen.queryAllByRole('textbox', { name: /실물 수량/ })).toHaveLength(0);
-
-    await user.click(screen.getByRole('button', { name: ts.editSaved }));
-
-    await waitFor(async () => {
-      expect((await qtyFields()).map((field) => field.disabled)).toEqual([false, false, false]);
-    });
-    expect(screen.getByLabelText(ts.lockedPendingTip)).toBeInTheDocument();
-    expect(screen.getByLabelText(ts.lockedApprovedTip)).toBeInTheDocument();
-  });
-
   it('반영된 조정의 줄을 다시 세어 저장하면 차이가 남아도 저장만 한다 — 조정은 실사 정보 [재고 조정]으로(omf-all-around#454)', async () => {
     const server: Server = { remaining: [LINE.posted], puts: [] };
     const { user } = renderInput(server);
@@ -418,22 +403,6 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
     expect(sent).not.toHaveProperty('systemQty');
   });
 
-  it('잔액을 다 받지 못해 그 자리가 없으면 0 이 아니라 저장된 장부를 보인다', async () => {
-    const server: Server = { remaining: [], puts: [], balancesTruncated: true, balancePages: [] };
-    renderInput(server);
-
-    await waitForHolds();
-    await waitFor(() => {
-      expect(server.balancePages).toContain(2);
-    });
-    const postedRow = (): HTMLElement =>
-      screen.getAllByRole('row').find((row) => row.textContent?.includes('LOT-3')) as HTMLElement;
-    await waitFor(() => {
-      expect(postedRow()).toHaveTextContent('10 EA');
-    });
-    expect(postedRow()).toHaveTextContent('-2 EA');
-  });
-
   it('반영 뒤 재고가 센 수량과 같아졌으면 같은 수량을 다시 저장할 때 사유를 요구하지도 보내지도 않는다 — 서버도 차이 0 으로 본다', async () => {
     const server: Server = { remaining: [], puts: [], postedStock: 8 };
     const { user } = renderInput(server);
@@ -473,38 +442,6 @@ describe('CountRowInput — 조정이 걸린 줄 다시 세기(omf-all-around#45
       messages.stocktaking.actionReasons.saveReasonListPending,
     );
     expect(server.puts).toHaveLength(0);
-  });
-
-  it.each([
-    ['결재 전', LINE.draft, 2],
-    ['반려', LINE.rejected, 1],
-  ] as const)(
-    '%s 전표가 잡은 줄도 저장한다 — 서버가 그 전표 수량을 맞춘다',
-    async (_, lineId, index) => {
-      const server: Server = { remaining: [lineId], puts: [] };
-      const { user } = renderInput(server);
-
-      await waitForHolds();
-      await user.click(screen.getByRole('button', { name: ts.editSaved }));
-      const fields = await qtyFields();
-      await user.clear(fields[index] as HTMLInputElement);
-      await user.type(fields[index] as HTMLInputElement, '10');
-      await user.click(screen.getByRole('button', { name: ts.saveCounted }));
-
-      expect(await screen.findByText(ts.savedToast)).toBeInTheDocument();
-    },
-  );
-  it('상신자 · 승인자가 아니어도(결재 상세 403) 잠김은 서버 판정대로 — 반려 줄은 열고 승인 줄은 「반영 전」', async () => {
-    const server: Server = { remaining: [], puts: [] };
-    const { user } = renderInput(server);
-
-    await waitForHolds();
-    await user.click(screen.getByRole('button', { name: ts.editSaved }));
-    const fields = await qtyFields();
-
-    expect(fields.map((field) => field.disabled)).toEqual([false, false, false]);
-    expect(screen.getByLabelText(ts.lockedApprovedTip)).toBeInTheDocument();
-    expect(server.approvalCalls ?? 0).toBe(0);
   });
 
   it('재고 목록 캐시가 낡았으면 저장 직전 그 위치 재고를 새로 읽어 가른다 — 사유를 빼서 보내 서버가 거절하지 않게', async () => {

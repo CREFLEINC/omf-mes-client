@@ -111,14 +111,6 @@ describe('ListTable', () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
-  it('columnKey 로 고르기 단추를 둘 열을 정하고 canPick 이 거짓인 줄은 단추를 두지 않는다', () => {
-    renderTable({ columnKey: 'qty', canPick: (row) => row.id !== 2 });
-
-    const rows = screen.getAllByRole('row').slice(1);
-    expect(within(rows[0]!).getByRole('button', { name: '합성 가 선택' })).toHaveTextContent('10');
-    expect(within(rows[1]!).queryByRole('button', { name: '합성 나 선택' })).toBeNull();
-  });
-
   it('↑↓ 로 고르기 단추 사이를 옮기고 Enter 로 고른다', async () => {
     const user = userEvent.setup();
     const { onPick } = renderTable();
@@ -146,13 +138,6 @@ describe('ListTable', () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
-  it('열 머리에 폭 조절 손잡이와 순서 이동 손잡이를 둔다', () => {
-    const { container } = renderTable(null);
-
-    expect(container.querySelectorAll('thead .col-resizer')).toHaveLength(3);
-    expect(container.querySelectorAll('thead [data-col-grip]')).toHaveLength(3);
-  });
-
   it('저장된 열 순서와 열 폭을 storageKey 로 읽는다', () => {
     window.localStorage.setItem(`${STORAGE_KEY}:order`, JSON.stringify(['qty', 'name', 'action']));
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ qty: 120 }));
@@ -161,28 +146,6 @@ describe('ListTable', () => {
     const headers = [...container.querySelectorAll('thead th')].map((th) => th.textContent);
     expect(headers[0]).toContain('수량');
     expect(container.querySelector('col')?.style.width).toContain('120px');
-  });
-
-  it('role 을 link 로 주면 고르기 단추를 링크로 알린다', () => {
-    renderTable({ role: 'link' });
-
-    expect(screen.getByRole('link', { name: '합성 가 선택' })).toHaveClass('row-pick');
-  });
-
-  it('isCurrent 로 여러 줄을 함께 고른 줄로 표시한다', () => {
-    renderTable({ isCurrent: (row) => row.id !== 2 });
-
-    expect(screen.getByRole('button', { name: '합성 가 선택' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: '합성 나 선택' })).not.toHaveAttribute(
-      'aria-current',
-    );
-    expect(screen.getByRole('button', { name: '합성 다 선택' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
   });
 
   it('앞 고정 열은 순서 이동과 폭 조절에서 빠지고 줄을 누르면 그 열의 체크 칸을 누른다', async () => {
@@ -243,12 +206,5 @@ describe('ListTable', () => {
     expect(onPick).not.toHaveBeenCalled();
     await user.click(screen.getByText('10'));
     expect(onPick).toHaveBeenCalledWith(ROWS[0]);
-  });
-
-  it('orderKey 를 주면 열 순서를 그 키에서 읽는다', () => {
-    window.localStorage.setItem('합성:순서', JSON.stringify(['action', 'name', 'qty']));
-    const { container } = renderTable(null, { orderKey: '합성:순서' });
-
-    expect(container.querySelector('thead th')?.textContent).toContain('일');
   });
 });

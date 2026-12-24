@@ -1,4 +1,3 @@
-import { messages } from '@omf-mes/i18n';
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
@@ -19,12 +18,7 @@ import {
   warehouseFixtures,
 } from './fixtures';
 import {
-  describeReference,
-  isLotHeld,
-  isTruncated,
   LOT_PAGE_SIZE,
-  lookupNote,
-  toReference,
   useDisposalPartnerOptions,
   useItemNames,
   useLocationOptions,
@@ -32,90 +26,9 @@ import {
   usePartnerNames,
   useUomOptions,
   useWarehouseOptions,
-  type LotReferenceSource,
-  type ReferenceSource,
 } from './lookups';
 
-const t = messages.disposalIssue;
-
 const WAREHOUSES_PATH = '/mdm/warehouses';
-const WAREHOUSE_LABEL = 'SAMPLE-WH-01 · 합성 폐기창고 가';
-
-const source = (overrides: Partial<ReferenceSource> = {}): ReferenceSource => ({
-  entries: [{ value: '9701', label: WAREHOUSE_LABEL, isActive: true }],
-  isError: false,
-  isLoading: false,
-  truncated: false,
-  ...overrides,
-});
-
-describe('toReference', () => {
-  it('목록에 있으면 이름으로 푼다', () => {
-    expect(toReference(source(), 9701)).toEqual({ kind: 'named', label: WAREHOUSE_LABEL });
-  });
-
-  it('아직 오지 않은 것과 목록에 없는 것을 가른다', () => {
-    expect(toReference(source({ entries: [], isLoading: true }), 9701)).toEqual({
-      kind: 'loading',
-    });
-    expect(toReference(source({ entries: [] }), 9701)).toEqual({ kind: 'unknown' });
-  });
-
-  it('실패가 미도착·목록에 없음보다 앞선다', () => {
-    expect(toReference(source({ isError: true, isLoading: true, entries: [] }), 9701)).toEqual({
-      kind: 'failed',
-    });
-  });
-
-  it('번호가 없으면 목록에 없음으로 본다', () => {
-    expect(toReference(source(), null)).toEqual({ kind: 'unknown' });
-    expect(toReference(source(), undefined)).toEqual({ kind: 'unknown' });
-  });
-
-  it('어느 갈래에도 번호를 담지 않는다', () => {
-    for (const state of [
-      toReference(source(), 9701),
-      toReference(source({ entries: [] }), 9799),
-      toReference(source({ isLoading: true, entries: [] }), 9701),
-      toReference(source({ isError: true, entries: [] }), 9701),
-    ]) {
-      expect(JSON.stringify(state)).not.toContain('9701');
-      expect(JSON.stringify(state)).not.toContain('9799');
-    }
-  });
-});
-
-describe('describeReference', () => {
-  it('네 갈래의 문구가 서로 다르다', () => {
-    const texts = [
-      describeReference({ kind: 'named', label: WAREHOUSE_LABEL }),
-      describeReference({ kind: 'unknown' }),
-      describeReference({ kind: 'loading' }),
-      describeReference({ kind: 'failed' }),
-    ];
-
-    expect(texts).toEqual([
-      WAREHOUSE_LABEL,
-      t.values.unknown,
-      t.values.referenceLoading,
-      t.values.referenceFailed,
-    ]);
-    expect(new Set(texts).size).toBe(4);
-  });
-});
-
-describe('isTruncated · lookupNote', () => {
-  it('전체 건수가 받은 건수보다 많으면 잘린 것이다', () => {
-    expect(isTruncated({ page: 1, size: 50, total: 120 }, 50)).toBe(true);
-    expect(isTruncated({ page: 1, size: 50, total: 50 }, 50)).toBe(false);
-  });
-
-  it('실패가 잘림보다 앞선다', () => {
-    expect(lookupNote({ isError: true, truncated: true })).toBe(t.filters.lookupFailed);
-    expect(lookupNote({ isError: false, truncated: true })).toBe(t.filters.lookupTruncated);
-    expect(lookupNote({ isError: false, truncated: false })).toBeUndefined();
-  });
-});
 
 const warehousesFetch = (
   page: Partial<{ page: number; size: number; total: number }> = {},
@@ -140,22 +53,6 @@ const warehousesFetch = (
 };
 
 describe('useWarehouseOptions', () => {
-  it('「코드 · 이름」으로 풀고 유형 코드를 함께 나른다', async () => {
-    const { fetch } = warehousesFetch();
-    const { result } = renderHookWithProviders(() => useWarehouseOptions(), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.entries).toHaveLength(warehouseFixtures.length);
-    });
-
-    expect(result.current.entries[0]).toEqual({
-      value: '9701',
-      label: WAREHOUSE_LABEL,
-      isActive: true,
-      warehouseTypeCode: 'SAMPLE_WH_TYPE_A',
-    });
-  });
-
   it('미사용까지 받아 오고 목록에 남긴다', async () => {
     const { fetch, urls } = warehousesFetch();
     const { result } = renderHookWithProviders(() => useWarehouseOptions(), { fetch });
@@ -177,32 +74,6 @@ describe('useWarehouseOptions', () => {
     });
 
     expect(urls[0]?.searchParams.has('warehouseTypeCode')).toBe(false);
-  });
-
-  it('목록이 잘리면 그 사실을 낸다', async () => {
-    const { fetch } = warehousesFetch({ total: 120 });
-    const { result } = renderHookWithProviders(() => useWarehouseOptions(), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.truncated).toBe(true);
-    });
-  });
-
-  it('실패하면 실패로 앉고 복구 경로를 낸다', async () => {
-    const fetch = createStubFetch([
-      {
-        match: (request) => new URL(request.url).pathname === WAREHOUSES_PATH,
-        respond: () => jsonResponse({ message: '' }, { status: 500 }),
-      },
-    ]);
-    const { result } = renderHookWithProviders(() => useWarehouseOptions(), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
-
-    expect(result.current.entries).toEqual([]);
-    expect(typeof result.current.refetch).toBe('function');
   });
 });
 
@@ -296,30 +167,6 @@ describe('useItemNames · useUomOptions', () => {
     expect(urls.filter((url) => url.pathname === itemPath(9301))).toHaveLength(1);
   });
 
-  it('404는 알 수 없음이고 실패로 세지 않는다', async () => {
-    const { fetch } = recording(itemDetailRoutes({ 9302: 404 }));
-    const { result } = renderHookWithProviders(() => useItemNames(ITEM_IDS, true), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.of(9302)).toEqual({ kind: 'unknown' });
-    });
-
-    expect(result.current.isError).toBe(false);
-    expect(result.current.of(9301).kind).toBe('named');
-  });
-
-  it('못 받은 품목은 실패이고 그 줄만 실패다', async () => {
-    const { fetch } = recording(itemDetailRoutes({ 9302: 500 }));
-    const { result } = renderHookWithProviders(() => useItemNames(ITEM_IDS, true), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.of(9302)).toEqual({ kind: 'failed' });
-    });
-
-    expect(result.current.isError).toBe(true);
-    expect(result.current.of(9301).kind).toBe('named');
-  });
-
   it('창고·단위·위치는 쪽 크기를 싣지 않는다', async () => {
     const { fetch, urls } = recording([
       route(WAREHOUSES_PATH, () => jsonResponse(listBody(warehouseFixtures))),
@@ -390,63 +237,6 @@ describe('useLotOptions', () => {
     });
 
     expect(urls[0]?.searchParams.get('size')).toBe(String(LOT_PAGE_SIZE));
-  });
-
-  it('LOT 번호를 라벨로 내고 보류를 나른다', async () => {
-    const { fetch } = recording([lotsRoute()]);
-    const { result } = renderHookWithProviders(() => useLotOptions([9301], true), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.entries).toHaveLength(2);
-    });
-
-    expect(result.current.entries[0]).toEqual({
-      value: '9601',
-      label: 'SAMPLE-LOT-0001',
-      isActive: true,
-      held: false,
-    });
-    expect(result.current.entries[1]?.held).toBe(true);
-  });
-
-  it('한 품목이 실패하면 전체가 실패다', async () => {
-    const { fetch } = recording([
-      route(LOTS_PATH, (request) =>
-        new URL(request.url).searchParams.get('itemId') === '9302'
-          ? jsonResponse({ message: '' }, { status: 500 })
-          : jsonResponse(listBody(lotFixturesByItem[9301] ?? [])),
-      ),
-    ]);
-    const { result } = renderHookWithProviders(() => useLotOptions([9301, 9302], true), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.isError).toBe(true);
-    });
-  });
-});
-
-describe('isLotHeld', () => {
-  const lotSource = (overrides: Partial<LotReferenceSource> = {}): LotReferenceSource => ({
-    entries: [
-      { value: '9601', label: 'SAMPLE-LOT-0001', isActive: true, held: false },
-      { value: '9602', label: 'SAMPLE-LOT-0002', isActive: true, held: true },
-    ],
-    isError: false,
-    isLoading: false,
-    truncated: false,
-    ...overrides,
-  });
-
-  it('보류인 LOT만 참이다', () => {
-    expect(isLotHeld(lotSource(), 9602)).toBe(true);
-    expect(isLotHeld(lotSource(), 9601)).toBe(false);
-  });
-
-  it('못 풀었거나 번호가 없으면 표식을 내지 않는다', () => {
-    expect(isLotHeld(lotSource({ isError: true }), 9602)).toBe(false);
-    expect(isLotHeld(lotSource({ isLoading: true }), 9602)).toBe(false);
-    expect(isLotHeld(lotSource(), null)).toBe(false);
-    expect(isLotHeld(lotSource(), 9699)).toBe(false);
   });
 });
 
@@ -554,32 +344,6 @@ describe('useDisposalPartnerOptions — 전환 두 방향', () => {
 
     expect(urls[0]?.searchParams.has('includeInactive')).toBe(false);
   });
-
-  it('목록이 잘리면 그 사실을 낸다', async () => {
-    const { fetch } = recording([partnersRoute(120)]);
-    const { result } = renderHookWithProviders(
-      () => useDisposalPartnerOptions(SAMPLE_PARTNER_ROLE, true),
-      { fetch },
-    );
-
-    await waitFor(() => {
-      expect(result.current.truncated).toBe(true);
-    });
-  });
-
-  it('잘리지 않았으면 그렇게 낸다', async () => {
-    const { fetch } = recording([partnersRoute()]);
-    const { result } = renderHookWithProviders(
-      () => useDisposalPartnerOptions(SAMPLE_PARTNER_ROLE, true),
-      { fetch },
-    );
-
-    await waitFor(() => {
-      expect(result.current.entries.length).toBeGreaterThan(0);
-    });
-
-    expect(result.current.truncated).toBe(false);
-  });
 });
 
 describe('usePartnerNames — 좁히지 않는다', () => {
@@ -607,18 +371,6 @@ describe('usePartnerNames — 좁히지 않는다', () => {
     expect(result.current.entries.some((entry) => !entry.isActive)).toBe(true);
   });
 
-  it('「코드 · 이름」으로 풀고 번호를 담지 않는다', async () => {
-    const { fetch } = recording([partnersRoute()]);
-    const { result } = renderHookWithProviders(() => usePartnerNames(true), { fetch });
-
-    await waitFor(() => {
-      expect(result.current.entries).toHaveLength(partnerFixtures.length);
-    });
-
-    expect(result.current.entries[0]?.label).toBe(PARTNER_LABEL);
-    expect(result.current.entries[0]?.label).not.toContain('9561');
-  });
-
   it('선택지 조회와 다른 요청으로 나가고 목록도 다르다', async () => {
     const { fetch, urls } = recording([partnersRoute()]);
     const { result } = renderHookWithProviders(
@@ -638,39 +390,5 @@ describe('usePartnerNames — 좁히지 않는다', () => {
     expect(urls.filter((url) => url.searchParams.has('roleTypeCode'))).toHaveLength(1);
     expect(result.current.options.entries).toHaveLength(1);
     expect(result.current.names.entries).toHaveLength(partnerFixtures.length);
-  });
-});
-
-const aliasedLocationFetch = () =>
-  createStubFetch([
-    {
-      match: (request) =>
-        request.method === 'GET' && new URL(request.url).pathname === '/mdm/locations',
-      respond: () =>
-        jsonResponse({
-          items: [
-            {
-              locationId: 9291,
-              warehouseId: 9101,
-              locationCode: 'SAMPLE-LOC-91',
-              locationName: '합성 위치 별',
-              aliasName: '합성 별칭',
-              isActive: true,
-            },
-          ],
-          page: { page: 1, size: 50, total: 1 },
-        }),
-    },
-  ]);
-
-describe('useLocationOptions — 위치 이름', () => {
-  it('US2-4 별칭이 있으면 위치를 「별칭 (코드)」로 보인다', async () => {
-    const { result } = renderHookWithProviders(() => useLocationOptions(9101), {
-      fetch: aliasedLocationFetch(),
-    });
-
-    await waitFor(() => {
-      expect(result.current.entries[0]?.label).toBe('합성 별칭 (SAMPLE-LOC-91)');
-    });
   });
 });

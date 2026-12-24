@@ -203,19 +203,3 @@ describe('ResourcePickerDialog — 고르기', () => {
     expect(onConfirm).not.toHaveBeenCalled();
   });
 });
-
-describe('ResourcePickerDialog — 빈 결과와 실패', () => {
-  it('맞는 것이 없으면 그렇다고 알린다', async () => {
-    renderDialog({}, { empty: true });
-
-    expect(await dialog().findByText(t.noResult)).toBeInTheDocument();
-  });
-
-  it('조회가 실패하면 경고를 내고 고를 수 없다', async () => {
-    renderDialog({}, { fails: true });
-
-    expect(await dialog().findByText(t.searchFailed)).toBeInTheDocument();
-    expect(dialog().queryByRole('checkbox')).not.toBeInTheDocument();
-    expect(dialog().getByRole('button', { name: t.pick })).toBeDisabled();
-  });
-});

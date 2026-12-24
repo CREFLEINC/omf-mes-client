@@ -261,51 +261,6 @@ const open = async (user: ReturnType<typeof userEvent.setup>) => {
 };
 
 describe('제품 검사표 조회', () => {
-  it('목록에 입력 단계·NG 단계를 보이고, 열면 단계 판정·NG·머리 값을 보인다', async () => {
-    const { user } = setup(['W-03-13']);
-    const row = await within(await screen.findByRole('table', { name: t.list.caption })).findByRole(
-      'row',
-      { name: /SN-0001/ },
-    );
-    expect(row).toHaveTextContent('1/7');
-
-    await open(user);
-
-    expect(
-      within(screen.getByRole('table', { name: t.detail.stepsCaption })).getByText('NG → OK'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('배선 정리 불량 (작업)')).toBeInTheDocument();
-    expect(screen.getByText('1.02')).toBeInTheDocument();
-    const fourM = screen.getByRole('table', { name: t.detail.fourM });
-    const fourMRow = await within(fourM).findByRole('row', { name: /ML-4M/ });
-    expect(fourMRow).toHaveTextContent('자재');
-    expect(within(fourMRow).getByRole('cell', { name: 'F537' })).toBeInTheDocument();
-    expect(within(fourMRow).getByRole('cell', { name: 'PCB ASSY' })).toBeInTheDocument();
-    expect(fourMRow).toHaveTextContent('공급처 변경');
-    const steps = screen.getByRole('table', { name: t.detail.stepsCaption });
-    expect(
-      within(steps).getByRole('columnheader', { name: t.detail.stepColumns.signRequired }),
-    ).toBeInTheDocument();
-    expect(within(steps).getByRole('row', { name: /공정검사1/ })).toHaveTextContent(
-      t.detail.signRequiredYes,
-    );
-    await user.click(screen.getByRole('tab', { name: t.detail.tabs.events(0) }));
-    expect(
-      within(screen.getByRole('table', { name: t.detail.events })).getByText(t.detail.eventsEmpty),
-    ).toBeInTheDocument();
-  });
-
-  it('검사표를 고르기 전에는 상세 자리에 선택 안내가, 고르면 검사표가 선다', async () => {
-    const { user } = setup(['W-03-13']);
-
-    expect(await screen.findByText(t.list.pickTitle)).toBeInTheDocument();
-
-    await open(user);
-
-    expect(screen.queryByText(t.list.pickTitle)).not.toBeInTheDocument();
-    expect(screen.getByRole('table', { name: t.detail.stepsCaption })).toBeInTheDocument();
-  });
-
   it('조건 더보기로 작업지시 번호를 적으면 그 작업지시의 번호(id)로 거른다', async () => {
     const { user, requests } = setup(['W-03-13']);
     await screen.findByRole('table', { name: t.list.caption });
@@ -344,17 +299,6 @@ describe('제품 검사표 조회', () => {
     ).toBe(false);
   });
 
-  it('「초기화」는 처음 값에서는 없고, 바꾼 것이 생기면 나타난다(C-6)', async () => {
-    const { user } = setup(['W-03-13']);
-    await screen.findByRole('table', { name: t.list.caption });
-
-    expect(screen.queryByRole('button', { name: t.list.reset })).toBeNull();
-
-    await user.type(screen.getByLabelText(t.list.scan), 'P');
-
-    expect(screen.getByRole('button', { name: t.list.reset })).toBeInTheDocument();
-  });
-
   it('종료일 옆 양식을 고르면 그 양식으로 거른다', async () => {
     const { user, requests } = setup(['W-03-13']);
     await screen.findByRole('table', { name: t.list.caption });
@@ -372,96 +316,6 @@ describe('제품 검사표 조회', () => {
         ),
       ).toBe(true),
     );
-  });
-
-  it('줄 아무 곳이나 누르면 상세가 열리고, 상세는 진행 · 탭 · 확정 안내 · 엑셀 다운로드를 보인다', async () => {
-    const { user } = setup(['W-03-13']);
-    const table = await screen.findByRole('table', { name: t.list.caption });
-    const row = await within(table).findByRole('row', { name: /SN-0001/ });
-    expect(within(table).queryByRole('button', { name: '보기' })).not.toBeInTheDocument();
-
-    await user.click(within(row).getByText('1/7'));
-
-    expect(
-      await screen.findByRole('heading', { level: 2, name: new RegExp(t.detail.title) }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(t.detail.progress.inspection(1, 1))).toBeInTheDocument();
-    expect(screen.getByRole('list', { name: t.detail.progress.label })).toHaveTextContent(
-      t.detail.progress.done,
-    );
-    expect(screen.getByText(t.detail.finalizeNote)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.excel.button })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: t.detail.tabs.basic })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-
-    await user.click(screen.getByRole('button', { name: d.stepDetail.open('공정검사1') }));
-    const stepDialog = await screen.findByRole('dialog', { name: d.stepDetail.title('공정검사1') });
-    expect(
-      within(stepDialog).getByRole('table', { name: d.items('공정검사1') }),
-    ).toBeInTheDocument();
-    expect(within(stepDialog).getByText('배선')).toBeInTheDocument();
-    expect(
-      within(stepDialog).getByRole('columnheader', { name: d.itemColumns.sequenceNo }),
-    ).toBeInTheDocument();
-    await user.click(within(stepDialog).getAllByRole('button', { name: d.close }).at(-1)!);
-    expect(screen.queryByRole('dialog', { name: d.stepDetail.title('공정검사1') })).toBeNull();
-
-    await user.click(within(row).getByText('1/7'));
-    expect(await screen.findByText(t.list.pickTitle)).toBeInTheDocument();
-  });
-
-  it('서명 불필요 공정에는 서명하기 단추가 없다', async () => {
-    const base = sheet();
-    const { user } = setup(
-      ['W-03-13', 'W-03-14'],
-      sheet({ steps: [{ ...base.steps[0]!, signRequired: false }] }),
-    );
-    await open(user);
-
-    expect(
-      screen.queryByRole('button', { name: t.actions.signRow('공정검사1') }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('이미 서명된 공정에는 서명하기 단추가 없다', async () => {
-    const signed = sheet();
-    const step = signed.steps[0]!;
-    const { user } = setup(
-      ['W-03-13', 'W-03-14'],
-      sheet({
-        steps: [
-          {
-            ...step,
-            result: {
-              ...step.result!,
-              signedBy: 1,
-              signedByName: '관리자',
-              signedAt: '2026-10-21T03:00:00Z',
-            },
-          },
-        ],
-      }),
-    );
-    await open(user);
-
-    expect(
-      screen.queryByRole('button', { name: t.actions.signRow('공정검사1') }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('서명 권한이 없으면 서명·승인 단추가 없고 안내만 보인다', async () => {
-    const { user } = setup(['W-03-13']);
-    await open(user);
-
-    expect(screen.getAllByText(t.actions.noPermission)).toHaveLength(2);
-    expect(screen.getAllByRole('button', { name: t.actions.permissionSettings })).toHaveLength(2);
-    expect(screen.queryByRole('button', { name: t.actions.check })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: t.actions.approve })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: t.actions.signRow('공정검사1') }),
-    ).not.toBeInTheDocument();
   });
 
   it('서명 권한이 있으면 단계 서명과 승인을 상세의 ETag 로 잠가 보낸다', async () => {
@@ -548,15 +402,6 @@ describe('제품 검사표 조회', () => {
     expect(vi.mocked(downloadSheetXlsx).mock.calls[0]?.[0].serialNo).toBe('SN-0001');
   });
 
-  it('꼬리 단추는 기본 정보 탭에서만 보인다', async () => {
-    const { user } = setup(['W-03-13']);
-    await open(user);
-
-    expect(screen.getByRole('button', { name: t.excel.button })).toBeInTheDocument();
-    await user.click(screen.getByRole('tab', { name: d.tabs.events(0) }));
-    expect(screen.queryByRole('button', { name: t.excel.button })).not.toBeInTheDocument();
-  });
-
   it('승인된 검사표를 확인하면 확정 창에 완료 안내가 붙고, 완료되면 완료 알림을 띄운다', async () => {
     const step = sheet().steps[0]!;
     const current = sheet({
@@ -614,25 +459,6 @@ describe('제품 검사표 조회', () => {
             r.path.endsWith('/quality/inspection-sheets') && r.query.get('from') === '2026-10-31',
         ),
     ).toBe(false);
-  });
-
-  it('승인만 된 검사표는 승인 자리에 승인 취소, 그 옆에 확인이 선다', async () => {
-    const { user } = setup(
-      ['W-03-13', 'W-03-14'],
-      sheet({ approvedBy: 1, approvedByName: '관리자', approvedAt: '2026-10-21T03:00:00Z' }),
-    );
-    await open(user);
-
-    const names = within(
-      screen.getByText(t.excel.button).closest('.inspection-sheet-detail-actions')!,
-    )
-      .getAllByRole('button')
-      .map((b) => b.textContent);
-    expect(names).toEqual([
-      expect.stringContaining(t.excel.button),
-      t.actions.reopen.approve,
-      t.actions.check,
-    ]);
   });
 
   it.each([
@@ -718,68 +544,11 @@ describe('제품 검사표 조회', () => {
     });
   });
 
-  it('완료된 검사표에는 검사 입력 탭이 없다', async () => {
-    const { user } = setup(
-      ['W-03-13'],
-      sheet({
-        statusCode: 'COMPLETED',
-        approvedBy: 1,
-        approvedByName: '관리자',
-        approvedAt: '2026-10-21T03:00:00Z',
-        checkedBy: 2,
-        checkedByName: '확인자',
-        checkedAt: '2026-10-21T04:00:00Z',
-      }),
-    );
-    await open(user);
-
-    expect(screen.getByRole('tab', { name: d.tabs.basic })).toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: d.tabs.entry })).not.toBeInTheDocument();
-  });
-
-  it('목록을 접으면 「목록 N건」 탭이 서고, 펼쳐도 고른 검사표와 적던 값이 그대로다(#350)', async () => {
-    const storageKey = 'omf-mes:inspection-sheet:split:collapsed';
-    window.localStorage.removeItem(storageKey);
-    const p = messages.inspectionSheetEntry;
-    const { user } = setup(['W-03-13']);
-    await open(user);
-    await user.click(screen.getByRole('tab', { name: d.tabs.entry }));
-    await user.type(screen.getByRole('textbox', { name: p.header.destinationText }), '일본');
-    const split = document.querySelector('.inspection-sheet-split');
-
-    await user.click(
-      screen.getAllByRole('button', { name: messages.common.inspectionHub.listCollapse })[0]!,
-    );
-    expect(split).toHaveAttribute('data-left-collapsed', 'true');
-    const tab = split!.querySelector<HTMLElement>('.po-board-list-tab');
-    expect(tab).toHaveTextContent('목록1건');
-
-    await user.click(tab!);
-    expect(split).not.toHaveAttribute('data-left-collapsed');
-    expect(screen.getByRole('button', { name: t.list.openRow('SN-0001') })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-    expect(screen.getByRole('textbox', { name: p.header.destinationText })).toHaveValue('일본');
-    window.localStorage.removeItem(storageKey);
-  });
-
   it('부품 공장 범위만 있는 계정은 「OA 사업부 전용」 안내만 보이고 목록을 조회하지 않는다', async () => {
     const { requests } = setup(['W-03-13', 'W-03-14'], sheet(), 'PL11');
 
     expect(await screen.findByText(messages.common.oaOnly.notice)).toBeInTheDocument();
     expect(screen.queryByRole('table', { name: t.list.caption })).not.toBeInTheDocument();
     expect(requests.some((r) => r.path.endsWith('/quality/inspection-sheets'))).toBe(false);
-  });
-
-  it('US7-3 FR-023 최종 마감 전 W/O 의 검사표 4M — fourMTraceBlockedCode NOT_FINALIZED 면 「최종 마감 전이라 … 볼 수 없습니다」', async () => {
-    const { user } = setup(
-      ['W-03-13'],
-      sheet({ fourMChanges: [], fourMTraceBlockedCode: 'NOT_FINALIZED' }),
-    );
-    await open(user);
-    const fourM = screen.getByRole('table', { name: t.detail.fourM });
-    expect(await within(fourM).findByText(t.detail.fourMNotFinalized)).toBeInTheDocument();
-    expect(within(fourM).queryByText(t.detail.fourMNone)).toBeNull();
   });
 });

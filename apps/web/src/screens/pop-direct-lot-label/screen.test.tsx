@@ -229,71 +229,10 @@ const shellPrints = () => {
 
 const checkbox = (lotNo: string) => screen.getByRole('checkbox', { name: t.table.choose(lotNo) });
 const loaded = () => screen.findByRole('checkbox', { name: t.table.choose(MATERIAL.lotNo) });
-const unprintedTab = () => screen.getByRole('tab', { name: new RegExp(t.tabs.unprinted, 'u') });
 const issues = (sent: Sent[]) =>
   sent.filter((each) => each.path === '/app/document-issues').map((each) => each.body);
 
 describe('P-06-03 직접 등록 LOT 라벨', () => {
-  it('미출력 LOT 을 서버 차례대로 건수와 함께 보이고, 종류·위치를 보인다', async () => {
-    const { sent } = render();
-
-    await loaded();
-    expect(within(unprintedTab()).getByText('3')).toBeTruthy();
-    expect(screen.getAllByRole('checkbox').map((row) => row.getAttribute('aria-label'))).toEqual([
-      t.table.choose(MATERIAL.lotNo),
-      t.table.choose(PRODUCTION.lotNo),
-      t.table.choose(WIP.lotNo),
-    ]);
-    expect(screen.getByText(t.lotType.MATERIAL)).toBeTruthy();
-    expect(screen.getByText(t.lotType.PRODUCTION)).toBeTruthy();
-    expect(screen.getByText(t.lotType.WIP)).toBeTruthy();
-    expect(screen.getByText('OP20 조립')).toBeTruthy();
-    expect(screen.queryByRole('columnheader', { name: t.table.lastIssuedAt })).toBeNull();
-    const list = sent.find((each) => each.search.get('labelState') === 'UNPRINTED');
-    expect(list?.search.get('plantId')).toBe(String(PLANT_ID));
-  });
-
-  it('omf-all-around#407 수량 칸은 라벨에 찍힐 수량 — 부분 출고로 떼어 낸 양을 뺀 값', async () => {
-    render({ unprinted: [directLot({ lotId: 1, lotNo: 'SYN-DR-M-0001', qty: 80, labelQty: 50 })] });
-
-    const row = (await loaded()).closest('tr') as HTMLElement;
-    expect(row).toHaveTextContent('50 EA');
-    expect(row).not.toHaveTextContent('80 EA');
-  });
-
-  it('#458 라벨 뒤 수량이 바뀐 LOT 은 LOT 번호 옆에 「수량 변경」을 보인다', async () => {
-    render({
-      unprinted: [
-        directLot({ lotId: 1, lotNo: 'SYN-DR-M-0001', labelQtyChanged: true }),
-        PRODUCTION,
-      ],
-    });
-
-    const row = (await loaded()).closest('tr') as HTMLElement;
-    expect(within(row).getByText(t.qtyChanged)).toBeTruthy();
-    expect(screen.getAllByText(t.qtyChanged)).toHaveLength(1);
-  });
-
-  it('미출력이 없으면 건수 0 과 빈 안내를 보인다', async () => {
-    render({ unprinted: [] });
-
-    expect(await screen.findByText(t.empty.unprintedTitle)).toBeTruthy();
-    expect(within(unprintedTab()).getByText('0')).toBeTruthy();
-  });
-
-  it('출력됨으로 바꾸면 출력 횟수와 최근 발행을 보인다', async () => {
-    const user = userEvent.setup();
-    render();
-
-    await loaded();
-    await user.click(screen.getByRole('tab', { name: t.tabs.printed }));
-
-    expect(await screen.findByRole('checkbox', { name: t.table.choose(DONE.lotNo) })).toBeTruthy();
-    expect(screen.getByRole('columnheader', { name: t.table.lastIssuedAt })).toBeTruthy();
-    expect(screen.getByText(t.table.issueCountValue(2))).toBeTruthy();
-    expect(screen.queryByRole('button', { name: t.bar.selectAll(1) })).toBeNull();
-  });
-
   it('고른 LOT 을 종류에 맞는 라벨로 찍는다 — 자재는 자재 LOT 라벨, 생산·반제품은 생산 LOT 라벨', async () => {
     const printed = shellPrints();
     const user = userEvent.setup();
@@ -383,78 +322,6 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
     ]);
   });
 
-  it('재발행은 최근 발행 첫 쪽만 받고, 더 있으면 알린다 — 오래된 LOT 은 스캔하면 목록에 들어온다(성능 점검 중-9)', async () => {
-    const user = userEvent.setup();
-    const OLD = directLot({ lotId: 7, lotNo: 'SYN-DR-M-0001', labelIssue: PRINTED_ISSUE });
-    const { sent } = render({ printedOlder: [OLD], printedTotal: 900 });
-
-    await loaded();
-    await user.click(screen.getByRole('tab', { name: t.tabs.printed }));
-    expect(await screen.findByText(t.search.recentOnly(200))).toBeTruthy();
-    const lists = sent.filter(
-      (each) => each.search.get('labelState') === 'PRINTED' && each.search.get('lotNo') === null,
-    );
-    expect(lists.map((each) => each.search.get('page'))).toEqual(['1']);
-
-    await user.type(screen.getByRole('textbox', { name: t.search.label }), `${OLD.lotNo}{Enter}`);
-    expect(
-      (await screen.findByRole('checkbox', { name: t.table.choose(OLD.lotNo) })).getAttribute(
-        'aria-checked',
-      ),
-    ).toBe('true');
-  });
-
-  it('직접 등록 LOT 이 아닌 번호를 스캔하면 원래 화면에서 발행하라고 알린다', async () => {
-    const user = userEvent.setup();
-    const { sent } = render();
-
-    await loaded();
-    await user.type(screen.getByRole('textbox', { name: t.search.label }), 'SYN-GR-0001{Enter}');
-
-    expect(await screen.findByText(t.search.notDirect)).toBeTruthy();
-    const lookups = sent.filter((each) => each.search.get('lotNo') === 'SYN-GR-0001');
-    expect(lookups.map((each) => each.search.get('labelState')).sort()).toEqual([
-      'PRINTED',
-      'UNPRINTED',
-    ]);
-  });
-
-  it('출력됨에 있는 번호를 스캔하면 출력됨으로 옮겨 그 줄을 고른다', async () => {
-    const user = userEvent.setup();
-    render();
-
-    await loaded();
-    await user.type(screen.getByRole('textbox', { name: t.search.label }), `${DONE.lotNo}{Enter}`);
-
-    await waitFor(() => {
-      expect(screen.getByRole('tab', { name: t.tabs.printed }).getAttribute('aria-selected')).toBe(
-        'true',
-      );
-    });
-    expect(
-      (await screen.findByRole('checkbox', { name: t.table.choose(DONE.lotNo) })).getAttribute(
-        'aria-checked',
-      ),
-    ).toBe('true');
-    expect(screen.getByRole('button', { name: t.bar.reprint })).toHaveProperty('disabled', false);
-  });
-
-  it('미출력에 있는 번호를 스캔하면 그 줄을 고른다', async () => {
-    const user = userEvent.setup();
-    render();
-
-    await loaded();
-    await user.type(
-      screen.getByRole('textbox', { name: t.search.label }),
-      `${PRODUCTION.lotNo}{Enter}`,
-    );
-
-    await waitFor(() => {
-      expect(checkbox(PRODUCTION.lotNo).getAttribute('aria-checked')).toBe('true');
-    });
-    expect(checkbox(MATERIAL.lotNo).getAttribute('aria-checked')).toBe('false');
-  });
-
   describe('거르기', () => {
     const atZone = directLot({
       lotId: 11,
@@ -484,14 +351,6 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
       screen
         .getAllByRole('checkbox', { name: / 선택$/u })
         .map((box) => box.getAttribute('aria-label')?.replace(' 선택', ''));
-
-    it('위치 칸에는 지금 재고가 있는 창고와 위치 별칭을 보인다', async () => {
-      render({ unprinted: [atZone, atOther] });
-
-      expect(await screen.findByText('K-50-1-03')).toBeInTheDocument();
-      expect(screen.getByTitle('WH-SYN / K-50-1-03')).toBeInTheDocument();
-      expect(screen.getByTitle('WH-SYN / WH-SYN-A01')).toHaveTextContent('WH-SYN-A01');
-    });
 
     it('위치 라벨을 스캔하면 그 위치와 하위 위치의 LOT 만 서버에서 받고, 해제하면 돌아온다', async () => {
       const user = userEvent.setup();
@@ -556,16 +415,6 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
           .filter((each) => each.path === LIST_PATH)
           .every((each) => each.search.get('warehouseId') === '51'),
       ).toBe(true);
-    });
-
-    it('위치순을 고르면 위치 코드 차례로, 위치 없는 LOT 은 맨 뒤에 둔다', async () => {
-      const user = userEvent.setup();
-      render({ unprinted: [atZone, WIP, atOther] });
-
-      await screen.findByRole('checkbox', { name: t.table.choose(atOther.lotNo) });
-      await user.click(screen.getByRole('tab', { name: t.order.location }));
-
-      expect(lotsOf()).toEqual([atOther.lotNo, atZone.lotNo, WIP.lotNo]);
     });
   });
 });

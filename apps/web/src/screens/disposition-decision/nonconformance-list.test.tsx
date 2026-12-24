@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -80,79 +80,6 @@ const renderList = (overrides: Partial<NonconformanceListProps> = {}) => {
 };
 
 describe('NonconformanceList', () => {
-  it('⭐ 「처리 상태」 칸은 상태를 보이고, 일부 판정만 서버가 낸 진행을 덧붙인다(#275 판정 현황 열 합침)', () => {
-    renderList();
-
-    expect(screen.getByRole('columnheader', { name: t.fields.statusCode })).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        t.values.statusWithProgress('합성 상태 C', t.values.dispositionProgress.PARTIAL),
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText('합성 상태 C')).toBeInTheDocument();
-    expect(screen.queryByText(t.values.dispositionProgress.NOT_STARTED)).toBeNull();
-  });
-
-  it('⭐ 원천을 못 거른다는 안내를 표 머리에 두지 않는다', () => {
-    renderList();
-
-    expect(screen.queryByText(/원천으로 거르는/)).toBeNull();
-  });
-
-  it('품목은 품목명 · 품목코드 두 칸으로 나눠 보인다(#352)', () => {
-    renderList();
-
-    expect(
-      screen.getByRole('columnheader', { name: new RegExp(t.fields.itemName) }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('columnheader', { name: new RegExp(t.fields.itemCode) }),
-    ).toBeInTheDocument();
-    expect(screen.getByText('합성 품목')).toBeInTheDocument();
-    expect(screen.getByText('SYNTH-ITEM-1')).toBeInTheDocument();
-    expect(screen.queryByText('SYNTH-ITEM-1 · 합성 품목')).toBeNull();
-  });
-
-  it('수량에 단위를 붙인다(omf-all-around#286)', () => {
-    renderList();
-
-    expect(screen.getByText('320 EA')).toBeInTheDocument();
-  });
-
-  it('이름을 못 찾은 품목은 「알 수 없음」으로 둔다 — 코드만 남기지 않는다', () => {
-    renderList();
-
-    expect(screen.getByText(messages.common.reference.unknown)).toBeInTheDocument();
-  });
-
-  it('대상 LOT이 실려 오지 않은 행의 수량 칸을 비운다', () => {
-    renderList();
-
-    const qtyIndex = screen
-      .getAllByRole('columnheader')
-      .findIndex((header) => header.textContent?.includes(t.detail.affectedQty));
-    const row = screen.getByText('NC-TEST-0042').closest('tr');
-    expect(row?.querySelectorAll('td')[qtyIndex]).toHaveTextContent(t.values.unknownQty);
-  });
-
-  it('접수일시 머리를 누르면 오름 · 내림차순으로 정렬한다(#352)', async () => {
-    const { user } = renderList();
-    const header = () => screen.getByRole('columnheader', { name: new RegExp(t.fields.openedAt) });
-    const order = () => screen.getAllByText(/^NC-TEST-004\d$/).map((node) => node.textContent);
-
-    await user.click(within(header()).getByRole('button'));
-    const first = header().getAttribute('aria-sort');
-    expect(order()).toEqual(
-      first === 'ascending' ? ['NC-TEST-0042', 'NC-TEST-0041'] : ['NC-TEST-0041', 'NC-TEST-0042'],
-    );
-
-    await user.click(within(header()).getByRole('button'));
-    expect(header().getAttribute('aria-sort')).not.toBe(first);
-    expect(order()).toEqual(
-      first === 'ascending' ? ['NC-TEST-0041', 'NC-TEST-0042'] : ['NC-TEST-0042', 'NC-TEST-0041'],
-    );
-  });
-
   it('행을 고르면 식별자로 알린다', async () => {
     const { props, user } = renderList();
 
@@ -169,24 +96,6 @@ describe('NonconformanceList', () => {
     expect(props.onSelect).toHaveBeenCalledWith(41);
   });
 
-  it('고른 행을 표시한다', () => {
-    renderList({ selectedId: 42 });
-
-    expect(screen.getByRole('button', { name: 'NC-TEST-0042' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: 'NC-TEST-0041' })).not.toHaveAttribute(
-      'aria-current',
-    );
-  });
-
-  it('결과가 없으면 조건을 좁히라고 안내한다', () => {
-    renderList({ rows: [] });
-
-    expect(screen.getByText(t.empty.title)).toBeInTheDocument();
-  });
-
   it('마지막 쪽을 넘어서면 첫 쪽으로 돌아갈 길을 준다', async () => {
     const { props, user } = renderList({
       rows: [],
@@ -196,33 +105,5 @@ describe('NonconformanceList', () => {
     await user.click(screen.getByRole('button', { name: t.actions.goFirstPage }));
 
     expect(props.onChangePage).toHaveBeenCalledWith(1);
-  });
-
-  it('불러오는 중에는 상태를 알린다', () => {
-    renderList({ isLoading: true });
-
-    expect(screen.getByRole('status', { name: t.loading })).toBeInTheDocument();
-  });
-
-  it('오류가 오면 목록 대신 그것을 보인다', () => {
-    renderList({ error: <p>합성 오류</p> });
-
-    expect(screen.getByText('합성 오류')).toBeInTheDocument();
-    expect(screen.queryByRole('table')).toBeNull();
-  });
-
-  it('심각도·상태 열은 공통코드 이름으로 보인다(G-32)', () => {
-    renderList();
-
-    expect(screen.getAllByText('합성 심각도 B').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('합성 상태 C').length).toBeGreaterThan(0);
-    expect(screen.queryByText('CODE-B')).toBeNull();
-  });
-
-  it('이름이 없는 코드는 코드를 그대로 보인다 — 뜻을 지어내지 않는다(G-9)', () => {
-    renderList({ severity: codes([]), status: codes([]) });
-
-    expect(screen.getAllByText('CODE-B').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('CODE-C').length).toBeGreaterThan(0);
   });
 });

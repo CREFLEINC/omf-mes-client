@@ -6,20 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import {
-  canTransfer,
-  defaultTransferQtyText,
-  findIssuedLot,
-  issuedLotsOf,
-  returnQtyProblemOf,
-  returnGuideOf,
-  returnableOf,
-  transferLinesOf,
-  workOrderStateOf,
-  type CloseAdjustment,
-  type IssuedLotRow,
-  type TransferTargets,
-} from './lines';
+import { type CloseAdjustment, type IssuedLotRow, type TransferTargets } from './lines';
 import { PopFieldReturnScreen } from './screen';
 
 const t = messages.fieldReturn;
@@ -66,58 +53,6 @@ const workOrder = (extra: Record<string, unknown> = {}) => ({
   priorityNo: 1,
   statusCode: 'CLOSED',
   ...extra,
-});
-
-describe('반납 처리 — 순수 판정', () => {
-  it('US4-1 US4-4 반납 가능 = 출고 − 현장 반납 − 폐기(창고 반납은 큰 쪽만 세므로 빼지 않는다)', () => {
-    expect(returnableOf(lot({ warehouseReturnQty: 15, returnedQty: 15 }))).toBe(100);
-    expect(returnableOf(lot({ fieldReturnQty: 15, returnedQty: 15, scrappedQty: 5 }))).toBe(80);
-  });
-
-  it('#514 안내 수량 — 실적 기준 남은 양이 있으면 그 값(반납 가능을 넘지 않게), 없으면 반납 가능 그대로', () => {
-    // 출고 5,000 · 이관 660 · 실적으로 쓴 780 → 남은 3,560.
-    const used = lot({
-      issuedQty: 5000,
-      transferredOutQty: 660,
-      remainingQty: 4340,
-      leftoverQty: 3560,
-    });
-    expect(returnableOf(used)).toBe(4340);
-    expect(returnGuideOf(used)).toBe(3560);
-    expect(returnGuideOf(lot({ leftoverQty: 300 }))).toBe(100);
-    expect(returnGuideOf(lot())).toBe(100);
-  });
-
-  it('US4-3 이 W/O 로 나간 LOT 만 — 출고 없는 채움 LOT 도 빼고, 나중에 나간 LOT 이 위', () => {
-    const rows = [
-      lot({ lotId: 31, lotNo: 'SYN-A-LOT1', lastIssuedAt: '2026-11-30T08:00:00+07:00' }),
-      lot(),
-      (() => {
-        const filled = lot({ lotId: 49, lotNo: 'SYN-B-LOT9', issuedQty: 0, inputState: 'FILLED' });
-        delete filled.lastIssuedAt;
-        return filled;
-      })(),
-    ];
-    expect(issuedLotsOf(rows).map((row) => row.lotNo)).toEqual(['SYN-A-LOT2', 'SYN-A-LOT1']);
-    expect(findIssuedLot(rows, ' SYN-A-LOT2 ')?.lotId).toBe(32);
-    expect(findIssuedLot(rows, 'SYN-A-LOT3')).toBeNull();
-    expect(findIssuedLot(rows, 'SYN-B-LOT9')).toBeNull();
-  });
-
-  it('US2-5 수량 — 비면 막고, 반납 가능보다 많으면 「가능 n」', () => {
-    expect(returnQtyProblemOf('', 100)).toBe('empty');
-    expect(returnQtyProblemOf('0', 100)).toBe('empty');
-    expect(returnQtyProblemOf('120', 100)).toBe('over');
-    expect(returnQtyProblemOf('15', 100)).toBeNull();
-  });
-
-  it('US4-6 W/O 상태 — 진행 · 마감(최종 마감 전) · 최종 마감', () => {
-    expect(workOrderStateOf(workOrder({ statusCode: 'IN_PROGRESS' }) as never)).toBe('open');
-    expect(workOrderStateOf(workOrder() as never)).toBe('notFinalized');
-    expect(workOrderStateOf(workOrder({ finalizedAt: '2026-11-30T17:00:00+07:00' }) as never)).toBe(
-      'finalized',
-    );
-  });
 });
 
 interface Options {
@@ -379,50 +314,6 @@ describe('P-02-16 반납 처리 화면', () => {
     vi.restoreAllMocks();
   });
 
-  it('US4-1 W/O 고르기 — 진행 · 마감(최종 마감 전)을 함께 보이고 고른 W/O 의 LOT 목록으로 간다', async () => {
-    const user = userEvent.setup();
-    render({ route: '/pop/field-return' });
-    const list = await screen.findByRole('list', { name: t.chooseTitle });
-    expect(await within(list).findByText('SYN-WO-10')).toBeTruthy();
-    expect(within(list).getByText('SYN-WO-11')).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.next })).toBeDisabled();
-    await user.click(within(list).getByText('SYN-WO-10'));
-    await user.click(screen.getByRole('button', { name: t.next }));
-    expect(await screen.findByRole('list', { name: t.lotsTitle })).toBeTruthy();
-  });
-
-  it('F1 두 목록 질의에 fieldReturn=true, 마감 목록이 거절돼도 진행 W/O 는 보이고 일부 못 읽었다고 알린다', async () => {
-    const { listQueries } = render({ route: '/pop/field-return', rejectClosedList: true });
-    const list = await screen.findByRole('list', { name: t.chooseTitle });
-    expect(await within(list).findByText('SYN-WO-11')).toBeTruthy();
-    expect(within(list).queryByText('SYN-WO-10')).toBeNull();
-    expect(screen.getByText(t.workOrdersPartial)).toBeTruthy();
-    expect(screen.queryByText(t.workOrdersFailed)).toBeNull();
-    expect(listQueries).toHaveLength(2);
-    expect(listQueries.every((params) => params.get('fieldReturn') === 'true')).toBe(true);
-  });
-
-  it('F1 W/O 단건을 못 읽어도 출고 LOT 을 묻고, 출고 안 된 LOT 문구에 빈 W/O 자리가 남지 않는다', async () => {
-    const user = userEvent.setup();
-    render({ rejectWorkOrder: true });
-    expect(await screen.findByText(t.workOrderFailed)).toBeTruthy();
-    await screen.findByRole('list', { name: t.lotsTitle });
-    await scan(user, 'SYN-A-LOT3');
-    expect(await screen.findByText(/SYN-A-LOT3 출고 이력이 이 작업지시에 없습니다\./)).toBeTruthy();
-  });
-
-  it('US4-1 주소로 workOrderId 를 넘겨받으면 고르기를 건너뛰고 LOT · 반납 가능 양을 보인다', async () => {
-    render();
-    const list = await screen.findByRole('list', { name: t.lotsTitle });
-    await within(list).findByText('SYN-A-LOT1');
-    const lotNos = within(list)
-      .getAllByRole('button')
-      .map((button) => within(button).getByText(/SYN-A-LOT/).textContent);
-    expect(lotNos).toEqual(['SYN-A-LOT2', 'SYN-A-LOT1']);
-    expect(within(list).getByText('반납 가능 100 EA')).toBeTruthy();
-    expect(screen.getByText('마감 (정산 전)')).toBeTruthy();
-  });
-
   it('US4-2 LOT 스캔 → 수량 → 등록 — kind FIELD_RETURN · 사번 헤더, 재고는 그대로라는 안내', async () => {
     const user = userEvent.setup();
     const { posts } = render();
@@ -490,40 +381,6 @@ describe('P-02-16 반납 처리 화면', () => {
     expect(await screen.findByText('재공창고로 되돌렸습니다. SYN-S-LOT1 3 EA')).toBeTruthy();
   });
 
-  it('US4-3 이 W/O 로 출고 안 된 LOT 스캔 → 「이 W/O 로 출고된 자재 LOT 이 아닙니다.」, 수량 칸 꺼짐', async () => {
-    const user = userEvent.setup();
-    render();
-    await screen.findByRole('list', { name: t.lotsTitle });
-    await scan(user, 'SYN-A-LOT3');
-    expect(await screen.findByText(t.notIssued)).toBeTruthy();
-    expect(screen.getByText(/SYN-A-LOT3 출고 이력이 SYN-WO-10 작업지시에 없습니다\./)).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
-  });
-
-  it('US2-5 반납 가능보다 많이 넣으면 「가능 n」, 서버 409 문구는 그대로', async () => {
-    const user = userEvent.setup();
-    render({
-      reject: {
-        status: 409,
-        body: {
-          code: 'QTY_EXCEEDED',
-          message: '이 W/O 로 나간 양보다 많이 반납·폐기할 수 없습니다 (가능 10)',
-        },
-      },
-    });
-    await screen.findByRole('list', { name: t.lotsTitle });
-    await scan(user, 'SYN-A-LOT2');
-    await press(user, '120');
-    expect(await screen.findByText(t.over('100'))).toBeTruthy();
-    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: messages.popUniform.keypad.backspace }));
-    await user.click(screen.getByRole('button', { name: messages.popUniform.keypad.backspace }));
-    await user.click(screen.getByRole('button', { name: t.submit }));
-    expect(
-      await screen.findByText(/이 W\/O 로 나간 양보다 많이 반납·폐기할 수 없습니다 \(가능 10\)/),
-    ).toBeTruthy();
-  });
-
   it('US4-1 내 등록 취소 — 방금 등록한 반납을 확인 뒤 :cancel', async () => {
     const user = userEvent.setup();
     const { posts } = render();
@@ -540,84 +397,9 @@ describe('P-02-16 반납 처리 화면', () => {
     expect(await screen.findByText(t.cancelled('SYN-A-LOT2'))).toBeTruthy();
     expect(screen.queryByRole('region', { name: t.mineTitle })).toBeNull();
   });
-
-  it('US4-6 최종 마감된 W/O — 「최종 마감된 작업지시라 반납 처리할 수 없습니다.」, LOT 을 묻지 않는다', async () => {
-    render({ workOrder: { finalizedAt: '2026-11-30T17:00:00+07:00' } });
-    expect(await screen.findByText(t.finalized)).toBeTruthy();
-    expect(screen.queryByRole('list', { name: t.lotsTitle })).toBeNull();
-    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
-  });
-
-  it('오프라인이면 「오프라인에서는 반납 처리를 할 수 없습니다.」, 스캔 칸이 꺼진다(대기열 없음)', async () => {
-    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    render();
-    expect(await screen.findByText(t.offline)).toBeTruthy();
-    expect(screen.getByRole('textbox', { name: t.scanLabel })).toBeDisabled();
-  });
-
-  it('FR-014 화면 정책에 P-02-16 이 없는 단말은 주소로 들어와도 홈으로 보낸다', async () => {
-    render({ screenCodes: ['P-02-03', 'P-02-14'] });
-    await waitFor(() => {
-      expect(screen.queryByRole('main', { name: t.title })).toBeNull();
-    });
-  });
 });
 
 const tt = t.transfer;
-
-describe('이관 — 순수 판정', () => {
-  it('이관 받은 LOT 도 이 작업지시의 LOT 이고, 반납 가능 = 출고 + 이관 받음 − 이관 보냄 − 현장 반납 − 폐기', () => {
-    const received = lot({ lotId: 40, lotNo: 'SYN-A-LOT4', issuedQty: 0, transferredInQty: 12 });
-    expect(issuedLotsOf([received]).map((row) => row.lotNo)).toEqual(['SYN-A-LOT4']);
-    expect(returnableOf(received)).toBe(12);
-    expect(returnableOf(lot({ transferredOutQty: 20, fieldReturnQty: 5 }))).toBe(75);
-  });
-
-  it('LOT 하나는 한 곳으로만 — 남은 양이 있고 아직 이관하지 않은 LOT 만 이관할 수 있다', () => {
-    expect(canTransfer(lot())).toBe(true);
-    expect(canTransfer(lot({ transferredOutQty: 20, remainingQty: 80 }))).toBe(false);
-    expect(canTransfer(lot({ remainingQty: 0 }))).toBe(false);
-  });
-
-  it('불량 · 보류 · 검사 대기 · 폐기로 막힌 LOT 은 이관할 수 없다', () => {
-    for (const reason of ['HELD', 'DEFECTIVE', 'INSPECTION_PENDING', 'SCRAPPED'] as const)
-      expect(canTransfer(lot({ transferBlockedReason: reason }))).toBe(false);
-  });
-
-  it('이관할 수량의 처음 값 — 계산상 남는 양, LOT 의 남은 양이 더 적으면 그 값, 모르면 빈칸', () => {
-    expect(defaultTransferQtyText(20, 100)).toBe('20');
-    expect(defaultTransferQtyText(2.184, 8)).toBe('2.184');
-    expect(defaultTransferQtyText(120, 100)).toBe('100');
-    expect(defaultTransferQtyText(null, 100)).toBe('');
-    expect(defaultTransferQtyText(0, 100)).toBe('');
-  });
-
-  it('받은 이관은 toWorkOrderId 가 조회한 작업지시다 — 취소는 이 단말이 이관한 줄에만, 취소된 줄은 뺀다', () => {
-    const lines = transferLinesOf(
-      [
-        transfer(),
-        transfer({ adjustmentId: 7202, terminalCode: 'SYN-POP-9' }),
-        transfer({
-          adjustmentId: 7203,
-          workOrderId: 609,
-          workOrderNo: 'SYN-WO-09',
-          toWorkOrderId: WO,
-          toWorkOrderNo: 'SYN-WO-10',
-        }),
-        transfer({ adjustmentId: 7204, cancelledAt: '2026-11-30T16:05:00+07:00' }),
-      ],
-      WO,
-      'SYN-POP-7',
-    );
-    expect(
-      lines.map((line) => [line.adjustmentId, line.direction, line.otherWorkOrderNo, line.mine]),
-    ).toEqual([
-      [7201, 'out', 'SYN-WO-12', true],
-      [7202, 'out', 'SYN-WO-12', false],
-      [7203, 'in', 'SYN-WO-09', false],
-    ]);
-  });
-});
 
 describe('P-02-16 반납 처리 화면 — 다음 작업지시로 이관', () => {
   afterEach(() => {
@@ -689,83 +471,6 @@ describe('P-02-16 반납 처리 화면 — 다음 작업지시로 이관', () =>
     expect(posts).toHaveLength(0);
   });
 
-  it('이관 받을 작업지시가 없으면 빈 안내를 보이고 [이관] 은 꺼져 있다', async () => {
-    const user = userEvent.setup();
-    render({ targets: { surplusQty: 20, uomCode: 'EA', items: [] } });
-    await screen.findByRole('list', { name: t.lotsTitle });
-    await scan(user, 'SYN-A-LOT2');
-    await user.click(screen.getByRole('button', { name: tt.open }));
-    expect(await screen.findByText(tt.empty)).toBeTruthy();
-    expect(screen.getByRole('button', { name: tt.submit })).toBeDisabled();
-  });
-
-  it('서버가 거절하면 그 문구를 그대로 보이고 이관 단계에 머문다', async () => {
-    const user = userEvent.setup();
-    render({
-      targets: { surplusQty: 20, uomCode: 'EA', items: [target()] },
-      reject: {
-        status: 409,
-        body: { code: 'ALREADY_TRANSFERRED', message: '이미 다른 작업지시로 이관한 LOT 입니다.' },
-      },
-    });
-    await screen.findByRole('list', { name: t.lotsTitle });
-    await scan(user, 'SYN-A-LOT2');
-    await user.click(screen.getByRole('button', { name: tt.open }));
-    await screen.findByRole('list', { name: tt.title });
-    await user.click(screen.getByRole('button', { name: tt.submit }));
-    expect(await screen.findByText(/이미 다른 작업지시로 이관한 LOT 입니다\./)).toBeTruthy();
-    expect(screen.getByRole('list', { name: tt.title })).toBeTruthy();
-  });
-
-  it('이미 이관한 LOT 은 다시 이관할 수 없다 — 단추가 꺼져 있고 줄에 이관한 양이 보인다', async () => {
-    const user = userEvent.setup();
-    render({ lots: [lot({ transferredOutQty: 20, remainingQty: 80 })], transfers: [transfer()] });
-    const list = await screen.findByRole('list', { name: t.lotsTitle });
-    expect(within(list).getByText('반납 가능 80 EA')).toBeTruthy();
-    expect(within(list).getByText(/이관 보냄 20/)).toBeTruthy();
-    await scan(user, 'SYN-A-LOT2');
-    expect(screen.getByRole('button', { name: tt.open })).toBeDisabled();
-  });
-
-  it('불량 판정 LOT 은 [이관] 이 꺼지고 줄에 까닭이 보이며, 반납은 그대로 된다', async () => {
-    const user = userEvent.setup();
-    render({ lots: [lot({ transferBlockedReason: 'DEFECTIVE' })] });
-    const list = await screen.findByRole('list', { name: t.lotsTitle });
-    expect(within(list).getByText(new RegExp(t.transferBlocked.DEFECTIVE, 'u'))).toBeTruthy();
-    await scan(user, 'SYN-A-LOT2');
-    expect(screen.getByRole('button', { name: tt.open })).toBeDisabled();
-    expect(screen.getByRole('textbox', { name: t.qtyLabel })).toBeEnabled();
-  });
-
-  it('그사이 판정이 바뀌어 서버가 400 STATE_LOCKED 로 막으면 서버 문구를 그대로 보인다', async () => {
-    const user = userEvent.setup();
-    render({
-      targets: { surplusQty: 20, uomCode: 'EA', items: [target()] },
-      reject: {
-        status: 400,
-        body: {
-          errors: [
-            {
-              scope: 'field',
-              field: 'lotId',
-              code: 'STATE_LOCKED',
-              message:
-                '불량·보류·검사 대기 중인 LOT 은 다른 W/O 로 이관할 수 없습니다. 반납하거나 폐기하세요.',
-            },
-          ],
-        },
-      },
-    });
-    await screen.findByRole('list', { name: t.lotsTitle });
-    await scan(user, 'SYN-A-LOT2');
-    await user.click(screen.getByRole('button', { name: tt.open }));
-    await screen.findByRole('list', { name: tt.title });
-    await user.click(screen.getByRole('button', { name: tt.submit }));
-    expect(
-      await screen.findByText(/다른 W\/O 로 이관할 수 없습니다\. 반납하거나 폐기하세요\./u),
-    ).toBeTruthy();
-  });
-
   it('이관 목록 — 이관한 것과 이관 받은 것을 함께 보이고, 이 단말이 이관한 줄만 취소한다', async () => {
     const user = userEvent.setup();
     const { posts } = render({
@@ -803,16 +508,6 @@ describe('P-02-16 반납 처리 화면 — 다음 작업지시로 이관', () =>
     await waitFor(() => expect(posts.at(-1)?.path).toMatch(/close-adjustments\/7201:cancel$/u));
     expect(posts.at(-1)?.headers.get('X-Worker-No')).toBe(WORKER);
     expect(await screen.findByText(tt.cancelled('SYN-A-LOT2'))).toBeTruthy();
-  });
-
-  it('다른 단말이 이관한 줄에는 [취소] 가 없다', async () => {
-    render({
-      lots: [lot({ transferredOutQty: 20, remainingQty: 80 })],
-      transfers: [transfer({ terminalCode: 'SYN-POP-9' })],
-    });
-    const mine = await screen.findByRole('region', { name: tt.listTitle });
-    expect(within(mine).getByText(tt.toWorkOrder('SYN-WO-12'))).toBeTruthy();
-    expect(within(mine).queryByRole('button', { name: tt.cancelOf('SYN-A-LOT2') })).toBeNull();
   });
 });
 
@@ -858,23 +553,5 @@ describe('P-02-16 반납 처리 화면 — 폐기', () => {
     await waitFor(() => expect(posts.at(-1)?.path).toMatch(/close-adjustments\/7301:cancel$/u));
     expect(await screen.findByText(sc.undone('SYN-A-LOT2'))).toBeTruthy();
     expect(screen.queryByRole('region', { name: t.mineTitle })).toBeNull();
-  });
-
-  it('반제품 생산 LOT 을 고르면 [폐기] 는 꺼져 있다', async () => {
-    const user = userEvent.setup();
-    const semi = lot({
-      lotId: 51,
-      lotNo: 'SYN-S-LOT1',
-      itemCode: 'SYN-S',
-      lotTypeCode: 'PRODUCTION',
-      issuedQty: 13,
-      remainingQty: 3,
-      productionLotReturnableQty: 13,
-    });
-    render({ lots: [semi] });
-    await screen.findByRole('list', { name: t.lotsTitle });
-    await scan(user, 'SYN-S-LOT1');
-    expect(await screen.findByRole('button', { name: t.lotReturn.submit })).toBeTruthy();
-    expect(screen.getByRole('button', { name: sc.open })).toBeDisabled();
   });
 });

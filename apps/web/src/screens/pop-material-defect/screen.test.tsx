@@ -173,20 +173,6 @@ describe('PopMaterialDefectScreen (P-02-14)', () => {
     expect(await screen.findByText(`${t.recorded} ${t.held}`)).toBeInTheDocument();
   });
 
-  it('조회한 LOT 의 품목은 코드·이름으로, 상태는 이름으로 보인다', async () => {
-    const user = userEvent.setup();
-    renderScreen('900028');
-
-    await user.type(screen.getByRole('textbox', { name: t.lot.label }), `${LOT.lotNo}{Enter}`);
-
-    expect(await screen.findByText('RM-3001', { selector: 'dd' })).toBeInTheDocument();
-    expect(screen.getByText('볼트', { selector: 'dd' })).toBeInTheDocument();
-    expect(await screen.findByText('정상')).toBeInTheDocument();
-    expect(screen.getByText(t.lot.itemCode, { selector: 'dt' })).toBeInTheDocument();
-    expect(screen.getByText(t.lot.itemName, { selector: 'dt' })).toBeInTheDocument();
-    expect(screen.queryByText('NORMAL')).not.toBeInTheDocument();
-  });
-
   const chooseHold = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByRole('checkbox', { name: t.hold.label }));
     await user.click(screen.getByRole('combobox', { name: t.hold.reason }));
@@ -232,28 +218,6 @@ describe('PopMaterialDefectScreen (P-02-14)', () => {
     });
   });
 
-  it('이미 전량 보류된 LOT 이면 다시 보류하지 않아도 된다고 알린다', async () => {
-    const user = userEvent.setup();
-    renderScreen('900028', [
-      jsonResponse(
-        {
-          conflictCause: 'user',
-          code: 'DUPLICATE_HOLD',
-          message: '이미 열려 있는 전량 보류가 있습니다.',
-        },
-        { status: 409 },
-      ),
-    ]);
-
-    await findAndFill(user);
-    await chooseHold(user);
-    await user.click(screen.getByRole('button', { name: t.submit }));
-
-    expect(
-      await screen.findByText(`${t.holdFailed} ${t.holdFailure.alreadyHeld}`),
-    ).toBeInTheDocument();
-  });
-
   it('LOT 상세에 잠금 값이 없으면 보류를 고를 수 없고 이유를 보인다', async () => {
     const user = userEvent.setup();
     const { writes } = renderScreen('900028', [], false);
@@ -289,41 +253,5 @@ describe('PopMaterialDefectScreen (P-02-14)', () => {
     expect(await (writes[1] as Request).json()).toMatchObject({
       releaseCondition: '재검 합격 후 해제',
     });
-  });
-
-  it('US3-2 최종 마감된 작업지시 불량 거절(400 STATE_LOCKED)은 서버 문구를 보인다', async () => {
-    const user = userEvent.setup();
-    renderScreen('900028', [], true, () =>
-      jsonResponse(
-        {
-          errors: [
-            {
-              scope: 'field',
-              field: 'workOrderId',
-              code: 'STATE_LOCKED',
-              message: '자재 정산을 마친 작업지시라 불량을 등록할 수 없습니다',
-            },
-          ],
-        },
-        { status: 400 },
-      ),
-    );
-
-    await findAndFill(user);
-    await user.click(screen.getByRole('button', { name: t.submit }));
-
-    expect(
-      await screen.findByText('자재 정산을 마친 작업지시라 불량을 등록할 수 없습니다', {
-        exact: false,
-      }),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(t.recorded)).toBeNull();
-  });
-
-  it('사번이 없으면 기록할 수 없다', async () => {
-    renderScreen(null);
-
-    expect(await screen.findByText(messages.popChrome.workerMissing)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
   });
 });

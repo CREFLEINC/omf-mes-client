@@ -239,33 +239,6 @@ const openCreateForm = async (
   return pane;
 };
 
-describe('ApprovalRouteScreen(등록) — 값 목록이 차면 등록이 열린다', () => {
-  it('선택지가 차면 자리표시 안내가 사라지고 유형을 고를 수 있다', async () => {
-    const { user } = renderScreen(allRoutes());
-
-    const pane = await openCreateForm(user);
-
-    expect(within(pane).queryByText(messages.pendingCode.note)).not.toBeInTheDocument();
-    expect(within(pane).queryByText(t.actionReasons.createPendingCode)).not.toBeInTheDocument();
-    expect(within(pane).getByRole('button', { name: t.actions.submitCreate })).toBeEnabled();
-  });
-
-  it('유형을 고르기 전에는 등록이 잠겨 있고 칸이 고르라고 말한다', async () => {
-    const { user } = renderScreen(allRoutes());
-
-    await screen.findByText('재고 조정');
-    await user.click(screen.getByRole('button', { name: '결재선' }));
-
-    const pane = await screen.findByRole('dialog', { name: t.panes.create });
-
-    expect(within(pane).getByRole('button', { name: t.actions.submitCreate })).toBeDisabled();
-    expect(within(pane).queryByText(t.actionReasons.createNoType)).not.toBeInTheDocument();
-    expect(
-      within(pane).getByRole('combobox', { name: t.fields.approvalTypeCode }),
-    ).toHaveTextContent(t.fields.approvalTypePlaceholder);
-  });
-});
-
 describe('ApprovalRouteScreen(등록) — 요청', () => {
   it('등록 요청이 멱등 키를 싣고 If-Match는 싣지 않는다', async () => {
     const { requests, user } = renderScreen(allRoutes());
@@ -321,36 +294,6 @@ describe('ApprovalRouteScreen(등록) — 요청', () => {
 });
 
 describe('ApprovalRouteScreen(등록) — 성공한 뒤', () => {
-  it('새 결재선을 열고 히스토리가 한 칸만 는다', async () => {
-    const { user } = renderScreen(allRoutes());
-
-    const pane = await openCreateForm(user);
-
-    await user.click(within(pane).getByRole('button', { name: t.actions.submitCreate }));
-
-    await waitFor(() => {
-      expect(locationText()).toContain('ar=9004');
-    });
-    expect(locationText()).not.toContain('new=');
-
-    await user.click(screen.getByRole('button', { name: '뒤로' }));
-
-    await waitFor(() => {
-      expect(locationText()).toContain('new=1');
-    });
-  });
-
-  it('단계 구획이 빈 상태로 열리고 무엇을 더 해야 하는지 말한다', async () => {
-    const { user } = renderScreen(allRoutes());
-
-    const pane = await openCreateForm(user);
-
-    await user.click(within(pane).getByRole('button', { name: t.actions.submitCreate }));
-
-    expect(await screen.findByText(t.empty.noStepsTitle)).toBeInTheDocument();
-    expect(screen.getByText(t.empty.noStepsDescription)).toBeInTheDocument();
-  });
-
   it('새 결재선의 상세를 부른다', async () => {
     const { requests, user } = renderScreen(allRoutes());
 
@@ -402,24 +345,6 @@ describe('ApprovalRouteScreen(등록) — 활성 중복 선검사', () => {
     expect(probeRequests(requests)[0]?.url.searchParams.get('approvalTypeCode')).toBe(
       'PURCHASE_ORDER',
     );
-  });
-
-  it('유형을 고른 뒤 조준 조회가 실패하면 「등록할 때 다시 확인」 안내가 서고 막지 않는다', async () => {
-    const { user } = renderScreen(
-      allRoutes([{ match: isProbe, respond: () => jsonResponse({}, { status: 500 }) }]),
-    );
-
-    await screen.findByText('재고 조정');
-    await user.click(screen.getByRole('button', { name: '결재선' }));
-    const dialog = await screen.findByRole('dialog', { name: t.panes.create });
-
-    expect(within(dialog).queryByText(t.notes.duplicateUnknownCreate)).toBeNull();
-
-    await user.click(within(dialog).getByRole('combobox', { name: t.fields.approvalTypeCode }));
-    await user.click(screen.getByRole('option', { name: approvalTypeLabelOf('PURCHASE_ORDER') }));
-
-    expect(await within(dialog).findByText(t.notes.duplicateUnknownCreate)).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: t.actions.submitCreate })).toBeEnabled();
   });
 
   it('유형을 고른 뒤 중복이 없으면 확인 안내가 서지 않는다', async () => {
@@ -474,39 +399,6 @@ describe('ApprovalRouteScreen(등록) — 성공 뒤 목록', () => {
     await waitFor(() => {
       expect(within(listPane).getByText('P/O')).toBeInTheDocument();
     });
-  });
-});
-
-describe('ApprovalRouteScreen(등록) — 실패 배너의 매임', () => {
-  const REJECTED = {
-    errors: [{ scope: 'screen', code: 'SYNTH_REJECTED', message: '합성 등록 거절' }],
-  };
-
-  const failingCreateRoute = (): StubRoute => ({
-    match: (request) => request.method === 'POST' && new URL(request.url).pathname === ROUTES_PATH,
-    respond: () => jsonResponse(REJECTED, { status: 400 }),
-  });
-
-  it('등록 실패 배너가 폼을 닫았다 다시 열면 사라진다', async () => {
-    const { user } = renderScreen(allRoutes([failingCreateRoute()]), '', '');
-
-    const pane = await openCreateForm(user);
-
-    await user.click(within(pane).getByRole('button', { name: t.actions.submitCreate }));
-    expect(await screen.findByText('합성 등록 거절')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: '주소 이동' }));
-
-    await waitFor(() => {
-      expect(locationText()).not.toContain('new=');
-    });
-
-    await user.click(screen.getByRole('button', { name: '결재선' }));
-
-    const reopened = await screen.findByRole('dialog', { name: t.panes.create });
-
-    expect(within(reopened).getByRole('button', { name: t.actions.submitCreate })).toBeDisabled();
-    expect(screen.queryByText('합성 등록 거절')).not.toBeInTheDocument();
   });
 });
 

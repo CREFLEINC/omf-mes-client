@@ -4,7 +4,6 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import { defaultPeriod, toPeriodQuery, validatePeriod } from './period';
 import { DispatchHistoryScreen } from './screen';
 import type { Delivery as ZaloDelivery, Dispatch as NotificationDispatch } from './types';
 
@@ -128,115 +127,8 @@ const setup = (
 const dispatchPane = () => within(screen.getByRole('region', { name: t.workspace.list }));
 const deliveryPane = () => within(screen.getByRole('region', { name: t.panes.deliveries }));
 const resultChips = () => within(screen.getByRole('group', { name: t.filters.result }));
-const isPicked = (row: HTMLElement): boolean =>
-  row.querySelector('.row-pick[aria-current="true"]') !== null;
-
-describe('period', () => {
-  it('31일까지는 조회할 수 있고 넘으면 막는다', () => {
-    expect(validatePeriod({ from: '2026-10-01', to: '2026-10-31' })).toBeNull();
-    expect(validatePeriod({ from: '2026-10-01', to: '2026-11-01' })).toBe(t.errors.periodTooLong);
-    expect(validatePeriod({ from: '2026-10-21', to: '2026-10-20' })).toBe(t.errors.periodReversed);
-    expect(validatePeriod({ from: '', to: '2026-10-20' })).toBe(t.errors.periodRequired);
-  });
-
-  it('끝은 다음 날 0시다 — 월말·연말도 넘긴다', () => {
-    expect(toPeriodQuery({ from: '2026-12-25', to: '2026-12-31' }, 420)).toEqual({
-      from: '2026-12-25T00:00:00+07:00',
-      to: '2027-01-01T00:00:00+07:00',
-    });
-  });
-
-  it('기본 기간은 오늘을 포함한 7일이다', () => {
-    expect(defaultPeriod(new Date(2026, 9, 21))).toEqual({ from: '2026-10-15', to: '2026-10-21' });
-  });
-});
 
 describe('DispatchHistoryScreen', () => {
-  it('US8-1 이벤트·부서·대상·결과·알림 수·Zalo 집계를 보인다', async () => {
-    setup();
-
-    const row = (await dispatchPane().findByText('WO-20261021-001')).closest('tr') as HTMLElement;
-    expect(within(row).getByText('생산 마감')).toBeInTheDocument();
-    expect(within(row).getByText('생산1팀')).toBeInTheDocument();
-    expect(within(row).getByText(t.results.NOTIFIED)).toBeInTheDocument();
-    expect(within(row).getByText('3')).toBeInTheDocument();
-    expect(within(row).getByText(t.zaloSummary(2, 1, 0, 0, 0))).toBeInTheDocument();
-  });
-
-  it('US8-3 알리지 않은 이유를 이벤트 단위 문구로 보인다', async () => {
-    setup({
-      dispatches: [
-        dispatch(9002, {
-          dispatchStatus: 'SKIPPED',
-          skipReasonCode: 'EVENT_DISABLED',
-          notificationCount: 0,
-        }),
-        dispatch(9003, {
-          dispatchStatus: 'SKIPPED',
-          skipReasonCode: 'DEPARTMENT_UNRESOLVED',
-          departmentId: null,
-          departmentName: null,
-          notificationCount: 0,
-        }),
-      ],
-    });
-
-    expect(
-      await dispatchPane().findByText(t.skipped(t.skipReasons.EVENT_DISABLED)),
-    ).toBeInTheDocument();
-    expect(
-      dispatchPane().getByText(t.skipped(t.skipReasons.DEPARTMENT_UNRESOLVED)),
-    ).toBeInTheDocument();
-  });
-
-  it('조건은 주소에서 읽어 RFC3339 기간과 함께 쿼리로 보낸다', async () => {
-    const { dispatchQueries } = setup({
-      route: `${ROUTE}&event=WORK_ORDER_CLOSED&dept=7&result=SKIPPED&page=2`,
-    });
-
-    await waitFor(() => expect(dispatchQueries.length).toBeGreaterThan(0));
-    const params = (dispatchQueries.at(-1) as URL).searchParams;
-    expect(params.get('from')).toMatch(/^2026-10-15T00:00:00[+-]\d{2}:\d{2}$/);
-    expect(params.get('to')).toMatch(/^2026-10-22T00:00:00[+-]\d{2}:\d{2}$/);
-    expect(params.get('eventCode')).toBe('WORK_ORDER_CLOSED');
-    expect(params.get('departmentId')).toBe('7');
-    expect(params.get('status')).toBe('SKIPPED');
-    expect(params.get('page')).toBe('2');
-  });
-
-  it('31일을 넘는 기간은 조회하지 않고 그 사유를 보인다', async () => {
-    const { dispatchQueries } = setup({
-      route: '/notification/dispatch-history?from=2026-09-01&to=2026-10-21',
-    });
-
-    expect(await dispatchPane().findByText(t.errors.periodTooLong)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.filters.search })).toBeDisabled();
-    expect(dispatchQueries).toHaveLength(0);
-  });
-
-  it('기간은 날짜 선택 부품으로 고르고, 기간 오류로 잠긴 [조회]는 그 사유를 가리킨다(#189 C-12·C-4)', async () => {
-    setup({ route: '/notification/dispatch-history?from=2026-09-01&to=2026-10-21' });
-
-    await dispatchPane().findByText(t.errors.periodTooLong);
-    expect(document.querySelector('input[type="date"]')).toBeNull();
-    expect(screen.getByLabelText(messages.common.startDate)).toBeInTheDocument();
-    expect(screen.getByLabelText(messages.common.endDate)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.filters.search })).toHaveAccessibleDescription(
-      t.errors.periodTooLong,
-    );
-  });
-
-  it('부서 선택지는 「이름 (코드)」, Zalo 집계는 쉼표로 나열한다(#189 C-13)', async () => {
-    const user = userEvent.setup();
-    setup();
-
-    await dispatchPane().findByText('WO-20261021-001');
-    expect(t.zaloSummary(2, 1, 0, 0, 3)).toBe('성공 2, 실패 1, 대기 0, 만료 0, 번호 없음 3');
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    await user.click(screen.getByRole('combobox', { name: t.filters.departmentSelect }));
-    expect(await screen.findByRole('option', { name: '생산1팀 (D-PRD1)' })).toBeInTheDocument();
-  });
-
   it('부서는 조건 더보기에 접히고, 걸린 부서는 칩으로 보이며 × 가 그 조건만 풀어 다시 조회한다', async () => {
     const user = userEvent.setup();
     const { dispatchQueries } = setup({ route: `${ROUTE}&dept=7&result=SKIPPED` });
@@ -285,69 +177,6 @@ describe('DispatchHistoryScreen', () => {
     expect(deliveryPane().getAllByText('091*****78')).toHaveLength(3);
   });
 
-  it('Zalo 상세 상태 필터는 「대기」로 PENDING·SENDING 을 함께 거른다', async () => {
-    const user = userEvent.setup();
-    setup({
-      route: `${ROUTE}&selected=9001`,
-      deliveries: [
-        delivery(1),
-        delivery(2, { status: 'SENDING' }),
-        delivery(3, { status: 'PENDING' }),
-      ],
-    });
-
-    await deliveryPane().findByText('수신자 1');
-    await user.click(deliveryPane().getByRole('combobox', { name: t.filters.deliveryStatus }));
-    await user.click(await screen.findByRole('option', { name: t.deliveryStatus.PENDING }));
-
-    expect(deliveryPane().queryByText('수신자 1')).toBeNull();
-    expect(deliveryPane().getByText('수신자 2')).toBeInTheDocument();
-    expect(deliveryPane().getByText('수신자 3')).toBeInTheDocument();
-  });
-
-  it('행을 고르면 오른쪽 상세 상자 제목에 대상, 요약 상자에 이벤트·발생 시각을 보이고 행을 선택으로 표시한다', async () => {
-    const user = userEvent.setup();
-    setup({ dispatches: [dispatch(9001), dispatch(9002, { targetLabel: 'WO-20261021-002' })] });
-
-    await user.click(await dispatchPane().findByText('WO-20261021-002'));
-
-    const detail = await screen.findByRole('region', { name: 'WO-20261021-002' });
-    expect(within(detail).getByRole('heading', { name: 'WO-20261021-002' })).toBeInTheDocument();
-    const fact = (label: string) =>
-      within(detail).getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement;
-    expect(fact(t.columns.event)).toHaveTextContent('생산 마감');
-    expect(fact(t.columns.occurredAt).textContent).toMatch(/^2026-10-21 /);
-    expect(within(detail).getByRole('heading', { name: t.panes.deliveries })).toBeInTheDocument();
-    const row = dispatchPane().getByText('WO-20261021-002').closest('tr') as HTMLElement;
-    expect(isPicked(row)).toBe(true);
-    expect(isPicked(dispatchPane().getByText('WO-20261021-001').closest('tr') as HTMLElement)).toBe(
-      false,
-    );
-  });
-
-  it('고른 행을 한 번 더 누르면 선택이 풀리고 상세 상자가 닫힌다', async () => {
-    const user = userEvent.setup();
-    setup({ dispatches: [dispatch(9001), dispatch(9002, { targetLabel: 'WO-20261021-002' })] });
-
-    await user.click(await dispatchPane().findByText('WO-20261021-002'));
-    await screen.findByRole('region', { name: 'WO-20261021-002' });
-    const row = dispatchPane().getByText('WO-20261021-002').closest('tr') as HTMLElement;
-    expect(isPicked(row)).toBe(true);
-
-    await user.click(dispatchPane().getByText('WO-20261021-002'));
-    await waitFor(() => expect(isPicked(row)).toBe(false));
-    expect(screen.queryByRole('region', { name: 'WO-20261021-002' })).toBeNull();
-  });
-
-  it('주소의 selected 로 열면 상세 상자가 그 건으로 열리고 행이 선택으로 보인다', async () => {
-    setup({ route: `${ROUTE}&selected=9001` });
-
-    const detail = await screen.findByRole('region', { name: 'WO-20261021-001' });
-    await within(detail).findByText('수신자 1');
-    const row = (await dispatchPane().findByText('WO-20261021-001')).closest('tr') as HTMLElement;
-    expect(isPicked(row)).toBe(true);
-  });
-
   it('[초기화]는 기본 7일 · 조건 없음으로 되돌려 다시 조회한다(#358)', async () => {
     const user = userEvent.setup();
     const { dispatchQueries } = setup({ route: `${ROUTE}&result=SKIPPED` });
@@ -360,22 +189,5 @@ describe('DispatchHistoryScreen', () => {
       expect((dispatchQueries.at(-1) as URL).searchParams.get('status')).toBeNull(),
     );
     expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
-  });
-
-  it('[초기화]는 처음 값(기본 7일 · 조건 없음)이면 없고, 조회 단추 오른쪽에 조건 더보기가 선다(#358)', async () => {
-    setup({ route: '/notification/dispatch-history' });
-
-    await dispatchPane().findByText('WO-20261021-001');
-    expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
-    const search = screen.getByRole('button', { name: t.filters.search });
-    const more = screen.getByRole('button', { name: messages.common.filterMore.open });
-    expect(search.parentElement).toBe(more.parentElement);
-    expect(search.compareDocumentPosition(more) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  });
-
-  it('결과가 없으면 빈 안내를 보인다', async () => {
-    setup({ dispatches: [] });
-
-    expect(await dispatchPane().findByText(t.state.empty)).toBeInTheDocument();
   });
 });

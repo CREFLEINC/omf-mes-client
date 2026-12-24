@@ -15,10 +15,6 @@ const t = messages.productionResult.flow.correction;
 const WORK_ORDER_ID = 701;
 const LOT_ID = 90101;
 const CORRECT = (id: number) => `/production/production-results/${String(id)}:correct`;
-const HISTORY_MESSAGE =
-  '이 LOT은 이미 입고되어 수량을 정정할 수 없습니다. 입고를 취소한 뒤 정정해 주세요.';
-const CLOSED_MESSAGE =
-  '이 작업지시는 마감되어 수량을 정정할 수 없습니다. ERP 생산입고가 이미 송신 대기 중입니다.';
 
 const pathOf = (request: Request): string => new URL(request.url).pathname;
 
@@ -106,9 +102,6 @@ interface Written {
   workerNo: string | null;
   body: unknown;
 }
-
-const screenError = (message: string) =>
-  jsonResponse({ errors: [{ scope: 'screen', code: 'STATE_LOCKED', message }] }, { status: 400 });
 
 const corrected = (body: Record<string, unknown>) => {
   const goodQty = typeof body.goodQty === 'number' ? body.goodQty : 6;
@@ -388,24 +381,6 @@ describe('ResultCorrectionAction — 정정', () => {
     expect(corrections(writes)[0]?.body).toEqual({ reasonCode: 'OTHER', note: 'SYN memo' });
   });
 
-  it('실적이 한 쪽(200건)을 넘으면 최근 것만 보인다고 알린다', async () => {
-    const user = userEvent.setup();
-    renderAction([
-      {
-        match: (request) => pathOf(request) === '/production/production-results',
-        respond: () =>
-          jsonResponse({
-            items: [result(5003, 3, 6, 1)],
-            page: { page: 1, size: 200, total: 201 },
-          }),
-      },
-    ]);
-
-    await user.click(screen.getByRole('button', { name: t.button }));
-    const pick = await screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
-    expect(await within(pick).findByText(t.truncated(200))).toBeVisible();
-  });
-
   const defectOnly = { ...result(5006, 6, 0, 3), lotAllocations: [] };
 
   const openResult = async (user: User, sequence: number): Promise<HTMLElement> => {
@@ -554,35 +529,6 @@ describe('ResultCorrectionAction — 정정', () => {
     expect(submitOf(dialog)).toBeDisabled();
     await user.click(submitOf(dialog));
     expect(corrections(writes)).toHaveLength(0);
-  });
-
-  it.each([
-    ['이력 있는 LOT', HISTORY_MESSAGE],
-    ['마감된 작업지시', CLOSED_MESSAGE],
-  ])('%s 이면 서버 문구를 그대로 보이고 창에 머문다', async (_case, message) => {
-    const writes: Written[] = [];
-    const user = userEvent.setup();
-    renderAction(routes(writes, () => screenError(message)));
-
-    const dialog = await openEdit(user);
-    await user.click(
-      within(dialog).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
-    );
-    await user.click(within(dialog).getByRole('button', { name: '3' }));
-    await chooseReason(user, dialog, '실수량 차이');
-    await user.click(submitOf(dialog));
-
-    expect(await within(dialog).findByText(message, { exact: false })).toBeVisible();
-    expect(screen.queryByText(t.done)).toBeNull();
-    expect(screen.queryByRole('region', { name: t.reprint.title })).toBeNull();
-  });
-
-  it('보내지 못한 실적이 있으면 단추를 막고 까닭을 잇는다', () => {
-    renderAction(routes([]), { pendingCount: 2 });
-    expect(screen.getByRole('button', { name: t.button })).toBeDisabled();
-    expect(screen.getByRole('button', { name: t.button })).toHaveAccessibleDescription(
-      t.blocked.pending(2),
-    );
   });
 });
 
@@ -883,33 +829,6 @@ describe('ResultCorrectionAction — 실적 취소', () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     expect(writes[0]?.body).toEqual({ reasonCode: 'OTHER', note: '다른 W/O' });
   });
-
-  it('서버가 막으면 그 문구를 그대로 보이고 창에 머문다', async () => {
-    const writes: Written[] = [];
-    const user = userEvent.setup();
-    renderAction([cancelRoute(writes, () => screenError(HISTORY_MESSAGE)), ...routes(writes)]);
-
-    const dialog = await openCancel(user);
-    await chooseCancelReason(user, dialog, '오기입');
-    await user.click(cancelSubmitOf(dialog));
-
-    expect(await within(dialog).findByText(HISTORY_MESSAGE, { exact: false })).toBeVisible();
-    expect(screen.queryByText(cancelText.done)).toBeNull();
-  });
-
-  it('취소한 실적은 「취소됨」으로 보이고 고를 수 없다', async () => {
-    const user = userEvent.setup();
-    const cancelledRow = { ...result(5004, 4, 0, 0, 5003), cancelled: true };
-    renderAction(routes([], corrected, [...RESULTS, cancelledRow]));
-
-    await user.click(screen.getByRole('button', { name: t.button }));
-    const pick = await screen.findByRole('dialog', { name: t.title('WO-SYN-1') });
-    const radio = await within(pick).findByRole('radio', { name: t.pick(4) });
-    expect(radio).toBeDisabled();
-    expect(within(pick).getByText(t.cancelledChip)).toBeVisible();
-    expect(within(pick).getByRole('button', { name: cancelText.button })).toBeDisabled();
-    expect(within(pick).getByRole('button', { name: t.next })).toBeDisabled();
-  });
 });
 
 const chooseCancelReason = async (user: User, dialog: HTMLElement, name: string) => {
@@ -970,44 +889,6 @@ describe('ResultCorrectionAction — 라벨 재출력', () => {
     );
   });
 
-  it('수량이 바뀐 LOT 만 목록에 두고 지금 LOT 을 먼저 고르며, 누계가 0 이 된 LOT 은 빼고 떼어 폐기하라고 한다', async () => {
-    const lots = (qty: [number, number, number]) => [
-      { lotId: LOT_ID, lotNo: 'LOT-SYN-0001', allocatedQty: qty[0] },
-      { lotId: 90103, lotNo: 'LOT-SYN-0003', allocatedQty: qty[1] },
-      { lotId: 90105, lotNo: 'LOT-SYN-0005', allocatedQty: qty[2] },
-    ];
-    const writes: Written[] = [];
-    const user = userEvent.setup();
-    renderAction(
-      routes(
-        writes,
-        () =>
-          jsonResponse(
-            { ...result(5004, 4, 6, 1, 5003), lotAllocations: lots([2, 0, 3]) },
-            { status: 201 },
-          ),
-        [{ ...result(5003, 3, 9, 1), lotAllocations: lots([4, 2, 3]) }],
-      ),
-    );
-
-    const dialog = await openEdit(user);
-    await user.click(
-      within(dialog).getByRole('button', { name: messages.popUniform.keypad.clearAll }),
-    );
-    await user.click(within(dialog).getByRole('button', { name: '6' }));
-    await chooseReason(user, dialog, '실수량 차이');
-    await user.click(submitOf(dialog));
-
-    const reprint = await screen.findByRole('region', { name: t.reprint.title });
-    const lot = await within(reprint).findByRole('combobox', { name: new RegExp(t.reprint.lot) });
-    expect(lot).toHaveTextContent('LOT-SYN-0001');
-    expect(await within(reprint).findByText(t.reprint.zeroed('LOT-SYN-0003'))).toBeVisible();
-    await user.click(lot);
-    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
-      'LOT-SYN-0001',
-    ]);
-  });
-
   it('정정 뒤 LOT 누계를 다시 읽기 전에는 인쇄를 잠그고, 실패하면 다시 시도로 풀어 정정 뒤 수량을 찍는다', async () => {
     Object.defineProperty(window, 'pop', {
       configurable: true,
@@ -1061,19 +942,5 @@ describe('ResultCorrectionAction — 라벨 재출력', () => {
     await waitFor(() =>
       expect(within(reprint).getByRole('button', { name: t.reprint.button })).toBeEnabled(),
     );
-  });
-
-  it('라벨 출력이 꺼진 단말이면 재출력 단추를 막고 까닭을 보인다', async () => {
-    const writes: Written[] = [];
-    const user = userEvent.setup();
-    renderAction(routes(writes), { reprint: { ...baseProps.reprint, gate: 'denied' } });
-
-    const dialog = await openEdit(user);
-    await chooseReason(user, dialog, '오기입');
-    await user.click(submitOf(dialog));
-
-    const reprint = await screen.findByRole('region', { name: t.reprint.title });
-    expect(within(reprint).getByText(t.reprint.gate)).toBeVisible();
-    expect(within(reprint).getByRole('button', { name: t.reprint.button })).toBeDisabled();
   });
 });

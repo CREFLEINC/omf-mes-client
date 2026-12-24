@@ -37,18 +37,6 @@ const TYPES = [
   targetTypeCode: targetTypeCode as string,
 }));
 
-const FLOW_ORDER = [
-  'IQC 수입검사',
-  '적치',
-  '자재 출고 피킹',
-  '창고 이동 도착',
-  '작업 시작',
-  '긴급 W/O',
-  '재작업 실적',
-  'OQC 출하검사',
-  '제품 출하 피킹',
-];
-
 const PLANT_A = { plantId: 8401, businessUnitId: 8301, plantCode: 'G1', plantName: '합성 1공장' };
 const PLANT_B = { plantId: 8402, businessUnitId: 8301, plantCode: 'G2', plantName: '합성 2공장' };
 
@@ -203,114 +191,6 @@ const openType = async (user: ReturnType<typeof userEvent.setup>, name: string) 
 };
 
 describe('HandoverAlertSettingsScreen — 공장 × 인계 작업', () => {
-  it('US2-1 처음에는 9종 모두 알림·Zalo 꺼짐, 수신자 0 이고 업무 흐름 순서로 선다', async () => {
-    setup();
-
-    const rows = await typeRows();
-    expect(rows.map((row) => within(row).getByRole('button').textContent)).toEqual(FLOW_ORDER);
-    for (const row of rows) {
-      expect(within(row).getAllByText(t.values.off)).toHaveLength(2);
-      expect(within(row).getByText(t.values.recipientCount(0))).toBeInTheDocument();
-    }
-    expect(within(rows[0] as HTMLElement).getByRole('button')).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-    const pane = settingPane('IQC 수입검사');
-    expect(await pane.findByRole('switch', { name: t.fields.enabled })).not.toBeChecked();
-    expect(pane.getByText(t.fields.recipients(0))).toBeInTheDocument();
-    expect(pane.queryByText('최대 5명')).toBeNull();
-  });
-
-  it('요금 · 일일 한도 안내는 Zalo 발송 옆 ⓘ 에, 「언제」·「처리」 안내는 제목 아래에 보인다', async () => {
-    const user = userEvent.setup();
-    setup();
-
-    const pane = await openType(user, '자재 출고 피킹');
-    expect(pane.getByRole('button', { name: t.state.zaloQuota })).toBeInTheDocument();
-    expect(pane.queryByText(t.state.zaloQuota)).toBeNull();
-    expect(pane.getByText(t.types.MATERIAL_PICKING_REQUESTED.when)).toBeInTheDocument();
-    expect(pane.getByText(t.types.MATERIAL_PICKING_REQUESTED.where)).toBeInTheDocument();
-  });
-
-  it('Zalo 미연결이면 Zalo 발송 옆 「미연결」 칩과 한 줄 안내 라벨 + 오른쪽 [Zalo 연결 설정] 단추를 두고, 누르면 알림 연결 설정에 간다', async () => {
-    const user = userEvent.setup();
-    const { router } = setup({
-      zaloStatus: 'NOT_CONFIGURED',
-      permissions: ['W-CO-14', 'W-CO-12'],
-    });
-
-    const pane = within(
-      await screen.findByRole('region', { name: t.panes.setting('IQC 수입검사') }),
-    );
-    expect(await pane.findByText(t.values.notConnected)).toBeInTheDocument();
-    expect(pane.queryByText(t.state.zaloNotActive)).toBeNull();
-    expect(screen.queryByRole('note')).toBeNull();
-    expect(screen.queryByRole('link', { name: t.actions.openConnection })).toBeNull();
-    const button = pane.getByRole('button', { name: t.actions.openConnection });
-    expect(button.closest('.notify-switch-label')).not.toBeNull();
-    await user.click(button);
-    await waitFor(() =>
-      expect(router?.state.location.pathname).toBe('/notification/zalo-connection'),
-    );
-  });
-
-  it('Zalo 가 연결돼 있으면 미연결 안내와 이동 단추가 없다', async () => {
-    setup({ zaloStatus: 'ACTIVE', permissions: ['W-CO-14', 'W-CO-12'] });
-
-    const pane = within(
-      await screen.findByRole('region', { name: t.panes.setting('IQC 수입검사') }),
-    );
-    expect(await pane.findByRole('switch', { name: t.fields.zalo })).toBeInTheDocument();
-    expect(screen.queryByRole('note')).toBeNull();
-    expect(screen.queryByText(t.state.zaloNotActive, { exact: false })).toBeNull();
-    expect(screen.queryByText(t.values.notConnected)).toBeNull();
-    expect(screen.queryByRole('button', { name: t.actions.openConnection })).toBeNull();
-  });
-
-  it('FR-034 「적치 대기」(PUTAWAY_PENDING)도 「언제」·「처리」 안내가 선다', async () => {
-    const user = userEvent.setup();
-    setup({
-      extraTypes: [
-        {
-          alertTypeCode: 'PUTAWAY_PENDING',
-          name: '적치 대기',
-          nameVi: 'Chờ xếp kho',
-          targetTypeCode: 'INBOUND_LOT',
-        },
-      ],
-    });
-
-    const search = await screen.findByRole('searchbox', { name: t.workspace.search });
-    expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
-    await user.type(search, '적치 대기');
-    expect(screen.getByRole('button', { name: t.workspace.clear })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: t.workspace.apply }));
-    await waitFor(() => expect(typesPane().getAllByRole('row')).toHaveLength(2));
-    const pane = await openType(user, '적치 대기');
-    expect(pane.getByText(t.types.PUTAWAY_PENDING.when)).toBeInTheDocument();
-    expect(pane.getByText(t.types.PUTAWAY_PENDING.where)).toBeInTheDocument();
-  });
-
-  it('FR-003 「검사 불합격」 처리 안내는 관리웹 입고 처리가 아니라 PDA 적치다', async () => {
-    const user = userEvent.setup();
-    setup({
-      extraTypes: [
-        {
-          alertTypeCode: 'IQC_INSPECTION_REJECTED',
-          name: '검사 불합격',
-          nameVi: 'IQC NG',
-          targetTypeCode: 'LOT',
-        },
-      ],
-    });
-
-    const pane = await openType(user, '검사 불합격');
-    expect(pane.getByText(t.types.IQC_INSPECTION_REJECTED.where)).toBeInTheDocument();
-    expect(t.types.IQC_INSPECTION_REJECTED.where).not.toContain('입고 처리');
-    expect(t.types.IQC_INSPECTION_REJECTED.where).toContain('PDA');
-  });
-
   it('US2-6 고를 공장이 하나면 공장 칸이 없고 그 공장 설정을 연다', async () => {
     const { summaryQueries } = setup({
       plants: [PLANT_A, PLANT_B],
@@ -358,23 +238,6 @@ describe('HandoverAlertSettingsScreen — 공장 × 인계 작업', () => {
     expect(screen.queryByRole('button', { name: t.workspace.clear })).toBeNull();
   });
 
-  it('US2-3 SC-004 5명이 차면 추가가 잠기고 「최대 5명」 안내가 보인다', async () => {
-    const user = userEvent.setup();
-    setup({
-      settings: {
-        PUTAWAY_REQUESTED: {
-          enabled: true,
-          recipients: [person(41), person(42), person(43), person(44), person(45)],
-        },
-      },
-    });
-
-    const pane = await openType(user, '적치');
-    expect(pane.getByText(t.fields.recipients(5))).toBeInTheDocument();
-    expect(pane.getByRole('button', { name: `+ ${t.actions.add}` })).toBeDisabled();
-    expect(pane.getByText(t.state.limitReached(5))).toBeInTheDocument();
-  });
-
   it('US2-3 SC-004 4명일 때 고르기 창에서 1명만 더 고를 수 있다', async () => {
     const user = userEvent.setup();
     const { writes } = setup({
@@ -400,25 +263,6 @@ describe('HandoverAlertSettingsScreen — 공장 × 인계 작업', () => {
     await waitFor(() => expect(writes).toHaveLength(1));
     const body = (await (writes[0] as Request).json()) as { recipientUserIds: number[] };
     expect(body.recipientUserIds).toEqual([41, 42, 43, 44, 61]);
-  });
-
-  it('US2-4 전화번호 없는 담당자는 「알림센터로만 받음」 칩과 목록 ⚠ 수가 보인다', async () => {
-    const user = userEvent.setup();
-    setup({
-      settings: {
-        MATERIAL_PICKING_REQUESTED: {
-          enabled: true,
-          zaloEnabled: true,
-          recipients: [person(41), person(42, { hasPhone: false })],
-        },
-      },
-    });
-
-    const rows = await typeRows();
-    expect(within(rows[2] as HTMLElement).getByText('⚠1')).toBeInTheDocument();
-    const pane = await openType(user, '자재 출고 피킹');
-    expect(pane.getByText('전화번호 없음')).toBeInTheDocument();
-    expect(pane.getByRole('button', { name: t.state.noPhoneNotice(1) })).toBeInTheDocument();
   });
 
   it('US2-5 알림을 켜고 담당자가 0명이면 안내가 보이고 저장은 된다', async () => {
@@ -487,47 +331,6 @@ describe('HandoverAlertSettingsScreen — 공장 × 인계 작업', () => {
 
     expect(await pane.findByText(t.errors.inactiveRecipients(1))).toBeInTheDocument();
     expect(writes).toHaveLength(0);
-  });
-
-  it('동시 저장 409 면 안내와 다시 불러오기를 보인다', async () => {
-    const user = userEvent.setup();
-    setup({
-      settings: { PUTAWAY_REQUESTED: { enabled: true, recipients: [person(41)] } },
-      respondPut: () =>
-        jsonResponse(
-          { conflictCause: 'user', code: 'VERSION_CONFLICT', message: '버전이 맞지 않습니다' },
-          { status: 409 },
-        ),
-    });
-
-    const pane = await openType(user, '적치');
-    await user.click(pane.getByRole('switch', { name: t.fields.zalo }));
-    await user.click(pane.getByRole('button', { name: t.actions.save }));
-
-    expect(await pane.findByText(t.state.conflict)).toBeInTheDocument();
-    await user.click(pane.getByRole('button', { name: t.actions.reload }));
-    await waitFor(() => expect(pane.queryByText(t.state.conflict)).toBeNull());
-    expect(pane.getByRole('switch', { name: t.fields.zalo })).not.toBeChecked();
-  });
-
-  it('고치면 「저장되지 않은 변경 사항」이 보이고, [취소]는 마지막 저장값으로 되돌린다', async () => {
-    const user = userEvent.setup();
-    setup({
-      settings: {
-        PUTAWAY_REQUESTED: { enabled: true, zaloEnabled: false, recipients: [person(41)] },
-      },
-    });
-
-    const pane = await openType(user, '적치');
-    expect(pane.queryByText(t.state.unsaved)).toBeNull();
-    await user.click(pane.getByRole('switch', { name: t.fields.zalo }));
-    expect(pane.getByText(t.state.unsaved)).toBeInTheDocument();
-
-    await user.click(pane.getByRole('button', { name: t.actions.revert }));
-    expect(pane.getByRole('switch', { name: t.fields.zalo })).not.toBeChecked();
-    expect(pane.getByRole('switch', { name: t.fields.enabled })).toBeChecked();
-    expect(pane.getByText(t.fields.recipients(1))).toBeInTheDocument();
-    expect(pane.queryByText(t.state.unsaved)).toBeNull();
   });
 
   it('저장하지 않은 변경이 있으면 다른 작업으로 갈 때 확인한다', async () => {

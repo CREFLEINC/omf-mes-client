@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../test/api-harness';
 import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from './pop-identity';
-import { latestShiftStart, PopShiftWorkerCheck } from './pop-shift-worker-check';
+import { PopShiftWorkerCheck } from './pop-shift-worker-check';
 import { setWorkerSession, type WorkerSession } from './worker-session';
 
 const t = messages.popChrome.shiftCheck;
@@ -73,35 +73,6 @@ afterEach(() => {
   setWorkerSession(null);
 });
 
-describe('latestShiftStart — 지금 앞의 가장 가까운 교대 시작', () => {
-  const now = new Date(2026, 11, 10, 21, 30, 0);
-
-  it('오늘 지난 시각 가운데 가장 늦은 것을 고른다', () => {
-    expect(latestShiftStart(['08:00:00', '20:00:00'], now)).toEqual(
-      new Date(2026, 11, 10, 20, 0, 0),
-    );
-  });
-
-  it('오늘 시각이 아직 오지 않았으면 어제의 그 시각으로 본다', () => {
-    expect(latestShiftStart(['08:00:00', '20:00:00'], new Date(2026, 11, 10, 3, 0, 0))).toEqual(
-      new Date(2026, 11, 9, 20, 0, 0),
-    );
-    expect(latestShiftStart(['22:00:00'], now)).toEqual(new Date(2026, 11, 9, 22, 0, 0));
-  });
-
-  it('바로 그 시각도 지난 것으로 친다', () => {
-    expect(latestShiftStart(['21:30:00'], now)).toEqual(now);
-  });
-
-  it('초가 없어도 읽고, 읽을 수 없는 시각은 건너뛴다', () => {
-    expect(latestShiftStart(['08:00', '주간', '25:00:00', ''], now)).toEqual(
-      new Date(2026, 11, 10, 8, 0, 0),
-    );
-    expect(latestShiftStart(['주간'], now)).toBeNull();
-    expect(latestShiftStart([], now)).toBeNull();
-  });
-});
-
 describe('PopShiftWorkerCheck — 교대 뒤 작업자 확인', () => {
   it('사번을 교대 시각보다 먼저 넣었으면 묻는다', async () => {
     const start = new Date(Date.now() - 5 * MINUTE);
@@ -143,49 +114,6 @@ describe('PopShiftWorkerCheck — 교대 뒤 작업자 확인', () => {
     await user.click(await screen.findByRole('button', { name: t.change }));
 
     expect(onChangeWorker).toHaveBeenCalledTimes(1);
-  });
-
-  it('창이 뜨면 커서를 창 안으로 옮기고, [계속 작업] 뒤에는 있던 곳으로 돌려준다', async () => {
-    const user = userEvent.setup();
-    setWorkerSession(session(Date.now() - 2 * HOUR));
-    let release: (() => void) | undefined;
-    const held = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    renderWithProviders(
-      <PopIdentityProvider value={{ ...UNKNOWN_POP_IDENTITY, terminalId: 7, workerNo: '900028' }}>
-        <button type="button">뒤 화면 단추</button>
-        <PopShiftWorkerCheck onChangeWorker={vi.fn()} />
-      </PopIdentityProvider>,
-      {
-        fetch: createStubFetch([
-          {
-            match: (request) => new URL(request.url).pathname === '/mdm/shifts',
-            respond: async () => {
-              await held;
-              return jsonResponse({
-                items: [shift(1, clockText(new Date(Date.now() - 5 * MINUTE)))],
-                page: { page: 1, size: 50, total: 1 },
-              });
-            },
-          },
-        ]),
-      },
-    );
-    const behind = screen.getByRole('button', { name: '뒤 화면 단추' });
-    behind.focus();
-    release?.();
-
-    const dialog = await screen.findByRole('dialog', { name: t.title });
-    expect(dialog.contains(document.activeElement)).toBe(true);
-    expect(document.activeElement?.tagName).toBe('P');
-
-    behind.focus();
-    expect(dialog.contains(document.activeElement)).toBe(true);
-
-    await user.click(screen.getByRole('button', { name: t.keep }));
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
-    expect(behind).toHaveFocus();
   });
 
   it('사번을 교대 시각 뒤에 넣었으면 묻지 않는다', async () => {

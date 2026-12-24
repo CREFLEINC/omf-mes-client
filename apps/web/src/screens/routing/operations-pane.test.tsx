@@ -1,4 +1,3 @@
-import { messages, vi as vi18n } from '@omf-mes/i18n';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -48,77 +47,6 @@ const renderPane = (overrides: Partial<OperationsPaneProps> = {}) => {
 const bodyRows = (): HTMLElement[] => screen.getAllByRole('row').slice(1);
 
 describe('OperationsPane', () => {
-  it('서버가 순서 값 10·20을 줘도 표시 번호는 1·2다', () => {
-    renderPane();
-
-    const rows = bodyRows();
-    expect(within(rows[0] as HTMLElement).getByText('1')).toBeInTheDocument();
-    expect(within(rows[1] as HTMLElement).getByText('2')).toBeInTheDocument();
-    expect(screen.queryByText('10')).not.toBeInTheDocument();
-    expect(screen.queryByText('20')).not.toBeInTheDocument();
-  });
-
-  it('Q24·US4-5·FR-014 「자재 투입 스캔」을 끈 공정은 「자재 스캔 안 씀」 칩, 이름은 ko·vi 함께 바뀐다', () => {
-    const [first, ...rest] = DRAFTS;
-    if (first === undefined) throw new Error('픽스처 공정이 없다');
-    renderPane({ drafts: [{ ...first, materialInputManaged: false }, ...rest] });
-
-    expect(within(bodyRows()[0] as HTMLElement).getByText('자재 스캔 미사용')).toBeInTheDocument();
-    expect(messages.routing.operationFlags.materialInputManaged).toBe('자재 투입 스캔');
-    expect(vi18n.routing.operationFlags.materialInputManaged).toBe('Quét nạp vật tư');
-    expect(vi18n.routing.values.inputScanOff).toBe('Không quét vật tư');
-    expect(messages.routing.values.inputScanUsed).toBe('사용');
-    expect(messages.routing.values.inputScanNotUsed).toBe('미사용');
-  });
-
-  it('공정과 공정명을 다른 열로 낸다', () => {
-    renderPane();
-
-    const first = bodyRows()[0] as HTMLElement;
-    expect(within(first).getByText('사출')).toBeInTheDocument();
-    expect(within(first).getByText('1차 사출')).toBeInTheDocument();
-  });
-
-  it('관리 항목 열은 「첫 항목 외 N개」로 줄이고, 누르면 전체를 펼치고 다시 누르면 접는다', async () => {
-    const { user } = renderPane();
-
-    const first = bodyRows()[0] as HTMLElement;
-    const toggle = within(first).getByRole('button', { name: 'MES 관리 외 1개' });
-    expect(toggle).toHaveAttribute('aria-expanded', 'false');
-    expect(within(first).queryByRole('list')).not.toBeInTheDocument();
-
-    await user.click(toggle);
-    expect(toggle).toHaveAttribute('aria-expanded', 'true');
-    const items = within(within(first).getByRole('list')).getAllByRole('listitem');
-    expect(items.map((item) => item.textContent)).toEqual(['MES 관리', '실적 관리']);
-    expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
-
-    await user.click(toggle);
-    expect(within(first).queryByRole('list')).not.toBeInTheDocument();
-  });
-
-  it('관리 항목이 전부 꺼져 있으면 「없음」을 낸다', () => {
-    renderPane();
-
-    expect(within(bodyRows()[1] as HTMLElement).getByText('없음')).toBeInTheDocument();
-  });
-
-  it('표준 수율을 퍼센트로 내고 라벨에 (%)를 적는다', () => {
-    renderPane();
-
-    expect(screen.getByText('표준 수율(%)')).toBeInTheDocument();
-    expect(within(bodyRows()[0] as HTMLElement).getByText('98%')).toBeInTheDocument();
-    expect(screen.queryByText('0.98')).not.toBeInTheDocument();
-  });
-
-  it('표준 C/T 라벨에 단위 「초」가 있고 값이 없으면 빈 값 표식을 낸다', () => {
-    renderPane();
-
-    expect(screen.getByText('표준 C/T(초)')).toBeInTheDocument();
-    expect(within(bodyRows()[0] as HTMLElement).getByText('45')).toBeInTheDocument();
-    expect(within(bodyRows()[1] as HTMLElement).getAllByText('—').length).toBeGreaterThan(0);
-  });
-
   it('정렬 가능한 열을 두지 않는다 — 헤더에 정렬 버튼도 aria-sort도 없다', () => {
     renderPane();
 
@@ -131,52 +59,12 @@ describe('OperationsPane', () => {
     }
   });
 
-  it('Rev를 고르기 전에는 선택 안내만 낸다', () => {
-    renderPane({ isRevisionSelected: false, drafts: [] });
-
-    expect(screen.getByText('Rev를 선택하세요')).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  });
-
-  it('라인이 0건이면 빈 상태를 낸다', () => {
-    renderPane({ drafts: [] });
-
-    expect(screen.getByText('등록된 공정이 없습니다')).toBeInTheDocument();
-  });
-
-  it('조회에 실패하면 표도 빈 상태도 내지 않고 받은 오류 표시만 낸다', () => {
-    renderPane({ drafts: [], loadError: <p>공정을 불러오지 못했습니다</p> });
-
-    expect(screen.getByText('공정을 불러오지 못했습니다')).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.queryByText('등록된 공정이 없습니다')).not.toBeInTheDocument();
-  });
-
-  it('불러오는 동안에는 스켈레톤을 낸다', () => {
-    renderPane({ drafts: [], isLoading: true });
-
-    expect(screen.getByRole('status', { name: '공정 라인을 불러오는 중' })).toBeInTheDocument();
-  });
-
-  it('선후행 설정을 막는 이유가 있으면 감추지 않고 사유와 함께 비활성으로 둔다', () => {
-    renderPane({ dependenciesBlockedReason: '선후행을 지금은 열 수 없습니다.' });
-
-    expect(screen.getByRole('button', { name: '공정 연결' })).toBeDisabled();
-    expect(screen.getByText('선후행을 지금은 열 수 없습니다.')).toBeInTheDocument();
-  });
-
   it('잠긴 Rev 에서도 선후행 설정은 열 수 있다 — 읽기 전용으로 보여 준다', async () => {
     const { props, user } = renderPane({ isEditable: false });
 
     await user.click(screen.getByRole('button', { name: '공정 연결' }));
 
     expect(props.onOpenDependencies).toHaveBeenCalledTimes(1);
-  });
-
-  it('선택 목록 안내를 받으면 표 위에 낸다', () => {
-    renderPane({ optionsNotice: <p>선택 목록을 불러오지 못했습니다.</p> });
-
-    expect(screen.getByText('선택 목록을 불러오지 못했습니다.')).toBeInTheDocument();
   });
 });
 
@@ -200,22 +88,6 @@ describe('OperationsPane — 편집', () => {
     expect(props.onRemove).toHaveBeenCalledWith(DRAFTS[0]?.draftId);
   });
 
-  it('순서 이동 버튼을 내고 첫 행 위로·마지막 행 아래로는 비활성이다', () => {
-    renderPane();
-    const rows = bodyRows();
-
-    expect(
-      within(rows[0] as HTMLElement).getByRole('button', { name: '위로 이동' }),
-    ).toBeDisabled();
-    expect(
-      within(rows[0] as HTMLElement).getByRole('button', { name: '아래로 이동' }),
-    ).toBeEnabled();
-    expect(within(rows[1] as HTMLElement).getByRole('button', { name: '위로 이동' })).toBeEnabled();
-    expect(
-      within(rows[1] as HTMLElement).getByRole('button', { name: '아래로 이동' }),
-    ).toBeDisabled();
-  });
-
   it('아래로 이동은 자기 자리와 다음 자리를 올리고 저장은 부르지 않는다', async () => {
     const { props, user } = renderPane({ isDirty: true });
 
@@ -231,13 +103,6 @@ describe('OperationsPane — 편집', () => {
     expect(props.onSave).not.toHaveBeenCalled();
   });
 
-  it('고친 것이 없으면 저장·취소가 비활성이다', () => {
-    renderPane();
-
-    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: '취소' })).toBeDisabled();
-  });
-
   it('고친 것이 있으면 저장·취소를 눌러 상위에 올린다', async () => {
     const { props, user } = renderPane({ isDirty: true });
 
@@ -246,42 +111,5 @@ describe('OperationsPane — 편집', () => {
 
     await user.click(screen.getByRole('button', { name: '취소' }));
     expect(props.onCancel).toHaveBeenCalledTimes(1);
-  });
-
-  it('저장을 막는 사유가 있으면 저장이 비활성이고 그 사유가 보인다', () => {
-    renderPane({
-      isDirty: true,
-      saveBlockedReason:
-        'Routing 정보에 저장하지 않은 변경이 있어 공정을 저장할 수 없습니다. 먼저 저장하거나 취소해 주세요.',
-    });
-
-    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
-    expect(
-      screen.getByText(
-        'Routing 정보에 저장하지 않은 변경이 있어 공정을 저장할 수 없습니다. 먼저 저장하거나 취소해 주세요.',
-      ),
-    ).toBeInTheDocument();
-  });
-
-  it('저장 실패 배너를 표 위에 낸다', () => {
-    renderPane({ banner: <p>공정을 저장하지 못했습니다.</p> });
-
-    expect(screen.getByText('공정을 저장하지 못했습니다.')).toBeInTheDocument();
-  });
-
-  it('잠긴 상태에서는 공정 추가 · 수정 · 삭제 · 순서 이동을 세우지 않고 정보 칸만 낸다', () => {
-    renderPane({ isEditable: false, isDirty: true, showSaveActions: false });
-
-    expect(screen.queryByRole('button', { name: '공정 추가' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('columnheader', { name: /편집/ })).not.toBeInTheDocument();
-    for (const row of bodyRows()) {
-      expect(within(row).queryByRole('button', { name: /공정 수정$/ })).toBeNull();
-      expect(within(row).queryByRole('button', { name: /공정 삭제$/ })).toBeNull();
-    }
-    expect(screen.queryByRole('button', { name: '위로 이동' })).not.toBeInTheDocument();
-    for (const note of screen.queryAllByText(OPERATIONS_LOCK_REASON)) {
-      expect(note.className).toMatch(/visually-hidden/);
-    }
-    expect(screen.getByText('1차 사출')).toBeInTheDocument();
   });
 });

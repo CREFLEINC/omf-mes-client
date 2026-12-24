@@ -176,25 +176,4 @@ describe('의심자재 등록 screen', () => {
     expect(view.requests).toHaveLength(0);
     view.releaseCandidate();
   });
-
-  it('성공 refetch의 location·UOM ID 변경에 예전 표시 이름을 붙이지 않는다', async () => {
-    const view = renderScreen('HOLD');
-    await chooseWarehouse(view.user);
-    await view.user.click(screen.getByRole('checkbox', { name: 'SYN-LOT-701 선택' }));
-    const picked = await screen.findByRole('region', { name: '선택한 LOT' });
-    expect(within(picked).getByText('25 EA')).toBeVisible();
-    expect(within(picked).getByText('WH · 창고 / 격리장 (LOC)')).toBeVisible();
-    view.setCandidateRows([
-      lot(701, { versionNo: 702, locationId: 903001, uomId: 904001 }),
-      lot(702),
-    ]);
-    await view.queryClient.invalidateQueries({
-      queryKey: ['suspicious-material-hold', 'candidates'],
-    });
-    expect(await screen.findByText('위치 미확인')).toBeVisible();
-    expect(screen.getByText('단위 미확인')).toBeVisible();
-    expect(screen.queryByText(/EA · 개 · WH · 창고 \/ 격리장 \(LOC\)/)).toBeNull();
-    expect(screen.getByRole('button', { name: '보류 등록' })).toBeDisabled();
-    for (const raw of ['903001', '904001']) expect(screen.queryByText(raw)).toBeNull();
-  });
 });

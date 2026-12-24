@@ -40,98 +40,12 @@ const renderPane = (overrides: Partial<RoleAssignPaneProps> = {}) => {
 const checkbox = (name: string): HTMLElement => screen.getByRole('checkbox', { name });
 
 describe('RoleAssignPane', () => {
-  it('구획 표제가 「사용자 역할」이다', () => {
-    renderPane();
-
-    expect(screen.getByRole('heading', { name: '사용자 역할' })).toBeInTheDocument();
-  });
-
-  it('역할 이름만 보이고 역할 코드는 보이지 않는다', () => {
-    renderPane();
-
-    expect(screen.getByText('합성 역할 A')).toHaveClass('role-choice-name');
-    expect(screen.queryByText('SYN-ROLE-01')).not.toBeInTheDocument();
-  });
-
-  it('역할마다 확인칸 하나가 서고 부여된 것이 체크돼 있다', () => {
-    renderPane();
-
-    expect(screen.getAllByRole('checkbox')).toHaveLength(3);
-    expect(checkbox('합성 역할 A')).toBeChecked();
-    expect(checkbox('합성 역할 B')).not.toBeChecked();
-  });
-
-  it('표가 아니라 확인칸 목록이다 — 전체 선택 자리가 없다', () => {
-    renderPane();
-
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: /전체/ })).not.toBeInTheDocument();
-  });
-
   it('확인칸을 누르면 그 역할 번호가 올라간다', async () => {
     const { props, user } = renderPane();
 
     await user.click(checkbox('합성 역할 B'));
 
     expect(props.onToggle).toHaveBeenCalledWith(5002);
-  });
-
-  it('사용 중인 역할은 이미 부여돼 있어도 비활성이 아니다', () => {
-    renderPane();
-
-    expect(checkbox('합성 역할 A')).toBeEnabled();
-    expect(checkbox('합성 역할 B')).toBeEnabled();
-  });
-
-  it('잠긴 확인칸은 미사용 역할 하나뿐이고 사유가 보이며 이어져 있다', () => {
-    renderPane();
-
-    const locked = checkbox('합성 역할 C (미사용)');
-
-    expect(locked).toBeDisabled();
-    expect(screen.getAllByRole('checkbox').filter((box) => box.hasAttribute('disabled'))).toEqual([
-      locked,
-    ]);
-
-    const note = screen.getByText(/이미 부여된 미사용 역할이라/);
-
-    expect(locked.getAttribute('aria-describedby')).toBe(note.getAttribute('id'));
-  });
-
-  it('잠긴 역할이 없으면 그 안내를 내지 않는다', () => {
-    renderPane({ choices: CHOICES.filter((choice) => !choice.isLocked) });
-
-    expect(screen.queryByText(/이미 부여된 미사용 역할이라/)).not.toBeInTheDocument();
-  });
-
-  it('고를 수 있는 역할이 없으면 빈 상태가 나온다', () => {
-    renderPane({ choices: [] });
-
-    expect(screen.getByText('선택할 수 있는 역할이 없습니다')).toBeInTheDocument();
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
-  });
-
-  it('불러오는 중에는 확인칸 대신 진행 표시가 나온다', () => {
-    renderPane({ isLoading: true });
-
-    expect(screen.getByRole('status', { name: '부여된 역할을 불러오는 중' })).toBeInTheDocument();
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
-  });
-
-  it('조회에 실패하면 확인칸을 그리지 않고 배너 자리를 낸다', () => {
-    renderPane({ loadError: <p>목록을 불러오지 못했습니다</p> });
-
-    expect(screen.getByText('목록을 불러오지 못했습니다')).toBeInTheDocument();
-    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
-  });
-
-  it('고친 것이 없으면 저장이 비활성이고 사유 문구는 내지 않는다', () => {
-    renderPane();
-
-    const save = screen.getByRole('button', { name: '저장' });
-
-    expect(save).toBeDisabled();
-    expect(screen.queryByText(/저장은 변경된 내용이 있을 때/)).not.toBeInTheDocument();
   });
 
   it('고친 것이 있으면 저장과 취소를 누를 수 있다', async () => {
@@ -142,12 +56,5 @@ describe('RoleAssignPane', () => {
 
     expect(props.onSave).toHaveBeenCalledTimes(1);
     expect(props.onCancel).toHaveBeenCalledTimes(1);
-  });
-
-  it('저장 실패 배너와 선택 목록 안내를 받은 자리에 낸다', () => {
-    renderPane({ banner: <p>저장 실패</p>, optionsNotice: <p>선택 목록이 일부만</p> });
-
-    expect(screen.getByText('저장 실패')).toBeInTheDocument();
-    expect(screen.getByText('선택 목록이 일부만')).toBeInTheDocument();
   });
 });

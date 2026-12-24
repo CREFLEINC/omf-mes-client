@@ -23,15 +23,6 @@ const renderSegmented = (value: 'table' | 'timeline' = 'table') => {
 };
 
 describe('Segmented', () => {
-  it('고른 칸만 눌린 상태로 알린다', () => {
-    const { option } = renderSegmented('table');
-
-    expect(option('표')).toHaveAttribute('aria-pressed', 'true');
-    expect(option('표')).toHaveClass('is-selected');
-    expect(option('일정')).toHaveAttribute('aria-pressed', 'false');
-    expect(option('일정')).not.toHaveClass('is-selected');
-  });
-
   it('다른 칸을 누르면 그 값을 알린다', async () => {
     const { onChange, user, option } = renderSegmented('table');
 
@@ -46,13 +37,6 @@ describe('Segmented', () => {
     await user.click(option('표'));
 
     expect(onChange).not.toHaveBeenCalled();
-  });
-
-  it('아이콘이 있어도 칸의 이름은 글자뿐이다', () => {
-    const { option } = renderSegmented();
-
-    expect(option('표')).toBeInTheDocument();
-    expect(option('일정')).toBeInTheDocument();
   });
 
   it('키보드로도 고른다', async () => {

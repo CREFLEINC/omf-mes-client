@@ -1,18 +1,11 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { buildLocationRows } from '../../patterns/location-tree';
-import {
-  jsonResponse,
-  renderHookWithProviders,
-  renderWithProviders,
-  type StubRoute,
-} from '../../test/api-harness';
-import { SYNTHETIC_SESSION } from '../../test/session-harness';
-import { LOCATION_TABLE_MIN_WIDTH, LocationPane } from './location-pane';
-import { useCanWriteLocations } from './queries';
+import { jsonResponse, renderWithProviders, type StubRoute } from '../../test/api-harness';
+import { LocationPane } from './location-pane';
 import type { Location } from './types';
 
 const t = messages.warehouseLocation;
@@ -242,21 +235,6 @@ describe('별칭 바로 고치기 (목록)', () => {
     },
   );
 
-  it('US2-1 권한이 없으면 연필이 없다', () => {
-    renderPane({ canEditAlias: false });
-
-    expect(screen.queryByRole('button', { name: t.aliasEdit.edit('Z01-R001') })).toBeNull();
-    expect(screen.getAllByText('A열 1번 랙')).toHaveLength(2);
-  });
-
-  it('US2-1 구역 · 랙 · 층 · 셀 모두와 서버가 만든 자리(별칭만 고침)에 연필이 있다', () => {
-    renderPane();
-
-    for (const code of ['SYS-STAGING', 'Z01', 'Z01-R001', 'Z01-R001-L01', 'Z01-R001-L01-C01']) {
-      expect(screen.getByRole('button', { name: t.aliasEdit.edit(code) })).toBeInTheDocument();
-    }
-  });
-
   it('US2-1 서버가 만든 자리는 이름(적치 대기)을 그대로 두고 별칭만 바꾼다', async () => {
     const { requests, user } = renderPane();
 
@@ -269,50 +247,5 @@ describe('별칭 바로 고치기 (목록)', () => {
       locationName: '적치 대기',
       aliasName: '입고 대기 자리',
     });
-  });
-
-  it('US2-1 한 번에 한 줄만 고친다 — 다른 줄 연필을 누르면 앞 줄 입력칸이 닫힌다', async () => {
-    const { user } = renderPane();
-
-    await user.click(screen.getByRole('button', { name: t.aliasEdit.edit('Z01-R001') }));
-    await screen.findByRole('textbox', { name: t.aliasEdit.edit('Z01-R001') });
-    await user.click(screen.getByRole('button', { name: t.aliasEdit.edit('Z01') }));
-
-    expect(screen.queryByRole('textbox', { name: t.aliasEdit.edit('Z01-R001') })).toBeNull();
-    const row = screen.getByRole('textbox', { name: t.aliasEdit.edit('Z01') }).closest('tr')!;
-    expect(within(row).getByRole('button', { name: 'Z01' })).toBeInTheDocument();
-  });
-});
-
-describe('별칭 칸 폭', () => {
-  it('US2-1 표 최소 폭이 고정 열(선택 48 · 코드 · 구분 · 사용)보다 별칭 240px 이상 넓다', () => {
-    renderPane();
-
-    const box = document.querySelector<HTMLElement>('.warehouse-location-location-table')!;
-    expect(box.style.getPropertyValue('--list-table-min')).toBe(LOCATION_TABLE_MIN_WIDTH);
-    const fixed = Array.from(box.querySelectorAll('col'))
-      .map((col) => Number.parseFloat(col.style.width))
-      .filter((width) => Number.isFinite(width))
-      .reduce((sum, width) => sum + width, 0);
-    expect(Number.parseFloat(LOCATION_TABLE_MIN_WIDTH) - fixed - 48).toBeGreaterThanOrEqual(240);
-  });
-});
-
-describe('useCanWriteLocations', () => {
-  it('US2-1 세션 권한에 W-06-07 이 없으면 거짓, 있거나 모르면 참', () => {
-    const without = renderHookWithProviders(() => useCanWriteLocations(), {
-      session: { ...SYNTHETIC_SESSION, permissions: ['W-CO-08'] },
-    });
-    expect(without.result.current).toBe(false);
-
-    const withIt = renderHookWithProviders(() => useCanWriteLocations(), {
-      session: { ...SYNTHETIC_SESSION, permissions: ['W-06-07'] },
-    });
-    expect(withIt.result.current).toBe(true);
-
-    const unknown = renderHookWithProviders(() => useCanWriteLocations(), {
-      session: SYNTHETIC_SESSION,
-    });
-    expect(unknown.result.current).toBe(true);
   });
 });

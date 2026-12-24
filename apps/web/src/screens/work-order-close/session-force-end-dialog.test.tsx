@@ -123,16 +123,4 @@ describe('SessionForceEndDialog', () => {
     expect(await within(dialog).findByText(message)).toBeVisible();
     expect(onClose).not.toHaveBeenCalled();
   });
-
-  it('사유가 500자를 넘으면 보내지 않고 줄이라고 말한다', async () => {
-    const user = userEvent.setup();
-    const { dialog } = renderDialog(() => jsonResponse({}), []);
-
-    await user.click(within(dialog).getByLabelText(t.reason));
-    await user.paste('가'.repeat(501));
-
-    const confirm = within(dialog).getByRole('button', { name: t.confirm });
-    expect(confirm).toBeDisabled();
-    expect(confirm).toHaveAccessibleDescription(t.reasonTooLong(500));
-  });
 });

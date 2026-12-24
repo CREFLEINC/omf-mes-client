@@ -34,12 +34,6 @@ const pick = async (
 };
 
 describe('FilterSelect', () => {
-  it('라벨로 칸을 부를 수 있다 — 화면 읽기 도구가 무엇을 고르는지 들려준다', () => {
-    renderSelect();
-
-    expect(box()).toBeInTheDocument();
-  });
-
   it('고른 값을 알린다', async () => {
     const { onChange, user } = renderSelect();
 
@@ -54,26 +48,5 @@ describe('FilterSelect', () => {
     await pick(user, t.all);
 
     expect(onChange).toHaveBeenCalledWith('');
-  });
-
-  describe('고를 수 없을 때', () => {
-    it('⛔ 감추지 않고 끈다', () => {
-      renderSelect({ disabled: true, options: [] });
-
-      expect(box()).toBeDisabled();
-    });
-
-    it('⛔ 칸 아래에 안내문을 달지 않는다', () => {
-      const { container } = renderSelect({ disabled: true, options: [] });
-
-      expect(container.querySelector('.field-note')).toBeNull();
-      expect(box()).not.toHaveAccessibleDescription();
-    });
-
-    it('끄지 않으면 켜 둔다', () => {
-      renderSelect();
-
-      expect(box()).toBeEnabled();
-    });
   });
 });

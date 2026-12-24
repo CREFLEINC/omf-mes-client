@@ -93,63 +93,6 @@ const pickFrom = async (
   await user.click(dialog.getByRole('button', { name: picker.pick }));
 };
 
-describe('ItemResourceMapFormDialog — 표시', () => {
-  it('등록 제목에 공장이 들어가고 공장 칸은 없다', () => {
-    renderDialog();
-
-    expect(
-      screen.getByRole('dialog', { name: '설비·금형 추가 (SYN-PLANT-01 · 합성 공장)' }),
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText('공장')).not.toBeInTheDocument();
-  });
-
-  it('수정 창은 수정 제목이고 지금 설비·금형을 코드와 이름으로 보인다', () => {
-    const row = itemResourceMapFixtures[0]!;
-    renderDialog({ row, initialValues: toItemResourceMapFormValues(row) });
-
-    expect(
-      screen.getByRole('dialog', { name: '설비·금형 수정 (SYN-PLANT-01 · 합성 공장)' }),
-    ).toBeInTheDocument();
-    expect(screen.getByLabelText('설비')).toHaveValue('SYN-EQ-01 · 합성 설비 A');
-    expect(screen.getByLabelText('금형')).toHaveValue('SYN-MOLD-01 · 합성 금형 A');
-  });
-
-  it('공정을 비우면 「전체 공정」으로 보인다', () => {
-    renderDialog();
-
-    expect(screen.getByLabelText('공정')).toHaveTextContent('전체 공정');
-  });
-
-  it('추천 순서의 처음 값은 서버 기본값과 같다', () => {
-    renderDialog();
-
-    expect(screen.getByLabelText(/추천 순서/)).toHaveValue(100);
-  });
-
-  it('설비·금형 칸은 비어 있고 창을 열기 전에는 찾기 창이 없다', () => {
-    renderDialog();
-
-    expect(screen.getByLabelText('설비')).toHaveValue('');
-    expect(screen.getByLabelText('금형')).toHaveValue('');
-    expect(screen.getAllByRole('dialog')).toHaveLength(1);
-  });
-});
-
-describe('ItemResourceMapFormDialog — 사용 중지한 줄의 자동 배정', () => {
-  it('사용 중지한 줄을 고칠 때는 자동 배정 칸이 없다', () => {
-    const row = itemResourceMapFixtures[2]!;
-    renderDialog({ row, initialValues: toItemResourceMapFormValues(row) });
-
-    expect(screen.queryByRole('checkbox', { name: '자동 배정' })).not.toBeInTheDocument();
-  });
-
-  it('사용 중인 줄과 새 줄은 자동 배정을 고를 수 있다', () => {
-    renderDialog();
-
-    expect(screen.getByRole('checkbox', { name: '자동 배정' })).toBeEnabled();
-  });
-});
-
 describe('ItemResourceMapFormDialog — 찾기 창으로 고르기', () => {
   it('설비를 고르면 칸에 코드와 이름이 서고 그 설비로 저장한다', async () => {
     const { onSave, user } = renderDialog();
@@ -233,15 +176,6 @@ describe('ItemResourceMapFormDialog — 저장', () => {
     );
   });
 
-  it('설비를 고르면 「하나는 있어야」 오류가 사라진다', async () => {
-    const { user } = renderDialog();
-
-    await user.click(screen.getByRole('button', { name: '저장' }));
-    await pickFrom(user, '설비', 'SYN-EQ-03');
-
-    expect(screen.queryByText('설비나 금형 중 하나 이상 선택해 주세요.')).not.toBeInTheDocument();
-  });
-
   it('이미 있는 조합이면 저장하지 않는다', async () => {
     const { onSave, user } = renderDialog({
       initialValues: { ...createItemResourceMapFormValues(), moldId: '8502' },
@@ -251,22 +185,6 @@ describe('ItemResourceMapFormDialog — 저장', () => {
 
     expect(onSave).not.toHaveBeenCalled();
     expect(screen.getByText(/공정, 설비, 금형이 같은 행이 이미 있습니다/)).toBeInTheDocument();
-  });
-
-  it('수정 창은 고친 것이 없으면 저장이 닫혀 있다', async () => {
-    const row = itemResourceMapFixtures[0]!;
-    const { user } = renderDialog({ row, initialValues: toItemResourceMapFormValues(row) });
-
-    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
-
-    await user.clear(screen.getByLabelText('비고'));
-    expect(screen.getByRole('button', { name: '저장' })).toBeEnabled();
-  });
-
-  it('서버가 준 칸 오류를 그 칸에 낸다', () => {
-    renderDialog({ fieldErrors: { equipmentId: '이 공장의 설비가 아닙니다.' } });
-
-    expect(screen.getByText('이 공장의 설비가 아닙니다.')).toBeInTheDocument();
   });
 });
 

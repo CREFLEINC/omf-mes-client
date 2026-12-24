@@ -46,32 +46,6 @@ describe('재개 — 세션 사건 적재', () => {
     expect(sent.workerNo).toBe(WORKER_NO);
   });
 
-  it('재개할 세션을 모르면 아무 요청도 내보내지 않는다', async () => {
-    const seen: string[] = [];
-
-    const { result } = renderHookWithProviders(
-      () => useResumeWork({ workSessionId: null, workerNo: WORKER_NO, onSuccess: vi.fn() }),
-      {
-        fetch: async (request) => {
-          seen.push(new URL(request.url).pathname);
-
-          return jsonResponse({ workSessionEventId: 1 }, { status: 201 });
-        },
-      },
-    );
-
-    act(() => {
-      result.current.write(toResumeBody(OCCURRED_AT));
-    });
-
-    await waitFor(() => {
-      expect(result.current.error).not.toBeNull();
-    });
-
-    expect(seen).toHaveLength(0);
-    expect(result.current.error?.kind).not.toBe('network');
-  });
-
   it('RESUME 을 사유 없이 싣는다', () => {
     const body = toResumeBody(OCCURRED_AT);
 

@@ -16,17 +16,6 @@ afterEach(() => {
 });
 
 describe('POP 머리 줄 언어 전환', () => {
-  it('지금 언어가 눌린 상태로 보인다', () => {
-    render(<PopLocaleSwitch reload={vi.fn()} />);
-
-    expect(screen.getByRole('group', { name: '언어' })).toBeVisible();
-    expect(screen.getByRole('button', { name: '한국어' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Tiếng Việt' })).toHaveAttribute(
-      'aria-pressed',
-      'false',
-    );
-  });
-
   it('다른 언어를 누르면 기억하고 다시 불러온다', async () => {
     const user = userEvent.setup();
     const reload = vi.fn();

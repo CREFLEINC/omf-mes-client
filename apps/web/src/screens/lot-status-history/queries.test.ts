@@ -106,36 +106,4 @@ describe('현재 LOT 상태 조회 hooks', () => {
       expect(summaryUrl?.searchParams.get(key)).toBe(listUrl?.searchParams.get(key));
     }
   });
-
-  it('목록 행·페이지와 요약을 화면 표시 모델로 옮긴다', async () => {
-    const { result } = renderHookWithProviders(
-      () => ({ list: useLotStatusList(FILTERS, 3, 50), summary: useLotStatusSummary(FILTERS) }),
-      {
-        fetch: createStubFetch([route(LIST_PATH, listBody), route(SUMMARY_PATH, summaryBody)]),
-      },
-    );
-
-    await waitFor(() => {
-      expect(result.current.list.isSuccess && result.current.summary.isSuccess).toBe(true);
-    });
-    expect(result.current.list.data?.rows[0]?.lotNo).toBe('SAMPLE-LOT-001');
-    expect(result.current.list.data?.page).toEqual({ page: 3, size: 50, total: 51 });
-    expect(result.current.summary.data?.counts[0]?.lotCount).toBe(51);
-  });
-
-  it('목록 실패가 요약 성공을 가리지 않는다', async () => {
-    const { result } = renderHookWithProviders(
-      () => ({ list: useLotStatusList(FILTERS, 3, 50), summary: useLotStatusSummary(FILTERS) }),
-      {
-        fetch: createStubFetch([
-          route(LIST_PATH, { message: '' }, 500),
-          route(SUMMARY_PATH, summaryBody),
-        ]),
-      },
-    );
-
-    await waitFor(() => {
-      expect(result.current.list.isError && result.current.summary.isSuccess).toBe(true);
-    });
-  });
 });

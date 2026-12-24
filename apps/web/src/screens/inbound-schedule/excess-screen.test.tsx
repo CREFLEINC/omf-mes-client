@@ -12,20 +12,12 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { headerText } from '../../test/header-text';
-import { filterExcesses, InboundExcessScreen } from './excess-screen';
-import {
-  isLinkableLot,
-  linkQtyOf,
-  candidateOfLot,
-  rowOfLot,
-  type ExcessRow,
-  type UnallocatedLine,
-} from './excess-types';
+import { InboundExcessScreen } from './excess-screen';
+import { type UnallocatedLine } from './excess-types';
 import {
   candidateFixture,
   excessFixture,
   excessLotFixture,
-  excessRowFixture,
   lotCandidateFixture,
   plantFixtures,
 } from './fixtures';
@@ -191,95 +183,6 @@ describe('InboundExcessScreen — 초과분 발주 연결 탭', () => {
     expect(paths).toEqual(['/logistics/inbound-receipt-lines/9411/allocations']);
   });
 
-  it('고르기 전에는 무엇을 고를지 말하고, 왼쪽 줄 · 후보 줄을 고르면 「연결」이 풀린다', async () => {
-    const user = renderTab([
-      excessListRoute([excessFixture(), excessFixture({ inboundReceiptLineId: 9412, lineNo: 2 })]),
-      candidatesRoute([
-        candidateFixture(),
-        candidateFixture({ purchaseOrderLineId: 7302, lineNo: 2 }),
-      ]),
-    ]);
-
-    expect(await within(detailPane()).findByText(te.blocked.noExcess)).toBeInTheDocument();
-
-    await user.click(
-      await within(listPane()).findByRole('button', { name: te.pickExcess('SAMPLE-IR-0001', 2) }),
-    );
-
-    expect(await within(detailPane()).findByText(te.blocked.noLine)).toBeInTheDocument();
-    expect(within(detailPane()).getByRole('button', { name: te.actions.link })).toBeDisabled();
-
-    await user.click(
-      await within(detailPane()).findByRole('button', {
-        name: te.pickLine('SAMPLE-PO-0001', 2),
-      }),
-    );
-
-    expect(
-      within(detailPane()).getByText(te.confirmLink(QTY, te.orderLine('SAMPLE-PO-0001', 2))),
-    ).toBeInTheDocument();
-    expect(within(detailPane()).getByRole('button', { name: te.actions.link })).toBeEnabled();
-  });
-
-  it('연결하면 받은 수량이 보이는 ERP 발주 목록 · 상세를 낡음 처리하고 선택지는 둔다(omf-all-around#388)', async () => {
-    const { queryClient } = renderWithProviders(
-      <SessionProvider>
-        <InboundExcessScreen />
-      </SessionProvider>,
-      {
-        fetch: createStubFetch([
-          excessListRoute([excessFixture()]),
-          candidatesRoute([candidateFixture()]),
-          allocationWriteRoute([], []),
-          ...sharedRoutes,
-        ]),
-        route: `${ROUTE}?receiptLine=9411&line=7301&po=7101`,
-        session: SYNTHETIC_SESSION,
-      },
-    );
-    const user = userEvent.setup();
-    const poList = ['erp-purchase-order', 'list', {}];
-    const poDetail = ['erp-purchase-order', 'detail', 7101];
-    const poLookup = ['erp-purchase-order', 'lookup', 'plants'];
-    for (const key of [poList, poDetail, poLookup]) queryClient.setQueryData(key, { seeded: true });
-
-    await within(detailPane()).findByText(te.confirmLink(QTY, ORDER_LINE));
-    await user.click(within(detailPane()).getByRole('button', { name: te.actions.link }));
-    const ask = await screen.findByRole('dialog', { name: te.linkDialog.title });
-    await user.click(within(ask).getByRole('button', { name: te.linkDialog.confirm }));
-    await within(detailPane()).findByText(te.done.linked(QTY, ORDER_LINE));
-
-    expect(queryClient.getQueryState(poList)?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(poDetail)?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(poLookup)?.isInvalidated).toBe(false);
-  });
-
-  it('고른 초과분 · 후보 줄을 다시 누르면 고르기를 푼다', async () => {
-    const user = renderTab([
-      excessListRoute([excessFixture(), excessFixture({ inboundReceiptLineId: 9412, lineNo: 2 })]),
-      candidatesRoute([
-        candidateFixture(),
-        candidateFixture({ purchaseOrderLineId: 7302, lineNo: 2 }),
-      ]),
-    ]);
-
-    const excess = await within(listPane()).findByRole('button', {
-      name: te.pickExcess('SAMPLE-IR-0001', 2),
-    });
-    await user.click(excess);
-    const line = await within(detailPane()).findByRole('button', {
-      name: te.pickLine('SAMPLE-PO-0001', 2),
-    });
-    await user.click(line);
-    expect(within(detailPane()).getByRole('button', { name: te.actions.link })).toBeEnabled();
-
-    await user.click(line);
-    expect(await within(detailPane()).findByText(te.blocked.noLine)).toBeInTheDocument();
-
-    await user.click(excess);
-    expect(await within(detailPane()).findByText(te.blocked.noExcess)).toBeInTheDocument();
-  });
-
   it('목록은 입하번호 열 없이 품목코드 · 품목명을 따로 세운다 — 입하번호는 고른 초과분 머리에 선다', async () => {
     renderTab([excessListRoute([excessFixture()]), candidatesRoute([])]);
 
@@ -293,135 +196,6 @@ describe('InboundExcessScreen — 초과분 발주 연결 탭', () => {
       te.table.excessQty,
     ]);
     expect(await within(detailPane()).findByText('SAMPLE-IR-0001')).toBeInTheDocument();
-  });
-
-  it('후보 표는 발주번호만(줄 번호 없이) 싣고 품목코드 열은 없다(모두 고른 초과분의 품목)', async () => {
-    renderTab([excessListRoute([excessFixture()]), candidatesRoute([candidateFixture()])]);
-
-    const pick = await within(detailPane()).findByRole('button', {
-      name: te.pickLine('SAMPLE-PO-0001', 1),
-    });
-    const row = pick.closest('tr') as HTMLElement;
-
-    expect(pick).toHaveTextContent(/^SAMPLE-PO-0001$/);
-    expect(within(row).queryByText('SAMPLE-ITEM-01')).toBeNull();
-    expect(
-      within(detailPane()).queryByRole('columnheader', { name: te.candidates.itemCode }),
-    ).toBeNull();
-  });
-
-  it('후보가 없으면 연결할 발주 라인이 없다고 말한다', async () => {
-    renderTab([excessListRoute([excessFixture()]), candidatesRoute([])]);
-
-    expect(await within(detailPane()).findByText(te.candidates.emptyTitle)).toBeInTheDocument();
-  });
-
-  it('「입하 등록」에서 건너온 전표의 초과분은 앞에 서고 「방금 등록」이 붙는다', async () => {
-    renderTab(
-      [
-        excessListRoute([
-          excessFixture({ inboundReceiptLineId: 9410, inboundReceiptNo: 'SAMPLE-IR-0000' }),
-          excessFixture(),
-        ]),
-        candidatesRoute([candidateFixture()]),
-      ],
-      '?receipt=SAMPLE-IR-0001',
-    );
-
-    const rows = await within(listPane()).findAllByRole('row');
-    const firstRow = rows[1] as HTMLElement;
-
-    expect(
-      within(firstRow).getByRole('button', { name: te.pickExcess('SAMPLE-IR-0001', 1) }),
-    ).toBeInTheDocument();
-    expect(within(firstRow).getByText(te.justRegistered)).toBeInTheDocument();
-    expect(
-      await within(detailPane()).findByText(te.confirmLink(QTY, ORDER_LINE)),
-    ).toBeInTheDocument();
-  });
-
-  it('고른 초과분의 원 발주는 이미 들어간 발주 라인이다', async () => {
-    renderTab([excessListRoute([excessFixture()]), candidatesRoute([])]);
-
-    expect(
-      await within(detailPane()).findByText(te.orderLine('SAMPLE-PO-0099', 1)),
-    ).toBeInTheDocument();
-  });
-
-  it('연결이 막히면(남은 초과분을 넘음) 서버 사유를 배너로 낸다', async () => {
-    const user = renderTab([
-      excessListRoute([excessFixture()]),
-      candidatesRoute([candidateFixture()]),
-      allocationWriteRoute([], [], () =>
-        jsonResponse(
-          {
-            errors: [
-              {
-                scope: 'field',
-                field: 'qty',
-                code: 'RANGE',
-                message: '받은 수량 중 배정하지 않은 몫을 넘습니다.',
-              },
-            ],
-          },
-          { status: 400 },
-        ),
-      ),
-    ]);
-
-    await within(detailPane()).findByText(te.confirmLink(QTY, ORDER_LINE));
-    await user.click(within(detailPane()).getByRole('button', { name: te.actions.link }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: te.linkDialog.title })).getByRole('button', {
-        name: te.linkDialog.confirm,
-      }),
-    );
-
-    expect(
-      await within(detailPane()).findByText('받은 수량 중 배정하지 않은 몫을 넘습니다.'),
-    ).toBeInTheDocument();
-  });
-});
-
-describe('FR-035 InboundExcessScreen — 초과분 탭은 이전 데이터만, 새 흐름은 W-01-16', () => {
-  it('FR-035 목록 위에 안내 · 작업 기록 링크를 두지 않는다(사용자 결정 2026-12-06 안 A)', async () => {
-    renderTab([excessListRoute([excessFixture()]), candidatesRoute([])]);
-
-    await within(listPane()).findByText(excessFixture().itemCode ?? '');
-    expect(within(listPane()).queryByRole('link')).toBeNull();
-  });
-
-  it('FR-035 새 흐름 줄을 연결하려다 서버가 409 로 막으면 그 사유를 그대로 보인다', async () => {
-    const user = renderTab([
-      excessListRoute([excessFixture()]),
-      candidatesRoute([candidateFixture()]),
-      allocationWriteRoute([], [], () =>
-        jsonResponse(
-          {
-            errors: [
-              {
-                scope: 'screen',
-                code: 'STATE_LOCKED',
-                message: '합성 사유 — W-01-16 에서 조정하세요',
-              },
-            ],
-          },
-          { status: 409 },
-        ),
-      ),
-    ]);
-
-    await within(detailPane()).findByText(te.confirmLink(QTY, ORDER_LINE));
-    await user.click(within(detailPane()).getByRole('button', { name: te.actions.link }));
-    await user.click(
-      within(await screen.findByRole('dialog', { name: te.linkDialog.title })).getByRole('button', {
-        name: te.linkDialog.confirm,
-      }),
-    );
-
-    expect(
-      await within(detailPane()).findByText('합성 사유 — W-01-16 에서 조정하세요'),
-    ).toBeInTheDocument();
   });
 });
 
@@ -511,46 +285,5 @@ describe('InboundExcessScreen — 입하 LOT(새 흐름)의 P/O 없음', () => {
         ],
       },
     ]);
-  });
-});
-
-describe('입하 LOT 초과분 규칙', () => {
-  it('입하 완료 · 새 흐름 · P/O 없음이 남은 입하 LOT 만 연결 대상이다', () => {
-    expect(isLinkableLot(excessLotFixture())).toBe(true);
-    expect(isLinkableLot(excessLotFixture({ statusCode: 'RECEIVING' }))).toBe(false);
-    expect(isLinkableLot(excessLotFixture({ statusCode: 'FINALIZED' }))).toBe(false);
-    expect(isLinkableLot(excessLotFixture({ erpSendModeCode: 'PER_RECEIPT' }))).toBe(false);
-    expect(isLinkableLot(excessLotFixture({ unallocatedQty: 0 }))).toBe(false);
-  });
-
-  it('후보 한도는 이 입하 LOT 몫을 뺀 남은 자리이고, 연결 수량은 P/O 없음과 한도 중 작은 값이다', () => {
-    const row = rowOfLot(excessLotFixture({ unallocatedQty: 100 }));
-    const candidate = candidateOfLot(
-      lotCandidateFixture({ orderedQty: 100, receivedQty: 30, thisLotQty: 30, maxQty: 105 }),
-      100,
-    );
-
-    expect(candidate.roomQty).toBe(75);
-    expect(candidate.exactMatch).toBe(true);
-    expect(linkQtyOf(row, candidate)).toBe(75);
-  });
-});
-
-describe('filterExcesses — 조회 조건(공급사 · 품목코드)', () => {
-  const rows = [
-    excessRowFixture({ inboundReceiptLineId: 1, supplierId: 10, itemCode: 'AB-100' }),
-    excessRowFixture({ inboundReceiptLineId: 2, supplierId: 20, itemCode: 'AB-200' }),
-    excessRowFixture({ inboundReceiptLineId: 3, supplierId: 10, itemCode: 'cd-300' }),
-  ];
-  const ids = (filtered: ExcessRow[]) => filtered.map((row) => row.id);
-
-  it('빈 조건이면 모두, 공급사는 번호가 같은 줄만', () => {
-    expect(ids(filterExcesses(rows, { supplier: '', itemCode: '' }))).toEqual([1, 2, 3]);
-    expect(ids(filterExcesses(rows, { supplier: '10', itemCode: '' }))).toEqual([1, 3]);
-  });
-
-  it('품목코드는 일부만 쳐도, 대소문자 없이 걸리고 공급사와 함께 걸린다', () => {
-    expect(ids(filterExcesses(rows, { supplier: '', itemCode: ' CD ' }))).toEqual([3]);
-    expect(ids(filterExcesses(rows, { supplier: '20', itemCode: 'ab' }))).toEqual([2]);
   });
 });

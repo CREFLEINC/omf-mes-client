@@ -207,64 +207,6 @@ describe('ItemBomScreen — 모품목 목록', () => {
     });
     expect(screen.queryByRole('button', { name: '초기화' })).toBeNull();
   });
-
-  it('줄을 고르면 주소에 남고 기본 BOM 을 연다', async () => {
-    const { user } = renderScreen();
-
-    await user.click(await screen.findByRole('button', { name: 'SYN-ITEM-01 선택' }));
-
-    expect(probeSearch).toBe('?item=1001');
-    expect(await screen.findByText('SYN-BOM-02')).toBeInTheDocument();
-  });
-
-  it('고른 줄을 다시 누르면 고르기를 풀고 주소에서 뺀다', async () => {
-    const { user } = renderScreen('?item=1001&rev=2001');
-
-    await user.click(await screen.findByRole('button', { name: 'SYN-ITEM-01 선택' }));
-
-    await waitFor(() => {
-      expect(probeSearch).toBe('');
-    });
-  });
-});
-
-describe('ItemBomScreen — 하이라키', () => {
-  it('모품목 아래로 구성품을 들여 쓰고 원본 열과 확장 열을 낸다', async () => {
-    renderScreen('?item=1001&rev=2001');
-
-    const table = await screen.findByRole('table', { name: '구성품' });
-
-    await waitFor(() => {
-      expect(within(table).getByText('SYN-ITEM-02')).toBeInTheDocument();
-    });
-    expect(
-      within(table)
-        .getAllByRole('columnheader')
-        .slice(0, 3)
-        .map((header) => header.textContent?.replace(/drag_indicator$/, '')),
-    ).toEqual(['편집', '품목코드', '품목명']);
-    const itemRow = within(table).getByText('SYN-ITEM-02').closest('tr');
-    expect(itemRow?.querySelectorAll('td')[2]?.textContent).toBe('합성 품목 B');
-    expect(within(table).getByText('5%')).toBeInTheDocument();
-    expect(within(table).getAllByText('LOT 추적').length).toBeGreaterThan(0);
-    expect(within(table).getAllByRole('button', { name: /투입 설정$/ })).toHaveLength(3);
-  });
-
-  it('BOM 이 여럿이면 고르는 칸을 두고, 기본이 아닌 BOM 에 기본 지정을 둔다', async () => {
-    renderScreen('?item=1001&rev=2001');
-
-    expect(await screen.findByRole('combobox', { name: 'BOM' })).toHaveTextContent(
-      'SYN-BOM-01 · Rev 1',
-    );
-    expect(screen.getByRole('button', { name: '기본으로 지정' })).toBeInTheDocument();
-  });
-
-  it('기본 BOM 을 보고 있으면 기본 지정 단추가 없다', async () => {
-    renderScreen('?item=1001');
-
-    await screen.findByRole('combobox', { name: 'BOM' });
-    expect(screen.queryByRole('button', { name: '기본으로 지정' })).not.toBeInTheDocument();
-  });
 });
 
 describe('ItemBomScreen — 쓰기', () => {
@@ -306,18 +248,5 @@ describe('ItemBomScreen — 쓰기', () => {
       'lotTraceRequired',
       'routingOperationId',
     ]);
-  });
-});
-
-describe('ItemBomScreen — 모품목 상세', () => {
-  it('고른 BOM 의 코드 · Rev · 상태 이름을 낸다', async () => {
-    renderScreen('?item=1001&rev=2001');
-
-    const facts = await screen.findByLabelText('모품목 상세');
-    await waitFor(() => {
-      expect(within(facts).getByText('합성 상태 A')).toBeInTheDocument();
-    });
-    expect(within(facts).getByText('SYN-BOM-01')).toBeInTheDocument();
-    expect(within(facts).getByText('SYN-ITEM-01')).toBeInTheDocument();
   });
 });

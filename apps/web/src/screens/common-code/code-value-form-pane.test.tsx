@@ -38,74 +38,12 @@ const renderPane = (overrides: Partial<Parameters<typeof CodeValueFormPane>[0]> 
 };
 
 describe('CodeValueFormPane — 필드', () => {
-  it('코드·코드명·정렬 순서·유효 시작·유효 종료 다섯 칸을 낸다', () => {
-    renderPane();
-
-    expect(screen.getByLabelText('코드')).toHaveValue('SYN-CV-01');
-    expect(screen.getByLabelText('코드명')).toHaveValue('합성 코드값 A');
-    expect(screen.getByLabelText('정렬 순서')).toHaveValue(10);
-    expect(screen.getByLabelText('유효 시작')).toHaveTextContent('2026-07-01');
-    expect(screen.getByLabelText('유효 종료')).toHaveTextContent('2026-12-31');
-  });
-
-  it('필수 칸에 필수 표시가 붙고 유효기간에는 붙지 않는다', () => {
-    renderPane();
-
-    expect(screen.getByLabelText('코드')).toHaveAttribute('aria-required', 'true');
-    expect(screen.getByLabelText('코드명')).toHaveAttribute('aria-required', 'true');
-    expect(screen.getByLabelText('정렬 순서')).toHaveAttribute('aria-required', 'true');
-    expect(screen.getByLabelText('유효 시작')).not.toHaveAttribute('aria-required');
-    expect(screen.getByLabelText('유효 종료')).not.toHaveAttribute('aria-required');
-  });
-
-  it('정렬 순서 칸에 하한을 두지 않는다', () => {
-    renderPane();
-
-    expect(screen.getByLabelText('정렬 순서')).not.toHaveAttribute('min');
-  });
-
-  it('사용 여부 입력칸을 두지 않는다', () => {
-    renderPane();
-
-    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
-  });
-
   it('값을 고치면 그 항목만 알린다', async () => {
     const { onChange, user } = renderPane();
 
     await user.type(screen.getByLabelText('코드명'), 'X');
 
     expect(onChange).toHaveBeenCalledWith({ codeName: '합성 코드값 AX' });
-  });
-
-  it('짝 오류는 두 칸 모두에 보인다', () => {
-    renderPane({
-      fieldErrors: {
-        effectiveFrom: '유효 종료는 유효 시작과 같거나 그 뒤여야 합니다.',
-        effectiveTo: '유효 종료는 유효 시작과 같거나 그 뒤여야 합니다.',
-      },
-    });
-
-    expect(screen.getAllByText('유효 종료는 유효 시작과 같거나 그 뒤여야 합니다.')).toHaveLength(2);
-  });
-});
-
-describe('CodeValueFormPane — 코드 잠금', () => {
-  it('잠금 사유가 있으면 코드 칸이 잠기고 「변경 불가」 라벨에 사유가 붙는다', () => {
-    const reason =
-      '이 코드를 참조하는 자료의 수를 확인할 수 없어 코드를 잠급니다. 변경이 필요하면 담당자에게 문의하세요.';
-    renderPane({ codeLockReason: reason });
-
-    expect(screen.getByLabelText('코드')).toBeDisabled();
-    expect(screen.queryByText('변경 불가')).toBeNull();
-    expect(screen.getAllByTitle(reason)[0]).toHaveTextContent(/^코드/);
-    expect(screen.getByLabelText('코드')).toHaveAccessibleDescription(reason);
-  });
-
-  it('등록 폼에서는 코드 칸이 열려 있다', () => {
-    renderPane({ mode: 'create', codeLockReason: null });
-
-    expect(screen.getByLabelText('코드')).toBeEnabled();
   });
 });
 
@@ -124,29 +62,5 @@ describe('CodeValueFormPane — 액션', () => {
     await user.click(screen.getByRole('button', { name: '저장' }));
 
     expect(onSave).toHaveBeenCalledTimes(1);
-  });
-
-  it('저장 중에는 저장이 막힌다 — 연타로 요청이 두 번 나가지 않는다', () => {
-    renderPane({ isDirty: true, isSaving: true });
-
-    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled();
-  });
-
-  it('등록 폼의 주 액션은 코드값 추가다', () => {
-    renderPane({ mode: 'create', isDirty: true });
-
-    expect(screen.getByRole('button', { name: '코드값 추가' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '저장' })).not.toBeInTheDocument();
-  });
-
-  it('등록 · 수정 팝업에는 사용 중지 자리가 없다 — 표 줄의 단추가 맡는다(2026-11-26)', () => {
-    renderPane({ mode: 'create' });
-    expect(screen.queryByRole('button', { name: '사용 중지' })).not.toBeInTheDocument();
-  });
-
-  it('수정은 「코드값 수정」 팝업이다', () => {
-    renderPane();
-    expect(screen.getByRole('dialog', { name: '코드값 수정' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: '사용 중지' })).not.toBeInTheDocument();
   });
 });

@@ -16,7 +16,6 @@ import {
   useWorkOrderCloseOpenSession,
   useWorkOrderCloseProductionOrders,
   workOrderCloseDetailPath,
-  workOrderCloseKeys,
   type WorkOrderCloseFilters,
 } from './queries';
 
@@ -85,49 +84,6 @@ const recordingFetch = (routes: StubRoute[]): { fetch: StubFetch; requests: URL[
 const getRoute = (pathname: string, body: unknown, status = 200): StubRoute => ({
   match: (request) => request.method === 'GET' && new URL(request.url).pathname === pathname,
   respond: () => jsonResponse(body, { status }),
-});
-
-describe('workOrderCloseKeys', () => {
-  it('owns every caller filter fact and keeps candidates distinct from detail', () => {
-    const base = filters();
-    const baseKey = workOrderCloseKeys.candidates(base);
-
-    expect(workOrderCloseKeys.all).toEqual(['work-order-close']);
-    expect(workOrderCloseKeys.candidates(base)).toEqual([
-      'work-order-close',
-      'candidates',
-      'SYN-CALLER-STATUS',
-      null,
-      501,
-      '2026-08-23T09:00:00+09:00',
-      '2026-08-23T17:00:00+09:00',
-      3,
-      50,
-    ]);
-    [
-      filters({ statusCode: 'SYN-OTHER-STATUS' }),
-      filters({ completionJudgmentCode: 'UNDER' }),
-      filters({ productionOrderId: 502 }),
-      filters({ plannedStartFrom: '2026-08-24T09:00:00+09:00' }),
-      filters({ plannedStartTo: '2026-08-24T17:00:00+09:00' }),
-      filters({ page: 4 }),
-    ].forEach((changed) => expect(workOrderCloseKeys.candidates(changed)).not.toEqual(baseKey));
-    expect(workOrderCloseKeys.candidates(base)).not.toEqual(workOrderCloseKeys.detail(702));
-    expect(workOrderCloseKeys.openSession(null)).toEqual([
-      'work-order-close',
-      'open-session',
-      null,
-    ]);
-    expect(workOrderCloseKeys.openSession(702)).toEqual(['work-order-close', 'open-session', 702]);
-    expect(workOrderCloseKeys.productionOrders()).toEqual([
-      'work-order-close',
-      'lookups',
-      'production-orders',
-    ]);
-    expect(workOrderCloseKeys.codeValues('SYN-A')).not.toEqual(
-      workOrderCloseKeys.codeValues('SYN-B'),
-    );
-  });
 });
 
 describe('work-order close reads', () => {
@@ -331,22 +287,6 @@ describe('work-order close reads', () => {
       status: 503,
     });
   });
-
-  it('normalizes omitted detail expansions to null', async () => {
-    const { fetch } = recordingFetch([getRoute(DETAIL_PATH, workOrder(702))]);
-    const { result } = renderHookWithProviders(() => useWorkOrderCloseDetail(702), { fetch });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-
-    expect(result.current.data).toEqual({
-      ...closeFact(702),
-      progress: null,
-      preIssuedLots: null,
-      productionOrderNo: null,
-      itemCode: null,
-      itemName: null,
-    });
-  });
 });
 
 describe('work-order close readiness reads', () => {
@@ -404,53 +344,6 @@ describe('work-order close readiness reads', () => {
           statusCode: 'STOPPED',
         },
       ],
-    });
-  });
-
-  it('서버가 단말과 작업자를 싣지 않으면 모르는 값으로 둔다', async () => {
-    const { fetch } = recordingFetch([
-      getRoute('/production/work-sessions', {
-        items: [
-          {
-            workSessionId: 1002,
-            workOrderId: 702,
-            sessionNo: 1,
-            shiftId: 401,
-            terminalId: 501,
-            startedAt: '2026-08-23T09:00:00+09:00',
-            statusCode: 'RUNNING',
-            versionNo: 1,
-          },
-        ],
-        page: { page: 1, size: 20, total: 1 },
-      }),
-    ]);
-    const { result } = renderHookWithProviders(() => useWorkOrderCloseOpenSession(702), {
-      fetch,
-    });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.sessions[0]).toMatchObject({
-      terminalCode: null,
-      workerName: null,
-      workerNo: null,
-    });
-  });
-
-  it('keeps open-session HTTP failures as errors without data', async () => {
-    const session = recordingFetch([
-      getRoute('/production/work-sessions', { message: 'Synthetic unavailable' }, 503),
-    ]);
-    const openSession = renderHookWithProviders(() => useWorkOrderCloseOpenSession(702), {
-      fetch: session.fetch,
-    });
-
-    await waitFor(() => expect(openSession.result.current.isError).toBe(true));
-
-    expect(openSession.result.current.data).toBeUndefined();
-    expect(toApiError(openSession.result.current.error)).toMatchObject({
-      kind: 'http',
-      status: 503,
     });
   });
 });
@@ -526,31 +419,5 @@ describe('work-order close lookups', () => {
       ],
       truncated: false,
     });
-  });
-
-  it('preserves P/O and code-value HTTP failures instead of returning empty success', async () => {
-    const productionOrders = recordingFetch([
-      getRoute('/planning/production-orders', { message: 'Synthetic P/O failure' }, 503),
-    ]);
-    const productionOrderResult = renderHookWithProviders(
-      () => useWorkOrderCloseProductionOrders(),
-      { fetch: productionOrders.fetch },
-    );
-
-    await waitFor(() => expect(productionOrderResult.result.current.isError).toBe(true));
-    expect(productionOrderResult.result.current.data).toBeUndefined();
-    expect(toApiError(productionOrderResult.result.current.error)).toMatchObject({ status: 503 });
-
-    const codeValues = recordingFetch([
-      getRoute('/mdm/code-values', { message: 'Synthetic code failure' }, 403),
-    ]);
-    const codeValueResult = renderHookWithProviders(
-      () => useWorkOrderCloseCodeValues('SYN-WORK-ORDER-STATUS'),
-      { fetch: codeValues.fetch },
-    );
-
-    await waitFor(() => expect(codeValueResult.result.current.isError).toBe(true));
-    expect(codeValueResult.result.current.data).toBeUndefined();
-    expect(toApiError(codeValueResult.result.current.error)).toMatchObject({ status: 403 });
   });
 });

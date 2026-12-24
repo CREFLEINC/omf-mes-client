@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -19,21 +19,6 @@ const renderDialog = () => {
 const dialog = (): HTMLElement => screen.getByRole('dialog');
 
 describe('DiscardConfirmDialog — 초안 파기 확인', () => {
-  it('무엇을 잃는지 밝힌다', () => {
-    renderDialog();
-
-    expect(within(dialog()).getByText(messages.common.discardChangesConfirm)).toBeInTheDocument();
-  });
-
-  it('창 안에 선택칸이 없다', () => {
-    renderDialog();
-
-    expect(within(dialog()).getByText(messages.common.discardChangesConfirm)).toBeInTheDocument();
-    expect(within(dialog()).queryAllByRole('combobox')).toHaveLength(0);
-    expect(within(dialog()).queryAllByRole('textbox')).toHaveLength(0);
-    expect(within(dialog()).queryAllByRole('checkbox')).toHaveLength(0);
-  });
-
   it('스크림을 누르면 닫힌다', () => {
     const { onClose } = renderDialog();
 

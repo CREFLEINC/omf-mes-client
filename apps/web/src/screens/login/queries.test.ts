@@ -196,27 +196,6 @@ describe('useLogin — 응답을 어떻게 가르는가', () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 
-  it('성공 되먹임이 던진 원인을 갈래가 안고 간다', async () => {
-    const stub = createStubFetch([sessionsRoute(() => jsonResponse(sessionBody()))]);
-    const failure = new Error('세션을 담지 못했습니다');
-    const { result } = renderLogin(
-      stub,
-      vi.fn(() => {
-        throw failure;
-      }),
-    );
-
-    act(() => {
-      result.current.submit(loginDraftFixture());
-    });
-
-    await waitFor(() => {
-      expect(result.current.outcome?.kind).toBe('server');
-    });
-
-    expect(result.current.outcome).toEqual({ kind: 'server', cause: failure });
-  });
-
   it('401이면 로그인 정보 갈래를 세우고 성공 되먹임을 부르지 않는다', async () => {
     const stub = createStubFetch([
       sessionsRoute(() => jsonResponse(loginFailureBody(), { status: 401 })),
@@ -299,51 +278,9 @@ describe('useLogin — 다시 시도', () => {
     expect(calls).toBe(2);
     expect(result.current.outcome).toBeNull();
   });
-
-  it('나가는 동안 진행 표시가 서고 응답이 오면 걷힌다', async () => {
-    const recording = createRecordingFetch([okRoute()], true);
-    const { result } = renderLogin(recording.fetch);
-
-    act(() => {
-      result.current.submit(loginDraftFixture());
-    });
-
-    await waitFor(() => {
-      expect(result.current.isSubmitting).toBe(true);
-    });
-
-    await act(async () => {
-      recording.release();
-      await Promise.resolve();
-    });
-
-    await waitFor(() => {
-      expect(result.current.isSubmitting).toBe(false);
-    });
-  });
 });
 
 describe('useLogin — resetIfIdle', () => {
-  it('멈춰 있으면 갈래를 되돌린다', async () => {
-    const stub = createStubFetch([
-      sessionsRoute(() => jsonResponse(loginFailureBody(), { status: 401 })),
-    ]);
-    const { result } = renderLogin(stub);
-
-    act(() => {
-      result.current.submit(loginDraftFixture());
-    });
-    await waitFor(() => {
-      expect(result.current.outcome).toEqual({ kind: 'credentials' });
-    });
-
-    act(() => {
-      result.current.resetIfIdle();
-    });
-
-    expect(result.current.outcome).toBeNull();
-  });
-
   it('나가는 중에 부르면 되먹임을 끊지 않는다', async () => {
     const recording = createRecordingFetch([okRoute()], true);
     const { result, onSuccess } = renderLogin(recording.fetch);

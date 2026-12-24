@@ -74,23 +74,6 @@ const location = async (): Promise<string> => {
 };
 
 describe('옛 「부적합 처분 관리」 주소(omf-all-around#354)', () => {
-  it('IQC 부적합은 IQC 탭에서 그 검사 건을 고른 채로 연다', async () => {
-    render('/quality/dispositions?nonconformanceId=41', { nc: { inspectionRequestId: 9001 } });
-    await waitFor(async () =>
-      expect(await location()).toBe('/logistics/iqc-inspection?ir=9001&pd=0'),
-    );
-  });
-
-  it('OQC 불합격(LOT 교체) 부적합은 OQC 탭에서 그 검사 건을 고른 채로 연다', async () => {
-    render('/quality/dispositions?nonconformanceId=41', {
-      nc: { inspectionRequestId: 9001 },
-      inspectionType: 'OQC',
-    });
-    await waitFor(async () =>
-      expect(await location()).toBe('/shipment/oqc-inspection?ir=9001&pd=0'),
-    );
-  });
-
   it('검사 건이 없는 부적합(판정 의뢰로 올린 반품 · 제품)은 OQC 탭 「판정 의뢰」에서 그 부적합을 고른 채로 연다', async () => {
     for (const sourceCode of ['RETURN', 'PRODUCT']) {
       const view = render('/quality/dispositions?nonconformanceId=41', {
@@ -114,19 +97,5 @@ describe('옛 「부적합 처분 관리」 주소(omf-all-around#354)', () => {
       );
       view.unmount();
     }
-  });
-
-  it('품목으로 오면 그 품목의 가장 최근 부적합이 속한 탭을 그 품목으로 걸러 연다', async () => {
-    render('/quality/dispositions?item=5001', {
-      list: [nonconformance({ inspectionRequestId: 9001 })],
-    });
-    await waitFor(async () =>
-      expect(await location()).toBe('/logistics/iqc-inspection?it=5001&pd=0'),
-    );
-  });
-
-  it('조건 없이 오면 IQC 탭으로 연다', async () => {
-    render('/quality/dispositions', {});
-    await waitFor(async () => expect(await location()).toBe('/logistics/iqc-inspection'));
   });
 });

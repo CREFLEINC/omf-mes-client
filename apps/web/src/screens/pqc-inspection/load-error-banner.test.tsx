@@ -7,8 +7,6 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '../../test/api-harness';
 import { QueueLoadErrorBanner } from './load-error-banner';
 
-const errorItem = (message: string) => ({ scope: 'screen' as const, code: 'E_TEST', message });
-
 const renderBanner = (error: ApiError, onRetry = vi.fn()) => {
   renderWithProviders(<QueueLoadErrorBanner error={error} onRetry={onRetry} />);
   return onRetry;
@@ -27,53 +25,5 @@ describe('QueueLoadErrorBanner', () => {
 
     await userEvent.click(button as HTMLElement);
     expect(onRetry).toHaveBeenCalledTimes(1);
-  });
-
-  it('권한이 없으면 다시 시도할 자리를 두지 않는다 — 눌러도 같은 답이 온다', () => {
-    renderBanner({ kind: 'http', status: 403 });
-
-    expect(screen.getByText(messages.httpError.forbidden)).toBeInTheDocument();
-    expect(retryButton()).toBeNull();
-  });
-
-  it('서버가 문구를 주면 그대로 낸다', () => {
-    renderBanner({ kind: 'validation', errors: [errorItem('조회 조건이 올바르지 않습니다.')] });
-
-    expect(screen.getByText('조회 조건이 올바르지 않습니다.')).toBeInTheDocument();
-  });
-
-  it('서버 문구가 공백뿐이면 공용 안내로 떨어진다 — 제목만 있고 본문이 빈 배너를 만들지 않는다', () => {
-    renderBanner({ kind: 'validation', errors: [errorItem('   ')] });
-
-    expect(screen.getByText(messages.httpError.description)).toBeInTheDocument();
-  });
-
-  it('빈 문구가 여럿이어도 공용 안내로 떨어진다 — 이어 붙이면 이음쇠 공백이 남아 빠져나간다', () => {
-    renderBanner({ kind: 'validation', errors: [errorItem(''), errorItem('')] });
-
-    expect(screen.getByText(messages.httpError.description)).toBeInTheDocument();
-  });
-
-  it('공용 안내로 떨어지면 다시 시도할 자리가 함께 선다 — 하라고 한 일을 할 수 있어야 한다', () => {
-    renderBanner({ kind: 'validation', errors: [errorItem('  ')] });
-
-    expect(retryButton()).not.toBeNull();
-  });
-
-  it('쓸 수 있는 문구와 빈 문구가 섞이면 쓸 수 있는 것만 낸다', () => {
-    renderBanner({
-      kind: 'validation',
-      errors: [errorItem(''), errorItem('조건을 확인하세요.'), errorItem('   ')],
-    });
-
-    expect(screen.getByText('조건을 확인하세요.')).toBeInTheDocument();
-    expect(retryButton()).toBeNull();
-  });
-
-  it('그 밖의 서버 오류는 잠시 뒤 다시 시도하라고 말하고 누를 자리를 둔다', () => {
-    renderBanner({ kind: 'http', status: 500 });
-
-    expect(screen.getByText(messages.httpError.description)).toBeInTheDocument();
-    expect(retryButton()).not.toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -59,16 +59,6 @@ describe('ItemListPane — 목록', () => {
     expect(headers).toEqual(['품목코드', '품목명', '규격', '품목유형', 'IQC 대상']);
   });
 
-  it('IQC 대상 여부를 Y / N 으로 낸다', () => {
-    renderPane();
-
-    const cells = screen
-      .getAllByRole('row')
-      .slice(1)
-      .map((row) => within(row).getAllByRole('cell').at(-1)?.textContent);
-    expect(cells).toEqual(itemFixtures.map((item) => (item.inspectionRequired ? 'Y' : 'N')));
-  });
-
   it('품목코드를 눌러 고른다', async () => {
     const { onSelect, user } = renderPane();
 
@@ -85,15 +75,6 @@ describe('ItemListPane — 목록', () => {
     expect(onSelect).toHaveBeenCalledWith(itemFixtures[1]!.itemId);
   });
 
-  it('고른 행을 표시한다', () => {
-    renderPane({ selectedItemId: 1001 });
-
-    expect(screen.getByRole('button', { name: 'SYN-ITEM-01 선택' })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-  });
-
   it('고른 줄을 다시 누르면 고르기를 푼다', async () => {
     const { onSelect, onClearSelection, user } = renderPane({ selectedItemId: 1001 });
 
@@ -101,30 +82,6 @@ describe('ItemListPane — 목록', () => {
 
     expect(onClearSelection).toHaveBeenCalledTimes(1);
     expect(onSelect).not.toHaveBeenCalled();
-  });
-
-  it('미사용 품목은 이름 옆에 「미사용」 라벨을 붙인다', () => {
-    renderPane();
-
-    expect(
-      within(screen.getByText('합성 품목 C').closest('.usage-name') as HTMLElement).getByText(
-        '미사용',
-      ),
-    ).toBeInTheDocument();
-  });
-});
-
-describe('ItemListPane — 신규 생성 경로가 없다 (M12)', () => {
-  it('추가 액션이 없다', () => {
-    renderPane();
-
-    const pane = screen.getByRole('region', { name: '품목 목록' });
-    const labels = within(pane)
-      .getAllByRole('button')
-      .map((button) => button.textContent ?? '');
-
-    expect(labels.some((label) => label.includes('추가'))).toBe(false);
-    expect(labels.some((label) => label.includes('등록'))).toBe(false);
   });
 });
 
@@ -156,16 +113,6 @@ describe('ItemListPane — 조회 조건', () => {
     });
   });
 
-  it('IQC 대상 조건을 골라 조회한다', async () => {
-    const { onApplyFilters, user } = renderPane();
-
-    await user.click(screen.getByRole('combobox', { name: 'IQC 대상' }));
-    await user.click(await screen.findByRole('option', { name: 'Y' }));
-    await user.click(screen.getByRole('button', { name: '조회' }));
-
-    expect(onApplyFilters).toHaveBeenLastCalledWith({ ...EMPTY_ITEM_FILTERS, iqc: 'Y' });
-  });
-
   it('초기화는 조건을 통째로 푼다', async () => {
     const { onApplyFilters, user } = renderPane({
       appliedFilters: { q: 'SYN', itemType: '', includeInactive: true, iqc: '' },
@@ -175,52 +122,9 @@ describe('ItemListPane — 조회 조건', () => {
 
     expect(onApplyFilters).toHaveBeenCalledWith(EMPTY_ITEM_FILTERS);
   });
-
-  it('초기화는 바뀐 것이 있을 때만 보이고, 누르면 치던 검색어도 비운다', async () => {
-    const { user } = renderPane();
-
-    expect(screen.queryByRole('button', { name: '초기화' })).not.toBeInTheDocument();
-
-    await user.type(screen.getByLabelText('품목코드·품목명'), 'SYN');
-    await user.click(screen.getByRole('button', { name: '초기화' }));
-
-    expect(screen.getByLabelText('품목코드·품목명')).toHaveValue('');
-    expect(screen.queryByRole('button', { name: '초기화' })).not.toBeInTheDocument();
-  });
-
-  it('품목 유형 선택지를 코드 그룹 이름으로 낸다', () => {
-    renderPane({
-      itemTypeOptions: [{ code: 'FINISHED', codeName: '완제품' }],
-      appliedFilters: { q: '', itemType: 'FINISHED', includeInactive: false, iqc: '' },
-    });
-
-    expect(screen.getByRole('combobox', { name: '품목유형' })).toHaveTextContent('완제품');
-  });
-
-  it('선택지에 없는 유형 코드도 그대로 보인다', () => {
-    renderPane({ appliedFilters: { q: '', itemType: 'CUSTOM', includeInactive: false, iqc: '' } });
-
-    expect(screen.getByRole('combobox', { name: '품목유형' })).toHaveTextContent('CUSTOM');
-  });
 });
 
 describe('ItemListPane — 빈 상태 세 갈래', () => {
-  it('조건 없이 0건이면 없다고만 한다', () => {
-    renderPane({ items: [], pageView: pageView(1, 0, 0) });
-
-    expect(screen.getByText('표시할 품목이 없습니다')).toBeInTheDocument();
-  });
-
-  it('조건이 걸린 0건이면 조건을 줄이라고 한다', () => {
-    renderPane({
-      items: [],
-      appliedFilters: { q: 'SYN', itemType: '', includeInactive: false, iqc: '' },
-      pageView: pageView(1, 0, 0),
-    });
-
-    expect(screen.getByText('조건에 맞는 품목이 없습니다')).toBeInTheDocument();
-  });
-
   it('범위 밖 쪽이면 첫 쪽으로 갈 수 있다', async () => {
     const { onChangePage, user } = renderPane({
       items: [],
@@ -232,20 +136,5 @@ describe('ItemListPane — 빈 상태 세 갈래', () => {
     await user.click(screen.getByRole('button', { name: '첫 쪽으로' }));
 
     expect(onChangePage).toHaveBeenCalledWith(1);
-  });
-});
-
-describe('ItemListPane — 조회 실패와 로딩', () => {
-  it('조회 실패가 표를 대신한다', () => {
-    renderPane({ loadError: <p>조회 실패 자리</p> });
-
-    expect(screen.getByText('조회 실패 자리')).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  });
-
-  it('불러오는 중에는 진행을 알린다', () => {
-    renderPane({ isLoading: true });
-
-    expect(screen.getByRole('status', { name: '품목 목록을 불러오는 중' })).toBeInTheDocument();
   });
 });

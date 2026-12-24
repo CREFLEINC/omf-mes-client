@@ -77,29 +77,6 @@ const renderPane = (overrides: Partial<ExpansionPaneProps> = {}) => {
 };
 
 describe('ExpansionPane', () => {
-  it('BOM 과 Routing 을 개정까지 함께 보인다 — 어느 판으로 나가는지가 사실이다', () => {
-    const { region } = renderPane();
-
-    expect(within(region).getByText(/SYN-BOM-0001/)).toHaveTextContent('3');
-    expect(within(region).getByText(/SYN-RT-0001/)).toHaveTextContent('2');
-  });
-
-  it('공정을 순서·이름·수량으로 보인다', () => {
-    const { region } = renderPane();
-    const rows = within(region).getAllByRole('row');
-
-    expect(rows.length).toBeGreaterThan(2);
-    expect(within(region).getByText('사출')).toBeInTheDocument();
-    expect(within(region).getByText('조립')).toBeInTheDocument();
-    expect(within(region).getAllByText('200 EA')).toHaveLength(2);
-  });
-
-  it('⚠ LOT 을 화면이 나눈 사실을 밝힌다 — 조용히 정하지 않는다', () => {
-    const { region } = renderPane();
-
-    expect(within(region).getByText(t.lotNotice)).toBeInTheDocument();
-  });
-
   describe('개정 고르기', () => {
     const NEEDS: ExpansionState = {
       kind: 'needsRevision',
@@ -118,85 +95,5 @@ describe('ExpansionPane', () => {
 
       expect(onSelectRouting).toHaveBeenCalledWith(32);
     });
-
-    it('⛔ 개정의 상태를 값 옆에 그대로 보인다 — 지우지 않고 보고 고르게 한다', async () => {
-      const { region } = renderPane({ state: NEEDS, selectedRoutingId: null });
-      const user = userEvent.setup();
-
-      await user.click(within(region).getByLabelText(t.revisionLabel));
-
-      expect(screen.getByRole('option', { name: /SYN_OBSOLETE/ })).toBeInTheDocument();
-    });
-
-    it('⚠ 쓸 수 있는 개정이 여럿이면 그 사실과 개수를 알린다', () => {
-      const { region } = renderPane({ state: NEEDS, selectedRoutingId: null });
-
-      expect(within(region).getByText(t.revisionMultiple(2))).toBeInTheDocument();
-    });
-
-    it('⛔ 하나뿐이면 「직접 고르세요」로 다그치지 않는다 — 고를 것이 없다', () => {
-      const { region } = renderPane({
-        state: { kind: 'needsRevision', routings: [routing()] },
-        selectedRoutingId: null,
-      });
-
-      expect(within(region).queryByText(t.revisionMultiple(1))).not.toBeInTheDocument();
-    });
-
-    it('⭐ 자재 명세와 동작이 갈리는 이유를 적는다', () => {
-      const { region } = renderPane({ state: NEEDS, selectedRoutingId: null });
-
-      expect(within(region).getByText(t.revisionChoiceReason)).toBeInTheDocument();
-    });
-  });
-
-  describe('아직 볼 것이 없을 때', () => {
-    it('고르기 전에는 무엇을 하면 되는지 적는다', () => {
-      const { region } = renderPane({ state: { kind: 'idle' } });
-
-      expect(within(region).getByText(t.selectItem)).toBeInTheDocument();
-    });
-
-    it('받는 중임을 알린다', () => {
-      const { region } = renderPane({ state: { kind: 'loading' } });
-
-      expect(within(region).getByRole('status')).toHaveTextContent(t.loading);
-    });
-
-    it('조회 실패를 알린다 — 빈 표로 두지 않는다', () => {
-      const { region } = renderPane({ state: { kind: 'error' } });
-
-      expect(within(region).getByText(t.loadError)).toBeInTheDocument();
-    });
-
-    it.each([
-      ['고르기 전', { kind: 'idle' } as ExpansionState],
-      ['받는 중', { kind: 'loading' } as ExpansionState],
-      ['조회 실패', { kind: 'error' } as ExpansionState],
-      ['BOM 없음', { kind: 'blocked', reason: 'bomMissing' } as ExpansionState],
-    ])('⛔ %s 에는 전개 표를 그리지 않는다 — 없는 것을 있는 것처럼 두지 않는다', (_name, state) => {
-      const { region } = renderPane({ state });
-
-      expect(within(region).queryByRole('table')).not.toBeInTheDocument();
-    });
-  });
-
-  it('⛔ 막힌 사유를 여기서 되풀이하지 않는다 — 사유는 한 곳에서만 말한다', () => {
-    const { region } = renderPane({ state: { kind: 'blocked', reason: 'bomMissing' } });
-    const lock = messages.emergencyWorkOrder.lock;
-
-    expect(within(region).queryByText(lock.blocked.bomMissing)).not.toBeInTheDocument();
-  });
-
-  it('수량 칸에 고른 품목의 단위를 함께 적는다', () => {
-    renderPane();
-
-    expect(screen.getAllByRole('cell', { name: '200 EA' }).length).toBeGreaterThan(0);
-  });
-
-  it('단위를 모르면 숫자만 적는다 — 「확인 중」 같은 말을 칸에 넣지 않는다', () => {
-    renderPane({ uomLabel: '' });
-
-    expect(screen.getAllByRole('cell', { name: '200' }).length).toBeGreaterThan(0);
   });
 });

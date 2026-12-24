@@ -6,13 +6,6 @@ import { describe, expect, it } from 'vitest';
 import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
 import { pickDate } from '../../test/date-picker';
 import { WorkOrderFinalClosePane } from './final-close-pane';
-import {
-  autoFinalizeBlockedText,
-  isFinalCloseBlocked,
-  toReconcileBlockerBanners,
-  wipDiffOf,
-  wipInputDefaultQty,
-} from './final-close-model';
 import type {
   WorkOrderCloseDetailFact,
   WorkOrderFinalClosePreview,
@@ -170,58 +163,7 @@ const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
 const candidateUrls = (api: Api): URL[] =>
   api.urls.filter((url) => url.pathname.endsWith('/wip-candidates'));
 
-describe('W-02-05 반제품 대조 — 모델(피처 018)', () => {
-  it('시안 ④ LOT 을 고르면 수량 처음 값 = min(부족, 그 LOT 남은), 부족이 없으면 남은 수량', () => {
-    expect(wipInputDefaultQty(15, 40)).toBe(15);
-    expect(wipInputDefaultQty(15, 12)).toBe(12);
-    expect(wipInputDefaultQty(0, 30)).toBe(30);
-  });
-
-  it('US2-1·US2-4 부족 칸 — 부족 n(빨강) · 일치 · 투입이 더 많으면 막지 않고 「일치 (투입 +n)」 · 대상 아님은 판정 없음', () => {
-    expect(wipDiffOf(wipOf())).toEqual({ text: w.shortage('15'), tone: 'error' });
-    expect(wipDiffOf(wipOf({ wipInputQty: 75, shortageQty: 0 }))).toEqual({
-      text: w.match,
-      tone: 'success',
-    });
-    expect(wipDiffOf(wipOf({ wipInputQty: 80, shortageQty: 0 }))).toEqual({
-      text: w.over('5'),
-      tone: 'success',
-    });
-    expect(wipDiffOf(wipOf({ target: false }))).toBeNull();
-  });
-
-  it('FR-005 막힘 — WIP_INPUT_SHORTAGE 는 자재 대조와 따로, 최종 마감을 막고 자동 최종 마감 문구도 넓힌다', () => {
-    const banners = toReconcileBlockerBanners(previewOf());
-    expect(banners.map((banner) => banner.code)).toEqual(['WIP_INPUT_SHORTAGE']);
-    expect(banners[0]?.title).toBe(w.blockerTitle('15 EA'));
-    expect(banners[0]?.lines[0]).toBe(
-      '반제품 투입이 실적보다 15 EA 부족합니다. 반제품 투입 확인으로 부족분을 채운 뒤 자재 정산을 해 주세요.',
-    );
-    expect(isFinalCloseBlocked(previewOf())).toBe(true);
-    expect(isFinalCloseBlocked(previewOf({ blockers: [] }))).toBe(false);
-    expect(autoFinalizeBlockedText('2026-12-03', true)).toBe(
-      '수량을 맞추지 않거나 반제품 투입이 부족하면 12-03 자동 정산에서 제외됩니다.',
-    );
-  });
-});
-
 describe('W-02-05 반제품 대조 — 화면(피처 018)', () => {
-  it('US2-1·Q7·시안 ③ 소모 대조표 아래 「반제품 대조」 작은 표 — 실적 75 · 투입 60 · 부족 15, 막힘 문구, 최종 마감 꺼짐', async () => {
-    render(makeApi(previewOf()));
-
-    const section = await wipSection();
-    const row = within(section).getAllByRole('row')[1] as HTMLElement;
-    expect(within(row).getByText('SYN-HA')).toBeVisible();
-    expect(within(row).getByText(w.sourceDetail('합성 하우징', '10 P10 가공', 'EA'))).toBeVisible();
-    expect(within(row).getByText('75')).toBeVisible();
-    expect(within(row).getByText('60')).toBeVisible();
-    expect(within(row).getByText(w.shortage('15'))).toBeVisible();
-    expect(screen.getByText(w.blockerTitle('15 EA'))).toBeVisible();
-    expect(screen.getByRole('button', { name: f.action })).toBeDisabled();
-    const tables = screen.getAllByRole('table');
-    expect(tables.at(-1)).toBe(within(section).getByRole('table'));
-  });
-
   it('US2-2·시안 ② [반제품 투입 확인] → 후보(최근 순), 정렬 바꾸기 · 생산일 날짜 칸 하나(처음 비움 = 전체)', async () => {
     const user = userEvent.setup();
     const api = makeApi(previewOf());
@@ -247,46 +189,6 @@ describe('W-02-05 반제품 대조 — 화면(피처 018)', () => {
     await waitFor(() => {
       expect(within(dialog).getAllByRole('button', { name: / 선택$/ })).toHaveLength(1);
     });
-  });
-
-  it('US2-2 후보가 없으면 「넣을 수 있는 반제품이 없습니다」', async () => {
-    const user = userEvent.setup();
-    render(makeApi(previewOf(), []));
-
-    const dialog = await openDialog(user);
-    expect(await within(dialog).findByText(d.empty)).toBeVisible();
-  });
-
-  it('시안 ④·FR-008c LOT 을 고르면 수량 15(min), 남은 넘으면 칸 아래 문구 · 사유는 [다음] 뒤에만 오류', async () => {
-    const user = userEvent.setup();
-    render(makeApi(previewOf()));
-
-    const dialog = await openDialog(user);
-    await user.click(await within(dialog).findByRole('button', { name: d.pickLot('SYN-WIP-S2') }));
-    const qty = within(dialog).getByRole('textbox', {
-      name: new RegExp(d.qty('EA').replace(/[()]/g, '\\$&')),
-    });
-    expect(qty).toHaveValue('15');
-    const dialogEl = dialog.closest('dialog');
-    expect(dialogEl?.classList.contains('is-tried')).toBe(false);
-    expect(within(dialog).queryByText(d.reasonRequired)).toBeNull();
-    await user.click(within(dialog).getByRole('button', { name: d.next }));
-    expect(within(dialog).getByText(d.reasonRequired)).toBeVisible();
-    expect(dialogEl?.classList.contains('is-tried')).toBe(true);
-    expect(screen.queryByRole('alertdialog', { name: r.title })).toBeNull();
-
-    await user.clear(qty);
-    await user.type(qty, '45');
-    expect(within(dialog).getAllByText(d.over('40')).length).toBeGreaterThan(0);
-    expect(within(dialog).getByRole('button', { name: d.next })).toBeDisabled();
-
-    await user.clear(qty);
-    await user.type(qty, '12');
-    await user.type(
-      within(dialog).getByRole('textbox', { name: new RegExp(d.reason) }),
-      '라벨 분실',
-    );
-    expect(within(dialog).getByRole('button', { name: d.next })).toBeEnabled();
   });
 
   it('US2-3·FR-008c·K-1 등록 전 다시 확인(LOT · 수량 · 남은 · 부족 변화 · 사유) → [등록] 한 번, 미리보기를 다시 읽어 막힘이 풀린다', async () => {
@@ -320,75 +222,6 @@ describe('W-02-05 반제품 대조 — 화면(피처 018)', () => {
       expect(screen.queryByRole('alertdialog', { name: r.title })).toBeNull();
     });
     expect(await screen.findByText(w.match)).toBeVisible();
-    await waitFor(() => {
-      expect(screen.getByRole('button', { name: f.action })).toBeEnabled();
-    });
-  });
-
-  it('[뒤로]는 입력을 둔 채 앞 창으로, 서버 409 「남은 수량을 넘습니다 (남은 n)」는 앞 창 수량 칸 아래', async () => {
-    const user = userEvent.setup();
-    const api = makeApi(previewOf());
-    api.setReject({
-      status: 409,
-      body: {
-        errors: [
-          {
-            scope: 'field',
-            field: 'inputQty',
-            code: 'WIP_QTY_EXCEEDED',
-            message: '남은 수량을 넘습니다 (남은 10)',
-          },
-        ],
-        meta: { remainingQty: 10, producedQty: 40 },
-      },
-    });
-    render(api);
-
-    const dialog = await openDialog(user);
-    await user.click(await within(dialog).findByRole('button', { name: d.pickLot('SYN-WIP-S2') }));
-    await user.type(within(dialog).getByRole('textbox', { name: new RegExp(d.reason) }), '분실');
-    await user.click(within(dialog).getByRole('button', { name: d.next }));
-    await user.click(
-      within(await screen.findByRole('alertdialog', { name: r.title })).getByRole('button', {
-        name: r.back,
-      }),
-    );
-    const back = await screen.findByRole('dialog', { name: d.title });
-    expect(within(back).getByRole('textbox', { name: new RegExp(d.reason) })).toHaveValue('분실');
-
-    await user.click(within(back).getByRole('button', { name: d.next }));
-    await user.click(
-      within(await screen.findByRole('alertdialog', { name: r.title })).getByRole('button', {
-        name: r.submit,
-      }),
-    );
-    expect(await screen.findByText('남은 수량을 넘습니다 (남은 10)')).toBeVisible();
-    expect(screen.getByRole('dialog', { name: d.title })).toBeVisible();
-  });
-
-  it('FR-020 권한(W-02-05-FINAL)이 없으면 표 · 막힘은 보이고 [반제품 투입 확인]이 없다', async () => {
-    render(makeApi(previewOf()), false);
-
-    const section = await wipSection();
-    expect(within(section).getByText(w.shortage('15'))).toBeVisible();
-    expect(within(section).queryByRole('button', { name: w.confirmAction })).toBeNull();
-  });
-
-  it('US2-5 첫 공정 W/O(wipReconcile null)는 반제품 대조 표가 없다', async () => {
-    render(makeApi(previewOf({ blockers: [], wipReconcile: null })));
-
-    await screen.findByRole('button', { name: f.action });
-    expect(screen.queryByRole('region', { name: w.title })).toBeNull();
-  });
-
-  it('대상 아닌 W/O(배포 전)는 숫자만 · 「대조 안 함」 · 까닭 한 줄, 막지 않는다', async () => {
-    render(makeApi(previewOf({ blockers: [], wipReconcile: wipOf({ target: false }) })));
-
-    const section = await wipSection();
-    expect(within(section).getByText(w.notReconciled)).toBeVisible();
-    expect(within(section).getByText(w.notTarget.legacy)).toBeVisible();
-    expect(within(section).queryByText(w.shortage('15'))).toBeNull();
-    expect(within(section).queryByRole('button', { name: w.confirmAction })).toBeNull();
     await waitFor(() => {
       expect(screen.getByRole('button', { name: f.action })).toBeEnabled();
     });

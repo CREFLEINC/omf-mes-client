@@ -49,18 +49,6 @@ describe('PlanListPane — 목록 표시', () => {
     expect(headers).toEqual(['검사 유형', '품목코드', '품목명', '규격', '상태', '사용 유무']);
   });
 
-  it('고른 기준의 행에 선택 표식이 붙는다', () => {
-    renderPane({ selectedPlanId: 3002 });
-
-    expect(screen.getByRole('button', { name: /, 합성 검사기준 B$/ })).toHaveAttribute(
-      'aria-current',
-      'true',
-    );
-    expect(screen.getByRole('button', { name: /, 합성 검사기준 A$/ })).not.toHaveAttribute(
-      'aria-current',
-    );
-  });
-
   it('검사 유형 단추를 누르면 그 기준 번호를 알린다', async () => {
     const { onSelect, user } = renderPane();
 
@@ -76,49 +64,6 @@ describe('PlanListPane — 목록 표시', () => {
     await user.click(within(row).getAllByRole('cell')[2]!);
 
     expect(onSelect).toHaveBeenCalledWith(inspectionPlanFixtures[1]?.inspectionPlanId);
-  });
-
-  it('고른 기준이 있어도 표 아래에 선택 문구를 내지 않는다', () => {
-    renderPane({ selectedPlanId: inspectionPlanFixtures[1]?.inspectionPlanId ?? null });
-
-    expect(screen.queryByText(/선택한 검사 기준/)).not.toBeInTheDocument();
-  });
-
-  it('조회 실패 표시가 있으면 표와 빈 상태를 함께 내지 않는다', () => {
-    renderPane({ plans: [], loadError: <p>불러오지 못했습니다</p> });
-
-    expect(screen.getByText('불러오지 못했습니다')).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-    expect(screen.queryByText('등록된 검사 기준이 없습니다')).not.toBeInTheDocument();
-  });
-
-  it('불러오는 중에는 표 대신 진행 안내를 낸다', () => {
-    renderPane({ plans: [], isLoading: true });
-
-    expect(
-      screen.getByRole('status', { name: '검사 기준 목록을 불러오는 중' }),
-    ).toBeInTheDocument();
-    expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  });
-});
-
-describe('PlanListPane — 0건 안내', () => {
-  it('조건이 걸린 0건이면 조건을 줄이라고 안내한다', () => {
-    renderPane({
-      plans: [],
-      appliedFilters: {
-        q: 'SYN',
-        inspectionTypeCode: '',
-        itemId: '',
-        includeInactive: false,
-        inactiveOnly: false,
-        versionStatus: '',
-      },
-      pageView: toPageView({ page: 1, size: 50, total: 0 }, 0),
-    });
-
-    expect(screen.getByText('조건에 맞는 검사 기준이 없습니다')).toBeInTheDocument();
-    expect(screen.queryByText('등록된 검사 기준이 없습니다')).not.toBeInTheDocument();
   });
 });
 

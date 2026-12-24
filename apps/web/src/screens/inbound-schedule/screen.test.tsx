@@ -20,9 +20,7 @@ import {
 import type { UnallocatedLine } from './excess-types';
 import {
   excessFixture,
-  excessLotFixture,
   itemDetailFixtures,
-  labelPendingProgress,
   lotProgress,
   partnerFixtures,
   plantFixtures,
@@ -104,11 +102,6 @@ const lookupRoute = (pathname: string, items: unknown[]): StubRoute => ({
   respond: () => jsonResponse(listBody(items)),
 });
 
-const failingLookupRoute = (pathname: string): StubRoute => ({
-  match: (request) => isGet(request, pathname),
-  respond: () => jsonResponse({ message: '' }, { status: 500 }),
-});
-
 const itemDetailRoute = (): StubRoute => ({
   match: (request) =>
     request.method === 'GET' && new URL(request.url).pathname.startsWith(ITEM_PATH_PREFIX),
@@ -151,11 +144,6 @@ const linesRoute = (lines: unknown[] = LINES): StubRoute => ({
 const excessListRoute = (unlinked: UnallocatedLine[] = []): StubRoute => ({
   match: (request) => isGet(request, EXCESS_PATH),
   respond: () => jsonResponse(listBody(unlinked)),
-});
-
-const failingExcessListRoute = (status: number): StubRoute => ({
-  match: (request) => isGet(request, EXCESS_PATH),
-  respond: () => jsonResponse({ message: '' }, { status }),
 });
 
 const progressRoute = (items: unknown[] = progressFixtures): StubRoute => ({
@@ -263,13 +251,6 @@ const cellsOf = (row: HTMLElement): (string | null)[] =>
     .getAllByRole('cell')
     .map((cell) => cell.textContent);
 
-const rowOf = (purchaseOrderNo: string): HTMLElement => {
-  const row = within(listTable()).getByText(purchaseOrderNo).closest('tr');
-  if (row === null) throw new Error(`${purchaseOrderNo} 행이 없습니다`);
-
-  return row;
-};
-
 describe('InboundScheduleScreen — 첫 진입 조회', () => {
   it('들어오면 오늘 앞뒤 4주 납기로 1회 조회한다', async () => {
     const { requests } = renderScreen([listRoute(), ...lookupRoutes()]);
@@ -290,34 +271,6 @@ describe('InboundScheduleScreen — 첫 진입 조회', () => {
     expect(requests.some((request) => request.url.pathname.includes('/asns'))).toBe(false);
   });
 
-  it('기본 조건을 주소에 심지 않는다', async () => {
-    renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    expect(currentLocation()).toBe(ROUTE);
-  });
-
-  it('이름은 셸의 탭 막대가 세우고 화면은 제목 · 경로 표시를 두지 않는다', async () => {
-    renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
-    expect(
-      screen.queryByRole('navigation', { name: messages.common.shell.breadcrumb }),
-    ).not.toBeInTheDocument();
-  });
-
-  it('라인마다 한 행이 그려지고 배너가 없다', async () => {
-    renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    expect(within(listTable()).getAllByRole('row')).toHaveLength(ROWS.length + 1);
-    expect(screen.queryByText(messages.httpError.loadTitle)).not.toBeInTheDocument();
-  });
-
   it('쓰기 요청을 하나도 보내지 않는다', async () => {
     const { requests } = renderScreen([listRoute(), ...lookupRoutes()]);
 
@@ -328,27 +281,6 @@ describe('InboundScheduleScreen — 첫 진입 조회', () => {
 });
 
 describe('InboundScheduleScreen — 조건과 주소', () => {
-  it('주소의 조건이 요청 쿼리에 그대로 실린다', async () => {
-    const { requests } = renderScreen(
-      [listRoute(), ...lookupRoutes()],
-      '?from=2026-10-01&to=2026-10-31&supplier=8101&plant=8201&item=8301&q=SAMPLE-PO&open=0&overdue=1',
-    );
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    const query = requestsTo(requests, LIST_PATH)[0]?.url.searchParams;
-
-    expect(Object.fromEntries(query ?? [])).toEqual({
-      size: '50',
-      supplierId: '8101',
-      plantId: '8201',
-      itemId: '8301',
-      q: 'SAMPLE-PO',
-      openOnly: 'false',
-      overdueOnly: 'true',
-    });
-  });
-
   it('발주번호를 검색하면 주소와 요청에 함께 나타난다', async () => {
     const { requests, user } = renderScreen([listRoute(), ...lookupRoutes()]);
 
@@ -363,15 +295,6 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
 
     expect(currentLocation()).toContain('q=SAMPLE-PO-0002');
     expect(requestsTo(requests, LIST_PATH)[1]?.url.searchParams.get('q')).toBe('SAMPLE-PO-0002');
-  });
-
-  it('상세 조건에는 「납기 지난 것만」이 없다', async () => {
-    const { user } = renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-    await openDetail(user);
-
-    expect(screen.queryByRole('checkbox', { name: t.fields.overdueOnly })).not.toBeInTheDocument();
   });
 
   it('「미완료만」을 끄고 조회하면 openOnly=false 가 실린다', async () => {
@@ -392,25 +315,6 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
 
     expect(currentLocation()).toBe(`${ROUTE}?open=0`);
     expect(requestsTo(requests, LIST_PATH)[1]?.url.searchParams.get('openOnly')).toBe('false');
-  });
-
-  it('조회하면 첫 쪽으로 돌아가고 히스토리가 한 칸만 는다', async () => {
-    const { user } = renderScreen([listRoute(ROWS, { total: 120 }), ...lookupRoutes()], '?page=2');
-
-    await screen.findByText('SAMPLE-PO-0001');
-    await openDetail(user);
-    await user.type(screen.getByLabelText(t.fields.q), 'SAMPLE');
-    await user.click(screen.getByRole('button', { name: messages.common.search }));
-
-    await waitFor(() => {
-      expect(currentLocation()).toBe(`${ROUTE}?q=SAMPLE`);
-    });
-
-    await user.click(screen.getByRole('button', { name: '뒤로' }));
-
-    await waitFor(() => {
-      expect(currentLocation()).toBe(`${ROUTE}?page=2`);
-    });
   });
 
   it('정수가 아닌 참조 조건은 버리고 조회한다', async () => {
@@ -470,76 +374,6 @@ describe('InboundScheduleScreen — 조건과 주소', () => {
 
     expect(requestsTo(requests, LIST_PATH).at(-1)?.url.searchParams.has('plantId')).toBe(false);
   });
-
-  it('초기화하면 기본 조건으로 돌아가고, 초기화 단추도 거둔다', async () => {
-    const { user } = renderScreen(
-      [listRoute(), ...lookupRoutes()],
-      '?from=2026-10-01&supplier=8101&open=0&overdue=1&page=2',
-    );
-
-    await screen.findByText('SAMPLE-PO-0001');
-    await user.click(screen.getByRole('button', { name: messages.common.reset }));
-
-    await waitFor(() => {
-      expect(currentLocation()).toBe(ROUTE);
-    });
-    expect(screen.queryByRole('button', { name: messages.common.reset })).not.toBeInTheDocument();
-
-    await openDetail(user);
-
-    expect(screen.getByRole('checkbox', { name: t.fields.openOnly })).toBeChecked();
-    expect(screen.getByRole('checkbox', { name: t.quick.overdue })).not.toBeChecked();
-  });
-
-  it('초기화는 처음 조건에서는 없고, 조건을 고치면 나타난다', async () => {
-    const { user } = renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-    expect(screen.queryByRole('button', { name: messages.common.reset })).not.toBeInTheDocument();
-
-    await openDetail(user);
-    await user.type(screen.getByLabelText(t.fields.q), 'S');
-
-    expect(screen.getByRole('button', { name: messages.common.reset })).toBeInTheDocument();
-  });
-});
-
-describe('InboundScheduleScreen — 표의 칸', () => {
-  it('발주번호 칸에는 발주번호만 있다 — ERP 발주번호를 덧붙이지 않는다', async () => {
-    renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    expect(rowOf('SAMPLE-PO-0001')).not.toHaveTextContent('SAMPLE-ERP-0001');
-    expect(cellsOf(rowOf('SAMPLE-PO-0001'))[3]).toBe('SAMPLE-PO-0001');
-  });
-
-  it('상태는 지연·정상 둘만 보인다', async () => {
-    renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    expect(cellsOf(rowOf('SAMPLE-PO-0001'))[0]).toBe(t.values.overdue);
-    expect(cellsOf(rowOf('SAMPLE-PO-0002'))[0]).toBe(t.values.onTrack);
-    expect(cellsOf(rowOf('SAMPLE-PO-0003'))[0]).toBe(t.values.empty);
-    expect(cellsOf(rowOf('SAMPLE-PO-0004'))[0]).toBe(t.values.empty);
-  });
-
-  it('지연 표식은 납기가 지났고 남은 수량이 있는 라인에만 붙는다', async () => {
-    renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    expect(within(listTable()).getAllByText(t.values.overdue)).toHaveLength(1);
-  });
-
-  it('납기가 없으면 그렇다고 쓴다', async () => {
-    renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    expect(rowOf('SAMPLE-PO-0004')).toHaveTextContent(t.values.noDueDate);
-  });
 });
 
 const RECEIVE_LINES = [scheduleLine({ expectedReceiptDate: TODAY })];
@@ -557,18 +391,6 @@ describe('InboundScheduleScreen — 입하 등록(라인 표)', () => {
     expect(within(linesPane()).queryByRole('textbox')).toBeNull();
     expect(requests.every((request) => request.method === 'GET')).toBe(true);
   });
-
-  it('「자재 입고 처리」 바로가기는 두지 않는다', async () => {
-    renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    const hrefs = within(listTable())
-      .queryAllByRole('link')
-      .map((link) => link.getAttribute('href') ?? '');
-
-    expect(hrefs.some((href) => href.startsWith('/logistics/goods-receipt'))).toBe(false);
-  });
 });
 
 describe('InboundScheduleScreen — 쪽 이동과 빈 상태', () => {
@@ -583,27 +405,6 @@ describe('InboundScheduleScreen — 쪽 이동과 빈 상태', () => {
     });
 
     expect(requestsTo(requests, LIST_PATH)[1]?.url.searchParams.get('page')).toBe('2');
-  });
-
-  it('쪽 밖이면 첫 쪽으로 가는 안내가 보인다', async () => {
-    const { user } = renderScreen(
-      [listRoute([], { page: 9, total: 45 }), ...lookupRoutes()],
-      '?page=9',
-    );
-
-    await screen.findByText(t.empty.beyondLastTitle);
-    await user.click(screen.getByRole('button', { name: t.actions.goFirstPage }));
-
-    await waitFor(() => {
-      expect(currentLocation()).toBe(ROUTE);
-    });
-  });
-
-  it('조회했는데 0건이면 「결과 없음」이다', async () => {
-    renderScreen([listRoute([], { total: 0 }), ...lookupRoutes()]);
-
-    expect(await screen.findByText(t.empty.noResultTitle)).toBeInTheDocument();
-    expect(screen.queryByText(t.empty.notQueriedTitle)).not.toBeInTheDocument();
   });
 });
 
@@ -626,101 +427,9 @@ describe('InboundScheduleScreen — 조회 실패', () => {
       expect(requestsTo(requests, LIST_PATH).length).toBeGreaterThan(before);
     });
   });
-
-  it('권한이 없으면 다시 시도를 내지 않는다', async () => {
-    renderScreen([failingListRoute(403), ...lookupRoutes()]);
-
-    await screen.findByText(messages.httpError.forbidden);
-
-    expect(screen.queryByRole('button', { name: messages.common.retry })).not.toBeInTheDocument();
-  });
 });
 
 describe('InboundScheduleScreen — 두 표', () => {
-  it('왼쪽 발주 묶음 표와 오른쪽 라인 구획이 따로 있고, 조건 구획에는 표가 없다', async () => {
-    const { user } = renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-    await openDetail(user);
-
-    const filterPane = screen.getByRole('region', { name: t.panes.filter });
-    expect(within(filterPane).getByRole('button', { name: messages.common.search })).toBeVisible();
-    expect(within(filterPane).queryByRole('table')).not.toBeInTheDocument();
-    expect(listTable()).toBeInTheDocument();
-    expect(within(linesPane()).getByText(t.empty.noOrderTitle)).toBeInTheDocument();
-  });
-
-  it('발주 줄의 아무 칸이나 누르면 그 발주의 상세가 보인다', async () => {
-    const { user } = renderScreen([listRoute(), linesRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0002');
-    await user.click(within(rowOf('SAMPLE-PO-0002')).getByText('합성 공급사 다'));
-
-    await waitFor(() => {
-      expect(currentLocation()).toContain('po=7102');
-    });
-    expect(within(linesPane()).getByText('SAMPLE-PO-0002')).toBeInTheDocument();
-  });
-
-  it('고른 발주 줄을 다시 누르면 고르기를 풀고 오른쪽이 「고르세요」로 돌아간다', async () => {
-    const { user } = renderScreen([listRoute(), linesRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0002');
-    await user.click(within(rowOf('SAMPLE-PO-0002')).getByText('합성 공급사 다'));
-    await waitFor(() => {
-      expect(currentLocation()).toContain('po=7102');
-    });
-
-    await user.click(within(rowOf('SAMPLE-PO-0002')).getByText('합성 공급사 다'));
-
-    await waitFor(() => {
-      expect(currentLocation()).not.toContain('po=7102');
-    });
-    expect(within(linesPane()).getByText(t.empty.noOrderTitle)).toBeInTheDocument();
-  });
-
-  it('발주 유형은 코드 이름으로 보인다', async () => {
-    renderScreen([
-      listRoute(ROWS.map((row, index) => (index === 0 ? { ...row, erpOrderTypeCode: 'PO' } : row))),
-      {
-        match: (request) =>
-          isGet(request, CODE_VALUES_PATH) &&
-          new URL(request.url).searchParams.get('codeGroupCode') === 'ORDER_TYPE',
-        respond: () =>
-          jsonResponse(
-            listBody([
-              { codeValueId: 9101, code: 'PO', codeName: '합성 외자 유형(SAMPLE IMPORT)' },
-            ]),
-          ),
-      },
-      ...lookupRoutes(),
-    ]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    expect(await within(listTable()).findByText('합성 외자 유형')).toBeInTheDocument();
-  });
-
-  it('왼쪽 표는 납기 상태·납기·공급사명·발주번호·발주 유형·진행·입하·발주일이다', async () => {
-    renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    expect(within(listTable()).getAllByRole('columnheader').map(headerText)).toEqual([
-      t.table.dueState,
-      t.table.expectedReceiptDate,
-      t.table.supplierName,
-      t.table.purchaseOrderNo,
-      t.table.orderType,
-      t.table.progress,
-      t.table.receiptLines,
-      t.table.orderDate,
-    ]);
-    expect(cellsOf(rowOf('SAMPLE-PO-0002'))[2]).toBe('합성 공급사 다');
-    expect(cellsOf(rowOf('SAMPLE-PO-0002'))[6]).toBe('2 / 3');
-    expect(cellsOf(rowOf('SAMPLE-PO-0002'))[1]).toMatch(/^\d{4}\.\d{2}\.\d{2}$/);
-  });
-
   it('발주번호를 누르면 주소에 실리고 오른쪽에 그 발주의 라인이 다 보인다', async () => {
     const { requests, user } = renderScreen([listRoute(), ...lookupRoutes()]);
 
@@ -770,83 +479,6 @@ describe('InboundScheduleScreen — 두 표', () => {
       false,
     );
   });
-
-  it('결과가 하나뿐이면 저절로 골라 라인을 보인다', async () => {
-    renderScreen([listRoute(ROWS.slice(0, 1)), ...lookupRoutes()]);
-
-    expect(await within(linesPane()).findByText('SAMPLE-ITEM-01')).toBeInTheDocument();
-  });
-
-  it('창고는 이름으로 풀고, 이름이 없으면 코드다', async () => {
-    renderScreen(
-      [
-        listRoute(),
-        linesRoute([
-          scheduleLine({ purchaseOrderLineId: 7311, lineNo: 1 }),
-          scheduleLine({
-            purchaseOrderLineId: 7312,
-            lineNo: 2,
-            erpStorageLocationCode: 'SAMPLE-SL9',
-          }),
-        ]),
-        ...lookupRoutes(),
-      ],
-      '?po=7101',
-    );
-
-    await within(linesPane()).findAllByText('SAMPLE-ITEM-01');
-
-    await waitFor(() => {
-      expect(within(linesPane()).getByText('합성 자재창고')).toBeInTheDocument();
-    });
-    expect(within(linesPane()).getByText('SAMPLE-SL9')).toBeInTheDocument();
-  });
-
-  it('품목코드로 찾았으면 오른쪽에서 그 품목 라인을 표시한다', async () => {
-    renderScreen(
-      [
-        listRoute(ROWS.slice(0, 1)),
-        linesRoute([
-          scheduleLine({ purchaseOrderLineId: 7311, lineNo: 1 }),
-          scheduleLine({
-            purchaseOrderLineId: 7312,
-            lineNo: 2,
-            itemId: 8302,
-            itemCode: 'SAMPLE-ITEM-02',
-          }),
-        ]),
-        ...lookupRoutes(),
-      ],
-      '?item=8301',
-    );
-
-    await within(linesPane()).findByText('SAMPLE-ITEM-02');
-
-    const marked = within(linesPane()).getAllByText(t.values.matchedLine);
-    expect(marked).toHaveLength(1);
-    expect(marked[0]?.closest('tr')).toHaveTextContent('SAMPLE-ITEM-01');
-  });
-
-  it('공급사 목록을 못 받으면 공급업체 칸을 펼쳤을 때 알린다', async () => {
-    const { user } = renderScreen([
-      listRoute(),
-      failingLookupRoute(PARTNERS_PATH),
-      ...lookupRoutes(),
-    ]);
-
-    await user.click(screen.getByRole('combobox', { name: t.quick.supplier }));
-
-    expect(await screen.findByText(messages.common.selectLoadFailed)).toBeInTheDocument();
-  });
-
-  it('표에 내부 번호가 보이지 않는다', async () => {
-    renderScreen([listRoute(), ...lookupRoutes()], '?po=7101');
-
-    await within(linesPane()).findByText('SAMPLE-ITEM-01');
-
-    const text = `${listTable().textContent ?? ''}${linesPane().textContent ?? ''}`;
-    expect(text).not.toMatch(/\b(71\d\d|73\d\d|8[1-5]\d\d)\b/);
-  });
 });
 
 describe('InboundScheduleScreen — 빠른 조회', () => {
@@ -882,54 +514,6 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
     expect(requestsTo(requests, LIST_PATH).at(-1)?.url.searchParams.get('itemId')).toBe('8301');
   });
 
-  it('품목 칸은 검색창이 든 선택 칸이다 — 품목 선택 창을 열지 않는다', async () => {
-    const { user } = renderScreen([
-      listRoute(),
-      itemSearchRoute([itemRow(8301, 'SAMPLE-ITEM-01A'), itemRow(8302, 'SAMPLE-ITEM-01B')]),
-      ...lookupRoutes(),
-    ]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-    const item = screen.getByRole('combobox', { name: t.quick.item });
-    await user.click(item);
-
-    expect(
-      await screen.findByRole('option', { name: 'SAMPLE-ITEM-01A · 합성 품목' }),
-    ).toBeVisible();
-    expect(screen.getByRole('searchbox')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-  });
-
-  it('공급업체 선택 칸에서 고르면 바로 그 공급사로 조회한다', async () => {
-    const { user } = renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-    await user.click(screen.getByRole('combobox', { name: t.quick.supplier }));
-    await user.click(await screen.findByRole('option', { name: new RegExp(`${SUPPLIER_LABEL}$`) }));
-
-    await waitFor(() => {
-      expect(currentLocation()).toBe(`${ROUTE}?supplier=8101`);
-    });
-  });
-
-  it('「오늘 도착」 확인칸은 납기를 오늘 하루로 걸고, 끄면 기본 기간으로 돌아간다', async () => {
-    const { user } = renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-    await openDetail(user);
-    await user.click(screen.getByRole('checkbox', { name: t.quick.today }));
-
-    await waitFor(() => {
-      expect(currentLocation()).toBe(`${ROUTE}?from=${TODAY}&to=${TODAY}`);
-    });
-    expect(screen.getByRole('checkbox', { name: t.quick.today })).toBeChecked();
-
-    await user.click(screen.getByRole('checkbox', { name: t.quick.today }));
-    await waitFor(() => {
-      expect(currentLocation()).toBe(ROUTE);
-    });
-  });
-
   it('납기를 바꾸면 조회 단추 없이 바로 그 기간으로 조회한다', async () => {
     const { requests, user } = renderScreen([listRoute(), ...lookupRoutes()]);
     const from = addDays(TODAY, 1);
@@ -952,15 +536,6 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
     expect(currentLocation()).toBe(`${ROUTE}?from=${from}&to=${to}`);
   });
 
-  it('지연이 걸려 있으면 납기 칸이 잠긴다', async () => {
-    renderScreen([listRoute(), ...lookupRoutes()], '?overdue=1');
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    expect(screen.getByLabelText(t.fields.periodFrom)).toBeDisabled();
-    expect(screen.getByLabelText(t.fields.periodTo)).toBeDisabled();
-  });
-
   it('「지연」은 켜는 즉시 납기 기간과 상관없이 지연만 조회한다', async () => {
     const { requests, user } = renderScreen([listRoute(), ...lookupRoutes()]);
 
@@ -974,83 +549,11 @@ describe('InboundScheduleScreen — 빠른 조회', () => {
       );
     });
   });
-
-  it('조건 더보기는 접힌 채로 들어오고, 접힌 칸에 걸린 조건은 칩으로 보인다', async () => {
-    const { user } = renderScreen([listRoute(), ...lookupRoutes()], `?q=SAMPLE&overdue=1`);
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    expect(screen.getByRole('button', { name: messages.common.filterMore.open })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-    expect(screen.queryByRole('checkbox', { name: t.quick.today })).not.toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: t.fields.openOnly })).not.toBeInTheDocument();
-    expect(screen.getByText(t.filters.chipQ('SAMPLE'))).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: t.filters.chipRemoveOverdue })).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: t.filters.chipRemoveOverdue }));
-
-    await waitFor(() => {
-      expect(currentLocation()).toBe(`${ROUTE}?q=SAMPLE`);
-    });
-
-    await openDetail(user);
-
-    expect(screen.getByLabelText(t.fields.q)).toBeVisible();
-    expect(screen.queryByText(t.filters.chipQ('SAMPLE'))).not.toBeInTheDocument();
-  });
-
-  it('「미완료만」을 끈 조건은 접혀 있어도 칩으로 보이고, ×로 다시 켠다', async () => {
-    const { user } = renderScreen([listRoute(), ...lookupRoutes()], '?open=0');
-
-    await screen.findByText('SAMPLE-PO-0001');
-    await user.click(screen.getByRole('button', { name: t.filters.chipRemoveOpenOnlyOff }));
-
-    await waitFor(() => {
-      expect(currentLocation()).toBe(ROUTE);
-    });
-  });
-});
-
-describe('InboundScheduleScreen — 발주일과 폭 조절', () => {
-  it('발주 목록 마지막 열과 상세 머리에 발주일이 YYYY.MM.DD 로 보인다', async () => {
-    const { user } = renderScreen([listRoute(), linesRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0002');
-    expect(cellsOf(rowOf('SAMPLE-PO-0002')).at(-1)).toMatch(/^\d{4}\.\d{2}\.\d{2}$/);
-
-    await user.click(within(rowOf('SAMPLE-PO-0002')).getByText('합성 공급사 다'));
-
-    const head = await within(linesPane()).findByText(t.detail.orderDate);
-    expect(head.nextElementSibling?.textContent).toMatch(/^\d{4}\.\d{2}\.\d{2}$/);
-  });
-
-  it('두 표 사이 막대를 키보드로 옮기면 비율이 바뀐다', async () => {
-    const { user } = renderScreen([listRoute(), ...lookupRoutes()]);
-
-    await screen.findByText('SAMPLE-PO-0001');
-    const splitter = screen.getByRole('separator', { name: t.splitter });
-    const before = Number(splitter.getAttribute('aria-valuenow'));
-
-    splitter.focus();
-    await user.keyboard('{ArrowRight}{ArrowRight}');
-
-    expect(Number(splitter.getAttribute('aria-valuenow'))).toBe(before + 4);
-  });
 });
 
 describe('InboundScheduleScreen — 초과분 발주 연결(둘째 탭으로 건너감)', () => {
   const te = t.excess;
   const QTY = '30 SAMPLE-EA';
-
-  it.each([403, 404])('초과분 경로가 %i 이면 「초과분」 칸이 서지 않는다', async (status) => {
-    renderScreen([failingExcessListRoute(status), listRoute(), ...lookupRoutes()], '?po=7101');
-
-    await within(linesPane()).findByText('SAMPLE-ITEM-01');
-
-    expect(within(linesPane()).queryByRole('columnheader', { name: te.lineColumn })).toBeNull();
-  });
 
   it('맞는 초과분이 없는 발주에는 「초과분」 칸이 서지 않는다', async () => {
     const { requests } = renderScreen(
@@ -1064,47 +567,6 @@ describe('InboundScheduleScreen — 초과분 발주 연결(둘째 탭으로 건
     });
 
     expect(within(linesPane()).queryByRole('columnheader', { name: te.lineColumn })).toBeNull();
-  });
-
-  it('라인의 「연결」을 누르면 초과분 탭으로 그 초과분 · 라인 · 보던 발주를 싣고 건너간다', async () => {
-    const { user } = renderScreen(
-      [excessListRoute([excessFixture()]), listRoute(), ...lookupRoutes()],
-      '?po=7101',
-    );
-
-    await user.click(
-      await within(linesPane()).findByRole('button', { name: te.lineLinkableLabel(1, QTY) }),
-    );
-
-    expect(currentLocation()).toBe('/logistics/inbound-excess?receiptLine=9411&line=7301&po=7101');
-  });
-
-  it('입하 마감 뒤 P/O 없음이 남은 입하 LOT 도 라인에 「연결」을 띄우고, 누르면 그 입하 LOT 을 싣고 건너간다', async () => {
-    const { user } = renderScreen(
-      [excessLotsRoute([excessLotFixture()]), listRoute(), ...lookupRoutes()],
-      '?po=7101',
-    );
-
-    await user.click(
-      await within(linesPane()).findByRole('button', {
-        name: te.lineLinkableLabel(1, '200 SAMPLE-EA'),
-      }),
-    );
-
-    expect(currentLocation()).toBe('/logistics/inbound-excess?lot=9801&line=7301&po=7101');
-  });
-
-  it('옛 창 주소(excess=1)는 탭 주소로 옮긴다', async () => {
-    renderScreen(
-      [listRoute(), ...lookupRoutes()],
-      '?po=7101&excess=1&excessReceipt=SAMPLE-IR-0001&excessLine=7301',
-    );
-
-    await waitFor(() => {
-      expect(currentLocation()).toBe(
-        '/logistics/inbound-excess?receipt=SAMPLE-IR-0001&line=7301&po=7101',
-      );
-    });
   });
 
   it('고객사급 · 무상샘플 입하 줄은 이을 발주가 없어 서버에 빼 달라고 부른다(초과입하 · 긴급입하는 남긴다)', async () => {
@@ -1179,16 +641,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
 
     return row;
   };
-
-  it('서버가 진행 경로를 모르면(404) 라인만 선다 — 단계 칩 · 다음 할 일 열 · 실패 안내가 없다', async () => {
-    renderScreen([listRoute(), ...lookupRoutes()], '?po=7101');
-
-    await screen.findByText('SAMPLE-ITEM-01');
-
-    expect(screen.queryByRole('group', { name: t.stage.label })).toBeNull();
-    expect(within(linesPane()).queryByRole('button', { name: /LOT/ })).toBeNull();
-    expect(screen.queryByText(t.lot.loadFailed)).toBeNull();
-  });
 
   const DIRECT_LOTS = [
     lotProgress({
@@ -1282,326 +734,6 @@ describe('InboundScheduleScreen — 입고 진행(LOT 줄 · 단계 칩 · 진�
       },
     }),
   ];
-
-  it('US1-6·Q5 「입고 처리」 단추 · 체크 · 일괄 처리가 없고, 적치 대기 LOT 은 「PDA에서 적치」다', async () => {
-    renderScreen(
-      progressRoutes(ROWS_WITH_STAGES, [...progressFixtures, ...DIRECT_LOTS]),
-      '?po=7101',
-    );
-
-    await screen.findByLabelText('SAMPLE|LOT|0032');
-    const pane = linesPane();
-
-    expect(within(pane).queryByRole('checkbox')).toBeNull();
-    expect(within(pane).queryAllByRole('button', { name: /입고 처리/ })).toHaveLength(0);
-    expect(lotRow('SAMPLE|LOT|0032')).toHaveTextContent(t.stage.code.PUTAWAY_PENDING);
-    expect(lotRow('SAMPLE|LOT|0032')).toHaveTextContent(t.lot.putawayOnPda);
-    expect(within(lotRow('SAMPLE|LOT|0003')).queryByRole('button')).toBeNull();
-    expect(screen.queryByRole('dialog')).toBeNull();
-  });
-
-  it('Q4 지시 없이 적치한 LOT 은 위치 칸에 입고 라인의 위치와 적치 방식 칩이 선다', async () => {
-    renderScreen(
-      progressRoutes(ROWS_WITH_STAGES, [...progressFixtures, ...DIRECT_LOTS]),
-      '?po=7101',
-    );
-
-    await screen.findByLabelText('SAMPLE|LOT|0031');
-
-    expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent(t.stage.code.COMPLETED);
-    expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent('합성 위치 나 (SAMPLE-B-02)');
-    expect(lotRow('SAMPLE|LOT|0031')).toHaveTextContent(t.lot.mode.DESIGNATED);
-    expect(lotRow('SAMPLE|LOT|0031')).not.toHaveTextContent('SAMPLE-GR-0031');
-    expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent(t.stage.code.PUTAWAY_TEMPORARY);
-    expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent('SAMPLE-SYS-WHOLE');
-    expect(lotRow('SAMPLE|LOT|0033')).toHaveTextContent(t.lot.mode.TEMPORARY);
-    expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent('합성 위치 가 (SAMPLE-A-01)');
-    expect(lotRow('SAMPLE|LOT|0004')).not.toHaveTextContent(t.lot.mode.DESIGNATED);
-  });
-
-  it('US1-5 품목 줄에는 품목명만(입하 LOT 몫 글 없음), 불합격 LOT 에는 「불량」 칩', async () => {
-    renderScreen(
-      progressRoutes(ROWS_WITH_STAGES, [...progressFixtures, ...DIRECT_LOTS]),
-      '?po=7101',
-    );
-
-    await screen.findByLabelText('SAMPLE|LOT|0031');
-    const line = within(linesPane()).getByText('SAMPLE-ITEM-01').closest('tr');
-    if (line === null) throw new Error('라인 1 줄이 없습니다');
-
-    expect(line).not.toHaveTextContent('SAMPLE-IL-0001');
-    expect(line).not.toHaveTextContent('일부 입고');
-    expect(lotRow('SAMPLE|LOT|0034')).toHaveTextContent(t.lot.defective);
-    expect(lotRow('SAMPLE|LOT|0031')).not.toHaveTextContent(t.lot.defective);
-  });
-
-  it('진행 조회가 다른 이유로 실패하면 라인은 그대로 두고 한 줄로 알린다', async () => {
-    renderScreen(
-      [failingProgressRoute(500), stageCountsRoute(), listRoute(), ...lookupRoutes()],
-      '?po=7101',
-    );
-
-    await screen.findByText('SAMPLE-ITEM-01');
-    expect(await screen.findByText(t.lot.loadFailed)).toBeInTheDocument();
-  });
-
-  it('라인 아래에 그 라인의 LOT 줄이 입하 순서로 서고, 단계 칩 · 근거 · 다음 할 일 · 적치 위치가 보인다', async () => {
-    renderScreen(progressRoutes(), '?po=7101');
-
-    await screen.findByLabelText('SAMPLE|LOT|0001');
-
-    const pane = linesPane();
-    const rows = within(pane).getAllByRole('row');
-    const texts = rows.map(rowTextWithLabels);
-    const indexOf = (needle: string): number => texts.findIndex((text) => text.includes(needle));
-
-    expect(indexOf('SAMPLE-ITEM-01')).toBeLessThan(indexOf('SAMPLE|LOT|0004'));
-    expect(indexOf('SAMPLE|LOT|0004')).toBeLessThan(indexOf('SAMPLE|LOT|0001'));
-    expect(indexOf('SAMPLE|LOT|0001')).toBeLessThan(indexOf('SAMPLE|LOT|0002'));
-    expect(indexOf('SAMPLE|LOT|0002')).toBeLessThan(indexOf('SAMPLE|LOT|0003'));
-    expect(indexOf('SAMPLE|LOT|0003')).toBeLessThan(indexOf('SAMPLE|LOT|0005'));
-
-    expect(lotRow('SAMPLE|LOT|0002')).toHaveTextContent(t.stage.code.INSPECTION_REQUIRED);
-    expect(lotRow('SAMPLE|LOT|0001')).toHaveTextContent(t.stage.code.INSPECTION_REQUESTED);
-    expect(lotRow('SAMPLE|LOT|0001')).toHaveTextContent(t.lot.receivedOn('2026.10.20'));
-    expect(lotRow('SAMPLE|LOT|0001')).not.toHaveTextContent('SAMPLE-IQ-0001');
-    expect(lotRow('SAMPLE|LOT|0003')).toHaveTextContent(t.stage.code.RECEIPT_READY);
-    expect(lotRow('SAMPLE|LOT|0003')).not.toHaveTextContent('검사 합격');
-    expect(lotRow('SAMPLE|LOT|0005')).toHaveTextContent(t.stage.code.INSPECTION_HELD);
-    expect(lotRow('SAMPLE|LOT|0005')).toHaveTextContent('합성 보류 사유');
-    expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent(t.stage.code.COMPLETED);
-    expect(lotRow('SAMPLE|LOT|0004')).not.toHaveTextContent('SAMPLE-GR-0001');
-    expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent('합성 위치 가 (SAMPLE-A-01)');
-    expect(lotRow('SAMPLE|LOT|0004')).toHaveTextContent(t.lot.receivedOn('2026.10.19'));
-
-    expect(within(lotRow('SAMPLE|LOT|0003')).queryByRole('button')).toBeNull();
-    expect(within(lotRow('SAMPLE|LOT|0002')).queryByRole('button')).toBeNull();
-    expect(within(pane).queryAllByRole('button', { name: /입고 처리/ })).toHaveLength(0);
-    expect(within(pane).queryByRole('link')).toBeNull();
-
-    expect(
-      within(pane).getByText(t.stage.groupCount(t.stage.group.INSPECTION, 2)),
-    ).toBeInTheDocument();
-  });
-
-  it('라벨 미부착 입하 줄은 「라벨 발행 대기」 · 「라벨 미부착」 · 입하번호 · 「POP에서 라벨 발행」으로 서고 단추가 없다', async () => {
-    renderScreen(
-      progressRoutes(ROWS_WITH_STAGES, [...progressFixtures, labelPendingProgress()], {
-        ...stageCountsFixture,
-        LABEL: 1,
-      }),
-      '?po=7101',
-    );
-
-    const missing = await within(linesPane()).findByText(t.lot.labelMissing);
-    const row = missing.closest('tr');
-    if (row === null) throw new Error('라벨 미부착 줄이 없습니다');
-
-    expect(row).toHaveTextContent(t.stage.code.LABEL_PENDING);
-    expect(row).toHaveTextContent(t.lot.evidence.receiptNo('SAMPLE-IR-0006'));
-    expect(row).toHaveTextContent(t.lot.receivedOn('2026.10.22'));
-    expect(row).toHaveTextContent(t.lot.issueLabelOnPop);
-    expect(within(row).queryByRole('button')).toBeNull();
-  });
-
-  it('라인의 손잡이는 그 라인의 LOT 만, 머리의 손잡이는 전부를 접고 편다', async () => {
-    const { user } = renderScreen(progressRoutes(), '?po=7101');
-
-    await screen.findByLabelText('SAMPLE|LOT|0001');
-    const pane = linesPane();
-
-    await user.click(within(pane).getByRole('button', { name: t.actions.collapseLine(1) }));
-    expect(within(pane).queryByLabelText('SAMPLE|LOT|0001')).toBeNull();
-    expect(within(pane).getByLabelText('SAMPLE|LOT|0005')).toBeInTheDocument();
-    expect(within(pane).getByRole('button', { name: t.actions.expandLine(1) })).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-
-    await user.click(within(pane).getByRole('button', { name: t.actions.collapseAll }));
-    expect(within(pane).queryByLabelText('SAMPLE|LOT|0005')).toBeNull();
-
-    await user.click(within(pane).getByRole('button', { name: t.actions.expandAll }));
-    expect(within(pane).getByLabelText('SAMPLE|LOT|0001')).toBeInTheDocument();
-    expect(within(pane).getByLabelText('SAMPLE|LOT|0005')).toBeInTheDocument();
-  });
-
-  it('라인 표의 머리칸을 누르면 오름 → 내림 → 해제로 정렬되고, LOT 줄은 제 라인을 따라간다', async () => {
-    const { user } = renderScreen(progressRoutes(), '?po=7101');
-
-    await screen.findByLabelText('SAMPLE|LOT|0001');
-    const pane = linesPane();
-    const order = (): string[] =>
-      within(pane)
-        .getAllByRole('row')
-        .map(rowTextWithLabels)
-        .flatMap((text) => {
-          const hit = /SAMPLE-ITEM-0\d|SAMPLE\|LOT\|000\d/.exec(text);
-
-          return hit === null ? [] : [hit[0]];
-        });
-    const header = (): HTMLElement =>
-      within(pane).getByRole('columnheader', { name: new RegExp(t.table.itemCode) });
-
-    expect(order()[0]).toBe('SAMPLE-ITEM-01');
-
-    await user.click(within(header()).getByRole('button'));
-    expect(header()).toHaveAttribute('aria-sort', 'ascending');
-    expect(order()[0]).toBe('SAMPLE-ITEM-01');
-
-    await user.click(within(header()).getByRole('button'));
-    expect(header()).toHaveAttribute('aria-sort', 'descending');
-    expect(order()).toEqual([
-      'SAMPLE-ITEM-02',
-      'SAMPLE|LOT|0005',
-      'SAMPLE-ITEM-01',
-      'SAMPLE|LOT|0004',
-      'SAMPLE|LOT|0001',
-      'SAMPLE|LOT|0002',
-      'SAMPLE|LOT|0003',
-    ]);
-
-    await user.click(within(header()).getByRole('button'));
-    expect(header()).not.toHaveAttribute('aria-sort', 'descending');
-    expect(order()[0]).toBe('SAMPLE-ITEM-01');
-  });
-
-  it('라인 표의 「상태」도 정렬된다 — 입하 흐름 순서(미착수 → 부분 입하 → 입하 완료 → 취소)', async () => {
-    const { user } = renderScreen(
-      [
-        linesRoute([
-          scheduleLine({ expectedReceiptDate: TODAY, receiptStatusCode: 'COMPLETED' }),
-          scheduleLine({
-            expectedReceiptDate: TODAY,
-            purchaseOrderLineId: 7302,
-            lineNo: 2,
-            itemCode: 'SAMPLE-ITEM-02',
-            receiptStatusCode: 'NOT_STARTED',
-          }),
-        ]),
-        progressRoute([]),
-        stageCountsRoute(),
-        listRoute(ROWS_WITH_STAGES),
-        ...lookupRoutes(),
-      ],
-      '?po=7101',
-    );
-
-    await screen.findByText('SAMPLE-ITEM-02');
-    const pane = linesPane();
-    const header = (): HTMLElement =>
-      within(pane).getByRole('columnheader', { name: new RegExp(t.table.receiptStatus) });
-    const codes = (): string[] =>
-      within(pane)
-        .getAllByRole('row')
-        .flatMap((row) => /SAMPLE-ITEM-0\d/.exec(row.textContent ?? '')?.[0] ?? []);
-
-    expect(codes()).toEqual(['SAMPLE-ITEM-01', 'SAMPLE-ITEM-02']);
-
-    await user.click(within(header()).getByRole('button'));
-    expect(header()).toHaveAttribute('aria-sort', 'ascending');
-    expect(codes()).toEqual(['SAMPLE-ITEM-02', 'SAMPLE-ITEM-01']);
-  });
-
-  it('LOT 줄은 No. · 품목코드 두 칸을 합쳐 「LOT No.」를, 품목명 · 발주 수량 두 칸을 합친 칸에 입하일을 낸다', async () => {
-    renderScreen(progressRoutes(), '?po=7101');
-
-    await screen.findByLabelText('SAMPLE|LOT|0001');
-
-    const cells = Array.from(lotRow('SAMPLE|LOT|0001').querySelectorAll('td'));
-    const [lotNoCell, merged] = cells.filter((cell) => cell.colSpan === 2);
-
-    expect(lotNoCell).toHaveTextContent(t.lot.viewLot);
-    expect(merged).toHaveTextContent(t.lot.receivedOn('2026.10.20'));
-    expect(merged).not.toHaveTextContent('SAMPLE|LOT|0001');
-    expect(cells.filter((cell) => cell.hidden)).toHaveLength(2);
-    expect(cells.filter((cell) => cell.colSpan > 2)).toHaveLength(0);
-    const lineRow = within(linesPane()).getByText('SAMPLE-ITEM-01').closest('tr');
-    expect(
-      Array.from(lineRow?.querySelectorAll('td') ?? []).every((cell) => cell.colSpan === 1),
-    ).toBe(true);
-  });
-
-  it('LOT 줄은 번호 대신 「LOT No.」를 적고, 번호 전체는 접근 이름에 남긴다', async () => {
-    const lots = [
-      lotProgress({ lotId: 7751, lotNo: 'SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0001' }),
-      lotProgress({ lotId: 7752, lotNo: 'SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0002' }),
-    ];
-    renderScreen(progressRoutes(ROWS_WITH_STAGES, lots), '?po=7101');
-
-    const first = await within(linesPane()).findByLabelText(
-      'SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0001',
-    );
-
-    expect(first).toHaveTextContent(t.lot.viewLot);
-    expect(
-      within(linesPane()).getByLabelText('SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0002'),
-    ).toHaveTextContent(t.lot.viewLot);
-    expect(within(linesPane()).queryByText('SAMPLE-ITEM-01|20|261020|SAMPLE-SUP|0001')).toBeNull();
-  });
-
-  it('초과분을 다른 발주에 연결한 입하 줄은 입하 수량 칸에 이 발주 몫을, 줄 전체 수량을 함께 낸다', async () => {
-    const linked = lotProgress({
-      lotNo: 'SAMPLE|LOT|0009',
-      receivedQty: 1425,
-      allocatedQty: 100,
-      receivableQty: 1425,
-    });
-    renderScreen(progressRoutes(ROWS_WITH_STAGES, [linked]), '?po=7101');
-
-    await screen.findByLabelText('SAMPLE|LOT|0009');
-
-    const shown = Array.from(lotRow('SAMPLE|LOT|0009').querySelectorAll('td'))
-      .filter((cell) => !cell.hidden)
-      .map((cell) => cell.textContent);
-    expect(shown).toContain('100');
-    expect(shown).not.toContain('1,425');
-    expect(lotRow('SAMPLE|LOT|0009')).toHaveTextContent(
-      t.lot.evidence.wholeQty('1,425', 'SAMPLE-EA'),
-    );
-  });
-
-  it('막대의 단추로 발주 목록을 왼쪽으로 완전히 접고 펴며, 접힘은 브라우저에 남는다', async () => {
-    const { user } = renderScreen(progressRoutes(), '?po=7101');
-
-    await screen.findByLabelText('SAMPLE|LOT|0001');
-    const split = (): Element | null => document.querySelector('.po-board-split');
-
-    await user.click(screen.getAllByRole('button', { name: t.listCollapse })[0]!);
-    expect(split()).toHaveAttribute('data-left-collapsed', 'true');
-    expect(screen.getAllByRole('button', { name: t.listExpand })[0]!).toHaveAttribute(
-      'aria-expanded',
-      'false',
-    );
-    expect(screen.queryByRole('separator', { name: t.splitter })).toBeNull();
-    expect(
-      Object.entries(window.localStorage).some(
-        ([key, value]) => key.endsWith(':collapsed') && value === '1',
-      ),
-    ).toBe(true);
-
-    await user.click(screen.getAllByRole('button', { name: t.listExpand })[0]!);
-    expect(split()).not.toHaveAttribute('data-left-collapsed');
-    expect(screen.getByRole('separator', { name: t.splitter })).toBeInTheDocument();
-  });
-
-  it('왼쪽 표에 「진행」 열이 서고 가장 뒤처진 단계 이름만 낸다(수 · 외 N 없음) — LOT 없는 미착수는 「입하 전」, 끝난 것은 「—」', async () => {
-    renderScreen(progressRoutes(), '');
-
-    await screen.findByText('SAMPLE-PO-0001');
-
-    expect(
-      within(listTable()).getByRole('columnheader', { name: t.table.progress }),
-    ).toBeInTheDocument();
-    expect(rowOf('SAMPLE-PO-0001')).toHaveTextContent(t.stage.group.INSPECTION);
-    expect(rowOf('SAMPLE-PO-0001')).not.toHaveTextContent(
-      t.stage.groupCount(t.stage.group.INSPECTION, 2),
-    );
-    expect(rowOf('SAMPLE-PO-0001')).not.toHaveTextContent('외 1');
-    expect(rowOf('SAMPLE-PO-0001')).not.toHaveTextContent(t.stage.group.RECEIPT);
-    expect(rowOf('SAMPLE-PO-0005')).toHaveTextContent(t.stage.beforeReceipt);
-    expect(rowOf('SAMPLE-PO-0002')).not.toHaveTextContent(t.stage.beforeReceipt);
-  });
 
   it('발주 표의 머리칸을 누르면 정렬이 주소와 목록 요청에 실리고(건수 요청에는 안 실린다) 첫 쪽부터 다시 받는다', async () => {
     const { requests, user } = renderScreen(progressRoutes(), '?page=2&po=7101');

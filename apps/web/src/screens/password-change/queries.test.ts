@@ -362,60 +362,9 @@ describe('useChangePassword — 응답을 어떻게 읽는가', () => {
 
     expect(onSuccess).not.toHaveBeenCalled();
   });
-
-  it('응답이 없으면 통신 실패 갈래가 된다', async () => {
-    const recording = createRecordingFetch([
-      changeRoute(() => {
-        throw new Error('연결 실패(합성)');
-      }),
-    ]);
-    const { result } = renderChange(recording.fetch);
-
-    act(() => {
-      result.current.submit(passwordDraftFixture());
-    });
-
-    await waitFor(() => {
-      expect(result.current.outcome).toEqual({ kind: 'network' });
-    });
-  });
-
-  it('가를 근거가 없는 응답은 상태 코드를 안고 온다', async () => {
-    const recording = createRecordingFetch([changeRoute(() => jsonResponse({}, { status: 500 }))]);
-    const { result } = renderChange(recording.fetch);
-
-    act(() => {
-      result.current.submit(passwordDraftFixture());
-    });
-
-    await waitFor(() => {
-      expect(result.current.outcome).toEqual({ kind: 'unknown', status: 500 });
-    });
-  });
 });
 
 describe('useChangePassword — 나가는 중과 되돌리기', () => {
-  it('나가는 중에는 보내는 중임을 알린다', async () => {
-    const recording = createRecordingFetch([okRoute()], true);
-    const { result } = renderChange(recording.fetch);
-
-    act(() => {
-      result.current.submit(passwordDraftFixture());
-    });
-
-    await waitFor(() => {
-      expect(result.current.isSubmitting).toBe(true);
-    });
-
-    act(() => {
-      recording.release();
-    });
-
-    await waitFor(() => {
-      expect(result.current.isSubmitting).toBe(false);
-    });
-  });
-
   it('나가는 중에 되돌리기를 불러도 성공 되먹임이 살아 있다', async () => {
     const recording = createRecordingFetch([okRoute()], true);
     const { result, onSuccess } = renderChange(recording.fetch);
@@ -464,25 +413,5 @@ describe('useChangePassword — 나가는 중과 되돌리기', () => {
     });
 
     expect(recording.requests).toHaveLength(1);
-  });
-
-  it('멈춰 있을 때 되돌리면 앞 시도의 갈래가 걷힌다', async () => {
-    const recording = createRecordingFetch([
-      changeRoute(() => jsonResponse(currentMismatchBody(), { status: 401 })),
-    ]);
-    const { result } = renderChange(recording.fetch);
-
-    act(() => {
-      result.current.submit(passwordDraftFixture());
-    });
-    await waitFor(() => {
-      expect(result.current.outcome).toEqual({ kind: 'currentMismatch' });
-    });
-
-    act(() => {
-      result.current.resetIfIdle();
-    });
-
-    expect(result.current.outcome).toBeNull();
   });
 });

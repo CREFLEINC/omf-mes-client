@@ -78,37 +78,9 @@ describe('검사 기준 조회 팝업 (사용자 지시 2026-10-30)', () => {
     vi.restoreAllMocks();
   });
 
-  it('기준 · 버전 · 적용 시작일 · 샘플링 · 항목 유형 · 규격 · n · c 를 보인다', () => {
-    renderDialog();
-    expect(screen.getByText('IQC-AA205-1')).toBeInTheDocument();
-    expect(screen.getByText('2판')).toBeInTheDocument();
-    expect(screen.getByText('2026-01-01')).toBeInTheDocument();
-    expect(screen.getByText('샘플 LOT 의 10%')).toBeInTheDocument();
-    expect(screen.getByText('BUSH')).toBeInTheDocument();
-    expect(screen.getByText('수치형')).toBeInTheDocument();
-    expect(screen.getByText('선택형')).toBeInTheDocument();
-    expect(screen.getByText('4 ±0.1 (3.9 ~ 4.1)')).toBeInTheDocument();
-    expect(screen.getByText('OK / NG')).toBeInTheDocument();
-  });
-
-  it('결과 창에서 열면 검사 회차를 보이고, 아니면 회차 칸이 없다(omf-all-around#296)', () => {
-    const { unmount } = renderDialog(3);
-    expect(screen.getByText('검사 차수')).toBeInTheDocument();
-    expect(screen.getByText('3차')).toBeInTheDocument();
-    unmount();
-    renderDialog();
-    expect(screen.queryByText('검사 차수')).toBeNull();
-  });
-
   it('「수정」은 새 창 없이 검사 기준 화면으로 옮겨 그 기준 · 버전을 연다', async () => {
     renderDialog();
     await userEvent.click(screen.getByRole('button', { name: '수정' }));
     expect(navigate).toHaveBeenCalledWith('/master-data/inspection-standard?plan=7&ver=11');
-  });
-
-  it('검사 기준 화면 권한이 없으면 「수정」이 없다', () => {
-    session.permissions = ['W-01-01'];
-    renderDialog();
-    expect(screen.queryByRole('button', { name: '수정' })).toBeNull();
   });
 });

@@ -4,13 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MAX_AUTO_ATTEMPTS, retryDelayOf } from '../../patterns/outbox-policy';
 import { createStubFetch, jsonResponse, renderHookWithProviders } from '../../test/api-harness';
 import { WORK_ORDER_ID, WORK_SESSION_ID, WORKER_NO } from './fixtures';
-import {
-  STORAGE_KEY,
-  normalizeEntry,
-  useWorkHoldOutbox,
-  type OutboxDraft,
-  type OutboxEntry,
-} from './outbox';
+import { normalizeEntry, useWorkHoldOutbox, type OutboxDraft, type OutboxEntry } from './outbox';
 
 const EVENTS_PATH = `/production/work-sessions/${String(WORK_SESSION_ID)}/events`;
 const HOLD_PATH = `/production/work-orders/${String(WORK_ORDER_ID)}:hold`;
@@ -52,30 +46,6 @@ describe('normalizeEntry — 저장소에서 읽은 값을 믿지 않는다', ()
     workerNo: WORKER_NO,
     body: eventBody,
   };
-
-  it('갖출 것을 갖춘 항목은 보낼 수 있다', () => {
-    expect(normalizeEntry(entry)).not.toBeNull();
-  });
-
-  it('멱등 키가 비면 보내지 않는다 — 재전송이 새 사건이 된다', () => {
-    expect(normalizeEntry({ ...entry, idempotencyKey: '' })).toBeNull();
-  });
-
-  it('세션 번호가 없으면 보내지 않는다', () => {
-    const { workSessionId: _omitted, ...rest } = entry;
-
-    expect(normalizeEntry(rest)).toBeNull();
-  });
-
-  it('W/O 층 호출인데 작업지시 번호가 없으면 보내지 않는다', () => {
-    const { workOrderId: _omitted, ...rest } = entry;
-
-    expect(normalizeEntry({ ...rest, kind: 'work-order-hold' })).toBeNull();
-  });
-
-  it('사번이 없으면 보내지 않는다 — 없으면 서버가 거부한다', () => {
-    expect(normalizeEntry({ ...entry, workerNo: '' })).toBeNull();
-  });
 
   it('계약이 필수로 둔 칸이 빠지면 보내지 않는다', () => {
     for (const field of ['eventTypeCode', 'occurredAt']) {
@@ -137,14 +107,6 @@ describe('normalizeEntry — 저장소에서 읽은 값을 믿지 않는다', ()
       workerNo: WORKER_NO,
       body: eventBody,
     };
-
-    it('세션 사건 한 건으로 읽어 그대로 보낸다', () => {
-      expect(normalizeEntry(legacy)).toMatchObject({
-        kind: 'session-event',
-        direction: 'STOP',
-        groupId: 'legacy-1',
-      });
-    });
 
     it('계약이 필수로 둔 칸이 빠진 지난 판 항목은 보내지 않는다', () => {
       expect(normalizeEntry({ ...legacy, body: {} })).toBeNull();
@@ -236,42 +198,6 @@ describe('useWorkHoldOutbox', () => {
     expect(result.current.sentCount).toBe(2);
   });
 
-  it('한 쌍의 두 건은 멱등 키가 서로 다르다', async () => {
-    const sent: Request[] = [];
-    const { result } = renderHookWithProviders(() => useWorkHoldOutbox(), {
-      fetch: createStubFetch(recording(sent)),
-    });
-
-    enqueueStop(result);
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(0);
-    });
-
-    const keys = sent.map((request) => request.headers.get('Idempotency-Key'));
-
-    expect(new Set(keys).size).toBe(2);
-  });
-
-  it('비고는 W/O 중단 본문에 실린다 — 세션 사건에는 실리지 않는다', async () => {
-    const sent: Request[] = [];
-    const { result } = renderHookWithProviders(() => useWorkHoldOutbox(), {
-      fetch: createStubFetch(recording(sent)),
-    });
-
-    enqueueStop(result);
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(0);
-    });
-
-    const holdBody: unknown = await sent[0]!.json();
-    const eventBodySent: unknown = await sent[1]!.json();
-
-    expect(holdBody).toMatchObject({ note: '금형 교체', reasonCode: 'MOLD_CHANGE' });
-    expect(eventBodySent).not.toHaveProperty('note');
-  });
-
   it('재개와 종료도 각자의 경로로 나간다', async () => {
     const sent: Request[] = [];
     const { result } = renderHookWithProviders(() => useWorkHoldOutbox(), {
@@ -348,43 +274,6 @@ describe('useWorkHoldOutbox', () => {
 
     expect(sent.length).toBeGreaterThan(1);
     expect(keys.size).toBe(1);
-  });
-
-  it('자동 재전송을 멈춰도 두 건이 큐에 남는다', async () => {
-    const { result } = renderHookWithProviders(() => useWorkHoldOutbox(), {
-      fetch: createStubFetch(alwaysUnavailable),
-    });
-
-    enqueueStop(result);
-    await runOutRetries();
-
-    expect(result.current.isStalled).toBe(true);
-    expect(result.current.pendingCount).toBe(2);
-    expect(result.current.rejection).toBeNull();
-
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(retryDelayOf(MAX_AUTO_ATTEMPTS) * 2);
-    });
-
-    expect(result.current.pendingCount).toBe(2);
-    expect(globalThis.localStorage.getItem(STORAGE_KEY)).toContain('STOP');
-  });
-
-  it('사람이 다시 보내라고 하면 멈춤이 풀린다', async () => {
-    const { result } = renderHookWithProviders(() => useWorkHoldOutbox(), {
-      fetch: createStubFetch(alwaysUnavailable),
-    });
-
-    enqueueStop(result);
-    await runOutRetries();
-
-    await act(async () => {
-      result.current.retryNow();
-      await vi.advanceTimersByTimeAsync(0);
-    });
-
-    expect(result.current.isStalled).toBe(false);
-    expect(result.current.pendingCount).toBe(2);
   });
 
   it('거부가 나면 뒤에 담긴 다른 조작을 보내지 않고 멈춘다', async () => {

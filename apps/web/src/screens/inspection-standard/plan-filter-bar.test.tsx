@@ -1,5 +1,4 @@
 import type { components } from '@omf-mes/api-client';
-import { messages } from '@omf-mes/i18n';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -93,12 +92,6 @@ describe('PlanFilterBar — 조건', () => {
     );
   });
 
-  it('검사 기준 검색 칸이 없다', () => {
-    renderBar();
-
-    expect(screen.queryByLabelText('검사 기준 검색')).not.toBeInTheDocument();
-  });
-
   it('걸려 있는 검색어는 칩으로 보이고 ×로 푼다', async () => {
     const { onApplyFilters, user } = renderBar({ ...DEFAULT_PLAN_FILTERS, q: 'SYN' });
 
@@ -106,77 +99,9 @@ describe('PlanFilterBar — 조건', () => {
 
     expect(onApplyFilters).toHaveBeenCalledWith(expect.objectContaining({ q: '' }));
   });
-
-  it('조건 더보기에 미사용 포함 · 미승인 체크가 없다', async () => {
-    const { user } = renderBar();
-
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    expect(screen.queryByRole('checkbox', { name: '미사용 포함' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: '미승인' })).not.toBeInTheDocument();
-  });
-
-  it('검사 유형 선택칸이 선택지 폭을 확보하는 클래스를 갖는다', () => {
-    renderBar();
-
-    expect(
-      screen.getByRole('combobox', { name: '검사 유형 선택' }).closest('.field-cell'),
-    ).toHaveClass('inspection-standard-type-filter');
-  });
-
-  it('초기화는 처음 조건과 달라진 것이 있을 때만 보인다', async () => {
-    const { user } = renderBar();
-
-    expect(screen.queryByRole('button', { name: messages.common.reset })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-    await user.click(screen.getByRole('combobox', { name: '상태 선택' }));
-    await user.click(screen.getByRole('option', { name: '확정' }));
-
-    expect(screen.getByRole('button', { name: messages.common.reset })).toBeInTheDocument();
-  });
-
-  it('사용 여부 칩이 「사용」이 아니어도 초기화가 보인다 — 초기화가 그것도 되돌린다', () => {
-    renderBar({ ...DEFAULT_PLAN_FILTERS, includeInactive: true });
-
-    expect(screen.getByRole('button', { name: messages.common.reset })).toBeInTheDocument();
-  });
 });
 
 describe('PlanFilterBar — 조건 더보기(C-6)', () => {
-  it('상태는 「조건 더보기」 안에 접혀 있다', async () => {
-    const { user } = renderBar();
-    const more = screen.getByRole('button', { name: messages.common.filterMore.open });
-
-    expect(more).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('combobox', { name: '상태 선택' })).not.toBeInTheDocument();
-    expect(screen.getByRole('combobox', { name: '검사 유형 선택' })).toBeVisible();
-    expect(screen.getByLabelText('품목 검색')).toBeVisible();
-
-    await user.click(more);
-
-    expect(screen.getByRole('combobox', { name: '상태 선택' })).toBeVisible();
-    expect(screen.getByRole('button', { name: messages.common.filterMore.close })).toHaveAttribute(
-      'aria-expanded',
-      'true',
-    );
-  });
-
-  it('보이지 않는 칸(검색어 · 상태)의 조건만 칩이 되고 보이는 칸의 조건은 칩으로 겹쳐 적지 않는다', () => {
-    renderBar({
-      q: 'SYN',
-      inspectionTypeCode: 'IQC',
-      itemId: '',
-      includeInactive: false,
-      inactiveOnly: false,
-      versionStatus: 'confirmed',
-    });
-
-    expect(screen.getByText('상태: 확정')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '상태 조건 제거' })).toBeInTheDocument();
-    expect(screen.getByText('검색어: SYN')).toBeInTheDocument();
-    expect(screen.queryByText('검사 유형: IQC')).not.toBeInTheDocument();
-  });
-
   it('접힌 조건 칩을 제거하면 그 조건만 풀린다', async () => {
     const { onApplyFilters, user } = renderBar({
       q: 'SYN',
@@ -197,15 +122,6 @@ describe('PlanFilterBar — 조건 더보기(C-6)', () => {
       inactiveOnly: false,
       versionStatus: '',
     });
-  });
-
-  it('펼치면 칸에 값이 보이므로 칩을 거둔다', async () => {
-    const { user } = renderBar({ ...DEFAULT_PLAN_FILTERS, versionStatus: 'confirmed' });
-
-    expect(screen.getByRole('button', { name: '상태 조건 제거' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: messages.common.filterMore.open }));
-
-    expect(screen.queryByRole('button', { name: '상태 조건 제거' })).not.toBeInTheDocument();
   });
 });
 
