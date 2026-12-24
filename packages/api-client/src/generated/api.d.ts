@@ -19331,6 +19331,103 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/logistics/goods-issues/{goodsIssueId}:cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        goodsIssueId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 자재 피킹 출고 취소(PDA · 결재 없음)
+     * @description PDA 에서 잘못 확정한 자재 피킹 출고 한 건을 결재 없이 취소한다. 출고 요청은 취소되지 않고, 취소한 줄은 미피킹으로 돌아와 같은 지시서로 다시 피킹한다(repickable). PDA 단말만 부르고, 단말에 지정된 창고에서 나간 출고만 취소한다. 오프라인 대기열에 넣지 않는다. 근거: M-01-08 · M-01-16 · 사용자 결정 2026-12-25
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          goodsIssueId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['GoodsIssueCancel'];
+        };
+      };
+      responses: {
+        /** @description 취소됨 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['GoodsIssueCancelResult'];
+          };
+        };
+        /** @description 검증 실패(cancelReason 비었음) 또는 code=TYPE_NOT_CANCELABLE */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 단말 인증 범위 밖 — 창고가 없는 단말 · 다른 창고나 다른 공장의 출고 · 없는 출고 · 사번이 단말 공장의 작업자가 아니다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — PDA 단말이 아니다. 근거: M-01-08 · M-01-16 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 출고 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 취소할 수 없는 상태(errors[].code — ALREADY_CANCELLED · CANCEL_IN_PROGRESS · STATE_LOCKED · SUCCESSOR_EXISTS) 또는 저장 충돌(conflictCause — 다시 읽으면 풀린다) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ConflictResponse'] | components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/logistics/goods-issues/{goodsIssueId}:request-approval': {
     parameters: {
       query?: never;
@@ -59865,6 +59962,43 @@ export interface components {
       occurredAt: string;
       /** @description 최소 1행 */
       lines: components['schemas']['GoodsIssueLineUpsert'][];
+    };
+    /** @description 근거: PDA 자재 출고 취소(사용자 결정 2026-12-25) */
+    GoodsIssueCancel: {
+      /**
+       * @description 취소 사유
+       * @example 수량을 잘못 넣었다
+       */
+      cancelReason: string;
+    };
+    /** @description PDA 자재 출고 취소 결과. 근거: 사용자 결정 2026-12-25 */
+    GoodsIssueCancelResult: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      goodsIssueId: number;
+      goodsIssueNo: string;
+      /**
+       * @description 취소 뒤 출고의 상태 — 늘 CANCELLED 다.
+       * @example CANCELLED
+       */
+      statusCode: string;
+      /** Format: date-time */
+      cancelledAt: string;
+      /**
+       * Format: int64
+       * @description 이 출고의 피킹 지시 — repickable 이면 이 지시서로 다시 피킹한다
+       * @example 567
+       */
+      pickingOrderId: number;
+      /**
+       * @description 취소 뒤 피킹 지시의 상태.
+       * @example REGISTERED
+       */
+      pickingOrderStatusCode: string;
+      /** @description 피킹 지시가 다시 열렸는가(pickingOrderStatusCode=REGISTERED). 재고는 언제나 돌아온다. */
+      repickable: boolean;
     };
     GoodsIssueDetailResponse: {
       goodsIssue: components['schemas']['GoodsIssue'];

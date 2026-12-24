@@ -63,6 +63,7 @@ import {
   wholeLotKeysOf,
   type Bag,
 } from './bags';
+import { IssueCancelPanel } from './issue-cancel-panel';
 import { useLinePackages } from './line-packages';
 import { PickingOrderList } from './order-list';
 import {
@@ -137,6 +138,7 @@ export const MaterialPickingScreen = () => {
   const queryClient = useQueryClient();
 
   const [orderId, setOrderId] = useState<number | null>(null);
+  const [cancellingIssue, setCancellingIssue] = useState(false);
   const [lineId, setLineId] = useState<number | null>(null);
   const [scanned, setScanned] = useState<string | null>(null);
   const [qty, setQty] = useState('');
@@ -654,6 +656,9 @@ export const MaterialPickingScreen = () => {
     });
   }, [scanSeq, lineId]);
 
+  useBackStep(cancellingIssue, () => {
+    setCancellingIssue(false);
+  });
   useBackStep(orderId !== null && lineId !== null, () => {
     if (holdUnsavedBag()) return;
     setLineId(null);
@@ -1410,10 +1415,29 @@ export const MaterialPickingScreen = () => {
     );
   }
 
+  if (cancellingIssue) {
+    return (
+      <div className="picking-out with-bottom-action-bar">
+        <IssueCancelPanel
+          onRepick={(pickingOrderId) => {
+            setCancellingIssue(false);
+            setOrderId(pickingOrderId);
+          }}
+        />
+      </div>
+    );
+  }
+
   if (orderId === null) {
     return (
       <div className="picking-out">
-        <PickingOrderList orders={orders} onChoose={setOrderId} />
+        <PickingOrderList
+          orders={orders}
+          onChoose={setOrderId}
+          onCancelIssue={() => {
+            setCancellingIssue(true);
+          }}
+        />
       </div>
     );
   }

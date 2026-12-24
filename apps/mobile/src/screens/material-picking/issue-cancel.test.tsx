@@ -1,0 +1,290 @@
+import { messages } from '@omf-mes/i18n';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useEffect, type ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { useWorkerSession } from '../../patterns/worker-session';
+import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
+import { MaterialPickingScreen } from './screen';
+
+const t = messages.materialPicking.issueCancel;
+
+const store = vi.hoisted(() => new Map<string, string>());
+
+vi.mock('../../patterns/local-store', () => ({
+  readLocal: (key: string) => Promise.resolve(store.get(key) ?? null),
+  writeLocal: (key: string, value: string) => {
+    store.set(key, value);
+    return Promise.resolve();
+  },
+  removeLocal: (key: string) => {
+    store.delete(key);
+    return Promise.resolve();
+  },
+}));
+
+vi.mock('../../patterns/device-token', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../patterns/device-token')>()),
+  currentDeviceToken: () => `x.${btoa(JSON.stringify({ sub: '9001' })).replaceAll('=', '')}.y`,
+}));
+
+const WAREHOUSE_ID = 11;
+const ISSUE_NO = 'GI-20261225-0001';
+
+interface Options {
+  warehouseId?: number | null;
+  repickable?: boolean;
+  wholeLot?: boolean;
+  bundled?: boolean;
+  answers?: ('offline' | { status: number; code: string; message: string })[];
+}
+
+const SignedIn = ({ children }: { children: ReactNode }) => {
+  const { worker, signIn } = useWorkerSession();
+
+  useEffect(() => {
+    if (worker === null) signIn({ workerNo: '100027', workerName: '홍길동' });
+  }, [signIn, worker]);
+
+  return worker === null ? null : children;
+};
+
+const mount = (options: Options = {}) => {
+  const cancels: Request[] = [];
+  const listQueries: URLSearchParams[] = [];
+  const answers = [...(options.answers ?? [])];
+  let cancelled = false;
+  const pageOf = (items: unknown[]) => ({
+    items,
+    page: { page: 1, size: 200, total: items.length },
+  });
+  const order = {
+    pickingOrderId: 7,
+    pickingOrderNo: 'PK-7',
+    pickingTypeCode: 'MATERIAL',
+    sourceDocumentTypeCode: 'MATERIAL_ISSUE_REQUEST',
+    sourceDocumentId: 3,
+    warehouseId: WAREHOUSE_ID,
+    wholeLot: options.wholeLot ?? false,
+    statusCode: 'REGISTERED',
+  };
+
+  const respond = async (request: Request): Promise<Response> => {
+    const { pathname, searchParams } = new URL(request.url);
+
+    if (pathname === '/logistics/goods-issues/500:cancel') {
+      cancels.push(request.clone());
+      const answer = answers.shift();
+      if (answer === 'offline') throw new TypeError('Failed to fetch');
+      if (answer !== undefined) {
+        const { status, code, message } = answer;
+        return jsonResponse({ errors: [{ scope: 'screen', code, message }] }, { status });
+      }
+      cancelled = true;
+      return jsonResponse({
+        goodsIssueId: 500,
+        goodsIssueNo: ISSUE_NO,
+        statusCode: 'CANCELLED',
+        cancelledAt: '2026-12-25T03:00:00Z',
+        pickingOrderId: 7,
+        pickingOrderStatusCode: 'REGISTERED',
+        repickable: options.repickable ?? true,
+      });
+    }
+    if (pathname === '/logistics/goods-issues') {
+      listQueries.push(searchParams);
+      return jsonResponse(
+        pageOf(
+          cancelled
+            ? []
+            : [
+                {
+                  goodsIssueId: 500,
+                  goodsIssueNo: ISSUE_NO,
+                  sourceDocumentTypeCode: 'PICKING_ORDER',
+                  sourceDocumentId: 7,
+                  issuedAt: '2026-12-25T02:00:00Z',
+                  statusCode: 'POSTED',
+                  destinationWarehouse: null,
+                  leadItem: { itemId: 31, itemCode: 'ABC-123', itemName: '커버' },
+                  itemCount: 1,
+                  lotCount: 1,
+                  workOrderNo: null,
+                  bundled: options.bundled ?? false,
+                },
+              ],
+        ),
+      );
+    }
+    if (pathname === '/logistics/goods-issues/500/lines') {
+      return jsonResponse(
+        pageOf([{ goodsIssueLineId: 1, itemId: 31, lotId: 4, issueQty: 200, uomId: 9 }]),
+      );
+    }
+    if (pathname === '/logistics/picking-orders/7') {
+      return jsonResponse({
+        pickingOrder: order,
+        lines: [
+          {
+            pickingLineId: 41,
+            pickingOrderId: 7,
+            lineNo: 1,
+            itemId: 31,
+            lotId: 4,
+            locationId: 21,
+            plannedQty: 200,
+            pickedQty: 0,
+            uomId: 9,
+            statusCode: 'REGISTERED',
+            held: false,
+            itemCode: 'ABC-123',
+            itemName: '커버',
+            lotNo: 'LOT-4',
+          },
+        ],
+      });
+    }
+    if (pathname === '/mdm/terminals/9001') {
+      return jsonResponse({
+        terminalId: 9001,
+        terminalCode: 'PDA-1',
+        warehouseId: options.warehouseId === undefined ? WAREHOUSE_ID : options.warehouseId,
+      });
+    }
+    return jsonResponse(pageOf([]));
+  };
+
+  renderWithProviders(
+    <MemoryRouter>
+      <SignedIn>
+        <MaterialPickingScreen />
+      </SignedIn>
+    </MemoryRouter>,
+    { fetch: createStubFetch([{ match: () => true, respond }]) },
+  );
+
+  return { cancels, listQueries };
+};
+
+const openIssue = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(await screen.findByRole('button', { name: t.open }));
+  await user.click(await screen.findByRole('button', { name: t.choose(ISSUE_NO) }));
+  await screen.findByRole('table');
+};
+
+const submit = async (user: ReturnType<typeof userEvent.setup>) => {
+  await waitFor(() => expect(screen.getByRole('button', { name: t.submit })).toBeEnabled());
+  await user.click(screen.getByRole('button', { name: t.submit }));
+  const dialog = await screen.findByRole('dialog');
+  await user.click(within(dialog).getByRole('button', { name: t.submit }));
+};
+
+beforeEach(() => {
+  store.clear();
+});
+
+describe('출고 취소', () => {
+  it('이 단말 창고에서 나가 아직 받지 않은 피킹 출고만 묻는다', async () => {
+    const user = userEvent.setup();
+    const { listQueries } = mount();
+    await openIssue(user);
+
+    expect(Object.fromEntries(listQueries[0] ?? [])).toMatchObject({
+      sourceWarehouseId: String(WAREHOUSE_ID),
+      sourceDocumentTypeCode: 'PICKING_ORDER',
+      awaitingShopfloorReceiptOnly: 'true',
+    });
+  });
+
+  it('창고가 지정되지 않은 단말은 목록을 묻지 않는다', async () => {
+    const user = userEvent.setup();
+    const { listQueries } = mount({ warehouseId: null });
+    await user.click(await screen.findByRole('button', { name: t.open }));
+
+    expect(await screen.findByText(t.noWarehouse)).toBeInTheDocument();
+    expect(listQueries).toHaveLength(0);
+  });
+
+  it('사유를 고르고 확인해야 사번과 함께 보내고, 같은 요청을 다시 피킹한다', async () => {
+    const user = userEvent.setup();
+    const { cancels } = mount();
+    await openIssue(user);
+
+    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+    await submit(user);
+
+    await user.click(await screen.findByRole('button', { name: t.repick }));
+    expect(await screen.findByRole('button', { name: /ABC-123 .*피킹$/ })).toBeInTheDocument();
+    expect(cancels).toHaveLength(1);
+    expect(cancels[0]?.headers.get('X-Worker-No')).toBe('100027');
+    expect(await cancels[0]?.json()).toEqual({ cancelReason: t.reasons.qty });
+  });
+
+  it('직접 입력은 빈칸이면 막고 적은 글을 보낸다', async () => {
+    const user = userEvent.setup();
+    const { cancels } = mount();
+    await openIssue(user);
+
+    await user.click(screen.getByRole('button', { name: t.reasons.other }));
+    await user.type(screen.getByLabelText(t.reasonLabel), '  ');
+    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+    await user.type(screen.getByLabelText(t.reasonLabel), '대차 착오');
+    await submit(user);
+
+    await screen.findByText(t.done);
+    expect(await cancels[0]?.json()).toEqual({ cancelReason: '대차 착오' });
+  });
+
+  it('답을 못 받으면 대기열에 넣지 않고, 다시 누르면 같은 키로 보낸다', async () => {
+    const user = userEvent.setup();
+    const { cancels } = mount({ answers: ['offline'] });
+    await openIssue(user);
+    await user.click(screen.getByRole('button', { name: t.reasons.item }));
+    await submit(user);
+
+    await screen.findByText(t.unknown);
+    expect([...store.keys()].some((key) => key.includes('outbox'))).toBe(false);
+    await submit(user);
+
+    await screen.findByText(t.done);
+    const keys = cancels.map((each) => each.headers.get('Idempotency-Key'));
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toBe(keys[1]);
+  });
+
+  it('서버가 막으면 그 문구를 보이고, 이미 취소된 출고는 다시 보내지 못한다', async () => {
+    const user = userEvent.setup();
+    mount({
+      answers: [
+        { status: 409, code: 'STATE_LOCKED', message: '생산 창고가 받은 출고입니다.' },
+        { status: 409, code: 'ALREADY_CANCELLED', message: '이미 취소된 출고입니다.' },
+      ],
+    });
+    await openIssue(user);
+    await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+
+    await submit(user);
+    expect(await screen.findByText('생산 창고가 받은 출고입니다.')).toBeInTheDocument();
+
+    await submit(user);
+    expect(await screen.findByText('이미 취소된 출고입니다.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: t.submit })).toBeDisabled();
+  });
+
+  it.each([{ repickable: false }, { wholeLot: true }])(
+    '이 화면에서 다시 피킹할 수 없으면 단추가 없다 %o',
+    async (options) => {
+      const user = userEvent.setup();
+      mount(options);
+      await openIssue(user);
+      await user.click(screen.getByRole('button', { name: t.reasons.qty }));
+      await submit(user);
+
+      await screen.findByText(t.done);
+      expect(screen.queryByRole('button', { name: t.repick })).toBeNull();
+    },
+  );
+});
