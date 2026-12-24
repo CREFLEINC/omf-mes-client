@@ -36,9 +36,8 @@ export const setLocale = (locale: Locale): void => {
 
 export const packageUnitLabel = (unit: { uomCode: string; uomName?: string | null }): string => {
   const code = unit.uomCode.trim();
-  const name = unit.uomName?.trim() ?? '';
 
-  return active === 'vi' ? code || name : name || code;
+  return code === '' ? (unit.uomName?.trim() ?? '') : code;
 };
 
 export const messages: Messages = new Proxy({} as Messages, {

@@ -2082,20 +2082,20 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     });
   });
 
-  it('시안 B 시작 단위 = 소포장 — 재고 「1000 EA (10봉지)」를 보이고 봉지로 열린다', async () => {
+  it('시안 B 시작 단위 = 소포장 — 재고 「1000 EA (10 BAG)」를 보이고 봉지로 열린다', async () => {
     const user = userEvent.setup();
     mountPackaged(scannedLot());
     await scanLot(user);
 
-    expect(await screen.findByText('1,000 EA (10봉지)')).toBeTruthy();
+    expect(await screen.findByText('1,000 EA (10 BAG)')).toBeTruthy();
     expect(await screen.findByRole('button', { name: '낱개(EA)로 입력' })).toBeTruthy();
-    expect(screen.getByText('봉지', { selector: '.pick-card__unit-name' })).toBeTruthy();
-    // 스캔하면 남은 요청 4봉지가 자동으로 들어온다(#2594).
+    expect(screen.getByText('BAG', { selector: '.pick-card__unit-name' })).toBeTruthy();
+    // 스캔하면 남은 요청 4 BAG가 자동으로 들어온다(#2594).
     await waitFor(() =>
       expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('4'),
     );
     expect(screen.getByText('= 400 EA (100 EA × 4)')).toBeTruthy();
-    expect(screen.getByText('피킹 0 / 4 봉지')).toBeTruthy();
+    expect(screen.getByText('피킹 0 / 4 BAG')).toBeTruthy();
     expect(screen.getByText(/^요청 \d[\d,]* EA$/)).toBeTruthy();
     expect(screen.getByText('0/4')).toBeTruthy();
   });
@@ -2116,7 +2116,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     expect(await screen.findByText('= 100 EA (100 EA × 1)')).toBeTruthy();
   });
 
-  it('US6-1 「봉지」 골라 3 → 확정 전 「3봉지 = 300 EA」, 본문 300, 남은 「700 EA (7봉지)」', async () => {
+  it('US6-1 「BAG」 골라 3 → 확정 전 「3 BAG = 300 EA」, 본문 300, 남은 「700 EA (7 BAG)」', async () => {
     const user = userEvent.setup();
     const { picks } = mountPackaged(scannedLot());
     await scanLot(user);
@@ -2125,7 +2125,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await typeQty(user, '3');
 
     expect(await screen.findByText('= 300 EA (100 EA × 3)')).toBeTruthy();
-    expect(screen.getByText('피킹 후 재고 700 EA (7봉지)')).toBeTruthy();
+    expect(screen.getByText('피킹 후 재고 700 EA (7 BAG)')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
 
@@ -2138,7 +2138,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
       expectedPickedQty: number;
     };
     expect(body.pickedQty).toBe(300);
-    expect(await screen.findByText('피킹 3봉지 → 잔여 재고 700 EA (7봉지)')).toBeTruthy();
+    expect(await screen.findByText('피킹 3 BAG → 잔여 재고 700 EA (7 BAG)')).toBeTruthy();
   });
 
   it('US6-4 피킹을 기록하면 칸을 비우고 다시 소포장 단위로 연다', async () => {
@@ -2149,7 +2149,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await screen.findByRole('button', { name: '낱개(EA)로 입력' });
     await typeQty(user, '3');
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
-    await screen.findByText('피킹 3봉지 → 잔여 재고 700 EA (7봉지)');
+    await screen.findByText('피킹 3 BAG → 잔여 재고 700 EA (7 BAG)');
 
     await user.click(screen.getByRole('button', { name: /ABC-123/ }));
     await user.type(await screen.findByLabelText(/LOT 번호/), LOT_NO);
@@ -2161,16 +2161,16 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     expect((screen.getByLabelText(/출고 수량/) as HTMLInputElement).value).toBe('');
   });
 
-  it('US6-2 EA 50 → 남는 재고 「650 EA (6봉지 + 50)」', async () => {
+  it('US6-2 EA 50 → 남는 재고 「650 EA (6 BAG + 50)」', async () => {
     const user = userEvent.setup();
     mountPackaged(scannedLot(), 700);
     await scanLot(user);
 
     await user.click(await screen.findByRole('button', { name: '낱개(EA)로 입력' }));
-    expect(screen.getByRole('button', { name: '봉지로 입력' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'BAG 단위로 입력' })).toBeTruthy();
     await user.type(screen.getByLabelText(/출고 수량/), '50');
 
-    expect(await screen.findByText('피킹 후 재고 650 EA (6봉지 + 50)')).toBeTruthy();
+    expect(await screen.findByText('피킹 후 재고 650 EA (6 BAG + 50)')).toBeTruthy();
   });
 
   it('US6-3 패키징 없는 LOT 은 단위 선택이 없고 재고에 봉지 표기도 없다', async () => {
@@ -2180,7 +2180,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
 
     expect(await screen.findByText('25 EA')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /로 입력$/ })).toBeNull();
-    expect(screen.queryByText(/봉지/)).toBeNull();
+    expect(screen.queryByText(/BAG/)).toBeNull();
   });
 
   it('남은 재고보다 많은 봉지는 막는다 — 남은 온전한 봉지 수 기준', async () => {
@@ -2189,10 +2189,10 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await scanLot(user);
 
     // 250 EA 는 봉지로 나누어떨어지지 않아 낱개로 채워진다 — 봉지로 바꿔 넣는다(#2594).
-    await user.click(await screen.findByRole('button', { name: '봉지로 입력' }));
+    await user.click(await screen.findByRole('button', { name: 'BAG 단위로 입력' }));
     await user.type(screen.getByLabelText(/출고 수량/), '3');
 
-    expect(await screen.findByText('잔여 봉지 2까지 입력할 수 있습니다')).toBeTruthy();
+    expect(await screen.findByText('잔여 BAG 2까지 입력할 수 있습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled();
   });
 
@@ -2204,7 +2204,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await screen.findByRole('button', { name: '낱개(EA)로 입력' });
     await typeQty(user, '5');
 
-    expect(await screen.findByText('요청 잔량 400 EA (4봉지)까지 입력할 수 있습니다')).toBeTruthy();
+    expect(await screen.findByText('요청 잔량 400 EA (4 BAG)까지 입력할 수 있습니다')).toBeTruthy();
     expect(screen.getByRole('button', { name: '피킹 기록' })).toBeDisabled();
   });
 
@@ -2220,7 +2220,7 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     expect(screen.queryByLabelText(/출고 수량/)).toBeNull();
   });
 
-  it('US6-1 출고 확정 결과는 넣은 대로 「3봉지」 · 「300 EA」와 LOT 남은 재고를 보인다', async () => {
+  it('US6-1 출고 확정 결과는 넣은 대로 「3 BAG」 · 「300 EA」와 LOT 남은 재고를 보인다', async () => {
     const user = userEvent.setup();
     mountPackaged(scannedLot());
     await scanLot(user);
@@ -2228,15 +2228,15 @@ describe('패키징 입력(005 US6 · M-01-08)', () => {
     await screen.findByRole('button', { name: '낱개(EA)로 입력' });
     await typeQty(user, '3');
     await user.click(screen.getByRole('button', { name: '피킹 기록' }));
-    await screen.findByText('피킹 3봉지 → 잔여 재고 700 EA (7봉지)');
+    await screen.findByText('피킹 3 BAG → 잔여 재고 700 EA (7 BAG)');
 
     await user.click(await screen.findByRole('button', { name: '출고 확정' }));
 
     expect(await screen.findByText('출고를 확정했습니다')).toBeTruthy();
-    expect(screen.getByText('3봉지')).toBeTruthy();
+    expect(screen.getByText('3 BAG')).toBeTruthy();
     expect(screen.getByText('300 EA')).toBeTruthy();
     expect(screen.getByText('LOT 잔여 재고')).toBeTruthy();
-    expect(screen.getByText('700 EA (7봉지)')).toBeTruthy();
+    expect(screen.getByText('700 EA (7 BAG)')).toBeTruthy();
   });
 });
 

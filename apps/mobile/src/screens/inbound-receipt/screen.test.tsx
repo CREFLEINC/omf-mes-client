@@ -231,7 +231,7 @@ const createServer = (options: ServerOptions = {}) => {
           lotQty: 1000,
           package: {
             uomId: 2,
-            uomCode: '봉지',
+            uomCode: 'BAG',
             uomName: options.packageUomName ?? '봉지',
             count: 10,
             qtyPerPackage: 100,
@@ -801,7 +801,7 @@ describe('방금 찍은 칸의 [취소]', () => {
 });
 
 describe('품목 시트', () => {
-  it('품목 줄을 누르면 그 품목의 자재 관리 LOT 시트 — 패키징은 단위 이름, 뒤로가기로 닫힌다', async () => {
+  it('품목 줄을 누르면 그 품목의 자재 관리 LOT 시트 — 패키징은 단위 코드, 뒤로가기로 닫힌다', async () => {
     const user = userEvent.setup();
     mount(createServer({ packageUomName: '봉지 포장' }));
 
@@ -811,7 +811,7 @@ describe('품목 시트', () => {
     expect(screen.getByRole('dialog', { name: t.lots.title })).toContainElement(lots);
     expect(within(lots).getByText('SYN-CAP')).toBeInTheDocument();
     expect(lots).toHaveTextContent(`${t.lots.fields.itemName}${ITEM}`);
-    expect(within(lots).getByText(/봉지 포장 10/u)).toBeInTheDocument();
+    expect(within(lots).getByText(/BAG 10/u)).toBeInTheDocument();
     expect(screen.getByRole('region', { name: tallyTitle() })).toBeInTheDocument();
 
     act(() => {
