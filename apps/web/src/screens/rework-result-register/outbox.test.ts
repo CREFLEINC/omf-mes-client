@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { createApiClient, type components } from '@omf-mes/api-client';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 

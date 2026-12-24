@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { messages } from '@omf-mes/i18n';
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';

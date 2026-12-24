@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import type { InspectionSheet } from '@omf-mes/api-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 

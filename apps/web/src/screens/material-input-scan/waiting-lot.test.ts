@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { messages } from '@omf-mes/i18n';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
