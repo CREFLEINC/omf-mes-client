@@ -2,6 +2,7 @@ import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
 
+import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { formatPackQty } from '../../patterns/package-qty';
@@ -13,6 +14,7 @@ const t = messages.materialPicking;
 export interface PickingOrderListProps {
   orders: UseQueryResult<PickingOrder[]>;
   onChoose: (pickingOrderId: number) => void;
+  onCancelIssue: () => void;
 }
 
 const moreItemsOf = (order: PickingOrder): number =>
@@ -25,16 +27,21 @@ const destinationOf = (order: PickingOrder): string => {
   return '—';
 };
 
-export const PickingOrderList = ({ orders, onChoose }: PickingOrderListProps) => {
+export const PickingOrderList = ({ orders, onChoose, onCancelIssue }: PickingOrderListProps) => {
   const failureText = useLoadFailure();
   const list = orders.data ?? [];
 
   return (
     <section className="picking-out__section">
-      <h2 className="picking-out__title">
-        {t.orders.legend}
-        {list.length === 0 ? null : <span className="picking-out__count">{list.length}</span>}
-      </h2>
+      <div className="picking-out__title-row">
+        <h2 className="picking-out__title">
+          {t.orders.legend}
+          {list.length === 0 ? null : <span className="picking-out__count">{list.length}</span>}
+        </h2>
+        <Button variant="outlined" size="md" onClick={onCancelIssue}>
+          {t.issueCancel.open}
+        </Button>
+      </div>
       {orders.isPending ? <p role="status">{t.orders.loading}</p> : null}
       {orders.isError ? (
         <FailureBanner variant="error" title={failureText(orders.error, t.orders.loadFailed)} />

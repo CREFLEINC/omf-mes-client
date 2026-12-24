@@ -74,10 +74,15 @@ const destinationName = (location: { systemRoleCode?: string | null; locationCod
       ? t.issue.destinationWhole
       : location.locationCode;
 
+const CANCELLED = 'CANCELLED';
+
+const isCancelled = (issue: ScannedIssue): boolean => issue.issue.statusCode === CANCELLED;
+
 const receivable = (issue: ScannedIssue): boolean =>
-  issue.kind === 'WORK_ORDER'
+  !isCancelled(issue) &&
+  (issue.kind === 'WORK_ORDER'
     ? issue.workOrderId !== null
-    : issue.kind === 'REPLENISHMENT' && issue.destinationLocationId !== null;
+    : issue.kind === 'REPLENISHMENT' && issue.destinationLocationId !== null);
 
 export const ShopfloorReceiptScreen = () => {
   useScreenTitle(t.title);
@@ -116,6 +121,8 @@ export const ShopfloorReceiptScreen = () => {
   const scannedLotId = lookup?.kind === 'issue' ? lookup.scannedLotId : null;
   const uoms = useUomCodes(found.data !== undefined);
   const received = useAlreadyReceived(issue?.issue.goodsIssueId ?? null);
+  const cancelled = issue !== null && isCancelled(issue);
+  const closed = received === 'received' || cancelled;
 
   const lotNo = useLotNos((issue?.lines ?? []).map((line) => line.lotId));
   const reasons = useCodeValues(VARIANCE_REASON);
@@ -227,7 +234,7 @@ export const ShopfloorReceiptScreen = () => {
     onScan: (raw) => {
       const value = raw.trim();
 
-      if (issue !== null && received !== 'received') {
+      if (issue !== null && !closed) {
         const { matched, bundle } = linesOfCode(value);
 
         if (matched.length > 0) {
@@ -280,9 +287,9 @@ export const ShopfloorReceiptScreen = () => {
 
   useEffect(() => {
     if (scanFoundKind !== null) {
-      signal(scanFoundKind === 'issue' ? 'confirm' : 'warn');
+      signal(cancelled ? 'reject' : scanFoundKind === 'issue' ? 'confirm' : 'warn');
     }
-  }, [scanFoundKind, scanSeq]);
+  }, [cancelled, scanFoundKind, scanSeq]);
 
   const dropIssue = () => {
     setScanned(null);
@@ -292,7 +299,7 @@ export const ShopfloorReceiptScreen = () => {
     setNotice(null);
   };
   // 이미 입고된 전표는 받을 수 없어 지울 작업이 없다 — 나갈 때 확인 창을 띄우지 않는다(omf-all-around#500).
-  const unsaved = outcome === null && received !== 'received' && lines.some(touched);
+  const unsaved = outcome === null && !closed && lines.some(touched);
   useBackStep((issue !== null || lookup?.kind === 'pick') && !unsaved, dropIssue);
   const unsavedGuard = useUnsavedGuard(unsaved, dropIssue);
 
@@ -455,10 +462,7 @@ export const ShopfloorReceiptScreen = () => {
         <WaitingIssueList warehouseId={terminalWarehouseId} onOpen={open} />
       ) : null}
 
-      {notice === null ||
-      noticeLine === undefined ||
-      noticeLines.some(isBlank) ||
-      received === 'received' ? null : (
+      {notice === null || noticeLine === undefined || noticeLines.some(isBlank) || closed ? null : (
         <AlertBanner
           variant={notice.kind === 'ok' ? 'success' : 'info'}
           title={noticeTitle(noticeLine)}
@@ -493,7 +497,12 @@ export const ShopfloorReceiptScreen = () => {
           }}
         />
       ) : null}
-      {issue !== null && issue.kind === null ? (
+      {cancelled ? (
+        <AlertBanner variant="error" title={t.cancelled.title}>
+          {t.cancelled.description}
+        </AlertBanner>
+      ) : null}
+      {issue !== null && !cancelled && issue.kind === null ? (
         <AlertBanner variant="error" title={t.issue.notForShopfloor}>
           {t.issue.notForShopfloorWhy}
         </AlertBanner>
@@ -540,17 +549,17 @@ export const ShopfloorReceiptScreen = () => {
         </section>
       )}
 
-      {received === 'received' ? (
+      {received === 'received' && !cancelled ? (
         <AlertBanner variant="error" title={t.already.title}>
           {t.already.description}
         </AlertBanner>
       ) : null}
-      {received !== 'received' && issue !== null && queuedReceipts > 0 && loaded ? (
+      {!closed && issue !== null && queuedReceipts > 0 && loaded ? (
         <AlertBanner variant="warning" title={t.queued.title}>
           {t.queued.description}
         </AlertBanner>
       ) : null}
-      {received === 'unknown' && issue !== null ? (
+      {received === 'unknown' && issue !== null && !cancelled ? (
         <AlertBanner variant="warning" title={t.unverified.title}>
           {failureText(receivedError, t.unverified.description, {
             caution: t.unverified.caution,
@@ -558,7 +567,7 @@ export const ShopfloorReceiptScreen = () => {
         </AlertBanner>
       ) : null}
 
-      {issue === null || received === 'received' || lines.length === 0 ? null : (
+      {issue === null || closed || lines.length === 0 ? null : (
         <>
           <section className="shopfloor-receipt__check" aria-label={t.check.legend}>
             <h2 className="shopfloor-receipt__check-title">

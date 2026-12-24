@@ -56,6 +56,10 @@ export const shopfloorReceipt = {
     lotCount: (count: number) => `${String(count)}개`,
     open: (no: string) => `${no} 수령`,
   },
+  cancelled: {
+    title: '취소된 출고입니다',
+    description: '수령하지 말고 묶음 라벨은 떼어서 버려 주세요. 다시 출고한 라벨을 스캔해 주세요.',
+  },
   already: {
     title: '이미 입고된 출고 전표입니다',
     description: '출고 전표는 한 번만 수령할 수 있습니다.',

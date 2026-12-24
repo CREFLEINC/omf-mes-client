@@ -1,0 +1,89 @@
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+
+import { useApiClient } from '../../patterns/api-context';
+import { runRequest } from '../../patterns/request';
+import type { GoodsIssue, GoodsIssueLine } from './issue-cancel';
+import { pickingKeys } from './queries';
+
+const LIST_SIZE = 200;
+
+const issueCancelKeys = {
+  issues: ['picking-cancellable-issues'] as const,
+  ofWarehouse: (warehouseId: number) => ['picking-cancellable-issues', warehouseId] as const,
+  lines: (goodsIssueId: number) => ['picking-cancellable-issue-lines', goodsIssueId] as const,
+};
+
+export const useCancellableIssues = (warehouseId: number): UseQueryResult<GoodsIssue[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: issueCancelKeys.ofWarehouse(warehouseId),
+    staleTime: 0,
+    refetchOnMount: 'always',
+    queryFn: async () =>
+      (
+        await runRequest(() =>
+          client.GET('/logistics/goods-issues', {
+            params: {
+              query: {
+                sourceWarehouseId: warehouseId,
+                sourceDocumentTypeCode: 'PICKING_ORDER',
+                awaitingShopfloorReceiptOnly: true,
+                sort: 'issuedAt,desc',
+                size: LIST_SIZE,
+              },
+            },
+          }),
+        )
+      ).items,
+  });
+};
+
+export const useIssueLines = (goodsIssueId: number): UseQueryResult<GoodsIssueLine[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: issueCancelKeys.lines(goodsIssueId),
+    queryFn: async () =>
+      (
+        await runRequest(() =>
+          client.GET('/logistics/goods-issues/{goodsIssueId}/lines', {
+            params: { path: { goodsIssueId } },
+          }),
+        )
+      ).items,
+  });
+};
+
+export interface CancelIssueVariables {
+  goodsIssueId: number;
+  cancelReason: string;
+  workerNo: string;
+  idempotencyKey: string;
+}
+
+export const useCancelIssue = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ goodsIssueId, cancelReason, workerNo, idempotencyKey }: CancelIssueVariables) =>
+      runRequest(() =>
+        client.POST('/logistics/goods-issues/{goodsIssueId}:cancel', {
+          params: {
+            path: { goodsIssueId },
+            header: { 'Idempotency-Key': idempotencyKey, 'X-Worker-No': workerNo },
+          },
+          body: { cancelReason },
+        }),
+      ),
+    onSuccess: async (result) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: pickingKeys.orders() }),
+        queryClient.invalidateQueries({ queryKey: pickingKeys.order(result.pickingOrderId) }),
+        queryClient.resetQueries({ queryKey: pickingKeys.stocks() }),
+      ]);
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: issueCancelKeys.issues }),
+  });
+};

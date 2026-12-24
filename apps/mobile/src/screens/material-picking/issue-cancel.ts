@@ -1,0 +1,58 @@
+import type { ApiError, components } from '@omf-mes/api-client';
+
+export type GoodsIssue = components['schemas']['GoodsIssue'];
+export type GoodsIssueLine = components['schemas']['GoodsIssueLine'];
+
+export const REASON_MAX = 500;
+
+export interface IssuedItem {
+  key: string;
+  itemId: number;
+  uomId: number;
+  lotCount: number;
+  qty: number;
+}
+
+export const issuedItemsOf = (lines: readonly GoodsIssueLine[]): IssuedItem[] => {
+  const groups = new Map<
+    string,
+    { itemId: number; uomId: number; lots: Set<number>; qty: number }
+  >();
+
+  for (const line of lines) {
+    const key = `${String(line.itemId)}:${String(line.uomId)}`;
+    const group = groups.get(key) ?? {
+      itemId: line.itemId,
+      uomId: line.uomId,
+      lots: new Set<number>(),
+      qty: 0,
+    };
+
+    group.lots.add(line.lotId);
+    group.qty += line.issueQty;
+    groups.set(key, group);
+  }
+
+  return [...groups].map(([key, { lots, ...group }]) => ({ key, ...group, lotCount: lots.size }));
+};
+
+export type CancelFailure =
+  { kind: 'unknown' } | { kind: 'refused'; message: string | null; settled: boolean };
+
+const SERVER_FAULT = 500;
+
+export const cancelFailureOf = (error: ApiError): CancelFailure => {
+  if (error.kind === 'network' || (error.status ?? 0) >= SERVER_FAULT) {
+    return { kind: 'unknown' };
+  }
+
+  const [first] =
+    error.kind === 'validation' || error.kind === 'stateLocked' ? error.errors : [undefined];
+  const message = (first?.message ?? ('message' in error ? error.message : undefined))?.trim();
+
+  return {
+    kind: 'refused',
+    message: message === undefined || message === '' ? null : message,
+    settled: first?.code === 'ALREADY_CANCELLED',
+  };
+};

@@ -59,6 +59,10 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     lotCount: (count: number) => `${String(count)}`,
     open: (no: string) => `Nhận ${no}`,
   },
+  cancelled: {
+    title: 'Phiếu xuất kho này đã bị hủy',
+    description: 'Đừng nhận hàng, hãy bóc nhãn gộp và bỏ đi. Hãy quét nhãn của lần xuất mới.',
+  },
   already: {
     title: 'Phiếu xuất kho này đã được nhập kho',
     description: 'Mỗi phiếu xuất kho chỉ nhận một lần. Không nhận lại được.',

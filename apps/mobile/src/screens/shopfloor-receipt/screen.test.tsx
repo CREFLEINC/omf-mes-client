@@ -66,6 +66,7 @@ interface Options {
   noReasonOptions?: boolean;
   reasonsPending?: boolean;
   sourceTypeCode?: string;
+  issueStatusCode?: string;
   pickingSourceTypeCode?: string;
   asked?: string[];
   issueQueries?: string[];
@@ -107,7 +108,7 @@ const routes = (options: Options = {}): StubRoute[] => [
             sourceDocumentId: 300,
             sourceWarehouseId: 5,
             issuedAt: '2026-09-07T09:00:00+09:00',
-            statusCode: 'POSTED',
+            statusCode: options.issueStatusCode ?? 'POSTED',
           },
           {
             goodsIssueId: 501,
@@ -941,6 +942,20 @@ describe('생산창고 입고 화면', () => {
     expect(await screen.findByText('이미 입고된 출고 전표입니다')).toBeTruthy();
     expect(screen.queryByText(/확인했습니다/)).toBeNull();
     expect(hasUnsavedWork()).toBe(false);
+  });
+
+  it('취소된 출고의 묶음 라벨은 받지 못하고, 다른 라벨을 바로 스캔할 수 있다', async () => {
+    mount({ issueStatusCode: 'CANCELLED' });
+    await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
+
+    scan(`OMF-GIB|1|${ISSUE_NO}|1`);
+
+    expect(await screen.findByText('취소된 출고입니다')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: '입고 확정' })).toBeNull();
+    expect(hasUnsavedWork()).toBe(false);
+
+    scan(SECOND_ISSUE_NO);
+    expect(await screen.findByRole('button', { name: '입고 확정' })).toBeTruthy();
   });
 
   it('이미 받았는지 확인하지 못하면 그 사실을 밝히되 막지는 않는다', async () => {
