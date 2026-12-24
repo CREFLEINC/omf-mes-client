@@ -12,6 +12,9 @@ type ProductionOrder = components['schemas']['ProductionOrder'] & {
   confirmedPlanQty?: number;
   draftPlanQty?: number;
   remainingQty?: number;
+  producedQty?: number;
+  openWorkOrderQty?: number;
+  writtenOffQty?: number;
 };
 
 const readErpWarehouse = (order: object): Pick<ProductionOrderFact, 'erpStorageWarehouse'> => {
@@ -55,6 +58,19 @@ const readUnconfirmPlansBlock = (value: unknown): { unconfirmPlansBlock?: Unconf
     ? { unconfirmPlansBlock: { code: value.code, message: value.message } }
     : {};
 
+const SUPPLY_FIELDS = ['producedQty', 'openWorkOrderQty', 'writtenOffQty'] as const;
+
+const readSupply = (
+  order: ProductionOrder,
+): Pick<ProductionOrderFact, (typeof SUPPLY_FIELDS)[number]> =>
+  Object.fromEntries(
+    SUPPLY_FIELDS.flatMap((field) =>
+      typeof order[field] === 'number' && Number.isFinite(order[field])
+        ? [[field, order[field]]]
+        : [],
+    ),
+  );
+
 export const productionOrderKeys = {
   all: ['production-orders'] as const,
   detail: (productionOrderId: number | null) =>
@@ -86,6 +102,7 @@ export const toProductionOrderFact = (order: ProductionOrder): ProductionOrderFa
   ...(typeof order.remainingQty === 'number' && Number.isFinite(order.remainingQty)
     ? { remainingQty: order.remainingQty }
     : {}),
+  ...readSupply(order),
   uomId: order.uomId,
   dueDate: order.dueDate ?? null,
   plannedStartDate: order.plannedStartDate ?? null,

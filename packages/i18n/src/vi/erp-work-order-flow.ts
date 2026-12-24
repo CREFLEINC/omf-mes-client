@@ -43,10 +43,20 @@ const reasons = {
 const pendingWorkOrders = (count: number | undefined): string =>
   count === undefined ? 'Một số W/O chưa phát hành' : `${String(count)} W/O chưa phát hành`;
 
-const qtyRemainingHelp = ({ orderQty, plannedQty, uom = '' }: ReasonDetail): string =>
-  orderQty !== undefined && plannedQty !== undefined
-    ? `Trong số lượng đặt ${`${orderQty} ${uom}`.trim()}, mới lập kế hoạch ${`${plannedQty} ${uom}`.trim()}. Phải lập kế hoạch cho số lượng còn lại ở bước ${steps.plan}.`
+const qtyRemainingHelp = ({
+  orderQty,
+  plannedQty,
+  producedQty,
+  openQty,
+  uom = '',
+}: ReasonDetail): string => {
+  const withUom = (qty: string) => `${qty}\u00a0${uom}`.trim();
+  if (orderQty !== undefined && producedQty !== undefined && openQty !== undefined)
+    return `Trong số lượng đặt ${withUom(orderQty)}, đã sản xuất ${withUom(producedQty)}, còn sẽ sản xuất ${withUom(openQty)}. Phải lập kế hoạch cho số lượng còn lại ở bước ${steps.plan}.`;
+  return orderQty !== undefined && plannedQty !== undefined
+    ? `Trong số lượng đặt ${withUom(orderQty)}, mới lập kế hoạch ${withUom(plannedQty)}. Phải lập kế hoạch cho số lượng còn lại ở bước ${steps.plan}.`
     : `Số lượng đã lập xong ít hơn số lượng đặt. Phải lập kế hoạch cho số lượng còn lại ở bước ${steps.plan}.`;
+};
 
 export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
   title: SCREEN_NAME,
@@ -270,6 +280,8 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
       planQty: 'Số lượng đã lập',
       confirmedPlanQty: 'Số lượng lập xong',
       draftPlanQty: 'Số lượng đang lập',
+      producedQty: 'Đã sản xuất',
+      openWorkOrderQty: 'Sẽ sản xuất',
       remainingQty: 'Số lượng còn lại',
       pendingWorkOrders: 'W/O chưa phát hành',
       status: 'Trạng thái xử lý',
@@ -277,6 +289,7 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
     },
     pendingWorkOrders: (pending: number, total: number): string =>
       `${String(pending)} / ${String(total)}`,
+    expectedExcess: (qty: string): string => `Dự kiến vượt ${qty}`,
     autoRelease: {
       running: 'Đang tự động phát hành',
       failed: 'Tự động phát hành thất bại',
@@ -504,7 +517,10 @@ export const erpWorkOrderFlow: Translated<typeof ko.erpWorkOrderFlow> = {
         draftQty: 'Số lượng đã lập',
         plannedQty: 'Số lượng đã lập',
         remainingQty: 'Số lượng còn lại',
-        excessQty: 'Số lượng vượt',
+        producedQty: 'Đã sản xuất',
+        openWorkOrderQty: 'Sẽ sản xuất',
+        writtenOffQty: 'Xóa bỏ',
+        excessQty: 'Dự kiến vượt',
         unconfirmed: 'Đang lập',
         readinessDone: 'Hoàn tất',
         readinessRequired: 'Cần',

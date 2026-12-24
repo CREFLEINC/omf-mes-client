@@ -109,6 +109,14 @@ describe('서버 생산계획 집계 보존', () => {
       remainingQty: -0.5,
     });
   });
+  it('만든 수량, 만들 예정, 소멸을 그대로 담고 없는 값은 만들지 않는다', () => {
+    const supply = { producedQty: 20200, openWorkOrderQty: 12300, writtenOffQty: 0 };
+    expect(toProductionOrderFact({ ...productionOrder(101), ...supply })).toMatchObject(supply);
+    const missing = toProductionOrderFact(productionOrder(101));
+    expect(missing).not.toHaveProperty('producedQty');
+    expect(missing).not.toHaveProperty('openWorkOrderQty');
+    expect(missing).not.toHaveProperty('writtenOffQty');
+  });
   it('집계 필드가 없는 응답을 임의의 0으로 표시하지 않는다', () => {
     expect(toProductionOrderFact(productionOrder(101)).confirmedPlanQty).toBeUndefined();
     expect(toProductionOrderFact(productionOrder(101)).remainingQty).toBeUndefined();
