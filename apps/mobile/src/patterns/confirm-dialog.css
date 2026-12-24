@@ -23,3 +23,7 @@
 .mobile-shell dialog.confirm-dialog > div > div:empty + * {
   border-top: 0;
 }
+
+.confirm-dialog [data-full-lot] {
+  overflow-wrap: anywhere;
+}
