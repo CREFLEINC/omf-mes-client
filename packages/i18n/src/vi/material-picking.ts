@@ -122,8 +122,9 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     total: (picked: string, requested: string): string =>
       `Tổng đã lấy ${picked} / Yêu cầu ${requested}`,
     listTitle: 'Túi đã quét',
-    loading: 'Đang tải số lượng túi trước. Vui lòng quét lại sau khi số lượng được điền.',
-    saving: 'Đang lưu túi trước nên chưa nhận lần quét này. Vui lòng quét lại.',
+    waiting: (count: number): string =>
+      `Đang xử lý túi trước. Số túi chờ xử lý tiếp: ${String(count)}`,
+    dropped: (lotNos: string): string => `Túi chưa được nhận. Vui lòng quét lại: ${lotNos}`,
     unsaved: 'Có túi chưa lưu. Nhấn Ghi lấy hàng, hoặc quay lại thêm một lần nữa để bỏ.',
   },
   pick: 'Ghi lấy hàng',

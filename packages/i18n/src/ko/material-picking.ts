@@ -124,8 +124,9 @@ export const materialPicking = {
     heldBack: '앞 봉지를 저장하지 못해 새 봉지로 넘어가지 않았습니다. 수량을 확인해 주세요.',
     total: (picked: string, requested: string): string => `총 피킹 ${picked} / 요청 ${requested}`,
     listTitle: '찍은 봉지',
-    loading: '앞 봉지 수량을 불러오는 중입니다. 수량이 채워진 뒤 다시 찍어 주세요.',
-    saving: '앞 봉지를 저장하는 중이라 이 스캔은 받지 않았습니다. 다시 찍어 주세요.',
+    waiting: (count: number): string =>
+      `앞 봉지를 처리하는 중입니다. 이어서 받을 봉지 ${String(count)}개`,
+    dropped: (lotNos: string): string => `받지 않은 봉지입니다. 다시 찍어 주세요: ${lotNos}`,
     unsaved: '저장하지 않은 봉지가 있습니다. 피킹 기록을 누르거나, 버리려면 한 번 더 뒤로 가세요.',
   },
   pick: '피킹 기록',

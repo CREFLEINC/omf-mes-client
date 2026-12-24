@@ -8,6 +8,9 @@ const PAD_CHAR = /^[\d.,]$/;
 
 const PAD_RUN_GAP_MS = 100;
 
+const DIGIT_SCAN_AVG_GAP_MS = 60;
+const MIN_DIGIT_SCAN_LENGTH = 3;
+
 const isPadField = (element: Element | null): element is HTMLInputElement =>
   element instanceof HTMLInputElement &&
   element.inputMode === 'none' &&
@@ -210,6 +213,7 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
     field: HTMLInputElement;
     before: string;
     typed: string;
+    startedAt: number;
     at: number;
   } | null>(null);
 
@@ -227,6 +231,28 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
         return;
       }
 
+      const at = event.timeStamp;
+      const run = padRun.current;
+      const going = run !== null && run.field === active && at - run.at <= PAD_RUN_GAP_MS;
+
+      if (event.key === 'Enter' && going && isPadField(active)) {
+        padRun.current = null;
+
+        if (
+          run.typed.length < MIN_DIGIT_SCAN_LENGTH ||
+          (run.at - run.startedAt) / (run.typed.length - 1) > DIGIT_SCAN_AVG_GAP_MS
+        ) {
+          return;
+        }
+
+        event.preventDefault();
+        setFieldValue(active, run.before);
+        field.focus();
+        field.value = run.typed;
+        field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+        return;
+      }
+
       if (event.key.length !== 1 || event.ctrlKey || event.metaKey || event.altKey) {
         return;
       }
@@ -234,14 +260,15 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
       let carried = '';
 
       if (isPadField(active)) {
-        const now = performance.now();
-        const run = padRun.current;
-        const going = run !== null && run.field === active && now - run.at <= PAD_RUN_GAP_MS;
+        if (event.repeat) {
+          padRun.current = null;
+          return;
+        }
 
         if (PAD_CHAR.test(event.key)) {
           padRun.current = going
-            ? { ...run, typed: run.typed + event.key, at: now }
-            : { field: active, before: active.value, typed: event.key, at: now };
+            ? { ...run, typed: run.typed + event.key, at }
+            : { field: active, before: active.value, typed: event.key, startedAt: at, at };
           return;
         }
 
