@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { NETWORK_ERROR, normalizeApiError } from '@omf-mes/api-client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 

@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import type { components } from '@omf-mes/api-client';
 import { waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';

@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { NETWORK_ERROR } from '@omf-mes/api-client';
 import { act, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';

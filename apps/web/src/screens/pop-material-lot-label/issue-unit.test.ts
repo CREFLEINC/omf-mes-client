@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { afterEach, describe, expect, it } from 'vitest';
 
 import { ISSUE_UNIT_STORAGE_KEY, rememberIssueUnit, storedIssueUnit } from './issue-unit';

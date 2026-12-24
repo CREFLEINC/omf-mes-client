@@ -25,13 +25,13 @@ RUN pnpm -r typecheck && touch /typecheck.passed
 
 FROM source AS test
 
-# 작업자 12 — 빌드 러너는 CPU 36개다. 4개로 돌리던 때 이 단계가 빌드 18분 중 15분이었다.
-# 더 올리기 전에는 findBy 대기(5초)에 걸려 흔들리는 시험이 없는지부터 본다.
+# 작업자 18 — 빌드 러너는 CPU 36개이고 타입 검사와 번들이 같은 때에 돈다.
+# CPU 수보다 많이 돌리면 findBy 대기(5초)를 넘겨 실패하는 시험이 나온다.
 ARG SKIP_WEB_TESTS=false
 RUN if [ "${SKIP_WEB_TESTS}" = "true" ]; then \
     echo "web tests skipped"; \
   else \
-    TZ=Asia/Seoul pnpm --filter @omf-mes/web exec vitest run --maxWorkers=12 --testTimeout=15000; \
+    TZ=Asia/Seoul pnpm --filter @omf-mes/web exec vitest run --maxWorkers=18 --testTimeout=15000; \
   fi && touch /test.passed
 
 FROM source AS build

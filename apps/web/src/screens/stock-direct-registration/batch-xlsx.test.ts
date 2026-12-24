@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import { messages } from '@omf-mes/i18n';
 import ExcelJS from 'exceljs';
 import { afterEach, describe, expect, it } from 'vitest';
