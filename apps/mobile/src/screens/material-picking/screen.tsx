@@ -795,7 +795,8 @@ export const MaterialPickingScreen = () => {
       const response = result?.responses.get(draft.idempotencyKey);
 
       setIssueNo(goodsIssueNoOf(response));
-      setSplitLines(splitSummaryOf(response));
+      const scannedLotNos = new Set(sending.map((bag) => bag.lot.lotNo));
+      setSplitLines(splitSummaryOf(response).filter((each) => !scannedLotNos.has(each.lotNo)));
       setBundleLabels(bundled ? bundleLabelCountOf(issuedLinesOf(draft)) : 0);
       setIssuedSummary([]);
       setBagsIssued({ sent: sending.length, left: latestOpen.length - sending.length });

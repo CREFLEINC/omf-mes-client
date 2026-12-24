@@ -2719,6 +2719,30 @@ describe('소포장 확인', () => {
     expect(body.lines.map((each) => each.lotId)).toEqual([101, 9]);
   });
 
+  it('스캔해서 낸 소포장은 라벨을 다시 출력하라고 하지 않는다', async () => {
+    const user = userEvent.setup();
+    mount({
+      lines: [bagLine([bag(1)])],
+      issueLines: [
+        {
+          pickingLineId: 41,
+          lotId: 101,
+          lotNo: `${LOT_NO}-S1`,
+          splitFromLotNo: LOT_NO,
+          issueQty: 25,
+          uomId: 9,
+        },
+      ],
+    });
+    await openCheck(user);
+
+    await scanCode(user, `${LOT_NO}-S1`);
+    await user.click(await screen.findByRole('button', { name: '출고 확정 소포장 1개' }));
+
+    expect(await screen.findByText(/소포장 1개를 출고했습니다/)).toBeTruthy();
+    expect(screen.queryByRole('group', { name: '원래 LOT → 분할 LOT' })).toBeNull();
+  });
+
   it('소포장도 묶음으로 출고할 수 있다', async () => {
     const user = userEvent.setup();
     const mounted = mount({ lines: [bagLine([bag(1), bag(2)])] });
