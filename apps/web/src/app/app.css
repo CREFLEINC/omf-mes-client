@@ -23002,6 +23002,10 @@ dialog.reference-picker-wide {
   min-width: 0;
 }
 
+.erp-wo-table .erp-wo-excess {
+  color: var(--semantic-error);
+}
+
 .erp-wo-table .ellipsis-cell {
   max-width: 8rem;
 }
@@ -43091,7 +43095,10 @@ html[lang='vi'] .erp-wo-plan-facts-table th {
   border-radius: 2px;
   background: var(--outline);
 }
-.erp-wo-plan-summary [data-kind='order'] dt::before {
+.erp-wo-plan-summary [data-kind='order'] dt::before,
+.erp-wo-plan-summary [data-kind='produced'] dt::before,
+.erp-wo-plan-summary [data-kind='open'] dt::before,
+.erp-wo-plan-summary [data-kind='written-off'] dt::before {
   display: none;
 }
 .erp-wo-plan-summary [data-kind='confirmed'] dt::before {

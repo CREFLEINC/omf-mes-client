@@ -39,6 +39,8 @@ const reasons = {
 export interface ReasonDetail {
   orderQty?: string;
   plannedQty?: string;
+  producedQty?: string;
+  openQty?: string;
   uom?: string;
   workOrderCount?: number;
 }
@@ -46,10 +48,20 @@ export interface ReasonDetail {
 const pendingWorkOrders = (count: number | undefined): string =>
   count === undefined ? '배포 전 W/O 가운데 일부' : `배포 전 W/O ${String(count)}건`;
 
-const qtyRemainingHelp = ({ orderQty, plannedQty, uom = '' }: ReasonDetail): string =>
-  orderQty !== undefined && plannedQty !== undefined
-    ? `주문 ${`${orderQty} ${uom}`.trim()} 중 ${`${plannedQty} ${uom}`.trim()}만 계획되었습니다. ${steps.plan} 단계에서 남은 수량을 계획해 주세요.`
+const qtyRemainingHelp = ({
+  orderQty,
+  plannedQty,
+  producedQty,
+  openQty,
+  uom = '',
+}: ReasonDetail): string => {
+  const withUom = (qty: string) => `${qty}\u00a0${uom}`.trim();
+  if (orderQty !== undefined && producedQty !== undefined && openQty !== undefined)
+    return `주문 ${withUom(orderQty)} 중 만든 수량은 ${withUom(producedQty)}, 만들 예정은 ${withUom(openQty)}입니다. ${steps.plan} 단계에서 남은 수량을 계획해 주세요.`;
+  return orderQty !== undefined && plannedQty !== undefined
+    ? `주문 ${withUom(orderQty)} 중 ${withUom(plannedQty)}만 계획되었습니다. ${steps.plan} 단계에서 남은 수량을 계획해 주세요.`
     : `편성을 완료한 수량이 주문 수량보다 적습니다. ${steps.plan} 단계에서 남은 수량을 계획해 주세요.`;
+};
 
 export const erpWorkOrderFlow = {
   title: SCREEN_NAME,
@@ -272,6 +284,8 @@ export const erpWorkOrderFlow = {
       planQty: '편성 수량',
       confirmedPlanQty: '편성 완료 수량',
       draftPlanQty: '편성 중 수량',
+      producedQty: '만든 수량',
+      openWorkOrderQty: '만들 예정',
       remainingQty: '남은 수량',
       pendingWorkOrders: '배포 전 W/O',
       status: '처리 상태',
@@ -279,6 +293,7 @@ export const erpWorkOrderFlow = {
     },
     pendingWorkOrders: (pending: number, total: number): string =>
       `${String(pending)} / ${String(total)}`,
+    expectedExcess: (qty: string): string => `초과 예상 ${qty}`,
     autoRelease: {
       running: '자동 배포 중',
       failed: '자동 배포 실패',
@@ -498,7 +513,10 @@ export const erpWorkOrderFlow = {
         draftQty: '편성 수량',
         plannedQty: '편성 수량',
         remainingQty: '남은 수량',
-        excessQty: '초과 수량',
+        producedQty: '만든 수량',
+        openWorkOrderQty: '만들 예정',
+        writtenOffQty: '소멸',
+        excessQty: '초과 예상',
         unconfirmed: '편성 중',
         readinessDone: '완료',
         readinessRequired: '필요',

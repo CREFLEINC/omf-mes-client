@@ -55,6 +55,7 @@ import {
 } from './board-period';
 import { MonthPlanBoard } from './month-plan-board';
 import { CutHint } from '../../../patterns/cut-hint';
+import type { ProductionOrderFact } from '../types';
 import { PlanSlotEditor, type PlanSlot } from './plan-slot-editor';
 import { lineSelectOptions } from './process-lines';
 import { WHOLE_DAY, lineDayKey, lineShiftTakenBy, useTakenLineSlots } from './line-day-plans';
@@ -111,6 +112,7 @@ export interface PlanStepProps {
   rows: ProductionPlanEditorStateRow[];
   orderQty: number;
   confirmedQty?: number | null;
+  supply?: Pick<ProductionOrderFact, 'producedQty' | 'openWorkOrderQty' | 'writtenOffQty'>;
   uomLabel: string;
   plantId: number | null;
   lines: readonly PlanLine[];
@@ -219,6 +221,7 @@ export const PlanStep = ({
   pastConfirmedPlanIds = [],
   orderQty,
   confirmedQty,
+  supply,
   uomLabel,
   plantId,
   lines,
@@ -875,6 +878,16 @@ export const PlanStep = ({
     <PlanViewSwitch value={view} onChange={setView} layoutToolsId={layoutToolsId} />
   ) : undefined;
   const viewInSummary = !hideTotals && !hideTools;
+  const supplyTotals =
+    quantities.confirmed > 0
+      ? (
+          [
+            ['produced', ui.producedQty, supply?.producedQty],
+            ['open', ui.openWorkOrderQty, supply?.openWorkOrderQty],
+            ['written-off', ui.writtenOffQty, supply?.writtenOffQty || undefined],
+          ] as const
+        ).filter(([, , qty]) => qty !== undefined)
+      : [];
   const weekShiftHours = shiftHoursText(planShifts.shiftsOf(plantId, processIds));
   const dayTotalUnit = !hideTotals
     ? uomLabel
@@ -898,6 +911,7 @@ export const PlanStep = ({
                     : quantities.confirmed > 0
                       ? (['confirmed', ui.confirmedQty, quantities.confirmed] as const)
                       : (['draft', ui.draftQty, draftQty] as const),
+                  ...supplyTotals,
                   quantities.excess > 0
                     ? (['excess', ui.excessQty, quantities.excess] as const)
                     : (['remaining', ui.remainingQty, remaining] as const),

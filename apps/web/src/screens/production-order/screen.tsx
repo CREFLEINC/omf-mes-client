@@ -198,6 +198,14 @@ export const ProductionOrderScreen = ({
       fact.remainingQty !== undefined,
   );
 
+  const hasSupplyQuantities = facts.some(
+    (fact) => fact.producedQty !== undefined || fact.openWorkOrderQty !== undefined,
+  );
+  const hiddenColumns = [
+    ...(hasPlanQuantities ? ['dueDate', 'pending'] : ['planQty', 'remainingQty']),
+    ...(hasSupplyQuantities ? [] : ['producedQty', 'openWorkOrderQty']),
+  ];
+
   const columns: Column<WorklistRow>[] = [
     {
       key: 'plannedStartDate',
@@ -271,16 +279,30 @@ export const ProductionOrderScreen = ({
         );
       },
     },
+    ...(['producedQty', 'openWorkOrderQty'] as const).map((key): Column<WorklistRow> => ({
+      key,
+      header: t.list.columns[key],
+      width: '80px',
+      align: 'end',
+      render: ({ fact }) => (
+        <span className="nowrap-cell">{fact[key] === undefined ? '—' : quantity(fact[key])}</span>
+      ),
+    })),
     {
       key: 'remainingQty',
       header: t.list.columns.remainingQty,
-      width: '80px',
+      width: '128px',
       align: 'end',
-      render: (row) => (
-        <span className="nowrap-cell">
-          {typeof row.fact.remainingQty === 'number' ? quantity(row.fact.remainingQty) : '—'}
-        </span>
-      ),
+      render: ({ fact: { remainingQty } }) =>
+        typeof remainingQty === 'number' && remainingQty < 0 ? (
+          <span className="nowrap-cell erp-wo-excess">
+            {t.list.expectedExcess(quantity(-remainingQty))}
+          </span>
+        ) : (
+          <span className="nowrap-cell">
+            {typeof remainingQty === 'number' ? quantity(remainingQty) : '—'}
+          </span>
+        ),
     },
     {
       key: 'dueDate',
@@ -528,11 +550,7 @@ export const ProductionOrderScreen = ({
               label={t.list.caption}
               storageKey="omf-mes:production-order:columns:worklist"
               className="erp-wo-table"
-              columns={columns.filter((column) =>
-                hasPlanQuantities
-                  ? !['dueDate', 'pending'].includes(column.key)
-                  : !['planQty', 'remainingQty'].includes(column.key),
-              )}
+              columns={columns.filter((column) => !hiddenColumns.includes(column.key))}
               rows={rows}
               getRowId={(row) => String(row.fact.productionOrderId)}
               pick={{

@@ -958,6 +958,7 @@ export const ProcessWorkspace = ({
               )}
               orderQty={order.orderQty}
               confirmedQty={order.confirmedPlanQty}
+              supply={order}
               uomLabel={uomLabelOf(order.uomId)}
               plantId={order.plantId}
               lines={planLines}
@@ -1209,6 +1210,12 @@ export const ProcessWorkspace = ({
             detail={{
               orderQty: formatQty(order.orderQty),
               plannedQty: formatQty(confirmedQty + (order.draftPlanQty ?? 0)),
+              ...(order.producedQty === undefined || order.openWorkOrderQty === undefined
+                ? {}
+                : {
+                    producedQty: formatQty(order.producedQty),
+                    openQty: formatQty(order.openWorkOrderQty),
+                  }),
               uom: uomLabelOf(order.uomId),
             }}
           />

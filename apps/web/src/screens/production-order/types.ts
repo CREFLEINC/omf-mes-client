@@ -39,6 +39,9 @@ export interface ProductionOrderFact {
   confirmedPlanQty?: number | null;
   draftPlanQty?: number | null;
   remainingQty?: number | null;
+  producedQty?: number;
+  openWorkOrderQty?: number;
+  writtenOffQty?: number;
   uomId: number;
   dueDate: string | null;
   plannedStartDate?: string | null;

@@ -325,6 +325,38 @@ describe('작업지시 목록 작업함', () => {
     expect(at(t.list.columns.remainingQty)).toBe('200');
   });
 
+  it('만든 수량과 만들 예정을 열로 두고 주문보다 많으면 초과 예상으로 보인다', async () => {
+    render({
+      orders: [
+        {
+          ...REVIEW,
+          confirmedPlanQty: 620,
+          draftPlanQty: 0,
+          remainingQty: -120,
+          producedQty: 400,
+          openWorkOrderQty: 220,
+        },
+      ],
+    });
+    const link = await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
+    const headers = screen.getAllByRole('columnheader').map(headerText);
+    const cells = within(link.closest('tr')!).getAllByRole('cell');
+    const at = (name: string) => cells[headers.indexOf(name)]?.textContent;
+    expect(at('편성 수량')).toBe('620');
+    expect(at('만든 수량')).toBe('400');
+    expect(at('만들 예정')).toBe('220');
+    expect(at('남은 수량')).toBe('초과 예상 120');
+  });
+
+  it('새 수량을 보내지 않는 서버에서는 만든 수량과 만들 예정 열을 두지 않는다', async () => {
+    render({ orders: [{ ...REVIEW, confirmedPlanQty: 200, remainingQty: 300 }] });
+    await screen.findByRole('link', { name: t.list.openRow('SYN-PO-701') });
+    const headers = screen.getAllByRole('columnheader').map(headerText);
+    expect(headers).toContain('남은 수량');
+    expect(headers).not.toContain('만든 수량');
+    expect(headers).not.toContain('만들 예정');
+  });
+
   it('기본 조건은 「전체」이고 처리 상태를 목록에 보인다(C-17)', async () => {
     const { requests } = render({ orders: [REVIEW, DONE_BLOCKED, DONE_READY] });
 
@@ -906,7 +938,7 @@ describe('사유 칩 도움말', () => {
         uom: 'EA',
       }),
     ).toBe(
-      '주문 1,000 EA 중 600 EA만 계획되었습니다. 생산계획 단계에서 남은 수량을 계획해 주세요.',
+      '주문 1,000\u00a0EA 중 600\u00a0EA만 계획되었습니다. 생산계획 단계에서 남은 수량을 계획해 주세요.',
     );
     expect(reasonHelpText([{ code: 'QTY_REMAINING' }])).toBe(
       '편성을 완료한 수량이 주문 수량보다 적습니다. 생산계획 단계에서 남은 수량을 계획해 주세요.',
