@@ -57,12 +57,12 @@ const open = async (fetch: (request: Request) => Promise<Response>) => {
     { fetch },
   );
   const user = userEvent.setup();
-  await user.click(screen.getByRole('button', { name: '계획 밀기' }));
-  const dialog = within(screen.getByRole('dialog', { name: 'PP-1 계획 밀기' }));
+  await user.click(screen.getByRole('button', { name: '계획 연기' }));
+  const dialog = within(screen.getByRole('dialog', { name: 'PP-1 계획 연기' }));
   return { user, dialog, onDone };
 };
 
-it('미리 본 계획과 판을 그대로 실어 밀고, 사유 없이는 밀 수 없다', async () => {
+it('미리 본 계획과 판을 그대로 실어 연기하고, 사유 없이는 연기할 수 없다', async () => {
   const calls: { path: string; idem: boolean; body: unknown }[] = [];
   const { user, dialog, onDone } = await open(async (request) => {
     const path = new URL(request.url).pathname;
@@ -88,23 +88,23 @@ it('미리 본 계획과 판을 그대로 실어 밀고, 사유 없이는 밀 �
     });
   });
 
-  const days = dialog.getByRole('textbox', { name: /밀 근무일 수/ });
+  const days = dialog.getByRole('textbox', { name: /연기할 근무일 수/ });
   await user.clear(days);
   await user.type(days, '2');
   await user.click(dialog.getByRole('button', { name: '미리 보기' }));
 
-  expect(await dialog.findByText('밀리는 계획 2건')).toBeVisible();
-  expect(dialog.getByText('제자리에 두는 계획 1건')).toBeVisible();
+  expect(await dialog.findByText('연기할 계획 2건')).toBeVisible();
+  expect(dialog.getByText('연기 제외 계획 1건')).toBeVisible();
   expect(dialog.getByText('작업 시작')).toBeVisible();
-  expect(dialog.getByText('납기 넘김, 자재 나감')).toBeVisible();
-  expect(dialog.getByText(/그 작업지시 몫으로 남습니다/)).toBeVisible();
+  expect(dialog.getByText('납기 초과, 자재 출고 완료')).toBeVisible();
+  expect(dialog.getByText(/해당 작업지시에 그대로 남습니다/)).toBeVisible();
   expect(calls[0]).toEqual({
     path: '/planning/production-plans/1:preview-postpone',
     idem: false,
     body: { workingDays: 2 },
   });
 
-  const push = dialog.getByRole('button', { name: '밀기' });
+  const push = dialog.getByRole('button', { name: '연기' });
   expect(push).toBeDisabled();
   await user.type(dialog.getByRole('textbox', { name: /사유/ }), ' 금형 고장 ');
   await user.click(push);
@@ -137,12 +137,14 @@ it('미리 본 뒤 계획이 바뀌면 안내하고 다시 미리 본다', async
     );
   });
   await user.click(dialog.getByRole('button', { name: '미리 보기' }));
-  await dialog.findByText('밀리는 계획 2건');
+  await dialog.findByText('연기할 계획 2건');
   await user.type(dialog.getByRole('textbox', { name: /사유/ }), '금형 고장');
-  await user.click(dialog.getByRole('button', { name: '밀기' }));
+  await user.click(dialog.getByRole('button', { name: '연기' }));
 
-  expect(await dialog.findByText(/미리 본 뒤 계획이 바뀌어 다시 미리 보았습니다/)).toBeVisible();
-  expect(await dialog.findByText('밀리는 계획 1건')).toBeVisible();
+  expect(
+    await dialog.findByText(/미리 보기 이후 계획이 변경되어 결과를 새로 불러왔습니다/),
+  ).toBeVisible();
+  expect(await dialog.findByText('연기할 계획 1건')).toBeVisible();
   expect(previews).toBe(2);
   expect(onDone).not.toHaveBeenCalled();
 });
