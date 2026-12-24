@@ -191,7 +191,7 @@ export const materialPicking: Translated<typeof ko.materialPicking> = {
     open: (item: string) => `Hủy lấy hàng ${item}`,
     title: 'Hủy lấy hàng',
     proceed: 'Hủy lấy hàng',
-    proceedCount: (count: number) => `Hủy lấy ${String(count)} LOT`,
+    proceedCount: (count: number) => `Hủy lấy hàng ${String(count)} LOT`,
     choose: 'Hãy chọn LOT cần hủy.',
     back: 'Quay lại',
     effect:
