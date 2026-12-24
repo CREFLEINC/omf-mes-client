@@ -187,7 +187,7 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
     pickRequired: 'Hãy chọn ít nhất một khu để thêm kệ.',
     rackNoLeft: 'Mỗi khu thêm tối đa 999 kệ. Hãy giảm số kệ.',
     total: 'Vị trí sẽ thêm',
-    count: (count: number): string => `${count.toLocaleString('vi-VN')} vị trí`,
+    count: (count: number): string => `${count.toLocaleString('ko-KR')} vị trí`,
     parts: (zones: number | null, racks: number, levels: number, cells: number): string =>
       [
         zones === null ? null : `Khu ${String(zones)}`,
@@ -198,16 +198,16 @@ export const warehouseLocation: Translated<typeof ko.warehouseLocation> = {
         .filter((part) => part !== null)
         .join(' · '),
     overCells: (count: number): string =>
-      `Mỗi lần tạo tối đa 1.000 ô (hiện ${count.toLocaleString('vi-VN')}). Hãy giảm số lượng.`,
+      `Mỗi lần tạo tối đa 1,000 ô (hiện ${count.toLocaleString('ko-KR')}). Hãy giảm số lượng.`,
     overAll: (count: number): string =>
-      `Mỗi lần tạo tối đa 1.200 vị trí (hiện ${count.toLocaleString('vi-VN')}). Hãy giảm số lượng.`,
+      `Mỗi lần tạo tối đa 1,200 vị trí (hiện ${count.toLocaleString('ko-KR')}). Hãy giảm số lượng.`,
     make: 'Thêm',
     making: (done: number, total: number): string => `Đang thêm ${String(done)}/${String(total)}`,
-    done: (count: number): string => `Đã thêm ${count.toLocaleString('vi-VN')} vị trí.`,
+    done: (count: number): string => `Đã thêm ${count.toLocaleString('ko-KR')} vị trí.`,
     partial: (created: number, failedRacks: number): string =>
-      `Đã tạo ${created.toLocaleString('vi-VN')}, chưa tạo được ${String(failedRacks)} kệ.`,
+      `Đã tạo ${created.toLocaleString('ko-KR')}, chưa tạo được ${String(failedRacks)} kệ.`,
     partialNames: (created: number): string =>
-      `Đã tạo ${created.toLocaleString('vi-VN')}, một số tên chưa được đặt.`,
+      `Đã tạo ${created.toLocaleString('ko-KR')}, một số tên chưa được đặt.`,
     failure: (code: string, reason: string): string => `${code} — ${reason}`,
     retryRest: 'Tạo lại phần còn lại',
     renameFailed: (reason: string): string => `Đã tạo nhưng chưa đặt được tên — ${reason}`,

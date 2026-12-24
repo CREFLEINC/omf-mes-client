@@ -11,10 +11,10 @@ export const erpRefresh: Translated<typeof ko.erpRefresh> = {
   },
   done: {
     applied: (name: string, count: number): string =>
-      `Đã áp dụng ${count.toLocaleString()} ${name}.`,
+      `Đã áp dụng ${count.toLocaleString('ko-KR')} ${name}.`,
     none: (name: string): string => `Không có thay đổi ${name}.`,
     withFailures: (name: string, applied: number, failed: number): string =>
-      `Đã áp dụng ${applied.toLocaleString()} ${name}, ${failed.toLocaleString()} mục không áp dụng được.`,
+      `Đã áp dụng ${applied.toLocaleString('ko-KR')} ${name}, ${failed.toLocaleString('ko-KR')} mục không áp dụng được.`,
     failed: (name: string): string => `Nhận ${name} thất bại. Vui lòng thử lại sau.`,
     slow: (name: string): string => `Việc nhận ${name} chưa xong. Vui lòng làm mới lại sau.`,
     running: (name: string): string => `Đang nhận ${name}. Sẽ báo lại khi xong.`,

@@ -34,6 +34,13 @@ export const setLocale = (locale: Locale): void => {
   active = locale;
 };
 
+export const packageUnitLabel = (unit: { uomCode: string; uomName?: string | null }): string => {
+  const code = unit.uomCode.trim();
+  const name = unit.uomName?.trim() ?? '';
+
+  return active === 'vi' ? code || name : name || code;
+};
+
 export const messages: Messages = new Proxy({} as Messages, {
   get: (_target, key) => LOCALES[active][key as keyof Messages],
   has: (_target, key) => key in LOCALES[active],

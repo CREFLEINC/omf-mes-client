@@ -1,7 +1,7 @@
 import type { ko } from '../ko';
 import type { Translated } from './translated';
 
-const num = (value: number): string => value.toLocaleString('vi-VN');
+const num = (value: number): string => value.toLocaleString('ko-KR');
 
 export const traceTree: Translated<typeof ko.traceTree> = {
   material: {
@@ -296,7 +296,7 @@ export const traceTree: Translated<typeof ko.traceTree> = {
     tooMany: (cap: number): string =>
       `Quá ${num(cap)} LOT nên không xuất được. Hãy thu hẹp điều kiện.`,
     tooLargeTitle: 'Quá nhiều LOT, hãy thu hẹp điều kiện',
-    tooLarge: 'Phả hệ vượt quá 100.000 dòng nên không tạo tệp.',
+    tooLarge: 'Phả hệ vượt quá 100,000 dòng nên không tạo tệp.',
     tooLargeScanTitle: 'Quá nhiều LOT, hãy giảm số LOT',
     failedTitle: 'Không tạo được tệp',
     empty: 'Không có LOT để xuất',

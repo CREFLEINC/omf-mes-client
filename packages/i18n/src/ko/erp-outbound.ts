@@ -35,7 +35,7 @@ export const erpOutbound = {
     sendTiming: '송신 시점',
     lockReason: '송신 중지 제한',
   },
-  counts: (count: number): string => `${count.toLocaleString()}건`,
+  counts: (count: number): string => `${count.toLocaleString('ko-KR')}건`,
   times: (count: number): string => `${String(count)}회`,
   send: {
     on: 'ON',

@@ -219,10 +219,10 @@ const WorkOrderRows = ({
               </span>
               <strong>
                 {order.progress === undefined
-                  ? t.listPlan(order.orderQty.toLocaleString())
+                  ? t.listPlan(order.orderQty.toLocaleString('ko-KR'))
                   : t.listQty(
-                      order.progress.goodQty.toLocaleString(),
-                      order.orderQty.toLocaleString(),
+                      order.progress.goodQty.toLocaleString('ko-KR'),
+                      order.orderQty.toLocaleString('ko-KR'),
                     )}
               </strong>
               {onOpen !== null && <PuIcon name="chevr" />}
@@ -344,7 +344,9 @@ const StatusCard = ({
                     <b>{itemNameOf(next)}</b>
                     <span className="sub">
                       <span>{next.workOrderNo}</span>
-                      <span>{t.nextPlan(itemCodeOf(next), next.orderQty.toLocaleString())}</span>
+                      <span>
+                        {t.nextPlan(itemCodeOf(next), next.orderQty.toLocaleString('ko-KR'))}
+                      </span>
                     </span>
                   </>
                 )}

@@ -31,7 +31,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     lotNoPlaceholder: 'Nhập số LOT',
     statusLabel: 'Trạng thái',
     statusChip: (label: string, count: number): string =>
-      `${label} ${count.toLocaleString('vi-VN')}`,
+      `${label} ${count.toLocaleString('ko-KR')}`,
   },
   columns: {
     registrationNo: 'Số đăng ký',
@@ -237,7 +237,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       pending: 'Chưa kiểm tra',
       missingDefaults: 'Mặt hàng thiếu thông tin chuẩn',
       lots: 'LOT sẽ tạo',
-      max: (count: number): string => `Tối đa ${count.toLocaleString('vi-VN')} dòng`,
+      max: (count: number): string => `Tối đa ${count.toLocaleString('ko-KR')} dòng`,
     },
     hint: 'Nhập ký tự vào mã mặt hàng, loại LOT, kho, vị trí để xem gợi ý. Có thể dán các dòng sao chép từ Excel; kéo chọn nhiều ô để dán một lần hoặc nhấn Ctrl+Enter để điền cùng một giá trị. Các dòng đã nhập được lưu tạm trong trình duyệt này',
     suggest: {
@@ -252,12 +252,12 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       needWarehouse: 'Hãy nhập kho trước',
     },
     errorsTitle: (count: number): string =>
-      `${count.toLocaleString('vi-VN')} lỗi. Sửa xong mới có thể trình duyệt`,
+      `${count.toLocaleString('ko-KR')} lỗi. Sửa xong mới có thể trình duyệt`,
     heightSplitter: 'Điều chỉnh chiều cao bảng đăng ký',
     errorColumns: { row: 'Dòng', field: 'Ô', message: 'Nội dung' },
     defaults: {
       title: (count: number): string =>
-        `Mặt hàng thiếu thông tin chuẩn ${count.toLocaleString('vi-VN')}`,
+        `Mặt hàng thiếu thông tin chuẩn ${count.toLocaleString('ko-KR')}`,
       apply: 'Lưu thông tin chuẩn',
       columns: {
         itemCode: 'Mã mặt hàng',
@@ -281,7 +281,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       saveFailed: 'Không lưu được',
       forbidden: 'Không có quyền thông tin mặt hàng nên không lưu được',
       saved: (count: number): string =>
-        `Đã lưu thông tin chuẩn của ${count.toLocaleString('vi-VN')} mặt hàng và kiểm tra lại`,
+        `Đã lưu thông tin chuẩn của ${count.toLocaleString('ko-KR')} mặt hàng và kiểm tra lại`,
     },
     issues: {
       REQUIRED: 'Hãy nhập giá trị',
@@ -294,9 +294,9 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
     },
     toast: {
       excelLoaded: (count: number): string =>
-        `Đã đưa ${count.toLocaleString('vi-VN')} dòng từ Excel vào`,
+        `Đã đưa ${count.toLocaleString('ko-KR')} dòng từ Excel vào`,
       dropped: (count: number, max: number): string =>
-        `Mỗi lô tối đa ${max.toLocaleString('vi-VN')} dòng nên ${count.toLocaleString('vi-VN')} dòng không được đưa vào`,
+        `Mỗi lô tối đa ${max.toLocaleString('ko-KR')} dòng nên ${count.toLocaleString('ko-KR')} dòng không được đưa vào`,
       excelReadError: 'Không đọc được tệp Excel. Hãy kiểm tra đã nhập vào tệp mẫu chưa',
       excelEmpty: 'Tệp Excel không có dòng nào đã nhập',
       checked: 'Đã kiểm tra xong',
@@ -307,7 +307,7 @@ export const stockDirectRegistration: Translated<typeof ko.stockDirectRegistrati
       batchNo: 'Số lô đăng ký',
       status: 'Trạng thái',
       lineCount: 'Số dòng',
-      lineCountValue: (count: number): string => `${count.toLocaleString('vi-VN')} dòng`,
+      lineCountValue: (count: number): string => `${count.toLocaleString('ko-KR')} dòng`,
       reason: 'Lý do',
       createdBy: 'Người đăng ký',
       createdAt: 'Thời điểm đăng ký',

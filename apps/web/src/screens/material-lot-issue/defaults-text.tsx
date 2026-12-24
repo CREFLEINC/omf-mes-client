@@ -1,4 +1,4 @@
-import { messages } from '@omf-mes/i18n';
+import { messages, packageUnitLabel } from '@omf-mes/i18n';
 
 import type { UomOption } from '../../patterns/material-lot-batch';
 import { formatBaseQty, formatQty } from '../../patterns/package-qty';
@@ -13,8 +13,7 @@ export const storageText = (
 ): string | null => {
   if (storage === null || storage === undefined) return null;
   const found = uoms?.find((row) => row.uomId === storage.uomId);
-  const unit =
-    found === undefined ? '' : found.uomName.trim() === '' ? found.uomCode : found.uomName;
+  const unit = found === undefined ? '' : packageUnitLabel(found);
   return storage.qtyPerPackage === null
     ? unit
     : `${unit} ${formatBaseQty(storage.qtyPerPackage, baseUomCode)}`;

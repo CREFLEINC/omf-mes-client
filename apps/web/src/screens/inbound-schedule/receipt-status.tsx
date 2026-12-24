@@ -65,7 +65,7 @@ export const OrderStateCell = ({
 };
 
 export const formatQty = (value: number | null | undefined): string =>
-  typeof value === 'number' ? value.toLocaleString() : t.values.empty;
+  typeof value === 'number' ? value.toLocaleString('ko-KR') : t.values.empty;
 
 export const orEmpty = (value: string | null | undefined): string =>
   value === null || value === undefined || value === '' ? t.values.empty : value;

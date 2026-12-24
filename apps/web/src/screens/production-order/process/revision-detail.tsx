@@ -383,7 +383,7 @@ export const BomContents = ({
         {withAvailability && (
           <span>
             {t.neededBasis(
-              (quantity ?? 0).toLocaleString(undefined, { maximumFractionDigits: 6 }),
+              (quantity ?? 0).toLocaleString('ko-KR', { maximumFractionDigits: 6 }),
               unit(bom.baseUomId),
             )}
           </span>

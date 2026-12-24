@@ -1,3 +1,4 @@
+import { setLocale } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -115,5 +116,19 @@ describe('패키징 입력 검사', () => {
     expect(
       checkEntry({ ...base, stock: null, text: '4', entryUnit: 'package' }).problem,
     ).toBeNull();
+  });
+});
+
+describe('베트남어 화면의 포장 단위', () => {
+  it('이름 대신 단위 코드를 쓴다', () => {
+    const pkg = { uomId: 1, uomCode: 'BAG', uomName: '봉지', count: 40, qtyPerPackage: 25 };
+
+    expect(packageUnitOf(pkg)?.unitName).toBe('봉지');
+    setLocale('vi');
+    try {
+      expect(packageUnitOf(pkg)?.unitName).toBe('BAG');
+    } finally {
+      setLocale('ko');
+    }
   });
 });

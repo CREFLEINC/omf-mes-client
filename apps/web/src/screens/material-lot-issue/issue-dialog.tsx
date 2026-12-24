@@ -1,6 +1,6 @@
 import { AlertBanner, Button, Checkbox, Chip, Dialog, TextField } from '@crefle/web-ui';
 import type { MaterialLotBatchCreated } from '@omf-mes/api-client';
-import { messages } from '@omf-mes/i18n';
+import { messages, packageUnitLabel } from '@omf-mes/i18n';
 import { useId, useState } from 'react';
 
 import { InfoLabel, InfoTip } from '../../patterns/info-tip';
@@ -284,7 +284,7 @@ export const IssueDialog = ({ plantId, groups, fixed, onClose, onIssued }: Issue
                         value={draft.packageUomId === null ? null : String(draft.packageUomId)}
                         options={packageUoms.map((row) => ({
                           value: String(row.uomId),
-                          label: row.uomName.trim() === '' ? row.uomCode : row.uomName,
+                          label: packageUnitLabel(row),
                         }))}
                         onChange={(value) => edit({ packageUomId: Number(value) })}
                       />

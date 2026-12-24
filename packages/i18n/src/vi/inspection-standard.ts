@@ -227,7 +227,7 @@ export const inspectionStandard: Translated<typeof ko.inspectionStandard> = {
     acceptanceC: 'Chấp nhận C',
     conditionsTitle: 'Điều kiện vận hành',
     guideText: 'Hướng dẫn',
-    guideTooLong: (max: number): string => `Tối đa ${max.toLocaleString()} ký tự.`,
+    guideTooLong: (max: number): string => `Tối đa ${max.toLocaleString('ko-KR')} ký tự.`,
     samplingByRatio: 'Tỷ lệ (%)',
     samplingByQty: 'Số lượng',
     samplingBasis: 'Chọn cách lấy mẫu',

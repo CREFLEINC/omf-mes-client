@@ -58,7 +58,7 @@ export const editableRate = (row: MaterialRequirement) =>
   (row.conversionSource === 'COMMON' &&
     [row.bomUomCode, row.stockUomCode].every((code) => ['EA', 'PC'].includes(code)));
 const quantityText = (value: number) =>
-  value.toLocaleString(undefined, { maximumFractionDigits: 20 });
+  value.toLocaleString('ko-KR', { maximumFractionDigits: 20 });
 interface Choice {
   rate: string | null;
 }

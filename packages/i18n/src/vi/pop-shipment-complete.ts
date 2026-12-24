@@ -56,7 +56,7 @@ export const popShipmentComplete = {
     },
     LOT_ON_HOLD: {
       title: 'Có LOT bị giữ chất lượng',
-      hint: 'Chờ bộ phận chất lượng gỡ giữ, hoặc bấm [Bỏ ra] trên PDA.',
+      hint: 'Chờ bộ phận chất lượng gỡ giữ, hoặc bấm [Hủy lấy hàng] trên PDA.',
     },
     SALES_ORDER_LINE_CANCELLED: {
       title: 'Có dòng đơn bán hàng đã bị hủy trên ERP',

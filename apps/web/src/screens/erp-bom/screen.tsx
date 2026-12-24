@@ -56,7 +56,7 @@ const MandatoryChip = ({ value }: { value: boolean }) => (
   </Chip>
 );
 
-const formatQty = (qty: number, uom: string): string => `${qty.toLocaleString()} ${uom}`;
+const formatQty = (qty: number, uom: string): string => `${qty.toLocaleString('ko-KR')} ${uom}`;
 
 const formatRate = (rate: number): string => `${String(Math.round(rate * 10000) / 100)}%`;
 
