@@ -569,7 +569,7 @@ const typeQty = async (user: ReturnType<typeof userEvent.setup>, value: string) 
 
 const chooseOrder = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
-  await screen.findByRole('button', { name: /ABC-123/ });
+  await screen.findByRole('button', { name: /ABC-123(?!.*취소)/ });
 };
 
 const backToOrders = async () => {
@@ -1848,8 +1848,8 @@ describe('자재 출고·피킹 화면', () => {
     const requested = () =>
       [...document.querySelectorAll('.pick-table tbody tr')].map(
         (row) =>
-          row.querySelector('td:last-child span')?.textContent ??
-          row.querySelector('td:last-child')?.textContent,
+          row.querySelector('td:nth-last-child(2) span')?.textContent ??
+          row.querySelector('td:nth-last-child(2)')?.textContent,
       );
     await waitFor(() => {
       expect(requested()).toEqual(['250', '', '—']);
@@ -2666,41 +2666,35 @@ describe('소포장 확인', () => {
     expect(await screen.findByText('소포장 1개를 뺐습니다')).toBeTruthy();
   });
 
-  it('통째로 집은 LOT 도 출고 전에 스캔이나 누르기로 골라 피킹을 취소한다', async () => {
+  it('줄의 취소 단추는 확인을 받은 뒤 그 줄에서 출고하지 않은 LOT 만 뺀다', async () => {
     const user = userEvent.setup();
-    const whole = (n: number) =>
-      bag(n, { lotId: 200 + n, lotNo: `BAG-${String(n)}`, splitFromLot: null });
+    const whole = (n: number, overrides = {}) =>
+      bag(n, { lotId: 200 + n, lotNo: `BAG-${String(n)}`, splitFromLot: null, ...overrides });
     const mounted = mount({
       lines: [
         { ...bagLine([whole(1)]), lotId: 201 },
         { ...bagLine([whole(2)]), pickingLineId: 42, lotId: 202, itemCode: 'ABC-124' },
+        {
+          ...bagLine([whole(3, { issuedQty: 25 })]),
+          pickingLineId: 43,
+          lotId: 203,
+          itemCode: 'ABC-125',
+        },
       ],
     });
-    await chooseOrder(user);
-    await user.click(await screen.findByRole('button', { name: '피킹 취소' }));
-
-    await scanCode(user, 'OTHER');
-    expect(await screen.findByText(t.unpick.notFound)).toBeTruthy();
-    await scanCode(user, 'BAG-2');
-    await user.click(screen.getByRole('button', { name: t.unpick.proceed(1) }));
+    await user.click(await screen.findByRole('button', { name: /PK-2026-000077/ }));
+    const cancel = await screen.findByRole('button', { name: /ABC-124.* 피킹 취소/ });
+    expect(screen.queryByRole('button', { name: /ABC-125.* 피킹 취소/ })).toBeNull();
+    await waitFor(() => expect(cancel).toBeEnabled());
+    await user.click(cancel);
     expect(mounted.unpicks).toHaveLength(0);
     const dialog = await screen.findByRole('dialog');
-    await user.click(within(dialog).getByRole('button', { name: t.unpick.proceed(1) }));
+    await user.click(within(dialog).getByRole('button', { name: t.unpick.proceed }));
 
     await waitFor(() => expect(mounted.unpicks).toHaveLength(1));
     expect(new URL(mounted.unpicks[0]!.url).pathname).toContain('/lines/42:unpick-lots');
     expect(((await mounted.unpicks[0]!.json()) as { lotIds: number[] }).lotIds).toEqual([202]);
-    expect(await screen.findByText(t.unpick.done(1))).toBeTruthy();
-    expect(screen.getByRole('button', { name: '묶음으로 출고' })).toBeTruthy();
     expect(mounted.issues).toHaveLength(0);
-  });
-
-  it('출고하지 않은 피킹이 없으면 피킹 취소를 보이지 않는다', async () => {
-    const user = userEvent.setup();
-    mount({ lines: [line({ pickedLots: [] })] });
-    await chooseOrder(user);
-    await screen.findByRole('button', { name: '묶음으로 출고' });
-    expect(screen.queryByRole('button', { name: '피킹 취소' })).toBeNull();
   });
 
   it('소포장으로 나뉜 피킹이 없으면 확인 단계 없이 원래 LOT 으로 출고한다', async () => {
