@@ -29908,35 +29908,11 @@ dialog.inspection-drawing-zoom-dialog {
   container: parts-iqc-plan / inline-size;
 }
 
-.parts-iqc-plan .parts-iqc-facts {
-  display: flex;
-  flex-wrap: wrap;
-  row-gap: var(--space-3);
-  padding-left: 0;
-  overflow: hidden;
-}
-
-.parts-iqc-plan .parts-iqc-fact {
-  flex: 0 1 auto;
-}
-
-.parts-iqc-plan .parts-iqc-fact.parts-iqc-fact-wide {
-  flex-basis: 100%;
-}
-
-.parts-iqc-plan .parts-iqc-fact > dd:not(.parts-iqc-fact-key) {
-  white-space: nowrap;
-}
-
-.parts-iqc-plan .parts-iqc-fact,
-.parts-iqc-plan .parts-iqc-fact:first-child {
-  align-content: start;
-  margin-left: -1px;
-  padding: 0 var(--space-4);
-  border-left: 1px solid var(--outline-variant);
-  overflow-wrap: normal;
-  word-break: keep-all;
-  overflow-wrap: normal;
+.parts-iqc-plan > .detail-head .bom-parent-grid :is(dt, dd) {
+  min-height: 23px;
+  padding: 2px var(--space-2);
+  font-size: 13px;
+  line-height: 18px;
 }
 
 .parts-iqc-plan-table th {
@@ -45830,6 +45806,28 @@ dialog:has(> * .dialog-width-grips) > div:not([role='listbox']) {
 
 .dialog-width-grip:focus-visible {
   outline: none;
+}
+
+dialog > .dialog-width-grips > .dialog-width-grip[data-side='left'] {
+  left: -8px;
+}
+
+dialog > .dialog-width-grips > .dialog-width-grip[data-side='left']::before {
+  left: 10px;
+}
+
+dialog > .dialog-width-grips > .dialog-width-grip[data-side='right'] {
+  right: -8px;
+}
+
+dialog > .dialog-width-grips > .dialog-width-grip[data-side='right']::before {
+  left: 2px;
+}
+
+@media (width <= 768px) {
+  .dialog-width-grip {
+    display: none;
+  }
 }
 
 body.dialog-width-resizing {

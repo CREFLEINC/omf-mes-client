@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 
 import { startingLocale } from '../patterns/locale-preference';
+import { AutoDialogWidthGrips } from '../patterns/auto-dialog-width-grips';
 import { localizedLabel } from '../patterns/localized-label';
 import { TableCutHint } from '../patterns/table-cut-hint';
 import { AppProviders } from './providers';
@@ -29,6 +30,7 @@ createRoot(container).render(
     <AppProviders>
       <RouterProvider router={appRouter} />
       <TableCutHint />
+      <AutoDialogWidthGrips />
     </AppProviders>
   </StrictMode>,
 );

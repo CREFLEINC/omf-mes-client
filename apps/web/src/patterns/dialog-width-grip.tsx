@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, type KeyboardEvent, type PointerEvent } from '
 const MIN_WIDTH = 768;
 const EDGE = 32;
 const KEY_STEP = 32;
+const FULL_SCREEN_MAX = 768;
 
 const maxWidth = (minWidth: number): number => Math.max(minWidth, window.innerWidth - EDGE);
 const clampWidth = (width: number, minWidth: number): number =>
@@ -23,6 +24,17 @@ const store = (storageKey: string, width: number): void => {
   } catch {}
 };
 
+const resizeTo = (dialog: HTMLDialogElement, width: number): void => {
+  dialog.style.width = `${String(width)}px`;
+  dialog.style.maxWidth = `calc(100vw - ${String(EDGE)}px)`;
+};
+
+const swallowClickAfterDrag = (): void => {
+  const swallow = (event: MouseEvent): void => event.stopPropagation();
+  window.addEventListener('click', swallow, true);
+  setTimeout(() => window.removeEventListener('click', swallow, true), 0);
+};
+
 export const DialogWidthGrip = ({
   label,
   storageKey,
@@ -38,15 +50,15 @@ export const DialogWidthGrip = ({
   useLayoutEffect(() => {
     const stored = readStored(storageKey);
     const dialog = dialogOf();
-    if (stored !== null && dialog !== null)
-      dialog.style.width = `${String(clampWidth(stored, minWidth))}px`;
+    if (stored !== null && dialog !== null && window.innerWidth > FULL_SCREEN_MAX)
+      resizeTo(dialog, clampWidth(stored, minWidth));
   }, [storageKey, minWidth]);
 
   const apply = (width: number): void => {
     const dialog = dialogOf();
     if (dialog === null) return;
     const next = clampWidth(width, minWidth);
-    dialog.style.width = `${String(next)}px`;
+    resizeTo(dialog, next);
     store(storageKey, next);
   };
 
@@ -65,6 +77,7 @@ export const DialogWidthGrip = ({
       window.removeEventListener('pointerup', up);
       document.body.classList.remove('dialog-width-resizing');
       handle.classList.remove('is-dragging');
+      swallowClickAfterDrag();
     };
     document.body.classList.add('dialog-width-resizing');
     handle.classList.add('is-dragging');
@@ -87,6 +100,7 @@ export const DialogWidthGrip = ({
     const dialog = dialogOf();
     if (dialog === null) return;
     dialog.style.removeProperty('width');
+    dialog.style.removeProperty('max-width');
     try {
       window.localStorage.removeItem(storageKey);
     } catch {}

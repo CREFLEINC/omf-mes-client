@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import type { components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
+import { DetailHead, type DetailHeadCell } from '../../patterns/detail-head';
 import { InspectionDrawingImages } from '../../patterns/inspection-drawings';
 import { useSession } from '../../patterns/session';
 import { withUom } from '../iqc-inspection/uom-lookup';
@@ -52,16 +53,26 @@ export const PlanDialog = ({
           ? t.plan.qty(version.samplingQty)
           : '-';
 
-  const facts: { label: string; value: string; emphasized?: boolean; wide?: boolean }[] = [
-    { label: itemLabels.name, value: itemParts?.name ?? '-', emphasized: true, wide: true },
-    { label: itemLabels.code, value: itemParts?.code ?? '-' },
-    { label: t.plan.facts.planCode, value: planCode },
-    { label: t.plan.version, value: t.plan.versionNo(version.planVersion) },
+  const cells: DetailHeadCell[] = [
+    { key: 'itemCode', label: itemLabels.code, value: itemParts?.code ?? '-' },
+    { key: 'itemName', label: itemLabels.name, value: itemParts?.name ?? '-', size: 'wide' },
+    { key: 'planCode', label: t.plan.facts.planCode, value: planCode },
+    { key: 'version', label: t.plan.version, value: t.plan.versionNo(version.planVersion) },
     ...(seqNo === undefined
       ? []
-      : [{ label: t.plan.seq, value: seqNo === null ? '-' : t.plan.seqNo(seqNo) }]),
-    { label: t.plan.sampling, value: sampling },
-    { label: t.plan.facts.effectiveFrom, value: version.effectiveFrom },
+      : [
+          {
+            key: 'seq',
+            label: t.plan.seq,
+            value: seqNo === null ? '-' : t.plan.seqNo(seqNo),
+          },
+        ]),
+    { key: 'sampling', label: t.plan.sampling, value: sampling },
+    {
+      key: 'effectiveFrom',
+      label: t.plan.facts.effectiveFrom,
+      value: version.effectiveFrom,
+    },
   ];
 
   return (
@@ -93,21 +104,7 @@ export const PlanDialog = ({
       }
     >
       <div className="parts-iqc-plan">
-        <dl className="parts-iqc-facts">
-          {facts.map((fact) => (
-            <div
-              key={fact.label}
-              className={
-                fact.wide === true ? 'parts-iqc-fact parts-iqc-fact-wide' : 'parts-iqc-fact'
-              }
-            >
-              <dt className="field-label">{fact.label}</dt>
-              <dd className={fact.emphasized === true ? 'parts-iqc-fact-key' : undefined}>
-                {fact.value}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <DetailHead label={t.plan.title} cells={cells} />
 
         <section className="parts-iqc-card" aria-labelledby="parts-iqc-plan-items">
           <div className="parts-iqc-block-head">

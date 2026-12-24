@@ -9,6 +9,7 @@ export const common = {
   codeAutoPlaceholder: '비우면 자동으로 매깁니다',
   confirm: '확인',
   close: '닫기',
+  dialogWidthGrip: '끌어서 창 폭 조절',
   clear: '지우기',
   itemName: '품목명',
   itemSpec: '규격',
