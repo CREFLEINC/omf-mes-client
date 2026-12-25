@@ -1,10 +1,11 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
 import { PuToastHost } from '../../patterns/pop-uniform';
+import { rememberPopViewMode } from '../../patterns/pop-view-mode';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import { demandWorkOrder, FAILED_ISSUE, PRINTED_ISSUE, splitLot } from './split-fixtures';
 import type { SplitMaterialLot } from './split-lots';
@@ -381,5 +382,54 @@ describe('P-01-02 체크박스', () => {
     expect(bodies[1]).toMatchObject({
       targets: [{ targetTypeCode: 'LOT', targetId: 7100, lotId: 7100 }],
     });
+  });
+});
+
+describe('P-01-02 출고 라벨 PC 모드', () => {
+  beforeEach(() => {
+    rememberPopViewMode('pc');
+  });
+
+  afterEach(() => {
+    globalThis.localStorage.clear();
+  });
+
+  it('선택한 분할 LOT 을 F9 로 바로 발행하고, 선택이 없으면 보내지 않는다', async () => {
+    shellPrints();
+    const user = userEvent.setup();
+    const { sent } = render();
+    const posts = () => sent.filter((each) => each.path === '/app/document-issues');
+
+    const box = await screen.findByRole('checkbox', { name: t.table.choose(NEW.lotNo) });
+    await user.keyboard('{F9}');
+    expect(posts()).toHaveLength(0);
+
+    await user.click(box);
+    await user.keyboard('{F9}');
+    await screen.findByText(t.result.printed(1));
+    expect(posts().map((each) => each.body)).toEqual([
+      {
+        documentTypeCode: 'MATERIAL_LOT_LABEL',
+        targets: [{ targetTypeCode: 'LOT', targetId: 3, lotId: 3 }],
+        printerName: 'syn-label-printer',
+      },
+    ]);
+  });
+
+  it('인쇄에 실패했던 LOT 은 사유를 선택해야 발행한다', async () => {
+    shellPrints();
+    const user = userEvent.setup();
+    const { sent } = render();
+    const posts = () => sent.filter((each) => each.path === '/app/document-issues');
+
+    await user.click(await screen.findByRole('checkbox', { name: t.table.choose(FAILED.lotNo) }));
+    await user.keyboard('{F9}');
+    const dialog = await screen.findByRole('dialog', { name: t.reasons.title });
+    expect(posts()).toHaveLength(0);
+
+    await user.click(await within(dialog).findByRole('radio', { name: '훼손' }));
+    await user.click(within(dialog).getByRole('button', { name: t.reasons.confirm(1) }));
+    await screen.findByText(t.result.printed(1));
+    expect(posts()[0]?.body).toMatchObject({ reissueReasonCode: 'DAMAGED' });
   });
 });

@@ -3,6 +3,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { rememberPopViewMode } from '../../patterns/pop-view-mode';
+
 import {
   HARNESS_NOW,
   PLANT_ID,
@@ -344,5 +346,55 @@ describe('[수정] 창 [나누기] 탭 — 포장 단위로 LOT 나누기(안 C 
     await waitFor(() => expect(within(lots).getAllByRole('checkbox')).toHaveLength(4));
     expect(screen.queryByText(tp.notes.wholeLot.NO_DEFAULT)).toBeNull();
     expect(await lineBox('SYN-ITEM-03', 4)).toBeInTheDocument();
+  });
+});
+
+describe('PC 모드', () => {
+  beforeEach(() => {
+    rememberPopViewMode('pc');
+  });
+
+  it('발주 품목을 선택하면 그 라인의 미출력 LOT 을 모두 발행하고, 선택 전에는 보내지 않는다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderLabelScreen(withPos());
+    const issues = () => sentTo(sent, '/app/document-issues').filter((each) => each.body !== null);
+
+    await user.click(await screen.findByText('SYN-PO-07'));
+    const box = await screen.findByRole('checkbox', { name: t.pc.selectLine('SYN-ITEM-01') });
+    await user.keyboard('{F9}');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(sentTo(sent, '/logistics/material-lots')).toHaveLength(0);
+
+    await user.click(box);
+    await user.keyboard('{F9}');
+    await user.click(await screen.findByRole('button', { name: t.preview.print(3) }));
+    await waitFor(() => {
+      expect(issues()).toHaveLength(3);
+    });
+    expect(
+      sentTo(sent, '/logistics/material-lots').every(
+        (each) => each.search.get('purchaseOrderLineId') === '7101',
+      ),
+    ).toBe(true);
+  });
+
+  it('줄을 누르면 그 라인의 LOT 을 조회하고, 하나를 선택해야 수량 수정이 열린다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderLabelScreen(withPos());
+
+    await user.click(await screen.findByText('SYN-PO-07'));
+    await user.click(await screen.findByText('SYN-ITEM-01'));
+    const lots = await screen.findByRole('table', { name: t.pc.lots });
+    await waitFor(() => expect(within(lots).getAllByRole('checkbox')).toHaveLength(4));
+    expect(sentTo(sent, '/logistics/material-lots').at(-1)?.search.get('purchaseOrderLineId')).toBe(
+      '7101',
+    );
+
+    const revise = screen.getByRole('button', { name: t.pc.revise });
+    expect(revise).toBeDisabled();
+    await user.click(within(lots).getAllByRole('checkbox')[1] as HTMLElement);
+    expect(revise).toBeEnabled();
+    await user.click(within(lots).getAllByRole('checkbox')[2] as HTMLElement);
+    expect(revise).toBeDisabled();
   });
 });

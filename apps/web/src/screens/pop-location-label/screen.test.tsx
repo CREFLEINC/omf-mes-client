@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import {
   createStubFetch,
@@ -10,6 +10,7 @@ import {
   type StubRoute,
 } from '../../test/api-harness';
 import { PuToastHost } from '../../patterns/pop-uniform';
+import { rememberPopViewMode } from '../../patterns/pop-view-mode';
 import { PopLocationLabelScreen } from './screen';
 
 const t = messages.popLocationLabel;
@@ -472,5 +473,42 @@ describe('P-06-01 창고 적재 위치 라벨 발행', () => {
     expect(save).toHaveBeenCalledTimes(1);
     await expect(reports[0]?.clone().json()).resolves.toEqual({ outcome: 'SUCCEEDED' });
     expect(await screen.findByText(t.print.printed(1))).toBeInTheDocument();
+  });
+});
+
+describe('P-06-01 창고 적재 위치 라벨 PC 모드', () => {
+  beforeEach(() => {
+    rememberPopViewMode('pc');
+  });
+
+  afterEach(() => {
+    globalThis.localStorage.clear();
+  });
+
+  it('선택한 위치를 F9 로 발행하고, 선택이 없으면 보내지 않는다', async () => {
+    const user = userEvent.setup();
+    const writes: Request[] = [];
+    installPrintBridge(vi.fn().mockResolvedValue('/tmp/label.tspl'));
+    renderScreen({ writes });
+
+    const option = await screen.findByRole('option', { name: 'S230 자재창고' });
+    await user.selectOptions(screen.getByRole('combobox', { name: t.warehouse.label }), option);
+    const box = await screen.findByRole('checkbox', { name: t.location.choose('S230-01') });
+    await user.keyboard('{F9}');
+    expect(writes).toHaveLength(0);
+
+    await user.click(box);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /발행/u })).toBeEnabled();
+    });
+    await user.keyboard('{F9}');
+
+    await waitFor(() => {
+      expect(writes).toHaveLength(1);
+    });
+    await expect(writes[0]?.clone().json()).resolves.toMatchObject({
+      documentTypeCode: 'LOCATION_LABEL',
+      targets: [{ targetTypeCode: 'LOCATION', targetId: 41 }],
+    });
   });
 });

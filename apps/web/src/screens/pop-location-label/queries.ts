@@ -163,6 +163,7 @@ const SUMMARY_BATCH = 100;
 
 export interface IssueCounts {
   countOf: ReadonlyMap<number, number>;
+  summaryOf: ReadonlyMap<number, DocumentIssueSummary>;
   isPending: boolean;
   isError: boolean;
   refetch: () => void;
@@ -194,10 +195,11 @@ export const useIssueCounts = (targetIds: readonly number[]): IssueCounts => {
     })),
   });
 
+  const summaries = results.flatMap((each) => each.data ?? []);
+
   return {
-    countOf: new Map(
-      results.flatMap((each) => each.data ?? []).map((each) => [each.targetId, each.issueCount]),
-    ),
+    countOf: new Map(summaries.map((each) => [each.targetId, each.issueCount])),
+    summaryOf: new Map(summaries.map((each) => [each.targetId, each])),
     isPending: results.some((each) => each.isPending),
     isError: results.some((each) => each.isError),
     refetch: () => {
