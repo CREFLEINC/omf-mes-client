@@ -44,6 +44,7 @@ import {
   type InventoryCount,
 } from './count';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.physicalCount;
 const VARIANCE_REASON = 'VARIANCE_REASON';
@@ -390,7 +391,7 @@ export const PhysicalCountScreen = () => {
             <Card.Body className="card-body">{planFields(count)}</Card.Body>
           </Card>
         ) : (
-          <ul className="physical-count__plans">
+          <ul className="list-box list-box--rows">
             {(counts.data ?? []).map((each) => (
               <li key={each.inventoryCountId}>
                 <Card
@@ -450,7 +451,6 @@ export const PhysicalCountScreen = () => {
             error={
               scanned !== null && location.data === null ? t.location.notFound(scanned) : undefined
             }
-            standby={at !== null}
             tools={
               <IconButton
                 icon={scanField.manual ? 'keyboard_return' : 'keyboard'}

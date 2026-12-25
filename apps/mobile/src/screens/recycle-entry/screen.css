@@ -5,6 +5,10 @@
   padding: var(--space-4, 16px);
 }
 
+:root:not([data-docked-pad]) .recycle {
+  padding-bottom: calc(var(--space-4) + var(--control-height-lg) + var(--space-3));
+}
+
 .recycle__section {
   display: flex;
   flex-direction: column;

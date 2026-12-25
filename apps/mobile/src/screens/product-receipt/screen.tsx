@@ -588,7 +588,6 @@ export const ProductReceiptScreen = () => {
             field={unitScan}
             label={required(t.unit.scanLabel)}
             prompt={t.unit.scanPlaceholder}
-            standby
             tools={
               locationStep ? undefined : (
                 <IconButton
@@ -646,7 +645,6 @@ export const ProductReceiptScreen = () => {
                   field={locationScan}
                   label={required(t.location.scanLabel)}
                   prompt={t.location.scanPlaceholder}
-                  standby={destination !== null}
                   tools={
                     !locationStep ? undefined : (
                       <IconButton

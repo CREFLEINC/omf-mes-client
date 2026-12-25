@@ -1,4 +1,4 @@
-import { AlertBanner, Select, TextArea, TextField } from '@crefle/web-ui';
+import { AlertBanner, IconButton, Select, TextArea, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -10,6 +10,7 @@ import { DockedNumberPad } from '../../patterns/docked-number-pad';
 import { useUomCodes } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
 import { ScanReplaceDialog } from '../../patterns/scan-replace-dialog';
+import { ScanZone } from '../../patterns/scan-zone';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession } from '../../patterns/worker-session';
@@ -185,22 +186,19 @@ export const RecycleEntryScreen = () => {
     <div className={padOpen ? 'recycle docked-pad-open' : 'recycle'}>
       <section className="recycle__section">
         <h2>{t.item.legend}</h2>
-        <TextField
-          ref={scanField.ref}
+        <ScanZone
+          field={scanField}
           label={t.item.label}
-          placeholder={t.item.placeholder}
-          size="xl"
-          fullWidth
+          prompt={t.item.placeholder}
+          tools={
+            <IconButton
+              icon={scanField.manual ? 'keyboard_return' : 'keyboard'}
+              size="lg"
+              aria-label={scanField.manual ? t.item.manualSubmit : t.item.manualLabel}
+              onClick={scanField.manual ? scanField.submitManual : scanField.openManual}
+            />
+          }
         />
-        {scanField.manual ? (
-          <Button variant="outlined" size="xl" onClick={scanField.submitManual}>
-            {t.item.manualSubmit}
-          </Button>
-        ) : (
-          <Button variant="text" size="xl" onClick={scanField.openManual}>
-            {t.item.manualLabel}
-          </Button>
-        )}
 
         {rows.isPending && searching !== null ? <p role="status">{t.item.searching}</p> : null}
         {rows.isError ? <AlertBanner variant="error" title={t.item.loadFailed} /> : null}

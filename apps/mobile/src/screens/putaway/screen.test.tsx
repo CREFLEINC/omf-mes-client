@@ -1749,6 +1749,77 @@ describe('적치 대기 LOT — 지시 없는 적치(피처 009)', () => {
     expect(screen.getByText(messages.putaway.direct.scanMore)).toBeTruthy();
   });
 
+  const aliasedLocations: Record<string, Record<string, unknown>> = {
+    '5': { locationCode: 'WH01-A01-03', aliasName: 'A1.3', parentLocationId: 51 },
+    '51': { locationCode: 'WH01-A01', aliasName: 'A1', parentLocationId: 50 },
+    '50': { locationCode: 'WH01-Z01', aliasName: null, parentLocationId: null },
+  };
+
+  const aliasedRoute: StubRoute = {
+    match: (req) => /^\/mdm\/locations\/\d+$/u.test(new URL(req.url).pathname),
+    respond: (req) => {
+      const id = new URL(req.url).pathname.split('/').at(-1) ?? '';
+      const found = aliasedLocations[id];
+
+      return found === undefined
+        ? jsonResponse({}, { status: 404 })
+        : jsonResponse({
+            location: { locationId: Number(id), locationName: found.locationCode, ...found },
+          });
+    },
+  };
+
+  it('위치 계층의 중간 단계도 별칭으로 보이고, 별칭이 없는 단계만 위치코드를 보인다', async () => {
+    const path = '원자재창고 › WH01-Z01 › WH01-A01 › WH01-A01-03';
+    mount(
+      [
+        aliasedRoute,
+        warehousesRoute,
+        lookupRoute((lotNo) => ({
+          lotId: 41,
+          lotNo,
+          found: true,
+          eligible: true,
+          lot: pendingLot(),
+          designated: [
+            {
+              ...designated[0],
+              locations: [
+                {
+                  locationId: 5,
+                  locationCode: 'WH01-A01-03',
+                  locationPath: path,
+                  aliasName: 'A1.3',
+                },
+              ],
+            },
+          ],
+        })),
+        {
+          match: (req) => new URL(req.url).pathname.endsWith('/location-check'),
+          respond: () =>
+            jsonResponse({ ...verdicts['WH01-A01-03'], locationId: 5, locationPath: path }),
+        },
+      ],
+      { pendingLots: [pendingLot()] },
+    );
+    await openPending();
+
+    const tree = screen.getByRole('tree', { name: messages.putaway.direct.designatedLabel });
+    await waitFor(() =>
+      expect(treeLines(tree)).toEqual([
+        '1 원자재창고WH01',
+        '2 WH01-Z01',
+        '3 A1',
+        '4 A1.3WH01-A01-03',
+      ]),
+    );
+
+    scan('WH01-A01-03');
+
+    expect(await screen.findByText('원자재창고 › WH01-Z01 › A1 › A1.3')).toBeTruthy();
+  });
+
   it('지정 위치가 없으면 이 PDA 에 지정된 창고만 — 그 아래 「지정 위치 없음」', async () => {
     token.value = tokenFor(77);
     mount(

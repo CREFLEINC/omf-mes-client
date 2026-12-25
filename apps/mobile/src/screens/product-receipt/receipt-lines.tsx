@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { FitName } from '../../patterns/fit-name';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { differsFromExpected, INSPECTION_PENDING, qtyProblemOf, type DraftLine } from './receipt';
+import '../../patterns/list-box.css';
 
 const t = messages.productReceipt;
 const required = messages.common.required;
@@ -46,7 +47,7 @@ export const ReceiptLines = ({
   }, [focusKey]);
 
   return (
-    <div className="receipt-lines__box">
+    <div className="list-box">
       <table ref={tableRef} className="receipt-lines__table" style={rowNumberStyle(lines.length)}>
         <colgroup>
           <col className="receipt-lines__col-no" />

@@ -36,13 +36,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.transfer-tally__box {
-  overflow: hidden;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
 .transfer-tally__table {
   width: 100%;
   border-collapse: collapse;

@@ -22,6 +22,7 @@ import { useEquipments, type Equipment } from '../../patterns/equipments';
 import { playErrorTone } from '../../patterns/error-tone';
 import { uomLabelOf, useUomCodes } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
+import { ScanZone } from '../../patterns/scan-zone';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useWorkerSession } from '../../patterns/worker-session';
@@ -46,6 +47,7 @@ import {
 } from './inspection';
 import { NONE, useInspectionItems, useTodaysInspection, type InspectionItem } from './queries';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.equipmentInspection;
 const required = messages.common.required;
@@ -301,12 +303,10 @@ export const EquipmentInspectionScreen = () => {
 
       <section className="inspection__section">
         <h2>{t.equipment.legend}</h2>
-        <TextField
-          ref={scanField.ref}
+        <ScanZone
+          field={scanField}
           label={t.equipment.scanLabel}
-          placeholder={t.equipment.scanPlaceholder}
-          size="lg"
-          fullWidth
+          prompt={t.equipment.scanPlaceholder}
           error={scanMiss === null ? undefined : t.equipment.notFound(scanMiss)}
         />
         {equipments.isPending ? <p role="status">{t.equipment.loading}</p> : null}
@@ -385,7 +385,7 @@ export const EquipmentInspectionScreen = () => {
                   <p className="inspection__note">
                     {t.items.progress(counts.judged, ofType.length)}
                   </p>
-                  <ul className="inspection__items">
+                  <ul className="list-box list-box--rows">
                     {ofType.map((item) => (
                       <li key={item.equipmentInspectionItemId}>
                         <ItemCard

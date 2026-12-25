@@ -1484,7 +1484,6 @@ export const MaterialPickingScreen = () => {
           field={scanField}
           label={required(t.scan.label)}
           prompt={t.bags.scanPlaceholder}
-          standby
         />
         {checkNotice === null ? null : (
           <AlertBanner
@@ -1723,12 +1722,7 @@ export const MaterialPickingScreen = () => {
           : 'picking-out with-bottom-action-bar'
       }
     >
-      <ScanZone
-        field={scanField}
-        label={required(t.scan.label)}
-        prompt={t.scan.placeholder}
-        standby
-      />
+      <ScanZone field={scanField} label={required(t.scan.label)} prompt={t.scan.placeholder} />
 
       {scanNotice !== null ? (
         <AlertBanner

@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 
 import { rowNumberStyle } from '../../patterns/row-number';
 import { qtyProblemOf, type DraftLine } from './transfer';
+import '../../patterns/list-box.css';
 
 const t = messages.stockTransfer;
 
@@ -57,7 +58,7 @@ export const TransferTally = ({
       <h2 className="transfer-tally__title">
         {title} <span className="transfer-tally__total">{t.tally.total(lines.length)}</span>
       </h2>
-      <div className="transfer-tally__box">
+      <div className="list-box">
         <table
           ref={tableRef}
           className="transfer-tally__table"

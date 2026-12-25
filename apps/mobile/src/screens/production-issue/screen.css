@@ -82,13 +82,6 @@
   font: var(--type-body-sm);
 }
 
-.pissue-table__box {
-  overflow: hidden;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
 .pissue-table {
   width: 100%;
   border-collapse: collapse;
@@ -346,10 +339,9 @@
 }
 
 .pissue-sheet__lots {
+  list-style: none;
   margin: 0;
   padding: 0 var(--space-3, 12px);
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-sm, 8px);
 }
 
 .pissue-sheet__actions {

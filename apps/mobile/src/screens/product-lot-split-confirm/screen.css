@@ -33,13 +33,6 @@
   font: var(--type-title-sm);
 }
 
-.split-confirm__box {
-  overflow: hidden;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
 .split-confirm__table {
   width: 100%;
   border-collapse: collapse;

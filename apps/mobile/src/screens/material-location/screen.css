@@ -26,13 +26,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.material-location__box {
-  overflow: hidden;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-md, 12px);
-  background: var(--surface);
-}
-
 .material-location__table {
   width: 100%;
   border-collapse: collapse;

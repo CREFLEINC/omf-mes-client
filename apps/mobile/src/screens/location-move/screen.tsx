@@ -526,7 +526,6 @@ export const LocationMoveScreen = () => {
             onClick={field.manual ? field.submitManual : field.openManual}
           />
         }
-        standby
       />
       <div className="stock-transfer__status">{notice}</div>
       {block === null ? null : (

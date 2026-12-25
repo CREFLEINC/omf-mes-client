@@ -1,13 +1,15 @@
-import type { components } from '@omf-mes/api-client';
-import { useQuery, type UseQueryResult } from '@tanstack/react-query';
+import type { ApiClient, components } from '@omf-mes/api-client';
+import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from './api-context';
+import { locationShownName } from './location-label';
 import { runRequest } from './request';
 
 export type Location = components['schemas']['Location'];
 
 export const PUTAWAY_STAGING = 'PUTAWAY_STAGING';
 export const WAREHOUSE_WHOLE = 'WAREHOUSE_WHOLE';
+export const LOCATION_PATH_SEPARATOR = ' › ';
 
 export const isDividingLocation = (location: Location): boolean =>
   location.isActive && location.systemRoleCode === null;
@@ -22,6 +24,7 @@ export const locationKeys = {
   inWarehouse: (warehouseId: number | null) => ['locations', warehouseId] as const,
   zones: (warehouseId: number | null) => ['locations', warehouseId, 'ZONE'] as const,
   byId: (locationId: number | null) => ['location', locationId] as const,
+  lineage: (locationId: number) => ['location-lineage', locationId] as const,
   byCode: (warehouseId: number | null, code: string | null) =>
     ['location-by-code', warehouseId, code] as const,
 };
@@ -120,6 +123,13 @@ export const useLocationByCodeAnywhere = (code: string | null): UseQueryResult<L
   });
 };
 
+const fetchLocation = async (client: ApiClient['client'], locationId: number): Promise<Location> =>
+  (
+    await runRequest(() =>
+      client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } } }),
+    )
+  ).location;
+
 export const useLocation = (locationId: number | null): UseQueryResult<Location> => {
   const { client } = useApiClient();
 
@@ -131,11 +141,52 @@ export const useLocation = (locationId: number | null): UseQueryResult<Location>
         throw new Error('위치를 가리키기 전에는 조회하지 않습니다.');
       }
 
-      const data = await runRequest(() =>
-        client.GET('/mdm/locations/{locationId}', { params: { path: { locationId } } }),
-      );
-
-      return data.location;
+      return fetchLocation(client, locationId);
     },
   });
+};
+
+export const aliasedPathOf = (path: string, lineage: readonly string[] | undefined): string => {
+  const [warehouseName, ...steps] = path.split(LOCATION_PATH_SEPARATOR);
+
+  return lineage?.length === steps.length
+    ? [warehouseName, ...lineage].join(LOCATION_PATH_SEPARATOR)
+    : path;
+};
+
+const MAX_LOCATION_DEPTH = 10;
+const LINEAGE_FRESH_MS = 5 * 60_000;
+
+export const useLocationLineages = (
+  locationIds: readonly number[],
+): ((locationId: number) => string[] | undefined) => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const ids = [...new Set(locationIds)];
+  const results = useQueries({
+    queries: ids.map((locationId) => ({
+      queryKey: locationKeys.lineage(locationId),
+      staleTime: LINEAGE_FRESH_MS,
+      queryFn: async () => {
+        const names: string[] = [];
+        let nextId: number | null = locationId;
+
+        while (nextId !== null && names.length < MAX_LOCATION_DEPTH) {
+          const id: number = nextId;
+          const location: Location = await queryClient.fetchQuery({
+            queryKey: locationKeys.byId(id),
+            queryFn: () => fetchLocation(client, id),
+            staleTime: LINEAGE_FRESH_MS,
+          });
+
+          names.unshift(locationShownName(location) || location.locationCode);
+          nextId = location.parentLocationId ?? null;
+        }
+
+        return names;
+      },
+    })),
+  });
+
+  return (locationId) => results[ids.indexOf(locationId)]?.data;
 };

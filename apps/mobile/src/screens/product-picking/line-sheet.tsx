@@ -13,6 +13,7 @@ import {
   type ShipmentRequestLot,
 } from './picking';
 import '../../patterns/item-sheet.css';
+import '../../patterns/list-box.css';
 
 const t = messages.productPicking;
 
@@ -91,7 +92,7 @@ export const LineSheet = ({
         {live.length === 0 && gone.length === 0 && unpicked.length === 0 ? (
           <p className="picking__note">{t.line.noLots}</p>
         ) : (
-          <ul className="picking-sheet__lots">
+          <ul className="list-box list-box--rows">
             {live.map((lot) => (
               <LotRow
                 key={lot.shipmentRequestLotId}

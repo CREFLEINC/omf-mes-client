@@ -9,6 +9,7 @@ import { playErrorTone } from '../../patterns/error-tone';
 import { signal } from '../../patterns/scan-feedback';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { aliasedPathOf, useLocationLineages } from '../../patterns/locations';
 import { shortLotNos } from '../../patterns/lot-short-no';
 import { useItem } from '../../patterns/masters';
 import { useOutbox } from '../../patterns/outbox';
@@ -42,6 +43,7 @@ import {
   useWarehouseFacts,
 } from './queries';
 import '../../patterns/lot-table.css';
+import '../../patterns/list-box.css';
 
 const t = messages.putaway;
 const d = messages.putaway.direct;
@@ -392,11 +394,18 @@ export const PendingLotPanel = ({
 
   const dismissCheck = { onDismiss: rescan, dismissLabel: t.result.close };
 
+  const verdictLocationId = verdict?.locationId;
+  const lineageOf = useLocationLineages(verdictLocationId === undefined ? [] : [verdictLocationId]);
   const where = (target: LocationCheck) => (
     <>
       <span className="putaway__verdict-line putaway__scanned">{target.locationCode}</span>
       {target.locationPath === undefined ? null : (
-        <span className="putaway__verdict-line putaway__path">{target.locationPath}</span>
+        <span className="putaway__verdict-line putaway__path">
+          {aliasedPathOf(
+            target.locationPath,
+            target.locationId === undefined ? undefined : lineageOf(target.locationId),
+          )}
+        </span>
       )}
     </>
   );
@@ -407,7 +416,6 @@ export const PendingLotPanel = ({
         field={locationField}
         label={required(t.location.scanLabel)}
         prompt={t.location.scanPlaceholder}
-        standby
       />
       <div className="putaway__task-wrap">
         <TaskHeader
@@ -557,7 +565,7 @@ export const PendingLotPanel = ({
               {d.lotList}
               <span className="putaway__list-count">{d.lotCount(lots.length)}</span>
             </h3>
-            <div className="putaway-table__box">
+            <div className="list-box">
               <table className="lot-table putaway-lots" aria-label={d.lotList}>
                 <thead>
                   <tr>

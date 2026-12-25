@@ -5,6 +5,10 @@
   padding: var(--space-4, 16px);
 }
 
+:root:not([data-docked-pad]) .repair {
+  padding-bottom: calc(var(--space-4) + var(--control-height-lg) + var(--space-3));
+}
+
 .repair > * {
   flex: none;
 }
@@ -39,15 +43,6 @@
 .repair__picks > li > button,
 .repair__submit {
   width: 100%;
-}
-
-.repair__picks {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2, 8px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .repair__results {

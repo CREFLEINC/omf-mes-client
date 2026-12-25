@@ -6,6 +6,7 @@ import { formatPackQty } from '../../patterns/package-qty';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { lotTailOf } from './transfer-tally';
 import type { StockTransferLine } from './transfer';
+import '../../patterns/list-box.css';
 
 const t = messages.stockTransfer;
 
@@ -25,7 +26,7 @@ export const ArriveLots = ({ lines, itemOf, lotNoOf, uomOf, checked }: ArriveLot
         {t.arrive.checkedOf(lines.filter((line) => checked.has(line.lotId)).length, lines.length)}
       </span>
     </h2>
-    <div className="transfer-tally__box">
+    <div className="list-box">
       <table className="transfer-tally__table" style={rowNumberStyle(lines.length)}>
         <colgroup>
           <col className="transfer-tally__col-no" />

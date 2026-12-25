@@ -19,6 +19,7 @@ import { confirmFailureOf, lotOf, roleOf, type SplitRole } from './confirm';
 import { useConfirmSplit, useFindSplit, type ProductLotSplit } from './queries';
 import '../../patterns/scan-result.css';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.productLotSplitConfirm;
 
@@ -189,7 +190,6 @@ export const ProductLotSplitConfirmScreen = () => {
           field={scanField}
           label={t.scan.label}
           prompt={t.scan.hint}
-          standby={isSettled}
           tools={
             <IconButton
               icon={scanField.manual ? 'keyboard_return' : 'keyboard'}
@@ -295,7 +295,7 @@ const PairTable = ({
   ];
 
   return (
-    <div className="split-confirm__box">
+    <div className="list-box">
       <table className="split-confirm__table" aria-label={p.label}>
         <colgroup>
           <col className="split-confirm__col-mark" />

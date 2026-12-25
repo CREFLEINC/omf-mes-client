@@ -4,11 +4,11 @@
   gap: var(--space-2);
   padding: var(--space-3);
   border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-md);
+  border-radius: 0;
   background: var(--surface);
 }
 
 .list-loading__row {
   height: 29px;
-  border-radius: var(--radius-sm);
+  border-radius: 0;
 }

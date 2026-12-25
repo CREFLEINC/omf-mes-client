@@ -9,6 +9,7 @@ import { useOutbox } from '../../patterns/outbox';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { whenOf } from '../outbox-rejections/record';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.outboxPending;
 
@@ -49,7 +50,7 @@ export const OutboxPendingScreen = () => {
       ) : (
         <>
           <p className="outbox-pending__lead">{t.lead}</p>
-          <ul className="outbox-pending__list">
+          <ul className="list-box list-box--rows">
             {pendingEntries.map((entry) => (
               <li key={entry.id}>
                 <Card bordered>

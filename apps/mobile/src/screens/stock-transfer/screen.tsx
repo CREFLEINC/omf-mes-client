@@ -62,6 +62,7 @@ import {
 } from './transfer';
 import '../../patterns/scan-result.css';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.stockTransfer;
 
@@ -652,7 +653,6 @@ export const StockTransferScreen = () => {
                 ? manualTool(arriveField, t.scan.manualLabel, t.scan.manualSubmit)
                 : manualTool(arriveField, t.to.manualLabel, t.to.manualSubmit)
             }
-            standby
           />
         ) : null}
         {leftToCheck > 0 ? (
@@ -812,7 +812,7 @@ export const StockTransferScreen = () => {
         <p className="stock-transfer__note">{t.unfinished.none}</p>
       ) : null}
       {(unfinished.data ?? []).length === 0 ? null : (
-        <div className="transfer-tally__box">
+        <div className="list-box">
           <table
             className="transfer-tally__table"
             style={rowNumberStyle((unfinished.data ?? []).length)}
@@ -874,7 +874,6 @@ export const StockTransferScreen = () => {
         label={t.scan.label}
         prompt={tab === 'receive' ? t.scan.receivePrompt : t.scan.prompt}
         tools={manualTool(sendField, t.scan.manualLabel, t.scan.manualSubmit)}
-        standby
       />
       <div className="stock-transfer__status">{tab === 'receive' ? receiveNotice : notice}</div>
       {saveFailed ? (
