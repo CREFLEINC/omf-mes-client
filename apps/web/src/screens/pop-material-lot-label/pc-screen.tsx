@@ -6,21 +6,23 @@ import type {
   MaterialLotTab,
 } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import {
   TAB_ORDER,
   isLineUnitMismatch,
+  isMaterialLotNoText,
   isMissingRoute,
   lineUnprintedOf,
 } from '../../patterns/material-lot-precreate';
-import { formatPackage, formatQty } from '../../patterns/package-qty';
+import { formatBaseQty, formatPackage, formatQty, isCountUom } from '../../patterns/package-qty';
 import {
   PcButton,
   PcChoices,
   PcGrid,
   PcItemSpec,
   PcLoadFailed,
+  PcQtyInput,
   PcSearchField,
   PcSearchTools,
   PcSection,
@@ -49,6 +51,7 @@ import {
   statusText,
   statusTone,
 } from './label-table';
+import { canEnterLineQty, lineIssuableQtyOf } from './line-qty';
 import { isLineCheckable, poUnprintedOf, shortDate } from './po-tables';
 import { PrinterChip } from './printer-chip';
 import { pairUnprintedOf, supplierUnprintedOf } from './supplier-list';
@@ -88,8 +91,10 @@ const packageCell = ({ defaultsStatus, lotDefaults }: Defaults, hasUnitMismatch 
 const lotQtyOf = ({ lotDefaults }: Defaults): string =>
   lotDefaults === null ? stock.none : formatQty(lotDefaults.lotQty);
 
-const itemColumns = <Row extends { item: MaterialLotPair['item'] }>(): PcColumn<Row>[] => [
-  pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
+const itemColumns = <Row extends { item: MaterialLotPair['item'] }>(
+  noOf: (row: Row, index: number) => number = (_row, index) => index + 1,
+): PcColumn<Row>[] => [
+  pcMidColumn('no', stock.columns.no, 44, noOf),
   pcTextColumn('itemCode', stock.columns.itemCode, 120, (row) => row.item.code),
   pcTextColumn('itemName', stock.columns.itemName, undefined, (row) => row.item.name),
   {
@@ -220,7 +225,8 @@ const LeftList = ({ work }: { work: MaterialLotLabelWork }) => {
 };
 
 const ItemList = ({ work }: { work: MaterialLotLabelWork }) => {
-  const { pickedPo, pickedSupplier, checkedLines, checkableLines, poLines, pairs } = work;
+  const { pickedPo, pickedSupplier, pairs } = work;
+  const [isUnprintedOnly, setUnprintedOnly] = useState(false);
   const isLocked = work.isFrozen || work.collecting;
 
   if (!work.isPoFlow) {
@@ -259,24 +265,109 @@ const ItemList = ({ work }: { work: MaterialLotLabelWork }) => {
     );
   }
 
-  const isAllOn =
-    checkableLines.length > 0 && work.checkedLineRows.length === checkableLines.length;
+  return (
+    <LineList
+      key={pickedPo?.purchaseOrderId ?? 'none'}
+      work={work}
+      isUnprintedOnly={isUnprintedOnly}
+      onUnprintedOnly={setUnprintedOnly}
+    />
+  );
+};
+
+const matchesItem = (line: MaterialLotPurchaseOrderLine, q: string): boolean => {
+  const text = q.trim().toLowerCase();
+
+  return [line.item.code, line.item.name].some((each) => each.toLowerCase().includes(text));
+};
+
+const LineList = ({
+  work,
+  isUnprintedOnly,
+  onUnprintedOnly,
+}: {
+  work: MaterialLotLabelWork;
+  isUnprintedOnly: boolean;
+  onUnprintedOnly: (isOn: boolean) => void;
+}) => {
+  const { pickedPo, poLines, lineRows, findQ, overLine } = work;
+  const isLocked = work.isFrozen || work.collecting;
+  const [typedQ, setTypedQ] = useState<string | null>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const itemQ =
+    typedQ ?? (findQ !== '' && lineRows.some((line) => matchesItem(line, findQ)) ? findQ : '');
+  const shown = lineRows.filter(
+    (line) => matchesItem(line, itemQ) && (!isUnprintedOnly || isLineCheckable(line)),
+  );
+  const checkable = shown.filter(isLineCheckable);
+  const isAllOn = checkable.length > 0 && checkable.every(work.isLinePicked);
   const openedId = work.picked === null ? null : work.openedLineId;
-  const lineColumns: PcColumn<MaterialLotPurchaseOrderLine>[] = [
+  const numbers = new Map(lineRows.map((line, index) => [line.purchaseOrderLineId, index + 1]));
+
+  const qtyInputs = (): HTMLInputElement[] => [
+    ...(searchRef.current
+      ?.closest('.psi-section')
+      ?.querySelectorAll<HTMLInputElement>('.psi-qty:enabled') ?? []),
+  ];
+
+  const stepQty = (input: HTMLInputElement, step: 1 | -1): void => {
+    const inputs = qtyInputs();
+
+    (inputs[inputs.indexOf(input) + step] ?? searchRef.current)?.focus();
+  };
+
+  const submitItemQ = (): void => {
+    if (isMaterialLotNoText(itemQ)) {
+      setTypedQ('');
+      void work.submitScan(itemQ);
+    } else {
+      qtyInputs()[0]?.focus();
+    }
+  };
+
+  const columns: PcColumn<MaterialLotPurchaseOrderLine>[] = [
     pcPickColumn({
       allLabel: t.pc.selectAll,
       isAllOn,
       onToggleAll:
-        checkableLines.length === 0 ? null : isAllOn ? work.clearLines : work.selectAllLines,
+        checkable.length === 0
+          ? null
+          : () => {
+              work.setLinesPicked(checkable, !isAllOn);
+            },
       labelOf: (line) => t.pc.selectLine(line.item.code),
-      isOn: (line) => checkedLines.has(line.purchaseOrderLineId),
+      isOn: work.isLinePicked,
       isLocked,
       isPickable: isLineCheckable,
       onToggle: (line) => {
         work.toggleLine(line.purchaseOrderLineId);
       },
     }),
-    ...itemColumns<MaterialLotPurchaseOrderLine>(),
+    ...itemColumns<MaterialLotPurchaseOrderLine>(
+      (line, index) => numbers.get(line.purchaseOrderLineId) ?? index + 1,
+    ),
+    pcQtyColumn('issueQty', t.pc.issueQty, 104, (line) =>
+      canEnterLineQty(line) ? (
+        <PcQtyInput
+          label={t.pc.issueQtyOf(line.item.code)}
+          value={work.lineQty.get(line.purchaseOrderLineId) ?? ''}
+          allowsDecimal={!isCountUom(line.uomCode)}
+          isInvalid={work.isLinePicked(line) && work.issueOfLine(line).isOver}
+          isLocked={isLocked}
+          placeholder={work.isLinePicked(line) ? t.pc.issueQtyAll : undefined}
+          onChange={(text) => {
+            work.changeLineQty(line, text);
+          }}
+          onStep={stepQty}
+        />
+      ) : null,
+    ),
+    pcQtyColumn('sheets', t.pc.sheets, 78, (line) => {
+      if (!work.isLinePicked(line)) return null;
+      const { sheets, isOver } = work.issueOfLine(line);
+
+      return isOver ? null : formatQty(sheets);
+    }),
     pcQtyColumn('unprinted', t.pc.unprinted, 66, (line) => (
       <UnprintedCount count={lineUnprintedOf(line)} />
     )),
@@ -288,35 +379,97 @@ const ItemList = ({ work }: { work: MaterialLotLabelWork }) => {
     pcQtyColumn('printed', t.pc.printed, 78, (line) => formatQty(line.printedCount)),
     pcMidColumn('uom', stock.columns.uom, 48, (line) => line.uomCode),
   ];
+  const error =
+    work.collectError ??
+    (overLine === null
+      ? null
+      : t.pc.issueQtyOver(
+          overLine.item.code,
+          formatBaseQty(lineIssuableQtyOf(overLine), overLine.uomCode),
+        ));
 
   return (
     <PcSection
       title={t.pc.lines}
       head={
-        work.collectError !== null ? (
-          <span className="psi-note is-error" role="alert">
-            {work.collectError}
-          </span>
-        ) : pickedPo === null ? null : (
-          <span className="psi-note">{`${pickedPo.purchaseOrderNo} ${pickedPo.supplier.name}`}</span>
+        <>
+          {error !== null ? (
+            <span className="psi-note is-error" role="alert" title={error}>
+              {error}
+            </span>
+          ) : pickedPo === null ? null : (
+            <span className="psi-note">
+              {`${pickedPo.purchaseOrderNo} ${pickedPo.supplier.name}`}
+            </span>
+          )}
+          {poLines.data === undefined ? null : (
+            <span className="psi-note is-count" role="status">
+              {t.pc.lineCount(shown.length, lineRows.length)}
+            </span>
+          )}
+        </>
+      }
+      tools={
+        pickedPo === null ? undefined : (
+          <>
+            <label className="psi-cell">
+              {t.pc.itemSearch}
+              <input
+                ref={searchRef}
+                type="text"
+                className="psi-input psi-find"
+                autoComplete="off"
+                placeholder={t.pc.itemSearchHint}
+                value={itemQ}
+                disabled={isLocked}
+                onFocus={(event) => {
+                  event.target.select();
+                }}
+                onChange={(event) => {
+                  setTypedQ(event.target.value);
+                }}
+                onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing) return;
+                  if (event.key === 'ArrowUp') event.preventDefault();
+                  if (event.key !== 'Enter' && event.key !== 'ArrowDown') return;
+                  event.preventDefault();
+                  submitItemQ();
+                }}
+              />
+            </label>
+            <label className="psi-cell">
+              <input
+                type="checkbox"
+                className="psi-check"
+                checked={isUnprintedOnly}
+                onChange={(event) => {
+                  onUnprintedOnly(event.target.checked);
+                }}
+              />
+              {t.pc.unprintedOnly}
+            </label>
+          </>
         )
       }
     >
       <PcGrid
-        key={pickedPo?.purchaseOrderId ?? 'none'}
         label={t.pc.lines}
         storageKey="omf-mes:pop-pc:columns:material-lot:lines"
-        columns={lineColumns}
-        rows={work.lineRows}
+        columns={columns}
+        rows={shown}
         rowKey={(line) => String(line.purchaseOrderLineId)}
         isCurrent={(line) => line.purchaseOrderLineId === openedId}
         revealKey={openedId}
-        rowClass={(line) => checkedLines.has(line.purchaseOrderLineId) && 'is-picked'}
+        rowClass={(line) => work.isLinePicked(line) && 'is-picked'}
         isLoading={pickedPo !== null && poLines.isPending}
         onRowClick={(line) => {
           if (!isLocked && line.purchaseOrderLineId !== openedId) work.openLine(line);
         }}
-        empty={pickedPo === null ? t.pc.pickOrder : failedOr(poLines, tpo.emptyLines)}
+        empty={
+          pickedPo === null
+            ? t.pc.pickOrder
+            : failedOr(poLines, lineRows.length === 0 ? tpo.emptyLines : t.pc.noLineMatch)
+        }
       />
     </PcSection>
   );

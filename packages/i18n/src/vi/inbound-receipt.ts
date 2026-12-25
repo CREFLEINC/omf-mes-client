@@ -88,6 +88,12 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     itemsLoading: 'Đang tải mặt hàng cần nhập',
     itemsLoadFailed: 'Không tải được mặt hàng cần nhập',
     noneLeft: 'Các P/O của nhà cung cấp này đã nhập đủ',
+    filter: 'Bộ lọc',
+    searchLabel: 'Tìm mặt hàng',
+    searchPlaceholder: 'Mã, tên mặt hàng',
+    searchClear: 'Xóa từ khóa',
+    noMatch: 'Không tìm thấy mặt hàng',
+    namesLoadFailed: (count: number) => `Không tải được tên của ${count} mặt hàng`,
   },
   lots: {
     label: 'Danh sách LOT quản lý vật tư',
@@ -140,6 +146,24 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
         : `Đã chốt ${itemCode} ${itemName}. Có thể cất hàng ngay`,
     toastAll: (items: number) =>
       `Đã chốt ${items} mặt hàng. Mặt hàng cần kiểm tra thì cất hàng sau khi có kết quả kiểm tra nhập`,
+  },
+  closeAll: {
+    progress: 'Đang chốt nhập hàng',
+    ofTotal: (total: number) => `/ ${total} mặt hàng`,
+    progressText: (done: number, total: number) => `Đã chốt ${done} trong ${total} mặt hàng`,
+    closed: (count: number) => `Đã chốt ${count} mặt hàng`,
+    noneClosed: 'Không chốt được nhập hàng',
+    failed: 'Mặt hàng chưa chốt được',
+    columns: { no: 'No', item: 'Mặt hàng' },
+    reasons: {
+      network: 'Không kết nối được máy chủ',
+      closed: 'Mặt hàng này đã chốt',
+      changed: 'Thiết bị khác đã thay đổi trước',
+      failed: 'Không chốt được',
+    },
+    dismiss: 'Đóng',
+    retry: 'Thử lại',
+    retryOffline: 'Có thể thử lại khi có kết nối',
   },
   failures: {
     conflict: 'Thiết bị khác đã thay đổi trước. Đã tải lại danh sách.',

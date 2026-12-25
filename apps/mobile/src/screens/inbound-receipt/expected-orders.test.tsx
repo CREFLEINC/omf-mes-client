@@ -52,6 +52,7 @@ interface Options {
   today?: ExpectedOrder[];
   overdue?: ExpectedOrder[];
   overduePages?: ExpectedOrder[][];
+  lines?: ReturnType<typeof lineOf>[];
 }
 
 const mount = (options: Options = {}) => {
@@ -88,7 +89,7 @@ const mount = (options: Options = {}) => {
 
         return jsonResponse({
           purchaseOrder: order(id),
-          lines: [lineOf(1, 8601, 1000, 400), lineOf(2, 8602, 500, 500)],
+          lines: options.lines ?? [lineOf(1, 8601, 1000, 400), lineOf(2, 8602, 500, 500)],
         });
       },
     },
@@ -230,6 +231,60 @@ describe('입하 화면의 입하 예정', () => {
       runBackStep();
     });
     expect(await screen.findByRole('button', { name: e.title })).toBeInTheDocument();
+  });
+
+  it('필터를 열면 품목코드나 품목명으로 찾고, 닫으면 전체 품목으로 돌아간다', async () => {
+    const user = userEvent.setup();
+    mount({ today: [order(1)], lines: [lineOf(1, 8601, 1000, 0), lineOf(2, 8602, 500, 0)] });
+    await openExpected(user);
+    await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
+
+    const items = within(await screen.findByRole('region', { name: e.items }));
+    expect(await items.findByRole('row', { name: /SYN-ITEM-02/u })).toBeInTheDocument();
+    expect(items.queryByRole('searchbox')).toBeNull();
+    await user.click(items.getByRole('button', { name: e.filter }));
+    await user.type(items.getByRole('searchbox', { name: e.searchLabel }), 'item-01');
+
+    await waitFor(() => expect(items.queryByRole('row', { name: /SYN-ITEM-02/u })).toBeNull());
+    expect(items.getByRole('row', { name: /SYN-ITEM-01/u })).toBeInTheDocument();
+    expect(items.getByRole('heading')).toHaveTextContent(`${e.items}1`);
+
+    await user.clear(items.getByRole('searchbox'));
+    await user.type(items.getByRole('searchbox'), '품목 나');
+    expect(await items.findByRole('row', { name: /SYN-ITEM-02/u })).toBeInTheDocument();
+    await user.type(items.getByRole('searchbox'), ' 없음');
+    expect(await items.findByText(e.noMatch)).toBeInTheDocument();
+
+    await user.click(items.getByRole('button', { name: e.filter }));
+    expect(items.queryByRole('searchbox')).toBeNull();
+    expect(items.getAllByRole('row')).toHaveLength(3);
+  });
+
+  it('품목 검색 칸에 라벨이 스캔되어도 검색어로 넣지 않고 입하로 등록한다', async () => {
+    const user = userEvent.setup();
+    const { received } = mount({ today: [order(1)] });
+    await openExpected(user);
+    await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
+    await user.click(await screen.findByRole('button', { name: e.filter }));
+    const field = screen.getByRole('searchbox') as HTMLInputElement;
+    await user.type(field, 'SYN');
+    await new Promise((resolve) => {
+      setTimeout(resolve, 150);
+    });
+
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+        field,
+        'SYNSYN-CAP|1000|261111|SYN01|0001',
+      );
+      field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertFromPaste' }));
+    });
+
+    await waitFor(() => expect(received).toHaveLength(1));
+    expect(received[0]).toMatchObject({ lots: [{ lotNo: 'SYN-CAP|1000|261111|SYN01|0001' }] });
+    expect(await screen.findByRole('status', { name: t.scan.results })).toHaveTextContent(
+      t.reject.voided,
+    );
   });
 
   it('발주 하나라도 불러오지 못하면 일부만 더한 수량을 보이지 않고, 다시 불러올 수 있다', async () => {

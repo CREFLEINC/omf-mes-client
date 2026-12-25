@@ -85,6 +85,12 @@ export const inboundReceipt = {
     itemsLoading: '입하할 품목을 불러오는 중입니다',
     itemsLoadFailed: '입하할 품목을 불러오지 못했습니다',
     noneLeft: '이 공급사의 발주는 모두 입하되었습니다',
+    filter: '필터',
+    searchLabel: '품목 검색',
+    searchPlaceholder: '품목코드, 품목명',
+    searchClear: '검색어 지우기',
+    noMatch: '검색된 품목이 없습니다',
+    namesLoadFailed: (count: number) => `${count}품목의 이름을 불러오지 못했습니다`,
   },
   lots: {
     label: '자재 관리 LOT 목록',
@@ -131,6 +137,24 @@ export const inboundReceipt = {
         : `${itemCode} ${itemName} 입하를 마감했습니다. 바로 적치할 수 있습니다`,
     toastAll: (items: number) =>
       `${items}품목 입하를 마감했습니다. 검사할 품목은 수입검사 판정이 나면 적치할 수 있습니다`,
+  },
+  closeAll: {
+    progress: '입하 마감 중입니다',
+    ofTotal: (total: number) => `/ ${total}품목`,
+    progressText: (done: number, total: number) => `${total}품목 중 ${done}품목 마감`,
+    closed: (count: number) => `${count}품목을 마감했습니다`,
+    noneClosed: '입하를 마감하지 못했습니다',
+    failed: '마감하지 못한 품목',
+    columns: { no: 'No', item: '품목' },
+    reasons: {
+      network: '서버에 연결하지 못했습니다',
+      closed: '이미 마감된 품목입니다',
+      changed: '다른 기기에서 먼저 수정했습니다',
+      failed: '마감하지 못했습니다',
+    },
+    dismiss: '닫기',
+    retry: '다시 시도',
+    retryOffline: '연결되면 다시 시도할 수 있습니다',
   },
   failures: {
     conflict: '다른 기기에서 먼저 수정했습니다. 목록을 다시 불러왔습니다.',

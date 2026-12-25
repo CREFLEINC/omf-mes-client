@@ -485,6 +485,23 @@ export const popMaterialLotLabel = {
     lines: '발주 품목',
     items: '공급사 품목',
     remaining: '발주 잔량',
+    issueQty: '이번 수량',
+    issueQtyOf: (itemCode: string): string => `${itemCode} 이번 수량`,
+    issueQtyAll: '전체',
+    issueQtyOver: (itemCode: string, max: string): string =>
+      `${itemCode} 이번 수량은 ${max}까지 입력할 수 있습니다`,
+    lineQtyShort: (itemCode: string, max: string): string =>
+      `${itemCode} 미출력 수량이 ${max}입니다. 이번 수량을 다시 입력해 주세요`,
+    lineQtyKept: '이번 수량을 입력한 품목부터 발행하거나 선택을 해제해 주세요',
+    sheets: '라벨 매수',
+    lineCount: (shown: number, total: number): string =>
+      shown === total
+        ? `${total.toLocaleString('ko-KR')}품목`
+        : `${shown.toLocaleString('ko-KR')} / ${total.toLocaleString('ko-KR')}품목`,
+    itemSearch: '품목 검색',
+    itemSearchHint: '품목코드, 품목명',
+    unprintedOnly: '미출력만',
+    noLineMatch: '조건에 맞는 품목이 없습니다.',
     lotQty: 'LOT 수량',
     package: '포장',
     selectLine: (itemCode: string): string => `${itemCode} 선택`,

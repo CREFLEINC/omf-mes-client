@@ -1,4 +1,4 @@
-import { AlertBanner } from '@crefle/web-ui';
+import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useState } from 'react';
 
@@ -9,12 +9,26 @@ import { FitName } from '../../patterns/fit-name';
 import { ListLoading } from '../../patterns/list-loading';
 import { useListScroll } from '../../patterns/list-scroll';
 import { useLoadFailure } from '../../patterns/load-failure';
-import { uomLabelOf, useItemCodes, useItemLabels, useUomCodes } from '../../patterns/masters';
+import {
+  uomLabelOf,
+  useItemCodes,
+  useItemLabels,
+  useItemNames,
+  useUomCodes,
+} from '../../patterns/masters';
 import { plantToday } from '../../patterns/plant-time';
 import { referenceLabel } from '../../patterns/reference';
+import { useRevealedRows } from '../../patterns/reveal-rows';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { TaskHeader } from '../../patterns/task-header';
-import { dueRangeOf, remainingItemsOf, warehouseCodesOf, type ExpectedSupplier } from './expected';
+import {
+  dueRangeOf,
+  matchingItemsOf,
+  remainingItemsOf,
+  warehouseCodesOf,
+  type ExpectedSupplier,
+} from './expected';
+import { ItemSearch } from './item-search';
 import { qtyNumber } from './lot-format';
 import { useExpectedOrderDetails, useExpectedSuppliers } from './queries';
 import '../../patterns/list-box.css';
@@ -133,14 +147,25 @@ const SupplierPart = ({
     </section>
   );
 
-const SupplierItems = ({ supplier }: { supplier: ExpectedSupplier }) => {
+const SupplierItems = ({
+  supplier,
+  onScan,
+}: {
+  supplier: ExpectedSupplier;
+  onScan: (lotNo: string) => void;
+}) => {
   const failureText = useLoadFailure();
+  const [term, setTerm] = useState<string | null>(null);
+  const isFiltering = term !== null;
   const results = useExpectedOrderDetails(supplier.orders.map((order) => order.purchaseOrderId));
   const details = results.flatMap((result) => (result.data === undefined ? [] : [result.data]));
   const loaded = details.length === results.length;
   const failed = results.find((result) => result.isError);
-  const items = loaded ? remainingItemsOf(details) : [];
-  const itemIds = items.map((item) => item.itemId);
+  const all = loaded ? remainingItemsOf(details) : [];
+  const allNames = useItemNames(isFiltering ? all.map((item) => item.itemId) : []);
+  const items = isFiltering ? matchingItemsOf(all, allNames.named, term) : all;
+  const { revealed, tailRef } = useRevealedRows(items, term ?? '');
+  const itemIds = revealed.map((item) => item.itemId);
   const labels = useItemLabels(itemIds);
   const itemCode = useItemCodes(itemIds);
   const uoms = useUomCodes(true);
@@ -159,10 +184,26 @@ const SupplierItems = ({ supplier }: { supplier: ExpectedSupplier }) => {
         <FitName className="receive-expected__head" text={supplier.supplierName} min={13} />
       </TaskHeader>
       <section className="receive-expected__part" aria-label={t.items}>
-        <h2 className="list-title">
-          {t.items}
-          {items.length === 0 ? null : <span className="list-title__count">{items.length}</span>}
-        </h2>
+        <div className="receive-expected__title">
+          <h2 className="list-title">
+            {t.items}
+            {all.length === 0 ? null : <span className="list-title__count">{items.length}</span>}
+          </h2>
+          {all.length === 0 ? null : (
+            <Button
+              variant="outlined"
+              size="sm"
+              leadingIcon={<Icon name="filter_list" size={18} />}
+              aria-expanded={isFiltering}
+              onClick={() => {
+                setTerm(isFiltering ? null : '');
+              }}
+            >
+              {t.filter}
+            </Button>
+          )}
+        </div>
+        {isFiltering ? <ItemSearch term={term} onTerm={setTerm} onScan={onScan} /> : null}
         {!loaded && failed === undefined ? <ListLoading label={t.itemsLoading} /> : null}
         {failed === undefined ? null : (
           <FailureBanner variant="error" title={failureText(failed.error, t.itemsLoadFailed)}>
@@ -179,7 +220,21 @@ const SupplierItems = ({ supplier }: { supplier: ExpectedSupplier }) => {
             </Button>
           </FailureBanner>
         )}
-        {loaded && items.length === 0 ? <AlertBanner variant="info" title={t.noneLeft} /> : null}
+        {loaded && all.length === 0 ? <AlertBanner variant="info" title={t.noneLeft} /> : null}
+        {isFiltering && term.trim() !== '' && allNames.failed > 0 ? (
+          <FailureBanner variant="error" title={t.namesLoadFailed(allNames.failed)}>
+            <Button variant="outlined" size="lg" onClick={allNames.retry}>
+              {retryLabel}
+            </Button>
+          </FailureBanner>
+        ) : null}
+        {isFiltering && all.length > 0 && items.length === 0 ? (
+          allNames.pending > 0 ? (
+            <ListLoading label={t.itemsLoading} />
+          ) : (
+            <p className="receive-tally__empty">{t.noMatch}</p>
+          )
+        ) : null}
         {items.length === 0 ? null : (
           <div className="list-box">
             <table className="pda-table" style={rowNumberStyle(items.length)}>
@@ -200,7 +255,7 @@ const SupplierItems = ({ supplier }: { supplier: ExpectedSupplier }) => {
                 </tr>
               </thead>
               <tbody>
-                {items.map((item, index) => (
+                {revealed.map((item, index) => (
                   <tr key={`${String(item.itemId)}/${String(item.uomId)}`}>
                     <td className="pda-table__no">{index + 1}</td>
                     <td className="receive-expected__item">
@@ -228,6 +283,9 @@ const SupplierItems = ({ supplier }: { supplier: ExpectedSupplier }) => {
                 ))}
               </tbody>
             </table>
+            {revealed.length === items.length ? null : (
+              <div ref={tailRef} className="receive-expected__tail" />
+            )}
           </div>
         )}
         <p className="receive-expected__orders">
@@ -238,7 +296,13 @@ const SupplierItems = ({ supplier }: { supplier: ExpectedSupplier }) => {
   );
 };
 
-export const ExpectedOrders = ({ plantId }: { plantId: number }) => {
+export const ExpectedOrders = ({
+  plantId,
+  onScan,
+}: {
+  plantId: number;
+  onScan: (lotNo: string) => void;
+}) => {
   const failureText = useLoadFailure();
   const today = plantToday();
   const dueToday = useExpectedSuppliers(plantId, 'today', today);
@@ -259,7 +323,7 @@ export const ExpectedOrders = ({ plantId }: { plantId: number }) => {
   return (
     <div ref={anchor} className="receive-expected">
       {opened !== null ? (
-        <SupplierItems supplier={opened} />
+        <SupplierItems supplier={opened} onScan={onScan} />
       ) : (
         <>
           {error === null ? null : (
