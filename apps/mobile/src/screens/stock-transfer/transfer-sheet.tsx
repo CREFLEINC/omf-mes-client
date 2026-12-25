@@ -37,7 +37,9 @@ export const TransferSheet = ({
           <Words text={item.itemName} />
         </dd>
         <dt>{t.sheet.fields.lot}</dt>
-        <dd data-full-lot={line.lotNo} className="sheet-facts__code transfer-sheet__lot">{line.lotNo}</dd>
+        <dd data-full-lot={line.lotNo} className="sheet-facts__code transfer-sheet__lot">
+          {line.lotNo}
+        </dd>
         {fromWarehouse === null ? null : (
           <>
             <dt>{t.sheet.fields.from}</dt>

@@ -45,6 +45,7 @@ export const stockTransfer = {
     noStock: '이동할 재고가 없는 자재입니다',
     inTransit: '아직 도착하지 않은 자재입니다',
     inTransitWhy: '받기에서 도착 처리한 뒤 옮겨 주세요.',
+    inTransitAtReceipt: '생산창고 입고에서 받은 뒤 옮겨 주세요.',
     unknownBusinessUnit: '이 위치의 사업부를 확인할 수 없습니다',
     unknownBusinessUnitWhy:
       '재고는 있지만 창고 정보가 부족해 옮길 수 없습니다. 관리자에게 알려 주세요.',

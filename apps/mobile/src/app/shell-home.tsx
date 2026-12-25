@@ -6,8 +6,9 @@ import { AppVersion } from '../patterns/app-update/app-version';
 import { UpdateBanner } from '../patterns/app-update/update-banner';
 import { useOutbox } from '../patterns/outbox';
 import { useResumableTasks } from '../patterns/task-draft';
+import { useTerminalWarehouse } from '../patterns/terminal-warehouse';
 import { visibleScreens, type HomeScreen } from './home-menu';
-import { countOf, useTerminalWarehouse, useWorkCounts } from './work-counts';
+import { countOf, useWorkCounts } from './work-counts';
 import './shell-home.css';
 
 const t = messages.shellHome;
@@ -114,7 +115,7 @@ export const ShellHome = () => {
               to={screen.to}
               label={screen.label}
               icon={screen.icon}
-              count={countOf(screen, counts)}
+              count={countOf(screen, counts, warehouse?.typeCode)}
             />
           </li>
         ))}

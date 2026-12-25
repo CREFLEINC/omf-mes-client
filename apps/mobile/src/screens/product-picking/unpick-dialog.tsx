@@ -95,7 +95,9 @@ export const UnpickDialog = ({ lot, line, uom, onCancel, onProceed }: UnpickDial
                   ? t.unpick.otherRequired
                   : undefined
             }
-            helperText={problem === 'required' && reasonText === '' ? t.unpick.otherRequired : undefined}
+            helperText={
+              problem === 'required' && reasonText === '' ? t.unpick.otherRequired : undefined
+            }
           />
         ) : null}
       </div>

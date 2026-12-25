@@ -57,6 +57,12 @@ export interface UnfinishedTransfer {
   lines: StockTransferLine[];
 }
 
+export const transferWithLot = (
+  transfers: readonly UnfinishedTransfer[],
+  lotId: number,
+): UnfinishedTransfer | undefined =>
+  transfers.find((each) => each.lines.some((line) => line.lotId === lotId));
+
 export const useLotsById = (lotIds: readonly number[]): UseQueryResult<Map<number, LotSummary>> => {
   const { client } = useApiClient();
   const key = [...lotIds].sort((a, b) => a - b).join(',');

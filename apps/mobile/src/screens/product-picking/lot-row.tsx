@@ -55,7 +55,9 @@ export const LotRow = ({
   return (
     <li className="picking-lot">
       <div className="picking-lot__head">
-        <strong data-full-lot={lot.lotNo} className="picking-lot__no">{lot.lotNo}</strong>
+        <strong data-full-lot={lot.lotNo} className="picking-lot__no">
+          {lot.lotNo}
+        </strong>
         {status === null ? null : <Chip status={oqcTone(status)}>{t.oqc[status]}</Chip>}
         <span className="picking-lot__qty">{t.lot.qty(String(lot.pickedQty), uom)}</span>
       </div>
@@ -173,7 +175,9 @@ export const LotRow = ({
 export const ReplacedRow = ({ lot, uom }: { lot: ShipmentRequestLot; uom: string }) => (
   <li className="picking-lot picking-lot--replaced">
     <div className="picking-lot__head">
-      <strong data-full-lot={lot.lotNo} className="picking-lot__no">{lot.lotNo}</strong>
+      <strong data-full-lot={lot.lotNo} className="picking-lot__no">
+        {lot.lotNo}
+      </strong>
       <Chip status="idle">{t.lot.replaced}</Chip>
       <span className="picking-lot__qty">{t.lot.qty(String(lot.pickedQty), uom)}</span>
     </div>
@@ -192,7 +196,9 @@ export const ReplacedRow = ({ lot, uom }: { lot: ShipmentRequestLot; uom: string
 export const UnpickedRow = ({ lot, uom }: { lot: ShipmentLotUnpickRecord; uom: string }) => (
   <li className="picking-lot picking-lot--replaced">
     <div className="picking-lot__head">
-      <strong data-full-lot={lot.lotNo} className="picking-lot__no">{lot.lotNo}</strong>
+      <strong data-full-lot={lot.lotNo} className="picking-lot__no">
+        {lot.lotNo}
+      </strong>
       <Chip status="idle">{t.lot.unpicked}</Chip>
       <span className="picking-lot__qty">{t.lot.qty(String(lot.pickedQty), uom)}</span>
     </div>

@@ -14,6 +14,7 @@ import {
 } from '../../test/api-harness';
 import { runBackStep } from '../../patterns/back-step';
 import { useWorkerSession } from '../../patterns/worker-session';
+import type { ProductLotSplit } from '../product-lot-split-confirm/queries';
 import type { ShipmentRequest, ShipmentRequestLine, ShipmentRequestLot } from './picking';
 import { ProductPickingScreen } from './screen';
 
@@ -545,24 +546,138 @@ describe('M-04-01 제품 피킹 — LOT 통째 피킹', () => {
     expect(await screen.findByText('이미 이 요청서에 피킹한 LOT 입니다')).toBeTruthy();
   });
 
-  it('US3-1 · Q14 분리 확인 전 LOT 은 「분리 확인 전인 LOT 입니다」와 할 일을 보인다(피처 013)', async () => {
-    const user = userEvent.setup();
-    mount([
-      {
-        match: (req) => new URL(req.url).pathname.endsWith(':pick-lot'),
-        respond: () => conflict('LOT_SPLIT_UNCONFIRMED'),
-      },
-    ]);
-    await openRequest(user);
-    await scan(user, 'P2611-0003');
+  describe('분리 확인 전 LOT', () => {
+    const PARENT = 'P2611-0003';
+    const CHILD = 'P2611-0003-S1';
+    const splitPair = (over: Partial<ProductLotSplit> = {}): ProductLotSplit => ({
+      productLotSplitId: 9,
+      status: 'UNCONFIRMED',
+      parentLot: { lotId: 3, lotNo: PARENT, qty: 70 },
+      childLot: { lotId: 33, lotNo: CHILD, qty: 30 },
+      item: { itemId: 31, itemCode: 'FG-A100', itemName: '센서 모듈', uomCode: 'EA' },
+      location: { locationId: 11, locationCode: 'A-01-01' },
+      splitAt: '2026-11-18T01:00:00Z',
+      splitWorkerNo: '900001',
+      confirmedAt: null,
+      confirmedWorkerNo: null,
+      lastPrint: { parent: 'PRINTED', child: 'PRINTED' },
+      ...over,
+    });
+    const splitRoutes = ({
+      found = splitPair(),
+      confirm = () => jsonResponse(splitPair({ status: 'CONFIRMED' })),
+      seen = [],
+    }: {
+      found?: ProductLotSplit | null;
+      confirm?: () => Response | Promise<Response>;
+      seen?: Request[];
+    } = {}): StubRoute[] => {
+      let confirmed = false;
 
-    const banner = await screen.findByRole('alert', { name: '분리 확인 전인 LOT 입니다' });
-    expect(
-      within(banner).getByText(
-        'POP 에서 분할한 뒤 PDA LOT 분리 확인을 하지 않았습니다. 두 라벨로 분리 확인 후 다시 스캔해 주세요',
-      ),
-    ).toBeTruthy();
-    expect(within(banner).getByText('피킹되지 않았습니다')).toBeTruthy();
+      return [
+        {
+          match: (req) => new URL(req.url).pathname.endsWith(':pick-lot'),
+          respond: (req) => {
+            seen.push(req.clone());
+            const picked = pickedLot({ shipmentRequestLotId: 502, lotId: 3, lotNo: PARENT });
+
+            return confirmed
+              ? jsonResponse({ pickedLot: picked, line: line({ lots: [pickedLot(), picked] }) })
+              : conflict('LOT_SPLIT_UNCONFIRMED');
+          },
+        },
+        {
+          match: (req) => new URL(req.url).pathname === '/logistics/product-lot-splits',
+          respond: () => jsonResponse({ items: found === null ? [] : [found], page }),
+        },
+        {
+          match: (req) => new URL(req.url).pathname.endsWith('/9:confirm'),
+          respond: async (req) => {
+            seen.push(req.clone());
+            const response = await confirm();
+            confirmed = response.ok || response.status === 409;
+            return response;
+          },
+        },
+      ];
+    };
+    const pathsOf = (seen: Request[]) =>
+      seen.map((req) => new URL(req.url).pathname.split(':').pop());
+
+    it('짝이 되는 LOT 을 이어서 스캔하면 분리를 확인하고 처음 스캔한 LOT 을 피킹한다', async () => {
+      const user = userEvent.setup();
+      const seen: Request[] = [];
+      mount(splitRoutes({ seen }));
+      await openRequest(user);
+      await scan(user, PARENT);
+
+      const banner = await screen.findByRole('alert', { name: '분리 확인 전인 LOT 입니다' });
+      expect(within(banner).getByText('새 LOT 라벨을 스캔해 주세요')).toBeTruthy();
+      expect(pathsOf(seen)).toEqual(['pick-lot']);
+
+      await scan(user, CHILD);
+      expect(
+        await screen.findByRole('region', { name: messages.productPicking.result.picked }),
+      ).toBeTruthy();
+      expect(pathsOf(seen)).toEqual(['pick-lot', 'confirm', 'pick-lot']);
+      expect(await seen[1]?.json()).toEqual({ lotIds: [3, 33] });
+      expect(seen[1]?.headers.get('X-Worker-No')).toBe('900028');
+      expect(seen[1]?.headers.get('Idempotency-Key')).toBeTruthy();
+      expect(await seen[2]?.json()).toEqual({ lotNo: PARENT });
+    });
+
+    it('같은 라벨을 다시 스캔하면 확인하지 않는다', async () => {
+      const user = userEvent.setup();
+      const seen: Request[] = [];
+      mount(splitRoutes({ seen }));
+      await openRequest(user);
+      await scan(user, PARENT);
+      await screen.findByText('새 LOT 라벨을 스캔해 주세요');
+      await scan(user, PARENT);
+
+      expect(screen.getByText('새 LOT 라벨을 스캔해 주세요')).toBeTruthy();
+      expect(pathsOf(seen)).toEqual(['pick-lot']);
+    });
+
+    it('다른 PDA 에서 먼저 확인했으면 그대로 피킹한다', async () => {
+      const user = userEvent.setup();
+      const seen: Request[] = [];
+      mount(splitRoutes({ seen, confirm: () => conflict('ALREADY_CONFIRMED') }));
+      await openRequest(user);
+      await scan(user, PARENT);
+      await screen.findByText('새 LOT 라벨을 스캔해 주세요');
+      await scan(user, CHILD);
+
+      expect(
+        await screen.findByRole('region', { name: messages.productPicking.result.picked }),
+      ).toBeTruthy();
+    });
+
+    it('확인하지 못하면 피킹하지 않고 짝 LOT 을 다시 스캔하게 둔다', async () => {
+      const user = userEvent.setup();
+      const seen: Request[] = [];
+      mount(splitRoutes({ seen, confirm: () => jsonResponse({ message: '' }, { status: 500 }) }));
+      await openRequest(user);
+      await scan(user, PARENT);
+      await screen.findByText('새 LOT 라벨을 스캔해 주세요');
+      await scan(user, CHILD);
+
+      expect(await screen.findByText('확인하지 못했습니다')).toBeTruthy();
+      expect(screen.getByText('새 LOT 라벨을 스캔해 주세요')).toBeTruthy();
+      expect(pathsOf(seen)).toEqual(['pick-lot', 'confirm']);
+    });
+
+    it('분리 기록을 찾지 못하면 LOT 분리 확인 화면에서 할 일을 알린다', async () => {
+      const user = userEvent.setup();
+      mount(splitRoutes({ found: null }));
+      await openRequest(user);
+      await scan(user, PARENT);
+
+      const banner = await screen.findByRole('alert', { name: '분리 확인 전인 LOT 입니다' });
+      expect(
+        within(banner).getByText(messages.productPicking.rejected.splitUnconfirmedDetail),
+      ).toBeTruthy();
+    });
   });
 
   it('US1-3 · Q4 반제품 LOT 은 「반제품 LOT 은 출하할 수 없습니다」(피처 016)', async () => {

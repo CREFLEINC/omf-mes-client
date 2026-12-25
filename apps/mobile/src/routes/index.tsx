@@ -7,7 +7,6 @@ import { WorkerSignInScreen } from '../screens/device-registration/sign-in';
 import { EquipmentFailureScreen } from '../screens/equipment-failure/screen';
 import { EquipmentInspectionScreen } from '../screens/equipment-inspection/screen';
 import { InboundReceiptScreen } from '../screens/inbound-receipt/screen';
-import { InboundCloseScreen } from '../screens/inbound-close/screen';
 import { InboundVarianceScreen } from '../screens/inbound-variance/screen';
 import { MaterialReturnScreen } from '../screens/material-return/screen';
 import { MaterialPickingScreen } from '../screens/material-picking/screen';
@@ -43,7 +42,6 @@ export const appRoutes: RouteObject[] = [
       { index: true, element: <WorkerSignInScreen /> },
       { path: 'screens', element: <ShellHome /> },
       { path: 'inbound-receipt', element: <InboundReceiptScreen /> },
-      { path: 'inbound-close', element: <InboundCloseScreen /> },
       { path: 'inbound-variance', element: <InboundVarianceScreen /> },
       { path: 'putaway', element: <PutawayScreen /> },
       { path: 'material-return', element: <MaterialReturnScreen /> },

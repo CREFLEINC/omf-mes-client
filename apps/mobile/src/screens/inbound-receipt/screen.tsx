@@ -1,6 +1,7 @@
-import { Icon, IconButton } from '@crefle/web-ui';
+import { AlertBanner, IconButton } from '@crefle/web-ui';
 import type {
   ApiError,
+  InboundLot,
   InboundLotDetail,
   InboundLotMaterialLot,
   InboundLotReceiveResult,
@@ -12,10 +13,14 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { useBackStep } from '../../patterns/back-step';
+import { Button } from '../../patterns/button';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { playErrorTone } from '../../patterns/error-tone';
+import { FailureBanner } from '../../patterns/failure-banner';
+import { useLoadFailure } from '../../patterns/load-failure';
 import { useOnlineStatus } from '../../patterns/online-status';
 import { useOutbox } from '../../patterns/outbox';
+import { currentPlantId } from '../../patterns/plant';
 import { poOverQty, receivingOverQty } from '../../patterns/po-over';
 import { ApiRequestError, toApiError } from '../../patterns/request';
 import { signal } from '../../patterns/scan-feedback';
@@ -24,7 +29,8 @@ import { ScanZone } from '../../patterns/scan-zone';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useWorkerSession } from '../../patterns/worker-session';
-import { ItemLots } from './item-lots';
+import { boardOf, lotCountOf } from './board';
+import { ItemLots, ItemLotsPending } from './item-lots';
 import { LastScan } from './last-scan';
 import { qtyText } from './lot-format';
 import {
@@ -33,12 +39,13 @@ import {
   receiveLot,
   saveSupplierLotNo,
   unregisterLots,
+  useClosableLots,
   useInboundLotDetails,
+  useReopenableLots,
 } from './queries';
 import {
   RECEIVE_LABEL,
   applyReceive,
-  businessDateOf,
   hasErrorCode,
   isReceiving,
   pendingCountFor,
@@ -46,15 +53,15 @@ import {
   registeredInOf,
   fullyReceivedOrderOf,
   rejectionCodeOf,
+  registeredLotIdOf,
   serverMessageOf,
-  tallyLotIdOf,
-  tallyOf,
-  tallyTabsOf,
   toReceiveDraft,
   type ScanLine,
   type TallyTab,
 } from './receipt';
 import { ReceiptTally } from './receipt-tally';
+import { isStateLocked, isVersionConflict } from './reopen';
+import { ReopenDialog } from './reopen-dialog';
 import { useTodayCards } from './today-cards';
 import { SupplierLotSheet } from './supplier-lot-sheet';
 import './screen.css';
@@ -73,26 +80,44 @@ interface Tracked {
   lotNo: string;
 }
 
+const failureOf = (error: ApiError): string =>
+  isVersionConflict(error)
+    ? t.failures.conflict
+    : isStateLocked(error)
+      ? t.failures.stateLocked
+      : t.failures.failed;
+
 export const InboundReceiptScreen = () => {
   useScreenTitle(t.title);
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   const online = useOnlineStatus();
+  const failureText = useLoadFailure();
   const outbox = useOutbox();
   const { worker } = useWorkerSession();
   const workerNo = worker?.workerNo ?? null;
 
-  const [cards, setCards] = useTodayCards();
+  const plantId = currentPlantId();
+  const closable = useClosableLots(plantId);
+  const reopenable = useReopenableLots(plantId);
+
+  const [cards, setCards, carriedIds] = useTodayCards();
   const [tab, setTab] = useState<TallyTab>('open');
   const [viewId, setViewId] = useState<number | null>(null);
   const lastOkId = useRef<number | null>(null);
   const [line, setLine] = useState<ScanLine | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [reopening, setReopening] = useState<InboundLot | null>(null);
   const [tracked, setTracked] = useState<Tracked[]>([]);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [closing, setClosing] = useState<
     { kind: 'all' } | { kind: 'one'; detail: InboundLotDetail } | null
   >(null);
+  const [unregistering, setUnregistering] = useState<{
+    detail: InboundLotDetail;
+    lot: InboundLotMaterialLot;
+  } | null>(null);
   const [sheet, setSheet] = useState<{
     detail: InboundLotDetail;
     lot: InboundLotMaterialLot;
@@ -100,21 +125,39 @@ export const InboundReceiptScreen = () => {
   const [sheetSaving, setSheetSaving] = useState(false);
   const [sheetError, setSheetError] = useState<string | null>(null);
 
-  const details = useInboundLotDetails(cards.map((card) => card.inboundLotId));
+  const cardIds = cards.map((card) => card.inboundLotId);
+  const details = useInboundLotDetails(
+    viewId === null || cardIds.includes(viewId) ? cardIds : [...cardIds, viewId],
+  );
   const pending = outbox.loaded ? outbox.pendingOf(RECEIVE_LABEL) : [];
   const detailOf = (inboundLotId: number): InboundLotDetail | undefined =>
     details.get(inboundLotId)?.data;
-  const groups = tallyOf(cards, detailOf);
-  const tabs = tallyTabsOf(groups);
-  const receivingRows = tabs.open.flatMap((group) => group.rows);
-  const overItems = receivingRows.filter((row) => receivingOverQty(row.detail) > 0).length;
+  const loadedDetails = [...details.values()].flatMap((each) =>
+    each.data === undefined ? [] : [each.data],
+  );
+  const board = boardOf({
+    cardIds,
+    carriedIds,
+    details: loadedDetails,
+    closable: closable.data ?? [],
+    reopenable: reopenable.data ?? [],
+  });
+  const overItems = board.mine.filter((lot) => receivingOverQty(lot) > 0).length;
   const viewed = viewId === null ? undefined : detailOf(viewId);
+  const viewedHere = viewId !== null && !board.others.some((lot) => lot.inboundLotId === viewId);
   const closingOver =
     closing === null || closing.kind === 'all' ? 0 : receivingOverQty(closing.detail);
 
-  useBackStep(viewId !== null, () => {
+  const refreshLists = (): void => {
+    void queryClient.invalidateQueries({ queryKey: inboundLotKeys.lists });
+  };
+
+  const leaveView = (): void => {
+    if (viewed !== undefined && !isReceiving(viewed)) refreshLists();
     setViewId(null);
-  });
+  };
+
+  useBackStep(viewId !== null, leaveView);
 
   const pairPendingOf = (detail: InboundLotDetail): number =>
     pendingCountFor(pending, { itemCode: detail.itemCode, supplierCode: detail.supplierCode });
@@ -122,10 +165,19 @@ export const InboundReceiptScreen = () => {
   const pushLine = (next: ScanLine): void => {
     setLine(next);
     setNotice(null);
+    setFailure(null);
   };
 
   const showNotice = (text: string): void => {
     setNotice(text);
+    setLine(null);
+    setFailure(null);
+  };
+
+  const showFailure = (error: ApiError): void => {
+    playErrorTone();
+    setFailure(failureOf(error));
+    setNotice(null);
     setLine(null);
   };
 
@@ -141,6 +193,12 @@ export const InboundReceiptScreen = () => {
     />
   );
 
+  const openItem = (inboundLotId: number): void => {
+    setNotice(null);
+    setFailure(null);
+    setViewId(inboundLotId);
+  };
+
   const refreshCard = (inboundLotId: number): void => {
     void queryClient.invalidateQueries({ queryKey: inboundLotKeys.detail(inboundLotId) });
   };
@@ -154,6 +212,7 @@ export const InboundReceiptScreen = () => {
       if (lot.autoClosedInboundLotNo !== null) {
         const closed = cards.find((card) => card.inboundLotNo === lot.autoClosedInboundLotNo);
         if (closed !== undefined) refreshCard(closed.inboundLotId);
+        refreshLists();
       }
     }
 
@@ -198,11 +257,7 @@ export const InboundReceiptScreen = () => {
       return { ...base, reason: t.reject.voided, body: null };
     }
     if (code === 'ALREADY_RECEIVED') {
-      const where = registeredInOf(
-        [...details.values()].map((each) => each.data),
-        lotNo,
-        error,
-      );
+      const where = registeredInOf(loadedDetails, lotNo, error);
 
       return {
         ...base,
@@ -229,7 +284,9 @@ export const InboundReceiptScreen = () => {
   const reject = (lotNo: string, cause: unknown): void => {
     const error = toApiError(cause);
     const known =
-      rejectionCodeOf(error) === 'ALREADY_RECEIVED' ? tallyLotIdOf(groups, lotNo) : null;
+      rejectionCodeOf(error) === 'ALREADY_RECEIVED'
+        ? registeredLotIdOf(loadedDetails, lotNo)
+        : null;
 
     if (known !== null) {
       duplicate(lotNo, known);
@@ -266,7 +323,7 @@ export const InboundReceiptScreen = () => {
 
     if (lotNo === '' || workerNo === null) return;
 
-    const known = tallyLotIdOf(groups, lotNo);
+    const known = registeredLotIdOf(loadedDetails, lotNo);
 
     if (known !== null) {
       duplicate(lotNo, known);
@@ -344,6 +401,7 @@ export const InboundReceiptScreen = () => {
   ): Promise<void> => {
     if (workerNo === null) return;
 
+    setUnregistering(null);
     setBusyId(detail.inboundLotId);
     try {
       const after = await unregisterLots(
@@ -362,10 +420,12 @@ export const InboundReceiptScreen = () => {
       }
       showNotice(t.unregistered.done(detail.itemCode, detail.itemName));
     } catch (cause) {
-      reject(lot.lotNo, cause);
+      setViewId(null);
+      showFailure(toApiError(cause));
     } finally {
       setBusyId(null);
       refreshCard(detail.inboundLotId);
+      refreshLists();
     }
   };
 
@@ -374,17 +434,6 @@ export const InboundReceiptScreen = () => {
     const lot = detail?.lots.find((each) => each.lotId === lotId);
 
     if (detail !== undefined && lot !== undefined) void unregister(detail, lot);
-  };
-
-  const closeFailed = (lotNo: string, cause: unknown): void => {
-    playErrorTone();
-    pushLine({
-      kind: 'reject',
-      id: nextLineId(),
-      lotNo,
-      reason: t.reject.refused,
-      body: serverMessageOf(toApiError(cause)) ?? t.closeDialog.failed,
-    });
   };
 
   const close = async (detail: InboundLotDetail): Promise<void> => {
@@ -399,32 +448,34 @@ export const InboundReceiptScreen = () => {
       );
     } catch (cause) {
       setViewId(null);
-      closeFailed(detail.itemCode, cause);
+      showFailure(toApiError(cause));
     } finally {
       setBusyId(null);
       refreshCard(detail.inboundLotId);
+      refreshLists();
     }
   };
 
   const closeAll = async (): Promise<void> => {
     if (workerNo === null) return;
 
-    const targets = receivingRows.map((row) => row.detail);
+    const targets = board.mine;
 
     setClosing(null);
     setBusyId(-1);
     let done = 0;
     try {
-      for (const detail of targets) {
-        await closeReceipt(client, detail.inboundLotId, detail.versionNo, workerNo);
+      for (const lot of targets) {
+        await closeReceipt(client, lot.inboundLotId, lot.versionNo, workerNo);
         done += 1;
       }
       showNotice(t.closeDialog.toastAll(done));
     } catch (cause) {
-      closeFailed(targets[done]?.itemCode ?? '', cause);
+      showFailure(toApiError(cause));
     } finally {
       setBusyId(null);
-      for (const detail of targets) refreshCard(detail.inboundLotId);
+      for (const lot of targets) refreshCard(lot.inboundLotId);
+      refreshLists();
     }
   };
 
@@ -482,6 +533,8 @@ export const InboundReceiptScreen = () => {
         : pairPendingOf(viewed) > 0
           ? t.close.blockedPending(pairPendingOf(viewed))
           : null;
+  const reopenLock = online ? null : t.reopen.blockedOffline;
+  const listError = closable.error ?? reopenable.error;
   const working = busyId !== null;
   const lineDetail =
     line?.kind === 'ok' || line?.kind === 'duplicate' ? detailOf(line.inboundLotId) : undefined;
@@ -491,7 +544,9 @@ export const InboundReceiptScreen = () => {
       <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.prompt} />
 
       <div className="receive__result" role="status" aria-label={t.scan.results}>
-        {notice !== null ? (
+        {failure !== null ? (
+          <AlertBanner variant="error" title={failure} />
+        ) : notice !== null ? (
           <p className="receive__notice">
             <span>{notice}</span>
             {dismiss}
@@ -527,41 +582,75 @@ export const InboundReceiptScreen = () => {
           <ul>
             {pendingLotNos.map((lotNo) => (
               <li key={lotNo}>
-                <span data-full-lot={lotNo} className="receive__pending-no">{lotNo}</span>
+                <span data-full-lot={lotNo} className="receive__pending-no">
+                  {lotNo}
+                </span>
               </li>
             ))}
           </ul>
         </section>
       )}
 
+      {plantId === null ? <AlertBanner variant="warning" title={t.noPlant} /> : null}
+      {listError === null || !online ? null : (
+        <FailureBanner variant="error" title={failureText(listError, t.tally.loadFailed)}>
+          <Button variant="outlined" size="lg" onClick={refreshLists}>
+            {t.tally.retry}
+          </Button>
+        </FailureBanner>
+      )}
+
       <ReceiptTally
-        date={businessDateOf(new Date())}
-        open={tabs.open}
-        done={tabs.done}
+        board={board}
         tab={tab}
         onTab={setTab}
         currentId={line?.kind === 'ok' ? line.inboundLotId : null}
         duplicateId={line?.kind === 'duplicate' ? line.inboundLotId : null}
         focusKey={line?.kind === 'ok' || line?.kind === 'duplicate' ? line.id : null}
-        onOpen={(inboundLotId) => {
-          setNotice(null);
-          setViewId(inboundLotId);
+        unsettled={{
+          open: closable.isFetching || closable.isError,
+          done: reopenable.isFetching || reopenable.isError,
         }}
+        onOpen={openItem}
         closeLock={allLock}
         closing={busyId === -1}
         onCloseAll={() => {
           setClosing({ kind: 'all' });
         }}
+        reopenLock={reopenLock}
+        onReopen={(lot) => {
+          setNotice(null);
+          setFailure(null);
+          setReopening(lot);
+        }}
       />
 
-      {viewed === undefined || sheet !== null || closing !== null ? null : (
+      {viewId === null || viewed !== undefined ? null : (
+        <ItemLotsPending
+          failure={
+            details.get(viewId)?.isError === true
+              ? (failureText(details.get(viewId)?.error, t.tally.loadFailed) ?? t.tally.loadFailed)
+              : null
+          }
+          onRetry={() => {
+            refreshCard(viewId);
+          }}
+          onDismiss={leaveView}
+        />
+      )}
+
+      {viewed === undefined ||
+      sheet !== null ||
+      closing !== null ||
+      unregistering !== null ? null : (
         <ItemLots
           detail={viewed}
           editable={isReceiving(viewed) && viewedLock === null && !working}
           closeLock={viewedLock}
           closing={busyId === viewed.inboundLotId}
           onUnregister={(lot) => {
-            void unregister(viewed, lot);
+            if (viewedHere) void unregister(viewed, lot);
+            else setUnregistering({ detail: viewed, lot });
           }}
           onEditSupplierLot={(lot) => {
             setSheetError(null);
@@ -570,8 +659,63 @@ export const InboundReceiptScreen = () => {
           onCloseItem={() => {
             setClosing({ kind: 'one', detail: viewed });
           }}
+          onDismiss={leaveView}
+        />
+      )}
+
+      {unregistering === null ? null : (
+        <ConfirmDialog
+          open
+          title={t.unregisterDialog.title}
+          cancelLabel={t.unregisterDialog.cancel}
+          proceedLabel={t.unregisterDialog.proceed}
+          onCancel={() => {
+            setUnregistering(null);
+          }}
+          onProceed={() => {
+            void unregister(unregistering.detail, unregistering.lot);
+          }}
+        >
+          <p data-full-lot={unregistering.lot.lotNo} className="receive-sheet__lot">
+            {unregistering.lot.lotNo}
+          </p>
+          <p>
+            {t.unregisterDialog.body(
+              qtyText(unregistering.lot.lotQty, unregistering.detail.uomCode),
+            )}
+          </p>
+          {unregistering.detail.lots.length === 1 ? (
+            <AlertBanner variant="warning" title={t.unregisterDialog.last} />
+          ) : null}
+        </ConfirmDialog>
+      )}
+
+      {reopening === null || workerNo === null ? null : (
+        <ReopenDialog
+          key={reopening.inboundLotId}
+          target={reopening}
+          receiving={[...board.mine, ...board.others]}
+          workerNo={workerNo}
+          onReopened={() => {
+            setReopening(null);
+            showNotice(t.reopenDialog.done(reopening.itemCode, reopening.itemName));
+            refreshCard(reopening.inboundLotId);
+            refreshLists();
+          }}
+          onBlocked={refreshLists}
+          onFailed={(error) => {
+            setReopening(null);
+            showFailure(error);
+            refreshCard(reopening.inboundLotId);
+            refreshLists();
+          }}
+          onOpenReceiving={(inboundLotId) => {
+            setReopening(null);
+            setTab('open');
+            openItem(inboundLotId);
+          }}
           onDismiss={() => {
-            setViewId(null);
+            setReopening(null);
           }}
         />
       )}
@@ -582,10 +726,7 @@ export const InboundReceiptScreen = () => {
           closing === null
             ? ''
             : closing.kind === 'all'
-              ? t.closeDialog.summaryAll(
-                  receivingRows.length,
-                  receivingRows.reduce((sum, row) => sum + row.detail.lotCount, 0),
-                )
+              ? t.closeDialog.summaryAll(board.mine.length, lotCountOf(board.mine))
               : t.closeDialog.titleOne(closing.detail.itemName)
         }
         cancelLabel={t.closeDialog.cancel}
@@ -600,9 +741,10 @@ export const InboundReceiptScreen = () => {
         }}
       >
         {closing === null ? null : closing.kind === 'all' ? (
-          overItems === 0 ? null : (
-            <p>{t.closeDialog.overAll(overItems)}</p>
-          )
+          <>
+            {board.others.length === 0 ? null : <p>{t.closeDialog.others(board.others.length)}</p>}
+            {overItems === 0 ? null : <p>{t.closeDialog.overAll(overItems)}</p>}
+          </>
         ) : (
           <>
             <p>{closing.detail.supplierName}</p>

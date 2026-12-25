@@ -18,7 +18,7 @@ export const shopfloorReceipt = {
     loading: '출고 전표를 불러오는 중입니다',
     notFound: (code: string) => `자재 LOT 또는 출고 전표를 찾을 수 없습니다 (${code})`,
     splitFrom: (lotNo: string) => `원래 LOT ${lotNo}에서 분할`,
-    noneTitle: '이 LOT으로 수령할 출고가 없습니다',
+    noneTitle: '받을 자재 목록에 없는 LOT입니다',
     noneDescription: '이미 수령했거나 아직 출고되지 않은 자재입니다.',
     pick: {
       title: (count: number) => `이 LOT으로 수령할 출고가 ${String(count)}건입니다`,
@@ -48,10 +48,10 @@ export const shopfloorReceipt = {
     remainder: '이전에 받지 못한 자재입니다',
   },
   waiting: {
-    title: '수령할 출고',
-    loading: '수령할 출고를 불러오는 중입니다',
-    loadFailed: '수령할 출고를 확인할 수 없습니다. 연결을 확인해 주세요.',
-    none: '이 창고로 수령할 출고가 없습니다',
+    title: '받을 자재',
+    loading: '받을 자재를 불러오는 중입니다',
+    loadFailed: '받을 자재를 확인할 수 없습니다. 연결을 확인해 주세요.',
+    none: '이 창고로 받을 자재가 없습니다',
     columns: { no: 'No', item: '품목', lots: 'LOT', issuedAt: '출고' },
     moreItems: (count: number) => `외 ${String(count)}종`,
     lotCount: (count: number) => `${String(count)}개`,
@@ -59,6 +59,7 @@ export const shopfloorReceipt = {
     daysAgo: (days: number) => `${String(days)}일 지남`,
     groupCount: (count: number) => `${String(count)}건`,
     partial: '수령 부족',
+    transferFrom: (code: string) => `${code} 재고 이동`.trim(),
   },
   cancelled: {
     title: '취소된 출고입니다',

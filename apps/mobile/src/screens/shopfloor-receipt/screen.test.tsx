@@ -700,7 +700,7 @@ describe('생산창고 입고 화면', () => {
       });
 
       expect(asked).toHaveLength(0);
-      expect(screen.queryByRole('region', { name: '수령할 출고' })).toBeNull();
+      expect(screen.queryByRole('region', { name: '받을 자재' })).toBeNull();
     });
 
     const PARTIAL = waitingIssue({
@@ -747,6 +747,216 @@ describe('생산창고 입고 화면', () => {
       expect(waiting.closest('tr')).not.toHaveTextContent('수령 부족');
       expect(partialAsked[0]?.get('destinationWarehouseId')).toBe('51');
       expect(partialAsked[0]?.has('awaitingShopfloorReceiptOnly')).toBe(false);
+    });
+
+    describe('생산 창고로 오는 재고 이동', () => {
+      const TRANSFER_NO = 'ST-2026-000071';
+      const productionRoute = (warehouseTypeCode: string): StubRoute => ({
+        match: (req) => new URL(req.url).pathname === '/mdm/warehouses',
+        respond: () =>
+          jsonResponse({
+            items: [
+              {
+                warehouseId: 51,
+                plantId: 1,
+                businessUnitId: 1,
+                warehouseCode: 'S210',
+                warehouseName: '생산창고',
+                warehouseTypeCode,
+                isActive: true,
+              },
+              {
+                warehouseId: 61,
+                plantId: 1,
+                businessUnitId: 1,
+                warehouseCode: 'S220',
+                warehouseName: '다른 생산창고',
+                warehouseTypeCode: 'PRODUCTION',
+                isActive: true,
+              },
+            ],
+            page,
+          }),
+      });
+      const transferRoutes = (
+        asked: URLSearchParams[],
+        seen: Request[] = [],
+        status = 200,
+      ): StubRoute[] => [
+        {
+          match: (req) =>
+            new URL(req.url).pathname === '/logistics/stock-transfers' && req.method === 'GET',
+          respond: (req) => {
+            asked.push(new URL(req.url).searchParams);
+            if (status !== 200) return jsonResponse({ message: '' }, { status });
+
+            return jsonResponse({
+              items: [
+                {
+                  stockTransferId: 71,
+                  stockTransferNo: TRANSFER_NO,
+                  transferTypeCode: 'NORMAL',
+                  fromBusinessUnitId: 1,
+                  toBusinessUnitId: 1,
+                  fromWarehouseId: 61,
+                  toWarehouseId: 51,
+                  requestedAt: '2026-12-15T01:00:00Z',
+                  statusCode: 'IN_TRANSIT',
+                  interPlant: false,
+                },
+              ],
+              page,
+            });
+          },
+        },
+        {
+          match: (req) => new URL(req.url).pathname === '/logistics/stock-transfers/71/lines',
+          respond: () =>
+            jsonResponse({
+              items: [
+                {
+                  stockTransferLineId: 7101,
+                  stockTransferId: 71,
+                  lineNo: 1,
+                  itemId: 100,
+                  lotId: 4400,
+                  requestedQty: 80,
+                  shippedQty: 80,
+                  receivedQty: 0,
+                  uomId: 9,
+                  fromLocationId: 3001,
+                  toLocationId: 3951,
+                },
+              ],
+              page,
+            }),
+        },
+        {
+          match: (req) => new URL(req.url).pathname === '/logistics/stock-transfers/71:arrive',
+          respond: (req) => {
+            seen.push(req.clone());
+            return jsonResponse({ stockTransferId: 71 });
+          },
+        },
+        {
+          match: (req) =>
+            new URL(req.url).pathname === '/mdm/locations' &&
+            new URL(req.url).searchParams.get('locationLevelCode') === 'ZONE',
+          respond: () =>
+            jsonResponse({
+              items: [
+                {
+                  locationId: 3951,
+                  warehouseId: 51,
+                  locationCode: 'S210-SYS-WHOLE',
+                  locationName: '창고 전체',
+                  systemRoleCode: 'WAREHOUSE_WHOLE',
+                  locationLevelCode: 'ZONE',
+                  isLeaf: true,
+                  isActive: true,
+                },
+              ],
+              page,
+            }),
+        },
+      ];
+      const scanWaiting = async (code: string) => {
+        await screen.findByRole('button', { name: `${ISSUE_NO} 수령` });
+        scan(code);
+      };
+
+      it('받을 출고와 한 목록에 보이고, 받을 출고가 없는 LOT 을 스캔하면 그 이동을 바로 받는다', async () => {
+        token.value = tokenFor(55);
+        const user = userEvent.setup();
+        const asked: URLSearchParams[] = [];
+        const seen: Request[] = [];
+        mount({
+          lots: [{ lotId: 4400, lotNo: 'FLOT-2026-04400' }],
+          extra: [
+            terminalRoute(51),
+            productionRoute('PRODUCTION'),
+            waitingRoute([]),
+            ...transferRoutes(asked, seen),
+          ],
+        });
+
+        expect(
+          await screen.findByRole('button', { name: `${TRANSFER_NO} 수령` }),
+        ).toBeInTheDocument();
+        expect(asked[0]?.get('toWarehouseId')).toBe('51');
+        expect(asked[0]?.get('inTransitOnly')).toBe('true');
+
+        await scanWaiting('FLOT-2026-04400');
+        const submit = await screen.findByRole('button', { name: '이동 완료' });
+        await waitFor(() => {
+          expect(submit).toBeEnabled();
+        });
+        await user.click(submit);
+
+        await waitFor(() => {
+          expect(seen).toHaveLength(1);
+        });
+        const body = (await seen[0]?.json()) as {
+          lines: { stockTransferLineId: number; receivedQty: number; toLocationId: number }[];
+        };
+        expect(body.lines).toMatchObject([
+          { stockTransferLineId: 7101, receivedQty: 80, toLocationId: 3951 },
+        ]);
+        expect(seen[0]?.headers.get('X-Worker-No')).toBe('900028');
+      });
+
+      it('같은 LOT 에 받을 출고가 있으면 출고 전표를 먼저 연다', async () => {
+        token.value = tokenFor(55);
+        mount({
+          lots: [{ lotId: 4400, lotNo: 'FLOT-2026-04400' }],
+          byLot: [{ goodsIssueId: 500, goodsIssueNo: ISSUE_NO, issuedAt: '2026-12-15T00:00:00Z' }],
+          extra: [
+            terminalRoute(51),
+            productionRoute('PRODUCTION'),
+            waitingRoute([]),
+            ...transferRoutes([]),
+          ],
+        });
+
+        await scanWaiting('FLOT-2026-04400');
+
+        expect(await screen.findByRole('region', { name: ISSUE_NO })).toBeTruthy();
+        expect(screen.queryByRole('button', { name: '이동 완료' })).toBeNull();
+      });
+
+      it('이동 목록을 못 불러오면 받을 자재에 없다고 단정하지 않는다', async () => {
+        token.value = tokenFor(55);
+        mount({
+          lots: [{ lotId: 4400, lotNo: 'FLOT-2026-04400' }],
+          extra: [
+            terminalRoute(51),
+            productionRoute('PRODUCTION'),
+            waitingRoute([]),
+            ...transferRoutes([], [], 503),
+          ],
+        });
+
+        await scanWaiting('FLOT-2026-04400');
+
+        expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0);
+        expect(screen.queryByText('받을 자재 목록에 없는 LOT입니다')).toBeNull();
+      });
+
+      it('생산 창고가 아닌 기기는 재고 이동을 묻지 않는다', async () => {
+        token.value = tokenFor(55);
+        const asked: URLSearchParams[] = [];
+        mount({
+          extra: [
+            terminalRoute(51),
+            productionRoute('MATERIAL'),
+            waitingRoute([]),
+            ...transferRoutes(asked),
+          ],
+        });
+
+        await screen.findByRole('button', { name: `${ISSUE_NO} 수령` });
+        expect(asked).toHaveLength(0);
+      });
     });
 
     it('덜 받은 출고 건수를 알려 주지 않는 서버에는 덜 받은 출고를 묻지 않는다', async () => {
@@ -1509,7 +1719,7 @@ describe('생산창고 입고 — 자재 LOT 라벨로 출고 찾기 (008)', () 
     await screen.findByLabelText(/자재 LOT 라벨 또는 출고번호/);
     scan(ORIGINAL_LOT_NO);
 
-    expect(await screen.findByText('이 LOT으로 수령할 출고가 없습니다')).toBeTruthy();
+    expect(await screen.findByText('받을 자재 목록에 없는 LOT입니다')).toBeTruthy();
     expect(issueQueries.some((query) => new URLSearchParams(query).has('q'))).toBe(false);
   });
 
@@ -1871,6 +2081,6 @@ describe('생산창고 입고 — 덜 받은 출고의 나머지 수령', () => 
 
     scan('FLOT-2026-01000');
 
-    expect(await screen.findByText('이 LOT으로 수령할 출고가 없습니다')).toBeTruthy();
+    expect(await screen.findByText('받을 자재 목록에 없는 LOT입니다')).toBeTruthy();
   });
 });

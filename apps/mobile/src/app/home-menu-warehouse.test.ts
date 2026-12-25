@@ -11,7 +11,6 @@ describe('이 기기 창고에서 쓰는 작업만 홈에 둔다', () => {
   it('자재 창고', () => {
     expect(pathsAt({ typeCode: 'MATERIAL' })).toEqual([
       '/inbound-receipt',
-      '/inbound-close',
       '/putaway',
       '/material-picking',
       ...COMMON,
@@ -31,7 +30,6 @@ describe('이 기기 창고에서 쓰는 작업만 홈에 둔다', () => {
     expect(pathsAt({ typeCode: 'PRODUCT' })).toEqual([
       '/product-receipt',
       '/product-picking',
-      '/product-lot-split-confirm',
       ...COMMON,
     ]);
   });

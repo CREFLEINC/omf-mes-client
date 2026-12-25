@@ -21,7 +21,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     loading: 'Đang tải phiếu xuất kho',
     notFound: (code: string) => `Không tìm thấy LOT vật tư hay phiếu xuất kho nào khớp với ${code}`,
     splitFrom: (lotNo: string) => `LOT tách · LOT gốc ${lotNo}`,
-    noneTitle: 'Không có phiếu xuất kho nào để nhận bằng LOT này',
+    noneTitle: 'LOT này không có trong danh sách cần nhận',
     noneDescription: 'Vật tư này đã nhận rồi hoặc chưa xuất kho.',
     pick: {
       title: (count: number) => `Có ${String(count)} phiếu xuất kho để nhận bằng LOT này`,
@@ -51,10 +51,10 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     remainder: 'Vật tư chưa nhận lần trước',
   },
   waiting: {
-    title: 'Phiếu xuất cần nhận',
-    loading: 'Đang tải phiếu xuất cần nhận',
-    loadFailed: 'Không xác nhận được phiếu xuất cần nhận. Hãy kiểm tra kết nối.',
-    none: 'Không có phiếu xuất nào cần nhận về kho này',
+    title: 'Vật tư cần nhận',
+    loading: 'Đang tải vật tư cần nhận',
+    loadFailed: 'Không xác nhận được vật tư cần nhận. Hãy kiểm tra kết nối.',
+    none: 'Không có vật tư nào cần nhận về kho này',
     columns: { no: 'No', item: 'Mặt hàng', lots: 'LOT', issuedAt: 'Xuất' },
     moreItems: (count: number) => `+${String(count)} mã`,
     lotCount: (count: number) => `${String(count)}`,
@@ -62,6 +62,7 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     daysAgo: (days: number) => `Đã ${String(days)} ngày`,
     groupCount: (count: number) => `${String(count)} phiếu`,
     partial: 'Nhận thiếu',
+    transferFrom: (code: string) => `Chuyển từ ${code}`.trim(),
   },
   cancelled: {
     title: 'Phiếu xuất kho này đã bị hủy',

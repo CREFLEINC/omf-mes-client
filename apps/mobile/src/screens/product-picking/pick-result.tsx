@@ -3,6 +3,9 @@ import { messages } from '@omf-mes/i18n';
 
 import { Button } from '../../patterns/button';
 import { FitName } from '../../patterns/fit-name';
+import type { ConfirmFailure, SplitRole } from '../product-lot-split-confirm/confirm';
+import { PairTable } from '../product-lot-split-confirm/pair-table';
+import type { ProductLotSplit } from '../product-lot-split-confirm/queries';
 import {
   lineTiles,
   type PickRejection,
@@ -14,8 +17,18 @@ import {
 import '../../patterns/scan-result.css';
 
 const t = messages.productPicking;
+const splitText = messages.productLotSplitConfirm.notice;
+
+export interface SplitPairNotice {
+  kind: 'splitPair';
+  lotNo: string;
+  split: ProductLotSplit;
+  scanned: SplitRole;
+  trouble: Exclude<ConfirmFailure, 'already'> | null;
+}
 
 export type PickNotice =
+  | SplitPairNotice
   | { kind: 'picked'; result: ShipmentLotPickResult }
   | { kind: 'duplicate'; lotNo: string; lineNo: number }
   | {
@@ -48,6 +61,12 @@ const rejectionTitle = (rejection: Extract<PickNotice, { kind: 'rejected' }>['re
           : rejection.kind === 'outOfScope'
             ? t.rejected.outOfScope
             : t.rejected.NO_LINE_FOR_ITEM;
+
+const SPLIT_TROUBLE = {
+  offline: splitText.offlineTitle,
+  wrong: splitText.wrongTitle,
+  failed: splitText.failedTitle,
+} as const;
 
 const progressOf = (line: ShipmentRequestLine): string => {
   const tiles = lineTiles(line);
@@ -83,7 +102,9 @@ export const PickResult = ({ notice, itemOf, uomOf, onRetry }: PickResultProps) 
             {String(pickedLot.pickedQty)}
             <small>{uomOf(pickedLot.uomId)}</small>
           </p>
-          <p data-full-lot={pickedLot.lotNo} className="last-scan__lot">{pickedLot.lotNo}</p>
+          <p data-full-lot={pickedLot.lotNo} className="last-scan__lot">
+            {pickedLot.lotNo}
+          </p>
           <p className="last-scan__note">{progressOf(line)}</p>
           {notice.result.otherWarehouseQty === undefined ||
           notice.result.otherWarehouseQty <= 0 ? null : (
@@ -116,7 +137,9 @@ export const PickResult = ({ notice, itemOf, uomOf, onRetry }: PickResultProps) 
         </p>
         <div className="last-scan__body">
           <p className="last-scan__why">{t.result.duplicateRow(notice.lineNo)}</p>
-          <p data-full-lot={notice.lotNo} className="last-scan__lot">{notice.lotNo}</p>
+          <p data-full-lot={notice.lotNo} className="last-scan__lot">
+            {notice.lotNo}
+          </p>
         </div>
       </section>
     );
@@ -133,7 +156,9 @@ export const PickResult = ({ notice, itemOf, uomOf, onRetry }: PickResultProps) 
           <span>{t.result.replaced}</span>
         </p>
         <div className="last-scan__body">
-          <p data-full-lot={notice.lotNo} className="last-scan__why">{t.replace.done(notice.lotNo)}</p>
+          <p data-full-lot={notice.lotNo} className="last-scan__why">
+            {t.replace.done(notice.lotNo)}
+          </p>
           {nonconformanceNo === null ? null : (
             <p className="last-scan__note">{t.replace.nonconformance(nonconformanceNo)}</p>
           )}
@@ -158,7 +183,9 @@ export const PickResult = ({ notice, itemOf, uomOf, onRetry }: PickResultProps) 
           <span>{t.result.unpicked}</span>
         </p>
         <div className="last-scan__body">
-          <p data-full-lot={notice.lotNo} className="last-scan__why">{t.unpick.done(notice.lotNo)}</p>
+          <p data-full-lot={notice.lotNo} className="last-scan__why">
+            {t.unpick.done(notice.lotNo)}
+          </p>
           {tiles.kind === 'remaining' ? (
             <p className="last-scan__note">
               {t.unpick.receiveMore(line.lineNo, String(tiles.value), uomOf(unpickedLot.uomId))}
@@ -177,8 +204,12 @@ export const PickResult = ({ notice, itemOf, uomOf, onRetry }: PickResultProps) 
           <span>{t.result.unpickRefused}</span>
         </p>
         <div className="last-scan__body" role="alert">
-          <p className="last-scan__why">{notice.message === null ? t.unpick.failed : t.unpick.refused}</p>
-          <p data-full-lot={notice.lotNo} className="last-scan__lot">{notice.lotNo}</p>
+          <p className="last-scan__why">
+            {notice.message === null ? t.unpick.failed : t.unpick.refused}
+          </p>
+          <p data-full-lot={notice.lotNo} className="last-scan__lot">
+            {notice.lotNo}
+          </p>
           {notice.message === null ? null : <p className="last-scan__sub">{notice.message}</p>}
         </div>
       </section>
@@ -196,10 +227,37 @@ export const PickResult = ({ notice, itemOf, uomOf, onRetry }: PickResultProps) 
         </p>
         <div className="last-scan__body" role="alert">
           <p className="last-scan__why">{title}</p>
-          <p data-full-lot={notice.lotNo} className="last-scan__lot">{notice.lotNo}</p>
+          <p data-full-lot={notice.lotNo} className="last-scan__lot">
+            {notice.lotNo}
+          </p>
           {notice.notRejected ? (
             <p className="last-scan__sub">{t.replace.notRejectedDetail}</p>
           ) : null}
+        </div>
+      </section>
+    );
+  }
+
+  if (notice.kind === 'splitPair') {
+    const { lotNo, split, scanned, trouble } = notice;
+
+    return (
+      <section className="last-scan" data-kind="reject" aria-label={t.result.rejected}>
+        <p className="last-scan__bar">
+          <Icon name="block" size={22} />
+          <span>{t.result.rejected}</span>
+        </p>
+        <div className="last-scan__body" role="alert" aria-label={t.rejected.LOT_SPLIT_UNCONFIRMED}>
+          <p className="last-scan__why">{t.rejected.LOT_SPLIT_UNCONFIRMED}</p>
+          <p data-full-lot={lotNo} className="last-scan__lot">
+            {lotNo}
+          </p>
+          {trouble === null ? null : <p className="last-scan__sub">{SPLIT_TROUBLE[trouble]}</p>}
+          <p className="picking__split-next">
+            {scanned === 'child' ? splitText.needParentTitle : splitText.needChildTitle}
+          </p>
+          <PairTable split={split} scanned={scanned} confirmed={false} />
+          <p className="last-scan__sub">{t.rejected.notPicked}</p>
         </div>
       </section>
     );
@@ -216,7 +274,9 @@ export const PickResult = ({ notice, itemOf, uomOf, onRetry }: PickResultProps) 
       </p>
       <div className="last-scan__body" role="alert" aria-label={title}>
         <p className="last-scan__why">{title}</p>
-        <p data-full-lot={notice.lotNo} className="last-scan__lot">{notice.lotNo}</p>
+        <p data-full-lot={notice.lotNo} className="last-scan__lot">
+          {notice.lotNo}
+        </p>
         {rejection.kind === 'code' &&
         rejection.code === 'LOT_TARGET_REACHED' &&
         notice.line !== null ? (

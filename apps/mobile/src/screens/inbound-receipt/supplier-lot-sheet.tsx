@@ -65,7 +65,9 @@ export const SupplierLotSheet = ({
         </>
       }
     >
-      <p data-full-lot={lot.lotNo} className="receive-sheet__lot">{lot.lotNo}</p>
+      <p data-full-lot={lot.lotNo} className="receive-sheet__lot">
+        {lot.lotNo}
+      </p>
       <p className="receive-sheet__note">{`${detail.itemCode} ${detail.itemName}`}</p>
       <TextField
         label={t.label}

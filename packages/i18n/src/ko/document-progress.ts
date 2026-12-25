@@ -68,7 +68,7 @@ export const documentProgress = {
     STATE_LOCKED: '현재 상태에서는 취소할 수 없습니다',
     TYPE_NOT_CANCELABLE: '이 전표 유형은 취소할 수 없습니다',
     INBOUND_LOT_FINALIZED: '최종 마감된 입하 LOT 입니다',
-    USE_INBOUND_REOPEN: 'PDA 입하 마감에서 마감을 취소한 뒤 등록을 해제해 주세요',
+    USE_INBOUND_REOPEN: 'PDA 입하 화면에서 마감을 취소한 뒤 등록을 해제해 주세요',
   },
   detail: {
     summary: (documentNo: string): string => `${documentNo} 요약`,

@@ -3,37 +3,78 @@ import { messages } from '@omf-mes/i18n';
 
 import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
+import { useItemLabels } from '../../patterns/masters';
 import { plantShortDateTime, plantToday } from '../../patterns/plant-time';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { planHeadOf } from '../production-issue/model';
+import type { useUnfinishedTransfers } from '../stock-transfer/queries';
 import { useWaitingIssues } from './queries';
-import { groupWaitingByDay, type GoodsIssue } from './receipt';
+import { groupWaitingByDay, waitingEntriesOf, type WaitingEntry } from './waiting';
 import '../../patterns/list-box.css';
 
 const t = messages.shopfloorReceipt.waiting;
-
-const moreItemsOf = (issue: GoodsIssue): number =>
-  issue.leadItem ? Math.max(0, (issue.itemCount ?? 0) - 1) : 0;
 
 const LATE_FROM_DAYS = 2;
 
 export const WaitingIssueList = ({
   warehouseId,
+  arrivals,
+  warehouseCodeOf,
   onOpen,
 }: {
   warehouseId: number | 'plant';
-  onOpen: (goodsIssueNo: string) => void;
+  arrivals: ReturnType<typeof useUnfinishedTransfers> | null;
+  warehouseCodeOf: (warehouseId: number) => string | undefined;
+  onOpen: (entry: WaitingEntry) => void;
 }) => {
   const failureText = useLoadFailure();
   const waiting = useWaitingIssues(warehouseId);
-  const list = waiting.data?.issues ?? [];
-  const partialIds = waiting.data?.partialIds;
+  const transfers = arrivals?.data ?? [];
+  const list = waitingEntriesOf(
+    waiting.data?.issues ?? [],
+    waiting.data?.partialIds ?? new Set(),
+    transfers,
+  );
+  const transferItems = useItemLabels(
+    transfers.flatMap((each) => each.lines.slice(0, 1).map((line) => line.itemId)),
+  );
+  const loading = waiting.isPending || arrivals?.isPending === true;
+  const error = waiting.error ?? arrivals?.error ?? null;
   const groups = groupWaitingByDay(list, plantToday());
   const firstNoOf = new Map<string | null, number>();
   groups.reduce((before, group) => {
     firstNoOf.set(group.day, before);
-    return before + group.issues.length;
+    return before + group.entries.length;
   }, 1);
+
+  const factsOf = (
+    entry: WaitingEntry,
+  ): { no: string; code: string; more: number; lots: number | undefined; tag: string | null } => {
+    if (entry.kind === 'issue') {
+      const { goodsIssueNo, leadItem, itemCount, lotCount } = entry.issue;
+
+      return {
+        no: goodsIssueNo,
+        code: leadItem?.itemCode ?? goodsIssueNo,
+        more: leadItem ? Math.max(0, (itemCount ?? 0) - 1) : 0,
+        lots: lotCount,
+        tag: null,
+      };
+    }
+
+    const { transfer, lines } = entry.found;
+    const lead = lines[0];
+
+    return {
+      no: transfer.stockTransferNo,
+      code:
+        (lead === undefined ? undefined : transferItems.get(lead.itemId)?.itemCode) ??
+        transfer.stockTransferNo,
+      more: Math.max(0, new Set(lines.map((line) => line.itemId)).size - 1),
+      lots: lines.length,
+      tag: t.transferFrom(warehouseCodeOf(transfer.fromWarehouseId) ?? ''),
+    };
+  };
 
   return (
     <section className="shopfloor-receipt__waiting" aria-label={t.title}>
@@ -41,11 +82,11 @@ export const WaitingIssueList = ({
         {t.title}
         {list.length === 0 ? null : <span>{list.length}</span>}
       </h2>
-      {waiting.isPending ? <p role="status">{t.loading}</p> : null}
-      {waiting.isError ? (
-        <FailureBanner variant="error" title={failureText(waiting.error, t.loadFailed)} />
-      ) : null}
-      {waiting.isSuccess && list.length === 0 ? (
+      {loading ? <p role="status">{t.loading}</p> : null}
+      {error === null ? null : (
+        <FailureBanner variant="error" title={failureText(error, t.loadFailed)} />
+      )}
+      {!loading && error === null && list.length === 0 ? (
         <AlertBanner variant="info" title={t.none} />
       ) : null}
       {list.length === 0 ? null : (
@@ -89,20 +130,21 @@ export const WaitingIssueList = ({
                               {t.daysAgo(group.daysAgo)}
                             </span>
                           )}
-                          <span>{t.groupCount(group.issues.length)}</span>
+                          <span>{t.groupCount(group.entries.length)}</span>
                         </span>
                       </span>
                     </th>
                   </tr>
-                  {group.issues.map((issue, index) => {
-                    const more = moreItemsOf(issue);
-                    const partial = partialIds?.has(issue.goodsIssueId) === true;
+                  {group.entries.map((entry, index) => {
+                    const { no, code, more, lots, tag } = factsOf(entry);
+                    const partial = entry.kind === 'issue' && entry.partial;
+
                     return (
                       <tr
-                        key={issue.goodsIssueId}
+                        key={entry.key}
                         className="shopfloor-receipt__row-open"
                         onClick={() => {
-                          onOpen(issue.goodsIssueNo);
+                          onOpen(entry);
                         }}
                       >
                         <td className="shopfloor-receipt__no">{firstNo + index}</td>
@@ -110,27 +152,25 @@ export const WaitingIssueList = ({
                           <button
                             type="button"
                             className="shopfloor-receipt__open"
-                            aria-label={t.open(issue.goodsIssueNo)}
+                            aria-label={t.open(no)}
                           >
-                            <span className="shopfloor-receipt__code">
-                              {issue.leadItem?.itemCode ?? issue.goodsIssueNo}
-                            </span>
-                            {more > 0 || partial ? (
+                            <span className="shopfloor-receipt__code">{code}</span>
+                            {more > 0 || partial || tag !== null ? (
                               <span className="shopfloor-receipt__name">
                                 {partial ? (
                                   <span className="shopfloor-receipt__partial">{t.partial}</span>
                                 ) : null}
-                                {more > 0 ? t.moreItems(more) : null}
+                                {[tag, more > 0 ? t.moreItems(more) : null]
+                                  .filter((text) => text !== null)
+                                  .join(' ')}
                               </span>
                             ) : null}
                           </button>
                         </td>
                         <td className="shopfloor-receipt__num">
-                          {issue.lotCount === undefined ? '—' : t.lotCount(issue.lotCount)}
+                          {lots === undefined ? '—' : t.lotCount(lots)}
                         </td>
-                        <td className="shopfloor-receipt__at">
-                          {plantShortDateTime(issue.issuedAt)}
-                        </td>
+                        <td className="shopfloor-receipt__at">{plantShortDateTime(entry.at)}</td>
                         <td className="shopfloor-receipt__go">
                           <Icon name="chevron_right" size={20} />
                         </td>
