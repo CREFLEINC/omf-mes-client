@@ -34,6 +34,8 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
       received: 'Thời điểm nhập',
       plan: 'Tiêu chuẩn kiểm tra',
       splitFrom: 'Tách từ',
+      stockTransfer: 'Phiếu chuyển kho',
+      fromPlant: 'Nhà máy gửi',
     },
     status: {
       REQUESTED: 'Chờ',
@@ -345,6 +347,7 @@ export const iqcInboundLot: Translated<typeof ko.iqcInboundLot> = {
     blockedOk: 'Xác nhận',
     blockers: {
       GOODS_RECEIVED: 'Có LOT quản lý vật tư đã nhập kho',
+      STOCK_MOVED: 'Có LOT quản lý vật tư đã thay đổi tồn kho sau khi xác nhận đánh giá',
       LOT_STATUS_CHANGED:
         'Có LOT quản lý vật tư đổi trạng thái ngoài IQC (nghi ngờ · tạm giữ, v.v.)',
       DISPOSITION_STARTED: 'Đã bắt đầu xử lý không phù hợp',

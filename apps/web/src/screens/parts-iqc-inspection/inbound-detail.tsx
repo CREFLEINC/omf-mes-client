@@ -35,6 +35,7 @@ import {
   useLotAttachments,
 } from './inbound-attachments';
 import { InboundHistory } from './inbound-history';
+import { inspectionSourceOf } from './inspection-source';
 import { LotNo } from './lot-match-field';
 import { readDraftResultId, ResultDrawer, type ResultDrawerProps } from './result-drawer';
 import { lotJudgmentsOf } from './lot-judgment';
@@ -201,7 +202,8 @@ export const InboundDetail = ({
       : (pickedTab ?? (nonconformanceId === null ? 'detail' : 'disposition'));
   const lots = inspection.lots ?? [];
   const results = inspection.results ?? [];
-  const inboundLotNo = inspection.inboundLotNo ?? inspection.inspectionRequestNo;
+  const source = inspectionSourceOf(inspection);
+  const inboundLotNo = source.no;
   const qty = (value: number): string => `${formatQty(value)} ${uomCode}`;
   const nextSeq =
     inspection.nextResultSeqNo ??
@@ -388,7 +390,10 @@ export const InboundDetail = ({
     itemSpecCell({ itemCode: itemParts?.code }),
     { key: 'supplier', label: t.facts.supplier, value: inspection.supplierName ?? '-' },
     { key: 'qty', label: t.facts.inspectedQty, value: qty(inspection.targetQty) },
-    { key: 'inboundLot', label: t.facts.inboundLot, value: inboundLotNo },
+    { key: 'inboundLot', label: source.label, value: inboundLotNo },
+    ...(source.transferArrival
+      ? [{ key: 'fromPlant', label: t.facts.fromPlant, value: source.fromPlantName ?? '-' }]
+      : []),
     ...(inspection.splitFromInboundLotNo == null
       ? []
       : [
@@ -459,7 +464,7 @@ export const InboundDetail = ({
 
                   <div className="parts-iqc-detail-head iqc-inbound-foot">
                     <div className="iqc-inbound-head-actions">
-                      {confirmed ? null : (
+                      {confirmed || source.transferArrival ? null : (
                         <span title={splitLock ?? undefined}>
                           <Button
                             variant="outlined"
@@ -483,7 +488,7 @@ export const InboundDetail = ({
                     </div>
                   </div>
                   <ConfirmPermissionNote />
-                  {confirmed || splitLock === null ? null : (
+                  {confirmed || source.transferArrival || splitLock === null ? null : (
                     <span id={splitLockId} className="visually-hidden">
                       {splitLock}
                     </span>

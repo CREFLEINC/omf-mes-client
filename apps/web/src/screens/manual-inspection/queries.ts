@@ -17,6 +17,7 @@ type Client = ApiClient['client'];
 export type ManualInspectionType = ManualInspectionCreate['inspectionTypeCode'];
 
 export const MANUAL_TARGET = 'MANUAL';
+export const TRANSFER_ARRIVAL_TARGET = 'TRANSFER_ARRIVAL';
 export const PQC_TYPE = 'PQC';
 export const IQC_TYPE = 'IQC';
 export const OQC_TYPE = 'OQC';
