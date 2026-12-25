@@ -54,6 +54,7 @@ import {
   usePopJudgment,
 } from './judgment';
 import { blockedTextOf, lotNoOfRequest } from './lot-model';
+import { PopLotCancelBlocked, PopLotCancelButton, PopLotCancelDialog } from './lot-cancel';
 import {
   PopLotOqcBar,
   PopLotOqcConfirm,
@@ -61,6 +62,7 @@ import {
   PopLotScan,
   usePopLotOqc,
 } from './lot-oqc';
+import { useLotOqcLookup } from './lot-queries';
 import { PopOqcPad } from './pad';
 import { useDoneQueue } from './queries';
 import { isUnjudgeable, PopQueueList } from './queue-list';
@@ -275,6 +277,15 @@ export const PopOqcInspectionScreen = () => {
   };
 
   const showResult = selectedId === null ? view === 'done' : formReady && judgmentState.isLocked;
+  const judgedLotNo = showResult && selectedId !== null ? lotNoOfRequest(detail.data) : null;
+  const judgedLot = useLotOqcLookup(judgedLotNo);
+  const lastJudgment = judgedLotNo === null ? null : (judgedLot.data?.lastJudgment ?? null);
+  const cancelBlockedCode =
+    lastJudgment === null || judgedLot.isFetching
+      ? null
+      : lastJudgment.inspectionResultId !== roundId
+        ? 'NOT_LAST_JUDGMENT'
+        : lastJudgment.cancelBlockedCode;
   const lotBlockedCode = detail.data?.lotOqcBlockedCode;
   const lotBlocked = lotBlockedCode === undefined ? null : blockedTextOf(lotBlockedCode);
   const editable = formReady && !judgmentState.isLocked;
@@ -398,6 +409,7 @@ export const PopOqcInspectionScreen = () => {
               <b>{lotBlocked.title}</b> {lotBlocked.detail}
             </PuNote>
           )}
+          {cancelBlockedCode !== null && <PopLotCancelBlocked code={cancelBlockedCode} />}
           <PuScrollList className="table" label={t.result.resultTitle}>
             <table className="pu-table lg oqc-rounds" aria-label={t.result.resultTitle}>
               <colgroup>
@@ -505,9 +517,23 @@ export const PopOqcInspectionScreen = () => {
     <PuActionBar>
       {showResult ? (
         selectedId !== null && (
-          <PuButton disabled={lotBlocked !== null} onClick={startReinspection}>
-            {t.bar.reinspect}
-          </PuButton>
+          <>
+            {lastJudgment !== null && judgedLot.data && (
+              <PopLotCancelButton
+                form={lot.cancel}
+                target={{
+                  inspectionResultId: lastJudgment.inspectionResultId,
+                  lotNo: judgedLot.data.lotNo,
+                  itemName: judgedLot.data.itemName,
+                  judgment: lastJudgment.judgmentCode,
+                }}
+                disabled={cancelBlockedCode !== null || judgedLot.isFetching || rounds.isFetching}
+              />
+            )}
+            <PuButton disabled={lotBlocked !== null} onClick={startReinspection}>
+              {t.bar.reinspect}
+            </PuButton>
+          </>
         )
       ) : (
         <>
@@ -716,6 +742,7 @@ export const PopOqcInspectionScreen = () => {
       </PuCols>
 
       {lotMode && <PopLotOqcConfirm form={lot} />}
+      <PopLotCancelDialog form={lot.cancel} />
 
       {!isNewFlow && serialOpen && selectedId !== null && detail.data !== undefined && (
         <PopSerialDialog

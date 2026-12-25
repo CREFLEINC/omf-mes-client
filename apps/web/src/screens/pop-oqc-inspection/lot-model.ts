@@ -15,6 +15,10 @@ export type LotOqcLookup = components['schemas']['LotOqcLookup'];
 export type LotOqcInspectionCreate = components['schemas']['LotOqcInspectionCreate'];
 export type LotOqcInspectionResult = components['schemas']['LotOqcInspectionResult'];
 export type LotOqcJudgmentCode = LotOqcInspectionCreate['overallJudgmentCode'];
+export type LotOqcCancelResult = components['schemas']['LotOqcCancelResult'];
+export type LotOqcCancelBlockedCode = NonNullable<
+  components['schemas']['LotOqcJudgment']['cancelBlockedCode']
+>;
 export type LotOqcBlockedCode = NonNullable<LotOqcLookup['blockedCode']>;
 
 const t = messages.popLotOqc;
@@ -39,6 +43,20 @@ export const isBlockedCode = (code: string | null | undefined): code is LotOqcBl
 
 export const blockedTextOf = (code: string): { title: string; detail: string } =>
   isBlockedCode(code) ? t.blocked[code] : t.blocked.other;
+
+const CANCEL_BLOCKED_CODES: readonly LotOqcCancelBlockedCode[] = [
+  'ALREADY_CANCELLED',
+  'NOT_POP_RESULT',
+  'NOT_LAST_JUDGMENT',
+  'LOT_SPLIT',
+  'LOT_ALREADY_PICKED',
+  'DISPOSITION_STARTED',
+  'LOT_STATUS_CHANGED',
+  'STOCK_MOVED',
+];
+
+export const cancelBlockedCodeOfError = (error: ApiError | null): LotOqcCancelBlockedCode | null =>
+  CANCEL_BLOCKED_CODES.find((code) => errorCodesOf(error).includes(code)) ?? null;
 
 export const needsReinspectionReason = (lookup: LotOqcLookup | null): boolean => {
   const last = lookup?.lastJudgment?.judgmentCode;
