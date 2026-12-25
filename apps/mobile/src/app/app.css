@@ -34,7 +34,7 @@ body {
   min-height: 0;
   flex-wrap: wrap;
   gap: 0;
-  padding: 0 var(--space-2);
+  padding: var(--space-1) var(--space-2) 0;
   background: var(--surface);
   color: var(--on-surface);
   box-shadow: none;
@@ -58,7 +58,7 @@ body {
   display: flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: var(--control-height-lg);
+  min-height: 28px;
   min-width: 0;
   width: 100%;
 }
@@ -69,8 +69,8 @@ body {
   min-width: 0;
   margin: 0;
   padding-inline-start: var(--space-2);
-  font: var(--type-title-sm);
-  letter-spacing: var(--type-title-sm-tracking);
+  font: var(--type-body-sm);
+  letter-spacing: var(--type-body-sm-tracking);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -90,6 +90,30 @@ body {
 .mobile-shell__back,
 .mobile-shell__refresh {
   flex: 0 0 auto;
+}
+
+.mobile-shell__titlebar > .mobile-shell__home,
+.mobile-shell__titlebar > .mobile-shell__back {
+  position: relative;
+  margin-block: -2px;
+}
+
+.mobile-shell__home::after,
+.mobile-shell__back::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-1)) -2px calc(-1 * var(--space-2));
+}
+
+.mobile-shell__who .mobile-shell__refresh {
+  position: relative;
+  margin-block: calc(-1 * var(--space-1));
+}
+
+.mobile-shell__refresh::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) var(--space-1);
 }
 
 .mobile-shell__refresh--busy span {
@@ -116,7 +140,7 @@ body {
   padding-inline: var(--space-2);
   font: var(--type-label-sm);
   letter-spacing: var(--type-label-sm-tracking);
-  color: var(--on-surface-variant);
+  color: var(--on-semantic-warning-container);
   white-space: nowrap;
 }
 
@@ -124,15 +148,6 @@ body {
   width: var(--space-2);
   height: var(--space-2);
   border-radius: var(--radius-full);
-  background: var(--semantic-success-text);
-  box-shadow: 0 0 0 3px var(--semantic-success-container);
-}
-
-.mobile-shell__net--offline {
-  color: var(--on-semantic-warning-container);
-}
-
-.mobile-shell__net--offline .mobile-shell__net-dot {
   background: var(--semantic-warning);
   box-shadow: 0 0 0 3px var(--semantic-warning-container);
 }
@@ -144,10 +159,10 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  min-height: var(--control-height-sm);
-  padding: 0 var(--space-2) var(--space-2);
-  font: var(--type-body-sm);
-  letter-spacing: var(--type-body-sm-tracking);
+  min-height: 24px;
+  padding: 0 0 0 var(--space-2);
+  font: var(--type-label-sm);
+  letter-spacing: var(--type-label-sm-tracking);
   color: var(--on-surface-variant);
 }
 
@@ -156,6 +171,10 @@ body {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  padding-inline: var(--space-2);
+  font: var(--type-label-sm);
+  letter-spacing: var(--type-label-sm-tracking);
+  color: var(--on-surface-variant);
   white-space: nowrap;
 }
 
@@ -194,7 +213,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: var(--control-height-sm);
+  min-height: 22px;
   padding: 0 var(--space-3) 0 var(--space-2);
   border-radius: var(--radius-full);
   background: var(--surface-container-high);
@@ -217,6 +236,7 @@ body {
 }
 
 .mobile-shell header.mobile-shell__topbar--compact {
+  padding-bottom: var(--space-1);
   flex-wrap: nowrap;
 }
 

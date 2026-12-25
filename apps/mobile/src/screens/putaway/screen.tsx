@@ -844,6 +844,7 @@ export const PutawayScreen = () => {
               scanResolved ? null : (
                 <>
                   <ScanZone
+                    inline
                     field={locationField}
                     label={required(t.location.scanLabel)}
                     prompt={t.location.scanPlaceholder}
@@ -961,6 +962,7 @@ export const PutawayScreen = () => {
               ) : null}
               {lotMatched ? null : (
                 <ScanZone
+                  inline
                   field={lotField}
                   label={required(t.lot.scanLabel)}
                   prompt={t.lot.scanPlaceholder}
