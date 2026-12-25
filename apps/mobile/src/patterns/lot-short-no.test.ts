@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lotLabelOf, lotTail, shortLotNos } from './lot-short-no';
+import { labelLotNoOf, listLotNos, lotLabelOf, lotTail, shortLotNos } from './lot-short-no';
 
 describe('shortLotNos', () => {
   it('일련번호가 모두 다르면 일련번호만', () => {
@@ -60,5 +60,36 @@ describe('lotLabelOf', () => {
 
     expect(lotLabelOf(pipe, shortLotNos([pipe]))).toBe('0001');
     expect(lotLabelOf(made, shortLotNos([made]))).toBe('PR983H-S3');
+  });
+});
+
+describe('listLotNos', () => {
+  const LABELED = 'M00000120261216000105SYN0000000001';
+
+  it('라벨에 찍힌 짧은 번호를 쓰고, 나눈 LOT 의 꼬리를 남긴다', () => {
+    expect(labelLotNoOf(LABELED)).toBe('1216-105');
+    expect(labelLotNoOf(`${LABELED}-S1`)).toBe('1216-105-S1');
+    expect(labelLotNoOf('SYN-CAP|1000|261111|SYN01|0001')).toBeNull();
+  });
+
+  it('형식이 섞여도 저마다 짧은 번호를 쓴다', () => {
+    const supplier = 'SYN-CAP|1000|261111|SYN01|0001';
+
+    expect([...listLotNos([LABELED, supplier, 'LEGACY-1']).values()]).toEqual([
+      '1216-105',
+      supplier,
+      'LEGACY-1',
+    ]);
+    expect([...listLotNos([LABELED, supplier]).values()]).toEqual(['1216-105', '0001']);
+  });
+
+  it('짧은 번호가 겹치면 번호 전체를 쓴다', () => {
+    const other = 'M00000220261216000105SYN0000000002';
+
+    expect([...listLotNos([LABELED, other]).values()]).toEqual([LABELED, other]);
+  });
+
+  it('같은 LOT 이 여러 위치에 있어도 짧은 번호를 쓴다', () => {
+    expect(listLotNos([LABELED, LABELED]).get(LABELED)).toBe('1216-105');
   });
 });

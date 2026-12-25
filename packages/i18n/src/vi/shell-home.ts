@@ -3,21 +3,6 @@ import type { Translated } from './translated';
 
 export const shellHome: Translated<typeof ko.shellHome> = {
   label: 'Danh sách màn hình',
-  areas: {
-    label: 'Nghiệp vụ',
-    inbound: { label: 'Nhập', summary: 'Nhập hàng · LOT vật tư · Nhập thành phẩm' },
-    warehouse: { label: 'Kho', summary: 'Cất hàng · Chuyển kho · Xuất vật tư · Kiểm kê' },
-    shopfloor: {
-      label: 'Hiện trường sản xuất',
-      summary: 'Nhập kho sản xuất · Chuyển công đoạn · Thiết bị',
-    },
-    shipping: { label: 'Xuất thành phẩm', summary: 'Lấy hàng · Tách LOT' },
-    count: (count: number) => `${String(count)} màn hình`,
-    moreAreas: (count: number) => `${String(count)} nghiệp vụ khác`,
-    moreScreens: (count: number) => `${String(count)} việc khác`,
-    fold: 'Thu gọn',
-    open: (label: string) => `Xem công việc ${label}`,
-  },
   screens: {
     inboundReceipt: 'Quét nhãn LOT quản lý vật tư là đăng ký ngay',
     inboundClose: 'Chốt hoặc hủy chốt LOT nhập hàng đang nhập',
@@ -30,7 +15,6 @@ export const shellHome: Translated<typeof ko.shellHome> = {
     locationMove: 'Đổi vị trí vật tư trong kho này',
     materialPicking: 'Xuất kho vật tư, bổ sung kho sản xuất',
     physicalCount: 'Đếm và ghi nhận hàng thực tế tại vị trí',
-    materialLocation: 'Tra cứu LOT · mặt hàng đang ở vị trí nào',
     stockInquiry: 'Tra cứu tồn kho theo mặt hàng · LOT của kho này',
     shopfloorReceipt: 'Nhận vật tư vào kho sản xuất',
     repairRoundtrip: 'Quét hàng gửi sửa và hàng sửa xong trở về',
@@ -74,7 +58,6 @@ export const shellHome: Translated<typeof ko.shellHome> = {
     count: (count: number) => `${String(count)} bản ghi`,
   },
   workCount: {
-    left: 'Việc còn lại',
     label: (name: string, count: number) => `${name}, còn ${String(count)} việc`,
     basisPlant: 'Toàn nhà máy',
   },

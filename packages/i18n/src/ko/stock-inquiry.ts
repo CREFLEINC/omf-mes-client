@@ -1,11 +1,16 @@
 export const stockInquiry = {
   title: '재고 조회',
+  scan: {
+    label: 'LOT 라벨 스캔',
+    prompt: 'LOT 라벨을 스캔해 주세요',
+    notFound: (lotNo: string) => `등록되지 않은 LOT입니다. 스캔한 번호: ${lotNo}`,
+  },
   search: {
-    label: '품목코드, 품목명, LOT 라벨',
-    notFound: (value: string) => `${value} 재고가 이 창고에 없습니다`,
-    lookupFailed: 'LOT을 확인할 수 없습니다. 연결을 확인해 주세요.',
+    label: '품목코드, 품목명, LOT No.',
+    notFound: (value: string) => `${value}에 맞는 품목이나 LOT이 없습니다`,
   },
   noWarehouse: '창고가 지정되지 않은 기기입니다. 관리웹 단말 관리 메뉴에서 창고를 지정해 주세요.',
+  noWarehouseHint: 'LOT 라벨을 스캔하면 보관 위치를 조회할 수 있습니다.',
   warehouseLoading: '이 기기의 창고를 확인하는 중입니다',
   items: {
     legend: '재고 품목',
@@ -20,11 +25,55 @@ export const stockInquiry = {
   head: { item: '품목', itemName: '품목명', onHand: '현재고' },
   lots: {
     legend: 'LOT',
+    sameItem: '이 창고의 같은 품목 LOT',
     loading: 'LOT을 불러오는 중입니다',
     loadFailed: 'LOT을 확인할 수 없습니다. 연결을 확인해 주세요.',
     none: '이 품목의 LOT 재고가 없습니다',
     columns: { no: 'No', lot: 'LOT', location: '위치', qty: '수량' },
     noLot: 'LOT 없음',
+  },
+  place: {
+    head: {
+      item: '품목',
+      itemName: '품목명',
+      lotNo: 'LOT No.',
+    },
+    lot: {
+      noLot: '(LOT 없음)',
+    },
+    location: {
+      title: '위치',
+      total: (count: number): string => `${String(count)}곳`,
+      depleted: '소진',
+      emptyTitle: '재고가 있는 위치가 없습니다',
+      emptyDescription: '등록된 LOT이지만 지금 재고가 있는 위치가 없습니다.',
+    },
+    quantity: {
+      onHand: '보유',
+      available: '가용',
+      reserved: '예약',
+      negativeNotice: '마이너스 재고입니다',
+    },
+    hold: {
+      title: '보류 중',
+      checking: '보류 여부를 확인하는 중입니다',
+      unconfirmed: '보류 여부를 확인하지 못했습니다',
+      unconfirmedDescription: '보류 중일 수 있으니 연결된 뒤 확인하고 옮겨 주세요.',
+      unconfirmedCaution: '보류 중일 수 있으니 확인한 뒤 옮겨 주세요.',
+      wholeLot: '전량 보류',
+      quantity: (amount: string): string => `${amount} 보류`,
+      releaseCondition: (condition: string): string => `해제 조건: ${condition}`,
+    },
+    loading: '조회 중입니다',
+    loadFailed: {
+      title: '조회하지 못했습니다',
+      retry: '다시 시도',
+    },
+    offline: {
+      title: '오프라인이라 조회할 수 없습니다',
+      description: '저장된 정보가 없습니다. 연결되면 다시 시도해 주세요.',
+      retry: '다시 시도',
+    },
   },
   retry: '다시 조회',
 };

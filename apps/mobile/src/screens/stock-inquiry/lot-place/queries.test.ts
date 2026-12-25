@@ -6,8 +6,8 @@ import {
   jsonResponse,
   renderHookWithProviders,
   type StubRoute,
-} from '../../test/api-harness';
-import { useLotBalances, useLotHolds } from './queries';
+} from '../../../test/api-harness';
+import { useLotPlaces, useLotHolds } from './queries';
 
 const SCANNED = '7770001118880002229901015554447777';
 
@@ -46,7 +46,7 @@ describe('잔액 조회', () => {
       capturingRoute('/inventory/balances', { items: [], page }, seen),
     ]);
 
-    const { result } = renderHookWithProviders(() => useLotBalances(4), { fetch });
+    const { result } = renderHookWithProviders(() => useLotPlaces(4), { fetch });
 
     await waitFor(() => {
       expect(result.current.isSuccess).toBe(true);
@@ -59,7 +59,7 @@ describe('잔액 조회', () => {
   it('LOT을 찾기 전에는 요청하지 않는다', () => {
     const fetch = createStubFetch([]);
 
-    const { result } = renderHookWithProviders(() => useLotBalances(null), { fetch });
+    const { result } = renderHookWithProviders(() => useLotPlaces(null), { fetch });
 
     expect(result.current.fetchStatus).toBe('idle');
   });

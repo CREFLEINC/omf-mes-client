@@ -1,12 +1,12 @@
 import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 
-import { useApiClient } from '../../patterns/api-context';
+import { useApiClient } from '../../../patterns/api-context';
 import {
   locationLabel,
   locationShownName,
   type LocationLabelSource,
-} from '../../patterns/location-label';
-import { runRequest } from '../../patterns/request';
+} from '../../../patterns/location-label';
+import { runRequest } from '../../../patterns/request';
 import type { InventoryBalance } from './queries';
 
 type Client = ReturnType<typeof useApiClient>['client'];
@@ -37,8 +37,8 @@ export const placeOf = (location: LocationLabelSource): { main: string; sub: str
 };
 
 export const lookupKeys = {
-  item: (id: number) => ['material-location-item', id] as const,
-  uoms: () => ['material-location-uoms'] as const,
+  item: (id: number) => ['lot-place-item', id] as const,
+  uoms: () => ['lot-place-uoms'] as const,
 };
 
 interface ItemLabel {
