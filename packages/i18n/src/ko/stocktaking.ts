@@ -20,7 +20,6 @@ export const stocktaking = {
     selectRow: (inventoryCountNo: string): string => `${inventoryCountNo} 선택`,
     deselectRow: (inventoryCountNo: string): string => `${inventoryCountNo} 선택 해제`,
     refresh: '갱신',
-    asOf: (at: string): string => `마지막 갱신 ${at}`,
     open: '실사 개시',
     close: '마감',
     confirmClose: '실사 마감 실행',

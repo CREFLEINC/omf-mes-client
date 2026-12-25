@@ -280,7 +280,6 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
           onSearch={apply}
           refresh={
             <BasisBar
-              basisAt={basisAt}
               onRefresh={() => {
                 void queryClient.invalidateQueries({ queryKey: workOrderProgressKeys.all });
               }}

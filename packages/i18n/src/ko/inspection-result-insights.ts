@@ -40,7 +40,6 @@ export const inspectionResultInsights = {
   },
   overview: {
     pane: '검사 결과',
-    lastUpdated: (at: string): string => `마지막 갱신 ${at}`,
     refresh: '갱신',
     basis: '집계 기준',
     blockedPeriod: '조회 기간 또는 LOT 번호를 입력해 주세요.',

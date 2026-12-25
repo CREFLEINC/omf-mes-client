@@ -328,7 +328,6 @@ export const CurrentResults = ({
       )}
       <FilterRefresh>
         <RefreshStatus
-          updatedAt={Math.max(list.dataUpdatedAt, summary.dataUpdatedAt)}
           isRefreshing={list.isFetching || summary.isFetching}
           onRefresh={() => {
             void list.refetch();

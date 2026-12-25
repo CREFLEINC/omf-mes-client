@@ -43,7 +43,6 @@ export const inspectionResultInsights: Translated<typeof ko.inspectionResultInsi
   },
   overview: {
     pane: 'Kết quả kiểm tra',
-    lastUpdated: (at: string): string => `Cập nhật lần cuối ${at}`,
     refresh: 'Làm mới',
     basis: 'Cơ sở tổng hợp',
     blockedPeriod: 'Hãy nhập khoảng thời gian tra cứu hoặc số LOT.',

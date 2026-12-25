@@ -260,7 +260,6 @@ export const workOrderProgress: Translated<typeof ko.workOrderProgress> = {
   },
 
   basis: {
-    label: (at: string) => `Cập nhật lần cuối ${at}`,
     refresh: 'Làm mới',
   },
 };
