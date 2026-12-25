@@ -1,17 +1,5 @@
 export const shellHome = {
   label: '화면 목록',
-  areas: {
-    label: '업무',
-    inbound: { label: '입고', summary: '입하, 자재 LOT, 제품 입고' },
-    warehouse: { label: '창고', summary: '적치, 이동, 자재 출고, 실사' },
-    shopfloor: { label: '생산 현장', summary: '생산창고 입고, 공정 이동, 설비' },
-    shipping: { label: '제품 출하', summary: '피킹, LOT 분할' },
-    count: (count: number) => `화면 ${String(count)}개`,
-    moreAreas: (count: number) => `다른 업무 ${String(count)}개`,
-    moreScreens: (count: number) => `다른 작업 ${String(count)}개`,
-    fold: '접기',
-    open: (label: string) => `${label} 작업 보기`,
-  },
   screens: {
     inboundReceipt: '자재 관리 LOT 라벨을 스캔하면 바로 등록',
     inboundClose: '입하 중인 입하 LOT를 마감하거나 마감 취소',
@@ -24,7 +12,6 @@ export const shellHome = {
     locationMove: '이 창고 안에서 자재 위치 변경',
     materialPicking: '자재창고 출고, 생산창고 보충',
     physicalCount: '위치별 실물 수량 기록',
-    materialLocation: 'LOT, 품목의 보관 위치 조회',
     stockInquiry: '이 창고의 품목별 재고와 LOT 조회',
     shopfloorReceipt: '생산창고로 들어온 자재 입고',
     repairRoundtrip: '수리 투입과 반출 스캔',
@@ -68,7 +55,6 @@ export const shellHome = {
     count: (count: number) => `${String(count)}건`,
   },
   workCount: {
-    left: '남은 작업',
     label: (name: string, count: number) => `${name}, 남은 작업 ${String(count)}건`,
     basisPlant: '공장 전체',
   },

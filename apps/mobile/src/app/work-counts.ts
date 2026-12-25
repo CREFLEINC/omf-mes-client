@@ -86,14 +86,3 @@ export const countOf = (
 
   return main === undefined ? extra : main + (extra ?? 0);
 };
-
-export const sumOf = (
-  screens: readonly HomeScreen[],
-  counts: TerminalWorkCounts | undefined,
-): number | undefined => {
-  const known = screens
-    .map((screen) => countOf(screen, counts))
-    .filter((count): count is number => count !== undefined);
-
-  return known.length === 0 ? undefined : known.reduce((total, count) => total + count, 0);
-};

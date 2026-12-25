@@ -6,7 +6,7 @@ import {
   jsonResponse,
   renderHookWithProviders,
   type StubRoute,
-} from '../../test/api-harness';
+} from '../../../test/api-harness';
 import { useReferenceNames } from './lookups';
 import type { InventoryBalance } from './queries';
 

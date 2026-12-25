@@ -1,17 +1,18 @@
 import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
-import { useApiClient } from '../../patterns/api-context';
-import { runRequest } from '../../patterns/request';
+import { useApiClient } from '../../../patterns/api-context';
+import { runRequest } from '../../../patterns/request';
 
 type Client = ReturnType<typeof useApiClient>['client'];
 
 export type InventoryBalance = components['schemas']['InventoryBalance'];
 export type LotHold = components['schemas']['LotHold'];
 
-export const materialLocationKeys = {
-  balances: (lotId: number | null) => ['material-location-balances', lotId] as const,
-  holds: (lotId: number | null) => ['material-location-holds', lotId] as const,
+export const lotPlaceKeys = {
+  all: ['lot-place'] as const,
+  balances: (lotId: number | null) => ['lot-place', 'balances', lotId] as const,
+  holds: (lotId: number | null) => ['lot-place', 'holds', lotId] as const,
 };
 
 const fetchBalances = async (client: Client, lotId: number): Promise<InventoryBalance[]> => {
@@ -24,11 +25,11 @@ const fetchBalances = async (client: Client, lotId: number): Promise<InventoryBa
   return data.items;
 };
 
-export const useLotBalances = (lotId: number | null): UseQueryResult<InventoryBalance[]> => {
+export const useLotPlaces = (lotId: number | null): UseQueryResult<InventoryBalance[]> => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: materialLocationKeys.balances(lotId),
+    queryKey: lotPlaceKeys.balances(lotId),
     enabled: lotId !== null,
     queryFn: () => {
       if (lotId === null) {
@@ -54,7 +55,7 @@ export const useLotHolds = (lotId: number | null): UseQueryResult<LotHold[]> => 
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: materialLocationKeys.holds(lotId),
+    queryKey: lotPlaceKeys.holds(lotId),
     enabled: lotId !== null,
     queryFn: () => {
       if (lotId === null) {

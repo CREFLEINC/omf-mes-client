@@ -483,21 +483,21 @@ describe('AppLayout', () => {
     expect(screen.queryByRole('button', { name: '이전 단계' })).toBeNull();
   });
 
-  it('작업 화면의 ← 는 되돌릴 단계가 없으면 그 업무의 작업 목록으로 간다', async () => {
+  it('작업 화면은 되돌릴 단계가 없으면 ← 를 두지 않고, 홈 단추로 작업 목록에 간다', async () => {
     const user = userEvent.setup();
     render(
       <Shell path="/inbound-receipt">
         <Routes>
           <Route path="/inbound-receipt" element={<p>입하 화면</p>} />
-          <Route path="/screens/:area" element={<p>업무 작업 목록 화면</p>} />
+          <Route path="/screens" element={<p>작업 목록 화면</p>} />
         </Routes>
       </Shell>,
     );
 
     expect(screen.queryByRole('button', { name: '이전 단계' })).toBeNull();
-    await user.click(screen.getByRole('button', { name: '입고 작업 목록' }));
+    await user.click(screen.getByRole('button', { name: '작업 목록' }));
 
-    expect(await screen.findByText('업무 작업 목록 화면')).toBeInTheDocument();
+    expect(await screen.findByText('작업 목록 화면')).toBeInTheDocument();
   });
 
   it('목록에 없는 임시 위치 적재의 ← 는 적치로 간다', async () => {
@@ -538,7 +538,7 @@ describe('AppLayout', () => {
     expect(await screen.findByText('사번 확인 화면')).toBeInTheDocument();
   });
 
-  it.each(['/screens', '/screens/warehouse', '/settings', '/outbox', '/rejections'])(
+  it.each(['/screens', '/putaway', '/settings', '/outbox', '/rejections'])(
     '사번이 없으면 %s 에서도 사번 알림을 띄운다',
     (path) => {
       render(<Shell path={path}>본문 자리</Shell>);

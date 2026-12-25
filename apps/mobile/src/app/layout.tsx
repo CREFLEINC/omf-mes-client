@@ -19,7 +19,7 @@ import {
 } from '../patterns/screen-title';
 import { useOutbox } from '../patterns/outbox';
 import { useWorkerSession } from '../patterns/worker-session';
-import { areaOfScreen, parentScreenOf } from './home-menu';
+import { parentScreenOf } from './home-menu';
 import { useTerminalWarehouse } from './work-counts';
 import { useProvidedAppUpdate } from '../patterns/app-update/use-app-update';
 
@@ -57,10 +57,8 @@ const ShellTopbar = () => {
   const guardLink = useGuardLink();
   const showHome = !compact && pathname !== HOME_PATH && pathname !== '/';
   const hasBackStep = useHasBackStep();
-  const parentArea = areaOfScreen(pathname);
   const parentScreen = parentScreenOf(pathname);
-  const showBack =
-    !compact && (hasBackStep || parentArea !== undefined || parentScreen !== undefined);
+  const showBack = !compact && (hasBackStep || parentScreen !== undefined);
   const { worker } = useWorkerSession();
   const { pending, rejected } = useOutbox();
   const queryClient = useQueryClient();
@@ -94,13 +92,9 @@ const ShellTopbar = () => {
               icon="arrow_back"
               size="sm"
               aria-label={
-                hasBackStep
+                hasBackStep || parentScreen === undefined
                   ? shell.back
-                  : parentScreen !== undefined
-                    ? shell.backToScreen(parentScreen.label)
-                    : parentArea !== undefined
-                      ? shell.backToArea(parentArea.label)
-                      : shell.back
+                  : shell.backToScreen(parentScreen.label)
               }
               onClick={() => {
                 if (runBackStep()) {
@@ -110,8 +104,6 @@ const ShellTopbar = () => {
                 leaveWith(() => {
                   if (parentScreen !== undefined) {
                     void navigate(parentScreen.to);
-                  } else if (parentArea !== undefined) {
-                    void navigate(`/screens/${parentArea.id}`);
                   }
                 });
               }}

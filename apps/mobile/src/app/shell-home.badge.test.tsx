@@ -13,7 +13,7 @@ import { OutboxProvider } from '../patterns/outbox';
 import { TaskDraftProvider } from '../patterns/task-draft';
 import { WorkerSessionProvider, useWorkerSession } from '../patterns/worker-session';
 import { createTestQueryClient, jsonResponse, type StubFetch } from '../test/api-harness';
-import { HomeAreaScreen, ShellHome } from './shell-home';
+import { ShellHome } from './shell-home';
 import { WORK_COUNT_INTERVAL_MS } from './work-counts';
 
 type TerminalWorkCounts = components['schemas']['TerminalWorkCounts'];
@@ -36,7 +36,6 @@ const COUNTS: TerminalWorkCounts = {
 interface Setup {
   counts?: TerminalWorkCounts | 'fail' | (() => TerminalWorkCounts);
   signedIn?: boolean;
-  path?: string;
   warehouseName?: string | null;
   warehouse?: { code: string; typeCode: string };
 }
@@ -114,7 +113,7 @@ const setup = (options: Setup = {}) => {
   const Shell = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={createTestQueryClient()}>
       <ApiClientProvider client={createApiClient({ baseUrl: 'http://api.test', fetch })}>
-        <MemoryRouter initialEntries={[options.path ?? '/screens']}>
+        <MemoryRouter initialEntries={['/screens']}>
           <OutboxProvider send={() => Promise.resolve()}>
             <WorkerSessionProvider>
               <TaskDraftProvider>{children}</TaskDraftProvider>
@@ -131,7 +130,6 @@ const setup = (options: Setup = {}) => {
       <GoHome />
       <Routes>
         <Route path="/screens" element={<ShellHome />} />
-        <Route path="/screens/:area" element={<HomeAreaScreen />} />
         <Route path="*" element={<p>작업 화면</p>} />
       </Routes>
     </Shell>,
@@ -139,9 +137,8 @@ const setup = (options: Setup = {}) => {
   return { counted, paths };
 };
 
-const warehouseLabel = t.areas.warehouse.label;
-const shippingLabel = t.areas.shipping.label;
-const areaName = new RegExp(`^${warehouseLabel}`);
+const pickingTitle = messages.materialPicking.title;
+const pickingName = new RegExp(`^${pickingTitle}`);
 
 beforeEach(() => {
   token.value = null;
@@ -152,24 +149,8 @@ afterEach(() => {
 });
 
 describe('모바일 홈 남은 작업 배지(피처 002)', () => {
-  it('US3-1 업무 줄은 「남은 작업 [합]」, 작업 줄은 그 작업 수, 접근 이름에 실제 수', async () => {
+  it('US3-1 홈의 작업 줄에 그 작업의 수가 선다', async () => {
     setup();
-
-    const warehouse = await screen.findByRole('link', {
-      name: t.workCount.label(warehouseLabel, 7),
-    });
-    expect(within(warehouse).getByText(t.workCount.left)).toBeInTheDocument();
-    expect(within(warehouse).getByText('7')).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: t.workCount.label(shippingLabel, 2) }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: new RegExp(`^${t.areas.inbound.label}`) }),
-    ).toHaveTextContent(t.areas.count(3));
-  });
-
-  it('US3-1 업무 화면의 작업 줄에 그 작업의 수가 선다', async () => {
-    setup({ path: '/screens/warehouse' });
 
     const picking = await screen.findByRole('link', {
       name: t.workCount.label(messages.materialPicking.title, 3),
@@ -182,7 +163,7 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
   });
 
   it('US3-2 12건이면 「9+」로 보이고 접근 이름은 12건이다', async () => {
-    setup({ path: '/screens/warehouse', counts: { ...COUNTS, materialPicking: 12 } });
+    setup({ counts: { ...COUNTS, materialPicking: 12 } });
 
     const picking = await screen.findByRole('link', {
       name: t.workCount.label(messages.materialPicking.title, 12),
@@ -190,31 +171,29 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     expect(within(picking).getByText('9+')).toBeInTheDocument();
   });
 
-  it('US3-3 0건이면 배지가 없고 업무 줄은 「작업 N개」로 돌아간다', async () => {
+  it('US3-3 0건이면 배지가 없다', async () => {
     const { counted } = setup({
       counts: { putaway: 0, materialPicking: 0, stockTransferArrival: 0, shipmentPicking: 0 },
     });
 
     await waitFor(() => expect(counted).toHaveLength(1));
-    expect(screen.queryByText(t.workCount.left)).toBeNull();
-    expect(screen.getByRole('link', { name: areaName })).toHaveTextContent(t.areas.count(11));
+    expect(screen.getByRole('link', { name: pickingTitle })).toBeInTheDocument();
+    expect(document.querySelector('.shell-home__badge')).toBeNull();
   });
 
-  it('FR-018 조회가 실패하면 배지를 숨기고 오류 문구 없이 업무 줄은 그대로 누를 수 있다', async () => {
+  it('FR-018 조회가 실패하면 배지를 숨기고 오류 문구 없이 작업은 그대로 누를 수 있다', async () => {
     const user = userEvent.setup();
     const { counted } = setup({ counts: 'fail' });
 
     await waitFor(() => expect(counted).toHaveLength(1));
-    expect(screen.queryByText(t.workCount.left)).toBeNull();
+    expect(document.querySelector('.shell-home__badge')).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
-    await user.click(screen.getByRole('link', { name: areaName }));
-    expect(
-      await screen.findByRole('link', { name: messages.materialPicking.title }),
-    ).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: pickingTitle }));
+    expect(await screen.findByText('작업 화면')).toBeInTheDocument();
   });
 
   it('배지는 브랜드 빨강이다', async () => {
-    setup({ path: '/screens/warehouse' });
+    setup();
 
     const picking = await screen.findByRole('link', {
       name: t.workCount.label(messages.materialPicking.title, 3),
@@ -235,24 +214,23 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     });
     await waitFor(() => expect(counted).toHaveLength(2));
 
-    await user.click(screen.getByRole('link', { name: t.workCount.label(warehouseLabel, 7) }));
-    await waitFor(() => expect(counted).toHaveLength(3));
+    await user.click(screen.getByRole('link', { name: pickingName }));
+    await screen.findByText('작업 화면');
     await user.click(screen.getByRole('button', { name: '홈으로' }));
-    await waitFor(() => expect(counted).toHaveLength(4));
+    await waitFor(() => expect(counted).toHaveLength(3));
   });
 
   it('US3-7 사번을 넣기 전에는 수를 묻지 않는다', async () => {
     const { counted } = setup({ signedIn: false });
 
-    await screen.findByRole('link', { name: areaName });
+    await screen.findByRole('link', { name: pickingTitle });
     expect(counted).toHaveLength(0);
-    expect(screen.queryByText(t.workCount.left)).toBeNull();
+    expect(document.querySelector('.shell-home__badge')).toBeNull();
   });
 
   it('자재 창고에 연결된 기기에는 생산창고 출고가 목록에 없다(사용자 지시 2026-12-02)', async () => {
     token.value = tokenFor(9001);
     const { paths } = setup({
-      path: '/screens/warehouse',
       warehouseName: '합성 자재창고 A',
       warehouse: { code: 'S110', typeCode: 'MATERIAL' },
     });
@@ -268,29 +246,27 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
     });
   });
 
-  it('완제품 창고에 연결된 기기에도 생산창고 출고가 목록에 없다', async () => {
+  it('완제품 창고에 연결된 기기에는 자재 · 생산 창고 작업이 목록에 없다', async () => {
     token.value = tokenFor(9001);
-    const { paths } = setup({
-      path: '/screens/warehouse',
+    setup({
       warehouseName: '합성 완제품창고',
       warehouse: { code: 'S310', typeCode: 'PRODUCT' },
     });
 
-    await screen.findByRole('link', { name: new RegExp(messages.materialPicking.title) });
     await waitFor(() => {
-      expect(paths).toContain('/mdm/warehouses');
+      expect(screen.queryByRole('link', { name: pickingName })).toBeNull();
     });
-    await waitFor(() => {
-      expect(
-        screen.queryByRole('link', { name: new RegExp(messages.productionIssue.title) }),
-      ).toBeNull();
-    });
+    expect(
+      screen.queryByRole('link', { name: new RegExp(messages.productionIssue.title) }),
+    ).toBeNull();
+    expect(
+      screen.getByRole('link', { name: new RegExp(messages.productPicking.title) }),
+    ).toBeInTheDocument();
   });
 
   it('생산 창고에 연결된 기기에는 생산창고 출고가 목록에 있다', async () => {
     token.value = tokenFor(9001);
     setup({
-      path: '/screens/warehouse',
       warehouseName: '합성 생산창고',
       warehouse: { code: 'S210', typeCode: 'PRODUCTION' },
     });
@@ -303,7 +279,6 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
   it('생산 창고에 연결된 기기에는 생산창고 입고에 받을 출고 건수가 보인다', async () => {
     token.value = tokenFor(9001);
     setup({
-      path: '/screens/warehouse',
       warehouseName: '합성 생산창고',
       warehouse: { code: 'S210', typeCode: 'PRODUCTION' },
       counts: { ...COUNTS, shopfloorReceipt: 4 },
@@ -318,7 +293,6 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
   it('덜 받아서 나머지를 받을 출고도 생산창고 입고 건수에 더한다', async () => {
     token.value = tokenFor(9001);
     setup({
-      path: '/screens/warehouse',
       warehouseName: '합성 생산창고',
       warehouse: { code: 'S210', typeCode: 'PRODUCTION' },
       counts: { ...COUNTS, shopfloorReceipt: 4, shopfloorReceiptPartial: 2 },
@@ -332,7 +306,7 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
 
   it('창고가 지정되지 않은 기기에는 위치 이동이 목록에 없다', async () => {
     token.value = tokenFor(9001);
-    const { paths } = setup({ path: '/screens/warehouse' });
+    const { paths } = setup();
 
     await screen.findByRole('link', { name: new RegExp(messages.materialPicking.title) });
     await waitFor(() => {
@@ -351,7 +325,6 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
   it('창고가 지정된 기기에는 위치 이동이 목록에 있다', async () => {
     token.value = tokenFor(9001);
     setup({
-      path: '/screens/warehouse',
       warehouseName: '합성 자재창고 A',
       warehouse: { code: 'S110', typeCode: 'MATERIAL' },
     });
@@ -368,7 +341,7 @@ describe('모바일 홈 남은 작업 배지(피처 002)', () => {
       warehouse: { code: 'S110', typeCode: 'MATERIAL' },
     });
 
-    await screen.findByRole('heading', { name: t.areas.label });
+    await screen.findByRole('link', { name: pickingName });
     await waitFor(() => {
       expect(paths).toContain('/mdm/warehouses');
     });
@@ -381,7 +354,6 @@ describe('모바일 홈 배지 — 출고 요청 대기 · 배포(피처 003)', 
     const user = userEvent.setup();
     let released = false;
     const { paths } = setup({
-      path: '/screens/warehouse',
       counts: () => ({ ...COUNTS, materialPicking: released ? 1 : 0 }),
     });
 
@@ -389,8 +361,9 @@ describe('모바일 홈 배지 — 출고 요청 대기 · 배포(피처 003)', 
     expect(screen.getByRole('link', { name: messages.materialPicking.title })).toBeInTheDocument();
 
     released = true;
+    await user.click(screen.getByRole('link', { name: messages.materialPicking.title }));
+    await screen.findByText('작업 화면');
     await user.click(screen.getByRole('button', { name: '홈으로' }));
-    await user.click(await screen.findByRole('link', { name: new RegExp(`^${warehouseLabel}`) }));
 
     expect(
       await screen.findByRole('link', {

@@ -7,13 +7,13 @@ import {
   jsonResponse,
   renderWithProviders,
   type StubRoute,
-} from '../../test/api-harness';
-import { signal } from '../../patterns/scan-feedback';
-import { ScreenTitleProvider, useCurrentScreenTitle } from '../../patterns/screen-title';
-import { MaterialLocationScreen } from './screen';
+} from '../../../test/api-harness';
+import { signal } from '../../../patterns/scan-feedback';
+import { ScreenTitleProvider, useCurrentScreenTitle } from '../../../patterns/screen-title';
+import { StockInquiryScreen } from '../screen';
 
-vi.mock('../../patterns/scan-feedback', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../patterns/scan-feedback')>()),
+vi.mock('../../../patterns/scan-feedback', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../patterns/scan-feedback')>()),
   signal: vi.fn(),
 }));
 
@@ -88,7 +88,7 @@ const stub = (options: StubOptions = {}) =>
 
 const scan = async (value = SCANNED) => {
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText('자재 LOT 라벨 스캔'), `${value}{Enter}`);
+  await user.type(screen.getByLabelText('LOT 라벨 스캔'), `${value}{Enter}`);
   return user;
 };
 
@@ -107,16 +107,16 @@ const placeRows = (): string[][] =>
         .map((cell) => cell.textContent ?? ''),
     );
 
-describe('자재 위치 확인 화면', () => {
+describe('재고 조회에서 스캔한 LOT 위치', () => {
   it('스캔하기 전에는 결과를 보이지 않는다', () => {
-    renderWithProviders(<MaterialLocationScreen />, { fetch: stub() });
+    renderWithProviders(<StockInquiryScreen />, { fetch: stub() });
 
-    expect(screen.getByLabelText('자재 LOT 라벨 스캔')).toBeInTheDocument();
+    expect(screen.getByLabelText('LOT 라벨 스캔')).toBeInTheDocument();
     expect(screen.queryByText('보유')).not.toBeInTheDocument();
   });
 
   it('스캔한 LOT 번호를 원문 그대로 보인다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, { fetch: stub() });
+    renderWithProviders(<StockInquiryScreen />, { fetch: stub() });
     await scan();
 
     expect(await screen.findByText(SCANNED)).toBeInTheDocument();
@@ -126,30 +126,30 @@ describe('자재 위치 확인 화면', () => {
     renderWithProviders(
       <ScreenTitleProvider>
         <TitleProbe />
-        <MaterialLocationScreen />
+        <StockInquiryScreen />
       </ScreenTitleProvider>,
       { fetch: stub() },
     );
 
-    expect(screen.getByRole('heading', { name: '자재 위치 확인' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: '재고 조회' })).toBeInTheDocument();
   });
 
   it('품목 코드를 보인다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, { fetch: stub() });
+    renderWithProviders(<StockInquiryScreen />, { fetch: stub() });
     await scan();
 
     expect(await screen.findByText('ABC-123')).toBeInTheDocument();
   });
 
   it('LOT은 있는데 재고가 잡힌 자리가 없으면 그렇게 알린다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, { fetch: stub({ balances: [] }) });
+    renderWithProviders(<StockInquiryScreen />, { fetch: stub({ balances: [] }) });
     await scan();
 
     expect(await screen.findByText('재고가 있는 위치가 없습니다')).toBeInTheDocument();
   });
 
   it('G2 L16 대기 자재 관리 LOT 은 위치 없음 대신 「아직 입하되지 않은 LOT」로 알린다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({ lots: [{ ...lotRow, lifecycleStatusCode: 'WAITING' }], balances: [] }),
     });
     await scan();
@@ -159,7 +159,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('G2 L16 폐기 자재 관리 LOT 은 「폐기된 LOT」로 알린다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({ lots: [{ ...lotRow, lifecycleStatusCode: 'VOIDED' }], balances: [] }),
     });
     await scan();
@@ -169,7 +169,7 @@ describe('자재 위치 확인 화면', () => {
 
   it('같은 자리라도 상태가 다른 잔액은 따로 보인다', async () => {
     const warn = vi.spyOn(console, 'error').mockImplementation(() => {});
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({
         balances: [
           balanceRow({ inventoryStatusCode: 'AVAILABLE', onHandQty: 90 }),
@@ -186,7 +186,7 @@ describe('자재 위치 확인 화면', () => {
 
   it('스캔하기 전에는 단위 목록도 부르지 않는다', () => {
     const seen: string[] = [];
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: (request) => {
         seen.push(new URL(request.url).pathname);
         return Promise.resolve(jsonResponse({ items: [], page }));
@@ -197,7 +197,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('창고와 위치를 이름으로 보인다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, { fetch: stub() });
+    renderWithProviders(<StockInquiryScreen />, { fetch: stub() });
     await scan();
 
     expect(await screen.findByText('1공장 자재창고')).toBeInTheDocument();
@@ -205,7 +205,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('별칭이 있으면 이름 대신 별칭 (위치코드)로 보인다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({ balances: [balanceRow({ locationAliasName: 'A1.1' })] }),
     });
     await scan();
@@ -215,7 +215,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('위치 이름이 코드와 같으면 한 번만 적는다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({
         balances: [balanceRow({ locationCode: 'RKW9-Z01-R001', locationName: 'RKW9-Z01-R001' })],
       }),
@@ -227,7 +227,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('위치 한 곳이 표 한 줄이다 - 예약이 있으면 예약 칸까지', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({
         balances: [balanceRow({ onHandQty: 45000, availableQty: 44000, reservedQty: 1000 })],
       }),
@@ -240,7 +240,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('예약된 수량이 없으면 예약 칸을 두지 않는다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({ balances: [balanceRow({ reservedQty: 0, availableQty: 120 })] }),
     });
     await scan();
@@ -251,7 +251,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('품목명을 품목 코드 아래에 보인다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({ balances: [balanceRow({ itemName: 'CONNECTOR TERMINAL' })] }),
     });
     await scan();
@@ -260,7 +260,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('가용 수량은 서버가 준 값을 그대로 그린다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({ balances: [balanceRow({ availableQty: 77 })] }),
     });
     await scan();
@@ -270,7 +270,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('보유 수량이 음수여도 값을 보이고 확인을 청한다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({ balances: [balanceRow({ onHandQty: -5 })] }),
     });
     await scan();
@@ -281,7 +281,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('수량이 0인 자리는 감추지 않고 소진으로 표시한다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({ balances: [balanceRow({ onHandQty: 0 })] }),
     });
     await scan();
@@ -291,7 +291,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('여러 자리에 나뉘면 수량이 많은 자리를 먼저 보인다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({
         balances: [
           balanceRow({
@@ -311,7 +311,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('LOT 단위로 나뉘지 않는 잔액은 LOT 무관으로 표시한다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({ balances: [balanceRow({ lotId: null })] }),
     });
     await scan();
@@ -321,7 +321,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('보류가 걸려 있으면 경고로 알린다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({
         holds: [
           {
@@ -349,7 +349,7 @@ describe('자재 위치 확인 화면', () => {
     const held = new Promise<void>((resolve) => {
       releaseHolds = resolve;
     });
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: async (request) => {
         if (new URL(request.url).pathname === '/trace/lots/4/holds') {
           await held;
@@ -369,7 +369,7 @@ describe('자재 위치 확인 화면', () => {
     const held = new Promise<void>((resolve) => {
       releaseBalances = resolve;
     });
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: async (request) => {
         const path = new URL(request.url).pathname;
         if (path === '/trace/lots/4/holds') {
@@ -391,7 +391,7 @@ describe('자재 위치 확인 화면', () => {
 
   it('같은 자리·같은 상태라도 품목이 다르면 따로 보인다', async () => {
     const warn = vi.spyOn(console, 'error').mockImplementation(() => {});
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({
         balances: [
           balanceRow({ lotId: null, itemId: 31, onHandQty: 90 }),
@@ -410,7 +410,7 @@ describe('자재 위치 확인 화면', () => {
     const seen: string[] = [];
     let holdsFails = true;
     const user = userEvent.setup();
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: (request) => {
         const path = new URL(request.url).pathname;
         seen.push(path);
@@ -420,7 +420,7 @@ describe('자재 위치 확인 화면', () => {
         return stub()(request);
       },
     });
-    await user.type(screen.getByLabelText('자재 LOT 라벨 스캔'), `${SCANNED}{Enter}`);
+    await user.type(screen.getByLabelText('LOT 라벨 스캔'), `${SCANNED}{Enter}`);
     await screen.findByText('보류 여부를 확인하지 못했습니다');
 
     holdsFails = false;
@@ -432,7 +432,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('보류를 확인하지 못하면 없는 것처럼 두지 않는다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: createStubFetch([
         route('/trace/lots', { items: [lotRow], page }),
         route('/inventory/balances', { items: [balanceRow()], page }),
@@ -456,7 +456,7 @@ describe('자재 위치 확인 화면', () => {
 
   it('없는 번호를 스캔하면 앞 결과를 지운다', async () => {
     const lots = [lotRow];
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: createStubFetch([
         {
           match: (request) => new URL(request.url).pathname === '/trace/lots',
@@ -485,7 +485,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('보류 수량이 없으면 전량 보류로 읽는다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: stub({
         holds: [
           {
@@ -505,7 +505,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('없는 LOT이면 등록되지 않았다고 읽은 번호와 함께 알린다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, { fetch: stub({ lots: [] }) });
+    renderWithProviders(<StockInquiryScreen />, { fetch: stub({ lots: [] }) });
     await scan();
 
     expect(
@@ -519,7 +519,7 @@ describe('자재 위치 확인 화면', () => {
   it('분할 LOT 번호도 그대로 조회한다', async () => {
     const SPLIT = 'RM-1001|12.5|260731|SUP-001|0001-S1';
     const asked: (string | null)[] = [];
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: createStubFetch([
         {
           match: (request) => new URL(request.url).pathname === '/trace/lots',
@@ -541,16 +541,16 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('스캔한 뒤에도 스캔 칸은 비워지고 포커스가 남는다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, { fetch: stub({ lots: [] }) });
+    renderWithProviders(<StockInquiryScreen />, { fetch: stub({ lots: [] }) });
     await scan('0001234500');
 
-    const field = screen.getByLabelText('자재 LOT 라벨 스캔');
+    const field = screen.getByLabelText('LOT 라벨 스캔');
     expect(field).toHaveValue('');
     expect(field).toHaveFocus();
   });
 
   it('없는 번호 뒤에 맞는 라벨을 스캔하면 오류가 사라진다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: createStubFetch([
         {
           match: (request) => new URL(request.url).pathname === '/trace/lots',
@@ -577,7 +577,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('서버에 닿지 못하면 오프라인이라고 알린다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: () => Promise.reject(new TypeError('Failed to fetch')),
     });
     await scan();
@@ -586,7 +586,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('서버가 오류를 주면 다시 시도를 낸다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: createStubFetch([
         {
           match: (request) => new URL(request.url).pathname === '/trace/lots',
@@ -603,7 +603,7 @@ describe('자재 위치 확인 화면', () => {
 
   it('결과를 보는 중에 다음 자재를 스캔하면 그 결과로 바뀐다 - [다음 스캔] 단추는 없다', async () => {
     const OTHER = 'RM-2002|5|260731|SUP-001|0002';
-    renderWithProviders(<MaterialLocationScreen />, {
+    renderWithProviders(<StockInquiryScreen />, {
       fetch: createStubFetch([
         {
           match: (request) => new URL(request.url).pathname === '/trace/lots',
@@ -641,11 +641,11 @@ describe('자재 위치 확인 화면', () => {
 
     expect(await screen.findByText('2공장 자재창고')).toBeInTheDocument();
     expect(screen.queryByText('1공장 자재창고')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('자재 LOT 라벨 스캔')).toHaveFocus();
+    expect(screen.getByLabelText('LOT 라벨 스캔')).toHaveFocus();
   });
 
   it('재고가 있는 위치를 찾으면 받아들였다고 알린다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, { fetch: stub() });
+    renderWithProviders(<StockInquiryScreen />, { fetch: stub() });
     await scan();
     await screen.findByText('1공장 자재창고');
 
@@ -655,7 +655,7 @@ describe('자재 위치 확인 화면', () => {
   });
 
   it('LOT 은 있는데 재고가 있는 위치가 없으면 확인하라고 알린다', async () => {
-    renderWithProviders(<MaterialLocationScreen />, { fetch: stub({ balances: [] }) });
+    renderWithProviders(<StockInquiryScreen />, { fetch: stub({ balances: [] }) });
     await scan();
     await screen.findByText('재고가 있는 위치가 없습니다');
 

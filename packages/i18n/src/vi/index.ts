@@ -68,7 +68,6 @@ import { maintenanceResult } from './maintenance-result';
 import { masterChange } from './master-change';
 import { materialInputScan } from './material-input-scan';
 import { materialIssueRequest } from './material-issue-request';
-import { materialLocation } from './material-location';
 import { stockInquiry } from './stock-inquiry';
 import { materialPicking } from './material-picking';
 import { notice } from './notice';
@@ -272,7 +271,6 @@ export const vi: Translated<Messages> = {
   masterChange,
   materialInputScan,
   materialIssueRequest,
-  materialLocation,
   stockInquiry,
   materialPicking,
   notice,

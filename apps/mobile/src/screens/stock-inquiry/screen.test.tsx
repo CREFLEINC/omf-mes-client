@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,6 +9,7 @@ import {
   renderWithProviders,
   type StubRoute,
 } from '../../test/api-harness';
+import { runBackStep } from '../../patterns/back-step';
 import { StockInquiryScreen } from './screen';
 
 vi.mock('../../patterns/error-tone', () => ({ playErrorTone: () => undefined }));
@@ -46,6 +47,27 @@ const balance = (over: Record<string, unknown>) => ({
   ...over,
 });
 
+const LOTS = [
+  { lotId: 902, lotNo: 'LOT-B-2', itemId: 2 },
+  { lotId: 903, lotNo: 'LOT-B-3', itemId: 2 },
+];
+
+const placeOfLot = (lotId: number) =>
+  balance({
+    groupBy: 'LOCATION',
+    itemId: 2,
+    itemCode: 'B-200',
+    itemName: '고무 패킹',
+    lotId,
+    lotNo: `LOT-B-${String(lotId - 900)}`,
+    warehouseId: lotId === 903 ? 31 : 21,
+    warehouseName: lotId === 903 ? '다른 자재창고' : '자재창고',
+    locationId: lotId,
+    locationCode: `PLACE-${String(lotId)}`,
+    onHandQty: 20,
+    availableQty: 20,
+  });
+
 interface Options {
   noWarehouse?: boolean;
   asked?: string[];
@@ -71,16 +93,26 @@ const routes = (options: Options = {}): StubRoute[] => [
       const lotNo = new URL(req.url).searchParams.get('lotNo');
 
       return jsonResponse({
-        items: lotNo === 'LOT-B-2' ? [{ lotId: 902, lotNo: 'LOT-B-2', itemId: 2 }] : [],
+        items: LOTS.filter((lot) => lot.lotNo === lotNo),
         page: page(1),
       });
     },
+  },
+  {
+    match: (req) => /^\/trace\/lots\/\d+\/holds$/u.test(new URL(req.url).pathname),
+    respond: () => jsonResponse({ items: [] }),
   },
   {
     match: (req) => new URL(req.url).pathname === '/inventory/balances',
     respond: (req) => {
       const params = new URL(req.url).searchParams;
       options.asked?.push(params.toString());
+
+      const lotId = params.get('lotId');
+
+      if (lotId !== null) {
+        return jsonResponse({ items: [placeOfLot(Number(lotId))], page: page(1), summary: {} });
+      }
 
       if (params.get('groupBy') === 'ITEM') {
         const items = [
@@ -131,6 +163,17 @@ const mount = (options: Options = {}) =>
     { fetch: createStubFetch(routes(options)) },
   );
 
+const BackButton = () => (
+  <button
+    type="button"
+    onClick={() => {
+      runBackStep();
+    }}
+  >
+    뒤로
+  </button>
+);
+
 beforeEach(() => {
   token.value = tokenFor(55);
 });
@@ -153,9 +196,9 @@ describe('재고 조회', () => {
     mount();
     await screen.findByRole('table');
 
-    const search = screen.getByRole('searchbox', { name: '품목코드, 품목명, LOT 라벨' });
+    const search = screen.getByRole('searchbox', { name: '품목코드, 품목명, LOT No.' });
 
-    expect(search).toHaveAttribute('placeholder', '품목코드, 품목명, LOT 라벨');
+    expect(search).toHaveAttribute('placeholder', '품목코드, 품목명, LOT No.');
     expect(search.closest('.line-field')).not.toBeNull();
     expect(screen.queryByText('자재창고')).toBeNull();
   });
@@ -196,22 +239,98 @@ describe('재고 조회', () => {
     expect(screen.getByText('WH21-A-02')).toBeTruthy();
   });
 
-  it('LOT 라벨을 찍으면 그 품목의 LOT 표를 열고 찍은 줄을 표시한다', async () => {
+  const scan = (user: ReturnType<typeof userEvent.setup>, value: string) =>
+    user.type(screen.getByLabelText('LOT 라벨 스캔'), `${value}{Enter}`);
+
+  const sameItem = () => screen.findByRole('region', { name: '이 창고의 같은 품목 LOT' });
+
+  it('LOT 라벨을 스캔하면 보관 위치를 먼저 보이고, 이 창고의 같은 품목 LOT 에 그 줄을 표시한다', async () => {
     const user = userEvent.setup();
     mount();
     await screen.findByRole('table');
 
-    await user.type(screen.getByRole('searchbox'), 'LOT-B-2{Enter}');
+    await scan(user, 'LOT-B-2');
 
-    const place = await screen.findByText('WH21-A-02');
-    expect(place.closest('tr')?.getAttribute('data-current')).toBe('true');
+    const places = await screen.findByRole('region', { name: '위치' });
+    expect(within(places).getByText('PLACE-902')).toBeInTheDocument();
+    const current = within(await sameItem())
+      .getAllByRole('row')
+      .filter((row) => row.getAttribute('data-current') === 'true');
+    expect(current).toHaveLength(1);
+    expect(current[0]).toHaveTextContent('LOT-B-2');
   });
 
-  it('창고가 지정되지 않은 단말은 재고를 묻지 않고 알린다', async () => {
+  it('다른 창고에 있는 LOT 을 스캔해도 그 창고와 위치를 보인다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByRole('table');
+
+    await scan(user, 'LOT-B-3');
+
+    const places = await screen.findByRole('region', { name: '위치' });
+    expect(within(places).getByText('다른 자재창고')).toBeInTheDocument();
+    expect(within(places).getByText('PLACE-903')).toBeInTheDocument();
+  });
+
+  it('찾기 칸에 LOT 번호를 넣어도 같은 결과를 보이고, 돌아가면 찾기 칸을 비운다', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <MemoryRouter>
+        <StockInquiryScreen />
+        <BackButton />
+      </MemoryRouter>,
+      { fetch: createStubFetch(routes()) },
+    );
+    await screen.findByRole('table');
+
+    await user.type(screen.getByRole('searchbox'), 'LOT-B-2{Enter}');
+    await screen.findByText('PLACE-902');
+    await user.click(screen.getByRole('button', { name: '뒤로' }));
+
+    expect(await screen.findByRole('searchbox')).toHaveValue('');
+    expect(screen.queryByText('PLACE-902')).toBeNull();
+  });
+
+  it('찾는 품목도 LOT 도 없으면 목록을 둔 채 알린다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByRole('table');
+
+    await user.type(screen.getByRole('searchbox'), 'NOPE-1{Enter}');
+
+    expect(await screen.findByText('NOPE-1에 맞는 품목이나 LOT이 없습니다')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toHaveValue('NOPE-1');
+  });
+
+  it('같은 LOT 을 다시 스캔하면 위치를 새로 묻는다', async () => {
+    const user = userEvent.setup();
+    const asked: string[] = [];
+    mount({ asked });
+    await screen.findByRole('table');
+    const askedPlaces = () => asked.filter((each) => each.includes('lotId=902')).length;
+
+    await scan(user, 'LOT-B-2');
+    await screen.findByText('PLACE-902');
+    expect(askedPlaces()).toBe(1);
+    await scan(user, 'LOT-B-2');
+
+    await waitFor(() => {
+      expect(askedPlaces()).toBe(2);
+    });
+  });
+
+  it('창고가 지정되지 않은 기기는 창고 재고를 묻지 않고, LOT 위치는 스캔해 볼 수 있다', async () => {
+    const user = userEvent.setup();
     const asked: string[] = [];
     mount({ noWarehouse: true, asked });
 
     expect(await screen.findByText(/창고가 지정되지 않은 기기입니다/)).toBeTruthy();
     expect(asked).toHaveLength(0);
+
+    await scan(user, 'LOT-B-2');
+
+    expect(await screen.findByText('PLACE-902')).toBeInTheDocument();
+    expect(asked.every((each) => each.includes('lotId=902'))).toBe(true);
+    expect(screen.queryByRole('region', { name: '이 창고의 같은 품목 LOT' })).toBeNull();
   });
 });
