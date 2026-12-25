@@ -46690,3 +46690,13 @@ html[lang='vi'] [class*='_footer_1gr7c'] > button[class*='_clear_1gr7c']::after 
 .pane.po-board-filter .filter-bar.filter-bar-fit > .field-cell.search-select-cell {
   width: 176px;
 }
+
+.list-table:has(.list-table-empty-visible) {
+  container-type: inline-size;
+}
+
+.list-table-empty-visible {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+}
