@@ -1,6 +1,7 @@
 import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 
 import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
@@ -19,6 +20,7 @@ export interface PickingOrderListProps {
   orders: UseQueryResult<PickingOrder[]>;
   onChoose: (pickingOrderId: number) => void;
   onCancelIssue: () => void;
+  scanPostEntry: ReactNode;
 }
 
 const moreItemsOf = (order: PickingOrder): number =>
@@ -27,7 +29,12 @@ const moreItemsOf = (order: PickingOrder): number =>
 const headOf = (group: OrderGroup): { title: string; span: string | null } =>
   group.day === null ? { title: t.orders.noDay, span: null } : planHeadOf(group);
 
-export const PickingOrderList = ({ orders, onChoose, onCancelIssue }: PickingOrderListProps) => {
+export const PickingOrderList = ({
+  orders,
+  onChoose,
+  onCancelIssue,
+  scanPostEntry,
+}: PickingOrderListProps) => {
   const failureText = useLoadFailure();
   const list = orders.data ?? [];
   const groups = groupOrdersByDue(list, plantToday());
@@ -48,6 +55,7 @@ export const PickingOrderList = ({ orders, onChoose, onCancelIssue }: PickingOrd
           {t.issueCancel.open}
         </Button>
       </div>
+      {scanPostEntry}
       {orders.isPending ? <p role="status">{t.orders.loading}</p> : null}
       {orders.isError ? (
         <FailureBanner variant="error" title={failureText(orders.error, t.orders.loadFailed)} />

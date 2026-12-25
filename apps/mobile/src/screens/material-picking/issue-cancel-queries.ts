@@ -8,10 +8,12 @@ import { pickingKeys } from './queries';
 
 const LIST_SIZE = 200;
 
+export const issueLinesKey = (goodsIssueId: number) =>
+  ['picking-cancellable-issue-lines', goodsIssueId] as const;
+
 const issueCancelKeys = {
   issues: ['picking-cancellable-issues'] as const,
   ofWarehouse: (warehouseId: number) => ['picking-cancellable-issues', warehouseId] as const,
-  lines: (goodsIssueId: number) => ['picking-cancellable-issue-lines', goodsIssueId] as const,
 };
 
 export const useCancellableIssues = (warehouseId: number): UseQueryResult<GoodsIssue[]> => {
@@ -44,7 +46,7 @@ export const useIssueLines = (goodsIssueId: number): UseQueryResult<GoodsIssueLi
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: issueCancelKeys.lines(goodsIssueId),
+    queryKey: issueLinesKey(goodsIssueId),
     queryFn: async () =>
       (
         await runRequest(() =>

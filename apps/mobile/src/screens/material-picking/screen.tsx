@@ -64,6 +64,7 @@ import {
   type Bag,
 } from './bags';
 import { IssueCancelPanel } from './issue-cancel-panel';
+import { ScanPostEntry, ScanPostPanel } from './scan-post-panel';
 import { useLinePackages } from './line-packages';
 import { PickingOrderList } from './order-list';
 import {
@@ -140,6 +141,7 @@ export const MaterialPickingScreen = () => {
 
   const [orderId, setOrderId] = useState<number | null>(null);
   const [cancellingIssue, setCancellingIssue] = useState(false);
+  const [scanPosting, setScanPosting] = useState(false);
   const [lineId, setLineId] = useState<number | null>(null);
   const [scanned, setScanned] = useState<string | null>(null);
   const [qty, setQty] = useState('');
@@ -659,6 +661,9 @@ export const MaterialPickingScreen = () => {
 
   useBackStep(cancellingIssue, () => {
     setCancellingIssue(false);
+  });
+  useBackStep(scanPosting, () => {
+    setScanPosting(false);
   });
   useBackStep(orderId !== null && lineId !== null, () => {
     if (holdUnsavedBag()) return;
@@ -1433,6 +1438,14 @@ export const MaterialPickingScreen = () => {
     );
   }
 
+  if (scanPosting) {
+    return (
+      <div className="picking-out with-bottom-action-bar">
+        <ScanPostPanel />
+      </div>
+    );
+  }
+
   if (orderId === null) {
     return (
       <div className="picking-out">
@@ -1442,6 +1455,13 @@ export const MaterialPickingScreen = () => {
           onCancelIssue={() => {
             setCancellingIssue(true);
           }}
+          scanPostEntry={
+            <ScanPostEntry
+              onOpen={() => {
+                setScanPosting(true);
+              }}
+            />
+          }
         />
       </div>
     );
