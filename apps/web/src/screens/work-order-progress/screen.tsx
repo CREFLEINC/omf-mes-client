@@ -319,7 +319,6 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
         />
         <SummaryBar summary={list.data?.summary} />
         <div className="work-order-progress-list-tools">
-          {pageNavRow}
           <ViewToggle
             view={view}
             onChange={(next) => {
@@ -351,6 +350,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
             shiftLabel={(shiftIdText) => shifts.labelOf(shiftIdText)}
             onSelect={select}
             head={listHead}
+            footer={pageNavRow}
           />
         ) : (
           <WorkOrderTable
@@ -371,6 +371,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
             }}
             head={listHead}
             compact={isCompactList}
+            footer={pageNavRow}
           />
         )}
 
