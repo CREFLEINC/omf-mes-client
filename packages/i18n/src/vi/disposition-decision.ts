@@ -110,6 +110,7 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
       NORMAL: 'đều chuyển sang bình thường.',
       SCRAP: 'đều chuyển sang hủy.',
       REWORK: 'đều chuyển sang chờ kiểm tra và cần kiểm tra lại.',
+      RETURN: 'đều giữ trạng thái lỗi và cần xuất trả nhà cung cấp.',
     },
     reworkInboundEffect: (inboundLotNo: string): string =>
       `đều chuyển sang chờ kiểm tra, IQC của LOT nhập hàng ${inboundLotNo} được mở lại để kiểm tra lại.`,
@@ -263,6 +264,7 @@ export const dispositionDecision: Translated<typeof ko.dispositionDecision> = {
       NORMAL: 'Bình thường',
       SORT: 'Phân loại',
       CONCESSION: 'Đặc cách',
+      RETURN: 'Trả nhà cung cấp',
     },
     dispositionProgress: {
       NOT_STARTED: 'Chưa đánh giá',

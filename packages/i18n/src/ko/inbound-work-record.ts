@@ -52,7 +52,8 @@ export const inboundWorkRecord = {
   blockers: {
     IQC_IN_PROGRESS: (count: number) => `IQC 진행 중인 자재 관리 LOT ${String(count)}개`,
     DISPOSITION_IN_PROGRESS: (count: number) => `처분 진행 중인 자재 관리 LOT ${String(count)}개`,
-    NOT_RECEIVED: (count: number) => `입고되지 않은 자재 관리 LOT ${String(count)}개`,
+    NOT_RECEIVED: (count: number) =>
+      `입고되지 않았거나 불량창고에 재고가 남은 자재 관리 LOT ${String(count)}개`,
     RECEIPT_CANCEL_PENDING: (count: number) =>
       `입고 취소 요청 중인 자재 관리 LOT ${String(count)}개`,
   },

@@ -52,6 +52,8 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
     concession: 'Đặc cách',
     concessionNote:
       'Tồn kho đặc cách. Lệnh giữ đã được đóng khi áp dụng đặc cách — chỉ chuyển tồn kho ở kho lỗi sang kho đã chọn và đăng ký là bình thường · khả dụng.',
+    reworkNote:
+      'Tồn kho làm lại đã đạt kiểm tra lại. Lệnh giữ đã được đóng khi kiểm tra lại đạt, chỉ chuyển tồn kho ở kho lỗi sang kho đã chọn và đăng ký là bình thường, khả dụng.',
     empty: '—',
     noExpiry: 'Không có',
     remainingDays: (days: number): string => `Còn lại ${String(days)} ngày`,
@@ -93,6 +95,7 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
       `Chuyển số lượng đã chọn ${String(qty)} ${uom} từ kho hàng lỗi sang ${target}.`,
     targetType: { MATERIAL: 'Kho vật tư', PRODUCT: 'Kho thành phẩm' },
     concessionTitle: 'Đăng ký lại xong thì tồn kho đặc cách này được dùng như tồn kho khác',
+    reworkTitle: 'Đăng ký lại xong thì tồn kho làm lại này được dùng như tồn kho khác',
     concessionStock: (qty: number): string =>
       `Tồn kho: kho hàng lỗi → kho đã chọn ${String(qty)} (bình thường · khả dụng)`,
     noUndo: 'Muốn tạm giữ lại thì phải làm lại thủ tục đánh giá và tạm giữ.',
@@ -118,6 +121,7 @@ export const stockReinstatement: Translated<typeof ko.stockReinstatement> = {
     already: 'Đánh giá này đã được đăng ký lại rồi. Danh sách chờ đã được tải lại.',
     released: 'Mục tạm giữ đã được gỡ trước ở đường khác. Hãy kiểm tra lại danh sách chờ.',
     notEligible: 'Đánh giá hiện tại không đăng ký lại được. Hãy kiểm tra lại danh sách chờ.',
+    reworkNotPassed: 'LOT đã làm lại chỉ đăng ký lại được sau khi kiểm tra lại đạt.',
     invalidState:
       'Không thể đăng ký lại với trạng thái tồn kho hiện tại. Hãy kiểm tra trạng thái của LOT này và tồn kho ở kho hàng lỗi.',
   },

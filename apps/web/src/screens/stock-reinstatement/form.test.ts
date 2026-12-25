@@ -19,7 +19,7 @@ describe('재고 재등록 본문', () => {
       lotId: 6101,
       versionNo: 7,
       uomId: 7101,
-      concession: false,
+      skipsHold: false,
       now: new Date('2026-09-05T10:20:30+09:00'),
     });
 
@@ -51,7 +51,7 @@ describe('재고 재등록 본문', () => {
       lotId: 6101,
       versionNo: 7,
       uomId: 7101,
-      concession: false,
+      skipsHold: false,
       now: new Date('2026-09-06T00:30:00+09:00'),
     });
 
@@ -65,7 +65,7 @@ describe('재고 재등록 본문', () => {
         maxQty: 200,
         stockableLocationCount: 2,
         releaseReasonsReady: true,
-        concession: false,
+        skipsHold: false,
         text: t.form,
       }),
     ).toEqual({
@@ -88,7 +88,7 @@ describe('재고 재등록 본문', () => {
         maxQty: 200,
         stockableLocationCount: 1,
         releaseReasonsReady: true,
-        concession: false,
+        skipsHold: false,
         text: t.form,
       }),
     ).toEqual({});
@@ -107,7 +107,7 @@ describe('재고 재등록 본문', () => {
         maxQty: 200,
         stockableLocationCount: 0,
         releaseReasonsReady: true,
-        concession: false,
+        skipsHold: false,
         text: t.form,
       }),
     ).toEqual({ toWarehouseId: t.form.noStockableLocation });
@@ -121,7 +121,7 @@ describe('재고 재등록 본문', () => {
         maxQty: 6,
         stockableLocationCount: 1,
         releaseReasonsReady: false,
-        concession: true,
+        skipsHold: true,
         text: t.form,
       }),
     ).toEqual({});
@@ -132,7 +132,7 @@ describe('재고 재등록 본문', () => {
       lotId: 6101,
       versionNo: 7,
       uomId: 7101,
-      concession: true,
+      skipsHold: true,
       now: new Date('2026-11-03T10:20:30+07:00'),
     });
     expect(body).toMatchObject({ dispositionDecisionId: 3101, qty: 6, toWarehouseId: 202 });

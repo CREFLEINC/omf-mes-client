@@ -55,7 +55,7 @@ export interface DecisionFormPaneProps {
   onReload: () => void;
 }
 
-const WHOLE_CODES = ['NORMAL', 'SCRAP', 'REWORK'] as const;
+const WHOLE_CODES = ['NORMAL', 'SCRAP', 'REWORK', 'RETURN'] as const;
 type WholeCode = (typeof WHOLE_CODES)[number];
 const isWholeCode = (code: string): code is WholeCode =>
   (WHOLE_CODES as readonly string[]).includes(code);

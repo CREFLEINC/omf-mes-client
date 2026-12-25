@@ -49,7 +49,8 @@ export const inboundWorkRecord: Translated<typeof ko.inboundWorkRecord> = {
   blockers: {
     IQC_IN_PROGRESS: (count: number) => `Đang IQC — ${String(count)} LOT quản lý vật tư`,
     DISPOSITION_IN_PROGRESS: (count: number) => `Đang xử lý — ${String(count)} LOT quản lý vật tư`,
-    NOT_RECEIVED: (count: number) => `Chưa nhập kho — ${String(count)} LOT quản lý vật tư`,
+    NOT_RECEIVED: (count: number) =>
+      `Chưa nhập kho hoặc còn tồn ở kho lỗi — ${String(count)} LOT quản lý vật tư`,
     RECEIPT_CANCEL_PENDING: (count: number) =>
       `Đang yêu cầu hủy nhập kho — ${String(count)} LOT quản lý vật tư`,
   },

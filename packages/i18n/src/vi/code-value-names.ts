@@ -396,6 +396,7 @@ export const codeValueNames: Translated<typeof ko.codeValueNames> = {
     C27: 'Bỏ qua OQC → Bình thường',
     C29: 'Hủy xác nhận IQC → Chờ kiểm tra',
     C31: 'Hủy đăng ký nhận hàng → Chờ kiểm tra',
+    C32: 'Xử lý trả nhà cung cấp → Lỗi',
   },
   CALIBRATION_HISTORY_TYPE: {
     CALIBRATION: 'Hiệu chuẩn',
@@ -875,6 +876,8 @@ export const codeValueNames: Translated<typeof ko.codeValueNames> = {
     INVESTIGATION_CLEARED: 'Kết thúc điều tra',
     MANAGER_OVERRIDE: 'Quản lý gỡ giữ',
     DISPOSITION_NORMAL: 'Xử lý bình thường (có thể nhập kho)',
+    DISPOSITION_SCRAP: 'Xử lý hủy bỏ',
+    DISPOSITION_RETURN: 'Xử lý trả nhà cung cấp',
     CONCESSION_APPROVED: 'Phê duyệt chấp nhận đặc biệt',
     LOT_UNREGISTERED: 'Hủy đăng ký nhận hàng',
     STOCK_ADJUSTED: 'Giảm do điều chỉnh tồn kho',

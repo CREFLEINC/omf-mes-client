@@ -21,6 +21,7 @@ export interface DecisionView {
   dispositionTypeCode: DecisionResponse['dispositionTypeCode'];
   decisionQty: number;
   followUpQty: number;
+  reinstateRemainingQty: number | null;
   uomId: number;
   reason: string;
   decidedAt: string;
@@ -38,6 +39,7 @@ export const toDecisionView = (data: DecisionResponse): DecisionView => ({
   dispositionTypeCode: data.dispositionTypeCode,
   decisionQty: data.decisionQty,
   followUpQty: data.followUpQty,
+  reinstateRemainingQty: data.reinstateRemainingQty ?? null,
   uomId: data.uomId,
   reason: data.reason,
   decidedAt: data.decidedAt,
@@ -61,8 +63,16 @@ export const displayItemName = (decision: DecisionView): string => decision.item
 export const isConcession = (decision: Pick<DecisionView, 'dispositionTypeCode'>): boolean =>
   decision.dispositionTypeCode === 'CONCESSION';
 
-export const remainingDecisionQty = (decision: DecisionView): number =>
-  Math.max(0, decision.decisionQty - decision.followUpQty);
+export const isRework = (decision: Pick<DecisionView, 'dispositionTypeCode'>): boolean =>
+  decision.dispositionTypeCode === 'REWORK';
+
+export const skipsHoldRelease = (decision: Pick<DecisionView, 'dispositionTypeCode'>): boolean =>
+  isConcession(decision) || isRework(decision);
+
+export const remainingDecisionQty = (
+  decision: Pick<DecisionView, 'decisionQty' | 'followUpQty' | 'reinstateRemainingQty'>,
+): number =>
+  Math.max(0, decision.reinstateRemainingQty ?? decision.decisionQty - decision.followUpQty);
 
 export const remainingDays = (expiryDate: string | null, now: Date): number | null => {
   if (expiryDate === null) return null;

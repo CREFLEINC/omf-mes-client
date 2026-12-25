@@ -64,6 +64,7 @@ export const dispositionRequest = {
       NORMAL: '정상',
       SORT: '선별',
       CONCESSION: '특채',
+      RETURN: '공급사 반품',
     },
     followUp: {
       NOT_STARTED: '대기',

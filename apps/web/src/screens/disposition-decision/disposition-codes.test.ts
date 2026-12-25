@@ -11,6 +11,7 @@ import {
   dispositionTypeLabel,
   dispositionTypeOptions,
   NONCONFORMANCE_STATUS_CODE_GROUP,
+  selectableDispositionCodes,
   SEVERITY_CODE_GROUP,
 } from './disposition-codes';
 import type { DispositionLookup } from './lookups';
@@ -30,7 +31,7 @@ const entries = [
 
 describe('처분 유형 — 계약이 닫은 셋이라 표시명은 화면이 갖는다(G-33)', () => {
   it('고정 OpenAPI의 처분 유형 3종에 서버 선행 선별(SORT · P-53)을 더한다', () => {
-    expect(DISPOSITION_TYPE_CODES).toEqual(['REWORK', 'SCRAP', 'NORMAL', 'SORT']);
+    expect(DISPOSITION_TYPE_CODES).toEqual(['REWORK', 'SCRAP', 'NORMAL', 'SORT', 'RETURN']);
   });
 
   it.each([
@@ -44,6 +45,15 @@ describe('처분 유형 — 계약이 닫은 셋이라 표시명은 화면이 �
 
   it('모르는 값은 코드를 그대로 보인다 — 뜻을 지어내지 않는다(G-9)', () => {
     expect(dispositionTypeLabel('SYN_NEW')).toBe('SYN_NEW');
+  });
+
+  it('공급사 반품은 수입검사 부적합에서만 고를 수 있다', () => {
+    expect(selectableDispositionCodes(DISPOSITION_TYPE_CODES, true)).toEqual([
+      'SCRAP',
+      'SORT',
+      'RETURN',
+    ]);
+    expect(selectableDispositionCodes(DISPOSITION_TYPE_CODES, false)).toEqual(['SCRAP', 'SORT']);
   });
 
   it('선택지는 코드에 표시명을 붙인다', () => {

@@ -8,6 +8,11 @@ import type { ReceiptFilterQuery } from './filters';
 import { isTruncated } from './lookups';
 import type { BalanceSource } from './on-hand';
 import {
+  pickReturnDisposition,
+  type LotReturnDispositions,
+  type ReturnDisposition,
+} from './return-source';
+import {
   toBalanceView,
   toReceiptLineView,
   toReceiptView,
@@ -180,6 +185,64 @@ export const useOnHandBalances = (
   };
 };
 
+const RETURN_DISPOSITION_KEY = ['supplier-return-dispositions'] as const;
+const RETURN_DISPOSITION_PAGE_SIZE = 50;
+
+export interface LotReturnDispositionLookup {
+  byLot: LotReturnDispositions;
+  isLoading: boolean;
+  refetch: () => void;
+}
+
+export const useLotReturnDispositions = (lotIds: readonly number[]): LotReturnDispositionLookup => {
+  const { client } = useApiClient();
+  const uniqueLotIds = [...new Set(lotIds)].sort((left, right) => left - right);
+
+  const results = useQueries({
+    queries: uniqueLotIds.map((lotId) => ({
+      queryKey: [...RETURN_DISPOSITION_KEY, lotId] as const,
+      queryFn: async (): Promise<ReturnDisposition | null> => {
+        const data = await runRequest(() =>
+          client.GET('/quality/disposition-decisions', {
+            params: {
+              query: {
+                dispositionTypeCode: 'RETURN',
+                lotId,
+                page: 1,
+                size: RETURN_DISPOSITION_PAGE_SIZE,
+              },
+            },
+          }),
+        );
+
+        return (
+          pickReturnDisposition(
+            data.items.map((item) => ({
+              dispositionDecisionId: item.dispositionDecisionId,
+              decisionQty: item.decisionQty,
+              followUpQty: item.followUpQty,
+            })),
+          ) ?? null
+        );
+      },
+    })),
+  });
+
+  const byLot = new Map<number, ReturnDisposition>();
+  uniqueLotIds.forEach((lotId, index) => {
+    const disposition = results[index]?.data;
+    if (disposition != null) byLot.set(lotId, disposition);
+  });
+
+  return {
+    byLot,
+    isLoading: results.some((result) => result.isPending),
+    refetch: () => {
+      for (const result of results) void result.refetch();
+    },
+  };
+};
+
 type GoodsIssueCreate = components['schemas']['GoodsIssueCreate'];
 type GoodsIssueDetailResponse = components['schemas']['GoodsIssueDetailResponse'];
 
@@ -200,7 +263,12 @@ export const useSupplierReturnPost = (
         body,
       }),
     etagPath: null,
-    invalidateKeys: [RECEIPT_LIST_KEY, receiptKeys.detail(options.goodsReceiptId), BALANCE_KEY],
+    invalidateKeys: [
+      RECEIPT_LIST_KEY,
+      receiptKeys.detail(options.goodsReceiptId),
+      BALANCE_KEY,
+      RETURN_DISPOSITION_KEY,
+    ],
     knownFields: RETURN_FORM_FIELDS,
     onSuccess: options.onSuccess,
   });

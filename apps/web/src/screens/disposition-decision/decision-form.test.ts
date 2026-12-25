@@ -115,6 +115,12 @@ describe('toDecisionCreateBody', () => {
     });
   });
 
+  it('공급사 반품도 남은 수량 전부를 싣는다', () => {
+    expect(
+      toDecisionCreateBody(form({ dispositionTypeCode: 'RETURN' }), 7001, CONTEXT),
+    ).toMatchObject({ dispositionTypeCode: 'RETURN', decisionQty: 120, uomId: 7001 });
+  });
+
   it('⛔ 판정자·판정 시각을 싣지 않는다 — 서버가 채운다', () => {
     const body = toDecisionCreateBody(form(), 7001, CONTEXT);
 

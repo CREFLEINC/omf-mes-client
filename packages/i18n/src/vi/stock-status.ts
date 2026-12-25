@@ -94,7 +94,13 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     next: 'Tiếp',
     option: (lotNo: string, typeName: string, qty: number): string =>
       `${lotNo} · ${typeName} · ${qty.toLocaleString('ko-KR')}`,
-    types: { NORMAL: 'Bình thường', CONCESSION: 'Chấp nhận đặc biệt', SCRAP: 'Hủy' },
+    types: {
+      NORMAL: 'Bình thường',
+      CONCESSION: 'Chấp nhận đặc biệt',
+      SCRAP: 'Hủy',
+      REWORK: 'Làm lại',
+      RETURN: 'Trả nhà cung cấp',
+    },
   },
   actions: {
     prevPage: 'Trước',
@@ -104,6 +110,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     returnsShortcut: 'Đăng ký lại · yêu cầu hủy → quản lý tồn kho thành phẩm',
     reinstate: 'Đăng ký lại',
     requestDisposal: 'Yêu cầu hủy',
+    supplierReturn: 'Trả nhà cung cấp',
     batchDisposal: 'Hủy hàng loạt',
     batchDisposalBlind: 'Không thể hủy hàng loạt khi đang kiểm kê mù',
     stockWork: 'Thao tác tồn kho',

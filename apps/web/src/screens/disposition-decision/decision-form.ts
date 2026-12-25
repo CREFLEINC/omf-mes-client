@@ -148,7 +148,7 @@ export const toDecisionCreateBody = (
     return undefined;
   }
   return {
-    dispositionTypeCode: value.dispositionTypeCode as 'REWORK' | 'SCRAP' | 'NORMAL',
+    dispositionTypeCode: value.dispositionTypeCode as 'REWORK' | 'SCRAP' | 'NORMAL' | 'RETURN',
     decisionQty: context.remainingQty,
     uomId,
     reason,

@@ -40,7 +40,8 @@ import {
 } from './queries';
 import {
   expectedWarehouseType,
-  isConcession,
+  isRework,
+  skipsHoldRelease,
   remainingDays,
   remainingDecisionQty,
   type SelectOption,
@@ -48,7 +49,7 @@ import {
 
 const t = messages.stockReinstatement;
 
-const conflictMessage = (error: ApiError | null): string | null => {
+const conflictMessage = (error: ApiError | null, rework: boolean): string | null => {
   if (error === null || error.kind !== 'conflict') return null;
   switch (error.code) {
     case 'ALREADY_REINSTATED':
@@ -56,7 +57,7 @@ const conflictMessage = (error: ApiError | null): string | null => {
     case 'HOLD_ALREADY_RELEASED':
       return t.conflict.released;
     case 'DISPOSITION_NOT_REINSTATABLE':
-      return t.conflict.notEligible;
+      return rework ? t.conflict.reworkNotPassed : t.conflict.notEligible;
     case 'INVALID_STATE':
       return t.conflict.invalidState;
     default:
@@ -64,8 +65,14 @@ const conflictMessage = (error: ApiError | null): string | null => {
   }
 };
 
-const ReinstatementErrorBanner = ({ error }: { error: ApiError | null }) => {
-  const message = conflictMessage(error);
+const ReinstatementErrorBanner = ({
+  error,
+  rework,
+}: {
+  error: ApiError | null;
+  rework: boolean;
+}) => {
+  const message = conflictMessage(error, rework);
   return message === null ? (
     <SaveErrorBanner error={error} />
   ) : (
@@ -153,7 +160,8 @@ export interface ReinstatementDialogProps {
 export const ReinstatementDialog = ({ decisionId, onClose, onDone }: ReinstatementDialogProps) => {
   const decision = useDecision(decisionId);
   const selected = decision.data ?? null;
-  const concession = selected !== null && isConcession(selected);
+  const skipsHold = selected !== null && skipsHoldRelease(selected);
+  const rework = selected !== null && isRework(selected);
   const lotId = selected?.lotId ?? null;
   const nonconformance = useNonconformance(selected?.nonconformanceId ?? null);
   const resolvedItemId = selected?.itemId ?? nonconformance.data?.itemId ?? null;
@@ -162,7 +170,7 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
   const lot = useLotDetail(lotId);
   const lotStatus = useLotStatus(lotId, resolvedItemId, selected?.lotNo ?? null);
   const itemType = useItemType(resolvedItemId);
-  const holds = useOpenHolds(concession ? null : lotId);
+  const holds = useOpenHolds(skipsHold ? null : lotId);
 
   const [draft, setDraft] = useState<ReinstatementDraft>(EMPTY_DRAFT);
   const [errors, setErrors] = useState<DraftErrors>({});
@@ -240,7 +248,7 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
       maxQty,
       stockableLocationCount,
       releaseReasonsReady: (lookups.data?.releaseReasons.length ?? 0) > 0,
-      concession,
+      skipsHold,
       text: t.form,
     });
     setErrors(nextErrors);
@@ -263,7 +271,7 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
         lotId,
         versionNo: lotStatus.data.versionNo,
         uomId: lotStatus.data.uomId ?? selected.uomId,
-        concession,
+        skipsHold,
         now: new Date(),
       }),
     );
@@ -283,7 +291,8 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
     (warehouse) => warehouse.warehouseId === lotStatus.data?.warehouseId,
   );
   const wantedType = itemType.data === undefined ? undefined : expectedWarehouseType(itemType.data);
-  const noReleasableHold = !concession && holds.isSuccess && (holds.data ?? []).length === 0;
+  const noHoldTitle = rework ? t.warning.reworkTitle : skipsHold ? t.warning.concessionTitle : null;
+  const noReleasableHold = !skipsHold && holds.isSuccess && (holds.data ?? []).length === 0;
   const targetWarehouses =
     wantedType === undefined || noReleasableHold
       ? []
@@ -378,7 +387,7 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
               onChange={(value) => setDraft((current) => ({ ...current, toLocationId: value }))}
             />
           )}
-          {!concession && (
+          {!skipsHold && (
             <SelectField
               label={t.fields.hold}
               required
@@ -403,7 +412,7 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
               onChange={(event) => setDraft((current) => ({ ...current, qty: event.target.value }))}
             />
           </div>
-          {!concession && (
+          {!skipsHold && (
             <SelectField
               label={t.fields.releaseReason}
               required
@@ -436,7 +445,9 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
             />
           </div>
         </div>
-        {concession && <p className="field-note">{t.values.concessionNote}</p>}
+        {skipsHold && (
+          <p className="field-note">{rework ? t.values.reworkNote : t.values.concessionNote}</p>
+        )}
         {days !== null && days < 180 && (
           <AlertBanner variant="warning">{t.warning.shelfLife(days)}</AlertBanner>
         )}
@@ -444,20 +455,20 @@ export const ReinstatementDialog = ({ decisionId, onClose, onDone }: Reinstateme
           className="iqc-inspection-action-note users-roles-dialog-note stock-reinstatement-caution"
           data-tone="warning"
           role="note"
-          aria-label={concession ? t.warning.concessionTitle : t.warning.title}
+          aria-label={noHoldTitle ?? t.warning.title}
         >
           <Icon name="warning" size={16} aria-hidden />
           <span>
-            <strong>{concession ? t.warning.concessionTitle : t.warning.title}</strong>
+            <strong>{noHoldTitle ?? t.warning.title}</strong>
             <span className="stock-reinstatement-caution-line">
-              {concession
+              {skipsHold
                 ? t.warning.concessionStock(Number(draft.qty) || 0)
                 : t.warning.stock(stockTarget, Number(draft.qty) || 0, uom)}
             </span>
             <span className="stock-reinstatement-caution-line">{t.warning.noUndo}</span>
           </span>
         </p>
-        <ReinstatementErrorBanner error={reinstate.error} />
+        <ReinstatementErrorBanner error={reinstate.error} rework={rework} />
       </>
     );
 

@@ -25395,7 +25395,7 @@ export interface paths {
            *     서버 구현 기준: 질의는 아직 C17~C20을 받지 않고 400으로 거부한다. 응답 행에는 C17~C20이 실릴 수 있다(통보 218).
            */
           transitionCode?:
-            'C4' | 'C5' | 'C6' | 'C7' | 'C8' | 'C9' | 'C10' | 'C14' | 'C15' | 'C29' | 'C31';
+            'C4' | 'C5' | 'C6' | 'C7' | 'C8' | 'C9' | 'C10' | 'C14' | 'C15' | 'C29' | 'C31' | 'C32';
         };
         header?: never;
         path?: never;
@@ -44202,7 +44202,7 @@ export interface paths {
       parameters: {
         query?: {
           /** @description 재작업 · 폐기 · 정상 */
-          dispositionTypeCode?: 'REWORK' | 'SCRAP' | 'NORMAL' | 'SORT' | 'CONCESSION';
+          dispositionTypeCode?: 'REWORK' | 'SCRAP' | 'NORMAL' | 'SORT' | 'CONCESSION' | 'RETURN';
           nonconformanceId?: number;
           lotId?: number;
           itemId?: number;
@@ -62559,7 +62559,8 @@ export interface components {
         | 'C19'
         | 'C20'
         | 'C29'
-        | 'C31';
+        | 'C31'
+        | 'C32';
       /** @example 값 */
       reason?: string | null;
       /**
@@ -76165,7 +76166,7 @@ export interface components {
        * @description 처분 유형. ✅ **값 목록 확정 2026-09-01(사용자 · omf-mes#336)** — REWORK 재작업 · SCRAP 폐기 · NORMAL 정상 셋이다. ⛔ 선별은 1차 범위 밖이라 값이 와도 실행 화면이 없다(omf-mes#118 종결). ⚠ mdm 계약의 DefectCode.dispositionTypeCode(['REWORKABLE','SCRAP'])와 «같은 그룹이 아니다» — 그쪽은 불량코드가 가진 처분 «성향»이고 이 칸은 실제 처분 «결정»이다. 한 그룹으로 묶지 않는다(공유계약 G-32). ⚠ SCRAP 은 LOT_STATUS 의 SCRAPPED 와 낱말이 닮았으나 축이 다르다 — LOT 의 «상태» ↔ 처분의 «결정». 스키마가 갈려 있어 값 수준에서 섞이지 않는다(✓확정 2026-09-01 사용자). ⛔ 공통코드 그룹으로 받지 않는다 — 진입 목록이 이 값으로 갈리고(W-04-10·W-04-11) 후속 화면이 값마다 붙는다. 고객이 늘리면 후속 없는 처분이 생긴다(공유계약 G-31)
        * @enum {string}
        */
-      dispositionTypeCode: 'REWORK' | 'SCRAP' | 'NORMAL' | 'SORT' | 'CONCESSION';
+      dispositionTypeCode: 'REWORK' | 'SCRAP' | 'NORMAL' | 'SORT' | 'CONCESSION' | 'RETURN';
       /**
        * Format: double
        * @example 30
@@ -76309,7 +76310,7 @@ export interface components {
        * @description 처분 유형. ✅ **값 목록 확정 2026-09-01(사용자 · omf-mes#336)** — REWORK 재작업 · SCRAP 폐기 · NORMAL 정상 셋이다. ⛔ 선별은 1차 범위 밖이라 값이 와도 실행 화면이 없다(omf-mes#118 종결). ⚠ mdm 계약의 DefectCode.dispositionTypeCode(['REWORKABLE','SCRAP'])와 «같은 그룹이 아니다» — 그쪽은 불량코드가 가진 처분 «성향»이고 이 칸은 실제 처분 «결정»이다. 한 그룹으로 묶지 않는다(공유계약 G-32). ⚠ SCRAP 은 LOT_STATUS 의 SCRAPPED 와 낱말이 닮았으나 축이 다르다 — LOT 의 «상태» ↔ 처분의 «결정». 스키마가 갈려 있어 값 수준에서 섞이지 않는다(✓확정 2026-09-01 사용자). ⛔ 공통코드 그룹으로 받지 않는다 — 진입 목록이 이 값으로 갈리고(W-04-10·W-04-11) 후속 화면이 값마다 붙는다. 고객이 늘리면 후속 없는 처분이 생긴다(공유계약 G-31) ⭐ SORT(선별)는 자재 입하 IQC 부적합(입하 LOT 검사)에서 불량 자재 관리 LOT 를 새 입하 LOT 으로 분리한다 — 본문은 lotIds(+정보 수량 goodQty·defectQty)이고 decisionQty·uomId 를 받지 않는다(R-14b). 수량으로 LOT 을 나누는 옛 선별 본문(lotIds 없음)은 400(FR-038), 반품·OQC·이전 데이터 부적합의 선별도 400. 근거: 피처 005 §10 · FR-041 · R-14b · omf-all-around#254 · FR-038 · D-14
        * @enum {string}
        */
-      dispositionTypeCode: 'REWORK' | 'SCRAP' | 'NORMAL' | 'SORT' | 'CONCESSION';
+      dispositionTypeCode: 'REWORK' | 'SCRAP' | 'NORMAL' | 'SORT' | 'CONCESSION' | 'RETURN';
       /**
        * Format: double
        * @description 0 초과다 — 물리 CHECK 가 (> 0) 이고 정수 하한이 아니다. 단위마다 소수 자릿수가 있어(mdm.uom.decimalScale) 1 미만이 성립한다. 남은 수량 이하인지는 서버가 판정한다(409). 근거: W-03-10 §2-1 · §4-B · omf-mes#253
