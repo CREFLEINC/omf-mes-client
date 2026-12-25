@@ -34,6 +34,7 @@ const lookupOf = (overrides: Partial<MaterialReturnLotLookup> = {}): MaterialRet
   item: { itemId: 11, itemCode: 'SYN-A100', itemName: '합성 볼트 M4×10' },
   uom: { uomId: 1, uomCode: 'EA' },
   returnableQty: 100,
+  fieldReturnPendingQty: 0,
   suggestedQty: 80,
   workOrder: { workOrderId: 610, workOrderNo: 'WO-SYN-0010', finalized: false },
   issueWarehouse: { warehouseId: 31, warehouseName: 'G 생산창고' },
@@ -80,6 +81,7 @@ const WO_LOT: ReturnWorkOrderLot = {
   issuedAt: '2026-11-27T02:40:00Z',
   issueQty: 300,
   returnableQty: 300,
+  fieldReturnPendingQty: 0,
   suggestedQty: 280,
   labelUnprinted: true,
 };

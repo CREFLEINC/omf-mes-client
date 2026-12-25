@@ -19,7 +19,14 @@ import {
 } from '../../patterns/pop-uniform';
 import { PuSearchBox } from '../../patterns/pop-uniform/search-box';
 import { toApiError } from '../../patterns/request';
-import { defaultQtyTextOf, lineOf, qtyHintOf, typeQtyKey, type ReturnLine } from './lines';
+import {
+  lineDefaultQtyText,
+  lineOf,
+  pendingQtyOf,
+  qtyHintOf,
+  typeQtyKey,
+  type ReturnLine,
+} from './lines';
 import {
   useReturnLookup,
   useReturnWorkOrderLots,
@@ -60,7 +67,11 @@ type QtyProblem = 'range' | 'integer' | null;
 const defaultQtyOf = (lot: ReturnWorkOrderLot | undefined): string =>
   lot === undefined
     ? ''
-    : defaultQtyTextOf((lot.suggestedQty as number | undefined) ?? null, lot.returnableQty);
+    : lineDefaultQtyText(
+        pendingQtyOf(lot.fieldReturnPendingQty),
+        (lot.suggestedQty as number | undefined) ?? null,
+        lot.returnableQty,
+      );
 
 const qtyProblemOf = (text: string, lot: ReturnWorkOrderLot | null): QtyProblem => {
   const qty = parseQtyInput(text);
@@ -128,7 +139,11 @@ export const FindByWorkOrderDialog = ({
     setAddError(null);
     lookup.mutate(lot.lotNo, {
       onSuccess: (found) => {
-        onAdd(lineOf(found, picked.workOrderId, qtyText));
+        onAdd({
+          ...lineOf(found, picked.workOrderId, qtyText),
+          /* 라벨 수량은 이 W/O 몫의 반납이다 — LOT 조회 값은 W/O 들의 합이다(#2772). */
+          fieldReturnQty: pendingQtyOf(lot.fieldReturnPendingQty),
+        });
       },
       onError: (cause) => {
         const error = toApiError(cause);
@@ -244,6 +259,7 @@ export const FindByWorkOrderDialog = ({
                       (lot.suggestedQty as number | undefined) ?? null,
                       lot.returnableQty,
                       lot.uom.uomCode,
+                      pendingQtyOf(lot.fieldReturnPendingQty),
                     )}
                   </span>
                   {qtyProblem === null ? null : (

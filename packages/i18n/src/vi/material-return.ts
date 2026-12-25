@@ -30,6 +30,7 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     returnableHint: (qty: string) => `Có thể trả ${qty}`,
     fillLeft: (qty: string) => `Nhập số còn lại ${qty}`,
     leftHint: (qty: string) => `Còn lại ${qty}`,
+    fieldReturnHint: (qty: string) => `SL trả từ POP sản xuất ${qty}`,
     qtyOver: (qty: string) => `Số lượng trả phải không quá ${qty}.`,
     qtyInteger: 'Đơn vị này không nhập số lẻ.',
     noLine: 'Chọn một LOT trong danh sách để nhập số lượng.',
@@ -114,6 +115,17 @@ export const materialReturn: Translated<typeof ko.materialReturn> = {
     next: 'Tiếp',
   },
 
+  relabel: {
+    title: 'SL nhận khác với nhãn trả',
+    body: (count: number) =>
+      `${count} LOT có SL nhận khác với nhãn trả từ POP sản xuất. Hãy in lại nhãn theo SL nhận và dán lại.`,
+    print: 'In lại nhãn',
+    printing: 'Đang in…',
+    later: 'Để sau (in lại tại Tra cứu tồn kho)',
+    printed: (count: number) => `Đã in lại ${count} nhãn theo SL nhận.`,
+    failed: (reason: string) => `Không in lại được nhãn. ${reason} Hãy in lại tại Tra cứu tồn kho.`,
+    failedNoReason: 'Không in lại được nhãn. Hãy in lại tại Tra cứu tồn kho.',
+  },
   label: {
     title: (count: number) => `${count} LOT chưa có nhãn — hãy in nhãn LOT vật tư`,
     body: 'Đã nhận nhập trả. Các LOT này chưa có nhãn. Hãy in ngay và dán lên vật tư.',

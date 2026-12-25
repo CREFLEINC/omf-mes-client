@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { formatBaseQty, isCountUom, parseQtyInput } from '../../patterns/package-qty';
 import { applyKeypadKey, type PuKey } from '../../patterns/pop-uniform';
 import { plantToday } from '../../patterns/plant-time';
+import type { ReturnLabelLot } from '../../patterns/return-label-print';
 
 export type MaterialReturnLotLookup = components['schemas']['MaterialReturnLotLookup'];
 export type MaterialReturnReceive = components['schemas']['MaterialReturnReceive'];
@@ -16,6 +17,8 @@ export interface ReturnLine {
   uomCode: string;
   returnableQty: number;
   suggestedQty: number | null;
+  /** 생산 POP 반납 기록 중 아직 입고 안 된 양(#2772) — 없으면(0) null. 수량 칸 기본값이고, 받은 양이 다르면 라벨을 다시 낸다. */
+  fieldReturnQty: number | null;
   issueWarehouse: { warehouseId: number; warehouseName: string };
   pickedWorkOrderId: number | null;
   qtyText: string;
@@ -32,10 +35,21 @@ export const typeQtyKey = (
   { decimal, fresh }: { decimal: boolean; fresh: boolean },
 ): string => applyKeypadKey(fresh && key !== 'back' ? '' : value, key, { decimal });
 
+export const pendingQtyOf = (qty: number | null | undefined): number | null =>
+  qty === null || qty === undefined || qty <= 0 ? null : qty;
+
+/** 수량 칸 기본값 — 생산 POP 반납 수량이 있으면 그 값, 없으면 남은 양(사용자 결정 2026-12-25 · #2772). */
+export const lineDefaultQtyText = (
+  fieldReturnQty: number | null,
+  suggestedQty: number | null,
+  returnableQty: number,
+): string => defaultQtyTextOf(fieldReturnQty ?? suggestedQty, returnableQty);
+
 export const lineOf = (
   lookup: MaterialReturnLotLookup,
   pickedWorkOrderId: number | null = null,
-  qtyText = defaultQtyTextOf(
+  qtyText = lineDefaultQtyText(
+    pendingQtyOf(lookup.fieldReturnPendingQty),
     (lookup.suggestedQty as number | undefined) ?? null,
     lookup.returnableQty,
   ),
@@ -47,6 +61,7 @@ export const lineOf = (
   uomCode: lookup.uom.uomCode,
   returnableQty: lookup.returnableQty,
   suggestedQty: (lookup.suggestedQty as number | undefined) ?? null,
+  fieldReturnQty: pendingQtyOf(lookup.fieldReturnPendingQty),
   issueWarehouse: {
     warehouseId: lookup.issueWarehouse.warehouseId,
     warehouseName: lookup.issueWarehouse.warehouseName,
@@ -59,14 +74,37 @@ export const qtyHintOf = (
   suggestedQty: number | null,
   returnableQty: number,
   uomCode: string,
+  fieldReturnQty: number | null = null,
 ): string => {
   const t = messages.materialReturn.pop;
   const returnable = t.returnableHint(formatBaseQty(returnableQty, uomCode));
 
+  if (fieldReturnQty !== null)
+    return `${t.fieldReturnHint(formatBaseQty(fieldReturnQty, uomCode))}, ${returnable}`;
   return suggestedQty === null
     ? returnable
     : `${t.leftHint(formatBaseQty(suggestedQty, uomCode))}, ${returnable}`;
 };
+
+/** 받은 수량이 생산 POP 반납 수량(라벨 수량)과 다른 LOT — 받은 수량으로 라벨을 다시 낸다(#2772). */
+export const relabelLotsOf = (
+  sent: readonly ReturnLine[],
+  received: readonly { lotId: number; qty: number }[],
+): ReturnLabelLot[] =>
+  sent.flatMap((line) => {
+    const got = received.find((each) => each.lotId === line.lotId)?.qty;
+    return line.fieldReturnQty === null || got === undefined || got === line.fieldReturnQty
+      ? []
+      : [
+          {
+            lotId: line.lotId,
+            lotNo: line.lotNo,
+            itemCode: line.itemCode,
+            itemName: line.itemName,
+            qty: got,
+          },
+        ];
+  });
 
 export const addLine = (
   lines: readonly ReturnLine[],

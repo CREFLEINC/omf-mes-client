@@ -40,16 +40,19 @@ import {
 import { usePrinters, useShellSelectsPrinter } from '../pop-material-lot-label/queries';
 import { FindByWorkOrderDialog } from './find-by-wo';
 import { ReturnLabelDialog, type LabelOutcome } from './label-dialog';
+import { RelabelDialog, relabelOutcomeOf } from './relabel-dialog';
+import { useReturnLabelPrint, type ReturnLabelLot } from '../../patterns/return-label-print';
 import {
   addLine,
   canSubmit,
   blockedReasonOf,
-  defaultQtyTextOf,
+  lineDefaultQtyText,
   destinationOf,
   isReady,
   lineIndexOfField,
   lineOf,
   qtyHintOf,
+  relabelLotsOf,
   qtyProblemOf,
   removeLine,
   totalsOf,
@@ -169,6 +172,12 @@ const ReturnWork = () => {
   const [isFindOpen, setFindOpen] = useState(false);
   const [labelLots, setLabelLots] = useState<{ lotId: number; qty: number }[] | null>(null);
   const [pendingCount, setPendingCount] = useState(pendingMaterialReturnCount);
+  /** 받은 수량이 생산 POP 반납 라벨과 다른 LOT(#2772) — 미발행 라벨 창이 닫힌 뒤 띄운다. */
+  const [relabel, setRelabel] = useState<{
+    lots: ReturnLabelLot[];
+    uomCodes: ReadonlyMap<number, string>;
+  } | null>(null);
+  const relabelPrint = useReturnLabelPrint(workerNo, plantId);
 
   const isBusy = lookup.isPending || receive.isPending;
   const current = selected === null ? null : (lines[selected] ?? null);
@@ -270,6 +279,16 @@ const ReturnWork = () => {
             .filter((lot) => lot.labelUnprinted)
             .map((lot) => ({ lotId: lot.lotId, qty: lot.qty }));
           if (unprinted.length > 0) setLabelLots(unprinted);
+          const unprintedIds = new Set(unprinted.map((lot) => lot.lotId));
+          const changed = relabelLotsOf(sent, returned).filter(
+            (lot) => !unprintedIds.has(lot.lotId),
+          );
+          if (changed.length > 0) {
+            setRelabel({
+              lots: changed,
+              uomCodes: new Map(sent.map((line) => [line.lotId, line.uomCode])),
+            });
+          }
         },
         onError: (cause) => {
           const apiError = toApiError(cause);
@@ -288,6 +307,19 @@ const ReturnWork = () => {
     );
   };
 
+  const printRelabel = async (lots: readonly ReturnLabelLot[]): Promise<void> => {
+    const r = words().relabel;
+    const outcome = relabelOutcomeOf(await relabelPrint.print(lots));
+    setRelabel(null);
+    if (outcome.kind === 'printed') setNotice({ tone: 'ok', text: r.printed(outcome.count) });
+    if (outcome.kind === 'failed') {
+      setNotice({
+        tone: 'bad',
+        text: outcome.reason === null ? r.failedNoReason : r.failed(outcome.reason),
+      });
+    }
+  };
+
   const finishLabels = (outcome: LabelOutcome): void => {
     const l = words().label;
     setLabelLots(null);
@@ -301,7 +333,9 @@ const ReturnWork = () => {
   };
 
   const leftQtyText =
-    current === null ? '' : defaultQtyTextOf(current.suggestedQty, current.returnableQty);
+    current === null
+      ? ''
+      : lineDefaultQtyText(current.fieldReturnQty, current.suggestedQty, current.returnableQty);
   const decimal = current === null ? true : !isCountUom(current.uomCode);
   const pressQtyKey = (key: PuKey): void => {
     if (current === null) return;
@@ -440,7 +474,12 @@ const ReturnWork = () => {
                   })}
                 />
                 <span className="pmr-hint">
-                  {qtyHintOf(current.suggestedQty, current.returnableQty, current.uomCode)}
+                  {qtyHintOf(
+                    current.suggestedQty,
+                    current.returnableQty,
+                    current.uomCode,
+                    current.fieldReturnQty,
+                  )}
                 </span>
                 {leftQtyText === '' ? null : (
                   <PuButton
@@ -508,6 +547,20 @@ const ReturnWork = () => {
           onDone={finishLabels}
         />
       )}
+      {labelLots === null && relabel !== null ? (
+        <RelabelDialog
+          lots={relabel.lots}
+          uomCodeOf={(lotId) => relabel.uomCodes.get(lotId) ?? ''}
+          isPrinting={relabelPrint.isPrinting}
+          canPrint={workerNo !== null}
+          onPrint={() => {
+            void printRelabel(relabel.lots);
+          }}
+          onLater={() => {
+            setRelabel(null);
+          }}
+        />
+      ) : null}
     </main>
   );
 };
