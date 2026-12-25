@@ -68,3 +68,7 @@ export const listLotNos = (lotNos: readonly string[]): ReadonlyMap<string, strin
     }),
   );
 };
+
+const LONG_LABEL = 14;
+
+export const isLongLotLabel = (label: string): boolean => label.length > LONG_LABEL;

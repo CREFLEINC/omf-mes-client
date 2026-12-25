@@ -32,6 +32,12 @@
   font-weight: 700;
 }
 
+.lot-table .lot-table__no[data-long='true'] {
+  min-width: 14ch;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
 .lot-table__muted {
   color: var(--on-surface-muted);
 }

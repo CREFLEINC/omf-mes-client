@@ -4,7 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { useId } from 'react';
 
 import { Button } from '../../patterns/button';
-import { shortLotNos } from '../../patterns/lot-short-no';
+import { isLongLotLabel, listLotNos } from '../../patterns/lot-short-no';
 import { packageUnitOf, qtyNumber, qtyText } from './lot-format';
 import { isReceiving, receivedLotsOf } from './receipt';
 import { Words } from '../../patterns/words';
@@ -37,7 +37,7 @@ export const ItemLots = ({
   onDismiss,
 }: ItemLotsProps) => {
   const lots = receivedLotsOf(detail);
-  const shortNos = shortLotNos(lots.map((lot) => lot.lotNo));
+  const shortNos = listLotNos(lots.map((lot) => lot.lotNo));
   const receiving = isReceiving(detail);
   const lockId = useId();
 
@@ -75,7 +75,11 @@ export const ItemLots = ({
               {lots.map((lot, index) => (
                 <tr key={lot.lotId}>
                   <td className="item-lots__no">{index + 1}</td>
-                  <td data-full-lot={lot.lotNo} className="lot-table__no">
+                  <td
+                    data-full-lot={lot.lotNo}
+                    data-long={isLongLotLabel(shortNos.get(lot.lotNo) ?? lot.lotNo)}
+                    className="lot-table__no"
+                  >
                     {shortNos.get(lot.lotNo) ?? lot.lotNo}
                   </td>
                   <td>

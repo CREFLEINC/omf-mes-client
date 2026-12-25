@@ -813,6 +813,7 @@
 
 .list-box.pick-cancel {
   display: grid;
+  grid-auto-rows: max-content;
   max-height: 40vh;
   margin: 8px 0 12px;
   overflow-y: auto;
@@ -841,7 +842,10 @@
 }
 
 .pick-cancel__lot {
+  font-family: var(--font-mono);
+  font-weight: 700;
   overflow-wrap: anywhere;
+  white-space: normal;
 }
 
 .picking-out__title-row {
