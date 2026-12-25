@@ -8,7 +8,7 @@ import { PuToastHost } from '../../patterns/pop-uniform';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import type { GoodsIssueBundle } from './bundles';
 import { GoodsIssueQrScreen } from './screen';
-import { FAILED_ISSUE, PRINTED_ISSUE } from './split-fixtures';
+import { demandWorkOrder, FAILED_ISSUE, PRINTED_ISSUE } from './split-fixtures';
 
 const t = messages.goodsIssueQr;
 const b = t.bundle;
@@ -38,13 +38,14 @@ const bundle = (overrides: Partial<GoodsIssueBundle> = {}): GoodsIssueBundle => 
   ...overrides,
 });
 
-const A = bundle();
+const A = bundle({ demandWorkOrders: [demandWorkOrder(1, 'SYN-L1')] });
 const B = bundle({
   item: { itemId: 2, itemCode: 'SYN-B', itemName: '합성 커버' },
   qty: 10,
   lots: [{ lotId: 13, lotNo: 'SYN-B|10|0001', qty: 10 }],
   labelLineId: 7603,
   labelLineNo: 3,
+  demandWorkOrders: [demandWorkOrder(1, 'SYN-L1'), demandWorkOrder(2, 'SYN-L2')],
 });
 const FAILED = bundle({
   goodsIssueId: 7502,
@@ -194,5 +195,28 @@ describe('P-01-02 묶음 라벨', () => {
     ).toBeInTheDocument();
     expect(issued).toHaveLength(1);
     expect(reported).toEqual([{ outcome: 'FAILED', failureReason: '용지 없음' }]);
+  });
+
+  it('묶음 머리에 자재를 쓸 생산라인을 한 번씩 보이고, 미리보기에 작업지시와 생산라인을 보인다', async () => {
+    const { user } = await render();
+    await tile(A);
+
+    const group = within(screen.getByRole('region', { name: b.issue(A.goodsIssueNo) }));
+    expect(group.getByText(t.group.productionLine('SYN-L1, SYN-L2'))).toBeInTheDocument();
+    const withoutDemand = within(
+      screen.getByRole('region', { name: b.issue(FAILED.goodsIssueNo) }),
+    );
+    expect(withoutDemand.queryByText(/^생산라인/u)).toBeNull();
+
+    await user.click(await tile(B));
+    await user.click(screen.getByRole('button', { name: t.bar.print(1) }));
+    const list = within(
+      within(await screen.findByRole('dialog')).getByRole('list', { name: t.preview.workOrders }),
+    );
+    const [first, second] = list.getAllByRole('listitem');
+    expect(first).toHaveTextContent('SYN-WO-1');
+    expect(first).toHaveTextContent(t.group.productionLine('SYN-L1'));
+    expect(second).toHaveTextContent('SYN-WO-2');
+    expect(second).toHaveTextContent(t.group.productionLine('SYN-L2'));
   });
 });

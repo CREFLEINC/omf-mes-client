@@ -41,9 +41,11 @@ import {
   type GoodsIssueBundle,
 } from './bundles';
 import {
+  DemandWorkOrderRows,
   LabelStatus,
   LotNoText,
   ReasonDialog,
+  demandLinesOf,
   destinationOf,
   shortAt,
   toResultView,
@@ -472,6 +474,7 @@ const BundleGroupCard = ({
   if (first === undefined) return null;
 
   const destination = destinationOf(first.destination);
+  const lineCodes = demandLinesOf(group.bundles.map((bundle) => bundle.demandWorkOrders));
 
   return (
     <section
@@ -482,7 +485,12 @@ const BundleGroupCard = ({
       <header className="giq-bundle-head">
         <b>{b.issue(first.goodsIssueNo)}</b>
         <span>{b.issuedAt(shortAt(first.issuedAt))}</span>
-        {destination === '' ? null : <span>{b.destination(destination)}</span>}
+        {destination === '' && lineCodes === '' ? null : (
+          <span className="giq-origin-line">
+            {destination === '' ? null : <span>{b.destination(destination)}</span>}
+            {lineCodes === '' ? null : <span>{t.group.productionLine(lineCodes)}</span>}
+          </span>
+        )}
         <PuButton
           size="sm"
           disabled={isLocked}
@@ -583,6 +591,7 @@ const BundlePreviewDialog = ({
               ))}
             </ul>
           </dd>
+          <DemandWorkOrderRows workOrders={bundle.demandWorkOrders} />
         </dl>
         {bundles.length > 1 ? (
           <nav className="giq-preview-pager" aria-label={t.preview.page(index + 1, bundles.length)}>

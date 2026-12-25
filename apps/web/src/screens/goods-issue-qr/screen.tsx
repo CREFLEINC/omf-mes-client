@@ -33,9 +33,11 @@ import { useReissueReasons } from '../pop-material-lot-label/queries';
 import { BundleLabels } from './bundle-labels';
 import { useGoodsIssueBundles } from './bundles';
 import {
+  DemandWorkOrderRows,
   LabelStatus,
   LotNoText,
   ReasonDialog,
+  demandLinesOf,
   destinationOf,
   shortAt,
   toResultView,
@@ -575,6 +577,8 @@ const SplitGroupCard = ({
 
   if (first === undefined) return null;
 
+  const lineCodes = demandLinesOf(group.lots.map((lot) => lot.demandWorkOrders));
+
   return (
     <section
       className="giq-group"
@@ -590,6 +594,7 @@ const SplitGroupCard = ({
           <span className="giq-origin-line">
             <span>{groupSourceText(first)}</span>
             <span>{t.group.splitAt(shortAt(first.splitAt))}</span>
+            {lineCodes === '' ? null : <span>{t.group.productionLine(lineCodes)}</span>}
             {packageNote === undefined ? null : <span title={packageNote}>{packageNote}</span>}
           </span>
         </div>
@@ -776,6 +781,7 @@ const PreviewDialog = ({
               </dd>
             </>
           )}
+          <DemandWorkOrderRows workOrders={lot.demandWorkOrders} />
         </dl>
         {lots.length > 1 ? (
           <nav className="giq-preview-pager" aria-label={t.preview.page(index + 1, lots.length)}>

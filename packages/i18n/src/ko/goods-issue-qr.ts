@@ -82,6 +82,7 @@ export const goodsIssueQr = {
     issue: (issueNo: string, lineNo: string) => `출고번호 ${issueNo} 라인 ${lineNo}`,
     picking: (pickingNo: string, lineNo: string) => `피킹번호 ${pickingNo} 라인 ${lineNo}`,
     splitAt: (time: string) => `분할 ${time}`,
+    productionLine: (lineCodes: string) => `생산라인 ${lineCodes}`,
     split: (order: number) => `분할 ${String(order)}`,
     selectAll: (count: number) => `${String(count)}장 모두 선택`,
     toggleOf: (itemName: string, isOn: boolean, count: number) =>
@@ -152,6 +153,7 @@ export const goodsIssueQr = {
     bagValue: (qty: string, source: string, destination: string) =>
       `${qty}${source === '' ? '' : ` · ${source}`}${destination === '' ? '' : ` · 도착 창고 ${destination}`}`,
     parent: '기존 LOT 번호',
+    workOrders: '작업지시',
     remainBag: '부착할 곳',
     remainValue: (qty: string, source: string, location: string) =>
       `${location === '' ? '창고' : `${location} 위치`}에 남은 기존 LOT ${qty}${source === '' ? '' : ` (${source}에서 일부 분할)`}`,

@@ -1,3 +1,4 @@
+import { demandLineCodes, mergeDemandWorkOrders, type DemandWorkOrder } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useState, type ReactNode } from 'react';
 
@@ -31,6 +32,32 @@ export const destinationOf = (destination: SplitMaterialLot['destination']): str
   const { warehouseCode, locationCode, systemRoleCode } = destination;
   return `${warehouseCode} ${systemRoleCode === null ? locationCode : SYSTEM_ROLE_NAMES[systemRoleCode]}`;
 };
+
+export const demandLinesOf = (lists: readonly (readonly DemandWorkOrder[] | undefined)[]): string =>
+  demandLineCodes(mergeDemandWorkOrders(lists)).join(', ');
+
+export const DemandWorkOrderRows = ({
+  workOrders,
+}: {
+  workOrders: readonly DemandWorkOrder[] | undefined;
+}) =>
+  workOrders === undefined || workOrders.length === 0 ? null : (
+    <>
+      <dt>{t.preview.workOrders}</dt>
+      <dd>
+        <ul className="giq-bundle-lots" aria-label={t.preview.workOrders}>
+          {workOrders.map((workOrder) => (
+            <li key={workOrder.workOrderId}>
+              <span className="pu-mono">{workOrder.workOrderNo}</span>
+              {workOrder.productionLine === null ? null : (
+                <span>{t.group.productionLine(workOrder.productionLine.lineCode)}</span>
+              )}
+            </li>
+          ))}
+        </ul>
+      </dd>
+    </>
+  );
 
 interface ResultView {
   tone: PuToastTone;
