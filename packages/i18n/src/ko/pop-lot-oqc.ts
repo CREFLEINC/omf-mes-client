@@ -66,6 +66,8 @@ export const popLotOqc = {
     section: '검사 항목',
     empty: '다른 LOT을 스캔해 주세요',
     judgment: '판정',
+    xrfNotRecorded: (count: number): string =>
+      `XRF 항목 ${String(count)}개는 POP에서 입력할 수 없어 기록되지 않습니다. XRF 값을 남기려면 관리웹 OQC에서 판정해 주세요.`,
     reason: '재검사 사유',
     reasonHelp: (judgment: string): string => `직전 판정이 ${judgment}라 필요합니다`,
     reasonPlaceholder: '사유 선택',
@@ -89,7 +91,6 @@ export const popLotOqc = {
     judgment: '판정을 골라 주세요',
     reason: '재검사 사유를 골라 주세요',
     defects: '불합격 사유는 불량 코드와 개수를 함께 넣어 주세요',
-    xrf: 'XRF 검사가 있는 기준이라 관리웹 출하 OQC에서 검사합니다',
     ready: '판정을 저장할 수 있습니다',
     readyWithMissing: (count: number): string =>
       `OK/NG가 없는 필수 항목 ${String(count)}개는 기록되지 않습니다. 이대로 저장할 수 있습니다`,

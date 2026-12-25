@@ -381,16 +381,20 @@ describe('OQC 검사 LOT 스캔 판정', () => {
     expect(writes).toHaveLength(0);
   });
 
-  it('XRF 항목이 있는 기준이면 관리웹 출하 OQC 로 안내하고 판정 저장을 막는다', async () => {
+  it('XRF 항목이 있는 기준도 값 없이 판정을 저장하고, 기록되지 않는다고 알린다', async () => {
     const user = userEvent.setup();
     const { writes } = renderScreen({ withItems: true, withXrf: true });
 
     await scan(user);
-    expect(await screen.findAllByText(t.bar.xrf)).toHaveLength(2);
+    expect(await screen.findByText(t.entry.xrfNotRecorded(1))).toBeInTheDocument();
     expect(screen.queryByRole('textbox', { name: /RoHS XRF/u })).toBeNull();
     await user.click(judgmentTile(messages.oqcInspection.shipment.judgments.ACCEPTED));
-    expect(submitButton()).toBeDisabled();
-    expect(writes).toHaveLength(0);
+    await user.click(submitButton());
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    const body = (await writes[0]?.json()) as { overallJudgmentCode: string; measurements?: [] };
+    expect(body.overallJudgmentCode).toBe('ACCEPTED');
+    expect(body.measurements ?? []).toEqual([]);
   });
 
   it('판정할 수 없는 LOT 은 까닭을 보이고 판정 칸을 열지 않는다', async () => {

@@ -257,6 +257,11 @@ export const PcLotWork = ({ form }: { form: PopLotOqcForm }) => {
             {problem}
           </p>
         )}
+        {form.open && form.itemForm.xrfPartCount > 0 ? (
+          <p className="psi-message is-warn">
+            {t.entry.xrfNotRecorded(form.itemForm.xrfPartCount)}
+          </p>
+        ) : null}
         <SaveErrorBanner error={form.saveError === null ? null : toApiError(form.saveError)} />
         <LotBody form={form} />
       </div>

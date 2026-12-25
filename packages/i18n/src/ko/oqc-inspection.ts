@@ -107,9 +107,11 @@ export const oqcInspection = {
     draftSaved: '임시 저장했습니다.',
     draftBlockedBySerials:
       '시리얼별 검사 결과는 임시 저장할 수 없습니다. 판정 확정으로 저장해 주세요.',
-    confirmBlockedByItems: '검사 항목을 모두 판정해야 확정할 수 있습니다.',
+    confirmBlockedByXrf: 'XRF 항목은 원소 값을 모두 입력하거나 모두 비워 주세요.',
     judgmentSectionTitle: '판정',
     saveNote: '확정한 뒤에는 판정을 수정할 수 없습니다.',
+    saveNoteWithUnjudged: (count: number): string =>
+      `판정하지 않은 검사 항목 ${String(count)}개는 저장되지 않습니다. 확정한 뒤에는 판정을 수정할 수 없습니다.`,
     over: (over: string): string => `검사 수량보다 ${over} 많습니다.`,
     quantityInvalid: '수량은 0 이상, 소수점 6자리까지 입력할 수 있습니다.',
 
@@ -393,10 +395,8 @@ export const oqcInspection = {
       saveFailed: '검사 결과를 저장하지 못했습니다.',
       planVersionNote: '검사 기준을 바꾸면 새로 의뢰되는 출하검사부터 적용됩니다.',
       noPlan: '적용된 검사 기준이 없습니다. 종합 판정만 입력해 주세요.',
-      fileUnlocked:
-        '적용한 피킹 LOT 에 첨부 파일이 있어 검사 항목을 모두 입력하지 않아도 판정할 수 있습니다. 입력한 항목만 저장됩니다.',
-      fileRequired:
-        '검사 항목을 모두 입력하거나, 적용한 피킹 LOT 에 파일을 첨부해 주세요. LOT 에 연결되지 않은 파일로는 확정할 수 없습니다.',
+      itemsOptional:
+        '검사 항목을 모두 입력하지 않아도 판정할 수 있습니다. 입력한 항목만 저장됩니다.',
       infoHeading: '검사 정보',
       inspectedQtyHint: '적용한 피킹 LOT 수량의 합계입니다.',
     },

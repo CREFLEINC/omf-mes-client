@@ -67,6 +67,8 @@ export const popLotOqc = {
     section: 'Hạng mục kiểm tra',
     empty: 'Hãy quét LOT khác',
     judgment: 'Đánh giá',
+    xrfNotRecorded: (count: number): string =>
+      `${String(count)} hạng mục XRF không nhập được trên POP nên không được ghi nhận. Nếu cần lưu giá trị XRF, hãy đánh giá tại OQC trên web quản lý.`,
     reason: 'Lý do kiểm tra lại',
     reasonHelp: (judgment: string): string => `Cần vì đánh giá trước là ${judgment}`,
     reasonPlaceholder: 'Chọn lý do',
@@ -90,7 +92,6 @@ export const popLotOqc = {
     judgment: 'Hãy chọn đánh giá',
     reason: 'Hãy chọn lý do kiểm tra lại',
     defects: 'Lý do không đạt cần nhập cả mã lỗi và số lượng',
-    xrf: 'Tiêu chuẩn có kiểm tra XRF nên kiểm tra tại OQC xuất hàng trên web quản lý',
     ready: 'Có thể lưu đánh giá',
     readyWithMissing: (count: number): string =>
       `${String(count)} hạng mục bắt buộc chưa có OK/NG sẽ không được ghi nhận. Vẫn có thể lưu`,

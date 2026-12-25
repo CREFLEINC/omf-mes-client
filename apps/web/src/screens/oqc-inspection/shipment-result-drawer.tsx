@@ -46,9 +46,7 @@ import {
 } from '../parts-iqc-inspection/form-state';
 import {
   DirectAttachButton,
-  hasFileOnLots,
   InboundAttachmentTable,
-  useLotAttachments,
   useStagedAttachments,
 } from '../parts-iqc-inspection/inbound-attachments';
 import { PlanNote, TIME_LABELS } from '../parts-iqc-inspection/inspection-detail';
@@ -338,16 +336,9 @@ const ShipmentResultForm = ({
   const suggested = noPlan ? null : suggestedOf(form, inspectedQty);
   const xrfSummary = xrfSummaryOf(xrfParts, form.xrf);
   const xrfInvalid = hasInvalidXrf(form.xrf);
-  const attachmentList = useLotAttachments(inspectionRequestId, lots);
   const staged = useStagedAttachments(inspectionRequestId, lots);
-  const fileUnlock =
-    (!attachmentList.isPending && hasFileOnLots(attachmentList.rows, lots, matched)) ||
-    (staged.files.length > 0 && matched.length > 0);
-  // 이미 종합 판정을 저장한 결과는 첨부가 없어도 판정을 바꿀 수 있다(#493 · 사용자 지시 2026-12-14).
-  const judgedBefore = (editing?.overallJudgmentCode ?? '') !== '';
-  const verdictOpen = fileUnlock || judgedBefore;
   const itemsPending = !noPlan && suggested === null;
-  const overall = (itemsPending && !verdictOpen) || chosen === '' ? null : (chosen ?? suggested);
+  const overall = chosen === '' ? null : (chosen ?? suggested);
   const rejected = overall === 'REJECTED';
   const defectChoices = useDefectChoices(version?.inspectionPlanVersionId ?? null, rejected);
 
@@ -402,7 +393,6 @@ const ShipmentResultForm = ({
     inspectedQty <= 0 ||
     form.inspectedAt === '' ||
     overall === null ||
-    (itemsPending && !verdictOpen) ||
     manualUnjudged.length > 0 ||
     xrfInvalid ||
     (rejected && hasIncompleteDefectRow(defectRows)) ||
@@ -663,7 +653,7 @@ const ShipmentResultForm = ({
             <VerdictButtons
               label={t.verdict.overall}
               value={overall}
-              disabled={save.isSaving || (itemsPending && !verdictOpen)}
+              disabled={save.isSaving}
               onChange={(code) => setChosen(code ?? (chosen === null ? overall : ''))}
             />
             {suggested === null ? null : (
@@ -685,14 +675,14 @@ const ShipmentResultForm = ({
               {t.xrf.summary(xrfSummary.exceeded, xrfSummary.missing)}
             </p>
           )}
-          {itemsPending && (fileUnlock || !judgedBefore) ? (
+          {itemsPending ? (
             <p
               className="iqc-inspection-action-note attach-confirm-note"
-              data-tone={fileUnlock ? 'info' : 'warning'}
+              data-tone="info"
               role="status"
             >
-              <Icon name={fileUnlock ? 'info' : 'warning'} size={16} aria-hidden />
-              {fileUnlock ? d.fileUnlocked : d.fileRequired}
+              <Icon name="info" size={16} aria-hidden />
+              {d.itemsOptional}
             </p>
           ) : null}
           {rejected && (

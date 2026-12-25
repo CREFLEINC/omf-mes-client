@@ -100,6 +100,7 @@ import {
   EMPTY_MEASUREMENT_DRAFT,
   hasValueError,
   isAllJudged,
+  judgedCount,
   toMeasurementDrafts,
   toMeasurementInputs,
   withJudgment,
@@ -114,6 +115,8 @@ import {
   hasInvalidXrf,
   xrfFormOf,
   xrfJudgmentOf,
+  emptyXrfPartCount,
+  hasPartialXrf,
   xrfMeasurementsOf,
   xrfPartsOfSpecs,
   xrfSummaryOf,
@@ -478,7 +481,8 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
     setXrfDrafts(next);
     applyAuto(draft, itemDrafts, next);
   };
-  const xrfMissing = xrfSummaryOf(xrfParts, xrfDrafts).missing > 0;
+  const unjudgedItemCount =
+    itemRows.length - judgedCount(itemRows, itemDrafts) + emptyXrfPartCount(xrfParts, xrfDrafts);
   const xrfExceeded = xrfJudgmentOf(xrfSummaryOf(xrfParts, xrfDrafts)) === REJECTED;
   const quantityExpected =
     isEditable && lotTargetId === null ? expectedJudgmentOf(draft, acceptanceNumber) : null;
@@ -799,10 +803,11 @@ const OqcInspectionView = ({ kindSelect }: { kindSelect: ReactNode }) => {
                 ? t.lotJudgment.reasonRequired
                 : planVersionId !== null && itemSpecs.isPending
                   ? t.result.loading
-                  : isAllJudged(itemRows, itemDrafts) && !xrfMissing
-                    ? null
-                    : t.result.confirmBlockedByItems
+                  : hasPartialXrf(xrfParts, xrfDrafts)
+                    ? t.result.confirmBlockedByXrf
+                    : null
             }
+            unjudgedItemCount={unjudgedItemCount}
             hasInputError={hasValueError(itemRows, itemDrafts) || hasInvalidXrf(xrfDrafts)}
             autoResultLabel={((): string | null => {
               const auto = isEditable ? autoJudgmentOf(draft, itemDrafts) : null;
