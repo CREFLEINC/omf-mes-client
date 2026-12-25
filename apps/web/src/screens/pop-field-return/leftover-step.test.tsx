@@ -1,18 +1,35 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PopIdentityProvider, type PopIdentity } from '../../patterns/pop-identity';
+import type { ReturnLabelLot, ReturnLabelResult } from '../../patterns/return-label-print';
 import { POP_SCREENS } from '../../patterns/pop-screen-catalog';
 import { PopWorkBar, isLeftoverStep, leftoverStepUrl } from '../../patterns/pop-work-steps';
 import { PuToastHost } from '../../patterns/pop-uniform';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import { leftoverLotsOf, transferableLot } from './leftover';
+import { leftoverLotsOf, leftoverProblemOf, returnQtyTextOf, transferableLot } from './leftover';
 import { LeftoverMaterialStep } from './leftover-step';
 import { type IssuedLotRow, type TransferTarget, type TransferTargets } from './lines';
 
+const printLabels = vi.hoisted(() =>
+  vi.fn((lots: readonly ReturnLabelLot[]): Promise<ReturnLabelResult[]> =>
+    Promise.resolve(lots.map((each) => ({ lotId: each.lotId, outcome: 'printed', message: null }))),
+  ),
+);
+
+vi.mock('../../patterns/return-label-print', () => ({
+  RETURN_REISSUE_REASON: 'RETURN',
+  useReturnLabelPrint: () => ({ print: printLabels, isPrinting: false }),
+}));
+
+beforeEach(() => {
+  printLabels.mockClear();
+});
+
 const t = messages.fieldReturn.leftover;
+const lb = messages.fieldReturn.label;
 const r = messages.fieldReturn.lotReturn;
 const sc = messages.fieldReturn.scrap;
 const WORKER = '900031';
@@ -101,9 +118,25 @@ describe('남은 자재 — 순수 판정', () => {
     expect(transferableLot(lot({ leftoverQty: 16.9 }), true)).toBe(true);
     expect(transferableLot(lot({ leftoverQty: 16.9 }), false)).toBe(false);
   });
+
+  it('#2772 반납 수량 기본값은 잔량(반납 가능 양을 넘지 않게), 비거나 넘으면 막는다', () => {
+    expect(returnQtyTextOf(pin({ leftoverQty: 110 }))).toBe('110');
+    expect(returnQtyTextOf(pin({ leftoverQty: 900 }))).toBe('500');
+    expect(returnQtyTextOf(pin({ remainingQty: 0, leftoverQty: 0 }))).toBe('');
+    const row = { lot: pin({ fieldReturnQty: 100 }), choice: 'return' as const };
+    expect(leftoverProblemOf([{ ...row, qtyText: '' }])).toEqual({
+      kind: 'empty',
+      choice: 'return',
+      lotNo: 'SYN-P|500|261208|1|0001-S1',
+      limitQty: 400,
+    });
+    expect(leftoverProblemOf([{ ...row, qtyText: '401' }])?.kind).toBe('over');
+    expect(leftoverProblemOf([{ ...row, qtyText: '400' }])).toBeNull();
+  });
 });
 
 interface Options {
+  rejectReturnOnce?: number;
   lots?: IssuedLotRow[];
   targets?: Record<number, TransferTargets>;
   settleStatus?: number;
@@ -181,6 +214,28 @@ const render = (options: Options = {}) => {
               qty: body.qty,
               reasonCode: body.reasonCode,
               reasonName: '낙하',
+              createdAt: '2026-12-09T19:00:00+07:00',
+            },
+            { status: 201 },
+          );
+        }
+        if (body.kind === 'FIELD_RETURN') {
+          if (options.rejectReturnOnce === body.lotId) {
+            options.rejectReturnOnce = undefined;
+            return jsonResponse({ code: 'CONFLICT', message: '반납 거부' }, { status: 409 });
+          }
+          posts.push({ path: 'return', body });
+          return jsonResponse(
+            {
+              adjustmentId: 7400 + body.lotId,
+              workOrderId: WO,
+              kind: 'FIELD_RETURN',
+              lotId: body.lotId,
+              lotNo: 'SYN',
+              itemId: 1,
+              itemCode: 'SYN',
+              itemName: '합성',
+              qty: body.qty,
               createdAt: '2026-12-09T19:00:00+07:00',
             },
             { status: 201 },
@@ -273,12 +328,89 @@ describe('남은 자재 단계', () => {
     });
     expect(posts).toEqual([
       { path: 'transfer', body: { kind: 'TRANSFER', lotId: 32, qty: 16.9, toWorkOrderId: 612 } },
+      { path: 'return', body: { kind: 'FIELD_RETURN', lotId: 41, qty: 110 } },
       { path: 'settle', body: null },
     ]);
     const back = screen.getByRole('list', { name: t.returnList });
     expect(within(back).getByText('합성 핀')).toBeInTheDocument();
     expect(within(back).getByText('SYN-P|500|261208|1|0001-S1')).toBeInTheDocument();
-    expect(screen.getByText(t.relabelHint)).toBeInTheDocument();
+    expect(within(back).getByText('110 EA')).toBeInTheDocument();
+    expect(printLabels).toHaveBeenCalledTimes(1);
+    expect(printLabels.mock.calls[0]?.[0]).toEqual([
+      {
+        lotId: 41,
+        lotNo: 'SYN-P|500|261208|1|0001-S1',
+        itemCode: 'SYN-P',
+        itemName: '합성 핀',
+        qty: 110,
+      },
+    ]);
+    expect(await within(back).findByText(lb.resultPrinted)).toBeInTheDocument();
+  });
+
+  it('#2772 반납 수량을 고쳐 적을 수 있고, 반납 가능 양보다 많으면 보내지 않는다', async () => {
+    const user = userEvent.setup();
+    const { posts } = render({
+      lots: [pin({ leftoverQty: 110, fieldReturnQty: 300 })],
+      targets: { 41: { surplusQty: null, uomCode: 'EA', items: [] } },
+    });
+    const lots = await screen.findByRole('list', { name: t.lotsTitle });
+    const input = await within(lots).findByRole('textbox', { name: t.returnQtyOf('합성 핀') });
+    expect(input).toHaveValue('110');
+    await user.click(input);
+    for (const digit of '999')
+      await user.click(screen.getAllByRole('button', { name: digit }).at(-1) as HTMLElement);
+    await user.click(screen.getByRole('button', { name: t.confirm }));
+    expect(await screen.findByText(messages.fieldReturn.over('200'))).toBeInTheDocument();
+    expect(posts).toEqual([]);
+    expect(printLabels).not.toHaveBeenCalled();
+  });
+
+  it('#2772 라벨 인쇄가 실패하면 결과의 그 줄에 [다시 인쇄] 를 보이고 다시 찍는다', async () => {
+    const user = userEvent.setup();
+    printLabels.mockResolvedValueOnce([
+      { lotId: 41, outcome: 'printFailed', message: '용지 없음' },
+    ]);
+    render({
+      lots: [pin({ leftoverQty: 110 })],
+      targets: { 41: { surplusQty: null, uomCode: 'EA', items: [] } },
+    });
+    await screen.findByRole('list', { name: t.lotsTitle });
+    await user.click(screen.getByRole('button', { name: t.confirm }));
+    const back = await screen.findByRole('list', { name: t.returnList });
+    const retry = await within(back).findByRole('button', {
+      name: lb.retryOf('SYN-P|500|261208|1|0001-S1'),
+    });
+    await user.click(retry);
+    await waitFor(() => expect(printLabels).toHaveBeenCalledTimes(2));
+    expect(await within(back).findByText(lb.resultPrinted)).toBeInTheDocument();
+  });
+
+  it('#2772 두 번째 반납이 거부된 뒤 다시 확인하면 앞 LOT 은 다시 등록 · 인쇄하지 않는다', async () => {
+    const user = userEvent.setup();
+    const { posts } = render({
+      lots: [lot({ leftoverQty: 16.9 }), pin({ leftoverQty: 110 })],
+      targets: {
+        32: { surplusQty: null, uomCode: 'KG', items: [] },
+        41: { surplusQty: null, uomCode: 'EA', items: [] },
+      },
+      rejectReturnOnce: 41,
+    });
+    await screen.findByRole('list', { name: t.lotsTitle });
+    await user.click(await screen.findByRole('button', { name: t.confirm }));
+    expect(await screen.findByText('반납 거부')).toBeInTheDocument();
+    expect(posts).toEqual([
+      { path: 'return', body: { kind: 'FIELD_RETURN', lotId: 32, qty: 16.9 } },
+    ]);
+    await user.click(screen.getByRole('button', { name: t.confirm }));
+    await screen.findByRole('list', { name: t.returnList });
+    expect(posts).toEqual([
+      { path: 'return', body: { kind: 'FIELD_RETURN', lotId: 32, qty: 16.9 } },
+      { path: 'return', body: { kind: 'FIELD_RETURN', lotId: 41, qty: 110 } },
+      { path: 'settle', body: null },
+    ]);
+    expect(printLabels).toHaveBeenCalledTimes(1);
+    expect(printLabels.mock.calls[0]?.[0].map((each) => each.lotId)).toEqual([32, 41]);
   });
 
   it('반제품 LOT 은 받을 작업지시가 있으면 이관이 먼저 골라지고, 같은 작업지시로 이관한다', async () => {
