@@ -70,6 +70,74 @@ export interface ReceiptDetailResult {
   inboundReceiptId: number | null;
 }
 
+export interface ReturnIssueView {
+  goodsIssueId: number;
+  goodsIssueNo: string;
+  sourceDocumentTypeCode: string;
+  sourceDocumentId: number;
+  sourceWarehouseId: number;
+  supplierName: string | null;
+  statusCode: string;
+  reasonCode: string | null;
+  issuedAt: string;
+  remarks: string;
+  leadItemId: number | null;
+  leadItemCode: string;
+  itemCount: number;
+  postedAt: string | null;
+  postedByName: string | null;
+  versionNo: number | null;
+}
+
+export const toReturnIssueView = (data: IssueResponse): ReturnIssueView => ({
+  goodsIssueId: data.goodsIssueId,
+  goodsIssueNo: data.goodsIssueNo,
+  sourceDocumentTypeCode: data.sourceDocumentTypeCode,
+  sourceDocumentId: data.sourceDocumentId,
+  sourceWarehouseId: data.sourceWarehouseId,
+  supplierName: data.destinationPartnerName ?? null,
+  statusCode: data.statusCode,
+  reasonCode: data.reasonCode ?? null,
+  issuedAt: data.issuedAt,
+  remarks: data.remarks ?? '',
+  leadItemId: data.leadItem?.itemId ?? null,
+  leadItemCode: data.leadItem?.itemCode ?? '',
+  itemCount: data.itemCount,
+  postedAt: data.postedAt ?? null,
+  postedByName: data.postedByName ?? null,
+  versionNo: data.versionNo ?? null,
+});
+
+export interface ReturnIssueLineView {
+  goodsIssueLineId: number;
+  itemId: number;
+  lotId: number;
+  lotNo: string;
+  issueQty: number;
+  uomId: number;
+  sourceLocationId: number;
+}
+
+export const toReturnIssueLineView = (data: IssueLineResponse): ReturnIssueLineView => ({
+  goodsIssueLineId: data.goodsIssueLineId,
+  itemId: data.itemId,
+  lotId: data.lotId,
+  lotNo: data.lotNo,
+  issueQty: data.issueQty,
+  uomId: data.uomId,
+  sourceLocationId: data.sourceLocationId,
+});
+
+export interface ReturnIssueListResult {
+  items: ReturnIssueView[];
+  page: PageMeta;
+}
+
+export interface ReturnIssueDetailResult {
+  issue: ReturnIssueView;
+  lines: ReturnIssueLineView[];
+}
+
 export interface LookupEntry {
   value: string;
   label: string;
@@ -125,9 +193,9 @@ export interface ReturnResultLineView {
 }
 
 export interface ReturnResultView {
+  goodsIssueId: number;
   goodsIssueNo: string;
   statusCode: string;
-  erpMessageQueued: boolean | null;
   lines: ReturnResultLineView[];
 }
 
@@ -135,9 +203,9 @@ export const toReturnResultView = (
   issue: IssueResponse,
   lines: readonly IssueLineResponse[],
 ): ReturnResultView => ({
+  goodsIssueId: issue.goodsIssueId,
   goodsIssueNo: issue.goodsIssueNo,
   statusCode: issue.statusCode,
-  erpMessageQueued: issue.erpMessageQueued ?? null,
   lines: lines.map((line) => ({
     itemId: line.itemId,
     lotId: line.lotId,

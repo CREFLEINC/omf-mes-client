@@ -1,3 +1,4 @@
+import { Button } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import type { ReturnResultView } from './types';
@@ -11,32 +12,14 @@ export interface ResultLineSummary {
   qty: string;
 }
 
-type ErpQueueState = { kind: 'queued' } | { kind: 'notQueued' } | { kind: 'unknown' };
-
-const describeErpQueue = (queued: boolean | null): ErpQueueState => {
-  if (queued === null) return { kind: 'unknown' };
-
-  return queued ? { kind: 'queued' } : { kind: 'notQueued' };
-};
-
-const erpQueueText = (state: ErpQueueState): string => {
-  switch (state.kind) {
-    case 'queued':
-      return t.result.erpQueued;
-    case 'notQueued':
-      return t.result.erpNotQueued;
-    case 'unknown':
-      return t.result.erpUnknown;
-  }
-};
-
 export interface ResultPaneProps {
   result: ReturnResultView;
   lines: readonly ResultLineSummary[];
   statusName?: string;
+  onOpenHistory: () => void;
 }
 
-export const ResultPane = ({ result, lines, statusName }: ResultPaneProps) => (
+export const ResultPane = ({ result, lines, statusName, onOpenHistory }: ResultPaneProps) => (
   <div role="status" aria-label={t.result.label}>
     <p>{t.result.created}</p>
 
@@ -58,8 +41,10 @@ export const ResultPane = ({ result, lines, statusName }: ResultPaneProps) => (
       ))}
     </ul>
 
-    <p>{erpQueueText(describeErpQueue(result.erpMessageQueued))}</p>
+    <p>{t.result.nextStep}</p>
 
-    <p className="field-note">{t.result.notConfirmed}</p>
+    <Button variant="outlined" onClick={onOpenHistory}>
+      {t.result.openHistory}
+    </Button>
   </div>
 );

@@ -19714,6 +19714,103 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/logistics/goods-issues/{goodsIssueId}:cancel-registered': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        goodsIssueId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 확정 전 공급사 반품 취소(관리웹 · 결재 없음)
+     * @description 등록만 하고 아직 확정하지 않은 공급사 반품(SUPPLIER_RETURN) 한 건을 결재 없이 취소한다. 재고가 빠진 적이 없어 되돌릴 원장이 없고 상태만 CANCELLED 로 바뀐다 — 반품 처분의 「이미 낸 양」에서도 빠져 다시 등록할 수 있다. 계정 세션만 부른다(권한 W-01-05) — 단말은 401. 400 TYPE_NOT_CANCELABLE — 공급사 반품이 아니다(기타출고는 승인 흐름이 있어 취소 결재로 간다). 400 APPROVAL_IN_PROGRESS — 올려 둔 승인 요청이 진행 중이다. 409 STATE_LOCKED — 이미 확정했다(확정한 출고는 취소 결재를 요청한다). 409 ALREADY_CANCELLED — 이미 취소됐다. 409 CANCEL_IN_PROGRESS — 취소 결재가 진행 중이다. versionNo 가 다르면 409 저장 충돌. 취소한 계정 · 시각 · 사유를 남긴다. 근거: W-01-05 · 사용자 결정 2026-12-25
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+        };
+        path: {
+          goodsIssueId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['GoodsIssueCancelRegistered'];
+        };
+      };
+      responses: {
+        /** @description 취소됨 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['GoodsIssue'];
+          };
+        };
+        /** @description 검증 실패(cancelReason 비었음) 또는 code=TYPE_NOT_CANCELABLE · APPROVAL_IN_PROGRESS */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 로그인이 필요하다 — omf_session 쿠키가 없거나 유효하지 않다 · 단말은 부르지 못한다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음. 근거: W-01-05 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 출고 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 취소할 수 없는 상태(errors[].code — STATE_LOCKED · ALREADY_CANCELLED · CANCEL_IN_PROGRESS) 또는 저장 충돌(conflictCause — 다시 읽으면 풀린다) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': 
+              | components['schemas']['ConflictResponse']
+              | components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/logistics/goods-issues/{goodsIssueId}:request-approval': {
     parameters: {
       query?: never;
@@ -61303,6 +61400,19 @@ export interface components {
       /**
        * @description 취소 사유
        * @example 수량을 잘못 넣었다
+       */
+      cancelReason: string;
+    };
+    /** @description 근거: 확정 전 공급사 반품 취소(사용자 결정 2026-12-25) */
+    GoodsIssueCancelRegistered: {
+      /**
+       * @description 출고의 versionNo — 다르면 409 저장 충돌
+       * @example 1
+       */
+      versionNo: number;
+      /**
+       * @description 취소 사유
+       * @example 다른 LOT 을 등록했다
        */
       cancelReason: string;
     };

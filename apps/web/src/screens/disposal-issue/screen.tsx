@@ -24,6 +24,7 @@ import { applyDisposalAutoFill, NO_DISPOSAL_AUTO_VALUES, onlyOptionValue } from 
 import {
   hasPostedLine,
   isApprovalJudgePending,
+  isReturnWithoutApproval,
   readPostApproval,
   readSubmission,
   toRequestProgressView,
@@ -953,6 +954,11 @@ export const DisposalIssueScreen = () => {
   const isCancelRequested = issueDetailData?.issue.statusCode === 'CANCEL_REQUESTED';
   const isIssueClosed =
     isCancelled || isCancelRequested || issueDetailData?.issue.statusCode === 'POSTED';
+  const isOpenReturn =
+    issueDetailData !== undefined &&
+    isReturnWithoutApproval(issueDetailData.issue) &&
+    !isIssueClosed &&
+    !isPosted;
   const disposalApprovalStatus =
     approvalState.kind === 'ready' &&
     approvalState.view.approvalTypeCode === DISPOSAL_APPROVAL_TYPE_CODE
@@ -1593,16 +1599,20 @@ export const DisposalIssueScreen = () => {
                     onRetryReferences={retryLineReferences}
                   />
 
-                  <ApprovalProgressPane
-                    state={approvalState}
-                    isJudgePending={isApprovalJudgePending(APPROVED_APPROVAL_STATUS_CODES)}
-                    isIssueClosed={isIssueClosed || hasPostedLine(issueLineRows)}
-                    onRetry={() => {
-                      void approvalRequest.refetch();
-                    }}
-                  />
+                  {isOpenReturn ? (
+                    <p className="field-note">{t.notes.openReturn}</p>
+                  ) : (
+                    <ApprovalProgressPane
+                      state={approvalState}
+                      isJudgePending={isApprovalJudgePending(APPROVED_APPROVAL_STATUS_CODES)}
+                      isIssueClosed={isIssueClosed || hasPostedLine(issueLineRows)}
+                      onRetry={() => {
+                        void approvalRequest.refetch();
+                      }}
+                    />
+                  )}
 
-                  {!(isIssueClosed && submission.kind === 'notSubmitted') && (
+                  {!isOpenReturn && !(isIssueClosed && submission.kind === 'notSubmitted') && (
                     <ResubmitPane
                       submission={submission.kind}
                       isApproved={isDisposalApproved}
@@ -1624,13 +1634,15 @@ export const DisposalIssueScreen = () => {
                     <p className="field-error">{t.notes.submitRecheck}</p>
                   )}
 
-                  <PostPane
-                    isDone={isDisposalPosted}
-                    blockReason={postBlock}
-                    destination={describeIssueDestination(issueDetailData.issue, partnerNames)}
-                    isLocked={isLocked}
-                    onOpenConfirm={openPostConfirm}
-                  />
+                  {!isOpenReturn && (
+                    <PostPane
+                      isDone={isDisposalPosted}
+                      blockReason={postBlock}
+                      destination={describeIssueDestination(issueDetailData.issue, partnerNames)}
+                      isLocked={isLocked}
+                      onOpenConfirm={openPostConfirm}
+                    />
+                  )}
 
                   <SaveErrorBanner error={postError} onReload={refreshAll} />
 

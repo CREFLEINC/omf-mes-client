@@ -34,6 +34,7 @@ export interface GrFilterBarProps {
   onSearch: (filters: ReceiptFilters) => void;
   onRemoveFilter: (key: RemovableChipKey) => void;
   onReset: () => void;
+  viewSwitch?: ReactNode;
   refreshSlot?: ReactNode;
 }
 
@@ -47,6 +48,7 @@ export const GrFilterBar = ({
   onSearch,
   onRemoveFilter,
   onReset,
+  viewSwitch,
   refreshSlot,
 }: GrFilterBarProps) => {
   const more = useFilterMore();
@@ -107,6 +109,8 @@ export const GrFilterBar = ({
   return (
     <>
       <div className="filter-bar">
+        {viewSwitch}
+
         <SelectField
           wide
           label={t.fields.warehouse}

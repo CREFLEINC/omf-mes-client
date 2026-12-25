@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event';
 import type { QueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 
 import {
   createStubFetch,
@@ -144,7 +144,7 @@ const createRecordingFetch = (
       body,
     });
 
-    if (hold.includes(new URL(request.url).pathname)) await gate;
+    if (request.method !== 'GET' && hold.includes(new URL(request.url).pathname)) await gate;
 
     return stub(request);
   };
@@ -289,6 +289,59 @@ const postRoute = (): StubRoute => ({
     ),
 });
 
+interface PendingReturnStub {
+  goodsIssueId: number;
+  lotId: number;
+  issueQty: number;
+  sourceLocationId?: number;
+  sourceDocumentTypeCode?: 'GOODS_RECEIPT' | 'DISPOSITION_DECISION';
+  sourceDocumentId?: number;
+}
+
+const pendingReturnRoutes = (pending: PendingReturnStub[] = []): StubRoute[] => {
+  const issueOf = (stub: PendingReturnStub) =>
+    goodsIssue({
+      goodsIssueId: stub.goodsIssueId,
+      goodsIssueNo: `GI-PENDING-${String(stub.goodsIssueId)}`,
+      issueTypeCode: 'SUPPLIER_RETURN',
+      statusCode: 'REGISTERED',
+      sourceDocumentTypeCode: stub.sourceDocumentTypeCode ?? 'GOODS_RECEIPT',
+      sourceDocumentId: stub.sourceDocumentId ?? 9001,
+    });
+
+  return [
+    {
+      match: (request) => isGet(request, ISSUES_PATH),
+      respond: (request) => {
+        const lotId = Number(new URL(request.url).searchParams.get('lotId'));
+
+        return jsonResponse(listBody(pending.filter((stub) => stub.lotId === lotId).map(issueOf)));
+      },
+    },
+    ...pending.map((stub): StubRoute => ({
+      match: (request) => isGet(request, `${ISSUES_PATH}/${String(stub.goodsIssueId)}`),
+      respond: () =>
+        jsonResponse({
+          goodsIssue: issueOf(stub),
+          lines: [
+            {
+              ...goodsIssueLineFixtures[0],
+              goodsIssueId: stub.goodsIssueId,
+              lotId: stub.lotId,
+              issueQty: stub.issueQty,
+              sourceLocationId: stub.sourceLocationId ?? 9801,
+            },
+          ],
+        }),
+    })),
+  ];
+};
+
+const failingPendingReturnsRoute = (): StubRoute => ({
+  match: (request) => isGet(request, ISSUES_PATH),
+  respond: () => jsonResponse({ message: '' }, { status: 500 }),
+});
+
 const balancesRoute = (
   page?: Partial<{ page: number; size: number; total: number }>,
 ): StubRoute => ({
@@ -387,6 +440,7 @@ const allRoutes = (extra: StubRoute[] = []): StubRoute[] => [
   returnDispositionsRoute(),
   partnersRoute(),
   postRoute(),
+  ...pendingReturnRoutes(),
   ...lookupRoutes(),
 ];
 
@@ -653,7 +707,7 @@ describe('SupplierReturnScreen — 첫 진입 조회', () => {
     await selectReceipt(user, 'GR-2026-900001');
     await screen.findAllByText(ITEM_CODE);
 
-    expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(0);
+    expect(issueRequests(requests)).toHaveLength(0);
     expect(requests.map((request) => request.method)).toEqual(requests.map(() => 'GET'));
     expect(requests.map((request) => request.body)).toEqual(requests.map(() => null));
     expect(requests.length).toBeGreaterThan(0);
@@ -1043,7 +1097,7 @@ describe('SupplierReturnScreen — 줄 선택과 반품 수량', () => {
     await user.click(selectBox(1));
     await user.type(qtyBox(1), '10');
 
-    expect(requestsTo(requests, ISSUES_PATH)).toHaveLength(0);
+    expect(issueRequests(requests)).toHaveLength(0);
     expect(requests.map((request) => request.method)).toEqual(requests.map(() => 'GET'));
     expect(requests.map((request) => request.body)).toEqual(requests.map(() => null));
     expect(requests.length).toBeGreaterThan(0);
@@ -1218,7 +1272,7 @@ describe('SupplierReturnScreen — 확인 창', () => {
 });
 
 describe('SupplierReturnScreen — 실제로 보내는 것', () => {
-  it('본문에 `postImmediately: true`와 `sendToErp`가 늘 실린다', async () => {
+  it('본문에 `postImmediately: false`와 `sendToErp`가 늘 실린다', async () => {
     const { requests, user } = await setupReadyToSubmit();
 
     await openConfirm(user);
@@ -1230,7 +1284,7 @@ describe('SupplierReturnScreen — 실제로 보내는 것', () => {
 
     const body = issueRequests(requests)[0]?.body as Record<string, unknown>;
 
-    expect(body.postImmediately).toBe(true);
+    expect(body.postImmediately).toBe(false);
     expect(body.sendToErp).toBe(true);
     expect(Object.keys(body)).toEqual(expect.arrayContaining(['postImmediately', 'sendToErp']));
   });
@@ -1335,6 +1389,100 @@ describe('SupplierReturnScreen — 실제로 보내는 것', () => {
     });
     expect(screen.getAllByText(t.returnSource.overRemaining(20)).length).toBeGreaterThan(0);
     expect(issueRequests(requests)).toHaveLength(0);
+  });
+
+  it('확정 전 반품에 든 수량을 처분 잔량에서 뺀다', async () => {
+    fillCodeLists();
+
+    const { user } = renderScreen(
+      allRoutes([
+        returnDispositionsRoute({
+          9601: { dispositionDecisionId: 7001, decisionQty: 100, followUpQty: 0 },
+        }),
+        ...pendingReturnRoutes([
+          {
+            goodsIssueId: 9961,
+            lotId: 9601,
+            issueQty: 80,
+            sourceDocumentTypeCode: 'DISPOSITION_DECISION',
+            sourceDocumentId: 7001,
+          },
+        ]),
+      ]),
+    );
+
+    await screen.findByText('GR-2026-900001');
+    await openReceipt(user);
+    await pickLine(user);
+
+    expect(await screen.findByText(t.returnSource.overRemaining(20))).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+  });
+
+  it('확정 전 반품을 뺀 수량보다 많으면 등록할 수 없다', async () => {
+    const { requests, user } = await setupReadyToSubmit(
+      allRoutes(pendingReturnRoutes([{ goodsIssueId: 9961, lotId: 9601, issueQty: 100 }])),
+    );
+
+    expect(
+      await screen.findByText(t.pending.overAvailable(20, ON_HAND_9601, 100)),
+    ).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+
+    await user.clear(qtyBox(1));
+    await user.type(qtyBox(1), '20');
+
+    expect(submitButton()).toBeEnabled();
+    expect(issueRequests(requests)).toHaveLength(0);
+  });
+
+  it('확정 전 반품을 확인하지 못하면 등록할 수 없다', async () => {
+    const { requests } = await setupReadyToSubmit(allRoutes([failingPendingReturnsRoute()]));
+
+    expect((await screen.findAllByText(t.pending.failed)).length).toBeGreaterThan(0);
+    expect(submitButton()).toBeDisabled();
+    expect(issueRequests(requests)).toHaveLength(0);
+  });
+
+  it('답을 받지 못하고 그대로 다시 누르면 같은 요청을 보내고, 수량을 바꾸면 새 요청이 된다', async () => {
+    const failingPostRoute: StubRoute = {
+      match: (request) =>
+        request.method === 'POST' && new URL(request.url).pathname === ISSUES_PATH,
+      respond: () => {
+        throw new TypeError('Failed to fetch');
+      },
+    };
+    const { requests, user } = await setupReadyToSubmit(allRoutes([failingPostRoute]));
+
+    await openConfirm(user);
+    await confirmSubmit(user);
+    await screen.findByText(t.notes.submitRecheck);
+
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 60_000 });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    await openConfirm(user);
+    await confirmSubmit(user);
+    await waitFor(() => {
+      expect(issueRequests(requests)).toHaveLength(2);
+    });
+
+    await screen.findByText(t.notes.submitRecheck);
+    await user.clear(qtyBox(1));
+    await user.type(qtyBox(1), '29');
+    await openConfirm(user);
+    await confirmSubmit(user);
+    await waitFor(() => {
+      expect(issueRequests(requests)).toHaveLength(3);
+    });
+
+    const [first, second, third] = issueRequests(requests);
+    const keyOf = (request: RecordedRequest | undefined) => request?.headers.get('Idempotency-Key');
+
+    expect(keyOf(second)).toBe(keyOf(first));
+    expect(second?.body).toEqual(first?.body);
+    expect(keyOf(third)).not.toBe(keyOf(first));
   });
 
   it('`If-Match`를 보내지 않고 멱등 키는 보낸다', async () => {

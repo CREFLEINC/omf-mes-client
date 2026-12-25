@@ -1753,6 +1753,26 @@ describe('DisposalIssueScreen — 이력 탭의 재상신', () => {
   });
 });
 
+describe('DisposalIssueScreen — 확정 전 공급사 반품', () => {
+  it('승인 요청과 출고 처리를 두지 않고 공급사 반품 화면을 안내한다', async () => {
+    renderScreen(
+      allRoutes([
+        issueDetailRoute(postableIssueLines, {
+          ...goodsIssueResponseFixtures[0],
+          issueTypeCode: 'SUPPLIER_RETURN',
+          statusCode: 'REGISTERED',
+          approvalRequestId: null,
+        }),
+      ]),
+      `${HISTORY_SEARCH}&gi=9501`,
+    );
+
+    expect(await screen.findByText(t.notes.openReturn)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: t.resubmit.label })).toBeNull();
+    expect(screen.queryByRole('region', { name: t.post.label })).toBeNull();
+  });
+});
+
 describe('DisposalIssueScreen — 409 뒤의 길', () => {
   it('상신 409 뒤 다시 읽고 이어서 상신하면 토큰이 새것이다', async () => {
     let submitCalls = 0;
