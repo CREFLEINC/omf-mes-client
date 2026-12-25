@@ -6,7 +6,7 @@ import { BottomActionBar } from '../../patterns/bottom-action-bar';
 import { useBackStep } from '../../patterns/back-step';
 import { plantShortDateTime } from '../../patterns/plant-time';
 import { toApiError } from '../../patterns/request';
-import { lookupMessageOf, lotOf, qtyText, type ReturnLot } from './return';
+import { fieldReturnQtyOf, lookupMessageOf, lotOf, qtyText, type ReturnLot } from './return';
 import {
   useReturnLookup,
   useReturnWorkOrderLots,
@@ -35,6 +35,15 @@ const itemLine = (workOrder: ReturnWorkOrder): string =>
     workOrder.processName ?? '-',
     plantShortDateTime(workOrder.lastIssuedAt),
   );
+
+const leftTextOf = (lot: ReturnWorkOrderLot): string => {
+  const fieldReturnQty = fieldReturnQtyOf(lot);
+  if (fieldReturnQty !== null) return t.pda.fieldReturnOf(qtyText(fieldReturnQty, lot.uom.uomCode));
+
+  return (lot.suggestedQty as number | undefined) === undefined
+    ? t.pda.returnableOf(qtyText(lot.returnableQty, lot.uom.uomCode))
+    : t.pda.leftOf(qtyText(lot.suggestedQty, lot.uom.uomCode));
+};
 
 export const FindByWorkOrder = ({
   onPick,
@@ -72,7 +81,7 @@ export const FindByWorkOrder = ({
     setError(null);
     lookup.mutate(chosen.lotNo, {
       onSuccess: (found) => {
-        onPick(lotOf(found, picked.workOrderId));
+        onPick(lotOf(found, { workOrderId: picked.workOrderId, lot: chosen }));
       },
       onError: (cause) => {
         setError(lookupMessageOf(toApiError(cause)) ?? t.findByWo.loadFailed);
@@ -180,11 +189,7 @@ export const FindByWorkOrder = ({
                   <span className="mreturn__sub">
                     {`${t.findByWo.lotTable.issued} ${plantShortDateTime(lot.issuedAt)} · ${qtyText(lot.issueQty, lot.uom.uomCode)}`}
                   </span>
-                  <span className="mreturn__sub">
-                    {(lot.suggestedQty as number | undefined) === undefined
-                      ? t.pda.returnableOf(qtyText(lot.returnableQty, lot.uom.uomCode))
-                      : t.pda.leftOf(qtyText(lot.suggestedQty, lot.uom.uomCode))}
-                  </span>
+                  <span className="mreturn__sub">{leftTextOf(lot)}</span>
                 </button>
               </li>
             ))}

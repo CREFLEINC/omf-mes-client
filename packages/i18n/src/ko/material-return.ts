@@ -139,6 +139,8 @@ export const materialReturn = {
     returnableOf: (qty: string) => `반납 가능 ${qty}`,
     left: '잔량',
     leftOf: (qty: string) => `잔량 ${qty}`,
+    fieldReturn: '생산 POP 반납 수량',
+    fieldReturnOf: (qty: string) => `생산 POP 반납 수량 ${qty}`,
     qtyMax: (qty: string) => `반납 수량은 ${qty} 이하로 입력해 주세요.`,
     qty: '반납 수량',
     next: '다음',

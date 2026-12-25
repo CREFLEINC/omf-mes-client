@@ -9,6 +9,7 @@ import {
   type MaterialReturn,
   type MaterialReturnLotLookup,
   type MaterialReturnReceive,
+  type ReturnWorkOrderLot,
 } from './queries';
 
 export interface ReturnLot {
@@ -19,14 +20,20 @@ export interface ReturnLot {
   uomCode: string;
   returnableQty: number;
   suggestedQty: number | null;
+  fieldReturnQty: number | null;
   issueWarehouseId: number;
   issueWarehouseName: string;
   pickedWorkOrderId: number | null;
 }
 
+export const fieldReturnQtyOf = (source: { fieldReturnPendingQty?: number }): number | null =>
+  source.fieldReturnPendingQty !== undefined && source.fieldReturnPendingQty > 0
+    ? source.fieldReturnPendingQty
+    : null;
+
 export const lotOf = (
   lookup: MaterialReturnLotLookup,
-  pickedWorkOrderId: number | null = null,
+  picked: { workOrderId: number; lot: ReturnWorkOrderLot } | null = null,
 ): ReturnLot => ({
   lotId: lookup.lotId,
   lotNo: lookup.lotNo,
@@ -35,9 +42,10 @@ export const lotOf = (
   uomCode: lookup.uom.uomCode,
   returnableQty: lookup.returnableQty,
   suggestedQty: (lookup.suggestedQty as number | undefined) ?? null,
+  fieldReturnQty: fieldReturnQtyOf(picked === null ? lookup : picked.lot),
   issueWarehouseId: lookup.issueWarehouse.warehouseId,
   issueWarehouseName: lookup.issueWarehouse.warehouseName,
-  pickedWorkOrderId,
+  pickedWorkOrderId: picked?.workOrderId ?? null,
 });
 
 export const qtyText = (qty: number, uomCode: string): string =>
@@ -62,10 +70,11 @@ export const qtyProblemOf = (text: string, lot: ReturnLot): QtyProblem | null =>
   return null;
 };
 
-export const defaultQtyInputOf = (lot: ReturnLot): string =>
-  lot.suggestedQty !== null && lot.suggestedQty > 0 && lot.suggestedQty <= lot.returnableQty
-    ? String(lot.suggestedQty)
-    : '';
+export const defaultQtyInputOf = (lot: ReturnLot): string => {
+  const qty = lot.fieldReturnQty ?? lot.suggestedQty;
+
+  return qty !== null && qty > 0 && qty <= lot.returnableQty ? String(qty) : '';
+};
 
 export const qtyReady = (text: string, lot: ReturnLot): boolean =>
   parseQty(text) !== null && qtyProblemOf(text, lot) === null;

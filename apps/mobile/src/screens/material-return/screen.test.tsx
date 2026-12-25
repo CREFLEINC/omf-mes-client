@@ -34,6 +34,7 @@ const lookupOf = (overrides: Partial<MaterialReturnLotLookup> = {}): MaterialRet
   item: { itemId: 11, itemCode: 'SYN-A100', itemName: '합성 볼트 M4×10' },
   uom: { uomId: 1, uomCode: 'EA' },
   returnableQty: 100,
+  fieldReturnPendingQty: 0,
   suggestedQty: 80,
   workOrder: { workOrderId: 610, workOrderNo: 'WO-SYN-0010', finalized: false },
   issueWarehouse: { warehouseId: 31, warehouseName: 'G 생산창고' },
@@ -80,6 +81,7 @@ const WO_LOT: ReturnWorkOrderLot = {
   issuedAt: '2026-11-27T02:40:00Z',
   issueQty: 300,
   returnableQty: 300,
+  fieldReturnPendingQty: 0,
   suggestedQty: 280,
   labelUnprinted: true,
 };
@@ -117,6 +119,7 @@ const mount = (
   options: {
     lookup?: (lotNo: string) => Response;
     receive?: (body: { lines: Record<string, unknown>[] }) => Response;
+    workOrderLot?: Partial<ReturnWorkOrderLot>;
     locations?: (query: URLSearchParams) => Response | undefined;
   } = {},
 ) => {
@@ -223,7 +226,7 @@ const mount = (
     },
     {
       match: pathIs('/production/material-returns/work-orders/635/lots'),
-      respond: () => jsonResponse({ items: [WO_LOT] }),
+      respond: () => jsonResponse({ items: [{ ...WO_LOT, ...options.workOrderLot }] }),
     },
   ]);
 
@@ -336,6 +339,48 @@ describe('M-01-15 반납 입고', () => {
     await user.click(screen.getByRole('button', { name: '0' }));
 
     expect(qty.value).toBe('30');
+  });
+
+  it('생산 POP 에서 반납한 수량이 있으면 그 수량을 채우고, 카드에도 잔량 대신 그 수량만 보인다', async () => {
+    const user = userEvent.setup();
+    const { sent } = mount({
+      lookup: (lotNo) => jsonResponse(lookupOf({ lotNo, fieldReturnPendingQty: 35 })),
+    });
+
+    await scanLot(user);
+    const qty = (await screen.findByLabelText(t.pda.qty)) as HTMLInputElement;
+    expect(qty.value).toBe('35');
+    const header = screen.getByRole('group', { name: messages.taskFlow.header.label });
+    expect(within(header).getByText(t.pda.fieldReturn)).toBeTruthy();
+    expect(within(header).getByText('35 EA')).toBeTruthy();
+    expect(within(header).queryByText(t.pda.left)).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: t.pda.next }));
+    await user.click(await screen.findByRole('button', { name: t.pda.skip }));
+
+    expect(await screen.findByText(t.pda.doneStaged)).toBeTruthy();
+    expect((sent[0]?.body as { lines: unknown[] }).lines).toEqual([{ lotId: 501, returnQty: 35 }]);
+  });
+
+  it('W/O 로 고른 LOT 은 여러 W/O 의 합이 아니라 그 W/O 에서 반납한 수량을 채운다', async () => {
+    const user = userEvent.setup();
+    mount({
+      lookup: (lotNo) =>
+        jsonResponse(
+          lookupOf({ lotId: 541, lotNo, returnableQty: 300, fieldReturnPendingQty: 90 }),
+        ),
+      workOrderLot: { fieldReturnPendingQty: 55 },
+    });
+
+    await user.click(await screen.findByRole('button', { name: t.pda.byWorkOrder }));
+    const list = await screen.findByRole('list', { name: t.findByWo.recent });
+    await user.click(await within(list).findByText('WO-SYN-0011'));
+    const lots = await screen.findByRole('list', { name: t.findByWo.lotTable.label });
+    expect(await within(lots).findByText(t.pda.fieldReturnOf('55 EA'))).toBeTruthy();
+    expect(within(lots).queryByText(t.pda.leftOf('280 EA'))).toBeNull();
+    await user.click(screen.getByRole('button', { name: t.findByWo.next }));
+
+    expect(((await screen.findByLabelText(t.pda.qty)) as HTMLInputElement).value).toBe('55');
   });
 
   it('서버가 남은 양을 아직 보내지 않으면(#1361 전) 안내 없이 수량 단계를 그대로 보인다', async () => {
