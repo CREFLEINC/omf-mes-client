@@ -54,7 +54,36 @@ describe('readFilters — 주소가 조건의 정본이다', () => {
       pendingOnly: true,
       inboundLotNo: '',
       plantWide: false,
+      finishedItem: '',
+      productionQty: '',
+      keyword: '',
+      stockStatus: '',
     });
+  });
+
+  it('완제품 조건을 주소에 적고 그대로 되읽는다', () => {
+    const picked = filters({
+      plantWide: true,
+      finishedItem: '9301',
+      productionQty: '500',
+      keyword: 'CASE',
+      stockStatus: 'SHORT',
+    });
+
+    expect(readFilters(toSearchParams(DEFAULT_VIEW, picked, null, 1))).toEqual(picked);
+  });
+
+  it('완제품을 고르면 생산 수량이 비어도 한 대로 조회한다', () => {
+    expect(toSearchedFilters(filters({ finishedItem: '9301' })).productionQty).toBe('1');
+    expect(toSearchedFilters(filters({ productionQty: '500' })).productionQty).toBe('');
+  });
+
+  it('완제품을 풀면 생산 수량과 부족 상태도 풀린다', () => {
+    const resolved = resolveFilters(filters({ productionQty: '500', stockStatus: 'SHORT' }));
+
+    expect(resolved.productionQty).toBe('');
+    expect(resolved.stockStatus).toBe('');
+    expect(resolveFilters(filters({ stockStatus: 'NOT_REQUIRED' })).stockStatus).toBe('');
   });
 
   it('창고 자리의 all 은 공장 전체 조회다', () => {

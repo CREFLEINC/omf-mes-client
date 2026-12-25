@@ -57,6 +57,9 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     qualityStatus: 'Chọn trạng thái chất lượng',
     inventoryStatus: 'Chọn trạng thái tồn kho',
     ownership: 'Chọn loại sở hữu',
+    finishedItem: 'Chọn thành phẩm',
+    productionQty: 'Số lượng sản xuất',
+    keyword: 'Tìm mặt hàng',
   },
   fields: {
     warehouse: 'Kho',
@@ -70,6 +73,84 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
     pendingOnly: 'Chỉ xem chờ xử lý sau đánh giá',
     inboundLotNo: 'Số LOT nhập hàng',
     inboundLotNoPlaceholder: 'IL-YYYYMMDD-NNNN',
+    keywordPlaceholder: 'Mã, tên, quy cách',
+  },
+  material: {
+    statusLabel: 'Trạng thái tồn kho',
+    status: {
+      all: 'Tất cả',
+      none: 'Hết tồn kho',
+      short: 'Thiếu',
+      enough: 'Đủ',
+      inStock: 'Còn tồn kho',
+      notRequired: 'Không cần',
+      unknown: 'Không tính được',
+    },
+    statusCount: (label: string, count: number): string =>
+      `${label} ${count.toLocaleString('ko-KR')}`,
+    producible: (count: number): string =>
+      `Có thể sản xuất ${count.toLocaleString('ko-KR')} sản phẩm với tồn kho hiện tại`,
+    units: (count: number): string => `${count.toLocaleString('ko-KR')} sản phẩm`,
+    export: 'Tải Excel',
+    exporting: 'Đang tải',
+    exportFailed: 'Không tải được tệp Excel. Vui lòng thử lại.',
+    exportSheet: 'Danh sách tồn kho',
+    exportFileName: (stamp: string): string => `ton_kho_vat_tu_${stamp}.xlsx`,
+    table: {
+      unitRequiredQty: 'Định mức/sản phẩm',
+      requiredQty: 'Nhu cầu',
+      shortageQty: 'Thiếu',
+      openPurchaseQty: 'Sắp nhập',
+      producibleQty: 'Có thể sản xuất',
+      status: 'Trạng thái',
+    },
+    figures: {
+      label: 'Tóm tắt số lượng',
+      required: (count: number): string => `Nhu cầu (${count.toLocaleString('ko-KR')} sản phẩm)`,
+      reservedAndBlocked: 'Đặt trước, đã lấy và tạm giữ',
+      regrind: 'Nhựa tái sinh',
+    },
+    failed: 'Không tải được',
+    warehouses: {
+      title: 'Tồn kho theo kho',
+      warehouse: 'Kho',
+      empty: 'Không có kho nào còn tồn',
+    },
+    lots: {
+      title: 'Tồn kho theo LOT',
+      status: 'Trạng thái',
+      states: {
+        inTransit: 'Đang chuyển',
+        used: 'Đã hết',
+        blocked: 'Tạm giữ',
+        picked: 'Đã lấy',
+        available: 'Sử dụng được',
+      },
+      empty: 'Không có LOT nào còn tồn',
+    },
+    purchases: {
+      title: 'Sắp nhập',
+      orderNo: 'Số P/O',
+      supplier: 'Nhà cung cấp',
+      expectedDate: 'Ngày dự kiến',
+      status: 'Trạng thái',
+      remainingQty: 'Số lượng còn lại',
+      late: 'Trễ',
+      planned: 'Dự kiến',
+      empty: 'Không có P/O sắp nhập',
+    },
+    whereUsed: {
+      title: 'Thành phẩm và bán thành phẩm sử dụng',
+      type: 'Loại',
+      types: {
+        FINISHED: 'Thành phẩm',
+        MERCHANDISE: 'Hàng hóa',
+        SEMI_FINISHED: 'Bán thành phẩm',
+        RAW_MATERIAL: 'Nguyên liệu',
+        SUBSIDIARY_MATERIAL: 'Vật liệu phụ',
+      },
+      empty: 'Không có mặt hàng nào dùng vật tư này',
+    },
   },
   rowDetail: {
     info: 'Tóm tắt tồn kho',
@@ -253,6 +334,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
   history: {
     codeNames: {
       transactionType: {
+        SHOPFLOOR_RECEIPT: 'Nhập kho sản xuất',
         GOODS_RECEIPT: 'Nhập kho',
         GOODS_ISSUE: 'Xuất kho',
         INVENTORY_ADJUSTMENT: 'Điều chỉnh tồn kho',
@@ -262,6 +344,7 @@ export const stockStatus: Translated<typeof ko.stockStatus> = {
         STOCK_DIRECT_REGISTRATION: 'Đăng ký tồn kho trực tiếp',
       } as Readonly<Record<string, string>>,
       sourceDocumentType: {
+        SHOPFLOOR_RECEIPT: 'Phiếu nhập kho sản xuất',
         GOODS_RECEIPT: 'Phiếu nhập kho',
         GOODS_ISSUE: 'Phiếu xuất kho',
         INVENTORY_ADJUSTMENT: 'Phiếu điều chỉnh',

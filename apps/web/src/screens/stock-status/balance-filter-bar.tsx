@@ -1,6 +1,6 @@
-import { Button, Checkbox, Icon, SearchInput } from '@crefle/web-ui';
+import { Button, Checkbox, SearchInput, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 
 import {
   FilterMoreButton,
@@ -8,21 +8,27 @@ import {
   hasChangedFilters,
   useFilterMore,
 } from '../../patterns/filter-more';
+import { ItemSelect } from '../../patterns/item-select';
 
 import {
   EMPTY_FILTERS,
+  hasBalanceOnlyFilter,
   toFilterChips,
   toSearchedFilters,
   type BalanceFilters,
   type FilterChipNames,
 } from './filters';
 import type { StockCodeNames } from './code-names';
+import { FieldLabel } from './field-label';
 import { ItemSelectField, SelectField } from './select-field';
 import type { SelectOption } from './types';
 
 const t = messages.stockStatus;
 
 const VISIBLE_KEYS: readonly (keyof BalanceFilters)[] = ['warehouse', 'item', 'inboundLotNo'];
+const MATERIAL_VISIBLE_KEYS: readonly (keyof BalanceFilters)[] = ['warehouse'];
+
+const FINISHED_ITEM_TYPES = ['FINISHED', 'MERCHANDISE'] as const;
 
 export interface BalanceFilterBarProps {
   appliedFilters: BalanceFilters;
@@ -43,6 +49,8 @@ export interface BalanceFilterBarProps {
   extraActions?: ReactNode;
   trailingAction?: ReactNode;
   refreshSlot?: ReactNode;
+  finishedItemPlantId?: string | null;
+  alwaysShowsZero?: boolean;
 }
 
 export const BalanceFilterBar = ({
@@ -64,8 +72,12 @@ export const BalanceFilterBar = ({
   extraActions,
   trailingAction,
   refreshSlot,
+  finishedItemPlantId = null,
+  alwaysShowsZero = false,
 }: BalanceFilterBarProps) => {
+  const isMaterial = finishedItemPlantId !== null;
   const more = useFilterMore();
+  const finishedItemId = useId();
 
   const [filters, setFilters] = useState<BalanceFilters>(appliedFilters);
 
@@ -81,6 +93,10 @@ export const BalanceFilterBar = ({
     pendingOnly: appliedPendingOnly,
     inboundLotNo: appliedInboundLotNo,
     plantWide: appliedPlantWide,
+    finishedItem: appliedFinishedItem,
+    productionQty: appliedProductionQty,
+    keyword: appliedKeyword,
+    stockStatus: appliedStockStatus,
   } = appliedFilters;
 
   useEffect(() => {
@@ -96,6 +112,10 @@ export const BalanceFilterBar = ({
       pendingOnly: appliedPendingOnly,
       inboundLotNo: appliedInboundLotNo,
       plantWide: appliedPlantWide,
+      finishedItem: appliedFinishedItem,
+      productionQty: appliedProductionQty,
+      keyword: appliedKeyword,
+      stockStatus: appliedStockStatus,
     });
   }, [
     appliedWarehouse,
@@ -109,6 +129,10 @@ export const BalanceFilterBar = ({
     appliedPendingOnly,
     appliedInboundLotNo,
     appliedPlantWide,
+    appliedFinishedItem,
+    appliedProductionQty,
+    appliedKeyword,
+    appliedStockStatus,
   ]);
 
   const search = (): void => {
@@ -129,7 +153,8 @@ export const BalanceFilterBar = ({
   };
 
   const hiddenChips = toFilterChips(appliedFilters, chipNames).filter(
-    (chip) => !VISIBLE_KEYS.includes(chip.key) && !more.isOpen,
+    (chip) =>
+      !(isMaterial ? MATERIAL_VISIBLE_KEYS : VISIBLE_KEYS).includes(chip.key) && !more.isOpen,
   );
   const isChanged = hasChangedFilters(EMPTY_FILTERS, filters, appliedFilters);
   const moreCount =
@@ -139,6 +164,7 @@ export const BalanceFilterBar = ({
       appliedFilters.qualityStatus,
       appliedFilters.inventoryStatus,
       appliedFilters.ownership,
+      ...(isMaterial ? [appliedFilters.inboundLotNo, appliedFilters.item] : []),
     ].filter((value) => value !== '').length +
     Number(appliedFilters.includeZero) +
     Number(appliedFilters.pendingOnly);
@@ -153,6 +179,25 @@ export const BalanceFilterBar = ({
     nameOf?: (code: string) => string,
   ): SelectOption[] =>
     withAll(codes.map((code) => ({ value: code, label: nameOf?.(code) ?? code })));
+
+  const inboundLotField = (
+    <div className="field-cell filter-field-md">
+      <SearchInput
+        label={t.filterLabels.inboundLotNo}
+        placeholder={t.fields.inboundLotNoPlaceholder}
+        value={filters.inboundLotNo}
+        clearLabel={messages.common.clear}
+        onChange={(event) => {
+          const inboundLotNo = event.target.value;
+          setFilters((prev) => ({ ...prev, inboundLotNo }));
+        }}
+        onSearch={searchInboundLotNo}
+        onClear={() => {
+          setFilters((prev) => ({ ...prev, inboundLotNo: '' }));
+        }}
+      />
+    </div>
+  );
 
   return (
     <>
@@ -171,32 +216,79 @@ export const BalanceFilterBar = ({
             onWarehouseChange?.(value);
           }}
         />
-        <ItemSelectField
-          fixedWidth
-          label={t.filterLabels.item}
-          leadingOptions={withAll([])}
-          value={filters.item}
-          onChange={(value) => {
-            setFilters((prev) => ({ ...prev, item: value }));
-          }}
-        />
-
-        <div className="field-cell filter-field-md">
-          <SearchInput
-            label={t.filterLabels.inboundLotNo}
-            placeholder={t.fields.inboundLotNoPlaceholder}
-            value={filters.inboundLotNo}
-            clearLabel={messages.common.clear}
-            onChange={(event) => {
-              const inboundLotNo = event.target.value;
-              setFilters((prev) => ({ ...prev, inboundLotNo }));
-            }}
-            onSearch={searchInboundLotNo}
-            onClear={() => {
-              setFilters((prev) => ({ ...prev, inboundLotNo: '' }));
-            }}
-          />
-        </div>
+        {isMaterial ? (
+          <>
+            <div className="field-cell filter-field-md stock-status-finished-item">
+              <FieldLabel htmlFor={finishedItemId} label={t.filterLabels.finishedItem} />
+              <ItemSelect
+                id={finishedItemId}
+                itemTypeCodes={FINISHED_ITEM_TYPES}
+                plantId={finishedItemPlantId}
+                leadingOptions={withAll([])}
+                value={filters.finishedItem}
+                onChange={(value) => {
+                  setFilters((prev) => ({
+                    ...prev,
+                    finishedItem: value,
+                    productionQty:
+                      value === '' ? '' : prev.productionQty === '' ? '1' : prev.productionQty,
+                  }));
+                }}
+              />
+            </div>
+            {filters.finishedItem !== '' && (
+              <div className="field-cell stock-status-production-qty">
+                <TextField
+                  type="number"
+                  min={1}
+                  step={1}
+                  label={t.filterLabels.productionQty}
+                  value={filters.productionQty}
+                  onChange={(event) => {
+                    const productionQty = event.target.value;
+                    setFilters((prev) => ({ ...prev, productionQty }));
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) search();
+                  }}
+                />
+              </div>
+            )}
+            <div className="field-cell filter-field-md">
+              <SearchInput
+                label={t.filterLabels.keyword}
+                placeholder={t.fields.keywordPlaceholder}
+                value={filters.keyword}
+                clearLabel={messages.common.clear}
+                onChange={(event) => {
+                  const keyword = event.target.value;
+                  setFilters((prev) => ({ ...prev, keyword }));
+                }}
+                onSearch={(keyword) => {
+                  const next = { ...filters, keyword };
+                  setFilters(next);
+                  onSearch(toSearchedFilters(next));
+                }}
+                onClear={() => {
+                  setFilters((prev) => ({ ...prev, keyword: '' }));
+                }}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <ItemSelectField
+              fixedWidth
+              label={t.filterLabels.item}
+              leadingOptions={withAll([])}
+              value={filters.item}
+              onChange={(value) => {
+                setFilters((prev) => ({ ...prev, item: value }));
+              }}
+            />
+            {inboundLotField}
+          </>
+        )}
 
         <div className="field-cell field-cell-unlabeled filter-actions-end">
           <div className="filter-actions">
@@ -235,15 +327,19 @@ export const BalanceFilterBar = ({
               setFilters((prev) => ({ ...prev, location: value }));
             }}
           />
-          <SelectField
-            optionWidth="codeName"
-            label={t.filterLabels.lot}
-            options={withAll(lotOptions)}
-            value={filters.lot}
-            onChange={(value) => {
-              setFilters((prev) => ({ ...prev, lot: value }));
-            }}
-          />
+          {isMaterial ? (
+            inboundLotField
+          ) : (
+            <SelectField
+              optionWidth="codeName"
+              label={t.filterLabels.lot}
+              options={withAll(lotOptions)}
+              value={filters.lot}
+              onChange={(value) => {
+                setFilters((prev) => ({ ...prev, lot: value }));
+              }}
+            />
+          )}
 
           <SelectField
             optionWidth="code"
@@ -274,16 +370,18 @@ export const BalanceFilterBar = ({
           />
         </div>
         <div className="filter-bar stock-status-filter-checks">
-          <div className="field-cell">
-            <Checkbox
-              checked={filters.includeZero}
-              onChange={(event) => {
-                setFilters((prev) => ({ ...prev, includeZero: event.target.checked }));
-              }}
-            >
-              {t.fields.includeZero}
-            </Checkbox>
-          </div>
+          {(!alwaysShowsZero || hasBalanceOnlyFilter(filters)) && (
+            <div className="field-cell">
+              <Checkbox
+                checked={filters.includeZero}
+                onChange={(event) => {
+                  setFilters((prev) => ({ ...prev, includeZero: event.target.checked }));
+                }}
+              >
+                {t.fields.includeZero}
+              </Checkbox>
+            </div>
+          )}
           <div className="field-cell">
             <Checkbox
               checked={filters.pendingOnly}

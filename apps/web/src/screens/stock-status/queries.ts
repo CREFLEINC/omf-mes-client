@@ -34,6 +34,9 @@ export type BalanceListQuery = GroupByQuery &
     page?: number;
     size?: number;
     itemTypeCode?: string[];
+    plantId?: number;
+    finishedItemId?: number;
+    q?: string;
   };
 
 export const balanceKeys = {
@@ -142,7 +145,9 @@ export const useLotDetail = (lotId: number | null): UseQueryResult<LotDetailView
 };
 
 export type TransactionListQuery = BusinessPeriodQuery & {
-  lotId: number;
+  lotId?: number;
+  itemId?: number;
+  warehouseId?: number;
   sort?: HistorySortKey;
   page?: number;
   size?: number;

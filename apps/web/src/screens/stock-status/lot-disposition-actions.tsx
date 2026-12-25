@@ -235,9 +235,15 @@ export interface LotDispositionActionsProps {
   target: DispositionTarget;
   scope: StockScope;
   only?: Action;
+  hideEmptyNote?: boolean;
 }
 
-export const LotDispositionActions = ({ target, scope, only }: LotDispositionActionsProps) => {
+export const LotDispositionActions = ({
+  target,
+  scope,
+  only,
+  hideEmptyNote = false,
+}: LotDispositionActionsProps) => {
   const queryClient = useQueryClient();
   const pending = usePendingDecisions(target, scope);
   const [picking, setPicking] = useState<Action | null>(null);
@@ -329,7 +335,8 @@ export const LotDispositionActions = ({ target, scope, only }: LotDispositionAct
           {t.actions.notInDefectWarehouse}
         </p>
       )}
-      {only !== 'disposal' &&
+      {!hideEmptyNote &&
+        only !== 'disposal' &&
         target !== null &&
         pending.isSuccess &&
         reinstatableDecisions.length === 0 &&

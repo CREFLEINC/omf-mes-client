@@ -238,6 +238,7 @@ export interface LookupEntry {
   label: string;
   isActive: boolean;
   plantId?: number;
+  warehouseTypeCode?: string;
 }
 
 export interface SelectOption {

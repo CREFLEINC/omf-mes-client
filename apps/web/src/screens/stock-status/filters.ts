@@ -1,8 +1,7 @@
-import type { paths } from '@omf-mes/api-client';
+import type { MaterialStockStatusCode, paths } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 
 import { EMPTY_PERIOD, isBusinessDate, type BusinessPeriod } from './business-period';
-import type { SortKey } from './sort';
 import type { TransactionRef } from './types';
 import { DEFAULT_VIEW, type ViewAxis } from './view-axis';
 
@@ -20,6 +19,10 @@ export interface BalanceFilters {
   pendingOnly: boolean;
   inboundLotNo: string;
   plantWide: boolean;
+  finishedItem: string;
+  productionQty: string;
+  keyword: string;
+  stockStatus: MaterialStockStatusCode | '';
 }
 
 export const EMPTY_FILTERS: BalanceFilters = {
@@ -34,6 +37,10 @@ export const EMPTY_FILTERS: BalanceFilters = {
   pendingOnly: false,
   inboundLotNo: '',
   plantWide: false,
+  finishedItem: '',
+  productionQty: '',
+  keyword: '',
+  stockStatus: '',
 };
 
 const URL_KEYS = {
@@ -47,6 +54,10 @@ const URL_KEYS = {
   includeZero: 'zero',
   pendingOnly: 'pending',
   inboundLotNo: 'ilno',
+  finishedItem: 'fg',
+  productionQty: 'qty',
+  keyword: 'q',
+  stockStatus: 'st',
 } as const satisfies Record<Exclude<keyof BalanceFilters, 'plantWide'>, string>;
 
 const PLANT_WIDE_WAREHOUSE = 'all';
@@ -70,6 +81,14 @@ const TRANSACTION_SEPARATOR = ':';
 
 const POSITIVE_INTEGER = /^[1-9]\d*$/;
 
+const STOCK_STATUSES: readonly MaterialStockStatusCode[] = [
+  'NONE',
+  'SHORT',
+  'ENOUGH',
+  'NOT_REQUIRED',
+];
+const FINISHED_ITEM_STATUSES: ReadonlySet<string> = new Set(['SHORT', 'NOT_REQUIRED']);
+
 const readNumberFilter = (raw: string): string => (POSITIVE_INTEGER.test(raw) ? raw : '');
 
 export const readFilters = (params: URLSearchParams): BalanceFilters => {
@@ -87,18 +106,31 @@ export const readFilters = (params: URLSearchParams): BalanceFilters => {
     pendingOnly: params.get(URL_KEYS.pendingOnly) === 'true',
     inboundLotNo: (params.get(URL_KEYS.inboundLotNo) ?? '').trim(),
     plantWide: warehouse === '' && params.get(URL_KEYS.warehouse) === PLANT_WIDE_WAREHOUSE,
+    finishedItem: readNumberFilter(params.get(URL_KEYS.finishedItem) ?? ''),
+    productionQty: readNumberFilter(params.get(URL_KEYS.productionQty) ?? ''),
+    keyword: (params.get(URL_KEYS.keyword) ?? '').trim(),
+    stockStatus: STOCK_STATUSES.find((status) => status === params.get(URL_KEYS.stockStatus)) ?? '',
   };
 };
 
 export const toSearchedFilters = (filters: BalanceFilters): BalanceFilters => ({
   ...filters,
   plantWide: readNumberFilter(filters.warehouse) === '',
+  productionQty:
+    filters.finishedItem === '' ? '' : readNumberFilter(filters.productionQty.trim()) || '1',
+  keyword: filters.keyword.trim(),
+  stockStatus: '',
 });
 
 export const resolveFilters = (filters: BalanceFilters): BalanceFilters => ({
   ...filters,
   location: filters.warehouse === '' ? '' : filters.location,
   lot: filters.item === '' ? '' : filters.lot,
+  productionQty: filters.finishedItem === '' ? '' : filters.productionQty,
+  stockStatus:
+    filters.finishedItem === '' && FINISHED_ITEM_STATUSES.has(filters.stockStatus)
+      ? ''
+      : filters.stockStatus,
 });
 
 export const readViewParam = (params: URLSearchParams): string | null => params.get(VIEW_KEY);
@@ -171,7 +203,7 @@ export const toTransactionParam = (ref: TransactionRef): string =>
 export const toSearchParams = (
   view: ViewAxis,
   filters: BalanceFilters,
-  sort: SortKey | null,
+  sort: string | null,
   page: number,
   size: number = PAGE_SIZE,
 ): URLSearchParams => {
@@ -189,6 +221,10 @@ export const toSearchParams = (
     [URL_KEYS.inventoryStatus, filters.inventoryStatus],
     [URL_KEYS.ownership, filters.ownership],
     [URL_KEYS.inboundLotNo, filters.inboundLotNo.trim()],
+    [URL_KEYS.finishedItem, readNumberFilter(filters.finishedItem)],
+    [URL_KEYS.productionQty, readNumberFilter(filters.productionQty)],
+    [URL_KEYS.keyword, filters.keyword.trim()],
+    [URL_KEYS.stockStatus, filters.stockStatus],
   ];
 
   for (const [key, value] of entries) {
@@ -244,6 +280,19 @@ export const toBalanceFilterQuery = (filters: BalanceFilters): BalanceFilterQuer
     ...(inboundLotNo === '' ? {} : { inboundLotNo }),
   };
 };
+
+const BALANCE_ONLY_KEYS = [
+  'item',
+  'lot',
+  'location',
+  'qualityStatus',
+  'inventoryStatus',
+  'ownership',
+  'inboundLotNo',
+] as const satisfies readonly (keyof BalanceFilters)[];
+
+export const hasBalanceOnlyFilter = (filters: BalanceFilters): boolean =>
+  filters.pendingOnly || BALANCE_ONLY_KEYS.some((key) => filters[key] !== '');
 
 export interface FilterChip {
   key: keyof BalanceFilters;

@@ -23,7 +23,7 @@ const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 const pad = (value: number, length: number): string => String(value).padStart(length, '0');
 
-const formatDate = (at: Date): string =>
+export const toDateInput = (at: Date): string =>
   `${pad(at.getFullYear(), 4)}-${pad(at.getMonth() + 1, 2)}-${pad(at.getDate(), 2)}`;
 
 export const isBusinessDate = (value: string): boolean => {
@@ -56,5 +56,5 @@ export const defaultBusinessPeriod = (today: Date): BusinessPeriod => {
   const lastDayOfMonth = new Date(year, month + 1, 0).getDate();
   const from = new Date(year, month, Math.min(today.getDate(), lastDayOfMonth));
 
-  return { from: formatDate(from), to: formatDate(today) };
+  return { from: toDateInput(from), to: toDateInput(today) };
 };

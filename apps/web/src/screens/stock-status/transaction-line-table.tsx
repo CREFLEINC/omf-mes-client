@@ -20,7 +20,7 @@ const WIDTH = {
 
 export interface TransactionLineTableProps {
   lines: TransactionLineView[];
-  scopeWarehouseId: number;
+  scopeWarehouseId: number | null;
   itemLookup: ReferenceSource;
   itemNames: ReadonlyMap<number, ReferenceSource>;
   lotLookup: ReferenceSource;
@@ -45,7 +45,7 @@ export const buildLineColumns = ({
   const placeName = (locationId: number | null, warehouseId: number | null): ReactNode => {
     if (locationId === null) return t.values.empty;
 
-    if (warehouseId !== null && warehouseId !== scopeWarehouseId) {
+    if (scopeWarehouseId !== null && warehouseId !== null && warehouseId !== scopeWarehouseId) {
       return t.history.lines.otherWarehouseLocation;
     }
 

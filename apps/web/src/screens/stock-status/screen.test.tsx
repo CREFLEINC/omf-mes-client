@@ -355,6 +355,104 @@ describe('StockStatusScreen — 창고를 고르기 전', () => {
   });
 });
 
+describe('StockStatusScreen — 완제품의 자재 재고', () => {
+  const MATERIAL_PATH = '/inventory/material-stocks';
+  const PART = {
+    itemId: 9301,
+    itemCode: 'SAMPLE-ITEM-01',
+    itemName: '합성 품목 가',
+    itemSpec: null,
+    itemTypeCode: 'RAW_MATERIAL',
+    uomId: 1,
+    uomCode: 'EA',
+    onHandQty: 0,
+    availableQty: 0,
+    reservedQty: 0,
+    pickedQty: 0,
+    blockedQty: 0,
+    inTransitQty: 0,
+    openPurchaseQty: 300,
+    lastTransactionAt: null,
+    status: 'NONE',
+    unitRequiredQty: 2,
+    requiredQty: 1000,
+    regrindQty: 0,
+    shortageQty: 1000,
+    producibleQty: 0,
+  };
+  const render = (route: string) => {
+    const { fetch, requests } = createRecordingFetch([
+      {
+        match: (request) => isGet(request, MATERIAL_PATH),
+        respond: () =>
+          jsonResponse({
+            ...listBody([PART]),
+            counts: { all: 1, none: 1, short: 0, enough: 0, notRequired: 0 },
+            producibleQty: 0,
+          }),
+      },
+      lookupRoute('/inventory/counts', []),
+      lookupRoute('/planning/boms:where-used', []),
+      lookupRoute('/logistics/purchase-order-lines', []),
+      lookupRoute('/mdm/code-values', []),
+      lookupRoute('/mdm/plants', [
+        { plantId: 7, plantCode: 'PL11', plantName: '부품', businessUnitId: 1, isActive: true },
+      ]),
+      balanceRoute(),
+      ...lookupRoutes(),
+    ]);
+    renderWithProviders(
+      <SessionProvider>
+        <StockStatusScreen scope="material" />
+        <LocationProbe />
+      </SessionProvider>,
+      {
+        fetch,
+        route: `${ROUTE}${route}`,
+        session: { ...SYNTHETIC_SESSION, scopes: [{ businessUnitId: 1, plantId: 7 }] },
+      },
+    );
+    return { requests, user: userEvent.setup() };
+  };
+
+  it('완제품과 생산 수량을 실어 자재 재고를 부르고 재고 없는 자재의 상세를 연다', async () => {
+    const { requests } = render('?wh=all&fg=9001&qty=500');
+
+    await screen.findByLabelText(t.material.figures.label);
+    const query = lastQuery(requests, MATERIAL_PATH);
+    expect(query?.get('plantId')).toBe('7');
+    expect(query?.get('finishedItemId')).toBe('9001');
+    expect(query?.get('productionQty')).toBe('500');
+    expect(query?.has('warehouseId')).toBe(false);
+    expect(screen.getByText(t.material.producible(0))).toBeInTheDocument();
+  });
+
+  it('상태 칩을 누르면 그 상태만 다시 부른다', async () => {
+    const { requests, user } = render('?wh=all&fg=9001&qty=500');
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: t.material.statusCount(t.material.status.short, 0),
+      }),
+    );
+    await waitFor(() => {
+      expect(lastQuery(requests, MATERIAL_PATH)?.get('status')).toBe('SHORT');
+    });
+  });
+
+  it('LOT별 보기는 완제품의 자재 가운데 재고가 있는 줄만 부른다', async () => {
+    const { requests } = render('?wh=all&view=lot&fg=9001&qty=500&q=CASE');
+
+    await waitFor(() => {
+      expect(lastQuery(requests, BALANCES_PATH)?.get('finishedItemId')).toBe('9001');
+    });
+    const query = lastQuery(requests, BALANCES_PATH);
+    expect(query?.has('includeUnstocked')).toBe(false);
+    expect(query?.get('q')).toBe('CASE');
+    expect(query?.has('itemTypeCode')).toBe(false);
+  });
+});
+
 describe('StockStatusScreen — 창고를 고른 뒤', () => {
   it('잔액 요청이 1회 나가고 창고가 실린다', async () => {
     const { requests } = renderScreen([balanceRoute(), ...lookupRoutes()], WITH_WAREHOUSE);

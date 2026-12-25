@@ -1,0 +1,191 @@
+import type { ChipStatus } from '@crefle/web-ui';
+import type {
+  BomWhereUsedItem,
+  MaterialStock,
+  MaterialStockQuery,
+  MaterialStockStatusCode,
+} from '@omf-mes/api-client';
+
+import type { BalanceFilters } from './filters';
+import type { MaterialSortKey } from './sort';
+import type { BalanceView, LookupEntry } from './types';
+
+export type MaterialStockState =
+  'none' | 'short' | 'enough' | 'inStock' | 'notRequired' | 'unknown';
+
+export const materialStockState = (
+  stock: Pick<MaterialStock, 'status' | 'requiredQty'>,
+  hasFinishedItem: boolean,
+): MaterialStockState => {
+  if (stock.status === 'NOT_REQUIRED') return 'notRequired';
+  if (stock.status === 'NONE') return 'none';
+  if (!hasFinishedItem) return 'inStock';
+  if (stock.requiredQty === null) return 'unknown';
+  return stock.status === 'SHORT' ? 'short' : 'enough';
+};
+
+export const MATERIAL_STOCK_TONES: Record<MaterialStockState, ChipStatus> = {
+  none: 'error',
+  short: 'warning',
+  enough: 'success',
+  inStock: 'success',
+  notRequired: 'idle',
+  unknown: 'idle',
+};
+
+export const materialStatusChoices = (
+  hasFinishedItem: boolean,
+): readonly (MaterialStockStatusCode | '')[] =>
+  hasFinishedItem ? ['', 'NONE', 'SHORT', 'ENOUGH', 'NOT_REQUIRED'] : ['', 'ENOUGH', 'NONE'];
+
+export interface MaterialStockScope {
+  plantId: number;
+  warehouseId: number | null;
+}
+
+export const toMaterialStockQuery = (
+  scope: MaterialStockScope,
+  filters: Pick<BalanceFilters, 'finishedItem' | 'productionQty' | 'keyword' | 'stockStatus'>,
+  sort: MaterialSortKey | null,
+): MaterialStockQuery => ({
+  plantId: scope.plantId,
+  ...(scope.warehouseId === null ? {} : { warehouseId: scope.warehouseId }),
+  ...(filters.finishedItem === ''
+    ? {}
+    : {
+        finishedItemId: Number(filters.finishedItem),
+        productionQty: filters.productionQty === '' ? 1 : Number(filters.productionQty),
+      }),
+  ...(filters.keyword === '' ? {} : { q: filters.keyword }),
+  ...(filters.stockStatus === '' ? {} : { status: filters.stockStatus }),
+  ...(sort === null ? {} : { sort }),
+});
+
+export const materialStockToBalance = (
+  stock: MaterialStock,
+  warehouseId: number | null,
+): BalanceView => ({
+  groupBy: 'ITEM',
+  inventoryBalanceId: null,
+  warehouseId,
+  locationId: null,
+  itemId: stock.itemId,
+  itemCode: stock.itemCode,
+  itemName: stock.itemName,
+  locationCode: null,
+  locationName: null,
+  lotId: null,
+  lotNo: null,
+  qualityStatusCode: null,
+  inventoryStatusCode: null,
+  ownershipTypeCode: '',
+  ownerPartnerId: null,
+  onHandQty: stock.onHandQty,
+  reservedQty: stock.reservedQty,
+  pickedQty: stock.pickedQty,
+  blockedQty: stock.blockedQty,
+  inTransitQty: stock.inTransitQty,
+  availableQty: stock.availableQty,
+  uomId: stock.uomId,
+  heldLotCount: null,
+  lastTransactionAt: stock.lastTransactionAt,
+  inboundLotId: null,
+  inboundLotNo: null,
+});
+
+const PRECISION = 1e6;
+
+const roundQty = (value: number): number => Math.round(value * PRECISION) / PRECISION;
+
+export interface WarehouseStock {
+  warehouseId: number;
+  label: string;
+  onHandQty: number;
+  availableQty: number;
+  inTransitQty: number;
+}
+
+const ALWAYS_SHOWN_WAREHOUSE_TYPES: ReadonlySet<string> = new Set(['MATERIAL', 'PRODUCTION']);
+
+export const toWarehouseStocks = (
+  rows: readonly Pick<BalanceView, 'warehouseId' | 'onHandQty' | 'availableQty' | 'inTransitQty'>[],
+  warehouses: readonly LookupEntry[],
+  scope: MaterialStockScope,
+  unknownLabel: string,
+): WarehouseStock[] => {
+  const totals = new Map<number, WarehouseStock>();
+  const labelOf = (warehouseId: number): string =>
+    warehouses.find((entry) => entry.value === String(warehouseId))?.label ?? unknownLabel;
+  const blank = (warehouseId: number): WarehouseStock => ({
+    warehouseId,
+    label: labelOf(warehouseId),
+    onHandQty: 0,
+    availableQty: 0,
+    inTransitQty: 0,
+  });
+
+  for (const entry of warehouses) {
+    const warehouseId = Number(entry.value);
+    const isShown =
+      scope.warehouseId === null
+        ? entry.isActive &&
+          entry.plantId === scope.plantId &&
+          ALWAYS_SHOWN_WAREHOUSE_TYPES.has(entry.warehouseTypeCode ?? '')
+        : warehouseId === scope.warehouseId;
+    if (isShown) totals.set(warehouseId, blank(warehouseId));
+  }
+  for (const row of rows) {
+    if (row.warehouseId === null) continue;
+    const total = totals.get(row.warehouseId) ?? blank(row.warehouseId);
+    totals.set(row.warehouseId, {
+      ...total,
+      onHandQty: roundQty(total.onHandQty + row.onHandQty),
+      availableQty: roundQty(total.availableQty + row.availableQty),
+      inTransitQty: roundQty(total.inTransitQty + row.inTransitQty),
+    });
+  }
+
+  return [...totals.values()].sort(
+    (a, b) =>
+      Number(b.onHandQty + b.inTransitQty > 0) - Number(a.onHandQty + a.inTransitQty > 0) ||
+      a.label.localeCompare(b.label),
+  );
+};
+
+export type LotStockState = 'inTransit' | 'used' | 'blocked' | 'picked' | 'available';
+
+export const LOT_STOCK_TONES: Record<LotStockState, ChipStatus> = {
+  inTransit: 'info',
+  used: 'idle',
+  blocked: 'error',
+  picked: 'warning',
+  available: 'success',
+};
+
+export const lotStockState = (
+  row: Pick<
+    BalanceView,
+    'onHandQty' | 'inTransitQty' | 'blockedQty' | 'pickedQty' | 'reservedQty' | 'availableQty'
+  >,
+): LotStockState => {
+  if (row.onHandQty <= 0) return row.inTransitQty > 0 ? 'inTransit' : 'used';
+  if (row.availableQty > 0) return 'available';
+  return row.blockedQty > 0 ? 'blocked' : 'picked';
+};
+
+export const soleWarehouseId = (
+  rows: readonly Pick<BalanceView, 'warehouseId'>[],
+): number | null => {
+  const ids = new Set(rows.map((row) => row.warehouseId));
+  const [only] = ids;
+  return ids.size === 1 && only !== undefined ? only : null;
+};
+
+const FINISHED_ITEM_TYPES: ReadonlySet<string> = new Set(['FINISHED', 'MERCHANDISE']);
+
+export const sortWhereUsed = (items: readonly BomWhereUsedItem[]): BomWhereUsedItem[] =>
+  [...items].sort(
+    (a, b) =>
+      Number(FINISHED_ITEM_TYPES.has(b.itemTypeCode)) -
+        Number(FINISHED_ITEM_TYPES.has(a.itemTypeCode)) || a.itemCode.localeCompare(b.itemCode),
+  );

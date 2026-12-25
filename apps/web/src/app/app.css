@@ -16376,6 +16376,127 @@ dialog.layout-editor-dialog {
   font-weight: 700;
 }
 
+.stock-status-search
+  .filter-bar
+  > .field-cell.filter-field-md.stock-status-finished-item:has([role='combobox']) {
+  width: 272px;
+  max-width: 100%;
+}
+
+.stock-status-production-qty {
+  width: 112px;
+}
+
+.material-stock-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.material-stock-producible {
+  white-space: nowrap;
+}
+
+.material-stock-short {
+  color: var(--semantic-error-text);
+  font-weight: 700;
+}
+
+.material-stock-detail {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.material-stock-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  min-width: 0;
+}
+
+.material-stock-spec {
+  color: var(--on-surface-variant);
+  font: var(--type-body-sm);
+}
+
+.material-stock-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  margin: 0;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.material-stock-figures > div {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  margin: 0 -1px -1px 0;
+  padding: var(--space-2) var(--space-3);
+  border-right: 1px solid var(--outline-variant);
+  border-bottom: 1px solid var(--outline-variant);
+}
+
+.material-stock-figures > div[data-tone='short'] {
+  background: var(--semantic-error-container);
+}
+
+.material-stock-figures dt {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+}
+
+.material-stock-figures dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.material-stock-figures dd > span {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+}
+
+.material-stock-figures > div[data-tone] dd {
+  font-weight: 700;
+}
+
+.material-stock-figures > div[data-tone='short'] dd {
+  color: var(--semantic-error-text);
+}
+
+.material-stock-grid {
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(max(calc(50% - var(--space-4) / 2), min(100%, 480px)), 1fr)
+  );
+  gap: var(--space-4);
+}
+
+.material-stock-sub {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.material-stock-sub-table.stock-status-row-detail-table table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.material-stock-sub-table {
+  height: 152px;
+  overflow: auto;
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+}
+
 .stock-status-cell-inline {
   display: inline-flex;
   align-items: center;

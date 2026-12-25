@@ -80,8 +80,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
         tabs: [
           {
             to: '/logistics/stock-status',
-            label: '자재 재고 관리',
-            labelVi: 'Quản lý tồn kho vật tư',
+            label: '재고 조회',
+            labelVi: 'Tra cứu tồn kho',
           },
           {
             to: '/logistics/stock-direct-registration',
