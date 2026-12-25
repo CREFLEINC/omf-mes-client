@@ -444,6 +444,7 @@ export const PcStockMovement = ({
               key="item"
               {...listProps}
               label={tm.list.label}
+              storageKey="omf-mes:pop-pc:columns:movement:items"
               columns={itemColumns}
               rows={itemRows}
               rowKey={(row) => String(row.itemId)}
@@ -457,6 +458,7 @@ export const PcStockMovement = ({
               key="document"
               {...listProps}
               label={tm.documents.label}
+              storageKey="omf-mes:pop-pc:columns:movement:documents"
               columns={documentColumns}
               rows={documentRows}
               rowKey={movementRowKey}

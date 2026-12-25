@@ -1,0 +1,85 @@
+.settings-u.is-pc > .pu-main {
+  zoom: var(--pop-unzoom, 1);
+  gap: 12px;
+  padding: 10px 24px 14px;
+}
+
+.settings-u.is-pc .settings-terminal {
+  grid-template-columns: 420px minmax(0, 760px);
+  grid-template-areas: 'info middle';
+}
+
+.settings-u.is-pc .settings-terminal > * {
+  align-self: start;
+}
+
+.settings-u.is-pc .settings-terminal__locale {
+  grid-template-columns: 80px minmax(0, 1fr);
+  align-items: center;
+  margin-block-start: 0;
+}
+
+.settings-u.is-pc .settings-terminal__locale > .pop-settings__source {
+  grid-column: 2;
+}
+
+.settings-u.is-pc .settings-terminal__locale > .pu-seg {
+  justify-self: start;
+}
+
+.settings-u.is-pc .settings-terminal__locale .pu-seg button {
+  height: 26px;
+}
+
+.settings-u.is-pc .settings-terminal__info .pop-settings__stack,
+.settings-u.is-pc .settings-terminal__info .settings-terminal__locked {
+  margin-block-start: 0;
+}
+
+.settings-u.is-pc .settings-terminal__info .pu-btn {
+  justify-self: start;
+}
+
+.settings-u.is-pc .settings-terminal__warehouse-row .psi-wh {
+  width: 420px;
+}
+
+.settings-u.is-pc .pop-settings__server-fields {
+  margin-block-start: 0;
+}
+
+.settings-u.is-pc .pop-settings__test-button {
+  margin-block-start: 22px;
+}
+
+.settings-u.is-pc .pu-cols.list {
+  grid-template-columns: 420px minmax(0, 1000px);
+  gap: 12px;
+}
+
+.settings-u.is-pc .pu-cols.list > * {
+  align-self: start;
+}
+
+.settings-u.is-pc .pop-label-media-panel {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.settings-u.is-pc .pop-label-media__current {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.settings-u.is-pc .pop-label-media__source {
+  font-size: 12px;
+}
+
+.settings-u.is-pc .pu-card-body.grow {
+  flex: 0 1 auto;
+  overflow: auto;
+}
+
+.settings-u.is-pc .settings-terminal__exit {
+  margin-block-start: 0;
+}

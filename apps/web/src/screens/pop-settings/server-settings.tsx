@@ -47,10 +47,12 @@ export const ServerSettings = ({
   above,
   below,
   showLockedHint = true,
+  hasKeypad = true,
 }: {
   above?: ReactNode;
   below?: ReactNode;
   showLockedHint?: boolean;
+  hasKeypad?: boolean;
 } = {}) => {
   const [shell] = useState(serverTargetShell);
   const { workerNo } = usePopIdentity();
@@ -137,7 +139,7 @@ export const ServerSettings = ({
           inputMode="decimal"
           value={value}
           need={value !== '' && !valid}
-          target={target === field}
+          target={hasKeypad && target === field}
           disabled={isLocked || busy}
           aria-describedby={value !== '' && !valid ? `pop-server-${field}-error` : undefined}
           onFocus={() => {
@@ -235,20 +237,22 @@ export const ServerSettings = ({
         </PuSection>
         {below}
       </div>
-      <PuSection title={settingsText.keypad} className="settings-terminal__keypad">
-        <PuKeypad
-          targetLabel={target === null ? null : target === 'host' ? t.ip : t.port}
-          decimal={target !== 'port'}
-          disabled={isLocked || busy}
-          onKey={(key) => {
-            if (target !== null)
-              edit(target, pressServerKey(target, target === 'host' ? host : port, key));
-          }}
-          onClearAll={() => {
-            if (target !== null) edit(target, '');
-          }}
-        />
-      </PuSection>
+      {hasKeypad && (
+        <PuSection title={settingsText.keypad} className="settings-terminal__keypad">
+          <PuKeypad
+            targetLabel={target === null ? null : target === 'host' ? t.ip : t.port}
+            decimal={target !== 'port'}
+            disabled={isLocked || busy}
+            onKey={(key) => {
+              if (target !== null)
+                edit(target, pressServerKey(target, target === 'host' ? host : port, key));
+            }}
+            onClearAll={() => {
+              if (target !== null) edit(target, '');
+            }}
+          />
+        </PuSection>
+      )}
       {confirming && tested !== null && (
         <PuConfirm
           title={t.confirmTitle}

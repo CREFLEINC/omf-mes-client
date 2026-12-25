@@ -82,6 +82,9 @@ export const popChrome: Translated<typeof ko.popChrome> = {
     listQty: (good: string, plan: string): string => `Đạt ${good} / KH ${plan}`,
     listPlan: (plan: string): string => `KH ${plan}`,
     listEmpty: 'Không có lệnh sản xuất.',
+    listPlannedStart: 'Bắt đầu KH',
+    listGoodQty: 'SL đạt',
+    listOrderQty: 'SL lệnh',
     listLabel: (status: string): string => `Lệnh sản xuất: ${status}`,
     plannedStart: (start: string): string => `Bắt đầu ${start}`,
     editPicked: (name: string): string => `${name}, đã có trong lối tắt`,
@@ -353,7 +356,7 @@ export const popChrome: Translated<typeof ko.popChrome> = {
       viewMode: 'Kiểu hiển thị',
       viewModes: { pc: 'Chế độ PC', pop: 'Chế độ POP' },
       viewModeHint:
-        'Áp dụng cho màn hình Tra cứu tồn kho. Chế độ PC dùng chuột và bàn phím, chế độ POP dùng cảm ứng.',
+        'Áp dụng cho Trang chủ, Kho và Cài đặt. Chế độ PC dùng chuột và bàn phím, chế độ POP dùng cảm ứng.',
       type: 'Loại máy trạm',
       plant: 'Nhà máy',
       processes: 'Công đoạn',

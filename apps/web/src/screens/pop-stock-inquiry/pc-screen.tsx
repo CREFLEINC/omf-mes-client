@@ -684,6 +684,7 @@ const PcStockBalances = ({
         key={`location-${String(warehouseId)}`}
         {...listProps}
         label={t.locationTable.label}
+        storageKey="omf-mes:pop-pc:columns:stock:locations"
         columns={locationColumns}
         rows={locations.data?.items ?? []}
         rowKey={(row) => String(row.locationId)}
@@ -697,6 +698,7 @@ const PcStockBalances = ({
         key={`material-${String(warehouseId)}-${String(finished.itemId)}`}
         {...listProps}
         label={t.materialTable}
+        storageKey="omf-mes:pop-pc:columns:stock:materials"
         columns={materialColumns}
         rows={materials.data?.items ?? []}
         rowKey={(row) => String(row.itemId)}
@@ -710,6 +712,7 @@ const PcStockBalances = ({
         key={`item-${String(warehouseId)}`}
         {...listProps}
         label={t.itemTable.label}
+        storageKey="omf-mes:pop-pc:columns:stock:items"
         columns={itemColumns}
         rows={items.data?.items ?? []}
         rowKey={(row) =>
@@ -1001,6 +1004,7 @@ const PcStockBalances = ({
       <PcGrid
         key={detailKey}
         label={t.detail.label}
+        storageKey="omf-mes:pop-pc:columns:stock:lots"
         columns={detailColumns}
         rows={detail.data?.items ?? []}
         rowKey={(row) =>

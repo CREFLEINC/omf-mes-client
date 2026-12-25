@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 
 import { puCx } from '../pop-uniform';
+import { useGridWidths } from './use-grid-widths';
 
 const NEAR_END_PX = 400;
 
@@ -15,11 +16,13 @@ export interface GridColumn<Row> {
 
 export const StockGrid = <Row,>({
   label,
+  storageKey,
   columns,
   rows,
   rowKey,
   isCurrent,
   revealKey = null,
+  revealAt = 'nearest',
   isCursor = false,
   rowClass,
   isLoading,
@@ -28,11 +31,13 @@ export const StockGrid = <Row,>({
   empty,
 }: {
   label: string;
+  storageKey: string;
   columns: readonly GridColumn<Row>[];
   rows: readonly Row[];
   rowKey: (row: Row) => string;
   isCurrent?: (row: Row) => boolean;
   revealKey?: string | number | null;
+  revealAt?: 'nearest' | 'start';
   isCursor?: boolean;
   rowClass?: (row: Row) => string | false | undefined;
   isLoading: boolean;
@@ -41,13 +46,14 @@ export const StockGrid = <Row,>({
   empty: ReactNode;
 }) => {
   const boxRef = useRef<HTMLDivElement>(null);
+  const { startResize, resetColumn } = useGridWidths(storageKey, columns, boxRef);
   const isCurrentShown = isCurrent !== undefined && rows.some(isCurrent);
 
   useEffect(() => {
     if (!isCurrentShown) return;
 
-    boxRef.current?.querySelector('tr[aria-current]')?.scrollIntoView?.({ block: 'nearest' });
-  }, [revealKey, isCurrentShown]);
+    boxRef.current?.querySelector('tr[aria-current]')?.scrollIntoView?.({ block: revealAt });
+  }, [revealKey, revealAt, isCurrentShown]);
 
   return (
     <div
@@ -62,13 +68,25 @@ export const StockGrid = <Row,>({
       <table aria-label={label}>
         <colgroup>
           {columns.map((column) => (
-            <col key={column.key} style={{ width: column.width }} />
+            <col key={column.key} />
           ))}
         </colgroup>
         <thead>
           <tr>
             {columns.map((column) => (
-              <th key={column.key}>{column.header}</th>
+              <th key={column.key}>
+                {column.header}
+                <span
+                  className="psi-col-grip"
+                  aria-hidden="true"
+                  onPointerDown={(event) => {
+                    startResize(column.key, event);
+                  }}
+                  onDoubleClick={() => {
+                    resetColumn(column.key);
+                  }}
+                />
+              </th>
             ))}
           </tr>
         </thead>

@@ -1,0 +1,44 @@
+.psi-cols.is-home {
+  grid-template-columns: minmax(0, 1fr) 360px;
+}
+
+.hpc-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.hpc-side > .psi-section:last-child {
+  flex: 1 1 0;
+}
+
+.hpc-side .psi-tree {
+  align-self: start;
+  max-height: 100%;
+}
+
+.hpc-greet {
+  font-size: 15px;
+}
+
+.hpc-clock {
+  color: var(--pu-text-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hpc .psi-tree button:disabled {
+  color: var(--pu-text-3);
+  cursor: default;
+}
+
+.hpc-picks {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 18px;
+}
+
+.psi-panel:has(> .hpc-picks) {
+  align-self: start;
+}

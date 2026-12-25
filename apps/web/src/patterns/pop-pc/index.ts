@@ -1,4 +1,5 @@
 import './pc.css';
+import './compact.css';
 
 export { pcMidColumn, pcPickColumn, pcQtyColumn, pcTextColumn } from './columns';
 export { PcButton, PcChoices, PcSection, PcSelect } from './controls';

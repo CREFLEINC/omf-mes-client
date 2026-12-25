@@ -178,6 +178,7 @@ export const PcLotSplit = () => {
           >
             <PcGrid
               label={t.location.label}
+              storageKey="omf-mes:pop-pc:columns:product-lot-split:locations"
               columns={locationColumns}
               rows={found?.locations ?? []}
               rowKey={(each) => String(each.locationId)}
@@ -278,6 +279,7 @@ export const PcLotSplit = () => {
         >
           <PcGrid
             label={t.queue.label}
+            storageKey="omf-mes:pop-pc:columns:product-lot-split:queue"
             columns={queueColumns}
             rows={split.splits}
             rowKey={(each) => String(each.productLotSplitId)}

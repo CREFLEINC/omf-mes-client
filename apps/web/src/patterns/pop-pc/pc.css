@@ -342,11 +342,55 @@ input.psi-input.psi-qty {
 }
 
 .psi-grid > table {
-  width: 100%;
   border-spacing: 0;
   border-collapse: separate;
   table-layout: fixed;
   font-variant-numeric: tabular-nums;
+}
+
+.psi-grid::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.psi-grid::-webkit-scrollbar-track,
+.psi-grid::-webkit-scrollbar-corner {
+  background: var(--pu-card-2);
+}
+
+.psi-grid::-webkit-scrollbar-thumb {
+  border-radius: 5px;
+  background: var(--pu-text-3);
+}
+
+.psi-col-grip {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.psi-col-grip::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 3px;
+}
+
+.psi-col-grip:hover::after,
+.psi-col-grip.is-dragging::after {
+  background: var(--pu-info);
+}
+
+.psi-resizing,
+.psi-resizing * {
+  cursor: col-resize !important;
+  user-select: none;
 }
 
 .psi-grid th {

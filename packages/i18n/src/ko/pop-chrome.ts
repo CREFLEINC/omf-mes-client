@@ -104,6 +104,9 @@ export const popChrome = {
     listQty: (good: string, plan: string): string => `실적 ${good} / 계획 ${plan}`,
     listPlan: (plan: string): string => `계획 ${plan}`,
     listEmpty: '해당하는 작업지시가 없습니다.',
+    listPlannedStart: '계획 시작',
+    listGoodQty: '양품',
+    listOrderQty: '지시 수량',
     listLabel: (status: string): string => `${status} 작업지시`,
     plannedStart: (start: string): string => `계획 시작 ${start}`,
     editPicked: (name: string): string => `${name}, 바로가기에 있음`,
@@ -345,7 +348,7 @@ export const popChrome = {
       viewMode: '보기 방식',
       viewModes: { pc: 'PC 모드', pop: 'POP 모드' },
       viewModeHint:
-        '재고 조회 화면에 적용됩니다. PC 모드는 마우스와 키보드, POP 모드는 터치에 맞춘 화면입니다.',
+        '홈, 창고, 설정 화면에 적용됩니다. PC 모드는 마우스와 키보드, POP 모드는 터치에 맞춘 화면입니다.',
       type: '단말 유형',
       plant: '공장',
       processes: '공정',
