@@ -1,4 +1,8 @@
-import type { components } from '@omf-mes/api-client';
+import type {
+  TerminalCreateWithWarehouses,
+  TerminalUpdateWithWarehouses,
+  components,
+} from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { plantIdQuery, useMasterDataPlant } from '../../patterns/master-data-plant';
@@ -17,13 +21,11 @@ import {
   type TokenView,
 } from './types';
 
-type TerminalCreateForward = components['schemas']['TerminalCreate'];
 type TerminalProcessReplaceForward = components['schemas']['TerminalProcessReplace'];
-type TerminalUpdateForward = components['schemas']['TerminalUpdate'];
 
 type Terminal = components['schemas']['Terminal'];
-type TerminalCreate = TerminalCreateForward;
-type TerminalUpdate = TerminalUpdateForward;
+type TerminalCreate = TerminalCreateWithWarehouses;
+type TerminalUpdate = TerminalUpdateWithWarehouses;
 type TerminalProcessReplace = TerminalProcessReplaceForward;
 type TerminalRegistrationToken = components['schemas']['TerminalRegistrationToken'];
 

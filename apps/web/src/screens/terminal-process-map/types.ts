@@ -1,4 +1,9 @@
-import type { components, TerminalRegistrationStatusCode } from '@omf-mes/api-client';
+import type {
+  ManagedWarehouse,
+  TerminalRegistrationStatusCode,
+  TerminalWithWarehouses,
+  components,
+} from '@omf-mes/api-client';
 
 import { ALL_CLOSED, FLAG_KEYS, OPEN_BY_DEFAULT, type FlagKey } from './flags';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -44,6 +49,7 @@ export interface TerminalView {
   equipmentLabel: string | null;
   warehouseId: number | null;
   warehouseName: string | null;
+  warehouses: readonly ManagedWarehouse[] | null;
   tokenVersion: number | null;
 }
 
@@ -100,6 +106,7 @@ const registrationStatusOf = (value: string | undefined): TerminalRegistrationSt
 
 type TerminalWithRegistration = Terminal &
   TerminalWarehouseForward &
+  Pick<TerminalWithWarehouses, 'warehouses'> &
   Partial<{
     registrationStatusCode: TerminalRegistrationStatusCode;
     registrationConfirmedAt: string | null;
@@ -119,6 +126,7 @@ export const toTerminalView = (source: TerminalWithRegistration): TerminalView =
   equipmentLabel: equipmentLabelOf(source),
   warehouseId: nullable(source.warehouseId),
   warehouseName: nullable(source.warehouseName),
+  warehouses: nullable(source.warehouses),
   tokenVersion: nullable(source.tokenVersion),
 });
 
