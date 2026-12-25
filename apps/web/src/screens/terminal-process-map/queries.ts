@@ -10,7 +10,12 @@ import { useApiClient } from '../../patterns/api-context';
 import { requireIfMatch, useMasterWrite, type MasterWriteResult } from '../../patterns/master';
 import { runRequest } from '../../patterns/request';
 import type { TerminalFilters } from './filters';
-import { nextTerminalCode } from './terminal-draft';
+import {
+  nameWarehouseError,
+  nextTerminalCode,
+  warehouseFieldsOf,
+  type TerminalDraft,
+} from './terminal-draft';
 import {
   toProcessRowView,
   toTerminalView,
@@ -195,6 +200,7 @@ const TERMINAL_FIELDS = [
 ] as const;
 
 export const useTerminalCreate = (
+  draft: TerminalDraft,
   onSuccess: (created: TerminalView) => void,
 ): MasterWriteResult<TerminalCreate> => {
   const { client } = useApiClient();
@@ -207,7 +213,8 @@ export const useTerminalCreate = (
       }),
     etagPath: null,
     invalidateKeys: [terminalKeys.all],
-    knownFields: TERMINAL_FIELDS,
+    knownFields: [...TERMINAL_FIELDS, ...warehouseFieldsOf(draft)],
+    restateFieldError: (item) => nameWarehouseError(draft, item),
     keyLifetime: 'per-attempt',
     onSuccess: (data) => {
       onSuccess(toTerminalView(data));
@@ -217,6 +224,7 @@ export const useTerminalCreate = (
 
 export const useTerminalUpdate = (
   terminalId: number | null,
+  draft: TerminalDraft,
   onSuccess: () => void,
 ): MasterWriteResult<TerminalUpdate> => {
   const { client } = useApiClient();
@@ -235,7 +243,8 @@ export const useTerminalUpdate = (
       }),
     etagPath: terminalId === null ? null : terminalDetailPath(terminalId),
     invalidateKeys: [terminalKeys.all],
-    knownFields: TERMINAL_FIELDS,
+    knownFields: [...TERMINAL_FIELDS, ...warehouseFieldsOf(draft)],
+    restateFieldError: (item) => nameWarehouseError(draft, item),
     keyLifetime: 'per-attempt',
     onSuccess,
   });
