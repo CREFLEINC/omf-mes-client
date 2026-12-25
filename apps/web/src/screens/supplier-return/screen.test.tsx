@@ -1569,6 +1569,12 @@ describe('SupplierReturnScreen — 처리 성공', () => {
     return rendered;
   };
 
+  it('등록한 반품 번호를 알림으로 바로 알린다', async () => {
+    await succeed();
+
+    expect(await screen.findByText(t.result.done('GI-2026-950001'))).toBeInTheDocument();
+  });
+
   it('목록·상세·잔액을 다시 부르고 이름 참조는 다시 부르지 않는다', async () => {
     const { requests } = await succeed(allRoutes(), '?gr=9001');
 
@@ -1719,6 +1725,7 @@ describe('SupplierReturnScreen — 전송 중 주소가 바뀌면', () => {
 
     expect(screen.queryByRole('status', { name: t.result.label })).not.toBeInTheDocument();
     expect(screen.queryByText('GI-2026-950001')).not.toBeInTheDocument();
+    expect(await screen.findByText(t.result.done('GI-2026-950001'))).toBeInTheDocument();
 
     expect(screen.getByRole('combobox', { name: t.fields.supplier })).toHaveTextContent(
       PARTNER_LABEL,

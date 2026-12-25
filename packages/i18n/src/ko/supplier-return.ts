@@ -194,6 +194,7 @@ export const supplierReturn = {
     lines: '반품 품목',
     linePair: (item: string, lot: string, qty: string): string => `${item}, ${lot}, ${qty}`,
     created: '반품 전표를 등록했습니다.',
+    done: (goodsIssueNo: string): string => `${goodsIssueNo} 반품을 등록했습니다.`,
     nextStep:
       '재고는 아직 그대로입니다. 창고 PDA의 반품, 폐기 출고에서 LOT을 스캔해 확정하면 재고가 빠집니다.',
     openHistory: '반품 내역에서 보기',
