@@ -176,6 +176,23 @@ export const popShipmentComplete = {
     completing: '완료하는 중…',
   },
 
+  pc: {
+    search: '요청서 번호, 고객명, 품목명, 품목코드, QR 스캔',
+    status: '출하 여부',
+    statuses: { ALL: '전체', READY: '출하 가능', BLOCKED: '출하 불가' },
+    rows: (count: number): string => `${count.toLocaleString('ko-KR')}건`,
+    shipDate: '출하일',
+    itemCount: '품목',
+    target: '요청',
+    picked: '피킹',
+    over: '초과',
+    lots: 'LOT',
+    reason: '불가 사유',
+    requestNo: '요청서 번호',
+    loadFailed: '요청서를 불러오지 못했습니다. 연결을 확인해 주세요.',
+    awaiting: '요청서를 선택하면 품목과 LOT이 표시됩니다.',
+  },
+
   bu012: {
     businessUnit: '사업부',
     noBusinessUnit: '사업부 미지정',

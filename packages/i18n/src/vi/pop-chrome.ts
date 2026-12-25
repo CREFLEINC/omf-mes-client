@@ -351,7 +351,7 @@ export const popChrome: Translated<typeof ko.popChrome> = {
       viewMode: 'Kiểu hiển thị',
       viewModes: { pc: 'Chế độ PC', pop: 'Chế độ POP' },
       viewModeHint:
-        'Chế độ PC dùng chuột và bàn phím, chế độ POP dùng cảm ứng. Áp dụng cho Kho và Cài đặt. Trang chủ chỉ có ở chế độ POP.',
+        'Chế độ PC dùng chuột và bàn phím, chế độ POP dùng cảm ứng. Áp dụng cho Kho, Xuất hàng và Cài đặt. Trang chủ chỉ có ở chế độ POP.',
       type: 'Loại máy trạm',
       plant: 'Nhà máy',
       processes: 'Công đoạn',

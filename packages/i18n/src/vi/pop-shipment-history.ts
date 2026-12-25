@@ -42,5 +42,14 @@ export const popShipmentHistory = {
     total: (lots: number): string => `${String(lots)} LOT`,
   },
 
+  pc: {
+    period: 'Ngày xuất',
+    status: 'Trạng thái',
+    customer: 'Khách hàng',
+    worker: 'Người làm',
+    rows: (count: number): string => `${count.toLocaleString('ko-KR')} phiếu`,
+    awaiting: 'Chọn phiếu xuất hàng để xem LOT.',
+  },
+
   none: '-',
 } as const;
