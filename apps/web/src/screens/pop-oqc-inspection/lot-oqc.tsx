@@ -431,7 +431,6 @@ export const usePopLotOqc = ({
     if (measurements.isLoading) return t.bar.loading;
     if (measurements.xrfPartCount > 0) return t.bar.xrf;
     if (measurements.hasError) return t.bar.measurement;
-    if (missing > 0) return t.bar.items(missing);
     if (judgment === null) return t.bar.judgment;
     if (needsReason && reason === null) return t.bar.reason;
     if (defectIncomplete) return t.bar.defects;
@@ -477,6 +476,7 @@ export const usePopLotOqc = ({
     busy,
     canSave,
     blockedReason,
+    missing,
     lotNoDraft,
     setLotNoDraft,
     scanRef,
@@ -658,10 +658,16 @@ export const PopLotOqcBar = ({ form }: { form: PopLotOqcForm }) => (
     label={t.title}
     lead={
       <p
-        className={puCx('oqc-next', form.blockedReason === null && !form.busy && 'is-ready')}
+        className={puCx(
+          'oqc-next',
+          form.blockedReason === null && !form.busy && (form.missing > 0 ? 'is-warn' : 'is-ready'),
+        )}
         aria-live="polite"
       >
-        {form.busy ? t.bar.saving : (form.blockedReason ?? t.bar.ready)}
+        {form.busy
+          ? t.bar.saving
+          : (form.blockedReason ??
+            (form.missing > 0 ? t.bar.readyWithMissing(form.missing) : t.bar.ready))}
       </p>
     }
   >

@@ -264,7 +264,7 @@ describe('OQC 검사 LOT 스캔 판정', () => {
     expect(screen.getByText(t.lot.stockLine('MFG WH', '100', 'EA'))).toBeInTheDocument();
     expect(screen.queryByText(t.lot.receivable)).not.toBeInTheDocument();
     expect(submitButton()).toBeDisabled();
-    expect(screen.getByText(t.bar.items(1))).toBeInTheDocument();
+    expect(screen.getByText(t.bar.judgment)).toBeInTheDocument();
 
     await user.type(
       await screen.findByRole('textbox', { name: items.valueLabel('외관', 1) }),
@@ -305,6 +305,47 @@ describe('OQC 검사 LOT 스캔 판정', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: t.scan.label })).toHaveValue('');
     expect(screen.queryByRole('button', { name: t.bar.submit })).not.toBeInTheDocument();
+  });
+
+  it('필수 항목이 비어 있어도 고른 판정을 저장하고 빈 항목은 측정치에 싣지 않는다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderScreen({ withItems: true, withNumeric: true });
+
+    await scan(user);
+    await user.click(
+      within(await screen.findByRole('group', { name: items.judgmentLabel('외관', 1) })).getByRole(
+        'button',
+        { name: 'OK' },
+      ),
+    );
+    expect(submitButton()).toBeDisabled();
+
+    await user.click(judgmentTile(messages.oqcInspection.shipment.judgments.ACCEPTED));
+    expect(screen.getByText(t.bar.readyWithMissing(1))).toBeInTheDocument();
+    await user.click(submitButton());
+
+    await waitFor(() => {
+      expect(writes).toHaveLength(1);
+    });
+    const body = (await writes[0]?.json()) as Record<string, unknown>;
+    expect(body).toMatchObject({ lotId: 9101, overallJudgmentCode: 'ACCEPTED' });
+    expect(body.measurements).toEqual([expect.objectContaining({ inspectionItemSpecId: 7902 })]);
+  });
+
+  it('필수 항목이 비어 있어도 잘못 넣은 측정값이 있으면 저장을 막는다', async () => {
+    const user = userEvent.setup();
+    const { writes } = renderScreen({ withItems: true, withNumeric: true });
+
+    await scan(user);
+    await user.type(
+      await screen.findByRole('textbox', { name: items.valueLabel('길이', 1) }),
+      '1..2',
+    );
+    await user.click(judgmentTile(messages.oqcInspection.shipment.judgments.ACCEPTED));
+
+    expect(screen.getByText(t.bar.measurement)).toBeInTheDocument();
+    expect(submitButton()).toBeDisabled();
+    expect(writes).toHaveLength(0);
   });
 
   it('XRF 항목이 있는 기준이면 관리웹 출하 OQC 로 안내하고 판정 저장을 막는다', async () => {
