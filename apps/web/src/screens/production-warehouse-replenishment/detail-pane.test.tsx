@@ -3,7 +3,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { jsonResponse } from '../../test/api-harness';
-import { ARRIVALS, arrival, setupScreen, writesTo } from './test-fixtures';
+import { ARRIVALS, arrival, demandWorkOrder, setupScreen, writesTo } from './test-fixtures';
 
 const t = messages.productionWarehouseReplenishment;
 const tp = t.progress;
@@ -445,5 +445,51 @@ describe('W-02-12 생산 창고 보충 — 요청 상세(오른쪽 칸)', () => 
     const before = detailGets();
     await user.click(screen.getByRole('button', { name: t.common.search }));
     await waitFor(() => expect(detailGets()).toBeGreaterThan(before));
+  });
+
+  it('자재를 쓸 W/O 를 받으면 요청 품목에 생산라인을, W/O 탭에 W/O 와 생산일 · 생산라인 · 품목을 보인다', async () => {
+    setupScreen({
+      route: `${BASE}?id=2`,
+      demand: {
+        request: [
+          demandWorkOrder(1, 'SYN-L2'),
+          demandWorkOrder(2, 'SYN-L1'),
+          demandWorkOrder(3, null),
+        ],
+        line: [demandWorkOrder(1, 'SYN-L2'), demandWorkOrder(2, 'SYN-L1')],
+      },
+    });
+
+    const region = await detail();
+    const lines = within(region.getByRole('table', { name: td.lines.label }));
+    expect(lines.getByRole('columnheader', { name: td.lines.productionLine })).toBeInTheDocument();
+    expect(lines.getByText('SYN-L2, SYN-L1')).toBeInTheDocument();
+
+    fireEvent.click(region.getByRole('tab', { name: td.tabs.workOrders(3) }));
+    const table = within(await region.findByRole('table', { name: td.workOrders.label }));
+    const [, first, , third] = table.getAllByRole('row').map((row) => within(row));
+    expect(first!.getByText('SYN-WO-1')).toBeInTheDocument();
+    expect(first!.getByText('11-06(금)')).toBeInTheDocument();
+    expect(first!.getByText('SYN-L2 합성 SYN-L2')).toBeInTheDocument();
+    expect(first!.getByText('SYN-FG-1')).toBeInTheDocument();
+    expect(third!.getByText('SYN-WO-3')).toBeInTheDocument();
+    expect(third!.getAllByText(t.common.none).length).toBeGreaterThan(0);
+  });
+
+  it('자재를 쓸 W/O 가 빈 목록이면 W/O 탭에 없다는 안내를 보인다', async () => {
+    setupScreen({ route: `${BASE}?id=2`, demand: { request: [], line: [] } });
+
+    const region = await detail();
+    fireEvent.click(region.getByRole('tab', { name: td.tabs.workOrders(0) }));
+    expect(await region.findByText(td.workOrders.empty)).toBeInTheDocument();
+  });
+
+  it('자재를 쓸 W/O 를 주지 않는 서버에서는 생산라인 열과 W/O 탭이 없다', async () => {
+    setupScreen({ route: `${BASE}?id=2` });
+
+    const region = await detail();
+    const lines = within(region.getByRole('table', { name: td.lines.label }));
+    expect(lines.queryByRole('columnheader', { name: td.lines.productionLine })).toBeNull();
+    expect(region.queryByRole('tab', { name: /^W\/O/u })).toBeNull();
   });
 });

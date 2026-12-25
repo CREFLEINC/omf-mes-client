@@ -119,6 +119,7 @@ export const productionWarehouseReplenishment: Translated<
       requestNo: 'Số yêu cầu',
       origin: 'Phân loại',
       productionWarehouse: 'Kho sản xuất',
+      productionLine: 'Dòng sản xuất',
       source: 'Kho xuất',
       lineCount: 'Số mặt hàng',
       requested: 'Yêu cầu',
@@ -159,6 +160,16 @@ export const productionWarehouseReplenishment: Translated<
       issued: 'Đã xuất',
       closed: 'Đóng',
       shortage: 'Thiếu',
+      productionLine: 'Dòng sản xuất',
+    },
+    workOrders: {
+      label: 'Danh sách W/O dùng vật tư',
+      no: 'W/O',
+      productionDate: 'Ngày sản xuất',
+      productionLine: 'Dòng sản xuất',
+      itemCode: 'Mã mặt hàng',
+      itemName: 'Tên mặt hàng',
+      empty: 'Không có W/O dùng vật tư này',
     },
     goodsIssues: {
       title: 'Phiếu xuất kho',
@@ -179,6 +190,7 @@ export const productionWarehouseReplenishment: Translated<
     tabs: {
       lines: (count: number): string => `Mặt hàng yêu cầu ${String(count)}`,
       issues: (count: number): string => `Phiếu xuất ${String(count)}`,
+      workOrders: (count: number): string => `W/O ${String(count)}`,
       history: (count: string): string => (count === '' ? 'Lịch sử' : `Lịch sử ${count}`),
     },
     historyHead: { at: 'Thời gian', actor: 'Người thực hiện', kind: 'Loại' },

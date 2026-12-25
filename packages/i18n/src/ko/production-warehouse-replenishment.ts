@@ -114,6 +114,7 @@ export const productionWarehouseReplenishment = {
       requestNo: '요청번호',
       origin: '구분',
       productionWarehouse: '생산 창고',
+      productionLine: '생산라인',
       source: '출고 창고',
       lineCount: '품목 수',
       requested: '요청',
@@ -154,6 +155,16 @@ export const productionWarehouseReplenishment = {
       issued: '출고',
       closed: '마감',
       shortage: '부족',
+      productionLine: '생산라인',
+    },
+    workOrders: {
+      label: '자재를 쓸 W/O 목록',
+      no: 'W/O',
+      productionDate: '생산일',
+      productionLine: '생산라인',
+      itemCode: '품목코드',
+      itemName: '품목명',
+      empty: '자재를 쓸 W/O가 없습니다',
     },
     goodsIssues: {
       title: '출고 전표',
@@ -174,6 +185,7 @@ export const productionWarehouseReplenishment = {
     tabs: {
       lines: (count: number): string => `요청 품목 ${String(count)}`,
       issues: (count: number): string => `출고 전표 ${String(count)}`,
+      workOrders: (count: number): string => `W/O ${String(count)}`,
       history: (count: string): string => (count === '' ? '이력' : `이력 ${count}`),
     },
     historyHead: { at: '일시', actor: '작업자', kind: '구분' },
