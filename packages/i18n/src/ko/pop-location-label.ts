@@ -105,7 +105,6 @@ export const popLocationLabel = {
     pickAll: '전체 선택',
     pickUnprinted: '미출력만 선택',
     name: '위치명',
-    code: '위치 코드',
     zone: '구역',
     rack: '랙',
     level: '단',

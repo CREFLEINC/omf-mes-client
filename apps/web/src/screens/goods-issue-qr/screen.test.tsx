@@ -406,7 +406,7 @@ describe('P-01-02 출고 라벨 PC 모드', () => {
 
     await user.click(box);
     await user.keyboard('{F9}');
-    await screen.findByText(t.result.printed(1));
+    await screen.findByText(messages.popLabelPrint.printed(1));
     expect(posts().map((each) => each.body)).toEqual([
       {
         documentTypeCode: 'MATERIAL_LOT_LABEL',
@@ -429,7 +429,7 @@ describe('P-01-02 출고 라벨 PC 모드', () => {
 
     await user.click(await within(dialog).findByRole('radio', { name: '훼손' }));
     await user.click(within(dialog).getByRole('button', { name: t.reasons.confirm(1) }));
-    await screen.findByText(t.result.printed(1));
+    await screen.findByText(messages.popLabelPrint.printed(1));
     expect(posts()[0]?.body).toMatchObject({ reissueReasonCode: 'DAMAGED' });
   });
 

@@ -59,7 +59,7 @@ export const useStockFigures = (warehouseId: number) => {
 export const useHome = () => {
   const { workerNo, warehouseId = null } = usePopIdentity();
   const session = useWorkerSession();
-  const { access, workCounts, pending, go } = usePopNavigation();
+  const { access, workCounts, pending, go, screenPathOf } = usePopNavigation();
   const isWarehouse = warehouseId !== null;
   const navigate = useNavigate();
   const clock = useClock();
@@ -68,7 +68,7 @@ export const useHome = () => {
     session !== null && session.worker.workerNo === workerNo ? session.worker.workerName : null;
   const paths =
     pickedPaths ?? (isWarehouse ? DEFAULT_WAREHOUSE_SHORTCUT_PATHS : DEFAULT_SHORTCUT_PATHS);
-  const shortcuts = paths
+  const shortcuts = [...new Set(paths.map(screenPathOf))]
     .flatMap((path) => {
       const screen = access.screens.find((candidate) => candidate.path === path);
       return screen === undefined ? [] : [screen];

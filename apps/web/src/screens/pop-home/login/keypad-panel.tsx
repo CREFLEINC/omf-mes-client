@@ -14,16 +14,35 @@ import { canSubmit } from './worker-no';
 
 const t = messages.workerAssignment.input;
 
-export interface KeypadPanelProps {
+export interface WorkerNoFields {
   workerNo: string;
   onChange: (value: string) => void;
   onSubmit: () => void;
   isChecking: boolean;
   error: string | null;
   offlineNote: string | null;
-  confirmedWorkerNo: string | null;
   isUnusualShown: boolean;
 }
+
+export interface KeypadPanelProps extends WorkerNoFields {
+  confirmedWorkerNo: string | null;
+}
+
+export const workerNoNoteOf = ({
+  isUnusualShown,
+  error,
+  offlineNote,
+}: Pick<WorkerNoFields, 'isUnusualShown' | 'error' | 'offlineNote'>): {
+  tone: PuTone;
+  text: string;
+} | null =>
+  isUnusualShown
+    ? { tone: 'warn', text: t.unusual }
+    : error !== null
+      ? { tone: 'bad', text: error }
+      : offlineNote !== null
+        ? { tone: 'info', text: offlineNote }
+        : null;
 
 export const KeypadPanel = ({
   workerNo,
@@ -38,15 +57,7 @@ export const KeypadPanel = ({
   const titleId = useId();
   const inputId = useId();
   const isConfirmed = confirmedWorkerNo !== null;
-  const note: { tone: PuTone; text: string } | null = isConfirmed
-    ? null
-    : isUnusualShown
-      ? { tone: 'warn', text: t.unusual }
-      : error !== null
-        ? { tone: 'bad', text: error }
-        : offlineNote !== null
-          ? { tone: 'info', text: offlineNote }
-          : null;
+  const note = isConfirmed ? null : workerNoNoteOf({ isUnusualShown, error, offlineNote });
 
   return (
     <section className="pu-card wa-left" aria-labelledby={titleId}>

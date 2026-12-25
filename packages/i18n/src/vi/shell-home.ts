@@ -4,7 +4,7 @@ import type { Translated } from './translated';
 export const shellHome: Translated<typeof ko.shellHome> = {
   label: 'Danh sách màn hình',
   screens: {
-    inboundReceipt: 'Quét nhãn LOT quản lý vật tư để đăng ký và chốt nhập',
+    inboundReceipt: 'Quét nhãn LOT vật tư để đăng ký và chốt nhập',
     inboundVariance: 'Ghi nhận nhập hàng khác dự kiến · Không sửa sau khi đăng ký',
     recycleEntry: 'Đăng ký vật liệu tái chế thành lô vật tư',
     putaway: 'Đưa vật tư đã nhập vào vị trí cất và hoàn tất nhập kho',

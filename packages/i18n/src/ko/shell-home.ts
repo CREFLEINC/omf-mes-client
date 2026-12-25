@@ -1,7 +1,7 @@
 export const shellHome = {
   label: '화면 목록',
   screens: {
-    inboundReceipt: '자재 관리 LOT 라벨을 스캔해 등록하고 마감',
+    inboundReceipt: '자재 LOT 라벨을 스캔해 등록하고 마감',
     inboundVariance: '예정과 다른 입하 기록, 등록 후 수정 불가',
     recycleEntry: '재생재를 자재 묶음으로 등록',
     putaway: '입하 자재를 적치하고 입고 완료',

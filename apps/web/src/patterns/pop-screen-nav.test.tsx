@@ -137,7 +137,7 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     expect(onLogin).toHaveBeenCalledOnce();
   });
 
-  it('배지 창고 화면 탭에 대기 건수가 붙고 묶음 수는 탭 합이며, 남은 작업 창 수는 그대로다 — 자재 관리 LOT 라벨은 이미 만든 미출력 수(피처 014 D-9)', async () => {
+  it('배지 창고 화면 탭에 대기 건수가 붙고 묶음 수는 탭 합이며, 남은 작업 창 수는 그대로다 — 자재 LOT 라벨은 이미 만든 미출력 수(피처 014 D-9)', async () => {
     const user = userEvent.setup();
     const asked: string[] = [];
     const path = (request: Request) => new URL(request.url).pathname;
@@ -189,7 +189,7 @@ describe('PopScreenNav — 공통 이동 메뉴(#291)', () => {
     await user.click(groupButton('창고'));
     const tabs = within(screen.getByRole('navigation', { name: nav.screensLabel('창고') }));
     expect(
-      tabs.getByRole('button', { name: remaining.count('자재 관리 LOT 라벨', 26) }),
+      tabs.getByRole('button', { name: remaining.count('자재 LOT 라벨', 26) }),
     ).toBeInTheDocument();
     expect(tabs.getByRole('button', { name: remaining.count('출고 라벨', 3) })).toBeInTheDocument();
     expect(

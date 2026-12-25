@@ -114,7 +114,7 @@ export const materialReturn = {
   label: {
     title: (count: number) => `라벨이 없는 LOT ${count}건, 자재 LOT 라벨을 발행해 주세요`,
     body: '반납 입고를 완료했습니다. 라벨이 없는 LOT 이니 지금 발행해 자재에 부착해 주세요.',
-    same: '출고 라벨 탭의 분할 LOT 라벨과 같은 라벨입니다.',
+    same: '출고 라벨 탭의 소포장 라벨과 같은 라벨입니다.',
     later: '나중에 (출고 라벨 탭에서 발행)',
     print: '라벨 발행',
     printing: '발행 중…',

@@ -57,6 +57,7 @@ import {
   useMaterialLotLabel,
   type MaterialLotLabelWork,
 } from './use-material-lot-label';
+import { LabelHubViews } from '../pop-label-print/hub-views';
 import { PeriodField } from '../pop-work-history/period-field';
 
 const t = messages.popMaterialLotLabel;
@@ -798,6 +799,7 @@ export const PcMaterialLotLabel = () => {
 
       <PuScreen className="psi-body">
         <div className="psi-cond">
+          <LabelHubViews current="material" isLocked={isLocked} />
           {work.poRouteMissing ? null : (
             <div className="psi-cell">
               {t.pc.view}
