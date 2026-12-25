@@ -2,7 +2,7 @@ const MIN_HEIGHT = 160;
 
 const BOTTOM_GAP = 16;
 
-const scrollerOf = (box: HTMLElement): HTMLElement | null => {
+export const scrollerOf = (box: HTMLElement): HTMLElement | null => {
   for (let node = box.parentElement; node !== null; node = node.parentElement) {
     const { overflowY } = getComputedStyle(node);
     if (overflowY === 'auto' || overflowY === 'scroll') return node;

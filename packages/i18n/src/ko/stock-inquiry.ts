@@ -52,7 +52,9 @@ export const stockInquiry = {
   location: {
     place: '위치',
     warehouse: '창고',
-    legend: '보관 중인 LOT',
+    legend: '보관 중인 품목',
+    lotLegend: '이 위치의 LOT',
+    columns: { lotCount: 'LOT 수', total: '총 수량' },
     none: '이 위치에 재고가 없습니다',
     systemPlace: { PUTAWAY_STAGING: '적치 대기', WAREHOUSE_WHOLE: '창고 전체' },
   },

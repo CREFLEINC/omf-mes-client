@@ -27,6 +27,7 @@ import { useScanField } from '../../patterns/use-scan-field';
 import { useTerminalWarehouse } from '../putaway/queries';
 import { forgetCode, useCodeLookup, type CodeQuery, type OpenedItem } from './code-lookup';
 import { itemStocksOf, type ItemStock } from './item-stocks';
+import { useListScroll } from './list-scroll';
 import { LocationStock } from './location-stock';
 import { useLotPlace } from './lot-place/use-lot-place';
 import { FailureNotice, LotPlaceView } from './lot-place/view';
@@ -201,9 +202,6 @@ export const StockInquiryScreen = () => {
   const items = useItemBalances(warehouseId);
   const places = usePlaceBalances(warehouseId);
   const loaded = items.isSuccess && !places.isPending;
-  const uoms = useUomCodes(warehouseId !== null);
-  const uomCodes = uoms.data;
-  const uom = useCallback((uomId: number): string => uomCodes?.get(uomId) ?? '', [uomCodes]);
 
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<OpenedItem | null>(null);
@@ -211,6 +209,9 @@ export const StockInquiryScreen = () => {
   const [seq, setSeq] = useState(0);
   const code = useCodeLookup(lookup);
   const found = lookup === null ? undefined : code.data;
+  const uoms = useUomCodes(warehouseId !== null || found?.kind === 'location');
+  const uomCodes = uoms.data;
+  const uom = useCallback((uomId: number): string => uomCodes?.get(uomId) ?? '', [uomCodes]);
   const place = useLotPlace(found?.kind === 'other' ? lookup : null);
   const foundItem = found?.kind === 'item' ? found.item : null;
   const opened =
@@ -227,6 +228,8 @@ export const StockInquiryScreen = () => {
 
   useBackStep(!showsList, close);
 
+  const { anchor, keep } = useListScroll<HTMLDivElement>(!showsList);
+
   const all = useMemo(
     () => itemStocksOf(items.data ?? [], places.data ?? []),
     [items.data, places.data],
@@ -236,15 +239,20 @@ export const StockInquiryScreen = () => {
     () => all.filter(({ item }) => matches(item, deferredQuery)),
     [all, deferredQuery],
   );
-  const openItem = useCallback((row: Balance): void => {
-    setSelected(row);
-    setLookup(null);
-  }, []);
+  const openItem = useCallback(
+    (row: Balance): void => {
+      if (showsList) keep();
+      setSelected(row);
+      setLookup(null);
+    },
+    [keep, showsList],
+  );
 
   const findItem = (value: string): Balance | undefined =>
     items.data?.find((row) => (row.itemCode ?? '').toUpperCase() === value.toUpperCase());
 
   const lookUp = (value: string, typed: boolean): void => {
+    if (showsList) keep();
     forgetCode(queryClient, value);
     setSelected(null);
     setLookup({ code: value, seq: seq + 1, typed });
@@ -289,7 +297,7 @@ export const StockInquiryScreen = () => {
   };
 
   return (
-    <div className="stock-inquiry">
+    <div ref={anchor} className="stock-inquiry">
       <ScanZone
         field={scanField}
         label={t.scan.label}
@@ -335,7 +343,12 @@ export const StockInquiryScreen = () => {
       ) : null}
 
       {found?.kind === 'location' ? (
-        <LocationStock location={found.location} ownWarehouseId={warehouseId} uom={uom} />
+        <LocationStock
+          key={lookup?.seq}
+          location={found.location}
+          ownWarehouseId={warehouseId}
+          uom={uom}
+        />
       ) : null}
 
       {found?.kind === 'other' && missed === null ? (

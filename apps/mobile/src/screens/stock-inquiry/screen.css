@@ -81,49 +81,15 @@
   text-align: center;
 }
 
-.stock-table__group > th {
-  max-width: 0;
-  height: 32px;
-  padding: 0 var(--space-2, 8px);
-  border-bottom: 1px solid var(--surface-container-high);
-  background: var(--surface-container-low);
-  font-weight: 400;
-  text-align: start;
-}
-
-.stock-table__group-line {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2, 8px);
-}
-
-.stock-table__group-code {
-  flex: none;
-  font-family: var(--font-mono);
-  font-weight: 700;
-}
-
-.stock-table__group-line > .stock-table__name {
-  flex: 1;
-}
-
-.stock-table__group-sum {
-  flex: none;
-  color: var(--on-surface-variant);
-  font: var(--type-label-sm);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 .stock-table--elsewhere {
   table-layout: auto;
 }
 
 .stock-table--elsewhere td.stock-table__warehouse {
   width: 100%;
-  max-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  padding-block: var(--space-1, 4px);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .stock-table__warehouse > strong {
@@ -294,4 +260,42 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: normal;
+}
+
+.stock-table__col-lots {
+  width: 48px;
+}
+
+.stock-table--location .stock-table__col-no {
+  width: calc(var(--row-no-digits, 2) * 1ch + 8px);
+}
+
+.stock-table--location tr {
+  position: relative;
+}
+
+.stock-table--location td.stock-table__item {
+  overflow: visible;
+}
+
+.stock-table--location .stock-table__open {
+  padding-block: 4px;
+}
+
+.stock-table--location .stock-table__open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.stock-table__full-name {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.stock-table__bracket {
+  display: inline-block;
+  max-width: 100%;
 }

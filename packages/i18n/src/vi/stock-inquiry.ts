@@ -67,7 +67,9 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
   location: {
     place: 'Vị trí',
     warehouse: 'Kho',
-    legend: 'LOT đang lưu',
+    legend: 'Mặt hàng đang lưu',
+    lotLegend: 'LOT tại vị trí này',
+    columns: { lotCount: 'Số LOT', total: 'Tổng SL' },
     none: 'Vị trí này không có tồn kho',
     systemPlace: { PUTAWAY_STAGING: 'Chờ cất hàng', WAREHOUSE_WHOLE: 'Toàn kho' },
   },
