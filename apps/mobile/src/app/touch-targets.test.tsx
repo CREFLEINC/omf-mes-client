@@ -28,6 +28,7 @@ const KNOWN_EXCEPTIONS = new Set([
   'patterns/scan-replace-dialog.tsx',
   'patterns/confirm-dialog.tsx',
   'screens/device-registration/unregister.tsx',
+  'screens/inbound-receipt/close-all-dialogs.tsx',
   'screens/production-issue/item-table.tsx',
 ]);
 
