@@ -12,6 +12,9 @@ export const locationShownName = (location: LocationLabelSource): string => {
   return trimmed(location.aliasName) || (name === location.locationCode ? '' : name);
 };
 
+export const locationNameOrCode = (location: LocationLabelSource): string =>
+  locationShownName(location) || location.locationCode;
+
 export const locationLabel = (location: LocationLabelSource): string => {
   const shown = locationShownName(location);
 

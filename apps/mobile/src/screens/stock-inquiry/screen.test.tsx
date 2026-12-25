@@ -230,7 +230,7 @@ describe('재고 조회', () => {
     const [, first, second] = within(table).getAllByRole('row').slice(1);
     const cells = within(first as HTMLElement).getAllByRole('cell');
     expect(cells[1]).toHaveTextContent('합계 30 KG');
-    expect(cells[2]).toHaveTextContent('A1.1(WH21-A-01)');
+    expect(cells[2]).toHaveTextContent(/^A1\.1$/);
     expect(cells[3]).toHaveTextContent('10KG');
     expect(
       within(second as HTMLElement)
@@ -267,7 +267,7 @@ describe('재고 조회', () => {
     await user.click(await screen.findByRole('button', { name: /B-200 고무 패킹 LOT 보기/ }));
 
     const place = await screen.findByText('A1.1');
-    expect(place.closest('td')?.textContent).toBe('A1.1(WH21-A-01)');
+    expect(place.closest('td')?.textContent).toBe('A1.1');
     expect(screen.getByText('WH21-A-02')).toBeTruthy();
   });
 

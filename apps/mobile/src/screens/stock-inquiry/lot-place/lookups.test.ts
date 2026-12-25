@@ -54,7 +54,7 @@ describe('참조 이름 해석', () => {
     const { result } = renderHookWithProviders(() => useReferenceNames([balance()]), { fetch });
 
     expect(result.current.warehouse(11)).toEqual({ kind: 'named', label: '1공장 자재창고' });
-    expect(result.current.location(21)).toEqual({ kind: 'named', label: '3단 선반 (A-01-03)' });
+    expect(result.current.location(21)).toEqual({ kind: 'named', label: '3단 선반' });
     expect(result.current.item(31)).toEqual({ kind: 'named', label: 'ABC-123' });
 
     await waitFor(() => {
@@ -77,7 +77,7 @@ describe('참조 이름 해석', () => {
     expect(result.current.location(21)).toEqual({ kind: 'named', label: 'A-01-03' });
   });
 
-  it('별칭이 있으면 별칭 (위치코드)로 보인다', () => {
+  it('별칭이 있으면 별칭만 보인다', () => {
     const fetch = createStubFetch(allRoutes());
 
     const { result } = renderHookWithProviders(
@@ -85,7 +85,7 @@ describe('참조 이름 해석', () => {
       { fetch },
     );
 
-    expect(result.current.location(21)).toEqual({ kind: 'named', label: 'A1.1 (A-01-03)' });
+    expect(result.current.location(21)).toEqual({ kind: 'named', label: 'A1.1' });
   });
 
   it('위치 이름이 코드와 같으면 한 번만 적는다', () => {
@@ -111,8 +111,8 @@ describe('참조 이름 해석', () => {
       { fetch },
     );
 
-    expect(result.current.location(22)).toEqual({ kind: 'named', label: '평치장 (B-02-01)' });
-    expect(result.current.location(21)).toEqual({ kind: 'named', label: '3단 선반 (A-01-03)' });
+    expect(result.current.location(22)).toEqual({ kind: 'named', label: '평치장' });
+    expect(result.current.location(21)).toEqual({ kind: 'named', label: '3단 선반' });
   });
 
   it('번호가 비면 부르지 않고 빈 값으로 둔다', () => {

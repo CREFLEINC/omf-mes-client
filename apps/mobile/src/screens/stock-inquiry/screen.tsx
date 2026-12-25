@@ -16,7 +16,7 @@ import { Button } from '../../patterns/button';
 import { FailureBanner } from '../../patterns/failure-banner';
 import { FitName } from '../../patterns/fit-name';
 import { useLoadFailure } from '../../patterns/load-failure';
-import { locationShownName } from '../../patterns/location-label';
+import { locationNameOrCode } from '../../patterns/location-label';
 import { listLotNos } from '../../patterns/lot-short-no';
 import { useUomCodes } from '../../patterns/masters';
 import { rowNumberStyle } from '../../patterns/row-number';
@@ -43,23 +43,20 @@ const byPlace = (left: Balance, right: Balance): number =>
   (left.locationCode ?? '').localeCompare(right.locationCode ?? '') ||
   (left.lotNo ?? '').localeCompare(right.lotNo ?? '');
 
-const PlaceCell = ({ balance }: { balance: Balance }) => {
-  const code = balance.locationCode ?? '';
-  const shown = locationShownName({
-    locationCode: code,
-    locationName: balance.locationName,
-    aliasName: balance.locationAliasName,
-  });
-
-  return shown === '' ? (
-    <FitName text={code} min={10} lines={1} plain />
-  ) : (
-    <span className="stock-table__place-line">
-      <span className="stock-table__place-name">{shown}</span>
-      <span className="stock-table__place-code">({code})</span>
-    </span>
-  );
-};
+const PlaceName = ({ balance }: { balance: Balance }) => (
+  <FitName
+    text={locationNameOrCode({
+      locationCode: balance.locationCode ?? '',
+      locationName: balance.locationName,
+      aliasName: balance.locationAliasName,
+    })}
+    className="stock-table__place-name"
+    min={11}
+    lines={1}
+    whole
+    plain
+  />
+);
 
 const matches = (balance: Balance, query: string): boolean => {
   const needle = query.trim().toUpperCase();
@@ -68,24 +65,6 @@ const matches = (balance: Balance, query: string): boolean => {
     needle === '' ||
     (balance.itemCode ?? '').toUpperCase().includes(needle) ||
     (balance.itemName ?? '').toUpperCase().includes(needle)
-  );
-};
-
-const ItemPlaceCell = ({ place }: { place: Balance }) => {
-  const code = place.locationCode ?? '';
-  const shown = locationShownName({
-    locationCode: code,
-    locationName: place.locationName,
-    aliasName: place.locationAliasName,
-  });
-
-  return shown === '' ? (
-    <FitName text={code} min={9} lines={1} plain />
-  ) : (
-    <>
-      <span className="stock-table__place-name">{shown}</span>
-      <FitName className="stock-table__place-code" text={`(${code})`} min={9} lines={1} plain />
-    </>
   );
 };
 
@@ -167,7 +146,7 @@ const ItemTable = memo(function ItemTable({
                     <td className="stock-table__none">{t.items.noPlace}</td>
                   ) : (
                     <td className="stock-table__place">
-                      <ItemPlaceCell place={first.place} />
+                      <PlaceName balance={first.place} />
                     </td>
                   )}
                   <td className="stock-table__num">
@@ -178,7 +157,7 @@ const ItemTable = memo(function ItemTable({
                 {rest.map((each) => (
                   <tr key={each.key}>
                     <td className="stock-table__place">
-                      <ItemPlaceCell place={each.place} />
+                      <PlaceName balance={each.place} />
                     </td>
                     <td className="stock-table__num">
                       <span>{qtyText(each.onHandQty)}</span>
@@ -240,7 +219,7 @@ const LotTable = ({
                   : (shorts.get(row.lotNo) ?? row.lotNo)}
               </td>
               <td className="stock-table__place">
-                <PlaceCell balance={row} />
+                <PlaceName balance={row} />
               </td>
               <td className="stock-table__num">
                 <span>{qtyText(row.onHandQty)}</span>

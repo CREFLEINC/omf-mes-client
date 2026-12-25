@@ -128,24 +128,11 @@
   font-family: var(--font-mono);
 }
 
-.stock-table__place-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  column-gap: var(--space-1, 4px);
-  min-width: 0;
-}
-
-.stock-table__place-name,
-.stock-table__place-code {
+.stock-table__place-name {
+  display: block;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.stock-table__place-code {
-  color: var(--on-surface-muted);
-  font: var(--type-label-sm);
+  overflow-wrap: anywhere;
 }
 
 .stock-table__open {
@@ -194,7 +181,7 @@
 }
 
 .stock-table--items .stock-table__col-place {
-  width: 106px;
+  width: 92px;
 }
 
 .stock-table--items .stock-table__col-qty {
@@ -231,10 +218,6 @@
 .stock-table--items .stock-table__open {
   justify-content: flex-start;
   padding-block: 4px;
-}
-
-.stock-table--items .stock-table__place > * {
-  display: block;
 }
 
 .stock-table__sum {
