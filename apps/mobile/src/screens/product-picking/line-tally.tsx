@@ -10,6 +10,7 @@ import {
   warehouseTagOf,
   type ShipmentRequestLine,
 } from './picking';
+import '../../patterns/list-box.css';
 
 const t = messages.productPicking.tally;
 const tw = messages.productPicking.warehouse;
@@ -47,7 +48,7 @@ export const LineTally = ({
       <h2 className="picking-tally__title">
         {t.title} <span className="picking-tally__total">{t.total(lines.length)}</span>
       </h2>
-      <div className="picking-tally__box">
+      <div className="list-box">
         <table
           ref={tableRef}
           className="picking-tally__table"

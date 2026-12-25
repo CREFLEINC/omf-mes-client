@@ -8,6 +8,7 @@ import { useLoadFailure } from '../../patterns/load-failure';
 import { formatPackQty } from '../../patterns/package-qty';
 import { rowNumberStyle } from '../../patterns/row-number';
 import type { PickingOrder } from './picking';
+import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
 
@@ -50,7 +51,7 @@ export const PickingOrderList = ({ orders, onChoose, onCancelIssue }: PickingOrd
         <AlertBanner variant="info" title={t.orders.none} />
       ) : null}
       {list.length === 0 ? null : (
-        <div className="pick-table__box">
+        <div className="list-box">
           <table className="pick-table" style={rowNumberStyle(list.length)}>
             <colgroup>
               <col className="pick-table__col-no" />

@@ -62,6 +62,7 @@ import {
   useWholeLotOrders,
 } from './queries';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.productionIssue;
 
@@ -460,7 +461,6 @@ export const ProductionIssueScreen = () => {
             field={lotField}
             label={t.order.scan}
             prompt={t.order.scanSub}
-            standby={picked.length > 0}
             tools={
               <IconButton
                 className="pissue__zone-button"
@@ -612,7 +612,7 @@ const DoneView = ({ done, onNext }: { done: Done; onNext: () => void }) => {
         title={t.result.title}
         description={t.result.summary(done.goodsIssueNo, done.preview.lots.length, mode)}
       />
-      <section className="pissue-table__box" aria-label={t.result.title}>
+      <section className="list-box" aria-label={t.result.title}>
         <table className="pissue-table pissue-table--result">
           <colgroup>
             <col />

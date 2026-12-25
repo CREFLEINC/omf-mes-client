@@ -17,7 +17,6 @@
   gap: var(--space-1, 4px);
   padding: var(--space-3, 12px);
   border: 1px solid var(--outline-variant, #d7d7dd);
-  border-radius: var(--radius-md, 8px);
 }
 
 .physical-count__head {
@@ -84,15 +83,6 @@
   letter-spacing: var(--type-body-lg-tracking);
   overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
-}
-
-.physical-count__plans {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2, 8px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
 }
 
 .physical-count__plan-fields {

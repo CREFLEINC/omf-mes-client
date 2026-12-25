@@ -488,7 +488,7 @@ export const InboundReceiptScreen = () => {
 
   return (
     <div className="receive">
-      <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.prompt} standby />
+      <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.prompt} />
 
       <div className="receive__result" role="status" aria-label={t.scan.results}>
         {notice !== null ? (

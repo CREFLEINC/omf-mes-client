@@ -7,6 +7,7 @@ import { DateTimeLines } from '../../patterns/date-time-lines';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { FitName } from '../../patterns/fit-name';
 import { formatQty, qtyNumber } from './close';
+import '../../patterns/list-box.css';
 
 const t = messages.inboundClose;
 
@@ -68,7 +69,7 @@ export const OpenTable = ({
   lots: readonly InboundLot[];
   onOpen: (inboundLotId: number) => void;
 }) => (
-  <div className="close-table__box">
+  <div className="list-box">
     <table className="close-table" style={rowNumberStyle(lots.length)}>
       <colgroup>
         <col className="close-table__col-no" />
@@ -132,7 +133,7 @@ export const DoneTable = ({
   locked: boolean;
   onReopen: (lot: InboundLot) => void;
 }) => (
-  <div className="close-table__box">
+  <div className="list-box">
     <table className="close-table close-table--done" style={rowNumberStyle(lots.length)}>
       <colgroup>
         <col className="close-table__col-no" />

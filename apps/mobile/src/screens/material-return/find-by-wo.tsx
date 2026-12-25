@@ -14,6 +14,7 @@ import {
   type ReturnWorkOrder,
   type ReturnWorkOrderLot,
 } from './queries';
+import '../../patterns/list-box.css';
 
 const t = messages.materialReturn;
 
@@ -105,7 +106,7 @@ export const FindByWorkOrder = ({
                 : t.findByWo.emptySearch(query.trim())}
             </p>
           ) : null}
-          <ul className="mreturn__wo-list" aria-label={t.findByWo.recent}>
+          <ul className="list-box list-box--rows" aria-label={t.findByWo.recent}>
             {(workOrders.data?.items ?? []).map((workOrder) => (
               <li key={workOrder.workOrderId}>
                 <button
@@ -150,7 +151,7 @@ export const FindByWorkOrder = ({
           {lots.data !== undefined && lotList.length === 0 ? (
             <p className="mreturn__note">{t.findByWo.emptyLots}</p>
           ) : null}
-          <ul className="mreturn__wo-list" aria-label={t.findByWo.lotTable.label}>
+          <ul className="list-box list-box--rows" aria-label={t.findByWo.lotTable.label}>
             {lotList.map((lot) => (
               <li key={lot.lotId}>
                 <button

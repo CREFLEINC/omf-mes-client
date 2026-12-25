@@ -25,6 +25,7 @@ import {
 } from './queries';
 import '../../patterns/item-sheet.css';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.putawayHistory;
 
@@ -245,7 +246,7 @@ export const PutawayHistoryScreen = () => {
       ) : (
         <>
           {count === null ? null : <h2 className="putaway-history__count">{t.count(count)}</h2>}
-          <div className="putaway-history__box">
+          <div className="list-box">
             <table
               className="putaway-history__table"
               aria-label={t.listLabel}

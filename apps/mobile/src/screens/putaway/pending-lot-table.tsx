@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { FitName } from '../../patterns/fit-name';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { putawayProgressOf, type PendingLotGroup } from './direct';
+import '../../patterns/list-box.css';
 
 const d = messages.putaway.direct;
 
@@ -34,7 +35,7 @@ export const PendingLotTable = ({
   let no = 0;
 
   return (
-    <div className="putaway-table__box">
+    <div className="list-box">
       <table className="putaway-table" style={rowNumberStyle(groups.length)}>
         <colgroup>
           <col className="putaway-table__col-no" />

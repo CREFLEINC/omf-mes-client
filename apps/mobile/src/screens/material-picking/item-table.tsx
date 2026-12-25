@@ -5,6 +5,7 @@ import { Icon } from '@crefle/web-ui';
 import { formatPackQty, type PackageUnit } from '../../patterns/package-qty';
 import { itemAmountsOf, itemUnitOf, type ItemRow } from './item-rows';
 import type { PickingLine } from './picking';
+import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
 const MAX_PLACE_LINES = 2;
@@ -42,7 +43,7 @@ export const ItemTable = ({
   const held = rows.filter((row) => row.state === 'held').length;
 
   return (
-    <div className="pick-table__box pick-table__box--fill" ref={boxRef}>
+    <div className="list-box pick-table__box--fill" ref={boxRef}>
       <table className="pick-table pick-table--items">
         <colgroup>
           <col />

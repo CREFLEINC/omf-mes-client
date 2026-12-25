@@ -11,6 +11,7 @@ import { Words } from '../../patterns/words';
 import '../../patterns/item-sheet.css';
 
 import '../../patterns/lot-table.css';
+import '../../patterns/list-box.css';
 
 const t = messages.inboundReceipt;
 
@@ -55,65 +56,67 @@ export const ItemLots = ({
           <dt>{t.lots.fields.received}</dt>
           <dd>{t.lots.summary(detail.lotCount, qtyText(detail.receivedQty, detail.uomCode))}</dd>
         </dl>
-        <table className="lot-table item-lots__table" aria-label={t.lots.label}>
-          <thead>
-            <tr>
-              <th scope="col" className="item-lots__no">
-                {t.lots.columns.no}
-              </th>
-              <th scope="col">{t.lots.columns.lotNo}</th>
-              <th scope="col">{t.lots.columns.qty}</th>
-              <th scope="col" className="item-lots__supplier-cell">
-                <span className="item-lots__clip">{t.lots.columns.supplierLot}</span>
-              </th>
-              {receiving ? <th scope="col" aria-label={t.lots.unregister} /> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {lots.map((lot, index) => (
-              <tr key={lot.lotId}>
-                <td className="item-lots__no">{index + 1}</td>
-                <td data-full-lot={lot.lotNo} className="lot-table__no">{shortNos.get(lot.lotNo) ?? lot.lotNo}</td>
-                <td>
-                  {qtyNumber(lot.lotQty)}
-                  <small className="item-lots__uom">{detail.uomCode}</small>
-                  {lot.package === null
-                    ? ''
-                    : t.lots.package(packageUnitOf(lot.package), lot.package.count)}
-                </td>
-                <td className="item-lots__supplier-cell">
-                  <button
-                    type="button"
-                    className="item-lots__supplier"
-                    aria-label={t.lots.editSupplierLot(lot.lotNo)}
-                    disabled={!editable}
-                    onClick={() => {
-                      onEditSupplierLot(lot);
-                    }}
-                  >
-                    <span data-full-lot={lot.supplierLotNo} className="item-lots__supplier-text">
-                      {lot.supplierLotNo ?? t.lots.noSupplierLot}
-                    </span>
-                    {editable ? <Icon name="edit" size={14} /> : null}
-                  </button>
-                </td>
-                {receiving ? (
-                  <td className="lot-table__x">
-                    <IconButton
-                      icon="close"
-                      size="md"
-                      aria-label={t.lots.unregister}
+        <div className="list-box">
+          <table className="lot-table item-lots__table" aria-label={t.lots.label}>
+            <thead>
+              <tr>
+                <th scope="col" className="item-lots__no">
+                  {t.lots.columns.no}
+                </th>
+                <th scope="col">{t.lots.columns.lotNo}</th>
+                <th scope="col">{t.lots.columns.qty}</th>
+                <th scope="col" className="item-lots__supplier-cell">
+                  <span className="item-lots__clip">{t.lots.columns.supplierLot}</span>
+                </th>
+                {receiving ? <th scope="col" aria-label={t.lots.unregister} /> : null}
+              </tr>
+            </thead>
+            <tbody>
+              {lots.map((lot, index) => (
+                <tr key={lot.lotId}>
+                  <td className="item-lots__no">{index + 1}</td>
+                  <td data-full-lot={lot.lotNo} className="lot-table__no">{shortNos.get(lot.lotNo) ?? lot.lotNo}</td>
+                  <td>
+                    {qtyNumber(lot.lotQty)}
+                    <small className="item-lots__uom">{detail.uomCode}</small>
+                    {lot.package === null
+                      ? ''
+                      : t.lots.package(packageUnitOf(lot.package), lot.package.count)}
+                  </td>
+                  <td className="item-lots__supplier-cell">
+                    <button
+                      type="button"
+                      className="item-lots__supplier"
+                      aria-label={t.lots.editSupplierLot(lot.lotNo)}
                       disabled={!editable}
                       onClick={() => {
-                        onUnregister(lot);
+                        onEditSupplierLot(lot);
                       }}
-                    />
+                    >
+                      <span data-full-lot={lot.supplierLotNo} className="item-lots__supplier-text">
+                        {lot.supplierLotNo ?? t.lots.noSupplierLot}
+                      </span>
+                      {editable ? <Icon name="edit" size={14} /> : null}
+                    </button>
                   </td>
-                ) : null}
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  {receiving ? (
+                    <td className="lot-table__x">
+                      <IconButton
+                        icon="close"
+                        size="md"
+                        aria-label={t.lots.unregister}
+                        disabled={!editable}
+                        onClick={() => {
+                          onUnregister(lot);
+                        }}
+                      />
+                    </td>
+                  ) : null}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         {receiving ? (
           <>
             <Button

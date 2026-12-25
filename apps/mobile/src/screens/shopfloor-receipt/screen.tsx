@@ -56,6 +56,7 @@ import {
 } from './receipt';
 import { WaitingIssueList } from './waiting-list';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.shopfloorReceipt;
 const required = messages.common.required;
@@ -455,7 +456,6 @@ export const ShopfloorReceiptScreen = () => {
             onClick={scanField.manual ? scanField.submitManual : scanField.openManual}
           />
         }
-        standby
       />
 
       {scanned === null && terminalWarehouseId !== null && terminalWarehouseId !== undefined ? (
@@ -573,7 +573,7 @@ export const ShopfloorReceiptScreen = () => {
             <h2 className="shopfloor-receipt__check-title">
               {t.check.progress(doneCount, lines.length)}
             </h2>
-            <div className="shopfloor-receipt__box">
+            <div className="list-box">
               <table className="shopfloor-receipt__table" style={rowNumberStyle(lines.length)}>
                 <colgroup>
                   <col className="shopfloor-receipt__col-no" />
@@ -872,15 +872,18 @@ const IssuePicker = ({
       {lotNo}
     </p>
     <p className="shopfloor-receipt__note">{t.issue.pick.description}</p>
-    {candidates.map((each, index) => (
-      <CandidateCard
-        key={each.issue.goodsIssueId}
-        candidate={each}
-        oldest={index === 0}
-        uom={uomOf(each.uomId)}
-        onChoose={onChoose}
-      />
-    ))}
+    <ul className="list-box list-box--rows">
+      {candidates.map((each, index) => (
+        <li key={each.issue.goodsIssueId}>
+          <CandidateCard
+            candidate={each}
+            oldest={index === 0}
+            uom={uomOf(each.uomId)}
+            onChoose={onChoose}
+          />
+        </li>
+      ))}
+    </ul>
     <Button variant="text" size="xl" onClick={onCancel}>
       {t.issue.pick.cancel}
     </Button>

@@ -46,6 +46,7 @@ import {
 } from './inspection';
 import { NONE, useInspectionItems, useTodaysInspection, type InspectionItem } from './queries';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.equipmentInspection;
 const required = messages.common.required;
@@ -385,7 +386,7 @@ export const EquipmentInspectionScreen = () => {
                   <p className="inspection__note">
                     {t.items.progress(counts.judged, ofType.length)}
                   </p>
-                  <ul className="inspection__items">
+                  <ul className="list-box list-box--rows">
                     {ofType.map((item) => (
                       <li key={item.equipmentInspectionItemId}>
                         <ItemCard

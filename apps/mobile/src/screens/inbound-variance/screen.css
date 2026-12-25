@@ -39,7 +39,6 @@
   width: 100%;
 }
 
-.variance__lines,
 .variance__known {
   display: flex;
   flex-direction: column;

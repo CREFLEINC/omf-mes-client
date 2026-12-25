@@ -8,6 +8,7 @@ import { Words } from '../../patterns/words';
 import { addVerdictOf, type PendingLot, type PendingLotGroup } from './direct';
 import '../../patterns/item-sheet.css';
 import '../../patterns/lot-table.css';
+import '../../patterns/list-box.css';
 
 const d = messages.putaway.direct;
 
@@ -82,58 +83,60 @@ export const PendingLotPick = ({
             <Words text={group.itemName} />
           </dd>
         </dl>
-        <table className="lot-table putaway-pick__table" aria-label={d.pick.title}>
-          <thead>
-            <tr>
-              <th scope="col" className="putaway-pick__check">
-                <Checkbox
-                  aria-label={d.pick.checkAll}
-                  checked={allPicked}
-                  indeterminate={chosen.length > 0 && !allPicked}
-                  onChange={() => {
-                    setPicked(allPicked ? new Set() : new Set(all.map((lot) => lot.lotId)));
-                  }}
-                />
-              </th>
-              <th scope="col">{d.pick.lotColumn}</th>
-              <th scope="col">{d.columns.qty}</th>
-              <th scope="col">{d.statusLabel}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {group.lots.map((lot) => (
-              <tr
-                key={lot.lotId}
-                data-latest={picked.has(lot.lotId)}
-                className={selectable(lot) ? undefined : 'putaway-pick__off'}
-                onClick={(event) => {
-                  if ((event.target as Element).closest('label') !== null) return;
-                  if (selectable(lot)) toggle(lot);
-                }}
-              >
-                <td className="putaway-pick__check">
+        <div className="list-box">
+          <table className="lot-table putaway-pick__table" aria-label={d.pick.title}>
+            <thead>
+              <tr>
+                <th scope="col" className="putaway-pick__check">
                   <Checkbox
-                    aria-label={d.pick.check(lot.lotNo)}
-                    checked={picked.has(lot.lotId)}
-                    disabled={!selectable(lot)}
+                    aria-label={d.pick.checkAll}
+                    checked={allPicked}
+                    indeterminate={chosen.length > 0 && !allPicked}
                     onChange={() => {
-                      toggle(lot);
+                      setPicked(allPicked ? new Set() : new Set(all.map((lot) => lot.lotId)));
                     }}
                   />
-                </td>
-                <td data-full-lot={lot.lotNo} className="lot-table__no putaway-pick__no">{tailOf(lot.lotNo)}</td>
-                <td className="putaway-pick__qty">{qtyText(lot)}</td>
-                <td className="putaway-pick__status">
-                  {lot.lotStatusCode === 'DEFECTIVE' ? (
-                    <Chip status="error">{d.defective}</Chip>
-                  ) : (
-                    d.normal
-                  )}
-                </td>
+                </th>
+                <th scope="col">{d.pick.lotColumn}</th>
+                <th scope="col">{d.columns.qty}</th>
+                <th scope="col">{d.statusLabel}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {group.lots.map((lot) => (
+                <tr
+                  key={lot.lotId}
+                  data-latest={picked.has(lot.lotId)}
+                  className={selectable(lot) ? undefined : 'putaway-pick__off'}
+                  onClick={(event) => {
+                    if ((event.target as Element).closest('label') !== null) return;
+                    if (selectable(lot)) toggle(lot);
+                  }}
+                >
+                  <td className="putaway-pick__check">
+                    <Checkbox
+                      aria-label={d.pick.check(lot.lotNo)}
+                      checked={picked.has(lot.lotId)}
+                      disabled={!selectable(lot)}
+                      onChange={() => {
+                        toggle(lot);
+                      }}
+                    />
+                  </td>
+                  <td data-full-lot={lot.lotNo} className="lot-table__no putaway-pick__no">{tailOf(lot.lotNo)}</td>
+                  <td className="putaway-pick__qty">{qtyText(lot)}</td>
+                  <td className="putaway-pick__status">
+                    {lot.lotStatusCode === 'DEFECTIVE' ? (
+                      <Chip status="error">{d.defective}</Chip>
+                    ) : (
+                      d.normal
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </Dialog>
   );

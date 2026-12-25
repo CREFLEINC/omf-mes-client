@@ -13,15 +13,6 @@
   color: var(--on-surface-muted, inherit);
 }
 
-.outbox-rejections__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3, 12px);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
 .outbox-rejections__item {
   display: flex;
   flex-direction: column;

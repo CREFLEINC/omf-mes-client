@@ -12,35 +12,19 @@ export interface ScanZoneProps {
   label: string;
   prompt: string;
   error?: string;
-  standby?: boolean;
   tools?: ReactNode;
 }
 
-export const ScanZone = ({
-  field,
-  label,
-  prompt,
-  error,
-  standby = false,
-  tools,
-}: ScanZoneProps) => {
+export const ScanZone = ({ field, label, prompt, error, tools }: ScanZoneProps) => {
   const id = useId();
   const promptId = useId();
   const errorId = useId();
 
   return (
-    <div
-      className={[
-        'scan-zone',
-        standby ? 'scan-zone--standby' : '',
-        error === undefined ? '' : 'scan-zone--error',
-      ]
-        .filter((name) => name !== '')
-        .join(' ')}
-    >
+    <div className={error === undefined ? 'scan-zone' : 'scan-zone scan-zone--error'}>
       <div className="scan-zone__box">
         <span className="scan-zone__tile" aria-hidden="true">
-          <Icon name="barcode_scanner" size={standby ? 20 : 28} />
+          <Icon name="barcode_scanner" size={22} />
         </span>
         <label htmlFor={id} className="scan-zone__hidden">
           {label}

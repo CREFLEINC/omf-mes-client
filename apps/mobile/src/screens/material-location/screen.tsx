@@ -18,6 +18,7 @@ import { useLoadFailure } from '../../patterns/load-failure';
 import { useLotBalances, useLotHolds, type InventoryBalance, type LotHold } from './queries';
 import { byOnHandDesc } from './sort';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.materialLocation;
 const reference = messages.common.reference;
@@ -104,7 +105,7 @@ const LocationTable = ({
   const reserved = balances.some((each) => each.reservedQty !== 0);
 
   return (
-    <div className="material-location__box">
+    <div className="list-box">
       <table className="material-location__table">
         <thead>
           <tr>
@@ -270,7 +271,6 @@ export const MaterialLocationScreen = () => {
         label={t.scan.label}
         prompt={t.scan.placeholder}
         error={notFound ? t.notFound(code ?? '') : undefined}
-        standby={code !== null}
         tools={
           <IconButton
             icon={scanField.manual ? 'keyboard_return' : 'keyboard'}

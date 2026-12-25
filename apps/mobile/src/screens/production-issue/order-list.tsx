@@ -15,6 +15,7 @@ import {
   type ListScope,
   type PickingOrder,
 } from './model';
+import '../../patterns/list-box.css';
 
 const t = messages.productionIssue.list;
 
@@ -166,7 +167,7 @@ const OrderTable = ({
   orders: PickingOrder[];
   onOpen: (pickingOrderId: number) => void;
 }) => (
-  <div className="pissue-table__box">
+  <div className="list-box">
     <table className="pissue-table pissue-table--orders">
       <colgroup>
         <col className="pissue-table__col-line" />

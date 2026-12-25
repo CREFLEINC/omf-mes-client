@@ -134,14 +134,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.pick-table__box {
-  overflow: clip;
-  border: 1px solid var(--outline-variant);
-  border-radius: 0;
-  background: var(--surface);
-}
-
-.pick-table__box--fill {
+.list-box.pick-table__box--fill {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -780,9 +773,8 @@
   opacity: 0.38;
 }
 
-.pick-cancel {
+.list-box.pick-cancel {
   display: grid;
-  gap: 6px;
   max-height: 40vh;
   margin: 8px 0 12px;
   overflow-y: auto;
@@ -795,16 +787,18 @@
   align-items: center;
   min-height: 48px;
   padding: 6px 10px;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
+  border: 0;
   background: var(--surface);
   color: var(--on-surface);
   font: var(--type-body-sm);
   text-align: start;
 }
 
+.pick-cancel__bag + .pick-cancel__bag {
+  border-top: 1px solid var(--surface-container-high);
+}
+
 .pick-cancel__bag[aria-pressed='true'] {
-  border-color: var(--semantic-warning);
   background: var(--semantic-warning-container);
 }
 

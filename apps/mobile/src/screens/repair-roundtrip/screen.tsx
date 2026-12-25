@@ -47,6 +47,7 @@ import {
   type RepairResult,
 } from './repair';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.repairRoundtrip;
 const required = messages.common.required;
@@ -270,7 +271,7 @@ export const RepairRoundtripScreen = () => {
       {defects.data !== undefined && defects.data.length > 1 ? (
         <section className="repair__section">
           <h2>{t.defect.pick}</h2>
-          <ul className="repair__picks">
+          <ul className="list-box list-box--rows">
             {defects.data.map((each) => (
               <li key={each.defectRecordId}>
                 <Card
@@ -366,7 +367,7 @@ export const RepairRoundtripScreen = () => {
       ) : null}
 
       {scopedOpen.data !== undefined && scopedOpen.data.length > 1 ? (
-        <ul className="repair__picks">
+        <ul className="list-box list-box--rows">
           {scopedOpen.data.map((each) => (
             <li key={each.repairExecutionId}>
               <Card

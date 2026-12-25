@@ -19,6 +19,7 @@ import { TaskHeader } from '../../patterns/task-header';
 import { useTerminalWarehouse } from '../putaway/queries';
 import { useItemBalances, useLotBalances, type Balance } from './queries';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.stockInquiry;
 
@@ -70,7 +71,7 @@ const ItemTable = memo(function ItemTable({
   onOpen: (balance: Balance) => void;
 }) {
   return (
-    <div className="stock-table__box">
+    <div className="list-box">
       <table className="stock-table" style={rowNumberStyle(rows.length)}>
         <colgroup>
           <col className="stock-table__col-no" />
@@ -140,7 +141,7 @@ const LotTable = ({
   );
 
   return (
-    <div className="stock-table__box">
+    <div className="list-box">
       <table className="stock-table" style={rowNumberStyle(rows.length)}>
         <colgroup>
           <col className="stock-table__col-no" />

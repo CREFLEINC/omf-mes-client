@@ -4,6 +4,7 @@ import { messages } from '@omf-mes/i18n';
 import { ConfirmDialog } from '../../patterns/confirm-dialog';
 import { formatPackQty } from '../../patterns/package-qty';
 import type { Bag } from './bags';
+import '../../patterns/list-box.css';
 
 const t = messages.materialPicking;
 
@@ -43,7 +44,7 @@ export const UnpickDialog = ({
       <p className="picking-out__note">
         <strong>{bags[0]?.line.itemCode ?? ''}</strong> {bags.length > 1 ? t.unpick.choose : ''}
       </p>
-      <div className="pick-cancel">
+      <div className="list-box pick-cancel">
         {bags.map((bag) => (
           <button
             key={bag.key}

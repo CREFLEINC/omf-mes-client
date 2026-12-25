@@ -5,6 +5,7 @@ import { Button } from '../../patterns/button';
 import { FitName } from '../../patterns/fit-name';
 import { lotLabelOf, shortLotNos } from '../../patterns/lot-short-no';
 import { qtyText, type ItemLocation, type ItemRow, type LotRow } from './model';
+import '../../patterns/list-box.css';
 
 const t = messages.productionIssue.order;
 
@@ -20,9 +21,7 @@ export const ItemTable = ({ className, rows, picked, onOpenLot }: ItemTableProps
   const s = t.summary;
 
   return (
-    <div
-      className={className === undefined ? 'pissue-table__box' : `pissue-table__box ${className}`}
-    >
+    <div className={className === undefined ? 'list-box' : `list-box ${className}`}>
       <table className="pissue-table" aria-label={s.heading}>
         <colgroup>
           <col className="pissue-table__col-mark" />

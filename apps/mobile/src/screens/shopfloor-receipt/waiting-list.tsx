@@ -7,6 +7,7 @@ import { plantShortDateTime } from '../../patterns/plant-time';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { useWaitingIssues } from './queries';
 import type { GoodsIssue } from './receipt';
+import '../../patterns/list-box.css';
 
 const t = messages.shopfloorReceipt.waiting;
 
@@ -38,7 +39,7 @@ export const WaitingIssueList = ({
         <AlertBanner variant="info" title={t.none} />
       ) : null}
       {list.length === 0 ? null : (
-        <div className="shopfloor-receipt__box">
+        <div className="list-box">
           <table className="shopfloor-receipt__table" style={rowNumberStyle(list.length)}>
             <colgroup>
               <col className="shopfloor-receipt__col-no" />

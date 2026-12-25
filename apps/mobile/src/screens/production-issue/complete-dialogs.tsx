@@ -14,6 +14,7 @@ import {
   type WholeLotItem,
 } from './model';
 import '../../patterns/item-sheet.css';
+import '../../patterns/list-box.css';
 
 const t = messages.productionIssue.complete;
 
@@ -147,7 +148,7 @@ export const UnpickedSheet = ({
               </span>
             </button>
             {open ? (
-              <ul className="pissue-sheet__lots" aria-label={group.itemCode}>
+              <ul className="list-box pissue-sheet__lots" aria-label={group.itemCode}>
                 {group.lots.map((lot) => (
                   <li
                     key={`${String(lot.lotId)}-${String(lot.locationId)}`}

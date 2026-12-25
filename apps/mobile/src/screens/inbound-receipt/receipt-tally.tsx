@@ -10,6 +10,7 @@ import { rowNumberStyle } from '../../patterns/row-number';
 import { qtyNumber } from './lot-format';
 import type { TallyGroup, TallyTab } from './receipt';
 import { FitName } from '../../patterns/fit-name';
+import '../../patterns/list-box.css';
 
 const t = messages.inboundReceipt.tally;
 const c = messages.inboundReceipt.close;
@@ -100,7 +101,7 @@ export const ReceiptTally = ({
             {kind === 'done' ? t.emptyDone : done.length === 0 ? t.empty : t.emptyOpen}
           </p>
         ) : (
-          <div className="receive-tally__scroll">
+          <div className="list-box">
             <table ref={tableRef} className="receive-tally__table" style={rowNumberStyle(items)}>
               <colgroup>
                 <col className="receive-tally__col-no" />

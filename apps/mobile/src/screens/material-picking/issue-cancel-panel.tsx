@@ -29,6 +29,7 @@ import {
 } from './issue-cancel';
 import { useCancelIssue, useCancellableIssues, useIssueLines } from './issue-cancel-queries';
 import { usePickingOrder } from './queries';
+import '../../patterns/list-box.css';
 
 const t = messages.materialPicking.issueCancel;
 const moreItems = messages.materialPicking.orders.moreItems;
@@ -97,7 +98,7 @@ const IssueList = ({
         </AlertBanner>
       ) : null}
       {list.length === 0 ? null : (
-        <div className="pick-table__box">
+        <div className="list-box">
           <table className="pick-table" style={rowNumberStyle(list.length)}>
             <colgroup>
               <col className="pick-table__col-no" />
@@ -284,7 +285,7 @@ const IssueCancelDetail = ({
         <FailureBanner variant="error" title={failureText(lines.error, t.linesFailed)} />
       ) : null}
       {items.length === 0 ? null : (
-        <div className="pick-table__box">
+        <div className="list-box">
           <table className="pick-table" style={rowNumberStyle(items.length)}>
             <colgroup>
               <col className="pick-table__col-no" />

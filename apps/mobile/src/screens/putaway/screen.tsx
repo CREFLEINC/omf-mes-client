@@ -59,6 +59,7 @@ import {
   originOf,
 } from './putaway';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.putaway;
 const d = messages.putaway.direct;
@@ -558,12 +559,7 @@ export const PutawayScreen = () => {
       ) : task === null ? (
         <section className="putaway__section">
           {workerId.data === null || workerId.data === undefined ? null : (
-            <ScanZone
-              field={listLotField}
-              label={t.lotScan.label}
-              prompt={d.lotScanPrompt}
-              standby
-            />
+            <ScanZone field={listLotField} label={t.lotScan.label} prompt={d.lotScanPrompt} />
           )}
           {workerId.isPending && worker !== null ? <p role="status">{t.worker.loading}</p> : null}
           {workerId.isError ? (
@@ -730,7 +726,7 @@ export const PutawayScreen = () => {
             </>
           )}
 
-          <ul className="putaway__tasks">
+          <ul className="list-box list-box--rows">
             {shownTasks.map((each) => (
               <li key={each.putawayTaskId}>
                 <button
@@ -855,7 +851,6 @@ export const PutawayScreen = () => {
                         ? t.location.notFound(scanned)
                         : undefined
                     }
-                    standby
                   />
                   {byCode.isError ? (
                     <FailureBanner
@@ -968,7 +963,6 @@ export const PutawayScreen = () => {
                   field={lotField}
                   label={required(t.lot.scanLabel)}
                   prompt={t.lot.scanPlaceholder}
-                  standby
                 />
               )}
 

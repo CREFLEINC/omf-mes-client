@@ -44,6 +44,7 @@ import {
   type VarianceDraft,
 } from './variance';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.inboundVariance;
 const required = messages.common.required;
@@ -282,7 +283,7 @@ export const InboundVarianceScreen = () => {
               {lines.isSuccess && lines.data.length === 0 ? (
                 <AlertBanner variant="warning" title={t.receipt.linesNone} />
               ) : null}
-              <ul className="variance__lines">
+              <ul className="list-box list-box--rows">
                 {(lines.data ?? []).map((line: InboundReceiptLine) => (
                   <li key={line.inboundReceiptLineId}>
                     <Card

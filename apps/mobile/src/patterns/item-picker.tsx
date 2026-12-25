@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Button } from './button';
 import { Card } from './card';
 import { useItemSearch, type ItemOption } from './masters';
+import './list-box.css';
 
 const t = messages.inboundReceipt.itemPicker;
 
@@ -70,7 +71,7 @@ export const ItemPicker = ({ onPick, onCancel }: ItemPickerProps) => {
         <p className="receipt-picker__note">{t.empty}</p>
       ) : null}
 
-      <ul className="receipt-picker__list">
+      <ul className="list-box list-box--rows">
         {found.map((each) => (
           <li key={each.itemId}>
             <Card

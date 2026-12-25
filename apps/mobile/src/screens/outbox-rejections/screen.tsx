@@ -8,6 +8,7 @@ import { useOutbox } from '../../patterns/outbox';
 import { useScreenTitle } from '../../patterns/screen-title';
 import { detailsOf, putawayNoticeOf, reasonOf, whenOf } from './record';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.outboxRejections;
 
@@ -29,7 +30,7 @@ export const OutboxRejectionsScreen = () => {
   return (
     <div className="outbox-rejections">
       <p className="outbox-rejections__lead">{t.lead}</p>
-      <ul className="outbox-rejections__list">
+      <ul className="list-box list-box--rows">
         {records.map((record) => (
           <li key={record.entry.id}>
             <Card bordered>

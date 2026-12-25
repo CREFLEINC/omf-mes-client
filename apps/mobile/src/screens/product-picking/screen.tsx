@@ -51,6 +51,7 @@ import {
   useUnpickLot,
 } from './queries';
 import './screen.css';
+import '../../patterns/list-box.css';
 
 const t = messages.productPicking;
 
@@ -369,7 +370,7 @@ export const ProductPickingScreen = () => {
               {t.requests.scopeHidden}
             </AlertBanner>
           ) : null}
-          <ul className="picking__targets">
+          <ul className="list-box list-box--rows">
             {(requests.data ?? []).map((request) => {
               const lotCount = (request.lines ?? []).reduce(
                 (sum, line) => sum + activeLots(line).length,
@@ -509,7 +510,6 @@ export const ProductPickingScreen = () => {
         field={scanField}
         label={t.scan.label}
         prompt={t.scan.hint}
-        standby
         tools={
           <IconButton
             icon={scanField.manual ? 'keyboard_return' : 'keyboard'}

@@ -101,13 +101,6 @@
   font: var(--type-body-sm);
 }
 
-.receive-tally__scroll {
-  overflow: hidden;
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
 .receive-tally__table {
   width: 100%;
   border-collapse: collapse;
@@ -310,12 +303,6 @@
 .item-lots__head .item-lots__code {
   font-family: var(--font-mono);
   font-weight: 700;
-}
-
-.item-lots__table {
-  border: 1px solid var(--outline-variant);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
 }
 
 .item-lots__table .item-lots__no {

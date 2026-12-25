@@ -283,7 +283,6 @@ const TemporaryTaskMode = () => {
           field={scanField}
           label={t.location.scanLabel}
           prompt={location === null ? t.location.scanPlaceholder : t.location.standby}
-          standby={location !== null}
           error={
             scanned !== null && byCode.isSuccess && byCode.data === null
               ? t.location.notFound(scanned)
