@@ -37,7 +37,11 @@ const refresh = vi.fn(() => Promise.resolve());
 const Host = ({ hold, isStale }: { hold: WarehouseHold | null; isStale: boolean }) => {
   const chosenId = usePopWorkWarehouseId();
   useHoldWarehouse(hold ?? 'unsaved', hold !== null);
-  usePopWarehouseReturn({ isStale: isStale && chosenId !== null, refresh });
+  usePopWarehouseReturn({
+    defaultId: DEFAULT_ID,
+    isStale: isStale && chosenId !== null,
+    refresh,
+  });
 
   return (
     <PopIdentityProvider
@@ -95,6 +99,7 @@ afterEach(() => {
   seen.length = 0;
   refresh.mockClear();
   act(() => {
+    popWorkWarehouse.rememberDefault(null);
     popWorkWarehouse.clear();
     popWorkWarehouse.takeRevoked();
     setWorkerSession(null);

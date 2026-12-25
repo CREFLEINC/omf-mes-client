@@ -436,7 +436,11 @@ export const PopRegistrationProvider = ({ children }: { children: ReactNode }) =
   const isManaged = managed.some((each) => each.warehouseId === chosen);
   const defaultWarehouseId = isReady ? (state.terminal?.warehouseId ?? null) : null;
 
-  usePopWarehouseReturn({ isStale: isReady && chosen !== null && !isManaged, refresh });
+  usePopWarehouseReturn({
+    defaultId: !isReady ? undefined : managed.length > 1 ? defaultWarehouseId : null,
+    isStale: isReady && chosen !== null && !isManaged,
+    refresh,
+  });
 
   return (
     <PopRegistrationContext.Provider value={value}>

@@ -79,6 +79,8 @@ const readChoice = (key: string): Choice | null => {
 
 export interface WorkWarehouseStore {
   current: () => number | null;
+  forNewWork: () => number | null;
+  rememberDefault: (warehouseId: number | null) => void;
   choose: (warehouseId: number, workerNo: string | null) => void;
   clear: () => void;
   revoke: () => void;
@@ -87,9 +89,21 @@ export interface WorkWarehouseStore {
   subscribe: (listener: () => void) => () => void;
 }
 
+const readDefault = (key: string): number | null => {
+  try {
+    const value = Number(globalThis.localStorage.getItem(key) ?? Number.NaN);
+
+    return Number.isSafeInteger(value) ? value : null;
+  } catch {
+    return null;
+  }
+};
+
 export const createWorkWarehouseStore = (key: string): WorkWarehouseStore => {
+  const defaultKey = `${key}:default`;
   const listeners = new Set<() => void>();
   let choice = readChoice(key);
+  let defaultId = readDefault(defaultKey);
   let isRevoked = false;
 
   const put = (next: Choice | null): void => {
@@ -106,6 +120,16 @@ export const createWorkWarehouseStore = (key: string): WorkWarehouseStore => {
 
   return {
     current: () => choice?.warehouseId ?? null,
+    forNewWork: () => choice?.warehouseId ?? defaultId,
+    rememberDefault: (warehouseId) => {
+      if (warehouseId === defaultId) return;
+      defaultId = warehouseId;
+
+      try {
+        if (warehouseId === null) globalThis.localStorage.removeItem(defaultKey);
+        else globalThis.localStorage.setItem(defaultKey, String(warehouseId));
+      } catch {}
+    },
     choose: (warehouseId, workerNo) => {
       put({ warehouseId, workerNo });
     },

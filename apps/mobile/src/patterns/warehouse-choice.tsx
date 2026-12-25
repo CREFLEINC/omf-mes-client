@@ -50,7 +50,7 @@ export const WorkWarehouseWatch = () => {
   const { pathname } = useLocation();
   const queryClient = useQueryClient();
   const { show } = useToast();
-  const { isLoaded, managed } = useTerminalWarehouses();
+  const { isLoaded, managed, defaultId } = useTerminalWarehouses();
   const chosenId = useWorkWarehouseId();
   const shownId = useRef(chosenId);
   const leave = useRef(() => {});
@@ -59,6 +59,10 @@ export const WorkWarehouseWatch = () => {
   };
   const isStale =
     isLoaded && chosenId !== null && !managed.some((each) => each.warehouseId === chosenId);
+
+  useEffect(() => {
+    if (isLoaded) workWarehouse.rememberDefault(managed.length > 1 ? defaultId : null);
+  }, [defaultId, isLoaded, managed]);
 
   useEffect(() => {
     if (isStale) workWarehouse.revoke();

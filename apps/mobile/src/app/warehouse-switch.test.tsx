@@ -171,6 +171,7 @@ beforeEach(() => {
 
 afterEach(() => {
   act(() => {
+    workWarehouse.rememberDefault(null);
     workWarehouse.clear();
     workWarehouse.takeRevoked();
   });
@@ -247,6 +248,30 @@ describe('PDA 창고 전환', () => {
     await waitFor(() => {
       expect(store.get('outbox') ?? '').toContain('"warehouseId":31');
     });
+  });
+
+  it('기본 창고에서 저장한 작업에도 그 창고를 함께 남긴다', async () => {
+    const user = userEvent.setup();
+    mount();
+    await screen.findByRole('button', { name: t.open('WH32') });
+    await user.click(screen.getByRole('button', { name: '저장' }));
+
+    await waitFor(() => {
+      expect(store.get('outbox') ?? '').toContain('"warehouseId":32');
+    });
+  });
+
+  it('창고가 한 곳인 기기의 작업에는 창고를 남기지 않는다', async () => {
+    const user = userEvent.setup();
+    assigned = WAREHOUSES.slice(1);
+    mount();
+    await screen.findByLabelText('이 기기 창고 WH32');
+    await user.click(screen.getByRole('button', { name: '저장' }));
+
+    await waitFor(() => {
+      expect(store.get('outbox') ?? '').not.toBe('');
+    });
+    expect(store.get('outbox')).not.toContain('warehouseId');
   });
 
   it('다른 사번이 작업하면 기본 창고에서 시작한다', async () => {
