@@ -3,7 +3,7 @@ import { messages } from '@omf-mes/i18n';
 
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { isCountUom, parseQtyInput } from '../../patterns/package-qty';
-import type { SplitLookupLocation } from './queries';
+import type { ProductLotSplit, SplitLookupLocation } from './queries';
 
 const words = () => messages.productLotSplit;
 
@@ -118,3 +118,12 @@ export const locationNameOf = (
 
 export const subtractQty = (total: number, part: number): number =>
   Math.round((total - part) * 1_000_000) / 1_000_000;
+
+export const failedLabelOf = ({ parent, child }: ProductLotSplit['lastPrint']): string | null => {
+  const t = words();
+
+  if (parent === 'FAILED' && child === 'FAILED') return t.queue.failedLabel(t.result.whichBoth);
+  if (parent === 'FAILED') return t.queue.failedLabel(t.result.whichParent);
+
+  return child === 'FAILED' ? t.queue.failedLabel(t.result.whichChild) : null;
+};

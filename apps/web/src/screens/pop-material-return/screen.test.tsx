@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { jsonResponse } from '../../test/api-harness';
-import { doneTextOf, returnedLotsOf } from './screen';
+import { doneTextOf, returnedLotsOf } from './result-text';
 import { WORKER, lookupOf, pressKeys, renderReturn, scanLot } from './test-kit';
 
 const t = messages.materialReturn;
