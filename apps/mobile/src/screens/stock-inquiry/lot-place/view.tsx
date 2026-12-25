@@ -8,10 +8,12 @@ import { useLoadFailure } from '../../../patterns/load-failure';
 import { locationNameOrCode } from '../../../patterns/location-label';
 import type { Lot } from '../../../patterns/lots';
 import { TaskHeader } from '../../../patterns/task-header';
+import { qualityStatusOf } from '../stock-status';
 import type { ReferenceNames, ReferenceState } from './lookups';
 import type { InventoryBalance, LotHold } from './queries';
 import type { HoldState, LotPlace } from './use-lot-place';
 import './view.css';
+import '../stock-status.css';
 import '../../../patterns/list-box.css';
 
 const t = messages.stockInquiry.place;
@@ -124,6 +126,7 @@ const LocationTable = ({
               {group.rows.map((balance) => {
                 const depleted = balance.onHandQty === 0;
                 const place = placeTextOf(balance, names);
+                const quality = qualityStatusOf(balance.qualityStatusCode);
 
                 return (
                   <tr key={balanceKey(balance)} data-depleted={depleted ? 'true' : undefined}>
@@ -143,6 +146,11 @@ const LocationTable = ({
                         {balance.lotId === null || balance.lotId === undefined ? (
                           <small>{t.lot.noLot}</small>
                         ) : null}
+                        {quality === null ? null : (
+                          <span className="stock-status" data-tone={quality.tone}>
+                            {quality.text}
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td
@@ -208,7 +216,7 @@ const HoldNotice = ({ hold, names }: { hold: HoldState; names: ReferenceNames })
   return hold.holds.length === 0 ? null : <HoldBanner holds={hold.holds} names={names} />;
 };
 
-const FailureNotice = ({ failure, retry }: Pick<LotPlace, 'failure' | 'retry'>) => {
+export const FailureNotice = ({ failure, retry }: Pick<LotPlace, 'failure' | 'retry'>) => {
   if (failure === null) return null;
 
   return failure === 'offline' ? (

@@ -4,9 +4,9 @@ import type { Translated } from './translated';
 export const stockInquiry: Translated<typeof ko.stockInquiry> = {
   title: 'Tra cứu tồn kho',
   scan: {
-    label: 'Quét nhãn LOT',
-    prompt: 'Hãy quét nhãn LOT',
-    notFound: (lotNo: string) => `LOT chưa được đăng ký. Số vừa đọc: ${lotNo}`,
+    label: 'Quét nhãn LOT hoặc vị trí',
+    prompt: 'Hãy quét nhãn LOT hoặc vị trí',
+    notFound: (code: string) => `LOT hoặc vị trí chưa được đăng ký. Số vừa đọc: ${code}`,
   },
   search: {
     label: 'Mã hàng, tên hàng, LOT No.',
@@ -14,7 +14,7 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
   },
   noWarehouse:
     'Thiết bị chưa được gán kho. Hãy gán kho tại mục quản lý thiết bị trên web quản trị.',
-  noWarehouseHint: 'Quét nhãn LOT để tra cứu vị trí đang lưu.',
+  noWarehouseHint: 'Quét nhãn LOT hoặc nhãn vị trí để tra cứu tồn kho.',
   warehouseLoading: 'Đang xác nhận kho của thiết bị này',
   items: {
     legend: 'Mặt hàng tồn kho',
@@ -36,13 +36,42 @@ export const stockInquiry: Translated<typeof ko.stockInquiry> = {
   },
   head: { item: 'Mặt hàng', itemName: 'Tên hàng', onHand: 'Tồn kho' },
   lots: {
-    legend: 'LOT',
+    legend: 'LOT trong kho này',
     sameItem: 'LOT cùng mặt hàng trong kho này',
     loading: 'Đang tải LOT',
     loadFailed: 'Không xác nhận được LOT. Hãy kiểm tra kết nối.',
-    none: 'Mặt hàng này không có tồn kho theo LOT',
-    columns: { no: 'No', lot: 'LOT', location: 'Vị trí', qty: 'Số lượng' },
+    none: 'Kho này không có tồn kho của mặt hàng này',
+    columns: {
+      no: 'No',
+      lot: 'LOT',
+      location: 'Vị trí',
+      status: 'Trạng thái',
+      qty: 'Số lượng',
+    },
     noLot: 'Không theo LOT',
+  },
+  status: {
+    defective: 'Lỗi',
+    scrapped: 'Hủy',
+    inspectionPending: 'Chờ kiểm tra',
+    held: 'Tạm giữ',
+    partlyHeld: 'Giữ một phần',
+    blocked: 'Bị chặn',
+  },
+  elsewhere: {
+    legend: 'Tồn kho ở kho khác',
+    none: 'Không có tồn kho ở kho khác',
+    loadFailed: 'Không tải được tồn kho ở kho khác',
+    columns: { warehouse: 'Kho', onHand: 'Tồn kho', available: 'Khả dụng' },
+  },
+  location: {
+    place: 'Vị trí',
+    warehouse: 'Kho',
+    legend: 'Mặt hàng đang lưu',
+    lotLegend: 'LOT tại vị trí này',
+    columns: { lotCount: 'Số LOT', total: 'Tổng SL' },
+    none: 'Vị trí này không có tồn kho',
+    systemPlace: { PUTAWAY_STAGING: 'Chờ cất hàng', WAREHOUSE_WHOLE: 'Toàn kho' },
   },
   place: {
     head: {

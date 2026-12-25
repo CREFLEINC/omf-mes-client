@@ -1,0 +1,7 @@
+.stock-status[data-tone='error'] {
+  color: var(--on-semantic-error-container);
+}
+
+.stock-status[data-tone='warning'] {
+  color: var(--on-semantic-warning-container);
+}

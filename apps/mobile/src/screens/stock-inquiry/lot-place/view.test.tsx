@@ -66,6 +66,8 @@ const route = (pathname: string, body: unknown): StubRoute => ({
   respond: () => jsonResponse(body),
 });
 
+const noLocation = route('/mdm/locations', { items: [], page });
+
 interface StubOptions {
   balances?: unknown[];
   holds?: unknown[];
@@ -74,6 +76,7 @@ interface StubOptions {
 
 const stub = (options: StubOptions = {}) =>
   createStubFetch([
+    noLocation,
     route('/trace/lots', { items: options.lots ?? [lotRow], page }),
     route('/inventory/balances', { items: options.balances ?? [balanceRow()], page }),
     route('/trace/lots/4/holds', { items: options.holds ?? [] }),
@@ -88,7 +91,7 @@ const stub = (options: StubOptions = {}) =>
 
 const scan = async (value = SCANNED) => {
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText('LOT 라벨 스캔'), `${value}{Enter}`);
+  await user.type(screen.getByLabelText('LOT 또는 위치 라벨 스캔'), `${value}{Enter}`);
   return user;
 };
 
@@ -111,7 +114,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
   it('스캔하기 전에는 결과를 보이지 않는다', () => {
     renderWithProviders(<StockInquiryScreen />, { fetch: stub() });
 
-    expect(screen.getByLabelText('LOT 라벨 스캔')).toBeInTheDocument();
+    expect(screen.getByLabelText('LOT 또는 위치 라벨 스캔')).toBeInTheDocument();
     expect(screen.queryByText('보유')).not.toBeInTheDocument();
   });
 
@@ -182,6 +185,20 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     expect(await screen.findByRole('heading', { name: '위치 2곳' })).toBeInTheDocument();
     expect(screen.getAllByText('3단 선반')).toHaveLength(2);
     expect(warn.mock.calls.flat().join(' ')).not.toContain('same key');
+  });
+
+  it('불량 LOT 은 가용이 없는 까닭을 위치 옆에 보인다', async () => {
+    renderWithProviders(<StockInquiryScreen />, {
+      fetch: stub({
+        balances: [
+          balanceRow({ qualityStatusCode: 'DEFECTIVE', blockedQty: 120, availableQty: 0 }),
+        ],
+      }),
+    });
+    await scan();
+    await screen.findByText('1공장 자재창고');
+
+    expect(placeRows()[0]?.[0]).toBe('3단 선반불량');
   });
 
   it('스캔하기 전에는 단위 목록도 부르지 않는다', () => {
@@ -420,7 +437,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
         return stub()(request);
       },
     });
-    await user.type(screen.getByLabelText('LOT 라벨 스캔'), `${SCANNED}{Enter}`);
+    await user.type(screen.getByLabelText('LOT 또는 위치 라벨 스캔'), `${SCANNED}{Enter}`);
     await screen.findByText('보류 여부를 확인하지 못했습니다');
 
     holdsFails = false;
@@ -434,6 +451,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
   it('보류를 확인하지 못하면 없는 것처럼 두지 않는다', async () => {
     renderWithProviders(<StockInquiryScreen />, {
       fetch: createStubFetch([
+        noLocation,
         route('/trace/lots', { items: [lotRow], page }),
         route('/inventory/balances', { items: [balanceRow()], page }),
         {
@@ -458,6 +476,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     const lots = [lotRow];
     renderWithProviders(<StockInquiryScreen />, {
       fetch: createStubFetch([
+        noLocation,
         {
           match: (request) => new URL(request.url).pathname === '/trace/lots',
           respond: (request) =>
@@ -479,7 +498,9 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     await scan('RM-1001|12.5|260731|SUP-001');
 
     expect(
-      await screen.findByText('등록되지 않은 LOT입니다. 스캔한 번호: RM-1001|12.5|260731|SUP-001'),
+      await screen.findByText(
+        '등록되지 않은 LOT이나 위치입니다. 스캔한 번호: RM-1001|12.5|260731|SUP-001',
+      ),
     ).toBeInTheDocument();
     expect(screen.queryByText('1공장 자재창고')).not.toBeInTheDocument();
   });
@@ -509,7 +530,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     await scan();
 
     expect(
-      await screen.findByText(`등록되지 않은 LOT입니다. 스캔한 번호: ${SCANNED}`),
+      await screen.findByText(`등록되지 않은 LOT이나 위치입니다. 스캔한 번호: ${SCANNED}`),
     ).toBeInTheDocument();
     await waitFor(() => {
       expect(signals()).toEqual(['reject']);
@@ -521,6 +542,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     const asked: (string | null)[] = [];
     renderWithProviders(<StockInquiryScreen />, {
       fetch: createStubFetch([
+        noLocation,
         {
           match: (request) => new URL(request.url).pathname === '/trace/lots',
           respond: (request) => {
@@ -544,7 +566,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     renderWithProviders(<StockInquiryScreen />, { fetch: stub({ lots: [] }) });
     await scan('0001234500');
 
-    const field = screen.getByLabelText('LOT 라벨 스캔');
+    const field = screen.getByLabelText('LOT 또는 위치 라벨 스캔');
     expect(field).toHaveValue('');
     expect(field).toHaveFocus();
   });
@@ -552,6 +574,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
   it('없는 번호 뒤에 맞는 라벨을 스캔하면 오류가 사라진다', async () => {
     renderWithProviders(<StockInquiryScreen />, {
       fetch: createStubFetch([
+        noLocation,
         {
           match: (request) => new URL(request.url).pathname === '/trace/lots',
           respond: (request) =>
@@ -568,12 +591,12 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
       ]),
     });
     await scan('0001234500');
-    await screen.findByText(/등록되지 않은 LOT입니다/);
+    await screen.findByText(/등록되지 않은 LOT이나 위치입니다/);
 
     await scan();
 
     expect(await screen.findByText('1공장 자재창고')).toBeInTheDocument();
-    expect(screen.queryByText(/등록되지 않은 LOT입니다/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/등록되지 않은 LOT이나 위치입니다/)).not.toBeInTheDocument();
   });
 
   it('서버에 닿지 못하면 오프라인이라고 알린다', async () => {
@@ -588,6 +611,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
   it('서버가 오류를 주면 다시 시도를 낸다', async () => {
     renderWithProviders(<StockInquiryScreen />, {
       fetch: createStubFetch([
+        noLocation,
         {
           match: (request) => new URL(request.url).pathname === '/trace/lots',
           respond: () => jsonResponse({ code: 'INTERNAL' }, { status: 500 }),
@@ -605,6 +629,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
     const OTHER = 'RM-2002|5|260731|SUP-001|0002';
     renderWithProviders(<StockInquiryScreen />, {
       fetch: createStubFetch([
+        noLocation,
         {
           match: (request) => new URL(request.url).pathname === '/trace/lots',
           respond: (request) => {
@@ -641,7 +666,7 @@ describe('재고 조회에서 스캔한 LOT 위치', () => {
 
     expect(await screen.findByText('2공장 자재창고')).toBeInTheDocument();
     expect(screen.queryByText('1공장 자재창고')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('LOT 라벨 스캔')).toHaveFocus();
+    expect(screen.getByLabelText('LOT 또는 위치 라벨 스캔')).toHaveFocus();
   });
 
   it('재고가 있는 위치를 찾으면 받아들였다고 알린다', async () => {

@@ -2,7 +2,10 @@ import type { components } from '@omf-mes/api-client';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
 import { useApiClient } from '../../patterns/api-context';
+import type { Location } from '../../patterns/locations';
 import { runRequest } from '../../patterns/request';
+import { locationIdsUnder } from './location-tree';
+import { warehouseStocksOf, type WarehouseStock } from './warehouse-stocks';
 
 type Client = ReturnType<typeof useApiClient>['client'];
 
@@ -17,20 +20,19 @@ export const stockInquiryKeys = {
   places: (warehouseId: number | null) => ['stock-inquiry-places', warehouseId] as const,
   lots: (warehouseId: number | null, itemId: number | null) =>
     ['stock-inquiry-lots', warehouseId, itemId] as const,
+  elsewhere: (itemId: number) => ['stock-inquiry-elsewhere', itemId] as const,
+  locations: ['stock-inquiry-location'] as const,
+  location: (locationId: number) => ['stock-inquiry-location', locationId] as const,
 };
 
-const fetchAll = async (
-  client: Client,
-  query: { groupBy: 'ITEM' | 'LOCATION'; warehouseId: number; itemId?: number },
-): Promise<Balance[]> => {
-  const pageOf = (page: number) =>
-    runRequest(() =>
-      client.GET('/inventory/balances', {
-        params: { query: { ...query, page, size: PAGE_SIZE } },
-      }),
-    );
+interface Page<Row> {
+  items: Row[];
+  page: { total: number };
+}
+
+const fetchPages = async <Row>(pageOf: (page: number) => Promise<Page<Row>>): Promise<Row[]> => {
   const first = await pageOf(1);
-  const rows: Balance[] = [...first.items];
+  const rows: Row[] = [...first.items];
   const lastPage = Math.min(MAX_PAGES, Math.ceil(first.page.total / PAGE_SIZE));
 
   for (let page = 2; page <= lastPage; page += PARALLEL_PAGES) {
@@ -44,6 +46,31 @@ const fetchAll = async (
 
   return rows;
 };
+
+interface BalanceQuery {
+  groupBy: 'ITEM' | 'LOCATION';
+  warehouseId?: number;
+  itemId?: number;
+  locationId?: number;
+}
+
+const fetchAll = (client: Client, query: BalanceQuery): Promise<Balance[]> =>
+  fetchPages((page) =>
+    runRequest(() =>
+      client.GET('/inventory/balances', {
+        params: { query: { ...query, page, size: PAGE_SIZE } },
+      }),
+    ),
+  );
+
+const fetchLocations = (client: Client, warehouseId: number): Promise<Location[]> =>
+  fetchPages((page) =>
+    runRequest(() =>
+      client.GET('/mdm/locations', {
+        params: { query: { warehouseId, includeInactive: true, page, size: PAGE_SIZE } },
+      }),
+    ),
+  );
 
 export const useItemBalances = (warehouseId: number | null): UseQueryResult<Balance[]> => {
   const { client } = useApiClient();
@@ -95,6 +122,47 @@ export const useLotBalances = (
       }
 
       return fetchAll(client, { groupBy: 'LOCATION', warehouseId, itemId });
+    },
+  });
+};
+
+export const useOtherWarehouseStocks = (
+  itemId: number,
+  warehouseId: number | null,
+): UseQueryResult<WarehouseStock[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: stockInquiryKeys.elsewhere(itemId),
+    staleTime: 0,
+    queryFn: () => fetchAll(client, { groupBy: 'LOCATION', itemId }),
+    select: (rows) => warehouseStocksOf(rows.filter((row) => row.warehouseId !== warehouseId)),
+  });
+};
+
+export const useLocationBalances = ({
+  locationId,
+  warehouseId,
+  isLeaf,
+}: Location): UseQueryResult<Balance[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: stockInquiryKeys.location(locationId),
+    staleTime: 0,
+    queryFn: async () => {
+      if (isLeaf) return fetchAll(client, { groupBy: 'LOCATION', locationId });
+
+      const [rows, locations] = await Promise.all([
+        fetchAll(client, { groupBy: 'LOCATION', warehouseId }),
+        fetchLocations(client, warehouseId),
+      ]);
+      const inside = locationIdsUnder(locationId, locations);
+
+      return rows.filter(
+        (row) =>
+          row.locationId !== null && row.locationId !== undefined && inside.has(row.locationId),
+      );
     },
   });
 };

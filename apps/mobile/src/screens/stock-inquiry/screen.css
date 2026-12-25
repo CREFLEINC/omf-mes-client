@@ -46,6 +46,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.stock-inquiry__none {
+  margin: 0;
+  color: var(--on-surface-muted);
+  font: var(--type-body-sm);
+}
+
 .stock-table {
   width: 100%;
   border-collapse: collapse;
@@ -64,6 +70,34 @@
 
 .stock-table--lots td.stock-table__lot {
   max-width: 96px;
+}
+
+.stock-table--lots[data-place='false'] td.stock-table__lot {
+  width: 100%;
+  max-width: 0;
+}
+
+.stock-table .stock-table__status {
+  text-align: center;
+}
+
+.stock-table--elsewhere {
+  table-layout: auto;
+}
+
+.stock-table--elsewhere td.stock-table__warehouse {
+  width: 100%;
+  padding-block: var(--space-1, 4px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.stock-table__warehouse > strong {
+  margin-inline-end: var(--space-1, 4px);
+}
+
+.stock-table__warehouse > span {
+  color: var(--on-surface-variant);
 }
 
 .stock-table__col-no {
@@ -226,4 +260,42 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: normal;
+}
+
+.stock-table__col-lots {
+  width: 48px;
+}
+
+.stock-table--location .stock-table__col-no {
+  width: calc(var(--row-no-digits, 2) * 1ch + 8px);
+}
+
+.stock-table--location tr {
+  position: relative;
+}
+
+.stock-table--location td.stock-table__item {
+  overflow: visible;
+}
+
+.stock-table--location .stock-table__open {
+  padding-block: 4px;
+}
+
+.stock-table--location .stock-table__open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.stock-table__full-name {
+  color: var(--on-surface-variant);
+  font: var(--type-label-sm);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.stock-table__bracket {
+  display: inline-block;
+  max-width: 100%;
 }
