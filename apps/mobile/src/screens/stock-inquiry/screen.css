@@ -5,6 +5,12 @@
   padding: var(--space-4, 16px);
 }
 
+.stock-inquiry:has(> .bottom-action-bar) {
+  box-sizing: border-box;
+  min-height: 100%;
+  padding-bottom: 0;
+}
+
 .stock-inquiry > p {
   margin: 0;
 }

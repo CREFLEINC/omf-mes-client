@@ -46422,6 +46422,81 @@ trace?: never;
     patch?: never;
     trace?: never;
   };
+  '/quality/lot-holds/{lotHoldId}:cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        lotHoldId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * LOT 보류 등록 취소(PDA · 건 작업자 본인)
+     * @description 창고 PDA 에서 잘못 건 보류를 건 작업자 본인이 바로 취소한다(사용자 결정 2026-12-25). PDA(MOBILE) 단말만 부른다(계정 세션은 403). 본문도 If-Match 도 없다. 취소할 수 있는 것은 X-Worker-No 의 작업자가 직접 건(heldWorkerNo 가 같은) 열린 보류다. LOT 은 보류를 걸기 직전 상태로 돌아가고, 다른 열린 보류가 남아 있으면 검사 대기 그대로다. 오프라인 대기열에 넣지 않는다.
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          lotHoldId: number;
+        };
+        cookie?: never;
+      };
+      requestBody?: never;
+      responses: {
+        /** @description 취소됨 — 닫힌 보류 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['LotHold'];
+          };
+        };
+        /** @description 취소할 수 없는 보류(STATE_LOCKED). 다시 불러와도 풀리지 않는다 */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 단말 인증 범위 밖 — PDA 단말이 아니다 · 창고가 지정되지 않은 PDA 다 · 단말 공장의 작업자가 아니다 · 단말 공장 LOT 의 보류가 아니다(없는 보류 포함) */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 계정 세션 — 단말 전용 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/quality/lot-status-summary': {
     parameters: {
       query?: never;
@@ -63207,6 +63282,10 @@ export interface components {
        * @example 1001
        */
       heldBy?: number | null;
+      /** @description 보류를 건 작업자의 사번 — 단말(POP · PDA)에서 건 보류에만 있다. 계정이 건 보류는 없고 heldBy 가 있다. PDA 는 이 값을 지금 작업자의 사번과 견줘 등록 취소(:cancel)를 보인다(사용자 결정 2026-12-25) */
+      heldWorkerNo?: string | null;
+      /** @description 보류를 건 작업자 이름 — heldWorkerNo 와 함께 온다 */
+      heldWorkerName?: string | null;
       /**
        * Format: date-time
        * @example 2026-08-06T09:12:00+09:00
@@ -63217,6 +63296,8 @@ export interface components {
        * @example 1001
        */
       releasedBy?: number | null;
+      /** @description 보류를 닫은 작업자 이름 — 작업자가 닫은 보류(PDA 등록 취소 등)에만 있다. 계정이 닫은 보류는 없고 releasedBy 가 있다 */
+      releasedWorkerName?: string | null;
       /**
        * Format: date-time
        * @description 보류 시각보다 앞설 수 없다
@@ -78137,7 +78218,7 @@ export interface components {
        */
       uomId?: number;
       /**
-       * @description 값 = `INCOMING_INSPECTION_WAIT`·`FOREIGN_MATTER_SUSPECTED`·`DIMENSION_ABNORMAL`·`APPEARANCE_ABNORMAL`·`CLAIM_RECALL`·`OTHER`. 값 목록은 `GET /mdm/code-values?codeGroupCode=LOT_HOLD_REASON` 로 받는다(공유계약 G-32). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. ⭐ 고객이 늘린다 — 위 값은 초기 시드다(공유계약 G-31).
+       * @description 값 = `INCOMING_INSPECTION_WAIT`·`FOREIGN_MATTER_SUSPECTED`·`DIMENSION_ABNORMAL`·`APPEARANCE_ABNORMAL`·`CLAIM_RECALL`·`DAMAGED`(파손)·`WRONG_ITEM`(오품)·`OTHER`. 값 목록은 `GET /mdm/code-values?codeGroupCode=LOT_HOLD_REASON` 로 받는다(공유계약 G-32). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. ⭐ 고객이 늘린다 — 위 값은 초기 시드다(공유계약 G-31).
        * @example INCOMING_INSPECTION_WAIT
        */
       reasonCode: string;

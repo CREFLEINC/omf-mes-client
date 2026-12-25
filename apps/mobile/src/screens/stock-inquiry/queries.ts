@@ -23,6 +23,13 @@ export const stockInquiryKeys = {
   elsewhere: (itemId: number) => ['stock-inquiry-elsewhere', itemId] as const,
   locations: ['stock-inquiry-location'] as const,
   location: (locationId: number) => ['stock-inquiry-location', locationId] as const,
+  balances: [
+    ['stock-inquiry-items'],
+    ['stock-inquiry-places'],
+    ['stock-inquiry-lots'],
+    ['stock-inquiry-elsewhere'],
+    ['stock-inquiry-location'],
+  ] as const,
 };
 
 interface Page<Row> {
