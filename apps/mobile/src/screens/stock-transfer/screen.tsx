@@ -46,14 +46,17 @@ import {
   NORMAL,
   SHIP_LABEL,
   arrivalGapsOf,
+  arrivalInspectionCountOf,
+  arrivalModeOf,
   arrivedLinesOf,
   byDestinationOrder,
   canArrive,
-  canArrivePartly,
   canShip,
   heldLines,
+  isInterPlant,
   isSameWarehouse,
   mixedSourceWarehouses,
+  partLotLines,
   qtyProblemOf,
   queuedShipsFor,
   receivedQtyOf,
@@ -86,7 +89,8 @@ export const StockTransferScreen = () => {
   useScreenTitle(t.title);
   const failureText = useLoadFailure();
 
-  const { enqueue, flush, isRejected, dismissRejected, loaded, pendingOf } = useOutbox();
+  const { enqueue, flush, isRejected, dismissRejected, loaded, pendingOf, responseOf } =
+    useOutbox();
   const { worker } = useWorkerSession();
   const online = useOnlineStatus();
 
@@ -108,6 +112,7 @@ export const StockTransferScreen = () => {
     lines: StockTransferLine[];
   } | null>(null);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [arrivedKey, setArrivedKey] = useState<string | null>(null);
   const [arrivalLot, setArrivalLot] = useState<string | null>(null);
   const [noArrival, setNoArrival] = useState(false);
   const [checkedLots, setCheckedLots] = useState<ReadonlySet<number>>(new Set());
@@ -154,12 +159,16 @@ export const StockTransferScreen = () => {
   const arriveLocation = divided ? (wrongArrival ? null : scannedPlace) : whole;
   const warehouseOf = (warehouseId: number | undefined) =>
     (warehouses.data ?? []).find((each) => each.warehouseId === warehouseId);
-  const partly =
-    shipped !== null &&
-    canArrivePartly(
-      warehouseOf(shipped.transfer.fromWarehouseId),
-      warehouseOf(shipped.transfer.toWarehouseId),
-    );
+  const arrivalMode =
+    shipped === null
+      ? 'all'
+      : arrivalModeOf(
+          shipped.transfer,
+          warehouseOf(shipped.transfer.fromWarehouseId),
+          warehouseOf(shipped.transfer.toWarehouseId),
+        );
+  const partly = arrivalMode !== 'all';
+  const editsQty = arrivalMode === 'partly';
   const held = heldLines(lines);
 
   const queued = loaded
@@ -173,17 +182,23 @@ export const StockTransferScreen = () => {
     source !== null && toWarehouseId !== null && isSameWarehouse(source.warehouseId, toWarehouseId);
   const mixed = mixedSourceWarehouses(lines);
 
+  const partLots =
+    source !== null && isInterPlant(warehouseOf(source.warehouseId), toWarehouse)
+      ? partLotLines(lines)
+      : [];
+
   const shipReady =
     canShip(lines, worker !== null, queued) &&
     toWarehouse !== undefined &&
     shipLocation !== null &&
-    !sameWarehouse;
+    !sameWarehouse &&
+    partLots.length === 0;
   const leftToCheck =
     shipped === null ? 0 : shipped.lines.filter((line) => !checkedLots.has(line.lotId)).length;
   const arrived =
     shipped === null
       ? null
-      : arrivedLinesOf(shipped.lines, checkedLots, partly ? receivedEdits : new Map());
+      : arrivedLinesOf(shipped.lines, checkedLots, editsQty ? receivedEdits : new Map());
   const arrivalGaps =
     shipped === null || arrived === null ? [] : arrivalGapsOf(shipped.lines, arrived);
   const arriveReady =
@@ -387,6 +402,7 @@ export const StockTransferScreen = () => {
     setGapOpen(false);
     setNotInTransfer(false);
     setOutcome(null);
+    setArrivedKey(null);
     setSaveFailed(false);
     setOqcBlocked(null);
     setAddedLotId(null);
@@ -505,6 +521,8 @@ export const StockTransferScreen = () => {
         worker.workerNo,
       );
 
+      setArrivedKey(draft.idempotencyKey);
+
       const result = await send(draft);
 
       if (result !== null) {
@@ -516,9 +534,18 @@ export const StockTransferScreen = () => {
   };
 
   if (outcome !== null) {
+    const arrivalInspections =
+      arrivedKey === null ? 0 : arrivalInspectionCountOf(responseOf(arrivedKey));
+
     return (
       <div className="stock-transfer">
-        {outcome === 'sent' ? <AlertBanner variant="success" title={t.sent.title} /> : null}
+        {outcome !== 'sent' ? null : arrivalInspections > 0 ? (
+          <AlertBanner variant="success" title={t.sent.title}>
+            {t.sent.inspections(arrivalInspections)}
+          </AlertBanner>
+        ) : (
+          <AlertBanner variant="success" title={t.sent.title} />
+        )}
         {outcome === 'held' ? (
           <AlertBanner variant="warning" title={t.held.title}>
             {t.held.description}
@@ -744,7 +771,11 @@ export const StockTransferScreen = () => {
           className="stock-transfer__dest-card"
           aria-label={shipped.transfer.stockTransferNo}
         >
-          <span className="stock-transfer__dest-label">{shipped.transfer.stockTransferNo}</span>
+          <span className="stock-transfer__dest-label">
+            {shipped.transfer.interPlant === true
+              ? `${shipped.transfer.stockTransferNo} ${t.arrive.interPlant}`
+              : shipped.transfer.stockTransferNo}
+          </span>
           <span className="stock-transfer__dest-warehouse">
             {t.arrive.route(
               warehouseNameOf(shipped.transfer.fromWarehouseId) ?? '',
@@ -765,7 +796,7 @@ export const StockTransferScreen = () => {
           uomOf={uomOf}
           checked={checkedLots}
           qty={
-            partly
+            editsQty
               ? {
                   edits: receivedEdits,
                   invalid: (line) => receivedQtyOf(line, receivedEdits) === null,
@@ -922,6 +953,11 @@ export const StockTransferScreen = () => {
         </AlertBanner>
       ) : null}
       {mixed ? <AlertBanner variant="error" title={t.from.mixedWarehouse} /> : null}
+      {partLots.length > 0 ? (
+        <AlertBanner variant="error" title={t.to.wholeLotOnly}>
+          {t.to.wholeLotOnlyWhy}
+        </AlertBanner>
+      ) : null}
       {held.length > 0 ? (
         <AlertBanner variant="warning" title={t.hold.title(held.length)}>
           {t.hold.description}

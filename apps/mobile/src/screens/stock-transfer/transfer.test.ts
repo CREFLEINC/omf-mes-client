@@ -5,9 +5,13 @@ import {
   NORMAL,
   byDestinationOrder,
   arrivalGapsOf,
+  arrivalInspectionCountOf,
+  arrivalModeOf,
   arrivedLinesOf,
   canArrive,
   canArrivePartly,
+  isInterPlant,
+  partLotLines,
   canMove,
   moveBlockOf,
   canShip,
@@ -553,5 +557,42 @@ describe('위치 이동을 막는 까닭', () => {
 
   it('스캔한 자재가 없으면 다른 창고라고 하지 않는다', () => {
     expect(moveBlockOf(1001, null)).toBeNull();
+  });
+});
+
+describe('공장간 이동', () => {
+  const production = { warehouseTypeCode: 'PRODUCTION' };
+  const material = { warehouseTypeCode: 'MATERIAL' };
+
+  it('도착은 LOT 을 빼고 받을 수 있지만 받은 수량은 고치지 않는다', () => {
+    expect(arrivalModeOf({ interPlant: true }, production, material)).toBe('lots');
+    expect(arrivalModeOf({ interPlant: true }, material, material)).toBe('lots');
+  });
+
+  it('같은 공장 이동의 도착 방식은 그대로다', () => {
+    expect(arrivalModeOf({ interPlant: false }, production, material)).toBe('partly');
+    expect(arrivalModeOf({}, production, material)).toBe('partly');
+    expect(arrivalModeOf({}, material, production)).toBe('all');
+  });
+
+  it('도착 응답에 실린 수입검사 의뢰 수를 센다', () => {
+    expect(arrivalInspectionCountOf({ inspectionRequests: [{}, {}] })).toBe(2);
+    expect(arrivalInspectionCountOf({ inspectionRequests: [] })).toBe(0);
+    expect(arrivalInspectionCountOf({ stockTransfer: {} })).toBe(0);
+    expect(arrivalInspectionCountOf(undefined)).toBe(0);
+  });
+
+  it('출발 창고와 도착 창고의 공장이 다를 때만 공장간 이동으로 본다', () => {
+    expect(isInterPlant({ plantId: 11 }, { plantId: 13 })).toBe(true);
+    expect(isInterPlant({ plantId: 11 }, { plantId: 11 })).toBe(false);
+    expect(isInterPlant(undefined, { plantId: 13 })).toBe(false);
+  });
+
+  it('재고 전량이 아닌 반출 수량을 찾는다', () => {
+    const whole = line({ lotId: 1, onHandQty: 80, qty: '80' });
+    const part = line({ lotId: 2, onHandQty: 80, qty: '30' });
+    const blank = line({ lotId: 3, onHandQty: 80, qty: '' });
+
+    expect(partLotLines([whole, part, blank])).toEqual([part]);
   });
 });

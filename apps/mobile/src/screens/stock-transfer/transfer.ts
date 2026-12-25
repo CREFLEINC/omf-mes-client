@@ -298,6 +298,34 @@ export const canArrivePartly = (
 ): boolean =>
   from?.warehouseTypeCode === PRODUCTION_WAREHOUSE && to?.warehouseTypeCode === MATERIAL_WAREHOUSE;
 
+export type ArrivalMode = 'all' | 'lots' | 'partly';
+
+export const arrivalModeOf = (
+  transfer: { interPlant?: boolean },
+  from: WarehouseKind | undefined,
+  to: WarehouseKind | undefined,
+): ArrivalMode =>
+  transfer.interPlant === true ? 'lots' : canArrivePartly(from, to) ? 'partly' : 'all';
+
+export const arrivalInspectionCountOf = (response: unknown): number => {
+  const requests = (response as { inspectionRequests?: unknown } | null | undefined)
+    ?.inspectionRequests;
+
+  return Array.isArray(requests) ? requests.length : 0;
+};
+
+interface WarehousePlant {
+  plantId?: number | null;
+}
+
+export const isInterPlant = (
+  from: WarehousePlant | undefined,
+  to: WarehousePlant | undefined,
+): boolean => from?.plantId != null && to?.plantId != null && from.plantId !== to.plantId;
+
+export const partLotLines = (lines: DraftLine[]): DraftLine[] =>
+  filled(lines).filter((line) => Number(line.qty.trim()) !== line.onHandQty);
+
 export const shippedQtyOf = (line: StockTransferLine): number =>
   line.shippedQty ?? line.requestedQty;
 

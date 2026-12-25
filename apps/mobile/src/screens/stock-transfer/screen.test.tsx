@@ -65,6 +65,7 @@ interface Options {
   toStaging?: 'none';
   unfinished?: boolean;
   returnedTwoLots?: boolean;
+  interPlant?: boolean;
   seen?: Request[];
   asked?: string[];
   oqcBlocked?: boolean;
@@ -296,6 +297,7 @@ const routes = (options: Options = {}): StubRoute[] => [
                   toWarehouseId: 1003,
                   requestedAt: '2026-09-07T09:00:00+09:00',
                   statusCode: 'IN_TRANSIT',
+                  interPlant: options.interPlant === true,
                 },
               ]
             : [],
@@ -346,7 +348,21 @@ const routes = (options: Options = {}): StubRoute[] => [
     match: (req) => /\/logistics\/stock-transfers\/\d+:arrive$/.test(new URL(req.url).pathname),
     respond: (req) => {
       options.seen?.push(req.clone());
-      return jsonResponse({ stockTransferId: 7001 });
+      return jsonResponse({
+        stockTransferId: 7001,
+        ...(options.interPlant === true
+          ? {
+              inspectionRequests: [
+                {
+                  inspectionRequestId: 9101,
+                  inspectionRequestNo: 'IR-2026-000101',
+                  itemId: 2002,
+                  lotCount: 1,
+                },
+              ],
+            }
+          : {}),
+      });
     },
   },
   {
@@ -953,6 +969,31 @@ describe('재고 이동 화면', () => {
     expect(body.lines.map((line) => [line.stockTransferLineId, line.receivedQty])).toEqual([
       [7101, 60],
     ]);
+  });
+
+  it('공장간 이동은 온 LOT 만 반출 수량 그대로 받고, 생긴 수입검사 의뢰 수를 알린다', async () => {
+    const user = userEvent.setup();
+    const seen: Request[] = [];
+    mount({ unfinished: true, undividedTo: true, returnedTwoLots: true, interPlant: true, seen });
+    await openReceive(user);
+    await user.click(await screen.findByRole('button', { name: '이어서 하기' }));
+
+    scanInto(await findArriveLotField(), LOT_NO);
+    await screen.findByText('확인 1 / 2');
+    expect(screen.queryByLabelText(/받은 수량 입력/)).toBeNull();
+    await user.click(screen.getByRole('button', { name: '이동 완료' }));
+    await user.click(await screen.findByRole('button', { name: '이대로 이동 완료' }));
+
+    await waitFor(() => {
+      expect(seen).toHaveLength(1);
+    });
+    const body = (await seen[0]?.json()) as {
+      lines: { stockTransferLineId: number; receivedQty: number }[];
+    };
+    expect(body.lines.map((line) => [line.stockTransferLineId, line.receivedQty])).toEqual([
+      [7101, 80],
+    ]);
+    expect(await screen.findByText(/수입검사 의뢰 1건이 생성되었습니다/)).toBeTruthy();
   });
 
   it('#345 반출이 보내지면 「반출했습니다」 띠를 띄우고 다음 스캔에서 걷는다', async () => {

@@ -64538,6 +64538,8 @@ export interface components {
       statusCode: string;
       /** @description 재고 이동 사유 — 불량 반출·분실 사유를 코드로 받는다. ⭐ 「불량 반출이 몇 건인가」를 세려면 자유 텍스트가 아니라 코드 축이어야 한다(공유계약 §I-41 · omf-mes#84). ⭐ 고객이 늘릴 수 있다 — 아래는 초기값(기본값)이지 닫힌 목록이 아니다. 사유 코드 17자리가 이미 같은 형태다(스키마별 전용 그룹 + 고객이 늘림). 값 목록은 GET /mdm/code-values?codeGroupCode=STOCK_TRANSFER_REASON 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
       reasonCode?: string | null;
+      /** @description 출발 창고와 도착 창고의 공장이 다른 이동(공장간 이동)인가. 공장간 이동은 LOT 을 통째로 보내고 줄마다 전부 받거나 받지 않는다. 이 칸을 싣기 전 서버 응답에는 없다 */
+      interPlant?: boolean;
     };
     /** @description 도착 확정. 반출한 수량 이하만 받을 수 있다. 근거: M-01-10 §5-6 */
     StockTransferArrive: {
@@ -64617,6 +64619,18 @@ export interface components {
     StockTransferDetailResponse: {
       stockTransfer: components['schemas']['StockTransfer'];
       lines: components['schemas']['StockTransferLine'][];
+      /** @description 공장간 이동(StockTransfer.interPlant)의 도착 확정 응답에만 실린다 — 이 도착으로 생긴 수입검사 의뢰(품목마다 하나). 검사가 필요 없는 품목뿐이면 빈 배열 */
+      inspectionRequests?: components['schemas']['StockTransferArrivalInspection'][];
+    };
+    /** @description 공장간 이동 도착 검사 의뢰(InspectionRequest.targetTypeCode = TRANSFER_ARRIVAL) 하나 */
+    StockTransferArrivalInspection: {
+      /** Format: int64 */
+      inspectionRequestId: number;
+      inspectionRequestNo: string;
+      /** Format: int64 */
+      itemId: number;
+      /** @description 이 의뢰에 묶인 자재 관리 LOT 수 */
+      lotCount: number;
     };
     /** @description 재고 이동 라인. 도착 수량은 반출 수량을 넘을 수 없다. */
     StockTransferLine: {
