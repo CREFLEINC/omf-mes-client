@@ -147,7 +147,7 @@ export const inboundReceipt = {
     failed: '마감하지 못한 품목',
     columns: { no: 'No', item: '품목' },
     reasons: {
-      network: '서버에 연결하지 못했습니다',
+      network: '연결이 끊겨 마감하지 못했습니다',
       closed: '이미 마감된 품목입니다',
       changed: '다른 기기에서 먼저 수정했습니다',
       failed: '마감하지 못했습니다',

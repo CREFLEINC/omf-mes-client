@@ -156,7 +156,7 @@ export const inboundReceipt: Translated<typeof ko.inboundReceipt> = {
     failed: 'Mặt hàng chưa chốt được',
     columns: { no: 'No', item: 'Mặt hàng' },
     reasons: {
-      network: 'Không kết nối được máy chủ',
+      network: 'Mất kết nối nên chưa chốt được',
       closed: 'Mặt hàng này đã chốt',
       changed: 'Thiết bị khác đã thay đổi trước',
       failed: 'Không chốt được',
