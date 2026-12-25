@@ -9,6 +9,7 @@ import { ConfirmDialog } from '../patterns/confirm-dialog';
 import { hasUnsavedWork, leaveWith } from '../patterns/unsaved-guard';
 import { keepListboxesInSafeArea } from '../patterns/listbox-safe-area';
 import { useConnection } from '../patterns/online-status';
+import { ScanDockProvider } from '../patterns/scan-dock';
 import { ScanFlashHost } from '../patterns/scan-feedback';
 import { ScreenNoticeSlotProvider } from '../patterns/screen-notice';
 import {
@@ -91,7 +92,7 @@ const ShellTopbar = () => {
             <IconButton
               className="mobile-shell__back"
               icon="arrow_back"
-              size="lg"
+              size="sm"
               aria-label={
                 hasBackStep
                   ? shell.back
@@ -120,7 +121,7 @@ const ShellTopbar = () => {
             <IconButton
               className="mobile-shell__home"
               icon="home"
-              size="lg"
+              size="sm"
               aria-label={shell.home}
               onClick={() => {
                 leaveWith(() => {
@@ -134,42 +135,19 @@ const ShellTopbar = () => {
           ) : (
             <h1 className="mobile-shell__title">{title}</h1>
           )}
-          {compact ? null : (
-            <IconButton
-              className={
-                refreshing
-                  ? 'mobile-shell__refresh mobile-shell__refresh--busy'
-                  : 'mobile-shell__refresh'
-              }
-              icon="refresh"
-              size="lg"
-              aria-label={shell.refresh}
-              aria-busy={refreshing || undefined}
-              onClick={() => void refresh()}
-            />
+          {connection === 'online' ? null : (
+            <span className="mobile-shell__net" data-connection={connection}>
+              <span className="mobile-shell__net-dot" aria-hidden="true" />
+              {connection === 'offline' ? t.offline : t.serverDown}
+            </span>
           )}
-          <span
-            className={
-              connection === 'online'
-                ? 'mobile-shell__net'
-                : 'mobile-shell__net mobile-shell__net--offline'
-            }
-            data-connection={connection}
-          >
-            <span className="mobile-shell__net-dot" aria-hidden="true" />
-            {connection === 'online'
-              ? t.online
-              : connection === 'offline'
-                ? t.offline
-                : t.serverDown}
-          </span>
+          {compact ? null : <WarehouseCode warehouse={warehouse} />}
           {compact ? <QueueLinks pending={pending} rejected={rejected.length} /> : null}
         </div>
       }
       actions={
         compact ? null : (
           <div className="mobile-shell__statusbar">
-            <WarehouseCode warehouse={warehouse} />
             <QueueLinks pending={pending} rejected={rejected.length} />
             <span className="mobile-shell__who">
               {worker === null ? null : (
@@ -184,6 +162,18 @@ const ShellTopbar = () => {
                   {` · ${worker.workerNo}`}
                 </Link>
               )}
+              <IconButton
+                className={
+                  refreshing
+                    ? 'mobile-shell__refresh mobile-shell__refresh--busy'
+                    : 'mobile-shell__refresh'
+                }
+                icon="refresh"
+                size="sm"
+                aria-label={shell.refresh}
+                aria-busy={refreshing || undefined}
+                onClick={() => void refresh()}
+              />
             </span>
           </div>
         )
@@ -243,6 +233,7 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
   const { pathname } = useLocation();
   useEffect(() => keepListboxesInSafeArea(), []);
   const [noticeSlot, setNoticeSlot] = useState<HTMLDivElement | null>(null);
+  const [scanDock, setScanDock] = useState<HTMLDivElement | null>(null);
   const { worker } = useWorkerSession();
   const needsWorker = worker === null && pathname !== '/';
 
@@ -252,7 +243,15 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         className="mobile-shell"
         mainLabel={shell.main}
         skipLinkLabel={shell.skipToMain}
-        topbar={<ShellTopbar />}
+        topbar={
+          <>
+            <ShellTopbar />
+            <div className="scan-dock">
+              <div className="scan-dock__band" data-theme="dark" aria-hidden="true" />
+              <div ref={setScanDock} className="scan-dock__slot" />
+            </div>
+          </>
+        }
       >
         <div ref={setNoticeSlot} className="screen-notices">
           {needsWorker ? (
@@ -265,7 +264,9 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
             </div>
           ) : null}
         </div>
-        <ScreenNoticeSlotProvider value={noticeSlot}>{children}</ScreenNoticeSlotProvider>
+        <ScreenNoticeSlotProvider value={noticeSlot}>
+          <ScanDockProvider value={scanDock}>{children}</ScanDockProvider>
+        </ScreenNoticeSlotProvider>
         <ConfirmDialog
           open={askExit}
           title={shell.exit.title}
