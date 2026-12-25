@@ -132,7 +132,7 @@ export const PopLotLabelDialog = ({
             <tbody>
               {job.labels.map((label, index) => (
                 <tr key={label.documentIssueLogId}>
-                  <td title={label.lotNo}>{label.lotNo}</td>
+                  <td className="oqc-wrap">{label.lotNo}</td>
                   <td className="num">{formatBaseQty(label.qty, job.item.uomCode)}</td>
                   <td className="oqc-wrap">{t.where[label.where]}</td>
                   <td className="mid">{stateOf(index)}</td>
