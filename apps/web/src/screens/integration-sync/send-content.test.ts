@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { messageRow } from './fixtures';
+import { toDetailView } from './queries';
 import { isDayBundle, sendContentKindOf, waitsForDayBundle } from './send-content';
 
 describe('하루 묶음 송신', () => {
@@ -42,5 +43,14 @@ describe('하루 묶음 송신', () => {
     });
 
     expect(waitsForDayBundle(fromOldServer)).toBe(false);
+  });
+
+  it('상세 조회 응답의 묶음 날짜와 묶음 건을 상세에 그대로 싣는다', () => {
+    const response = { ...messageRow(), payload: {} };
+    const merged = toDetailView({ ...response, sendDate: '2026-12-25', dayMessageIds: [9500] });
+
+    expect(merged.sendDate).toBe('2026-12-25');
+    expect(merged.dayMessageIds).toEqual([9500]);
+    expect(toDetailView(response).dayMessageIds).toBeUndefined();
   });
 });
