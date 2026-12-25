@@ -6,8 +6,6 @@ export const materialLocation: Translated<typeof ko.materialLocation> = {
   scan: {
     label: 'Quét nhãn LOT vật tư',
     placeholder: 'Hãy quét nhãn LOT vật tư',
-    manualEntry: 'Nhập tay',
-    manualSubmit: 'Đưa vào',
   },
   head: {
     item: 'Mặt hàng',

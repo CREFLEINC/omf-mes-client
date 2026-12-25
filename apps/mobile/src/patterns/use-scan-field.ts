@@ -66,9 +66,6 @@ export interface UseScanFieldOptions {
 export interface ScanField {
   ref: (node: HTMLInputElement | null) => void;
   focus: (options?: FocusOptions) => void;
-  manual: boolean;
-  openManual: () => void;
-  submitManual: () => void;
   pending: string | null;
   applied: string | null;
   acceptPending: () => void;
@@ -77,7 +74,6 @@ export interface ScanField {
 
 export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions): ScanField => {
   const fieldRef = useRef<HTMLInputElement | null>(null);
-  const [manual, setManual] = useState(false);
   const detachRef = useRef<(() => void) | null>(null);
   const onScanRef = useRef(onScan);
   const adapterRef = useRef<ScannerAdapter | null>(null);
@@ -112,8 +108,6 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
     setPending(null);
   }, [pending]);
 
-  const restoreSuspended = useRef(false);
-
   const dismissPending = useCallback(() => {
     setPending(null);
   }, []);
@@ -122,59 +116,6 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
     fieldRef.current?.focus(options);
   }, []);
 
-  const setKeyboard = useCallback((on: boolean) => {
-    if (fieldRef.current !== null) {
-      fieldRef.current.inputMode = on ? 'text' : 'none';
-    }
-  }, []);
-
-  const openManual = useCallback(() => {
-    setManual(true);
-    setKeyboard(true);
-    fieldRef.current?.focus();
-  }, [setKeyboard]);
-
-  const submitManual = useCallback(() => {
-    const value = fieldRef.current?.value.trim() ?? '';
-
-    if (fieldRef.current !== null) {
-      fieldRef.current.value = '';
-      fieldRef.current.dispatchEvent(
-        new InputEvent('input', { bubbles: true, inputType: 'deleteContentBackward' }),
-      );
-    }
-
-    setManual(false);
-
-    const field = fieldRef.current;
-
-    if (field === null) {
-      setKeyboard(false);
-    } else {
-      restoreSuspended.current = true;
-      field.blur();
-      setKeyboard(false);
-      window.setTimeout(() => {
-        restoreSuspended.current = false;
-
-        const active = document.activeElement;
-        const typing =
-          active instanceof HTMLInputElement ||
-          active instanceof HTMLTextAreaElement ||
-          active instanceof HTMLSelectElement ||
-          (active instanceof HTMLElement && active.isContentEditable);
-
-        if (!typing && active !== field) {
-          field.focus();
-        }
-      }, 0);
-    }
-
-    if (value !== '') {
-      take(value);
-    }
-  }, [setKeyboard, take]);
-
   const markLatest = useCallback((event: FocusEvent) => {
     if (event.currentTarget instanceof HTMLInputElement) {
       latestScanField = event.currentTarget;
@@ -182,7 +123,7 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
   }, []);
 
   const handleBlur = useCallback((event: FocusEvent) => {
-    if (document.hidden || event.relatedTarget !== null || restoreSuspended.current) {
+    if (document.hidden || event.relatedTarget !== null) {
       return;
     }
     queueMicrotask(() => {
@@ -194,7 +135,7 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
 
   useEffect(() => {
     const onVisible = () => {
-      if (document.hidden || manual) {
+      if (document.hidden) {
         return;
       }
       if (document.activeElement !== fieldRef.current) {
@@ -207,7 +148,7 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [manual]);
+  }, []);
 
   const padRun = useRef<{
     field: HTMLInputElement;
@@ -221,7 +162,7 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
     const onDocumentKey = (event: KeyboardEvent) => {
       const field = fieldRef.current;
 
-      if (field === null || manual || event.defaultPrevented) {
+      if (field === null || event.defaultPrevented) {
         return;
       }
 
@@ -293,7 +234,7 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
     return () => {
       document.removeEventListener('keydown', onDocumentKey, true);
     };
-  }, [manual]);
+  }, []);
 
   const ref = useCallback(
     (node: HTMLInputElement | null) => {
@@ -317,8 +258,6 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
       latestScanField = node;
       detachRef.current =
         adapterRef.current?.attach(node, (value) => {
-          setManual(false);
-          node.inputMode = 'none';
           take(value);
         }) ?? null;
       node.focus();
@@ -327,14 +266,10 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
   );
 
   useEffect(() => {
-    if (manual) {
-      return;
-    }
-
     const reclaim = () => {
       const field = fieldRef.current;
 
-      if (field !== null && !restoreSuspended.current && shouldReclaim(field)) {
+      if (field !== null && shouldReclaim(field)) {
         field.focus({ preventScroll: true });
       }
     };
@@ -363,7 +298,7 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
       document.removeEventListener('focusout', reclaimWhenDropped, true);
       window.clearInterval(watch);
     };
-  }, [manual]);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -375,9 +310,6 @@ export const useScanField = ({ onScan, scanner, applied }: UseScanFieldOptions):
   return {
     ref,
     focus,
-    manual,
-    openManual,
-    submitManual,
     pending,
     applied: applied ?? null,
     acceptPending,

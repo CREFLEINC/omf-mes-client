@@ -27,14 +27,6 @@ const screenSources = (): { path: string; source: string }[] => {
   return found;
 };
 
-const EXEMPT = [
-  'equipment-failure',
-  'equipment-inspection',
-  'inbound-receipt',
-  'putaway',
-  'material-picking',
-];
-
 describe('수동 입력 칸', () => {
   it('스캔 칸과 나란히 두 번째 입력 칸을 세우지 않는다', () => {
     const offenders = screenSources()
@@ -44,11 +36,9 @@ describe('수동 입력 칸', () => {
     expect(offenders).toEqual([]);
   });
 
-  it('스캔 칸을 쓰는 화면은 그 칸을 손 입력으로 여는 길을 갖는다', () => {
+  it('스캔 화면에 키보드 아이콘 단추를 두지 않는다', () => {
     const offenders = screenSources()
-      .filter(({ source }) => source.includes('useScanField'))
-      .filter(({ path }) => !EXEMPT.some((name) => path.split(/[\\/]/).includes(name)))
-      .filter(({ source }) => !source.includes('openManual'))
+      .filter(({ source }) => /icon=.*['"]keyboard['"]/.test(source))
       .map(({ path }) => path);
 
     expect(offenders).toEqual([]);

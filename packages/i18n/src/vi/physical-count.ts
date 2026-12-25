@@ -25,8 +25,6 @@ export const physicalCount: Translated<typeof ko.physicalCount> = {
     legend: 'Quét vị trí',
     scanLabel: 'Quét vị trí',
     scanPlaceholder: 'Hãy quét mã QR vị trí',
-    manualLabel: 'Nhập tay',
-    manualSubmit: 'Đưa vào',
     loading: 'Đang tải các dòng của vị trí này',
     loadFailed: 'Không tải được các dòng. Hãy kiểm tra kết nối.',
     notFound: (code: string) => `Không tìm thấy vị trí ${code}`,

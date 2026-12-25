@@ -104,12 +104,6 @@
   white-space: nowrap;
 }
 
-.temporary__zone-buttons {
-  flex: 0 0 auto;
-  display: flex;
-  gap: var(--space-2);
-}
-
 .temporary__warehouse {
   display: flex;
   flex-direction: column;

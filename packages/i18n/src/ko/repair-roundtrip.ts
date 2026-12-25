@@ -15,8 +15,6 @@ export const repairRoundtrip = {
     loading: 'LOT을 찾는 중입니다',
     loadFailed: 'LOT을 확인할 수 없습니다. 연결을 확인한 뒤 다시 스캔해 주세요.',
     notFound: (code: string) => `${code} LOT을 찾지 못했습니다`,
-    manualLabel: '직접 입력',
-    manualSubmit: '입력한 값으로 조회',
   },
   defect: {
     legend: '불량 정보',

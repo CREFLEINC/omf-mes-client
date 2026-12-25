@@ -941,17 +941,6 @@ describe('수리 왕복 스캔 화면', () => {
     expect(screen.getByRole('button', { name: /DIM-004 치수 초과/ })).toBeTruthy();
   });
 
-  it('스캔 칸을 손으로 쳐서 넣을 수 있다', async () => {
-    const user = userEvent.setup();
-    mount();
-
-    await user.click(await screen.findByRole('button', { name: '직접 입력' }));
-    await user.type(screen.getByLabelText(/불량 LOT 스캔/), SCANNED);
-    await user.click(screen.getByRole('button', { name: '입력한 값으로 조회' }));
-
-    expect(await screen.findByText('불량 40 EA')).toBeTruthy();
-  });
-
   it('불량 LOT 이 아닌 것을 소리로도 알린다', async () => {
     mount([], { defects: [] });
 

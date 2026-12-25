@@ -1,4 +1,4 @@
-import { AlertBanner, IconButton } from '@crefle/web-ui';
+import { AlertBanner } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -461,16 +461,6 @@ export const ProductionIssueScreen = () => {
             field={lotField}
             label={t.order.scan}
             prompt={t.order.scanSub}
-            tools={
-              <IconButton
-                className="pissue__zone-button"
-                icon={lotField.manual ? 'keyboard_return' : 'keyboard'}
-                size="lg"
-                aria-label={t.order.manual}
-                disabled={offline}
-                onClick={lotField.manual ? lotField.submitManual : lotField.openManual}
-              />
-            }
           />
           {pickLot.isPending ? <p role="status">{t.order.picking}</p> : null}
           {banner === null ? null : (

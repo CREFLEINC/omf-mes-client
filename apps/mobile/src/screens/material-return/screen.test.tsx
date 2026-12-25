@@ -241,20 +241,17 @@ const mount = (
 
 type User = ReturnType<typeof userEvent.setup>;
 
-const scan = async (user: User, label: string, manual: string, value: string) => {
-  await user.click(await screen.findByRole('button', { name: manual }));
-  const field = screen.getByLabelText(label);
+const scan = async (user: User, label: string, value: string) => {
+  const field = await screen.findByLabelText(label);
   await user.clear(field);
-  await user.type(field, value);
-  await user.click(screen.getByRole('button', { name: manual }));
+  await user.type(field, `${value}{Enter}`);
 };
 
 const doneFacts = () =>
   [...document.querySelectorAll('.mreturn__done dd')].map((each) => each.textContent);
 
-const scanLot = (user: User, value = LOT_NO) => scan(user, t.pda.scan, t.pop.manualLabel, value);
-const scanLocation = (user: User, value: string) =>
-  scan(user, t.pda.location, messages.putaway.location.manual, value);
+const scanLot = (user: User, value = LOT_NO) => scan(user, t.pda.scan, value);
+const scanLocation = (user: User, value: string) => scan(user, t.pda.location, value);
 
 const typeQty = async (user: User, digits: string) => {
   const field = await screen.findByLabelText(t.pda.qty);

@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, IconButton, TextField } from '@crefle/web-ui';
+import { AlertBanner, Icon, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 
@@ -246,16 +246,6 @@ export const MaterialReturnScreen = () => {
   const lotField = useScanField({ onScan: scanLot });
   const locationField = useScanField({ onScan: scanLocation });
 
-  const manualButton = (field: typeof lotField, label: string) => (
-    <IconButton
-      className="mreturn__zone-button"
-      icon={field.manual ? 'keyboard_return' : 'keyboard'}
-      size="lg"
-      aria-label={label}
-      onClick={field.manual ? field.submitManual : field.openManual}
-    />
-  );
-
   if (finding) {
     return (
       <div className="mreturn">
@@ -329,7 +319,6 @@ export const MaterialReturnScreen = () => {
             label={t.pda.scan}
             prompt={t.pda.scanSub}
             error={lotError ?? undefined}
-            tools={manualButton(lotField, t.pop.manualLabel)}
           />
           {lookup.isPending ? <p role="status">{t.pop.looking}</p> : null}
           <Button
@@ -398,7 +387,6 @@ export const MaterialReturnScreen = () => {
                 label={t.pda.location}
                 prompt={t.pda.locationSub}
                 error={locationErrorText ?? undefined}
-                tools={manualButton(locationField, messages.putaway.location.manual)}
               />
               {location?.kind === 'checking' ? <p role="status">{t.pda.sending}</p> : null}
             </>

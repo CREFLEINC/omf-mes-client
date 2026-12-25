@@ -5,8 +5,6 @@ export const recycleEntry = {
     legend: '품목',
     label: '품목코드',
     placeholder: '품목코드를 스캔해 주세요',
-    manualLabel: '직접 입력',
-    manualSubmit: '조회',
     searching: '품목을 찾는 중입니다',
     loadFailed: '품목을 확인할 수 없습니다',
     notFound: (itemCode: string) => `등록되지 않은 품목입니다. 스캔한 값: ${itemCode}`,

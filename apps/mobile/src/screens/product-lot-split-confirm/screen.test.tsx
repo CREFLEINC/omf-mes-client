@@ -131,13 +131,9 @@ const mount = (
 type User = ReturnType<typeof userEvent.setup>;
 
 const scan = async (user: User, value: string) => {
-  if (screen.queryByRole('button', { name: t.scan.manualSubmit }) === null) {
-    await user.click(await screen.findByRole('button', { name: t.scan.manualLabel }));
-  }
-  const field = screen.getByLabelText(t.scan.label);
+  const field = await screen.findByLabelText(t.scan.label);
   await user.clear(field);
-  await user.type(field, value);
-  await user.click(screen.getByRole('button', { name: t.scan.manualSubmit }));
+  await user.type(field, `${value}{Enter}`);
 };
 
 const slot = (label: string) => screen.findByRole('row', { name: new RegExp(`^${label} `, 'u') });

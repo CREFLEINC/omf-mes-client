@@ -3,8 +3,6 @@ export const materialLocation = {
   scan: {
     label: '자재 LOT 라벨 스캔',
     placeholder: '자재 LOT 라벨을 스캔해 주세요',
-    manualEntry: '직접 입력',
-    manualSubmit: '입력',
   },
   head: {
     item: '품목',

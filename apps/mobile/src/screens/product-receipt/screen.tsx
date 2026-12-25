@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, IconButton, Select } from '@crefle/web-ui';
+import { AlertBanner, Icon, Select } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ApiError } from '@omf-mes/api-client';
 import { useEffect, useRef, useState } from 'react';
@@ -588,16 +588,6 @@ export const ProductReceiptScreen = () => {
             field={unitScan}
             label={required(t.unit.scanLabel)}
             prompt={t.unit.scanPlaceholder}
-            tools={
-              locationStep ? undefined : (
-                <IconButton
-                  icon={unitScan.manual ? 'keyboard_return' : 'keyboard'}
-                  size="lg"
-                  aria-label={unitScan.manual ? t.unit.manualSubmit : t.unit.manualLabel}
-                  onClick={unitScan.manual ? unitScan.submitManual : unitScan.openManual}
-                />
-              )
-            }
           />
           <div className="product-receipt__status">{result}</div>
         </>
@@ -645,20 +635,6 @@ export const ProductReceiptScreen = () => {
                   field={locationScan}
                   label={required(t.location.scanLabel)}
                   prompt={t.location.scanPlaceholder}
-                  tools={
-                    !locationStep ? undefined : (
-                      <IconButton
-                        icon={locationScan.manual ? 'keyboard_return' : 'keyboard'}
-                        size="lg"
-                        aria-label={
-                          locationScan.manual ? t.location.manualSubmit : t.location.manualLabel
-                        }
-                        onClick={
-                          locationScan.manual ? locationScan.submitManual : locationScan.openManual
-                        }
-                      />
-                    )
-                  }
                 />
                 {scannedLocation !== null && atLocation.isPending ? (
                   <p role="status">{t.location.loading}</p>

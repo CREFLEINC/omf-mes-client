@@ -3,8 +3,6 @@ export const locationMove = {
   scan: {
     label: '자재 LOT 또는 위치 라벨 스캔',
     prompt: '자재 LOT 또는 도착 위치 라벨을 스캔해 주세요',
-    manualLabel: '직접 입력',
-    manualSubmit: '입력',
     checking: '라벨을 확인하는 중입니다',
     unknown: '등록되지 않은 라벨입니다',
     close: '알림 닫기',

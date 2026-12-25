@@ -18,8 +18,6 @@ export const repairRoundtrip: Translated<typeof ko.repairRoundtrip> = {
     loading: 'Đang tìm LOT',
     loadFailed: 'Không xác nhận được LOT. Hãy kiểm tra kết nối rồi quét lại.',
     notFound: (code: string) => `Không tìm thấy LOT ${code}`,
-    manualLabel: 'Nhập tay',
-    manualSubmit: 'Tìm theo giá trị đã nhập',
   },
   defect: {
     legend: 'Thông tin lỗi',

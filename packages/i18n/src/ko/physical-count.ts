@@ -22,8 +22,6 @@ export const physicalCount = {
     legend: '위치 스캔',
     scanLabel: '위치 스캔',
     scanPlaceholder: '위치 QR을 스캔해 주세요',
-    manualLabel: '직접 입력',
-    manualSubmit: '입력',
     loading: '이 위치의 실사 항목을 불러오는 중입니다',
     loadFailed: '실사 항목을 불러오지 못했습니다. 연결을 확인해 주세요.',
     notFound: (code: string) => `${code} 위치를 찾지 못했습니다`,

@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, IconButton } from '@crefle/web-ui';
+import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueries } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -514,19 +514,7 @@ export const LocationMoveScreen = () => {
           : 'stock-transfer location-move with-bottom-action-bar docked-pad-open'
       }
     >
-      <ScanZone
-        field={field}
-        label={t.scan.label}
-        prompt={t.scan.prompt}
-        tools={
-          <IconButton
-            icon={field.manual ? 'keyboard_return' : 'keyboard'}
-            size="lg"
-            aria-label={field.manual ? t.scan.manualSubmit : t.scan.manualLabel}
-            onClick={field.manual ? field.submitManual : field.openManual}
-          />
-        }
-      />
+      <ScanZone field={field} label={t.scan.label} prompt={t.scan.prompt} />
       <div className="stock-transfer__status">{notice}</div>
       {block === null ? null : (
         <AlertBanner variant="error" title={blockText(block).title}>

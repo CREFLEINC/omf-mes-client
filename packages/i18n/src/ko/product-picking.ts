@@ -101,8 +101,6 @@ export const productPicking = {
     label: '제품 LOT 스캔',
     hint: 'LOT 라벨을 스캔하면 해당 창고 라인으로 피킹됩니다',
     placeholder: '제품 LOT QR을 스캔해 주세요',
-    manualLabel: '직접 입력',
-    manualSubmit: '피킹',
     pending: (lotNo: string) => `${lotNo} 피킹 중입니다`,
   },
   picked: {
