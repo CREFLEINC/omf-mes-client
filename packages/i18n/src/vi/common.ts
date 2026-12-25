@@ -25,7 +25,7 @@ export const common: Translated<typeof ko.common> = {
   },
   shortage: {
     label: 'Thiếu SX',
-    date: 'Ngày cần',
+    date: 'Hạn đến',
     tag: (day: string) => `Thiếu SX ${day}`.trim(),
   },
   selectSearch: 'Tìm kiếm',
