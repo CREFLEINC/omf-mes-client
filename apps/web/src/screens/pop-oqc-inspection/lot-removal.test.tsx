@@ -264,6 +264,142 @@ describe('OQC 판정에서 불량 빼기와 채우기', () => {
     expect(printed).toEqual([]);
   });
 
+  describe('같은 W/O 의 불량을 한 상자에 모으기', () => {
+    const WORK_ORDER_NO = 'WO-261216-0003';
+    const box = t.removal.box.ofWorkOrder(WORK_ORDER_NO);
+    const openLot = (locationId: number, totalQty: number) => ({
+      locationId,
+      lotId: 9190,
+      lotNo: 'P00000120261216000010-S1',
+      totalQty,
+    });
+    const savedWith = (defectLot: object) => [
+      () =>
+        jsonResponse(
+          {
+            ...SAVED_WITH_REMOVAL,
+            defectLot: { ...SAVED_WITH_REMOVAL.defectLot, ...defectLot },
+          },
+          { status: 201 },
+        ),
+    ];
+
+    it('새 칸을 주지 않는 서버에서는 상자를 안내하지 않는다', async () => {
+      const { user } = setup();
+      const dialog = await openRemoval(user);
+
+      await typeRemoved(user, dialog, '2');
+
+      expect(await dialog.findByRole('table', { name: t.removal.refill })).toBeInTheDocument();
+      expect(dialog.queryByText(/상자/u)).not.toBeInTheDocument();
+    });
+
+    it('고른 위치에 모으던 상자가 있으면 그 상자에, 없으면 새 상자에 담으라고 알린다', async () => {
+      const { user } = setup({
+        lookup: {
+          ...LOOKUP,
+          workOrderNo: WORK_ORDER_NO,
+          removalLocations: [shelf(1, 300), shelf(3, 200)],
+          openDefectLots: [openLot(3, 14)],
+        },
+      });
+      const dialog = await openRemoval(user);
+      const pick = async (name: RegExp) => {
+        await user.click(dialog.getByRole('combobox', { name: t.removal.location }));
+        await user.click(await screen.findByRole('option', { name }));
+      };
+
+      await typeRemoved(user, dialog, '2');
+      expect(dialog.queryByText(new RegExp(box, 'u'))).not.toBeInTheDocument();
+
+      await pick(/A열 3/u);
+      expect(dialog.getByText(t.removal.box.add(box, '14 EA', '16 EA'))).toBeInTheDocument();
+
+      await pick(/A열 1/u);
+      expect(
+        dialog.getByText(`${t.removal.box.create}. ${t.removal.box.write(WORK_ORDER_NO)}`),
+      ).toBeInTheDocument();
+    });
+
+    it('저장한 뒤 상자에 모인 전체 수량을 보인다', async () => {
+      const { user } = setup({
+        lookup: { ...LOOKUP, workOrderNo: WORK_ORDER_NO, openDefectLots: [openLot(1, 14)] },
+        saves: savedWith({ totalQty: 16, isNew: false }),
+      });
+      const dialog = await openRemoval(user);
+
+      await typeRemoved(user, dialog, '2');
+      await user.click(dialog.getByRole('button', { name: t.removal.save }));
+
+      expect(
+        await screen.findByText(new RegExp(t.removal.box.total(box, '16 EA'), 'u')),
+      ).toBeInTheDocument();
+    });
+
+    it('저장하는 사이 상자가 닫혀 새 불량 LOT 이 생기면 새 상자에 담으라고 알린다', async () => {
+      const { user } = setup({
+        lookup: { ...LOOKUP, workOrderNo: WORK_ORDER_NO, openDefectLots: [openLot(1, 14)] },
+        saves: savedWith({ totalQty: 2, isNew: true }),
+      });
+      const dialog = await openRemoval(user);
+
+      await typeRemoved(user, dialog, '2');
+      await user.click(dialog.getByRole('button', { name: t.removal.save }));
+
+      expect(
+        await screen.findByText(new RegExp(t.removal.box.write(WORK_ORDER_NO), 'u')),
+      ).toBeInTheDocument();
+    });
+
+    it('취소하면 이 판정이 뺀 수량만 꺼내라고 알리고 상자에 남은 수량을 보인다', async () => {
+      const { user } = setup({
+        lookup: {
+          ...LOOKUP,
+          workOrderNo: WORK_ORDER_NO,
+          openDefectLots: [],
+          lastJudgment: {
+            judgmentCode: 'ACCEPTED',
+            inspectionResultId: 6101,
+            resultNo: 'IRS-20261225-0001',
+            round: 1,
+            inspectedAt: '2026-12-25T02:00:00Z',
+            lotNo: LOOKUP.lotNo,
+            cancelBlockedCode: null,
+            removedQty: 2,
+            defectLot: { ...DEFECT_LOT, totalQty: 16 },
+            refills: [],
+            givenTo: [],
+          },
+        },
+        cancel: {
+          inspectionResultId: 6101,
+          lotId: LOOKUP.lotId,
+          lotNo: LOOKUP.lotNo,
+          lotStatusCode: 'NORMAL',
+          cancelledNonconformanceNo: null,
+          cancelledAt: '2026-12-25T03:00:00Z',
+          voidedLot: null,
+          remainingDefectLot: { lotId: DEFECT_LOT.lotId, lotNo: DEFECT_LOT.lotNo, totalQty: 14 },
+          labels: [],
+        },
+      });
+      await user.type(
+        screen.getByRole('textbox', { name: t.scan.label }),
+        `${LOOKUP.lotNo}{Enter}`,
+      );
+      await user.click(await screen.findByRole('button', { name: t.cancel.button }));
+      const dialog = within(await screen.findByRole('dialog', { name: t.cancel.title }));
+      expect(
+        dialog.getByText(new RegExp(t.cancel.bodyPooled(box, '2 EA'), 'u')),
+      ).toBeInTheDocument();
+      await user.click(dialog.getByRole('button', { name: t.cancel.button }));
+
+      expect(
+        await screen.findByText(t.cancel.doneWithRemaining(LOOKUP.itemName, box, '14 EA')),
+      ).toBeInTheDocument();
+    });
+  });
+
   it('뺄 수량이 없으면 0 을 넣고, 불량 실적만 보낸다', async () => {
     const { user, writes } = setup();
     const dialog = await openRemoval(user);

@@ -153,6 +153,15 @@ export const popLotOqc = {
     short: (qty: string, after: string): string =>
       `Bù thiếu ${qty}. Khi lưu, số lượng LOT giảm còn ${after}`,
     summary: (removed: string, refilled: string): string => `Lấy ra ${removed} lỗi, bù ${refilled}`,
+    box: {
+      sameWorkOrder: 'thùng lỗi của cùng W/O',
+      ofWorkOrder: (workOrderNo: string): string => `thùng lỗi W/O ${workOrderNo}`,
+      add: (box: string, now: string, after: string): string =>
+        `Hãy bỏ hàng đã lấy ra vào ${box}. Hiện có ${now}, sau khi lưu là ${after}`,
+      create: 'Hãy bỏ hàng đã lấy ra vào thùng lỗi mới',
+      write: (workOrderNo: string): string => `Số W/O cần ghi lên thùng là ${workOrderNo}`,
+      total: (box: string, qty: string): string => `Tổng trong ${box} là ${qty}`,
+    },
     ready: (after: string): string => `Lưu là xác nhận ngay. Số lượng đạt ${after}`,
     save: 'Lưu đánh giá',
     saveWithoutRemoval: 'Lưu, không lấy ra',
@@ -211,6 +220,8 @@ export const popLotOqc = {
       'LOT trở về trạng thái trước khi đánh giá, phiếu không phù hợp và ghi nhận lỗi đi kèm cũng bị hủy. Có thể đánh giá lại ngay sau khi hủy.',
     bodyRemoval:
       'Số lượng đã lấy ra trở về LOT này, số lượng đã bù trở về LOT nguồn. Hãy trả hàng về đúng chỗ cũ.',
+    bodyPooled: (box: string, qty: string): string =>
+      `Trong ${box} còn có hàng lỗi của lần đánh giá khác. Chỉ lấy ra đúng ${qty} của lần đánh giá này.`,
     removed: 'Đã lấy ra',
     refilled: 'Đã bù',
     lotQty: (lotNo: string, qty: string): string => `${lotNo}, ${qty}`,
@@ -218,6 +229,8 @@ export const popLotOqc = {
     done: (item: string): string => `Đã hủy đánh giá ${item}`,
     doneWithNonconformance: (item: string, no: string): string =>
       `Đã hủy đánh giá ${item} và phiếu không phù hợp ${no}`,
+    doneWithRemaining: (item: string, box: string, qty: string): string =>
+      `Đã hủy đánh giá ${item}. Trong ${box} còn ${qty}`,
     blockedTitle: 'Không thể hủy đánh giá.',
     blocked: {
       ALREADY_CANCELLED: 'Đánh giá này đã được hủy.',

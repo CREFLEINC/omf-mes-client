@@ -152,6 +152,15 @@ export const popLotOqc = {
     short: (qty: string, after: string): string =>
       `${qty} 덜 채웁니다. 저장 뒤 LOT 수량은 ${after}입니다`,
     summary: (removed: string, refilled: string): string => `불량 ${removed} 빼고 ${refilled} 채움`,
+    box: {
+      sameWorkOrder: '같은 W/O의 불량 상자',
+      ofWorkOrder: (workOrderNo: string): string => `W/O ${workOrderNo} 불량 상자`,
+      add: (box: string, now: string, after: string): string =>
+        `뺀 제품을 ${box}에 담아 주세요. 지금 ${now}, 저장하면 ${after}입니다`,
+      create: '뺀 제품을 새 불량 상자에 담아 주세요',
+      write: (workOrderNo: string): string => `상자에 적을 W/O 번호는 ${workOrderNo}입니다`,
+      total: (box: string, qty: string): string => `${box}에 모두 ${qty}`,
+    },
     ready: (after: string): string => `저장하면 바로 확정됩니다. 합격 수량 ${after}`,
     save: '판정 저장',
     saveWithoutRemoval: '빼지 않고 저장',
@@ -210,6 +219,8 @@ export const popLotOqc = {
       'LOT이 판정 전 상태로 돌아가고, 함께 만든 부적합과 불량 기록도 취소됩니다. 취소한 뒤 바로 다시 판정할 수 있습니다.',
     bodyRemoval:
       '뺀 제품은 이 LOT으로, 채운 제품은 가져온 LOT으로 수량이 돌아갑니다. 제품도 원래 자리로 돌려놓아 주세요.',
+    bodyPooled: (box: string, qty: string): string =>
+      `${box}에는 다른 판정에서 뺀 불량도 들어 있습니다. 이 판정에서 뺀 ${qty}만 꺼내 주세요.`,
     removed: '뺀 제품',
     refilled: '채운 제품',
     lotQty: (lotNo: string, qty: string): string => `${lotNo}, ${qty}`,
@@ -217,6 +228,8 @@ export const popLotOqc = {
     done: (item: string): string => `${item} 판정을 취소했습니다`,
     doneWithNonconformance: (item: string, no: string): string =>
       `${item} 판정과 부적합(${no})을 취소했습니다`,
+    doneWithRemaining: (item: string, box: string, qty: string): string =>
+      `${item} 판정을 취소했습니다. ${box}에 ${qty} 남았습니다`,
     blockedTitle: '판정을 취소할 수 없습니다.',
     blocked: {
       ALREADY_CANCELLED: '이미 취소된 판정입니다.',

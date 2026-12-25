@@ -59,7 +59,7 @@ import {
   judgmentCodeOf,
 } from './lot-model';
 import { lotOqcKeys, useLotOqcLookup, useSaveLotOqc } from './lot-queries';
-import { removalErrorOf, removalSummaryOf } from './lot-removal';
+import { removalErrorOf, removalSummaryOf, savedDefectBoxTextOf } from './lot-removal';
 import {
   measurementPadTarget,
   padKeysOf,
@@ -353,6 +353,7 @@ export const usePopLotOqc = ({
     if (lookup !== null) {
       const savedJudgment = judgmentCodeOf(result.overallJudgmentCode);
       const { defectLot = null, refills = [] } = result;
+      const boxText = defectLot === null ? null : savedDefectBoxTextOf(lookup, defectLot);
       setSaved({
         judgment: savedJudgment,
         itemName: lookup.itemName,
@@ -365,6 +366,7 @@ export const usePopLotOqc = ({
                   refills,
                   uomCode: lookup.uomCode,
                 }),
+                ...(boxText === null ? [] : [boxText]),
                 t.saved.defectLot(defectLot.lotNo, defectLot.nonconformanceNo),
               ]),
           ...(result.nonconformanceNo === null

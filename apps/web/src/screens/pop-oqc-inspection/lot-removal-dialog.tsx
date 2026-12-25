@@ -24,6 +24,7 @@ import type { LotOqcLookup } from './lot-model';
 import type { PopLotOqcForm } from './lot-oqc';
 import { useFindRefillLot, useRefillCandidates } from './lot-queries';
 import {
+  defectBoxTextOf,
   defectTotalOf,
   lotQtyOf,
   refillBlockedTextOf,
@@ -171,6 +172,7 @@ const RemovalForm = ({
   const qtyText = (qty: number): string => formatBaseQty(qty, uomCode);
   const afterQty = qtyText(subtractQty(limits.lotQty, shortQty));
   const isShort = problem === null && shortQty > 0;
+  const boxText = removedQty === null ? null : defectBoxTextOf(lookup, draft, removedQty);
   const serverProblem = refillErrorOf(form.save.error, refills) ?? removalErrorOf(form.save.error);
 
   const edit = (change: (current: RemovalDraft) => RemovalDraft): void => {
@@ -292,7 +294,7 @@ const RemovalForm = ({
             autoFocus
             {...padOf(REMOVED)}
           />
-          <small>{t.removedHint(qtyText(limits.defectTotal))}</small>
+          {boxText === null ? <small>{t.removedHint(qtyText(limits.defectTotal))}</small> : null}
         </div>
         {locations.length < 2 ? null : (
           <div className="oqc-removal-field">
@@ -308,6 +310,11 @@ const RemovalForm = ({
               }}
             />
           </div>
+        )}
+        {boxText === null ? null : (
+          <p className="oqc-removal-box" role="status">
+            {boxText}
+          </p>
         )}
       </div>
       {!takesRefill ? null : (
