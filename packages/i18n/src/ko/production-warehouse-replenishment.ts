@@ -395,7 +395,8 @@ export const productionWarehouseReplenishment = {
     elapsed: (days: number): string => `${String(days)}일`,
     pdaNote:
       '수령은 현장 PDA에서 처리합니다.\nPDA를 사용할 수 없을 때만 관리 웹에서 수령해 주세요.',
-    footNote: '재고는 출고할 때 이미 생산 창고로 이동했습니다.\n수령은 도착 여부만 기록합니다.',
+    footNote:
+      '출고한 자재는 수령 전까지 이동 중으로 남습니다.\n수령하면 생산 창고 재고에 반영됩니다.',
   },
   receiveDialog: {
     title: '자재 수령',

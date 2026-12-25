@@ -400,7 +400,8 @@ export const productionWarehouseReplenishment: Translated<
     elapsed: (days: number): string => `${String(days)} ngày`,
     pdaNote:
       'Việc nhận được xử lý tại hiện trường bằng PDA.\nChỉ nhận trên Web quản trị khi không thể dùng PDA.',
-    footNote: 'Tồn kho đã vào kho sản xuất khi xuất.\nViệc nhận chỉ ghi nhận hàng đã đến.',
+    footNote:
+      'Vật tư đã xuất vẫn ở trạng thái đang chuyển cho đến khi nhận.\nKhi nhận, vật tư được tính vào tồn kho của kho sản xuất.',
   },
   receiveDialog: {
     title: 'Nhận vật tư',
