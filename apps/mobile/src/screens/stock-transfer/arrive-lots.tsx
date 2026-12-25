@@ -96,8 +96,7 @@ export const ArriveLots = ({ lines, itemOf, lotNoOf, uomOf, checked, qty }: Arri
                           inputMode="none"
                           autoComplete="off"
                           value={
-                            qty.edits.get(line.stockTransferLineId) ??
-                            String(shippedQtyOf(line))
+                            qty.edits.get(line.stockTransferLineId) ?? String(shippedQtyOf(line))
                           }
                           onFocus={() => {
                             qty.onKeypad(line);

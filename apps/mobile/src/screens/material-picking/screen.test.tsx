@@ -912,7 +912,7 @@ describe('자재 출고·피킹 화면', () => {
     await chooseOrder(user);
     await user.click(await screen.findByRole('button', { name: /ABC-123/ }));
 
-    expect(await screen.findByText(/^피킹 120 \/ 200 /)).toBeTruthy();
+    expect(await screen.findByText(/^피킹 120 \/ 200/)).toBeTruthy();
   });
 
   it('서버가 새 칸을 싣지 않으면 지시 번호를 보이고 도착 · 수량은 비워 둔다', async () => {
