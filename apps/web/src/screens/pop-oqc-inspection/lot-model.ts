@@ -155,6 +155,8 @@ export interface LotOqcCancelTarget {
   judgment: LotOqcJudgmentCode;
   removedQty: number;
   defectLotNo: string | null;
+  isDefectPooled: boolean;
+  workOrderNo: string | null;
   refills: readonly { lotNo: string; qty: number }[];
 }
 
@@ -170,6 +172,8 @@ export const cancelTargetOf = (
   judgment: judged.judgmentCode,
   removedQty: judged.defectLot?.qty ?? 0,
   defectLotNo: judged.defectLot?.lotNo ?? null,
+  isDefectPooled: (judged.defectLot?.totalQty ?? 0) > (judged.defectLot?.qty ?? 0),
+  workOrderNo: lookup.workOrderNo ?? null,
   refills: (judged.refills ?? []).map((refill) => ({ lotNo: refill.sourceLotNo, qty: refill.qty })),
 });
 

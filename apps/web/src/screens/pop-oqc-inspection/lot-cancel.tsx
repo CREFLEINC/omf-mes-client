@@ -13,9 +13,27 @@ import {
   type LotOqcCancelTarget,
 } from './lot-model';
 import { useCancelLotOqc } from './lot-queries';
+import { defectBoxNameOf } from './lot-removal';
 
 const t = messages.popLotOqc.cancel;
 const judgmentNames = messages.oqcInspection.shipment.judgments;
+
+const cancelledTextOf = (
+  { itemName, uomCode, workOrderNo }: LotOqcCancelTarget,
+  { cancelledNonconformanceNo, remainingDefectLot }: LotOqcCancelResult,
+): string => {
+  if (remainingDefectLot != null) {
+    return t.doneWithRemaining(
+      itemName,
+      defectBoxNameOf(workOrderNo),
+      formatBaseQty(remainingDefectLot.totalQty, uomCode),
+    );
+  }
+
+  return cancelledNonconformanceNo === null
+    ? t.done(itemName)
+    : t.doneWithNonconformance(itemName, cancelledNonconformanceNo);
+};
 
 export const useLotOqcCancel = ({
   workerNo,
@@ -40,12 +58,7 @@ export const useLotOqcCancel = ({
   const request = useCancelLotOqc({
     onCancelled: (result: LotOqcCancelResult) => {
       if (target === null) return;
-      puToast(
-        result.cancelledNonconformanceNo === null
-          ? t.done(target.itemName)
-          : t.doneWithNonconformance(target.itemName, result.cancelledNonconformanceNo),
-        'ok',
-      );
+      puToast(cancelledTextOf(target, result), 'ok');
       setTarget(null);
       refreshRequests();
       onCancelled(target, result);
@@ -159,7 +172,12 @@ export const PopLotCancelDialog = ({ form }: { form: LotOqcCancelForm }) => {
             ? t.bodyRejected
             : target.defectLotNo === null
               ? t.body
-              : t.bodyRemoval}
+              : target.isDefectPooled
+                ? `${t.bodyRemoval} ${t.bodyPooled(
+                    defectBoxNameOf(target.workOrderNo),
+                    formatBaseQty(target.removedQty, target.uomCode),
+                  )}`
+                : t.bodyRemoval}
         </PuNote>
       )}
     </PuConfirm>

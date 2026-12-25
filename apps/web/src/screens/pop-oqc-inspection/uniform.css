@@ -579,6 +579,14 @@
   min-width: 0;
 }
 
+.oqc-removal-box {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--pu-text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
 .oqc-removal-field small,
 .oqc-refill-head small {
   color: var(--pu-text-2);

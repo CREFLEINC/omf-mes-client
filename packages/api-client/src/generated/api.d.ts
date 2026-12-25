@@ -7368,7 +7368,7 @@ export interface paths {
     put?: never;
     /**
      * 생산 창고 OQC 판정 저장(POP · 관리웹)
-     * @description POP P-04-11 · 관리웹 OQC 검사 관리 W-04-03 — 출하작업지시가 나오기 전에 제품 창고의 LOT 을 판정한다(사용자 결정 2026-12-16 · 관리웹 2026-12-21). 관리웹 계정이 부르면 공장은 LOT 의 공장이고(계정 데이터 범위 밖이면 403) 검사자는 계정에 지정된 작업자다(없으면 400 X-Worker-No·REQUIRED). 검사 수량의 「단말 공장」은 그 LOT 의 공장이다. 저장하면 바로 확정된다: LOT 마다 검사 의뢰 하나(OQC · 대상 LOT)를 세우거나 다시 쓰고 회차를 하나 더한다. 합격이면 LOT 을 정상(NORMAL), 보류면 검사 대기(INSPECTION_PENDING), 불합격이면 불량(DEFECTIVE)으로 옮긴다. 불합격이면 처분 대기 부적합 하나를 함께 세우고 LOT 을 만든 W/O(나눈 LOT 이면 원래 LOT 의 W/O)를 이어 재작업 W/O 를 발행할 수 있게 한다. 검사 수량은 서버가 단말 공장 제품 창고 재고와 제품 입고 전 수량(재공창고에서 제품 창고로 이동 중인 양 포함 · 사용자 결정 2026-12-24)의 합으로 채운다(보류 LOT 과 재작업을 마친 LOT 을 다시 판정할 때는 불량창고 재고도 든다). 처분 전 불합격 LOT 은 재고가 모두 재작업 창고에 있으면 바로 재검하고, 저장할 때 이전 부적합을 재작업으로 종결한다(사용자 결정 2026-12-23). 스캔 조회와 같은 규칙으로 다시 검사해 판정할 수 없으면 409 이고 code 는 조회의 blockedCode 와 같다. 마지막 판정이 보류 · 불합격이면 reinspectionReasonCode 가 필수다(400 REINSPECTION_REASON_REQUIRED). 불량 빼기 · 채우기(사용자 결정 2026-12-25): 합격 판정에 removedQty 를 보내면 그 수량을 LOT 에서 빼 새 불량 LOT 으로 만들고, refills 로 다른 합격 LOT 의 제품을 가져와 같은 자리에 채운다. POP 단말만 한다(계정이 보내면 403). 판정 · 빼기 · 채우기는 한 번에 저장한다 — 하나라도 안 되면 판정도 저장하지 않는다. 가져올 LOT 은 저장할 때 refill-candidates 와 같은 규칙으로 다시 확인한다. 라벨은 새로 뽑지 않고 붙어 있는 라벨을 그대로 쓴다 — 발행 기록을 만들지 않고, 라벨 출력 권한이 없는 단말도 뺄 수 있다(사용자 결정 2026-12-26). W/O 의 생산 실적과 ERP 생산입고 수량은 바뀌지 않는다.
+     * @description POP P-04-11 · 관리웹 OQC 검사 관리 W-04-03 — 출하작업지시가 나오기 전에 제품 창고의 LOT 을 판정한다(사용자 결정 2026-12-16 · 관리웹 2026-12-21). 관리웹 계정이 부르면 공장은 LOT 의 공장이고(계정 데이터 범위 밖이면 403) 검사자는 계정에 지정된 작업자다(없으면 400 X-Worker-No·REQUIRED). 검사 수량의 「단말 공장」은 그 LOT 의 공장이다. 저장하면 바로 확정된다: LOT 마다 검사 의뢰 하나(OQC · 대상 LOT)를 세우거나 다시 쓰고 회차를 하나 더한다. 합격이면 LOT 을 정상(NORMAL), 보류면 검사 대기(INSPECTION_PENDING), 불합격이면 불량(DEFECTIVE)으로 옮긴다. 불합격이면 처분 대기 부적합 하나를 함께 세우고 LOT 을 만든 W/O(나눈 LOT 이면 원래 LOT 의 W/O)를 이어 재작업 W/O 를 발행할 수 있게 한다. 검사 수량은 서버가 단말 공장 제품 창고 재고와 제품 입고 전 수량(재공창고에서 제품 창고로 이동 중인 양 포함 · 사용자 결정 2026-12-24)의 합으로 채운다(보류 LOT 과 재작업을 마친 LOT 을 다시 판정할 때는 불량창고 재고도 든다). 처분 전 불합격 LOT 은 재고가 모두 재작업 창고에 있으면 바로 재검하고, 저장할 때 이전 부적합을 재작업으로 종결한다(사용자 결정 2026-12-23). 스캔 조회와 같은 규칙으로 다시 검사해 판정할 수 없으면 409 이고 code 는 조회의 blockedCode 와 같다. 마지막 판정이 보류 · 불합격이면 reinspectionReasonCode 가 필수다(400 REINSPECTION_REASON_REQUIRED). 불량 빼기 · 채우기(사용자 결정 2026-12-25): 합격 판정에 removedQty 를 보내면 그 수량을 LOT 에서 빼 불량 LOT 에 담고, refills 로 다른 합격 LOT 의 제품을 가져와 같은 자리에 채운다. POP 단말만 한다(계정이 보내면 403). 판정 · 빼기 · 채우기는 한 번에 저장한다 — 하나라도 안 되면 판정도 저장하지 않는다. 가져올 LOT 은 저장할 때 refill-candidates 와 같은 규칙으로 다시 확인한다. 라벨은 새로 뽑지 않고 붙어 있는 라벨을 그대로 쓴다 — 발행 기록을 만들지 않고, 라벨 출력 권한이 없는 단말도 뺄 수 있다(사용자 결정 2026-12-26). 불량 LOT 은 W/O 마다 모은다(사용자 결정 2026-12-26): 같은 W/O 의 판정이 같은 자리에서 뺀 불량은 한 불량 LOT 과 부적합 하나에 더하고 부적합의 version_no 를 올린다. 그 불량 LOT 의 처분이나 특채를 시작했거나, 재고를 옮겼거나, 출고 요청이 걸렸으면 더하지 않고 새 불량 LOT 을 만든다. W/O 의 생산 실적과 ERP 생산입고 수량은 바뀌지 않는다.
      */
     post: {
       parameters: {
@@ -7458,7 +7458,7 @@ export interface paths {
     put?: never;
     /**
      * 생산 창고 OQC 판정 취소(POP · 결재 없음)
-     * @description POP P-04-11 — 실수로 저장한 판정 하나를 바로 취소한다(사용자 결정 2026-12-25). POP 단말만 부른다(계정 세션은 403). 대상은 POP 에서 저장한 판정 가운데 그 LOT 의 마지막 판정이다. 단말 공장의 작업자면 판정한 사람이 아니어도 되고 시간 제한은 없다. 본문은 없다. 판정은 지우지 않고 취소(CANCELLED)로 남기고, 취소한 작업자와 시각을 검사 의뢰 이력(CONFIRM_CANCELLED)에 남긴다. LOT 상태는 그 판정이 옮기기 전으로 돌아가고, 불합격이 만든 부적합은 취소되고 불량 기록은 지운다. 재작업 창고에서 재검한 판정이면 재검이 종결한 이전 부적합을 처분 대기로 다시 연다. 검사 의뢰는 남은 판정이 있으면 완료 그대로고, 없으면 판정이 세운 의뢰는 취소되고 LOT 완료 때 자동으로 선 의뢰는 검사 대기로 돌아간다. 취소한 뒤 LOT 을 다시 스캔하면 바로 다시 판정할 수 있다. 재고를 옮긴 뒤의 취소를 막는 것(STOCK_MOVED)은 불합격 · 보류를 취소할 때와, 합격을 취소하면 LOT 이 보류 · 불합격으로 돌아갈 때다 — 그 밖의 합격은 제품 입고나 창고 이동 뒤에도 취소한다. 출하작업지시의 OQC 판정은 대상이 아니다. 409 의 code: ALREADY_CANCELLED(이미 취소됐다) · NOT_POP_RESULT(POP 에서 저장한 판정이 아니다) · NOT_LAST_JUDGMENT(그 뒤에 다시 판정했다) · LOT_SPLIT(판정 뒤에 LOT 을 나눴다) · REFILL_GIVEN(이 판정 뒤에 다른 LOT 에 제품을 줬다 — 받은 LOT 의 판정을 먼저 취소한다) · LOT_ALREADY_PICKED(출하 피킹됐거나 출하됐다) · DISPOSITION_STARTED(부적합의 처분 · 특채나 불량 수리가 시작됐다) · LOT_STATUS_CHANGED(판정 뒤 다른 이유로 LOT 상태가 바뀌었다) · STOCK_MOVED(판정 뒤 재고를 옮겼거나 출고 요청이 걸려 있다). 오프라인 대기열에 넣지 않는다. 불량을 빼거나 채운 합격을 취소하면 불량 LOT 을 없애고 수량을 판정한 LOT 으로 돌리며, 가져온 제품은 원래 LOT 의 원래 자리로 돌아간다. 불량 LOT 의 부적합은 취소되고 불량 기록은 지운다. 되돌리는 수불의 영업일은 판정이 보낸 businessDate 다. 이런 합격은 판정한 LOT · 불량 LOT · 가져온 LOT 가운데 하나라도 재고를 옮겼으면(제품 입고 포함) STOCK_MOVED, 출하 피킹됐으면 LOT_ALREADY_PICKED, 불량 LOT 의 처분을 시작했으면 DISPOSITION_STARTED, 가져온 LOT 이 합격(NORMAL)이 아니게 됐으면 LOT_STATUS_CHANGED 로 막힌다. 같은 LOT 이 다른 판정에도 제품을 준 것은 재고를 옮긴 것으로 보지 않는다. 라벨은 다시 뽑지 않는다(사용자 결정 2026-12-26). 이 판정이 만든 불량 LOT 은 LOT_SPLIT 으로 보지 않는다(사용자 결정 2026-12-25).
+     * @description POP P-04-11 — 실수로 저장한 판정 하나를 바로 취소한다(사용자 결정 2026-12-25). POP 단말만 부른다(계정 세션은 403). 대상은 POP 에서 저장한 판정 가운데 그 LOT 의 마지막 판정이다. 단말 공장의 작업자면 판정한 사람이 아니어도 되고 시간 제한은 없다. 본문은 없다. 판정은 지우지 않고 취소(CANCELLED)로 남기고, 취소한 작업자와 시각을 검사 의뢰 이력(CONFIRM_CANCELLED)에 남긴다. LOT 상태는 그 판정이 옮기기 전으로 돌아가고, 불합격이 만든 부적합은 취소되고 불량 기록은 지운다. 재작업 창고에서 재검한 판정이면 재검이 종결한 이전 부적합을 처분 대기로 다시 연다. 검사 의뢰는 남은 판정이 있으면 완료 그대로고, 없으면 판정이 세운 의뢰는 취소되고 LOT 완료 때 자동으로 선 의뢰는 검사 대기로 돌아간다. 취소한 뒤 LOT 을 다시 스캔하면 바로 다시 판정할 수 있다. 재고를 옮긴 뒤의 취소를 막는 것(STOCK_MOVED)은 불합격 · 보류를 취소할 때와, 합격을 취소하면 LOT 이 보류 · 불합격으로 돌아갈 때다 — 그 밖의 합격은 제품 입고나 창고 이동 뒤에도 취소한다. 출하작업지시의 OQC 판정은 대상이 아니다. 409 의 code: ALREADY_CANCELLED(이미 취소됐다) · NOT_POP_RESULT(POP 에서 저장한 판정이 아니다) · NOT_LAST_JUDGMENT(그 뒤에 다시 판정했다) · LOT_SPLIT(판정 뒤에 LOT 을 나눴다) · REFILL_GIVEN(이 판정 뒤에 다른 LOT 에 제품을 줬다 — 받은 LOT 의 판정을 먼저 취소한다) · LOT_ALREADY_PICKED(출하 피킹됐거나 출하됐다) · DISPOSITION_STARTED(부적합의 처분 · 특채나 불량 수리가 시작됐다) · LOT_STATUS_CHANGED(판정 뒤 다른 이유로 LOT 상태가 바뀌었다) · STOCK_MOVED(판정 뒤 재고를 옮겼거나 출고 요청이 걸려 있다). 오프라인 대기열에 넣지 않는다. 불량을 빼거나 채운 합격을 취소하면 그 판정이 뺀 수량만 판정한 LOT 으로 돌리고, 가져온 제품은 원래 LOT 의 원래 자리로 돌아간다. 불량 LOT 에 다른 판정이 뺀 불량이 남으면 LOT 과 부적합은 줄어든 수량으로 남고(remainingDefectLot), 남는 것이 없으면 불량 LOT 은 없어지고 부적합은 취소된다(voidedLot · 사용자 결정 2026-12-26). 이 판정의 불량 기록은 지운다. 되돌리는 수불의 영업일은 판정이 보낸 businessDate 다. 이런 합격은 판정한 LOT · 불량 LOT · 가져온 LOT 가운데 하나라도 재고를 옮겼으면(제품 입고 포함) STOCK_MOVED, 출하 피킹됐으면 LOT_ALREADY_PICKED, 불량 LOT 의 처분을 시작했으면(그 LOT 에 불량을 보탠 판정 모두) DISPOSITION_STARTED, 가져온 LOT 이 합격(NORMAL)이 아니게 됐으면 LOT_STATUS_CHANGED 로 막힌다. 같은 LOT 이 다른 판정에도 제품을 준 것은 재고를 옮긴 것으로 보지 않는다. 라벨은 다시 뽑지 않는다(사용자 결정 2026-12-26). 이 판정이 만든 불량 LOT 은 LOT_SPLIT 으로 보지 않는다(사용자 결정 2026-12-25).
      */
     post: {
       parameters: {
@@ -47206,7 +47206,7 @@ trace?: never;
             'application/json': components['schemas']['DispositionDecision'];
           };
         };
-        /** @description 검증 실패. 고쳐야 풀린다 선별로 생긴 부적합(sortedFromNonconformanceId 있음)에 정상·선별 판정이면 400 INVALID(dispositionTypeCode) — 폐기·재작업·특채만(FR-041). 입하 LOT 검사 부적합의 정상·폐기·재작업은 decisionQty 가 남은 수량과 같아야 한다 — 작으면 400 INVALID(decisionQty) · 판정 하나가 LOT 전부를 옮긴다(FR-038). */
+        /** @description 검증 실패. 고쳐야 풀린다 선별로 생긴 부적합(sortedFromNonconformanceId 있음)에 정상·선별 판정이면 400 INVALID(dispositionTypeCode) — 폐기·재작업·특채만(FR-041). 입하 LOT 검사 부적합의 정상·폐기·재작업은 decisionQty 가 남은 수량과 같아야 한다 — 작으면 400 INVALID(decisionQty) · 판정 하나가 LOT 전부를 옮긴다(FR-038). 생산 창고 OQC 에서 뺀 불량을 모은 불량 LOT 의 부적합도 같다 — 일부 수량 처분은 LOT 전체를 옮기므로 받지 않는다(사용자 결정 2026-12-26). */
         400: {
           headers: {
             [name: string]: unknown;
@@ -50163,7 +50163,7 @@ trace?: never;
           lotId?: number;
           /** @description 참이면 **검사 건(IQC · OQC)에 묶이지 않은 부적합만** 낸다 — 재작업/폐기 판정 의뢰(W-04-07)로 올린 반품 · 제품 부적합이다. 검사 조회·판정 OQC 탭 「구분: 판정 의뢰」가 쓴다(omf-all-around#354). ⛔ 화면이 응답을 걸러 대신하지 않는다(페이지 단위). */
           withoutInspectionRequestOnly?: boolean;
-          /** @description 이 검사 건에 묶인 부적합만 낸다 — 검사 조회·판정 OQC 탭이 생산 LOT 검사 건의 처분 상자에 쓴다(omf-all-around#520). 한 건에 여럿일 수 있다: 재작업 뒤 불량은 나눈 LOT 의 부적합이지만 원래 검사 건을 가리킨다. */
+          /** @description 이 검사 건에 묶인 부적합만 낸다 — 검사 조회·판정 OQC 탭이 생산 LOT 검사 건의 처분 상자에 쓴다(omf-all-around#520). 한 건에 여럿일 수 있다: 재작업 뒤 불량은 나눈 LOT 의 부적합이지만 원래 검사 건을 가리킨다. 생산 창고 OQC 가 여러 LOT 에서 뺀 불량을 모은 부적합은 그 가운데 어느 LOT 의 검사 건으로 찾아도 나온다(사용자 결정 2026-12-26). */
           inspectionRequestId?: number;
           /** @description 부적합 심각도 — 중대(CRITICAL) · 중(MAJOR) · 경(MINOR). ⭐ 화면 목업이 「심각도 중대」(W-03-10 §3)·「심각도 중」(W-04-07 §3)을 그려 3단계 축이 이미 서 있다. ⭐ 고객이 늘릴 수 있다 — 아래는 초기값(기본값)이지 닫힌 목록이 아니다. 값 목록은 GET /mdm/code-values?codeGroupCode=NONCONFORMANCE_SEVERITY 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
           severityCode?: string;
@@ -54146,7 +54146,7 @@ export interface components {
       /** @description 발견한 불량 — 선택이다. 합격 · 보류 · 불합격 모두 받는다(사용자 결정 2026-12-25). defectCodeId 는 사용 중인 상세 코드, defectQty 는 발견한 불량 개수(0 초과)라 합계를 검사 수량과 맞추지 않는다. 불량 기록(원천 OQC · 출하검사 공정)으로 남고, 불합격이면 부적합 설명에 이어 적힌다. removedQty 를 보내면 한 줄 이상 있어야 한다(400 REQUIRED). */
       defects?: components['schemas']['InspectionDefectInput'][];
       /**
-       * @description LOT 에서 뺄 불량 수량 — 빠지거나 0 이면 빼지 않는다. 합격(ACCEPTED)일 때만, POP 단말만 받는다(합격이 아니면 400 INVALID · 계정이면 403). 뺀 수량은 새 불량 LOT 이 되고 처분 대기 부적합이 선다. defects 의 defectQty 합계 이하, 검사 수량 미만, 고른 자리의 availableQty 이하여야 한다(400 RANGE). 전량이 불량이면 불합격으로 판정한다. 근거: 사용자 결정 2026-12-25
+       * @description LOT 에서 뺄 불량 수량 — 빠지거나 0 이면 빼지 않는다. 합격(ACCEPTED)일 때만, POP 단말만 받는다(합격이 아니면 400 INVALID · 계정이면 403). 뺀 수량은 같은 W/O 의 불량 LOT 에 모은다(처분 대기 부적합 하나). defects 의 defectQty 합계 이하, 검사 수량 미만, 고른 자리의 availableQty 이하여야 한다(400 RANGE). 전량이 불량이면 불합격으로 판정한다. 근거: 사용자 결정 2026-12-25
        * @example 2
        */
       removedQty?: number;
@@ -54195,7 +54195,7 @@ export interface components {
        * @example NC-20261217-0001
        */
       nonconformanceNo: string | null;
-      /** @description 뺀 수량으로 만든 불량 LOT — 빼지 않았으면 null. nonconformanceNo 는 그 LOT 에 세운 처분 대기 부적합 번호다(위 nonconformanceNo 는 불합격이 만든 번호만 낸다) */
+      /** @description 뺀 불량을 담은 불량 LOT — 빼지 않았으면 null. 같은 W/O 의 열린 불량 LOT 이 그 자리에 있으면 거기에 더하고, 없으면 새로 만든다(사용자 결정 2026-12-26). nonconformanceNo 는 그 LOT 의 처분 대기 부적합 번호다(위 nonconformanceNo 는 불합격이 만든 번호만 낸다) */
       defectLot: {
         /**
          * Format: int64
@@ -54204,8 +54204,21 @@ export interface components {
         lotId: number;
         /** @example P00000120261216000012-1 */
         lotNo: string;
-        /** @example 2 */
+        /**
+         * @description 이 판정이 뺀 수량
+         * @example 2
+         */
         qty: number;
+        /**
+         * @description 이번 것까지 이 불량 LOT 에 모은 수량 모두
+         * @example 16
+         */
+        totalQty?: number;
+        /**
+         * @description 이 판정이 새로 만든 불량 LOT 이면 true, 있던 불량 LOT 에 더했으면 false
+         * @example false
+         */
+        isNew?: boolean;
         /** @example NC-20261225-0001 */
         nonconformanceNo: string;
       } | null;
@@ -54234,7 +54247,7 @@ export interface components {
        */
       lotStatusCode: string;
       /**
-       * @description 함께 취소한 부적합 번호 — 불합격이 만든 부적합이나, 합격이 뺀 불량 LOT 의 부적합. 없으면 null.
+       * @description 함께 취소한 부적합 번호 — 불합격이 만든 부적합이나, 합격이 뺀 불량 LOT 의 부적합. 없거나, 불량 LOT 에 다른 판정이 뺀 불량이 남아 부적합도 남았으면 null.
        * @example NC-20261217-0001
        */
       cancelledNonconformanceNo: string | null;
@@ -54243,7 +54256,7 @@ export interface components {
        * @example 2026-12-25T03:00:00Z
        */
       cancelledAt: string;
-      /** @description 없어진 불량 LOT — 수량은 판정한 LOT 으로 돌아갔다. 이 LOT 의 라벨을 따로 뽑았으면 버린다. 뺀 적이 없는 판정이면 null */
+      /** @description 없어진 불량 LOT — 수량은 판정한 LOT 으로 돌아갔다. 이 LOT 의 라벨을 따로 뽑았으면 버린다. 뺀 적이 없는 판정이거나, 다른 판정이 뺀 불량이 남아 LOT 이 그대로 있으면(remainingDefectLot) null */
       voidedLot: {
         /**
          * Format: int64
@@ -54252,6 +54265,21 @@ export interface components {
         lotId: number;
         /** @example P00000120261216000012-1 */
         lotNo: string;
+      } | null;
+      /** @description 이 판정이 뺀 수량만 돌려주고 남은 불량 LOT — 다른 판정이 뺀 불량이 들어 있다. 부적합도 처분 대기로 남는다. 뺀 적이 없는 판정이거나 불량 LOT 이 없어졌으면(voidedLot) null. 근거: 사용자 결정 2026-12-26 */
+      remainingDefectLot?: {
+        /**
+         * Format: int64
+         * @example 1001
+         */
+        lotId: number;
+        /** @example P00000120261216000012-1 */
+        lotNo: string;
+        /**
+         * @description 취소한 뒤 남은 수량
+         * @example 14
+         */
+        totalQty: number;
       } | null;
       /** @description 늘 빈 배열이다 — 라벨을 새로 뽑지 않는다(사용자 결정 2026-12-26) */
       labels: components['schemas']['LotOqcLabel'][];
@@ -54307,7 +54335,7 @@ export interface components {
        * @example 0
        */
       removedQty: number;
-      /** @description 뺀 수량으로 만든 불량 LOT — 없으면 null */
+      /** @description 뺀 불량을 담은 불량 LOT — 없으면 null */
       defectLot: components['schemas']['LotOqcDefectLot'] | null;
       /** @description 채운 제품 — 가져온 LOT 별 합계. 없으면 빈 배열 */
       refills: components['schemas']['LotOqcRefill'][];
@@ -54356,6 +54384,11 @@ export interface components {
       /** @description 제품 입고 전 수량 — 라인에서 나온 뒤 아직 제품 창고에 넣지 않은 양. W/O 가 만든 생산 LOT 만 값이 있고 아니면 0. 검사 수량 = stocks 합 + receivableQty. */
       receivableQty: number;
       /**
+       * @description LOT 을 만든 W/O — 나눈 LOT 이면 원래 LOT 의 W/O. 뺀 불량은 이 W/O 마다 모은다. 없으면 null
+       * @example WO-261226-0001
+       */
+      workOrderNo?: string | null;
+      /**
        * Format: int64
        * @description 오늘(공장 현지 날짜) 유효한 품목 전용 OQC 기준 버전. 없거나 여럿이면 null(blockedCode=PLAN_NOT_FOUND).
        * @example 1001
@@ -54380,6 +54413,8 @@ export interface components {
         | null;
       /** @description 불량을 뺄 수 있는 자리 — 위치코드 순. 제품 입고 전 제품은 재공창고 자리로 나온다. 둘 이상이면 판정 저장에 removalLocationId 를 보낸다. removalBlockedCode 가 있으면 빈 배열. 근거: 사용자 결정 2026-12-25 */
       removalLocations: components['schemas']['LotOqcStockLocation'][];
+      /** @description 이 LOT 에서 불량을 빼면 들어갈 불량 LOT — removalLocations 의 자리 가운데 같은 W/O 의 열린 불량 LOT 이 있는 자리만 낸다. 없는 자리에서 빼면 새 불량 LOT 을 만든다. 저장할 때 다시 고르므로 그 사이 처분하거나 옮기면 달라질 수 있다. removalBlockedCode 가 있으면 빈 배열. 근거: 사용자 결정 2026-12-26 */
+      openDefectLots?: components['schemas']['LotOqcOpenDefectLot'][];
       /**
        * @description 불량을 빼고 채울 수 없는 이유 — null 이면 할 수 있다. 판정 자체는 이 값과 상관없이 blockedCode 가 null 이면 된다. 위에서부터 처음 맞는 값이다: SERIAL_LOT(시리얼 관리 품목) · NOT_IN_STOCK(재고로 잡히지 않은 입고 전 LOT — 재공창고가 없는 공장) · IN_TRANSIT(모두 이동 중이라 뺄 자리가 없다)
        * @example null
@@ -56416,7 +56451,27 @@ export interface components {
       /** @example 2 */
       qty: number;
     };
-    /** @description 판정이 뺀 수량으로 만든 불량 LOT. */
+    /** @description 지금 불량을 더 담을 수 있는 불량 LOT 과 그 자리. */
+    LotOqcOpenDefectLot: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      locationId: number;
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      lotId: number;
+      /** @example P00000120261216000012-1 */
+      lotNo: string;
+      /**
+       * @description 지금까지 모은 수량
+       * @example 14
+       */
+      totalQty: number;
+    };
+    /** @description 판정이 뺀 불량을 담은 불량 LOT — 같은 W/O 의 다른 판정이 뺀 불량도 이 LOT 에 모인다(사용자 결정 2026-12-26). */
     LotOqcDefectLot: {
       /**
        * Format: int64
@@ -56425,8 +56480,16 @@ export interface components {
       lotId: number;
       /** @example P00000120261216000012-1 */
       lotNo: string;
-      /** @example 2 */
+      /**
+       * @description 이 판정이 뺀 수량
+       * @example 2
+       */
       qty: number;
+      /**
+       * @description 이 불량 LOT 에 모은 수량 모두 — 취소한 판정이 뺀 수량은 세지 않는다
+       * @example 16
+       */
+      totalQty?: number;
     };
     /** @description 채운 제품 — 가져온 LOT 별 합계. */
     LotOqcRefill: {
@@ -78671,7 +78734,7 @@ export interface components {
        * @example 0
        */
       removedQty: number;
-      /** @description 뺀 수량으로 만든 불량 LOT — 없으면 null */
+      /** @description 뺀 불량을 담은 불량 LOT — 없으면 null */
       defectLot: components['schemas']['LotOqcDefectLot'] | null;
       /** @description 채운 제품 — 가져온 LOT 별 합계. 없으면 빈 배열 */
       refills: components['schemas']['LotOqcRefill'][];
@@ -80350,6 +80413,8 @@ export interface components {
       dispositionProgressCode: 'NOT_STARTED' | 'PARTIAL' | 'COMPLETED';
       /** @description 영향 LOT. 상세와 목록이 이 한 스키마를 공유하므로 필수로 둔다 — 상세(W-04-07 · W-03-10 ②)가 대상 LOT 표를 그리는 데 보장이 필요하다. ⛔ 목록의 「수량」 열은 이 배열을 세어 만들지 않는다 — affectedQtyTotal 이 그 자리다. 근거: W-03-10 §3 · §4-A · omf-mes#253 */
       lots: components['schemas']['NonconformanceLot'][];
+      /** @description 생산 창고 OQC 가 불량을 빼 모은 부적합만 — 어느 LOT 의 어느 판정이 몇 개를 뺐는지. 판정 순. 취소한 판정은 없다. 그 밖의 부적합은 빈 배열. 근거: 사용자 결정 2026-12-26 */
+      removedFrom?: components['schemas']['NonconformanceRemovedFrom'][];
       /** @example 1 */
       versionNo?: number;
       /**
@@ -80397,6 +80462,51 @@ export interface components {
        */
       responsibleDepartmentId?: number | null;
       lots: components['schemas']['NonconformanceLotCreate'][];
+    };
+    /** @description 모은 불량 LOT 에 불량을 보탠 OQC 판정 하나(사용자 결정 2026-12-26). */
+    NonconformanceRemovedFrom: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      inspectionResultId: number;
+      /**
+       * Format: int64
+       * @description 불량을 뺀 LOT
+       * @example 1001
+       */
+      lotId: number;
+      /** @example P00000120261216000012 */
+      lotNo: string;
+      /**
+       * @description 이 판정이 뺀 수량
+       * @example 2
+       */
+      qty: number;
+      /**
+       * Format: date-time
+       * @example 2026-12-26T03:00:00Z
+       */
+      inspectedAt: string;
+      /** @description 이 판정이 적은 불량 내역 — 등록 순 */
+      defects: components['schemas']['NonconformanceRemovedDefect'][];
+    };
+    /** @description OQC 판정이 적은 불량 내역 한 줄. */
+    NonconformanceRemovedDefect: {
+      /**
+       * Format: int64
+       * @example 1001
+       */
+      defectCodeId: number;
+      /** @example INJ-01 */
+      defectCode: string;
+      /** @example 가스 */
+      defectName: string;
+      nameKo?: string;
+      nameVi?: string;
+      /** @example 3 */
+      defectQty: number;
+      defectDescription?: string;
     };
     NonconformanceLot: {
       /**

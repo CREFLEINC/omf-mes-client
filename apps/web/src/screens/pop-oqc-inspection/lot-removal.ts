@@ -7,6 +7,7 @@ import { locationLabelWithRole } from '../../patterns/system-location';
 import {
   conflictingLotIdOf,
   errorCodesOf,
+  type LotOqcInspectionResult,
   type LotOqcLookup,
   type RemovalInput,
 } from './lot-model';
@@ -179,6 +180,42 @@ export const removalErrorOf = (error: ApiError | null): string | null => {
   const code = errorCodesOf(error).find((each) => isOneOf(t.blocked, each));
 
   return code === undefined ? null : t.blocked[code];
+};
+
+export const defectBoxNameOf = (workOrderNo: string | null | undefined): string =>
+  workOrderNo == null ? t.box.sameWorkOrder : t.box.ofWorkOrder(workOrderNo);
+
+const newDefectBoxTextOf = (workOrderNo: string | null | undefined): string =>
+  workOrderNo == null ? t.box.create : `${t.box.create}. ${t.box.write(workOrderNo)}`;
+
+export const defectBoxTextOf = (
+  lookup: LotOqcLookup,
+  draft: RemovalDraft,
+  removedQty: number,
+): string | null => {
+  const { openDefectLots, workOrderNo, uomCode } = lookup;
+  if (openDefectLots === undefined) return null;
+  const location = locationOf(lookup.removalLocations, draft.locationId);
+  const open = openDefectLots.find((each) => each.locationId === location?.locationId);
+
+  return open === undefined
+    ? newDefectBoxTextOf(workOrderNo)
+    : t.box.add(
+        defectBoxNameOf(workOrderNo),
+        formatBaseQty(open.totalQty, uomCode),
+        formatBaseQty(sumOf([open.totalQty, removedQty]), uomCode),
+      );
+};
+
+export const savedDefectBoxTextOf = (
+  { workOrderNo, uomCode }: Pick<LotOqcLookup, 'workOrderNo' | 'uomCode'>,
+  { totalQty, isNew }: NonNullable<LotOqcInspectionResult['defectLot']>,
+): string | null => {
+  if (totalQty === undefined) return null;
+
+  return isNew === true
+    ? newDefectBoxTextOf(workOrderNo)
+    : t.box.total(defectBoxNameOf(workOrderNo), formatBaseQty(totalQty, uomCode));
 };
 
 export const removalSummaryOf = ({
