@@ -198,8 +198,11 @@
   padding-bottom: var(--space-2);
   color: var(--on-surface-variant);
   font: var(--type-label-sm);
-  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   white-space: normal;
   overflow-wrap: anywhere;
+}
+
+.pda-table tr.pda-table__note--code > td {
+  font-family: var(--font-mono);
 }

@@ -113,7 +113,7 @@ const EntryRows = ({ summary, children }: { summary: string | undefined; childre
   <>
     <tr data-has-note={summary === undefined ? undefined : 'true'}>{children}</tr>
     {summary === undefined ? null : (
-      <tr className="pda-table__note">
+      <tr className="pda-table__note pda-table__note--code">
         <td />
         <td colSpan={3}>{summary}</td>
       </tr>

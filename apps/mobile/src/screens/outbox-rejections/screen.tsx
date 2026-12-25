@@ -127,7 +127,7 @@ const RecordRows = ({
     <tr data-open="true" data-has-note="true" onClick={onOpen}>
       {children}
     </tr>
-    <tr className="pda-table__note" data-open="true" onClick={onOpen}>
+    <tr className="pda-table__note pda-table__note--code" data-open="true" onClick={onOpen}>
       <td />
       <td colSpan={3}>
         <span className="outbox-rejections__when">{when}</span>

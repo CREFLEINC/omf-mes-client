@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useEffect, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
@@ -212,19 +212,32 @@ describe('임시 위치 적재 화면', () => {
     mount({ task: task() });
     await screen.findByText(/PT-2026-0007/);
 
-    const fields = document.querySelector('.temporary__task-fields');
+    const card = screen.getByRole('group', { name: messages.taskFlow.header.label });
 
-    expect([...(fields?.querySelectorAll('dt') ?? [])].map((dt) => dt.textContent)).toEqual([
+    expect([...card.querySelectorAll('dt')].map((dt) => dt.textContent)).toEqual([
       '품목',
-      '요청 번호',
       '수량',
+      '요청 번호',
     ]);
   });
 
-  it('정위치 이동이 남는다는 것을 먼저 말한다', async () => {
+  it('작업 카드에 임시 적치임을 표시하고 안내 문장은 두지 않는다', async () => {
+    mount({ task: task() });
+    await screen.findByText(/PT-2026-0007/);
+
+    const card = screen.getByRole('group', { name: messages.taskFlow.header.label });
+
+    expect(within(card).getByText('임시 적치')).toBeTruthy();
+    expect(screen.queryByText(/정위치 이동은 별도로/)).toBeNull();
+  });
+
+  it('스캔 칸이 작업 카드보다 위에 있다', async () => {
     mount({ task: task() });
 
-    expect(await screen.findByText('임시 적치입니다')).toBeTruthy();
+    const scan = await screen.findByLabelText('임시 위치 코드 스캔');
+    const card = screen.getByRole('group', { name: messages.taskFlow.header.label });
+
+    expect(scan.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('목록에 둘 수 있는 위치를 보이고 적치 대기는 뺀다', async () => {
@@ -290,6 +303,7 @@ describe('임시 위치 적재 화면', () => {
 
     await user.click(chosen);
 
+    expect(chosen).toBeChecked();
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '임시 적치 등록' })).not.toBeDisabled();
     });
@@ -724,14 +738,14 @@ describe('임시 위치 적재 — LOT 모드(피처 009)', () => {
     mount(handoff());
 
     const radios = await screen.findAllByRole('radio');
-    expect(radios.map((each) => each.closest('label')?.textContent ?? '')).toEqual([
+    expect(radios.map((each) => each.textContent ?? '')).toEqual([
       expect.stringContaining('원자재창고'),
       expect.stringContaining('외부창고'),
       expect.stringContaining('부자재창고'),
     ]);
     expect(screen.getByText(messages.temporaryPutaway.lot.designatedCount('2'))).toBeTruthy();
     expect(screen.getByText(messages.temporaryPutaway.lot.noDesignated)).toBeTruthy();
-    expect(screen.getByText(messages.temporaryPutaway.lot.notice)).toBeTruthy();
+    expect(screen.queryByText(/창고 전체 위치로 입고됩니다/)).toBeNull();
     expect(screen.queryByText(messages.temporaryPutaway.reason.legend)).toBeNull();
     expect(screen.queryByLabelText('임시 위치 코드 스캔')).toBeNull();
     expect(screen.getByRole('button', { name: '임시 적치 등록' })).toBeDisabled();
