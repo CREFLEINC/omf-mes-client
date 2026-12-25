@@ -6,8 +6,6 @@ export const locationMove: Translated<typeof ko.locationMove> = {
   scan: {
     label: 'Quét nhãn LOT vật tư hoặc nhãn vị trí',
     prompt: 'Hãy quét nhãn LOT vật tư hoặc nhãn vị trí đến',
-    manualLabel: 'Nhập tay',
-    manualSubmit: 'Nhập',
     checking: 'Đang kiểm tra nhãn',
     unknown: 'Nhãn chưa được đăng ký',
     close: 'Đóng thông báo',

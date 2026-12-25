@@ -4,8 +4,6 @@ export const productLotSplitConfirm = {
   scan: {
     label: '분리 라벨 스캔',
     hint: '원래 LOT 또는 새 LOT 라벨',
-    manualLabel: '직접 입력',
-    manualSubmit: '확인',
     looking: (lotNo: string) => `${lotNo} 분리 기록을 찾는 중입니다`,
     confirming: '분리를 확인하는 중입니다',
   },

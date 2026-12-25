@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { AlertBanner, Chip, IconButton } from '@crefle/web-ui';
+import { AlertBanner, Chip } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useMemo, useRef, useState } from 'react';
 
@@ -506,19 +506,7 @@ export const ProductPickingScreen = () => {
       </section>
       {requests.isError ? <AlertBanner variant="error" title={t.requests.loadFailed} /> : null}
 
-      <ScanZone
-        field={scanField}
-        label={t.scan.label}
-        prompt={t.scan.hint}
-        tools={
-          <IconButton
-            icon={scanField.manual ? 'keyboard_return' : 'keyboard'}
-            size="lg"
-            aria-label={scanField.manual ? t.scan.manualSubmit : t.scan.manualLabel}
-            onClick={scanField.manual ? scanField.submitManual : scanField.openManual}
-          />
-        }
-      />
+      <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.hint} />
 
       <div role="status" className="picking__status">
         {pick.isPending ? <p data-full-lot={pick.variables.lotNo}>{t.scan.pending(pick.variables.lotNo)}</p> : null}

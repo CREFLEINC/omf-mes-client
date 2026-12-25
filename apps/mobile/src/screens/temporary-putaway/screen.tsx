@@ -289,26 +289,17 @@ const TemporaryTaskMode = () => {
               : undefined
           }
           tools={
-            <span className="temporary__zone-buttons">
-              {locations.data === undefined || listOpen ? null : (
-                <IconButton
-                  className="temporary__zone-button"
-                  icon="list"
-                  size="lg"
-                  aria-label={t.location.pickAction}
-                  onClick={() => {
-                    setListOpen(true);
-                  }}
-                />
-              )}
+            locations.data === undefined || listOpen ? undefined : (
               <IconButton
                 className="temporary__zone-button"
-                icon={scanField.manual ? 'keyboard_return' : 'keyboard'}
+                icon="list"
                 size="lg"
-                aria-label={scanField.manual ? t.location.manualSubmit : t.location.manual}
-                onClick={scanField.manual ? scanField.submitManual : scanField.openManual}
+                aria-label={t.location.pickAction}
+                onClick={() => {
+                  setListOpen(true);
+                }}
               />
-            </span>
+            )
           }
         />
         {scanned !== null && byCode.isPending ? <p role="status">{t.location.loading}</p> : null}

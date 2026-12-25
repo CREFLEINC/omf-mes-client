@@ -430,11 +430,9 @@ const openOrder = async (user: User) => {
 };
 
 const scan = async (user: User, value: string) => {
-  await user.click(screen.getByRole('button', { name: t.order.manual }));
   const field = screen.getByLabelText(t.order.scan);
   await user.clear(field);
-  await user.type(field, value);
-  await user.click(screen.getByRole('button', { name: t.order.manual }));
+  await user.type(field, `${value}{Enter}`);
 };
 
 const summaryRow = (itemCode: string) => {

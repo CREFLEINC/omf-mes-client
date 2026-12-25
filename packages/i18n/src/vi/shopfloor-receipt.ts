@@ -18,8 +18,6 @@ export const shopfloorReceipt: Translated<typeof ko.shopfloorReceipt> = {
     workOrderReceipt: 'Nhận vật tư theo lệnh sản xuất',
     scanLabel: 'Nhãn LOT vật tư hoặc số phiếu xuất kho',
     scanPlaceholder: 'Hãy quét nhãn LOT vật tư',
-    manualLabel: 'Nhập tay',
-    manualSubmit: 'Đưa vào',
     loading: 'Đang tải phiếu xuất kho',
     notFound: (code: string) => `Không tìm thấy LOT vật tư hay phiếu xuất kho nào khớp với ${code}`,
     splitFrom: (lotNo: string) => `LOT tách · LOT gốc ${lotNo}`,

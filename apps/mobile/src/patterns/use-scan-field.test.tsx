@@ -21,13 +21,6 @@ const Probe = ({
       <input aria-label="스캔" ref={field.ref} />
       <button type="button">다른 곳</button>
       <input aria-label="수량" />
-      <button type="button" onClick={field.openManual}>
-        직접 입력
-      </button>
-      <button type="button" onClick={field.submitManual}>
-        찾기
-      </button>
-      <p>{field.manual ? '손 입력 중' : '스캔 대기'}</p>
       {field.pending === null ? null : (
         <>
           <p>{`되물음 ${field.pending}`}</p>
@@ -59,60 +52,9 @@ describe('스캔 필드 결선', () => {
     expect(screen.getByLabelText('스캔')).toHaveFocus();
   });
 
-  it('직접 입력을 열면 소프트 키보드를 받는다', async () => {
-    const user = userEvent.setup();
+  it('스캔 칸은 소프트 키보드를 띄우지 않는다', () => {
     render(<Probe onScan={vi.fn()} />);
 
-    expect(screen.getByLabelText('스캔')).toHaveAttribute('inputmode', 'none');
-
-    await user.click(screen.getByRole('button', { name: '직접 입력' }));
-
-    expect(screen.getByLabelText('스캔')).toHaveAttribute('inputmode', 'text');
-    expect(screen.getByText('손 입력 중')).toBeTruthy();
-  });
-
-  it('손으로 적은 것을 스캔값과 같은 길로 넘긴다', async () => {
-    const user = userEvent.setup();
-    const onScan = vi.fn();
-    render(<Probe onScan={onScan} />);
-
-    await user.click(screen.getByRole('button', { name: '직접 입력' }));
-    await user.type(screen.getByLabelText('스캔'), 'SYN-LOT-0010');
-    await user.click(screen.getByRole('button', { name: '찾기' }));
-
-    expect(onScan).toHaveBeenCalledWith('SYN-LOT-0010');
-    expect(screen.getByText('스캔 대기')).toBeTruthy();
-  });
-
-  it('손으로 넘긴 뒤에도 다음 스캔을 온전히 받는다', async () => {
-    const user = userEvent.setup();
-    const onScan = vi.fn();
-    render(<Probe onScan={onScan} />);
-
-    await user.click(screen.getByRole('button', { name: '직접 입력' }));
-    await user.type(screen.getByLabelText('스캔'), 'ABC');
-    await user.click(screen.getByRole('button', { name: '찾기' }));
-    onScan.mockClear();
-
-    await user.type(screen.getByLabelText('스캔'), 'XYZ');
-
-    await waitFor(() => {
-      expect(onScan).toHaveBeenCalledWith('XYZ');
-    });
-  });
-
-  it('직접 입력 중에 스캔이 오면 손 입력을 접는다', async () => {
-    const user = userEvent.setup();
-    const onScan = vi.fn();
-    render(<Probe onScan={onScan} />);
-
-    await user.click(screen.getByRole('button', { name: '직접 입력' }));
-    expect(screen.getByText('손 입력 중')).toBeTruthy();
-
-    await user.type(screen.getByLabelText('스캔'), 'SYN-LOT-0011{Enter}');
-
-    expect(onScan).toHaveBeenCalledWith('SYN-LOT-0011');
-    expect(screen.getByText('스캔 대기')).toBeTruthy();
     expect(screen.getByLabelText('스캔')).toHaveAttribute('inputmode', 'none');
   });
 
@@ -366,28 +308,6 @@ describe('스캔 필드 결선', () => {
 
     expect(onScan).toHaveBeenCalledTimes(1);
     expect(onScan).toHaveBeenCalledWith('SYN-LOT-0002');
-  });
-  it('손 입력을 끝내면 포커스를 한 번 빼서 자판을 내린다', async () => {
-    const user = userEvent.setup();
-    render(<Probe onScan={vi.fn()} />);
-
-    const field = screen.getByLabelText('스캔');
-    const 흐름: string[] = [];
-    field.addEventListener('blur', () => 흐름.push('빠짐'));
-    field.addEventListener('focus', () => 흐름.push('돌아옴'));
-
-    await user.click(screen.getByRole('button', { name: '직접 입력' }));
-    흐름.length = 0;
-    await user.type(field, 'ABC');
-    await user.click(screen.getByRole('button', { name: '찾기' }));
-
-    await waitFor(() => {
-      expect(흐름).toContain('빠짐');
-    });
-    await waitFor(() => {
-      expect(field).toHaveFocus();
-    });
-    expect(field).toHaveAttribute('inputmode', 'none');
   });
 });
 

@@ -1,4 +1,4 @@
-import { AlertBanner, IconButton, Radio, Select, Tabs } from '@crefle/web-ui';
+import { AlertBanner, Radio, Select, Tabs } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { playErrorTone } from '../../patterns/error-tone';
@@ -614,15 +614,6 @@ export const StockTransferScreen = () => {
       />
     ) : null;
 
-  const manualTool = (field: typeof sendField, label: string, submit: string) => (
-    <IconButton
-      icon={field.manual ? 'keyboard_return' : 'keyboard'}
-      size="lg"
-      aria-label={field.manual ? submit : label}
-      onClick={field.manual ? field.submitManual : field.openManual}
-    />
-  );
-
   if (shipped !== null) {
     return (
       <div className="stock-transfer with-bottom-action-bar">
@@ -647,11 +638,6 @@ export const StockTransferScreen = () => {
                   : wrongArrival
                     ? t.to.otherWarehouse(warehouseNameOf(shipped.transfer.toWarehouseId) ?? '')
                     : undefined
-            }
-            tools={
-              leftToCheck > 0
-                ? manualTool(arriveField, t.scan.manualLabel, t.scan.manualSubmit)
-                : manualTool(arriveField, t.to.manualLabel, t.to.manualSubmit)
             }
           />
         ) : null}
@@ -873,7 +859,6 @@ export const StockTransferScreen = () => {
         field={sendField}
         label={t.scan.label}
         prompt={tab === 'receive' ? t.scan.receivePrompt : t.scan.prompt}
-        tools={manualTool(sendField, t.scan.manualLabel, t.scan.manualSubmit)}
       />
       <div className="stock-transfer__status">{tab === 'receive' ? receiveNotice : notice}</div>
       {saveFailed ? (

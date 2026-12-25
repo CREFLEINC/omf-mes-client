@@ -4,8 +4,6 @@ export const productLotSplitConfirm = {
   scan: {
     label: 'Quét nhãn tách',
     hint: 'Nhãn LOT gốc hoặc LOT mới',
-    manualLabel: 'Nhập tay',
-    manualSubmit: 'Xác nhận',
     looking: (lotNo: string) => `Đang tìm lần tách của ${lotNo}`,
     confirming: 'Đang xác nhận tách',
   },

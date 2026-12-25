@@ -39,8 +39,6 @@ export const temporaryPutaway: Translated<typeof ko.temporaryPutaway> = {
     chosen: (code: string, name: string) => `${code} ${name}`,
     pickAction: 'Chọn từ danh sách',
     standby: 'Vị trí khác: quét lại',
-    manual: 'Nhập tay',
-    manualSubmit: 'Dùng vị trí đã nhập',
     locked: 'Quét hoặc chọn vị trí tạm trong danh sách để tiếp tục',
   },
   reason: {

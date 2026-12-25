@@ -105,8 +105,6 @@ export const productPicking: Translated<typeof ko.productPicking> = {
     label: 'Quét LOT thành phẩm',
     hint: 'Quét nhãn LOT để lấy hàng vào dòng của kho đó',
     placeholder: 'Hãy quét mã QR của LOT thành phẩm',
-    manualLabel: 'Nhập tay',
-    manualSubmit: 'Lấy hàng',
     pending: (lotNo: string) => `Đang lấy ${lotNo}`,
   },
   picked: {

@@ -36,8 +36,6 @@ export const temporaryPutaway = {
     chosen: (code: string, name: string) => `${code} ${name}`,
     pickAction: '목록에서 선택',
     standby: '다른 위치면 다시 스캔',
-    manual: '직접 입력',
-    manualSubmit: '입력한 위치로',
     locked: '임시 위치를 스캔하거나 목록에서 선택하면 진행합니다',
   },
   reason: {

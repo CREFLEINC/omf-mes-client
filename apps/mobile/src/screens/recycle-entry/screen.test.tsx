@@ -123,9 +123,7 @@ const entryRoute = (seen: Request[], lotNo = '0001234500000012002607310001230007
 });
 
 const findItem = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(await screen.findByRole('button', { name: '직접 입력' }));
-  await user.type(await screen.findByLabelText('품목코드'), CODE);
-  await user.click(screen.getByRole('button', { name: '조회' }));
+  await user.type(await screen.findByLabelText('품목코드'), `${CODE}{Enter}`);
 };
 
 const fill = async (user: ReturnType<typeof userEvent.setup>, qty: string) => {

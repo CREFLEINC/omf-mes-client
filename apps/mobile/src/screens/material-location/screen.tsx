@@ -1,4 +1,4 @@
-import { AlertBanner, EmptyState, Icon, IconButton } from '@crefle/web-ui';
+import { AlertBanner, EmptyState, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { Fragment, useEffect, useRef, useState } from 'react';
@@ -271,14 +271,6 @@ export const MaterialLocationScreen = () => {
         label={t.scan.label}
         prompt={t.scan.placeholder}
         error={notFound ? t.notFound(code ?? '') : undefined}
-        tools={
-          <IconButton
-            icon={scanField.manual ? 'keyboard_return' : 'keyboard'}
-            size="lg"
-            aria-label={scanField.manual ? t.scan.manualSubmit : t.scan.manualEntry}
-            onClick={scanField.manual ? scanField.submitManual : scanField.openManual}
-          />
-        }
       />
 
       {unreachable ? (

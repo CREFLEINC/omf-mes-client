@@ -1,4 +1,4 @@
-import { AlertBanner, Chip, IconButton, Table, Tabs, TextField, type Column } from '@crefle/web-ui';
+import { AlertBanner, Chip, Table, Tabs, TextField, type Column } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -467,19 +467,7 @@ export const RepairRoundtripScreen = () => {
       {online ? null : <AlertBanner variant="warning" title={t.offline.duringWork} />}
       {done === null ? null : <AlertBanner variant="success" title={done} />}
 
-      <ScanZone
-        field={scanField}
-        label={required(t.scan.label)}
-        prompt={t.scan.placeholder}
-        tools={
-          <IconButton
-            icon={scanField.manual ? 'keyboard_return' : 'keyboard'}
-            size="lg"
-            aria-label={scanField.manual ? t.scan.manualSubmit : t.scan.manualLabel}
-            onClick={scanField.manual ? scanField.submitManual : scanField.openManual}
-          />
-        }
-      />
+      <ScanZone field={scanField} label={required(t.scan.label)} prompt={t.scan.placeholder} />
 
       <Tabs
         aria-label={t.title}

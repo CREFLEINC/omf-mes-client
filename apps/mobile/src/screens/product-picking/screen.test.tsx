@@ -182,15 +182,10 @@ const setOnline = (value: boolean) => {
 type User = ReturnType<typeof userEvent.setup>;
 
 const scan = async (user: User, value: string) => {
-  if (screen.queryByRole('button', { name: '피킹' }) === null) {
-    await user.click(await screen.findByRole('button', { name: '직접 입력' }));
-  }
-
-  const field = screen.getByLabelText('제품 LOT 스캔');
+  const field = await screen.findByLabelText('제품 LOT 스캔');
 
   await user.clear(field);
-  await user.type(field, value);
-  await user.click(screen.getByRole('button', { name: '피킹' }));
+  await user.type(field, `${value}{Enter}`);
 };
 
 const openRequest = async (user: User) => {

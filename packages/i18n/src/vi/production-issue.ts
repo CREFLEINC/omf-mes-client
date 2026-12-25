@@ -37,7 +37,6 @@ export const productionIssue: Translated<typeof ko.productionIssue> = {
     },
     scan: 'Hãy quét LOT vật tư',
     scanSub: 'Không cần chọn dòng. Lấy nguyên LOT',
-    manual: 'Số LOT vật tư',
     picking: 'Đang lấy LOT.',
     loading: 'Đang tải phiếu xuất kho.',
     loadFailed: 'Không tải được phiếu xuất kho.',

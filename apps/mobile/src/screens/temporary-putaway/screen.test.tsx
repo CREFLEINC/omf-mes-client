@@ -295,19 +295,6 @@ describe('임시 위치 적재 화면', () => {
     });
   });
 
-  it('위치 코드를 손으로 쳐서 잡는다', async () => {
-    const user = userEvent.setup();
-    mount({ task: task() });
-
-    await screen.findByLabelText('임시 위치 코드 스캔');
-
-    await user.click(screen.getByRole('button', { name: '직접 입력' }));
-    await user.type(screen.getByLabelText('임시 위치 코드 스캔'), 'A-01-03');
-    await user.click(screen.getByRole('button', { name: '입력한 위치로' }));
-
-    expect((await screen.findAllByText('A-01-03 자재 A열')).length).toBeGreaterThan(0);
-  });
-
   it('스캔한 위치를 임시 위치로 잡는다', async () => {
     const user = userEvent.setup();
     mount({ task: task() });

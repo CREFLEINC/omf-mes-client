@@ -15,8 +15,6 @@ export const shopfloorReceipt = {
     workOrderReceipt: '작업지시 자재 수령',
     scanLabel: '자재 LOT 라벨 또는 출고번호',
     scanPlaceholder: '자재 LOT 라벨을 스캔해 주세요',
-    manualLabel: '직접 입력',
-    manualSubmit: '입력',
     loading: '출고 전표를 불러오는 중입니다',
     notFound: (code: string) => `자재 LOT 또는 출고 전표를 찾을 수 없습니다 (${code})`,
     splitFrom: (lotNo: string) => `원래 LOT ${lotNo}에서 분할`,

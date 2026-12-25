@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, IconButton, Progress, Select, TextField } from '@crefle/web-ui';
+import { AlertBanner, Icon, Progress, Select, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
@@ -450,14 +450,6 @@ export const PhysicalCountScreen = () => {
             prompt={t.location.scanPlaceholder}
             error={
               scanned !== null && location.data === null ? t.location.notFound(scanned) : undefined
-            }
-            tools={
-              <IconButton
-                icon={scanField.manual ? 'keyboard_return' : 'keyboard'}
-                size="lg"
-                aria-label={scanField.manual ? t.location.manualSubmit : t.location.manualLabel}
-                onClick={scanField.manual ? scanField.submitManual : scanField.openManual}
-              />
             }
           />
 

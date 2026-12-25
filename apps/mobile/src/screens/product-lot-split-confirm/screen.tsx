@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, IconButton } from '@crefle/web-ui';
+import { AlertBanner, Icon } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useRef, useState } from 'react';
 
@@ -186,19 +186,7 @@ export const ProductLotSplitConfirmScreen = () => {
             progress={{ done: confirmed ? 2 : scanned === null ? 0 : 1, total: 2 }}
           />
         )}
-        <ScanZone
-          field={scanField}
-          label={t.scan.label}
-          prompt={t.scan.hint}
-          tools={
-            <IconButton
-              icon={scanField.manual ? 'keyboard_return' : 'keyboard'}
-              size="lg"
-              aria-label={scanField.manual ? t.scan.manualSubmit : t.scan.manualLabel}
-              onClick={scanField.manual ? scanField.submitManual : scanField.openManual}
-            />
-          }
-        />
+        <ScanZone field={scanField} label={t.scan.label} prompt={t.scan.hint} />
         <div role="status" className="split-confirm__status">
           {find.isPending ? <p>{t.scan.looking(find.variables)}</p> : null}
           {confirm.isPending ? <p>{t.scan.confirming}</p> : null}

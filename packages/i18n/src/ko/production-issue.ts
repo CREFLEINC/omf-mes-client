@@ -34,7 +34,6 @@ export const productionIssue = {
     },
     scan: '자재 LOT 을 스캔해 주세요',
     scanSub: '라인을 선택하지 않아도 됩니다. LOT 을 전량 피킹합니다',
-    manual: '자재 LOT 번호',
     picking: 'LOT 을 피킹하는 중입니다.',
     loading: '요청서를 불러오는 중입니다.',
     loadFailed: '요청서를 불러오지 못했습니다.',

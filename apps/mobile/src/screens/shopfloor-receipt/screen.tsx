@@ -1,4 +1,4 @@
-import { AlertBanner, Icon, IconButton, Select, TextField } from '@crefle/web-ui';
+import { AlertBanner, Icon, Select, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
@@ -448,14 +448,6 @@ export const ShopfloorReceiptScreen = () => {
         field={scanField}
         label={required(t.issue.scanLabel)}
         prompt={t.issue.scanPlaceholder}
-        tools={
-          <IconButton
-            icon={scanField.manual ? 'keyboard_return' : 'keyboard'}
-            size="lg"
-            aria-label={scanField.manual ? t.issue.manualSubmit : t.issue.manualLabel}
-            onClick={scanField.manual ? scanField.submitManual : scanField.openManual}
-          />
-        }
       />
 
       {scanned === null && terminalWarehouseId !== null && terminalWarehouseId !== undefined ? (

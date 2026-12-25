@@ -8,8 +8,6 @@ export const recycleEntry: Translated<typeof ko.recycleEntry> = {
     legend: 'Mặt hàng',
     label: 'Mã mặt hàng',
     placeholder: 'Hãy quét mã mặt hàng',
-    manualLabel: 'Nhập tay',
-    manualSubmit: 'Tìm',
     searching: 'Đang tìm mặt hàng',
     loadFailed: 'Không xác nhận được mặt hàng',
     notFound: (itemCode: string) => `Mặt hàng chưa được đăng ký — đã đọc ${itemCode}`,
