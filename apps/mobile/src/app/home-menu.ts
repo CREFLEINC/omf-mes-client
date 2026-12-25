@@ -120,6 +120,7 @@ export const homeAreas: HomeArea[] = [
       {
         to: '/shopfloor-receipt',
         warehouseTypes: [PRODUCTION_WAREHOUSE],
+        countKey: 'shopfloorReceipt',
         label: messages.shopfloorReceipt.title,
         icon: 'factory',
         description: t.screens.shopfloorReceipt,
