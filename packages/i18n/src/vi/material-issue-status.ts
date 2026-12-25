@@ -36,6 +36,7 @@ export const materialIssueStatus: Translated<typeof ko.materialIssueStatus> = {
   columns: {
     requestNo: 'Số yêu cầu',
     workOrder: 'W/O',
+    productionLine: 'Dòng sản xuất',
     productionDate: 'Ngày sản xuất',
     issueWorkDate: 'Ngày dự kiến xuất kho',
     issueCompletedDate: 'Ngày hoàn tất xuất kho',

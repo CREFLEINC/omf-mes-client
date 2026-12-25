@@ -32,6 +32,7 @@ export const materialIssueStatus = {
   columns: {
     requestNo: '요청번호',
     workOrder: 'W/O',
+    productionLine: '생산라인',
     productionDate: '생산일',
     issueWorkDate: '출고 예정일',
     issueCompletedDate: '출고 완료일',

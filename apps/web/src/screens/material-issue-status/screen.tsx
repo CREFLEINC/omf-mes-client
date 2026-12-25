@@ -10,6 +10,7 @@ import {
   Switch,
   TextField,
 } from '@crefle/web-ui';
+import { demandLineCodes } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
@@ -439,6 +440,12 @@ export const MaterialIssueStatusScreen = ({
       key: 'sourceWarehouse',
       header: t.columns.sourceWarehouse,
       render: (request) => request.sourceWarehouseName ?? '—',
+    },
+    {
+      key: 'productionLine',
+      header: t.columns.productionLine,
+      width: '112px',
+      render: (request) => demandLineCodes(request.demandWorkOrders).join(', '),
     },
     {
       key: 'lineCount',
