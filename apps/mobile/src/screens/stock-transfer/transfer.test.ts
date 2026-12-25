@@ -59,6 +59,7 @@ const transfer = (): StockTransfer => ({
   toWarehouseId: 1003,
   requestedAt: '2026-09-07T09:00:00+09:00',
   statusCode: 'IN_TRANSIT',
+  versionNo: 1,
 });
 
 const shippedLine = (overrides: Partial<StockTransferLine> = {}): StockTransferLine => ({

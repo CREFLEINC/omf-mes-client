@@ -1,0 +1,74 @@
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+
+import { useApiClient } from '../../patterns/api-context';
+import { runRequest } from '../../patterns/request';
+import { pickingKeys } from '../material-picking/queries';
+import { withLines, type UnfinishedTransfer } from './queries';
+
+const RECENT_SIZE = 100;
+
+const cancellableKeys = {
+  all: ['stock-transfer-cancellable'] as const,
+  sentFrom: (warehouseId: number) => ['stock-transfer-cancellable', warehouseId] as const,
+};
+
+export const useCancellableTransfers = (
+  warehouseId: number,
+): UseQueryResult<UnfinishedTransfer[]> => {
+  const { client } = useApiClient();
+
+  return useQuery({
+    queryKey: cancellableKeys.sentFrom(warehouseId),
+    staleTime: 0,
+    refetchOnMount: 'always',
+    queryFn: async () => {
+      const found = await runRequest(() =>
+        client.GET('/logistics/stock-transfers', {
+          params: {
+            query: {
+              dispatchCancelableOnly: true,
+              fromWarehouseId: warehouseId,
+              size: RECENT_SIZE,
+            },
+          },
+        }),
+      );
+
+      return withLines(client, found.items);
+    },
+  });
+};
+
+export interface CancelDispatchVariables {
+  stockTransferId: number;
+  versionNo: number;
+  cancelReason: string;
+  workerNo: string;
+  idempotencyKey: string;
+}
+
+export const useCancelDispatch = () => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      stockTransferId,
+      versionNo,
+      cancelReason,
+      workerNo,
+      idempotencyKey,
+    }: CancelDispatchVariables) =>
+      runRequest(() =>
+        client.POST('/logistics/stock-transfers/{stockTransferId}:cancel', {
+          params: {
+            path: { stockTransferId },
+            header: { 'Idempotency-Key': idempotencyKey, 'X-Worker-No': workerNo },
+          },
+          body: { versionNo, cancelReason },
+        }),
+      ),
+    onSuccess: () => queryClient.resetQueries({ queryKey: pickingKeys.stocks() }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: cancellableKeys.all }),
+  });
+};

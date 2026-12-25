@@ -28,6 +28,7 @@ import { FailureBanner } from '../../patterns/failure-banner';
 import { useLoadFailure } from '../../patterns/load-failure';
 import { rowNumberStyle } from '../../patterns/row-number';
 import { TransferArrival } from './arrival';
+import { DispatchCancelPanel } from './dispatch-cancel-panel';
 import {
   useArrivalWarehouseId,
   useLotBalances,
@@ -99,6 +100,7 @@ export const StockTransferScreen = () => {
   const [oqcBlocked, setOqcBlocked] = useState<string | null>(null);
   const [keypadFor, setKeypadFor] = useState<number | null>(null);
   const [elsewhere, setElsewhere] = useState<{ to: ManagedWarehouse; lotNo: string } | null>(null);
+  const [cancelling, setCancelling] = useState(false);
   const inFlight = useRef(false);
   const linesRef = useRef<DraftLine[]>([]);
   linesRef.current = lines;
@@ -296,6 +298,9 @@ export const StockTransferScreen = () => {
   useBackStep(viewLotId !== null, () => {
     setViewLotId(null);
   });
+  useBackStep(cancelling, () => {
+    setCancelling(false);
+  });
 
   const uoms = useUomCodes(true);
   const uomOf = (uomId: number | null | undefined) => uomLabelOf(uoms.data, uomId);
@@ -370,6 +375,16 @@ export const StockTransferScreen = () => {
       inFlight.current = false;
     }
   };
+
+  if (cancelling) {
+    return (
+      <DispatchCancelPanel
+        onLeave={() => {
+          setCancelling(false);
+        }}
+      />
+    );
+  }
 
   if (arriving !== null) {
     return (
@@ -545,7 +560,19 @@ export const StockTransferScreen = () => {
         </AlertBanner>
       ) : null}
 
-      {lines.length === 0 ? null : (
+      {lines.length === 0 ? (
+        <Button
+          variant="outlined"
+          size="md"
+          className="stock-transfer__cancel-open"
+          onClick={() => {
+            restart();
+            setCancelling(true);
+          }}
+        >
+          {t.dispatchCancel.open}
+        </Button>
+      ) : (
         <TransferTally
           lines={lines}
           itemOf={itemOf}

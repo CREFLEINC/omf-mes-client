@@ -23778,13 +23778,15 @@ export interface paths {
     };
     /**
      * 재고 이동 목록
-     * @description inTransitOnly 로 아직 도착하지 않은 건을 찾는다 — 이어하기 목록이 이것이다. 근거: M-01-10 §5-6
+     * @description inTransitOnly 로 아직 도착하지 않은 건을 찾는다 — 이어하기 목록이 이것이다. 근거: M-01-10 §5-6 ⭐ dispatchCancelableOnly=true 는 반대로 단말의 작업 창고에서 «보낸» 이동을 준다 — 보낸 창고 PDA 가 잘못 보낸 이동을 찾아 취소(:cancel)한다(사용자 결정 2026-12-25).
      */
     get: {
       parameters: {
         query?: {
           /** @description 반출됐으나 도착하지 않은 건만 */
           inTransitOnly?: boolean;
+          /** @description 반출을 취소할 수 있는 건만 — 일반 이동이고, 도착하지 않았고, 취소되지 않았고, 분실 · 되돌림으로 처리했거나 결재 중인 양이 없다(:cancel 이 받는 조건과 같다). 단말이 물으면 단말의 작업 창고에서 «보낸» 것만 준다(창고가 없는 단말은 401) */
+          dispatchCancelableOnly?: boolean;
           fromWarehouseId?: number;
           toWarehouseId?: number;
           /** @description 재고 이동 유형 — 일반 이동(NORMAL) · 불량 반출(DEFECT_RETURN). ⭐ M-01-10 §4 가 「불량 반출일 때만 사유 칸을 연다」로 «동작»을 이 값에 걸었다 — 값이 늘면 화면 분기가 따라가지 못한다. ⛔ 시스템 소유다 — 고객이 W-06-06 에서 이 값을 편집하면 안 된다. 값 목록은 GET /mdm/code-values?codeGroupCode=STOCK_TRANSFER_TYPE 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
@@ -24180,6 +24182,103 @@ export interface paths {
           };
           content: {
             'application/json': components['schemas']['ConflictResponse'];
+          };
+        };
+      };
+    };
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/logistics/stock-transfers/{stockTransferId}:cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        stockTransferId: number;
+      };
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * 받기 전 재고 이동 반출 취소(PDA · 결재 없음)
+     * @description 잘못 보낸 재고 이동 한 건을 보낸 창고 PDA 가 결재 없이 취소한다. 대상은 받는 창고가 아직 도착 확정하지 않은 일반 이동(transferTypeCode=NORMAL)이다. 이동 한 건이 통째로 취소되고 재고가 보낸 위치로 돌아간다. 단말의 작업 창고에서 보낸 이동만 취소한다. 오프라인 대기열에 넣지 않는다. 근거: M-01-10 · 사용자 결정 2026-12-25
+     */
+    post: {
+      parameters: {
+        query?: never;
+        header: {
+          /** @description 전 쓰기 API 필수. */
+          'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 귀속용 사번 — 이 쓰기를 「누가 한 일」로 기록할 것인가. */
+          'X-Worker-No': components['parameters']['WorkerNo'];
+        };
+        path: {
+          stockTransferId: number;
+        };
+        cookie?: never;
+      };
+      requestBody: {
+        content: {
+          'application/json': components['schemas']['StockTransferCancel'];
+        };
+      };
+      responses: {
+        /** @description 취소됨 */
+        200: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['StockTransfer'];
+          };
+        };
+        /** @description 검증 실패(cancelReason 비었음) 또는 code=TYPE_NOT_CANCELABLE · NEGATIVE_BALANCE */
+        400: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 단말 인증 범위 밖 — 창고가 없는 단말 · 다른 창고나 다른 공장에서 보낸 이동 · 없는 이동 · 사번이 단말 공장의 작업자가 아니다 */
+        401: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 권한 없음 — PDA 단말이 아니다 */
+        403: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 없는 재고 이동 */
+        404: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ErrorResponse'];
+          };
+        };
+        /** @description 취소할 수 없는 상태(errors[].code — ALREADY_CANCELLED · STATE_LOCKED) 또는 저장 충돌(conflictCause — versionNo 가 다르다 · 다시 읽으면 풀린다) */
+        409: {
+          headers: {
+            [name: string]: unknown;
+          };
+          content: {
+            'application/json': components['schemas']['ConflictResponse'] | components['schemas']['ErrorResponse'];
           };
         };
       };
@@ -65659,6 +65758,8 @@ export interface components {
       receivedAt?: string | null;
       /** @description 전표의 진행 상태 — 등록(REGISTERED) · 전기완료(POSTED) · 취소요청(CANCEL_REQUESTED) · 취소완료(CANCELLED). ⭐ 값 목록은 GET /mdm/code-values?codeGroupCode=LOGISTICS_DOCUMENT_STATUS 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. ⛔ 시스템 소유다 — 고객이 W-06-06 공통코드 마스터에서 이 값을 편집하면 안 된다. 취소 가부 판정이 이 값에 걸린다(W-01-13 §5-1 관문 ② 「전기됐는가」 — 전기 전은 상태 전이만, 전기 후는 원장 역트랜잭션이다). 근거: W-01-13 §5-3 이 문서 9종을 동형으로 두고 같은 화면 §3 목업이 네 값을 그린다(사용자 결정 2026-09-02). */
       statusCode: string;
+      /** @description 재고 이동의 버전 — 상세의 ETag 와 같은 값이다. 반출 취소(:cancel) 본문에 보낸다 */
+      versionNo: number;
       /** @description 재고 이동 사유 — 불량 반출·분실 사유를 코드로 받는다. ⭐ 「불량 반출이 몇 건인가」를 세려면 자유 텍스트가 아니라 코드 축이어야 한다(공유계약 §I-41 · omf-mes#84). ⭐ 고객이 늘릴 수 있다 — 아래는 초기값(기본값)이지 닫힌 목록이 아니다. 사유 코드 17자리가 이미 같은 형태다(스키마별 전용 그룹 + 고객이 늘림). 값 목록은 GET /mdm/code-values?codeGroupCode=STOCK_TRANSFER_REASON 로 받는다(공유계약 G-32 · 2026-09-02 등재). ⚠ 채번 식별자(codeGroupId)를 하드코딩하지 않는다 — 환경마다 다르다. */
       reasonCode?: string | null;
       /** @description 출발 창고와 도착 창고의 공장이 다른 이동(공장간 이동)인가. 공장간 이동은 LOT 을 통째로 보내고 줄마다 전부 받거나 받지 않는다. 이 칸을 싣기 전 서버 응답에는 없다 */
@@ -65668,6 +65769,19 @@ export interface components {
       /** Format: int64 */
       returnNonconformanceId?: number | null;
       returnNonconformanceNo?: string | null;
+    };
+    /** @description 근거: PDA 재고 이동 반출 취소(사용자 결정 2026-12-25) */
+    StockTransferCancel: {
+      /**
+       * @description 재고 이동의 versionNo — 다르면 409 저장 충돌
+       * @example 1
+       */
+      versionNo: number;
+      /**
+       * @description 취소 사유
+       * @example 다른 창고로 잘못 보냈다
+       */
+      cancelReason: string;
     };
     /** @description 도착 확정. 반출한 수량 이하만 받을 수 있다. 근거: M-01-10 §5-6 */
     StockTransferArrive: {
