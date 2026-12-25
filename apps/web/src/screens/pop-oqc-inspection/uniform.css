@@ -606,7 +606,7 @@
 }
 
 .pu-dialog.wide:has(.oqc-refill, .oqc-removal-top, .oqc-label-rows) {
-  width: 960px;
+  width: 1080px;
 }
 
 .oqc-refill .oqc-refill-list {
@@ -617,16 +617,17 @@
   max-height: 210px;
 }
 
-.oqc-refill-rows th:nth-child(2) {
-  width: 31%;
+.oqc-refill-rows th:first-child,
+.oqc-label-rows th:first-child {
+  width: 400px;
 }
 
 .oqc-refill-rows th:nth-child(3) {
-  width: 13%;
+  width: 120px;
 }
 
 .oqc-refill-rows th:nth-child(4) {
-  width: 26%;
+  width: 240px;
 }
 
 .oqc-refill-qty {
@@ -642,11 +643,7 @@
 
 .oqc-label-rows th:nth-child(2),
 .oqc-label-rows th:nth-child(4) {
-  width: 15%;
-}
-
-.oqc-label-rows th:nth-child(3) {
-  width: 36%;
+  width: 130px;
 }
 
 .oqc-removal-result {

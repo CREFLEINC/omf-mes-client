@@ -358,7 +358,7 @@ const RemovalForm = ({
 
                         return (
                           <tr key={key} data-scroll-row={key}>
-                            <td title={row.lot.lotNo}>{row.lot.lotNo}</td>
+                            <td className="oqc-wrap">{row.lot.lotNo}</td>
                             <td className="oqc-wrap">
                               {row.lot.locations.length < 2 ? (
                                 locationText(row.lot)
@@ -404,7 +404,7 @@ const RemovalForm = ({
                       })}
                       {unscanned.map((candidate, index) => (
                         <tr key={candidate.lotId} data-scroll-row={candidate.lotId}>
-                          <td title={candidate.lotNo}>{candidate.lotNo}</td>
+                          <td className="oqc-wrap">{candidate.lotNo}</td>
                           <td className="oqc-wrap">{locationText(candidate)}</td>
                           <td className="num">{qtyText(candidate.availableQty)}</td>
                           <td className="mid">
