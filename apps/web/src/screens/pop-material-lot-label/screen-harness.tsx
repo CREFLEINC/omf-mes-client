@@ -360,11 +360,25 @@ export const renderLabelScreen = (options: HarnessOptions = {}) => {
     const each = groupOfLine(po, line);
     const mine = (each?.lots ?? []).filter((item) => lineIdOf(item) === line.purchaseOrderLineId);
     const sameUnit = line.uomCode === undefined || line.uomCode === (each?.uomCode ?? 'EA');
+    const unprinted = mine.filter((item) => tabOf(item) === 'UNPRINTED');
+    const receivable = line.orderedQty - line.receivedQty;
+    const planned = mine.reduce((sum, item) => sum + item.lotQty, 0);
+    const lotQty = each === undefined ? null : (pairOf(each).lotDefaults?.lotQty ?? null);
+    const uncreated = Math.max(0, receivable - planned);
+    const creatableQty =
+      line.creatable === 0
+        ? 0
+        : lotQty === null
+          ? uncreated
+          : Math.min(uncreated, lotQty * line.creatable);
 
     return {
-      unprintedCount: mine.filter((item) => tabOf(item) === 'UNPRINTED').length,
+      unprintedCount: unprinted.length,
       printedCount: mine.filter((item) => tabOf(item) === 'PRINTED').length,
       creatableCount: sameUnit ? line.creatable : 0,
+      printableQty: sameUnit
+        ? unprinted.reduce((sum, item) => sum + item.lotQty, 0) + creatableQty
+        : 0,
     };
   };
   const findLine = (lineId: number): { po: HarnessPo; line: HarnessPoLine } | undefined => {

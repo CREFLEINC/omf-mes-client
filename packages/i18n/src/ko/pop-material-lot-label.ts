@@ -493,6 +493,7 @@ export const popMaterialLotLabel = {
     lineQtyShort: (itemCode: string, max: string): string =>
       `${itemCode} 미출력 수량이 ${max}입니다. 이번 수량을 다시 입력해 주세요`,
     lineQtyKept: '이번 수량을 입력한 품목부터 발행하거나 선택을 해제해 주세요',
+    unprintedQty: '미출력 수량',
     sheets: '라벨 매수',
     lineCount: (shown: number, total: number): string =>
       shown === total

@@ -437,6 +437,12 @@ describe('PC 모드', () => {
     const { sent } = renderLabelScreen(withPos());
 
     await openLines(user);
+    const table = screen.getByRole('table', { name: t.pc.lines });
+    const headers = within(table).getAllByRole('columnheader');
+    const at = headers.findIndex((header) => header.textContent === t.pc.unprintedQty);
+    const row = within(table).getByRole('row', { name: /SYN-ITEM-01/u });
+    expect(within(row).getAllByRole('cell')[at]).toHaveTextContent('300');
+    expect(within(row).getAllByRole('cell')[at + 1]).toHaveTextContent('3');
     await user.type(qtyBox('SYN-ITEM-01'), '301');
     expect(qtyBox('SYN-ITEM-01')).toBeInvalid();
     expect(screen.getByRole('alert')).toHaveTextContent(t.pc.issueQtyOver('SYN-ITEM-01', '300 EA'));

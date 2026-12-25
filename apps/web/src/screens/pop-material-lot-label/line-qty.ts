@@ -8,10 +8,15 @@ const PRECISION = 1e6;
 
 const exact = (qty: number): number => Math.round(qty * PRECISION) / PRECISION;
 
+export const linePrintableQtyOf = (
+  line: Partial<Pick<MaterialLotPurchaseOrderLine, 'printableQty'>>,
+): number | null => line.printableQty ?? null;
+
 export const lineIssuableQtyOf = (line: MaterialLotPurchaseOrderLine): number =>
-  line.lotDefaults === null
+  linePrintableQtyOf(line) ??
+  (line.lotDefaults === null
     ? line.remainingQty
-    : Math.min(line.remainingQty, exact(line.lotDefaults.lotQty * lineUnprintedOf(line)));
+    : Math.min(line.remainingQty, exact(line.lotDefaults.lotQty * lineUnprintedOf(line))));
 
 export const canEnterLineQty = (line: MaterialLotPurchaseOrderLine): boolean =>
   lineUnprintedOf(line) > 0 &&

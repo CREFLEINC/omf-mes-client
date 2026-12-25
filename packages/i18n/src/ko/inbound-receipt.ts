@@ -90,7 +90,6 @@ export const inboundReceipt = {
     searchPlaceholder: '품목코드, 품목명',
     searchClear: '검색어 지우기',
     noMatch: '검색된 품목이 없습니다',
-    namesLoadFailed: (count: number) => `${count}품목의 이름을 불러오지 못했습니다`,
   },
   lots: {
     label: '자재 관리 LOT 목록',

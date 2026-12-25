@@ -21,8 +21,6 @@ export const masterKeys = {
   defectCodes: () => ['master-defect-codes'] as const,
 };
 
-const ITEM_NAME_FRESH_MS = 10 * 60_000;
-
 export interface ItemSummary {
   itemCode: string;
   itemName: string;
@@ -98,44 +96,6 @@ export const useItemLabels = (items: readonly number[]): Map<number, ItemSummary
             : [[itemId, result.data] as const];
         }),
       ),
-  });
-};
-
-export interface ItemNames {
-  named: Map<number, ItemSummary>;
-  pending: number;
-  failed: number;
-  retry: () => void;
-}
-
-export const useItemNames = (items: readonly number[]): ItemNames => {
-  const { client } = useApiClient();
-  const itemIds = [...new Set(items)];
-
-  return useQueries({
-    queries: itemIds.map((itemId) => ({
-      queryKey: masterKeys.item(itemId),
-      queryFn: () => fetchItem(client, itemId),
-      staleTime: ITEM_NAME_FRESH_MS,
-    })),
-    combine: (results) => ({
-      named: new Map(
-        results.flatMap((result, index) => {
-          const itemId = itemIds[index];
-
-          return result.data === undefined || itemId === undefined
-            ? []
-            : [[itemId, result.data] as const];
-        }),
-      ),
-      pending: results.filter((result) => result.isPending).length,
-      failed: results.filter((result) => result.isError).length,
-      retry: () => {
-        for (const result of results) {
-          if (result.isError) void result.refetch();
-        }
-      },
-    }),
   });
 };
 

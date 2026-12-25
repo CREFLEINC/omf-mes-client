@@ -9,8 +9,7 @@ import { runBackStep } from '../../patterns/back-step';
 import { plantToday } from '../../patterns/plant-time';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import { itemRoutes } from '../../test/master-routes';
-import type { ExpectedOrder } from './expected';
+import type { ExpectedLine, ExpectedOrder } from './expected';
 import { InboundReceiptScreen } from './screen';
 
 const t = messages.inboundReceipt;
@@ -38,32 +37,39 @@ const order = (id: number, over: Partial<ExpectedOrder> = {}): ExpectedOrder =>
     ...over,
   }) as ExpectedOrder;
 
-const lineOf = (lineNo: number, itemId: number, orderedQty: number, receivedQty: number) => ({
-  lineNo,
-  itemId,
-  uomId: 1,
-  orderedQty,
-  receivedQty,
-  cancelledAt: null,
-  erpStorageLocationCode: 'WH-A',
-});
+const NAMES: Record<number, { itemCode: string; itemName: string }> = {
+  8601: { itemCode: 'SYN-ITEM-01', itemName: '합성 품목 가' },
+  8602: { itemCode: 'SYN-ITEM-02', itemName: '합성 품목 나' },
+};
+
+const lineOf = (itemId: number, remainingQty: number): ExpectedLine =>
+  ({
+    ...NAMES[itemId],
+    itemId,
+    uomId: 1,
+    uomCode: 'EA',
+    remainingQty,
+    erpStorageLocationCode: 'WH-A',
+  }) as ExpectedLine;
 
 interface Options {
   today?: ExpectedOrder[];
   overdue?: ExpectedOrder[];
   overduePages?: ExpectedOrder[][];
-  lines?: ReturnType<typeof lineOf>[];
+  linePages?: ExpectedLine[][];
 }
 
 const mount = (options: Options = {}) => {
   const asked: URLSearchParams[] = [];
   const received: unknown[] = [];
-  const state: { failing: boolean; failingOrder: number | null } = {
+  const askedLines: URLSearchParams[] = [];
+  const state: { failing: boolean; failingLinePage: number | null } = {
     failing: false,
-    failingOrder: null,
+    failingLinePage: null,
   };
   const path = (request: Request) => new URL(request.url).pathname;
   const overduePages = options.overduePages ?? [options.overdue ?? []];
+  const linePages = options.linePages ?? [[lineOf(8601, 600)]];
 
   const fetch = createStubFetch([
     {
@@ -82,14 +88,16 @@ const mount = (options: Options = {}) => {
       },
     },
     {
-      match: (request) => /^\/logistics\/purchase-orders\/\d+$/u.test(path(request)),
+      match: (request) => path(request) === '/logistics/purchase-order-lines',
       respond: (request) => {
-        const id = Number(path(request).split('/').at(-1));
-        if (state.failingOrder === id) return jsonResponse({ message: '' }, { status: 500 });
+        const query = new URL(request.url).searchParams;
+        const page = Number(query.get('page'));
+        askedLines.push(query);
+        if (state.failingLinePage === page) return jsonResponse({ message: '' }, { status: 500 });
 
         return jsonResponse({
-          purchaseOrder: order(id),
-          lines: options.lines ?? [lineOf(1, 8601, 1000, 400), lineOf(2, 8602, 500, 500)],
+          items: linePages[page - 1] ?? [],
+          page: { page, size: 200, total: linePages.flat().length },
         });
       },
     },
@@ -125,14 +133,6 @@ const mount = (options: Options = {}) => {
       match: (request) => path(request) === '/logistics/inbound-lots',
       respond: () => jsonResponse({ items: [], page: { page: 1, size: 100, total: 0 } }),
     },
-    {
-      match: (request) => path(request) === '/mdm/uoms',
-      respond: () => jsonResponse({ items: [{ uomId: 1, uomCode: 'EA' }] }),
-    },
-    ...itemRoutes([
-      { itemId: 8601, itemCode: 'SYN-ITEM-01', itemName: '합성 품목 가', fifoPolicyCode: 'FIFO' },
-      { itemId: 8602, itemCode: 'SYN-ITEM-02', itemName: '합성 품목 나', fifoPolicyCode: 'FIFO' },
-    ]),
   ]);
 
   const SignedIn = ({ children }: { children: ReactNode }) => {
@@ -154,7 +154,7 @@ const mount = (options: Options = {}) => {
     { fetch },
   );
 
-  return { asked, received, state };
+  return { asked, askedLines, received, state };
 };
 
 const openExpected = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
@@ -213,13 +213,26 @@ describe('입하 화면의 입하 예정', () => {
 
   it('공급사를 누르면 여러 발주의 남은 품목을 합쳐 보이고, 뒤로 가기는 목록, 입하 화면 순서로 돌아간다', async () => {
     const user = userEvent.setup();
-    mount({ today: [order(1), order(2)] });
+    const { askedLines } = mount({
+      today: [order(1), order(2)],
+      linePages: [[lineOf(8601, 600), lineOf(8602, 0)], [lineOf(8601, 600)]],
+    });
     await openExpected(user);
     await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
 
     const items = within(await screen.findByRole('region', { name: e.items }));
-    expect(await items.findByRole('row', { name: /SYN-ITEM-01/u })).toHaveTextContent('1,200EA');
+    const row = await items.findByRole('row', { name: /SYN-ITEM-01/u });
+    expect(row).toHaveTextContent('1,200EA');
+    expect(row).toHaveTextContent('합성 품목 가');
     expect(items.queryByText('SYN-ITEM-02')).toBeNull();
+    expect(askedLines.map((query) => query.get('page'))).toEqual(['1', '2']);
+    expect(Object.fromEntries(askedLines[0] ?? [])).toMatchObject({
+      plantId: '8301',
+      supplierId: '8201',
+      openOnly: 'true',
+      expectedReceiptDateFrom: plantToday(),
+      expectedReceiptDateTo: plantToday(),
+    });
     expect(screen.getByRole('group')).toHaveTextContent('WH-A');
     expect(items.getByText(e.orders('SYN-PO-1, SYN-PO-2'))).toBeInTheDocument();
 
@@ -235,7 +248,7 @@ describe('입하 화면의 입하 예정', () => {
 
   it('필터를 열면 품목코드나 품목명으로 찾고, 닫으면 전체 품목으로 돌아간다', async () => {
     const user = userEvent.setup();
-    mount({ today: [order(1)], lines: [lineOf(1, 8601, 1000, 0), lineOf(2, 8602, 500, 0)] });
+    mount({ today: [order(1)], linePages: [[lineOf(8601, 1000), lineOf(8602, 500)]] });
     await openExpected(user);
     await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
 
@@ -287,16 +300,35 @@ describe('입하 화면의 입하 예정', () => {
     );
   });
 
-  it('발주 하나라도 불러오지 못하면 일부만 더한 수량을 보이지 않고, 다시 불러올 수 있다', async () => {
+  it('납기 지연에서 공급사를 누르면 지연된 품목만 조회한다', async () => {
     const user = userEvent.setup();
-    const { state } = mount({ today: [order(1), order(2)] });
-    state.failingOrder = 2;
+    const { askedLines } = mount({
+      today: [order(1)],
+      overdue: [order(4, { expectedReceiptDate: '2026-01-05' })],
+    });
+    await openExpected(user);
+    const overdue = within(await screen.findByRole('region', { name: e.overdue }));
+    await user.click(overdue.getByRole('button', { name: e.open('합성 공급사 가') }));
+
+    expect(await screen.findByRole('row', { name: /SYN-ITEM-01/u })).toBeInTheDocument();
+    const query = Object.fromEntries(askedLines[0] ?? []);
+    expect(query).toMatchObject({ supplierId: '8201', overdueOnly: 'true' });
+    expect(query).not.toHaveProperty('expectedReceiptDateFrom');
+  });
+
+  it('한 쪽이라도 불러오지 못하면 일부만 더한 수량을 보이지 않고, 다시 불러올 수 있다', async () => {
+    const user = userEvent.setup();
+    const { state } = mount({
+      today: [order(1), order(2)],
+      linePages: [[lineOf(8601, 600)], [lineOf(8601, 600)]],
+    });
+    state.failingLinePage = 2;
     await openExpected(user);
     await user.click(await screen.findByRole('button', { name: e.open('합성 공급사 가') }));
 
     const retry = await screen.findByRole('button', { name: t.tally.retry });
     expect(screen.queryByText('SYN-ITEM-01')).toBeNull();
-    state.failingOrder = null;
+    state.failingLinePage = null;
     await user.click(retry);
     expect(await screen.findByRole('row', { name: /SYN-ITEM-01/u })).toHaveTextContent('1,200EA');
   });

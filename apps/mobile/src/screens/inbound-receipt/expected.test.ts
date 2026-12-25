@@ -3,27 +3,24 @@ import { describe, expect, it } from 'vitest';
 import {
   dueRangeOf,
   expectedSuppliersOf,
+  matchingItemsOf,
   remainingItemsOf,
   warehouseCodesOf,
+  type ExpectedLine,
   type ExpectedOrder,
-  type ExpectedOrderDetail,
 } from './expected';
 
-type Line = ExpectedOrderDetail['lines'][number];
-
-const line = (lineNo: number, over: Partial<Line> = {}): Line =>
+const line = (over: Partial<ExpectedLine> = {}): ExpectedLine =>
   ({
-    lineNo,
     itemId: 1,
+    itemCode: 'SYN-1',
+    itemName: '합성 캡',
     uomId: 1,
-    orderedQty: 100,
-    receivedQty: 0,
-    cancelledAt: null,
+    uomCode: 'EA',
+    remainingQty: 100,
     erpStorageLocationCode: null,
     ...over,
-  }) as Line;
-
-const detail = (...lines: Line[]): ExpectedOrderDetail => ({ lines }) as ExpectedOrderDetail;
+  }) as ExpectedLine;
 
 const order = (
   purchaseOrderId: number,
@@ -74,39 +71,64 @@ describe('입하 예정 공급사', () => {
     ).toBe(null);
   });
 
-  it('여러 발주의 같은 품목은 남은 수량을 더하고, 다 들어온 것과 취소된 것은 뺀다', () => {
+  it('여러 발주의 같은 품목은 남은 수량을 더하고, 단위가 다르면 나누고, 다 들어온 것은 뺀다', () => {
     expect(
       remainingItemsOf([
-        detail(
-          line(3, { itemId: 2, orderedQty: 50, receivedQty: 20 }),
-          line(1, { orderedQty: 100, receivedQty: 40 }),
-          line(4, { itemId: 3, receivedQty: 120 }),
-        ),
-        detail(
-          line(1, { orderedQty: 10 }),
-          line(2, { itemId: 4, cancelledAt: '2026-12-01T00:00:00Z' }),
-          line(3, { uomId: 9, orderedQty: 5 }),
-        ),
+        line({ remainingQty: 60 }),
+        line({ itemId: 2, itemCode: 'SYN-2', itemName: '합성 핀', remainingQty: 30 }),
+        line({ itemId: 3, remainingQty: 0 }),
+        line({ remainingQty: 10 }),
+        line({ uomId: 9, uomCode: 'KG', remainingQty: 5 }),
       ]),
     ).toEqual([
-      { itemId: 1, uomId: 1, remainingQty: 70 },
-      { itemId: 2, uomId: 1, remainingQty: 30 },
-      { itemId: 1, uomId: 9, remainingQty: 5 },
+      {
+        itemId: 1,
+        itemCode: 'SYN-1',
+        itemName: '합성 캡',
+        uomId: 1,
+        uomCode: 'EA',
+        remainingQty: 70,
+      },
+      {
+        itemId: 2,
+        itemCode: 'SYN-2',
+        itemName: '합성 핀',
+        uomId: 1,
+        uomCode: 'EA',
+        remainingQty: 30,
+      },
+      {
+        itemId: 1,
+        itemCode: 'SYN-1',
+        itemName: '합성 캡',
+        uomId: 9,
+        uomCode: 'KG',
+        remainingQty: 5,
+      },
     ]);
+  });
+
+  it('품목코드나 품목명 일부로 찾고, 검색어가 비면 전부 보인다', () => {
+    const items = remainingItemsOf([
+      line(),
+      line({ itemId: 2, itemCode: 'SYN-2', itemName: '합성 핀' }),
+    ]);
+    const found = (term: string) => matchingItemsOf(items, term).map((item) => item.itemId);
+
+    expect(found(' syn-2 ')).toEqual([2]);
+    expect(found('캡')).toEqual([1]);
+    expect(found('없음')).toEqual([]);
+    expect(found(' ')).toEqual([1, 2]);
   });
 
   it('창고는 남은 품목의 것만 한 번씩 보인다', () => {
     expect(
       warehouseCodesOf([
-        detail(
-          line(1, { erpStorageLocationCode: 'WH-B' }),
-          line(2, { erpStorageLocationCode: 'WH-A' }),
-        ),
-        detail(
-          line(1, { erpStorageLocationCode: 'WH-B' }),
-          line(2, { erpStorageLocationCode: 'WH-C', receivedQty: 100 }),
-          line(3),
-        ),
+        line({ erpStorageLocationCode: 'WH-B' }),
+        line({ erpStorageLocationCode: 'WH-A' }),
+        line({ erpStorageLocationCode: 'WH-B' }),
+        line({ erpStorageLocationCode: 'WH-C', remainingQty: 0 }),
+        line(),
       ]),
     ).toEqual(['WH-A', 'WH-B']);
   });

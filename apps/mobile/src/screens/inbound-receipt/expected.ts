@@ -1,8 +1,7 @@
 import type { components } from '@omf-mes/api-client';
 
 export type ExpectedOrder = components['schemas']['PurchaseOrderListItem'];
-export type ExpectedOrderDetail = components['schemas']['PurchaseOrderDetailResponse'];
-type ExpectedOrderLine = ExpectedOrderDetail['lines'][number];
+export type ExpectedLine = components['schemas']['PurchaseOrderLineListItem'];
 
 export interface ExpectedSupplier {
   supplierId: number;
@@ -51,31 +50,29 @@ export const expectedSuppliersOf = (orders: readonly ExpectedOrder[]): ExpectedS
   }));
 };
 
-const remainingQtyOf = (line: ExpectedOrderLine): number =>
-  line.cancelledAt === null ? Math.max(0, line.orderedQty - line.receivedQty) : 0;
-
-const linesOf = (details: readonly ExpectedOrderDetail[]): ExpectedOrderLine[] =>
-  details.flatMap((detail) => [...detail.lines].sort((a, b) => a.lineNo - b.lineNo));
-
 export interface RemainingItem {
   itemId: number;
+  itemCode: string;
+  itemName: string;
   uomId: number;
+  uomCode: string;
   remainingQty: number;
 }
 
-export const remainingItemsOf = (details: readonly ExpectedOrderDetail[]): RemainingItem[] => {
+export const remainingItemsOf = (lines: readonly ExpectedLine[]): RemainingItem[] => {
   const items = new Map<string, RemainingItem>();
 
-  for (const line of linesOf(details)) {
-    const remainingQty = remainingQtyOf(line);
+  for (const { itemId, itemCode, itemName, uomId, uomCode, remainingQty } of lines) {
+    if (remainingQty <= 0) continue;
 
-    if (remainingQty === 0) continue;
-
-    const key = `${String(line.itemId)}/${String(line.uomId)}`;
+    const key = `${String(itemId)}/${String(uomId)}`;
     const before = items.get(key)?.remainingQty ?? 0;
     items.set(key, {
-      itemId: line.itemId,
-      uomId: line.uomId,
+      itemId,
+      itemCode,
+      itemName,
+      uomId,
+      uomCode,
       remainingQty: before + remainingQty,
     });
   }
@@ -83,30 +80,20 @@ export const remainingItemsOf = (details: readonly ExpectedOrderDetail[]): Remai
   return [...items.values()];
 };
 
-export const matchingItemsOf = (
-  items: readonly RemainingItem[],
-  names: ReadonlyMap<number, { itemCode: string; itemName: string }>,
-  term: string,
-): RemainingItem[] => {
+export const matchingItemsOf = (items: readonly RemainingItem[], term: string): RemainingItem[] => {
   const wanted = term.trim().toLowerCase();
 
-  if (wanted === '') return [...items];
-
-  return items.filter(({ itemId }) => {
-    const name = names.get(itemId);
-
-    return (
-      name !== undefined &&
-      (name.itemCode.toLowerCase().includes(wanted) || name.itemName.toLowerCase().includes(wanted))
-    );
-  });
+  return items.filter(
+    ({ itemCode, itemName }) =>
+      itemCode.toLowerCase().includes(wanted) || itemName.toLowerCase().includes(wanted),
+  );
 };
 
-export const warehouseCodesOf = (details: readonly ExpectedOrderDetail[]): string[] =>
+export const warehouseCodesOf = (lines: readonly ExpectedLine[]): string[] =>
   [
     ...new Set(
-      linesOf(details).flatMap((line) =>
-        remainingQtyOf(line) > 0 && line.erpStorageLocationCode !== null
+      lines.flatMap((line) =>
+        line.remainingQty > 0 && line.erpStorageLocationCode !== null
           ? [line.erpStorageLocationCode]
           : [],
       ),

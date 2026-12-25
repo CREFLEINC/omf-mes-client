@@ -12,8 +12,8 @@ import { useApiClient } from '../../patterns/api-context';
 import { runRequest } from '../../patterns/request';
 import {
   expectedSuppliersOf,
+  type ExpectedLine,
   type ExpectedOrder,
-  type ExpectedOrderDetail,
   type ExpectedSupplier,
 } from './expected';
 import { toReceiveBody } from './receipt';
@@ -30,6 +30,7 @@ export const inboundLotKeys = {
 };
 
 const PAGE_SIZE = 100;
+const EXPECTED_LINE_PAGE_SIZE = 200;
 
 const listOf = async (
   client: Client,
@@ -107,9 +108,14 @@ export type ExpectedDue = 'today' | 'overdue';
 export const expectedOrderKeys = {
   list: (plantId: number, due: ExpectedDue, today: string) =>
     ['inbound-receipt', 'expected', plantId, due, today] as const,
-  order: (purchaseOrderId: number) =>
-    ['inbound-receipt', 'expected', 'order', purchaseOrderId] as const,
+  lines: (plantId: number, supplierId: number, due: ExpectedDue, today: string) =>
+    ['inbound-receipt', 'expected', 'lines', plantId, supplierId, due, today] as const,
 };
+
+const dueQueryOf = (due: ExpectedDue, today: string) =>
+  due === 'today'
+    ? { openOnly: true, expectedReceiptDateFrom: today, expectedReceiptDateTo: today }
+    : { overdueOnly: true };
 
 const expectedOrdersOf = async (
   client: Client,
@@ -125,9 +131,7 @@ const expectedOrdersOf = async (
         params: {
           query: {
             plantId,
-            ...(due === 'today'
-              ? { openOnly: true, expectedReceiptDateFrom: today, expectedReceiptDateTo: today }
-              : { overdueOnly: true }),
+            ...dueQueryOf(due, today),
             sort: 'supplierName,asc',
             page,
             size: PAGE_SIZE,
@@ -159,22 +163,50 @@ export const useExpectedSuppliers = (
   });
 };
 
-export const useExpectedOrderDetails = (
-  purchaseOrderIds: readonly number[],
-): UseQueryResult<ExpectedOrderDetail>[] => {
+const expectedLinesOf = async (
+  client: Client,
+  plantId: number,
+  supplierId: number,
+  due: ExpectedDue,
+  today: string,
+): Promise<ExpectedLine[]> => {
+  const lines: ExpectedLine[] = [];
+
+  for (let page = 1; ; page += 1) {
+    const data = await runRequest(() =>
+      client.GET('/logistics/purchase-order-lines', {
+        params: {
+          query: {
+            plantId,
+            supplierId,
+            ...dueQueryOf(due, today),
+            page,
+            size: EXPECTED_LINE_PAGE_SIZE,
+          },
+        },
+      }),
+    );
+
+    lines.push(...data.items);
+
+    if (data.items.length === 0 || lines.length >= data.page.total) {
+      return lines;
+    }
+  }
+};
+
+export const useExpectedLines = (
+  plantId: number,
+  supplierId: number,
+  due: ExpectedDue,
+  today: string,
+): UseQueryResult<ExpectedLine[]> => {
   const { client } = useApiClient();
 
-  return useQueries({
-    queries: purchaseOrderIds.map((purchaseOrderId) => ({
-      queryKey: expectedOrderKeys.order(purchaseOrderId),
-      refetchOnMount: 'always' as const,
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/logistics/purchase-orders/{purchaseOrderId}', {
-            params: { path: { purchaseOrderId } },
-          }),
-        ),
-    })),
+  return useQuery({
+    queryKey: expectedOrderKeys.lines(plantId, supplierId, due, today),
+    refetchOnMount: 'always',
+    queryFn: () => expectedLinesOf(client, plantId, supplierId, due, today),
   });
 };
 

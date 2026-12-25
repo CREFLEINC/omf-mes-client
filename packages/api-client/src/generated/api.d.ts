@@ -68043,6 +68043,11 @@ export interface components {
       /** @description 이 라인 몫으로 아직 만들 수 있는 LOT 수 — 계산만 한다. 기본값 없음·환산 없음이면 만들 양이 남았을 때 1(라인 전체가 LOT 하나 · 사용자 2026-12-02), 단위 다름이면 0 */
       creatableCount: number;
       /**
+       * @description 아직 라벨을 뽑지 않은 수량 = 미출력 LOT(unprintedCount)의 수량 합 + 지금 만들 수 있는 LOT(creatableCount)의 수량 합. 단위는 uomCode. 라벨을 뽑으면 줄고, 인쇄에 실패한 LOT 은 다시 들어간다. 기본값 없음·환산 없음이면 만들 LOT 하나의 수량, 단위 다름이면 0. 화면이 「이번 수량」의 최대로 쓴다(omf-mes-client#2850)
+       * @example 900
+       */
+      printableQty: number;
+      /**
        * @description 품목 LOT 기본값 상태 — NO_DEFAULT 보관 단위·기본크기 없음, NO_CONVERSION 보관 단위 → 기본 단위 환산 없음
        * @enum {string}
        */
