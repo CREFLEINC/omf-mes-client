@@ -881,12 +881,12 @@ describe('자재 출고·피킹 화면', () => {
     expect(row.querySelector('.pick-table__num')?.textContent).toBe('—');
   });
 
-  it('단위를 모르면 피킹할 수량에 숫자만 보인다', async () => {
+  it('단위를 모르면 피킹 수량에 숫자만 보인다', async () => {
     const user = userEvent.setup();
     mount({ lines: [line({ uomId: 777, plannedQty: 200 })] });
     await chooseOrder(user);
 
-    const header = await screen.findByRole('columnheader', { name: '피킹할 수량' });
+    const header = await screen.findByRole('columnheader', { name: '피킹 수량' });
     const table = header.closest('table') as HTMLTableElement;
     const amount = table.querySelector('.pick-table__left');
 
