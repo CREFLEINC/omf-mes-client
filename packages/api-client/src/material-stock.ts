@@ -66,10 +66,6 @@ export interface BomWhereUsedItem {
   uomCode: string;
 }
 
-export type InventoryBalanceWithUnstocked = components['schemas']['InventoryBalance'] & {
-  unstocked?: boolean;
-};
-
 type ErrorBody = Json<components['schemas']['ErrorResponse']>;
 type ReadErrors = { 400: ErrorBody; 401: ErrorBody; 403: ErrorBody };
 
@@ -91,7 +87,6 @@ type Read<Query, Result> = {
 
 type BalancesPath = paths['/inventory/balances'];
 type BalancesGet = BalancesPath['get'];
-type BalancesOk = BalancesGet['responses'][200]['content']['application/json'];
 
 export interface MaterialStockPaths {
   '/inventory/material-stocks': Read<MaterialStockQuery, MaterialStockPage>;
@@ -100,16 +95,12 @@ export interface MaterialStockPaths {
     { items: BomWhereUsedItem[] }
   >;
   '/inventory/balances': Omit<BalancesPath, 'get'> & {
-    get: Omit<BalancesGet, 'parameters' | 'responses'> & {
+    get: Omit<BalancesGet, 'parameters'> & {
       parameters: Omit<BalancesGet['parameters'], 'query'> & {
         query?: NonNullable<BalancesGet['parameters']['query']> & {
           finishedItemId?: number;
-          includeUnstocked?: boolean;
           q?: string;
         };
-      };
-      responses: Omit<BalancesGet['responses'], 200> & {
-        200: Json<Omit<BalancesOk, 'items'> & { items: InventoryBalanceWithUnstocked[] }>;
       };
     };
   };

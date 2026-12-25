@@ -440,14 +440,14 @@ describe('StockStatusScreen — 완제품의 자재 재고', () => {
     });
   });
 
-  it('LOT별 보기는 재고 없는 자재까지 함께 부른다', async () => {
+  it('LOT별 보기는 완제품의 자재 가운데 재고가 있는 줄만 부른다', async () => {
     const { requests } = render('?wh=all&view=lot&fg=9001&qty=500&q=CASE');
 
     await waitFor(() => {
       expect(lastQuery(requests, BALANCES_PATH)?.get('finishedItemId')).toBe('9001');
     });
     const query = lastQuery(requests, BALANCES_PATH);
-    expect(query?.get('includeUnstocked')).toBe('true');
+    expect(query?.has('includeUnstocked')).toBe(false);
     expect(query?.get('q')).toBe('CASE');
     expect(query?.has('itemTypeCode')).toBe(false);
   });

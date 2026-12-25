@@ -21,8 +21,6 @@ const EXPORT_MAX_PAGES = 100;
 export const materialStockKeys = {
   list: (query: MaterialStockQuery | null) =>
     [...balanceKeys.all, 'material-stocks', query] as const,
-  item: (query: MaterialStockQuery | null, itemId: number | null) =>
-    [...balanceKeys.all, 'material-stock-item', query, itemId] as const,
   whereUsed: (plantId: number, itemId: number) => ['bom-where-used', plantId, itemId] as const,
   openPurchases: (plantId: number, itemId: number) =>
     [...balanceKeys.all, 'open-purchases', plantId, itemId] as const,
@@ -58,24 +56,6 @@ export const fetchAllMaterialStocks = async (
   );
   if (all.truncated) throw new Error('material-stocks truncated');
   return all.items;
-};
-
-export const useMaterialStockOfItem = (
-  query: MaterialStockQuery | null,
-  itemId: number | null,
-): UseQueryResult<MaterialStock | null> => {
-  const { client } = useApiClient();
-
-  return useQuery({
-    queryKey: materialStockKeys.item(query, itemId),
-    enabled: query !== null && itemId !== null,
-    queryFn: async () => {
-      const all = await fetchAllPages((page, size) =>
-        fetchMaterialStocks(client, { ...(query as MaterialStockQuery), page, size }),
-      );
-      return all.items.find((item) => item.itemId === itemId) ?? null;
-    },
-  });
 };
 
 export const materialBalanceQuery = (

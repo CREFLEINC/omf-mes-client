@@ -36,7 +36,6 @@ export type BalanceListQuery = GroupByQuery &
     itemTypeCode?: string[];
     plantId?: number;
     finishedItemId?: number;
-    includeUnstocked?: true;
     q?: string;
   };
 

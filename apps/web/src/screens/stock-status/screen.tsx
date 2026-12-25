@@ -112,11 +112,7 @@ import { ItemHistory } from './item-history';
 import { LotDetailPane } from './lot-detail-pane';
 import { materialStockToBalance, soleWarehouseId, toMaterialStockQuery } from './material-stock';
 import { MaterialStockDetail } from './material-stock-detail';
-import {
-  useMaterialBalances,
-  useMaterialStockOfItem,
-  useMaterialStocks,
-} from './material-stock-queries';
+import { useMaterialBalances, useMaterialStocks } from './material-stock-queries';
 import { MaterialStockSummary } from './material-stock-summary';
 import { MaterialStockTable } from './material-stock-table';
 import { LotDispositionActions, lotPendingKeys } from './lot-disposition-actions';
@@ -289,7 +285,6 @@ const StockStatusBody = ({
                 plantId: currentPlantId,
                 ...(hasFinishedItem ? { finishedItemId: Number(filters.finishedItem) } : {}),
                 ...(filters.keyword === '' ? {} : { q: filters.keyword }),
-                ...(hasBalanceOnlyFilter(filters) ? {} : { includeUnstocked: true as const }),
               }
             : {}),
         };
@@ -339,12 +334,9 @@ const StockStatusBody = ({
   const explicitRow = rows.find((row) => balanceRowKey(row) === pickedRowKey) ?? null;
   const pickedRow =
     view === 'lot'
-      ? selectedLotId === null && explicitRow?.isUnstocked === true
-        ? explicitRow
-        : null
+      ? null
       : (explicitRow ?? (isMaterialList && pickedRowKey !== NOT_PICKED ? (rows[0] ?? null) : null));
-  const isMaterialDetail =
-    isMaterial && pickedRow !== null && (isMaterialList || pickedRow.isUnstocked === true);
+  const isMaterialDetail = isMaterialList && pickedRow !== null;
   const materialScope = useMemo(
     () => (currentPlantId === null ? null : { plantId: currentPlantId, warehouseId }),
     [currentPlantId, warehouseId],
@@ -356,13 +348,6 @@ const StockStatusBody = ({
   const listedMaterial = isMaterialDetail
     ? (materialRows.find((stock) => stock.itemId === pickedRow.itemId) ?? null)
     : null;
-  const lookedUpMaterial = useMaterialStockOfItem(
-    materialStockQuery === null || !isMaterialDetail || listedMaterial !== null
-      ? null
-      : { ...materialStockQuery, q: pickedRow.itemCode ?? '', sort: undefined, status: undefined },
-    isMaterialDetail ? pickedRow.itemId : null,
-  );
-  const pickedMaterial = listedMaterial ?? lookedUpMaterial.data ?? null;
   const pickedWarehouseId =
     pickedRow === null
       ? null
@@ -548,12 +533,6 @@ const StockStatusBody = ({
   const pickRow = (row: BalanceView | null): void => {
     guardDrafts(() => {
       setPickedRowKey(row === null ? NOT_PICKED : balanceRowKey(row));
-      if (view !== 'lot' || selectedLotId === null) return;
-      setSearchParams((prev) => {
-        const next = new URLSearchParams(prev);
-        for (const key of Object.values(SELECTION_KEYS)) next.delete(key);
-        return next;
-      });
     });
   };
 
@@ -766,7 +745,7 @@ const StockStatusBody = ({
   };
 
   const adjustTargetOf = (): AdjustTarget | null => {
-    if (view === 'lot' && !isMaterialDetail) {
+    if (view === 'lot') {
       if (selectedLotId === null || selectedRow === null) return null;
 
       return {
@@ -805,7 +784,7 @@ const StockStatusBody = ({
   };
 
   const adjustHistoryScope: AdjustHistoryScope | null =
-    view === 'lot' && !isMaterialDetail
+    view === 'lot'
       ? selectedLotId === null
         ? null
         : {
@@ -992,7 +971,7 @@ const StockStatusBody = ({
           itemName={pickedRow.itemName ?? t.values.empty}
           scope={scope}
           stockScope={materialScope}
-          stock={pickedMaterial}
+          stock={listedMaterial}
           productionQty={hasFinishedItem ? Number(filters.productionQty || '1') : null}
           balances={materialBalances}
           soleWarehouseId={pickedTarget?.warehouseId ?? null}
@@ -1230,7 +1209,7 @@ const StockStatusBody = ({
   const disposalTarget: DisposalTabTarget | null =
     !canDisposal || scope === undefined
       ? null
-      : view === 'lot' && !isMaterialDetail
+      : view === 'lot'
         ? selectedLotId === null
           ? null
           : { kind: 'lot', lotId: selectedLotId }
@@ -1263,12 +1242,11 @@ const StockStatusBody = ({
               />
             ) : null,
         };
-  const showDetailTabs =
-    view === 'lot' && !isMaterialDetail ? selectedLotId !== null : pickedRow !== null;
+  const showDetailTabs = view === 'lot' ? selectedLotId !== null : pickedRow !== null;
   const detailTabItems: TabItem[] = [
     {
       value: 'info',
-      label: view === 'lot' && !isMaterialDetail ? t.detailTabs.info : t.detailTabs.stockInfo,
+      label: view === 'lot' ? t.detailTabs.info : t.detailTabs.stockInfo,
       content: detailTab === 'info' ? detailPane() : null,
     },
     ...(isMaterialDetail && !hideQuantities
@@ -1291,7 +1269,7 @@ const StockStatusBody = ({
           },
         ]
       : []),
-    ...(view === 'lot' && !isMaterialDetail && !hideQuantities
+    ...(view === 'lot' && !hideQuantities
       ? [
           {
             value: 'history',
