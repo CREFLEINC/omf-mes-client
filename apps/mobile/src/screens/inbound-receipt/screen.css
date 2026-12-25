@@ -109,7 +109,7 @@
 
 .receive-expected__head {
   display: block;
-  font: var(--type-title-md);
+  font: var(--type-title-sm);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
