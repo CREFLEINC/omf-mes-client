@@ -51,11 +51,23 @@ export const toOnHand = (source: BalanceSource, line: ReceiptLineView): OnHand =
 export type QtyLimit =
   { kind: 'within' } | { kind: 'over'; message: string } | { kind: 'unmeasured' };
 
-export const checkQtyLimit = (qty: number, onHand: OnHand): QtyLimit => {
-  if (onHand.kind !== 'known') return { kind: 'unmeasured' };
-  if (qty <= onHand.qty) return { kind: 'within' };
+export const availableQtyOf = (onHandQty: number, pendingQty: number): number =>
+  Math.max(0, Number((onHandQty - pendingQty).toFixed(6)));
 
-  return { kind: 'over', message: t.errors.qtyOverOnHand(onHand.qty) };
+export const checkQtyLimit = (qty: number, onHand: OnHand, pendingQty = 0): QtyLimit => {
+  if (onHand.kind !== 'known') return { kind: 'unmeasured' };
+
+  const available = availableQtyOf(onHand.qty, pendingQty);
+
+  if (qty <= available) return { kind: 'within' };
+
+  return {
+    kind: 'over',
+    message:
+      pendingQty > 0
+        ? t.pending.overAvailable(available, onHand.qty, pendingQty)
+        : t.errors.qtyOverOnHand(onHand.qty),
+  };
 };
 
 export const describeOnHand = (onHand: OnHand, uomName: string): string => {

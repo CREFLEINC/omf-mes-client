@@ -118,7 +118,7 @@ export const SubmitConfirmDialog = ({ summary, onConfirm, onClose }: SubmitConfi
       <AlertBanner variant="warning">
         <span>{t.dialog.submitEffects}</span>
         <br />
-        <span>{t.dialog.submitNoUndoHere}</span>
+        <span>{t.dialog.submitCancelable}</span>
         <br />
         <span>{t.dialog.submitLotHoldKept}</span>
       </AlertBanner>

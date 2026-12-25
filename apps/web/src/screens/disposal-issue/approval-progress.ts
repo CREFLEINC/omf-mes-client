@@ -8,6 +8,7 @@ import {
   type ApprovalRequestDetailResponse,
   type ApprovalStepResponse,
   type IssueLineView,
+  type IssueView,
 } from './types';
 
 const t = messages.disposalIssue;
@@ -34,6 +35,14 @@ export const readSubmission = (approvalRequestId: number | null | undefined): Su
 
   return { kind: 'submitted', approvalRequestId };
 };
+
+const SUPPLIER_RETURN_ISSUE_TYPE_CODE = 'SUPPLIER_RETURN';
+
+export const isReturnWithoutApproval = (
+  issue: Pick<IssueView, 'issueTypeCode' | 'approvalRequestId'>,
+): boolean =>
+  issue.issueTypeCode === SUPPLIER_RETURN_ISSUE_TYPE_CODE &&
+  readSubmission(issue.approvalRequestId).kind === 'notSubmitted';
 
 export const isLinePosted = (line: Pick<IssueLineView, 'inventoryTransactionLineId'>): boolean =>
   line.inventoryTransactionLineId !== null;

@@ -84,7 +84,7 @@ describe('SubmitConfirmDialog — 반품 처리 확인', () => {
     const body = dialog();
 
     expect(within(body).getByText(t.dialog.submitEffects)).toBeInTheDocument();
-    expect(within(body).getByText(t.dialog.submitNoUndoHere)).toBeInTheDocument();
+    expect(within(body).getByText(t.dialog.submitCancelable)).toBeInTheDocument();
     expect(body.textContent ?? '').not.toContain('계약에 취소');
   });
 

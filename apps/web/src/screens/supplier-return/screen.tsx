@@ -16,6 +16,7 @@ import { ListDetailWorkspace } from '../../patterns/list-detail-workspace';
 import { SaveErrorBanner } from '../../patterns/master';
 import { plantNowLocal } from '../../patterns/plant-time';
 import { ScreenHeader } from '../../patterns/screen-header';
+import { Segmented } from '../../patterns/segmented';
 import {
   applyReturnAutoFill,
   NO_RETURN_AUTO_VALUES,
@@ -49,7 +50,14 @@ import {
 import { GrFilterBar } from './gr-filter-bar';
 import { GrLineTable } from './gr-line-table';
 import { GrTable } from './gr-table';
-import { toBusinessDate, toGoodsIssueRequest, toIssuedLocal, toReturnLines } from './issue-request';
+import { historyParamsOf } from './history-filters';
+import {
+  toBusinessDate,
+  toGoodsIssueRequest,
+  toIssuedLocal,
+  toResendable,
+  toReturnLines,
+} from './issue-request';
 import {
   EMPTY_LINE_DRAFT,
   hasAnyLineDraftValue,
@@ -72,12 +80,14 @@ import {
 } from './lookups';
 import { PageNav } from './page-nav';
 import { toPageView } from './pagination';
+import { pendingInWarehouse } from './pending-returns';
 import {
   isReceiptNotFound,
   useGoodsReceiptDetail,
   useGoodsReceipts,
   useLotReturnDispositions,
   useOnHandBalances,
+  usePendingReturns,
   useSupplierReturnCodeValues,
   useSupplierReturnPost,
 } from './queries';
@@ -85,6 +95,7 @@ import { returnPlanLabel } from '../disposition-decision/disposition-codes';
 import { ReceiptSummaryPane } from './receipt-summary-pane';
 import { ResultPane, type ResultLineSummary } from './result-pane';
 import { ReturnForm } from './return-form';
+import { ReturnHistory } from './return-history';
 import { describeReturnSelection, toReturnLineRows } from './return-selection';
 import {
   DISPOSITION_DECISION_SOURCE,
@@ -94,6 +105,7 @@ import {
   returnSourceBlockReason,
 } from './return-source';
 import { SubmitConfirmDialog, type SubmitLineSummary } from './submit-confirm-dialog';
+import { readTab, SUPPLIER_RETURN_TABS, tabLabel, withTab } from './tabs';
 import {
   EMPTY_RETURN_DRAFT,
   formatDateTime,
@@ -125,6 +137,8 @@ const toSelectOptions = (
 
 export const SupplierReturnScreen = () => {
   const [searchParams, setSearchParams] = useSearchParams();
+  const tab = readTab(searchParams);
+  const isHistory = tab === 'history';
 
   const filters = useMemo<ReceiptFilters>(() => readFilters(searchParams), [searchParams]);
   const page = readPage(searchParams);
@@ -137,14 +151,14 @@ export const SupplierReturnScreen = () => {
     size: pageSize,
   };
 
-  const list = useGoodsReceipts(listQuery);
+  const list = useGoodsReceipts(listQuery, !isHistory);
   const rows = list.data?.items ?? EMPTY_ROWS;
   const pageView = toPageView(list.data?.page ?? { page, size: 0, total: 0 }, rows.length);
 
   const warehouses = useWarehouseOptions();
   const inCurrentPlant = useCurrentPlantFilter();
 
-  const detail = useGoodsReceiptDetail(selectedReceiptId);
+  const detail = useGoodsReceiptDetail(isHistory ? null : selectedReceiptId);
   const detailData = detail.data;
   const lineRows = detailData?.lines ?? EMPTY_LINES;
   const isDetailNotFound = detail.isError && isReceiptNotFound(detail.error);
@@ -168,7 +182,7 @@ export const SupplierReturnScreen = () => {
     lineRows.map((line) => line.itemId),
   );
 
-  const partners = usePartnerOptions(hasSelection);
+  const partners = usePartnerOptions(hasSelection || isHistory);
 
   const [lineDraft, setLineDraft] = useState<LineDraft>(EMPTY_LINE_DRAFT);
 
@@ -188,6 +202,8 @@ export const SupplierReturnScreen = () => {
 
   const [submittedReceiptId, setSubmittedReceiptId] = useState<number | null>(null);
 
+  const lastBodyRef = useRef<ReturnType<typeof toGoodsIssueRequest>>(null);
+
   const selectedReceiptIdRef = useRef(selectedReceiptId);
 
   useEffect(() => {
@@ -199,6 +215,7 @@ export const SupplierReturnScreen = () => {
     onSuccess: (data) => {
       if (selectedReceiptIdRef.current !== selectedReceiptId) return;
 
+      lastBodyRef.current = null;
       setResult(toReturnResultView(data.goodsIssue, data.lines));
       setLineDraft(EMPTY_LINE_DRAFT);
       setReturnDraft(EMPTY_RETURN_DRAFT);
@@ -228,11 +245,19 @@ export const SupplierReturnScreen = () => {
     post.reset();
   }, [selectedReceiptId]);
 
-  const lineTableRows = toReturnLineRows(lineRows, lineDraft, balances);
+  const lotIds = lineRows.map((line) => line.lotId);
+  const pendingReturns = usePendingReturns(lotIds);
+
+  const lineTableRows = toReturnLineRows(
+    lineRows,
+    lineDraft,
+    balances,
+    pendingInWarehouse(pendingReturns.lines, detailData?.receipt.warehouseId ?? null),
+  );
 
   const selection = describeReturnSelection(lineTableRows);
 
-  const returnDispositions = useLotReturnDispositions(lineRows.map((line) => line.lotId));
+  const returnDispositions = useLotReturnDispositions(lotIds, pendingReturns.lines);
   const selectedLotIds = selection.selectedRows.map((row) => row.line.lotId);
   const returnSource = describeReturnSource(
     selectedLotIds.length > 0 ? selectedLotIds : lineRows.map((line) => line.lotId),
@@ -295,6 +320,7 @@ export const SupplierReturnScreen = () => {
 
     balances.refetch();
     returnDispositions.refetch();
+    pendingReturns.refetch();
   };
 
   const retryTopReferences = (): void => {
@@ -342,6 +368,8 @@ export const SupplierReturnScreen = () => {
   );
   const receiptTypeName = (code: string): string => codeNameOf(codeNames.receiptType, code);
   const statusName = (code: string): string => codeNameOf(codeNames.status, code);
+  const reasonName = (code: string): string => codeNameOf(codeNames.reason, code);
+  const warehouseOptions = toSelectOptions(warehouses, (entry) => inCurrentPlant(entry.plantId));
 
   const inboundSupplierId = useInboundReceiptSupplier(detailData?.inboundReceiptId ?? null);
   const supplierOptions = toSelectOptions(partners);
@@ -422,6 +450,12 @@ export const SupplierReturnScreen = () => {
       qty: qtyTextOf(line.issueQty, line.uomId),
     })) ?? [];
 
+  const pendingBlockReason = pendingReturns.isError
+    ? t.pending.failed
+    : pendingReturns.isLoading
+      ? t.pending.loading
+      : null;
+
   const returnPane = (receipt: ReceiptView): ReactNode => {
     const fieldErrors = { ...currentFieldErrors, ...localFieldErrors };
     const sourceBlockReason =
@@ -437,7 +471,9 @@ export const SupplierReturnScreen = () => {
         isCodeListPending: isRequiredCodeListPending(codeOptions),
         draft: returnDraft,
         selection: selection.ready,
-      }) ?? sourceBlockReason;
+      }) ??
+      pendingBlockReason ??
+      sourceBlockReason;
     const chosenDisposition =
       selection.count > 0 && returnSource.kind === 'disposition'
         ? returnSource.disposition
@@ -478,7 +514,7 @@ export const SupplierReturnScreen = () => {
         return;
       }
 
-      const body = toGoodsIssueRequest({
+      const request = toGoodsIssueRequest({
         receipt,
         lines: submitInputs,
         draft: returnDraft,
@@ -486,8 +522,11 @@ export const SupplierReturnScreen = () => {
         ...(returnSource.kind === 'disposition' ? { disposition: returnSource.disposition } : {}),
       });
 
-      if (body === null) return;
+      if (request === null) return;
 
+      const body = toResendable(lastBodyRef.current, request);
+
+      lastBodyRef.current = body;
       setResult(null);
       setSubmittedReceiptId(receipt.goodsReceiptId);
       post.write(body);
@@ -680,6 +719,7 @@ export const SupplierReturnScreen = () => {
           locationLookup={locations}
           hasBalanceError={balances.isError}
           hasBalanceTruncated={balances.truncated}
+          hasPendingError={pendingReturns.isError}
           isLocked={isLocked}
           selection={selection}
           onToggleSelect={(goodsReceiptLineId) => {
@@ -690,6 +730,7 @@ export const SupplierReturnScreen = () => {
           }}
           onRetryReferences={retryLineReferences}
           onRetryBalances={retryBalances}
+          onRetryPending={pendingReturns.refetch}
         />
       </>
     );
@@ -704,6 +745,140 @@ export const SupplierReturnScreen = () => {
       ? detailData.receipt
       : null;
 
+  const viewSwitch = (
+    <div className="field-cell replenishment-view-switch">
+      <span className="field-label" aria-hidden="true">
+        {t.tabs.viewLabel}
+      </span>
+      <Segmented
+        label={t.tabs.label}
+        options={SUPPLIER_RETURN_TABS.map((value) => ({
+          value,
+          label: tabLabel(value),
+          disabled: isLocked && value !== tab,
+        }))}
+        value={tab}
+        onChange={(nextTab) => {
+          setSearchParams(withTab(searchParams, nextTab));
+        }}
+      />
+    </div>
+  );
+
+  const registerContent = (
+    <ListDetailWorkspace
+      storageKey="omf-mes:supplier-return"
+      filter={{
+        label: t.panes.filter,
+        content: (
+          <GrFilterBar
+            viewSwitch={viewSwitch}
+            refreshSlot={
+              <IconButton
+                icon="refresh"
+                aria-label={t.actions.refresh}
+                title={t.actions.refresh}
+                className="stock-status-refresh-button is-plain"
+                disabled={isLocked}
+                onClick={refreshAll}
+              />
+            }
+            appliedFilters={filters}
+            warehouseOptions={warehouseOptions}
+            receiptTypeOptions={codeOptions.receiptType}
+            statusOptions={codeOptions.status}
+            chipNames={{
+              warehouse: describeReference(warehouseReference),
+              receiptTypeName,
+              statusName,
+            }}
+            isLocked={isLocked}
+            onSearch={(nextFilters) => {
+              applyQuery(nextFilters);
+            }}
+            onRemoveFilter={(key: RemovableChipKey) => {
+              applyQuery(clearFilter(filters, key));
+            }}
+            onReset={() => {
+              applyQuery(DEFAULT_FILTERS);
+            }}
+          />
+        ),
+      }}
+      list={{
+        label: t.panes.list,
+        title: t.panes.list,
+        count: list.data?.page.total,
+        content: (
+          <>
+            {!list.isError && (
+              <>
+                <GrTable
+                  rows={rows}
+                  isLoading={list.isPending}
+                  isBeyondLast={pageView.isBeyondLast}
+                  selectedReceiptId={selectedReceiptId}
+                  warehouseLookup={warehouses}
+                  receiptTypeName={receiptTypeName}
+                  statusName={statusName}
+                  isLocked={isLocked}
+                  onFirstPage={() => {
+                    applyQuery(filters);
+                  }}
+                  onToggleSelect={toggleSelectReceipt}
+                  onRetryReferences={retryTopReferences}
+                />
+                {!list.isPending && (
+                  <PageNav
+                    view={pageView}
+                    isLocked={isLocked}
+                    onChange={(nextPage) => {
+                      applyQuery(filters, nextPage);
+                    }}
+                    sizes={LIST_PAGE_SIZES}
+                    onChangeSize={(nextSize) => {
+                      if (isLocked) return;
+                      setSearchParams(toSearchParams(filters, 1, nextSize));
+                    }}
+                  />
+                )}
+              </>
+            )}
+          </>
+        ),
+      }}
+      detail={{
+        label: `${t.panes.lines} · ${t.panes.form}`,
+        bare: true,
+        content: (
+          <section className="pane outbound-detail">
+            <section aria-label={t.panes.lines}>{detailPane()}</section>
+
+            {returnTarget !== null && (
+              <section className="outbound-detail-part" aria-label={t.panes.form}>
+                <h3 className="outbound-detail-title">{t.panes.form}</h3>
+                {returnPane(returnTarget)}
+              </section>
+            )}
+
+            {result !== null && (
+              <section className="outbound-detail-part">
+                <ResultPane
+                  result={result}
+                  lines={resultLines}
+                  statusName={statusName(result.statusCode)}
+                  onOpenHistory={() => {
+                    setSearchParams(historyParamsOf(result.goodsIssueId));
+                  }}
+                />
+              </section>
+            )}
+          </section>
+        ),
+      }}
+    />
+  );
+
   return (
     <>
       <ScreenHeader
@@ -716,7 +891,7 @@ export const SupplierReturnScreen = () => {
         }
       />
 
-      {list.isError && (
+      {!isHistory && list.isError && (
         <LoadErrorBanner
           error={list.error}
           onRetry={() => {
@@ -734,115 +909,19 @@ export const SupplierReturnScreen = () => {
         />
       )}
 
-      <ListDetailWorkspace
-        storageKey="omf-mes:supplier-return"
-        filter={{
-          label: t.panes.filter,
-          content: (
-            <GrFilterBar
-              refreshSlot={
-                <IconButton
-                  icon="refresh"
-                  aria-label={t.actions.refresh}
-                  title={t.actions.refresh}
-                  className="stock-status-refresh-button is-plain"
-                  disabled={isLocked}
-                  onClick={refreshAll}
-                />
-              }
-              appliedFilters={filters}
-              warehouseOptions={toSelectOptions(warehouses, (entry) =>
-                inCurrentPlant(entry.plantId),
-              )}
-              receiptTypeOptions={codeOptions.receiptType}
-              statusOptions={codeOptions.status}
-              chipNames={{
-                warehouse: describeReference(warehouseReference),
-                receiptTypeName,
-                statusName,
-              }}
-              isLocked={isLocked}
-              onSearch={(nextFilters) => {
-                applyQuery(nextFilters);
-              }}
-              onRemoveFilter={(key: RemovableChipKey) => {
-                applyQuery(clearFilter(filters, key));
-              }}
-              onReset={() => {
-                applyQuery(DEFAULT_FILTERS);
-              }}
-            />
-          ),
-        }}
-        list={{
-          label: t.panes.list,
-          title: t.panes.list,
-          count: list.data?.page.total,
-          content: (
-            <>
-              {!list.isError && (
-                <>
-                  <GrTable
-                    rows={rows}
-                    isLoading={list.isPending}
-                    isBeyondLast={pageView.isBeyondLast}
-                    selectedReceiptId={selectedReceiptId}
-                    warehouseLookup={warehouses}
-                    receiptTypeName={receiptTypeName}
-                    statusName={statusName}
-                    isLocked={isLocked}
-                    onFirstPage={() => {
-                      applyQuery(filters);
-                    }}
-                    onToggleSelect={toggleSelectReceipt}
-                    onRetryReferences={retryTopReferences}
-                  />
-                  {!list.isPending && (
-                    <PageNav
-                      view={pageView}
-                      isLocked={isLocked}
-                      onChange={(nextPage) => {
-                        applyQuery(filters, nextPage);
-                      }}
-                      sizes={LIST_PAGE_SIZES}
-                      onChangeSize={(nextSize) => {
-                        if (isLocked) return;
-                        setSearchParams(toSearchParams(filters, 1, nextSize));
-                      }}
-                    />
-                  )}
-                </>
-              )}
-            </>
-          ),
-        }}
-        detail={{
-          label: `${t.panes.lines} · ${t.panes.form}`,
-          bare: true,
-          content: (
-            <section className="pane outbound-detail">
-              <section aria-label={t.panes.lines}>{detailPane()}</section>
-
-              {returnTarget !== null && (
-                <section className="outbound-detail-part" aria-label={t.panes.form}>
-                  <h3 className="outbound-detail-title">{t.panes.form}</h3>
-                  {returnPane(returnTarget)}
-                </section>
-              )}
-
-              {result !== null && (
-                <section className="outbound-detail-part">
-                  <ResultPane
-                    result={result}
-                    lines={resultLines}
-                    statusName={statusName(result.statusCode)}
-                  />
-                </section>
-              )}
-            </section>
-          ),
-        }}
-      />
+      {isHistory ? (
+        <ReturnHistory
+          viewSwitch={viewSwitch}
+          warehouses={warehouses}
+          warehouseOptions={warehouseOptions}
+          supplierOptions={supplierOptions}
+          statusOptions={codeOptions.status}
+          statusName={statusName}
+          reasonName={reasonName}
+        />
+      ) : (
+        registerContent
+      )}
 
       {isDiscardOpen && (
         <DiscardConfirmDialog

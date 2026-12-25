@@ -9,6 +9,7 @@ import {
 } from './line-draft';
 import { describeLineSelect, type LineSelectState } from './line-select';
 import {
+  availableQtyOf,
   checkQtyLimit,
   toOnHand,
   toSourceLocations,
@@ -16,6 +17,13 @@ import {
   type OnHand,
   type SourceLocation,
 } from './on-hand';
+import {
+  NO_PENDING_RETURNS,
+  pendingOfLot,
+  withoutPendingStock,
+  type LotPending,
+  type PendingReturnLine,
+} from './pending-returns';
 import type { ReceiptLineView } from './types';
 
 const t = messages.supplierReturn;
@@ -28,6 +36,7 @@ export interface ReturnLineRow {
   qtyText: string;
   qty: QtyParse;
   onHand: OnHand;
+  pendingQty: number;
   sources: SourceLocation[];
   error: string | undefined;
 }
@@ -36,12 +45,14 @@ export const toReturnLineRows = (
   lines: readonly ReceiptLineView[],
   draft: LineDraft,
   balances: BalanceSource,
+  pendingLines: readonly PendingReturnLine[] = NO_PENDING_RETURNS,
 ): ReturnLineRow[] =>
   lines.map((line, index) => {
-    const select = describeLineSelect(line);
     const qtyText = readDraftQty(draft, line.goodsReceiptLineId);
     const qty = parseReturnQty(qtyText);
     const onHand = toOnHand(balances, line);
+    const pending = pendingOfLot(pendingLines, line.lotId);
+    const select = describePendingSelect(describeLineSelect(line), onHand, pending);
 
     return {
       line,
@@ -51,16 +62,28 @@ export const toReturnLineRows = (
       qtyText,
       qty,
       onHand,
-      sources: toSourceLocations(balances, line),
-      error: toLineError(qty, onHand),
+      pendingQty: pending.qty,
+      sources: withoutPendingStock(toSourceLocations(balances, line), pending.lines),
+      error: toLineError(qty, onHand, pending.qty),
     };
   });
 
-const toLineError = (qty: QtyParse, onHand: OnHand): string | undefined => {
+const describePendingSelect = (
+  select: LineSelectState,
+  onHand: OnHand,
+  pending: LotPending,
+): LineSelectState => {
+  if (select.kind === 'blocked' || pending.qty === 0) return select;
+  if (onHand.kind !== 'known' || availableQtyOf(onHand.qty, pending.qty) > 0) return select;
+
+  return { kind: 'blocked', reason: t.pending.lineFull(pending.goodsIssueNos.join(', ')) };
+};
+
+const toLineError = (qty: QtyParse, onHand: OnHand, pendingQty: number): string | undefined => {
   if (qty.kind === 'invalid') return qty.message;
   if (qty.kind === 'empty') return undefined;
 
-  const limit = checkQtyLimit(qty.value, onHand);
+  const limit = checkQtyLimit(qty.value, onHand, pendingQty);
 
   return limit.kind === 'over' ? limit.message : undefined;
 };

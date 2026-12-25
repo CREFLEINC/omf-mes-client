@@ -39,10 +39,10 @@ const POSITIVE_INTEGER = /^\d{1,15}$/;
 
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-const readNumberFilter = (raw: string): string =>
+export const readNumberFilter = (raw: string): string =>
   POSITIVE_INTEGER.test(raw) && Number(raw) >= 1 ? raw : '';
 
-const readDateFilter = (raw: string): string => {
+export const readDateFilter = (raw: string): string => {
   const matched = DATE_PATTERN.exec(raw);
 
   if (matched === null) return '';
@@ -55,7 +55,7 @@ const readDateFilter = (raw: string): string => {
   return at.toISOString().slice(0, 10) === raw ? raw : '';
 };
 
-const normalizeText = (raw: string): string => raw.trim();
+export const normalizeText = (raw: string): string => raw.trim();
 
 export const readFilters = (params: URLSearchParams): ReceiptFilters => ({
   warehouse: readNumberFilter(params.get(URL_KEYS.warehouse) ?? ''),

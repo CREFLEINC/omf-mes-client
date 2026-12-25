@@ -126,12 +126,14 @@ const baseProps = (overrides: Partial<GrLineTableProps> = {}): GrLineTableProps 
     locationLookup: locationSource(),
     hasBalanceError: false,
     hasBalanceTruncated: false,
+    hasPendingError: false,
     isLocked: false,
     selection: describeReturnSelection(rows),
     onToggleSelect: vi.fn(),
     onChangeQty: vi.fn(),
     onRetryReferences: vi.fn(),
     onRetryBalances: vi.fn(),
+    onRetryPending: vi.fn(),
     ...overrides,
   };
 };
