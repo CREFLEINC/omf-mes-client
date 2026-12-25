@@ -155,7 +155,6 @@ export const popLotOqc = {
     summary: (removed: string, refilled: string): string => `Lấy ra ${removed} lỗi, bù ${refilled}`,
     ready: (after: string): string => `Lưu là xác nhận ngay. Số lượng đạt ${after}`,
     save: 'Lưu đánh giá',
-    saveAndPrint: 'Lưu và in nhãn',
     saveWithoutRemoval: 'Lưu, không lấy ra',
     blockedTitle: 'Không thể lấy hàng ra khỏi LOT này.',
     blocked: {
@@ -192,25 +191,6 @@ export const popLotOqc = {
     },
   },
 
-  labels: {
-    title: 'Hãy dán nhãn mới',
-    columns: { lotNo: 'LOT', qty: 'Số lượng', where: 'Nơi dán', state: 'In' },
-    where: {
-      defect: 'Hàng lỗi đã lấy ra khỏi LOT',
-      source: 'LOT đã lấy hàng. Bỏ nhãn cũ',
-      restored: 'LOT đã trả hàng về. Bỏ nhãn cũ',
-      judged: 'LOT đã đánh giá. Bỏ nhãn cũ',
-    },
-    state: { waiting: 'Chưa in', printing: 'Đang in', printed: 'Đã in' },
-    voided: (lotNo: string): string => `LOT lỗi ${lotNo} không còn nữa. Hãy gỡ và bỏ nhãn này.`,
-    failed: (reason: string): string => `Không in được nhãn. ${reason}`,
-    unavailable: 'Thiết bị này không in được nhãn. Hãy in trên thiết bị POP.',
-    reportFailed: 'Nhãn đã in nhưng chưa ghi nhận được kết quả in.',
-    retry: 'In lại',
-    retryReport: 'Gửi lại kết quả',
-    close: 'Đóng',
-  },
-
   saved: {
     ACCEPTED: (item: string): string => `Đã lưu ${item} là đạt`,
     REJECTED: (item: string): string => `Đã lưu ${item} là không đạt`,
@@ -231,7 +211,7 @@ export const popLotOqc = {
     bodyRejected:
       'LOT trở về trạng thái trước khi đánh giá, phiếu không phù hợp và ghi nhận lỗi đi kèm cũng bị hủy. Có thể đánh giá lại ngay sau khi hủy.',
     bodyRemoval:
-      'Số lượng đã lấy ra trở về LOT này, số lượng đã bù trở về LOT nguồn. Hãy trả hàng về đúng chỗ cũ. LOT thay đổi số lượng sẽ được in lại nhãn.',
+      'Số lượng đã lấy ra trở về LOT này, số lượng đã bù trở về LOT nguồn. Hãy trả hàng về đúng chỗ cũ.',
     removed: 'Đã lấy ra',
     refilled: 'Đã bù',
     lotQty: (lotNo: string, qty: string): string => `${lotNo}, ${qty}`,
