@@ -325,6 +325,7 @@ export const PcDirectLotLabel = () => {
           <PcGrid
             key={`${label.tab}|${order}|${JSON.stringify(label.filter)}`}
             label={t.table.label}
+            storageKey="omf-mes:pop-pc:columns:direct-lot-label"
             columns={columns}
             rows={rows}
             rowKey={(lot) => String(lot.lotId)}

@@ -32,7 +32,7 @@ const TONE: Record<PrinterStatus, PuChipTone> = {
 const toneOf = (status: PrinterStatus): PuChipTone =>
   status === 'OFFLINE' && isServerBaselineBuild() ? 'warn' : TONE[status];
 
-export const PrinterTab = () => {
+export const PrinterTab = ({ hasKeypad = true }: { hasKeypad?: boolean }) => {
   useTerminalPrinterName();
   const printers = usePrinters('PRODUCTION_LOT_LABEL');
   const isSelectable = useShellSelectsPrinter().data === true;
@@ -105,7 +105,11 @@ export const PrinterTab = () => {
           </div>
         )}
       </PuSection>
-      <PopLabelMediaPanel key={selected?.printerName ?? ''} printerName={selected?.printerName} />
+      <PopLabelMediaPanel
+        key={selected?.printerName ?? ''}
+        printerName={selected?.printerName}
+        hasKeypad={hasKeypad}
+      />
     </PuCols>
   );
 };

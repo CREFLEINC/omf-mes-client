@@ -159,6 +159,7 @@ const LeftList = ({ work }: { work: MaterialLotLabelWork }) => {
       <PcGrid
         key={`po|${work.findQ}`}
         label={t.pc.orders}
+        storageKey="omf-mes:pop-pc:columns:material-lot:orders"
         columns={orderColumns}
         rows={work.poRows}
         rowKey={(po) => String(po.purchaseOrderId)}
@@ -191,6 +192,7 @@ const LeftList = ({ work }: { work: MaterialLotLabelWork }) => {
       <PcGrid
         key={`supplier|${work.findQ}`}
         label={t.pc.suppliers}
+        storageKey="omf-mes:pop-pc:columns:material-lot:suppliers"
         columns={supplierColumns}
         rows={work.supplierRows}
         rowKey={(row) => String(row.supplier.supplierId)}
@@ -225,6 +227,7 @@ const ItemList = ({ work }: { work: MaterialLotLabelWork }) => {
         <PcGrid
           key={`${String(pickedSupplier?.supplierId ?? '')}|${work.findQ}`}
           label={t.pc.items}
+          storageKey="omf-mes:pop-pc:columns:material-lot:items"
           columns={pairColumns}
           rows={work.pairRows}
           rowKey={(pair) => String(pair.item.itemId)}
@@ -295,6 +298,7 @@ const ItemList = ({ work }: { work: MaterialLotLabelWork }) => {
       <PcGrid
         key={pickedPo?.purchaseOrderId ?? 'none'}
         label={t.pc.lines}
+        storageKey="omf-mes:pop-pc:columns:material-lot:lines"
         columns={lineColumns}
         rows={work.lineRows}
         rowKey={(line) => String(line.purchaseOrderLineId)}
@@ -679,6 +683,7 @@ const LotList = ({
       <PcGrid
         key={`${work.pickedKey ?? ''}|${String(work.openedLineId)}|${tab}|${String(isShowingResults)}`}
         label={isShowingResults ? t.pc.results : t.pc.lots}
+        storageKey="omf-mes:pop-pc:columns:material-lot:lots"
         columns={columns}
         rows={isEmptyView ? [] : work.tableShown}
         rowKey={(lot) => String(lot.lotId)}

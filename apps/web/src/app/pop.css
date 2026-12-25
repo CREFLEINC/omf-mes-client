@@ -3042,3 +3042,109 @@
   gap: 12px;
   margin-top: 14px;
 }
+
+.pop-nav[data-view='pc'] > :is(.pop-nav-top, .pop-nav-groups, .pop-nav-tabs) {
+  zoom: var(--pop-unzoom, 1);
+}
+
+.pop-nav[data-view='pc'] > .pop-nav-top {
+  block-size: 34px;
+  padding: 0 24px;
+}
+
+.pop-nav[data-view='pc'] > .pop-nav-top > :first-child {
+  box-sizing: border-box;
+  block-size: 24px;
+  min-block-size: 0;
+  padding-block: 0;
+  font-size: 12px;
+}
+
+.pop-nav[data-view='pc'] .pop-nav-top__brand {
+  font-size: 14px;
+}
+
+.pop-nav[data-view='pc'] :is(.pop-nav-top__version, .pop-nav-top__refreshed) {
+  font-size: 12px;
+}
+
+.pop-nav[data-view='pc'] .pop-nav-top__chip {
+  padding: 3px 10px;
+  font-size: 13px;
+}
+
+.pop-nav[data-view='pc'] .pop-nav-top .pop-logout {
+  min-height: 0;
+  block-size: 26px;
+  padding-inline: 10px;
+  font-size: 13px;
+}
+
+.pop-nav[data-view='pc'] .pop-nav-top .pop-nav-top__icon-button {
+  padding-inline: 0;
+}
+
+.pop-nav[data-view='pc'] .pop-nav-top__locale {
+  padding: 2px;
+}
+
+.pop-nav[data-view='pc'] .pop-nav-top .pop-nav-top__locale-option {
+  block-size: 22px;
+  font-size: 12px;
+}
+
+.pop-nav[data-view='pc'] .pop-nav-groups {
+  block-size: 32px;
+  padding: 0 24px 0 12px;
+}
+
+.pop-nav[data-view='pc'] .pop-nav-group {
+  block-size: 32px;
+  gap: 6px;
+  padding-inline: 12px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.pop-nav[data-view='pc'] .pop-nav-group > .pop-nav-icon {
+  inline-size: 15px;
+  block-size: 15px;
+}
+
+.pop-nav[data-view='pc'] .pop-nav-group[data-on='true']::after {
+  block-size: 3px;
+}
+
+.pop-nav[data-view='pc'] .pop-remaining__button {
+  block-size: 26px;
+  gap: 6px;
+  padding: 0 8px 0 12px;
+  font-size: 13px;
+}
+
+.pop-nav[data-view='pc'] .pop-remaining__total {
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding-inline: 5px;
+  font-size: 12px;
+}
+
+.pop-nav[data-view='pc'] .pop-nav-tabs {
+  block-size: 32px;
+  padding: 0 20px;
+}
+
+.pop-nav[data-view='pc'] .pop-nav-tab {
+  block-size: 26px;
+  gap: 6px;
+  padding-inline: 12px;
+  border-radius: 4px;
+  font-size: 13px;
+}
+
+.pop-nav[data-view='pc'] :is(.pop-nav-group, .pop-nav-tab) .pop-work-badge {
+  min-inline-size: 18px;
+  block-size: 18px;
+  padding-inline: 5px;
+  font-size: 12px;
+}

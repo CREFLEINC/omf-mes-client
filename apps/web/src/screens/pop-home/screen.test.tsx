@@ -2,13 +2,14 @@ import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from '../../patterns/pop-identity';
 import { POP_SCREENS } from '../../patterns/pop-screen-catalog';
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
 import type { PickingOrder } from './issue-requests';
 import { PopHomeScreen } from './screen';
+import { rememberPopViewMode } from '../../patterns/pop-view-mode';
 
 const t = messages.popChrome.home;
 
@@ -386,6 +387,10 @@ const remainingRows = (): HTMLElement[] =>
     .filter((button) => button.classList.contains('home-row'));
 
 describe('PopHomeScreen — 창고 단말 홈', () => {
+  beforeEach(() => {
+    rememberPopViewMode('pop');
+  });
+
   it('생산 현황 대신 출고 요청 · 확인할 재고 · 남은 작업 · 창고 바로가기를 보인다', async () => {
     const calls: URL[] = [];
     setupWarehouse(WAREHOUSE_CODES, calls);
@@ -475,5 +480,32 @@ describe('PopHomeScreen — 창고 단말 홈', () => {
     await waitFor(() => {
       expect(remainingRows()).toHaveLength(3);
     });
+  });
+});
+
+describe('PopHomeScreen — 창고 단말 PC 모드', () => {
+  it('이 창고의 출고 요청을 표로 보이고 남은 작업을 누르면 그 화면으로 간다', async () => {
+    const user = userEvent.setup();
+    const calls: URL[] = [];
+    setupWarehouse(WAREHOUSE_CODES, calls, () =>
+      jsonResponse({
+        items: [{ ...ISSUE_ORDER, itemCount: 3, pickedItemCount: 2, pickedLotCount: 4 }],
+        page: { page: 1, size: 100, total: 1 },
+      }),
+    );
+
+    const table = within(await screen.findByRole('table', { name: t.issueTitle }));
+    expect(await table.findByText(t.issuePicking(2, 3))).toBeInTheDocument();
+    const [query] = calls.filter((url) => url.pathname === '/logistics/picking-orders');
+    expect(query?.searchParams.get('warehouseId')).toBe('31');
+
+    const list = within(await screen.findByRole('list', { name: t.remainingTitle }));
+    const [first] = await list.findAllByRole('button');
+    if (first === undefined) throw new Error('남은 작업이 없습니다.');
+    await waitFor(() => {
+      expect(first).toBeEnabled();
+    });
+    await user.click(first);
+    expect(await screen.findByText(/^지금: \/pop\/(?!home)/u)).toBeInTheDocument();
   });
 });

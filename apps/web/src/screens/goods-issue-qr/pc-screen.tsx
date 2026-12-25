@@ -144,6 +144,7 @@ const PcSplitLabels = ({ kindChoices }: { kindChoices: KindChoices }) => {
       kindChoices={kindChoices}
       placeholder={t.pc.splitSearch}
       title={t.table.label}
+      storageKey="omf-mes:pop-pc:columns:issue-label:splits"
       rows={rows}
       idOf={(lot) => lot.lotId}
       nameOf={(lot) => t.table.choose(lot.lotNo)}
@@ -231,6 +232,7 @@ const PcBundleLabels = ({ kindChoices }: { kindChoices: KindChoices }) => {
       kindChoices={kindChoices}
       placeholder={t.pc.bundleSearch}
       title={t.bundle.list}
+      storageKey="omf-mes:pop-pc:columns:issue-label:bundles"
       rows={rows}
       idOf={(bundle) => bundle.labelLineId}
       nameOf={(bundle) =>

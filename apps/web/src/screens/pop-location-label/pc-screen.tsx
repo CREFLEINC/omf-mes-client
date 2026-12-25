@@ -399,6 +399,7 @@ export const PcLocationLabel = () => {
             <PcGrid
               key={`${String(warehouseId)}|${label.usage}|${output}|${shownScope}|${label.search}`}
               label={t.location.heading}
+              storageKey="omf-mes:pop-pc:columns:location-label"
               columns={columns}
               rows={shownRows}
               rowKey={({ location }) => String(location.locationId)}

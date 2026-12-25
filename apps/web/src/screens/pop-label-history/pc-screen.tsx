@@ -328,6 +328,7 @@ export const PcLabelHistory = () => {
           <PcGrid
             key={JSON.stringify({ ...filter, failedOnly })}
             label={t.table.label}
+            storageKey="omf-mes:pop-pc:columns:label-history"
             columns={columns}
             rows={rows}
             rowKey={(row) => String(row.documentIssueLogId)}

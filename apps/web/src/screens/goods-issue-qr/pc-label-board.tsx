@@ -36,6 +36,7 @@ export const PcLabelBoard = <Row,>({
   kindChoices,
   placeholder,
   title,
+  storageKey,
   rows,
   idOf,
   nameOf,
@@ -57,6 +58,7 @@ export const PcLabelBoard = <Row,>({
   kindChoices: (isLocked: boolean) => ReactNode;
   placeholder: string;
   title: string;
+  storageKey: string;
   rows: readonly Row[];
   idOf: (row: Row) => number;
   nameOf: (row: Row) => string;
@@ -235,6 +237,7 @@ export const PcLabelBoard = <Row,>({
             <PcGrid
               key={`${tab}|${work.period}|${work.order}|${query}`}
               label={title}
+              storageKey={storageKey}
               columns={[
                 pcPickColumn({
                   allLabel: t.pc.pickAll,

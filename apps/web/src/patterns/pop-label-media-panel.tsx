@@ -135,7 +135,13 @@ const sameSettings = (left: LabelSettings | null, right: LabelSettings | null): 
 const reasonOf = (cause: unknown): string =>
   cause instanceof Error ? cause.message : String(cause);
 
-export const PopLabelMediaPanel = ({ printerName }: { printerName: string | undefined }) => {
+export const PopLabelMediaPanel = ({
+  printerName,
+  hasKeypad = true,
+}: {
+  printerName: string | undefined;
+  hasKeypad?: boolean;
+}) => {
   const [shell] = useState(labelMediaShell);
   const [state, setState] = useState<LabelMediaState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -239,7 +245,7 @@ export const PopLabelMediaPanel = ({ printerName }: { printerName: string | unde
             inputMode={isWhole(field) ? 'numeric' : 'decimal'}
             value={draft?.values[field] ?? ''}
             need={invalid}
-            target={target === field}
+            target={hasKeypad && target === field}
             disabled={busy || draft === null || (field === 'gapMm' && draft.kind === 'continuous')}
             onFocus={() => {
               setTarget(field);
@@ -480,17 +486,19 @@ export const PopLabelMediaPanel = ({ printerName }: { printerName: string | unde
           </PuActionBar>
         )}
       </PuSection>
-      <PuSection title={settingsText.keypad}>
-        <PuKeypad
-          targetLabel={target === null ? null : fieldLabel(target)}
-          decimal={target === null || !isWhole(target)}
-          disabled={busy || !isReady}
-          onKey={pressKey}
-          onClearAll={() => {
-            if (target !== null) setValue(target, '');
-          }}
-        />
-      </PuSection>
+      {hasKeypad && (
+        <PuSection title={settingsText.keypad}>
+          <PuKeypad
+            targetLabel={target === null ? null : fieldLabel(target)}
+            decimal={target === null || !isWhole(target)}
+            disabled={busy || !isReady}
+            onKey={pressKey}
+            onClearAll={() => {
+              if (target !== null) setValue(target, '');
+            }}
+          />
+        </PuSection>
+      )}
     </div>
   );
 };

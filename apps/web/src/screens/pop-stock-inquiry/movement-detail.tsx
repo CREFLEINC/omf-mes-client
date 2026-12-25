@@ -110,6 +110,7 @@ export const MovementDetailPanes = ({
       <div className="psi-pair">
         <PcGrid
           label={td.label}
+          storageKey="omf-mes:pop-pc:columns:movement:stock"
           columns={stockColumns}
           rows={stock === undefined ? [] : [stock]}
           rowKey={() => 'stock'}
@@ -120,6 +121,7 @@ export const MovementDetailPanes = ({
         {detail.isError ? null : (
           <PcGrid
             label={td.documentsTitle}
+            storageKey="omf-mes:pop-pc:columns:movement:item-documents"
             columns={documentColumns}
             rows={documents === undefined ? [] : documentRows(documents)}
             rowKey={documentKey}

@@ -313,6 +313,7 @@ export const PcMaterialReturn = () => {
           >
             <PcGrid
               label={t.pc.workOrder}
+              storageKey="omf-mes:pop-pc:columns:material-return:work-orders"
               columns={workOrderColumns}
               rows={workOrders}
               rowKey={(row) => String(row.workOrderId)}
@@ -366,6 +367,7 @@ export const PcMaterialReturn = () => {
           >
             <PcGrid
               label={t.findByWo.lotTable.label}
+              storageKey="omf-mes:pop-pc:columns:material-return:lots"
               columns={lotColumns}
               rows={lotRows}
               rowKey={(lot) => String(lot.lotId)}
@@ -437,6 +439,7 @@ export const PcMaterialReturn = () => {
         >
           <PcGrid
             label={t.pop.table.label}
+            storageKey="omf-mes:pop-pc:columns:material-return:lines"
             columns={lineColumns}
             rows={lines}
             rowKey={(line) => String(line.lotId)}
