@@ -113,6 +113,7 @@ const qtyOf = (line: LineageLine): string => {
   if (value === '' || edge === null) return value;
   if (edge.kind === 'CONSUMED') return t.consumed(value);
   if (edge.kind === 'PRODUCED_BY') return t.produced(value);
+  if (edge.kind === 'REFILL' || edge.kind === 'REFILL_FROM') return t.refilled(value);
   return value;
 };
 
@@ -148,6 +149,7 @@ const atOf = (line: LineageLine): string => {
 const noteOf = (line: LineageLine): string => {
   const node = line.node;
   if (node === undefined) return '';
+  if (line.stage === 'REFILLED_LOT' || line.stage === 'REFILL_SOURCE') return t.refillNote;
   if (node.kind === 'SPLIT_LOT') {
     if (node.split === undefined) return '';
     return node.split.goodsIssueNo === null

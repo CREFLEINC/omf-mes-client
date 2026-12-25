@@ -18,8 +18,7 @@ export type RemovalInput = Required<Pick<LotOqcInspectionCreate, 'removedQty' | 
   Pick<LotOqcInspectionCreate, 'removalLocationId' | 'refills'>;
 export type LotOqcJudgmentCode = LotOqcInspectionCreate['overallJudgmentCode'];
 export type LotOqcJudgment = components['schemas']['LotOqcJudgment'];
-// TODO: 서버 계약의 LotOqcLabel 에 producedAt 이 들어오면 덧붙인 타입을 지운다
-export type LotOqcLabel = components['schemas']['LotOqcLabel'] & { producedAt?: string | null };
+export type LotOqcLabel = components['schemas']['LotOqcLabel'];
 export type LotOqcCancelResult = components['schemas']['LotOqcCancelResult'];
 export type LotOqcCancelBlockedCode = NonNullable<LotOqcJudgment['cancelBlockedCode']>;
 export type LotOqcBlockedCode = NonNullable<LotOqcLookup['blockedCode']>;
@@ -73,6 +72,7 @@ export const cancelBlockedTextOf = (
     : t.cancel.blocked[code];
 };
 
+// 이 칸을 주지 않는 옛 서버는 removedQty 를 무시하고 판정만 저장한다
 export const canRemoveDefects = (lookup: LotOqcLookup | null): boolean =>
   lookup?.removalLocations !== undefined;
 

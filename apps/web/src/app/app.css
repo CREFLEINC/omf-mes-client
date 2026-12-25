@@ -46237,6 +46237,28 @@ tr.row-drag-drop-after > td {
   font: var(--type-label-sm);
 }
 
+.oqc-lot-defect-record {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-3) 0 0;
+  font: var(--type-body-md);
+}
+
+.oqc-lot-defect-record > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.oqc-lot-defect-record dt {
+  flex: 0 0 6rem;
+  color: var(--on-surface-muted);
+}
+
+.oqc-lot-defect-record dd {
+  margin: 0;
+}
+
 .defect-reason {
   display: grid;
   gap: var(--space-2);

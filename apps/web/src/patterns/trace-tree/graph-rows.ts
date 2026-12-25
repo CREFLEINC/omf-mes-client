@@ -8,7 +8,13 @@ export const FIRST_VIEW_CAP = 200;
 const FIRST_VIEW_DEPTH = 2;
 
 export type LineageStage =
-  TraceNodeKind | 'SEMI_LOT' | 'SEPARATED_LOT' | 'SPLIT_ORIGIN' | 'SEPARATED_ORIGIN';
+  | TraceNodeKind
+  | 'SEMI_LOT'
+  | 'SEPARATED_LOT'
+  | 'SPLIT_ORIGIN'
+  | 'SEPARATED_ORIGIN'
+  | 'REFILLED_LOT'
+  | 'REFILL_SOURCE';
 
 export type LineageMark = 'none' | 'duplicate' | 'cycle';
 
@@ -112,11 +118,15 @@ const stageOf = (
   node: TraceGraphNode | undefined,
   edge: TraceGraphEdge | null,
   outKinds: ReadonlySet<string>,
-  parentStage: LineageStage | null,
+  parent: TraceGraphNode | undefined,
 ): LineageStage => {
   if (edge?.kind === 'SPLIT_FROM') {
-    return parentStage === 'SEPARATED_LOT' ? 'SEPARATED_ORIGIN' : 'SPLIT_ORIGIN';
+    return parent?.kind === 'SPLIT_LOT' && splitStageOf(parent) === 'SEPARATED_LOT'
+      ? 'SEPARATED_ORIGIN'
+      : 'SPLIT_ORIGIN';
   }
+  if (edge?.kind === 'REFILL') return 'REFILLED_LOT';
+  if (edge?.kind === 'REFILL_FROM') return 'REFILL_SOURCE';
   if (node === undefined) return 'PRODUCTION_LOT';
   if (node.kind === 'SPLIT_LOT') return splitStageOf(node);
   if (node.kind === 'PRODUCTION_LOT' && node.lot?.lotTypeCode === WIP_LOT_TYPE) return 'SEMI_LOT';
@@ -160,7 +170,7 @@ export const buildLineage = (graph: TraceGraph): Lineage => {
       parent,
       depth: parent === null ? 0 : parent.depth + 1,
       mark,
-      stage: stageOf(node, edge, outKinds(nodeKey), parent?.stage ?? null),
+      stage: stageOf(node, edge, outKinds(nodeKey), parent?.node),
       children: [],
       groups: [],
       bundle: null,

@@ -65,6 +65,7 @@ export interface ResultFormPaneProps {
   isInputLocked?: boolean;
   isQuantityLocked?: boolean;
   judgmentExtra?: ReactNode;
+  judgmentRecord?: ReactNode;
   editsDraft?: boolean;
   itemSection?: ReactNode;
   onSaveDraft?: () => void;
@@ -115,6 +116,7 @@ export const ResultFormPane = ({
   isInputLocked = false,
   isQuantityLocked = false,
   judgmentExtra,
+  judgmentRecord,
   editsDraft = false,
   itemSection,
   onSaveDraft,
@@ -273,7 +275,7 @@ export const ResultFormPane = ({
 
   const judgmentFields = (
     <>
-      {!isLocked && judgmentExtra}
+      {isLocked ? judgmentRecord : judgmentExtra}
       {(acceptanceNumber !== null || needsChangeReason) && !isLocked && (
         <JudgmentChange
           needsReason={needsChangeReason}
