@@ -1,0 +1,103 @@
+.psi-rows.is-oqc {
+  grid-template-rows: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+.oqc-pc-pane,
+.oqc-pc-items {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+.oqc-pc-work {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.oqc-pc-work > :is(.psi-cols, .psi-grid) {
+  flex: 1;
+}
+
+.oqc-pc-empty {
+  align-content: start;
+  border: 1px solid var(--pu-line);
+  background: var(--pu-field);
+}
+
+.oqc-pc-facts {
+  display: grid;
+  flex: none;
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+  margin: 0;
+  border: 1px solid var(--pu-line-2);
+  background: var(--pu-field);
+}
+
+.oqc-pc-facts > div {
+  display: flex;
+  min-width: 0;
+}
+
+.oqc-pc-facts.oqc-pc-facts :is(dt, dd) {
+  margin: 0;
+  padding: 3px 8px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.oqc-pc-facts dt {
+  flex: none;
+  background: var(--pu-card-2);
+  font-weight: 600;
+}
+
+.oqc-pc-facts dd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.psi-grid td > .oqc-pc-value.oqc-pc-value {
+  width: 100%;
+}
+
+.psi-grid td > .oqc-pc-value.is-text {
+  text-align: left;
+}
+
+.oqc-pc-okng {
+  justify-content: center;
+}
+
+.oqc-pc-okng.oqc-pc-okng > button {
+  height: 21px;
+}
+
+.oqc-pc-okng.oqc-pc-okng > button.is-ng[aria-pressed='true'] {
+  border-color: var(--pu-bad);
+  background: var(--pu-bad-bg);
+  color: var(--pu-bad);
+}
+
+.oqc-pc-defects {
+  display: grid;
+  gap: 6px;
+}
+
+.oqc-pc-defect {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.oqc-pc-qty {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+}

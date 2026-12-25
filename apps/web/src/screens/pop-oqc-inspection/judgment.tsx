@@ -39,7 +39,7 @@ import { withUom } from '../oqc-inspection/uom-lookup';
 
 const t = messages.popOqcInspection;
 
-const FIELD_OF: Record<keyof QuantityDraft, string> = {
+export const FIELD_OF: Record<keyof QuantityDraft, string> = {
   accepted: 'acceptedQty',
   rejected: 'rejectedQty',
   held: 'heldQty',
@@ -47,14 +47,14 @@ const FIELD_OF: Record<keyof QuantityDraft, string> = {
 
 export const QUANTITY_KEYS: readonly (keyof QuantityDraft)[] = ['accepted', 'rejected', 'held'];
 
-const DIRECTION_TEXT = {
+export const DIRECTION_TEXT = {
   release: t.warning.directionRelease,
   hold: t.warning.directionHold,
   pending: t.warning.directionPending,
   unknown: t.warning.directionUnknown,
 } as const;
 
-const PICKED_DIRECTION_TEXT = {
+export const PICKED_DIRECTION_TEXT = {
   release: t.warning.pickedDirectionRelease,
   hold: t.warning.pickedDirectionHold,
   pending: t.warning.pickedDirectionPending,
@@ -108,7 +108,7 @@ export interface PopJudgmentState {
   showErrors: boolean;
   blockedReason: string | null;
   openedAt: string | null;
-  submit: (event: FormEvent<HTMLFormElement>) => void;
+  submit: (event?: FormEvent<HTMLFormElement>) => void;
   closeDialog: () => void;
 }
 
@@ -159,7 +159,7 @@ export const usePopJudgment = (input: PopJudgmentInput): PopJudgmentState => {
     blockedReason,
     openedAt,
     submit: (event) => {
-      event.preventDefault();
+      event?.preventDefault();
       setShowErrors(true);
 
       if (hasQuantityError(errors) || blockedReason !== null) return;

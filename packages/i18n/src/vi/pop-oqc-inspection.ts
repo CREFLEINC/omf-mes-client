@@ -145,6 +145,20 @@ export const popOqcInspection = {
     cancel: 'Hủy',
     confirm: 'Lưu đánh giá',
   },
+  pc: {
+    scan: 'Quét nhãn LOT',
+    status: 'Trạng thái',
+    lots: 'LOT',
+    line: 'Dòng xuất hàng',
+    package: 'Đóng gói',
+    pane: 'Chọn hạng mục hoặc kết quả kiểm tra',
+    awaiting: 'Hãy chọn yêu cầu hoặc quét nhãn LOT.',
+    queueFailed: 'Không tải được danh sách đánh giá.',
+    requestFailed: 'Không tải được thông tin yêu cầu.',
+    itemsFailed: 'Không tải được hạng mục kiểm tra.',
+    retry: 'Thử lại',
+  },
+
   shipment: {
     cardLots: (count: number, qty: string): string => `${String(count)} LOT, ${qty}`,
     cardStatus: (label: string): string => `Kiểm tra: ${label}`,

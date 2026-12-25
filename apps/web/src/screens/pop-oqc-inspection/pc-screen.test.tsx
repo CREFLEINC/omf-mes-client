@@ -1,0 +1,290 @@
+import { messages } from '@omf-mes/i18n';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it } from 'vitest';
+
+import { PopIdentityProvider, UNKNOWN_POP_IDENTITY } from '../../patterns/pop-identity';
+import { jsonResponse, renderWithProviders, type StubFetch } from '../../test/api-harness';
+import {
+  codeValuesResponse,
+  confirmedRound,
+  overallJudgmentCodeValues,
+  pageOf,
+  waitingRequest,
+} from '../oqc-inspection/fixtures';
+import {
+  shipmentOqcRequest,
+  shipmentRequestForOqc,
+  shipmentResult,
+} from '../oqc-inspection/shipment-oqc-fixtures';
+import type { InspectionRequestResponse } from '../oqc-inspection/types';
+import type { LotOqcLookup } from './lot-model';
+import { PopOqcInspectionScreen } from './screen';
+
+const t = messages.popOqcInspection;
+const lotText = messages.popLotOqc;
+const shipmentText = messages.oqcInspection.shipment;
+const items = messages.pqcInspectionRegister.web.items;
+
+const WORKER_NO = '900028';
+
+const LOOKUP: LotOqcLookup = {
+  lotId: 9101,
+  lotNo: 'P00000120261216000012',
+  lotStatusCode: 'NORMAL',
+  itemId: 2101,
+  itemCode: 'SMHAADTTA25001',
+  itemName: 'CASE LOWER ASSY',
+  uomCode: 'EA',
+  stocks: [{ warehouseId: 20, warehouseCode: 'WH20', warehouseName: 'MFG WH', qty: 100 }],
+  receivableQty: 0,
+  inspectionPlanVersionId: 3101,
+  lastJudgment: null,
+  blockedCode: null,
+};
+
+const LENGTH_SPEC = {
+  inspectionItemSpecId: 7911,
+  inspectionPlanVersionId: 3101,
+  sequenceNo: 10,
+  inspectionItemCode: 'LEN',
+  inspectionItemName: '길이',
+  dataTypeCode: 'NUMERIC',
+  targetValue: 10,
+  lowerLimit: 9.9,
+  upperLimit: 10.1,
+  measurementCount: 1,
+  requiredFlag: true,
+  automaticJudgment: true,
+};
+
+const SHIPMENTS = [1, 2, 3].map((index) =>
+  shipmentOqcRequest({
+    inspectionRequestId: 4200 + index,
+    inspectionRequestNo: `IR-OQC-020${String(index)}`,
+  }),
+);
+
+const setup = ({
+  requests = [],
+  lookup = LOOKUP,
+  workerNo = WORKER_NO,
+}: {
+  requests?: InspectionRequestResponse[];
+  lookup?: LotOqcLookup;
+  workerNo?: string | null;
+} = {}) => {
+  const lotSaves: Request[] = [];
+  const resultSaves: Request[] = [];
+  const opened: number[] = [];
+
+  const fetch: StubFetch = async (request) => {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (path === '/quality/lot-oqc-inspections:lookup') return jsonResponse(lookup);
+    if (request.method === 'POST' && path === '/quality/lot-oqc-inspections') {
+      lotSaves.push(request.clone());
+      return jsonResponse(
+        {
+          inspectionRequestId: 5101,
+          inspectionResultId: 6101,
+          resultNo: 'IRS-20261225-0001',
+          round: 1,
+          overallJudgmentCode: 'ACCEPTED',
+          lotStatusCode: 'NORMAL',
+          nonconformanceNo: null,
+        },
+        { status: 201 },
+      );
+    }
+    if (request.method === 'POST' && path === '/quality/inspection-results') {
+      resultSaves.push(request.clone());
+      const isShipment = requests.some((each) => each.lotJudgmentSummary !== undefined);
+      return jsonResponse(
+        isShipment
+          ? { ...shipmentResult(3, 'ACCEPTED', [7004]), inspectionRound: 3 }
+          : confirmedRound,
+        { status: 201 },
+      );
+    }
+    if (request.method !== 'GET') {
+      throw new Error(`스텁에 없는 요청입니다: ${request.method} ${request.url}`);
+    }
+    if (path === '/quality/inspection-requests') {
+      const rows = url.searchParams.get('pendingOnly') === 'true' ? requests : [];
+      return jsonResponse({ items: rows, page: pageOf(rows.length) });
+    }
+    const found = requests.find(
+      (each) => path === `/quality/inspection-requests/${String(each.inspectionRequestId)}`,
+    );
+    if (found !== undefined) {
+      opened.push(found.inspectionRequestId);
+      return jsonResponse(found);
+    }
+    if (path === '/quality/inspection-plan-versions/3101/items') {
+      return jsonResponse({ items: [LENGTH_SPEC], page: pageOf(1) });
+    }
+    if (path === '/logistics/shipment-requests/6201') return jsonResponse(shipmentRequestForOqc());
+    if (path === '/mdm/code-values') {
+      return jsonResponse(codeValuesResponse(overallJudgmentCodeValues));
+    }
+    return jsonResponse({ items: [], page: pageOf(0) });
+  };
+
+  renderWithProviders(
+    <PopIdentityProvider value={{ ...UNKNOWN_POP_IDENTITY, workerNo, warehouseId: 32 }}>
+      <PopOqcInspectionScreen />
+    </PopIdentityProvider>,
+    { route: '/pop/oqc-inspection', fetch },
+  );
+
+  return { lotSaves, resultSaves, opened, user: userEvent.setup() };
+};
+
+type User = ReturnType<typeof userEvent.setup>;
+
+const scan = async (user: User) => {
+  await user.type(
+    screen.getByRole('textbox', { name: lotText.scan.label }),
+    `${LOOKUP.lotNo}{Enter}`,
+  );
+};
+
+const openRow = async (user: User, no: string) => {
+  await user.click(
+    await within(screen.getByRole('table', { name: t.queue.listName })).findByText(no),
+  );
+};
+
+const pickJudgment = async (user: User, group: string, name: string) => {
+  await user.click(
+    within(await screen.findByRole('group', { name: group })).getByRole('button', { name }),
+  );
+};
+
+const lengthInput = () => screen.findByRole('textbox', { name: items.valueLabel('길이', 1) });
+
+describe('PcOqcInspection', () => {
+  it('스캔한 LOT은 첫 측정 칸으로 옮겨 가고, F9로 측정값과 판정을 사번과 함께 보낸다', async () => {
+    const { user, lotSaves } = setup();
+
+    await scan(user);
+    const input = await lengthInput();
+    await waitFor(() => expect(input).toHaveFocus());
+    await user.keyboard('10.02');
+    await pickJudgment(user, lotText.entry.judgment, shipmentText.judgments.ACCEPTED);
+    await user.keyboard('{F9}');
+
+    await waitFor(() => expect(lotSaves).toHaveLength(1));
+    expect(lotSaves[0]?.headers.get('X-Worker-No')).toBe(WORKER_NO);
+    expect(await lotSaves[0]?.json()).toMatchObject({
+      lotId: LOOKUP.lotId,
+      overallJudgmentCode: 'ACCEPTED',
+      measurements: [
+        { inspectionItemSpecId: 7911, sampleNo: 1, numericValue: 10.02, judgmentCode: 'ACCEPTED' },
+      ],
+    });
+  });
+
+  it('LOT 불합격은 확인 창에서 확정해야 보낸다', async () => {
+    const { user, lotSaves } = setup();
+
+    await scan(user);
+    await user.type(await lengthInput(), '12');
+    await pickJudgment(user, lotText.entry.judgment, shipmentText.judgments.REJECTED);
+    await user.keyboard('{F9}');
+
+    const dialog = await screen.findByRole('dialog');
+    await user.keyboard('{F9}');
+    expect(lotSaves).toHaveLength(0);
+    const [confirm] = within(dialog).getAllByRole('button').slice(-1);
+    await user.click(confirm as HTMLElement);
+    await waitFor(() => expect(lotSaves).toHaveLength(1));
+  });
+
+  it('판정할 수 없는 LOT은 F9를 눌러도 보내지 않는다', async () => {
+    const { user, lotSaves } = setup({ lookup: { ...LOOKUP, blockedCode: 'LOT_DEFECTIVE' } });
+
+    await scan(user);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    await user.keyboard('{F9}');
+    expect(lotSaves).toHaveLength(0);
+  });
+
+  it('출하 요청서는 고른 LOT만 작성 중으로 보내고, 고른 LOT이 없으면 보내지 않는다', async () => {
+    const { user, resultSaves } = setup({ requests: SHIPMENTS });
+
+    await openRow(user, 'IR-OQC-0201');
+    await pickJudgment(user, shipmentText.drawer.judgmentHeading, shipmentText.judgments.ACCEPTED);
+    const matched = () =>
+      screen
+        .getAllByRole('checkbox')
+        .filter((box) => (box as HTMLInputElement).checked) as HTMLInputElement[];
+    const [only] = matched();
+    await user.click(only as HTMLInputElement);
+    await user.keyboard('{F9}');
+    expect(resultSaves).toHaveLength(0);
+
+    await user.click(only as HTMLInputElement);
+    await user.keyboard('{F9}');
+    await waitFor(() => expect(resultSaves).toHaveLength(1));
+    expect(resultSaves[0]?.headers.get('X-Worker-No')).toBe(WORKER_NO);
+    expect(await resultSaves[0]?.json()).toMatchObject({
+      matchedLotIds: [7004],
+      overallJudgmentCode: 'ACCEPTED',
+      statusCode: 'DRAFT',
+    });
+  });
+
+  it('방향키로 줄을 넘기면 멈춘 줄만 열고, 입력을 시작하면 다른 줄로 넘어가지 않는다', async () => {
+    const { user, opened } = setup({ requests: SHIPMENTS });
+    const list = screen.getByRole('table', { name: t.queue.listName });
+    await within(list).findByText('IR-OQC-0203');
+
+    await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+    await waitFor(() => expect(opened).toContain(4203));
+    expect(new Set(opened)).toEqual(new Set([4203]));
+
+    await user.type(await lengthInput(), '10');
+    (document.activeElement as HTMLElement).blur();
+    await user.keyboard('{ArrowUp}');
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(new Set(opened)).toEqual(new Set([4203]));
+    expect(await lengthInput()).toHaveValue('10');
+  });
+
+  it('수량으로 판정하는 의뢰는 전량 합격이면 합격을 채우고, 확인 창을 거쳐 보낸다', async () => {
+    const { user, resultSaves } = setup({ requests: [waitingRequest] });
+
+    await openRow(user, waitingRequest.inspectionRequestNo);
+    await user.type(await screen.findByLabelText(t.result.fields.accepted), '500');
+    await user.type(screen.getByLabelText(t.result.fields.rejected), '0');
+    await user.type(screen.getByLabelText(t.result.fields.held), '0');
+    await user.tab();
+    await user.keyboard('{F9}');
+
+    const dialog = await screen.findByRole('dialog');
+    expect(resultSaves).toHaveLength(0);
+    const [confirm] = within(dialog).getAllByRole('button').slice(-1);
+    await user.click(confirm as HTMLElement);
+    await waitFor(() => expect(resultSaves).toHaveLength(1));
+    expect(await resultSaves[0]?.json()).toMatchObject({
+      inspectionRequestId: waitingRequest.inspectionRequestId,
+      acceptedQty: 500,
+      rejectedQty: 0,
+      heldQty: 0,
+      overallJudgmentCode: 'ACCEPTED',
+    });
+  });
+
+  it('사번이 없으면 보내지 않는다', async () => {
+    const { user, lotSaves } = setup({ workerNo: null });
+
+    await scan(user);
+    await user.type(await lengthInput(), '10.02');
+    await pickJudgment(user, lotText.entry.judgment, shipmentText.judgments.ACCEPTED);
+    await user.keyboard('{F9}');
+    expect(lotSaves).toHaveLength(0);
+  });
+});

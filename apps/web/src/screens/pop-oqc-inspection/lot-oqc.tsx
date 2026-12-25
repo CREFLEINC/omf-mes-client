@@ -70,10 +70,10 @@ import { hasMeasurementEntry } from './measurement-entry';
 const t = messages.popLotOqc;
 const judgmentNames = messages.oqcInspection.shipment.judgments;
 
-const judgmentName = (code: string): string =>
+export const judgmentName = (code: string): string =>
   code === 'ACCEPTED' || code === 'REJECTED' || code === 'HELD' ? judgmentNames[code] : code;
 
-const QTY_MAX_LENGTH = 12;
+export const QTY_MAX_LENGTH = 12;
 
 interface SavedNotice {
   judgment: LotOqcJudgmentCode;
@@ -82,16 +82,15 @@ interface SavedNotice {
   cancelTarget: LotOqcCancelTarget | null;
 }
 
+export const stockTextOf = (lookup: LotOqcLookup): string =>
+  lookup.stocks.length === 0
+    ? t.lot.noStock
+    : lookup.stocks
+        .map((stock) => t.lot.stockLine(stock.warehouseName, formatQty(stock.qty), lookup.uomCode))
+        .join(', ');
+
 const LotHead = ({ form, lookup }: { form: PopLotOqcForm; lookup: LotOqcLookup }) => {
   const last = lookup.lastJudgment;
-  const stocks =
-    lookup.stocks.length === 0
-      ? t.lot.noStock
-      : lookup.stocks
-          .map((stock) =>
-            t.lot.stockLine(stock.warehouseName, formatQty(stock.qty), lookup.uomCode),
-          )
-          .join(', ');
 
   return (
     <PopWorkHead
@@ -123,7 +122,7 @@ const LotHead = ({ form, lookup }: { form: PopLotOqcForm; lookup: LotOqcLookup }
       }
       facts={[
         { label: t.lot.lotNo, value: lookup.lotNo },
-        { label: t.lot.stock, value: stocks },
+        { label: t.lot.stock, value: stockTextOf(lookup) },
         ...(lookup.receivableQty > 0
           ? [
               {
