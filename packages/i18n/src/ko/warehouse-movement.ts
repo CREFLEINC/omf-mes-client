@@ -27,7 +27,7 @@ export const warehouseMovement = {
     label: '품목별 수불',
     empty: '조회 조건에 맞는 자료가 없습니다.',
     pick: (name: string): string => `${name} 수불 상세 보기`,
-    download: '엑셀 내려받기',
+    download: '엑셀 다운로드',
     fileName: (from: string, to: string): string => `창고간수불_${from}_${to}.csv`,
     columns: {
       code: '품목코드',

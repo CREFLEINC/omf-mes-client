@@ -394,7 +394,7 @@ export const HandoverAlertSettingsScreen = () => {
           />
         </div>
 
-        <div className="form-actions">
+        <div className="form-actions detail-foot-actions">
           <Button
             variant="outlined"
             disabled={!isDirty}
@@ -566,6 +566,7 @@ export const HandoverAlertSettingsScreen = () => {
               ? w.selectTypeTitle
               : t.panes.setting(typeName(selectedType)),
           content: settingPane(),
+          className: 'detail-foot-pane',
         }}
       />
 

@@ -549,6 +549,24 @@ describe('WorkOrderCloseCandidateScreen', () => {
     );
   });
 
+  it('주소로 받은 W/O를 조건과 함께 선택하고 주소 값은 지운다', async () => {
+    const api = makeApi();
+    renderWithProviders(<WorkOrderCloseCandidateScreen />, {
+      withSessionProvider: true,
+      session: null,
+      fetch: api.fetch,
+      route: '/production/work-order-close?workOrderId=701&day=2026-08-23&item=SYN-ITEM',
+    });
+
+    await waitFor(() => expect(detailUrls(api.urls)[0]?.pathname).toBe(paths.detail(701)));
+    const listed = candidateUrls(api.urls).at(-1)!;
+    expect(listed.searchParams.get('statusCode')).toBe('IN_PROGRESS,SUSPENDED,CLOSED');
+    expect(listed.searchParams.get('itemQ')).toBe('SYN-ITEM');
+    expect(listed.searchParams.get('plannedStartFrom')?.startsWith('2026-08-23T00:00:00')).toBe(
+      true,
+    );
+    expect(listed.searchParams.get('plannedStartTo')?.startsWith('2026-08-24T00:00:00')).toBe(true);
+  });
   it('keeps detail idle until selection then reads exact server facts with a named unit', async () => {
     const user = userEvent.setup();
     const api = makeApi();

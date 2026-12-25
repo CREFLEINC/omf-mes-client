@@ -15,6 +15,7 @@ import {
   readPage,
   readSelectedWorkOrderId,
   readSort,
+  readDetailTab,
   readView,
   toAppliedSearchParams,
   toProgressListQuery,
@@ -23,6 +24,7 @@ import {
   withPeriod,
   withSelectedWorkOrder,
   withSort,
+  withDetailTab,
   withView,
 } from './filters';
 import {
@@ -114,6 +116,7 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
   const pageSize = readPageSizeParam(searchParams, PAGE_SIZE);
   const selectedWorkOrderId = readSelectedWorkOrderId(searchParams);
   const view = readView(searchParams);
+  const detailTab = readDetailTab(searchParams);
 
   const isPeriodInAddress =
     searchParams.get('from') === filters.from && searchParams.get('to') === filters.to;
@@ -258,12 +261,6 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
           aria-label={messages.common.shell.breadcrumb}
           items={[{ label: t.breadcrumbRoot }, { label: t.title }]}
         />
-        <BasisBar
-          basisAt={basisAt}
-          onRefresh={() => {
-            void queryClient.invalidateQueries({ queryKey: workOrderProgressKeys.all });
-          }}
-        />
       </div>
 
       <section
@@ -281,6 +278,14 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
             apply(initialFilters);
           }}
           onSearch={apply}
+          refresh={
+            <BasisBar
+              basisAt={basisAt}
+              onRefresh={() => {
+                void queryClient.invalidateQueries({ queryKey: workOrderProgressKeys.all });
+              }}
+            />
+          }
         />
       </section>
 
@@ -313,12 +318,14 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
           }}
         />
         <SummaryBar summary={list.data?.summary} />
-        <ViewToggle
-          view={view}
-          onChange={(next) => {
-            setSearchParams(withView(searchParams, next));
-          }}
-        />
+        <div className="work-order-progress-list-tools">
+          <ViewToggle
+            view={view}
+            onChange={(next) => {
+              setSearchParams(withView(searchParams, next));
+            }}
+          />
+        </div>
       </div>
 
       <div
@@ -403,6 +410,8 @@ export const WorkOrderProgressScreen = ({ now }: WorkOrderProgressScreenProps) =
               isLoading: selectedWorkOrderId !== null && crew.isPending,
               isError: crew.isError,
             }}
+            tab={detailTab}
+            onTabChange={(next) => setSearchParams(withDetailTab(searchParams, next))}
           />
         </section>
       </div>

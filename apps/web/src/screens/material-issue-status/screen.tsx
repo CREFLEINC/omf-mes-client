@@ -590,7 +590,7 @@ export const MaterialIssueStatusScreen = ({
         }}
         detail={{
           label: formOpen ? messages.materialIssueRequest.form.title : t.detail.label,
-          className: 'material-issue-pane-detail',
+          className: 'material-issue-pane-detail detail-foot-pane',
           content: detailContent(),
         }}
       />

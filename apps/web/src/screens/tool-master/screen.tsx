@@ -1,4 +1,4 @@
-import { AlertBanner, SkeletonText, useToast } from '@crefle/web-ui';
+import { AlertBanner, Button, Icon, SkeletonText, useToast } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { type ReactNode, useState } from 'react';
 
@@ -274,6 +274,14 @@ export const ToolMasterScreen = () => {
       ? codeLockMessage(detail.data.editability)
       : null;
 
+  const openImport = (): void => {
+    resetIfIdle(importWrite);
+    setImportFile(null);
+    setImportPlantId(plant.plantId);
+    setImportResult(null);
+    setImporting(true);
+  };
+
   const toolPane = useToolListPane({
     items,
     isLoading: tools.isPending,
@@ -290,13 +298,6 @@ export const ToolMasterScreen = () => {
     pageMeta: tools.data !== undefined && !tools.isError ? tools.data.page : null,
     onChangePage: (page) => setPaging((current) => ({ ...current, page })),
     onChangePageSize: (size) => setPaging({ page: 1, size }),
-    onImport: () => {
-      resetIfIdle(importWrite);
-      setImportFile(null);
-      setImportPlantId(plant.plantId);
-      setImportResult(null);
-      setImporting(true);
-    },
     loadError: tools.isError ? (
       <LoadErrorBanner error={toApiError(tools.error)} onRetry={() => void tools.refetch()} />
     ) : null,
@@ -363,7 +364,19 @@ export const ToolMasterScreen = () => {
         list={{
           label: t.paneTitle,
           count: tools.data !== undefined && !tools.isError ? tools.data.page.total : undefined,
-          action: <ListAddButton label={t.actions.addToolTarget} onClick={openCreate} />,
+          action: (
+            <>
+              <Button
+                size="sm"
+                variant="outlined"
+                leadingIcon={<Icon name="upload" size={18} aria-hidden />}
+                onClick={openImport}
+              >
+                {t.actions.importTools}
+              </Button>
+              <ListAddButton label={t.actions.addToolTarget} onClick={openCreate} />
+            </>
+          ),
           content: toolPane.list,
         }}
         detail={{

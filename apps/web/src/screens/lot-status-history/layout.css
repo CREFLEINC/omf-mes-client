@@ -1,15 +1,4 @@
-.lot-status-refresh-foot {
-  display: flex;
-  justify-content: flex-end;
-}
-
-.lot-status-split
-  > .lot-status-pane:has(> .page-nav)
-  > .lot-status-refresh-foot.lot-status-refresh-foot {
-  flex: 0 0 auto;
-}
-
-.lot-status-split > .lot-status-pane:has(> .lot-status-refresh-foot) > .page-nav.page-nav {
+.lot-status-split > .lot-status-pane > .page-nav.page-nav {
   margin-top: auto;
 }
 

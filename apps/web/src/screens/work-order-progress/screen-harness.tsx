@@ -29,6 +29,7 @@ export interface StubOptions {
   summary?: Record<string, unknown>;
   session?: Session;
   masters?: Record<string, Record<string, unknown>[]>;
+  responses?: Record<string, { status?: number; body: unknown }>;
 }
 
 const stub = (options: StubOptions = {}): { urls: string[]; fetch: StubFetch } => {
@@ -36,6 +37,9 @@ const stub = (options: StubOptions = {}): { urls: string[]; fetch: StubFetch } =
   const fetch: StubFetch = async (request) => {
     const url = new URL(request.url);
     urls.push(`${url.pathname}${url.search}`);
+
+    const fixed = options.responses?.[url.pathname];
+    if (fixed !== undefined) return jsonResponse(fixed.body, { status: fixed.status ?? 200 });
 
     if (url.pathname === '/production/work-orders') {
       if (options.listStatus !== undefined) {

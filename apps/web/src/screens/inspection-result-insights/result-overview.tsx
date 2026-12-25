@@ -7,7 +7,6 @@ import {
   type SortState,
 } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import type { ReactNode } from 'react';
 
 import type { LookupSource } from '../../patterns/lookup-display';
 import { PaneListHead, type PaneCollapse } from '../../patterns/po-board';
@@ -18,7 +17,6 @@ import {
 } from './filters';
 import { useLotIdByNo } from './history-queries';
 import { useInspectionResults } from './queries';
-import { RefreshStatus } from './refresh-status';
 import { toInspectionResultTreeRows } from './reinspection-chain';
 import { toInspectionListQuery } from './request-queries';
 import { ResultTable } from './result-table';
@@ -84,7 +82,7 @@ export const ResultOverview = ({
   onViewExpiredCalibration,
   collapse,
 }: ResultOverviewProps) => {
-  const head = (extra?: ReactNode, count?: number) =>
+  const head = (count?: number) =>
     collapse === undefined ? (
       <h2 className="pane-title" id="inspection-results-title">
         {t.pane}
@@ -95,9 +93,7 @@ export const ResultOverview = ({
         titleId="inspection-results-title"
         collapse={count === undefined ? collapse : { ...collapse, count }}
         className="inspection-results-pane-head"
-      >
-        {extra}
-      </PaneListHead>
+      />
     );
   const lotNo = filters.lotNo.trim();
   const hasLot = lotNo !== '';
@@ -175,12 +171,9 @@ export const ResultOverview = ({
   return (
     <section className="pane inspection-results-pane" aria-labelledby="inspection-results-title">
       {collapse === undefined ? (
-        <div className="inspection-results-pane-head">
-          {head()}
-          <RefreshStatus />
-        </div>
+        <div className="inspection-results-pane-head">{head()}</div>
       ) : (
-        head(<RefreshStatus />, list.isPlaceholderData ? undefined : list.data?.page.total)
+        head(list.isPlaceholderData ? undefined : list.data?.page.total)
       )}
       {hasPeriod && filters.calibrationExpired === '' && filters.lotNo.trim() === '' && (
         <CalibrationNotice

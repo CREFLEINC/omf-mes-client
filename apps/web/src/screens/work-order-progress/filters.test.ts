@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   PAGE_SIZE,
   type ProgressFilters,
+  readDetailTab,
   readFilters,
   readPage,
   readSelectedWorkOrderId,
@@ -10,6 +11,7 @@ import {
   readView,
   toProgressListQuery,
   toStatusCountQuery,
+  withDetailTab,
   withPage,
   withPeriod,
   withSelectedWorkOrder,
@@ -388,5 +390,38 @@ describe('withPeriod', () => {
 
     expect(next.has('from')).toBe(false);
     expect(next.has('to')).toBe(false);
+  });
+});
+
+describe('readDetailTab · withDetailTab', () => {
+  it('주소에 없거나 모르는 값이면 기본 정보 탭이다', () => {
+    expect(readDetailTab(params(''))).toBe('info');
+    expect(readDetailTab(params('tab=unknown'))).toBe('info');
+  });
+
+  it('고른 탭을 주소에 담고 다시 읽는다', () => {
+    const next = withDetailTab(params('q=SYN-WO&workOrderId=42&page=3'), 'inputs');
+
+    expect(readDetailTab(next)).toBe('inputs');
+    expect(next.get('q')).toBe('SYN-WO');
+    expect(next.get('workOrderId')).toBe('42');
+    expect(next.get('page')).toBe('3');
+  });
+
+  it('기본 정보 탭으로 돌아오면 주소에서 지운다', () => {
+    expect(withDetailTab(params('tab=close&q=SYN-WO'), 'info').has('tab')).toBe(false);
+  });
+
+  it('다른 W/O를 골라도 탭을 유지한다', () => {
+    const next = withSelectedWorkOrder(params('tab=quality&workOrderId=42'), 43);
+
+    expect(readDetailTab(next)).toBe('quality');
+    expect(readSelectedWorkOrderId(next)).toBe(43);
+  });
+
+  it('조회를 다시 걸어도 탭을 유지한다', () => {
+    const next = toAppliedSearchParams(params('tab=inputs'), filters(), 1);
+
+    expect(readDetailTab(next)).toBe('inputs');
   });
 });

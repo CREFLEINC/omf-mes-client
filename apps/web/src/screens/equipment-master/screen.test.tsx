@@ -599,7 +599,7 @@ describe('EquipmentMasterScreen — 그룹 사용 중지', () => {
     const { writes } = renderScreen();
 
     await openGroup(user);
-    await user.click(form().getByRole('button', { name: messages.common.deactivate }));
+    await user.click(screen.getByRole('button', { name: messages.common.deactivate }));
     await user.click(
       within(await screen.findByRole('dialog', { name: deactivateT.title })).getByRole('button', {
         name: deactivateT.confirm,

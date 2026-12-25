@@ -103,7 +103,7 @@ export const lotTrace = {
     lineNo: '줄 번호',
   },
   export: {
-    action: '엑셀 내보내기',
+    action: '엑셀 다운로드',
     noRows: '조회 결과가 없어 내보낼 수 없습니다',
     progress: (total: number, received: number): string =>
       `${total.toLocaleString('ko-KR')}건 중 ${received.toLocaleString('ko-KR')}건 받는 중`,

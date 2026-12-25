@@ -1,4 +1,4 @@
-import { Button, Icon } from '@crefle/web-ui';
+import { IconButton } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 
 import { formatLocalDateTime } from '../../patterns/date-display';
@@ -11,16 +11,14 @@ export interface BasisBarProps {
 }
 
 export const BasisBar = ({ basisAt, onRefresh }: BasisBarProps) => (
-  <div className="list-detail-toolbar">
-    <span className="dashboard-refresh-status">{t.label(formatLocalDateTime(basisAt))}</span>
-    <Button
-      variant="text"
-      size="sm"
+  <>
+    <IconButton
+      icon="refresh"
+      aria-label={t.refresh}
+      title={t.refresh}
       className="stock-status-refresh-button is-plain"
-      leadingIcon={<Icon name="refresh" size={18} />}
       onClick={onRefresh}
-    >
-      {t.refresh}
-    </Button>
-  </div>
+    />
+    <span className="dashboard-refresh-status">{t.label(formatLocalDateTime(basisAt))}</span>
+  </>
 );

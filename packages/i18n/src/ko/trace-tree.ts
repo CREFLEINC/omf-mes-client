@@ -48,7 +48,7 @@ export const traceTree = {
     forbidden: '관리자에게 제품 기준 역추적 권한을 요청해 주세요.',
   },
   filterPane: '조회 조건',
-  export: '엑셀 내보내기',
+  export: '엑셀 다운로드',
   periodPlaceholder: '시작일 ~ 종료일',
   period: {
     required: '기간 시작일을 선택해 주세요',
@@ -275,7 +275,7 @@ export const traceTree = {
     count: (count: number): string => num(count),
   },
   exporting: {
-    title: '엑셀 내보내기',
+    title: '엑셀 다운로드',
     body: (count: number): string =>
       `목록에 있는 LOT ${num(count)}개의 추적 결과를 엑셀 파일 하나로 내보냅니다.`,
     partial: (loaded: number, total: number): string =>

@@ -353,7 +353,7 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
     const showLocation = lines.some((line) => (line.lots ?? []).length > 0);
 
     return (
-      <div className="material-issue-status-detail">
+      <div className="material-issue-status-detail detail-foot-fill">
         {wholeLot && request.completion !== undefined && request.completion !== null ? (
           <CompletionBand completion={request.completion} />
         ) : null}
@@ -709,29 +709,27 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
           ]}
         />
 
-        <div className="form-actions">
-          {scope !== 'none' && !qtyLocked && (
-            <>
-              <Button
-                variant="outlined"
-                disabled={!dirty || update.isSaving}
-                onClick={() => {
-                  update.reset();
-                  setSeeded(null);
-                }}
-              >
-                {t.detail.revert}
-              </Button>
-              <Button
-                disabled={!dirty || qtyError !== null || update.isSaving}
-                loading={update.isSaving && pendingDateRef.current === null}
-                onClick={save}
-              >
-                {t.detail.save}
-              </Button>
-            </>
-          )}
-        </div>
+        {scope !== 'none' && !qtyLocked && (
+          <div className="form-actions detail-foot-actions">
+            <Button
+              variant="outlined"
+              disabled={!dirty || update.isSaving}
+              onClick={() => {
+                update.reset();
+                setSeeded(null);
+              }}
+            >
+              {t.detail.revert}
+            </Button>
+            <Button
+              disabled={!dirty || qtyError !== null || update.isSaving}
+              loading={update.isSaving && pendingDateRef.current === null}
+              onClick={save}
+            >
+              {t.detail.save}
+            </Button>
+          </div>
+        )}
 
         <Dialog
           className="dialog-icon-edit"
@@ -855,7 +853,7 @@ export const DetailPanel = ({ requestId, releaseNote = null }: DetailPanelProps)
   };
 
   return (
-    <div className="material-issue-status-panel">
+    <div className="material-issue-status-panel detail-foot-fill">
       <div className="material-issue-status-panel-head">
         <h2 id={titleId} className="pane-title material-issue-status-title">
           <span>{request === undefined ? t.detail.label : request.issueRequestNo}</span>

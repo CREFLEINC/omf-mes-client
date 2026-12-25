@@ -305,30 +305,30 @@ export const PlantWorkingDaysScreen = () => {
               {messages.common.paneList.count(shownRows.length)}
             </span>
           )}
-          {canSave && (
-            <div className="form-actions plant-working-days-actions">
-              <Button variant="outlined" disabled={!isDirty || save.isSaving} onClick={revert}>
-                {t.actions.revert}
-              </Button>
-              <Button
-                disabled={!isDirty || save.isSaving}
-                loading={save.isSaving}
-                onClick={() =>
-                  save.write(
-                    rows.filter(isChanged).map((row) => ({
-                      plantId: row.plant.plantId,
-                      days: valueOf(row),
-                      today: row.today,
-                    })),
-                  )
-                }
-              >
-                {t.actions.save}
-              </Button>
-            </div>
-          )}
         </div>
         {body()}
+        {canSave && (
+          <div className="form-actions detail-foot-actions">
+            <Button variant="outlined" disabled={!isDirty || save.isSaving} onClick={revert}>
+              {t.actions.revert}
+            </Button>
+            <Button
+              disabled={!isDirty || save.isSaving}
+              loading={save.isSaving}
+              onClick={() =>
+                save.write(
+                  rows.filter(isChanged).map((row) => ({
+                    plantId: row.plant.plantId,
+                    days: valueOf(row),
+                    today: row.today,
+                  })),
+                )
+              }
+            >
+              {t.actions.save}
+            </Button>
+          </div>
+        )}
       </section>
     </div>
   );

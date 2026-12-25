@@ -29,6 +29,7 @@ import { useItemNameSources } from './reference-options';
 import { lotStatusRowKey, type LotStatusRow } from './types';
 import { itemSpecColumn } from '../../patterns/item-spec';
 import { ListTable } from '../../patterns/list-table';
+import { FilterRefresh } from '../../patterns/filter-refresh';
 import { PageNav } from '../../patterns/page-nav';
 import { PaneListHead, type PaneCollapse } from '../../patterns/po-board';
 import { formatPlantDateTime } from '../../patterns/plant-time';
@@ -325,7 +326,7 @@ export const CurrentResults = ({
           }
         />
       )}
-      <div className="lot-status-refresh-foot">
+      <FilterRefresh>
         <RefreshStatus
           updatedAt={Math.max(list.dataUpdatedAt, summary.dataUpdatedAt)}
           isRefreshing={list.isFetching || summary.isFetching}
@@ -334,7 +335,7 @@ export const CurrentResults = ({
             void summary.refetch();
           }}
         />
-      </div>
+      </FilterRefresh>
       {meta !== undefined && (
         <PageNav
           sizes={LOT_PAGE_SIZES}

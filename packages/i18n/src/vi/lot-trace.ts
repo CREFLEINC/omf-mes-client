@@ -108,7 +108,7 @@ export const lotTrace: Translated<typeof ko.lotTrace> = {
     lineNo: 'Số dòng',
   },
   export: {
-    action: 'Xuất Excel',
+    action: 'Tải Excel',
     noRows: 'Không có kết quả tra cứu nên không thể xuất',
     progress: (total: number, received: number): string =>
       `Đang nhận ${num(received)} / ${num(total)} dòng`,

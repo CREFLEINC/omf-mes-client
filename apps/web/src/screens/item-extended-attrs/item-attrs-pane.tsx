@@ -236,7 +236,7 @@ export const ItemAttrsPane = ({
   ];
 
   return (
-    <section className="item-attrs-pane" aria-label={t.panes.itemAttrs}>
+    <section className="item-attrs-pane detail-foot-fill" aria-label={t.panes.itemAttrs}>
       {banner}
 
       <table className="item-attrs-table">
@@ -291,7 +291,7 @@ export const ItemAttrsPane = ({
         ))}
       </table>
 
-      <div className="form-actions">
+      <div className="form-actions detail-foot-actions">
         <Button variant="outlined" disabled={!isDirty} onClick={onCancel}>
           {messages.common.cancel}
         </Button>

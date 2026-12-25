@@ -1,8 +1,8 @@
-import { AlertBanner, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
+import { AlertBanner, Button, SkeletonText, Tabs, useToast } from '@crefle/web-ui';
 import { createIdempotencyKey, type ApiError, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import './layout.css';
@@ -380,6 +380,7 @@ export const EquipmentMasterScreen = () => {
 
   const formValues = formState?.values ?? emptyGroupFormValues();
   const isDirty = formState !== null && !isSameGroupValues(formState.values, formState.baseline);
+  const deactivateNoteId = useId();
 
   const groupOptions = useGroupOptions(formValues.plantId);
   const groupLookupSource = useMemo<LookupSource<LookupEntry>>(
@@ -1135,11 +1136,7 @@ export const EquipmentMasterScreen = () => {
     return null;
   })();
 
-  const renderGroupForm = (options: {
-    mode: 'create' | 'edit';
-    isActive: boolean;
-    actions?: boolean;
-  }) => (
+  const renderGroupForm = (options: { mode: 'create' | 'edit'; actions?: boolean }) => (
     <GroupFormPane
       mode={options.mode}
       actions={options.actions}
@@ -1170,17 +1167,12 @@ export const EquipmentMasterScreen = () => {
             ? t.optionsTruncated
             : undefined
       }
-      isActive={options.isActive}
       isDirty={isDirty}
       isSaving={groupWrite.isSaving}
       onSave={handleSaveGroup}
       onCancel={() => {
         resetEditing();
         setFormState((prev) => (prev === null ? prev : { ...prev, values: prev.baseline }));
-      }}
-      onDeactivate={() => {
-        resetIfIdle(deactivateWrite);
-        setIsDeactivateOpen(true);
       }}
     />
   );
@@ -1212,7 +1204,28 @@ export const EquipmentMasterScreen = () => {
           null);
 
     return (
-      <div className="equipment-master-detail equipment-master-detail-pane">
+      <div className="equipment-master-detail equipment-master-detail-pane detail-foot-fill">
+        {detail.data.equipmentGroup.isActive && (
+          <div className="equipment-master-detail-actions">
+            <Button
+              variant="outlined"
+              size="sm"
+              disabled={isDirty}
+              aria-describedby={isDirty ? deactivateNoteId : undefined}
+              onClick={() => {
+                resetIfIdle(deactivateWrite);
+                setIsDeactivateOpen(true);
+              }}
+            >
+              {messages.common.deactivate}
+            </Button>
+            {isDirty && (
+              <span id={deactivateNoteId} className="visually-hidden">
+                {t.actionReasons.deactivateNeedsCleanForm}
+              </span>
+            )}
+          </div>
+        )}
         <LineFacts
           group={group}
           plantName={lookupLabel(lookups.sources.plants, String(group.plantId))}
@@ -1226,6 +1239,7 @@ export const EquipmentMasterScreen = () => {
           memberCount={detail.data.memberEquipmentCount}
         />
         <Tabs
+          className="detail-foot-fill"
           aria-label={t.title}
           value={activeTab}
           onChange={(value) => updateParams({ tab: value })}
@@ -1233,10 +1247,7 @@ export const EquipmentMasterScreen = () => {
             {
               value: 'group',
               label: t.tabs.group,
-              content: renderGroupForm({
-                mode: 'edit',
-                isActive: detail.data.equipmentGroup.isActive,
-              }),
+              content: renderGroupForm({ mode: 'edit' }),
             },
             {
               value: 'equipment',
@@ -1641,7 +1652,7 @@ export const EquipmentMasterScreen = () => {
           onCancel={handleCancelCreate}
           onRegister={handleSaveGroup}
         >
-          {renderGroupForm({ mode: 'create', isActive: true, actions: false })}
+          {renderGroupForm({ mode: 'create', actions: false })}
         </GroupFormDialog>
       )}
 

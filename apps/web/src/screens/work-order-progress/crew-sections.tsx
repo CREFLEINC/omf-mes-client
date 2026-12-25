@@ -39,24 +39,28 @@ const participantColumns: Column<ParticipantRow>[] = [
     key: 'role',
     header: t.sessions.columns.role,
     align: 'center',
+    width: '64px',
     render: (row) => roleText(row.role),
   },
   {
     key: 'joinedAt',
     header: t.sessions.columns.joinedAt,
     align: 'center',
+    width: '140px',
     render: (row) => timeText(row.joinedAt),
   },
   {
     key: 'leftAt',
     header: t.sessions.columns.leftAt,
     align: 'center',
+    width: '140px',
     render: (row) => timeText(row.leftAt),
   },
   {
     key: 'minutes',
     header: t.sessions.columns.minutes,
     align: 'end',
+    width: '110px',
     render: (row) => minutesText(row.participatedMinutes),
   },
 ];
@@ -71,6 +75,7 @@ const defectTypeColumns: Column<DefectTypeRow>[] = [
     key: 'qty',
     header: t.defectTypes.columns.qty,
     align: 'end',
+    width: '96px',
     render: (row) => row.qty.toLocaleString('ko-KR'),
   },
 ];
@@ -84,9 +89,10 @@ export interface CrewSectionsProps {
   crew: WorkOrderCrew | undefined;
   isLoading: boolean;
   isError: boolean;
+  show?: 'all' | 'results' | 'defects';
 }
 
-export const CrewSections = ({ crew, isLoading, isError }: CrewSectionsProps) => {
+export const CrewSections = ({ crew, isLoading, isError, show = 'all' }: CrewSectionsProps) => {
   if (isLoading) return <p role="status">{t.crewLoading}</p>;
   if (isError || crew === undefined) {
     return (
@@ -102,15 +108,101 @@ export const CrewSections = ({ crew, isLoading, isError }: CrewSectionsProps) =>
       key: 'role',
       header: t.workerResults.columns.role,
       align: 'center',
+      width: '64px',
       render: (row) => roleText(row.role),
     },
     ...shownQtyKeys(crew.workerResults).map((key): Column<WorkerResultRow> => ({
       key,
       header: t.workerResults.columns[key],
       align: 'end',
+      width: '88px',
       render: (row) => row[key].toLocaleString('ko-KR'),
     })),
   ];
+
+  const workerResults = (
+    <section className="work-order-progress-crew" aria-label={t.workerResults.heading}>
+      {crew.workerResults.length === 0 ? (
+        <>
+          <InfoGroupTitle>{t.workerResults.heading}</InfoGroupTitle>
+          <p className="field-note">{t.workerResults.empty}</p>
+        </>
+      ) : (
+        <InfoTable
+          title={t.workerResults.heading}
+          storageKey="omf-mes:work-order-progress:columns:crew-results"
+          columns={resultColumns}
+          rows={crew.workerResults}
+          getRowId={(row) => String(row.workerId)}
+          emptyTitle={t.workerResults.empty}
+        />
+      )}
+    </section>
+  );
+  const defectTypes = (
+    <section className="work-order-progress-crew" aria-label={t.defectTypes.heading}>
+      {crew.defectTypes.length === 0 ? (
+        <>
+          <InfoGroupTitle>{t.defectTypes.heading}</InfoGroupTitle>
+          <p className="field-note">{t.defectTypes.empty}</p>
+        </>
+      ) : (
+        <InfoTable
+          title={t.defectTypes.heading}
+          storageKey="omf-mes:work-order-progress:columns:crew-defects"
+          columns={defectTypeColumns}
+          rows={crew.defectTypes}
+          getRowId={(row) => (row.defectCodeId === null ? 'untyped' : String(row.defectCodeId))}
+          emptyTitle={t.defectTypes.empty}
+        />
+      )}
+    </section>
+  );
+
+  if (show === 'defects') {
+    return (
+      <>
+        {crew.resultsTruncated && (
+          <div className="banner-slot">
+            <AlertBanner variant="warning">{t.resultsTruncated}</AlertBanner>
+          </div>
+        )}
+        {defectTypes}
+      </>
+    );
+  }
+
+  const sessions = (
+    <section className="work-order-progress-crew" aria-label={t.sessions.heading}>
+      {(show === 'all' || crew.sessions.length === 0) && (
+        <InfoGroupTitle>{t.sessions.heading}</InfoGroupTitle>
+      )}
+      {crew.sessions.length === 0 ? (
+        <p className="field-note">{t.sessions.empty}</p>
+      ) : (
+        crew.sessions.map((session) => (
+          <section
+            key={session.workSessionId}
+            className="work-order-progress-session"
+            aria-label={t.sessions.session(session.sessionNo)}
+          >
+            <InfoTable
+              title={t.sessions.session(session.sessionNo)}
+              note={t.sessions.range(
+                timeText(session.startedAt),
+                session.endedAt === null ? t.sessions.ongoing : timeText(session.endedAt),
+              )}
+              storageKey="omf-mes:work-order-progress:columns:crew-session"
+              columns={participantColumns}
+              rows={session.participants}
+              getRowId={(row) => String(row.workSessionWorkerId)}
+              emptyTitle={t.sessions.noParticipants}
+            />
+          </section>
+        ))
+      )}
+    </section>
+  );
 
   return (
     <>
@@ -125,71 +217,20 @@ export const CrewSections = ({ crew, isLoading, isError }: CrewSectionsProps) =>
         </div>
       )}
 
-      <section className="work-order-progress-crew" aria-label={t.sessions.heading}>
-        <InfoGroupTitle>{t.sessions.heading}</InfoGroupTitle>
-        {crew.sessions.length === 0 ? (
-          <p className="field-note">{t.sessions.empty}</p>
-        ) : (
-          crew.sessions.map((session) => (
-            <section
-              key={session.workSessionId}
-              className="work-order-progress-session"
-              aria-label={t.sessions.session(session.sessionNo)}
-            >
-              <InfoTable
-                title={t.sessions.session(session.sessionNo)}
-                note={t.sessions.range(
-                  timeText(session.startedAt),
-                  session.endedAt === null ? t.sessions.ongoing : timeText(session.endedAt),
-                )}
-                storageKey="omf-mes:work-order-progress:columns:crew-session"
-                columns={participantColumns}
-                rows={session.participants}
-                getRowId={(row) => String(row.workSessionWorkerId)}
-                emptyTitle={t.sessions.noParticipants}
-              />
-            </section>
-          ))
-        )}
-      </section>
-
-      <div className="work-order-progress-crew-pair">
-        <section className="work-order-progress-crew" aria-label={t.workerResults.heading}>
-          {crew.workerResults.length === 0 ? (
-            <>
-              <InfoGroupTitle>{t.workerResults.heading}</InfoGroupTitle>
-              <p className="field-note">{t.workerResults.empty}</p>
-            </>
-          ) : (
-            <InfoTable
-              title={t.workerResults.heading}
-              storageKey="omf-mes:work-order-progress:columns:crew-results"
-              columns={resultColumns}
-              rows={crew.workerResults}
-              getRowId={(row) => String(row.workerId)}
-              emptyTitle={t.workerResults.empty}
-            />
-          )}
-        </section>
-
-        <section className="work-order-progress-crew" aria-label={t.defectTypes.heading}>
-          {crew.defectTypes.length === 0 ? (
-            <>
-              <InfoGroupTitle>{t.defectTypes.heading}</InfoGroupTitle>
-              <p className="field-note">{t.defectTypes.empty}</p>
-            </>
-          ) : (
-            <InfoTable
-              title={t.defectTypes.heading}
-              storageKey="omf-mes:work-order-progress:columns:crew-defects"
-              columns={defectTypeColumns}
-              rows={crew.defectTypes}
-              getRowId={(row) => (row.defectCodeId === null ? 'untyped' : String(row.defectCodeId))}
-              emptyTitle={t.defectTypes.empty}
-            />
-          )}
-        </section>
-      </div>
+      {show === 'results' ? (
+        <div className="work-order-progress-tab-pair">
+          {sessions}
+          {workerResults}
+        </div>
+      ) : (
+        <>
+          {sessions}
+          <div className="work-order-progress-crew-pair">
+            {workerResults}
+            {defectTypes}
+          </div>
+        </>
+      )}
     </>
   );
 };

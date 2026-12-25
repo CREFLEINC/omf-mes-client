@@ -1,7 +1,6 @@
 import { Button, TextField } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import type { ReactNode } from 'react';
-import { useId } from 'react';
 
 import { CodeLockTextField } from '../../patterns/master';
 import { GROUP_TYPE_OPTIONS, type CodeOption } from './code-options';
@@ -28,12 +27,10 @@ export interface GroupFormPaneProps {
   locationNote?: string;
   departmentOptions: CodeOption[];
   departmentNote?: string;
-  isActive: boolean;
   isDirty: boolean;
   isSaving: boolean;
   onSave: () => void;
   onCancel: () => void;
-  onDeactivate: () => void;
   actions?: boolean;
 }
 
@@ -52,19 +49,15 @@ export const GroupFormPane = ({
   locationNote,
   departmentOptions,
   departmentNote,
-  isActive,
   isDirty,
   isSaving,
   onSave,
   onCancel,
-  onDeactivate,
   actions = true,
 }: GroupFormPaneProps) => {
-  const deactivateNoteId = useId();
-
   return (
     <section
-      className="equipment-master-form"
+      className={actions ? 'equipment-master-form detail-foot-fill' : 'equipment-master-form'}
       aria-label={mode === 'create' ? t.form.createTitle : t.form.editTitle}
     >
       {banner}
@@ -152,30 +145,10 @@ export const GroupFormPane = ({
             error={fieldErrors[field]}
           />
         ))}
-
-        {mode === 'edit' && isActive && (
-          <div className="equipment-master-deactivate-cell">
-            <div className="field-cell">
-              <Button
-                variant="outlined"
-                disabled={isDirty}
-                aria-describedby={isDirty ? deactivateNoteId : undefined}
-                onClick={onDeactivate}
-              >
-                {messages.common.deactivate}
-              </Button>
-              {isDirty && (
-                <span id={deactivateNoteId} className="visually-hidden">
-                  {t.actionReasons.deactivateNeedsCleanForm}
-                </span>
-              )}
-            </div>
-          </div>
-        )}
       </div>
 
       {actions && (
-        <div className="form-actions">
+        <div className="form-actions detail-foot-actions">
           <Button variant="outlined" disabled={!isDirty} onClick={onCancel}>
             {messages.common.cancel}
           </Button>

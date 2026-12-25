@@ -23,11 +23,6 @@
   gap: var(--space-1);
 }
 
-.work-order-progress-detail .four-m-inputs-lot {
-  overflow-wrap: anywhere;
-  white-space: normal;
-}
-
 .work-order-progress-steps {
   display: flex;
   margin: 0;
@@ -125,10 +120,143 @@
   margin-block: 0;
 }
 
-.work-order-progress-no-records {
+.work-order-progress-detail {
+  gap: var(--space-2);
+}
+
+.work-order-progress-tab-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-top: var(--space-1);
+}
+
+.work-order-progress-tab-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3) var(--space-4);
+}
+
+.work-order-progress-tab-pair[data-ratio='wide-first'] {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+
+.work-order-progress-tab-pair[data-ratio='wide-last'] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+}
+
+@container work-order-progress-detail (max-width: 56rem) {
+  .work-order-progress-tab-pair.work-order-progress-tab-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.work-order-progress-tab-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.work-order-progress-tab-body .info-table-block,
+.work-order-progress-tab-body .work-order-progress-crew {
+  margin: 0;
+}
+
+.work-order-progress-tab-body .work-order-progress-crew {
+  gap: var(--space-2);
+}
+
+.work-order-progress-tab-body .info-table-head,
+.work-order-progress-tab-body .info-group-title {
+  min-height: var(--control-height-sm);
+  margin-bottom: var(--space-1);
+}
+
+.work-order-progress-tab-body .info-group-title {
+  display: flex;
+  align-items: center;
+}
+
+.work-order-progress-section > .field-note,
+.work-order-progress-tab-body .work-order-progress-crew > .field-note {
   max-width: none;
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: 1px dashed var(--outline-variant);
-  border-radius: var(--radius-md);
+}
+
+.work-order-progress-section-action {
+  margin-inline-start: auto;
+}
+
+.work-order-progress-link {
+  color: var(--primary-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.work-order-progress-link:focus-visible {
+  outline: none;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--focus-ring);
+}
+
+.work-order-progress-detail-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  font: var(--type-body-sm);
+}
+
+.work-order-progress-detail-title > .pane-title {
+  margin: 0;
+}
+
+.work-order-progress-detail-title-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--on-surface-variant);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.work-order-progress-detail-title-qty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  margin-inline-start: auto;
+}
+
+.work-order-progress-detail-title-qty > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.work-order-progress-detail-title-qty dt {
+  color: var(--on-surface-variant);
+}
+
+.work-order-progress-detail-title-qty dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.work-order-progress-list-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-inline-start: auto;
+}
+
+.work-order-progress-list-tools > .page-nav {
+  flex-wrap: nowrap;
+  margin-top: 0;
+}
+
+.work-order-progress-list-tools .page-nav-total {
+  display: none;
 }

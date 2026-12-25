@@ -22,4 +22,9 @@ export const shellNav: Translated<typeof ko.shellNav> = {
     release: (version: string) => `Phiên bản ${version}`,
     dev: 'Bản dựng phát triển',
   },
+  openScreens: {
+    label: 'Màn hình đang mở',
+    close: (name: string) => `Đóng ${name}`,
+    closeOthers: 'Đóng các màn hình khác',
+  },
 };

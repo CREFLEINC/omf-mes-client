@@ -72,7 +72,12 @@ const KEYS = {
   page: 'page',
   selected: 'workOrderId',
   view: 'view',
+  detailTab: 'tab',
 } as const;
+
+export const DETAIL_TABS = ['info', 'results', 'inputs', 'issues', 'quality', 'close'] as const;
+
+export type DetailTab = (typeof DETAIL_TABS)[number];
 
 export const WORK_ORDER_PROGRESS_PATH = '/production/work-order-progress';
 
@@ -118,6 +123,15 @@ export const readView = (params: URLSearchParams): ProgressView =>
 
 export const readSort = (params: URLSearchParams, period: PeriodInput): SortState =>
   parseSort(params.get(KEYS.sort), period);
+
+export const readDetailTab = (params: URLSearchParams): DetailTab =>
+  DETAIL_TABS.find((tab) => tab === params.get(KEYS.detailTab)) ?? 'info';
+
+export const withDetailTab = (current: URLSearchParams, tab: DetailTab): URLSearchParams => {
+  const next = new URLSearchParams(current);
+  replace(next, KEYS.detailTab, tab === 'info' ? '' : tab);
+  return next;
+};
 
 export const readPage = (params: URLSearchParams): number => {
   const raw = params.get(KEYS.page) ?? '';

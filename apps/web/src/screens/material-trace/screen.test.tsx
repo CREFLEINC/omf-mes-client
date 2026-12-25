@@ -174,7 +174,7 @@ describe('W-02-13 자재 기준 생산 추적', () => {
     expect(search().has('lot')).toBe(false);
   });
 
-  it('US4-1 [엑셀 내보내기]는 지금 목록의 LOT 을 서버에 보낸다', async () => {
+  it('US4-1 [엑셀 다운로드]는 지금 목록의 LOT 을 서버에 보낸다', async () => {
     const { calls, user } = setup();
     await waitFor(() => expect(listRows()).toHaveLength(3));
     await user.click(screen.getByRole('button', { name: t.export }));

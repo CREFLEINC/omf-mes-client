@@ -1,6 +1,6 @@
 import { Button, Checkbox, SearchInput } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
-import { type FormEvent, useEffect, useId, useState } from 'react';
+import { type FormEvent, type ReactNode, useEffect, useId, useState } from 'react';
 
 import { DateRangeFields } from '../../patterns/date-range-fields';
 import {
@@ -24,6 +24,7 @@ export interface ProgressFilterBarProps {
   shiftLookup?: NameLookup;
   onSearch: (filters: ProgressFilters) => void;
   onReset: () => void;
+  refresh?: ReactNode;
 }
 
 export const ProgressFilterBar = ({
@@ -34,6 +35,7 @@ export const ProgressFilterBar = ({
   shiftLookup,
   onSearch,
   onReset,
+  refresh,
 }: ProgressFilterBarProps) => {
   const [draft, setDraft] = useState(appliedFilters);
   const periodNoteId = useId();
@@ -224,6 +226,7 @@ export const ProgressFilterBar = ({
           </Button>
         )}
         <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
+        {refresh}
       </div>
 
       <HiddenFilterChips

@@ -1,0 +1,109 @@
+.app-topbar > [class*='_brand_'] {
+  flex: 1 1 auto;
+  align-self: stretch;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.app-topbar > [class*='_brand_'] > .topbar-brand {
+  flex: none;
+}
+
+.app-topbar > [class*='_spacer_'] {
+  flex: none;
+}
+
+.open-screens {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-end;
+  align-self: stretch;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.open-screen-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.open-screen-tab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: calc(var(--space-9) - var(--space-2));
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.open-screen-tab:hover {
+  background: var(--state-hover-neutral);
+}
+
+.open-screen-tab[data-active] {
+  border-color: var(--outline-variant);
+  background: var(--surface);
+}
+
+.open-screen-link {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  padding: 0 var(--space-1) 0 var(--space-3);
+  color: var(--on-surface-variant);
+  font: var(--type-label-lg);
+  letter-spacing: var(--type-label-lg-tracking);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.open-screen-link:last-child {
+  padding-right: var(--space-3);
+}
+
+.open-screen-tab[data-active] > .open-screen-link {
+  color: var(--primary-text);
+  font-weight: 700;
+}
+
+.open-screen-close,
+.open-screens-close-others {
+  border: 0;
+  background: none;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+
+.open-screen-close {
+  display: inline-flex;
+  margin-right: var(--space-1);
+  padding: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.open-screens-close-others {
+  flex: none;
+  align-self: center;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font: var(--type-body-sm);
+  white-space: nowrap;
+}
+
+.open-screen-close:hover,
+.open-screens-close-others:hover {
+  background: var(--state-hover-neutral);
+  color: var(--on-surface);
+}
+
+.open-screen-link:focus-visible,
+.open-screen-close:focus-visible,
+.open-screens-close-others:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}

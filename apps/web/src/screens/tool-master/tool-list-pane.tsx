@@ -3,7 +3,6 @@ import {
   Checkbox,
   type Column,
   EmptyState,
-  Icon,
   SearchInput,
   SkeletonText,
 } from '@crefle/web-ui';
@@ -54,7 +53,6 @@ export interface ToolListPaneProps {
   pageMeta: PageNavMeta | null;
   onChangePage: (page: number) => void;
   onChangePageSize: (size: PageSize) => void;
-  onImport: () => void;
   loadError: ReactNode;
 }
 
@@ -98,7 +96,6 @@ export const useToolListPane = ({
   pageMeta,
   onChangePage,
   onChangePageSize,
-  onImport,
   loadError,
 }: ToolListPaneProps): { filter: ReactNode; list: ReactNode } => {
   const extraLabelId = useId();
@@ -331,16 +328,6 @@ export const useToolListPane = ({
             </Button>
           )}
           <FilterMoreButton open={more.isOpen} controlsId={more.id} onToggle={more.toggle} />
-          <span className="inspection-standard-filter-divider" aria-hidden />
-          <div className="tool-master-manage-actions">
-            <Button
-              variant="outlined"
-              leadingIcon={<Icon name="upload" size={18} />}
-              onClick={onImport}
-            >
-              {t.actions.importTools}
-            </Button>
-          </div>
         </div>
       </div>
 
