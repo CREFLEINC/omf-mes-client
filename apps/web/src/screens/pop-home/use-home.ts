@@ -6,7 +6,12 @@ import { usePopIdentity } from '../../patterns/pop-identity';
 import { usePopNavigation } from '../../patterns/pop-screen-nav';
 import { useWorkerSession } from '../../patterns/worker-session';
 import type { WorkStartEntryState } from '../work-start/entry-state';
-import { useHeldItemCount, useMaterialStockCounts, useWarehouseStockSummary } from './queries';
+import {
+  useHeldItemCount,
+  useInTransitItemCount,
+  useMaterialStockCounts,
+  useWarehouseStockSummary,
+} from './queries';
 import {
   DEFAULT_SHORTCUT_PATHS,
   DEFAULT_WAREHOUSE_SHORTCUT_PATHS,
@@ -37,9 +42,14 @@ const useClock = () => {
 };
 
 export const useStockFigures = (warehouseId: number) => {
+  const { plantId = null, warehouses = [] } = usePopIdentity();
+  const isProductionWarehouse = warehouses.some(
+    (each) => each.warehouseId === warehouseId && each.warehouseTypeCode === 'PRODUCTION',
+  );
   const stock = useWarehouseStockSummary(warehouseId);
   const held = useHeldItemCount(warehouseId);
-  const material = useMaterialStockCounts(usePopIdentity().plantId ?? null, warehouseId);
+  const inTransit = useInTransitItemCount(warehouseId, isProductionWarehouse);
+  const material = useMaterialStockCounts(plantId, warehouseId);
   const summary = stock.isError ? undefined : stock.data;
   const counts = material.isError ? undefined : material.data;
   const rows = [
@@ -50,10 +60,23 @@ export const useStockFigures = (warehouseId: number) => {
       count: held.isError ? undefined : held.data,
       tone: 'is-warn',
     },
-    { key: 'incoming', label: t.stockIncoming, count: counts?.incoming, tone: null },
+    {
+      key: 'incoming',
+      label: t.stockIncoming,
+      count: !isProductionWarehouse
+        ? counts?.incoming
+        : inTransit.isError
+          ? undefined
+          : inTransit.data,
+      tone: null,
+    },
   ];
 
-  return { summary, rows, isError: stock.isError || held.isError || material.isError };
+  return {
+    summary,
+    rows,
+    isError: stock.isError || held.isError || inTransit.isError || material.isError,
+  };
 };
 
 export const useHome = () => {

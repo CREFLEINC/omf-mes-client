@@ -25,6 +25,9 @@ export interface LocationStockRow {
   isRackStart: boolean;
 }
 
+const isNotArrived = (balance: Balance): boolean =>
+  balance.onHandQty === 0 && (balance.inTransitQty ?? 0) > 0;
+
 export const locationStockRows = (
   places: readonly PlacedLocation[],
   balances: readonly Balance[],
@@ -34,6 +37,7 @@ export const locationStockRows = (
 
   for (const balance of balances) {
     if (balance.locationId === null || balance.locationId === undefined) continue;
+    if (isNotArrived(balance)) continue;
     const found = byLocation.get(balance.locationId);
 
     if (found === undefined) byLocation.set(balance.locationId, [balance]);

@@ -718,6 +718,7 @@ const PcStockBalances = ({
     qtyColumn('required', material.table.requiredQty, (row) => qtyOrNone(row.requiredQty)),
     qtyColumn('available', t.itemTable.available, (row) => formatQty(row.availableQty)),
     qtyColumn('onHand', t.itemTable.onHand, (row) => formatQty(row.onHandQty)),
+    qtyColumn('inTransit', t.itemTable.inTransit, (row) => formatQty(row.inTransitQty)),
     requestQtyColumn(),
     qtyColumn('openPurchase', material.table.openPurchaseQty, (row) =>
       qtyOrNone(row.openPurchaseQty),
@@ -950,6 +951,7 @@ const PcStockBalances = ({
     },
     qtyColumn('available', t.columns.available, (row) => formatQty(row.availableQty)),
     qtyColumn('onHand', t.detail.onHand, (row) => formatQty(row.onHandQty)),
+    qtyColumn('inTransit', t.itemTable.inTransit, (row) => formatQty(row.inTransitQty ?? 0)),
     {
       key: 'uom',
       header: t.columns.uom,
