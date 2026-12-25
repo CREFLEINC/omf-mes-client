@@ -27,7 +27,7 @@ import { latestRound, orderedRounds } from '../oqc-inspection/types';
 import { useUomLookup } from '../oqc-inspection/uom-lookup';
 import { targetSignatureOf, type WriteTargetSignature } from '../oqc-inspection/write-target';
 import { usePopJudgment } from './judgment';
-import { blockedTextOf, lotNoOfRequest } from './lot-model';
+import { blockedTextOf, cancelBlockedTextOf, cancelTargetOf, lotNoOfRequest } from './lot-model';
 import { usePopLotOqc } from './lot-oqc';
 import { useLotOqcLookup } from './lot-queries';
 import { useDoneQueue } from './queries';
@@ -269,12 +269,9 @@ export const useOqcWork = ({ isCheckedPerItem }: { isCheckedPerItem: boolean }) 
   const cancelTarget =
     lastJudgment === null || judgedLot.data == null
       ? null
-      : {
-          inspectionResultId: lastJudgment.inspectionResultId,
-          lotNo: judgedLot.data.lotNo,
-          itemName: judgedLot.data.itemName,
-          judgment: lastJudgment.judgmentCode,
-        };
+      : cancelTargetOf(judgedLot.data, lastJudgment);
+  const cancelBlockedText =
+    cancelBlockedCode === null ? null : cancelBlockedTextOf(cancelBlockedCode, lastJudgment);
   const canCancelJudgment =
     cancelBlockedCode === null && !judgedLot.isFetching && !rounds.isFetching;
   const lotBlockedCode = detail.data?.lotOqcBlockedCode;
@@ -377,7 +374,7 @@ export const useOqcWork = ({ isCheckedPerItem }: { isCheckedPerItem: boolean }) 
     isShipment: detail.data?.targetTypeCode === 'SHIPMENT_REQUEST',
     lotBlocked,
     cancelTarget,
-    cancelBlockedCode,
+    cancelBlockedText,
     canCancelJudgment,
   };
 };

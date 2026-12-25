@@ -61,6 +61,7 @@ export type ApiError =
       blockers?: ConflictBlocker[];
       detail?: string;
       warehouses?: ConflictWarehouse[];
+      conflictingLotId?: number;
     }
   | {
       kind: 'stateLocked';
@@ -83,6 +84,7 @@ export type ApiError =
       detail?: string;
       lineShift?: LineShiftOccupied;
       itemIndex?: number;
+      conflictingLotId?: number;
     }
   | { kind: 'network' };
 
@@ -189,6 +191,9 @@ export const normalizeApiError = (status: number, body: unknown): ApiError => {
       ? body.currentLotStatusCode
       : undefined;
 
+  const conflictingLot =
+    status === 409 && isRecord(body) ? optionalNumber(body, 'conflictingLotId') : {};
+
   const lineShift =
     status === 409 && code === LINE_SHIFT_OCCUPIED_CODE && isRecord(body)
       ? toLineShiftOccupied(body.meta)
@@ -218,6 +223,7 @@ export const normalizeApiError = (status: number, body: unknown): ApiError => {
       ...(Array.isArray(body.warehouses)
         ? { warehouses: body.warehouses.flatMap(toConflictWarehouse) }
         : {}),
+      ...conflictingLot,
     };
   }
 
@@ -287,6 +293,7 @@ export const normalizeApiError = (status: number, body: unknown): ApiError => {
       ...(currentLotStatusCode === undefined ? {} : { currentLotStatusCode }),
       ...(status === 409 && detail !== undefined ? { detail } : {}),
       ...(itemIndex === undefined ? {} : { itemIndex }),
+      ...conflictingLot,
     };
   }
 
