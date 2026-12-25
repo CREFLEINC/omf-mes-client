@@ -2,6 +2,7 @@ import { Button, Dialog, Icon, Radio, RadioGroup } from '@crefle/web-ui';
 import { messages } from '@omf-mes/i18n';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 
 import { useApiClient } from '../../patterns/api-context';
 import { fetchAllPages } from '../../patterns/fetch-all-pages';
@@ -123,10 +124,51 @@ const useLotsWithDefectStock = (
   );
 };
 
+const REINSTATABLE_TYPE_CODES: readonly string[] = ['NORMAL', 'CONCESSION', 'REWORK'];
+
 const isReinstatable = (decision: PendingDecision): boolean =>
-  decision.dispositionTypeCode === 'NORMAL' || decision.dispositionTypeCode === 'CONCESSION';
+  REINSTATABLE_TYPE_CODES.includes(decision.dispositionTypeCode);
 
 const isScrap = (decision: PendingDecision): boolean => decision.dispositionTypeCode === 'SCRAP';
+
+const isSupplierReturn = (decision: PendingDecision): boolean =>
+  decision.dispositionTypeCode === 'RETURN';
+
+const SUPPLIER_RETURN_PATH = '/logistics/supplier-return';
+
+export const supplierReturnPathOf = (goodsReceiptId: number | null): string =>
+  goodsReceiptId === null
+    ? SUPPLIER_RETURN_PATH
+    : `${SUPPLIER_RETURN_PATH}?${new URLSearchParams({ gr: String(goodsReceiptId) }).toString()}`;
+
+const useOpenSupplierReturn = (decisions: readonly PendingDecision[]): (() => void) => {
+  const { client } = useApiClient();
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const lotNo = decisions.find((decision) => decision.lotNo !== null)?.lotNo ?? null;
+
+  return () => {
+    const latestReceiptOf = async (): Promise<number | null> => {
+      if (lotNo === null) return null;
+
+      const data = await queryClient.fetchQuery({
+        queryKey: ['stock-status-lot-receipt', lotNo] as const,
+        queryFn: () =>
+          runRequest(() =>
+            client.GET('/logistics/goods-receipt-lines', {
+              params: { query: { lotNo, page: 1, size: 1 } },
+            }),
+          ),
+      });
+
+      return data.items[0]?.goodsReceiptId ?? null;
+    };
+
+    void latestReceiptOf()
+      .catch(() => null)
+      .then((goodsReceiptId) => navigate(supplierReturnPathOf(goodsReceiptId)));
+  };
+};
 
 type Action = 'reinstate' | 'disposal';
 
@@ -205,6 +247,8 @@ export const LotDispositionActions = ({ target, scope, only }: LotDispositionAct
   const decisions = target === null ? [] : (pending.data ?? []);
   const reinstatableDecisions = only === 'disposal' ? [] : decisions.filter(isReinstatable);
   const scrap = only === 'reinstate' ? [] : decisions.filter(isScrap);
+  const supplierReturns = only === undefined ? decisions.filter(isSupplierReturn) : [];
+  const openSupplierReturn = useOpenSupplierReturn(supplierReturns);
   const lotsWithDefectStock = useLotsWithDefectStock(
     target,
     reinstatableDecisions.some((decision) => decision.lotId !== null),
@@ -269,6 +313,16 @@ export const LotDispositionActions = ({ target, scope, only }: LotDispositionAct
           {t.actions.requestDisposal}
         </Button>
       )}
+      {supplierReturns.length > 0 && (
+        <Button
+          size="sm"
+          variant="outlined"
+          leadingIcon={<Icon name="local_shipping" size={18} />}
+          onClick={openSupplierReturn}
+        >
+          {t.actions.supplierReturn}
+        </Button>
+      )}
       {notInDefectWarehouse && (
         <p className="iqc-inspection-action-note" data-tone="info" role="status">
           <Icon name="info" size={16} aria-hidden />
@@ -279,7 +333,8 @@ export const LotDispositionActions = ({ target, scope, only }: LotDispositionAct
         target !== null &&
         pending.isSuccess &&
         reinstatableDecisions.length === 0 &&
-        scrap.length === 0 && (
+        scrap.length === 0 &&
+        supplierReturns.length === 0 && (
           <p className="iqc-inspection-action-note" data-tone="info" role="status">
             <Icon name="info" size={16} aria-hidden />
             {only === 'reinstate' ? t.actions.noReinstate : t.actions.noDisposition}

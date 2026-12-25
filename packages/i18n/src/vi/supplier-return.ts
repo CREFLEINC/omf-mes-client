@@ -54,6 +54,15 @@ export const supplierReturn: Translated<typeof ko.supplierReturn> = {
     needsIssuedTime: 'Hãy ghi giờ xuất kho.',
     nothingToDiscard: 'Không có nội dung nhập nào để xóa.',
   },
+  returnSource: {
+    loading: 'Đang kiểm tra xử lý trả nhà cung cấp.',
+    mixed: 'LOT có xử lý trả nhà cung cấp chỉ trả cùng với LOT của cùng một xử lý.',
+    settled: 'Số lượng của xử lý trả nhà cung cấp này đã xuất hết.',
+    overRemaining: (remainingQty: number): string =>
+      `Không thể trả nhiều hơn số còn lại ${String(remainingQty)} của xử lý trả nhà cung cấp.`,
+    remaining: (remainingQty: number): string =>
+      `Số còn lại của xử lý trả nhà cung cấp ${String(remainingQty)}`,
+  },
   errors: {
     qtyNotNumber: 'Hãy ghi số lượng trả hàng bằng chữ số.',
     qtyNotPositive: 'Số lượng trả hàng phải lớn hơn 0.',
@@ -196,7 +205,10 @@ export const supplierReturn: Translated<typeof ko.supplierReturn> = {
       'Dự kiến nhập bù chỉ được ghi làm dấu trên phiếu. Không nối sang danh sách kế hoạch nhập hàng.',
   },
   codeNames: {
-    sourceDocumentType: { GOODS_RECEIPT: 'Phiếu nhập kho' },
+    sourceDocumentType: {
+      GOODS_RECEIPT: 'Phiếu nhập kho',
+      DISPOSITION_DECISION: 'Xử lý trả nhà cung cấp',
+    },
     destinationType: { PARTNER: 'Đối tác' },
   },
   values: {

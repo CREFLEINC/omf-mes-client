@@ -37,7 +37,14 @@ export const stageOf = (statusCode: string | null | undefined): Stage | null => 
 export const stageLabel = (stage: Stage | null, rawCode: string | null | undefined): string =>
   stage === null ? (rawCode ?? '') : messages.dispositionRequest.values.stage[stage];
 
-export const DISPOSITION_TYPE_CODES = ['REWORK', 'SCRAP', 'NORMAL', 'SORT', 'CONCESSION'] as const;
+export const DISPOSITION_TYPE_CODES = [
+  'REWORK',
+  'SCRAP',
+  'NORMAL',
+  'SORT',
+  'CONCESSION',
+  'RETURN',
+] as const;
 export type DispositionTypeCode = (typeof DISPOSITION_TYPE_CODES)[number];
 
 export const dispositionTypeLabel = (code: string): string =>

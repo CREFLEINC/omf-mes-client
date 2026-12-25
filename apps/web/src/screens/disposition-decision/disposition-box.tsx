@@ -249,9 +249,11 @@ export const DispositionBox = ({
     isSortedOff: detailView?.sortedFrom !== null && detailView?.sortedFrom !== undefined,
     hasOpenConcession: (openConcessions.data ?? 0) > 0,
   };
-  const dispositionOptions = dispositionTypeOptions(
-    selectableDispositionCodes(dispositionTypeCodes),
-  ).map((option) => {
+  const selectableCodes = selectableDispositionCodes(
+    dispositionTypeCodes,
+    detailView?.inboundLotNo != null,
+  );
+  const dispositionOptions = dispositionTypeOptions(selectableCodes).map((option) => {
     const lockReason = dispositionOptionLock(option.value, optionContext);
     return {
       ...option,
@@ -312,7 +314,7 @@ export const DispositionBox = ({
     writeError: write.error ?? concessionWrite.error,
     detailError,
     uomId,
-    dispositionTypeCodes: selectableDispositionCodes(dispositionTypeCodes),
+    dispositionTypeCodes: selectableCodes,
     ...(isOtherTarget && pendingTarget !== null
       ? { otherPendingWriteNo: pendingTarget.nonconformanceNo }
       : {}),

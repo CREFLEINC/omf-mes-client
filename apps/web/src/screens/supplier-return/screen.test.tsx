@@ -99,6 +99,7 @@ const MISSING_DETAIL_PATH = '/logistics/goods-receipts/9003';
 const LINES_PATH = '/logistics/goods-receipts/9001/lines';
 const ISSUES_PATH = '/logistics/goods-issues';
 const BALANCES_PATH = '/inventory/balances';
+const DISPOSITIONS_PATH = '/quality/disposition-decisions';
 const PARTNERS_PATH = '/mdm/partners';
 
 const WAREHOUSES_PATH = '/mdm/warehouses';
@@ -300,6 +301,21 @@ const balancesRoute = (
   },
 });
 
+interface ReturnDecisionStub {
+  dispositionDecisionId: number;
+  decisionQty: number;
+  followUpQty: number;
+}
+
+const returnDispositionsRoute = (byLot: Record<number, ReturnDecisionStub> = {}): StubRoute => ({
+  match: (request) => isGet(request, DISPOSITIONS_PATH),
+  respond: (request) => {
+    const decision = byLot[Number(new URL(request.url).searchParams.get('lotId'))];
+
+    return jsonResponse(listBody(decision === undefined ? [] : [decision]));
+  },
+});
+
 const failingBalancesRoute = (): StubRoute => ({
   match: (request) => isGet(request, BALANCES_PATH),
   respond: () => jsonResponse({ message: '' }, { status: 500 }),
@@ -368,6 +384,7 @@ const allRoutes = (extra: StubRoute[] = []): StubRoute[] => [
   missingDetailRoute(),
   linesPathRoute(),
   balancesRoute(),
+  returnDispositionsRoute(),
   partnersRoute(),
   postRoute(),
   ...lookupRoutes(),
@@ -451,6 +468,7 @@ const KNOWN_PATHS = [
   LOTS_PATH,
   LOCATIONS_PATH,
   BALANCES_PATH,
+  DISPOSITIONS_PATH,
   PARTNERS_PATH,
   ISSUES_PATH,
 ];
@@ -1259,6 +1277,64 @@ describe('SupplierReturnScreen — 실제로 보내는 것', () => {
     const body = issueRequests(requests)[0]?.body as { lines: unknown[] };
 
     expect(body.lines).toHaveLength(1);
+  });
+
+  const setupReturnDisposition = async (
+    decision: ReturnDecisionStub,
+  ): Promise<ReturnType<typeof renderScreen>> => {
+    fillCodeLists();
+
+    const rendered = renderScreen(allRoutes([returnDispositionsRoute({ 9601: decision })]));
+
+    await screen.findByText('GR-2026-900001');
+    await openReceipt(rendered.user);
+    await pickLine(rendered.user);
+    await chooseOption(rendered.user, t.fields.supplier, PARTNER_LABEL);
+    await chooseOption(rendered.user, t.fields.issueType, SAMPLE_ISSUE_TYPE);
+    await chooseOption(rendered.user, t.fields.destinationType, DESTINATION_TYPE_LABEL);
+    await chooseOption(rendered.user, t.fields.reason, SAMPLE_REASON);
+    await pickDate(rendered.user, screen.getByLabelText(t.fields.issuedDate), '2026-08-06');
+    setIssuedTime('09:12');
+
+    return rendered;
+  };
+
+  it('공급사 반품 처분이 있는 LOT 은 그 처분을 원천으로 보낸다', async () => {
+    const { requests, user } = await setupReturnDisposition({
+      dispositionDecisionId: 7001,
+      decisionQty: 100,
+      followUpQty: 0,
+    });
+
+    await openConfirm(user);
+    await confirmSubmit(user);
+
+    await waitFor(() => {
+      expect(issueRequests(requests)).toHaveLength(1);
+    });
+
+    const body = issueRequests(requests)[0]?.body as Record<string, unknown>;
+
+    expect(body.sourceDocumentTypeCode).toBe('DISPOSITION_DECISION');
+    expect(body.sourceDocumentId).toBe(7001);
+    expect(body.sourceWarehouseId).toBe(9701);
+    expect(body.lines).toEqual([
+      { itemId: 9301, lotId: 9601, issueQty: 30, uomId: 9501, sourceLocationId: 9801 },
+    ]);
+  });
+
+  it('공급사 반품 처분 잔량보다 많으면 요청이 나가지 않는다', async () => {
+    const { requests } = await setupReturnDisposition({
+      dispositionDecisionId: 7001,
+      decisionQty: 100,
+      followUpQty: 80,
+    });
+
+    await waitFor(() => {
+      expect(submitButton()).toBeDisabled();
+    });
+    expect(screen.getAllByText(t.returnSource.overRemaining(20)).length).toBeGreaterThan(0);
+    expect(issueRequests(requests)).toHaveLength(0);
   });
 
   it('`If-Match`를 보내지 않고 멱등 키는 보낸다', async () => {

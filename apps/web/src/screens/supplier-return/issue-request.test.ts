@@ -189,6 +189,14 @@ describe('toGoodsIssueRequest — 되돌릴 수 없는 쓰기의 본문', () => 
     expect(body?.sourceWarehouseId).toBe(9702);
   });
 
+  it('공급사 반품 처분이 있으면 원천 문서가 그 처분이고 창고는 입고 전표에서 온다', () => {
+    const body = toGoodsIssueRequest(input({ disposition: { dispositionDecisionId: 7001 } }));
+
+    expect(body?.sourceDocumentTypeCode).toBe('DISPOSITION_DECISION');
+    expect(body?.sourceDocumentId).toBe(7001);
+    expect(body?.sourceWarehouseId).toBe(9701);
+  });
+
   it('도착지가 고른 공급사의 번호다', () => {
     expect(toGoodsIssueRequest(input())?.destinationId).toBe(9901);
   });

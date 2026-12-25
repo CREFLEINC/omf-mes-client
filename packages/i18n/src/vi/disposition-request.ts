@@ -67,6 +67,7 @@ export const dispositionRequest: Translated<typeof ko.dispositionRequest> = {
       NORMAL: 'Bình thường',
       SORT: 'Phân loại',
       CONCESSION: 'Đặc cách',
+      RETURN: 'Trả nhà cung cấp',
     },
     followUp: {
       NOT_STARTED: 'Chờ',

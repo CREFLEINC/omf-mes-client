@@ -50,6 +50,14 @@ export const supplierReturn = {
     needsIssuedTime: '출고 시각을 입력해 주세요.',
     nothingToDiscard: '지울 입력 내용이 없습니다.',
   },
+  returnSource: {
+    loading: '공급사 반품 처분을 확인하는 중입니다.',
+    mixed: '공급사 반품 처분이 있는 LOT 은 같은 처분의 LOT 끼리만 함께 반품할 수 있습니다.',
+    settled: '이 공급사 반품 처분의 수량은 이미 모두 출고했습니다.',
+    overRemaining: (remainingQty: number): string =>
+      `공급사 반품 처분 잔량 ${String(remainingQty)}보다 많이 반품할 수 없습니다.`,
+    remaining: (remainingQty: number): string => `공급사 반품 처분 잔량 ${String(remainingQty)}`,
+  },
   errors: {
     qtyNotNumber: '반품 수량은 숫자로 입력해 주세요.',
     qtyNotPositive: '반품 수량은 0보다 커야 합니다.',
@@ -184,7 +192,7 @@ export const supplierReturn = {
       '대체입고 예정은 전표에 표시만 되고 입하 예정 목록에는 추가되지 않습니다.',
   },
   codeNames: {
-    sourceDocumentType: { GOODS_RECEIPT: '입고 전표' },
+    sourceDocumentType: { GOODS_RECEIPT: '입고 전표', DISPOSITION_DECISION: '공급사 반품 처분' },
     destinationType: { PARTNER: '거래처' },
   },
   values: {

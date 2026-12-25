@@ -76,6 +76,7 @@ import {
   isReceiptNotFound,
   useGoodsReceiptDetail,
   useGoodsReceipts,
+  useLotReturnDispositions,
   useOnHandBalances,
   useSupplierReturnCodeValues,
   useSupplierReturnPost,
@@ -84,6 +85,12 @@ import { ReceiptSummaryPane } from './receipt-summary-pane';
 import { ResultPane, type ResultLineSummary } from './result-pane';
 import { ReturnForm } from './return-form';
 import { describeReturnSelection, toReturnLineRows } from './return-selection';
+import {
+  DISPOSITION_DECISION_SOURCE,
+  describeReturnSource,
+  remainingReturnQty,
+  returnSourceBlockReason,
+} from './return-source';
 import { SubmitConfirmDialog, type SubmitLineSummary } from './submit-confirm-dialog';
 import {
   EMPTY_RETURN_DRAFT,
@@ -223,6 +230,13 @@ export const SupplierReturnScreen = () => {
 
   const selection = describeReturnSelection(lineTableRows);
 
+  const returnDispositions = useLotReturnDispositions(lineRows.map((line) => line.lotId));
+  const selectedLotIds = selection.selectedRows.map((row) => row.line.lotId);
+  const returnSource = describeReturnSource(
+    selectedLotIds.length > 0 ? selectedLotIds : lineRows.map((line) => line.lotId),
+    returnDispositions.byLot,
+  );
+
   const [hasNotFoundNotice, setHasNotFoundNotice] = useState(false);
 
   useEffect(() => {
@@ -278,6 +292,7 @@ export const SupplierReturnScreen = () => {
     if (selectedReceiptId !== null) void detail.refetch();
 
     balances.refetch();
+    returnDispositions.refetch();
   };
 
   const retryTopReferences = (): void => {
@@ -316,8 +331,11 @@ export const SupplierReturnScreen = () => {
     status: statuses.data,
   };
   const codeNames = toSupplierReturnCodeNames(runtimeCodeValues);
+  const runtimeCodes = withRuntimeSupplierReturnCodes(runtimeCodeValues);
   const codeOptions = toCodeOptionSets(
-    withRuntimeSupplierReturnCodes(runtimeCodeValues),
+    selectedLotIds.length > 0 && returnSource.kind === 'disposition'
+      ? { ...runtimeCodes, sourceDocumentType: [DISPOSITION_DECISION_SOURCE] }
+      : runtimeCodes,
     codeNames,
   );
   const receiptTypeName = (code: string): string => codeNameOf(codeNames.receiptType, code);
@@ -404,11 +422,24 @@ export const SupplierReturnScreen = () => {
 
   const returnPane = (receipt: ReceiptView): ReactNode => {
     const fieldErrors = { ...currentFieldErrors, ...localFieldErrors };
-    const blockReason = returnBlockReason({
-      isCodeListPending: isRequiredCodeListPending(codeOptions),
-      draft: returnDraft,
-      selection: selection.ready,
-    });
+    const sourceBlockReason =
+      selection.count === 0
+        ? null
+        : returnSourceBlockReason({
+            source: returnSource,
+            isLoading: returnDispositions.isLoading,
+            totalQty: submitInputs.reduce((sum, line) => sum + line.issueQty, 0),
+          });
+    const blockReason =
+      returnBlockReason({
+        isCodeListPending: isRequiredCodeListPending(codeOptions),
+        draft: returnDraft,
+        selection: selection.ready,
+      }) ?? sourceBlockReason;
+    const sourceNote =
+      sourceBlockReason !== null || selection.count === 0 || returnSource.kind !== 'disposition'
+        ? null
+        : t.returnSource.remaining(remainingReturnQty(returnSource.disposition));
 
     const findBlocked = (): Record<string, string> | null => {
       const errors = validateReturnDraft(returnDraft);
@@ -444,6 +475,7 @@ export const SupplierReturnScreen = () => {
         lines: submitInputs,
         draft: returnDraft,
         now: new Date(),
+        ...(returnSource.kind === 'disposition' ? { disposition: returnSource.disposition } : {}),
       });
 
       if (body === null) return;
@@ -492,6 +524,13 @@ export const SupplierReturnScreen = () => {
         <SaveErrorBanner error={currentError} onReload={refreshAll} />
 
         {currentError?.kind === 'network' && <p className="field-error">{t.notes.submitRecheck}</p>}
+
+        {sourceBlockReason !== null && (
+          <p className="field-error" role="status">
+            {sourceBlockReason}
+          </p>
+        )}
+        {sourceNote !== null && <p className="field-note">{sourceNote}</p>}
 
         <div className="form-actions">
           <div className="field-cell">
@@ -546,7 +585,9 @@ export const SupplierReturnScreen = () => {
               issueTypeName: codeNameOf(codeNames.issueType, returnDraft.codes.issueType),
               sourceDocumentTypeName: codeNameOf(
                 codeNames.sourceDocumentType,
-                returnDraft.codes.sourceDocumentType,
+                returnSource.kind === 'disposition'
+                  ? DISPOSITION_DECISION_SOURCE
+                  : returnDraft.codes.sourceDocumentType,
               ),
               destinationTypeName: codeNameOf(
                 codeNames.destinationType,

@@ -12,13 +12,26 @@ export interface DispositionOption extends CodeOption {
   lockReason?: string;
 }
 
-export const DISPOSITION_TYPE_CODES = ['REWORK', 'SCRAP', 'NORMAL', 'SORT'] as const;
+export const DISPOSITION_TYPE_CODES = ['REWORK', 'SCRAP', 'NORMAL', 'SORT', 'RETURN'] as const;
 export type DispositionTypeCode = (typeof DISPOSITION_TYPE_CODES)[number];
 
-export const SELECTABLE_DISPOSITION_TYPE_CODES: readonly string[] = ['SCRAP', 'SORT'];
+export const SUPPLIER_RETURN_DISPOSITION = 'RETURN';
 
-export const selectableDispositionCodes = (codes: readonly string[]): string[] =>
-  codes.filter((code) => SELECTABLE_DISPOSITION_TYPE_CODES.includes(code));
+export const SELECTABLE_DISPOSITION_TYPE_CODES: readonly string[] = [
+  'SCRAP',
+  'SORT',
+  SUPPLIER_RETURN_DISPOSITION,
+];
+
+export const selectableDispositionCodes = (
+  codes: readonly string[],
+  isIqcNonconformance: boolean,
+): string[] =>
+  codes.filter(
+    (code) =>
+      SELECTABLE_DISPOSITION_TYPE_CODES.includes(code) &&
+      (isIqcNonconformance || code !== SUPPLIER_RETURN_DISPOSITION),
+  );
 
 export const CONCESSION_DISPOSITION = 'CONCESSION';
 type LabeledDispositionCode = DispositionTypeCode | typeof CONCESSION_DISPOSITION;

@@ -91,7 +91,13 @@ export const stockStatus = {
     next: '다음',
     option: (lotNo: string, typeName: string, qty: number): string =>
       `${lotNo} · ${typeName} · ${qty.toLocaleString('ko-KR')}`,
-    types: { NORMAL: '정상', CONCESSION: '특채', SCRAP: '폐기' },
+    types: {
+      NORMAL: '정상',
+      CONCESSION: '특채',
+      SCRAP: '폐기',
+      REWORK: '재작업',
+      RETURN: '공급사 반품',
+    },
   },
   actions: {
     prevPage: '이전',
@@ -101,6 +107,7 @@ export const stockStatus = {
     returnsShortcut: '재등록 및 폐기 요청 → 제품 재고 관리',
     reinstate: '재등록',
     requestDisposal: '폐기 요청',
+    supplierReturn: '공급사 반품',
     batchDisposal: '일괄 폐기',
     batchDisposalBlind: '블라인드 실사 중에는 일괄 폐기할 수 없습니다',
     stockWork: '재고 작업',

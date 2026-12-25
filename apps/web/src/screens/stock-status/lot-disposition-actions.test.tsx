@@ -4,7 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createStubFetch, jsonResponse, renderWithProviders } from '../../test/api-harness';
-import { LotDispositionActions, type DispositionTarget } from './lot-disposition-actions';
+import {
+  LotDispositionActions,
+  supplierReturnPathOf,
+  type DispositionTarget,
+} from './lot-disposition-actions';
 
 const t = messages.stockStatus;
 
@@ -158,5 +162,29 @@ describe('LotDispositionActions — 현황 관리 LOT 상세의 재등록 · 폐
     const query = new URL(balanceReads[0]?.url ?? 'http://api.test').searchParams;
     expect(query.get('itemId')).toBe('2401');
     expect(query.has('lotId')).toBe(false);
+  });
+
+  it('공급사 반품 판정이 있으면 그 LOT 의 최근 입고 전표를 LOT 번호로 찾는다', async () => {
+    const user = userEvent.setup();
+    const sent = renderActions([
+      { dispositionDecisionId: 3201, dispositionTypeCode: 'RETURN', lotId: 6101, lotNo: 'LOT-R' },
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: t.actions.supplierReturn }));
+
+    await waitFor(() => {
+      expect(sent.some((request) => request.url.includes('/logistics/goods-receipt-lines'))).toBe(
+        true,
+      );
+    });
+    const lookup = sent.find((request) => request.url.includes('/logistics/goods-receipt-lines'));
+    const query = new URL(lookup?.url ?? 'http://api.test').searchParams;
+    expect(query.get('lotNo')).toBe('LOT-R');
+    expect(query.get('size')).toBe('1');
+  });
+
+  it('찾은 입고 전표를 고른 채로 공급사 반품 화면을 연다', () => {
+    expect(supplierReturnPathOf(9001)).toBe('/logistics/supplier-return?gr=9001');
+    expect(supplierReturnPathOf(null)).toBe('/logistics/supplier-return');
   });
 });

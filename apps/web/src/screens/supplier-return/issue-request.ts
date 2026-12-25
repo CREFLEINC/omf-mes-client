@@ -4,6 +4,7 @@ import { PLANT_UTC_OFFSET } from '../../patterns/plant-time';
 
 import type { SourceLocation } from './on-hand';
 import type { ReturnLineRow } from './return-selection';
+import { DISPOSITION_DECISION_SOURCE, type ReturnDisposition } from './return-source';
 import type { ReceiptView, ReturnDraft } from './types';
 
 type GoodsIssueCreate = components['schemas']['GoodsIssueCreate'];
@@ -119,6 +120,7 @@ export interface ReturnRequestInput {
   lines: readonly ReturnLineInput[];
   draft: ReturnDraft;
   now: Date;
+  disposition?: Pick<ReturnDisposition, 'dispositionDecisionId'>;
 }
 
 export const toGoodsIssueRequest = (input: ReturnRequestInput): GoodsIssueCreate | null => {
@@ -133,10 +135,13 @@ export const toGoodsIssueRequest = (input: ReturnRequestInput): GoodsIssueCreate
 
   return {
     issueTypeCode: trimmed(draft.codes.issueType),
-    sourceDocumentTypeCode: trimmed(
-      draft.codes.sourceDocumentType,
-    ) as GoodsIssueCreate['sourceDocumentTypeCode'],
-    sourceDocumentId: input.receipt.goodsReceiptId,
+    sourceDocumentTypeCode: (input.disposition === undefined
+      ? trimmed(draft.codes.sourceDocumentType)
+      : DISPOSITION_DECISION_SOURCE) as GoodsIssueCreate['sourceDocumentTypeCode'],
+    sourceDocumentId:
+      input.disposition === undefined
+        ? input.receipt.goodsReceiptId
+        : input.disposition.dispositionDecisionId,
     sourceWarehouseId: input.receipt.warehouseId,
     destinationTypeCode,
     destinationId: Number(draft.supplier),

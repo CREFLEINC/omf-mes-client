@@ -49,6 +49,8 @@ export const stockReinstatement = {
     concession: '특채',
     concessionNote:
       '특채 재고입니다. 보류는 특채 적용 때 이미 해제되었고, 불량창고 재고만 선택한 창고로 옮겨 정상 가용 재고로 등록합니다.',
+    reworkNote:
+      '재검사에 합격한 재작업 재고입니다. 보류는 재검사 합격 때 이미 해제되었고, 불량창고 재고만 선택한 창고로 옮겨 정상 가용 재고로 등록합니다.',
     empty: '—',
     noExpiry: '없음',
     remainingDays: (days: number): string => `잔여 ${String(days)}일`,
@@ -93,6 +95,7 @@ export const stockReinstatement = {
       `선택한 수량 ${String(qty)} ${uom}을 불량창고에서 ${target}로 이동합니다.`,
     targetType: { MATERIAL: '자재창고', PRODUCT: '제품창고' },
     concessionTitle: '재등록하면 이 특채 재고를 다른 재고와 똑같이 사용할 수 있습니다',
+    reworkTitle: '재등록하면 이 재작업 재고를 다른 재고와 똑같이 사용할 수 있습니다',
     concessionStock: (qty: number): string =>
       `재고: 불량창고 → 선택한 창고 ${String(qty)} (정상 가용)`,
     noUndo: '다시 보류하려면 판정과 보류 절차를 다시 거쳐야 합니다.',
@@ -116,6 +119,7 @@ export const stockReinstatement = {
     already: '이미 재등록된 판정입니다. 대기 목록을 다시 불러왔습니다.',
     released: '보류가 다른 곳에서 먼저 해제되었습니다. 대기 목록을 다시 확인해 주세요.',
     notEligible: '현재 판정은 재등록할 수 없습니다. 대기 목록을 다시 확인해 주세요.',
+    reworkNotPassed: '재작업한 LOT 은 재검사에 합격한 뒤에 재등록할 수 있습니다.',
     invalidState:
       '현재 재고 상태로는 재등록할 수 없습니다. 이 LOT의 상태와 불량창고 재고를 확인해 주세요.',
   },

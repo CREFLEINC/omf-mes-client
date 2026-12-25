@@ -102,6 +102,7 @@ export const dispositionDecision = {
       NORMAL: '모두 정상으로 바뀝니다.',
       SCRAP: '모두 폐기로 바뀝니다.',
       REWORK: '모두 검사 대기로 바뀌고, 다시 검사해야 합니다.',
+      RETURN: '모두 불량 상태로 남고, 공급사 반품 출고로 내보내야 합니다.',
     },
     reworkInboundEffect: (inboundLotNo: string): string =>
       `모두 검사 대기로 바뀌고, 입하 LOT ${inboundLotNo} 의 IQC 를 다시 검사해야 합니다.`,
@@ -249,6 +250,7 @@ export const dispositionDecision = {
       NORMAL: '정상',
       SORT: '선별',
       CONCESSION: '특채',
+      RETURN: '공급사 반품',
     },
     dispositionProgress: {
       NOT_STARTED: '미판정',
