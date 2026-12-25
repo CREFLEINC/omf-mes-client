@@ -13,11 +13,11 @@ describe('라벨 출력 탭 묶기', () => {
     );
 
     expect(merged.map((each) => each.path)).toEqual([
+      '/pop/stock',
       '/pop/material-lot-label',
       '/pop/material-return',
-      '/pop/stock',
     ]);
-    expect(merged[0]?.name).toBe(messages.popLabelPrint.title);
+    expect(merged[1]?.name).toBe(messages.popLabelPrint.title);
   });
 
   it('자재 LOT 라벨을 쓸 수 없는 단말은 출고 라벨로 연다', () => {

@@ -3,12 +3,10 @@ export const popLabelPrint = {
   view: 'Xem',
   views: {
     material: 'LOT vật tư',
-    labels: 'LOT xuất kho, đăng ký',
+    labels: 'LOT xuất kho',
     location: 'Vị trí kho',
     history: 'Lịch sử in',
   },
-  viewOf: (name: string, count: number): string =>
-    count === 0 ? name : `${name} ${count.toLocaleString('ko-KR')}`,
   kind: 'Loại',
   kinds: {
     all: 'Tất cả',

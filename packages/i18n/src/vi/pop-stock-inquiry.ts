@@ -7,8 +7,8 @@ export const popStockInquiry = {
   },
 
   scan: {
-    label: 'Quét mã mặt hàng, số LOT, mã vị trí',
-    manualLabel: 'mã mặt hàng, số LOT, mã vị trí',
+    label: 'Quét mã mặt hàng, số LOT, vị trí',
+    manualLabel: 'mã mặt hàng, số LOT, vị trí',
     needsWarehouse: 'Hãy chọn kho trước để tìm mã vị trí.',
     notFound: (value: string): string => `Không có mặt hàng, LOT hay vị trí nào khớp với ${value}.`,
     failed: 'Không tìm được. Hãy kiểm tra kết nối rồi quét lại.',
@@ -26,7 +26,7 @@ export const popStockInquiry = {
 
   search: {
     label: 'Tìm kiếm',
-    placeholder: 'Mã, tên mặt hàng, số LOT, mã vị trí',
+    placeholder: 'Mã, tên mặt hàng, số LOT, vị trí',
     submit: 'Tra cứu',
     reset: 'Đặt lại',
   },
@@ -105,6 +105,9 @@ export const popStockInquiry = {
     locationName: 'Tên vị trí',
     label: 'Vị trí',
     locationCode: 'Mã vị trí',
+    stockTitle: 'Tồn kho theo vị trí',
+    stock: 'Tồn kho',
+    stocks: { all: 'Tất cả', stocked: 'Có tồn', empty: 'Không có tồn' },
   },
 
   detail: {

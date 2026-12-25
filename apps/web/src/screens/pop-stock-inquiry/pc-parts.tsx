@@ -1,5 +1,6 @@
 import { messages } from '@omf-mes/i18n';
 
+import { PcChoices } from '../../patterns/pop-pc';
 import type { useWarehouses } from './queries';
 
 const t = messages.popStockInquiry;
@@ -43,18 +44,13 @@ export const StockViewChoices = ({
   value: StockView;
   onChange: (view: StockView) => void;
 }) => (
-  <div className="psi-choices" role="group" aria-label={t.views.label}>
-    {STOCK_VIEWS.map((each) => (
-      <button
-        key={each}
-        type="button"
-        aria-pressed={value === each}
-        onClick={() => {
-          onChange(each);
-        }}
-      >
-        {t.views[each]}
-      </button>
-    ))}
+  <div className="psi-cell">
+    {t.views.label}
+    <PcChoices
+      label={t.views.label}
+      value={value}
+      options={STOCK_VIEWS.map((each) => ({ value: each, text: t.views[each] }))}
+      onChange={onChange}
+    />
   </div>
 );
