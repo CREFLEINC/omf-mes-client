@@ -30,6 +30,8 @@ import { useScreenTitle } from '../../patterns/screen-title';
 import { useScanField } from '../../patterns/use-scan-field';
 import { useWorkerSession } from '../../patterns/worker-session';
 import { boardOf, lotCountOf } from './board';
+import { closeEach, retryableOf, type CloseFailure, type CloseProgress } from './close-all';
+import { CloseProgressDialog, CloseResultDialog } from './close-all-dialogs';
 import { ExpectedOrders } from './expected-orders';
 import { ItemLots, ItemLotsPending } from './item-lots';
 import { LastScan } from './last-scan';
@@ -37,6 +39,7 @@ import { qtyText } from './lot-format';
 import {
   closeReceipt,
   inboundLotKeys,
+  readInboundLot,
   receiveLot,
   saveSupplierLotNo,
   unregisterLots,
@@ -115,6 +118,11 @@ export const InboundReceiptScreen = () => {
   const [closing, setClosing] = useState<
     { kind: 'all' } | { kind: 'one'; detail: InboundLotDetail } | null
   >(null);
+  const [closeProgress, setCloseProgress] = useState<CloseProgress | null>(null);
+  const [closeResult, setCloseResult] = useState<{
+    closedCount: number;
+    failures: CloseFailure[];
+  } | null>(null);
   const [unregistering, setUnregistering] = useState<{
     detail: InboundLotDetail;
     lot: InboundLotMaterialLot;
@@ -369,7 +377,8 @@ export const InboundReceiptScreen = () => {
     }
   };
 
-  const scanField = useScanField({ onScan: useScanQueue(scan) });
+  const submitScan = useScanQueue(scan);
+  const scanField = useScanField({ onScan: submitScan });
 
   const pendingKeys = new Set(pending.map((entry) => entry.idempotencyKey));
   const settled = outbox.loaded ? tracked.filter((each) => !pendingKeys.has(each.key)) : [];
@@ -461,25 +470,41 @@ export const InboundReceiptScreen = () => {
     }
   };
 
-  const closeAll = async (): Promise<void> => {
+  const keepClosed = (lot: InboundLot): void => {
+    const queryKey = inboundLotKeys.detail(lot.inboundLotId);
+
+    queryClient.setQueryData<InboundLotDetail>(queryKey, (previous) =>
+      previous === undefined ? previous : { ...previous, ...lot },
+    );
+    void queryClient.invalidateQueries({ queryKey, refetchType: 'none' });
+  };
+
+  const closeAll = async (targets: readonly InboundLot[], closedBefore: number): Promise<void> => {
     if (workerNo === null) return;
 
-    const targets = board.mine;
-
     setClosing(null);
+    setCloseResult(null);
     setBusyId(-1);
-    let done = 0;
     try {
-      for (const lot of targets) {
-        await closeReceipt(client, lot.inboundLotId, lot.versionNo, workerNo);
-        done += 1;
+      const { closed, failures } = await closeEach({
+        targets,
+        close: (lot) => closeReceipt(client, lot.inboundLotId, lot.versionNo, workerNo),
+        reread: (lot) => readInboundLot(client, lot.inboundLotId),
+        onProgress: setCloseProgress,
+      });
+      const closedCount = closedBefore + closed.length;
+
+      for (const lot of closed) keepClosed(lot);
+      for (const { lot } of failures) refreshCard(lot.inboundLotId);
+      if (failures.length === 0) {
+        showNotice(t.closeDialog.toastAll(closedCount));
+      } else {
+        playErrorTone();
+        setCloseResult({ closedCount, failures });
       }
-      showNotice(t.closeDialog.toastAll(done));
-    } catch (cause) {
-      showFailure(toApiError(cause));
     } finally {
+      setCloseProgress(null);
       setBusyId(null);
-      for (const lot of targets) refreshCard(lot.inboundLotId);
       refreshLists();
     }
   };
@@ -580,7 +605,7 @@ export const InboundReceiptScreen = () => {
       </div>
 
       {expectedOpen && plantId !== null ? (
-        <ExpectedOrders plantId={plantId} />
+        <ExpectedOrders plantId={plantId} onScan={submitScan} />
       ) : (
         <>
           {pendingLotNos.length === 0 ? null : (
@@ -762,7 +787,7 @@ export const InboundReceiptScreen = () => {
         }}
         onProceed={() => {
           if (closing === null) return;
-          if (closing.kind === 'all') void closeAll();
+          if (closing.kind === 'all') void closeAll(board.mine, 0);
           else void close(closing.detail);
         }}
       >
@@ -794,6 +819,22 @@ export const InboundReceiptScreen = () => {
           </>
         )}
       </ConfirmDialog>
+
+      {closeProgress === null ? null : <CloseProgressDialog progress={closeProgress} />}
+
+      {closeResult === null ? null : (
+        <CloseResultDialog
+          closedCount={closeResult.closedCount}
+          failures={closeResult.failures}
+          online={online}
+          onRetry={() => {
+            void closeAll(retryableOf(closeResult.failures), closeResult.closedCount);
+          }}
+          onDismiss={() => {
+            setCloseResult(null);
+          }}
+        />
+      )}
 
       {sheet === null ? null : (
         <SupplierLotSheet

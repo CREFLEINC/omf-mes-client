@@ -75,6 +75,13 @@ export const useReopenableLots = (plantId: number | null): UseQueryResult<Inboun
   });
 };
 
+export const readInboundLot = (client: Client, inboundLotId: number): Promise<InboundLotDetail> =>
+  runRequest(() =>
+    client.GET('/logistics/inbound-lots/{inboundLotId}', {
+      params: { path: { inboundLotId } },
+    }),
+  );
+
 export const useInboundLotDetails = (
   ids: readonly number[],
 ): ReadonlyMap<number, UseQueryResult<InboundLotDetail>> => {
@@ -82,12 +89,7 @@ export const useInboundLotDetails = (
   const results = useQueries({
     queries: ids.map((inboundLotId) => ({
       queryKey: inboundLotKeys.detail(inboundLotId),
-      queryFn: () =>
-        runRequest(() =>
-          client.GET('/logistics/inbound-lots/{inboundLotId}', {
-            params: { path: { inboundLotId } },
-          }),
-        ),
+      queryFn: () => readInboundLot(client, inboundLotId),
     })),
   });
 

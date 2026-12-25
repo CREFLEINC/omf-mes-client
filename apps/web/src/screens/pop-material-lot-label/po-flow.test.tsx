@@ -397,4 +397,85 @@ describe('PC 모드', () => {
     await user.click(within(lots).getAllByRole('checkbox')[2] as HTMLElement);
     expect(revise).toBeDisabled();
   });
+
+  const openLines = async (user: ReturnType<typeof userEvent.setup>): Promise<void> => {
+    await user.click(await screen.findByText('SYN-PO-07'));
+    await screen.findByRole('checkbox', { name: t.pc.selectLine('SYN-ITEM-01') });
+  };
+  const qtyBox = (itemCode: string): HTMLElement =>
+    screen.getByRole('textbox', { name: t.pc.issueQtyOf(itemCode) });
+
+  it('이번 수량만큼만 발행하고, LOT 수량으로 나누어떨어지지 않으면 마지막 LOT 을 남는 수량으로 고친다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderLabelScreen(withPos());
+    const issues = () => sentTo(sent, '/app/document-issues').filter((each) => each.body !== null);
+
+    await openLines(user);
+    await user.type(qtyBox('SYN-ITEM-01'), '150');
+    expect(screen.getByRole('checkbox', { name: t.pc.selectLine('SYN-ITEM-01') })).toBeChecked();
+    expect(screen.getByText(t.bar.lead.lines(1, 2))).toBeInTheDocument();
+
+    await user.keyboard('{F9}');
+    await user.click(await screen.findByRole('button', { name: t.preview.print(2) }));
+    await waitFor(() => {
+      expect(issues()).toHaveLength(2);
+    });
+
+    const revised = sent.filter((each) => each.path.endsWith(':revise'));
+    expect(revised).toHaveLength(1);
+    expect(revised[0]?.body).toEqual({
+      qty: 50,
+      package: { uomId: ROLL.uomId, count: 5, qtyPerPackage: 10 },
+    });
+    await waitFor(() => {
+      expect(qtyBox('SYN-ITEM-01')).toHaveValue('');
+    });
+  });
+
+  it('미출력 수량보다 많으면 발행하지 않고, 수량을 지우면 선택도 풀린다', async () => {
+    const user = userEvent.setup();
+    const { sent } = renderLabelScreen(withPos());
+
+    await openLines(user);
+    await user.type(qtyBox('SYN-ITEM-01'), '301');
+    expect(qtyBox('SYN-ITEM-01')).toBeInvalid();
+    expect(screen.getByRole('alert')).toHaveTextContent(t.pc.issueQtyOver('SYN-ITEM-01', '300 EA'));
+    await user.keyboard('{F9}');
+    expect(sentTo(sent, '/logistics/material-lots')).toHaveLength(0);
+
+    await user.clear(qtyBox('SYN-ITEM-01'));
+    expect(
+      screen.getByRole('checkbox', { name: t.pc.selectLine('SYN-ITEM-01') }),
+    ).not.toBeChecked();
+    await user.type(qtyBox('SYN-ITEM-01'), '0');
+    await user.keyboard('{F9}');
+    expect(sentTo(sent, '/logistics/material-lots')).toHaveLength(0);
+  });
+
+  it('품목을 검색하면 보이는 품목만 전체 선택하고, 다른 발주를 보고 와도 입력한 수량이 남는다', async () => {
+    const user = userEvent.setup();
+    renderLabelScreen(withPos());
+
+    await openLines(user);
+    const search = screen.getByRole('textbox', { name: t.pc.itemSearch });
+    await user.type(search, 'item-03');
+    expect(screen.queryByText('SYN-ITEM-01')).toBeNull();
+    expect(screen.getByText(t.pc.lineCount(1, 2))).toBeInTheDocument();
+    const table = screen.getByRole('table', { name: t.pc.lines });
+    await user.click(within(table).getByRole('checkbox', { name: t.pc.selectAll }));
+    expect(screen.getByText(t.bar.lead.lines(1, 2))).toBeInTheDocument();
+
+    await user.type(search, '{Enter}50{Enter}');
+    expect(search).toHaveFocus();
+    expect(screen.getByText(t.bar.lead.lines(1, 1))).toBeInTheDocument();
+
+    await user.click(screen.getByText('SYN-PO-08'));
+    await waitFor(() => {
+      expect(screen.queryByText('SYN-ITEM-03')).toBeNull();
+    });
+    await user.click(screen.getByText('SYN-PO-07'));
+    expect(
+      await screen.findByRole('textbox', { name: t.pc.issueQtyOf('SYN-ITEM-03') }),
+    ).toHaveValue('50');
+  });
 });

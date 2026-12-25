@@ -110,6 +110,8 @@ interface Options {
   details?: Record<number, InboundLotDetail>;
   reopenFail?: { status: number; body: unknown };
   closeFail?: { status: number; body: unknown };
+  closeRespond?: (id: number) => Response | undefined;
+  closeHold?: (id: number) => Promise<void> | undefined;
   listFail?: boolean;
 }
 
@@ -164,9 +166,13 @@ const mount = (options: Options = {}) => {
       match: (request) => /:close-receipt$/u.test(path(request)),
       respond: async (request) => {
         await record(request);
+        const id = Number(/(\d+):close-receipt$/u.exec(path(request))?.[1]);
+        await options.closeHold?.(id);
+        const responded = options.closeRespond?.(id);
+        if (responded !== undefined) return responded;
 
         return options.closeFail === undefined
-          ? jsonResponse({ ...inboundLot(3, { statusCode: 'RECEIVED' }), iqcRequestId: null })
+          ? jsonResponse({ ...inboundLot(id, { statusCode: 'RECEIVED' }), iqcRequestId: null })
           : jsonResponse(options.closeFail.body, { status: options.closeFail.status });
       },
     },
@@ -278,6 +284,80 @@ describe('다른 기기에서 입하 중인 품목', () => {
       '/logistics/inbound-lots/3:close-receipt',
       '/logistics/inbound-lots/4:close-receipt',
     ]);
+  });
+
+  it('전체 마감 중 실패한 품목만 사유와 함께 남기고, 다시 시도는 그 품목만 보낸다', async () => {
+    const user = userEvent.setup();
+    const lots = [3, 4, 5, 6].map((id) => inboundLot(id, { itemCode: `SYN-ITEM-${String(id)}` }));
+    const details: Record<number, InboundLotDetail> = {};
+    let failing = true;
+    scannedOnThisDevice([3, 4, 5, 6]);
+    const { sent } = mount({
+      closable: lots,
+      details,
+      closeRespond: (id) => {
+        if (!failing) return undefined;
+        if (id === 4) return jsonResponse({ message: '' }, { status: 500 });
+        if (id !== 5) return undefined;
+        details[5] = detailOf(inboundLot(5, { itemCode: 'SYN-ITEM-5', statusCode: 'RECEIVED' }));
+
+        return jsonResponse(
+          {
+            errors: [{ scope: 'screen', code: 'VERSION_CONFLICT', message: '' }],
+            conflictCause: 'user',
+          },
+          { status: 409 },
+        );
+      },
+    });
+
+    await user.click(await screen.findByRole('button', { name: t.close.all(4, 8) }));
+    await user.click(await screen.findByRole('button', { name: t.closeDialog.confirm }));
+
+    const result = await screen.findByRole('dialog', { name: t.closeAll.closed(2) });
+    const rows = within(result).getAllByRole('row').slice(1);
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringContaining(`SYN-ITEM-4합성 품목 가${t.closeAll.reasons.failed}`),
+      expect.stringContaining(`SYN-ITEM-5합성 품목 가${t.closeAll.reasons.closed}`),
+    ]);
+    expect(pathsOf(sent, ':close-receipt')).toHaveLength(4);
+
+    failing = false;
+    await user.click(within(result).getByRole('button', { name: t.closeAll.retry }));
+
+    expect(await screen.findByText(t.closeDialog.toastAll(3))).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(pathsOf(sent, ':close-receipt').slice(4)).toEqual([
+      '/logistics/inbound-lots/4:close-receipt',
+    ]);
+  });
+
+  it('전체 마감 중에는 마감한 품목 수를 보이고 뒤로 가기로 닫히지 않는다', async () => {
+    const user = userEvent.setup();
+    let release: (() => void) | null = null;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    scannedOnThisDevice([3, 4]);
+    mount({
+      closable: [inboundLot(3), inboundLot(4, { itemCode: 'SYN-ITEM-4' })],
+      closeHold: (id) => (id === 4 ? held : undefined),
+    });
+
+    await user.click(await screen.findByRole('button', { name: t.close.all(2, 4) }));
+    await user.click(await screen.findByRole('button', { name: t.closeDialog.confirm }));
+
+    const progress = await screen.findByRole('dialog', { name: t.closeAll.progress });
+    await waitFor(() => expect(progress).toHaveTextContent('1 / 2품목'));
+    expect(progress).toHaveTextContent('SYN-ITEM-4');
+    act(() => {
+      runBackStep();
+    });
+    expect(screen.getByRole('dialog', { name: t.closeAll.progress })).toBeInTheDocument();
+
+    release!();
+    expect(await screen.findByText(t.closeDialog.toastAll(2))).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('다른 기기의 품목도 열어서 마감한다', async () => {

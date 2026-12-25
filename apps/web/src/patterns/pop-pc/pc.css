@@ -136,6 +136,11 @@ input.psi-input.psi-wo {
   width: 240px;
 }
 
+input.psi-input.psi-find {
+  width: 200px;
+  height: 26px;
+}
+
 input.psi-input.psi-qty {
   width: 84px;
   text-align: right;
@@ -665,6 +670,7 @@ input.psi-input.psi-qty {
 }
 
 .psi-grid td > .psi-qty.psi-qty {
+  max-width: 100%;
   height: 21px;
   vertical-align: middle;
 }

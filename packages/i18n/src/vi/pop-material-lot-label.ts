@@ -499,6 +499,23 @@ export const popMaterialLotLabel: Translated<typeof ko.popMaterialLotLabel> = {
     lines: 'Vật tư đặt mua',
     items: 'Vật tư của NCC',
     remaining: 'Còn lại',
+    issueQty: 'SL lần này',
+    issueQtyOf: (itemCode: string): string => `SL lần này ${itemCode}`,
+    issueQtyAll: 'Tất cả',
+    issueQtyOver: (itemCode: string, max: string): string =>
+      `${itemCode}: SL lần này tối đa ${max}`,
+    lineQtyShort: (itemCode: string, max: string): string =>
+      `${itemCode}: SL chưa in là ${max}. Hãy nhập lại SL lần này`,
+    lineQtyKept: 'Hãy in các vật tư đã nhập SL lần này trước hoặc bỏ chọn',
+    sheets: 'Số nhãn',
+    lineCount: (shown: number, total: number): string =>
+      shown === total
+        ? `${total.toLocaleString('ko-KR')} vật tư`
+        : `${shown.toLocaleString('ko-KR')} / ${total.toLocaleString('ko-KR')} vật tư`,
+    itemSearch: 'Tìm vật tư',
+    itemSearchHint: 'Mã, tên vật tư',
+    unprintedOnly: 'Chỉ chưa in',
+    noLineMatch: 'Không có vật tư phù hợp.',
     lotQty: 'SL/LOT',
     package: 'Bao bì',
     selectLine: (itemCode: string): string => `Chọn ${itemCode}`,

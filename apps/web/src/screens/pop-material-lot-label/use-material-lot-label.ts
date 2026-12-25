@@ -1,3 +1,4 @@
+import { createIdempotencyKey } from '@omf-mes/api-client';
 import type {
   MaterialLotPair,
   MaterialLotPurchaseOrder,
@@ -24,6 +25,8 @@ import {
   useMaterialLotPurchaseOrderLines,
   type LotsTarget,
 } from '../../patterns/material-lot-precreate';
+import { reviseMaterialLot } from '../../patterns/material-lot-revise';
+import { formatBaseQty } from '../../patterns/package-qty';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { puToast } from '../../patterns/pop-uniform';
 import { toApiError } from '../../patterns/request';
@@ -33,6 +36,7 @@ import { PRINT_FAILURE_REASON_CODE } from './codes';
 import { type BarState } from './issue-bar';
 import { rememberIssueUnit, storedIssueUnit, type IssueUnit } from './issue-unit';
 import { isSelectableIn } from './label-table';
+import { canEnterLineQty, hasQty, lineIssueOf, pickLotsFor, trimBodyOf } from './line-qty';
 import { useBatchIssue, voidMaterialLots, type IssueCommand } from './mutations';
 import { isLineCheckable } from './po-tables';
 import { choosePrinter, rememberPrinterName, storedPrinterName } from './printer-choice';
@@ -132,6 +136,7 @@ export const useMaterialLotLabel = () => {
   const [voidError, setVoidError] = useState<string | null>(null);
   const [pickedPo, setPickedPo] = useState<MaterialLotPurchaseOrder | null>(null);
   const [checkedLines, setCheckedLines] = useState<ReadonlySet<number>>(new Set());
+  const [lineQty, setLineQty] = useState<ReadonlyMap<number, string>>(new Map());
   const [collecting, setCollecting] = useState(false);
   const [collectError, setCollectError] = useState<string | null>(null);
   const [poRouteMissing, setPoRouteMissing] = useState(false);
@@ -166,10 +171,17 @@ export const useMaterialLotLabel = () => {
   );
   const lineRows = poLines.data ?? [];
   const checkableLines = lineRows.filter(isLineCheckable);
-  const checkedLineRows = checkableLines.filter((line) =>
-    checkedLines.has(line.purchaseOrderLineId),
-  );
-  const checkedLineTotal = checkedLineRows.reduce((sum, line) => sum + lineUnprintedOf(line), 0);
+  const isLinePicked = ({ purchaseOrderLineId }: MaterialLotPurchaseOrderLine): boolean => {
+    const text = lineQty.get(purchaseOrderLineId);
+
+    return text === undefined ? checkedLines.has(purchaseOrderLineId) : hasQty(text);
+  };
+  const issueOfLine = (line: MaterialLotPurchaseOrderLine) =>
+    lineIssueOf(line, lineQty.get(line.purchaseOrderLineId));
+  const checkedLineRows = checkableLines.filter(isLinePicked);
+  const checkedLineTotal = checkedLineRows.reduce((sum, line) => sum + issueOfLine(line).sheets, 0);
+  const overLine = checkedLineRows.find((line) => issueOfLine(line).isOver) ?? null;
+  const hasLineQty = checkedLineRows.some((line) => lineQty.has(line.purchaseOrderLineId));
   const openedLine =
     isPoFlow && picked !== null
       ? (lineRows.find((line) => line.purchaseOrderLineId === openedLineId) ?? null)
@@ -285,6 +297,16 @@ export const useMaterialLotLabel = () => {
     clearPicked();
   };
 
+  const clearLineQty = (lines: readonly MaterialLotPurchaseOrderLine[]): void => {
+    setLineQty((previous) => {
+      const next = new Map(previous);
+
+      for (const line of lines) next.delete(line.purchaseOrderLineId);
+
+      return next;
+    });
+  };
+
   const changeFind = (next: string): void => {
     setFindQ(next);
   };
@@ -317,6 +339,7 @@ export const useMaterialLotLabel = () => {
     setDue(null);
     setPickedPo(null);
     setPickedSupplier(null);
+    setLineQty(new Map());
     clearPicked();
   };
 
@@ -332,21 +355,46 @@ export const useMaterialLotLabel = () => {
     clearPicked();
   };
 
-  const toggleLine = (purchaseOrderLineId: number): void => {
+  const setLinesPicked = (
+    lines: readonly MaterialLotPurchaseOrderLine[],
+    isPicked: boolean,
+  ): void => {
     clearSelection();
+    setCollectError(null);
+    clearLineQty(isPicked ? lines.filter((line) => !isLinePicked(line)) : lines);
     setCheckedLines((previous) => {
       const next = new Set(previous);
 
-      if (next.has(purchaseOrderLineId)) next.delete(purchaseOrderLineId);
-      else next.add(purchaseOrderLineId);
+      for (const { purchaseOrderLineId } of lines) {
+        if (isPicked) next.add(purchaseOrderLineId);
+        else next.delete(purchaseOrderLineId);
+      }
 
       return next;
     });
   };
 
+  const toggleLine = (purchaseOrderLineId: number): void => {
+    const line = lineRows.find((each) => each.purchaseOrderLineId === purchaseOrderLineId);
+
+    if (line !== undefined) setLinesPicked([line], !isLinePicked(line));
+  };
+
   const selectAllLines = (): void => {
+    setLinesPicked(checkableLines, true);
+  };
+
+  const changeLineQty = (line: MaterialLotPurchaseOrderLine, text: string): void => {
+    if (!canEnterLineQty(line)) return;
+    if (text === '') {
+      setLinesPicked([line], false);
+
+      return;
+    }
+
     clearSelection();
-    setCheckedLines(new Set(checkableLines.map((line) => line.purchaseOrderLineId)));
+    setCollectError(null);
+    setLineQty((previous) => new Map(previous).set(line.purchaseOrderLineId, text));
   };
 
   const lineRefOf = (line: MaterialLotPurchaseOrderLine): PairRef | null =>
@@ -396,6 +444,11 @@ export const useMaterialLotLabel = () => {
   };
 
   const toggle = (lotId: number): void => {
+    if (hasLineQty) {
+      puToast(t.pc.lineQtyKept, 'warn');
+
+      return;
+    }
     setCheckedLines(new Set());
     setChecked((previous) => {
       const next = new Set(previous);
@@ -473,6 +526,7 @@ export const useMaterialLotLabel = () => {
         name: ref.supplierName,
       });
       const keepPo = pickedPo?.supplier.supplierId === ref.supplierId;
+      const keepLines = keepPo && hasLineQty;
       const lotLineId = found.lot.purchaseOrderLine?.purchaseOrderLineId ?? null;
       if (!keepPo) setPickedPo(null);
       setCheckedLines(new Set());
@@ -492,6 +546,13 @@ export const useMaterialLotLabel = () => {
       if (found.tab === 'VOIDED') {
         setChecked(new Set());
         setScanError(tp.lookup.voided);
+
+        return;
+      }
+
+      if (keepLines) {
+        setChecked(new Set());
+        puToast(t.pc.lineQtyKept, 'warn');
 
         return;
       }
@@ -535,6 +596,7 @@ export const useMaterialLotLabel = () => {
     batch.reset();
     batch.run(commands, reprint ? null : unit);
     clearSelection();
+    if (fromLines) clearLineQty(lineRows);
     setCheckedLines(new Set());
   };
 
@@ -593,7 +655,7 @@ export const useMaterialLotLabel = () => {
             unprinted: checkedLineTotal,
             unit,
             lines: checkedLineRows.length,
-            isBlocked: workerNo === null || plantId === null || collecting,
+            isBlocked: workerNo === null || plantId === null || collecting || overLine !== null,
           }
         : isReprintTab
           ? {
@@ -735,7 +797,8 @@ export const useMaterialLotLabel = () => {
   };
 
   const collectLines = async (): Promise<void> => {
-    if (plantId === null || pickedPo === null || checkedLineRows.length === 0) return;
+    if (plantId === null || pickedPo === null || checkedLineRows.length === 0 || overLine !== null)
+      return;
 
     setCollecting(true);
     setCollectError(null);
@@ -744,7 +807,7 @@ export const useMaterialLotLabel = () => {
 
       for (const line of checkedLineRows) {
         const ref = lineRefOf(line);
-        const want = lineUnprintedOf(line);
+        const { qty, sheets: want } = issueOfLine(line);
 
         if (ref === null || want === 0) continue;
 
@@ -756,13 +819,44 @@ export const useMaterialLotLabel = () => {
         };
         const size = Math.min(want, MATERIAL_LOT_PAGE_MAX);
         const pages = Math.ceil(want / size);
+        const lineLots: LabelLot[] = [];
 
-        for (let pageNo = 1; pageNo <= pages; pageNo += 1) {
+        for (let pageNo = 1; qty !== null || pageNo <= pages; pageNo += 1) {
           const page = await fetchMaterialLots(client, lineTarget, 'UNPRINTED', pageNo, size);
 
-          for (const row of page.items) collected.push(toLabelLotFromRow(row, ref));
+          for (const row of page.items) lineLots.push(toLabelLotFromRow(row, ref));
           if (page.items.length < size) break;
+          if (qty !== null) {
+            const { rest, trim } = pickLotsFor(lineLots, qty);
+
+            if (rest === 0 || trim !== null) break;
+          }
         }
+
+        if (qty === null) {
+          collected.push(...lineLots);
+          continue;
+        }
+
+        const { whole, trim, rest } = pickLotsFor(lineLots, qty);
+
+        collected.push(...whole);
+        if (rest === 0) continue;
+        if (trim === null) {
+          refreshLots();
+          setCollectError(
+            t.pc.lineQtyShort(line.item.code, formatBaseQty(qty - rest, line.uomCode)),
+          );
+
+          return;
+        }
+
+        const trimmed = await reviseMaterialLot(client, trim.lotId, trimBodyOf(trim, rest), {
+          idempotencyKey: createIdempotencyKey(),
+          workerNo,
+        });
+
+        collected.push(toLabelLotFromRow(trimmed, ref));
       }
 
       const printLots = collected.filter((each) => isWaiting(each) && isUnprinted(each));
@@ -798,6 +892,11 @@ export const useMaterialLotLabel = () => {
   const tableShown = snapshot?.lots ?? tableLots;
   const pageSelectable = tableLots.filter((each) => isSelectableIn(tab, each));
   const selectPageLots = (): void => {
+    if (hasLineQty) {
+      puToast(t.pc.lineQtyKept, 'warn');
+
+      return;
+    }
     setCheckedLines(new Set());
     setChecked(new Set(pageSelectable.map((each) => each.lotId)));
   };
@@ -827,7 +926,7 @@ export const useMaterialLotLabel = () => {
   };
 
   const clearLines = (): void => {
-    setCheckedLines(new Set());
+    setLinesPicked(lineRows, false);
   };
 
   const choosePrinterName = (name: string): void => {
@@ -866,6 +965,12 @@ export const useMaterialLotLabel = () => {
     checkableLines,
     checkedLineRows,
     checkedLineTotal,
+    lineQty,
+    overLine,
+    isLinePicked,
+    issueOfLine,
+    setLinesPicked,
+    changeLineQty,
     openedLine,
     scopedLine,
     issueByLine,

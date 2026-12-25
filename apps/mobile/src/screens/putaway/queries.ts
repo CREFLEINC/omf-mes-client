@@ -178,14 +178,18 @@ export interface PendingLots {
   total: number;
 }
 
-const PENDING_PAGE_SIZE = 100;
+const PENDING_PAGE_SIZE = 200;
+const PENDING_LONG_REFRESH_MS = 30_000;
 
 export const usePendingLots = (workerId: number | null): UseQueryResult<PendingLots> => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: putawayKeys.pendingLots(workerId),
-    refetchInterval: PUTAWAY_REFRESH_MS,
+    refetchInterval: ({ state }) =>
+      state.data !== undefined && state.data.total > PENDING_PAGE_SIZE
+        ? PENDING_LONG_REFRESH_MS
+        : PUTAWAY_REFRESH_MS,
     refetchOnWindowFocus: 'always',
     enabled: workerId !== null,
     queryFn: async () => {

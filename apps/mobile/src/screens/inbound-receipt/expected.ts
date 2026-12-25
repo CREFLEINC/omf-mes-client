@@ -83,6 +83,25 @@ export const remainingItemsOf = (details: readonly ExpectedOrderDetail[]): Remai
   return [...items.values()];
 };
 
+export const matchingItemsOf = (
+  items: readonly RemainingItem[],
+  names: ReadonlyMap<number, { itemCode: string; itemName: string }>,
+  term: string,
+): RemainingItem[] => {
+  const wanted = term.trim().toLowerCase();
+
+  if (wanted === '') return [...items];
+
+  return items.filter(({ itemId }) => {
+    const name = names.get(itemId);
+
+    return (
+      name !== undefined &&
+      (name.itemCode.toLowerCase().includes(wanted) || name.itemName.toLowerCase().includes(wanted))
+    );
+  });
+};
+
 export const warehouseCodesOf = (details: readonly ExpectedOrderDetail[]): string[] =>
   [
     ...new Set(
