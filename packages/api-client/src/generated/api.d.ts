@@ -21698,7 +21698,7 @@ export interface paths {
     put?: never;
     /**
      * 출고 요청 취소
-     * @description 진행(줄 집은 양 또는 기출고 > 0) 없는 생산 창고 규칙 요청만 취소한다 — 피킹 지시도 닫고 출고 예정이 풀린다. 진행 있음·지금 방식 요청·이미 끝난 요청은 409 STATE_LOCKED. versionNo 가 다르면 409 저장 충돌. 이력을 남긴다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 창고 보충 요청도 같은 규칙으로 취소한다. 권한: W/O 요청은 W-02-11, 창고 보충 요청은 W-02-12 — 경로는 둘 중 하나로 들어오고 요청 유형이 맞지 않으면 403. 근거: 피처 004 생산 창고 보충 · omf-all-around#230
+     * @description 진행(줄 집은 양 또는 기출고 > 0) 없는 생산 창고 규칙 요청만 취소한다 — 피킹 지시도 닫고 출고 예정이 풀린다. 진행 있음·지금 방식 요청·이미 끝난 요청은 409 STATE_LOCKED. versionNo 가 다르면 409 저장 충돌. 이력을 남긴다. 근거: 피처 003 계획 기반 출고 요청 · omf-all-around#66 창고 보충 요청도 같은 규칙으로 취소한다. 권한: W/O 요청은 W-02-11, 창고 보충 요청은 W-02-12 — 경로는 둘 중 하나로 들어오고 요청 유형이 맞지 않으면 403. 근거: 피처 004 생산 창고 보충 · omf-all-around#230 생산 창고 PDA 도 부른다(사용자 결정 2026-12-25) — 그 PDA 의 창고로 오는 창고 보충 직접 요청(replenishmentOriginCode=DIRECT)만 취소한다. 요청한 작업자가 아니어도 되고 관리웹에서 만든 직접 요청도 된다. 자동 보충 요청 · W/O 요청 · 다른 창고로 오는 요청은 401. 피킹을 시작하면 취소할 수 없는 규칙과 versionNo 대조는 같다. PDA 취소는 계정이 아니라 X-Worker-No 의 작업자가 이력에 남는다.
      */
     post: {
       parameters: {
@@ -21706,6 +21706,8 @@ export interface paths {
         header: {
           /** @description 전 쓰기 API 필수. */
           'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 귀속용 사번 — PDA 에서는 필수, 관리웹에서는 선택. */
+          'X-Worker-No'?: components['parameters']['WorkerNoOptional'];
         };
         path: {
           materialIssueRequestId: number;
@@ -26579,7 +26581,7 @@ export interface paths {
     put?: never;
     /**
      * 창고 보충 직접 요청
-     * @description 생산 창고가 자재 창고에 W/O 없이 자재를 요청한다(유형 REPLENISHMENT · 구분 DIRECT). 줄을 출고 자재 창고별로 묶어 창고마다 요청 한 장을 만들고 같은 트랜잭션에서 배포한다(피킹 지시·인계 알림, 담당자 없음). 도착 위치 = 생산 창고가 나뉘었으면 적치 대기, 아니면 창고 전체. (출고 자재 창고, 품목)의 쓸 수 있는 양(가용 − 예정)까지만 요청하고 넘는 양은 shortageQty, 0 인 줄은 만들지 않고 skippedLines 로 알린다. 모든 줄이 0 이면 409 PLANNED_STOCK_CONFLICT(overridable=false — 다른 요청의 예정분을 가져가는 길은 없다). 근거: 피처 004 생산 창고 보충 · omf-all-around#230
+     * @description 생산 창고가 자재 창고에 W/O 없이 자재를 요청한다(유형 REPLENISHMENT · 구분 DIRECT). 줄을 출고 자재 창고별로 묶어 창고마다 요청 한 장을 만들고 같은 트랜잭션에서 배포한다(피킹 지시·인계 알림, 담당자 없음). 도착 위치 = 생산 창고가 나뉘었으면 적치 대기, 아니면 창고 전체. (출고 자재 창고, 품목)의 쓸 수 있는 양(가용 − 예정)까지만 요청하고 넘는 양은 shortageQty, 0 인 줄은 만들지 않고 skippedLines 로 알린다. 모든 줄이 0 이면 409 PLANNED_STOCK_CONFLICT(overridable=false — 다른 요청의 예정분을 가져가는 길은 없다). 근거: 피처 004 생산 창고 보충 · omf-all-around#230 생산 창고 PDA 도 부른다(사용자 결정 2026-12-25 · 재고 조회에서 바로 요청) — 유형이 생산창고인 창고가 지정된 PDA 만, productionWarehouseId 는 그 PDA 의 창고여야 하고 lines[].sourceWarehouseId 는 보내지 않는다(출고 자재 창고는 서버가 정한다). 어기면 401. PDA 요청은 계정이 아니라 X-Worker-No 의 작업자가 요청자로 남는다(requestedWorkerNo · requestedWorkerName). 배포 · 피킹 지시 · 인계 알림은 관리웹 요청과 같다.
      */
     post: {
       parameters: {
@@ -26587,6 +26589,8 @@ export interface paths {
         header: {
           /** @description 전 쓰기 API 필수. */
           'Idempotency-Key': components['parameters']['IdempotencyKey'];
+          /** @description 귀속용 사번 — PDA 에서는 필수, 관리웹에서는 선택. */
+          'X-Worker-No'?: components['parameters']['WorkerNoOptional'];
         };
         path?: never;
         cookie?: never;
@@ -63554,6 +63558,10 @@ export interface components {
        * @example 1001
        */
       requestedBy?: number | null;
+      /** @description PDA 에서 요청한 작업자 사번 — 계정이 요청했으면(requestedBy) null. 자동 보충 요청은 둘 다 null */
+      requestedWorkerNo?: string | null;
+      /** @description PDA 에서 요청한 작업자 이름 — requestedWorkerNo 와 함께 온다 */
+      requestedWorkerName?: string | null;
       /**
        * @description 요청 사유(코드형) — 2026-08-30 되살림. GET /mdm/code-values?codeGroupCode=MATERIAL_ISSUE_REQUEST_REASON. 사유별 집계는 이 값으로 한다(§9-2 목록 요약). 근거: W-02-10 §5-1
        * @example URGENT_WO_RESPONSE
