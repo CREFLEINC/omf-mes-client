@@ -2,7 +2,8 @@ export const popIssueRequests = {
   title: 'Yêu cầu xuất kho',
   state: 'Trạng thái',
   states: {
-    OPEN: 'Cần xuất',
+    ALL: 'Tất cả',
+    OPEN: 'Chưa xuất',
     NO_STOCK: 'Hết tồn',
     WAITING: 'Chờ lấy',
     PICKING: 'Đang lấy',

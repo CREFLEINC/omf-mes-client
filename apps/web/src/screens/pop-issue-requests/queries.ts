@@ -19,12 +19,12 @@ export const issueRequestKeys = {
     ['pop-issue-requests', 'detail', pickingOrderId] as const,
 };
 
-export const useRequestList = (warehouseId: number | null, isDone: boolean) => {
+export const useRequestList = (warehouseId: number | null, isDone: boolean, isWanted: boolean) => {
   const { client } = useApiClient();
 
   return useQuery({
     queryKey: issueRequestKeys.list(warehouseId, isDone),
-    enabled: warehouseId !== null,
+    enabled: isWanted && warehouseId !== null,
     refetchInterval: REFRESH_MS,
     queryFn: async (): Promise<{ orders: PickingOrder[]; truncated: boolean }> => {
       if (warehouseId === null) throw new Error('단말 창고를 알기 전에는 조회하지 않습니다.');

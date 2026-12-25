@@ -64,13 +64,19 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [itemId, setItemId] = useState<number | null>(null);
 
-  const isDone = state === 'DONE';
-  const list = useRequestList(warehouseId, isDone);
+  const open = useRequestList(warehouseId, false, state !== 'DONE');
+  const done = useRequestList(warehouseId, true, state === 'ALL' || state === 'DONE');
+  const wanted = state === 'ALL' ? [open, done] : [state === 'DONE' ? done : open];
+  const failed = wanted.filter((list) => list.isError);
+  const isListPending = wanted.some((list) => list.isPending);
   const sorted = useMemo(() => {
-    const rows = issueRequestRowsOf(list.data?.orders ?? [], plantToday());
+    const today = plantToday();
 
-    return isDone ? rows.reverse() : rows;
-  }, [list.data, isDone]);
+    return [
+      ...issueRequestRowsOf(open.data?.orders ?? [], today),
+      ...issueRequestRowsOf(done.data?.orders ?? [], today).reverse(),
+    ];
+  }, [open.data, done.data]);
   const rows = useMemo(() => filterRequests(sorted, { state, due, q }), [sorted, state, due, q]);
   const openId = rows.some((row) => row.pickingOrderId === selectedId) ? selectedId : null;
   const openRow = rows.find((row) => row.pickingOrderId === openId);
@@ -110,7 +116,7 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
   const itemColumns: PcColumn<RequestItem>[] = [
     pcMidColumn('no', stock.columns.no, 44, (_row, index) => index + 1),
     pcMidColumn('state', t.state, 90, (row) => {
-      const { text, tone } = itemState(row, isDone);
+      const { text, tone } = itemState(row, openRow?.isDone === true);
 
       return <span className={tone}>{text}</span>;
     }),
@@ -193,10 +199,10 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
           <PcSection
             title={t.list}
             head={
-              list.data === undefined ? null : (
+              isListPending || failed.length > 0 ? null : (
                 <>
                   <span className="psi-note">{home.issueCount(rows.length)}</span>
-                  {list.data.truncated ? (
+                  {wanted.some((list) => list.data?.truncated) ? (
                     <span className="psi-note">{t.onlyRecent(DONE_LIMIT)}</span>
                   ) : null}
                 </>
@@ -208,7 +214,7 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
               label={t.list}
               storageKey="omf-mes:pop-pc:columns:issue-requests"
               columns={[
-                ...issueRequestColumns(isDone),
+                ...issueRequestColumns(),
                 pcTextColumn<IssueRequestRow>(
                   'requestNo',
                   t.requestNo,
@@ -220,18 +226,20 @@ export const PcIssueRequests = ({ warehouseId }: { warehouseId: number | null })
               rowKey={(row) => String(row.pickingOrderId)}
               isCurrent={(row) => row.pickingOrderId === openId}
               revealKey={openId}
-              isLoading={warehouseId !== null && list.isPending}
+              isLoading={warehouseId !== null && isListPending}
               onRowClick={(row) => {
                 select(row.pickingOrderId);
               }}
               empty={
                 warehouseId === null ? (
                   stock.empty.awaitingWarehouse
-                ) : list.isError ? (
+                ) : failed.length > 0 ? (
                   <PcLoadFailed
                     title={home.issueFailed}
                     retryLabel={stock.retry}
-                    onRetry={() => void list.refetch()}
+                    onRetry={() => {
+                      failed.forEach((list) => void list.refetch());
+                    }}
                   />
                 ) : (
                   t.empty
