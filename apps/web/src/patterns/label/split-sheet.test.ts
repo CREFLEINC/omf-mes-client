@@ -217,3 +217,97 @@ describe('나눈 봉지 라벨의 짧은 번호', () => {
     expect(sheet.texts.some((text) => text.field === 'shortLotNo')).toBe(false);
   });
 });
+
+describe('분할 LOT 라벨의 생산라인', () => {
+  const fields: IssueSheetFields = {
+    itemCode: 'SYN0509-00016',
+    lotNo: 'M00000320261216000105QZC4A8SQPKAJU-S1',
+    qty: 300,
+    uomCode: 'EA',
+    issuedOn: '2026-12-16',
+    issueSeq: 1,
+  };
+  const textOf = (lineCodes: string[], field: string) =>
+    layoutIssueSheet({ ...fields, lineCodes }).texts.find((text) => text.field === field);
+  const rightOf = (text: { x: number; width: number } | undefined): number =>
+    text === undefined ? Number.NaN : text.x + text.width;
+
+  it('맨 아래 줄 왼쪽에 생산라인을 찍고 날짜는 월과 일만 회차 앞에 찍는다', () => {
+    const line = textOf(['WC910'], 'productionLine');
+    const date = textOf(['WC910'], 'date');
+    const mark = textOf(['WC910'], 'issueSeq');
+
+    expect(line?.content).toBe('WC910');
+    expect(line?.x).toBe(textOf(['WC910'], 'itemCode')?.x);
+    expect(date?.content).toBe('12-16');
+    expect(rightOf(line)).toBeLessThan(date?.x ?? 0);
+    expect(rightOf(date)).toBeLessThan(mark?.x ?? 0);
+
+    const commands = latin1(buildIssueLabelBytes({ ...fields, lineCodes: ['WC910'] }));
+
+    expect(commands).toContain('"WC910"');
+    expect(commands).toContain('"12-16"');
+    expect(commands).not.toContain('"2026-12-16"');
+  });
+
+  it('다른 글자와 선, QR 의 자리는 생산라인이 없을 때와 같다', () => {
+    const plain = layoutIssueSheet(fields);
+    const sheet = layoutIssueSheet({ ...fields, lineCodes: ['WC910'] });
+    const others = (texts: typeof sheet.texts) =>
+      texts.filter((text) => text.field !== 'productionLine' && text.field !== 'date');
+
+    expect(sheet.overflow).toEqual([]);
+    expect(others(sheet.texts)).toEqual(others(plain.texts));
+    expect(sheet.bars).toEqual(plain.bars);
+    expect(sheet.qr).toEqual(plain.qr);
+  });
+
+  it.each([
+    ['한 곳', ['WC910'], 'WC910'],
+    ['아홉 자 코드', ['LINE-12AB'], 'LINE-12AB'],
+    ['두 곳', ['WC910', 'WC920'], 'WC910 +1'],
+    ['세 곳', ['WC910', 'INJ-03', 'LINE-3'], 'WC910 +2'],
+  ])('%s: 날짜와 한 줄에 겹치지 않고 든다', (_name, lineCodes, content) => {
+    const sheet = layoutIssueSheet({ ...fields, lineCodes });
+    const area = safeAreaOf(PAPER_50X30);
+    const boxes = sheet.texts.map((text) => ({
+      field: text.field,
+      left: text.x,
+      right: text.x + text.width,
+      top: text.y,
+      bottom: text.y + lineHeight(text.point),
+    }));
+
+    expect(sheet.overflow).toEqual([]);
+    expect(textOf(lineCodes, 'productionLine')?.content).toBe(content);
+    expect(textOf(lineCodes, 'date')?.content).toBe('12-16');
+    for (const [index, one] of boxes.entries()) {
+      expect(one.left, one.field).toBeGreaterThanOrEqual(area.left);
+      expect(one.right, one.field).toBeLessThanOrEqual(area.right);
+      for (const other of boxes.slice(index + 1))
+        expect(
+          one.right <= other.left ||
+            other.right <= one.left ||
+            one.bottom <= other.top ||
+            other.bottom <= one.top,
+          `${one.field} / ${other.field}`,
+        ).toBe(true);
+    }
+  });
+
+  it('날짜 옆에 안 드는 긴 코드는 날짜를 빼고 찍고, 그래도 안 들면 생산라인을 찍지 않는다', () => {
+    expect(textOf(['LINE-ASSY-12'], 'productionLine')?.content).toBe('LINE-ASSY-12');
+    expect(textOf(['LINE-ASSY-12'], 'date')).toBeUndefined();
+    expect(layoutIssueSheet({ ...fields, lineCodes: ['LINE-ASSY-12'] }).overflow).toEqual([]);
+
+    expect(textOf(['X'.repeat(20)], 'productionLine')).toBeUndefined();
+    expect(textOf(['X'.repeat(20)], 'date')?.content).toBe('2026-12-16');
+  });
+
+  it('생산라인이 없으면 지금 양식과 같은 명령을 낸다', () => {
+    expect(buildIssueLabelBytes({ ...fields, lineCodes: [] })).toEqual(
+      buildIssueLabelBytes(fields),
+    );
+    expect(textOf([], 'date')?.content).toBe('2026-12-16');
+  });
+});

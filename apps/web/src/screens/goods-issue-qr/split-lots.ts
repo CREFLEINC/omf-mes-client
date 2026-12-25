@@ -1,4 +1,4 @@
-import type { components } from '@omf-mes/api-client';
+import { demandLineCodes, type components } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 
@@ -268,6 +268,7 @@ export const toIssueFields = (
   uomCode: lot.uomCode,
   issuedOn: toPlantDateTimeParts(lot.splitAt)?.date ?? null,
   issueSeq,
+  lineCodes: demandLineCodes(lot.demandWorkOrders),
 });
 
 export const toLabelLot = (lot: SplitMaterialLot): MaterialLotLabelLot => ({
@@ -279,4 +280,5 @@ export const toLabelLot = (lot: SplitMaterialLot): MaterialLotLabelLot => ({
   supplierCode: lot.supplier?.supplierCode ?? null,
   supplierName: lot.supplier?.supplierName ?? null,
   package: null,
+  lineCodes: demandLineCodes(lot.demandWorkOrders),
 });

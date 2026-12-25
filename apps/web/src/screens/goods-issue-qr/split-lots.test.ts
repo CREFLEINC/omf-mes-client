@@ -1,7 +1,7 @@
 import { messages } from '@omf-mes/i18n';
 import { describe, expect, it } from 'vitest';
 
-import { FAILED_ISSUE, PRINTED_ISSUE, splitLot } from './split-fixtures';
+import { demandWorkOrder, FAILED_ISSUE, PRINTED_ISSUE, splitLot } from './split-fixtures';
 import {
   comparePrintOrder,
   isServerReasoned,
@@ -15,6 +15,7 @@ import {
   siblingIds,
   sortForPrint,
   sourceOf,
+  toIssueFields,
   toLabelLot,
   toRemainingFields,
 } from './split-lots';
@@ -59,11 +60,27 @@ describe('분할 LOT 판정 (008 P-01-02)', () => {
       supplierCode: '100330',
       supplierName: '합성 공급사',
       package: null,
+      lineCodes: [],
     });
     expect(toLabelLot(splitLot({ supplier: null }))).toMatchObject({
       supplierCode: null,
       supplierName: null,
     });
+  });
+
+  it('라벨에 찍을 생산라인은 자재를 쓸 W/O 의 생산라인을 거듭 없이 받은 순서로 싣는다', () => {
+    const lot = splitLot({
+      demandWorkOrders: [
+        demandWorkOrder(1, 'WC910'),
+        demandWorkOrder(2, 'WC910'),
+        demandWorkOrder(3, null),
+        demandWorkOrder(4, 'INJ-03'),
+      ],
+    });
+
+    expect(toIssueFields(lot, 1).lineCodes).toEqual(['WC910', 'INJ-03']);
+    expect(toLabelLot(lot).lineCodes).toEqual(['WC910', 'INJ-03']);
+    expect(toIssueFields(splitLot(), 1).lineCodes).toEqual([]);
   });
 
   it('찍음 보기의 출고일 범위는 공장 날짜 오늘까지다', () => {

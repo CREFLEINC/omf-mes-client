@@ -5,8 +5,10 @@ import {
   RULE,
   assertSheetFits,
   createSheetDraft,
+  fitCodeList,
   fitId,
   fittedHeight,
+  layoutWithLineCodes,
   lineHeight,
   measureAscii,
   qrModulesOf,
@@ -27,9 +29,12 @@ export interface BundleSheetFields {
   issuedOn: string | null;
   issueSeq: number;
   qrContent: string;
+  lineCodes?: readonly string[];
 }
 
 export const BUNDLE_TITLE = 'BUNDLE';
+
+export const LINE_CAPTION = 'LINE';
 
 const MIN_QR_CELL = 4;
 const QR_QUIET_CELLS = 8;
@@ -43,6 +48,8 @@ const SIZES = {
     footFloor: 5,
     item: 11,
     itemFloor: 8,
+    caption: 7,
+    lineFloor: 7,
     qty: 30,
     cell: 4,
   },
@@ -54,15 +61,17 @@ const SIZES = {
     footFloor: 8,
     item: 22,
     itemFloor: 12,
+    caption: 9,
+    lineFloor: 10,
     qty: 64,
     cell: 8,
   },
 } as const;
 
-export const layoutBundleSheet = (
+const layoutSheet = (
   fields: BundleSheetFields,
-  paper: LabelPaperSize = PAPER_50X30,
-  measure: SheetMeasure = measureAscii,
+  paper: LabelPaperSize,
+  measure: SheetMeasure,
 ): LabelSheet => {
   const size = SIZES[lotSheetKindOf(paper)];
   const { pad } = size;
@@ -127,7 +136,24 @@ export const layoutBundleSheet = (
   );
   draft.lines('itemCode', x0 + pad, itemTop, item);
 
-  const qtyTop = itemTop + fittedHeight(item) + 2;
+  const lineTop = itemTop + fittedHeight(item) + 2;
+  const captionWidth = measure(LINE_CAPTION, size.caption) + pad;
+  const line = fitCodeList(fields.lineCodes ?? [], size.small, textWidth - captionWidth, measure, {
+    shrinkTo: size.lineFloor,
+    asciiOnly: true,
+  });
+  if (line !== null) {
+    draft.text(
+      'caption',
+      x0 + pad,
+      lineTop + lineHeight(line.point) - lineHeight(size.caption),
+      size.caption,
+      LINE_CAPTION,
+    );
+    draft.lines('productionLine', x0 + pad + captionWidth, lineTop, line);
+  }
+
+  const qtyTop = line === null ? lineTop : lineTop + fittedHeight(line) + 2;
   drawLargeQty(
     draft,
     fields,
@@ -147,6 +173,12 @@ export const layoutBundleSheet = (
     overflow: draft.overflow,
   };
 };
+
+export const layoutBundleSheet = (
+  fields: BundleSheetFields,
+  paper: LabelPaperSize = PAPER_50X30,
+  measure: SheetMeasure = measureAscii,
+): LabelSheet => layoutWithLineCodes(fields, (shown) => layoutSheet(shown, paper, measure));
 
 export const buildBundleLabelBytes = (
   fields: BundleSheetFields,

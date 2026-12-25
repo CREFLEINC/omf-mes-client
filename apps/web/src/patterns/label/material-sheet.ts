@@ -6,10 +6,12 @@ import {
   captionBlockHeight,
   createSheetDraft,
   drawCaptionCell,
+  fitCodeList,
   fitId,
   fitName,
   fittedHeight,
   isSpecPaper,
+  layoutWithLineCodes,
   lineHeight,
   measureAscii,
   qrModulesOf,
@@ -38,6 +40,7 @@ export interface MaterialLotLabelFields {
   supplierLotNo: string | null;
   createdAt: string | null;
   packing: string | null;
+  lineCodes?: readonly string[];
 }
 
 export type MaterialSheetKind = 'A' | 'B';
@@ -64,6 +67,7 @@ const captionsOf = (bilingual: boolean) => {
     initialQty: both('INITIAL QTY', 'Số lượng ban đầu'),
     currentQty: both('QTY', 'Số lượng'),
     packing: both('PACKING', 'Đóng gói'),
+    line: both('LINE', 'Dòng sản xuất'),
     supplier: both('SUPPLIER', 'Nhà cung cấp'),
     supplierLot: both('SUPPLIER LOT', 'Lô NCC'),
     date: both('DATE', 'Ngày tạo'),
@@ -206,6 +210,12 @@ const layoutA = (
   const leftWidth = fullWidth - RULE - qrWidth;
   const leftText = leftWidth - 2 * pad;
   const left: { label: string; parts: CaptionPart[] }[] = [];
+  const lineFit = fitCodeList(fields.lineCodes ?? [], 10, leftText, measure, {
+    shrinkTo: 8,
+    asciiOnly: !bilingual,
+  });
+  if (lineFit !== null)
+    left.push({ label: caption.line, parts: [{ fitted: lineFit, field: 'productionLine' }] });
   if (present(fields.supplier))
     left.push({
       label: caption.supplier,
@@ -400,6 +410,12 @@ const layoutB = (
         ...(packFit === null ? [] : [{ fitted: packFit, field: 'packing' }]),
       ],
     });
+  const lineFit = fitCodeList(fields.lineCodes ?? [], 9, valueWidth, measure, {
+    shrinkTo: 8,
+    asciiOnly: !bilingual,
+  });
+  if (lineFit !== null)
+    rows.push({ caption: 'LINE', parts: [{ fitted: lineFit, field: 'productionLine' }] });
   if (present(fields.supplier))
     rows.push({
       caption: 'SUPPLIER',
@@ -533,14 +549,22 @@ const layoutBWithShortLotNo = (
     : layoutB(fields, paper, measure, bilingual, null);
 };
 
+const layoutByKind = (
+  fields: MaterialLotLabelFields,
+  paper: LabelPaperSize,
+  measure: SheetMeasure,
+  bilingual: boolean,
+): LabelSheet =>
+  materialSheetKindOf(paper) === 'A'
+    ? layoutA(fields, paper, measure, bilingual)
+    : layoutBWithShortLotNo(fields, paper, measure, bilingual);
+
 export const layoutMaterialSheet = (
   fields: MaterialLotLabelFields,
   paper: LabelPaperSize = MATERIAL_DEFAULT_PAPER,
   { measure = measureAscii, bilingual = false }: MaterialSheetOptions = {},
 ): LabelSheet =>
-  materialSheetKindOf(paper) === 'A'
-    ? layoutA(fields, paper, measure, bilingual)
-    : layoutBWithShortLotNo(fields, paper, measure, bilingual);
+  layoutWithLineCodes(fields, (shown) => layoutByKind(shown, paper, measure, bilingual));
 
 export const materialSheetOverflow = (
   fields: MaterialLotLabelFields,

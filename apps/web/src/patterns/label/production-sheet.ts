@@ -1,6 +1,7 @@
 import {
   PAPER_50X30,
   createSheetDraft,
+  fitCodeList,
   fitId,
   fitName,
   fittedHeight,
@@ -26,6 +27,8 @@ export interface SmallLotSheetFields {
   mark: string;
   lotNo: string;
   shortLotNo?: string | null;
+  lineCodes?: readonly string[];
+  dateBesideLine?: string | null;
 }
 
 export type LotSheetKind = 'B' | 'S';
@@ -83,8 +86,31 @@ export const layoutSmallLotSheet = (
 
   const captionWidth = measure('QTY', 7) + 4;
   const markPoint = 8;
+  const datePoint = 7;
+  const lineRowGap = 6;
+  const markWidth = measure(fields.mark, markPoint);
+  const lineRow = [fields.dateBesideLine ?? fields.date ?? '', ''].flatMap((date) => {
+    const line = fitCodeList(
+      fields.lineCodes ?? [],
+      markPoint,
+      textWidth -
+        markWidth -
+        lineRowGap -
+        (date === '' ? 0 : measure(date, datePoint) + lineRowGap),
+      measure,
+      { shrinkTo: datePoint, asciiOnly: true },
+    );
+
+    return line === null ? [] : [{ date, line }];
+  })[0];
   const short = fields.shortLotNo ?? null;
-  const rows: { fitted: FittedText; field: string; caption?: string; mark?: string }[] = [
+  const rows: {
+    fitted: FittedText;
+    field: string;
+    caption?: string;
+    mark?: string;
+    line?: FittedText;
+  }[] = [
     {
       fitted: draft.check(
         fitId(fields.itemCode, 10, textWidth, measure, { shrinkTo: 8 }),
@@ -116,13 +142,22 @@ export const layoutSmallLotSheet = (
       ),
       field: 'qty',
     });
-  rows.push({
-    fitted: fitId(fields.date ?? '', 7, textWidth - measure(fields.mark, markPoint) - 8, measure, {
-      maxLines: 1,
-    }),
-    field: 'date',
-    mark: fields.mark,
-  });
+  rows.push(
+    lineRow === undefined
+      ? {
+          fitted: fitId(fields.date ?? '', datePoint, textWidth - markWidth - 8, measure, {
+            maxLines: 1,
+          }),
+          field: 'date',
+          mark: fields.mark,
+        }
+      : {
+          fitted: { point: datePoint, lines: [lineRow.date], fits: true },
+          field: 'date',
+          mark: fields.mark,
+          line: lineRow.line,
+        },
+  );
 
   const bodyTop = y0 + titleHeight + RULE;
   const bodyHeight = lotTop - RULE - bodyTop;
@@ -140,7 +175,22 @@ export const layoutSmallLotSheet = (
         7,
         row.caption,
       );
-    if (row.fitted.lines[0] !== '')
+    if (row.line !== undefined) {
+      draft.lines(
+        'productionLine',
+        x0 + pad,
+        y + lineHeight(row.fitted.point) - lineHeight(row.line.point),
+        row.line,
+      );
+      if (row.fitted.lines[0] !== '')
+        draft.lines(
+          row.field,
+          x0 + leftWidth - pad - markWidth - lineRowGap,
+          y,
+          row.fitted,
+          'right',
+        );
+    } else if (row.fitted.lines[0] !== '')
       draft.lines(
         row.field,
         row.caption === undefined ? x0 + pad : x0 + pad + captionWidth,
