@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -108,6 +108,46 @@ describe('화면 아래 숫자판', () => {
     await user.click(close);
 
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('키는 1~9, 전체 지우기, 0, 한 글자 지우기, 소수점, 확인 순서로 놓인다', () => {
+    render(
+      <DockedNumberPad head="수량" value="" onChange={vi.fn()} onClose={vi.fn()} allowDecimal />,
+    );
+
+    const keys = screen.getByRole('group', { name: '숫자 입력 패드' });
+    const order = within(keys)
+      .getAllByRole('button')
+      .map((key) => key.getAttribute('aria-label') ?? key.textContent);
+
+    expect(order).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+      expect.stringContaining('전체 지우기'),
+      '0',
+      '한 글자 지우기',
+      '.',
+      '확인',
+    ]);
+    expect(keys).toHaveClass('docked-pad__keys', 'docked-pad__keys--decimal');
+  });
+
+  it('소수점을 받지 않으면 소수점 키 자리를 두지 않는다', () => {
+    render(<DockedNumberPad head="수량" value="" onChange={vi.fn()} onClose={vi.fn()} />);
+
+    const keys = screen.getByRole('group', { name: '숫자 입력 패드' });
+
+    expect(within(keys).getAllByRole('button')).toHaveLength(13);
+    expect(within(keys).queryByRole('button', { name: '.' })).not.toBeInTheDocument();
+    expect(keys).toHaveClass('docked-pad__keys');
+    expect(keys).not.toHaveClass('docked-pad__keys--decimal');
   });
 
   it('화면 아래에 붙박이로 선다', () => {
