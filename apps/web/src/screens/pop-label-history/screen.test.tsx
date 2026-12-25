@@ -1,5 +1,5 @@
 import { messages } from '@omf-mes/i18n';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 
@@ -74,7 +74,7 @@ interface Sent {
   body: unknown;
 }
 
-const renderScreen = () => {
+const renderScreen = (identity: PopIdentity = IDENTITY) => {
   const calls: URLSearchParams[] = [];
   const sent: Sent[] = [];
   const pathOf = (request: Request): string => new URL(request.url).pathname;
@@ -168,7 +168,7 @@ const renderScreen = () => {
   ];
 
   renderWithProviders(
-    <PopIdentityProvider value={IDENTITY}>
+    <PopIdentityProvider value={identity}>
       <PopLabelHistoryScreen />
       <PuToastHost />
     </PopIdentityProvider>,
@@ -246,5 +246,80 @@ describe('P-06-04 라벨 발행 이력', () => {
     expect(printed[0]).toContain('SYN-SUP-LOT-7');
     expect(printed[0]).toContain('40');
     expect(printed[1]).toContain('SYN-Z01-R001');
+  });
+
+  describe('PC 모드', () => {
+    const PC_IDENTITY: PopIdentity = { ...IDENTITY, warehouseId: 21 };
+
+    it('고른 라벨을 F9 로 사유와 함께 다시 발행한다', async () => {
+      const user = userEvent.setup();
+      shellPrints();
+      const { sent } = renderScreen(PC_IDENTITY);
+
+      await screen.findByText('SYN-Z01-R001');
+      await user.keyboard('{F9}');
+      expect(screen.queryByRole('dialog')).toBeNull();
+
+      await user.click(within(bodyRows()[1] as HTMLElement).getByRole('checkbox'));
+      await user.keyboard('{F9}');
+      const dialog = await screen.findByRole('dialog');
+      await user.click(await within(dialog).findByText('훼손'));
+      await user.click(within(dialog).getByRole('button', { name: history.bar.reprint }));
+
+      await waitFor(() => {
+        expect(sent.filter((each) => each.path === 'issue').map((each) => each.body)).toEqual([
+          {
+            documentTypeCode: 'LOCATION_LABEL',
+            targets: [{ targetTypeCode: 'LOCATION', targetId: 61 }],
+            reissueReasonCode: 'DAMAGED',
+            printerName: 'syn-label-printer',
+          },
+        ]);
+      });
+    });
+
+    it('날짜를 다 적으면 그 기간으로 조회하고, 너무 긴 기간은 조회하지 않는다', async () => {
+      const user = userEvent.setup();
+      const { calls } = renderScreen(PC_IDENTITY);
+
+      await screen.findByText('SYN-Z01-R001');
+      const from = screen.getByRole('textbox', { name: history.period.from });
+      const to = screen.getByRole('textbox', { name: history.period.to });
+      await user.clear(from);
+      await user.type(from, '20200102');
+      expect(await screen.findByRole('alert')).toBeTruthy();
+      expect(calls.some((each) => each.get('issuedFrom')?.startsWith('2020-01-02'))).toBe(false);
+
+      await user.clear(to);
+      await user.type(to, '2020-01-03');
+      await waitFor(() => {
+        expect(calls.at(-1)?.get('issuedFrom')).toContain('2020-01-02');
+        expect(calls.at(-1)?.get('issuedTo')).toContain('2020-01-04');
+      });
+    });
+
+    it('라벨, 결과, 검색어를 조회 조건으로 보낸다', async () => {
+      const user = userEvent.setup();
+      const { calls } = renderScreen(PC_IDENTITY);
+
+      await screen.findByText('SYN-Z01-R001');
+      await user.selectOptions(
+        screen.getByRole('combobox', { name: t.table.type }),
+        'PRODUCTION_LOT_LABEL',
+      );
+      await user.selectOptions(screen.getByRole('combobox', { name: t.table.outcome }), 'FAILED');
+      await user.type(
+        screen.getByRole('textbox', { name: messages.popStockInquiry.search.label }),
+        'SYN-LOT{Enter}',
+      );
+
+      await waitFor(() => {
+        const last = calls.filter((each) => each.get('size') !== '1').at(-1);
+
+        expect(last?.get('documentTypeCode')).toBe('PRODUCTION_LOT_LABEL');
+        expect(last?.get('printOutcome')).toBe('FAILED');
+        expect(last?.get('q')).toBe('SYN-LOT');
+      });
+    });
   });
 });

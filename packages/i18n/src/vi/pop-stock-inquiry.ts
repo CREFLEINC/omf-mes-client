@@ -48,6 +48,26 @@ export const popStockInquiry = {
     label: 'Cách xem',
     item: 'Theo mặt hàng',
     location: 'Theo vị trí',
+    movement: 'Xuất nhập giữa các kho',
+  },
+
+  movement: {
+    basis: 'Cách xem',
+    period: 'Thời gian',
+    reason: 'Lý do lệch',
+    approval: 'Phê duyệt',
+    pending: 'Chờ phê duyệt',
+    awaitingWarehouse: 'Hãy chọn kho vật tư hoặc kho sản xuất.',
+    rows: (count: number): string => `${count.toLocaleString('ko-KR')} dòng`,
+    loadFailed: 'Không tải được dữ liệu xuất nhập giữa các kho.',
+    item: {
+      label: 'Mặt hàng',
+      placeholder: 'Mã hoặc tên mặt hàng',
+      clear: 'Bỏ chọn mặt hàng',
+      loading: 'Đang tải',
+      empty: 'Không có kết quả.',
+      failed: 'Không tải được danh sách mặt hàng.',
+    },
   },
 
   includeZero: 'Gồm tồn 0',

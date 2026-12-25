@@ -322,6 +322,63 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
     ]);
   });
 
+  describe('PC 모드', () => {
+    const renderPc = () =>
+      render({
+        unprinted: [MATERIAL, directLot({ lotId: 5, lotNo: 'SYN-DR-M-0005' })],
+        warehouseId: 51,
+      });
+
+    it('방향키와 스페이스로 고른 LOT 을 F9 로 찍는다', async () => {
+      const user = userEvent.setup();
+      shellPrints();
+      const { sent } = renderPc();
+
+      await loaded();
+      await user.keyboard('{ArrowDown}{ArrowDown} {F9}');
+
+      await waitFor(() => {
+        expect(issues(sent)).toEqual([
+          expect.objectContaining({
+            documentTypeCode: 'MATERIAL_LOT_LABEL',
+            targets: [expect.objectContaining({ targetId: 5 })],
+          }),
+        ]);
+      });
+    });
+
+    it('고른 LOT 이 없으면 F9 로 찍지 않는다', async () => {
+      const user = userEvent.setup();
+      shellPrints();
+      const { sent } = renderPc();
+
+      await loaded();
+      await user.keyboard('{F9}');
+
+      expect(issues(sent)).toEqual([]);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('스캔한 LOT 은 고르고, 품목코드로 찾은 줄은 조회 뒤에도 남는다', async () => {
+      const user = userEvent.setup();
+      renderPc();
+
+      await loaded();
+      const input = screen.getByRole('textbox', { name: messages.popStockInquiry.search.label });
+      await user.type(input, 'SYN-DR-M-0005{Enter}');
+      await waitFor(() => {
+        expect((checkbox('SYN-DR-M-0005') as HTMLInputElement).checked).toBe(true);
+      });
+
+      await user.type(input, 'SYN-ITEM-M{Enter}');
+      await waitFor(() => {
+        expect(screen.queryByRole('alert')).toBeNull();
+      });
+      expect((input as HTMLInputElement).value).toBe('SYN-ITEM-M');
+      expect(checkbox('SYN-DR-M-0005')).toBeTruthy();
+    });
+  });
+
   describe('거르기', () => {
     const atZone = directLot({
       lotId: 11,
@@ -409,7 +466,7 @@ describe('P-06-03 직접 등록 LOT 라벨', () => {
       await screen.findByRole('checkbox', { name: t.table.choose(atZone.lotNo) });
 
       expect(screen.queryByRole('combobox', { name: t.warehouse.label })).toBeNull();
-      expect(lotsOf()).toEqual([atZone.lotNo]);
+      expect(screen.queryByRole('checkbox', { name: t.table.choose(atProduct.lotNo) })).toBeNull();
       expect(
         sent
           .filter((each) => each.path === LIST_PATH)

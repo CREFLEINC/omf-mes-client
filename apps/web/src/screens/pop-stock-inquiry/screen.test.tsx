@@ -32,6 +32,7 @@ const WAREHOUSES = [
     warehouseId: 21,
     plantId: 1,
     warehouseCode: 'SYN-WH21',
+    warehouseTypeCode: 'MATERIAL',
     warehouseName: '원자재 창고',
     isActive: true,
   },
@@ -39,6 +40,7 @@ const WAREHOUSES = [
     warehouseId: 22,
     plantId: 1,
     warehouseCode: 'SYN-WH22',
+    warehouseTypeCode: 'PRODUCTION',
     warehouseName: '부자재 창고',
     isActive: true,
   },
@@ -153,9 +155,111 @@ interface Options {
   sent?: Sent[];
   materialCalls?: URLSearchParams[];
   hasNoBom?: boolean;
+  movementCalls?: { path: string; search: URLSearchParams }[];
 }
 
+const MOVEMENT_ITEM = {
+  itemId: 701,
+  itemCode: 'SYN-ITEM-A',
+  itemName: '합성 품목 A',
+  uomCode: 'EA',
+  issuedQty: 1200,
+  receivedQty: 1000,
+  issueInTransitQty: 0,
+  differenceQty: 200,
+  returnedQty: 0,
+  returnReceivedQty: 0,
+  resultCode: 'QTY_DIFFERENCE',
+};
+
+const MOVEMENT_DOCUMENT = {
+  documentTypeCode: 'GOODS_ISSUE',
+  documentNo: 'SYN-GI-0001',
+  businessDate: '2026-12-02',
+  directionCode: 'ISSUE',
+  statusCode: 'DIFFERENCE',
+  lateDays: 0,
+  sentQty: 1200,
+  receivedQty: 1000,
+};
+
+const movementBody = (path: string): Record<string, unknown> => {
+  const page = { page: 1, size: 50, total: 1 };
+
+  if (path === '/logistics/warehouse-movements') {
+    return {
+      items: [MOVEMENT_ITEM],
+      page,
+      resultCounts: {
+        QTY_DIFFERENCE: 1,
+        RECEIPT_LATE: 0,
+        RETURN_LATE: 0,
+        IN_TRANSIT: 0,
+        MATCHED: 0,
+      },
+    };
+  }
+  if (path === '/logistics/warehouse-movement-documents') {
+    return {
+      items: [
+        {
+          ...MOVEMENT_DOCUMENT,
+          itemId: 701,
+          itemCode: 'SYN-ITEM-A',
+          itemName: '합성 품목 A',
+          uomCode: 'EA',
+          fromWarehouseId: 21,
+          fromWarehouseCode: 'SYN-WH21',
+          fromWarehouseName: '원자재 창고',
+          toWarehouseId: 22,
+          toWarehouseCode: 'SYN-WH22',
+          toWarehouseName: '부자재 창고',
+          inTransitQty: 0,
+          differenceQty: 200,
+        },
+      ],
+      page,
+      statusCounts: { DIFFERENCE: 1, LATE: 0, IN_TRANSIT: 0, RECEIVED: 0 },
+    };
+  }
+  return {
+    item: MOVEMENT_ITEM,
+    stock: {
+      openingQty: 0,
+      receivedQty: 1000,
+      productionIssuedQty: 0,
+      returnedQty: 0,
+      otherQty: 0,
+      calculatedQty: 1000,
+      systemQty: 1000,
+      differenceQty: 0,
+      inTransitQty: 0,
+    },
+    documents: [
+      {
+        ...MOVEMENT_DOCUMENT,
+        documentLineId: 1,
+        carryUnitName: null,
+        carryUnitCount: null,
+        openDifferenceQty: 200,
+        differenceReasonName: '파손',
+        approvalPending: false,
+        versionNo: 1,
+        shopfloorReceiptId: null,
+        shopfloorReceiptVersionNo: null,
+      },
+    ],
+  };
+};
+
 const routes = (options: Options): StubRoute[] => [
+  {
+    match: (request) => pathOf(request).startsWith('/logistics/warehouse-movement'),
+    respond: (request) => {
+      options.movementCalls?.push({ path: pathOf(request), search: searchOf(request) });
+      return jsonResponse(movementBody(pathOf(request)));
+    },
+  },
   {
     match: (request) => pathOf(request) === '/mdm/warehouses',
     respond: () => jsonResponse({ items: WAREHOUSES, page: { total: 2 } }),
@@ -574,5 +678,62 @@ describe('P-06-02 재고 조회', () => {
     expect(await screen.findByRole('table', { name: t.detail.label })).toBeInTheDocument();
     expect(balanceCalls.at(-1)?.get('itemId')).toBe('701');
     expect(balanceCalls.at(-1)?.get('sort')).toBe('lotCreatedAt');
+  });
+
+  describe('창고 간 수불', () => {
+    const openMovement = async (warehouseId: number | null) => {
+      const user = userEvent.setup();
+      const movementCalls: NonNullable<Options['movementCalls']> = [];
+      window.localStorage.setItem('omf-mes.pop.view-mode', 'pc');
+      renderScreen({ identity: { ...IDENTITY, warehouseId }, movementCalls });
+      await user.click(await screen.findByRole('button', { name: t.views.movement }));
+      return { user, movementCalls };
+    };
+
+    it('자재 창고 단말은 그 창고에서 오간 품목과 고른 품목의 상세를 조회한다', async () => {
+      const { user, movementCalls } = await openMovement(21);
+
+      await user.click(await screen.findByText('SYN-ITEM-A'));
+
+      await waitFor(() => {
+        expect(movementCalls.map((each) => each.path)).toEqual([
+          '/logistics/warehouse-movements',
+          '/logistics/warehouse-movements/701',
+        ]);
+      });
+      for (const { search } of movementCalls) {
+        expect(search.get('plantId')).toBe('1');
+        expect(search.get('materialWarehouseId')).toBe('21');
+        expect(search.get('productionWarehouseId')).toBeNull();
+      }
+    });
+
+    it('생산 창고 단말은 생산 창고 조건과 고른 상태로 전표별 수불을 조회한다', async () => {
+      const { user, movementCalls } = await openMovement(22);
+      const movement = messages.warehouseMovement;
+
+      await screen.findByText('SYN-ITEM-A');
+      await user.click(screen.getByRole('button', { name: movement.view.DOCUMENT }));
+      await screen.findByText('SYN-GI-0001');
+      await user.click(
+        screen.getByRole('button', { name: `${movement.documentStatus.DIFFERENCE} 1` }),
+      );
+
+      await waitFor(() => {
+        const last = movementCalls.at(-1);
+
+        expect(last?.path).toBe('/logistics/warehouse-movement-documents');
+        expect(last?.search.get('productionWarehouseId')).toBe('22');
+        expect(last?.search.get('materialWarehouseId')).toBeNull();
+        expect(last?.search.get('statusCode')).toBe('DIFFERENCE');
+      });
+    });
+
+    it('창고를 고르기 전에는 조회하지 않는다', async () => {
+      const { movementCalls } = await openMovement(null);
+
+      await screen.findByText(t.movement.awaitingWarehouse);
+      expect(movementCalls).toEqual([]);
+    });
   });
 });

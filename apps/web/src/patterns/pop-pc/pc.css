@@ -18,6 +18,10 @@
   line-height: 1.4;
 }
 
+.psi-body.is-single > .pu-main {
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
 .psi-cond {
   display: flex;
   flex-wrap: wrap;
@@ -80,6 +84,14 @@ select.psi-input.psi-wh {
 
 select.psi-input.psi-state {
   width: 110px;
+}
+
+input.psi-input.psi-date {
+  width: 100px;
+}
+
+.psi-input.psi-input[aria-invalid] {
+  border-color: var(--pu-bad);
 }
 
 input.psi-input.psi-qty {
@@ -201,6 +213,12 @@ input.psi-input.psi-qty {
 .psi-btn.psi-btn.is-primary:hover:not(:disabled) {
   background: var(--pu-primary);
   filter: brightness(0.94);
+}
+
+.psi-btn.psi-btn.is-primary:disabled {
+  border-color: var(--pu-line);
+  background: var(--pu-card-2);
+  filter: none;
 }
 
 .psi-btn.psi-btn:disabled {
@@ -373,6 +391,36 @@ input.psi-input.psi-qty {
 .psi-grid tbody tr[aria-current] > td,
 .psi-grid tbody tr.is-picked > td {
   background: var(--pu-info-bg);
+}
+
+.psi-grid.has-cursor tbody tr[aria-current]:not(.is-picked) > td {
+  background: var(--pu-field);
+}
+
+.psi-grid.has-cursor tbody tr[aria-current] > td {
+  box-shadow:
+    inset 0 1px 0 var(--pu-info),
+    inset 0 -1px 0 var(--pu-info);
+}
+
+.psi-sort.psi-sort {
+  min-width: 0;
+  min-height: 0;
+  height: 25px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.psi-pair {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
 }
 
 .psi-grid-empty {

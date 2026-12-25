@@ -1,11 +1,18 @@
 import type { MaterialStock } from '@omf-mes/api-client';
 import { messages } from '@omf-mes/i18n';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 
 import { useApiClient } from '../../patterns/api-context';
 import { formatQty } from '../../patterns/package-qty';
 import { usePopIdentity } from '../../patterns/pop-identity';
+import {
+  PcGrid,
+  usePaused,
+  usePcRowKeys,
+  usePcShortcuts,
+  type PcColumn,
+} from '../../patterns/pop-pc';
 import { POP_SCAN_ATTR } from '../../patterns/pop-scan-capture';
 import { PopTopPrinter } from '../../patterns/pop-top-status';
 import { PuIcon, PuScreen, puCx, puToast } from '../../patterns/pop-uniform';
@@ -27,8 +34,9 @@ import { shownNameOf } from '../pop-location-label/location-search';
 import { ReprintReasonDialog } from '../pop-work-history/reprint-dialog';
 import { formatTransactionAt } from '../stock-status/as-of';
 import { materialStockState } from '../stock-status/material-stock';
-import { FinishedItemField } from './finished-item-field';
-import { StockGrid, type GridColumn } from './grid';
+import { ItemField } from './item-field';
+import { PcStockMovement } from './movement-screen';
+import { StockViewChoices, WarehouseField, type StockView } from './pc-parts';
 import {
   popStockKeys,
   resolveScan,
@@ -41,13 +49,11 @@ import {
   useWarehouses,
   type Balance,
   type DetailQuery,
-  type FinishedItem,
+  type ItemOption,
   type Location,
   type MaterialStatus,
 } from './queries';
 import { canReprintBalance, useStockReprint, type StockLabelLot } from './reprint';
-import { usePaused } from './use-paused';
-import './pc.css';
 
 const t = messages.popStockInquiry;
 const history = messages.popWorkHistory;
@@ -56,8 +62,6 @@ const material = messages.stockStatus.material;
 const NO_PICKS: ReadonlySet<number> = new Set();
 const ROW_PAUSE_MS = 120;
 const QTY_PATTERN = /^[1-9]\d{0,8}$/;
-
-type View = 'item' | 'location';
 
 type Filter =
   | { kind: 'item'; itemId: number; label: string }
@@ -83,11 +87,11 @@ const qtyColumn = <Row,>(
   header: string,
   render: (row: Row) => ReactNode,
   width = 110,
-): GridColumn<Row> => ({ key, header, width, align: 'end', render });
+): PcColumn<Row> => ({ key, header, width, align: 'end', render });
 
 const requestQtyColumn = <
   Row extends { unpickedRequestQty?: number | null; availableQty: number },
->(): GridColumn<Row> =>
+>(): PcColumn<Row> =>
   qtyColumn('unpickedRequest', t.columns.unpickedRequest, (row) => {
     const requested = row.unpickedRequestQty ?? null;
 
@@ -98,7 +102,7 @@ const requestQtyColumn = <
     );
   });
 
-const noColumn = <Row,>(): GridColumn<Row> => ({
+const noColumn = <Row,>(): PcColumn<Row> => ({
   key: 'no',
   header: t.columns.no,
   width: 52,
@@ -115,6 +119,28 @@ const isUnknownBom = (error: unknown): boolean => {
 };
 
 export const PcStockInquiry = () => {
+  const [view, setView] = useState<StockView>('item');
+  const [chosenWarehouseId, setChosenWarehouseId] = useState<number | null>(null);
+  const shared = { chosenWarehouseId, onWarehouse: setChosenWarehouseId, onView: setView };
+
+  return view === 'movement' ? (
+    <PcStockMovement {...shared} />
+  ) : (
+    <PcStockBalances view={view} {...shared} />
+  );
+};
+
+const PcStockBalances = ({
+  view,
+  chosenWarehouseId,
+  onWarehouse,
+  onView: setView,
+}: {
+  view: Exclude<StockView, 'movement'>;
+  chosenWarehouseId: number | null;
+  onWarehouse: (id: number | null) => void;
+  onView: (view: StockView) => void;
+}) => {
   const { client } = useApiClient();
   const queryClient = useQueryClient();
   const identity = usePopIdentity();
@@ -141,14 +167,12 @@ export const PcStockInquiry = () => {
     isPrinterSelectable ? rememberedPrinter : null,
   ).printer;
 
-  const [chosenWarehouseId, setChosenWarehouseId] = useState<number | null>(null);
   const warehouseId = chosenWarehouseId ?? identity.warehouseId ?? null;
   const plantId =
     warehouses.data?.find((each) => each.warehouseId === warehouseId)?.plantId ??
     identity.plantId ??
     null;
-  const [view, setView] = useState<View>('item');
-  const [finished, setFinished] = useState<FinishedItem | null>(null);
+  const [finished, setFinished] = useState<ItemOption | null>(null);
   const [qtyText, setQtyText] = useState('1');
   const [productionQty, setProductionQty] = useState(1);
   const [materialStatus, setMaterialStatus] = useState<MaterialStatus | null>(null);
@@ -288,7 +312,7 @@ export const PcStockInquiry = () => {
     resetPick();
   };
 
-  const changeFinished = (item: FinishedItem | null): void => {
+  const changeFinished = (item: ItemOption | null): void => {
     setFinished(item);
     setMaterialStatus(null);
     setView('item');
@@ -355,7 +379,7 @@ export const PcStockInquiry = () => {
   };
 
   const reset = (): void => {
-    setChosenWarehouseId(null);
+    onWarehouse(null);
     setQtyText('1');
     setProductionQty(1);
     setQuality(null);
@@ -368,24 +392,7 @@ export const PcStockInquiry = () => {
     if (canReprint) setReasonOpen(true);
   };
 
-  const shortcuts = useRef({ submit, openReason });
-  shortcuts.current = { submit, openReason };
-
-  useEffect(() => {
-    const onKeyDown = (event: globalThis.KeyboardEvent): void => {
-      if (event.key !== 'F8' && event.key !== 'F9') return;
-      if (event.repeat || document.querySelector('[role="dialog"]') !== null) return;
-      event.preventDefault();
-      if (event.key === 'F8') shortcuts.current.submit();
-      else shortcuts.current.openReason();
-    };
-
-    window.addEventListener('keydown', onKeyDown);
-
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, []);
+  usePcShortcuts({ F8: submit, F9: openReason });
 
   const loadMore = (query: {
     hasNextPage: boolean;
@@ -395,43 +402,29 @@ export const PcStockInquiry = () => {
     if (query.hasNextPage && !query.isFetching) void query.fetchNextPage();
   };
 
-  const moveRow = (event: KeyboardEvent<HTMLElement>): void => {
-    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    if (event.nativeEvent.isComposing || event.target instanceof HTMLSelectElement) return;
-    if (rowIds.length === 0) return;
-    event.preventDefault();
-    const now = openId === null ? -1 : rowIds.indexOf(openId);
-    const next = event.key === 'ArrowDown' ? now + 1 : Math.max(now - 1, 0);
-
-    if (next >= rowIds.length - 5) loadMore(list);
-    selectRow(rowIds[Math.min(next, rowIds.length - 1)] ?? null);
-  };
+  usePcRowKeys({
+    ids: rowIds,
+    current: openId,
+    onMove: (id, index) => {
+      if (index >= rowIds.length - 5) loadMore(list);
+      selectRow(id);
+    },
+  });
 
   const conditions = (
     <div className="psi-cond">
-      <label className="psi-cell">
-        {t.warehouse.label}
-        <select
-          className="psi-input psi-wh"
-          value={warehouseId === null ? '' : String(warehouseId)}
-          disabled={warehouses.isError}
-          onChange={(event) => {
-            setChosenWarehouseId(Number(event.target.value));
-            clearFilter();
-          }}
-        >
-          {warehouseId === null ? <option value="">{t.warehouse.placeholder}</option> : null}
-          {(warehouses.data ?? []).map((warehouse) => (
-            <option key={warehouse.warehouseId} value={String(warehouse.warehouseId)}>
-              {`${warehouse.warehouseCode} ${warehouse.warehouseName}`}
-            </option>
-          ))}
-        </select>
-      </label>
+      <WarehouseField
+        value={warehouseId}
+        warehouses={warehouses}
+        onChange={(id) => {
+          onWarehouse(id);
+          clearFilter();
+        }}
+      />
       {identity.warehouseId == null ? null : (
         <div className="psi-cell">
           {t.finished.label}
-          <FinishedItemField value={finished} plantId={plantId} onChange={changeFinished} />
+          <ItemField kind="finished" value={finished} plantId={plantId} onChange={changeFinished} />
         </div>
       )}
       {isMaterialMode ? (
@@ -529,7 +522,7 @@ export const PcStockInquiry = () => {
     </>
   );
 
-  const itemColumns: GridColumn<Balance>[] = [
+  const itemColumns: PcColumn<Balance>[] = [
     noColumn(),
     {
       key: 'itemCode',
@@ -576,7 +569,7 @@ export const PcStockInquiry = () => {
     },
   ];
 
-  const materialColumns: GridColumn<MaterialStock>[] = [
+  const materialColumns: PcColumn<MaterialStock>[] = [
     noColumn(),
     {
       key: 'itemCode',
@@ -641,7 +634,7 @@ export const PcStockInquiry = () => {
     },
   ];
 
-  const locationColumns: GridColumn<Location>[] = [
+  const locationColumns: PcColumn<Location>[] = [
     noColumn(),
     {
       key: 'code',
@@ -687,7 +680,7 @@ export const PcStockInquiry = () => {
 
   const listGrid =
     view === 'location' ? (
-      <StockGrid
+      <PcGrid
         key={`location-${String(warehouseId)}`}
         {...listProps}
         label={t.locationTable.label}
@@ -700,7 +693,7 @@ export const PcStockInquiry = () => {
         }}
       />
     ) : isMaterialMode ? (
-      <StockGrid
+      <PcGrid
         key={`material-${String(warehouseId)}-${String(finished.itemId)}`}
         {...listProps}
         label={t.materialTable}
@@ -713,7 +706,7 @@ export const PcStockInquiry = () => {
         }}
       />
     ) : (
-      <StockGrid
+      <PcGrid
         key={`item-${String(warehouseId)}`}
         {...listProps}
         label={t.itemTable.label}
@@ -756,22 +749,14 @@ export const PcStockInquiry = () => {
               ? t.materialTable
               : t.itemTable.label}
         </h2>
-        <div className="psi-choices" role="group" aria-label={t.views.label}>
-          {(['item', 'location'] as const).map((each) => (
-            <button
-              key={each}
-              type="button"
-              aria-pressed={view === each}
-              onClick={() => {
-                if (each === 'location') setFinished(null);
-                setView(each);
-                clearFilter();
-              }}
-            >
-              {t.views[each]}
-            </button>
-          ))}
-        </div>
+        <StockViewChoices
+          value={view}
+          onChange={(next) => {
+            if (next !== 'item') setFinished(null);
+            setView(next);
+            clearFilter();
+          }}
+        />
         {isMaterialMode && materials.data !== undefined ? (
           <div className="psi-choices" role="group" aria-label={material.statusLabel}>
             {MATERIAL_STATUSES.map((status) => {
@@ -826,7 +811,7 @@ export const PcStockInquiry = () => {
     </section>
   );
 
-  const pickColumn: GridColumn<Balance> = {
+  const pickColumn: PcColumn<Balance> = {
     key: 'pick',
     header: (
       <input
@@ -864,7 +849,7 @@ export const PcStockInquiry = () => {
     },
   };
 
-  const detailColumns: GridColumn<Balance>[] = [
+  const detailColumns: PcColumn<Balance>[] = [
     pickColumn,
     noColumn(),
     ...(view === 'location'
@@ -1013,7 +998,7 @@ export const PcStockInquiry = () => {
           </button>
         </div>
       </div>
-      <StockGrid
+      <PcGrid
         key={detailKey}
         label={t.detail.label}
         columns={detailColumns}
@@ -1039,11 +1024,7 @@ export const PcStockInquiry = () => {
   );
 
   return (
-    <main
-      className="pop-ui pu-wh psi-screen"
-      aria-label={t.title}
-      onKeyDown={isReasonOpen ? undefined : moveRow}
-    >
+    <main className="pop-ui pu-wh psi-screen" aria-label={t.title}>
       <h1 className="psi-title">{t.title}</h1>
       <PopTopPrinter>
         <PrinterChip
