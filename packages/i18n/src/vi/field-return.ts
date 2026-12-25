@@ -75,6 +75,19 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
   cancelConfirm: 'Hủy bỏ trả',
   cancelClose: 'Quay lại',
   cancelled: (lotNo: string): string => `Đã hủy bỏ trả ${lotNo}.`,
+  label: {
+    printed: (lotNo: string): string =>
+      `Đã in nhãn trả ${lotNo}. Hãy dán lên vật tư và mang về kho.`,
+    failed: (reason: string): string =>
+      `Đã đăng ký trả nhưng không in được nhãn. ${reason} Hãy nhấn [In lại].`,
+    failedNoReason: 'Đã đăng ký trả nhưng không in được nhãn. Hãy nhấn [In lại].',
+    printing: 'Đang in nhãn trả',
+    retry: 'In lại',
+    retryOf: (lotNo: string): string => `In lại nhãn trả ${lotNo}`,
+    cancelHint: 'Hãy gỡ nhãn trả đã dán.',
+    resultPrinted: 'Đã in nhãn',
+    resultFailed: 'Chưa in được nhãn',
+  },
   cancelFailed: 'Không hủy bỏ được. Hãy thử lại.',
   workerMissing: 'Hãy xác nhận mã nhân viên rồi đăng ký trả.',
 
@@ -163,6 +176,9 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
     },
     qty: 'Số lượng chuyển',
     returnQty: 'Số lượng trả',
+    returnQtyOf: (item: string): string => `SL trả ${item}`,
+    needReturnQty: (lotNo: string): string => `Hãy nhập SL trả của ${lotNo}.`,
+    returnFailed: 'Không đăng ký trả được. Hãy thử lại.',
     wholeLot: 'Nguyên LOT',
     unit: (uom: string): string => `Đơn vị ${uom}`,
     qtyOf: (item: string): string => `Số lượng chuyển ${item}`,
@@ -181,7 +197,6 @@ export const fieldReturn: Translated<typeof ko.fieldReturn> = {
     returnList: 'LOT mang về kho',
     returnPlace: 'Nơi nhận',
     returnPlaceName: 'Nhập trả về kho đã xuất',
-    relabelHint: 'LOT có lượng còn lại giảm cần in lại nhãn tại Tra cứu tồn kho trên POP kho.',
     noneTransferred: 'Không có LOT nào được chuyển.',
     noneReturned: 'Không có LOT nào mang về kho.',
     toList: 'Danh sách lệnh sản xuất',

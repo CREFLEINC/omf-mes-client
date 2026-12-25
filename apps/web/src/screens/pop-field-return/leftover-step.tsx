@@ -1,11 +1,12 @@
 import { messages } from '@omf-mes/i18n';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { shortLotNoOf } from '../../patterns/lot-short-no';
 import { PopItemName, PopLotNo } from '../../patterns/pop-lot-no';
 import { localName } from '../../patterns/master-name';
 import { formatPlantDateTime } from '../../patterns/plant-time';
 import { usePopIdentity } from '../../patterns/pop-identity';
+import { useReturnLabelPrint, type ReturnLabelLot } from '../../patterns/return-label-print';
 import { usePopOnline } from '../../patterns/pop-online';
 import {
   PuActionBar,
@@ -39,6 +40,7 @@ import {
   scrappedAll,
   targetsUnionOf,
   transferableLot,
+  returnQtyTextOf,
   type LeftoverChoice,
   type LeftoverLot,
 } from './leftover';
@@ -51,6 +53,7 @@ import {
 } from './lines';
 import {
   useFieldReturnCancel,
+  useFieldReturnCreate,
   useLotReturnCreate,
   useTransferCreate,
   useTransferPlanSettle,
@@ -84,6 +87,13 @@ interface LotReturned extends Done {
   place: string;
 }
 
+/** 창고로 반납한 LOT(#2772) — 반납 기록 수량과 반납 라벨 인쇄 결과. */
+interface Returned {
+  lot: LeftoverLot;
+  qty: number;
+  labelFailed: boolean;
+}
+
 export const LeftoverMaterialStep = ({
   workOrderId,
   onLeave,
@@ -92,7 +102,7 @@ export const LeftoverMaterialStep = ({
   onLeave: () => void;
 }) => {
   const t = words().leftover;
-  const { workerNo } = usePopIdentity();
+  const { workerNo, plantId } = usePopIdentity();
   const isOnline = usePopOnline();
   const workOrder = useFieldReturnWorkOrder(workOrderId);
   const lotsQuery = useFieldReturnLots(workOrderId, true);
@@ -114,6 +124,12 @@ export const LeftoverMaterialStep = ({
   );
   const create = useTransferCreate();
   const lotReturn = useLotReturnCreate();
+  const fieldReturn = useFieldReturnCreate();
+  const labels = useReturnLabelPrint(workerNo, plantId ?? null);
+  /** 반납 등록된 LOT(#2772) — 다시 등록하지 않고, 처리 방식 · 수량을 잠그며, 인쇄 · 결과의 기준이다. */
+  const returnedRef = useRef<Map<number, { lot: LeftoverLot; qty: number }>>(new Map());
+  const [registered, setRegistered] = useState<ReadonlySet<number>>(new Set());
+  const printedRef = useRef<Map<number, boolean>>(new Map());
   const settle = useTransferPlanSettle();
   const undoScrap = useFieldReturnCancel();
   const scrapReasons = useScrapReasons(scraps.length > 0);
@@ -129,7 +145,7 @@ export const LeftoverMaterialStep = ({
   const doneRef = useRef<Map<number, Done>>(new Map());
   const [result, setResult] = useState<{
     transferred: Done[];
-    returned: LeftoverLot[];
+    returned: Returned[];
     lotReturned: LotReturned[];
   } | null>(null);
 
@@ -160,15 +176,17 @@ export const LeftoverMaterialStep = ({
     const canTransfer = transferableLot(lot, accepts(lot));
     const choice = leftoverChoiceOf(lot, canTransfer, choices[lot.lotId]);
     const qtyText =
-      typed[lot.lotId] ?? leftoverQtyTextOf(lot, lots, targetsByLot.get(lot.lotId)?.surplusQty);
+      typed[lot.lotId] ??
+      (choice === 'return'
+        ? returnQtyTextOf(lot)
+        : leftoverQtyTextOf(lot, lots, targetsByLot.get(lot.lotId)?.surplusQty));
     return { lot, canTransfer, choice, qtyText, spent: scrappedAll(lot) };
   });
   const activeRows = rows.filter((row) => !row.spent);
   const transferRows = activeRows.filter((row) => row.choice === 'transfer');
   const returnRows = activeRows.filter((row) => row.choice === 'return');
   const lotReturnRows = activeRows.filter((row) => row.choice === 'lotReturn');
-  const typedRows = activeRows.filter((row) => row.choice !== 'return');
-  const current = typedRows.find((row) => row.lot.lotId === selected) ?? typedRows[0] ?? null;
+  const current = activeRows.find((row) => row.lot.lotId === selected) ?? activeRows[0] ?? null;
   const problem = leftoverProblemOf(activeRows);
   const uomCode = current?.lot.uomCode ?? lots[0]?.uomCode ?? '';
 
@@ -222,14 +240,19 @@ export const LeftoverMaterialStep = ({
     if (workerNo === null || !isOnline || busy) return;
     if (problem !== null) {
       const r = words().lotReturn;
+      setSelected(rows.find((row) => row.lot.lotNo === problem.lotNo)?.lot.lotId ?? null);
       setError(
         problem.kind === 'empty'
           ? problem.choice === 'lotReturn'
             ? r.needQty(problem.lotNo)
-            : t.needQty(problem.lotNo)
+            : problem.choice === 'return'
+              ? t.needReturnQty(problem.lotNo)
+              : t.needQty(problem.lotNo)
           : problem.choice === 'lotReturn'
             ? r.over(qtyFormat.format(problem.limitQty))
-            : words().transfer.over(qtyFormat.format(problem.limitQty)),
+            : problem.choice === 'return'
+              ? words().over(qtyFormat.format(problem.limitQty))
+              : words().transfer.over(qtyFormat.format(problem.limitQty)),
       );
       return;
     }
@@ -283,6 +306,24 @@ export const LeftoverMaterialStep = ({
         return;
       }
     }
+    // 창고로 반납 — 반납 기록(FIELD_RETURN)을 남기고, 같은 LOT 라벨을 반납 수량으로 찍는다(#2772 · 사용자 결정 2026-12-25).
+    for (const row of returnRows) {
+      if (returnedRef.current.has(row.lot.lotId)) continue;
+      const qty = parseReturnQty(row.qtyText) ?? 0;
+      try {
+        await fieldReturn.mutateAsync({ workOrderId, lotId: row.lot.lotId, qty, workerNo });
+        returnedRef.current.set(row.lot.lotId, { lot: row.lot, qty });
+        setRegistered(new Set(returnedRef.current.keys()));
+      } catch (cause) {
+        // 앞서 등록된 반납은 서버에 남는다 — 그 라벨은 지금 찍어 둔다(이 화면을 떠나도 라벨이 빠지지 않게).
+        await printRegistered();
+        setSelected(row.lot.lotId);
+        setError(fieldReturnErrorText(cause, t.returnFailed));
+        setBusy(false);
+        return;
+      }
+    }
+    await printRegistered();
     try {
       await settle.mutateAsync({ workOrderId, workerNo });
     } catch {}
@@ -291,7 +332,11 @@ export const LeftoverMaterialStep = ({
         const done = doneRef.current.get(row.lot.lotId);
         return done === undefined ? [] : [done];
       }),
-      returned: returnRows.map((row) => row.lot),
+      returned: [...returnedRef.current.values()].map(({ lot, qty }) => ({
+        lot,
+        qty,
+        labelFailed: printedRef.current.get(lot.lotId) !== true,
+      })),
       lotReturned: lotReturnRows.flatMap((row) => {
         const done = doneRef.current.get(row.lot.lotId);
         return done === undefined ? [] : [{ ...done, place: words().lotReturn.inProcess }];
@@ -300,12 +345,45 @@ export const LeftoverMaterialStep = ({
     setBusy(false);
   };
 
+  /** 등록됐는데 아직 인쇄를 시도하지 않은 반납 LOT 을 한 번에 찍는다. */
+  async function printRegistered(): Promise<void> {
+    const toPrint = [...returnedRef.current.values()].flatMap(({ lot, qty }) =>
+      printedRef.current.has(lot.lotId) ? [] : [labelLotOf(lot, qty)],
+    );
+    if (toPrint.length === 0) return;
+    const results = await labels.print(toPrint);
+    for (const lot of toPrint) {
+      const outcome = results.find((each) => each.lotId === lot.lotId)?.outcome;
+      printedRef.current.set(lot.lotId, outcome === 'printed');
+    }
+  }
+
+  const retryLabel = async (item: Returned): Promise<void> => {
+    const [outcome] = await labels.print([labelLotOf(item.lot, item.qty)]);
+    const printed = outcome?.outcome === 'printed';
+    printedRef.current.set(item.lot.lotId, printed);
+    setResult((now) =>
+      now === null
+        ? now
+        : {
+            ...now,
+            returned: now.returned.map((each) =>
+              each.lot.lotId === item.lot.lotId ? { ...each, labelFailed: !printed } : each,
+            ),
+          },
+    );
+  };
+
   if (result !== null) {
     return (
       <LeftoverResult
         target={target}
         transferred={result.transferred}
         returned={result.returned}
+        isPrinting={labels.isPrinting}
+        onRetryLabel={(item) => {
+          void retryLabel(item);
+        }}
         lotReturned={result.lotReturned}
         onLeave={onLeave}
       />
@@ -352,6 +430,7 @@ export const LeftoverMaterialStep = ({
   );
 
   const setChoice = (lotId: number, choice: LeftoverChoice): void => {
+    if (registered.has(lotId)) return;
     setChoices((all) => ({ ...all, [lotId]: choice }));
     if (choice === 'transfer') setSelected(lotId);
     setError(null);
@@ -390,6 +469,7 @@ export const LeftoverMaterialStep = ({
           : t.cannotTransfer.notInTarget;
 
   const pressLotQtyKey = (lotId: number, qtyText: string, key: PuKey): void => {
+    if (registered.has(lotId)) return;
     setTyped((all) => ({
       ...all,
       [lotId]: applyKeypadKey(all[lotId] ?? (key === 'back' ? qtyText : ''), key, {
@@ -399,6 +479,7 @@ export const LeftoverMaterialStep = ({
     setError(null);
   };
   const clearLotQty = (lotId: number): void => {
+    if (registered.has(lotId)) return;
     setTyped((all) => ({ ...all, [lotId]: '' }));
   };
 
@@ -434,7 +515,8 @@ export const LeftoverMaterialStep = ({
                     const returnChoice: LeftoverChoice = isInProcessProductionLot(row.lot)
                       ? 'lotReturn'
                       : 'return';
-                    const typesQty = row.choice !== 'return' && !row.spent;
+                    const typesQty = !row.spent;
+                    const locked = registered.has(row.lot.lotId);
                     const lotScraps = scraps.filter((record) => record.lotId === row.lot.lotId);
                     return (
                       <li
@@ -462,7 +544,7 @@ export const LeftoverMaterialStep = ({
                             role="radio"
                             aria-checked={isTransfer}
                             className={isTransfer ? 'is-on' : undefined}
-                            disabled={busy || row.spent || !row.canTransfer}
+                            disabled={busy || locked || row.spent || !row.canTransfer}
                             onClick={() => {
                               setChoice(row.lot.lotId, 'transfer');
                             }}
@@ -477,7 +559,7 @@ export const LeftoverMaterialStep = ({
                             role="radio"
                             aria-checked={!isTransfer && !row.spent}
                             className={isTransfer || row.spent ? undefined : 'is-on'}
-                            disabled={busy || row.spent}
+                            disabled={busy || locked || row.spent}
                             onClick={() => {
                               setChoice(row.lot.lotId, returnChoice);
                             }}
@@ -509,7 +591,9 @@ export const LeftoverMaterialStep = ({
                                 aria-label={
                                   isLotReturn
                                     ? words().lotReturn.qtyOf(row.lot.itemName)
-                                    : t.qtyOf(row.lot.itemName)
+                                    : isTransfer
+                                      ? t.qtyOf(row.lot.itemName)
+                                      : t.returnQtyOf(row.lot.itemName)
                                 }
                                 numeric
                                 target={isCurrent}
@@ -522,7 +606,7 @@ export const LeftoverMaterialStep = ({
                                     clearLotQty(row.lot.lotId);
                                   },
                                 })}
-                                disabled={busy}
+                                disabled={busy || locked}
                                 onFocus={() => {
                                   setSelected(row.lot.lotId);
                                 }}
@@ -543,7 +627,7 @@ export const LeftoverMaterialStep = ({
                             type="button"
                             className="plm-scrap-open"
                             aria-label={words().scrap.openOf(row.lot.lotNo)}
-                            disabled={busy || row.spent || workerNo === null || !isOnline}
+                            disabled={busy || locked || row.spent || workerNo === null || !isOnline}
                             onClick={() => {
                               setScrapLotId(row.lot.lotId);
                               setError(null);
@@ -680,29 +764,53 @@ const sumOf = (rows: readonly { qtyText: string; uomCode: string }[]): string | 
   return withUnit(Number(total.toFixed(6)), uom);
 };
 
-const ResultRow = ({ itemName, lotNo, qty }: { itemName: string; lotNo: string; qty: string }) => (
+const ResultRow = ({
+  itemName,
+  lotNo,
+  qty,
+  children,
+}: {
+  itemName: string;
+  lotNo: string;
+  qty: string;
+  children?: ReactNode;
+}) => (
   <li className="plm-result-row">
     <span className="plm-name">
       <PopItemName text={itemName} />
       <PopLotNo lotNo={lotNo} />
     </span>
     <b className="plm-result-qty">{qty}</b>
+    {children}
   </li>
 );
+
+const labelLotOf = (lot: LeftoverLot, qty: number): ReturnLabelLot => ({
+  lotId: lot.lotId,
+  lotNo: lot.lotNo,
+  itemCode: lot.itemCode,
+  itemName: lot.itemName,
+  qty,
+});
 
 const LeftoverResult = ({
   target,
   transferred,
   returned,
   lotReturned,
+  isPrinting,
+  onRetryLabel,
   onLeave,
 }: {
   target: TransferTarget | null;
   transferred: readonly Done[];
-  returned: readonly LeftoverLot[];
+  returned: readonly Returned[];
   lotReturned: readonly LotReturned[];
+  isPrinting: boolean;
+  onRetryLabel: (item: Returned) => void;
   onLeave: () => void;
 }) => {
+  const lb = words().label;
   const t = words().leftover;
   const start = target === null ? null : formatPlantDateTime(target.plannedStartAt);
   const actionBar = (
@@ -758,19 +866,30 @@ const LeftoverResult = ({
                 <span>{t.returnPlace}</span>
                 <b>{t.returnPlaceName}</b>
               </div>
-              {returned.some((lot) => leftQtyOf(lot) < lot.issuedQty) && (
-                <p className="plm-result-hint" role="note">
-                  {t.relabelHint}
-                </p>
-              )}
               <ul className="plm-result-list" aria-labelledby="plm-return-title">
-                {returned.map((lot) => (
+                {returned.map((item) => (
                   <ResultRow
-                    key={lot.lotId}
-                    itemName={lot.itemName}
-                    lotNo={lot.lotNo}
-                    qty={withUnit(lot.leftoverQty ?? lot.remainingQty, lot.uomCode)}
-                  />
+                    key={item.lot.lotId}
+                    itemName={item.lot.itemName}
+                    lotNo={item.lot.lotNo}
+                    qty={withUnit(item.qty, item.lot.uomCode)}
+                  >
+                    {item.labelFailed ? (
+                      <PuButton
+                        size="sm"
+                        icon="print"
+                        aria-label={lb.retryOf(item.lot.lotNo)}
+                        disabled={isPrinting}
+                        onClick={() => {
+                          onRetryLabel(item);
+                        }}
+                      >
+                        {lb.retry}
+                      </PuButton>
+                    ) : (
+                      <PuChip tone="ok">{lb.resultPrinted}</PuChip>
+                    )}
+                  </ResultRow>
                 ))}
               </ul>
             </>

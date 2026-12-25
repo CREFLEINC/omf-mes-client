@@ -12,9 +12,16 @@ export type ReturnWorkOrderLot = components['schemas']['MaterialReturnWorkOrderL
 
 export const materialReturnKeys = {
   all: ['material-return'] as const,
-  workOrders: (query: string) => ['material-return', 'work-orders', query] as const,
-  workOrderLots: (workOrderId: number) =>
-    ['material-return', 'work-orders', workOrderId, 'lots'] as const,
+  workOrders: (query: string, showAll = false) =>
+    ['material-return', 'work-orders', query, showAll ? 'all' : 'fieldReturn'] as const,
+  workOrderLots: (workOrderId: number, showAll = false) =>
+    [
+      'material-return',
+      'work-orders',
+      workOrderId,
+      'lots',
+      showAll ? 'all' : 'fieldReturn',
+    ] as const,
   terminal: (terminalId: number) => ['material-return', 'terminal', terminalId] as const,
 };
 
@@ -53,22 +60,26 @@ export const useTerminalWarehouse = (terminalId: number | null) => {
   });
 };
 
+/** 「W/O로 찾기」 — 기본은 생산 POP 반납 미입고 LOT 만(#2798). `showAll` 이면 반납 가능한 LOT 모두. */
+const scopeOf = (showAll: boolean) => (showAll ? {} : { scope: 'fieldReturn' as const });
+
 export const useReturnWorkOrders = (
   query: string,
   enabled: boolean,
   dates: Period | null = null,
+  showAll = false,
 ) => {
   const { client } = useApiClient();
   const q = query.trim();
 
   return useQuery({
-    queryKey: [...materialReturnKeys.workOrders(q), dates?.from, dates?.to],
+    queryKey: [...materialReturnKeys.workOrders(q, showAll), dates?.from, dates?.to],
     enabled,
     queryFn: async () => {
       const fetchPage = (page: number, size: number) =>
         runRequest(() =>
           client.GET('/production/material-returns/work-orders', {
-            params: { query: { ...(q === '' ? {} : { q }), page, size } },
+            params: { query: { ...(q === '' ? {} : { q }), ...scopeOf(showAll), page, size } },
           }),
         );
 
@@ -81,16 +92,16 @@ export const useReturnWorkOrders = (
   });
 };
 
-export const useReturnWorkOrderLots = (workOrderId: number | null) => {
+export const useReturnWorkOrderLots = (workOrderId: number | null, showAll = false) => {
   const { client } = useApiClient();
 
   return useQuery({
-    queryKey: materialReturnKeys.workOrderLots(workOrderId ?? 0),
+    queryKey: materialReturnKeys.workOrderLots(workOrderId ?? 0, showAll),
     enabled: workOrderId !== null,
     queryFn: async () => {
       const data = await runRequest(() =>
         client.GET('/production/material-returns/work-orders/{workOrderId}/lots', {
-          params: { path: { workOrderId: workOrderId ?? 0 } },
+          params: { path: { workOrderId: workOrderId ?? 0 }, query: scopeOf(showAll) },
         }),
       );
 

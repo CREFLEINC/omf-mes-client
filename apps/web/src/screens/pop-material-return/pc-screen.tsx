@@ -34,6 +34,7 @@ import { ReturnLabels } from './return-labels';
 import { useReturnWork } from './use-return-work';
 import { useWorkOrderPick } from './use-work-order-pick';
 import { PeriodField } from '../pop-work-history/period-field';
+import { ShowAllToggle } from './find-by-wo';
 
 const tp = messages.popWorkHistory.period;
 
@@ -320,9 +321,12 @@ export const PcMaterialReturn = () => {
             <PcSection
               title={t.pc.workOrder}
               head={
-                pick.workOrders.data === undefined ? null : (
-                  <span className="psi-note">{t.pc.recent(workOrders.length)}</span>
-                )
+                <>
+                  {pick.workOrders.data === undefined ? null : (
+                    <span className="psi-note">{t.pc.recent(workOrders.length)}</span>
+                  )}
+                  <ShowAllToggle showAll={pick.showAll} onShowAll={pick.setShowAll} />
+                </>
               }
             >
               <PcGrid
@@ -348,9 +352,15 @@ export const PcMaterialReturn = () => {
                   ) : pick.dates !== null ? (
                     tp.empty
                   ) : pick.query.trim() === '' ? (
-                    t.findByWo.emptyWorkOrders
-                  ) : (
+                    pick.showAll ? (
+                      t.findByWo.emptyWorkOrders
+                    ) : (
+                      t.findByWo.emptyFieldReturn
+                    )
+                  ) : pick.showAll ? (
                     t.findByWo.emptySearch(pick.query.trim())
+                  ) : (
+                    t.findByWo.emptySearchFieldReturn(pick.query.trim())
                   )
                 }
               />

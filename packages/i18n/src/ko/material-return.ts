@@ -26,7 +26,9 @@ export const materialReturn = {
     qtyLabel: '반납 수량',
     returnableHint: (qty: string) => `반납 가능 ${qty}`,
     fillLeft: (qty: string) => `잔량 ${qty} 입력`,
+    fillFieldReturn: (qty: string) => `반납 수량 ${qty} 입력`,
     leftHint: (qty: string) => `잔량 ${qty}`,
+    fieldReturnHint: (qty: string) => `생산 POP 반납 수량 ${qty}`,
     qtyOver: (qty: string) => `반납 수량은 반납 가능 수량(${qty}) 이하로 입력해 주세요.`,
     qtyInteger: '이 단위는 소수로 입력할 수 없습니다.',
     noLine: '목록에서 LOT 을 선택하면 수량을 입력할 수 있습니다.',
@@ -104,6 +106,12 @@ export const materialReturn = {
     close: '닫기',
     loading: '불러오는 중입니다.',
     loadFailed: '목록을 불러오지 못했습니다. 연결을 확인하고 다시 열어 주세요.',
+    showAll: '생산 반납 없는 LOT 보기',
+    recentFieldReturn: '생산 POP 반납 · 최근 출고',
+    emptyFieldReturn:
+      '생산 POP 에서 반납한 자재가 없습니다. 반납 등록을 빠뜨렸으면 「생산 반납 없는 LOT 보기」로 찾으세요.',
+    emptySearchFieldReturn: (query: string) =>
+      `생산 POP 반납 중 ${query} 검색 결과가 없습니다. 반납 등록을 빠뜨렸으면 「생산 반납 없는 LOT 보기」로 찾으세요.`,
     emptyWorkOrders: '반납할 잔량이 있는 W/O 가 없습니다.',
     emptySearch: (query: string) => `${query} 검색 결과가 없습니다.`,
     emptyLots:
@@ -111,6 +119,18 @@ export const materialReturn = {
     next: '다음',
   },
 
+  relabel: {
+    title: '받은 수량이 반납 라벨과 다릅니다',
+    body: (count: number) =>
+      `생산 POP 반납 라벨과 받은 수량이 다른 LOT ${count}건입니다. 받은 수량으로 라벨을 다시 발행해 붙여 주세요.`,
+    print: '라벨 다시 발행',
+    printing: '발행 중…',
+    later: '나중에 (재고 조회에서 재인쇄)',
+    printed: (count: number) => `받은 수량 라벨 ${count}장을 다시 발행했습니다.`,
+    failed: (reason: string) =>
+      `라벨을 다시 발행하지 못했습니다. ${reason} 재고 조회에서 재인쇄해 주세요.`,
+    failedNoReason: '라벨을 다시 발행하지 못했습니다. 재고 조회에서 재인쇄해 주세요.',
+  },
   label: {
     title: (count: number) => `라벨이 없는 LOT ${count}건, 자재 LOT 라벨을 발행해 주세요`,
     body: '반납 입고를 완료했습니다. 라벨이 없는 LOT 이니 지금 발행해 자재에 부착해 주세요.',

@@ -1,11 +1,23 @@
 import { messages } from '@omf-mes/i18n';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { ReturnLabelLot, ReturnLabelResult } from '../../patterns/return-label-print';
 import { jsonResponse } from '../../test/api-harness';
 import { doneTextOf, returnedLotsOf } from './result-text';
 import { WORKER, lookupOf, pressKeys, renderReturn, scanLot } from './test-kit';
+
+const printLabels = vi.hoisted(() =>
+  vi.fn((lots: readonly ReturnLabelLot[]): Promise<ReturnLabelResult[]> =>
+    Promise.resolve(lots.map((each) => ({ lotId: each.lotId, outcome: 'printed', message: null }))),
+  ),
+);
+
+vi.mock('../../patterns/return-label-print', () => ({
+  RETURN_REISSUE_REASON: 'RETURN',
+  useReturnLabelPrint: () => ({ print: printLabels, isPrinting: false }),
+}));
 
 const t = messages.materialReturn;
 const LOT_A = 'SYN-M00000220261120000031';
@@ -19,6 +31,7 @@ const setOnline = (value: boolean): void => {
 beforeEach(() => {
   globalThis.localStorage.clear();
   setOnline(true);
+  printLabels.mockClear();
 });
 
 afterEach(() => {
@@ -182,5 +195,56 @@ describe('P-01-03 반납 입고', () => {
     await waitFor(() => {
       expect(screen.queryByText(t.pop.pending(1))).toBeNull();
     });
+  });
+});
+
+describe('P-01-03 반납 입고 — 생산 POP 반납 라벨(#2772)', () => {
+  const pendingLookup = () =>
+    jsonResponse(
+      lookupOf({ lotId: 501, returnableQty: 4000, suggestedQty: 100, fieldReturnPendingQty: 3560 }),
+    );
+
+  it('스캔하면 생산 POP 반납 수량을 채우고 그렇다고 안내한다', async () => {
+    const user = userEvent.setup();
+    renderReturn({ lookup: pendingLookup });
+
+    await scanLot(user, LOT_A);
+
+    expect((screen.getByRole('textbox', { name: t.pop.qtyLabel }) as HTMLInputElement).value).toBe(
+      '3560',
+    );
+    expect(
+      screen.getByText(`${t.pop.fieldReturnHint('3,560 EA')}, ${t.pop.returnableHint('4,000 EA')}`),
+    ).toBeTruthy();
+    expect(screen.getByRole('button', { name: t.pop.fillFieldReturn('3,560 EA') })).toBeTruthy();
+  });
+
+  it('수량을 고쳐 받으면 받은 수량으로 라벨을 다시 내는 창이 뜬다', async () => {
+    const user = userEvent.setup();
+    renderReturn({ lookup: pendingLookup });
+
+    await scanLot(user, LOT_A);
+    await pressKeys(user, '3000');
+    await user.click(submitButton(1));
+
+    const dialog = await screen.findByRole('dialog', { name: t.relabel.title });
+    await user.click(within(dialog).getByRole('button', { name: t.relabel.print }));
+    await waitFor(() => expect(printLabels).toHaveBeenCalledTimes(1));
+    expect(printLabels.mock.calls[0]?.[0]).toEqual([
+      { lotId: 501, lotNo: LOT_A, itemCode: 'SYN-A100', itemName: '합성 볼트 M4×10', qty: 3000 },
+    ]);
+    expect(await screen.findByText(t.relabel.printed(1))).toBeTruthy();
+  });
+
+  it('반납 수량 그대로 받으면 재발행 창은 뜨지 않는다', async () => {
+    const user = userEvent.setup();
+    renderReturn({ lookup: pendingLookup });
+
+    await scanLot(user, LOT_A);
+    await user.click(submitButton(1));
+
+    await screen.findByText(t.pop.doneIn(1, 'G 생산창고'));
+    expect(screen.queryByRole('dialog', { name: t.relabel.title })).toBeNull();
+    expect(printLabels).not.toHaveBeenCalled();
   });
 });

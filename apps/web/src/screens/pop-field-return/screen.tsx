@@ -7,6 +7,7 @@ import { PopItemName, PopLotNo } from '../../patterns/pop-lot-no';
 import { useAccessiblePopScreens } from '../../patterns/pop-access';
 import { usePopIdentity } from '../../patterns/pop-identity';
 import { usePopOnline } from '../../patterns/pop-online';
+import { useReturnLabelPrint, type ReturnLabelLot } from '../../patterns/return-label-print';
 import { POP_HOME_PATH } from '../../patterns/pop-screen-catalog';
 import {
   PuActionBar,
@@ -200,13 +201,17 @@ interface Registered {
   qtyText: string;
   lotReturn: boolean;
   scrapReason?: string;
+  /** 반납 라벨(#2772) — 자재 LOT 반납에만 있다. `labelFailed` 면 줄에 [다시 인쇄] 를 보인다. */
+  labelLot?: ReturnLabelLot;
+  labelFailed?: boolean;
 }
 
 const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: () => void }) => {
   const t = words();
   const tt = t.transfer;
-  const { workerNo, terminalCode } = usePopIdentity();
+  const { workerNo, terminalCode, plantId } = usePopIdentity();
   const isOnline = usePopOnline();
+  const labels = useReturnLabelPrint(workerNo, plantId ?? null);
   const workOrder = useFieldReturnWorkOrder(workOrderId);
   const state = workOrder.data === undefined ? null : workOrderStateOf(workOrder.data);
   const lots = useFieldReturnLots(
@@ -238,7 +243,29 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
   const guide = current === null ? 0 : returnGuideOf(current);
   const problem = current === null ? null : returnQtyProblemOf(qtyText, returnable);
   const finalized = state === 'finalized';
-  const isBusy = create.isPending || lotReturn.isPending || cancel.isPending;
+  const isBusy = create.isPending || lotReturn.isPending || cancel.isPending || labels.isPrinting;
+  const l = t.label;
+
+  /** 반납 라벨 인쇄 — 실패해도 반납은 그대로 두고 그 줄에 [다시 인쇄] 를 남긴다. */
+  const printLabel = async (
+    adjustmentId: number,
+    labelLot: ReturnLabelLot,
+    headline?: string,
+  ): Promise<void> => {
+    const [result] = await labels.print([labelLot]);
+    const printed = result?.outcome === 'printed';
+    setMine((list) =>
+      list.map((item) =>
+        item.adjustmentId === adjustmentId ? { ...item, labelFailed: !printed } : item,
+      ),
+    );
+    const outcome = printed
+      ? l.printed(labelLot.lotNo)
+      : result?.message
+        ? l.failed(result.message)
+        : l.failedNoReason;
+    setDone(headline === undefined ? { text: outcome } : { text: headline, detail: outcome });
+  };
   const r = t.lotReturn;
   const currentIsLotReturn = current !== null && isInProcessProductionLot(current);
   const canSubmit =
@@ -353,7 +380,14 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
       {
         onSuccess: (record) => {
           const text = withUnit(qty, current.uomCode);
-          setDone({ text: t.done(current.lotNo, text), detail: t.doneDetail });
+          const labelLot: ReturnLabelLot = {
+            lotId: current.lotId,
+            lotNo: current.lotNo,
+            itemCode: current.itemCode,
+            itemName: current.itemName,
+            qty,
+          };
+          setDone({ text: t.done(current.lotNo, text), detail: l.printing });
           setMine((list) => [
             ...list,
             {
@@ -361,11 +395,13 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
               lotNo: current.lotNo,
               qtyText: text,
               lotReturn: false,
+              labelLot,
             },
           ]);
           setSelected(null);
           setQtyText('');
           setError(null);
+          void printLabel(record.adjustmentId, labelLot, t.done(current.lotNo, text));
         },
         onError: (cause) => {
           setError({ title: fieldReturnErrorText(cause, t.failed) });
@@ -576,6 +612,20 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                               ? t.mineLine(item.lotNo, item.qtyText)
                               : s.mineLine(item.lotNo, item.qtyText, item.scrapReason)}
                           </span>
+                          {item.labelFailed === true && item.labelLot !== undefined && (
+                            <PuButton
+                              size="sm"
+                              icon="print"
+                              aria-label={l.retryOf(item.lotNo)}
+                              disabled={isBusy}
+                              onClick={() => {
+                                if (item.labelLot !== undefined)
+                                  void printLabel(item.adjustmentId, item.labelLot);
+                              }}
+                            >
+                              {l.retry}
+                            </PuButton>
+                          )}
                           <PuButton
                             size="sm"
                             aria-label={
@@ -734,7 +784,7 @@ const ReturnLots = ({ workOrderId, onChange }: { workOrderId: number; onChange: 
                       ? { text: s.undone(target.lotNo) }
                       : target.lotReturn
                         ? { text: r.cancelled(target.lotNo) }
-                        : { text: t.cancelled(target.lotNo), detail: t.doneDetail },
+                        : { text: t.cancelled(target.lotNo), detail: l.cancelHint },
                   );
                   setCancelling(null);
                 },

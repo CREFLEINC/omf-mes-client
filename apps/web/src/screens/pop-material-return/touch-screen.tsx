@@ -28,7 +28,7 @@ import { LabelPrinterChip } from '../pop-material-lot-label/label-printer';
 import { FindByWorkOrderDialog } from './find-by-wo';
 import {
   blockedReasonOf,
-  defaultQtyTextOf,
+  lineDefaultQtyText,
   destinationOf,
   isReady,
   qtyHintOf,
@@ -73,7 +73,9 @@ export const TouchMaterialReturn = () => {
   };
 
   const leftQtyText =
-    current === null ? '' : defaultQtyTextOf(current.suggestedQty, current.returnableQty);
+    current === null
+      ? ''
+      : lineDefaultQtyText(current.fieldReturnQty, current.suggestedQty, current.returnableQty);
   const decimal = current === null ? true : !isCountUom(current.uomCode);
   const pressQtyKey = (key: PuKey): void => {
     if (current === null) return;
@@ -192,7 +194,12 @@ export const TouchMaterialReturn = () => {
                   })}
                 />
                 <span className="pmr-hint">
-                  {qtyHintOf(current.suggestedQty, current.returnableQty, current.uomCode)}
+                  {qtyHintOf(
+                    current.suggestedQty,
+                    current.returnableQty,
+                    current.uomCode,
+                    current.fieldReturnQty,
+                  )}
                 </span>
                 {leftQtyText === '' ? null : (
                   <PuButton
@@ -205,7 +212,9 @@ export const TouchMaterialReturn = () => {
                       setFreshLotId(current.lotId);
                     }}
                   >
-                    {t.fillLeft(formatBaseQty(Number(leftQtyText), current.uomCode))}
+                    {current.fieldReturnQty === null
+                      ? t.fillLeft(formatBaseQty(Number(leftQtyText), current.uomCode))
+                      : t.fillFieldReturn(formatBaseQty(Number(leftQtyText), current.uomCode))}
                   </PuButton>
                 )}
                 {currentProblem === null ? null : (

@@ -39827,6 +39827,8 @@ trace?: never;
           q?: string;
           /** @description 계정 호출의 공장. 단말은 단말 공장으로 고정한다 */
           plantId?: number;
+          /** @description 생산 POP 반납 미입고 LOT 만 — 창고 POP 반납 입고 기본 목록(사용자 결정 2026-12-25 · omf-mes-server#1866). 생략하면 반납 가능 > 0 인 LOT 모두 */
+          scope?: 'fieldReturn';
           page?: number;
           size?: number;
         };
@@ -39898,7 +39900,10 @@ trace?: never;
      */
     get: {
       parameters: {
-        query?: never;
+        query?: {
+          /** @description 생산 POP 반납 미입고 LOT 만 — 창고 POP 반납 입고 기본 목록(사용자 결정 2026-12-25 · omf-mes-server#1866). 생략하면 반납 가능 > 0 인 LOT 모두 */
+          scope?: 'fieldReturn';
+        };
         header?: never;
         path: {
           workOrderId: number;
@@ -70965,6 +70970,11 @@ export interface components {
       returnableQty: number;
       /**
        * Format: double
+       * @description 생산 POP 반납 기록 중 아직 창고 반납 입고되지 않은 양 — 창고 POP 반납 입고는 스캔 때 이 값을 수량 칸에 채우고 담당자가 확인한다(사용자 결정 2026-12-25 · omf-mes-server#1855)
+       */
+      fieldReturnPendingQty: number;
+      /**
+       * Format: double
        * @description 남은 양 참고값(≥ 0) = min(LOT 상한, 품목 남은 양) — 허용 % 를 더하지 않은 값이다. ⛔ 화면은 수량 칸을 이 값으로 채우지 않는다 — 칸은 빈칸에서 시작하고 이 값은 「남은 양 n」 안내로만 보인다(채워 두면 확인 없이 「다 돌려줬다」로 보낼 수 있다 · 사용자 결정 2026-12-10)
        */
       suggestedQty: number;
@@ -71082,6 +71092,11 @@ export interface components {
        * @description 받는 상한(> 0) — LOT 조회의 returnableQty 와 같은 셈이다
        */
       returnableQty: number;
+      /**
+       * Format: double
+       * @description 생산 POP 반납 기록 중 아직 창고 반납 입고되지 않은 양 — 창고 POP 반납 입고는 스캔 때 이 값을 수량 칸에 채우고 담당자가 확인한다(사용자 결정 2026-12-25 · omf-mes-server#1855)
+       */
+      fieldReturnPendingQty: number;
       /**
        * Format: double
        * @description 남은 양 참고값(≥ 0) — LOT 조회의 suggestedQty 와 같은 셈·쓰임이다
